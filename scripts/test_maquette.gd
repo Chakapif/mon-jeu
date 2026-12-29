@@ -9,6 +9,8 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const ActionsEssai := preload("res://scripts/actions_essai.gd")
+const GrandeMaison := preload("res://scripts/grande_maison.gd")
 const FICHIER := "user://test_maquette.json"
 const POSEES := "user://test_maquette_maquette.json"
 const DEPART := Vector3(26.6, 0.0, 159.0)
@@ -86,6 +88,7 @@ func _lancer() -> void:
 	await _poser()
 	_refus()
 	await _le_decor()
+	await _la_grande()
 	await _le_coffre()
 	await _retirer()
 	await _rouvrir()
@@ -209,22 +212,22 @@ func _poser() -> void:
 func _refus() -> void:
 	print("\n-- Refus --")
 	var avant := _maisons().size()
-	for cas in [["/poser maison 100 -105", "Impossible ici"], ["/poser maison 90 0", "château"], ["/poser maison 26.6 159", "déjà posé"], ["/poser dragon 0 100", "Je ne sais pas poser"],
-			["/poser maison 400 0", "va de"], ["/poser maison 30", "x et z"]]:
+	for cas in [["/poser maison x=100 z=-105", "Impossible ici"], ["/poser maison x=90 z=0", "château"], ["/poser maison x=26.6 z=159", "déjà posé"], ["/poser dragon 0 100", "Je ne sais pas poser"],
+			["/poser maison x=400 z=0", "va de"], ["/poser maison x=30", "x et z"]]:
 		var dit := Commandes.executer(cas[0])
 		_verifier(_maisons().size() == avant and cas[1] in dit, "%s : %s" % [cas[0], dit])
 	var eau := ""
 	for x in range(-220, 221, 10):
 		for z in range(-220, 221, 10):
 			if eau == "" and "eau" in _maquette()._terrain(_maquette()._cases({"modele": "maison", "x": float(x), "z": float(z)}))["refus"]:
-				eau = Commandes.executer("/poser maison %d %d" % [x, z])
+				eau = Commandes.executer("/poser maison x=%d z=%d" % [x, z])
 	_verifier(eau.begins_with("Impossible ici") and _maisons().size() == avant, "dans l'eau : %s" % eau)
 	# Une pente, trouvée sur la carte : le refus la nomme.
 	var pente := ""
 	for x in range(-220, 221, 20):
 		for z in range(-220, 221, 20):
 			if pente == "" and "pente" in _maquette()._terrain(_maquette()._cases({"modele": "maison", "x": float(x), "z": float(z)}))["refus"]:
-				pente = Commandes.executer("/poser maison %d %d" % [x, z])
+				pente = Commandes.executer("/poser maison x=%d z=%d" % [x, z])
 	_verifier(pente.begins_with("Impossible ici") and _maisons().size() == avant, "en pente : %s" % pente)
 	var milieu: Vector3 = _maisons()[-1].get_meta("milieu")
 	_poser_heros(milieu)
@@ -309,8 +312,8 @@ func _contourne(nom: String, chose: Node3D) -> void:
 		await process_frame
 	var pret: bool = nav.est_a_jour()
 	await _images(5)
-	var milieu: Vector3 = chose.global_transform * chose.boite.get_center()
-	var loin: float = maxf(chose.boite.size.x, chose.boite.size.z) / 2.0 + 6.0
+	var milieu: Vector3 = chose.global_transform * chose.boite.get_center() if "boite" in chose else chose.get_meta("milieu")
+	var loin: float = maxf(chose.boite.size.x, chose.boite.size.z) / 2.0 + 6.0 if "boite" in chose else 24.0
 	var espace := _heros().get_world_3d().direct_space_state
 	var traverse := 0
 	var routes := 0
@@ -321,6 +324,119 @@ func _contourne(nom: String, chose: Node3D) -> void:
 			var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(route[i] + Vector3.UP * 0.7, route[i + 1] + Vector3.UP * 0.7, 5))
 			traverse += int(not touche.is_empty() and chose.is_ancestor_of(touche["collider"]))
 	_verifier(pret and routes == 2 and traverse == 0, "    les ennemis le contournent (%d chemins, %d traversée(s), carte %s en %.1f s)" % [routes, traverse, "à jour" if pret else "PAS à jour", (Time.get_ticks_msec() - debut) / 1000.0])
+
+
+func _la_grande() -> void:
+	print("\n-- Une grande maison --")
+	for cas in [["/poser maison 30 30", "à 24"], ["/poser maison 4 4", "de 8 à 24 m"], ["/poser maison 8 8 2", "escalier"], ["/poser maison 24 24 3", ""], ["/poser puits largeur=12 x=0 z=100", "pour une maison"]]:
+		var avant := _maisons().size()
+		var dit := Commandes.executer(cas[0])
+		_verifier(_maisons().size() == avant and (cas[1] == "" or cas[1] in dit), "%s : %s" % [cas[0], dit])
+	_verifier(ActionsEssai._lire_poser(PackedStringArray(["maison", "max"]), self) == {"modele": "maison", "largeur": "24", "profondeur": "24", "etages": "2"}
+		and ActionsEssai._lire_poser(PackedStringArray(["grande", "maison"]), self).get("etages") == "2"
+		and ActionsEssai._lire_poser(PackedStringArray(["puits", "26", "159", "90"]), self) == {"modele": "puits", "x": "26", "z": "159", "angle": "90"}, "« max », « grande maison », et la place d'un puits sont compris")
+	for mesures: Array in [[16, 11, 1], [24, 24, 2], [13, 24, 2]]:
+		for tour in ([0, 90, 180, 270] if mesures[0] == 13 else [0]):
+			await _une_grande(mesures, tour)
+
+
+func _une_grande(mesures: Array, tour: int) -> void:
+	_poser_heros(_sol(0.0, 0.0))
+	var posee := ""
+	for essai in [Vector2(-60, 140), Vector2(-100, 130), Vector2(-120, 90), Vector2(150, 150), Vector2(170, 90), Vector2(-150, 60), Vector2(60, 200), Vector2(-40, 190), Vector2(-60, 180), Vector2(0, 200)]:
+		posee = Commandes.executer("/poser maison %d %d %d x=%d z=%d angle=%d" % (mesures + [essai.x, essai.y, tour]))
+		if posee.begins_with("Voilà"):
+			break
+	_verifier(posee.begins_with("Voilà"), "%s, angle %d : %s" % [mesures, tour, posee])
+	if not posee.begins_with("Voilà"):
+		return
+	var maison: Node3D = _maisons()[-1]
+	var milieu: Vector3 = maison.get_meta("milieu")
+	await _images(5)
+	var portes := maison.find_children("*", "StaticBody3D", true, false).filter(func(n: Node) -> bool: return n.has_method("basculer"))
+	_verifier(portes.size() >= 2 and maison.etages.size() == mesures[2], "    %d portes, %d étage(s)" % [portes.size(), maison.etages.size()])
+	var entree: Vector3 = portes[0].global_position + (milieu - portes[0].global_position).normalized() * 2.0
+	_poser_heros(entree)
+	await _images(40)
+	_verifier(_heros().is_on_floor() and absf(_heros().global_position.y - milieu.y) < 0.3, "    on tient debout en bas")
+	var coffre: Node3D = _coffre(maison)
+	_verifier(Vector2(coffre.global_position.x - milieu.x, coffre.global_position.z - milieu.z).length() > 3.0 and _libre(coffre.global_position + Vector3.UP * 0.2, maison, coffre), "    le coffre est dans son coin, rien ne le traverse")
+	if mesures[2] > 1:
+		_monter_l_escalier(maison, milieu)
+		_poser_heros(milieu + Vector3.UP * (maison.ETAGE_M + 0.1) + Vector3(0.7, 0, 0.7))
+		await _images(40)
+		_verifier(_heros().is_on_floor() and absf(_heros().global_position.y - milieu.y - maison.ETAGE_M) < 0.3, "    on tient debout en haut")
+		_verifier("dedans" in Commandes.executer("/retirer %d" % maison.get_meta("maquette")), "    /retirer, le héros à l'étage : refusé")
+	await _contourne("maison", maison)
+	_poser_heros(_sol(0.0, 0.0))
+	await _images(3)
+	var fiche: Dictionary = _maquette().posees.back().duplicate()
+	if mesures[0] == 24:
+		await _quitter_et_reprendre(fiche["id"], entree, "    en bas")
+		await _quitter_et_reprendre(fiche["id"], milieu + Vector3.UP * (GrandeMaison.ETAGE_M + 0.1) + Vector3(0.7, 0, 0.7), "    à l'étage")
+		_verifier(absf(_heros().global_position.y - milieu.y - GrandeMaison.ETAGE_M) < 0.3, "    ni au rez-de-chaussée, ni sur le toit")
+		_poser_heros(_sol(0.0, 0.0))
+		await _ouvrir()
+		var relue: Dictionary = _maquette().posees.back()
+		_verifier(relue["largeur"] == fiche["largeur"] and relue["profondeur"] == fiche["profondeur"] and relue["etages"] == 2 and _maisons().size() == _maquette().posees.size(), "    rouverte : elle a gardé ses mesures")
+	_verifier(Commandes.executer("/retirer %d" % fiche["id"]).begins_with("C'est retiré"), "    retirée")
+	await _images(3)
+
+
+# Le sol monte sans saut du pied de l'escalier au palier, et un corps y passe.
+func _monter_l_escalier(maison: Node3D, milieu: Vector3) -> void:
+	var tremie: Array = maison.etages[1].tremie
+	var pied := Plan.centre(Plan.sol(tremie[2]))
+	var tete := Plan.centre(Plan.sol(tremie[0]))
+	var vers := (tete - pied).normalized()
+	var avant := milieu.y
+	var saut := 0.0
+	var coince := 0
+	var corps := CapsuleShape3D.new()
+	corps.radius = 0.4
+	corps.height = 1.7
+	for i in 41:
+		var ici := (pied - vers * 1.2).lerp(tete + vers * 0.5, i / 40.0)
+		var touche := _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			Vector3(ici.x, avant + 1.2, ici.z), Vector3(ici.x, avant - 2.0, ici.z), 1, [_heros().get_rid()]))
+		if touche.is_empty():
+			saut = 99.0
+			continue
+		saut = maxf(saut, absf(touche["position"].y - avant))
+		avant = touche["position"].y
+		var demande := PhysicsShapeQueryParameters3D.new()
+		demande.shape = corps
+		demande.transform = Transform3D(Basis.IDENTITY, Vector3(ici.x, avant + 0.3 + 0.85, ici.z))
+		demande.collision_mask = 1
+		demande.exclude = [_heros().get_rid()]
+		coince += int(not _heros().get_world_3d().direct_space_state.intersect_shape(demande, 1).is_empty())
+	_verifier(saut < 0.35 and coince == 0 and absf(avant - milieu.y - maison.ETAGE_M) < 0.1, "    l'escalier se monte (plus grande marche %.2f m, coincé %d fois sur 41, arrivée à %.2f m)" % [saut, coince, avant - milieu.y])
+	# Du palier, on tourne et on entre à l'étage.
+	var dedans := (milieu - tete) * Vector3(1, 0, 1)
+	var cote := dedans - vers * dedans.dot(vers)
+	var libre := 0
+	for i in 21:
+		var ici := tete + vers * 0.5 + cote.normalized() * 3.0 * (i / 20.0)
+		var touche := _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			Vector3(ici.x, avant + 1.2, ici.z), Vector3(ici.x, avant - 1.0, ici.z), 1, [_heros().get_rid()]))
+		var demande := PhysicsShapeQueryParameters3D.new()
+		demande.shape = corps
+		demande.transform = Transform3D(Basis.IDENTITY, Vector3(ici.x, avant + 0.3 + 0.85, ici.z))
+		demande.collision_mask = 1
+		demande.exclude = [_heros().get_rid()]
+		libre += int(not touche.is_empty() and absf(touche["position"].y - avant) < 0.15 and _heros().get_world_3d().direct_space_state.intersect_shape(demande, 1).is_empty())
+	_verifier(libre == 21, "    du palier, on entre à l'étage (%d pas libres sur 21)" % libre)
+
+
+func _libre(point: Vector3, _maison: Node3D, coffre: Node3D) -> bool:
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(1.2, 0.6, 0.8)
+	var demande := PhysicsShapeQueryParameters3D.new()
+	demande.shape = boite
+	demande.transform = Transform3D(coffre.global_basis.orthonormalized(), point + Vector3.UP * 0.4)
+	demande.collision_mask = 1
+	demande.exclude = [coffre.get_rid()]
+	return _heros().get_world_3d().direct_space_state.intersect_shape(demande, 2).is_empty()
 
 
 func _le_coffre() -> void:
@@ -373,7 +489,7 @@ func _rouvrir() -> void:
 	await _ouvrir()
 	_verifier(_maisons().is_empty(), "retirée, la maison de départ ne revient pas")
 	_poser_heros(_sol(0.0, 0.0))
-	var dit := Commandes.executer("/poser maison 26.6 159 90")
+	var dit := Commandes.executer("/poser maison x=26.6 z=159 angle=90")
 	_verifier(_maisons().size() == 1 and _maquette().posees[0]["angle"] == 90, "reposée : %s" % dit)
 	await _ouvrir()
 	_verifier(_maisons().size() == 1 and _maquette().posees[0]["angle"] == 90, "elle est encore là, tournée pareil")

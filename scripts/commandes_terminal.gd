@@ -12,6 +12,7 @@ extends RefCounted
 ##   "lecture"    : true si elle ne change rien
 ##   "hors_partie": true si elle change autre chose que la partie (le chat, une liste)
 ##   "chat"       : false si elle ne se tape pas dans le terminal
+##   "lire"       : une fonction qui range elle-même les mots tapés, si l'ordre ne suffit pas
 ## Au terminal : "/nom 3 loin" dans l'ordre des paramètres, ou "/nom rayon=3".
 
 const TEXTE_MAX := 500
@@ -78,7 +79,7 @@ static func executer(ligne: String) -> String:
 		return str(fonction.call(mots))
 	if not fiche.get("chat", true):
 		return "Commande réservée à l'assistant : /%s" % nom
-	var recus := _parametres_tapes(mots, fiche["parametres"].keys())
+	var recus: Dictionary = fiche["lire"].call(mots) if fiche.has("lire") else _parametres_tapes(mots, fiche["parametres"].keys())
 	var refus := _verifier(fiche["parametres"], recus)
 	return refus if refus != "" else fonction.call(recus)["texte"]
 
