@@ -79,7 +79,7 @@ func suivre(fleche: Node3D) -> void:
 
 ## Rappuyer sur [param id] fait sauter la flèche plantée. Vrai si c'est fait.
 func fait_sauter(id: String) -> bool:
-	if id != FLECHE or _fleche == null or not _fleche.est_plantee():
+	if id != FLECHE or _fleche == null or _fleche.is_queued_for_deletion() or not _fleche.est_plantee():
 		return false
 	_noter("flèche explosive : sautée à la demande")
 	_fleche.sauter()
