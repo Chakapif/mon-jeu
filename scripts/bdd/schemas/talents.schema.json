@@ -79,6 +79,10 @@
      "debloque": {
       "type": "string"
      },
+     "permet": {
+      "type": "string",
+      "enum": ["retour", "charge_enchainee", "roulade_enchainee"]
+     },
      "agit_sur": {
       "type": "array",
       "items": {

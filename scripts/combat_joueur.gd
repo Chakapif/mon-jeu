@@ -46,6 +46,8 @@ extends Node
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
 ## pouvoirs.gd, posé ici quand le système « styles » est allumé. Il adapte aussi
 ## chaque capacité à l'arme et aux cartes, et change les dégâts faits et reçus.
+## Ceux de l'arbre de talents (« charge », « teleportation », « bulle », « soin ») sont
+## dans sorts_talents.gd, posé ici quand le système « arbre_talents » l'est.
 ##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
@@ -87,8 +89,10 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
@@ -144,6 +148,8 @@ var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
 var derniere_attaque := ""
 ## Les pouvoirs des styles, ou null si le système est éteint.
 var pouvoirs: Node
+## Les sorts de l'arbre de talents, ou null si le système est éteint.
+var sorts_talents: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
 var _dos_a_la_cible := false     # il fuit celui qu'il vise
@@ -166,10 +172,18 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
+	if CoupEvite.voulu():
+		var evite := CoupEvite.new()
+		evite.name = CoupEvite.NOM
+		add_child(evite)
 	if Styles.actif():
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
 		add_child(pouvoirs)
+	elif SortsTalents.actifs():
+		sorts_talents = SortsTalents.new()
+		sorts_talents.name = "SortsTalents"
+		add_child(sorts_talents)
 	if RegleDegats.active():
 		RegleDegats.declarer_la_commande()
 	if RegleDegats.zone_touche_1() > 0.0:
@@ -221,12 +235,18 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main else "vol")
 	if Etourdissement.est_etourdi(_joueur) and not _part_meme_etourdi(id):
 		return _refuser(capacite, "étourdi")
+	if sorts_talents != null and sorts_talents.peut_revenir(id):
+		if not sorts_talents.revenir():
+			return false
+		_annuler_incantation("dash")
+		return true
 	if pouvoirs != null:
 		capacite = pouvoirs.adapter(capacite)
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
-	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS
+	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS \
+		or sorts_talents != null and sorts_talents.urgent(capacite)
 	if bouclier_leve() and not deplace:
 		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
 	if urgent and en_action() and recharge_restante(id) == 0.0 and stats.mana_courante < capacite["cout_mana"]:
@@ -245,7 +265,8 @@ func lancer(id: String) -> bool:
 			capacite_refusee.emit(capacite)
 			return _refuser(capacite, "recharge", recharge_restante(id))
 		return _refuser(capacite, "incantation en cours" if incante() else "geste en cours")
-	var empeche: String = pouvoirs.refus(capacite) if pouvoirs != null else ""
+	var empeche: String = pouvoirs.refus(capacite) if pouvoirs != null \
+		else sorts_talents.refus(capacite) if sorts_talents != null else ""
 	if empeche != "":
 		_joueur.get_node("Ciblage").message(empeche)
 		capacite_refusee.emit(capacite)
@@ -335,9 +356,16 @@ func bouclier_leve() -> bool:
 	return _bouclier > 0.0
 
 
+## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe.
+func protege() -> bool:
+	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege()
+
+
 ## Vrai si le bouclier arrête ce coup (étincelle et choc). Le seul contrôle.
 func bloque_le_coup() -> bool:
 	if not bouclier_leve():
+		if sorts_talents != null and sorts_talents.arrete_le_coup():
+			return true
 		if pouvoirs == null or not pouvoirs.protege():
 			return false
 		if pouvoirs.en_esquive():  # le coup le traverse : ni choc ni étincelle
@@ -555,6 +583,8 @@ func interrompre() -> void:
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
 		pouvoirs.ranger_la_dague()
+	if sorts_talents != null:
+		sorts_talents.finir_la_charge()
 
 
 ## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
@@ -579,6 +609,8 @@ func tuer(imparable := false, attaque := "") -> void:
 	if _en_mort() or not imparable and (pouvoirs != null and pouvoirs.en_charge() or bloque_le_coup()):
 		return
 	derniere_attaque = attaque
+	if imparable and sorts_talents != null:
+		sorts_talents.ceder()
 	if not imparable and pouvoirs != null and pouvoirs.encaisse.encaisser():
 		return
 	stats.blesser(stats.pv_courants)
@@ -698,7 +730,8 @@ func _appliquer_effet() -> void:
 			_foudroyer()
 			_jouer_son()
 		_:
-			if pouvoirs == null or not pouvoirs.appliquer(_en_cours):
+			var qui := pouvoirs if pouvoirs != null else sorts_talents
+			if qui == null or not qui.appliquer(_en_cours):
 				push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
 
@@ -834,6 +867,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_cible = null
 	if pouvoirs != null:
 		pouvoirs.tout_arreter()
+	if sorts_talents != null:
+		sorts_talents.tout_arreter()
 	get_tree().call_group("projectiles_joueur", "queue_free")
 	get_tree().call_group("projectiles_ennemis", "queue_free")
 	get_tree().call_group("ennemis", "oublier_joueur")
