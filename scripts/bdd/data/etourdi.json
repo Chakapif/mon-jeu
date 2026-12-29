@@ -1,0 +1,40 @@
+{
+	"_": "Un corps étourdi, sans étoiles : il titube, sa tête tombe et se secoue, de la matière en retombe, et son souffle court se voit. Rien ne flotte au-dessus de lui. Système « etourdi_sans_etoiles », scripts/signe_etourdi.gd. Aucune durée d'étourdissement ici. Secondes, mètres, degrés, couleurs en hexadécimal.",
+	"_corps": "« tombe » : la tête, au début ; elle se relève à mesure qu'il se reprend. « secoue » : une secousse brève toutes les « secoue_toutes_s ». « torse » et « balance » : le buste et le corps entier, un tour en « tour_s ». « prend_s » : le temps de s'affaisser, puis de se redresser.",
+	"corps": {"tombe_degres": 46.0, "secoue_degres": 24.0, "secoue_toutes_s": 1.3, "torse_degres": 13.0, "balance_degres": 7.0, "tour_s": 2.4, "prend_s": 0.22},
+	"_os": "Les noms d'os essayés, sans tenir compte des majuscules : le premier trouvé sert.",
+	"os": {"tete": ["head", "tete"], "torse": ["chest", "torso", "corps", "spine"]},
+	"_previent_s": "Les dernières secondes où plus rien ne tombe de lui : il va se reprendre.",
+	"previent_s": 0.5,
+	"_jauge": "Le héros seulement : le temps qu'il lui reste, au milieu de l'écran.",
+	"jauge": {"couleur": "ded4ba", "fond": "1c1814", "largeur_px": 180.0, "hauteur_px": 6.0},
+	"_vue": "Le héros seulement : son image se brouille, au rythme de son souffle. « flou » : 0 net, 1,5 léger, 4 fort. « double_px » : de combien elle se dédouble. « bord_sombre » : de 0 à 1.",
+	"vue": {"flou": 1.5, "double_px": 4.0, "bord_sombre": 0.3},
+	"_souffle_toutes_s": "Un souffle court : plus petit, il halète.",
+	"souffle_toutes_s": 0.8,
+	"_familles": "La matière de chaque famille d'ennemi (« famille » dans pnjs.json) ; « heros » : le héros. Sans ligne : « terre ».",
+	"familles": {"heros": "terre", "squelette": "os", "gardien": "pierre", "infernal": "pierre"},
+	"_matieres": "Une ligne par matière ; une nouvelle s'ajoute sans code. « eclats » : les morceaux qui tombent. « poussiere » : ce qui descend avec eux. « souffle » : devant la bouche. L'image de fumée est pâle : une « opacite » de 0,8 en donne à peu près 0,35 à l'écran.",
+	"matieres": {
+		"terre": {
+			"eclats": {"nombre": 9, "couleur": "5f5140", "taille_m": 0.045},
+			"poussiere": {"nombre": 7, "couleur": "93846d", "opacite": 0.7, "taille_m": 0.55},
+			"souffle": {"couleur": "dfe4e4", "opacite": 0.75, "taille_m": 0.4}
+		},
+		"os": {
+			"eclats": {"nombre": 18, "couleur": "d3c8ab", "taille_m": 0.07},
+			"poussiere": {"nombre": 10, "couleur": "a89c84", "opacite": 0.85, "taille_m": 0.65},
+			"souffle": {"couleur": "c4bca8", "opacite": 0.8, "taille_m": 0.45}
+		},
+		"pierre": {
+			"eclats": {"nombre": 18, "couleur": "6f6a63", "taille_m": 0.085},
+			"poussiere": {"nombre": 10, "couleur": "8b857b", "opacite": 0.85, "taille_m": 0.7},
+			"souffle": {"couleur": "d5d8d6", "opacite": 0.75, "taille_m": 0.5}
+		},
+		"sable": {
+			"eclats": {"nombre": 14, "couleur": "a58a62", "taille_m": 0.04},
+			"poussiere": {"nombre": 16, "couleur": "b49a70", "opacite": 0.95, "taille_m": 0.7},
+			"souffle": {"couleur": "c9b48e", "opacite": 0.8, "taille_m": 0.45}
+		}
+	}
+}

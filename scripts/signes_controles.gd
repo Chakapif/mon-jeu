@@ -3,11 +3,12 @@ extends Node
 ## signes_controles.gd — Ce qu'on voit et entend d'un contrôle
 ## =============================================================================
 ## Posé par controles_ennemi.gd, dont il suit les signaux. Rien ici ne touche au
-## jeu. Peu de signes, mais nets : étoiles, choc, « Interrompu »,
+## jeu. Peu de signes, mais nets : étoiles (ou signe_etourdi.gd), choc, « Interrompu »,
 ## « Résiste ». Une seule icône d'état au-dessus de l'ennemi. Les dégâts s'écrivent
 ## ailleurs, pour tous les coups : chiffres_degats.gd.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
@@ -37,7 +38,7 @@ func _ready() -> void:
 	set_process(false)
 
 
-func _sur_debut(quoi: String, _duree: float) -> void:
+func _sur_debut(quoi: String, duree: float) -> void:
 	match quoi:
 		"repousser":
 			_ennemi._jouer(_ennemi.anim_touche, true)
@@ -48,11 +49,14 @@ func _sur_debut(quoi: String, _duree: float) -> void:
 		"etourdir":
 			_ennemi._jouer(_ennemi.anim_repos)
 			_ennemi.lecteur.speed_scale = 0.4
-			if _etoiles == null:
-				_etoiles = Etourdissement.creer_etoiles(false)
-				_ennemi.add_child(_etoiles)
-				_etoiles.position.y = _hauteur() + 0.3
-			_etoiles.visible = true
+			if SigneEtourdi.actif():
+				SigneEtourdi.montrer(_ennemi, duree)
+			else:
+				if _etoiles == null:
+					_etoiles = Etourdissement.creer_etoiles(false)
+					_ennemi.add_child(_etoiles)
+					_etoiles.position.y = _hauteur() + 0.3
+				_etoiles.visible = true
 			_son("etourdi")
 		"ralentir":
 			if _givre == null:
@@ -69,6 +73,7 @@ func _sur_fin(quoi: String) -> void:
 			_corps.rotation.x = 0.0
 		"etourdir":
 			_corps.rotation.z = 0.0
+			SigneEtourdi.finir(_ennemi)
 			if _etoiles != null:
 				_etoiles.visible = false
 			# Celui qui rentrait à son poste ne change pas d'état : il remarche ici.
@@ -84,7 +89,7 @@ func _process(delta: float) -> void:
 	_temps += delta
 	if _controles.repousse():
 		_corps.rotation.x = lerpf(_corps.rotation.x, _penche, minf(delta * 25.0, 1.0))
-	if _controles.etourdi():
+	if _controles.etourdi() and _etoiles != null and _etoiles.visible:
 		_corps.rotation.z = sin(_temps * 8.0) * 0.2
 		_etoiles.rotate_y(delta * 5.0)
 

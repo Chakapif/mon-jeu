@@ -1,0 +1,41 @@
+{
+	"id": "etourdi_sans_etoiles",
+	"nom": "Étourdi, sans étoiles",
+	"description": "Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle court se voit : c'est le moment de frapper. Il relève la tête peu à peu, et quand plus rien ne tombe, il va se reprendre. Rien ne flotte au-dessus de lui. Pour le héros, la même chose, avec la vue qui se brouille un peu et une jauge fine au milieu de l'écran. Aucune durée ne change.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Lancer la foudre sur un squelette, ou en projeter un contre un mur avec 1.",
+	"trace": "contrôle : .* étourdi",
+	"reglages": [
+		{
+			"nom": "Tête : tombe de (degrés)",
+			"fichier": "scripts/bdd/data/etourdi.json",
+			"cle": "corps.tombe_degres"
+		},
+		{
+			"nom": "Corps : balance de (degrés)",
+			"fichier": "scripts/bdd/data/etourdi.json",
+			"cle": "corps.balance_degres"
+		},
+		{
+			"nom": "Souffle toutes les (s)",
+			"fichier": "scripts/bdd/data/etourdi.json",
+			"cle": "souffle_toutes_s"
+		},
+		{
+			"nom": "Squelette : morceaux qui tombent",
+			"fichier": "scripts/bdd/data/etourdi.json",
+			"cle": "matieres.os.eclats.nombre"
+		},
+		{
+			"nom": "Héros : flou de la vue (0 : net)",
+			"fichier": "scripts/bdd/data/etourdi.json",
+			"cle": "vue.flou"
+		}
+	],
+	"etat": "jouable",
+	"issue": 291,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"etourdi_sans_etoiles\" dans scripts/bdd/data/systemes_reserves.json et mettre \"etourdi_sans_etoiles\": true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "etourdi_sans_etoiles"
+}

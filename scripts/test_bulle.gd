@@ -569,13 +569,13 @@ func _fin_du_souffle() -> void:
 	_boss.set_physics_process(false)
 
 
-# Debout, sans étoiles ni temps affiché, et l'animation ordinaire a repris la main.
+# Debout, sans signe ni temps affiché, et l'animation ordinaire a repris la main.
 func _bien_releve() -> Array:
 	var etat := _joueur.get_node(Etourdissement.NOM)
 	var tete: float = (etat._squelette.global_transform * etat._squelette.get_bone_global_pose(etat._tete)).origin.y \
 		- _joueur.global_position.y
 	var clip := String(_joueur.get_node("AnimationPlayer").current_animation)
-	return [not etat._etoiles.visible and not etat._calque.visible and tete > 1.0 and not clip.begins_with("etourdi/")
+	return [not etat.se_voit() and not etat._calque.visible and tete > 1.0 and not clip.begins_with("etourdi/")
 		and _joueur.get_node("ArbreAnimation").active, "tête à %.2f m, clip « %s »" % [tete, clip]]
 
 

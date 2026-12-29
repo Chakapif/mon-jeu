@@ -1,0 +1,242 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "etourdi",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "corps",
+  "os",
+  "previent_s",
+  "jauge",
+  "vue",
+  "souffle_toutes_s",
+  "familles",
+  "matieres"
+ ],
+ "properties": {
+  "corps": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tombe_degres",
+    "secoue_degres",
+    "secoue_toutes_s",
+    "torse_degres",
+    "balance_degres",
+    "tour_s",
+    "prend_s"
+   ],
+   "properties": {
+    "tombe_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "secoue_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "secoue_toutes_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "torse_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "balance_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "tour_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "prend_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    }
+   }
+  },
+  "os": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tete",
+    "torse"
+   ],
+   "properties": {
+    "tete": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "torse": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "jauge": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "couleur",
+    "fond",
+    "largeur_px",
+    "hauteur_px"
+   ],
+   "properties": {
+    "couleur": {
+     "type": "string",
+     "pattern": "^[0-9a-fA-F]{6}$"
+    },
+    "fond": {
+     "type": "string",
+     "pattern": "^[0-9a-fA-F]{6}$"
+    },
+    "largeur_px": {
+     "type": "number",
+     "minimum": 0
+    },
+    "hauteur_px": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "souffle_toutes_s": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "familles": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "matieres": {
+   "type": "object",
+   "required": [
+    "terre"
+   ],
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "eclats",
+     "poussiere",
+     "souffle"
+    ],
+    "properties": {
+     "eclats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "nombre",
+       "couleur",
+       "taille_m"
+      ],
+      "properties": {
+       "nombre": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "couleur": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{6}$"
+       },
+       "taille_m": {
+        "type": "number",
+        "minimum": 0
+       }
+      }
+     },
+     "poussiere": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "nombre",
+       "couleur",
+       "opacite",
+       "taille_m"
+      ],
+      "properties": {
+       "nombre": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "couleur": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{6}$"
+       },
+       "opacite": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "taille_m": {
+        "type": "number",
+        "minimum": 0
+       }
+      }
+     },
+     "souffle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "couleur",
+       "opacite",
+       "taille_m"
+      ],
+      "properties": {
+       "couleur": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{6}$"
+       },
+       "opacite": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "taille_m": {
+        "type": "number",
+        "minimum": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  "previent_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vue": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "flou",
+    "double_px",
+    "bord_sombre"
+   ],
+   "properties": {
+    "flou": {
+     "type": "number",
+     "minimum": 0
+    },
+    "double_px": {
+     "type": "number",
+     "minimum": 0
+    },
+    "bord_sombre": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   }
+  }
+ }
+}

@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
+| Étourdi, sans étoiles | jouable |
 | Gardiens des îles | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
@@ -577,7 +578,7 @@ Avec le bois des arbres et la pierre des rochers, on pose des pièces sur une gr
 Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de 2 m, la foudre étourdit 1,5 s. Projeté contre un autre ennemi, un mur, un arbre ou un rocher, un ennemi est étourdi, l'autre aussi. Répété, un contrôle dure moitié moins, puis « Résiste » ; un recul de 2 m au plus n'est jamais refusé. Boss et gardiens résistent.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.
+- **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux titubent. Puis la foudre sur un squelette qui arrive.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "controles" dans scripts/bdd/data/systemes_reserves.json, mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -854,6 +855,24 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 | Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
+## Étourdi, sans étoiles
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle se voit. Une jauge claire se vide sous sa barre de vie : c'est le moment de frapper, jusqu'à ce qu'elle soit vide. Il se redresse peu à peu. Pour le héros, la même chose, avec la jauge au milieu de l'écran. Aucune durée ne change.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lancer la foudre sur un squelette, ou en projeter un contre un mur avec 1.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "etourdi_sans_etoiles" dans scripts/bdd/data/systemes_reserves.json et mettre "etourdi_sans_etoiles": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Tête : tombe de (degrés) | 46 | 46 | `scripts/bdd/data/etourdi.json` |
+| Corps : balance de (degrés) | 7 | 7 | `scripts/bdd/data/etourdi.json` |
+| Souffle toutes les (s) | 1.1 | 1.1 | `scripts/bdd/data/etourdi.json` |
+| Squelette : morceaux qui tombent | 11 | 11 | `scripts/bdd/data/etourdi.json` |
+| Jauge : épaisseur (m) | 0.07 | 0.07 | `scripts/bdd/data/etourdi.json` |
 
 ## Gardiens des îles
 

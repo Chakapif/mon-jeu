@@ -270,7 +270,7 @@ func _coup_de_pied() -> void:
 	_verifier(not ecarts.is_empty() and ecarts.all(func(e: float) -> bool: return absf(e - limite) < 0.01),
 		"la poussière s'étend jusqu'à la limite exacte, tout autour (%d bouffées)" % ecarts.size())
 	var etat: Node = _joueur.get_node(Etourdissement.NOM)
-	_verifier(etat._calque.visible and etat._texte.text.begins_with("Étourdi") and etat._etoiles.visible, "étoiles et temps restant affichés")
+	_verifier(etat._calque.visible and etat._texte.text.begins_with("Étourdi") and etat.se_voit(), "son signe et le temps restant affichés")
 	var depart := _joueur.global_position
 	var mana: int = _perso.obtenir_mana()
 	Input.action_press("avancer")

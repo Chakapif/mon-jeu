@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
 const DECOR := 1
@@ -724,12 +725,9 @@ func _signes() -> void:
 	var c := ControlesEnnemi.de(e)
 	c.etourdir(0.5)
 	await _images(3)
-	var etoiles := e.find_child("Etoiles", true, false) as Node3D
-	_verifier(etoiles != null and etoiles.visible, "étourdi : des étoiles")
-	_verifier(etoiles != null and etoiles.global_position.y > e.get_node("BarreVie").global_position.y
-		and _a_plat(etoiles.global_position, e.global_position) < 0.3, "au-dessus de sa barre de vie")
+	_verifier(SigneEtourdi.de(e) != null and e.find_child("Etoiles", true, false) == null, "étourdi : il titube, sans étoiles")
 	await _secondes(0.6)
-	_verifier(etoiles != null and not etoiles.visible and absf(e.modele_racine.rotation.z) < 0.01, "à la fin : plus d'étoiles, il se tient droit")
+	_verifier(SigneEtourdi.de(e) == null and absf(e.modele_racine.rotation.z) < 0.01, "à la fin : il se tient droit")
 	c.repousser(AVANT, 5.0)
 	await _images(6)
 	_verifier(absf(e.modele_racine.rotation.x) > 0.15, "repoussé : le corps penche")
@@ -815,8 +813,7 @@ func _mort() -> void:
 	e.subir_degats(10000000)
 	await _images(5)
 	_verifier(not c.etourdi() and not c.tient(), "tué, il n'est plus étourdi")
-	var etoiles := e.find_child("Etoiles", true, false) as Node3D
-	_verifier(etoiles == null or not etoiles.visible, "plus d'étoiles sur le corps")
+	_verifier(SigneEtourdi.de(e) == null, "plus rien sur le corps")
 	_verifier(not c.repousser(AVANT, 5.0) and not c.etourdir(1.0), "un mort ne se contrôle plus")
 	var hache := _poser(Vector3(0.0, 0.0, 1.5), "squelette_hache", true)
 	if await _attendre_l_annonce(hache) != null:
