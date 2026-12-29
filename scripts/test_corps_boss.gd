@@ -30,6 +30,7 @@ func _lancer() -> void:
 	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
 	_donnees = root.get_node("Joueur")
 	_carte = load("res://scenes/essai.tscn").instantiate()
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_ev = _carte.find_child("EvenementManche", true, false)
 	_ev.fichier_memoire = FICHIER
 	root.add_child(_carte)

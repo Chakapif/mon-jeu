@@ -11,7 +11,7 @@ extends RefCounted
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
-const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
+const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "descendre"]
 const VUE := 4.0          # rad/s, la main sur la souris
 const MARGE := 0.7        # m : il ne s'arrête pas au ras d'une zone
 const CONTACT := 1.3      # m du bord du corps : là où frappe l'épée
@@ -62,6 +62,53 @@ func jouer(delta: float) -> void:
 	if not Input.is_action_pressed("avancer"):
 		var rig: Node3D = _heros.camera_rig
 		rig.rotation.y = rotate_toward(rig.rotation.y, _heros.cap + PI, VUE * delta)
+
+
+# --- En vol, contre Vorndrak -------------------------------------------------------------
+
+## Une image du duel en vol : il s'écarte de la charge et des boules, sinon il reste au
+## contact et frappe.
+func voler(delta: float) -> void:
+	_temps += delta
+	tout_relacher()
+	var volant: Node = _duel.combat
+	var vol: Node = _heros.get_node("VolPlane")
+	if Etourdissement.est_etourdi(_heros) or not vol.en_vol_de_combat() or not is_instance_valid(volant.cible):
+		return
+	var ici := _heros.global_position
+	var cible: Vector3 = volant.cible.global_position
+	var sol: Vector3 = _duel.attaques._sol(ici)
+	var attaque: Node = _duel.vol
+	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
+		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
+		return
+	for boule: Node3D in volant._boules:
+		var vers: Vector3 = ici + Vector3.UP - boule.global_position
+		if vers.length() < 14.0 and vers.dot(boule.direction) > 0.0 and vers.cross(boule.direction).length() < 3.0:
+			_marcher_vers(ici + _de_cote(ici, boule.global_position, boule.direction) * 5.0)
+			return
+	if volant._geste == "morsure" and volant._geste_temps >= reaction and Bulle.distance_a_plat(ici, volant._tete) < 9.0:
+		_marcher_vers(ici + (ici - volant._tete) * Vector3(1, 0, 1))
+		return
+	if ici.y < sol.y + 8.0 or ici.y < cible.y - 1.5:
+		Input.action_press("sauter")
+	elif ici.y > cible.y + 1.5:
+		Input.action_press("descendre")
+	var ciblage: Node = _heros.get_node("Ciblage")
+	if ciblage.cible_actuelle() != volant.cible:
+		ciblage.attaquer(volant.cible)
+	if Bulle.distance_a_plat(ici, cible) > 2.5:
+		_marcher_vers(cible)
+	else:
+		_faire_face(cible)
+	_combat.lancer("coup_puissant")
+	_combat.lancer("coup_rapide")
+
+
+# De quel côté on sort le plus vite d'une trajectoire droite.
+func _de_cote(ici: Vector3, depart: Vector3, sens: Vector3) -> Vector3:
+	var cote := (sens * Vector3(1, 0, 1)).cross(Vector3.UP).normalized()
+	return cote if (ici - depart).dot(cote) >= 0.0 else -cote
 
 
 # --- Ce qu'il voit ------------------------------------------------------------------

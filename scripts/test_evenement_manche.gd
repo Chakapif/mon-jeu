@@ -125,6 +125,7 @@ func _poser_au_lac(ev: Node) -> bool:
 ## l'allume pour la garder vérifiée, sauf dans _sans_reprise().
 func _carte(manche: int, reprise := true) -> Array:
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var evenement: Node = carte.get_node("Essais/EvenementManche")
 	# Les vrais acteurs sont remplacés par des doublures.
 	for nom in ["Essais/DragonVolant", "Essais/IlesVolantes", "Essais/BossDragon"]:
@@ -409,6 +410,7 @@ func _vrais_acteurs() -> void:
 	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
 	Evenement.manche_imposee = 0
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var ev: Node = carte.get_node("Essais/EvenementManche")
 	ev.fichier_memoire = FICHIER
 	ev.allure = 0.05
