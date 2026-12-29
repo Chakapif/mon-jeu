@@ -171,6 +171,8 @@ func _changer_de_chateau() -> void:
 	nouveau.name = "Chateau"
 	add_child(nouveau)
 	move_child(nouveau, rang)
+	# À part : tout ce qui est sous Chateau en est un bâtiment (carte, murs cassables).
+	add_child(load("res://scenes/chateau_nord/cour.tscn").instantiate())
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.

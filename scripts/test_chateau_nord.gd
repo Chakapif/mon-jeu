@@ -25,7 +25,8 @@ const ESCALIERS := {
 ## Ce qu'on rejoint à pied depuis chaque porte (x, z), et la distance d'arrivée (m).
 const LIEUX := {
 	"l'armurier": Vector2(84, -15), "la marchande d'armes": Vector2(77, -15), "Gaspard": Vector2(65, -6),
-	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
+	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(86, 19),
+	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
 }
 const PRES := 3.0
 
@@ -70,6 +71,7 @@ func _lancer() -> void:
 	for nom: String in PORTES:
 		_tester_porte(nom, PORTES[nom])
 	await _tester_chemins()
+	_tester_interieurs(chateau)
 	print("\n=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
 
@@ -148,6 +150,27 @@ func _tester_chemins() -> void:
 			if _longueur(navigation, Vector3(PORTES[nom][1].x, 0, PORTES[nom][1].y), but, PRES) == INF:
 				fermees.append(nom)
 		_verifier(fermees.is_empty(), "%s se rejoint depuis les trois portes %s" % [lieu, fermees])
+
+
+# Dedans, plus une pièce de l'ancien château, et chaque torche a sa flamme et son mur.
+func _tester_interieurs(chateau: Node3D) -> void:
+	for chemin: String in ["Donjon/DonjonOuvert", "Tour_Guet/TourOuverte"]:
+		var ouvert: Node3D = chateau.get_node(chemin)
+		var restes: Array[String] = []
+		for piece: Node in ouvert.find_children("*", "Node3D", true, false):
+			if piece.owner == ouvert and piece.scene_file_path.begins_with("res://assets/kaykit/") and (piece as Node3D).visible:
+				restes.append(String(piece.name))
+		_verifier(restes.is_empty() and ouvert.has_node("Salle/Habillage"), "%s : tout l'intérieur est refait %s" % [chemin, restes])
+	var torches := current_scene.find_children("*", "Node3D", true, false).filter(
+		func(n: Node) -> bool: return n.scene_file_path == "res://scenes/chateau_nord/torche.tscn")
+	var en_l_air: Array[String] = []
+	for torche: Node3D in torches:
+		# Du pied de la torche vers le mur, un peu plus loin que sa patte.
+		var de := torche.global_position - Vector3.UP * 0.5
+		var requete := PhysicsRayQueryParameters3D.create(de, de - torche.global_basis.z.normalized() * 0.75, Calques.DECOR)
+		if _espace().intersect_ray(requete).is_empty():
+			en_l_air.append(String(torche.name))
+	_verifier(torches.size() == 18 and en_l_air.is_empty(), "%d torches, toutes contre un mur %s" % [torches.size(), en_l_air])
 
 
 # INF si la route n'arrive pas.

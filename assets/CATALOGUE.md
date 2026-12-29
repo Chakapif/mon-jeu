@@ -32,11 +32,19 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 9 modèles, dont 9 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 14 modèles, dont 14 utilisés.
 
-#### Objets (9)
+#### Objets (14)
 
-- Utilisé dans le jeu (glb) : `coin`, `coin_escalier`, `grande_tour`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `porte_ouest`, `puits`, `tour_de_guet`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `coin`, `coin_escalier`, `forge`, `grande_salle`, `grande_tour`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`
+
+### `assets/chateau_nord/objets`
+
+Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 7 modèles, dont 7 utilisés.
+
+#### Objets (7)
+
+- Utilisé dans le jeu (glb) : `brasero`, `crane`, `enclume`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
 
 ### `assets/creatures/elephant_guerre`
 
@@ -430,7 +438,8 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
-| `assets/chateau_nord` | images | 0 | 10 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord` | images | 4 | 6 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 19 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |

@@ -42,7 +42,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 ### Arrivés ensuite
 
-- [ ] Carte d'essai : la Forteresse du Nord, le château plus sombre : allure, portes, escaliers des murs ? (#447)
+- [ ] Carte d'essai : la Forteresse du Nord, le château plus sombre : allure, portes, escaliers des murs, lumière de la cour ? (#447)
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ?
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
