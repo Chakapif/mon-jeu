@@ -9,6 +9,18 @@ extends SceneTree
 const Assaut := preload("res://scripts/assaut.gd")
 const NOMBRES := [36, 43, 52, 62, 75, 90, 107, 129, 155]
 const EXPERIENCES := [300, 400, 550, 700, 900, 1100, 1350, 1650, 2000]
+const DERNIERS := [12.0, 14.0, 26.0, 30.0, 32.0, 42.0, 45.0, 48.0, 56.0]
+const SORTES := [
+	{"squelette_guerrier": 36},
+	{"squelette_guerrier": 28, "squelette_bretteur": 15},
+	{"squelette_guerrier": 38, "squelette_hache": 13, "brute": 1},
+	{"squelette_guerrier": 43, "squelette_hache": 13, "squelette_bretteur": 6},
+	{"squelette_guerrier": 41, "squelette_hache": 9, "squelette_bretteur": 25},
+	{"squelette_guerrier": 51, "squelette_hache": 13, "squelette_bretteur": 10, "squelette_hache_bouclier": 16},
+	{"squelette_guerrier": 68, "squelette_hache": 21, "squelette_bretteur": 14, "squelette_hache_bouclier": 3, "brute": 1},
+	{"squelette_guerrier": 80, "squelette_hache": 26, "squelette_bretteur": 15, "squelette_hache_bouclier": 7, "brute": 1},
+	{"squelette_guerrier": 101, "squelette_hache": 24, "squelette_bretteur": 16, "squelette_hache_bouclier": 12, "brute": 2},
+]
 
 var _echecs := 0
 
@@ -53,6 +65,58 @@ func _bien_formee(groupes: Array) -> bool:
 						or not Catalogue.obtenir_pnj(id).is_empty())))
 
 
+func _sortes(groupes: Array) -> Dictionary:
+	var sortes := {}
+	for groupe: Dictionary in groupes:
+		for id: String in groupe["ennemis"]:
+			sortes[id] = sortes.get(id, 0) + int(groupe["ennemis"][id])
+	return sortes
+
+
+# L'heure où un groupe est à la porte, comptée depuis le premier.
+func _arrivee(groupe: Dictionary) -> float:
+	return groupe["apres_s"] + groupe.get("recul_m", 0.0) / float(Assaut.reglages()["marche"]["allure"])
+
+
+func _derniere_arrivee(groupes: Array) -> float:
+	return groupes.map(_arrivee).max()
+
+
+# À chaque départ, un petit groupe par route. [param petit] : la taille du plus petit.
+func _trois_chemins(numeros: Array, graines: Array, petit: int) -> void:
+	var tailles := []
+	var ensemble := true
+	var trous := [0.0]
+	var melanges := true
+	for numero: int in numeros:
+		for graine: int in graines:
+			var groupes := Assaut.composition(numero, graine)
+			tailles.append_array(groupes.map(_taille))
+			var departs := {}
+			var chemins := {}
+			for groupe: Dictionary in groupes:
+				departs.get_or_add(groupe["apres_s"], []).append(groupe["route"])
+				for id in ["brute", "squelette_hache_bouclier"]:
+					if groupe["ennemis"].has(id):
+						chemins.get_or_add(id, {}).get_or_add(groupe["route"], 0)
+						chemins[id][groupe["route"]] += int(groupe["ennemis"][id])
+			for routes: Array in departs.values():
+				routes.sort()
+				ensemble = ensemble and routes == ["nord", "ouest", "sud"]
+			var heures := groupes.map(_arrivee)
+			heures.sort()
+			for i in range(1, heures.size()):
+				trous.append(heures[i] - heures[i - 1])
+			for id in chemins:
+				var parts: Array = chemins[id].values()
+				var total: int = parts.reduce(func(somme: int, n: int) -> int: return somme + n, 0)
+				melanges = melanges and parts.size() == mini(total, 3) and parts.max() - parts.min() <= 1
+	_verifier(ensemble, "à chaque départ, un groupe par l'ouest, un par le nord, un par le sud")
+	_verifier(tailles.min() >= petit and tailles.max() <= 8, "de petits groupes, de %d à %d" % [tailles.min(), tailles.max()])
+	_verifier(trous.max() < 4.0, "jamais plus de %.1f s entre deux groupes à la porte" % trous.max())
+	_verifier(melanges, "Brutes et briseurs partagés entre les trois chemins")
+
+
 func _les_donnees() -> void:
 	print("\n-- Les vagues écrites --")
 	_verifier(Assaut.actif() and Assaut.derniere() == 10, "allumé sur Jeanzantest, dernière vague 10")
@@ -65,8 +129,10 @@ func _les_donnees() -> void:
 	_verifier(bonnes, "%s ennemis, routes et ennemis connus, expérience inchangée à 5 %% près (chacun en donne un nombre entier)" % [NOMBRES])
 	var montee: Array = range(1, 9).map(func(i: int) -> float: return float(_nombre(Assaut.composition(i + 1, 5))) / _nombre(Assaut.composition(i, 5)))
 	_verifier(montee.min() > 1.17 and montee.max() < 1.23, "un cinquième de plus à chaque vague (de %.2f à %.2f fois)" % [montee.min(), montee.max()])
-	var paquets: Array = range(1, 10).reduce(func(tous: Array, i: int) -> Array: return tous + Assaut.composition(i, 5).map(_taille), [])
-	_verifier(paquets.min() >= 15 and paquets.max() <= 36, "de gros paquets, dont deux tiennent ensemble (de %d à %d)" % [paquets.min(), paquets.max()])
+	_verifier(range(1, 10).map(func(i: int) -> Dictionary: return _sortes(Assaut.composition(i, 5))) == SORTES, "les mêmes sortes qu'avant, vague par vague")
+	_trois_chemins(range(1, 10), [5], 5)
+	_verifier(range(1, 10).map(func(i: int) -> float: return snappedf(_derniere_arrivee(Assaut.composition(i, 5)), 0.01)) == DERNIERS,
+		"les derniers arrivent %s s après les premiers, comme avant" % [DERNIERS])
 	_verifier(Assaut.composition(10, 5).is_empty(), "vague 10 : aucune foule, c'est Cethiel")
 	var copie := Assaut.composition(1, 5)
 	copie[0]["ennemis"]["squelette_guerrier"] = 99
@@ -80,17 +146,14 @@ func _la_formule() -> void:
 		for graine in range(1, 51):
 			var groupes := Assaut.composition(cas[0], graine)
 			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes) \
-					and groupes.all(func(g: Dictionary) -> bool: return _taille(g) <= 36)
+					and _sortes(groupes).get("brute", 0) == mini(cas[0] / 10, 4)
 		_verifier(bonne, "vague %d : %d ennemis, 50 graines" % cas)
 	_verifier(Assaut.composition(34, 7) == Assaut.composition(34, 7), "même graine, même foule")
 	var foules := {}
 	for graine in range(1, 21):
 		foules[str(Assaut.composition(34, graine))] = true
 	_verifier(foules.size() > 3, "d'autres graines, d'autres foules (%d sur 20)" % foules.size())
-	var routes := {}
-	for g in Assaut.composition(34, 7):
-		routes[g["route"]] = true
-	_verifier(routes.size() == 3, "ses paquets viennent de trois routes")
+	_trois_chemins([11, 19, 25, 34, 59, 98, 499], range(1, 21), 6)
 	_verifier(is_equal_approx(Assaut.vie_de(9), 2.1) and is_equal_approx(Assaut.vie_de(11), 2.4)
 		and is_equal_approx(Assaut.vie_de(40), 6.75) and Assaut.vie_de(41) > 6.75 * 1.03
 		and is_equal_approx(Assaut.vie_de(999), 1000.0), "vie : 2,1 à la 9, 2,4 à la 11, 6,75 à la 40, 1000 au plus")
@@ -126,9 +189,19 @@ func _la_partie() -> void:
 	_verifier(is_equal_approx(assaut.vie, 1.0), "jamais plus qu'entier")
 	_verifier(not assaut.abimer(1.0, 0) and is_equal_approx(assaut.vie, 1.0), "personne dedans : rien")
 	assaut.abimer(1.0, 6)
-	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.017), "6 dedans, une seconde : 17 points")
+	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.00928), "6 dedans, une seconde : 9 points")
 	assaut.abimer(1.0, 24)
-	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.057), "24 dedans : 40 points au plus")
+	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.03148), "24 dedans : 22 points au plus")
+	var tient := func(combien: int) -> float:
+		var seul := Assaut.new()
+		var secondes := 0.0
+		while not seul.abimer(0.1, combien):
+			secondes += 0.1
+		return secondes
+	var durees := [1, 7, 15, 18, 30, 72].map(tient)
+	_verifier(durees[0] > durees[1] and durees[1] > durees[2] and durees[2] > durees[3]
+		and durees.slice(3).all(func(s: float) -> bool: return absf(s - 45.0) < 0.5),
+		"il tient 45 s contre 18 squelettes ou plus, et plus longtemps contre moins %s" % [durees.map(roundi)])
 	_verifier(assaut.abimer(100.0, 24) and assaut.vie == 0.0 and not assaut.abimer(1.0, 24),
 		"il tombe une seule fois")
 	assaut.prochaine = 10
@@ -203,7 +276,7 @@ func _toutes_les_phrases(noeud, chemin := "") -> Array:
 
 func _les_phrases() -> void:
 	print("\n-- Les phrases --")
-	var valeurs := {"nombre": 41, "route": "par l'ouest, puis par le sud", "vague": 34}
+	var valeurs := {"nombre": 90, "route": Assaut.d_ou(Assaut.composition(6, 5)), "vague": 34}  # le nombre le plus long
 	var longues := []
 	var repetees := []
 	var vides := []
@@ -221,7 +294,7 @@ func _les_phrases() -> void:
 			avant = phrase
 	_verifier(listes.size() > 40 and longues.is_empty(), "%d listes, 110 caractères au plus, rien d'interdit %s" % [listes.size(), longues])
 	_verifier(repetees.is_empty() and vides.is_empty(), "jamais deux fois de suite la même %s" % [repetees])
-	_verifier(Assaut.phrase("sans_fin.autres", valeurs).begins_with("Quarante et un, par l'ouest, puis par le sud."),
+	_verifier(Assaut.phrase("sans_fin.autres", valeurs).begins_with("Quatre-vingt-dix, de partout."),
 		"un nombre en tête de phrase prend sa majuscule")
 	_verifier("32" in Assaut.phrase("moqueries.vague_3", {"vague": 34}), "le pari de Gaspard : deux vagues de moins")
 	# Assez de phrases pour ne rien réentendre pendant 40 vagues, d'une partie à l'autre aussi.
@@ -242,6 +315,13 @@ func _les_phrases() -> void:
 		and Assaut.d_ou([{"route": "nord"}]) == "par le nord"
 		and Assaut.d_ou([{"route": "ouest"}, {"route": "sud"}, {"route": "nord"}]) == "de partout" and Assaut.d_ou([]) == "",
 		"d'où ils viennent")
+	var fausses := []
+	for i in 9:
+		for texte: String in Assaut.textes()["avant"][str(i + 1)]:
+			if not "{nombre}" in texte or not "{route}" in texte or ["ouest", "nord", "sud", "partout"].any(func(mot: String) -> bool: return mot in texte):
+				fausses.append(texte)
+	_verifier(fausses.is_empty(), "avant chaque vague, Luthien dit le vrai nombre et la vraie route %s" % [fausses.slice(0, 2)])
+	_verifier(Assaut.d_ou(Assaut.composition(1, 5)) == "de partout", "vague 1 : de partout")
 	_verifier(Assaut.phrase("rien.du.tout") == "", "une clé inconnue ne casse rien")
 	var lettres := [1, 10, 16, 17, 20, 21, 31, 40, 56, 70, 71, 80, 81, 91, 99].map(Assaut.en_lettres)
 	_verifier(lettres == ["un", "dix", "seize", "dix-sept", "vingt", "vingt et un", "trente et un", "quarante",

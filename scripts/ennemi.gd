@@ -548,6 +548,7 @@ func _en_marche(delta: float) -> bool:
 			_jouer(anim_attaque, true)  # arrivé, il casse tout
 		return true
 	_avancer(delta, marche.but())
+	velocity += marche.ecart
 	return true
 
 

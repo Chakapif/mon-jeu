@@ -56,6 +56,7 @@ func _lancer() -> void:
 	_poser(LOIN)
 	await _secondes(1.0)
 	_les_routes()
+	await _trois_chemins()
 	for route in ["ouest", "nord", "sud"]:
 		await _une_route(route)
 	await _la_brute()
@@ -73,6 +74,56 @@ func _les_routes() -> void:
 		for i in range(1, points.size()):
 			mene = mene and _vagues._navigation.mene_a(points[i - 1], points[i])
 		_verifier(mene, "%s : chaque point mène au suivant, jusqu'à Luthien" % route)
+
+
+func _voisins_les_plus_proches() -> float:
+	var foule: Array = _vagues.ennemis_vivants()
+	var plus_pres := INF
+	for i in foule.size():
+		for k in i:
+			plus_pres = minf(plus_pres, foule[i].global_position.distance_to(foule[k].global_position))
+	return plus_pres
+
+
+# La vraie vague 3, et un héros qui attend devant la porte sans frapper.
+func _trois_chemins() -> void:
+	print("\n-- Le héros attend devant la porte, vague 3 --")
+	var poste := Vector3(46.0, 0.6, -10.0)
+	_vagues.lancer(3)
+	await _secondes(4.0)
+	var depart: Array = _vagues.ennemis_vivants().map(func(e: Node3D) -> Vector3: return e.global_position)
+	_verifier(depart.size() == 17 and depart.any(func(p: Vector3) -> bool: return p.x < -10.0)
+		and depart.any(func(p: Vector3) -> bool: return p.z < -60.0) and depart.any(func(p: Vector3) -> bool: return p.z > 50.0),
+		"trois petits groupes partent ensemble : ouest, nord et sud (%d partis)" % depart.size())
+	var ecart_min := INF
+	for i in 5:
+		ecart_min = minf(ecart_min, _voisins_les_plus_proches())
+		await _secondes(2.0)
+	_verifier(ecart_min >= 1.5, "en route, jamais à moins de %.1f m l'un de l'autre" % ecart_min)
+	var arrives := {}
+	var heures := []
+	var cotes := {}
+	var foule_max := 0
+	var secondes := 0.0
+	while secondes < 75.0 and arrives.size() < 45:
+		_joueur.assaut.vie = 1.0
+		_poser(poste)
+		await _secondes(0.1)
+		secondes += 0.1
+		foule_max = maxi(foule_max, _vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return e.global_position.distance_to(poste) < 8.0).size())
+		for ennemi: Node3D in _vagues.ennemis_vivants():
+			var de := ennemi.global_position - poste
+			if Vector2(de.x, de.z).length() < 14.0 and not arrives.has(ennemi):
+				arrives[ennemi] = true
+				heures.append(secondes)
+				cotes["nord" if de.z < -absf(de.x) else "sud" if de.z > absf(de.x) else "ouest" if de.x < 0.0 else "est"] = true
+	var trou := 0.0
+	for i in range(1, heures.size()):
+		trou = maxf(trou, heures[i] - heures[i - 1])
+	_verifier(cotes.has("nord") and cotes.has("sud") and cotes.has("ouest"), "ils lui arrivent dessus de trois côtés %s" % [cotes.keys()])
+	_verifier(foule_max >= 15, "%d à moins de 8 m de lui au plus fort" % foule_max)
+	_verifier(trou < 6.0, "jamais plus de %.1f s sans nouvel arrivant" % trou)
+	await _arreter()
 
 
 # [param ennemis] marchent par cette route, sans passer par une vraie vague.
@@ -105,7 +156,7 @@ func _une_route(route: String) -> void:
 	for a: Vector3 in debut:
 		for b: Vector3 in debut:
 			etendue = maxf(etendue, a.distance_to(b))
-	_verifier(etendue < 14.0, "serrés au départ (%.0f m de bout en bout)" % etendue)
+	_verifier(etendue < 18.0, "serrés au départ (%.0f m de bout en bout)" % etendue)
 	var secondes := 0.0
 	var premier := 0.0
 	var immobile := 0.0

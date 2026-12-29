@@ -100,13 +100,53 @@ static func boss_de(numero: int) -> Dictionary:
 	return table[str(numeros[-2 if ((numero - numeros[-1]) / pas) % 2 == 1 else -1])]
 
 
-## Les paquets de la vague : [{"route", "apres_s", "ennemis": {id: nombre}}].
+## Les groupes de la vague : [{"route", "apres_s", "recul_m", "ennemis": {id: nombre}}].
 static func composition(numero: int, graine: int) -> Array:
 	if boss_de(numero).get("genre", "") == "cethiel":
 		return []
-	if numero <= ecrites():
-		return reglages()["vagues"][str(numero)].duplicate(true)
-	return _calculer(numero, graine)
+	if numero > ecrites():
+		return _calculer(numero, graine)
+	var fiche = reglages()["vagues"][str(numero)]
+	if fiche is Array:  # des groupes déjà faits à la main (essais)
+		return fiche.duplicate(true)
+	var ennemis: Array[String] = []
+	for id: String in fiche["ennemis"]:
+		_ajouter(ennemis, id, int(fiche["ennemis"][id]))
+	var groupes := _en_groupes(ennemis)
+	_espacer(groupes, float(fiche["duree_s"]) / maxi(groupes.size() - 1, 1))
+	return groupes
+
+
+static func _ajouter(liste: Array[String], id: String, combien: int) -> void:
+	for i in combien:
+		liste.append(id)
+
+
+# À chaque départ, un petit groupe par route. Les ennemis sont servis en diagonale, une
+# route et un départ plus loin à chaque fois : ceux d'une même sorte ne sont jamais tous
+# sur le même chemin. Le premier de la liste, une Brute, vient au dernier départ.
+static func _en_groupes(ennemis: Array[String]) -> Array:
+	var routes: Array = reglages()["groupes"]["routes"]
+	var departs := ceili(ennemis.size() / float(routes.size() * int(reglages()["groupes"]["taille_max"])))
+	var groupes := []
+	for i in departs * routes.size():
+		groupes.append({"route": routes[i % routes.size()], "ennemis": {}})
+	for i in ennemis.size():
+		var tour := i % groupes.size()
+		var route := tour % routes.size()
+		var depart := (departs - 1 + tour / routes.size() + route) % departs
+		var servis: Dictionary = groupes[depart * routes.size() + route]["ennemis"]
+		servis[ennemis[i]] = int(servis.get(ennemis[i], 0)) + 1
+	return groupes
+
+
+# Un groupe à la porte toutes les [param intervalle] secondes. Ceux d'un même départ
+# partent ensemble, chacun un peu plus loin que le précédent.
+static func _espacer(groupes: Array, intervalle: float) -> void:
+	var routes: int = reglages()["groupes"]["routes"].size()
+	for i in groupes.size():
+		groupes[i]["apres_s"] = i / routes * routes * intervalle
+		groupes[i]["recul_m"] = i % routes * intervalle * float(reglages()["marche"]["allure"])
 
 
 static func _calculer(numero: int, graine: int) -> Array:
@@ -120,22 +160,18 @@ static func _calculer(numero: int, graine: int) -> Array:
 	var reste := total - brutes - briseurs
 	var haches := roundi(reste * float(fiche["part_hache"]))
 	var bretteurs := roundi(reste * float(fiche["part_bretteur"]))
-	var ordre: Array[String] = []
-	for sorte in [["brute", brutes], ["squelette_hache_bouclier", briseurs], ["squelette_hache", haches],
-			["squelette_bretteur", bretteurs], ["squelette_guerrier", reste - haches - bretteurs]]:
-		for i in sorte[1]:
-			ordre.append(sorte[0])
-	_melanger(ordre, hasard)
-	var routes: Array = reglages()["routes"].keys()
-	_melanger(routes, hasard)
-	var paquets := []
-	var combien := ceili(total / float(fiche["groupe_max"]))
-	for i in combien:
-		paquets.append({"route": routes[i % routes.size()], "apres_s": i * float(fiche["entre_groupes_s"]), "ennemis": {}})
-	for i in ordre.size():
-		var ennemis: Dictionary = paquets[i % combien]["ennemis"]
-		ennemis[ordre[i]] = int(ennemis.get(ordre[i], 0)) + 1
-	return paquets
+	var ordinaires: Array[String] = []
+	_ajouter(ordinaires, "squelette_hache", haches)
+	_ajouter(ordinaires, "squelette_bretteur", bretteurs)
+	_ajouter(ordinaires, "squelette_guerrier", reste - haches - bretteurs)
+	_melanger(ordinaires, hasard)
+	var ennemis: Array[String] = []
+	_ajouter(ennemis, "brute", brutes)
+	_ajouter(ennemis, "squelette_hache_bouclier", briseurs)
+	ennemis.append_array(ordinaires)
+	var groupes := _en_groupes(ennemis)
+	_espacer(groupes, float(fiche["entre_groupes_s"]))
+	return groupes
 
 
 static func _nombre_de(numero: int) -> int:
