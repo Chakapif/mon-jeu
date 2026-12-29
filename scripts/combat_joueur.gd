@@ -653,6 +653,23 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 			geste["delai_recharge"] *= fois_de.call(geste["id"])
 
 
+## Rend un sort inutilisable [param duree] secondes : sa case se vide et le temps y
+## défile, comme une recharge (le sceau du boss final).
+func geler(id: String, duree: float) -> void:
+	_recharges[id] = maxf(recharge_restante(id), duree)
+	_signaler_recharge(id)
+
+
+## Vrai pendant le dash.
+func dashe() -> bool:
+	return _dash_restant > 0.0
+
+
+## Le dash s'arrête là, sans toucher au bouclier ni au reste.
+func arreter_le_dash() -> void:
+	_dash_restant = 0.0
+
+
 ## Annule l'action en cours : effet pas encore parti et dash.
 func interrompre() -> void:
 	_annuler_incantation("étourdi" if Etourdissement.est_etourdi(_joueur) else "vol")
