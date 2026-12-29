@@ -14,7 +14,7 @@ extends Node
 
 signal passe(rang: int, nom: String)
 
-const FEU := "res://scenes/effets/feu.tscn"
+const FEU := preload("res://scenes/effets/feu.tscn")
 
 var duel: Node                # duel_dragons.gd
 var rang := 0
@@ -117,7 +117,7 @@ func _fendre() -> void:
 	_fentes.clear()
 	for i in rang:
 		var fente := Node3D.new()
-		var feu := (load(FEU) as PackedScene).instantiate() as Node3D
+		var feu := FEU.instantiate() as Node3D
 		feu.scale = Vector3.ONE * 2.2
 		fente.add_child(feu)
 		var lueur := OmniLight3D.new()

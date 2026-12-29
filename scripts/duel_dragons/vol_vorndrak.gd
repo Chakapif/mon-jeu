@@ -12,8 +12,8 @@ extends Node
 
 enum Pas { RIEN, RECULE, ANNONCE, FONCE }
 
-const FEU := "res://scenes/effets/feu.tscn"
-const TREMPLIN := "res://scenes/tremplin_combat.tscn"
+const FEU := preload("res://scenes/effets/feu.tscn")
+const TREMPLIN := preload("res://scenes/tremplin_combat.tscn")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const ATTAQUE := "charge en vol"
 
@@ -144,7 +144,7 @@ func _annoncer() -> void:
 	_longueur = _depart.distance_to(but) + reglage("depasse_m")
 	duel.combat._pose = Transform3D(_face(_sens), _depart - _face(_sens) * duel.combat._tete_locale)
 	for i in ceili(_longueur / 4.0):
-		var braise := (load(FEU) as PackedScene).instantiate() as Node3D
+		var braise := FEU.instantiate() as Node3D
 		braise.scale = Vector3.ONE * 1.6
 		braise.visible = false
 		braise.top_level = true
@@ -220,7 +220,7 @@ func _saigner() -> void:
 	if not blesse():
 		return
 	if _plaie == null:
-		_plaie = (load(FEU) as PackedScene).instantiate() as Node3D
+		_plaie = FEU.instantiate() as Node3D
 		_plaie.scale = Vector3.ONE * 6.0
 		_plaie.top_level = true
 		add_child(_plaie)
@@ -236,7 +236,7 @@ func apres_un_vol(repere: Vector3) -> void:
 	duel.noter("vol fini, Vorndrak a encore %d %% de sa vie" % roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max()))
 	if is_instance_valid(_tremplin):
 		return
-	_tremplin = (load(TREMPLIN) as PackedScene).instantiate()
+	_tremplin = TREMPLIN.instantiate()
 	_tremplin.nom = "bord du lac"
 	_tremplin.reglages_propres = reglages_du_vol()
 	_tremplin.top_level = true
