@@ -79,13 +79,13 @@ func _lancer() -> void:
 	_verifier(places.size() == 1 and not fps.nombre.get_global_rect().intersects(fps.pire.get_global_rect()), "la même place, quels que soient les nombres")
 
 	await _secondes(1.6)
-	OS.delay_msec(200)
+	OS.delay_msec(1500)  # bien plus qu'un à-coup de la machine qui teste
 	await _images(2)
 	await _secondes(0.6)
 	var lue: int = fps.pire.text.to_int()
-	_verifier(lue >= 200, "une image de 200 ms se lit : « %s »" % fps.pire.text)
+	_verifier(lue >= 1500, "une image de 1500 ms se lit : « %s »" % fps.pire.text)
 	await _secondes(1.6)
-	_verifier(fps.pire.text.to_int() < 200, "et s'oublie après une seconde : « %s »" % fps.pire.text)
+	_verifier(fps.pire.text.to_int() < 1000, "et s'oublie après une seconde : « %s »" % fps.pire.text)
 	var ecrits := 0
 	var debut := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - debut < 2000:
