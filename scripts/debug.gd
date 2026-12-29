@@ -199,7 +199,7 @@ func id_de(noeud) -> String:
 		var fiche = noeud.get("donnees")
 		var sorte: String = fiche.get("id", "") if fiche is Dictionary else ""
 		if noeud.is_in_group("coffres"):
-			sorte = "coffre"
+			sorte = "coffre" if noeud.sorte == "" else "coffre_" + noeud.sorte
 		noeud.set_meta("id_partie", "%s#%d" % [sorte if sorte != "" else str(noeud.name), _dernier_numero])
 	return noeud.get_meta("id_partie")
 

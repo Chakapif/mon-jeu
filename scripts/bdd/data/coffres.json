@@ -5,6 +5,7 @@
 	"armes_legendaires": ["epee", "hache", "dague"],
 	"liste_legendaire": "",
 	"jamais_deux_sans_equipement": false,
+	"sortes": {},
 	"equipements": [
 		{"objet": "epee", "poids": 1},
 		{"objet": "hache", "poids": 1},
