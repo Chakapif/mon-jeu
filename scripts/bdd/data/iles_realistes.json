@@ -70,8 +70,9 @@
 		"toiles": [0.40, 0.345, 0.255],
 		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]]
 	},
-	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide.",
-	"foudre": { "coeur": [0.92, 0.96, 1.0], "halo": [0.32, 0.5, 0.95], "force": 1.1, "voile": [0.30, 0.46, 0.85], "force_voile": 0.45 },
+	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide. « piliers » : sur un pont, elle tient entre les deux piliers fabriqués par outils/iles/ponts.py : le passage entre leurs faces, la hauteur de leur chapiteau, ce que la voûte monte en plus au milieu, et le bout de leur tige de fer (écart au milieu, hauteur).",
+	"foudre": { "coeur": [0.92, 0.96, 1.0], "halo": [0.32, 0.5, 0.95], "force": 1.1, "voile": [0.30, 0.46, 0.85], "force_voile": 0.45,
+		"piliers": { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } },
 	"_pierres": "Des pierres se détachent et tombent : combien par île, visibles jusqu'à « loin » mètres, toutes les combien de secondes, leur taille (m).",
 	"pierres": { "par_ile": 4, "loin": 70.0, "periode": [7.0, 19.0], "taille": [0.10, 0.34], "teinte": [0.12, 0.115, 0.105] }
 }

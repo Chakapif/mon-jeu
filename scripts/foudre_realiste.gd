@@ -2,9 +2,11 @@ extends Node3D
 ## =============================================================================
 ## foudre_realiste.gd — La barrière de foudre, en vrais éclairs (système iles_realistes)
 ## =============================================================================
-## Enfant de barriere_foudre.gd, qui garde les murs, les sons et l'ouverture. Le dessin
-## couvre toute la surface qui arrête : un voile d'air chargé, des éclairs qui tombent, des
-## arcs d'un côté à l'autre, et le sol qui brûle. Tout est calculé par la carte graphique.
+## Enfant de barriere_foudre.gd, qui garde les murs, les sons et l'ouverture. Un voile d'air
+## chargé, des éclairs qui tombent, des arcs d'un côté à l'autre, et le sol qui brûle. Tout est
+## calculé par la carte graphique. Au pied de l'escalier, le dessin couvre toute la surface qui
+## arrête. Sur un pont, il tient entre les deux piliers : la foudre passe de l'un à l'autre, sous
+## une voûte tendue entre leurs tiges de fer (« piliers », dans iles_realistes.json).
 
 const CHEMIN := "res://scripts/bdd/data/iles_realistes.json"
 const POINTS := 30
@@ -13,6 +15,7 @@ static var _matieres := {}
 
 var largeur := 6.0
 var hauteur := 14.0
+var _piliers := {}  # vide : toute la surface
 var _lumiere: OmniLight3D
 
 
@@ -40,6 +43,8 @@ static func pour(barriere: Node3D, lumiere: OmniLight3D) -> Node3D:
 	dessin.name = "Foudre"
 	dessin.largeur = barriere.largeur
 	dessin.hauteur = barriere.hauteur
+	if barriere.entre_piliers:
+		dessin._piliers = tout["foudre"]["piliers"]
 	dessin._lumiere = lumiere
 	var couleur: Array = tout["foudre"]["halo"]
 	lumiere.light_color = Color(couleur[0], couleur[1], couleur[2]).lightened(0.25)
@@ -51,6 +56,9 @@ func _ready() -> void:
 	alea.seed = 11
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if not _piliers.is_empty():
+		_entre_les_piliers(st, alea)
+		return
 	var demi := largeur / 2.0
 	var haut := hauteur - 1.0
 	var arc := 0
@@ -79,6 +87,49 @@ func _ready() -> void:
 	var matiere: ShaderMaterial = _matieres["voile"].duplicate()
 	matiere.set_shader_parameter("taille", carre.size)
 	_poser("Voile", carre, matiere)
+
+
+# La hauteur de la voûte, à [param x] mètres du milieu : au chapiteau contre la pierre, plus haut au milieu.
+func _voute(x: float) -> float:
+	var part := x / (float(_piliers["passage_m"]) / 2.0)
+	return float(_piliers["chapiteau_m"]) + float(_piliers["voute_m"]) * (1.0 - part * part)
+
+
+func _entre_les_piliers(st: SurfaceTool, alea: RandomNumberGenerator) -> void:
+	var demi := float(_piliers["passage_m"]) / 2.0
+	var bout := Vector2(_piliers["tige_m"][0], _piliers["tige_m"][1])
+	var arc := 0
+	# D'une tige de fer à l'autre, puis le long de chaque tige jusqu'au chapiteau.
+	for k in 2:
+		_arc(st, arc, Vector3(-bout.x, bout.y, 0), Vector3(bout.x, bout.y, 0), 0.2, 0.4, 0.8)
+		arc += 1
+	for cote: float in [-1.0, 1.0]:
+		_arc(st, arc, Vector3(cote * bout.x, bout.y, 0), Vector3(cote * demi, float(_piliers["chapiteau_m"]) - 0.4, 0), 0.16, 0.14, 0.7)
+		arc += 1
+	# D'un pilier à l'autre, du sol au-dessus de la tête. Ils partent de la pierre.
+	for k in 6:
+		var y := 0.25 + k * 0.52
+		_arc(st, arc, Vector3(-demi - 0.1, y + alea.randf_range(-0.15, 0.15), 0), Vector3(demi + 0.1, y + alea.randf_range(-0.15, 0.15), 0), 0.15, 0.36, 0.6)
+		arc += 1
+	# De la voûte au sol.
+	for k in 5:
+		var x := (demi - 0.5) * (k / 2.0 - 1.0)
+		_arc(st, arc, Vector3(x * 0.8, _voute(x * 0.8), 0), Vector3(x, 0.0, 0), 0.18, 0.4, 0.42)
+		arc += 1
+	var eclairs := _poser("Eclairs", st.commit(), _matieres["arcs"])
+	eclairs.custom_aabb = AABB(Vector3(-bout.x - 0.5, -0.5, -0.7), Vector3(bout.x * 2.0 + 1.0, bout.y + 1.5, 1.4))
+	# Le voile : son haut suit la voûte.
+	var toile := SurfaceTool.new()
+	toile.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for k in 13:
+		var x := lerpf(-demi, demi, k / 12.0)
+		toile.set_uv(Vector2(k / 12.0, 0.0))
+		toile.add_vertex(Vector3(x, 0.0, 0))
+		toile.set_uv(Vector2(k / 12.0, 1.0))
+		toile.add_vertex(Vector3(x, _voute(x), 0))
+	var matiere: ShaderMaterial = _matieres["voile"].duplicate()
+	matiere.set_shader_parameter("taille", Vector2(demi * 2.0, _voute(0.0)))
+	_poser("Voile", toile.commit(), matiere)
 
 
 func _poser(nom: String, mesh: Mesh, matiere: Material) -> MeshInstance3D:
