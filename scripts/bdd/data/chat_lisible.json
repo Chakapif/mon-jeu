@@ -42,7 +42,8 @@
 		"loup": {"famille": "combats", "exemple": "/loup", "systeme": "loup_compagnon"},
 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
 		"stop": {"famille": "combats", "exemple": "/stop"},
-		"degats": {"famille": "combats", "exemple": "/degats 30", "systeme": "regle_degats"},
+		"degats": {"famille": "personnage", "exemple": "/degats 1000", "groupe": "heros", "mots": {"degats": "/degats {suite}"}, "systeme": "regle_degats"},
+		"degats_tableau": {"famille": "combats", "exemple": "/degats_tableau 30", "groupe": "technique", "systeme": "regle_degats"},
 		"phase": {"famille": "boss", "au_sol": true, "exemple": "/phase 1", "systeme": "boss_final", "phrase": "boss final : se battre à partir de cette phase (1 à 6) ; 0 arrête l'essai"},
 		"element": {"famille": "boss", "exemple": "/element feu", "systeme": "boss_final", "d_abord": "/phase 1"},
 		"chrono": {"famille": "boss", "exemple": "/chrono", "systeme": "boss_final", "d_abord": "/phase 1"},
@@ -106,7 +107,7 @@
 		{"id": "stop", "nom": "arrêter tout ce qui est en cours", "seul": "/stop", "libre": "/stop"},
 		{"id": "kill", "nom": "tuer la cible, sinon tous les ennemis autour", "seul": "/kill", "libre": "/kill"},
 		{"id": "immortel", "nom": "ta vie s'arrête à 1 ; encore une fois : l'éteint", "seul": "/immortel", "libre": "/immortel"},
-		{"id": "heros", "nom": "régler ton niveau, ta vie, ton or, ou recevoir un objet", "mots": {
+		{"id": "heros", "nom": "ton niveau, ta vie, ton or, un objet ; /degats 1000 : ta force", "mots": {
 			"style": ["/style {suite}", "enfiler un style : guerrier, elfe ou mage"],
 			"retirer": ["/objet_retirer {suite}", "enlever un objet du sac"],
 			"changer": ["/objet_changer {suite}", "changer le niveau ou la rareté d'un objet"],
@@ -124,7 +125,13 @@
 		{"id": "photo", "nom": "prendre une photo ; un texte après la commente", "seul": "/print", "libre": "/print {suite}", "anciens": ["p"]}
 	],
 	"_techniques": "Les outils : /aide technique.",
-	"techniques": ["etat", "systeme", "reglage", "reglages", "essais_lire", "essai_ajouter", "essai_cocher", "essai_retirer", "talents_lire", "degats", "geste", "fin", "chateau"],
+	"techniques": ["etat", "systeme", "reglage", "reglages", "essais_lire", "essai_ajouter", "essai_cocher", "essai_retirer", "talents_lire", "geste", "fin", "chateau"],
+
+	"_phrases_des_boutons": "Dans F1 > Lancer, à la place de la phrase du chat quand elle parle de ce qu'on tape.",
+	"phrases_des_boutons": {
+		"lieu": "t'emmène où tu veux, en lieu sûr",
+		"monde": "t'emmène dans un autre monde, ou t'en ramène"
+	},
 
 	"_boutons": "Les boutons de F1 > Lancer (onglet_lancer.gd). Sans entrée ici, une commande a déjà le sien : une valeur « parmi » qu'elle déclare, sinon son « exemple ». Une entrée : soit la liste des valeurs (« suite » : ce qu'on taperait après la commande ; « confirmer » : ce qu'on peut y perdre, un deuxième clic est demandé), soit {\"liste\"} que la carte connaît (lieux, mondes, ennemis, gestes, objets), soit une phrase : pourquoi elle n'a pas de bouton.",
 	"boutons": {
@@ -137,7 +144,8 @@
 		"geant": [{"suite": "", "nom": "Au hasard"}, {"suite": "elephant", "nom": "Éléphant de guerre"}, {"suite": "infernal", "nom": "Infernal"}],
 		"ennemis_appeler": {"liste": "ennemis"},
 		"geste": {"liste": "gestes"},
-		"degats": [{"suite": "", "nom": "À mon niveau"}, {"suite": "30", "nom": "Au niveau 30"}, {"suite": "60", "nom": "Au niveau 60"}],
+		"degats": [{"suite": "normal", "nom": "Ma vraie force"}, {"suite": "100", "nom": "100"}, {"suite": "1000", "nom": "1000"}, {"suite": "10000", "nom": "10000"}],
+		"degats_tableau": [{"suite": "", "nom": "À mon niveau"}, {"suite": "30", "nom": "Au niveau 30"}, {"suite": "60", "nom": "Au niveau 60"}],
 		"mur": [{"suite": "", "nom": "Frapper"}, {"suite": "reparer", "nom": "Tout réparer"}],
 		"porte": [{"suite": "", "nom": "Frapper"}, {"suite": "reparer", "nom": "Tout réparer"}],
 		"rocher": [{"suite": "", "nom": "Y aller"}, {"suite": "ici", "nom": "En poser un ici"}],
