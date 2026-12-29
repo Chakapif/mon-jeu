@@ -111,6 +111,12 @@ func attaquer(point: Variant, dans: float, forme: String, options := {}) -> Tent
 	return tentacule
 
 
+## Jusqu'où ses tentacules s'allongent, à partir de maintenant.
+func allonger(metres: float) -> void:
+	for tentacule in _tentacules:
+		tentacule.portee = metres
+
+
 ## La plus proche de ce point, parmi celles qui sont libres et l'atteignent.
 func tentacule_pour(point: Vector3) -> Tentacule:
 	var choisie: Tentacule = null

@@ -198,10 +198,14 @@ func _tentacule() -> void:
 				continue
 			await _images(72)
 			var dresse: float = (bras.bout() - point).dot(haut)
+			var de_cote: float = (bras.bout() - point - haut * dresse).length()
 			var t := 1.2 + await _jusqu_a(func() -> bool: return bras.restant() <= 0.0, 3.0)
 			var ecart: float = bras.distance(point)
-			_verifier(absf(t - 2.0) < 0.05 and ecart < (2.0 if forme == "enlacer" else 0.6) and (dresse > 5.0 or forme == "enlacer"),
-				"%s, haut %s : dressée à %.0f m, sur le point en %.2f s (à %.1f m)" % [forme, haut, dresse, t, ecart])
+			# Celle qui balaie n'est pas levée au-dessus du point : elle s'arme sur le côté, à
+			# plus d'une demi-largeur (7 m), et un peu au-dessus. C'est ce recul qui prévient.
+			var armee: bool = {"ecraser": dresse > 5.0, "balayer": dresse > 2.0 and de_cote > 7.0, "enlacer": true}[forme]
+			_verifier(absf(t - 2.0) < 0.05 and ecart < (2.0 if forme == "enlacer" else 0.6) and armee,
+				"%s, haut %s : dressée à %.0f m, écartée de %.0f m, sur le point en %.2f s (à %.1f m)" % [forme, haut, dresse, de_cote, t, ecart])
 			await _jusqu_a(func() -> bool: return bras.libre(), 4.0)
 
 
@@ -462,6 +466,8 @@ func _aspiration() -> void:
 
 func _obstacles() -> void:
 	print("\n-- Les obstacles --")
+	# L'allure pleine dépend du courant : celui-ci (9) est un courant mince, il porte moins vite.
+	var pleine := func() -> float: return float(_c().reglages["vitesse_courant"]) * _p.reseau.facteur(maxi(_c().branche, 0)) - 1.0
 	for sorte: String in ["jaune", "rouge"]:
 		for bien in [true, false]:
 			await _ouvrir()
@@ -476,13 +482,14 @@ func _obstacles() -> void:
 			var allure: float = _c().elan.length()
 			var perdu: float = float(pv - _joueur.get_node("StatsVitales").pv_courants) / _joueur.get_node("StatsVitales").pv_max
 			if bien:
-				_verifier(allure > 24.0 and perdu <= 0.0 and _note("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"),
+				_verifier(allure > pleine.call() and perdu <= 0.0 and _note("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"),
 					"%s, le bon geste : il éclate, on garde son allure (%.0f m/s)" % [sorte, allure])
 				continue
 			_verifier(allure < 13.0 and absf(perdu - 0.1) < 0.03 and _note("obstacle %s heurté" % sorte),
 				"%s, sans rien faire : %.0f m/s et %.0f %% de vie en moins" % [sorte, allure, 100.0 * perdu])
 			await _images(100)
-			_verifier(_c().branche >= 0 and _c().elan.length() > 24.0, "et l'on repart")
+			_verifier(_c().branche >= 0 and _c().elan.length() > pleine.call(),
+				"et l'on repart (%.0f m/s, courant %d)" % [_c().elan.length(), _c().branche])
 	await _ouvrir()
 	_c().placer(9, 20.0)
 	_p.obstacles.poser(_c(), "jaune", 9, 60.0)
@@ -503,6 +510,7 @@ func _tirages() -> void:
 	var vus_tard := 0
 	var meme_place := 0
 	var trop := 0
+	var en_route := 0
 	var sur_la_route := 0
 	var jaunes := INF
 	var trop_vite := 0
@@ -558,7 +566,9 @@ func _tirages() -> void:
 			var ici: Object = null if _p.obstacles.liste.is_empty() else _p.obstacles.liste[0]
 			if ici != null and ici != connu:
 				nombre += 1
-				sur_la_route += int(_p.reseau.branches[ici.branche].force == 1.0)
+				if _p.reseau.branches[c.branche].force == 1.0:
+					en_route += 1
+					sur_la_route += int(_p.reseau.branches[ici.branche].force == 1.0)
 				if ici.branche == avant[0] and absf(ici.distance - avant[1]) < 20.0:
 					meme_place += 1
 				avant = [ici.branche, ici.distance]
@@ -579,7 +589,10 @@ func _tirages() -> void:
 	_verifier(vus_tard == 0, "chacun se voit au moins 2,4 s avant (%d trop tard)" % vus_tard)
 	_verifier(meme_place == 0, "jamais deux fois de suite au même endroit (%d)" % meme_place)
 	_verifier(trop == 0, "jamais plus de trois à passer par tour (%d)" % trop)
-	_verifier(sur_la_route >= nombre / 2, "le plus souvent dans les courants forts (%d)" % sur_la_route)
+	# Compté quand il est lui-même dans un courant fort : ici il choisit ses routes au hasard,
+	# et d'un long courant mince on n'atteint aucun courant fort à temps.
+	_verifier(en_route >= 40 and sur_la_route * 2 >= en_route,
+		"le plus souvent dans les courants forts (%d sur %d)" % [sur_la_route, en_route])
 
 
 func _erreurs() -> void:

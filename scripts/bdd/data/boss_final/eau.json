@@ -49,12 +49,13 @@
 		"vu_s": [2.5, 3.4], "marge_s": 0.5, "entre_gestes_s": 0.8, "par_tour": 3, "tour_s": 10, "part_utile": 0.75, "ailleurs_m": 25, "loin_du_carrefour_m": 12,
 		"rayon_m": 4, "jaune": "res://assets/quaternius/creatures/squidle.glb", "rouge": "res://assets/quaternius/cristal/cristal.glb"
 	},
+	"_phases": "« portee_m » : jusqu'où ses tentacules s'allongent dans cette phase, à la place d'ossature.json. Au fond de l'entonnoir, il doit encore atteindre le bord, à 91 m de lui : sinon on y tourne à l'abri.",
 	"phases": [
 		{"nom": "tentacules", "rouge_toutes_les_s": 8, "jaune_toutes_les_s": 14, "bascule_toutes_les_s": 10, "vitesse_courant": 25, "aspiration": 7},
 		{"nom": "encre", "rouge_toutes_les_s": 0, "jaune_toutes_les_s": 0, "bascule_toutes_les_s": 0, "vitesse_courant": 25, "aspiration": 7,
 		 "memoire_s": 5},
 		{"nom": "tourbillon", "rouge_toutes_les_s": 6, "jaune_toutes_les_s": 12, "bascule_toutes_les_s": 10, "vitesse_courant": 27, "aspiration": 8,
-		 "plus_vite_par_oursin": 0.1}
+		 "plus_vite_par_oursin": 0.1, "portee_m": 95}
 	],
 	"coups": {
 		"annonce_s": 2.5,

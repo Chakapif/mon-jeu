@@ -46,6 +46,7 @@ void fragment() {
 	ALBEDO = mix(couleur.rgb * 0.05, couleur.rgb, feu) + couleur.rgb * vec3(0.4, 1.0, 1.0) * ventouse * force;
 	ALPHA = clamp(force * 1.3, 0.0, 1.0) * mix(0.6, 1.0, feu);
 }"
+const PORTEE_VUE := 100.0    # au moins sa plus longue portée : au-delà de sa boîte, on ne la verrait plus
 const LAMPES := [0.6, 1.0]  # où elles sont sur la tentacule, du corps au bout
 
 
@@ -87,6 +88,8 @@ class Plieur extends SkeletonModifier3D:
 
 ## Là où elle se dresse et d'où elle s'abat.
 var haut := Vector3.UP
+## Jusqu'où elle s'allonge, en mètres : « portee_m », sauf si son corps en décide autrement.
+var portee := 0.0
 
 var _reglages: Dictionary
 var _lecteur: AnimationPlayer
@@ -113,6 +116,7 @@ var _grosseur := 1.0
 ## l'accroche jusqu'au bout.
 func preparer(bras: Node3D, valeurs: Dictionary) -> void:
 	_reglages = valeurs
+	portee = float(valeurs["portee_m"])
 	add_child(bras)
 	_temps = randf() * 10.0
 	_lecteur = bras.find_children("*", "AnimationPlayer", true, false)[0]
@@ -136,7 +140,7 @@ func preparer(bras: Node3D, valeurs: Dictionary) -> void:
 	_lueur.shader.code = LUEUR
 	for maille: MeshInstance3D in bras.find_children("*", "MeshInstance3D", true, false):
 		maille.material_overlay = _lueur
-		maille.extra_cull_margin = float(_reglages["portee_m"])  # elle s'allonge loin de sa boîte
+		maille.extra_cull_margin = PORTEE_VUE  # elle s'allonge loin de sa boîte
 	_preparer_la_lumiere()
 	_au_repos()
 
@@ -211,7 +215,7 @@ func _eclairer(force: float) -> void:
 		return
 	_halo_matiere.albedo_color.a = force * float(_reglages["halo_force"])
 	var large := float(_reglages["halo_m"])
-	_halo.multimesh.custom_aabb = AABB(accroche(), Vector3.ZERO).grow(float(_reglages["portee_m"]) * 1.5)
+	_halo.multimesh.custom_aabb = AABB(accroche(), Vector3.ZERO).grow(PORTEE_VUE * 1.5)
 	for i in _parts.size():
 		# Près du corps, rien : c'est la tentacule qu'on doit regarder, pas lui.
 		var taille := large * smoothstep(0.1, 0.5, _parts[i]) + 0.01
@@ -228,7 +232,7 @@ func libre() -> bool:
 
 ## Peut-elle s'allonger jusque-là ?
 func atteint(point: Vector3) -> bool:
-	return accroche().distance_to(point) <= float(_reglages["portee_m"])
+	return accroche().distance_to(point) <= portee
 
 
 ## Là où elle tient au corps (monde).
@@ -329,7 +333,7 @@ func _physics_process(delta: float) -> void:
 	_restant -= delta
 	if _restant > 0.0:
 		_vise = _lire_la_cible()
-		if accroche().distance_to(_vise) > float(_reglages["portee_m"]) * 1.2:
+		if accroche().distance_to(_vise) > portee * 1.2:
 			renoncer()  # sa cible a disparu, ou s'est sauvée : elle ne la suit pas au bout du monde
 	elif not _frappe:
 		_frappe = true

@@ -447,6 +447,7 @@ func _commencer_phase() -> void:
 	if phase == TOURBILLON and not _reprise:
 		_ouvrir_le_tourbillon()
 	_regler_la_conduite()
+	kraken.allonger(float(reglage.get("portee_m", ReglagesBossFinal.lire("ossature")["tentacules"]["portee_m"])))
 	kraken.yeux_allumes = false
 	_rouge = 0.0
 	_jaune = 0.0
