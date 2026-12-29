@@ -84,6 +84,7 @@ for c in np.unique(morceau):
 assert len(garde) == 4 and set(defenses) == {1, -1}, (garde, defenses)
 
 hasard = np.random.default_rng(634)
+autour_de = np.zeros((len(H), 2))   # sur l'ivoire : le tour de la défense (0 à 1), et de la racine (0) à la cassure (1)
 for cote, c in defenses.items():
     m = np.flatnonzero(morceau == c)
     places = {}
@@ -125,6 +126,14 @@ for cote, c in defenses.items():
     for a in anneaux[q + 4:]:
         for i in a:
             neuf[i] = fond
+    for k, a in enumerate(anneaux):
+        sens = centre[min(k + 1, 18)] - centre[max(k - 1, 0)]
+        u = np.cross(sens, [0, 1, 0])
+        u /= np.linalg.norm(u)
+        w = np.cross(u, sens / np.linalg.norm(sens))
+        for i in a:
+            d = places[i] - centre[k]
+            autour_de[soude == i] = (np.arctan2(d.dot(w), d.dot(u)) / (2 * np.pi)) % 1, min(k / 18, 0.9) if k <= q else 0.97
     for i in m:
         if soude[i] in neuf:
             H[i] = neuf[soude[i]]
@@ -137,26 +146,35 @@ garder_t, travers = garder_t[bonnes], travers[bonnes]
 # La cassure est à facettes : ses faces ne partagent aucun sommet.
 casse = np.linalg.norm(H - AVANT, axis=1) > 1e-5
 franches = casse[garder_t].any(1)
-sommets, faces, vu = [], [], {}
-for t, franche in zip(garder_t, franches):
-    f = []
-    for i in map(int, t):
-        if franche or i not in vu:
-            sommets.append(i)
-            if not franche:
-                vu[i] = len(sommets) - 1
-            f.append(len(sommets) - 1)
-        else:
-            f.append(vu[i])
-    faces.append(f)
-faces = np.array(faces)
-dures = {k: v[sommets].copy() for k, v in harnais.items()}
-for f, x in zip(faces[franches], travers[franches]):
-    dures['NORMAL'][f] = x / np.linalg.norm(x)
+est_oeil = ~np.isin(morceau[garder_t[:, 0]], list(defenses.values()))
+
+
+def extraire(choix):
+    sommets, uv, faces, vu = [], [], [], {}
+    for t, franche in zip(garder_t[choix], franches[choix]):
+        f = []
+        tour = autour_de[t, 0]
+        for i, u in zip(map(int, t), tour):
+            u = u + 1 if tour.max() - u > 0.5 else u      # la face qui ferme le tour
+            cle = (i, u, len(faces) if franche else -1)
+            if cle not in vu:
+                vu[cle] = len(sommets)
+                sommets.append(i)
+                uv.append((u, autour_de[i, 1]))
+            f.append(vu[cle])
+        faces.append(f)
+    faces = np.array(faces)
+    A = {k: v[sommets].copy() for k, v in harnais.items()}
+    A['TEXCOORD_0'] = np.array(uv, '<f4')
+    for f, x in zip(faces[franches[choix]], travers[choix][franches[choix]]):
+        A['NORMAL'][f] = x / np.linalg.norm(x)
+    return A, faces
+
+
+dures, faces = extraire(~est_oeil)
+yeux, faces_yeux = extraire(est_oeil)
 
 # --- Écrire -----------------------------------------------------------------------------
-gardes = [i for i, x in enumerate(doc['nodes']) if x['name'] != 'NacelleBois']
-place = {v: k for k, v in enumerate(gardes)}
 blob, vues, acces, deja = bytearray(), [], [], {}
 
 
@@ -190,24 +208,20 @@ def maillage(nom, A, F):
 
 
 sorti = {'asset': {'version': '2.0', 'generator': 'outils/elephant/vieillir.py'}, 'scene': 0,
-         'scenes': [{**s, 'nodes': [place[i] for i in s['nodes'] if i in place]} for s in doc['scenes']], 'nodes': []}
-for i in gardes:
-    x = dict(doc['nodes'][i])
-    if 'children' in x:
-        x['children'] = [place[c] for c in x['children'] if c in place]
+         'scenes': [{**s, 'nodes': s['nodes']} for s in doc['scenes']], 'nodes': []}
+for x in map(dict, doc['nodes']):
     if x['name'] == 'Elephant':
         x['mesh'] = 0
     elif x['name'] == 'Harnais':
         x['name'], x['mesh'] = 'Defenses', 1
+    elif x['name'] == 'NacelleBois':     # la tour s'en va, sa place sert aux yeux
+        x['name'], x['mesh'] = 'Yeux', 2
     sorti['nodes'].append(x)
-sorti['meshes'] = [maillage('Peau', peau, peau_t), maillage('Defenses', dures, faces)]
-sorti['skins'] = [{**s, 'joints': [place[j] for j in s['joints']], 'inverseBindMatrices': recopier(s['inverseBindMatrices'])} for s in doc['skins']]
-for s in sorti['skins']:
-    if 'skeleton' in s:
-        s['skeleton'] = place[s['skeleton']]
+sorti['meshes'] = [maillage('Peau', peau, peau_t), maillage('Defenses', dures, faces), maillage('Yeux', yeux, faces_yeux)]
+sorti['skins'] = [{**s, 'inverseBindMatrices': recopier(s['inverseBindMatrices'])} for s in doc['skins']]
 sorti['animations'] = [{'name': a['name'],
     'samplers': [{**s, 'input': recopier(s['input']), 'output': recopier(s['output'])} for s in a['samplers']],
-    'channels': [{**c, 'target': {**c['target'], 'node': place[c['target']['node']]}} for c in a['channels']]} for a in doc['animations']]
+    'channels': a['channels']} for a in doc['animations']]
 sorti['accessors'], sorti['bufferViews'] = acces, vues
 blob.extend(b'\0' * (-len(blob) % 4))
 sorti['buffers'] = [{'byteLength': len(blob)}]
@@ -217,9 +231,9 @@ with open(SORTIE + '/vieille_bete.glb', 'wb') as f:
     f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(texte) + len(blob)))
     f.write(struct.pack('<I4s', len(texte), b'JSON') + texte + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
 print('glb', 28 + len(texte) + len(blob), 'octets ;', len(peau_t), 'faces de peau,', len(faces),
-      "de défenses et d'yeux ;", [a['name'] for a in sorti['animations']])
+      'de défenses,', len(faces_yeux), "d'yeux ;", [a['name'] for a in sorti['animations']])
 
-# --- Les images : la peau et l'ivoire, sans l'ombre du fer ----------------------------------
+# --- Les images : la peau sans l'ombre de l'armure, l'ivoire ----------------------------------
 def morceaux(uv, faces_, taille):
     im_ = Image.new('1', taille)
     trait = ImageDraw.Draw(im_)
@@ -246,10 +260,8 @@ def sans_ombre(im_, masque, teinte, s, bas, haut):
     return np.where(binary_dilation(masque > 0)[..., None], neuve, teinte.reshape(-1, 3).mean(0))
 
 
-def ecrire(im_, nom, taille=None):
+def ecrire(im_, nom):
     im_ = Image.fromarray(np.clip(im_, 0, 255).astype('u1'))
-    if taille:
-        im_ = im_.resize(taille, Image.LANCZOS)
     im_.save(SORTIE + '/' + nom, quality=88, method=6)
 
 
@@ -262,15 +274,19 @@ clair = 0.35 * doux(autour(gris, ilots, 14), 26, 48)[..., None]
 teinte = GRIS * (1 - clair) + im / np.maximum(gris, 1)[..., None] * GRIS.mean() * clair
 ecrire(sans_ombre(im, ilots, teinte, 14, 0.55, 1.3), 'vieille_bete_peau.webp')
 
-im = ouvrir('elephant_sauvage_harnais_couleur.webp')
-est_dent = np.isin(morceau[harnais_t[:, 0]], list(defenses.values()))
-est_oeil = np.isin(morceau[harnais_t[:, 0]], [c for c in garde if c not in defenses.values()])
-dents = morceaux(harnais['TEXCOORD_0'], harnais_t[est_dent], im.shape[1::-1])
-yeux = binary_dilation(morceaux(harnais['TEXCOORD_0'], harnais_t[est_oeil], im.shape[1::-1]) > 0, iterations=3)
-taches = gaussian_filter(hasard.normal(size=dents.shape), 22)
-taches = doux(taches / taches.std(), -0.3, 1.6)[..., None]
-ivoire = np.array([139.0, 122.0, 92.0]) * (1 - taches) + np.array([88.0, 70.0, 46.0]) * taches
-ecrire(np.where(yeux[..., None], im, sans_ombre(im, dents, ivoire, 12, 0.7, 1.2)), 'vieille_bete_defenses.webp', (1024, 1024))
+# L'ivoire : 512 points autour (il se referme), 1024 de la racine à la cassure.
+def grain(long_, large):
+    g = gaussian_filter(hasard.normal(size=(1024, 512)), (long_, large), mode=('nearest', 'wrap'))
+    return g / g.std()
+
+
+haut_ = np.linspace(0, 1, 1024)[:, None]
+sale = np.clip(0.42 + 0.16 * grain(70, 2) + 0.2 * grain(40, 26) + 0.45 * doux(haut_, 0.3, 0.0), 0, 1)[..., None]
+ivoire = np.array([158.0, 141.0, 108.0]) * (1 - sale) + np.array([74.0, 57.0, 37.0]) * sale
+fentes = np.maximum(doux(np.abs(grain(90, 5)), 0.05, 0.0), 0.6 * doux(np.abs(grain(8, 60)), 0.03, 0.0) * (grain(20, 20) > 0.8))
+ivoire *= (1 - 0.65 * gaussian_filter(fentes, 0.7))[..., None]
+cassure = (np.array([112.0, 95.0, 66.0]) * (1 + 0.13 * grain(3, 3))[..., None])
+ecrire(np.where((haut_ > 0.93)[..., None], cassure, ivoire), 'vieille_bete_defenses.webp')
 
 z = zipfile.ZipFile(CUIR)
 nom = next(x for x in z.namelist() if 'NormalGL' in x)

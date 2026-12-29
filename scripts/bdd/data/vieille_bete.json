@@ -3,7 +3,8 @@
 	"modele": "res://assets/creatures/vieille_bete/vieille_bete.glb",
 	"matieres": {
 		"Elephant": "res://assets/creatures/vieille_bete/peau.tres",
-		"Defenses": "res://assets/creatures/vieille_bete/defenses.tres"
+		"Defenses": "res://assets/creatures/vieille_bete/defenses.tres",
+		"Yeux": "res://assets/creatures/vieille_bete/yeux.tres"
 	},
 	"echelle": 4.0,
 	"vitesse": 3.6,

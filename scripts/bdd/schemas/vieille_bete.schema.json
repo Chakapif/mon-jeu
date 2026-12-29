@@ -17,11 +17,15 @@
     },
     "Defenses": {
      "type": "string"
+    },
+    "Yeux": {
+     "type": "string"
     }
    },
    "required": [
     "Elephant",
-    "Defenses"
+    "Defenses",
+    "Yeux"
    ],
    "additionalProperties": false
   },
