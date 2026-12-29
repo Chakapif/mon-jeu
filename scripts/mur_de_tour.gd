@@ -332,6 +332,17 @@ func _poser_la_pente(demi: float) -> void:
 
 ## Du pied de la pente à la salle. Trop étroit pour un éléphant : il ouvre, il n'entre pas.
 ## Rien tant que la tour est fermée aux ennemis (batiment_ouvert.gd, laisse_entrer).
+## Comme une porte du château (porte_du_chateau.gd) : un infernal se penche pour entrer.
+func laisse_passer() -> bool:
+	return est_perce()
+
+
+func hauteur_ici(point: Vector3, pres: float) -> float:
+	var ici := pan.to_local(point)
+	return float(reglages["hauteur_m"]) if absf(ici.x) < float(reglages["largeur_m"]) / 2.0 + pres / 2.0 \
+		and absf(ici.y) < 2.0 and absf(ici.z) < _demi_epaisseur(0.0) + pres else INF
+
+
 func ouvrir_les_chemins() -> void:
 	var cle := "tour %s" % pan.get_path()
 	var dehors := Vector3(0, -float(reglages["sol_m"]), float(reglages["socle_m"]) + float(reglages["pente_m"]) + 0.1)
