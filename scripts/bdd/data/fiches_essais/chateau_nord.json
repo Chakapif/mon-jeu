@@ -7,11 +7,11 @@
 	"comment": "Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.",
 	"trace": "\\[tour\\] entré : ",
 	"reglages": [
-		{"nom": "Hauteur et épaisseur des murs (m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py)", "fichier": "outils/chateau_nord/murs.py", "cle": "EP, HM"},
-		{"nom": "Place et taille des petites portes (m)", "fichier": "outils/chateau_nord/murs.py", "cle": "PORTE_X, PORTE_L, PORTE_H"},
-		{"nom": "Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": "Forge, Arene, Charrette, Torches"},
-		{"nom": "Terre de la cour : couleur, force des traces de pas (traces), flaques (eau, 0 = cour sèche)", "fichier": "assets/chateau_nord/sol_cour.tres", "cle": "teinte, traces, eau"},
-		{"nom": "Force et couleur du feu des braseros", "fichier": "scenes/chateau_nord/cour.tscn", "cle": "Lumieres : light_energy, light_color, omni_range"}
+		{"nom": "Hauteur et épaisseur des murs (HM, EP, en m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py)", "fichier": "outils/chateau_nord/murs.py", "cle": ""},
+		{"nom": "Place et taille des petites portes (PORTE_X, PORTE_L, PORTE_H, en m)", "fichier": "outils/chateau_nord/murs.py", "cle": ""},
+		{"nom": "Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": ""},
+		{"nom": "Terre de la cour : couleur, force des traces de pas (traces), flaques (eau, 0 = cour sèche)", "fichier": "assets/chateau_nord/sol_cour.tres", "cle": ""},
+		{"nom": "Force et couleur des feux (Lumieres : light_energy, light_color, omni_range)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": ""}
 	],
 	"etat": "jouable",
 	"issue": 447,
