@@ -48,7 +48,7 @@ void fragment() {
 	float mange = smoothstep(0.1, 0.75, corps - lu.y * lu.y * 0.7 + (n - 0.5) * 0.55) * smoothstep(0.0, 0.25, corps);
 	// En gerbe, il se défait en grains à mesure qu'il monte.
 	float grains = texture(bruit, vec2(lu.x * 1.3 + sort * 3.0, lu.y * 1.1 - TIME * 0.9)).b;
-	mange *= mix(1.0, smoothstep(0.30, 0.62, grains + 0.35 * (1.0 - lu.y)), gerbe * smoothstep(0.05, 0.6, lu.y));
+	mange *= mix(1.0, smoothstep(0.55, 0.68, grains + 0.35 * (1.0 - lu.y)), gerbe * smoothstep(0.05, 0.6, lu.y));
 	float a = mange * opacite * force * smoothstep(0.0, 0.08, lu.y) * (0.75 + 0.25 * fin);
 	ALBEDO = teinte * (0.8 + 0.3 * x + 0.4 * n) * a;
 	ALPHA = a;
