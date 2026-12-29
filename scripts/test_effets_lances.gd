@@ -252,11 +252,12 @@ func _dans_la_zone() -> void:
 		var pousse := _poser(Vector3(1.5, 0, 0))
 		await _images(3)
 		_montrer("bombe_choc")
+		var avant := get_nodes_in_group("effets_heros")  # celles d'autres étapes, ou d'ailleurs sur la carte
 		EffetObjet.appliquer(_scene, _lancer("bombe_choc"), 0, SOL + Vector3(0, 0.3, 0), SOL)
 		await _images(3)
 		var nuages := get_nodes_in_group("grands_effets")
 		var glissades := get_nodes_in_group("effets_heros").filter(
-			func(e: Node) -> bool: return e.name.begins_with("Effet_glissade"))
+			func(e: Node) -> bool: return e.name.begins_with("Effet_glissade") and e not in avant)
 		if du_heros:
 			_verifier(nuages.is_empty() and glissades.size() == 1, "projeté : la poussière de sa glissade, sans les boules brunes")
 		else:
