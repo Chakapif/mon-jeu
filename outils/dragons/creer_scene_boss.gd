@@ -7,9 +7,9 @@ extends SceneTree
 const MODELE := "res://assets/dragons/cethiel/boss.glb"
 const SORTIE := "res://scenes/boss_dragon.tscn"
 const OS_GUEULE := "jaw_upper"
-## Gueule dans le repère de cet os (calculée sur la pose « crache ») : son +Z
+## Gueule dans le repère de cet os, au milieu des mâchoires ouvertes (pose « crache ») : son +Z
 ## est la direction du souffle.
-const GUEULE := [-0.061685, 0.000223, -0.046209, -0.046160, -0.003875, 0.061600, -0.002145, 0.076975, 0.003235, -0.016983, 0.130982, -0.006564]
+const GUEULE := [-0.061685, 0.000223, -0.046209, -0.044705, -0.019795, 0.059581, -0.011695, 0.074488, 0.015972, 0.041288, 0.089498, -0.057533]
 ## La même place pour la peau resculptée, au museau plus long : affichée par resculpter.py.
 const GUEULE_RESCULPTEE := [-0.061685, 0.000223, -0.046209, -0.044705, -0.019795, 0.059581, -0.011695, 0.074488, 0.015972, 0.041312, 0.129584, -0.057371]
 ## Instants des coups, en secondes dans leur animation.
