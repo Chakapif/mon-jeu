@@ -57,7 +57,7 @@ static func boutons_de(arbre: SceneTree, nom: String) -> Array:
 	var ligne: String = Aide.fiche_de("/" + nom).get("exemple", "/" + nom)
 	if ligne == "/" + nom and parametres.values().any(func(p: Dictionary) -> bool: return not p.has("defaut")):
 		return []  # il lui faut une valeur, et personne ne dit laquelle
-	return [{"nom": _titre(ligne.get_slice(" ", 1)) if " " in ligne else "Lancer", "ligne": ligne, "confirmer": ""}]
+	return [{"nom": _titre(ligne.get_slice(" ", 1)) if " " in ligne else _titre(nom), "ligne": ligne, "confirmer": ""}]
 
 
 ## Pourquoi une commande n'a pas de bouton, dit dans chat_lisible.json. "" : rien n'est dit.
