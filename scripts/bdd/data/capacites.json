@@ -299,7 +299,7 @@
 	{
 		"id": "bond",
 		"nom": "Bond de géant",
-		"explication": "Un saut de {hauteur} m, puis tu redescends doucement. Tu peux tirer en l'air.",
+		"explication": "Un saut de {hauteur} m, puis tu redescends doucement. En l'air, le premier sort de ton arme revient {facteur_cadence} fois plus vite.",
 		"icone": "res://assets/icones/ameliorations/hauteur_saut.svg",
 		"type": "physique",
 		"systeme": "styles",
@@ -311,7 +311,8 @@
 		"delai_impact": 0.0,
 		"duree_action": 0.1,
 		"hauteur": 10.0,
-		"chute_m_s": 4.0
+		"chute_m_s": 4.0,
+		"facteur_cadence": 2.0
 	},
 	{
 		"id": "coup_dague",

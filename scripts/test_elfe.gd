@@ -3,8 +3,8 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse la file, le tir multiple qu'elle fait revenir, et la traversée à
-## la dague. La base vient de test_six_sorts.gd.
+## La flèche qui traverse la file, le tir multiple qu'elle fait revenir, la traversée à la
+## dague, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
 
 const Calques := preload("res://scripts/calques.gd")
 const TIRS := {"arc": "tir_puissant", "arbalete": "tir_rapide"}
@@ -17,6 +17,7 @@ func _lancer() -> void:
 	await _elle_compte_un_seul_tir()
 	await _elle_fait_revenir_le_tir_multiple()
 	await _la_traversee_a_la_dague()
+	await _le_premier_sort_en_plein_bond()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -233,3 +234,60 @@ func _cethiel_l_arrete() -> void:
 	_verifier(parti[0].z < -5.5, "mais il peut filer à l'opposé (%.1f m)" % -parti[0].z)
 	boss.personnage.definir_pv(boss.pv_max)
 	_donnees.personnage.invulnerable = false
+
+
+# Secondes de recharge que perdent en une demi-seconde le premier sort et l'esquive.
+func _regagne() -> Array:
+	var premier: String = _barre()[0]
+	for id: String in [premier, "esquive"]:
+		_combat._recharges[id] = 2.0
+	await _temps(0.5)
+	return [2.0 - _combat.recharge_restante(premier), 2.0 - _combat.recharge_restante("esquive")]
+
+
+# Secondes entre deux départs du premier sort, la touche martelée.
+func _entre_deux_departs() -> float:
+	var departs := []
+	var noter := func(capacite: Dictionary) -> void:
+		if capacite["id"] == _barre()[0]:
+			departs.append(Engine.get_physics_frames())
+	_combat.capacite_lancee.connect(noter)
+	for i in 200:
+		_combat.lancer_case(0)
+		if departs.size() == 2:
+			break
+		await physics_frame
+	_combat.capacite_lancee.disconnect(noter)
+	return (departs[1] - departs[0]) / 60.0 if departs.size() == 2 else INF
+
+
+func _le_premier_sort_en_plein_bond() -> void:
+	print("\n-- En plein bond, le premier sort revient deux fois plus vite --")
+	for arme in ["arc", "arbalete", "epee", "baton"]:
+		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
+		await _preparer()
+		await _poser(Vector3(0.0, 0.0, 9.0), 90000)
+		var au_sol := await _regagne()
+		_combat._recharges.clear()
+		var lent := await _entre_deux_departs()
+		await _temps(1.0)
+		_combat._recharges.clear()
+		_combat.lancer_case(2)
+		await _temps(0.3)
+		var en_l_air := await _regagne()
+		_verifier(is_equal_approx(au_sol[0], 0.5) and is_equal_approx(en_l_air[0], 1.0) and is_equal_approx(en_l_air[1], 0.5),
+			"%s : %s revient deux fois plus vite, pas l'esquive (sol %s, bond %s)" % [arme, _barre()[0], au_sol, en_l_air])
+		if arme != "baton":  # deux boules de feu ne tiennent pas dans un bond
+			_combat._recharges.erase(_barre()[0])
+			var vite := await _entre_deux_departs()
+			_verifier(_pouvoirs.en_bond() and vite < lent * 0.7, "%s : pour de vrai, %.2f s entre deux coups au lieu de %.2f" % [arme, vite, lent])
+		for i in 400:
+			if not _pouvoirs.en_bond():
+				break
+			await physics_frame
+		await physics_frame
+		var avant := _pv()
+		_combat.recevoir_degats(100)
+		_verifier(_joueur.is_on_floor() and not _pouvoirs.protege() and _pouvoirs.part_recue() == 1.0 and _pv() < avant,
+			"%s : aucune protection en retombant (%d de vie perdue)" % [arme, avant - _pv()])
+		_verifier(is_equal_approx((await _regagne())[0], 0.5), "%s : au sol, l'attente redevient ordinaire" % arme)

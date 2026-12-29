@@ -677,7 +677,8 @@ func vitesse_imposee(delta: float) -> Vector3:
 func _physics_process(delta: float) -> void:
 	for id in _recharges.keys():
 		if _recharges[id] > 0.0:
-			_recharges[id] = maxf(_recharges[id] - delta, 0.0)
+			var allure: float = pouvoirs.allure_de_recharge(id) if pouvoirs != null else 1.0
+			_recharges[id] = maxf(_recharges[id] - delta * allure, 0.0)
 			_signaler_recharge(id)
 	_occupe = maxf(_occupe - delta, 0.0)
 	if bouclier_leve():

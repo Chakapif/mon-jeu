@@ -75,6 +75,7 @@ var _fiche_esquive := {}
 var _fantome: StandardMaterial3D  # le héros pendant l'esquive
 var _trainee: CPUParticles3D
 var _sillage: CPUParticles3D  # derrière la traversée à la dague
+var _fiche_bond := {}
 var _bond := -1.0             # secondes depuis le départ du bond, -1 : aucun
 var _dague_dans := 0.0        # avant de ranger la dague
 var _dague_en_main: BoneAttachment3D
@@ -246,6 +247,11 @@ func facteur_vitesse() -> float:
 
 func en_bond() -> bool:
 	return _bond >= 0.0
+
+
+## Par combien ce sort revient plus vite en ce moment : en plein bond, le premier de l'arme.
+func allure_de_recharge(id: String) -> float:
+	return float(_fiche_bond["facteur_cadence"]) if en_bond() and Styles.est_un_coup_de_base(id) else 1.0
 
 
 ## Vrai quand le bond a assez duré pour que le saut ordinaire soit fini.
@@ -755,6 +761,7 @@ func _bondir(capacite: Dictionary) -> void:
 	if manque > 0.0:
 		_joueur.s_elancer(sqrt(2.0 * _joueur.gravite * manque))
 	_bond = 0.0
+	_fiche_bond = capacite
 	_traverser_la_foule()  # sinon il resterait debout sur les têtes
 	EffetsDanger.poussiere_ronde(_joueur, 0.4, 2.0, 0.8)
 
