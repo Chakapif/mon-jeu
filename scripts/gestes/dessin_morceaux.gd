@@ -7,9 +7,10 @@ extends Node3D
 ##   - les dessus, faits une fois ;
 ##   - les dessous, faits une fois, montrés quand la caméra passe sous la dalle ;
 ##   - les tranches qu'on peut voir : au bord du vide, autour d'un morceau annoncé, et tout
-##     le tour d'un morceau qui tombe. refaire() en refait la liste quand le sol change.
+##     le tour d'un morceau qui tombe. _refaire() en refait la liste quand le sol change.
 ## La carte graphique place chaque morceau (morceaux.gdshaderinc) : UV2.x est son numéro, UV2.y
-## la distance à son bord.
+## la distance à son bord. UV.x vaut 1 au contour de la zone annoncée, et UV.y dit contre quel
+## morceau annoncé.
 
 const VIDE := -1
 
@@ -17,9 +18,12 @@ var _dalle: Node3D
 var _dessus := MeshInstance3D.new()
 var _dessous := MeshInstance3D.new()
 var _tranches := MeshInstance3D.new()
-# Par morceau : le voisin (ou VIDE) -> [les points du côté qu'il touche, leurs directions].
+# Par morceau : le voisin (ou VIDE) -> [les points du côté qu'il touche, leurs directions, et le
+# rang du premier dans _entiers].
 var _cotes: Array[Dictionary] = []
-var _fonds: Array[PackedVector3Array] = []
+# Par morceau, son dessous et tous ses côtés, prêts à dessiner : points, directions, UV2, UV.
+# L'œil du Sorcier en montre 500 d'un coup, et ils changent à chaque image.
+var _entiers: Array[Array] = []
 var _pres_du_vide := {}      # les morceaux dont un côté peut se voir
 var _tombent := {}
 var _tout := false
@@ -112,7 +116,18 @@ func _tailler_un(i: int, roche: FastNoiseLite, hauts: Array, bas: Array) -> void
 			else [tour[j], creux[j], tour[k], tour[k], creux[j], creux[k]])
 		var dehors: Vector3 = _dalle._vers_dehors(tour[j], tour[k], milieu)
 		cote[1].append_array([dehors, dehors, dehors, dehors, dehors, dehors])
-	_fonds.append(fond)
+	var entier := [fond.duplicate(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array()]
+	entier[1].resize(fond.size())
+	entier[1].fill(Vector3.DOWN)
+	for voisin: int in cotes:
+		cotes[voisin].append(entier[0].size())
+		entier[0].append_array(cotes[voisin][0])
+		entier[1].append_array(cotes[voisin][1])
+	entier[2].resize(entier[0].size())
+	entier[2].fill(Vector2(i, 0.0))
+	entier[3].resize(entier[0].size())
+	entier[3].fill(Vector2.ZERO)
+	_entiers.append(entier)
 	_cotes.append(cotes)
 	if cotes.has(VIDE):
 		_pres_du_vide[i] = true
@@ -199,46 +214,46 @@ func _process(_delta: float) -> void:
 
 
 func _refaire() -> void:
-	var points := PackedVector3Array()
-	var normales := PackedVector3Array()
-	var qui := PackedVector2Array()
+	var tout := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array()]
+	var annonces: Dictionary = _dalle._allumes
 	var entiers := {}
 	entiers.merge(_tombent)
-	entiers.merge(_dalle._allumes)
+	entiers.merge(annonces)
 	if _tout:
 		for i: int in _dalle.combien():
 			entiers[i] = true
 	for i: int in entiers:
-		var fond := _fonds[i]
-		points.append_array(fond)
-		_noter(normales, qui, i, fond.size())
-		for voisin: int in _cotes[i]:
-			var cote: Array = _cotes[i][voisin]
-			points.append_array(cote[0])
-			normales.append_array(cote[1])
-			_noter(null, qui, i, cote[0].size())
+		for j in 3:
+			tout[j].append_array(_entiers[i][j])
+		var contour: PackedVector2Array = _entiers[i][3]
+		if annonces.has(i):
+			for voisin: int in _cotes[i]:
+				if voisin != VIDE and not annonces.has(voisin):
+					contour = contour.duplicate()
+					var cote: Array = _cotes[i][voisin]
+					for j in range(cote[2], cote[2] + cote[0].size()):
+						contour[j] = Vector2(1.0, i)
+		tout[3].append_array(contour)
 	var bords := _pres_du_vide.duplicate()
-	for i: int in _dalle._allumes:
+	for i: int in annonces:
 		for voisin: int in _cotes[i]:
 			bords[voisin] = true
 	for i: int in bords:
 		if i == VIDE or entiers.has(i) or not _se_voit(i):
 			continue
 		for voisin: int in _cotes[i]:
-			if voisin == VIDE or not _se_voit(voisin) or _dalle._allumes.has(voisin):
-				var cote: Array = _cotes[i][voisin]
-				points.append_array(cote[0])
-				normales.append_array(cote[1])
-				_noter(null, qui, i, cote[0].size())
+			if voisin == VIDE or not _se_voit(voisin) or annonces.has(voisin):
+				_ajouter(tout, i, _cotes[i][voisin][0], _cotes[i][voisin][1], voisin if annonces.has(voisin) else VIDE)
 	var maillage: ArrayMesh = _tranches.mesh
 	maillage.clear_surfaces()
-	if points.is_empty():
+	if tout[0].is_empty():
 		return
 	var tableaux := []
 	tableaux.resize(Mesh.ARRAY_MAX)
-	tableaux[Mesh.ARRAY_VERTEX] = points
-	tableaux[Mesh.ARRAY_NORMAL] = normales
-	tableaux[Mesh.ARRAY_TEX_UV2] = qui
+	tableaux[Mesh.ARRAY_VERTEX] = tout[0]
+	tableaux[Mesh.ARRAY_NORMAL] = tout[1]
+	tableaux[Mesh.ARRAY_TEX_UV2] = tout[2]
+	tableaux[Mesh.ARRAY_TEX_UV] = tout[3]
 	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
 
 
@@ -246,14 +261,14 @@ func _se_voit(i: int) -> bool:
 	return _dalle._debout[i] == 1 and not _dalle._cachees.has(_dalle.cle(i))
 
 
-# Pour ces points de plus, leur morceau ; et leur direction, vers le bas, si on la demande.
-static func _noter(normales: Variant, qui: PackedVector2Array, i: int, combien: int) -> void:
-	var siens := PackedVector2Array()
-	siens.resize(combien)
-	siens.fill(Vector2(i, 0.0))
-	qui.append_array(siens)
-	if normales != null:
-		var vers := PackedVector3Array()
-		vers.resize(combien)
-		vers.fill(Vector3.DOWN)
-		normales.append_array(vers)
+# Ce côté du morceau [param i]. [param annonce] : il est au contour de la zone annoncée, contre
+# ce morceau-là ; UV le dit à la matière.
+static func _ajouter(tout: Array, i: int, points: PackedVector3Array, normales: PackedVector3Array, annonce: int) -> void:
+	tout[0].append_array(points)
+	tout[1].append_array(normales)
+	var qui := PackedVector2Array()
+	qui.resize(points.size())
+	qui.fill(Vector2(i, 0.0))
+	tout[2].append_array(qui)
+	qui.fill(Vector2.ZERO if annonce == VIDE else Vector2(1.0, annonce))
+	tout[3].append_array(qui)

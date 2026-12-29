@@ -70,11 +70,16 @@ void fragment() {
 		ALBEDO *= 1.0 - 0.7 * fente;
 		EMISSION = couleur_bord * force_bord * (0.55 * fente + 0.5 * smoothstep(-0.05, 0.0, ici.y) * (1.0 - step(0.5, cote.y)));
 		// Il va tomber : dans la fente qui s'ouvre, la braise, puis le vide tout au fond.
-		if (allume > 0.0) {
-			float chaud = smoothstep(0.1, 0.7, allume) * exp(-2.5 * tombe_depuis);
+		if (max(allume, contour) > 0.0) {
+			float chaud = smoothstep(0.1, 0.7, max(allume, contour)) * exp(-2.5 * tombe_depuis);
 			float couve = texture(bruit, vec2(ici.x + ici.z, ici.y * 0.5) * 0.35 + vec2(0.0, TIME * 0.05)).b;
 			vec3 feu = mix(couleur_braise, couleur_annonce * 0.8, smoothstep(0.55, 1.25, -ici.y));
 			EMISSION = mix(EMISSION, feu * (0.30 + 1.2 * couve * couve), chaud * smoothstep(0.02, 0.22, -ici.y) * (1.0 - 0.8 * step(0.5, cote.y)));
+			// Au contour, la braise monte jusqu'en haut du bord qui dépasse, à la place du trait
+			// violet : de loin et de côté, un fil inégal dit où ça s'arrête.
+			float vif = 0.35 + 0.65 * smoothstep(0.35, 0.60, couve + 0.25 * texture(bruit, vec2(ici.x - ici.z, ici.y) * 1.3).r);
+			float fil = smoothstep(0.1, 0.5, contour) * exp(-2.5 * tombe_depuis) * smoothstep(0.55, 0.10, -ici.y) * (1.0 - step(0.5, cote.y));
+			EMISSION = mix(EMISSION, couleur_braise * (1.0 + 1.1 * vif) + vec3(0.25, 0.13, 0.03) * vif * vif, fil * (0.35 + 0.65 * vif));
 		}
 	} else {
 		vec2 m = ici.xz;
@@ -118,14 +123,16 @@ void fragment() {
 		// Des filets de poussière glissent vers le trou.
 		float coule = texture(bruit, m * 0.16 - fuite * TIME * 0.05).r;
 		teinte += pierre * 0.14 * coule * smoothstep(1.6, 0.2, d) * (1.0 - fente) * length(fuite);
-		// Le secteur d'un élément : la pierre prend un peu sa couleur, le bord des trous jamais.
+		// Le secteur d'un élément : la même pierre sous un voile de givre, de sable ou de cendre. Sa
+		// clarté ne change pas, donc son grain et ses fissures non plus. Le bord des trous, jamais.
 		vec3 lueur = morceaux > 0 ? teinte_du_morceau : element;
 		float pose = max(lueur.r, max(lueur.g, lueur.b));
-		ALBEDO = mix(teinte, teinte * (0.35 + 1.9 * lueur / max(pose, 0.001)), min(pose * 3.0, 0.4));
+		vec3 ton = lueur / max(dot(lueur, vec3(0.3, 0.5, 0.2)), 0.0001);
+		ALBEDO = teinte * mix(vec3(1.0), ton, (0.35 + 0.35 * smoothstep(0.3, 0.7, q.b)) * smoothstep(0.0, 0.16, pose));
 		// Le bord est ébréché : il luit là où la pierre casse, puis s'éteint sur un mètre.
 		float brut = 0.14 + 0.35 * smoothstep(0.1, 0.6, c.r) + 0.35 * (1.0 - c.g);
 		float casse = d + (0.5 - brut) * 0.34;
-		EMISSION = couleur_vide * (0.05 * fente + 0.10 * cede * (1.0 - fente) * clair) + lueur * 0.25 * c.b
+		EMISSION = couleur_vide * (0.05 * fente + 0.10 * cede * (1.0 - fente) * clair) + lueur * 0.05 * c.b
 			+ couleur_bord * force_bord * luit * (smoothstep(0.20, 0.05, casse) * (0.30 + 0.90 * brut) + exp(-d * 4.5) * 0.20);
 		// La braise monte dans ses fissures, pas partout, et chauffe à peine la pierre autour.
 		if (allume > 0.0) {
