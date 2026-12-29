@@ -4,6 +4,7 @@
 	"description": "Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en cinq moments. À chacun, une seule chose ouvre la roche de Cethiel : 1, la faire charger dans un rocher ou dans le feu ; 2, attirer le piqué de Vorndrak sur elle ; 3, parer ses runes tout près d'elle ; 4, les faire se frapper entre eux jusqu'à la dispute ; 5, tout à la fois. Une fente de braise de plus dans son dos marque chaque moment. Elle morte, la montée des îles et ses six gardiens, puis un duel en vol : Vorndrak charge, puis brûle, et meurt en l'air.",
 	"ou": "Autour du lac. Tout de suite, au terminal (Entrée) : /dragons 1 à 5 pour un moment, /dragons montee, /dragons vol. Sinon /vague 10.",
 	"lieu": null,
+	"commande": "/dragons 1",
 	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol, s'écarter de côté quand la ligne de braises s'allume, puis frapper Vorndrak quand il se retourne. Le vol fini sans l'avoir tué, un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
 	"trace": "\\[duel\\] ",
 	"reglages": [

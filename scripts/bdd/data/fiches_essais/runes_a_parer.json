@@ -4,6 +4,7 @@
 	"description": "La salve de runes de Cethiel, qui punit les tireurs, se pare au dernier moment, tout près d'elle : elle lui revient et sa roche s'ouvre 2,5 s. Le bord doré dit quand parer. Ratée, elle coûte 25 % de la vie ; bouclier levé trop tôt, il protège sans rien renvoyer.",
 	"ou": "Contre Cethiel, pendant le combat à deux.",
 	"lieu": null,
+	"commande": "/dragons 1",
 	"comment": "/dragons, tirer cinq flèches de loin, courir à moins de 10 m d'elle et lever le bouclier juste avant l'impact.",
 	"trace": "salve de runes parée et renvoyée",
 	"reglages": [

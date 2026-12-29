@@ -4,6 +4,7 @@
 	"description": "En vol de combat, le dash marche comme au sol : même touche, même distance, même attente. Il part vers la direction tenue, sinon devant. Le héros garde sa hauteur le temps du dash, la voile reste ouverte, et un mur l'arrête. Pendant les secondes de combat, on pilote aussi au regard : avancer en regardant en bas fait piquer et donne de la vitesse, avancer en regardant en haut fait monter et la dépense. Autour de l'horizon, une zone neutre laisse viser sans changer de hauteur. Espace et X marchent toujours. À l'entrée dans le vol, une ligne rappelle les touches. Le vol plané ordinaire ne change pas.",
 	"ou": "En vol de combat contre le dragon : le tremplin au sommet des îles, une fois Cethiel vaincue au sol.",
 	"lieu": null,
+	"commande": "/dragons vol",
 	"comment": "Décoller par un tremplin de combat. Avancer et baisser le regard pour piquer, le lever pour remonter. Dash avec sa case, dans la direction tenue.",
 	"trace": "\\[vol\\] (dash en vol|vol de combat de)",
 	"reglages": [

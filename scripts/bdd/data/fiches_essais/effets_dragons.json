@@ -4,6 +4,7 @@
 	"description": "Les attaques de Cethiel et de Vorndrak se lisent dans le décor : l'herbe roussit et fume avant le souffle, le sol se fend et se soulève avant le coup de pied, la charge et le piqué, un talus de terre se lève et fume avant le mur de feu, des rochers en feu montent avant les météorites. La limite est une fissure où la braise perce ; elle passe au bord de la zone, ou 30 cm plus loin au plus. Autour, le sol abîmé se perd dans l'herbe. Au coup : pics de roche, terre projetée, vraies flammes et fumée épaisse. La terre et la braise pour Cethiel, un feu vert-de-gris pour Vorndrak. Zones, dégâts et délais sont ceux d'avant.",
 	"ou": "Contre Cethiel, au lac, et contre Vorndrak dans les airs.",
 	"lieu": null,
+	"commande": "/dragons 1",
 	"comment": "Laisser Cethiel frapper le sol puis souffler, et sortir de la terre fendue à temps.",
 	"trace": "\\[combat\\] .*(souffle|coup de pied|charge|météorite|piqué)",
 	"reglages": [
