@@ -203,11 +203,11 @@ func _observer(dans_un_corps: bool) -> Dictionary:
 	var entree := INF
 	var degage := 0
 	if dans_un_corps:
-		var but := _ennemis[0].global_position
-		_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
-		_joueur.get_node("CameraPivot").rotation.y = _joueur.cap + PI
 		_tenir(["avancer"])
 		for i in 30:
+			var but := _ennemis[0].global_position  # il tourne peut-être autour du héros
+			_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
+			_joueur.get_node("CameraPivot").rotation.y = _joueur.cap + PI
 			await _images(1)
 			entree = minf(entree, _le_plus_proche())
 			if _a_plat(but, _joueur.global_position) < 0.2:
