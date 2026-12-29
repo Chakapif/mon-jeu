@@ -32,6 +32,7 @@
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
 	"coffres_des_tours": ["essai"],
+	"gestes_lointains": ["essai", "jeanzantest?"],
 	"styles": ["jeanzantest"],
 	"ameliorations": ["jeanzantest"],
 	"blancs_en_or": ["jeanzantest"],
