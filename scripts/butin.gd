@@ -4,11 +4,12 @@ extends RefCounted
 ## =============================================================================
 ## Un objet possédé se désigne par sa CLÉ : "epee" (commun), "epee:rare", ou
 ## "epee:rare:25" avec son niveau (absent : niveau 1). Avec les caractéristiques,
-## une tendance en plus dès la qualité peu commune : "epee:rare:25:force".
+## une tendance en plus dès la qualité peu commune : "epee:rare:25:force". Enchantée,
+## son enchantement à la fin : "epee:rare:25:force:brulure" (enchantements.gd).
 ## C'est elle que rangent le sac et l'équipement, et
 ## Catalogue.obtenir_objet(clé) en donne nom, dégâts, armure et prix, rareté et
 ## niveau compris. Sous forme détaillée : {"id", "rarete", "quantite"}, et
-## "niveau" au-dessus de 1, "tendance" s'il en a une.
+## "niveau" au-dessus de 1, "tendance" et "enchantement" s'il en a.
 ## Réglages : scripts/bdd/data/butin.json et raretes.json.
 ##
 ## Donner un équipement au joueur : creer_objet() s'il le trouve, au_niveau() s'il
@@ -35,11 +36,14 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const BONNE_TENDANCE := 0.01  # voir cote() : départage deux objets, sans compter autrement
 
 
-static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1, tendance := "") -> String:
+static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1, tendance := "",
+		enchantement := "") -> String:
 	if rarete == "":
 		rarete = RARETE_COMMUNE
 	if Catalogue.niveau_max() > 0:  # 0 : table des niveaux abîmée
 		niveau = mini(niveau, Catalogue.niveau_max())
+	if enchantement != "":
+		return SEPARATEUR.join([id, rarete, str(maxi(niveau, 1)), "" if rarete == RARETE_COMMUNE else tendance, enchantement])
 	if tendance != "" and rarete != RARETE_COMMUNE:
 		return SEPARATEUR.join([id, rarete, str(maxi(niveau, 1)), tendance])
 	if niveau > 1:
@@ -52,7 +56,7 @@ static func cle_permise(cle_objet: String) -> String:
 	if cle_objet.count(SEPARATEUR) < 2 or Catalogue.obtenir_objet(cle_objet).is_empty():
 		return cle_objet
 	var objet := objet_possede(cle_objet)
-	return cle(objet["id"], objet["rarete"], objet["niveau"], objet.get("tendance", ""))
+	return cle(objet["id"], objet["rarete"], objet["niveau"], objet.get("tendance", ""), objet.get("enchantement", ""))
 
 
 ## [param cle_objet] avec une tendance, s'il lui en faut une et qu'il n'en a pas : ce
@@ -64,7 +68,7 @@ static func avec_tendance(cle_objet: String, tendance: String) -> String:
 		return cle_objet
 	if Catalogue.obtenir_objet(cle_objet)["emplacement"] == "arme":
 		tendance = Caracteristiques.de_l_arme(cle_objet)
-	return cle(objet["id"], objet["rarete"], objet.get("niveau", 1), tendance)
+	return cle(objet["id"], objet["rarete"], objet.get("niveau", 1), tendance, objet.get("enchantement", ""))
 
 
 ## La tendance qui sert le plus à [param joueur] pour cet objet : celle de l'arme qu'il
@@ -97,8 +101,10 @@ static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
 	}
 	if morceaux.size() > 2:
 		objet["niveau"] = morceaux[2].to_int()
-	if morceaux.size() > 3:
+	if morceaux.size() > 3 and morceaux[3] != "":
 		objet["tendance"] = morceaux[3]
+	if morceaux.size() > 4:
+		objet["enchantement"] = morceaux[4]
 	return objet
 
 

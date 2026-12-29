@@ -366,6 +366,17 @@
 		"animations": {"repos": "CharacterArmature|Idle_Sword"}
 	},
 	{
+		"id": "pnj_enchanteresse",
+		"nom": "Mélusine, enchanteresse",
+		"attitude": "amical",
+		"enchanteur": true,
+		"icone_carte": "res://assets/icones/objets/gemme.svg",
+		"description": "Enchante l'équipement qu'on porte, dans la cour du château. Elle demande de l'argent et un objet à détruire.",
+		"modele": "res://assets/enchanteresse/melusine.glb",
+		"animations": {"repos": "Idle"},
+		"gestes": {"bonjour": "Saluer", "travail": "Enchanter"}
+	},
+	{
 		"id": "dragon_boss",
 		"nom": "Cethiel",
 		"famille": "dragon",

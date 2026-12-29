@@ -484,6 +484,8 @@ identifiant.
 
 - `pnj.gd` (`scenes/pnj.tscn`) : base commune — modèle, animations,
   `Personnage`. Groupe `pnj`.
+- `pnj_amical.gd` : un habitant peut avoir des `gestes` (`bonjour`, `travail` : noms de
+  clips de son modèle) ; `faire("bonjour")` joue le geste puis revient au repos.
 - `ennemi.gd` (`scenes/ennemi.tscn`) : ajoute le combat. Groupe `ennemis`.
   À plus de `distance_abandon` mètres de son poste (50 pour le squelette), ou
   quand le joueur meurt, il rentre ; frappé pendant le retour, il ne répond pas
@@ -708,10 +710,31 @@ restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
 mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
 plus doux, sont éteints partout.
 
+## Enchantements (système `enchantements`, carte d'essai)
+
+Mélusine (`scenes/enchanteresse.tscn`) enchante une pièce portée. Règles dans
+`enchantements.gd`, fenêtre dans `fenetre_enchanteresse.gd`, nombres dans
+`bdd/data/enchantements.json`.
+
+- **Dans la clé** : cinquième partie, `epee:rare:25:force:brulure`, ou
+  `epee:commun:1::brulure` sans tendance. L'enchantement suit donc la pièce au sac, au
+  coffre, au sol et dans la sauvegarde ; un nouveau remplace l'ancien. L'objet garde son
+  numéro (`Exemplaires.transformer()`).
+- **Armure, bijou, bouclier** : `points` × poids de l'emplacement × niveau, dans une des six
+  caractéristiques. Rien n'est proposé tant que le système `caracteristiques` est éteint.
+- **Arme** : un pouvoir, joué par `pouvoirs_arme.gd` quand un coup touche (`coup_porte`).
+  Pour en ajouter un : une ligne dans la table, une fonction dans ce script. Un boss n'est
+  jamais ralenti, et `test_enchanteresse.gd` mesure que son combat ne raccourcit pas de
+  plus de 4 %.
+- **Prix** : `part_du_prix` du prix d'achat de la pièce, et un équipement du sac, détruit.
+  Un objet protégé ne se sacrifie pas, et rien ne se passe avant « Oui ».
+- Au journal : `[enchantement] Braise sur epee:rare:25#104 (arme), pour 2 or et bouclier`.
+
 ## Niveau du butin (système `butin_a_niveau`)
 
 Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
 (niveau 25 ; absent : niveau 1), et `epee:rare:25:force` avec les caractéristiques.
+Un enchantement s'y ajoute à la fin.
 Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
