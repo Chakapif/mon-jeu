@@ -1,0 +1,346 @@
+extends Node3D
+## =============================================================================
+## suite.gd — Quand le mur ne suffit plus : la mine, le repli, le parvis, l'aube (actes 4 à 7)
+## =============================================================================
+## Tenir le mur ne gagne pas la nuit : une mine le fait tomber. Ensuite, on recule. Trois arrêts :
+## la barricade (si elle est dressée), la herse, la porte de la grande salle. La herse ne tombe que
+## si le héros coupe sa corde : trop tôt, il donne la cour ; trop tard, ils sont déjà passés.
+## La porte de la salle enfoncée, tout est perdu. L'aube arrive à heure fixe, plus tôt si le feu
+## du signal brûle : c'est elle qu'on attend.
+
+const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
+const Flamme := preload("res://scripts/grand_siege/flamme.gd")
+const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+
+var nuit: Node3D
+var mur_tombe := false
+var herse_basse := false
+var cible_herse: Node3D
+var cible_salle: Node3D
+var cible_barricade: Node3D
+var seigneur: CharacterBody3D
+
+var _regles: Dictionary
+var _herse: Node3D
+var _feux: Array[Node3D] = []       # devant la grande salle : ce qu'il reste à sa porte
+var _cretes: Array[Node3D] = []     # les secours
+var _entree_dans := 0.0
+var _montent: Array[Dictionary] = []  # {ennemi, de, par, vers, t} : ils passent les gravats
+var _aube := 0.0
+var _seigneur_venu := false
+
+
+func _ready() -> void:
+	name = "Suite"
+	_regles = nuit.reglages["suite"]
+	var h: Dictionary = nuit.reglages["herse"]
+	var ou := _point(h["ou"])
+	_herse = Forteresse.poser(self, "herse", ou + Vector3(0, 4.4, 0))
+	cible_herse = CibleDeMission.poser(_repere(ou), "la herse du second mur", int(h["vie"]), 1.4)
+	cible_herse.detruite.connect(func(_de: Node3D) -> void: _herse_enfoncee())
+	var treuil := Forteresse.poser(self, "etai", _point(h["treuil"]))
+	ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte_du_treuil, _treuil)
+	var salle: Dictionary = _regles["salle"]
+	cible_salle = CibleDeMission.poser(_repere(_point(salle["ou"])), "la porte de la grande salle", int(salle["vie"]), 1.0)
+	cible_salle.touchee.connect(func(_pv: int, _de: Node3D) -> void: _montrer_la_salle())
+	cible_salle.detruite.connect(func(_de: Node3D) -> void: nuit.perdre("la porte de la grande salle cède"))
+	for p: Array in salle["feux"]:
+		var brasero := Forteresse.poser(self, "brasero", _point(p))
+		_feux.append(Flamme.poser(brasero, Vector3(0, 0.72, 0), 1.15, 12.0))
+	_remettre_le_pan()
+
+
+func _point(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])
+
+
+func _repere(ou: Vector3) -> Node3D:
+	var repere := Node3D.new()
+	repere.position = ou
+	add_child(repere)
+	return repere
+
+
+## À appeler à chaque image des actes 4 à 7.
+func pas(delta: float) -> void:
+	_faire_monter(delta)
+	var mine: Dictionary = _regles["mine"]
+	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else clampf(
+		(nuit.heure - float(mine["tremble_s"])) / 25.0, 0.0, 1.0))
+	if not mur_tombe and nuit.heure >= chute_s():
+		_faire_tomber_le_mur()
+	_entree_dans -= delta
+	if _entree_dans <= 0.0 and nuit.place_libre() and _ouvert():
+		_entree_dans = float(_regles["entrent_s"])
+		_faire_entrer()
+	if attend_le_seigneur() and nuit.vivants().size() < int(nuit.reglages["debout_max"]):
+		_envoyer_le_seigneur()
+	if nuit.heure >= aube_s() - float(_regles["secours_avant_s"]):
+		_allumer_les_cretes()
+
+
+func attend_le_seigneur() -> bool:
+	return not _seigneur_venu and mur_tombe and nuit.heure >= aube_s() - float(_regles["seigneur"]["avant_l_aube_s"])
+
+
+## L'heure où la mine saute : plus tard après une sortie réussie.
+func chute_s() -> float:
+	return float(_regles["mine"]["chute_s"]) + (float(_regles["mine"]["retard_s"]) if nuit.brute_abattue else 0.0)
+
+
+func aube_s() -> float:
+	return float(_regles["aube_s"]) - (float(nuit.reglages["preparatifs"]["signal"]["aube_plus_tot_s"]) if nuit.preparatifs.fait("signal") else 0.0)
+
+
+# --- La mine ---------------------------------------------------------------------------
+
+func _pan() -> Node3D:
+	return nuit.forteresse.get_node(NodePath(_regles["mine"]["pan"]))
+
+
+# Les torches accrochées à ce pan partent avec lui.
+func _torches_du_pan() -> Array:
+	return nuit.forteresse.get_children().filter(func(o: Node3D) -> bool:
+		return o.has_meta("torche") and absf(o.position.x - _pan().position.x) < 6.0 and o.position.z < 6.0)
+
+
+func _remettre_le_pan() -> void:
+	var pan := _pan()
+	pan.visible = true
+	for torche: Node3D in _torches_du_pan():
+		torche.visible = true
+	pan.get_node("Modele").transform = Transform3D.IDENTITY
+	for forme: CollisionShape3D in pan.find_children("*", "CollisionShape3D", true, false):
+		forme.disabled = false
+
+
+# Le pan descend d'un bloc, se penche dehors, et la poussière cache le reste.
+func _faire_tomber_le_mur() -> void:
+	mur_tombe = true
+	_entree_dans = float(_regles["mine"]["repit_s"])
+	var pan := _pan()
+	var ou := pan.global_position
+	for torche: Node3D in _torches_du_pan():
+		torche.visible = false
+	for forme: CollisionShape3D in pan.find_children("*", "CollisionShape3D", true, false):
+		forme.set_deferred("disabled", true)
+	var modele: Node3D = pan.get_node("Modele")
+	var chute := create_tween()
+	chute.tween_property(modele, "position:y", -11.0, 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	chute.parallel().tween_property(modele, "rotation:x", deg_to_rad(-9.0), 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	chute.tween_callback(func() -> void: pan.visible = false)
+	var tas := Forteresse.poser(self, "gravats_grand", ou + Vector3(0, -6.5, -1.6))
+	tas.scale.x = 1.35
+	chute.parallel().tween_property(tas, "position:y", -1.7, 0.5)
+	for cote: Array in [[-3.9, 3.5, 0.4], [4.1, 3.9, 2.1]]:  # sans collision : le pied des escaliers reste libre
+		var petit := Forteresse.vue("gravats_petit")
+		petit.position = ou + Vector3(cote[0], -1.6, cote[1])
+		petit.rotation.y = cote[2]
+		add_child(petit)
+		create_tween().tween_property(petit, "position:y", 0.0, 0.6).set_delay(1.1)
+	_poussiere(ou + Vector3(0, 1.0, 0))
+	var heros: CharacterBody3D = nuit.heros()
+	if heros != null and heros.global_position.distance_to(ou + Vector3(0, 4.0, 0)) < float(_regles["mine"]["souffle_m"]):
+		heros.get_node("CombatJoueur").recevoir_part_de_vie(float(_regles["mine"]["souffle_part"]), "le souffle de la mine")
+		nuit.noter("le souffle de la mine a pris le héros")
+	nuit.armee.avancer(float(_regles["mine"]["foule_m"]), 14.0)
+	nuit.noter("le mur tombe")
+	nuit.son("mur_tombe", ou)
+
+
+func _poussiere(ou: Vector3) -> void:
+	var nuage := CPUParticles3D.new()
+	nuage.position = ou
+	nuage.amount = 46
+	nuage.lifetime = 6.5
+	nuage.one_shot = true
+	nuage.explosiveness = 0.75
+	nuage.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	nuage.emission_box_extents = Vector3(7, 3, 3)
+	nuage.direction = Vector3(0, 0.6, 0.6)
+	nuage.spread = 75.0
+	nuage.gravity = Vector3(0, -0.15, 0)
+	nuage.initial_velocity_min = 2.0
+	nuage.initial_velocity_max = 7.0
+	nuage.damping_min = 1.4
+	nuage.damping_max = 2.4
+	nuage.scale_amount_min = 4.0
+	nuage.scale_amount_max = 9.0
+	var fondu := Gradient.new()
+	fondu.offsets = PackedFloat32Array([0.0, 0.08, 0.5, 1.0])
+	fondu.colors = PackedColorArray([Color(0.33, 0.34, 0.36, 0.0), Color(0.33, 0.34, 0.36, 0.55), Color(0.27, 0.29, 0.32, 0.32), Color(0.2, 0.22, 0.26, 0.0)])
+	nuage.color_ramp = fondu
+	var rond := GradientTexture2D.new()
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(0.5, 0.0)
+	rond.gradient = Gradient.new()
+	rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	var matiere := StandardMaterial3D.new()
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_texture = rond
+	matiere.roughness = 1.0
+	var carre := QuadMesh.new()
+	carre.material = matiere
+	nuage.mesh = carre
+	add_child(nuage)
+	nuage.emitting = true
+	get_tree().create_timer(8.0, false).timeout.connect(nuage.queue_free)
+
+
+# --- Ceux qui entrent ------------------------------------------------------------------
+
+func _ouvert() -> bool:
+	return mur_tombe or nuit.porte.est_tombee() or nuit.postes_pris() == nuit.postes.size()
+
+
+# Par la brèche d'abord ; sinon par la porte tombée ; sinon par un poste pris.
+func _faire_entrer() -> void:
+	var hasard: RandomNumberGenerator = nuit.hasard
+	var id: String = nuit.choisir_un_grimpeur()
+	if mur_tombe:
+		var x: float = _pan().global_position.x + hasard.randf_range(-2.0, 2.0)
+		var ennemi: CharacterBody3D = nuit.creer(id, Vector3(x, -4.0, -7.5), "par la brèche")
+		ennemi.set_physics_process(false)  # les gravats le portent
+		ennemi.rotation.y = 0.0
+		if ennemi.lecteur != null and ennemi.lecteur.has_animation("ennemi/Walking_A"):
+			ennemi.lecteur.play("ennemi/Walking_A")
+		_montent.append({"ennemi": ennemi, "de": ennemi.position, "par": Vector3(x, 0.75, -1.8), "vers": Vector3(x, 0.1, 3.4), "t": 0.0})
+	elif nuit.porte.est_tombee():
+		nuit.entrer_par_la_porte()
+	else:
+		var poste: Node3D = nuit.postes[hasard.randi() % nuit.postes.size()]
+		nuit.envoyer(nuit.creer(id, poste.global_position + Vector3(0, 0.05, -0.7), "par le mur"), null)
+
+
+func _faire_monter(delta: float) -> void:
+	for m: Dictionary in _montent.duplicate():
+		var ennemi = m["ennemi"]
+		if not is_instance_valid(ennemi) or not ennemi.est_vivant():
+			_montent.erase(m)
+			continue
+		m["t"] += delta / 3.2
+		var t: float = m["t"]
+		if t < 1.0:
+			ennemi.position = m["de"].lerp(m["par"], t / 0.55) if t < 0.55 else m["par"].lerp(m["vers"], (t - 0.55) / 0.45)
+			continue
+		_montent.erase(m)
+		ennemi.position = m["vers"]
+		ennemi.poste = m["vers"]
+		ennemi.set_physics_process(true)
+		nuit.envoyer(ennemi, null)
+		nuit.noter("un ennemi passe la brèche")
+
+
+## Ce qu'il lui reste à prendre, de l'endroit où il est.
+func but(ennemi: Node3D) -> Node3D:
+	if ennemi.global_position.z < 46.0:
+		if is_instance_valid(cible_barricade) and cible_barricade.est_debout():
+			return cible_barricade
+		if herse_basse and cible_herse.est_debout():
+			return cible_herse
+	return cible_salle
+
+
+# La herse a bougé : chacun revoit où il va.
+func _revoir_les_buts() -> void:
+	for ennemi: CharacterBody3D in nuit.vivants():
+		if ennemi.marche != null and ennemi.is_physics_processing():
+			ennemi.marche.viser(but(ennemi))
+
+
+func _envoyer_le_seigneur() -> void:
+	var s: Dictionary = _regles["seigneur"]
+	_seigneur_venu = true
+	seigneur = nuit.creer(s["pnj"], Vector3(_pan().global_position.x, 0.2, 3.6), "le seigneur des morts")
+	seigneur.renforcer(float(s["vie"]), float(s["degats"]))
+	seigneur.modele_racine.scale = Vector3.ONE * float(s["echelle"])
+	seigneur.inebranlable = true
+	seigneur.distance_abandon = 0.0
+	seigneur.distance_detection = 300.0  # c'est le héros qu'il veut, pas la porte
+	seigneur.mort.connect(func() -> void: nuit.noter("le seigneur des morts est tombé"))
+	nuit.noter("le seigneur des morts entre")
+	nuit.son("cor_des_morts")
+
+
+# --- La herse --------------------------------------------------------------------------
+
+func _peut_couper() -> bool:
+	return not nuit.attente() and nuit.en_cours() and not herse_basse and cible_herse.est_debout()
+
+
+func _peut_relever() -> bool:
+	return nuit.en_cours() and herse_basse and cible_herse.est_debout()
+
+
+func _texte_du_treuil() -> String:
+	if nuit.effort.occupe():
+		return ""
+	return "lâcher la herse" if _peut_couper() else ("relever la herse" if _peut_relever() else "")
+
+
+func _treuil() -> bool:
+	if herse_basse:
+		return nuit.effort.commencer("relever la herse", float(nuit.reglages["herse"]["relever_s"]), _peut_relever, _bouger_la_herse.bind(false))
+	return nuit.effort.commencer("lâcher la herse", float(nuit.reglages["herse"]["lacher_s"]), _peut_couper, _bouger_la_herse.bind(true))
+
+
+func _bouger_la_herse(basse: bool) -> void:
+	herse_basse = basse
+	var bas: float = nuit.reglages["herse"]["ou"][1]
+	var tombe := create_tween()
+	if basse:
+		tombe.tween_property(_herse, "position:y", bas, 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	else:
+		tombe.tween_property(_herse, "position:y", bas + 4.4, 1.6)
+	var dedans: int = nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 46.0).size()
+	nuit.noter("la herse %s ; %d ennemi(s) déjà de l'autre côté" % ["tombe" if basse else "remonte", dedans])
+	_revoir_les_buts()
+
+
+func _herse_enfoncee() -> void:
+	herse_basse = false
+	for forme: CollisionShape3D in _herse.find_children("*", "CollisionShape3D", true, false):
+		forme.set_deferred("disabled", true)
+	create_tween().tween_property(_herse, "rotation:x", deg_to_rad(-88.0), 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	nuit.noter("la herse est enfoncée")
+	nuit.son("porte_tombe", _herse.global_position)
+
+
+# --- La salle et l'aube ----------------------------------------------------------------
+
+func _montrer_la_salle() -> void:
+	var part: float = float(cible_salle.pv) / cible_salle.pv_max
+	for i in _feux.size():  # ils s'éteignent un à un
+		_feux[i].force = clampf(part * _feux.size() - i, 0.0, 1.0)
+
+
+# Des feux orange sur les crêtes, un par un : on n'est plus seul.
+func _allumer_les_cretes() -> void:
+	var voulus := mini(int((nuit.heure - aube_s() + float(_regles["secours_avant_s"])) * 1.6) + 1, 30)
+	if _cretes.is_empty():
+		nuit.noter("des feux s'allument sur les crêtes")
+		nuit.son("cor_des_secours")
+	while _cretes.size() < voulus:
+		var i := _cretes.size()
+		var x := (59.0 + fmod(i * 3.7, 7.0)) * (1.0 if i % 2 == 0 else -1.0)
+		var z := 44.0 - (i / 2) * 7.0
+		_cretes.append(Flamme.poser(self, Vector3(x, nuit.hauteur(x, z) + 0.8, z), 2.2))
+
+
+## Vrai quand l'aube est là : la nuit est finie. À appeler après pas().
+func est_l_aube() -> bool:
+	return nuit.heure >= aube_s()
+
+
+## Le jour monte, ils brûlent, l'armée s'en va.
+func faire_lever_le_jour(delta: float) -> void:
+	_aube += delta
+	if nuit.ciel != null:
+		nuit.ciel.aube(clampf(_aube / 22.0, 0.0, 1.0))
+	var restent: Array[CharacterBody3D] = nuit.vivants()
+	if not restent.is_empty() and _aube > 2.0 and fmod(_aube, 0.7) < delta:
+		restent[0].subir_degats(100000000)

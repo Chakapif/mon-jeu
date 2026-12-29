@@ -1,11 +1,11 @@
 extends Node3D
 ## =============================================================================
-## nuit.gd — Le grand siège : une nuit à tenir, actes 1 à 3
+## nuit.gd — Le grand siège : une nuit à tenir
 ## =============================================================================
 ## L'attente (se préparer), les échelles (courir d'un poste à l'autre), le bélier (tenir la
-## porte). Le héros va où il veut : on ne tient pas tout, on choisit ce qu'on perd. Mourir coûte
-## du temps, pas la nuit. Trois postes éteints, ou la herse du second mur enfoncée : le mur est
-## perdu, et la nuit recommence tant que la suite (actes 4 à 7) n'est pas là.
+## porte) sont ici ; le mur qui tombe, le repli et l'aube, dans suite.gd. Le héros va où il veut :
+## on ne tient pas tout, on choisit ce qu'on perd. Mourir coûte du temps, pas la nuit. Elle n'est
+## perdue que si la porte de la grande salle cède, et gagnée si elle tient jusqu'à l'aube.
 ##
 ## Rien n'est écrit à l'écran : les feux, les cors et la cadence disent où aller.
 ## Réglages : data/mondes/grand_siege/nuit.json. Trace : « [siege] » dans le journal.
@@ -18,8 +18,8 @@ const Porte := preload("res://scripts/grand_siege/porte.gd")
 const Belier := preload("res://scripts/grand_siege/belier.gd")
 const Preparatifs := preload("res://scripts/grand_siege/preparatifs.gd")
 const Effort := preload("res://scripts/grand_siege/effort.gd")
+const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Mission := preload("res://scripts/mission.gd")
-const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const POTERNE := preload("res://scenes/porte_battante.tscn")
@@ -31,10 +31,10 @@ const POTERNE_OU := Vector3(24, 0, -1.3)
 const CLE_POTERNE := "la poterne du Verrou"
 const GROUPE := &"grand_siege"
 
-enum Acte { ATTENTE, ECHELLES, BELIER, TENU, PERDU }
+enum Acte { ATTENTE, ECHELLES, BELIER, MINE, REPLI, AUBE, PERDU }
 
 signal acte_change(acte: Acte)
-## Vrai : le mur a tenu jusqu'au bout de l'acte 3. Faux : il est perdu.
+## Vrai : l'aube est là. Faux : la grande salle est prise.
 signal finie(tenu: bool)
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
@@ -48,15 +48,17 @@ var preparatifs: Node3D
 var effort: Node
 var poterne: Node3D
 var postes: Array[Node3D] = []
-var herse: Node3D
-var cible_herse: Node3D
+var suite: Node3D
+var forteresse: Node3D
+var hasard := RandomNumberGenerator.new()
+## La brute du bélier est morte au moins une fois : la mine prend du retard.
+var brute_abattue := false
 var sol := ShaderMaterial.new()
 ## Combien d'ennemis debout au plus à la fois, depuis le début : lu par les tests.
 var plus_grand_nombre := 0
 
 var _vif: Node3D                      # tout ce qui repart de zéro avec la nuit
 var _vivants: Array[CharacterBody3D] = []
-var _hasard := RandomNumberGenerator.new()
 var _cadence := 0.0
 var _coups_de_cadence := 0
 var _coup_age := 99.0
@@ -78,7 +80,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GROUPE)
-	add_child(Forteresse.new())
+	forteresse = Forteresse.new()
+	add_child(forteresse)
 	armee = Armee.new()
 	armee.reglages = reglages["armee"]
 	add_child(armee)
@@ -111,12 +114,12 @@ func habiller_le_sol(terrain: Node3D) -> void:
 	if sol.shader == null:
 		sol.shader = SOL
 		sol.set_shader_parameter("matieres", ImageTexture.create_from_image(Monde.image(MONDE, "matieres.png")))
-		sol.set_shader_parameter("terre", preload("res://assets/matieres/terre.webp"))
-		sol.set_shader_parameter("terre_relief", preload("res://assets/matieres/terre_relief.webp"))
-		sol.set_shader_parameter("roche", preload("res://assets/matieres/roche.webp"))
-		sol.set_shader_parameter("roche_relief", preload("res://assets/matieres/roche_relief.webp"))
-		sol.set_shader_parameter("dalles", preload("res://assets/chateau_nord/pierre.webp"))
-		sol.set_shader_parameter("dalles_relief", preload("res://assets/chateau_nord/pierre_relief.webp"))
+		sol.set_shader_parameter("terre", load("res://assets/grand_siege/matieres/boue.webp"))
+		sol.set_shader_parameter("terre_relief", load("res://assets/grand_siege/matieres/boue_relief.webp"))
+		sol.set_shader_parameter("roche", load("res://assets/grand_siege/matieres/falaise.webp"))
+		sol.set_shader_parameter("roche_relief", load("res://assets/grand_siege/matieres/falaise_relief.webp"))
+		sol.set_shader_parameter("dalles", load("res://assets/chateau_nord/pierre.webp"))
+		sol.set_shader_parameter("dalles_relief", load("res://assets/chateau_nord/pierre_relief.webp"))
 		sol.set_shader_parameter("bruit", _bruit())
 	terrain.habiller(sol)
 
@@ -146,9 +149,9 @@ func hauteur(x: float, z: float) -> float:
 func _installer() -> void:
 	var graine := int(reglages["graine"])
 	if graine != 0:
-		_hasard.seed = graine
+		hasard.seed = graine
 	else:
-		_hasard.randomize()
+		hasard.randomize()
 	_vif = Node3D.new()
 	_vif.name = "Vif"
 	add_child(_vif)
@@ -159,7 +162,7 @@ func _installer() -> void:
 		poste.rang = k
 		poste.fiche = reglages["postes"][k]
 		poste.position = Vector3(float(poste.fiche["x"]), 9.0, 0.0)
-		poste.pris.connect(_compter_les_pris)
+		poste.pris.connect(_un_poste_de_moins)
 		_vif.add_child(poste)
 		postes.append(poste)
 	porte = Porte.new()
@@ -171,13 +174,9 @@ func _installer() -> void:
 	belier.nuit = self
 	belier.parti.connect(func(_vaincu: bool) -> void: _belier_dans = float(reglages["belier"]["apres_perte_s"]))
 	_vif.add_child(belier)
-	var ou: Array = reglages["herse"]["ou"]
-	herse = Forteresse.poser(_vif, "herse", Vector3(ou[0], float(ou[1]) + 4.4, ou[2]))
-	var seuil := Node3D.new()
-	seuil.position = Vector3(ou[0], ou[1], ou[2])
-	_vif.add_child(seuil)
-	cible_herse = CibleDeMission.poser(seuil, "la herse du second mur", int(reglages["herse"]["vie"]), 1.4)
-	cible_herse.detruite.connect(func(_de: Node3D) -> void: _perdre("la herse du second mur est enfoncée"))
+	suite = Suite.new()
+	suite.nuit = self
+	_vif.add_child(suite)
 	poterne = POTERNE.instantiate()
 	poterne.ouverture = Vector2(1.7, 2.35)
 	poterne.battant = Forteresse.maille("poterne_battant")
@@ -197,6 +196,7 @@ func _installer() -> void:
 	_entrent = 0
 	_dehors = 0.0
 	_poterne_ouverte = false
+	brute_abattue = false
 	armee.remettre()
 	_passer(Acte.ATTENTE)
 	noter("la nuit commence : %d soldats au loin" % armee.soldats)
@@ -217,13 +217,15 @@ func _ranger() -> void:
 
 func recommencer() -> void:
 	_ranger()
+	if ciel != null:
+		ciel.aube(0.0)
 	_installer()
-	var heros := _heros()
-	if heros != null:
+	var lui := heros()
+	if lui != null:
 		var ou: Array = reglages["depart"]
-		heros.global_position = Vector3(ou[0], ou[1], ou[2])
-		heros.velocity = Vector3.ZERO
-		heros.reset_physics_interpolation()
+		lui.global_position = Vector3(ou[0], ou[1], ou[2])
+		lui.velocity = Vector3.ZERO
+		lui.reset_physics_interpolation()
 		get_node("/root/Joueur").personnage.restaurer_tout()
 
 
@@ -234,7 +236,11 @@ func attente() -> bool:
 
 
 func en_cours() -> bool:
-	return acte < Acte.TENU
+	return acte < Acte.AUBE
+
+
+func postes_pris() -> int:
+	return postes.filter(func(p: Node3D) -> bool: return p.est_pris).size()
 
 
 func belier_la() -> bool:
@@ -246,8 +252,10 @@ func vivants() -> Array[CharacterBody3D]:
 	return _vivants
 
 
+## Une place est gardée pour la brute qui monte avec le bélier, et pour le seigneur des morts.
 func place_libre() -> bool:
-	return vivants().size() < int(reglages["debout_max"])
+	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() else 0
+	return vivants().size() + gardee < int(reglages["debout_max"])
 
 
 func noter(message: String) -> void:
@@ -280,7 +288,7 @@ func choisir_un_grimpeur() -> String:
 	for id: String in ligne["ennemis"]:
 		for i in int(ligne["ennemis"][id]):
 			tous.append(id)
-	return tous[_hasard.randi() % tous.size()]
+	return tous[hasard.randi() % tous.size()]
 
 
 ## Il a pris pied sur le mur : il s'en prend au feu du poste, puis à ce qui reste à prendre.
@@ -290,10 +298,10 @@ func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
 	mission.suivante = _suivante
 
 
-func _suivante(_ennemi: Node3D) -> Node3D:
-	if not porte.est_tombee():
+func _suivante(ennemi: Node3D) -> Node3D:
+	if not porte.est_tombee() and acte < Acte.MINE:
 		return porte.cible
-	return cible_herse
+	return suite.but(ennemi)
 
 
 # --- Le déroulement --------------------------------------------------------------------
@@ -315,8 +323,19 @@ func _physics_process(delta: float) -> void:
 			_mener_le_belier(delta)
 			_faire_entrer(delta)
 			_surveiller_la_poterne(delta)
-			if acte < Acte.TENU and heure >= float(reglages["belier"]["fin_s"]):
-				_tenir()
+			if en_cours() and heure >= float(reglages["belier"]["fin_s"]):
+				_reculer("le mur a tenu ; %d poste(s) pris, porte à %d coup(s) sur %d" % [postes_pris(), porte.coups, int(reglages["porte"]["coups"])])
+		Acte.MINE, Acte.REPLI:
+			heure += delta
+			_surveiller_la_poterne(delta)
+			suite.pas(delta)
+			if acte == Acte.MINE and suite.mur_tombe:
+				_passer(Acte.REPLI)
+			if en_cours() and suite.est_l_aube():
+				_voir_l_aube()
+		Acte.AUBE:
+			heure += delta
+			suite.faire_lever_le_jour(delta)
 		Acte.PERDU:
 			_suite_dans -= delta
 			_voile.color.a = clampf(1.0 - (_suite_dans - 1.0) / 3.0, 0.0, 1.0)
@@ -367,7 +386,7 @@ func _mener_les_echelles(delta: float) -> void:
 		libres = libres.filter(func(p: Node3D) -> bool: return p.rang != _dernier)
 	if libres.is_empty():
 		return
-	var choisi: Node3D = libres[_hasard.randi() % libres.size()]
+	var choisi: Node3D = libres[hasard.randi() % libres.size()]
 	if belier.la():  # au plus loin de la porte : il faut choisir
 		for p: Node3D in libres:
 			if absf(p.position.x - porte.position.x) > absf(choisi.position.x - porte.position.x):
@@ -375,7 +394,7 @@ func _mener_les_echelles(delta: float) -> void:
 	_dernier = choisi.rang
 	choisi.dresser(int(reglages["echelles"]["grimpeurs"]))
 	var pause: Array = reglages["echelles"]["pause_s"]
-	_attente_echelle = _hasard.randf_range(pause[0], pause[1])
+	_attente_echelle = hasard.randf_range(pause[0], pause[1])
 
 
 func _mener_le_belier(delta: float) -> void:
@@ -390,21 +409,11 @@ func _mener_le_belier(delta: float) -> void:
 		belier.venir()
 
 
-# La porte est tombée : trois d'un coup, puis un par un, vers la herse du second mur.
+# La porte est tombée : trois d'un coup, puis un par un, vers la grande salle.
 func _ouvrir_a_l_armee() -> void:
 	_entrent = int(reglages["porte"]["entrent_d_abord"])
 	_entree_dans = 1.5
 	belier.repartir()
-	var heros := _heros()
-	# Jamais dans le dos du héros : s'il est dans la cour haute, la herse l'attend.
-	if heros == null or heros.global_position.z < 43.0:
-		_baisser_la_herse()
-
-
-func _baisser_la_herse() -> void:
-	var bas: float = reglages["herse"]["ou"][1]
-	herse.create_tween().tween_property(herse, "position:y", bas, 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	noter("la herse du second mur tombe")
 
 
 func _faire_entrer(delta: float) -> void:
@@ -415,7 +424,11 @@ func _faire_entrer(delta: float) -> void:
 		return
 	_entrent -= 1
 	_entree_dans = 1.4 if _entrent > 0 else float(reglages["porte"]["entrent_s"])
-	var x: float = porte.position.x + _hasard.randf_range(-1.2, 1.2)
+	entrer_par_la_porte()
+
+
+func entrer_par_la_porte() -> void:
+	var x: float = porte.position.x + hasard.randf_range(-1.2, 1.2)
 	var ennemi := creer(choisir_un_grimpeur(), Vector3(x, hauteur(x, -13.0) + 0.1, -13.0), "par la porte")
 	envoyer(ennemi, null)
 	noter("un ennemi entre par la porte")
@@ -430,8 +443,8 @@ func _surveiller_la_poterne(delta: float) -> void:
 			Navigation.pour(self).ouvrir_passage(CLE_POTERNE, POTERNE_OU, Vector3(0, 0, 1.6), Vector3(0.75, 0, 0))
 		else:
 			Navigation.pour(self).fermer_passage(CLE_POTERNE)
-	var heros := _heros()
-	if heros == null or heros.global_position.z > -2.6 or heros.global_position.y > 4.0:
+	var lui := heros()
+	if lui == null or lui.global_position.z > -2.6 or lui.global_position.y > 4.0:
 		_dehors = 0.0
 		return
 	var avant := _dehors
@@ -447,28 +460,36 @@ func _surveiller_la_poterne(delta: float) -> void:
 				ennemi.distance_detection = 60.0
 
 
-func _compter_les_pris() -> void:
-	if postes.all(func(p: Node3D) -> bool: return p.est_pris):
-		_perdre("les trois postes sont pris")
+func _un_poste_de_moins() -> void:
+	if acte < Acte.MINE and postes_pris() == postes.size():
+		_reculer("les trois postes sont pris")
 
 
-func _perdre(pourquoi: String) -> void:
+# Fin du troisième acte : les échelles et le bélier s'en vont. La suite est dans suite.gd.
+func _reculer(pourquoi: String) -> void:
+	noter(pourquoi)
+	_passer(Acte.MINE)
+	for poste in postes:
+		poste.retirer()
+	belier.repartir()
+	armee.avancer(float(reglages["armee"]["arret_m"]), 20.0)
+
+
+func perdre(pourquoi: String) -> void:
 	if not en_cours():
 		return
-	noter("le mur est perdu : %s" % pourquoi)
+	noter("la nuit est perdue : %s" % pourquoi)
 	_passer(Acte.PERDU)
 	_suite_dans = float(reglages["second_souffle_s"])
 	son("cor_des_morts")
 	finie.emit(false)
 
 
-func _tenir() -> void:
-	noter("le mur a tenu ; %d poste(s) pris, porte à %d coup(s) sur %d" % [
-		postes.filter(func(p: Node3D) -> bool: return p.est_pris).size(), porte.coups, int(reglages["porte"]["coups"])])
-	_passer(Acte.TENU)
-	belier.repartir()
-	armee.avancer(float(reglages["armee"]["arret_m"]), 20.0)
-	son("cor_du_mur")
+func _voir_l_aube() -> void:
+	noter("l'aube : la nuit est tenue")
+	_passer(Acte.AUBE)
+	armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
+	son("cor_des_secours")
 	finie.emit(true)
 
 
@@ -484,5 +505,5 @@ func _voiler() -> void:
 	add_child(couche)
 
 
-func _heros() -> CharacterBody3D:
+func heros() -> CharacterBody3D:
 	return get_tree().get_first_node_in_group("joueur") as CharacterBody3D

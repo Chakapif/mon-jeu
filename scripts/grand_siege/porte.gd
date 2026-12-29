@@ -107,6 +107,7 @@ func _briser() -> void:
 
 
 func _tomber() -> void:
+	cible.pv = 0  # ceux qui la frappaient du dedans passent à la suite
 	_forme.set_deferred("disabled", true)
 	for etai in _vues_etais:
 		etai.visible = false

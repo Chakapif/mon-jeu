@@ -1,5 +1,5 @@
 {
-	"_": "La nuit du grand siège (scripts/grand_siege/nuit.gd), actes 1 à 3. PROVISOIRE. Durées en secondes depuis le début de la nuit, distances en mètres, points en [x, y, z]. L'armée vient de -z, le grand mur est à z = 0.",
+	"_": "La nuit du grand siège (scripts/grand_siege/nuit.gd), PROVISOIRE. Durées en secondes depuis le début de la nuit, distances en mètres, points en [x, y, z]. L'armée vient de -z, le grand mur est à z = 0.",
 	"graine": 0,
 	"_graine": "0 : une nuit différente à chaque fois. Un autre nombre : toujours la même.",
 	"debout_max": 5,
@@ -16,7 +16,7 @@
 		{"nom": "le poste de l'est", "x": 36}
 	],
 	"poste": {"brasero": [2.9, 0, 1.1], "vie": 210, "reprend_par_s": 6, "rallumer_s": 3.0, "part_rallume": 0.6},
-	"_poste": "vie : environ 20 s sous les coups d'un seul ennemi. Feu éteint : poste pris, ils descendent vers la porte. Trois postes pris, ou la herse du second mur enfoncée : le mur est perdu.",
+	"_poste": "vie : environ 20 s sous les coups d'un seul ennemi. Feu éteint : poste pris, ils descendent vers la porte. Trois postes pris : ils passent le mur, il faut reculer plus tôt.",
 	"grimpeurs": [
 		{"des_s": 0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
 		{"des_s": 150, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
@@ -25,7 +25,7 @@
 	"repere_m": 5.0,
 	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_hache", "echelle": 1.45, "vie": 3.0, "degats": 1.35, "place": [16.6, 0, -9.4]}},
 	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
-	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 60, "entrent_d_abord": 3, "entrent_s": 8},
+	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8},
 	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup.",
 	"sortie": {"rentrer_s": 12, "poursuivants": 3},
 	"preparatifs": {
@@ -33,13 +33,23 @@
 		"etayer": {"texte": "étayer la porte", "s": 5.0, "ou": [12, 0, -0.6]},
 		"pierres": {"texte": "monter des pierres au-dessus de la porte", "s": 7.0, "ou": [12, 9, -2.6], "nombre": 3},
 		"huile": {"texte": "remplir le chaudron d'huile", "s": 4.0, "ou": [-2.9, 9, 1.0]},
-		"barricade": {"texte": "dresser la barricade", "s": 6.0, "ou": [-12, 0, 36]}
+		"barricade": {"texte": "dresser la barricade", "s": 6.0, "ou": [-12, 0, 36], "vie": 1500}
 	},
 	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq.",
 	"jeter_s": 0.9,
-	"herse": {"ou": [-12, 0, 45.6], "vie": 700},
+	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0},
+	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche.",
+	"suite": {
+		"aube_s": 720,
+		"secours_avant_s": 24,
+		"entrent_s": 6.5,
+		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
+		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
+		"seigneur": {"pnj": "squelette_hache_bouclier", "avant_l_aube_s": 110, "echelle": 1.6, "vie": 9.0, "degats": 1.7}
+	},
+	"_suite": "Actes 4 à 7. chute_s : le mur tombe toujours ; retard_s : plus tard si la brute du bélier a été battue. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
-	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": ""},
+	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tombe": "", "cor_des_secours": ""},
 	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
 }

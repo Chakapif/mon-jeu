@@ -13,7 +13,7 @@ const TOUCHE := 0.78   # m, le tronc au contact
 
 enum Etat { ABSENT, S_OUVRE, MONTE, FRAPPE, RECULE, BRISE }
 
-signal arrive
+signal a_la_porte
 signal parti(vaincu: bool)
 
 var nuit: Node3D
@@ -130,7 +130,7 @@ func _arriver() -> void:
 	brute.distance_abandon = 11.0  # elle ne quitte pas le bélier
 	brute.mort.connect(abandonner)
 	nuit.noter("le bélier est à la porte, une brute le garde")
-	arrive.emit()
+	a_la_porte.emit()
 
 
 # Un tour : il attend, recule pendant elan_s, part et touche en un dixième de seconde.
@@ -172,6 +172,7 @@ func ecraser() -> void:
 
 ## Sa brute est morte : les porteurs s'enfuient avec lui.
 func abandonner() -> void:
+	nuit.brute_abattue = true
 	if etat == Etat.FRAPPE:
 		_passer(Etat.RECULE)
 		_tronc.position.z = 0.0

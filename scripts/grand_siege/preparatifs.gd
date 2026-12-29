@@ -10,6 +10,7 @@ const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 
 var nuit: Node3D
 var faits: Array[String] = []
@@ -30,6 +31,13 @@ func _ready() -> void:
 	_signal = Flamme.poser(bucher, Vector3(0, 0.75, 0), 1.7, 16.0, 3.4)
 	_signal.force = 0.0
 	_offrir("signal", bucher, Vector3(1.6, 2.2, 1.6), 4.0, func() -> void: _signal.force = 1.0)
+	var encore := Node3D.new()
+	bucher.add_child(encore)
+	ZoneACliquer.poser(encore, Vector3(1.65, 2.25, 1.65), 4.0,
+		func() -> String: return "attendre une autre nuit" if nuit.acte == nuit.Acte.AUBE else "",
+		func() -> bool:
+			nuit.recommencer.call_deferred()
+			return true)
 	_offrir("etayer", _place("etayer"), Vector3(3.6, 2.6, 2.0), 3.4, func() -> void:
 		nuit.porte.poser_des_etais(int(nuit.reglages["porte"]["etaye"])))
 	var tas := _place("pierres")
@@ -143,6 +151,13 @@ func _verser() -> bool:
 
 func _dresser_la_barricade() -> void:
 	_barricade = Forteresse.poser(self, "barricade", _ou("barricade"))
+	var cible := CibleDeMission.poser(_barricade, "la barricade", int(_regles["barricade"]["vie"]), 1.6)
+	nuit.suite.cible_barricade = cible
+	cible.detruite.connect(func(_de: Node3D) -> void:
+		nuit.noter("la barricade cède")
+		_barricade.queue_free()
+		_barricade = null
+		Navigation.refaire(self))
 	Navigation.refaire(self)
 
 

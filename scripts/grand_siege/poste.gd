@@ -188,6 +188,17 @@ func _pousser() -> bool:
 	return nuit.effort.commencer("renverser l'échelle de %s" % fiche["nom"], float(nuit.reglages["echelles"]["renverser_s"]), renversable, renverser)
 
 
+## L'armée renonce au mur : l'échelle est reprise, ceux qui montent encore tombent avec.
+func retirer() -> void:
+	if echelle == Echelle.POSEE:
+		renverser()
+	elif echelle == Echelle.FILE or echelle == Echelle.LEVEE:
+		_a_venir = 0
+		_pivot.visible = false
+		_passer(Echelle.ABSENTE)
+		nuit.armee.file(rang, false)
+
+
 ## Elle bascule en arrière, avec ceux qui sont dessus.
 func renverser() -> void:
 	if echelle != Echelle.POSEE:

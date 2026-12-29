@@ -24,6 +24,7 @@ var _pluie := ShaderMaterial.new()
 var _horloge := 0.0
 var _prochain := 6.0
 var _eclat := 0.0
+var _jour := 0.0
 
 
 func _init() -> void:
@@ -94,6 +95,27 @@ func _pleuvoir() -> void:
 	add_child(vue)
 
 
+## Le jour se lève, [param part] de 0 à 1 : la pluie cesse, une lumière d'or entre dans la gorge.
+func aube(part: float) -> void:
+	if _environnement == null or part == _jour or part > 0.0 and part < 1.0 and part < _jour + 0.02:
+		return  # par petits pas : le ciel se recalcule à chaque changement
+	_jour = part
+	var e := _environnement
+	e.ambient_light_color = Color(0.36, 0.45, 0.60).lerp(Color(0.72, 0.64, 0.58), part)
+	e.ambient_light_energy = lerpf(0.26, 0.62, part)
+	e.fog_light_color = Color(0.085, 0.115, 0.155).lerp(Color(0.62, 0.45, 0.33), part)
+	_lune.light_color = COULEUR_LUNE.lerp(Color(1.0, 0.74, 0.48), part)
+	_lune.light_energy = FORCE_LUNE * (1.0 - part) if part < 0.4 else lerpf(FORCE_LUNE * 0.6, 1.5, (part - 0.4) / 0.6)
+	if part == 0.0:
+		_lune.look_at_from_position(LUNE * 100.0, Vector3.ZERO)
+	elif part >= 0.4:
+		_lune.look_at_from_position(Vector3(0.75, lerpf(0.12, 0.34, part), -0.5) * 100.0, Vector3.ZERO)
+	var ciel := e.sky.sky_material as ShaderMaterial
+	ciel.set_shader_parameter("haut", Color(0.10, 0.13, 0.18).lerp(Color(0.30, 0.38, 0.50), part))
+	ciel.set_shader_parameter("bas", Color(0.22, 0.27, 0.33).lerp(Color(0.98, 0.62, 0.36), part))
+	_pluie.set_shader_parameter("force", clampf(1.0 - part * 1.6, 0.0, 1.0))
+
+
 ## Un éclair au loin : le ciel et la lune blanchissent, deux fois de suite.
 func eclair() -> void:
 	_eclat = 1.0
@@ -103,7 +125,7 @@ func _process(delta: float) -> void:
 	_horloge += delta
 	_pluie.set_shader_parameter("horloge", _horloge)
 	_prochain -= delta
-	if _prochain <= 0.0:
+	if _prochain <= 0.0 and _jour == 0.0:
 		_prochain = randf_range(ECLAIRS.x, ECLAIRS.y)
 		eclair()
 	if _eclat > 0.0 and _environnement != null:

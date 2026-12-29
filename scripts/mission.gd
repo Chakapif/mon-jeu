@@ -25,6 +25,8 @@ var suivante := Callable()
 var course := 0.0
 ## Secondes passées sans se rapprocher de sa cible.
 var coince := 0.0
+## Ce que ses voisins lui font faire de côté (ennemi.gd l'ajoute à son pas) : ici, rien.
+var ecart := Vector3.ZERO
 var reglages: Dictionary
 
 var _ennemi: CharacterBody3D

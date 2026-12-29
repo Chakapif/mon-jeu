@@ -27,9 +27,28 @@ func _ready() -> void:
 			continue  # elle bouge : nuit.gd la pose
 		var piece := poser(self, p[0], Vector3(p[1], p[2], p[3]), p[4])
 		piece.name = "%s_%d_%d" % [p[0], int(p[1]), int(p[3])]
+	for f: Array in donnees["falaises"]:
+		_poser_une_falaise(f[0], Vector3(f[1], f[2], f[3]), f[4], f[5])
 	for t: Array in donnees["torches"]:
 		var torche := poser(self, "torche", Vector3(t[0], t[1], t[2]), t[3])
+		torche.set_meta("torche", true)
 		torches.append(Flamme.poser(torche, Vector3.ZERO, 0.55, 9.0, 1.7))
+
+
+# Une paroi contre le relief : elle cache sa grille, qui s'étire sur les pentes raides.
+func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: float) -> void:
+	var paroi := vue("falaises/" + modele)
+	paroi.position = ou
+	paroi.rotation_degrees.y = angle
+	paroi.scale = Vector3.ONE * echelle
+	for dessin: MeshInstance3D in paroi.find_children("*", "MeshInstance3D", true, false):
+		dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in dessin.mesh.get_surface_count():
+			var mouillee := dessin.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
+			mouillee.roughness = 0.5
+			mouillee.albedo_color = Color(0.78, 0.86, 1.0)
+			dessin.set_surface_override_material(i, mouillee)
+	add_child(paroi)
 
 
 ## Une pièce posée là, avec ses collisions si elle en a.

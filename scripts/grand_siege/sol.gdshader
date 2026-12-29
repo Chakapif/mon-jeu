@@ -17,7 +17,7 @@ uniform float pluie = 1.0;
 uniform float coup_age = 99.0;    // s depuis que l'armée a frappé le sol
 uniform float coup_force = 0.0;
 uniform float mine = 0.0;         // 0 à 1 : on creuse
-uniform vec2 mine_ou = vec2(-24.0, 4.0);
+uniform vec2 mine_ou = vec2(-12.0, 4.0);
 uniform float front = 160.0;      // m, du mur à l'armée : ses feux éclairent le sol
 uniform float feux = 1.0;
 

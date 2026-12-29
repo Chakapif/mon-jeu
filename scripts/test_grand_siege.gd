@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_grand_siege.gd — Le grand siège, actes 1 à 3 : un pilote le tient, un autre le perd
+## test_grand_siege.gd — Le grand siège, un pilote le tient, un autre le perd
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_grand_siege.gd
 ## Sur le banc (scripts/grand_siege/banc.gd), nuit toujours pareille. Les pilotes se déplacent à
@@ -34,13 +34,14 @@ func _tout() -> void:
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	var seul := OS.get_cmdline_user_args()
-	Catalogue.choisir_reglages("essai")
+	Catalogue.choisir_reglages("essai+mondes/grand_siege")
 	await _ouvrir(7)
 	if seul.is_empty():
 		_tester_le_lieu()
 		await _tester_les_chemins()
 		await _tester_une_echelle()
 		await _tester_le_belier()
+		await _tester_le_repli()
 	if seul.is_empty() or "pilote" in seul:
 		await _tester_le_pilote()
 	if seul.is_empty() or "maladroit" in seul:
@@ -182,6 +183,32 @@ func _tester_le_belier() -> void:
 	_nuit.recommencer()
 
 
+# Le mur tombe, puis la herse : trop tard, trop tôt, relevée.
+func _tester_le_repli() -> void:
+	print("-- La mine, la brèche et la herse --")
+	_nuit.heure = 392.0
+	_nuit._reculer("essai : le troisième acte est fini")
+	_poser(Vector3(-12, 9.05, 0.4))
+	var avant: int = root.get_node("Joueur").personnage.obtenir_pv()
+	await _images(60 * 12)
+	_verifier(_nuit.suite.mur_tombe and _nuit.acte == _nuit.Acte.REPLI, "le pan de la mine est tombé")
+	_verifier(root.get_node("Joueur").personnage.obtenir_pv() < avant, "qui restait dessus l'a payé")
+	root.get_node("Joueur").personnage.restaurer_tout()
+	_poser(Vector3(20, 7.05, 66))
+	await _images(60 * 14)
+	_verifier(_trace("un ennemi passe la brèche") >= 1, "ils entrent par la brèche")
+	_nuit.suite._bouger_la_herse(true)
+	await _images(60 * 25)
+	var dehors: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z < 46.0).size()
+	_verifier(dehors >= 3 and _nuit.suite.cible_herse.pv < _nuit.suite.cible_herse.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
+	var debut: float = _nuit.heure
+	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
+		await _images(20)
+	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
+	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue" % (_nuit.heure - debut))
+	_nuit.recommencer()
+
+
 # --- Les pilotes -----------------------------------------------------------------------
 
 func _poser(ou: Vector3) -> void:
@@ -215,7 +242,7 @@ func _aller(ou: Vector3, delta: float, pres := 0.7) -> bool:
 func _se_battre(tient: float, delta: float) -> bool:
 	for ennemi: CharacterBody3D in _nuit.vivants():
 		if ennemi.is_physics_processing() and ennemi.global_position.distance_to(_heros.global_position) < 3.2:
-			var gros := 3.0 if ennemi == _nuit.belier.brute else 1.0
+			var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
 			_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
 			if _coups[ennemi] >= tient * gros:
 				ennemi.subir_degats(100000000)
@@ -242,13 +269,16 @@ func _jouer(delta: float, tient: float, seulement := -1) -> void:
 	if _nuit.attente():
 		if seulement >= 0:
 			return
-		for nom: String in ["etayer", "pierres", "huile"]:
+		for nom: String in ["pierres", "etayer", "signal"]:
 			if not _nuit.preparatifs.fait(nom):
 				_cliquer_pour(nom, delta)
 				return
 		_aller(Vector3(4.0, 9.05, 0.8), delta)
 		return
 	if _se_battre(tient, delta):
+		return
+	if _nuit.acte >= _nuit.Acte.MINE:
+		_se_replier(delta)
 		return
 	# Un ennemi quelque part dans la place : le plus près d'abord.
 	var but: Node3D = null
@@ -282,6 +312,21 @@ func _jouer(delta: float, tient: float, seulement := -1) -> void:
 			return
 
 
+# Après le mur : dans la cour haute, la herse lâchée dès la chute, puis au plus près d'abord.
+func _se_replier(delta: float) -> void:
+	var but: Node3D = null
+	for ennemi: Node3D in _nuit.vivants():
+		if ennemi.is_physics_processing() and ennemi.global_position.z > 47.0:
+			if but == null or ennemi.global_position.distance_to(_heros.global_position) < but.global_position.distance_to(_heros.global_position):
+				but = ennemi
+	if but != null:
+		_aller(but.global_position, delta, 2.0)
+	elif _nuit.suite.mur_tombe and _nuit.suite._peut_couper():
+		_cliquer(_nuit.suite, delta, 2.0)
+	else:
+		_aller(Vector3(-6.0, 7.05, 60.0), delta)
+
+
 func _garder(poste: Node3D, delta: float) -> void:
 	if _aller(poste.global_position + Vector3(0, 0.05, 0.2), delta) and poste.renversable():
 		_cliquer(poste, delta, 3.0)
@@ -300,7 +345,7 @@ func _cliquer_pour(nom: String, delta: float) -> void:
 func _derouler(tient: float, seulement := -1) -> void:
 	var delta := 1.0 / 60.0
 	var veille := {}
-	for i in 60 * 60 * 8:
+	for i in 60 * 60 * 14:
 		await physics_frame
 		if not _fin.is_empty():
 			return
@@ -318,10 +363,10 @@ func _tester_le_pilote() -> void:
 	_nuit.plus_grand_nombre = 0
 	_poser(Vector3(0, 0.05, 24))
 	await _derouler(HABILE)
-	_verifier(_fin == [true], "le mur tient jusqu'à la fin de l'acte 3 (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	_verifier(_fin == [true], "il tient jusqu'à l'aube (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
-	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu"]:
+	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "des feux s'allument sur les crêtes", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
 
 
@@ -331,7 +376,7 @@ func _tester_le_maladroit() -> void:
 	_fin.clear()
 	_poser(Vector3(0, 0.05, 24))
 	await _derouler(HESITANT, 1)
-	_verifier(_fin == [false], "il ne garde que le milieu, sans rien préparer : le mur est perdu à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	_verifier(_fin == [false], "il ne garde que le milieu, sans rien préparer : la nuit est perdue à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	_verifier(_nuit.heure > 120.0, "mais pas tout de suite : il a eu le temps de jouer")
 	await _images(60 * 12)
 	_verifier(_nuit.attente() and _nuit.vivants().is_empty(), "la nuit recommence du début")
