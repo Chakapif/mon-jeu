@@ -330,6 +330,8 @@ func _tester_capacites() -> void:
 	var place := _ennemi.global_position
 	for capacite in _qui_partent_seules():
 		personnage.restaurer_tout()
+		if capacite.get("effet", "") == "soin":  # refusé quand la vie est pleine
+			personnage.definir_pv(roundi(personnage.obtenir_pv_max() * 0.5))
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
 		_combat._recharges.clear()

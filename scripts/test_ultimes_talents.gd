@@ -36,11 +36,11 @@ func _recus(e: Node3D, sort: String) -> int:
 
 ## À [param metres] de lui, là où regarde la caméra, écarté de [param degres].
 func _face_a_lui(metres: float, degres := 0.0) -> Vector3:
-	return _sorts.direction_de_coup().rotated(Vector3.UP, deg_to_rad(degres)) * metres
+	return _des_talents.direction_de_coup().rotated(Vector3.UP, deg_to_rad(degres)) * metres
 
 
 func _ultime() -> String:
-	return _sorts.ultimes.en_cours()
+	return _des_talents.ultimes.en_cours()
 
 
 # --- Les autres cartes, et l'arbre ----------------------------------------------------
@@ -146,12 +146,12 @@ func _pluie_de_fleches() -> void:
 		_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
 			"100 de mana, 90 s d'attente")
 		await _secondes(0.5)
-		_verifier(_sorts.ultimes._zone.size() == 2, "le cône se voit au sol")
+		_verifier(_des_talents.ultimes._zone.size() == 2, "le cône se voit au sol")
 		await _secondes(8.5)
 		var nombres := devant.map(func(e: Node3D) -> int: return _recus(e, "pluie_fleches_elfe"))
 		_verifier(nombres.all(func(n: int) -> bool: return n == 10), "dix flèches chacun, pas plus %s" % [nombres])
 		_verifier(_perdus(derriere) == 0 and _perdus(loin) == 0, "rien derrière lui, ni à 26 m")
-		_verifier(_ultime() == "" and _sorts.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "8 s, puis tout s'arrête")
+		_verifier(_ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "8 s, puis tout s'arrête")
 	_au_journal("pluie de flèches : 8 s")
 
 
@@ -200,7 +200,7 @@ func _pluie_de_meteores() -> void:
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("pluie_meteores_mage") and _combat.incante(), "elle se prépare")
 	await _secondes(1.0)
-	_verifier(_sorts.ultimes._zone.size() == 2 and _ultime() == "", "le cercle se voit déjà")
+	_verifier(_des_talents.ultimes._zone.size() == 2 and _ultime() == "", "le cercle se voit déjà")
 	_verifier(_combat.stats.mana_courante >= mana, "rien n'est encore payé")
 	await _secondes(0.7)
 	_verifier(_ultime() == "pluie_meteores" and _combat.recharge_restante("pluie_meteores_mage") > 89.0 \
@@ -231,16 +231,16 @@ func _le_cercle() -> void:
 	var pivot: Node3D = _joueur.get_node("CameraPivot")
 	_combat.lancer("pluie_meteores_mage")
 	await _secondes(0.3)
-	var avant: Vector3 = _sorts.ultimes._centre
+	var avant: Vector3 = _des_talents.ultimes._centre
 	pivot.rotation.y += 0.5
 	await _secondes(0.3)
-	var tourne: Vector3 = _sorts.ultimes._centre
+	var tourne: Vector3 = _des_talents.ultimes._centre
 	_verifier(_a_plat(avant, tourne) > 3.0 and absf(_a_plat(tourne, _joueur.global_position) - 12.0) < 0.5,
 		"pendant l'incantation, il suit la caméra (%.1f m)" % _a_plat(avant, tourne))
 	await _secondes(1.2)
 	pivot.rotation.y -= 0.5
 	await _secondes(0.3)
-	_verifier(_ultime() == "pluie_meteores" and _a_plat(tourne, _sorts.ultimes._centre) < 0.5, "ensuite, il ne bouge plus")
+	_verifier(_ultime() == "pluie_meteores" and _a_plat(tourne, _des_talents.ultimes._centre) < 0.5, "ensuite, il ne bouge plus")
 
 	await _armer("baton")
 	var mana: int = _combat.stats.mana_courante
@@ -250,7 +250,7 @@ func _le_cercle() -> void:
 	await _secondes(0.2)
 	Input.action_release("avancer")
 	await _images(3)
-	_verifier(not _combat.incante() and _ultime() == "" and _sorts.ultimes._zone.is_empty() and _combat.stats.mana_courante >= mana,
+	_verifier(not _combat.incante() and _ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.stats.mana_courante >= mana,
 		"il bouge : tout s'annule, sans rien payer")
 
 
@@ -263,7 +263,7 @@ func _mort_en_plein_ultime() -> void:
 		_combat.lancer(cas[1])
 		await _secondes(0.5)
 		_verifier(_ultime() != "", "%s : en cours" % cas[1])
-		_sorts.tout_arreter()
+		_des_talents.tout_arreter()
 		_verifier(_ultime() == "" and _donnees.personnage.force_du_moment == 1.0 and _combat.regard_tenu == Vector3.ZERO, "tout s'arrête")
 		await _secondes(0.5)
 		_verifier(is_equal_approx(_joueur.get_node("Knight").scale.x, 1.0), "il a sa taille")
