@@ -310,14 +310,14 @@ func _tester_capacites() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	for capacite in Catalogue.lister_capacites():
 		personnage.restaurer_tout()
-		if capacite.get("effet", "") == "soin":  # refusé quand la vie est pleine
-			personnage.definir_pv(roundi(personnage.obtenir_pv_max() * 0.5))
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
 		_combat._recharges.clear()
 		_combat._charges = 99
 		_entendus()
 		_combat.lancer(capacite["id"])
+		if capacite.get("incantation_s", 0.0) > 0.0:  # le son vient quand le sort part
+			await _attendre(capacite["incantation_s"] + 0.1)
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
 		await _attendre(1.2)
 		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
