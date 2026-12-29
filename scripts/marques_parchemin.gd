@@ -51,13 +51,10 @@ static func poser(vue: Control, repere: Dictionary) -> void:
 
 ## Une case de encre.png, [param cote] pixels, au milieu de [param p].
 static func dessin(vue: Control, p: Vector2, rang: int, cote: float) -> void:
-	const CASE := CarteParchemin.CASE
-	const PLANCHE := CarteParchemin.ENCRE
+	var par_ligne: int = CarteParchemin.COLONNES
 	@warning_ignore("integer_division")
-	var par_ligne := PLANCHE.get_width() / CASE
-	@warning_ignore("integer_division")
-	vue.draw_texture_rect_region(PLANCHE, Rect2(p - Vector2.ONE * cote / 2.0, Vector2.ONE * cote),
-		Rect2(Vector2(rang % par_ligne, rang / par_ligne) * CASE, Vector2.ONE * CASE))
+	vue.draw_texture_rect_region(CarteParchemin.ENCRE, Rect2(p - Vector2.ONE * cote / 2.0, Vector2.ONE * cote),
+		Rect2(Vector2(rang % par_ligne, rang / par_ligne) * CarteParchemin.CASE, Vector2.ONE * CarteParchemin.CASE))
 
 
 static func _icone(vue: Control, p: Vector2, chemin: String, cote: float) -> void:
