@@ -12,6 +12,7 @@ extends Node
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Calques := preload("res://scripts/calques.gd")
 const ROUGE := Color(0.9, 0.0, 0.0, 0.68)
 const OR := Color(1.0, 0.82, 0.25, 0.9)
 const HAUTEUR_CHUTE := 20.0
@@ -19,6 +20,14 @@ const DUREE_CHUTE := 0.55
 ## Épouser le relief coûte cher : la zone suit le héros à chaque image, mais n'est
 ## redessinée qu'à ce rythme (secondes), et seulement s'il bouge.
 const REDESSIN_S := 0.05
+## Ce qui arrête la pluie de météores : plus haut que cela au-dessus des pieds du héros,
+## et plus large qu'un tronc (mètres). Ni un muret, ni une pente.
+const HAUTEUR_MUR := 3.0
+const DEMI_TRONC := 0.9
+## Entre le mur et le centre du cercle, puis entre le mur et le dessin.
+const RECUL_CENTRE := 0.5
+const RECUL_DESSIN := 0.1
+const TRANCHES := 60
 ## Ce que le Géant ajoute à la caméra (mètres).
 const RECUL_CAMERA := 3.0
 const HAUSSE_CAMERA := 1.2
@@ -28,7 +37,7 @@ var _restant := 0.0
 var _salve := 0.0          # temps avant la prochaine flèche ou le prochain météore
 var _rang := 0             # tour des ennemis visés
 var _zone: Array = []      # maillages du cône ou du cercle
-var _dessin := {}          # là où elle a été dessinée : point, angle ; vide en vol
+var _dessin := {}          # là où elle a été dessinée : point, héros, angle ; vide en vol
 var _depuis_dessin := 0.0
 var _ancre: Node3D         # centre de la zone dessinée
 var _aura: Node3D
@@ -220,7 +229,10 @@ func _zone_suit(angle: float) -> bool:
 	var glisse: Vector3 = _ancre.global_position - _dessin["point"]
 	glisse.y = 0.0  # il saute, elle reste au sol
 	var tour := angle_difference(_dessin["angle"], angle)
-	if (glisse.length() > 0.02 or absf(tour) > 0.005) and _depuis_dessin >= REDESSIN_S:
+	# Un mur retient le cercle : le héros peut bouger sans lui, et voir autre chose.
+	var pas: Vector3 = _point_affiche() - _dessin["heros"]
+	pas.y = 0.0
+	if (glisse.length() > 0.02 or pas.length() > 0.02 or absf(tour) > 0.005) and _depuis_dessin >= REDESSIN_S:
 		return false
 	var pivot := Vector3(_dessin["point"].x, 0.0, _dessin["point"].z)
 	var rotation := Basis(Vector3.UP, tour)
@@ -230,7 +242,7 @@ func _zone_suit(angle: float) -> bool:
 
 
 func _noter_le_dessin(angle: float) -> void:
-	_dessin = {"point": _ancre.global_position, "angle": angle}
+	_dessin = {"point": _ancre.global_position, "heros": _point_affiche(), "angle": angle}
 	_depuis_dessin = 0.0
 
 
@@ -244,23 +256,82 @@ func _faire_pleuvoir(delta: float) -> void:
 	_rang += 1
 	var centre := centre_du_cercle(_joueur.global_position)
 	var rayon := float(_capacite["rayon"])
-	var hasard := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * rayon
-	var point := centre + Vector3(hasard.x, 0.0, hasard.y)
+	var point := _au_hasard(centre, rayon)
 	# En vol de combat, le cercle est à la hauteur du héros, pas au sol.
 	if not _combat._en_vol_de_combat():
 		point = EffetsDanger._au_sol(_joueur, point, 8.0)
 	# Deux sur trois cherchent quelqu'un dans le cercle.
 	if _rang % 3 != 0:
 		var dedans: Array = _pouvoirs.ennemis_atteignables().filter(func(e: Node3D) -> bool:
-			return Explosion.distance_au_corps(centre + Vector3.UP, e) <= rayon)
+			return Explosion.distance_au_corps(centre + Vector3.UP, e) <= rayon and not _cache_par_un_mur(e))
 		if not dedans.is_empty():
 			point = dedans.pick_random().global_position
 	_lacher(point)
 
 
-## Le cercle est toujours à la même distance devant le héros.
+## Le cercle est toujours à la même distance devant le héros. Un mur plus proche
+## l'arrête à son pied.
 func centre_du_cercle(depuis: Vector3) -> Vector3:
-	return depuis + _pouvoirs.direction_de_coup() * float(_capacite["distance"])
+	var direction: Vector3 = _pouvoirs.direction_de_coup()
+	var distance := float(_capacite["distance"])
+	return depuis + direction * clampf(_mur_vers(depuis, direction, distance + RECUL_CENTRE) - RECUL_CENTRE, 0.0, distance)
+
+
+# Un point du cercle, du côté du héros s'il y a un mur.
+func _au_hasard(centre: Vector3, rayon: float) -> Vector3:
+	for essai in 20:
+		var hasard := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * rayon
+		var point := centre + Vector3(hasard.x, 0.0, hasard.y)
+		var vers := _a_plat(point - _joueur.global_position)
+		if _mur_vers(_joueur.global_position, vers.normalized(), vers.length()) == INF:
+			return point
+	return centre
+
+
+func _cache_par_un_mur(ennemi: Node3D) -> bool:
+	var vers := _a_plat(ennemi.global_position - _joueur.global_position)
+	return _mur_vers(_joueur.global_position, vers.normalized(), _combat._distance(ennemi)) < INF
+
+
+static func _a_plat(vecteur: Vector3) -> Vector3:
+	return Vector3(vecteur.x, 0.0, vecteur.z)
+
+
+# À combien de mètres un mur barre le passage, INF s'il n'y en a aucun avant
+# [param distance]. En vol de combat, rien n'arrête les météores.
+func _mur_vers(depuis: Vector3, direction: Vector3, distance: float) -> float:
+	if _combat._en_vol_de_combat():
+		return INF
+	var haut := depuis + Vector3.UP * HAUTEUR_MUR
+	var fait := 0.0
+	while fait < distance:
+		var touche := _toucher_le_decor(haut + direction * fait, haut + direction * distance)
+		if touche.is_empty():
+			return INF
+		fait = haut.distance_to(touche.position)
+		var face: Vector3 = touche.normal
+		var cote := face.cross(Vector3.UP).normalized() * DEMI_TRONC
+		var large := absf(face.y) < 0.5 and (_continue(touche, cote) or _continue(touche, -cote))
+		if large and _continue(touche, Vector3.UP):
+			return fait
+		if large or face.y >= 0.5:  # une marche ou une pente : le regard monte avec le sol
+			var bord: Vector3 = touche.position + direction * 0.1
+			var dessus := _toucher_le_decor(bord + Vector3.UP * HAUTEUR_MUR, bord + Vector3.DOWN * 0.1)
+			if not dessus.is_empty():
+				haut.y = dessus.position.y + HAUTEUR_MUR
+		fait += 0.05
+	return INF
+
+
+# La surface touchée est-elle encore là, un peu plus loin sur le côté ou plus haut ?
+func _continue(touche: Dictionary, ecart: Vector3) -> bool:
+	var point: Vector3 = touche.position + ecart
+	return not _toucher_le_decor(point + touche.normal * 0.3, point - touche.normal * 0.6).is_empty()
+
+
+func _toucher_le_decor(depuis: Vector3, vers: Vector3) -> Dictionary:
+	return _joueur.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(depuis, vers, Calques.DECOR, [_joueur.get_rid()]))
 
 
 # [param but] : où il tombe, au sol ou en l'air (le dragon en vol).
@@ -323,12 +394,50 @@ func _dessiner_le_cercle() -> void:
 		anneau.outer_radius = rayon + 0.1
 		_poser_a_plat(anneau, OR)
 		return
-	_garder(EffetsDanger.disque(_ancre, rayon, ROUGE, 8.0))
 	var bord := PackedVector3Array()
-	for i in 32:
-		bord.append(_ancre.global_position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
+	var lignes := _cercle_coupe(_ancre.global_position, rayon)
+	if lignes.is_empty():
+		_garder(EffetsDanger.disque(_ancre, rayon, ROUGE, 8.0))
+		for i in 32:
+			bord.append(_ancre.global_position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
+	else:
+		for ligne in lignes:
+			bord.append(ligne[-1])
+		for i in range(lignes.size() - 1, -1, -1):
+			bord.append(lignes[i][0])
+		_garder(EffetsDanger._maillage(_ancre, lignes, ROUGE, 8.0))
 	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, OR, 8.0))
 	_noter_le_dessin(0.0)
+
+
+# Ce que le héros voit du cercle, en lignes qui partent de lui et que les murs
+# raccourcissent. Vide si aucun mur ne le coupe.
+func _cercle_coupe(centre: Vector3, rayon: float) -> Array[PackedVector3Array]:
+	var heros := _point_affiche()
+	var vers := _a_plat(centre - heros)
+	var dedans := vers.length() < rayon
+	var ouverture := PI if dedans else asin(rayon / vers.length())
+	var axe := vers.normalized() if vers.length() > 0.01 else Vector3.FORWARD
+	var lignes: Array[PackedVector3Array] = []
+	var coupe := false
+	for i in TRANCHES + 1:
+		var direction := axe.rotated(Vector3.UP, lerpf(-ouverture, ouverture, float(i) / TRANCHES))
+		var milieu := vers.dot(direction)
+		var corde := sqrt(maxf(rayon * rayon - vers.length_squared() + milieu * milieu, 0.0))
+		var debut := 0.0 if dedans else milieu - corde
+		var fin := milieu + corde
+		var mur := _mur_vers(heros, direction, fin)
+		if mur < INF:
+			coupe = true
+			fin = maxf(mur - RECUL_DESSIN, debut)
+		var ligne := PackedVector3Array()
+		var pas := maxi(ceili((fin - debut) / 2.0), 1)
+		for k in pas + 1:
+			ligne.append(heros + direction * lerpf(debut, fin, float(k) / pas))
+		lignes.append(ligne)
+	if not coupe:
+		lignes.clear()
+	return lignes
 
 
 func _rougir_le_ciel() -> void:
