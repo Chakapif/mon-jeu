@@ -300,7 +300,7 @@ func porter(joueur: CharacterBody3D, place: Variant, ensuite := Callable(), dure
 		fut.bottom_radius = 1.1
 		fut.height = 12.0
 		fut.radial_segments = 7
-		colonne = Formes.maille(fut, Formes.matiere(Formes.couleur("pierre")))
+		colonne = Formes.maille(fut, Formes.Chairs.a_plat("pierre"))
 		add_child(colonne)
 		son("pierre", joueur.global_position)
 	joueur.set_physics_process(false)

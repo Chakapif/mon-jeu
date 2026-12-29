@@ -45,13 +45,12 @@ static func matiere(nom: String, sombre := false) -> StandardMaterial3D:
 	return habit
 
 
-## La même, sombre, pour une forme sans UV : l'image vient des trois côtés à la fois.
-static func a_plat(nom: String) -> StandardMaterial3D:
-	var cle := nom + " a_plat"
+## La même pour une forme sans UV : l'image vient des trois côtés à la fois.
+static func a_plat(nom: String, sombre := false) -> StandardMaterial3D:
+	var cle := nom + (" a_plat sombre" if sombre else " a_plat")
 	if not _faites.has(cle):
-		var habit: StandardMaterial3D = matiere(nom, true).duplicate()
+		var habit: StandardMaterial3D = matiere(nom, sombre).duplicate()
 		habit.uv1_triplanar = true
-		habit.uv1_world_triplanar = true
 		habit.uv1_scale = Vector3.ONE * 0.22
 		_faites[cle] = habit
 	return _faites[cle]
@@ -190,6 +189,26 @@ static func acide(rayon: float) -> MeshInstance3D:
 
 # Une grille de points : [param point] (i, j) -> [place, uv, couleur]. [param boucle] : la
 # dernière colonne rejoint la première, sans couture dans la lumière.
+## Son cœur : deux lobes de chair et la fourche d'où partent les veines.
+static func coeur(rayon: float) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 33
+	bruit.frequency = 0.22
+	bruit.fractal_octaves = 3
+	var tour := 48
+	return _nappe(tour, 30, func(i: int, j: int) -> Array:
+		var angle := float(i % tour) / tour * TAU
+		var part := float(j) / 30.0
+		var haut := -cos(part * PI)
+		var sens := Vector3(sin(angle) * sin(part * PI), haut, cos(angle) * sin(part * PI))
+		var bosse := bruit.get_noise_3dv(sens * rayon * 2.0)
+		var sillon := exp(-pow(sens.x / 0.16, 2.0)) * smoothstep(-0.7, 0.5, haut)  # entre les deux lobes
+		var veine := 1.0 - smoothstep(0.0, 0.14, absf(bruit.get_noise_3dv(sens * rayon * 1.3 + Vector3.ONE * 50.0)))
+		var loin := rayon * (1.0 + 0.16 * bosse - 0.20 * sillon + 0.07 * veine - 0.18 * smoothstep(0.2, -1.0, haut))
+		var ombre := clampf(0.75 + 0.5 * bosse - 0.45 * sillon + 0.25 * veine, 0.25, 1.0)
+		return [sens * loin * Vector3(1.0, 1.15, 0.92), Vector2(float(i) / tour * 3.0, part * 1.6), Color(ombre, ombre, ombre)], true)
+
+
 static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> ArrayMesh:
 	var places := PackedVector3Array()
 	var uvs := PackedVector2Array()
