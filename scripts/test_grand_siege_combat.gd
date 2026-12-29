@@ -9,7 +9,7 @@ extends SceneTree
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
-## tours=0.8 entrent=5 grimpe=5 » : pour doser, sans toucher aux données (voir _doser).
+## tours=0.8 entrent=5 grimpe=5 mort=0.2 » : pour doser, sans toucher aux données (voir _doser).
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
@@ -44,7 +44,7 @@ func _tout() -> void:
 			nuits = d.trim_prefix("nuits=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
-		for quoi in ["coup", "vie", "tours", "entrent", "grimpe"]:
+		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "mort"]:
 			if d.begins_with(quoi + "="):
 				_dose[quoi] = d.trim_prefix(quoi + "=").to_float()
 	var bilans := {}
@@ -132,6 +132,8 @@ func _doser(r: Dictionary) -> void:
 				r["suite"]["entrent_s"] = valeur
 			"grimpe":
 				r["echelles"]["un_grimpeur_s"] = valeur
+			"mort":
+				r["suite"]["salle"]["mort_du_heros_part"] = valeur
 			"vie":
 				for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"]]:
 					fiche["vie"] = float(fiche["vie"]) * valeur
