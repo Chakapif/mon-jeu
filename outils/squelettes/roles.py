@@ -236,7 +236,7 @@ def seigneur():
         for a,b in {'upperarm':'arm','lowerarm':'elbow','hand':'wrist','_doigts':'middle4','upperleg':'leg','lowerleg':'knee','foot':'ankle','toes':'toes'}.items(): J[f'{a}.{c}']=f(T[C+b])
         J['_bout.'+c]=J['toes.'+c]+[0,-.03,0]
     patiner([o for o in L if 'cloth' in o['orig']],lever=.10,teinte=(1.25,.95,.70),sombre=1.25,rouille=.45,couleur=(.12,.075,.045),givre=.36,graine=21,rug=(1,.2),metal=(0,0))
-    patiner([o for o in L if 'cloth' not in o['orig']],lever=.17,teinte=(1.05,.98,.92),gris=.3,sombre=1.0,contraste=1.2,rouille=.44,couleur=(.25,.135,.075),givre=.50,cgivre=(.66,.76,.82),graine=22,rug=(.9,.24),metal=(.62,0))
+    patiner([o for o in L if 'cloth' not in o['orig']],lever=.17,teinte=(1.05,.98,.92),gris=.3,sombre=1.0,contraste=1.2,rouille=.44,couleur=(.25,.135,.075),givre=.42,cgivre=(.52,.59,.63),graine=22,rug=(.9,.24),metal=(.62,0))
     p=Perso(J); ep=None
     for o,W in S:
         if o['orig'].startswith('sword_'): ep=o; continue

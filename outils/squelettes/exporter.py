@@ -34,6 +34,10 @@ def piece(o,W,T):
         if a in n: return [b]*len(T)
     G={'chest':'Plastron','spine':'Plastron','head':'Plastron','hips':'Ceinture','upperarm':'Brassard','lowerarm':'Gantelet','hand':'Gantelet','upperleg':'Cuissarde','lowerleg':'Jambiere','foot':'Jambiere','toes':'Jambiere'}
     return [G[OS[k].split('.')[0]]+(OS[k][-2:].replace('.','_').upper() if '.' in OS[k] else '') for k in W[T].sum(1).argmax(1)]
+def facteur(bs,e):
+    """le nombre par lequel le modèle multiplie son image (0 : pas du métal du tout), que Blender met dans un nœud à part"""
+    n=bs.inputs[e].links[0].from_node if bs.inputs[e].links else None
+    return next((i.default_value for i in n.inputs if not i.links and i.enabled),1.) if n and n.type=='MATH' and n.operation=='MULTIPLY' else 1.
 def atlas(p,cote=2048):
     """réunit toutes les images en une seule, et renvoie points, faces, coordonnées, poids"""
     G={}
@@ -50,7 +54,7 @@ def atlas(p,cote=2048):
         t=q if i<2 else q//2; x,y=int(place[i][0]*q),int(place[i][1]*q); o=S[0][0]; bs=next(n for n in o.data.materials[0].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         a=lu(b,t) if b else np.broadcast_to(np.array([*(12.92*c if c<.0031308 else 1.055*c**(1/2.4)-.055 for c in bs.inputs['Base Color'].default_value[:3]),1.]),(t,t,4)); X[0][y:y+t,x:x+t]=a; m=X[1][y:y+t,x:x+t]
         for e,k in (('Roughness',1),('Metallic',2)):
-            im=next(iter(image_de(o,e)),None); m[...,k]=lu(im,t)[...,k] if im else bs.inputs[e].default_value
+            im=next(iter(image_de(o,e)),None); fa=facteur(bs,e); m[...,k]=lu(im,t)[...,k]*fa if im else bs.inputs[e].default_value; print('  ',e,'facteur',round(fa,2),'moyenne',round(float(m[...,k].mean()),2),flush=True)
         im=next(iter(image_de(o,'Normal')),None)
         if im: X[2][y:y+t,x:x+t]=lu(im,t)[...,:3]
         trou=bool(bs.inputs['Alpha'].links) and (a[...,3]<.5).mean()>.01; print('ATLAS',i,o.name,t,'triangles',triangles([x[0] for x in S]),'troué',trou,flush=True); mg=1.5/t

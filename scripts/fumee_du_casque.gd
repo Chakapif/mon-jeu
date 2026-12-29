@@ -24,15 +24,16 @@ const REGLAGES := {
 	"sombre": Color(0.02, 0.06, 0.12),
 	"milieu": Color(0.35, 0.65, 1.0),
 	"clair": Color(0.85, 0.95, 1.0),
-	"opacite": 0.3,
+	"opacite": 0.26,
 	"energie": 1.25,
 	"energie_vive": 2.6,
-	"grains_oeil": 12,
+	"grains_oeil": 18,
 	"grains_bas": 6,
 	"duree": 0.9,
 	"taille_min": 0.10,
 	"taille_max": 0.20,
 	"halo": 0.16,
+	"devant": 0.06,  # m : elle sort devant l'œil, sinon le casque la cache
 }
 
 var _fumee: ShaderMaterial
@@ -85,8 +86,8 @@ func _monter(yeux: Array[Vector3], force: float) -> void:
 	var milieu := Vector3.ZERO
 	for oeil in yeux:
 		milieu += oeil / yeux.size()
-		var grains := maxi(2, roundi(REGLAGES["grains_oeil"] * force))
-		_filet(oeil + Vector3.BACK * 0.02, grains, Vector3.UP * 0.9, force)
+		var grains := maxi(4, roundi(REGLAGES["grains_oeil"] * lerpf(0.5, 1.0, force)))
+		_filet(oeil + Vector3.BACK * REGLAGES["devant"], grains, Vector3.UP * 0.9, force)
 		_halo(oeil + Vector3.BACK * 0.015, force)
 	if force > 0.5:
 		_filet(milieu + Vector3(0.0, -0.20, -0.02), REGLAGES["grains_bas"], Vector3.DOWN * 0.35, force * 0.8)
@@ -117,8 +118,8 @@ func _filet(place: Vector3, grains: int, poussee: Vector3, force: float) -> void
 	f.position = place
 	f.direction = Vector3.BACK if poussee.y > 0.0 else Vector3.DOWN
 	f.spread = 25.0
-	f.initial_velocity_min = 0.05
-	f.initial_velocity_max = 0.22
+	f.initial_velocity_min = 0.12
+	f.initial_velocity_max = 0.32
 	f.gravity = poussee
 	f.angle_max = 360.0
 	f.anim_speed_min = 1.0
