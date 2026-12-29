@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "lac", "cache", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "lac", "cache", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -333,6 +333,30 @@ func _place() -> void:
 		print("     vraiment coincé : ", texte)
 	_verifier(debout > 1000 and fausses.is_empty(), "la place, sur %d endroits où l'on tient debout : %d où la mesure dit « rien de libre » à tort, %d où l'on est coincé" % [
 		debout, fausses.size(), coinces.size()])
+
+
+## Un muret entre eux : elle voit le joueur par-dessus, mais ne charge pas sur place. Sinon
+## elle s'assommait contre lui encore et encore, et sa roche s'ouvrait sans rien risquer.
+func _muret() -> void:
+	await _ouvrir()
+	await _placer(18.0)
+	_boss.traquer()
+	_boss.set_physics_process(false)
+	_duel.set_physics_process(false)
+	await _images(3)
+	var vers: Vector3 = ((_heros.global_position - _boss.global_position) * Vector3(1, 0, 1)).normalized()
+	_verifier(_duel._couloir_de_charge(), "terrain nu, à %.0f m : elle peut charger" % _boss.distance_bord(_heros.global_position))
+	var mur := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	(forme.shape as BoxShape3D).size = Vector3(14.0, 1.9, 0.6)
+	mur.add_child(forme)
+	_scene.add_child(mur)
+	mur.look_at_from_position(_boss.global_position + vers * (_boss._avant_du_corps() + 2.0) + Vector3.UP * 0.95,
+			_heros.global_position * Vector3(1, 0, 1) + Vector3.UP * (_boss.global_position.y + 0.95))
+	await _images(3)
+	_verifier(_boss._voit_le_joueur() and not _duel._couloir_de_charge(), "un muret entre eux : elle le voit, et ne charge pas")
+	mur.free()
 
 
 ## Le héros tombe au fond du lac en plein combat : il peut en sortir, et ça n'éteint pas

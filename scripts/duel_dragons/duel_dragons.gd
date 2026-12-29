@@ -580,7 +580,9 @@ func _couloir_de_charge() -> bool:
 		return false
 	var vers: Vector3 = attaques._a_plat(joueur.global_position - cethiel.global_position)
 	var trajet := vers.length() - float(cethiel._avant_du_corps())
-	return trajet > 0.0 and cethiel._avant_l_eau(vers.normalized(), trajet) >= trajet \
+	# Un muret entre eux : elle le voit par-dessus, mais n'a pas la place de prendre son élan.
+	return trajet > 0.0 and _mur_devant(trajet - 0.5, vers.normalized()) >= trajet - 0.5 \
+			and cethiel._avant_l_eau(vers.normalized(), trajet) >= trajet \
 			and cethiel._va_tout_droit(vers.normalized(), maxf(trajet - cethiel.rayon_corps, 0.1))
 
 
@@ -652,8 +654,8 @@ func _figer_la_charge(loin: float) -> void:
 		if feu <= float(reglages["traque"]["traverse_m"]):
 			voulue = maxf(voulue, loin + feu + float(reglages["vorndrak"]["mur_boss"]["largeur_m"]))
 	var jusqu_au_mur := _mur_devant(voulue)
-	_choc = jusqu_au_mur < voulue and cethiel._avant_l_eau(cethiel.avant(), jusqu_au_mur) >= jusqu_au_mur
-	cethiel._longueur = jusqu_au_mur if _choc else cethiel._course_libre(voulue)
+	_choc = jusqu_au_mur < voulue and jusqu_au_mur >= float(reglages["roche"]["elan_m"]) and cethiel._avant_l_eau(cethiel.avant(), jusqu_au_mur) >= jusqu_au_mur
+	cethiel._longueur = jusqu_au_mur if _choc else minf(cethiel._course_libre(voulue), jusqu_au_mur)
 	noter("charge de %.0f m, premier feu à %.0f m%s" % [cethiel._longueur, maxf(espace.jusqu_au_feu(cethiel.global_position,
 			cethiel.avant(), _feux(), attaques._horloge) - cethiel._avant_du_corps(), 0.0), ", jusqu'à un mur" if _choc else ""])
 	var cote: Vector3 = cethiel.avant().cross(Vector3.UP).normalized() * cethiel._demi_couloir()
@@ -665,8 +667,7 @@ func _figer_la_charge(loin: float) -> void:
 
 
 # Mètres que son museau peut parcourir avant un rocher ou un mur (INF : aucun).
-func _mur_devant(longueur: float) -> float:
-	var devant: Vector3 = cethiel.avant()
+func _mur_devant(longueur: float, devant: Vector3 = cethiel.avant()) -> float:
 	var cote: Vector3 = devant.cross(Vector3.UP).normalized() * cethiel.rayon_corps * 0.8
 	var museau: float = cethiel._avant_du_corps()
 	var plus_pres := INF
