@@ -343,7 +343,7 @@ func _ramener(conduite: Node3D, duree: float) -> void:
 func _sur_touche(joueur: Node3D, coup: String) -> void:
 	for conduite in _suivis:
 		if conduite.joueur == joueur and conduit(conduite):
-			punitions.appliquer(joueur, "air", "etreinte" if coup == "etreinte" else "tentacule")
+			punitions.appliquer(joueur, "air", "etreinte" if coup == "etreinte" else "tentacule", kraken)
 
 
 func _sur_ejection(conduite: Node3D) -> void:
@@ -370,7 +370,7 @@ func _ralentir(conduite: Node3D) -> void:
 func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduit(conduite):
 		return
-	punitions.appliquer(conduite.joueur, "eau", erreur)
+	punitions.appliquer(conduite.joueur, "eau", erreur, kraken)
 	if not conduite.joueur.get_node("CombatJoueur").est_vivant():
 		return  # pas assez de vie pour payer : l'eau ne le ramène pas
 	_suivis[conduite]["chute"] = float(fiche["chute"]["tombe_s"])
