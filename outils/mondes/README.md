@@ -40,6 +40,6 @@ recette : `images.py` écrit les images.
   (place du nom sur le plan), et `semis` : `noms` des modèles, `par_hectare`, `tailles`, `bosquets`.
 - `clairieres` : ronds sans arbre. Les routes et les lieux n'en ont jamais.
 - `vues` : ce qu'on doit voir en entier depuis un point. `de` [x, z], `vers` [x, z], `large_m` (largeur du
-  but). Aucun arbre n'y pousse, et le contrôle final dit si le sol en cache plus de 4 m.
+  but). Aucun arbre n'y pousse, et le contrôle final dit si le sol en cache plus de 5 m.
 
 Un lieu dont le `sol` est `plat` aplanit son rayon ; `hauteur_sol` impose la hauteur.
