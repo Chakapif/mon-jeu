@@ -29,12 +29,13 @@ func _lancer() -> void:
 
 func _le_resume() -> void:
 	var temps := Temps.new()
+	root.add_child(temps)
 	_verifier(temps.ligne() == "", "sans image, rien à dire")
 	temps._tour = 1.0 / 60.0
 	temps._compter([10.0, 4.0, 2.0, 1.0], 0.0167)
 	temps._compter([20.0, 6.0, 4.0, 0.0], 0.0333)
 	var ligne: String = temps.ligne()
-	_verifier(ligne.begins_with("carte=15.0/20.0ms dessin=5.0/6.0ms scripts=3.0/4.0ms physique=0.5/1.0ms retards=1/2 vue="),
+	_verifier(ligne.begins_with("carte=15.0/20.0ms dessin=5.0/6.0ms scripts=3.0/4.0ms physique=0.5/1.0ms retards=1/2 vue=") and "memoire=" in ligne,
 		"moyenne, pire, et l'image qui a manqué son tour : %s" % ligne)
 	_verifier(temps.ligne() == "", "puis il repart de zéro")
 	temps.free()

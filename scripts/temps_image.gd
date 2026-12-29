@@ -10,6 +10,7 @@ extends Node
 ##   physique : le processeur, tous les pas de physique de cette image
 ##   retards  : les images qui ont manqué leur tour à l'écran, sur le total
 ##   vue      : la taille dessinée, en pixels
+##   memoire  : ce que le jeu garde dans la mémoire de la carte (images et maillages)
 ## Avec la synchro de l'écran à 60 images par seconde, une image de 17 ms en prend 33 : la
 ## durée totale ne dit donc pas qui est trop lent, ces temps-là si.
 
@@ -82,7 +83,8 @@ func ligne() -> String:
 		morceaux.append("%s=%.1f/%.1fms" % [NOMS[i], _sommes[i] / _images, _pires[i]])
 	var racine := get_tree().root
 	var taille := Vector2i(Vector2(racine.size) * racine.scaling_3d_scale)
-	morceaux.append("retards=%d/%d vue=%dx%d" % [_retards, _images, taille.x, taille.y])
+	morceaux.append("retards=%d/%d vue=%dx%d memoire=%.0fMio" % [_retards, _images, taille.x, taille.y,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	_sommes.fill(0.0)
 	_pires.fill(0.0)
 	_images = 0
