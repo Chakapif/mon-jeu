@@ -119,7 +119,8 @@ func _ouvrir_la_vue(voulu: float, pas: float) -> void:
 	_elargi = elargi
 
 
-# L'herbe du terrain, couchée vers l'extérieur par le souffle, tout autour du trou.
+# L'herbe du terrain, couchée vers l'extérieur par le souffle, tout autour du trou :
+# couleur paille, comme sur la haute lande (sol_lande.json).
 func _coucher_l_herbe(centre: Vector3, rayon: float) -> void:
 	var places: Array[Transform3D] = []
 	for i in BRINS:
@@ -138,7 +139,7 @@ func _coucher_l_herbe(centre: Vector3, rayon: float) -> void:
 	brins.instance_count = places.size()
 	for i in places.size():
 		brins.set_instance_transform(i, places[i])
-		brins.set_instance_color(i, Color(0.55, 0.7, 0.34).lerp(Color(0.8, 0.76, 0.44), randf()))
+		brins.set_instance_color(i, Color(0.2, 0.17, 0.2).lerp(Color(0.32, 0.23, 0.3), randf()))
 	var herbe := MultiMeshInstance3D.new()
 	herbe.multimesh = brins
 	herbe.top_level = true
