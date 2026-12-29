@@ -34,12 +34,16 @@ const REGLAGES := {
 	"taille_max": 0.20,
 	"halo": 0.16,
 	"devant": 0.06,  # m : elle sort devant l'œil, sinon le casque la cache
+	"suit": 0.7,  # part de la vitesse de la tête qu'elle garde : à 0, une course la coupe en petits nuages
 }
 
 var _fumee: ShaderMaterial
 var _lueur: ShaderMaterial
 var _elan: Tween
 var _lecteur: AnimationPlayer
+var _filets: Array[CPUParticles3D] = []
+var _avant := Vector3.INF
+var _vitesse := Vector3.ZERO
 
 
 ## Pose la fumée sur la tête de [param modele]. [param force] : 1 pour le chef, moins
@@ -116,10 +120,8 @@ func _filet(place: Vector3, grains: int, poussee: Vector3, force: float) -> void
 	f.amount = grains
 	f.lifetime = REGLAGES["duree"]
 	f.position = place
-	f.direction = Vector3.BACK if poussee.y > 0.0 else Vector3.DOWN
-	f.spread = 25.0
-	f.initial_velocity_min = 0.12
-	f.initial_velocity_max = 0.32
+	f.set_meta("depart", Vector3.BACK if poussee.y > 0.0 else Vector3.DOWN)
+	_souffler(f, Vector3.ZERO)
 	f.gravity = poussee
 	f.angle_max = 360.0
 	f.anim_speed_min = 1.0
@@ -136,6 +138,32 @@ func _filet(place: Vector3, grains: int, poussee: Vector3, force: float) -> void
 	fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
 	f.color_ramp = fondu
 	add_child(f)
+	_filets.append(f)
+
+
+# Un grain garde une part de la vitesse de la tête : la traînée reste d'un seul tenant.
+func _process(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var ici := global_position
+	if _avant != Vector3.INF:
+		var vitesse := (ici - _avant) / delta
+		if vitesse.length() > 25.0:  # déplacé d'un coup : ce n'est pas une course
+			vitesse = Vector3.ZERO
+		_vitesse = _vitesse.lerp(vitesse, minf(1.0, delta * 15.0))
+		var elan: Vector3 = global_basis.inverse() * _vitesse * REGLAGES["suit"]
+		for f in _filets:
+			_souffler(f, elan)
+	_avant = ici
+
+
+func _souffler(f: CPUParticles3D, elan: Vector3) -> void:
+	var depart: Vector3 = f.get_meta("depart") * 0.22 + elan
+	var force := maxf(depart.length(), 0.01)
+	f.direction = depart / force
+	f.spread = 25.0 * minf(1.0, 0.22 / force)
+	f.initial_velocity_min = maxf(0.0, force - 0.10)
+	f.initial_velocity_max = force + 0.10
 
 
 # La lueur ronde devant l'œil : il reste la partie la plus claire.

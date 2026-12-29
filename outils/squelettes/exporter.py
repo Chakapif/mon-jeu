@@ -143,7 +143,7 @@ def exporter(r):
     bpy.ops.object.mode_set(mode='OBJECT'); mats=[materiau(r,I,False),materiau(r+'_troue',I,True)]
     for nom in sorted(set(PI_)):
         k=np.ones(len(F),bool) if nom is None else PI_==nom; q,f=np.unique(F[k],return_inverse=True); objet(nom or NOMS[r],V[q]*taille,f.reshape(-1,3),U[k],W[q],mats if M[k].any() and not M[k].all() else [mats[int(M[k][0])]],M[k] if M[k].any() and not M[k].all() else np.zeros(int(k.sum()),int),arm,NV[q]); print('PIECE',nom,int(k.sum()),flush=True)
-    if Y: WY=np.zeros((len(YV),len(OS))); WY[:,IX['head']]=1; objet('Eyes',YV*taille,np.array(YF),np.zeros((len(YF),3,2)),WY,[matiere('Eyes',coul,.5,0,coul,1.6)],np.zeros(len(YF),int),arm)
+    if Y: WY=np.zeros((len(YV),len(OS))); WY[:,IX['head']]=1; objet('Eyes',YV*taille,np.array(YF),np.zeros((len(YF),3,2)),WY,[matiere('Eyes',tuple(c*.15 for c in coul),.5,0,coul,1.2)],np.zeros(len(YF),int),arm)
     if arc:
         for nom,b in (('Corde','corde'),('Fleche','fleche')):
             o=bpy.data.objects[nom]; P_=np.array([v.co for v in o.data.vertices]); K=[i for i,v in enumerate(P_) if nom=='Fleche' or abs(v[2]-J['corde'][2])<.03*taille]; g=o.vertex_groups.new(name=b); [x.remove(K) for x in o.vertex_groups if x.name!=b]; g.add(K,1.,'REPLACE'); print('LIE',nom,len(K),'points sur',len(P_),flush=True)

@@ -98,7 +98,7 @@ def yeux(p,x,z,coul,r=.0045,force=9,recul=.006,o_=None):
     m=matiere('yeux',coul,.5,0,coul,force); P=np.concatenate([q[1] for q in p.M if q[0]==o_])
     for s in (-1,1):
         d=np.hypot(P[:,0]-s*x,P[:,2]-z)<.007; y=np.median(P[d,1][P[d,1]<np.percentile(P[d,1],40)]) if d.sum()>3 else P[:,1].min()+.02; o=boule((s*x,y+recul,z),r,m,(1.3,.7,.9)); p.rigide(o,'head')
-BLEU=(.13,.50,1.)
+BLEU=(.04,.26,1.)
 def orbites(p,x=.0180,y=-.0385,z=.9428,r=.0048):
     """Deux petits yeux bleus tout au fond des orbites du crâne, l'ombre autour (mesurées par sonde.py : fond à -.036, bord à -.050)."""
     m=matiere('yeux',BLEU,.5,0,BLEU,1.05)
