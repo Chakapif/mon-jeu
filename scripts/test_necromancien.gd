@@ -294,16 +294,16 @@ func _tester_crane() -> void:
 	_verifier(nu > 0.3 and nu < 0.6, "resté dedans sans armure : %.0f %% de la vie, pas la mort" % (nu * 100.0))
 	var portes: Dictionary = _personnage.equipement.vers_dictionnaire()
 	_equiper_de_reference()
-	for vague: float in [1.0, 3.0]:  # les coups des vagues montent, pas celui-ci
+	for vague: Array in [[1.0, 0.3], [3.0, 1.0]]:  # [force, part des gros coups] : les vagues changent les autres coups, pas celui-ci
 		_personnage.restaurer_tout()
-		_lui.renforcer(1.0, vague)
-		_lui.part_du_gros_coup = 1.0 / vague
+		_lui.renforcer(1.0, vague[0])
+		_lui.part_du_gros_coup = vague[1]
 		_fins.clear()
 		_lui._crane_dans = 0.0
 		await _attendre(_incante(Magie.CRANE), 10.0)
 		await _attendre(func() -> bool: return not _fins.is_empty(), 3.0)
 		var perdu := 1.0 - float(_personnage.obtenir_pv()) / _personnage.obtenir_pv_max()
-		_verifier(perdu > 0.2 and perdu < 0.27, "resté dedans, équipé pour son niveau : %.0f %% de la vie (vague x %.0f)" % [perdu * 100.0, vague])
+		_verifier(perdu > 0.2 and perdu < 0.27, "resté dedans, équipé pour son niveau : %.0f %% de la vie (force et part %s)" % [perdu * 100.0, vague])
 	_personnage.equipement.charger_dictionnaire(portes)
 	_personnage.restaurer_tout()
 	_fins.clear()
