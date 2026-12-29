@@ -116,6 +116,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
 - [ ] Carte d'essai : ambiance spatiale : ciel, ombres, sol et dôme : est-ce beau, et voit-on bien les ennemis ? (issue #252)
 - [ ] Carte d'essai : les ennemis entrent dans les tours et le donjon : à plusieurs dans l'escalier, assez dur ? la porte forcée en 2 s, bon délai ? leur geste contre la porte se voit-il bien ? (#252)
+- [ ] Carte de jeu : donjon et tour de guet ouverts, ennemis jusqu'aux toits, canon : à cette vitesse (héros 5 m/s, squelettes 3,5 m/s), les escaliers sont-ils assez dangereux ? (#252)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte au clic droit, vue du sommet (#245)
 - [ ] Carte d'essai : tours du dôme ouvertes : porte orange, grande salle, caméra dans l'escalier, cristal aminci vu de loin et d'en haut (#252)
 - [ ] Carte d'essai : tours du dôme en vieille pierre : belles de loin et de près, cristal sombre assez visible, intérieur assez éclairé ? (#447)

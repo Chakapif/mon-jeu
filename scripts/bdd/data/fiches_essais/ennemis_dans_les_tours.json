@@ -24,7 +24,7 @@
 	],
 	"etat": "jouable",
 	"issue": 252,
-	"passer_au_jeu": "Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter \"jeu\" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"passer_au_jeu": "Déjà sur la carte de jeu, pour le donjon et la tour de guet (systemes_reserves.json dit sur quelles cartes).",
 	"noeud": "",
 	"systeme": "ennemis_dans_les_tours"
 }
