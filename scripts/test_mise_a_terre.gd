@@ -23,7 +23,7 @@ func _lancer() -> void:
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["suite", _la_suite], ["force", _selon_la_distance], ["coups", _pendant_ce_temps],
 			["repit", _repit], ["mur", _contre_un_mur], ["vide", _au_bord_du_vide], ["mort", _tue_a_terre],
-			["grands", _les_grands], ["boss", _un_boss], ["groupe", _trois_bombes], ["mesure", _mesurer], ["sol", _vrai_sol_a_terre], ["eteint", _eteint]]:
+			["grands", _les_grands], ["boss", _un_boss], ["fleche", _une_fleche], ["groupe", _trois_bombes], ["mesure", _mesurer], ["sol", _vrai_sol_a_terre], ["eteint", _eteint]]:
 		if demandees.is_empty() or partie[0] in demandees:
 			await partie[1].call()
 	_sans_chemin.free()
@@ -252,6 +252,32 @@ func _un_boss() -> void:
 		recule = maxf(recule, corps.position.distance_to(pose))
 	_verifier(recule > 0.05 and corps.position.is_equal_approx(pose), "son corps recule un peu, puis revient")
 	_verifier(_a_plat(e.global_position, depart) < 0.05 and not ControlesEnnemi.de(e).tient(), "il n'a pas bougé, rien ne le tient")
+
+
+func _une_fleche() -> void:
+	print("-- Flèche explosive --")
+	for allume in [true, false]:
+		await _vider()
+		Catalogue.forcer_systeme("mise_a_terre", allume)
+		var pres := _poser(Vector3(0, 0, 11))
+		var mort := _poser(Vector3(1.0, 0, 10))
+		mort.personnage.definir_pv(1)
+		await _images(5)
+		var fleche: Node3D = load("res://scripts/fleche_explosive.gd").new()
+		fleche.sort = "fleche_explosive"
+		fleche.rayon_explosion = 4.0
+		fleche.degats_explosion = 120
+		fleche.groupe_explosion = "ennemis"
+		fleche.recul = 3.0
+		fleche.met_a_terre = allume
+		fleche.position = SOL + Vector3(0, 0.3, 10)
+		fleche.set_physics_process(false)
+		_scene.add_child(fleche)
+		fleche.sauter()
+		await _images(5)
+		_verifier(ControlesEnnemi.de(pres).a_terre() == allume, "allumé : à terre" if allume else "éteint : repoussé debout")
+		_verifier(not mort.est_vivant() and mort.get_node_or_null("Controles/MiseATerre") == null, "celui qu'elle tue ne s'envole pas")
+	Catalogue.forcer_systeme("mise_a_terre", true)
 
 
 func _trois_bombes() -> void:

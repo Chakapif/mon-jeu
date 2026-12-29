@@ -124,6 +124,7 @@
    "recul": {"type": "number"},
    "etourdit_s": {"type": "number"},
    "interrompt": {"type": "boolean"},
+   "met_a_terre": {"type": "boolean"},
    "explication": {"type": "string"},
    "hauteur": {"type": "number"},
    "chute_m_s": {"type": "number"},
