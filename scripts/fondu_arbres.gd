@@ -80,7 +80,7 @@ static func _copier(origine: BaseMaterial3D, opacite: float) -> BaseMaterial3D:
 func _chercher() -> void:
 	var scene := get_parent().get_parent()
 	for maillage: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		if _est_un_arbre(maillage):
+		if maillage.mesh != null and _est_un_arbre(maillage):  # le sillon d'un rocher à pousser est vide au départ
 			_retenir(maillage.mesh)
 	for paquet: MultiMeshInstance3D in scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		_retenir(paquet.multimesh.mesh)
