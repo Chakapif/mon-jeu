@@ -63,6 +63,9 @@ func _monter(taille: float, portee_m: float) -> void:
 	lampe.omni_range = portee_m
 	lampe.omni_attenuation = 1.2
 	lampe.position.y = 0.8 * taille
+	lampe.distance_fade_enabled = true  # de loin, la flamme se voit, plus ce qu'elle éclaire
+	lampe.distance_fade_begin = 45.0
+	lampe.distance_fade_length = 15.0
 	add_child(lampe)
 
 
