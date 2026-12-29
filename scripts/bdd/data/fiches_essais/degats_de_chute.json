@@ -1,7 +1,7 @@
 {
 	"id": "degats_de_chute",
 	"nom": "Dégâts de chute",
-	"description": "Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit du donjon (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.",
+	"description": "Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit de la grande tour (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Sauter du toit de la grande tour ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».",
