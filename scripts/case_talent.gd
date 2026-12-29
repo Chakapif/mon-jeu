@@ -12,6 +12,7 @@ signal point_demande(id: String)
 ## Clic droit : reprendre un point.
 signal reprise_demandee(id: String)
 
+const FrappesTalents := preload("res://scripts/frappes_talents.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const TAILLE := Vector2(119, 46)
 const COTE_ICONE := 28.0
@@ -96,7 +97,7 @@ func _get_tooltip(_position: Vector2) -> String:
 	var id: String = _donnees["id"]
 	var pris: int = _talents.rang(id)
 	var maximum: int = _talents.rang_max(_donnees)
-	var lignes: Array = [_donnees["nom"]]
+	var lignes: Array = [_donnees["nom"]] + _arme_demandee()
 	if maximum == 1 or not _talents.est_pret(_donnees):
 		lignes.append(_talents.texte_effet(_donnees, 1))
 	else:
@@ -121,8 +122,17 @@ func _a_reprendre() -> bool:
 	return _donnees in _talents.talents_perdus()
 
 
-## Vrai si [param tenue], donnée au départ (butin_joueur.gd), n'a pas encore été reçue.
+# Le sort de ce talent demande une arme en main, quelle que soit la branche.
+func _arme_demandee() -> Array:
+	var demande: String = Catalogue.obtenir_capacite(_donnees.get("debloque", "")).get("demande_arme", "")
+	return [FrappesTalents.REFUS[demande]] if FrappesTalents.REFUS.has(demande) else []
+
+
+## Vrai si [param tenue], donnée au départ (butin_joueur.gd), n'a pas encore été reçue et
+## qu'elle compte : elle réveille sa branche.
 static func attend_une_place(tenue: String) -> bool:
+	if Catalogue.arbre_talents().get("toutes_les_branches", false):
+		return false
 	var joueur := (Engine.get_main_loop() as SceneTree).root.get_node("Joueur")
 	return not (joueur.cadeaux != null and joueur.cadeaux.has(tenue)) \
 		and not joueur.inventaire.vers_dictionnaire().keys().any(

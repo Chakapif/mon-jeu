@@ -41,6 +41,8 @@ func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
 	_perso = _joueur.personnage
 	_talents = _joueur.talents
+	# La règle d'avant, gardée dans les données ; la nouvelle : test_toutes_les_branches.gd.
+	Catalogue.arbre_talents()["toutes_les_branches"] = false
 	await _tester_carte_de_jeu()
 
 	_joueur.reinitialiser()  # comme au lancement : un héros neuf, qui sait tous ses sorts

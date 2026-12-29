@@ -34,6 +34,7 @@ signal soigne
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const Talents := preload("res://scripts/talents.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -104,6 +105,10 @@ func _ready() -> void:
 	frappes = Frappes.new()
 	frappes.name = "Frappes"
 	add_child(frappes)
+	if Talents.toutes_les_branches():
+		var talents: RefCounted = _donnees.talents
+		get_node("/root/Debug").noter("talents", "toutes les branches agissent, quelle que soit la tenue : %s" % ", ".join(
+			talents.branches().map(func(b: Dictionary) -> String: return "%s %d" % [b["nom"], talents.points_mis(b["id"])])))
 
 
 # Une fois la scène en place : beaux_sorts.gd y naît juste après le héros. S'il manque

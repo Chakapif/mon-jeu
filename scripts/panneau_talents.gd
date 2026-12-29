@@ -127,7 +127,7 @@ func rafraichir() -> void:
 
 
 func _consigne(id: String, eveillee: bool) -> String:
-	if not _talents.branche(id).has("tenue"):
+	if not _talents.branche(id).has("tenue") or _talents.toutes_les_branches():
 		return "Toujours active"
 	if not eveillee and CaseTalent.attend_une_place(_talents.branche(id)["tenue"]) \
 			and _talents.talents_perdus().any(func(t: Dictionary) -> bool: return t["branche"] == id):
@@ -211,7 +211,8 @@ func _mode_d_emploi() -> Label:
 	texte.text = "Clic gauche : mettre un point.\nClic droit : le reprendre%s.\n" \
 		% (", chez le maître d'armes" if _talents.s_enregistre() else "") \
 		+ ("Après une mort, ton arbre se remet niveau après niveau.\n" if _talents.s_enregistre() else "") \
-		+ "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n" \
+		+ ("Mélange les branches : tous tes talents agissent, quelle que soit ta tenue.\n" if _talents.toutes_les_branches()
+			else "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n") \
 		+ "Les rangées s'ouvrent à %s points dans la branche." % ", ".join(paliers)
 	texte.add_theme_font_size_override("font_size", 12)
 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

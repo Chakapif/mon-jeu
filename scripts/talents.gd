@@ -5,10 +5,10 @@ extends RefCounted
 ## Porté par joueur.gd, sauvegardé avec la partie. Tout ce qui se règle est dans
 ## data/talents.json ; l'écran est panneau_talents.gd.
 ##
-## Un point par niveau. La branche sans tenue (« Pour tous ») est toujours
-## éveillée ; les autres dorment, points gardés, tant que leur tenue n'est pas
-## portée au torse. Une rangée s'ouvre selon les points mis dans les rangées du
-## dessus de sa branche.
+## Un point par niveau. Avec « toutes_les_branches » (talents.json), tous les talents
+## appris agissent ensemble : le joueur mélange les branches comme il veut. Sans ce
+## réglage, celles qui ont une tenue dorment, points gardés, tant qu'elle n'est pas portée
+## au torse. Une rangée s'ouvre selon les points mis dans les rangées du dessus de sa branche.
 ##
 ## Les effets se lisent à trois endroits : capacite() rend une capacité améliorée,
 ## valeur() un nombre du héros ("vie_max", "vitesse"...), et permet() dit s'il sait
@@ -113,9 +113,14 @@ func rang(id: String) -> int:
 	return _rangs.get(id, 0)
 
 
+## Vrai si tous les talents appris agissent, quelle que soit la tenue.
+static func toutes_les_branches() -> bool:
+	return Catalogue.arbre_talents().get("toutes_les_branches", false)
+
+
 ## Vrai si les talents de la branche agissent : pas de tenue à porter, ou portée.
 func est_eveillee(id_branche: String) -> bool:
-	return id_branche == _eveillee or not branche(id_branche).has("tenue")
+	return toutes_les_branches() or id_branche == _eveillee or not branche(id_branche).has("tenue")
 
 
 ## Les talents qui rendraient les sorts de [member perdus].
@@ -269,7 +274,7 @@ func utiliser(numero: int) -> bool:
 	_barres[_cle_de_barre(_eveillee)] = _personnage.sorts.obtenir_barre()
 	_rangs.clear()
 	utilise = numero
-	_accorder_et_remettre(_barres.get(_cle_de_barre(_eveillee), []))
+	_accorder_et_remettre(_barre_rangee())
 	return true
 
 
@@ -337,6 +342,21 @@ func _replacer() -> int:
 # parties d'avant le maître d'armes.
 func _cle_de_barre(id_branche: String) -> String:
 	return id_branche if utilise == 0 else "%d %s" % [utilise + 1, id_branche]
+
+
+# La barre rangée pour l'arbre utilisé. Une partie d'avant « toutes_les_branches » en a une
+# par tenue : celle de la branche qui a le plus de points revient.
+func _barre_rangee() -> Array:
+	var cle := _cle_de_barre(_eveillee)
+	if toutes_les_branches() and not _barres.has(cle):
+		var points := {}
+		for id: String in arbres[utilise]:
+			var de: String = _cle_de_barre(talent(id)["branche"])
+			if _barres.has(de):
+				points[de] = points.get(de, 0) + 1
+				if points[de] > points.get(cle, 0):
+					cle = de
+	return _barres.get(cle, [])
 
 
 # Tout point placé est enregistré, même mis sans ce système. Rangées du haut
@@ -461,7 +481,7 @@ func _tient(rangs: Dictionary) -> bool:
 
 func _branche_de_la_tenue() -> String:
 	var tenue := _personnage.equipement.obtenir(EMPLACEMENT_TENUE).get_slice(":", 0)
-	if tenue == "" or not actif():
+	if tenue == "" or not actif() or toutes_les_branches():
 		return ""
 	for b: Dictionary in branches():
 		if b.get("tenue", "") == tenue:
