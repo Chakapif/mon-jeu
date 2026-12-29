@@ -335,8 +335,8 @@ func _place() -> void:
 		debout, fausses.size(), coinces.size()])
 
 
-## Un muret entre eux : elle voit le joueur par-dessus, mais ne charge pas sur place. Sinon
-## elle s'assommait contre lui encore et encore, et sa roche s'ouvrait sans rien risquer.
+## Un coin de mur contre son flanc : elle voit le joueur à côté, mais ne charge pas sur place.
+## Sinon elle s'assommait encore et encore, et sa roche s'ouvrait sans rien risquer.
 func _muret() -> void:
 	await _ouvrir()
 	await _placer(18.0)
@@ -349,13 +349,14 @@ func _muret() -> void:
 	var mur := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
 	forme.shape = BoxShape3D.new()
-	(forme.shape as BoxShape3D).size = Vector3(14.0, 1.9, 0.6)
+	(forme.shape as BoxShape3D).size = Vector3(1.4, 4.0, 1.4)
 	mur.add_child(forme)
 	_scene.add_child(mur)
-	mur.look_at_from_position(_boss.global_position + vers * (_boss._avant_du_corps() + 2.0) + Vector3.UP * 0.95,
-			_heros.global_position * Vector3(1, 0, 1) + Vector3.UP * (_boss.global_position.y + 0.95))
+	var flanc: Vector3 = vers.cross(Vector3.UP).normalized() * _boss.rayon_corps * 0.8
+	mur.global_position = _boss.global_position + vers * (_boss._avant_du_corps() + 2.0) + flanc + Vector3.UP * 2.0
 	await _images(3)
-	_verifier(_boss._voit_le_joueur() and not _duel._couloir_de_charge(), "un muret entre eux : elle le voit, et ne charge pas")
+	_verifier(_boss._voit_le_joueur(), "un coin de mur contre son flanc : elle le voit encore")
+	_verifier(not _duel._couloir_de_charge(), "mais elle ne charge pas sur place")
 	mur.free()
 
 

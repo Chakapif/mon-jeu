@@ -580,7 +580,7 @@ func _couloir_de_charge() -> bool:
 		return false
 	var vers: Vector3 = attaques._a_plat(joueur.global_position - cethiel.global_position)
 	var trajet := vers.length() - float(cethiel._avant_du_corps())
-	# Un muret entre eux : elle le voit par-dessus, mais n'a pas la place de prendre son élan.
+	# Un muret, ou un coin de mur contre son flanc : elle le voit, mais ne peut pas prendre son élan.
 	return trajet > 0.0 and _mur_devant(trajet - 0.5, vers.normalized()) >= trajet - 0.5 \
 			and cethiel._avant_l_eau(vers.normalized(), trajet) >= trajet \
 			and cethiel._va_tout_droit(vers.normalized(), maxf(trajet - cethiel.rayon_corps, 0.1))
