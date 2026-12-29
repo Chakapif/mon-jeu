@@ -808,6 +808,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
 		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
+		"feu": p.get("feu", {}),  # couleur du feu de son corps (infernal_feu.gd)
 		"voleur": p.get("voleur", {}),  # le sac sur son dos (signes_voleur.gd)
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),

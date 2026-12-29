@@ -827,6 +827,101 @@
     "type": "integer",
     "minimum": 1
    },
+   "feu": {
+    "type": "object",
+    "properties": {
+     "couleur": {
+      "type": "string"
+     },
+     "selon_l_origine": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "couleurs": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "image": {
+         "type": "string"
+        },
+        "force": {
+         "type": "number"
+        },
+        "lueur": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        "flamme": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "image",
+        "force",
+        "lueur",
+        "flamme"
+       ]
+      }
+     },
+     "flammes": {
+      "type": "object",
+      "properties": {
+       "points": {
+        "type": "string"
+       },
+       "hauteur_m": {
+        "type": "number"
+       },
+       "pres_m": {
+        "type": "number"
+       },
+       "loin_m": {
+        "type": "number"
+       },
+       "part_de_loin": {
+        "type": "number"
+       },
+       "air_tremble_m": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "points",
+       "hauteur_m",
+       "pres_m",
+       "loin_m",
+       "part_de_loin",
+       "air_tremble_m"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "couleur",
+     "selon_l_origine",
+     "couleurs",
+     "flammes"
+    ]
+   },
    "infernal": {
     "type": "object",
     "properties": {
