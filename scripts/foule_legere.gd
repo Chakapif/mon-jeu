@@ -8,7 +8,7 @@ extends RefCounted
 ## un sur trois, à tour de rôle ; entre deux, il continue sur sa lancée. Le temps écoulé lui est
 ## compté en entier : ses attaques gardent leur rythme.
 ##
-## Jamais de pas sauté quand cela pourrait se voir : un coup parti, prêt à partir ou annoncé,
+## Jamais de pas sauté quand cela pourrait se voir : un coup qui part, qui touche ou s'annonce,
 ## un bond, une esquive, un recul, un étourdissement, une chute. En petit groupe, rien ne change.
 ## Réglages, dans reglages.json : « foule_un_sur_deux_des » et « foule_un_sur_trois_des ».
 ## Appelé par ennemi.gd.
@@ -59,10 +59,15 @@ func tenu() -> void:
 	_plein = true
 
 
+# Le coup part, et il touche, au pas exact où il l'aurait fait en décidant à chaque fois.
 func _peut_attendre() -> bool:
-	return _ennemi.etat in [_ennemi.Etat.POURSUITE, _ennemi.Etat.ATTAQUE, _ennemi.Etat.RETOUR, _ennemi.Etat.MARCHE] \
-		and _ennemi._impact_dans < 0.0 and _ennemi._recharge > _attendu \
-		and _ennemi._poussee_restante <= 0.0 and _ennemi.coup_leve == null and _ennemi.is_on_floor()
+	var etat: int = _ennemi.etat
+	if etat == _ennemi.Etat.ATTAQUE:
+		if _ennemi._recharge <= _attendu or _ennemi._impact_dans >= 0.0 and _ennemi._impact_dans < _attendu:
+			return false
+	elif etat != _ennemi.Etat.POURSUITE and etat != _ennemi.Etat.RETOUR and etat != _ennemi.Etat.MARCHE:
+		return false
+	return _ennemi._poussee_restante <= 0.0 and _ennemi.coup_leve == null and _ennemi.is_on_floor()
 
 
 # Les ennemis éveillés du pas d'avant décident du rythme de celui-ci.
