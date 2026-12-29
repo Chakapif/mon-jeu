@@ -1,7 +1,7 @@
 {
 	"id": "ombres_au_loin",
 	"nom": "Ombres du soleil allégées au loin",
-	"description": "Pour soulager la carte graphique : l'image où le soleil dessine ses ombres est deux fois plus petite, et sa moitié la plus fine ne couvre plus que les 10 premiers mètres au lieu de 21. L'ombre du héros garde sa finesse ; plus loin, les bords sont plus flous.",
+	"description": "Au départ, rien ne change. « Allégées au loin » soulage la carte graphique : l'image où le soleil dessine ses ombres est deux fois plus petite, et sa moitié la plus fine ne couvre plus que les 10 premiers mètres au lieu de 21. L'ombre du héros garde sa finesse ; plus loin, les bords sont plus flous.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "F1, « Ombres du soleil » : passer de « D'avant » à « Allégées au loin » sans bouger, et regarder l'ombre du héros, puis celles des arbres entre 10 et 30 m. « Les plus légères » : les bords deviennent des petites marches.",
