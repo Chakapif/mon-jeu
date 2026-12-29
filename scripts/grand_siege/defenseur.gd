@@ -15,7 +15,10 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
-const HAUTEUR_TETE := 1.62   # m
+const PIED := "Foot"
+const HAUTEUR_TETE := 1.5    # m, du sol à la base du crâne : 1,82 m avec le casque
+const CHEVILLE := 0.09       # m : l'os du pied est au-dessus de la semelle
+const MANCHE := 0.62         # m : le bois de la torche, de la flamme à sous la main
 const FACE_A := 3.2          # m : un ennemi plus près, il se bat
 
 enum Etat { DEBOUT, A_TERRE, COURT, A_LA_SALLE }
@@ -53,6 +56,7 @@ func _ready() -> void:
 	for geste: String in ["attente", "marche", "course", "coupe"]:
 		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
 	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
+	_emmancher()
 	cible = CibleDeMission.poser(self, "un défenseur", int(_regles["vie"]), 0.35)
 	cible.detruite.connect(func(_de: Node3D) -> void: _tomber())
 	ZoneACliquer.poser(self, Vector3(1.8, 1.2, 1.8), 2.8, _texte, _relever)
@@ -64,8 +68,16 @@ func _ready() -> void:
 func _habiller() -> void:
 	var os: Skeleton3D = _corps.find_children("*", "Skeleton3D", true, false)[0]
 	var tete := os.find_bone(TETE)
-	var haut: float = (global_transform.affine_inverse() * os.global_transform * os.get_bone_global_rest(tete)).origin.y
-	_corps.scale *= HAUTEUR_TETE / maxf(haut, 0.01)
+	# Ses pieds ne sont pas à l'origine du modèle : on mesure du pied à la tête, puis on le pose.
+	var ici := global_transform.affine_inverse() * os.global_transform
+	var haut := (ici * os.get_bone_global_rest(tete)).origin.y
+	var bas := haut
+	for i in os.get_bone_count():
+		if os.get_bone_name(i).begins_with(PIED):
+			bas = minf(bas, (ici * os.get_bone_global_rest(i)).origin.y)
+	var facteur := (HAUTEUR_TETE - CHEVILLE) / maxf(haut - bas, 0.01)
+	_corps.scale *= facteur
+	_corps.position.y = CHEVILLE - bas * facteur
 	_main = BoneAttachment3D.new()
 	_main.bone_name = MAINS[0] if os.find_bone(MAINS[0]) >= 0 else MAINS[1]
 	os.add_child(_main)
@@ -77,6 +89,26 @@ func _habiller() -> void:
 			terne.roughness = 0.55
 			terne.metallic = minf(terne.metallic, 0.4)
 			vue.set_surface_override_material(i, terne)
+
+
+# Le bois de la torche, sous la flamme : une tige et sa tête noircie.
+func _emmancher() -> void:
+	for part: Array in [[MANCHE, 0.022, Color(0.16, 0.10, 0.06), 0.0], [0.13, 0.042, Color(0.03, 0.025, 0.02), 0.09]]:
+		var bois := CylinderMesh.new()
+		bois.height = part[0]
+		bois.top_radius = part[1] * 1.25
+		bois.bottom_radius = part[1]
+		bois.radial_segments = 8
+		bois.rings = 1
+		var matiere := StandardMaterial3D.new()
+		matiere.albedo_color = part[2]
+		matiere.roughness = 0.9
+		bois.material = matiere
+		var vue := MeshInstance3D.new()
+		vue.mesh = bois
+		vue.position.y = part[3] - part[0] / 2.0
+		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_feu.add_child(vue)
 
 
 func debout() -> bool:
@@ -120,7 +152,7 @@ func _tourner(vers: Vector3, delta: float) -> void:
 
 func _porter_le_feu() -> void:
 	if _main != null and debout():
-		_feu.global_position = _main.global_position + Vector3(0, 0.45 + (0.35 if _alerte > 0.0 else 0.0), 0)
+		_feu.global_position = _main.global_position + Vector3(0, 0.34 + (0.2 if _alerte > 0.0 else 0.0), 0)
 
 
 func _jouer(geste: String) -> void:

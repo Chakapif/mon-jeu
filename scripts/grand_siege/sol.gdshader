@@ -137,8 +137,8 @@ void fragment() {
 
 	ALBEDO = couleur;
 	// La roche luit moins : sinon ses pointes, sous la lune, font de la neige.
-	ROUGHNESS = mix(mix(0.92, mix(0.5, 0.82, k_roche), mouille), 0.12, flaque);
-	SPECULAR = mix(mix(0.3, 0.12, k_roche), 0.6, flaque);
+	ROUGHNESS = mix(mix(0.92, mix(0.5, 0.95, k_roche), mouille), 0.12, flaque);
+	SPECULAR = mix(mix(0.3, 0.02, k_roche), 0.6, flaque);
 	NORMAL_MAP = pente * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = mix(mix(0.9, 0.6, k_roche), 1.0, flaque);
 	// Le froid que jettent leurs torches, sans une seule lampe de plus.

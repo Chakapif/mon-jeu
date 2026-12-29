@@ -179,7 +179,13 @@ func _tester_les_defenseurs() -> void:
 	_verifier(_nuit.defenseurs.size() == 6 and poste.defenseurs.size() == 2, "deux par poste, %d en tout" % _nuit.defenseurs.size())
 	await _images(3)
 	var main: float = poste.defenseurs[0]._main.global_position.y - poste.global_position.y
-	_verifier(main > 0.5 and main < 2.2, "à notre taille : sa main est à %.1f m du sol" % main)
+	var os: Skeleton3D = poste.defenseurs[0]._corps.find_children("*", "Skeleton3D", true, false)[0]
+	var hauteurs := []
+	for i in os.get_bone_count():
+		if os.get_bone_name(i).begins_with("Foot") or os.get_bone_name(i) == "Head_0":
+			hauteurs.append((os.global_transform * os.get_bone_global_pose(i)).origin.y - poste.global_position.y)
+	_verifier(hauteurs.min() > -0.05 and hauteurs.min() < 0.25 and hauteurs.max() > 1.3 and hauteurs.max() < 1.7 and main > 0.5 and main < 2.2,
+		"à notre taille : pied à %.2f m, tête à %.2f m, main à %.1f m du sol" % [hauteurs.min(), hauteurs.max(), main])
 	_nuit._passer(_nuit.Acte.ECHELLES)
 	_nuit._attente_echelle = 1000.0
 	_poser(Vector3(0, 0.05, 40))

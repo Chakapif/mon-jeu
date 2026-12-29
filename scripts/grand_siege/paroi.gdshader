@@ -17,9 +17,11 @@ void vertex() {
 
 void fragment() {
 	float g = texture(grain, UV * motif).r * 2.0;
-	ALBEDO = texture(couleur, UV).rgb * teinte * mix(1.0, g, 0.75);
+	vec3 c = texture(couleur, UV).rgb;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.4);  // des scans de pays différents : une seule pierre, grise
+	ALBEDO = c * teinte * mix(1.0, g, 0.75);
 	NORMAL_MAP = texture(relief, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.9;
 	ROUGHNESS = mix(0.78, 0.62, clamp(dessus, 0.0, 1.0)) + 0.12 * (g - 1.0);
-	SPECULAR = 0.22;
+	SPECULAR = 0.10;  // au-delà, ses arêtes mouillées, sous la lune, font de la neige
 }
