@@ -375,7 +375,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 
 | Personnage | Où on en est |
 |---|---|
-| Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
+| Sorcier | aux portails du lac et des îles, sur la carte d'essai : le roi déchu (système « roi_dechu ») ; ailleurs, l'ancien : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
 | Griffon | en place : `assets/boss_final/griffon/griffon.glb` |
