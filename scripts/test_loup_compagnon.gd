@@ -89,11 +89,17 @@ func _tester_les_autres_cartes() -> void:
 
 # --- La carte d'essai ---------------------------------------------------------
 
+# Juste après la mort, l'écran noir n'est pas encore là : la vieille carte ne compte pas.
+func _il_revient() -> bool:
+	var retour := current_scene.get_node_or_null("Player/RetourAuSpawn")
+	return get_first_node_in_group("ecran_mort") != null or retour == null or retour.en_cours()
+
+
 func _attendre_la_carte() -> void:
 	for i in 2000:
 		await physics_frame
 		if current_scene != null and current_scene.is_node_ready() and i > 10 \
-				and not get_nodes_in_group("loup").is_empty() and get_first_node_in_group("ecran_mort") == null:
+				and not get_nodes_in_group("loup").is_empty() and not _il_revient():
 			break
 	_carte = get_first_node_in_group("loup_de_la_carte")
 	_corps = current_scene.get_node("Player")
@@ -161,7 +167,7 @@ func _tester_la_suite() -> void:
 	var loin := loup.global_position.distance_to(_corps.global_position)
 	_verifier(loin < 5.0, "30 m plus loin, il est à %.1f m" % loin)
 	_verifier(not loup._gene_la_vue(), "il n'est pas entre la caméra et le héros")
-	await _aller(Vector3(60, 0, 30))
+	await _aller(Vector3(-20, 0, 10))  # en forêt : au château, un mur séparerait le loup de sa proie
 	await _pas(420)
 	loin = loup.global_position.distance_to(_corps.global_position)
 	_verifier(loin < 14.0, "héros parti d'un coup au loin : il le rejoint, à %.1f m" % loin)
