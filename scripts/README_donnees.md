@@ -602,7 +602,9 @@ Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dan
 
 `gare.json` : `destinations` (la carte, son nom, ce que dit le chauffeur ; `{etat}` y
 devient l'état de la partie de l'autre carte), vitesses en m/s, durées en secondes.
-`essai/gare.json` ne remplace que la liste des destinations. Une seule destination :
+`train` : les voitures, de la tête à la queue, avec leur modèle ; leur taille se mesure
+toute seule. `decor` : les objets du quai. `essai/gare.json` remplace la liste des
+destinations, et peut remplacer de même `train` et `decor`. Une seule destination :
 son avertissement s'affiche tout de suite ; plusieurs : d'abord la liste. Le chauffeur
 est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
 
@@ -610,8 +612,13 @@ est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
 `sauvegarde.gd` écrit, pas la place dans le wagon. Au départ c'est le quai ; à
 l'arrivée, l'ancienne place, jusqu'à la descente.
 
-Dans le journal de partie : `[train]` départ vers, départ refusé, retour au quai, carte
-changée (avec la durée du tunnel), à quai.
+La voie est une boucle (`voie.gd`, points et hauteurs dans `POINTS`) : le train n'y va que
+dans un sens, la locomotive devant. Les rails sont partout au-dessus du sol des deux
+cartes : à revoir si le terrain change au sud du château.
+
+Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
+retour à la gare (l'autre carte ne s'ouvre pas), carte changée (avec la durée du tunnel),
+à quai.
 
 ## Boss, créatures neutres, étourdissement
 
