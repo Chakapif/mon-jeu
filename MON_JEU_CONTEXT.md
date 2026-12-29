@@ -366,7 +366,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 ## Décisions à ne pas défaire
 
 - Modèles tout faits, aucun modèle 3D généré ; icônes toutes faites. KayKit sur la carte de jeu ; la carte d'essai prend aussi d'autres modèles libres (Quaternius, dragons), chacun noté dans [`assets/CREDITS.md`](./assets/CREDITS.md).
-- Une seule ressource, la mana, jusqu'aux vraies classes (issue #7). À l'essai, le Sicaire a la sienne.
+- Une seule ressource, la mana, jusqu'aux vraies classes (issue #7). À l'essai, le Sicaire a la sienne (issue #530).
 - Niveau maximum 60.
 - Données en dictionnaires chargés depuis du JSON (`scripts/bdd/`).
 - Houppiers des arbres lointains qui se traversent : assumé.

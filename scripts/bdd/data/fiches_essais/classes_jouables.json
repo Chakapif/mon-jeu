@@ -8,7 +8,7 @@
 	"trace": "\\[classe\\]",
 	"reglages": [],
 	"etat": "jouable",
-	"issue": 239,
+	"issue": 530,
 	"passer_au_jeu": "Il n'y passe pas : comme l'arbre de talents, qu'il demande, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Les classes sont dans scripts/bdd/data/classes_jouables.json, leurs capacités dans scripts/bdd/data/capacites.json.",
 	"noeud": "",
 	"systeme": "classes_jouables"
