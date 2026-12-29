@@ -31,11 +31,18 @@ def squelette(v=1):
     for o in [o for o in bpy.data.objects if 'cle' in o]: rentrer_les_pointes(o,np.asarray(W[o['cle']])); p.ajouter(o,W[o['cle']])
     for o in [o for o in bpy.data.objects if 'cle' not in o]: bpy.data.objects.remove(o)
     print('CORPS',v,triangles([q[0] for q in p.M]),'orbites',p.R['orbites'].round(4).tolist(),flush=True); return p
+def numeros(o):
+    """Un numéro par morceau relié ; les points doublés par une couture comptent pour un seul."""
+    o.data.calc_loop_triangles(); F=np.array([t.vertices[:] for t in o.data.loop_triangles]); _,u=np.unique(np.round(lire(o),5),axis=0,return_inverse=True); u=u.ravel(); G=u[F]; p=np.arange(u.max()+1)
+    while True:
+        m=p[G].min(1); q=p.copy(); [np.minimum.at(q,G[:,c],m) for c in range(3)]; q=q[q]
+        if (q==p).all(): return p[u]
+        p=q
 def reduire(o,t):
     if t<1: alleger(o,t)
 def total(L,cible):
     n=triangles(L); [reduire(o,cible/n) for o in L]; print('TOTAL',L[0].name,n,'->',triangles(L),flush=True)
-def habits(p,haut=True,bas=True,botte=True,teinte=(1.15,1.0,.85)):
+def habits(p,haut=True,bas=True,botte=False,teinte=(1.15,1.0,.85)):
     """Les haillons du guerrier maudit (DM-913), posés sur un autre corps en pose T."""
     L=charger('b2e39de7',repos=True,garder=lambda o:o['orig'] in ('Object_21','Object_28','Object_34','Object_43')); J=p.J
     patiner(L,teinte=teinte,lever=.08,sombre=1.5,rouille=.35,couleur=(.20,.135,.08),rug=(1,.1),graine=9)
@@ -46,6 +53,7 @@ def habits(p,haut=True,bas=True,botte=True,teinte=(1.15,1.0,.85)):
         m=np.zeros(len(V),bool)
         if not haut: m|=V[:,2]>.60
         if not bas: m|=(V[:,2]<.50)&(V[:,2]>.24)
+        if not botte: m|=z<.285+.035*np.random.default_rng(4).random(len(V))   # sa jambière noire et sa chaussure lisse : l'os nu est dessous, le bas du pantalon est déchiré
         if m.any(): couper(o,m); V=lire(o)
         def regle(P,W): W[:,[IX['hand.l'],IX['hand.r'],IX['head']]]=0; W[(np.abs(P[:,0])<.085)&(P[:,2]>.6)]*=np.array([0 if b.startswith(('upperarm','lowerarm')) else 1 for b in OS])
         p.ajouter(o,poids(V,J,interdit=regle))
@@ -71,12 +79,14 @@ def ecu(p,k,diam):
 SENS_ECU=rot((0,1,0),-52)@rot((1,0,0),90)@rot((0,0,1),90)
 AV=rot((1,0,0),90)      # arme debout -> pointe vers l'avant dans la main tendue
 VIEUX=dict(rouille=.45,sombre=.75,rug=(.9,.22),metal=(.75,0))
-def mains(p,r=.009,vide='',plat=.75):
+def mains(p,r=.009,vide='',plat=.75,serre=False):
+    R=r if isinstance(r,dict) else {'l':r,'r':r}
     for c in 'lr':
+        r=R[c]
         P=p.main(c); L=P[:,0].max(); b=P[(P[:,0]>.45*L)&(P[:,0]<.6*L)]; z=float(b[:,2].min())-.001; x=1 if c=='l' else -1; h=p.J['hand.'+c]
         for m in p.M:
             k=(m[2][:,IX['hand.'+c]]>.5)&((m[1][:,0]-h[0])*x>.42*L); m[1][k,2]=h[2]+z+(m[1][k,2]-h[2]-z)*(1. if c in vide else plat)
-        p.fermer(c,(.52 if c in vide else .42)*L,.062 if c in vide else r,z=z,pouce=float(np.percentile(b[:,1],12))-.006)
+        p.fermer(c,(.52 if c in vide else .42)*L,.062 if c in vide else r,z=z,pouce=float(np.percentile(b[:,1],12))-.006,serre=serre and c not in vide)
 def yeux(p,x,z,coul,r=.0045,force=9,recul=.006,o_=None):
     m=matiere('yeux',coul,.5,0,coul,force); P=np.concatenate([q[1] for q in p.M if q[0]==o_])
     for s in (-1,1):
@@ -250,8 +260,28 @@ def laine(cote=512,graine=7,bas=.30):
     return texture('laine',np.concatenate([np.clip(c,0,1),a[...,None]],2))
 def cuir(cote=256,graine=9):
     """Vieux cuir brun, craquelé et usé sur les bords."""
+    if 'cuir' in bpy.data.materials: return bpy.data.materials['cuir']
     B=bruit(cote,cote,graine)[...,None]; f=bruit(cote,cote,graine+1,((40,1),(120,1)))[...,None]; b=np.abs(np.linspace(-1,1,cote))[:,None,None]
     c=np.array([.23,.155,.11])*(.55+.8*B)*(.75+.5*f)*(1+.35*(b>.86)); return texture('cuir',np.clip(c,0,1),rug=.75)
+def gaine(p,bas=.058,haut=.158,bandes=4,n=36):
+    """Larges sangles de cuir autour du ventre creux de la brute, des hanches aux côtes : elles épousent le corps et se recouvrent."""
+    J=p.J; zh=J['hips'][2]; K=[q for q in p.M if not q[0].get('arme')]; P=np.concatenate([q[1] for q in K]); PW=np.concatenate([q[2] for q in K]); A=np.linspace(0,2*math.pi,n,endpoint=False); S=np.abs(P[:,0])<.24; cy=P[S&(np.abs(P[:,2]-zh)<.05)][:,1].mean()
+    D=np.linspace(0,2*math.pi,180,endpoint=False); dirs=np.stack([np.sin(D),-np.cos(D)],1)
+    def coque(z):   # le tour du corps à cette hauteur, creux comblés
+        q=P[S&(np.abs(P[:,2]-z)<.012)][:,:2]-[0,cy]; h=(q@dirs.T).max(0); c=np.cos(D[None]-A[:,None]); return np.where(c>.2,h[None]/np.maximum(c,.2),9).min(1)
+    an=np.arctan2(P[:,0],-(P[:,1]-cy)); R0,R1=coque(zh+bas),coque(zh+haut); h=(haut-bas)/bandes; V,F,U,W=[],[],[],[]; print('GAINE bas',R0.round(3)[::6].tolist(),'haut',R1.round(3)[::6].tolist(),flush=True)
+    def suivre(z):
+        B=S&(np.abs(P[:,2]-z)<.03); T=[]
+        for a in A: w=PW[B&(np.abs((an-a+math.pi)%(2*math.pi)-math.pi)<.35)].sum(0)*np.array([1. if b in('hips','spine','chest') else 0. for b in OS]); w[IX['spine']]+=1e-6; T.append(w/w.sum())
+        return np.array(T)
+    for i in range(bandes):
+        k0=len(V)
+        for dz,dq,v in ((-.004,-.010,0),(-.002,.004,.1),(h-.001,.006,.9),(h+.001,-.012,1)):
+            z=bas+i*h+dz; t=np.clip((z-bas)/(haut-bas),0,1); q=(1-t)*R0+t*R1-.012*math.sin(math.pi*t)+dq+.0015*(i%2); Wz=suivre(zh+z)
+            for j,a in enumerate(A): V.append((math.sin(a)*q[j],cy-math.cos(a)*q[j],zh+z+.004*math.sin(a+2.1*i))); U.append((abs(((6*j/n+.37*i)%2)-1),v)); W.append(Wz[j])
+        for k in range(3):
+            for j in range(n): F.append((k0+k*n+j,k0+k*n+(j+1)%n,k0+(k+1)*n+(j+1)%n,k0+(k+1)*n+j))
+    o=maille('gaine',V,F,U,cuir()); p.ajouter(o,np.array(W)); print('GAINE',triangles([o]),flush=True)
 def pagne(p,graine=11,haut=.115):
     """Ceinture de cuir et pagne de laine déchirée, ajustés au corps ; « haut » : au-dessus des hanches, pour couvrir les os du bassin."""
     J=p.J; r=np.random.default_rng(graine); K=[q for q in p.M if not q[0].get('arme')]; P=np.concatenate([q[1] for q in K]); PW=np.concatenate([q[2] for q in K]); zh=J['hips'][2]; n=44; A=np.linspace(0,2*math.pi,n,endpoint=False)
@@ -321,7 +351,12 @@ def mage():
     V=lire(c); a=np.abs(V[:,0]); couper(c,(V[:,2]<.845)&(a<.235)); p=Perso(J); p.ajouter(c,poids(lire(c),J))
     def regle(P,W):
         W[(np.abs(P[:,0])>.165)&(P[:,2]>.535)]*=np.array([1 if b.startswith(('upperarm','lowerarm')) else 0 for b in OS]); W[(np.abs(P[:,0])<.09)&(P[:,2]>.55)]*=np.array([0 if b.startswith(('upperarm','lowerarm','hand')) else 1 for b in OS]); W[:,IX['head']]=0; W[(P[:,2]<.58)&~((np.abs(P[:,0])>.165)&(P[:,2]>.535))]*=np.array([0 if b.startswith(('upperarm','lowerarm','hand')) else 1 for b in OS])
-    for o in L: p.ajouter(o,poids(lire(o),J,p=4,rayon={'hips':.12},interdit=regle))
+    for o in L:   # les deux pans du manteau tombent le long des jambes : le modèle les ouvre en cloche
+        V=lire(o); N=numeros(o); pans=np.zeros(len(V),bool)
+        for i in np.unique(N):
+            q=V[N==i]
+            if np.ptp(q[:,1])>.35 and np.ptp(q[:,2])>.3: pans|=N==i
+        t=np.clip((.60-V[:,2])/.47,0,1)**.8*pans; print('PANS',int(pans.sum()),'points ; ourlet avant',np.abs(V[pans]).max(0).round(3).tolist() if pans.any() else '',flush=True); V[:,0]*=1-.36*t; V[:,1]*=1-.42*t; ecrire(o,V); W=poids(V,J,p=4,rayon={'hips':.12},interdit=regle); W[pans]*=.78; W[pans,IX['hips']]+=.22; p.ajouter(o,W)
     p.pose_T(torsion='auto'); mains(p,.012,vide='l'); baton(p); yeux(p,.0175,.943+p.J['head'][2]-J['head'][2],(.13,.50,1.),r=.0055,force=1.05,recul=.0035,o_=c); return p,2.25,'Idle_B:0',('Ranged_Magic_Raise:12',20)
 def brute():
     c,J=cadavre(); V=lire(c); W=poids(V,J); p=Perso(J)
@@ -336,11 +371,11 @@ def brute():
     for b in list(J):
         if b.startswith(('upperarm','lowerarm','hand','_doigts')): J[b]=J[b]+np.array([.045 if b.endswith('l') else -.045,0,0])
     V=lire(c)+np.clip((np.abs(V[:,0:1])-.06)/.05,0,1)*np.sign(V[:,0:1])*(W[:,[IX[x] for x in ('upperarm.l','upperarm.r','lowerarm.l','lowerarm.r','hand.l','hand.r')]].sum(1,keepdims=True))*np.array([[.045,0,0]]); ecrire(c,V); p.ajouter(c,W)
-    p.pose_T(torsion='auto'); mains(p,.012)
+    p.pose_T(torsion='auto'); mains(p,{'r':(.0205,.0130),'l':(.0170,.0170)},serre=True)
     dz=p.J['head'][2]-J['head'][2]; yeux(p,.021,.922+dz,(.13,.50,1.),r=.0055,force=1.05,o_=c); casque(p,'297c2536',.50,.150,.925+dz,y=.004,tour=180,garder=lambda o:o['mat']=='Helmet',**VIEUX)
     for q in p.M:
         if q[0].data.materials[0].name.startswith('yeux'): q[1][:,1]-=.0055
-    tenir(p,'cb8b22f3','r',(.775,None,.30),.80,AV,rouille=.45,sombre=.8,rug=(.9,.2),metal=(.8,0)); pagne(p); fourrure(p,n=430); return p,3.0,'Idle_B:0',('Melee_2H_Attack_Slice:3',12)
+    tenir(p,'cb8b22f3','r',(.743,None,.30),.80,AV,rouille=.45,sombre=.8,rug=(.9,.2),metal=(.8,0)); gaine(p); pagne(p); fourrure(p,n=430); return p,3.0,'Idle_B:0',('Melee_2H_Attack_Slice:3',12)
 def momie():
     """Le mort desséché, nu : presque toute sa peau, ni casque ni haillons, pour ceux qui l'habillent eux-mêmes."""
     p=squelette(4); mains(p,vide='lr'); return p,float(os.environ.get('TAILLE','1.8')),'Idle_A:0',('Melee_1H_Attack_Chop:7',25)

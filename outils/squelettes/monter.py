@@ -98,13 +98,18 @@ class Perso:
         # angle qui ramène le pouce vers l'avant (-Y) quand le bras est tendu sur le côté
         P=s.main(c); L=P[:,0].max(); F=P[P[:,0]>.72*L][:,1:].mean(0); Q=P[(P[:,0]>.15*L)&(P[:,0]<.7*L)][:,1:]-F; w=np.linalg.eigh(np.cov(Q.T))[1][:,1]; a=Q@w; w=w if a.max()>-a.min() else -w
         d=(180-math.degrees(math.atan2(w[1],w[0]))+180)%360-180; print('POUCE',c,'longueur',round(float(L),3),'direction',w.round(2),'angle',round(d),flush=True); return d
-    def fermer(s,c,xk,r,z=None,pouce=None):
+    def fermer(s,c,xk,r,z=None,pouce=None,serre=False):
+        # serre : les doigts épousent le manche (r : ses deux demi-largeurs), leur dessous touche le bois, et ils font moins d'un tour
+        rx,rz=r if isinstance(r,tuple) else (r,r)
         x=1 if c=='l' else -1; h=s.J['hand.'+c]; zc=h[2] if z is None else h[2]+z
         for m in s.M:
             V=m[1]; u=(V[:,0]-h[0])*x-xk; k=(u>0)&(m[2][:,IX['hand.'+c]]>.5)
             if pouce is not None: k&=~(V[:,1]-h[1]<pouce)
-            a=u[k]/r; e=V[k,2]-zc; V[k,0]=h[0]+x*(xk+(r+e)*np.sin(a)); V[k,2]=zc-r+(r+e)*np.cos(a)
-        s.J['prise.'+c]=np.array([h[0]+x*xk,h[1],zc-r])
+            a=u[k]/((rx+rz)/2); e=V[k,2]-zc
+            if serre and k.any():
+                uk,yk,zk=u[k],V[k,1],V[k,2]; e=zk-np.array([zk[(np.abs(uk-i)<.09*uk.max()+.004)&(np.abs(yk-j)<.0065)].min() for i,j in zip(uk,yk)]); a=a*min(1,4.0/a.max())   # chaque doigt a sa courbure : son dessous à lui, pas celui du plus bas
+            V[k,0]=h[0]+x*(xk+(rx+e)*np.sin(a)); V[k,2]=zc-rz+(rz+e)*np.cos(a)
+        s.J['prise.'+c]=np.array([h[0]+x*xk,h[1],zc-rz])
     def poser(s,geste,taille,lieu=(0,0,0),cap=0,plus={}):
         g=G[geste] if geste else None; Rm={b:(np.array(g[b]) if g and b in g else np.eye(3)) for b in OS}
         for b,(ax,deg) in plus.items():
