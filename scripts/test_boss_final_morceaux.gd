@@ -93,6 +93,7 @@ func _tester_lui_sur_un_ilot() -> void:
 	var ilot := _detacher(terrain.bas, ILOT, 10.0)
 	_poser(Vector3(8.0, 0.0, 8.0))
 	_sorcier.global_position = HAUT + ILOT
+	_sorcier._avant_saut = JAMAIS  # il sauterait vers le héros : c'est l'essai suivant
 	await _secondes(1.0)
 	var sur_lui := ilot.to_local(_sorcier.global_position)
 	var pire := 0.0
@@ -147,8 +148,10 @@ func _tester_la_bascule_avec_un_ilot() -> void:
 		_sorcier._avant_bascule = 0.05
 		while terrain.fois == fois:
 			await _images(1)
+		_sorcier._attente = JAMAIS  # sur la nouvelle dalle il attaque aussitôt : ici, on n'essaie que la bascule
 		await _secondes(3.5)
-		_verifier(terrain.bas.ilots.size() == 1 and _joueur.is_on_floor() and _sorcier.moment == _sorcier.Moment.COMBAT, "bascule %d : tout le monde est posé, l'îlot est là" % (fois + 1))
+		_verifier(terrain.bas.ilots.size() == 1 and _joueur.is_on_floor() and _sorcier.moment == _sorcier.Moment.COMBAT, "bascule %d : tout le monde est posé, l'îlot est là (%d îlot, au sol %s, moment %d)" % [
+			fois + 1, terrain.bas.ilots.size(), _joueur.is_on_floor(), _sorcier.moment])
 		var ilot: Node3D = terrain.bas.ilots.values()[0]
 		var milieu: Vector3 = ilot.global_transform * ilot._centre
 		_verifier(absf(milieu.y - HAUT.y) < 0.5 and terrain.porte(milieu), "à la hauteur de sa dalle (%.2f m)" % (milieu.y - HAUT.y))
@@ -161,6 +164,7 @@ func _tester_le_regard_en_morceaux() -> void:
 	var terrain: Node3D = _sorcier.terrain
 	_detacher(terrain.bas, Vector3.ZERO)
 	_poser(Vector3(0.0, 0.0, 12.0))
+	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(5.0)  # la dalle du haut est dans la vue
 	await _images(20)
 	_sorcier.magies["neant"].lancer_le_grand()
 	_verifier(terrain.porteur(_sorcier.global_position) == terrain.bas, "le milieu flotte : il s'ouvre sur la partie fixe, à %.0f m" % _sorcier.global_position.distance_to(HAUT))
@@ -185,11 +189,14 @@ func _tester_le_temps_des_calculs() -> void:
 	var plan: Object = terrain.prevoir(_sorcier.magies["neant"].zones("rayon", ici))
 	var neant: Node3D = _sorcier.magies["neant"]
 	neant._visee = _joueur
+	neant.incantation.commencer(_joueur, neant.points_du_sorcier)
 	var mesures := {
+		"où l'on tient debout (une fois par combat)": func() -> void: terrain.cases_sures(terrain.bas),
 		"choisir une attaque (peut-on en sortir)": func() -> void: terrain.peut_en_sortir(terrain.prevoir(_sorcier.magies["vide"].zones("implosion", ici)), _joueur, 2.0, 9.0),
 		"annoncer un rayon": func() -> void: terrain.prevoir(_sorcier.magies["neant"].zones("rayon", ici)),
 		"allumer ses morceaux": func() -> void: terrain.bas.allumer(plan.numeros, 0.5),
 		"une image de l'œil": neant._montrer_ce_qui_tombera,
+		"et ses tranches redessinées": terrain.bas._dessin._refaire,
 		"le sol part": func() -> void: terrain.effondrer(plan),
 		"les places sûres ensuite": func() -> void: terrain.cases_sures(terrain.bas),
 		"le chemin du Sorcier": func() -> void: terrain.chemin_du_corps(_sorcier.global_position, ici, _sorcier.largeur_au_sol()),
