@@ -586,18 +586,23 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner), "bouger pendant l'écoute : il entend")
 	_verifier(_sol().etape == E.TRAQUE and sillon.tete.distance_to(ou) < 0.5, "la ligne part de l'endroit où il s'enfonce")
 	_verifier(_sol()._rond == null, "aucun rond ne suit le héros")
-	var suivi := {"cap": sillon.cap, "vire": 0.0, "total": 0.0, "rapide": 0.0}
+	var suivi := {"cap": sillon.cap, "vire": 0.0, "total": 0.0, "rapide": 0.0, "tete": sillon.tete, "chemin": 0.0}
 	await _attendre(func() -> bool: return _sol()._fige or _sol()._temps > 2.8, 5.0, func() -> void:
 		_tourner_autour_du_milieu()
 		var pas: float = absf(angle_difference(suivi["cap"], sillon.cap))
 		suivi["vire"] = maxf(suivi["vire"], rad_to_deg(pas) / IMAGE)
 		suivi["total"] += rad_to_deg(pas)
 		suivi["rapide"] = maxf(suivi["rapide"], sillon.allure)
-		suivi["cap"] = sillon.cap)
+		suivi["cap"] = sillon.cap
+		suivi["chemin"] += sillon.tete.distance_to(suivi["tete"])
+		suivi["tete"] = sillon.tete)
 	_verifier(suivi["total"] > 25.0, "elle suit celui qui court : elle a tourné de %.0f°" % suivi["total"])
 	_verifier(suivi["vire"] <= float(fiche["virage_deg_s"]) + 0.5, "mais jamais plus vite que %.0f° par seconde" % suivi["vire"])
 	_verifier(suivi["rapide"] < 10.0, "elle avance moins vite que nous (%.1f m/s)" % suivi["rapide"])
-	_verifier(sillon._trace.size() > 20, "sa trace reste derrière elle (%d points)" % sillon._trace.size())
+	# Plus il part près de nous, plus elle nous rejoint vite : la trace se juge sur le chemin fait.
+	var attendus: float = suivi["chemin"] / sillon.PAS_M
+	_verifier(sillon._trace.size() >= 5 and sillon._trace.size() > attendus * 0.7,
+		"sa trace reste derrière elle (%d points pour %.0f m)" % [sillon._trace.size(), suivi["chemin"]])
 	# Il s'arrête : tout droit.
 	_lacher()
 	await _images(12)
@@ -1695,7 +1700,8 @@ func _tester_un_combat_maladroit() -> void:
 	var perdus := 0
 	_arme = "arc"
 	_niveau = 60
-	for graine in ESSAIS:
+	for essai in ESSAIS:
+		var graine := _graine() - 1 + essai  # « graine=6 » joue les cinq suivants
 		seed(graine)
 		await _monter()
 		var pilote := _pilote
