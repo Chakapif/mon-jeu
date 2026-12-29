@@ -71,6 +71,8 @@ func _un_souffle(nom: String) -> void:
 	heros.get_node("CombatJoueur").intouchable = true
 	heros.global_position = _boss.global_position + _boss.avant() * 12.0 + Vector3.UP
 	_boss.traquer()
+	await _images(5)
+	_boss._joueur = heros
 	_boss._frapper_le_sol()  # suivi du souffle, quand il est seul
 	_verifier(_boss.phase == _boss.Phase.RECUL, "elle prépare son souffle")
 	var pire := 0.0
@@ -92,7 +94,7 @@ func _un_souffle(nom: String) -> void:
 		pire = maxf(pire, maxf(depart["ou"].distance_to(milieu), semees.distance_to(milieu)))
 		angle = maxf(angle, rad_to_deg(depart["sens"].angle_to(_axe())))
 	_verifier(images > 20, "%s : %d images de souffle" % [nom, images])
-	_verifier(pire < ECART_M, "%s : le feu part à %.2f m au plus du milieu de sa gueule" % [nom, pire])
+	_verifier(images > 20 and pire < ECART_M, "%s : le feu part à %.2f m au plus du milieu de sa gueule" % [nom, pire])
 	print("       écart entre le feu et l'axe des mâchoires : %.0f degrés au plus" % angle)
 	_boss._annuler_attaque()
 	await _images(90)
