@@ -12,6 +12,7 @@
 | `polices/cinzel` | The Cinzel Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
 | `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
 | `creatures/loup_gris` — « Gray Wolf: Textured 3D Model » (https://sketchfab.com/3d-models/191489fd583b4a729698c556c16cab9f), tête redressée ; squelette et gestes de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b), adaptés | itzKiiro (corps) ; Animal Animator (squelette et gestes) | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
+| `creatures/garm` — « Black Wolf – Pale-Eyed Fierce Dark Predator » (https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77), fait par son auteur avec un outil d'IA : allégé, squelette et collier de fer ajoutés ; ses gestes viennent de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b, https://animalanimator.com), recopiés sur son corps, et six autres en sont tirés | Pigcraft (le corps) ; Animal Animator (les gestes) | CC-BY 4.0 pour les deux | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
 | `dragons/cethiel/boss_resculpte.glb` et ses images — nouvelle peau faite pour le jeu par `outils/dragons/sculpture/`, posée sur le squelette et les gestes du modèle ci-dessus (`outils/dragons/resculpter.py`) | sculpture maison, d'après Drummyfish et Cethiel | CC0 | aucune |
 | `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -68,6 +69,7 @@
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
+Le bloc de glace de Garm (`lieux/gnipa/bloc.glb`, https://polyhaven.com/a/boulder_01) vient de Poly Haven, en CC0 ; son maillon de chaîne est fait par nous.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
 Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, leurs arbres (`nature/`) et leur bois
