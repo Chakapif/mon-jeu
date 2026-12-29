@@ -21,7 +21,8 @@ signal terminee(joueur: Node3D)
 
 const GROUPE := &"punitions_boss_final"
 ## Tomber n'est pas un coup : le bouclier magique n'y peut rien.
-const CHUTES := ["chute", "ilot_effondre", "bord", "trou", "dos"]
+const CHUTES := ["chute", "ilot_effondre", "bord", "trou", "dos",
+	"sol_efface", "bascule", "rayon", "regard", "implosion"]  # contre Sauron
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 ## Les éléments posés dans le Néant.
