@@ -50,6 +50,7 @@ func _lancer() -> void:
 	_tester_la_carte_de_jeu()
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "essai : données valides %s" % [Catalogue.lister_erreurs()])
+	_tester_la_bonne_tendance()
 	_tester_les_brassards()
 	_tester_le_plus_en_retard()
 	_tester_une_place_vide()
@@ -65,7 +66,8 @@ func _lancer() -> void:
 
 
 ## Un joueur de niveau 60 qui porte tout en [param rarete], sauf [param sauf]
-## ({objet: rareté}, "" : rien à cet emplacement).
+## ({objet: rareté}, "" : rien à cet emplacement). Comme en jeu, tout a une tendance :
+## ici, celle de son arme.
 func _joueur(rarete: String, sauf := {}, arme := "epee") -> Node:
 	var joueur: Node = Joueur.new()
 	joueur.personnage.definir_niveau(60)
@@ -76,7 +78,7 @@ func _joueur(rarete: String, sauf := {}, arme := "epee") -> Node:
 			"gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme", "grimoire"]:
 		var sienne: String = sauf.get(id, rarete)
 		if sienne != "":
-			var cle := Butin.cle(id, sienne, 60)
+			var cle := Butin.avec_tendance(Butin.cle(id, sienne, 60), Butin.tendance_utile(joueur, id))
 			joueur.inventaire.ajouter(cle)
 			joueur.equiper(Catalogue.obtenir_objet(id)["emplacement"], cle)
 	return joueur
@@ -106,8 +108,17 @@ func _ids(recus: Dictionary) -> Array:
 	return tries
 
 
+# Les mêmes, la tendance à part : elle est tirée au sort.
+func _sans_tendance(recus: Dictionary) -> Dictionary:
+	var sommes := {}
+	for cle: String in recus:
+		var courte := ":".join(cle.split(":").slice(0, 3))
+		sommes[courte] = sommes.get(courte, 0) + recus[cle]
+	return sommes
+
+
 func _ameliore(joueur: Node, cle: String) -> bool:
-	return Butin.force(cle) > joueur.meilleure_force(Catalogue.obtenir_objet(cle)["emplacement"])
+	return Butin.cote(joueur, cle) > joueur.meilleure_force(Catalogue.obtenir_objet(cle)["emplacement"])
 
 
 func _tester_la_carte_de_jeu() -> void:
@@ -120,6 +131,33 @@ func _tester_la_carte_de_jeu() -> void:
 	_verifier(_fouilles(joueur, "casque") == {"casque": ESSAIS} and _fouilles(joueur, "epee") == {"epee": ESSAIS},
 		"casque et hache légendaires portés : un casque reste un casque, une épée une épée")
 	joueur.free()
+
+
+# À qualité égale, la cote met devant la tendance de l'arme : les vrais dégâts le disent
+# aussi, pour chaque arme et à chaque emplacement.
+func _tester_la_bonne_tendance() -> void:
+	print("\n-- La bonne tendance fait vraiment frapper plus fort --")
+	for arme in ["epee", "arc", "baton"]:
+		var joueur := _joueur("epique", {}, arme)
+		var bonne := Butin.tendance_utile(joueur, "casque")
+		var fautes := []
+		for id in ["bouclier_rond", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards",
+				"gantelets", "ceinturon", "jambieres", "bottes", "gemme", "grimoire"]:
+			var autre := Butin.cle(id, "epique", 60, "endurance")
+			var la_bonne := Butin.cle(id, "epique", 60, bonne)
+			joueur.inventaire.ajouter(autre)
+			joueur.equiper(Catalogue.obtenir_objet(id)["emplacement"], autre)
+			joueur.inventaire.vider()
+			if not _ameliore(joueur, la_bonne) or joueur.comparer(la_bonne)["ecarts"].get("arme", 0.0) <= 0.0:
+				fautes.append(la_bonne)
+			joueur.inventaire.ajouter(la_bonne)
+			joueur.equiper(Catalogue.obtenir_objet(id)["emplacement"], la_bonne)
+			joueur.inventaire.vider()
+			if _ameliore(joueur, autre) or joueur.comparer(autre)["ecarts"].get("arme", 0.0) >= 0.0:
+				fautes.append(autre)
+		_verifier(bonne == {"epee": "force", "arc": "agilite", "baton": "intelligence"}[arme] and fautes.is_empty(),
+			"%s : « %s » bat « endurance » partout, pas l'inverse %s" % [arme, bonne, fautes])
+		joueur.free()
 
 
 # Le défaut vu en jeu.
@@ -136,7 +174,7 @@ func _tester_les_brassards() -> void:
 func _tester_le_plus_en_retard() -> void:
 	print("\n-- Le plus en retard d'abord --")
 	var joueur := _joueur("epique", {"brassards": "legendaire", "bottes": "peu_commun", "cape": "rare"})
-	_verifier(_fouilles(joueur, "brassards") == {"bottes:rare:60": ESSAIS}, "bottes vertes, cape bleue, le reste épique : des bottes")
+	_verifier(_sans_tendance(_fouilles(joueur, "brassards")) == {"bottes:rare:60": ESSAIS}, "bottes vertes, cape bleue, le reste épique : des bottes")
 	joueur.free()
 
 
@@ -153,7 +191,7 @@ func _tester_une_place_vide() -> void:
 func _tester_un_objet_deja_utile() -> void:
 	print("\n-- Un objet qui sert déjà n'est pas remplacé --")
 	var joueur := _joueur("epique", {"brassards": "rare", "bottes": "commun"})
-	_verifier(_fouilles(joueur, "brassards") == {"brassards:epique:60": ESSAIS}, "brassards bleus portés : des brassards épiques, même si les bottes sont pires")
+	_verifier(_sans_tendance(_fouilles(joueur, "brassards")) == {"brassards:epique:60": ESSAIS}, "brassards bleus portés : des brassards épiques, même si les bottes sont pires")
 	joueur.free()
 
 
@@ -174,19 +212,28 @@ func _tester_le_frein() -> void:
 	var chance := float(Catalogue.reglages_butin()["chance_de_monter_en_legendaire"])
 	var legendaires := 0
 	var brassards := 0
+	var recus := {}
 	for i in 4000:
 		var cle := _trouver(joueur, "brassards", "commun", _rng)
 		legendaires += int(cle.contains(":legendaire:"))
 		brassards += int(cle.begins_with("brassards"))
+		recus[cle] = recus.get(cle, 0) + 1
 	_verifier(brassards == 0, "tout en épique : l'objet va là où un légendaire servirait")
 	_verifier(absf(legendaires / 4000.0 - chance) < 0.02, "et devient légendaire dans %.1f %% des cas, réglage %.0f %%" % [
 		legendaires / 40.0, chance * 100])
+	# Question 87 : le reste devient de l'argent ou une potion, comme quand tout est légendaire.
+	var equipements := recus.keys().filter(func(cle: String) -> bool: return Catalogue.obtenir_objet(cle)["emplacement"] != "")
+	_verifier(equipements.all(func(cle: String) -> bool: return _ameliore(joueur, cle)),
+		"tout en épique : plus aucun équipement inutile")
+	var potions: int = recus.get("potion_vie", 0) + recus.get("potion_mana", 0)
+	_verifier(absf(potions / float(4000 - legendaires) - 0.25) < 0.03 and recus.get(Butin.MONNAIE, 0) + potions + legendaires == 4000,
+		"à la place : une potion une fois sur quatre (%d), sinon de l'argent (%d)" % [potions, recus.get(Butin.MONNAIE, 0)])
 	_verifier(_fouilles(joueur, "brassards", "legendaire").keys().all(
 		func(cle: String) -> bool: return cle.contains(":legendaire:") and _ameliore(joueur, cle)),
 		"un légendaire tiré d'un coffre reste légendaire, à un emplacement où il sert")
 	joueur.free()
 	joueur = _joueur("epique", {"bottes": "rare"})
-	_verifier(_fouilles(joueur, "casque") == {"bottes:epique:60": ESSAIS}, "tant qu'un épique sert quelque part, il passe avant le légendaire")
+	_verifier(_sans_tendance(_fouilles(joueur, "casque")) == {"bottes:epique:60": ESSAIS}, "tant qu'un épique sert quelque part, il passe avant le légendaire")
 	joueur.free()
 
 
@@ -205,8 +252,15 @@ func _tester_tout_au_maximum() -> void:
 	var potion := {"id": "potion_vie", "rarete": "commun", "quantite": 1}
 	_verifier(Butin.trouvaille(joueur, potion, _rng) == potion, "une potion trouvée reste cette potion")
 	joueur.free()
+	joueur = _joueur("legendaire", {"bottes": "rare"})
+	_verifier(_ids(_fouilles(joueur, "brassards", "peu_commun")) == ["bottes"], "un seul emplacement en rare : encore des objets, pour lui")
+	joueur.free()
+	# En épique, il ne lui faut plus qu'un légendaire : le reste ne servirait à rien (question 87).
 	joueur = _joueur("legendaire", {"bottes": "epique"})
-	_verifier(_ids(_fouilles(joueur, "brassards", "peu_commun")) == ["bottes"], "un seul emplacement en épique : encore des objets, pour lui")
+	recus = _fouilles(joueur, "brassards", "peu_commun")
+	_verifier(_ids(recus) == ["bottes", "piece", "potion_mana", "potion_vie"] and recus.keys().all(func(cle: String) -> bool:
+		return not cle.begins_with("bottes") or cle.contains(":legendaire:") and _ameliore(joueur, cle)),
+		"un seul emplacement en épique : des bottes légendaires pour lui, sinon de l'or ou une potion %s" % [recus])
 	joueur.free()
 	joueur = _joueur("legendaire", {"brassards": ""})
 	_verifier(_ids(_fouilles(joueur, "epee", "peu_commun")) == ["brassards"], "un seul emplacement vide : encore des objets, pour lui")
@@ -219,7 +273,7 @@ func _tester_le_coffre() -> void:
 	root.add_child(joueur)
 	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
 	_verifier(_ids(_fouilles(joueur, "brassards")) == ["brassards"], "coffre vide : des brassards épiques")
-	coffre.ajouter("brassards:legendaire:60")
+	coffre.ajouter("brassards:legendaire:60:force")
 	_verifier(not "brassards" in _ids(_fouilles(joueur, "brassards")), "brassards légendaires au coffre : plus de brassards")
 	coffre.vider()
 	joueur.free()
@@ -273,6 +327,7 @@ func _compter() -> void:
 	var legendaires := [0, 0, 0, 0]
 	var trouvailles := [0, 0, 0, 0]
 	var utiles := [0, 0, 0, 0]
+	var remplacees := [0, 0, 0, 0]  # de l'argent ou une potion à la place
 	var gaches := 0  # pas mieux, alors qu'un épique l'aurait été quelque part
 	var squelettes := Catalogue.filtrer_pnjs(func(p): return p["famille"] == "squelette")
 	for partie in PARTIES:
@@ -289,6 +344,9 @@ func _compter() -> void:
 				if str(Catalogue.obtenir_objet(trouve.get("id", "")).get("emplacement", "")) == "":
 					continue
 				var cle := _trouver(joueur, trouve["id"], trouve["rarete"], rng)
+				if Catalogue.obtenir_objet(cle)["emplacement"] == "":
+					remplacees[etape] += 1
+					continue
 				trouvailles[etape] += 1
 				legendaires[etape] += int(Butin.objet_possede(cle)["rarete"] == Butin.LEGENDAIRE)
 				if _ameliore(joueur, cle):
@@ -297,7 +355,7 @@ func _compter() -> void:
 					joueur.equiper(Catalogue.obtenir_objet(cle)["emplacement"], cle)
 					joueur.inventaire.vider()
 				elif Catalogue.lister_equipements().any(func(o): return _ameliore(joueur,
-						Butin.cle(o["id"], "epique", joueur.personnage.obtenir_niveau()))):
+						Butin.au_niveau(joueur, o["id"], "epique"))):
 					gaches += 1
 		joueur.free()
 	var cumul := 0
@@ -309,5 +367,7 @@ func _compter() -> void:
 	print("| | %s |" % " | ".join(ETAPES.map(func(e): return "%d ennemis" % e)))
 	print("| Légendaires reçus depuis le début |%s" % lignes[0])
 	print("| Trouvailles utiles sur dix, depuis l'étape d'avant |%s" % lignes[1])
+	print("| Remplacées par de l'argent ou une potion | %s |" % " | ".join(remplacees.map(func(r): return "%.1f" % (r / float(PARTIES)))))
+	_verifier(utiles == trouvailles, "aucun équipement trouvé n'est inutile, du premier au dernier ennemi")
 	_verifier(gaches == 0, "aucune trouvaille perdue tant qu'un épique servait quelque part (%d)" % gaches)
 	_verifier(utiles[2] == trouvailles[2], "du 31e au 60e ennemi : toutes utiles")
