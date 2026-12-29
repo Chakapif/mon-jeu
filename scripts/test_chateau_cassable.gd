@@ -558,8 +558,11 @@ func _tester_la_sauvegarde() -> void:
 		"carte rouverte : les mêmes dégâts")
 	_mur = _chateau.murs["Mur_Nord_1"]
 	_verifier(_libre(-COTE, 1.0) and not _libre(COTE, 1.0) and _passe_t_on(0, 1.0), "on repasse par la brèche et par l'arche")
-	_verifier(not _chateau.cloche.sonne() and _lignes.slice(avant).filter(func(l: String) -> bool:
-		return l.begins_with("[combat]") or l.begins_with("[château]")).is_empty(), "sans bruit : c'était déjà arrivé")
+	# Les autres lignes de combat ne sont pas d'ici : un éléphant de la carte charge peut-être.
+	var des_murs: Array = _chateau.murs.keys() + _chateau.portes.values().map(func(porte: Node) -> String: return porte.reglages["nom"])
+	var bruits := _lignes.slice(avant).filter(func(l: String) -> bool:
+		return l.begins_with("[château]") or des_murs.any(func(nom: String) -> bool: return l.begins_with("[combat] %s : " % nom)))
+	_verifier(not _chateau.cloche.sonne() and bruits.is_empty(), "sans bruit : c'était déjà arrivé (%s)" % [bruits])
 	var navigation := Navigation.pour(_porte)
 	await _attendre(navigation.est_prete, 120.0)
 	await _images(5)
