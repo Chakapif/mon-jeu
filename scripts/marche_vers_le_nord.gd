@@ -9,6 +9,7 @@ extends RefCounted
 const SYSTEME := "marche_vers_le_nord"
 const CHEMIN := "res://scripts/bdd/data/marche_vers_le_nord.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
+const ChosePosee := preload("res://scripts/chose_posee.gd")
 
 
 static func actif() -> bool:
@@ -26,6 +27,21 @@ static func deplacer(carte: Node3D) -> void:
 		var noeud := carte.get_node_or_null(chemin) as Node3D
 		if noeud != null:
 			noeud.position = Vector3(places[chemin][0], places[chemin][1], places[chemin][2])
+	_poser_les_reperes(carte)
+
+
+# Ce qu'on voit de loin le long des routes. Une scène a déjà sa collision ; un modèle seul
+# prend celle de son dessin, et les ennemis le contournent (chose_posee.gd).
+static func _poser_les_reperes(carte: Node3D) -> void:
+	var tous := Node3D.new()
+	tous.name = "Reperes"
+	carte.add_child(tous)
+	for fiche: Dictionary in reglages()["reperes"]:
+		var repere: Node3D = load(fiche["modele"]).instantiate() if fiche["modele"].ends_with(".tscn") else ChosePosee.new(fiche)
+		repere.position = Vector3(fiche["place"][0], fiche["place"][1], fiche["place"][2])
+		repere.rotation_degrees.y = fiche["angle"]
+		repere.scale = Vector3.ONE * float(fiche["taille"])
+		tous.add_child(repere)
 
 
 ## Les lieux de lieux.json, à leur place d'aujourd'hui.
