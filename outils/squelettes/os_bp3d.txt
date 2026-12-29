@@ -1,0 +1,403 @@
+# les os et les muscles pris dans BodyParts3D (© The Database Center for Life Science, CC-BY 4.0) : numéro du fichier, nom
+FJ1254	left lower first secondary molar tooth
+FJ1255	left lower first secondary premolar tooth
+FJ1256	left lower second secondary molar tooth
+FJ1257	left lower second secondary premolar tooth
+FJ1258	left lower central secondary incisor tooth
+FJ1259	left lower lateral secondary incisor tooth
+FJ1260	left lower secondary canine tooth
+FJ1261	left upper first secondary molar tooth
+FJ1262	left upper first secondary premolar tooth
+FJ1263	left upper second secondary molar tooth
+FJ1264	left upper second secondary premolar tooth
+FJ1265	left upper central secondary incisor tooth
+FJ1266	left upper lateral secondary incisor tooth
+FJ1267	left upper secondary canine tooth
+FJ1268	right lower first secondary molar tooth
+FJ1269	right lower first secondary premolar tooth
+FJ1270	right lower second secondary molar tooth
+FJ1271	right lower second secondary premolar tooth
+FJ1272	right lower central secondary incisor tooth
+FJ1273	right lower lateral secondary incisor tooth
+FJ1274	right lower secondary canine tooth
+FJ1275	right upper second secondary molar tooth
+FJ1276	right upper first secondary molar tooth
+FJ1277	right upper first secondary premolar tooth
+FJ1278	right upper second secondary premolar tooth
+FJ1279	right upper central secondary incisor tooth
+FJ1280	right upper lateral secondary incisor tooth
+FJ1281	right upper secondary canine tooth
+FJ1289	oeil FJ1289
+FJ1317	oeil FJ1317
+FJ1340	oeil FJ1340
+FJ1368	oeil FJ1368
+FJ1394	lateral head of right gastrocnemius
+FJ1394M	lateral head of left gastrocnemius
+FJ1395	long head of right biceps femoris
+FJ1395M	long head of left biceps femoris
+FJ1397	medial head of right gastrocnemius
+FJ1397M	medial head of left gastrocnemius
+FJ1402	right adductor longus
+FJ1402M	left adductor longus
+FJ1403	right adductor magnus
+FJ1403M	left adductor magnus
+FJ1405	right calcaneal tendon
+FJ1405M	left calcaneal tendon
+FJ1406	right extensor digitorum longus
+FJ1406M	left extensor digitorum longus
+FJ1410	right fibularis longus
+FJ1410M	left fibularis longus
+FJ1413	right flexor digitorum brevis
+FJ1413M	left flexor digitorum brevis
+FJ1414	right flexor digitorum longus
+FJ1414M	left flexor digitorum longus
+FJ1418	right gluteus maximus
+FJ1418M	left gluteus maximus
+FJ1419	right gluteus medius
+FJ1419M	left gluteus medius
+FJ1420	right gluteus minimus
+FJ1420M	left gluteus minimus
+FJ1421	right gracilis
+FJ1421M	left gracilis
+FJ1422	right iliacus
+FJ1422M	left iliacus
+FJ1431	right psoas major
+FJ1431M	left psoas major
+FJ1433	right rectus femoris
+FJ1433M	left rectus femoris
+FJ1434	right sartorius
+FJ1434M	left sartorius
+FJ1435	right semimembranosus
+FJ1435M	left semimembranosus
+FJ1436	right semitendinosus
+FJ1436M	left semitendinosus
+FJ1437	right soleus
+FJ1437M	left soleus
+FJ1439	right tibialis anterior
+FJ1439M	left tibialis anterior
+FJ1441	right vastus intermedius
+FJ1441M	left vastus intermedius
+FJ1442	right vastus lateralis
+FJ1442M	left vastus lateralis
+FJ1443	right vastus medialis
+FJ1443M	left vastus medialis
+FJ1444	short head of right biceps femoris
+FJ1444M	short head of left biceps femoris
+FJ1446	abdominal part of right pectoralis major
+FJ1446M	abdominal part of left pectoralis major
+FJ1447	clavicular part of right pectoralis major
+FJ1447M	clavicular part of left pectoralis major
+FJ1456	right pectoralis minor
+FJ1456M	left pectoralis minor
+FJ1459	right serratus anterior
+FJ1459M	left serratus anterior
+FJ1464	sternocostal part of right pectoralis major
+FJ1464M	sternocostal part of left pectoralis major
+FJ1467	acromial part of right deltoid
+FJ1467M	acromial part of left deltoid
+FJ1468	clavicular part of right deltoid
+FJ1468M	clavicular part of left deltoid
+FJ1473	humeral head of right flexor carpi ulnaris
+FJ1473M	humeral head of left flexor carpi ulnaris
+FJ1474	humeral head of right pronator teres
+FJ1474M	humeral head of left pronator teres
+FJ1477	lateral head of right triceps brachii
+FJ1477M	lateral head of left triceps brachii
+FJ1478	long head of right biceps brachii
+FJ1478M	long head of left biceps brachii
+FJ1479	long head of right triceps brachii
+FJ1479M	long head of left triceps brachii
+FJ1480	medial head of right triceps brachii
+FJ1480M	medial head of left triceps brachii
+FJ1486	right brachialis
+FJ1486M	left brachialis
+FJ1487	right brachioradialis
+FJ1487M	left brachioradialis
+FJ1489	right extensor carpi radialis brevis
+FJ1489M	left extensor carpi radialis brevis
+FJ1490	right extensor carpi radialis longus
+FJ1490M	left extensor carpi radialis longus
+FJ1492	right extensor digitorum
+FJ1492M	left extensor digitorum
+FJ1496	right flexor carpi radialis
+FJ1496M	left flexor carpi radialis
+FJ1497	right flexor digitorum profundus
+FJ1497M	left flexor digitorum profundus
+FJ1502	right palmaris longus
+FJ1502M	left palmaris longus
+FJ1512	short head of right biceps brachii
+FJ1512M	short head of left biceps brachii
+FJ1513	spinal part of right deltoid
+FJ1513M	spinal part of left deltoid
+FJ1516	ulnar head of right pronator teres
+FJ1516M	ulnar head of left pronator teres
+FJ1518	ulnar head of right flexor carpi ulnaris
+FJ1518M	ulnar head of left flexor carpi ulnaris
+FJ1520	ascending part of right trapezius
+FJ1520M	ascending part of left trapezius
+FJ1521	descending part of right trapezius
+FJ1521M	descending part of left trapezius
+FJ1532	right levator scapulae
+FJ1532M	left levator scapulae
+FJ1533	right longissimus capitis
+FJ1533M	left longissimus capitis
+FJ1534	right longissimus cervicis
+FJ1534M	left longissimus cervicis
+FJ1535	right longissimus thoracis
+FJ1535M	left longissimus thoracis
+FJ1545	right splenius capitis
+FJ1545M	left splenius capitis
+FJ1546	right splenius cervicis
+FJ1546M	left splenius cervicis
+FJ1554	transverse part of right trapezius
+FJ1554M	transverse part of left trapezius
+FJ1557	inferior oblique part of left longus colli
+FJ1570	left scalenus anterior
+FJ1571	left scalenus medius
+FJ1572	left scalenus posterior
+FJ1573	left sternocleidomastoid
+FJ1574	left sternohyoid
+FJ1592	right scalenus anterior
+FJ1593	right scalenus medius
+FJ1594	right scalenus posterior
+FJ1595	right sternocleidomastoid
+FJ1596	right sternohyoid
+FJ1600	superior oblique part of left longus colli
+FJ1601	vertical intermediate part of left longus colli
+FJ2810	skin
+FJ3152	right hip bone
+FJ3153	xiphoid process
+FJ3154	tenth thoracic vertebra
+FJ3155	eleventh thoracic vertebra
+FJ3156	twelfth thoracic vertebra
+FJ3157	first lumbar vertebra
+FJ3158	first thoracic vertebra
+FJ3159	second lumbar vertebra
+FJ3160	second thoracic vertebra
+FJ3161	third cervical vertebra
+FJ3162	third lumbar vertebra
+FJ3163	third thoracic vertebra
+FJ3164	fourth cervical vertebra
+FJ3165	fourth lumbar vertebra
+FJ3166	fourth thoracic vertebra
+FJ3167	fifth cervical vertebra
+FJ3168	fifth lumbar vertebra
+FJ3169	fifth thoracic vertebra
+FJ3170	sixth cervical vertebra
+FJ3171	sixth thoracic vertebra
+FJ3172	seventh cervical vertebra
+FJ3173	seventh thoracic vertebra
+FJ3174	eighth thoracic vertebra
+FJ3175	ninth thoracic vertebra
+FJ3176	atlas
+FJ3177	axis
+FJ3178	body of sternum
+FJ3179	distal phalanx of left second toe
+FJ3180	distal phalanx of left third toe
+FJ3181	distal phalanx of left fourth toe
+FJ3182	distal phalanx of left big toe
+FJ3183	distal phalanx of left index finger
+FJ3184	distal phalanx of left little finger
+FJ3185	distal phalanx of left little toe
+FJ3186	distal phalanx of left middle finger
+FJ3187	distal phalanx of left ring finger
+FJ3188	distal phalanx of left thumb
+FJ3189	distal phalanx of right second toe
+FJ3190	distal phalanx of right third toe
+FJ3191	distal phalanx of right fourth toe
+FJ3192	distal phalanx of right big toe
+FJ3193	distal phalanx of right index finger
+FJ3194	distal phalanx of right little finger
+FJ3195	distal phalanx of right little toe
+FJ3196	distal phalanx of right middle finger
+FJ3197	distal phalanx of right ring finger
+FJ3198	distal phalanx of right thumb
+FJ3200	frontal bone
+FJ3202	disque FJ3202
+FJ3203	disque FJ3203
+FJ3204	disque FJ3204
+FJ3205	disque FJ3205
+FJ3206	disque FJ3206
+FJ3207	disque FJ3207
+FJ3208	disque FJ3208
+FJ3209	disque FJ3209
+FJ3210	disque FJ3210
+FJ3211	disque FJ3211
+FJ3212	disque FJ3212
+FJ3213	disque FJ3213
+FJ3214	disque FJ3214
+FJ3215	disque FJ3215
+FJ3216	disque FJ3216
+FJ3217	disque FJ3217
+FJ3218	disque FJ3218
+FJ3219	disque FJ3219
+FJ3220	disque FJ3220
+FJ3221	disque FJ3221
+FJ3222	disque FJ3222
+FJ3223	disque FJ3223
+FJ3224	disque FJ3224
+FJ3225	left tenth rib
+FJ3226	left eleventh rib
+FJ3227	left twelfth rib
+FJ3228	left first rib
+FJ3229	left second rib
+FJ3230	left third rib
+FJ3231	left fourth rib
+FJ3232	left fifth rib
+FJ3233	left sixth rib
+FJ3234	left seventh rib
+FJ3235	left eighth rib
+FJ3236	left ninth rib
+FJ3237	left clavicle
+FJ3239	left first costal cartilage
+FJ3240	left first metacarpal bone
+FJ3241	left first metatarsal bone
+FJ3242	left second costal cartilage
+FJ3243	left second metacarpal bone
+FJ3244	left second metatarsal bone
+FJ3245	left third costal cartilage
+FJ3246	left third metacarpal bone
+FJ3247	left third metatarsal bone
+FJ3248	left fourth costal cartilage
+FJ3249	left fourth metacarpal bone
+FJ3250	left fourth metatarsal bone
+FJ3251	left fifth costal cartilage
+FJ3252	left fifth metacarpal bone
+FJ3253	left fifth metatarsal bone
+FJ3254	left sixth costal cartilage
+FJ3255	left seventh costal cartilage
+FJ3256	left calcaneus
+FJ3257	left capitate
+FJ3258	left cuboid bone
+FJ3259	left femur
+FJ3260	left fibula
+FJ3261	left hamate
+FJ3262	left humerus
+FJ3263	left inferior nasal concha
+FJ3264	left intermediate cuneiform bone
+FJ3265	left lacrimal bone
+FJ3267	left lateral cuneiform bone
+FJ3268	left lunate
+FJ3269	left maxilla
+FJ3271	left medial cuneiform bone
+FJ3272	left nasal bone
+FJ3273	left palatine bone
+FJ3274	left parietal bone
+FJ3275	left patella
+FJ3276	left pisiform
+FJ3277	left radius
+FJ3278	left scaphoid
+FJ3279	left scapula
+FJ3280	left talus
+FJ3281	left temporal bone
+FJ3282	left tibia
+FJ3283	left trapezium
+FJ3284	left trapezoid
+FJ3285	left triquetral
+FJ3286	left ulna
+FJ3287	left zygomatic bone
+FJ3288	left hip bone
+FJ3289	mandible
+FJ3290	manubrium
+FJ3291	middle phalanx of left ring finger
+FJ3292	middle phalanx of right ring finger
+FJ3293	middle phalanx of left second toe
+FJ3294	middle phalanx of left third toe
+FJ3295	middle phalanx of left fourth toe
+FJ3296	middle phalanx of left index finger
+FJ3297	middle phalanx of left little finger
+FJ3298	middle phalanx of left little toe
+FJ3299	middle phalanx of left middle finger
+FJ3300	middle phalanx of right second toe
+FJ3301	middle phalanx of right third toe
+FJ3302	middle phalanx of right fourth toe
+FJ3303	middle phalanx of right index finger
+FJ3304	middle phalanx of right little finger
+FJ3305	middle phalanx of right little toe
+FJ3306	middle phalanx of right middle finger
+FJ3307	navicular bone of left foot
+FJ3308	navicular bone of right foot
+FJ3309	occipital bone
+FJ3310	proximal phalanx of right big toe
+FJ3311	proximal phalanx of left third toe
+FJ3312	proximal phalanx of left fourth toe
+FJ3313	proximal phalanx of left index finger
+FJ3314	proximal phalanx of left little finger
+FJ3315	proximal phalanx of left little toe
+FJ3316	proximal phalanx of left middle finger
+FJ3317	proximal phalanx of left ring finger
+FJ3318	proximal phalanx of left thumb
+FJ3319	proximal phalanx of right second toe
+FJ3320	proximal phalanx of right third toe
+FJ3321	proximal phalanx of right fourth toe
+FJ3322	proximal phalanx of right index finger
+FJ3323	proximal phalanx of right little finger
+FJ3324	proximal phalanx of right little toe
+FJ3325	proximal phalanx of right middle finger
+FJ3326	proximal phalanx of right ring finger
+FJ3327	proximal phalanx of right thumb
+FJ3328	proximal phalanx of left second toe
+FJ3329	proximal phalanx of left big toe
+FJ3330	right tenth rib
+FJ3331	right eleventh rib
+FJ3332	right twelfth rib
+FJ3333	right first costal cartilage
+FJ3334	right first rib
+FJ3335	right second costal cartilage
+FJ3336	right second rib
+FJ3337	right third costal cartilage
+FJ3338	right third rib
+FJ3339	right fourth costal cartilage
+FJ3340	right fourth rib
+FJ3341	right fifth costal cartilage
+FJ3342	right fifth rib
+FJ3343	right sixth costal cartilage
+FJ3344	right sixth rib
+FJ3345	right seventh costal cartilage
+FJ3346	right seventh rib
+FJ3347	right eighth rib
+FJ3348	right ninth rib
+FJ3349	right radius
+FJ3350	right first metacarpal bone
+FJ3351	right first metatarsal bone
+FJ3352	right second metacarpal bone
+FJ3353	right second metatarsal bone
+FJ3354	right third metacarpal bone
+FJ3355	right third metatarsal bone
+FJ3356	right fourth metacarpal bone
+FJ3357	right fourth metatarsal bone
+FJ3358	right fifth metacarpal bone
+FJ3359	right fifth metatarsal bone
+FJ3360	right calcaneus
+FJ3361	right capitate
+FJ3362	right clavicle
+FJ3364	right cuboid bone
+FJ3365	right femur
+FJ3366	right fibula
+FJ3367	right hamate
+FJ3368	right humerus
+FJ3369	right inferior nasal concha
+FJ3370	right intermediate cuneiform bone
+FJ3371	right lacrimal bone
+FJ3373	right lateral cuneiform bone
+FJ3374	right lunate
+FJ3375	right maxilla
+FJ3377	right medial cuneiform bone
+FJ3378	right nasal bone
+FJ3379	right palatine bone
+FJ3380	right parietal bone
+FJ3381	right patella
+FJ3382	right pisiform
+FJ3383	right scaphoid
+FJ3384	right scapula
+FJ3385	right talus
+FJ3386	right temporal bone
+FJ3387	right tibia
+FJ3388	right trapezium
+FJ3389	right trapezoid
+FJ3390	right triquetral
+FJ3391	right ulna
+FJ3392	right zygomatic bone
+FJ3393	sacrum
+FJ3394	sphenoid bone
+FJ3395	vomer
