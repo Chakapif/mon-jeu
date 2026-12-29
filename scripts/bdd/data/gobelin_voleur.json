@@ -1,0 +1,38 @@
+{
+	"_": "Le gobelin voleur (voleur.gd, gobelin_voleur.gd), système « gobelin_voleur ». Vie et vitesse de base : pnjs.json, « gobelin_voleur ». s : secondes, m : mètres. Une carte met ses terriers dans son dossier (essai/gobelin_voleur.json).",
+	"_venue": "Il vient dans cette part des vagues, à partir de « des_la_vague », une fois au plus, et seulement si le sac contient de quoi voler. arrive_apres_s : [min, max] après le début de la vague. jamais_avec : ces ennemis-là dans la vague, il ne vient pas.",
+	"part_des_vagues": 0.25,
+	"des_la_vague": 2,
+	"arrive_apres_s": [6.0, 12.0],
+	"distance_m": 18.0,
+	"jamais_avec": ["necromancien"],
+	"guette_s": 3.0,
+	"approche_m_s": 9.0,
+	"approche_max_s": 15.0,
+	"_prend": "« objet » : le plus cher du sac parmi ceux de « rarete_min » ou mieux, jamais un objet verrouillé, porté, de quête ou un outil. « or » : « part_d_or » de la bourse, perdue s'il s'échappe.",
+	"prend": "objet",
+	"rarete_min": "rare",
+	"part_d_or": 0.2,
+	"_part_du_rachat": "S'il s'échappe, Gaspard revend l'objet à cette part de son prix.",
+	"part_du_rachat": 0.5,
+	"_fuite": "facteur_vitesse : par rapport à la course du héros. elan : juste après le vol, pour prendre de l'avance. Il va de terrier en terrier pendant duree_s, puis disparaît dans le dernier.",
+	"fuite": {
+		"duree_s": 25.0,
+		"duree_bredouille_s": 6.0,
+		"facteur_vitesse": 1.1,
+		"elan_s": 1.0,
+		"elan_facteur": 1.8,
+		"zigzag_degres": 20.0,
+		"zigzag_s": 1.2,
+		"or_toutes_les_s": 3.0
+	},
+	"_or_en_route": "Cuivre laissé à chaque fois qu'il perd de l'or en courant, [min, max]. On le ramasse en passant dessus.",
+	"or_en_route": [15, 40],
+	"_prime": "Quand on le tue : une bourse, en cuivre [min, max], et cette chance d'un objet de la même couleur que l'objet volé.",
+	"prime": {
+		"bourse": [150, 400],
+		"objet_en_plus": 0.5
+	},
+	"_terriers": "Là où il disparaît. x et z en mètres, la hauteur est celle du sol.",
+	"terriers": []
+}

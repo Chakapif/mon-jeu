@@ -1,0 +1,24 @@
+{
+	"id": "gobelin_voleur",
+	"nom": "Gobelin voleur",
+	"description": "Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet, avec une bourse. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.",
+	"ou": "Dans une vague sur quatre, à partir de la deuxième, si le sac contient un objet rare ou mieux. Ses terriers sont répartis sur la carte.",
+	"lieu": null,
+	"comment": "Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et l'étourdir ou le ralentir pour le rattraper.",
+	"trace": "\\[voleur\\] gobelin_voleur#.* : (vole |vol manqué|tué|échappé)",
+	"reglages": [
+		{"nom": "part des vagues où il vient", "fichier": "gobelin_voleur.json", "cle": "part_des_vagues"},
+		{"nom": "temps où il guette avant de courir (s)", "fichier": "gobelin_voleur.json", "cle": "guette_s"},
+		{"nom": "rareté qui l'intéresse, au moins", "fichier": "gobelin_voleur.json", "cle": "rarete_min"},
+		{"nom": "durée de sa fuite (s)", "fichier": "gobelin_voleur.json", "cle": "fuite.duree_s"},
+		{"nom": "sa vitesse, par rapport au héros", "fichier": "gobelin_voleur.json", "cle": "fuite.facteur_vitesse"},
+		{"nom": "prix du rachat chez Gaspard, en part du prix", "fichier": "gobelin_voleur.json", "cle": "part_du_rachat"},
+		{"nom": "chance d'un objet en plus quand on le tue", "fichier": "gobelin_voleur.json", "cle": "prime.objet_en_plus"},
+		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "gobelin_voleur.tient_s"}
+	],
+	"etat": "jouable",
+	"issue": 453,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « gobelin_voleur » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les terriers dans scripts/bdd/data/gobelin_voleur.json.",
+	"noeud": "",
+	"systeme": "gobelin_voleur"
+}

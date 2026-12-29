@@ -27,7 +27,7 @@ const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
-	"murs_cassables": "Murs qui se cassent", "heros_rodeur": "Héros rôdeur (sinon le chevalier)",
+	"murs_cassables": "Murs qui se cassent", "gobelin_voleur": "Gobelin voleur", "heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)"}
@@ -105,6 +105,9 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
+	if Catalogue.systeme_actif("gobelin_voleur"):
+		_bouton(appels, "Appeler_gobelin_voleur", "Gobelin voleur", func() -> void:
+			get_tree().call_group("gobelin_voleur", "envoyer"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))

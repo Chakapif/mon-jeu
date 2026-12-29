@@ -388,6 +388,11 @@ func protege() -> bool:
 	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege()
 
 
+## Vrai pendant le dash.
+func en_dash() -> bool:
+	return _dash_restant > 0.0
+
+
 ## Vrai si le bouclier arrête ce coup (étincelle et choc). Le seul contrôle.
 func bloque_le_coup() -> bool:
 	if not bouclier_leve():

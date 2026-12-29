@@ -87,6 +87,7 @@ const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
+const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
@@ -124,6 +125,7 @@ static var _deplacements: Dictionary = {}
 static var _renforts: Array = []
 static var _elephants: Dictionary = {}
 static var _geants: Dictionary = {}
+static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
@@ -181,6 +183,7 @@ static func _assurer_chargement() -> void:
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
+	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
@@ -755,6 +758,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
 		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
+		"voleur": p.get("voleur", {}),  # le sac sur son dos (signes_voleur.gd)
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
@@ -916,6 +920,12 @@ static func reglages_elephants() -> Dictionary:
 static func reglages_geants() -> Dictionary:
 	_assurer_chargement()
 	return _geants
+
+
+## Quand vient le gobelin voleur, ce qu'il prend et où sont ses terriers (gobelin_voleur.gd).
+static func reglages_voleur() -> Dictionary:
+	_assurer_chargement()
+	return _voleur
 
 
 # ---------------------------------------------------------------------------
