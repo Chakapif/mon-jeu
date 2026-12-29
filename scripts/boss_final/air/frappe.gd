@@ -14,6 +14,7 @@ signal coloree(frappe: Node3D)
 ## Elle tombe. [param touches] : les joueurs pris dessous.
 signal abattue(frappe: Node3D, touches: Array)
 
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const ROUGE := Color(1.0, 0.1, 0.06)
 const JAUNE := Color(1.0, 0.82, 0.1)
 const OMBRE := Color(0.05, 0.07, 0.12)
@@ -42,6 +43,7 @@ var _serres: Node3D
 
 ## [param fiche] : « annonce_s », « verrou_s » et « rayon_m ».
 func preparer(la_cible: Node3D, fiche: Dictionary) -> Node3D:
+	name = "OmbreDuGriffon"  # son nom dans le journal de partie
 	cible = la_cible
 	restant = float(fiche["annonce_s"])
 	_duree = restant
@@ -103,6 +105,10 @@ func _tomber() -> void:
 	var permis: Array = touchables.call()
 	var touches := [cible] if jaune else permis.filter(
 		func(j: Node3D) -> bool: return contient(j.global_position))
+	# Le jaune se pare. Sans personne à toucher (tous à l'abri), rien n'a été évité.
+	# Avant le signal : un joueur touché peut être projeté hors de la zone.
+	if not jaune and not permis.is_empty():
+		CoupEvite.juger(get_tree(), contient, self, "coup de griffes" if griffes else "piqué")
 	abattue.emit(self, touches.filter(func(j: Node3D) -> bool: return j in permis))
 	queue_free()
 
