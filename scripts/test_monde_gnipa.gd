@@ -228,7 +228,7 @@ func _crevasses() -> void:
 				fin = Vector2(x, z)
 				while _gnipa.terrain.hauteur(fin.x, fin.y) < 4.0:
 					fin.y += 0.5
-				if _gnipa._gnipa.glace(x, fin.y + 1.0) > 0.5 and _gnipa._gnipa.glace(x, fin.y + 4.0) > 0.5:
+				if _gnipa.glace(x, fin.y + 1.0) > 0.5 and _gnipa.glace(x, fin.y + 4.0) > 0.5:
 					trou = Vector2(x, z)
 	_verifier(trou != Vector2.INF, "une crevasse coupe le fjord")
 	for autre: CharacterBody3D in _gnipa.ennemis:
