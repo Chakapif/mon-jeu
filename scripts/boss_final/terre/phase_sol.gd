@@ -287,8 +287,11 @@ func _balayer() -> void:
 	plateforme.son("queue", centre)
 	Formes.nuage(self, centre, float(reglages["queue_rayon"]))
 	for joueur in exposes():
-		if a_plat(joueur.global_position, centre) <= float(reglages["queue_rayon"]) \
-				and not Gestes.pare(joueur):
+		if a_plat(joueur.global_position, centre) > float(reglages["queue_rayon"]):
+			continue
+		if Gestes.pare(joueur):
+			plateforme.punitions.payer_la_parade(joueur, "air", "queue", plateforme.ver)
+		else:
 			punir(joueur, "air", "queue")
 
 

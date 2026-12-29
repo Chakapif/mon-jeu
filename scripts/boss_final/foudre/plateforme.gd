@@ -153,7 +153,7 @@ func commencer_phase(nouveau: int, rappel := false) -> void:
 	add_child(phase)
 	phase.finie.connect(_sur_phase_finie)
 	if rang == 1:
-		phase.pare.connect(_sur_parade)
+		phase.pare.connect(_sur_parade.bind("plongeon"))
 	elif rang == 3:
 		phase.morceau_commence.connect(func(morceau: int) -> void:
 			punitions.voix.dire(ESPRITS_DU_CIRCUIT[morceau], "circuit", 1))
@@ -344,7 +344,8 @@ func expliquer(erreur: String) -> void:
 	punitions.voix.dire(element, erreur, _explications[erreur])
 
 
-func _sur_parade(joueur: Node3D) -> void:
+func _sur_parade(joueur: Node3D, erreur := "boule") -> void:
+	punitions.payer_la_parade(joueur, "eau", erreur, elementaire)
 	if aimants.has(joueur):
 		aimants[joueur].changer()
 

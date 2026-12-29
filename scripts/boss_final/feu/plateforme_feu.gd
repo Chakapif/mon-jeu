@@ -471,6 +471,7 @@ func _attaquer() -> void:
 # d'abord : le temps pour l'enfermer ne commence qu'après.
 func _sur_parade(joueur: Node3D, depuis: Vector2) -> void:
 	_noter("coup d'aile paré, il perd l'équilibre")
+	punitions.payer_la_parade(joueur, "air", "aile")
 	_pare = true
 	var lui := oiseaux[0]
 	var ici := lac.a_plat(joueur)

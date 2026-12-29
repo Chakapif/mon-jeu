@@ -56,6 +56,7 @@
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"rythme_des_armes": false,
+	"armes_a_deux_mains": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,
 	"recompenses_des_vagues": false,

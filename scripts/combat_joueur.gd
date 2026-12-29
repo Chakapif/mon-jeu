@@ -86,6 +86,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
+const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
@@ -146,6 +147,7 @@ var _incante := 0.0        # secondes de préparation écoulées
 var _barre_incantation: CanvasLayer
 var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
+var parade_payee := false  # combat final : une garde levée ne coûte qu'une fois (punitions.gd)
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 var _touches: Node         # touches_retenues.gd (système « combats_dynamiques »)
 var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
@@ -209,7 +211,7 @@ func _preparer_animation() -> void:
 		var clip: String = capacite.get("animation", "")
 		if clip != "" and not clip in clips:
 			clips.append(clip)
-	for clip in Catalogue.clips_de_tir():
+	for clip in Catalogue.clips_des_armes():
 		if not clip in clips:
 			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
@@ -356,6 +358,7 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	interrompre()
 	_effet_dans = coup_paye
 	_blocage = capacite
+	parade_payee = false
 	_bouclier = capacite["duree_blocage"]
 	_montrer_bouclier(capacite)
 	_jouer(capacite.get("animation", ""))
@@ -412,6 +415,18 @@ func bloque_le_coup() -> bool:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
 	return true
+
+
+## Ce qui passe d'un coup que bloque_le_coup() vient d'arrêter : rien derrière un
+## bouclier, une part (0,5) quand on pare avec une arme à deux mains.
+func part_subie() -> float:
+	return _blocage.get("part_subie", 0.0) if bouclier_leve() else 0.0
+
+
+## Le plus qu'une parade avec l'arme puisse coûter, en points de vie : sinon les gros
+## coups des boss, bien annoncés, tueraient en deux minutes un joueur sans faute.
+func _plafond_de_parade() -> int:
+	return maxi(ceili(stats.pv_max * float(_blocage.get("plafond_subi", 100.0)) / 100.0), 1)
 
 
 func _tenir_le_bouclier(delta: float) -> void:
@@ -688,7 +703,12 @@ func facteur_vitesse() -> float:
 ## le bouclier et la cuirasse du chevalier (encaisse.gd) n'y peuvent rien.
 func tuer(imparable := false, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(stats.pv_courants)
-	if _en_mort() or not imparable and (pouvoirs != null and pouvoirs.en_charge() or bloque_le_coup()):
+	if _en_mort() or not imparable and pouvoirs != null and pouvoirs.en_charge():
+		return
+	if not imparable and bloque_le_coup():
+		if part_subie() > 0.0:  # paré avec l'arme
+			derniere_attaque = attaque
+			stats.blesser(mini(ceili(stats.pv_courants * part_subie()), _plafond_de_parade()))
 		return
 	derniere_attaque = attaque
 	if imparable and sorts_talents != null:
@@ -832,24 +852,47 @@ func _frapper(cible: Node3D) -> void:
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
 
 
-## L'arme touche aussi les autres ennemis à portée, devant le héros et sans mur entre
-## eux : la part « balayage » du coup donné à [param cible]. Des dégâts seulement, ni
-## recul ni coup arrêté. Renvoie les touchés, pour le journal.
+## L'arme touche aussi les autres ennemis de sa zone (_dans_la_zone()), sans mur entre
+## eux et le héros : la part « balayage » du coup donné à [param cible]. Des dégâts
+## seulement, et le petit recul du marteau. Renvoie les touchés, pour le journal.
 func balayer(cible: Node3D, coup: Dictionary, degats: int) -> Array:
 	var part := roundi(degats * float(coup.get("balayage", 0.0)))
 	if part <= 0:
 		return []
+	if coup.get("zone", "") == "onde":  # la terre saute autour de la cible
+		EffetsDanger.poussiere_ronde(cible, 0.3, coup["zone_m"], 1.0)
 	var touches: Array = []
 	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi == cible or not _attaquable(ennemi) or not _en_vue(ennemi) \
-				or not _a_portee(ennemi, coup["portee"], coup.get("hauteur_max", HAUTEUR_MELEE)):
-			continue
-		var vers := ennemi.global_position - _joueur.global_position
-		if Vector2(vers.x, vers.z).dot(Vector2(_devant().x, _devant().z)) >= 0.0:
-			touches.append([ennemi, part, vers.length()])
+		if ennemi != cible and _attaquable(ennemi) and _en_vue(ennemi) and _dans_la_zone(ennemi, cible, coup):
+			touches.append([ennemi, part, _joueur.global_position.distance_to(ennemi.global_position)])
 	for touche in touches:
-		CoupDonne.porter(touche[0], part)
+		touche[1] = CoupDonne.porter(touche[0], part)
+		if coup.get("recul_voisins", false):
+			Controles.appliquer(touche[0], {"recul": minf(coup.get("recul", 0.0), _petit_recul_max())},
+				touche[0].global_position - cible.global_position)
 	return touches
+
+
+# Une onde se mesure autour de la cible, une ligne derrière elle, le reste devant soi.
+func _dans_la_zone(ennemi: Node3D, cible: Node3D, coup: Dictionary) -> bool:
+	var hauteur: float = coup.get("hauteur_max", HAUTEUR_MELEE)
+	if coup.get("zone", "devant") == "onde":
+		var ecart := ennemi.global_position - cible.global_position
+		return absf(ecart.y) < hauteur and Vector2(ecart.x, ecart.z).length() - _epaisseur(ennemi) <= coup["zone_m"]
+	if not _a_portee(ennemi, coup["portee"], hauteur):
+		return false
+	var vers := ennemi.global_position - _joueur.global_position
+	var a_plat := Vector2(vers.x, vers.z)
+	if coup.get("zone", "devant") != "ligne":
+		return a_plat.dot(Vector2(_devant().x, _devant().z)) >= 0.0
+	var visee := cible.global_position - _joueur.global_position
+	var sens := Vector2(visee.x, visee.z).normalized()
+	return a_plat.dot(sens) > 0.0 and absf(a_plat.cross(sens)) - _epaisseur(ennemi) <= coup["zone_m"]
+
+
+# Au-delà, ce serait un contrôle, compté et arrêtant les coups.
+func _petit_recul_max() -> float:
+	return float(Catalogue.reglages_controles()["repousser"]["petit_recul_m"])
 
 
 func _tirer() -> void:
@@ -982,8 +1025,14 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 ## ligne de fin d'un combat contre Cethiel.
 func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(montant)
-	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
+	if _en_mort():
 		return
+	var plafond := -1
+	if montant > 0 and not imparable and bloque_le_coup():
+		plafond = _plafond_de_parade()
+		if part_subie() <= 0.0:
+			return
+		montant = maxi(roundi(montant * part_subie()), 1)
 	if montant > 0:
 		derniere_attaque = attaque
 		var joueur := get_node("/root/Joueur")
@@ -992,6 +1041,8 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()
 		montant = maxi(roundi(joueur.talents.valeur("degats_recus", montant * passe)), 1)
+		if plafond > 0:
+			montant = mini(montant, plafond)
 	stats.blesser(montant)
 
 

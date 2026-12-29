@@ -213,7 +213,8 @@ func _charger_les_clips() -> void:
 		noms.append(capacite.get("animation", ""))
 		if capacite.get("effet", "") == "blocage":
 			boucles.append(capacite["animation"])
-	noms.append_array(Catalogue.clips_de_tir())
+	boucles.append_array(Catalogue.clips_des_armes(["garde"]))
+	noms.append_array(Catalogue.clips_des_armes())
 	var uniques := []
 	for nom in noms:
 		if nom != "" and not nom in uniques:

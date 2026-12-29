@@ -26,6 +26,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
 const GESTE_DE := "coup_rapide"
@@ -115,7 +116,8 @@ func _physics_process(delta: float) -> void:
 		_attente *= _part
 		duree = _attente
 	_impact = minf(DELAI_IMPACT, _attente * 0.8)  # une dague pressée porte avant le coup suivant
-	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""), duree)
+	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE).merged(_coup(), true) if tir.is_empty() else tir).get("animation", ""),
+		duree)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
@@ -132,7 +134,7 @@ func _voulue() -> bool:
 # Le coup simple de l'arme de mêlée en main : les talents, puis le rythme de l'arme.
 func _coup() -> Dictionary:
 	var melee := Catalogue.obtenir_capacite(PORTEE_DE)
-	return Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe",
+	return Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe", "automatique": true,
 		"degats": roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
 		"delai_recharge": _talents().valeur("frappe_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_s")),
 		"portee": melee["portee"], "hauteur_max": melee.get("hauteur_max", _combat.HAUTEUR_MELEE)},
@@ -168,7 +170,7 @@ func _atteint(cible: Node3D) -> bool:
 	if cible == null or not cible.est_vivant():
 		return false
 	var tir := _tir()
-	var capacite := Catalogue.obtenir_capacite(PORTEE_DE)
+	var capacite := _coup()
 	var vers := cible.global_position - _joueur.global_position
 	vers.y = 0.0
 	# Sous les pieds ou sur la tête (vol), il n'y a pas de dos.
@@ -206,11 +208,14 @@ func _porter() -> void:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	var coup := _coup()
 	_noter_le_rythme(coup)
+	if coup.has("recul"):  # des coups plus serrés poussent chacun moins loin
+		coup["recul"] *= _part
 	var degats := CombatsDynamiques.part(heros.degats_portes(coup["degats"], _combat.bonus_degats,
 		heros.caracteristique_de({})), _part)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	var donnes := CoupDonne.porter(_cible, degats)
+	Controles.appliquer(_cible, coup, _cible.global_position - _joueur.global_position)
 	var touches: Array = [[_cible, donnes, ecart]] + _combat.balayer(_cible, coup, degats)
 	Projectile.journaliser(get_tree(), "auto_attaque", _cible, touches)
 	var regeneration := _joueur.get_node_or_null("Regeneration")
