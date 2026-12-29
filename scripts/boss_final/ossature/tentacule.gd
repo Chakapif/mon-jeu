@@ -26,21 +26,23 @@ signal revenue
 # La lueur couve sous la peau, comme chez les bêtes des grands fonds : des plaques molles, un
 # fin réseau de veines qui bat du corps vers le bout, les ventouses, et le bord. L'image du
 # modèle n'a que quatre couleurs : UV.x dit si l'on est sur le dos (0,015), le ventre (0,04),
-# le flanc (0,08) ou le bout d'une ventouse (0,11).
+# le flanc (0,08) ou le bout d'une ventouse (0,11). Le bras du vieux poulpe, lui, porte cela
+# dans UV2 (ventre, ventouse), et il est en mètres : « peau_vraie ».
 const LUEUR := "shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, fog_disabled;
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec4 couleur : source_color = vec4(1.0, 0.8, 0.2, 1.0);
 uniform float force = 0.0;
+uniform bool peau_vraie = false;
 varying vec3 ici;
 varying vec3 face;
 void vertex() {
-	ici = VERTEX * 100.0;
+	ici = VERTEX * (peau_vraie ? 0.98 : 100.0);
 	face = NORMAL * NORMAL;
 }
 void fragment() {
-	float ventre = step(0.025, UV.x);
-	float ventouse = step(0.095, UV.x);
+	float ventre = peau_vraie ? smoothstep(0.3, 0.8, UV2.x) : step(0.025, UV.x);
+	float ventouse = peau_vraie ? smoothstep(0.35, 0.8, UV2.y) : step(0.095, UV.x);
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	vec3 poids = face / max(face.x + face.y + face.z, 0.001);
 	vec4 large = texture(bruit, ici.zy * 0.11) * poids.x + texture(bruit, ici.xz * 0.11) * poids.y + texture(bruit, ici.xy * 0.11) * poids.z;
@@ -57,6 +59,7 @@ void fragment() {
 }"
 const PORTEE_VUE := 100.0    # au moins sa plus longue portée : au-delà de sa boîte, on ne la verrait plus
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const RETARD_DU_BOUT_S := 0.7
 const LAMPES := [0.6, 1.0]  # où elles sont sur la tentacule, du corps au bout
 
 
@@ -98,6 +101,8 @@ class Plieur extends SkeletonModifier3D:
 
 ## Là où elle se dresse et d'où elle s'abat.
 var haut := Vector3.UP
+## Le geste du modèle qu'elle joue au repos (une partie de son nom).
+var geste_repos := "Idle"
 ## Jusqu'où elle s'allonge, en mètres : « portee_m », sauf si son corps en décide autrement.
 var portee := 0.0
 
@@ -120,6 +125,9 @@ var _vise := Vector3.ZERO
 var _frappe := false
 var _temps := 0.0
 var _grosseur := 1.0
+var _chute_s := 0.0               # le temps de retomber, une fois morte ; 0 : vivante
+var _chute := 0.0
+var _sens_de_chute := PackedVector3Array()
 
 
 ## [param bras] : le modèle, à sa taille, avec un squelette dont les os se suivent de
@@ -150,6 +158,8 @@ func preparer(bras: Node3D, valeurs: Dictionary) -> void:
 	_lueur.shader.code = LUEUR
 	_lueur.set_shader_parameter("bruit", BRUIT)
 	for maille: MeshInstance3D in bras.find_children("*", "MeshInstance3D", true, false):
+		_lueur.set_shader_parameter("peau_vraie",
+			maille.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2 != 0)
 		maille.material_overlay = _lueur
 		maille.extra_cull_margin = PORTEE_VUE  # elle s'allonge loin de sa boîte
 	_preparer_la_lumiere()
@@ -284,6 +294,45 @@ func restant() -> float:
 	return INF if _cible == null else _restant
 
 
+## Morte, elle ne tient plus rien : elle s'amollit et retombe, l'accroche d'abord.
+func tomber(duree: float) -> void:
+	_plieur.points = _os_du_monde()
+	_cible = null
+	_eclairer(0.0)
+	_sens_de_chute.clear()
+	for i in range(1, _plieur.points.size()):
+		_sens_de_chute.append(_plieur.points[i] - _plieur.points[i - 1])
+	_plieur.grosseurs.resize(_parts.size())
+	_plieur.grosseurs.fill(1.0)
+	_plieur.influence = 1.0
+	_plieur.active = true
+	_chute_s = duree
+	_chute = 0.0
+
+
+# Où est chacun de ses os, en ce moment.
+func _os_du_monde() -> PackedVector3Array:
+	if _plieur.active and _plieur.influence > 0.5:
+		return _plieur.points.duplicate()
+	var points := PackedVector3Array()
+	for os in _plieur.os:
+		points.append(_squelette.global_transform * _squelette.get_bone_global_pose(os).origin)
+	return points
+
+
+# Chaque os garde sa longueur et tourne vers le bas ; le bout suit avec du retard.
+func _retomber(delta: float) -> void:
+	_chute += delta
+	var points := PackedVector3Array([accroche()])
+	for i in _sens_de_chute.size():
+		var part := _parts[i + 1]
+		var mou := smoothstep(0.0, 1.0, (_chute - part * RETARD_DU_BOUT_S) / _chute_s) * lerpf(0.45, 0.95, part)
+		var sens := _sens_de_chute[i].normalized()
+		var bas := -haut + haut.cross(sens) * 0.18 * sin(part * 5.0 + _temps * 0.8)
+		points.append(points[i] + sens.slerp(bas.normalized(), mou) * _sens_de_chute[i].length())
+	_plieur.points = points
+
+
 ## Vrai pendant qu'elle fend l'espace : c'est là qu'elle blesse.
 func fend() -> bool:
 	return _cible != null and absf(_restant) <= _demi_coup()
@@ -329,7 +378,7 @@ func _au_repos() -> void:
 	_plieur.active = false
 	_eclairer(0.0)
 	for nom in _lecteur.get_animation_list():
-		if "Idle" in nom:
+		if geste_repos in nom:
 			_lecteur.get_animation(nom).loop_mode = Animation.LOOP_LINEAR
 			if _lecteur.current_animation != nom:
 				_lecteur.play(nom, 0.2)
@@ -339,6 +388,9 @@ func _au_repos() -> void:
 
 func _physics_process(delta: float) -> void:
 	_temps += delta
+	if _chute_s > 0.0:
+		_retomber(delta)
+		return
 	if _cible == null:
 		return
 	_restant -= delta

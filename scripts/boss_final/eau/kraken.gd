@@ -6,12 +6,17 @@ extends Node3D
 ## assets/boss_final/kraken/License.txt). Il ne décide rien : plateforme.gd lui dit
 ## d'ouvrir la gueule, d'avaler, de frapper, de se taire ou de mourir. Ses coups sont
 ## ceux de ses propres tentacules : attaquer() choisit laquelle (ossature/tentacule.gd).
+## Système « vieux_poulpe » : le corps et les bras d'un vrai poulpe (corps_poulpe.gd). Rien
+## d'autre ne change : mêmes gestes, mêmes coups.
 
 const Cible := preload("res://scripts/boss_final/eau/cible_kraken.gd")
 const Tentacule := preload("res://scripts/boss_final/ossature/tentacule.gd")
+const CorpsPoulpe := preload("res://scripts/boss_final/eau/corps_poulpe.gd")
 const MODELE := "res://assets/boss_final/kraken/tete.glb"
 const TENTACULE := "res://assets/boss_final/kraken/tentacule.glb"
 const GUEULE := "res://assets/boss_final/kraken/gueule.glb"
+const CHUTE_DES_BRAS_S := 1.8
+const DOULEUR_S := 1.2  # il ne sursaute pas à chaque coup
 const COULE := 5.0  # m/s, une fois mort : en trois secondes, l'autel est dégagé
 
 var fiche: Dictionary
@@ -31,6 +36,8 @@ var _corps: Node3D
 var _lecteur: AnimationPlayer
 var _tentacules: Array[Tentacule] = []
 var _bouche: Node3D
+var _poulpe: CorpsPoulpe   # null : l'ancien modèle
+var _douleur := 0.0
 var _yeux: StandardMaterial3D
 var _gonfle := 1.0
 var _regard := 0.0
@@ -48,6 +55,7 @@ func reveiller(points_de_vie: int, niveau: int) -> void:
 		"rayon_corps": float(fiche["rayon_m"])})
 	add_child(cible)
 	cible.apparence = _corps
+	cible.blesse.connect(_souffrir)
 	cible.global_position = global_position
 
 
@@ -70,6 +78,14 @@ func crier() -> void:
 	_jouer("Headbutt")
 
 
+# Blessé pendant son silence, il se contracte.
+func _souffrir(_degats: int) -> void:
+	if _poulpe == null or _mort or not assomme or _douleur > 0.0:
+		return
+	_douleur = DOULEUR_S
+	_jouer("Blessure")
+
+
 func se_taire(oui: bool) -> void:
 	assomme = oui
 	cible.touchable = oui
@@ -85,6 +101,9 @@ func mourir() -> void:
 	cible.collision_mask = 0
 	_jouer("Death", false)
 	for tentacule in _tentacules:
+		if _poulpe != null:
+			tentacule.tomber(CHUTE_DES_BRAS_S)
+			continue
 		tentacule.renoncer()
 		tentacule.animer(0.0)
 
@@ -132,6 +151,7 @@ func tentacule_pour(point: Vector3) -> Tentacule:
 func _physics_process(delta: float) -> void:
 	if _corps == null:
 		return
+	_douleur = maxf(_douleur - delta, 0.0)
 	if cible != null:
 		cible.suivre(global_position, float(fiche["hauteur_m"]) * 0.5,
 			get_tree().get_nodes_in_group("joueur"))
@@ -144,6 +164,8 @@ func _physics_process(delta: float) -> void:
 	# Fermée, elle est écrasée et rentrée dans la peau : deux lèvres serrées.
 	var forme := Vector3(lerpf(0.55, 1.0, ouverte), ouverte, lerpf(0.05, 1.0, ouverte))
 	_bouche.scale = _bouche.scale.lerp(forme, clampf(8.0 * delta, 0.0, 1.0))
+	if _poulpe != null:
+		_poulpe.ouvrir(inverse_lerp(0.12, 1.0, _bouche.scale.y))
 	_yeux.emission_energy_multiplier = move_toward(_yeux.emission_energy_multiplier,
 		4.0 if yeux_allumes else 0.1, 8.0 * delta)
 	if not _lecteur.is_playing():
@@ -168,9 +190,22 @@ static func _animer(lecteur: AnimationPlayer, mot: String, boucle: bool) -> void
 
 # --- Le modèle ----------------------------------------------------------------
 
+## Les réglages du vieux poulpe, ou {} s'il n'est pas là.
+static func vieux_poulpe() -> Dictionary:
+	return ReglagesBossFinal.lire("eau")["vieux_poulpe"] if Catalogue.systeme_actif("vieux_poulpe") else {}
+
+
+## Le modèle d'un de ses bras, pour qui en veut un ailleurs (son fantôme).
+static func tentacule() -> String:
+	return vieux_poulpe().get("bras", TENTACULE)
+
+
 func _batir() -> void:
 	_corps = Node3D.new()
 	add_child(_corps)
+	if not vieux_poulpe().is_empty():
+		_batir_le_poulpe(vieux_poulpe())
+		return
 	var grandeur := float(fiche["hauteur_m"])
 	var tete := modele(MODELE, grandeur)
 	tete.position.y = -grandeur * 0.5
@@ -207,6 +242,28 @@ func _batir() -> void:
 		visuel.mesh = oeil
 		visuel.position = _point(place)
 		_corps.add_child(visuel)
+
+
+func _batir_le_poulpe(reglages: Dictionary) -> void:
+	_poulpe = CorpsPoulpe.new()
+	_corps.add_child(_poulpe)
+	_poulpe.preparer(reglages)
+	_lecteur = _poulpe.lecteur
+	_yeux = _poulpe.oeil
+	_animer(_lecteur, "Flying_Idle", true)
+	for racine: Dictionary in reglages["racines"]:
+		var bras := Tentacule.new()
+		bras.geste_repos = racine["geste"]
+		bras.transform = CorpsPoulpe.racine(racine)
+		_poulpe.attache.add_child(bras)
+		bras.preparer(modele(reglages["bras"], float(fiche["longueur_tentacule_m"])),
+			ReglagesBossFinal.lire("ossature")["tentacules"])
+		_tentacules.append(bras)
+	# Son bec est dans le modèle : ici, seulement l'endroit d'où il aspire.
+	_bouche = Node3D.new()
+	_bouche.position = _point(reglages["gueule"])
+	_bouche.scale = Vector3.ONE * 0.12
+	_corps.add_child(_bouche)
 
 
 static func _point(liste: Array) -> Vector3:
