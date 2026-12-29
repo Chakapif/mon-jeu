@@ -36,6 +36,7 @@ func _lancer() -> void:
 		var la := get_nodes_in_group("vieille_bete").size() == 1
 		_verifier(la == (carte == "essai") and Catalogue.systeme_actif("vieille_bete") == la
 				and ("/bete " in " ".join(Commandes.lister())) == la, "carte %s : %s" % [carte, "là" if la else "ni bête, ni commande"])
+	_verifier(current_scene.scene_file_path == "res://scenes/essai.tscn", "la suite se joue sur la carte d'essai")
 	_scene = current_scene
 	_joueur = _scene.get_node("Player")
 	_perso = root.get_node("Joueur").personnage
