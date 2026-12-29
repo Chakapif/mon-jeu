@@ -7,6 +7,7 @@ extends Node
 ##   "forme": "bande"   tout droit ; "avance_m" : il traverse la bande en courant
 ##   "forme": "cone"    devant lui ; "souffle": true, ce qui brûle dans la main s'éteint
 ##   "forme": "rond"    là où se tenait sa cible
+##   "trait": un modèle de flèche, qui file au-dessus de la bande quand le coup part
 ##
 ##     var coup := CoupDeGarde.new()
 ##     coup.preparer(ennemi, regles, lieu)
@@ -159,6 +160,8 @@ func _commencer() -> bool:
 func _frapper() -> void:
 	_effet.frapper()
 	_effet = null
+	if regles.has("trait"):
+		_faire_filer_la_fleche()
 	_ennemi.coup_donne.emit()
 	get_node("/root/Sons").jouer("coup_annonce_impact", _depart)
 	var rarete: String = _ennemi.rarete_de_reference()
@@ -181,6 +184,17 @@ func _frapper() -> void:
 		_ennemi._jouer(_ennemi.anim_poursuite, true)
 	else:
 		_souffler()
+
+
+# Le sol s'ouvre sous elle : une image seulement, le coup est déjà compté.
+func _faire_filer_la_fleche() -> void:
+	var fleche := (load(regles["trait"]) as PackedScene).instantiate() as Node3D
+	_lieu.add_child(fleche)
+	fleche.global_position = _depart + Vector3.UP * 1.4 + _sens * 0.6
+	fleche.global_basis = Basis.looking_at(_sens) * Basis(Vector3.RIGHT, -PI / 2.0)  # sa pointe est vers +Y
+	var vol := fleche.create_tween()
+	vol.tween_property(fleche, "global_position", _depart + Vector3.UP * 0.4 + _sens * float(regles["longueur_m"]), 0.2)
+	vol.tween_callback(fleche.queue_free)
 
 
 func _souffler() -> void:
