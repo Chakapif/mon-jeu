@@ -30,6 +30,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Chute := preload("res://scripts/degats_de_chute.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Vue := preload("res://scripts/plongeon_vue.gd")
 const GESTE := "2H_Melee_Attack_Chop"
@@ -89,9 +90,9 @@ func en_cours() -> bool:
 	return etat != Etat.REPOS
 
 
-# Avant l'interface, qui refuserait la touche 1 en vol.
+# Avant l'interface, qui refuserait la touche 1 en vol. Étourdi, ni plongeon ni rebond.
 func _input(evenement: InputEvent) -> void:
-	if _joueur == null or evenement.is_echo():
+	if _joueur == null or evenement.is_echo() or Etourdissement.est_etourdi(_joueur):
 		return
 	if evenement.is_action_pressed("objet_1") and peut_plonger():
 		plonger()
