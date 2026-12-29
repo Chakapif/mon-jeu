@@ -238,11 +238,24 @@ func _rayon_et_griffes() -> void:
 		_verifier(zone != null, "%s : annoncé" % attaque[0])
 		await _images(48)
 		_verifier(zone.pieces.size() > 5, "%s : %d morceaux de sol" % [attaque[0], zone.pieces.size()])
+		if attaque[0] == "griffes":
+			_les_trois_sillons(zone)
 		zone.frapper()
 		await _images(20)
 		_verifier(is_instance_valid(zone) and zone.age > 0.0, "%s : le coup est montré" % attaque[0])
 		zone.queue_free()
 		await _images(2)
+
+
+# Tracés dès l'annonce, d'un côté à l'autre, sans jamais sortir de ce qui blesse.
+func _les_trois_sillons(zone: Node3D) -> void:
+	var dedans := true
+	var long := INF
+	for ligne: PackedVector3Array in zone._lignes:
+		long = minf(long, ligne[0].distance_to(ligne[-1]))
+		for p in ligne:
+			dedans = dedans and zone._au_bord(Vector2(p.x, p.z)) > -0.05
+	_verifier(zone._lignes.size() == 3 and dedans and long > 1.0, "griffes : trois sillons dans la zone, le plus court fait %.1f m" % long)
 
 
 func _plaie_et_roche() -> void:
