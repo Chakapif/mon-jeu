@@ -86,9 +86,9 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const FlecheExplosive := preload("res://scripts/fleche_explosive.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const ChocAuSol := preload("res://scripts/choc_au_sol.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
-const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
@@ -942,7 +942,7 @@ func balayer(cible: Node3D, coup: Dictionary, degats: int) -> Array:
 	if part <= 0:
 		return []
 	if coup.get("zone", "") == "onde":  # la terre saute autour de la cible
-		EffetsDanger.poussiere_ronde(cible, 0.3, coup["zone_m"], 1.0)
+		ChocAuSol.lancer(_joueur.get_parent(), cible.global_position, coup["zone_m"])
 	var touches: Array = []
 	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi != cible and _attaquable(ennemi) and _en_vue(ennemi) and _dans_la_zone(ennemi, cible, coup):
