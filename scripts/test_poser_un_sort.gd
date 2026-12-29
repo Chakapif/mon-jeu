@@ -7,6 +7,7 @@ extends SceneTree
 ## survoler et presser 1 à 6, clic droit puis clic. Barre pleine, sort de départ remplacé,
 ## case vidée, partie relue. Avec une fenêtre et `-- --image=/chemin.png` : l'écran.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const CHEMIN := "user://test_poser_un_sort.json"
 ## Le sort à ranger : il s'apprend quand la barre est déjà pleine.
@@ -270,7 +271,7 @@ func _message() -> String:
 
 
 func _case(id: String) -> Button:
-	return _hud.panneau_talents.find_child("Talent_" + id, true, false)
+	return BancTalents.case(_hud.panneau_talents, id)
 
 
 func _libre(id: String) -> Button:
