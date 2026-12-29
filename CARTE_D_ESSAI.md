@@ -70,6 +70,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
+| Une foule plus légère à calculer | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
@@ -1199,6 +1200,21 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 | Souffle toutes les (s) | 0.8 | 0.8 | `scripts/bdd/data/etourdi.json` |
 | Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
 | Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
+
+## Une foule plus légère à calculer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Contre 8 squelettes ou plus, chacun réfléchit un peu moins souvent, à tour de rôle, et continue sur sa lancée entre deux. Leurs coups partent et touchent au même moment qu'avant. Les boss, les gardiens et les gros décident toujours à chaque instant.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : une vague ou une foule de mages.
+- **Comment l'essayer** : Se battre contre vingt squelettes ou plus : rien ne doit se voir, sauf un jeu plus fluide. F1 l'éteint pour les ennemis qui apparaissent ensuite.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "foule_legere" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis éveillés à partir desquels ils décident une fois sur deux | 8 | 8 | `scripts/bdd/data/reglages.json` |
+| … une fois sur trois | 20 | 20 | `scripts/bdd/data/reglages.json` |
 
 ## Sorts de l'arbre : frapper au bon moment
 
