@@ -387,6 +387,16 @@ func _mise_a_mort() -> void:
 		_verifier(not e.est_vivant() and recus.size() >= 1 and recus[0][1] == "mise_a_mort", "%s : il meurt au bout du geste" % id)
 		_verifier(personnage.obtenir_pv() - vie >= ceili(combat.stats.pv_max * 0.03) and personnage.obtenir_mana() - mana >= ceili(combat.stats.mana_max * 0.06),
 			"%s : elle rend %d de vie et %d de mana" % [id, personnage.obtenir_pv() - vie, personnage.obtenir_mana() - mana])
+	print("-- À la hache, un autre ennemi à côté --")
+	var proie := await _face(0.15, 2.0, "hache")
+	var voisin := _banc.poser(Vector3(1.2, 0.0, 2.0), "squelette_guerrier", false, false)
+	await _banc.images(5)
+	var avant := _pv(voisin)
+	recus.clear()
+	_verifier(Catalogue.systeme_actif("rythme_des_armes") and _banc.appuyer("coup_puissant") and combat.met_a_mort(), "la mise à mort part")
+	await _banc.secondes(0.8)
+	_verifier(not proie.est_vivant() and _pv(voisin) == avant and recus.all(func(r: Array) -> bool: return r[0] == proie),
+		"la hache qui balaie ne touche que sa proie (voisin : %d PV sur %d)" % [_pv(voisin), avant])
 	print("-- Pas deux d'affilée --")
 	var e := await _face(0.15)
 	combat._recharges["mise_a_mort"] = 1.0

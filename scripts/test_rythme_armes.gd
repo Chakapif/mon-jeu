@@ -71,6 +71,7 @@ func _lancer() -> void:
 	_info_bulles()
 	await _dix_secondes()
 	await _contre_un_ennemi_qui_revient()
+	_coups_au_rythme_fixe()
 	await _qui_est_balaye()
 	await _combats()
 	_scene.free()
@@ -233,6 +234,15 @@ func _contre_un_ennemi_qui_revient() -> void:
 		_liberer(cible)
 	_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.25,
 		"les trois armes se valent encore (%d, %d, %d)" % totaux)
+
+
+# Une mise à mort et le coup brutal : les mêmes avec toutes les armes, sans balayage.
+func _coups_au_rythme_fixe() -> void:
+	print("\n-- Les coups au rythme fixe --")
+	for id: String in ["mise_a_mort", "mise_a_mort_pied", "coup_brutal_chevalier"]:
+		var fiche := Catalogue.obtenir_capacite(id)
+		_verifier(fiche.get("rythme_fixe", false) and ["dague", "epee", "hache"].all(func(arme: String) -> bool:
+			return Catalogue.capacite_selon_arme(id, arme) == fiche), "%s : le même coup avec la dague, l'épée et la hache" % id)
 
 
 func _qui_est_balaye() -> void:

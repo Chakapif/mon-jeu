@@ -42,6 +42,7 @@ extends Node
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
+##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans

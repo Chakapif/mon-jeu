@@ -645,8 +645,11 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 ## « zone » : devant le héros, dans une « onde » de zone_m autour de la cible, ou en
 ## « ligne » large de deux fois zone_m. « portee_coup » : jusqu'où l'arme touche.
 ## « recul_coup » : le petit recul de chaque coup automatique.
+## « rythme_fixe » (capacites.json) : le coup est le même avec toutes les armes, et ne
+## balaie pas. C'est une mise à mort, qui n'a qu'une proie, ou un gros coup de talent.
 static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dictionary:
-	if capacite.get("effet", "") != "frappe" or not systeme_actif("rythme_des_armes"):
+	if capacite.get("effet", "") != "frappe" or capacite.get("rythme_fixe", false) \
+			or not systeme_actif("rythme_des_armes"):
 		return capacite
 	var arme := obtenir_objet(cle_arme)
 	var rythme: float = arme.get("rythme", 1.0)
