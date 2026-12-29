@@ -203,6 +203,8 @@ func _est_un_arbre(modele: String) -> bool:
 
 
 func _nom_de_matiere(modele: String) -> String:
+	if modele.ends_with("_ombre"):
+		return "ombre"
 	if modele.ends_with("_loin"):
 		return "loin"
 	if _est_un_arbre(modele.trim_suffix("_leger")):
@@ -210,7 +212,11 @@ func _nom_de_matiere(modele: String) -> String:
 	return reglages["matiere_de"].get(modele, "rocher")
 
 
-func _matiere(nom: String) -> ShaderMaterial:
+func _matiere(nom: String) -> Material:
+	if nom == "ombre" and not _matieres.has(nom):
+		var silhouette := StandardMaterial3D.new()
+		silhouette.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_matieres[nom] = silhouette
 	if not _matieres.has(nom):
 		var r: Dictionary = reglages["matieres"][nom]
 		var matiere := ShaderMaterial.new()
@@ -244,8 +250,9 @@ func _dessiner(modele: String) -> void:
 			paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		groupe.niveaux.append(paquet)
 	if arbre:
-		# L'ombre d'un arbre vient de son dessin le plus simple : au sol, on ne voit pas la différence.
-		groupe.ombre = _paquet(noms.back(), groupe.reperes.size(), "Ombre_" + modele)
+		# L'ombre vient d'une silhouette pleine, sans image : découper des branches transparentes
+		# dans les ombres coûtait plusieurs millisecondes par image en forêt.
+		groupe.ombre = _paquet(modele + "_ombre", groupe.reperes.size(), "Ombre_" + modele)
 		groupe.ombre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_trier(modele)
 

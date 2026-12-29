@@ -16,5 +16,6 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `tronc_fin`, `tronc*` | https://polyhaven.com/a/dead_tree_trunk | allégé |
 | `lichen` | https://polyhaven.com/a/lichen_rock | WebP |
 
-`*_leger` : la version vue de plus loin ; `*_loin` : deux panneaux croisés. Les distances sont dans
+`*_leger` : la version vue de plus loin ; `*_loin` : deux panneaux croisés ; `*_ombre` : une silhouette
+pleine, jamais vue, qui fait l'ombre. Les distances sont dans
 `scripts/bdd/data/nature.json`.

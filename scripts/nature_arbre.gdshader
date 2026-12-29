@@ -10,6 +10,7 @@ uniform float saturation = 1.0;
 uniform float vent = 0.10;
 uniform float lumiere = 1.0;
 uniform float ecorce = 0.5;
+uniform float lueur = 0.0; // part de la couleur gardée à l'ombre
 uniform float densite = 150.0; // points de l'image pour un mètre d'arbre
 // Les noms et le calcul du « fondu selon la distance » des matières de Godot : fondu_arbres.gd les règle.
 uniform float distance_fade_min_distance = 0.0;
@@ -36,5 +37,6 @@ void fragment() {
 	vec4 c = texture(image, UV);
 	if (c.a < coupe) { discard; }
 	ALBEDO = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, saturation) * ton;
+	EMISSION = ALBEDO * lueur;
 	ROUGHNESS = 1.0;
 }

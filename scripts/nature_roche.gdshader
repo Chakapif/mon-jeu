@@ -11,6 +11,7 @@ uniform float mousse = 1.0;
 uniform float saturation = 0.3;
 uniform float ech_detail = 0.7;
 uniform float moyenne = 0.15;
+uniform float lueur = 0.0; // part de la couleur gardée à l'ombre
 uniform float cote = 0.0;
 uniform vec3 travers = vec3(1.0, 0.0, 0.0); // perpendiculaire à la cassure, dans le modèle
 uniform vec3 cassure = vec3(0.16, 0.17, 0.18);
@@ -42,4 +43,5 @@ void fragment() {
 		ALBEDO = cassure * clamp(gd, 0.6, 1.4);
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(-cote * travers, 0.0)).xyz);
 	}
+	EMISSION = ALBEDO * lueur;
 }
