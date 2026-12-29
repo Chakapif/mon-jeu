@@ -7,9 +7,46 @@ extends "res://scripts/ennemi.gd"
 ## comme les dégâts sur les autres ennemis (chiffres_degats.gd). Sur Jeanzantest, où
 ## ce système est éteint, il montre ses chiffres lui-même.
 
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+
 const DUREE_CHIFFRE := 1.0
+## La secousse du mannequin de paille : de combien il penche (degrés), en combien de temps.
+const PENCHE := 9.0
+const DUREE_SECOUSSE := 0.7
 
 var ne_perd_jamais_de_vie := true  # lu par coup_donne.gd
+
+var _paille: Node3D
+var _secousse: Tween
+
+
+## Sur la carte d'essai, un mannequin de paille à la place du squelette, qui reste
+## dessous, caché : tout le reste (vie, cible, chiffres) ne voit pas la différence.
+func _ready() -> void:
+	super()
+	if not ObjetsRealistes.actif():
+		return
+	for ancien: Node3D in modele_racine.find_children("*", "VisualInstance3D", true, false):
+		ancien.visible = false
+	_paille = ObjetsRealistes.decor("mannequin")
+	modele_racine.add_child(_paille)
+
+
+# Il penche à l'opposé du héros, puis revient en se balançant : son poteau est planté.
+func _secouer() -> void:
+	var de := OutilsJoueur.plus_proche(get_tree().get_nodes_in_group("joueur"), global_position)
+	var loin := (global_position - de.global_position) * Vector3(1, 0, 1) if de != null else Vector3.FORWARD
+	var axe := (_paille.get_parent() as Node3D).global_basis.inverse() * Vector3.UP.cross(loin.normalized())
+	if _secousse != null:
+		_secousse.kill()
+	_secousse = create_tween()
+	_secousse.tween_method(_pencher.bind(axe.normalized()), 0.0, 1.0, DUREE_SECOUSSE)
+
+
+func _pencher(t: float, axe: Vector3) -> void:
+	var angle := deg_to_rad(PENCHE) * exp(-4.0 * t) * (1.0 - t) * sin(t * TAU * 2.0)
+	_paille.basis = Basis(axe, angle) if axe != Vector3.ZERO else Basis()
 
 
 func repoussable() -> bool:
@@ -19,6 +56,8 @@ func repoussable() -> bool:
 func subir_degats(montant: int) -> void:
 	if montant <= 0:
 		return
+	if _paille != null:
+		_secouer()
 	_jouer(anim_touche, true)
 	get_tree().create_timer(0.6).timeout.connect(_jouer.bind(anim_repos))
 	if Styles.actif() and not Catalogue.systeme_actif("chiffres_degats"):

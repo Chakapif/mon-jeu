@@ -89,6 +89,7 @@
 	"deux_qualites": false,
 	"caracteristiques": false,
 	"murs_cassables": false,
+	"objets_realistes": false,
 	"themes_interface": false,
 	"styles": false,
 	"ameliorations": false,

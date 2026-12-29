@@ -1,0 +1,45 @@
+{
+	"id": "objets_realistes",
+	"nom": "Objets, coffres et mannequins réalistes",
+	"description": "Tout ce qu'on ramasse et tout ce qu'on ouvre a un modèle réaliste : potions, bombes, pièces, outils, armures, bijoux, coffres, coffre personnel. Les trois mannequins du coin d'essai sont en paille et en toile, et penchent quand on les frappe. Un objet par terre est posé, plus jamais une icône qui flotte, et un reflet discret de la couleur de sa rareté passe dessus.",
+	"ou": "Coin d'essai : les trois mannequins et les coffres. Pour les objets : en jeter depuis le sac.",
+	"lieu": [
+		-11,
+		0.5,
+		-4
+	],
+	"comment": "Ouvrir le sac, glisser un objet dehors, le regarder de près puis de loin, de jour et de nuit. Frapper un mannequin. Ouvrir le coffre personnel.",
+	"trace": "\\[butin\\] (jeté|ramassé .*au sol)",
+	"reglages": [
+		{
+			"nom": "Le modèle de chaque objet, en main et par terre",
+			"fichier": "scripts/bdd/data/objets_realistes.json",
+			"cle": ""
+		},
+		{
+			"nom": "Le modèle du coffre de butin",
+			"fichier": "scripts/bdd/data/objets_realistes.json",
+			"cle": "decors.coffre"
+		},
+		{
+			"nom": "Le reflet de rareté : sa force (0 à 1)",
+			"fichier": "scripts/bdd/data/objets_realistes.json",
+			"cle": "reflet.force"
+		},
+		{
+			"nom": "Le temps entre deux éclats du reflet (s)",
+			"fichier": "scripts/bdd/data/objets_realistes.json",
+			"cle": "reflet.periode_s"
+		},
+		{
+			"nom": "Formes et matières des modèles (à refabriquer avec Blender)",
+			"fichier": "outils/objets/pieces.py",
+			"cle": ""
+		}
+	],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « objets_realistes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Rien d'autre : tailles, touches, butin et collisions ne changent pas.",
+	"noeud": "",
+	"systeme": "objets_realistes"
+}
