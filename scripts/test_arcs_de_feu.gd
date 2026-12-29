@@ -128,7 +128,8 @@ func _departs() -> Array[Vector3]:
 ## Le joueur court vers le lac dès la première annonce et s'arrête à "arret_a".
 func _course(depart: Vector3, vitesse: float, arret_a: float) -> Dictionary:
 	_attaques.annuler()
-	for arc in _attaques.arcs:
+	# Les flammes d'un piqué aussi : elles brûlent 8 s, et le coureur d'après y tomberait.
+	for arc in _attaques.arcs + _attaques.flaques:
 		arc.retirer()
 	_attaques.phase = 0
 	_attaques.attente = 0.0       # le cycle démarre : piqué, puis mur

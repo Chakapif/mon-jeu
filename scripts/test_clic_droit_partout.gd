@@ -172,6 +172,7 @@ func _tester_corps_voisins() -> void:
 		corps[i].subir_degats(100000)
 		SigneButin.retirer(corps[i])
 		corps[i].butin = EPEE.duplicate()
+		corps[i].second_butin = {}  # tiré au hasard : un corps vidé en montrerait un autre
 		corps[i]._marquer_butin(0.9)
 		corps[i].global_transform = Transform3D(Basis.IDENTITY, COUR + Vector3(1.2 * (i - 1), 0.0, 0.0))
 	await _devant(corps[1], 2.0, 0.4, 3.0)
@@ -205,13 +206,18 @@ func _tester_corps_voisins() -> void:
 			c.free()
 
 
-# Par Input : c'est de lui que le jeu apprend où est la souris, sans évènement.
+# Par Input : c'est de lui que le jeu apprend où est la souris, sans évènement. Sans
+# écran, un mouvement se perd parfois en route (la souris reste où elle était) : on le refait.
 func _placer_la_souris(point: Vector2) -> void:
-	var geste := InputEventMouseMotion.new()
-	geste.position = root.get_final_transform() * point
-	geste.global_position = geste.position
-	Input.parse_input_event(geste)
-	await _images()
+	for essai in 5:
+		var geste := InputEventMouseMotion.new()
+		geste.position = root.get_final_transform() * point
+		geste.global_position = geste.position
+		Input.parse_input_event(geste)
+		await _images()
+		if root.get_mouse_position().distance_to(point) < 1.0:
+			return
+	_verifier(false, "la souris du test arrive en %s" % point)
 
 
 func _avec_texte(corps: Array) -> Array:
