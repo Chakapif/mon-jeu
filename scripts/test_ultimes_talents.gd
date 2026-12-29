@@ -168,12 +168,19 @@ func _pendant_les_fleches() -> void:
 	_verifier(not _combat.lancer("tir_en_eventail") and not _combat.lancer("fleche_explosive"), "aucun autre tir")
 	_verifier(_combat.lancer("dash"), "il esquive")
 	await _secondes(0.6)
+	# L'esquive l'a éloigné et la caméra a tourné : l'ennemi n'est plus dans le cône.
+	vise.global_position = _joueur.global_position + _face_a_lui(9.0)
 	var avant := _recus(vise, "pluie_fleches_elfe")
 	_verifier(_combat.lancer("blocage"), "il pare")
 	await _secondes(1.0)
 	_verifier(_recus(vise, "pluie_fleches_elfe") > avant, "les flèches continuent")
 	_verifier(_recus(vise, "auto_attaque") == seuls, "l'arc ne tire pas en plus tout seul")
+	for i in 40:  # le bouclier levé arrête aussi l'étourdissement
+		if not _combat.bouclier_leve():
+			break
+		await _secondes(0.1)
 	Etourdissement.appliquer(_joueur, 1.0)
+	_verifier(Etourdissement.est_etourdi(_joueur) and _ultime() != "", "étourdi en pleine pluie")
 	await _secondes(0.5)
 	avant = _recus(vise, "pluie_fleches_elfe")
 	await _secondes(0.4)
