@@ -113,8 +113,8 @@ func _tester_alerte_arretee() -> void:
 	_verifier(vu >= 0.0 and _camp["sonneur"] == guetteur, "il voit le héros à 12 m et sonne")
 	var ici := guetteur.global_position
 	await _images(60)
-	_verifier(guetteur.danse() and guetteur.global_position.distance_to(ici) < 0.2 and guetteur.has_node("Onde"),
-		"il s'arrête, les bras levés, des cercles rouges au-dessus de lui")
+	_verifier(guetteur.danse() and guetteur.global_position.distance_to(ici) < 0.2 and guetteur.has_node("Souffle"),
+		"il s'arrête, les bras levés, son souffle au-dessus de lui")
 	_verifier(guetteur.lecteur.is_playing() and guetteur.lecteur.current_animation.ends_with(PointsTenus.GESTE_DU_COR),
 		"son geste se joue : %s" % guetteur.lecteur.current_animation)
 	guetteur.subir_degats(1)
@@ -233,6 +233,10 @@ func _tester_la_reprise() -> void:
 	await _images(150)
 	_verifier(not _camp["tenu"] and garde["retour_s"] == 0.0, "le héros tout près : personne ne revient sous ses yeux")
 	_aller(120.0, 0.0)
+	garde["coffre"] = false
+	await _images(90)
+	_verifier(not _camp["tenu"], "coffre encore plein : le camp reste pris, rien n'est perdu")
+	garde["coffre"] = true
 	await _images(90)
 	_verifier(_camp["tenu"] and _camp["coffre_3d"].etat == CoffreDeCamp.Etat.GARDE
 		and root.get_node("Sauvegarde").camps_pris.is_empty(), "parti, le camp est repris et le coffre refermé")

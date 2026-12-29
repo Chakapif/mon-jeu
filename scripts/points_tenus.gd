@@ -26,9 +26,15 @@ const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const DONNEES := "res://scripts/bdd/data/points_tenus.json"
 const GROUPE := &"points_tenus"
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
-const MODELES := "res://assets/quaternius/camp/%s.glb"
+const MODELES := "res://assets/objets/camp_%s.glb"  # outils/camp/camp_de_l_ouest.py
+const FLAMME := preload("res://scenes/effets/flamme_nord.tscn")
+const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
 const GESTE_DU_COR := "Cheer"
-const ECHELLE_FEU := 0.8
+# Ce qu'on voit d'un camp selon la distance, en mètres : la version simple, puis la fumée seule.
+const SIMPLE_A := 35.0
+const DISPARAIT_A := 150.0
+const DETAILS_A := 60.0  # le foyer et le coffre
+const FUMEE_A := 260.0
 const ROUGE := Color(1.0, 0.45, 0.35)
 const OR := Color("#e8c987")
 const CORPS_S := 20.0  # avant de retirer le corps d'un renfort
@@ -97,19 +103,28 @@ func _place(camp: Dictionary, x: float, z: float) -> Vector3:
 
 func _decorer(camp: Dictionary) -> void:
 	for fiche: Dictionary in camp["decor"]:
-		var corps := _corps(fiche["modele"], fiche["echelle"], fiche["bloc"])
+		var corps := _corps(fiche["modele"], fiche["bloc"])
 		corps.position = _place(camp, fiche["x"], fiche["z"])
 		corps.rotation_degrees.y = fiche["angle"]
-	var feu := _corps("feu_de_camp", ECHELLE_FEU, [1.4, 0.6, 1.4])
+	var feu := _corps("foyer", [1.7, 0.6, 1.7])
 	feu.position = _place(camp, camp["feu"][0], camp["feu"][1])
 	feu.add_child(_fumee())
+	for i in 2:
+		var flamme: Node3D = FLAMME.instantiate()
+		flamme.position = Vector3(0.12 - 0.24 * i, 0.30, 0.1 * i)
+		flamme.scale = Vector3.ONE * (1.5 - 0.3 * i)
+		_limiter(flamme, DETAILS_A)
+		feu.add_child(flamme)
 	var lueur := OmniLight3D.new()
 	lueur.light_color = Color(1.0, 0.55, 0.2)
 	lueur.omni_range = 9.0
+	lueur.distance_fade_enabled = true  # de loin, elle ne coûte plus rien
+	lueur.distance_fade_begin = 25.0
+	lueur.distance_fade_length = 15.0
 	lueur.position.y = 1.2
 	feu.add_child(lueur)
 	camp["feu_3d"] = feu
-	camp["banniere_3d"] = _corps("banniere", 1.25, [0.4, 3.0, 0.4])
+	camp["banniere_3d"] = _corps("banniere", [0.4, 3.0, 0.4])
 	camp["banniere_3d"].position = _place(camp, camp["banniere"][0], camp["banniere"][1])
 	var coffre: StaticBody3D = CoffreDeCamp.new()
 	coffre.reglages = reglages
@@ -117,16 +132,17 @@ func _decorer(camp: Dictionary) -> void:
 	coffre.rotation_degrees.y = camp["coffre"][2]
 	coffre.vide.connect(_sur_coffre_vide.bind(camp))
 	add_child(coffre)
+	_limiter(coffre, DETAILS_A)
 	camp["coffre_3d"] = coffre
 
 
-func _corps(modele: String, echelle: float, bloc: Array) -> StaticBody3D:
+func _corps(modele: String, bloc: Array) -> StaticBody3D:
 	var corps := StaticBody3D.new()
 	corps.collision_layer = Calques.DECOR
 	corps.collision_mask = 0
 	var vue: Node3D = load(MODELES % modele).instantiate()
-	vue.scale = Vector3.ONE * echelle
 	corps.add_child(vue)
+	_alleger(vue)
 	var forme := CollisionShape3D.new()
 	forme.shape = BoxShape3D.new()
 	forme.shape.size = Vector3(bloc[0], bloc[1], bloc[2])
@@ -136,6 +152,23 @@ func _corps(modele: String, echelle: float, bloc: Array) -> StaticBody3D:
 	return corps
 
 
+# De loin, une maille « X » laisse la place à « X_loin » si elle en a une ; plus loin encore, plus rien.
+static func _alleger(vue: Node3D) -> void:
+	for maille: MeshInstance3D in vue.find_children("*", "MeshInstance3D", true, false):
+		var simple := maille.get_parent().get_node_or_null(String(maille.name) + "_loin") as MeshInstance3D
+		if String(maille.name).ends_with("_loin"):
+			maille.visibility_range_begin = SIMPLE_A
+			maille.visibility_range_end = DISPARAIT_A
+			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			maille.visibility_range_end = SIMPLE_A if simple != null else DETAILS_A
+
+
+static func _limiter(noeud: Node, distance: float) -> void:
+	for vue: GeometryInstance3D in noeud.find_children("*", "GeometryInstance3D", true, false):
+		vue.visibility_range_end = distance
+
+
 # Celle du corps lui-même, pas celles que son modèle apporterait.
 static func _forme(corps: Node) -> CollisionShape3D:
 	return corps.find_children("*", "CollisionShape3D", false, false)[0]
@@ -143,20 +176,16 @@ static func _forme(corps: Node) -> CollisionShape3D:
 
 # Une colonne qui se voit de toute la plaine.
 func _fumee() -> CPUParticles3D:
-	var bouffee := SphereMesh.new()
-	bouffee.radius = 0.8
-	bouffee.height = 1.6
-	bouffee.radial_segments = 8
-	bouffee.rings = 4
-	var matiere := StandardMaterial3D.new()
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.vertex_color_use_as_albedo = true
-	bouffee.material = matiere
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * 2.0
+	bouffee.material = _matiere_de_fumee()
 	var fumee := CPUParticles3D.new()
 	fumee.name = "Fumee"
 	fumee.mesh = bouffee
-	fumee.amount = 26
+	fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fumee.visibility_range_end = FUMEE_A
+	fumee.angle_max = 360.0
+	fumee.amount = 14
 	fumee.lifetime = 9.0
 	fumee.preprocess = 9.0
 	fumee.position.y = 1.5
@@ -177,6 +206,17 @@ func _fumee() -> CPUParticles3D:
 	teinte.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
 	fumee.color_ramp = teinte
 	return fumee
+
+
+static func _matiere_de_fumee() -> StandardMaterial3D:
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_texture = FUMEE
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.vertex_color_use_as_albedo = true
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_keep_scale = true
+	return matiere
 
 
 func _sol(point: Vector3) -> float:
@@ -253,7 +293,7 @@ func _guetter(camp: Dictionary) -> void:
 			camp["sonneur"] = ennemi
 			camp["cor"] = 0.0
 			ennemi.signaler(GESTE_DU_COR)
-			ennemi.add_child(_onde())
+			ennemi.add_child(_souffle())
 			_message("Un guetteur sonne l'alerte ! Frappe-le avant la fin", ROUGE)
 			_noter(camp, "le guetteur sonne l'alerte")
 			return
@@ -300,35 +340,42 @@ func _finir_le_geste(camp: Dictionary) -> void:
 	if is_instance_valid(camp["sonneur"]):
 		camp["sonneur"].set_meta("a_sonne", true)  # une seule fois par combat
 		camp["sonneur"].signaler("")
-		if camp["sonneur"].has_node("Onde"):
-			camp["sonneur"].get_node("Onde").queue_free()
+		if camp["sonneur"].has_node("Souffle"):
+			camp["sonneur"].get_node("Souffle").queue_free()
 	camp["sonneur"] = null
 	camp["cor"] = -1.0
 
 
-# Des cercles qui s'élargissent autour du guetteur : le signal se voit sans le son.
-func _onde() -> Node3D:
-	var onde := Node3D.new()
-	onde.name = "Onde"
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = ROUGE
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for i in 3:
-		var cercle := MeshInstance3D.new()
-		cercle.mesh = TorusMesh.new()
-		cercle.mesh.inner_radius = 0.92
-		cercle.mesh.outer_radius = 1.0
-		cercle.material_override = matiere
-		cercle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cercle.position.y = 2.3
-		cercle.scale = Vector3.ONE * 0.1
-		onde.add_child(cercle)
-		var elan := cercle.create_tween().set_loops()
-		elan.tween_interval(0.01 + i * 0.33)
-		elan.tween_property(cercle, "scale", Vector3.ONE * 3.2, 1.0).from(Vector3.ONE * 0.1)
-		elan.tween_interval(0.66 - i * 0.33 + 0.01)
-	return onde
+# Son souffle monte au-dessus de lui : le signal se voit sans le son.
+func _souffle() -> CPUParticles3D:
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * 0.5
+	bouffee.material = _matiere_de_fumee()
+	var souffle := CPUParticles3D.new()
+	souffle.name = "Souffle"
+	souffle.mesh = bouffee
+	souffle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	souffle.amount = 14
+	souffle.lifetime = 0.9
+	souffle.position = Vector3(0.0, 2.1, 0.2)
+	souffle.direction = Vector3(0.0, 1.0, 0.35)
+	souffle.spread = 16.0
+	souffle.gravity = Vector3.ZERO
+	souffle.initial_velocity_min = 2.4
+	souffle.initial_velocity_max = 3.4
+	souffle.damping_min = 1.0
+	souffle.damping_max = 2.0
+	souffle.angle_max = 360.0
+	var taille := Curve.new()
+	taille.max_value = 2.5
+	taille.add_point(Vector2(0.0, 0.4))
+	taille.add_point(Vector2(1.0, 2.5))
+	souffle.scale_amount_curve = taille
+	var teinte := Gradient.new()
+	teinte.colors = PackedColorArray([Color(0.9, 0.9, 0.88, 0.0), Color(0.88, 0.88, 0.86, 0.7), Color(0.8, 0.8, 0.8, 0.0)])
+	teinte.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
+	souffle.color_ramp = teinte
+	return souffle
 
 
 # Du côté opposé au héros : ils n'arrivent pas dans son dos.
@@ -433,10 +480,11 @@ func _sur_coffre_vide(camp: Dictionary) -> void:
 	_sauvegarde.demander_sauvegarde()
 
 
+# Tant que son coffre attend, un camp pris le reste : partir ne fait rien perdre.
 func _attendre_la_reprise(camp: Dictionary) -> void:
 	var garde: Dictionary = _sauvegarde.camps_pris.get(camp["id"], {})
 	garde["retour_s"] = maxf(float(garde.get("retour_s", 0.0)) - 1.0, 0.0)
-	if garde["retour_s"] > 0.0 or Bulle.distance_a_plat(_heros_ou(camp), camp["centre_3d"]) < float(reglages["retour_a_m"]):
+	if garde["retour_s"] > 0.0 or not garde.get("coffre", false) or Bulle.distance_a_plat(_heros_ou(camp), camp["centre_3d"]) < float(reglages["retour_a_m"]):
 		return
 	_sauvegarde.camps_pris.erase(camp["id"])
 	camp["tenu"] = true
