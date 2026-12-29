@@ -6,12 +6,13 @@ extends Node3D
 ## l'enchaînement et ne dessine rien lui-même :
 ##
 ##   DUEL          on se bat jusqu'à la barrière suivante (80, 60, 40, 20, 0 %)
-##   BARRIERE      il incante, chrono de 3 minutes ; un portail de couleur s'ouvre
+##   BARRIERE      il incante, chrono de 3 minutes ; l'arche d'un esprit s'allume
 ##   PLATEFORME    le miniboss, puis l'autel (l'élément et son bonus)
 ##   RETOUR        l'élément se pose, la barrière jaunit et éclate : parer
 ##   A_TERRE       10 s pour frapper librement, puis DUEL
-##   DERNIER_DUEL  les cinq posés, il est mortel : l'examen de 10 s
-##   FIN           ses fantômes l'emportent, on choisit une arme
+##   DERNIER_DUEL  les cinq posés, 1 % de vie : 10 s à l'y garder, sinon il explose
+##   FIN           les cinq esprits le font exploser, le Néant avec lui ; on se retrouve
+##                 devant le portail, avec le coffre du Néant et ses six armes
 ##
 ## Chrono fini : un élément posé, au hasard, est détruit et il regagne un cinquième
 ## de vie ; sans élément, on meurt. Le compte est dans regles_combat.gd, les nombres
@@ -39,17 +40,19 @@ const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
 const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const PlateformeSimple := preload("res://scripts/boss_final/ossature/plateforme_simple.gd")
 const SorcierSimple := preload("res://scripts/boss_final/ossature/sorcier_simple.gd")
-const ChoixArme := preload("res://scripts/boss_final/ossature/choix_arme.gd")
+const MortDuSorcier := preload("res://scripts/boss_final/ossature/mort_du_sorcier.gd")
+const CoffreDuNeant := preload("res://scripts/boss_final/ossature/coffre_du_neant.gd")
 const ArmeNeant := preload("res://scripts/boss_final/ossature/arme_neant.gd")
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
-const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
 const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const CLE_VAGUES := &"boss_final"
+const CLE_ARMES := "armes_du_neant"  # dans le « compte » de la sauvegarde
+const COFFRE_D_ESSAI_M := 60.0       # parti plus loin que ça, il disparaît
 
 var etape := Etape.DEHORS
 var regles := Regles.new()
@@ -67,21 +70,22 @@ var barriere: Barriere
 var fantomes: Fantomes
 var bonus: Bonus
 var punitions: Punitions
-var examen: ExamenDegats
 var plateforme: PlateformeElement
-var passage: Passage          # le portail de couleur, sur la dalle
+var passage: Passage          # celui qui mène à l'esprit suivant : son arche, sur la dalle
 var essai: EssaiMJ
+var coffre: CoffreDuNeant     # la récompense, sur l'île
 ## Où l'on revient, sur l'île.
 var sortie: Transform3D
 
 var _reglages: Dictionary = ReglagesBossFinal.lire("ossature")
 var _temps := 0.0        # ce qui reste de l'étape en cours, si elle a une durée
 var _tour := 0           # change à chaque étape : une attente dépassée ne fait rien
+var _soin := 0.0         # ce qu'il reprend par seconde pendant le dernier assaut
+var _soin_du := 0.0      # le reste, moins d'un point de vie
 var _surveille := 0.0
 var _rappel := 0.0
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
 var _panneau := ""       # ce que le portail dit au joueur tout proche
-var _armes: Array = []
 
 
 func _init() -> void:
@@ -118,9 +122,7 @@ func _surveiller_le_portail() -> void:
 	var iles := get_tree().get_first_node_in_group("iles_volantes") as Node3D
 	var victoire: bool = evenement != null and evenement.victoire()
 	_deja_gagne = _deja_gagne and victoire
-	# Construites ne suffit pas : cachées par l'évènement, elles n'ont pas de sol.
-	var voulu: bool = victoire and not _deja_gagne and iles != null and iles.presentes \
-		and iles.is_visible_in_tree() and iles.can_process()
+	var voulu: bool = victoire and not _deja_gagne and _iles_la(iles)
 	if voulu and portail == null:
 		var fiche: Dictionary = _reglages["portail"]
 		portail = Passage.new()
@@ -140,6 +142,11 @@ func _surveiller_le_portail() -> void:
 	if portail != null and not en_cours():
 		portail.verrouille = not _assez_fort()
 		_prevenir_au_portail()
+
+
+# Construites ne suffit pas : cachées par l'évènement, elles n'ont pas de sol.
+static func _iles_la(iles: Node3D) -> bool:
+	return iles != null and iles.presentes and iles.is_visible_in_tree() and iles.can_process()
 
 
 func _assez_fort() -> bool:
@@ -237,10 +244,6 @@ func _preparer() -> void:
 	fantomes.joueurs = joueurs
 	fantomes.mannequins = mannequins
 	dalle.add_child(fantomes)
-	examen = ExamenDegats.new()
-	examen.fini.connect(_sur_examen)
-	examen.seuil_atteint.connect(examen.fermer)
-	dalle.add_child(examen)
 	if not mannequins and ResourceLoader.exists(SCENE_SORCIER):
 		sorcier = (load(SCENE_SORCIER) as PackedScene).instantiate()
 	else:
@@ -272,7 +275,7 @@ func _demonter(ramener := true) -> void:
 	_rendre_le_ciel()
 	chrono_arrete = false
 	passage = null
-	_armes.clear()
+	_proteger(false)
 	dalle.queue_free()
 	dalle = null
 	sorcier = null
@@ -313,27 +316,44 @@ func _dresser_la_barriere() -> void:
 func _barrer() -> void:
 	sorcier.touchable = false
 	sorcier.incanter()
+	barriere.global_position = sorcier.global_position  # au milieu, ou à côté du trou qui y est
 	fantomes.activer(false)
 	barriere.dresser(regles.taille())
 
 
+# L'arche de l'esprit suivant s'allume. Le mannequin n'en a pas : un simple portail s'ouvre.
 func _ouvrir_le_passage() -> void:
 	_fermer_le_passage()
 	var element := regles.suivant()
+	if "arches" in sorcier:
+		passage = sorcier.arches.allumer(element)
+		if not passage.traverse.is_connected(_sur_passage):
+			passage.traverse.connect(_sur_passage)
+		for joueur in joueurs.filter(OutilsJoueur.vivant):
+			sorcier.noter("arche %s allumée, %s" % [element, sorcier.arches.acces(element, joueur.global_position)])
+		return
 	passage = Passage.new()
 	passage.name = "Passage"
 	passage.couleur = Color(_reglages["couleurs"][element])
 	dalle.add_child(passage)
 	var lieu := dalle.lieu(element)
 	passage.global_transform = Transform3D(Basis.looking_at(lieu - dalle.global_position), lieu)
-	passage.traverse.connect(func(_joueur: Node3D) -> void: _aller_a_la_plateforme.call_deferred())
+	passage.traverse.connect(_sur_passage)
 	passage.ouvrir()
 
 
+func _sur_passage(_joueur: Node3D) -> void:
+	_aller_a_la_plateforme.call_deferred()
+
+
 func _fermer_le_passage() -> void:
-	if passage != null:
+	if passage == null:
+		return
+	if "arches" in sorcier:
+		sorcier.arches.eteindre()  # elle reste là, éteinte
+	else:
 		passage.queue_free()
-		passage = null
+	passage = null
 
 
 func _aller_a_la_plateforme() -> void:
@@ -452,125 +472,178 @@ func _chrono_fini() -> void:
 	_ouvrir_le_passage()
 
 
-# --- Le dernier duel et la fin --------------------------------------------------
+# --- Le dernier assaut et la fin --------------------------------------------------
 
+# Il est à 1 % et se soigne sans arrêt : chaque coup l'y ramène, jamais plus bas. S'il
+# remonte trop, ou s'il n'y est pas à la fin, il explose.
 func _dernier_duel() -> void:
 	_passer_a(Etape.DERNIER_DUEL)
+	var fiche: Dictionary = _reglages["assaut"]
+	_temps = float(fiche["duree_s"])
+	# Autant qu'il faut de dégâts pour réussir un examen de cette durée.
+	_soin = ExamenDegats.seuil_pour(self, _temps, ReglagesBossFinal.SORCIER) / _temps * float(fiche["soin"])
+	_soin_du = 0.0
+	sorcier.plancher = _pv(float(fiche["garde_a"]))
+	sorcier.barre_pleine = _pv(float(fiche["explose_a"]))
+	get_node("/root/Debug").annoncer_soin(sorcier.personnage, "dernier assaut")
+	sorcier.personnage.definir_pv(sorcier.plancher)
 	sorcier.touchable = true
-	sorcier.sans_perte = true
+	sorcier.menacer(0.0)
 	sorcier.se_battre()
 	fantomes.activer(true)
-	examen.ouvrir(sorcier, float(_reglages["combat"]["duel_s"]), ReglagesBossFinal.SORCIER)
 
 
-func _sur_examen(reussi: bool) -> void:
-	if etape != Etape.DERNIER_DUEL:
-		return
-	Punitions.noter("dernier duel " + ("réussi" if reussi else "raté"))
-	if reussi:
-		_finir.call_deferred()
-		return
-	var tour := _tour
-	await _attendre(float(_reglages["combat"]["duel_repit_s"]))
-	if tour != _tour:
-		return
-	# Comme sur les plateformes, ce qui est fait reste fait.
-	var deja := examen.infliges
-	examen.ouvrir(sorcier, float(_reglages["combat"]["duel_s"]), ReglagesBossFinal.SORCIER)
-	examen.infliges = deja
+func _tenir_l_assaut(delta: float) -> void:
+	_temps -= delta
+	_soin_du += _soin * delta
+	var points := int(_soin_du)
+	_soin_du -= points
+	get_node("/root/Debug").annoncer_soin(sorcier.personnage, "dernier assaut")
+	sorcier.personnage.modifier_pv(points)
+	var avance := inverse_lerp(sorcier.plancher, sorcier.barre_pleine, sorcier.personnage.obtenir_pv())
+	sorcier.menacer(clampf(avance, 0.0, 1.0))
+	if avance >= 1.0:
+		_exploser_pour_de_bon("il est remonté trop haut")
+	elif _temps <= 0.0 and avance > float(_reglages["assaut"]["tenu_a"]):
+		_exploser_pour_de_bon("il n'était pas à 1 % à la fin")
+	elif _temps <= 0.0:
+		Punitions.noter("dernier assaut tenu")
+		_finir()
 
 
-# Chaque esprit appelle son miniboss : les fantômes quittent le Sorcier un par un, il
-# rapetisse, puis ils l'emportent.
-func _finir() -> void:
-	_passer_a(Etape.FIN)
+# Rien ne pare cette explosion. Qui ne peut pas mourir (essai) recommence l'assaut.
+func _exploser_pour_de_bon(pourquoi: String) -> void:
+	Punitions.noter("dernier assaut perdu : %s (%.1f %% de vie)" % [pourquoi, 100.0 * _part_de_vie()])
+	_passer_a(Etape.BARRIERE)
+	chrono = INF
 	var tour := _tour
 	sorcier.touchable = false
 	sorcier.cesser()
-	sorcier.jouer("RecieveHit")
+	sorcier.menacer(-1.0)
+	fantomes.activer(false)
+	barriere.eclater(float(_reglages["dalle"]["diametre"]) / 2.0)
 	for joueur in _vivants():
-		joueur.get_node("Ciblage").perdre()  # sa barre de vie ne reste pas, vide, pendant que les fantômes l'emportent
+		Punitions.annoncer(sorcier, "explosion du dernier assaut")
+		OutilsJoueur.combat(joueur).tuer(true)
+	await _attendre(float(_reglages["assaut"]["repit_s"]))
+	if tour == _tour and not _vivants().is_empty():
+		_dernier_duel()
+
+
+func _part_de_vie() -> float:
+	return float(sorcier.personnage.obtenir_pv()) / sorcier.personnage.obtenir_pv_max()
+
+
+# Tenu : les cinq esprits le font exploser, et le Néant avec lui (mort_du_sorcier.gd).
+# L'arme est due dès maintenant : quitter le jeu pendant la scène ne la perd pas.
+func _finir() -> void:
+	_passer_a(Etape.FIN)
+	sorcier.menacer(-1.0)
+	sorcier.touchable = false
+	sorcier.cesser()
+	for joueur in _vivants():
+		joueur.get_node("Ciblage").perdre()  # sa barre de vie, vide, ne reste pas à l'écran
 	fantomes.activer(false)
 	punitions.tout_lever()
-	var pas := float(_reglages["combat"]["depart_fantome_s"])
-	var vers := _regard_vers_le_sorcier()
-	for i in range(regles.poses.size() - 1, -1, -1):
-		punitions.voix.dire(regles.poses[i], "appel", 1)
-		var fantome := fantomes.de(regles.poses[i])
-		fantome.se_montrer()
-		var vol := fantome.create_tween()
-		vol.tween_property(fantome, "global_position", sorcier.global_position + place_en_cercle(
-			i, regles.poses.size(), vers, float(_reglages["combat"]["cercle_m"]),
-			deg_to_rad(float(_reglages["combat"]["cercle_penche_deg"]))), pas)
-		sorcier.grandir(float(_reglages["sorcier"]["taille"]) * pow(float(_reglages["sorcier"]["grandit"]), i), pas)
-		await _attendre(pas)
-		if tour != _tour:
-			return
-	var emporte := float(_reglages["combat"]["emporte_s"])
-	var envol := sorcier.create_tween().set_parallel()
-	envol.tween_property(sorcier, "global_position:y", sorcier.global_position.y + 60.0, emporte).set_ease(Tween.EASE_IN)
-	envol.tween_property(fantomes, "position:y", 60.0, emporte).set_ease(Tween.EASE_IN)
-	await _attendre(emporte)
-	if tour != _tour:
-		return
-	fantomes.tout_retirer()
-	sorcier.sans_perte = false
-	sorcier.plancher = 0
-	sorcier.touchable = true
-	sorcier.subir_degats(sorcier.personnage.obtenir_pv())  # sa mort compte comme une autre
-	sorcier.visible = false
-	bonus.tout_retirer()
-	_presenter_les_armes()
-
-
-# Du joueur le plus proche vers le Sorcier, à plat.
-func _regard_vers_le_sorcier() -> Vector3:
-	var joueur := OutilsJoueur.plus_proche(joueurs, sorcier.global_position)
-	var vers := Vector3.ZERO if joueur == null else (sorcier.global_position - joueur.global_position).slide(Vector3.UP)
-	return vers.normalized() if vers.length() > 0.5 else Vector3.FORWARD
-
-
-## La place du fantôme [param rang] sur [param combien], autour du Sorcier. Le cercle est
-## penché vers celui qui regarde dans la direction [param vers] : le fond est plus haut.
-## Un demi-pas de décalage : personne n'est juste derrière le Sorcier.
-static func place_en_cercle(rang: int, combien: int, vers: Vector3, rayon: float, penche: float) -> Vector3:
-	var angle := TAU * (rang + 0.5) / combien
-	var fond := vers * cos(penche) + Vector3.UP * sin(penche)
-	return Vector3.UP * (1.0 + rayon * sin(penche)) \
-		+ (fond * cos(angle) + vers.cross(Vector3.UP) * sin(angle)) * rayon
-
-
-func _presenter_les_armes() -> void:
-	var fiche: Dictionary = _reglages["recompense"]
-	var ids: Array = fiche["armes"]
-	for i in ids.size():
-		var socle := ChoixArme.new()
-		socle.objet = ids[i]
-		socle.couleur = Dalle.VIOLET
-		dalle.add_child(socle)
-		socle.position = Vector3.BACK.rotated(Vector3.UP, TAU * i / ids.size()) * float(fiche["rayon"])
-		socle.touche.connect(_prendre.bind(socle))
-		socle.ouvrir()
-		_armes.append(socle)
-
-
-func _prendre(joueur: Node3D, socle: ChoixArme) -> void:
-	var donnees := get_node("/root/Joueur")
-	var cle := Butin.au_niveau(donnees, socle.objet, _reglages["recompense"]["rarete"])
-	if not donnees.inventaire.ramasser(cle):
-		joueur.get_node("Ciblage").message("Sac plein")
-		socle.ouvrir()
-		Punitions.noter("arme refusée, sac plein : " + cle)
-		return
-	Punitions.noter("arme choisie : " + cle)
-	for autre: ChoixArme in _armes:
-		autre.queue_free()
-	_armes.clear()
-	_deja_gagne = not essai.en_essai
-	_demonter.call_deferred()
-	termine.emit(true)
+	_proteger(true)
 	if not essai.en_essai:
-		get_node("/root/Sauvegarde").demander_sauvegarde.call_deferred()
+		_devoir_des_armes(1)
+	var scene := MortDuSorcier.new(self)
+	add_child(scene)
+	if not await scene.jouer():
+		return
+	# L'écran est blanc : on change de monde.
+	var pour_de_vrai := not essai.en_essai
+	_deja_gagne = pour_de_vrai
+	_demonter()
+	_briser_le_portail()
+	_mener_au_coffre(not pour_de_vrai)
+	scene.eclaircir()
+	termine.emit(true)
+	if pour_de_vrai:
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+# Pendant la scène, rien ne peut lui enlever de vie.
+func _proteger(oui: bool) -> void:
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	personnage.plancher_pv = personnage.obtenir_pv() if oui else (EssaiMJ.PLANCHER if essai.en_essai else 0)
+
+
+# Il éclate derrière le joueur. S'il devait se rouvrir, ce serait un autre.
+func _briser_le_portail() -> void:
+	if portail == null or essai.en_essai or not _deja_gagne:
+		return
+	var brise := portail
+	portail = null
+	brise.name = "PortailBrise"
+	brise.briser(float(_reglages["fin"]["portail_s"]))
+
+
+# --- Le coffre du Néant -----------------------------------------------------------
+
+# Combien d'armes sont dues. Gardé dans le « compte » : ni la mort ni un redémarrage ne
+# les effacent.
+func _armes_dues() -> int:
+	return int(get_node("/root/Sauvegarde").compte.get(CLE_ARMES, 0))
+
+
+func _devoir_des_armes(de_plus: int) -> void:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	sauvegarde.compte[CLE_ARMES] = maxi(_armes_dues() + de_plus, 0)
+	if sauvegarde.compte[CLE_ARMES] == 0:
+		sauvegarde.compte.erase(CLE_ARMES)
+	sauvegarde.demander_sauvegarde()
+
+
+# Devant le portail noir, tant qu'une arme est due et que les îles sont là.
+func _surveiller_le_coffre() -> void:
+	if en_cours():
+		return
+	if is_instance_valid(coffre) and coffre.factice:
+		if not get_tree().get_nodes_in_group("joueur").any(func(joueur: Node3D) -> bool:
+				return joueur.global_position.distance_to(coffre.global_position) < COFFRE_D_ESSAI_M):
+			_retirer_le_coffre()
+		return
+	var iles := get_tree().get_first_node_in_group("iles_volantes") as Node3D
+	var voulu := _armes_dues() > 0 and _iles_la(iles)
+	if voulu and not is_instance_valid(coffre):
+		_poser_le_coffre(Place.du_coffre(iles, Place.trouver(iles)), false)
+	elif not voulu and is_instance_valid(coffre):
+		_retirer_le_coffre()
+
+
+# Le combat gagné : le coffre est au sommet de l'île la plus haute, et le joueur devant lui.
+# Sans les îles : à ses pieds pour un essai ; pour de vrai, l'arme attend qu'elles reviennent.
+func _mener_au_coffre(factice: bool) -> void:
+	_retirer_le_coffre()  # peut-être celui d'un essai d'avant
+	var iles := get_tree().get_first_node_in_group("iles_volantes") as Node3D
+	if _iles_la(iles):
+		_poser_le_coffre(Place.du_coffre(iles, Place.trouver(iles)), factice)
+		for joueur in get_tree().get_nodes_in_group("joueur").filter(OutilsJoueur.vivant):
+			OutilsJoueur.poser(joueur, Place.face_au_coffre(coffre))
+	elif factice:
+		_poser_le_coffre(Place.devant(get_tree().get_first_node_in_group("joueur")), true)
+
+
+func _poser_le_coffre(place: Transform3D, factice: bool) -> void:
+	coffre = CoffreDuNeant.new()
+	coffre.factice = factice
+	add_child(coffre)
+	coffre.global_transform = place
+	coffre.vide.connect(_sur_coffre_vide.bind(factice))
+
+
+func _sur_coffre_vide(factice: bool) -> void:
+	coffre = null  # il s'efface tout seul
+	if not factice:
+		_devoir_des_armes(-1)
+
+
+func _retirer_le_coffre() -> void:
+	if is_instance_valid(coffre):
+		coffre.queue_free()
+	coffre = null
 
 
 # --- Mort et chute --------------------------------------------------------------
@@ -585,7 +658,6 @@ func _sur_pv(pv: int, _pv_max: int) -> void:
 	sorcier.touchable = false
 	sorcier.cesser()
 	fantomes.activer(false)
-	examen.annuler()
 	punitions.tout_lever()
 	if plateforme != null:
 		plateforme.arreter()
@@ -602,11 +674,13 @@ func _surveiller_les_chutes() -> void:
 			if joueur.global_position.y < plateforme.global_position.y - float(_reglages["filet"]):
 				OutilsJoueur.poser(joueur, plateforme.arrivee())
 		elif dalle.tombe(joueur.global_position):
-			if "air" in regles.poses:
+			if etape == Etape.FIN:  # la scène ne punit plus personne
+				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
+			elif "air" in regles.poses:
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
 				punitions.appliquer(joueur, "air", "bord", "neant")
 			else:
-				Punitions.annoncer("neant", "chute mortelle")
+				Punitions.annoncer("neant", sorcier.nom_de_la_chute(joueur))
 				OutilsJoueur.combat(joueur).tuer(true)
 		elif joueur.global_position.distance_to(ici) > float(_reglages["lieu"]["nuit_rayon"]):
 			OutilsJoueur.poser(joueur, dalle.arrivee())
@@ -669,7 +743,7 @@ func _recommencer_a_neuf(poses: Array) -> void:
 		_retirer_la_plateforme()
 		bonus.tout_retirer()
 		passage = null
-		_armes.clear()
+		_proteger(false)
 		dalle.free()
 	regles.poses = poses
 	_preparer()
@@ -688,6 +762,7 @@ func _physics_process(delta: float) -> void:
 	if _surveille <= 0.0:
 		_surveille = 0.5
 		_surveiller_le_portail()
+		_surveiller_le_coffre()
 		_tenir_la_marque()
 		_dire_la_mort_en_quittant()
 	if not en_cours():
@@ -697,6 +772,8 @@ func _physics_process(delta: float) -> void:
 			_temps -= delta
 			if _temps <= 0.0:
 				_duel()
+		Etape.DERNIER_DUEL:
+			_tenir_l_assaut(delta)
 		Etape.BARRIERE, Etape.PLATEFORME:
 			if not chrono_arrete:
 				chrono -= delta
@@ -750,7 +827,7 @@ func _cacher_les_cartes(oui: bool) -> void:
 func _mettre_a_jour() -> void:
 	punitions.acquis = regles.poses.duplicate()
 	sorcier.elements = regles.poses
-	# À 0 %, il reste un point : seul le dernier duel le tue.
+	# À 0 %, il reste un point : seul le dernier assaut le tue.
 	sorcier.plancher = maxi(_pv(regles.fin()), 1)
 
 

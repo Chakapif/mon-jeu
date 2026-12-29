@@ -70,6 +70,17 @@ func tenir_le_geste() -> void:
 		_animations.pause()
 
 
+## Commence ce geste et s'arrête net à [param part] de sa durée.
+func figer(nom: String, part: float) -> void:
+	jouer(nom)
+	if _animations == null or _animations.current_animation == "":
+		return
+	var geste := _animations.current_animation
+	await get_tree().create_timer(_animations.current_animation_length * part, false).timeout
+	if _animations.current_animation == geste:
+		_animations.pause()
+
+
 func incanter() -> void:
 	jouer("Spell1")
 	# L'éclair part de son bâton levé vers le ciel.

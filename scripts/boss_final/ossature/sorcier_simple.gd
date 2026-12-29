@@ -41,7 +41,7 @@ func _annoncer() -> void:
 	EffetsDanger.disque(repere, taille * 1.5 if _jaune else float(_reglages["rouge_rayon"]),
 		JAUNE if _jaune else ROUGE)
 	_annonce = repere
-	jouer("Spell2" if _jaune else "Staff_Attack")
+	jouer("grand_sort" if _jaune else "frappe")
 
 
 func _frapper() -> void:

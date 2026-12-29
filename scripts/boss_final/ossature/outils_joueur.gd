@@ -30,6 +30,16 @@ static func combat(joueur: Node) -> Node:
 	return joueur.get_node("CombatJoueur")
 
 
+## Ce que le dash de ce joueur gagne sur la course, en mètres, s'il est prêt dans ces
+## [param secondes] ; 0 sinon.
+static func elan_du_dash(joueur: Node, secondes: float) -> float:
+	var fiche: Dictionary = joueur.get_node("/root/Joueur").capacite("dash")
+	if combat(joueur).recharge_restante("dash") > secondes - float(fiche["duree"]) \
+			or joueur.get_node("/root/Joueur").personnage.obtenir_mana() < int(fiche["cout_mana"]):
+		return 0.0
+	return maxf(0.0, float(fiche["distance"]) - joueur.vitesse * float(fiche["duree"]))
+
+
 static func vivant(joueur) -> bool:
 	return is_instance_valid(joueur) and joueur.is_inside_tree() and combat(joueur).est_vivant()
 

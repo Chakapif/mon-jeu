@@ -56,7 +56,7 @@ static func _pourquoi(cible: Node3D, pv: int) -> String:
 		return MANNEQUIN
 	if cible.get("touchable") == false:
 		return HORS_D_ATTEINTE
-	if cible.get("sans_perte") == true or cible.get("plancher") != null and cible.plancher >= pv:
+	if cible.get("plancher") != null and cible.plancher >= pv:
 		return PALIER
 	return INTOUCHABLE
 

@@ -81,7 +81,7 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 	# du jeu : l'esprit ne sauve pas. Ni armure ni bouclier : c'est un prix, pas un
 	# coup. Un bijou de vie ne l'augmente pas.
 	var personnage: Personnage = get_node("/root/Joueur").personnage
-	annoncer(qui, esprit + "/" + erreur)
+	annoncer(qui, nom_de(esprit, erreur))
 	combat.stats.blesser(ceili(personnage.pv_max_sans_equipement() * float(fiche["part_vie"])))
 	noter("punition %s %s/%s, vie %d" % ["majeure" if majeure else "mineure", esprit, erreur, personnage.obtenir_pv()])
 	if not combat.est_vivant():
@@ -92,6 +92,12 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 		Etourdissement.appliquer(joueur, float(fiche["etourdi_s"]))
 	commencee.emit(joueur, esprit, erreur, majeure)
 	return true
+
+
+## Le nom que lit le joueur, sinon « esprit/erreur ».
+static func nom_de(esprit: String, erreur: String) -> String:
+	var cle := esprit + "/" + erreur
+	return ReglagesBossFinal.lire("commun")["noms"].get(cle, cle)
 
 
 ## Donne son nom à un coup dans le journal de combat, sinon « origine inconnue ».

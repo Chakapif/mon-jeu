@@ -69,6 +69,10 @@ func _ecouter_le_journal() -> void:
 	root.get_node("Debug")._modules["log"] = _journal
 
 
+func _au_journal(texte: String) -> bool:
+	return _journal.lignes.any(func(ligne: String) -> bool: return texte in ligne)
+
+
 # Les phrases prévues depuis _ecouter_le_journal() : « air/chute_1 ».
 func _fin_d_ecoute() -> Array:
 	root.get_node("Debug")._modules["log"] = _vrai_journal
@@ -130,7 +134,7 @@ func _regles() -> void:
 		regles.poser(element)
 	tailles.append(snappedf(regles.taille(), 0.01))
 	_verifier(debuts == [100, 80, 60, 40, 20] and fins == [80, 60, 40, 20, 0], "barrières à %s %%" % [fins])
-	_verifier(tailles == [2.0, 3.0, 4.5, 6.75, 10.13, 15.19], "taille : %s m" % [tailles])
+	_verifier(tailles == [2.0, 2.76, 3.81, 5.25, 7.25, 10.0], "taille : %s m" % [tailles])
 	_verifier(regles.complet() and regles.fin() == 0.0, "les cinq posés : plus rien à chercher")
 	_verifier(Regles.new().echouer() == "", "aucun élément posé : l'échec tue")
 	# Toutes les suites d'un ou deux échecs, à toutes les phases, jusqu'au bout.
@@ -161,7 +165,7 @@ func _suite_juste(depart: int, premier: int, second: int) -> bool:
 		var perdu: String = regles.poses[rang]
 		regles.retirer(perdu)
 		# Il regagne un cinquième et se retrouve pile à une barrière, un cran plus petit.
-		if not _presque(regles.fin(), barriere + 0.2, 0.0001) or not _presque(regles.taille() * 1.5, avant, 0.0001):
+		if not _presque(regles.fin(), barriere + 0.2, 0.0001) or not _presque(regles.taille() * 1.3797, avant, 0.0001):
 			return false
 		barriere = regles.fin()
 	if second < 0 and regles.suivant() != TOUS[premier]:
@@ -257,7 +261,8 @@ func _finir_la_plateforme() -> void:
 func _mesurer_le_cercle() -> void:
 	while _boss.etape != Etape.FIN:
 		await physics_frame
-	await _secondes(1.2 * 5 + 0.3)
+	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["fin"]
+	await _secondes(float(fiche["genoux_s"]) + 5.0 * float(fiche["arrivee_s"]) + float(fiche["vol_s"]) + 0.2)
 	_ecart = INF
 	for un: String in TOUS:
 		for autre: String in TOUS:
@@ -338,52 +343,108 @@ func _tout_le_combat() -> void:
 			_verifier(_boss.etape == Etape.A_TERRE, "encore à terre à 9,8 s")
 			await _secondes(0.6)
 			_verifier(_boss.etape == Etape.DUEL and _boss.sorcier.se_bat, "puis il se relève")
-	_verifier(str(tailles) == str([3.0, 4.5, 6.8, 10.1, 15.2]), "il grandit de 50 %% à chaque fois : %s m" % [tailles])
+	_verifier(str(tailles) == str([2.8, 3.8, 5.3, 7.2, 10.0]), "il grandit de 38 %% à chaque fois : %s m" % [tailles])
 	_verifier(_presque(_boss.fantomes.intervalle(), 4.0), "cinq fantômes : une attaque toutes les 4 s, 20 s chacun")
 
-	print("\n-- Le dernier duel --")
-	_verifier(_boss.sorcier.personnage.obtenir_pv() == 1 and _boss.examen.ouvert(), "à 0 %, il ne tient plus qu'à un fil : l'examen s'ouvre")
-	_boss.sorcier.subir_degats(roundi(_boss.examen.seuil * 0.6))
-	await _secondes(10.2)
-	_verifier(_boss.etape == Etape.DERNIER_DUEL and _boss.sorcier.est_vivant(), "raté : il tient encore")
-	await _secondes(3.0)
-	_verifier(_boss.examen.ouvert() and _boss.examen.avance() > 0.55, "10 s de plus, les coups déjà donnés comptent")
-	_mesurer_le_cercle()  # pendant la suite
-	var niveau := _personnage.obtenir_niveau()
-	_verifier(sauvegarde.quitter_tue, "jusqu'au bout du dernier duel, quitter tue")
-	_ecouter_le_journal()
+	print("\n-- Le dernier assaut --")
 	var ciblage := _joueur.get_node("Ciblage")
 	ciblage.choisir(_boss.sorcier)
+	await _secondes(0.1)
+	_verifier(_presque(_part(), 0.01, 0.002) and _presque(ciblage._cadre.barre.max_value, vie * 0.05, 1.0),
+		"il lui reste 1 %% de vie, et sa barre pleine n'en montre plus que 5 (%.1f %%)" % (_part() * 100.0))
+	var taille: float = _boss.sorcier.apparence.scale.x
+	await _secondes(2.0)
+	var reprise := _part()
+	_verifier(reprise > 0.013 and _boss.sorcier.apparence.scale.x > taille * 1.02, "il se soigne sans arrêt et gonfle (%.1f %%)" % (reprise * 100.0))
+	var niveau := _personnage.obtenir_niveau()
+	_verifier(sauvegarde.quitter_tue, "jusqu'au bout du dernier assaut, quitter tue")
+	_ecouter_le_journal()
+	var au_plus_bas := 1.0
+	for i in 15:
+		_boss.sorcier.subir_degats(vie)
+		au_plus_bas = minf(au_plus_bas, _part())
+		await _secondes(0.5)
+	_verifier(_presque(au_plus_bas, 0.01, 0.0001) and _boss.etape == Etape.DERNIER_DUEL, "les coups, même énormes, le ramènent à 1 %, jamais moins")
 	var designe: bool = ciblage.cible_actuelle() == _boss.sorcier
-	_boss.sorcier.subir_degats(roundi(_boss.examen.seuil * 0.6))
-	_verifier(await _attendre(Etape.FIN, 1.0), "seuil passé : il tombe aussitôt")
-	await _secondes(0.3)
-	_verifier(designe and ciblage.cible_actuelle() == null and not ciblage._cadre.cadre.visible,
-		"sa barre de vie part aussitôt, sans attendre les fantômes")
-	await _secondes(1.3 * 5 + 4.2)
-	var appels := _fin_d_ecoute()
-	_verifier(appels == ["foudre/appel_1", "terre/appel_1", "feu/appel_1", "eau/appel_1", "air/appel_1"],
-		"l'appel de chaque esprit à son miniboss est noté au journal : %s" % [appels])
-	_verifier(not _boss.sorcier.est_vivant() and _boss.fantomes.elements().is_empty(), "ses fantômes l'ont emporté")
-	_verifier(_personnage.obtenir_niveau() == niveau, "sa mort ne rapporte aucun niveau")
-	_verifier(not sauvegarde.quitter_tue, "vaincu : quitter le jeu ne coûte plus rien")
-	_verifier(_boss.bonus.donnes().is_empty(), "les bonus s'arrêtent")
-	_verifier(_boss._armes.size() == 6, "six armes au choix")
-	_verifier(_ecart > 5.0, "ses cinq fantômes étaient en cercle autour de lui : %.1f m entre deux voisins" % _ecart)
-	_verifier(vie == _boss.sorcier.personnage.obtenir_pv_max(), "sa vie totale n'a pas bougé")
+	_mesurer_le_cercle()  # pendant la suite
+	_verifier(await _attendre(Etape.FIN, 1.5), "tenu 10 s : c'est la fin")
+	var images := Engine.get_physics_frames()
+	_verifier(_boss.sorcier.apparence.scale.x < taille * 1.01, "il a dégonflé (%.2f, %.2f au début)" % [_boss.sorcier.apparence.scale.x, taille])
+	_verifier(_au_journal("dernier assaut tenu"), "c'est noté au journal")
 	var fini := [null]
 	_boss.termine.connect(func(gagne: bool) -> void: fini[0] = gagne, CONNECT_ONE_SHOT)
-	var socle: Node3D = _boss._armes[1]
-	OutilsJoueur.poser(_joueur, socle.global_transform.translated(Vector3(0, 0, 2)))
-	socle.toucher(_joueur)
+	var le_boss := _boss.sorcier
+	var mort := [false]
+	le_boss.mort.connect(func(_qui = null) -> void: mort[0] = true)
 	await _secondes(0.3)
-	var sac: Inventaire = root.get_node("Joueur").inventaire
-	var prises := sac.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return "_neant" in cle)
-	_verifier(fini[0] == true and str(prises).contains("hache_neant:legendaire"), "une seule arme, légendaire : %s" % [prises])
-	_verifier(not _boss.en_cours() and _boss.dalle == null and _joueur.global_position.distance_to(Vector3(3, 0, 4)) < 2.0,
+	_verifier(designe and ciblage.cible_actuelle() == null and not ciblage._cadre.cadre.visible,
+		"sa barre de vie part aussitôt, sans attendre les esprits")
+	_verifier(not sauvegarde.quitter_tue, "vaincu : quitter le jeu ne coûte plus rien")
+	_verifier(int(sauvegarde.compte.get(CombatFinal.CLE_ARMES, 0)) == 1, "et son arme est déjà due, même si on quitte maintenant")
+	# Rien ne peut plus le tuer : ni un coup, ni un trou.
+	var pv_avant := _personnage.obtenir_pv()
+	_combat.recevoir_degats(99999)
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, Vector3(40, 880, 0)))
+	await _secondes(0.3)
+	_verifier(_personnage.obtenir_pv() == pv_avant and _personnage.est_vivant() and _joueur.global_position.y > 895.0, "pendant la scène, ni un coup ni une chute ne coûtent rien")
+	while _boss.en_cours() and Engine.get_physics_frames() - images < 20 * 60:
+		await physics_frame
+	var duree := (Engine.get_physics_frames() - images) / 60.0
+	var appels := _fin_d_ecoute()
+	_verifier(appels.filter(func(phrase: String) -> bool: return phrase.ends_with("appel_1"))
+		== ["air/appel_1", "eau/appel_1", "feu/appel_1", "terre/appel_1", "foudre/appel_1"], "l'appel de chaque esprit est noté au journal : %s" % [appels])
+	_verifier(mort[0], "il a explosé, et sa mort compte")
+	_verifier(_personnage.obtenir_niveau() == niveau, "elle ne rapporte aucun niveau")
+	_verifier(_ecart > 5.0, "les cinq esprits étaient en cercle autour de lui : %.1f m entre deux voisins" % _ecart)
+	var voile: ColorRect = _boss.get_node("MortDuSorcier")._voile
+	_verifier(fini[0] == true and duree > 8.5 and duree < 13.0 and voile.color.a > 0.99,
+		"au bout de %.1f s, sous un écran blanc, le combat est gagné" % duree)
+	_verifier(_boss.bonus.donnes().is_empty() and _personnage.plancher_pv == 0, "les bonus et la protection s'arrêtent")
+	_verifier(_boss.dalle == null and _joueur.global_position.distance_to(Vector3(3, 0, 4)) < 2.0,
 		"retour d'où l'on est venu, le Néant a disparu")
 	_verifier(camera.environment == null, "le ciel est rendu")
 	_verifier(_cartes_a_l_ecran() == [true, true], "la victoire rend la minicarte et la grande carte")
+	await _secondes(1.5)
+	_verifier(not _boss.has_node("MortDuSorcier"), "puis l'écran s'éclaircit")
+	_verifier(_boss.coffre == null, "sans les îles, le coffre attend : l'arme reste due")
+	await _le_coffre()
+
+
+# Celui de la victoire, posé ici devant le joueur.
+func _le_coffre() -> void:
+	print("\n-- Le coffre du Néant --")
+	var compte: Dictionary = root.get_node("Sauvegarde").compte
+	var sac: Inventaire = root.get_node("Joueur").inventaire
+	_ecouter_le_journal()
+	_boss._poser_le_coffre(CombatFinal.Place.devant(_joueur), false)
+	await _secondes(0.1)
+	var coffre: Node3D = _boss.coffre
+	_verifier(coffre.global_position.distance_to(_joueur.global_position) < 5.0 and absf(coffre.global_position.y) < 0.1,
+		"il est posé au sol, à quelques pas (%.1f m)" % coffre.global_position.distance_to(_joueur.global_position))
+	_boss.set_physics_process(false)  # sans les îles, il serait retiré
+	_verifier(coffre.toucher(_joueur) and coffre.armes.size() == 6, "ouvert, six armes en sortent")
+	_verifier(not coffre.armes[1].toucher(_joueur), "on attend qu'elles soient sorties")
+	await _secondes(0.9)
+	# Le sac plein : elle attend une place.
+	var bourrage := []
+	for objet: String in Catalogue._objets:
+		while sac.peut_recevoir(objet, 1) and bourrage.size() < 4000:
+			sac.ajouter(objet, 1)
+			bourrage.append(objet)
+	_verifier(coffre.armes[1].toucher(_joueur) and _au_journal("arme refusée, sac plein") and is_instance_valid(coffre)
+		and coffre.armes.size() == 6 and compte.get(CombatFinal.CLE_ARMES, 0) == 1, "sac plein (%d objets) : rien n'est perdu" % bourrage.size())
+	for objet: String in bourrage:
+		sac.retirer(objet, 1)
+	_verifier(coffre.armes[1].toucher(_joueur), "une place faite, on la prend")
+	await _secondes(0.1)
+	var prises := sac.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return "_neant" in cle)
+	_verifier(str(prises).contains("hache_neant:legendaire") and prises.size() == 1, "une seule arme, légendaire : %s" % [prises])
+	_verifier(not compte.has(CombatFinal.CLE_ARMES), "plus rien n'est dû")
+	_verifier(_au_journal("coffre du Néant ouvert") and _au_journal("arme choisie : hache_neant"), "tout est noté au journal")
+	_fin_d_ecoute()
+	await _secondes(1.0)
+	_verifier(not is_instance_valid(coffre) and _boss.coffre == null, "vidé, il disparaît")
+	_boss.set_physics_process(true)
 
 
 func _lever_le_bouclier() -> void:
@@ -402,7 +463,7 @@ func _echecs_du_chrono() -> void:
 	_boss.aller_a_la_phase(3)
 	_calmer()
 	await _secondes(0.2)
-	_verifier(_boss.regles.poses == ["air", "eau"] and _presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 4.5),
+	_verifier(_boss.regles.poses == ["air", "eau"] and _presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 3.81, 0.01),
 		"phase 3 : air et eau posés, 60 % de vie, 4,5 m")
 	await _vers_la_barriere()
 	await _prendre_le_passage()
@@ -415,7 +476,7 @@ func _echecs_du_chrono() -> void:
 	var voix := _fin_d_ecoute()
 	_verifier(voix == ["air/detruit_1"], "la dernière phrase de son esprit est notée au journal : %s" % [voix])
 	_verifier(perdus == ["air"] and _boss.etape == Etape.BARRIERE, "l'air est détruit, il remet sa barrière aussitôt")
-	_verifier(_presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 3.0, 0.05), "20 % de vie en plus (60 %), un cran plus petit (3 m)")
+	_verifier(_presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 2.76, 0.05), "20 % de vie en plus (60 %), un cran plus petit (2,8 m)")
 	_verifier(_boss.plateforme == null and _joueur.global_position.y > 800.0 and _boss.dalle.is_visible_in_tree(),
 		"on est revenu dans le Néant, et il se voit")
 	_verifier(_boss.chrono > 175.0 and _boss.regles.suivant() == "air", "nouveau chrono, et l'air à refaire")
@@ -740,13 +801,30 @@ func _carte_d_essai() -> void:
 	_verifier(not "terre" in _boss.regles.poses, "/element, encore : la terre est détruite")
 	print("  ", Commandes.executer("/phase 6"))
 	await _secondes(0.2)
-	_verifier(_boss.etape == Etape.DERNIER_DUEL and _presque(_boss.sorcier.taille, 15.19, 0.05), "/phase 6 : le dernier duel")
+	_verifier(_boss.etape == Etape.DERNIER_DUEL and _presque(_boss.sorcier.taille, 10.0, 0.05), "/phase 6 : le dernier assaut")
 	_verifier(Commandes.executer("/phase 9").begins_with("/phase 1") and Commandes.executer("/plateforme lune").begins_with("/plateforme"),
 		"une commande fausse explique")
 	_combat.tuer(true)
 	await _secondes(0.3)
 	_verifier(_personnage.est_vivant() and _boss.etape == Etape.DERNIER_DUEL and _personnage.obtenir_pv() == _personnage.obtenir_pv_max(),
 		"pendant l'essai, mourir relance la phase")
+	var morts := [0]
+	var compter := func() -> void: morts[0] += 1
+	_boss.essai.vaincu.connect(compter)
+	_ecouter_le_journal()
+	await _secondes(9.5)
+	_verifier(morts[0] == 0 and _boss.etape == Etape.DERNIER_DUEL, "sans le frapper, il monte pendant 10 s (%.1f %%)" % (_part() * 100.0))
+	_lever_le_bouclier()
+	await _secondes(0.8)
+	_verifier(morts[0] == 1, "puis il explose et tue le joueur, bouclier levé ou non")
+	_verifier(_au_journal("dernier assaut perdu"), "c'est noté au journal")
+	_fin_d_ecoute()
+	await _secondes(0.3)
+	_boss.sorcier.personnage.definir_pv(roundi(_boss.sorcier.personnage.obtenir_pv_max() * 0.06))
+	await _secondes(0.2)
+	_verifier(morts[0] == 2, "remonté à 5 %, il explose aussitôt")
+	await _secondes(0.3)
+	_boss.essai.vaincu.disconnect(compter)
 	_personnage.gagner_niveaux(3)
 	root.get_node("Joueur").inventaire.gagner_pieces(5000)
 	auto.demander_sauvegarde()
@@ -812,6 +890,8 @@ func _carte_d_essai() -> void:
 		await _secondes(0.5)
 		DirAccess.remove_absolute(SAUVEGARDE)
 
+	await _vaincre_pour_de_vrai()
+
 	print("\n-- Mourir pour de vrai, dans le Néant --")
 	await _ouvrir_la_carte()
 	auto.coffre.ajouter("potion_vie", 3)
@@ -841,6 +921,117 @@ func _carte_d_essai() -> void:
 	_verifier(_cartes_a_l_ecran() == [true, true], "après la mort, les deux cartes sont revenues")
 	_verifier(not _boss.en_cours() and _boss.portail == null and neuf.global_position.y < 200.0
 		and root.get_node("Joueur").personnage.est_vivant(), "la carte est neuve : ni Néant ni portail, on est au départ")
+
+
+# Les îles dehors et le dragon volant vaincu : le portail est là.
+func _ouvrir_le_portail() -> void:
+	var iles: Node3D = get_first_node_in_group("iles_volantes")
+	iles.faire_surgir()
+	for i in 1200:
+		if iles.presentes:
+			break
+		await process_frame
+	var evenement := get_first_node_in_group("evenement_manche")
+	evenement._victoire = true
+	evenement._presenter("iles", true)
+	await _secondes(1.2)
+
+
+# La victoire sur la vraie carte : devant le portail, et jusqu'à un redémarrage en pleine scène.
+func _vaincre_pour_de_vrai() -> void:
+	print("\n-- Vaincu pour de vrai : au sommet de l'île la plus haute, devant le coffre --")
+	var auto := root.get_node("Sauvegarde")
+	await _ouvrir_la_carte()
+	await _ouvrir_le_portail()
+	var ici: Vector3 = _boss.portail.global_position
+	_verifier(_boss.coffre == null, "rien à prendre avant d'avoir gagné")
+	_boss.mannequins = true
+	_boss.aller_a_la_phase(6)
+	await _secondes(0.3)
+	_boss._finir()
+	await _secondes(0.6)
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
+	_verifier(int(lu["compte"].get(CombatFinal.CLE_ARMES, 0)) == 1 and not lu["partie"].has("quitter_tue"),
+		"dès le début de la scène, l'arme due est écrite, et quitter ne tue plus")
+	auto.conclure()
+	change_scene_to_file("res://scenes/accueil.tscn")
+	await _secondes(0.5)
+	await _ouvrir_la_carte(false)
+	_verifier(_personnage.est_vivant() and not auto.mort_en_quittant, "jeu quitté pendant la scène : on revient en vie")
+	await _ouvrir_le_portail()
+	_verifier(is_instance_valid(_boss.coffre) and _boss.coffre.global_position.distance_to(ici) < 8.0 and not _boss.coffre.factice,
+		"et le coffre attend devant le portail, à %.1f m" % _boss.coffre.global_position.distance_to(ici))
+	# On le laisse, et on refait le combat jusqu'au bout.
+	_boss.mannequins = true
+	_boss.aller_a_la_phase(6)
+	await _secondes(0.3)
+	_boss._finir()
+	for i in 20 * 60:
+		if not _boss.en_cours():
+			break
+		await physics_frame
+	var iles: Node3D = get_first_node_in_group("iles_volantes")
+	var brise := _boss.get_node_or_null("PortailBrise")
+	_verifier(iles.porte(_joueur.global_position) and _joueur.global_position.distance_to(ici) < 8.0 and _joueur.global_position.y < 200.0,
+		"combat refait : on se retrouve au sommet de l'île la plus haute, le portail derrière (à %.1f m)" % _joueur.global_position.distance_to(ici))
+	_verifier(_boss.portail == null and brise != null, "le portail se brise derrière nous")
+	var coffre: Node3D = _boss.coffre
+	_verifier_l_arrivee(iles)
+	await _secondes(4.0)
+	_verifier(_boss.get_node_or_null("PortailBrise") == null and _boss.portail == null and _joueur.is_on_floor(), "le portail a disparu, on est debout")
+	_verifier(int(auto.compte.get(CombatFinal.CLE_ARMES, 0)) == 2, "deux victoires, deux armes dues")
+	for reste: int in [1, 0]:
+		coffre = _boss.coffre
+		OutilsJoueur.poser(_joueur, coffre.global_transform.translated_local(Vector3(0, 0.2, 1.5)))
+		await _secondes(0.2)
+		coffre.toucher(_joueur)
+		await _secondes(1.0)
+		coffre.armes[0].toucher(_joueur)
+		await _secondes(1.5)
+		_verifier(int(auto.compte.get(CombatFinal.CLE_ARMES, 0)) == reste and is_instance_valid(_boss.coffre) == (reste > 0),
+			"une arme prise : il en reste %d, et le coffre %s" % [reste, "revient" if reste > 0 else "ne revient plus"])
+	lu = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
+	_verifier(not lu["compte"].has(CombatFinal.CLE_ARMES) and str(lu["partie"]["joueur"]).contains("epee_neant:legendaire"), "c'est écrit : l'arme est à nous")
+	# Un essai, lui, ne donne rien.
+	Commandes.executer("/phase 6")
+	await _secondes(0.3)
+	_boss.mannequins = true
+	_boss._finir()
+	for i in 20 * 60:
+		if not _boss.en_cours():
+			break
+		await physics_frame
+	for i in 3:
+		await physics_frame
+	_verifier_l_arrivee(iles)
+	var vie := _personnage.obtenir_pv()
+	await _secondes(12.0)
+	_verifier(_personnage.est_vivant() and _personnage.obtenir_pv() >= vie and _joueur.is_on_floor(), "douze secondes devant le coffre : rien n'attaque, ni monstre ni foudre")
+	coffre = _boss.coffre
+	_verifier(is_instance_valid(coffre) and coffre.factice and not _boss.essai.en_essai and not auto.compte.has(CombatFinal.CLE_ARMES),
+		"après un essai : un coffre qui ne doit rien")
+	var avant := str(root.get_node("Joueur").inventaire.vers_dictionnaire())
+	OutilsJoueur.poser(_joueur, coffre.global_transform.translated_local(Vector3(0, 0.2, 1.5)))
+	coffre.toucher(_joueur)
+	await _secondes(1.0)
+	coffre.armes[4].toucher(_joueur)
+	await _secondes(1.0)
+	_verifier(str(root.get_node("Joueur").inventaire.vers_dictionnaire()) == avant and not is_instance_valid(coffre), "on y choisit une arme, mais rien n'est gardé")
+
+
+# Le combat gagné : debout sur l'île la plus haute, à deux pas du coffre, corps et vue vers lui.
+func _verifier_l_arrivee(iles: Node3D) -> void:
+	var coffre: Node3D = _boss.coffre
+	var vers: Vector3 = (coffre.global_position - _joueur.global_position).slide(Vector3.UP)
+	var vue: Vector3 = -root.get_camera_3d().global_basis.z.slide(Vector3.UP)
+	var sommet: int = iles.positions.size() - 1
+	var du_milieu: float = (coffre.global_position - iles.global_transform * Vector3(iles.centre(sommet))).slide(Vector3.UP).length()
+	_verifier(iles.porte(coffre.global_position + Vector3.UP * 0.2) and du_milieu < iles.positions[sommet].w,
+		"le coffre est posé au sommet de l'île la plus haute, à %.0f m du milieu" % du_milieu)
+	_verifier(vers.length() > 1.9 and vers.length() < 3.1 and absf(coffre.global_position.y - _joueur.global_position.y) < 0.6,
+		"on apparaît devant lui, à %.1f m, à sa hauteur" % vers.length())
+	_verifier(vers.normalized().dot(Vector3(sin(_joueur.cap), 0, cos(_joueur.cap))) > 0.98 and vers.normalized().dot(vue.normalized()) > 0.95,
+		"et la vue est tournée vers lui")
 
 
 # [param neuf] : faux, le Joueur garde ce qu'il vient de lire.

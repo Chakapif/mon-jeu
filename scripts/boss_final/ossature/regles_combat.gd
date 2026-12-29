@@ -77,7 +77,7 @@ func aller_a(nombre: int) -> void:
 	poses = ELEMENTS.slice(0, clampi(nombre, 0, ELEMENTS.size()))
 
 
-## Sa taille en mètres : 50 % de plus à chaque élément posé, d'un cran de moins
+## Sa taille en mètres : 38 % de plus à chaque élément posé, d'un cran de moins
 ## après un échec.
 func taille() -> float:
 	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["sorcier"]
