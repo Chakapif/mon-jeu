@@ -83,10 +83,10 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
-- [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : combats dynamiques : coups assez vifs, arrêt et secousse ni trop forts ni trop faibles, dash qui coupe tout ? (#130)
 - [ ] Carte d'essai : squelettes plus vifs : bond assez lisible, second coup et esquive ni trop souvent ni trop rares ? (#130)
 - [ ] Carte d'essai : effets des coups du héros (lame, flèche, carreau, dash, parade, impact) : assez beaux, assez sobres ? (#130)
+- [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
 - [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter

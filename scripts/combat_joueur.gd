@@ -87,11 +87,11 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
-const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
-const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
@@ -171,16 +171,16 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
-	if CombatsDynamiques.actifs():
-		_touches = TouchesRetenues.new()
-		_touches.name = "TouchesRetenues"
-		add_child(_touches)
 	if Styles.actif():
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
 		add_child(pouvoirs)
 	if RegleDegats.active():
 		RegleDegats.declarer_la_commande()
+	if CombatsDynamiques.actifs():
+		_touches = TouchesRetenues.new()
+		_touches.name = "TouchesRetenues"
+		add_child(_touches)
 	if RegleDegats.zone_touche_1() > 0.0:
 		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
 
