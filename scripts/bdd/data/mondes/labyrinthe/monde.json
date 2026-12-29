@@ -2,16 +2,18 @@
 	"_": "Le labyrinthe de l'île (scripts/mondes/labyrinthe.gd). Mètres, secondes, degrés. x vers l'est, z vers le sud, 0,0 sous la tour. Tout est provisoire.",
 	"terrain": { "centre": [0, 0], "cote_m": 320, "pas_m": 1.0, "niveau_eau": 0.0 },
 	"matieres": {
-		"base": { "image": "res://assets/lieux/labyrinthe/sable.webp", "relief": "res://assets/lieux/labyrinthe/sable_relief.webp", "taille_m": 2.5, "teinte": [0.62, 0.56, 0.48, 0.9] },
-		"terre": { "image": "res://assets/lieux/labyrinthe/paves.webp", "relief": "res://assets/lieux/labyrinthe/paves_relief.webp", "taille_m": 3.0, "teinte": [0.86, 0.80, 0.72, 0.85] },
-		"roche": { "image": "res://assets/lieux/labyrinthe/gres.webp", "relief": "res://assets/lieux/labyrinthe/gres_relief.webp", "taille_m": 7.0, "teinte": [0.72, 0.66, 0.58, 0.9] },
+		"base": { "image": "res://assets/lieux/labyrinthe/sable.webp", "relief": "res://assets/lieux/labyrinthe/sable_relief.webp", "taille_m": 2.5, "teinte": [0.44, 0.37, 0.30, 0.95] },
+		"terre": { "image": "res://assets/lieux/labyrinthe/paves.webp", "relief": "res://assets/lieux/labyrinthe/paves_relief.webp", "taille_m": 3.0, "teinte": [0.44, 0.39, 0.37, 0.85] },
+		"roche": { "image": "res://assets/lieux/labyrinthe/gres.webp", "relief": "res://assets/lieux/labyrinthe/gres_relief.webp", "taille_m": 7.0, "teinte": [0.55, 0.48, 0.41, 0.9] },
 		"vegetation": { "image": "res://assets/matieres/herbe.webp", "taille_m": 3.0, "teinte": [0.52, 0.47, 0.30, 0.35] },
 		"force_relief": 1.3, "nuances": 0.16, "lueur": 0.05
 	},
 	"eau": { "eau_claire": [0.10, 0.26, 0.30, 0.86], "eau_profonde": [0.03, 0.10, 0.16, 0.97] },
 	"_plan": "Le quadrillage : « large » cases d'ouest en est, « long » du nord au sud, une tous les « pas_m ». L'entrée est au milieu du bord sud, la sortie au milieu du bord nord. « salles » : des cases réunies, [colonne, rang, largeur, longueur] depuis le coin nord-ouest.",
 	"plan": {
-		"pas_m": 9.0, "large": 11, "long": 13, "sol_m": 12.0, "epais_m": 1.9, "haut_m": 7.0,
+		"pas_m": 9.0, "large": 11, "long": 13, "sol_m": 12.0, "epais_m": 1.9, "haut_m": 10.0,
+		"_terrasse_m": "La terrasse d'arrivée, au-dessus du sol, au bout d'une rampe de « rampe_m ». « tour_m » : la hauteur de la tour.",
+		"terrasse_m": 18.0, "rampe_m": 40.0, "tour_m": 27.0,
 		"salles": {
 			"tour": [4, 5, 3, 3],
 			"colonnes": [1, 9, 2, 2],
