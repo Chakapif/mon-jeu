@@ -117,14 +117,23 @@ func _gerbe() -> void:
 
 func _creer_cratere() -> void:
 	super()
-	_sol_brule.shader = TERRE
-	_sol_brule.set_shader_parameter("bruit", BRUIT)
+	_sol_brule = terre()
+	$Cratere.material_override = _sol_brule
 
 
 func _poser_les_pierres(bourrelet: PackedVector3Array) -> void:
 	super(bourrelet)
 	_pierres.multimesh.mesh = _maille_du_bloc()
 	_pierres.material_override = _roche(0.0)
+
+
+## La terre calcinée du cratère.
+static func terre() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TERRE
+	m.set_shader_parameter("roche", ROCHE)
+	m.set_shader_parameter("bruit", BRUIT)
+	return m
 
 
 # [param feu] : 1 pour le bloc qui tombe, 0 pour ses éclats, qui ne font que tiédir.

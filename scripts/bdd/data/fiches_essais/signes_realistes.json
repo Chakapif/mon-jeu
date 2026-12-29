@@ -1,0 +1,31 @@
+{
+	"id": "signes_realistes",
+	"nom": "Signes en fer forgé",
+	"description": "Les signes qui flottent n'ont plus l'air d'un dessin animé : « ! », « ? » et marques de quête en fer où la braise reste, butin en pierre taillée de la couleur de sa rareté, chiffres de dégâts gravés, barre de vie dans un cadre de fer, pointeurs en gantelet et en épée. Monter de niveau soulève des volutes de lumière, une météorite est une vraie pierre que la terre annonce en se fendant, et l'écran de mort se referme en fumée. Rien ne change dans les règles : même place, même durée, mêmes tailles, même zone.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Blesser un squelette près d'un autre (« ! »), jeter un fumigène (« ? »), tuer et fouiller, parler à Maëlle, monter de niveau. F1 : l'interrupteur « signes_realistes » remet les anciens signes.",
+	"trace": "\\[signes\\] allure : ",
+	"reglages": [
+		{
+			"nom": "Allure : « fer » ou « fumee »",
+			"fichier": "scripts/bdd/data/signes_realistes.json",
+			"cle": "style"
+		},
+		{
+			"nom": "Taille du « ! » (m)",
+			"fichier": "scripts/bdd/data/signes_realistes.json",
+			"cle": "signes.appel.fer.taille"
+		},
+		{
+			"nom": "Taille du signe de butin (part de l'écran)",
+			"fichier": "scripts/bdd/data/signes_realistes.json",
+			"cle": "signes.butin.fer.taille"
+		}
+	],
+	"etat": "jouable",
+	"issue": 213,
+	"passer_au_jeu": "Mettre \"signes_realistes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. La météorite et la montée de niveau demandent aussi « beaux_sorts ».",
+	"noeud": "",
+	"systeme": "signes_realistes"
+}
