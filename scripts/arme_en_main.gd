@@ -8,6 +8,9 @@ extends RefCounted
 
 ## Le dos et la tête, qui restent libres quand il encaisse un coup.
 const BUSTE := ["spine", "chest", "head"]
+## Une arme rangée dans le dos : le milieu de sa face contre lui, depuis le buste, et son angle.
+const PLACE_AU_DOS := Vector3(0.0, 0.05, -0.2)
+const ANGLE_AU_DOS := -145.0
 const IMAGES_PAR_SECONDE := 30.0  # finesse des clips KayKit
 
 
@@ -16,6 +19,32 @@ static func modele(objet: Dictionary) -> Node3D:
 	var piece := (load(str(objet["modele"])) as PackedScene).instantiate() as Node3D
 	redresser(piece, objet)
 	return piece
+
+
+## Place [param piece], déjà redressée, en travers du dos (os « chest ») : à plat, le
+## haut derrière l'épaule droite, le bout vers la hanche gauche. Épée, arc ou arbalète :
+## le plus long suit le dos, le plus mince est contre lui.
+static func coucher_au_dos(piece: Node3D) -> void:
+	var boite := AABB()
+	for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false) + ([piece] if piece is MeshInstance3D else []):
+		var place := Transform3D.IDENTITY
+		var noeud: Node3D = maille
+		while noeud != piece:
+			place = noeud.transform * place
+			noeud = noeud.get_parent()
+		var bords := piece.transform * place * maille.get_aabb()
+		boite = bords if boite.size == Vector3.ZERO else boite.merge(bords)
+	var long := boite.size.max_axis_index()
+	var mince := boite.size.min_axis_index()
+	var a_plat := Basis()
+	a_plat[long] = Vector3.UP
+	a_plat[mince] = Vector3.BACK
+	a_plat[3 - long - mince] = Vector3.RIGHT
+	if a_plat.determinant() < 0.0:
+		a_plat[3 - long - mince] = Vector3.LEFT
+	var tour := Basis(Vector3.BACK, deg_to_rad(ANGLE_AU_DOS)) * a_plat
+	var milieu := PLACE_AU_DOS + Vector3.FORWARD * boite.size[mince] / 2.0
+	piece.transform = Transform3D(tour, milieu - tour * boite.get_center()) * piece.transform
 
 
 static func redresser(piece: Node3D, objet: Dictionary) -> void:

@@ -619,7 +619,8 @@ dans `reglages.json`). Sa `tenue` passe par `changer_de_tenue` de
 `repos` et `haut` sont la pose basse, sans combat ; `visee` la remplace pendant
 un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, reste
 toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
-effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
+effets et se range dans le dos. Quand le rôdeur pare, les deux échangent leur place :
+l'arme au dos, le bouclier au bras (`butin_joueur.gd`) ; le chevalier ne bouge rien. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
 `explication` (`capacites.json`) : la phrase de l'info-bulle, montrée avec le système
@@ -857,6 +858,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
 | `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
+| `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
 | `paume` | place du manche : vers les doigts, puis vers le creux de la main |
 | `doigts_degres` | pli des doigts, main pleine ou vide |

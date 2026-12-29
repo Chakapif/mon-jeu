@@ -14,6 +14,7 @@
 		"entre_les_mains": 0.13,
 		"penche_max": 0.2,
 		"avance_bouclier": 0.13,
+		"bouclier_au_dos": {"place": [0.0, 0.06, -0.275], "degres": [0, 180, 0]},
 		"paume": [0.09, 0.03],
 		"doigts_degres": {"arme": 65, "vide": 25},
 		"appuis": {"hips": 0.12, "chest": 0.13, "head": 0.1, "lowerleg.l": 0.06, "lowerleg.r": 0.06, "foot.l": 0.08, "foot.r": 0.08, "toes.l": 0.045, "toes.r": 0.045, "lowerarm.l": 0.05, "lowerarm.r": 0.05, "hand.l": 0.04, "hand.r": 0.04}
