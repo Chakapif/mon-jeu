@@ -52,6 +52,8 @@ func _lancer() -> void:
 	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"], "le nœud Muraille de la carte d'essai est là")
 	_verifier(mur.pieces.has("muraille_pan_a") and mur.pieces["muraille_coin"].size() == 4
 		and mur.pieces["muraille_tour"].size() > 25, "%d tours, 4 coins" % mur.pieces["muraille_tour"].size())
+	_verifier((mur.pieces["muraille_pan_a"] + mur.pieces["muraille_pan_b"]).all(func(ou: Transform3D) -> bool:
+		return ou.basis.get_scale().x > 0.7 and ou.basis.get_scale().x < 1.4), "les pans se suivent sans se chevaucher")
 
 	print("\n-- On n'en sort pas --")
 	var espace := (carte as Node3D).get_world_3d().direct_space_state
@@ -102,6 +104,21 @@ func _lancer() -> void:
 		await physics_frame
 	var route: PackedVector3Array = NavigationServer3D.map_get_path(nav._carte, Vector3(57.0, 0.2, -10.0), Vector3(73.0, 0.2, -76.0), true)
 	_verifier(route.size() > 1 and route[-1].distance_to(Vector3(73.0, 0.2, -76.0)) < 3.0, "de la grande porte au lac, par le chemin")
+
+	print("\n-- La porte du Nord --")
+	var nord: Dictionary = r["ouvertures"].filter(func(t: Dictionary) -> bool: return t["cote"] == "nord" and t.has("porte"))[0]
+	var place := float(nord["place"])
+	_verifier(mur.pieces["muraille_porte"].any(func(ou: Transform3D) -> bool:
+		return ou.origin.distance_to(Vector3(place, 0.0, -float(r["ligne"]))) < 0.1), "elle est à sa place, et fermée")
+	nord["ouverte"] = true
+	mur._bloquer(carte.get_node("Terrain/MursInvisibles"))
+	await physics_frame
+	await physics_frame
+	var passe := func(x: float, haut: float) -> bool:
+		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, haut, -190.0), Vector3(x, haut, -215.0), 1 | 2 | 4)).is_empty()
+	_verifier(passe.call(place, 3.0) and passe.call(place - 3.5, 3.0) and passe.call(place + 3.5, 3.0), "ouverte, on y passe sur 7 m de large")
+	_verifier(not passe.call(place - 6.0, 3.0) and not passe.call(place + 6.0, 3.0) and not passe.call(place, 12.0)
+		and not passe.call(place, 60.0) and not passe.call(163.5, 3.0), "mais ni à côté, ni au-dessus, ni par l'arche de la rivière")
 
 	for autre: String in ["jeu", "jeanzantest"]:
 		print("\n-- Carte « %s » --" % autre)

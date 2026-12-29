@@ -6,8 +6,8 @@ extends Node3D
 ## avant Nature et SolLande qui lisent le relief), éteint par le système
 ## « muraille ». Il pose un sol où la montagne est rabotée et où un chemin plat va
 ## du château au lac (outils/generer_terrain_lande.gd), fait descendre le décor
-## avec, puis dresse le mur : pans, tours, coins, arche de la rivière et porte de
-## la gare. Les squelettes postés au-delà du mur reviennent à l'intérieur. La carte
+## avec, puis dresse le mur : pans, tours, coins, arche de la rivière, porte de la
+## gare et porte du Nord. Les squelettes postés au-delà du mur reviennent à l'intérieur. La carte
 ## des chemins des ennemis se calcule après, sur ce sol-là.
 ## Tous les réglages sont dans bdd/data/muraille.json.
 
@@ -104,8 +104,11 @@ func _faire_descendre(decor: Node) -> void:
 
 # --- Le mur ---------------------------------------------------------------------
 
+# Les ouvertures d'un côté, dans l'ordre du mur.
 func _ouvertures(cote: String) -> Array:
-	return reglages["ouvertures"].filter(func(o: Dictionary) -> bool: return o["cote"] == cote)
+	var trous: Array = reglages["ouvertures"].filter(func(o: Dictionary) -> bool: return o["cote"] == cote)
+	trous.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return le_long(cote, a["place"]) < le_long(cote, b["place"]))
+	return trous
 
 
 ## La place, le long du mur, d'un point de la carte (x au nord et au sud, z ailleurs).
@@ -125,7 +128,7 @@ func _ranger_les_pieces() -> void:
 			var demi := float(trou["large"]) / 2.0
 			bords.append_array([ici - demi, ici + demi])
 			_poser(trou["piece"], Transform3D(base, milieu + base.x * ici))
-			if trou.has("porte"):
+			if trou.has("porte") and not trou.get("ouverte", false):
 				_poser(trou["porte"], Transform3D(base, milieu + base.x * ici))
 			for sens: float in [-1.0, 1.0]:
 				_poser("muraille_tour", Transform3D(base, milieu + base.x * (ici + sens * (demi + 3.0))))
@@ -192,16 +195,32 @@ func _matiere(nom: String) -> ShaderMaterial:
 
 # Un mur plein de chaque côté, jusqu'en haut ; il remplace les quatre murs
 # invisibles d'avant, 40 m plus loin. Derrière lui le sol se voit, mais il n'est plus
-# solide : qui passerait par-dessus tombe, et hors_carte.gd le ramène.
+# solide : qui passerait par-dessus tombe, et hors_carte.gd le ramène. Une porte
+# « ouverte » laisse un trou, bouché au-dessus de son arche.
 func _bloquer(anciens: StaticBody3D) -> void:
 	var ligne := float(reglages["ligne"])
 	for cote: String in COTES:
-		var forme := BoxShape3D.new()
-		forme.size = Vector3(ligne * 2.0 + 10.0, HAUT_BLOCAGE, float(reglages["epaisseur"]))
-		var blocage: CollisionShape3D = anciens.get_node("Mur_" + cote.capitalize())
-		blocage.shape = forme
 		var base := Basis(Vector3.UP, COTES[cote])
-		blocage.transform = Transform3D(base, -base.z * ligne + Vector3.UP * (HAUT_BLOCAGE / 2.0 - 5.0))
+		var pans := [] # début, fin, bas
+		var debut := -ligne - 5.0
+		for trou: Dictionary in _ouvertures(cote):
+			if trou.get("ouverte", false):
+				var ici := le_long(cote, trou["place"])
+				var demi := float(trou["passage"]) / 2.0
+				pans.append([debut, ici - demi, -5.0])
+				pans.append([ici - demi, ici + demi, float(trou["haut"])])
+				debut = ici + demi
+		pans.append([debut, ligne + 5.0, -5.0])
+		var blocage: CollisionShape3D = anciens.get_node("Mur_" + cote.capitalize())
+		for k in pans.size():
+			if k > 0:
+				blocage = CollisionShape3D.new()
+				anciens.add_child(blocage)
+			var forme := BoxShape3D.new()
+			forme.size = Vector3(pans[k][1] - pans[k][0], HAUT_BLOCAGE - 5.0 - pans[k][2], float(reglages["epaisseur"]))
+			blocage.shape = forme
+			blocage.transform = Transform3D(base, -base.z * ligne + base.x * (pans[k][0] + pans[k][1]) / 2.0
+				+ Vector3.UP * (HAUT_BLOCAGE - 5.0 + pans[k][2]) / 2.0)
 
 
 # Les squelettes postés dans la montagne se retrouveraient dehors, derrière le mur.
