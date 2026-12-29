@@ -1,0 +1,29 @@
+{
+	"id": "lieu_tumulus",
+	"nom": "Le tumulus : le roi sans couronne",
+	"description": "Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.",
+	"ou": "Sous la grande butte aux pierres debout, à l'ouest.",
+	"lieu": [-88, 0.5, -65],
+	"comment": "Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance, F la pose. Posée sur un tombeau, le roi l'écrase et son arme y reste prise {lieux_vivants/tumulus.json:roi.coince_s} s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.",
+	"trace": "\\[lieu\\] tumulus : (gagné|perdu|quitté) en \\d+ s",
+	"reglages": [
+		{"nom": "où il est (m)", "fichier": "lieux_vivants/tumulus.json", "cle": "x"},
+		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "roi_du_tumulus.tient_s"},
+		{"nom": "vitesse du roi (m/s)", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.vitesse"},
+		{"nom": "temps pour sortir du grand coup (s)", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.abattre.annonce_s"},
+		{"nom": "dégâts du grand coup, en part de la vie", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.abattre.degats_part"},
+		{"nom": "dégâts du balayage, en part de la vie", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.faucher.degats_part"},
+		{"nom": "arme prise dans un tombeau (s)", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.coince_s"},
+		{"nom": "ce qu'il encaisse de face, en part du coup", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.de_face_part"},
+		{"nom": "vie du roi où il appelle sa garde", "fichier": "lieux_vivants/tumulus.json", "cle": "gardes.appel_sous"},
+		{"nom": "secondes avant qu'un garde tombé se relève", "fichier": "lieux_vivants/tumulus.json", "cle": "gardes.se_releve_s"},
+		{"nom": "pierres qui tombent de la voûte", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.ebranler.pierres"},
+		{"nom": "lumière qui reste dans le noir", "fichier": "lieux_vivants/tumulus.json", "cle": "ambiante"},
+		{"nom": "récompense, une parmi trois", "fichier": "lieux_vivants/tumulus.json", "cle": "recompense.choix"}
+	],
+	"etat": "jouable",
+	"issue": 0,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.",
+	"noeud": "",
+	"systeme": "lieu_tumulus"
+}
