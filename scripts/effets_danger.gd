@@ -15,6 +15,9 @@ const POUSSIERE := Color(0.52, 0.38, 0.22, 0.85)
 ## De la pierre : elle laisse voir ce qui est derrière.
 const POUSSIERE_CLAIRE := Color(0.8, 0.74, 0.64, 0.4)
 const DUREE_VRAIE := 1.6  # s : la vraie poussière met plus longtemps à se défaire
+const ETALE_S := 0.5       # s : pour s'étaler jusqu'au bord
+const QUARTS := 4
+const BOUFFEES_PAR_QUART := 4
 
 
 ## Cercle plein au sol, centré sur le nœud.
@@ -166,32 +169,54 @@ static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVec
 
 # Système « vraie_poussiere » : les mêmes départs et les mêmes arrivées, en bouffées de
 # fumée éclairées comme le décor. Une seule teinte de terre, ou de pierre : la poussière
-# n'annonce rien.
+# n'annonce rien. Peu de bouffées, plates et au ras du sol, parce que de grands carrés
+# transparents coûtent cher à dessiner. Un nuage par quart de tour : au hasard sur tout le
+# tour, si peu de bouffées laisseraient des trous.
 static func _vraie_poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVector3Array,
 		taille: float, de_pierre: bool) -> Node3D:
+	var couronne := Node3D.new()
+	couronne.name = "Poussiere"
+	couronne.top_level = true
+	boss.add_child(couronne)
+	couronne.global_position = boss.global_position + Vector3.UP * (0.1 + 0.25 * taille)
+	var quarts := mini(QUARTS, depuis.size())
+	for k in quarts:
+		var debut := k * depuis.size() / quarts
+		var fin := (k + 1) * depuis.size() / quarts
+		var nuage := _part_de_couronne(depuis.slice(debut, fin), jusqu.slice(debut, fin), taille,
+			Poussiere.PIERRE if de_pierre else Poussiere.TERRE)
+		couronne.add_child(nuage)
+		nuage.emitting = true
+	couronne.create_tween().tween_callback(couronne.queue_free).set_delay(DUREE_VRAIE * 1.5)
+	return couronne
+
+
+static func _part_de_couronne(depuis: PackedVector3Array, jusqu: PackedVector3Array, taille: float,
+		couleur: Color) -> CPUParticles3D:
 	var vers := PackedVector3Array()
 	var loin := 0.0
 	for i in depuis.size():
-		vers.append((jusqu[i] - depuis[i] + Vector3.UP * 0.5 * taille).normalized())
-		loin = maxf(loin, depuis[i].distance_to(jusqu[i]))
-	var nuage := Poussiere.preparer(Vector3.ONE, depuis.size(), 1.2 * taille, Vector3.ZERO, DUREE_VRAIE,
-		Poussiere.PIERRE if de_pierre else Poussiere.TERRE)
+		var trajet := (jusqu[i] - depuis[i]) * Vector3(1.0, 0.0, 1.0)
+		vers.append(trajet.normalized() if trajet.length() > 0.01 else Vector3.UP)
+		loin = maxf(loin, trajet.length())
+	var nuage := Poussiere.preparer(Vector3.ONE, mini(BOUFFEES_PAR_QUART, depuis.size()), taille, Vector3.ZERO, DUREE_VRAIE, couleur)
+	(nuage.mesh as QuadMesh).size = Vector2(1.0, 0.55)
+	nuage.angle_max = 0.0  # plates : elles ne tournent pas
+	nuage.angular_velocity_min = 0.0
+	nuage.angular_velocity_max = 0.0
+	nuage.explosiveness = 1.0  # toutes ensemble : une couronne qui s'élargit
 	nuage.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
 	nuage.emission_points = depuis
 	nuage.emission_normals = vers
 	nuage.direction = Vector3.BACK  # +Z suit la direction de chaque point
-	nuage.spread = 12.0
-	# Freinée jusqu'à l'arrêt : elle s'étale jusqu'à l'arrivée, pas au-delà.
-	var elan := 2.0 * loin / DUREE_VRAIE
-	nuage.initial_velocity_min = elan * 0.6
+	nuage.spread = 4.0
+	# Freinée jusqu'à l'arrêt : elle s'étale vite jusqu'à l'arrivée, pas au-delà.
+	var elan := 2.0 * loin / ETALE_S
+	nuage.initial_velocity_min = elan * 0.85
 	nuage.initial_velocity_max = elan
-	nuage.damping_min = elan / DUREE_VRAIE
-	nuage.damping_max = elan / DUREE_VRAIE
-	nuage.top_level = true
-	boss.add_child(nuage)
-	nuage.global_position = boss.global_position + Vector3.UP * 0.2
-	nuage.finished.connect(nuage.queue_free)
-	nuage.emitting = true
+	nuage.damping_min = elan / ETALE_S
+	nuage.damping_max = elan / ETALE_S
+	nuage.gravity = Vector3.ZERO
 	return nuage
 
 
