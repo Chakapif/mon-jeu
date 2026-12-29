@@ -18,8 +18,10 @@ var secousse := 0.0
 var _temps := 0.0
 var _camera: Camera3D
 var _eclats: MultiMesh
+var _dessin: MultiMeshInstance3D  # caché tant qu'aucun éclat ne vole
 var _os := []          # {"p", "v", "axe", "angle", "tour", "vie", "sol", "taille"}
 var _suivant := 0
+var _en_vol := 0.0     # secondes avant que le dernier éclat s'efface
 var _morceaux := []    # {"n", "v", "axe", "tour", "vie", "sol"}
 var _chaud := false
 
@@ -71,10 +73,11 @@ func _ready() -> void:
 	os.material = matiere
 	_eclats.mesh = os
 	_eclats.instance_count = MAX_ECLATS
-	var noeud := MultiMeshInstance3D.new()
-	noeud.multimesh = _eclats
-	noeud.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
-	add_child(noeud)
+	_dessin = MultiMeshInstance3D.new()
+	_dessin.multimesh = _eclats
+	_dessin.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	_dessin.visible = false
+	add_child(_dessin)
 	for i in MAX_ECLATS:
 		_os.append({"vie": 0.0})
 		_eclats.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
@@ -93,8 +96,11 @@ func _process(delta: float) -> void:
 		if _camera != null:
 			_camera.h_offset = secousse * sin(_temps * 71.0)
 			_camera.v_offset = secousse * sin(_temps * 93.0 + 1.0)
-	for i in MAX_ECLATS:
-		_avancer_eclat(i, delta)
+	if _en_vol > 0.0:
+		_en_vol -= delta
+		for i in MAX_ECLATS:
+			_avancer_eclat(i, delta)
+		_dessin.visible = _en_vol > 0.0
 	for i in range(_morceaux.size() - 1, -1, -1):
 		_avancer_morceau(i, delta)
 
@@ -115,12 +121,14 @@ func _chauffer(ennemi: Node3D) -> void:
 		morceau.mesh = piece.mesh
 		essai.add_child(morceau)
 	_eclats.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), essai.global_position))
+	_dessin.visible = true
 	var arbre := get_tree()
 	for i in 10:
 		await arbre.process_frame
 		if not is_inside_tree():
 			return  # la carte a été quittée entre-temps
 	essai.queue_free()
+	_dessin.visible = _en_vol > 0.0
 	if _os[0]["vie"] <= 0.0:
 		_eclats.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 
@@ -142,7 +150,9 @@ func eclats(position_depart: Vector3, elan: Vector3, nombre: int, sol: float, fo
 			"tour": randf_range(-20.0, 20.0), "vie": randf_range(0.6, 1.0), "sol": sol + 0.04,
 			"taille": randf_range(0.6, 1.4),
 		}
+		_en_vol = maxf(_en_vol, _os[_suivant]["vie"])
 		_suivant = (_suivant + 1) % MAX_ECLATS
+	_dessin.visible = _en_vol > 0.0
 
 
 func _avancer_eclat(i: int, delta: float) -> void:
