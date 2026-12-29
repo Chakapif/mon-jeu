@@ -39,6 +39,9 @@ var en_garde := true       ## faux : plus de monstre, plus de barrière
 var renfort_vie := 1.0     ## multiplie la vie des prochains monstres
 var force := 1.0           ## et leurs dégâts
 var chemins: Chemins       ## leur carte des chemins ; null : ils vont tout droit
+## Vrai : une île gagnée le reste quand le joueur se repose après un vol. Sa mort, elle,
+## referme tout. Tenu par l'évènement (evenement_manche.gd).
+var garder_les_gagnees := false
 
 var _iles: Node3D
 var _portail: Portail
@@ -138,7 +141,7 @@ func _physics_process(delta: float) -> void:
 	if vol != null and vol.actif():
 		_a_vole = true
 	elif _a_vole and joueur.is_on_floor():
-		reinitialiser()
+		reinitialiser(garder_les_gagnees)
 	if ile >= 0:
 		_faire_arriver(delta)
 		return
@@ -287,7 +290,8 @@ func _fermer_le_portail() -> void:
 
 
 ## Nouvelle montée : tout se referme, chaque île redemande un monstre.
-func reinitialiser() -> void:
+## [param sauf_les_gagnees] : les îles déjà gagnées restent ouvertes.
+func reinitialiser(sauf_les_gagnees := false) -> void:
 	# Hors de l'arbre : la mort l'a demandé, mais la carte s'est fermée avant.
 	if not en_garde or not is_inside_tree():
 		return
@@ -299,10 +303,20 @@ func reinitialiser() -> void:
 	_sorcier = null
 	_fermer_le_portail()
 	ile = -1
-	gagnees.clear()
-	for liste: Array in barrieres.values():
-		for barriere: Barriere in liste:
-			barriere.fermer()
+	if not sauf_les_gagnees:
+		gagnees.clear()
+	for i: int in barrieres:
+		for barriere: Barriere in barrieres[i]:
+			if not gagnees.has(i):
+				barriere.fermer()
+
+
+## Pour l'essai : toutes les îles sont gagnées, les ponts ouverts.
+func tout_gagner() -> void:
+	for i: int in barrieres:
+		gagnees[i] = true
+		for barriere: Barriere in barrieres[i]:
+			barriere.ouvrir(true)
 
 
 func _sur_pv(pv: int, _pv_max: int) -> void:
