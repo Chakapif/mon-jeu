@@ -1023,6 +1023,8 @@ tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne 
   modèle apporte un clip `Running_A`, il court avec ; sinon il prend celui de KayKit.
 - **Au loin** : une maille `X` qui a sa version simple `X_loin` lui laisse la place à 15 m
   (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
+- **Lueur** (facultatif) : une petite lampe devant lui, sans ombre et éteinte au loin. La lanterne de
+  Maëlle éclaire ainsi son visage.
 - **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
   au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
 - **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.

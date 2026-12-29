@@ -1221,6 +1221,7 @@ static func _habiller_les_habitants() -> void:
 			continue  # « _lisez_moi »
 		_pnjs[id]["modele"] = apparences[id]["modele"]
 		_pnjs[id]["animations"].merge(apparences[id]["animations"], true)
+		_pnjs[id]["lueur"] = apparences[id].get("lueur", {})
 
 
 static func _charger_dialogues() -> Dictionary:
