@@ -78,6 +78,7 @@
 		"reglage": {"famille": "reglages", "exemple": "/reglage kill_rayon_m non", "systeme": "actions_essai"},
 		"print": {"famille": "reglages", "exemple": "/print l'arbre vole"},
 		"p": {"famille": "reglages", "exemple": "/p l'arbre vole"},
+		"montrer": {"famille": "reglages", "exemple": "/montrer cethiel vorndrak", "systeme": "actions_essai"},
 		"essais_lire": {"famille": "reglages", "exemple": "/essais_lire", "systeme": "actions_essai"},
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
 		"essai_cocher": {"famille": "reglages", "exemple": "/essai_cocher longue_vue oui", "systeme": "actions_essai"},
