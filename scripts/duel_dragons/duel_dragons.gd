@@ -267,7 +267,8 @@ func _diriger(delta: float) -> void:
 		Temps.FERMER:
 			if not _lancee:
 				_lancee = true
-				fermer(_derriere_lui())
+				if not fermer(_derriere_lui()):
+					_depuis = float(reglages["cadence"]["fermer_s"])  # rien à fermer : à elle, tout de suite
 			elif _depuis >= float(reglages["cadence"]["fermer_s"]) and _cethiel_libre():
 				_passer(Temps.ATTAQUER)
 				cethiel.temps = 0.0  # sans pause
@@ -349,42 +350,53 @@ func choisir() -> void:
 
 # --- Vorndrak ferme ---------------------------------------------------------------------
 
-## Un mur du côté [param vers], par défaut le plus ouvert autour du joueur. Les plus
-## vieux feux s'éteignent d'abord s'ils prennent trop de place ou s'il ne restait pas
-## d'issue. Faux s'il n'y a rien à fermer sans enfermer le joueur.
+## Un mur du côté [param vers], sinon du côté le plus ouvert autour du joueur. S'il
+## prenait trop de place ou la dernière issue, un ou deux vieux feux s'éteignent pour lui,
+## jamais plus : un mur ne rend pas tout le terrain. Faux s'il n'y a rien à fermer.
 func fermer(vers := Vector3.ZERO) -> bool:
 	var fiche: Dictionary = reglages["fermer"]
 	var ou := joueur.global_position
-	var demi: float = fiche["demi_angle_deg"]
-	var rayon: float = attaques._rayon_du_rang(attaques.rang)
 	var feux := _feux()
 	feux.sort_custom(func(a: Arc, b: Arc) -> bool: return a.debut < b.debut)
-	while true:
-		espace.relire_les_feux(ou, feux, attaques._horloge)
-		# Le côté le plus ouvert ; s'il prenait trop de terrain, le suivant.
-		var cotes: Array[Vector3] = [vers]
-		if vers == Vector3.ZERO:
-			cotes = espace.ouvertures(demi, cethiel.global_position - ou, fiche["garde_deg"], fiche["ouverture_min_m"])
-		var deja: float = espace.part_brulee()
-		fermeture = Vector3.ZERO
-		for cote in cotes:
-			var apres: float = espace.part_brulee(cote, demi, rayon)
-			if apres <= float(fiche["brule_max"]) and (vers != Vector3.ZERO or apres - deja >= float(fiche["gain_min"])) \
-					and espace.sorties(fiche["sortie_m"], cote, demi) >= int(fiche["sorties_min"]):
-				fermeture = cote
-				break
+	fermeture = Vector3.ZERO
+	for voulu: Vector3 in ([vers, Vector3.ZERO] if vers != Vector3.ZERO else [Vector3.ZERO]):
+		for combien in mini(feux.size(), int(fiche["eteint_max"])) + 1:
+			espace.relire_les_feux(ou, feux.slice(combien), attaques._horloge)
+			fermeture = _cote_a_fermer(voulu)
+			if fermeture == Vector3.ZERO:
+				continue
+			for vieux: Arc in feux.slice(0, combien):
+				vieux.eteindre(attaques._horloge, float(fiche["extinction_s"]))
+			break
 		if fermeture != Vector3.ZERO:
 			break
-		if feux.is_empty():
-			fermeture = Vector3.ZERO
-			noter("pas de mur : il n'y aurait plus d'issue")
-			return false
-		(feux.pop_front() as Arc).eteindre(attaques._horloge, float(fiche["extinction_s"]))
+	if fermeture == Vector3.ZERO:
+		espace.relire_les_feux(ou, feux, attaques._horloge)
+		noter("pas de mur : la place est déjà prise, %d feux" % feux.size())
+		return false
 	var pose: bool = attaques.lancer_mur()
 	noter("mur de feu à %d°, place libre %d %%, %d feux" % [roundi(rad_to_deg(atan2(fermeture.x, fermeture.z))),
 			roundi(espace.part() * 100.0), _feux().size()] if pose else "pas de mur : aucun sol où le poser")
 	fermeture = Vector3.ZERO
 	return pose
+
+
+# Un côté où un mur tient dans la limite et laisse des issues, avec les feux que l'espace
+# vient de lire : [param voulu] ou, s'il est nul, le plus ouvert. Vector3.ZERO : aucun.
+func _cote_a_fermer(voulu: Vector3) -> Vector3:
+	var fiche: Dictionary = reglages["fermer"]
+	var demi: float = fiche["demi_angle_deg"]
+	var rayon: float = attaques._rayon_du_rang(attaques.rang)
+	var cotes: Array[Vector3] = [voulu]
+	if voulu == Vector3.ZERO:
+		cotes = espace.ouvertures(demi, cethiel.global_position - joueur.global_position, fiche["garde_deg"], fiche["ouverture_min_m"])
+	var deja: float = espace.part_brulee()
+	for cote in cotes:
+		var apres: float = espace.part_brulee(cote, demi, rayon)
+		if apres <= float(fiche["brule_max"]) and (voulu != Vector3.ZERO or apres - deja >= float(fiche["gain_min"])) \
+				and espace.sorties(fiche["sortie_m"], cote, demi) >= int(fiche["sorties_min"]):
+			return cote
+	return Vector3.ZERO
 
 
 # Le joueur bouge, un piqué laisse ses flammes : ce qui tenait dans la limite à la pose du
