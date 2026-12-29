@@ -40,7 +40,7 @@ squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en C
 Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, leurs arbres (`nature/`) et leur bois
 (`chateau_nord/`) viennent de Poly Haven, en CC0.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
-comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+comme le cerf (`quaternius/animaux`), et comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)

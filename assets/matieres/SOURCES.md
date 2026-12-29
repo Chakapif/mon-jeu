@@ -10,3 +10,4 @@ reliefs (`*_relief`, format OpenGL) sont réduits à 512 pixels.
 | `terre`, `terre_relief` | https://polyhaven.com/a/forest_ground_04 |
 | `roche`, `roche_relief` | https://polyhaven.com/a/rock_face_03 |
 | `mur`, `mur_relief` | https://polyhaven.com/a/medieval_blocks_03 |
+| `ecorce`, `ecorce_relief` (1024 pixels) | https://polyhaven.com/a/chinese_cedar_bark |
