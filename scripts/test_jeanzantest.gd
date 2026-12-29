@@ -142,7 +142,7 @@ func _controler_ses_regles() -> void:
 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
 		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
-		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
+		"loup_compagnon", "actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
 		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
