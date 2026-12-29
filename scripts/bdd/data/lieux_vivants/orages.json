@@ -32,6 +32,9 @@
 	"gardien": {
 		"_lisez_moi": "« tient_s » (pnjs.json, « gardien_orages ») : sa vie en secondes de coups pleins. « de_m », « a_m » : à quelle distance il donne ce coup. « impact_du_geste_s » : quand le poing touche le sol dans l'animation.",
 		"corps_m": 1.1,
+		"_garde": "Il ne s'éloigne pas du milieu de plus de « garde_m », et une lance jetée retombe à moins de « lances_dans_m ».",
+		"garde_m": 14.0,
+		"lances_dans_m": 20.0,
 		"eveil_s": 2.4,
 		"marche_m_s": 4.4,
 		"approche_m": 2.8,

@@ -231,6 +231,15 @@ func _physics_process(delta: float) -> void:
 	vitesse_voulue = velocity
 	if fait_quoi != Gardien.ETEINT:
 		move_and_slide()
+		_rester_dans_le_cercle()
+
+
+# On ne l'attire pas dehors : ses lances et la foudre sont ici.
+func _rester_dans_le_cercle() -> void:
+	var ecart := (global_position - centre) * Vector3(1, 0, 1)
+	var trop := ecart.length() - float(regles["garde_m"])
+	if trop > 0.0:
+		global_position -= ecart.normalized() * trop
 
 
 func _marcher_encore(secondes: float) -> void:
@@ -385,7 +394,11 @@ func _viser_avec_la_lance(delta: float) -> void:
 		fait.emit("evite", "lance")
 	if is_instance_valid(_lance):
 		var lance := _lance
-		var but := _pied + _sens * float(coup["portee_m"])
+		# Elle ne se perd jamais hors du cercle : il faudrait quitter le combat pour la reprendre.
+		var de := (_pied - centre) * Vector3(1, 0, 1)
+		var vers := de.dot(_sens)
+		var place := -vers + sqrt(maxf(vers * vers - de.length_squared() + pow(float(regles["lances_dans_m"]), 2.0), 0.0))
+		var but := _pied + _sens * minf(float(coup["portee_m"]), place)
 		var vol := lance.create_tween()
 		vol.tween_property(lance, "global_position", but + Vector3.UP * 0.4, 0.18)
 		vol.tween_callback(func() -> void:
