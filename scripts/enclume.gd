@@ -82,8 +82,9 @@ func _poser_la_sienne() -> void:
 	var enclume := (load(LA_SIENNE) as PackedScene).instantiate()
 	add_child(enclume)
 	await get_tree().physics_frame  # le décor doit exister pour trouver le sol
-	var solides := enclume.find_children("*", "StaticBody3D", false).map(
-		func(corps: StaticBody3D) -> RID: return corps.get_rid())
+	var solides: Array[RID] = []
+	for corps: StaticBody3D in enclume.find_children("*", "StaticBody3D", false):
+		solides.append(corps.get_rid())
 	var rayon := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 4.0,
 		global_position + Vector3.DOWN * 6.0, Calques.DECOR, solides)
 	var touche := get_world_3d().direct_space_state.intersect_ray(rayon)
