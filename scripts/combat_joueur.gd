@@ -41,6 +41,7 @@ extends Node
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
+##   traverse       (projectile) blesse tous ceux de son chemin, un mur l'arrête
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
@@ -761,7 +762,8 @@ func _tirer() -> void:
 			_en_cours["portee"] * 3.0)
 	projectile.acharnement = _en_cours.get("acharnement", 0.0)
 	if _en_cours.get("charge", false):
-		projectile.touche_ennemi.connect(func() -> void: _charges += 1)
+		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
+	projectile.traverse = _en_cours.get("traverse", false)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if is_instance_valid(_cible):

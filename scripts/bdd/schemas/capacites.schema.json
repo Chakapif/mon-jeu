@@ -78,6 +78,9 @@
    "guide": {
     "type": "boolean"
    },
+   "traverse": {
+    "type": "boolean"
+   },
    "remplace": {
     "type": "string",
     "x-reference": "capacites"

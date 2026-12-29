@@ -37,7 +37,8 @@
 		"_arbalete": "lente et lourde : autant de dégâts par seconde qu'avec 90 toutes les 1,2 s. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
 		"nom": "Tir lourd",
-		"explication": "Un carreau lent à recharger, mais énorme.",
+		"explication": "Un carreau énorme qui traverse toute la file. Un mur l'arrête.",
+		"traverse": true,
 		"degats": 150,
 		"delai_recharge": 2.0,
 		"cout_mana": 0,
@@ -45,6 +46,8 @@
 	},
 	{
 		"id": "tir_puissant",
+		"explication": "Une flèche qui traverse toute la file. Un mur l'arrête.",
+		"traverse": true,
 		"degats": 120,
 		"delai_recharge": 2.5,
 		"cout_mana": 10,

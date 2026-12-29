@@ -6,6 +6,7 @@ extends Node3D
 ## variables ci-dessous avec les données de l'attaque. Il s'arrête au premier
 ## obstacle, blesse celui-ci s'il sait encaisser (ennemi ou joueur), et
 ## disparaît au bout de sa portée. Il file droit : on l'esquive en bougeant.
+## Avec "traverse", les ennemis ne l'arrêtent pas.
 
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -54,13 +55,19 @@ var sort := ""
 # personnages sont traversés ; le décor arrête toujours.
 var cible: Node3D
 var distance_guidee := 0.0  # vol maximal en suivant la cible
+## Blesse chaque ennemi de son chemin et continue tout droit après sa cible, jusqu'au
+## bout de sa portée ou au premier mur. Les autres personnages ne risquent rien.
+var traverse := false
 
 var parcouru := 0.0
 var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
+var _touches: Array = []  # pour journaliser()
+var _vise: Node3D  # sa cible au départ
 
 
 func _ready() -> void:
+	_vise = cible
 	_orienter()
 	if chemin_modele != "":
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
@@ -99,7 +106,10 @@ func _physics_process(delta: float) -> void:
 	if touche.is_empty():
 		touche = get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
-		if is_instance_valid(cible) and touche.collider != cible \
+		if traverse and touche.collider.is_in_group("ennemis"):
+			_transpercer(touche.collider, touche.position)
+			return
+		if (traverse or is_instance_valid(cible) and touche.collider != cible) \
 				and touche.collider is CharacterBody3D:
 			_traverses.append(touche.collider.get_rid())
 			return
@@ -109,14 +119,16 @@ func _physics_process(delta: float) -> void:
 		return
 	# Déjà contre la cible : le rayon, parti de son intérieur, ne la verrait pas.
 	if reste <= maxf(pas, 0.4):
-		_frapper(cible, global_position)
+		if traverse:
+			_transpercer(cible, global_position)
+		else:
+			_frapper(cible, global_position)
 		return
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
 		_annoncer_l_attaque()
-		journaliser(get_tree(), sort, cible, [])
-		queue_free()
+		_finir()
 
 
 # Le héros se tient dans un ennemi (passage_libre.gd) : un rayon parti de
@@ -141,6 +153,25 @@ func _masque_en_vol() -> int:
 
 
 func _frapper(touche: Node, point: Vector3) -> void:
+	_toucher(touche, point)
+	_finir()
+
+
+# Une seule fois chacun : le rayon ne le verra plus.
+func _transpercer(ennemi: Node3D, point: Vector3) -> void:
+	_traverses.append(ennemi.get_rid())
+	if ennemi == cible:
+		cible = null
+	if ennemi.est_vivant():
+		_toucher(ennemi, point)
+
+
+func _finir() -> void:
+	journaliser(get_tree(), sort, _vise, _touches)
+	queue_free()
+
+
+func _toucher(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
 	if camp != "" and touche.is_in_group(camp):
 		queue_free()
@@ -165,8 +196,9 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touches += autour(get_parent(), touche, rayon_autour, degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
-	journaliser(get_tree(), sort, cible, touches)
-	queue_free()
+	# Leur nom tout de suite : une flèche qui traverse finit après leur mort.
+	for t: Array in touches:
+		_touches.append([get_node("/root/Debug").id_de(t[0]), t[1], t[2]])
 
 
 func _annoncer_l_attaque() -> void:
@@ -188,8 +220,8 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 	return touches
 
 
-## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
-## point d'impact].
+## Une ligne de journal par sort. [param touches] : [nœud ou son nom, dégâts, distance
+## au point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
 	var debug := arbre.root.get_node_or_null("Debug")
 	var journal: Node = debug.module("log") if debug != null else null
@@ -197,7 +229,7 @@ static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> 
 		return
 	var liste := PackedStringArray()
 	for t in touches:
-		liste.append("%s %d à %.1f m" % [debug.id_de(t[0]), t[1], t[2]])
+		liste.append("%s %d à %.1f m" % [t[0] if t[0] is String else debug.id_de(t[0]), t[1], t[2]])
 	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
 		debug.id_de(vise) if is_instance_valid(vise) else "aucune",
 		", ".join(liste) if not liste.is_empty() else "personne"])
