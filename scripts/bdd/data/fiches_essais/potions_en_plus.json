@@ -1,7 +1,7 @@
 {
 	"id": "potions_en_plus",
 	"nom": "Six potions de plus chez Gaspard",
-	"description": "Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. On peut en avoir plusieurs à la fois, mais la même ne se reboit qu'une fois finie. La mort les arrête.",
+	"description": "Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. La même ne se reboit qu'une fois finie. La mort les arrête.",
 	"ou": "Chez Gaspard, dans la cour du château, près de la porte.",
 	"lieu": [63, 0.5, -10],
 	"comment": "Clic droit sur Gaspard, acheter une potion, puis clic droit dessus dans le sac (B). On peut aussi la glisser dans la barre d'objets et la boire avec Alt + 1 à 6.",
