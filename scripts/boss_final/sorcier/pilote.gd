@@ -539,7 +539,7 @@ func _dangers_du_fantome(element: String, fantome: Fantome) -> Array:
 
 
 func _sous_la_bande(point: Vector3, fantome: Fantome) -> bool:
-	var ici: Vector3 = fantome._bande.global_transform.affine_inverse() * point
+	var ici: Vector3 = fantome._bande.affine_inverse() * point
 	return absf(ici.x) < float(fantome._fiche["largeur_m"]) / 2.0 + MARGE_M \
 		and absf(ici.z) < float(fantome._fiche["longueur_m"]) / 2.0 + MARGE_M
 
