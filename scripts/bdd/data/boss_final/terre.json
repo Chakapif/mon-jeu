@@ -1,8 +1,9 @@
 {
 	"_lisez_moi": "La plateforme de la terre : le Ver géant (carte d'essai, système « boss_final »). Distances en mètres, durées en secondes, vitesses en mètres par seconde. Trois endroits, trois phases : « sol » (sous nos pieds), « dos » (sur son dos), « ventre » (dans son ventre).",
 	"ver": {
-		"_": "« vie_en_examens » : ce que vaut une phase, en nombre de fois ce qu'un examen réussi enlève. « examen_s » : durée de l'examen des dégâts à la fin de chaque phase.",
+		"_": "« vie_en_examens » : ce que vaut une phase, en nombre de fois ce qu'un examen réussi enlève. « examen_s » : durée de l'examen des dégâts à la fin de chaque phase. « opacite_devant » : ce qui reste visible du Ver, d'une pierre ou d'une goutte d'acide qui passe entre la caméra et le héros.",
 		"nom": "Ver géant",
+		"opacite_devant": 0.35,
 		"vie_en_examens": 1.25,
 		"examen_s": 8.0,
 		"rayon": 2.2,
@@ -54,9 +55,9 @@
 		"colonnes_reviennent_sous": 2,
 		"_conseil": "Après tant de tours sans l'assommer, l'Esprit de la terre parle de la colonne (sans punir).",
 		"conseil_apres_tours": 4,
-		"_assomme": "Il fonce dans une colonne. « noeuds » : un nombre par assommage, ses racines à brûler en faisant le tour ; l'assommage d'après, c'est l'examen.",
+		"_assomme": "Il fonce dans une colonne. « noeuds » : un nombre par assommage, ses racines à brûler en faisant le tour ; l'assommage d'après, c'est l'examen. Cinq assommages, et chacun brise une des cinq colonnes : il en reste de moins en moins où l'attirer.",
 		"assomme_s": 10.0,
-		"noeuds": [3, 3],
+		"noeuds": [3, 3, 3, 3],
 		"noeuds_distance": 4.0,
 		"queue_rayon": 5.0,
 		"sable_rayon": 2.6,

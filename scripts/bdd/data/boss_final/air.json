@@ -26,7 +26,7 @@
 		"ecart_deg": 15.0
 	},
 	"griffon": {
-		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. « ouverture » : son premier tour ; ensuite, chaque tour contient les trois actions (donc les trois îlots) dans un ordre mélangé, jamais deux fois de suite la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, le bec planté, délogé du Nid (« sonne ») et ailes refermées au Nid (« couve », 0 : rien ne le blesse).",
+		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. « ouverture » : son premier tour ; ensuite, chaque tour contient les trois actions (donc les trois îlots) dans un ordre mélangé, jamais deux fois de suite la même. « acceleration » : sous « sous_part » de sa vie, le piqué et la rafale ne s'annoncent plus que « annonce_s » avant. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, le bec planté, délogé du Nid (« sonne ») et ailes refermées au Nid (« couve », 0 : rien ne le blesse).",
 		"nom": "Griffon",
 		"modele": "res://assets/boss_final/griffon/griffon.glb",
 		"animations": {
@@ -34,8 +34,9 @@
 			"plante": "plante", "serres": "serres", "couve": "couve", "sonne": "sonne", "salut": "salut"
 		},
 		"echelle": 1.0,
-		"vie_s": 120.0,
+		"vie_s": 140.0,
 		"part_mi_vie": 0.5,
+		"acceleration": { "sous_part": 0.3, "annonce_s": 3.0 },
 		"rayon_corps_m": 2.2,
 		"altitude_m": 8.0,
 		"altitude_fleche_m": 26.0,
@@ -46,13 +47,13 @@
 		"couleur_fantome": "#ff5a4a"
 	},
 	"pique": {
-		"_": "Rouge. L'ombre suit le joueur, puis se fixe « verrou_s » avant l'impact : esquiver. Un geste d'attaque bloque le dash jusqu'à 0,8 s : « verrou_s » doit rester au-dessus. Seul le Roc coince le bec, pendant « plante_s ». Ailleurs il rebondit et l'îlot se fissure. « presse_s » : l'ombre apparaît au sol.",
-		"annonce_s": 5.0,
+		"_": "« annonce_s » : du pire endroit, changer d'îlot prend 2,9 s ; à moins de 4, on n'a plus une seconde pour lire sa posture. Rouge. L'ombre suit le joueur, puis se fixe « verrou_s » avant l'impact : esquiver. Un geste d'attaque bloque le dash jusqu'à 0,8 s : « verrou_s » doit rester au-dessus. Seul le Roc coince le bec, pendant « plante_s » : assez pour deux sorts de 2 s. Ailleurs il rebondit et l'îlot se fissure. « presse_s » : l'ombre apparaît au sol.",
+		"annonce_s": 4.0,
 		"presse_s": 2.5,
 		"verrou_s": 1.0,
 		"rayon_m": 5.0,
 		"bord_m": 3.0,
-		"plante_s": 5.0,
+		"plante_s": 4.5,
 		"rebond_s": 1.0
 	},
 	"fissures": {
@@ -63,7 +64,7 @@
 	},
 	"rafale": {
 		"_": "Une onde de choc part du Griffon après « annonce_s » et avance à « vitesse_m_s ». Elle frappe en passant : on est projeté dans le vide. Seul abri : derrière un mur des Ruines, qui l'arrête. « altitude_m » : il descend pour souffler.",
-		"annonce_s": 5.0,
+		"annonce_s": 4.0,
 		"presse_s": 2.5,
 		"vitesse_m_s": 14.0,
 		"altitude_m": 6.0,
@@ -87,7 +88,7 @@
 		"annonce_s": 5.0,
 		"soin_part_s": 0.01,
 		"defense_s": 0.4,
-		"sonne_s": 4.0
+		"sonne_s": 3.0
 	},
 	"autel": { "portee_m": 4.0, "contact_m": 1.7, "clic_m": 1.5 },
 	"salut_s": 2.5,

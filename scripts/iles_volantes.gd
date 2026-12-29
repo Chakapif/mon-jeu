@@ -210,14 +210,16 @@ func redescente(point: Vector3, contourne := false) -> Vector3:
 	var travers := ecart - axe * avance
 	if avance <= 0.0:
 		return Vector3.ZERO
-	var sur_les_marches := p.y > 0.15 and travers.length() <= LARGEUR * 0.5 and sur_l_escalier(point)
+	var entre_les_rampes := travers.length() <= LARGEUR * 0.5 and sur_l_escalier(point)
+	var sur_les_marches := p.y > 0.15 and entre_les_rampes
 	var contre_le_cote := travers.length() <= LARGEUR * 0.5 + 1.0 and avance < 10.0
-	if contourne and (not sur_les_marches or p.y < 0.5):
+	# Lâché avant le bout des rampes, il se cognerait à elles sans fin (#290).
+	if contourne and not entre_les_rampes:
 		return Vector3.ZERO
 	if not sur_les_marches and not contre_le_cote:
 		return Vector3.ZERO
-	# Sur les marches, il revient au milieu ; à côté, il s'en écarte un peu.
-	var vers := -axe + (-travers * 0.5 if sur_les_marches else travers.normalized() * 0.3)
+	# Entre les rampes, il revient au milieu ; à côté, il s'en écarte un peu.
+	var vers := -axe + (-travers * 0.5 if sur_les_marches or contourne else travers.normalized() * 0.3)
 	return global_basis * vers.normalized()
 
 

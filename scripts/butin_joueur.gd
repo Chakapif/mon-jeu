@@ -8,6 +8,7 @@ extends Node
 
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const Bucheron := preload("res://scripts/bucheron.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
@@ -157,9 +158,14 @@ func _sur_clic(point: Vector2) -> void:
 	if corps != null:
 		if a_portee(corps):
 			_image_du_clic_pris = Engine.get_process_frames()
-		elif ToucheFouiller.sous(self, point) != null:
-			return  # le clic est pour ce coffre ou cette porte
+		elif ToucheFouiller.sous(self, point) != null or _clic_pour_un_metier(point):
+			return  # le clic est pour ce coffre, cette porte, cet arbre ou ce rocher
 		fouiller(corps)
+
+
+func _clic_pour_un_metier(point: Vector2) -> bool:
+	return get_tree().get_nodes_in_group(Bucheron.GROUPE).any(func(metier: Node) -> bool:
+		return metier._joueur == _joueur and metier.clic_pour_un_arbre(point))
 
 
 # Coffre personnel, portes. Le clic vient de dialogue.gd, bref et souris immobile :

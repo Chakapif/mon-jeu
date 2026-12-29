@@ -149,10 +149,10 @@ Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire*
 | Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
 | Le **Nid** | il rend de la mana, mais le Griffon y revient, et il faut l'en déloger |
 
-**Lire son corps.** Il annonce ce qu'il va faire 5 secondes avant, le temps de choisir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
-- il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
+**Réagir.** Son corps annonce ce qu'il va faire 4 secondes avant : du pire endroit, il reste une seconde pour comprendre et partir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
+- il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 4,5 s. C'est l'ouverture ;
 - il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines, derrière un mur. Une onde de choc part de lui et avance ; elle s'arrête sur les murs et frappe en passant ;
-- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 4 s. C'est la deuxième ouverture.
+- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 3 s. C'est la deuxième ouverture.
 
 Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid. Mais **une seule attaque à la fois** : tant que son bec est planté, rien d'autre ne menace.
 
@@ -160,9 +160,11 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
 
+**Sous 30 % de sa vie**, il accélère : plus que 3 secondes d'annonce. Il faut partir au premier geste.
+
 **Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
 
-**Rythme** : un tour d'environ 30 s, trois ou quatre tours, environ 2 minutes en tout.
+**Rythme** : un tour d'environ 25 s, quatre ou cinq tours, environ 2 minutes en tout, autel compris.
 
 ### 2. Le Kraken (eau)
 
@@ -211,7 +213,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 **Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
 
-1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme.
+1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme : on brûle alors ses racines. Il faut l'y prendre cinq fois. Chaque choc brise une colonne : il en reste de moins en moins où l'attirer.
 2. **Sur son dos.** Il nous emporte. L'anneau de queue s'enfonce toutes les 2,5 s ; devant, les anneaux sortent assez tôt pour ne jamais attendre. On court vers la tête, on saute les épines, on frappe les nœuds de racines. En chemin :
    - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
    - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
@@ -224,7 +226,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
 - **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.
 
-**Rythme** : environ 2 min 10, autel compris.
+**Rythme** : environ 2 minutes, autel compris.
 
 ### 5. L'Élémentaire de foudre (foudre)
 

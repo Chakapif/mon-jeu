@@ -1077,7 +1077,7 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 
 **État** : jouable (suivi : [#47](https://github.com/Chakapif/mon-jeu/issues/47))
 
-1000 de vie et de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.
+1000 de vie et 1000 de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Gagner un niveau et regarder les barres et les dégâts.
@@ -1373,10 +1373,10 @@ Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un 
 
 **État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
 
-Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.
+Une fois les 3 squelettes abattus, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.
 
 - **Où** : Partout sur la carte d'essai ; sa place est près du départ.
-- **Comment l'essayer** : Accepter la quête de Maëlle, abattre trois squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre 3 squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
 - **Pour le mettre dans le jeu** : Copier « objectif », « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1525,13 +1525,14 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
 
 - **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
-- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis montent sur le perron et t'y attaquent, mais n'entrent pas ; de l'intérieur, tes coups ne les blessent pas non plus (« Bloqué »).
 - **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
 | Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
+| Coups donnés de l'intérieur sans effet sur les ennemis (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
 ## Tout perdu à la mort
 

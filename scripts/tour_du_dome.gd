@@ -37,6 +37,19 @@ func _amenager() -> void:
 	mur.set_faces($Salle/Murs/Fut.transform * $Salle/Murs/Fut.mesh.get_faces())
 	$Corps/Fut.shape = mur
 	_amincir_le_cristal()
+	_degager_le_perron()
+
+
+# L'enveloppe pleine de la tour, que lit la carte des chemins, avance jusqu'au bout des
+# marches du modèle. Ramenée au ras de la porte, elle laisse les ennemis monter sur le
+# perron.
+func _degager_le_perron() -> void:
+	var enveloppe: ConvexPolygonShape3D = _batiment.get_node("Collision").shape
+	var points := enveloppe.points
+	for i in points.size():
+		if points[i].y < arche[0].y:  # plus bas que le seuil
+			points[i].z = minf(points[i].z, arche_z.x)
+	enveloppe.points = points
 
 
 func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void:

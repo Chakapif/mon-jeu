@@ -5,7 +5,11 @@ extends RefCounted
 ## Une fiche par essai dans scripts/bdd/data/fiches_essais/<id>.json : la seule
 ## source. CARTE_D_ESSAI.md en est tiré (outils/generer_carte_essai.gd) et le
 ## panneau du jeu (panneau_essais.gd) l'affiche. Les valeurs des réglages sont
-## lues dans les données, jamais recopiées dans une fiche.
+## lues dans les données, jamais recopiées dans une fiche : dans un texte,
+## « {quetes.json:quete_squelettes.objectif.quantite} » devient la valeur de la carte.
+##
+## Une carte peut changer une fiche chez elle : fiches_essais/<carte>/<id>.json, avec
+## seulement les champs qui changent ("etat": "écarté" la retire de son panneau).
 
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -14,24 +18,59 @@ const DONNEES := "res://scripts/bdd/data/"
 const ETATS := ["en préparation", "jouable", "pris dans le jeu", "écarté"]
 const CHAMPS := ["id", "nom", "description", "ou", "lieu", "comment", "reglages",
 	"etat", "issue", "passer_au_jeu", "noeud", "systeme"]
+const TEXTES := ["nom", "description", "ou", "comment"]  # une valeur peut y être citée
 const DEPOT := "https://github.com/Chakapif/mon-jeu/issues/"
 
+static var _citation := RegEx.create_from_string("\\{(\\w+\\.json):([\\w.]+)\\}")
 
-## Les fiches, dans l'ordre des noms de fichier. Une fiche illisible est ignorée
-## (test_fiches_essais.gd la refuse).
-static func lire() -> Array:
+
+## Les fiches, dans l'ordre des noms de fichier, avec les textes et les valeurs de
+## [param carte]. Une fiche illisible est ignorée (test_fiches_essais.gd la refuse).
+## Seuls les tests changent [param dossier].
+static func lire(carte := "essai", dossier := DOSSIER) -> Array:
 	var fiches: Array = []
-	var noms := Array(DirAccess.get_files_at(DOSSIER))
+	var noms := Array(DirAccess.get_files_at(dossier))
 	noms.sort()
 	for nom in noms:
 		if nom.get_extension() != "json":
 			continue
-		var fiche = JSON.parse_string(FileAccess.get_file_as_string(DOSSIER + nom))
+		var fiche = JSON.parse_string(FileAccess.get_file_as_string(dossier + nom))
 		if fiche is Dictionary and CHAMPS.all(func(c: String) -> bool: return fiche.has(c)):
+			fiche.merge(_differences(dossier.path_join(carte), nom), true)
+			for champ in TEXTES:
+				fiche[champ] = _avec_les_valeurs(fiche[champ], carte)
 			fiches.append(fiche)
 		else:
 			push_warning("fiches_essais.gd : fiche illisible ou incomplète : %s" % nom)
 	return fiches
+
+
+## Les systèmes que les données allument sur [param carte], quoi que dise F1.
+static func systemes_allumes(carte: String) -> Array:
+	var systemes: Dictionary = _json(DONNEES + "systemes.json")
+	for couche in _couches(carte):
+		systemes.merge(_differences(DONNEES.path_join(couche), "systemes.json"), true)
+	var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json")
+	return systemes.keys().filter(func(nom: String) -> bool:
+		return systemes[nom] is bool and systemes[nom] and carte in reserves.get(nom, [carte]))
+
+
+# Les sous-dossiers de différences d'une carte, dans l'ordre où ils s'appliquent :
+# « essai+x » pour une carte qui reprend les réglages de la carte d'essai.
+static func _couches(carte: String) -> PackedStringArray:
+	return String(Cartes.CARTES[carte]["reglages"]).split("+", false)
+
+
+static func _differences(dossier: String, fichier: String) -> Dictionary:
+	var lu = _json(dossier.path_join(fichier))
+	return lu if lu is Dictionary else {}
+
+
+static func _avec_les_valeurs(texte: String, carte: String) -> String:
+	for citation in _citation.search_all(texte):
+		var v = valeur(citation.get_string(1), citation.get_string(2), carte)
+		texte = texte.replace(citation.get_string(), _texte(v).replace(".", ","))
+	return texte
 
 
 ## Le chemin d'un fichier cité par une fiche : un nom seul est dans les données.
@@ -46,16 +85,17 @@ static func valeur(fichier: String, cle: String, carte: String):
 	if fichier.get_extension() != "json" or cle == "":
 		return null
 	fichier = chemin(fichier)
-	var sous: String = Cartes.CARTES[carte]["reglages"]
-	if sous != "":
-		var ici = _chercher(_json(fichier.get_base_dir().path_join(sous).path_join(fichier.get_file())), cle)
+	var couches := _couches(carte)
+	couches.reverse()
+	for couche in couches:
+		var ici = _chercher(_json(fichier.get_base_dir().path_join(couche).path_join(fichier.get_file())), cle)
 		if ici != null:
 			return ici
 	return _chercher(_json(fichier), cle)
 
 
 static func _json(chemin: String):
-	var complet := "res://" + chemin.trim_prefix("res://")
+	var complet := chemin if "://" in chemin else "res://" + chemin
 	if not FileAccess.file_exists(complet):
 		return null
 	return JSON.parse_string(FileAccess.get_file_as_string(complet))

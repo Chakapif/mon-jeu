@@ -8,7 +8,7 @@
 		1.5,
 		154
 	],
-	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.",
+	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis montent sur le perron et t'y attaquent, mais n'entrent pas ; de l'intérieur, tes coups ne les blessent pas non plus (« Bloqué »).",
 	"trace": "\\[tour\\] arrivé en haut : tour \\w+ du dôme",
 	"reglages": [
 		{
@@ -20,6 +20,11 @@
 			"nom": "Rayon du cristal, au plus large (m)",
 			"fichier": "scripts/tour_du_dome.gd",
 			"cle": "rayon_cristal"
+		},
+		{
+			"nom": "Coups donnés de l'intérieur sans effet sur les ennemis (abri_sans_tirs)",
+			"fichier": "scenes/tour_du_dome.tscn",
+			"cle": ""
 		}
 	],
 	"etat": "jouable",

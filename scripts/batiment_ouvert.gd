@@ -13,8 +13,9 @@ extends Node3D
 ##
 ## Les ennemis n'entrent pas : la carte des chemins est lue avant l'ouverture,
 ## comme pour les îles volantes (iles_volantes.gd), et porte() les fait renoncer.
-## Ce que la scène ajoute dehors (une rampe) doit donc avoir ses propres
-## NavigationObstacle3D : elle les lit, eux.
+## Ce que la scène ajoute dehors (un perron) doit donc être rangé sous Dehors : un
+## corps, où les ennemis montent, et des NavigationObstacle3D là où ils ne passent pas
+## (un flanc trop haut). Elle lit les deux.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -29,6 +30,9 @@ enum Etage { DEHORS, DEDANS, EN_HAUT }
 @export var sans_collision: Array[AABB] = []
 ## Collisions de chateau.tscn qui restent (un socle plein sert de sol).
 @export var collisions_gardees: Array[String] = []
+## Vrai : de l'intérieur ou du toit, le héros ne blesse pas les ennemis, qui n'y entrent
+## pas (coup_donne.gd). Faux : il les tue de là sans qu'ils se défendent.
+@export var abri_sans_tirs := false
 ## Au-delà de cette distance, l'intérieur n'est plus dessiné (m).
 @export var distance_interieur := 70.0
 
@@ -56,6 +60,8 @@ func _ready() -> void:
 	for zone in find_children("*", "Area3D"):
 		zone.remove_from_group(&"tremplin")
 	for corps: StaticBody3D in find_children("*", "StaticBody3D", true, false):
+		if $Dehors.is_ancestor_of(corps):
+			continue
 		_calques[corps] = corps.collision_layer
 		corps.collision_layer = 0
 	# Elle lit les collisions dès son arrivée ; les nôtres changent juste après.
