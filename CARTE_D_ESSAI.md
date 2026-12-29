@@ -116,6 +116,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ombres du soleil plus légères | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
+| Petites barres de vie des deux dragons | jouable |
 | Le Phénix : l'aigle brûlé | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
@@ -1991,6 +1992,22 @@ Pour gagner des images par seconde : les flammes des torches et des brasiers et 
 - **Où** : Partout sur la carte d'essai ; le plus net : la cour du château.
 - **Comment l'essayer** : Tourner la caméra d'un coup vers une torche : sa flamme doit être là tout de suite. F1 l'éteint et le rallume.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "particules_hors_de_vue" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Petites barres de vie des deux dragons
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à droite du cadre de la cible, au lieu de deux grandes au milieu de l'écran. Le bord s'éclaire en or pour celui que tu vises ; un clic sur une barre le prend pour cible.
+
+- **Où** : Contre Cethiel et Vorndrak.
+- **Comment l'essayer** : /vague 10, aller au lac, puis cliquer une petite barre puis l'autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « petites_barres » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Écart avec le cadre de la cible (px) | 8 | 8 | `scripts/bdd/data/petites_barres.json` |
+| Largeur (px) | 190 | 190 | `scripts/bdd/data/petites_barres.json` |
+| Hauteur (px) | 24 | 24 | `scripts/bdd/data/petites_barres.json` |
 
 ## Le Phénix : l'aigle brûlé
 

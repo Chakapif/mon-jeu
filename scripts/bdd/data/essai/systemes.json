@@ -125,5 +125,6 @@
 	"reglages_image": true,
 	"maison_realiste": true,
 	"canon_realiste": true,
-	"maison_attaquee": true
+	"maison_attaquee": true,
+	"petites_barres": true
 }

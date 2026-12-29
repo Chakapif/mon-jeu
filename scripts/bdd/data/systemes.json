@@ -139,5 +139,6 @@
 	"chute_au_sol": false,
 	"signes_realistes": false,
 	"maison_realiste": false,
-	"canon_realiste": false
+	"canon_realiste": false,
+	"petites_barres": false
 }

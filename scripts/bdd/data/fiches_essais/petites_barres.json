@@ -1,0 +1,19 @@
+{
+	"id": "petites_barres",
+	"nom": "Petites barres de vie des deux dragons",
+	"description": "La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à droite du cadre de la cible, au lieu de deux grandes au milieu de l'écran. Le bord s'éclaire en or pour celui que tu vises ; un clic sur une barre le prend pour cible.",
+	"ou": "Contre Cethiel et Vorndrak.",
+	"lieu": null,
+	"comment": "/vague 10, aller au lac, puis cliquer une petite barre puis l'autre.",
+	"trace": "par sa petite barre",
+	"reglages": [
+		{"nom": "Écart avec le cadre de la cible (px)", "fichier": "scripts/bdd/data/petites_barres.json", "cle": "a_droite_px"},
+		{"nom": "Largeur (px)", "fichier": "scripts/bdd/data/petites_barres.json", "cle": "largeur_px"},
+		{"nom": "Hauteur (px)", "fichier": "scripts/bdd/data/petites_barres.json", "cle": "hauteur_px"}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « petites_barres » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "petites_barres"
+}
