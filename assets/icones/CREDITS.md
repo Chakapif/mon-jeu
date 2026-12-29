@@ -28,6 +28,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/cape.svg` | [cape](https://game-icons.net/1x1/delapouite/cape.html) | Delapouite |
 | `objets/casque.svg` | [light-helm](https://game-icons.net/1x1/delapouite/light-helm.html) | Delapouite |
 | `objets/ceinture.svg` | [belt](https://game-icons.net/1x1/lucasms/belt.html) | Lucas |
+| `objets/crane_intact.svg` | [skull-crossed-bones](https://game-icons.net/1x1/lorc/skull-crossed-bones.html) | Lorc |
 | `objets/cuirasse.svg` | [breastplate](https://game-icons.net/1x1/lorc/breastplate.html) | Lorc |
 | `objets/dague.svg` | [plain-dagger](https://game-icons.net/1x1/lorc/plain-dagger.html) | Lorc |
 | `objets/epaulieres.svg` | [pauldrons](https://game-icons.net/1x1/skoll/pauldrons.html) | Skoll |
@@ -38,6 +39,10 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/grimoire.svg` | [spell-book](https://game-icons.net/1x1/delapouite/spell-book.html) | Delapouite |
 | `objets/hache.svg` | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | Lorc |
 | `objets/hache_bucheron.svg` | [wood-axe](https://game-icons.net/1x1/lorc/wood-axe.html) | Lorc |
+| `objets/moelle_noire.svg` | [drop](https://game-icons.net/1x1/lorc/drop.html) | Lorc |
+| `objets/os_calcine.svg` | [broken-bone](https://game-icons.net/1x1/lorc/broken-bone.html) | Lorc |
+| `objets/os_foudroye.svg` | [spinal-coil](https://game-icons.net/1x1/lorc/spinal-coil.html) | Lorc |
+| `objets/os_long.svg` | [crossed-bones](https://game-icons.net/1x1/lorc/crossed-bones.html) | Lorc |
 | `objets/pierre.svg` | [stone-pile](https://game-icons.net/1x1/delapouite/stone-pile.html) | Delapouite |
 | `objets/pioche.svg` | [mining](https://game-icons.net/1x1/lorc/mining.html) | Lorc |
 | `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |

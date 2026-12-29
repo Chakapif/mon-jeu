@@ -1,0 +1,55 @@
+{
+	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
+	"equarrisseur": {
+		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météorite). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
+		"facons": {
+			"feu": {"matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon"]},
+			"foudre": {"matiere": "os_foudroye", "dit": "foudroyé", "coups": []},
+			"etourdi": {"matiere": "crane_intact", "dit": "tué étourdi", "coups": []},
+			"normal": {"matiere": "os_long", "dit": "tué à l'arme", "coups": []}
+		},
+		"acquis": {"matiere": "os_long", "quantite": 1},
+		"_uniques": "Un boss, un gardien ou un dragon donne cette matière à la place de « acquis ».",
+		"unique": {"matiere": "moelle_noire", "quantite": 1, "familles": ["gardien", "dragon"], "rangs": ["boss"], "groupes": ["dragons_volants"]},
+		"sans_os": ["mannequin"],
+		"par_coupe": {"parfaite": 2, "bonne": 1, "ratee": 0},
+		"portee_m": 3.5,
+		"corps_reste_s": 20.0,
+		"rayon_clic_pixels": 160,
+		"vue_m": 40.0,
+		"_coupe": "aller_s : la lame traverse l'os en ce temps. Demi-largeurs en part de la longueur de l'os. Chaque coupe va « acceleration » fois plus vite.",
+		"coupe": {"aller_s": 0.95, "acceleration": 1.15, "demi_bonne": 0.11, "demi_parfaite": 0.035, "passages_max": 3, "pause_s": 0.3},
+		"points_par_coupe": {"parfaite": 2, "bonne": 1, "ratee": 0},
+		"rangs": [
+			{"nom": "Apprenti", "points": 0, "coupes": 2, "jointure": 1.0, "dit": "Deux coupes par corps."},
+			{"nom": "Compagnon", "points": 30, "coupes": 3, "jointure": 1.0, "dit": "Une troisième coupe par corps."},
+			{"nom": "Maître", "points": 90, "coupes": 3, "jointure": 1.35, "dit": "La jointure s'ouvre plus large."}
+		],
+		"animation": "Lockpicking",
+		"couteau": "dague"
+	},
+	"forgeron": {
+		"_recettes": "Une pièce portée passe de « de » à « vers », au niveau du héros. « de » et « vers » pareils : la pièce garde sa couleur, il lui faut alors un niveau de retard. « rang » : celui du forgeron qui l'ouvre (0 : le premier de « rangs »).",
+		"recettes": [
+			{"de": "commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 6, "pierre": 2, "buche": 2}},
+			{"de": "peu_commun", "vers": "rare", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_calcine": 4, "os_foudroye": 4, "pierre": 4, "buche": 4}},
+			{"de": "rare", "vers": "epique", "rang": 2, "points": 3, "matieres": {"os_long": 10, "crane_intact": 6, "moelle_noire": 1, "pierre": 6, "buche": 6}},
+			{"de": "epique", "vers": "epique", "rang": 0, "points": 2, "matieres": {"os_long": 8, "crane_intact": 3, "pierre": 4, "buche": 4}},
+			{"de": "legendaire", "vers": "legendaire", "rang": 0, "points": 3, "matieres": {"os_long": 10, "crane_intact": 4, "moelle_noire": 1, "pierre": 6, "buche": 6}}
+		],
+		"_chauffe": "chaleur de 0 (noir) à 1 (blanc, brûlé). vitesses : par seconde, un nombre par coup.",
+		"chauffe": {"vitesses": [0.55, 0.7, 0.9], "bonne": [0.58, 0.84], "parfaite": [0.67, 0.76], "trop_court": 0.12, "attente_max_s": 12.0, "pause_s": 0.6},
+		"bons_coups_requis": 2,
+		"part_rendue_si_parfait": 0.5,
+		"part_perdue_si_rate": 0.5,
+		"rangs": [
+			{"nom": "Apprenti", "points": 0, "dit": "Il monte une pièce à « peu commun », et remet à ton niveau une pièce épique ou légendaire."},
+			{"nom": "Compagnon", "points": 3, "dit": "Il monte une pièce à « rare »."},
+			{"nom": "Maître", "points": 9, "dit": "Il monte une pièce à « épique »."}
+		],
+		"animation": "Hammer",
+		"marteau": "",
+		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
+		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
+	}
+}
