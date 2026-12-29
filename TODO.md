@@ -43,6 +43,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 ### Arrivés ensuite
 
 - [ ] Carte d'essai : ton fantôme, là où tu es mort (ou `/fantome`) : reconnaît-on son équipement ? trop dur, trop facile ? voit-on bien quand il lève et baisse son bouclier ? (#7)
+- [ ] Carte d'essai : le loup (`/loup`, ou à sauver au sud du chemin du château) : aide-t-il assez, ou trop ? gêne-t-il la vue ou le passage ?
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ? deux archers sur son dos : trop de tirs à la fois ? doivent-ils mourir avec lui ?
 - [ ] Carte d'essai : l'éléphant en bête de guerre (`elephant_sauvage`) : 6 s sonné contre un mur, est-ce le bon temps ? sa tête reste-t-elle hors de la pierre ? (#352)
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
