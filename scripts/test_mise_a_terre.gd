@@ -107,7 +107,7 @@ func _deux_voisins() -> void:
 		var mini: float = angles[0] + TAU - angles[-1]
 		for i in range(1, combien):
 			mini = minf(mini, angles[i] - angles[i - 1])
-		_verifier(mini > minf(deg_to_rad(30.0), TAU / combien) * 0.6, "%d au même endroit : %.0f° au moins entre deux" % [combien, rad_to_deg(mini)])
+		_verifier(mini > minf(deg_to_rad(30.0), TAU / combien) * 0.9, "%d au même endroit : %.0f° au moins entre deux" % [combien, rad_to_deg(mini)])
 
 
 func _selon_la_distance() -> void:
