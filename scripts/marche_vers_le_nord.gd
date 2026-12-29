@@ -3,7 +3,7 @@ extends RefCounted
 ## marche_vers_le_nord.gd — La carte d'essai refaite : on part du sud, vers le Nord
 ## =============================================================================
 ## Système « marche_vers_le_nord », carte d'essai. Éteint, la carte est celle d'avant.
-## Places : data/marche_vers_le_nord.json. main.gd appelle deplacer() avant que la carte
+## Places et routes : data/marche_vers_le_nord.json. main.gd appelle deplacer() avant que la carte
 ## s'ouvre, donc avant la sauvegarde, les collisions et les chemins des ennemis.
 
 const SYSTEME := "marche_vers_le_nord"
@@ -38,6 +38,20 @@ static func lieux() -> Array:
 				lieu["x"] = places[lieu["id"]][0]
 				lieu["z"] = places[lieu["id"]][1]
 	return tous
+
+
+## L'image du sol à la place de [param nom] : ses routes sont peintes dedans, et rien ne
+## pousse dessus (sol_lande.gd, nature.gd).
+static func image(nom: String) -> String:
+	return reglages()["masque"] if nom == "masque.png" and actif() else nom
+
+
+## Les routes, une ligne de points (x, z) chacune ; aucune si la carte est celle d'avant.
+static func routes() -> Array:
+	if not actif():
+		return []
+	return reglages()["routes"].map(func(route: Dictionary) -> PackedVector2Array:
+		return PackedVector2Array(route["points"].map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))))
 
 
 ## Les endroits où l'on ne bâtit pas : une zone du même nom que l'une des nôtres la suit.

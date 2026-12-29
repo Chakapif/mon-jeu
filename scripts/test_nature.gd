@@ -176,8 +176,8 @@ func _tester_les_routes(carte: Node, nature: Node, bouges: Dictionary) -> void:
 			if nature.routes.deborde(lieu, nature.rayon_au_sol(modele, rang)):
 				dessus.append("%s en %s" % [modele, lieu])
 	_verifier(dessus.is_empty(), "rien sur une route : %s" % [dessus.slice(0, 5)])
-	_verifier(nature.routes.deborde(Vector2(14.0, 0.0), 0.5) and not nature.routes.deborde(Vector2(-150.0, 0.0), 0.5),
-		"les routes sont bien lues : l'une part du point de départ, la plaine de l'ouest n'en a pas")
+	_verifier(nature.routes.deborde(Vector2(72.0, -58.0), 0.5) and not nature.routes.deborde(Vector2(-150.0, 0.0), 0.5),
+		"les routes sont bien lues : l'une va du château au lac, la plaine de l'ouest n'en a pas")
 	for c: NodePath in bouges:
 		var corps: StaticBody3D = carte.get_node(c)
 		var forme: CollisionShape3D = corps.get_node("Collision")
