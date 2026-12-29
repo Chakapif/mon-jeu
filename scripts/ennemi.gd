@@ -429,6 +429,10 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 			cadence = vitesse / float(allures.get(nom, ALLURE_COURSE))
 		elif recule:
 			cadence = vitesse * 0.6 / float(allures.get(nom, ALLURE_RECUL))
+	# Agrandi, il fait de plus grands pas : ses pieds glisseraient à la même cadence.
+	var clip := bibliotheque_animations + "/" + nom
+	if lecteur.has_animation(clip) and lecteur.get_animation(clip).has_meta("course"):
+		cadence /= modele_racine.scale.y
 	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
 	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
