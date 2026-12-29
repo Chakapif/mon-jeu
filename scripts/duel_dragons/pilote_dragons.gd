@@ -206,10 +206,9 @@ func _se_battre() -> void:
 		ciblage.attaquer(boss)
 	var bord: float = boss.distance_bord(_heros.global_position)
 	if a_l_arc and boss == _duel.cethiel:
-		if bord < TIR and not _s_eloigner(boss):
-			_faire_face(boss.global_position)
-		elif bord >= TIR and bord < TIR * 1.4:
-			_faire_face(boss.global_position)
+		# Roche ouverte : il en profite, même s'il est près d'elle.
+		if bord < TIR and not _duel.est_ouverte():
+			_s_eloigner(boss)
 		elif bord >= TIR * 1.4:
 			_marcher_vers(_heros.global_position + _voie_vers(boss.global_position - _heros.global_position) * 5.0)
 		_tirer()

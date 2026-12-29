@@ -60,6 +60,10 @@ func _lancer() -> void:
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		_bavard = _bavard or argument == "bavard"
+	if _bavard:
+		root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+			if "[duel]" in ligne:
+				_dire(ligne.get_slice("[duel] ", 1)))
 	for partie: String in choix:
 		print("--- ", partie)
 		await call("_" + partie)

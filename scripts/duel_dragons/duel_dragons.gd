@@ -623,6 +623,8 @@ func _figer_la_charge(loin: float) -> void:
 	var jusqu_au_mur := _mur_devant(voulue)
 	_choc = jusqu_au_mur < voulue and cethiel._avant_l_eau(cethiel.avant(), jusqu_au_mur) >= jusqu_au_mur
 	cethiel._longueur = jusqu_au_mur if _choc else cethiel._course_libre(voulue)
+	noter("charge de %.0f m, premier feu à %.0f m%s" % [cethiel._longueur, maxf(espace.jusqu_au_feu(cethiel.global_position,
+			cethiel.avant(), _feux(), attaques._horloge) - cethiel._avant_du_corps(), 0.0), ", jusqu'à un mur" if _choc else ""])
 	var cote: Vector3 = cethiel.avant().cross(Vector3.UP).normalized() * cethiel._demi_couloir()
 	var depart: Vector3 = cethiel.global_position + cethiel.avant() * cethiel._avant_du_corps()
 	var bout: Vector3 = depart + cethiel.avant() * cethiel._longueur
