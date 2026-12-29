@@ -441,7 +441,7 @@ func _creer_decor() -> void:
 	_roche.set_shader_parameter("roche_relief", load(DECOR + "scories_relief.webp"))
 	_roche.set_shader_parameter("bruit", bruit)
 	_roche.set_shader_parameter("taille_m", 5.0)
-	_roche.set_shader_parameter("teinte", Vector3(1.3, 1.22, 1.22))
+	_roche.set_shader_parameter("teinte", Vector3(1.75, 1.6, 1.55))
 	_roche.set_shader_parameter("creux", 0.5)
 	_roche.set_shader_parameter("lueur", Color(1.0, 0.24, 0.03))
 	_roche.set_shader_parameter("lueur_y", -0.15)
