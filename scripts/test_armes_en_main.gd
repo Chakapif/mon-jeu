@@ -383,14 +383,14 @@ func _bras_balance(e: Node3D) -> bool:
 	return pose.angle_to(squelette.get_bone_pose_rotation(bras)) > 0.05
 
 
-# La carte du game designer : rien n'y est tourné, aucun clip n'y est changé.
+# La carte du game designer : seuls ces deux-là y sont tournés, aucun clip n'y est changé.
 func _tester_carte_de_jeu() -> void:
-	print("\n-- Carte de jeu : comme avant --")
+	print("\n-- Carte de jeu : hache et sabre redressés (#254), le reste comme avant --")
 	_donnees.inventaire.ajouter("hache")
 	_donnees.equiper("arme", "hache")
 	await _images(3)
 	var hache: Node3D = _squelette(_joueur).get_node("Equipement_arme").get_child(0)
-	_verifier(hache.rotation == Vector3.ZERO, "hache : %s" % hache.rotation_degrees)
+	_verifier(hache.rotation_degrees.is_equal_approx(Vector3(0.0, 150.0, 0.0)), "hache : %s" % hache.rotation_degrees)
 	var e := _ennemi("squelette_arbaletrier")
 	await _images(2)
 	_verifier(_arbalete(e).rotation == Vector3.ZERO, "arbalétrier : %s" % _arbalete(e).rotation_degrees)
@@ -399,6 +399,6 @@ func _tester_carte_de_jeu() -> void:
 	e = _ennemi("squelette_guerrier")
 	await _images(2)
 	var sabre := _piece(e, "Blade")
-	_verifier(sabre.rotation == Vector3.ZERO, "sabre du guerrier : %s" % sabre.rotation_degrees)
+	_verifier(is_equal_approx(absf(sabre.rotation_degrees.y), 180.0), "sabre du guerrier : %s" % sabre.rotation_degrees)
 	e.free()
 	_donnees.desequiper("arme")
