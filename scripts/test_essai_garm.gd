@@ -14,7 +14,7 @@ const Butin := preload("res://scripts/butin.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
-const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
+const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "bord", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -250,12 +250,25 @@ func _morsure() -> void:
 				_verifier("pare morsure" in _faits and _part_perdue() == 0.0, "parée : rien")
 				await _attendre(0.4)
 				_verifier(_lui.global_position.distance_to(ici) > 2.0, "il cède %.1f m" % _lui.global_position.distance_to(ici))
-				_verifier(is_equal_approx(_lui.part_qui_passe(), 0.25), "parer ne l'ouvre pas : seule sa chaîne le fait")
+				_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "parer ne l'ouvre pas : seule sa chaîne le fait")
 			"loin":
 				_verifier("evite morsure" in _faits and _part_perdue() == 0.0, "hors de portée : rien")
 		await _attendre(1.8)
 	_combat._recharges["blocage"] = 9.0
 	_verifier(not _lui._peut_parer(1.0), "bouclier en recharge : il ne demande pas de parer")
+
+
+# Sa chaîne va plus loin que la cour : il s'arrête au bord, et son bond aussi.
+func _bord() -> void:
+	await _reveille()
+	_heros.global_position = Vector3(0.0, 0.2, 22.5)
+	_lui.global_position = Vector3(0.0, 0.1, 15.0)
+	await _attendre(0.1)
+	_lui._preparer_le_bond(_lui._vers_le_heros())
+	_heros.global_position += Vector3(4.0, 0.0, -3.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+	await _attendre(1.0)
+	_verifier(_lui.global_position.y > -0.5 and _lui.global_position.length() < 21.6, "bondi vers le vide : il reste dans la cour, à %.1f m de l'anneau" % _lui.global_position.length())
 
 
 func _fauche() -> void:
@@ -298,7 +311,7 @@ func _etrangle() -> void:
 	_verifier(is_equal_approx(_lui.part_qui_passe(), 1.0), "ses coups passent entiers")
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 10.0)
 	_verifier(_lui.debout() == 5 and _lui.ficelle.libre() > 12.0 - 1.5, "il arrache la pierre et retrouve sa chaîne")
-	_verifier(is_equal_approx(_lui.part_qui_passe(), 0.25), "ses coups ne passent plus qu'au quart")
+	_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "ses coups ne passent presque plus")
 
 
 # La pierre arrachée tombe vers le héros : dans la bande dessinée, et là seulement.

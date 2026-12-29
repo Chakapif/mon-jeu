@@ -187,8 +187,16 @@ func _courir() -> void:
 	_prochain = float(regles["action_toutes_les_s"]) * _hate() - float(regles["souffle_s"])
 
 
+func _rester_dans_la_cour() -> void:
+	var ecart := (global_position - _attache) * Vector3(1, 0, 1)
+	var trop := ecart.length() - float(regles["cour_m"])
+	if trop > 0.0:
+		global_position -= ecart.normalized() * trop
+
+
 # Au bout de sa chaîne, il glisse le long du cercle qu'elle lui laisse.
 func _tenir_a_la_chaine() -> void:
+	_rester_dans_la_cour()
 	ficelle.tirer(_plat(global_position))
 	for tour in 3:
 		var de := ficelle.depart()
@@ -323,9 +331,8 @@ func _place_devant(sens: Vector3) -> float:
 	var de := ficelle.depart()
 	var ici := _plat(global_position)
 	var ou := _plat(sens)
-	var b := (ici - de).dot(ou)
-	var c := (ici - de).length_squared() - ficelle.libre() * ficelle.libre()
-	var place := -b + sqrt(maxf(b * b - c, 0.0))
+	var place := _jusqu_au_cercle(ici - de, ou, ficelle.libre())
+	place = minf(place, _jusqu_au_cercle(ici - _plat(_attache), ou, float(regles["cour_m"])))
 	for i: int in ficelle.pierres:
 		var ecart: Vector2 = ficelle.pierres[i] - ici
 		var bord := ficelle.rayon + rayon_du_corps()
@@ -333,6 +340,12 @@ func _place_devant(sens: Vector3) -> float:
 		if ecart.dot(ou) > 0.0 and cote < bord:
 			place = minf(place, ecart.dot(ou) - sqrt(bord * bord - cote * cote))
 	return maxf(place, 1.0)
+
+
+# D'un point du disque (depuis son centre), combien de mètres dans ce sens avant d'en sortir.
+static func _jusqu_au_cercle(point: Vector2, sens: Vector2, rayon: float) -> float:
+	var b := point.dot(sens)
+	return -b + sqrt(maxf(b * b - point.length_squared() + rayon * rayon, 0.0))
 
 
 func _se_ramasser(delta: float) -> void:
@@ -697,7 +710,7 @@ func _souffler(secondes: float, a_decouvert := false) -> void:
 
 # --- Les coups reçus et donnés --------------------------------------------------------
 
-## Ce qui passe des coups : tout quand il s'étrangle ou s'est assommé, un quart sinon.
+## Ce qui passe des coups : tout quand il s'étrangle ou s'est assommé, presque rien sinon.
 func part_qui_passe() -> float:
 	var ouvert := fait_quoi == Garm.ETRANGLE or fait_quoi == Garm.SOUFFLE and _a_decouvert
 	return 1.0 if ouvert else float(regles["passe_hors_ouverture"])
