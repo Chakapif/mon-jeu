@@ -1,0 +1,13 @@
+; Un tout petit projet à part, pour le lanceur de films (filmer.gd). Il démarre ainsi
+; sans charger le jeu, donc sans toucher à ta sauvegarde. Rien à ouvrir ici.
+
+config_version=5
+
+[application]
+
+config/name="Lanceur de films"
+config/features=PackedStringArray("4.8")
+
+[debug]
+
+file_logging/enable_file_logging.pc=false
