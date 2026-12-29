@@ -36,6 +36,7 @@ var sol: MeshInstance3D
 
 var _allumes := {}
 var _animations := {}
+var _lueurs := {}  # tour du Nord : ce que vaut la lueur de son cristal, avant de respirer
 
 
 func _ready() -> void:
@@ -55,6 +56,12 @@ func _ready() -> void:
 		_allumes[COTES[i]] = true
 	if reglages["arret_du_joueur_m"] > 0.0:
 		_arreter_le_joueur(faces)
+	set_process(not _lueurs.is_empty())
+
+
+func _process(_delta: float) -> void:
+	for nom: String in _lueurs:
+		_briller(_part(nom), nom)
 
 
 func pan_allume(nom: String) -> bool:
@@ -99,8 +106,22 @@ func _montrer(part: float, nom: String) -> void:
 	get_node("Pan" + nom).material_override.set_shader_parameter("allume", part)
 	var tour := get_node("Tour" + nom)
 	tour.get_node("Rayon").material_override.set_shader_parameter("allume", part)
-	tour.get_node("Cristal").material_override.emission_energy_multiplier = \
-			part * float(reglages["eclat_cristal"])
+	_briller(part, nom)
+
+
+# Le cristal d'une tour du Nord respire, sa lueur avec lui ; une tour après l'autre.
+func _briller(part: float, nom: String) -> void:
+	var tour := get_node("Tour" + nom)
+	var matiere: BaseMaterial3D = tour.get_node("Cristal").material_override
+	if not _lueurs.has(nom):
+		matiere.emission_energy_multiplier = part * float(reglages["eclat_cristal"])
+		return
+	var r: Dictionary = reglages["tour_du_nord"]["cristal"]
+	var tours_faits := Time.get_ticks_msec() / 1000.0 / float(r["pulsation_s"]) + COTES.find(nom) / 4.0
+	var force := part * float(r["eclat"]) * (1.0 + float(r["pulsation"]) * sin(TAU * tours_faits))
+	matiere.emission_energy_multiplier = _lueurs[nom]["veines"] * force
+	tour.get_node("Lueur/Lumiere").light_energy = _lueurs[nom]["lumiere"] * force
+	tour.get_node("Lueur/Halo").material_override.albedo_color.a = minf(_lueurs[nom]["halo"] * force, 1.0)
 
 
 ## Où est une tour, au sol (x, z).
@@ -173,10 +194,17 @@ func _construire_tour(i: int, y: float) -> void:
 	matiere.emission_enabled = true
 	matiere.emission = _couleur()
 	if Catalogue.systeme_actif("tours_du_nord"):  # sombre, veiné de lumière au lieu d'un violet uni
-		matiere = load(reglages["tour_du_nord"]["matiere_cristal"]).duplicate()
-	matiere.emission_energy_multiplier = reglages["eclat_cristal"]
+		matiere = load(reglages["tour_du_nord"]["cristal"]["matiere"]).duplicate()
+		var lueur: Node3D = load(reglages["tour_du_nord"]["cristal"]["lueur"]).instantiate()
+		lueur.position.y = haut
+		var halo: MeshInstance3D = lueur.get_node("Halo")
+		halo.material_override = halo.mesh.surface_get_material(0).duplicate()  # chaque tour respire à son heure
+		tour.add_child(lueur)
+		_lueurs[nom] = {"veines": matiere.emission_energy_multiplier, "lumiere": lueur.get_node("Lumiere").light_energy,
+			"halo": halo.material_override.albedo_color.a}
 	cristal.material_override = matiere
 	tour.add_child(cristal)
+	_briller(1.0, nom)
 
 	# Du cristal au point d'attache du pan.
 	var depart := tour.position + Vector3.UP * (haut + 2.0)
@@ -193,6 +221,8 @@ func _construire_tour(i: int, y: float) -> void:
 	rayon.name = "Rayon"
 	rayon.mesh = tube
 	rayon.material_override = _lumiere(RAYON)
+	if Catalogue.systeme_actif("tours_du_nord"):
+		rayon.material_override.set_shader_parameter("force", reglages["tour_du_nord"]["rayon"])
 	rayon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rayon.add_to_group(PAS_UN_OBSTACLE)
 	tour.add_child(rayon)

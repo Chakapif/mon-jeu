@@ -3,6 +3,8 @@
 Mesures à garder, lues par scenes/tour_du_dome.tscn : la porte est vers +z, son cadre à
 z = 8,07 ; rien en deçà de 5,9 m de l'axe ; la terrasse à 33,6 m, entre six murs droits qui
 se rejoignent à 6,65 m de l'axe ; le haut des merlons à 36 m, aux six coins. Le cristal reste celui du jeu.
+Aucun cordon où se tenir debout (pente de plus de 45°), et rien qui dépasse au bord du parapet :
+une lèvre de 2 cm arrête le héros qui saute.
 """
 from tours import *
 
@@ -16,10 +18,10 @@ def tour_du_dome(nom="tour_du_dome", graine=61):
 	r, n, h = 6.75, 32, 30.3
 	tube(P, (0, 0, 0), r + .4, r, h, "pierre", n=n, k=26, bruit=.07)
 	tube(P, (0, -.8, 0), r + 1.35, r + .62, 3.8, "moellon", n=n, k=3, bruit=.12, taille=.9)
-	tube(P, (0, 3.0, 0), r + .62, r + .3, .16, "moellon", n=n, k=1)
+	tube(P, (0, 3.0, 0), r + .62, r + .3, .36, "moellon", n=n, k=1)
 	for y in (12.2, 20.4):
 		tube(P, (0, y, 0), r + .36, r + .36, .4, "pierre", n=n, k=1, ton=.85)
-		tube(P, (0, y + .4, 0), r + .36, r + .1, .14, "pierre", n=n, k=1, mousse=.4)
+		tube(P, (0, y + .4, 0), r + .36, r + .1, .3, "pierre", n=n, k=1, mousse=.4)
 	for a, y in ((62, 6.4), (118, 9.6), (180, 6.0), (236, 9.2), (298, 6.8), (32, 15.6), (150, 16.4), (270, 15.2)):
 		t = math.radians(a)
 		e = r + .43 - .4 * y / h
@@ -66,7 +68,7 @@ def _couronne(P, r, h):
 		a = 2 * math.pi * i / 26
 		for y, e in ((h - 1.25, .6), (h - .65, 1.15)):
 			boite(P, (math.sin(a) * (r - .2 + e / 2), y, math.cos(a) * (r - .2 + e / 2)), (.6, .66, e + .2), "pierre", tourne=a, desordre=.04, ton=Q(.8, 1), faces="xXZy")
-	tube(P, (0, h, 0), G, G, PARAPET - h, "pierre", n=n, k=4, bruit=.05)
+	tube(P, (0, h, 0), G, G, PARAPET - h, "pierre", n=n, k=4, bruit=.05, bord_net=True)
 	tourner(P, (0, h, 0), [(r - .1, 0), (G, 0)], "pierre", n=n, ton=.6)
 	six = [(math.sin(math.pi * i / 3) * COIN, math.cos(math.pi * i / 3) * COIN) for i in range(7)]
 	for (ax, az), (bx, bz) in zip(six, six[1:]):
@@ -105,5 +107,5 @@ def _entree_de_la_tour(P):
 	arche(P, z1 + .01, z1 + .24, demi, naissance, cle, .62, n=11)
 	montants(P, 0, demi, SEUIL, naissance, z1 + .12, .24, (.44, .6))
 	I = Piece("toit")
-	bati(I, (0, 0, 0), z1 - z0, X, 3.4, .5, axe="x", n=5, k=5, creux=.06)
+	bati(I, (0, 0, 0), z1 - z0, X, 3.4, .5, axe="x", n=5, k=5, creux=.06, pignon="pierre")
 	P.greffer(I, place(0, y1 - .05, (z0 + z1) / 2, math.pi / 2))
