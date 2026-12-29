@@ -6,8 +6,8 @@ extends Node3D
 ## avant Nature et SolLande qui lisent le relief), éteint par le système
 ## « muraille ». Il pose un sol où la montagne est rabotée et où un chemin plat va
 ## du château au lac (outils/generer_terrain_lande.gd), fait descendre le décor
-## avec, puis dresse le mur : pans, tours, coins, arche de la rivière, porte de la
-## gare et porte du Nord. Les squelettes postés au-delà du mur reviennent à l'intérieur. La carte
+## avec, puis dresse le mur : pans, tours, coins, arche de la rivière et porte de
+## la gare. Les squelettes postés au-delà du mur reviennent à l'intérieur. La carte
 ## des chemins des ennemis se calcule après, sur ce sol-là.
 ## Tous les réglages sont dans bdd/data/muraille.json.
 

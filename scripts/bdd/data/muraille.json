@@ -6,10 +6,9 @@
 	"epaisseur": 5.0,
 	"pan": 10.0,
 	"tours": [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0],
-	"_ouvertures": "cote : nord, sud, ouest ou est ; place : x (ou z) sur la carte ; large : ce que la pièce remplace de mur ; passage : la largeur du trou, haut : sa hauteur. Tant que « ouverte » n'est pas vrai, la porte est posée et rien ne passe. Celle du Nord s'ouvre avec les terres du Nord, quand il y a un sol solide derrière.",
+	"_ouvertures": "cote : nord, sud, ouest ou est ; place : x (ou z) sur la carte ; large : ce que la pièce remplace de mur ; passage : la largeur du trou, haut : sa hauteur. Rien ne passe tant que « ouverte » n'est pas vrai ; à n'ouvrir que s'il y a un sol solide derrière.",
 	"ouvertures": [
 		{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" },
-		{ "cote": "nord", "place": -75.0, "large": 20.0, "passage": 8.5, "haut": 8.5, "piece": "muraille_gare", "porte": "muraille_porte", "ouverte": false },
 		{ "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }
 	],
 	"_postes": "PROVISOIRE : les squelettes qui se tenaient au-delà du mur, ramenés à l'intérieur, groupe par groupe, au plus près : x, hauteur, z. Le nom vient de l'ordre de postes_ennemis.json.",
