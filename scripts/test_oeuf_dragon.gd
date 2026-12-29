@@ -204,6 +204,8 @@ func _tester_la_croissance() -> void:
 	_moi.dragon["reste_s"] = 0.05
 	await _pas(10)
 	_verifier(dragon.est_grand() and _moi.dragon == {"etape": "grand"}, "trois minutes plus tard, il est grand : %.0f m" % dragon.envergure())
+	_verifier(dragon.reglages()["modele"]["scene"] == load("res://scripts/dragon.gd").MODELES["vorndrak"]["scene"],
+		"il a le corps du dragon vaincu")
 	# Un modèle qui sait se tenir au sol : le héros s'arrête, il se pose ; il repart, il décolle.
 	var gestes: Dictionary = dragon.reglages()["modele"]["gestes"]
 	var avait: Variant = gestes.get("repos")
@@ -304,10 +306,12 @@ func _tester_le_souffle() -> void:
 	_verifier(combat.lancer_case(0), "une touche de sort : le dragon souffle")
 	_verifier(not combat.lancer_case(1), "pas deux fois de suite")
 	await _pas(2)
+	_verifier(dragon._lecteur.assigned_animation == dragon.reglages()["modele"]["gestes"]["souffle"][0], "il ouvre la gueule")
 	_verifier(current_scene.get_node("Hud").barre_sorts.modulate == Color.WHITE, "les cases de sorts restent allumées en selle")
 	_verifier(combat._en_cours.is_empty(), "le héros, lui, ne lance rien")
 	_verifier(not _moi.personnage.has_method("obtenir_mana") or _moi.personnage.obtenir_mana() >= mana, "ça ne coûte pas de mana")
 	await _pas(150)
+	_verifier(dragon._lecteur.assigned_animation == dragon.reglages()["modele"]["gestes"]["vol"][0], "puis la referme")
 	var regle: Dictionary = Allie.reglages()["souffle"]
 	var perdus: int = 100000000 - ennemi.personnage.obtenir_pv()
 	var heros: float = dragon.RegleDegats.reglage("budget_par_seconde") * _moi.personnage.degats_portes(100, 0) / 100.0

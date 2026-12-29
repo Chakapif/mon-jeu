@@ -107,9 +107,15 @@ func _echelle() -> float:
 
 # Un geste de « gestes » : [clip, vitesse].
 func _faire(geste: String) -> void:
-	var voulu: Array = reglages()["modele"]["gestes"][geste]
-	if _lecteur.assigned_animation != voulu[0]:
-		_lecteur.play(voulu[0], 0.4, voulu[1])
+	var gestes: Dictionary = reglages()["modele"]["gestes"]
+	var voulu: Array = gestes.get(geste, gestes["vol"])
+	if _lecteur.assigned_animation == voulu[0]:
+		return
+	# « vol » et « souffle » ont la même durée : les ailes continuent là où elles en étaient.
+	var suite := _lecteur.current_animation_position if geste != "repos" and _lecteur.is_playing() \
+		and gestes.has("souffle") and _lecteur.assigned_animation in [gestes["vol"][0], gestes["souffle"][0]] else 0.0
+	_lecteur.play(voulu[0], 0.4, voulu[1])
+	_lecteur.seek(suite)
 
 
 func _mettre_a_la_taille() -> void:
@@ -148,6 +154,7 @@ func _process(delta: float) -> void:
 	_faire_mordre_le_feu(delta)
 	_invite.visible = a_portee()
 	if en_selle:
+		_faire("vol" if _coups.is_empty() else "souffle")  # gueule ouverte le temps du feu
 		_montrer_la_recharge()
 
 
@@ -461,7 +468,7 @@ func _montrer_le_souffle() -> void:
 	au_sol.y = maxf(_sol_sous(au_sol), au_sol.y - 6.0)
 	if ResourceLoader.exists(EFFETS) and Catalogue.systeme_actif("effets_dragons"):
 		var effets := load(EFFETS) as GDScript
-		var zone: Node3D = effets.annoncer(self, "souffle", "vorndrak_vert", effets.tour_du_souffle(self, avant(),
+		var zone: Node3D = effets.annoncer(self, "souffle", "vorndrak", effets.tour_du_souffle(self, avant(),
 			regle["portee_m"], demi), Vector3(global_position.x, au_sol.y, global_position.z), attente,
 			{"gueule": gueule, "souffle_s": regle["dure_s"]})
 		get_tree().create_timer(attente, false).timeout.connect(func() -> void:

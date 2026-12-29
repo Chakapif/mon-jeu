@@ -9,12 +9,12 @@
 	"feux": [[-6.0, 0.0, -9.0], [80.0, 0.0, 9.0]],
 	"grandit": {"dure_s": 180, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
 	"modele": {
-		"scene": "res://assets/dragons/na3ee1/dragon.glb",
-		"envergure_m": 14.6,
-		"centre_m": 2.5,
+		"scene": "res://assets/dragons/vorndrak/dragon.glb",
+		"envergure_m": 2.5,
+		"centre_m": 0.4,
 		"tourne_degres": 0.0,
-		"gueule": "Jaw.001",
-		"gestes": {"vol": ["vol", 1.4]}
+		"gueule": "Jaw.002",
+		"gestes": {"vol": ["vol", 1.4], "repos": ["sol", 1.0], "souffle": ["souffle", 1.4]}
 	},
 	"suit": {"cote_m": 3.0, "hauteur_m": 1.7, "loin_grand_m": 9.0, "vitesse_m_s": 16.0, "rejoint_au_dela_m": 60.0},
 	"monte": {
@@ -29,7 +29,7 @@
 		"garde_m": 1.6,
 		"marge_des_iles_m": 7.0,
 		"recul_camera": 2.1,
-		"selle_m": [0.0, 1.05, 0.35]
+		"selle_m": [0.0, 0.8, 0.25]
 	},
 	"souffle": {
 		"part_du_heros": 1.0,
