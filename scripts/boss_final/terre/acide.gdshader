@@ -25,17 +25,26 @@ void fragment() {
 	}
 	float h = houle(ici);
 	vec2 pente = vec2(houle(ici + vec2(0.12, 0.0)) - h, houle(ici + vec2(0.0, 0.12)) - h) * 3.2;
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-pente.x, 1.0, -pente.y)), 0.0)).xyz);
-	// Des bulles qui gonflent et crèvent, chacune à son heure.
+	// Des bulles qui gonflent en dôme et crèvent, chacune à son heure.
 	vec2 q = ici * 0.9;
 	vec2 n = fract(sin(vec2(dot(floor(q), vec2(127.1, 311.7)), dot(floor(q), vec2(269.5, 183.3)))) * 43758.5453);
-	float age = fract(TIME * (0.25 + 0.3 * n.x) + n.y);
-	float r = length(fract(q) - 0.3 - 0.4 * n) / (0.05 + 0.2 * age);
-	float bulle = step(0.45, fract(n.x * 31.0)) * smoothstep(1.0, 0.85, r) * smoothstep(0.5, 0.95, r) * (1.0 - smoothstep(0.85, 1.0, age));
-	float veine = smoothstep(0.62, 0.95, h * 0.75 + 0.2 * texture(bruit, ici * 0.21 + TIME * 0.02).r);
-	float mousse = smoothstep(rayon - 1.6, rayon - 0.2, loin + texture(bruit, ici * 0.3).r * 1.2 - 0.6);
-	ALBEDO = teinte * 0.12 + vec3(0.35, 0.4, 0.2) * mousse * 0.5;
-	ROUGHNESS = 0.12 + 0.4 * mousse;
-	SPECULAR = 0.7;
-	EMISSION = teinte * (0.16 + 0.75 * veine + 0.9 * bulle + 0.25 * mousse);
+	float age = fract(TIME * (0.12 + 0.2 * n.x) + n.y);
+	vec2 du_centre = (fract(q) - 0.3 - 0.4 * n) / (0.03 + 0.17 * sqrt(age));
+	float r = length(du_centre);
+	float la = step(0.55, fract(n.x * 31.0)) * (1.0 - smoothstep(0.9, 0.95, age));
+	float dome = la * (1.0 - smoothstep(0.86, 1.0, r));
+	pente = mix(pente, -du_centre * 1.1, dome * smoothstep(0.1, 0.5, r));
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-pente.x, 1.0, -pente.y)), 0.0)).xyz);
+	// Une bile trouble : des nappes grasses, plus claires là où elle remonte du fond.
+	float gras = texture(bruit, ici * 0.055 + vec2(TIME * 0.006, 0.3)).r;
+	float veine = smoothstep(0.55, 1.05, h * 0.7 + 0.35 * texture(bruit, ici * 0.21 + TIME * 0.02).r);
+	float ecume = texture(bruit, ici * 0.55 + gras * 0.6).r * texture(bruit, ici * 1.7).r;
+	float mousse = smoothstep(rayon - 2.2, rayon - 0.2, loin + gras * 2.4 - 1.2);
+	mousse = clamp(mousse * smoothstep(0.12, 0.42, ecume) + 0.35 * smoothstep(0.38, 0.6, ecume * (0.6 + gras)), 0.0, 1.0);
+	vec3 bile = mix(teinte, vec3(dot(teinte, vec3(0.5, 0.45, 0.05))) * vec3(1.0, 0.86, 0.2), 0.62);
+	ALBEDO = mix(bile * (0.10 + 0.22 * veine + 0.10 * gras), vec3(0.34, 0.33, 0.18), mousse * 0.8);
+	ROUGHNESS = mix(0.10 + 0.12 * gras, 0.75, mousse);
+	SPECULAR = 0.6;
+	// Elle luit par en dessous : assez pour la voir monter dans le noir.
+	EMISSION = bile * (0.10 + 0.75 * veine * veine + 0.16 * gras + 0.22 * dome * smoothstep(0.4, 1.0, r)) + vec3(0.06, 0.06, 0.025) * mousse;
 }
