@@ -115,7 +115,7 @@ func _la_taille() -> void:
 		root.size = taille
 		await _images(5)
 		var atelier: SubViewport = _hud.custom_viewport
-		_verifier(Vector2(atelier.size) == root.get_texture().get_size()
+		_verifier(atelier.size == taille
 			and atelier.global_canvas_transform.is_equal_approx(root.get_final_transform()),
 			"fenêtre de %s : image de %s, à la même échelle" % [taille, atelier.size])
 

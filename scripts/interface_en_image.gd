@@ -104,10 +104,11 @@ func _sortir() -> void:
 ## Au pixel près : la même taille et la même échelle que la fenêtre.
 func _ajuster() -> void:
 	var ecran := get_viewport()
-	var taille := ecran.get_texture().get_size()
-	_atelier.size = Vector2i(taille)
-	_atelier.global_canvas_transform = ecran.get_final_transform()
-	_image.size = taille / ecran.get_final_transform().get_scale()
+	var echelle := ecran.get_final_transform()
+	# Pas la taille de sa texture : Godot la donne déjà multipliée par l'échelle.
+	_atelier.size = Vector2i((ecran.get_visible_rect().size * echelle.get_scale()).round())
+	_atelier.global_canvas_transform = echelle
+	_image.size = Vector2(_atelier.size) / echelle.get_scale()
 	_refaire()
 
 
