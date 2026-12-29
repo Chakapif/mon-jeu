@@ -29,6 +29,7 @@ func _tout_tester() -> void:
 	_de_base = _siege.reglages.duplicate(true)
 	_verifier(_siege._fiche("infernal").get("pnj") == "infernal", "l'infernal est dans ce jeu")
 	_tester_les_vagues_prevues()
+	_tester_le_corps_se_plie()
 	for par: String in PORTES:
 		await _tester_une_porte(par, true)
 		await _tester_une_porte(par, false)
@@ -99,6 +100,16 @@ func _tester_les_vagues_prevues() -> void:
 				prevus += int(groupe.get("ouvre_un_mur", false))
 				dans_la_cour += int(not groupe.has("par"))
 	_verifier(prevus >= 1 and dans_la_cour == 0, "au moins une vague prévoit un mur (%d), aucun infernal ne tombe dans la cour" % prevus)
+
+
+# Un autre modèle peut avoir d'autres os : il resterait droit, la tête dans la pierre.
+func _tester_le_corps_se_plie() -> void:
+	var lui: CharacterBody3D = Apparition.creer("infernal")
+	current_scene.add_child(lui)
+	var squelette: Skeleton3D = lui.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	var absents: Array = lui.infernal["se_penche"]["os"].keys().filter(func(os: String) -> bool: return squelette.find_bone(os) < 0)
+	_verifier(absents.is_empty() and lui._penche.get_parent() == squelette, "les os qu'il plie sont dans son modèle (absents : %s)" % [absents])
+	lui.free()
 
 
 func _tester_une_porte(par: String, ouverte: bool) -> void:

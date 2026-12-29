@@ -873,10 +873,7 @@
         "type": "number"
        },
        "os": {
-        "type": "object",
-        "additionalProperties": {
-         "type": "number"
-        }
+        "type": "object"
        }
       },
       "additionalProperties": false,
