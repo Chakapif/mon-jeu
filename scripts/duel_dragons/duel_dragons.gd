@@ -64,6 +64,8 @@ var _prevu: Array = []        # [heure, Callable] : la suite du coup à deux
 var _a_deux := false
 var _ouverte := 0.0           # secondes de roche ouverte restantes
 var _fentes := false          # effets_dragons.gd dessine la roche ouverte
+var _collees := 0             # attaques choisies de suite avec le joueur au contact
+var _percee: Variant = null   # où finit la charge en préparation, si elle ne le vise pas lui
 var _choc := false            # la charge en cours finira dans un mur
 var _combo := ""
 var _pique_origine: Dictionary
@@ -179,6 +181,7 @@ func _commencer() -> void:
 	attaques._prevus.clear()
 	espace.mesurer_tout(joueur, _feux(), attaques._horloge)
 	_derniere.clear()
+	_collees = 0
 	_passer(Temps.FERMER)
 
 
@@ -318,7 +321,11 @@ func _selon_l_espace() -> Array:
 	if cethiel._perche:
 		return ["souffle", "souffle long"]
 	if bord <= float(fiche["contact_m"]):
+		_collees += 1
+		if int(fiche["percee_apres"]) > 0 and _collees > int(fiche["percee_apres"]):
+			return ["percée", "coup de pied", "souffle"]
 		return ["coup de pied", "souffle"]
+	_collees = 0
 	if espace.part() < float(fiche["poche_part"]):
 		return ["souffle", "souffle long", "météorites"]
 	if bord > float(fiche["loin_m"]):
@@ -356,6 +363,13 @@ func _lancer(nom: String) -> bool:
 			if not _couloir_de_charge():
 				return false
 			_preparer_la_charge()
+		"percée":
+			var vers := _choisir_la_percee()
+			if vers == Vector3.ZERO:
+				return false
+			_preparer_la_charge()
+			_percee = cethiel.global_position + vers
+			_collees = 0
 		"coup de pied":
 			cethiel.preparer_coup_de_pied()
 	return true
@@ -378,9 +392,35 @@ func _souffler(variante: String) -> bool:
 func _preparer_la_charge() -> void:
 	cethiel._annuler_attaque()
 	_choc = false
+	_percee = null
 	var duree := _duree("charge")
 	cethiel._entrer(cethiel.Phase.BALANCE, duree)
 	cethiel._geste("balance_tete", duree)
+
+
+# Le long couloir par où elle quitte un joueur collé à elle : sur lui et à travers un feu
+# si c'est possible. Vector3.ZERO : aucun d'assez long.
+func _choisir_la_percee() -> Vector3:
+	var fiche: Dictionary = reglages["choix"]
+	var ici := cethiel.global_position
+	var lui: Vector3 = attaques._a_plat(joueur.global_position - ici).normalized()
+	var museau: float = cethiel._avant_du_corps()
+	var choisi := Vector3.ZERO
+	var meilleur := 0.0
+	for i in espace.directions:
+		var sens := espace.sens(i)
+		var longueur: float = cethiel._avant_l_eau(sens, float(fiche["percee_max_m"]))
+		while longueur >= float(fiche["percee_min_m"]) and not cethiel._va_tout_droit(sens, longueur):
+			longueur -= 4.0
+		if longueur < float(fiche["percee_min_m"]):
+			continue
+		var note := longueur + 8.0 * sens.dot(lui)
+		if espace.jusqu_au_feu(ici, sens, _feux(), attaques._horloge) < longueur:
+			note += 8.0
+		if note > meilleur:
+			meilleur = note
+			choisi = sens * (museau + longueur)
+	return choisi
 
 
 # Du premier geste au coup.
@@ -424,6 +464,8 @@ func _variante_du_souffle() -> String:
 
 # Où il sera quand le coup l'atteindra, s'il continue comme ça.
 func _ou_viser(charge: bool) -> Vector3:
+	if charge and _percee != null:
+		return _percee
 	if _but() != joueur:
 		return _but().global_position
 	var loin := Bulle.distance_a_plat(cethiel.global_position, joueur.global_position)
@@ -456,6 +498,9 @@ func _figer_le_souffle() -> void:
 func _figer_la_charge(loin: float) -> void:
 	var charge: Dictionary = cethiel.reglages["charge"]
 	var voulue := maxf(float(charge["distance_min"]), loin + float(charge["depassement"]))
+	if _percee != null:
+		voulue = loin - cethiel._avant_du_corps()
+		_percee = null
 	var jusqu_au_mur := _mur_devant(voulue)
 	_choc = jusqu_au_mur < voulue and cethiel._avant_l_eau(cethiel.avant(), jusqu_au_mur) >= jusqu_au_mur
 	cethiel._longueur = jusqu_au_mur if _choc else cethiel._course_libre(voulue)

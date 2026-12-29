@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_collision_exception_with(_joueur)
 	(_joueur as PhysicsBody3D).add_collision_exception_with(self)
 	if Catalogue.systeme_actif("vie_selon_niveau"):
-		pv_max = VieSelonNiveau.vie_pour(_joueur, float(reglage["vie_s"]))
+		pv_max = VieSelonNiveau.vie_pour(_joueur, float(reglage["vie_s"]), rarete_de_reference())
 		personnage.definir_pv_max(pv_max)
 		personnage.definir_pv(pv_max)
 	# Une part de la vie du joueur, comme l'auto-attaque des boss (auto_attaque.gd).

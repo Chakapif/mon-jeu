@@ -240,7 +240,8 @@ func _regles() -> void:
 ## la passe et on s'y bat là où elle est peu profonde, et le feu n'y tient pas.
 func _gue() -> void:
 	await _ouvrir()
-	_verifier(_attaques._peut_bruler(Vector3(0.0, 5.0, 0.0)) and not _attaques._peut_bruler(Vector3(0.0, -1.0, 0.0)),
+	var sec: Vector3 = _boss.global_position + Vector3(30.0, 0.0, 0.0)
+	_verifier(_attaques._peut_bruler(sec) and not _attaques._peut_bruler(Vector3(sec.x, -1.0, sec.z)),
 		"le feu tient au sec, jamais sur l'eau peu profonde")
 	_verifier(is_equal_approx(_boss.reglages["niveau_eau"], -1.25), "Cethiel descend jusqu'à %.2f m" % _boss.reglages["niveau_eau"])
 	_scene.free()
@@ -325,7 +326,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		_heros.get_node("CombatJoueur")._recharges.clear()
 		Etourdissement.lever(_heros)
 		_attaques.etape = 1
-		_attaques.reprendre(0.0)
+		_attaques.reprendre()
 		var volant: Node = _duel.combat
 		volant.reprendre_vie(-1, 0)
 		volant.reprendre_vie(roundi(volant.cible.personnage.obtenir_pv_max() * (6 - 2 * tour) / 6.0), tour)
