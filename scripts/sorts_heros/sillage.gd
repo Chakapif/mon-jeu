@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## =============================================================================
 ## Suit l'arme tenue en main (« Equipement_arme », butin_joueur.gd) : un ruban entre sa
 ## garde et sa pointe, là où elles viennent de passer. Il se libère tout seul.
-## Purement visuel. Posé par signes_frapper.gd.
+## Purement visuel. Posé par signes_coups.gd.
 
 const LISSAGE := 4  # morceaux entre deux images : l'arc reste rond à 60 images/s
 
