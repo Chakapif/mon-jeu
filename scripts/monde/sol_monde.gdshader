@@ -52,11 +52,14 @@ float bord(float poids, vec3 c) {
 
 // De loin, une image répétée ferait un papier peint : son grain s'efface vers sa couleur moyenne
 // (le dernier niveau de détail), et la même image, bien plus grande et tournée, dessine la montagne.
+// De tout près, elle revient cinq fois plus petite : 1 cm par point serait flou sous les pieds.
 vec3 lire_roche(vec2 q, float loin) {
 	const vec3 GRIS = vec3(0.3, 0.59, 0.11);
 	vec3 moyenne = textureLod(roche, q, 12.0).rgb;
 	float grande = dot(texture(roche, q.yx * 0.137 + 0.3).rgb, GRIS) / max(dot(moyenne, GRIS), 0.001);
-	return mix(texture(roche, q).rgb, moyenne, loin * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0);
+	float fine = loin > 0.3 ? 1.0 : dot(texture(roche, q.yx * 4.7 + 0.6).rgb, GRIS) / max(dot(moyenne, GRIS), 0.001);
+	return mix(texture(roche, q).rgb, moyenne, loin * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0)
+		* mix(0.4 + 0.6 * fine, 1.0, smoothstep(0.0, 0.3, loin));
 }
 
 void fragment() {
@@ -101,7 +104,7 @@ void fragment() {
 	if (m.a > 0.02) {
 		vec3 c = texture(speciale, p / speciale_taille).rgb;
 		// Elle ne tient pas sur une paroi.
-		col = mix(col, teinter(c, speciale_teinte), bord(m.a, c) * (1.0 - raide * 0.85));
+		col = mix(col, teinter(c, speciale_teinte), neige_par_plaques(p, m.a) * (1.0 - raide * 0.85));
 	}
 	col *= mix(vec3(1.0), texture(teintes, (p - coin) / largeur).rgb * 2.0, force_teintes * (1.0 - m.a));
 	float tache = sin(p.x * 0.031 + sin(p.y * 0.023) * 2.0) * sin(p.y * 0.027 + sin(p.x * 0.019) * 2.0);
