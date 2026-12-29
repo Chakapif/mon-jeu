@@ -173,6 +173,16 @@ func montrer_objet(cle: String) -> Dictionary:
 func effets_de(cle: String) -> Array:
 	return _effets(Catalogue.obtenir_objet(cle))
 
+## La même chose pour une ligne étroite : de ses caractéristiques, la principale
+## seulement, la première de sa tendance.
+func effets_courts(cle: String) -> Array:
+	var objet := Catalogue.obtenir_objet(cle)
+	var siennes: Dictionary = objet.get("caracteristiques", {})
+	if siennes.size() < 2:
+		return _effets(objet)
+	var principale: String = siennes.keys()[0]
+	return _effets(objet.merged({"caracteristiques": {principale: siennes[principale]}}, true))
+
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
 	for emplacement in noms:

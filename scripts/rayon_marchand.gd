@@ -69,9 +69,9 @@ func _texte(cle: String) -> String:
 	var nom := Butin.nom(cle).trim_suffix(_niveau)
 	if int(_stock[cle]) > 1:
 		nom += " ×%d" % _stock[cle]
-	# La parenthèse des potions (« 30 % du maximum ») ne tient pas avec le prix : elle
-	# est dans l'info-bulle.
-	var effets: Array = _donnees.effets_de(cle).map(func(effet: String) -> String: return effet.get_slice(" (", 0))
+	# La parenthèse des potions (« 30 % du maximum ») et toutes les caractéristiques ne
+	# tiennent pas avec le prix : elles sont dans l'info-bulle.
+	var effets: Array = _donnees.effets_courts(cle).map(func(effet: String) -> String: return effet.get_slice(" (", 0))
 	return nom if effets.is_empty() else "%s — %s" % [nom, ", ".join(effets)]
 
 
