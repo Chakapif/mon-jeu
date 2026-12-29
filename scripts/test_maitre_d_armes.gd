@@ -6,6 +6,7 @@ extends SceneTree
 ## Le clic sur le maître, dans le monde, et ceux dans la fenêtre sont de vrais
 ## évènements.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Talents := preload("res://scripts/talents.gd")
@@ -414,7 +415,7 @@ func _barre() -> Array:
 
 
 func _case(id: String) -> Button:
-	return _hud.panneau_talents.find_child("Talent_" + id, true, false)
+	return BancTalents.case(_hud.panneau_talents, id)
 
 
 func _bouton_d_arbre(numero: int) -> Button:

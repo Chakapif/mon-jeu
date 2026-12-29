@@ -1,6 +1,6 @@
 extends Button
 ## =============================================================================
-## case_talent.gd — Une case de l'arbre : icône, nom, rang et info-bulle
+## case_talent.gd — Une case de l'arbre : icône, nom, rang, effet et info-bulle
 ## =============================================================================
 ## Posée par panneau_talents.gd. Elle ne décide rien : elle montre ce que dit
 ## talents.gd et annonce les clics. Un sort appris se met dans la barre : voir pose_de_sort.gd.
@@ -18,7 +18,8 @@ signal glissement_rate(id_sort: String, raison: String)
 
 const FrappesTalents := preload("res://scripts/frappes_talents.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
-const TAILLE := Vector2(119, 46)
+const TAILLE := Vector2(362, 46)
+const LARGEUR_DU_RANG := 74.0
 const COTE_ICONE := 28.0
 const PALE := 0.45  # sauf si le thème en donne une (« pale » de « Talent », en %)
 const OR := Color("#ffd75e")
@@ -31,6 +32,7 @@ var _talents: RefCounted  # talents.gd
 var _donnees: Dictionary
 var _nom := Label.new()
 var _rang := Label.new()
+var _effet := Label.new()
 var _glisse := false
 
 ## Ce qu'on peut faire d'un sort appris, écrit par panneau_talents.gd.
@@ -53,19 +55,29 @@ func _init(talents: RefCounted, donnees: Dictionary) -> void:
 	icone.size = Vector2(COTE_ICONE, COTE_ICONE)
 	add_child(icone)
 	_nom.text = donnees["nom"]
-	_nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_nom.add_theme_font_size_override("font_size", 12)
-	_nom.add_theme_constant_override("line_spacing", -3)
-	_nom.position = Vector2(37, 1)
-	_nom.size = Vector2(TAILLE.x - 38, 30)
+	_nom.add_theme_font_size_override("font_size", 13)
+	_nom.position = Vector2(40, 0)
+	_nom.size = Vector2(TAILLE.x - 44 - LARGEUR_DU_RANG, 17)
 	_nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_nom)
 	_rang.add_theme_font_size_override("font_size", 11)
-	_rang.position = Vector2(37, TAILLE.y - 17)
-	_rang.size = Vector2(TAILLE.x - 42, 15)
+	_rang.position = Vector2(TAILLE.x - LARGEUR_DU_RANG - 6, 1)
+	_rang.size = Vector2(LARGEUR_DU_RANG, 15)
 	_rang.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_rang.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rang)
+	# Deux lignes au plus ; l'info-bulle dit toujours tout.
+	_effet.name = "Effet"
+	_effet.add_theme_font_size_override("font_size", 11)
+	_effet.add_theme_constant_override("line_spacing", -3)
+	_effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_effet.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_effet.max_lines_visible = 2
+	_effet.position = Vector2(40, 16)
+	_effet.size = Vector2(TAILLE.x - 46, 28)
+	_effet.modulate.a = 0.8
+	_effet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_effet)
 	tooltip_text = _nom.text  # le texte complet vient de _get_tooltip
 	pressed.connect(func() -> void: point_demande.emit(_donnees["id"]))
 	mouse_entered.connect(func() -> void: survol_change.emit(sort_a_poser(), true))
@@ -94,6 +106,7 @@ func rafraichir() -> void:
 	elif _talents.refus(id) == "" or _a_reprendre():
 		couleur = LIBRE
 	_rang.add_theme_color_override("font_color", couleur)
+	_effet.text = _talents.texte_effet(_donnees, maxi(pris, 1))
 	theme_type_variation = ASPECTS[couleur]
 	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
 	modulate.a = 1.0 if _a_reprendre() or eveillee and (pris > 0 or couleur == LIBRE) else paleur(self)

@@ -2,10 +2,11 @@ extends Panel
 ## =============================================================================
 ## panneau_talents.gd — La fenêtre de l'arbre de talents
 ## =============================================================================
-## Créée par hud.gd, qui l'ouvre et la ferme comme le sac ou le journal. Une
-## colonne par branche de data/talents.json, une ligne par palier. De simples
-## Control : les paliers remplacent les liens, il n'y a pas de graphe à dessiner
-## (GraphEdit est un éditeur, trop pour une grille fixe).
+## Créée par hud.gd, qui l'ouvre et la ferme comme le sac ou le journal. Un onglet
+## (TabBar) par branche de data/talents.json, une ligne par palier, et « Mon héros »,
+## qui réunit tout ce qui est pris. De simples Control : les paliers remplacent les liens,
+## il n'y a pas de graphe à dessiner (GraphEdit est un éditeur, trop pour une grille fixe).
+## L'onglet ouvert reste d'une partie à l'autre (« onglet_talents » du compte, sauvegarde.gd).
 ##
 ## Système "maitre_d_armes" : un bouton par arbre enregistré, en haut. Ouverte par
 ## le maître (aller_chez), la fenêtre permet de changer d'arbre et de reprendre des
@@ -26,11 +27,21 @@ const HAUT := 96.0
 ## Place laissée à droite pour la minimap.
 const MARGE_DROITE := 216.0
 const ECART := 7
+## La colonne de droite : les sorts sans case et le mode d'emploi, quel que soit l'onglet.
+const LARGEUR_DROITE := 236.0
+## L'onglet qui réunit tous les talents pris.
+const HEROS := "heros"
+const COMPTE := "onglet_talents"  # dans Sauvegarde.compte
 const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
 var _talents: RefCounted  # talents.gd
 var _cases: Array = []
-var _entetes := {}  # id de branche -> [nom, consigne]
+var _prises: Array = []  # les cases de « Mon héros »
+var _onglets := TabBar.new()
+var _corps := MarginContainer.new()  # une page par onglet, une seule visible
+var _pages: Array[String] = []  # ce que montre chaque onglet : HEROS ou une branche
+var _consignes := {}  # id de branche -> ce qui la réveille
+var _heros := VBoxContainer.new()
 var _points := Label.new()
 var _message := Label.new()
 var _tout_reprendre := Button.new()
@@ -56,12 +67,17 @@ func _init(talents: RefCounted) -> void:
 	contenu.add_theme_constant_override("separation", ECART)
 	add_child(contenu)
 	contenu.add_child(_haut())
-	var colonnes := HBoxContainer.new()
-	colonnes.add_theme_constant_override("separation", 12)
-	colonnes.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenu.add_child(colonnes)
-	for branche: Dictionary in talents.branches():
-		colonnes.add_child(_colonne(branche))
+	var milieu := HBoxContainer.new()
+	milieu.add_theme_constant_override("separation", 14)
+	milieu.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contenu.add_child(milieu)
+	milieu.add_child(_faire_les_onglets())
+	var droite := VBoxContainer.new()
+	droite.add_theme_constant_override("separation", ECART)
+	droite.custom_minimum_size.x = LARGEUR_DROITE
+	droite.add_child(_sans_case())
+	droite.add_child(_mode_d_emploi())
+	milieu.add_child(droite)
 	_message.name = "Message"
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.add_theme_color_override("font_color", CaseTalent.OR)
@@ -70,6 +86,7 @@ func _init(talents: RefCounted) -> void:
 	visibility_changed.connect(func() -> void:
 		_dire("")
 		if visible:
+			montrer(str(get_node("/root/Sauvegarde").compte.get(COMPTE, "")))
 			rafraichir()
 			_noter("fenêtre ouverte%s : %s, %d à placer" % [" chez " + _maitre.id_pnj if _maitre != null else "",
 				_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()])
@@ -93,7 +110,7 @@ func brancher_la_barre(hud: CanvasLayer, sorts: CarnetSorts) -> void:
 	pose.dit.connect(_dire)
 	pose.change.connect(modifie.emit)
 	sorts.change.connect(_montrer_les_libres)
-	for case in _cases:
+	for case in _cases + _prises:
 		_brancher(case)
 
 
@@ -173,12 +190,11 @@ func rafraichir() -> void:
 		_boutons_d_arbre[i].set_pressed_no_signal(i == _talents.utilise)
 	_points.add_theme_color_override("font_color", CaseTalent.LIBRE if restants > 0 else CaseTalent.FERME)
 	_tout_reprendre.disabled = _talents.points_mis() == 0 and attendent == 0
-	for id: String in _entetes:
-		var eveillee: bool = _talents.est_eveillee(id)
-		_entetes[id][0].text = "%s — %d" % [_talents.branche(id)["nom"], _talents.points_mis(id)]
-		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.paleur(self)
-		_entetes[id][1].text = _consigne(id, eveillee)
-	for case in _cases:
+	_nommer_les_onglets()
+	for id: String in _consignes:
+		_consignes[id].text = _consigne(id, _talents.est_eveillee(id))
+	_montrer_le_heros()
+	for case in _cases + _prises:
 		if pose != null:
 			case.aide_du_sort = _aide_du_sort()
 		case.rafraichir()
@@ -232,35 +248,159 @@ func _choix_d_arbre() -> HBoxContainer:
 	return rangee
 
 
-# Une branche : son nom, ce qui la réveille, puis deux cases par palier.
-func _colonne(branche: Dictionary) -> VBoxContainer:
-	var colonne := VBoxContainer.new()
-	colonne.name = "Branche_" + String(branche["id"])
-	colonne.add_theme_constant_override("separation", ECART)
-	var nom := Label.new()
-	nom.add_theme_font_size_override("font_size", 16)
+# --- Les onglets ----------------------------------------------------------------
+
+# « Mon héros », puis un onglet par branche. Trop d'onglets pour la largeur : la barre de
+# Godot défile, avec ses flèches ou la molette.
+func _faire_les_onglets() -> VBoxContainer:
+	var boite := VBoxContainer.new()
+	boite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boite.add_theme_constant_override("separation", ECART)
+	_onglets.name = "Onglets"
+	_onglets.clip_tabs = true
+	_onglets.scrolling_enabled = true
+	_onglets.focus_mode = Control.FOCUS_NONE  # Espace saute, il ne change pas d'onglet
+	_onglets.tab_changed.connect(_montrer_la_page)
+	_onglets.tab_clicked.connect(_sur_onglet)
+	boite.add_child(_onglets)
+	_corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	boite.add_child(_corps)
+	_pages.append(HEROS)
+	_corps.add_child(_page_du_heros())
+	for branche: Dictionary in _talents.branches():
+		_pages.append(branche["id"])
+		_corps.add_child(_page(branche))
+	for id in _pages:
+		_onglets.add_tab(_nom_de_l_onglet(id))
+	_montrer_la_page(_onglets.current_tab)
+	return boite
+
+
+func _montrer_la_page(numero: int) -> void:
+	for i in _corps.get_child_count():
+		(_corps.get_child(i) as Control).visible = i == numero
+
+
+## Ouvre l'onglet [param id] : une branche, ou HEROS. Inconnu : la première branche.
+func montrer(id: String) -> void:
+	_onglets.current_tab = _pages.find(id) if id in _pages else mini(1, _pages.size() - 1)
+	_onglets.ensure_tab_visible(_onglets.current_tab)
+
+
+## L'onglet ouvert : une branche, ou HEROS.
+func onglet() -> String:
+	return _pages[_onglets.current_tab]
+
+
+# Choisi par le joueur : retrouvé à la prochaine ouverture, et dans la partie suivante.
+func _sur_onglet(numero: int) -> void:
+	var compte: Dictionary = get_node("/root/Sauvegarde").compte
+	if compte.get(COMPTE) == _pages[numero]:
+		return
+	compte[COMPTE] = _pages[numero]
+	_noter("onglet : %s" % _nom_de_l_onglet(_pages[numero]))
+	modifie.emit()
+
+
+func _nom_de_l_onglet(id: String) -> String:
+	return "Mon héros" if id == HEROS else String(_talents.branche(id)["nom"])
+
+
+# Le nombre entre parenthèses : les points mis là. Rien s'il n'y en a pas.
+func _nommer_les_onglets() -> void:
+	for i in _pages.size():
+		var mis: int = _talents.points_mis("" if _pages[i] == HEROS else _pages[i])
+		_onglets.set_tab_title(i, _nom_de_l_onglet(_pages[i]) + (" (%d)" % mis if mis > 0 else ""))
+
+
+# Une branche : ce qui la réveille s'il faut une tenue, puis deux cases par palier.
+func _page(branche: Dictionary) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.name = "Branche_" + String(branche["id"])
+	page.add_theme_constant_override("separation", ECART)
 	var consigne := Label.new()
 	consigne.add_theme_font_size_override("font_size", 12)
-	_entetes[branche["id"]] = [nom, consigne]
-	colonne.add_child(nom)
-	colonne.add_child(consigne)
+	consigne.visible = branche.has("tenue") and not _talents.toutes_les_branches()
+	_consignes[branche["id"]] = consigne
+	page.add_child(consigne)
+	var grille := _grille()
+	page.add_child(grille)
+	for donnees: Dictionary in _dans_l_ordre(branche["id"]):
+		_cases.append(_case(donnees, grille))
+	return page
+
+
+func _dans_l_ordre(id_branche: String) -> Array:
+	var talents: Array = _talents.talents(id_branche)
+	talents.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["palier"] < b["palier"])
+	return talents
+
+
+func _grille() -> GridContainer:
 	var grille := GridContainer.new()
 	grille.columns = 2
 	grille.add_theme_constant_override("h_separation", 6)
 	grille.add_theme_constant_override("v_separation", ECART)
-	colonne.add_child(grille)
-	var talents: Array = _talents.talents(branche["id"])
-	talents.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["palier"] < b["palier"])
-	for donnees: Dictionary in talents:
-		var case := CaseTalent.new(_talents, donnees)
-		case.point_demande.connect(_mettre)
-		case.reprise_demandee.connect(_reprendre)
-		grille.add_child(case)
-		_cases.append(case)
-	if not branche.has("tenue"):
-		colonne.add_child(_sans_case())
-		colonne.add_child(_mode_d_emploi())
-	return colonne
+	return grille
+
+
+func _case(donnees: Dictionary, grille: GridContainer) -> CaseTalent:
+	var case := CaseTalent.new(_talents, donnees)
+	case.point_demande.connect(_mettre)
+	case.reprise_demandee.connect(_reprendre)
+	grille.add_child(case)
+	return case
+
+
+# Tout ce qu'il a pris, toutes branches réunies.
+func _page_du_heros() -> ScrollContainer:
+	var page := ScrollContainer.new()
+	page.name = "MonHeros"
+	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_heros.add_theme_constant_override("separation", ECART)
+	_heros.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(_heros)
+	return page
+
+
+# Refaite seulement quand un talent entre ou sort de la liste.
+func _montrer_le_heros() -> void:
+	var pris: Array = []
+	for id_branche: String in _pages.slice(1):
+		pris.append_array(_dans_l_ordre(id_branche).filter(func(t: Dictionary) -> bool: return _talents.rang(t["id"]) > 0))
+	var ids := pris.map(func(t: Dictionary) -> String: return t["id"])
+	if ids != _heros.get_meta("ids", [""]):
+		_heros.set_meta("ids", ids)
+		for ancien in _heros.get_children():
+			_heros.remove_child(ancien)
+			ancien.queue_free()
+		_prises.clear()
+		if pose != null:
+			pose.survole = ""
+		var grilles := {}
+		for donnees: Dictionary in pris:
+			var id_branche: String = donnees["branche"]
+			if not grilles.has(id_branche):
+				var titre := Label.new()
+				titre.name = "Titre_" + id_branche
+				titre.add_theme_font_size_override("font_size", 14)
+				_heros.add_child(titre)
+				grilles[id_branche] = _grille()
+				_heros.add_child(grilles[id_branche])
+			var case := _case(donnees, grilles[id_branche])
+			case.name = "Pris_" + String(donnees["id"])
+			_prises.append(case)
+			if pose != null:
+				_brancher(case)
+		if pris.is_empty():
+			var vide := Label.new()
+			vide.name = "Vide"
+			vide.text = "Aucun talent pour l'instant. Ouvre une branche et mets ton premier point."
+			_heros.add_child(vide)
+	for id_branche: String in _pages.slice(1):
+		var titre := _heros.get_node_or_null("Titre_" + id_branche) as Label
+		if titre != null:
+			titre.text = "%s — %s" % [_talents.branche(id_branche)["nom"], _compter_points(_talents.points_mis(id_branche), "mis")]
 
 
 # Un sort remplacé dans la barre reste appris : il se reprend ici.
@@ -272,7 +412,7 @@ func _sans_case() -> HFlowContainer:
 	_libres.visible = false
 	_libres.add_theme_constant_override("h_separation", 4)
 	_libres.add_theme_constant_override("v_separation", 4)
-	_libres.custom_minimum_size.x = CaseTalent.TAILLE.x * 2.0
+	_libres.custom_minimum_size.x = LARGEUR_DROITE
 	_libres.add_child(titre)
 	return _libres
 
@@ -291,7 +431,7 @@ func _mode_d_emploi() -> Label:
 		+ "Les rangées s'ouvrent à %s points dans la branche." % ", ".join(paliers)
 	texte.add_theme_font_size_override("font_size", 12)
 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texte.custom_minimum_size.x = CaseTalent.TAILLE.x * 2.0
+	texte.custom_minimum_size.x = LARGEUR_DROITE
 	texte.modulate.a = 0.75
 	return texte
 
