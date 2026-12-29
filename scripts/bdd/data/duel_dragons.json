@@ -37,7 +37,7 @@
 	"_duel_en_vol_2": "Ses attaques. « rythme_s » : d'une annonce à la suivante, au hasard entre les deux. « vide_max_s » : jamais plus longtemps sans rien. « apres_s » : au moins ce répit après une attaque. « pres_m » : au-delà, il ne fait que charger ou cracher. CHARGE : il recule de « recule_m » à « angle_deg » près, annonce « annonce_s », file à « vitesse_m_s » jusqu'à « depasse_m » derrière le joueur, touche à moins de « rayon_m ». COUP DE QUEUE : annonce « queue_annonce_s », balaie « queue_s », à moins de « queue_m » de son corps, sur « queue_deg » degrés de chaque côté, à « queue_haut_m » près en hauteur. SALVE : il recule et crache « salve » boules à « entre_boules_s », qui visent où le joueur va, « avance_max_m » au plus.",
 	"_duel_en_vol_3": "Sous « blesse_part » de sa vie, il brûle, vole « blesse_bas_m » plus bas et enchaîne, une fois sur 1 / « enchaine », deux attaques à « enchaine_s ». AU LAC : à « envol_part » de sa vie il s'arrache du sol. « plancher_part » : les coups de Cethiel ne le font pas descendre plus bas. « apres_sa_mort_s » : ce qui reste de vol, au plus, quand il est mort.",
 	"duel_en_vol": {
-		"duree_s": 45.0, "viser_s": 90.0, "vie_part": 15.0, "en_vol_fois": 6.0,
+		"duree_s": 45.0, "viser_s": 90.0, "vie_part": 18.0, "en_vol_fois": 6.0,
 		"hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7,
 		"rythme_s": [3.0, 6.0], "vide_max_s": 5.5, "apres_s": 1.4, "pres_m": 9.0,
 		"recule_s": 1.0, "recule_m": 24.0, "angle_deg": 60.0,

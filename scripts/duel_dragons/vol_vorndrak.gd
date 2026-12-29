@@ -365,7 +365,6 @@ func _eteindre() -> void:
 
 func arreter() -> void:
 	_eteindre()
-	_derniere = ""
 	_boules = 0
 	_enchaine = false
 	_avant_la_suivante = 1.0

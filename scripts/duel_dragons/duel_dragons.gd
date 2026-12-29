@@ -422,6 +422,10 @@ func _se_retirer(delta: float) -> void:
 		if la and _a_bout() and not _cethiel_vaincue() \
 				and not attaques.phase in [attaques.Phase.PIQUE, attaques.Phase.AU_SOL]:
 			attaques.annuler()
+			if attaques.phase == attaques.Phase.REPOS:
+				# Il posait un mur : il quitte cette pose en douceur, sinon il y resterait.
+				attaques._pose = attaques._dragon.corps().global_transform
+				attaques._entrer(attaques.Phase.REMONTEE)
 			_retire = true
 			_retire_s = 0.0
 			var loin := joueur.global_position * Vector3(-1, 0, -1)  # vers le milieu de la carte

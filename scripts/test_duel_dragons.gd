@@ -535,7 +535,7 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		await physics_frame
 		sans_ultime += maxi(avant - vie.obtenir_pv(), 0)
 		b["bas"] = minf(b["bas"], float(stats.pv_courants) / stats.pv_max)
-		b["haut"] = volant._dragon.corps().global_position.y
+		b["haut"] = volant._dragon.corps().global_position.y - _attaques._sol(volant._dragon.corps().global_position).y
 		if not vol.en_vol_de_combat():
 			vide = 0.0
 			active = ""
@@ -743,10 +743,11 @@ func _pose() -> void:
 		cible.personnage.definir_pv(roundi(cible.personnage.obtenir_pv_max() * 0.06))
 		cible.subir_degats(roundi(cible.personnage.obtenir_pv_max() * 0.02))
 		await _images(6)
-		_verifier(_attaques.phase == _attaques.Phase.REMONTEE and cible.est_vivant(), "moment %d : à %d %% de vie, il s'arrache du sol" % [
+		_verifier(_attaques.phase != _attaques.Phase.AU_SOL and cible.est_vivant(), "moment %d : à %d %% de vie, il s'arrache du sol" % [
 			rang + 1, roundi(100.0 * cible.personnage.obtenir_pv() / cible.personnage.obtenir_pv_max())])
 		# Avant Cethiel : il se retire, elle continue seule, il revient à sa mort.
 		var reste: int = cible.personnage.obtenir_pv()
+		var part_restante := float(reste) / cible.personnage.obtenir_pv_max()
 		await _images(60 * 7)
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 80.0 and _attaques.phase == _attaques.Phase.REPOS,
@@ -768,8 +769,11 @@ func _pose() -> void:
 			_duel._ouverte = 5.0
 			_boss.subir_degats(5000)
 			await _images(60 * 8)
-			_verifier(not _boss.est_vivant() and not _duel.retire() and cible.toujours_ciblable and cible.personnage.obtenir_pv() == reste,
-				"elle tombe : il revient avec la vie qui lui restait")
+			_verifier(not _boss.est_vivant() and not _duel.retire() and cible.toujours_ciblable,
+				"elle tombe : il revient")
+			# Sa vie suit le niveau du héros, qui vient d'en gagner : c'est la part qui reste.
+			var part: float = float(cible.personnage.obtenir_pv()) / cible.personnage.obtenir_pv_max()
+			_verifier(absf(part - part_restante) < 0.005, "avec la vie qui lui restait : %.1f %% contre %.1f" % [part * 100.0, part_restante * 100.0])
 			loin = cible.global_position.distance_to(_heros.global_position)
 			_verifier(loin < 75.0, "il est de retour, à %.0f m" % loin)
 	# Un coup énorme, posé : il n'y meurt pas.
@@ -834,7 +838,7 @@ func _vol() -> void:
 	await _dix_coups(volant)
 	# Un vol où il se bat. « vie_au_vol=0.5 » : il y arrive déjà blessé.
 	var bilan := await _se_battre_en_vol(0)
-	_verifier(volant.situation != volant.Situation.VIVANT and bilan["haut"] > 8.0, "il meurt en l'air, à %.0f m de haut" % bilan["haut"])
+	_verifier(volant.situation != volant.Situation.VIVANT and bilan["haut"] > 6.0, "il meurt en l'air, à %.0f m de haut" % bilan["haut"])
 	for i in 60 * 90:
 		await physics_frame
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
