@@ -1,17 +1,17 @@
 {
 	"id": "effets_dragons",
 	"nom": "Les effets des dragons",
-	"description": "Les attaques de Cethiel et de Vorndrak se lisent dans le décor : l'herbe roussit et fume avant le souffle, le sol se fend et se soulève avant le coup de pied, la charge et le piqué, un talus de terre se lève et fume avant le mur de feu, des rochers en feu montent avant les météorites. Un mince bord braise suit la limite exacte. Au coup : pics de roche, terre projetée, vraies flammes et fumée épaisse. La terre et la braise pour Cethiel, un feu vert-de-gris pour Vorndrak. Zones, dégâts et délais sont ceux d'avant.",
+	"description": "Les attaques de Cethiel et de Vorndrak se lisent dans le décor : l'herbe roussit et fume avant le souffle, le sol se fend et se soulève avant le coup de pied, la charge et le piqué, un talus de terre se lève et fume avant le mur de feu, des rochers en feu montent avant les météorites. La limite est une fissure où la braise perce ; elle passe au bord de la zone, ou 30 cm plus loin au plus. Autour, le sol abîmé se perd dans l'herbe. Au coup : pics de roche, terre projetée, vraies flammes et fumée épaisse. La terre et la braise pour Cethiel, un feu vert-de-gris pour Vorndrak. Zones, dégâts et délais sont ceux d'avant.",
 	"ou": "Contre Cethiel, au lac, et contre Vorndrak dans les airs.",
 	"lieu": null,
-	"comment": "Laisser Cethiel frapper le sol puis souffler, et sortir du bord braise à temps.",
+	"comment": "Laisser Cethiel frapper le sol puis souffler, et sortir de la terre fendue à temps.",
 	"trace": "\\[combat\\] .*(souffle|coup de pied|charge|météorite|piqué)",
 	"reglages": [
-		{ "nom": "Combien de flammes, de fumée et de pierres (à baisser d'abord si le jeu ralentit)", "fichier": "scripts/bdd/data/effets_dragons.json", "cle": "attaques" },
-		{ "nom": "Couleurs de chaque dragon", "fichier": "scripts/bdd/data/effets_dragons.json", "cle": "matieres" }
+		{ "nom": "Combien de flammes dans le souffle (à baisser d'abord si le jeu ralentit ; les autres quantités sont à côté)", "fichier": "scripts/bdd/data/effets_dragons.json", "cle": "attaques.souffle.jet" },
+		{ "nom": "Couleur du feu de Vorndrak (les autres couleurs sont à côté)", "fichier": "scripts/bdd/data/effets_dragons.json", "cle": "matieres.vorndrak.feu" }
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 131,
 	"passer_au_jeu": "Ajouter le nom de la carte à \"effets_dragons\" dans scripts/bdd/data/systemes_reserves.json, mettre \"effets_dragons\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
 	"systeme": "effets_dragons"
