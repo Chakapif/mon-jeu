@@ -23,7 +23,7 @@ MATIERES = {
 	"bois": ("dark_wooden_planks", 0.7, (0.75, 0.68, 0.62), 1.1, None),
 	"sable": ("dry_mud_field_001", 0.8, (0.95, 0.86, 0.76), 1.1, None),
 	"toile": ("hessian_230", 0.6, (0.66, 0.60, 0.50), 1.1, None),
-	"cuir": ("brown_leather", 0.8, (1.0, 0.84, 0.70), 1.1, None),
+	"cuir": ("brown_leather", 0.8, (0.80, 1.15, 1.45), 1.1, None),
 }
 
 
