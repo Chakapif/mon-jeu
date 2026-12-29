@@ -107,6 +107,10 @@ func _poser(ecart: Vector3, id := "squelette_guerrier", actif := false,
 	if not actif:
 		e.vitesse = 0.001
 		e.portee_attaque = 0.0
+		var conduite: Node = e.get("_vif")
+		if conduite != null:  # ni bond ni esquive, comme dans banc_combat.gd
+			conduite._attente_bond = INF
+			conduite._attente_esquive = INF
 	_poses.append(e)
 	return e
 
