@@ -2,6 +2,7 @@
 	"_lisez_moi": "Les systèmes qui n'existent que sur certaines cartes : « jeu », « essai », « jeanzantest ». Ailleurs, un tel système reste éteint, même sur une carte qui reprend les réglages d'une carte citée, et F1 ne le montre pas. L'allumer se fait toujours dans systemes.json.",
 	"beaux_sorts": ["essai"],
 	"boss_final": ["essai"],
+	"gestes_boss": ["essai"],
 	"roi_dechu": ["essai"],
 	"equipement_de_reference": ["essai"],
 	"_fiches": "« pnjs.x » : ce que la carte citée change à la fiche x (essai/pnjs.json) reste chez elle. Une carte qui reprend ses réglages garde la fiche commune, et peut toujours la changer dans son propre dossier.",
