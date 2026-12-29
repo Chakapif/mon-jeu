@@ -73,19 +73,19 @@ Licence : CC0. 10 modèles, dont 10 utilisés.
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 2 modèles, dont 2 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 23 modèles, dont 23 utilisés.
 
-#### Objets (2)
+#### Objets (23)
 
-- Utilisé dans le jeu (glb) : `battant`, `tour_du_dome`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `coin_escalier_sud`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
 
 ### `assets/chateau_nord/objets`
 
-Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 13 modèles, dont 13 utilisés.
 
-#### Objets (1)
+#### Objets (13)
 
-- Utilisé dans le jeu (glb) : `torche`
+- Utilisé dans le jeu (glb) : `brasero`, `crane`, `dague`, `ecu`, `enclume`, `epee`, `hache`, `hache_longue`, `marteau`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
 
 ### `assets/creatures/brute_enchainee`
 
@@ -666,8 +666,8 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/ver` | images | 21 | 0 | CC0 |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/carte/parchemin` | images | 2 | 0 | fabriquée par le projet (`outils/textures_carte.py`) |
-| `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
-| `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
+| `assets/chateau_nord` | images | 9 | 9 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 40 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/brute_enchainee` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/brute_enchainee/License.txt`) |
 | `assets/creatures/cerf_ecorche` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/cerf_ecorche/License.txt`) |

@@ -56,6 +56,8 @@ func _enter_tree() -> void:
 	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
+	if Catalogue.systeme_actif("chateau_nord"):
+		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
@@ -189,6 +191,31 @@ func _ready() -> void:
 		_raccorder_les_styles()
 	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
 		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
+
+
+# La Forteresse du Nord prend la place du château : mêmes noms, mêmes emplacements.
+func _changer_de_chateau() -> void:
+	var ancien := $Chateau
+	var nouveau: Node3D = load("res://scenes/chateau_nord.tscn").instantiate()
+	nouveau.transform = ancien.transform
+	var rang := ancien.get_index()
+	ancien.free()
+	nouveau.name = "Chateau"
+	add_child(nouveau)
+	move_child(nouveau, rang)
+	# À part : tout ce qui est sous Chateau en est un bâtiment (carte, murs cassables).
+	add_child(load("res://scenes/chateau_nord/cour.tscn").instantiate())
+	# Les étals changent d'allure, collisions comprises : mêmes noms, mêmes places.
+	var marche := get_node_or_null("Essais/Marche")
+	if marche != null:
+		for vieux in marche.find_children("Etal*", "StaticBody3D", false, false):
+			vieux.free()
+		var etals: Node = load("res://scenes/chateau_nord/etals.tscn").instantiate()
+		for etal in etals.get_children():
+			etal.owner = null
+			etal.reparent(marche, false)
+		etals.free()
+	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.

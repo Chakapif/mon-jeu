@@ -7,8 +7,9 @@ extends Node3D
 ## dome_magique.gd, sous le bâtiment, dont le
 ## modèle KayKit est plein ou creux mais sans entrée : on le perce au chargement,
 ## la scène apporte murs, escalier, lumières et collisions. chateau.tscn ne
-## change pas. La métadonnée « interieur » d'un bâtiment dit ce qui remplace, dedans,
-## les pièces KayKit.
+## change pas. Un bâtiment dessiné creux (métadonnée « deja_creux »,
+## chateau_nord.tscn) garde son modèle et ses collisions ; sa métadonnée « interieur »
+## dit ce qui remplace, dedans, les pièces KayKit.
 ##
 ## Repère : celui du bâtiment. Ce qui est sous Salle n'est dessiné que de près.
 ##
@@ -62,6 +63,7 @@ var _etage := Etage.DEHORS   # où est le joueur, pour le fichier de partie
 var _entree_ms := 0
 var _calques := {}  # corps de la scène -> son calque, rendu une fois ouvert
 var _entres := {}   # ennemis déjà notés dans le fichier de partie
+var _deja_creux := false
 
 @onready var _batiment: StaticBody3D = get_parent()
 
@@ -76,8 +78,10 @@ func _ready() -> void:
 	add_to_group("batiments_ouverts")
 	ennemis_entrent = Catalogue.systeme_actif("ennemis_dans_les_tours")
 	_batiment.rotation_degrees.y = orientation_degres
+	_deja_creux = _batiment.has_meta("deja_creux")
 	_amenager()
-	_percer(_batiment.get_node("Mesh"), _volumes())
+	if not _deja_creux:
+		_percer(_batiment.get_node("Mesh"), _volumes())
 	for piece: GeometryInstance3D in $Salle.find_children("*", "GeometryInstance3D", true, false):
 		piece.visibility_range_end = distance_interieur
 	# Le dragon mène le joueur au premier nœud de ce groupe : celui des îles.
@@ -167,7 +171,8 @@ func _laisser_entrer_les_ennemis() -> void:
 
 # Seul le dessin change : murs, pentes et portes gardent les collisions de la scène.
 # [param habits] : « battant » de la porte (et « teinte_battant »), « torche », et s'il le faut « scene » à poser
-# dans Salle et « matieres » {chemin d'un nœud : {propriété : matière}}.
+# dans Salle, « matieres » {chemin d'un nœud : {propriété : matière}} et « tremplin », sa place
+# sur le toit : assez loin de ce qui y dépasse pour ne rien toucher en montant.
 func _rhabiller(habits: Dictionary) -> void:
 	for piece: Node3D in find_children("*", "Node3D", true, false):
 		if piece.owner == self and "/kaykit/" in piece.scene_file_path:  # pas le tremplin
@@ -188,6 +193,8 @@ func _rhabiller(habits: Dictionary) -> void:
 		var torche: Node3D = load(habits.torche).instantiate()
 		torche.transform = Transform3D(ancienne.basis.orthonormalized(), lumiere.position)
 		habillage.add_child(torche)
+	if habits.has("tremplin"):
+		$Haut/Tremplin.position = habits.tremplin
 	for chemin: String in habits.get("matieres", {}):
 		for propriete: String in habits.matieres[chemin]:
 			get_node(chemin).set(propriete, load(habits.matieres[chemin][propriete]))
@@ -238,6 +245,22 @@ func _deplacer(volumes: Array[Array], vers: Transform3D) -> Array[Array]:
 # Les blocs pleins du bâtiment laissent la place à la coque percée : ce que l'on
 # voit est ce que l'on touche, créneaux et terrasse compris.
 func _changer_les_collisions() -> void:
+	if not _deja_creux:
+		_prendre_la_coque()
+	for corps: StaticBody3D in _calques:
+		corps.collision_layer = _calques[corps]
+	ouvert = true
+	var guet := Timer.new()
+	guet.wait_time = 0.25
+	guet.timeout.connect(_suivre_le_joueur)
+	if ennemis_entrent:
+		guet.timeout.connect(_suivre_les_ennemis)
+		_laisser_entrer_les_ennemis.call_deferred()
+	add_child(guet)
+	guet.start()
+
+
+func _prendre_la_coque() -> void:
 	for forme: CollisionShape3D in _batiment.find_children("*", "CollisionShape3D", false, false):
 		forme.disabled = String(forme.name) not in collisions_gardees
 	for maille: MeshInstance3D in _batiment.get_node("Mesh").find_children("*", "MeshInstance3D", true, false):
@@ -252,14 +275,3 @@ func _changer_les_collisions() -> void:
 		coque.name = "CollisionCoque"
 		coque.shape = forme
 		_batiment.add_child(coque)
-	for corps: StaticBody3D in _calques:
-		corps.collision_layer = _calques[corps]
-	ouvert = true
-	var guet := Timer.new()
-	guet.wait_time = 0.25
-	guet.timeout.connect(_suivre_le_joueur)
-	if ennemis_entrent:
-		guet.timeout.connect(_suivre_les_ennemis)
-		_laisser_entrer_les_ennemis.call_deferred()
-	add_child(guet)
-	guet.start()

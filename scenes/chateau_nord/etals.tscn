@@ -1,0 +1,183 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/etal_armes.glb" id="etal_armes"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/etal_armures.glb" id="etal_armures"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/etal_potions.glb" id="etal_potions"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/epee.glb" id="epee"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/hache.glb" id="hache"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/hache_longue.glb" id="hache_longue"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/dague.glb" id="dague"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/marteau.glb" id="marteau"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/ecu.glb" id="ecu"]
+
+[sub_resource type="BoxShape3D" id="Bloc_1"]
+size = Vector3(2.8, 1, 1.15)
+
+[sub_resource type="BoxShape3D" id="Bloc_2"]
+size = Vector3(2.4, 2, 0.55)
+
+[sub_resource type="BoxShape3D" id="Bloc_3"]
+size = Vector3(3.3, 2.6, 0.25)
+
+[sub_resource type="BoxShape3D" id="Bloc_4"]
+size = Vector3(0.45, 1.05, 0.35)
+
+[sub_resource type="CylinderShape3D" id="Bloc_5"]
+height = 1
+radius = 0.3
+
+[sub_resource type="BoxShape3D" id="Bloc_6"]
+size = Vector3(0.7, 0.74, 0.7)
+
+[sub_resource type="BoxShape3D" id="Bloc_7"]
+size = Vector3(0.22, 2.6, 0.22)
+
+[sub_resource type="BoxShape3D" id="Bloc_8"]
+size = Vector3(0.6, 1.6, 0.6)
+
+[sub_resource type="BoxShape3D" id="Bloc_9"]
+size = Vector3(0.25, 1.8, 0.25)
+
+[sub_resource type="BoxShape3D" id="Bloc_10"]
+size = Vector3(0.75, 1, 0.4)
+
+[sub_resource type="CylinderShape3D" id="Bloc_11"]
+height = 0.85
+radius = 0.32
+
+[sub_resource type="BoxShape3D" id="Bloc_12"]
+size = Vector3(2.8, 1, 1.02)
+
+[sub_resource type="CylinderShape3D" id="Bloc_13"]
+height = 0.94
+radius = 0.38
+
+[sub_resource type="BoxShape3D" id="Bloc_14"]
+size = Vector3(0.86, 0.95, 0.86)
+
+[node name="AllureDuNord" type="Node3D"]
+
+[node name="EtalArmes" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77, 0, -15.4)
+collision_mask = 0
+
+[node name="Etal" parent="EtalArmes" instance=ExtResource("etal_armes")]
+
+[node name="Epee" parent="EtalArmes" instance=ExtResource("epee")]
+transform = Transform3D(0.2079, 0.9781, 0, 0, 0, 1, 0.9781, -0.2079, 0, -0.72, 0.965, 1.42)
+
+[node name="Epee2" parent="EtalArmes" instance=ExtResource("epee")]
+transform = Transform3D(0.9903, 0, 0.1392, -0.017, 0.9925, 0.1207, -0.1381, -0.1219, 0.9829, -0.66, 0.62, -1.62)
+
+[node name="Dague" parent="EtalArmes" instance=ExtResource("dague")]
+transform = Transform3D(-0.4067, 0.9135, 0, 0, 0, 1, 0.9135, 0.4067, 0, 0.12, 0.955, 1.5)
+
+[node name="Hache" parent="EtalArmes" instance=ExtResource("hache")]
+transform = Transform3D(0, 0.9703, 0.2419, 1, 0, 0, 0, 0.2419, -0.9703, 0.02, 0.965, 1.12)
+
+[node name="HacheLongue" parent="EtalArmes" instance=ExtResource("hache_longue")]
+transform = Transform3D(0, 0, 1, -0.1219, 0.9925, 0, -0.9925, -0.1219, 0, -0.14, 0.56, -1.6)
+
+[node name="HacheLongue2" parent="EtalArmes" instance=ExtResource("hache_longue")]
+transform = Transform3D(0.2079, 0, 0.9781, -0.1192, 0.9925, 0.0253, -0.9709, -0.1219, 0.2064, 0.14, 0.56, -1.6)
+
+[node name="Marteau" parent="EtalArmes" instance=ExtResource("marteau")]
+transform = Transform3D(0.9976, 0, 0.0698, -0.0085, 0.9925, 0.1216, -0.0692, -0.1219, 0.9901, 0.42, 0.62, -1.6)
+
+[node name="Marteau2" parent="EtalArmes" instance=ExtResource("marteau")]
+transform = Transform3D(0.1045, 0.9945, 0, 0, 0, 1, 0.9945, -0.1045, 0, 0.86, 0.965, 1.36)
+
+[node name="Ecu" parent="EtalArmes" instance=ExtResource("ecu")]
+transform = Transform3D(0.9848, 0.0391, -0.1692, 0, 0.9744, 0.225, 0.1736, -0.2215, 0.9596, 1.62, 0.53, 1.5)
+
+[node name="BlocTable" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 1.25)
+shape = SubResource("Bloc_1")
+
+[node name="BlocRatelier" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.9)
+shape = SubResource("Bloc_2")
+
+[node name="BlocToile" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -2.15)
+shape = SubResource("Bloc_3")
+
+[node name="BlocEcu" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.62, 0.52, 1.5)
+shape = SubResource("Bloc_4")
+
+[node name="BlocFleches" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.62, 0.5, 0.2)
+shape = SubResource("Bloc_5")
+
+[node name="BlocCaisse" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0.37, -0.95)
+shape = SubResource("Bloc_6")
+
+[node name="BlocPoteauGauche" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.56, 1.3, 0.97)
+shape = SubResource("Bloc_7")
+
+[node name="BlocPoteauDroit" type="CollisionShape3D" parent="EtalArmes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.56, 1.3, 0.97)
+shape = SubResource("Bloc_7")
+
+[node name="EtalArmures" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, -15.4)
+collision_mask = 0
+
+[node name="Etal" parent="EtalArmures" instance=ExtResource("etal_armures")]
+
+[node name="BlocTable" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 1.25)
+shape = SubResource("Bloc_1")
+
+[node name="BlocToile" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -2.15)
+shape = SubResource("Bloc_3")
+
+[node name="BlocArmureAcier" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.8, -1.38)
+shape = SubResource("Bloc_8")
+
+[node name="BlocArmureCuir" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.8, -1.38)
+shape = SubResource("Bloc_8")
+
+[node name="BlocCasque" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1.57)
+shape = SubResource("Bloc_9")
+
+[node name="BlocRondache" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 0.5, 1.4)
+shape = SubResource("Bloc_10")
+
+[node name="BlocTonneau" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.42, 0.1)
+shape = SubResource("Bloc_11")
+
+[node name="BlocPoteauGauche" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.56, 1.3, 0.97)
+shape = SubResource("Bloc_7")
+
+[node name="BlocPoteauDroit" type="CollisionShape3D" parent="EtalArmures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.56, 1.3, 0.97)
+shape = SubResource("Bloc_7")
+
+[node name="EtalPotions" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.7, 0, -3.4)
+collision_mask = 0
+
+[node name="Etal" parent="EtalPotions" instance=ExtResource("etal_potions")]
+
+[node name="BlocTable" type="CollisionShape3D" parent="EtalPotions"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Bloc_12")
+
+[node name="BlocTonneau" type="CollisionShape3D" parent="EtalPotions"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.85, 0.47, 0.1)
+shape = SubResource("Bloc_13")
+
+[node name="BlocCaisse" type="CollisionShape3D" parent="EtalPotions"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.85, 0.47, 0.08)
+shape = SubResource("Bloc_14")

@@ -18,14 +18,14 @@ Q = R.uniform
 # Rapports à la couleur moyenne de la pierre (images déjà teintées, voir matieres.py).
 MOUSSE = Vector((0.47, 0.46, 0.27))  # le lichen ocre de la lande
 NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19),
-	"herbe": (0.34, 0.42, 0.18), "paille": (0.78, 0.65, 0.38), "plume": (0.80, 0.78, 0.74), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
+	"herbe": (0.34, 0.42, 0.18), "plume": (0.80, 0.78, 0.74), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
 	"rouge": (0.17, 0.008, 0.01), "bleu": (0.012, 0.035, 0.16), "vert": (0.015, 0.075, 0.025), "ambre": (0.21, 0.08, 0.01),
 	"terre": (0.24, 0.14, 0.09), "cire": (0.46, 0.40, 0.28)}
 # Une couleur suffit : elle passe par l'image d'une matière déjà là.
-PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "plume": "toile", "corde": "toile", "drap": "toile",
+PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "plume": "toile", "corde": "toile", "drap": "toile",
 	"rouge": "verre", "bleu": "verre", "vert": "verre", "ambre": "verre", "terre": "verre", "cire": "verre"}
-ORDRE = ["pierre", "moellon", "dalle", "bois", "ardoise", "sable", "braise", "toile", "cuir", "acier", "verre"]
-SANS_LICHEN = ("bois", "sable", "braise", "toile", "cuir", "acier", "verre")
+ORDRE = ["pierre", "moellon", "dalle", "bois", "ardoise", "sable", "braise", "toile", "paille", "cuir", "acier", "verre"]
+SANS_LICHEN = ("bois", "sable", "braise", "toile", "paille", "cuir", "acier", "verre")
 PLUS_CLAIR = 1.12
 
 
@@ -407,12 +407,51 @@ def vider():
 	bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def sortir(maille, dossier):
+def carreaux(maille, cote):
+	"""Le maillage en carreaux de cote mètres, une pierre toujours entière : chaque carreau ne reçoit que les lumières
+	proches, et Godot saute ceux qu'on ne voit pas."""
+	b = bmesh.new()
+	b.from_mesh(maille)
+	b.faces.ensure_lookup_table()
+	place, vues = {}, set()
+	for f in b.faces:
+		if f.index in vues:
+			continue
+		pierre, file = [], [f]
+		vues.add(f.index)
+		while file:
+			g = file.pop()
+			pierre.append(g.index)
+			for v in g.verts:
+				for h in v.link_faces:
+					if h.index not in vues:
+						vues.add(h.index)
+						file.append(h)
+		c = f.verts[0].co
+		for i in pierre:
+			place[i] = (math.floor(c.x / cote), math.floor(-c.y / cote))
+	b.free()
+	morceaux = []
+	for k, case in enumerate(sorted(set(place.values()))):
+		m = maille.copy()
+		m.name = f"{maille.name}_{k + 1}"
+		b = bmesh.new()
+		b.from_mesh(m)
+		b.faces.ensure_lookup_table()
+		bmesh.ops.delete(b, geom=[f for f in b.faces if place[f.index] != case], context="FACES")
+		b.to_mesh(m)
+		b.free()
+		morceaux.append(m)
+	return morceaux
+
+
+def sortir(maille, dossier, morceaux=None):
 	"""Un fichier par pièce : dossier/<nom>.glb. Godot calcule les tangentes lui-même."""
-	objet = bpy.data.objects.new(maille.name, maille)
-	bpy.context.scene.collection.objects.link(objet)
 	bpy.ops.object.select_all(action="DESELECT")
-	objet.select_set(True)
+	for m in morceaux or [maille]:
+		objet = bpy.data.objects.new(m.name, m)
+		bpy.context.scene.collection.objects.link(objet)
+		objet.select_set(True)
 	fichier = os.path.join(dossier, maille.name + ".glb")
 	bpy.ops.export_scene.gltf(filepath=fichier, export_format="GLB", export_yup=True, use_selection=True,
 		export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=True)

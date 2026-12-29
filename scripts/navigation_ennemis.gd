@@ -383,12 +383,13 @@ func _poser_dedans(sorte: String) -> void:
 ## engagé dedans continue. [param milieu] est au sol, dans l'épaisseur du mur ;
 ## [param travers] va de là à une face, [param cote] de là à un bord. [param detour] :
 ## fermée, il prend un autre chemin s'il est plus long de moins de tant de mètres.
-## Trop étroite pour ce gabarit : rien.
-func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector3, detour := 0.0) -> void:
+## [param barre] : où ses battants la ferment, en mètres de [param milieu], vers
+## [param travers]. Trop étroite pour ce gabarit : rien.
+func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector3, detour := 0.0, barre := 0.0) -> void:
 	fermer_passage(cle)
 	if cote.length() < _maillage.agent_radius + _maillage.cell_size / 2.0:
 		return
-	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote, "detour": detour}
+	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote, "detour": detour, "barre": barre}
 	for part: float in PARTS:
 		relier("%s %.1f" % [cle, part], milieu + cote * part - travers, milieu + cote * part + travers,
 			COUCHE_FERMEE if detour > 0.0 else COUCHE_OUVERTE)
@@ -511,7 +512,7 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	# l'entrée à chaque calcul. Il continue vers l'autre bout.
 	for passage: Dictionary in _passages.values():
 		if _engage(passage, depart):
-			var directe := _par_le_bon_bout(passage, depart, arrivee) if passage["detour"] <= 0.0 else PackedVector3Array()
+			var directe := _par_le_bon_bout(passage, depart, arrivee)
 			if not directe.is_empty():
 				return directe
 			for i in mini(route.size() - 1, 4):
@@ -554,14 +555,18 @@ static func _longueur(route: PackedVector3Array) -> float:
 	return longueur
 
 
-# Engagé dans une ouverture libre, il n'a que deux sorties : celle du chemin le plus court.
-# Partir de lui ne suffit pas : Godot part du bord le plus proche, souvent celui de derrière.
+# Engagé dans une ouverture, il n'a que deux sorties : celle du chemin le plus court.
+# Partir de lui ne suffit pas : Godot part du bord le plus proche, souvent celui de derrière,
+# ou d'un bout de sol perdu dans la pierre. Fermée, il est d'un côté des battants : la sortie
+# d'en face compte son "detour" en plus, comme pour qui vient de dehors.
 func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	var cote: Vector3 = passage["cote"].normalized()
 	var marge := maxf(passage["cote"].length() - _maillage.agent_radius, 0.0)
 	var de_travers := clampf((depart - passage["milieu"]).dot(cote), -marge, marge)
 	var choisie := PackedVector3Array()
 	var la_plus_courte := INF
+	var ferme: bool = passage["detour"] > 0.0
+	var de_son_cote := 1.0 if (depart - passage["milieu"]).dot(passage["travers"].normalized()) > passage["barre"] else -1.0
 	for sens: float in [-1.0, 1.0]:
 		# Là où la carte reprend, derrière la face du mur.
 		var vers: Vector3 = passage["travers"] * sens
@@ -579,6 +584,8 @@ func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) ->
 		if _passe_par(passage, route.slice(0 if sorti else 1)):
 			continue
 		var longueur := _longueur(route)
+		if ferme and sens != de_son_cote:
+			longueur += passage["detour"]
 		if longueur < la_plus_courte:
 			la_plus_courte = longueur
 			choisie = route

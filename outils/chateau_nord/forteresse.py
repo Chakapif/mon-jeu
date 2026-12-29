@@ -19,6 +19,7 @@ from tours import *
 from cour import *
 from dome import *
 from etals import *
+from sol import *
 
 ASSETS = os.path.abspath(os.path.join(ICI, "../../assets/chateau_nord"))
 SCENE = os.path.abspath(os.path.join(ICI, "../../scenes/chateau_nord.tscn"))
@@ -27,8 +28,9 @@ PIECES = {
 	"pan": lambda: pan("pan"),
 	"pan_porte_nord": lambda: pan("pan_porte_nord", -1, 12),
 	"pan_porte_sud": lambda: pan("pan_porte_sud", 1, 13),  # retourné : sa porte passe à x = -6,3
-	"coin": lambda: coin("coin", False),
-	"coin_escalier": lambda: coin("coin_escalier", True),
+	"coin": lambda: coin("coin", ""),
+	"coin_escalier": lambda: coin("coin_escalier", "x"),
+	"coin_escalier_sud": lambda: coin("coin_escalier_sud", "z"),  # contre le mur sud : à l'ouest, il fermait la brèche à l'éléphant
 	"porte_ouest": porte_ouest,
 	"grande_tour": grande_tour,
 	"tour_de_guet": tour_de_guet,
@@ -44,12 +46,14 @@ PIECES = {
 	"mannequin": mannequin,
 	"paves": paves,
 	"tour_du_dome": tour_du_dome,
+	"charrette": charrette,
+	"paille": paille,
 }
 
 DROIT, DEMI_TOUR = "1, 0, 0, 0, 1, 0, 0, 0, 1", "-1, 0, 0, 0, 1, 0, 0, 0, -1"
 VERS_EST, VERS_SUD = "0, 0, 1, 0, 1, 0, -1, 0, 0", "0, 0, -1, 0, 1, 0, 1, 0, 0"
 PROFIL = {"profil_m": "PackedVector2Array(0, 1.3, 1.4, 1.26, 1.5, 0.95, 6.2, 0.95)", "image_m": "3.0"}
-PORTE_DE_COTE = '{"arche_faite": true, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
+PORTE_DE_COTE = '{"arche_faite": true, "arche_m": -6.3, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
 GRANDE_PORTE = '{"ouverture_m": [3.0, 4.7], "gond_m": 1.55, "battant_m": 4.85, "recul_m": 2.7, "demi_passage_m": 2.75}'
 CREUX = {"deja_creux": "true"}
 
@@ -61,11 +65,12 @@ def interieur(salle, matieres=""):
 
 
 MARCHES = ', "matieres": {"Salle/Escalier": {"matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres"}}'
+TREMPLIN = ', "tremplin": Vector3(0, 13.25, 2.6)'  # au milieu de l'estrade : on monte sans toucher le logis ni les tours
 # nom : pièce, orientation, x, z, modèle retourné (le dehors est alors vers +z), métadonnées
 PLACES = {
 	"Corner_NW": ("coin_escalier", DEMI_TOUR, 60, -30, False, {}),
 	"Corner_NE": ("coin", VERS_EST, 120, -30, False, {}),  # sans escalier : l'arène est contre lui
-	"Corner_SW": ("coin_escalier", VERS_SUD, 60, 30, False, {}),
+	"Corner_SW": ("coin_escalier_sud", VERS_SUD, 60, 30, False, {}),
 	"Corner_SE": ("coin_escalier", DROIT, 120, 30, False, {}),
 	"Mur_Nord_1": ("pan", DROIT, 80, -30, False, PROFIL),
 	"Mur_Nord_2": ("pan_porte_nord", DROIT, 100, -30, False, {**PROFIL, "porte": PORTE_DE_COTE}),
@@ -75,7 +80,7 @@ PLACES = {
 	"Mur_Est_2": ("pan", VERS_EST, 120, 10, True, PROFIL),
 	"Mur_Ouest": ("pan", VERS_EST, 60, 10, False, PROFIL),
 	"Porte_Ouest": ("porte_ouest", VERS_EST, 60, -10, False, {"porte": GRANDE_PORTE}),
-	"Donjon": ("grande_tour", DROIT, 105, 0, False, interieur("grande_salle")),
+	"Donjon": ("grande_tour", DROIT, 105, 0, False, interieur("grande_salle", TREMPLIN)),
 	"Tour_Guet": ("tour_de_guet", DROIT, 70, 16, False, interieur("salle_du_guet", MARCHES)),
 	"Puits": ("puits", DROIT, 70, -20, False, {}),
 }
@@ -90,8 +95,9 @@ def _carre(x, z, z0=0.0):
 
 
 # Un socle bas serait un sol de plus pour la carte des chemins : ces contours l'en retirent.
+# Le perron s'arrête avant ses marches : les ennemis les montent (ennemis_dans_les_tours).
 SOCLES = {
-	"Donjon": {"NavSocle": _carre(7.1, 7.1), "NavPerron": _carre(2.92, 1.2, 8.0)},
+	"Donjon": {"NavSocle": _carre(7.1, 7.1), "NavPerron": _carre(2.92, .98, 6.87)},
 	"Tour_Guet": {"NavSocle": _rond(4.77, -4.03), "NavPorche": _carre(2.48, 2.4, 1.37)},
 	"Puits": {"NavSocle": _rond(1.7)},
 }
@@ -151,6 +157,6 @@ if __name__ == "__main__":
 		vider()
 		maille, piece = fabriquer()
 		chocs[nom] = piece.chocs
-		print("   ", sortir(maille, ASSETS), "Ko", flush=True)
+		print("   ", sortir(maille, ASSETS, carreaux(maille, 15.0) if nom == "paves" else None), "Ko", flush=True)
 	if not voulues:
 		ecrire_la_scene(chocs)
