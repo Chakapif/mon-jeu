@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://scenes/statue_cavalier.tscn" id="statue_cavalier"]
 [ext_resource type="Script" path="res://scripts/histoire/acte1a/acte1a.gd" id="histoire_acte1a"]
 [ext_resource type="PackedScene" path="res://scenes/essais/epave.tscn" id="essai_epave"]
+[ext_resource type="PackedScene" path="res://scenes/essais/vieille_bete.tscn" id="essai_vieille_bete"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -101,3 +102,5 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 88, 0, 21)
 script = ExtResource("histoire_acte1a")
 
 [node name="Epave" parent="Essais" instance=ExtResource("essai_epave")]
+
+[node name="VieilleBete" parent="Essais" instance=ExtResource("essai_vieille_bete")]
