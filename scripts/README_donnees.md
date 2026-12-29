@@ -643,7 +643,8 @@ Pour une carte :
 Système `elephant_sauvage` (carte d'essai ; Jeanzantest a le droit de l'allumer) : la clé
 `"sauvage"` de la même fiche remplace ces réglages, un par un. C'est son corps
 (`modele`), l'étourdissement contre un mur (6 s) et la distance où il s'arrête devant la
-pierre (`marge_mur_m`).
+pierre (`marge_mur_m`), et le plafond de sa charge (`degats_part_max`, 25 % de la vie,
+force de la vague comprise).
 `elephant_sauvage_vue.gd` montre le reste : la terre qui se fend devant lui au lieu du
 couloir rouge (matière `terre` d'`effets_zone.json`), la poussière et les éclats de
 pierre au lieu des étoiles.

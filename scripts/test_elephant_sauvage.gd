@@ -46,22 +46,23 @@ func _ailleurs(carte: String) -> void:
 	var lui: CharacterBody3D = Apparition.creer(ID)
 	root.add_child(lui)
 	_verifier(not Catalogue.systeme_actif(SAUVAGE) and lui._vue == null
-		and lui.chemin_modele == Catalogue.obtenir_pnj(ID)["modele"] and is_equal_approx(lui.reglages["sonne_s"]["mur"], 4.0),
-		"%s : ni son corps, ni son étourdissement ne changent" % carte)
+		and lui.chemin_modele == Catalogue.obtenir_pnj(ID)["modele"] and is_equal_approx(lui.reglages["sonne_s"]["mur"], 4.0)
+		and is_equal_approx(lui._part_de_la_charge(), 0.4),
+		"%s : ni son corps, ni son étourdissement, ni sa force ne changent" % carte)
 	lui.charger(lui.avant(), 12.0)
 	_verifier(lui._zone is MeshInstance3D and lui._zone.material_override.albedo_color.is_equal_approx(lui.ROUGE)
 		and lui.find_children("CouloirDeCharge", "", true, false).is_empty(), "%s : sa charge garde son couloir" % carte)
 	lui.free()
 
 
-# « Ni vie, ni dégâts, ni vitesse ne baissent », et la zone reste la même.
+# Ni sa vie ni sa vitesse ne changent, et la zone reste la même.
 func _tester_ses_forces() -> void:
 	var avant: Dictionary = Catalogue.obtenir_pnj(ID)["elephant"]
 	var cles: Array = avant["sauvage"].keys()
 	cles.sort()
-	_verifier(cles == ["charge", "equipage", "modele", "sonne_s"] and avant["sauvage"]["charge"].keys() == ["marge_mur_m"]
+	_verifier(cles == ["charge", "equipage", "modele", "sonne_s"] and avant["sauvage"]["charge"].keys() == ["marge_mur_m", "degats_part_max"]
 		and avant["sauvage"]["sonne_s"].keys() == ["mur"] and avant["sauvage"]["equipage"].keys() == ["places_m"],
-		"seuls changent son corps, le plancher des archers, sa marge devant un mur et l'étourdissement contre lui")
+		"seuls changent son corps, le plancher des archers, sa marge devant un mur, l'étourdissement contre lui et le plafond de sa charge")
 
 
 func _tester_le_corps() -> void:
@@ -120,6 +121,7 @@ func _tester_sonne_contre_un_mur() -> void:
 func _tester_touche() -> void:
 	print("-- Un héros immobile --")
 	await _neuf(Vector3(0, 0, 16))
+	_elephant.force = 2.0  # une vague très avancée
 	var fiche: Dictionary = _elephant.reglages["charge"]
 	await _attendre(_phase(_elephant.Charge.ANNONCE), 5.0)
 	var couloir: EffetZone = _elephant._vue._couloir
@@ -133,7 +135,7 @@ func _tester_touche() -> void:
 	_verifier(absf(attente + 0.5 - float(fiche["annonce_s"])) < 0.1, "prévenu %.2f s, comme avant" % (attente + 0.5))
 	await _attendre(_phase(_elephant.Charge.SONNE), 5.0)
 	var perdu := 1.0 - float(_personnage.obtenir_pv()) / _personnage.obtenir_pv_max()
-	_verifier(perdu > 0.2 and perdu <= float(fiche["degats_part"]) + 0.02, "touché : %.0f %% de la vie" % (perdu * 100.0))
+	_verifier(perdu > 0.2 and perdu <= 0.25 + 0.005, "touché : %.0f %% de la vie, même deux fois plus fort (25 au plus)" % (perdu * 100.0))
 	var sonne := await _attendre(_phase(_elephant.Charge.AUCUNE), 5.0)
 	_verifier(sonne >= 0.0 and sonne < 1.3, "il se reprend vite après avoir touché")
 	_verifier(_elephant.find_children("CouloirDeCharge*", "", true, false).is_empty(), "la terre est retombée")

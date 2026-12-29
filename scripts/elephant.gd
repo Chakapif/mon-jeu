@@ -577,7 +577,14 @@ func _bousculer(cible: Node3D, direction: Vector3) -> void:
 	if debug.has_method("annoncer_attaque"):
 		debug.annoncer_attaque(self, "charge")
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	combat.recevoir_degats(roundi(maximum * float(fiche["degats_part"]) * force))
+	combat.recevoir_degats(roundi(maximum * _part_de_la_charge()))
+
+
+# La part de sa vie que perd un héros sans armure. Le plafond, là où la fiche en a un, passe
+# après la force de la vague.
+func _part_de_la_charge() -> float:
+	var fiche: Dictionary = reglages["charge"]
+	return minf(float(fiche["degats_part"]) * force, float(fiche.get("degats_part_max", INF)))
 
 
 func _a_touche_un_heros() -> bool:
