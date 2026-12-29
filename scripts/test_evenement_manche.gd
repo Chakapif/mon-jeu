@@ -225,7 +225,7 @@ func _tout() -> void:
 	_verifier(not personnage.invulnerable, "de nouveau mortel")
 	_verifier("pied_escalier_iles" in attaques.journal, "murs vers l'escalier")
 	# Il repart pendant le rugissement et finit à la même seconde : un peu de marge.
-	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 60),
+	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 120),
 		"portail et sorcier partis")
 	_verifier(carte.get_node("Sun").light_energy < 1.0, "le ciel reste sombre")
 

@@ -75,6 +75,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
+| Portails entre des crocs de pierre | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -1248,6 +1249,21 @@ En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et
 | Vitesse la plus grande, jauge pleine (m/s) | 35 | 35 | `scripts/bdd/data/vol.json` |
 | Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
 | Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
+
+## Portails entre des crocs de pierre
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Des crocs de pierre jaillissent du sol l'un après l'autre, puis le passage s'ouvre entre eux. Quand il se ferme, ils rentrent sous terre. Ils remplacent l'ovale bordé d'éclairs.
+
+- **Où** : Sur les îles volantes, et partout où un portail s'ouvre sur la carte d'essai.
+- **Comment l'essayer** : Monter sur une île volante : un petit portail s'ouvre à l'opposé du héros.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « portails_de_pierre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| crocs : forme et ordre de sortie | voir le fichier | voir le fichier | `scripts/bdd/data/portails_crocs.json` |
+| matières et couleurs | voir le fichier | voir le fichier | `scripts/bdd/data/portails_crocs.json` |
 
 ## Porte du château dégagée
 

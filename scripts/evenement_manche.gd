@@ -17,6 +17,7 @@ const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
@@ -524,7 +525,7 @@ func _portail_d_arrivee(noeud: Node3D, duree: float) -> void:
 	var corps := noeud.get_child(0) as Node3D if noeud.get_child_count() > 0 else noeud
 	if corps == null:
 		return
-	var portail := Portail.new()
+	var portail: Portail = PortailCrocs.nouveau("braise")
 	portail.couleur = Color(1.0, 0.35, 0.3)
 	portail.largeur = 9.0
 	portail.hauteur = 11.0
@@ -606,7 +607,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	await _repere("portail_boss")
 	if tour != _tour:
 		return
-	var porte := Portail.new()
+	var porte: Portail = PortailCrocs.nouveau("braise")
 	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
 	porte.sons_crepitement = ["portail_grave_boucle"] as Array[String]
 	porte.sons_fermeture = ["portail_grave_fermeture"] as Array[String]
@@ -782,7 +783,7 @@ func _sorcier_arrive(premiere := false) -> void:
 		await _repere("portail_sorcier")
 		if tour != _tour:
 			return
-	_portail = Portail.new()
+	_portail = PortailCrocs.nouveau("vide")
 	add_child(_portail)
 	_portail.global_position = porte
 	# Derrière le sorcier, ouvert vers lui et un peu vers le joueur.
@@ -813,6 +814,10 @@ func _sorcier_part() -> void:
 		return
 	_sorcier.queue_free()
 	_portail.fermer()
+	if _portail is PortailCrocs:
+		# Ses crocs mettent plus longtemps à rentrer que la suite : il se retire seul.
+		_portail.ferme.connect(_portail.queue_free)
+		_portail = null
 	await _mise.attendre(0.5)
 	if tour == _tour:
 		_retirer_le_sorcier()

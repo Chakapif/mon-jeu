@@ -1,0 +1,32 @@
+{
+	"_lisez_moi": "Les portails entre des crocs de pierre (système portails_de_pierre). Valeurs provisoires : le game designer tranche. « crocs » : dans l'ordre où ils sortent, chacun des deux côtés ; « pied », « coude » et « pointe » en demi-largeurs et demi-hauteurs du passage, « avance_m » et « rayon_m » pour un passage de 5 m. « part_crocs » : la part de l'ouverture où les crocs sortent, avant que le passage s'ouvre ; « part_d_un_croc » : le temps de chacun. L'ouverture dure autant qu'avant.",
+	"part_crocs": 0.68,
+	"part_d_un_croc": 0.26,
+	"fermeture_s": 0.9,
+	"crocs": [
+		{"pied": [1.75, -0.5], "coude": [2.1, 0.4], "pointe": [1.6, 0.8], "avance_m": 0.1, "rayon_m": 0.27},
+		{"pied": [0.92, -0.5], "coude": [1.18, 0.3], "pointe": [0.72, 0.56], "avance_m": 1.3, "rayon_m": 0.27},
+		{"pied": [1.42, -0.6], "coude": [1.85, 0.7], "pointe": [0.98, 1.32], "avance_m": 0.9, "rayon_m": 0.38},
+		{"pied": [1.12, -0.6], "coude": [1.62, 1.25], "pointe": [0.12, 2.12], "avance_m": 0.0, "rayon_m": 0.52}
+	],
+	"matieres": {
+		"vide": {
+			"_": "Pierre noire, violet et noir : le vide.",
+			"sombre": "#1a1721", "claire": "#544f63", "bout": "#3a3547", "fente": "#b36bff", "coeur": "#e2ccff",
+			"autour": "#61389e", "fond": "#000000", "feu": 0.0, "lumiere": 3.0,
+			"souffle": [
+				{"_": "éclats de pierre qui montent", "couleur": "#1a1721", "nombre": 16, "taille_m": 0.12, "vie_s": 2.6, "monte_m_s": 0.9, "hauteur": 0.3, "etale": 0.3, "brille": false},
+				{"_": "étincelles", "couleur": "#b36bff", "nombre": 12, "taille_m": 0.07, "vie_s": 2.0, "monte_m_s": 1.2, "hauteur": 0.4, "etale": 0.35, "brille": true}
+			]
+		},
+		"braise": {
+			"_": "Roche brune fendue par la braise. « coeur », le point le plus chaud : petit, jamais en grande surface.",
+			"sombre": "#3a2c26", "claire": "#6b5548", "bout": "#3e4744", "fente": "#d2561c", "coeur": "#ffb347",
+			"autour": "#7a3010", "fond": "#2b2624", "feu": 1.0, "lumiere": 3.2,
+			"souffle": [
+				{"_": "braises", "couleur": "#ff8a3c", "nombre": 34, "taille_m": 0.06, "vie_s": 2.4, "monte_m_s": 2.2, "hauteur": 0.35, "etale": 0.35, "brille": true},
+				{"_": "fumée", "couleur": "#2b262470", "nombre": 12, "taille_m": 2.4, "vie_s": 3.5, "monte_m_s": 1.6, "hauteur": 0.75, "etale": 0.2, "brille": false}
+			]
+		}
+	}
+}

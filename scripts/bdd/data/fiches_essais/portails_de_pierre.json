@@ -1,0 +1,26 @@
+{
+	"id": "portails_de_pierre",
+	"nom": "Portails entre des crocs de pierre",
+	"description": "Des crocs de pierre jaillissent du sol l'un après l'autre, puis le passage s'ouvre entre eux. Quand il se ferme, ils rentrent sous terre. Ils remplacent l'ovale bordé d'éclairs.",
+	"ou": "Sur les îles volantes, et partout où un portail s'ouvre sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Monter sur une île volante : un petit portail s'ouvre à l'opposé du héros.",
+	"trace": "\\[portail\\] crocs de pierre",
+	"reglages": [
+		{
+			"nom": "crocs : forme et ordre de sortie",
+			"fichier": "portails_crocs.json",
+			"cle": ""
+		},
+		{
+			"nom": "matières et couleurs",
+			"fichier": "portails_crocs.json",
+			"cle": ""
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « portails_de_pierre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "portails_de_pierre"
+}

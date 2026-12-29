@@ -74,6 +74,7 @@
 	"deux_qualites": false,
 	"caracteristiques": false,
 	"murs_cassables": false,
+	"portails_de_pierre": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
