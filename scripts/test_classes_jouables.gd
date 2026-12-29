@@ -45,7 +45,8 @@ var _perso: Personnage
 var _poses: Array = []
 var _sans_chemin := SansChemin.new()
 var _journal := FauxJournal.new()
-var _infliges := 0
+var _infliges := 0  # par ses capacités
+var _en_tout := 0   # avec les coups automatiques
 
 
 func _initialize() -> void:
@@ -56,8 +57,11 @@ func _lancer() -> void:
 	print("=== Les classes jouables ===")
 	_donnees = root.get_node("Joueur")
 	_perso = _donnees.personnage
-	_donnees.coup_donne.connect(func(_c: Node3D, _s: String, voulu: int, _p: int, _e: String, _k: bool) -> void:
-		_infliges += voulu)
+	_donnees.coup_donne.connect(func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, critique: bool) -> void:
+		var degats := voulu / 2 if critique else voulu  # un critique double le coup
+		_en_tout += degats
+		if sort in SORTS:
+			_infliges += degats)
 	root.add_child(_journal)
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _eteint.bind("jeu"), "jeu"], ["jeanzantest", _eteint.bind("jeanzantest"), "jeanzantest"],
@@ -440,6 +444,7 @@ func _degats() -> void:
 	await _images(3)
 	_joueur.get_node("Ciblage").choisir(e)
 	_infliges = 0
+	_en_tout = 0
 	for i in 3600:
 		if _combat.classe.plaies_de(e) == 5 and _combat.recharge_restante("rouvrir_plaies") == 0.0:
 			_combat.lancer("rouvrir_plaies")
@@ -448,9 +453,10 @@ func _degats() -> void:
 		elif _combat.recharge_restante("piqure") == 0.0:
 			_combat.lancer("piqure")
 		await physics_frame
-	var sicaire := _infliges / 60.0
+	var sicaire := _en_tout / 60.0
 	var heros := VieSelonNiveau.vie_pour(_joueur, 60.0, "") / 60.0
-	print("[INFO] par seconde : Sicaire %.0f sans parer, héros de référence %.0f (rapport %.2f)" % [sicaire, heros, sicaire / heros])
+	print("[INFO] par seconde : Sicaire %.0f sans parer, dont %.0f par ses capacités ; héros de référence %.0f (rapport %.2f)" % [
+		sicaire, _infliges / 60.0, heros, sicaire / heros])
 	_verifier(sicaire > heros * 0.85 and sicaire < heros * 1.5, "il fait autant de dégâts que le héros sur qui les combats sont réglés")
 
 

@@ -18,14 +18,15 @@
 				"par_seconde_en_combat": 8
 			},
 			"regles": {
-				"_": "« plaies_max » plaies au plus par ennemi, refermées « plaies_s » secondes après la dernière. « demi_angle_dos » : degrés de chaque côté du dos. Après une volte ou un coup paré, tous ses coups comptent comme dans le dos pendant « ouverture_volte_s » ou « ouverture_parade_s » : c'est ce qui le rend jouable contre un boss sans dos. « surprise_s » : temps que met un ennemi ordinaire à se retourner après une volte.",
+				"_": "« plaies_max » plaies au plus par ennemi, refermées « plaies_s » secondes après la dernière. « demi_angle_dos » : degrés de chaque côté du dos. Après une volte ou un coup paré, tous ses coups comptent comme dans le dos pendant « ouverture_volte_s » ou « ouverture_parade_s » : c'est ce qui le rend jouable contre un boss sans dos. « surprise_s » : temps que met un ennemi ordinaire à se retourner après une volte. « saignent » : familles ou identifiants (pnjs.json) d'où sort du sang ; des autres, de la poussière.",
 				"plaies_max": 5,
 				"plaies_s": 8.0,
 				"demi_angle_dos": 75,
 				"ouverture_volte_s": 1.5,
 				"ouverture_parade_s": 2.0,
 				"surprise_s": 0.8,
-				"parade_rend": 40
+				"parade_rend": 40,
+				"saignent": ["dragon", "elephant", "gardien_ogre", "gardien_yeti", "gardien_geant"]
 			}
 		}
 	]
