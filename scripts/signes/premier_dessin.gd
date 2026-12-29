@@ -38,6 +38,7 @@ func _ready() -> void:
 		_carre(temoin, Signes.matiere("appel", Color.WHITE, devant), 1)
 	for filet: Mesh in [Signes.goutte(), Signes.trait_de_vent(), Signes.eclat(Color.WHITE)]:
 		_carre(temoin, filet.surface_get_material(0), 1)
+	var annonce: Node3D
 	if MeteoriteRelief.possible(get_tree()):
 		var niveau := NIVEAU.instantiate()
 		temoin.add_child(niveau)
@@ -50,8 +51,8 @@ func _ready() -> void:
 		for calque in [1, SANS_LAMPE]:
 			_carre(temoin, MeteoriteRelief._roche(1.0), calque)
 			_carre(temoin, MeteoriteRelief.terre(), calque)
-		var annonce: Node3D = MeteoriteRelief.ANNONCE.instantiate()
-		annonce.style = MeteoriteRelief.MATIERE
+		annonce = MeteoriteRelief.CHOC.instantiate()
+		annonce.forme = "cratere"
 		annonce.boss = MeteoriteRelief.MATIERE
 		temoin.add_child(annonce)
 		var zone: Array = annonce.rond(1.5)
@@ -59,6 +60,8 @@ func _ready() -> void:
 		annonce.annoncer(Transform3D(Basis.IDENTITY, ici), zone[0], zone[1], ici)
 		annonce.suivre(0.5)
 	for i in IMAGES:
+		if annonce != null and i == IMAGES / 2:
+			annonce.frapper()  # les dalles et la poussière du choc, vues elles aussi
 		if not is_instance_valid(camera):
 			break
 		temoin.global_transform = camera.global_transform  # elle fait un tour pendant ce temps
