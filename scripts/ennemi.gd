@@ -536,6 +536,17 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, poste)
 
 
+# Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
+func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
+	_perdu_de_vue -= delta
+	move_and_slide()
+	if _perdu_de_vue > 0.0 or du_poste <= RAYON_REPRISE:
+		return
+	if donnees["attitude"] != "hostile" or _joueur == null \
+			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
+		_changer_etat(Etat.RETOUR)
+
+
 # Debout au même endroit, il n'y a ni mur ni pente à chercher : le résultat est connu. Le sol
 # est regardé de temps en temps, au cas où il partirait. Déplacé ou poussé : tout de suite.
 func _faire_son_pas() -> void:
@@ -546,17 +557,6 @@ func _faire_son_pas() -> void:
 	_pas_sautes = 0
 	move_and_slide()
 	_debout_ici = global_position if debout else Vector3.INF
-
-
-# Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
-func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
-	_perdu_de_vue -= delta
-	move_and_slide()
-	if _perdu_de_vue > 0.0 or du_poste <= RAYON_REPRISE:
-		return
-	if donnees["attitude"] != "hostile" or _joueur == null \
-			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
-		_changer_etat(Etat.RETOUR)
 
 
 ## Le héros est tombé : il s'arrête et danse, tourné vers lui (vagues_chateau.gd).
