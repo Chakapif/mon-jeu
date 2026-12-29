@@ -20,3 +20,5 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `opengameart/vent` | boucle de vent |
+| `polyhaven/armes` | haches, dague, écu, estoc et marteau de guerre réalistes |
+| `objaverse/armes` | épées historiques, arbalète et bâtons réalistes, tous CC-BY |
