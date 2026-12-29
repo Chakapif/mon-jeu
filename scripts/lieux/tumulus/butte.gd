@@ -44,6 +44,7 @@ func batir(la_fiche: Dictionary) -> void:
 	faces = forme.get_faces()
 	_ajouter_la_forme(_corps, forme)
 	_montrer(maillage)
+	_poser_le_seuil()
 	_planter()
 	add_to_group(CONSTRUCTIONS)
 
@@ -69,6 +70,31 @@ func _herbe_en_pente() -> Material:
 	tailles.w = tailles.x
 	pente.set_shader_parameter("tailles", tailles)
 	return pente
+
+
+# Une dalle en pente douce : le bord de la butte est trop raide pour qu'on y monte à pied.
+func _poser_le_seuil() -> void:
+	var de: Array = fiche["seuil_m"][0]  # z, hauteur : dehors, sous l'herbe
+	var a: Array = fiche["seuil_m"][1]   # dedans, au ras du couloir
+	var bas := Vector3(0.0, de[1], de[0])
+	var haut := Vector3(0.0, a[1], a[0])
+	const EPAIS := 0.4
+	var taille := Vector3(float(fiche["couloir_m"][0]) - 0.1, EPAIS, bas.distance_to(haut))
+	var pente := Basis.looking_at(haut - bas)
+	var place := Transform3D(pente, (bas + haut) / 2.0 - pente.y * EPAIS / 2.0)
+	var dalle := pierre(taille, sombre("terre", 0.5))
+	(dalle.material_override as StandardMaterial3D).disable_ambient_light = false
+	dalle.name = "Seuil"
+	dalle.transform = place
+	add_child(dalle)
+	for sommet: Vector3 in dalle.mesh.get_faces():
+		faces.append(place * sommet)
+	var forme := BoxShape3D.new()
+	forme.size = taille
+	var collision := CollisionShape3D.new()
+	collision.shape = forme
+	collision.transform = place
+	_corps.add_child(collision)
 
 
 ## Une pierre taillée du lieu (dalle, trône, tombeau), sans la lumière du jour.
