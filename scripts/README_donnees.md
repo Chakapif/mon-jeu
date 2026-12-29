@@ -1196,7 +1196,7 @@ le héros. Un boss, lui, renonce toujours.
 - `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
   que ça. Loin de lui, rien ne se casse.
 
-Système `lit_et_coffre` (éteint, réservé à la carte d'essai) : deux pièces de plus, une de
+Système `lit_et_coffre` (réservé à la carte d'essai) : deux pièces de plus, une de
 chaque par maison, posées sur un sol (`MEUBLES` dans `plan_maison.gd` et `maison.gd`).
 
 - `lit` (`lit_de_maison.gd`) : après une mort, on repart d'à côté, sauf si la place est prise.

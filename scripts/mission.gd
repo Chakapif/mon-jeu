@@ -115,7 +115,7 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 		return false
 	_compter_l_arret(delta)
 	_frapper(delta)
-	return true
+	return cible != null  # son propre coup a pu détruire la dernière
 
 
 func but() -> Vector3:
