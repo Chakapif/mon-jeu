@@ -3,20 +3,26 @@ extends Node3D
 ## monde_foudre.gd — Le ciel d'orage, le jour pâle, les pics et les éclairs lointains
 ## =============================================================================
 ## Ce qu'on voit seulement : aucune collision, aucune règle. plateforme.gd appelle
-## montrer(), degager() quand le tonnerre chasse l'orage, et rendre().
-## Un éclair lointain n'est jamais une attaque : il tombe à plus de 200 m, derrière les
-## montagnes, et la lumière monte et descend sans à-coup (confort : au plus un toutes les
-## quatre secondes). Réglages : bdd/data/boss_final/monde_foudre.json.
+## planter(), montrer(), degager() quand le tonnerre chasse l'orage, et rendre().
+## La foudre du décor n'est jamais une attaque : les grands éclairs sont à plus de 100 m
+## (eclairs.gd), les petits arcs hors du sol où l'on marche (arcs.gd), et le courant de la
+## pierre se tait sous une attaque (courant.gd). Confort : la lumière monte et descend sans
+## à-coup, au plus un grand éclair toutes les « toutes_les_s ». Réglages : bdd/data/boss_final/monde_foudre.json.
 
 const Ciel := preload("res://scripts/boss_final/commun/ciel_de_plateforme.gd")
 const Ambiance := preload("res://scripts/ambiance.gd")
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
+const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
+const Eclairs := preload("res://scripts/boss_final/foudre/monde/eclairs.gd")
+const Arcs := preload("res://scripts/boss_final/foudre/monde/arcs.gd")
 const COUPOLE := preload("res://scripts/boss_final/foudre/monde/ciel_orage.gdshader")
 const BRUIT := preload("res://assets/boss_final/monde/bruit.webp")
 const IMAGES := "res://assets/boss_final/foudre/"
 const ROCHERS := preload("res://assets/boss_final/foudre/rochers.glb")
 
 var nuages: Node3D  # nuages.gd, posés par l'arène
+## Rend les zones d'attaque du moment, des Vector4 (place, rayon) : le courant s'y éteint.
+var dangers := Callable()
 
 var _r: Dictionary = ReglagesBossFinal.lire("monde_foudre")
 var _ciel: Node
@@ -24,12 +30,16 @@ var _environnement: Environment
 var _jour: DirectionalLight3D
 var _lueur: DirectionalLight3D
 var _habit: ShaderMaterial
-var _trait: MeshInstance3D
+var _eclairs := Eclairs.new()
+var _sommets: Array[Vector3] = []  # le haut des montagnes, où la foudre tombe
+var _foyers: Array[Vector4] = [Vector4(0, 1, 0, 0), Vector4(0, 1, 0, 0), Vector4(0, 1, 0, 0), Vector4(0, 1, 0, 0)]
+var _ages: Array[float] = [0.0, 0.05, 0.4, 0.75]
+var _durees: Array[float] = [1.0, 2.5, 3.0, 3.5]
+var _forces: Array[float] = [0.0, 0.5, 0.5, 0.5]
+var _tues: Array[Vector4] = []
 var _hasard := RandomNumberGenerator.new()
-var _attente := 3.0
-var _ou := Vector3.FORWARD
+var _attente := 1.5
 var _passe := INF     # secondes depuis le début de l'éclair
-var _force := 0.0
 
 
 func _ready() -> void:
@@ -43,13 +53,14 @@ func _ready() -> void:
 	_jour.directional_shadow_split_1 = 0.3
 	_jour.basis = Basis.looking_at(-Ambiance.direction(float(_r["jour"]["azimut_deg"]), float(_r["jour"]["hauteur_deg"])))
 	_lueur = _lumiere(_r["eclairs"])
+	_lueur.visible = false
+	_lueur.shadow_enabled = true
+	_lueur.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_lueur.directional_shadow_max_distance = 45.0
 	_poser_la_coupole()
 	_poser_les_montagnes()
-	_trait = MeshInstance3D.new()
-	_trait.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_trait.material_override = Formes.lumineuse(Color(str(_r["eclairs"]["couleur"])))
-	_trait.material_override.disable_fog = true
-	add_child(_trait)
+	add_child(_eclairs)
+	_eclairs.preparer(_sommets)
 	visible = false
 
 
@@ -65,8 +76,9 @@ static func pic(nom: String) -> MeshInstance3D:
 	pierre.set_shader_parameter("relief", load(IMAGES + "roche_noire_relief.webp"))
 	pierre.set_shader_parameter("carreau", 5.5)
 	# Son image est plus claire que celle des pavés : même pierre, un ton plus sombre.
-	var ton := Formes.couleur("pierre").srgb_to_linear() * 0.24
+	var ton := Formes.couleur("pierre").srgb_to_linear() * 0.40
 	pierre.set_shader_parameter("pierre", Color(ton, 1.0).linear_to_srgb())
+	Courant.mettre(pierre, "pics")
 	rocher.material_override = pierre
 	rocher.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return rocher
@@ -75,6 +87,14 @@ static func pic(nom: String) -> MeshInstance3D:
 ## La couleur des nuages, pour ce qui en sort.
 func brume() -> Color:
 	return Color(str(_r["lambeaux"]["teinte"]))
+
+
+## Les pointes de fer et leurs arcs. Voir arcs.gd, planter().
+func planter(demi: float, reperes: Array[Transform3D], rayon: float) -> void:
+	var arcs := Arcs.new()
+	arcs.name = "Arcs"
+	add_child(arcs)
+	arcs.planter(demi, reperes, rayon)
 
 
 func montrer(joueurs: Array) -> void:
@@ -93,6 +113,8 @@ func rendre() -> void:
 ## L'orage s'ouvre en [param duree] secondes : les étoiles, et le silence.
 func degager(duree: float) -> void:
 	_attente = INF
+	_forces.fill(0.0)
+	_eclairs.hide()
 	create_tween().tween_method(func(part: float) -> void:
 		_habit.set_shader_parameter("degage", part), 0.0, 1.0, duree * 1.5)
 
@@ -103,12 +125,12 @@ func _process(delta: float) -> void:
 	_attente -= delta
 	if _attente <= 0.0:
 		_tonner()
-	if _passe < 1.4:
+	if _passe < 1.6:
 		_passe += delta
-		# Un coup, puis sa réplique plus faible.
-		_force = maxf(_bosse(_passe, 0.05, 0.42), 0.55 * _bosse(_passe - 0.38, 0.10, 0.75))
-		_trait.visible = _passe < 0.22
-		_allumer(_force)
+		# Un coup, puis sa réplique plus faible : la lumière monte et descend sans à-coup.
+		_eclairer(maxf(_bosse(_passe, 0.09, 0.6), 0.5 * _bosse(_passe - 0.42, 0.14, 0.9)))
+	_couver(delta)
+	_faire_taire()
 
 
 static func _bosse(t: float, monte: float, descend: float) -> float:
@@ -119,51 +141,46 @@ func _tonner() -> void:
 	var fiche: Dictionary = _r["eclairs"]
 	_attente = _hasard.randf_range(float(fiche["toutes_les_s"][0]), float(fiche["toutes_les_s"][1]))
 	_passe = 0.0
-	var angle := _hasard.randf() * TAU
-	_ou = Vector3(sin(angle), _hasard.randf_range(0.14, 0.34), cos(angle)).normalized()
-	_lueur.basis = Basis.looking_at(-Vector3(_ou.x, 0.55, _ou.z).normalized())
-	_dessiner(Vector3(sin(angle), 0.0, cos(angle)) * float(fiche["loin_m"]))
+	var ou: Vector3 = _eclairs.frapper()
+	_foyers[0] = Vector4(ou.x, ou.y, ou.z, 0.0)
+	_lueur.basis = Basis.looking_at(-Vector3(ou.x, maxf(ou.y, 0.55), ou.z).normalized())
 
 
-func _allumer(force: float) -> void:
-	_habit.set_shader_parameter("eclair", Vector4(_ou.x, _ou.y, _ou.z, force))
+# La lumière d'un grand éclair : le nuage, la mer, la pluie, et les ombres qu'il jette.
+func _eclairer(force: float) -> void:
+	_foyers[0].w = force * float(_r["eclairs"]["dans_les_nuages"])
 	_lueur.light_energy = float(_r["eclairs"]["energie"]) * force
+	_lueur.visible = force > 0.02  # éteinte, elle ne coûte rien
 	if is_instance_valid(nuages):
-		nuages.eclairer(_ou, force)
+		nuages.eclairer(Vector3(_foyers[0].x, _foyers[0].y, _foyers[0].z), force)
 
 
-# Un trait brisé, du plafond jusque dans la mer de nuages, et deux ou trois branches.
-func _dessiner(pied: Vector3) -> void:
-	var outil := SurfaceTool.new()
-	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var haut := pied + Vector3(_hasard.randf_range(-30, 30), 110.0, _hasard.randf_range(-30, 30))
-	var tronc := _brisure(haut, pied + Vector3.DOWN * 40.0, 26, 7.0)
-	_ruban(outil, tronc, 0.55)
-	for i in 3:
-		var depart: Vector3 = tronc[_hasard.randi_range(5, 17)]
-		var vers := depart + Vector3(_hasard.randf_range(-38, 38), _hasard.randf_range(-48, -22), _hasard.randf_range(-38, 38))
-		_ruban(outil, _brisure(depart, vers, 11, 4.0), 0.26)
-	_trait.mesh = outil.commit()
+# Entre deux éclairs, l'orage couve : trois lueurs lentes vont et viennent dans les nuages.
+func _couver(delta: float) -> void:
+	var fiche: Dictionary = _r["couve"]
+	for i in range(1, _foyers.size()):
+		_ages[i] += delta / _durees[i]
+		if _ages[i] >= 1.0:
+			_ages[i] = 0.0
+			_durees[i] = _hasard.randf_range(float(fiche["dure_s"][0]), float(fiche["dure_s"][1]))
+			_forces[i] = _hasard.randf_range(float(fiche["force"][0]), float(fiche["force"][1]))
+			var angle := _hasard.randf() * TAU
+			var haut := _hasard.randf_range(0.16, 0.9)
+			_foyers[i] = Vector4(sin(angle) * cos(haut), sin(haut), cos(angle) * cos(haut), 0.0)
+		# Il palpite en montant, comme un vrai nuage d'orage, mais en douceur.
+		var t: float = _ages[i]
+		_foyers[i].w = _forces[i] * pow(sin(t * PI), 2.0) * (0.72 + 0.28 * sin(t * _durees[i] * 7.0))
+	_habit.set_shader_parameter("foyers", _foyers)
 
 
-func _brisure(a: Vector3, b: Vector3, morceaux: int, ecart: float) -> PackedVector3Array:
-	var points := PackedVector3Array()
-	for i in morceaux + 1:
-		var part := float(i) / morceaux
-		var libre := sin(part * PI) * 0.6 + 0.4 if i > 0 else 0.0
-		points.append(a.lerp(b, part) + Vector3(_hasard.randf_range(-1, 1), _hasard.randf_range(-0.3, 0.3), _hasard.randf_range(-1, 1)) * ecart * libre)
-	return points
-
-
-# De face depuis le sanctuaire, et de plus en plus fin.
-func _ruban(outil: SurfaceTool, points: PackedVector3Array, demi: float) -> void:
-	var fin := points.size() - 1
-	for i in fin:
-		var cote := (points[i + 1] - points[i]).cross(points[i]).normalized()
-		var d1 := cote * demi * (1.0 - 0.8 * i / fin)
-		var d2 := cote * demi * (1.0 - 0.8 * (i + 1) / fin)
-		for point: Vector3 in [points[i] - d1, points[i] + d1, points[i + 1] + d2, points[i] - d1, points[i + 1] + d2, points[i + 1] - d2]:
-			outil.add_vertex(point)
+# Le courant du décor s'éteint partout où une attaque s'annonce.
+func _faire_taire() -> void:
+	var zones: Array[Vector4] = []
+	if dangers.is_valid():
+		zones.assign(dangers.call())
+	if zones != _tues:
+		_tues = zones
+		Courant.taire(zones)
 
 
 # --- Le ciel, la lumière, les montagnes --------------------------------------------------
@@ -208,6 +225,8 @@ func _poser_la_coupole() -> void:
 	for nom: String in ["sombre", "moyen", "clair", "horizon"]:
 		_habit.set_shader_parameter(nom, Color(str(_r["ciel"][nom])))
 	_habit.set_shader_parameter("lueur", Color(str(_r["eclairs"]["couleur"])))
+	_habit.set_shader_parameter("violet", Color(str(_r["ciel"]["violet"])))
+	_habit.set_shader_parameter("foyers", _foyers)
 	_habit.set_shader_parameter("haut_m", float(_r["ciel"]["plafond_m"]))
 	var forme := SphereMesh.new()
 	forme.radius = float(_r["vue_m"]) * 0.93
@@ -233,4 +252,7 @@ func _poser_les_montagnes() -> void:
 		if float(fiche[3]) != 1.0:  # son pied reste dans les nuages
 			noeud.position.y = -36.0 * (1.0 - float(fiche[3])) - 4.0
 		noeud.material_override.set_shader_parameter("carreau", 14.0)
+		Courant.mettre(noeud.material_override, "montagnes")
+		var boite := noeud.mesh.get_aabb()
+		_sommets.append(noeud.transform * Vector3(boite.get_center().x, boite.end.y - 1.0, boite.get_center().z))
 		add_child(noeud)

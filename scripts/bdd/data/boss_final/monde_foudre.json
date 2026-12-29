@@ -5,12 +5,12 @@
 		"_": "Le jour pâle qui tombe par l'œil de l'orage. Azimut : 0 = nord, 90 = est.",
 		"azimut_deg": 318.0,
 		"hauteur_deg": 38.0,
-		"couleur": "d2d7dc",
-		"energie": 1.9
+		"couleur": "dbe2f2",
+		"energie": 2.5
 	},
 	"ambiante": {
-		"couleur": "67707c",
-		"energie": 1.35
+		"couleur": "8792ab",
+		"energie": 1.7
 	},
 	"brume": {
 		"debut_m": 30.0,
@@ -19,20 +19,22 @@
 		"opacite": 0.94
 	},
 	"ciel": {
-		"sombre": "0d1016",
-		"moyen": "353a43",
-		"clair": "a3abb5",
-		"horizon": "2f3642",
+		"sombre": "1b212e",
+		"moyen": "535d72",
+		"clair": "bfc9dc",
+		"horizon": "5f6b8a",
+		"violet": "8a7fe0",
 		"plafond_m": 150.0
 	},
 	"mer": {
 		"hauteur_m": -25.0,
 		"rayon_m": 400.0,
 		"vagues_m": 9.0,
-		"sombre": "11141c",
-		"clair": "6d7787",
-		"horizon": "2f3642",
-		"lueur": "b8ccff"
+		"sombre": "232a3a",
+		"clair": "98a5bd",
+		"horizon": "5f6b8a",
+		"lueur": "a9b8ff",
+		"profonde": 0.35
 	},
 	"lambeaux": {
 		"nombre": 26,
@@ -41,18 +43,51 @@
 		"bas_m": -20.0,
 		"haut_m": 6.0,
 		"opacite": 0.5,
-		"teinte": "3c4452"
+		"teinte": "616d87"
 	},
 	"pluie": {
 		"nombre": 900,
 		"opacite": 0.17
 	},
 	"eclairs": {
-		"_": "Très loin, derrière les montagnes : jamais une attaque. toutes_les_s : [au plus tôt, au plus tard].",
-		"toutes_les_s": [4.5, 11.0],
-		"loin_m": 260.0,
-		"energie": 0.7,
-		"couleur": "c4d4ff"
+		"_": "Les grands éclairs, à plus de 100 m : jamais une attaque. toutes_les_s : [au plus tôt, au plus tard] ; pour des yeux sensibles, jamais sous 2 s. energie : la lumière qu'ils jettent sur le décor, avec ses ombres. dans_les_nuages : celle qui allume l'orage par dedans. force : celle du trait.",
+		"toutes_les_s": [2.6, 5.5],
+		"duree_s": 0.8,
+		"dans_le_ciel": 8,
+		"loin_m": 330.0,
+		"plafond_m": 95.0,
+		"large_m": 6.5,
+		"force": 1.0,
+		"energie": 1.5,
+		"dans_les_nuages": 1.0,
+		"couleur": "c4d0ff",
+		"coeur": "eef1ff",
+		"halo": "8b8fff"
+	},
+	"couve": {
+		"_": "Entre deux éclairs, des lueurs lentes dans les nuages : [de, à].",
+		"dure_s": [1.8, 4.2],
+		"force": [0.35, 0.7]
+	},
+	"courant": {
+		"_": "Dans la pierre, jamais un danger : plus terne et plus sombre que la couleur « case » de foudre.json, et éteint sous une attaque. courant : fissures des flancs ; courant_au_sol : celles du dessus ; fentes : entre les dalles ; vitre : pierre fondue ; fissures_m : la taille du dessin. Jamais sur les dalles à lire (mémoire, échiquier, labyrinthe, entrées).",
+		"couleur": "93a0ee",
+		"pics": { "courant": 1.3, "courant_au_sol": 0.5, "fentes": 0.0, "vitre": 0.8, "fissures_m": 13.0 },
+		"montagnes": { "courant": 1.5, "courant_au_sol": 0.9, "fentes": 0.0, "vitre": 0.0, "fissures_m": 60.0 },
+		"plateformes": { "courant": 0.9, "courant_au_sol": 0.16, "fentes": 0.5, "vitre": 0.7, "fissures_m": 9.0 },
+		"sanctuaire": { "courant": 0.9, "courant_au_sol": 0.16, "fentes": 0.5, "vitre": 0.8, "fissures_m": 14.0 }
+	},
+	"arcs": {
+		"_": "Pointes de fer au bord des pics, hors du sol où l'on marche. rythme : arcs par seconde et par place, [de, à].",
+		"pointes_par_cote": 5,
+		"pointes_par_rond": 8,
+		"flancs_par_pic": 3,
+		"flancs_du_grand": 8,
+		"etincelles_par_pointe": 5,
+		"rythme": [0.16, 0.34],
+		"force": 0.9,
+		"coeur": "e2e8ff",
+		"halo": "6f78f2"
 	},
 	"_montagnes": "[modèle, angle, distance, taille, tourne]",
 	"montagnes": [

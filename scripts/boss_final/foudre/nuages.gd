@@ -79,6 +79,7 @@ func _poser_la_mer() -> void:
 	_mer.set_shader_parameter("bruit", BRUIT)
 	_mer.set_shader_parameter("fin_m", fin)
 	_mer.set_shader_parameter("vagues_m", float(_r["mer"]["vagues_m"]))
+	_mer.set_shader_parameter("profonde", float(_r["mer"]["profonde"]))
 	_mer.set_shader_parameter("vers_jour", Ambiance.direction(float(_r["jour"]["azimut_deg"]), float(_r["jour"]["hauteur_deg"])))
 	_nappe = MeshInstance3D.new()
 	_nappe.name = "Mer"

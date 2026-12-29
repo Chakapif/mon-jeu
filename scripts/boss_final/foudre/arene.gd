@@ -13,6 +13,7 @@ signal dechargee(cases: Array)
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
 const Monde := preload("res://scripts/boss_final/foudre/monde/monde_foudre.gd")
+const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
 const HORS := Vector2i(-1, -1)
 
 var joueurs: Array = []
@@ -85,6 +86,11 @@ func laisser_au_repos(point: Vector3) -> void:
 	_au_repos[case] = float(_r["case_au_repos_s"])
 	for groupe in _allumees:
 		groupe["cases"].erase(case)
+
+
+## Vrai tant qu'une case s'annonce ou se décharge.
+func menacante() -> bool:
+	return not (_allumees.is_empty() and _eteignent.is_empty())
 
 
 func tout_eteindre() -> void:
@@ -183,6 +189,7 @@ func _creer_le_sol() -> void:
 
 	var grille := _poser_en_grille(corps, Formes.maillage("Dalle4"), 0.0, Vector3(_case / 4.0, epaisseur / 0.5, _case / 4.0))
 	grille.material_override = Formes.pierre(Formes.couleur("case"))
+	Courant.mettre(grille.material_override, "sanctuaire")
 	for i in grille.multimesh.instance_count:
 		var sombre := (i % _cote + i / _cote) % 2 == 0
 		grille.multimesh.set_instance_color(i, Color(0.1 if sombre else 1.0, 0.0, 0.0))
