@@ -33,8 +33,8 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
 const Groupees := preload("res://scripts/commandes_groupees.gd")
-const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
 const ONGLET_ASSISTANT := 0
@@ -120,6 +120,8 @@ func _ready() -> void:
 	Commandes.ajouter("p", "comme /print", Callable())
 	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
 		func(_arguments): return CommandeKill.executer(get_tree()))
+	Commandes.ajouter("stop", "arrête tout ce qui est en cours : boss, vague, essai, ennemis appelés, météorites",
+		func(_arguments): return ArretGeneral.tout(get_tree()))
 	ActionsEssai.declarer(get_tree())
 	Commandes.ajouter("message", "écrit au joueur, dans l'onglet 1 du chat",
 		func(recus: Dictionary) -> Dictionary: return Commandes.reponse(true, recus["texte"]),
@@ -792,9 +794,7 @@ func _repondre_au_groupe(ligne: Dictionary, texte: String, compris: Dictionary) 
 	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
 	var lignes: Array = compris.get("lignes", [])
 	var resultat: String = compris.get("dit", "")
-	if compris.get("action", "") == "stop":
-		resultat = ArretGeneral.tout(get_tree())
-	elif not lignes.is_empty():
+	if not lignes.is_empty():
 		resultat = "\n".join(lignes.map(func(l: String) -> String: return _executer(AideCommandes.corriger(l))))
 	ligne["texte"] = texte
 	ligne["resultat"] = resultat

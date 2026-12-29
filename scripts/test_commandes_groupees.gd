@@ -21,7 +21,7 @@ const TRADUCTIONS := {
 	"/appeler squelette 3": ["/ennemis_appeler squelette_guerrier 3"], "/appeler sorcier": ["/ennemis_appeler squelette_mage_feu"],
 	"/appeler golem 2": ["/ennemis_appeler squelette_golem 2"], "/appeler géant infernal": ["/geant infernal"],
 	"/appeler infernal": ["/infernal"], "/appeler météorite ici": ["/meteorite ici"], "/appeler rocher": ["/rocher"],
-	"/kill": ["/kill"], "/immortel": ["/immortel"],
+	"/kill": ["/kill"], "/stop": ["/stop"], "/immortel": ["/immortel"],
 	"/heros niveau 60": ["/heros niveau=60"], "/heros niveau=60": ["/heros niveau=60"], "/heros vie 500 mana 20": ["/heros vie=500 mana=20"],
 	"/heros objet epee rare": ["/objet_donner epee rarete=rare"], "/heros objet potion_vie 5": ["/objet_donner potion_vie quantite=5"],
 	"/heros plafonner 30": ["/objets_plafonner 30"], "/heros retirer potion_vie 2": ["/objet_retirer potion_vie 2"],
@@ -128,7 +128,7 @@ func _lancer() -> void:
 		_verifier(Groupees.traduire(self, faute[0]).get("lignes", []) == faute[1], "%s -> %s" % [faute[0], Groupees.traduire(self, faute[0])])
 	for doute: String in ["/boos sauron", "/kil", "/killl", "/klil", "/stopp", "/stpo", "/sort", "/sortss", "/srots", "/skill"]:
 		var compris: Dictionary = Groupees.traduire(self, doute)
-		_verifier(compris.has("dit") and not compris.has("lignes") and not compris.has("action"), "%s : propose, ne lance rien" % doute)
+		_verifier(compris.has("dit") and not compris.has("lignes"), "%s : propose, ne lance rien" % doute)
 	_verifier("/boss sauron" in Groupees.traduire(self, "/zzzz").get("dit", "") or "/lieu : " in Groupees.traduire(self, "/zzzz").get("dit", ""), "un nom inconnu : la liste")
 
 	print("\n-- /stop --")
@@ -188,7 +188,7 @@ func _essayer_la_porte(joueur: Node) -> void:
 	var annoncees: Array = Commandes.annoncer().map(func(a: Dictionary) -> String: return a["nom"])
 	for nom: String in PORTE:
 		_verifier(nom in annoncees, "porte : %s" % nom)
-	for visible_seulement: String in ["boss", "appeler", "stop", "photo"]:
+	for visible_seulement: String in ["boss", "appeler", "photo"]:
 		_verifier(visible_seulement not in annoncees, "« %s » est du chat, la porte ne l'a pas" % visible_seulement)
 	for demande: Array in [["heros", {"pieces": 77}], ["etat", {}], ["objet_donner", {"objet": "potion_vie", "quantite": 2}],
 			["ennemis_appeler", {"pnj": "squelette_guerrier", "nombre": 1}], ["ennemis_retirer", {}], ["teleporter", {"lieu": "depart"}], ["immortel", {}], ["immortel", {}]]:

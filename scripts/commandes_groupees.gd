@@ -39,7 +39,7 @@ static func groupe(id: String) -> Dictionary:
 
 
 ## Ce que [param texte], tapé au chat, veut dire : {"lignes": [...]} à exécuter,
-## {"action": "stop"}, {"dit": "..."} à lire, ou {} : la ligne n'est pas d'ici.
+## {"dit": "..."} à lire, ou {} : la ligne n'est pas d'ici.
 ## Ne change rien à la partie : on peut l'appeler deux fois.
 static func traduire(arbre: SceneTree, texte: String) -> Dictionary:
 	texte = texte.strip_edges()
@@ -108,8 +108,6 @@ static func _cibles(g: Dictionary) -> Array:
 # --- Les douze ----------------------------------------------------------------------
 
 static func _du_groupe(arbre: SceneTree, g: Dictionary, suite: String) -> Dictionary:
-	if g["id"] == "stop":
-		return {"action": "stop"}
 	if suite == "":
 		return {"lignes": _lancer(g["seul"], "")} if g.has("seul") else {"dit": _choix(arbre, g)}
 	if g["id"] == "heros":
@@ -332,7 +330,7 @@ static func _lancer(modele: String, suite: String) -> Array:
 
 
 static func _marche(g: Dictionary) -> bool:
-	return g["id"] == "stop" or _cibles(g).any(func(nom: String) -> bool: return nom == "print" or nom != "" and Aide.marche_ici(nom)) \
+	return _cibles(g).any(func(nom: String) -> bool: return nom == "print" or nom != "" and Aide.marche_ici(nom)) \
 		or _mots_ajoutes(g["id"]).values().any(func(v: Variant) -> bool: return _existe(_ligne_de(v)))
 
 
