@@ -306,13 +306,13 @@ func _tester_le_modele() -> void:
 	_verifier(tete.end.z > -tete.position.z, "la gueule vers +Z")
 	# Le dos où l'on court : la même peau, et jamais plus de 20 cm au-dessus de l'obstacle.
 	var dos: Node3D = Formes.anneau(2.0, 3.0, true)
-	var vu := (dos.get_child(0) as MeshInstance3D)
+	var habit := dos.get_child(0) as MeshInstance3D
 	var ecart := 0.0
-	for place: Vector3 in vu.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+	for place: Vector3 in habit.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if place.y > 1.0:
 			ecart = maxf(ecart, place.y - Formes.dos_a(place.x, 2.0))
 	_verifier(ecart < 0.2, "sur son dos, les pieds touchent la peau (%.2f m au plus)" % ecart)
-	_verifier(vu.material_override == Formes.Chairs.matiere("ecailles"), "avec la peau du modèle")
+	_verifier(habit.material_override == Formes.Chairs.matiere("ecailles"), "avec la peau du modèle")
 	dos.free()
 	_tester_la_peau()
 	# Chaque tronçon est tourné d'un nombre entier de côtés : le dos garde ses facettes.
