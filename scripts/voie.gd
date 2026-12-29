@@ -1,35 +1,23 @@
 extends RefCounted
 ## =============================================================================
-## voie.gd — La voie du train : une boucle, pour qu'il ne recule jamais
+## voie.gd — La voie du train : sa courbe, son talus, ses rails
 ## =============================================================================
-## Il sort de la galerie, monte vers le château, longe le quai devant la porte sud,
-## redescend et rentre dans la même galerie : la locomotive est toujours devant. Les
-## premiers et les derniers mètres (COMMUN) sont la même voie.
+## Son tracé est dans gare.json (« trace »), un par carte. Deux sortes :
+## - une impasse, tout droit de la gare à la galerie : au retour, le train recule ;
+## - une boucle : il sort de la galerie, longe le quai et rentre dans la même galerie, la
+##   locomotive toujours devant. Les premiers et les derniers mètres (COMMUN) sont la même
+##   voie.
 ##
 ## La courbe est celle de Godot (Curve3D) ; gare.gd y fait rouler le train. Le talus et
-## les rails la suivent par balayer(), fait ici : CSGPolygon3D sait le faire aussi, mais
-## seulement à l'image suivante, trop tard pour ce qui lit les obstacles au chargement.
+## les rails d'une boucle la suivent par balayer(), fait ici : CSGPolygon3D sait le faire
+## aussi, mais seulement à l'image suivante, trop tard pour ce qui lit les obstacles au
+## chargement.
 
+const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
 
-## Point, poignée d'arrivée, poignée de départ. y : le dessus des rails, toujours
-## au-dessus du sol des deux cartes (outils/terrain_source.csv).
-const POINTS := [
-	[Vector3(104.5, 0.35, 197.0), Vector3.ZERO, Vector3.ZERO],  # le fond de la galerie
-	[Vector3(104.5, 0.35, 145.0), Vector3.ZERO, Vector3.ZERO],
-	[Vector3(104.5, 0.55, 120.0), Vector3.ZERO, Vector3.ZERO],
-	[Vector3(104.5, 1.0, 100.0), Vector3.ZERO, Vector3.ZERO],
-	[Vector3(104.5, 1.1, 80.0), Vector3.ZERO, Vector3.ZERO],
-	[Vector3(104.5, 1.35, 57.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, -0.1, -7.18)],
-	[Vector3(91.5, 0.45, 44.0), Vector3(7.18, 0.1, 0.0), Vector3.ZERO],  # le long du quai
-	[Vector3(80.0, 0.45, 44.0), Vector3.ZERO, Vector3(-7.18, 0.0, 0.0)],
-	[Vector3(67.0, 1.25, 57.0), Vector3(0.0, -0.35, -7.18), Vector3(0.0, 0.25, 5.0)],
-	[Vector3(67.0, 1.95, 72.0), Vector3(0.0, 0.0, -5.0), Vector3(0.0, 0.0, 4.0)],
-	[Vector3(67.0, 1.75, 84.0), Vector3(0.0, 0.15, -4.0), Vector3(0.0, -0.2, 4.0)],
-	[Vector3(67.0, 0.85, 98.0), Vector3(0.0, 0.3, -6.0), Vector3(0.0, -0.8, 28.0)],
-	[Vector3(104.5, 0.35, 145.0), Vector3(0.0, 0.0, -24.0), Vector3.ZERO],  # les deux voies se rejoignent
-	[Vector3(104.5, 0.35, 197.0), Vector3.ZERO, Vector3.ZERO],
-]
+## Ce que le début et la fin d'une boucle ont en commun : du fond de la galerie au
+## croisement (m).
 const COMMUN := 52.0
 const PAS := 1.0            # m entre deux tranches
 const HAUT_DU_RAIL := 0.14
@@ -39,10 +27,15 @@ const PAS_TRAVERSES := 0.75
 const TALUS := [Vector2(-4.0, -1.75), Vector2(-1.7, -0.2), Vector2(1.7, -0.2), Vector2(4.0, -1.75)]
 
 
-static func boucle() -> Curve3D:
+## [param points] : [x, y, z], ou avec ses deux poignées, [x, y, z, celle d'arrivée (3),
+## celle de départ (3)].
+static func courbe(points: Array) -> Curve3D:
 	var voie := Curve3D.new()
-	for point: Array in POINTS:
-		voie.add_point(point[0], point[1], point[2])
+	for p: Array in points:
+		if p.size() == 9:
+			voie.add_point(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[5]), Vector3(p[6], p[7], p[8]))
+		else:
+			voie.add_point(Vector3(p[0], p[1], p[2]))
 	return voie
 
 
@@ -60,7 +53,54 @@ static func repere(voie: Curve3D, distance: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(devant), voie.sample_baked(distance))
 
 
-## Le talus, solide, entre deux distances.
+## Une impasse : un talus droit par morceaux, et les rails de [param modele].
+static func poser_droit(parent: Node3D, voie: Curve3D, modele: PackedScene) -> void:
+	var talus := StaticBody3D.new()
+	talus.name = "Talus"
+	parent.add_child(talus)
+	for i in voie.point_count - 1:
+		var a := voie.get_point_position(i)
+		var b := voie.get_point_position(i + 1)
+		var ou := Transform3D(Basis.looking_at(b - a), (a + b) / 2.0)
+		ou.origin -= ou.basis.y * 1.05
+		var taille := Vector3(3.4, 2.0, a.distance_to(b) + 0.06)
+		Tunnel.boite(talus, taille, Vector3.ZERO, Tunnel.matiere(Tunnel.TERRE)).transform = ou
+		var forme := BoxShape3D.new()
+		forme.size = taille
+		var collision := CollisionShape3D.new()
+		collision.shape = forme
+		collision.transform = ou
+		talus.add_child(collision)
+	var rails: Node3D = modele.instantiate()
+	var dessin: MeshInstance3D = rails.find_children("*", "MeshInstance3D", true, false)[0]
+	var dans_le_modele := dessin.transform
+	# 18 m dans le modèle : on n'en garde que le milieu, qui suit mieux la pente.
+	var pas := 6.0
+	var en_trop: Array[Array] = []
+	for cote: float in [-1.0, 1.0]:
+		en_trop.append(Decoupe.boite(AABB(Vector3(cote * (pas / 2.0 + 10.0) - 10.0, -5.0, -5.0),
+			Vector3(20.0, 10.0, 10.0)), dans_le_modele.affine_inverse()))
+	var morceau := MultiMesh.new()
+	morceau.transform_format = MultiMesh.TRANSFORM_3D
+	morceau.mesh = Decoupe.retirer(dessin.mesh, en_trop)
+	# Le modèle n'a pas de couleur : deux surfaces blanches, les rails puis les traverses.
+	morceau.mesh.surface_set_material(0, Tunnel.acier())
+	morceau.mesh.surface_set_material(1, Tunnel.bois())
+	morceau.instance_count = floori(voie.get_baked_length() / pas)
+	for i in morceau.instance_count:
+		var d := pas * (i + 0.5)
+		var vers := (voie.sample_baked(d + 1.0) - voie.sample_baked(d - 1.0)).normalized()
+		morceau.set_instance_transform(i, Transform3D(Basis.looking_at(vers), voie.sample_baked(d))
+			* Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(1.0, 1.3, 1.6)), Vector3.ZERO)
+			* dans_le_modele)
+	rails.free()
+	var pose := MultiMeshInstance3D.new()
+	pose.name = "Rails"
+	pose.multimesh = morceau
+	parent.add_child(pose)
+
+
+## Une boucle : le talus, solide, entre deux distances.
 static func poser_le_talus(parent: Node3D, voie: Curve3D, de: float, a: float) -> void:
 	var talus := StaticBody3D.new()
 	talus.name = "Talus"
