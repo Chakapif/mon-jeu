@@ -48,7 +48,7 @@
 			"longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6,
 			"avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6}},
 		"archer": {"pnj": "feux_archer", "coup": {"nom": "flèche qui fend le sol", "forme": "bande", "trace": "entailles", "matiere": "pierre",
-			"trait": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
+			"fleche": true,
 			"longueur_m": 15.0, "largeur_m": 2.2, "part_a_m": 14.0, "annonce_s": 0.85, "impact_s": 0.35,
 			"degats_part": 0.25, "repos_s": 0.8, "recharge_s": 3.2, "premier_apres_s": 0.4}},
 		"souffleur": {"pnj": "feux_souffleur", "coup": {"nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true,
