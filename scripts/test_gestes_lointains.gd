@@ -86,15 +86,17 @@ func _jouer(deux: Array, geste: String) -> void:
 		e.lecteur.play(e.bibliotheque_animations + "/" + geste)
 
 
+# En secondes ; négatif s'il est en avance sur son jumeau.
 func _retard(deux: Array) -> float:
 	var long: float = deux[1].lecteur.current_animation_length
-	return fposmod(deux[1].lecteur.current_animation_position - deux[0].lecteur.current_animation_position, long)
+	return wrapf(deux[1].lecteur.current_animation_position - deux[0].lecteur.current_animation_position, -long * 0.5, long * 0.5)
 
 
-# Combien de poses en [param images] images, et le plus grand retard sur le jumeau.
+# Combien de poses en [param images] images, le plus grand retard et la plus grande avance.
 func _suivre(deux: Array, images: int) -> Array:
 	var poses := 0
 	var pire := 0.0
+	var avance := 0.0
 	var avant: float = deux[0].lecteur.current_animation_position
 	for i in images:
 		await process_frame
@@ -102,7 +104,8 @@ func _suivre(deux: Array, images: int) -> Array:
 		poses += int(ici != avant)
 		avant = ici
 		pire = maxf(pire, _retard(deux))
-	return [poses, pire]
+		avance = maxf(avance, -_retard(deux))
+	return [poses, pire, avance]
 
 
 func _les_cadences() -> void:
@@ -114,7 +117,8 @@ func _les_cadences() -> void:
 		_jouer(deux, deux[0].anim_poursuite)
 		var vu := await _suivre(deux, 60)
 		_verifier(absi(vu[0] - cas[1]) <= 1, "à %d m, il bouge %s (%d)" % [cas[0], cas[2], vu[0]])
-		_verifier(vu[1] <= 1.0 / cas[1] + PAR_IMAGE + 0.01, "jamais plus d'une pose de retard (%.0f ms)" % (vu[1] * 1000.0))
+		_verifier(vu[1] <= 1.0 / cas[1] + PAR_IMAGE + 0.01 and vu[2] < 0.001,
+			"jamais plus d'une pose de retard (%.0f ms), jamais d'avance (%.1f ms)" % [vu[1] * 1000.0, vu[2] * 1000.0])
 		_joueur.get_node("Ciblage").choisir(deux[0])
 		vu = await _suivre(deux, 30)
 		_verifier(vu[0] >= 29, "choisi comme cible, il bouge à chaque image (%d sur 30)" % vu[0])
@@ -133,7 +137,7 @@ func _le_retour() -> void:
 	_camera.rotate_y(PI)
 	await process_frame
 	await process_frame
-	_verifier(_retard(deux) <= 1.0 / 30.0 + PAR_IMAGE, "la caméra se retourne : déjà dans la bonne pose (%.0f ms d'écart)" % (_retard(deux) * 1000.0))
+	_verifier(absf(_retard(deux)) <= 1.0 / 30.0 + PAR_IMAGE, "la caméra se retourne : déjà dans la bonne pose (%.0f ms d'écart)" % (_retard(deux) * 1000.0))
 	var os: Array = deux.map(func(e: Node) -> Skeleton3D: return e.modele_racine.find_children("*", "Skeleton3D", true, false)[0])
 	await _attendre_la_meme_image(deux)
 	var ecart := 0.0
@@ -175,7 +179,7 @@ func _l_ombre() -> void:
 func _attendre_la_meme_image(deux: Array) -> void:
 	for i in 10:
 		await process_frame
-		if _retard(deux) < 0.02:
+		if absf(_retard(deux)) < 0.02:
 			return
 
 
