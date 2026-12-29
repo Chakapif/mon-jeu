@@ -1,0 +1,79 @@
+{
+	"_lisez_moi": "Benkei, le boss du pont des mille sabres (carte d'essai, /benkei). Mètres et secondes ; x le long du pont, z en travers. Une « part » est une part de 1 (0.25 : 25 % de la vie maximale du héros, armure déduite ensuite) : 0.25 pour une faute majeure, 0.15 pour une mineure, jamais plus. Provisoire : le game designer tranche.",
+	"benkei": {
+		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau, retire en tant de secondes. « facteurs » : par combien les dégâts qu'il reçoit sont multipliés, selon qu'il est sans défense, en garde, ou à mains nues. « arme_volee » : en plus, tant qu'il tient l'arme du héros. « reveil_x » : il se réveille quand le héros est sur le pont, à moins de tant du milieu. « bout_m » et « bord_m » : jusqu'où il va, en long et en travers.",
+		"nom": "Benkei",
+		"vie_s": 42.0,
+		"rayon_m": 0.5,
+		"facteurs": { "ouvert": 1.0, "garde": 0.25, "mains_nues": 0.6, "arme_volee": 0.5 },
+		"reveil_x": 14.0,
+		"depart_x": 3.0,
+		"bout_m": 14.6,
+		"bord_m": 1.7,
+		"marche": 3.4,
+		"course": 9.5,
+		"tourne_deg_s": 540.0
+	},
+	"_moments": "Le combat, dans l'ordre. « plancher » : sa vie ne descend pas plus bas pendant ce moment. « pause_s » : entre deux coups. « enchaine » : le coup doré arrive au milieu d'une série. Les deux moments « choix » se battent avec l'arme la plus proche quand la sienne casse.",
+	"moments": [
+		{ "nom": "lance", "plancher": 0.82, "pause_s": [0.7, 1.0], "enchaine": false },
+		{ "nom": "choix", "plancher": 0.66, "pause_s": [0.6, 0.9], "enchaine": false },
+		{ "nom": "choix", "plancher": 0.5, "pause_s": [0.35, 0.6], "enchaine": true },
+		{ "nom": "sans_defense", "plancher": 0.24, "duree_s": 8.0 },
+		{ "nom": "mains_nues", "plancher": 0.0, "pause_s": [0.35, 0.7], "enchaine": false }
+	],
+	"reveil": { "_": "La statue se retourne, puis arrache son faisceau et jette ses armes : elles se plantent sur le pont. « sort_s » : le temps que la première part.", "tourne_s": 1.6, "jette_s": 1.9, "sort_s": 0.72, "vol_s": 0.9, "loin_du_heros_m": 2.5 },
+	"usure": {
+		"_": "Chaque arme tient tant de coups. Un coup dans le vide compte pour « vide », un coup qui touche le héros pour « touche », un coup doré paré pour « pare ». Cassée : « casse_s » sans défense, puis il va chercher la plus proche. « cherche_m » : jusqu'où un sabre du pont compte. « prefere_m » : à tant près, il préfère ses propres armes.",
+		"vide": 1.0, "touche": 0.5, "pare": 2.0, "casse_s": 1.6, "cherche_m": 7.0, "prefere_m": 2.0
+	},
+	"_familles": "Une arme par famille ne sert qu'une fois : cassée, les autres de la même famille volent en éclats au premier coup de la suivante. « garde_m » : à quelle distance il se tient. « tient » : l'usure qu'elle supporte. « or » : le geste de son coup doré.",
+	"familles": {
+		"lance": { "garde_m": 2.7, "tient": 6.0, "coups": ["cercle"], "or": "coupe" },
+		"sabre": { "garde_m": 2.4, "tient": 5.0, "coups": ["trois_coups"], "or": "coupe" },
+		"masse": { "garde_m": 2.8, "tient": 5.0, "coups": ["masse"], "or": "ecrase" },
+		"hache": { "garde_m": 5.2, "tient": 5.0, "coups": ["hache", "taille"], "or": "coupe" },
+		"mains": { "garde_m": 3.2, "tient": 1000.0, "coups": ["saisie", "pietine"], "or": "coupe" },
+		"volee": { "garde_m": 2.4, "tient": 1000.0, "coups": ["ta_lame"], "or": "coupe" }
+	},
+	"_armes": "Les sept armes de son dos, et où il les plante. Les trois lances sont tout près de lui : son premier cercle les fauche.",
+	"armes": {
+		"sasumata": { "famille": "lance", "x": 1.0, "z": -1.5 },
+		"kumade": { "famille": "lance", "x": 5.2, "z": 1.3 },
+		"nagigama": { "famille": "lance", "x": 5.0, "z": -1.4 },
+		"nokogiri": { "famille": "sabre", "x": -3.6, "z": 1.5 },
+		"tetsubo": { "famille": "masse", "x": -9.0, "z": -1.2 },
+		"hizuchi": { "famille": "masse", "x": 14.0, "z": 1.2 },
+		"masakari": { "famille": "hache", "x": 9.5, "z": -1.3 }
+	},
+	"_attaques": "« annonce_s » : le pont prévient, à l'endroit exact. « forme » : anneau (de_m à m), part (angle_deg, m), rond (devant lui, m), bande (demi_m de chaque côté, m de long). « suite » : les coups d'une série ; une série ne blesse qu'une fois. « avance_m » : le pas qu'il fait avant.",
+	"attaques": {
+		"cercle": { "part": 0.15, "reprise_s": 0.8, "suite": [{ "geste": "fauche", "annonce_s": 1.0, "forme": "anneau", "de_m": 1.5, "m": 4.0, "avance_m": 0.0 }] },
+		"trois_coups": { "part": 0.15, "reprise_s": 1.0, "suite": [
+			{ "geste": "coupe", "annonce_s": 0.75, "forme": "part", "angle_deg": 100.0, "m": 3.3, "avance_m": 0.5 },
+			{ "geste": "fauche", "annonce_s": 0.6, "forme": "part", "angle_deg": 130.0, "m": 3.1, "avance_m": 1.0 },
+			{ "geste": "coupe", "annonce_s": 0.7, "forme": "part", "angle_deg": 80.0, "m": 3.8, "avance_m": 1.0 }] },
+		"masse": { "part": 0.25, "reprise_s": 1.1, "suite": [{ "geste": "ecrase", "annonce_s": 1.15, "forme": "rond", "m": 2.3, "devant_m": 3.0, "avance_m": 0.0 }],
+			"vague": { "part": 0.15, "vitesse": 8.0, "loin_m": 9.0, "haute_m": 0.7, "large_m": 0.8, "part_a_m": 1.6 } },
+		"hache": { "part": 0.25, "reprise_s": 0.4, "loin_de_m": 3.6, "suite": [{ "geste": "lance", "annonce_s": 1.0, "forme": "bande", "demi_m": 0.75, "m": 14.0, "avance_m": 0.0 }], "vol": 26.0 },
+		"taille": { "part": 0.15, "reprise_s": 0.9, "suite": [{ "geste": "coupe", "annonce_s": 0.85, "forme": "bande", "demi_m": 0.9, "m": 4.0, "avance_m": 0.4 }] },
+		"or": { "part": 0.15, "annonce_s": 1.05, "fixe_s": 0.15, "elan_s": 0.16, "portee_m": 2.3, "reprise_s": 0.8, "ouvert_s": 2.2, "tous_les_s": 7.5 },
+		"saisie": { "part": 0.15, "reprise_s": 1.5, "suite": [{ "geste": "garde", "annonce_s": 0.85, "forme": "bande", "demi_m": 0.85, "m": 7.5, "avance_m": 0.0 }], "vitesse": 17.0 },
+		"pietine": { "part": 0.15, "reprise_s": 0.8, "suite": [{ "geste": "ecrase", "annonce_s": 0.9, "forme": "rond", "m": 2.8, "devant_m": 0.0, "avance_m": 0.0 }] },
+		"ta_lame": { "part": 0.15, "reprise_s": 0.8, "suite": [
+			{ "geste": "fauche", "annonce_s": 0.65, "forme": "part", "angle_deg": 120.0, "m": 3.0, "avance_m": 0.6 },
+			{ "geste": "coupe", "annonce_s": 0.65, "forme": "part", "angle_deg": 80.0, "m": 3.4, "avance_m": 0.8 }] }
+	},
+	"arme_volee": { "_": "À mains nues, il arrache l'arme du héros quand sa saisie l'attrape. Le héros la reprend en parant un coup doré, en le frappant avec un sabre du pont, ou au bout de « garde_s ». Rien ne quitte jamais son équipement : seule l'image change de main.", "garde_s": 14.0, "ouvert_s": 2.0 },
+	"rive": { "_": "Tombé du pont, ou sorti par un bout : remis sur les planches, contre cette part de vie.", "part": 0.1 },
+	"corps": {
+		"_": "gestes : nom -> [nom dans le modèle, vitesse, instant où l'arme touche (s, à vitesse 1)]. « fige » : le geste arrêté à cet instant.",
+		"modele": "res://assets/creatures/benkei/benkei.glb",
+		"gestes": {
+			"statue": { "clip": "veille", "fige": 0.2 }, "veille": { "clip": "veille" }, "attente": { "clip": "attente" }, "marche": { "clip": "marche", "vitesse": 1.5 }, "course": { "clip": "course", "vitesse": 1.4 },
+			"coupe": { "clip": "coupe", "touche_s": 0.82, "une_fois": true }, "fauche": { "clip": "fauche", "touche_s": 0.38, "une_fois": true }, "ecrase": { "clip": "ecrase", "touche_s": 0.98, "une_fois": true },
+			"lance": { "clip": "lance", "touche_s": 0.72, "une_fois": true }, "garde": { "clip": "garde" }, "ramasse": { "clip": "ramasse", "touche_s": 0.4, "une_fois": true },
+			"touche": { "clip": "touche", "vitesse": 0.8, "une_fois": true }, "genou": { "clip": "ramasse", "fige": 0.5 }, "debout": { "clip": "garde", "fige": 0.5 }
+		}
+	}
+}

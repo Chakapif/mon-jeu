@@ -13,9 +13,9 @@ extends "res://scripts/mondes/monde_visite.gd"
 ##     lame_de_l_ennemi.gd   celui qu'arrache un guerrier mort
 ##     mort_des_sabres.gd    les ennemis de ce monde
 ##
-## Personne n'attend sur le pont pour l'instant : le repère « Boss » est au milieu, et la
-## clé « boss » de monde.json nommera son combat. Son corps n'a qu'à multiplier ce qu'il
-## encaisse par facteur_de_la_lame(self), comme mort_des_sabres.gd.
+## Au milieu, au repère « Boss », Benkei attend : son combat est dans benkei/benkei.gd, nommé par
+## la clé « boss » de monde.json. Pendant qu'il se bat, les bouts du pont sont barrés de lances
+## (barrer()) et les autres morts regardent sans bouger (calmer_les_morts()).
 
 const LamesPlantees := preload("res://scripts/mondes/lames_plantees.gd")
 const LameDuHeros := preload("res://scripts/mondes/lame_du_heros.gd")
@@ -30,6 +30,7 @@ const FLECHE := 3.2
 const DESSUS := 0.05          # l'épaisseur des planches au-dessus de leur axe
 const PANS := 17              # morceaux droits qui portent l'arche
 const RAMBARDE := 1.2
+const BARRIERE_X := 16.2      # m du milieu : les lances qui ferment le pont
 ## La lune du ciel (ambiance.tres) et sa lumière viennent du même endroit.
 const LUNE_VERS := Vector3(0.90, 0.39, -0.19)
 
@@ -76,8 +77,63 @@ func sortir(qui: CharacterBody3D) -> void:
 		lame_du_heros.lacher()
 
 
+## benkei.gd trouve le reste tout seul.
 func arene() -> Array:
-	return [$Pont/Anneau, $Boss, []]
+	return []
+
+
+## Les deux bouts du pont se hérissent de lances, ou se rouvrent.
+func barrer(oui: bool) -> void:
+	for bout: float in [-1.0, 1.0]:
+		var nom_du_bout := "Barriere%d" % int(bout)
+		var barriere := $Pont.get_node_or_null(nom_du_bout) as Node3D
+		if barriere == null and oui:
+			barriere = _batir_la_barriere(nom_du_bout, bout * BARRIERE_X)
+		if barriere == null:
+			continue
+		barriere.get_node("Corps").collision_layer = Calques.ARBRES if oui else 0
+		var monte := barriere.create_tween()
+		monte.tween_property(barriere.get_node("Lances"), "position:y", 0.0 if oui else -3.4, 0.35)
+
+
+func _batir_la_barriere(son_nom: String, x: float) -> Node3D:
+	var barriere := Node3D.new()
+	barriere.name = son_nom
+	$Pont.add_child(barriere)
+	barriere.position = Vector3(x, tablier(x), 0.0)
+	var lances := MultiMesh.new()
+	lances.transform_format = MultiMesh.TRANSFORM_3D
+	lances.mesh = piece("naginata")
+	lances.instance_count = 11
+	for i in lances.instance_count:
+		# Le modèle a la pointe en bas : on le retourne, pointe au ciel.
+		var penche := Basis.from_euler(Vector3(PI + 0.09 * sin(i * 2.3), i * 1.7, 0.09 * cos(i * 1.9)))
+		lances.set_instance_transform(i, Transform3D(penche.scaled(Vector3.ONE * 1.1), Vector3(0.0, 2.5, lerpf(-2.3, 2.3, i / 10.0))))
+	var vue := MultiMeshInstance3D.new()
+	vue.name = "Lances"
+	vue.multimesh = lances
+	vue.material_override = matiere("acier")
+	vue.position.y = -3.4
+	barriere.add_child(vue)
+	var corps := StaticBody3D.new()
+	corps.name = "Corps"
+	corps.collision_mask = 0
+	barriere.add_child(corps)
+	_boite(corps, Vector3(0.3, 6.0, DEMI_LARGEUR * 2.0), Transform3D(Basis(), Vector3.UP * 3.0))
+	return barriere
+
+
+## Le duel ne regarde que deux personnes : les morts qui restent n'attaquent plus.
+func calmer_les_morts() -> void:
+	for ennemi in ennemis:
+		if is_instance_valid(ennemi) and ennemi.est_vivant():
+			ennemi.oublier_joueur()
+			ennemi.distance_detection = 0.0
+
+
+## Là où remettre le héros s'il tombe.
+func garder_sa_place(point: Vector3) -> void:
+	_sur = point
 
 
 # --- Les hauteurs -----------------------------------------------------------------

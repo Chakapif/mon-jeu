@@ -134,9 +134,9 @@ func _aller() -> void:
 		"debout à l'arrivée, au sec")
 	_verifier(_pont.ennemis.size() == 7, "sept ennemis")
 	_verifier(_pont.lames.combien() > 500, "%d sabres à arracher" % _pont.lames.combien())
-	_verifier(_pont.combat == null and _pont.retour_permis(), "personne sur le pont : on repart quand on veut")
-	_verifier(_pont.arene()[1] == _pont.get_node("Boss") and absf(_pont.get_node("Boss").position.y - _pont.tablier(3.0)) < 0.01,
-		"la place du boss est prête, sur les planches")
+	_verifier(_pont.combat != null and _pont.combat.est_vivant() and _pont.retour_permis(), "Benkei dort sur le pont : on repart quand on veut")
+	_verifier(absf(_pont.combat.position.y - _pont.tablier(3.0)) < 0.01, "la statue est posée sur les planches")
+	_pont.combat.process_mode = Node.PROCESS_MODE_DISABLED  # son combat a son test : test_benkei.gd
 	var ciel: ShaderMaterial = _heros.camera_rig.spring_arm.get_node("Camera3D").environment.sky.sky_material
 	_verifier((ciel.get_shader_parameter("lune_vers") as Vector3).normalized().is_equal_approx(_pont.LUNE_VERS.normalized())
 		and _pont.get_node("Lune").global_basis.z.normalized().dot(_pont.LUNE_VERS.normalized()) > 0.999, "la lumière vient de la lune qu'on voit")

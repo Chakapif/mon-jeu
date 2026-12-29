@@ -1,0 +1,22 @@
+{
+	"id": "benkei",
+	"nom": "Benkei, le moine aux sept armes",
+	"description": "Un duel sur le pont des mille sabres, contre un moine de bronze. Ses armes s'usent et cassent : il prend alors la plus proche, et c'est en se plaçant que l'on choisit la suivante, sabre, masse ou hache. Une arme cassée ne revient pas : aucun moment ne se refait. Quand il n'a plus rien, il reste huit secondes sans défense. Puis il finit à mains nues, et cherche à arracher la millième arme, celle du héros.",
+	"ou": "Au milieu du pont des mille sabres : loin de la carte, on n'y va pas à pied.",
+	"lieu": null,
+	"comment": "Entrée, puis /benkei ; la même commande, une fois là-bas, recommence le combat. Un moment seul : /benkei lance, sabre, masse, hache, sans_defense ou mains_nues. Braise : sortir de la zone. Or : lever le bouclier. Sous le cercle de la lance, entrer contre lui. Après la masse, sauter les planches. Clic droit ou F sur un sabre planté : un coup trois fois plus fort, contre lui aussi. Rien n'est perdu ni gagné : à bout de vie, le combat recommence. Retour : /monde seul.",
+	"trace": "\\[benkei\\] le combat commence",
+	"reglages": [
+		{ "nom": "Sa vie, en secondes de coups d'un joueur moyen", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "benkei.vie_s" },
+		{ "nom": "Combien de coups dans le vide sa lance supporte", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "familles.lance.tient" },
+		{ "nom": "Usure quand on pare son coup doré", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "usure.pare" },
+		{ "nom": "Part de vie que coûte la masse", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "attaques.masse.part" },
+		{ "nom": "Un coup doré au plus toutes les (s)", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "attaques.or.tous_les_s" },
+		{ "nom": "Combien de temps il garde l'arme du héros (s)", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "arme_volee.garde_s" }
+	],
+	"etat": "jouable",
+	"issue": 706,
+	"passer_au_jeu": "Il est réservé à la carte d'essai avec son pont : ajouter \"jeu\" à \"pont_des_sabres\" dans scripts/bdd/data/systemes_reserves.json. Il faudra un portail dans l'histoire, et dire ce qu'on gagne : au game designer de décider.",
+	"noeud": "",
+	"systeme": "pont_des_sabres"
+}
