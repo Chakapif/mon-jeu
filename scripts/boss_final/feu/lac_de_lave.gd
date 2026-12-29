@@ -38,24 +38,16 @@ void fragment() {
 	ALBEDO = vec3(0.78, 0.8, 0.84);
 	ALPHA = texture(fumee, UV).r * COLOR.a * smoothstep(8.0, 20.0, -VERTEX.z);
 }"
-const NOIR := Color(0.07, 0.06, 0.07)
-const ROUGE := Color(1.0, 0.22, 0.05)
 
-const LAVE := "shader_type spatial;
-render_mode unshaded;
-varying vec3 monde;
-void vertex() {
-	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	vec2 p = monde.xz * 0.35;
-	float t = TIME * 0.25;
-	p += vec2(sin(p.y * 1.7 + t), cos(p.x * 1.3 - t)) * 0.8;
-	float a = sin(p.x * 1.9 + t * 1.7) * sin(p.y * 2.3 - t);
-	float b = sin((p.x + p.y) * 3.1 - t * 2.0) * 0.5;
-	float veine = smoothstep(0.0, 0.9, abs(a + b));
-	ALBEDO = mix(vec3(1.0, 0.62, 0.12), vec3(0.72, 0.13, 0.02), veine);
-}"
+const Formes := preload("res://scripts/boss_final/monde/formes_roche.gd")
+const Bruit := preload("res://scripts/boss_final/monde/bruit_de_monde.gd")
+const LAVE := preload("res://scripts/boss_final/feu/lave.gdshader")
+const ROCHE := preload("res://scripts/boss_final/monde/roche.gdshader")
+const DECOR := "res://assets/boss_final/monde/"
+const PAROIS := preload("res://assets/boss_final/monde/parois.glb")
+## Hauteur de la surface de la lave, juste sous les pieds.
+const SURFACE := -0.09
+const FIGE_S := 3.0
 
 
 class Pierre:
@@ -67,7 +59,7 @@ class Pierre:
 class Ile:
 	var polygone: PackedVector2Array
 	var nee: float
-	var matiere: StandardMaterial3D
+	var matiere: ShaderMaterial
 	var visuel: MeshInstance3D
 
 
@@ -92,7 +84,8 @@ var marge_s := 0.0
 var _traces := {}              # joueur -> Trace
 var _nuage: MultiMesh
 var _vapeur: CPUParticles3D
-var _roche: StandardMaterial3D
+var _roche: ShaderMaterial
+var _lave: ShaderMaterial
 var _visuels_dalles: Array = []
 
 
@@ -110,7 +103,11 @@ func changer_dalles(liste: Array) -> void:
 	dalles.clear()
 	for d in liste:
 		dalles.append([Vector2(d[0], d[1]), float(d[2])])
-		_visuels_dalles.append(_disque(Vector2(d[0], d[1]), d[2], 0.03, 0.4, _roche, 10))
+		# Tout le lac d'un coup, à la fin du combat : c'est la lave elle-même qui se fige.
+		if float(d[2]) >= float(reglages["rayon_m"]):
+			figer(FIGE_S)
+		else:
+			_visuels_dalles.append(_poser_une_dalle(Vector2(d[0], d[1]), float(d[2])))
 
 
 func suivre(joueur: Node3D) -> void:
@@ -335,34 +332,63 @@ func _process(_delta: float) -> void:
 		_nuage.set_instance_transform(i, Transform3D(
 			Basis.from_scale(Vector3(p.rayon, 1.0, p.rayon)).rotated(Vector3.UP, p.nee * 7.0),
 			Vector3(p.centre.x, enfonce, p.centre.y)))
-		_nuage.set_instance_color(i, NOIR.lerp(ROUGE, smoothstep(float(reglages["rougit_a"]), 1.0, age)))
+		# Le rouge est l'ombre des creux, le vert la chaleur (roche.gdshader).
+		_nuage.set_instance_color(i, Color(1.0, smoothstep(float(reglages["rougit_a"]), 1.0, age), 0.0))
 	for ile in iles:
 		var reste := float(reglages["ile_s"]) - (temps - ile.nee)
-		ile.matiere.albedo_color = NOIR.lerp(ROUGE,
+		ile.matiere.set_shader_parameter("chaleur",
 			1.0 - clampf(reste / float(reglages["ile_rougit_s"]), 0.0, 1.0))
 
 
 func _dessiner_ile(ile: Ile) -> void:
-	var sommets := PackedVector3Array()
-	var normales := PackedVector3Array()
-	for p in ile.polygone:
-		sommets.append(Vector3(p.x, 0.02, p.y))
-		normales.append(Vector3.UP)
-	var tableau := []
-	tableau.resize(Mesh.ARRAY_MAX)
-	tableau[Mesh.ARRAY_VERTEX] = sommets
-	tableau[Mesh.ARRAY_NORMAL] = normales
-	tableau[Mesh.ARRAY_INDEX] = Geometry2D.triangulate_polygon(ile.polygone)
-	var maillage := ArrayMesh.new()
-	if not tableau[Mesh.ARRAY_INDEX].is_empty():
-		maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableau)
-	ile.matiere = StandardMaterial3D.new()
-	ile.matiere.albedo_color = NOIR
-	ile.matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ile.matiere = _roche.duplicate()
 	ile.visuel = MeshInstance3D.new()
-	ile.visuel.mesh = maillage
+	ile.visuel.mesh = Formes.ile(ile.polygone, 0.03, 0.4, int(ile.nee * 60.0))
 	ile.visuel.material_override = ile.matiere
 	add_child(ile.visuel)
+
+
+func _poser_une_dalle(centre: Vector2, rayon: float) -> MeshInstance3D:
+	var visuel := MeshInstance3D.new()
+	visuel.mesh = Formes.dalle(rayon, 0.9, int(centre.x * 13.0 + centre.y * 7.0))
+	visuel.material_override = _roche
+	visuel.position = Vector3(centre.x, 0.03, centre.y)
+	add_child(visuel)
+	# En dedans du cercle : on ne brûle jamais sur une pierre qu'on voit.
+	visuel.add_child(_ceindre(int(rayon * 12.0), rayon - 0.4, rayon - 0.05, [0.28, 0.62], int(centre.x * 5.0 + centre.y)))
+	return visuel
+
+
+# Un cordon de pierres de basalte à demi prises dans la lave. Pour l'œil seulement : elles
+# ne dépassent pas de 0,2 m et n'arrêtent personne. [param tailles] : leur largeur.
+func _ceindre(nombre: int, de_m: float, a_m: float, tailles: Array, graine: int) -> MultiMeshInstance3D:
+	var formes := PAROIS.instantiate()
+	var rang := MultiMesh.new()
+	rang.transform_format = MultiMesh.TRANSFORM_3D
+	rang.mesh = (formes.get_node("Caillou") as MeshInstance3D).mesh
+	formes.free()
+	rang.instance_count = nombre
+	var large := rang.mesh.get_aabb().size.length() / sqrt(3.0)
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = graine
+	for n in nombre:
+		var angle := TAU * (n + hasard.randf_range(-0.45, 0.45)) / nombre
+		var loin := hasard.randf_range(de_m, a_m)
+		# Peu de grosses, beaucoup de petites.
+		var taille := lerpf(tailles[0], tailles[1], pow(hasard.randf(), 2.2))
+		var tour := Basis.from_euler(Vector3(hasard.randf_range(-0.35, 0.35), hasard.randf_range(0.0, TAU), hasard.randf_range(-0.35, 0.35)))
+		var place := Vector3(cos(angle) * loin, 0.16 - taille * hasard.randf_range(0.36, 0.5), sin(angle) * loin)
+		rang.set_instance_transform(n, Transform3D(tour * Basis.from_scale(Vector3(taille, taille * 0.75, taille) / large), place))
+	var cordon := MultiMeshInstance3D.new()
+	cordon.multimesh = rang
+	cordon.material_override = _roche
+	cordon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return cordon
+
+
+## Le combat est fini : la lave se fige en [param duree] secondes.
+func figer(duree: float) -> void:
+	create_tween().tween_property(_lave, "shader_parameter/froid", 1.0, duree)
 
 
 func _cracher_la_vapeur(polygone: PackedVector2Array) -> void:
@@ -389,34 +415,45 @@ func _creer_decor() -> void:
 	plancher.add_child(forme)
 	add_child(plancher)
 
-	var lave := ShaderMaterial.new()
-	lave.shader = Shader.new()
-	lave.shader.code = LAVE
-	_disque(Vector2.ZERO, rayon + 0.5, -0.09, 0.02, lave, 64)
-	_roche = StandardMaterial3D.new()
-	_roche.albedo_color = Color(0.32, 0.28, 0.27)
-	var rive := TorusMesh.new()
-	rive.inner_radius = rayon
-	rive.outer_radius = bord
-	rive.rings = 48
-	rive.ring_segments = 6
-	rive.material = _roche
-	var anneau := MeshInstance3D.new()
-	anneau.mesh = rive
-	anneau.scale.y = 0.1
-	anneau.position.y = -0.1
-	add_child(anneau)
+	var bruit := Bruit.creer()
+	_lave = ShaderMaterial.new()
+	_lave.shader = LAVE
+	_lave.set_shader_parameter("croute", load(DECOR + "croute.webp"))
+	_lave.set_shader_parameter("croute_relief", load(DECOR + "croute_relief.webp"))
+	_lave.set_shader_parameter("bruit", bruit)
+	# Un rond, pas un carré : ses coins dépasseraient de la rive, au-dessus du gouffre.
+	var nappe := CylinderMesh.new()
+	nappe.top_radius = rayon + 1.9
+	nappe.bottom_radius = nappe.top_radius
+	nappe.height = 0.02
+	nappe.cap_bottom = false
+	nappe.rings = 0
+	nappe.material = _lave
+	var surface := MeshInstance3D.new()
+	surface.name = "Lave"
+	surface.mesh = nappe
+	surface.position.y = SURFACE - nappe.height / 2.0
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(surface)
+	_roche = ShaderMaterial.new()
+	_roche.shader = ROCHE
+	_roche.set_shader_parameter("roche", load(DECOR + "basalte.webp"))
+	_roche.set_shader_parameter("roche_relief", load(DECOR + "basalte_relief.webp"))
+	_roche.set_shader_parameter("bruit", bruit)
+	_roche.set_shader_parameter("taille_m", 3.6)
+	_roche.set_shader_parameter("teinte", Vector3(1.3, 1.22, 1.22))
+	_roche.set_shader_parameter("creux", 0.75)
+	_roche.set_shader_parameter("lueur", Color(1.0, 0.24, 0.03))
+	_roche.set_shader_parameter("lueur_y", -0.15)
+	_roche.set_shader_parameter("lueur_m", 0.14)
+	add_child(_faire_la_rive(rayon, bord))
+	add_child(_ceindre(230, rayon + 0.35, rayon + 1.5, [0.3, 1.0], 8))
 
-	var pierre := CylinderMesh.new()
-	pierre.top_radius = 1.0
-	pierre.bottom_radius = 1.05
-	pierre.height = 0.16
-	pierre.radial_segments = 9
-	pierre.rings = 0
-	var croute := StandardMaterial3D.new()
-	croute.vertex_color_use_as_albedo = true
-	croute.roughness = 0.9
-	pierre.material = croute
+	var croute := _roche.duplicate() as ShaderMaterial
+	croute.set_shader_parameter("par_exemplaire", true)
+	croute.set_shader_parameter("taille_m", 2.1)
+	var pierre := Formes.dalle(1.0, 0.16, 3, 14, 0.10, 0.03)
+	pierre.surface_set_material(0, croute)
 	_nuage = MultiMesh.new()
 	_nuage.transform_format = MultiMesh.TRANSFORM_3D
 	_nuage.use_colors = true
@@ -425,7 +462,6 @@ func _creer_decor() -> void:
 	_nuage.visible_instance_count = 0
 	var pas := MultiMeshInstance3D.new()
 	pas.multimesh = _nuage
-	pas.position.y = -0.08
 	# Les places changent à chaque image, et la boîte englobante avec elles.
 	pas.custom_aabb = AABB(Vector3(-bord, -1.0, -bord), Vector3(bord * 2.0, 2.0, bord * 2.0))
 	pas.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -433,19 +469,47 @@ func _creer_decor() -> void:
 	_creer_vapeur()
 
 
-func _disque(centre: Vector2, rayon: float, haut: float, epaisseur: float,
-		matiere: Material, cotes: int) -> MeshInstance3D:
-	var cylindre := CylinderMesh.new()
-	cylindre.top_radius = rayon
-	cylindre.bottom_radius = rayon
-	cylindre.height = epaisseur
-	cylindre.radial_segments = cotes
-	cylindre.rings = 0
-	cylindre.material = matiere
+# La rive : un anneau de roche rongé par la lave, dont le bord extérieur est cassé. Son
+# dessus reste au niveau du plancher.
+func _faire_la_rive(rayon: float, bord: float) -> MeshInstance3D:
+	var relief := FastNoiseLite.new()
+	relief.seed = 21
+	relief.frequency = 0.16
+	# [rayon, hauteur, ombre, ampleur des bosses]
+	var tours := [[rayon - 0.6, -0.7, 0.5, 1.3], [rayon - 0.3, -0.02, 0.85, 1.3], [rayon + 1.6, 0.02, 1.0, 0.05],
+		[rayon + 2.4, 0.03, 1.0, 0.07], [rayon + 3.4, 0.03, 1.0, 0.07], [bord - 0.3, 0.0, 1.0, 0.08],
+		[bord + 0.3, -0.5, 0.75, 0.5], [bord + 1.6, -1.5, 0.7, 1.2], [bord + 2.6, -3.6, 0.55, 1.8],
+		[bord + 0.6, -7.5, 0.4, 2.4], [bord - 5.0, -13.0, 0.3, 3.0]]
+	const COTES := 200
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tour: Array in tours:
+		for k in COTES + 1:
+			var sens := Vector2.from_angle(TAU * (k % COTES) / COTES)
+			var ici: Vector2 = sens * float(tour[0])
+			var bosse := relief.get_noise_3d(ici.x, float(tour[1]) * 2.0, ici.y)
+			var travers := bosse * float(tour[3]) if float(tour[3]) > 0.1 else 0.0
+			if float(tour[0]) < rayon:
+				# La lave ronge la rive, jamais l'inverse : on ne brûle pas sur de la pierre.
+				travers = float(tour[3]) * (0.5 + relief.get_noise_2d(sens.x * 9.0, sens.y * 9.0)) + 0.4
+			st.set_color(Color(tour[2], 1.0, 1.0))
+			st.add_vertex(Vector3(ici.x + sens.x * travers, float(tour[1]) + bosse * minf(float(tour[3]), 0.6) * (1.0 if float(tour[3]) <= 0.1 else 0.4),
+				ici.y + sens.y * travers))
+	for t in tours.size() - 1:
+		for k in COTES:
+			var a := t * (COTES + 1) + k
+			var c := a + COTES + 1
+			for i: int in [a, c, a + 1, a + 1, c, c + 1]:
+				st.add_index(i)
+	st.generate_normals()
 	var visuel := MeshInstance3D.new()
-	visuel.mesh = cylindre
-	visuel.position = Vector3(centre.x, haut - epaisseur / 2.0, centre.y)
-	add_child(visuel)
+	visuel.name = "Rive"
+	visuel.mesh = st.commit()
+	# La lueur du gouffre monte le long du talus.
+	var matiere := _roche.duplicate() as ShaderMaterial
+	matiere.set_shader_parameter("lueur_y", -13.0)
+	matiere.set_shader_parameter("lueur_m", 11.0)
+	visuel.material_override = matiere
 	return visuel
 
 

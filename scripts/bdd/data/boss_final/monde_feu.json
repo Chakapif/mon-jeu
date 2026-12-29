@@ -1,0 +1,24 @@
+{
+	"_": "Le décor du combat du Phénix (scripts/boss_final/feu/monde_feu.gd) : un cratère. Rien ici ne change les règles : la lave, les pierres et le rayon du lac sont dans data/gestes/lave.json. Couleurs en rouge, vert, bleu de 0 à 1 ; « energie » : force de la lumière.",
+	"soleil": { "azimut_deg": 248.0, "hauteur_deg": 42.0, "couleur": [0.86, 0.9, 1.0], "energie": 0.85 },
+	"lueur_du_lac": { "couleur": [1.0, 0.36, 0.1], "energie": 0.55 },
+	"ambiante": { "couleur": [0.5, 0.44, 0.5], "energie": 0.6 },
+	"brouillard": { "couleur": [0.15, 0.075, 0.05], "debut_m": 24.0, "fin_m": 120.0, "opacite": 0.72 },
+	"halo": { "intensite": 0.55, "seuil": 1.0 },
+	"vue_m": 420.0,
+	"parois": [
+		{ "forme": "Ecailles", "nombre": 11, "graine": 4, "rayon_m": [58.0, 64.0], "taille": [1.9, 2.4], "pied_m": -20.0, "ecart": 0.12, "penche": 0.13, "retourne": true, "teinte": [1.15, 1.1, 1.12], "lueur": [0.95, 0.2, 0.03], "lueur_y": -16.0, "lueur_m": 34.0 },
+		{ "forme": "Loin", "nombre": 9, "graine": 9, "rayon_m": [100.0, 112.0], "taille": [3.6, 4.7], "pied_m": -22.0, "ecart": 0.2, "penche": 0.16, "retourne": true, "teinte": [1.0, 0.95, 1.0], "lueur": [0.7, 0.16, 0.03], "lueur_y": -10.0, "lueur_m": 60.0 }
+	],
+	"blocs": { "nombre": 12, "rayon_m": [36.7, 37.8], "taille": [0.8, 1.7], "pied_m": -1.0, "ecart": 0.45, "penche": 3.0, "taille_m": 3.0, "teinte": [1.3, 1.25, 1.28] },
+	"cailloux": { "forme": "Caillou", "nombre": 170, "graine": 3, "rayon_m": [31.6, 35.2], "taille": [0.05, 0.26], "pied_m": 0.02, "ecart": 0.9, "penche": 3.0 },
+	"gouffre": { "hauteur_m": -13.0, "cote_m": 124.0, "taille_m": 15.0, "ouverture": 0.6, "eclat": 1.35 },
+	"rideaux": [
+		{ "rayon_m": 43.0, "bas_m": -13.0, "haut_m": 15.0, "tuiles": [7.0, 0.8], "derive": [0.003, 0.05], "bas": [0.5, 0.15, 0.04, 0.5], "haut": [0.12, 0.09, 0.09, 0.3], "vide": 0.36, "plein": 0.66 },
+		{ "rayon_m": 80.0, "bas_m": -10.0, "haut_m": 52.0, "tuiles": [5.0, 1.0], "derive": [-0.002, 0.022], "bas": [0.26, 0.095, 0.05, 0.62], "haut": [0.085, 0.07, 0.072, 0.6], "vide": 0.3, "plein": 0.62 }
+	],
+	"voute": { "rayon_m": 260.0, "horizon": [0.13, 0.068, 0.045], "ventre": [0.062, 0.05, 0.05], "bord": [0.2, 0.2, 0.235], "rougeoie": [0.2, 0.05, 0.012], "tuile": 0.13, "derive": [0.0035, 0.002], "vide": 0.29, "plein": 0.43, "couvre": 0.7 },
+	"braises": { "nombre": 230, "couleur": [1.0, 0.4, 0.08, 1.0], "eclat": 2.6, "boite_m": 32.0, "taille_m": 0.07, "vent": [0.5, 1.3, 0.2], "remous_m": 0.9 },
+	"cendres": { "nombre": 380, "couleur": [0.36, 0.33, 0.32, 0.75], "eclat": 1.0, "boite_m": 30.0, "taille_m": 0.06, "vent": [0.7, -0.45, 0.25], "remous_m": 0.6 },
+	"voile": { "couleur": "120d0c", "bord": "ff5a14", "duree_s": 1.1 }
+}
