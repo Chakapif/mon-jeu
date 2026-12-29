@@ -22,7 +22,7 @@
 		{"nom": "récompense, une parmi trois", "fichier": "lieux_vivants/tumulus.json", "cle": "recompense.choix"}
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 849,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.",
 	"noeud": "",
 	"systeme": "lieu_tumulus"
