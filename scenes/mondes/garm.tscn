@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/garm/garm.gd" id="1_garm"]
+[ext_resource type="PackedScene" path="res://scenes/barre_vie_ennemi.tscn" id="2_barre"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_garm"]
+radius = 0.75
+height = 1.9
+
+[node name="Garm" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_garm")
+id_pnj = "garm"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_garm")
+
+[node name="Modele" type="Node3D" parent="."]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="BarreVie" parent="." instance=ExtResource("2_barre")]
