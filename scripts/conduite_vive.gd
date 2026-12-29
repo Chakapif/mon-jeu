@@ -35,6 +35,7 @@ const HAUTEUR_TOUCHEE := 2.0
 ## Il retombe à cette distance au moins d'un autre squelette, dans l'une de ces directions.
 const PLACE_LIBRE := 0.6
 const ANGLES_DE_CHUTE := [0.0, 45.0, -45.0, 90.0, -90.0]
+const HAUTEUR_DU_PAS := 0.3  # mètres : une bosse du sol n'arrête pas un pas de côté
 const RETENTER := 0.4       # secondes, quand la place manque
 
 var fiche: Dictionary       ## ce que lit signes_coup_annonce.gd : rayon, durée, couleur
@@ -55,6 +56,7 @@ var _tourne := false
 var _enchaine := false      # le prochain coup est le second
 var _pas := 0.0             # tireur : secondes de pas de côté restantes
 var _attente_pas := 0.0
+var _loin_du_pas := 0.0     # sa distance au héros quand il le commence
 
 
 static func actif() -> bool:
@@ -355,33 +357,38 @@ func _faire_un_pas_de_cote(delta: float, vers_joueur: Vector3) -> void:
 		_tourne = false
 		return
 	var regle: Dictionary = _regles["pas_de_cote"]
-	var travers := (vers_joueur * Vector3(1.0, 0.0, 1.0)).normalized().cross(Vector3.UP)
+	var vers := (vers_joueur * Vector3(1.0, 0.0, 1.0)).normalized()
+	var loin := Vector2(vers_joueur.x, vers_joueur.z).length()
+	var travers := vers.cross(Vector3.UP)
 	var allure: float = _ennemi.vitesse * float(regle["part_vitesse"])
 	if _pas <= 0.0:
 		_cesser()
 		# Trop près du héros, il recule d'abord (ennemi.gd).
-		if _attente_pas > 0.0 or _ennemi._recharge < regle["duree_s"] \
-				or Vector2(vers_joueur.x, vers_joueur.z).length() < _ennemi.distance_min:
+		if _attente_pas > 0.0 or _ennemi._recharge < regle["duree_s"] or loin < _ennemi.distance_min:
 			return
 		var chemin := travers * allure * float(regle["duree_s"])
 		_cote = -_cote
-		if not _garde_sa_ligne(chemin * _cote):
+		if not _pas_libre(chemin * _cote):
 			_cote = -_cote
-			if not _garde_sa_ligne(chemin * _cote):
+			if not _pas_libre(chemin * _cote):
 				_attente_pas = RETENTER
 				return
 		_attente_pas = float(regle["recharge_s"]) * randf_range(0.8, 1.2)
 		_pas = regle["duree_s"]
+		_loin_du_pas = loin
 	_pas -= delta
-	_ennemi.velocity.x = travers.x * _cote * allure
-	_ennemi.velocity.z = travers.z * _cote * allure
+	# Une pente ou un obstacle le ramène vers le héros : il reprend sa distance.
+	var recul := minf(maxf(_loin_du_pas - loin, 0.0) / delta, allure)
+	_ennemi.velocity.x = travers.x * _cote * allure - vers.x * recul
+	_ennemi.velocity.z = travers.z * _cote * allure - vers.z * recul
 	_marcher_de_cote(allure)
 
 
-# Tout au long du pas, il voit encore sa cible : derrière un arbre, il devrait revenir
-# vers le héros pour tirer.
-func _garde_sa_ligne(chemin: Vector3) -> bool:
-	return [0.4, 0.7, 1.0].all(func(part: float) -> bool:
+# Rien ne l'arrête en route : il glisserait le long, vers le héros. Et tout au long du pas,
+# il voit encore sa cible : derrière un arbre, il devrait revenir vers elle pour tirer.
+func _pas_libre(chemin: Vector3) -> bool:
+	var au_dessus_du_sol := _ennemi.global_transform.translated(Vector3.UP * HAUTEUR_DU_PAS)
+	return not _ennemi.test_move(au_dessus_du_sol, chemin) and [0.4, 0.7, 1.0].all(func(part: float) -> bool:
 		return _ennemi._verrait_joueur(_ennemi.global_position + chemin * part))
 
 
