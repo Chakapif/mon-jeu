@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/mondes_modeles/montagne_lointaine.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/pic_glace_couleur.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/pic_glace_relief.webp" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/couleur = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/teinte = Color(0.78, 0.78, 0.8, 1)
+shader_parameter/neige_seuil = 0.6
+shader_parameter/neige = Color(0.84, 0.88, 0.94, 1)
+shader_parameter/brume = Color(0.23, 0.24, 0.33, 1)
+shader_parameter/brume_au_pied = 0.45
+shader_parameter/brume_au_sommet = 0.1
+shader_parameter/pied_m = 60.0
+shader_parameter/sommet_m = 300.0

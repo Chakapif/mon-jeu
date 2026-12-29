@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/mondes_modeles/montagne_lointaine.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/volcan_couleur.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/volcan_relief.webp" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/couleur = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/teinte = Color(0.42, 0.38, 0.39, 1)
+shader_parameter/neige_seuil = 2.0
+shader_parameter/brume = Color(0.2, 0.17, 0.2, 1)
+shader_parameter/brume_au_pied = 0.5
+shader_parameter/brume_au_sommet = 0.1
+shader_parameter/pied_m = 20.0
+shader_parameter/sommet_m = 200.0

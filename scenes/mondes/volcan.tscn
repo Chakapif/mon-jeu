@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/volcan.glb" id="1"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/volcan.tres" id="2"]
+[ext_resource type="Shader" path="res://assets/mondes_modeles/fumee_lointaine.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/fumee_bouffees.webp" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Bouffee"]
+shader = ExtResource("3")
+shader_parameter/bouffees = ExtResource("4")
+
+[sub_resource type="QuadMesh" id="Panneau"]
+material = SubResource("Bouffee")
+
+[sub_resource type="Curve" id="Grossir"]
+_data = [Vector2(0, 0.27), 0.0, 1.4, 0, 0, Vector2(1, 1), 0.4, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="Taille"]
+curve = SubResource("Grossir")
+
+[sub_resource type="ParticleProcessMaterial" id="Montee"]
+emission_shape = 1
+emission_sphere_radius = 26.0
+direction = Vector3(0, 1, 0)
+spread = 7.0
+initial_velocity_min = 4.6
+initial_velocity_max = 6.2
+gravity = Vector3(0.03, 0, 0.17)
+scale_min = 190.0
+scale_max = 290.0
+scale_curve = SubResource("Taille")
+
+[node name="Volcan" type="Node3D"]
+
+[node name="Modele" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1.55, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Volcan" parent="Modele" index="0"]
+material_override = ExtResource("2")
+cast_shadow = 0
+
+[node name="Fumee" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 215, -50)
+cast_shadow = 0
+amount = 60
+lifetime = 70.0
+preprocess = 70.0
+fixed_fps = 10
+visibility_aabb = AABB(-300, -80, -600, 600, 700, 1200)
+draw_order = 3
+process_material = SubResource("Montee")
+draw_pass_1 = SubResource("Panneau")
+
+[editable path="Modele"]

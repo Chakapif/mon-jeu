@@ -52,6 +52,8 @@
 	{"id": "gare_depart", "nom": "Arrêt du départ", "genre": "gare", "x": -184, "z": 191},
 	{"id": "gare_ruines", "nom": "Arrêt des ruines", "genre": "gare", "x": 16, "z": 247},
 	{"id": "troupeau", "nom": "La harde du lac", "genre": "lieu", "x": -170, "z": 0, "scene": "res://scenes/mondes/troupeau.tscn", "sol": "air", "y": 0, "discret": true},
+	{"id": "pic_glace", "nom": "Le grand pic glacé", "genre": "repere", "x": -170, "z": -1030, "sol": "air", "y": -20, "discret": true, "scene": "res://scenes/mondes/pic_glace.tscn"},
+	{"id": "volcan", "nom": "Le volcan au large", "genre": "repere", "x": -1432, "z": 334, "cap_deg": 278, "sol": "air", "y": -60, "discret": true, "scene": "res://scenes/mondes/volcan.tscn"},
 	{"id": "libre_nord", "nom": "Place libre", "genre": "vide", "x": -60, "z": -352, "rayon_m": 34, "sol": "plat"},
 	{"id": "libre_nord_ouest", "nom": "Place libre", "genre": "vide", "x": -470, "z": -140, "rayon_m": 36, "sol": "plat"},
 	{"id": "libre_ouest", "nom": "Place libre", "genre": "vide", "x": -330, "z": 40, "rayon_m": 36, "sol": "plat"},
