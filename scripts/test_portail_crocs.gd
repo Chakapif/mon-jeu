@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_portail_crocs.gd — Les portails entre des crocs de pierre
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_portail_crocs.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_portail_crocs.gd
 ## Des portails seuls, sans carte. Sans écran, on ne juge pas l'image.
 
 const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
@@ -143,8 +143,10 @@ func _tester_un_depart_rapide() -> void:
 	for i in 12:
 		await process_frame
 	porte.fermer()
-	for i in 90:
+	var temps := 0.0
+	while compte["ferme"] == 0 and temps < 3.0:
 		await process_frame
+		temps += root.get_process_delta_time()
 	_verifier(compte == {"ouvert": 0, "ferme": 1} and not porte.visible, "il se ferme quand même %s" % [compte])
 	porte.queue_free()
 

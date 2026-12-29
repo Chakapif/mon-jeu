@@ -22,6 +22,8 @@ class FauxAttaques extends Node:
 		journal.append("reprendre")
 	func choisir_cible(groupe: StringName, _arret: float) -> void:
 		journal.append(String(groupe))
+	func annonce_au_sol() -> bool:  # impact_joueur.gd le demande
+		return false
 
 
 class FauxVagues extends Node:
