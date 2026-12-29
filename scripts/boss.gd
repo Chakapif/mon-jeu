@@ -112,6 +112,8 @@ var traque := false
 ## Le combat à deux avec le dragon volant (duel_dragons.gd), ou null : il décide alors
 ## quand attaquer, où viser et qui est touché.
 var duel: Node
+## Sa mort ne donne rien : un essai l'a retirée du chemin (/dragons vol, /dragons montee).
+var sans_recompense := false
 
 
 func _ready() -> void:
@@ -1127,6 +1129,9 @@ func _noter_attaque(type: String, touche: bool) -> void:
 # fouiller sur le corps, et l'argent droit dans la bourse. Les niveaux sont donnés
 # par progression_joueur.gd ("niveaux_donnes").
 func _laisser_butin() -> void:
+	if sans_recompense:
+		duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre"])
+		return
 	var gains: Dictionary = reglages["butin"]
 	# Différé : le message vient après ceux de la progression.
 	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)

@@ -255,6 +255,7 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 	await get_tree().physics_frame
 	if not is_in_group(ESSAI):
 		return
+	cethiel.sans_recompense = true  # personne ne l'a vaincue : ni argent, ni objet, ni niveau, ni quête
 	cethiel.personnage.definir_pv(0)
 	cethiel._mourir()
 	for i in 10:
@@ -1146,6 +1147,7 @@ func fin_de_charge() -> void:
 		attaques._jouer_son("dragon_impact", cethiel.global_position)
 		ouvrir_la_roche(float(reglages["rage"]["ouvre_s"]), "charge rageuse")
 		_sonner(float(reglages["rage"]["sonne_s"]))
+		coups.se_blesser("cethiel", float(reglages["rage"]["blesse_part"]), "charge rageuse")
 		_briser_le_rocher()
 	elif _choc:
 		_choc = false

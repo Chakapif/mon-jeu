@@ -68,6 +68,8 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 	if ennemi != null and ennemi.get("retenir_mort") == true:
 		return  # mort en sursis : rien n'est donné avant achever()
 	_ennemis_comptes[id_ennemi] = true
+	if ennemi != null and ennemi.get("sans_recompense") == true:
+		return
 	_personnage.gagner_niveaux(niveaux)
 	# Un squelette donne un niveau entier : la part en plus se compte sur le suivant.
 	var en_plus: float = ennemi.gain_en_plus if ennemi != null and "gain_en_plus" in ennemi else 0.0

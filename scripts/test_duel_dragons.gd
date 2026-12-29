@@ -22,7 +22,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -1501,6 +1501,37 @@ func _archer_au_lac() -> void:
 
 func _milieu_du_lac() -> Vector3:
 	return Vector3(100.0, -3.0, -105.0)
+
+
+## /dragons ne donne rien : le héros est le même avant et après, quel que soit le moment.
+func _sans_cadeau() -> void:
+	for ou: String in ["vol", "montee", "2", "3"]:
+		await _ouvrir()
+		_evenement.reprise_imposee = false
+		var avant := _avoirs()
+		Commandes.executer("/dragons " + ou)
+		await _images(240)
+		var apres := _avoirs()
+		_verifier(avant == apres, "/dragons %s : ni argent, ni objet, ni niveau, ni quête%s" % [ou, "" if avant == apres else " : %s puis %s" % [avant, apres]])
+	# La vraie mort de Vorndrak, elle, paie.
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	Commandes.executer("/dragons vol")
+	await _images(120)
+	_retrouver()
+	var pieces: int = root.get_node("Joueur").inventaire.pieces
+	var cible: Node3D = _duel.combat.cible
+	cible.plancher = 0
+	cible.subir_degats(cible.personnage.obtenir_pv())
+	await _images(60 * 12)
+	_verifier(root.get_node("Joueur").inventaire.pieces > pieces, "Vorndrak vaincu : sa récompense arrive")
+
+
+# Ce que le héros possède, sans sa vie ni sa place.
+func _avoirs() -> Dictionary:
+	var joueur := root.get_node("Joueur")
+	return {"sac": joueur.inventaire.vers_dictionnaire(), "niveau": _personnage().obtenir_niveau(),
+		"experience": _personnage().obtenir_experience(), "quetes": str(joueur.quetes.vers_dictionnaire()) if joueur.quetes.has_method("vers_dictionnaire") else ""}
 
 
 ## Cethiel seule charge de rage : contre un rocher, contre la rive, dans le vide.
