@@ -9,6 +9,7 @@ extends Node3D
 
 const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
+const Rayon := preload("res://scripts/effets_dragons/rayon.gd")
 const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const SOLS := [
 	preload("res://scripts/effets_dragons/terre.gdshader"),
@@ -60,6 +61,10 @@ func _echantillons() -> void:
 	}
 	for shader: Shader in formes:
 		Nuees.nuee(self, shader, formes[shader], grains, {"temps": 0.5})
+	var rayon := Rayon.new()
+	add_child(rayon)
+	rayon.allumer({"bouche_m": 0.1, "bout_m": 0.2}, {})
+	rayon.tendre(Vector3.ZERO, Vector3(0.3, 0, 0), 0.5)
 	var tuile := PackedFloat32Array([0, 0.2, 0, 0.2, 0, 0, 0, 0, 0, 0, 0.2, 0.2, 0, 0, 0, 0])
 	Nuees.nuee(self, SILLON, QuadMesh.new(), tuile, {"part": 0.5, "terre": Nuees.TERRE, "herbe": Nuees.TERRE})
 	var pieces := SolBrise.decouper([PackedVector3Array([Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(0.3, 0, 0.3)])], 1.0)

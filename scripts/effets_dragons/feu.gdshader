@@ -12,6 +12,7 @@ uniform float energie = 1.35;
 uniform float image_0 = 3.0;   // de quelle image à quelle image
 uniform float image_1 = 17.0;
 uniform float etire = 0.0;     // un jet : chaque bouffée s'allonge dans le sens de sa course, d'autant plus qu'elle va vite
+uniform float clair = 0.0;     // 1 : sa suie ne couvre rien, on ne voit que ce qui brûle (autour d'un rayon)
 uniform float pres_m = 5.0;    // plus près de la caméra que cela, il s'efface
 
 varying float vie;
@@ -48,7 +49,7 @@ void fragment() {
 	float vif = max(t.r, max(t.g, t.b));
 	vec3 couleur = mix(teinte * vif * 1.25, coeur * 1.3, smoothstep(0.7, 1.0, t.g));
 	vec3 feu = mix(t.rgb, couleur, teinter) + teinte * 0.05 * (1.0 - vif);
-	float a = t.a * voile * (1.0 - smoothstep(0.72, 1.0, vie));
+	float a = t.a * voile * (1.0 - smoothstep(0.72, 1.0, vie)) * mix(1.0, smoothstep(0.12, 0.6, vif), clair);
 	ALBEDO = feu * mix(0.7, energie, smoothstep(0.15, 0.6, vif)) * a;
 	ALPHA = a * mix(0.72, 0.6, smoothstep(0.4, 0.95, vif));
 }
