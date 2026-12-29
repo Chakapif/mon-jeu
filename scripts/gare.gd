@@ -189,16 +189,17 @@ func _poser_le_quai(fiche: Dictionary) -> void:
 	quai.position = Vector3(place.get_center().x, 0.0, place.get_center().y)
 	quai.rotation.y = -PI / 2.0 if par_l_est else 0.0
 	add_child(quai)
-	var pierre := Tunnel.matiere(Tunnel.PIERRE)
 	var dalle := Vector3(large, _haut + 1.0, long)
 	var milieu := Vector3(0.0, (_haut - 1.0) / 2.0, 0.0)
-	Tunnel.boite(quai, dalle, milieu, pierre)
+	if fiche.has("modele"):
+		# Un modèle à ces mesures, déjà tourné comme sur la carte : il ne fait que se voir.
+		var modele: Node3D = load(fiche["modele"]).instantiate()
+		modele.position = quai.position
+		add_child(modele)
+	else:
+		_dessiner_le_quai(quai, dalle, milieu)
 	_collision(quai, dalle, Transform3D(Basis.IDENTITY, milieu))
-	# Des marches à voir, une pente à monter : un CharacterBody3D ne grimpe pas une marche.
-	for i in MARCHES:
-		var haut := _haut * (i + 1) / (MARCHES + 1.0)
-		Tunnel.boite(quai, Vector3(large, haut + 1.0, PROFONDEUR_MARCHE),
-			Vector3(0.0, (haut - 1.0) / 2.0, -long / 2.0 - PROFONDEUR_MARCHE * (MARCHES - i - 0.5)), pierre)
+	# Une pente pour monter : un CharacterBody3D ne grimpe pas une marche.
 	var montee := Vector3(0.0, _haut, PROFONDEUR_MARCHE * MARCHES)
 	var pente := Transform3D(Basis.looking_at(montee), Vector3(0.0, 0.0, -long / 2.0 - montee.z) + montee / 2.0)
 	pente.origin -= pente.basis.y * 0.25
@@ -208,6 +209,17 @@ func _poser_le_quai(fiche: Dictionary) -> void:
 	add_child(objets)
 	for objet: Dictionary in reglages["decor"]:
 		_meubler(objets, objet)
+
+
+# Le quai le plus simple : des blocs de pierre.
+func _dessiner_le_quai(quai: Node3D, dalle: Vector3, milieu: Vector3) -> void:
+	var pierre := Tunnel.matiere(Tunnel.PIERRE)
+	Tunnel.boite(quai, dalle, milieu, pierre)
+	# Des marches à voir (la pente à monter est dans _poser_le_quai).
+	for i in MARCHES:
+		var haut := _haut * (i + 1) / (MARCHES + 1.0)
+		Tunnel.boite(quai, Vector3(dalle.x, haut + 1.0, PROFONDEUR_MARCHE),
+			Vector3(0.0, (haut - 1.0) / 2.0, -dalle.z / 2.0 - PROFONDEUR_MARCHE * (MARCHES - i - 0.5)), pierre)
 
 
 # Un objet du quai (gare.json, « decor ») : son modèle, ce qui arrête le héros, sa lumière.
@@ -226,7 +238,9 @@ func _meubler(quai: Node3D, fiche: Dictionary) -> void:
 	quai.add_child(support)
 	support.position = ou
 	support.rotation.y = deg_to_rad(float(fiche.get("cap_deg", 0.0)))
-	if fiche.get("solide", true):
+	for bute: Array in fiche.get("butees", []):
+		_collision(quai, Vector3(bute[3], bute[4], bute[5]), support.transform * Transform3D(Basis.IDENTITY, Vector3(bute[0], bute[1], bute[2])))
+	if fiche.get("solide", not fiche.has("butees")):
 		_collision(quai, boite.size, support.transform * Transform3D(Basis.IDENTITY, boite.get_center()))
 	if fiche.has("lumiere"):
 		var place: Array = fiche["lumiere"]
