@@ -739,7 +739,7 @@ func _renvoyer() -> void:
 # n'y peuvent rien, mais ce qui protège de tout (mise en scène, /immortel) protège.
 func _foudroyer() -> void:
 	var ici := _joueur.global_position
-	EffetsSorts.eclair(_joueur.get_parent(), ici + Vector3.UP * 25.0, ici)
+	EffetsSorts.foudre_du_ciel(_joueur.get_parent(), ici, _joueur)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("foudre", ici)

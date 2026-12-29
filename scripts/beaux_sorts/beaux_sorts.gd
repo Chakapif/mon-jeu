@@ -272,9 +272,10 @@ func _poser_la_suite() -> void:
 
 
 ## Un seul éclair, ramifié, tiré au sort à chaque coup (extension ArcFlux).
+## [param fiche] : sa taille, dans "foudre" de beaux_sorts.json.
 func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
-		cible: Node3D = null) -> void:
-	var r: Dictionary = reglages["foudre"]["coup"]
+		cible: Node3D = null, fiche := "coup") -> void:
+	var r: Dictionary = reglages["foudre"][fiche]
 	var racine := racine_effet(monde, "BelEclair", arrivee, r["marque_s"])
 	var longueur := depart.distance_to(arrivee)
 	var arc := Eclair.new()
@@ -310,6 +311,25 @@ func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
 	marquer(racine, monde, arrivee, r["marque"], "marque_foudre", "foudre", camp,
 		{"rayon_marque": r["marque"], "duree_marque": r["marque_s"], "noirceur": 0.85,
 		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2}, false)
+
+
+## La foudre tombe du ciel sur [param cible] : un gros éclair, et un éclat bref à l'écran.
+func foudroyer(monde: Node3D, ici: Vector3, cible: Node3D) -> void:
+	var r: Dictionary = reglages["foudre"]["ciel"]
+	frapper(monde, ici + Vector3.UP * float(r["hauteur"]), ici, "joueur", cible, "ciel")
+	var calque := CanvasLayer.new()
+	calque.name = "EclatDeFoudre"
+	calque.add_to_group(GROUPE_EFFETS)
+	var voile := ColorRect.new()
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile.color = Color(couleur("foudre", "joueur", "lumiere"), float(r["voile"]))
+	calque.add_child(voile)
+	monde.add_child(calque)
+	var t := voile.create_tween()  # un seul éclat, qui retombe : rien ne clignote
+	t.tween_property(voile, "color:a", 0.0, float(r["voile_s"])).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	t.tween_callback(calque.queue_free)
+	noter("foudre du ciel : éclair de %d m sur %s" % [int(r["hauteur"]), cible.name])
 
 
 ## Fin de course d'un tir sans zone : petit, et sans trace au sol.

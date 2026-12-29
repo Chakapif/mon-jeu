@@ -56,6 +56,7 @@ func _lancer() -> void:
 	await _tester_zone_exacte()
 	await _tester_mur()
 	await _tester_foudre()
+	await _tester_foudre_du_ciel()
 	await _tester_camps()
 	await _tester_lumieres()
 	_tester_journal()
@@ -346,6 +347,31 @@ func _tester_foudre() -> void:
 		_verifier(not lampe.is_empty() and remontees == 0, "coup %d : un seul éclat de lumière" % (essai + 1))
 	_verifier(traces[0] != traces[1], "deux coups, deux tracés différents")
 	await _tester_eclair_hors_du_sol()
+
+
+# Celle qui tue sur les îles fermées (vol_plane.gd) : visible, sans éblouir ni clignoter.
+func _tester_foudre_du_ciel() -> void:
+	await _pret()
+	var ici := _joueur.global_position
+	load("res://scripts/effets_sorts.gd").foudre_du_ciel(_scene, ici, _joueur)
+	var eclair := _dernier("BelEclair")
+	var calque := _scene.get_node_or_null("EclatDeFoudre")
+	_verifier(eclair != null and calque != null, "foudre du ciel : un éclair et un éclat à l'écran")
+	if eclair == null or calque == null:
+		return
+	var arc: ArcfluxBolt3D = eclair.get_children().filter(func(n) -> bool: return n is ArcfluxBolt3D)[0]
+	_verifier(arc.width > 0.9 and arc._from.y - arc._to.y > 40.0, "foudre du ciel : large de %.1f m, tombée de %d m" % [arc.width, arc._from.y - arc._to.y])
+	var voile: ColorRect = calque.get_child(0)
+	var depart := voile.color.a
+	var avant := depart
+	var remontees := 0
+	var duree := 0.0
+	while is_instance_valid(voile) and duree < 2.0:
+		remontees += int(voile.color.a > avant + 0.001)
+		avant = voile.color.a
+		await process_frame
+		duree += root.get_process_delta_time()
+	_verifier(depart <= 0.5 and remontees == 0 and duree < 0.35, "foudre du ciel : un seul éclat, voilé à %d %%, parti en %.2f s" % [depart * 100.0, duree])
 
 
 # Lancé à hauteur de main, le tracé brut de l'extension passe sous l'herbe.
