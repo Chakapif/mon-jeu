@@ -32,6 +32,21 @@ Monde.lieu("temoin", "portail")                  # la fiche du lieu
 Tout se construit sous le nœud donné et dans son repère : le même monde marche à l'origine comme
 à 1 600 m de haut. Aucun chemin absolu, aucune scène courante.
 
+## Lire ses données selon le monde
+
+Un système qui lit ses places ou ses mesures dans un fichier peut suivre la carte ouverte sans la
+connaître. Sur les anciennes cartes, ces quatre appels rendent ce qu'on leur donne.
+
+```gdscript
+Monde.donnees("res://scripts/bdd/data/ambiance.json")       # plus les différences du monde
+Monde.fichier("res://scripts/bdd/data/postes_ennemis.json") # la liste du monde, s'il en a une
+Monde.ici(point)                                            # une place de la carte d'essai, traduite
+Monde.etendue(sinon)                                        # le carré couvert (x, z)
+```
+
+Le fichier du monde porte le même nom, dans `mondes/<nom>/`. `Monde.ouvert` est posé par la carte
+quand elle s'ouvre : ces appels se font donc dans `_ready` ou un `@onready`, pas plus tôt.
+
 ## monde.json
 
 - `terrain` : `centre` [x, z], `cote_m`, `pas_m`, `niveau_eau` (absent : pas d'eau), `murs`
@@ -62,7 +77,8 @@ Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
   `lieux_portail`, `lieux_camp`…
 - `systeme` : le lieu n'existe que si ce système est allumé.
 - `groupe` : un morceau de la carte d'essai, déplacé d'un bloc. `ancre` [x, z] est son ancien
-  centre, `emprise` [x1, z1, x2, z2] ce qu'il emporte (sinon, le cercle `rayon_m`).
+  centre, `emprise` [x1, z1, x2, z2] ce qu'il emporte (sinon, le cercle `rayon_m`). Il se pose sur
+  son nouveau sol ; `y` impose la hauteur ajoutée, `sol` à `eau` n'en ajoute aucune.
   `Monde.ici(point)` traduit une ancienne place vers la nouvelle.
 
 `scripts/test_monde.gd` contrôle tous les mondes du dossier.

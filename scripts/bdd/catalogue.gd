@@ -265,6 +265,8 @@ static func _lister_une_couche(couche: String) -> Array:
 					resultat.append({"fichier": fichier, "cle": cle})
 		elif lu is Array:
 			for difference in lu:
+				if not difference.has("id"):  # des places (Monde.fichier) : pas des réglages
+					continue
 				if _reservee_ailleurs(fichier.get_basename(), difference["id"], couche):
 					continue
 				for champ in difference:

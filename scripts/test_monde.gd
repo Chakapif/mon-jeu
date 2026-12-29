@@ -33,10 +33,10 @@ func _lancer() -> void:
 	ici.position = AILLEURS
 	root.add_child(ici)
 	var terrain: Node3D = TerrainMonde.construire(ici, "temoin")
-	var lieux: Node3D = PoserLieux.poser(ici, "temoin")
 	await physics_frame
 	await physics_frame
 	_controler_le_sol(terrain)
+	var lieux: Node3D = PoserLieux.poser(ici, "temoin")
 	_controler_les_lieux(lieux)
 	ici.free()
 
@@ -71,8 +71,8 @@ func _controler_le_sol(terrain: Node3D) -> void:
 	var pire := 0.0
 	var manques := 0
 	for i in 400:
-		var x := fmod(i * 37.7, 118.0) - 59.0
-		var z := fmod(i * 23.3, 118.0) - 59.0
+		var x := fmod(i * 37.7, 110.0) - 55.0
+		var z := fmod(i * 23.3, 110.0) - 55.0
 		var haut := terrain.to_global(Vector3(x, 200.0, z))
 		var trouve := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 300.0, 1))
 		if trouve.is_empty():

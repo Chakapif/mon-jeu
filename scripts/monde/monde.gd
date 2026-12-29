@@ -95,8 +95,19 @@ static func ici(point: Vector3) -> Vector3:
 static func ecart(nom: String, ancien: Vector2) -> Vector3:
 	for l: Dictionary in lieux(nom):
 		if l["genre"] == "groupe" and _dans_l_emprise(l, ancien):
-			return Vector3(l["x"] - l["ancre"][0], l.get("y", 0.0), l["z"] - l["ancre"][1])
+			return ecart_du_groupe(nom, l)
 	return Vector3.ZERO
+
+
+## Le déplacement d'un groupe. En hauteur : « y », sinon celle de son nouveau sol (l'ancien
+## est à zéro à peu près partout) ; rien s'il reste où il était, ou s'il est sur l'eau.
+static func ecart_du_groupe(nom: String, l: Dictionary) -> Vector3:
+	var d := Vector3(l["x"] - l["ancre"][0], 0.0, l["z"] - l["ancre"][1])
+	if l.has("y"):
+		d.y = l["y"]
+	elif d != Vector3.ZERO and l.get("sol", "suivre") != "eau":
+		d.y = hauteur(nom, l["x"], l["z"])
+	return d
 
 
 static func _dans_l_emprise(l: Dictionary, ancien: Vector2) -> bool:
@@ -176,6 +187,41 @@ static func image(nom: String, fichier: String) -> Image:
 		push_error("monde.gd : %s ne se lit pas (erreur %d)" % [chemin, erreur])
 		return null
 	return lue
+
+
+## Pour un système qui lit ses données sans passer par le Catalogue : celles de
+## [param chemin], plus les différences du monde ouvert (même nom de fichier, dans son dossier).
+static func donnees(chemin: String) -> Dictionary:
+	var communes = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+	if not communes is Dictionary:
+		return {}
+	var ici := DONNEES + ouvert + "/" + chemin.get_file()
+	if ouvert != "" and FileAccess.file_exists(ici):
+		_ajouter(communes, _lire(ouvert, chemin.get_file(), {}))
+	return communes
+
+
+## Le fichier du monde ouvert qui remplace [param chemin] en entier (une liste de places),
+## ou [param chemin] s'il n'en a pas.
+static func fichier(chemin: String) -> String:
+	var ici := DONNEES + ouvert + "/" + chemin.get_file()
+	return ici if ouvert != "" and FileAccess.file_exists(ici) else chemin
+
+
+## Le carré que couvre la carte ouverte (x, z) ; [param sinon] sur les anciennes cartes.
+static func etendue(sinon: Rect2) -> Rect2:
+	if ouvert == "":
+		return sinon
+	var r := relief(ouvert)
+	return Rect2(r.coin, Vector2.ONE * r.largeur())
+
+
+static func _ajouter(sous: Dictionary, dessus: Dictionary) -> void:
+	for cle in dessus:
+		if sous.get(cle) is Dictionary and dessus[cle] is Dictionary:
+			_ajouter(sous[cle], dessus[cle])
+		else:
+			sous[cle] = dessus[cle]
 
 
 ## Pour les tests, et après un changement de fichier.
