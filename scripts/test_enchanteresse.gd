@@ -278,9 +278,10 @@ func _tester_sans_les_caracteristiques() -> void:
 # --- Les pouvoirs ---------------------------------------------------------------------
 
 # La carte n'en a pas toujours assez de vivants : les autres sont ajoutés, figés comme eux.
+# Sans les archers juchés sur l'éléphant : rien ne les repousse ni ne les ralentit là-haut.
 func _squelettes(nombre: int) -> Array:
 	var trouves := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.est_vivant() and str(e.get("id_pnj")).begins_with("squelette_")).slice(0, nombre)
+		return e.est_vivant() and str(e.get("id_pnj")).begins_with("squelette_") and e.repoussable()).slice(0, nombre)
 	while trouves.size() < nombre:
 		var neuf: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		neuf.id_pnj = "squelette_guerrier"
@@ -348,7 +349,8 @@ func _tester_les_pouvoirs() -> void:
 func _mesurer_sur_un_boss() -> void:
 	print("-- Mesure : une minute contre un boss --")
 	var boss: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.has_method("repoussable") and not e.repoussable() and e.get("personnage") != null and e.est_vivant())[0]
+		return e.has_method("repoussable") and not e.repoussable() and e.get("personnage") != null and e.est_vivant()
+			and not str(e.get("id_pnj")).begins_with("squelette_"))[0]
 	var voisins := _squelettes(2)
 	for un: Node3D in _squelettes(9):
 		un.global_position = Vector3(-200.0, 0.0, 200.0)
