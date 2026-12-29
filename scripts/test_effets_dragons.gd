@@ -217,6 +217,13 @@ func _breche() -> void:
 			bougees += 0 if avant.has(pied) else 1
 		_verifier(bougees == 0 and apres.size() > 0 and apres.size() < avant.size(),
 			"brèche %s : %d flammes sur %d, %d ont bougé" % [breche[0], apres.size(), avant.size(), bougees])
+	# À plusieurs, chacun fume moins ; le dernier qui brûle retrouve toute sa fumée.
+	var seul := float(EffetsDragons.reglages()["attaques"]["mur"]["fumee_opacite"])
+	var dernier: Node3D = murs[7][0].allure
+	var ensemble: float = dernier._fumee_voulue
+	for k in 7:
+		murs[k][0].allure.retirer()
+	_verifier(ensemble < seul * 0.5 and is_equal_approx(dernier._fumee_voulue, seul), "fumée d'un mur : %.2f à huit, %.2f seul" % [ensemble, dernier._fumee_voulue])
 	for mur: Array in murs:
 		mur[0].queue_free()
 	await _images(2)
