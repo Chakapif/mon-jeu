@@ -45,8 +45,9 @@ var coin_max := -Vector2.INF
 var sorties_min := 99
 var sans_sortie := 0.0
 var sans_sortie_quand := []   # le moment, ce qui menaçait alors, et la part fermée
-var ferme_max := 0.0          # part du terrain fermée par le feu, au plus
+var ferme_max := 0.0          # part du terrain fermée par le feu qui brûle, au plus
 var trop_ferme := 0.0         # secondes au-dessus de la limite « brule_max », en tout
+var annonce_max := 0.0        # la même part, avec un mur seulement annoncé : on y passe encore
 
 var _regard := 0.0
 var _calme_de_suite := 0.0
@@ -86,6 +87,7 @@ func commencer() -> void:
 	sans_sortie_quand.clear()
 	ferme_max = 0.0
 	trop_ferme = 0.0
+	annonce_max = 0.0
 	_debut = _temps
 	_regard = 0.0
 	_calme_de_suite = 0.0
@@ -111,7 +113,7 @@ func regarder(delta: float) -> void:
 	feux_max = maxi(feux_max, allumes)
 	feux_somme += allumes * delta
 	_mesurer_le_calme(zones.size() + annonces, delta)
-	_mesurer_l_espace(delta)
+	_mesurer_l_espace(delta, annonces > 0)
 	_regard += delta
 	if _regard >= 0.5:
 		var libres := _sorties_en_vue()
@@ -147,7 +149,7 @@ func _mesurer_le_calme(menaces: int, delta: float) -> void:
 	frappe_max = maxf(frappe_max, _frappe_de_suite)
 
 
-func _mesurer_l_espace(delta: float) -> void:
+func _mesurer_l_espace(delta: float, un_mur_annonce: bool) -> void:
 	var ici: Vector3 = _duel.joueur.global_position
 	if _avant != Vector3.INF:
 		_pas += Vector2(ici.x - _avant.x, ici.z - _avant.z).length()
@@ -155,8 +157,11 @@ func _mesurer_l_espace(delta: float) -> void:
 	coin_min = coin_min.min(Vector2(ici.x, ici.z))
 	coin_max = coin_max.max(Vector2(ici.x, ici.z))
 	var ferme: float = _duel.espace.part_brulee()
-	ferme_max = maxf(ferme_max, ferme)
-	trop_ferme += delta if ferme > float(_duel.reglages["fermer"]["brule_max"]) else 0.0
+	if un_mur_annonce:
+		annonce_max = maxf(annonce_max, ferme)
+	else:
+		ferme_max = maxf(ferme_max, ferme)
+		trop_ferme += delta if ferme > float(_duel.reglages["fermer"]["brule_max"]) else 0.0
 	_depuis_releve += delta
 	if _depuis_releve >= 5.0:
 		_depuis_releve -= 5.0
