@@ -8,8 +8,11 @@ extends Node3D
 ##    « a_l_ecart » du départ et du château ; 0 = jamais. Aucune pendant une vague
 ##    ou un combat de boss.
 ##  - /meteorite : une tout de suite, à quelques pas ; /meteorite ici : sur soi.
-##  - pour un autre système : nœud du groupe "meteorites", faire_tomber(point).
+##  - /infernal : une météorite d'où sort un infernal (infernal.gd).
+##  - pour un autre système : nœud du groupe "meteorites", faire_tomber(point) ou
+##    faire_venir(point, creer). Dans une vague : « renforts_vague » (vagues.json).
 
+const Apparition := preload("res://scripts/apparition.gd")
 const Meteorite := preload("res://scripts/meteorite.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
@@ -30,6 +33,8 @@ func _ready() -> void:
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("meteorite",
 				"fait tomber une météorite près de toi (ici : sur toi)", commande)
+		(load(Commandes) as GDScript).ajouter("infernal",
+				"fait tomber une météorite d'où sort un infernal", appeler_un_infernal.unbind(1))
 	_attente = float(_reglage("toutes_les_s"))
 	set_physics_process(_attente > 0.0)
 
@@ -37,6 +42,30 @@ func _ready() -> void:
 ## Une météorite sur ce point du sol. Renvoie la chute (meteorite.gd).
 func faire_tomber(centre: Vector3, options := {}) -> Node3D:
 	return Meteorite.lancer(self, centre, options)
+
+
+## Une météorite d'où sort un ennemi : [param creer] reçoit le milieu du cratère, y
+## pose l'ennemi et le rend.
+func faire_venir(centre: Vector3, creer: Callable, options := {}) -> Node3D:
+	var chute := faire_tomber(centre, options)
+	chute.tombee.connect(func(_touches: Array) -> void:
+		var ennemi: Node3D = creer.call(chute.global_position)
+		if ennemi.has_method("sortir"):
+			ennemi.sortir())
+	return chute
+
+
+## Un point autour du [param rang]-ième des endroits donnés par une carte
+## ([{x, z, rayon}], à tour de rôle) ; null sans aucun sol.
+func point_parmi(ou: Array, rang: int) -> Variant:
+	var endroit: Dictionary = ou[rang % ou.size()]
+	var haut := Vector3(endroit["x"], 200.0, endroit["z"])
+	var sol := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			haut, haut + Vector3.DOWN * 400.0, Calques.DECOR))
+	if sol.is_empty():
+		return null
+	var libre = point_libre(sol["position"], 0.0, float(endroit.get("rayon", 0.0)))
+	return libre if libre != null else sol["position"]
 
 
 ## Un point de sol dégagé, entre deux distances de [param autour] ; null si rien.
@@ -84,12 +113,35 @@ func commande(arguments: PackedStringArray) -> String:
 	if joueur == null:
 		return "Personne sur la carte."
 	var ici := not arguments.is_empty() and arguments[0].to_lower() == "ici"
-	var point = sol_degage(joueur.global_position) if ici else _pres_de(joueur)
+	var point = sol_degage(joueur.global_position) if ici else point_pres_de(joueur)
 	if point == null:
 		get_node("/root/Debug").noter("météorites", "demandée, mais aucun sol dégagé autour du joueur")
 		return "Pas de place pour une météorite : va sur un terrain dégagé."
 	faire_tomber(point)
 	return "Une météorite tombe !"
+
+
+## Réponse à /infernal.
+func appeler_un_infernal() -> String:
+	var joueur := _un_joueur()
+	var point: Variant = point_pres_de(joueur) if joueur != null else null
+	if point == null:
+		get_node("/root/Debug").noter("infernal", "demandé, mais aucun sol dégagé autour du joueur")
+		return "Pas de place pour une météorite : va sur un terrain dégagé."
+	faire_venir(point, _poser_un_infernal)
+	return "Une météorite tombe, un infernal en sort !"
+
+
+# Hors des vagues : il ne revient pas, et son corps s'en va tout seul.
+func _poser_un_infernal(lieu: Vector3) -> Node3D:
+	var infernal := Apparition.creer("infernal")
+	infernal.position = lieu
+	infernal.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	infernal.set_meta("origine", "/infernal")
+	add_sibling(infernal)
+	infernal.mort.connect(func() -> void:
+		get_tree().create_timer(infernal.duree_cadavre, false).timeout.connect(infernal.queue_free))
+	return infernal
 
 
 func _physics_process(delta: float) -> void:
@@ -100,12 +152,13 @@ func _physics_process(delta: float) -> void:
 	var joueur := _un_joueur()
 	if joueur == null or not a_l_ecart(joueur.global_position) or _combat_en_cours():
 		return
-	var point = _pres_de(joueur)
+	var point = point_pres_de(joueur)
 	if point != null and a_l_ecart(point):
 		faire_tomber(point)
 
 
-func _pres_de(joueur: Node3D) -> Variant:
+## Un endroit à quelques pas de lui, null s'il n'y en a pas.
+func point_pres_de(joueur: Node3D) -> Variant:
 	return point_libre(joueur.global_position, float(_reglage("distance_min_m")), float(_reglage("distance_max_m")))
 
 

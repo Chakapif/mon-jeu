@@ -1,0 +1,71 @@
+extends "res://scripts/test_vagues_chateau.gd"
+## =============================================================================
+## test_geants_par_nom.gd — L'infernal et l'éléphant appelés par leur nom
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_geants_par_nom.gd
+## Toute carte peut les faire venir depuis ses données, sans allumer aucun système :
+## apparition.gd les crée comme un squelette. Ici, dans un paquet de l'attaque du
+## château (Jeanzantest), dont la vague 1 est changée en mémoire. Code 1 si échec.
+
+const Apparition := preload("res://scripts/apparition.gd")
+const NOMS := ["infernal", "elephant_guerre"]
+const SYSTEMES := ["meteorites", "elephants_guerre", "vagues_solides"]
+
+
+func _lancer() -> void:
+	print("=== Les géants par leur nom ===")
+	for carte: String in ["jeu", "jeanzantest"]:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		_verifier(SYSTEMES.all(func(s: String) -> bool: return not Catalogue.systeme_actif(s)), "%s : leurs systèmes sont éteints" % carte)
+		for id: String in NOMS:
+			var geant := Apparition.creer(id)
+			_verifier(geant.scene_file_path == Catalogue.obtenir_pnj(id)["scene"], "%s : « %s » se crée quand même" % [carte, id])
+			geant.free()
+	await _ouvrir_la_carte()
+	_verifier(get_nodes_in_group("ennemis").all(func(e: Node) -> bool: return e.id_pnj not in NOMS)
+		and get_first_node_in_group("meteorites") == null, "Jeanzantest : aucun n'y vient tout seul")
+	for id: String in NOMS:
+		await _dans_un_paquet(id)
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+# La seule chose à écrire : son nom dans un paquet d'assauts.json.
+func _dans_un_paquet(id: String) -> void:
+	print("-- \"ennemis\": {\"squelette_guerrier\": 2, \"%s\": 1} --" % id)
+	Assaut.reglages()["vagues"]["1"] = [{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 2, id: 1}}]
+	_poser(LOIN)
+	await _lancer_la(1)
+	var geant: CharacterBody3D = null
+	for i in 80:
+		await _secondes(0.25)
+		for ennemi in _vagues.ennemis_vivants():
+			if ennemi.id_pnj == id:
+				geant = ennemi
+	_verifier(geant != null, "il vient avec les squelettes, sur leur route")
+	if geant == null:
+		_vagues.commande(PackedStringArray(["stop"]))
+		return
+	var loin: float = geant.marche.restant()
+	var sauts := 0
+	var avant := geant.global_position
+	var secondes := 0.0
+	while secondes < 90.0 and not geant.marche.dedans():
+		_joueur.assaut.vie = 1.0
+		await _secondes(0.25)
+		secondes += 0.25
+		if geant.global_position.distance_to(avant) > 4.0:
+			sauts += 1
+			print("  dégagé par la vague : de %s à %s" % [avant.round(), geant.global_position.round()])
+		avant = geant.global_position
+	_verifier(geant.marche.restant() < loin * 0.5, "il marche vers le château : %.0f m à faire, puis %.0f, en %.0f s, %d saut(s)" % [
+		loin, geant.marche.restant(), secondes, sauts])
+	_poser(geant.global_position + Vector3(-9.0, 0.5, 0.0))
+	geant.subir_degats(1)
+	await _secondes(1.0)
+	_verifier(geant.etat != geant.Etat.MARCHE, "frappé, il se bat contre le héros")
+	_poser(LOIN)
+	_joueur.assaut.vie = 1.0
+	await _vider_la_vague()
+	_verifier(not _vagues.en_cours(), "lui mort, la vague est repoussée")
+	await _secondes(1.0)
