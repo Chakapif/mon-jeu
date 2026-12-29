@@ -5,7 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Approcher d'un groupe de squelettes, ou écrire /vague 5 dans le terminal (Entrée). F1 pour l'éteindre et comparer avec les anciens.",
-	"trace": "\\[ennemi\\] apparu : squelette_",
+	"trace": "(-> squelette_\\w+#|squelette_\\w+#\\d+ -> joueur)",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 323,
