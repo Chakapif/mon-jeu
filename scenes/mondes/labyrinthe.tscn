@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/labyrinthe.gd" id="1_laby"]
+
+[node name="Labyrinthe" type="Node3D"]
+script = ExtResource("1_laby")
+
+[node name="Arrivee" type="Marker3D" parent="."]
+
+[node name="Retour" type="Marker3D" parent="."]
+
+[node name="Parvis" type="Marker3D" parent="."]
+
+[node name="Boss" type="Marker3D" parent="."]
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.9563, 0.1549, -0.2479, 0.0000, 0.8480, 0.5299, 0.2924, 0.5068, -0.8110, 0, 40, 0)
+light_color = Color(1, 0.8, 0.58, 1)
+light_energy = 2.2
+light_specular = 0.6
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_mode = 0
+directional_shadow_pancake_size = 40.0
+directional_shadow_max_distance = 70.0
