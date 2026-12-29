@@ -48,6 +48,8 @@ extends Node
 ## chaque capacité à l'arme et aux cartes, et change les dégâts faits et reçus.
 ## Ceux de l'arbre de talents (« charge », « teleportation », « bulle », « soin ») sont
 ## dans sorts_talents.gd, posé ici quand le système « arbre_talents » l'est.
+## Ce qu'une classe choisie a de spécial est dans son script à elle (classe_jouable.gd),
+## posé ici quand le système « classes_jouables » est allumé.
 ##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
@@ -96,9 +98,10 @@ const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
+const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "volte"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
 const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
@@ -155,6 +158,8 @@ var derniere_attaque := ""
 var pouvoirs: Node
 ## Les sorts de l'arbre de talents, ou null si le système est éteint.
 var sorts_talents: Node
+## Ce que fait la classe choisie (classe_jouable.gd), ou null pour le héros d'avant.
+var classe: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
 var _dos_a_la_cible := false     # il fuit celui qu'il vise
@@ -189,6 +194,10 @@ func _ready() -> void:
 		sorts_talents = SortsTalents.new()
 		sorts_talents.name = "SortsTalents"
 		add_child(sorts_talents)
+	if ClassesJouables.actif():
+		ClassesJouables.declarer_la_commande()
+		get_node("/root/Joueur").personnage.classe_change.connect(_poser_la_classe.unbind(1))
+		_poser_la_classe()
 	if RegleDegats.active():
 		RegleDegats.declarer_la_commande()
 	if CombatsDynamiques.actifs():
@@ -197,6 +206,20 @@ func _ready() -> void:
 		add_child(_touches)
 	if RegleDegats.zone_touche_1() > 0.0:
 		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
+
+
+func _poser_la_classe() -> void:
+	interrompre()
+	if classe != null:
+		classe.queue_free()
+		classe = null
+	var fiche := ClassesJouables.fiche(get_node("/root/Joueur").personnage.classe_jouee)
+	get_node("/root/Debug").noter("classe", "jouée : " + fiche.get("nom", "héros d'avant"))
+	if fiche.is_empty():
+		return
+	classe = (load(fiche["composant"]) as GDScript).new()
+	classe.fiche = fiche
+	add_child(classe)
 
 
 func _preparer_animation() -> void:
@@ -232,6 +255,8 @@ func lancer_case(index: int) -> bool:
 ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
 ## est refusée.
 func lancer(id: String) -> bool:
+	if classe != null:
+		id = classe.traduire(id)
 	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
 	# de la case : changer d'arme ne la remet pas à zéro.
 	var joueur := get_node("/root/Joueur")
@@ -255,7 +280,8 @@ func lancer(id: String) -> bool:
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
 	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS \
-		or sorts_talents != null and sorts_talents.urgent(capacite)
+		or sorts_talents != null and sorts_talents.urgent(capacite) \
+		or capacite.get("effet", "") == "volte"
 	if bouclier_leve() and not deplace:
 		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
 	if urgent and en_action() and recharge_restante(id) == 0.0 and stats.mana_courante < capacite["cout_mana"]:
@@ -279,6 +305,8 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "incantation en cours" if incante() else "geste en cours")
 	var empeche: String = pouvoirs.refus(capacite) if pouvoirs != null \
 		else sorts_talents.refus(capacite) if sorts_talents != null else ""
+	if empeche == "" and classe != null:
+		empeche = classe.refus(capacite)
 	if empeche != "":
 		_joueur.get_node("Ciblage").message(empeche)
 		capacite_refusee.emit(capacite)
@@ -411,6 +439,8 @@ func bloque_le_coup() -> bool:
 	if sons != null:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
+	if classe != null:
+		classe.coup_pare()
 	return true
 
 
@@ -617,6 +647,8 @@ func reste_du_geste() -> float:
 
 
 func recharge_restante(id: String) -> float:
+	if classe != null:
+		id = classe.traduire(id)
 	return _recharges.get(id, 0.0)
 
 
@@ -662,6 +694,8 @@ func interrompre() -> void:
 	_occupe = 0.0
 	_dash_restant = 0.0
 	_appui_garde = ""
+	if classe != null:
+		classe.arreter()
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
 		pouvoirs.ranger_la_dague()
@@ -745,6 +779,8 @@ func _en_vol_de_combat() -> bool:
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
 ## cette image (Vector3.ZERO : aucune). Appelée par player.gd.
 func vitesse_imposee(delta: float) -> Vector3:
+	if classe != null and classe.deplace():
+		return classe.vitesse(delta)
 	if _dash_restant <= 0.0:
 		return Vector3.ZERO
 	# La dernière image est raccourcie, pour parcourir exactement la distance.
@@ -813,15 +849,20 @@ func _appliquer_effet() -> void:
 			_jouer_son()
 		_:
 			var qui := pouvoirs if pouvoirs != null else sorts_talents
-			if qui == null or not qui.appliquer(_en_cours):
+			if (classe == null or not classe.appliquer(_en_cours)) \
+					and (qui == null or not qui.appliquer(_en_cours)):
 				push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
 
 func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
+	if classe != null:
+		degats = classe.force(_en_cours, cible, degats)
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	var donnes := CoupDonne.porter(cible, degats)
+	if classe != null:
+		classe.apres_le_coup(_en_cours, cible)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
 	var touches: Array = [[cible, donnes, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
@@ -947,6 +988,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_dash_restant = 0.0
 	_appui_garde = ""
 	_cible = null
+	if classe != null:
+		classe.arreter()
 	if pouvoirs != null:
 		pouvoirs.tout_arreter()
 	if sorts_talents != null:

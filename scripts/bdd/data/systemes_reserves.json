@@ -37,6 +37,7 @@
 	"murs_cassables": ["essai"],
 	"coffres_des_tours": ["essai"],
 	"tours_du_nord": ["essai"],
+	"classes_jouables": ["essai"],
 	"styles": ["jeanzantest"],
 	"ameliorations": ["jeanzantest"],
 	"blancs_en_or": ["jeanzantest"],

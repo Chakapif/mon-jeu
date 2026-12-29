@@ -9,6 +9,9 @@ extends Control
 ## sur la carte de jeu.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
+## La seule carte où l'on choisit sa classe.
+const CARTE_A_CLASSES := "essai"
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
@@ -17,6 +20,7 @@ static var _saut_fait := false
 var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
 
 @onready var menu: Control = $Centre
+@onready var choix_classe: OptionButton = $Centre/Panneau/Marge/Colonne/Cartes/Essai/Classe
 @onready var chargement: Label = $Chargement
 @onready var boutons := {
 	"jeu": $Centre/Panneau/Marge/Colonne/Cartes/Jeu/Bouton,
@@ -39,6 +43,7 @@ func _ready() -> void:
 		bouton.pressed.connect(choisir.bind(carte))
 		colonne.get_node("Explication").text = Cartes.CARTES[carte]["explication"]
 		colonne.get_node("Etat").text = etat_sauvegarde(sauvegarde.chemin_de(carte))
+	_proposer_les_classes(classe_enregistree(sauvegarde.chemin_de(CARTE_A_CLASSES)))
 	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(get_tree().quit)
 	boutons[dernier_choix()].grab_focus()
 
@@ -84,6 +89,35 @@ func dernier_choix() -> String:
 	return carte if Cartes.CARTES.has(carte) else "essai"
 
 
+# Le héros d'avant d'abord, puis chaque classe ; celle de la partie est déjà choisie.
+func _proposer_les_classes(actuelle: String) -> void:
+	choix_classe.add_item("Héros actuel")
+	choix_classe.set_item_metadata(0, "")
+	for classe: Dictionary in ClassesJouables.toutes():
+		choix_classe.add_item("%s (à l'essai)" % classe["nom"])
+		choix_classe.set_item_metadata(choix_classe.item_count - 1, classe["id"])
+		choix_classe.set_item_tooltip(choix_classe.item_count - 1, classe["phrase"])
+		if classe["id"] == actuelle:
+			choix_classe.select(choix_classe.item_count - 1)
+	choix_classe.item_selected.connect(_expliquer_la_classe.unbind(1))
+	_expliquer_la_classe()
+
+
+func _expliquer_la_classe() -> void:
+	choix_classe.tooltip_text = choix_classe.get_item_tooltip(choix_classe.selected)
+	if choix_classe.tooltip_text == "":
+		choix_classe.tooltip_text = "Le héros de toujours, sans classe."
+
+
+## La classe écrite dans ce fichier de partie, "" : le héros d'avant.
+static func classe_enregistree(chemin: String) -> String:
+	var analyseur := JSON.new()
+	var lu = analyseur.data if FileAccess.file_exists(chemin) \
+		and analyseur.parse(FileAccess.get_file_as_string(chemin)) == OK else null
+	var compte = lu.get("compte") if lu is Dictionary else null
+	return str(compte.get("classe_jouee", "")) if compte is Dictionary else ""
+
+
 ## « Niveau 4, jouée le 27/12 à 14:05 », « Nouvelle partie »...
 static func etat_sauvegarde(chemin: String) -> String:
 	if not FileAccess.file_exists(chemin):
@@ -113,6 +147,8 @@ func choisir(carte: String) -> void:
 		fichier.load(chemin_choix)
 		fichier.set_value("accueil", "carte", carte)
 		fichier.save(chemin_choix)
+	if carte == CARTE_A_CLASSES:
+		get_node("/root/Sauvegarde").classe_demandee = choix_classe.get_selected_metadata()
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.

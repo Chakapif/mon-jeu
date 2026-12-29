@@ -93,5 +93,6 @@
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
-	"touche_5_etourdi": false
+	"touche_5_etourdi": false,
+	"classes_jouables": false
 }

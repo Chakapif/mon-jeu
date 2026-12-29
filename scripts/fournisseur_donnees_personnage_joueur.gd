@@ -12,6 +12,7 @@ const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -74,6 +75,7 @@ func obtenir_stats_vitales() -> Dictionary:
 	return {
 		"pv_courants": p.obtenir_pv(), "pv_max": p.obtenir_pv_max(),
 		"mana_courante": p.obtenir_mana(), "mana_max": p.obtenir_mana_max(),
+		"ressource": ClassesJouables.ressource(p.classe_jouee).get("nom", "mana"),
 	}
 
 ## Ce que valent le niveau et l'équipement réunis, tel que le combat le calcule :
@@ -215,6 +217,7 @@ func _attente_des_objets() -> Vector2:
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
 	var emplacements: Array[Dictionary] = []
+	var ressource := ClassesJouables.ressource(_joueur.personnage.classe_jouee)
 	for id_sort in carnet.obtenir_barre():
 		var sort := carnet.obtenir_sort(id_sort)
 		if sort == null:
@@ -231,6 +234,8 @@ func obtenir_sorts() -> Array[Dictionary]:
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(id_sort),
 			})
+			if not ressource.is_empty():
+				emplacements[-1]["ressource"] = ressource["nom"]
 	return emplacements
 
 ## Pose un sort de la barre dans une autre case ; les deux s'échangent. Renvoie
@@ -253,6 +258,8 @@ func _detail_du_sort(id: String) -> String:
 		if capacite.get("avec_la_dague", false):
 			var dague := Styles.meilleure_dague(_joueur)
 			lignes.append("Ta dague : %s (%s)" % [_nom_objet(dague), _apparence(dague)["rarete"].to_lower()])
+	elif capacite.get("systeme", "") == ClassesJouables.SYSTEME:
+		lignes.append(Styles.explication(capacite))
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)

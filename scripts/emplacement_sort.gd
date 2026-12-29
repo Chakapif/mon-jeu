@@ -123,7 +123,10 @@ func _rafraichir_affichage() -> void:
 	etiquette_nom.text = String(sort_actuel.get("nom", "?"))
 	etiquette_nom.visible = image_icone.texture == null
 	tooltip_text = etiquette_nom.text
-	etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
+	var cout := int(sort_actuel.get("cout_mana", 0))
+	# Une classe a sa propre ressource ; ses gestes gratuits n'écrivent rien.
+	etiquette_info.text = "%d %s" % [cout, sort_actuel.get("ressource", "mana")] \
+		if cout > 0 or not sort_actuel.has("ressource") else ""
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,
