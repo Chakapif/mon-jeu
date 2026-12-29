@@ -178,7 +178,7 @@ func depecer(corps: Node3D) -> bool:
 	SigneButin.retirer(corps)
 	_corps = corps
 	_lieu = get_node("/root/Debug").id_et_lieu(corps)
-	_se_mettre_au_travail(coupe, PanneauCoupe.new(coupe, _matiere), corps.global_position, str(reglages["couteau"]))
+	_se_mettre_au_travail(coupe, PanneauCoupe.new(coupe, _matiere), corps.global_position, reglages["couteau"])
 	_animer()
 	return true
 

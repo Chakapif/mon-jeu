@@ -65,8 +65,9 @@ func interrompre() -> void:
 		_ranger()
 
 
-# [param vers] : ce que le héros regarde. [param outil] : un objet du catalogue, ou "".
-func _se_mettre_au_travail(nouveau: RefCounted, panneau: Control, vers: Vector3, outil: String) -> void:
+# [param vers] : ce que le héros regarde. [param outil] : un objet du catalogue, ou une
+# fiche écrite dans metiers.json (modele, rotation_degres, taille).
+func _se_mettre_au_travail(nouveau: RefCounted, panneau: Control, vers: Vector3, outil: Variant) -> void:
 	for autre in get_tree().get_nodes_in_group(Bucheron.GROUPE):
 		if autre._joueur == _joueur:
 			autre.interrompre()
@@ -142,14 +143,14 @@ func _animer(depuis_le_debut := false) -> void:
 	_lecteur.play(clip, 0.15)
 
 
-func _prendre_en_main(chevalier: Node3D, outil: String) -> void:
+func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 	if _lecteur == null:
 		_lecteur = _joueur.get_node_or_null("AnimationPlayer")
 	if _lecteur != null and not _lecteur.has_animation_library(BIBLIOTHEQUE):
 		var clips: Array = Metiers.NOMS.keys().map(func(m: String) -> String: return Metiers.reglages(m)["animation"])
 		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, clips, ["Lockpicking"], FICHIERS_ANIMATIONS)
 	_montrer_equipement(false)
-	var fiche := Catalogue.obtenir_objet(outil) if outil != "" else {}
+	var fiche: Dictionary = outil if outil is Dictionary else Catalogue.obtenir_objet(outil)
 	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
 	if str(fiche.get("modele", "")) == "" or squelettes.is_empty():
 		return
@@ -157,7 +158,9 @@ func _prendre_en_main(chevalier: Node3D, outil: String) -> void:
 	_outil.name = "OutilDeMetier"
 	_outil.bone_name = "handslot.r"
 	squelettes[0].add_child(_outil)
-	_outil.add_child(ArmeEnMain.modele(fiche))
+	var modele := ArmeEnMain.modele(fiche)
+	modele.scale *= float(fiche.get("taille", 1.0))
+	_outil.add_child(modele)
 
 
 func _montrer_equipement(montre: bool) -> void:
