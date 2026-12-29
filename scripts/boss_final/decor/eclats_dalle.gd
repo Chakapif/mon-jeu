@@ -3,9 +3,12 @@ extends Node3D
 ## eclats_dalle.gd — Les éclats de roche qui partent avec un morceau de dalle qui tombe
 ## =============================================================================
 ## Un seul départ par chute, quel que soit le nombre de morceaux. Ils tombent toujours vers le
-## bas du monde. Réglages : « sol » dans decor.json.
+## bas du monde. Un corps très lourd qui se pose sur un îlot en fait partir aussi, d'en dessous.
+## Réglages : « sol » dans decor.json.
 
 const PAR_MORCEAU := 6
+const LOURD := 0.6        # la vitesse qu'un corps donne à l'îlot, en m/s : à partir de là, il en casse
+const AUTOUR_M := 5.0
 
 var _dalle: Node3D
 var _prets: Array[CPUParticles3D] = []
@@ -45,6 +48,7 @@ func _init(dalle: Node3D, reglages: Dictionary) -> void:
 		add_child(gerbe)
 		_prets.append(gerbe)
 	dalle.tombes.connect(_partir)
+	dalle.ilot_detache.connect(func(ilot: Node3D) -> void: ilot.foule.connect(_fouler.bind(ilot)))
 
 
 func _partir(numeros: PackedInt32Array) -> void:
@@ -52,6 +56,24 @@ func _partir(numeros: PackedInt32Array) -> void:
 	for contour: PackedVector3Array in _dalle.contours(numeros):
 		for i in PAR_MORCEAU:
 			points.append(contour[randi() % contour.size()] + Vector3.DOWN * randf() * 0.6)
+	_lancer(points)
+
+
+func _fouler(corps: Node3D, fort: float, ilot: Node3D) -> void:
+	if fort < LOURD:
+		return
+	var points := PackedVector3Array()
+	var ici: Vector3 = _dalle.to_local(corps.global_position)
+	for contour: PackedVector3Array in _dalle.contours(ilot.numeros):
+		var point: Vector3 = ilot.transform * (contour[randi() % contour.size()] + Vector3.DOWN * randf_range(0.4, 1.0))
+		if point.distance_to(ici) < AUTOUR_M:
+			points.append(point)
+	_lancer(points)
+
+
+func _lancer(points: PackedVector3Array) -> void:
+	if points.is_empty():
+		return
 	var gerbe := _prets[_tour]
 	_tour = (_tour + 1) % _prets.size()
 	gerbe.emission_points = points
