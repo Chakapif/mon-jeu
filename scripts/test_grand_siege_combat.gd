@@ -139,7 +139,7 @@ func _doser(r: Dictionary) -> void:
 			"mort":
 				r["suite"]["salle"]["mort_du_heros_part"] = valeur
 			"vie":
-				for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"]]:
+				for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"], r["suite"]["seigneur"]["sinon"]]:
 					fiche["vie"] = float(fiche["vie"]) * valeur
 
 
