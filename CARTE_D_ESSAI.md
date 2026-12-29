@@ -1368,7 +1368,7 @@ Une grande créature de roche en feu, qui sort du cratère d'une météorite et 
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
 
-Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu repars de là et non du départ. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Coffre détruit, tout ce qu'il contient est perdu, au château aussi.
+Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu repars de là et non du départ. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.
 
 - **Où** : Dans la maison que tu construis (touche H).
 - **Comment l'essayer** : H, puis 5 pour le lit et 6 pour le coffre, sur un sol déjà posé. R les tourne. Pour le lit : mourir, puis regarder d'où l'on repart. Pour le coffre : y ranger un objet sans valeur, attirer deux squelettes dans la maison et rester près d'eux.

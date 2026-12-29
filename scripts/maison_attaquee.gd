@@ -109,8 +109,8 @@ func _heros_tout_pres(ou: Vector3i) -> bool:
 	return _heros() != null and Bulle.distance_a_plat(_heros().global_position, Plan.centre(ou)) <= float(reglages["charge_heros_m"])
 
 
-## Le coffre de la maison (maison.gd) : des ennemis s'en prennent à lui, et tout ce qu'il
-## contient tombe avec lui.
+## Le coffre de la maison (maison.gd) : des ennemis s'en prennent à lui. Détruit, il ne perd
+## rien : son contenu est celui du coffre du château, et se retrouve dans le suivant.
 func garder_le_coffre(coffre: Node3D) -> void:
 	var garde := GardeDuCoffre.new()
 	garde.reglages = reglages["coffre"]
@@ -129,12 +129,8 @@ func _detruire_le_coffre(ou: Vector3i) -> void:
 	var repere: Transform3D = maison.repere_du_meuble(ou, maison.plan.pieces[ou]["tour"], maison.plan.niveau(ou))
 	_poussiere(repere, 1.5, 10)
 	_son("arbre_tombe", repere.origin)
-	_garde.get_parent().fenetre.fermer()
-	var sauvegarde := get_node("/root/Sauvegarde")
-	var objets: int = sauvegarde.coffre.cases().size()
-	sauvegarde.coffre.vider()
 	maison.plan.pieces.erase(ou)
-	_noter("le coffre est détruit, %d case(s) d'objets perdue(s)" % objets)
+	_noter("le coffre est détruit, %d case(s) d'objets gardée(s)" % get_node("/root/Sauvegarde").coffre.places_prises())
 	tombee.emit("coffre", 1)
 
 

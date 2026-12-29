@@ -591,7 +591,7 @@ func _enregistrer() -> void:
 func _sur_piece_tombee(piece: String, perdues: int) -> void:
 	_enregistrer()
 	if piece == "coffre":
-		_messages.message("Ton coffre est détruit : tout ce qu'il contenait est perdu", COULEUR_REFUS)
+		_messages.message("Ton coffre est détruit. Reconstruis-le : tout y est encore", COULEUR_REFUS)
 		return
 	var texte := "La porte de ta maison est tombée" if piece == "porte" else "Un mur de ta maison est tombé"
 	_messages.message(texte + (", avec le toit" if perdues > 1 else ""), COULEUR_REFUS)

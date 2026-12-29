@@ -156,7 +156,7 @@ func _tester_le_coffre_detruit() -> void:
 	_attaque._garde.cible.recevoir(100000, null)
 	await _images(5)
 	_verifier(not _maison.plan.pieces.has(Plan.meuble(_coin)) and _maison.plan.place_du_meuble("lit") != null, "il n'est plus là, le lit si")
-	_verifier(_auto.coffre.cases().is_empty(), "tout ce qu'il contenait est perdu")
+	_verifier(_auto.coffre.compter(OBJET) == 3, "ce qu'il contenait est gardé")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("le coffre est détruit, 1 case")), "le journal le dit")
 	var ecrit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 	_verifier(not JSON.stringify(ecrit).contains("\"piece\":\"coffre\""), "c'est écrit tout de suite : couper le jeu n'y change rien")

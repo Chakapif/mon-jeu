@@ -472,6 +472,8 @@ func _poser_les_corps() -> void:
 	for ou: Vector3i in _corps.keys():
 		# Le toit change de forme avec ses voisins : il est toujours refait.
 		if ou.z == Plan.TOIT or not is_same(plan.pieces.get(ou), _corps[ou].get_meta("piece")):
+			if "fenetre" in _corps[ou]:
+				_corps[ou].fenetre.fermer()  # détruit ou repris coffre ouvert : l'objet tenu à la souris retourne à sa place
 			_corps[ou].free()
 			_corps.erase(ou)
 	var faces := {}

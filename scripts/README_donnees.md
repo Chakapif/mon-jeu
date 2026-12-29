@@ -1203,8 +1203,8 @@ chaque par maison, posées sur un sol (`MEUBLES` dans `plan_maison.gd` et `maiso
 - `coffre` : le même contenu que le coffre du château. Avec `maison_attaquee`, il a une vie
   (`garde_du_coffre.gd`, réglages dans `attaque.coffre`). `part` : combien d'ennemis entrés
   s'en prennent à lui plutôt qu'au héros, ici un sur deux. `heros_m` : le héros plus loin que
-  ça, ils le laissent. `mission` : voir `missions.json`. Détruit, tout ce qu'il contient est
-  perdu, au château aussi.
+  ça, ils le laissent. `mission` : voir `missions.json`. Détruit, il ne perd rien : on le
+  reconstruit et tout y est encore. Celui du château n'est jamais touché.
 
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
