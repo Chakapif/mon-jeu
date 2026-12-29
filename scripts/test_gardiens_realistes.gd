@@ -170,7 +170,7 @@ func _une_bete(id: String, combat: Dictionary) -> void:
 	bete.subir_degats(bete.pv_max * 2)
 	_verifier(bete.lecteur.current_animation.ends_with("/mort"), "elle meurt")
 	await _images(100)
-	var dos := _bout(savoir["dos"]).y - bete.centre_ile.y if is_instance_valid(bete) else INF
+	var dos: float = _bout(savoir["dos"]).y - bete.centre_ile.y if is_instance_valid(bete) else INF
 	_verifier(dos < savoir["mort_m"], "son corps est tombé (dos à %.2f m)" % dos)
 	_verifier(not _gardiens.barrieres[3][0].fermee, "le pont s'ouvre")
 
