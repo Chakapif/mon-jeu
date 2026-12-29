@@ -1540,7 +1540,7 @@ func _rage() -> void:
 			ouverte = maxf(ouverte, _duel._ouverte)
 			if i > 60 and not _duel._rage:
 				break
-		var ouvre := ouverte >= _duel.reglages["rage"]["ouvre_s"] * 0.9
+		var ouvre: bool = ouverte >= _duel.reglages["rage"]["ouvre_s"] * 0.9
 		_verifier(ouvre == (cas != "vide") and choc == ouvre, "contre « %s » : roche ouverte %.1f s" % [cas, ouverte])
 		if cas == "rocher":
 			await _images(20)
