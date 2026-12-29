@@ -13,10 +13,10 @@ const SORTS := {"soin": "soin", "charge": "charge_chevalier", "roulade": "roulad
 	"teleportation": "teleportation_mage", "bouclier_magique": "bouclier_mage"}
 const TENUES := {"guerrier": "cuirasse", "elfe": "cape_elfe", "mage": "robe_magicien"}
 
-var _sorts: Node
+var _des_talents: Node
 var _faux: FauxJournal
 var _trace: RegEx  # celle que la fiche d'essai fait chercher
-var _traces := 0
+var _lignes_vues := 0
 
 
 ## Tient la place du module de journal et garde les lignes de combat.
@@ -46,11 +46,11 @@ func _derouler(fiche: String, traces: int, parties: Array) -> void:
 		var carte: String = partie[0] if partie[0] in ["jeu", "jeanzantest"] else "essai"
 		if _scene == null or _scene.scene_file_path != Cartes.CARTES[carte]["scene"]:
 			await _ouvrir(carte)
-			_sorts = _combat.sorts_talents
+			_des_talents = _combat.sorts_talents
 			_ecouter()
 		await partie[1].call()
 	if demandees.is_empty():
-		_verifier(_traces >= traces, "la fiche d'essai se coche avec ces lignes (%d)" % _traces)
+		_verifier(_lignes_vues >= traces, "la fiche d'essai se coche avec ces lignes (%d)" % _lignes_vues)
 	root.get_node("Debug")._modules.erase("log")
 	_sans_chemin.free()
 	print("=== %d échec(s) ===" % _echecs)
@@ -68,7 +68,7 @@ func _au_journal(debut: String) -> void:
 	var lignes := _faux.lignes.filter(func(l: String) -> bool: return l.begins_with(debut))
 	_verifier(not lignes.is_empty(), "au journal : « %s »" % debut)
 	if not lignes.is_empty() and _trace.search("[combat] " + lignes[0]) != null:
-		_traces += 1
+		_lignes_vues += 1
 
 
 func _permettre(quoi: Array) -> void:
@@ -76,7 +76,7 @@ func _permettre(quoi: Array) -> void:
 
 
 func _nouveau() -> void:
-	_sorts.tout_arreter()
+	_des_talents.tout_arreter()
 	await _vider()
 	_permettre([])
 	_faux.lignes.clear()
@@ -139,10 +139,10 @@ func _charge() -> void:
 	_verifier(mana - _combat.stats.mana_courante == 15 and is_equal_approx(_combat.recharge_restante("charge_chevalier"), 8.0),
 		"15 de mana, 8 s d'attente")
 	await _images(12)
-	_verifier(_sorts.en_charge() and _joueur.get_node("Knight").rotation.x > 0.1, "il court penché en avant")
+	_verifier(_des_talents.en_charge() and _joueur.get_node("Knight").rotation.x > 0.1, "il court penché en avant")
 	await _secondes(0.5)
 	var fait := _a_plat(depart, _joueur.global_position)
-	_verifier(absf(fait - 14.0) < 0.5 and not _sorts.en_charge(), "14 m en une demi-seconde (%.1f)" % fait)
+	_verifier(absf(fait - 14.0) < 0.5 and not _des_talents.en_charge(), "14 m en une demi-seconde (%.1f)" % fait)
 	await _secondes(0.4)
 	_verifier(absf(_joueur.get_node("Knight").rotation.x) < 0.01, "il se redresse")
 
@@ -167,7 +167,7 @@ func _charge() -> void:
 	await _images(3)
 	_combat.lancer("charge_chevalier")
 	await _secondes(0.6)
-	_verifier(_joueur.global_position.z < 5.6 and not _sorts.en_charge(), "un mur l'arrête (%.1f m)" % _joueur.global_position.z)
+	_verifier(_joueur.global_position.z < 5.6 and not _des_talents.en_charge(), "un mur l'arrête (%.1f m)" % _joueur.global_position.z)
 	mur.free()
 
 	var bord := _boite(SOL + Vector3(300.0, 39.5, 0.0), Vector3(8.0, 1.0, 16.0))
@@ -200,7 +200,7 @@ func _charge() -> void:
 	Etourdissement.appliquer(_joueur, 1.0)
 	_combat.interrompre()
 	await _images(2)
-	_verifier(not _sorts.en_charge() and _combat._dash_restant == 0.0, "étourdi en pleine course : elle s'arrête")
+	_verifier(not _des_talents.en_charge() and _combat._dash_restant == 0.0, "étourdi en pleine course : elle s'arrête")
 
 
 func _fonceur() -> void:
@@ -233,7 +233,7 @@ func _teleportation() -> void:
 	_verifier(absf(_a_plat(depart, _joueur.global_position) - 15.0) < 0.1, "15 m, dans l'image (%.1f)" % _a_plat(depart, _joueur.global_position))
 	_verifier(mana - _combat.stats.mana_courante == 20 and is_equal_approx(_combat.recharge_restante("teleportation_mage"), 6.0),
 		"20 de mana, 6 s d'attente")
-	_verifier(not _sorts.peut_revenir("teleportation_mage"), "sans Pas de côté, pas de retour")
+	_verifier(not _des_talents.peut_revenir("teleportation_mage"), "sans Pas de côté, pas de retour")
 	_au_journal("téléportation de 15.0 m")
 
 	await _nouveau()
@@ -275,7 +275,7 @@ func _pas_de_cote() -> void:
 	var depart := _joueur.global_position
 	_combat.lancer("teleportation_mage")
 	var mana: int = _combat.stats.mana_courante
-	_verifier(_sorts.peut_revenir("teleportation_mage") and _marque_du_depart(), "le départ reste marqué au sol")
+	_verifier(_des_talents.peut_revenir("teleportation_mage") and _marque_du_depart(), "le départ reste marqué au sol")
 	await _secondes(1.0)
 	_verifier(_combat.lancer("teleportation_mage") and _a_plat(depart, _joueur.global_position) < 0.1, "rappuyer le ramène")
 	_verifier(_combat.stats.mana_courante >= mana and _combat.recharge_restante("teleportation_mage") > 4.0, "sans rien payer, et l'attente continue")
@@ -313,7 +313,7 @@ func _pas_de_cote() -> void:
 	await _images(3)
 	_joueur.global_position += Vector3(40.0, 0.0, 0.0)
 	await _images(3)
-	_verifier(not _sorts.peut_revenir("teleportation_mage"), "emmené ailleurs, il ne revient plus")
+	_verifier(not _des_talents.peut_revenir("teleportation_mage"), "emmené ailleurs, il ne revient plus")
 
 
 func _marque_du_depart() -> bool:
