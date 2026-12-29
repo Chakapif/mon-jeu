@@ -18,7 +18,7 @@
 		{ "nom": "Retour à sa place (s)", "fichier": "scripts/bdd/data/rochers_roulants.json", "cle": "retour_s" }
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 618,
 	"passer_au_jeu": "Ajouter \"jeu\" à \"rochers_roulants\" dans scripts/bdd/data/systemes_reserves.json, mettre \"rochers_roulants\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/rochers_roulants.tscn dans la carte.",
 	"noeud": "RochersRoulants",
 	"systeme": "rochers_roulants"
