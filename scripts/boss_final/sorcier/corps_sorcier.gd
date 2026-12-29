@@ -81,9 +81,14 @@ func tenir_le_geste() -> void:
 		foudroyer()
 
 
-## Un éclair, de la pointe de son épée jusqu'au ciel.
+## Un éclair, de la pointe de son épée jusqu'au ciel : violet et ramifié avec « beaux_sorts ».
 func foudroyer() -> void:
-	EffetsSorts.eclair(get_parent(), pointe(), pointe() + Vector3(randf_range(-3, 3), 25.0, randf_range(-3, 3)))
+	var ciel := pointe() + Vector3(randf_range(-3, 3), 25.0, randf_range(-3, 3))
+	var beaux := EffetsSorts.beaux_sorts(self)
+	if beaux != null:
+		beaux.frapper(get_parent(), pointe(), ciel, "ennemi")
+	else:
+		EffetsSorts.eclair(get_parent(), pointe(), ciel)
 	var lueur := create_tween()
 	lueur.tween_property(_eclair, "light_energy", 6.0, 0.15)
 	lueur.tween_property(_eclair, "light_energy", 0.0, 0.9)

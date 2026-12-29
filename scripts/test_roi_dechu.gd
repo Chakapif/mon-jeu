@@ -181,6 +181,10 @@ func _les_vraies_cartes() -> void:
 		current_scene.add_child(sorcier)
 		await _attendre(0.1)
 		_verifier((sorcier is Roi) == voulu, "%s ouverte : %s" % [carte, "le roi déchu" if sorcier is Roi else "l'ancien sorcier"])
+		if sorcier is Roi:
+			sorcier.corps.foudroyer()
+			_verifier(sorcier.has_node("BelEclair") and not sorcier.has_node("Eclair"),
+				"son éclair est celui des beaux sorts")
 		sorcier.free()
 		var deja_la := current_scene.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Roi)
 		_verifier(voulu or deja_la.is_empty(), "%s : aucun roi déchu préparé d'avance là où il ne vient pas" % carte)
