@@ -1206,28 +1206,31 @@ func _niveau_60() -> void:
 	joueur.reinitialiser()
 	_personnage().gagner_niveaux(59)  # comme en jouant : avec la vie de chaque niveau
 	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
-	var refus := []
-	# Comme en jeu : un objet épique a toujours une tendance, ici celle de l'arc.
-	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
-			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
-		var objet: String = Butin.cle(id, rarete, 60, Caracteristiques.de_l_arme("arc"))
-		joueur.inventaire.ajouter(objet, 1)
-		if not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
-			refus.append(id)
+	var refus := _tout_en("arc", rarete, Caracteristiques.de_l_arme("arc"))
 	_verifier(_personnage().obtenir_niveau() == 60 and refus.is_empty(),
 		"niveau 60, %d de vie, équipé de la tête aux pieds %s" % [_personnage().obtenir_pv_max(), refus])
 	await _maladroit()
 	for style: String in ["arc", "epee"]:
 		if style == "epee":
-			var lame: String = Butin.cle("epee", rarete, 60, Caracteristiques.de_l_arme("epee"))
-			joueur.inventaire.ajouter(lame, 1)
-			_verifier(joueur.equiper(Catalogue.obtenir_objet("epee").get("emplacement", ""), lame), "l'épée en main")
+			_verifier(_tout_en("epee", rarete, Caracteristiques.de_l_arme("epee")).is_empty(), "l'épée en main")
 		var durees := [await _un_combat(style, 0), await _un_combat(style, 1)]
 		_verifier(_moyenne(durees) >= 110.0 and _moyenne(durees) <= 130.0,
 			"niveau 60 en violet, %s : %.0f s en moyenne, autel compris (viser 2 minutes)" % [style, _moyenne(durees)])
+	_tout_en("epee", rarete, Caracteristiques.INTELLIGENCE)  # celui qui ne lance que des sorts la cherche
 	var aux_sorts := await _un_combat("sorts", 0)
 	_verifier(aux_sorts <= 180.0, "niveau 60 en violet, rien que des sorts : %.0f s, dans les 3 minutes" % aux_sorts)
 	joueur.reinitialiser()
+
+
+# Comme en jeu, un objet épique a toujours une tendance : la même pour les quatorze pièces.
+# Rend ce qui n'a pas pu être porté.
+func _tout_en(arme: String, rarete: String, tendance: String) -> Array:
+	var joueur := root.get_node("Joueur")
+	return [arme, "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets", "ceinturon",
+			"jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"].filter(func(id: String) -> bool:
+		var objet := Butin.cle(id, rarete, 60, tendance)
+		joueur.inventaire.ajouter(objet, 1)
+		return not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet))
 
 
 ## Le repère de difficulté : il réagit en 0,4 s et rate une attaque sur cinq. Il perd s'il
