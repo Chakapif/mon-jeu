@@ -316,6 +316,8 @@ func _tester_capacites() -> void:
 		_combat._charges = 99
 		_entendus()
 		_combat.lancer(capacite["id"])
+		if capacite.get("incantation_s", 0.0) > 0.0:  # le son vient quand le sort part
+			await _attendre(capacite["incantation_s"] + 0.1)
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
 		await _attendre(1.2)
 		_combat.interrompre()  # un bouclier encore levé arrêterait la suite

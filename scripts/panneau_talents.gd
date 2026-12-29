@@ -127,6 +127,9 @@ func rafraichir() -> void:
 func _consigne(id: String, eveillee: bool) -> String:
 	if not _talents.branche(id).has("tenue"):
 		return "Toujours active"
+	if not eveillee and CaseTalent.attend_une_place(_talents.branche(id)["tenue"]) \
+			and _talents.talents_perdus().any(func(t: Dictionary) -> bool: return t["branche"] == id):
+		return "%s : ton sac est plein" % _talents.nom_de_la_tenue(id)
 	return ("Active : tu portes %s" if eveillee else "Il faut porter : %s") \
 		% _talents.nom_de_la_tenue(id)
 
