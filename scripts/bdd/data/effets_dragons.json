@@ -47,11 +47,11 @@
 		},
 		"mur": {
 			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins.",
-			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 5, "flamme_m": [6.5, 10.5], "roule_par_point": 0, "energie": 0.9, "lampe": 1.2, "jet": 150
+			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 3, "flamme_m": [6.5, 10.5], "roule_par_point": 0, "energie": 0.9, "lampe": 1.2, "jet": 150
 		},
 		"flaque": {
 			"_": "Le feu que laisse un piqué : le même dessin, plus bas.",
-			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 7, "flamme_m": [2.2, 4.6], "roule_par_point": 0, "energie": 0.9, "lampe": 0.4
+			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 5, "flamme_m": [2.2, 4.6], "roule_par_point": 0, "energie": 0.9, "lampe": 0.4
 		},
 		"meteore": {
 			"scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5,

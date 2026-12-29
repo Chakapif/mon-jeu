@@ -87,12 +87,13 @@ void fragment() {
 	float t = passe_a(loin);
 	float frappe = smoothstep(0.0, 0.05, t) * brule_apres;
 	vec4 n = texture(bruit, repos.xz * 0.6 + repos.y);
-	vec3 dessus = texture(herbe, repos.xz * 0.25).rgb * teinte_herbe;
-	vec3 flanc = texture(terre, vec2(repos.x + repos.z, repos.y * 1.6) * 0.4).rgb * teinte_terre * (0.55 + 0.7 * n.r);
+	float grain = texture(bruit, repos.xz * 1.9).b;
+	vec3 dessus = texture(herbe, repos.xz * 0.25).rgb * teinte_herbe * mix(0.55, 1.35, grain);
+	vec3 flanc = texture(terre, vec2(repos.x + repos.z, repos.y * 1.6) * 0.4).rgb * teinte_terre * (0.35 + 1.1 * n.r);
 	float brule = max(roussit * smoothstep(0.9, 0.35, n.r + 0.5 - w), frappe);
 	dessus = mix(dessus, vec3(0.42, 0.31, 0.13) * (0.5 + n.r), roussit * smoothstep(0.1, 0.5, w) * 0.7);
 	dessus = mix(dessus, suie * (1.0 + 2.5 * n.b), brule * 0.85);
-	float arete = (1.0 - smoothstep(0.0, 0.06, UV.x)) * (1.0 - UV.y);
+	float arete = (1.0 - smoothstep(0.0, 0.03 + 0.12 * grain, UV.x)) * (1.0 - UV.y);
 	ALBEDO = mix(mix(dessus, flanc * 1.3, arete), flanc * mix(1.0, 0.6, frappe), UV.y);
 	ROUGHNESS = 1.0;
 	// La braise d'en dessous lèche les flancs.
