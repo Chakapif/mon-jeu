@@ -10,7 +10,7 @@ const DUREE := 1.1
 const ENTRE_DEUX_ENTAILLES := 0.045
 const MOITIE := 0.75  # m, la moitié d'une entaille
 const SANG := Color(0.23, 0.012, 0.01)
-const OS := Color(0.62, 0.56, 0.45)
+const POUDRE := Color(0.62, 0.56, 0.45)
 const LAME := Color(0.72, 0.06, 0.04)
 const LAME_OS := Color(0.95, 0.86, 0.66)
 
@@ -63,7 +63,7 @@ static func _jaillir(racine: Node3D, point: Vector3, vers: Vector3, nombre: int,
 	goutte.radial_segments = 6
 	goutte.rings = 3
 	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = OS if en_os else SANG
+	matiere.albedo_color = POUDRE if en_os else SANG
 	matiere.roughness = 0.95 if en_os else 0.25
 	goutte.material = matiere
 	var gouttes := CPUParticles3D.new()

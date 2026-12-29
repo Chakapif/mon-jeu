@@ -39,7 +39,7 @@ var _signes: HBoxContainer
 func _ready() -> void:
 	super()
 	_combat.capacite_lancee.connect(_sur_capacite_lancee)
-	_montrer_les_signes()
+	_montrer_les_signes.call_deferred()  # à l'ouverture de la carte, Ciblage vient après
 
 
 func _exit_tree() -> void:
