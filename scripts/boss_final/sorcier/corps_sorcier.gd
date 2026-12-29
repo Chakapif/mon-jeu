@@ -24,7 +24,7 @@ const ALLURE := 0.6         # m/s : à partir de là, il marche
 ## Vrai : aucune fissure, quel que soit le duel. À dire avant de le poser dans la scène.
 var entier := false
 
-var _fiche: Dictionary = ReglagesBossFinal.lire("corps_sorcier")
+var _fiche := fiche()
 var _gestes: AnimationLibrary
 var _arbre: AnimationTree
 var _corps: Skeleton3D
@@ -47,6 +47,17 @@ var _avant: Vector3
 var _fissures := 0.0
 var _duel := 0.0             # entre deux duels, une valeur entre les deux
 var _fente: Tween
+
+
+## Les réglages, avec ceux de l'allure choisie. [param allure] : une autre que « allure ».
+static func fiche(allure := "") -> Dictionary:
+	var tout: Dictionary = ReglagesBossFinal.lire("corps_sorcier").duplicate(true)
+	var choisie: Dictionary = tout["allures"][allure if allure != "" else tout["allure"]]
+	for nom: String in choisie["matieres"]:
+		(tout["matieres"].get_or_add(nom, {}) as Dictionary).merge(choisie["matieres"][nom], true)
+	choisie.erase("matieres")
+	tout.merge(choisie, true)
+	return tout
 
 
 func _ready() -> void:
@@ -253,7 +264,7 @@ func _habiller(modele: Node3D) -> void:
 		"vif": Color(_fiche["vif"]),
 		"autour": Color(_fiche["autour"]),
 	}
-	for nom: String in ["fuite", "fuite_large", "dedans", "reflet_teinte"]:
+	for nom: String in ["fuite", "fuite_large", "dedans", "reflet_froid", "reflet_teinte"]:
 		commun[nom] = _fiche[nom]
 	commun.merge(_fiche["commun"])
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
@@ -282,6 +293,7 @@ func _contour(part: float, bas: float) -> ShaderMaterial:
 	var contour := ShaderMaterial.new()
 	contour.shader = CONTOUR
 	contour.set_shader_parameter("vif", Color(_fiche["contour_teinte"]))
+	contour.set_shader_parameter("d_un_cote", _fiche["contour_d_un_cote"])
 	_contours[contour] = part
 	contour.set_shader_parameter("bas", bas + 0.15 if bas > -0.5 else -1.0)
 	return contour
@@ -385,7 +397,8 @@ func _poser_le_vide() -> void:
 	voile.material = noir
 	var fumee := _nuee(int(_fiche["fumee"]), voile, Vector3(0.0, 0.12, -0.1), Vector3(0.52, 0.1, 0.4), Vector2(0.04, 0.14))
 	fumee.color_ramp = _degrade([Color(0.014, 0.01, 0.03, 0.0), Color(0.02, 0.012, 0.04, 0.9), Color(0.04, 0.024, 0.08, 0.0)], [0.0, 0.25, 1.0])
-	_poser_la_vapeur(_fiche["vapeur"])
+	if int(_fiche["vapeur"]["nombre"]) > 0:
+		_poser_la_vapeur(_fiche["vapeur"])
 	var fer := StandardMaterial3D.new()
 	fer.albedo_color = Color(0.03, 0.03, 0.045)
 	fer.metallic = 0.6
@@ -406,17 +419,17 @@ func _poser_le_vide() -> void:
 
 
 # Elle sort de ses épaules, de son dos et de ses bras, et monte.
-func _poser_la_vapeur(fiche: Dictionary) -> void:
-	var tailles: Array = fiche["tailles_m"]
-	var vapeur := Bouffees.souffler(self, Bouffees.poudre(fiche["teintes"], fiche["opacite"], fiche["clarte"]),
-		int(fiche["nombre"]), float(fiche["vie_s"]), Vector2(tailles[0], tailles[1]), true)
+func _poser_la_vapeur(r: Dictionary) -> void:
+	var tailles: Array = r["tailles_m"]
+	var vapeur := Bouffees.souffler(self, Bouffees.poudre(r["teintes"], r["opacite"], r["clarte"]),
+		int(r["nombre"]), float(r["vie_s"]), Vector2(tailles[0], tailles[1]), true)
 	vapeur.position = Vector3(0.0, 1.2, -0.08)
 	vapeur.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	vapeur.emission_box_extents = Vector3(0.36, 0.42, 0.16)
 	vapeur.direction = Vector3.UP
 	vapeur.spread = 25.0
-	vapeur.initial_velocity_min = float(fiche["monte"]) * 0.5
-	vapeur.initial_velocity_max = float(fiche["monte"])
+	vapeur.initial_velocity_min = float(r["monte"]) * 0.5
+	vapeur.initial_velocity_max = float(r["monte"])
 	vapeur.preprocess = vapeur.lifetime
 
 

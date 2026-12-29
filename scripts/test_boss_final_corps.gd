@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##     godot --headless --path . --fixed-fps 60 -s scripts/test_boss_final_corps.gd
 
+const Corps := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const SorcierSimple := preload("res://scripts/boss_final/ossature/sorcier_simple.gd")
 ## Par duel : sa taille, la grosseur de ce qu'on touche, la hauteur que l'on vise. Le corps que
 ## l'on voit ne les change pas : elles ne viennent que de « sorcier », dans ossature.json.
@@ -13,7 +14,7 @@ const ZONES := [[2.00, 0.440, 1.70], [2.76, 0.607, 2.35], [3.81, 0.838, 3.24],
 var _erreurs := 0
 var _sorcier: SorcierCombat
 var _corps: Node3D
-var _fiche: Dictionary = ReglagesBossFinal.lire("corps_sorcier")
+var _fiche := Corps.fiche()
 var _cape_ici := {}  # os de la cape -> sa place : Godot ne la donne qu'au moment où il la calcule
 
 
@@ -150,9 +151,12 @@ func _fissures() -> void:
 		_verifier(_corps.fissures() > avant, "duel %d : plus fendu qu'avant (%.2f)" % [duel + 1, _corps.fissures()])
 		avant = _corps.fissures()
 	_verifier(is_equal_approx(avant, 1.0), "au dernier assaut, le vide le dévore")
-	for liste: String in ["fissures", "contour_force", "contour_px", "reflet"]:
-		_verifier(_fiche[liste].size() == ZONES.size(), "« %s » : une valeur par duel" % liste)
-	_verifier(_fiche["contour_force"].max() == _fiche["contour_force"][0], "son contour est le plus fort au premier duel")
+	for allure: String in _fiche["allures"]:
+		var sienne := Corps.fiche(allure)
+		for liste: String in ["fissures", "contour_force", "contour_px", "reflet"]:
+			_verifier(sienne[liste].size() == ZONES.size(), "allure « %s », « %s » : une valeur par duel" % [allure, liste])
+		_verifier(sienne["contour_force"].max() == sienne["contour_force"][0], "allure « %s » : son contour est le plus fort au premier duel" % allure)
+	_verifier(_fiche["allure"] == "violet", "l'allure choisie est celle qui a été validée")
 
 
 # Elle bouge, et reste hors de son corps.

@@ -25,6 +25,7 @@ uniform float bas_haut = 0.5;
 uniform vec3 vif : source_color = vec3(0.7, 0.42, 1.0);      // le bord des fentes, sa silhouette
 uniform vec3 autour : source_color = vec3(0.38, 0.22, 0.62);  // le fond du vide, le bas rongé
 uniform vec3 reflet_teinte : source_color = vec3(0.5, 0.53, 0.68);  // un contre-jour froid, pas un trait de lumière
+uniform float reflet_froid = 0.0;  // 1 : ses bords prennent « reflet_teinte », 0 : « vif »
 uniform float reflet = 0.6;
 uniform float reflet_part = 1.0;
 uniform float fuite = 1.0;     // la lumière qui déborde des fentes sur le métal
@@ -100,9 +101,9 @@ void fragment() {
 			+ autour * ronge
 			+ vif * lueur
 			+ mix(vif, autour, 0.35) * fuite * echappe * (1.0 - dans)
-			+ mix(reflet_teinte * (0.35 + 0.65 * gros), vif, dans) * reflet * reflet_part * rasant;
+			+ mix(vif * mix(0.35, 1.3, dans), mix(reflet_teinte * (0.35 + 0.65 * gros), vif, dans), reflet_froid) * reflet * reflet_part * rasant;
 	// Le revers des plaques : la lumière qu'il a sous son armure sort par les interstices.
-	if (!FRONT_FACING && bas < 0.0 && vide < 0.5) {
+	if (reflet_froid > 0.5 && !FRONT_FACING && bas < 0.0 && vide < 0.5) {
 		ALBEDO *= 0.2;
 		EMISSION = mix(autour, vif, souffle) * dedans * (0.35 + 0.65 * souffle);
 	}
