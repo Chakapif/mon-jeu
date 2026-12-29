@@ -100,19 +100,19 @@ void fragment() {
 		brille = mix(brille, 0.75, fondu);
 		norme = normalize(mix(norme, n + grain * 0.35, fondu));
 		// Le courant part du point frappé, court jusqu'au bout des branches, puis se repose.
-		float temps = TIME * 0.23 + fissure.b * 7.0;
+		float temps = TIME * 0.28 + fissure.b * 7.0;
 		float tete = fract(temps) * 1.7 - fissure.g;
-		float passe = smoothstep(-0.03, 0.05, tete) * exp(-max(tete, 0.0) * 4.2);
+		float passe = smoothstep(-0.03, 0.05, tete) * exp(-max(tete, 0.0) * 2.6);
 		float place = smoothstep(0.36, 0.60, texture(bruit, q * 0.017 + TIME * 0.003).r);
 		float sol = smoothstep(0.35, 0.75, nm.y);
 		float trait = smoothstep(0.35, 0.95, fissure.r);
-		float force = (trait * trait * 2.0 + fissure.r * 0.30) * (0.10 + 1.25 * passe) * (0.45 + 0.55 * place) * mix(courant, courant_au_sol, sol);
+		float force = (trait * trait * 2.0 + fissure.r * 0.30) * (0.24 + 1.25 * passe) * (0.60 + 0.40 * place) * mix(courant, courant_au_sol, sol);
 		// Entre deux dalles : des filets minces sur les côtés de la pierre, et leur lueur au fond.
 		if (fentes > 0.0) {
 			float cote = 1.0 - smoothstep(0.15, 0.45, abs(nm.y));
 			float filet = texture(fissures, q / 1.9 + vec2(TIME * 0.02, 0.0)).r;
 			float file = smoothstep(0.42, 0.66, texture(bruit, monde.xz * 0.05 - TIME * 0.035).g);
-			force += fentes * cote * (smoothstep(0.35, 0.9, filet) * 1.6 + 0.10) * (0.12 + file);
+			force += fentes * cote * (smoothstep(0.35, 0.9, filet) * 1.8 + 0.12) * (0.30 + file);
 		}
 		if (force > 0.002) {
 			for (int i = 0; i < 8; i++) {

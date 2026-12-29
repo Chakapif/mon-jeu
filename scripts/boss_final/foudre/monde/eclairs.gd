@@ -4,59 +4,99 @@ extends Node3D
 ## =============================================================================
 ## Deux sortes : ceux qui traversent le ciel sous les nuages, et ceux qui frappent une
 ## montagne. Tous à plus de 100 m : jamais une attaque. Les formes sont tracées une fois au
-## début ; frapper() en choisit une et la rejoue. Réglages : « eclairs » dans monde_foudre.json.
+## début ; frapper() en choisit une et la rejoue. Entre deux, des éclairs minces filent seuls. Réglages : « eclairs » dans monde_foudre.json.
 
 const ECLAIR := preload("res://scripts/boss_final/foudre/monde/eclair.gdshader")
 
 var _r: Dictionary = ReglagesBossFinal.lire("monde_foudre")["eclairs"]
 var _hasard := RandomNumberGenerator.new()
 var _traces: Array[Dictionary] = []  # {"forme", "ou" : d'où vient sa lumière}
-var _trait := MeshInstance3D.new()
-var _matiere := ShaderMaterial.new()
-var _age := INF
-var _duree := float(_r["duree_s"])
-var _dernier := -1
+var _dans_le_ciel := int(_r["dans_le_ciel"])  # les premières traces ; les autres frappent un sommet
+var _grand: Trait
+var _filant: Trait
+var _attente := 0.6
+
+
+# Un éclair à l'image, avec son âge.
+class Trait extends MeshInstance3D:
+	var matiere := ShaderMaterial.new()
+	var age := INF
+	var duree := 1.0
+	var rang := -1
+
+	func _init(r: Dictionary, force: float, la_duree: float) -> void:
+		duree = la_duree
+		matiere.shader = ECLAIR
+		matiere.set_shader_parameter("coeur", Color(str(r["coeur"])))
+		matiere.set_shader_parameter("halo", Color(str(r["halo"])))
+		matiere.set_shader_parameter("large_m", float(r["large_m"]))
+		matiere.set_shader_parameter("duree_s", duree)
+		matiere.set_shader_parameter("force", force)
+		material_override = matiere
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		extra_cull_margin = 20.0
+		visible = false
+
+	func montrer(forme: Mesh, le_rang: int) -> void:
+		mesh = forme
+		rang = le_rang
+		visible = true
+		age = 0.0
+		matiere.set_shader_parameter("age", age)
+
+	func avancer(delta: float) -> void:
+		age += delta
+		matiere.set_shader_parameter("age", age)
+		visible = age < duree
 
 
 ## [param sommets] : le haut des montagnes, dans le repère de ce nœud.
 func preparer(sommets: Array[Vector3]) -> void:
 	_hasard.seed = 9
-	for i in int(_r["dans_le_ciel"]):
-		_traces.append(_traversee(TAU * (i + _hasard.randf_range(-0.2, 0.2)) / int(_r["dans_le_ciel"])))
+	for i in _dans_le_ciel:
+		_traces.append(_traversee(TAU * (i + _hasard.randf_range(-0.2, 0.2)) / _dans_le_ciel))
 	for sommet in sommets:
 		_traces.append(_chute(sommet))
-	_matiere.shader = ECLAIR
-	_matiere.set_shader_parameter("coeur", Color(str(_r["coeur"])))
-	_matiere.set_shader_parameter("halo", Color(str(_r["halo"])))
-	_matiere.set_shader_parameter("large_m", float(_r["large_m"]))
-	_matiere.set_shader_parameter("duree_s", _duree)
-	_matiere.set_shader_parameter("force", float(_r["force"]))
-	_trait.material_override = _matiere
-	_trait.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_trait.extra_cull_margin = 20.0
-	_trait.visible = false
-	add_child(_trait)
+	_grand = Trait.new(_r, float(_r["force"]), float(_r["duree_s"]))
+	_filant = Trait.new(_r, float(_r["filants"]["force"]), float(_r["filants"]["duree_s"]))
+	add_child(_grand)
+	add_child(_filant)
 
 
-## Un éclair, au hasard mais jamais deux fois le même de suite. Rend d'où vient sa lumière.
+## Un grand éclair, de préférence là où l'on regarde. Rend d'où vient sa lumière.
 func frapper() -> Vector3:
-	var rang := _hasard.randi_range(0, _traces.size() - 2)
-	if rang >= _dernier and _dernier >= 0:
-		rang += 1
-	_dernier = rang
-	_trait.mesh = _traces[rang]["forme"]
-	_trait.visible = true
-	_age = 0.0
-	_matiere.set_shader_parameter("age", _age)
+	var rang := _choisir(0, _traces.size())
+	_grand.montrer(_traces[rang]["forme"], rang)
 	return _traces[rang]["ou"]
 
 
+# Entre les grands, de minces éclairs filent dans les nuages : ils n'éclairent rien d'autre.
 func _process(delta: float) -> void:
-	if not _trait.visible:
+	if not is_visible_in_tree():
 		return
-	_age += delta
-	_matiere.set_shader_parameter("age", _age)
-	_trait.visible = _age < _duree
+	for un: Trait in [_grand, _filant]:
+		if un.visible:
+			un.avancer(delta)
+	_attente -= delta
+	if _attente <= 0.0:
+		var rythme: Array = _r["filants"]["toutes_les_s"]
+		_attente = _hasard.randf_range(float(rythme[0]), float(rythme[1]))
+		var rang := _choisir(0, _dans_le_ciel)
+		_filant.montrer(_traces[rang]["forme"], rang)
+
+
+# Au hasard, jamais une trace encore à l'image ; trois fois sur quatre, devant la caméra.
+func _choisir(de: int, fin: int) -> int:
+	var libres := range(de, fin).filter(func(i: int) -> bool: return i != _grand.rang and i != _filant.rang)
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and _hasard.randf() < 0.75:
+		var devant := -camera.global_basis.z
+		var vues := libres.filter(func(i: int) -> bool:
+			var ou: Vector3 = _traces[i]["ou"]
+			return Vector2(ou.x, ou.z).normalized().dot(Vector2(devant.x, devant.z).normalized()) > 0.72)
+		if not vues.is_empty():
+			libres = vues
+	return libres[_hasard.randi_range(0, libres.size() - 1)]
 
 
 # Sous le plafond, d'un bord de l'orage à l'autre, avec des branches qui pendent.

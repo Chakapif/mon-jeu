@@ -169,12 +169,16 @@ func _couver(delta: float) -> void:
 			_ages[i] = 0.0
 			_durees[i] = _hasard.randf_range(float(fiche["dure_s"][0]), float(fiche["dure_s"][1]))
 			_forces[i] = _hasard.randf_range(float(fiche["force"][0]), float(fiche["force"][1]))
+			# La première lueur est toujours du côté où l'on regarde : le ciel n'est jamais éteint.
 			var angle := _hasard.randf() * TAU
-			var haut := _hasard.randf_range(0.16, 0.9)
+			var camera := get_viewport().get_camera_3d()
+			if i < 3 and camera != null:
+				angle = atan2(-camera.global_basis.z.x, -camera.global_basis.z.z) + _hasard.randf_range(-0.7, 0.7)
+			var haut := _hasard.randf_range(0.16, 0.7)
 			_foyers[i] = Vector4(sin(angle) * cos(haut), sin(haut), cos(angle) * cos(haut), 0.0)
 		# Il palpite en montant, comme un vrai nuage d'orage, mais en douceur.
 		var t: float = _ages[i]
-		_foyers[i].w = _forces[i] * pow(sin(t * PI), 2.0) * (0.72 + 0.28 * sin(t * _durees[i] * 7.0))
+		_foyers[i].w = _forces[i] * sin(t * PI) * (0.72 + 0.28 * sin(t * _durees[i] * 7.0))
 	_habit.set_shader_parameter("foyers", _foyers)
 
 
