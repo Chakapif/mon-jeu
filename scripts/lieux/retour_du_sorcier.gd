@@ -153,6 +153,8 @@ func _marcher_vers(but: Vector3, duree: float) -> void:
 	var de := sorcier.position
 	sorcier.rotation.y = atan2(but.x - de.x, but.z - de.z)
 	sorcier.jouer("attente")  # ses jambes suivent ses pas
+	if _marche != null:
+		_marche.kill()  # la scène passée : ses premiers pas ne sont pas finis
 	_marche = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_marche.tween_method(func(part: float) -> void:
 		var ici := de.lerp(but, part)
