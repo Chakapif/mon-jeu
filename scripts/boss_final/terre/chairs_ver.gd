@@ -41,6 +41,11 @@ static func matiere(nom: String, sombre := false) -> StandardMaterial3D:
 	if sombre:
 		habit.disable_ambient_light = true
 		habit.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# Loin des flammes, la chair se devine encore.
+		habit.emission_enabled = true
+		habit.emission_texture = habit.albedo_texture
+		habit.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		habit.emission = Color(str(fiche.get("lueur", "000000")))
 	_faites[cle] = habit
 	return habit
 
@@ -129,6 +134,26 @@ static func paroi(rayon: float, bas: float, haut: float, creux: float, tire: int
 		return [sens * (rayon - avance) + Vector3.UP * y, Vector2(float(i) / TOUR * fois, -y / metres), Color(ombre, ombre, ombre)], true)
 
 
+## Le haut du ventre : la chair se referme en dôme au-dessus de la salle du cœur.
+static func voute(rayon: float, bas: float, metres := 5.0) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 6
+	bruit.frequency = 0.09
+	bruit.fractal_octaves = 3
+	var rangs := 16
+	var fois := roundf(TAU * rayon / metres)
+	return _nappe(TOUR, rangs, func(i: int, j: int) -> Array:
+		var part := float(j) / rangs * 0.99
+		var angle := float(i % TOUR) / TOUR * TAU
+		var loin := rayon * cos(part * PI / 2.0)
+		var sens := Vector3(sin(angle), 0.0, cos(angle))
+		var bosse := bruit.get_noise_3dv(sens * loin + Vector3.UP * part * 9.0)
+		var pli := absf(sin(angle * 9.0 + bosse * 5.0))
+		var haut := bas + 6.0 * sin(part * PI / 2.0) - (0.9 * pli + 1.2 * bosse) * smoothstep(0.0, 0.2, part) * (1.0 - part)
+		var ombre := clampf(0.35 + 0.6 * pli + 0.2 * bosse, 0.2, 1.0)
+		return [sens * loin + Vector3.UP * haut, Vector2(float(i) / TOUR * fois, -part * rayon * 1.4 / metres), Color(ombre, ombre, ombre)], true)
+
+
 ## Le sol de la pente et son dessous de chair : un os plat affleure à chaque côte.
 ## [param repere] : Callable(avance, ecart) -> Vector3.
 static func sol(repere: Callable, de: float, jusqu_a: float, dedans: float, dehors: float, metres := 4.0) -> ArrayMesh:
@@ -160,11 +185,15 @@ static func cote(rayon: float, de: float, jusqu_a: float, hauteur: float, monte:
 		var angle := lerpf(de, jusqu_a, part)
 		var sens := Vector3(sin(angle), 0.0, cos(angle))
 		var tour := float(i % pans) / pans * TAU
+		var rond := Vector2(cos(tour), sin(tour))
 		var epais := gros * (0.25 + 0.75 * sqrt(sin(clampf(part, 0.02, 0.98) * PI)))
 		epais *= 1.0 + 0.25 * bruit.get_noise_3d(part * 40.0, cos(tour) * 1.5, sin(tour) * 1.5 + hauteur)
 		var recul := gros * 0.15
 		if chair:
-			var couvre := smoothstep(-0.12, 0.12, bruit.get_noise_2d(angle * rayon * 0.45, hauteur * 7.0 + 90.0))
+			# Le bord de la chair déborde en langues : jamais coupé droit.
+			var ou := bruit.get_noise_2d(angle * rayon * 0.45, hauteur * 7.0 + 90.0)
+			ou += 0.35 * bruit.get_noise_3d(angle * rayon * 0.9, rond.x * 2.5 + hauteur, rond.y * 2.5)
+			var couvre := smoothstep(-0.22, 0.16, ou)
 			epais *= lerpf(0.5, 1.35, couvre) * (1.0 + 0.3 * bruit.get_noise_3d(part * 60.0, cos(tour) * 2.0 + 30.0, sin(tour) * 2.0))
 			recul += 0.3 * (1.0 - couvre)
 		var centre := sens * (rayon + recul) + Vector3.UP * (hauteur + monte * part + 0.5 * sin(part * PI))
@@ -184,7 +213,58 @@ static func acide(rayon: float) -> MeshInstance3D:
 	habit.set_shader_parameter("bruit", load("res://assets/effets/effets_zone/bruit.png"))
 	var nappe := Formes.maille(forme, habit)
 	nappe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Sa lueur verte monte avec lui sur la paroi : on le sent venir.
+	var lueur := OmniLight3D.new()
+	lueur.light_color = Formes.couleur("acide")
+	lueur.light_energy = 3.0
+	lueur.omni_range = rayon * 1.35
+	lueur.position.y = 1.5
+	nappe.add_child(lueur)
 	return nappe
+
+
+# --- Les racines ---------------------------------------------------------------------------
+
+## Un nœud de racines : une souche tordue, et des brins qui en sortent, rampent et replongent.
+## [param bras] : les deux longs, qui barrent la largeur ; les autres sont courts.
+static func racines(rayon: float, bras: float) -> ArrayMesh:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 17
+	var tout := SurfaceTool.new()
+	tout.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 14:
+		var long := bras if i < 2 else rayon * hasard.randf_range(1.5, 2.5)
+		var cap := i * PI if i < 2 else i * TAU / 12.0 + hasard.randf_range(-0.25, 0.25)
+		var gros := rayon * (0.34 if i < 2 else hasard.randf_range(0.16, 0.30))
+		var monte := rayon * hasard.randf_range(0.7, 1.5)
+		var tourne := hasard.randf_range(-1.0, 1.0)
+		var vrille := hasard.randf_range(0.0, TAU)
+		var chemin := func(part: float) -> Vector3:
+			var sens := Vector3(cos(cap + tourne * 0.5 * (1.0 - part)), 0.0, sin(cap + tourne * 0.5 * (1.0 - part)))
+			var ecart := Vector3(-sens.z, 0.0, sens.x) * sin(part * 7.0 + vrille) * rayon * 0.28 * part
+			var haut := monte * sin(minf(part * 2.2, 1.0) * PI) + gros * 0.55 * sin(part * PI) + 0.12 * rayon * sin(part * 11.0 + vrille) * part
+			return sens * (long * part + rayon * 0.12) + ecart + Vector3.UP * (haut - gros * 1.6 * smoothstep(0.75, 1.0, part))
+		tout.append_from(_brin(chemin, gros, long, i), 0, Transform3D.IDENTITY)
+	return tout.commit()
+
+
+# Un brin d'écorce le long de [param chemin] : noueux, plus fin au bout.
+static func _brin(chemin: Callable, gros: float, long: float, graine: int) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = graine
+	bruit.frequency = 0.7
+	var pans := 8
+	return _nappe(pans, 18, func(i: int, j: int) -> Array:
+		var part := float(j) / 18.0
+		var ici: Vector3 = chemin.call(part)
+		var suit: Vector3 = ((chemin.call(part + 0.02) as Vector3) - (chemin.call(part - 0.02) as Vector3)).normalized()
+		var cote := suit.cross(Vector3.UP if absf(suit.y) < 0.95 else Vector3.RIGHT).normalized()
+		var dessus := cote.cross(suit)
+		var tour := float(i % pans) / pans * TAU + part * 2.5
+		var noeud := bruit.get_noise_3d(part * long * 2.0, cos(tour) * 1.2, sin(tour) * 1.2)
+		var r := gros * lerpf(1.0, 0.16, pow(part, 0.8)) * (1.0 + 0.55 * noeud + 0.14 * cos(tour * 3.0))
+		var ombre := clampf(0.7 + 0.5 * noeud + 0.25 * sin(tour), 0.3, 1.0)
+		return [ici + (cote * cos(tour) + dessus * sin(tour)) * r, Vector2(float(i) / pans, part * long * 0.6), Color(ombre, ombre, ombre)], true)
 
 
 ## Son cœur : deux lobes de chair et la fourche d'où partent les veines.

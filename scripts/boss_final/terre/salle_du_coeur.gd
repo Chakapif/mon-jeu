@@ -167,7 +167,7 @@ func battre(part: float, teinte: Color, force := 1.0) -> void:
 	var matiere: StandardMaterial3D = coeur.material_override
 	matiere.albedo_color = teinte.lerp(Color.WHITE, 0.4)
 	matiere.emission = teinte
-	matiere.emission_energy_multiplier = 1.6 * force
+	matiere.emission_energy_multiplier = 1.1 * force
 	_lueur.light_color = teinte.lerp(Color.WHITE, 0.25)
 	_lueur.light_energy = 1.6 * force
 

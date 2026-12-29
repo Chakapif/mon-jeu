@@ -160,7 +160,7 @@ func _creer_le_coeur() -> void:
 func _eclairer(joueur: Node3D) -> void:
 	var flamme := OmniLight3D.new()
 	flamme.light_color = Color("ffb066")
-	flamme.light_energy = 2.5
+	flamme.light_energy = 4.5
 	flamme.omni_range = float(reglages["lumiere_portee"])
 	add_child(flamme)
 	_lueurs[joueur] = flamme

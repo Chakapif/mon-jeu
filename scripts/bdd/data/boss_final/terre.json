@@ -13,14 +13,15 @@
 		"modele_petite_tete": "res://assets/boss_final/ver/petite_tete.glb"
 	},
 	"matieres": {
-		"_": "Le Ver, son ventre et les ruines : trois images par nom, dans assets/boss_final/ver (« _couleur », « _relief », « _orm » : ombre et rugosité). « images » : celles d'un autre nom. « teinte » multiplie la couleur, « relief » creuse plus ou moins, « rugosite » sous 1 fait luire.",
+		"_": "Le Ver, son ventre et les ruines : trois images par nom, dans assets/boss_final/ver (« _couleur », « _relief », « _orm » : ombre et rugosité). « images » : celles d'un autre nom. « teinte » multiplie la couleur, « relief » creuse plus ou moins, « rugosite » sous 1 fait luire, « lueur » : ce qu'on en devine sans lumière, dans le ventre.",
 		"ecailles": { "teinte": "#ffffff", "relief": 1.0, "rugosite": 1.0 },
-		"chair": { "teinte": "#ffffff", "relief": 1.2, "rugosite": 0.8 },
-		"os": { "teinte": "#ffffff", "relief": 1.0, "rugosite": 0.9 },
+		"chair": { "teinte": "#ffffff", "relief": 1.2, "rugosite": 0.8, "lueur": "#9a7d74" },
+		"os": { "teinte": "#e6d9c2", "relief": 1.0, "rugosite": 0.9, "lueur": "#30261f" },
 		"pierre": { "teinte": "#c6c1b8", "relief": 1.2, "rugosite": 1.0 },
-		"sable": { "images": "pierre", "teinte": "#f0e4d0", "relief": 0.7, "rugosite": 1.0 }
+		"sable": { "images": "pierre", "teinte": "#f0e4d0", "relief": 0.7, "rugosite": 1.0 },
+		"ecorce": { "images": "pierre", "teinte": "#785738", "relief": 1.6, "rugosite": 1.0 }
 	},
-	"couleurs": { "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#4fc81e",
+	"couleurs": { "sable": "#b98a4a", "pierre": "#6f6a62", "acide": "#4fc81e",
 		"autel": "#c98a3c" },
 	"gestes": {
 		"_": "Ce qui s'entend : aller plus vite que « bruit_allure » (sauter compte). « esquive_marge_s » : le dash protège encore ce temps après sa fin.",
