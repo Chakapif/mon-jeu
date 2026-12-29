@@ -98,9 +98,12 @@ void fragment() {
 	float long_ = texture(bruit, vec2(v.x * 0.021 - TIME * vent_allure * 0.021, v.y * 0.17)).r;
 	float rafale = texture(bruit, vec2(v.x * 0.006 - TIME * vent_allure * 0.0052, v.y * 0.019 + 0.3)).g;
 	float file = smoothstep(0.34, 0.74, long_ * rafale * 2.0) * vent_force;
-	// Dedans, des filets minces qui serpentent, plus rapides que la nappe.
-	float fil = texture(bruit, vec2(v.x * 0.05 - TIME * vent_allure * 0.06, v.y * 0.55 + (long_ - 0.5) * 0.7)).b;
-	float filets = file * smoothstep(0.42, 0.62, fil);
+	// Dedans, des filets minces, plus rapides que la nappe. Ce qui les courbe est très flou,
+	// comme pour les rides : un bruit fin les enroulait en veines de marbre.
+	float onde = textureLod(bruit, vec2(v.x * 0.012 - TIME * vent_allure * 0.012, v.y * 0.02), 5.0).r - 0.5;
+	float fil = texture(bruit, vec2(v.x * 0.016 - TIME * vent_allure * 0.0192, v.y * 0.35 + onde * 0.35)).b * 0.6
+			+ texture(bruit, vec2(v.x * 0.027 - TIME * vent_allure * 0.035 + 0.37, v.y * 0.8 + onde * 0.8)).r * 0.4;
+	float filets = file * smoothstep(0.40, 0.74, fil);
 	n.xz *= 1.0 - 0.45 * file;
 
 	// Près d'un trou, tout glisse vers lui.
@@ -113,7 +116,8 @@ void fragment() {
 	vec3 grains = mix(vec3(0.5), g1 * 0.6 + g2 * 0.4, 0.9);
 	float ton = clamp(0.5 + (large.r - 0.5) * 1.2 + (moyen.b - 0.5) * 0.5 + (petit.z - 0.5) * 0.28 * pres, 0.0, 1.0);
 	vec3 teinte = mix(sombre, clair, ton) * (0.45 + 1.1 * grains);
-	teinte = mix(teinte, poussiere * 1.1, clamp(file * 0.22 + filets * 0.45, 0.0, 0.65));
+	filets *= smoothstep(0.08, 0.34, g1.g);  // du sable qui vole, pas un voile lisse
+	teinte = mix(teinte, poussiere * 1.1, clamp(file * 0.22 + filets * 0.42, 0.0, 0.65));
 	teinte *= mix(0.62, 1.0, clamp(creux * 2.0, 0.0, 1.0)) * (1.0 - 0.55 * glisse * glisse);
 	ALBEDO = teinte;
 	ROUGHNESS = 1.0;
