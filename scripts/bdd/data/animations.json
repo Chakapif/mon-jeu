@@ -33,6 +33,13 @@
 			"fondu_arret_s": 0.12
 		}
 	},
+	"gestes_realistes": {
+		"_": "Système gestes_realistes (carte d'essai). Des gestes sans équivalent chez KayKit, ajoutés à « chevalier » et à « frappes » : la suite de coups, et la pose de garde d'une capacité. Fabriqués par outils/gestes/.",
+		"enchainements": {"1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"]},
+		"frappes": {"Coup_Plongeant": 0.6},
+		"gardes": {"parade": "Parade_Haute"},
+		"styles": {"squelette": "Mort"}
+	},
 	"squelettes": {
 		"actif": true,
 		"fondu": 0.15,

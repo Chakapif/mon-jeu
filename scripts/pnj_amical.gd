@@ -102,7 +102,8 @@ func _simplifier_au_loin() -> void:
 # Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
 func _apprendre_a_courir(modele: Node) -> void:
 	if not _prendre_du_modele(modele, COURSE, "course"):
-		AnimationsKayKit.charger(lecteur, modele, "course", [COURSE], [COURSE])
+		AnimationsKayKit.charger(lecteur, modele, "course", [COURSE], [COURSE],
+			AnimationsKayKit.FICHIERS_ANIMATIONS, false)
 
 
 # Copie en boucle un clip que le modèle apporte. Faux s'il ne l'a pas.
