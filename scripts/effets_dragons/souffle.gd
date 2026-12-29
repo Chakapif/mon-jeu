@@ -74,6 +74,7 @@ func _frapper() -> void:
 	var devant := Vector2(dragon.avant().x, dragon.avant().z) if dragon.has_method("avant") else Vector2.DOWN
 	var debut := Vector2(bouche.x, bouche.z).length()
 	var ouvre := _demi_angle(devant) * 0.95
+	var grossit := minf(0.21, 0.6 * tan(minf(ouvre, 1.2)))  # une zone étroite donne un jet étroit
 	var jet := PackedFloat32Array()
 	for i in int(fiche["jet"]):
 		var sens := devant.rotated(hasard.randf_range(-ouvre, ouvre))
@@ -83,7 +84,7 @@ func _frapper() -> void:
 		vise.y = sol(Vector2(vise.x, vise.z)) + 0.7
 		var vol := arrive_s * maxf(r - debut, 1.0) / maxf(_portee - debut, 1.0)
 		Nuees.grain(jet, bouche, (vise - bouche) / vol, hasard.randf() * souffle_s, vol * 1.08,
-			1.1 + r * 0.21, Vector3(0, 0, hasard.randf_range(-3, 3)), hasard.randf(), 0.15, hasard.randf())
+			1.1 + r * grossit, Vector3(0, 0, hasard.randf_range(-3, 3)), hasard.randf(), 0.15, hasard.randf())
 	var roule := PackedFloat32Array()
 	var essais := 0
 	while roule.size() < int(fiche["roule"]) * Nuees.PAR_GRAIN and essais < 400:

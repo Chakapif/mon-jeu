@@ -1,5 +1,6 @@
 {
-	"_lisez_moi": "Les effets des attaques de dragons (système « effets_dragons », carte d'essai seulement). Rien ici ne change une zone, un délai ou un dégât : seulement ce qu'on voit. « matieres » : une par dragon ; « sol » y règle ce que devient l'herbe (voir terre.gdshader et mottes.gdshader). « attaques » : une ligne par attaque, par-dessus sa matière. « morceau_m » : taille des mottes ; « levees » : part de celles qui se soulèvent ; « reste_s » : la trace s'efface. Les nombres de grains sont à baisser d'abord si le jeu ralentit. Violet et noir : réservés au boss final.",
+	"_lisez_moi": "Les effets des attaques de dragons (système « effets_dragons », carte d'essai seulement). Rien ici ne change une zone, un délai ou un dégât : seulement ce qu'on voit. « matieres » : une par dragon ; « sol » y règle ce que devient l'herbe (voir terre.gdshader et mottes.gdshader). « attaques » : une ligne par attaque, par-dessus sa matière. « morceau_m » : taille des mottes ; « levees » : part de celles qui se soulèvent ; « reste_s » : la trace s'efface. Les nombres de grains sont à baisser d'abord si le jeu ralentit. Violet et noir : réservés au boss final. « lampes_en_tout » : partagées entre tous les murs et flaques allumés.",
+	"lampes_en_tout": 12,
 	"matieres": {
 		"cethiel": {
 			"_": "Roche brune fendue par la braise.",
