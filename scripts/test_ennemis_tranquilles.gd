@@ -3,26 +3,64 @@ extends "res://scripts/test_pouvoirs.gd"
 ## test_ennemis_tranquilles.gd — Au repos et loin du héros, il ne calcule presque rien
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ennemis_tranquilles.gd
-## Et il se réveille au même instant qu'avant : le héros approche, le frappe, un voisin
-## l'appelle, on le pousse, le sol se dérobe (ennemi.gd, « _tranquille »).
+## Et il se réveille au même instant qu'avant (ennemi.gd, « _tranquille »). Sur les trois
+## cartes, chaque scène est jouée deux fois : par un témoin qui refait ses calculs à chaque
+## pas, comme avant, puis par un ennemi ordinaire. Ils doivent faire la même chose.
 
+const Projectile := preload("res://scripts/projectile.gd")
 const LOIN := 32.0
 
 var _la := Vector3.ZERO  # là où il attend
+var _temoin: Node3D      # celui qui refait ses calculs à chaque pas
 
 
 func _lancer() -> void:
-	await _ouvrir()
-	await _il_se_repose()
-	await _il_repere()
-	await _on_le_reveille()
-	await _le_sol_se_derobe()
+	OS.add_logger(_oreille)
+	physics_frame.connect(_reveiller_le_temoin)
+	for carte: String in ["jeu", "essai", "jeanzantest"]:
+		print("\n=== %s ===" % Cartes.CARTES[carte]["nom"])
+		await _ouvrir_la_carte(carte)
+		await _il_se_repose()
+		print("\n-- Comme avant --")
+		await _comme_avant("le héros court vers lui", 150, _courir)
+		await _comme_avant("le héros arrive d'un coup près de lui", 30, _arriver)
+		await _comme_avant("un coup", 90, _au_depart.bind(func(e: Node3D) -> void: e.subir_degats(1)))
+		await _comme_avant("un voisin l'appelle", 60, _au_depart.bind(func(e: Node3D) -> void: e.rejoindre(3.0)))
+		await _comme_avant("on le pousse", 60, _au_depart.bind(func(e: Node3D) -> void: e.repousser(Vector3.RIGHT, 3.0)), null)
+		await _comme_avant("une flèche le touche", 120, _tirer.bind(0.0, 0.0))
+		await _comme_avant("une flèche passe à un mètre de lui", 90, _tirer.bind(1.2, 0.0), false)
+		await _comme_avant("un sort explosif passe à un mètre de lui", 90, _tirer.bind(1.2, 4.0), false)
+		await _le_sol_se_derobe()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
 
-func _poser(loin := LOIN) -> Node3D:
-	_joueur.global_position = Vector3(-110, 0.6, 60)
+func _reveiller_le_temoin() -> void:
+	if is_instance_valid(_temoin):
+		_temoin._tour_de_veille = Engine.get_physics_frames() % _temoin.VEILLE
+
+
+# Comme _ouvrir(), sur la carte voulue.
+func _ouvrir_la_carte(carte: String) -> void:
+	_donnees = root.get_node("Joueur")
+	var scene: String = Cartes.CARTES[carte]["scene"]
+	change_scene_to_file(scene)
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == scene:
+			break
+	await _temps(1.0)
+	_joueur = current_scene.get_node("Player")
+	for noeud: String in ["BulleEnnemis", "Vagues"]:
+		if current_scene.has_node(noeud):
+			current_scene.get_node(noeud).process_mode = Node.PROCESS_MODE_DISABLED
+	for ennemi in get_nodes_in_group("ennemis"):
+		if ennemi.get("donnees") != null and ennemi.donnees.get("famille", "") == "squelette":
+			ennemi.free()
+
+
+func _un_ennemi(loin := LOIN) -> Node3D:
+	_joueur.global_position = PLAINE + Vector3.UP * 0.4
 	_joueur.velocity = Vector3.ZERO
 	await _temps(0.4)
 	_la = _place(loin)
@@ -64,7 +102,7 @@ func _calculs(ennemi: Node3D, pas: int) -> int:
 
 func _il_se_repose() -> void:
 	print("\n-- Loin du héros --")
-	var ennemi := await _poser()
+	var ennemi := await _un_ennemi()
 	var ici := ennemi.global_position
 	_verifier(ennemi._tranquille(), "à %.0f m, il est tranquille" % LOIN)
 	var fois := await _calculs(ennemi, 60)
@@ -72,7 +110,7 @@ func _il_se_repose() -> void:
 	_verifier(ennemi.lecteur.active and ennemi.lecteur.is_playing(), "son geste de repos continue")
 	_verifier(ennemi.global_position.distance_to(ici) < 0.001 and ennemi.is_on_floor(), "il ne bouge pas, les pieds au sol")
 	ennemi.free()
-	ennemi = await _poser(_plus_pres())
+	ennemi = await _un_ennemi(_plus_pres())
 	fois = await _calculs(ennemi, 60)
 	_verifier(fois >= 59, "à %.0f m, il les refait à chaque pas (%d sur 60)" % [_plus_pres(), fois])
 	ennemi.free()
@@ -83,59 +121,80 @@ func _plus_pres() -> float:
 	return float(Catalogue.obtenir_pnj("squelette_guerrier")["distance_detection"]) + 5.0
 
 
-func _il_repere() -> void:
-	print("\n-- Le héros approche --")
-	var ennemi := await _poser()
-	var vue: float = ennemi.distance_detection
-	var vers := ((_la - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)).normalized()
-	# Droit sur lui, à 20 m/s : la vitesse d'un dash.
-	var pas := 20.0 / 60.0
-	var repere := -1.0
-	for i in 120:
-		_joueur.global_position += vers * pas
-		_joueur.velocity = Vector3.ZERO
-		await physics_frame
-		if ennemi.etat != ennemi.Etat.REPOS:
-			repere = _joueur.global_position.distance_to(ennemi.global_position)
-			break
-	_verifier(repere > vue - 3.0 * pas and repere <= vue + 0.1, "il le repère à %.1f m (sa vue : %.0f m)" % [repere, vue])
-	ennemi.free()
-	ennemi = await _poser()
-	_joueur.global_position = _la - vers * (vue - 1.0)
-	var attente := 0
-	while ennemi.etat == ennemi.Etat.REPOS and attente < 30:
-		await physics_frame
-		attente += 1
-	_verifier(attente <= 2, "arrivé d'un coup près de lui : repéré en %d pas" % attente)
-	ennemi.free()
+# La même scène avec le témoin, puis avec un ennemi ordinaire : le même premier geste au même
+# pas, puis la même suite d'états, et autant de chemin. [param reagit] : ce que le témoin doit faire ; null : selon la carte.
+func _comme_avant(quoi: String, pas: int, agir: Callable, reagit: Variant = true) -> void:
+	var recits := []
+	for temoin: bool in [true, false]:
+		var ennemi := await _un_ennemi()
+		if temoin:
+			_temoin = ennemi
+		seed(7)
+		var suite := [ennemi.etat]
+		var premier := -1
+		for i in pas:
+			agir.call(ennemi, i)
+			await physics_frame
+			if ennemi.etat != suite[-1]:
+				suite.append(ennemi.etat)
+			if premier < 0 and (ennemi.etat != ennemi.Etat.REPOS or ennemi.global_position.distance_to(_la) > 0.1):
+				premier = i
+		recits.append({"suite": suite, "premier": premier, "chemin": ennemi.global_position.distance_to(_la),
+			"vie": ennemi.personnage.obtenir_pv()})
+		_temoin = null
+		ennemi.free()
+	var avant: Dictionary = recits[0]
+	var apres: Dictionary = recits[1]
+	var bouge: bool = avant["premier"] >= 0
+	_verifier(reagit == null or bouge == reagit, "%s : %s" % [quoi, "il réagit" if bouge else "il ne réagit pas"])
+	_verifier(avant["premier"] == apres["premier"] and avant["suite"] == apres["suite"] and avant["vie"] == apres["vie"]
+			and absf(avant["chemin"] - apres["chemin"]) < 0.3,
+		"et comme avant : au pas %d (avant %d), états %s (avant %s), %.1f m (avant %.1f)" % [
+			apres["premier"], avant["premier"], apres["suite"], avant["suite"], apres["chemin"], avant["chemin"]])
 
 
-func _on_le_reveille() -> void:
-	print("\n-- On le réveille de loin --")
-	var ennemi := await _poser()
-	ennemi.subir_degats(1)
-	var attente := 0
-	while ennemi.etat != ennemi.Etat.POURSUITE and attente < 180:
-		await physics_frame
-		attente += 1
-	_verifier(attente <= ceili(ennemi.duree_reaction * 60.0) + 2, "blessé, il poursuit dès sa réaction finie (%d pas, réaction %.1f s)" % [attente, ennemi.duree_reaction])
-	ennemi.free()
-	ennemi = await _poser()
-	_verifier(ennemi.rejoindre(3.0), "un voisin l'appelle : il vient")
-	await _temps(0.2)
-	_verifier(ennemi.global_position.distance_to(_la) > 0.3, "et il court tout de suite (%.1f m en 0,2 s)" % ennemi.global_position.distance_to(_la))
-	ennemi.free()
-	ennemi = await _poser()
-	var ici := ennemi.global_position
-	ennemi.repousser(Vector3(ici.z - _joueur.global_position.z, 0.0, _joueur.global_position.x - ici.x), 3.0)
-	await _temps(0.6)
-	_verifier(ennemi.global_position.distance_to(ici) > 2.0, "poussé, il glisse aussitôt (%.1f m)" % ennemi.global_position.distance_to(ici))
-	ennemi.free()
+func _au_depart(ennemi: Node3D, pas: int, faire: Callable) -> void:
+	if pas == 0:
+		faire.call(ennemi)
+
+
+# Droit sur lui, à 20 m/s : la vitesse d'un dash. Repéré, le héros s'arrête.
+func _courir(ennemi: Node3D, _pas: int) -> void:
+	var vers := (ennemi.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
+	if ennemi.etat == ennemi.Etat.REPOS and vers.length() > 2.0:
+		_joueur.global_position += vers.normalized() * 20.0 / 60.0
+	_joueur.velocity = Vector3.ZERO
+
+
+func _arriver(ennemi: Node3D, pas: int) -> void:
+	if pas == 3:
+		var vers := ((_la - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)).normalized()
+		_joueur.global_position = _la - vers * (ennemi.distance_detection - 1.0)
+
+
+# Un tir du héros, à [param a_cote] mètres de lui. Il s'éteint deux mètres plus loin.
+func _tirer(ennemi: Node3D, pas: int, a_cote: float, explosion: float) -> void:
+	if pas != 0:
+		return
+	var depart := _joueur.global_position + Vector3.UP
+	var vers := ennemi.global_position + Vector3.UP - depart
+	vers += (vers * Vector3(1.0, 0.0, 1.0)).normalized().cross(Vector3.UP) * a_cote
+	var tir := Projectile.new()
+	tir.direction = vers.normalized()
+	tir.vitesse = 40.0
+	tir.portee = LOIN + 2.0
+	tir.degats = 1
+	tir.rayon_explosion = explosion
+	tir.degats_explosion = 1
+	tir.tireur = _joueur.get_rid()
+	tir.add_to_group("projectiles_joueur")
+	tir.position = depart + tir.direction
+	current_scene.add_child(tir)
 
 
 func _le_sol_se_derobe() -> void:
 	print("\n-- Le sol se dérobe --")
-	var ennemi := await _poser()
+	var ennemi := await _un_ennemi()
 	var socle := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
 	forme.shape = BoxShape3D.new()
