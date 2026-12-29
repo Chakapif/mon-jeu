@@ -28,8 +28,8 @@
 		"arbre": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.5, "vent": 0.1 },
 		"loin": { "shader": "arbre", "lueur": 0.08, "image": "panneaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.7, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
 		"buisson": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.1 },
-		"rocher": { "shader": "roche", "lueur": 0.1, "image": "rocher.webp", "relief": "rocher_relief.webp", "detail": "lichen.webp", "teinte": [0.47, 0.465, 0.43], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 0.45, "moyenne": 0.052 },
-		"caillou": { "shader": "roche", "lueur": 0.1, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.47, 0.465, 0.43], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 },
+		"rocher": { "shader": "roche", "lueur": 0.16, "image": "rocher.webp", "relief": "rocher_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 0.45, "moyenne": 0.052 },
+		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 },
 		"souche": { "shader": "roche", "lueur": 0.1, "image": "souche.webp", "relief": "souche_relief.webp", "detail": "lichen.webp", "teinte": [0.72, 0.72, 0.74], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
 		"tronc": { "shader": "roche", "lueur": 0.1, "image": "tronc.webp", "relief": "tronc_relief.webp", "detail": "lichen.webp", "teinte": [0.72, 0.72, 0.74], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 }
 	},
