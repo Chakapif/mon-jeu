@@ -18,9 +18,9 @@ Q = R.uniform
 # Rapports à la couleur moyenne de la pierre (images déjà teintées, voir matieres.py).
 MOUSSE = Vector((0.47, 0.46, 0.27))  # le lichen ocre de la lande
 NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19),
-	"herbe": (0.34, 0.42, 0.18), "paille": (1.0, 0.82, 0.42), "corde": (0.75, 0.62, 0.42), "drap": (0.30, 0.13, 0.11),
-	"rouge": (0.42, 0.015, 0.02), "bleu": (0.02, 0.06, 0.40), "vert": (0.03, 0.22, 0.06), "ambre": (0.48, 0.20, 0.02),
-	"terre": (0.62, 0.36, 0.24), "cire": (0.80, 0.72, 0.55)}
+	"herbe": (0.34, 0.42, 0.18), "paille": (1.0, 0.82, 0.42), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
+	"rouge": (0.17, 0.008, 0.01), "bleu": (0.012, 0.035, 0.16), "vert": (0.015, 0.075, 0.025), "ambre": (0.21, 0.08, 0.01),
+	"terre": (0.24, 0.14, 0.09), "cire": (0.46, 0.40, 0.28)}
 # Une couleur suffit : elle passe par l'image d'une matière déjà là.
 PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "corde": "toile", "drap": "toile",
 	"rouge": "verre", "bleu": "verre", "vert": "verre", "ambre": "verre", "terre": "verre", "cire": "verre"}

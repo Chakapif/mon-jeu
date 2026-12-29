@@ -14,5 +14,9 @@ obligatoire). Pages consultées les 2026-12-28 et 29. Versions 1K, teintées pui
 | `ardoise`, `ardoise_relief` (toits, sans la rangée du faîte) | https://polyhaven.com/a/roof_slates_03 | 4 |
 | `bois`, `bois_relief` | https://polyhaven.com/a/dark_wooden_planks | 2 |
 | `sable`, `sable_relief` (sol de l'arène, braises) | https://polyhaven.com/a/dry_mud_field_001 | 3 |
+| `toile`, `toile_relief` (étals, mannequins) | https://polyhaven.com/a/hessian_230 | 0,5 |
+| `cuir`, `cuir_relief` | https://polyhaven.com/a/brown_leather | 0,67 |
+
+`acier.tres` et `verre.tres` n'ont pas d'image : leur couleur est dans les points des modèles.
 
 L'ombre des creux, la mousse et les coulures sont dans les couleurs de points des modèles.

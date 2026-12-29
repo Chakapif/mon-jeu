@@ -133,16 +133,19 @@ def _rondache(P, c, r, tourne=0.0, penche=0.0, ton=1.0):
 		(a, b), (c_, d_) = rond[i], rond[(i + 1) % n]
 		for f0, f1, z0, z1 in ((.9, .9, .02, .035), (.9, 1.02, .035, .035), (1.02, 1.02, .035, -.03), (1.02, .9, -.03, -.03)):
 			P.face([B @ Vector((a * f0, b * f0, z0)), B @ Vector((a * f1, b * f1, z1)), B @ Vector((c_ * f1, d_ * f1, z1)), B @ Vector((c_ * f0, d_ * f0, z0))],
-				[(0, 0), (.05, 0), (.05, .1), (0, .1)], "acier", .6)
+				[(0, 0), (.05, 0), (.05, .1), (0, .1)], "acier", .3)
 	M = B @ Matrix.Translation((0, 0, .02)) @ Matrix.Rotation(math.pi / 2, 4, "X")
-	tourner(P, None, [(r * .3, 0), (r * .27, .02), (r * .2, .06), (r * .1, .095), (0, .105)], "acier", n=12, ton=.75, M=M)
+	tourner(P, None, [(r * .3, 0), (r * .27, .02), (r * .2, .06), (r * .1, .095), (0, .105)], "acier", n=12, ton=.4, M=M)
 
 
 def _casque(P, c, tourne=0.0, ton=1.0, cimier=False):
 	M = place(*c, tourne)
 	tourner(P, None, [(.128, 0), (.134, .03), (.13, .1), (.108, .17), (.066, .225), (0, .25)], "acier", n=14, ton=ton, plat=1.15, M=M)
 	tourner(P, None, [(.139, -.005), (.142, .035), (.134, .04)], "fer", n=14, plat=1.15, M=M)
-	boite(P, None, (.034, .15, .018), "acier", ton=ton * .8, M=M @ Matrix.Translation((0, -.1, .152)))
+	boite(P, None, (.034, .13, .018), "acier", ton=ton * .8, M=M @ Matrix.Translation((0, -.08, .152)))
+	for s in (-1, 1):  # les garde-joues, et le bloc de bois qui porte le casque
+		boite(P, None, (.018, .13, .12), "acier", ton=ton * .7, fruit=.01, M=M @ Matrix.Translation((s * .118, -.12, .03)))
+	tourner(P, None, [(.1, -.13), (.085, -.1), (.085, .02)], "bois", n=9, ton=.8, M=M)
 	if cimier:
 		boite(P, None, (.022, .25, .03), "fer", M=M @ Matrix.Translation((0, .03, .13)) @ Matrix.Rotation(-.75, 4, "X"))
 
@@ -189,8 +192,8 @@ def etal_armures(nom="etal_armures", graine=52):
 	_table(P, nappe=(-1.1, .1, .8))
 	_sur_un_pied(P, -.95, -1.35, "acier", tourne=.18)
 	_sur_un_pied(P, .95, -1.35, "cuir", ton=.95, tourne=-.2)
-	_casque(P, (-.85, TABLE + .11, 1.18), .25)
-	_casque(P, (-.38, TABLE + .11, 1.32), -.15, .8, cimier=True)
+	_casque(P, (-.85, TABLE + .13, 1.18), .25)
+	_casque(P, (-.38, TABLE + .13, 1.32), -.15, .8, cimier=True)
 	_casque(P, (0, 1.6, -1.55), 0, .9)
 	poutre(P, (0, 0, -1.6), (0, 1.72, -1.55), .07)
 	for i in range(3):  # des peaux et des cuirs pliés
