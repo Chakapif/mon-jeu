@@ -74,6 +74,51 @@
     ],
     "additionalProperties": false
    }
+  },
+  "sortes": {
+   "type": "object",
+   "properties": {
+    "tour": {
+     "type": "object",
+     "properties": {
+      "remplissage_s": {
+       "type": "number"
+      },
+      "contenu": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "categorie": {
+          "type": "string",
+          "enum": [
+           "legendaire",
+           "equipement",
+           "lingot",
+           "pieces",
+           "potion",
+           "a_lancer"
+          ]
+         },
+         "poids": {
+          "type": "number"
+         },
+         "poids_sans_a_lancer": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "categorie",
+         "poids"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
   }
  },
  "required": [

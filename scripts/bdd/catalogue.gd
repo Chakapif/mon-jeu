@@ -548,10 +548,12 @@ static func clips_de_tir() -> Array:
 	return clips
 
 
-## Réglages du butin et du sac (data/butin.json).
-static func reglages_coffres() -> Dictionary:
+## Réglages des coffres (data/coffres.json). [param sorte] : ce qu'une sorte de coffre
+## change (« sortes ») remplace les réglages communs.
+static func reglages_coffres(sorte := "") -> Dictionary:
 	_assurer_chargement()
-	return _coffres
+	var differences: Dictionary = _coffres.get("sortes", {}).get(sorte, {})
+	return _coffres if differences.is_empty() else _coffres.merged(differences, true)
 
 
 static func reglages_butin() -> Dictionary:
