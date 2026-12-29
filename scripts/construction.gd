@@ -17,6 +17,7 @@ extends Node3D
 ##
 ## Réglages : scripts/bdd/data/construction.json.
 
+const Appui := preload("res://scripts/appui.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const Maison := preload("res://scripts/maison.gd")
 const Bandeau := preload("res://scripts/bandeau_construction.gd")
@@ -47,7 +48,7 @@ var _fantome := MeshInstance3D.new()
 var _peinture := StandardMaterial3D.new()
 var _formes := {}               # pièce -> dessin de l'aperçu
 var _souris := Vector2(-1, -1)
-var _appuis := {}               # bouton -> {"instant", "point", "chemin"}
+var _appuis := {}               # bouton -> {"duree", "point", "chemin"}
 var _vise: Variant = null       # place montrée, ou null
 var _raison := ""               # pourquoi pas là ; "" : on peut poser
 var _pv := 0
@@ -177,7 +178,9 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		return
 	if clic.pressed:
 		if actif():
-			_appuis[clic.button_index] = {"instant": Time.get_ticks_msec(), "point": clic.position, "chemin": 0.0}
+			var debut := Appui.new()
+			debut.commencer()
+			_appuis[clic.button_index] = {"duree": debut, "point": clic.position, "chemin": 0.0}
 		return
 	var appui: Dictionary = _appuis.get(clic.button_index, {})
 	_appuis.erase(clic.button_index)
@@ -185,7 +188,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	# Les deux boutons ensemble font avancer, un appui long ou qui glisse tourne.
-	if not _appuis.is_empty() or Time.get_ticks_msec() - appui["instant"] >= APPUI_BREF \
+	if not _appuis.is_empty() or not appui["duree"].bref(APPUI_BREF) \
 			or appui["chemin"] > Catalogue.reglage("souris_seuil_rotation_px"):
 		return
 	_souris = appui["point"]
@@ -197,6 +200,11 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		var ou: Variant = _piece_sous(_souris)
 		if ou != null:
 			reprendre(ou)
+
+
+func _process(delta: float) -> void:
+	for bouton in _appuis:
+		_appuis[bouton]["duree"].avancer(delta)
 
 
 func _physics_process(_delta: float) -> void:
