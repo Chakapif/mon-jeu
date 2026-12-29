@@ -203,6 +203,9 @@ func _lancer_les_runes() -> void:
 
 func _frapper(joueur: CharacterBody3D) -> void:
 	_salve_dans = -1.0
+	if is_instance_valid(_zone) and _zone.has_method("frapper"):
+		_zone.frapper()  # la terre saute, puis la zone s'efface seule
+		_zone = null
 	_retirer_la_zone()
 	var rayon := float(_reglages["rayon_m"])
 	EffetsSorts.explosion(joueur.get_parent(), _but + Vector3.UP * 0.5, rayon, FEU)
@@ -234,6 +237,13 @@ func dans_la_zone(point: Vector3) -> bool:
 
 
 func _dessiner() -> void:
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	if duel != null and not _but_en_l_air and is_instance_valid(duel.cethiel):
+		var tour := PackedVector3Array()
+		for i in 28:
+			tour.append(_but + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 28.0) * float(_reglages["rayon_m"]))
+		_zone = duel.annoncer("meteore", tour, float(_reglages["annonce_s"]))
+		return
 	_zone = Node3D.new()
 	_zone.name = "ZoneRunes"
 	_zone.top_level = true
