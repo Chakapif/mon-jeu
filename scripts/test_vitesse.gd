@@ -266,6 +266,10 @@ func _tester_melee() -> void:
 	_joueur.global_position = _sol(PLAINE)
 	await _images(20)
 	var e := _squelette("squelette_guerrier", _sol(PLAINE + Vector3(0, 0, 12)))
+	# Avec « ennemis_agressifs », il tourne autour du héros entre deux coups (conduite_vive.gd).
+	var vif: bool = e._vif != null
+	if vif:
+		e._vif._attente_bond = 1e6  # un saut n'est pas sa course ; test_ennemis_agressifs.gd le vérifie
 	var temps := 0.0
 	var proche := 1e9
 	var cadence := 0.0
@@ -280,10 +284,27 @@ func _tester_melee() -> void:
 			allure = maxf(allure, _plat(e.get_real_velocity()))
 	var arret := e.global_position
 	var sorties := 0
+	var loin := _plat(e.global_position - _joueur.global_position)
+	var au_plus_pres := loin
+	var au_plus_loin := loin
+	var demi_tours := 0
+	var dernier := 0.0
+	var allures_du_coup := []
 	for i in 300:
 		await _images(1)
 		if e.etat != e.Etat.ATTAQUE:
 			sorties += 1
+		var avant := loin
+		loin = _plat(e.global_position - _joueur.global_position)
+		au_plus_pres = minf(au_plus_pres, loin)
+		au_plus_loin = maxf(au_plus_loin, loin)
+		var sens := signf(snappedf(loin - avant, 0.005))
+		if sens != 0.0:
+			if dernier != 0.0 and sens != dernier:
+				demi_tours += 1
+			dernier = sens
+		if e._impact_dans >= 0.0 and not e.lecteur.speed_scale in allures_du_coup:
+			allures_du_coup.append(e.lecteur.speed_scale)
 	# Avec « animations_vivantes », la cadence suit le clip choisi.
 	var voulue: float = _carte[3]
 	if not e._variete().is_empty():
@@ -292,9 +313,16 @@ func _tester_melee() -> void:
 		"squelette en poursuite : %.2f m/s, animation x%.2f" % [allure, cadence])
 	_verifier(proche > 0.8 and proche <= e.portee_attaque,
 		"il s'arrête à %.2f m du joueur sans le dépasser (portée %.1f), en %.1f s" % [proche, e.portee_attaque, temps])
-	_verifier(_plat(e.global_position - arret) < 0.05 and sorties == 0,
-		"5 s à portée : bougé de %.3f m, %d images hors attaque" % [_plat(e.global_position - arret), sorties])
-	_verifier(is_equal_approx(e.lecteur.speed_scale, 1.0), "à l'attaque, animation à vitesse normale (x%.2f)" % e.lecteur.speed_scale)
+	if vif:
+		_verifier(au_plus_pres > 0.8 and au_plus_loin <= e.portee_attaque and demi_tours <= 1 and sorties == 0,
+			"5 s à portée : il tourne entre %.2f et %.2f m du héros, %d demi-tour(s), %d images hors attaque" % [
+				au_plus_pres, au_plus_loin, demi_tours, sorties])
+		_verifier(allures_du_coup.size() == 1 and is_equal_approx(allures_du_coup[0], 1.0),
+			"à l'attaque, animation à vitesse normale (x%s)" % [allures_du_coup])
+	else:
+		_verifier(_plat(e.global_position - arret) < 0.05 and sorties == 0,
+			"5 s à portée : bougé de %.3f m, %d images hors attaque" % [_plat(e.global_position - arret), sorties])
+		_verifier(is_equal_approx(e.lecteur.speed_scale, 1.0), "à l'attaque, animation à vitesse normale (x%.2f)" % e.lecteur.speed_scale)
 	e.free()
 
 

@@ -12,6 +12,7 @@ extends CanvasLayer
 ## viennent d'une réserve faite au départ ; vide, le plus ancien est repris.
 ## Dessinés sur l'écran et pas dans le monde : même taille de loin comme de près.
 
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const CHEMIN := "res://scripts/bdd/data/chiffres_degats.json"
 const COUP_AUTOMATIQUE := "auto_attaque"
 const CONTOUR := 0.22        # épaisseur du bord noir, en part de la taille
@@ -218,7 +219,8 @@ func _placer(chiffre: Chiffre, camera: Camera3D, rang: int) -> void:
 	chiffre.ecran = Vector2.INF
 	if camera == null or camera.is_position_behind(chiffre.ancre):
 		return
-	var base := camera.unproject_position(chiffre.ancre) \
+	var tremble := _secousse(camera, chiffre.ancre)
+	var base := camera.unproject_position(chiffre.ancre) - tremble \
 		- Vector2(0.0, float(reglages["au_dessus_de_la_barre"]))
 	if base.x < 0.0 or base.x > _dessin.size.x or base.y > _dessin.size.y:
 		return
@@ -229,9 +231,18 @@ func _placer(chiffre: Chiffre, camera: Camera3D, rang: int) -> void:
 	# Il monte vite d'abord, puis ralentit.
 	base.y -= montee * (1.0 - pow(1.0 - _part(chiffre), 2.0))
 	if chiffre.place == Vector2.INF:
-		_choisir_la_place(chiffre, base, rang, chiffre.taille + BORD + montee)
-	chiffre.ecran = base + chiffre.place
+		_choisir_la_place(chiffre, base + tremble, rang, chiffre.taille + BORD + montee + tremble.y)
+	chiffre.ecran = base + tremble + chiffre.place
 	chiffre.cadre = _cadre(chiffre.ecran, chiffre)
+
+
+# De combien de pixels l'écran qui tremble déplace [param ou] (secousse_camera.gd). Le bord de
+# l'écran retient le chiffre, pas la barre de vie : sans en tenir compte, elle remonte dessus.
+func _secousse(camera: Camera3D, ou: Vector3) -> Vector2:
+	if not CombatsDynamiques.actifs():
+		return Vector2.ZERO
+	var decalage := camera.global_basis * Vector3(camera.h_offset, camera.v_offset, 0.0)
+	return camera.unproject_position(ou) - camera.unproject_position(ou + decalage)
 
 
 # La première place libre parmi les chiffres déjà posés. [param haut] : au-dessus, il

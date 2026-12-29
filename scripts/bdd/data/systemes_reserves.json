@@ -30,6 +30,7 @@
 	"deplacements_fins": ["essai"],
 	"combats_dynamiques": ["essai"],
 	"effets_heros": ["essai"],
+	"ennemis_agressifs": ["essai"],
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
