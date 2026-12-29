@@ -482,11 +482,13 @@ func _tester_l_abandon() -> void:
 
 # Vingt secondes sans rien toucher : il se bat de lui-même, avec tout ce qu'il a.
 func _tester_un_vrai_combat() -> void:
-	print("-- Il se bat seul, 25 s --")
+	print("-- Il se bat seul, 25 s, et jusqu'à 75 s s'il n'a pas encore tout montré --")
 	var lui := _lui()
 	var vus := {}
 	var dans_le_vide := false
-	for i in 1500:
+	for i in 4500:  # il choisit au hasard : une fois sur trois, 25 s ne suffisaient pas
+		if i >= 1500 and vus.size() >= 4:
+			break
 		await physics_frame
 		if i % 60 == 0:
 			_moi.personnage.restaurer_tout()
