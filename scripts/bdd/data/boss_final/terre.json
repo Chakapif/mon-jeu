@@ -8,11 +8,17 @@
 		"examen_s": 8.0,
 		"rayon": 2.2,
 		"couleur": "#8a6a45",
-		"_peau": "La peau du modèle, posée sur le dos où l'on court. « peau_eclat » l'éclaircit : 1 comme au sol, mais sous 1,25 les racines ne se voient plus assez. Chemin vide : la couleur unie.",
-		"peau": "res://assets/boss_final/ver/peau.png",
-		"peau_eclat": 1.3,
 		"modele_tete": "res://assets/boss_final/ver/tete.glb",
-		"modele_anneau": "res://assets/boss_final/ver/anneau.glb"
+		"modele_anneau": "res://assets/boss_final/ver/anneau.glb",
+		"modele_petite_tete": "res://assets/boss_final/ver/petite_tete.glb"
+	},
+	"matieres": {
+		"_": "Le Ver, son ventre et les ruines : trois images par nom, dans assets/boss_final/ver (« _couleur », « _relief », « _orm » : ombre et rugosité). « images » : celles d'un autre nom. « teinte » multiplie la couleur, « relief » creuse plus ou moins, « rugosite » sous 1 fait luire.",
+		"ecailles": { "teinte": "#ffffff", "relief": 1.0, "rugosite": 1.0 },
+		"chair": { "teinte": "#ffffff", "relief": 1.2, "rugosite": 0.8 },
+		"os": { "teinte": "#ffffff", "relief": 1.0, "rugosite": 0.9 },
+		"pierre": { "teinte": "#c6c1b8", "relief": 1.2, "rugosite": 1.0 },
+		"sable": { "images": "pierre", "teinte": "#f0e4d0", "relief": 0.7, "rugosite": 1.0 }
 	},
 	"couleurs": { "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#4fc81e",
 		"autel": "#c98a3c" },

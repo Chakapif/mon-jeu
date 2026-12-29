@@ -1,0 +1,230 @@
+extends RefCounted
+## =============================================================================
+## chairs_ver.gd — La matière du Ver : écailles, chair, os, grès ; et son ventre en relief
+## =============================================================================
+## Ce qu'on voit seulement. Les obstacles gardent les formes simples de pente_ventre.gd :
+## ici, des parois plissées, des côtes et une nappe d'acide posées juste devant.
+## Images et tailles : terre.json, « matieres ».
+
+const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const DOSSIER := "res://assets/boss_final/ver/"
+const ACIDE := preload("res://scripts/boss_final/terre/acide.gdshader")
+const TOUR := 96
+
+static var _faites := {}
+
+
+## La matière de ce nom : couleur, relief, et ombre + rugosité dans une image.
+## [param sombre] : dans le ventre, seule la flamme des héros éclaire.
+static func matiere(nom: String, sombre := false) -> StandardMaterial3D:
+	var cle := nom + (" sombre" if sombre else "")
+	if _faites.has(cle):
+		return _faites[cle]
+	var fiche: Dictionary = Formes.reglages()["matieres"][nom]
+	var images := DOSSIER + str(fiche.get("images", nom))
+	var habit := StandardMaterial3D.new()
+	habit.albedo_texture = load(images + "_couleur.webp")
+	habit.albedo_color = Color(str(fiche.get("teinte", "ffffff")))
+	habit.normal_enabled = true
+	habit.normal_texture = load(images + "_relief.webp")
+	habit.normal_scale = float(fiche.get("relief", 1.0))
+	var orm: Texture2D = load(images + "_orm.webp")
+	habit.ao_enabled = true
+	habit.ao_texture = orm
+	habit.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	habit.ao_light_affect = 0.6
+	habit.roughness_texture = orm
+	habit.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	habit.roughness = float(fiche.get("rugosite", 1.0))
+	habit.vertex_color_use_as_albedo = true
+	habit.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if sombre:
+		habit.disable_ambient_light = true
+		habit.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_faites[cle] = habit
+	return habit
+
+
+## La même, sombre, pour une forme sans UV : l'image vient des trois côtés à la fois.
+static func a_plat(nom: String) -> StandardMaterial3D:
+	var cle := nom + " a_plat"
+	if not _faites.has(cle):
+		var habit: StandardMaterial3D = matiere(nom, true).duplicate()
+		habit.uv1_triplanar = true
+		habit.uv1_world_triplanar = true
+		habit.uv1_scale = Vector3.ONE * 0.22
+		_faites[cle] = habit
+	return _faites[cle]
+
+
+## Donne à chaque surface d'un modèle la matière qui porte son nom.
+static func habiller(modele: Node3D, sombre := false) -> void:
+	for morceau: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		for i in morceau.mesh.get_surface_count():
+			var nom := str(morceau.mesh.surface_get_material(i).resource_name)
+			if Formes.reglages()["matieres"].has(nom):  # un rocher garde ses propres images
+				morceau.set_surface_override_material(i, matiere(nom, sombre))
+
+
+## Un bout de son dos, où l'on court : les mêmes côtés plats que l'obstacle, une plaque
+## d'écailles qui s'évase vers la queue et recouvre la suivante. L'avant vers +Z.
+static func dos(rayon: float, longueur: float) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 12
+	bruit.frequency = 0.35
+	var tour := Formes.COTES * 5
+	var cote := TAU / Formes.COTES
+	return _nappe(tour, 12, func(i: int, j: int) -> Array:
+		var angle := float(i % tour) / tour * TAU
+		var part := float(j) / 12.0
+		var z := (part - 0.5) * longueur
+		var r := rayon * cos(cote / 2.0) / cos(fposmod(angle + cote / 2.0, cote) - cote / 2.0)
+		var bosse := bruit.get_noise_3d(sin(angle) * rayon, cos(angle) * rayon, z)
+		var arriere := 1.0 - smoothstep(0.0, 0.45, part)
+		r += 0.10 * arriere + 0.05 * bosse - 0.35 * (1.0 - smoothstep(0.0, 0.07, part)) - 0.06 * smoothstep(0.8, 1.0, part)
+		z += 0.22 * bosse * arriere
+		var ombre := clampf(lerpf(0.35, 1.0, smoothstep(0.02, 0.16, part)) * (1.0 - 0.5 * smoothstep(0.86, 1.0, part)) + 0.15 * bosse, 0.2, 1.0)
+		return [Vector3(sin(angle) * r, cos(angle) * r, z), Vector2(float(i) / tour * 5.0, -z / 7.0), Color(ombre, ombre, ombre)], true)
+
+
+## L'arrière de sa tête, vu du dos : un crâne bosselé qui s'élargit vers la gueule.
+static func crane(rayon: float) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 21
+	bruit.frequency = 0.25
+	var tour := 40
+	return _nappe(tour, 18, func(i: int, j: int) -> Array:
+		var angle := float(i % tour) / tour * TAU
+		var part := float(j) / 18.0
+		var ouvre := sin(clampf(part, 0.02, 1.0) * PI * 0.62)
+		var sens := Vector3(sin(angle), cos(angle), 0.0)
+		var z := lerpf(-1.1, 0.9, part) * rayon
+		var bosse := bruit.get_noise_3dv(sens * ouvre * rayon + Vector3.BACK * z)
+		var pli := absf(sin(part * PI * 4.0 + bosse))
+		var ombre := clampf(0.45 + 0.6 * pli + 0.2 * bosse, 0.25, 1.0)
+		return [sens * ouvre * rayon * (0.95 + 0.06 * pli + 0.10 * bosse) + Vector3.BACK * z,
+			Vector2(float(i) / tour * 5.0, -z / 7.0), Color(ombre, ombre, ombre)], true)
+
+
+# --- Le ventre ----------------------------------------------------------------------------
+
+## Une paroi de chair, ronde, plissée. [param creux] : de combien les plis avancent (+ vers
+## l'axe). [param tire] : combien de grands plis montent le long de la paroi.
+static func paroi(rayon: float, bas: float, haut: float, creux: float, tire: int, metres := 5.0) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 4
+	bruit.frequency = 0.09
+	bruit.fractal_octaves = 3
+	var rangs := ceili((haut - bas) / 0.9)
+	var fois := maxf(roundf(TAU * rayon / metres), 1.0)
+	return _nappe(TOUR, rangs, func(i: int, j: int) -> Array:
+		var part := float(i % TOUR) / TOUR
+		var angle := part * TAU
+		var y := lerpf(bas, haut, float(j) / rangs)
+		var sens := Vector3(sin(angle), 0.0, cos(angle))
+		var bosse := bruit.get_noise_3dv(sens * rayon + Vector3.UP * y)
+		# Des bourrelets en travers, comme un boyau qui serre, tordus par le bruit.
+		var pli := absf(sin(y * 0.95 + bosse * 4.0 + sin(angle * tire) * 0.5))
+		var avance := creux * (0.62 * pli + 0.55 * bosse + 0.22 * maxf(sin(angle * tire + bosse * 3.0), 0.0))
+		var ombre := clampf(0.35 + 0.75 * pli + 0.2 * bosse, 0.2, 1.0)
+		return [sens * (rayon - avance) + Vector3.UP * y, Vector2(float(i) / TOUR * fois, -y / metres), Color(ombre, ombre, ombre)], true)
+
+
+## Le sol de la pente et son dessous de chair : un os plat affleure à chaque côte.
+## [param repere] : Callable(avance, ecart) -> Vector3.
+static func sol(repere: Callable, de: float, jusqu_a: float, dedans: float, dehors: float, metres := 4.0) -> ArrayMesh:
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 9
+	bruit.frequency = 0.16
+	var travers := 14
+	var rangs := ceili((jusqu_a - de) / 0.5)
+	return _nappe(travers, rangs, func(i: int, j: int) -> Array:
+		var ecart := lerpf(dedans, dehors, float(i) / travers)
+		var avance := lerpf(de, jusqu_a, float(j) / rangs)
+		var bosse := bruit.get_noise_2d(ecart * 3.0, avance * 3.0)
+		var cote := exp(-pow((fposmod(avance + bosse * 1.2, 5.0) - 2.5) / 0.45, 2.0))
+		var haut := 0.05 * bosse + 0.09 * cote - 0.05
+		var ombre := clampf(0.72 + 0.35 * bosse + 0.3 * cote, 0.3, 1.0)
+		return [(repere.call(avance, ecart) as Vector3) + Vector3.UP * haut, Vector2(ecart, -avance) / metres, Color(ombre, ombre * lerpf(1.0, 1.12, cote), ombre * lerpf(1.0, 1.1, cote))], false)
+
+
+## Une côte : un arc d'os à moitié pris dans la paroi, de [param de] à [param jusqu_a]
+## (radians), plus fin aux deux bouts. [param chair] : sa gaine, qui le recouvre par
+## endroits et s'enfonce dedans ailleurs.
+static func cote(rayon: float, de: float, jusqu_a: float, hauteur: float, monte: float, gros: float, chair := false) -> ArrayMesh:
+	var rangs := ceili((jusqu_a - de) * rayon / 0.7)
+	var pans := 9
+	var bruit := FastNoiseLite.new()
+	bruit.frequency = 0.35
+	return _nappe(pans, rangs, func(i: int, j: int) -> Array:
+		var part := float(j) / rangs
+		var angle := lerpf(de, jusqu_a, part)
+		var sens := Vector3(sin(angle), 0.0, cos(angle))
+		var tour := float(i % pans) / pans * TAU
+		var epais := gros * (0.25 + 0.75 * sqrt(sin(clampf(part, 0.02, 0.98) * PI)))
+		epais *= 1.0 + 0.25 * bruit.get_noise_3d(part * 40.0, cos(tour) * 1.5, sin(tour) * 1.5 + hauteur)
+		var recul := gros * 0.15
+		if chair:
+			var couvre := smoothstep(-0.12, 0.12, bruit.get_noise_2d(angle * rayon * 0.45, hauteur * 7.0 + 90.0))
+			epais *= lerpf(0.5, 1.35, couvre) * (1.0 + 0.3 * bruit.get_noise_3d(part * 60.0, cos(tour) * 2.0 + 30.0, sin(tour) * 2.0))
+			recul += 0.3 * (1.0 - couvre)
+		var centre := sens * (rayon + recul) + Vector3.UP * (hauteur + monte * part + 0.5 * sin(part * PI))
+		var ombre := clampf(0.62 + 0.42 * cos(tour), 0.2, 1.0)
+		return [centre - sens * cos(tour) * epais * 0.8 + Vector3.UP * sin(tour) * epais, Vector2(part * (jusqu_a - de) * rayon / 5.0, float(i) / pans), Color(ombre, ombre, ombre * 0.96)], true)
+
+
+static func acide(rayon: float) -> MeshInstance3D:
+	var forme := PlaneMesh.new()
+	forme.size = Vector2.ONE * rayon * 2.0
+	forme.subdivide_width = 60
+	forme.subdivide_depth = 60
+	var habit := ShaderMaterial.new()
+	habit.shader = ACIDE
+	habit.set_shader_parameter("rayon", rayon)
+	habit.set_shader_parameter("teinte", Formes.couleur("acide"))
+	habit.set_shader_parameter("bruit", load("res://assets/effets/effets_zone/bruit.png"))
+	var nappe := Formes.maille(forme, habit)
+	nappe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return nappe
+
+
+# Une grille de points : [param point] (i, j) -> [place, uv, couleur]. [param boucle] : la
+# dernière colonne rejoint la première, sans couture dans la lumière.
+static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> ArrayMesh:
+	var places := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var teintes := PackedColorArray()
+	for j in rangs + 1:
+		for i in tour + 1:
+			var ici: Array = point.call(i, j)
+			places.append(ici[0])
+			uvs.append(ici[1])
+			teintes.append(ici[2])
+	var normales := PackedVector3Array()
+	var tangentes := PackedFloat32Array()
+	var large := tour + 1
+	for j in rangs + 1:
+		for i in tour + 1:
+			var avant := posmod(i - 1, tour) if boucle else maxi(i - 1, 0)
+			var apres := posmod(i + 1, tour) if boucle else mini(i + 1, tour)
+			var u := places[j * large + apres] - places[j * large + avant]
+			var v := places[mini(j + 1, rangs) * large + i] - places[maxi(j - 1, 0) * large + i]
+			normales.append(v.cross(u).normalized())
+			u = u.normalized()
+			tangentes.append_array([u.x, u.y, u.z, 1.0])
+	var coins := PackedInt32Array()
+	for j in rangs:
+		for i in tour:
+			var a := j * large + i
+			coins.append_array([a, a + large, a + large + 1, a, a + large + 1, a + 1])
+	var tout := []
+	tout.resize(Mesh.ARRAY_MAX)
+	tout[Mesh.ARRAY_VERTEX] = places
+	tout[Mesh.ARRAY_NORMAL] = normales
+	tout[Mesh.ARRAY_TANGENT] = tangentes
+	tout[Mesh.ARRAY_TEX_UV] = uvs
+	tout[Mesh.ARRAY_COLOR] = teintes
+	tout[Mesh.ARRAY_INDEX] = coins
+	var forme := ArrayMesh.new()
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tout)
+	return forme
