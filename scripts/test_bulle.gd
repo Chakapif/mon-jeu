@@ -30,6 +30,7 @@ const CONNUS := {
 	"archer_porte.gd": "la vie de l'archer, tué par la chute de son éléphant ; jamais celle du héros",
 	"canon.gd": "le joueur y entre de lui-même",
 	"boss.gd": "le corps de Cethiel est solide, on n'entre pas dedans",
+	"commande_kill.gd": "/kill achève l'ennemi visé ; jamais le héros",
 	"debug_agent.gd": "pilotage du jeu, pour les tests",
 	"etourdissement.gd": "appliquer() refuse sous la bulle",
 	"evenement_manche.gd": "met les acteurs et le héros en place",
