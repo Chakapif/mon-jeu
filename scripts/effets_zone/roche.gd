@@ -89,6 +89,87 @@ static func bloc(graine: int) -> ArrayMesh:
 	return _formes[cle]
 
 
+## Un bout de dalle épais, large de 1 environ, déjà cassé en trois ou quatre morceaux qui se
+## touchent : son dessus est à 0, le dessous a cassé de travers. CUSTOM0.xyz : le milieu de son
+## morceau. UV.x : distance à l'arête du dessus.
+static func dalle(graine: int) -> ArrayMesh:
+	var cle := Vector2i(graine, -2)
+	if _formes.has(cle):
+		return _formes[cle]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = graine * 6133 + 7
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	outil.set_smooth_group(-1)
+	var tour := PackedVector2Array()
+	var cotes := hasard.randi_range(5, 7)
+	for i in cotes:
+		tour.append(Vector2.from_angle(TAU * (i + hasard.randf_range(-0.3, 0.3)) / cotes) * hasard.randf_range(0.38, 0.5))
+	var angle := hasard.randf() * PI
+	for moitie in _fendre(tour, hasard, angle):
+		for morceau in _fendre(moitie, hasard, angle + hasard.randf_range(1.1, 2.0)):
+			_un_morceau(outil, hasard, morceau, tour)
+	outil.generate_normals()
+	_formes[cle] = outil.commit()
+	return _formes[cle]
+
+
+# Ce polygone cassé en deux par une ligne brisée qui passe près de son milieu.
+static func _fendre(polygone: PackedVector2Array, hasard: RandomNumberGenerator, angle: float) -> Array[PackedVector2Array]:
+	var milieu := Vector2.ZERO
+	for point in polygone:
+		milieu += point / polygone.size()
+	var sens := Vector2.from_angle(angle)
+	var travers := sens.orthogonal()
+	var lame := PackedVector2Array([milieu + sens * 2.0 + travers * 2.0, milieu - sens * 2.0 + travers * 2.0, milieu - sens * 2.0])
+	for place: float in [-0.16, 0.02, 0.18]:
+		lame.append(milieu + sens * (place + hasard.randf_range(-0.05, 0.05)) + travers * hasard.randf_range(-0.06, 0.06))
+	lame.append(milieu + sens * 2.0)
+	var deux := Geometry2D.intersect_polygons(polygone, lame)
+	deux.append_array(Geometry2D.clip_polygons(polygone, lame))
+	return deux
+
+
+static func _un_morceau(outil: SurfaceTool, hasard: RandomNumberGenerator, contour: PackedVector2Array, tour: PackedVector2Array) -> void:
+	var milieu := Vector2.ZERO
+	var aire := 0.0
+	for i in contour.size():
+		milieu += contour[i] / contour.size()
+		aire += contour[i].cross(contour[(i + 1) % contour.size()])
+	if aire < 0.0:  # toutes dans le même sens, sinon ses faces regarderaient dedans
+		contour.reverse()
+	var dessous := PackedVector3Array()
+	for point in contour:
+		var bas := point.lerp(milieu, hasard.randf_range(0.0, 0.3))
+		dessous.append(Vector3(bas.x, -hasard.randf_range(0.14, 0.26), bas.y))
+	var fond := Vector3(milieu.x, -0.2, milieu.y)
+	var noyau := Vector3(milieu.x, -0.1, milieu.y)
+	for i in contour.size():
+		var j := (i + 1) % contour.size()
+		var a := Vector3(contour[i].x, 0.0, contour[i].y)
+		var b := Vector3(contour[j].x, 0.0, contour[j].y)
+		var bord_a := _jusqu_au_tour(contour[i], tour)
+		var bord_b := _jusqu_au_tour(contour[j], tour)
+		for face: Array in [
+				[[Vector3(milieu.x, 0.0, milieu.y), _jusqu_au_tour(milieu, tour)], [a, bord_a], [b, bord_b]],
+				[[a, bord_a], [dessous[i], bord_a - dessous[i].y], [b, bord_b]],
+				[[b, bord_b], [dessous[i], bord_a - dessous[i].y], [dessous[j], bord_b - dessous[j].y]],
+				[[dessous[i], 1.0], [fond, 1.0], [dessous[j], 1.0]]]:
+			var tirage := Color(noyau.x, noyau.y, noyau.z, hasard.randf())
+			for coin: Array in face:
+				outil.set_custom(0, tirage)
+				outil.set_uv(Vector2(coin[1], 0.0))
+				outil.add_vertex(coin[0])
+
+
+static func _jusqu_au_tour(point: Vector2, tour: PackedVector2Array) -> float:
+	var pres := INF
+	for i in tour.size():
+		pres = minf(pres, point.distance_to(Geometry2D.get_closest_point_to_segment(point, tour[i], tour[(i + 1) % tour.size()])))
+	return pres
+
+
 static func _lame(outil: SurfaceTool, hasard: RandomNumberGenerator, ou: Transform3D, haut: float, large: float) -> void:
 	var cotes := hasard.randi_range(4, 6)
 	var rayons := []

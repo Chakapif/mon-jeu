@@ -27,6 +27,9 @@ const PLACE_DU_SORCIER := Vector3(0.0, 0.0, -9.0)
 const GESTES_DU_ROI := {"ombre": "frappe", "vide": "grand_sort", "neant": "rayon", "griffe": "grand_sort", "cercle": "grand_sort"}
 const GESTES := {"ombre": "Staff_Attack", "vide": "Spell2", "neant": "Staff_Attack", "griffe": "Spell2", "cercle": "Spell2"}
 
+## La matière d'une vraie dalle, à donner avant d'entrer en scène ; sinon un damier.
+var matiere_du_sol: Material
+
 ## Le héros sort des zones rouges et pare les jaunes, comme dans un vrai duel.
 var joueur: CharacterBody3D
 var sorcier: Node3D
@@ -200,7 +203,7 @@ func _frapper() -> void:
 	if en_cours == "cercle":
 		_retirer_les_dessins()
 		if _nouveau:
-			_effet.annuler()
+			_effet.frapper()
 		return
 	var casse := en_cours != "griffe"
 	if casse:
@@ -289,6 +292,7 @@ func _annoncer_le_cercle() -> void:
 	if _nouveau:
 		_effet = load("res://scenes/effets_zone/cercle.tscn").instantiate()
 		add_child(_effet)
+		_effet.garder_visible = sorcier
 		_effet.annoncer(CERCLE["rayon"], CERCLE["hauteur"], CERCLE["epaisseur"])
 	else:
 		var anneau := TorusMesh.new()
@@ -372,7 +376,7 @@ func _poser_le_sol() -> void:
 		var pierre := StandardMaterial3D.new()
 		pierre.albedo_color = teinte
 		pierre.roughness = 1.0
-		_matieres.append(pierre)
+		_matieres.append(matiere_du_sol if matiere_du_sol != null else pierre)
 
 
 func _teinte(point: Vector3) -> Color:
