@@ -312,10 +312,14 @@ func traque() -> bool:
 	return _au_loin >= float(reglages["traque"]["apres_s"])
 
 
-# Le côté où il pourrait encore reculer, s'il est traqué. Vector3.ZERO : rien à y fermer.
+# S'il est traqué, le côté où il recule, dans l'axe où elle va charger. Vector3.ZERO :
+# rien à y fermer.
 func _derriere_lui() -> Vector3:
-	var vers: Vector3 = attaques._a_plat(joueur.global_position - cethiel.global_position).normalized()
-	if not traque() or espace.longueur_vers(vers) < attaques._rayon_du_rang(attaques.rang) + 2.0:
+	if not traque():
+		return Vector3.ZERO
+	var bientot := joueur.global_position + course.avance(float(reglages["traque"]["mur_avance_s"]), reglages["visee"]["avance_max_m"])
+	var vers: Vector3 = attaques._a_plat(bientot - cethiel.global_position).normalized()
+	if espace.longueur_vers(vers) < attaques._rayon_du_rang(attaques.rang) + 2.0:
 		return Vector3.ZERO
 	return vers
 
