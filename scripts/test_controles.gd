@@ -918,10 +918,12 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 			var vers := AVANT.rotated(Vector3.UP, i * TAU / 8.0)
 			var bas := _sol_sous(haut + vers * 5.0, 30.0)
 			var derriere := _sol_sous(haut - vers, 1.0)
-			var rayon := PhysicsRayQueryParameters3D.create(haut + Vector3.UP, haut + Vector3.UP + vers * 6.0, Calques.OBSTACLES)
+			# À hauteur des chevilles aussi : un parapet bas le retiendrait.
+			var libre := [0.3, 1.0].all(func(h: float) -> bool:
+				return _scene.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+					haut + Vector3.UP * h, haut + Vector3.UP * h + vers * 6.0, Calques.OBSTACLES)).is_empty())
 			if bas != Vector3.INF and derriere != Vector3.INF and bas.y < haut.y - 5.0 and _connu(bas, navigation) \
-					and not navigation.mene_a(bas, haut) \
-					and _scene.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty():
+					and not navigation.mene_a(bas, haut) and libre:
 				return {"haut": haut, "bas": bas, "derriere": derriere, "vers": vers}
 	return {}
 
