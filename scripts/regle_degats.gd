@@ -74,6 +74,10 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("contact")
 	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
 		base *= reglage("incantation")
+	if attaque["effet"] == "projectile" and int(attaque.get("nombre", 1)) > 1:  # par flèche
+		base *= reglage("zone") * reglage("eventail")
+	if attaque["effet"] == "tourbillon_lames":  # par passe
+		base *= reglage("contact") * reglage("zone") / int(attaque["nombre"])
 	if en_zone(attaque) and not exceptee(attaque):
 		base *= reglage("zone")
 	if attaque.get("automatique", false):

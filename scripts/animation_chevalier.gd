@@ -43,6 +43,7 @@ var _chevalier: Node3D
 var _geste: AnimationNodeAnimation
 var _jambes_prises := false
 var _esquive := false
+var _en_boucle := false  # son geste tourne tant que le sort dure
 var _au_sol := true
 var _immobile := 0.0
 var _rang := 0          # place dans l'enchaînement de coups
@@ -211,7 +212,7 @@ func _charger_les_clips() -> void:
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
 		noms.append(capacite.get("animation", ""))
-		if capacite.get("effet", "") == "blocage":
+		if capacite.get("effet", "") == "blocage" or capacite.get("geste_en_boucle", false):
 			boucles.append(capacite["animation"])
 	noms.append_array(Catalogue.clips_de_tir())
 	var uniques := []
@@ -333,6 +334,10 @@ func _process(delta: float) -> void:
 			_regler_la_cadence(_cadences.pop_front()[1])
 	if _prepare and not _combat.incante():  # parti ou coupé : les bras retombent
 		_prepare = false
+		_fondu_a = 0.0
+		_fin_geste = minf(_fin_geste, delta)
+	if _en_boucle and not _combat.en_action():
+		_en_boucle = false
 		_fondu_a = 0.0
 		_fin_geste = minf(_fin_geste, delta)
 	if _fin_geste > 0.0:
@@ -653,8 +658,9 @@ func _sur_capacite(capacite: Dictionary) -> void:
 		+ float(reglages["duree_apres_geste"])
 	if frappes.has(clip) and delai > 0.0:
 		cadence = float(frappes[clip]) / delai if _suite.is_empty() else _cadencer(clip, delai, _fin_geste)
-	# Debout, le geste prend tout le corps ; une esquive aussi, même lancée.
-	_esquive = capacite.get("effet", "") == "dash"
+	# Debout, le geste prend tout le corps ; une esquive ou un tourbillon aussi, même lancé.
+	_en_boucle = capacite.get("geste_en_boucle", false)
+	_esquive = capacite.get("effet", "") == "dash" or _en_boucle
 	_jambes_prises = _esquive \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
 	_montrer_le_geste(BIBLIOTHEQUE + "/" + clip, cadence)
