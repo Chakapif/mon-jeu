@@ -15,7 +15,9 @@ varying float pied;
 varying float ton;
 void vertex() {
 	vec3 monde = MODEL_MATRIX[3].xyz;
-	float reste = 1.0 - smoothstep(fin * 0.7, fin, distance(monde, CAMERA_POSITION_WORLD));
+	// Les touffes s'éclaircissent avec la distance : chacune a la sienne, entre 40 % de « fin » et « fin ».
+	float portee = fin * mix(0.4, 1.0, fract(INSTANCE_CUSTOM.b * 23.7));
+	float reste = 1.0 - smoothstep(portee * 0.75, portee, distance(monde, CAMERA_POSITION_WORLD));
 	pied = UV.y;
 	vert = smoothstep(0.45, 0.75, fract(INSTANCE_CUSTOM.b * 7.31));
 	ton = INSTANCE_CUSTOM.g;

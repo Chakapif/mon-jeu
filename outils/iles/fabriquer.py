@@ -8,14 +8,15 @@ sinon à l'ancien dessin (iles_decor.gd)."""
 import json, os, sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
-import iles, images, ponts, tremplins
+import glob
+import iles, images, maillage, ponts, tremplins
 
 DOSSIER = os.path.join(ICI, '..', '..', 'assets', 'iles')
 GENRES = ['pierre', 'corde', 'pierre', 'corde', 'corde', 'corde']
 
 if __name__ == '__main__':
     formes = json.load(open(sys.argv[1]))
-    quoi = sys.argv[2:] or ['images', 'iles', 'ponts', 'tremplins']
+    quoi = sys.argv[2:] or ['images', 'iles', 'ponts', 'tremplins', 'loin']
     os.makedirs(DOSSIER, exist_ok=True)
     if 'images' in quoi:
         images.fabriquer(DOSSIER)
@@ -26,3 +27,6 @@ if __name__ == '__main__':
     if 'iles' in quoi:
         seules = [int(q) - 1 for q in quoi if q.isdigit()]
         iles.fabriquer(formes, DOSSIER, seules or None)
+    if 'loin' in quoi:
+        for chemin in sorted(glob.glob(DOSSIER + '/ile_?.glb') + glob.glob(DOSSIER + '/passage_?.glb')):
+            maillage.de_loin(chemin, chemin.replace('.glb', '_loin.glb'))

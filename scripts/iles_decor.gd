@@ -67,9 +67,9 @@ static func _meme_disposition(iles: Node3D, voulue: Dictionary) -> bool:
 func _charger() -> void:
 	var dossier: String = reglages["dossier"]
 	for i in iles_nombre():
-		_modeles["ile_%d" % (i + 1)] = _lire(dossier + "ile_%d.glb" % (i + 1))
+		_lire_les_deux(dossier, "ile_%d" % (i + 1))
 	for t in _nombre_de_passages():
-		_modeles["passage_%d" % t] = _lire(dossier + "passage_%d.glb" % t)
+		_lire_les_deux(dossier, "passage_%d" % t)
 	for ancien: String in reglages["vegetation"]:
 		var nom: String = reglages["vegetation"][ancien]["modele"]
 		var suites := ["", "_leger", "_loin", "_ombre"] if nom in reglages["arbres"] else [""]
@@ -80,6 +80,13 @@ func _charger() -> void:
 		_masques.decompress()
 	_habiller_les_modeles()
 	Cascades.preparer(reglages)
+
+
+## Un modèle et, s'il existe, sa version allégée pour les grandes distances.
+func _lire_les_deux(dossier: String, nom: String) -> void:
+	_modeles[nom] = _lire(dossier + nom + ".glb")
+	if ResourceLoader.exists(dossier + nom + "_loin.glb"):
+		_modeles[nom + "_loin"] = _lire(dossier + nom + "_loin.glb")
 
 
 func iles_nombre() -> int:
@@ -186,7 +193,7 @@ func _matiere_de_la_lande(r: Dictionary) -> ShaderMaterial:
 
 func _matiere_de(modele: String, origine: Material) -> Material:
 	if modele.begins_with("ile_"):
-		return _matieres[modele]
+		return _matieres[modele.trim_suffix("_loin")]
 	if modele.begins_with("passage_"):
 		# Déjà habillé par une partie précédente : le nom de la matière n'est plus là.
 		var nom := origine.resource_name if origine != null else ""
@@ -209,6 +216,7 @@ func habiller_ile(noeud: MeshInstance3D, i: int) -> void:
 	noeud.mesh = _modeles["ile_%d" % (i + 1)]
 	noeud.material_override = null
 	noeud.extra_cull_margin = 0.5
+	_alleger_au_loin(noeud, "ile_%d" % (i + 1))
 	_semer(noeud, i)
 
 
@@ -217,12 +225,30 @@ func habiller_ponts(noeud: MeshInstance3D) -> void:
 	noeud.mesh = _modeles["passage_0"]
 	noeud.material_override = null
 	noeud.extra_cull_margin = 0.5
+	_alleger_au_loin(noeud, "passage_0")
 	for t in range(1, _nombre_de_passages()):
 		var passage := MeshInstance3D.new()
 		passage.name = "Passage%d" % t
 		passage.mesh = _modeles["passage_%d" % t]
 		passage.extra_cull_margin = 0.5
+		_alleger_au_loin(passage, "passage_%d" % t)
 		noeud.add_child(passage)
+
+
+## Au-delà de « modeles » mètres, la version allégée prend la place ; elle ne fait pas d'ombre.
+func _alleger_au_loin(noeud: MeshInstance3D, nom: String) -> void:
+	if not _modeles.has(nom + "_loin"):
+		return
+	var boite := noeud.mesh.get_aabb().size
+	var limite: float = reglages["distances"]["modeles"] + maxf(boite.x, boite.z) / 2.0
+	noeud.visibility_range_end = limite
+	var loin := MeshInstance3D.new()
+	loin.name = "Loin"
+	loin.mesh = _modeles[nom + "_loin"]
+	loin.visibility_range_begin = limite
+	loin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	loin.extra_cull_margin = 0.5
+	noeud.add_child(loin)
 
 
 ## La végétation de la lande, exactement aux places de l'ancienne.
@@ -341,22 +367,25 @@ func animer() -> void:
 	var carre := QuadMesh.new()
 	var brume := _paquet("BrumeDesIles", carre, places, donnees, _matieres["brume"])
 	brume.extra_cull_margin = 60.0
-	places = []
-	donnees = []
 	var q: Dictionary = reglages["pierres"]
 	for i in iles_nombre():
 		var rayon: float = _iles.positions[i].w
+		var milieu: Vector3 = _iles.centre(i)
+		places = []
+		donnees = []
 		for k in int(q["par_ile"]):
 			var angle := alea.randf() * TAU
 			var r := rayon * alea.randf_range(0.45, 0.95)
 			var profondeur := minf(rayon * 0.7, 7.0) * (1.1 - 0.7 * r / rayon) + 0.6
-			var ou: Vector3 = _iles.centre(i) + Vector3(cos(angle) * r, -profondeur, sin(angle) * r)
+			var ou := milieu + Vector3(cos(angle) * r, -profondeur, sin(angle) * r)
 			places.append(Transform3D(Basis(Vector3(alea.randf(), alea.randf(), alea.randf() + 0.1).normalized(), alea.randf() * TAU)
 				.scaled(Vector3.ONE * alea.randf_range(q["taille"][0], q["taille"][1]) * 2.0), ou))
 			donnees.append(Color(alea.randf(), alea.randf_range(q["periode"][0], q["periode"][1]), ou.y - _iles.niveau_eau, alea.randf_range(1.0, 5.0)))
-	var chute := _paquet("PierresQuiTombent", _modeles["caillou_a"], places, donnees, _matieres["chute"])
-	chute.extra_cull_margin = 60.0
-	chute.visibility_range_end = 140.0
+		# Un paquet par île, avec toute la chute dans sa boîte : hors de vue, rien ne se dessine.
+		var chute := _paquet("PierresQuiTombent%d" % (i + 1), _modeles["caillou_a"], places, donnees, _matieres["chute"])
+		chute.custom_aabb = AABB(Vector3(milieu.x - rayon, _iles.niveau_eau, milieu.z - rayon),
+			Vector3(rayon * 2.0, milieu.y - _iles.niveau_eau, rayon * 2.0))
+		chute.visibility_range_end = q["loin"] + rayon
 
 
 func _paquet(nom: String, mesh: Mesh, places: Array[Transform3D], donnees: Array[Color], matiere: Material) -> MultiMeshInstance3D:

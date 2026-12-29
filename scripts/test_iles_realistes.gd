@@ -142,7 +142,7 @@ func _la_roche_suit_la_forme(iles: Node3D) -> void:
 
 func _les_ponts_suivent_les_trajets(iles: Node3D) -> void:
 	var ponts: MeshInstance3D = iles.get_node("Ponts")
-	var modeles: Array = [ponts] + ponts.get_children()
+	var modeles: Array = [ponts] + ponts.find_children("Passage*", "MeshInstance3D", false, false)
 	var fautes := []
 	for t in iles.trajets.size():
 		var formes: TriangleMesh = modeles[t].mesh.generate_triangle_mesh()
