@@ -114,6 +114,7 @@
 	"deux_qualites": false,
 	"caracteristiques": false,
 	"particules_hors_de_vue": false,
+	"effets_prepares": false,
 	"murs_cassables": false,
 	"objets_realistes": false,
 	"reglages_image": false,
