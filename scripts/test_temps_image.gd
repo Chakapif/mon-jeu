@@ -22,7 +22,7 @@ func _verifier(condition: bool, texte: String) -> void:
 func _lancer() -> void:
 	print("=== Les temps d'une image ===")
 	_le_resume()
-	await _une_image_qui_traine()
+	_une_image_qui_traine()
 	await _dans_le_journal()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -66,7 +66,7 @@ func _une_image_qui_traine() -> void:
 		_verifier(lignes[0].contains("image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas")
 			and lignes[0].contains(" 1 tirs,") and lignes[0].contains("calcul témoin ") and not lignes[0].contains("inconnu"),
 			"elle dit les temps, ce qui vivait et le calcul témoin")
-	await create_timer(1.1, true, false, true).timeout
+	OS.delay_msec(1100)  # en temps réel : avec --fixed-fps, un minuteur du jeu va plus vite
 	lignes.clear()
 	lenteur.regarder([20.0, 28.0, 38.0, 96.0], 0.162, 8)
 	_verifier(lignes.size() == 1 and lignes[0].contains("4 image(s) lente(s)"), "une seconde après, la suivante compte celles d'avant")
