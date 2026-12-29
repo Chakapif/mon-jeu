@@ -1,0 +1,26 @@
+{
+	"id": "runes_a_parer",
+	"nom": "Les runes de Cethiel se renvoient",
+	"description": "La salve de runes de Cethiel, qui punit les tireurs, se pare au dernier moment, tout près d'elle : elle lui revient et sa roche s'ouvre 2,5 s. Le bord doré dit quand parer. Ratée, elle coûte 25 % de la vie ; bouclier levé trop tôt, il protège sans rien renvoyer.",
+	"ou": "Contre Cethiel, pendant le combat à deux.",
+	"lieu": null,
+	"comment": "/dragons, tirer cinq flèches de loin, courir à moins de 8 m d'elle et lever le bouclier juste avant l'impact.",
+	"trace": "salve de runes parée et renvoyée",
+	"reglages": [
+		{
+			"nom": "Distance pour les renvoyer (m)",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.renvoi_m"
+		},
+		{
+			"nom": "Le bord devient doré avant l'impact (s)",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.or_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Avec le combat à deux (fiche « Cethiel et Vorndrak ensemble »), ajouter \"jeu\" à la ligne « runes_a_parer » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "runes_a_parer"
+}
