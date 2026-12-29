@@ -501,11 +501,7 @@ func _adopter() -> void:
 
 func _commencer() -> void:
 	noter("Cethiel et Vorndrak se battent ensemble")
-	for rocher in _brises:
-		var mineur := get_tree().get_first_node_in_group("mineur")
-		if mineur != null and is_instance_valid(rocher):
-			mineur.remettre(rocher)
-	_brises.clear()
+	_remettre_les_rochers()
 	cethiel.add_to_group(SignesControles.SANS_MOT)  # rien d'écrit au-dessus d'elle ; Vorndrak n'a pas de contrôles
 	attaques._prevus.clear()
 	espace.mesurer_tout(joueur, _feux(), attaques._horloge)
@@ -677,6 +673,20 @@ func rage_bientot(secondes: float) -> bool:
 func jusqu_au_butoir(devant: Vector3, longueur: float) -> float:
 	var eau: float = cethiel._avant_l_eau(devant, longueur)
 	return minf(_mur_devant(longueur, devant), eau if eau < longueur else INF)
+
+
+# Les vrais rochers de la carte qu'elle a brisés reviennent pour le combat suivant, même si
+# l'évènement a recréé les deux dragons, et ce nœud avec.
+func _remettre_les_rochers() -> void:
+	var mineur := get_tree().get_first_node_in_group("mineur")
+	for rocher in _brises:
+		if mineur != null and is_instance_valid(rocher):
+			mineur.remettre(rocher)
+	_brises.clear()
+
+
+func _exit_tree() -> void:
+	_remettre_les_rochers()
 
 
 # Le rocher qu'elle vient de percuter se fend et ne barre plus le chemin (mineur.gd).

@@ -1564,6 +1564,7 @@ func _rochers() -> void:
 		await _images(100)
 		_retrouver()
 		_heros.get_node("CombatJoueur").intouchable = true
+		var gravats := _scene.find_children("Gravats*", "", true, false).size()  # ceux du décor
 		_verifier(_duel.rochers.debout().is_empty() and _duel.rochers._annonces.is_empty(), "à deux : aucun rocher")
 		var lui: Personnage = _duel.combat.cible.personnage
 		lui.definir_pv(roundi(lui.obtenir_pv_max() * 0.04))
@@ -1603,7 +1604,7 @@ func _rochers() -> void:
 				_heros.global_position = _attaques._sol(Vector3(0.0, 12.0, 60.0))
 		await _images(60 * 4)
 		var restent := _scene.find_children("Rocher_rage_*", "StaticBody3D", true, false).size() if is_instance_valid(_scene) else 0
-		_verifier(restent == 0 and _scene.find_children("Gravats*", "", true, false).is_empty(), "après la %s, tout a disparu (%d)" % [fin, restent])
+		_verifier(restent == 0 and _scene.find_children("Gravats*", "", true, false).size() == gravats, "après la %s, tout a disparu (%d)" % [fin, restent])
 
 
 # Là où aucun rocher ne sort ; et le souffle, arrêté par un rocher entier seulement.
@@ -1613,6 +1614,8 @@ func _refus_et_souffle(sortis: Array) -> void:
 	if pied != null:
 		ou["au pied de l'escalier"] = pied.global_position
 	for batiment: Node3D in get_nodes_in_group("batiments_ouverts"):
+		if batiment.find_children("*", "StaticBody3D", true, false).is_empty():
+			continue  # une maison pas encore bâtie
 		ou["sur « %s »" % batiment.name] = batiment.global_position
 	for nom: String in ou:
 		_verifier(_duel.rochers.place_possible(ou[nom]) == null, "jamais %s" % nom)
@@ -1621,7 +1624,7 @@ func _refus_et_souffle(sortis: Array) -> void:
 	_boss._annuler_attaque()
 	_boss._entrer(_boss.Phase.SONNEE, 30.0)
 	_boss.global_position = _attaques._sol(rocher.global_position - vers * 9.0 + Vector3.UP * 5.0)
-	_boss.rotation.y = atan2(-vers.x, -vers.z) if _boss.avant().dot(-_boss.global_basis.z) > 0.0 else atan2(vers.x, vers.z)
+	_boss._tourner_vers(vers)
 	_heros.global_position = _attaques._sol(rocher.global_position + vers * 5.0 + Vector3.UP * 5.0)
 	await _images(4)
 	var derriere := _heros.global_position

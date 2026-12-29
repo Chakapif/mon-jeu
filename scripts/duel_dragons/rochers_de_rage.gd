@@ -134,6 +134,8 @@ func place_possible(ou: Vector3) -> Variant:
 		var bord: Variant = _terrain(milieu + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * (rayon() + DEGAGE))
 		if bord == null or bord.y < sec or absf(bord.y - milieu.y) > reglage("pente_m"):
 			return null
+	if get_tree().get_nodes_in_group("batiments_ouverts").any(func(b: Node) -> bool: return b.porte(milieu)):
+		return null
 	if duel.attaques._sur_la_montee(milieu, rayon() + reglage("loin_du_chemin_m"), false):
 		return null
 	var autres: Array = debout().map(func(r: StaticBody3D) -> Vector3: return r.global_position)
