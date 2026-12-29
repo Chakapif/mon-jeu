@@ -1,0 +1,29 @@
+{
+	"oeuf": {"attente_devant_le_feu_s": 60, "portee_m": 4.0, "hauteur_m": 0.75},
+	"feux": [[-6.0, 0.0, -9.0], [80.0, 0.0, 9.0]],
+	"grandit": {"dure_s": 180, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
+	"suit": {"cote_m": 3.0, "hauteur_m": 1.7, "loin_grand_m": 9.0, "vitesse_m_s": 16.0, "rejoint_au_dela_m": 60.0},
+	"monte": {
+		"portee_m": 7.0,
+		"vitesse_m_s": 22.0,
+		"vitesse_rapide_m_s": 30.0,
+		"montee_m_s": 10.0,
+		"acceleration": 26.0,
+		"virage_degres_s": 130.0,
+		"roulis_degres": 24.0,
+		"plafond_m": 90.0,
+		"garde_m": 1.6,
+		"marge_des_iles_m": 7.0,
+		"recul_camera": 2.1,
+		"selle_m": [0.0, 1.05, 0.35]
+	},
+	"souffle": {
+		"part_du_heros": 1.0,
+		"annonce_s": 0.6,
+		"dure_s": 1.2,
+		"recharge_s": 5.0,
+		"portee_m": 22.0,
+		"angle_degres": 34.0,
+		"coups": 3
+	}
+}
