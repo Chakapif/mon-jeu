@@ -244,18 +244,29 @@ func _mur() -> void:
 	await _vider()
 
 
-# Les anciens signes plats (disque bleu, boules brunes) ne reviennent pas par-dessus.
+# Les anciens signes plats (disque bleu, boules brunes) ne reviennent pas par-dessus. Avec
+# « effets_heros », la poussière est celle de sa glissade ; sans lui, celle de ces effets.
 func _dans_la_zone() -> void:
-	var pousse := _poser(Vector3(1.5, 0, 0))
-	await _images(3)
-	_montrer("bombe_choc")
-	EffetObjet.appliquer(_scene, _lancer("bombe_choc"), 0, SOL + Vector3(0, 0.3, 0), SOL)
-	await _images(3)
-	var nuages := get_nodes_in_group("grands_effets")
-	_verifier(nuages.size() == 1 and nuages[0].find_child("Bouffees*", true, false) != null,
-		"projeté : de la vraie poussière sous lui, sans les boules brunes")
-	_verifier(ControlesEnnemi.de(pousse).repousse(), "    et il est bien projeté")
-	await _vider()
+	for du_heros: bool in [true, false]:
+		Catalogue.forcer_systeme("effets_heros", du_heros)
+		var pousse := _poser(Vector3(1.5, 0, 0))
+		await _images(3)
+		_montrer("bombe_choc")
+		EffetObjet.appliquer(_scene, _lancer("bombe_choc"), 0, SOL + Vector3(0, 0.3, 0), SOL)
+		await _images(3)
+		var nuages := get_nodes_in_group("grands_effets")
+		var glissades := get_nodes_in_group("effets_heros").filter(
+			func(e: Node) -> bool: return e.name.begins_with("Effet_glissade"))
+		if du_heros:
+			_verifier(nuages.is_empty() and glissades.size() == 1, "projeté : la poussière de sa glissade, sans les boules brunes")
+		else:
+			_verifier(glissades.is_empty() and nuages.size() == 1 and nuages[0].find_child("Bouffees*", true, false) != null,
+				"    sans « effets_heros » : de la vraie poussière sous lui, sans les boules brunes")
+		_verifier(ControlesEnnemi.de(pousse).repousse(), "    et il est bien projeté")
+		for e in glissades:
+			e.free()
+		await _vider()
+	Catalogue.forcer_systeme("effets_heros", true)  # comme sur la carte d'essai
 
 
 func _durees() -> void:
