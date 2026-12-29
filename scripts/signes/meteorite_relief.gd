@@ -35,6 +35,8 @@ func _ready() -> void:
 	_annonce.boss = MATIERE
 	# Celles que lance le héros ont une teinte : rien à esquiver pour lui.
 	_annonce.geste = "aucun" if "teinte" in _meteorite else "esquiver"
+	if _annonce.geste == "esquiver":
+		_annonce.add_to_group("annonce_sol")  # l'écran ne tremble pas tant qu'elle se lit
 	_annonce.relief = _annonce.relief_du_monde(self)
 	add_child(_annonce)
 	var zone: Array = _annonce.rond(_rayon)
@@ -84,6 +86,7 @@ func _creer_chute() -> Node3D:
 
 
 func _sur_choc() -> void:
+	_annonce.remove_from_group("annonce_sol")
 	_annonce.frapper()
 	_chute.global_position = global_position
 	_chute.get_node("Rocher").visible = false

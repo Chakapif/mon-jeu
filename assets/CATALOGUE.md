@@ -484,7 +484,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
-| `assets/interface/signes` | images | 3 | 5 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/interface/signes` | images | 3 | 5 | voir `assets/interface/signes/License.txt` |
 | `assets/interface/themes` | images | 18 | 0 | voir `assets/interface/themes/License.txt` |
 | `assets/kaykit/adventurers` | images | 5 | 30 | CC0 |
 | `assets/kaykit/dungeon` | images | 0 | 203 | CC0 |

@@ -202,6 +202,7 @@ func _la_meteorite() -> void:
 	_verifier(vue._marques.is_empty(), "plus de disque ni de liseré rouge au sol")
 	var annonce: Node3D = vue._annonce
 	_verifier(annonce.geste == "esquiver", "annoncée comme un coup à esquiver")
+	_verifier(annonce.is_in_group("annonce_sol"), "l'écran ne tremble pas pendant qu'on la lit")
 	var bord := 0.0
 	for boucle: PackedVector2Array in annonce._contours:
 		for point in boucle:
@@ -213,6 +214,7 @@ func _la_meteorite() -> void:
 	await _images(10)
 	_verifier(vue.has_node("Cratere") and vue.has_node("Pierres"), "le choc laisse son cratère et ses pierres")
 	_verifier(not vue._chute.get_node("Rocher").visible, "le bloc a éclaté")
+	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "l'annonce est finie")
 	chute.queue_free()
 	await _images(3)
 	_verifier(not is_instance_valid(vue), "tout part avec elle")

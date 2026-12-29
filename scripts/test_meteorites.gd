@@ -83,7 +83,10 @@ func _immobile() -> void:
 	var pv := _perso.obtenir_pv()
 	var chute: Node3D = _ciel.faire_tomber(ARENE)
 	await _images(2)
-	_verifier(get_nodes_in_group("annonce_sol").size() == 2, "la zone rouge et son bord sont au sol")
+	# En relief (signes_realistes), une seule annonce porte la zone et son bord ; sinon, un disque et un liseré.
+	var annonces := get_nodes_in_group("annonce_sol")
+	var relief: Variant = chute.get_child(0).get("_annonce")
+	_verifier(annonces == [relief] if relief != null else annonces.size() == 2, "la zone et son bord sont au sol")
 	var rocher: Node3D = chute.find_child("Rocher", true, false)
 	_verifier(rocher.global_position.distance_to(ARENE) > 100.0, "elle arrive de loin (%.0f m)" % rocher.global_position.distance_to(ARENE))
 	var images := 2
