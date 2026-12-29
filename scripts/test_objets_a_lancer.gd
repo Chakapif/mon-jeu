@@ -637,9 +637,14 @@ func _boss() -> void:
 	_verifier(_a_plat(mannequin.global_position, SOL + Vector3(0, 0, 6)) < 0.1, "le mannequin ne bouge pas")
 
 
+## Les effets simples, ceux d'une carte sans « beaux_sorts ». Les autres ont leur test :
+## test_effets_lances.gd.
 func _a_l_ecran() -> void:
-	print("-- À l'écran --")
+	print("-- À l'écran, sans les effets réalistes --")
 	await _vider()
+	var beaux := get_first_node_in_group("effets_lances")
+	if beaux != null:
+		beaux.remove_from_group("effets_lances")
 	var maximum := int(LancerObjets.reglages()["effets_max"])
 	for i in maximum * 3:
 		EffetsObjets.montrer(_scene, Catalogue.obtenir_objet(OBJETS[1 + i % 4])["lancer"],
@@ -663,3 +668,5 @@ func _a_l_ecran() -> void:
 	_verifier(not coins.is_empty() and coins.values().max() < 0.1, "la fumée n'a pas de fond : %s" % coins)
 	await _secondes(6.0)
 	_verifier(get_nodes_in_group(EffetsObjets.GROUPE).is_empty(), "tout s'efface")
+	if beaux != null:
+		beaux.add_to_group("effets_lances")
