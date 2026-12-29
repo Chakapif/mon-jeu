@@ -24,6 +24,7 @@ var _atelier := SubViewport.new()
 var _image := TextureRect.new()
 var _a_refaire := true
 var _depuis := 0.0
+var _taille_notee := Vector2i.ZERO
 
 
 ## [param minicarte] : le calque qui passe en image avec le HUD.
@@ -73,6 +74,10 @@ func _process(delta: float) -> void:
 	regarder()
 	if _depuis >= A_COUP_SUR_S or (_a_refaire and _depuis >= ENTRE_DEUX_S):
 		_refaire()
+	# Étirée à la souris, la fenêtre change de taille à chaque image : une ligne par seconde.
+	if en_image() and _atelier.size != _taille_notee and get_node("/root/Debug").une_par_seconde("interface"):
+		_taille_notee = _atelier.size
+		_noter("la fenêtre change, image de %s points" % _atelier.size)
 
 
 ## L'interface passe-t-elle par l'image, en ce moment ?
@@ -89,6 +94,8 @@ func regarder() -> void:
 		for calque in _calques:
 			calque.custom_viewport = _atelier
 		_refaire()
+		_taille_notee = _atelier.size
+		_noter("gardée en image, %s points" % _atelier.size)
 
 
 # Godot refuse « null » ici : on rend la fenêtre elle-même.
@@ -99,6 +106,12 @@ func _sortir() -> void:
 	for calque in _calques:
 		if is_instance_valid(calque):
 			calque.custom_viewport = get_viewport()
+	_noter("dessinée en direct")
+
+
+# Au journal de partie : sans ça, un flou ou un retard signalé ne s'expliquerait pas.
+func _noter(etat: String) -> void:
+	get_node("/root/Debug").noter("interface", etat)
 
 
 ## Au pixel près : la même taille et la même échelle que la fenêtre.

@@ -101,6 +101,9 @@ func _une_recharge() -> void:
 
 
 func _une_fenetre() -> void:
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
 	for bouton: Button in [_hud.bouton_sac, _hud.bouton_profil, _hud.bouton_journal]:
 		await _cliquer(bouton)
 		_verifier(_hud.panneau_ouvert != null and not _garde.en_image() and _hud.custom_viewport == root,
@@ -108,6 +111,10 @@ func _une_fenetre() -> void:
 		await _cliquer(bouton)
 		_verifier(_hud.panneau_ouvert == null and _garde.en_image() and _hud.custom_viewport != root,
 			"%s : refermée, retour en image" % bouton.name)
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+	var directes := lignes.filter(func(l: String) -> bool: return "dessinée en direct" in l).size()
+	var gardees := lignes.filter(func(l: String) -> bool: return "gardée en image" in l).size()
+	_verifier(directes == 3 and gardees == 3, "journal de partie : une ligne à chaque passage (%d et %d, pour 3 fenêtres)" % [directes, gardees])
 
 
 func _la_taille() -> void:
