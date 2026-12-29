@@ -60,6 +60,7 @@
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
 	"nature_lande": false,
+	"sol_lande": false,
 	"dome_magique": false,
 	"tours_du_dome": false,
 	"coffres_des_tours": false,

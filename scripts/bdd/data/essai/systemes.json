@@ -51,6 +51,7 @@
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
 	"nature_lande": true,
+	"sol_lande": true,
 	"dome_magique": true,
 	"tours_du_dome": true,
 	"coffres_des_tours": true,
