@@ -8,10 +8,15 @@ extends Node3D
 ## son modèle est dessous. Un lieu sans rien à montrer (portail, camp, récolte) est un
 ## simple repère. On retrouve les lieux par leur groupe : « lieux », ou « lieux_portail »,
 ## « lieux_camp »… et leur fiche par get_meta("lieu").
+## « vu_m » : plus loin, son dessin disparaît. « loin » : le modèle léger qui remplace le sien
+## au-delà de « pres_m ». « decor » : une scène chargée à l'approche (decor_proche.gd).
 ## Un « groupe » n'est pas posé ici : c'est un morceau de la carte d'essai que
 ## carte_monde.gd déplace.
 
 const Monde := preload("res://scripts/monde/monde.gd")
+const DecorProche := preload("res://scripts/monde/decor_proche.gd")
+const PRES_M := 60.0
+const JEU_M := 2.0  # autour d'une limite, pour ne pas clignoter
 
 var nom := ""
 
@@ -54,7 +59,40 @@ func _creer(fiche: Dictionary) -> Node3D:
 		_mettre_en_cercle(noeud, fiche)
 	elif fiche.has("modele"):
 		noeud.add_child(_modele(fiche))
+	_limiter_la_vue(noeud, fiche)
+	if fiche.has("decor"):
+		var decor := DecorProche.new()
+		decor.name = "Decor"
+		decor.chemin = fiche["decor"]
+		decor.charge_m = fiche.get("charge_m", decor.charge_m)
+		noeud.add_child(decor)
 	return noeud
+
+
+# Godot mesure la distance et cache ; sans fondu dans notre mode d'affichage (Compatibility).
+func _limiter_la_vue(noeud: Node3D, fiche: Dictionary) -> void:
+	if not fiche.has("vu_m") and not fiche.has("loin"):
+		return  # une scène garde les distances écrites dedans
+	var dessins := noeud.find_children("*", "GeometryInstance3D", true, false)
+	var vu: float = fiche.get("vu_m", 0.0)  # 0 : jusqu'au bout de la carte
+	if not fiche.has("loin"):
+		for dessin: GeometryInstance3D in dessins:
+			dessin.visibility_range_end = vu
+			dessin.visibility_range_end_margin = JEU_M if vu > 0.0 else 0.0
+		return
+	var scene := (load(fiche["loin"]) as PackedScene).instantiate() as Node3D
+	scene.name = "Loin"
+	scene.scale = Vector3.ONE * float(fiche.get("echelle", 1.0))
+	noeud.add_child(scene)
+	var leger: GeometryInstance3D = ([scene] + scene.find_children("*", "GeometryInstance3D", true, false)).filter(
+		func(n: Node) -> bool: return n is GeometryInstance3D)[0]
+	leger.visibility_range_begin = fiche.get("pres_m", PRES_M)
+	leger.visibility_range_begin_margin = JEU_M
+	leger.visibility_range_end = vu
+	leger.visibility_range_end_margin = JEU_M if vu > 0.0 else 0.0
+	# Quand le léger se montre, Godot cache les autres : jamais les deux, jamais aucun.
+	for dessin: GeometryInstance3D in dessins:
+		dessin.visibility_parent = dessin.get_path_to(leger)
 
 
 # Le même modèle répété autour du lieu, chacun sur son sol, à sa taille, tourné vers le milieu.
