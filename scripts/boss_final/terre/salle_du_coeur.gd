@@ -2,9 +2,9 @@ extends Node3D
 ## =============================================================================
 ## salle_du_coeur.gd — Devant le cœur : trois attaques, trois gestes
 ## =============================================================================
-##   onde    un mur de lumière jaune part du cœur et traverse la salle : la parer.
+##   onde    la chair se lève en vague depuis le cœur et traverse la salle : la parer.
 ##   griffe  elle sort du mur et balaie la salle au ras du sol : la sauter.
-##   jet     une bande rouge vise un héros puis se fixe ; le cœur y crache un torrent
+##   jet     la chair se fend en bande vers un héros, puis se fixe ; le cœur y crache un torrent
 ##           d'acide : dasher sur le côté.
 ## Une attaque toutes les « toutes_les_s », dans un ordre qui change. L'onde attend que
 ## tous les boucliers soient prêts, le jet que tous les dashs le soient : jamais une
@@ -22,6 +22,8 @@ const Attaques := {
 	"griffe": preload("res://scripts/boss_final/terre/griffe_du_mur.gd"),
 	"jet": preload("res://scripts/boss_final/terre/jet_du_coeur.gd"),
 }
+
+const LUEUR_M := 4.5  # du cœur à sa lampe
 
 ## Celles qui sont dans la salle en ce moment.
 var attaques: Array = []
@@ -45,10 +47,10 @@ func preparer(phase: Node3D, le_coeur: MeshInstance3D) -> void:
 	coeur = le_coeur
 	reglages = phase.reglages["salle"]
 	rayon = float(phase.reglages["rayon"])
-	_repos = coeur.material_override.albedo_color
+	_repos = Color("c22a2a")
 	_lueur = OmniLight3D.new()
 	_lueur.omni_range = rayon * 1.6
-	_lueur.position.y = 5.0
+	_lueur.position = Vector3(0.0, 4.0, LUEUR_M)
 	add_child(_lueur)
 	arreter()
 
@@ -78,6 +80,7 @@ func avancer(delta: float) -> void:
 	if not _active:
 		return
 	_temps += delta
+	_eclairer()
 	if _temps >= _prochaine:
 		_prochaine += float(reglages["toutes_les_s"])
 		if not _phase.exposes().is_empty():
@@ -88,6 +91,17 @@ func avancer(delta: float) -> void:
 		if attaque.avancer(delta):
 			attaques.erase(attaque)
 			attaque.queue_free()
+
+
+# Sa lueur reste entre lui et le héros le plus proche : derrière lui, on ne verrait qu'une ombre.
+func _eclairer() -> void:
+	var pres := Vector3.INF
+	for joueur in _phase.joueurs():
+		var ici := to_local(joueur.global_position)
+		if ici.length() < pres.length():
+			pres = ici
+	if pres.is_finite() and Vector2(pres.x, pres.z).length() > 0.5:
+		_lueur.position = Vector3(pres.x, 0.0, pres.z).normalized() * LUEUR_M + Vector3.UP * 4.0
 
 
 func lancer(quoi: String) -> Node3D:
@@ -165,11 +179,12 @@ func son(nom: String, point: Vector3) -> void:
 func battre(part: float, teinte: Color, force := 1.0) -> void:
 	coeur.scale = Vector3.ONE * (1.0 + part)
 	var matiere: StandardMaterial3D = coeur.material_override
-	matiere.albedo_color = teinte
+	matiere.albedo_color = _repos.lerp(teinte, 0.35).lerp(Color.WHITE, 0.4)  # la chair reste de la chair
 	matiere.emission = teinte
-	matiere.emission_energy_multiplier = 0.8 * force
+	# Au repos, ses artères rougeoient à peine ; elles ne s'allument que pour prévenir.
+	matiere.emission_energy_multiplier = lerpf(1.2, 3.0, clampf((force - 1.0) / 2.5, 0.0, 1.0))
 	_lueur.light_color = teinte.lerp(Color.WHITE, 0.25)
-	_lueur.light_energy = 1.6 * force
+	_lueur.light_energy = lerpf(3.0, 3.0 * force, 0.3)  # trop forte, elle blanchit tout
 
 
 func couleur_de_repos() -> Color:

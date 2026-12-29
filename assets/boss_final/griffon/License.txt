@@ -1,3 +1,18 @@
+Deux Griffons. Le jeu montre le premier ; l'autre reste ici.
+
+=== griffon_realiste.glb ===
+« Majestic Multi-Colored Gryphon Beast » par Pigcraft
+Page : https://sketchfab.com/3d-models/e281b78d2da14d82b633790e0ba70400 (consultée le 2026-12-29)
+Licence : Creative Commons Attribution 4.0 (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Crédit obligatoire. Le modèle semble fait avec un outil d'IA (noms dans le fichier) ;
+la page ne le dit pas.
+
+Modifications : maillage allégé, robe repeinte en gypaète barbu, plumes et mèches de
+poil ajoutées une à une, yeux refaits, squelette de 38 os et dix animations faits pour
+ce combat (vol, piqué, rafale, serres, Nid, salut).
+
+=== griffon.glb (l'ancien) ===
 Le Griffon est un assemblage de deux modèles.
 
 1. Tête, poitrail et ailes : « Hawk Lp Rigged » par Sherkiz

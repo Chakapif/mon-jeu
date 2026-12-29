@@ -190,8 +190,9 @@ func _epee() -> void:
 			"au point touché, côté héros (%.2f m)" % loin)
 	var cubes := _banc.scene.get_children().filter(func(n: Node) -> bool: return str(n.name).begins_with("Eclat"))
 	_verifier(cubes.is_empty(), "les anciens cubes ont disparu %s" % [cubes])
-	# L'ancien nuage est créé par le code : il n'a pas de scène d'origine. L'éléphant, lui, en a un dans la sienne.
-	var nuages := root.find_children("Poussiere*", "", true, false).filter(func(n: Node) -> bool: return n.owner == null)
+	# L'ancien nuage est créé par le code : il ne vient d'aucune scène. L'éléphant et le rocher, eux, en ont un dans la leur.
+	var nuages := root.find_children("Poussiere*", "", true, false).filter(
+		func(n: Node) -> bool: return n.owner == null and n.scene_file_path == "")
 	_verifier(_effets("glissade").size() == 1 and nuages.is_empty(),
 		"projeté, il soulève la terre, sans l'ancien nuage")
 	await _banc.secondes(1.4)

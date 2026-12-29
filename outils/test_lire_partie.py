@@ -71,6 +71,18 @@ class Lecture(unittest.TestCase):
         self.assertIn("4 blocages, 16 s perdues", texte)
         self.assertIn("contre : Mur_Sud_2 ×2, squelette_hache#8", texte)
 
+    def test_boss(self):
+        avec = PARTIE + ("[PARTIE] [02:00.000] [INFO] [boss] début : dragon_boss#9, vie 5000\n"
+                         "[PARTIE] [02:10.000] [INFO] [boss final] étape DUEL, posés :\n"
+                         "[PARTIE] [02:20.000] [INFO] [combat] tué par dragon_boss#9, charge : 265 points\n"
+                         "[PARTIE] [02:20.500] [INFO] [combat] écran noir\n")
+        self.partie.write_text(avec, encoding="utf-8")
+        texte = self.lancer("boss", self.partie).splitlines()
+        self.assertEqual(texte, ["2:00.0 [boss] début : dragon_boss#9, vie 5000", "2:10.0 [boss final] étape DUEL, posés :",
+                                 "2:20.0 [combat] tué par dragon_boss#9, charge : 265 points"])
+        self.partie.write_text(PARTIE, encoding="utf-8")
+        self.assertIn("Aucun combat de boss", self.lancer("boss", self.partie))
+
     def test_trajet(self):
         texte = self.lancer("trajet", "7", self.partie)
         self.assertIn("2 positions relevées", texte)

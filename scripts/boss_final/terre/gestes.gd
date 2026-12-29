@@ -7,7 +7,7 @@ extends Node
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 var _reglages: Dictionary = ReglagesBossFinal.lire("terre")["gestes"]
-var _dash := {}       # héros -> secondes pendant lesquelles il est encore à l'abri
+var _dash := {}       # héros -> secondes pendant lesquelles il est encore à l'abri ; négatif ensuite
 var _immobile := {}   # héros -> secondes sans bouger
 
 
@@ -35,13 +35,18 @@ func _physics_process(delta: float) -> void:
 	for joueur in _immobile:
 		if not is_instance_valid(joueur):
 			continue
-		_dash[joueur] = maxf(_dash.get(joueur, 0.0) - delta, 0.0)
+		_dash[joueur] = _dash.get(joueur, -INF) - delta
 		_immobile[joueur] = 0.0 if bruyant(joueur) else _immobile[joueur] + delta
 
 
 ## Le rouge : il est en plein dash, l'attaque passe à travers.
 func esquive(joueur: Node3D) -> bool:
-	return _dash.get(joueur, 0.0) > 0.0
+	return _dash.get(joueur, -INF) > 0.0
+
+
+## Vrai s'il est en plein dash, ou s'il en sort depuis moins de [param secondes].
+func sort_d_un_dash(joueur: Node3D, secondes: float) -> bool:
+	return _dash.get(joueur, -INF) > -secondes
 
 
 ## Le jaune : bouclier levé (étincelle et choc compris).

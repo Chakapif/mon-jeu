@@ -3,7 +3,7 @@ extends RefCounted
 ## pilote_ver.gd — Un joueur appliqué, pour les tests et les films du Ver géant
 ## =============================================================================
 ## Il joue avec les vraies touches et les vraies capacités, et ne sait que ce qu'un
-## joueur voit : le grondement, les ronds, les pierres, les bandes rouges, la griffe.
+## joueur voit : le grondement, le sol qui se creuse ou se fend, les pierres, la griffe.
 ##   var pilote := Pilote.new(heros, plateforme)
 ##   pilote.jouer(delta)       à chaque image physique, jusqu'à l'autel compris
 ##   Pilote.tout_relacher()    à la fin
@@ -18,7 +18,18 @@ const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "d
 const REACTION := 0.25
 ## Un appui de saut ne compte qu'à l'image suivante : la touche reste enfoncée.
 const APPUI_S := 0.04
-const COTE_HAUT_M := 1.2     # jusqu'où il monte quand le Ver se tord
+const COTE_HAUT_M := 2.3     # jusqu'où il monte quand le Ver penche
+const SAUT_AVANT_S := 0.3    # il saute, ou dashe, si peu avant que la ruade passe
+const DASH_AVANT_S := 0.12
+const DROIT_S := 0.6        # et se remet d'abord dans l'axe du dos : le dash part devant lui
+const DASH_COURT_M := 5.7   # un dash sur son dos, au bord extérieur de la courbe…
+const DASH_LONG_M := 6.7    # … et au bord intérieur
+const RACINES_M := 1.7      # leur portée, et un peu de marge
+const PAS_DE_COTE_M := 2.0  # pour s'écarter d'un petit ver
+const DE_COTE_RAD := 0.6
+const DERRIERE_M := 4.0    # derrière la colonne où il attire la ligne
+const DANS_L_AXE_M := 1.3  # la ligne passera à moins que ça de son pied
+const GESTE_S := 0.95         # une attaque peut retarder un dash de 0,8 s
 const PAS_S := 0.1          # il regarde devant lui par dixièmes de seconde
 ## Entre deux de ces pas, la pierre et lui se rapprochent de 1,8 m : à 0,25 m, elle le
 ## frôlait et l'a touché une fois.
@@ -37,6 +48,10 @@ var sorts_seuls := false
 ## Sur le dos : brûle-t-il les racines, tue-t-il les petits vers ?
 var frapper := true
 var tuer := true
+## Sur le dos : le temps qu'il met à répondre à une ruade, et la part qu'il rate.
+var reaction := REACTION
+var rate := 0.0
+var hasard := RandomNumberGenerator.new()
 ## Secondes où il a dû attendre un anneau du dos.
 var attente := 0.0
 
@@ -48,6 +63,12 @@ var _appui := 0.0            # quand la touche de saut a été enfoncée
 var _vises := {}             # cible -> quand il a frappé vers elle
 var _f_enfoncee := false
 var _reste_la := false
+var _piege := Vector3.INF    # la colonne où il attire la ligne
+var _erreurs := {}           # geste -> s'y trompe-t-il
+var _ruades_vues := 0
+var _se_trompe := false
+var _dresse_vu := 0          # le petit ver dressé qu'il regarde
+var _rate_les_crocs := false
 
 
 func _init(heros: CharacterBody3D, plateforme: Node3D) -> void:
@@ -113,7 +134,12 @@ func sauter() -> void:
 func _tourner_la_vue(delta: float) -> void:
 	if _heros.en_deplacement or not _heros.is_physics_processing():
 		return
-	var ecart := angle_difference(_heros.camera_rig.rotation.y, _heros.cap + PI)
+	var vers: float = _heros.cap
+	if _p.rang == 0 and _p.phase.etape == E.TRAQUE:
+		# Il regarde la ligne venir, un peu de côté : la colonne ne la cache pas.
+		var la: Vector3 = _p.phase.sillon.tete - _heros.global_position
+		vers = atan2(la.x, la.z) + DE_COTE_RAD
+	var ecart := angle_difference(_heros.camera_rig.rotation.y, vers + PI)
 	_heros.camera_rig.rotation.y += clampf(ecart * 3.0, -TOURNE_RAD_S, TOURNE_RAD_S) * delta
 
 
@@ -213,29 +239,27 @@ func _deja_vise(cible: Node3D) -> bool:
 
 # --- Sous nos pieds -------------------------------------------------------------------------
 
-## Courir près d'une colonne, faire du bruit, s'écarter à temps.
+## Courir près d'une colonne, faire du bruit, guider la ligne dessus, puis se figer.
 func jouer_le_sol() -> void:
 	var sol: Node3D = _p.phase
 	var ici := _heros.global_position
 	match sol.etape:
 		E.GRONDE, E.REPOS, E.ENTREE:
-			if sol._attaque == "queue" and sol._temps > 1.7 and sol.etape == E.GRONDE:
+			if sol._attaque == "queue" and sol._temps > 1.7 and sol.etape == E.GRONDE and not _rate("queue %d" % sol._tour):
 				_combat.lancer("blocage")
 			_rejoindre_la_colonne()
 		E.ECOUTE:
-			if sol.a_plat(ici, _colonne_proche()) < 5.0 and _combat.recharge_restante("dash") <= 2.0:
-				_rejoindre_la_colonne()
+			_piege = _choisir_le_piege(sol._sous_terre)
+			if _combat.recharge_restante("dash") <= 2.0:
+				_guider(sol._sous_terre)
 			else:
 				s_arreter()
 				attaquer(_p.ver)
 		E.TRAQUE:
-			if not sol._fige:
-				_rejoindre_la_colonne()
+			if sol._fige:
+				_sortir_du_creux(sol)
 			else:
-				var loin: Vector3 = ici - _colonne_proche()
-				loin.y = 0.0
-				courir_vers(ici + loin.normalized() * 5.0)
-				_combat.lancer("dash")
+				_guider(sol.sillon.tete, sol.sillon.cap)
 		E.ASSOMME:
 			var noeud: Node3D = null
 			for n in _heros.get_tree().get_nodes_in_group("ennemis"):
@@ -252,6 +276,68 @@ func jouer_le_sol() -> void:
 			_frapper_en_courant(noeud)  # un seul coup les brûle : le plus rapide
 		E.EXAMEN:
 			approcher_et_attaquer(_p.ver)
+
+
+# La ligne vient vers lui : il passe derrière une colonne. Dès qu'elle va droit dessus, il
+# se fige, et elle garde son cap. [param cap] : INF tant qu'elle n'est pas partie.
+func _guider(tete: Vector3, cap := INF) -> void:
+	var vers := _piege - tete
+	vers.y = 0.0
+	if cap != INF and not _rate("cap %d" % _p.phase._tour):
+		var ecart := angle_difference(atan2(vers.x, vers.z), cap)
+		var ma_place := Geometry3D.get_closest_point_to_segment(_heros.global_position, tete, _piege)
+		if absf(ecart) < PI / 3.0 and absf(sin(ecart)) * vers.length() < DANS_L_AXE_M \
+				and ma_place.distance_to(_heros.global_position) > 3.6:  # pas entre les deux
+			s_arreter()
+			return
+	var but := _piege + vers.normalized() * DERRIERE_M
+	var ici := _heros.global_position
+	# La colonne est sur son chemin : il en fait le tour.
+	var pres := Geometry3D.get_closest_point_to_segment(_piege, ici, but)
+	if pres.distance_to(_piege) < 2.0 and ici.distance_to(but) > 1.0:
+		var cote := (pres - _piege if pres.distance_to(_piege) > 0.1 else vers.cross(Vector3.UP)).normalized()
+		but = _piege + cote * 3.0
+	courir_en_evitant(but)
+
+
+# La colonne la plus vite rejointe, sans passer trop près de lui.
+func _choisir_le_piege(tete: Vector3) -> Vector3:
+	var meilleure := _colonne_proche()
+	var moindre := INF
+	for colonne in _p.phase.colonnes:
+		if not colonne["debout"]:
+			continue
+		var place: Vector3 = _p.phase.to_global(colonne["place"])
+		var but := place + (place - tete).normalized() * DERRIERE_M
+		var chemin := Geometry3D.get_closest_point_to_segment(tete, _heros.global_position, but)
+		var cout := but.distance_to(_heros.global_position) + (30.0 if chemin.distance_to(tete) < 3.8 else 0.0)
+		if cout < moindre:
+			moindre = cout
+			meilleure = place
+	return meilleure
+
+
+# Le sable s'ouvre sous lui : un dash, du côté le plus dégagé.
+func _sortir_du_creux(sol: Node3D) -> void:
+	if sol._depuis_fige < reaction or _rate("creux %d" % sol._tour):
+		s_arreter()
+		return
+	var ici := _heros.global_position
+	var travers := Vector3(cos(sol.sillon.cap), 0.0, -sin(sol.sillon.cap))
+	var vers_le_milieu: Vector3 = sol.global_position - ici
+	if travers.dot(vers_le_milieu) < 0.0:
+		travers = -travers
+	if ici.distance_to(_colonne_proche()) < 3.0 and travers.dot(_colonne_proche() - ici) > 0.0:
+		travers = -travers
+	courir_vers(ici + travers * 5.0)
+	_combat.lancer("dash")
+
+
+# Se trompe-t-il cette fois ? Tiré au sort une seule fois par geste.
+func _rate(geste: String) -> bool:
+	if not _erreurs.has(geste):
+		_erreurs[geste] = hasard.randf() < rate
+	return _erreurs[geste]
 
 
 func _colonne_proche() -> Vector3:
@@ -304,7 +390,7 @@ func _danger_en(point: Vector3) -> Dictionary:
 
 # --- Sur son dos ----------------------------------------------------------------------------------
 
-## Courir vers la tête : sauter les épines, frapper sans s'arrêter, tenir le côté haut.
+## Courir vers la tête, répondre à chaque ruade, frapper les racines sans s'arrêter.
 func jouer_le_dos() -> void:
 	var dos: Node3D = _p.phase
 	if _p.occupe(_heros):
@@ -313,71 +399,124 @@ func jouer_le_dos() -> void:
 	var rang: int = dos.rang_de(_heros.global_position)
 	if rang < 0:
 		return
-	var z: float = ici - (rang + 0.5) * 12.0
-	# Ce qui se frappe, le plus proche d'abord : racines devant, petits vers autour. Un
-	# poignard met une seconde à arriver : il vise le suivant sans attendre.
-	var cible: Node3D = null
-	var devant := 19.0
+	var ecart := _repondre_a_la_ruade(dos.rodeo)
+	if dos.rodeo.ruade == "fouette" and dos.rodeo.reste() < DROIT_S:
+		_se_placer_pour_le_dash(dos, ici)
+		return
+	ecart = _eviter_les_crocs(dos, ici, ecart)
+	# Un geste d'attaque bloque le dash : rien à frapper juste avant un coup de queue.
+	var libre: bool = dos.rodeo.ruade != "fouette" or dos.rodeo.reste() > GESTE_S
+	# Les racines d'abord, de loin si l'arme porte ; jamais au travers.
 	for r in [rang, rang + 1]:
 		if r >= dos.anneaux.size() or not frapper:
 			continue
 		for noeud in dos.anneaux[r]["noeuds"]:
 			var reste: float = (r + 0.5) * 12.0 + noeud["z"] - ici
-			if not is_instance_valid(noeud["noeud"]) or not noeud["noeud"].est_vivant() or reste <= 0.0 or reste >= devant:
+			if not is_instance_valid(noeud["noeud"]) or not noeud["noeud"].est_vivant() or reste <= 0.0 \
+					or _rate("racines %d" % noeud["noeud"].get_instance_id()):
 				continue
-			if reste < 3.0:
-				_tenir_le_cote_haut()
+			if libre and (reste < 3.0 or not _deja_vise(noeud["noeud"])):
 				_frapper_en_courant(noeud["noeud"])
+				libre = false
+			if reste < 3.0:
+				_tenir(ecart, 1.0 if reste < RACINES_M else 0.0)
 				return
-			if not _deja_vise(noeud["noeud"]):
-				cible = noeud["noeud"]
-				devant = reste
-	var ecart: float = dos.torsion.cote_haut() * COTE_HAUT_M
-	for ver in dos.petits_vers.vivants():
-		var reste: float = ver.distance - ici
-		if not tuer:
-			if reste > -1.0 and reste < 9.0 and not ver.poursuit:
-				ecart = 2.8 * (dos.torsion.cote_haut() if dos.torsion.cote_haut() != 0.0 else 1.0)
-			continue
-		if ver.poursuit and reste < -2.5:
-			continue
-		if reste < 2.6 and not (dos.vague.active and ici - dos.vague.front < 4.0):
-			_tenir_le_cote_haut()
-			_frapper_en_courant(ver)
-			return
-		if reste < devant and not _deja_vise(ver):
-			cible = ver
-			devant = reste
-	if cible != null:
-		_frapper_en_courant(cible)
-	for e in dos.anneaux[rang]["epines"]:
-		# Il s'est arrêté pour frapper, trop près pour sauter : il reprend de l'élan.
-		if e - z > 0.0 and e - z < _heros.vitesse * 0.24 and _heros.is_on_floor():
-			courir_vers(dos.place_a(ici - 4.0, ecart))
-			return
-		if e - z > 0.0 and e - z < _heros.vitesse * 0.36:
-			sauter()
-	# Un dash ne saute pas les épines.
-	var gene: bool = dos.anneaux[rang]["epines"].any(func(e: float) -> bool: return e - z > -1.0 and e - z < 8.0)
-	# Il part là où le héros regarde : jamais de travers, il n'y a que dix mètres de large.
-	var droit: bool = _heros.devant().dot((dos.place_a(ici + 1.0) - dos.place_a(ici)).normalized()) > 0.95
-	if dos.vague.active and ici - dos.vague.front < 5.0 and not gene and droit:
-		_combat.lancer("dash")
+	if libre and tuer:
+		_frapper_un_petit_ver(dos, ici)
+	var z: float = ici - (rang + 0.5) * 12.0
+	# Pour changer de côté il coupe franchement : de loin, la courbe du dos le ramènerait au milieu.
+	var devant := 4.0 if absf(ecart - dos.travers_de(_heros.global_position)) < 0.3 else 2.0
 	if rang + 1 >= dos.anneaux.size() or dos.enfoncement(rang + 1) < 0.05 or z < 4.0:
-		courir_vers(dos.place_a(ici + 4.0, ecart))
+		courir_vers(dos.place_a(ici + devant, ecart))
 	else:
 		s_arreter()
 		attente += 1.0 / Engine.physics_ticks_per_second  # il n'y a pas encore d'anneau devant lui
 
 
-# Arrêté pour frapper, il ne se laisse pas glisser.
-func _tenir_le_cote_haut() -> void:
+# Dans l'axe du dos, et là où le dash finira avant les racines ou les passera.
+func _se_placer_pour_le_dash(dos: Node3D, ici: float) -> void:
+	courir_vers(dos.place_a(ici + 4.0, clampf(dos.travers_de(_heros.global_position), -COTE_HAUT_M, COTE_HAUT_M)))
+	var racines := _racines_a(dos, ici)
+	var trop_loin := racines - DASH_LONG_M - RACINES_M
+	if racines < DASH_COURT_M - RACINES_M or trop_loin > 0.0 and trop_loin < 0.5:
+		s_arreter()
+
+
+# À combien de mètres devant lui sont les prochaines racines debout.
+func _racines_a(dos: Node3D, ici: float) -> float:
+	for r in range(dos.rang_a(ici), mini(dos.rang_a(ici) + 2, dos.anneaux.size())):
+		for noeud in dos.anneaux[r]["noeuds"]:
+			var reste: float = (r + 0.5) * 12.0 + noeud["z"] - ici
+			if is_instance_valid(noeud["noeud"]) and noeud["noeud"].est_vivant() and reste > 0.0:
+				return reste
+	return INF
+
+
+# Rend l'écart au milieu qu'il doit tenir. Il ne répond qu'après « reaction », et
+# seulement s'il ne se trompe pas cette fois (« rate »).
+func _repondre_a_la_ruade(rodeo: Node3D) -> float:
+	if rodeo.historique.size() != _ruades_vues:
+		_ruades_vues = rodeo.historique.size()
+		_se_trompe = hasard.randf() < rate
+	# Couché, il reste en haut, même si la ruade suivante s'annonce déjà.
+	var tient := 0.0
+	if absf(rodeo.penche) >= 0.5 and not (rodeo.ruade == "penche" and _se_trompe):
+		tient = signf(rodeo.penche) * COTE_HAUT_M
+	if rodeo.ruade == "" or rodeo.depuis() < reaction or _se_trompe:
+		return tient
+	match rodeo.ruade:
+		"penche":
+			return rodeo.cote * COTE_HAUT_M
+		"cabre":
+			if rodeo.reste() < SAUT_AVANT_S:
+				sauter()
+		"fouette":
+			if rodeo.reste() < DASH_AVANT_S:
+				_combat.lancer("dash")
+	return tient
+
+
+# Un petit ver se dresse tout près : le bouclier s'il est prêt, et un pas de côté. Pas
+# de bouclier juste avant un coup de queue : il empêcherait le dash.
+func _eviter_les_crocs(dos: Node3D, ici: float, ecart: float) -> float:
+	var ver: Node3D = dos.petits_vers.qui_se_dresse()
+	if ver == null or absf(ver.distance - ici) > 8.0:
+		return ecart
+	if ver.get_instance_id() != _dresse_vu or ver.depuis < 0.02:
+		_dresse_vu = ver.get_instance_id()
+		_rate_les_crocs = hasard.randf() < rate
+	if _rate_les_crocs or ver.depuis < reaction:
+		return ecart
+	var rodeo: Node3D = dos.rodeo
+	if dos.petits_vers.mord_dans(ver) < 0.2 and absf(ver.distance - ici) < 3.0 \
+			and not (rodeo.ruade == "fouette" and rodeo.reste() < GESTE_S):
+		_combat.lancer("blocage")
+	if rodeo.ruade == "penche":
+		return ecart  # il reste du côté haut
+	var cote := 1.0 if dos.travers_de(_heros.global_position) >= ver.ecart else -1.0
+	if absf(ver.ecart + cote * PAS_DE_COTE_M) > COTE_HAUT_M:
+		cote = -cote
+	return ver.ecart + cote * PAS_DE_COTE_M
+
+
+# Celui qui vient de sortir devant, ou celui qui va mordre.
+func _frapper_un_petit_ver(dos: Node3D, ici: float) -> void:
+	for ver in dos.petits_vers.vivants():
+		var reste: float = ver.distance - ici
+		if reste > -3.0 and reste < 14.0 and not _deja_vise(ver):
+			_frapper_en_courant(ver)
+			return
+
+
+# Sur place un instant, à cet écart du milieu. [param recule] : de tant de mètres, quand un
+# dash l'a posé au pied des racines.
+func _tenir(ecart: float, recule := 0.0) -> void:
 	var dos: Node3D = _p.phase
-	var manque: float = dos.torsion.cote_haut() * COTE_HAUT_M - dos.ecart_de(_heros.global_position)
-	if dos.torsion.cote_haut() == 0.0 or absf(manque) < 0.3:
+	var la: float = dos.travers_de(_heros.global_position)
+	if absf(ecart - la) < 0.3 and recule == 0.0:
 		s_arreter()
 	else:
-		courir_vers(dos.place_a(dos.distance_de(_heros.global_position), dos.ecart_de(_heros.global_position) + manque))
+		courir_vers(dos.place_a(dos.distance_de(_heros.global_position) - recule, ecart))
 
 
 # --- Dans son ventre ---------------------------------------------------------------------------------
@@ -392,6 +531,9 @@ func monter() -> void:
 		return
 	var ici: float = pente.avance_de(_heros.global_position)
 	var ecart: float = pente.ecart_de(_heros.global_position)
+	if _rate("montee %d" % _p.phase.chutes._rang):
+		courir_vers(pente.place(ici + 4.0, ecart))
+		return
 	# Le milieu d'abord : de là, les deux côtés sont proches.
 	var couloirs := range(-6, 7).map(func(i: int) -> float: return i * 0.9)
 	couloirs.sort_custom(func(a: float, b: float) -> bool:
@@ -477,6 +619,8 @@ func repondre() -> float:
 	# Aux sorts seuls, il commence sans savoir ce qui vient : un geste coupe l'incantation.
 	var libre: float = 10.0 if sorts_seuls else salle._prochaine - salle._temps + 1.1
 	for attaque in salle.attaques:
+		if _rate("coeur %d" % attaque.get_instance_id()):
+			continue
 		if attaque is OndeDuCoeur:
 			var reste: float = attaque.arrive_dans(_heros) - 0.45
 			if reste <= 0.0:

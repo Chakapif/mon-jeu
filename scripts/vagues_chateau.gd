@@ -16,6 +16,7 @@ signal change
 const Assaut := preload("res://scripts/assaut.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
+const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
@@ -714,7 +715,7 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 	if "dragon" in cause.to_lower() or "Cethiel" in cause:
 		return "dragon"
 	for id in ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
-		if Catalogue.obtenir_pnj(id).get("nom", "-") == cause:
+		if GardiensRealistes.fiche(id).get("nom", "-") == cause:
 			return "gardien"
 	return "foule" if autour >= int(Assaut.reglages()["fin"]["foule_des"]) else "seul" if autour <= 1 else ""
 

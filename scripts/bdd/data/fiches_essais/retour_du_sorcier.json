@@ -1,0 +1,21 @@
+{
+	"id": "retour_du_sorcier",
+	"nom": "Le retour du sorcier",
+	"description": "La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme, ouvre un portail et s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.",
+	"ou": "Au sud du château, dans la plaine vide : la foudre violette se voit de loin.",
+	"lieu": [-8, 2.0, 98],
+	"comment": "Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. Marcher dans le portail.",
+	"trace": "\\[lieu\\] sorcier : parti vers",
+	"reglages": [
+		{"nom": "Où mène le portail (noms de mondes.json)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "mondes"},
+		{"nom": "Temps avant qu'il revienne (s)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "etapes.absent.dure_s"},
+		{"nom": "Temps où le portail reste ouvert (s)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "etapes.ouvert.dure_s"},
+		{"nom": "Largeur et hauteur du portail (m)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "portail_m"},
+		{"nom": "Taille du sorcier (m)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "sorcier_m"}
+	],
+	"etat": "jouable",
+	"issue": 543,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"lieu_sorcier\" dans scripts/bdd/data/systemes_reserves.json, mettre \"lieu_sorcier\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/retour_du_sorcier.tscn dans la carte (sa place : data/lieux_vivants/sorcier.json).",
+	"noeud": "RetourDuSorcier",
+	"systeme": "lieu_sorcier"
+}

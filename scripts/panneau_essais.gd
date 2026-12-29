@@ -38,6 +38,7 @@ var _contenu: VBoxContainer
 var _zone: Control  # la minimap et ce qui est écrit dessous
 var _voulue := false
 var _cochees := {}  # déjà montrées cochées
+var _montrees: Array[Dictionary] = []  # les lignes dont les rangées sont posées
 
 
 ## La case d'une ligne ; son info-bulle dit comment faire l'essai.
@@ -117,26 +118,41 @@ func _creer_cadre() -> void:
 	_defilement.add_child(_contenu)
 
 
+# Une ligne qui se coche en plein combat ne refait que sa rangée : les refaire toutes
+# (plus de cent) coûte cher, même liste fermée.
 func _actualiser() -> void:
-	for ancienne in _contenu.get_children():
-		_contenu.remove_child(ancienne)
-		ancienne.queue_free()
+	if liste.lignes != _montrees:
+		_montrees = liste.lignes.duplicate()
+		for ancienne in _contenu.get_children():
+			_retirer(ancienne)
+		for ligne in _montrees:
+			_contenu.add_child(_rangee(ligne, _cochees.get(ligne["id"], false)))
 	var faites := 0
-	for ligne in liste.lignes:
-		var cochee: bool = liste.est_cochee(ligne["id"])
-		var rangee := _rangee(ligne, cochee)
-		_contenu.add_child(rangee)
+	for i in _montrees.size():
+		var id: String = _montrees[i]["id"]
+		var cochee: bool = liste.est_cochee(id)
 		if cochee:
 			faites += 1
-			if not _cochees.get(ligne["id"], false):
-				Suivi.eclat(rangee.get_node("Texte"))
-		_cochees[ligne["id"]] = cochee
+		if cochee == _cochees.get(id, false):
+			continue
+		_cochees[id] = cochee
+		_retirer(_contenu.get_child(i))
+		var rangee := _rangee(_montrees[i], cochee)
+		_contenu.add_child(rangee)
+		_contenu.move_child(rangee, i)
+		if cochee:
+			Suivi.eclat(rangee.get_node("Texte"))
 	var tout := faites == liste.lignes.size()
 	_titre.text = "%s  %d/%d" % ["À tester" if ListeATester.par_le_fichier else "Essais jouables",
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
 	_montrer()
+
+
+func _retirer(rangee: Node) -> void:
+	_contenu.remove_child(rangee)
+	rangee.queue_free()
 
 
 func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:

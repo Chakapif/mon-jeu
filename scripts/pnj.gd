@@ -36,7 +36,7 @@ static var _bibliotheques := {}
 
 func _ready() -> void:
 	add_to_group("pnj")
-	donnees = Catalogue.obtenir_pnj(id_pnj)
+	donnees = _lire_la_fiche()
 	if donnees.is_empty():
 		push_error("pnj.gd : PNJ inconnu '%s' (voir pnjs.json)" % id_pnj)
 		donnees = Catalogue.completer_pnj({"id": id_pnj})
@@ -57,6 +57,11 @@ func _ready() -> void:
 
 func _laisser_passer() -> void:
 	PassageLibre.ouvrir(self)
+
+
+## Pour les sous-classes : la même créature, avec un autre corps.
+func _lire_la_fiche() -> Dictionary:
+	return Catalogue.obtenir_pnj(id_pnj)
 
 
 ## Pour les sous-classes : changer de clips avant qu'ils soient chargés.

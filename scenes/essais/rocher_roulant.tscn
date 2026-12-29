@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rocher_roulant.gd" id="1_rocher"]
+
+[sub_resource type="PhysicsMaterial" id="Roche"]
+friction = 1.0
+rough = true
+bounce = 0.12
+
+[node name="RocherRoulant" type="RigidBody3D"]
+physics_material_override = SubResource("Roche")
+script = ExtResource("1_rocher")
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+
+[node name="Invite" type="Label3D" parent="."]
+visible = false
+pixel_size = 0.001
+billboard = 1
+no_depth_test = true
+fixed_size = true
+font_size = 32
+outline_size = 8

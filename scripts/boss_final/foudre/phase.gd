@@ -8,19 +8,14 @@ const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
 
 var p: Node3D
+## Les attaques de l'Élémentaire, l'une après l'autre : [nom, secondes avant la suivante].
 var _suite: Array = []
 var _rang := 0
 var _attente := 0.0
 
 
-## [param rappel] : l'examen d'avant est raté, on ne refait qu'une petite partie.
-func commencer(_rappel: bool) -> void:
+func commencer() -> void:
 	pass
-
-
-## La phase est gagnée : plus rien n'attaque pendant l'examen.
-func suspendre() -> void:
-	set_physics_process(false)
 
 
 ## Où revient un joueur que l'esprit de la foudre a rattrapé.
@@ -33,20 +28,32 @@ func apres_retour(_joueur: Node3D) -> void:
 	pass
 
 
-## Où tombera le prochain éclair du ciel : là où [param joueur] sera dans
-## [param _secondes]. {} : pas maintenant. Ici, en avant de sa course, ou à ses
-## pieds s'il ne bouge pas. Voir eclairs_du_ciel.gd.
-func ou_frapper(joueur: Node3D, _secondes: float) -> Dictionary:
+## Il peut de nouveau agir.
+func fin_de_punition(_joueur: Node3D) -> void:
+	pass
+
+
+## Garde [param point] sur le sol où l'on se bat, à [param marge] mètres du bord.
+func sur_le_sol(point: Vector3, marge: float) -> Vector3:
+	var la: Vector3 = p.arene.ramener(point, marge)
+	return Vector3(la.x, p.arene.global_position.y, la.z)
+
+
+## Où tombera le prochain éclair du ciel : là où [param joueur] sera. {} : pas
+## maintenant. Voir eclairs_du_ciel.gd.
+func ou_frapper(_joueur: Node3D) -> Dictionary:
+	return {}
+
+
+## En avant de sa course, ou à ses pieds s'il ne bouge pas.
+func devant_lui(joueur: Node3D) -> Vector3:
 	var r: Dictionary = Formes.reglages()["eclairs_du_ciel"]
 	var elan: Vector3 = joueur.velocity * float(r["avance_s"])
-	var point: Vector3 = p.arene.ramener(joueur.global_position + Vector3(elan.x, 0.0, elan.z), float(r["bord_m"]))
-	point.y = p.arene.global_position.y
-	return {"point": point}
+	return sur_le_sol(joueur.global_position + Vector3(elan.x, 0.0, elan.z), float(r["bord_m"]))
 
 
-# Une attaque de la liste, puis son attente avant la suivante. [param sauf] :
-# celles qu'on ne lance pas en ce moment (leur attente compte quand même).
-func _derouler(delta: float, source: Node3D, sauf: Array = []) -> void:
+# Une attaque de la liste, puis son attente avant la suivante.
+func _derouler(delta: float, source: Node3D) -> void:
 	_attente -= delta
 	if _attente > 0.0 or _suite.is_empty():
 		return
@@ -54,5 +61,9 @@ func _derouler(delta: float, source: Node3D, sauf: Array = []) -> void:
 	_rang += 1
 	_attente += float(ligne[1])
 	var cible: Node3D = p.le_plus_proche(source.global_position)
-	if cible != null and not ligne[0] in sauf:
+	if cible == null:
+		return
+	if ligne[0] == "eclair":
+		p.ciel.annoncer(devant_lui(cible))
+	else:
 		p.attaques.lancer(ligne[0], source, cible)

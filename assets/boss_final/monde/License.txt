@@ -32,3 +32,7 @@ Les autels
 
 Images allégées et assombries par les outils d'outils/mondes. Les fichiers fabriqués ici
 suivent la licence du dépôt.
+
+Le sable et les nuages
+  bruit.webp : fait pour ce jeu, par calcul (outils/monde/bruit.py), sans fichier venu d'ailleurs.
+  Aucun crédit à citer. Rouge : masses douces ; vert : bouffées de nuage ; bleu : grain fin.

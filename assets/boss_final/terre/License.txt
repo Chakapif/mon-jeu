@@ -1,0 +1,11 @@
+Le désert du Ver géant : sable et dunes.
+
+Fait pour ce jeu, par calcul (outils/monde_terre/terrain.py), sans fichier venu d'ailleurs.
+Aucun crédit à citer : dunes.glb, dunes_relief.webp, buttes.glb (outils/monde_terre/buttes.py).
+
+Licence CC0 (domaine public), images réunies, réduites et corrigées :
+- sable_rides : « Ground 055 S », Lennart Demes (ambientCG), https://ambientcg.com/a/Ground055S
+- sable_meuble : « Ground 093 C », Lennart Demes (ambientCG), https://ambientcg.com/a/Ground093C
+- sable_grain : « Sand 03 », Charlotte Baglioni (Poly Haven), https://polyhaven.com/a/sand_03
+- gres, gres_relief : « Cliff Side », James Ray Cock, Jenelle van Heerden et Dario Barresi
+  (Poly Haven), https://polyhaven.com/a/cliff_side

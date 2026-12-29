@@ -9,6 +9,7 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 
 signal au_sommet
 
+const Chairs := preload("res://scripts/boss_final/terre/chairs_ver.gd")
 const Pente := preload("res://scripts/boss_final/terre/pente_ventre.gd")
 const Chutes := preload("res://scripts/boss_final/terre/chutes_ventre.gd")
 const Salle := preload("res://scripts/boss_final/terre/salle_du_coeur.gd")
@@ -145,17 +146,14 @@ func examen_fini(reussi: bool) -> void:
 # --- Le décor -------------------------------------------------------------------------------------
 
 func _creer_le_coeur() -> void:
-	var disque := CylinderMesh.new()
-	disque.top_radius = float(reglages["rayon"])
-	disque.bottom_radius = disque.top_radius
-	disque.height = 0.2
-	disque.radial_segments = 32
-	_nappe = Formes.maille(disque, Formes.matiere(Formes.couleur("acide"), 1.2))
+	_nappe = Chairs.acide(float(reglages["rayon"]) + 0.6)
 	add_child(_nappe)
-	var boule := SphereMesh.new()
-	boule.radius = 2.2
-	boule.height = 4.8
-	_coeur = Formes.maille(boule, Formes.matiere(Color("c22a2a"), 0.8).duplicate())  # à lui seul : il change de couleur
+	var chair: StandardMaterial3D = Chairs.matiere("chair", true).duplicate()  # à lui seul : il change de couleur
+	chair.emission_enabled = true
+	chair.emission_texture = Chairs.lueur_du_coeur()
+	chair.emission_on_uv2 = true
+	chair.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	_coeur = Formes.maille(Chairs.coeur(2.2, float(reglages["salle_hauteur"]) - 1.0), chair)
 	_coeur.position.y = pente.haut() + 2.0
 	add_child(_coeur)
 
@@ -163,7 +161,7 @@ func _creer_le_coeur() -> void:
 func _eclairer(joueur: Node3D) -> void:
 	var flamme := OmniLight3D.new()
 	flamme.light_color = Color("ffb066")
-	flamme.light_energy = 2.5
+	flamme.light_energy = 4.5
 	flamme.omni_range = float(reglages["lumiere_portee"])
 	add_child(flamme)
 	_lueurs[joueur] = flamme

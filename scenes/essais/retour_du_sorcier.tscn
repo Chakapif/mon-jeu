@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/lieux/retour_du_sorcier.gd" id="1_lieu"]
+
+[node name="RetourDuSorcier" type="Node3D"]
+script = ExtResource("1_lieu")
+id = "sorcier"

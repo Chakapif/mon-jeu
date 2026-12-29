@@ -1,0 +1,7 @@
+{
+	"_lisez_moi": "Règles communes aux lieux vivants (scripts/lieux/lieu_vivant.gd), carte d'essai. Un fichier par lieu à côté de celui-ci. m : mètres, s : secondes. Valeurs provisoires : le game designer tranche.",
+	"vu_m": 90.0,
+	"regarde_toutes_les_s": 0.5,
+	"sortie_m": 8.0,
+	"sortie_s": 3.0
+}

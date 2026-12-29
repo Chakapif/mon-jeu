@@ -8,9 +8,9 @@ extends Node
 ## de l'ajout n'est pas captée — seul ce qui change ensuite l'est).
 ##
 ## Sortie double : chaque ligne part à la fois sur stdout et dans un fichier
-## sous user://logs/ (rotation par nombre de fichiers ET bascule automatique
-## par taille). Le fichier est flushé à chaque ligne pour permettre un
-## `tail -f` en direct pendant une partie headless.
+## sous user://logs/ (les parties les plus anciennes s'effacent au-delà d'une taille
+## totale, ET bascule automatique par taille de fichier). Le fichier est flushé à
+## chaque ligne pour permettre un `tail -f` en direct pendant une partie headless.
 ##
 ## API publique pour les autres modules (jamais filtrée par la verbosité) :
 ##   journal(niveau, categorie, message)  -> écrit une ligne de log
@@ -28,8 +28,7 @@ extends Node
 ##   atterrissage, changement d'animation), changement de scène, entrées
 ##   clavier/souris, alertes. Aucun instantané périodique chiffré.
 ## - normal (défaut) : minimal + instantanés perf/joueur périodiques,
-##   collisions du joueur, vie de l'arbre (ajout/retrait de nœuds), relais
-##   des lignes moteur non critiques.
+##   collisions du joueur, vie de l'arbre (ajout/retrait de nœuds).
 ## - tout : normal + une ligne par IMAGE pour le joueur (position, vitesse,
 ##   sol/air, animation, temps d'image). Volumineux par nature : à activer
 ##   ponctuellement, jamais par défaut.
@@ -38,32 +37,19 @@ extends Node
 ## condition : la verbosité et les catégories ne gouvernent que le bruit de
 ## fond (DEBUG/INFO routinier), jamais les alertes.
 ## -----------------------------------------------------------------------
-## Corrélation avec les logs internes du moteur (push_error, push_warning,
-## erreurs moteur) : ce script NE MODIFIE PAS project.godot (d'autres agents
-## y travaillent). Pour que le moteur écrive VRAIMENT tout dans un fichier
-## (seule façon fiable de tout capter, y compris ce qui n'utilise ni print,
-## ni journal()), ajouter manuellement dans project.godot :
-##
-##   [debug]
-##
-##   file_logging/enable_file_logging=true
-##   file_logging/log_path="user://logs/godot_engine.log"
-##
-## Ce script lit ces deux réglages via ProjectSettings à l'exécution (repli
-## sur les valeurs par défaut du moteur si absents) et, si l'écriture
-## fichier est active, relit en continu le fichier moteur et relaie chaque
-## nouvelle ligne dans CE journal (donc avec l'horodatage interne de la
-## partie, pour corrélation directe) — sauf les lignes déjà produites par ce
-## script lui-même (anti-boucle, sinon duplication infinie). Si le réglage
-## est absent ou désactivé, une alerte le rappelle au démarrage : seul
-## stdout voit alors les erreurs moteur, sans corrélation possible.
+## Erreurs du moteur et des scripts : un Logger de Godot (classe Erreurs, plus bas)
+## les donne au moment où elles arrivent. Une ligne par erreur différente et par
+## seconde, avec l'endroit du script et le nombre de fois. Le texte complet reste dans
+## user://logs/godot.log, écrit par le moteur lui-même.
 ## -----------------------------------------------------------------------
 ## Ce script ne dépend d'aucun chemin de nœud codé en dur : le joueur est
 ## recherché dynamiquement dans l'arbre et son absence est tolérée.
 
 # --- Réglages modifiables dans l'Inspecteur (nœud JournalDebug) ------------
 @export var intervalle_instantane: float = 1.0           # période entre deux instantanés (s)
-@export var nb_logs_a_conserver: int = 10                 # rotation : nombre de fichiers gardés
+## 0 : n'efface aucune ancienne partie (les tests). Sinon, la limite est en taille :
+## « journaux_max_mo » de data/reglages.json. Voir faire_de_la_place().
+@export var nb_logs_a_conserver: int = -1
 @export var taille_max_octets_par_fichier: int = 10485760 # 10 Mio : bascule vers un nouveau fichier au-delà
 @export var seuil_fps_bas: float = 30.0                    # alerte si fps instantané sous ce seuil
 @export var seuil_pire_image_ms: float = 50.0              # alerte si la pire image dépasse ce seuil (ms)
@@ -76,6 +62,9 @@ extends Node
 # --- Constantes ---------------------------------------------------------------
 const PREFIXE_LOG := "[PARTIE]"
 const DOSSIER_LOGS := "user://logs"
+## Les fichiers d'une même partie portent la même date ; « _2 », « _3 » : la suite d'une longue.
+const FICHIER_DE_PARTIE := "^(partie|combat|mobs|deplacements)_(\\d{8}_\\d{6})(_\\d+)?\\.(log|jsonl|csv)$"
+const MO := 1048576.0
 const CATEGORIES_CONNUES: Array[String] = [
 	"entrees", "arbre", "collisions", "perf", "joueur", "moteur"
 ]
@@ -88,11 +77,42 @@ const BOUTONS_MOLETTE := [
 	MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT
 ]
 
+
+## Ce que le moteur signale, de n'importe quel fil d'exécution : rangé ici, écrit par le
+## journal une fois par seconde.
+class Erreurs extends Logger:
+	var _verrou := Mutex.new()
+	var _vues := {}  # texte -> [niveau, nombre de fois]
+
+	func _log_error(fonction: String, fichier: String, ligne: int, code: String, raison: String,
+			_editeur: bool, genre: int, piles: Array[ScriptBacktrace]) -> void:
+		var ou := "%s:%d (%s)" % [fichier, ligne, fonction]
+		for pile in piles:
+			if pile.get_frame_count() > 0:  # l'endroit du script, pas celui du moteur
+				ou = "%s:%d (%s)" % [pile.get_frame_file(0), pile.get_frame_line(0), pile.get_frame_function(0)]
+				break
+		var texte := "%s, à %s" % [raison if raison != "" else code, ou]
+		_verrou.lock()
+		if not _vues.has(texte):
+			_vues[texte] = ["ATTENTION" if genre == ERROR_TYPE_WARNING else "ERREUR", 0]
+		_vues[texte][1] += 1
+		_verrou.unlock()
+
+	func prendre() -> Dictionary:
+		_verrou.lock()
+		var vues := _vues
+		_vues = {}
+		_verrou.unlock()
+		return vues
+
+
 # --- État du fichier de log --------------------------------------------------
+var dossier := DOSSIER_LOGS
 var _fichier_log: FileAccess = null
 var _chemin_fichier: String = ""
 var _premier_fichier := ""  # celui du début de la partie, avant toute bascule
 var _octets_fichier_courant: int = 0
+var _rang := 1  # du fichier courant, dans une longue partie
 
 # --- Verbosité / catégories, résolues une fois au démarrage -------------------
 var _niveau_verbosite_int: int = 1
@@ -146,10 +166,8 @@ var _contacts := {}
 # --- Vie de l'arbre / scène courante ----------------------------------------
 var _scene_actuelle_precedente: Node = null
 
-# --- Corrélation avec le fichier de log du moteur ---------------------------
-var _log_moteur_active: bool = false
-var _chemin_log_moteur: String = ""
-var _decalage_log_moteur: int = 0
+var _erreurs := Erreurs.new()
+var _effacees := PackedStringArray()  # à dire dans le nouveau fichier
 
 
 func _ready() -> void:
@@ -161,7 +179,7 @@ func _ready() -> void:
 	_niveau_verbosite_int = NIVEAUX_VERBOSITE.get(verbosite.to_lower(), 1)
 
 	_preparer_fichier_log()
-	_configurer_log_moteur()
+	OS.add_logger(_erreurs)
 
 	_joueur = _chercher_joueur(get_tree().root)
 	if _joueur != null:
@@ -205,6 +223,8 @@ func _exit_tree() -> void:
 			arbre.node_added.disconnect(_on_noeud_ajoute)
 		if arbre.node_removed.is_connected(_on_noeud_retire):
 			arbre.node_removed.disconnect(_on_noeud_retire)
+	OS.remove_logger(_erreurs)
+	_noter_les_erreurs()
 	_ecrire_bilan()
 	# Libère la dernière référence : le fichier se ferme de lui-même.
 	_fichier_log = null
@@ -290,27 +310,18 @@ func _tout_autorise(categorie: String) -> bool:
 # Fichier de log + rotation + bascule par taille
 # =============================================================================
 
-## Crée le dossier de logs si besoin, supprime les plus anciens au-delà de
-## nb_logs_a_conserver puis ouvre un nouveau fichier (nom unique même si
-## appelé plusieurs fois dans la même seconde, cf. bascule par taille).
+## Crée le dossier de logs si besoin, fait de la place, puis ouvre un nouveau fichier.
+## La suite d'une longue partie garde la date de son début : « partie_<date>_2.log ».
 func _preparer_fichier_log() -> void:
-	if not DirAccess.dir_exists_absolute(DOSSIER_LOGS):
-		DirAccess.make_dir_recursive_absolute(DOSSIER_LOGS)
-
-	_appliquer_rotation()
-
-	var dt := Time.get_datetime_dict_from_system()
-	var base := "partie_%04d%02d%02d_%02d%02d%02d" % [
-		dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second
-	]
-	var nom_fichier := base + ".log"
-	var suffixe := 2
-	while FileAccess.file_exists(DOSSIER_LOGS + "/" + nom_fichier):
-		nom_fichier = "%s_%d.log" % [base, suffixe]
-		suffixe += 1
-	_chemin_fichier = DOSSIER_LOGS + "/" + nom_fichier
+	if not DirAccess.dir_exists_absolute(dossier):
+		DirAccess.make_dir_recursive_absolute(dossier)
 	if _premier_fichier == "":
-		_premier_fichier = _chemin_fichier
+		_premier_fichier = _nom_libre()
+		_chemin_fichier = _premier_fichier
+	else:
+		_rang += 1
+		_chemin_fichier = _premier_fichier.get_basename() + "_%d.log" % _rang
+	faire_de_la_place()
 
 	_fichier_log = FileAccess.open(_chemin_fichier, FileAccess.WRITE)
 	_octets_fichier_courant = 0
@@ -321,36 +332,65 @@ func _preparer_fichier_log() -> void:
 		])
 
 
-## Ne garde que les (nb_logs_a_conserver - 1) fichiers "partie_*.log" les plus
-## récents, pour que le nouveau fichier qu'on s'apprête à créer complète le
-## total à nb_logs_a_conserver.
-func _appliquer_rotation() -> void:
-	if nb_logs_a_conserver > 0:
-		purger("partie_", ".log", nb_logs_a_conserver - 1)
+# Deux parties ouvertes dans la même seconde ne partagent pas leur date.
+func _nom_libre() -> String:
+	var quand := int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system()["bias"]) * 60
+	var chemin := ""
+	while chemin == "" or FileAccess.file_exists(chemin):
+		var dt := Time.get_datetime_dict_from_unix_time(quand)
+		chemin = "%s/partie_%04d%02d%02d_%02d%02d%02d.log" % [
+			dossier, dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second]
+		quand += 1
+	return chemin
 
 
-## Ne garde que les [param a_conserver] fichiers les plus récents de cette sorte.
-func purger(debut: String, fin: String, a_conserver: int) -> void:
-	var dossier := DirAccess.open(DOSSIER_LOGS)
-	if dossier == null:
+## Efface les parties les plus anciennes, entières (tous leurs fichiers), jusqu'à ce que
+## le tout tienne dans « journaux_max_mo » avec la place d'un fichier de plus. Jamais
+## celle en cours. 0 : n'efface rien.
+func faire_de_la_place() -> void:
+	var limite := Catalogue.reglage("journaux_max_mo") * MO
+	if nb_logs_a_conserver == 0 or limite <= 0.0:
 		return
+	var parties := _parties_gardees()
+	var total := 0.0
+	for partie: Dictionary in parties.values():
+		total += partie["octets"]
+	var en_cours := _premier_fichier.get_file().trim_prefix("partie_").get_basename()
+	# Une limite plus petite qu'un fichier ne vide pas tout.
+	var permis := maxf(limite - taille_max_octets_par_fichier, limite / 2.0)
+	var dates := parties.keys()
+	dates.sort()  # AAAAMMJJ_HHMMSS : la plus ancienne d'abord
+	for date: String in dates:
+		if total <= permis:
+			return
+		if date == en_cours:
+			continue
+		for nom: String in parties[date]["fichiers"]:
+			DirAccess.remove_absolute(dossier + "/" + nom)
+		total -= parties[date]["octets"]
+		_effacees.append("%s (%.1f Mo)" % [date, parties[date]["octets"] / MO])
 
-	var fichiers: Array[String] = []
-	dossier.list_dir_begin()
-	var nom := dossier.get_next()
-	while nom != "":
-		if not dossier.current_is_dir() and nom.begins_with(debut) and nom.ends_with(fin):
-			fichiers.append(nom)
-		nom = dossier.get_next()
-	dossier.list_dir_end()
 
-	# Le format AAAAMMJJ_HHMMSS trie correctement dans l'ordre chronologique
-	# (les suffixes de bascule "_2", "_3", ... restent groupés juste après).
-	fichiers.sort()
+# Date de la partie -> {"octets", "fichiers"}.
+func _parties_gardees() -> Dictionary:
+	var modele := RegEx.create_from_string(FICHIER_DE_PARTIE)
+	var parties := {}
+	for nom in DirAccess.get_files_at(dossier):
+		var vu := modele.search(nom)
+		if vu == null:
+			continue
+		var partie: Dictionary = parties.get_or_add(vu.get_string(2), {"octets": 0, "fichiers": []})
+		partie["octets"] += FileAccess.get_size(dossier + "/" + nom)
+		partie["fichiers"].append(nom)
+	return parties
 
-	while fichiers.size() > a_conserver:
-		var plus_ancien: String = fichiers.pop_front()
-		DirAccess.remove_absolute(DOSSIER_LOGS + "/" + plus_ancien)
+
+# Rien ne disparaît sans laisser de trace.
+func _dire_les_effacees() -> void:
+	if not _effacees.is_empty():
+		attention("JOURNAL", "anciennes parties effacées, au-delà de %d Mo : %s" % [
+			Catalogue.reglage("journaux_max_mo"), ", ".join(_effacees)])
+		_effacees.clear()
 
 
 ## Un autre fichier de la même partie, à côté du premier et du même nom.
@@ -392,6 +432,7 @@ func _basculer_fichier() -> void:
 		_ecrire_ligne("%s [%s] [INFO] [JOURNAL] Suite du journal (fichier précédent : %s)" % [
 			PREFIXE_LOG, _horodatage(), ancien_chemin
 		])
+		_dire_les_effacees()
 
 
 # =============================================================================
@@ -401,6 +442,7 @@ func _basculer_fichier() -> void:
 func _ecrire_entete() -> void:
 	info("SESSION", "========== Début de partie ==========")
 	info("SESSION", "Fichier de log : %s" % _chemin_fichier)
+	_dire_les_effacees()
 	info("SESSION", "Verbosité : %s | catégories actives : %s" % [verbosite, ", ".join(categories_actives)])
 
 	var version: Dictionary = Engine.get_version_info()
@@ -421,14 +463,6 @@ func _ecrire_entete() -> void:
 	var args_user := OS.get_cmdline_user_args()
 	if args_user.size() > 0:
 		info("SESSION", "Arguments après -- : %s" % " ".join(args_user))
-
-	if _log_moteur_active:
-		info("SESSION", "Corrélation logs moteur activée : %s" % _chemin_log_moteur)
-	else:
-		attention("SESSION", (
-			"Logs moteur non corrélés (debug/file_logging/enable_file_logging absent ou " +
-			"désactivé dans project.godot) : voir le commentaire en tête de debug_log.gd."
-		))
 
 	info("SESSION", "--- Arbre de scène (2 niveaux) ---")
 	for ligne_arbre in _resumer_arbre(get_tree().root, 0, 2):
@@ -461,7 +495,7 @@ func _resumer_arbre(noeud: Node, profondeur: int, max_profondeur: int) -> Array[
 func _sur_tic_periodique() -> void:
 	_instantane_performance()
 	_vider_agregat_souris()
-	_relayer_log_moteur()
+	_noter_les_erreurs()
 	_verifier_changement_scene()
 
 	if _joueur == null:
@@ -752,58 +786,15 @@ func _verifier_changement_scene() -> void:
 
 
 # =============================================================================
-# Corrélation avec le fichier de log du moteur
+# Erreurs du moteur et des scripts
 # =============================================================================
 
-## Lit les réglages ProjectSettings (sans jamais les écrire) pour savoir si
-## le moteur écrit déjà sa sortie complète dans un fichier, et si oui lequel.
-func _configurer_log_moteur() -> void:
-	_log_moteur_active = ProjectSettings.get_setting("debug/file_logging/enable_file_logging", false)
-	_chemin_log_moteur = ProjectSettings.get_setting("debug/file_logging/log_path", "user://logs/godot.log")
-	if _log_moteur_active:
-		# Ne relaie que ce qui sera écrit APRES le début de cette partie :
-		# on se positionne à la fin du fichier existant, pas à son début.
-		var f := FileAccess.open(_chemin_log_moteur, FileAccess.READ)
-		if f != null:
-			_decalage_log_moteur = f.get_length()
-		else:
-			_decalage_log_moteur = 0
-
-
-## Relit incrémentalement le fichier de log moteur et relaie chaque nouvelle
-## ligne dans ce journal (corrélée à l'horodatage interne de la partie).
-## Ignore ses propres lignes (anti-boucle : sans ce filtre, chaque ligne
-## relayée réapparaîtrait dans le fichier moteur -- qui capte aussi stdout --
-## et serait donc re-relayée indéfiniment).
-func _relayer_log_moteur() -> void:
-	if not _log_moteur_active or _chemin_log_moteur == "":
-		return
-	var f := FileAccess.open(_chemin_log_moteur, FileAccess.READ)
-	if f == null:
-		return
-	var taille := f.get_length()
-	if taille < _decalage_log_moteur:
-		_decalage_log_moteur = 0  # le moteur a tourné son propre fichier : on repart du début
-	f.seek(_decalage_log_moteur)
-	while f.get_position() < taille:
-		var ligne := f.get_line()
-		if ligne != "" and not ligne.begins_with(PREFIXE_LOG):
-			_classer_ligne_moteur(ligne)
-	_decalage_log_moteur = f.get_position()
-
-
-## Déduit un niveau d'après le contenu texte de la ligne moteur. Les lignes
-## ERROR/WARNING restent des alertes inconditionnelles ; le reste (chatter
-## normal du moteur) suit les règles de verbosité comme toute ligne "moteur".
-func _classer_ligne_moteur(ligne: String) -> void:
-	var niveau := "DEBUG"
-	if ligne.findn("ERROR") != -1:
-		niveau = "ERREUR"
-	elif ligne.findn("WARNING") != -1:
-		niveau = "ATTENTION"
-	if niveau == "DEBUG" and not _frequent_autorise("moteur"):
-		return
-	journal(niveau, "MOTEUR", ligne)
+# Une erreur répétée à chaque image tient en une ligne par seconde, avec son nombre.
+func _noter_les_erreurs() -> void:
+	var vues := _erreurs.prendre()
+	for texte: String in vues:
+		var fois: int = vues[texte][1]
+		journal(vues[texte][0], "MOTEUR", texte + (" ×%d" % fois if fois > 1 else ""))
 
 
 # =============================================================================
