@@ -31,6 +31,7 @@ var _a_pare := false     # la garde en cours a déjà payé
 var _chemin: Curve3D     # celui de la volte en cours
 var _cible: Node3D
 var _centre := Vector3.ZERO  # où était la cible au départ
+var _barrent: Array[String] = []  # ce qui a fermé chaque côté à la dernière volte
 var _parcouru := 0.0
 var _vitesse := 0.0
 var _signes: HBoxContainer
@@ -141,6 +142,7 @@ func _sur_capacite_lancee(capacite: Dictionary) -> void:
 func appliquer(capacite: Dictionary) -> bool:
 	if capacite.get("effet", "") != "volte":
 		return false
+	_barrent.clear()
 	var demande: Vector3 = _joueur.direction_demandee()
 	var cible := _visee(capacite)
 	if cible != null and (demande == Vector3.ZERO or demande.dot(_vers(cible)) > VERS_LA_CIBLE) \
@@ -154,7 +156,8 @@ func appliquer(capacite: Dictionary) -> bool:
 	_combat._dash_restant = capacite["duree"]
 	_combat._dash_vitesse = direction * (float(capacite["distance"]) / float(capacite["duree"]))
 	_combat.regarder(direction)
-	_noter("volte : esquive de %.0f m" % capacite["distance"])
+	_noter("volte : esquive de %.0f m%s" % [capacite["distance"],
+		"" if _barrent.is_empty() else ", chemins barrés par " + " et ".join(_barrent)])
 	return true
 
 
@@ -169,7 +172,9 @@ func _tracer(cible: Node3D, capacite: Dictionary) -> bool:
 	var tour := wrapf(atan2(dos.x, dos.z) - angle, -PI, PI)
 	for essai: float in [tour, tour - signf(tour) * TAU]:
 		var chemin := _contour(cible, angle, essai, depuis.length(), float(capacite["ecart_dos"]))
-		if not _praticable(chemin):
+		var barre := _ce_qui_barre(chemin)
+		if barre != "":
+			_barrent.append(barre)
 			continue
 		_chemin = chemin
 		_cible = cible
@@ -207,18 +212,20 @@ func _bord(cible: Node3D, direction: Vector3, distance: float) -> float:
 	return maxf(rayon, 0.0)
 
 
-func _praticable(chemin: Curve3D) -> bool:
+# Le nom de ce qui barre ce chemin, pour le journal ; "" : il est libre.
+func _ce_qui_barre(chemin: Curve3D) -> String:
 	var monde: Node3D = _joueur.get_parent()
 	var espace := _joueur.get_world_3d().direct_space_state
 	for i in range(1, chemin.point_count):
 		var ici := chemin.get_point_position(i)
-		if not Explosion.obstacle(monde, chemin.get_point_position(i - 1) + BUSTE, ici + BUSTE).is_empty():
-			return false
+		var obstacle := Explosion.obstacle(monde, chemin.get_point_position(i - 1) + BUSTE, ici + BUSTE)
+		if not obstacle.is_empty():
+			return str(obstacle["collider"].name)
 		var sol := PhysicsRayQueryParameters3D.create(ici + BUSTE * 1.5, ici + Vector3.DOWN * 2.5,
 			Calques.DECOR, [_joueur.get_rid()])
 		if espace.intersect_ray(sol).is_empty():
-			return false
-	return true
+			return "le vide"
+	return ""
 
 
 func deplace() -> bool:
