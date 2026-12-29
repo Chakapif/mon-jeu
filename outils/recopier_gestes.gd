@@ -48,6 +48,7 @@ func _recopier(fichier: String, clip: String, corps: Skeleton3D, chemin: String,
 	var bassin := corps.find_bone("hips")
 	var echelle := corps.get_bone_global_rest(bassin).origin.y / pilote.get_bone_global_rest(pilote.find_bone("hips")).origin.y
 	var pistes := {}
+	var depart := Vector3.ZERO  # certains clips commencent un pas à côté : le corps resterait décalé du coup
 	for os in _du_haut_en_bas(corps):
 		if pilote.find_bone(corps.get_bone_name(os)) >= 0 and corps.get_bone_name(os) != "root":
 			pistes[os] = copie.add_track(Animation.TYPE_ROTATION_3D)
@@ -70,6 +71,9 @@ func _recopier(fichier: String, clip: String, corps: Skeleton3D, chemin: String,
 			var parent := corps.get_bone_global_pose(corps.get_bone_parent(os))
 			if os == bassin:
 				var ecart := pilote.get_bone_global_pose(de).origin - pilote.get_bone_global_rest(de).origin
+				if image == 0:
+					depart = ecart * Vector3(1, 0, 1)
+				ecart -= depart
 				var ici := parent.affine_inverse() * (corps.get_bone_global_rest(os).origin + ecart * echelle)
 				corps.set_bone_pose_position(os, ici)
 				copie.position_track_insert_key(place, temps, ici)
