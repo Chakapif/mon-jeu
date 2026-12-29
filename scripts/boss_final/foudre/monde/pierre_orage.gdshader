@@ -17,6 +17,16 @@ uniform float mouille = 1.0;
 uniform vec3 teinte : source_color = vec3(0.7, 0.85, 1.0);
 uniform float eveil = 1.0;       // 0 : gravures éteintes
 
+// Le courant du décor (courant.gd). Il s'éteint sous une zone d'attaque et autour d'elle.
+uniform sampler2D fissures : filter_linear_mipmap, repeat_enable;
+uniform sampler2D zones : filter_nearest, repeat_disable;  // (x, y, z, rayon) ; rayon 0 : fin de la liste
+uniform vec3 couleur_courant : source_color = vec3(0.60, 0.68, 1.0);
+uniform float courant = 0.0;     // dans les fissures des flancs ; 0 : pierre sans courant
+uniform float courant_au_sol = 0.0;
+uniform float fentes = 0.0;      // entre les dalles
+uniform float vitre = 0.0;       // la pierre fondue là où la foudre est tombée
+uniform float fissures_m = 9.0;
+
 varying vec3 ici;
 varying vec3 dehors;
 varying vec3 monde;              // les taches, elles, ne s'arrêtent pas au bord d'une pierre
@@ -73,10 +83,46 @@ void fragment() {
 	float flaque = dessus * smoothstep(0.52, 0.70, tache.r * 0.45 + petit.r * 0.60 - clair * 0.22) * mouille;
 	couleur *= 1.0 - (0.22 * dessus + 0.38 * flaque) * mouille;
 	vec3 norme = normalize(n + grain * mix(1.5, 0.12, flaque) + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
+	float rude = mix(mix(0.92, 0.62, dessus * mouille), 0.16, flaque);
+	float brille = mix(0.25, 0.5, flaque);
+	vec3 feu = vec3(0.0);
+	if (courant + fentes > 0.0) {
+		vec2 q = abs(nm.y) > 0.7 ? monde.xz : (abs(nm.x) > abs(nm.z) ? monde.zy : monde.xy);
+		vec3 fissure = texture(fissures, q / fissures_m).rgb;
+		// Verre noir autour des points frappés : lisse, sombre, brillant.
+		float fondu = vitre * smoothstep(0.30, 0.10, fissure.g + (petit.g - 0.5) * 0.25) * step(0.35, fissure.b);
+		couleur = mix(couleur, couleur * 0.30 + vec3(0.010, 0.012, 0.020), fondu);
+		couleur *= 1.0 - 0.6 * fissure.r;
+		rude = mix(rude, 0.10, fondu);
+		brille = mix(brille, 0.75, fondu);
+		norme = normalize(mix(norme, n + grain * 0.35, fondu));
+		// Le courant part du point frappé, court jusqu'au bout des branches, puis se repose.
+		float temps = TIME * 0.23 + fissure.b * 7.0;
+		float tete = fract(temps) * 1.7 - fissure.g;
+		float passe = smoothstep(-0.03, 0.05, tete) * exp(-max(tete, 0.0) * 4.2);
+		float place = smoothstep(0.36, 0.60, texture(bruit, q * 0.017 + TIME * 0.003).r);
+		float sol = smoothstep(0.35, 0.75, nm.y);
+		float trait = smoothstep(0.35, 0.95, fissure.r);
+		float force = (trait * 1.5 + fissure.r * 0.35) * (0.10 + passe) * (0.35 + 0.65 * place) * mix(courant, courant_au_sol, sol);
+		// Entre deux dalles : les côtés de la pierre, là où l'on voit dedans.
+		float cote = 1.0 - smoothstep(0.15, 0.45, abs(nm.y));
+		float file = texture(bruit, vec2((monde.x + monde.z) * 0.045 - TIME * 0.05, (monde.x - monde.z) * 0.045)).g;
+		force += fentes * cote * (0.08 + smoothstep(0.52, 0.72, file));
+		if (force > 0.002) {
+			for (int i = 0; i < 8; i++) {
+				vec4 zone = texelFetch(zones, ivec2(i, 0), 0);
+				if (zone.w <= 0.0) {
+					break;
+				}
+				force *= smoothstep(zone.w + 0.8, zone.w + 2.5, distance(monde, zone.xyz));
+			}
+		}
+		feu = couleur_courant * force;
+	}
 	ALBEDO = couleur;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(norme / taille, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
-	ROUGHNESS = mix(mix(0.92, 0.62, dessus * mouille), 0.16, flaque);
-	SPECULAR = mix(0.25, 0.5, flaque);
+	ROUGHNESS = rude;
+	SPECULAR = brille;
 	float vie = texture(bruit, vec2(UV.x * 0.05 - TIME * 0.012, 0.4)).b;
-	EMISSION = teinte * trace.g * eveil * (0.02 + 0.55 * smoothstep(0.45, 0.8, vie));
+	EMISSION = feu + teinte * trace.g * eveil * (0.02 + 0.55 * smoothstep(0.45, 0.8, vie));
 }

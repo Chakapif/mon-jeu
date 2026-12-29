@@ -56,6 +56,15 @@ func menace(point: Vector3) -> float:
 	return plus_tot
 
 
+## Les zones annoncées en ce moment : des Vector4 (place, rayon). Le décor s'y tait.
+func zones() -> Array[Vector4]:
+	var toutes: Array[Vector4] = []
+	for annonce in _annonces:
+		var point: Vector3 = annonce["point"]
+		toutes.append(Vector4(point.x, point.y, point.z, annonce["rayon"]))
+	return toutes
+
+
 func annoncer(point: Vector3, rayon := float(_r["rayon_m"])) -> void:
 	var dessin := Annonce.new(rayon)
 	add_child(dessin)

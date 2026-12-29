@@ -68,6 +68,8 @@ func _ready() -> void:
 	monde.nuages = arene.nuages()
 	chemin = Chemin.new()
 	add_child(chemin)
+	monde.planter(arene.demi_cote(), chemin.reperes, chemin.rayon())
+	monde.dangers = _zones_d_attaque
 	# On arrive sur la première plateforme, tourné vers sa porte.
 	var arrive := find_child(ARRIVEE, true, false) as Node3D
 	arrive.transform = chemin.reperes[0].translated_local(Vector3(0.0, 0.1, chemin.rayon() * 0.5))
@@ -121,6 +123,15 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	get_tree().create_timer(float(_r["entree_s"]), false, true).timeout.connect(func() -> void:
 		if en_cours and rang == 0:
 			commencer_phase(1))
+
+
+# Pour le décor : là où son courant doit se taire. Une case qui s'allume, et c'est tout le sanctuaire.
+func _zones_d_attaque() -> Array[Vector4]:
+	var zones: Array[Vector4] = ciel.zones()
+	if arene.menacante():
+		var milieu: Vector3 = arene.global_position
+		zones.push_front(Vector4(milieu.x, milieu.y, milieu.z, arene.demi_cote() * 1.5))
+	return zones
 
 
 func arreter() -> void:

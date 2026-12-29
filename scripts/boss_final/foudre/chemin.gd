@@ -8,6 +8,7 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Monde := preload("res://scripts/boss_final/foudre/monde/monde_foudre.gd")
+const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
 const EPAISSEUR := 1.2
 
 ## [porte, passage] par plateforme, dans l'ordre du combat.
@@ -80,6 +81,7 @@ func _poser_une_plateforme(repere: Transform3D) -> void:
 	add_child(corps)
 	var haut := EPAISSEUR / 2.0
 	var roche := Formes.modele("Plateforme", Formes.pierre(Formes.couleur("case")))
+	Courant.mettre(roche.material_override, "plateformes")
 	roche.position.y = haut
 	corps.add_child(roche)
 	# Le bord se voit de loin : la foudre court dans un sillon, tout autour.

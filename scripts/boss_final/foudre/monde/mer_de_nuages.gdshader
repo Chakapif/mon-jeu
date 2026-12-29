@@ -13,6 +13,7 @@ uniform vec3 lueur : source_color = vec3(0.72, 0.80, 1.0);
 uniform vec3 vers_jour = vec3(0.3, 0.8, 0.2);
 uniform vec4 eclair = vec4(0.0, 0.0, 1.0, 0.0);
 uniform float vagues_m = 7.0;
+uniform float profonde = 0.3;     // la foudre au fond de la mer de nuages
 uniform float fin_m = 330.0;
 
 varying vec3 ici;
@@ -49,6 +50,11 @@ void fragment() {
 	float loin = length(la - CAMERA_POSITION_WORLD);
 	float cote = max(dot(normalize(vers.xz), normalize(eclair.xz)), 0.0);
 	couleur += lueur * eclair.w * (0.10 + 0.75 * pow(cote, 6.0) * smoothstep(40.0, 200.0, loin)) * relief;
+	// Des lueurs montent du fond, par places, sans jamais clignoter.
+	vec2 q = p * 0.0031;
+	float foyer = smoothstep(0.55, 0.78, texture(bruit, q + vec2(TIME * 0.0030, 0.3)).r);
+	foyer *= 0.45 + 0.55 * sin(TIME * 0.8 + texture(bruit, q * 0.5).g * 40.0);
+	couleur += lueur * max(foyer, 0.0) * profonde * (0.25 + relief * relief);
 	couleur = mix(couleur, horizon, smoothstep(70.0, fin_m * 0.92, loin) * 0.96);
 	ALBEDO = couleur;
 

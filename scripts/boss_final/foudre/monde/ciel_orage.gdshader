@@ -1,6 +1,6 @@
 // Le ciel au-dessus du sanctuaire : l'orage tourne autour de lui, lentement, et un jour pâle
-// tombe par son œil. Une coupole autour de la caméra. « eclair » : d'où vient la lueur
-// lointaine, et sa force. « degage » : le tonnerre a chassé les nuages, les étoiles sont là.
+// tombe par son œil. Une coupole autour de la caméra. « foyers » : d'où l'orage s'allume par
+// dedans, et la force de chacun ; le premier suit le grand éclair. « degage » : le tonnerre a chassé les nuages, les étoiles sont là.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
@@ -13,7 +13,9 @@ uniform vec3 horizon : source_color = vec3(0.17, 0.19, 0.24);
 uniform vec3 lueur : source_color = vec3(0.72, 0.80, 1.0);
 uniform vec3 centre = vec3(0.0);  // le sanctuaire
 uniform float haut_m = 150.0;     // la hauteur du plafond de nuages
-uniform vec4 eclair = vec4(0.0, 0.0, 1.0, 0.0);
+const int FOYERS = 4;
+uniform vec4 foyers[FOYERS];
+uniform vec3 violet : source_color = vec3(0.55, 0.50, 0.95);
 uniform float degage = 0.0;
 
 varying vec3 sens;
@@ -59,9 +61,15 @@ void fragment() {
 	float rideau = texture(bruit, vec2(atan(d.x, d.z) * 0.9, h * 0.25 + 0.4)).r;
 	ciel = mix(ciel, horizon * (0.70 + 0.6 * rideau), bas * 0.92);
 
-	// Un éclair lointain allume le nuage par dedans.
-	float pres = max(dot(d, normalize(eclair.xyz)), 0.0);
-	ciel += lueur * eclair.w * (pow(pres, 14.0) * (0.25 + 1.4 * creux * creux) + 0.05 * creux);
+	// L'orage s'allume par dedans : les creux et les ourlets laissent passer la lumière, les
+	// ventres épais restent sombres devant elle. C'est ce qui donne leur épaisseur aux nuages.
+	float mince = 0.12 + 1.1 * creux * creux + 0.7 * ourle * smoothstep(0.30, 0.62, fins);
+	for (int i = 0; i < FOYERS; i++) {
+		float pres = max(dot(d, foyers[i].xyz), 0.0);
+		float serre = pow(pres, 40.0);
+		float large = pow(pres, 7.0);
+		ciel += foyers[i].w * mince * (lueur * serre + mix(violet, lueur, serre) * large * 0.34);
+	}
 
 	if (degage > 0.0) {
 		vec2 globe = vec2(atan(d.x, d.z) / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI);
