@@ -5,12 +5,23 @@ extends "res://scripts/effets_zone/effet_zone.gd"
 
 const PARER_M := 2.2  # la lumière autour de celui qui doit parer
 
+## Après le coup, le sol garde sa trace aussi longtemps, en secondes. À 0, il se referme.
+@export var trace_s := 0.0
+
 
 func _init() -> void:
 	super()
 	style = "annonce"
 	boss = "pierre"
 	geste = "esquiver"
+
+
+func duree_apres() -> float:
+	return maxf(super(), trace_s)
+
+
+func _preparer() -> void:
+	_nappe.material_override.set_shader_parameter("trace_s", trace_s)
 
 
 ## La lumière sous [param cible], quand un coup la suit et qu'elle doit le parer.
