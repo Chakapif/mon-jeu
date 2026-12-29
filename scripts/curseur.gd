@@ -99,7 +99,7 @@ func forme_pour(point: Vector2) -> String:
 	if _ciblage == null or _butin == null:
 		return "normal"
 	if Catalogue.systeme_actif(_butin.SYSTEME_VISE):
-		match _butin.premier_sous(point):
+		match _butin.sous_le_curseur(point):
 			_butin.Vise.ENNEMI:
 				return "ennemi"
 			_butin.Vise.CORPS:
