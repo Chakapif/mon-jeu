@@ -123,9 +123,11 @@ func _tester_les_quatre() -> void:
 		var porte: Node3D = ouvert.get_node("PorteBattante")
 		var modele: MeshInstance3D = _donjon.get_node("Mesh/Modele")
 		var battant: MeshInstance3D = porte.find_children("*", "MeshInstance3D", true, false)[0]
-		_verifier(battant.mesh.surface_get_material(0) == modele.get_surface_override_material(0)
-			and battant.mesh.get_aabb().size.y > 7.0 and porte.global_basis.z.dot((-_donjon.global_position * Vector3(1, 0, 1)).normalized()) > 0.99,
-			"%s : la porte orange du modèle est le battant (%s), tournée vers la carte" % [nom, battant.mesh.get_aabb().size.snappedf(0.01)])
+		# La tour du Nord a sa porte à part : ce n'est pas une face détachée du modèle.
+		var du_nord := Catalogue.systeme_actif("tours_du_nord")
+		_verifier((battant.mesh == porte.battant if du_nord else battant.mesh.surface_get_material(0) == modele.get_surface_override_material(0))
+			and battant.mesh.get_aabb().size.y * battant.scale.y > 7.0 and porte.global_basis.z.dot((-_donjon.global_position * Vector3(1, 0, 1)).normalized()) > 0.99,
+			"%s : la porte est le battant (%s), tournée vers la carte" % [nom, (battant.mesh.get_aabb().size * battant.scale).snappedf(0.01)])
 		var espace := _joueur.get_world_3d().direct_space_state
 		var murs := [_monde(0, 5.0, 6.7), _monde(1.0, 3.0, 6.7), _monde(-1.0, 3.0, 6.7)].map(func(de: Vector3) -> bool:
 			return [Vector3(3, 0, 0), Vector3(-3, 0, 0)].any(func(vers: Vector3) -> bool:
@@ -224,6 +226,8 @@ func _tester_saut() -> void:
 		if _local().y < 6.0:
 			sortis += 1
 			loin = maxf(loin, Vector2(_local().x, _local().z).length())
+		else:
+			print("ARRÊTÉ saut à %d° : %.2f m de haut, à %.2f m de l'axe" % [angle, _local().y, Vector2(_local().x, _local().z).length()])
 	_verifier(sortis == 6, "un saut passe par-dessus les six creux des créneaux (%d sur 6), il tombe à %.0f m du centre au plus" % [sortis, loin])
 	var pv_max: int = personnage.obtenir_pv_max()
 	print("MESURE voile ouverte en sautant du sommet : %s ; sans elle, une chute de %.0f m coûterait %d points de vie sur %d" % [

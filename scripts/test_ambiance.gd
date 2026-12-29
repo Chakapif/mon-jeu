@@ -207,6 +207,9 @@ func _controler_essai(carte: Node) -> void:
 	await create_timer(float(dome.reglages["duree_extinction_s"]) + 0.5).timeout
 	_verifier(not dome.get_node("PanEst").visible and dome.get_node("PanNord").visible, "il a disparu à la fin de l'effet")
 	_verifier(dome.get_node("TourEst/Cristal").material_override.emission_energy_multiplier < 0.01, "son cristal est éteint")
+	if Catalogue.systeme_actif("tours_du_nord"):
+		_verifier(dome.get_node("TourEst/Lueur/Lumiere").light_energy < 0.01 and dome.get_node("TourNord/Lueur/Lumiere").light_energy > 1.0,
+			"sa lueur sur les créneaux aussi, pas celle des autres")
 	dome.rallumer_pan("Est")
 	await create_timer(float(dome.reglages["duree_extinction_s"]) + 0.5).timeout
 	_verifier(dome.get_node("PanEst").visible and dome.pan_allume("Est")
