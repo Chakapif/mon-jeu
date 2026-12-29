@@ -50,9 +50,18 @@
 		"pierre_tour": { "image": "res://assets/matieres/mur.webp", "taille_m": 5.0, "teinte": [2.1, 2.1, 2.2] },
 		"tour_du_nord": {
 			"modele": "res://assets/chateau_nord/tour_du_dome.glb",
-			"matiere_cristal": "res://assets/chateau_nord/cristal.tres",
+			"cristal": {
+				"_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.",
+				"eclat": 1.0,
+				"pulsation": 0.35,
+				"pulsation_s": 6.0,
+				"matiere": "res://assets/chateau_nord/cristal.tres",
+				"lueur": "res://scenes/chateau_nord/lueur_cristal.tscn"
+			},
+			"rayon": 1.8,
 			"interieur": {
 				"battant": "res://assets/chateau_nord/battant.glb",
+				"teinte_battant": [1.7, 1.6, 1.5],
 				"torche": "res://scenes/chateau_nord/torche.tscn",
 				"matieres": {
 					"Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" },

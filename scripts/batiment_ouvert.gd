@@ -170,7 +170,7 @@ func _laisser_entrer_les_ennemis() -> void:
 
 
 # Seul le dessin change : murs, pentes et portes gardent les collisions de la scène.
-# [param habits] : « battant » de la porte, « torche », et s'il le faut « scene » à poser
+# [param habits] : « battant » de la porte (et « teinte_battant »), « torche », et s'il le faut « scene » à poser
 # dans Salle et « matieres » {chemin d'un nœud : {propriété : matière}}.
 func _rhabiller(habits: Dictionary) -> void:
 	for piece: Node3D in find_children("*", "Node3D", true, false):
@@ -183,6 +183,8 @@ func _rhabiller(habits: Dictionary) -> void:
 	$PorteBattante.battant = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	$PorteBattante.epaisseur = 1.0
 	modele.free()
+	if habits.has("teinte_battant"):
+		$PorteBattante.battant = _teint($PorteBattante.battant, habits.teinte_battant)
 	# Une flamme par torche, du même nom : FlammeFond1 et TorcheFond1.
 	for lumiere: Node3D in $Lumieres.get_children():
 		lumiere.get_node("Flamme").visible = false
@@ -193,6 +195,16 @@ func _rhabiller(habits: Dictionary) -> void:
 	for chemin: String in habits.get("matieres", {}):
 		for propriete: String in habits.matieres[chemin]:
 			get_node(chemin).set(propriete, load(habits.matieres[chemin][propriete]))
+
+
+# Une copie du maillage, aux matières plus claires ou plus sombres.
+func _teint(maillage: Mesh, teinte: Array) -> Mesh:
+	var copie: Mesh = maillage.duplicate()
+	for s in copie.get_surface_count():
+		var matiere: BaseMaterial3D = copie.surface_get_material(s).duplicate()
+		matiere.albedo_color = Color(teinte[0], teinte[1], teinte[2])
+		copie.surface_set_material(s, matiere)
+	return copie
 
 
 # Ce qui est propre à ce bâtiment, avant de le percer.

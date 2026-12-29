@@ -197,37 +197,41 @@ func _tester_montee() -> void:
 
 ## Se jeter d'en haut. Mesuré : le système de vol n'ouvre la voile qu'après un
 ## tremplin ou un canon.
+# Invulnérable, comme dans tout ce test : sans la voile, une chute de 34 m tue. Ce
+# qu'elle coûterait est calculé avec la règle de la carte.
 func _tester_saut() -> void:
 	print("\n-- Se jeter du sommet --")
 	var personnage: Object = root.get_node("Joueur").personnage
-	personnage.invulnerable = false
-	var perdue := 0
+	var pire := 0.0
 	var sortis := 0
 	var vole := false
 	var loin := 0.0
 	for angle in range(30, 390, 60):  # le creux entre deux créneaux, au milieu des côtés
-		personnage.restaurer_tout()
 		_poser(_au(angle, 4.9, SOMMET + 0.05))
 		_joueur.cap = _donjon.global_rotation.y + deg_to_rad(angle)
 		await physics_frame
+		var haut := _joueur.global_position.y
 		Input.action_press("avancer")
 		for i in 240:
 			if i == 1:
 				Input.action_press("sauter")
 			await physics_frame
+			haut = maxf(haut, _joueur.global_position.y)
 			vole = vole or _joueur.get_node("VolPlane").actif()
 			if i > 60 and _joueur.is_on_floor():
 				break
 		Input.action_release("sauter")
 		Input.action_release("avancer")
-		perdue = maxi(perdue, personnage.obtenir_pv_max() - personnage.obtenir_pv())
+		pire = maxf(pire, haut - _joueur.global_position.y)
 		if _local().y < 6.0:
 			sortis += 1
 			loin = maxf(loin, Vector2(_local().x, _local().z).length())
+		else:
+			print("ARRÊTÉ saut à %d° : %.2f m de haut, à %.2f m de l'axe" % [angle, _local().y, Vector2(_local().x, _local().z).length()])
 	_verifier(sortis == 6, "un saut passe par-dessus les six creux des créneaux (%d sur 6), il tombe à %.0f m du centre au plus" % [sortis, loin])
-	print("MESURE voile ouverte en sautant du sommet : %s ; vie perdue au plus : %d" % ["oui" if vole else "non", perdue])
-	personnage.restaurer_tout()
-	personnage.invulnerable = true
+	var pv_max: int = personnage.obtenir_pv_max()
+	print("MESURE voile ouverte en sautant du sommet : %s ; sans elle, une chute de %.0f m coûterait %d points de vie sur %d" % [
+		"oui" if vole else "non", pire, load("res://scripts/degats_de_chute.gd").degats(pire, pv_max), pv_max])
 
 
 func _tester_abri() -> void:

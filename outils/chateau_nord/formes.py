@@ -186,7 +186,8 @@ def poutre(P, a, b, ep, m="bois", ton=1.0, ep2=None, faces="xXyYzZ"):
 	boite(P, (0, 0, 0), (ep, d.length, ep2 or ep), m, desordre=ep * 0.06, ton=ton * Q(.8, 1.05), M=M, faces=faces, debout=True)
 
 
-def tube(P, c, r0, r1, h, m, n=16, k=4, bruit=0.0, ton=1.0, mousse=0.0, taille=1.7, dehors=True):
+def tube(P, c, r0, r1, h, m, n=16, k=4, bruit=0.0, ton=1.0, mousse=0.0, taille=1.7, dehors=True, bord_net=False):
+	"""bord_net : pas de bosse sur le bord du haut, pour ce qui se pose dessus."""
 	g = Q(0, 50)
 	c = Vector(c)
 
@@ -194,7 +195,7 @@ def tube(P, c, r0, r1, h, m, n=16, k=4, bruit=0.0, ton=1.0, mousse=0.0, taille=1
 		a = 2 * math.pi * (i % n) / n
 		r = r0 + (r1 - r0) * j / k
 		q = c + Vector((math.sin(a) * r, h * j / k, math.cos(a) * r))
-		return q + bosse(q, bruit, taille, g) if bruit else q
+		return q + bosse(q, bruit, taille, g) if bruit and not (bord_net and j == k) else q
 
 	tour = 2 * math.pi * max(r0, r1)
 	for i in range(n):
@@ -247,8 +248,8 @@ def toit(P, c, demi, h, n=4, k=5, releve=0.35, bruit=0.05, mousse=0.12):
 	P.choc_plein("CollisionToit", [c + coin(i) for i in range(n)] + [c + Vector((0, h, 0))])
 
 
-def bati(P, c, X, Z, h, debord, axe="x", n=6, k=4, bruit=.06, creux=.25, mousse=.15):
-	"""Toit à deux pans, faîte selon l'axe, un peu affaissé (creux, m) ; pignons de planches."""
+def bati(P, c, X, Z, h, debord, axe="x", n=6, k=4, bruit=.06, creux=.25, mousse=.15, pignon="bois"):
+	"""Toit à deux pans, faîte selon l'axe, un peu affaissé (creux, m) ; pignon : la matière du triangle, planches ou pierre."""
 	B = place(*c, 0.0 if axe == "x" else math.pi / 2)
 	g = Q(0, 50)
 	L, D = X / 2 + debord, Z / 2 + debord
@@ -272,7 +273,7 @@ def bati(P, c, X, Z, h, debord, axe="x", n=6, k=4, bruit=.06, creux=.25, mousse=
 			a, b = pt(i, 0), pt(i + 1, 0)
 			P.face([a + bas, b + bas, b, a], [(0, 0), (1, 0), (1, .14), (0, .14)], "ardoise")
 		P.face([B @ Vector((s * X / 2, 0, Z / 2 * s)), B @ Vector((s * X / 2, 0, -Z / 2 * s)), B @ Vector((s * X / 2, h - creux * .3, 0))],
-			[(0, 0), (0, Z), (h, Z / 2)], "bois", .85)
+			[(0, 0), (0, Z), (h, Z / 2)] if pignon == "bois" else [(0, 0), (Z, 0), (Z / 2, h)], pignon, .85 if pignon == "bois" else 1.0)
 	P.choc_plein("CollisionToit", [B @ Vector((x, 0, z)) for x in (-L, L) for z in (-D, D)] + [B @ Vector((x, h, 0)) for x in (-L, L)])
 
 
