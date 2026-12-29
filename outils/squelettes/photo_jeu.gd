@@ -83,6 +83,7 @@ func _lancer() -> void:
 		_geste(_tous[cas[0]], cas[1])
 	await _attendre(16)
 	await _photo("coups", _place(-0.6, 3.3) + Vector3.UP * 1.45, Vector3(0, 0.3, 9.0), 40.0)
+	await _photo("jour-20m", _place(-0.6, 3.3) + Vector3.UP * 1.3, Vector3(1.5, 2.2, 20.0), 70.0)  # la distance d'un tireur
 	_nuit()
 	var rang := 0
 	for id: String in _tous:
