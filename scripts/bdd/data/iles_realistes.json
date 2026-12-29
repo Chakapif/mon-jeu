@@ -17,12 +17,12 @@
 		"herbe": [0.60, 0.64, 0.42, 0.8],
 		"mousse": [0.10, 0.095, 0.05],
 		"herbe_loin": [0.20, 0.19, 0.095],
-		"herbe_fin": 45.0
+		"herbe_fin": 34.0
 	},
 	"ouvrage": { "teinte": [1.45, 1.42, 1.36] },
 	"etoffe": { "teinte": [1.1, 1.0, 1.0] },
 	"_herbe": "« pas » : une touffe tous les tant de mètres ; « tremplin » : rayon sans herbe autour du tremplin.",
-	"herbe": { "pas": 0.55, "taille": [0.55, 1.05], "teinte": [0.95, 0.86, 0.62], "verte": [0.60, 0.74, 0.40], "saturation": 0.45, "teinte_sol": [0.15, 0.135, 0.085], "fin": 45.0, "tremplin": 3.0 },
+	"herbe": { "pas": 0.6, "taille": [0.55, 1.05], "teinte": [0.95, 0.86, 0.62], "verte": [0.70, 0.76, 0.46], "saturation": 0.45, "teinte_sol": [0.23, 0.215, 0.115], "fin": 34.0, "tremplin": 3.0 },
 	"_vegetation": "Quel modèle se dessine à la place de l'ancien. « ecart » : sa taille par rapport à celle de l'ancien. Un arbre est complet jusqu'à « pres » mètres, allégé jusqu'à « moyen », puis fait de deux images croisées.",
 	"vegetation": {
 		"Tree_1_A": { "modele": "pin_vieux", "ecart": 0.62 },
@@ -58,7 +58,7 @@
 	"_tremplin": "« version » : a, la pierre du vent (un disque gravé, une langue de pierre tournée vers le vide) ; b, les mâts du vent (une couronne de mâts dont le souffle dresse les toiles). « colonne » : rayon en bas, en haut, hauteur de la poussière qui monte (m).",
 	"tremplin": {
 		"version": "b", "colonne": [1.15, 2.6, 15.0], "poussiere": [0.74, 0.70, 0.62], "force": 1.0, "feuilles": 44,
-		"toiles": [3.4, 3.15, 2.7],
+		"toiles": [3.3, 3.1, 2.75],
 		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]]
 	},
 	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide.",
