@@ -91,7 +91,8 @@ func _lancer() -> void:
 	var masque: Image = load("res://assets/nature/masque.png").get_image()
 	if masque.is_compressed():
 		masque.decompress()
-	for lieu: Array in [["la cour du château", 90.0, 0.0], ["le lac", 100.0, -105.0], ["le chemin du lac", 72.0, -58.0]]:
+	for lieu: Array in [["la cour du château", 90.0, 0.0], ["le lac", 100.0, -105.0], ["le chemin du lac", 72.0, -58.0],
+			["le quai de la gare", 110.2, 59.5], ["la voie du train, à l'ouest", 67.0, 84.0], ["et au virage du sud", 85.0, 122.0]]:
 		_verifier(masque.get_pixel(int(lieu[1] - zone[0]), int(lieu[2] - zone[1])).g < 0.05, "pas d'herbe : " + lieu[0])
 
 	print("\n-- L'eau --")
