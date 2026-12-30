@@ -1,10 +1,16 @@
 """pieces.py : la forme de chaque objet (voir forge.py). Une fonction par objet, un .glb par fonction."""
 import math
+import os
+import sys
 
 from mathutils import Matrix, Vector, noise
 
 import forge
 from forge import Piece, tirer, unie
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from controle_signes import verifier  # noqa: E402
+from motifs_graves import BARRES  # noqa: E402
 
 TAU = math.tau
 
@@ -358,7 +364,7 @@ def aimant():
 # --- Monnaie, livres ---------------------------------------------------------------------
 
 def monnaie(p, centre, rayon, M, mat):
-	"""Une pièce frappée au marteau : bord irrégulier, grènetis, tête effacée."""
+	"""Une pièce frappée au marteau : bord irrégulier, grènetis, tête effacée ; au revers, trois barres."""
 	def f(u, v, signe):
 		a = u * TAU * -signe
 		r = v
@@ -368,12 +374,9 @@ def monnaie(p, centre, rayon, M, mat):
 			h = .125 if r < .97 else .06
 		elif r > .74:
 			h = .10 + .028 * max(0, math.cos(a * 22))
-		else:  # un profil et une croix, presque effacés
+		elif signe > 0:  # un profil presque effacé
 			x, y = r * math.cos(a), r * math.sin(a)
-			if signe > 0:
-				h += .055 * max(0, 1 - ((x + .05) ** 2 / .16 + (y - .05) ** 2 / .22)) ** .5 + .02 * max(0, 1 - abs(x - .35) * 9) * (abs(y) < .3)
-			else:
-				h += .05 * (abs(x) < .11 or abs(y) < .11) * (r < .66)
+			h += .055 * max(0, 1 - ((x + .05) ** 2 / .16 + (y - .05) ** 2 / .22)) ** .5 + .02 * max(0, 1 - abs(x - .35) * 9) * (abs(y) < .3)
 		return Vector((r * math.cos(a) * bord, h * signe, r * math.sin(a) * bord))
 	pose = Matrix.Translation(centre) @ M.to_4x4() @ Matrix.Scale(rayon, 4)
 	avant, p.repere = p.repere, p.repere @ pose
@@ -384,11 +387,22 @@ def monnaie(p, centre, rayon, M, mat):
 	V = haut + bas
 	F = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
 	p.poser(mat, V, F, [[(i / 9, 0), ((i + 1) / 9, 0), ((i + 1) / 9, .1), (i / 9, .1)] for i in range(n)], .8)
+	# Les trois barres du revers, en faible relief, arrondies comme par l'usure.
+	for (x0, z), (x1, _) in BARRES:
+		def barre(u, v):
+			s, t = math.sin((u - .5) * math.pi), 2 * v - 1  # les points se serrent aux bouts, qui sont ronds
+			bout = (1 - s ** 8) ** .5
+			return Vector((((x0 + x1) + (x1 - x0) * s) * .25, -.097 - .036 * bout * (1 - t ** 4), z * .4 + .105 * bout * t))
+		quels = p.surface(mat, barre, 6, 4, .9)
+		for k, i in enumerate(quels):  # le dessus poli, le pied encrassé : on les voit de loin
+			c = (.15, .6, .7, .6, .15)[k // 7]
+			p.nuances[i] = (c, c, c, 1.)
 	p.repere = avant
 
 
 def piece():
 	"""Une poignée de pièces : or terni, argent noirci. La plus grande fait la taille de l'ancienne."""
+	verifier({"le revers des pièces": BARRES})
 	p = Piece("piece")
 	tas = [((0, -.045, 0), .095, (.02, 0, .03), "or"), ((.085, -.047, .06), .085, (.05, .4, -.04), "argent"), ((-.09, -.046, .05), .09, (-.03, 1, .05), "or"),
 		((-.02, -.047, -.095), .088, (.06, 2, .02), "or"), ((.075, -.030, -.03), .082, (.22, .5, -.24), "or"), ((-.055, -.026, -.02), .086, (-.18, 2.1, .16), "argent"),

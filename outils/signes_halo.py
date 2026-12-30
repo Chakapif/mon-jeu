@@ -13,7 +13,9 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "neant"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bruits import octets  # noqa: E402
+from controle_signes import verifier  # noqa: E402
 
 
 # Des lunes, des vagues, des ronds et des points : une écriture inventée, choisie à la main. Avant
@@ -51,6 +53,12 @@ SIGNES = [
 ]
 
 
+def en_lignes(signe):
+    """Le même signe pour controle_signes.py : un point devient un petit trait, et y va vers le haut."""
+    return [[(u, -v) for u, v in quoi] if sorte == "trait" else [(quoi[0] - quoi[2], -quoi[1]), (quoi[0] + quoi[2], -quoi[1])]
+            for sorte, quoi in signe]
+
+
 def dessiner_la_bande(vers, large=2048, haut=256, signes=34):
     hasard = np.random.default_rng(77)
     fin = 2                                             # dessinée deux fois trop grande
@@ -86,4 +94,6 @@ def dessiner_la_bande(vers, large=2048, haut=256, signes=34):
     Image.fromarray(octets(np.stack([np.maximum(f * .8, t), t, t * 0], -1))).save(vers)
 
 
-dessiner_la_bande(sys.argv[1])
+if len(sys.argv) > 1:
+    verifier({f"signe {i + 1}": en_lignes(s) for i, s in enumerate(SIGNES)}, "signes_halo.py, ")
+    dessiner_la_bande(sys.argv[1])
