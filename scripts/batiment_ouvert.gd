@@ -7,20 +7,30 @@ extends Node3D
 ## dome_magique.gd, sous le bâtiment, dont le
 ## modèle KayKit est plein ou creux mais sans entrée : on le perce au chargement,
 ## la scène apporte murs, escalier, lumières et collisions. chateau.tscn ne
-## change pas.
+## change pas. Un bâtiment dessiné creux (métadonnée « deja_creux »,
+## chateau_nord.tscn) garde son modèle et ses collisions ; sa métadonnée « interieur »
+## dit ce qui remplace, dedans, les pièces KayKit.
 ##
 ## Repère : celui du bâtiment. Ce qui est sous Salle n'est dessiné que de près.
 ##
 ## Les ennemis n'entrent pas : la carte des chemins est lue avant l'ouverture,
 ## comme pour les îles volantes (iles_volantes.gd), et porte() les fait renoncer.
+## Avec le système « ennemis_dans_les_tours », ils entrent chercher le héros : l'intérieur
+## reçoit sa propre carte, et ils forcent la porte (porte_battante.gd). Seuls les gros
+## restent dehors : laisse_entrer().
+##
 ## Ce que la scène ajoute dehors (un perron) doit donc être rangé sous Dehors : un
 ## corps, où les ennemis montent, et des NavigationObstacle3D là où ils ne passent pas
-## (un flanc trop haut). Elle lit les deux.
+## (un flanc trop haut). Elle lit les deux. Le bâtiment fermé est creux pour elle : un
+## NavigationObstacle3D bouche le sol qu'il cache, sinon un ennemi entré s'y croirait.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 enum Etage { DEHORS, DEDANS, EN_HAUT }
+
+## Un ennemi plus large ne passe pas la porte (m).
+const RAYON_MAX := 0.8
 
 ## Rotation du bâtiment entier.
 @export var orientation_degres := 0.0
@@ -33,6 +43,11 @@ enum Etage { DEHORS, DEDANS, EN_HAUT }
 ## Vrai : de l'intérieur ou du toit, le héros ne blesse pas les ennemis, qui n'y entrent
 ## pas (coup_donne.gd). Faux : il les tue de là sans qu'ils se défendent.
 @export var abri_sans_tirs := false
+## Où marchent les ennemis qui entrent, et les deux côtés de l'entrée, là où cette carte
+## rejoint celle du dehors (repère du bâtiment ; navigation_ennemis.gd).
+@export var zone_des_ennemis := AABB()
+@export var entree_dehors := Vector3.ZERO
+@export var entree_dedans := Vector3.ZERO
 ## Au-delà de cette distance, l'intérieur n'est plus dessiné (m).
 @export var distance_interieur := 70.0
 
@@ -41,19 +56,32 @@ enum Etage { DEHORS, DEDANS, EN_HAUT }
 
 ## Vrai quand on peut entrer.
 var ouvert := false
+## Les ennemis viennent chercher le héros jusqu'ici.
+var ennemis_entrent := false
 
 var _etage := Etage.DEHORS   # où est le joueur, pour le fichier de partie
 var _entree_ms := 0
 var _calques := {}  # corps de la scène -> son calque, rendu une fois ouvert
+var _entres := {}   # ennemis déjà notés dans le fichier de partie
+var _deja_creux := false
 
 @onready var _batiment: StaticBody3D = get_parent()
 
 
+# Avant que la porte et l'escalier se construisent : leurs matières se choisissent ici.
+func _enter_tree() -> void:
+	if get_parent().has_meta("interieur") and not has_node("Salle/Habillage"):
+		_rhabiller(get_parent().get_meta("interieur"))
+
+
 func _ready() -> void:
 	add_to_group("batiments_ouverts")
+	ennemis_entrent = Catalogue.systeme_actif("ennemis_dans_les_tours")
 	_batiment.rotation_degrees.y = orientation_degres
+	_deja_creux = _batiment.has_meta("deja_creux")
 	_amenager()
-	_percer(_batiment.get_node("Mesh"), _volumes())
+	if not _deja_creux:
+		_percer(_batiment.get_node("Mesh"), _volumes())
 	for piece: GeometryInstance3D in $Salle.find_children("*", "GeometryInstance3D", true, false):
 		piece.visibility_range_end = distance_interieur
 	# Le dragon mène le joueur au premier nœud de ce groupe : celui des îles.
@@ -69,10 +97,20 @@ func _ready() -> void:
 	_changer_les_collisions.call_deferred()
 
 
-## Vrai si ce point est dans le bâtiment ou sur son toit : les ennemis n'y vont
-## pas et rentrent chez eux (ennemi.gd, vagues.gd).
+## Vrai si ce point est dans le bâtiment ou sur son toit : les ennemis qui n'entrent
+## pas rentrent alors chez eux (ennemi.gd, vagues.gd).
 func porte(_point: Vector3) -> bool:
 	return false
+
+
+## Vrai si [param ennemi] vient chercher le héros jusqu'ici.
+func laisse_entrer(ennemi: Node3D) -> bool:
+	return ennemis_entrent and ennemi.rayon_corps <= RAYON_MAX
+
+
+## Devant l'entrée (repère du monde).
+func devant() -> Vector3:
+	return _batiment.to_global(entree_dehors)
 
 
 ## Vrai si ce point, déjà dans le bâtiment, est tout en haut.
@@ -102,6 +140,74 @@ func _suivre_le_joueur() -> void:
 	elif etage == Etage.DEHORS:
 		debug.noter("tour", "sorti : " + nom)
 	_etage = etage
+
+
+func _suivre_les_ennemis() -> void:
+	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		var dedans: bool = ennemi.est_vivant() and porte(ennemi.global_position)
+		if dedans and not _entres.has(ennemi):
+			var debug := get_node("/root/Debug")
+			debug.noter("tour", "ennemi entré : %s, %s" % [nom, debug.id_de(ennemi)])
+			_entres[ennemi] = true
+		elif not dedans:
+			_entres.erase(ennemi)
+
+
+# Leur carte est lue comme si la porte était ouverte, et sans les obstacles posés autour
+# du bâtiment fermé.
+func _laisser_entrer_les_ennemis() -> void:
+	var entree: StaticBody3D = $PorteBattante
+	entree.a_forcer = true
+	var caches := _batiment.find_children("*", "NavigationObstacle3D", true, false).filter(
+		func(o: NavigationObstacle3D) -> bool: return o.affect_navigation_mesh)
+	for obstacle: NavigationObstacle3D in caches:
+		obstacle.affect_navigation_mesh = false
+	entree.cacher_aux_chemins(true)
+	Navigation.pour(self).ouvrir_batiment(_batiment, scene_file_path, zone_des_ennemis, entree_dehors, entree_dedans)
+	entree.cacher_aux_chemins(false)
+	for obstacle: NavigationObstacle3D in caches:
+		obstacle.affect_navigation_mesh = true
+
+
+# Seul le dessin change : murs, pentes et portes gardent les collisions de la scène.
+# [param habits] : « battant » de la porte (et « teinte_battant »), « torche », et s'il le faut « scene » à poser
+# dans Salle, « matieres » {chemin d'un nœud : {propriété : matière}} et « tremplin », sa place
+# sur le toit : assez loin de ce qui y dépasse pour ne rien toucher en montant.
+func _rhabiller(habits: Dictionary) -> void:
+	for piece: Node3D in find_children("*", "Node3D", true, false):
+		if piece.owner == self and "/kaykit/" in piece.scene_file_path:  # pas le tremplin
+			piece.visible = false
+	var habillage: Node3D = load(habits.scene).instantiate() if habits.has("scene") else Node3D.new()
+	habillage.name = "Habillage"
+	$Salle.add_child(habillage)
+	var modele: Node = load(habits.battant).instantiate()
+	$PorteBattante.battant = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	$PorteBattante.epaisseur = 1.0
+	modele.free()
+	if habits.has("teinte_battant"):
+		$PorteBattante.battant = _teint($PorteBattante.battant, habits.teinte_battant)
+	# Une flamme par torche, du même nom : FlammeFond1 et TorcheFond1.
+	for lumiere: Node3D in $Lumieres.get_children():
+		lumiere.get_node("Flamme").visible = false
+		var ancienne: Node3D = $Salle/Decor.get_node(NodePath(String(lumiere.name).replace("Flamme", "Torche")))
+		var torche: Node3D = load(habits.torche).instantiate()
+		torche.transform = Transform3D(ancienne.basis.orthonormalized(), lumiere.position)
+		habillage.add_child(torche)
+	if habits.has("tremplin"):
+		$Haut/Tremplin.position = habits.tremplin
+	for chemin: String in habits.get("matieres", {}):
+		for propriete: String in habits.matieres[chemin]:
+			get_node(chemin).set(propriete, load(habits.matieres[chemin][propriete]))
+
+
+# Une copie du maillage, aux matières plus claires ou plus sombres.
+func _teint(maillage: Mesh, teinte: Array) -> Mesh:
+	var copie: Mesh = maillage.duplicate()
+	for s in copie.get_surface_count():
+		var matiere: BaseMaterial3D = copie.surface_get_material(s).duplicate()
+		matiere.albedo_color = Color(teinte[0], teinte[1], teinte[2])
+		copie.surface_set_material(s, matiere)
+	return copie
 
 
 # Ce qui est propre à ce bâtiment, avant de le percer.
@@ -139,6 +245,22 @@ func _deplacer(volumes: Array[Array], vers: Transform3D) -> Array[Array]:
 # Les blocs pleins du bâtiment laissent la place à la coque percée : ce que l'on
 # voit est ce que l'on touche, créneaux et terrasse compris.
 func _changer_les_collisions() -> void:
+	if not _deja_creux:
+		_prendre_la_coque()
+	for corps: StaticBody3D in _calques:
+		corps.collision_layer = _calques[corps]
+	ouvert = true
+	var guet := Timer.new()
+	guet.wait_time = 0.25
+	guet.timeout.connect(_suivre_le_joueur)
+	if ennemis_entrent:
+		guet.timeout.connect(_suivre_les_ennemis)
+		_laisser_entrer_les_ennemis.call_deferred()
+	add_child(guet)
+	guet.start()
+
+
+func _prendre_la_coque() -> void:
 	for forme: CollisionShape3D in _batiment.find_children("*", "CollisionShape3D", false, false):
 		forme.disabled = String(forme.name) not in collisions_gardees
 	for maille: MeshInstance3D in _batiment.get_node("Mesh").find_children("*", "MeshInstance3D", true, false):
@@ -153,11 +275,3 @@ func _changer_les_collisions() -> void:
 		coque.name = "CollisionCoque"
 		coque.shape = forme
 		_batiment.add_child(coque)
-	for corps: StaticBody3D in _calques:
-		corps.collision_layer = _calques[corps]
-	ouvert = true
-	var guet := Timer.new()
-	guet.wait_time = 0.25
-	guet.timeout.connect(_suivre_le_joueur)
-	add_child(guet)
-	guet.start()

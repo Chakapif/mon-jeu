@@ -16,6 +16,10 @@ extends "res://scripts/ennemi.gd"
 ## Comme les autres gros, il traverse les arbres et suit la carte des chemins à
 ## leur gabarit. La charge va jusqu'au bout sans plus regarder le héros : elle ne
 ## vise qu'une direction.
+##
+## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
+## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
+## montre son étourdissement sans étoiles, et la terre qui se fend au lieu du couloir rouge.
 
 ## La course est finie : "heros", "mur" ou "vide". [param contre] : le mur, ou null.
 signal charge_finie(resultat: String, contre: Node)
@@ -26,13 +30,19 @@ const CorpsLong := preload("res://scripts/corps_long.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
+const PorteDuChateau := preload("res://scripts/porte_du_chateau.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
 const ANIM_CHARGE := "charge"
 const ANIM_SONNE := "sonne"
 const OS_TETE := "Tete"
+const ARCHER := "res://scenes/archer_porte.tscn"
+const OS_NACELLE := "Nacelle"
+const Vue := preload("res://scripts/elephant_sauvage_vue.gd")
+const SAUVAGE := "elephant_sauvage"
 const TAILLE_ETOILES := 3.0     # fois celles du héros étourdi
 const HAUTEUR_ETOILES := 1.9    # m au-dessus de l'os de la tête
 const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrête
@@ -43,11 +53,14 @@ const HAUTEUR_DEFENSES := 2.4
 const ECART_DEFENSES := 0.5     # m, de chaque côté de sa tête
 const RECUL_ELAN := 2.0         # m entre ses défenses et le mur, avant d'y retourner
 const CHEMIN_MENE := 5.0        # m du héros au bout d'un chemin qui mène à lui
+const PLACE_DE_CHARGE := 9.0    # m du mur, quand il doit changer de moitié
+const EN_FACE := 2.0            # m d'écart, le long du mur, avec le milieu qu'il vise
 const ARRETE := 0.4             # part de son allure en dessous de laquelle un mur l'arrête
 
 var reglages: Dictionary   # la clé "elephant" de sa fiche
 var charge: Charge = Charge.AUCUNE
 var hauteur_visee := 3.0   # pour le viser à la souris
+var equipage: Array[CharacterBody3D] = []  # les archers de la nacelle (archer_porte.gd)
 
 var _cap := 0.0            # direction regardée, en radians autour de Y
 var _cap_voulu := 0.0
@@ -60,11 +73,12 @@ var _parcouru := 0.0
 var _touches: Array[Node] = []  # déjà bousculés par cette course
 var _zone: Node3D
 var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
+var _nacelle: BoneAttachment3D
+var _vue: Node3D           # elephant_sauvage_vue.gd ; null : son allure d'avant
 
 
 func _ready() -> void:
 	super()
-	reglages = donnees["elephant"]
 	var corps: Dictionary = reglages["corps"]
 	rayon_corps = corps["rayon_m"]
 	hauteur_visee = corps["hauteur_m"]
@@ -78,8 +92,28 @@ func _ready() -> void:
 	_orienter()
 	lecteur.playback_default_blend_time = 0.2
 	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	_faire_monter_les_archers()
+	if Catalogue.systeme_actif(SAUVAGE):
+		_vue = Vue.new()
+		_vue.name = "Vue"
+		add_child(_vue)
 	# Après la barre elle-même, qui se poserait au-dessus des bannières.
 	ready.connect(func() -> void: $BarreVie.position.y = hauteur_visee + 2.4, CONNECT_ONE_SHOT)
+
+
+# Avant que le modèle soit chargé : c'est ici qu'il se choisit.
+func _varier_les_animations() -> void:
+	reglages = donnees["elephant"]
+	if not Catalogue.systeme_actif(SAUVAGE):
+		return
+	reglages = reglages.duplicate(true)
+	for cle: String in reglages["sauvage"]:
+		var valeur: Variant = reglages["sauvage"][cle]
+		if valeur is Dictionary and reglages.get(cle) is Dictionary:
+			(reglages[cle] as Dictionary).merge(valeur, true)
+		else:
+			reglages[cle] = valeur
+	chemin_modele = reglages["modele"]
 
 
 ## Pas de choc avec le héros, sur aucune carte : un corps rond l'écraserait par le
@@ -148,9 +182,79 @@ func distance_bord(point: Vector3) -> float:
 	return CorpsLong.distance_bord(axe_visee(), rayon_corps, point)
 
 
+## Il annonce, court ou reste sonné : ce n'est pas le moment de le déplacer (vagues.gd).
+func occupe() -> bool:
+	return charge != Charge.AUCUNE
+
+
 ## Rien ne le pousse ni ne l'étourdit (voir bousculade.gd).
 func repoussable() -> bool:
 	return false
+
+
+# --- L'équipage ------------------------------------------------------------------
+
+func _faire_monter_les_archers() -> void:
+	var fiche: Dictionary = reglages["equipage"]
+	var squelettes := modele_racine.find_children("*", "Skeleton3D", true, false)
+	if int(fiche["nombre"]) <= 0:
+		return
+	if squelettes.is_empty() or squelettes[0].find_bone(OS_NACELLE) < 0:
+		push_warning("elephant.gd : os « %s » introuvable, pas d'archers" % OS_NACELLE)
+		return
+	_nacelle = BoneAttachment3D.new()
+	_nacelle.bone_name = OS_NACELLE
+	squelettes[0].add_child(_nacelle)
+	for place: Array in fiche["places_m"].slice(0, int(fiche["nombre"])):
+		var archer: CharacterBody3D = (load(ARCHER) as PackedScene).instantiate()
+		archer.id_pnj = fiche["pnj"]
+		archer.monture = self
+		archer.place = Vector3(place[0], place[1], place[2])
+		add_child(archer)
+		equipage.append(archer)
+
+
+## Le plancher de la nacelle, tourné comme elle : Z devant.
+func nacelle() -> Transform3D:
+	return Transform3D(modele_racine.global_basis.orthonormalized(), _nacelle.global_position)
+
+
+## Vrai tant qu'il en veut au héros : ses archers tirent.
+func se_bat() -> bool:
+	return charge != Charge.AUCUNE or etat not in [Etat.REPOS, Etat.RETOUR, Etat.MORT]
+
+
+func _a_bord() -> Array[CharacterBody3D]:
+	return equipage.filter(func(archer: Variant) -> bool:
+		return is_instance_valid(archer) and archer.monture == self and archer.est_vivant())
+
+
+## Une vague plus forte l'est aussi pour ses archers.
+func renforcer(vie: float, force_voulue: float) -> void:
+	super(vie, force_voulue)
+	for archer in _a_bord():
+		archer.renforcer(vie, force_voulue)
+
+
+func _soigner() -> void:
+	super()
+	for archer in _a_bord():
+		archer.personnage.definir_pv(archer.pv_max)
+
+
+# Ils tombent avec lui. « a_pied » : ils se relèvent et se battent ; dans une vague,
+# elle ne finit pas sans eux. Sinon, la chute les tue.
+func _faire_descendre_les_archers() -> void:
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	var de_la_vague: bool = vagues != null and self in vagues.ennemis_vivants()
+	for archer in _a_bord():
+		if not reglages["equipage"]["a_pied"]:
+			archer.mourir_dans_la_chute()
+			_noter("sa chute tue %s" % get_node("/root/Debug").id_de(archer))
+			continue
+		archer.descendre()
+		if de_la_vague:
+			vagues.adopter(archer, self)
 
 
 # --- Se déplacer ----------------------------------------------------------------
@@ -173,19 +277,39 @@ func _avancer(delta: float, cible: Vector3) -> void:
 # Un mur cassable, encore debout, le sépare du héros : il s'arrête en face et charge
 # dedans, sans chercher d'autre chemin. Entre deux charges, il recule pour reprendre
 # de l'élan : parti faire le tour, il verrait le héros avant d'avoir percé. Le héros
-# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne.
+# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne. Une
+# brèche déjà ouverte sur son chemin : il la prend, plutôt que d'en percer une autre.
+# Une porte, même tombée, n'est pas un passage pour lui : il ouvre le mur d'à côté.
 func _assieger(cible: Vector3) -> bool:
 	var fiche: Dictionary = reglages["charge"]
+	var y_mene := not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
 	if Bulle.distance_a_plat(global_position, cible) > float(fiche["siege_heros_m"]) \
-			and (_chemin.is_empty() or Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE):
+			and (_chemin.is_empty() or y_mene) or y_mene and _navigation.par_un_passage(_chemin):
 		return false
 	var obstacle := MurCassable.en_travers(self, global_position, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
+	var devant: float = INF if obstacle.is_empty() else Bulle.distance_a_plat(global_position, obstacle["point"])
+	var porte := _porte_en_travers(cible, minf(devant, float(fiche["siege_m"])))
+	if porte != null and porte.mur_a_ouvrir != null and not porte.mur_a_ouvrir.est_perce():
+		obstacle = {"mur": porte.mur_a_ouvrir, "point": porte.global_position}
 	if obstacle.is_empty():
 		return false
-	var vers: Vector3 = obstacle["point"] - global_position
+	var mur: Node3D = obstacle["mur"]
+	var point: Vector3 = obstacle["point"]
+	if porte != null or not mur.casse_ici(point):
+		# Il va d'abord se mettre en face de la moitié qui se casse.
+		var moitie: int = mur.moitie_a_ouvrir(point)
+		var place: Vector3 = mur.en_face(moitie, global_position, PLACE_DE_CHARGE)
+		if absf(mur.pan.to_local(global_position).x - mur.pan.to_local(place).x) > EN_FACE:
+			_regarder(place - global_position)
+			velocity.x = avant().x * vitesse
+			velocity.z = avant().z * vitesse
+			_jouer(anim_poursuite)
+			return true
+		point = mur.milieu(moitie)
+	var vers := point - global_position
 	var distance := Vector2(vers.x, vers.z).length()
 	_regarder(vers)
-	if _recharge > 0.0 and distance < _museau() + RECUL_ELAN:
+	if _recharge > 0.0 and distance < _butoir() + RECUL_ELAN:
 		velocity.x = -avant().x * vitesse * 0.5
 		velocity.z = -avant().z * vitesse * 0.5
 		_jouer(anim_poursuite)
@@ -195,6 +319,17 @@ func _assieger(cible: Vector3) -> bool:
 	if _recharge <= 0.0 and absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
 		charger(avant(), distance)
 	return true
+
+
+# La première porte sur sa ligne droite vers [param cible], à [param portee] mètres au plus.
+func _porte_en_travers(cible: Vector3, portee := INF) -> Node3D:
+	var trouvee: Node3D = null
+	for porte: Node3D in get_tree().get_nodes_in_group(PorteDuChateau.GROUPE_PORTES):
+		var point: Variant = porte.sur_le_trajet(global_position, cible)
+		if point != null and Bulle.distance_a_plat(global_position, point) < portee:
+			portee = Bulle.distance_a_plat(global_position, point)
+			trouvee = porte
+	return trouvee
 
 
 # Enfermé derrière un mur cassable, le héros n'est pas hors d'atteinte : l'éléphant va
@@ -244,8 +379,11 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		charger(avant(), Vector2(vers_joueur.x, vers_joueur.z).length())
 
 
-# À hauteur de poitrail : un muret ne lui cache pas le héros.
+# À hauteur de poitrail : un muret ne lui cache pas le héros. À travers une porte ouverte
+# ou tombée, il ne compte pas l'avoir vu : il le chargerait par là, et resterait coincé.
 func _voit_joueur() -> bool:
+	if _porte_en_travers(_joueur.global_position) != null:
+		return false
 	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
 	var requete := PhysicsRayQueryParameters3D.create(depart,
 		_joueur.global_position + HAUTEUR_TIR, Calques.DECOR)
@@ -264,8 +402,14 @@ func charger(direction: Vector3, distance: float) -> void:
 	_longueur = _course_au_sec(minf(distance - museau + float(fiche["depassement_m"]), float(fiche["distance_max_m"])))
 	charge = Charge.ANNONCE
 	_temps = fiche["annonce_s"]
-	_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL,
-		float(reglages["corps"]["avant_m"]) + rayon_corps)
+	if _vue != null:
+		var mur := _mur_devant(_longueur)  # au-delà, il ne touchera personne
+		var jusqu_a := museau + (_longueur if mur.is_empty() else float(mur["reste"]))
+		_vue.annoncer(jusqu_a, _demi_couloir(), _sol_du_couloir(jusqu_a))
+		_noter("charge annoncée %.2f s : la terre se fend sur %.1f m, large de %.1f m" % [_temps, jusqu_a, 2.0 * _demi_couloir()])
+	else:
+		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL,
+			float(reglages["corps"]["avant_m"]) + rayon_corps)
 	_jouer(anim_attaque, true)
 	var geste := lecteur.current_animation_length
 	if geste > 0.0:
@@ -276,6 +420,11 @@ func charger(direction: Vector3, distance: float) -> void:
 # court, tient le héros à distance.
 func _museau() -> float:
 	return float(reglages["corps"]["pointe_m"])
+
+
+# D'ici au mur, quand il s'arrête : sa tête baissée ne doit pas entrer dans la pierre.
+func _butoir() -> float:
+	return _museau() + float(reglages["charge"]["marge_mur_m"])
 
 
 func _demi_couloir() -> float:
@@ -298,6 +447,23 @@ func _course_au_sec(voulue: float) -> float:
 	return voulue
 
 
+# Le vrai sol du couloir, suivi mètre par mètre : une pente s'épouse, un mur ou un toit
+# non. Rend une fonction : point du monde -> hauteur, pour « relief » (effet_zone.gd).
+func _sol_du_couloir(longueur: float) -> Callable:
+	var depart := global_position
+	var devant := avant()
+	var profil := PackedFloat32Array([depart.y])
+	for x in range(1, ceili(longueur) + 2):
+		profil.append(_sol_pres_de(depart + devant * x, profil[-1]))
+	return func(ou: Vector3) -> float:
+		return _sol_pres_de(ou, profil[clampi(roundi((ou - depart).dot(devant)), 0, profil.size() - 1)])
+
+
+func _sol_pres_de(point: Vector3, voisin: float) -> float:
+	var y: Variant = PlaceDeCombat.terrain(self, Vector3(point.x, voisin + DENIVELE, point.z))
+	return y if y != null and absf(y - voisin) < DENIVELE else voisin
+
+
 func _poursuivre_la_charge(delta: float) -> void:
 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
 	vitesse_voulue = Vector3.ZERO
@@ -306,6 +472,8 @@ func _poursuivre_la_charge(delta: float) -> void:
 		return
 	move_and_slide()
 	_temps -= delta
+	if charge == Charge.ANNONCE and _vue != null:
+		_vue.monter(1.0 - _temps / float(reglages["charge"]["annonce_s"]))
 	if _temps > 0.0:
 		_tourner_les_etoiles(delta)
 		return
@@ -315,6 +483,8 @@ func _poursuivre_la_charge(delta: float) -> void:
 		_parcouru = 0.0
 		_touches.clear()
 		_jouer(ANIM_CHARGE)
+		if _vue != null:
+			_vue.courir()
 	else:
 		_annuler_la_charge()
 		_recharge = cadence_attaque
@@ -360,11 +530,11 @@ func _mur_devant(avance: float) -> Dictionary:
 	for decalage: Vector3 in [-cote, Vector3.ZERO, cote]:
 		var depart := global_position + _pente * HAUTEUR_DEFENSES + decalage
 		var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-			depart, depart + devant * (_museau() + avance), Calques.DECOR, exclus))
+			depart, depart + devant * (_butoir() + avance), Calques.DECOR, exclus))
 		if touche.is_empty() or not touche["collider"] is StaticBody3D \
 				or absf(touche["normal"].y) > 0.5 or touche["normal"].dot(avant()) > -0.3:
 			continue
-		var reste := maxf(depart.distance_to(touche["position"]) - _museau(), 0.0)
+		var reste := maxf(depart.distance_to(touche["position"]) - _butoir(), 0.0)
 		if trouve.is_empty() or reste < trouve["reste"]:
 			trouve = {"reste": reste, "mur": touche["collider"]}
 	return trouve
@@ -408,7 +578,14 @@ func _bousculer(cible: Node3D, direction: Vector3) -> void:
 	if debug.has_method("annoncer_attaque"):
 		debug.annoncer_attaque(self, "charge")
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	combat.recevoir_degats(roundi(maximum * float(fiche["degats_part"]) * force))
+	combat.recevoir_degats(roundi(maximum * _part_de_la_charge()), false, personnage.obtenir_nom())
+
+
+# La part de sa vie que perd un héros sans armure. Le plafond, là où la fiche en a un, passe
+# après la force de la vague.
+func _part_de_la_charge() -> float:
+	var fiche: Dictionary = reglages["charge"]
+	return minf(float(fiche["degats_part"]) * force, float(fiche.get("degats_part_max", INF)))
 
 
 func _a_touche_un_heros() -> bool:
@@ -431,17 +608,23 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 	_temps = reglages["sonne_s"][resultat]
 	velocity = Vector3.ZERO
 	_jouer(ANIM_SONNE)
-	_etoiles = Etourdissement.creer_etoiles(true)
-	_etoiles.scale = Vector3.ONE * TAILLE_ETOILES
-	add_child(_etoiles)
-	_tourner_les_etoiles(0.0)
-	_etoiles.reset_physics_interpolation()
-	if resultat == "mur":
+	if _vue != null:
+		_vue.sonner(resultat)
+	else:
+		_etoiles = Etourdissement.creer_etoiles(true)
+		_etoiles.scale = Vector3.ONE * TAILLE_ETOILES
+		add_child(_etoiles)
+		_tourner_les_etoiles(0.0)
+		_etoiles.reset_physics_interpolation()
+	if resultat == "mur" and _vue != null:  # la même que celle d'un mur qui casse
+		var devant := global_basis.inverse() * avant()
+		Poussiere.souffler(self, devant * (_butoir() - 0.6) + Vector3.UP, Vector3(1.4, 0.8, 0.6), 16, 1.8, -devant * 1.5)
+	elif resultat == "mur":
 		var bords := PackedVector3Array()
 		var loin := PackedVector3Array()
 		for i in 9:  # devant le mur, vers les côtés et vers lui
 			var retour := (-avant()).rotated(Vector3.UP, deg_to_rad(-80.0 + i * 20.0))
-			bords.append(avant() * (_museau() - 0.6))
+			bords.append(avant() * (_butoir() - 0.6))
 			loin.append(bords[i] + retour * 2.5 + Vector3.UP * 0.5)
 		Effets.poussiere(self, bords, loin, 1.0, Effets.POUSSIERE_CLAIRE)
 	_noter("charge, %s, sonné %.1f s" % [{"heros": "héros touché", "mur": "arrêtée par %s" % (
@@ -449,7 +632,7 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 	charge_finie.emit(resultat, contre)
 	var mur := MurCassable.de(contre)
 	if mur != null:
-		mur.encaisser(1, global_position + avant() * _museau(), avant())
+		mur.encaisser(1, global_position + avant() * _butoir(), avant())
 
 
 # Au-dessus de son corps couché.
@@ -465,6 +648,8 @@ func _annuler_la_charge() -> void:
 			signe.queue_free()
 	_zone = null
 	_etoiles = null
+	if _vue != null:
+		_vue.arreter()
 
 
 # Elles suivent sa tête qui se balance, sans pencher avec elle.
@@ -499,5 +684,6 @@ func oublier_joueur() -> void:
 
 func _mourir() -> void:
 	_annuler_la_charge()
+	_faire_descendre_les_archers()
 	super()
 	lecteur.speed_scale = 1.0

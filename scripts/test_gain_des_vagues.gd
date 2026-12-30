@@ -47,6 +47,8 @@ func _lancer() -> void:
 	root.add_child(scene)
 	current_scene = scene
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
+	Catalogue.forcer_systeme("vagues_solides", false)  # les vagues ordinaires, encore celles des autres cartes
 	await _images(30)
 	_vagues = scene.get_node("Vagues")
 	_butin_joueur = scene.find_child("ButinJoueur", true, false)
@@ -114,15 +116,15 @@ func _butin() -> void:
 	var deux := 0
 	for i in TIRAGES:
 		ennemi.butin = {}
-		ennemi.second_butin = {}
+		ennemi.autres_butins = []
 		ennemi._laisser_butin()
-		deux += int(not ennemi.second_butin.is_empty())
+		deux += int(not ennemi.autres_butins.is_empty())
 		ennemi.get_node("SigneButin").free()
 	_verifier(absf(float(deux) / TIRAGES - ennemi.gain_en_plus) <= 0.05,
 		"vague 21 : un second objet %.0f fois sur cent" % (deux * 100.0 / TIRAGES))
 	ennemi.subir_degats(ennemi.pv_max)
 	ennemi.butin = {"id": "piece", "rarete": "commun", "quantite": 40}
-	ennemi.second_butin = {"id": "potion_vie", "rarete": "commun", "quantite": 1}
+	ennemi.autres_butins = [{"id": "potion_vie", "rarete": "commun", "quantite": 1}]
 	ennemi.global_position = root.get_node("Joueur").get_tree().get_first_node_in_group("joueur").global_position
 	var pris := [0]
 	ennemi.butin_pris.connect(func() -> void: pris[0] += 1)

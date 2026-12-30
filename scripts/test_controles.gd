@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
 const DECOR := 1
@@ -106,6 +107,10 @@ func _poser(ecart: Vector3, id := "squelette_guerrier", actif := false,
 	if not actif:
 		e.vitesse = 0.001
 		e.portee_attaque = 0.0
+		var conduite: Node = e.get("_vif")
+		if conduite != null:  # ni bond ni esquive, comme dans banc_combat.gd
+			conduite._attente_bond = INF
+			conduite._attente_esquive = INF
 	_poses.append(e)
 	return e
 
@@ -600,8 +605,8 @@ func _gros_coup() -> void:
 	await _images(2)
 	var zones := get_nodes_in_group("annonce_sol")
 	_verifier(zones.size() == 1, "un cercle au sol")
-	var couleur: Color = zones[0].material_override.albedo_color if not zones.is_empty() else Color.BLACK
-	_verifier(couleur.r > 0.8 and couleur.g > 0.6 and couleur.b < 0.4, "jaune : on peut le parer (%s)" % couleur)
+	var couleur := _couleur(zones[0]) if not zones.is_empty() else Color.BLACK
+	_verifier(couleur.r > 0.6 and couleur.g > 0.45 and couleur.b < couleur.g - 0.2, "jaune ou or : on peut le parer (%s)" % couleur)
 	var pv: int = _combat.stats.pv_courants
 	var ici := hache.global_position
 	await _secondes(0.8)
@@ -659,6 +664,12 @@ func _gros_coup() -> void:
 	_verifier(ensemble == 2, "trois porteurs de hache : jamais plus de deux gros coups à la fois (%d)" % ensemble)
 
 
+# Un disque de couleur, ou le liseré du système « effets_heros ».
+func _couleur(zone: Node3D) -> Color:
+	var matiere: Material = zone.material_override
+	return matiere.get_shader_parameter("couleur") if matiere is ShaderMaterial else matiere.albedo_color
+
+
 func _parades() -> void:
 	print("-- Le bouclier contre le gros coup --")
 	for parable in [true, false]:
@@ -671,16 +682,16 @@ func _parades() -> void:
 		coup.fiche = coup.fiche.merged({"parable": parable}, true)
 		await _attendre_l_annonce(hache)
 		await _images(2)
-		var couleur: Color = get_nodes_in_group("annonce_sol")[0].material_override.albedo_color
+		var couleur := _couleur(get_nodes_in_group("annonce_sol")[0])
 		var pv: int = _combat.stats.pv_courants
 		await _touche(KEY_2)
 		_verifier(_combat.bouclier_leve(), "bouclier levé")
 		await _secondes(1.0)
 		if parable:
-			_verifier(couleur.g > 0.6 and _combat.stats.pv_courants >= pv and not Etourdissement.est_etourdi(_joueur),
-				"jaune : le bouclier arrête tout")
+			_verifier(couleur.g > 0.45 and _combat.stats.pv_courants >= pv and not Etourdissement.est_etourdi(_joueur),
+				"jaune ou or : le bouclier arrête tout")
 		else:
-			_verifier(couleur.g < 0.3 and _combat.stats.pv_courants < pv, "rouge : le bouclier n'y peut rien")
+			_verifier(couleur.g < 0.4 and couleur.r > 0.6 and _combat.stats.pv_courants < pv, "rouge ou braise : le bouclier n'y peut rien")
 
 
 func _heros() -> void:
@@ -724,12 +735,9 @@ func _signes() -> void:
 	var c := ControlesEnnemi.de(e)
 	c.etourdir(0.5)
 	await _images(3)
-	var etoiles := e.find_child("Etoiles", true, false) as Node3D
-	_verifier(etoiles != null and etoiles.visible, "étourdi : des étoiles")
-	_verifier(etoiles != null and etoiles.global_position.y > e.get_node("BarreVie").global_position.y
-		and _a_plat(etoiles.global_position, e.global_position) < 0.3, "au-dessus de sa barre de vie")
+	_verifier(SigneEtourdi.de(e) != null and e.find_child("Etoiles", true, false) == null, "étourdi : il titube, sans étoiles")
 	await _secondes(0.6)
-	_verifier(etoiles != null and not etoiles.visible and absf(e.modele_racine.rotation.z) < 0.01, "à la fin : plus d'étoiles, il se tient droit")
+	_verifier(SigneEtourdi.de(e) == null and absf(e.modele_racine.rotation.z) < 0.01, "à la fin : il se tient droit")
 	c.repousser(AVANT, 5.0)
 	await _images(6)
 	_verifier(absf(e.modele_racine.rotation.x) > 0.15, "repoussé : le corps penche")
@@ -738,9 +746,30 @@ func _signes() -> void:
 	c.ralentir(0.5, 0.5)
 	await _images(3)
 	var givre := e.find_child("Givre", true, false) as Node3D
-	_verifier(givre != null and givre.visible, "ralenti : du givre aux pieds")
+	_verifier(givre != null and givre.visible, "ralenti : du givre")
+	var givrees := func() -> int: return e.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
+		func(m: MeshInstance3D) -> bool: return m.material_overlay is ShaderMaterial).size()
+	_verifier(givrees.call() > 0 and not givre is MeshInstance3D, "sur son corps (%d pièces), pas un disque au sol" % givrees.call())
+	var brume := e.get_node_or_null("BrumeFroide") as MultiMeshInstance3D
+	_verifier(brume != null and brume.visible, "    une brume froide à ses pieds, pour le voir de loin")
+	# D'après son réglage : sans écran, Godot ne rend pas la place des volutes d'un MultiMesh.
+	var large: float = load("res://scripts/givre_du_ralenti.gd").reglages()["brume"]["taille_m"] * 1.2
+	_verifier(brume != null and brume.multimesh.instance_count <= 10 and large < 0.8, "    peu de volutes, et petites (%.2f m au plus) : légère à dessiner" % large)
 	await _secondes(0.6)
 	_verifier(givre != null and not givre.visible, "qui disparaît")
+	await _secondes(1.0)
+	_verifier(givrees.call() == 0 and brume != null and not brume.visible, "le corps a repris ses matières, la brume est partie")
+	c.ralentir(0.5, 0.5)
+	await _images(3)
+	_verifier(givre.visible and givrees.call() > 0 and brume.visible, "ralenti une deuxième fois : le givre et la brume reviennent")
+	await _secondes(2.0)
+	Catalogue.forcer_systeme("effets_heros", false)  # comme sur la carte de jeu et Jeanzantest
+	var signes: Node = load("res://scripts/signes_controles.gd").new()
+	var ancien: Node = signes._creer_givre()
+	Catalogue.forcer_systeme("effets_heros", true)
+	_verifier(ancien is MeshInstance3D, "sans « effets_heros » : l'ancien signe, inchangé")
+	ancien.free()
+	signes.free()
 	await _secondes(1.5)
 	_verifier(get_nodes_in_group("textes_de_combat").is_empty(), "aucun texte ne reste")
 
@@ -815,8 +844,7 @@ func _mort() -> void:
 	e.subir_degats(10000000)
 	await _images(5)
 	_verifier(not c.etourdi() and not c.tient(), "tué, il n'est plus étourdi")
-	var etoiles := e.find_child("Etoiles", true, false) as Node3D
-	_verifier(etoiles == null or not etoiles.visible, "plus d'étoiles sur le corps")
+	_verifier(SigneEtourdi.de(e) == null, "plus rien sur le corps")
 	_verifier(not c.repousser(AVANT, 5.0) and not c.etourdir(1.0), "un mort ne se contrôle plus")
 	var hache := _poser(Vector3(0.0, 0.0, 1.5), "squelette_hache", true)
 	if await _attendre_l_annonce(hache) != null:
@@ -854,7 +882,7 @@ func _vrai_sol() -> void:
 ## haut, sans chemin pour y remonter, il y est reposé.
 func _dans_le_vide(points: Array, navigation: Node) -> void:
 	var rebord := _un_rebord(points, navigation)
-	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas")
+	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas %s" % [rebord])
 	if rebord.is_empty():
 		return
 	for en_bas in [true, false]:
@@ -890,10 +918,10 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 			var vers := AVANT.rotated(Vector3.UP, i * TAU / 8.0)
 			var bas := _sol_sous(haut + vers * 5.0, 30.0)
 			var derriere := _sol_sous(haut - vers, 1.0)
-			var rayon := PhysicsRayQueryParameters3D.create(haut + Vector3.UP, haut + Vector3.UP + vers * 6.0, Calques.OBSTACLES)
+			# Tout son corps doit passer, pas seulement un rayon : une porte de tour le retiendrait.
+			var libre := [0.5, 1.0, 1.5, 2.0, 3.0, 4.0].all(func(m: float) -> bool: return _corps_libre(haut + vers * m))
 			if bas != Vector3.INF and derriere != Vector3.INF and bas.y < haut.y - 5.0 and _connu(bas, navigation) \
-					and not navigation.mene_a(bas, haut) \
-					and _scene.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty():
+					and not navigation.mene_a(bas, haut) and libre:
 				return {"haut": haut, "bas": bas, "derriere": derriere, "vers": vers}
 	return {}
 
@@ -901,16 +929,20 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 # Un ennemi y tient debout, sans rien toucher. La carte des chemins a aussi des sommets
 # à la cime des arbres, d'où il glisse, et dans les créneaux, qui le repoussent.
 func _tient_debout(sol: Vector3) -> bool:
+	return _corps_libre(sol) \
+		and range(4).all(func(i: int) -> bool:
+			var a_cote := _sol_sous(sol + AVANT.rotated(Vector3.UP, i * TAU / 4.0 + TAU / 8.0) * 0.4, 0.3)
+			return a_cote != Vector3.INF and absf(a_cote.y - sol.y) < 0.1)
+
+
+func _corps_libre(sol: Vector3) -> bool:
 	var corps := PhysicsShapeQueryParameters3D.new()
 	corps.shape = CapsuleShape3D.new()
 	corps.shape.radius = 0.5
 	corps.shape.height = 1.8
 	corps.transform.origin = sol + Vector3.UP * 1.0
 	corps.collision_mask = Calques.OBSTACLES
-	return _scene.get_world_3d().direct_space_state.intersect_shape(corps, 1).is_empty() \
-		and range(4).all(func(i: int) -> bool:
-			var a_cote := _sol_sous(sol + AVANT.rotated(Vector3.UP, i * TAU / 4.0 + TAU / 8.0) * 0.4, 0.3)
-			return a_cote != Vector3.INF and absf(a_cote.y - sol.y) < 0.1)
+	return _scene.get_world_3d().direct_space_state.intersect_shape(corps, 1).is_empty()
 
 
 func _sol_sous(point: Vector3, profondeur: float) -> Vector3:

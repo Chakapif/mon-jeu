@@ -18,6 +18,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
 ## Hauteur du fer sur le manche du modèle, en mètres.
@@ -124,11 +125,15 @@ func buches_de(arbre: StaticBody3D) -> int:
 		int(reglages[ressource + "s_min"]), int(reglages[ressource + "s_max"]))
 
 
-# Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre.
+# Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre. Avec le système
+# "clic_ce_qui_est_vise", butin_joueur.gd dit à qui revient le clic.
 func _sur_clic(point: Vector2) -> void:
-	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
+	if Catalogue.systeme_actif(_messages.SYSTEME_VISE):
+		if not _messages.premier_sous(point) in [_messages.Vise.ARBRE, _messages.Vise.RIEN]:
+			return
+	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
-	if _messages.clic_pour_un_corps(point):
+	elif _messages.clic_pour_un_corps(point):
 		return
 	var arbre := _sous(point)
 	if arbre != null:
@@ -374,7 +379,27 @@ func _abattre(vers: Vector3) -> void:
 
 func _au_sol(arbre: StaticBody3D, buches: int) -> void:
 	_son(bruits["coup"], arbre.global_position)
-	_donner(buches)
+	if buches > 0:
+		_donner(buches)
+
+
+## Un choc couche cet arbre vers [param vers], sans hache et sans donner de bois ; il
+## repousse comme un arbre coupé, sauf si [param repousse] est faux. Faux s'il n'est plus debout.
+func renverser(arbre: StaticBody3D, vers: Vector3, repousse := true) -> bool:
+	if _coupes.has(arbre) or not Arbres.est_debout(arbre):
+		return false
+	if arbre == _arbre:
+		interrompre()
+	var rayon := Arbres.rayon_tronc(arbre)
+	var taille := Arbres.hauteur(arbre)
+	var pivot := Arbres.detacher(arbre, _joueur.get_parent())
+	Arbres.activer_collision(arbre, false)
+	_coupes[arbre] = {"reste": float(reglages["repousse"]) if repousse else INF, "pivot": pivot,
+		"caches": pivot.get_meta("caches"), "souche": _souche(arbre)}
+	_ouvrir_chemin.call_deferred(arbre, rayon)
+	_son(bruits["fin"], arbre.global_position)
+	_tomber(arbre, pivot, (vers * Vector3(1.0, 0.0, 1.0)).normalized(), taille, 0)
+	return true
 
 
 # Ce qui n'entre pas (sac rempli pendant la coupe) attend qu'une place se libère.
@@ -494,6 +519,16 @@ func _souche(arbre: StaticBody3D) -> Node3D:
 	souche.name = "Souche"
 	_joueur.get_parent().add_child(souche)
 	souche.global_position = arbre.global_position
+	var restes := Arbres.restes(arbre)
+	if not restes.is_empty():
+		var vieille := MeshInstance3D.new()
+		vieille.mesh = restes[0]
+		var boite := vieille.mesh.get_aabb()
+		# Aussi large que le tronc, racines comprises ; le pied un peu enterré.
+		vieille.scale = Vector3.ONE * Arbres.rayon_tronc(arbre) * 2.6 / maxf(boite.size.x, boite.size.z)
+		vieille.position.y = -boite.position.y * vieille.scale.y - 0.05
+		souche.add_child(vieille)
+		return souche
 	for partie in [[rayon, rayon * 1.3, haut, haut / 2.0, bois],
 			[rayon * 0.85, rayon * 0.85, 0.04, haut + 0.02, coeur]]:
 		var forme := CylinderMesh.new()
@@ -513,9 +548,11 @@ func _souche(arbre: StaticBody3D) -> Node3D:
 func _copeaux(position: Vector3) -> void:
 	var matiere := StandardMaterial3D.new()
 	matiere.albedo_color = couleurs["eclats"]
-	var eclat := BoxMesh.new()
+	var eclat: Mesh = BoxMesh.new()
 	eclat.size = Vector3(0.14, 0.05, 0.09)
 	eclat.material = matiere
+	if Signes.actif():
+		eclat = Signes.eclat(couleurs["eclats"])
 	var effet := _effet(eclat, 10, 0.6, position)
 	effet.direction = Vector3.UP
 	effet.spread = 75.0
@@ -528,6 +565,10 @@ func _copeaux(position: Vector3) -> void:
 
 # Un nuage le long du tronc couché, qui cache sa disparition.
 func _fumee(position: Vector3, vers: Vector3, taille: float) -> void:
+	var poussiere := Signes.poussiere(_joueur.get_parent(), position, vers, taille, couleurs["fumee"][0], float(reglages["duree_fumee"]))
+	if poussiere != null:
+		poussiere.add_to_group("effets_bois")
+		return
 	for texture: Texture2D in FUMEES:
 		var matiere := ShaderMaterial.new()
 		matiere.shader = PARTICULE_DOUCE

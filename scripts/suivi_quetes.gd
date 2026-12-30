@@ -33,7 +33,7 @@ func _init() -> void:
 	panneau.position = PLACE
 	panneau.custom_minimum_size.x = LARGEUR
 	panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panneau.add_theme_stylebox_override("panel", fond())
+	panneau.theme_type_variation = &"FondSuivi"
 	add_child(panneau)
 	_liste = VBoxContainer.new()
 	_liste.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,14 +82,6 @@ func _ligne(texte: String, taille: int, couleur: Color) -> Label:
 
 
 # --- L'allure, partagée avec la liste à tester (panneau_essais.gd) ---------------
-
-static func fond() -> StyleBoxFlat:
-	var boite := StyleBoxFlat.new()
-	boite.bg_color = Color(0.0, 0.0, 0.0, 0.4)
-	boite.set_corner_radius_all(6)
-	boite.set_content_margin_all(6)
-	return boite
-
 
 static func etiquette(texte: String, taille: int, couleur: Color) -> Label:
 	var ligne := Label.new()

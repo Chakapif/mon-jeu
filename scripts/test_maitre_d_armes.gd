@@ -23,6 +23,8 @@ class FauxJournal extends Node:
 			lignes.append(message)
 
 
+## Vrai : tous les talents agissent (« toutes_les_branches »). Faux : la tenue choisit la branche.
+var _melange := false
 var _echecs := 0
 var _scene: Node
 var _joueur: Node
@@ -49,6 +51,17 @@ func _lancer() -> void:
 		"carte de jeu : pas de maître d'armes, rien ne s'enregistre")
 	_scene.free()
 
+	for melange: bool in [false, true]:
+		_melange = melange
+		Catalogue.choisir_reglages("jeu")  # la carte se relit en entier, sans ce que la fois d'avant a forcé
+		print("\n### %s" % ("Toutes les branches agissent" if melange else "La tenue choisit la branche"))
+		await _tester_l_essai()
+
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester_l_essai() -> void:
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	_roland = _scene.get_node_or_null("Essais/MaitreDArmes/Roland")
 	if _roland == null:
@@ -67,13 +80,12 @@ func _lancer() -> void:
 		_tester_eteint()
 	_scene.free()
 
-	print("=== %d échec(s) ===" % _echecs)
-	quit(1 if _echecs > 0 else 0)
-
 
 func _ouvrir(chemin: String) -> void:
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
+	# Les deux règles sont jouées ; ce que la nouvelle ajoute : test_toutes_les_branches.gd.
+	Catalogue.arbre_talents()["toutes_les_branches"] = _melange  # relu à chaque carte
 	_hud = _scene.get_node("Hud")
 	_corps = _scene.get_node("Player")
 	_joueur.reinitialiser()
@@ -86,8 +98,10 @@ func _tester_sa_place() -> void:
 	print("-- Sa place --")
 	_verifier(_roland.icone_carte() == _hud.bouton_talents.ICONE and _roland.donnees["nom"] == "Roland, maître d'armes" and _roland.is_in_group("pnj_amicaux")
 		and not _roland.is_in_group("ennemis"), "on peut lui parler, pas l'attaquer, et la carte montre l'icône des talents")
-	_verifier(_roland.lecteur.is_playing() and "Idle_Sword" in _roland.lecteur.current_animation
-		and _roland.modele_racine.find_child("Sword", true, false) != null,
+	var repos: String = _roland.donnees["animations"]["repos"]
+	var realiste := Catalogue.systeme_actif("habitants_realistes")  # son épée est alors sculptée avec lui
+	_verifier(_roland.lecteur.is_playing() and _roland.lecteur.current_animation == "pnj/" + repos
+		and (realiste or _roland.modele_racine.find_child("Sword", true, false) != null),
 		"épée en main, il bouge : %s" % _roland.lecteur.current_animation)
 	await physics_frame
 	var espace := _roland.get_world_3d().direct_space_state
@@ -259,8 +273,12 @@ func _tester_les_tenues() -> void:
 	_talents.mettre("vigueur")
 	_joueur.reinitialiser()
 	_perso.gagner_niveaux(2)
-	_verifier(_talents.rang("foudre") == 0 and _talents.rang("vigueur") == 1 and _talents.points_restants() == 2
-		and _talents.points_en_attente() == 1, "sans la robe, la foudre attend et Vigueur passe devant")
+	if _melange:
+		_verifier(_talents.rang("foudre") == 1 and _talents.rang("vigueur") == 1 and _talents.points_en_attente() == 0,
+			"sans la robe, la foudre revient aussi")
+	else:
+		_verifier(_talents.rang("foudre") == 0 and _talents.rang("vigueur") == 1 and _talents.points_restants() == 2
+			and _talents.points_en_attente() == 1, "sans la robe, la foudre attend et Vigueur passe devant")
 	_joueur.inventaire.ajouter("robe_magicien")
 	_joueur.equiper("torse", "robe_magicien")
 	_verifier(_talents.rang("foudre") == 1 and "foudre" in _barre() and _talents.points_en_attente() == 0,
@@ -333,7 +351,9 @@ func _tester_la_sauvegarde() -> void:
 		_tout_oublier(sauvegarde)
 		sauvegarde.demarrer()
 		_verifier(_talents.arbres == [[], [], []] and _talents.utilise in [0, 2], "abîmé %s : trois arbres vides" % [abime])
-	_talents.relire_les_arbres({"arbres": [["vigueur", "vigueur", "vigueur", "vigueur", "vigueur", "tourbillon"]]})
+	_talents.talent("geant")["pret"] = false  # tous sont faits : le temps du test
+	_talents.relire_les_arbres({"arbres": [["vigueur", "vigueur", "vigueur", "vigueur", "vigueur", "geant"]]})
+	_talents.talent("geant")["pret"] = true
 	_verifier(_talents.arbres[0].size() == 4, "trop de rangs, ou un talent « Bientôt » : oubliés")
 
 	sauvegarde.actif = actif

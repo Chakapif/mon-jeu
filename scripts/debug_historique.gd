@@ -87,6 +87,8 @@ func _suivre(ennemi: Node3D, id: String) -> void:
 	var fiche: Fiche = _fiches[id]
 	fiche.noeud = ennemi.get_instance_id()
 	fiche.vie = ennemi.personnage.obtenir_pv()
+	if ennemi.tree_exiting.is_connected(_sortir.bind(id)):
+		return  # revenu sans avoir été recréé : il est déjà suivi
 	ennemi.tree_exiting.connect(_sortir.bind(id))
 	if ennemi.has_signal("etat_change"):
 		ennemi.etat_change.connect(_sur_etat.bind(ennemi))
@@ -301,11 +303,8 @@ func _partie() -> String:
 
 func _ecrire(donnees: Dictionary) -> void:
 	if _fichier == null:
-		var log: Node = _debug.module("log")
 		if chemin == "":
-			if log.nb_logs_a_conserver > 0:
-				log.purger("mobs_", ".jsonl", log.nb_logs_a_conserver - 1)
-			chemin = log.chemin_a_cote("mobs_", ".jsonl")
+			chemin = _debug.module("log").chemin_a_cote("mobs_", ".jsonl")
 			_fichier = FileAccess.open(chemin, FileAccess.WRITE)
 		if _fichier == null:
 			return

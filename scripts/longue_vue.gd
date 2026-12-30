@@ -9,12 +9,16 @@ extends CanvasLayer
 ## vue sans rien maintenir (camera_rig.gd, vue_libre), curseur caché tant qu'aucune
 ## fenêtre n'est ouverte.
 ##
-## Clic droit maintenu : la visée, jusqu'au relâchement (ou Échap). Le jeu entier est
-## en pause, comme quand on écrit dans le chat ; seule la visée continue. Le joueur
-## est intouchable, l'interface est cachée. Un point rouge est au centre ; le bandeau
-## dit ce qu'il touche. Clic gauche : capture et saisie du terminal de test, dont
-## chaque message reçoit alors contexte_terminal() ; la vue ne bouge plus jusqu'à
-## l'envoi, même clic droit relâché.
+## Clic droit bref : celui du jeu, au centre de l'écran (fouiller, ouvrir, parler,
+## choisir une cible). Sans curseur pour viser un corps, le plus proche à portée suffit.
+##
+## Clic droit maintenu « attente_visee » secondes : la visée, jusqu'au relâchement (ou
+## Échap). L'ouvrir relève toute la carte, et l'image s'arrête un instant : un clic bref
+## ne le fait pas. Le jeu entier est en pause, comme quand on écrit dans le chat ; seule
+## la visée continue. Le joueur est intouchable, l'interface est cachée. Un point rouge
+## est au centre ; le bandeau dit ce qu'il touche. Clic gauche : capture et saisie du
+## terminal de test, dont chaque message reçoit alors contexte_terminal() ; la vue ne
+## bouge plus jusqu'à l'envoi, même clic droit relâché.
 ##
 ## La pause est levée une seule fois, en fermant, et seulement si c'est la nôtre
 ## (_pause_posee) : jamais celle du menu ni de l'écran de fin. Fermée pendant qu'on
@@ -32,8 +36,10 @@ extends CanvasLayer
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/longue_vue.json"
 const VISIBLES := Calques.DECOR | Calques.PERSONNAGES | Calques.ARBRES
@@ -45,6 +51,7 @@ const RECUL_CIEL := 10.0       # et pivot si l'on dézoome alors
 const PORTEE := 3000.0         # plus que la diagonale de la carte
 const TANGAGE_MAX := 89.0
 const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
+const JAMAIS_VU := 1000000.0   # mètres : plus loin que tout
 const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
 const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
 
@@ -55,6 +62,9 @@ var camera: Camera3D
 var vise := {}
 
 var _tenue := false         # la longue-vue est en main
+var _appui := -1.0          # secondes depuis l'appui droit qui peut viser ; -1 : aucun
+var _image_appui := 0       # l'image de cet appui
+var _clic_rendu := false    # le clic en cours est rendu au jeu : le laisser passer
 var _pause_posee := false   # la pause en cours est la nôtre
 var _jeu: Camera3D          # la caméra du jeu
 var _part := 0.0            # de la caméra du jeu (0) à la visée (1)
@@ -74,6 +84,8 @@ var _exclus: Array[RID] = []
 var _decor: Array[Dictionary] = []  # ce qui se voit : {noeud, indice, maillage, repere}
 var _centres := PackedVector3Array()
 var _rayons := PackedFloat32Array()
+var _a_relever := []        # le décor qui reste à relever, le dernier d'abord
+var _arbre_suivant := 0           # où l'on en est dans un paquet d'arbres
 var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
 var _fenetre_active := true
@@ -115,10 +127,7 @@ func _ready() -> void:
 	var cadre := PanelContainer.new()
 	cadre.name = "Bandeau"
 	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-	fond.set_content_margin_all(6)
-	cadre.add_theme_stylebox_override("panel", fond)
+	cadre.theme_type_variation = &"BandeauVue"
 	add_child(cadre)
 	cadre.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
 	cadre.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -146,6 +155,7 @@ func _suivre_la_main() -> void:
 	if not is_inside_tree():  # la carte se ferme
 		return
 	_tenue = get_node("/root/Joueur").personnage.equipement.obtenir("arme") == OBJET
+	_appui = -1.0
 	if _tenue:
 		get_parent().get_node("Boutique").fermer()  # l'arme rangée dans le sac s'y vendrait
 		set_process(true)
@@ -172,8 +182,11 @@ func _voiler_les_sorts() -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		_fenetre_active = true
+	elif quoi == NOTIFICATION_PAUSED:
+		_appui = -1.0  # le menu ou le chat s'ouvre avant la visée : le clic est perdu
 	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_fenetre_active = false
+		_appui = -1.0
 		if not _terminal_ouvert():
 			fermer()
 
@@ -187,13 +200,14 @@ func ouvrir() -> void:
 	if est_ouverte() or get_tree().paused or joueur.get_node("RetourAuSpawn").en_cours() \
 			or not (joueur.is_physics_processing() or VolMJ.en_vol(joueur)):
 		return
+	_appui = -1.0
 	if not camera.current:  # sinon, la visée d'avant finit de se fermer
 		_jeu = get_viewport().get_camera_3d()
 	var rig: Node3D = joueur.camera_rig
 	rig.vue_libre = true  # cache le curseur
 	var combat: Node = joueur.get_node("CombatJoueur")
 	_avant = {"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
-		"calques": [], "portees": [], "fondus": []}
+		"calques": [], "portees": [], "fondus": [], "ennemis": {}}
 	combat.intouchable = true
 	var carte := get_parent()
 	carte.move_child(self, -1)  # après le menu : son _input passe avant le sien
@@ -266,13 +280,14 @@ func fermer() -> void:
 			calque.visible = true
 	for portee: Array in _avant["portees"]:
 		if is_instance_valid(portee[0]):
-			portee[0].visibility_range_end = portee[1]
+			portee[0].visibility_range_begin = portee[1]
+			portee[0].visibility_range_end = portee[2]
 	for fondu: Array in _avant["fondus"]:
-		fondu[0].distance_fade_min_distance = fondu[1]
-		fondu[0].distance_fade_max_distance = fondu[2]
+		FonduArbres.poser_bornes(fondu[0], fondu[1])
 	_decor.clear()
 	_centres.clear()
 	_rayons.clear()
+	_a_relever.clear()
 	if is_instance_valid(joueur):
 		joueur.knight.visible = _avant["chevalier"]
 		joueur.get_node("CombatJoueur").intouchable = _avant["intouchable"]
@@ -288,22 +303,30 @@ func fermer() -> void:
 # Le décor ne s'efface plus : ni au loin (distance d'affichage, brouillard), ni
 # tout près (les arbres devant la caméra du jeu, fondu_arbres.gd).
 func _tout_montrer(carte: Node) -> void:
-	for dessin: GeometryInstance3D in carte.find_children("*", "GeometryInstance3D", true, false):
-		if dessin.visibility_range_end > 0.0:
-			_avant["portees"].append([dessin, dessin.visibility_range_end])
-			dessin.visibility_range_end = 0.0
+	_montrer_en_detail(carte)
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		_avant["ennemis"][ennemi.get_instance_id()] = true
 	# Ces matériaux gardent leur mode : en changer recompilerait leur shader.
-	for matiere: BaseMaterial3D in joueur.get_node("FonduArbres").materiaux:
-		_avant["fondus"].append([matiere, matiere.distance_fade_min_distance,
-			matiere.distance_fade_max_distance])
-		matiere.distance_fade_min_distance = 0.0
-		matiere.distance_fade_max_distance = 0.001
+	for matiere: Material in joueur.get_node("FonduArbres").materiaux:
+		_avant["fondus"].append([matiere, FonduArbres.bornes(matiere)])
+		FonduArbres.poser_bornes(matiere, Vector2(0.0, 0.001))
 	camera.environment = null
 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
 		camera.environment = monde.environment.duplicate()
 		camera.environment.fog_enabled = false
 		camera.environment.volumetric_fog_enabled = false
+
+
+# Grossi vingt fois, un corps lointain se voit de près : son détail reste, et la version simple
+# qui le remplace au loin (visibility_range_begin) ne se dessine plus.
+func _montrer_en_detail(racine: Node) -> void:
+	for dessin: GeometryInstance3D in racine.find_children("*", "GeometryInstance3D", true, false):
+		if dessin.visibility_range_end > 0.0 or dessin.visibility_range_begin > 0.0:
+			_avant["portees"].append([dessin, dessin.visibility_range_begin, dessin.visibility_range_end])
+			if dessin.visibility_range_begin > 0.0:
+				dessin.visibility_range_begin = JAMAIS_VU
+			dessin.visibility_range_end = 0.0
 
 
 func _process(delta: float) -> void:
@@ -317,8 +340,10 @@ func _process(delta: float) -> void:
 			fermer()
 	else:
 		rig.vue_libre = _souris_a_la_vue()
+		_suivre_l_appui(delta)
 	_part = move_toward(_part, float(est_ouverte()), minf(delta, PAS_MAX) / float(reglages["duree_visee"]))
 	if est_ouverte():
+		_poursuivre_le_releve()
 		_placer()
 		_montrer_les_ennemis()
 	elif camera.current:
@@ -330,14 +355,74 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-# Le clic droit dans le monde est à elle : ni cible, ni coffre, ni porte. Le gauche
-# ne fait rien sans viser ; avec une fenêtre ouverte, il garde son rôle.
+# Relâché avant « attente_visee » : un clic bref. Le delta de l'image de l'appui
+# raconte l'image d'avant : il ne compte pas (comme dans appui.gd).
+func _suivre_l_appui(delta: float) -> void:
+	if _appui < 0.0:
+		return
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_appui = -1.0
+		_rendre_le_clic()
+	elif Engine.get_process_frames() != _image_appui:
+		_appui += delta
+		if _appui >= float(reglages["attente_visee"]):
+			_appui = -1.0
+			ouvrir()
+
+
+# Le curseur est caché au centre : le clic y part, et chaque script du jeu y répond
+# comme d'habitude. S'il n'y a rien là, le corps à portée le plus proche est fouillé.
+func _rendre_le_clic() -> void:
+	if camera.current:  # la vue revient d'une visée : le jeu n'est pas encore à l'écran
+		_part = 0.0
+		_jeu.make_current()
+	var centre := get_viewport().get_visible_rect().get_center()
+	var corps := _corps_sans_viser(centre)
+	if corps != null:
+		_noter("clic droit bref : fouille " + get_node("/root/Debug").id_et_lieu(corps))
+		get_parent().get_node("ButinJoueur").fouiller(corps)
+		return
+	_noter("clic droit bref : rendu au jeu")
+	_clic_rendu = true
+	for enfonce: bool in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_RIGHT
+		clic.pressed = enfonce
+		clic.position = centre
+		clic.global_position = centre
+		get_viewport().push_input(clic, true)
+	_clic_rendu = false
+
+
+# Le corps à portée le plus proche du héros, si rien n'attend le clic à ce point.
+func _corps_sans_viser(point: Vector2) -> Node3D:
+	var butin := get_parent().get_node_or_null("ButinJoueur")
+	if butin == null:
+		return null
+	var dialogue := get_parent().get_node("Dialogue")
+	var sous: Node3D = butin.corps_sous(point)
+	var objet := ToucheFouiller.sous(self, point)
+	var personnage: Node3D = dialogue.personnage_sous(point)
+	if sous != null and butin.a_portee(sous) or objet != null and objet.a_portee() \
+			or personnage != null and dialogue._a_portee(personnage) \
+			or joueur.get_node("Ciblage").ennemi_sous(point) != null:
+		return null
+	var proche: Node3D = null
+	for corps: Node3D in butin._corps_marques():
+		if butin.a_portee(corps) and (proche == null or butin._distance(corps) < butin._distance(proche)):
+			proche = corps
+	return proche
+
+
+# Le clic droit attend de savoir s'il est bref ou tenu. Le gauche ne fait rien sans
+# viser ; avec une fenêtre ouverte, il garde son rôle.
 func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
-	if clic == null or not clic.pressed:
+	if clic == null or not clic.pressed or _clic_rendu:
 		return
 	if clic.button_index == MOUSE_BUTTON_RIGHT:
-		ouvrir()
+		_appui = 0.0
+		_image_appui = Engine.get_process_frames()
 	elif clic.button_index != MOUSE_BUTTON_LEFT or not joueur.camera_rig.vue_libre:
 		return
 	get_viewport().set_input_as_handled()
@@ -387,6 +472,7 @@ func _ecrit() -> bool:
 
 func _capturer() -> void:
 	_part = 1.0  # l'image montre la visée, pas le chemin vers elle
+	_poursuivre_le_releve(true)  # le nom envoyé est le bon, même cliqué aussitôt
 	_placer()
 	var terminal := _terminal()
 	var prise: bool = terminal != null and terminal.capturer_et_commenter({}, true)
@@ -511,6 +597,10 @@ func _montrer_les_ennemis() -> void:
 	var bulle := get_parent().get_node_or_null("BulleEnnemis")
 	if bulle != null:
 		bulle.montrer_autour(vise.get("position", joueur.global_position))
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		if not _avant["ennemis"].has(ennemi.get_instance_id()):
+			_avant["ennemis"][ennemi.get_instance_id()] = true
+			_montrer_en_detail(ennemi)
 
 
 # La caméra, quelque part entre celle du jeu et la visée : elle part et arrive en
@@ -575,19 +665,48 @@ func _relever_le_decor(carte: Node) -> void:
 	_decor.clear()
 	_centres.clear()
 	_rayons.clear()
-	for noeud: MeshInstance3D in carte.find_children("*", "MeshInstance3D", true, false):
-		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, carte):
+	_arbre_suivant = 0
+	_a_relever = carte.find_children("*", "MultiMeshInstance3D", true, false) \
+		+ carte.find_children("*", "MeshInstance3D", true, false)
+	# Vue de haut : la caméra tourne autour du point visé dès l'ouverture, il le faut juste.
+	_poursuivre_le_releve(_cran < 0.0)
+
+
+# Un peu par image (« releve_ms_par_image ») : la carte entière d'un coup arrêtait l'image à
+# chaque ouverture. En attendant, le point rouge connaît déjà tout ce qui a un corps.
+func _poursuivre_le_releve(tout := false) -> void:
+	var fin := Time.get_ticks_usec() + int(float(reglages["releve_ms_par_image"]) * 1000.0)
+	while not _a_relever.is_empty() and (tout or Time.get_ticks_usec() < fin):
+		if _relever_un_noeud(_a_relever[-1], INF if tout else float(fin)):
+			_a_relever.pop_back()
+			_arbre_suivant = 0
+
+
+# Faux : un paquet d'arbres pas fini à l'heure dite, à reprendre à l'arbre suivant.
+func _relever_un_noeud(noeud: Variant, fin: float) -> bool:
+	if not is_instance_valid(noeud):
+		return true  # parti entre deux images
+	if noeud is MeshInstance3D:
+		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, get_parent()):
 			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
-	for paquet: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
-		if paquet.multimesh == null or paquet.multimesh.mesh == null:
-			continue
-		# Vide en --headless pour un paquet fabriqué en jeu (les îles).
-		var tampon := paquet.multimesh.buffer
-		var instances := paquet.multimesh.instance_count
-		if not tampon.is_empty():
-			for i in instances:
-				_relever(paquet, i, paquet.multimesh.mesh,
-					paquet.global_transform * Arbres.lire_dans(tampon, instances, i))
+		return true
+	var paquet := noeud as MultiMeshInstance3D
+	if paquet.multimesh == null or paquet.multimesh.mesh == null \
+			or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+			or paquet.is_in_group(Dome.PAS_UN_OBSTACLE):
+		return true
+	# Vide en --headless pour un paquet fabriqué en jeu (les îles).
+	var tampon := paquet.multimesh.buffer
+	var instances := paquet.multimesh.instance_count
+	if tampon.is_empty():
+		return true
+	while _arbre_suivant < instances:
+		_relever(paquet, _arbre_suivant, paquet.multimesh.mesh,
+			paquet.global_transform * Arbres.lire_dans(tampon, instances, _arbre_suivant))
+		_arbre_suivant += 1
+		if _arbre_suivant % 32 == 0 and Time.get_ticks_usec() >= fin:
+			return _arbre_suivant >= instances
+	return true
 
 
 # Le sol a une collision identique à son dessin ; les personnages ont leur corps. On
@@ -643,6 +762,11 @@ func _dessin_touche(depuis: Vector3, regard: Vector3, distance_max: float) -> Di
 func _nommer(touche: Node, indice: int, pied: Vector3) -> Dictionary:
 	var carte := get_parent()
 	if indice >= 0:
+		# Dessiné par nature.gd à la place d'un objet de la carte : c'est lui qu'on nomme.
+		if touche.get_parent().has_method("objet_de_la_carte"):
+			var objet: Array = touche.get_parent().objet_de_la_carte(pied)
+			if not objet.is_empty():
+				return _nommer(objet[0], objet[1], pied)
 		# Un arbre d'un paquet : le corps de son tronc, s'il en a un, a un nom à lui.
 		for voisin in touche.get_parent().get_children():
 			if voisin is StaticBody3D and Vector2(voisin.global_position.x - pied.x,

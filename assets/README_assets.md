@@ -15,6 +15,8 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
 | `ciel` | images du ciel spatial (NASA, à citer) et nébuleuse calculée : `ciel/SOURCES.md` |
 | `matieres` | textures de sol et de mur de Poly Haven, CC0 : `matieres/SOURCES.md` |
+| `chateau_nord` | la Forteresse du Nord, château de la carte d'essai : 23 pièces faites avec `outils/chateau_nord/`, images de Poly Haven, CC0 : `chateau_nord/SOURCES.md` ; objets de la cour, CC-BY : `chateau_nord/objets/SOURCES.md` |
+| `armes_heros` | armes réalistes du héros sur la carte d'essai et leurs versions du Néant, faites à partir de la banque : une ligne par arme dans `outils/armes/armes.json`, puis `outils/armes/fabriquer.py` ; auteurs à citer : `CREDITS.md` |
 | `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
 Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :
@@ -131,6 +133,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `sons/sifflements` | https://opengameart.org/content/swishes-sound-pack | artisticdude | CC0 |
 | `sons/os` | https://opengameart.org/content/bones-rattle | congusbongus | CC0 |
 | `sons/niveau` | https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | wobbleboxx | CC0 |
+| `sons/gong` | https://github.com/sgossner/VCSL (« Idiophones/Struck Idiophones/Gong 1/gong_f.wav », ralenti et coupé à 2,5 s) | Versilian Studios | CC0 |
 | `sons/kenney_rpg` | https://opengameart.org/content/50-rpg-sound-effects | Kenney | CC0 |
 | `sons/kenney_interface` | https://opengameart.org/content/interface-sounds | Kenney | CC0 |
 | `musiques/exploration` | https://opengameart.org/content/exploration-theme | CleytonKauffman | CC0 |
@@ -143,7 +146,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
 | `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
 | `interface/curseurs` (`vecteur/` : les 3 SVG du pointeur, importés à l'échelle 4) | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
-| `interface/themes` | fait pour ce jeu | les auteurs du jeu | AGPLv3, comme le code |
+| `interface/themes`, `carte/parchemin` (`outils/textures_carte.py`) | fait pour ce jeu | les auteurs du jeu | AGPLv3, comme le code |
 | `effets/pyrolux_fx`, `glacilux_fx`, `arcflux_fx` | https://github.com/kai777123/godot-4-free-vfx (commit `7549d83`) | gennai | MIT |
 | `effets/reeboo_vfx` | https://github.com/reeboolabs/reeboo-stylized-vfx-free (commit `fddedf6`) | REEBOO Labs | MIT |
 | `effets/buff_pickup_vfx_lite` | https://github.com/seloc0des/godot-pickup-buff-vfx-lite (commit `209f0ce`) | Sean Elovirta | MIT |
@@ -181,14 +184,28 @@ Aucun n'est encore placé dans les scènes du jeu. `scripts/test_modeles.gd` les
 | `quaternius/creatures` | 16 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob, géant, Hywirl (Élémentaire de foudre), Goleling (ses gardiens), pieuvre et tentacule | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
 | `quaternius/maison-modulaire` | 5 pièces pour construire une maison (sol, murs, cadre de porte, poteau) et les matières du toit | Quaternius, « Medieval Village MegaKit » ; copie de la banque, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
 | `quaternius/rodeur` | le héros de la carte d'essai : 30 476 triangles, 4 maillages, os nommés comme ceux de KayKit, sans animation | [tenue](https://quaternius.itch.io/modular-character-outfits-fantasy) et [tête](https://quaternius.itch.io/universal-base-characters) de Quaternius ; changements dans son `License.txt` |
+| `maison` | la maison à construire de la carte d'essai, une ferme de rondins au toit de bardeaux : 10 pièces sans image et 5 matières qu'elles partagent (la chaumière de torchis attend dans `banque/maison-torchis`) ; `habits_maison.gd` les réunit | fabriquée avec `outils/maison/`, photos de Poly Haven, CC0 (`SOURCES.md`) |
+| `canon` | le canon réaliste de la carte d'essai : fût, affût, plateau, boulets | « Cannon 01 », Poly Haven, CC0, changé avec `outils/canon/` (`SOURCES.md`) |
+
+`planeur/planeur.glb` ne vient d'aucun pack : `outils/fabriquer_planeur.py` le fabrique (2 524 triangles, sans image).
 
 Les créatures ne sont pas du KayKit : KayKit n'a pas d'équivalent gratuit. Elles ont leur
 propre squelette (aucun os commun avec `Rig_Medium`) et leurs propres animations, et ne
 peuvent donc pas jouer celles des héros. Elles sont grandes à côté du chevalier (2,54) :
 gobelin 2,95 et loup 2,70, à réduire au placement.
 
+`creatures/gobelin_voleur` : le gobelin voleur, fait à partir d'un modèle CC-BY avec
+`outils/gobelin/fabriquer.py`. Auteur à citer : `CREDITS.md`.
+
+`camp/` : l'or perdu et le terrier du gobelin voleur, fabriqués par nous avec des photos de
+Poly Haven (CC0). Sources : `camp/License.txt`.
+
 `creatures/elephant_guerre` : l'éléphant de guerre (`scenes/elephant_guerre.tscn`), fait à partir
 d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à citer : `CREDITS.md`.
+
+`creatures/squelettes` : les squelettes et draugrs réalistes de la carte d'essai, montés avec
+`outils/squelettes/` : de vrais os (BodyParts3D, CC-BY 4.0) et douze modèles CC-BY. Un seul fichier par ennemi : corps, armes et gestes de
+KayKit dedans, yeux à part (« Eyes »). Auteurs à citer : `CREDITS.md`.
 
 ### À télécharger à la main (itch.io, navigateur)
 

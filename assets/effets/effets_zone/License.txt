@@ -1,0 +1,2 @@
+bruit.png : image de bruit tiree au hasard par outils/bruit_effets_zone.py.
+Faites pour ce jeu. Meme licence que le jeu (AGPLv3, voir LICENSE a la racine).

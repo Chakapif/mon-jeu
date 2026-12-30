@@ -481,9 +481,9 @@ func _tester_l_affichage() -> void:
 	var combat: Node = scene.get_node("Player/CombatJoueur")
 	var annonces := {}
 	for id in ["coup_puissant", "boule_de_feu"]:
-		combat._en_cours = Catalogue.obtenir_capacite(id)
+		combat._en_cours = joueur.capacite(id)  # comme en jeu : sa force suit l'attaque (force_des_sorts.gd)
 		annonces[id] = combat._degats("degats")
 		_verifier(Regle._commande(PackedStringArray()).contains("%s : %d" % [combat._en_cours["nom"], annonces[id]])
-			and donnees._detail_du_sort(id).contains("Dégâts : %d" % annonces[id]), "%s : %d en combat, dans /degats et dans l'info-bulle" % [id, annonces[id]])
+			and donnees._detail_du_sort(id).contains(", soit %d" % annonces[id]), "%s : %d en combat, dans /degats et dans l'info-bulle" % [id, annonces[id]])
 	combat._en_cours = {}
 	_affichage_vu = true

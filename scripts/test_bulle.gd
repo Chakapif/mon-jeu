@@ -27,16 +27,22 @@ const SURVIES := [["cuirasse", "epee", "ecu", "blocage"], ["cape_elfe", "arc", "
 ## Ce qui touche aux points de vie, à la place ou à l'état du héros sans passer par
 ## CombatJoueur ou StatsVitales, et pourquoi la bulle n'a pas à l'arrêter.
 const CONNUS := {
+	"archer_porte.gd": "la vie de l'archer, tué par la chute de son éléphant ; jamais celle du héros",
 	"canon.gd": "le joueur y entre de lui-même",
 	"boss.gd": "le corps de Cethiel est solide, on n'entre pas dedans",
+	"commande_kill.gd": "/kill achève l'ennemi visé ; jamais le héros",
 	"debug_agent.gd": "pilotage du jeu, pour les tests",
 	"etourdissement.gd": "appliquer() refuse sous la bulle",
 	"evenement_manche.gd": "met les acteurs et le héros en place",
+	"gestes_boss.gd": "/geste, que le joueur a demandé : il le ramène d'où il est parti, sans rien lui coûter",
 	"hors_carte.gd": "ramène au départ après une chute hors de la carte",
 	"mise_en_scene.gd": "met les acteurs et le héros en place",
+	"montrer.gd": "les modèles que /montrer pose devant le héros, jamais lui",
 	"panneau_essais.gd": "voyage choisi par le joueur",
 	"panneau_f1.gd": "voyage choisi par le joueur",
 	"personnage.gd": "le seul endroit de la protection",
+	"plongeon.gd": "le plongeon et son rebond, que le joueur a choisis ; sa chute blesse par stats_vitales.gd",
+	"porte_battante.gd": "un battant qui se ferme écarte celui qui est dans le passage, sans le blesser",
 	"pouvoirs.gd": "la téléportation du magicien",
 	"retour_au_spawn.gd": "retour après la mort",
 	"sauvegarde.gd": "partie relue",
@@ -569,13 +575,13 @@ func _fin_du_souffle() -> void:
 	_boss.set_physics_process(false)
 
 
-# Debout, sans étoiles ni temps affiché, et l'animation ordinaire a repris la main.
+# Debout, sans signe ni temps affiché, et l'animation ordinaire a repris la main.
 func _bien_releve() -> Array:
 	var etat := _joueur.get_node(Etourdissement.NOM)
 	var tete: float = (etat._squelette.global_transform * etat._squelette.get_bone_global_pose(etat._tete)).origin.y \
 		- _joueur.global_position.y
 	var clip := String(_joueur.get_node("AnimationPlayer").current_animation)
-	return [not etat._etoiles.visible and not etat._calque.visible and tete > 1.0 and not clip.begins_with("etourdi/")
+	return [not etat.se_voit() and not etat._calque.visible and tete > 1.0 and not clip.begins_with("etourdi/")
 		and _joueur.get_node("ArbreAnimation").active, "tête à %.2f m, clip « %s »" % [tete, clip]]
 
 
@@ -693,7 +699,7 @@ func _relire_le_code() -> void:
 	var inconnus := []
 	for fichier in DirAccess.get_files_at("res://scripts"):
 		if fichier.get_extension() != "gd" or fichier.begins_with("test_") or fichier in CONNUS \
-				or fichier in ["bench.gd", "stats_vitales_joueur.gd"]:
+				or fichier in ["bench.gd", "banc_combat.gd", "stats_vitales_joueur.gd"]:  # deux bancs d'essai, jamais posés en jeu
 			continue
 		for ligne in FileAccess.get_file_as_string("res://scripts/" + fichier).split("\n"):
 			if not ligne.strip_edges().begins_with("#") and motif.search(ligne) != null:

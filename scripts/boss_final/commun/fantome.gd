@@ -41,6 +41,7 @@ func attaquer(joueur: Node3D) -> void:
 	_attaque = _rang
 	cible = joueur
 	visible = true
+	Punitions.noter("fantôme %s : il attaque" % element)
 	_crier()
 	_annoncer(joueur)
 	_attente = annonce_s if annonce_s > 0.0 else float(ReglagesBossFinal.lire("commun")["fantome"]["annonce_s"])

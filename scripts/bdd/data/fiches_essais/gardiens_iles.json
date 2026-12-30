@@ -4,6 +4,7 @@
 	"description": "Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont. Une fois la manche gagnée, plus aucun monstre ne vient et les ponts restent ouverts.",
 	"ou": "Sur les îles volantes.",
 	"lieu": null,
+	"commande": "/lieu iles",
 	"comment": "Monter l'escalier des îles et avancer d'île en île.",
 	"trace": "(-> gardien_\\w+#|gardien_\\w+#\\d+ -> joueur)",
 	"reglages": [
@@ -16,6 +17,31 @@
 			"nom": "Durée visée d'un combat (s)",
 			"fichier": "scripts/bdd/data/gardiens_iles.json",
 			"cle": "combat_s"
+		},
+		{
+			"nom": "Portail : distance voulue avec un pont (m)",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "apparition.du_pont_m"
+		},
+		{
+			"nom": "Frappe au sol (Brute) : part de vie retirée par son coup",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "degats_part.gardien_ogre"
+		},
+		{
+			"nom": "Bond (Tisseuse) : part de vie retirée par son coup",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "degats_part.gardien_yeti"
+		},
+		{
+			"nom": "Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "degats_part.gardien_elementaire"
+		},
+		{
+			"nom": "Balayage (Fléau, Ossuaire) : part de vie retirée par son coup",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "degats_part.gardien_geant"
 		}
 	],
 	"etat": "jouable",

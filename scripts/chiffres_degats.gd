@@ -18,6 +18,8 @@ extends CanvasLayer
 ## Dessinés sur l'écran et pas dans le monde : même taille de loin comme de près.
 
 const BarreBoss := preload("res://scripts/barre_boss.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const COUP_AUTOMATIQUE := "auto_attaque"
 const CONTOUR := 0.22        # épaisseur du bord noir, en part de la taille
 const ELAN_S := 0.1          # il naît plus gros, et reprend sa taille
@@ -73,6 +75,7 @@ class Chiffre:
 	var critique := false
 	var total := 0
 	var texte := ""
+	var sorte := ""      # sa ligne dans « styles »
 	var taille := 0      # de la police
 	var couleur := Color.WHITE
 	var largeur := 0.0
@@ -100,6 +103,7 @@ var _zones := []      # [cadre, contour] à l'écran, pour cette image
 var _contours := {}   # zone au sol -> son contour dans le monde, calculé une fois
 var _dessin: Control
 var _police: Font
+var _habit: RefCounted  # signes/chiffres.gd ; null : l'allure d'origine
 var _caracteres_prets := false
 var _bilan := {}      # depuis le dernier bilan écrit au journal
 var _silence := 0.0
@@ -134,6 +138,9 @@ static func _eloignement(place: Vector2) -> float:
 
 func _ready() -> void:
 	_police = _dessin.get_theme_default_font()
+	if Signes.actif():
+		_habit = load("res://scripts/signes/chiffres.gd").new(_dessin)
+		_police = _habit.police
 	get_node("/root/Joueur").coup_donne.connect(_sur_coup)
 
 
@@ -271,8 +278,10 @@ func _prendre() -> Chiffre:
 
 
 func _habiller(chiffre: Chiffre, mot: String) -> void:
-	var style: Dictionary = reglages["styles"]["critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)]
-	chiffre.texte = mot if mot != "" else _en_clair(chiffre.total) + ("!" if chiffre.critique else "")
+	chiffre.sorte = "critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)
+	var style: Dictionary = reglages["styles"][chiffre.sorte]
+	# En métal, un coup critique se reconnaît à l'entaille derrière lui.
+	chiffre.texte = mot if mot != "" else _en_clair(chiffre.total) + ("!" if chiffre.critique and _habit == null else "")
 	chiffre.taille = maxi(roundi(float(style["taille"]) * taille()), 1)
 	chiffre.couleur = Color(str(style["couleur"]))
 	chiffre.largeur = _police.get_string_size(
@@ -349,7 +358,8 @@ func _placer(chiffre: Chiffre, camera: Camera3D, rang: int) -> void:
 	chiffre.ecran = Vector2.INF
 	if camera == null or camera.is_position_behind(chiffre.ancre):
 		return
-	var base := camera.unproject_position(chiffre.ancre) \
+	var tremble := _secousse(camera, chiffre.ancre)
+	var base := camera.unproject_position(chiffre.ancre) - tremble \
 		- Vector2(0.0, float(reglages["au_dessus_de_la_barre"]))
 	if base.x < 0.0 or base.x > _dessin.size.x or base.y > _dessin.size.y:
 		return
@@ -359,12 +369,22 @@ func _placer(chiffre: Chiffre, camera: Camera3D, rang: int) -> void:
 	base.x = clampf(base.x, chiffre.largeur / 2.0 + BORD, _dessin.size.x - chiffre.largeur / 2.0 - BORD)
 	# Il monte vite d'abord, puis ralentit.
 	base.y -= montee * (1.0 - pow(1.0 - _montee(chiffre), 2.0))
+	base += tremble
 	if chiffre.place == Vector2.INF or _cache(base + chiffre.place, chiffre):
-		if not _choisir_la_place(chiffre, base, rang, chiffre.taille + BORD + montee):
+		if not _choisir_la_place(chiffre, base, rang, chiffre.taille + BORD + montee + tremble.y):
 			chiffre.place = Vector2.INF
 			return
 	chiffre.ecran = base + chiffre.place
 	chiffre.cadre = _cadre(chiffre.ecran, chiffre)
+
+
+# De combien de pixels l'écran qui tremble déplace [param ou] (secousse_camera.gd). Le bord de
+# l'écran retient le chiffre, pas la barre de vie : sans en tenir compte, elle remonte dessus.
+func _secousse(camera: Camera3D, ou: Vector3) -> Vector2:
+	if not CombatsDynamiques.actifs():
+		return Vector2.ZERO
+	var decalage := camera.global_basis * Vector3(camera.h_offset, camera.v_offset, 0.0)
+	return camera.unproject_position(ou) - camera.unproject_position(ou + decalage)
 
 
 # La première place libre parmi les chiffres déjà posés. [param haut] : au-dessus, il
@@ -484,12 +504,18 @@ func _dessiner() -> void:
 	if not _caracteres_prets:
 		_caracteres_prets = true
 		_preparer_les_caracteres()
+	if _habit != null:
+		_habit.mesurer(reglages["styles"], taille())
 	for chiffre in _actifs:
 		if chiffre.ecran == Vector2.INF:
 			continue
 		var opacite := _opacite(chiffre)
-		var echelle := 1.0 + float(reglages["elan"]) * maxf(1.0 - (chiffre.age - chiffre.ajoute_a) / ELAN_S, 0.0)
+		var elan: float = float(reglages["elan"]) if _habit == null else _habit.elan
+		var echelle := 1.0 + elan * maxf(1.0 - (chiffre.age - chiffre.ajoute_a) / ELAN_S, 0.0)
 		_dessin.draw_set_transform(chiffre.ecran, 0.0, Vector2.ONE * echelle)
+		if _habit != null:
+			_habit.dessiner(chiffre.texte, chiffre.sorte, chiffre.taille, chiffre.largeur, opacite)
+			continue
 		var origine := Vector2(-chiffre.largeur / 2.0, 0.0)
 		_dessin.draw_string_outline(_police, origine, chiffre.texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			chiffre.taille, _contour(chiffre.taille), Color(0.0, 0.0, 0.0, opacite))
@@ -504,6 +530,9 @@ func _preparer_les_caracteres() -> void:
 	for genre: String in reglages["styles"]:
 		var corps := maxi(roundi(float(reglages["styles"][genre]["taille"]) * taille()), 1)
 		var texte: String = "0123456789!" + reglages["milliers"] if genre != "mot" else "".join(reglages["mots"].values())
+		if _habit != null:  # invisibles eux aussi : l'opacité est à zéro
+			_habit.dessiner(texte, genre, corps, 0.0, 0.0)
+			continue
 		_dessin.draw_string_outline(_police, Vector2(0.0, corps), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			corps, _contour(corps), Color.TRANSPARENT)
 		_dessin.draw_string(_police, Vector2(0.0, corps), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,

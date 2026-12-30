@@ -1,0 +1,30 @@
+{
+	"id": "ennemis_dans_les_tours",
+	"nom": "Les ennemis entrent te chercher",
+	"description": "Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les quatre tours du dôme, la tour de guet et le donjon, et montent jusqu'au toit. Ils montent tous en même temps. Une porte fermée les retient 2 secondes, moins s'ils sont plusieurs. Les vagues arrivent devant la porte. Les plus gros (boss, éléphants) restent dehors.",
+	"ou": "Dans toutes les tours et le donjon ; « Y aller » mène devant la tour Sud.",
+	"lieu": [
+		0,
+		1.5,
+		154
+	],
+	"comment": "Attirer des squelettes, entrer, refermer la porte derrière soi (clic droit) et monter. Ou lancer une vague (/vague) et l'attendre sur le toit.",
+	"trace": "\\[tour\\] ennemi entré : ",
+	"reglages": [
+		{
+			"nom": "Temps pour forcer la porte, seul (s)",
+			"fichier": "scripts/porte_battante.gd",
+			"cle": "resistance_s"
+		},
+		{
+			"nom": "Où ils marchent à l'intérieur (zone_des_ennemis, entree_dehors, entree_dedans)",
+			"fichier": "scenes/tour_du_dome.tscn",
+			"cle": ""
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter \"jeu\" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "ennemis_dans_les_tours"
+}

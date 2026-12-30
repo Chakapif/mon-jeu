@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## =============================================================================
-## cible.gd — Ce qu'on vise et frappe ici : l'élémentaire, ses moitiés, un pylône
+## cible.gd — Ce qu'on vise et frappe ici : l'Élémentaire, entier ou en morceaux
 ## =============================================================================
 ## Même contrat que les ennemis du jeu (groupe « ennemis », voir dragon_cible.gd),
 ## sans leur table : tout vient de foudre.json. Aucun butin ni expérience.
@@ -25,6 +25,8 @@ var apparence: Node3D
 var touchable := false
 ## La vie ne descend pas sous ce nombre.
 var plancher := 0
+## La fonction qui termine son combat comme s'il était gagné, pour /kill. Posée par le combat.
+var fin_gagnee := Callable()
 
 
 func _init(nom: String, pv: int) -> void:

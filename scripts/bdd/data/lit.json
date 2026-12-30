@@ -1,0 +1,10 @@
+{
+	"_lisez_moi": "Le lit où l'on se repose (scripts/lit_de_maison.gd, système « lit_de_repos »). PROVISOIRE. Un clic droit : le héros s'allonge et retrouve toute sa vie et sa mana en duree_s secondes, en autant de parts que dit parts. danger_s : il faut ce temps, en secondes, sans coup reçu ni ennemi à moins de ennemi_m mètres. portee_m : d'où l'on peut cliquer. pose : le corps allongé, depuis le milieu du matelas (mètres, degrés). geste : par combien le geste de s'allonger va plus vite que le clip.",
+	"duree_s": 5.0,
+	"parts": 5,
+	"danger_s": 10.0,
+	"ennemi_m": 10.0,
+	"portee_m": 3.0,
+	"pose": {"hauteur_m": 0.47, "vers_les_pieds_m": 0.0, "angle": 0.0},
+	"geste": 1.6
+}

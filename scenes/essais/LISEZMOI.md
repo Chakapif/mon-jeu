@@ -100,6 +100,8 @@ enlever la ligne de `essai/`.
 **Réservé à certaines cartes** : ajouter en plus `"nom": ["essai"]` à
 `data/systemes_reserves.json`. Le système reste éteint sur les cartes qui ne sont
 pas citées, même sur une carte qui reprend les réglages de la carte d'essai.
+`"x?"` donne à la carte x le droit de l'allumer, sans l'allumer : il faut encore
+`"nom": true` dans `data/x/systemes.json`.
 
 ## Ce qui est allumé sur la carte d'essai seulement
 

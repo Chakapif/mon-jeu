@@ -26,13 +26,16 @@ extends Node
 ##
 ## Enfant du nœud Player, placé APRÈS "Regeneration" : il utilise le même
 ## personnage qu'elle. Le point de retour est le nœud "SpawnPoint" voisin de
-## Player dans la scène ; s'il n'y en a pas, la position de départ du joueur.
+## Player dans la scène ; s'il n'y en a pas, la position de départ du joueur. Un lit où
+## l'on a dormi passe avant (lit_de_maison.gd, système « lit_de_repos »).
 
 ## L'écran est noir et le joueur vient de réapparaître : une fois par mort.
 signal au_noir
 
 const EcranFin := preload("res://scripts/ecran_fin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
+const Lit := preload("res://scripts/lit_de_maison.gd")
 const GROUPE := &"retour_au_spawn"
 ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
 const GROUPE_ECRAN := &"ecran_mort"
@@ -164,7 +167,7 @@ func _noter_la_perte(cause: String) -> void:
 func _revenir_sans_scene() -> void:
 	if _personnage.est_vivant() or has_node("EcranFin"):
 		return
-	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart()):
+	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort):
 		_noter_la_perte("mort, partie perdue")
 		add_child(EcranFin.new())
 		get_tree().paused = true
@@ -182,6 +185,10 @@ func _reapparaitre() -> void:
 
 
 func _point_de_depart() -> Vector3:
+	var pres_du_lit := Lit.pour_repartir(_corps)
+	if pres_du_lit != Vector3.INF:
+		_noter("retour au lit")
+		return pres_du_lit
 	var point := _corps.get_parent().get_node_or_null("SpawnPoint") as Node3D
 	return point.global_position if point != null else _depart
 
@@ -193,7 +200,7 @@ func _tomber() -> void:
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
-	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart())
+	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
 	if _perdue:
 		_noter_la_perte("mort, partie perdue")
 	_fermer_les_fenetres()
@@ -344,6 +351,7 @@ func _creer_voile() -> void:
 	_texte.modulate.a = 0.0
 	_texte.visible = Catalogue.reglage("mort_noir_s") > 0.0  # sinon, pas le temps de le lire
 	_voile.add_child(_texte)
+	Signes.habiller_la_mort(_voile, _texte)
 	get_tree().root.add_child(calque)
 
 

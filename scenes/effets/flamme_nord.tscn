@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/effets/particules/flame_05.png" id="flamme"]
+[ext_resource type="Texture2D" path="res://assets/effets/particules/fire_01.png" id="feu"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("flamme")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="StandardMaterial3D" id="MatiereBraises"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("feu")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Langue"]
+material = SubResource("Matiere")
+size = Vector2(0.55, 0.75)
+
+[sub_resource type="QuadMesh" id="Braises"]
+material = SubResource("MatiereBraises")
+size = Vector2(0.55, 0.55)
+
+[sub_resource type="Curve" id="Taille"]
+_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.35), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Couleur"]
+offsets = PackedFloat32Array(0, 0.2, 0.6, 1)
+colors = PackedColorArray(1, 0.6, 0.2, 0, 1, 0.62, 0.22, 0.75, 0.95, 0.33, 0.06, 0.5, 0.5, 0.08, 0.01, 0)
+
+[node name="FlammeNord" type="Node3D"]
+
+[node name="Langues" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 8
+lifetime = 0.65
+preprocess = 0.65
+randomness = 0.4
+local_coords = true
+mesh = SubResource("Langue")
+emission_shape = 1
+emission_sphere_radius = 0.06
+direction = Vector3(0, 1, 0)
+spread = 10.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.35
+initial_velocity_max = 0.7
+angle_min = -14.0
+angle_max = 14.0
+scale_amount_min = 0.7
+scale_amount_curve = SubResource("Taille")
+color_ramp = SubResource("Couleur")
+visibility_range_end = 60.0
+
+[node name="Braises" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 4
+lifetime = 0.8
+preprocess = 0.8
+local_coords = true
+mesh = SubResource("Braises")
+emission_shape = 1
+emission_sphere_radius = 0.05
+direction = Vector3(0, 1, 0)
+spread = 20.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.1
+initial_velocity_max = 0.3
+angle_max = 360.0
+scale_amount_curve = SubResource("Taille")
+color_ramp = SubResource("Couleur")
+visibility_range_end = 40.0

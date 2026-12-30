@@ -62,10 +62,19 @@ func demander_place(place: Place, ecart := 2.0, allie: Node3D = null) -> void:
 	_allie = allie
 
 
+## Faux tant qu'il tient une autre place : ni bond ni tour, il la garderait mal.
+func va_au_contact() -> bool:
+	return _place == Place.CONTACT or _place == Place.DERRIERE and not _allie_debout()
+
+
+func _allie_debout() -> bool:
+	return is_instance_valid(_allie) and _allie.est_vivant()
+
+
 ## Le point où aller pour s'en prendre à [param cible].
 func but(cible: Node3D) -> Vector3:
 	var la := cible.global_position
-	if _place == Place.DERRIERE and is_instance_valid(_allie) and _allie.est_vivant():
+	if _place == Place.DERRIERE and _allie_debout():
 		return _allie.global_position + _a_plat(_allie.global_position - la).normalized() * _ecart
 	var vers := _a_plat(la - _ennemi.global_position)
 	if _place == Place.A_DISTANCE:

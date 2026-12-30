@@ -1,10 +1,11 @@
 extends "res://scripts/boss_final/foudre/cible.gd"
 ## =============================================================================
-## elementaire.gd — Le corps de l'Élémentaire de foudre, entier ou en moitié
+## elementaire.gd — Le corps de l'Élémentaire de foudre, entier ou en morceau
 ## =============================================================================
 ## Un modèle de la banque (Hywirl, Quaternius, CC0) couvert d'une matière
 ## d'énergie, yeux cachés. Il flotte, bondit en éclair, et reste intouchable sauf
-## à terre. Ce qu'il fait est décidé par les phases, pas ici.
+## à terre. Un morceau porte le signe de sa charge. Ce qu'il fait est décidé par les
+## phases, pas ici.
 ## Changer de modèle : « elementaire.modele » dans foudre.json.
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
@@ -17,8 +18,8 @@ const COUP := "Headbutt"
 const A_TERRE := "HitReact"
 const SANS_BOUCLE := [COUP, "Punch", "Death"]
 
-## "" pour le corps entier, sinon la couleur de la moitié.
-var couleur := ""
+## Formes.RIEN pour le corps entier, sinon la charge du morceau.
+var charge := Formes.RIEN
 var taille := 4.5
 var a_terre := false
 
@@ -31,12 +32,11 @@ var _regard := Vector3.INF
 var _echelle := 1.0
 
 
-## [param fiche] : ses réglages dans foudre.json (les gardiens ont les leurs).
-func _init(la_couleur := "", pv := 0, fiche := "elementaire") -> void:
-	_r = Formes.reglages()[fiche]
+func _init(la_charge := Formes.RIEN, pv := 0) -> void:
+	_r = Formes.reglages()["elementaire"]
 	super(_r["nom"], pv if pv > 0 else int(_r["pv"]))
-	couleur = la_couleur
-	taille = float(_r["taille_m"] if couleur == "" else _r.get("taille_moitie_m", _r["taille_m"]))
+	charge = la_charge
+	taille = float(_r["taille_m"] if charge == Formes.RIEN else _r["taille_morceau_m"])
 	rayon_corps = float(_r["rayon_corps_m"]) * taille / float(_r["taille_m"])
 	hauteur_visee = taille
 
@@ -60,10 +60,13 @@ func _ready() -> void:
 	add_child(_lampe)
 	coup_dans_le_vide.connect(func() -> void:
 		EffetsSorts.etincelle(self, global_position + Vector3.UP * taille * 0.5))
-	if couleur != "":
-		teinter(Formes.couleur(couleur), Formes.couleur(couleur))
+	if charge != Formes.RIEN:
+		teinter(Formes.teinte(charge), Formes.teinte(charge))
+		var signe := Formes.symbole(charge, 0.6, true)
+		signe.position.y = taille + 1.3
+		add_child(signe)
 	else:  # entier : les deux charges à la fois
-		teinter(Formes.couleur("bleu"), Formes.couleur("violet"))
+		teinter(Formes.teinte(Formes.UN), Formes.teinte(Formes.ZERO))
 	jouer(REPOS)
 
 

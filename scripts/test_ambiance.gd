@@ -11,6 +11,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const CielNeant := preload("res://scripts/boss_final/decor/ciel_neant.gd")
 const SYSTEMES := ["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"]
 const COTES := ["Nord", "Est", "Sud", "Ouest"]
 
@@ -78,6 +79,9 @@ func _lancer() -> void:
 	var jeu := _etat(await _ouvrir("jeu"))
 	_verifier(jeu.size() > 60, "%d valeurs relevées sur la carte de jeu" % jeu.size())
 	_verifier(jeu["ciel"] == "ProceduralSkyMaterial", "elle a son ciel bleu")
+	# La maison de départ de /poser, qu'on peut retirer, touche le tour de la tour sud : on juge le terrain.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("maquette", false)
 	var essai := await _ouvrir("essai")
 	var tout := _etat(essai)
 	var changes := _differences(jeu, tout)
@@ -91,10 +95,14 @@ func _lancer() -> void:
 
 	print("\n-- Chaque partie s'éteint seule --")
 	Catalogue.choisir_reglages("essai")
-	# Donjon et tour ouverts changent le maillage du château : la comparaison
-	# s'en passe.
+	# La Forteresse du Nord remplace le château, donjon et tour ouverts changent son
+	# maillage : la comparaison s'en passe.
+	Catalogue.forcer_systeme("chateau_nord", false)
 	Catalogue.forcer_systeme("donjon_ouvert", false)
 	Catalogue.forcer_systeme("tour_ouverte", false)
+	Catalogue.forcer_systeme("reflets_du_ciel", false)
+	# La lande a sa propre eau : éteinte, celle de la carte de jeu doit revenir.
+	Catalogue.forcer_systeme("sol_lande", false)
 	for systeme in SYSTEMES:
 		Catalogue.forcer_systeme(systeme, false)
 	var rien := _etat(await _ouvrir("essai"))
@@ -109,6 +117,9 @@ func _lancer() -> void:
 		var dome := not get_nodes_in_group("dome_magique").is_empty()
 		_verifier([ciel, soleil, sol, dome] == SYSTEMES.map(func(s) -> bool: return s == systeme),
 			"« %s » allumé seul ne change que sa partie" % systeme)
+		if systeme == "ciel_spatial":
+			_verifier(carte.get_node("WorldEnvironment").environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED,
+				"« reflets_du_ciel » éteint : le ciel d'avant, sans reflets")
 		Catalogue.forcer_systeme(systeme, false)
 	Catalogue.revenir_aux_differences()
 
@@ -125,7 +136,26 @@ func _controler_essai(carte: Node) -> void:
 		"le soleil dessiné est là d'où vient la lumière")
 	for nom in ["etoiles", "nebuleuse", "geante", "lune"]:
 		_verifier(ciel.get_shader_parameter(nom) is Texture2D, "image du ciel : %s" % nom)
+	_verifier(ciel.get_shader_parameter("etoiles_rondes") == true
+		and ciel.get_shader_parameter("etoiles").resource_path.ends_with("/voie_lactee.webp"), "étoiles rondes, sur une Voie lactée sans étoiles")
+	var cote := int(ambiance.reglages["ombres"]["carte_px"])
+	_verifier(ambiance.carte_des_ombres == cote and cote == nearest_po2(cote) and cote >= 2048,
+		"ombres du soleil dessinées sur %d pixels" % cote)
+	_verifier(soleil.directional_shadow_max_distance >= 70.0, "elles vont aussi loin qu'avant (%.0f m)" % soleil.directional_shadow_max_distance)
 	var env: Environment = carte.get_node("WorldEnvironment").environment
+	_verifier(env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and ciel.get_shader_parameter("reflets") == true
+		and ciel.get_shader_parameter("reflet_horizon").length() > 0.1, "le métal a un ciel à refléter")
+	_verifier(env.sky.process_mode != Sky.PROCESS_MODE_REALTIME
+		and not RegEx.create_from_string("//[^\\n]*").sub(ciel.shader.code, "", true).contains("TIME"), "ce reflet n'est calculé qu'une fois : rien ne bouge dans le ciel")
+	var terrain: Node = load("res://scenes/terrain.tscn").instantiate()
+	_verifier(carte.get_node("Terrain/Eau").material_override.get_shader_parameter("part_du_ciel") == 0.0
+		and terrain.get_node("Eau").material_override.get_shader_parameter("part_du_ciel") != 0.0,
+		"l'eau ne reflète pas ce ciel-là : elle garde sa couleur, et celle des autres cartes n'a pas bougé")
+	terrain.free()
+	var neant := CielNeant.new()
+	_verifier(neant.environnement.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
+		and neant.environnement.sky.sky_material.get_shader_parameter("reflets") != true, "le Néant garde sa lumière, sans reflets")
+	neant.free()
 	var portee := 0.0
 	for id in Catalogue.lister_capacites():
 		portee = maxf(portee, float(id.get("portee", 0.0)))
@@ -205,6 +235,9 @@ func _controler_essai(carte: Node) -> void:
 	await create_timer(float(dome.reglages["duree_extinction_s"]) + 0.5).timeout
 	_verifier(not dome.get_node("PanEst").visible and dome.get_node("PanNord").visible, "il a disparu à la fin de l'effet")
 	_verifier(dome.get_node("TourEst/Cristal").material_override.emission_energy_multiplier < 0.01, "son cristal est éteint")
+	if Catalogue.systeme_actif("tours_du_nord"):
+		_verifier(dome.get_node("TourEst/Lueur/Lumiere").light_energy < 0.01 and dome.get_node("TourNord/Lueur/Lumiere").light_energy > 1.0,
+			"sa lueur sur les créneaux aussi, pas celle des autres")
 	dome.rallumer_pan("Est")
 	await create_timer(float(dome.reglages["duree_extinction_s"]) + 0.5).timeout
 	_verifier(dome.get_node("PanEst").visible and dome.pan_allume("Est")

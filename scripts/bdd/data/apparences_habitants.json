@@ -1,0 +1,24 @@
+{
+	"_lisez_moi": "Système « habitants_realistes » : à quoi ressemblent les habitants de pnjs.json. Seuls le modèle, le geste d'attente et celui de la parole (\"parler\", facultatif) changent ; noms, rôles, quêtes, boutiques et places restent ceux de pnjs.json. Les anciens modèles restent dans assets/. \"lueur\" (facultatif) : une petite lampe sans ombre ; \"place\" en mètres (x : son côté gauche, y : la hauteur, z : devant lui), \"portee_m\" son rayon.",
+	"pnj_villageoise": {
+		"modele": "res://assets/habitants/maelle.glb",
+		"animations": {"repos": "Idle"},
+		"lueur": {"place": [-0.35, 1.35, 0.5], "couleur": "#ffb46b", "energie": 0.9, "portee_m": 2.8}
+	},
+	"pnj_marchand": {
+		"modele": "res://assets/habitants/gaspard.glb",
+		"animations": {"repos": "Idle", "parler": "Parler"}
+	},
+	"pnj_marchande_armes": {
+		"modele": "res://assets/habitants/isaure.glb",
+		"animations": {"repos": "Idle"}
+	},
+	"pnj_marchand_armures": {
+		"modele": "res://assets/habitants/thibault.glb",
+		"animations": {"repos": "Idle"}
+	},
+	"pnj_maitre_d_armes": {
+		"modele": "res://assets/habitants/roland.glb",
+		"animations": {"repos": "Idle"}
+	}
+}

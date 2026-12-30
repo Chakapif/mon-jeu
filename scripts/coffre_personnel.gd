@@ -11,7 +11,9 @@ extends StaticBody3D
 
 const Calques := preload("res://scripts/calques.gd")
 const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 
 ## Degrés. Jamais tout à fait fermé : l'or qui se voit le distingue des coffres
 ## de butin.
@@ -21,15 +23,21 @@ const DUREE_COUVERCLE := 0.25
 
 var fenetre: FenetreCoffre
 var _f_a_servi := false
+var _mouvement: Tween
 
 @onready var _invite: Label3D = $Invite
 @onready var _couvercle: Node3D = $Modele.find_child("chest_gold_lid", true, false)
+
+
+func _enter_tree() -> void:
+	ObjetsRealistes.remplacer(self, "coffre_personnel")
 
 
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
 	_invite.visible = false
 	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
+	Signes.ecrire(_invite)
 	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS
 	fenetre = FenetreCoffre.new()
 	fenetre.ouverture_change.connect(_bouger_le_couvercle)
@@ -86,5 +94,13 @@ func a_portee() -> bool:
 
 
 func _bouger_le_couvercle(ouvert: bool) -> void:
-	create_tween().tween_property(_couvercle, "rotation_degrees:x",
+	if ouvert and ObjetsRealistes.actif():
+		var joueur := get_tree().get_first_node_in_group("joueur")
+		var arbre := joueur.get_node_or_null("ArbreAnimation") if joueur != null else null
+		if arbre != null:
+			arbre.montrer("ouvrir")
+	if _mouvement != null:
+		_mouvement.kill()
+	_mouvement = create_tween()
+	_mouvement.tween_property(_couvercle, "rotation_degrees:x",
 		COUVERCLE_OUVERT if ouvert else COUVERCLE_AU_REPOS, DUREE_COUVERCLE)

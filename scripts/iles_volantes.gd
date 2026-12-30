@@ -16,6 +16,7 @@ extends Node3D
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Cascades := preload("res://scripts/cascades.gd")
 const Gardiens := preload("res://scripts/gardiens_iles.gd")
+const Decor := preload("res://scripts/iles_decor.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 
 ## Les îles sont entièrement là.
@@ -70,6 +71,7 @@ var trajets: Array = []
 var plantations := {}
 
 var _matiere := StandardMaterial3D.new()
+var _decor: RefCounted  # iles_decor.gd, ou null : l'ancien dessin
 var _corps: Array[StaticBody3D] = []  # ajoutés après la carte des chemins
 
 
@@ -77,9 +79,13 @@ func _ready() -> void:
 	add_to_group("iles_volantes")
 	_matiere.vertex_color_use_as_albedo = true
 	_matiere.roughness = 0.9
+	# Sur la carte d'essai, l'ambiance leur donne la pierre du décor (ambiance.gd).
+	get_tree().call_group(&"pierre_des_iles", "adoucir_les_iles", self)
 	# Les modèles sont lus tout de suite, pour ne rien charger à l'apparition.
 	for nom: String in ARBRES + ROCHERS + BUISSONS:
 		_modeles[nom] = _lire_mesh(nom)
+	if Catalogue.systeme_actif("iles_realistes"):
+		_decor = Decor.pour(self)
 	if au_chargement:
 		_lance = true
 		_construire(false)
@@ -94,8 +100,10 @@ func _prechauffer() -> void:
 	var temoins := Node3D.new()
 	temoins.name = "Temoins"
 	temoins.position = Vector3(0, 1, 0)
+	if _decor != null:
+		_decor.temoins(temoins)
 	if not cascades.is_empty():
-		Cascades.temoins(temoins)
+		(Cascades if _decor == null else Decor.Cascades).temoins(temoins)
 	var carre := MeshInstance3D.new()
 	carre.mesh = QuadMesh.new()
 	carre.material_override = _matiere
@@ -135,7 +143,7 @@ func _construire(par_etapes: bool) -> void:
 			await get_tree().process_frame
 		_construire_ile(i)
 	if not cascades.is_empty():
-		Cascades.construire(self, cascades, niveau_eau)
+		(Cascades if _decor == null else Decor.Cascades).construire(self, cascades, niveau_eau)
 	if par_etapes:
 		_ajouter_collisions()
 		await get_tree().process_frame
@@ -163,7 +171,9 @@ func _terminer() -> void:
 		noeud.transform = get_node("EmplacementTremplin").transform
 		noeud.set("nom", "îles volantes")  # fichier de partie
 		add_child(noeud)
-	if not cascades.is_empty():
+	if _decor != null:
+		_decor.animer()
+	elif not cascades.is_empty():
 		Cascades.animer(self, cascades, niveau_eau)
 	if Catalogue.systeme_actif("gardiens_iles"):
 		add_child(Gardiens.new())
@@ -382,10 +392,12 @@ func _construire_ile(i: int) -> void:
 			(dernier[k] + dernier[s]) * 0.5 - haut, ROCHE_SOMBRE)
 
 	var noeud := _maillage("Ile%d" % (i + 1), st)
-	# Ce que l'on voit est ce que l'on touche, dessus comme dessous.
+	# Ce que l'on voit est ce que l'on touche, dessus comme dessous (le décor réaliste suit cette forme).
 	var forme := ConcavePolygonShape3D.new()
 	forme.set_faces(noeud.mesh.get_faces())
 	_corps_fixe(forme, Transform3D.IDENTITY)
+	if _decor != null:
+		_decor.habiller_ile(noeud, i)
 
 	var repere := Node3D.new()
 	repere.name = "Obstacle%d" % (i + 1)
@@ -457,7 +469,9 @@ func _construire_ponts(par_etapes: bool) -> void:
 	if ile_escalier >= 0:
 		_mats(st, trajets[0][0])
 		_placer_pied(trajets[0][0])
-	_maillage("Ponts", st)
+	var ponts := _maillage("Ponts", st)
+	if _decor != null:
+		_decor.habiller_ponts(ponts)
 
 
 ## Repère au sol, devant la première marche.
@@ -565,6 +579,9 @@ func _placer_vegetation(par_etapes: bool) -> void:
 				_planter(BUISSONS[k % BUISSONS.size()],
 					Transform3D(Basis(Vector3.UP, alea.randf() * TAU).scaled(Vector3.ONE * taille), p))
 
+	if _decor != null:
+		_decor.planter(plantations)
+		return
 	for nom: String in plantations:
 		if par_etapes:
 			await get_tree().process_frame

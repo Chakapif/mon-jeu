@@ -18,6 +18,7 @@ const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
 const Herse := preload("res://scripts/herse.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
+const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_barre = BarreBoss.new()
 	_barre.name = "BarreChateau"
 	_barre.colorer(ACIER)
+	_barre.d_un_boss = false
 	add_child(_barre)
 	Herse.poser(self, _assaut)
 	add_child(BordDeVieBasse.new())
@@ -509,6 +511,21 @@ func _meler_a_la_foule(tireur: CharacterBody3D) -> void:
 	tireur.peut_frapper = _prendre_un_tir
 
 
+## Un archer descendu de son éléphant : un de plus dans le même paquet, sur la même route.
+func adopter(ennemi: Node3D, monture: Node3D) -> void:
+	super(ennemi, monture)
+	var points: PackedVector3Array = monture.marche.points
+	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), false,
+		randf_range(-1.0, 1.0))
+	ennemi.marche.course = ennemi.vitesse
+	ennemi.marche.reprendre_au_plus_pres()
+	ennemi.set_meta("sorte", ennemi.id_pnj)  # pour le retrouver après avoir quitté la partie
+	for paquet in _paquets:
+		if monture in paquet["membres"]:
+			paquet["membres"].append(ennemi)
+	_total += 1
+
+
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
 	ennemi.personnage.definir_nom(special["nom"])
 	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1)), 1.0)
@@ -754,6 +771,7 @@ func _abimer_le_chateau(delta: float) -> void:
 		get_node("/root/Sons").jouer("alerte_chateau")
 	if _assaut.abimer(delta, entres):
 		# Un seul chemin pour perdre : le héros tombe avec le château.
+		get_node("/root/Debug").annoncer_attaque("château", CHUTE)
 		_joueur.get_node("CombatJoueur").tuer(true, CHUTE)
 
 
@@ -834,9 +852,8 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 		return "mur"
 	if "dragon" in cause.to_lower() or "Cethiel" in cause:
 		return "dragon"
-	for id in ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
-		if Catalogue.obtenir_pnj(id).get("nom", "-") == cause:
-			return "gardien"
+	if cause in GardiensRealistes.noms(["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]):
+		return "gardien"
 	return "foule" if autour >= int(Assaut.reglages()["fin"]["foule_des"]) else "seul" if autour <= 1 else ""
 
 

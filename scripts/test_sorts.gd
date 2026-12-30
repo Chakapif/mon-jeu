@@ -942,7 +942,7 @@ func _trop_de_sons() -> void:
 		Catalogue.choisir_reglages(carte)
 		ailleurs.append(int(Catalogue.reglage("sons_par_image")))
 	_revenir_a_jeanzantest()
-	_verifier(ailleurs == [0, 0, plafond], "aucune limite sur les deux autres cartes %s" % [ailleurs])
+	_verifier(ailleurs == [0, plafond, plafond], "la même limite sur la carte d'essai, aucune sur la carte de jeu %s" % [ailleurs])
 	var tourbillon := Catalogue.obtenir_capacite("tourbillon")
 	var phrases := ["", "guerrier", "elfe", "mage"].map(func(style: String) -> String: return Styles.explication(tourbillon, style))
 	_verifier(phrases[0].ends_with("pendant 2 s.") and phrases[1].ends_with(", puis charge.") and phrases[2].ends_with(", puis bondis.") and phrases[3].ends_with(", puis téléporte-toi."),

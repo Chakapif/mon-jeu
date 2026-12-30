@@ -14,6 +14,7 @@ signal bloque_par_le_palier(degats: int)
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const TAILLE_SIGNE := 48
 const TAILLE_SIGNE_PROCHE := 72
 
@@ -36,6 +37,10 @@ var toujours_ciblable := false
 var au_sol := false
 ## La vie ne descend pas sous ce nombre pour l'instant (paliers du combat).
 var plancher := 0
+## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
+var prochaine_etape := "à la prochaine étape du combat"
+## La fonction qui termine son combat comme s'il était gagné, pour /kill. Posée par le combat.
+var fin_gagnee := Callable()
 
 
 func _init(fiche: Dictionary = {}) -> void:
@@ -77,6 +82,11 @@ func hors_d_atteinte() -> bool:
 ## Distance dans les trois dimensions d'un point au sol du tireur au bord du corps.
 func distance_reelle(depuis: Vector3) -> float:
 	return global_position.distance_to(depuis) - rayon_corps
+
+
+## Pour /kill : ce qui le protège en ce moment, "" si rien (un palier n'en est pas : voir « plancher »).
+func pourquoi_intouchable() -> String:
+	return "" if touchable else "hors d'atteinte, à refaire quand on peut le frapper"
 
 
 func subir_degats(montant: int) -> void:
@@ -123,6 +133,7 @@ func laisser(trouve: Dictionary) -> void:
 	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"])
 	signe.position.y = 2.0
+	Signes.habiller(signe, "butin", signe.modulate)
 	add_child(signe)
 	var invite := Label3D.new()
 	invite.name = "Invite"
@@ -135,6 +146,7 @@ func laisser(trouve: Dictionary) -> void:
 	invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	invite.offset = Vector2(0.0, -64.0)
 	invite.visible = false
+	Signes.ecrire(invite)
 	signe.add_child(invite)
 
 
@@ -143,6 +155,7 @@ func signaler_butin(a_portee: bool) -> void:
 	if signe == null:
 		return
 	signe.font_size = TAILLE_SIGNE_PROCHE if a_portee else TAILLE_SIGNE
+	Signes.grandir(signe, a_portee)
 	signe.get_node("Invite").visible = a_portee
 
 

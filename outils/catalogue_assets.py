@@ -80,13 +80,24 @@ def licence(nom_pack):
         return "CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`)"
     if nom_pack == "assets/carte":
         return "fabriquée par le projet (`outils/generer_carte.gd`)"
+    if nom_pack == "assets/carte/parchemin":
+        return "fabriquée par le projet (`outils/textures_carte.py`)"
+    if nom_pack == "assets/mondes/temoin":
+        return "fabriquée par le projet (`outils/mondes/images.py`)"
+    if nom_pack == "assets/lieux/arene_vide":
+        return "fabriquée par le projet (`outils/arene_vide.py`)"
+    if nom_pack == "assets/creatures/infernal":
+        return "fabriquée par le projet (`outils/fabriquer_infernal.py`)"
     for fichier in ("License.txt", "License_Standard.txt", "LICENSE", "LICENSE.txt"):
         chemin = f"{nom_pack}/{fichier}"
         if chemin in fichiers:
             with open(chemin, encoding="utf-8", errors="replace") as f:
                 texte = f.read().lower()
-            if "cc-by 3.0" in texte:  # à regarder d'abord : un assemblage peut aussi contenir du CC0
-                return f"CC-BY 3.0 (auteurs à citer, voir `{chemin}`)"
+            if "cc-by-sa 4.0" in texte:
+                return f"CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `{chemin}`)"
+            for version in ["3.0", "4.0"]:  # à regarder d'abord : un assemblage peut aussi contenir du CC0
+                if f"cc-by {version}" in texte:
+                    return f"CC-BY {version} (auteurs à citer, voir `{chemin}`)"
             if "cc0" in texte or "creative commons zero" in texte:
                 return "CC0"
             if "mit license" in texte:
@@ -99,7 +110,7 @@ def licence(nom_pack):
 
 def type_modele(chemin, nom):
     nom = nom.lower()
-    if "/skeletons/characters/" in chemin.lower():
+    if "/skeletons/characters/" in chemin.lower() or chemin.startswith("assets/creatures/"):
         return "Créatures"
     if re.search(r"/(characters|animations)/|/(marchande?|maitre)_", chemin, re.I):
         return "Personnages"

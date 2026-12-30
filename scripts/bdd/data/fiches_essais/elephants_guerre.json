@@ -1,10 +1,10 @@
 {
 	"id": "elephants_guerre",
 	"nom": "Éléphant de guerre",
-	"description": "Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.",
+	"description": "Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.",
 	"ou": "Un seul, derrière le château, au sud-est.",
 	"lieu": [115, 0.5, 55],
-	"comment": "S'approcher à moins de {pnjs.json:elephant_guerre.distance_detection} m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.",
+	"comment": "S'approcher à moins de {pnjs.json:elephant_guerre.distance_detection} m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.",
 	"trace": "\\[combat\\] elephant_guerre#.* : charge, ",
 	"reglages": [
 		{"nom": "où il est posé (m)", "fichier": "elephants_guerre.json", "cle": "postes"},
@@ -16,6 +16,9 @@
 		{"nom": "héros projeté à (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.recul_m"},
 		{"nom": "sonné après avoir manqué (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sonne_s.vide"},
 		{"nom": "sonné contre un mur (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sonne_s.mur"},
+		{"nom": "archers sur son dos (3 au plus)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.equipage.nombre"},
+		{"nom": "archers : ils se battent à pied après sa mort", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.equipage.a_pied"},
+		{"nom": "archers : temps entre deux tirs, en fois le leur", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.equipage.cadence"},
 		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "elephant_guerre.tient_s"}
 	],
 	"etat": "jouable",

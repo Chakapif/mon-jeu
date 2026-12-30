@@ -24,6 +24,8 @@ extends CharacterBody3D
 ##   les deux boutons de la souris  -> avancer
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Nage := preload("res://scripts/nage.gd")
+const LimiteRattrapage := preload("res://scripts/limite_rattrapage.gd")
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -84,6 +86,7 @@ var _recule := false
 var _sauts_en_air := 0              # sauts encore possibles sans toucher le sol
 var _animation_courante := ""       # évite de relancer la même animation
 var _cadence := 1.0                 # et sa vitesse
+var _nage: Nage                     # null si le système « nage » est éteint
 
 func _ready() -> void:
 	_actualiser_vitesse()
@@ -96,6 +99,8 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	_nage = Nage.du_heros()
+	LimiteRattrapage.poser(self)
 	if Catalogue.systeme_actif("deplacements_fins"):
 		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
 		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
@@ -163,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
 	# Mort, il ne fait que tomber : ni course ni saut.
 	var a_terre: bool = $RetourAuSpawn.en_cours()
-	var etourdi := a_terre or Etourdissement.est_etourdi(self)
+	var etourdi: bool = a_terre or Etourdissement.est_etourdi(self) or $CombatJoueur.met_a_mort()
 	if _elan > 0.0:
 		velocity.y = _elan
 		_elan = 0.0
@@ -195,6 +200,8 @@ func _physics_process(delta: float) -> void:
 	if _recule:
 		allure *= part_recul
 	allure *= get_node("/root/Joueur").personnage.effets.facteur("vitesse")
+	if _nage != null:
+		allure *= _nage.facteur(self)
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.

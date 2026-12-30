@@ -25,6 +25,9 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const Larcin := preload("res://scripts/larcin.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
+const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -34,6 +37,11 @@ var marchand: Marchand
 var ameliorations: Ameliorations
 ## Les vagues de Luthien : où en est la partie (système « assauts »).
 var assaut: Assaut
+## Ce qu'un voleur emporte en ce moment (système « gobelin_voleur »).
+var larcin := Larcin.new()
+## Les rangements de la barre faits par une commande, du plus ancien au dernier : ce qu'il
+## faut pour les défaire (rangement_sorts.gd).
+var rangements: Array = []
 
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
@@ -49,6 +57,9 @@ var tenue_trouvee := false
 var bisous := 0
 ## Récompenses de Maëlle pas encore choisies (recompense_quete.gd).
 var recompenses_dues := 0
+## Outil d'essai : l'attaque automatique vaut ce nombre, et les sorts suivent. 0 : la vraie.
+## Jamais sauvegardée.
+var attaque_fixee := 0
 var _depart_donne := false
 # La barre vient des styles, pas de la classe ni du joueur.
 var _barre_des_styles := false
@@ -83,6 +94,9 @@ signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: Str
 const CASES_BARRE_OBJETS := 6
 signal barre_change
 var barre_objets: Array = _barre_lue([])
+## Son loup (loup_de_la_carte.gd) : {"sorte", "vie", "couche", "lieu"}, {} sans lui. Il
+## appartient à la partie : la mort qui fait tout perdre l'emporte.
+var compagnon := {}
 
 ## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
 ## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
@@ -197,9 +211,42 @@ func perdre_le_style() -> void:
 
 
 ## Ce que lance vraiment la case du sort [param id] : l'arme tenue peut changer
-## la capacité (un tir), et les talents l'améliorent. {} : rien.
+## la capacité (un tir), et les talents l'améliorent. {} : rien. Sa force vient de son
+## pourcentage (force_des_sorts.gd).
 func capacite(id: String) -> Dictionary:
-	return talents.capacite(Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme")))
+	var fiche := Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme"))
+	return talents.capacite(ForceDesSorts.appliquer(fiche, base_automatique(false), tire()))
+
+
+## L'attaque automatique du héros : ce que retire un coup entier de l'arme en main, avec
+## équipement, niveau, talents et potion, avant le critique. LE seul endroit où elle se
+## lit : la force des sorts, leur info-bulle et les outils d'essai partent d'ici.
+## Hors combat de boss, les coups sont plus serrés et chacun n'en fait qu'une part
+## (combats_dynamiques.json) : c'est le coup entier qui compte ici.
+func attaque_automatique() -> int:
+	if attaque_fixee > 0:
+		return attaque_fixee
+	return personnage.degats_portes(base_automatique(), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
+
+
+## Sa base, avant le niveau et l'arme. [param avec_talents] : Œil d'aigle ou Bras sûr compris.
+func base_automatique(avec_talents := true) -> int:
+	var qui_tire := tire()
+	var base := Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
+	return roundi(talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base)
+
+
+## Vrai si l'arme en main tire. Le bâton, lui, frappe.
+func tire() -> bool:
+	return Catalogue.capacite_selon_arme("coup_rapide", personnage.equipement.obtenir("arme")).get("id", "") == "tir_rapide"
+
+
+## Ce que retire un coup de [param capacite], de base [param base], avant le critique.
+## [param bonus] : les dégâts de l'arme. Attaque fixée : la même part de cette attaque-là.
+func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
+	if attaque_fixee > 0:
+		return roundi(float(base) * attaque_fixee / base_automatique())
+	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
 
 
 func _process(delta: float) -> void:
@@ -424,6 +471,8 @@ func noter_tout_perdu() -> void:
 	var sac := inventaire.vers_dictionnaire()
 	for cle: String in sac:
 		_noter("perdu", cle, sac[cle])
+	if larcin.corps == 0:  # sur le corps d'un voleur tué, il n'est pas perdu
+		_noter("perdu", larcin.cle, 1, "emporté par le voleur")
 	if inventaire.pieces > 0:
 		get_node("/root/Debug").noter("butin", "perdu : " + Butin.texte_monnaie(inventaire.pieces))
 
@@ -467,6 +516,16 @@ static func _barre_lue(donnees) -> Array:
 	return barre
 
 
+# La partie quittée pendant la fuite du voleur : il n'existe plus, l'objet revient. Après
+# le sac et le marchand : il va dans l'un ou dans l'autre.
+func _reprendre_le_larcin(donnees) -> void:
+	larcin.charger_dictionnaire(donnees if donnees is Dictionary else {})
+	if larcin.est_vide():
+		return
+	var rendu := larcin.rendre(self)
+	_noter("rendu", rendu["cle"], 1, "partie quittée pendant la fuite du voleur, au " + rendu["ou"])
+
+
 ## Redevient un joueur neuf, sans changer d'objets (leurs abonnés restent).
 func reinitialiser() -> void:
 	var neuf: Node = (get_script() as GDScript).new()
@@ -477,6 +536,19 @@ func reinitialiser() -> void:
 ## Relit ses capacités après un changement de réglages du Catalogue.
 func relire_donnees() -> void:
 	charger_dictionnaire(vers_dictionnaire())
+
+
+# Abîmé dans le fichier, il redevient un loup debout et en pleine forme.
+static func _compagnon_lu(lu) -> Dictionary:
+	if not lu is Dictionary or lu.get("sorte") != "loup":
+		return {}
+	var vie = lu.get("vie")
+	var propre := {"sorte": "loup", "vie": clampf(vie, 0.0, 1.0) if vie is float or vie is int else 1.0,
+		"couche": lu.get("couche") is bool and lu["couche"]}
+	var lieu = lu.get("lieu")
+	if lieu is Array and lieu.size() == 3 and lieu.all(func(v) -> bool: return (v is float or v is int) and absf(v) < 10000.0):
+		propre["lieu"] = lieu.duplicate()
+	return propre
 
 
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
@@ -496,8 +568,14 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if Assaut.actif():
 		donnees["assaut"] = assaut.vers_dictionnaire()
+	if not rangements.is_empty():
+		donnees["rangements"] = rangements.duplicate(true)
+	if not larcin.est_vide():
+		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not compagnon.is_empty():
+		donnees["compagnon"] = compagnon.duplicate(true)
 	if sorts_vus != null:
 		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	if not inventaire.proteges.is_empty():
@@ -512,6 +590,7 @@ func vers_dictionnaire() -> Dictionary:
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	personnage.immortel = false  # jamais d'un personnage à l'autre
+	compagnon = _compagnon_lu(donnees.get("compagnon"))
 	var donnees_personnage = donnees.get("personnage", {})
 	talents.commencer_le_chargement()
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
@@ -565,6 +644,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
+	_reprendre_le_larcin(donnees.get("larcin"))
+	rangements = RangementSorts.lire(donnees.get("rangements"))
 
 	var donnees_assaut = donnees.get("assaut", {})
 	assaut.charger_dictionnaire(donnees_assaut if typeof(donnees_assaut) == TYPE_DICTIONARY else {})

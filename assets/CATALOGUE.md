@@ -6,13 +6,22 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
-### `assets/boss_final/griffon`
+### `assets/boss_final/foudre`
 
-Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`). 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/boss_final/foudre/SOURCES.md`. 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
-- Utilisé dans le jeu (glb) : `griffon`
+- Utilisé dans le jeu (glb) : `pierres`
+
+### `assets/boss_final/griffon`
+
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`). 2 modèles, dont 1 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `griffon_realiste`
+- En réserve (glb) : `griffon`
 
 ### `assets/boss_final/kraken`
 
@@ -22,21 +31,198 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.tx
 
 - Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
 
-### `assets/boss_final/ver`
+### `assets/boss_final/monde`
 
-Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
+Licence : CC0. 3 modèles, dont 3 utilisés.
+
+#### Objets (3)
+
+- Utilisé dans le jeu (glb) : `autels`, `fond_marin`, `parois`
+
+### `assets/boss_final/neant`
+
+Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 7 modèles, dont 7 utilisés.
+
+#### Objets (7)
+
+- Utilisé dans le jeu (glb) : `depot_air`, `depot_eau`, `depot_feu`, `depot_foudre`, `depot_terre`, `portail`, `portail_loin`
+
+### `assets/boss_final/phenix`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/phenix/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `phenix`
+
+### `assets/boss_final/poulpe`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/poulpe/License.txt`). 3 modèles, dont 3 utilisés.
+
+#### Objets (3)
+
+- Utilisé dans le jeu (glb) : `bras`, `corps`, `oursin`
+
+### `assets/boss_final/roi_dechu`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `roi_dechu`
+
+### `assets/boss_final/terre`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
 
 #### Objets (2)
 
-- Utilisé dans le jeu (glb) : `anneau`, `tete`
+- Utilisé dans le jeu (glb) : `buttes`, `dunes`
+
+### `assets/boss_final/ver`
+
+Licence : CC0. 10 modèles, dont 10 utilisés.
+
+#### Objets (10)
+
+- Utilisé dans le jeu (glb) : `anneau`, `colonne_a`, `colonne_b`, `colonne_basse`, `petite_tete`, `rocher_a`, `rocher_b`, `rocher_c`, `tambour`, `tete`
+
+### `assets/camp`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `or_perdu`, `terrier`
+
+### `assets/canon`
+
+Licence : par fichier, voir `assets/canon/SOURCES.md`. 4 modèles, dont 4 utilisés.
+
+#### Objets (4)
+
+- Utilisé dans le jeu (glb) : `affut`, `boulets`, `fut`, `plateau`
+
+### `assets/chateau_nord`
+
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 25 modèles, dont 24 utilisés.
+
+#### Objets (25)
+
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `coin_escalier_sud`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`, `vantail_grande_porte`, `vantail_porte_de_cote`
+- En réserve (glb) : `mannequin`
+
+### `assets/chateau_nord/objets`
+
+Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 13 modèles, dont 13 utilisés.
+
+#### Objets (13)
+
+- Utilisé dans le jeu (glb) : `brasero`, `crane`, `dague`, `ecu`, `enclume`, `epee`, `hache`, `hache_longue`, `marteau`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
+
+### `assets/creatures/brute_enchainee`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/brute_enchainee/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `brute_enchainee`
+
+### `assets/creatures/cerf_ecorche`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/cerf_ecorche/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `cerf_ecorche`
 
 ### `assets/creatures/elephant_guerre`
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
+
+### `assets/creatures/elephant_sauvage`
+
+Licence : CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `elephant_sauvage`
+
+### `assets/creatures/fleau`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `fleau`
+
+### `assets/creatures/gobelin_voleur`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `gobelin_voleur`
+
+### `assets/creatures/infernal`
+
+Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `infernal`
+
+### `assets/creatures/infernal_lave`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `infernal_lave`
+
+### `assets/creatures/loup_gris`
+
+Licence : voir `assets/creatures/loup_gris/License.txt`. 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `loup_gris`
+
+### `assets/creatures/ossuaire`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/ossuaire/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `ossuaire`
+
+### `assets/creatures/passeur`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/passeur/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `passeur`
+
+### `assets/creatures/squelettes`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`). 8 modèles, dont 8 utilisés.
+
+#### Créatures (8)
+
+- Utilisé dans le jeu (glb) : `brute-draugr`, `chef-draugr`, `mage-draugr`, `squelette-archer`, `squelette-bouclier`, `squelette-briseur`, `squelette-epee`, `squelette-hache`
+
+### `assets/creatures/tisseuse`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/tisseuse/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `tisseuse`
 
 ### `assets/dragons/cethiel`
 
@@ -53,6 +239,46 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`)
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `dragon`
+
+### `assets/enchanteresse`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`). 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `melusine`, `pierre_a_runes`
+
+### `assets/enchanteresse/lutrin`
+
+Licence : par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `lutrin`
+
+### `assets/habitants`
+
+Licence : par fichier, voir `assets/habitants/SOURCES.md`. 3 modèles, dont 3 utilisés.
+
+#### Objets (3)
+
+- Utilisé dans le jeu (glb) : `isaure`, `maelle`, `roland`
+
+### `assets/heros_realiste`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/heros_realiste/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `rodeur`
+
+### `assets/iles`
+
+Licence : par fichier, voir `assets/iles/SOURCES.md`. 31 modèles, dont 31 utilisés.
+
+#### Objets (31)
+
+- Utilisé dans le jeu (glb) : `ile_1`, `ile_1_loin`, `ile_2`, `ile_2_loin`, `ile_3`, `ile_3_loin`, `ile_4`, `ile_4_loin`, `ile_5`, `ile_5_loin`, `ile_6`, `ile_6_loin`, `ile_7`, `ile_7_loin`, `mort_tordu`, `mort_tordu_leger`, `passage_0`, `passage_0_loin`, `passage_1`, `passage_1_loin`, `passage_2`, `passage_3`, `passage_3_loin`, `passage_4`, `passage_5`, `passage_6`, `pin_fin_pres`, `pin_vieux_pres`, `sapin_fin_pres`, `tremplin_a`, `tremplin_b`
 
 ### `assets/kaykit/adventurers`
 
@@ -221,6 +447,55 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/lieux/arene_vide`
+
+Licence : fabriquée par le projet (`outils/arene_vide.py`). 2 modèles, dont 1 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `arene_vide`
+- En réserve (glb) : `pierre_levee`
+
+### `assets/maison`
+
+Licence : par fichier, voir `assets/maison/SOURCES.md`. 6 modèles, dont 6 utilisés.
+
+#### Objets (6)
+
+- Utilisé dans le jeu (glb) : `battant`, `battant_fendu`, `battant_perce`, `eclat`, `lanterne`, `sol`
+
+### `assets/maison/rondins`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 13 modèles, dont 13 utilisés.
+
+#### Objets (13)
+
+- Utilisé dans le jeu (glb) : `arete`, `faite`, `mur_1`, `mur_1_fendu`, `mur_1_perce`, `mur_2`, `mur_2_fendu`, `mur_2_perce`, `mur_3`, `mur_3_fendu`, `mur_3_perce`, `porte`, `poteau`
+
+### `assets/nature`
+
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 36 modèles, dont 36 utilisés.
+
+#### Objets (36)
+
+- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_a_leger`, `bloc_b`, `bloc_b_leger`, `bloc_c`, `bloc_c_leger`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_a_leger`, `menhir_b`, `menhir_b_leger`, `menhir_c`, `menhir_c_leger`, `mort_fin`, `mort_fin_leger`, `mort_fin_ombre`, `mort_vieux`, `mort_vieux_leger`, `mort_vieux_ombre`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_fin_ombre`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `pin_vieux_ombre`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `sapin_fin_ombre`, `souche`, `tronc_fin`
+
+### `assets/objets`
+
+Licence : par fichier, voir `assets/objets/SOURCES.md`. 46 modèles, dont 46 utilisés.
+
+#### Objets (46)
+
+- Utilisé dans le jeu (glb) : `aimant`, `anneau_elfique`, `anneau_esprit`, `anneau_vie`, `bombe_choc`, `bombe_feu`, `bombe_fumigene`, `bottes`, `brassards`, `buche`, `cape`, `cape_elfe`, `casque`, `ceinturon`, `chapeau_magicien`, `coffre_chene`, `coffre_fer`, `coffre_ferronnerie`, `coffre_personnel`, `collier`, `couronne_elfe`, `cuirasse`, `epaulieres`, `fiole_givre`, `fleche`, `gantelets`, `gemme`, `grande_potion_mana`, `grande_potion_vie`, `grimoire`, `hache_bucheron`, `jambieres`, `livre_magicien`, `longue_vue`, `mannequin`, `pendentif`, `piece`, `pierre`, `pioche`, `potion_force`, `potion_mana`, `potion_regeneration`, `potion_resistance`, `potion_vie`, `potion_vitesse`, `robe_magicien`
+
+### `assets/planeur`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `planeur`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -229,14 +504,22 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `canon`
 
+### `assets/quaternius/chateau`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `cloche`, `grande_porte`
+
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 16 modèles, dont 6 utilisés.
+Licence : CC0. 16 modèles, dont 5 utilisés.
 
 #### Objets (16)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `hywirl`, `orc`, `yeti`
+- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `goleling`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -245,6 +528,14 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `cristal`
+
+### `assets/quaternius/enchanteresse`
+
+Licence : CC0. 2 modèles, dont 0 utilisés.
+
+#### Objets (2)
+
+- En réserve (glb) : `livre_ouvert`, `pied`
 
 ### `assets/quaternius/maison-modulaire`
 
@@ -260,11 +551,12 @@ Licence : CC0. 5 modèles, dont 5 utilisés.
 
 ### `assets/quaternius/maitre_d_armes`
 
-Licence : CC0. 2 modèles, dont 2 utilisés.
+Licence : CC0. 2 modèles, dont 1 utilisés.
 
 #### Personnages (2)
 
-- Utilisé dans le jeu (glb) : `maitre_d_armes`, `mannequin_de_bois`
+- Utilisé dans le jeu (glb) : `maitre_d_armes`
+- En réserve (glb) : `mannequin_de_bois`
 
 ### `assets/quaternius/marchands`
 
@@ -301,6 +593,170 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `sorcier`
+
+### `banque/boss/benkei`
+
+Licence : par fichier, voir `banque/boss/benkei/SOURCES.md`. 2 modèles, dont 0 utilisés.
+
+#### Objets (2)
+
+- En réserve (glb) : `benkei`, `benkei-visage-repare`
+
+### `banque/boss/ver_dessine`
+
+Licence : par fichier, voir `banque/boss/ver_dessine/SOURCES.md`. 2 modèles, dont 0 utilisés.
+
+#### Objets (2)
+
+- En réserve (glb) : `anneau`, `tete`
+
+### `banque/camp/banniere.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `banniere`
+
+### `banque/camp/cloche.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `cloche`
+
+### `banque/camp/feu_de_camp.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `feu_de_camp`
+
+### `banque/camp/or_perdu.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `or_perdu`
+
+### `banque/camp/portique.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `portique`
+
+### `banque/camp/tente.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `tente`
+
+### `banque/camp/terrier.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `terrier`
+
+### `banque/maison-torchis/epi.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `epi`
+
+### `banque/maison-torchis/faite.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `faite`
+
+### `banque/maison-torchis/mur_1.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `mur_1`
+
+### `banque/maison-torchis/mur_2.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `mur_2`
+
+### `banque/maison-torchis/mur_3.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `mur_3`
+
+### `banque/maison-torchis/porte.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `porte`
+
+### `banque/maison-torchis/poteau.glb`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `poteau`
+
+### `banque/objaverse/draugrs`
+
+Licence : par fichier, voir `banque/objaverse/draugrs/SOURCES.md`. 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `viking-lamellar-armor_297c2536534c4045aa0be028d10d39d4`
+
+### `banque/polyhaven/foret-du-nord`
+
+Licence : par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md`. 7 modèles, dont 0 utilisés.
+
+#### Objets (7)
+
+- En réserve (glb) : `buisson_sapin`, `fougere`, `fougere_b`, `sapin_vieux`, `sapin_vieux_leger`, `sapin_vieux_loin`, `sapin_vieux_ombre`
+
+### `banque/polyhaven/objets`
+
+Licence : par fichier, voir `banque/polyhaven/objets/SOURCES.md`. 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `treasure_chest`
+
+### `banque/polyhaven/ruines`
+
+Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Nature (4)
+
+- En réserve (glb) : `moon_rock_01`, `moon_rock_03`, `moon_rock_05`, `moon_rock_06`
+
+#### Objets (2)
+
+- En réserve (glb) : `gothic_statue`, `modular_fort_01`
 
 ### `banque/polypizza/creatures`
 
@@ -398,33 +854,72 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 - En réserve (glb) : `adventurer_5EGWBMpuXq`, `adventurer_ZwF0K7WBmu`, `animated-base-character_cwYvO5UauX`, `animated-human_c3Ibh9I3udk`, `animated-wizard_kttbFvCl2C`, `animated-woman_9kF7eTDbhO`, `animated-woman_nIItLV9nxS`, `animated-woman_qJ2gsTUBHL`, `anne_tZYaOQ4l94`, `beach-character_DojKLcO34E`, `casual-character_kZ3DmIoGip`, `henry_yEdSk8tRKc`, `hooded-adventurer_y9KWOVG21R`, `hoodie-character_gKLBoRsyKe`, `king_I1gTjmuK2m`, `king_mzMCEK25Cz`, `lightning-wizard_ZCGVHzSvQD`, `man_HMnuH5geEG`, `man_fjHyMd5Wxw`, `monk_P5FzFYgG5z`, `pirate-captain_sN18LyyHAU`, `punk_BTALZymknF`, `punk_djXoqejw6w`, `witch_QBEOV9ZUT8`, `wizard_o87Upt5uHX`, `wizard_tabnmuxQBl`, `woman-casual_jpKRgGDxhk`, `woman-in-dress_zMyPlQXBzq`, `woman_AQsd9ngvKU`, `worker_E8079Ahx7k`, `worker_Yg2bQZO6Hj`
 
+### `banque/sketchfab/chevaliers-sombres`
+
+Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 modèles, dont 0 utilisés.
+
+#### Objets (5)
+
+- En réserve (glb) : `armored_guard_knight`, `corrupted_knight`, `deathknight`, `overlord`, `paladin`
+
 ## Sons, images et polices
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
-| `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
+| `assets/boss_final/griffon` | images | 0 | 6 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
-| `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
+| `assets/boss_final/monde` | images | 12 | 0 | CC0 |
+| `assets/boss_final/neant` | images | 15 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
+| `assets/boss_final/phenix` | images | 0 | 2 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/phenix/License.txt`) |
+| `assets/boss_final/poulpe` | images | 0 | 11 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/poulpe/License.txt`) |
+| `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
+| `assets/boss_final/terre` | images | 6 | 0 | CC0 |
+| `assets/boss_final/ver` | images | 21 | 0 | CC0 |
+| `assets/camp` | images | 0 | 8 | CC0 |
+| `assets/canon` | images | 3 | 0 | par fichier, voir `assets/canon/SOURCES.md` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
-| `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
+| `assets/carte/parchemin` | images | 2 | 0 | fabriquée par le projet (`outils/textures_carte.py`) |
+| `assets/chateau_nord` | images | 9 | 9 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 40 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
+| `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
+| `assets/creatures/brute_enchainee` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/brute_enchainee/License.txt`) |
+| `assets/creatures/cerf_ecorche` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/cerf_ecorche/License.txt`) |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
+| `assets/creatures/elephant_sauvage` | images | 0 | 5 | CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`) |
+| `assets/creatures/fleau` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`) |
+| `assets/creatures/gobelin_voleur` | images | 0 | 6 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`) |
+| `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
+| `assets/creatures/infernal_lave` | images | 5 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`) |
+| `assets/creatures/loup_gris` | images | 0 | 3 | voir `assets/creatures/loup_gris/License.txt` |
+| `assets/creatures/ossuaire` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/ossuaire/License.txt`) |
+| `assets/creatures/passeur` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/passeur/License.txt`) |
+| `assets/creatures/squelettes` | images | 29 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`) |
+| `assets/creatures/tisseuse` | images | 0 | 11 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/tisseuse/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/beaux_sorts` | images | 1 | 0 | voir `assets/effets/beaux_sorts/License.txt` |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
+| `assets/effets/effets_zone` | images | 1 | 0 | voir `assets/effets/effets_zone/License.txt` |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 8 | 72 | CC0 |
+| `assets/effets/particules` | images | 14 | 66 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
+| `assets/enchanteresse` | images | 0 | 18 | CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`) |
+| `assets/enchanteresse/lutrin` | images | 16 | 0 | par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md` |
+| `assets/habitants` | images | 18 | 0 | par fichier, voir `assets/habitants/SOURCES.md` |
+| `assets/heros_realiste` | images | 0 | 3 | CC-BY 4.0 (auteurs à citer, voir `assets/heros_realiste/License.txt`) |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/objets` | images | 48 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/iles` | images | 8 | 0 | par fichier, voir `assets/iles/SOURCES.md` |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
+| `assets/interface/signes` | images | 3 | 5 | voir `assets/interface/signes/License.txt` |
+| `assets/interface/themes` | images | 18 | 0 | voir `assets/interface/themes/License.txt` |
 | `assets/kaykit/adventurers` | images | 5 | 30 | CC0 |
 | `assets/kaykit/dungeon` | images | 0 | 203 | CC0 |
 | `assets/kaykit/forest` | images | 1 | 4 | CC0 |
@@ -436,13 +931,19 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/restaurant` | images | 0 | 1 | CC0 |
 | `assets/kaykit/skeletons` | images | 1 | 5 | CC0 |
 | `assets/kaykit/weapons` | images | 0 | 1 | CC0 |
+| `assets/maison` | images | 10 | 0 | par fichier, voir `assets/maison/SOURCES.md` |
 | `assets/matieres` | images | 8 | 0 | par fichier, voir `assets/matieres/SOURCES.md` |
+| `assets/mondes/temoin` | images | 1 | 0 | fabriquée par le projet (`outils/mondes/images.py`) |
 | `assets/musiques/combat` | sons | 1 | 0 | CC0 |
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
-| `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
-| `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
+| `assets/nature` | images | 20 | 0 | par fichier, voir `assets/nature/SOURCES.md` |
+| `assets/objets/matieres` | images | 87 | 0 | par fichier, voir `assets/objets/matieres/SOURCES.md` |
+| `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
+| `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
+| `assets/portail_crocs` | images | 1 | 0 | par fichier, voir `assets/portail_crocs/SOURCES.md` |
+| `assets/quaternius/chateau` | images | 1 | 0 | CC0 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
@@ -450,6 +951,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/sons/gong` | sons | 2 | 0 | CC0 |
 | `assets/sons/kenney_interface` | sons | 8 | 92 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
@@ -457,5 +959,10 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/rpg` | sons | 34 | 46 | CC0 |
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
+| `banque/boss/ver_dessine` | images | 0 | 1 | par fichier, voir `banque/boss/ver_dessine/SOURCES.md` |
+| `banque/maison-torchis/images` | images | 0 | 4 | à vérifier (pas de fichier de licence dans le pack) |
+| `banque/neant/sols` | images | 0 | 9 | par fichier, voir `banque/neant/sols/SOURCES.md` |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
+| `banque/polyhaven/foret-du-nord` | images | 0 | 9 | par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md` |
+| `banque/polyhaven/objets` | images | 0 | 54 | par fichier, voir `banque/polyhaven/objets/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

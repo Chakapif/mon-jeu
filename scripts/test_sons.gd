@@ -100,15 +100,18 @@ func _tester_la_table() -> void:
 func _tester_les_capacites_pour_de_vrai() -> void:
 	await _charger()
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	for capacite in Catalogue.lister_capacites():
+	for capacite in _qui_partent_seules():
 		var id: String = capacite["id"]
 		personnage.restaurer_tout()
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
 		_combat._recharges.clear()
+		if not _ennemi.est_vivant():  # un sort d'avant l'a tué
+			_ennemi = _ennemi_vivant()
 		_ennemi.personnage.restaurer_tout()
-		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -6)
+		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
 		await _attendre(0.1)
+		_designer(capacite)
 		_combat._charges = 99  # le coup brutal se charge en frappant
 		_entendus()
 		var lance: bool = _combat.lancer(id)
@@ -151,6 +154,22 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 	_combat._recharges.clear()
 	_scene.free()
 	personnage.restaurer_tout()
+
+
+## Sans la mise à mort : elle attend un ennemi à bout, et prend le son du coup puissant
+## (test_coups_d_adresse.gd la vérifie).
+func _qui_partent_seules() -> Array:
+	return Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool: return not c.get("acheve", false))
+
+
+## Désigne l'ennemi si le sort l'exige ; sinon aucune cible, comme avant.
+func _designer(capacite: Dictionary) -> void:
+	_joueur.get_node("Ciblage").choisir(_ennemi if capacite.get("cible_obligatoire", false) else null)
+
+
+## À 6 m, ou à portée si le sort refuse de partir sans cible (le coup brutal).
+func _a_quelle_distance(capacite: Dictionary) -> float:
+	return minf(6.0, float(capacite["portee"]) * 0.8) if capacite.get("cible_obligatoire", false) else 6.0
 
 
 ## Crête et puissance moyenne du fichier, volume de la table compris.
@@ -236,10 +255,10 @@ func _tester_bus_et_evenements() -> void:
 			continue
 		var lecteur: Node = _sons.jouer(evenement)
 		if lecteur == null or not lecteur.playing or lecteur.stream.resource_name != evenement \
-				or lecteur.bus != &"Bruitages":
+				or lecteur.bus != StringName(_sons.evenements[evenement].get("bus", "Bruitages")):
 			fautes.append(evenement)
 		_entendus()
-	_verifier(fautes.is_empty(), "chaque bruitage joue son son sur Bruitages : %s" % [fautes])
+	_verifier(fautes.is_empty(), "chaque bruitage joue son son sur son bus (Bruitages, sinon celui de sa fiche) : %s" % [fautes])
 	var situe: Node = _sons.jouer("ennemi_mort", Vector3(1, 2, 3))
 	_verifier(situe is AudioStreamPlayer3D and situe.max_distance == 35.0
 		and situe.position == Vector3(1, 2, 3), "son d'ennemi situé, portée limitée")
@@ -308,17 +327,27 @@ func _tester_vent() -> void:
 
 func _tester_capacites() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	for capacite in Catalogue.lister_capacites():
+	var place := _ennemi.global_position
+	for capacite in _qui_partent_seules():
 		personnage.restaurer_tout()
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
 		_combat._recharges.clear()
 		_combat._charges = 99
+		if capacite.get("cible_obligatoire", false):
+			_ennemi.personnage.restaurer_tout()
+			_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
+			await _attendre(0.1)
+			_designer(capacite)
 		_entendus()
 		_combat.lancer(capacite["id"])
 		if capacite.get("incantation_s", 0.0) > 0.0:  # le son vient quand le sort part
 			await _attendre(capacite["incantation_s"] + 0.1)
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
+		if capacite.get("cible_obligatoire", false):  # coupé avant le coup : la suite retrouve l'ennemi vivant, à sa place
+			_combat.interrompre()
+			_ennemi.global_position = place
+			_joueur.get_node("Ciblage").choisir(null)
 		await _attendre(1.2)
 		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
 	personnage.definir_mana(0)

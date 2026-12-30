@@ -14,13 +14,25 @@ extends "res://scripts/pnj.gd"
 ## par le groupe "pnj_amicaux".
 
 const Accompagnement := preload("res://scripts/accompagnement.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const COURSE := "Running_A"
 const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
 const CADENCE_MAX := 2.0
+const FONDU_GESTE := 0.3  # s
+const NOUVEAUX_MODELES := "res://assets/habitants/"
+## Au-delà, une maille « X » qui a sa version simple « X_loin » lui laisse la place.
+const VERSION_SIMPLE := 15.0  # m, de la caméra
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
 
-## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd).
-var en_dialogue := false
+## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd). Il parle alors avec
+## les mains, si son modèle a ce geste ("parler" dans ses animations).
+var en_dialogue := false:
+	set(oui):
+		en_dialogue = oui
+		_parler(oui)
+## Vrai pendant un combat à côté de lui : un clic sur lui prend d'abord l'ennemi qui
+## serait juste derrière (accompagnement.gd, dialogue.gd).
+var laisse_viser_derriere := false
 
 @onready var marque: Label3D = $Marque
 
@@ -32,10 +44,28 @@ func _ready() -> void:
 		push_warning("pnj_amical.gd : '%s' n'est pas amical dans le catalogue" % id_pnj)
 	_quetes().change.connect(_actualiser_marque)
 	_actualiser_marque()
+	_simplifier_au_loin()
+	_allumer(donnees.get("lueur", {}))
+	if Catalogue.systeme_actif("habitants_realistes") and chemin_modele.begins_with(NOUVEAUX_MODELES):
+		get_node("/root/Debug").noter("habitant", "%s sous son nouveau modèle, %s" % [donnees["nom"], chemin_modele.get_file()])
+	if _geste_parler() != "" and modele_racine.get_child_count() > 0:
+		_prendre_du_modele(modele_racine.get_child(0), _geste_parler(), "paroles")
 	if not donnees["rejoint"].is_empty():
 		if modele_racine.get_child_count() > 0:
-			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE])
+			_apprendre_a_courir(modele_racine.get_child(0))
 		add_child(Accompagnement.new(self))
+
+
+func _clips_en_plus() -> Array:
+	return donnees["gestes"].values()
+
+
+## Joue un de ses gestes (« gestes » de pnjs.json) puis revient au repos. Rien s'il ne l'a pas.
+func faire(geste: String) -> void:
+	var clip: String = bibliotheque_animations + "/" + donnees["gestes"].get(geste, "")
+	if lecteur.has_animation(clip):
+		lecteur.play(clip, FONDU_GESTE)
+		lecteur.queue(bibliotheque_animations + "/" + anim_repos)
 
 
 ## "a_donner", "a_rendre" ou "" : ce que ce PNJ attend du joueur.
@@ -62,6 +92,60 @@ func tourner_vers(position_visee: Vector3) -> void:
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation
 
 
+func _simplifier_au_loin() -> void:
+	for simple: MeshInstance3D in modele_racine.find_children("*_loin", "MeshInstance3D", true, false):
+		var pleine := simple.get_parent().get_node_or_null(simple.name.trim_suffix("_loin")) as MeshInstance3D
+		if pleine != null:
+			simple.visibility_range_begin = VERSION_SIMPLE
+			pleine.visibility_range_end = VERSION_SIMPLE
+
+
+# La lampe qu'il porte éclaire un peu son visage. Sans ombre, et éteinte au loin : elle ne coûte presque rien.
+func _allumer(lueur: Dictionary) -> void:
+	if lueur.is_empty():
+		return
+	var lampe := OmniLight3D.new()
+	lampe.name = "Lueur"
+	lampe.position = Vector3(lueur["place"][0], lueur["place"][1], lueur["place"][2])
+	lampe.light_color = Color(lueur["couleur"])
+	lampe.light_energy = lueur["energie"]
+	lampe.omni_range = lueur["portee_m"]
+	lampe.distance_fade_enabled = true
+	lampe.distance_fade_begin = VERSION_SIMPLE
+	lampe.distance_fade_length = 5.0
+	modele_racine.add_child(lampe)
+
+
+# Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
+func _apprendre_a_courir(modele: Node) -> void:
+	if not _prendre_du_modele(modele, COURSE, "course"):
+		AnimationsKayKit.charger(lecteur, modele, "course", [COURSE], [COURSE],
+			AnimationsKayKit.FICHIERS_ANIMATIONS, false)
+
+
+# Copie en boucle un clip que le modèle apporte. Faux s'il ne l'a pas.
+func _prendre_du_modele(modele: Node, clip: String, nom_bibliotheque: String) -> bool:
+	for sien: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		if sien.has_animation(clip):
+			var geste := sien.get_animation(clip).duplicate() as Animation
+			geste.loop_mode = Animation.LOOP_LINEAR
+			var bibliotheque := AnimationLibrary.new()
+			bibliotheque.add_animation(clip, geste)
+			lecteur.add_animation_library(nom_bibliotheque, bibliotheque)
+			return true
+	return false
+
+
+func _geste_parler() -> String:
+	return donnees.get("animations", {}).get("parler", "")
+
+
+func _parler(oui: bool) -> void:
+	var geste := "paroles/" + _geste_parler()
+	if lecteur != null and lecteur.has_animation(geste):
+		lecteur.play(geste if oui else bibliotheque_animations + "/" + anim_repos, FONDU_GESTE)
+
+
 ## Passe de la course au repos, et retour (accompagnement.gd).
 func courir(oui: bool, vitesse := 0.0) -> void:
 	var clip := "course/" + COURSE if oui else bibliotheque_animations + "/" + anim_repos
@@ -70,7 +154,14 @@ func courir(oui: bool, vitesse := 0.0) -> void:
 
 
 func _actualiser_marque() -> void:
-	marque.text = MARQUES[etat_quete()]
+	var voulue: String = MARQUES[etat_quete()]
+	if voulue == marque.text and marque.has_node(Signes.NOM):
+		return
+	marque.text = voulue
+	if voulue != "":
+		Signes.habiller(marque, "quete_a_donner" if voulue == "!" else "quete_a_rendre")
+	elif marque.has_node(Signes.NOM):
+		marque.get_node(Signes.NOM).queue_free()
 
 
 # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.

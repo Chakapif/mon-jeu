@@ -2,7 +2,7 @@
 	"id": "pique",
 	"nom": "Piquer et remonter en vol plané",
 	"description": "En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.",
-	"ou": "En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.",
+	"ou": "En vol plané : tremplin du départ, toit de la grande tour, sommet des îles, canon de la tour de guet.",
 	"lieu": [
 		-10,
 		0.5,

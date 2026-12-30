@@ -8,7 +8,8 @@ extends RefCounted
 ## Avec une fiche, elle reçoit un Dictionary déjà vérifié et renvoie reponse().
 ##   "parametres" : {nom: {"type", "description", "min", "max", "parmi", "defaut"}}
 ##                  type : "entier", "nombre", "texte" ou "booleen" ; sans "defaut",
-##                  le paramètre est obligatoire
+##                  le paramètre est obligatoire ; "reste" : true sur le dernier, il prend
+##                  au terminal toute la fin de la ligne
 ##   "lecture"    : true si elle ne change rien
 ##   "hors_partie": true si elle change autre chose que la partie (le chat, une liste)
 ##   "chat"       : false si elle ne se tape pas dans le terminal
@@ -33,8 +34,31 @@ static func lister() -> Array:
 	return commencant_par("").map(decrire)
 
 
+## Ce qu'elle demande, {} si elle ne déclare rien.
+static func parametres(nom: String) -> Dictionary:
+	return _table[nom]["fiche"].get("parametres", {}) if _table.has(nom) else {}
+
+
 static func decrire(nom: String) -> String:
 	return "/%s : %s" % [nom, _table[nom]["description"]]
+
+
+static func description(nom: String) -> String:
+	return _table[nom]["description"]
+
+
+## La commande part avec la carte qui l'a ajoutée.
+static func oublier(nom: String) -> void:
+	_table.erase(nom)
+
+
+static func existe(nom: String) -> bool:
+	return _table.has(nom)
+
+
+## Faux si personne ne l'a ajoutée, ou si le système qui l'a fait est parti avec sa carte.
+static func a_une_fonction(nom: String) -> bool:
+	return _table.has(nom) and _table[nom]["fonction"].is_valid()
 
 
 ## Les noms de commandes qui commencent par [param debut], dans l'ordre.
@@ -60,7 +84,7 @@ static func executer(ligne: String) -> String:
 		return str(fonction.call(mots))
 	if not fiche.get("chat", true):
 		return "Commande réservée à l'assistant : /%s" % nom
-	var recus := _parametres_tapes(mots, fiche["parametres"].keys())
+	var recus := _parametres_tapes(mots, fiche["parametres"])
 	var refus := _verifier(fiche["parametres"], recus)
 	return refus if refus != "" else fonction.call(recus)["texte"]
 
@@ -108,13 +132,18 @@ const MOTS := {"mots": {"type": "texte", "defaut": "", "description": "ce qu'on 
 
 
 # "3 loin" dans l'ordre des paramètres, "rayon=3" par leur nom.
-static func _parametres_tapes(mots: PackedStringArray, noms: Array) -> Dictionary:
+static func _parametres_tapes(mots: PackedStringArray, parametres: Dictionary) -> Dictionary:
+	var noms := parametres.keys()
 	var recus := {}
 	var rang := 0
-	for mot in mots:
+	for i in mots.size():
+		var mot := mots[i]
 		var egal := mot.find("=")
 		if egal > 0 and mot.left(egal) in noms:
 			recus[mot.left(egal)] = mot.substr(egal + 1)
+		elif rang < noms.size() and parametres[noms[rang]].get("reste", false):
+			recus[noms[rang]] = " ".join(mots.slice(i))
+			break
 		else:
 			recus[noms[rang] if rang < noms.size() else mot] = mot
 			rang += 1

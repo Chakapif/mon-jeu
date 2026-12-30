@@ -11,6 +11,8 @@ const AVANTS := {
 	"Skeleton_Shield_Large_B": Vector3.BACK,
 	"crossbow_1handed": Vector3.BACK, "Skeleton_Crossbow": Vector3.BACK,
 	"bow_withString": Vector3.RIGHT,
+	"ecu": Vector3.BACK, "bouclier_rond": Vector3.BACK, "arbalete": Vector3.BACK, "arbalete_neant": Vector3.BACK,
+	"arc": Vector3.RIGHT, "arc_neant": Vector3.RIGHT,
 }
 ## Sous cette épaisseur (m), le bord d'une lame coupe ; au-dessus de l'autre,
 ## c'est un dos.
@@ -77,6 +79,8 @@ func _tester_les_armes_du_heros(seulement := []) -> void:
 
 func _tester_les_armes_des_pnj(seulement := []) -> void:
 	print("\n-- Les PNJ --")
+	# Les nouveaux corps ont leurs armes dans le modèle (test_squelettes_realistes.gd).
+	Catalogue.forcer_systeme("squelettes_realistes", false)
 	for pnj: Dictionary in Catalogue.lister_pnjs():
 		if pnj["equipement"].is_empty() or not seulement.is_empty() and not pnj["id"] in seulement:
 			continue
@@ -100,7 +104,7 @@ func _verifier_le_sens(qui: String, piece: Node3D, lecteur: AnimationPlayer, cli
 		return
 	if AVANTS.has(modele):
 		var avant: Vector3 = AVANTS[modele]
-		var tir := avant != Vector3.BACK or modele.contains("rossbow")
+		var tir := avant != Vector3.BACK or modele.contains("rossbow") or modele.begins_with("arbalete")
 		if tir or geste == "Blocking":
 			var fin: float = _animations()["frappes"].get(geste, lecteur.get_animation(clip).length)
 			_poser(lecteur, clip, fin if tir else 0.5)

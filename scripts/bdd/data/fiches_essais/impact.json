@@ -4,9 +4,15 @@
 	"description": "Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu mannequins",
 	"comment": "Frapper un squelette.",
 	"trace": "\\[combat\\] sort (coup_|auto_attaque)",
 	"reglages": [
+		{
+			"nom": "Bruits situés joués dans une même image, au plus (0 : sans limite)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "sons_par_image"
+		},
 		{
 			"nom": "Arrêt sur image (ms)",
 			"fichier": "scripts/bdd/data/animations.json",

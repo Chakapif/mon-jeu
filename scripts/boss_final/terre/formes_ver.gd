@@ -6,12 +6,14 @@ extends RefCounted
 ## (« modele_tete », « modele_anneau »). Ils font 1 m de rayon et l'anneau 1 m de
 ## long, centré ; l'avant vers +Z. Chemin vide : les formes simples d'ici.
 
-const Effets := preload("res://scripts/effets_danger.gd")
+## Une fumée filmée, en 8 images sur 8 (la même que les annonces, effets_zone/).
+const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 
 const COTES := 12
+const Chairs := preload("res://scripts/boss_final/terre/chairs_ver.gd")
 
+static var _fumee: StandardMaterial3D
 static var _matieres := {}
-static var _mailles := {}
 
 
 static func reglages() -> Dictionary:
@@ -39,25 +41,6 @@ static func matiere(teinte: Color, lueur := 0.0) -> StandardMaterial3D:
 	return _matieres[cle]
 
 
-## La peau des modèles, pour les formes simples : [param fois], combien de fois l'image
-## fait le tour et la hauteur. Un peu éclaircie (« peau_eclat »), sinon les racines,
-## brunes elles aussi, ne s'y voient plus.
-static func peau(fois: Vector2) -> StandardMaterial3D:
-	var fiche: Dictionary = reglages()["ver"]
-	if str(fiche["peau"]) == "":
-		return matiere(Color(str(fiche["couleur"])))
-	var cle := "peau %v" % fois
-	if not _matieres.has(cle):
-		var neuve := StandardMaterial3D.new()
-		var eclat := float(fiche["peau_eclat"])
-		neuve.albedo_color = Color(eclat, eclat, eclat)
-		neuve.albedo_texture = load(str(fiche["peau"]))
-		neuve.uv1_scale = Vector3(fois.x, fois.y, 1.0)
-		neuve.roughness = 0.95
-		_matieres[cle] = neuve
-	return _matieres[cle]
-
-
 static func maille(forme: Mesh, teinte: Material) -> MeshInstance3D:
 	var noeud := MeshInstance3D.new()
 	noeud.mesh = forme
@@ -70,74 +53,34 @@ static func _modele(chemin: String, taille: Vector3) -> Node3D:
 	var racine := Node3D.new()
 	var modele: Node3D = (load(chemin) as PackedScene).instantiate()
 	modele.scale = taille
+	Chairs.habiller(modele)
 	racine.add_child(modele)
 	return racine
 
 
-## Un anneau du corps, à douze côtés. [param effile] : 1, un tuyau droit (son dos,
-## où l'on court) ; moins, il se resserre vers l'avant.
-static func anneau(rayon: float, longueur: float, effile := 0.88) -> Node3D:
-	var fiche: Dictionary = reglages()["ver"]
-	# Son dos garde la forme simple, avec la même peau : c'est un sol, plat là où l'on
-	# court (dos_a).
-	if str(fiche["modele_anneau"]) != "" and effile < 1.0:
-		return _modele(fiche["modele_anneau"], Vector3(rayon, rayon, longueur))
+## Un anneau du corps, l'avant vers +Z. [param dos] : celui où l'on court.
+static func anneau(rayon: float, longueur: float, dos := false) -> Node3D:
+	if not dos:
+		return _modele(str(reglages()["ver"]["modele_anneau"]), Vector3(rayon, rayon, longueur))
+	# Son dos est un sol, plat là où l'on court (dos_a) : la même peau, sur des côtés plats.
 	var racine := Node3D.new()
-	var tonneau := CylinderMesh.new()
-	tonneau.top_radius = rayon * effile
-	tonneau.bottom_radius = rayon
-	tonneau.height = longueur
-	tonneau.radial_segments = COTES
-	tonneau.rings = 1
-	var corps := maille(tonneau, peau(Vector2(2.0, 2.0)))  # le côté prend la moitié d'une image
-	corps.basis = Basis(Vector3.BACK, PI / COTES) * Basis(Vector3.RIGHT, PI / 2.0)  # un côté plat en haut
-	racine.add_child(corps)
-	var bague := TorusMesh.new()
-	bague.inner_radius = rayon * 0.82
-	bague.outer_radius = rayon * lerpf(1.02, 1.08, 1.0 if effile < 1.0 else 0.0)
-	bague.rings = 24
-	bague.ring_segments = 6
-	var pli := maille(bague, matiere(Color(str(fiche["couleur"])).darkened(0.35)))
-	pli.rotation.x = PI / 2.0
-	pli.position.z = -longueur * 0.5
-	racine.add_child(pli)
+	racine.add_child(maille(Chairs.dos(rayon, longueur), Chairs.matiere("ecailles")))
 	return racine
 
 
-## La tête : pas d'yeux, une gueule ronde pleine de dents.
-## [param modele] : non au bout du dos, où l'on voit l'arrière, ouvert sur le modèle.
-static func tete(rayon: float, modele := true) -> Node3D:
-	var fiche: Dictionary = reglages()["ver"]
-	if modele and str(fiche["modele_tete"]) != "":
-		return _modele(fiche["modele_tete"], Vector3.ONE * rayon)
+## La tête : pas d'yeux, une gueule ronde pleine de dents, vers +Z.
+## [param crane] : au bout du dos, où l'on n'en voit que l'arrière, fermé et écailleux.
+static func tete(rayon: float, crane := false) -> Node3D:
+	if not crane:
+		return _modele(str(reglages()["ver"]["modele_tete"]), Vector3.ONE * rayon)
 	var racine := Node3D.new()
-	var boule := SphereMesh.new()
-	boule.radius = rayon * 1.1
-	boule.height = rayon * 2.4
-	boule.radial_segments = 14
-	boule.rings = 8
-	racine.add_child(maille(boule, peau(Vector2(2.0, 1.0))))
-	var gueule := CylinderMesh.new()
-	gueule.top_radius = rayon * 0.85
-	gueule.bottom_radius = rayon * 0.5
-	gueule.height = rayon * 0.5
-	gueule.radial_segments = 14
-	var trou := maille(gueule, matiere(Color("2a0f0c")))
-	trou.rotation.x = PI / 2.0
-	trou.position.z = rayon * 0.95
-	racine.add_child(trou)
-	var pointe := CylinderMesh.new()
-	pointe.top_radius = 0.0
-	pointe.bottom_radius = rayon * 0.13
-	pointe.height = rayon * 0.55
-	pointe.radial_segments = 5
-	for i in 8:
-		var angle := i * TAU / 8.0
-		var dent := maille(pointe, matiere(Color("e9dcc0")))
-		dent.position = Vector3(cos(angle) * rayon * 0.75, sin(angle) * rayon * 0.75, rayon * 1.2)
-		dent.basis = Basis(Vector3(-sin(angle), cos(angle), 0.0), 0.5) * Basis(Vector3.RIGHT, PI / 2.0)
-		racine.add_child(dent)
+	racine.add_child(maille(Chairs.crane(rayon * 1.1), Chairs.matiere("ecailles")))
 	return racine
+
+
+## Une pierre des ruines : le modèle de ce nom, dans ses matières.
+static func ruine(chemin: String) -> Node3D:
+	return _modele(chemin, Vector3.ONE)
 
 
 ## La queue : une pointe qui balaie.
@@ -165,78 +108,19 @@ static func rond(teinte: Color, lueur := 0.0) -> MeshInstance3D:
 	return noeud
 
 
-## Un nœud de racines : une boule et des bras couchés.
+## Un nœud de racines qui barre le passage, à brûler.
 static func racines(rayon: float, bras: float) -> Node3D:
 	var racine := Node3D.new()
-	var bois := matiere(couleur("racines"))
-	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 1.8
-	boule.radial_segments = 8
-	boule.rings = 5
-	var coeur := maille(boule, bois)
-	coeur.position.y = rayon * 0.6
-	racine.add_child(coeur)
-	var tige := CylinderMesh.new()
-	tige.top_radius = 0.05
-	tige.bottom_radius = rayon * 0.35
-	tige.height = 1.0
-	tige.radial_segments = 6
-	for i in 6:
-		var brin := maille(tige, bois)
-		# Deux longs bras barrent la largeur ; les autres sont courts.
-		var angle := i * PI / 3.0
-		var longueur := bras if i % 3 == 0 else rayon * 2.0
-		brin.scale.y = longueur
-		brin.rotation = Vector3(0.0, -angle, -PI / 2.0 + 0.06)
-		brin.position = Vector3(cos(angle), 0.0, sin(angle)) * longueur * 0.5 + Vector3.UP * 0.25
-		racine.add_child(brin)
+	racine.add_child(maille(Chairs.racines(rayon, bras), Chairs.matiere("ecorce")))
 	return racine
 
 
-## Une rangée d'épines en travers d'un dos de rayon [param rayon], origine en haut du
-## dos. Une seule maille, partagée par toutes les rangées de même hauteur.
-static func epines(hauteur: float, rayon: float) -> MeshInstance3D:
-	var cle := "epines %.2f %.2f" % [hauteur, rayon]
-	if not _mailles.has(cle):
-		var pointe := CylinderMesh.new()
-		pointe.top_radius = 0.0
-		pointe.bottom_radius = 0.28
-		pointe.height = hauteur + 0.2
-		pointe.radial_segments = 6
-		pointe.rings = 0
-		var outil := SurfaceTool.new()
-		for i in 15:
-			var x := (i - 7) * 0.6
-			outil.append_from(pointe, 0, Transform3D(Basis.IDENTITY, Vector3(x,
-				dos_a(x, rayon) - rayon * cos(PI / COTES) + hauteur / 2.0, 0.18 if i % 2 == 0 else -0.18)))
-		_mailles[cle] = outil.commit()
-	return maille(_mailles[cle], matiere(Color("e9dcc0")))
-
-
-## Un petit ver qui rampe vers +Z : quatre anneaux, la tête d'abord.
+## Un petit ver qui rampe vers +Z : le grand en miniature, la tête d'abord.
 static func petit_ver(rayon: float) -> Node3D:
 	var racine := Node3D.new()
-	var peau := matiere(Color(str(reglages()["ver"]["couleur"])).lightened(0.12))
-	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 2.0
-	boule.radial_segments = 10
-	boule.rings = 5
-	for i in 4:
-		var morceau := maille(boule, peau)
-		morceau.scale = Vector3.ONE * (1.0 - 0.16 * i)
-		morceau.position = Vector3(0.0, rayon * 0.7, -i * rayon * 1.15)
-		racine.add_child(morceau)
-	var gueule := CylinderMesh.new()
-	gueule.top_radius = rayon * 0.6
-	gueule.bottom_radius = rayon * 0.3
-	gueule.height = rayon * 0.5
-	gueule.radial_segments = 8
-	var trou := maille(gueule, matiere(Color("7d1512"), 0.6))
-	trou.rotation.x = PI / 2.0
-	trou.position.z = rayon * 0.82
-	racine.get_child(0).add_child(trou)
+	racine.add_child(_modele(str(reglages()["ver"]["modele_petite_tete"]), Vector3.ONE * rayon))
+	for i in 5:
+		racine.add_child(anneau(rayon * lerpf(0.95, 0.4, i / 4.0), rayon))
 	return racine
 
 
@@ -335,13 +219,170 @@ static func torrent(demi_largeur: float, longueur: float) -> Node3D:
 	return racine
 
 
-## Bouffée de poussière qui retombe seule.
-static func nuage(parent: Node3D, point: Vector3, rayon: float) -> void:
-	var repere := Node3D.new()
-	parent.add_child(repere)
-	repere.global_position = point
-	Effets.poussiere_ronde(repere, rayon * 0.2, rayon, 1.6)
-	repere.get_tree().create_timer(2.0).timeout.connect(repere.queue_free)
+## Un paquet de sable qui vole, et la traîne qu'il laisse.
+static func paquet_de_sable(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var sable := couleur("sable")
+	for traine: bool in [false, true]:
+		var bouffee := QuadMesh.new()
+		bouffee.size = Vector2.ONE * rayon * 1.7
+		bouffee.material = _de_fumee()
+		var nuee := CPUParticles3D.new()
+		nuee.mesh = bouffee
+		nuee.amount = 34 if traine else 16
+		nuee.anim_offset_max = 1.0
+		nuee.anim_speed_max = 0.4
+		nuee.lifetime = 0.9 if traine else 0.35
+		nuee.preprocess = 0.0 if traine else 0.35
+		nuee.local_coords = not traine
+		nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		nuee.emission_sphere_radius = rayon * 0.45
+		nuee.spread = 180.0
+		nuee.initial_velocity_max = rayon * 0.5
+		nuee.gravity = Vector3.DOWN * (5.0 if traine else 0.0)
+		nuee.angle_max = 360.0
+		nuee.scale_amount_min = 0.5 if traine else 0.7
+		nuee.scale_amount_max = 1.0
+		var voile := Gradient.new()
+		voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.25), 0.5 if traine else 0.9), Color(sable, 0.0)]
+		voile.offsets = [0.0, 0.2, 1.0]
+		nuee.color_ramp = voile
+		racine.add_child(nuee)
+	return racine
+
+
+## Un grain de sable, de la taille d'un gravier : à quelques faces, jamais un cube.
+static func grain(taille: float, teinte: Color) -> SphereMesh:
+	var un := SphereMesh.new()
+	un.radius = taille / 2.0
+	un.height = taille
+	un.radial_segments = 5
+	un.rings = 1
+	un.material = matiere(teinte)
+	return un
+
+
+## La poussière qui flotte au ras du sol, sur [param rayon] mètres. Éteinte.
+static func poussiere(rayon: float, bouffees: int, taille: float) -> CPUParticles3D:
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * taille
+	bouffee.material = _de_fumee()
+	var nuee := CPUParticles3D.new()
+	nuee.mesh = bouffee
+	nuee.amount = bouffees
+	nuee.anim_offset_max = 1.0
+	nuee.anim_speed_max = 0.4
+	nuee.lifetime = 1.2
+	nuee.emitting = false
+	nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	nuee.emission_box_extents = Vector3(rayon, 0.1, rayon)
+	nuee.direction = Vector3.UP
+	nuee.spread = 60.0
+	nuee.initial_velocity_max = 1.2
+	nuee.gravity = Vector3.ZERO
+	nuee.angle_max = 360.0
+	nuee.scale_amount_min = 0.6
+	var sable := couleur("sable")
+	var voile := Gradient.new()
+	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.1), 0.32), Color(sable, 0.0)]
+	voile.offsets = [0.0, 0.3, 1.0]
+	nuee.color_ramp = voile
+	return nuee
+
+
+## Des filets de sable qui retombent d'un corps, sur [param rayon] mètres autour. Éteint.
+static func sable_qui_retombe(rayon: float) -> CPUParticles3D:
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2(0.35, 0.9)
+	bouffee.material = _de_fumee()
+	var pluie := CPUParticles3D.new()
+	pluie.mesh = bouffee
+	pluie.amount = 46
+	pluie.anim_offset_max = 1.0
+	pluie.anim_speed_max = 0.4
+	pluie.lifetime = 0.8
+	pluie.emitting = false
+	pluie.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pluie.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	pluie.emission_sphere_radius = rayon
+	pluie.spread = 8.0
+	pluie.direction = Vector3.DOWN
+	pluie.initial_velocity_max = 0.8
+	pluie.gravity = Vector3.DOWN * 7.0
+	pluie.scale_amount_min = 0.5
+	pluie.scale_amount_max = 1.4
+	var sable := couleur("sable")
+	var voile := Gradient.new()
+	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.15), 0.6), Color(sable, 0.0)]
+	voile.offsets = [0.0, 0.2, 1.0]
+	pluie.color_ramp = voile
+	return pluie
+
+
+static func _de_fumee() -> StandardMaterial3D:
+	if _fumee == null:
+		_fumee = StandardMaterial3D.new()
+		_fumee.albedo_texture = FUMEE
+		_fumee.albedo_color = Color(1.6, 1.6, 1.6)  # ses images sont grises
+		_fumee.vertex_color_use_as_albedo = true
+		_fumee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_fumee.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_fumee.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_fumee.billboard_keep_scale = true
+		_fumee.particles_anim_h_frames = 8
+		_fumee.particles_anim_v_frames = 8
+		_fumee.particles_anim_loop = true
+	return _fumee
+
+
+## Le sable soulevé : il s'écarte en rond, jusqu'à [param rayon] mètres, et retombe seul.
+static func nuage(parent: Node3D, point: Vector3, rayon: float, bouffees := 26) -> void:
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * rayon * 0.9
+	bouffee.material = _de_fumee()
+	var nuee := CPUParticles3D.new()
+	nuee.mesh = bouffee
+	nuee.amount = bouffees
+	nuee.anim_offset_max = 1.0
+	nuee.anim_speed_max = 0.4
+	nuee.lifetime = 1.5
+	nuee.one_shot = true
+	nuee.explosiveness = 0.95
+	nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	nuee.emission_ring_axis = Vector3.UP
+	nuee.emission_ring_radius = rayon * 0.35
+	nuee.emission_ring_inner_radius = 0.0
+	nuee.emission_ring_height = 0.3
+	nuee.direction = Vector3.UP
+	nuee.spread = 90.0
+	nuee.flatness = 0.5
+	nuee.initial_velocity_min = rayon * 0.4
+	nuee.initial_velocity_max = rayon * 1.1
+	nuee.damping_min = rayon * 0.6
+	nuee.damping_max = rayon * 0.9
+	nuee.gravity = Vector3.DOWN * 0.6
+	nuee.angle_max = 360.0
+	nuee.angular_velocity_min = -25.0
+	nuee.angular_velocity_max = 25.0
+	var gonfle := Curve.new()
+	gonfle.add_point(Vector2(0.0, 0.35))
+	gonfle.add_point(Vector2(1.0, 1.0))
+	nuee.scale_amount_curve = gonfle
+	nuee.scale_amount_min = 0.7
+	nuee.scale_amount_max = 1.2
+	var sable := couleur("sable")
+	var voile := Gradient.new()
+	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.1), 0.55), Color(sable, 0.0)]
+	voile.offsets = [0.0, 0.12, 1.0]
+	nuee.color_ramp = voile
+	nuee.finished.connect(nuee.queue_free)
+	parent.add_child(nuee)
+	nuee.global_position = point + Vector3.UP * 0.4
+	nuee.reset_physics_interpolation()
+	nuee.emitting = true
 
 
 ## Hauteur du dos à [param x] mètres de son axe, comptée depuis l'axe du corps.

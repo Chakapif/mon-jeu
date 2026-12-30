@@ -14,8 +14,10 @@ extends Node
 ##        pour que les modules suivants puissent s'en servir), puis
 ##        scripts/debug_ennemis.gd (qui apparaît, qui meurt) et
 ##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent),
-##        scripts/debug_combat.gd (chaque coup, chaque point de vie) et
-##        scripts/debug_sorts.gd (chaque sort : lancé, prêt, refusé)
+##        scripts/debug_combat.gd (chaque coup, chaque point de vie),
+##        scripts/debug_sorts.gd (chaque sort : lancé, prêt, refusé),
+##        scripts/debug_boss.gd (chaque combat de boss, du début à la fin) et
+##        scripts/debug_evenements.gd (ce qui change : pause, réglages, quêtes...)
 ##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
 ##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
 ##        --scenario=... est présent)
@@ -53,6 +55,8 @@ const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
 const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
 const CHEMIN_SORTS := "res://scripts/debug_sorts.gd"
+const CHEMIN_BOSS := "res://scripts/debug_boss.gd"
+const CHEMIN_EVENEMENTS := "res://scripts/debug_evenements.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
 const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
@@ -85,6 +89,9 @@ func _ready() -> void:
 	_charger_module(CHEMIN_HISTORIQUE, "historique", "DebugHistorique", "fiches des ennemis (debug_historique.gd)")
 	_charger_module(CHEMIN_COMBAT, "combat", "DebugCombat", "journal de combat (debug_combat.gd)")
 	_charger_module(CHEMIN_SORTS, "sorts", "DebugSorts", "sorts (debug_sorts.gd)")
+	_charger_module(CHEMIN_BOSS, "boss", "DebugBoss", "combats de boss (debug_boss.gd)")
+	_charger_module(CHEMIN_EVENEMENTS, "evenements", "DebugEvenements",
+		"ce qui change (debug_evenements.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
 	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
 		"déplacements (debug_deplacements.gd)")
@@ -278,6 +285,16 @@ func noter_effet(qui, nom: String, actif: bool) -> void:
 func noter_touche(qui: Node, attaque: String) -> void:
 	if module("sorts") != null:
 		module("sorts").toucher(id_de(qui), attaque)
+
+
+## Une attaque annoncée part, et tombera dans [param dans_s] secondes au plus : elle
+## s'écrit « lancée », puis « touchée » si le joueur est atteint d'ici là (par le même
+## [param qui] et le même nom qu'annoncer_attaque), sinon « évitée ». Plusieurs à la
+## fois : oui. Les boss de boss.gd et les gardiens n'en ont pas besoin.
+##     get_node("/root/Debug").noter_attaque(self, "serres", 3.0)
+func noter_attaque(qui: Node, nom: String, dans_s: float) -> void:
+	if module("sorts") != null:
+		module("sorts").annoncer(id_de(qui), nom, dans_s)
 
 
 ## Un acteur tenu en coulisses (coulisses.gd) entre en scène.

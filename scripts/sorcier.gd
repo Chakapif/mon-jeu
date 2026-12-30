@@ -8,10 +8,23 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 
 static var chemin_modele := "res://assets/quaternius/sorcier/sorcier.glb"
 
+const ROI := "res://scripts/sorcier_roi.gd"
+
 @export var taille := 3.4
 
 var _animations: AnimationPlayer
 var _lumiere: OmniLight3D
+
+
+## Le sorcier de la carte ouverte : celui-ci, ou le roi déchu (sorcier_roi.gd). Demandé à
+## chaque fois : rien ne reste en passant d'une carte à l'autre. [param lieu] : « lac » ou
+## « iles », pour la taille du roi.
+static func creer(lieu := "lac") -> Node3D:
+	if not Catalogue.systeme_actif("roi_dechu"):
+		return new()
+	var roi: Node3D = (load(ROI) as GDScript).new()
+	roi.lieu = lieu
+	return roi
 
 
 func _ready() -> void:
@@ -66,6 +79,17 @@ func tenir_le_geste() -> void:
 	var geste := _animations.current_animation
 	var moitie := _animations.current_animation_length / 2.0
 	await get_tree().create_timer(moitie, false).timeout
+	if _animations.current_animation == geste:
+		_animations.pause()
+
+
+## Commence ce geste et s'arrête net à [param part] de sa durée.
+func figer(nom: String, part: float) -> void:
+	jouer(nom)
+	if _animations == null or _animations.current_animation == "":
+		return
+	var geste := _animations.current_animation
+	await get_tree().create_timer(_animations.current_animation_length * part, false).timeout
 	if _animations.current_animation == geste:
 		_animations.pause()
 

@@ -21,7 +21,9 @@ func _lancer() -> void:
 	_verifier(not Catalogue.systeme_actif("tours_du_dome") and get_nodes_in_group("dome_magique").is_empty(), "ni dôme, ni tours")
 
 	print("\n-- Carte d'essai, système éteint --")
-	Catalogue.choisir_reglages("essai")
+	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
+	Catalogue.choisir_reglages("essai")  # oublie ce qui était forcé
+	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	Catalogue.forcer_systeme("tours_du_dome", false)
 	await _ouvrir("essai")
 	var avant := _releve()
@@ -121,9 +123,11 @@ func _tester_les_quatre() -> void:
 		var porte: Node3D = ouvert.get_node("PorteBattante")
 		var modele: MeshInstance3D = _donjon.get_node("Mesh/Modele")
 		var battant: MeshInstance3D = porte.find_children("*", "MeshInstance3D", true, false)[0]
-		_verifier(battant.mesh.surface_get_material(0) == modele.get_surface_override_material(0)
-			and battant.mesh.get_aabb().size.y > 7.0 and porte.global_basis.z.dot((-_donjon.global_position * Vector3(1, 0, 1)).normalized()) > 0.99,
-			"%s : la porte orange du modèle est le battant (%s), tournée vers la carte" % [nom, battant.mesh.get_aabb().size.snappedf(0.01)])
+		# La tour du Nord a sa porte à part : ce n'est pas une face détachée du modèle.
+		var du_nord := Catalogue.systeme_actif("tours_du_nord")
+		_verifier((battant.mesh == porte.battant if du_nord else battant.mesh.surface_get_material(0) == modele.get_surface_override_material(0))
+			and battant.mesh.get_aabb().size.y * battant.scale.y > 7.0 and porte.global_basis.z.dot((-_donjon.global_position * Vector3(1, 0, 1)).normalized()) > 0.99,
+			"%s : la porte est le battant (%s), tournée vers la carte" % [nom, (battant.mesh.get_aabb().size * battant.scale).snappedf(0.01)])
 		var espace := _joueur.get_world_3d().direct_space_state
 		var murs := [_monde(0, 5.0, 6.7), _monde(1.0, 3.0, 6.7), _monde(-1.0, 3.0, 6.7)].map(func(de: Vector3) -> bool:
 			return [Vector3(3, 0, 0), Vector3(-3, 0, 0)].any(func(vers: Vector3) -> bool:
@@ -193,37 +197,41 @@ func _tester_montee() -> void:
 
 ## Se jeter d'en haut. Mesuré : le système de vol n'ouvre la voile qu'après un
 ## tremplin ou un canon.
+# Invulnérable, comme dans tout ce test : sans la voile, une chute de 34 m tue. Ce
+# qu'elle coûterait est calculé avec la règle de la carte.
 func _tester_saut() -> void:
 	print("\n-- Se jeter du sommet --")
 	var personnage: Object = root.get_node("Joueur").personnage
-	personnage.invulnerable = false
-	var perdue := 0
+	var pire := 0.0
 	var sortis := 0
 	var vole := false
 	var loin := 0.0
 	for angle in range(30, 390, 60):  # le creux entre deux créneaux, au milieu des côtés
-		personnage.restaurer_tout()
 		_poser(_au(angle, 4.9, SOMMET + 0.05))
 		_joueur.cap = _donjon.global_rotation.y + deg_to_rad(angle)
 		await physics_frame
+		var haut := _joueur.global_position.y
 		Input.action_press("avancer")
 		for i in 240:
 			if i == 1:
 				Input.action_press("sauter")
 			await physics_frame
+			haut = maxf(haut, _joueur.global_position.y)
 			vole = vole or _joueur.get_node("VolPlane").actif()
 			if i > 60 and _joueur.is_on_floor():
 				break
 		Input.action_release("sauter")
 		Input.action_release("avancer")
-		perdue = maxi(perdue, personnage.obtenir_pv_max() - personnage.obtenir_pv())
+		pire = maxf(pire, haut - _joueur.global_position.y)
 		if _local().y < 6.0:
 			sortis += 1
 			loin = maxf(loin, Vector2(_local().x, _local().z).length())
+		else:
+			print("ARRÊTÉ saut à %d° : %.2f m de haut, à %.2f m de l'axe" % [angle, _local().y, Vector2(_local().x, _local().z).length()])
 	_verifier(sortis == 6, "un saut passe par-dessus les six creux des créneaux (%d sur 6), il tombe à %.0f m du centre au plus" % [sortis, loin])
-	print("MESURE voile ouverte en sautant du sommet : %s ; vie perdue au plus : %d" % ["oui" if vole else "non", perdue])
-	personnage.restaurer_tout()
-	personnage.invulnerable = true
+	var pv_max: int = personnage.obtenir_pv_max()
+	print("MESURE voile ouverte en sautant du sommet : %s ; sans elle, une chute de %.0f m coûterait %d points de vie sur %d" % [
+		"oui" if vole else "non", pire, load("res://scripts/degats_de_chute.gd").degats(pire, pv_max), pv_max])
 
 
 func _tester_abri() -> void:

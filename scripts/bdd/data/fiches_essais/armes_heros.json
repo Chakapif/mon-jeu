@@ -1,0 +1,25 @@
+{
+	"id": "armes_heros",
+	"nom": "De vraies armes pour le héros",
+	"f1": "combat/armes",
+	"description": "L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton garde l'ancien : on en cherche un autre. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.",
+	"ou": "Partout sur la carte d'essai : en main, dans le dos et au sol.",
+	"lieu": null,
+	"commande": "/objet_donner epee",
+	"comment": "Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».",
+	"reglages": [
+		{"nom": "Modèle de l'épée", "fichier": "scripts/bdd/data/objets.json", "cle": "epee.modele_realiste"},
+		{"nom": "Modèle de la hache", "fichier": "scripts/bdd/data/objets.json", "cle": "hache.modele_realiste"},
+		{"nom": "Modèle de la dague", "fichier": "scripts/bdd/data/objets.json", "cle": "dague.modele_realiste"},
+		{"nom": "Modèle de l'arc", "fichier": "scripts/bdd/data/objets.json", "cle": "arc.modele_realiste"},
+		{"nom": "Modèle de l'arbalète", "fichier": "scripts/bdd/data/objets.json", "cle": "arbalete.modele_realiste"},
+		{"nom": "Modèle de l'écu", "fichier": "scripts/bdd/data/objets.json", "cle": "ecu.modele_realiste"},
+		{"nom": "Modèle du bouclier rond", "fichier": "scripts/bdd/data/objets.json", "cle": "bouclier_rond.modele_realiste"},
+		{"nom": "Comment il tient chaque arme", "fichier": "scripts/bdd/data/heros.json", "cle": "prises"}
+	],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"armes_realistes\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "armes_realistes"
+}

@@ -8,11 +8,13 @@ extends RefCounted
 ## rendu gl_compatibility ne les affiche pas). Tout se retire seul ou avec
 ## l'attaque ; rien ne touche au jeu.
 
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const HAUTEUR_AU_SOL := 0.15
 const RECHERCHE_SOL := 3.0
 const POUSSIERE := Color(0.52, 0.38, 0.22, 0.85)
 ## De la pierre : elle laisse voir ce qui est derrière.
 const POUSSIERE_CLAIRE := Color(0.8, 0.74, 0.64, 0.4)
+const DUREE_VRAIE := 1.6  # s : la vraie poussière met plus longtemps à se défaire
 
 
 ## Cercle plein au sol, centré sur le nœud.
@@ -133,6 +135,8 @@ static func _maillage(boss: Node3D, lignes: Array[PackedVector3Array], couleur: 
 ## de l'étourdissement.
 static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVector3Array,
 		taille := 1.0, couleur := POUSSIERE) -> Node3D:
+	if Catalogue.systeme_actif("vraie_poussiere"):
+		return _vraie_poussiere(boss, depuis, jusqu, taille, couleur == POUSSIERE_CLAIRE)
 	var nuage := Node3D.new()
 	nuage.name = "Poussiere"
 	nuage.top_level = true
@@ -157,6 +161,37 @@ static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVec
 		trajet.tween_property(grain, "scale", Vector3.ONE * 2.0, 0.9)
 	trajet.tween_property(matiere, "albedo_color:a", 0.0, 0.9).set_delay(0.3)
 	trajet.chain().tween_callback(nuage.queue_free)
+	return nuage
+
+
+# Système « vraie_poussiere » : les mêmes départs et les mêmes arrivées, en bouffées de
+# fumée éclairées comme le décor. Une seule teinte de terre, ou de pierre : la poussière
+# n'annonce rien.
+static func _vraie_poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVector3Array,
+		taille: float, de_pierre: bool) -> Node3D:
+	var vers := PackedVector3Array()
+	var loin := 0.0
+	for i in depuis.size():
+		vers.append((jusqu[i] - depuis[i] + Vector3.UP * 0.5 * taille).normalized())
+		loin = maxf(loin, depuis[i].distance_to(jusqu[i]))
+	var nuage := Poussiere.preparer(Vector3.ONE, depuis.size(), 1.2 * taille, Vector3.ZERO, DUREE_VRAIE,
+		Poussiere.PIERRE if de_pierre else Poussiere.TERRE)
+	nuage.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
+	nuage.emission_points = depuis
+	nuage.emission_normals = vers
+	nuage.direction = Vector3.BACK  # +Z suit la direction de chaque point
+	nuage.spread = 12.0
+	# Freinée jusqu'à l'arrêt : elle s'étale jusqu'à l'arrivée, pas au-delà.
+	var elan := 2.0 * loin / DUREE_VRAIE
+	nuage.initial_velocity_min = elan * 0.6
+	nuage.initial_velocity_max = elan
+	nuage.damping_min = elan / DUREE_VRAIE
+	nuage.damping_max = elan / DUREE_VRAIE
+	nuage.top_level = true
+	boss.add_child(nuage)
+	nuage.global_position = boss.global_position + Vector3.UP * 0.2
+	nuage.finished.connect(nuage.queue_free)
+	nuage.emitting = true
 	return nuage
 
 
@@ -193,6 +228,12 @@ static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: floa
 	feu.scale_amount_max = 1.8
 	boss.add_child(feu)
 	feu.global_position = gueule
+	if boss.has_method("_gueule"):
+		# Tant qu'il souffle, le feu suit sa gueule et vise toujours le même point du sol.
+		var vise := boss.global_position + devant * portee * 0.75 + Vector3.UP
+		feu.create_tween().tween_method(func(_part: float) -> void:
+			feu.global_position = boss._gueule()
+			feu.direction = (vise - feu.global_position).normalized(), 0.0, 1.0, duree)
 	var arret := feu.create_tween()
 	arret.tween_interval(duree)
 	arret.tween_callback(func() -> void: feu.emitting = false)

@@ -11,6 +11,7 @@ extends Node3D
 ## La grande carte lit obtenir_postes() (nœud du groupe "postes_ennemis").
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
@@ -36,6 +37,11 @@ class Poste:
 var _postes: Array[Poste] = []
 var _ressources: Array[Resource] = []  # gardées en mémoire : pas d'à-coup
 var _joueur: Node3D
+# Un poste vide ne bouge pas : tant que le héros n'a pas fait les mètres qui l'en séparent,
+# il n'y a rien à y regarder. Les postes à suivre à chaque pas sont peu nombreux.
+var _a_suivre: Array[Poste] = []  # ennemi présent, ou mort qui attend son retour
+var _marge := 0.0                 # mètres avant d'atteindre le plus proche poste vide
+var _ici_du_tour := Vector3.ZERO  # où était le héros au dernier tour complet
 
 
 func _ready() -> void:
@@ -131,19 +137,31 @@ func _physics_process(delta: float) -> void:
 ## les ennemis autour du point visé. Au retour du jeu, ils repartent.
 func montrer_autour(point: Vector3) -> void:
 	if is_instance_valid(_joueur):
+		_marge = 0.0
 		_mettre_a_jour([_joueur.global_position, point], 0.0)
+		_marge = 0.0
 
 
 # [param points] : là où les ennemis existent, le joueur d'abord. [param delta] nul : le
 # jeu est en pause, aucun délai n'avance.
 func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
+	var complet := Bulle.distance_a_plat(points[0], _ici_du_tour) >= _marge
+	var postes := _postes if complet else _a_suivre
+	if complet:
+		_a_suivre = []
+		_marge = INF
+		_ici_du_tour = points[0]
 	var a_creer: Poste = null
 	var plus_proche := INF
-	for poste in _postes:
+	for poste in postes:
 		var charge := is_instance_valid(poste.noeud)
+		if complet and (charge or not poste.vivant):
+			_a_suivre.append(poste)
 		if not poste.vivant:
 			if delta > 0.0:
 				_attendre_le_retour(poste, delta, points[0])
+				if poste.vivant:  # son poste est vide : à compter au prochain pas
+					_marge = 0.0
 			continue
 		var distance := INF
 		for point in points:
@@ -151,7 +169,11 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 		if charge:
 			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)
-		elif Bulle.doit_charger(distance, false) and distance < plus_proche:
+				_marge = 0.0
+			continue
+		# Vidé depuis le dernier tour complet : il en faut un autre.
+		_marge = minf(_marge, maxf(distance - Bulle.RAYON_ENTREE_ENNEMIS, 0.0)) if complet else 0.0
+		if Bulle.doit_charger(distance, false) and distance < plus_proche:
 			plus_proche = distance
 			a_creer = poste
 	if a_creer != null:
@@ -172,6 +194,8 @@ func _engage(noeud: Node3D) -> bool:
 
 
 func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
+	if is_instance_valid(poste.noeud) and CorpsAuSol.garde(poste.noeud):
+		poste.noeud = null  # le corps reste, même quand le héros s'éloigne ; le poste est libre
 	if is_instance_valid(poste.noeud):
 		poste.cadavre_dans -= delta
 		var loin := not Bulle.doit_charger(
@@ -226,6 +250,7 @@ func remettre_a_la_force() -> void:
 			poste.noeud.free()
 			poste.noeud = null
 		poste.pv = -1
+	_marge = 0.0
 
 
 func _suivre(poste: Poste) -> void:
@@ -248,7 +273,8 @@ func _retirer(poste: Poste) -> void:
 
 
 func _sur_butin_pris(poste: Poste) -> void:
-	poste.cadavre_dans = minf(poste.cadavre_dans, poste.noeud.duree_cadavre)
+	if is_instance_valid(poste.noeud):
+		poste.cadavre_dans = minf(poste.cadavre_dans, poste.noeud.duree_cadavre)
 
 
 func _sur_mort(poste: Poste) -> void:

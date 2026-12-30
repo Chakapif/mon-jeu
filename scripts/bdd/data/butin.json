@@ -8,6 +8,8 @@
 	"argent_par_or": 100,
 	"portee_fouille": 6.0,
 	"rayon_clic_fouille_pixels": 250,
+	"rayon_clic_vise_pixels": 120,
+	"rayon_clic_vise_trop_loin_pixels": 45,
 	"appui_fouille_max_ms": 400,
 	"duree_cadavre_butin": 60,
 	"duree_cadavre_fouille": 8,

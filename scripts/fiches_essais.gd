@@ -18,6 +18,8 @@ const DONNEES := "res://scripts/bdd/data/"
 const ETATS := ["en préparation", "jouable", "pris dans le jeu", "écarté"]
 const CHAMPS := ["id", "nom", "description", "ou", "lieu", "comment", "reglages",
 	"etat", "issue", "passer_au_jeu", "noeud", "systeme"]
+# Facultatifs : « trace » (liste_a_tester.gd), « commande » (« /vague 5 » : ce que lance « Y aller »,
+# après le déplacement s'il y a un « lieu »), « sans_bouton » (pourquoi il n'y a ni l'un ni l'autre).
 const TEXTES := ["nom", "description", "ou", "comment"]  # une valeur peut y être citée
 const DEPOT := "https://github.com/Chakapif/mon-jeu/issues/"
 
@@ -51,8 +53,14 @@ static func systemes_allumes(carte: String) -> Array:
 	for couche in _couches(carte):
 		systemes.merge(_differences(DONNEES.path_join(couche), "systemes.json"), true)
 	var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json")
+	# « x? » : la carte x l'allume elle-même, ou il y reste éteint (catalogue.gd).
+	var chez_elle := {}
+	for couche in _couches(carte):
+		chez_elle = _differences(DONNEES.path_join(couche), "systemes.json")
 	return systemes.keys().filter(func(nom: String) -> bool:
-		return systemes[nom] is bool and systemes[nom] and carte in reserves.get(nom, [carte]))
+		var citees: Array = reserves.get(nom, [carte])
+		return systemes[nom] is bool and systemes[nom] \
+			and (carte in citees or (carte + "?" in citees and chez_elle.get(nom) == true)))
 
 
 # Les sous-dossiers de différences d'une carte, dans l'ordre où ils s'appliquent :
@@ -87,7 +95,11 @@ static func valeur(fichier: String, cle: String, carte: String):
 	fichier = chemin(fichier)
 	var couches := _couches(carte)
 	couches.reverse()
+	var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json") if couches.size() > 1 else {}
+	var citees: Array = reserves.get("%s.%s" % [fichier.get_file().get_basename(), cle.get_slice(".", 0)], [carte])
 	for couche in couches:
+		if couche != couches[0] and carte not in citees:
+			continue  # réservée à la carte dont celle-ci hérite (catalogue.gd)
 		var ici = _chercher(_json(fichier.get_base_dir().path_join(couche).path_join(fichier.get_file())), cle)
 		if ici != null:
 			return ici

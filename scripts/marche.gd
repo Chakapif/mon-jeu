@@ -7,6 +7,8 @@ extends Node3D
 ## reste dans la carte (main.tscn) : seul son étal est ici. Système
 ## "trois_marchands" éteint : rien n'est posé, et Gaspard vend tout.
 
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+
 
 # Avant que les enfants entrent dans la carte : la carte des chemins des ennemis
 # et les groupes n'en voient rien.
@@ -14,3 +16,5 @@ func _enter_tree() -> void:
 	if not Catalogue.systeme_actif(Marchand.SYSTEME_TROIS):
 		for enfant in get_children():
 			enfant.free()
+		return
+	ObjetsRealistes.garnir(self)

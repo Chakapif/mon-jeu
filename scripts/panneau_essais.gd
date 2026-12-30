@@ -38,6 +38,7 @@ var _contenu: VBoxContainer
 var _zone: Control  # la minimap et ce qui est écrit dessous
 var _voulue := false
 var _cochees := {}  # déjà montrées cochées
+var _montrees: Array[Dictionary] = []  # les lignes dont les rangées sont posées
 
 
 ## La case d'une ligne ; son info-bulle dit comment faire l'essai.
@@ -99,7 +100,7 @@ func _creer_cadre() -> void:
 	_cadre.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_cadre.offset_left = -MARGE - LARGEUR
 	_cadre.offset_right = -MARGE
-	_cadre.add_theme_stylebox_override("panel", Suivi.fond())
+	_cadre.theme_type_variation = &"FondSuivi"
 	add_child(_cadre)
 	var colonne := VBoxContainer.new()
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,26 +118,41 @@ func _creer_cadre() -> void:
 	_defilement.add_child(_contenu)
 
 
+# Une ligne qui se coche en plein combat ne refait que sa rangée : les refaire toutes
+# (plus de cent) coûte cher, même liste fermée.
 func _actualiser() -> void:
-	for ancienne in _contenu.get_children():
-		_contenu.remove_child(ancienne)
-		ancienne.queue_free()
+	if liste.lignes != _montrees:
+		_montrees = liste.lignes.duplicate()
+		for ancienne in _contenu.get_children():
+			_retirer(ancienne)
+		for ligne in _montrees:
+			_contenu.add_child(_rangee(ligne, _cochees.get(ligne["id"], false)))
 	var faites := 0
-	for ligne in liste.lignes:
-		var cochee: bool = liste.est_cochee(ligne["id"])
-		var rangee := _rangee(ligne, cochee)
-		_contenu.add_child(rangee)
+	for i in _montrees.size():
+		var id: String = _montrees[i]["id"]
+		var cochee: bool = liste.est_cochee(id)
 		if cochee:
 			faites += 1
-			if not _cochees.get(ligne["id"], false):
-				Suivi.eclat(rangee.get_node("Texte"))
-		_cochees[ligne["id"]] = cochee
+		if cochee == _cochees.get(id, false):
+			continue
+		_cochees[id] = cochee
+		_retirer(_contenu.get_child(i))
+		var rangee := _rangee(_montrees[i], cochee)
+		_contenu.add_child(rangee)
+		_contenu.move_child(rangee, i)
+		if cochee:
+			Suivi.eclat(rangee.get_node("Texte"))
 	var tout := faites == liste.lignes.size()
 	_titre.text = "%s  %d/%d" % ["À tester" if ListeATester.par_le_fichier else "Essais jouables",
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
 	_montrer()
+
+
+func _retirer(rangee: Node) -> void:
+	_contenu.remove_child(rangee)
+	rangee.queue_free()
 
 
 func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
@@ -158,15 +174,15 @@ func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
 	texte.name = "Texte"
 	texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rangee.add_child(texte)
-	var lieu = fiche.get("lieu")
-	if lieu is Array and lieu.size() == 3:
+	if not ligne["lieu"].is_empty() or ligne["commande"] != "":
 		var aller := Button.new()
 		aller.name = "Aller"
 		aller.text = "Y aller"
 		aller.focus_mode = Control.FOCUS_NONE
 		aller.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		aller.add_theme_font_size_override("font_size", 12)
-		aller.pressed.connect(y_aller.bind(Vector3(lieu[0], lieu[1], lieu[2])))
+		aller.tooltip_text = ligne["commande"]
+		aller.pressed.connect(essayer.bind(ligne))
 		rangee.add_child(aller)
 	return rangee
 
@@ -217,6 +233,18 @@ func _montrer() -> void:
 		add_to_group(GROUPE)
 	elif is_in_group(GROUPE):
 		remove_from_group(GROUPE)
+
+
+## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
+func essayer(ligne: Dictionary) -> void:
+	var lieu: Array = ligne["lieu"]
+	if not lieu.is_empty():
+		y_aller(Vector3(lieu[0], lieu[1], lieu[2]))
+	if ligne["commande"] == "":
+		return
+	var chat := get_tree().get_first_node_in_group("terminal")
+	if chat != null:
+		chat.lancer(ligne["commande"], "bouton « Y aller »")
 
 
 ## Le portail : pose le joueur au point demandé.

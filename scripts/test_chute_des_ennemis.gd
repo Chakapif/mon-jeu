@@ -10,6 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const DALLE := Vector3(0.0, 100.0, 0.0)
 const DEHORS := Vector3(3000.0, 0.0, 3000.0)
@@ -72,7 +73,7 @@ func _lancer() -> void:
 
 	print("-- Allumé --")
 	Catalogue._reglages["chute_ennemis"] = 1.0
-	_verifier(await _perte_en_tombant(12.0) == 12, "règle de la carte d'essai, 12 m : 12 points de vie, comme le héros")
+	await _comme_le_heros()
 	for cle: String in REGLE:
 		Catalogue._reglages[cle] = REGLE[cle]
 	_verifier(await _perte_en_tombant(9.8) == 0, "règle de Jeanzantest, 9,8 m : rien")
@@ -185,6 +186,20 @@ func _verifier_la_mort(ennemi: CharacterBody3D, avant: Array, cas: String) -> vo
 
 func _gagne() -> Array:
 	return [_perso.obtenir_niveau(), _perso.obtenir_experience()]
+
+
+# La règle de la carte d'essai, telle qu'elle y est : rien jusqu'à 10 m, puis 8 % de sa vie
+# par mètre. 12 m : 2 m de trop, donc 16 %.
+func _comme_le_heros() -> void:
+	var ennemi := await _lacher(12.0)
+	var pv_max: int = ennemi.personnage.obtenir_pv_max()
+	var perdu: int = pv_max - ennemi.personnage.obtenir_pv()
+	_verifier(absi(perdu - roundi(pv_max * 0.16)) <= maxi(roundi(pv_max * 0.01), 1),
+		"règle de la carte d'essai, 12 m : %d points de vie sur %d (16 %%)" % [perdu, pv_max])
+	var heros: int = _perso.obtenir_pv_max()
+	_verifier(DegatsDeChute.degats(12.0, heros) == roundi(heros * 0.16),
+		"comme le héros : %d points de vie sur %d (16 %%)" % [DegatsDeChute.degats(12.0, heros), heros])
+	ennemi.free()
 
 
 func _blesse() -> void:

@@ -2,7 +2,8 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## Le tremplin du toit du donjon monte trois fois plus haut (carte d'essai).
 ##   godot --headless --path . -s res://scripts/test_tremplin_donjon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
-## Vérifie aussi que la foudre des îles tue qui s'y pose en volant depuis là-haut.
+## Vérifie aussi que la foudre des îles tue qui s'y pose en volant depuis là-haut, même en
+## plongeant ou en rebondissant.
 
 const HAUTEUR := 36.0
 
@@ -176,6 +177,8 @@ func _tester_iles_fermees() -> void:
 		return
 	var ile: Vector3 = _iles.to_global(_iles.centre(atteintes[-1] - 1))
 
+	await _tester_le_plongeon(ile)
+
 	personnage.immortel = false
 	await _vivant("il vole ailleurs, îles fermées", func() -> void:
 		await _sauter(PI, true)
@@ -183,8 +186,10 @@ func _tester_iles_fermees() -> void:
 	var bas: Vector3 = _iles.to_global(_iles.trajets[0][0])
 	var haut: Vector3 = _iles.to_global(_iles.trajets[0][2])
 	var marche := bas.lerp(haut, 0.6)
+	# La voile se ferme 3 m avant le but, et l'escalier n'a que 2 m de chaque côté : viser au-delà.
+	var au_dela := marche + ((marche - _tremplin.global_position) * Vector3(1, 0, 1)).normalized() * 1.5
 	await _vivant("posé en volant sur l'escalier", func() -> void:
-		await _viser(marche)
+		await _viser(au_dela)
 		print("MESURE escalier visé en %s : posé en %s" % [marche.snappedf(0.1), _joueur.global_position.snappedf(0.1)])
 		await _images(900))
 	_verifier(not _iles.porte(_joueur.global_position) and not _evenement._barriere.derriere(_joueur), "l'escalier le fait redescendre devant la barrière (en %s)" % _joueur.global_position.snappedf(0.1))
@@ -250,6 +255,40 @@ func _tester_iles_fermees() -> void:
 	DirAccess.remove_absolute(combat_ecrit)
 	_verifier(coups.size() == 1 and coups[0].contains("iles_fermees") and coups[0].contains("foudre"), "le journal de combat dit ce qui l'a tué : %s" % [coups])
 	await _revenir_a_la_vie()
+
+
+# Les gestes de plongeon.gd sur le vol : il l'arrête, le tient, emmène le héros, puis le lui rend.
+func _plonger_sur(but: Vector3) -> void:
+	await _sauter(PI, true)
+	while _vol.etat != _vol.Etat.PLANE:
+		await physics_frame
+	_vol.arreter("plongeon")
+	_vol.set_physics_process(false)
+	_joueur.set_physics_process(false)
+	Input.action_release("avancer")
+	for i in 600:
+		_joueur.global_position = _joueur.global_position.move_toward(but, 0.9)  # 54 m/s
+		await physics_frame
+		if _joueur.global_position.distance_to(but) < 0.05:
+			break
+
+
+func _tester_le_plongeon(ile: Vector3) -> void:
+	var avant := _foudres().size()
+	await _plonger_sur(ile + Vector3.UP * 0.1)
+	_vol.set_physics_process(true)
+	_joueur.set_physics_process(true)
+	await _toucher_le_sol()
+	await _images(5)
+	_verifier(_foudres().size() == avant + 1, "un plongeon sur une île fermée : foudroyé une fois (%d)" % (_foudres().size() - avant))
+	avant = _foudres().size()
+	await _plonger_sur(ile + Vector3.UP * 0.1)
+	_vol.set_physics_process(true)
+	_joueur.set_physics_process(true)
+	_vol.decoller({"hauteur_saut": 6.0}, false, "rebond")
+	_verifier(_foudres().size() == avant + 1, "il plonge et rebondit aussitôt : foudroyé quand même (%d)" % (_foudres().size() - avant))
+	_vol.arreter()
+	await _toucher_le_sol()
 
 
 # Pendant [param quoi], ni mort ni foudre.

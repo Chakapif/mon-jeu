@@ -19,6 +19,9 @@ const REPONDENT_A_F := {
 	"coffre_personnel.gd": "coffre personnel",
 	"porte_battante.gd": "porte de la tour, porte du donjon",
 	"canon.gd": "canon",
+	"figure_fantome.gd": "le fantôme du héros : essayé dans test_ton_fantome.gd",
+	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
+	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
 ## Le seul script qui a le droit d'écrire « F : ».
@@ -172,7 +175,7 @@ func _tester_corps_voisins() -> void:
 		corps[i].subir_degats(100000)
 		SigneButin.retirer(corps[i])
 		corps[i].butin = EPEE.duplicate()
-		corps[i].second_butin = {}  # tiré au hasard : un corps vidé en montrerait un autre
+		corps[i].autres_butins = []  # tiré au hasard : un corps vidé en montrerait un autre
 		corps[i]._marquer_butin(0.9)
 		corps[i].global_transform = Transform3D(Basis.IDENTITY, COUR + Vector3(1.2 * (i - 1), 0.0, 0.0))
 	await _devant(corps[1], 2.0, 0.4, 3.0)
@@ -198,7 +201,7 @@ func _tester_corps_voisins() -> void:
 
 	# Quand les textes parlent de F, qui vide tout : chacun le sien, comme avant.
 	Catalogue.forcer_systeme(ToucheFouiller.SYSTEME_TEXTES, false)
-	await _images()
+	await create_timer(0.15).timeout  # les corps à portée sont regardés dix fois par seconde
 	_verifier(_avec_texte([corps[0], corps[1]]).size() == 2, "textes du clic droit éteints : chaque corps garde le sien")
 	Catalogue.forcer_systeme(ToucheFouiller.SYSTEME_TEXTES, true)
 	for c: Variant in corps:

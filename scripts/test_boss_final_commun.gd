@@ -87,11 +87,11 @@ func _soigner() -> void:
 
 
 func _punitions() -> void:
-	print("\n-- Étourdi : des étoiles, et des mots seulement hors du combat final --")
+	print("\n-- Étourdi : une jauge, et un mot seulement hors du combat final --")
 	Etourdissement.appliquer(_joueur, 1.0)
 	var etat := _joueur.get_node("Etourdissement")
-	_verifier(etat._calque.visible and etat._texte.text.begins_with("Étourdi") and etat._etoiles.scale.x == 1.0,
-		"ailleurs, rien ne change : « %s »" % etat._texte.text)
+	_verifier(etat._calque.visible and etat._texte.visible and etat._texte.text.begins_with("Étourdi") and etat.se_voit(),
+		"ailleurs : « %s »" % etat._texte.text)
 	await _secondes(1.2)
 
 	print("\n-- Les punitions --")
@@ -120,8 +120,8 @@ func _punitions() -> void:
 		"2,5 s plus tard, une erreur coûte de nouveau ; esprit pas acquis : majeure")
 	_verifier(vie - _personnage.obtenir_pv() == ceili(vie * 0.25) and Etourdissement.est_etourdi(_joueur),
 		"25 % de la vie, et on ne peut plus agir")
-	_verifier(not etat._calque.visible and etat._etoiles.visible and etat._etoiles.scale.x > 1.5,
-		"rien d'écrit : de grandes étoiles autour de la tête")
+	_verifier(etat._calque.visible and not etat._texte.visible and etat._jauge.value > 0.9 and etat.se_voit(),
+		"rien d'écrit : il titube, et la jauge dit le temps qui reste")
 	await _secondes(4.8)
 	_verifier(punitions.en_cours(_joueur) and Etourdissement.est_etourdi(_joueur), "encore puni à 4,8 s")
 	await _secondes(0.4)

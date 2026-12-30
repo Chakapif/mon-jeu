@@ -5,6 +5,7 @@ extends FournisseurDonneesPersonnage
 ## Remplace le bouchon (données factices) : les panneaux Profil, Sac et
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
@@ -12,6 +13,7 @@ const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Enchantements := preload("res://scripts/enchantements.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -149,9 +151,13 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 			continue
 		var objet := Catalogue.obtenir_objet(pile["cle"])
 		var case := _apparence(pile["cle"])
-		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
-			"protege": _joueur.inventaire.est_protege(pile["cle"]),
-			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
+		var protege: bool = _joueur.inventaire.est_protege(pile["cle"])
+		var lignes := _effets(objet) + [consigne]
+		if consigne == "":
+			lignes = [_detail(objet)] if _detail(objet) != "" else []
+			if Catalogue.systeme_actif("tout_vendre"):
+				lignes.append("Maj + clic droit : " + ("ne plus protéger" if protege else "protéger de la vente"))
+		case.merge({"quantite": pile["quantite"], "cle": pile["cle"], "protege": protege, "detail": "\n".join(lignes)})
 		if Caracteristiques.actif():
 			var compare: Dictionary = _joueur.comparer(pile["cle"])
 			if not compare.is_empty():
@@ -229,8 +235,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			})
 	return emplacements
 
-## Pose un sort de la barre dans une autre case ; les deux s'échangent. Renvoie
-## true si la barre a changé.
+## Pose un sort connu dans une case : voir CarnetSorts.deplacer_dans_barre().
 func deplacer_sort(case: int, id_sort: String) -> bool:
 	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
@@ -254,13 +259,21 @@ func _detail_du_sort(id: String) -> String:
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)
 				* _joueur.personnage.effets.facteur("degats"))])
 		elif capacite.has(champ[0]):
-			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_portes(
-				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats(),
-				_joueur.personnage.caracteristique_de(capacite))])
+			var degats: int = _joueur.degats_du_sort(
+				int(capacite[champ[0]]), capacite, _joueur.personnage.bonus_de_degats())
+			lignes.append("%s : %s" % [champ[1], _en_part_de_l_attaque(degats, int(capacite.get("nombre", 1)))])
 	if Styles.actif():
 		lignes.append_array(_prix_du_sort(capacite))
 	return "\n".join(lignes)
 
+
+# « 300 % de ton attaque, soit 4350 » : un coup, et combien il y en a (un éventail, un
+# tourbillon). Sans les sorts en pourcentage, les dégâts seuls.
+func _en_part_de_l_attaque(degats: int, coups: int) -> String:
+	var attaque: int = _joueur.attaque_automatique()
+	if not ForceDesSorts.actif() or attaque <= 0:
+		return str(degats)
+	return "%d %% de ton attaque, soit %d%s" % [roundi(100.0 * degats / attaque), degats, " × %d" % coups if coups > 1 else ""]
 
 func _prix_du_sort(capacite: Dictionary) -> Array:
 	if capacite.get("ultime", false):
@@ -300,6 +313,9 @@ func _effets(objet: Dictionary) -> Array:
 			var points: float = siennes[fiche["id"]]
 			lignes.append("%s +%s" % [fiche["nom"], Caracteristiques.en_texte(fiche, points if not fiche.has("maximum") \
 				else Caracteristiques.en_part(points, _joueur.personnage.obtenir_niveau()))])
+	var enchantement := Enchantements.nom_sur(str(objet.get("id", "")))
+	if enchantement != "":
+		lignes.append("Enchantement : " + enchantement)
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])

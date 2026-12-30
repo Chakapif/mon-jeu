@@ -4,7 +4,8 @@ extends Node3D
 ## =============================================================================
 ## Mécanisme commun (système "gardiens_iles"), ajouté par iles_volantes.gd.
 ## Chaque pont qui part d'une île est fermé par la foudre. Au premier pas sur
-## l'île, le sorcier ouvre un portail, en fait sortir un monstre tiré au hasard
+## l'île (dès le pont qui y mène, avec le système "gardiens_des_le_pont"), le sorcier
+## ouvre un portail, en fait sortir un monstre tiré au hasard
 ## et s'en va ; la mort du monstre ferme le portail et ouvre le pont. L'île du
 ## sommet, sans pont qui en parte, reste libre.
 ## Tout se referme à la mort du joueur et quand il se repose après un vol.
@@ -13,10 +14,15 @@ extends Node3D
 
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
+const Chemins := preload("res://scripts/chemins_des_iles.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const Realistes := preload("res://scripts/gardiens_realistes.gd")
+const Apparition := preload("res://scripts/apparition_gardien.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
+const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
 const CHEMIN := "res://scripts/bdd/data/gardiens_iles.json"
 
@@ -28,9 +34,11 @@ var gagnees := {}          ## île -> vrai
 var ile := -1              ## l'île du combat en cours
 var gardien: Node3D
 var dernier := ""          ## le monstre tiré la dernière fois
+var tirage := {}           ## île (en texte) -> son monstre, pour toute la partie ; {} : au hasard
 var en_garde := true       ## faux : plus de monstre, plus de barrière
 var renfort_vie := 1.0     ## multiplie la vie des prochains monstres
 var force := 1.0           ## et leurs dégâts
+var chemins: Chemins       ## leur carte des chemins ; null : ils vont tout droit
 
 var _iles: Node3D
 var _portail: Portail
@@ -43,8 +51,8 @@ var _a_vole := false
 ## Des témoins minuscules : les matières des monstres se préparent au chargement.
 static func temoins(parent: Node3D) -> void:
 	var lus: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
-	for id: String in lus["monstres"]:
-		var chemin: String = Catalogue.obtenir_pnj(id)["modele"]
+	for id: String in Realistes.monstres(lus["monstres"]):
+		var chemin: String = Realistes.fiche(id)["modele"]
 		_modeles[chemin] = load(chemin)
 		var modele: Node3D = _modeles[chemin].instantiate()
 		modele.scale = Vector3.ONE * 0.001
@@ -59,12 +67,21 @@ func _ready() -> void:
 		var parts: Dictionary = Styles.reglages()["gardiens_degats_part"]
 		for id: String in parts:
 			reglages["monstres"][id]["degats_part"] = parts[id]
+	var coups := Realistes.parts_des_coups()
+	for id: String in coups:
+		reglages["monstres"][id]["degats_part"] = coups[id]
+		reglages["monstres"][id]["coup_max_part"] = Realistes.coup_max()
+	reglages["monstres"] = Realistes.monstres(reglages["monstres"])
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons
+	if Catalogue.systeme_actif("chemins_des_iles"):
+		chemins = Chemins.new(_iles)
+		add_child(chemins)
 	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier
 	for t in range(premier, _iles.trajets.size()):
 		var rang := t - premier
 		_barrer(ponts[rang].x if not ponts.is_empty() else rang, _iles.trajets[t])
+	tirage = Realistes.tirage_de_la_partie(barrieres.keys(), get_node("/root/Sauvegarde"), get_node("/root/Debug"))
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv)
 
 
@@ -77,6 +94,7 @@ func _barrer(depart: int, trajet: Array) -> void:
 	# Le mur invisible déborde : on ne le contourne pas en sautant depuis le bord.
 	barriere.largeur_mur = 2.0 * _iles.positions[depart].w + 4.0
 	barriere.hauteur = 14.0
+	barriere.entre_piliers = true
 	barriere.sons_fermeture = [] as Array[String]
 	barriere.position = trajet[1] + sens * 0.5
 	barriere.rotation.y = atan2(-sens.x, -sens.z)
@@ -133,9 +151,33 @@ func _physics_process(delta: float) -> void:
 				and Vector2(ecart.x, ecart.z).length() < _iles.positions[i].w - 0.5:
 			commencer(i, joueur.global_position)
 			return
+	var au_bout := ile_au_bout(joueur.global_position)
+	if au_bout >= 0:
+		get_node("/root/Debug").noter("gardiens", "île %d : le portail s'ouvre, le joueur arrive par le pont" % au_bout)
+		commencer(au_bout, joueur.global_position)
 
 
-## Ouvre le portail sur l'île "i", à l'opposé du joueur.
+## L'île à gagner au bout du pont (ou de l'escalier) où marche le joueur ; -1 : aucune.
+## Son monstre est ainsi sorti quand il arrive.
+func ile_au_bout(joueur: Vector3) -> int:
+	if not Catalogue.systeme_actif("gardiens_des_le_pont"):
+		return -1
+	var ici := _iles.to_local(joueur)
+	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier
+	for t: int in _iles.trajets.size():
+		var rang := t - premier
+		var pont: Vector2i = Vector2i(-1, _iles.ile_escalier) if rang < 0 \
+				else (Vector2i(rang, rang + 1) if _iles.liaisons.is_empty() else _iles.liaisons[rang])
+		if not barrieres.has(pont.y) or gagnees.has(pont.y) or (pont.x >= 0 and not gagnees.has(pont.x)):
+			continue
+		var pres := Geometry3D.get_closest_point_to_segment(ici, _iles.trajets[t][1], _iles.trajets[t][2])
+		if absf(ici.y - pres.y) < 1.5 and Vector2(ici.x - pres.x, ici.z - pres.z).length() <= _iles.LARGEUR * 0.5 + 0.5:
+			return pont.y
+	return -1
+
+
+## Ouvre le portail sur l'île "i" : à l'opposé du joueur, ou là où apparition_gardien.gd
+## le dit (carte d'essai).
 func commencer(i: int, joueur: Vector3) -> void:
 	ile = i
 	_temps = 0.0
@@ -143,11 +185,16 @@ func commencer(i: int, joueur: Vector3) -> void:
 	var centre: Vector3 = _iles.to_global(_iles.centre(i))
 	var loin := (centre - joueur) * Vector3(1, 0, 1)
 	loin = loin.normalized() if loin.length() > 0.5 else Vector3.RIGHT
-	_portail = Portail.new()
+	var place := centre + loin * (float(_iles.positions[i].w) - 2.0)
+	var choisie := Apparition.chercher(_iles, i, joueur)
+	if choisie != Vector3.INF:
+		place = choisie
+		loin = ((place - centre) * Vector3(1, 0, 1)).normalized()
+	_portail = PortailCrocs.nouveau("vide")
 	_portail.largeur = 3.5
 	_portail.hauteur = 4.5
 	add_child(_portail)
-	_portail.global_position = centre + loin * (float(_iles.positions[i].w) - 2.0)
+	_portail.global_position = place
 	_portail.rotation.y = atan2(-loin.x, -loin.z)
 	_portail.ouvrir()
 
@@ -161,7 +208,7 @@ func _faire_arriver(delta: float) -> void:
 	var vers_centre: Vector3 = _portail.global_basis.z
 	if _etape == 0 and part >= 0.15:
 		_etape = 1
-		_sorcier = Sorcier.new()
+		_sorcier = Sorcier.creer("iles")
 		_sorcier.taille = 2.8
 		add_child(_sorcier)
 		_sorcier.global_position = _portail.global_position + vers_centre \
@@ -181,22 +228,27 @@ func _faire_arriver(delta: float) -> void:
 		gardien.actif = true
 
 
-## Un monstre au hasard, jamais deux fois de suite le même.
+## Le monstre de cette île dans le tirage de la partie. Sans tirage, un monstre au
+## hasard, jamais deux fois de suite le même.
 func tirer() -> String:
 	var choix: Array = reglages["monstres"].keys()
-	choix.erase(dernier)
-	dernier = choix.pick_random()
+	if choix.size() > 1:
+		choix.erase(dernier)
+	var prevu: String = tirage.get(str(ile), "")
+	dernier = prevu if reglages["monstres"].has(prevu) else choix.pick_random()
 	return dernier
 
 
 func _faire_sortir(id: String, lieu: Vector3) -> void:
 	var noeud: Node3D = (load(SCENE_ENNEMI) as PackedScene).instantiate()
-	noeud.set_script(load(CHEMIN_GARDIEN))
+	noeud.set_script(load(CHEMIN_GARDIEN if Realistes.entree(id).is_empty() else CHEMIN_REALISTE))
 	noeud.id_pnj = id
 	noeud.reglage = reglages["monstres"][id]
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]
+	noeud.chemins = chemins
+	noeud.sol_ile = Color(str(reglages["sol"]))
 	noeud.gains = reglages["butin"]
 	noeud.duree_corps = reglages["duree_cadavre_s"]
 	noeud.position = to_local(lieu)

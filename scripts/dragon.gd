@@ -82,6 +82,8 @@ func _ready() -> void:
 	set_process(false)
 	# Le joueur et le décor doivent être en place avant d'être cherchés.
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return  # la carte s'est refermée aussitôt
 	_joueur = get_tree().get_first_node_in_group(GROUPE_JOUEUR) as Node3D
 	if _joueur == null:
 		push_error("dragon.gd : aucun nœud dans le groupe « %s », le dragon reste au sol."
@@ -244,9 +246,12 @@ func relever_obstacles() -> void:
 				_noter(boite)
 				continue
 			# Grand maillage (le relief) : sommet par sommet.
+			var vers_monde: Transform3D = forme.global_transform
 			for s in forme.mesh.get_surface_count():
 				for v: Vector3 in forme.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
-					_noter(AABB(forme.global_transform * v, Vector3.ZERO))
+					var ici := vers_monde * v
+					var place := _indice(ici.x) * _cote + _indice(ici.z)
+					_sommets[place] = maxf(_sommets[place], ici.y)
 
 
 # Faux pour ce dragon, les personnages, l'interface et ce qui bouge.

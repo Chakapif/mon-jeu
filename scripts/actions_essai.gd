@@ -9,8 +9,11 @@ extends RefCounted
 ## (data/systemes.json), éteint sur la carte de jeu : elles y refusent tout.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Montrer := preload("res://scripts/montrer.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -19,6 +22,7 @@ const PRES := 60.0        # m : les ennemis que donne « etat »
 const MONTRES := 12       # au plus
 const ECART := 2.0        # m entre deux ennemis appelés ensemble
 const BORD := 245.0       # m du centre de la carte
+const NULLE_PART := 99999.0  # x, z ou angle pas donnés
 const LECTURE := {"lecture": true}  # voir commandes_terminal.gd
 const HORS_PARTIE := {"hors_partie": true}
 
@@ -33,6 +37,10 @@ static func declarer(arbre: SceneTree) -> void:
 	_ajouter(arbre, "etat", "où en est la partie : héros, sac, équipement, quêtes, ennemis proches, cible",
 		_etat, {}, LECTURE)
 	_ajouter(arbre, "reglages", "les systèmes et les réglages du panneau F1, allumés ou non", _reglages, {}, LECTURE)
+	_ajouter(arbre, "fenetre", "petites fenêtres de l'écran : ajouter, enlever, deplacer, liste", _fenetre, {
+		"faire": texte.call("ajouter, enlever, deplacer ou liste", "liste"),
+		"suite": _regle("texte", "un contenu de la liste puis une place : « degats sous la minimap » ; une note : « note droite : le texte » ; pour enlever : un contenu, un numéro ou « tout »",
+			{"reste": true}, "")}, HORS_PARTIE)
 	_ajouter(arbre, "objet_donner", "met un objet dans le sac", _objet_donner, {
 		"objet": texte.call("identifiant dans objets.json, par exemple epee ou potion_vie"),
 		"quantite": entier.call("combien", 1, 200, 1),
@@ -53,34 +61,72 @@ static func declarer(arbre: SceneTree) -> void:
 		"mana": entier.call("-1 : inchangée", -1, 1000000, -1),
 		"pieces": entier.call("toute la bourse, en cuivre (10000 = 1 pièce d'or) ; -1 : inchangée", -1, 1000000000, -1),
 		"reputation": entier.call("palier ; -1 : inchangé", -1, 1000, -1)})
+	_ajouter(arbre, "sort_ranger", "met un sort déjà appris dans une case de la barre, comme « /barre 6 boule de feu »",
+		func(a: SceneTree, recus: Dictionary) -> Dictionary: return RangementSorts.ranger(_joueur(a), recus["case"], recus["sort"]), {
+		"case": entier.call("le numéro de la case, à partir de 1", 1, 9),
+		"sort": texte.call("le nom du sort, ou son identifiant dans capacites.json")})
+	_ajouter(arbre, "talents_lire", "les points de talent libres, et chaque talent : rang, effet, sort appris, et pourquoi il ne peut pas recevoir de point",
+		func(a: SceneTree, _recus: Dictionary) -> Dictionary: return RangementSorts.lire_les_talents(_joueur(a)), {}, LECTURE)
+	_ajouter(arbre, "talent_mettre", "dépense UN point de talent du joueur dans ce talent. Seulement si le joueur a nommé lui-même "
+		+ "ce talent, ou dit clairement qu'il veut qu'on dépense ses points : sinon, ne pas l'appeler, le lui demander. "
+		+ "« /barre annuler » rend le point",
+		func(a: SceneTree, recus: Dictionary) -> Dictionary: return RangementSorts.mettre_un_point(_joueur(a), recus["talent"]), {
+		"talent": texte.call("le nom du talent, ou son identifiant dans talents.json")})
 	_ajouter(arbre, "teleporter", "pose le héros sur le sol, à un lieu connu ou à un point", _teleporter, {
 		"lieu": texte.call("identifiant dans lieux.json ; vide : x et z", ""),
 		"x": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0),
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0)})
+	_ajouter(arbre, "monde", "emmène le héros dans un autre monde ; sans nom, l'en ramène", _monde, {
+		"nom": texte.call("identifiant dans mondes.json, par exemple gnipa ; vide : retour", "")})
 	_ajouter(arbre, "ennemis_appeler", "fait apparaître des ennemis devant le héros ; ils ne reviennent pas",
 		_ennemis_appeler, {"pnj": texte.call("identifiant dans pnjs.json, par exemple squelette_guerrier"),
 		"nombre": entier.call("combien", 1, 10, 1)})
 	_ajouter(arbre, "ennemis_retirer", "enlève sans butin les ennemis appelés par ces outils (pour les autres : kill)",
 		_ennemis_retirer)
+	_ajouter(arbre, "poser", "pose un décor sur la carte, gardé d'une partie à l'autre", _poser, {
+		"modele": texte.call("nom dans maquette.json : maison"),
+		"x": _regle("nombre", "en mètres ; sans x ni z : là où le joueur regarde", {"min": -BORD, "max": BORD}, NULLE_PART),
+		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, NULLE_PART),
+		"angle": _regle("nombre", "en degrés, au quart de tour ; sans : la porte vers le joueur", {"min": -360, "max": 360}, NULLE_PART)})
+	for nom in ["poser_retirer", "retirer"]:  # la même : l'une pour la porte, l'autre pour le chat
+		_ajouter(arbre, nom, "retire ce qui a été posé par /poser : celui qu'on regarde, sinon le dernier", _poser_retirer, {
+			"quoi": texte.call("vide, un numéro, ou « tout »", "")}, {"chat": false} if nom == "poser_retirer" else {})
 	_ajouter(arbre, "reglage", "coche ou décoche un réglage du panneau F1 ; la carte se recharge", _reglage, {
 		"cle": texte.call("la clé, telle que « reglages » la donne"),
 		"essai": _regle("booleen", "oui : valeur de la carte d'essai ; non : valeur de la carte de jeu")})
 	_ajouter(arbre, "essais_lire", "la liste « à tester » du joueur : ce qui est coché, quand et comment",
 		_liste.bind(func(liste: Node, _recus: Dictionary) -> Dictionary: return liste.lire()), {}, LECTURE)
 	_ajouter(arbre, "essai_ajouter", "ajoute une ligne à la liste « à tester », ou remplace celle du même id",
-		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.ajouter(recus)), {
+		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary:
+			for cle in ["commande", "lieu"]:
+				if recus[cle] == "":
+					recus.erase(cle)
+			return liste.ajouter(recus)), {
 		"texte": texte.call("ce que le joueur doit essayer ; facultatif avec une fiche", ""),
 		"fiche": texte.call("l'identifiant d'une fiche d'essai (scripts/bdd/data/fiches_essais/)", ""),
 		"id": texte.call("pour retrouver la ligne ensuite", ""),
-		"trace": texte.call("expression régulière cherchée dans « [categorie] message » du journal de partie", "")},
+		"trace": texte.call("expression régulière cherchée dans « [categorie] message » du journal de partie", ""),
+		"commande": texte.call("ce que lance le bouton « Y aller », par exemple /dragons 1 ; une commande déclarée du jeu", ""),
+		"lieu": texte.call("où le bouton pose le héros d'abord : « x y z » en mètres", "")},
 		HORS_PARTIE)
 	_ajouter(arbre, "essai_cocher", "coche ou décoche une ligne de la liste « à tester »",
 		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.cocher(recus["id"], recus["coche"])), {
 		"id": texte.call("telle que « essais_lire » le donne"),
 		"coche": _regle("booleen", "oui ou non", {}, true)}, HORS_PARTIE)
+	_ajouter(arbre, "montrer", "pose devant toi un modèle du jeu, pour le regarder (rien : l'enlève ; seule : la liste)", _montrer_un_modele, {
+		"modele": texte.call("un nom de la liste, par exemple cethiel ; rien : enlève tout ; vide : la liste", ""),
+		"avec": texte.call("un deuxième, à côté", ""), "avec2": texte.call("un troisième", ""), "avec3": texte.call("un quatrième", ""),
+		"geste": texte.call("repos, marche, vol, souffle, attaque, mort : ce qu'il sait faire", "")}, HORS_PARTIE)
 	_ajouter(arbre, "essai_retirer", "enlève une ligne de la liste « à tester »",
 		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.retirer(recus["id"])), {
 		"id": texte.call("telle que « essais_lire » le donne")}, HORS_PARTIE)
+
+
+static func _montrer_un_modele(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var noms := ["modele", "avec", "avec2", "avec3"].map(func(cle: String) -> String: return recus[cle]).filter(
+		func(nom: String) -> bool: return nom.strip_edges() != "")
+	var fait := Montrer.commande(_corps(arbre), noms, recus["geste"].to_lower())
+	return Commandes.reponse(fait["ok"], fait["texte"])
 
 
 static func _regle(type: String, description: String, bornes := {}, defaut = null) -> Dictionary:
@@ -380,6 +426,41 @@ static func _teleporter(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	return _oui("Héros déplacé : %s" % nom, {"position": _lieu(_corps(arbre))})
 
 
+static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var corps := _corps(arbre)
+	var passage := PassageMonde.de(corps)
+	if recus["nom"] == "":
+		return _oui("Retour sur la carte") if passage.revenir(corps) else _non("Le héros est déjà sur la carte")
+	var mondes := PassageMonde.mondes().keys().filter(func(nom: String) -> bool: return not nom.begins_with("_"))
+	if not recus["nom"] in mondes:
+		return _inconnu("Monde", recus["nom"], mondes)
+	var refus: String = passage._refus(corps, PassageMonde.mondes()[recus["nom"]])
+	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"]) \
+		else _non("Impossible maintenant : %s" % refus)
+
+
+# --- Le décor --------------------------------------------------------------------
+
+static func _poser(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null:
+		return _non("On ne pose rien sur cette carte")
+	if (recus["x"] == NULLE_PART) != (recus["z"] == NULLE_PART):
+		return _non("Il faut x et z, ou aucun des deux")
+	var point: Vector3 = maquette.vise()["point"] if recus["x"] == NULLE_PART else Vector3(recus["x"], 0.0, recus["z"])
+	var angle: float = maquette.angle_vers_le_joueur(point) if recus["angle"] == NULLE_PART else recus["angle"]
+	var fait: Dictionary = maquette.poser(recus["modele"], point, angle, "une commande")
+	return Commandes.reponse(fait["ok"], fait["texte"], {"numero": fait["id"], "posees": maquette.posees})
+
+
+static func _poser_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null:
+		return _non("On ne pose rien sur cette carte")
+	var fait: Dictionary = maquette.retirer(recus["quoi"], maquette.vise()["corps"], "une commande")
+	return Commandes.reponse(fait["ok"], fait["texte"], {"posees": maquette.posees})
+
+
 # --- Les ennemis -------------------------------------------------------------------
 
 static func _ennemis_appeler(arbre: SceneTree, recus: Dictionary) -> Dictionary:
@@ -429,3 +510,13 @@ static func _liste(arbre: SceneTree, recus: Dictionary, faire: Callable) -> Dict
 	if liste == null or not liste.has_method("lire"):
 		return _non("Pas de liste « à tester » sur cette carte")
 	return faire.call(liste, recus)
+
+
+# --- Les petites fenêtres ----------------------------------------------------------------
+
+static func _fenetre(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var petites := arbre.get_first_node_in_group("petites_fenetres")
+	if petites == null:
+		return _non("Pas de petites fenêtres sur cette carte")
+	var fait: Dictionary = petites.commander(recus["faire"], recus["suite"])
+	return Commandes.reponse(fait["ok"], fait["texte"], {"fenetres": petites.fenetres})

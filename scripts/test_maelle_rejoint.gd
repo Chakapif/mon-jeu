@@ -124,7 +124,7 @@ func _elle_rejoint() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _loin() < 3.0, 12.0), "arrivée à %.1f m du joueur" % _loin())
 	await _attendre(1.0)
 	_verifier(_loin() > 2.0 and _loin() < 3.0 and _maelle.velocity.length() < 0.5
-		and _maelle.lecteur.current_animation == "pnj/Idle_A", "arrêtée à %.1f m, au repos" % _loin())
+		and _maelle.lecteur.current_animation == "pnj/" + _maelle.donnees["animations"]["repos"], "arrêtée à %.1f m, au repos" % _loin())
 	var devant: Vector3 = _maelle.modele_racine.global_basis.z
 	_verifier(devant.dot((_joueur.global_position - _maelle.global_position).normalized()) > 0.9, "tournée vers lui")
 	_verifier(_maelle.get_node("Marque").text == "?" and _maelle.is_in_group("pnj_amicaux")
@@ -249,7 +249,7 @@ func _elle_rentre() -> void:
 func _rentree() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE, 25.0)
 		and _ecart(_maelle.global_position, _place) < 0.1, "revenue à sa place")
-	_verifier(_maelle.collision_layer != 0 and _maelle.lecteur.current_animation == "pnj/Idle_A",
+	_verifier(_maelle.collision_layer != 0 and _maelle.lecteur.current_animation == "pnj/" + _maelle.donnees["animations"]["repos"],
 		"elle y reprend corps et son repos")
 
 

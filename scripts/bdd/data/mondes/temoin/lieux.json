@@ -1,0 +1,8 @@
+[
+	{ "id": "arrivee", "nom": "Arrivée", "genre": "depart", "x": 0, "z": 46, "cap_deg": 180, "rayon_m": 6 },
+	{ "id": "chateau", "nom": "Un morceau de la carte d'essai", "genre": "groupe", "ancre": [90, 0], "x": 30, "z": -20, "y": 2, "rayon_m": 12 },
+	{ "id": "rocher", "nom": "Rocher", "genre": "repere", "x": -30, "z": -30, "cap_deg": 90, "rayon_m": 5, "modele": "res://assets/kaykit/forest/Assets/gltf/Rock_1_N_Color1.gltf", "echelle": 2.0, "collision": "maillage" },
+	{ "id": "portail", "nom": "Portail", "genre": "portail", "x": -30, "z": -24, "vers": "gnipa" },
+	{ "id": "perche", "nom": "Repère en l'air", "genre": "lieu", "x": 0, "z": 0, "sol": "air", "y": 40 },
+	{ "id": "ferme", "nom": "Lieu éteint", "genre": "lieu", "x": 40, "z": 40, "rayon_m": 5, "systeme": "systeme_du_temoin" }
+]

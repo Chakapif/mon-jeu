@@ -7,6 +7,8 @@ extends CanvasLayer
 ## le jeu : niveaux, pièces, objets, squelettes, lieux, et l'interrupteur de
 ## chaque système et de chaque réglage qui diffère de la carte de jeu.
 ## Les lieux sont dans bdd/data/lieux.json.
+## Système « choix_allumes » : panneau ouvert, chaque choix montre la valeur réelle, même
+## changée ailleurs (menu Échap, /immortel).
 
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
@@ -15,16 +17,48 @@ const PIECES := 10000
 const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Immortel := preload("res://scripts/immortel.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
+const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
+const ReglagesImage := preload("res://scripts/reglages_image.gd")
+const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
+const ChoixAllume := preload("res://scripts/choix_allume.gd")
+const OngletLancer := preload("res://scripts/onglet_lancer.gd")
+const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"murs_cassables": "Murs qui se cassent", "heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
+	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
+	"gestes_lointains": "Gestes lointains moins souvent",
+	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
+	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
+	"heros_realiste": "Héros réaliste, à la cape de laine",
+	"armes_realistes": "Armes réalistes (sinon celles du chevalier)",
+	"loup_compagnon": "Un loup à sauver",
+	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
+	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
+	"geants_vague": "Vagues : un géant au hasard",
+	"ennemis_debout": "Ennemis debout : moins de calculs",
+	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
+	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
+	"gestes_realistes": "Gestes réalistes (sinon ceux de KayKit)",
+	"particules_hors_de_vue": "Feux hors de vue éteints",
+	"effets_prepares": "Effets préparés pendant le chargement",
+	"gobelin_voleur": "Gobelin voleur",
+	"mise_a_terre": "Bombe de choc, charge et flèche explosive : à terre (sinon : repoussés debout)",
+	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
+	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
+	"planeur": "Vrai planeur (sinon la voile rouge)",
+	"ton_fantome": "Ton fantôme",
+	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
+	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
+	"maison_attaquee": "Maison attaquée par les ennemis"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -36,6 +70,8 @@ var _fenetre: CenterContainer
 var _colonne: VBoxContainer
 var _reglages: VBoxContainer
 var _effacement_demande := false
+var _choix: ChoixAllume  # null : système « choix_allumes » éteint
+var _onglets: OngletsF1  # null : système « f1_lancer » éteint, une seule colonne
 
 @onready var _joueur: Node = get_node("/root/Joueur")
 
@@ -54,10 +90,18 @@ func _ready() -> void:
 	var defilement := ScrollContainer.new()
 	defilement.custom_minimum_size = Vector2(620, 520)
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cadre.add_child(defilement)
+	if Catalogue.systeme_actif(OngletLancer.SYSTEME):
+		process_mode = PROCESS_MODE_ALWAYS  # la recherche met le jeu en pause
+		_onglets = OngletsF1.new(self)
+		cadre.add_child(_onglets)
+	else:
+		cadre.add_child(defilement)
 	_colonne = VBoxContainer.new()
 	_colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	defilement.add_child(_colonne)
+	if Catalogue.systeme_actif(ChoixAllume.SYSTEME):
+		_choix = ChoixAllume.new(_colonne)
+	set_process(false)
 
 	var touches := Label.new()
 	touches.name = "Touches"
@@ -72,12 +116,28 @@ func _ready() -> void:
 	_bouton(perso, "Reputation", "+1 réputation", reputation)
 	_case(perso, "Invincible", "Invincible", invincible, _invincible)
 	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
+	if _choix != null:
+		_montrer_les_aides(perso)
 	_remettre_les_aides.call_deferred()
 	if Catalogue.systeme_actif("chiffres_degats"):
 		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
 		for nom: String in TAILLES_DES_CHIFFRES:
 			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
 				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
+		var au_depart := float(Catalogue.reglages_chiffres()["taille"])
+		_un_seul_choix(chiffres, func() -> String:
+			var taille := ChiffresDegats.taille_choisie if ChiffresDegats.taille_choisie > 0.0 else au_depart
+			return "Chiffres_%d" % roundi(taille * 100.0), "Chiffres_%d" % roundi(au_depart * 100.0))
+	if Catalogue.systeme_actif("combats_dynamiques"):
+		var secousse := _rangee("Secousse de l'écran quand un coup touche (tout de suite)")
+		for nom: String in FORCES_DE_SECOUSSE:
+			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
+				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
+		_un_seul_choix(secousse, func() -> String: return "Secousse_%d" % roundi(SecousseCamera.force_choisie * 100.0), "Secousse_100")
+	if Catalogue.systeme_actif("reglages_image"):
+		_reglages_image()
+	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
+		_colonne.add_child(AfficheFps.case())
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -92,18 +152,33 @@ func _ready() -> void:
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
+	if Catalogue.systeme_actif("loup_compagnon"):
+		_bouton(appels, "Appeler_loup", "Un loup à tes côtés", func() -> void:
+			get_tree().call_group("loup_de_la_carte", "essayer"))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
+	if Catalogue.systeme_actif("gobelin_voleur"):
+		_bouton(appels, "Appeler_gobelin_voleur", "Gobelin voleur", func() -> void:
+			get_tree().call_group("gobelin_voleur", "envoyer"))
+	if Catalogue.systeme_actif("ton_fantome"):
+		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
+			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 
 	_reglages = VBoxContainer.new()
+	_reglages.name = "Reglages_du_catalogue"
 	_colonne.add_child(_reglages)
 	_remplir_reglages()
 	var fin := _rangee("Recommencer")
 	_bouton(fin, "Zero", "Tout remettre à zéro", tout_effacer)
+	if _onglets != null:
+		_bouton(fin, "CommeLeJeu", "Réglages comme sur la carte de jeu", comme_le_jeu)
+		_bouton(fin, "CommeLEssai", "Réglages comme sur la carte d'essai", comme_l_essai)
+		_onglets.ranger(_colonne, _colonne.theme)
+		defilement.queue_free()
 	Commandes.ajouter("systeme", "liste les systèmes ; « nom oui » ou « nom non » en allume ou éteint un",
 		commande_systeme)
 	_dire_l_annonce()
@@ -141,8 +216,29 @@ func _case(parent: Control, nom: String, texte: String, action: Callable, cochee
 	return coche
 
 
+# [param depart] : le bouton de la valeur de départ, pour « Modifiés par moi » (onglets_f1.gd).
+func _un_seul_choix(rangee: Control, en_cours: Callable, depart := "") -> void:
+	rangee.set_meta("en_cours", en_cours)
+	rangee.set_meta("depart", depart)
+	if _choix != null:
+		_choix.un_seul(rangee, en_cours)
+
+
+# Trois aides, trois phrases : /immortel et « Invincible » ne font pas la même chose.
+func _montrer_les_aides(perso: Control) -> void:
+	var coche: CheckBox = perso.get_node("Invincible")
+	coche.text = "Invincible : les coups ne te font rien"
+	_choix.case(coche, func() -> bool: return _corps().get_node("StatsVitales").invincible)
+	if Catalogue.reglage("immortel_permis") > 0.0:
+		_choix.case(_case(perso, "Immortel", "Immortel : les coups comptent, ta vie s'arrête à 1 (/immortel)", immortel), _est_immortel)
+	_choix.case(perso.get_node("SansAttente"), func() -> bool: return _corps().get_node("CombatJoueur").sans_recharge)
+
+
 # Reconstruit à chaque changement : les cases disent l'état réel.
 func _remplir_reglages() -> void:
+	if _onglets != null:
+		_onglets.montrer(est_ouvert())
+		return
 	for enfant in _reglages.get_children():
 		_reglages.remove_child(enfant)
 		enfant.queue_free()
@@ -210,6 +306,20 @@ func _dire_l_annonce() -> void:
 	get_tree().create_timer(DUREE_ANNONCE).timeout.connect(label.queue_free)
 
 
+## Plusieurs choix, un seul rechargement. [param choix] : « systeme:nom » ou
+## « reglage:fichier:clé » -> allumé ou non.
+func appliquer_ensemble(choix: Dictionary) -> String:
+	var dits: PackedStringArray = []
+	for cle: String in choix:
+		if cle.begins_with("systeme:"):
+			Catalogue.forcer_systeme(cle.get_slice(":", 1), choix[cle])
+			dits.append("Système « %s » %s" % [cle.get_slice(":", 1), "allumé" if choix[cle] else "éteint"])
+		else:
+			Catalogue.ecarter(cle.get_slice(":", 1), cle.get_slice(":", 2), not choix[cle])
+			dits.append("Réglage « %s » : valeur de la carte %s" % [cle.get_slice(":", 2), "d'essai" if choix[cle] else "de jeu"])
+	return _appliquer(", ".join(dits))
+
+
 func appliquer_difference(actif: bool, fichier: String, cle: String) -> String:
 	Catalogue.ecarter(fichier, cle, not actif)
 	return _appliquer("Réglage « %s » : valeur de la carte %s" % [cle, "d'essai" if actif else "de jeu"])
@@ -245,6 +355,24 @@ func pieces() -> void:
 func taille_des_chiffres(taille: float) -> void:
 	ChiffresDegats.taille_choisie = taille
 	get_node("/root/Debug").noter("chiffres", "taille : %.1f, panneau F1" % taille)
+
+
+func force_de_secousse(force: float) -> void:
+	SecousseCamera.force_choisie = force
+	get_node("/root/Debug").noter("combat", "secousse de l'écran : x%.1f, panneau F1" % force)
+
+
+# Finesse du décor et rythme des images : reglages_image.gd.
+func _reglages_image() -> void:
+	for sorte: Array in [["finesses", "Finesse du décor dans une grande fenêtre (tout de suite)"],
+			["rythmes", "Rythme des images (tout de suite)"]]:
+		var rangee := _rangee(sorte[1])
+		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
+			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
+				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
+		_un_seul_choix(rangee, func() -> String:
+			var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
+			return "Image_" + image.choisi(sorte[0]) if image != null else "", "Image_" + ReglagesImage.listes["depart"][sorte[0]])
 
 
 func reputation() -> void:
@@ -287,6 +415,8 @@ func reprendre_la_maison() -> void:
 
 # Carte quittée pour de bon : la suivante commence sans ces deux aides.
 func _exit_tree() -> void:
+	if _choix != null:
+		_choix.oublier()
 	if not get_node("/root/Sauvegarde").rechargement:
 		_invincible = false
 		_sans_attente = false
@@ -299,11 +429,27 @@ func _remettre_les_aides() -> void:
 		invincible(true)
 	if _sans_attente:
 		sans_attente(true)
+	if Immortel.voulu and not Catalogue.systeme_actif("retour_sur"):  # sinon retour_sur.gd le remet
+		Immortel.voulu = false
+		_corps().get_node("Ciblage").message("/immortel s'est éteint : écris-le de nouveau", DUREE_ANNONCE)
 
 
 func invincible(actif: bool) -> void:
 	_invincible = actif
 	_corps().get_node("StatsVitales").invincible = actif
+
+
+func _est_immortel() -> bool:
+	return _corps().has_node(Immortel.NOM)
+
+
+## Le même réglage que /immortel.
+func immortel(actif: bool) -> void:
+	if actif == _est_immortel():
+		return
+	var dit := Immortel.executer(get_tree())
+	get_node("/root/Debug").noter("sécurité", dit + ", panneau F1")
+	_corps().get_node("Ciblage").message(dit, DUREE_ANNONCE)
 
 
 func sans_attente(actif: bool) -> void:
@@ -347,7 +493,7 @@ func aller_au_sommet() -> void:
 
 
 func tout_effacer() -> void:
-	var bouton: Button = _colonne.find_child("Zero", true, false)
+	var bouton: Button = find_child("Zero", true, false)
 	if not _effacement_demande:
 		_effacement_demande = true
 		bouton.text = "Vraiment tout effacer ? (cliquer encore)"
@@ -394,8 +540,20 @@ func est_ouvert() -> bool:
 	return _fenetre.visible
 
 
+func _process(_delta: float) -> void:
+	if _choix != null and _corps() != null:
+		_choix.relire()
+	if _onglets != null:
+		_onglets.relire()
+
+
 func basculer() -> void:
 	_fenetre.visible = not _fenetre.visible
+	if _onglets != null:
+		_onglets.montrer(_fenetre.visible)
+	set_process(_fenetre.visible and (_choix != null or _onglets != null))
+	if is_processing():
+		_process(0.0)
 	if _fenetre.visible:
 		add_to_group(GROUPE)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -405,6 +563,8 @@ func basculer() -> void:
 
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
+	if get_tree().paused and not est_ouvert():
+		return  # le menu, le chat
 	var f1 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F1
 	if f1 or (est_ouvert() and evenement.is_action_pressed("pause")):
 		basculer()

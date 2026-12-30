@@ -1,6 +1,7 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never, fog_disabled;
 // La lueur autour d'un passage : à peine visible de près, elle le signale de loin.
+// Sans brume : elle s'ajouterait sur tout le carré qui porte la lueur, bords compris.
 
 uniform vec3 teinte : source_color = vec3(0.7, 0.85, 1.0);
 uniform float force = 0.5;

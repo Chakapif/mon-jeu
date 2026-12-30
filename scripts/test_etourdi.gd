@@ -96,7 +96,7 @@ func _tester_etourdissement() -> void:
 	var depart := _joueur.global_position
 	_verifier(_lecteur.current_animation == "etourdi/Death_A",
 		"étourdi : il tombe (%s)" % _lecteur.current_animation)
-	_verifier(etat._etoiles.visible and etat._calque.visible, "étoiles et temps affichés")
+	_verifier(etat.se_voit() and etat._calque.visible, "son signe et le temps affichés")
 	var arbre := _joueur.get_node_or_null("ArbreAnimation") as AnimationTree
 	var images := 2
 	var releve_a := -1.0
@@ -120,7 +120,7 @@ func _tester_etourdissement() -> void:
 	await _images(3)
 	_verifier(not String(_lecteur.current_animation).begins_with("etourdi/"),
 		"à la fin, l'animation normale revient (%s)" % _lecteur.current_animation)
-	_verifier(not etat._etoiles.visible and not etat._calque.visible, "étoiles et temps disparus")
+	_verifier(not etat.se_voit() and not etat._calque.visible, "son signe et le temps disparus")
 	_verifier(await _avance() > 1.0, "il repart sans relâcher W")
 	_w(false)
 	await _images(5)

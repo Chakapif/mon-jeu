@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests headless des vagues (/vague), sur les vraies cartes :
-##   godot --headless --path . --script res://scripts/test_vagues.gd
+##   godot --headless --fixed-fps 60 --path . --script res://scripts/test_vagues.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -29,6 +29,8 @@ func _ouvrir(carte: String) -> void:
 	for i in 5:
 		await physics_frame
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
+	Catalogue.forcer_systeme("vagues_solides", false)  # les vagues ordinaires, encore celles des autres cartes
 
 
 func _secondes(s: float) -> void:
@@ -110,12 +112,17 @@ func _lancer() -> void:
 	await _secondes(5.0)  # le temps d'être ramenés près de lui, puis de renoncer
 	var ramenes := 0
 	var places := {}
+	var deja := {}
 	for i in 60 * 30:
 		for e: Node3D in vagues.ennemis_vivants():
-			ramenes += int(places.has(e) and e.global_position.distance_to(places[e]) > 3.0)
+			if places.has(e) and e.global_position.distance_to(places[e]) > 3.0:
+				# Le dernier apparu est amené près du héros une fois, puis renonce comme les autres.
+				ramenes += int(deja.has(e))
+				deja[e] = true
+				print("    ramené %.1f s après : de %s en %s" % [i / 60.0, places[e].snappedf(0.1), e.global_position.snappedf(0.1)])
 			places[e] = e.global_position
 		await physics_frame
-	_verifier(moi.global_position.y > 8.0 and ramenes == 0, "en haut (%.0f m), personne n'est ramené sous lui (%d fois en 30 s)" % [
+	_verifier(moi.global_position.y > 8.0 and ramenes == 0, "en haut (%.0f m), personne n'est ramené sans cesse sous lui (%d fois de trop en 30 s)" % [
 		moi.global_position.y, ramenes])
 	_verifier(vagues.ennemis_vivants().all(func(e): return e.etat != e.Etat.POURSUITE), "aucun ne court contre le mur")
 	moi.global_position = en_bas

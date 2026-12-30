@@ -1,0 +1,191 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "rochers_roulants",
+ "type": "object",
+ "properties": {
+  "_lisez_moi": {
+   "type": "string"
+  },
+  "rayon_m": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "portee_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "duree_geste_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "delai_coup_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_du_coup": {
+   "type": "number",
+   "minimum": 0
+  },
+  "part_de_l_elan": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_max": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "pesanteur": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "freinage": {
+   "type": "number",
+   "minimum": 0
+  },
+  "freinage_eau": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_min": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_pleine": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "part_de_l_ennemi": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_colosse": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_heros": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "recul_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "repit_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "perte_par_ennemi": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "vitesse_arbre": {
+   "type": "number",
+   "minimum": 0
+  },
+  "perte_par_arbre": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "vitesse_mur": {
+   "type": "number",
+   "minimum": 0
+  },
+  "choc_ms": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_arret": {
+   "type": "number",
+   "minimum": 0
+  },
+  "duree_max_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "niveau_eau": {
+   "type": "number"
+  },
+  "fond_m": {
+   "type": "number"
+  },
+  "sillon_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "retour_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "retour_loin_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "places": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nom": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "z": {
+      "type": "number"
+     },
+     "vers_x": {
+      "type": "number"
+     },
+     "vers_z": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "nom",
+     "x",
+     "z",
+     "vers_x",
+     "vers_z"
+    ]
+   }
+  }
+ },
+ "required": [
+  "rayon_m",
+  "portee_m",
+  "duree_geste_s",
+  "delai_coup_s",
+  "vitesse_du_coup",
+  "part_de_l_elan",
+  "vitesse_max",
+  "pesanteur",
+  "freinage",
+  "freinage_eau",
+  "vitesse_min",
+  "vitesse_pleine",
+  "part_de_l_ennemi",
+  "part_du_colosse",
+  "part_du_heros",
+  "recul_m",
+  "repit_s",
+  "perte_par_ennemi",
+  "vitesse_arbre",
+  "perte_par_arbre",
+  "vitesse_mur",
+  "choc_ms",
+  "vitesse_arret",
+  "duree_max_s",
+  "niveau_eau",
+  "fond_m",
+  "sillon_s",
+  "retour_s",
+  "retour_loin_m",
+  "places"
+ ]
+}

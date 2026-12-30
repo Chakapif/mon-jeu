@@ -1,0 +1,14 @@
+{
+	"id": "ennemis_debout",
+	"nom": "Ennemis debout : moins de calculs",
+	"description": "Pour gagner des images par seconde : un ennemi immobile ne cherche plus de murs ni de pentes à chaque pas de physique. Le sol sous ses pieds est regardé dix fois par seconde. Poussé, déplacé ou dès qu'il repart : tout de suite.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Rien ne doit se voir : se battre contre un groupe, le pousser, le faire tomber d'un mur. F1 l'éteint pour les ennemis qui apparaissent ensuite.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"ennemis_debout\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "ennemis_debout"
+}

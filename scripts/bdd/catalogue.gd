@@ -33,7 +33,8 @@ extends RefCounted
 ##   Catalogue.completer_pnj(entree) -> un PNJ avec toutes ses cles.
 ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
 ##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json ; ceux de
-##       data/systemes_reserves.json n'existent que sur les cartes citées).
+##       data/systemes_reserves.json n'existent que sur les cartes citées ; il réserve
+##       aussi les différences d'une fiche : « pnjs.infernal »).
 ##   Catalogue.reglage(nom) -> un nombre de data/reglages.json.
 ##
 ## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
@@ -47,6 +48,8 @@ extends RefCounted
 ## qui traîneraient jusque dans l'interface.
 
 const Validateur := preload("res://scripts/bdd/validateur.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
 const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
@@ -59,13 +62,17 @@ const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
 const CHEMIN_CARACTERISTIQUES := "res://scripts/bdd/data/caracteristiques.json"
+const CHEMIN_ENCHANTEMENTS := "res://scripts/bdd/data/enchantements.json"
 const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
+const CHEMIN_ROCHERS_ROULANTS := "res://scripts/bdd/data/rochers_roulants.json"
+const CHEMIN_PLONGEON := "res://scripts/bdd/data/plongeon.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
 const CHEMIN_PNJS_ESSAI := "res://scripts/bdd/data/pnjs_essai.json"  # entrées générées
 const ATTITUDES := ["hostile", "neutre", "amical"]
+const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
@@ -78,10 +85,15 @@ const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_COMBATS := "res://scripts/bdd/data/combats_dynamiques.json"
+const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
+const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
+const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
+const CHEMIN_HABITANTS := "res://scripts/bdd/data/apparences_habitants.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 const CHEMIN_CHIFFRES := "res://scripts/bdd/data/chiffres_degats.json"
@@ -103,10 +115,15 @@ static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
 static var _caracteristiques: Dictionary = {}
+static var _combats: Dictionary = {}
+static var _effets_heros: Dictionary = {}
+static var _enchantements: Dictionary = {}
 static var _controles: Dictionary = {}
 static var _adresse: Dictionary = {}
 static var _talents: Dictionary = {}
 static var _meteorites: Dictionary = {}
+static var _rochers_roulants: Dictionary = {}
+static var _plongeon: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -117,9 +134,12 @@ static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
 static var _renforts: Array = []
 static var _elephants: Dictionary = {}
+static var _geants: Dictionary = {}
+static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _chiffres: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
+static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
 static var _forces := {}   # système -> allumé ou non
@@ -142,6 +162,7 @@ static func _assurer_chargement() -> void:
 	_abimees = {}
 	_ids = {}
 	_a_verifier = []
+	_reserves = _lire_valeurs(CHEMIN_SYSTEMES_RESERVES, "systemes_reserves", [TYPE_ARRAY])
 	_objets = _charger_objets()
 	_objets_composes.clear()
 	_emplacements = _lire_json(CHEMIN_EMPLACEMENTS)
@@ -159,9 +180,14 @@ static func _assurer_chargement() -> void:
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_caracteristiques = _lire_reglages(CHEMIN_CARACTERISTIQUES, "caracteristiques")
+	_combats = _lire_reglages(CHEMIN_COMBATS, "combats_dynamiques")
+	_effets_heros = _lire_reglages(CHEMIN_EFFETS_HEROS, "effets_heros")
+	_enchantements = _lire_reglages(CHEMIN_ENCHANTEMENTS, "enchantements")
 	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_adresse = _lire_reglages(CHEMIN_ADRESSE, "coups_d_adresse")
 	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
+	_rochers_roulants = _lire_reglages(CHEMIN_ROCHERS_ROULANTS, "rochers_roulants")
+	_plongeon = _lire_reglages(CHEMIN_PLONGEON, "plongeon")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
 	_qualites = {}
@@ -170,19 +196,29 @@ static func _assurer_chargement() -> void:
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
+	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
+	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
 	_chiffres = _lire_reglages(CHEMIN_CHIFFRES, "chiffres_degats")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
+	if _systemes.get("objets_realistes", false):
+		ObjetsRealistes.habiller(_objets, _pnjs, _capacites)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
 	# longue-vue) n'en a pas.
 	if _systemes.get("outils_qualite", false) and not _qualites.is_empty():
 		for objet in _objets.values():
 			if objet["type"] == "outil" and objet["emplacement"] == "":
 				objet["rarete"] = _qualites.keys()[0]
+	if _systemes.get("armes_realistes", false):
+		for fiche: Dictionary in _objets.values() + _capacites.values():
+			if fiche.get("modele_realiste", "") != "":
+				fiche["modele"] = fiche["modele_realiste"]
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+	_habiller_les_habitants()
+	_changer_les_apparences()
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
@@ -252,7 +288,7 @@ static func _lister_une_couche(couche: String) -> Array:
 	for fichier in DirAccess.get_files_at(racine):
 		# Les places d'ennemis sont écrites par un outil : pas un réglage à cocher.
 		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
-				or fichier == CHEMIN_DEPLACEMENTS.get_file():
+				or fichier == CHEMIN_DEPLACEMENTS.get_file() or fichier in Monde.FICHIERS:
 			continue
 		var lu = JSON.parse_string(FileAccess.get_file_as_string(racine.path_join(fichier)))
 		if lu is Dictionary:
@@ -261,6 +297,10 @@ static func _lister_une_couche(couche: String) -> Array:
 					resultat.append({"fichier": fichier, "cle": cle})
 		elif lu is Array:
 			for difference in lu:
+				if not difference.has("id"):  # des places (Monde.fichier) : pas des réglages
+					continue
+				if _reservee_ailleurs(fichier.get_basename(), difference["id"], couche):
+					continue
 				for champ in difference:
 					if champ != "id" and not String(champ).begins_with("_"):
 						resultat.append({"fichier": fichier, "cle": "%s.%s" % [difference["id"], champ]})
@@ -286,19 +326,61 @@ static func lister_systemes() -> Array:
 	return _systemes.keys().filter(func(nom: String) -> bool: return not _systemes_d_ailleurs.has(nom))
 
 
+## Les cartes qui ont ce système à elles (« essai », « jeanzantest »...). Vide : pas réservé.
+static func cartes_du_systeme(nom: String) -> Array:
+	_assurer_chargement()
+	return _reserves.get(nom, []).map(func(carte: String) -> String: return carte.trim_suffix("?"))
+
+
 # La carte ouverte n'est pas citée : le système reste éteint, même hérité, même forcé.
+# Citée avec un « ? » : elle a le droit de l'allumer, mais dans son propre dossier. Ce
+# qu'allume la carte dont elle hérite ne compte pas.
 static func _eteindre_les_reserves() -> void:
 	_systemes_d_ailleurs = {}
-	# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
-	var carte := "jeu" if _surcouche == "" else _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
-	var reserves := _lire_valeurs(CHEMIN_SYSTEMES_RESERVES, "systemes_reserves", [TYPE_ARRAY])
-	for nom in reserves:
+	var noms := _noms_de_la_carte()
+	var reserves := _reserves
+	for nom: String in reserves:
+		if "." in nom:  # les différences d'une fiche : _reservee_ailleurs()
+			var table := nom.get_slice(".", 0)
+			if not _abimees.has(table) and not _ids.get(table, {}).has(nom.get_slice(".", 1)):
+				_noter("systemes_reserves", "systemes_reserves.json : fiche inconnue « %s »" % nom, false)
+			continue
 		if not _systemes.has(nom):
 			_noter("systemes_reserves", "systemes_reserves.json : système inconnu « %s »" % nom, false)
-		elif carte not in reserves[nom]:
+		elif not noms.any(func(carte: String) -> bool: return carte in reserves[nom] \
+				or (carte + "?" in reserves[nom] and _allume_elle_meme(nom))):
 			_systemes_d_ailleurs[nom] = true
 			_systemes[nom] = false
 			_forces.erase(nom)
+
+
+# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
+static func _derniere_couche() -> String:
+	return _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
+
+
+# Les noms sous lesquels la carte ouverte peut être citée. Un monde (« essai+mondes/x »)
+# a aussi les droits de la carte qu'il cite dans « comme ».
+static func _noms_de_la_carte() -> Array:
+	var carte := _derniere_couche()
+	if carte.begins_with(Monde.PREFIXE):
+		var monde := carte.trim_prefix(Monde.PREFIXE)
+		return [monde, Monde.comme(monde)]
+	return ["jeu" if carte == "" else carte]
+
+
+static func _allume_elle_meme(nom: String) -> bool:
+	var fichier := _chemin(CHEMIN_SYSTEMES).get_base_dir().path_join(_derniere_couche()).path_join(CHEMIN_SYSTEMES.get_file())
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(fichier)) if FileAccess.file_exists(fichier) else null
+	return lu is Dictionary and lu.get(nom) == true
+
+
+# « pnjs.infernal » réservé à la carte d'essai : une carte qui reprend ses réglages lit la
+# fiche commune. Ce qu'une carte écrit dans son propre dossier compte toujours.
+static func _reservee_ailleurs(table: String, id: String, couche: String) -> bool:
+	var nom := "%s.%s" % [table, id]
+	return _reserves.has(nom) and couche != _derniere_couche() \
+			and not _noms_de_la_carte().any(func(carte: String) -> bool: return carte in _reserves[nom])
 
 
 static func forcer_systeme(nom: String, actif: bool) -> void:
@@ -406,7 +488,7 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 	var par_id := {}
 	if typeof(differences) == TYPE_ARRAY:
 		for difference in differences:
-			if typeof(difference) == TYPE_DICTIONARY and difference.has("id"):
+			if typeof(difference) == TYPE_DICTIONARY and difference.has("id") and not _reservee_ailleurs(table, difference["id"], couche):
 				# Deux lignes pour le même objet s'ajoutent.
 				par_id.get_or_add(difference["id"], {}).merge(difference, true)
 	var resultat: Array = []
@@ -432,6 +514,8 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 ## "epee:rare:25:force" : il a en plus une tendance (caracteristiques.json). Le
 ## système « caracteristiques » allumé, la qualité donne alors des
 ## "caracteristiques" {id: points} et ne multiplie plus que l'armure et le prix.
+## "epee:rare:25:force:brulure" : il est enchanté (enchantements.gd). La tendance peut
+## alors manquer : "epee:commun:1::brulure".
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	if _objets.has(id):
@@ -441,13 +525,16 @@ static func obtenir_objet(id: String) -> Dictionary:
 	var morceaux := id.split(":")
 	if morceaux.size() == 2 and _objets.has(morceaux[0]) and _objets[morceaux[0]]["type"] == "outil":
 		return _outil_de_qualite(id, morceaux[0], morceaux[1])
-	if morceaux.size() not in [2, 3, 4] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
 		return {}
 	var niveau := morceaux[2].to_int() if morceaux.size() > 2 else 1
 	if morceaux.size() > 2 and (niveau < (2 if morceaux.size() == 3 else 1) or morceaux[2] != str(niveau)):
 		return {}
-	var tendance := morceaux[3] if morceaux.size() == 4 else ""
+	var tendance := morceaux[3] if morceaux.size() > 3 else ""
 	if tendance != "" and not _caracteristiques.get("tendances", {}).has(tendance) or morceaux.size() == 4 and tendance == "":
+		return {}
+	var enchantement := morceaux[4] if morceaux.size() == 5 else ""
+	if morceaux.size() == 5 and not enchantement_possible(_objets[morceaux[0]], enchantement):
 		return {}
 	var objet: Dictionary = _objets[morceaux[0]].duplicate()
 	var facteur := float(_raretes[morceaux[1]]["multiplicateur"])
@@ -456,12 +543,16 @@ static func obtenir_objet(id: String) -> Dictionary:
 	objet["niveau"] = niveau
 	objet["valeur"] = roundi(objet["valeur"] * facteur)
 	objet["tendance"] = tendance
+	objet["enchantement"] = enchantement
 	var en_points := systeme_actif("caracteristiques") and systeme_actif("regle_degats")
 	for champ in ["degats", "armure", "pv_max", "mana_max"]:
 		var qualite := 1.0 if en_points and champ != "armure" else facteur
 		objet[champ] = roundi(objet[champ] * qualite * facteur_de_niveau(niveau))
 	if en_points and tendance != "":
 		objet["caracteristiques"] = _points_de(objet)
+	if en_points and enchantement != "" and objet["emplacement"] != "arme":
+		var siennes: Dictionary = objet.get_or_add("caracteristiques", {})
+		siennes[enchantement] = siennes.get(enchantement, 0) + points_d_enchantement(objet)
 	if _objets_composes.size() >= COMPOSES_MAX:
 		_objets_composes.clear()
 	_objets_composes[id] = objet
@@ -477,6 +568,21 @@ static func _points_de(objet: Dictionary) -> Dictionary:
 	for i in mini(ids.size(), valeurs.size()):
 		points[ids[i]] = roundi(valeurs[i] * poids * facteur_de_niveau(objet["niveau"]))
 	return points
+
+
+## Une arme reçoit un pouvoir, le reste de l'équipement une des six caractéristiques.
+static func enchantement_possible(objet: Dictionary, enchantement: String) -> bool:
+	var emplacement := str(objet.get("emplacement", ""))
+	if emplacement == "" or objet["type"] == "outil":
+		return false
+	var permis: Array = _enchantements.get("pouvoirs", []) if emplacement == "arme" else _caracteristiques.get("liste", [])
+	return permis.any(func(un: Dictionary) -> bool: return un["id"] == enchantement)
+
+
+## Les points que donne un enchantement sur cette pièce (pas une arme).
+static func points_d_enchantement(objet: Dictionary) -> int:
+	return roundi(float(_enchantements["points"]) * float(_caracteristiques["poids"].get(objet["emplacement"], 0.0))
+		* facteur_de_niveau(objet["niveau"]))
 
 
 # "pioche:cuivre" (outils.gd). La première qualité n'a qu'une clé, "pioche". Un outil
@@ -531,17 +637,22 @@ static func lister_equipements() -> Array:
 
 
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
-## qui la "remplace" pour une arme à distance, sinon elle-même.
+## qui la "remplace" pour une arme à distance, sinon elle-même. Un tir se fait avec le
+## geste de l'arme : un arc ne se tient pas comme une arbalète.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	var capacite := obtenir_capacite(id)
 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
 			or not systeme_actif("armes_a_distance"):
 		return capacite
+	var tir := capacite if capacite.get("demande_arme", "") == "distance" else {}
 	for autre in lister_capacites():
 		if autre.get("remplace", "") == id:
-			var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
-			return autre if geste == "" else autre.merged({"animation": geste}, true)
-	return capacite
+			tir = autre
+			break
+	if tir.is_empty():
+		return capacite
+	var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
+	return tir if geste == "" else tir.merged({"animation": geste}, true)
 
 
 ## Les clips de tir propres à une arme : à charger avec ceux des capacités.
@@ -578,6 +689,24 @@ static func reglages_caracteristiques() -> Dictionary:
 	return _caracteristiques
 
 
+## Rythme et impact des combats (data/combats_dynamiques.json).
+static func reglages_combats() -> Dictionary:
+	_assurer_chargement()
+	return _combats
+
+
+## Ce qu'on voit des coups du héros (data/effets_heros.json).
+static func reglages_effets_heros() -> Dictionary:
+	_assurer_chargement()
+	return _effets_heros
+
+
+## Les enchantements (data/enchantements.json), voir enchantements.gd.
+static func reglages_enchantements() -> Dictionary:
+	_assurer_chargement()
+	return _enchantements
+
+
 static func reglages_controles() -> Dictionary:
 	_assurer_chargement()
 	return _controles
@@ -592,6 +721,16 @@ static func reglages_adresse() -> Dictionary:
 static func reglages_meteorites() -> Dictionary:
 	_assurer_chargement()
 	return _meteorites
+
+
+static func reglages_rochers_roulants() -> Dictionary:
+	_assurer_chargement()
+	return _rochers_roulants
+
+
+static func reglages_plongeon() -> Dictionary:
+	_assurer_chargement()
+	return _plongeon
 
 
 static func lister_objets() -> Array:
@@ -688,10 +827,15 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"essai": bool(p.get("essai", false)),
 		"marchand": bool(p.get("marchand", false)),
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
+		"enchanteur": bool(p.get("enchanteur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
+		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
+		"geste_porte": p.get("geste_porte", ""),  # geste en boucle pour franchir une porte
+		"feu": p.get("feu", {}),  # couleur du feu de son corps (infernal_feu.gd)
+		"voleur": p.get("voleur", {}),  # le sac sur son dos (signes_voleur.gd)
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
@@ -705,9 +849,14 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"recul": animations.get("recul", "Walking_Backwards"),
 			"mort": animations.get("mort", "Death_A"),
 		},
+		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
 		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
 		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
+		# Ses armes sont sculptées avec lui : on ne les accroche pas une seconde fois,
+		# mais "equipement" dit toujours ce qu'il peut laisser (butin.gd).
+		"armes_dans_le_modele": bool(p.get("armes_dans_le_modele", false)),
+		"fumee": float(p.get("fumee", 0.0)),  # fumée bleue des yeux (fumee_du_casque.gd), 0 : aucune
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
@@ -718,6 +867,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
 		# regle_degats.gd) ; 0 : sa vie est "points_de_vie".
 		"tient_s": float(p.get("tient_s", 0.0)),
+		"taille_m": float(p.get("taille_m", 0.0)),  # 0 : la taille de son modèle
+		"resiste_zone": float(p.get("resiste_zone", 0.0)),  # part d'une zone qu'il arrête
+		"poids_vague": int(p.get("poids_vague", 1)),  # petits remplacés (renforts_vague.gd)
+		"tirages_butin": int(p.get("tirages_butin", 1)),  # chances de laisser un objet
 		# {"feu": 0.5} : la moitié du feu ne passe pas (resistances.gd).
 		"resistances": p.get("resistances", {}),
 		"degats": int(p.get("degats", 0)),
@@ -843,6 +996,18 @@ static func reglages_murs() -> Dictionary:
 static func reglages_elephants() -> Dictionary:
 	_assurer_chargement()
 	return _elephants
+
+
+## Les géants qui viennent au hasard dans les vagues de cette carte (geants_vague.gd).
+static func reglages_geants() -> Dictionary:
+	_assurer_chargement()
+	return _geants
+
+
+## Quand vient le gobelin voleur, ce qu'il prend et où sont ses terriers (gobelin_voleur.gd).
+static func reglages_voleur() -> Dictionary:
+	_assurer_chargement()
+	return _voleur
 
 
 ## Les nombres au-dessus des ennemis touchés (chiffres_degats.gd).
@@ -1017,6 +1182,7 @@ static func _charger_objets() -> Dictionary:
 			"tags": o.tags,
 			"icone": o.get("icone", ""),
 			"modele": o.get("modele", ""),
+			"modele_realiste": o.get("modele_realiste", ""),  # le vrai modèle, là où un système le demande
 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
@@ -1062,6 +1228,36 @@ static func _charger_pnjs() -> Dictionary:
 	for p in _lire_json(CHEMIN_PNJS):
 		dict[p.id] = completer_pnj(p)
 	return dict
+
+
+## Système « habitants_realistes » : les mêmes habitants sous d'autres modèles.
+## Rôle, quêtes et boutique restent ceux de pnjs.json.
+static func _habiller_les_habitants() -> void:
+	if not _systemes.get("habitants_realistes", false):
+		return
+	var apparences := _lire_reglages(CHEMIN_HABITANTS, "apparences_habitants")
+	for id in apparences:
+		if not _pnjs.has(id):
+			continue  # « _lisez_moi »
+		_pnjs[id]["modele"] = apparences[id]["modele"]
+		_pnjs[id]["animations"].merge(apparences[id]["animations"], true)
+		_pnjs[id]["lueur"] = apparences[id].get("lueur", {})
+
+
+## Système « squelettes_realistes » : les mêmes ennemis sous d'autres modèles. Vie,
+## coups, vitesse et butin restent ceux de pnjs.json.
+static func _changer_les_apparences() -> void:
+	if not _systemes.get("squelettes_realistes", false):
+		return
+	var apparences := _lire_reglages(CHEMIN_APPARENCES, "apparences_ennemis")
+	for id in apparences:
+		if not _pnjs.has(id):
+			continue  # « _lisez_moi », ou un ennemi qui n'est pas encore dans le jeu
+		var apparence: Dictionary = apparences[id].duplicate()
+		var gestes: Dictionary = _pnjs[id]["animations"].duplicate()
+		gestes.merge(apparence.get("animations", {}), true)
+		apparence["animations"] = gestes
+		_pnjs[id].merge(apparence, true)
 
 
 static func _charger_dialogues() -> Dictionary:

@@ -12,10 +12,16 @@ extends Control
 ## Groupes lus : "ennemis" (est_vivant()) et "pnj_amicaux" (etat_quete(), qui
 ## renvoie "a_donner", "a_rendre" ou ""). Les deux méthodes sont facultatives.
 ## Un personnage peut avoir son icône (icone_carte(), un chemin d'image).
+## Un nœud du groupe "fantomes" est un crâne pâle.
+##
+## Avec le style « Fer et parchemin », le fond est la carte à l'encre
+## (carte_parchemin.gd) et les repères sont de cire et d'encre (marques_parchemin.gd).
 ## Sur la grande carte, les squelettes non chargés viennent en plus du nœud du
 ## groupe "postes_ennemis" : obtenir_postes() -> [{position, vivant, charge}].
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
+const Marques := preload("res://scripts/marques_parchemin.gd")
 const IMAGE := preload("res://assets/carte/carte_monde.png")
 const DEMI_MONDE := 250.0
 
@@ -24,8 +30,11 @@ const COULEUR_PNJ := Color(0.10, 1.00, 0.25)
 const COULEUR_JOUEUR := Color(1.00, 0.88, 0.15)
 const COULEUR_QUETE := Color(1.00, 0.85, 0.10)
 const COULEUR_BOSS_NEUTRE := Color(0.95, 0.90, 0.70)
+const COULEUR_FANTOME := Color(0.70, 0.82, 0.92)
 const COULEUR_SOMBRE := Color(0.05, 0.05, 0.06)
+const COULEUR_TERRE := Color(0.55, 0.40, 0.24)
 const COULEUR_HORS_MONDE := Color(0.08, 0.10, 0.12)
+const ICONE_SAC := "res://assets/icones/interface/sac.svg"
 const SYMBOLES_QUETE := {"a_donner": "!", "a_rendre": "?"}
 ## Côté de l'icône d'un personnage, en pixels ; son rond déborde un peu.
 const COTE_ICONE := 15.0
@@ -83,8 +92,8 @@ func monde_vers_ecran(monde: Vector2) -> Vector2:
 	return (monde - zone.position) * size / zone.size
 
 
-static func monde_vers_image(monde: Vector2) -> Vector2:
-	return (monde + Vector2.ONE * DEMI_MONDE) * IMAGE.get_width() / (2.0 * DEMI_MONDE)
+static func monde_vers_image(monde: Vector2, image: Texture2D = IMAGE) -> Vector2:
+	return (monde + Vector2.ONE * DEMI_MONDE) * image.get_width() / (2.0 * DEMI_MONDE)
 
 
 static func au_sol(noeud: Node3D) -> Vector2:
@@ -117,12 +126,19 @@ func reperes() -> Array[Dictionary]:
 		if ennemi is Node3D and not (ennemi.has_method("est_vivant") and not ennemi.est_vivant()):
 			if ennemi.is_in_group("hors_carte") or Coulisses.y_est(ennemi):
 				continue
-			if ennemi.is_in_group("boss"):
+			if ennemi.is_in_group("voleurs") and ennemi.emporte():
+				_ajouter_le_voleur(liste, zone, au_sol(ennemi))
+			elif ennemi.is_in_group("boss"):
 				_ajouter(liste, zone, "boss", au_sol(ennemi), "neutre" if ennemi.est_neutre() else "")
 			else:
 				_ajouter(liste, zone, "ennemi", au_sol(ennemi))
+	for voleur in get_tree().get_nodes_in_group("voleurs"):  # tué, l'objet volé attend sur lui
+		if not voleur.est_vivant() and voleur.garde_l_objet_vole():
+			_ajouter_au_bord(liste, zone, "voleur", au_sol(voleur))
 	if montrer_postes:
 		_ajouter_postes(liste, zone)
+	for fantome: Node3D in get_tree().get_nodes_in_group("fantomes"):
+		_ajouter(liste, zone, "fantome", au_sol(fantome))
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D:
 			var etat: String = pnj.etat_quete() if pnj.has_method("etat_quete") else ""
@@ -135,6 +151,19 @@ func reperes() -> Array[Dictionary]:
 	if is_instance_valid(joueur):
 		_ajouter(liste, zone, "joueur", au_sol(joueur))
 	return liste
+
+
+# Il court avec un objet du joueur : ses terriers se montrent, et lui reste au bord de la
+# minimap même plus loin, dans sa direction.
+func _ajouter_le_voleur(liste: Array[Dictionary], zone: Rect2, ou: Vector2) -> void:
+	for terrier: Node3D in get_tree().get_nodes_in_group("terriers"):
+		_ajouter(liste, zone, "terrier", au_sol(terrier))
+	_ajouter_au_bord(liste, zone, "voleur", ou)
+
+
+func _ajouter_au_bord(liste: Array[Dictionary], zone: Rect2, genre: String, ou: Vector2) -> void:
+	var bord := zone.grow(-RAYON_ICONE * zone.size.x / maxf(size.x, 1.0))
+	_ajouter(liste, zone, genre, ou.clamp(bord.position, bord.end))
 
 
 # Sur la grande carte, des marchands voisins se couvriraient : celui de droite est
@@ -175,6 +204,10 @@ func _ajouter(liste: Array[Dictionary], zone: Rect2, genre: String, monde: Vecto
 func _draw() -> void:
 	var debut := Time.get_ticks_usec()
 	_dessiner_fond()
+	if CarteParchemin.voulue():
+		Marques.poser_tous(self, reperes())
+		cout_dessin_us = Time.get_ticks_usec() - debut
+		return
 	for repere in reperes():
 		var p: Vector2 = repere["ecran"]
 		match repere["genre"]:
@@ -191,10 +224,17 @@ func _draw() -> void:
 				_ecrire_nom(p - Vector2(0.0, 18.0), "Lac")
 			"ennemi":
 				_dessiner_point(p, COULEUR_ENNEMI)
+			"terrier":
+				draw_circle(p, 6.0, COULEUR_TERRE)
+				draw_circle(p, 3.5, COULEUR_SOMBRE)
+			"voleur":
+				_dessiner_voleur(p)
 			"boss":
 				_dessiner_crane(p, COULEUR_BOSS_NEUTRE if repere["symbole"] == "neutre" else COULEUR_ENNEMI)
 				if noms_des_lieux:
 					_ecrire_nom(p, "Dragon")
+			"fantome":
+				_dessiner_crane(p, COULEUR_FANTOME)
 			"pnj":
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
@@ -210,16 +250,19 @@ func _draw() -> void:
 
 
 func _dessiner_fond() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), COULEUR_HORS_MONDE)
+	var image: Texture2D = CarteParchemin.image if CarteParchemin.voulue() else IMAGE
+	draw_rect(Rect2(Vector2.ZERO, size), COULEUR_HORS_MONDE if image == IMAGE else CarteParchemin.couleur("papier"))
+	if image == null:
+		return  # l'encre n'est pas encore posée
 	var monde := _zone_visible().intersection(
 		Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE))
 	if not monde.has_area():
 		return
-	var source := Rect2(monde_vers_image(monde.position),
-		monde_vers_image(monde.end) - monde_vers_image(monde.position))
+	var source := Rect2(monde_vers_image(monde.position, image),
+		monde_vers_image(monde.end, image) - monde_vers_image(monde.position, image))
 	var cible := Rect2(monde_vers_ecran(monde.position),
 		monde_vers_ecran(monde.end) - monde_vers_ecran(monde.position))
-	draw_texture_rect_region(IMAGE, cible, source)
+	draw_texture_rect_region(image, cible, source)
 
 
 ## Point de couleur entouré de blanc puis de noir : visible sur l'herbe comme
@@ -238,6 +281,16 @@ func _dessiner_icone(p: Vector2, chemin: String) -> void:
 	draw_circle(p, RAYON_ICONE, COULEUR_PNJ)
 	draw_circle(p, RAYON_ICONE - 1.5, COULEUR_SOMBRE)
 	draw_texture_rect(_icones[chemin], Rect2(p - Vector2.ONE * COTE_ICONE / 2.0, Vector2.ONE * COTE_ICONE),
+		false, COULEUR_QUETE)
+
+
+## Le sac qu'il emporte, dans un rond rouge.
+func _dessiner_voleur(p: Vector2) -> void:
+	if not _icones.has(ICONE_SAC):
+		_icones[ICONE_SAC] = load(ICONE_SAC)
+	draw_circle(p, RAYON_ICONE, COULEUR_ENNEMI)
+	draw_circle(p, RAYON_ICONE - 1.5, COULEUR_SOMBRE)
+	draw_texture_rect(_icones[ICONE_SAC], Rect2(p - Vector2.ONE * COTE_ICONE / 2.0, Vector2.ONE * COTE_ICONE),
 		false, COULEUR_QUETE)
 
 

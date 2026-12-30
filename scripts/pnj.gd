@@ -9,7 +9,9 @@ extends CharacterBody3D
 ## scenes/ennemi.tscn : PNJ hostile, ennemi.gd ajoute le combat par-dessus.
 
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const FumeeDuCasque := preload("res://scripts/fumee_du_casque.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const GestesRealistes := preload("res://scripts/gestes_realistes.gd")
 
 ## Identifiant de l'entrée dans pnjs.json.
 @export var id_pnj: String = ""
@@ -36,7 +38,7 @@ static var _bibliotheques := {}
 
 func _ready() -> void:
 	add_to_group("pnj")
-	donnees = Catalogue.obtenir_pnj(id_pnj)
+	donnees = _lire_la_fiche()
 	if donnees.is_empty():
 		push_error("pnj.gd : PNJ inconnu '%s' (voir pnjs.json)" % id_pnj)
 		donnees = Catalogue.completer_pnj({"id": id_pnj})
@@ -57,6 +59,11 @@ func _ready() -> void:
 
 func _laisser_passer() -> void:
 	PassageLibre.ouvrir(self)
+
+
+## Pour les sous-classes : la même créature, avec un autre corps.
+func _lire_la_fiche() -> Dictionary:
+	return Catalogue.obtenir_pnj(id_pnj)
 
 
 ## Pour les sous-classes : changer de clips avant qu'ils soient chargés.
@@ -80,12 +87,15 @@ func _installer_modele() -> void:
 	var modele := scene.instantiate()
 	modele_racine.add_child(modele)
 	_equiper(modele)
+	if donnees.get("fumee", 0.0) > 0.0:
+		FumeeDuCasque.poser(modele, donnees["fumee"], lecteur)
 	var noms := [anim_repos]
 	# Un PNJ sans combat n'a besoin que de son animation de repos.
 	if donnees["attitude"] == "hostile":
 		noms += [anim_poursuite, anim_attaque, anim_touche, anim_mort]
 		if not donnees["attaque"].is_empty():
 			noms.append(donnees["animations"]["recul"])
+	if donnees["attitude"] in ["hostile", "amical"]:
 		for nom in _clips_en_plus():
 			if not nom in noms:
 				noms.append(nom)
@@ -97,15 +107,17 @@ func _installer_modele() -> void:
 	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
 		if autre.has_animation(anim_repos):
 			lecteur.root_node = lecteur.get_path_to(autre.get_node(autre.root_node))
-			var cle := chemin_modele + " " + " ".join(noms) + " " + visee
+			var realistes := Catalogue.systeme_actif("gestes_realistes")
+			var cle := "%s %s %s %s" % [chemin_modele, " ".join(noms), visee, realistes]
 			if _bibliotheques.has(cle):
 				lecteur.add_animation_library(bibliotheque_animations, _bibliotheques[cle])
 				return
 			var bibliotheque := AnimationLibrary.new()
 			for nom in noms:
-				if autre.has_animation(nom) and not bibliotheque.has_animation(nom):
+				var geste := _geste_du_corps(nom, autre)
+				if geste != null and not bibliotheque.has_animation(nom):
 					# Copie : l'import ne met aucune boucle, on la règle ici.
-					var anim := autre.get_animation(nom).duplicate() as Animation
+					var anim := geste.duplicate() as Animation
 					var boucle: bool = nom == anim_repos or nom == anim_poursuite \
 						or nom == donnees["animations"]["recul"] or nom in _boucles_en_plus()
 					anim.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
@@ -117,12 +129,48 @@ func _installer_modele() -> void:
 
 	lecteur.root_node = lecteur.get_path_to(modele)
 	AnimationsKayKit.charger(lecteur, modele, bibliotheque_animations, noms,
-		[anim_repos, anim_poursuite] + _boucles_en_plus())
+		[anim_repos, anim_poursuite] + _boucles_en_plus(), AnimationsKayKit.FICHIERS_ANIMATIONS, false)
 	_tenir_l_arme(lecteur.get_animation_library(bibliotheque_animations), visee)
+
+
+## Agrandit ou réduit le modèle pour qu'il mesure [param taille] mètres, pieds au sol.
+func _mettre_a_la_taille(taille: float) -> void:
+	var boite := AABB()
+	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		var locale: AABB = modele_racine.global_transform.affine_inverse() * maille.global_transform * maille.get_aabb()
+		boite = locale if boite.size == Vector3.ZERO else boite.merge(locale)
+	if boite.size.y > 0.01:
+		var facteur := taille / boite.size.y
+		modele_racine.scale = Vector3.ONE * facteur
+		modele_racine.position.y = -boite.position.y * facteur
+
+
+# Le geste d'une vraie personne si le système l'a, sinon celui de son modèle. null : aucun.
+func _geste_du_corps(nom: String, autre: AnimationPlayer) -> Animation:
+	if autre.has_animation(nom) and _garde_son_geste(nom):
+		return autre.get_animation(nom)
+	var racine := autre.get_node(autre.root_node)
+	var squelettes := racine.find_children("*", "Skeleton3D", true, false)
+	var geste: Animation = null
+	if not squelettes.is_empty():
+		geste = GestesRealistes.pour(nom, squelettes[0], str(racine.get_path_to(squelettes[0])), _maniere_de_bouger())
+	return geste if geste != null or not autre.has_animation(nom) else autre.get_animation(nom)
+
+
+# Vrai : ce geste reste celui du modèle.
+func _garde_son_geste(_nom: String) -> bool:
+	return false
+
+
+# Sa manière de bouger : les morts-vivants se tiennent voûtés (animations.json).
+func _maniere_de_bouger() -> String:
+	return ""
 
 
 # Le clip qui tient son arme en joue, "" pour une arme tenue au bout du bras.
 func _visee() -> String:
+	if donnees.get("armes_dans_le_modele", false):
+		return ""
 	for objet: Dictionary in donnees["equipement"]:
 		var tenue := ArmeEnMain.tenue(_fiche(objet))
 		var clip := str(tenue.get("visee", tenue.get("haut", "")))
@@ -151,6 +199,8 @@ func _tenir_l_arme(bibliotheque: AnimationLibrary, visee: String) -> void:
 ## Accroche armes et boucliers aux os : ils suivent ainsi les animations. Une
 ## arme qui a un "objet" se tient comme lui dans les mains du héros.
 func _equiper(modele: Node) -> void:
+	if donnees.get("armes_dans_le_modele", false):
+		return
 	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
 	for objet: Dictionary in donnees["equipement"]:
 		var scene := load(objet["modele"]) as PackedScene

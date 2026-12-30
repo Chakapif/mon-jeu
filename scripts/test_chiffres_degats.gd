@@ -9,6 +9,7 @@ const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const DragonCible := preload("res://scripts/dragon_cible.gd")
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 
 var _echecs := 0
 var _affichage: CanvasLayer
@@ -75,6 +76,7 @@ func _lancer() -> void:
 	if _affichage != null:
 		await _tester_les_sortes()
 		await _tester_la_place()
+		await _tester_la_secousse()
 		await _tester_les_additions()
 		await _tester_les_mots()
 		await _tester_tous_les_ennemis()
@@ -159,9 +161,11 @@ func _tester_les_sortes() -> void:
 	cible.queue_free()
 
 
-## Au-dessus de la barre de vie, de loin comme de près, pendant toute sa vie.
+## Au-dessus de la barre de vie, de loin comme de près, pendant toute sa vie. L'écran ne
+## tremble pas ici : voir _tester_la_secousse().
 func _tester_la_place() -> void:
 	print("-- Sa place --")
+	SecousseCamera.force_choisie = 0.0
 	var cible := _squelette(Vector3(0, 60, 0))
 	for loin in [3.0, 12.0, 45.0]:
 		_regarder(Vector3(0, 62, loin), Vector3(0, 61.2, 0))
@@ -196,6 +200,38 @@ func _tester_la_place() -> void:
 	await _images(5)
 	_verifier(_actifs().size() == 1, "l'ennemi disparaît : son chiffre finit sa vie")
 	await _vider()
+	SecousseCamera.force_choisie = 1.0
+
+
+## Un gros coup fait trembler l'écran (combats_dynamiques) : le chiffre bouge avec son
+## ennemi, et s'éloigne de la barre de vie à chaque image.
+func _tester_la_secousse() -> void:
+	print("-- Quand l'écran tremble --")
+	var cible := _squelette(Vector3(0, 60, 0))
+	# À 3 m, la barre est presque en haut de l'écran : le bord retient le chiffre.
+	for loin in [3.0, 6.0, 12.0]:
+		_regarder(Vector3(0, 62, loin), Vector3(0, 61.2, 0))
+		await _images(2)
+		_frapper(cible, 100)
+		var ecarts: Array[float] = []
+		var gene := 0
+		var tremble := 0.0
+		for i in 120:
+			await process_frame
+			if _actifs().is_empty():
+				break
+			var chiffre = _actifs()[0]
+			var barre := _barre_a_l_ecran(cible)
+			ecarts.append(barre.position.y - chiffre.ecran.y)
+			tremble = maxf(tremble, absf(_camera.v_offset))
+			if chiffre.cadre.intersects(barre):
+				gene += 1
+		var monte := ecarts.size() > 1
+		for i in range(1, ecarts.size()):
+			monte = monte and ecarts[i] >= ecarts[i - 1] - 0.01
+		_verifier(tremble > 0.0 and gene == 0 and monte,
+			"à %d m, l'écran bouge de %.1f cm : il s'éloigne de la barre, sans jamais la toucher" % [loin, tremble * 100.0])
+	cible.free()
 
 
 func _barre_a_l_ecran(cible: Node3D) -> Rect2:
@@ -308,6 +344,10 @@ func _tester_tous_les_ennemis() -> void:
 
 
 ## 25 ennemis serrés dans la même explosion.
+func _noeuds_de_l_affichage() -> int:
+	return _affichage.find_children("*", "", true, false).size()
+
+
 func _tester_la_zone() -> void:
 	print("-- Une zone sur 25 ennemis --")
 	var foule: Array = []
@@ -315,7 +355,8 @@ func _tester_la_zone() -> void:
 		foule.append(_squelette(Vector3((i % 5 - 2) * 1.5, 60, (i / 5 - 2) * 1.5), 1000))
 	_regarder(Vector3(0, 65, 11), Vector3(0, 61, 0))
 	await _images(3)
-	var noeuds := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	# Les siens seulement : la boule de feu pose aussi des flammèches sur les corps (sorts_heros).
+	var noeuds := _noeuds_de_l_affichage()
 	var mesures := {"coups": [], "placer": [], "suite": [], "dessin": []}
 	var dessin: Control = _affichage._dessin
 	var mesurer := func() -> void:
@@ -353,7 +394,7 @@ func _tester_la_zone() -> void:
 			mesures[quoi][mesures[quoi].size() / 2] / 1000.0, mesures[quoi].back() / 1000.0])
 	dessin.draw.disconnect(mesurer)
 	dessin.draw.connect(_affichage._dessiner)
-	_verifier(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) == noeuds, "125 coups : aucun nœud créé")
+	_verifier(_noeuds_de_l_affichage() == noeuds, "125 coups : aucun nœud créé pour les chiffres (%d)" % noeuds)
 	# La vue du jeu, basse et proche : les barres sont en haut de l'écran, peu de place.
 	_regarder(Vector3(0, 63, 9), Vector3(0, 61, 0))
 	await _images(2)

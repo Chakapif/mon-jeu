@@ -9,7 +9,8 @@ extends Node
 ##   [ennemi] coincé : <ID> en (x, y, z), voulait aller en (x, y, z), joueur en (x, y, z), contre <quoi>
 ##   [ennemi] dégagé : <ID> en (x, y, z), après 3.2 s, <comment>
 ## Coincé : il veut avancer (ennemi.gd, "vitesse_voulue") et n'a pas quitté 1 m
-## en 1 s, ou 3 m en 3 s (il court le long d'un mur, dans un sens puis l'autre).
+## en 1 s, ou 3 m en 3 s (il court le long d'un mur, dans un sens puis l'autre). La
+## hauteur compte : dans un escalier en colimaçon, il monte presque sur place.
 ## Dégagé : à plus de 4 m de là. <comment> : tout seul, déblocage (le détour
 ## d'ennemi.gd ou celui de boss.gd), déplacé d'un coup (ramené par une vague),
 ## arrêté exprès (état), mort, disparu.
@@ -47,7 +48,6 @@ class Suivi:
 	var etat_note := ""
 
 
-var fichiers_gardes := 5             ## 0 : n'en efface aucun
 var taille_max := 20 * 1024 * 1024   ## octets ; au-delà, le relevé s'arrête
 var chemin := ""              ## le CSV, "" tant que rien n'est écrit
 var _suivis := {}             # identifiant d'instance -> Suivi
@@ -128,7 +128,7 @@ func _chercher_blocage(ennemi: Node3D, suivi: Suivi, veut: bool, etat: String, j
 	var pas := ici.distance_to(suivi.ici)
 	suivi.ici = ici
 	var se_debloque := _se_debloque(ennemi)
-	if pas > SAUT or suivi.coince and _a_plat(ici, suivi.ancre) > RAYON_DEGAGE:
+	if pas > SAUT or suivi.coince and ici.distance_to(suivi.ancre) > RAYON_DEGAGE:
 		if suivi.coince:
 			_finir(suivi, "déplacé d'un coup" if pas > SAUT
 				else "déblocage" if se_debloque or suivi.se_debloque else "tout seul")
@@ -157,7 +157,7 @@ func _juger(ennemi: Node3D, suivi: Suivi, etat: String, joueur: Node3D) -> void:
 		if suivi.passages.size() < nombre:
 			return
 		var derniers := suivi.passages.slice(0, nombre)
-		if not derniers.all(func(p: Array) -> bool: return _a_plat(p[0], suivi.ici) <= regle[1]):
+		if not derniers.all(func(p: Array) -> bool: return p[0].distance_to(suivi.ici) <= regle[1]):
 			continue
 		var contre := {}
 		for passage: Array in derniers:
@@ -172,10 +172,6 @@ func _juger(ennemi: Node3D, suivi: Suivi, etat: String, joueur: Node3D) -> void:
 		_debug.raconter(suivi.id, "coincé", {"contre": quoi})
 		return
 	suivi.passages.resize(mini(suivi.passages.size(), roundi(COINCE[-1][0] / PAS)))
-
-
-func _a_plat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _oublier(suivi: Suivi) -> void:
@@ -252,7 +248,7 @@ func _etat(ennemi: Node) -> String:
 	if "centre_ile" in ennemi:  # gardien.gd ne se sert pas de "etat"
 		return "attaque" if not ennemi.zones.is_empty() else "poursuite"
 	var etat := str(ennemi.Etat.find_key(ennemi.etat)).to_lower()
-	if etat == "attaque" and "phase" in ennemi:
+	if etat == "attaque" and ennemi.get("phase") is int:  # le Sorcier en fait une fonction
 		etat += ":" + str(ennemi.Phase.find_key(ennemi.phase)).to_lower()
 	return etat
 
@@ -272,8 +268,6 @@ func _ecrire() -> void:
 		var log: Node = _debug.module("log")
 		if log == null:
 			return
-		if fichiers_gardes > 0:
-			log.purger("deplacements_", ".csv", fichiers_gardes - 1)
 		chemin = log.chemin_a_cote("deplacements_", ".csv")
 		_fichier = FileAccess.open(chemin, FileAccess.WRITE)
 		if _fichier == null:

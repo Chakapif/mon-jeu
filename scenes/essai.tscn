@@ -15,8 +15,14 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
 [ext_resource type="PackedScene" path="res://scenes/marche.tscn" id="marche"]
 [ext_resource type="Script" path="res://scripts/ambiance.gd" id="ambiance"]
+[ext_resource type="Script" path="res://scripts/nature.gd" id="nature"]
+[ext_resource type="Script" path="res://scripts/sol_lande.gd" id="sol_lande"]
 [ext_resource type="PackedScene" path="res://scenes/maitre_d_armes.tscn" id="maitre_d_armes"]
+[ext_resource type="PackedScene" path="res://scenes/enchanteresse.tscn" id="enchanteresse"]
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
+[ext_resource type="PackedScene" path="res://scenes/essais/rochers_roulants.tscn" id="essai_rochers_roulants"]
+[ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
+[ext_resource type="PackedScene" path="res://scenes/essais/plongeon.tscn" id="essai_plongeon"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -27,6 +33,12 @@ carte = "essai"
 script = ExtResource("ambiance")
 environnement = NodePath("../../WorldEnvironment")
 soleil = NodePath("../../Sun")
+
+[node name="Nature" type="Node3D" parent="Essais"]
+script = ExtResource("nature")
+
+[node name="SolLande" type="Node3D" parent="Essais"]
+script = ExtResource("sol_lande")
 
 [node name="IlesVolantes" parent="Essais" instance=ExtResource("essai_iles")]
 
@@ -55,11 +67,20 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 109.7, 0.97, 0)
 
 [node name="Canon" parent="Essais" instance=ExtResource("canon")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 68.69, 18.5, 11.36)
+ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 
 [node name="Marche" parent="Essais" instance=ExtResource("marche")]
 
 [node name="MaitreDArmes" parent="Essais" instance=ExtResource("maitre_d_armes")]
 
+[node name="Enchanteresse" parent="Essais" instance=ExtResource("enchanteresse")]
+
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]
 
 [node name="Meteorites" parent="Essais" instance=ExtResource("essai_meteorites")]
+
+[node name="RochersRoulants" parent="Essais" instance=ExtResource("essai_rochers_roulants")]
+
+[node name="RetourDuSorcier" parent="Essais" instance=ExtResource("essai_sorcier")]
+
+[node name="Plongeon" parent="Essais" instance=ExtResource("essai_plongeon")]

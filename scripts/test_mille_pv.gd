@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_mille_pv.gd — Vie et mana par niveau sur la carte d'essai
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_mille_pv.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mille_pv.gd
 
 var _nb := 0
 var _echecs := 0

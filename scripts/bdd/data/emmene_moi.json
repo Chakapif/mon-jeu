@@ -1,0 +1,32 @@
+{
+	"_lisez_moi": "Où mène /lieu (scripts/emmene_moi.gd), carte d'essai. « noms » : les autres façons de l'écrire, sans accent. La place vient de la carte : « noeud » (chemin dans la scène), « groupe » (le premier où l'on peut se poser), « lieu » (lieux.json) ou « vivant » (lieux_vivants/). On arrive au plus près, là où c'est sûr (retour_sur.json). « de_m » : pas plus près que ça (2 m d'une chose ou d'un personnage si rien n'est dit). « decale » : [x, z] en mètres. « soigne » : vie et mana pleines en arrivant. « puis » : la commande lancée une fois arrivé. « commande » : pas de lieu, la ligne lancée à la place. Un nom de plus : une ligne ici.",
+	"cherche_m": 45.0,
+	"_cherche_m": "Jusqu'où chercher une place sûre autour du lieu.",
+	"lieux": [
+		{"id": "chateau", "noms": ["cour", "base", "maison", "retour", "gaspard", "forteresse", "forteresse du nord", "cour du chateau"], "nom": "au château, dans la cour des marchands", "lieu": "gaspard", "soigne": true},
+		{"id": "sauron", "noms": ["phase", "combat final", "boss final", "neant"], "nom": "combat contre Sauron", "commande": "/phase 1"},
+		{"id": "cethiel", "noms": ["dragon", "boss du lac"], "nom": "au bord du lac, pour Vorndrak puis Cethiel", "lieu": "lac", "puis": "/vague 10"},
+		{"id": "vorndrak", "noms": ["dragon volant", "dragon vert"], "nom": "au bord du lac, pour Vorndrak puis Cethiel", "lieu": "lac", "puis": "/vague 10"},
+		{"id": "foudre", "nom": "plateforme de la foudre", "commande": "/plateforme foudre"},
+		{"id": "eau", "nom": "plateforme de l'eau", "commande": "/plateforme eau"},
+		{"id": "feu", "nom": "plateforme du feu", "commande": "/plateforme feu"},
+		{"id": "air", "nom": "plateforme de l'air", "commande": "/plateforme air"},
+		{"id": "terre", "nom": "plateforme de la terre", "commande": "/plateforme terre"},
+		{"id": "porte", "noms": ["porte du chateau"], "nom": "devant la porte du château", "noeud": "Chateau/Porte_Ouest", "decale": [-10, 0]},
+		{"id": "marche", "noms": ["marchands", "marchand", "isaure", "thibault", "boutique"], "nom": "au marché, devant Isaure", "noeud": "Essais/Marche/Isaure", "decale": [0, 5]},
+		{"id": "tour", "noms": ["tour ronde", "tour de guet", "canon"], "nom": "au pied de la tour ronde", "noeud": "Chateau/Tour_Guet", "de_m": 8.0},
+		{"id": "donjon", "nom": "devant le donjon", "noeud": "Chateau/Donjon", "decale": [-10, 0]},
+		{"id": "roland", "noms": ["maitre d armes"], "nom": "près de Roland, le maître d'armes", "noeud": "Essais/MaitreDArmes/Roland"},
+		{"id": "melusine", "noms": ["enchanteresse"], "nom": "près de Mélusine, l'enchanteresse", "noeud": "Essais/Enchanteresse/Melusine"},
+		{"id": "depart", "noms": ["debut", "spawn"], "nom": "au départ", "lieu": "depart"},
+		{"id": "maelle", "nom": "près de Maëlle", "noeud": "Pnjs/Maelle"},
+		{"id": "mannequins", "noms": ["entrainement"], "nom": "près des mannequins", "noeud": "Essais/Mannequins/Mannequin2"},
+		{"id": "foret", "noms": ["bois"], "nom": "dans la forêt", "noeud": "Essais/Rochers/RocherAbri10"},
+		{"id": "lac", "nom": "au bord du lac", "lieu": "lac"},
+		{"id": "iles", "noms": ["ile", "iles volantes", "escalier", "gardiens"], "nom": "au pied de l'escalier des îles", "groupe": "pied_escalier_iles", "iles": true},
+		{"id": "pont", "noms": ["pont des iles"], "nom": "au premier pont des îles", "pont": 1, "iles": true},
+		{"id": "camp", "noms": ["squelettes", "camp des squelettes"], "nom": "en vue du camp des squelettes", "noeud": "Ennemis/SqueletteGauche1", "de_m": 26.0},
+		{"id": "terriers", "noms": ["terrier", "gobelin", "terriers du gobelin"], "nom": "près d'un terrier du gobelin", "groupe": "terriers"},
+		{"id": "sorcier", "noms": ["portail", "portail du sorcier"], "nom": "devant le lieu du sorcier", "vivant": "sorcier"}
+	]
+}

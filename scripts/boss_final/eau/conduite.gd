@@ -11,6 +11,9 @@ extends Node3D
 ## joueur se recentre. Sorti du courant, l'élan s'use et on nage lentement.
 ## Monter et descendre décalent d'un courant à celui du dessus ou du dessous.
 ## Dash : coup d'accélérateur, ou écart brusque si on tourne en même temps.
+## Avec « sort_en_tournant », tourner dans un courant ne coupe pas un sort. À la nage,
+## bouger le coupe, comme à pied. Avec « sort_suspendu_par_un_geste », le bouclier et le
+## dash le mettent en pause, sans le couper.
 ##
 ## La caméra suit comme à pied (camera_rig.gd) : elle revient derrière le cap du
 ## héros. Avec le clic droit, la souris dirige.
@@ -20,6 +23,8 @@ signal ejecte
 signal courant_pris(branche: int)
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const BULLE_FILANTE := preload("res://scripts/boss_final/eau/bulle_filante.gdshader")
+const FILET_D_EAU := preload("res://scripts/boss_final/eau/filet_d_eau.gdshader")
 const CLIP := "vol/Jump_Idle"
 
 var joueur: CharacterBody3D
@@ -34,14 +39,21 @@ var elan := Vector3.ZERO
 var courants_en_marche := true
 ## Faux : on peut nager hors de la boule sans être retenu (chute).
 var retenu := true
+## Ce qui le tire, en mètres par seconde (repère du monde) : la gueule du Kraken.
+var aspiration := Vector3.ZERO
+## La même force, de 0 à 1 : ce qu'on en voit (héros penché, filets d'eau, recul).
+var tire := 0.0
 
 var _avant := {}
 var _cap_courant := 0.0
 var _dash := 0.0
+var _choc := 0.0             # secondes pendant lesquelles il est ralenti
+var _choc_allure := 1.0
 var _recul := 0.0
 var _volant := 0.0
 var _bulle: MeshInstance3D
 var _bulles_filantes: CPUParticles3D
+var _filets: CPUParticles3D
 
 
 func prendre(corps: CharacterBody3D, courants: Node3D, valeurs: Dictionary) -> void:
@@ -75,6 +87,7 @@ func rendre() -> void:
 		var combat := joueur.get_node("CombatJoueur")
 		combat.capacite_lancee.disconnect(_sur_capacite)
 		combat.interrompre()
+		dire_porte(false)
 		var rig := joueur.get_node("CameraPivot")
 		rig.vitesse_pivot_clavier = _avant["pivot"]
 		rig.vitesse_retour = _avant["retour"]
@@ -93,6 +106,7 @@ func rendre() -> void:
 		_bulle.queue_free()
 		_bulle = null
 		_bulles_filantes.queue_free()
+		_filets.queue_free()
 
 
 ## Pose le joueur dans une branche, déjà lancé.
@@ -105,6 +119,8 @@ func placer(dans: int, a: float) -> void:
 	distance = a
 	elan = t * float(reglages["vitesse_courant"])
 	_dash = 0.0
+	_choc = 0.0
+	aspiration = Vector3.ZERO
 	joueur.velocity = elan
 	joueur.get_node("Knight").rotation.y = joueur.cap
 	joueur.get_node("CameraPivot").rotation.y = joueur.cap + PI
@@ -113,13 +129,35 @@ func placer(dans: int, a: float) -> void:
 	_bulle.reset_physics_interpolation()
 
 
-## Vrai pendant le coup d'accélérateur : c'est ce qui pousse un oursin.
+## Vrai pendant le coup d'accélérateur : on passe à travers ce qui est rouge.
 func fonce() -> bool:
 	return _dash > 0.0
 
 
+## Il s'est cogné : réduit à cette [param part] de son allure pendant [param duree] s.
+func cogner(part: float, duree: float) -> void:
+	_choc = duree
+	_choc_allure = part
+	_dash = 0.0
+	elan *= part
+
+
+## 1 : à l'allure du courant ou plus vite ; 0 : à l'arrêt.
+func part_d_allure() -> float:
+	return clampf(elan.length() / float(reglages["vitesse_courant"]), 0.0, 1.0)
+
+
 func direction() -> Vector3:
 	return elan.normalized() if elan.length_squared() > 1.0 else joueur.devant()
+
+
+## Pour combat_joueur.gd : dans un courant, ce ne sont pas ses jambes qui le déplacent.
+func dire_porte(oui: bool) -> void:
+	var combat := joueur.get_node("CombatJoueur")
+	combat.porte = oui
+	combat.allonge = float(reglages.get("allonge_m", 0.0)) if oui else 0.0
+	combat.incante_en_tournant = oui and reglages.get("sort_en_tournant", false)
+	combat.reprend_son_sort = oui and reglages.get("sort_suspendu_par_un_geste", false)
 
 
 ## Le sens du coup donné à un oursin : du côté où l'on tourne, même si l'on vient
@@ -133,6 +171,7 @@ func coup() -> Vector3:
 func montrer_bulle(oui: bool) -> void:
 	_bulle.visible = oui
 	_bulles_filantes.emitting = oui
+	_filets.emitting = oui and tire > 0.0
 
 
 func _sur_capacite(capacite: Dictionary) -> void:
@@ -157,18 +196,20 @@ func avancer(delta: float) -> void:
 	# Le dash de combat_joueur.gd s'écoule comme à pied, mais ne déplace rien.
 	joueur.get_node("CombatJoueur").vitesse_imposee(delta)
 	_dash = maxf(_dash - delta, 0.0)
+	_choc = maxf(_choc - delta, 0.0)
 	_volant = _lire_volant()
 	var vertical := 0.0 if Etourdissement.est_etourdi(joueur) \
 		else Input.get_axis("descendre", "sauter")
 	var ici: Vector3 = reseau.to_local(joueur.global_position)
 	var prise := {}
 	if courants_en_marche:
-		prise = reseau.plus_proche(ici, direction(), branche, _volant == 0.0 and vertical == 0.0)
+		prise = reseau.plus_proche(ici, direction(), branche, _volant == 0.0 and vertical == 0.0 and not fonce())
 	if prise.is_empty():
 		branche = -1
 		_nager(delta, vertical)
 	else:
 		_se_laisser_porter(delta, vertical, ici, prise)
+	dire_porte(branche >= 0)
 	if retenu:
 		_rester_dans_la_boule(ici, delta)
 	joueur.velocity = elan
@@ -209,9 +250,11 @@ func _se_laisser_porter(delta: float, vertical: float, ici: Vector3, prise: Dict
 		ecart = move_toward(ecart, 0.0, deg_to_rad(float(reglages["redressement_deg_s"])) * delta)
 	joueur.cap = cap_du_courant + ecart
 
-	var allure := float(reglages["vitesse_courant"])
+	var allure: float = float(reglages["vitesse_courant"]) * reseau.facteur(branche)
 	if fonce():
 		allure *= float(reglages["dash_facteur"])
+	elif _choc > 0.0:
+		allure *= _choc_allure
 	var voulu := t.rotated(Vector3.UP, ecart) * allure
 	# Recentrage doux, sauf dans le sens où l'on est en train de sortir.
 	var vers: Vector3 = prise["point"] - ici
@@ -222,7 +265,7 @@ func _se_laisser_porter(delta: float, vertical: float, ici: Vector3, prise: Dict
 		rappel.z = 0.0
 	if vertical != 0.0:
 		rappel.y = vertical * float(reglages["vitesse_verticale"])
-	voulu += rappel
+	voulu += rappel + aspiration
 	# Juste avant un carrefour, le bord du courant retient : tourner un peu tôt
 	# choisit la branche, au lieu de faire sortir.
 	if vers.length() > float(reglages["bord_carrefour_m"]) \
@@ -248,8 +291,9 @@ func _nager(delta: float, vertical: float) -> void:
 	if rig.clic_droit:  # on va là où l'on regarde
 		voulu.y += sin(rig.get_node("PitchPivot").rotation.x + deg_to_rad(20.0)) * avance * allure
 	if fonce():
-		elan = joueur.devant() * float(reglages["vitesse_dash_nage"]) + Vector3.UP * voulu.y
+		elan = joueur.devant() * float(reglages["vitesse_dash_nage"]) + Vector3.UP * voulu.y + aspiration
 		return
+	voulu += aspiration
 	# L'élan pris dans le courant s'use : on a le temps d'atteindre le suivant.
 	elan = elan.move_toward(voulu, float(reglages["freinage"]) * delta)
 
@@ -275,7 +319,11 @@ func _poser_le_heros(delta: float) -> void:
 		heros.rotation.y = lerp_angle(heros.rotation.y, joueur.cap, poids)
 	heros.rotation.x = lerpf(heros.rotation.x,
 		deg_to_rad(float(reglages["inclinaison_deg"])) * clampf(elan.length() / 20.0, 0.2, 1.0), poids)
-	heros.rotation.z = lerpf(heros.rotation.z, -_volant * deg_to_rad(float(reglages["roulis_deg"])), poids)
+	# Tiré, il penche du côté de ce qui le tire.
+	var gauche: Vector3 = Vector3.UP.cross(joueur.devant())
+	var penche := tire * signf(aspiration.dot(gauche)) * float(reglages.get("penche_deg", 0.0))
+	heros.rotation.z = lerpf(heros.rotation.z,
+		-deg_to_rad(_volant * float(reglages["roulis_deg"]) + penche), poids)
 	var lecteur: AnimationPlayer = joueur.get_node("AnimationPlayer")
 	if lecteur.has_animation(CLIP) and (not lecteur.is_playing()
 			or lecteur.current_animation.begins_with("kaykit/")):
@@ -296,7 +344,8 @@ func _process(delta: float) -> void:
 	pivot.position.y = lerpf(pivot.position.y, float(_avant["haut"]) + float(reglages["camera_haut_m"]),
 		clampf(4.0 * delta, 0.0, 1.0))
 	var recul := move_toward(_recul, float(reglages["recul_camera_m"])
-		* (minf(part, 1.0) if courants_en_marche else 1.0), 6.0 * delta)
+		* (minf(part, 1.0) if courants_en_marche else 1.0)
+		+ tire * float(reglages.get("recul_aspire_m", 0.0)), 6.0 * delta)
 	_bras().spring_length = maxf(_bras().spring_length + recul - _recul, 2.0)
 	joueur.get_node("CameraPivot").recul_ajoute += recul - _recul  # la molette ne compte pas ce recul
 	_recul = recul
@@ -306,6 +355,14 @@ func _process(delta: float) -> void:
 func suivre_le_joueur() -> void:
 	_bulle.global_position = joueur.global_position + Vector3.UP * 0.9
 	_bulles_filantes.global_position = joueur.global_position + direction() * 14.0
+	# Les filets partent de l'amont, passent autour de lui et filent vers la gueule.
+	_filets.emitting = tire > 0.05 and _bulle.visible
+	if aspiration.length_squared() > 0.01:
+		var vers := aspiration.normalized()
+		_filets.global_position = joueur.global_position - vers * 6.0
+		_filets.direction = vers
+		_filets.initial_velocity_min = 18.0 + 22.0 * tire
+		_filets.initial_velocity_max = 26.0 + 30.0 * tire
 
 
 func _camera() -> Camera3D:
@@ -337,16 +394,11 @@ void fragment() {
 	_bulle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bulle)
 	# Immobiles dans l'eau : c'est nous qui passons, d'où l'impression de vitesse.
-	var goutte := SphereMesh.new()
-	goutte.radius = 0.1
-	goutte.height = 0.2
-	goutte.radial_segments = 6
-	goutte.rings = 3
-	var blanc := StandardMaterial3D.new()
-	blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	blanc.albedo_color = Color(0.9, 1.0, 1.0, 0.5)
-	goutte.material = blanc
+	var goutte := QuadMesh.new()
+	goutte.size = Vector2.ONE * 0.2
+	var air := ShaderMaterial.new()
+	air.shader = BULLE_FILANTE
+	goutte.material = air
 	_bulles_filantes = CPUParticles3D.new()
 	_bulles_filantes.mesh = goutte
 	_bulles_filantes.amount = 60
@@ -357,3 +409,28 @@ void fragment() {
 	_bulles_filantes.gravity = Vector3(0.0, 0.8, 0.0)
 	_bulles_filantes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bulles_filantes)
+	# L'eau aspirée : de longs traits clairs, tous dans le même sens.
+	var filet := CylinderMesh.new()
+	filet.top_radius = 0.03
+	filet.bottom_radius = 0.1
+	filet.height = 3.2
+	filet.radial_segments = 8
+	filet.rings = 0
+	filet.cap_top = false
+	filet.cap_bottom = false
+	var trainee := ShaderMaterial.new()
+	trainee.shader = FILET_D_EAU
+	filet.material = trainee
+	_filets = CPUParticles3D.new()
+	_filets.mesh = filet
+	_filets.amount = 70
+	_filets.lifetime = 0.8
+	_filets.local_coords = false
+	_filets.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_filets.emission_box_extents = Vector3(9.0, 6.0, 9.0)
+	_filets.spread = 4.0
+	_filets.gravity = Vector3.ZERO
+	_filets.particle_flag_align_y = true
+	_filets.emitting = false
+	_filets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_filets)

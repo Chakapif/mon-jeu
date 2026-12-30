@@ -18,11 +18,12 @@ extends Node
 ##     toujours gardée.
 ##
 ## Le fichier sépare deux choses :
-##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
+##   "partie" : la partie en cours (position, personnage, sac, quêtes, dégâts du
+##              château) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
-##              perdre : le coffre personnel, les arbres de talents. Le reste
-##              est recopié tel quel à chaque écriture. Avec
-##              "coffre_perdu_a_la_mort", seul COMPTE_GARDE reste.
+##              perdre : le coffre personnel, les arbres de talents, les fantômes
+##              (registre_fantomes.gd). Le reste est recopié tel quel à chaque écriture.
+##              Avec "coffre_perdu_a_la_mort", seul COMPTE_GARDE reste.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
 ##
@@ -48,6 +49,8 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
+const Fantomes := preload("res://scripts/registre_fantomes.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -84,7 +87,7 @@ const FORME_JOUEUR := {
 		"points_de_vie": TYPE_FLOAT, "points_de_vie_max": TYPE_FLOAT,
 		"mana": TYPE_FLOAT, "mana_max": TYPE_FLOAT,
 		"equipement": {"*": TYPE_STRING},
-		"sorts": {"connus": [], "barre": []},
+		"sorts": {"connus": [], "barre": [], "hors_barre": []},
 	},
 	"inventaire": {"*": TYPE_FLOAT},
 	"pieces": TYPE_FLOAT,
@@ -96,6 +99,7 @@ const FORME_JOUEUR := {
 	"attentes": {"*": TYPE_FLOAT},
 	"combat": {"recharges": {"*": TYPE_FLOAT}, "jauge": TYPE_FLOAT, "boule": TYPE_FLOAT, "coups": TYPE_FLOAT},
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
+	"larcin": {"cle": TYPE_STRING, "quantite": TYPE_FLOAT, "pieces": TYPE_FLOAT},
 	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT,
 		"tirage": [], "graine": TYPE_FLOAT},
 	"style": {"depart_donne": TYPE_BOOL, "tenue_trouvee": TYPE_BOOL, "bisous": TYPE_FLOAT,
@@ -109,6 +113,8 @@ const FORME_JOUEUR := {
 const SUFFIXE_SECOURS := ".precedent"
 const SUFFIXE_COPIE := ".avant-assistant-"  # puis l'heure ; voir copier_la_partie()
 const COPIES_GARDEES := 10
+const SUFFIXE_AUTO := ".copie-"  # puis l'heure et la raison ; voir garder_une_copie()
+const COPIES_AUTO := 5
 const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
@@ -127,6 +133,10 @@ signal partie_finie
 ## encore ses valeurs.
 signal partie_perdue
 
+## Émis avant de quitter ou de recharger la carte : un essai en cours rend au
+## joueur son état d'avant (gestes_boss.gd).
+signal bientot_fermee
+
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
@@ -142,6 +152,15 @@ var coffre := Inventaire.new("coffre_personnel_cases")
 ## Les objets jetés (objets_au_sol.gd) : {"cle", "quantite", "position": [x, y, z]}.
 ## Ils font partie de la partie, comme le sac, et s'écrivent avec lui.
 var au_sol: Array = []
+## Les dégâts du château (chateau_cassable.gd), dans la partie eux aussi :
+## {"murs": {nom du pan: [coups à gauche, à droite]}, "portes": {nom: {"coups", "ouverte"}}}.
+var chateau := {}
+## Où en est chaque lieu vivant (lieux/lieu_vivant.gd) : id -> {"etape", "memoire"}. Dans
+## la partie, donc perdu avec elle.
+var lieux: Dictionary = {}
+## Les coffres vidés (coffre.gd) : chemin du coffre -> secondes avant qu'il se remplisse. Dans
+## la partie, donc perdu avec elle.
+var coffres: Dictionary = {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -157,7 +176,10 @@ var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
+var _batiment_deplace := false  # suivre_le_batiment() : ses murs n'existent qu'à l'image suivante
+var _ou_il_volait := Vector3.INF  # carte rechargée en plein vol : là où il était
 var _demandee := false
+var _suspendue := false
 var _minuterie: Timer
 
 
@@ -218,30 +240,46 @@ func manche() -> int:
 ## À la mort : remplace la partie écrite par une partie neuve, au point
 ## [param depart], si le réglage le demande, et le dit. Fermer le jeu ensuite n'y
 ## change rien. Rien n'est plus écrit jusqu'à recommencer(). Le Joueur en mémoire
-## garde ses valeurs : l'écran de fin les montre.
-func perdre_la_partie(depart: Vector3) -> bool:
+## garde ses valeurs : l'écran de fin les montre. [param lieu] : là où il est tombé,
+## son fantôme y attendra.
+func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	if not tout_perdu():
 		return false
-	partie_finie.emit()
+	var abri := RetourSur.de(self)
+	if abri != null and abri.mort_gratuite():
+		get_node("/root/Debug").noter("sécurité", "mort pendant un essai ou juste après : rien n'est perdu")
+		return false
+	garder_une_copie("mort")
+	partie_finie.emit()  # avant de copier le compte : un record s'y écrit
 	var coffre_perdu := Catalogue.systeme_actif("coffre_perdu_a_la_mort")
 	var compte_d_avant := _compte_a_ecrire()
 	var au_coffre := coffre.vers_dictionnaire()
 	if coffre_perdu:
 		_vider_le_compte()
+	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu)  # s'écrit avec la partie neuve
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
-		au_sol = []
+		var degats := chateau
+		var visites := lieux
+		var vides := coffres
+		_vider_la_carte()
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
 		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
 			func(cle: String) -> bool: return coffre.possede(cle))
+		# Ce qui attend sur le corps d'un voleur tué n'était plus sur le héros : il l'aura.
+		var larcin: RefCounted = get_node("/root/Joueur").larcin
+		if larcin.corps != 0:
+			neuf.larcin.charger_dictionnaire(larcin.vers_dictionnaire())
 		var ecrite := sauvegarder(depart, neuf)  # le compte part avec, coffre compris
 		neuf.free()
 		if not ecrite:
 			au_sol = jetes
-			if coffre_perdu:
-				_lire_compte(compte_d_avant)
+			chateau = degats
+			lieux = visites
+			coffres = vides
+			_lire_compte(compte_d_avant)
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -262,6 +300,14 @@ func _vider_le_compte() -> void:
 	_lire_compte(garde)
 
 
+# Ce que la partie laisse sur la carte.
+func _vider_la_carte() -> void:
+	au_sol = []
+	chateau = {}
+	lieux = {}
+	coffres = {}
+
+
 # Le secours est encore la partie perdue.
 func _remplacer_le_secours() -> void:
 	if DirAccess.copy_absolute(chemin, chemin + SUFFIXE_SECOURS) != OK:
@@ -271,12 +317,14 @@ func _remplacer_le_secours() -> void:
 # La partie relue a été quittée en plein combat final : tout est perdu, comme à toute
 # mort sur la carte d'essai, la seule où ce combat existe. Le jeu coupé entre-temps,
 # le fichier garde sa marque et rien n'y échappe.
-func _payer_la_mort(joueur: Joueur) -> void:
+func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	mort_en_quittant = true
+	garder_une_copie("mort")
 	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
+	Fantomes.retenir(compte, joueur, lieu)
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
-	au_sol = []
+	_vider_la_carte()
 	_noter_au_carnet("manches", manche() + 1)
 	if _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire()}):
 		_remplacer_le_secours()
@@ -294,12 +342,14 @@ func recommencer() -> void:
 ## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
 ## sans rien faire, si elle n'a pas pu être écrite.
 func recharger_carte() -> bool:
+	bientot_fermee.emit()
 	var relue := false
 	quitter_tue = false  # ce n'est pas le joueur qui fuit le combat
 	if actif:
 		relue = _sauvegarder_partie()
 		if not relue:
 			return false
+	_ou_il_volait = _corps.global_position if is_instance_valid(_corps) and _vol_en_cours() != null else Vector3.INF
 	_corps = null
 	# Sans sauvegarde automatique, rien ne serait relu : le Joueur reste tel quel.
 	_recharger(relue and _automatique)
@@ -309,7 +359,7 @@ func recharger_carte() -> bool:
 func _recharger(joueur_neuf := true) -> void:
 	if joueur_neuf:
 		get_node("/root/Joueur").reinitialiser()
-		au_sol = []
+		_vider_la_carte()
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		rechargement = true
@@ -350,7 +400,7 @@ func fermer_carte() -> void:
 	_corps = null
 	_minuterie.stop()
 	_lire_compte({})
-	au_sol = []
+	_vider_la_carte()
 	get_node("/root/Joueur").reinitialiser()
 
 
@@ -362,7 +412,7 @@ func demarrer() -> void:
 	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
-	au_sol = []
+	_vider_la_carte()
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
 	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
@@ -370,7 +420,7 @@ func demarrer() -> void:
 		# Mort enregistrée : retour au départ.
 		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
 		if resultat["quitter_tue"]:
-			_payer_la_mort(joueur)
+			_payer_la_mort(joueur, resultat["position"])
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
@@ -380,9 +430,15 @@ func demarrer() -> void:
 func suivre(corps: CharacterBody3D) -> void:
 	if not actif:
 		return
+	var abri := RetourSur.de(self)
+	if abri != null:
+		abri.proteger("carte ouverte")
 	if _position_relue != null:
 		# Une image physique : le décor doit exister pour juger la position.
 		await get_tree().physics_frame
+		if _batiment_deplace:
+			_batiment_deplace = false
+			await get_tree().physics_frame
 		if not is_instance_valid(corps):
 			return
 		if position_valide(corps, _position_relue):
@@ -390,6 +446,8 @@ func suivre(corps: CharacterBody3D) -> void:
 			corps.reset_physics_interpolation()  # pas de glissade depuis le départ
 		else:
 			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
+		if abri != null:
+			_verifier_la_place.call_deferred(corps, abri, corps.global_position)
 		_position_relue = null
 	_corps = corps
 	corps.tree_exiting.connect(_quitter_partie, CONNECT_ONE_SHOT)
@@ -402,6 +460,31 @@ func suivre(corps: CharacterBody3D) -> void:
 	if quetes.has_signal("quete_rendue") and not quetes.is_connected("quete_rendue", _sur_quete_rendue):
 		quetes.connect("quete_rendue", _sur_quete_rendue)
 	_minuterie.start()
+
+
+## Un bâtiment du joueur a changé de place à l'ouverture (construction.gd) : le héros et
+## les objets au sol enregistrés dedans ([param dedans] : Vector3 -> bool) le suivent.
+func suivre_le_batiment(dedans: Callable, ecart: Vector3) -> void:
+	_batiment_deplace = _position_relue != null
+	if _position_relue != null and dedans.call(_position_relue):
+		_position_relue += ecart
+	for fiche: Dictionary in au_sol:
+		var p := Vector3(fiche["position"][0], fiche["position"][1], fiche["position"][2])
+		if dedans.call(p):
+			p += ecart
+			fiche["position"] = [p.x, p.y, p.z]
+
+
+# Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).
+# Protégé en attendant, le héros est déplacé s'il y en a trop près.
+# [param place] : là où il vient d'être posé ; une maison qui se monte autour de lui l'en écarte.
+func _verifier_la_place(corps: CharacterBody3D, abri: Node, place: Vector3) -> void:
+	var voulue := _ou_il_volait
+	_ou_il_volait = Vector3.INF
+	for i in 5:
+		await get_tree().physics_frame
+	if is_instance_valid(corps) and corps.is_inside_tree() and is_instance_valid(abri):
+		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else place)
 
 
 ## Vrai s'il y a du sol sous [param position] et que le décor n'y enferme pas.
@@ -437,20 +520,28 @@ func demander_sauvegarde() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
+## Un essai commence (gestes_boss.gd) : la partie est écrite telle qu'elle est,
+## puis plus rien ne s'écrit jusqu'à reprendre(). Le fichier ne contient donc ni
+## position en l'air, ni perte, même si le jeu s'arrête net.
+func suspendre() -> void:
+	_sauvegarder_partie()
+	_suspendue = true
+
+
+func reprendre() -> void:
+	_suspendue = false
+
+
 func _sauvegarder_partie() -> bool:
 	_demandee = false
+	if _suspendue:
+		return false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
 		# En pleine scène de mort, rien à écrire : ce sera au noir.
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
 			return false
-		# En vol, on reprendra au départ du vol, pas en plein ciel.
-		var position := _corps.global_position
-		for nom in ["VolPlane", "VolMJ"]:
-			var vol := _corps.get_node_or_null(nom)
-			if vol != null and vol.actif():
-				position = vol.point_de_depart
-		if sauvegarder(position, get_node("/root/Joueur")):
+		if sauvegarder(_ou_reprendre(), get_node("/root/Joueur")):
 			partie_ecrite.emit()
 			return true
 	return false
@@ -464,13 +555,54 @@ func copier_la_partie() -> String:
 	var copie := "%s%s%d" % [chemin, SUFFIXE_COPIE, int(Time.get_unix_time_from_system())]
 	if DirAccess.copy_absolute(chemin, copie) != OK:
 		return ""
-	var debut := chemin.get_file() + SUFFIXE_COPIE
+	_oter_les_vieilles_copies(SUFFIXE_COPIE, COPIES_GARDEES)
+	return copie
+
+
+## Met de côté la partie telle qu'elle est écrite, avant un essai ou une mort. La vraie
+## sauvegarde est seulement lue : une copie ratée ne l'abîme pas, et n'arrête rien.
+## Pour revenir en arrière, jeu fermé : remettre la copie à la place du fichier.
+func garder_une_copie(raison: String) -> String:
+	if not actif or not RetourSur.actif() or _partie_reelle_interdite() or not FileAccess.file_exists(chemin):
+		return ""
+	var copie := "%s%d-%s" % [chemin + SUFFIXE_AUTO, int(Time.get_unix_time_from_system() * 1000.0), raison]
+	var provisoire := chemin + ".copie_en_cours"
+	if DirAccess.copy_absolute(chemin, provisoire) != OK \
+			or FileAccess.get_md5(provisoire) != FileAccess.get_md5(chemin) \
+			or DirAccess.rename_absolute(provisoire, copie) != OK:
+		DirAccess.remove_absolute(provisoire)
+		push_warning("sauvegarde.gd : copie avant « %s » impossible, la partie n'a pas bougé" % raison)
+		return ""
+	_oter_les_vieilles_copies(SUFFIXE_AUTO, COPIES_AUTO)
+	get_node("/root/Debug").noter("sécurité", "partie copiée avant : %s (%s)" % [raison, copie.get_file()])
+	return copie
+
+
+func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
+	var debut := chemin.get_file() + suffixe
 	var copies := Array(DirAccess.get_files_at(chemin.get_base_dir())).filter(
 		func(nom: String) -> bool: return nom.begins_with(debut))
 	copies.sort()
-	for ancienne in copies.slice(0, maxi(copies.size() - COPIES_GARDEES, 0)):
+	for ancienne in copies.slice(0, maxi(copies.size() - gardees, 0)):
 		DirAccess.remove_absolute(chemin.get_base_dir().path_join(ancienne))
-	return copie
+
+
+# Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
+# ni hors de la carte, ni en plein ciel.
+func _ou_reprendre() -> Vector3:
+	var passage := _corps.get_parent().get_node_or_null("PassageMonde")
+	if passage != null and passage.ailleurs():
+		return passage.place_de_depart()
+	var vol := _vol_en_cours()
+	return _corps.global_position if vol == null else vol.point_de_depart
+
+
+func _vol_en_cours() -> Node:
+	for nom in ["VolPlane", "VolMJ"]:
+		var vol := _corps.get_node_or_null(nom)
+		if vol != null and vol.actif():
+			return vol
+	return null
 
 
 func _quitter_partie() -> void:
@@ -489,6 +621,7 @@ func _notification(quoi: int) -> void:
 ## _quitter_partie() il est trop tard : les enfants du joueur, dont RetourAuSpawn,
 ## sont déjà sortis de l'arbre.
 func conclure() -> void:
+	bientot_fermee.emit()
 	if is_instance_valid(_corps) and _corps.is_inside_tree():
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours():
@@ -528,6 +661,12 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
+	if not chateau.is_empty():
+		partie["chateau"] = chateau
+	if not lieux.is_empty():
+		partie["lieux"] = lieux
+	if not coffres.is_empty():
+		partie["coffres"] = coffres
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -693,6 +832,9 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
 		joueur.inventaire.ranger_comme(partie["places_sac"])
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
+	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
+	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
+	coffres = _lire_coffres(partie.get("coffres", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -744,12 +886,59 @@ func _lire_au_sol(lu, abimes: Array) -> Array:
 		return {"cle": fiche["cle"], "quantite": int(fiche["quantite"]), "position": fiche["position"]})
 
 
+# Un lieu abîmé repart de zéro.
+func _lire_lieux(lus, abimes: Array) -> Dictionary:
+	var bons := {}
+	for id in (lus if lus is Dictionary else {}):
+		if lus[id] is Dictionary and lus[id].get("etape") is String and lus[id].get("memoire") is Dictionary:
+			bons[id] = lus[id]
+	if not lus is Dictionary or bons.size() < lus.size():
+		abimes.append("lieux")
+	return bons
+
+
+# Un coffre illisible est plein.
+func _lire_coffres(lus, abimes: Array) -> Dictionary:
+	var bons := {}
+	for cle in (lus if lus is Dictionary else {}):
+		if lus[cle] is float and lus[cle] > 0.0 and lus[cle] < 86400.0:
+			bons[cle] = lus[cle]
+	if not lus is Dictionary or bons.size() < lus.size():
+		abimes.append("coffres")
+	return bons
+
+
 func _est_au_sol(fiche) -> bool:
 	if not fiche is Dictionary or not fiche.get("cle") is String or fiche["cle"] == "" \
 			or not fiche.get("quantite") is float or fiche["quantite"] < 1.0 or fiche["quantite"] > 1 << 30 \
 			or not fiche.get("position") is Array or fiche["position"].size() != 3:
 		return false
 	return fiche["position"].all(func(v) -> bool: return v is float and absf(v) < 10000.0)
+
+
+# Un pan ou une porte illisible est comme neuf, et noté dans [param abimes].
+func _lire_chateau(lu, abimes: Array) -> Dictionary:
+	if lu is Dictionary and lu.is_empty():
+		return {}
+	var murs = lu.get("murs") if lu is Dictionary else null
+	var portes = lu.get("portes") if lu is Dictionary else null
+	var bon := {"murs": {}, "portes": {}}
+	for nom in murs if murs is Dictionary else {}:
+		var coups = murs[nom]
+		if coups is Array and coups.size() == 2 and coups.all(_est_un_nombre_de_coups):
+			bon["murs"][nom] = [int(coups[0]), int(coups[1])]
+	for nom in portes if portes is Dictionary else {}:
+		var porte = portes[nom]
+		if porte is Dictionary and _est_un_nombre_de_coups(porte.get("coups")) and porte.get("ouverte") is bool:
+			bon["portes"][nom] = {"coups": int(porte["coups"]), "ouverte": porte["ouverte"]}
+	if not murs is Dictionary or bon["murs"].size() < murs.size() \
+			or not portes is Dictionary or bon["portes"].size() < portes.size():
+		abimes.append("chateau")
+	return bon
+
+
+func _est_un_nombre_de_coups(valeur) -> bool:
+	return valeur is float and valeur >= 0.0 and valeur < 1000.0
 
 
 # Des valeurs abîmées ont été ignorées : le fichier d'origine est gardé.

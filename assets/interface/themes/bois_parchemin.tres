@@ -1,0 +1,31 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0oeni"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.9137255, 0.8392157, 0.65882355, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.41960785, 0.26666668, 0.13725491, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 8.0
+expand_margin_top = 8.0
+expand_margin_right = 8.0
+expand_margin_bottom = 8.0
+
+[resource]
+CadreCarte/styles/panel = SubResource("StyleBoxFlat_0oeni")
+Fenetre/styles/panel = SubResource("StyleBoxFlat_0oeni")
+FenetrePleine/styles/panel = SubResource("StyleBoxFlat_0oeni")
+Label/colors/font_color = Color(0.16470589, 0.10980392, 0.0627451, 1)
+Panel/styles/panel = SubResource("StyleBoxFlat_0oeni")
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_0oeni")
+Rubrique/colors/font_color = Color(0.41960785, 0.24705882, 0.07058824, 1)
+Titre/colors/font_color = Color(0.16470589, 0.10980392, 0.0627451, 1)

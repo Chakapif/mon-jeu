@@ -1,0 +1,6 @@
+Infernal : modèle fabriqué pour ce jeu par outils/fabriquer_infernal.py.
+Licence : celle du jeu (fichier LICENSE à la racine).
+
+Ce dont il est fait est libre de droits, en CC0 1.0 :
+- squelette et gestes : KayKit Character Animations, de Kay Lousberg (www.kaylousberg.com)
+- grain de pierre : Poly Haven (polyhaven.com)

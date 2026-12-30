@@ -1,0 +1,2 @@
+nuages.tres : fait pour ce jeu. Un bruit calculé par Godot (NoiseTexture2D), aucune
+image venue d'ailleurs. Licence : celle du projet.

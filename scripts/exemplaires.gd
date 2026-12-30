@@ -72,7 +72,7 @@ func numero_porte(emplacement: String) -> int:
 
 
 ## Les numéros des objets de cette clé ("" : toutes) dans ce lieu ("" : partout) :
-## "sac", "coffre", "sol", "marchand", ou PORTE + emplacement.
+## "sac", "coffre", "sol", "marchand", "voleur", ou PORTE + emplacement.
 func numeros(cle := "", lieu := "") -> Array:
 	var trouves: Array = []
 	for fiches: Array in ([_fiches.get(cle, [])] if cle != "" else _fiches.values()):
@@ -104,6 +104,25 @@ func noter(quoi: String, cle: String, detail := "") -> Array:
 	if concernes.is_empty() and quoi == "perdu":
 		_annonces[cle] = [quoi, detail]
 	return concernes
+
+
+## Le même objet vient de changer de clé (enchanté) : il garde son numéro et son
+## histoire. À appeler une fois le jeu d'accord. Renvoie son numéro, 0 s'il n'en a pas.
+func transformer(ancienne: String, nouvelle: String, lieu: String, quoi: String, detail := "") -> int:
+	if not _actif:
+		return 0
+	for une: Dictionary in _fiches.get(ancienne, []):
+		if une["lieu"] != lieu:
+			continue
+		_fiches[ancienne].erase(une)
+		if _fiches[ancienne].is_empty():
+			_fiches.erase(ancienne)
+		une["cle"] = nouvelle
+		_fiches.get_or_add(nouvelle, []).append(une)
+		_ajouter_etape(une, quoi, lieu, detail)
+		_a_ecrire = true
+		return une["numero"]
+	return 0
 
 
 # --- La carte ------------------------------------------------------------------------
@@ -195,6 +214,8 @@ func _places() -> Dictionary:
 		compter.call(pile["cle"], "sol", pile["quantite"])
 	for vente: Dictionary in _joueur.marchand.rachats:
 		compter.call(vente["cle"], "marchand", vente["quantite"])
+	if _joueur.larcin.cle != "":
+		compter.call(_joueur.larcin.cle, "voleur", _joueur.larcin.quantite)
 	return vues
 
 

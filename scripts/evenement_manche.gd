@@ -17,11 +17,14 @@ const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Kill := preload("res://scripts/commande_kill.gd")
+const HATE := 0.05  # /kill pendant une scène : elle va vingt fois plus vite, jusqu'au bout
 const Vagues := preload("res://scripts/vagues.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
@@ -368,6 +371,12 @@ func _commencer() -> void:
 	_reprendre_le_cycle()
 
 
+## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu.
+func preparer_d_avance() -> void:
+	if not _fiche.is_empty():
+		_prechauffer()
+
+
 ## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
 func _prechauffer() -> void:
 	if _prechauffage != null:
@@ -525,7 +534,7 @@ func _portail_d_arrivee(noeud: Node3D, duree: float) -> void:
 	var corps := noeud.get_child(0) as Node3D if noeud.get_child_count() > 0 else noeud
 	if corps == null:
 		return
-	var portail := Portail.new()
+	var portail: Portail = PortailCrocs.nouveau("braise")
 	portail.couleur = Color(1.0, 0.35, 0.3)
 	portail.largeur = 9.0
 	portail.hauteur = 11.0
@@ -590,6 +599,9 @@ func _tourner_le_sorcier(direction: Vector3) -> void:
 func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	var tour := _tour
 	var corps := _corps(noeud)
+	# Avant qu'on puisse le frapper : au portail et pendant son rugissement, il l'est déjà.
+	if not _est_mort(_cycle().get("boss", "boss")) and not corps.has_meta("vie_reglee"):
+		_regler_la_vie(corps)
 	if d_un_coup or _scene.is_empty():
 		noeud.visible = true
 		var lieu: Array = memoire.etat.get("lieu_boss", [])
@@ -605,9 +617,9 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	memoire.etat["lieu_boss"] = [fin.x, fin.y, fin.z]
 	var taille: Array = _fiche.get("scene", {}).get("portail_boss_taille", [10.0, 11.0])
 	await _repere("portail_boss")
-	if tour != _tour:
+	if tour != _tour or not is_inside_tree():
 		return
-	var porte := Portail.new()
+	var porte: Portail = PortailCrocs.nouveau("braise")
 	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
 	porte.sons_crepitement = ["portail_grave_boucle"] as Array[String]
 	porte.sons_fermeture = ["portail_grave_fermeture"] as Array[String]
@@ -623,7 +635,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		_tourner_le_sorcier(porte.global_position - _sorcier.global_position)
 	_dire("neant")
 	await _repere("sortie_boss")
-	if tour != _tour:
+	if tour != _tour or not is_inside_tree():
 		porte.queue_free()
 		return
 	noeud.visible = true
@@ -783,7 +795,7 @@ func _sorcier_arrive(premiere := false) -> void:
 		await _repere("portail_sorcier")
 		if tour != _tour:
 			return
-	_portail = Portail.new()
+	_portail = PortailCrocs.nouveau("vide")
 	add_child(_portail)
 	_portail.global_position = porte
 	# Derrière le sorcier, ouvert vers lui et un peu vers le joueur.
@@ -796,7 +808,7 @@ func _sorcier_arrive(premiere := false) -> void:
 		await _mise.attendre(_reglage_scene("portail_s", 0.8))
 	if tour != _tour:
 		return
-	_sorcier = Sorcier.new()
+	_sorcier = Sorcier.creer()
 	add_child(_sorcier)
 	_sorcier.global_position = porte
 	await _sorcier.marcher(_scene["sorcier"], _reglage_scene("sortie_s", 1.5) * allure).finished
@@ -814,6 +826,10 @@ func _sorcier_part() -> void:
 		return
 	_sorcier.queue_free()
 	_portail.fermer()
+	if _portail is PortailCrocs:
+		# Ses crocs mettent plus longtemps à rentrer que la suite : il se retire seul.
+		_portail.ferme.connect(_portail.queue_free)
+		_portail = null
 	await _mise.attendre(0.5)
 	if tour == _tour:
 		_retirer_le_sorcier()
@@ -973,6 +989,10 @@ func _reprendre_le_cycle() -> void:
 func _avancer_le_cycle() -> void:
 	if not _cycle_ouvert():
 		return
+	# Tués par /kill : les deux morts, il n'y a plus personne à aller chercher là-haut.
+	if memoire.etat.get("tues_d_office", false) and _est_mort(_cycle().get("boss", "boss")) \
+			and _est_mort(_cycle().get("dragon", "dragon_volant")):
+		memoire.etat["phase"] = "combat"
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
 	var arrive := _corps_du_boss()
@@ -1178,8 +1198,60 @@ func _corps_du_boss() -> Node3D:
 	return _corps(_acteur(_cycle().get("boss", "boss")))
 
 
+# --- /kill (commande_kill.gd) ---------------------------------------------------
+
+## Les deux dragons encore en vie, tant que leur combat dure ; vide sinon. Sans ceux que la
+## scène garde encore cachés.
+func dragons_du_combat() -> Array:
+	return _les_deux_dragons().filter(func(d: Node) -> bool: return not Coulisses.y_est(d))
+
+
+func _les_deux_dragons() -> Array:
+	if memoire == null or not est_la_manche() or memoire.etat.get("cycle_fini", false) \
+			or not _en_cours and not _cycle_ouvert():
+		return []
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := dragon.get_node_or_null("Combat") if dragon != null else null
+	return [_corps_du_boss(), combat.cible if combat != null else null].filter(func(d: Variant) -> bool:
+		return is_instance_valid(d) and d.est_vivant())
+
+
+## Vrai si la mort de [param ennemi] par /kill passe par tuer_par_commande().
+func tient(ennemi: Node) -> bool:
+	return ennemi in _les_deux_dragons()
+
+
+## Il meurt pour de bon, sans palier ni relevé. Les deux morts, dans n'importe quel ordre,
+## c'est la victoire. Pendant une scène du sorcier, elle se hâte d'abord jusqu'au bout.
+func tuer_par_commande(ennemi: Node) -> void:
+	if _en_cours:
+		await _hater_la_scene()
+		if not is_inside_tree() or not is_instance_valid(ennemi) or not ennemi.est_vivant():
+			return
+	memoire.etat["tues_d_office"] = true
+	_retenir_le_boss()
+	Kill.achever(ennemi)
+	memoire.enregistrer()
+
+
+func _hater_la_scene() -> void:
+	var avant := [allure, _mise.allure]
+	allure = HATE
+	_mise.allure = HATE
+	var tour := _tour
+	var fin := Time.get_ticks_msec() + 20000
+	while is_inside_tree() and tour == _tour and Time.get_ticks_msec() < fin \
+			and (_en_cours or int(memoire.etat.get("etape", 0)) < 2):
+		await get_tree().process_frame
+	allure = avant[0]
+	_mise.allure = avant[1]
+
+
 ## Retour du vol : le sorcier relève le boss.
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
+	# Tuée par /kill, elle ne se relève pas : il ne reste que le dragon volant.
+	if memoire.etat.get("tues_d_office", false) and not _est_mort(_cycle().get("dragon", "dragon_volant")):
+		return
 	if _vol_refuse or not _boss_vaincu():
 		return
 	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle

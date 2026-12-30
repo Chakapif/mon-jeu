@@ -2,25 +2,34 @@ extends "res://scripts/ennemi.gd"
 ## =============================================================================
 ## gardien.gd — Le monstre qui garde une île volante
 ## =============================================================================
-## Un ennemi de la table (pnjs.json) qui ne quitte pas son île : pas de carte
-## des chemins là-haut, il va tout droit et ne tombe jamais. Toutes ses
-## attaques sont annoncées par une zone rouge, exactement de la taille de ce qui
-## touche, et aucune ne pousse le joueur. Réglages : data/gardiens_iles.json.
+## Un ennemi de la table (pnjs.json) qui ne quitte pas son île et ne tombe jamais.
+## Pour s'approcher, il a la conduite de tous les ennemis (ennemi.gd), sur la carte des
+## chemins des îles (chemins_des_iles.gd) ; sans elle, il va tout droit. Toutes ses
+## attaques préviennent, exactement sur ce qui touche, et aucune ne pousse le joueur :
+## par le sol qui travaille (effets_zone/choc.gd) avec le système « zones_en_relief »,
+## sinon par une zone rouge. Réglages : data/gardiens_iles.json.
 
 const Effets := preload("res://scripts/effets_danger.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const HAUTEUR_TOUCHEE := 3.0
 const BOND := 0.4  # secondes de saut, à la fin de l'annonce
+const SANS_ROUTE_S := 1.5  # aucune route ne l'approche plus : tout droit pendant ce temps
+## Ce que chaque attaque fait au sol, chez choc.gd. Le monstre, lui, donne sa « matiere ».
+const FORMES := {"devant": "cratere", "saut": "onde", "pluie": "gerbe", "cone": "sillons"}
 
 var centre_ile: Vector3
 var rayon_ile := 8.0
 var marge_bord := 1.2
+var sol_ile := Color("57534c")  ## la couleur du sol qu'il casse
 var reglage: Dictionary
 var gains: Dictionary   ## son butin (data/gardiens_iles.json)
 var duree_corps := 0.0  ## 0 : jusqu'à la fouille
+var chemins: Node      ## la carte des chemins des îles ; null : il va tout droit
 var actif := false     ## faux pendant son arrivée : il n'attaque ni n'encaisse
 var zones: Array = []  ## l'attaque annoncée : {centre, rayon, devant, demi_angle, noeud}
 var annonce := 0.0     ## temps restant avant l'impact
@@ -29,21 +38,13 @@ var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
 var _frappe := false  # le geste de l'attaque annoncée est parti
 var _flammes: Array[Node3D] = []
+var _tout_droit := 0.0  # secondes
 
 
 func _ready() -> void:
 	super()
 	var taille := float(reglage["taille"])
-	var forme := CapsuleShape3D.new()
-	forme.radius = 0.7
-	forme.height = taille
-	collision.shape = forme
-	collision.position.y = taille / 2.0
-	rayon_corps = 0.4
-	_mettre_a_la_taille(taille)
-	var barre := get_node_or_null("BarreVie") as Node3D
-	if barre != null:
-		barre.position.y = taille + 0.4
+	_prendre_du_volume(taille)
 	if reglage.has("teinte"):
 		_enflammer(Color(str(reglage["teinte"])), taille)
 
@@ -74,16 +75,33 @@ func _physics_process(delta: float) -> void:
 		allure = -vitesse
 	elif distance > maxf(voulue, float(reglage["portee_m"]) * 0.7):
 		allure = vitesse
-	velocity = vers.normalized() * allure
+	_tout_droit = maxf(_tout_droit - delta, 0.0)
+	var contourne := chemins != null and allure > 0.0 and _tout_droit <= 0.0
+	velocity = Vector3.ZERO
+	if contourne:
+		_navigation = _carte_des_chemins()
+		_avancer(delta, _joueur.global_position)
+		if velocity == Vector3.ZERO:
+			_tout_droit = SANS_ROUTE_S
+	if velocity == Vector3.ZERO:
+		velocity = vers.normalized() * allure
 	vitesse_voulue = velocity
 	if allure != 0.0:
 		move_and_slide()
+		if contourne:
+			_contourner(delta, _joueur.global_position)
 		_jouer(anim_poursuite)
 	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_poursuite):
 		_jouer(anim_repos)
 	global_position = _ramener(global_position)
 	if _attente <= 0.0 and distance <= float(reglage["portee_m"]):
 		attaquer()
+
+
+# La carte du sol (ennemi.gd) ne monte pas jusqu'aux îles, et celle des îles n'en descend
+# pas. « en_bas » : il a sauté de la sienne après le joueur (gardien_realiste.gd).
+func _carte_des_chemins() -> Node:
+	return Navigation.pour(self) if has_method("en_bas") and call("en_bas") else chemins
 
 
 ## Annonce l'attaque. Faux : elle ne laisserait aucun abri, il patiente.
@@ -177,6 +195,24 @@ func _zone(centre: Vector3, rayon: float, devant := Vector3.BACK, demi_angle := 
 
 
 func _dessiner(zone: Dictionary) -> void:
+	if not Catalogue.systeme_actif("zones_en_relief"):
+		_dessiner_en_rouge(zone)
+		return
+	var effet := CHOC.instantiate()
+	effet.name = "ZoneGardien"
+	effet.boss = str(reglage.get("matiere", "pierre"))
+	effet.forme = FORMES[reglage["attaque"]]
+	effet.geste = "esquiver"
+	effet.teinte_du_sol = sol_ile
+	effet.limite = Vector4(centre_ile.x, centre_ile.y, centre_ile.z, rayon_ile)
+	add_child(effet, true)
+	var sol := EffetZone.rond(zone["rayon"]) if zone["demi_angle"] >= 180.0 \
+			else EffetZone.cone(Vector3.ZERO, zone["devant"], 2.0 * zone["demi_angle"], zone["rayon"])
+	effet.annoncer(Transform3D(Basis.IDENTITY, zone["centre"]), sol[0], sol[1], global_position)
+	zone["noeud"] = effet
+
+
+func _dessiner_en_rouge(zone: Dictionary) -> void:
 	var ancre := Node3D.new()
 	ancre.name = "ZoneGardien"
 	ancre.top_level = true
@@ -196,6 +232,9 @@ func _dessiner(zone: Dictionary) -> void:
 
 func _preparer_l_impact(delta: float) -> void:
 	annonce -= delta
+	for zone: Dictionary in zones:
+		if zone["noeud"] is EffetZone:
+			zone["noeud"].suivre(clampf(1.0 - annonce / float(reglage["annonce_s"]), 0.0, 1.0))
 	# Le geste finit avec l'annonce : le coup se voit quand il touche.
 	if not _frappe and annonce <= _duree_du_geste(anim_attaque):
 		_frappe = true
@@ -211,11 +250,14 @@ func _preparer_l_impact(delta: float) -> void:
 	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return _dans_une_zone(zones, point),
 		self, reglage["attaque"])
 	for zone: Dictionary in zones:
-		var ancre: Node3D = zone["noeud"]
-		for enfant in ancre.get_children():
+		var noeud: Node3D = zone["noeud"]
+		if noeud is EffetZone:
+			noeud.frapper()  # il s'efface tout seul
+			continue
+		for enfant in noeud.get_children():
 			enfant.queue_free()
-		Effets.poussiere_ronde(ancre, 0.5, zone["rayon"], 1.5)
-		get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
+		Effets.poussiere_ronde(noeud, 0.5, zone["rayon"], 1.5)
+		get_tree().create_timer(1.5, false, true).timeout.connect(noeud.queue_free)
 	zones.clear()
 	global_position = _ramener(global_position)
 	_attente = float(reglage["repos_s"])
@@ -227,8 +269,10 @@ func _preparer_l_impact(delta: float) -> void:
 		var combat := _joueur.get_node("CombatJoueur")
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		get_node("/root/Debug").annoncer_attaque(self, reglage["attaque"])
-		combat.recevoir_degats(roundi(maximum * RegleDegats.avant_armure(
-			float(reglage["degats_part"]) * force, rarete_de_reference())), false, personnage.obtenir_nom())
+		var part := RegleDegats.avant_armure(float(reglage["degats_part"]) * force, rarete_de_reference())
+		# Le plafond vaut une fois l'armure portée comptée.
+		part = minf(part, float(reglage.get("coup_max_part", INF)) / (1.0 - combat.reduction_armure()))
+		combat.recevoir_degats(roundi(maximum * part), false, personnage.obtenir_nom())
 
 
 func _annuler() -> void:
@@ -244,6 +288,11 @@ func _annuler() -> void:
 
 func repoussable() -> bool:
 	return false
+
+
+## Pour /kill : ce qui le protège en ce moment, "" si rien.
+func pourquoi_intouchable() -> String:
+	return "" if actif else "il entre en scène, à refaire dans 2 s"
 
 
 ## Rien ne l'interrompt.
@@ -293,17 +342,6 @@ func _laisser_butin() -> void:
 func prendre_butin() -> void:
 	super()
 	get_tree().create_timer(duree_cadavre, false).timeout.connect(queue_free)
-
-
-func _mettre_a_la_taille(taille: float) -> void:
-	var boite := AABB()
-	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
-		var locale: AABB = modele_racine.global_transform.affine_inverse() * maille.global_transform * maille.get_aabb()
-		boite = locale if boite.size == Vector3.ZERO else boite.merge(locale)
-	if boite.size.y > 0.01:
-		var facteur := taille / boite.size.y
-		modele_racine.scale = Vector3.ONE * facteur
-		modele_racine.position.y = -boite.position.y * facteur
 
 
 # L'élémentaire : la forme du démon, couleur de braise, entouré de flammes.

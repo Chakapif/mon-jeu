@@ -19,14 +19,19 @@ const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
+const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BeauxSorts := preload("res://scripts/beaux_sorts/beaux_sorts.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
+const Maquette := preload("res://scripts/maquette.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -36,6 +41,8 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
+const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
@@ -52,17 +59,28 @@ func _enter_tree() -> void:
 	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
+	if Catalogue.systeme_actif("chateau_nord"):
+		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
 
 
 func _ready() -> void:
+	if ThemeInterface.actif():
+		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
+		add_child(CarteParchemin.new(self))
+	if Catalogue.systeme_actif("reglages_image"):
+		add_child(load("res://scripts/reglages_image.gd").new())
+	if Catalogue.systeme_actif("affiche_fps"):
+		$Minimap.add_child(load("res://scripts/affiche_fps.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	if Catalogue.systeme_actif("arbre_talents"):
+		add_child(CommandesSorts.new($Player/CombatJoueur))
 	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
@@ -77,6 +95,8 @@ func _ready() -> void:
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	if Catalogue.systeme_actif("potions_en_plus"):
 		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
+	if Catalogue.systeme_actif("petites_fenetres"):
+		add_child(load("res://scripts/petites_fenetres.gd").new())
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("une_seule_fenetre"):
@@ -91,12 +111,27 @@ func _ready() -> void:
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
+	# Après les murs isolés, qui copient un pan du château encore ordinaire.
+	if Catalogue.systeme_actif("chateau_cassable"):
+		add_child(load("res://scripts/chateau_cassable.gd").new())
+	if Catalogue.systeme_actif("corps_au_sol"):
+		add_child(load("res://scripts/corps_au_sol.gd").new())
+	if Catalogue.systeme_actif("gestes_lointains"):
+		add_child(load("res://scripts/gestes_lointains.gd").new())
+	if Catalogue.systeme_actif("loup_compagnon"):
+		add_child(load("res://scripts/loup_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("elephants_guerre"):
 		add_child(load("res://scripts/elephants_guerre.gd").new())
+	if Catalogue.systeme_actif("particules_hors_de_vue"):
+		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
+	if Catalogue.systeme_actif("ton_fantome"):
+		add_child(load("res://scripts/fantomes_de_la_carte.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
 		add_child(BeauxSorts.new())
+	if Catalogue.systeme_actif("signes_realistes"):
+		add_child(load("res://scripts/signes/premier_dessin.gd").new())
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
@@ -119,6 +154,8 @@ func _ready() -> void:
 		var construction: Node = load("res://scripts/construction.gd").new()
 		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
 		add_child(construction)
+		if Catalogue.systeme_actif(Maquette.SYSTEME):
+			add_child(Maquette.new())  # après la construction, dont elle suit les règles
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
@@ -128,6 +165,8 @@ func _ready() -> void:
 		add_child(curseur)
 	if Catalogue.systeme_actif("degats_recus"):
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
+	if RetourSur.actif():
+		add_child(RetourSur.new())  # avant suivre(), qui lui demande une place sûre
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
@@ -137,6 +176,14 @@ func _ready() -> void:
 		add_child(vagues)
 		if Assaut.actif() and has_node("SuiviQuetes"):
 			$SuiviQuetes.ajouter_source(vagues)
+		if Catalogue.systeme_actif("geants_vague"):
+			vagues.add_child(load("res://scripts/geants_vague.gd").new())
+	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
+		add_child(load("res://scripts/gobelin_voleur.gd").new())
+	if Catalogue.systeme_actif("gestes_boss"):
+		var gestes := GestesBoss.new()
+		gestes.name = "GestesBoss"
+		add_child(gestes)
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)
@@ -157,6 +204,33 @@ func _ready() -> void:
 		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
 	if Styles.actif():
 		_raccorder_les_styles()
+	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
+		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
+
+
+# La Forteresse du Nord prend la place du château : mêmes noms, mêmes emplacements.
+func _changer_de_chateau() -> void:
+	var ancien := $Chateau
+	var nouveau: Node3D = load("res://scenes/chateau_nord.tscn").instantiate()
+	nouveau.transform = ancien.transform
+	var rang := ancien.get_index()
+	ancien.free()
+	nouveau.name = "Chateau"
+	add_child(nouveau)
+	move_child(nouveau, rang)
+	# À part : tout ce qui est sous Chateau en est un bâtiment (carte, murs cassables).
+	add_child(load("res://scenes/chateau_nord/cour.tscn").instantiate())
+	# Les étals changent d'allure, collisions comprises : mêmes noms, mêmes places.
+	var marche := get_node_or_null("Essais/Marche")
+	if marche != null:
+		for vieux in marche.find_children("Etal*", "StaticBody3D", false, false):
+			vieux.free()
+		var etals: Node = load("res://scenes/chateau_nord/etals.tscn").instantiate()
+		for etal in etals.get_children():
+			etal.owner = null
+			etal.reparent(marche, false)
+		etals.free()
+	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
@@ -205,6 +279,7 @@ func _raccorder_boutique() -> void:
 func _une_seule_fenetre() -> void:
 	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
 	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
+	$Dialogue.enchanteur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
 	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:
@@ -221,7 +296,7 @@ func _fermer_les_autres(ouverte: Node) -> void:
 	for fenetre in get_tree().get_nodes_in_group("fenetres_ouvertes"):
 		if fenetre.has_method("fermer"):
 			fenetre.fermer()
-		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
+		elif ouverte not in [$Carte, $Hud]:  # F1 et F2 : au même endroit de l'écran
 			fenetre.basculer()
 
 

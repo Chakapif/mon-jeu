@@ -4,8 +4,9 @@
 	"description": "Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.",
-	"trace": "\\[terminal\\] /degats",
+	"commande": "/degats_tableau",
+	"comment": "Entrée, puis /degats_tableau (ou /degats_tableau 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.",
+	"trace": "\\[terminal\\] /degats_tableau",
 	"reglages": [
 		{
 			"nom": "Dégâts par seconde, niveau 1 sans arme",

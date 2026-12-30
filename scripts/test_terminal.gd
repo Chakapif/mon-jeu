@@ -136,12 +136,12 @@ func _lancer() -> void:
 	_verifier(affiches.back() == "Claude : /essai_test [b]été[/b]", "réponse affichée telle quelle, fichier abîmé ignoré")
 	_verifier(recu.is_empty(), "une réponse ne lance aucune commande")
 
-	terminal.envoyer("/aide")
+	terminal.envoyer("/aide autres")
 	terminal.envoyer("/nimporte")
 	terminal.envoyer("/essai_test 3 loin")
 	lignes = _lignes(envois)
 	_verifier("/essai_test : commande du test" in lignes[-3]["resultat"], "/aide liste les commandes")
-	_verifier("inconnue" in lignes[-2]["resultat"], "commande inconnue : message clair")
+	_verifier("/nimporte n'existe pas" in lignes[-2]["resultat"], "commande inconnue : message clair")
 	_verifier(recu == [["3", "loin"]] and lignes[-1]["resultat"] == "fait",
 		"commande ajoutée à la table, arguments et résultat écrits")
 

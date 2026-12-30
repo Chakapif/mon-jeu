@@ -1,0 +1,177 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "gobelin_voleur",
+ "type": "object",
+ "properties": {
+  "part_des_vagues": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "des_la_vague": {
+   "type": "integer"
+  },
+  "arrive_apres_s": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   }
+  },
+  "distance_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "jamais_avec": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "guette_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "approche_m_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "approche_max_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "prend": {
+   "type": "string",
+   "enum": [
+    "objet",
+    "or"
+   ]
+  },
+  "rarete_min": {
+   "type": "string",
+   "x-reference": "raretes"
+  },
+  "part_d_or": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_rachat": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "fuite": {
+   "type": "object",
+   "properties": {
+    "duree_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "duree_bredouille_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "facteur_vitesse": {
+     "type": "number",
+     "minimum": 0
+    },
+    "elan_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "elan_facteur": {
+     "type": "number",
+     "minimum": 0
+    },
+    "zigzag_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "zigzag_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "or_toutes_les_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "duree_s",
+    "duree_bredouille_s",
+    "facteur_vitesse",
+    "elan_s",
+    "elan_facteur",
+    "zigzag_degres",
+    "zigzag_s",
+    "or_toutes_les_s"
+   ]
+  },
+  "or_en_route": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   }
+  },
+  "prime": {
+   "type": "object",
+   "properties": {
+    "bourse": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "objet_en_plus": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bourse",
+    "objet_en_plus"
+   ]
+  },
+  "terriers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "z": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "x",
+     "z"
+    ]
+   }
+  }
+ },
+ "additionalProperties": false,
+ "required": [
+  "part_des_vagues",
+  "des_la_vague",
+  "arrive_apres_s",
+  "distance_m",
+  "jamais_avec",
+  "guette_s",
+  "approche_m_s",
+  "approche_max_s",
+  "prend",
+  "rarete_min",
+  "part_d_or",
+  "part_du_rachat",
+  "fuite",
+  "or_en_route",
+  "prime",
+  "terriers"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+	"id": "petites_fenetres",
+	"nom": "Petites fenêtres à l'écran",
+	"f1": "interface/ecran",
+	"description": "/fenetre ajoute une petite fenêtre à l'écran pendant la partie : images par seconde, tes dégâts par seconde, vie et distance de la cible, temps restant des sorts, ennemis autour, position, heure, durée du combat, ou une note. Elles ne couvrent ni les sorts, ni le chat, ni la minimap, et laissent passer les clics. Elles reviennent la prochaine fois. L'assistant peut en ajouter pendant que tu joues.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"commande": "/fenetre ajouter degats",
+	"comment": "Entrée, /fenetre ajouter degats sous la minimap. /fenetre seul montre la liste. Chat ouvert, tire une fenêtre à la souris. /fenetre enlever degats l'enlève.",
+	"trace": "\\[fenetres\\] ajoutée",
+	"reglages": [
+		{"nom": "Entre deux mises à jour (s)", "fichier": "scripts/bdd/data/petites_fenetres.json", "cle": "periode_s"},
+		{"nom": "Nombre de fenêtres au maximum", "fichier": "scripts/bdd/data/petites_fenetres.json", "cle": "au_plus"},
+		{"nom": "Dégâts par seconde : moyenne sur (s)", "fichier": "scripts/bdd/data/petites_fenetres.json", "cle": "degats_sur_s"},
+		{"nom": "Ennemis autour : jusqu'à (m)", "fichier": "scripts/bdd/data/petites_fenetres.json", "cle": "ennemis_rayon_m"}
+	],
+	"etat": "jouable",
+	"issue": 945,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"petites_fenetres\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json ; la commande /fenetre reste celle de la carte d'essai.",
+	"noeud": "",
+	"systeme": "petites_fenetres"
+}

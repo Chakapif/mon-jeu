@@ -34,13 +34,19 @@ signal soigne
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const Talents := preload("res://scripts/talents.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
-const Coulisses := preload("res://scripts/coulisses.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
+const Frappes := preload("res://scripts/frappes_talents.gd")
 const Signes := preload("res://scripts/signes_talents.gd")
+const Ultimes := preload("res://scripts/ultimes_talents.gd")
+const ViseeDeZone := preload("res://scripts/visee_de_zone.gd")
+## En réaliste, là où beaux_sorts.gd est en place. Chargé seulement là.
+const SIGNES_REELS := "res://scripts/sorts_heros/signes_bouger.gd"
 
 const CHARGE := "charge_chevalier"
 const TELEPORTATION := "teleportation_mage"
@@ -62,6 +68,10 @@ const EMPORTE := 3.0
 ## Dans le feu, la bulle arrête un coup à chaque image : un signe suffit.
 const ENTRE_DEUX_SIGNES := 10
 
+## Les sorts « frapper au bon moment » (frappes_talents.gd).
+var frappes: Node
+## Géant, pluie de flèches et pluie de météores (ultimes_talents.gd).
+var ultimes: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -94,13 +104,33 @@ func _ready() -> void:
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_coup_evite)
-	add_child(Signes.new())
+	_poser_les_signes.call_deferred()
+	frappes = Frappes.new()
+	frappes.name = "Frappes"
+	add_child(frappes)
+	ultimes = Ultimes.new()
+	ultimes.name = "Ultimes"
+	add_child(ultimes)
+	if Talents.toutes_les_branches():
+		var talents: RefCounted = _donnees.talents
+		get_node("/root/Debug").noter("talents", "toutes les branches agissent, quelle que soit la tenue : %s" % ", ".join(
+			talents.branches().map(func(b: Dictionary) -> String: return "%s %d" % [b["nom"], talents.points_mis(b["id"])])))
+
+
+# Une fois la scène en place : beaux_sorts.gd y naît juste après le héros. S'il manque
+# (système éteint, texture introuvable, plateforme ouverte seule), les anciens signes.
+func _poser_les_signes() -> void:
+	if is_inside_tree():
+		add_child((load(SIGNES_REELS) if EffetsSorts.beaux_sorts(self) != null else Signes).new())
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
 func refus(capacite: Dictionary) -> String:
+	var sans_l_arme: String = frappes.refus(capacite)
+	if sans_l_arme != "":
+		return sans_l_arme
 	match capacite["effet"]:
 		"charge":
 			if _porte():
@@ -118,6 +148,9 @@ func refus(capacite: Dictionary) -> String:
 		"soin":
 			if _donnees.personnage.obtenir_pv() >= _donnees.personnage.obtenir_pv_max():
 				return "Vie déjà pleine"
+		"pluie_meteores":
+			if _combat._en_vol_de_combat():  # ils tombent sur un sol
+				return "Les pieds au sol"
 	return ""
 
 
@@ -132,14 +165,21 @@ func appliquer(capacite: Dictionary) -> bool:
 			_lever_la_bulle(capacite)
 		"soin":
 			_soigner(capacite)
+		"geant", "pluie_fleches", "pluie_meteores":
+			ultimes.commencer(capacite)
 		_:
-			return false
+			return frappes.appliquer(capacite)
 	return true
 
 
 ## Vrai si ce sort coupe un geste ou une préparation, comme le bouclier levé.
 func urgent(capacite: Dictionary) -> bool:
 	return capacite["effet"] == "bulle"
+
+
+## Part des dégâts qui passe encore : un géant résiste mieux.
+func part_du_moment() -> float:
+	return ultimes.facteur_recus()
 
 
 func protege() -> bool:
@@ -190,9 +230,16 @@ func finir_la_charge() -> void:
 	charge_finie.emit()
 
 
+## Étourdi ou coupé : ni course, ni tourbillon.
+func interrompre() -> void:
+	finir_la_charge()
+	frappes.finir_le_tourbillon()
+
+
 ## Mort ou carte quittée : plus rien ne reste en cours.
 func tout_arreter() -> void:
-	finir_la_charge()
+	interrompre()
+	ultimes.arreter()
 	_choc_dans = 0.0
 	if protege():
 		_baisser_la_bulle(false)
@@ -212,7 +259,7 @@ func _charger(capacite: Dictionary) -> void:
 
 func _avancer_la_charge(delta: float) -> void:
 	if _au_bord(_course.direction, _combat._dash_vitesse.length() * delta) \
-			or not _course.avancer(delta, _atteignables(), _heurter):
+			or not _course.avancer(delta, ennemis_atteignables(), _heurter):
 		finir_la_charge()
 
 
@@ -221,7 +268,8 @@ func _au_bord(direction: Vector3, pas: float) -> bool:
 	return ArriveeTeleportation.sol_sous(_joueur, _joueur.global_position + direction * (pas + MARGE_DU_BORD)).is_empty()
 
 
-# Repoussé contre un mur, un arbre ou un autre ennemi, il est étourdi : c'est la règle
+# « met_a_terre » : il tombe, et un mur lui fait plus mal (mise_a_terre.gd). Sinon,
+# repoussé contre un mur, un arbre ou un autre ennemi, il est étourdi : c'est la règle
 # commune (controles_ennemi.gd). Un boss résiste, et arrête la charge.
 func _heurter(ennemi: Node3D, sens: Vector3) -> void:
 	var capacite := _course.fiche
@@ -235,7 +283,10 @@ func _heurter(ennemi: Node3D, sens: Vector3) -> void:
 		return
 	if not controles.choc.is_connected(_sur_choc):
 		controles.choc.connect(_sur_choc.bind(controles).unbind(1))
-	controles.repousser(sens, float(capacite["recul"]))
+	if capacite.get("met_a_terre", false) and Controles.MiseATerre.actif():
+		controles.projeter(sens, float(capacite["recul"]), 0.0)  # au ras du sol : le mur vient vite
+	else:
+		controles.repousser(sens, float(capacite["recul"]))
 
 
 # Différé : le signal part juste avant l'étourdissement, que la répétition peut refuser.
@@ -244,7 +295,8 @@ func _sur_choc(controles: Node) -> void:
 
 
 func _compter_le_choc(controles: Node) -> void:
-	if not en_charge() and _choc_dans <= 0.0 or not is_instance_valid(controles) or not controles.etourdi():
+	if not en_charge() and _choc_dans <= 0.0 or not is_instance_valid(controles) \
+			or not (controles.etourdi() or controles.a_terre()):
 		return
 	_chocs += 1
 	if _chocs == 1 and _donnees.talents.permet("charge_enchainee"):
@@ -388,7 +440,7 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	if capacite["id"] != ROULADE:
 		return
 	var ralentis := 0
-	for ennemi: Node3D in _atteignables():
+	for ennemi: Node3D in ennemis_atteignables():
 		if _combat._a_portee(ennemi, float(capacite["rayon"]), CourseDeCharge.HAUTEUR):
 			var controles := Controles.de(ennemi)
 			if controles != null and controles.ralentir(float(capacite["ralentit_part"]), float(capacite["ralentit_s"])):
@@ -422,13 +474,22 @@ func _porte() -> bool:
 	return not _joueur.is_physics_processing()
 
 
-# Une créature neutre ne se heurte que si on l'a désignée : foncer ne réveille pas le dragon.
-func _atteignables() -> Array:
-	var designe: Node3D = _combat._cible_du_clic()
-	return get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.est_vivant() and not Coulisses.y_est(e) \
-			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
-			and (e == designe or not (e.has_method("est_neutre") and e.est_neutre())))
+# --- Ce que demande ultimes.gd, à lui comme à pouvoirs.gd ----------------------------
+
+func ennemis_atteignables() -> Array:
+	return ViseeDeZone.atteignables(_combat)
+
+
+func ennemis_devant(direction: Vector3, portee: float, demi_angle: float, hauteur: float) -> Array:
+	return ViseeDeZone.devant(_combat, direction, portee, demi_angle, hauteur)
+
+
+func direction_de_coup() -> Vector3:
+	return ViseeDeZone.direction_de_la_camera(_joueur)
+
+
+func degats(base: int, capacite: Dictionary) -> int:
+	return _donnees.personnage.degats_portes(base, _combat.bonus_degats, _donnees.personnage.caracteristique_de(capacite))
 
 
 func _noter(message: String) -> void:

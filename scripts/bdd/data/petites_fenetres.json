@@ -1,0 +1,43 @@
+{
+	"_lisez_moi": "Les petites fenêtres de /fenetre (scripts/petites_fenetres.gd), carte d'essai. Les deux listes sont fermées. Un contenu de plus : une ligne dans « contenus », et sa fonction dans scripts/contenus_fenetres.gd. « noms » : les autres façons de l'écrire, sans accent.",
+	"periode_s": 0.5,
+	"_periode_s": "Entre deux mises à jour ; jamais moins d'une demi-seconde.",
+	"au_plus": 8,
+	"notes_au_plus": 3,
+	"note_lettres": 120,
+	"taille_texte": 14,
+	"marge_px": 16,
+	"_marge_px": "Du bord de l'écran.",
+	"ecart_px": 6,
+	"_ecart_px": "Entre deux fenêtres, ou avec le reste de l'interface.",
+	"degats_sur_s": 5.0,
+	"_degats_sur_s": "Les dégâts par seconde sont la moyenne de ces dernières secondes.",
+	"ennemis_rayon_m": 30.0,
+	"_largeur": "En pixels. 200 : le cadre de la minimap, pour celles qui vont dessous.",
+	"contenus": {
+		"images": {"nom": "images par seconde", "noms": ["image", "fps", "ips"], "largeur": 100, "place": "dessus_minimap"},
+		"degats": {"nom": "tes dégâts par seconde", "noms": ["degat", "dps", "mes degats", "degats par seconde", "mes degats par seconde"], "largeur": 200, "place": "minimap"},
+		"cible": {"nom": "vie et distance de la cible", "noms": ["ma cible", "vie cible", "distance cible", "vie et distance", "distance"], "largeur": 200, "place": "minimap"},
+		"sorts": {"nom": "temps restant des sorts", "noms": ["sort", "recharge", "recharges", "mes sorts", "temps des sorts", "temps restant"], "largeur": 200, "place": "minimap"},
+		"ennemis": {"nom": "ennemis autour de toi", "noms": ["ennemi", "nombre ennemis", "monstres", "squelettes"], "largeur": 200, "place": "minimap"},
+		"position": {"nom": "ta position sur la carte", "noms": ["ma position", "coordonnees", "ou je suis"], "largeur": 200, "place": "minimap"},
+		"heure": {"nom": "l'heure", "noms": ["horloge", "quelle heure"], "largeur": 100, "place": "gauche_minimap"},
+		"chrono": {"nom": "durée du combat", "noms": ["chronometre", "chrono combat", "combat", "duree combat"], "largeur": 200, "place": "minimap"},
+		"note": {"nom": "une note écrite par toi", "noms": ["notes", "memo", "texte"], "largeur": 220, "place": "haut_gauche"}
+	},
+	"_places": "« contre » : le morceau d'interface à côté duquel elle se met, et de quel « cote ». « part » : sinon, où dans l'écran, de 0 à 1. Place déjà prise : au plus près.",
+	"places": {
+		"dessus_minimap": {"nom": "au-dessus de la minimap", "noms": ["dessus minimap", "minimap", "haut minimap"], "sinon": "minimap"},
+		"minimap": {"nom": "sous la minimap", "noms": ["sous minimap", "dessous minimap", "bas minimap"], "contre": "minimap", "cote": "dessous", "part": [1.0, 0.3]},
+		"gauche_minimap": {"nom": "à gauche de la minimap", "noms": ["gauche minimap", "cote minimap", "haut droite"], "contre": "minimap", "cote": "gauche", "part": [1.0, 0.0]},
+		"droite": {"nom": "à droite", "noms": ["droite", "milieu droite"], "part": [1.0, 0.6]},
+		"haut_gauche": {"nom": "en haut à gauche", "noms": ["haut gauche", "gauche", "sous vie"], "contre": "vie", "cote": "dessous", "part": [0.0, 0.1]},
+		"bas_gauche": {"nom": "en bas à gauche", "noms": ["bas gauche", "sous chat"], "contre": "boutons_gauche", "cote": "dessus", "part": [0.0, 0.96]},
+		"bas_droite": {"nom": "en bas à droite", "noms": ["bas droite", "dessus boutons"], "contre": "boutons", "cote": "dessus", "part": [1.0, 0.85]}
+	},
+	"_reserves": "Des endroits à laisser libres même quand il n'y a rien : [part de l'écran en x et en y, décalage en x et en y, largeur, hauteur]. La cible et les boss ; les potions en cours et « Immortel ».",
+	"reserves": {
+		"cible": [0.5, 0.0, -320, 0, 640, 200],
+		"effets": [0.0, 0.0, 236, 8, 240, 76]
+	}
+}

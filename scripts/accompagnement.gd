@@ -9,7 +9,10 @@ extends Node
 ## ici : tout se déduit des quêtes.
 ##
 ## Il ne gêne pas : en route, son corps n'arrête ni personnage ni tir ; pendant un
-## combat il reste à l'écart et les clics le traversent.
+## combat il reste à l'écart et les clics le traversent. Avec le système
+## "clic_ce_qui_est_vise", ils ne le traversent plus s'il est assez près pour parler : le
+## combat dure encore 5 s après le dernier coup, et le joueur qui vient à lui clique
+## dans le vide. Un ennemi juste derrière lui se clique quand même.
 ##
 ## Bloc "rejoint" : "vitesse" (m/s), "arret" et "reprise" (m : il s'arrête à la
 ## première distance et repart à la seconde), "distance_combat" (m), "trop_loin"
@@ -88,6 +91,7 @@ func _changer(nouvel_etat: Etat) -> void:
 	_pnj.collision_layer = 0 if en_route else _calque
 	_pnj.collision_mask = Calques.OBSTACLES if en_route else _masque
 	_laisser_passer_les_clics(false)
+	_pnj.laisse_viser_derriere = false
 	# Le joueur est sur le calque du décor : sans cela, il l'arrêterait.
 	var joueur := _joueur()
 	if joueur != null:
@@ -128,9 +132,11 @@ func _physics_process(delta: float) -> void:
 func _rejoindre(joueur: CharacterBody3D, delta: float) -> Vector3:
 	# Une partie reprise commence par 5 s comptées comme un combat.
 	var en_combat: bool = joueur.get_node("Regeneration").en_combat() and not _au_chargement
-	_laisser_passer_les_clics(en_combat)
 	var ecart := _a_plat(joueur.global_position - _pnj.global_position)
 	var distance := ecart.length()
+	var pour_parler := distance <= Dialogue.PORTEE and Catalogue.systeme_actif("clic_ce_qui_est_vise")
+	_laisser_passer_les_clics(en_combat and not pour_parler)
+	_pnj.laisse_viser_derriere = en_combat and pour_parler
 	if not en_combat and (distance > float(_reglages["trop_loin"]) or _bloque > float(_reglages["bloque_s"])):
 		_reapparaitre(joueur)
 		return Vector3.ZERO

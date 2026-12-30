@@ -11,10 +11,12 @@ extends Node
 ## endroit que ce coup touchait. Sans elle, il portait ; partie plus tôt, ou
 ## d'ailleurs, elle ne compte pas.
 ##
-## Chaque coup ANNONCÉ pose la question à l'instant du choc, après avoir blessé :
+## Chaque coup ANNONCÉ pose la question à l'instant du choc :
 ##     CoupEvite.juger(get_tree(), touche, self, "gros coup")
 ## « touche » est la fonction qui a décidé qui est blessé. Un coup simple ou un tir ne
 ## la pose pas. Une attaque qui dure (souffle, charge) la pose à chaque image.
+## Là où l'esquive passe À TRAVERS un coup sans en sortir, c'est l'attaque qui le dit :
+##     CoupEvite.traverser(joueur, self, "balayage")
 ##
 ## Ici, ce qui décide ; rien ne se montre. Réglages : data/coups_d_adresse.json. Posé
 ## par combat_joueur.gd. Code maison : Godot n'a rien de tel.
@@ -38,7 +40,7 @@ var _compte := false         # elle a déjà évité un coup
 
 ## Vrai si quelque chose, sur cette carte, récompense une belle esquive.
 static func voulu() -> bool:
-	return Catalogue.systeme_actif("arbre_talents")
+	return Catalogue.systeme_actif("arbre_talents") or Catalogue.systeme_actif("esquive_parfaite")
 
 
 ## Celui de [param joueur], ou null.
@@ -52,6 +54,13 @@ static func juger(arbre: SceneTree, touche: Callable, par: Node, attaque: String
 		var ici := de(joueur)
 		if ici != null:
 			ici._juger(touche, par, attaque)
+
+
+## [param joueur] était dans le coup, mais son esquive l'a traversé.
+static func traverser(joueur: Node3D, par: Node, attaque: String) -> void:
+	var ici := de(joueur)
+	if ici != null:
+		ici._evaluer(par, attaque)
 
 
 func _ready() -> void:
@@ -75,8 +84,13 @@ func _physics_process(delta: float) -> void:
 
 func _juger(touche: Callable, par: Node, attaque: String) -> void:
 	# Encore dans le coup, il n'a rien évité : blessé, ou à l'abri de son bouclier.
-	if _compte or _depuis > PRESQUE_S or not _combat.est_vivant() \
-			or touche.call(_joueur.global_position) or not touche.call(_depart):
+	if not _compte and _depuis <= PRESQUE_S and not touche.call(_joueur.global_position) \
+			and touche.call(_depart):
+		_evaluer(par, attaque)
+
+
+func _evaluer(par: Node, attaque: String) -> void:
+	if _compte or _depuis > PRESQUE_S or not _combat.est_vivant():
 		return
 	_compte = true
 	var de_justesse := _depuis <= _fenetre

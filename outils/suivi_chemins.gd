@@ -4,7 +4,8 @@ extends RefCounted
 ## =============================================================================
 ## Sert au balayage de la carte (balayer_chemins.gd) et à test_chemins.gd. Compte
 ## les blocages et les demi-tours, avec la règle du fichier de partie : coincé
-## s'il n'a pas quitté 1 m en 1 s, ou 3 m en 3 s ; dégagé à plus de 4 m de là.
+## s'il n'a pas quitté 1 m en 1 s, ou 3 m en 3 s ; dégagé à plus de 4 m de là. La
+## hauteur compte : dans un escalier en colimaçon, il monte presque sur place.
 
 const PAR_SECONDE := 60
 const TOUS_LES := 15  # images entre deux regards
@@ -67,7 +68,7 @@ func _regarder() -> void:
 		var blocage := blocages[-1]
 		blocage["duree"] = temps - blocage["debut"]
 		blocage["fin"] = ici
-		if _a_plat(ici - blocage["ou"]).length() > RAYON_DEGAGE:
+		if ici.distance_to(blocage["ou"]) > RAYON_DEGAGE:
 			_oublier()
 		return
 	_passages.push_front(ici)
@@ -76,7 +77,7 @@ func _regarder() -> void:
 		if _passages.size() <= regle[0]:
 			return
 		var derniers := _passages.slice(0, regle[0] + 1)
-		if derniers.all(func(p: Vector3) -> bool: return _a_plat(p - ici).length() <= regle[1]):
+		if derniers.all(func(p: Vector3) -> bool: return p.distance_to(ici) <= regle[1]):
 			var contre := {}
 			for vu in _contacts.slice(0, regle[0] + 1):
 				contre.merge(vu)

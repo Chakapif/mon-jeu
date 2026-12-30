@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/pierre.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/pierre_relief.webp" id="relief"]
+
+[resource]
+resource_name = "pierre_sans_uv"
+cull_mode = 2
+uv1_triplanar = true
+albedo_texture = ExtResource("image")
+metallic_specular = 0.25
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("relief")
+uv1_scale = Vector3(0.333333, 0.333333, 0.333333)
+texture_filter = 5

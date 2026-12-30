@@ -11,8 +11,6 @@ signal demande(cle: String)
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const TROP_CHER := Color("#ff6659")
-const MIEUX := Color("#6fd66f")
-const LARGEUR_BORD := 4
 const MARGE_PRIX := 6.0
 
 var _stock := {}
@@ -101,12 +99,7 @@ func _vaut_mieux(cle: String) -> bool:
 func _marquer_mieux(bouton: Button) -> void:
 	bouton.set_meta("mieux", true)
 	bouton.tooltip_text += "\nMieux que ce que vous portez."
-	for etat in ["normal", "hover", "pressed"]:
-		var style := bouton.get_theme_stylebox(etat).duplicate() as StyleBoxFlat
-		if style != null:
-			style.border_width_left = LARGEUR_BORD
-			style.border_color = MIEUX
-			bouton.add_theme_stylebox_override(etat, style)
+	bouton.theme_type_variation = &"LigneMieux"
 
 
 # Un article épuisé garde sa place : un double clic ne prend pas le voisin.

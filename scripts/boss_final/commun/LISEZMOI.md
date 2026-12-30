@@ -22,6 +22,7 @@ func _sur_chute(joueur: Node3D) -> void:
 - Un esprit porte le nom de son élément : `air`, `eau`, `feu`, `terre`, `foudre` (pas « vent »).
 - `Punitions` tue le joueur qui n'a plus de quoi payer (15 % de vie, ou 25 %) : l'esprit ne sauve pas. Après `appliquer()`, vérifier qu'il est vivant avant de le reposer.
 - `Punitions` ne déplace personne. `appliquer()` renvoie faux si le joueur est mort, déjà puni ou protégé : rien n'est perdu, mais un joueur tombé doit quand même être reposé.
+- **Porté par la bascule de Sauron**, un joueur ne peut rien esquiver : `appliquer()` renvoie faux, le coup est perdu, et le journal de partie dit une fois « coup retenu, la bascule porte le joueur ». Un coup donné sans `appliquer()` doit le demander lui-même : `terrain.transporte(joueur)`.
 - `Punitions` fait parler l'esprit toute seule. Voir « Les voix », plus bas.
 - **Journal de combat** : une punition y laisse son nom toute seule (`air/chute`). Pour dire qui frappe : `appliquer(joueur, "air", "chute", griffon)`. Un coup qui n'est pas une punition s'annonce juste avant de blesser : `Punitions.annoncer(self, "brulure")`. Ne pas appeler `Debug.annoncer_attaque` soi-même.
 - **Journal de partie** : `Punitions.noter("examen raté")` écrit une ligne `[boss final]`. Jamais à chaque image.
@@ -29,6 +30,8 @@ func _sur_chute(joueur: Node3D) -> void:
 - `ExamenDegats` : la cible a `personnage` (comme `ennemi.gd`) ou le signal `blesse(degats)`. `fini` arrive à la fin du temps ; `seuil_atteint` dès que le seuil est passé, et `fermer()` conclut tout de suite.
 - `Fantome` : écrire `_annoncer()`, `_frapper()` et `_effacer()`. Le cri, l'attente de 2,5 s et le signal `finie` sont déjà faits. Écrire aussi `_silhouette()` : à la fin, il emporte le Sorcier et on doit le voir (`se_montrer()`).
 - **Étourdi** : dès qu'un nœud `Punitions` existe, « Étourdi : 5.0 s » ne s'écrit plus. De grandes étoiles tournent autour de la tête. Rien à faire dans les modules.
+- **Le ciel d'une plateforme** : `ciel_de_plateforme.gd`. `poser(joueurs, environnement, soleil, vue_m)` au départ, `rendre()` à la fin : le ciel et le soleil de la carte reviennent, même si la plateforme disparaît.
+- **Changer de monde** : `Rafale.poser(joueur, teinte, vient_s, tient_s, part_s)` (`rafale.gd`) couvre la vue de sable ou de brume, puis se déchire. Rien sur l'écran : une bulle autour du héros.
 - **Quitter le jeu** : la marque « quitter, c'est mourir » est tenue par l'ossature. Ne pas y toucher.
 
 ## Les voix : un emplacement vide, des noms fixes
@@ -42,7 +45,7 @@ Un fichier par phrase : `assets/voix/boss_final/<esprit>/<nom>_<n>.ogg` (ou `.wa
 | Nom | Esprits | Moment | Qui l'appelle |
 |---|---|---|---|
 | `vaincu` | les cinq | son miniboss est vaincu | la plateforme : `punitions.voix.dire(element, "vaincu", 1)` |
-| `circuit` | air, eau, feu, terre | son morceau du circuit commence | la plateforme de la foudre |
+| `circuit` | air, eau, feu, terre | le passage de son thème commence | la plateforme de la foudre |
 | `detruit` | les cinq | son élément est détruit, la phrase est coupée net | l'ossature |
 | `appel` | les cinq | à la fin, il appelle son miniboss | l'ossature |
 

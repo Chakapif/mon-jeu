@@ -32,20 +32,35 @@ var acquis: Array = []:
 		if voix != null:
 			voix.acquis = valeur
 var voix: VoixEsprits
+## (joueur) -> bool : quelque chose le porte et il ne peut rien esquiver (la bascule de
+## Sauron). Aucune punition ne tombe alors : le coup est perdu, pas remis à plus tard.
+## Vide : personne n'est jamais porté.
+var emporte := Callable()
 
 var _etats := {}          # joueur -> {"reste": s, "protection": s}
 var _fois := {}           # "air.chute" -> nombre d'erreurs
 var _particulieres := {}  # "eau.touche" -> réglages qui remplacent les communs
+var _retenus := {}        # joueur -> les coups retenus depuis qu'il est porté, déjà au journal
 
 
 ## Celles du combat en cours ; sinon de nouvelles, posées sous [param noeud].
 static func pour(noeud: Node) -> Punitions:
-	var trouvees := noeud.get_tree().get_first_node_in_group(GROUPE) as Punitions
-	if trouvees == null:
-		trouvees = Punitions.new()
-		trouvees.name = "Punitions"
-		noeud.add_child(trouvees)
+	for deja: Punitions in noeud.get_tree().get_nodes_in_group(GROUPE):
+		if not _s_en_va(deja):
+			return deja
+	var trouvees := Punitions.new()
+	trouvees.name = "Punitions"
+	noeud.add_child(trouvees)
 	return trouvees
+
+
+# Le combat d'avant s'efface à la fin de l'image : garder ses punitions arrêtait tout le jeu.
+static func _s_en_va(noeud: Node) -> bool:
+	while noeud != null:
+		if noeud.is_queued_for_deletion():
+			return true
+		noeud = noeud.get_parent()
+	return false
 
 
 func _init() -> void:
@@ -63,8 +78,8 @@ func regler(esprit: String, erreur: String, reglages: Dictionary) -> void:
 
 
 ## Punit [param joueur], jusqu'à le tuer s'il n'a plus de quoi payer (15 % de vie
-## pour une mineure, 25 % pour une majeure). Faux, sans rien faire, s'il est mort, déjà puni ou
-## encore protégé.
+## pour une mineure, 25 % pour une majeure). Faux, sans rien faire, s'il est mort, déjà puni,
+## encore protégé, ou porté sans pouvoir esquiver (« emporte »).
 ##
 ## Au journal de combat, l'attaque s'appelle « air/chute ». [param qui] : le nœud qui
 ## frappe, ou un nom.
@@ -74,6 +89,9 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 		return false
 	var combat := joueur.get_node("CombatJoueur")
 	if not combat.est_vivant() or en_cours(joueur) or protege(joueur):
+		return false
+	if emporte.is_valid() and emporte.call(joueur):
+		_noter_le_retenu(joueur, nom_de(esprit, erreur))
 		return false
 	# Le bouclier magique (sorts_talents.gd) prend la punition à sa place, et éclate.
 	if combat.sorts_talents != null:
@@ -91,7 +109,7 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 	# du jeu : l'esprit ne sauve pas. Ni armure ni bouclier : c'est un prix, pas un
 	# coup. Un bijou de vie ne l'augmente pas.
 	var personnage: Personnage = get_node("/root/Joueur").personnage
-	annoncer(qui, esprit + "/" + erreur)
+	annoncer(qui, nom_de(esprit, erreur))
 	combat.stats.blesser(ceili(personnage.pv_max_sans_equipement() * float(fiche["part_vie"])))
 	noter("punition %s %s/%s, vie %d" % ["majeure" if majeure else "mineure", esprit, erreur, personnage.obtenir_pv()])
 	if not combat.est_vivant():
@@ -102,6 +120,12 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 		Etourdissement.appliquer(joueur, float(fiche["etourdi_s"]))
 	commencee.emit(joueur, esprit, erreur, majeure)
 	return true
+
+
+## Le nom que lit le joueur, sinon « esprit/erreur ».
+static func nom_de(esprit: String, erreur: String) -> String:
+	var cle := esprit + "/" + erreur
+	return ReglagesBossFinal.lire("commun")["noms"].get(cle, cle)
 
 
 ## Donne son nom à un coup dans le journal de combat, sinon « origine inconnue ».
@@ -121,6 +145,14 @@ static func noter(message: String) -> void:
 	var debug := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
 	if debug != null:
 		debug.noter("boss final", message)
+
+
+# Une fois par coup et par bascule : un contact dure plusieurs images.
+func _noter_le_retenu(joueur: Node3D, nom: String) -> void:
+	var deja: Array = _retenus.get_or_add(joueur, [])
+	if not nom in deja:
+		deja.append(nom)
+		noter("coup retenu, la bascule porte le joueur : %s" % nom)
 
 
 func en_cours(joueur: Node3D) -> bool:
@@ -148,6 +180,9 @@ func _fiche(esprit: String, erreur: String, majeure: bool) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
+	for joueur in _retenus.keys():
+		if not is_instance_valid(joueur) or not emporte.is_valid() or not emporte.call(joueur):
+			_retenus.erase(joueur)
 	for joueur in _etats.keys():
 		if not is_instance_valid(joueur):
 			_etats.erase(joueur)

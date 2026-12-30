@@ -22,6 +22,9 @@ var _sorts_connus: Dictionary = {}
 ## Chaque case contient l'id d'un sort connu, ou "" si vide.
 var _barre: Array = ["", "", "", ""]
 
+## Les sorts connus que le joueur a sortis de la barre : aucun ne reprend une case tout seul.
+var _hors_barre: Array = []
+
 
 ## Fixe le nombre de cases. Les cases gardées ne bougent pas ; en réduisant,
 ## celles de la fin disparaissent (les sorts restent connus).
@@ -50,7 +53,8 @@ func oublier_sort(id_sort: String) -> void:
 
 
 ## Ne connaît plus que [param ids] (arbre de talents). [param barre], si elle est
-## donnée, remet chaque sort à sa case ; un sort sans case prend la première vide.
+## donnée, remet chaque sort à sa case ; un sort sans case prend la première vide, sauf si le
+## joueur l'a sorti de la barre.
 func connaitre_seulement(ids: Array, barre: Array = []) -> void:
 	for id_sort: String in _sorts_connus.keys():
 		if id_sort not in ids:
@@ -65,7 +69,7 @@ func connaitre_seulement(ids: Array, barre: Array = []) -> void:
 			placer_dans_barre(i, barre[i])
 	for id_sort: String in ids:
 		var case_vide := _barre.find("")
-		if case_vide >= 0 and connait(id_sort) and id_sort not in _barre:
+		if case_vide >= 0 and connait(id_sort) and id_sort not in _barre and id_sort not in _hors_barre:
 			placer_dans_barre(case_vide, id_sort)
 
 
@@ -99,21 +103,54 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 			return false
 
 	_barre[emplacement] = id_sort
+	_hors_barre.erase(id_sort)
 	change.emit()
 	return true
 
 
-## Pose [param id_sort], déjà dans la barre, dans la case [param emplacement].
-## Les deux cases s'échangent leur contenu : rien ne se perd. Renvoie true si la
-## barre a changé.
+## Pose [param id_sort], connu, dans la case [param emplacement]. Déjà dans la barre, les deux
+## cases s'échangent leur contenu ; sinon, le sort qui y était quitte la barre et reste connu.
+## Renvoie true si la barre a changé.
 func deplacer_dans_barre(emplacement: int, id_sort: String) -> bool:
-	var depuis := _barre.find(id_sort) if id_sort != "" else -1
-	if depuis < 0 or depuis == emplacement or emplacement < 0 or emplacement >= _barre.size():
+	var depuis := _barre.find(id_sort)
+	if not connait(id_sort) or depuis == emplacement or emplacement < 0 or emplacement >= _barre.size():
 		return false
-	_barre[depuis] = _barre[emplacement]
+	if depuis >= 0:
+		_barre[depuis] = _barre[emplacement]
+	elif _barre[emplacement] != "":
+		_hors_barre.append(_barre[emplacement])
 	_barre[emplacement] = id_sort
+	_hors_barre.erase(id_sort)
 	change.emit()
 	return true
+
+
+## Le joueur vide la case [param emplacement] : son sort reste connu, sans reprendre de case.
+func ecarter_de_la_barre(emplacement: int) -> void:
+	if emplacement >= 0 and emplacement < _barre.size() and _barre[emplacement] != "":
+		_hors_barre.append(_barre[emplacement])
+		retirer_de_la_barre(emplacement)
+
+
+## Les sorts connus que le joueur a sortis de la barre.
+func obtenir_hors_barre() -> Array:
+	return _hors_barre.duplicate()
+
+
+## Remet la barre [param cases] ("" : case vide). Un sort qu'on ne connaît plus laisse sa case
+## vide. [param dehors] : ceux qui n'y reviennent pas tout seuls ; null : tous les autres.
+func ranger(cases: Array, dehors = null) -> void:
+	for i in _barre.size():
+		var id_sort := str(cases[i]) if i < cases.size() else ""
+		_barre[i] = id_sort if connait(id_sort) and cases.find(id_sort) == i else ""
+	_hors_barre = _sorts_connus.keys().filter(func(id_sort: String) -> bool:
+		return id_sort not in _barre and (dehors == null or id_sort in dehors))
+	change.emit()
+
+
+## [param id_sort] vient d'être appris : il peut de nouveau prendre une case vide.
+func admettre_dans_la_barre(id_sort: String) -> void:
+	_hors_barre.erase(id_sort)
 
 
 ## Ne garde que les capacités de [param cases] ("" : case vide), rangées telles
@@ -122,6 +159,7 @@ func remplacer(cases: Array) -> void:
 	if cases == _barre and _sorts_connus.size() == cases.filter(func(id) -> bool: return id != "").size():
 		return
 	_sorts_connus.clear()
+	_hors_barre.clear()
 	_barre = []
 	for id_sort: String in cases:
 		var capacite := Catalogue.obtenir_capacite(id_sort) if id_sort != "" else {}
@@ -148,10 +186,13 @@ func obtenir_barre() -> Array:
 ## est relu dans le catalogue, pour qu'un rééquilibrage touche aussi les
 ## anciennes parties.
 func vers_dictionnaire() -> Dictionary:
-	return {
+	var donnees := {
 		"connus": _sorts_connus.keys(),
 		"barre": _barre.duplicate(),
 	}
+	if not _hors_barre.is_empty():
+		donnees["hors_barre"] = _hors_barre.duplicate()
+	return donnees
 
 
 ## Remplace le contenu actuel par celui lu dans [param donnees]. Un identifiant
@@ -173,4 +214,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(barre_brute) == TYPE_ARRAY:
 		for i in range(mini(barre_brute.size(), _barre.size())):
 			placer_dans_barre(i, String(barre_brute[i]))
+	_hors_barre.clear()
+	var ecartes = donnees.get("hors_barre")
+	for id_sort in ecartes if ecartes is Array else []:
+		if id_sort is String and connait(id_sort) and id_sort not in _barre and id_sort not in _hors_barre:
+			_hors_barre.append(id_sort)
 	change.emit()

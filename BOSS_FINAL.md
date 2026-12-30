@@ -168,25 +168,40 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 ### 2. Le Kraken (eau)
 
-**Le geste : conduire.** Le combat se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Quand une tentacule frappe un courant, elle le dévie.
+**Le geste : conduire, en gardant un œil sur tout.** C'est un combat d'**observation**. Il se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Rien n'indique le bon courant : il faut lire le circuit, les oursins et la gueule.
 
-**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté.
+**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** **Deux oursins** attendent, immobiles, de part et d'autre de lui. On les **frappe** pour les faire avancer dans le courant, jusqu'à la gueule ; les toucher ou foncer dedans ne sert à rien. Chacun enlève **10 % de vie** au Kraken, puis revient à sa place 1,5 s après.
 
-Cinq oursins roulent dans la boucle du milieu, sept dans l'entonnoir : il en faut trois. La gueule s'ouvre 5 s toutes les 9 s, et les yeux s'allument 2,5 s avant. Passer à côté ne suffit pas pour être avalé : il faut foncer dedans, ou se laisser glisser au fond de l'entonnoir (10 s).
+**Garder un œil sur ses recharges.** Un coup donne de l'élan à l'oursin : il file devant, puis ralentit, et le joueur le rattrape juste quand **l'attaque qu'il vient d'utiliser** est de nouveau prête. On frappe, il repart. Toutes les armes et tous les sorts marchent, chacun à son rythme : un coup rapide le pousse pour une seconde, une foudre pour cinq. Coup raté ou en retard : on dépasse l'oursin, il retourne à sa place. C'est la seule punition. Le temps passé à parer ou à dasher ne compte pas : bien faits, ils ne font jamais perdre un oursin. Le coup automatique ne pousse rien.
 
-Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
+**La magie seule suffit.** Tant qu'un courant l'emporte, tourner ne coupe pas un sort. Parer ou dasher le met en pause ; il reprend là où il en était. Sa portée ne se juge qu'au début : l'oursin déjà doublé est touché quand même, et repasse devant. À la nage, bouger coupe un sort, comme à pied.
 
-1. **Les tentacules** : elles balaient (rouge) ou attrapent (jaune).
-2. **Le labyrinthe noir** : il crache son encre. On a quelques secondes pour retenir la place des courants et des oursins, puis il faut conduire **de mémoire**. Rien ne brille tout seul, mais tout ce qui remue l'eau (un tir, un sort, le joueur) laisse une **traînée bleue** de plancton. Un oursin n'apparaît que de près.
-3. **L'entonnoir** : il aspire tout, l'encre avec, et la lumière revient. Aller vite garde sur le bord, ralentir fait glisser vers la gueule. Pousser un oursin fait remonter le joueur, et le Kraken l'avale : un seul geste, deux effets.
+**Le courant fort et le courant mince.** À chaque carrefour, un des courants est large, rapide et plein de bulles : il emporte l'oursin, et le joueur qui ne touche à rien. L'autre est mince et lent.
+
+- Sur les deux carrefours face à la gueule, **un seul** envoie le courant fort dedans : c'est par là que l'oursin sera avalé. À l'autre, il continue son tour, ce qui coûte environ 5 s.
+- Ce courant-là emporte aussi le joueur : il doit tourner vers le mince. Pris, il a 2 s pour en sortir au dash, sinon il est avalé.
+- Le grand anneau, dehors, est mince, plus long, et il n'y attend aucun oursin.
+
+**Il frappe, et les courants changent.** Toutes les 10 s environ, deux tentacules se lèvent sur les deux carrefours et s'abattent ensemble : le courant de la gueule passe de l'un à l'autre. Rien d'autre ne change les courants, et il reste toujours 2 s pour choisir.
+
+**Ses attaques partent de ses propres tentacules.** On voit laquelle se lève, et ce qu'elle touche est exactement ce qu'on voit. Aucune zone n'est dessinée : la tentacule **rougeoie sous sa peau**, le long des ventouses et des bords, et l'eau se creuse et bouillonne là où elle va frapper. **Braise sombre, on dashe ; vieil or, on pare.** La forme le dit aussi : tranchante et hérissée dans un cas, ronde et fermée dans l'autre.
+
+**Il aspire** chaque fois que sa gueule s'ouvre : l'eau et les bulles filent vers elle. Dans un courant, à pleine vitesse, on résiste. Si on ralentit, si on lance un sort ou si on sort des courants, on glisse vers elle ; un dash s'en arrache. La gueule s'ouvre 4 s toutes les 10 s, ses yeux allumés 2,5 s avant, et toujours quand un oursin arrive.
+
+**Des obstacles** apparaissent au hasard dans les courants, visibles 2,5 s avant : une bête ronde et **jaune** se pare, des cristaux pointus et **rouges** se traversent au dash. Sinon on se cogne : on ralentit une seconde et on perd 15 % de vie. Ils n'apparaissent que si le bouclier ou le dash sera revenu à temps.
+
+Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté. Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
+
+1. **Les tentacules** : elles balaient (braise), s'enroulent autour du joueur (vieil or), et changent les courants.
+2. **L'encre** : le même circuit et les mêmes oursins, mais dans le noir. On a 5 s pour se repérer, puis il faut conduire **de mémoire**. Aucune tentacule ne frappe : le dernier circuit vu reste le bon. Rien ne brille tout seul, mais tout ce qui remue l'eau (un tir, un sort, le joueur) laisse une **traînée bleue** de plancton. Un oursin n'apparaît que de près.
+3. **L'entonnoir** : il aspire sans arrêt, l'encre avec, de plus en plus fort à chaque oursin. La lumière revient. Sans rien faire, on est avalé en 10 s. Le coup qui envoie l'oursin dans la gueule fait remonter le joueur d'un cran : un seul geste, deux effets.
 
 - **Punition mineure, le vent** : touché, la bulle éclate, l'Esprit du vent en refait une ; 2 s étourdi, puis juste le temps d'un dash.
-- **Punition majeure, l'eau** : un mauvais courant éjecte de la boule, on tombe vers la carte, et l'Esprit de l'eau nous ramène. Pareil si on est avalé.
+- **Punition majeure, l'eau** : avalé, on est recraché hors de la boule, on tombe vers la carte, et l'Esprit de l'eau nous ramène.
 
-**Rythme** : environ 1 min 45, mesuré avec le pilote qui joue le combat pendant les tests ; plus long pour un joueur.
+**Rythme** : environ 2 minutes pour le pilote qui joue le combat pendant les tests (visé, à mesurer dans cette version) ; plus long pour un joueur.
 
 - 💡 Attirer soi-même la tentacule sur un courant, pour qu'il le dévie vers sa propre gueule.
-- 💡 En fuyant dans le noir, le Kraken laisse aussi une traînée bleue, qui s'efface vite : c'est le fil à suivre.
 - 💡 Sous l'eau, la foudre se répand et éclaire tout un instant. La boule de feu s'éteint en un jet de vapeur, qui pousse fort mais blesse peu.
 
 ### 3. Le Phénix (feu)
@@ -221,14 +236,23 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 **Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
 
-1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme : on brûle alors ses racines. Il faut l'y prendre cinq fois. Chaque choc brise une colonne : il en reste de moins en moins où l'attirer.
-2. **Sur son dos.** Il nous emporte. L'anneau de queue s'enfonce toutes les 2,5 s ; devant, les anneaux sortent assez tôt pour ne jamais attendre. On court vers la tête, on saute les épines, on frappe les nœuds de racines. En chemin :
-   - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
-   - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
-   - **une vague d'épines** remonte derrière nous (15 % de vie), des pointes rouges devant elle. En courant, on garde un peu d'avance ; un dash la rend après une erreur.
+1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Pendant le grondement, il balaie avec sa queue, qui se dresse à côté de nous au-dessus d'un cercle de lumière, ou crache du sable qui englue.
+   - **La ligne.** Il a entendu du bruit : il s'enfonce, et une ligne de sable part de là vers nous. Elle se fend sur son passage et sa trace reste quelques secondes. Sa tête tourne vers celui qui court, mais lentement. Si on s'arrête, elle continue tout droit.
+   - **Le piège** : la guider sur une colonne de pierre. On court pour la faire tourner, on se fige pour qu'elle garde son cap. Il s'assomme dessus. On brûle alors ses racines. Il faut l'y prendre cinq fois, et chaque choc brise une colonne : il en reste de moins en moins où l'attirer.
+   - **La fin** : elle avance un peu moins vite que nous, puis accélère, et courir au large ne suffit plus. Tout près, le sable se creuse et monte en colonnes à un endroit fixe, bordé de braise, et il jaillit 0,6 s après : un dash en sort. Si elle ne trouve personne, il ressort plus loin, et ce tour est perdu.
+2. **Sur son dos : le rodéo.** Il nous emporte, et fait tout pour nous éjecter. Au loin, tout son corps se tord et ondule, et chaque choc secoue la vue. On court vers la tête en domptant ses ruades. Son corps les annonce :
+   - **il penche**, puis se couche d'un coup : on court du côté le plus haut. Qui y est à cet instant tient jusqu'au bout ;
+   - **il se cabre** : une bosse descend son dos depuis la tête. On saute quand elle passe sous nos pieds ;
+   - **il fouette** : sa queue se dresse à côté de nous, son bord s'allume comme une braise et elle cingle son dos. On dashe au travers.
+
+   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite, puis trois près de la tête. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
+
+   **Des petits vers** sont toujours là, deux ou trois à la fois. Ils rampent vers nous, contournent, plongent dans la peau et ressortent plus près. Un coup suffit à les tuer. L'un d'eux se dresse, sa peau se borde de lumière, puis il mord : 5 % de vie, et une demi-seconde étourdi. On pare, ou on s'écarte. Étourdi quand il rue, on est éjecté. Ils attaquent aussi pendant les ruades, mais jamais à l'instant où il faut sauter ou dasher, ni celui qui n'a pas encore gagné le côté haut quand le Ver va se coucher ; et une morsure n'étourdit jamais jusqu'au geste suivant : une faute, une seule punition. Et ses ruades en éjectent. À la tête, pendant l'examen, ils restent sous la peau.
+
+   **Éjecté** : c'est la punition majeure (25 % de vie, 5 s). On revient là où l'on était, les racines arrachées le restent, et il laisse le temps de se reprendre.
 3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.
-   - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
-   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle, puis un mur de lumière **jaune** en part : on le pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Le cœur verdit, une **bande rouge** nous vise, s'allume en se fixant, puis un jet d'acide la remplit : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
+   - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond, là où la chair se fend et fume. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle et se dore, puis la chair du sol se lève en **vague**, la lumière sur la crête : on la pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Le cœur verdit, la chair **se fend en bande** vers nous, son bord s'avive quand elle se fixe, puis un jet d'acide la remplit : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
    - Chacun de ces coups enlève 15 % de vie, sans étourdir. Pour vider le cœur, on a 24 s au lieu de 8, puisqu'il faut aussi se défendre.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
@@ -238,23 +262,31 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 ### 5. L'Élémentaire de foudre (foudre)
 
-**Le geste : l'aimant.** On porte une charge, bleue ou violette. La couleur contraire **attire** à toute vitesse, la même couleur **repousse**, et **une parade change notre couleur**. Le sol est un damier : une case s'allume, puis se décharge 2,5 s plus tard.
+**Le thème : la logique.** Tout tient en deux signes, qui se reconnaissent à leur forme : une **boule pleine** (positif) et un **anneau vide** (négatif). Rien n'est écrit à l'écran, et rien ne donne la réponse : c'est au joueur de réfléchir.
 
-**La foudre tombe du ciel**, pendant tout le combat. Un cercle rouge se remplit au sol, là où l'on va passer, et l'éclair tombe 2,5 s après. Un nouveau cercle toutes les 2,5 s. Il ne fait que des dégâts (15 % de la vie) : ni étourdissement, ni recul, ni punition. Il épargne celui qui ne peut pas bouger, et il n'en tombe pas pendant les examens, ni quand l'Élémentaire plonge.
+**Les portes.** Sept plateformes rondes entourent le sanctuaire, chacune avec sa porte. Sur sa stèle, un seul signe est gravé : le symbole électronique de la porte (NON, OU, ET, NON-ET, NON-OU, OU exclusif, NON-OU exclusif), dans sa forme américaine classique, avec un petit rond quand la sortie est inversée. On prend une charge en touchant un pylône, le positif ou le négatif, et on la pose en marchant sur une entrée. Les charges posées se voient ; rien d'autre ne réagit avant la dernière. Si la porte en fait sortir un positif, elle ouvre le passage suivant. Sinon, les entrées se vident et une décharge s'annonce : on s'écarte, et on recommence aussitôt. Pendant ce temps l'Élémentaire attaque toutes les 4 s, une fois d'un éclair (rouge, on esquive), une fois d'une boule (jaune : la parer change la charge qu'on porte).
 
-1. **Les pylônes.** Quatre pylônes, deux bleus et deux violets, où il se recharge, intouchable. On se fait tirer jusqu'à un pylône de couleur contraire pour l'éteindre d'un coup. Il envoie des boules de foudre lentes : les parer change notre couleur, les esquiver la garde. On choisit donc où on pourra aller. Les quatre éteints, il plonge : on pare, et l'armure de pierre le vide dans le sol.
-2. **Les deux moitiés.** Il se coupe en deux, une bleue et une violette. L'une fonce sur nous, l'autre tire, et une corde de foudre tendue entre elles balaie l'arène : on la saute. **Le piège** : les amener l'une près de l'autre, puis s'écarter. Elles s'attirent aussi, et se percutent.
-3. **Le circuit.** L'arène éclate en quatre morceaux. On tire un fil de foudre à travers les quatre, avec les gestes déjà appris : sauter de nuage en nuage, conduire sur un rail, tracer une boucle, se figer quand le tonnerre se tait. Il remonte le fil derrière nous, comme le feu sur une mèche. Sur chaque morceau, un **gardien de foudre** barre la route : il se tue en 5 s, et sa mort ouvre le passage suivant. Pendant ce combat-là, l'Élémentaire attend. Sur le rail, on passe à côté des éclairs du ciel.
+1. **Sept portes, sept passages.** La première, à une seule entrée, est la leçon, au calme ; elle ouvre un simple pont. Les six autres passages reprennent chacun le thème d'un combat, tout en électricité :
+   - **réactivité** (Griffon) : des obstacles foncent sur nous. Rouge, on dashe ; jaune, on pare ; au ras du sol, on saute. Leur ordre est au hasard, mais jamais plus vite que nos temps de recharge ;
+   - **observation** (Kraken) : des dalles s'allument l'une après l'autre, puis c'est le noir. On refait le chemin de mémoire ; les autres dalles sont creuses ;
+   - **gestion du boss** (Ver) : des murs barrent le pont. Il plonge sur nous : on l'attend au pied du mur, on part au dernier moment, et c'est lui qui le casse. S'il nous touche, le mur tient ;
+   - **placement** (Phénix) : des murs balaient le pont, on se place dans leur trou, qui glisse ;
+   - **logique** (Foudre) : un labyrinthe dont les portes ne laissent passer qu'une charge. De petits pylônes la changent en route ;
+   - **espace** (le Sorcier) : un échiquier dont les dalles apparaissent une à une, puis tombent au bout de 2,5 s.
+2. **Les quatre morceaux.** Au sanctuaire, il éclate en deux morceaux positifs et deux négatifs, qui attaquent ensemble, et il nous donne une charge. Les contraires nous poursuivent, les semblables s'éloignent et tirent ; une parade échange les rôles. Deux cordes de foudre en croix balaient le sol : on les saute. Après chaque percussion, ceux qui restent repartent des bords et retendent une corde. **Le piège** : amener un positif près d'un négatif. Un arc les relie, on dashe, et ils se percutent. Il tombe : c'est l'examen des dégâts. Deux percussions, deux examens.
+3. **Le grand circuit.** Les sept portes sont assemblées au hasard sur un tableau, avec quatre entrées. Le tableau part vide et suit la même règle que les portes : seuls les fils partis des entrées prennent la couleur des charges posées, et une mauvaise réponse annonce une décharge. Il faut faire sortir un positif au sommet : le sanctuaire s'active, et le courant le termine. Il y a toujours une solution : 3 ou 4 sur les 16 combinaisons.
 
 **Sa mort** : un immense éclair blanc, **sans aucun bruit**. Le noir, le silence. Puis le tonnerre, en retard, comme dans un vrai orage. L'autel est là, dans un ciel dégagé.
 
-- **Punitions mineures** : le vent (repoussé dans les airs), l'eau (touché par lui), le feu (des étincelles nous brûlent), la terre (une case électrique fait craquer l'armure).
-- **Punition majeure, la foudre** : le grand éclair, annoncé 2,5 s avant par une ombre au sol, ou une chute de l'arène.
+- **Punitions mineures** : le vent (un obstacle), l'eau (touché par lui, par sa boule ou par une corde), le feu (un mur qui balaie), la terre (son plongeon, ou une case électrique). Un éclair du ciel coûte 15 % de la vie, sans rien d'autre.
+- **Punition majeure, la foudre** : une chute. On reprend au dernier endroit sûr du passage, pas au début : la dernière bonne dalle du chemin, ou la dernière dalle de l'échiquier, qui revient nous attendre.
 
-**Rythme** : environ 1 min 50, un peu plus de marge que les autres, car c'est le dernier.
+**Rythme** : environ 2 minutes pour le pilote, en comptant 2 à 4 secondes de réflexion par porte, et 3 minutes au chrono. Mesuré le 29/12, une fois le combat durci, sur trois combats gagnés en violet : de 124 à 135 s.
 
-- 💡 Pas de touche nouvelle : sauter vers un pylône de couleur contraire suffit pour être attiré.
-- 💡 Dernier examen raté : seul le dernier morceau du circuit est à refaire.
+- L'apparence : de la vieille pierre sombre, usée et gravée de runes, et du fer noirci ; la foudre court dans les gravures. Le bleu et le violet sont les deux charges, le blanc l'énergie. Les pierres sont taillées par `outils/foudre/pierres.py`.
+- 💡 Pas de touche nouvelle : on prend et on pose une charge au contact.
+- 💡 Quand un joueur finit un passage, l'Esprit de la foudre tire les autres jusqu'à lui.
+- 💡 Examen raté : la paire se reforme, les coups restent acquis.
 
 ---
 
@@ -339,7 +371,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
 | 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
 | 7. Le Ver géant | | `chantier-boss-terre` |
-| 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
+| 8. L'Élémentaire | les portes, les six passages, les quatre morceaux, le grand circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)), puis `chantier-foudre-portes` |
 | 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
 
 **Il faut d'abord** : étourdir, repousser et le dash toutes les 2 s (`chantier-ca-cogne`, [#291](https://github.com/Chakapif/mon-jeu/issues/291)), et la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)). Sans elle, l'arme ne compte presque pas dans l'examen des 80 %.
@@ -354,17 +386,17 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 ### À regarder en essayant
 
 - [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
-- [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
+- [ ] Le Kraken (`/plateforme eau`) : frapper un oursin au rythme de ses recharges, reconnaître de loin le courant fort, voir les courants changer quand ses tentacules frappent, résister quand il aspire, conduire de mémoire dans l'encre
 - [ ] Le Phénix (`/plateforme feu`) : les trois gestes se lisent-ils (rouge au dash, jaune au bouclier, ras du sol en sautant) ? Voit-on d'où il viendra avant son coup d'aile ? 4 s pour l'enfermer après la parade, est-ce assez ? Le vrai parmi les trois, l'aile en feu à sauter, les flammes autour de l'œuf
-- [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
+- [ ] L'Élémentaire de foudre (`/plateforme foudre`) : les signes des portes font-ils réfléchir, sans bloquer trop longtemps ? Distingue-t-on la boule pleine de l'anneau vide ? Lequel des six passages est trop dur, ou trop facile ? Voit-on quand dasher pour que deux morceaux se percutent ? Le grand circuit se lit-il d'en bas ?
 
 **Les modèles**
 
 | Personnage | Où on en est |
 |---|---|
-| Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
-| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
+| Sorcier | aux portails du lac et des îles, sur la carte d'essai : le roi déchu (système « roi_dechu ») ; ailleurs, l'ancien : `assets/quaternius/sorcier/sorcier.glb` |
+| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
-| Griffon | en place : `assets/boss_final/griffon/griffon.glb` |
-| Ver | en place : une tête et des anneaux, dans `assets/boss_final/ver/` ; son dos, où l'on court, garde des formes simples |
+| Griffon | en place : un grand gypaète réaliste, dix gestes, dans `assets/boss_final/griffon/` (« modele » de `air.json`) ; l'ancien, `griffon.glb`, reste à côté |
+| Ver | en place, réaliste : écailles, chair et os, dans `assets/boss_final/ver/` ; les colonnes et les rochers de son île aussi. Matières : « matieres » de `terre.json`. Ce qu'on voit de son dos et de son ventre est posé sur les obstacles d'avant, qui n'ont pas changé. L'ancien est dans `banque/boss/ver_dessine/` |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |

@@ -80,7 +80,8 @@ systèmes : `regle_degats` (les dégâts, des deux côtés) et `vie_en_secondes`
 des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 `systemes.json`, pour l'un, l'autre ou les deux.
 
-- **Base d'une attaque, par cible** = 30 × (incantation + recharge) × coefficients :
+- **Base d'une attaque, par cible** = 30 × (incantation + recharge, 10 s au plus : `cycle_max_s`)
+  × coefficients, partagée entre les coups qu'un même ennemi en prend (`par_ennemi`) :
   1,33 au contact, 1,5 si elle s'incante sur place, 0,667 si elle touche plusieurs
   cibles, 0,83 si elle part toute seule. C'est le `degats` de `capacites.json`.
 - **Dégâts réels** = base × (niveau + arme ÷ 30), par `Personnage.degats_de()` :
@@ -88,7 +89,9 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 - **Coup d'un ennemi** = 1 % de la vie du héros par seconde entre deux coups. Dans
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
-  d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
+  d'annonce, × 0,667 ; sur la carte d'essai, 25 % au plus (`degats_part` de
+  `gardiens_realistes.json`), et jamais plus de la moitié aux vagues élevées
+  (`coup_max_part`). Tuer d'un coup demande 2 s d'annonce au moins.
 - **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
   avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
   référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
@@ -113,6 +116,14 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
+
+**Un sort vaut un % de l'attaque automatique** (système `sorts_en_pourcentage`, réservé à
+la carte d'essai). Tout est dans un tableau, `bdd/data/force_des_sorts.json` :
+`"boule_de_feu": {"contact": 409, "distance": 270}`. Deux nombres, car l'arc frappe plus
+fort et moins souvent que l'épée. `Joueur.capacite()` en tire les « degats » du sort ; ceux
+de `capacites.json` ne valent plus que là où le système est éteint. L'attaque se lit à un
+seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
+sort qui blesse n'a pas sa ligne.
 
 ### Les six caractéristiques (système `caracteristiques`)
 
@@ -487,6 +498,8 @@ identifiant.
 
 - `pnj.gd` (`scenes/pnj.tscn`) : base commune — modèle, animations,
   `Personnage`. Groupe `pnj`.
+- `pnj_amical.gd` : un habitant peut avoir des `gestes` (`bonjour`, `travail` : noms de
+  clips de son modèle) ; `faire("bonjour")` joue le geste puis revient au repos.
 - `ennemi.gd` (`scenes/ennemi.tscn`) : ajoute le combat. Groupe `ennemis`.
   À plus de `distance_abandon` mètres de son poste (50 pour le squelette), ou
   quand le joueur meurt, il rentre ; frappé pendant le retour, il ne répond pas
@@ -535,6 +548,90 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## Le loup (`loup.json`)
+
+`loup_de_la_carte.gd` pose le sauvetage, ou le compagnon s'il est déjà dans la partie ;
+`loup.gd` le fait suivre, mordre, tomber et se relever. Dans `loup.json` :
+
+- `modele`, `taille`, `animations` : changer de loup ne touche pas au code ;
+- `allure_des_clips_m_s` : la vitesse pour laquelle ses pas sont faits (au-delà, ils s’accélèrent) ;
+- `sauvetage` : l'endroit et ceux qui le gardent (`pnjs.json`) ;
+- `suit` : sa place à côté du héros, ses allures, quand il réapparaît près de lui ;
+- `morsure` : sa part des dégâts du héros, et ce qu'il retient ;
+- `vie` : combien de coups avant de tomber.
+
+Il n'est pas dans le groupe « ennemis » et n'a aucun calque de collision : ni les
+ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la ligne
+`loup_compagnon` de `systemes_reserves.json`, puis son `systemes.json`.
+
+## Météorites et infernal (`meteorites.gd`, `infernal.gd`, système `meteorites`)
+
+- Une carte s'en sert quand trois choses sont faites : son nom est à la ligne
+  `meteorites` de `systemes_reserves.json`, le système est allumé dans son
+  `systemes.json`, et `scenes/essais/meteorites.tscn` est posé dans sa scène. Ses
+  réglages : `meteorites.json` dans son dossier de données.
+- **Dans une vague** (`vagues.json`, `renforts_vague`), par exemple contre un château,
+  deux infernaux à la vague 6, puis toutes les trois vagues :
+
+```json
+{ "vague": 6, "toutes_les": 3, "nombre": 2, "ennemi": "infernal",
+  "systeme": "meteorites", "arrivee": "meteorite",
+  "ou": [{ "x": 60, "z": 0, "rayon": 5 }, { "x": 90, "z": 0, "rayon": 3 }] }
+```
+
+  `ou` : les endroits où elles tombent, à tour de rôle (devant les murs, dans la
+  cour) ; sans lui, à quelques pas du joueur. Chaque infernal prend la place de
+  `poids_vague` squelettes, puis marche vers le joueur comme les autres.
+- Tout ennemi de `pnjs.json` peut arriver ainsi. S'il a une fonction `sortir()`, elle
+  est appelée quand il apparaît dans le cratère.
+- **Par son nom, sur n'importe quelle carte, sans allumer aucun système** : `"infernal": 1`
+  dans un paquet d'`assauts.json` (`"ennemis": {"squelette_guerrier": 5, "infernal": 1}`),
+  ou `Apparition.creer("infernal")` dans un script. Il arrive alors à pied. Pareil pour
+  `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
+- L'infernal de la carte d'essai a un autre corps (`outils/infernal_lave/`), et la clé `feu`
+  de `essai/pnjs.json` choisit la couleur de ses fentes et de ses flammes : `"couleur": "vert"` ou `"orange"` ;
+  `selon_l_origine` en donne une autre selon d'où il vient (`"vague": "orange"`).
+  `flammes.nombre` (72), `etincelles`, `fumees` et `lueur_m` règlent ce qu'il coûte à dessiner.
+  `geste_porte` nomme le geste en boucle de son modèle pour franchir une porte.
+- L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
+  son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
+- Sa vitesse et sa vie de la carte d'essai (`essai/pnjs.json`) y restent, comme celles du
+  chevalier mort et du golem d'os : `"pnjs.infernal": ["essai"]` dans
+  `systemes_reserves.json`. Une carte qui reprend ses réglages, comme Jeanzantest, lit la
+  fiche commune ; pour la changer chez elle, une ligne dans son propre `pnjs.json`.
+- Son coup s'annonce par une zone rouge ; avec le système `infernal_sol_fendu` (carte
+  d'essai seulement), par le sol qui se fend (matière `feu` d'`effets_zone.json`).
+
+## Un géant au hasard dans les vagues (`geants_vague.gd`, système `geants_vague`)
+
+Tout est dans `geants_vague.json` : la première vague, la chance par vague, les
+géants possibles et combien de petits squelettes chacun remplace. Une carte met ses
+différences dans son dossier. Un géant ne vient que si son propre système
+(`elephants_guerre`, `meteorites`) est allumé sur la carte.
+
+Pour Jeanzantest, les trois systèmes sont permis (`"jeanzantest?"` dans
+`systemes_reserves.json`), mais éteints. Pour les allumer, dans son dossier :
+
+- `systemes.json` : `"geants_vague": true, "elephants_guerre": true, "meteorites": true` ;
+- `elephants_guerre.json` : `{"postes": []}`, sinon celui de la carte d'essai est posé aussi ;
+- `meteorites.json` : `{"toutes_les_s": 0}`, sinon il en tombe une toutes les 90 s ;
+- `geants_vague.json` : `{"sauf_vagues": [7]}`, pour laisser une vague tranquille ;
+- `pnjs.json` : `niveaux_donnes`, `experience_donnee` et `points_de_vie` de
+  `elephant_guerre` et `infernal`, car les squelettes n'y donnent pas de niveaux.
+
+Et dans `styles.json`, sous `ennemis`, les familles `elephant` et `infernal`, pour que
+leur vie suive le niveau du héros comme celle des squelettes. `test_geants_chateau.gd`
+joue Jeanzantest avec toutes ces lignes.
+
+Ses vagues attaquent un château : elles sont faites de paquets, et le géant ne peut pas
+y remplacer de petits. Il vient à côté (`geant_du_chateau.gd`), « chateau_apres_s » secondes
+après l'alerte, et la vague l'attend pour finir. L'éléphant suit une des routes de la
+vague et s'arrête devant la porte ; « tetu » : il ne s'occupe du héros que s'il est
+frappé. L'infernal tombe près du héros.
+
+Un autre script peut faire pareil : ajouter un ennemi à `composition` pendant
+`vague_preparee`, et dire comment il arrive avec `faire_arriver()` (`vagues.gd`).
+
 ## L'éléphant de guerre (`elephant.gd`)
 
 Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont
@@ -549,15 +646,75 @@ Pour en poser sur une carte :
 3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
    `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
 
+Ses archers sont sous `"equipage"` : quel tireur de `pnjs.json`, leur `nombre` (0 : aucun ;
+trois places dans la nacelle, `places_m`, en mètres : côté, hauteur, avant), et le temps
+entre deux tirs, en multiple du leur (`cadence`). Quand l'éléphant meurt, ils tombent avec
+lui : `"a_pied": true`, ils se relèvent et se battent, et une vague ne finit pas sans eux ;
+`false`, la chute les tue.
+
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
+
+## Le gobelin voleur (`voleur.gd`)
+
+Il ne se bat pas : il guette, court au héros, prend un objet du sac et s'enfuit. Qui
+fait quoi :
+
+- `voleur.gd` : ce qu'il décide (guetter, voler, fuir, ne jamais rester coincé) ;
+- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, le journal ;
+- `larcin.gd` (`Joueur.larcin`) : l'objet volé. Le voleur ne porte rien lui-même : l'objet
+  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits. Le voleur tué,
+  il reste dans le larcin (`larcin.corps`) jusqu'à la fouille (`butin_joueur.gd`), et le
+  corps attend avec lui. Partie quittée ou héros mort avant : il retourne au sac ;
+- `signes_voleur.gd`, `terrier.gd`, `or_au_sol.gd` : ce qu'on voit.
+
+Réglages : `gobelin_voleur.json` (quand il vient, ce qu'il prend, sa fuite, la bourse) ;
+sa vie et son modèle sont dans `pnjs.json`. `"prend": "or"` lui fait prendre une part de
+la bourse au lieu d'un objet.
+
+Pour une carte :
+
+1. ajouter son nom à la ligne `gobelin_voleur` de `systemes_reserves.json` ;
+2. allumer le système `gobelin_voleur` dans son `systemes.json` ;
+3. écrire ses terriers dans son `gobelin_voleur.json` : `{"terriers": [{"x": 40, "z": -25}]}`,
+   sur un sol où un chemin mène. `test_voleur.gd` le vérifie.
+
+Système `elephant_sauvage` (carte d'essai ; Jeanzantest a le droit de l'allumer) : la clé
+`"sauvage"` de la même fiche remplace ces réglages, un par un. C'est son corps
+(`modele`), l'étourdissement contre un mur (6 s) et la distance où il s'arrête devant la
+pierre (`marge_mur_m`), et le plafond de sa charge (`degats_part_max`, 25 % de la vie,
+force de la vague comprise).
+`elephant_sauvage_vue.gd` montre le reste : la terre qui se fend devant lui au lieu du
+couloir rouge (matière `terre` d'`effets_zone.json`), la poussière et les éclats de
+pierre au lieu des étoiles.
+Le modèle sort de `outils/elephant/fabriquer_sauvage.py`.
+
+## Ton fantôme (`fantomes.json`)
+
+Le héros mort attend là où il est tombé. `registre_fantomes.gd` le note dans le
+`compte` de la sauvegarde, que la mort n'efface pas ; `fantomes_de_la_carte.gd` le
+pose et suit le défi ; `fantome_combat.gd` le fait combattre. Dans `fantomes.json` :
+
+- `combien_max` : au-delà, le plus faible s'efface (niveau, puis qualité) ;
+- `place`, `attente` : où il se tient, de quelle distance on le défie ;
+- `combat`, `parade`, `dash` : sa vie en secondes de coups, ses pauses, ses réactions ;
+- `sorts` : ce qu'il sait faire de chaque sort du héros. `part` est la part de la vie
+  d'un héros de son niveau que le coup enlève. Un sort absent d'ici, il ne le lance pas :
+  un nouveau sort du héros demande donc une ligne ;
+- `allure` : sa couleur, sa brume, et ce qu'on lui voit en main si le héros est mort sans
+  arme (`sans_arme`). Sinon il porte les armes du héros, avec leur `modele_realiste`
+  (`objets.json`).
+
+Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`). Pour une autre
+carte : son nom à la ligne `ton_fantome` de `systemes_reserves.json`, et le système
+allumé dans son `systemes.json`.
 
 ## Les murs qui se cassent (`mur_cassable.gd`)
 
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
 ou à gauche du contrefort selon l'endroit frappé. Les ennemis, petits et gros, passent
 alors par la brèche. Aucune position ne change. Rien n'est enregistré : le mur est
-entier au prochain chargement de la carte.
+entier au prochain chargement de la carte (sauf ceux de `chateau_cassable.gd`, plus bas).
 
 Pour une carte :
 
@@ -571,6 +728,36 @@ L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins
 `siege_m`. Si le héros est à plus de `siege_heros_m` et qu'un chemin mène à lui, il
 contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
 
+## Le château qui se casse et se répare (`chateau_cassable.gd`)
+
+Système `chateau_cassable`, réservé à la carte d'essai, réglé dans
+`chateau_cassable.json`. Il rend cassables les pans nommés dans `"pans"`, pose les
+portes (`porte_du_chateau.gd`) et la cloche (`cloche.gd`) dans la cour. Aucune place
+n'est écrite dans le code : pour un autre château, seules les données changent.
+
+- **Portes** : une ligne chacune dans `"portes"`. `pan` : le mur qui la porte ;
+  `arche_m` : où percer l'arche (`arche_chateau.gd`), à tant de mètres du milieu du pan.
+  Sans cette clé, la porte est au milieu d'une entrée déjà ouverte. Le côté dehors se
+  déduit de `"centre"`, le milieu de la cour.
+- **Un autre château** : sa scène garde les noms des pans de `chateau.tscn` et donne ses
+  propres cotes en métadonnées, sur chaque pan. `porte` : les clés de sa porte qui
+  changent (`arche_faite` : true si le modèle a déjà l'arche). `profil_m` : l'épaisseur du
+  mur selon la hauteur. `image_m` : la taille de son image de pierre. Voir `mur_cassable.gd`.
+- **Ouvrir, fermer** : F ou clic droit. Fermée, les ennemis y viennent quand même et la
+  frappent (`forcer()`) : seul, l'un d'eux met `tient_s` secondes à l'enfoncer. Si une
+  brèche ou une porte ouverte rallonge leur chemin de moins de `detour_m`, ils la
+  préfèrent. Abîmée mais debout, elle se remet seule après `se_refait_s`.
+- **Éléphant** : il ne passe par aucune porte. La moitié de pan qui en porte une ne se
+  casse pas (`casse_ici()`) : il va percer l'autre.
+- **Réparer** (`a_reparer.gd`) : clic droit, hors combat, contre `par_coup` pierres par
+  coup reçu, ou `reparer` bûches pour une porte.
+- **Sauvegarde** : `Sauvegarde.chateau`, dans la partie. La mort qui fait tout perdre
+  refait le château.
+- **Son de la cloche** : `"son"` est vide. Y écrire le nom d'un évènement de `sons.json`.
+
+Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
+`Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
@@ -583,6 +770,14 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
   (`scripts/etourdissement.gd`), pour toute attaque ou sort. Avec le système
   `touche_5_etourdi` (la seule Jeanzantest), le sort de la touche 5 part quand même,
   à son coût et à sa recharge ordinaires, et met fin à l'étourdissement (`lever()`).
+- **Étourdi, sans étoiles** (système `etourdi_sans_etoiles`, la seule carte d'essai) :
+  `scripts/signe_etourdi.gd`, pour le héros, un ennemi ou un boss. Le corps titube, la
+  tête tombe et se secoue, de la matière en retombe, son souffle court se voit ; rien ne
+  flotte au-dessus de lui. Pour le héros, `scripts/vue_troublee.gd` brouille un peu l'image
+  (`vue`). Une matière de plus : une ligne dans `matieres` de `etourdi.json`, et la famille de
+  l'ennemi dans `familles`. Un corps à part appelle lui-même
+  `SigneEtourdi.montrer(self, secondes, {"matiere": "sable", "ampleur": 3.0})` ; les
+  autres options sont en tête du script.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
@@ -594,6 +789,39 @@ foule qui l'use au plus vite, place et distances : `herse.json`. Sons : `herse_t
 monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
 compte depuis le plus haut des deux points du tronçon : elle est donc un minimum.
+
+## Le corps des gardiens des îles (système `gardiens_realistes`)
+
+La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gardiens_iles.json` :
+
+- `emplacements` : qui peut sortir. `gardien` est une créature du fichier, un ancien monstre
+  (`gardien_ogre`…) ou `""`. `ile` vaut `null` (tirée au sort) ou le numéro de l'île qu'il garde.
+  Un tirage par partie : six îles gardées, six créatures, jamais deux fois la même. Il est gardé
+  dans la sauvegarde (`Sauvegarde.lieux`) et écrit au journal (`[gardiens] nouveau tirage : …`).
+- `gardiens` : les créatures. `comme` dit de quel ancien monstre elle reprend le combat, `sans`
+  ce qu'elle n'en garde pas, `fiche` son nom, son modèle et ses gestes, `corps` sa taille et
+  l'allure de ses pas. Deux créatures peuvent reprendre le même combat.
+- `apparition` : où s'ouvre leur portail, loin des ponts et hors des arbres
+  (`apparition_gardien.gd`, `test_apparition_gardiens.gd`).
+- `poursuite` : le joueur tombé de l'île, le gardien saute après lui et se bat en bas
+  (`poursuite_gardien.gd`, `test_gardien_qui_suit.gd`).
+- `degats_part` : ce que retire le coup de chaque combat, armure comptée
+  (`test_coups_des_gardiens.gd`). Une créature a celui de son ancien monstre.
+
+Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et `pnjs.json`. **En ajouter
+une** : une entrée, un emplacement, et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
+
+- `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
+  `tourne_rad_s` disent pour quelle allure ils sont faits : le jeu les accélère ou les
+  ralentit selon la vitesse réelle, et les pieds ne glissent pas.
+- `attaque` se termine quand ça touche. Aussi long que `annonce_s`, il montre toute l'annonce.
+- `touche` commence et finit sur la même pose : il s'ajoute au geste en cours
+  (`sursaut.gd`), sans l'arrêter. N'y mettre que les os qui sursautent, jamais les pieds.
+- `mort` dure `mort_s`.
+
+Pour le test, un os `appui_p…` ou `appui_m…` marque chaque point qui touche le sol.
+
+Code : `gardien_realiste.gd`. Tests : `test_gardiens_realistes.gd`, `test_tirage_gardiens.gd`.
 
 ## Contrôles des ennemis (système `controles`)
 
@@ -608,12 +836,97 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
 - **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
-  `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune (lumière or pâle avec `effets_heros`), le bouclier l'arrête ;
   sinon rouge, il faut s'écarter.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
+- **Deux clés de plus dans `geste_annonce`** : `debut_m`, il peut partir de cette
+  distance, avant le contact ; `ouvert_x`, manqué, il laisse l'ennemi ouvert, et chaque
+  coup reçu est multiplié d'autant.
 
 Allumé sur la carte d'essai. Éteint, `repousser()` et `etourdir()` ne font rien.
+
+## Combats dynamiques (système `combats_dynamiques`)
+
+Rythme et impact des combats ; réglages dans `combats_dynamiques.json`, vue d'ensemble
+en tête de `scripts/combats_dynamiques.gd`.
+- **Touche retenue** (`touches_retenues.gd`) : une case de la barre pressée jusqu'à
+  `retenue_s` trop tôt part dès que possible. Seules les touches (`lancer_case()`) sont
+  retenues : un script qui appelle `lancer()` garde sa réponse immédiate.
+- **Dash** : il coupe toute attaque, sauf contre un boss. Pas encore portée, elle est rendue.
+- **Coup simple** : `part_epee` et `part_distance` multiplient l'intervalle et les dégâts
+  de `reglages.json`. Les dégâts par seconde ne changent pas.
+- **Gestes** : `animation_chevalier.gd` a deux places par couche de coup ; le suivant se
+  fond dans le précédent, vif jusqu'à la frappe, puis plus lent jusqu'au coup d'après.
+- **Impact** (`impact_dynamique.gd`) : `arret_sur_coup.gd` est un « geste » d'`ennemi.gd`.
+  Le temps du jeu ne s'arrête pas, et un coup d'ennemi déjà parti n'est jamais retardé.
+- **Secousse** : tout passe par `SecousseCamera.secouer(arbre, metres)` ; la plus forte
+  l'emporte. Aucune si une zone est annoncée au sol.
+- **Boss** : `CombatsDynamiques.combat_de_boss()` éteint l'arrêt et la secousse, et rend au héros son ancien rythme (`rythme_vif()`) : coups espacés, et le dash attend la fin du geste. La durée de ces combats est réglée dessus. La barre du château ne compte pas (`d_un_boss`).
+
+Mesurer : `outils/mesurer_combats.gd` (`-- sans` pour comparer). Tester :
+`scripts/test_combats_dynamiques.gd`. Réservé à la carte d'essai : une carte qui reprend
+ses réglages ne l'a pas.
+
+## Squelettes plus vifs (système `ennemis_agressifs`)
+
+`scripts/conduite_vive.gd`, réglé par « ennemis » dans `combats_dynamiques.json`. C'est un
+« geste » d'`ennemi.gd`, posé sur la famille « squelette ».
+- **Bond** : de loin, annoncé au sol (`signes_coup_annonce.gd`), que le
+  bouclier arrête. Il partage la limite de deux cercles à la fois avec les gros coups.
+- **Tour** : entre deux coups, il tourne autour du héros. Celui qui est visé reste devant,
+  les autres passent sur les flancs, jamais dans le dos.
+- **Second coup** : un coup sur deux en appelle un autre, puis il souffle plus longtemps.
+  Le nombre de coups par minute change à peine.
+- **Esquive** : devant un coup simple à l'épée seulement ; un gros coup touche toujours.
+
+Tester : `scripts/test_ennemis_agressifs.gd`. Mesurer : `outils/mesurer_combats.gd`.
+Réservé à la carte d'essai.
+
+## Effets des coups du héros (système `effets_heros`)
+
+Ce qu'on voit d'un coup d'épée, d'une flèche, d'un carreau, d'un dash, d'une parade et
+d'un impact. Tout est décrit dans `effets_heros.json` : un effet est une liste de morceaux
+facultatifs (`eclat`, `etincelles`, `debris`, `poussiere`), une traînée est un ruban.
+Rien n'y touche au jeu.
+- **Réutiliser** : `EffetsHeros.jouer(monde, "parade", point, sens)`. Un nouvel effet
+  s'ajoute dans le fichier, sans code.
+- **Matière touchée** : `matieres` relie le début d'un identifiant de `pnjs.json` à
+  `impact_os`, `impact_decor`... Sinon `impact_corps`. Un boss frappé de près le montre
+  aussi, par le signal `coup_donne` : il n'a rien à brancher.
+- **Gros coup annoncé** (`annoncer()`) : la même annonce en relief que celle des boss, en
+  pierre (`scenes/effets_zone/annonce.tscn`, réglages dans `effets_zone.json`). Au bord
+  exact de ce qui touche : une lumière or pâle, parer ; une braise déchirée, s'écarter.
+- **Ennemi choisi** (`marqueur_cible.json`, `marqueur_cible.gd`) : une couronne en relief à
+  ses pieds, à la place du cercle rouge. Une ligne par `famille` de `pnjs.json` donne sa
+  matière (`os`, `sol_tasse`, `cendre`, `vent`, `vide`) ; sans ligne, `neutre`.
+  `clarte` : ce qu'elle garde de sa couleur la nuit. `elargit` : pour un corps plus long que
+  large, comme l'éléphant, sinon elle reste cachée sous son ventre.
+  Elle ne grandit pas et n'a ni braise ni or : ce n'est jamais une annonce.
+- **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
+  tir puissant. Feu et foudre gardent leur propre dessin.
+- **Coût** : chaque morceau est un seul dessin, animé par la carte graphique
+  (`scripts/effets_heros/*.gdshader`) ; jamais plus de `maximum` effets à la fois. Les
+  shaders se compilent à l'arrivée du héros (`prechauffer()`).
+
+Tester : `scripts/test_effets_heros.gd`, `scripts/test_marqueur_cible.gd`. Réservé à la carte d'essai.
+
+## Coups d'adresse (systèmes `esquive_parfaite` et `mise_a_mort`)
+
+Ce qui récompense un geste réussi au bon moment ; réglages dans `coups_d_adresse.json`.
+- **Coup évité de justesse** (`coup_evite.gd`) : le seul endroit qui le reconnaît. Chaque
+  coup annoncé appelle `CoupEvite.juger(...)` à l'instant du choc. Un nouveau coup annoncé
+  doit l'appeler aussi. Ce qui le récompense écoute son signal `evite`.
+- **Esquive parfaite** (`esquive_parfaite.gd`) : le prochain sort à incantation part tout de
+  suite, sauf ceux de la liste `jamais` (le soin). Sans un tel sort dans la barre, la
+  recharge de la touche 1 est rendue.
+- **Mise à mort** (`mise_a_mort.gd`) : la touche du sort `a_la_place_de` lance la capacité
+  `mise_a_mort`, ou `mise_a_mort_pied` avec une arme à distance. Leur champ `acheve` dit que
+  l'ennemi n'y survit pas. Ce que rien n'ébranle (`repoussable()`) ne s'achève pas.
+- **Ce qu'on voit** (`signes_adresse.gd`) : effets et traînées d'`effets_heros.json`, liseré
+  d'acier autour des cases.
+
+Tester : `scripts/test_coups_d_adresse.gd`. Réservés à la carte d'essai.
 
 ## Arc et arbalète (système `armes_a_distance`)
 
@@ -722,10 +1035,48 @@ le signal `partie_finie` laisse le noter avant que la partie neuve s'écrive.
 `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`, plus doux, ne servent que si
 `tout_perdu_a_la_mort` est éteint.
 
+## Habitants réalistes (système `habitants_realistes`, carte d'essai)
+
+`apparences_habitants.json` donne à un habitant de `pnjs.json` un autre modèle et ses gestes ;
+tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne dans ce fichier.
+
+- **Gestes** : `repos`, et `parler` (facultatif), joué tant que sa fenêtre est ouverte. Si le
+  modèle apporte un clip `Running_A`, il court avec ; sinon il prend celui de KayKit.
+- **Au loin** : une maille `X` qui a sa version simple `X_loin` lui laisse la place à 15 m
+  (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
+- **Lueur** (facultatif) : une petite lampe devant lui, sans ombre et éteinte au loin. La lanterne de
+  Maëlle éclaire ainsi son visage.
+- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles (40 000 pour
+  Gaspard, voulu comme sur l'image choisie), 1,85 à 2,45 m, pieds
+  au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
+- **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
+- Au journal, au chargement : `[habitant] Roland, maître d'armes sous son nouveau modèle, roland.glb`.
+
+## Enchantements (système `enchantements`, carte d'essai)
+
+Mélusine (`scenes/enchanteresse.tscn`) enchante une pièce portée. Règles dans
+`enchantements.gd`, fenêtre dans `fenetre_enchanteresse.gd`, nombres dans
+`bdd/data/enchantements.json`.
+
+- **Dans la clé** : cinquième partie, `epee:rare:25:force:brulure`, ou
+  `epee:commun:1::brulure` sans tendance. L'enchantement suit donc la pièce au sac, au
+  coffre, au sol et dans la sauvegarde ; un nouveau remplace l'ancien. L'objet garde son
+  numéro (`Exemplaires.transformer()`).
+- **Armure, bijou, bouclier** : `points` × poids de l'emplacement × niveau, dans une des six
+  caractéristiques. Rien n'est proposé tant que le système `caracteristiques` est éteint.
+- **Arme** : un pouvoir, joué par `pouvoirs_arme.gd` quand un coup touche (`coup_porte`).
+  Pour en ajouter un : une ligne dans la table, une fonction dans ce script. Un boss n'est
+  jamais ralenti, et `test_enchanteresse.gd` mesure que son combat ne raccourcit pas de
+  plus de 4 %.
+- **Prix** : `part_du_prix` du prix d'achat de la pièce, et un équipement du sac, détruit.
+  Un objet protégé ne se sacrifie pas, et rien ne se passe avant « Oui ».
+- Au journal : `[enchantement] Braise sur epee:rare:25#104 (arme), pour 2 or et bouclier`.
+
 ## Niveau du butin (système `butin_a_niveau`)
 
 Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
 (niveau 25 ; absent : niveau 1), et `epee:rare:25:force` avec les caractéristiques.
+Un enchantement s'y ajoute à la fin.
 Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
@@ -866,14 +1217,45 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
 | `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
 | `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
-| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
-| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
+| `prises` (à la racine, pour tous les corps) | comment il tient ce qu'il a en main droite, si ce n'est pas comme le chevalier. Clé : le nom de l'outil, ou celui du modèle de l'arme (`hache` vaut aussi pour `hache_neant`) |
+| `prises` : `repos`, `visee`, `sort` | sa pose quand l'arme est portée, en joue, ou quand il lance un sort. `main` : place de la main depuis l'épaule droite (m : gauche, haut, avant). `vers` : où pointe le manche. `balance` : part du balancement du bras qui reste (0 à 1) |
+| `prises` : `gauche`, `paume` | place de la main gauche sur l'arme, depuis la droite (m, axes du modèle), et vers où se tourne son creux (Y : vers le haut, pour soutenir) |
+| `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
+| `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : son écart avec la place des autres dans le dos (m), et de combien il descend sous la main quand il pare (m) |
+| `prises` : `dos_avec` | le même écart, pour une arme en particulier : avec l'arbalète, il se penche pour viser |
+| `prises` : `penche` | il se penche pour frapper |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
 | `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
 | `paume` | place du manche : vers les doigts, puis vers le creux de la main |
 | `doigts_degres` | pli des doigts, main pleine ou vide |
 | `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
+| `arme_au_dos` | où une arme rangée touche le dos (m, depuis le buste) ; sans elle, comme le chevalier |
+| `cape` | os de la cape et réglages de ses ressorts (`raideur`, `freinage`, `poids`), `corps` : ce qu'elle ne traverse pas, `dos` : comment un objet rangé la retient (`cape_heros.gd`) |
+
+Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
+`heros_realiste` est allumé (carte d'essai seulement).
+
+## Le planeur (`planeur.gd`, `planeur.json`, système `planeur`)
+
+Seulement ce que l'on voit du vol plané ; vitesses, chute et piqué restent dans
+`vol.json`. La pose n'est pas un clip : c'est un angle par os, compté depuis les
+bras en croix, `[vers l'avant, vers l'intérieur]`. Elle va donc à tous les corps
+du héros, et l'aile se place d'elle-même entre ses deux mains.
+
+| Clé de `planeur.json` | Effet |
+|---|---|
+| `vol` | remplace ces valeurs de `vol.json` : corps à 80°, 130° en plein piqué |
+| `inclinaison_mains_libres` | le corps quand il se bat en vol, l'aile dans le dos |
+| `inclinaison_pose`, `hauteur_pose` | sous cette hauteur (m), il se relève jusqu'à cet angle |
+| `centre_du_corps` | hauteur du point autour duquel il se couche (m) |
+| `nez_releve_max` | l'aile ne se cabre pas plus que cet angle |
+| `attache_dos` | où l'aile se fixe au dos, depuis le buste : vers le haut, vers l'arrière (m) |
+| `secondes_prise` | temps pour lâcher ou reprendre la barre |
+| `pose`, `battement` | les angles, et les jambes qui bougent dans le vent |
+
+La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
+`assets/planeur/planeur.glb`.
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
@@ -935,6 +1317,18 @@ une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajou
 `PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
 à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
 
+`attaque` sert au système `maison_attaquee` (`maison_attaquee.gd`, réservé à la carte
+d'essai). Allumé, une pièce close n'est plus un abri : les ennemis la cassent pour atteindre
+le héros. Un boss, lui, renonce toujours.
+
+- `tient_s` : temps qu'un ennemi seul met à casser une porte ou un mur. À deux, moitié moins.
+- `se_refait_s` : une pièce abîmée se remet seule après ce temps sans coup. Tombée, elle est
+  perdue avec ses matériaux, et le toit qui ne tient plus avec elle.
+- `detour_m` : ils préfèrent la porte au mur, et un trou aux deux, s'il rallonge leur chemin
+  de moins que ça. Une porte ouverte ne les arrête pas.
+- `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
+  que ça. Loin de lui, rien ne se casse.
+
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
 d'essai.
@@ -949,20 +1343,24 @@ se vend pas et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
 `reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui
 compte pour la force du joueur ; la longue-vue n'y change rien.
 
-- `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
-  (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
-  retour au sol.
+- `vol_mj.gd` : le vol. Longue-vue en main, on marche et on saute normalement ;
+  « sauter » tenu `appui_envol` secondes décolle. Tout se traverse sauf le terrain
+  (calque `SOL`), mais en descendant on se pose sur le premier sol : île, pont, toit.
+  Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au retour au sol.
 - `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
   héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
-- `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
-  caméra ; le jeu garde la sienne. Le jeu entier est en pause, comme pendant la saisie
-  du terminal, et reprend au relâchement (ou à la fin de la remarque, si elle dure plus
-  longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
+- `longue_vue.gd` : un clic droit plus court que `attente_visee` est rendu au jeu, au
+  centre de l'écran (sans rien à cet endroit : le corps à portée le plus proche est
+  fouillé). Tenu : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le jeu
+  entier est en pause, comme pendant la saisie du terminal, et reprend au relâchement
+  (ou à la fin de la remarque, si elle dure plus longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
   immobiles, les ennemis du point visé. `duree_visee` : le temps d'y aller et d'en
   revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
   caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
   `noms` associe un bout de nom de nœud au nom affiché.
+  À l'ouverture, la carte est relevée peu à peu pour nommer ce que touche le point rouge :
+  `releve_ms_par_image`, le temps que ce travail prend au plus sur chaque image.
 
 Le clic gauche ouvre la saisie du terminal ; Échap n'envoie rien. Pendant la visée,
 chaque message du terminal reçoit `point_vise` (x, y, z),

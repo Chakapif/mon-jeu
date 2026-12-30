@@ -1,12 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/cadre_cible.gd" id="1_cadre"]
-
-[sub_resource type="StyleBoxFlat" id="fond"]
-bg_color = Color(0.15, 0.1, 0.1, 0.8)
-
-[sub_resource type="StyleBoxFlat" id="pv"]
-bg_color = Color(0.78, 0.16, 0.16, 1)
 
 [node name="CadreCible" type="CanvasLayer"]
 script = ExtResource("1_cadre")
@@ -21,6 +15,7 @@ offset_right = 130.0
 offset_bottom = 90.0
 grow_horizontal = 2
 mouse_filter = 2
+theme_type_variation = &"PileCible"
 
 [node name="Cadre" type="PanelContainer" parent="Haut"]
 visible = false
@@ -39,8 +34,7 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/background = SubResource("fond")
-theme_override_styles/fill = SubResource("pv")
+theme_type_variation = &"BarreCible"
 show_percentage = false
 
 [node name="Chiffres" type="Label" parent="Haut/Cadre/Contenu/PV"]

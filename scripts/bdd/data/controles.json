@@ -7,6 +7,12 @@
 	"repousser": { "duree_s": 0.35, "hauteur_m": 0.5, "petit_recul_m": 2.0, "aide_visee_degres": 20.0 },
 	"_choc": "Projeté contre un mur, un arbre, un rocher ou un autre ennemi : étourdi. Les ennemis touchés aussi, et ils reculent un peu. recul_min_m : poussé de moins que cela, pas de choc.",
 	"choc": { "recul_min_m": 2.0, "distance_m": 1.2, "etourdi_s": 1.5, "recul_voisin_m": 1.0 },
+	"_a_terre": "Système « mise_a_terre » (scripts/mise_a_terre.gd), la bombe de choc, et les sorts qui ont « met_a_terre » (capacites.json). hauteur_m : de l'envol, au bord puis au centre du choc. part_au_bord : part de la distance (objets.json, « metres ») au bord. ecart_degres : au moins cela entre les directions de deux voisins, pour qu'ils ne retombent pas l'un sur l'autre. couche_s : au sol, au hasard entre les deux. repit_s : tout juste relevé, il est repoussé debout. degats et mur_degats : la bombe de feu en fait 80. chute_* : part de sa vie perdue par mètre tombé au-delà de chute_sans_danger_m. air_max_s : au-delà, perdu dans le vide. grand_des_m : à partir de cette taille, il chancelle sans tomber, comme tous ceux que rien n'ébranle. boss_recul_m : recul du corps d'un boss, sans l'arrêter.",
+	"a_terre": {
+		"hauteur_m": [0.8, 2.2], "part_au_bord": 0.5, "ecart_degres": 30, "couche_s": [1.5, 2.0], "releve_s": 0.9, "repit_s": 4.0,
+		"degats": 20, "mur_degats": 20, "chute_sans_danger_m": 3.0, "chute_pv_part_par_m": 0.05, "air_max_s": 8.0,
+		"grand_des_m": 2.6, "chancelle_s": 1.0, "boss_recul_m": 0.35
+	},
 	"_sol": "Retombé plus loin que ecart_max_m du sol praticable, il y revient à pied ; après retour_max_s, il est reposé au dernier point sûr.",
 	"sol": { "ecart_max_m": 1.0, "retour_max_s": 3.0 },
 	"_heros": "Le héros étourdi par un ennemi ordinaire : jamais plus de etourdi_max_s, puis repit_s sans pouvoir l'être. Sous debout_sous_s il vacille sans tomber.",

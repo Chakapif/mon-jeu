@@ -56,7 +56,7 @@ func _ouvrir(carte: String) -> void:
 	_scene = current_scene
 	await _images(5)  # laisser finir les _ready() qui attendent
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon",
-			"Ennemis", "BulleEnnemis"]:
+			"Ennemis", "BulleEnnemis", "GestesLointains"]:  # le dernier arrête les gestes hors de l'image
 		var noeud := _scene.get_node_or_null(nom)
 		if noeud != null:
 			noeud.free()

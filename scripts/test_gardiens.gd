@@ -5,7 +5,9 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens.gd
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Kill := preload("res://scripts/commande_kill.gd")
 const Butin := preload("res://scripts/butin.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 
 var _echecs := 0
 var _scene: Node
@@ -26,8 +28,14 @@ func _lancer() -> void:
 	var cartes: GDScript = load("res://scripts/cartes.gd")
 	await _ouvrir(cartes.CARTES["jeu"]["scene"])
 	_verifier(not Catalogue.systeme_actif("gardiens_iles"), "carte de jeu : pas de gardiens")
+	_verifier(not Catalogue.systeme_actif("zones_en_relief"), "carte de jeu : leurs zones comme avant")
+	Catalogue.choisir_reglages(cartes.CARTES["jeanzantest"]["reglages"])
+	_verifier(Catalogue.systeme_actif("gardiens_iles") and not Catalogue.systeme_actif("zones_en_relief"),
+			"Jeanzantest : ses gardiens gardent leurs zones rouges")
+	_verifier(not Catalogue.systeme_actif("gardiens_des_le_pont"), "Jeanzantest : le portail attend toujours le premier pas sur l'île")
 	await _ouvrir(cartes.CARTES["essai"]["scene"])
-	_verifier(Catalogue.systeme_actif("gardiens_iles"), "carte d'essai : gardiens allumés")
+	_verifier(Catalogue.systeme_actif("gardiens_iles") and Catalogue.systeme_actif("zones_en_relief"),
+			"carte d'essai : gardiens allumés, le sol se fend sous leurs attaques")
 	_scene = current_scene
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis", "BulleEnnemis"]:
 		var noeud := _scene.get_node_or_null(nom)
@@ -54,20 +62,25 @@ func _lancer() -> void:
 		_verifier(part < 1.0, "%s : ne tue pas en un coup (%.0f %% de la vie)" % [id, part * 100])
 
 	await _barriere_infranchissable()
+	await _eclair_au_contact()
 	# Les gardiens sont réglés pour ce héros-là ; moins bien équipé, il met plus longtemps.
 	_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", _perso.obtenir_niveau()))
 	await _monter("première montée")
 	await _sommet()
 	await _apres_un_vol()
+	await _des_le_pont()
+	await _un_kill_chacun()
 	await _monter("deuxième montée")
 	await _chute_au_milieu()
 	await _mort_au_milieu()
 	await _attaques()
 	await _duree_par_niveau()
 	var repetitions := 0
-	for i in range(1, _tires.size()):
-		repetitions += int(_tires[i] == _tires[i - 1])
-	_verifier(repetitions == 0, "jamais deux fois de suite le même monstre %s" % [_tires])
+	# Un tirage pour toute la partie (gardiens_realistes.json) : une île rejouée garde sa créature.
+	var suite: Array = _tires if _gardiens.tirage.is_empty() else _gardiens.tirage.values()
+	for i in range(1, suite.size()):
+		repetitions += int(suite[i] == suite[i - 1])
+	_verifier(repetitions == 0, "jamais deux fois de suite le même monstre %s" % [suite])
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -94,6 +107,66 @@ func _barriere_infranchissable() -> void:
 	_gardiens.reinitialiser()
 
 
+# Qui saute contre le mur invisible reçoit un éclair, un seul par contact ; au sol, rien.
+func _eclair_au_contact() -> void:
+	var barriere: Node3D = _gardiens.barrieres[0][0]
+	await _poser_sur(0)
+	_perso.invulnerable = true
+	_joueur.set_physics_process(false)
+	var avant: int = barriere.claques
+	await _pousser_contre(barriere, Vector3(0.0, 0.2, 1.5), 40)
+	_verifier(barriere.claques == avant, "au sol, contre la barrière : aucun éclair")
+	await _pousser_contre(barriere, Vector3(0.5, 2.4, 1.5), 40)
+	_verifier(barriere.claques == avant + 1, "en l'air contre le mur invisible : un seul éclair")
+	var claque: Node3D = barriere.get_node("Foudre").get_node_or_null("Claque")
+	_verifier(claque != null, "il est dessiné")
+	await _attendre(1.0)
+	_verifier(claque != null and not claque.visible, "il s'éteint aussitôt")
+	await _pousser_contre(barriere, Vector3(-0.5, 2.4, 1.5), 40)
+	_verifier(barriere.claques == avant + 2, "nouveau contact : un nouvel éclair")
+	await _pousser_contre(barriere, Vector3(5.0, 2.4, 1.5), 40)
+	_verifier(barriere.claques == avant + 2, "loin des piliers : rien")
+	_joueur.set_physics_process(true)
+	_gardiens.reinitialiser()
+
+
+# Part d'ici, dans le repère de la barrière, et pousse droit sur elle sans tomber.
+func _pousser_contre(barriere: Node3D, depuis: Vector3, images: int) -> void:
+	_joueur.global_position = barriere.to_global(Vector3(depuis.x, depuis.y, 4.0))
+	for i in 20:  # assez loin, assez longtemps : le contact d'avant est fini
+		_joueur.velocity = Vector3.ZERO
+		_joueur.move_and_slide()
+		await physics_frame
+	_joueur.global_position = barriere.to_global(depuis)
+	for i in images:
+		_joueur.velocity = -barriere.global_basis.z * 10.0
+		_joueur.move_and_slide()
+		await physics_frame
+
+
+# /kill dès qu'un monstre paraît, avant même qu'on puisse le frapper : il meurt, le pont s'ouvre.
+func _un_kill_chacun() -> void:
+	for i: int in _gardiens.barrieres:
+		await _poser_sur(i)
+		_perso.invulnerable = true
+		var images := 0
+		while _gardiens.gardien == null and images < 600:
+			await physics_frame
+			images += 1
+		var monstre: Node3D = _gardiens.gardien
+		if monstre == null:
+			_verifier(false, "/kill, île %d : aucun monstre" % i)
+			continue
+		var entrait: bool = not monstre.actif
+		_joueur.get_node("Ciblage").choisir(monstre)
+		var dit := Kill.executer(self)
+		_verifier(entrait and dit == "1 ennemi tué" and (not is_instance_valid(monstre) or not monstre.est_vivant()),
+			"/kill, île %d : %s, mort du premier coup pendant son entrée (%s)" % [i, _gardiens.dernier, dit])
+		await _attendre(3.0)
+		_verifier(not _gardiens.barrieres[i][0].fermee and _gardiens._portail == null, "/kill, île %d : le pont s'ouvre, le portail se ferme" % i)
+	_gardiens.reinitialiser()
+
+
 func _monter(titre: String) -> void:
 	var combat_s := 0.0
 	var arrivees := 0
@@ -107,13 +180,16 @@ func _monter(titre: String) -> void:
 		arrivees += 1
 		_tires.append(_gardiens.dernier)
 		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
-			# L'éléphant de guerre a son poste dans la plaine, loin des îles.
-			return e.est_vivant() and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).size()
+			# L'éléphant de guerre a son poste dans la plaine, loin des îles, et ses
+			# archers aussi (« monture » : archer_porte.gd). Le loup à sauver a trois squelettes.
+			return e.est_vivant() and not "monture" in e and e.get_meta("origine", "") != "gardien du loup" \
+				and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).map(func(e) -> String: return str(e.get("id_pnj")))
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
 		var barriere: Node = _gardiens.barrieres[i][0]
-		_verifier(monstres == 1 and not barriere.fermee,
-				"île %d : un seul monstre (%s), mort en %.0f s, pont ouvert" % [i, _gardiens.dernier, duree])
+		_verifier(monstres.size() == 1 and not barriere.fermee,
+				"île %d : un seul monstre (%s), mort en %.0f s, pont ouvert ; vivants à son arrivée : %s" % [
+					i, _gardiens.dernier, duree, monstres])
 	var longueur := 0.0
 	for trajet: Array in _iles.trajets:
 		longueur += trajet[0].distance_to(trajet[3])
@@ -125,9 +201,14 @@ func _monter(titre: String) -> void:
 # Attend que le monstre soit prêt. Renvoie le nombre d'images.
 func _arrivee() -> int:
 	var images := 0
+	var refus := ""  # ce que /kill répond pendant son entrée
 	while (_gardiens.gardien == null or not _gardiens.gardien.actif) and images < 600:
 		await physics_frame
 		images += 1
+		if _gardiens.gardien != null and not _gardiens.gardien.actif:
+			refus = _gardiens.gardien.pourquoi_intouchable()
+	_verifier(refus.contains("à refaire dans") and (_gardiens.gardien == null or _gardiens.gardien.pourquoi_intouchable() == ""),
+			"/kill dit pourquoi il ne meurt pas pendant son entrée, et seulement là")
 	return images
 
 
@@ -188,6 +269,44 @@ func _apres_un_vol() -> void:
 	_verifier(ouvertes == 0 and _gardiens.gagnees.is_empty(), "posé après un vol : tout se referme")
 
 
+# Le portail s'ouvre dès le début du pont, seulement vers l'île qui reste à gagner.
+func _des_le_pont() -> void:
+	_gardiens.reinitialiser()
+	_joueur.set_physics_process(false)
+	var escalier: Array = _iles.trajets[0]
+	var pied: Vector3 = escalier[1].lerp(escalier[2], 0.15)
+	Catalogue.forcer_systeme("gardiens_des_le_pont", false)
+	_verifier(await _marcher_sur(pied) == -1, "sans le système : rien avant le premier pas sur l'île")
+	Catalogue.forcer_systeme("gardiens_des_le_pont", true)
+	_verifier(_gardiens.ile_au_bout(pied + Vector3.DOWN * 4.0) == -1 and _gardiens.ile_au_bout(pied + Vector3.BACK * 6.0) == -1,
+			"sous l'escalier ou à côté : rien")
+	var pont: Array = _iles.trajets[1]
+	var debut: Vector3 = pont[1].lerp(pont[2], 0.1)
+	_verifier(_gardiens.ile_au_bout(debut) == -1, "première île pas gagnée : le pont suivant ne compte pas")
+	_verifier(await _marcher_sur(pied) == 0, "début de l'escalier : le portail de la première île s'ouvre")
+	var portail: Node3D = _gardiens._portail
+	_verifier(portail != null and portail.global_position.distance_to(_iles.to_global(_iles.centre(0))) < _iles.positions[0].w,
+			"le portail est sur l'île")
+	await _arrivee()
+	_tires.append(_gardiens.dernier)
+	_verifier(_gardiens.gardien != null and _gardiens.gardien.actif, "son monstre est prêt avant l'arrivée du joueur")
+	_gardiens.reinitialiser()
+	_gardiens.gagnees[0] = true
+	_verifier(await _marcher_sur(debut) == 1, "début du pont : le portail de la deuxième île s'ouvre")
+	_joueur.set_physics_process(true)
+	_gardiens.reinitialiser()
+
+
+# Pose le joueur debout ici, sur les planches, et rend l'île dont le combat a commencé.
+func _marcher_sur(point: Vector3) -> int:
+	_joueur.global_position = _iles.to_global(point) + Vector3.UP * 0.4
+	for i in 20:
+		_joueur.velocity = Vector3.DOWN * 3.0
+		_joueur.move_and_slide()
+		await physics_frame
+	return _gardiens.ile
+
+
 func _chute_au_milieu() -> void:
 	_gardiens.reinitialiser()
 	await _poser_sur(0)
@@ -244,6 +363,8 @@ func _attaques() -> void:
 		var zone: Dictionary = monstre.zones[0]
 		var dehors: Vector3 = zone["centre"] - zone["devant"] * (float(zone["rayon"]) + 0.05)
 		_verifier(not monstre.touche(zone, dehors), "%s : rien hors du dessin" % id)
+		_verifier(monstre.zones.all(func(une: Dictionary) -> bool: return _dessin_exact(monstre, une)),
+				"%s : le sol qui travaille est exactement celui qui touche" % id)
 		var avant := _perso.obtenir_pv()
 		var vu := INF  # secondes entre la fin du geste et le coup
 		while not monstre.zones.is_empty():
@@ -252,6 +373,35 @@ func _attaques() -> void:
 			await physics_frame
 		_verifier(vu < 0.1, "%s : son geste finit quand ça touche (%.2f s avant)" % [id, vu])
 		_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "%s : touché, pas tué" % id)
+	await _comme_ailleurs()
+
+
+# Sans « zones_en_relief », comme sur Jeanzantest : l'ancienne zone rouge, et le même coup.
+func _comme_ailleurs() -> void:
+	Catalogue.forcer_systeme("zones_en_relief", false)
+	_perso.restaurer_tout()
+	var monstre: Node3D = _gardiens.gardien
+	_joueur.global_position = monstre.global_position + Vector3(3.0, 0.1, 0.0)
+	monstre._annuler()
+	var avant := _perso.obtenir_pv()
+	var rouge: bool = monstre.attaquer()
+	for zone: Dictionary in monstre.zones:
+		rouge = rouge and not (zone["noeud"] is EffetZone) and zone["noeud"].get_child_count() > 0
+	_verifier(rouge, "ailleurs : la zone rouge")
+	while not monstre.zones.is_empty():
+		await physics_frame
+	_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "ailleurs : touché, pas tué")
+	Catalogue.forcer_systeme("zones_en_relief", true)
+
+
+# Partout autour, loin du bord de plus de 3 cm : dessiné si et seulement si ça touche.
+func _dessin_exact(monstre: Node3D, zone: Dictionary) -> bool:
+	for i in 400:
+		var ici := Vector3(randf_range(-1.2, 1.2), 0.0, randf_range(-1.2, 1.2)) * float(zone["rayon"])
+		var bord: float = zone["noeud"].jusqu_au_bord(ici)
+		if absf(bord) > 0.03 and (bord > 0.0) != monstre.touche(zone, zone["centre"] + ici):
+			return false
+	return zone["noeud"].geste == "esquiver"
 
 
 # Chaque monstre dure une dizaine de secondes, à tout niveau, avec une arme rare.

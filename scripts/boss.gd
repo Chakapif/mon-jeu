@@ -43,11 +43,15 @@ const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const CoupsPlafonnes := preload("res://scripts/coups_plafonnes.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
 const HAUTEUR_PIEDS := 1.5  # pieds plus haut que ça : au-dessus de la zone
 const DUREE_FLAMME := 0.45  # le temps qu'une flamme met à aller au bout
+## Secondes avant le feu où la tête part en avant : un peu plus que le fondu de _geste()
+## (0,3 s). Sans cela, le feu naît là où la tête était encore, rejetée en arrière.
+const ELAN_DE_TETE := 0.35
 const RAYON_JOUEUR := 0.4   # jusqu'où le joueur est tenu hors du corps
 const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -103,6 +107,7 @@ var _repere := Vector3.INF           # sa dernière place où il avançait
 var _depuis_repere := 0.0
 var _sans_choc := 0.0     # secondes restantes à passer outre
 var _passe_outre := false # vrai s'il l'a fait à cette image
+var _deja_touche := false  # ce souffle ou cette charge a déjà coûté sa part de vie
 ## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
 var traque := false
 
@@ -120,6 +125,7 @@ func _ready() -> void:
 	$Modele.global_rotation.y = _cap + decalage_orientation
 	_barre = BarreBoss.new()
 	add_child(_barre)
+	_barre.rapetisser(id_pnj, func() -> Node3D: return self)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
 	var griffes := Griffes.new()
 	griffes.name = "Griffes"
@@ -612,6 +618,11 @@ func repoussable() -> bool:
 	return false
 
 
+## Pour /kill : ce qui le protège en ce moment, "" si rien.
+func pourquoi_intouchable() -> String:
+	return "il se relève, à refaire quand il est debout" if etat == Etat.ATTAQUE and phase == Phase.RELEVE else ""
+
+
 ## Appelé par les attaques du joueur. Jamais interrompu, jamais repoussé.
 func subir_degats(montant: int) -> void:
 	# En train de se relever, il n'encaisse rien.
@@ -750,6 +761,7 @@ func _combattre(delta: float, distance: float) -> void:
 		oublier_joueur()
 		return
 	temps -= delta
+	_avancer_la_tete()
 	var vers_joueur := _joueur.global_position - global_position
 	match phase:
 		Phase.PAUSE:
@@ -766,7 +778,8 @@ func _combattre(delta: float, distance: float) -> void:
 		Phase.SOUFFLE:
 			# La fin d'abord : un joueur protégé, dans le feu, le ferait souffler sans fin.
 			if temps <= 0.0:
-				_noter_attaque("souffle", false)
+				if not _deja_touche:
+					_noter_attaque("souffle", false)
 				_pause()
 			elif _brule(_joueur.global_position):
 				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
@@ -830,11 +843,18 @@ func _frapper_le_sol() -> void:
 	_geste("recul_tete", souffle["annonce"])
 
 
+# Juste avant le feu : quand il naît, la gueule est ouverte et déjà en avant.
+func _avancer_la_tete() -> void:
+	if phase == Phase.RECUL and temps <= ELAN_DE_TETE and _geste_courant == "recul_tete":
+		_geste("crache")
+
+
 # La zone rouge reste au sol jusqu'à la fin du souffle (voir _pause).
 func _cracher() -> void:
 	velocity = Vector3.ZERO
 	var souffle: Dictionary = reglages["souffle"]
 	_entrer(Phase.SOUFFLE, souffle["duree"])
+	_deja_touche = false
 	_geste("crache")
 	# Les flammes finissent au bout de la zone, pas au-delà (0,5 m : leur taille).
 	Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
@@ -961,6 +981,7 @@ func _demi_couloir() -> float:
 func _charger() -> void:
 	velocity = Vector3.ZERO
 	_entrer(Phase.CHARGE, 0.0)
+	_deja_touche = false
 	_parcouru = 0.0
 	_elan = 0.0
 	_geste("charge")
@@ -990,8 +1011,10 @@ func _foncer(delta: float) -> void:
 	if _fauche(_joueur.global_position, depart, avance):
 		if _tuer_le_joueur("charge"):
 			_noter_attaque("charge", true)
-		return
-	CoupEvite.juger(get_tree(), _fauche.bind(depart, avance), self, "charge")
+		if not CoupsPlafonnes.actif():
+			return
+	elif not _deja_touche:
+		CoupEvite.juger(get_tree(), _fauche.bind(depart, avance), self, "charge")
 	# Un mur, un arbre, un rocher : il n'avance presque plus.
 	if _parcouru >= _longueur - 0.05 or avance < allure * delta * 0.4:
 		_finir_charge()
@@ -1009,7 +1032,8 @@ func _fauche(point: Vector3, depart: Vector3, avance: float) -> bool:
 
 
 func _finir_charge() -> void:
-	_noter_attaque("charge", false)
+	if not _deja_touche:
+		_noter_attaque("charge", false)
 	_annuler_attaque()
 	var souffle_court := float(reglages["charge"]["essoufflement"])
 	# En traque, jamais immobile plus de 2 s.
@@ -1017,12 +1041,21 @@ func _finir_charge() -> void:
 	_geste("essouffle")
 
 
-# Quels que soient le niveau et l'armure.
+# Quels que soient le niveau et l'armure. Avec « coups_plafonnes », une part de la vie, une
+# seule fois par souffle et par charge. Vrai si le coup a porté.
 func _tuer_le_joueur(attaque := "attaque") -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return false
+	if CoupsPlafonnes.actif() and _deja_touche and attaque != "météorite":
+		return false
 	get_node("/root/Debug").annoncer_attaque(self, Phase.keys()[phase].to_lower())
+	if CoupsPlafonnes.actif():
+		var porte := CoupsPlafonnes.frapper(_joueur, attaque, "%s de %s" % [attaque, personnage.obtenir_nom()])
+		if porte:
+			_deja_touche = attaque != "météorite"
+			_journal("%s : %d %% de la vie du joueur" % [attaque, roundi(CoupsPlafonnes.part(attaque) * 100.0)])
+		return porte
 	combat.tuer(false, "%s de %s" % [attaque, personnage.obtenir_nom()])  # la mort appelle oublier_joueur()
 	return true
 

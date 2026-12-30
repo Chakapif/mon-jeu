@@ -295,6 +295,7 @@ func _changer_pv(commande: String, montant: int) -> Dictionary:
 	if stats == null:
 		return {"ok": false, "erreur": "composant StatsVitales introuvable sur le joueur"}
 	if commande == "blesser":
+		get_node("/root/Debug").annoncer_attaque("pilotage", "commande blesser")
 		stats.blesser(montant)
 	else:
 		stats.soigner(montant)

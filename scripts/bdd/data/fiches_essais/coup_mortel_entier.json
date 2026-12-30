@@ -4,6 +4,7 @@
 	"description": "Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 60. On voit ainsi si une nouvelle arme frappe plus fort, même quand on tue d'un coup.",
 	"ou": "Partout sur la carte d'essai. Ailleurs, on lit la vie qui restait.",
 	"lieu": null,
+	"commande": "/lieu camp",
 	"comment": "Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.",
 	"trace": "\\[chiffres\\] affichés : ",
 	"reglages": [],

@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_heros_visible.gd
 ## Le rôdeur suit tous les clips du chevalier et tient toutes les armes. La carte
 ## de jeu, et une carte qui hérite de l'essai, gardent le chevalier au nœud près.
+## Les mêmes contrôles sur le héros réaliste : test_heros_gestes.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
@@ -16,8 +17,13 @@ const SEGMENTS := [["upperarm.l", "lowerarm.l"], ["upperarm.r", "lowerarm.r"],
 	["upperleg.l", "lowerleg.l"], ["upperleg.r", "lowerleg.r"],
 	["lowerleg.l", "foot.l"], ["lowerleg.r", "foot.r"], ["hips", "head"]]
 const MEMBRES := ["upperarm", "lowerarm", "wrist", "hand", "index", "middle", "ring", "pinky", "thumb",
-	"upperleg", "lowerleg", "foot", "toes"]
+	"upperleg", "lowerleg", "foot", "toes", "cape_"]
 
+## Le corps contrôlé : sa clé dans heros.json, et le nombre de morceaux qui se voient.
+var _cle := "rodeur"
+var _morceaux := 4
+## Entre le bouclier rangé et le dos, au plus (m).
+var _vide_au_dos := 0.1
 var _nb := 0
 var _echecs := 0
 var _scene: Node
@@ -54,6 +60,8 @@ func _lancer() -> void:
 	OS.add_logger(_erreurs)
 	_donnees = root.get_node("Joueur")
 	_ouvrir_un_journal()
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("heros_realiste", false)  # l'autre corps : test_heros_gestes.gd
 	await _ouvrir("essai")
 	_verifier(_est_note("corps visible : Rôdeur encapuchonné"), "journal : le corps montré est écrit")
 	_tester_le_corps()
@@ -152,8 +160,8 @@ func _tester_le_corps() -> void:
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
 	_verifier(Catalogue.systeme_actif("heros_rodeur") and _corps != null, "la carte d'essai montre le rôdeur")
 	var vus := _dessins(_corps)
-	_verifier(vus.size() == 4 and vus.all(func(m) -> bool: return m.is_visible_in_tree() and m.layers == 1),
-		"ses 4 morceaux se voient")
+	_verifier(vus.size() == _morceaux and vus.all(func(m) -> bool: return m.is_visible_in_tree() and m.layers == 1),
+		"ses morceaux se voient (%d, attendu %d)" % [vus.size(), _morceaux])
 	var caches := _dessins(_joueur.get_node("Knight")).filter(func(m) -> bool: return m.name.begins_with("Knight_"))
 	_verifier(caches.size() == 9 and caches.all(_ne_se_voit_pas),
 		"les 9 du chevalier ne se dessinent plus, ni leur ombre")
@@ -235,9 +243,12 @@ func _tester_les_clips() -> void:
 	_figer(false)
 
 
+# Sans la cape : elle pend où elle veut (cape_heros.gd).
 static func _plus_bas(squelette: Skeleton3D) -> float:
 	var bas := INF
 	for i in squelette.get_bone_count():
+		if squelette.get_bone_name(i).begins_with("cape_"):
+			continue
 		bas = minf(bas, squelette.get_bone_global_pose(i).origin.y)
 	return bas
 
@@ -249,7 +260,9 @@ func _attache(place: String) -> BoneAttachment3D:
 # L'arme est dans la paume, réduite, et pointe comme celle du chevalier.
 func _tester_les_armes() -> void:
 	print("\n-- Les armes --")
-	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["rodeur"]
+	var fiches: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))
+	var fiche: Dictionary = fiches[_cle]
+	var prises: Dictionary = fiches["prises"]
 	for objet: Dictionary in Catalogue.lister_objets():
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
@@ -268,7 +281,10 @@ func _tester_les_armes() -> void:
 			"%s : à sa taille" % objet["id"])
 		var chevalier := _pilote.global_basis * _pilote.get_bone_global_pose(_pilote.find_bone(attache.bone_name)).basis
 		var ecart := rad_to_deg(chevalier.get_rotation_quaternion().angle_to(attache.global_basis.orthonormalized().get_rotation_quaternion()))
-		_verifier(ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
+		# Sauf celle qu'il porte à sa façon (« repos » ou « debout » d'une prise) : test_armes_heros.gd.
+		var sa_prise: Dictionary = prises.get(String(objet["modele"]).get_file().get_basename().trim_suffix("_neant"), {})
+		var a_sa_facon := sa_prise.has("repos") or sa_prise.has("debout")
+		_verifier(a_sa_facon or ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
 		var os := _corps.find_bone("middle_02_" + cote)
 		_verifier(_corps.get_bone_pose_rotation(os).angle_to(_corps.get_bone_rest(os).basis.get_rotation_quaternion()) > 0.8,
 			"%s : les doigts serrent" % objet["id"])
@@ -348,8 +364,9 @@ func _tester_le_bouclier_range() -> void:
 			var nom := "%s et %s" % [arme, bouclier if bouclier != "" else "aucun bouclier"]
 			var main := _attache("arme").bone_name
 			if bouclier != "":
-				_verifier(_attache("bouclier").bone_name == "chest" and _attache("bouclier").get_child(0).transform
-					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY), "%s : rangé, à la place de heros.json" % nom)
+				var range_la := _attache("bouclier").get_child(0) as Node3D
+				_verifier(_attache("bouclier").bone_name == "chest" and range_la.transform
+					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY, range_la.scene_file_path), "%s : rangé, à la place de heros.json" % nom)
 				await _comparer_au_dos(nom, arme)
 			combat.lancer("blocage")
 			var garde := _pilote.get_node_or_null("BouclierDeGarde") if bouclier == "" else _attache("bouclier")
@@ -386,7 +403,7 @@ func _comparer_au_dos(nom: String, arme: String) -> void:
 				pire = dehors
 				ou = clip
 	print("        au plus près : %.3f m, pendant %s" % [pire, ou])
-	_verifier(pire < 0.0 and pire > -0.1, "%s : contre son dos, sans le traverser (%.2f m, %s)" % [nom, -pire, ou])
+	_verifier(pire < 0.0 and pire > -_vide_au_dos, "%s : contre son dos, sans le traverser (%.2f m, %s)" % [nom, -pire, ou])
 	_figer(false)
 	lecteur.remove_animation_library("dos")
 	await _images(20)
@@ -472,8 +489,9 @@ func _tester_le_vol() -> void:
 			break
 	await _images(40)
 	var tete := _place("head")
-	_verifier(vol._voile.visible and tete.y + 0.2 < vol._voile.global_position.y,
-		"en vol : la voile est au-dessus de sa tête (%.2f m)" % (vol._voile.global_position.y - tete.y))
+	var aile: MeshInstance3D = _dessins(vol._voile)[0]
+	var haut := (aile.global_transform * aile.get_aabb().get_center()).y - tete.y
+	_verifier(vol._voile.visible and haut > 0.2, "en vol : l'aile est au-dessus de sa tête (%.2f m)" % haut)
 	_verifier((tete - _place("foot.l")).normalized().y < 0.95, "en vol : il est penché")
 	vol.arreter()
 	for i in 600:
@@ -515,11 +533,17 @@ func _tester_la_mort() -> void:
 
 func _tester_f1() -> void:
 	print("\n-- F1 --")
+	# Le planeur s'accroche au chevalier : on le retire pour comparer celui-ci à son fichier.
+	Catalogue.forcer_systeme("planeur", false)
 	for allume in [false, true]:
 		var ancienne := current_scene.get_instance_id()
-		var coche := current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) as CheckBox
+		var onglets: Node = current_scene.get_node("Essais/PanneauF1")._onglets
+		onglets.montrer(true)
+		onglets.choisir("heros")
+		var coche := onglets.find_child("Systeme_heros_rodeur", true, false) as CheckBox
 		_verifier(coche.button_pressed != allume, "la case dit ce que l'on voit")
 		coche.button_pressed = allume
+		onglets.appliquer()
 		for i in 1200:
 			await physics_frame
 			if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():

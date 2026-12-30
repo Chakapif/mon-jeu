@@ -40,6 +40,9 @@ signal carte_demandee
 ## Émis au clic droit sur un objet du sac (clé d'objet, voir butin.gd).
 signal objet_utilise(cle: String)
 
+## Émis à Maj + clic droit sur un objet du sac, avec le système « tout_vendre ».
+signal protection_demandee(cle: String)
+
 ## Émis au clic droit sur un objet porté, dans le profil à 16 emplacements.
 signal objet_retire(emplacement: String)
 
@@ -53,12 +56,17 @@ const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const ListeCaracteristiques := preload("res://scripts/liste_caracteristiques.gd")
 const PanneauTalents := preload("res://scripts/panneau_talents.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const BoutonTalents := preload("res://scripts/bouton_talents.gd")
 const AnnonceTalents := preload("res://scripts/annonce_talents.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
 const MARGE_BARRE_SORTS := 12.0
+## Système « barre_au_centre » : ces boutons passent en bas à gauche, et plus rien ne pousse
+## la barre des sorts.
+const SYSTEME_CENTRE := "barre_au_centre"
+const A_GAUCHE := ["BoutonJournal", "BoutonSac", "BoutonProfil"]
 ## Entre la barre d'objets et celle des sorts.
 const ECART_BARRE_OBJETS := 6.0
 ## Du profil à 16 emplacements ; sa hauteur est celle de la scène.
@@ -98,6 +106,8 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var barre_sorts: HBoxContainer = $Racine/BarreSorts
 @onready var barre_actions: HBoxContainer = $Racine/BarreActions
 @onready var barre_experience: Control = $Racine/BarreExperience
+## Le reste des boutons, en bas à gauche ; null : ils sont tous dans barre_actions.
+var barre_actions_gauche: HBoxContainer = null
 
 @onready var emplacements_sorts: Array[EmplacementSort] = [
 	$Racine/BarreSorts/EmplacementSort1,
@@ -151,13 +161,18 @@ func _ready() -> void:
 		_relier_case(emplacement)
 	for panneau: Panel in [panneau_journal, panneau_sac, panneau_profil]:
 		panneau.add_to_group("panneaux")
+		ThemeInterface.habiller(panneau, _nom_du_panneau(panneau))
 
+	if Catalogue.systeme_actif(SYSTEME_CENTRE):
+		_repartir_les_boutons()
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.
 	$Racine.resized.connect(_placer_barre_sorts)
 	barre_actions.resized.connect(_placer_barre_sorts)
 
 	grille_objets.utilise.connect(objet_utilise.emit)
+	grille_objets.protege_avec_maj = Catalogue.systeme_actif("tout_vendre")
+	grille_objets.protection_demandee.connect(protection_demandee.emit)
 	_rendre_journal_defilable()
 	_ajouter_bourse()
 	_ajouter_barre_objets()
@@ -288,7 +303,7 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 		_peupler_profil()
 
 
-# Le bouton prend place dans BarreActions : la barre de sorts se décale toute
+# Le bouton prend place dans BarreActions : sans « barre_au_centre », la barre de sorts se décale toute
 # seule. La fenêtre se relit elle-même quand elle s'ouvre.
 func _ajouter_les_talents(talents: RefCounted) -> void:
 	if panneau_talents != null:
@@ -299,6 +314,7 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	panneau_talents.modifie.connect(func() -> void: get_node("/root/Sauvegarde").demander_sauvegarde())
 	panneau_talents.trop_loin.connect(_fermer_tous_les_panneaux)
 	$Racine.add_child(panneau_talents)
+	panneau_talents.brancher_la_barre(self, get_node("/root/Joueur").personnage.sorts)
 	bouton_talents = BoutonTalents.new(talents, bouton_carte)
 	bouton_talents.pressed.connect(_basculer_panneau.bind(panneau_talents))
 	barre_actions.add_child(bouton_talents)
@@ -556,6 +572,8 @@ func _ajuster_nombre_cases(nombre: int) -> void:
 func _relier_case(emplacement: EmplacementSort) -> void:
 	emplacement.sort_declenche.connect(_sur_sort_declenche)
 	emplacement.sort_pose.connect(_sur_sort_pose)
+	emplacement.vidage_demande.connect(_sur_vidage_demande)
+	emplacement.glissement_rate.connect(_sur_glissement_rate)
 
 
 func _ajouter_barre_objets() -> void:
@@ -573,10 +591,29 @@ func _peupler_barre_objets() -> void:
 	_barre_objets.afficher(fournisseur_donnees)
 
 
+# Une rangée pareille à celle de droite, à la même distance du bord. Le chat s'arrête plus haut.
+func _repartir_les_boutons() -> void:
+	barre_actions_gauche = HBoxContainer.new()
+	barre_actions_gauche.name = "BarreActionsGauche"
+	barre_actions_gauche.mouse_filter = barre_actions.mouse_filter
+	barre_actions_gauche.add_theme_constant_override("separation", barre_actions.get_theme_constant("separation"))
+	$Racine.add_child(barre_actions_gauche)
+	$Racine.move_child(barre_actions_gauche, barre_actions.get_index())  # sous les panneaux
+	barre_actions_gauche.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	barre_actions_gauche.offset_left = -barre_actions.offset_right
+	barre_actions_gauche.offset_right = barre_actions_gauche.offset_left
+	barre_actions_gauche.offset_top = barre_actions.offset_top
+	barre_actions_gauche.offset_bottom = barre_actions.offset_bottom
+	for nom: String in A_GAUCHE:
+		barre_actions.get_node(nom).reparent(barre_actions_gauche, false)
+	barre_actions.offset_left = barre_actions.offset_right  # juste la place de ceux qui restent
+
+
 func _placer_barre_sorts() -> void:
 	var largeur := barre_sorts.get_combined_minimum_size().x
 	var gauche: float = ($Racine.size.x - largeur) / 2.0
-	gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
+	if barre_actions_gauche == null:
+		gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
 	barre_sorts.size.x = largeur
 	barre_sorts.position.x = maxf(gauche, 0.0)
 	var objets := _barre_objets.get_combined_minimum_size()
@@ -604,10 +641,11 @@ func eclairer_la_case(index: int) -> void:
 		emplacements_sorts[index].eclairer()
 
 
-## Entoure la case [param index] d'un liseré doré : elle a mieux que d'habitude.
-func faire_briller(index: int, oui: bool, motif := "pret") -> void:
+## Entoure la case [param index] d'un liseré, doré ou [param teinte] : elle a mieux que
+## d'habitude.
+func faire_briller(index: int, oui: bool, motif := "pret", teinte := EmplacementSort.LISERE) -> void:
 	if index >= 0 and index < emplacements_sorts.size():
-		emplacements_sorts[index].briller(oui, motif)
+		emplacements_sorts[index].briller(oui, motif, teinte)
 
 
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
@@ -618,12 +656,28 @@ func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
 	var avant: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
 	var case := emplacement.index_emplacement
+	if panneau_talents != null and not id_sort in avant:
+		panneau_talents.pose.poser(case, id_sort, "glissé")
+		return
 	if fournisseur_donnees.has_method("deplacer_sort") \
 			and fournisseur_donnees.deplacer_sort(case, id_sort):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 		get_node("/root/Debug").noter("sorts", "rangé : %s, case %d -> case %d%s" % [id_sort,
 			avant.find(id_sort) + 1, case + 1,
 			", échangé avec " + avant[case] if avant[case] != "" else ""])
+	else:
+		_sur_glissement_rate(id_sort, "lâché sur sa propre case" if avant.find(id_sort) == case else "case %d refusée" % (case + 1))
+
+
+func _sur_glissement_rate(id_sort: String, raison := "lâché hors de la barre") -> void:
+	get_node("/root/Debug").noter("sorts", "glissement raté : %s, %s" % [id_sort, raison])
+
+
+# Fenêtre des talents ouverte seulement : c'est là que le sort se reprend. En plein combat, un
+# clic droit de travers ne fait donc rien perdre.
+func _sur_vidage_demande(emplacement: EmplacementSort) -> void:
+	if panneau_talents != null and panneau_talents.is_visible_in_tree():
+		panneau_talents.pose.vider(emplacement.index_emplacement)
 
 
 func _declencher_emplacement_sort(index: int) -> void:

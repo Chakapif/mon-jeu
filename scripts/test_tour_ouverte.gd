@@ -2,7 +2,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## La tour de guet ouverte (carte d'essai) : un vrai joueur ouvre la porte, monte
 ## le colimaçon jusqu'au sommet, redescend, et n'est coincé nulle part. Carte de
 ## jeu inchangée. Les outils (trajet, caméra) sont ceux du test du donjon.
-##   godot --headless --path . -s res://scripts/test_tour_ouverte.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tour_ouverte.gd
 ## Code de sortie 1 si un test échoue.
 
 const AXE := Vector2(0, -4.03)
@@ -22,6 +22,9 @@ func _lancer() -> void:
 		"tour pleine, collisions d'origine")
 
 	print("\n-- Carte d'essai --")
+	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
+	Catalogue.choisir_reglages("essai")  # oublie ce qui était forcé
+	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	await _ouvrir("essai", "Tour_Guet")
 	var ouvert: Node3D = _donjon.get_node_or_null("TourOuverte")
 	_verifier(ouvert != null and ouvert.ouvert, "la tour est ouverte")
@@ -65,7 +68,7 @@ func _tester_montee() -> void:
 		var p: Vector3 = _escalier.position + _escalier.point(angle, 2.0)
 		montee.append(Vector2(p.x, p.z))
 	for souris: bool in [false, true]:
-		_poser(_monde(0, 0.1, 10))
+		_poser(_monde(0, 0.1, 8.6))  # plus loin, c'est le pied de l'escalier du mur
 		_joueur.cap = PI
 		_joueur.get_node("CameraPivot").rotation.y = 0.0
 		var lu := await _suivre(montee, souris)

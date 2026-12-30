@@ -192,10 +192,10 @@ func _tester_la_sortie() -> void:
 
 ## Dix squelettes qui arrivent du même côté : comment ils se placent, combien
 ## frappent, si l'on voit leurs gestes. [param dans_un_corps] : une fois entouré,
-## le héros entre dans l'un d'eux et s'y arrête.
-func _observer(dans_un_corps: bool) -> Dictionary:
+## le héros entre dans l'un d'eux et s'y arrête. [param graine] : celle du hasard.
+func _observer(dans_un_corps: bool, graine: int) -> Dictionary:
 	_poser()
-	seed(12)
+	seed(graine)
 	for i in 10:
 		var angle := -0.6 + 1.2 * i / 9.0
 		_faire_venir(CORPS_A_CORPS[i % 4], Vector3(0, 0, 8.0 + (i % 3) * 1.5).rotated(Vector3.UP, angle))
@@ -203,11 +203,11 @@ func _observer(dans_un_corps: bool) -> Dictionary:
 	var entree := INF
 	var degage := 0
 	if dans_un_corps:
-		var but := _ennemis[0].global_position
-		_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
-		_joueur.get_node("CameraPivot").rotation.y = _joueur.cap + PI
 		_tenir(["avancer"])
 		for i in 30:
+			var but := _ennemis[0].global_position  # il tourne peut-être autour du héros
+			_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
+			_joueur.get_node("CameraPivot").rotation.y = _joueur.cap + PI
 			await _images(1)
 			entree = minf(entree, _le_plus_proche())
 			if _a_plat(but, _joueur.global_position) < 0.2:
@@ -265,9 +265,11 @@ func _le_plus_proche() -> float:
 
 
 func _tester_les_dix_autour() -> void:
-	for dans_un_corps: bool in [false, true]:
-		var vu := await _observer(dans_un_corps)
-		var ou := "héros arrêté dans l'un d'eux" if dans_un_corps else "héros immobile"
+	# Avec la graine 4, un squelette bondit et retombe à côté du héros, sans pivoter d'un coup.
+	for essai: Array in [[false, 12], [true, 12], [true, 4]]:
+		var dans_un_corps: bool = essai[0]
+		var vu := await _observer(dans_un_corps, essai[1])
+		var ou := "héros arrêté dans l'un d'eux, hasard %d" % essai[1] if dans_un_corps else "héros immobile"
 		if dans_un_corps:
 			_verifier(vu["entree"] < 0.4 and vu["degage"] <= 0.5,
 				"entré dans un squelette (%.2f m), il le revoit devant lui en %.2f s" % [vu["entree"], vu["degage"]])
@@ -370,6 +372,17 @@ func _tester_les_autres_personnages() -> void:
 	await _images(3)
 	_verifier(not _bloque(gardien), "un gardien des îles aussi")
 	gardien.free()
+	# Disparus, le héros les oublie : leurs corps restaient dans sa liste, avec une erreur chacun.
+	var avant := _joueur.get_collision_exceptions().size()
+	for i in 5:
+		_faire_venir("squelette_guerrier", Vector3(3.0 + i, 0, 0))
+	await _images(3)
+	var pendant := _joueur.get_collision_exceptions().size()
+	_renvoyer()
+	await _images(2)
+	_verifier(pendant == avant + 5 and _joueur.get_collision_exceptions().size() == avant,
+		"cinq ennemis de plus, puis disparus : %d, %d, %d corps que le héros traverse" % [
+			avant, pendant, _joueur.get_collision_exceptions().size()])
 
 
 # --- Fichier de partie ---------------------------------------------------------

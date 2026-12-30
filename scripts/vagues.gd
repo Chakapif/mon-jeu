@@ -12,10 +12,13 @@ extends Node3D
 ## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups (système
 ## « equipement_de_reference », regle_degats.gd). Plus dure, une vague rapporte un peu
 ## plus : gain_en_plus() (système « recompenses_des_vagues »).
+## Moins de monde, mais des ennemis plus solides et qui frappent chacun leur tour :
+## renforts_vague.gd, système « vagues_solides ».
 ##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
-##       d'identifiants de PNJ) peut être modifiée sur place ;
+##       d'identifiants de PNJ) peut être modifiée sur place, et faire_arriver() dit
+##       comment vient celui qu'on y ajoute (geants_vague.gd) ;
 ##   vague_commencee(numero), vague_finie(numero), serie_arretee(numero) ;
 ##   retenir_fin(cle) / liberer_fin(cle)  la vague ne se termine pas tant qu'une
 ##       clé la retient.
@@ -25,11 +28,16 @@ signal vague_commencee(numero: int)
 signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
+const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const Apparition := preload("res://scripts/apparition.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const HAUT := Vector3.UP
+const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vient pas
+const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
 
 var numero := 0  # 0 : aucune série en cours
 
@@ -39,6 +47,9 @@ var _rapides: Array[bool] = []  # même ordre que _a_creer
 var _vivants: Array = []
 var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
+var _chutes: Array = []         # météorites de la série : un ennemi sort de chacune
+var _arrivees := {}  # id de PNJ -> comment il vient à cette vague, voir faire_arriver()
+var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe dès qu'il peut
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
 var _duree := 0.0  # secondes de jeu depuis le début de la vague
@@ -143,6 +154,23 @@ func liberer_fin(cle: StringName) -> void:
 	_retenues.erase(cle)
 
 
+## Pour un ennemi ajouté pendant vague_preparee, à cette vague seulement :
+##   "arrivee": "meteorite"  il sort d'une météorite (« ou » : voir renforts_vague.gd) ;
+##   "loin_m": 26.0  il est gros : il lui faut de la place, à cette distance ;
+##   "sinon": [ids]  ceux qui viennent s'il n'y a pas assez de place pour lui.
+func faire_arriver(id_pnj: String, comment: Dictionary) -> void:
+	_arrivees[id_pnj] = comment
+
+
+## Un ennemi venu avec un autre (un archer descendu de sa monture, un éléphant) : la vague
+## ne finit pas sans lui.
+func adopter(ennemi: Node3D, _monture: Node3D) -> void:
+	ennemi.set_meta("origine", "vague %d" % numero)
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+
+
 ## Réponse à /vague.
 func commande(arguments: PackedStringArray) -> String:
 	if arguments.is_empty():
@@ -150,7 +178,8 @@ func commande(arguments: PackedStringArray) -> String:
 		return "Vagues lancées (/vague stop pour arrêter)."
 	if arguments[0].to_lower() == "stop":
 		if not en_cours():
-			return "Aucune vague en cours."
+			var essai: String = load("res://scripts/emmene_moi.gd").finir_l_essai(get_tree())
+			return essai if essai != "" else "Aucune vague en cours."
 		arreter()
 		return "Vagues arrêtées."
 	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
@@ -179,8 +208,11 @@ func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 
 func _demarrer_la_vague() -> void:
 	var reglages := Catalogue.reglages_vagues()
-	var nombre: int = int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"])
-	var lents: Array = reglages["ennemis"]
+	var renforts := Renforts.de_la_vague(numero)
+	var nombre := Renforts.petits(
+		int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"]), renforts)
+	var lents: Array = Renforts.reglages().get("petits", reglages["ennemis"])
+	_tours = Renforts.tours(numero)
 	var composition: Array = []
 	var rapides := 0
 	if numero >= int(reglages["vague_des_rapides"]):
@@ -199,7 +231,10 @@ func _demarrer_la_vague() -> void:
 			composition.append(reglages["ennemi_tireur"])
 		else:
 			composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+	composition.append_array(renforts)
+	marques.resize(composition.size())  # un renfort garde la vitesse de sa fiche
 	var prevue := composition.duplicate()
+	_arrivees.clear()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()
 	_a_creer.clear()
@@ -215,6 +250,12 @@ func _demarrer_la_vague() -> void:
 	var gain := gain_en_plus(numero)
 	if gain > 0.0:
 		get_node("/root/Debug").noter("vagues", "vague %d : +%d %% d'expérience et de butin" % [numero, roundi(gain * 100.0)])
+	if Renforts.actifs():
+		var noms := {}
+		for id: String in _a_creer:
+			noms[id] = noms.get(id, 0) + 1
+		get_node("/root/Debug").noter("vagues", "vague %d solide : %s" % [numero, ", ".join(
+			noms.keys().map(func(id: String) -> String: return "%d %s" % [noms[id], id]))])
 	vague_commencee.emit(numero)
 
 
@@ -240,6 +281,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_duree += delta
 	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
+	if _tours != null:
+		_tours.avancer(delta)
 	_faire_entrer(delta)
 	if restants() == 0 and _retenues.is_empty():
 		_finir_la_vague()
@@ -273,21 +316,68 @@ func _finir_la_vague() -> void:
 
 
 func _creer_le_suivant() -> void:
-	var lieu = _lieu_libre(_echecs < 30)
+	var arrivee: Dictionary = _arrivees.get(_a_creer[0], Renforts.arrivee(numero, _a_creer[0]))
+	if arrivee.get("arrivee", "") == "meteorite" and _faire_tomber(_a_creer[0], arrivee.get("ou", [])):
+		_a_creer.pop_front()
+		_rapides.pop_front()
+		return
+	var loin := float(arrivee.get("loin_m", 0.0))
+	var lieu = _lieu_d_un_gros(loin) if loin > 0.0 else _lieu_libre(_echecs < 30)
 	if lieu == null:
 		_echecs += 1
+		if loin > 0.0 and _echecs >= ESSAIS_D_UN_GROS:
+			_renoncer_au_gros(arrivee.get("sinon", []))
 		return
 	_echecs = 0
-	var ennemi := Apparition.creer(_a_creer.pop_front())
-	var rapide: bool = _rapides.pop_front()
+	_placer(_a_creer.pop_front(), lieu, _rapides.pop_front(), loin)
+
+
+# Le héros est dans une cour ou une forêt : le gros ne vient pas, et les petits dont il
+# prenait la place reviennent.
+func _renoncer_au_gros(remplacants: Array) -> void:
+	_echecs = 0
+	var id_pnj: String = _a_creer.pop_front()
+	_rapides.pop_front()
+	for id: String in remplacants:
+		_a_creer.append(id)
+		_rapides.append(false)
+		_precharger(id)
+	_nombre += remplacants.size() - 1
+	get_node("/root/Debug").noter("vagues", "vague %d : pas de place pour %s, %d petits à la place" % [
+		numero, id_pnj, remplacants.size()])
+
+
+## Il sortira du cratère d'une météorite ; d'ici là, la vague ne peut pas finir. Faux :
+## pas de météorites sur cette carte, ou aucune place, il viendra à pied.
+func _faire_tomber(id_pnj: String, ou: Array) -> bool:
+	var ciel := get_tree().get_first_node_in_group("meteorites")
+	if ciel == null:
+		return false
+	var point: Variant = ciel.point_pres_de(_joueur) if ou.is_empty() else ciel.point_parmi(ou, _chutes.size())
+	if point == null:
+		return false
+	var cle := StringName("meteorite_%d" % _chutes.size())
+	retenir_fin(cle)
+	_chutes.append(ciel.faire_venir(point, func(cratere: Vector3) -> Node3D:
+		liberer_fin(cle)
+		return _placer(id_pnj, cratere, false)))
+	return true
+
+
+func _placer(id_pnj: String, lieu: Vector3, rapide: bool, loin := 0.0) -> Node3D:
+	var ennemi := Apparition.creer(id_pnj)
 	ennemi.position = lieu
+	if loin > 0.0:  # lent à tourner, il arrive déjà face au joueur
+		ennemi.set_meta("loin_m", loin)
+		var vers := _joueur.global_position - lieu
+		ennemi.rotation.y = atan2(vers.x, vers.z)
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
-	if RegleDegats.reference_active():
-		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
-	ennemi.gain_en_plus = gain_en_plus(numero)
+	_regler(ennemi)
+	for archer: Node in ennemi.equipage if "equipage" in ennemi else []:  # elephant.gd
+		_regler(archer)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0
@@ -296,12 +386,24 @@ func _creer_le_suivant() -> void:
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
 	_vivants.append(ennemi)
+	return ennemi
+
+
+# Ce qu'une vague change au coup et au gain de chacun.
+func _regler(ennemi: Node) -> void:
+	if RegleDegats.reference_active():
+		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
+	var solides := Renforts.reglages()
+	ennemi.part_du_coup = float(solides.get("part_du_coup", ennemi.part_du_coup))
+	ennemi.part_du_gros_coup = float(solides.get("part_du_gros_coup", 1.0))
+	ennemi.tours = _tours
+	ennemi.gain_en_plus = gain_en_plus(numero)
 
 
 ## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
 ## caméra si [param cache]. null s'il n'a rien trouvé cette fois.
 func _lieu_libre(cache: bool) -> Variant:
-	var ici := _joueur.global_position
+	var ici := _ou_arriver()
 	var distance_voulue := float(Catalogue.reglages_vagues()["distance_arrivee"])
 	var espace := get_world_3d().direct_space_state
 	var camera := get_viewport().get_camera_3d()
@@ -328,6 +430,32 @@ func _lieu_libre(cache: bool) -> Variant:
 	return null
 
 
+## La place d'un gros, à [param loin] mètres environ : au sec, dégagée, et rien de haut
+## ni de creux entre elle et le joueur. null s'il n'a rien trouvé cette fois.
+func _lieu_d_un_gros(loin: float) -> Variant:
+	var ici := _ou_arriver()
+	for essai in 4:  # chacun coûte plus cher qu'une place de petit
+		var point := ici + Vector3.FORWARD.rotated(HAUT, randf() * TAU) * loin * randf_range(0.8, 1.2)
+		if _distance_escalier(point) >= degagement and PlaceDeCombat.libre(self, point) \
+				and PlaceDeCombat.accessible(self, point, ici):
+			point.y = PlaceDeCombat.terrain(self, point + HAUT * 4.0) + 0.05
+			return point
+	return null
+
+
+# Autour du héros ; devant la porte s'il est dans un bâtiment où les ennemis entrent.
+func _ou_arriver() -> Vector3:
+	var batiment := _batiment_du_heros()
+	return batiment.devant() if batiment != null and batiment.get("ennemis_entrent") == true else _joueur.global_position
+
+
+func _batiment_du_heros() -> Node3D:
+	for batiment: Node3D in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return batiment
+	return null
+
+
 # INF sans escalier sur la carte, ou quand la règle est éteinte.
 func _distance_escalier(point: Vector3) -> float:
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
@@ -341,19 +469,26 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
-	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position):
-			return
+	var batiment := _batiment_du_heros()
+	if batiment != null and batiment.get("ennemis_entrent") != true:
+		return
+	var ici := _ou_arriver()
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
+		if batiment != null and batiment.porte(ennemi.global_position):
+			continue  # il monte : ni semé, ni coincé
 		var vue := PhysicsRayQueryParameters3D.create(_joueur.global_position + HAUT,
 			ennemi.global_position + HAUT, 1, [_joueur.get_rid(), ennemi.get_rid()])
 		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
 			else float(ennemi.get_meta("cache", 0.0)) + 0.2
-		if cache > float(reglages["delai_retour"]) \
-				or ennemi.global_position.distance_to(_joueur.global_position) > semee:
-			var lieu = _lieu_libre(true)
+		var loin: float = ennemi.get_meta("loin_m", 0.0)  # 0 : un petit
+		if loin > 0.0 and ennemi.has_method("occupe") and ennemi.occupe():
+			continue
+		var patience := float(reglages["delai_retour"]) * (PATIENCE_D_UN_GROS if loin > 0.0 else 1.0)
+		if cache > patience and batiment == null \
+				or ennemi.global_position.distance_to(ici) > semee + loin:
+			var lieu = _lieu_d_un_gros(loin) if loin > 0.0 else _lieu_libre(true)
 			if lieu != null:
 				ennemi.global_position = lieu
 				ennemi.reset_physics_interpolation()
@@ -381,6 +516,8 @@ func _retirer_les_cadavres(delta: float) -> void:
 
 
 func _retirer(ennemi: Node) -> void:
+	if CorpsAuSol.garde(ennemi):
+		return  # un corps à fouiller : corps_au_sol.gd s'en occupe
 	ennemi.remove_from_group("ennemis")
 	ennemi.queue_free()
 
@@ -389,6 +526,10 @@ func _retirer_les_ennemis() -> void:
 	for ennemi in _vivants + _cadavres.keys():
 		if is_instance_valid(ennemi):
 			_retirer(ennemi)
+	for chute in _chutes:
+		if is_instance_valid(chute):
+			chute.queue_free()
+	_chutes.clear()
 	_vivants.clear()
 	_cadavres.clear()
 	_a_creer.clear()

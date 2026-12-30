@@ -7,6 +7,7 @@ extends RefCounted
 ## pour un boss et baisse l'effet s'il se répète. Seuls les ennemis sont touchés.
 
 const Explosion := preload("res://scripts/explosion.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
@@ -27,10 +28,15 @@ static func degats(personnage: Personnage, lancer: Dictionary) -> int:
 static func appliquer(monde: Node3D, lancer: Dictionary, coup: int, point: Vector3, depuis: Vector3) -> Array:
 	var touches: Array = []
 	if lancer["effet"] == "degats":
-		for blesse in Explosion.declencher(monde, point, lancer["rayon"], coup, CAMP, null,
-				lancer.get("effet_visuel", "")):
+		# Les nouveaux effets montrent déjà leur explosion (effets_objets.gd).
+		var ancien := monde.get_tree().get_first_node_in_group("effets_lances") == null
+		var blesses := Explosion.declencher(monde, point, lancer["rayon"], coup, CAMP, null, lancer.get("effet_visuel", "")) \
+			if ancien else Explosion.blesser_autour(monde, point, lancer["rayon"], coup, CAMP)
+		for blesse in blesses:
 			touches.append([blesse[0], blesse[2], blesse[1]])
 		return touches
+	if lancer["effet"] == "repousser" and MiseATerre.actif():
+		return _projeter_autour(monde, lancer, point, depuis)
 	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
 		if _controler(ennemi, lancer, point, depuis):
 			touches.append([ennemi, 0, Explosion.distance_au_corps(point, ennemi)])
@@ -87,6 +93,22 @@ static func _controler(ennemi: Node3D, lancer: Dictionary, point: Vector3, depui
 	if pris and ennemi.has_method("rejoindre"):
 		ennemi.rejoindre(POURSUITE)
 	return pris
+
+
+# Système « mise_a_terre » : chacun prend un peu de mal, puis part en l'air, d'autant plus
+# haut et plus loin qu'il était près du centre.
+static func _projeter_autour(monde: Node3D, lancer: Dictionary, point: Vector3, depuis: Vector3) -> Array:
+	var touches: Array = []
+	var heros: Personnage = monde.get_node("/root/Joueur").personnage
+	var coup := MiseATerre.degats(heros, Catalogue.reglages_controles()["a_terre"]["degats"])
+	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
+		var ecart := Explosion.distance_au_corps(point, ennemi)
+		touches.append([ennemi, Explosion.blesser(ennemi, coup, true, "", true), ecart])
+	ControlesEnnemi.souffler(touches, point, lancer["metres"], lancer["rayon"], point - depuis)
+	for touche: Array in touches:
+		if touche[0].has_method("rejoindre"):
+			touche[0].rejoindre(POURSUITE)
+	return touches
 
 
 static func _a_plat(v: Vector3) -> Vector3:

@@ -255,8 +255,8 @@ func _tester_minage() -> void:
 	await _secondes(float(r["duree_chute"]) + 0.2)
 	# Les images de fumée ont un fond noir : posées telles quelles, elles font des carrés.
 	var bouffees := get_nodes_in_group("effets_bois").filter(func(e: Node) -> bool: return e is CPUParticles3D).map(
-		func(e: CPUParticles3D) -> Material: return e.mesh.surface_get_material(0))
-	_verifier(bouffees.any(func(m: Material) -> bool: return m is ShaderMaterial and m.get_shader_parameter("image") in _mineur.FUMEES)
+		func(e: CPUParticles3D) -> Material: return e.material_override if e.material_override != null else e.mesh.surface_get_material(0))
+	_verifier(bouffees.any(func(m: Material) -> bool: return m is ShaderMaterial and (m.get_shader_parameter("image") in _mineur.FUMEES or _sans_fond(m.get_shader_parameter("planche"))))
 		and not bouffees.any(func(m: Material) -> bool: return m is StandardMaterial3D and m.albedo_texture in _mineur.FUMEES),
 		"la poussière n'a pas de fond noir (%d effets)" % bouffees.size())
 	_verifier(_sac.compter("pierre") == avant + pierres, "%d pierres dans le sac" % (_sac.compter("pierre") - avant))
@@ -277,7 +277,7 @@ func _tester_minage() -> void:
 	_joueur.global_position = centre + Vector3(12.0, 2.0, 0.0)
 	_mineur._coupes[rocher]["reste"] = 0.0
 	await _images(30)
-	_verifier(Arbres.est_debout(rocher) and not _scene.has_node("Gravats") and rocher.get_node("Mesh").visible,
+	_verifier(Arbres.est_debout(rocher) and not _scene.has_node("Gravats") and Arbres.est_dessine(rocher),
 		"il revient, sans gravats")
 	_verifier(absf(_sur_la_carte(rocher) - loin_avant) < 0.05, "la carte le contourne de nouveau")
 	_verifier(await _tirer(rocher, Projectile.MASQUE_ENNEMI) < Arbres.rayon_tronc(rocher) + 2.0, "il protège de nouveau")
@@ -286,6 +286,16 @@ func _tester_minage() -> void:
 # Le haut de la face qui regarde la caméra.
 func _mineur_vise(rocher: StaticBody3D) -> Vector3:
 	return rocher.global_position + Vector3.UP * minf(Arbres.hauteur(rocher) * 0.5, 1.6)
+
+
+# La planche de fumée des beaux sorts (signes_realistes) : vraiment transparente au coin.
+func _sans_fond(planche: Variant) -> bool:
+	if not planche is Texture2D:
+		return false
+	var image: Image = planche.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image.get_pixel(0, 0).a < 0.05
 
 
 func _tester_refus() -> void:
@@ -317,7 +327,7 @@ func _tester_refus() -> void:
 	await _secondes(0.3)
 	Input.action_release("reculer")
 	_verifier(not _mineur.coupe_en_cours() and Arbres.est_debout(rocher)
-		and rocher.get_node("Mesh").visible and _pioche() == null, "partir interrompt, le rocher est entier")
+		and Arbres.est_dessine(rocher) and _pioche() == null, "partir interrompt, le rocher est entier")
 
 
 # La hache et la pioche ne servent jamais ensemble.
@@ -355,7 +365,7 @@ func _tester_carte_neuve() -> void:
 	auto.demarrer()
 	await _ouvrir_scene()
 	_mineur = _scene.get_node("Mineur")
-	_verifier(_rochers().all(func(n: Node) -> bool: return Arbres.est_debout(n) and n.get_node("Mesh").visible),
+	_verifier(_rochers().all(func(n: Node) -> bool: return Arbres.est_debout(n) and Arbres.est_dessine(n)),
 		"tous les rochers sont entiers")
 	_verifier(pierres > 0 and _sac.compter("pierre") == pierres and _sac.compter("pioche") == 1,
 		"%d pierres et une seule pioche" % _sac.compter("pierre"))

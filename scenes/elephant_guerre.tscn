@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/elephant.gd" id="1_elephant"]
 [ext_resource type="PackedScene" path="res://scenes/barre_vie_ennemi.tscn" id="2_barre"]
+[ext_resource type="Script" path="res://scripts/geant_transparent.gd" id="3_transparent"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_elephant"]
 radius = 1.35
@@ -24,3 +25,7 @@ shape = SubResource("CapsuleShape3D_elephant")
 [node name="BarreVie" parent="." instance=ExtResource("2_barre")]
 largeur = 2.6
 epaisseur = 0.22
+
+[node name="Transparent" type="Node" parent="."]
+script = ExtResource("3_transparent")
+rayon = 2.0

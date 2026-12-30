@@ -25,6 +25,11 @@
 		"coup": {"largeur": 0.3, "irregularite": 0.22, "branches": 6.0, "braise_s": 0.4, "eclat": 2.6,
 			"lumiere": 5.0, "portee_lumiere": 10.0, "lumiere_s": 0.22, "arcs_s": 0.9,
 			"etincelles": 16, "marque": 1.8, "marque_s": 6.0},
+		"_ciel": "La foudre qui tue sur les îles fermées. « voile » : l'éclat à l'écran, jamais tout blanc (0 à 1) ; « voile_s » : sa durée.",
+		"ciel": {"hauteur": 45.0, "voile": 0.4, "voile_s": 0.22,
+			"largeur": 1.1, "irregularite": 0.16, "branches": 14.0, "braise_s": 1.1, "eclat": 6.5,
+			"lumiere": 9.0, "portee_lumiere": 28.0, "lumiere_s": 0.5, "arcs_s": 1.8,
+			"etincelles": 48, "marque": 3.6, "marque_s": 14.0},
 		"petit_impact": {"taille": 1.0, "etincelles": 8, "lumiere": 2.0}
 	},
 	"palettes": {

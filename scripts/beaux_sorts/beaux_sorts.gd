@@ -21,13 +21,16 @@ extends Node3D
 ##         beaux.frapper(monde, depart, arrivee, "ennemi", cible)
 ## [param camp] choisit les couleurs ("palettes" de beaux_sorts.json).
 
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Vol := preload("res://scripts/beaux_sorts/vol.gd")
 const Charge := preload("res://scripts/beaux_sorts/charge.gd")
 const Eclair := preload("res://scripts/beaux_sorts/eclair.gd")
 const ArcsCorps := preload("res://scripts/beaux_sorts/arcs_corps.gd")
 const Sol := preload("res://scripts/beaux_sorts/sol.gd")
 const Souffle := preload("res://scripts/beaux_sorts/souffle.gd")
+const PremierDessin := preload("res://scripts/premier_dessin.gd")
 
+const ECLATEMENT_M := 2.0  # le rayon pour lequel « eclatement » est réglé (effets_heros.json)
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
 const Barres := preload("res://scripts/beaux_sorts/barres.gd")
 const TRAIT := preload("res://scripts/beaux_sorts/trait.gdshader")
@@ -86,11 +89,25 @@ func _ready() -> void:
 
 ## Effet d'une explosion de sort. [param chemin] : l'ancien effet du sort.
 func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin: String, camp: String) -> bool:
+	if chemin == "":
+		return eclater(monde, centre, rayon)
 	if famille(chemin) != "feu":
 		return false
 	var au_sol := exploser(monde, centre, rayon, camp)
 	noter("boule de feu (%s) : nouvelle explosion, zone de %.1f m, trace au sol %s" % [
 		camp, rayon, "de %.1f m" % au_sol if au_sol > 0.0 else "absent (trop haut)"])
+	return true
+
+
+## Un choc sans feu ni foudre, comme une flèche qui éclate : des éclats, des étincelles et de
+## la poussière partent de tous les côtés. Faux sans « effets_heros » : l'ancienne boule.
+func eclater(monde: Node3D, centre: Vector3, rayon: float) -> bool:
+	if not EffetsHeros.actifs():
+		return false
+	var effet := EffetsHeros.jouer(monde, "eclatement", centre)
+	if effet == null:
+		return false
+	effet.scale = Vector3.ONE * rayon / ECLATEMENT_M
 	return true
 
 
@@ -272,9 +289,10 @@ func _poser_la_suite() -> void:
 
 
 ## Un seul éclair, ramifié, tiré au sort à chaque coup (extension ArcFlux).
+## [param fiche] : sa taille, dans "foudre" de beaux_sorts.json.
 func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
-		cible: Node3D = null) -> void:
-	var r: Dictionary = reglages["foudre"]["coup"]
+		cible: Node3D = null, fiche := "coup") -> void:
+	var r: Dictionary = reglages["foudre"][fiche]
 	var racine := racine_effet(monde, "BelEclair", arrivee, r["marque_s"])
 	var longueur := depart.distance_to(arrivee)
 	var arc := Eclair.new()
@@ -310,6 +328,25 @@ func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
 	marquer(racine, monde, arrivee, r["marque"], "marque_foudre", "foudre", camp,
 		{"rayon_marque": r["marque"], "duree_marque": r["marque_s"], "noirceur": 0.85,
 		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2}, false)
+
+
+## La foudre tombe du ciel sur [param cible] : un gros éclair, et un éclat bref à l'écran.
+func foudroyer(monde: Node3D, ici: Vector3, cible: Node3D) -> void:
+	var r: Dictionary = reglages["foudre"]["ciel"]
+	frapper(monde, ici + Vector3.UP * float(r["hauteur"]), ici, "joueur", cible, "ciel")
+	var calque := CanvasLayer.new()
+	calque.name = "EclatDeFoudre"
+	calque.add_to_group(GROUPE_EFFETS)
+	var voile := ColorRect.new()
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile.color = Color(couleur("foudre", "joueur", "lumiere"), float(r["voile"]))
+	calque.add_child(voile)
+	monde.add_child(calque)
+	var t := voile.create_tween()  # un seul éclat, qui retombe : rien ne clignote
+	t.tween_property(voile, "color:a", 0.0, float(r["voile_s"])).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	t.tween_callback(calque.queue_free)
+	noter("foudre du ciel : éclair de %d m sur %s" % [int(r["hauteur"]), cible.name])
 
 
 ## Fin de course d'un tir sans zone : petit, et sans trace au sol.
@@ -623,8 +660,8 @@ func _main_proche(depart: Vector3) -> Vector3:
 # --- Premier dessin -----------------------------------------------------------
 
 # gl_compatibility compile une matière à son premier dessin : le premier sort
-# ferait une saccade. Chaque effet est donc joué une fois devant la
-# caméra, derrière l'écran « Chargement… » (prechauffage.gd).
+# ferait une saccade. Chaque effet est donc joué une fois, sans être vu
+# (premier_dessin.gd), pendant l'écran « Chargement… » (prechauffage.gd) s'il est là.
 func _prechauffer() -> void:
 	if get_tree().get_first_node_in_group("prechauffage") == null:
 		await get_tree().process_frame
@@ -634,6 +671,7 @@ func _prechauffer() -> void:
 	if camera == null:
 		return
 	var temoin := Node3D.new()
+	temoin.name = "PremierDessin"
 	add_child(temoin)
 	temoin.global_position = camera.global_position
 	# Le décor éclairé par une lampe a sa propre version de chaque matière.
@@ -675,10 +713,11 @@ func _prechauffer() -> void:
 	for i in 8:
 		if not is_instance_valid(camera) or not is_instance_valid(temoin):
 			return
-		# Devant la caméra, qui tourne pendant ce temps.
-		temoin.global_transform = camera.global_transform.translated_local(Vector3(0, 0, -4.0))
+		# Dans le dos de la caméra, qui tourne pendant ce temps.
+		temoin.global_transform = PremierDessin.derriere(camera)
 		if i % 3 == 0:
 			arc.strike(temoin.global_position, temoin.global_position + Vector3.UP)
+		PremierDessin.garder(temoin)
 		await get_tree().process_frame
 	temoin.queue_free()
 

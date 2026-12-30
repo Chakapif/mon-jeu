@@ -9,6 +9,8 @@ extends Node3D
 ## que poussé.
 ##
 ## Un oursin sorti de la boule, ou retiré, peut revenir : faire_revenir().
+##
+## C'est l'essai du geste. Le combat a les siens : oursins_en_orbite.gd.
 
 ## Un oursin vient d'arriver au bout d'une branche « but ».
 signal au_but(oursin: int)
@@ -23,10 +25,6 @@ class Oursin:
 	var ecart := 0.0         # angle du coup par rapport au courant
 	var retour := -1.0       # secondes avant de revenir (-1 : ne revient pas)
 	var heurt := 0.0
-	var vol := 0.0           # secondes de vol restantes, hors des courants
-	var vol_s := 1.0
-	var de := Vector3.ZERO
-	var vers := Vector3.ZERO
 	var noeud: Node3D
 
 
@@ -34,8 +32,6 @@ var reseau: Node3D
 var reglages: Dictionary
 var liste: Array[Oursin] = []
 var hasard := RandomNumberGenerator.new()
-## Les branches où ils reviennent ; vide : n'importe laquelle.
-var retours: Array = []
 
 
 func preparer(courants: Node3D, valeurs: Dictionary) -> void:
@@ -60,14 +56,12 @@ func poser(rang: int, branche: int, distance: float) -> void:
 	o.vitesse = float(reglages["vitesse"])
 	o.elan_restant = 0.0
 	o.retour = -1.0
-	o.vol = 0.0
 	o.noeud.visible = true
 	o.noeud.position = reseau.point(branche, distance)
 	o.noeud.reset_physics_interpolation()
 
 
 func retirer(rang: int) -> void:
-	liste[rang].vol = 0.0
 	liste[rang].branche = -1
 	liste[rang].noeud.visible = false
 
@@ -78,21 +72,10 @@ func faire_revenir(rang: int, delai: float) -> void:
 	liste[rang].retour = delai
 
 
-## Il quitte les courants et file droit vers [param point], où il arrive.
-func lancer_vers(rang: int, point: Vector3, duree: float) -> void:
-	var o := liste[rang]
-	o.branche = -1
-	o.retour = -1.0
-	o.vol = duree
-	o.vol_s = duree
-	o.de = o.noeud.position
-	o.vers = point
-
-
 ## Ne montre que ceux à moins de [param distance] mètres d'un de ces points.
 func montrer_pres_de(points: Array, distance: float) -> void:
 	for o in liste:
-		o.noeud.visible = (o.branche >= 0 or o.vol > 0.0) and points.any(
+		o.noeud.visible = o.branche >= 0 and points.any(
 			func(p: Vector3) -> bool: return p.distance_to(o.noeud.position) <= distance)
 
 
@@ -104,17 +87,24 @@ func presents() -> int:
 ## l'envoie ; sinon ils se cognent et le joueur perd de la vitesse.
 func heurter(conduite: Node3D) -> void:
 	var centre: Vector3 = reseau.to_local(conduite.joueur.global_position + Vector3.UP * 0.9)
+	var contact := float(reglages["contact_m"])
+	if conduite.fonce():
+		contact = float(reglages.get("contact_dash_m", contact))
 	for rang in liste.size():
 		var o := liste[rang]
-		if o.branche < 0 or o.heurt > 0.0 \
-				or centre.distance_to(o.noeud.position) > float(reglages["contact_m"]):
+		if o.branche < 0 or o.heurt > 0.0 or centre.distance_to(o.noeud.position) > contact:
 			continue
 		if conduite.fonce():
 			pousser(rang, conduite.coup())
 		else:
-			o.heurt = 0.5
-			o.vitesse = maxf(o.vitesse, conduite.elan.length() * 0.9)
-			conduite.elan *= 0.45
+			_cogner(rang, conduite)
+
+
+func _cogner(rang: int, conduite: Node3D) -> void:
+	var o := liste[rang]
+	o.heurt = 0.5
+	o.vitesse = maxf(o.vitesse, conduite.elan.length() * 0.9)
+	conduite.elan *= 0.45
 
 
 func pousser(rang: int, direction: Vector3) -> void:
@@ -130,13 +120,6 @@ func pousser(rang: int, direction: Vector3) -> void:
 func avancer(delta: float) -> void:
 	for rang in liste.size():
 		var o := liste[rang]
-		if o.vol > 0.0:
-			o.vol -= delta
-			o.noeud.position = o.de.lerp(o.vers, 1.0 - maxf(o.vol, 0.0) / o.vol_s)
-			if o.vol <= 0.0:
-				retirer(rang)
-				au_but.emit(rang)
-			continue
 		if o.branche < 0:
 			if o.retour >= 0.0:
 				o.retour -= delta
@@ -207,8 +190,7 @@ func _au_hasard(choix: Array) -> int:
 func _revenir(rang: int) -> void:
 	var libres := range(reseau.branches.size()).filter(func(i: int) -> bool:
 		var b = reseau.branches[i]
-		return b.sorte != "but" and not b.est_deviee and b.occupee <= 0.0 \
-			and (retours.is_empty() or i in retours))
+		return b.sorte != "but" and not b.est_deviee and b.occupee <= 0.0)
 	if libres.is_empty():
 		liste[rang].retour = 0.5
 		return

@@ -53,15 +53,19 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const RouteEnnemi := preload("res://scripts/route_ennemi.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const Nage := preload("res://scripts/nage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
@@ -70,7 +74,18 @@ const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const DANSES := ["Cheer", "Taunt_Longer"]
+## Au repos, le héros plus loin que sa vue de tant de mètres : il n'a rien à décider. Il ne
+## refait ses calculs qu'un pas de physique sur VEILLE, chacun à son tour.
+const MARGE_DE_VEILLE := 10.0
+const VEILLE := 10
 const RECALCUL_EN_MARCHE := 2.0  # en foule, le but ne bouge pas
+## En rentrant, coincé tout ce temps hors de vue du héros (dans une tour, derrière une
+## porte), il est remis à son poste. Il a bougé quand il s'est éloigné d'autant de mètres.
+const RETOUR_BLOQUE_S := 10.0
+const RETOUR_BLOQUE_M := 2.0
+## Système "ennemis_debout" : debout sur place, pas de physique entre deux regards au sol
+## sous ses pieds, au plus tant de pas.
+const PAS_SANS_BOUGER := 5
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
 const ECART_VOISINS := 1.0
@@ -93,6 +108,12 @@ var _degats_a_l_arrivee: int    # avant toute hausse de vague
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
 var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
+var part_du_gros_coup := 1.0   # la même chose pour un coup annoncé (coup_annonce.gd)
+## Par combien il encaisse en ce moment : plus de 1 après un gros coup manqué.
+var fragilite := 1.0
+## Chacun son tour (tours_de_frappe.gd), partagé avec d'autres ; null : il frappe
+## dès qu'il peut.
+var tours: RefCounted = null
 var gain_en_plus := 0.0        # part d'expérience et de butin en plus (vagues.gd)
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
@@ -121,7 +142,7 @@ var _recul_a_l_envers := false
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
-var second_butin := {}  # trouvé après le premier, dans la même fouille
+var autres_butins: Array = []  # trouvés après le premier, dans la même fouille
 ## Ce qui peut le tenir à la place de son comportement : contrôles subis
 ## (controles_ennemi.gd), gros coup (coup_annonce.gd). Vide le plus souvent.
 var gestes: Array[Node] = []
@@ -143,6 +164,7 @@ var etat: Etat = Etat.REPOS:
 		etat = nouveau
 		if nouveau != ancien:
 			etat_change.emit(ancien, nouveau)
+var _vif: Node  # conduite_vive.gd (système « ennemis_agressifs »), ou null
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var _patiente := false # à sa place, il attend debout (route_ennemi.gd)
 var _renonce := false  # RETOUR parce que le joueur était inaccessible
@@ -168,11 +190,17 @@ var coup_leve: Node = null
 ## ses distances.
 var approche := 0.0
 
+static var _dernier_tour := 0
+var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
+
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
+var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
+var _dernier_pas := 0     # numéro du pas de physique où il l'a fait
+var _debout_leger := false
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
 var _poussee := Vector3.ZERO    # vitesse du recul en cours
@@ -181,6 +209,12 @@ var _etoiles_sonne: Label3D           # au-dessus d'un ennemi sonné
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _nage: Nage              # null : l'eau ne le ralentit pas
+var _part_dans_l_eau := 1.0  # de sa vitesse, là où il est
+var _force_la_porte := false
+var _heros_a_l_interieur := false  # dans un bâtiment où il va le chercher
+var _retour_ici := Vector3.INF    # là où il est peut-être coincé en rentrant
+var _retour_bloque := 0.0         # et depuis combien de temps
 var _navigation: Node
 var _chemin := PackedVector3Array()
 var _point := 0                 # prochain point du chemin à atteindre
@@ -192,6 +226,8 @@ var route: RouteEnnemi  # système "chemins_ennemis" ; null : sa conduite d'orig
 
 func _init() -> void:
 	bibliotheque_animations = "ennemi"
+	_dernier_tour = (_dernier_tour + 1) % VEILLE
+	_tour_de_veille = _dernier_tour
 
 
 func _ready() -> void:
@@ -232,8 +268,13 @@ func _ready() -> void:
 		accorder_sa_vie()
 		get_node("/root/Joueur").personnage.niveau_change.connect(accorder_sa_vie.unbind(1))
 	_navigation = Navigation.pour(self)
+	if donnees["taille_m"] > 0.0:
+		_prendre_du_volume(donnees["taille_m"])
+	_nage = Nage.d_un_ennemi(donnees)
 	CoupAnnonce.poser(self)
+	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
+	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
 	if Catalogue.systeme_actif("chemins_ennemis"):
 		route = RouteEnnemi.new(self)
 	if _vole_en_eclats():
@@ -252,6 +293,20 @@ func _suivre_le_niveau_du_heros() -> void:
 	degats = roundi(degats * hausse.y)
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)
+
+
+# Un grand corps : modèle, collision, portées (rayon_corps) et barre de vie suivent.
+func _prendre_du_volume(taille: float) -> void:
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.7
+	forme.height = taille
+	collision.shape = forme
+	collision.position.y = taille / 2.0
+	rayon_corps = 0.4
+	_mettre_a_la_taille(taille)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.position.y = taille + 0.4
 
 
 ## Sa vie suit le niveau du héros : il tient « tient_s » secondes (pnjs.json) à
@@ -307,6 +362,21 @@ func _variete() -> Dictionary:
 	return reglages if reglages.get("actif", false) else {}
 
 
+# Sculpté avec ses armes, il garde les gestes où ses deux mains les tiennent : ils sont réglés sur elles.
+# Un mage garde aussi son attente, le bâton droit devant lui.
+func _garde_son_geste(nom: String) -> bool:
+	if not donnees.get("armes_dans_le_modele", false):
+		return false
+	var reglages: Dictionary = reglages_animation()["gestes_realistes"]
+	if nom.begins_with("Idle") and id_pnj in reglages["attente_du_modele"]:
+		return true
+	return reglages["gestes_du_modele"].any(func(debut: String) -> bool: return nom.begins_with(debut))
+
+
+func _maniere_de_bouger() -> String:
+	return reglages_animation()["gestes_realistes"]["styles"].get(donnees.get("famille", ""), "")
+
+
 # La même image pour moins cher : une vague en montre des dizaines à la fois.
 func _installer_modele() -> void:
 	super()
@@ -321,7 +391,9 @@ func _varier_les_animations() -> void:
 	var variete := _variete()
 	if variete.is_empty():
 		return
-	anim_repos = (variete["repos"] as Array).pick_random()
+	# Un repos choisi exprès pour lui (sa hache tenue à deux mains) reste le sien.
+	if anim_repos == "Idle":
+		anim_repos = (variete["repos"] as Array).pick_random()
 	if anim_recul != "":
 		anim_recul = variete["recul_a_l_envers"]
 		_recul_a_l_envers = true
@@ -331,8 +403,9 @@ func _clips_en_plus() -> Array:
 	var danses: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
 	var variete := _variete()
 	if variete.is_empty():
-		return danses
-	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses
+		return danses + MiseATerre.clips()
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips() \
+		+ MiseATerre.clips()
 	if anim_recul != "":
 		clips.append(anim_recul)
 	return clips
@@ -342,7 +415,7 @@ func _boucles_en_plus() -> Array:
 	var variete := _variete()
 	if variete.is_empty():
 		return []
-	return variete["repos"] + variete["poursuite"] + [anim_recul]  # le recul boucle
+	return variete["repos"] + variete["poursuite"] + ConduiteVive.boucles() + [anim_recul]  # le recul boucle
 
 
 ## Change le poste : il y revient après une poursuite et y réapparaît.
@@ -391,6 +464,10 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 			cadence = vitesse / float(allures.get(nom, ALLURE_COURSE))
 		elif recule:
 			cadence = vitesse * 0.6 / float(allures.get(nom, ALLURE_RECUL))
+	# Agrandi, il fait de plus grands pas : ses pieds glisseraient à la même cadence.
+	var clip := bibliotheque_animations + "/" + nom
+	if lecteur.has_animation(clip) and lecteur.get_animation(clip).has_meta("course"):
+		cadence /= modele_racine.scale.y
 	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
 	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
@@ -416,7 +493,7 @@ func _physics_process(delta: float) -> void:
 	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
-	if endormi:
+	if endormi or _tranquille() and Engine.get_physics_frames() % VEILLE != _tour_de_veille:
 		return
 	if coup_leve != null and coup_leve.leve():
 		coup_leve.avancer(delta)
@@ -468,12 +545,16 @@ func _physics_process(delta: float) -> void:
 				if a_portee:
 					_changer_etat(Etat.ATTAQUE)
 				else:
-					_avancer(delta, route.but(_joueur) if route != null else _joueur.global_position)
+					# Entre des murs, il va droit sur lui : le devancer mènerait dehors.
+					_avancer(delta, route.but(_joueur) if route != null and not _heros_a_l_interieur
+						else _joueur.global_position)
 			Etat.ATTAQUE:
 				if attaque.is_empty():
 					_attaquer(delta, vers_joueur, a_portee)
 				else:
 					_tirer_et_garder_ses_distances(delta, vers_joueur, a_portee)
+				if _vif != null:
+					_vif.tourner(delta, vers_joueur)
 			Etat.TOUCHE:
 				_reaction -= delta
 				if _reaction <= 0.0:
@@ -483,19 +564,38 @@ func _physics_process(delta: float) -> void:
 		_s_ecarter(_joueur.global_position - global_position)
 	if ecart_heros > 0.0 and _joueur != null:
 		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
+	_ralentir_dans_l_eau()
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
 		vitesse_voulue = velocity
 	if _poussee_restante > 0.0:
 		_poussee_restante -= delta
 		velocity.x = _poussee.x
 		velocity.z = _poussee.z
-	move_and_slide()
+	_faire_son_pas()
 	if etat == Etat.MARCHE:
 		_contourner(delta, _prochain_point(marche.but()))
 	elif etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position if marche == null else _prochain_point(_joueur.global_position))
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+# À pied seulement : une chute garde sa vitesse, et le recul d'un coup vient après.
+func _ralentir_dans_l_eau() -> void:
+	if _nage == null:
+		return
+	_part_dans_l_eau = _nage.facteur(self)
+	velocity.x *= _part_dans_l_eau
+	velocity.z *= _part_dans_l_eau
+
+
+## Vrai s'il attend à sa place, le héros encore loin de sa vue : rien ne peut changer tant
+## qu'on ne le blesse pas, qu'on ne l'appelle pas ou que le héros n'approche pas. Vérifié à
+## chaque pas : il repère le héros au même instant qu'avant.
+func _tranquille() -> bool:
+	return etat == Etat.REPOS and _perdu_de_vue <= 0.0 and _poussee_restante <= 0.0 and _danse == "" \
+		and marche == null and coup_leve == null and is_on_floor() and _joueur != null \
+		and Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection + MARGE_DE_VEILLE
 
 
 # Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
@@ -507,6 +607,19 @@ func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
 	if donnees["attitude"] != "hostile" or _joueur == null \
 			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
 		_changer_etat(Etat.RETOUR)
+
+
+# Debout au même endroit, il n'y a ni mur ni pente à chercher : le résultat est connu. Le sol
+# est regardé de temps en temps, au cas où il partirait. Déplacé ou poussé : tout de suite.
+func _faire_son_pas() -> void:
+	var debout := velocity == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO
+	var pas := Engine.get_physics_frames()
+	if _debout_leger and debout and is_on_floor() and global_position == _debout_ici \
+			and pas - _dernier_pas <= PAS_SANS_BOUGER:
+		return
+	_dernier_pas = pas
+	move_and_slide()
+	_debout_ici = global_position if debout else Vector3.INF
 
 
 ## Le héros est tombé : il s'arrête et danse, tourné vers lui (vagues_chateau.gd).
@@ -583,19 +696,27 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 
 func _est_perche(delta: float) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
-	if degagement_escalier > 0.0:
-		var iles := get_tree().get_first_node_in_group("iles_volantes")
-		if iles != null and iles.porte(_joueur.global_position):
+	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_joueur):
+		return true
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer, ou
+	# si ce bâtiment se casse.
+	_heros_a_l_interieur = false
+	for batiment in AbriDuHeros.batiments(_joueur):
+		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)) and not _peut_y_entrer(batiment):
 			return true
-	# Dans un bâtiment ouvert ou sur son toit : il n'y entre pas non plus.
-	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position):
-			return true
+		_heros_a_l_interieur = true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
 		# Un tireur se passe de route, tant qu'il voit sa cible.
 		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())
+	if _heros_a_l_interieur:
+		return false  # si haut qu'il soit, un escalier y mène
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
+
+
+# Une maison qui se casse (maison_attaquee.gd) n'arrête pas un ennemi. Un boss, si.
+func _peut_y_entrer(batiment: Node) -> bool:
+	return batiment.has_method("se_force") and batiment.se_force(_joueur.global_position) and not is_in_group("boss")
 
 
 func _noter_s_il_renonce(renonce: bool) -> void:
@@ -654,10 +775,25 @@ func _rentrer(delta: float, du_poste: float) -> void:
 		_regarder(sortie)
 		return
 	if du_poste > 0.5:
-		_avancer(delta, poste)
+		if route == null or not _remis_au_poste(delta):
+			_avancer(delta, poste)
 		return
 	_changer_etat(Etat.REPOS)
 	_regarder(_depart.basis.z)
+
+
+func _remis_au_poste(delta: float) -> bool:
+	if global_position.distance_to(_retour_ici) > RETOUR_BLOQUE_M:
+		_retour_ici = global_position
+		_retour_bloque = 0.0
+	_retour_bloque += delta
+	if _retour_bloque < RETOUR_BLOQUE_S or (_joueur != null and _voit_joueur()):
+		return false
+	var debug := get_node("/root/Debug")
+	debug.noter("ennemi", "coincé en rentrant, remis à son poste : %s" % debug.id_et_lieu(self))
+	global_position = poste
+	reset_physics_interpolation()
+	return true
 
 
 func _soigner() -> void:
@@ -699,8 +835,13 @@ func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 ## Si un obstacle le freine, repart un court instant le long de celui-ci.
 func _contourner(delta: float, cible: Vector3) -> void:
 	var reelle := get_real_velocity()
-	if Vector2(reelle.x, reelle.z).length() > vitesse * 0.5:
+	if Vector2(reelle.x, reelle.z).length() > vitesse * _part_dans_l_eau * 0.5:
 		_bloque = 0.0
+		if _force_la_porte:
+			_force_la_porte = false
+			_jouer(anim_poursuite)
+		return
+	if _forcer_la_porte(delta):
 		return
 	_bloque += delta
 	if _bloque < 0.2:
@@ -726,6 +867,20 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		return
 
 
+## Une porte fermée l'arrête : il frappe dessus jusqu'à ce qu'elle cède.
+func _forcer_la_porte(delta: float) -> bool:
+	for i in get_slide_collision_count():
+		var porte := get_slide_collision(i).get_collider()
+		if porte != null and porte.has_method("forcer") and porte.forcer(delta, self):
+			_bloque = 0.0
+			_detour_restant = 0.0
+			if not _force_la_porte or not lecteur.is_playing():
+				_jouer(anim_attaque, true)
+			_force_la_porte = true
+			return true
+	return false
+
+
 func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 	_regarder(vers_joueur)
 	if _impact_dans >= 0.0:
@@ -739,7 +894,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
-	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)):
+	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
 		_recharge = cadence_attaque
 		if coup_leve != null:
 			coup_leve.lever(vers_joueur)
@@ -760,7 +915,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
 		_changer_etat(Etat.POURSUITE)
-	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)):
+	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
 		_recharge = cadence_attaque
 		if coup_leve != null:
 			coup_leve.lever(vers_joueur)
@@ -778,6 +933,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		_jouer(anim_recul)
 	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_recul):
 		_jouer(anim_repos)
+
+
+func _son_tour(gros_coup := false, parable := false) -> bool:
+	return tours == null or tours.demander(self, gros_coup, parable)
 
 
 # Arrivé, il ne repart que si le héros s'éloigne d'un mètre de plus : pas de sur-place.
@@ -800,7 +959,12 @@ func _degats_du_coup() -> int:
 
 
 func _voit_joueur() -> bool:
-	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TIR,
+	return _verrait_joueur(global_position)
+
+
+## De [param ici], le verrait-il ?
+func _verrait_joueur(ici: Vector3) -> bool:
+	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
 		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _joueur
@@ -842,6 +1006,12 @@ func renforcer(vie: float, force_voulue: float) -> void:
 	pv_max = roundi(pv_max * vie)
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)
+
+
+## Ce qu'un coup de [param montant] lui retire vraiment. À demander avant
+## subir_degats() (coup_donne.gd, porter()).
+func degats_encaisses(montant: int, en_zone: bool) -> int:
+	return roundi(montant * fragilite * (1.0 - donnees["resiste_zone"] if en_zone else 1.0))
 
 
 ## Appelé par l'attaque du joueur.
@@ -940,7 +1110,10 @@ func _appeler_les_voisins() -> void:
 	var debug := get_node("/root/Debug")
 	var venus := PackedStringArray()
 	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		# Déjà au combat, il ne viendra pas : inutile de chercher s'il entend. Trente ennemis
+		# serrés blessés d'un coup, c'était neuf cents rayons dans la même image.
 		if voisin != self and voisin.has_method("rejoindre") \
+				and (not voisin.has_method("peut_rejoindre") or voisin.peut_rejoindre()) \
 				and global_position.distance_to(voisin.global_position) <= rayon \
 				and _se_fait_entendre(voisin.global_position) and voisin.rejoindre(_acharne):
 			venus.append("%s à %.1f m" % [debug.id_de(voisin), global_position.distance_to(voisin.global_position)])
@@ -963,13 +1136,17 @@ func _se_fait_entendre(point: Vector3) -> bool:
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
 ## Vrai s'il vient.
 func rejoindre(duree: float) -> bool:
-	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0 \
-			or _perdu_de_vue > 0.0:
+	if not peut_rejoindre():
 		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
 	return true
+
+
+func peut_rejoindre() -> bool:
+	return etat == Etat.REPOS and donnees["attitude"] == "hostile" and distance_detection > 0.0 \
+		and _perdu_de_vue <= 0.0
 
 
 ## Bombe fumigène : pendant [param secondes], il ne sait plus où est le joueur et
@@ -979,6 +1156,10 @@ func perdre_de_vue(secondes: float) -> void:
 		return
 	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
 	_acharne = 0.0
+	# Son bond est un geste : changer d'état ne l'arrête pas. Il finirait sur le héros, et la
+	# fumée ne compterait pas ce temps-là.
+	if _vif != null:
+		_vif.annuler()
 	_changer_etat(Etat.REPOS)
 
 
@@ -1016,6 +1197,7 @@ func _mourir() -> void:
 	_en_sursis = sursis
 	if not sursis:
 		_laisser_butin()
+		get_tree().call_group("corps_au_sol", "suivre", self)  # carte d'essai : il attend la fouille
 		if _vole_en_eclats():
 			# Le corps disparaît ; le point de fouille, lui, reste là.
 			EffetsOs.faire_voler(self)
@@ -1037,6 +1219,7 @@ func achever() -> bool:
 	_en_sursis = false
 	retenir_mort = false
 	_laisser_butin()
+	get_tree().call_group("corps_au_sol", "suivre", self)  # carte d'essai : il attend la fouille
 	# progression_joueur.gd compte la mort en voyant ce signal à 0 PV.
 	personnage.pv_change.emit(0, pv_max)
 	_prevoir_retour()
@@ -1052,14 +1235,19 @@ func _prevoir_retour() -> void:
 # Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
 func _laisser_butin() -> void:
 	var joueur := get_node_or_null("/root/Joueur")
+	var objets: Array = []
 	if joueur != null and not _tenue_deja_par_terre():
-		butin = Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense)
-	if butin.is_empty() and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
-		butin = Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate())  # tirer() remplit ce qu'il reçoit
-	if butin.is_empty():
+		objets.append(Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense))
+	if (objets.is_empty() or objets[0].is_empty()) and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
+		for i in int(donnees["tirages_butin"]):
+			objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))  # tirer() remplit ce qu'il reçoit
+			if gain_en_plus > 0.0 and not objets[-1].is_empty() and tirage.randf() < gain_en_plus:
+				objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))
+	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
+	if objets.is_empty():
 		return
-	if gain_en_plus > 0.0 and tirage.randf() < gain_en_plus:
-		second_butin = Butin.butin_de(donnees, tirage)
+	butin = objets.pop_front()
+	autres_butins = objets
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
@@ -1086,9 +1274,9 @@ func prendre_butin() -> void:
 	if butin.is_empty():
 		return
 	SigneButin.retirer(self)
-	butin = second_butin
-	second_butin = {}
-	if not butin.is_empty():
+	butin = {}
+	if not autres_butins.is_empty():
+		butin = autres_butins.pop_front()
 		_marquer_butin(0.9)
 		return
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
@@ -1113,6 +1301,7 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR, Etat.MARCHE:
 			_patiente = false
+			_retour_ici = Vector3.INF
 			_jouer(anim_poursuite)
 
 
@@ -1123,7 +1312,7 @@ func _au_hasard(liste: String, defaut: String) -> String:
 
 func _joueur_vivant() -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
-	return combat == null or combat.est_vivant()
+	return combat == null or combat.est_vivant() and not get_node("/root/Joueur").personnage.repit
 
 
 func _regarder(direction: Vector3) -> void:

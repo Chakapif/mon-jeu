@@ -1,0 +1,23 @@
+{
+	"id": "kill_d_office",
+	"nom": "/kill tue vraiment, boss compris",
+	"f1": "essais/outils",
+	"description": "Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. Son combat finit alors comme s'il était gagné : portes, îles, butin et vague suivante. Les mannequins ne meurent jamais.",
+	"ou": "Partout sur la carte d'essai, et dans les combats de boss.",
+	"lieu": null,
+	"comment": "Choisir un boss, Entrée, puis /kill : il meurt du premier coup. Contre les deux dragons, un /kill chacun, dans l'ordre qu'on veut. Et /vague stop arrête aussi un combat d'essai.",
+	"trace": "\\[kill\\]",
+	"reglages": [
+		{
+			"nom": "Portée de /kill sans cible (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "kill_rayon_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Il n'y passe pas : c'est un outil d'essai. Sur la carte de jeu, « kill_rayon_m » vaut 0 et la commande est éteinte.",
+	"sans_bouton": "/kill tue ce qui est autour : à taper quand on est devant un ennemi",
+	"noeud": "",
+	"systeme": "terminal"
+}

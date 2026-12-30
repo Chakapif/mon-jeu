@@ -5,6 +5,7 @@ extends SceneTree
 
 const Effets := preload("res://scripts/effets_os.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 
 
 ## Ce que Godot écrit en rouge quand un appel différé ne peut pas partir.
@@ -61,6 +62,13 @@ func _squelettes(monde: Node, nombre: int) -> Array:
 	return poses
 
 
+## De combien l'écran tremble, en mètres : par la secousse commune de la carte d'essai
+## (secousse_camera.gd), ou par les os eux-mêmes sans elle.
+func _secousse(effets: Node) -> float:
+	var commune := get_first_node_in_group(SecousseCamera.GROUPE)
+	return maxf(effets.secousse, commune.force if commune != null else 0.0)
+
+
 ## Détruit dans l'image où il arrive : sans erreur, et le suivant prépare les morceaux.
 func _detruit_aussitot(monde: Node) -> void:
 	var joueur := get_first_node_in_group("joueur")
@@ -90,9 +98,9 @@ func _tout() -> void:
 	_verifier(un.global_position.distance_to(lieu) < 0.01, "essai : le point de fouille ne bouge pas")
 	if not un.butin.is_empty():
 		_verifier(un.get_node("SigneButin").is_visible_in_tree(), "essai : le signe du butin reste visible")
-	_verifier(effets.secousse > 0.0 and effets.secousse <= Effets.SECOUSSE_MORT, "essai : secousse faible")
+	_verifier(_secousse(effets) > 0.0 and _secousse(effets) <= Effets.SECOUSSE_MORT, "essai : secousse faible (%.3f)" % _secousse(effets))
 	await _images(180)
-	_verifier(effets.morceaux_en_vol() == 0 and effets.secousse == 0.0, "essai : tout retombe et s'efface en 3 s")
+	_verifier(effets.morceaux_en_vol() == 0 and _secousse(effets) == 0.0, "essai : tout retombe et s'efface en 3 s")
 
 	var vingt := await _squelettes(monde, 20)
 	var pire := 0
@@ -102,7 +110,7 @@ func _tout() -> void:
 		for i in 6:
 			await physics_frame
 			pire = maxi(pire, effets.morceaux_en_vol())
-			secousse = maxf(secousse, effets.secousse)
+			secousse = maxf(secousse, _secousse(effets))
 	_verifier(pire > 20 and pire <= Effets.MAX_MORCEAUX, "20 morts en 2 s : %d morceaux au plus" % pire)
 	_verifier(secousse <= Effets.SECOUSSE_MORT, "20 morts : la secousse ne s'ajoute pas (%.3f)" % secousse)
 	_verifier(get_nodes_in_group(Effets.GROUPE).size() == 1, "un seul nœud d'effets sur la carte")

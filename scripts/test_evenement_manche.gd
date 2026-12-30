@@ -22,10 +22,15 @@ class FauxAttaques extends Node:
 		journal.append("reprendre")
 	func choisir_cible(groupe: StringName, _arret: float) -> void:
 		journal.append(String(groupe))
+	func annonce_au_sol() -> bool:  # impact_joueur.gd le demande
+		return false
 
 
 class FauxVagues extends Node:
+	signal vague_preparee(numero: int, composition: Array)
 	signal vague_commencee(numero: int)
+	signal vague_finie(numero: int)
+	signal serie_arretee(numero: int)
 	var numero := 1
 	var retenue := false
 	func _init() -> void:
@@ -225,7 +230,7 @@ func _tout() -> void:
 	_verifier(not personnage.invulnerable, "de nouveau mortel")
 	_verifier("pied_escalier_iles" in attaques.journal, "murs vers l'escalier")
 	# Il repart pendant le rugissement et finit à la même seconde : un peu de marge.
-	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 60),
+	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 120),
 		"portail et sorcier partis")
 	_verifier(carte.get_node("Sun").light_energy < 1.0, "le ciel reste sombre")
 

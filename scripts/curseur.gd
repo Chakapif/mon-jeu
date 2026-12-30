@@ -7,9 +7,10 @@ extends Node
 ## Épée : un clic prendrait cet ennemi pour cible. Main ouverte : il fouillerait
 ## ce corps, ouvrirait ce coffre ou cette porte. Godot garde une image par forme de
 ## curseur ; on change de forme, et l'interface garde le gantelet. Images et
-## taille : data/curseurs.json.
+## taille : data/curseurs.json ; sur la carte d'essai, les images de signes_realistes.json.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN := "res://scripts/bdd/data/curseurs.json"
 const FORMES := {
 	"normal": Input.CURSOR_ARROW,
@@ -33,6 +34,8 @@ func configurer(ciblage: Node, butin: Node) -> void:
 
 
 func _ready() -> void:
+	if Signes.actif():
+		reglages.merge(Signes.reglages()["pointeurs"], true)
 	get_window().size_changed.connect(_poser_images)
 	_poser_images()
 
@@ -94,6 +97,15 @@ func _changer(voulue: String) -> void:
 ## Les fonctions des clics eux-mêmes : le curseur annonce ce qu'ils feront.
 func forme_pour(point: Vector2) -> String:
 	if _ciblage == null or _butin == null:
+		return "normal"
+	if Catalogue.systeme_actif(_butin.SYSTEME_VISE):
+		match _butin.sous_le_curseur(point):
+			_butin.Vise.ENNEMI:
+				return "ennemi"
+			_butin.Vise.CORPS:
+				return "fouille" if _butin.a_portee(_butin.corps_sous(point)) else "normal"
+			_butin.Vise.OBJET:
+				return "fouille" if ToucheFouiller.sous(_butin, point).a_portee() else "normal"
 		return "normal"
 	if _ciblage.ennemi_sous(point) != null:
 		return "ennemi"

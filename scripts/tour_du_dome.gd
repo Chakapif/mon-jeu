@@ -6,7 +6,8 @@ extends "res://scripts/tour_ouverte.gd"
 ## tour ; le principe est dans batiment_ouvert.gd, l'escalier dans
 ## escalier_colimacon.gd. La même scène, scenes/tour_du_dome.tscn, sert aux quatre.
 ##
-## La porte orange est celle du modèle : elle est détachée, reçoit une épaisseur,
+## Système « tours_du_nord » : le modèle et la porte viennent de ambiance.json (« tour_du_nord »).
+## Sinon, la porte orange est celle du modèle : elle est détachée, reçoit une épaisseur,
 ## et devient le battant de porte_battante.gd. Le cristal est aminci et posé sur le
 ## toit, pour qu'on tourne autour ; il garde sa hauteur, son rayon et le dôme.
 ##
@@ -27,6 +28,9 @@ static var _deja_perces := {}
 
 # Avant tout le monde : la porte construit son battant dès qu'elle est prête.
 func _enter_tree() -> void:
+	if get_parent().has_meta("interieur"):  # la tour du Nord : sa porte est à part
+		super()
+		return
 	var modele: MeshInstance3D = get_parent().get_node("Mesh/Modele")
 	var ici := modele.transform.affine_inverse() * porte_du_modele
 	$PorteBattante.battant = _battant(Decoupe.trier(modele.mesh, ici, true), modele)
@@ -57,8 +61,9 @@ func _degager_le_perron() -> void:
 
 
 func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void:
-	var cle := String(modele.name)
 	var mailles := modele.find_children("*", "MeshInstance3D", true, false)
+	# Le chemin distingue les deux modèles de tour : on peut en changer en jeu.
+	var cle := String(modele.name) + (mailles[0] as MeshInstance3D).mesh.resource_path
 	if _deja_perces.has(cle):
 		for i in mailles.size():
 			mailles[i].mesh = _deja_perces[cle][i]

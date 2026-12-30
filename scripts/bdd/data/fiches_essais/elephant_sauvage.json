@@ -1,0 +1,21 @@
+{
+	"id": "elephant_sauvage",
+	"nom": "Éléphant de guerre, version sauvage",
+	"description": "Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Avant sa charge, plus de couloir rouge : la terre tremble, se fend et se soulève devant lui, avec des pierres et de la poussière, exactement là où il va passer. Sa charge enlève 25 % de la vie au plus, même dans une vague avancée. Ni sa vie, ni sa vitesse, ni le temps d'annonce ne changent.",
+	"ou": "Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.",
+	"lieu": [115, 0.5, 55],
+	"comment": "Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.",
+	"trace": "\\[combat\\] elephant_guerre#.* : charge, arrêtée par .*, sonné 6\\.0 s",
+	"reglages": [
+		{"nom": "sonné contre un mur (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.sonne_s.mur"},
+		{"nom": "distance de sa tête au mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.charge.marge_mur_m"},
+		{"nom": "part de la vie que sa charge enlève au plus", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.charge.degats_part_max"},
+		{"nom": "son modèle", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.modele"},
+		{"nom": "hauteur des mottes qui se lèvent devant lui (m)", "fichier": "effets_zone.json", "cle": "matieres.terre.sol.leve_m"}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « elephant_sauvage » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il faut aussi « elephants_guerre ».",
+	"noeud": "",
+	"systeme": "elephant_sauvage"
+}

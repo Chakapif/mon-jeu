@@ -2,8 +2,9 @@ extends Node3D
 ## =============================================================================
 ## eclairs_du_ciel.gd — Un cercle rouge au sol, puis l'éclair : à esquiver
 ## =============================================================================
-## Un nouveau toutes les « chaque_s » secondes, qui tombe « annonce_s » plus tard,
-## là où le héros va passer : c'est la phase qui le dit (phase.gd, ou_frapper).
+## Contre les morceaux, un nouveau toutes les « chaque_s » secondes, qui tombe
+## « annonce_s » plus tard, là où le héros va passer : c'est la phase qui le dit
+## (phase.gd, ou_frapper). Les portes en appellent un à la fois, avec annoncer().
 ## Il ne fait que des dégâts : ni étourdissement, ni recul, ni punition. Le bouclier
 ## ne l'arrête pas : rouge, on esquive.
 ## Réglages : « eclairs_du_ciel » dans foudre.json.
@@ -12,14 +13,13 @@ signal tombe(point: Vector3, touches: int)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
+const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 const HAUTEUR_DU_CIEL := 40.0
-const AU_DESSUS_DU_SOL := 0.08
 
 var joueurs: Array = []
 ## Rend vrai pour un joueur qui ne peut pas bouger : rien ne le touche.
 var epargne := Callable()
-## (joueur, secondes) -> {"point", et facultatifs "rayon", "base"} ; {} : pas
-## maintenant, on redemande au pas suivant.
+## (joueur) -> {"point"} ; {} : pas maintenant, on redemande au pas suivant.
 var viser := Callable()
 var tombes := 0
 var recus := 0
@@ -27,7 +27,7 @@ var recus := 0
 var _r: Dictionary = Formes.reglages()["eclairs_du_ciel"]
 var _avant_le_prochain := float(_r["chaque_s"])
 var _rang := 0
-# {"reste": secondes, "point": Vector3, "rayon": mètres, "dessin": Node3D, "disque": Node3D}
+# {"reste": secondes, "point": Vector3, "rayon": mètres, "dessin": annonce.gd}
 var _annonces: Array[Dictionary] = []
 
 
@@ -56,21 +56,11 @@ func menace(point: Vector3) -> float:
 	return plus_tot
 
 
-func annoncer(point: Vector3, rayon := float(_r["rayon_m"]), base := Basis.IDENTITY) -> void:
-	var dessin := Node3D.new()
-	dessin.top_level = true
+func annoncer(point: Vector3, rayon := float(_r["rayon_m"])) -> void:
+	var dessin := Annonce.new(rayon)
 	add_child(dessin)
-	dessin.global_transform = Transform3D(base, point + base.y * AU_DESSUS_DU_SOL)
-	dessin.add_child(Formes.anneau(rayon, 0.18, Formes.lumineuse(Formes.couleur("rouge"))))
-	var rond := CylinderMesh.new()
-	rond.top_radius = rayon
-	rond.bottom_radius = rayon
-	rond.height = 0.03
-	var disque := Formes.maille(rond, Formes.lumineuse(Formes.couleur("rouge", 0.45)))
-	dessin.add_child(disque)
-	_annonces.append({"reste": float(_r["annonce_s"]), "point": point, "rayon": rayon,
-		"dessin": dessin, "disque": disque})
-	_remplir(_annonces[-1])
+	dessin.global_position = point
+	_annonces.append({"reste": float(_r["annonce_s"]), "point": point, "rayon": rayon, "dessin": dessin})
 
 
 func _physics_process(delta: float) -> void:
@@ -80,25 +70,19 @@ func _physics_process(delta: float) -> void:
 			_annonces.erase(annonce)
 			_tomber(annonce)
 		else:
-			_remplir(annonce)
+			annonce["dessin"].avancer(1.0 - float(annonce["reste"]) / float(_r["annonce_s"]))
 	_avant_le_prochain -= delta
 	if _avant_le_prochain > 0.0 or not viser.is_valid():
 		return
 	var debout := joueurs.filter(Conduite.vivant)
 	if debout.is_empty():
 		return
-	var place: Dictionary = viser.call(debout[_rang % debout.size()], float(_r["annonce_s"]))
+	var place: Dictionary = viser.call(debout[_rang % debout.size()])
 	if place.is_empty():
 		return
 	_rang += 1
 	_avant_le_prochain = float(_r["chaque_s"])
-	annoncer(place["point"], place.get("rayon", float(_r["rayon_m"])), place.get("base", Basis.IDENTITY))
-
-
-# Le disque grandit jusqu'au cercle : plein, l'éclair tombe. Rien ne clignote.
-func _remplir(annonce: Dictionary) -> void:
-	var part := 1.0 - float(annonce["reste"]) / float(_r["annonce_s"])
-	annonce["disque"].scale = Vector3(maxf(part, 0.05), 1.0, maxf(part, 0.05))
+	annoncer(place["point"])
 
 
 func _dans(annonce: Dictionary, point: Vector3) -> bool:

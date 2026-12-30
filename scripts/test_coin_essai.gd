@@ -197,9 +197,11 @@ func _lancer() -> void:
 	_verifier(not panneau.est_ouvert() and not paused, "Échap ferme F1 sans ouvrir le menu")
 	var systemes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/systemes.json"))
 	var reserves: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/systemes_reserves.json"))
+	panneau._onglets.montrer(true)
+	var cases: Array = panneau._onglets.noms_des_cases()
 	var mal_montres := systemes.keys().filter(func(nom: String) -> bool:
 		var attendu: bool = not reserves.has(nom) or "essai" in reserves[nom]
-		return not nom.begins_with("_") and (panneau.find_child("Systeme_" + nom, true, false) != null) != attendu)
+		return not nom.begins_with("_") and ("Systeme_" + nom in cases) != attendu)
 	_verifier(mal_montres.is_empty(), "un interrupteur par système, sauf ceux réservés à une autre carte %s" % [mal_montres])
 
 	var portee := func() -> float: return Catalogue.obtenir_capacite("foudre")["portee"]
@@ -217,7 +219,8 @@ func _lancer() -> void:
 	await _images(20)
 	place = essai.get_node("Player").global_position
 	var ancienne := essai
-	(panneau.find_child("Systeme_bois", true, false) as CheckBox).button_pressed = false
+	panneau._onglets.demander_par_nom("Systeme_bois", false)
+	panneau._onglets.appliquer()
 	essai = await _recharge(ancienne)
 	panneau = essai.get_node("Essais/PanneauF1")
 	_verifier(essai != ancienne and not Catalogue.systeme_actif("bois"), "F1 éteint « bois » et recharge la carte")
@@ -228,7 +231,8 @@ func _lancer() -> void:
 	var terminal: Node = root.get_children().filter(func(n: Node) -> bool: return n.has_method("envoyer"))[0]
 	terminal.dossier = MESSAGES
 	terminal.envoyer("/systeme")
-	_verifier("bois : non" in terminal._historique.get_children().back().text, "/systeme les liste")
+	# Une longue réponse est suivie de la ligne « la suite » : pas forcément la dernière.
+	_verifier(terminal._historique.get_children().any(func(l: Label) -> bool: return "bois : non" in l.text), "/systeme les liste")
 	for faux in ["/systeme lune oui", "/systeme bois peut-etre"]:
 		terminal.envoyer(faux)
 	_verifier("Usage" in terminal._historique.get_children().back().text and current_scene == essai,
@@ -240,7 +244,9 @@ func _lancer() -> void:
 	_verifier(not essai.has_node("Vagues") and not Catalogue.systeme_actif("bois"),
 		"/systeme agit comme F1, le choix d'avant tient")
 
-	(panneau.find_child("Reglage_foudre_portee", true, false) as CheckBox).button_pressed = false
+	panneau._onglets.montrer(true)
+	panneau._onglets.demander_par_nom("Reglage_foudre_portee", false)
+	panneau._onglets.appliquer()
 	essai = await _recharge(essai)
 	panneau = essai.get_node("Essais/PanneauF1")
 	_verifier(portee.call() == du_jeu, "décocher un réglage rend la valeur du jeu")

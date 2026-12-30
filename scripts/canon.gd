@@ -11,7 +11,10 @@ extends Node3D
 ## Puissance et angles : bdd/data/canon.json.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/canon.json"
+## Le modèle réaliste (habits_canon.gd), posé si son système est allumé.
+const HABITS := "res://scenes/canon_realiste.tscn"
 ## Le dessus du canon (m), où le héros caché reste assis.
 const SELLE := 1.65
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
@@ -22,6 +25,10 @@ const FENETRES: Array[Key] = [KEY_F1, KEY_F2, KEY_F3, KEY_F9, KEY_ENTER, KEY_KP_
 
 ## Où pointe le fût, tous les 45° : un cap de 0 regarde vers +Z, le sud.
 const CAPS := ["sud", "sud-est", "est", "nord-est", "nord", "nord-ouest", "ouest", "sud-ouest"]
+
+## Là où les ennemis montent chercher le héros (« ennemis_dans_les_tours »), le canon se
+## pousse d'autant : contre le garde-corps, il fermait un coin où personne n'allait.
+@export var ecart_pour_les_ennemis := Vector3.ZERO
 
 ## Le héros vient d'être tiré.
 signal tire
@@ -38,6 +45,7 @@ var permis := false
 var _joueur: CharacterBody3D
 var _zoom := 0.0
 var _f_a_servi := false
+var _habits: Node3D  # null : le modèle d'origine
 
 @onready var _tourelle: Node3D = $Tourelle
 @onready var _fut: Node3D = $Tourelle/Fut
@@ -49,13 +57,21 @@ var _f_a_servi := false
 
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
+	if Catalogue.systeme_actif("ennemis_dans_les_tours"):
+		position += ecart_pour_les_ennemis
 	_invite.text = ToucheFouiller.invite("entrer dans le canon")
+	Signes.ecrire(_invite)
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 	angle = float(reglages["angle_repos"])
 	lacet = _tourelle.global_rotation.y
 	_points.multimesh = _points.multimesh.duplicate()
 	_points.multimesh.instance_count = int(reglages["points_max"])
 	_montrer(false)
+	if Catalogue.systeme_actif("canon_realiste"):
+		_habits = (load(HABITS) as PackedScene).instantiate()
+		_tourelle.add_child(_habits)
+		_habits.position.y = -_tourelle.position.y
+		_fut.get_node("Modele").visible = false
 	_orienter()
 
 
@@ -93,7 +109,7 @@ func entrer() -> void:
 	camera.spring_arm.spring_length = float(reglages["recul_camera"])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_viewport().gui_release_focus()
-	_noter("entré en " + get_node("/root/Debug").lieu(global_position))
+	_noter("entré en %s%s" % [get_node("/root/Debug").lieu(global_position), ", canon réaliste" if _habits != null else ""])
 	_viser(Vector2.ZERO)
 	_montrer(true)
 
@@ -153,8 +169,11 @@ func tirer() -> void:
 	vol.tirer(vitesse)
 	if place != Vector3.INF:
 		vol.point_de_depart = place  # sur le sol, pas dans le fût
-	for effet: CPUParticles3D in [$Tourelle/Fut/Bouche/Fumee, $Tourelle/Fut/Bouche/Eclats]:
-		effet.restart()
+	if _habits != null:
+		_habits.tirer()
+	else:
+		for effet: CPUParticles3D in [$Tourelle/Fut/Bouche/Fumee, $Tourelle/Fut/Bouche/Eclats]:
+			effet.restart()
 	_jouer("canon")
 	var recul := create_tween()
 	recul.tween_property(_fut, "position:z", -0.25, 0.06)
@@ -193,6 +212,8 @@ func _sensibilite() -> float:
 func _orienter() -> void:
 	_tourelle.global_rotation = Vector3(0.0, lacet, 0.0)
 	_fut.rotation.x = -deg_to_rad(angle)
+	if _habits != null:
+		_habits.orienter(angle)
 
 
 func _process(_delta: float) -> void:

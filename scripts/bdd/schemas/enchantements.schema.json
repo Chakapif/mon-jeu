@@ -1,0 +1,77 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "enchantements",
+ "type": "object",
+ "properties": {
+  "points": {
+   "type": "number"
+  },
+  "part_du_prix": {
+   "type": "number"
+  },
+  "pouvoirs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "couleur": {
+      "type": "string"
+     },
+     "icone": {
+      "type": "string"
+     },
+     "effet": {
+      "type": "string"
+     },
+     "montre": {
+      "type": "string"
+     },
+     "part_degats": {
+      "type": "number"
+     },
+     "part_vitesse": {
+      "type": "number"
+     },
+     "part_vie": {
+      "type": "number"
+     },
+     "duree_s": {
+      "type": "number"
+     },
+     "pas_s": {
+      "type": "number"
+     },
+     "repos_s": {
+      "type": "number"
+     },
+     "ennemis": {
+      "type": "integer"
+     },
+     "portee_m": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "nom",
+     "couleur",
+     "icone",
+     "effet",
+     "montre"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "points",
+  "part_du_prix",
+  "pouvoirs"
+ ]
+}

@@ -8,6 +8,22 @@
 			"repos_s": 0.5, "recharge_s": 6.0, "parable": true } },
 	{ "id": "squelette_bretteur", "vitesse": 7.0, "tient_s": 2.0, "degats": 16 },
 	{ "id": "squelette_hache_bouclier", "vitesse": 7.0, "tient_s": 4.0, "degats": 18 },
+	{ "id": "squelette_chevalier", "vitesse": 6.0, "tient_s": 5.0, "degats": 20,
+		"geste_annonce": { "annonce_s": 0.9, "rayon_m": 2.5, "devant_m": 1.5, "degats_part": 0.24, "etourdi_s": 0.8,
+			"repos_s": 2.5, "recharge_s": 4.0, "parable": true, "debut_m": 3.5, "ouvert_x": 1.5 } },
+	{ "id": "squelette_golem", "vitesse": 6.0, "tient_s": 8.0, "degats": 24,
+		"geste_annonce": { "annonce_s": 1.1, "rayon_m": 3.5, "devant_m": 2.0, "degats_part": 0.293, "etourdi_s": 0.8,
+			"repos_s": 2.5, "recharge_s": 3.0, "parable": false, "debut_m": 4.5, "ouvert_x": 1.5 } },
+	{ "id": "infernal", "vitesse": 5.0, "tient_s": 16.0,
+		"modele": "res://assets/creatures/infernal_lave/infernal_lave.glb", "geste_porte": "Passe",
+		"feu": { "couleur": "vert", "selon_l_origine": { "vague": "orange" }, "couleurs": {
+			"vert": { "image": "res://assets/creatures/infernal_lave/feu_vert.jpg", "force": 1.6, "lueur": [0.35, 1.0, 0.2],
+				"flamme": [[0.02, 0.28, 0.01], [0.22, 0.95, 0.07], [0.85, 1.0, 0.65]] },
+			"orange": { "image": "res://assets/creatures/infernal_lave/feu_orange.jpg", "force": 1.8, "lueur": [1.0, 0.42, 0.12],
+				"flamme": [[0.45, 0.03, 0.0], [1.0, 0.30, 0.03], [1.0, 0.82, 0.5]] } },
+			"flammes": { "points": "res://assets/creatures/infernal_lave/flammes.json", "nombre": 72, "hauteur_m": 1.5,
+				"pres_m": 18.0, "loin_m": 60.0, "part_de_loin": 0.25 },
+			"etincelles": 24, "fumees": 6, "lueur_m": 6.0, "lueur_loin_m": 25.0 } },
 	{ "id": "squelette_arbaletrier", "vitesse": 7.0, "tient_s": 2.0, "degats": 24,
 		"portee_attaque": 20.0, "distance_min": 5.0, "distance_detection": 25.0,
 		"attaque": { "effet": "projectile", "vitesse_projectile": 16.0, "portee": 25.0,
@@ -50,5 +66,6 @@
 				"argent": [500, 900]
 			}
 		} },
-	{"id": "elephant_guerre", "vitesse": 4.5, "tient_s": 12.0}
+	{"id": "elephant_guerre", "vitesse": 4.5, "tient_s": 12.0},
+	{"id": "gobelin_voleur", "vitesse": 6.3, "tient_s": 4.0}
 ]

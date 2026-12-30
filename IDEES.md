@@ -187,8 +187,9 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **Pourquoi c'est amusant** : la mort laisse une revanche à prendre.
 - **Modèles** : celui du héros, rendu transparent.
 - **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#7](https://github.com/Chakapif/mon-jeu/issues/7)), les ennemis.
-- **À construire** : retenir le lieu et l'équipement, faire combattre le fantôme comme un joueur.
-- **État** : retenue, pour la carte d'essai
+- **Fait** : on le défie d'un clic droit, sinon il nous regarde passer. Il dashe, pare et lance les sorts de l'ancien héros. Trois fantômes au plus, le plus faible s'efface.
+- **À construire** : d'autres sorts à lui apprendre, quand le héros en aura de nouveaux.
+- **État** : en essai, sur la carte d'essai
 
 ## 17. D'autres gares
 
@@ -224,8 +225,10 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
   - `banque/quaternius/animaux/wolf_XU7oNeKShV.glb` (un autre loup, animé)
   - `banque/quaternius/objets/steak_abCzZiCgB0.glb` (sa nourriture, non animée)
 - **On réutilise** : les squelettes, la façon de se déplacer des ennemis, les potions, les niveaux.
-- **À construire** : le sauvetage, les soins et la faim, suivre le joueur, choisir une cible, ce qui se passe s'il tombe.
-- **État** : retenue, pour la carte d'essai
+- **Fait** : on bat les squelettes qui le cernent, une potion de vie le relève, et il suit le héros. Il mord la cible du héros sans la réveiller, tombe s'il prend trop de coups, et se soigne avec une potion. Il s'assied pendant les boss. La mort du héros l'emporte.
+- **À construire** : la faim, ses niveaux à lui.
+- **État** : en essai, sur la carte d'essai
+- **Issue** : [#465](https://github.com/Chakapif/mon-jeu/issues/465)
 
 ## 21. Jouer à deux
 
@@ -235,7 +238,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## Fiches 22 à 29 : combats
 
-Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi, sauf la fiche 28, en partie en essai.
+Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Les fiches 23 et 24 sont à l'essai, la 28 en partie. Les autres sont proposées, pas encore choisies.
 
 ## 22. La parade parfaite
 
@@ -249,15 +252,15 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **En jeu** : un dash juste avant l'impact rend le prochain sort à incantation instantané.
 - **Pourquoi c'est amusant** : bien esquiver donne le droit de lancer un gros sort sans s'arrêter.
 - **On réutilise** : le dash, et l'incantation de la boule de feu et de la foudre sur la carte d'essai.
-- **À construire** : reconnaître qu'un coup allait toucher, et montrer que le prochain sort est prêt.
-- **État** : proposée, pas encore choisie
+- **Réglages** : `scripts/bdd/data/coups_d_adresse.json`. « Juste avant » : 0,3 seconde. Le sort reste offert 4 secondes.
+- **État** : en essai
 
 ## 24. La mise à mort
 
-- **En jeu** : un ennemi presque mort et étourdi peut être achevé d'un geste, qui rend de la vie et du mana.
-- **On réutilise** : le geste du coup puissant, et les barres de vie et de mana.
-- **À construire** : le signe qui dit « maintenant », le geste.
-- **État** : proposée, pas encore choisie
+- **En jeu** : un ennemi presque mort, ou étourdi et déjà bien entamé, peut être achevé d'un geste, qui rend de la vie et du mana. Pendant ce geste, rien ne protège le héros.
+- **On réutilise** : la touche du coup puissant, un geste d'attaque déjà présent, et les barres de vie et de mana.
+- **Réglages** : `scripts/bdd/data/coups_d_adresse.json`. Moins de 20 % de vie, 35 % s'il est étourdi. Jamais un boss.
+- **État** : en essai
 
 ## 25. Le décor comme arme
 
@@ -291,15 +294,12 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **À construire** : des coups rouges pour les squelettes, et un signe différent pour qui distingue mal les couleurs.
 - **État** : en partie en essai : le gros coup du squelette à la hache est annoncé en jaune ([#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-## 29. Le voleur de trésor
+## 29. Le gobelin voleur
 
-- **En jeu** : pendant une vague, un ennemi chargé d'or s'enfuit. Il faut le rattraper avant qu'il disparaisse.
-- **Modèles** :
-  - `assets/quaternius/creatures/goblin.glb` (animé : il court et saute)
-  - `banque/quaternius/objets/gold-bag_vFFblhnHtb.glb` (son sac, non animé)
-- **On réutilise** : les vagues de la carte d'essai, où l'on peut déjà ajouter un ennemi à la liste, et le butin.
-- **À construire** : la fuite (aucun ennemi ne sait fuir), le temps avant qu'il disparaisse, sa récompense.
-- **État** : proposée, pas encore choisie
+- **En jeu** : pendant une vague, un gobelin guette le héros, vole l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Tué, on reprend l'objet sur son corps. S'il s'échappe, l'objet se rachète à moitié prix chez Gaspard.
+- **Ce qu'il ne prend pas** : un objet verrouillé par le cadenas, porté sur soi, de quête, ou l'or.
+- **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#453](https://github.com/Chakapif/mon-jeu/issues/453)).
+- **État** : en essai
 
 ## 30. Construire une maison
 
@@ -317,7 +317,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md).
 - **État** : retenue, pour la carte d'essai. En construction, pas encore jouable. Combat défini de notre côté
 
-## Fiches 32 à 38 : un monde plus grand et plus vivant
+## Fiches 32 à 39 : un monde plus grand et plus vivant
 
 Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé pour la carte d'essai : aucun chiffre n'a été essayé en jeu, et l'histoire, les récompenses et les liens entre les lieux reviennent au game designer.
 
@@ -361,9 +361,18 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 | **La forêt de cèdres** (Mésopotamie) | un arbre abattu fait un pont et change le combat | **Humbaba**, le gardien | se placer devant l'arbre qu'on veut lui faire abattre : il y perd une attaque |
 | **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | **le Passeur** du bateau de nuit | son pont penche vers lui : détacher une charge, elle roule sur lui |
 | **Le Labyrinthe** (Grèce) | les murs bougent, sauf là où passe le fil | **Talos**, le géant de bronze | rester sous lui : son talon se découvre quand il lève l'autre pied |
-| **La Terre Gaste** (légende arthurienne), en réserve | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
+| **La Terre Gaste** (légende arthurienne), essai en cours | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
 | **L'île de l'Immortel** (contes slaves), en réserve | personne ne meurt tant qu'on n'a pas trouvé où est cachée sa mort | **Popiel**, le roi dévoré par les rats | traverser la marée de rats : quand elle frappe, le roi est à découvert |
 
+- **Les huit boss, et d'où ils viennent** :
+  - **Garm** (mythes nordiques) : le chien enchaîné devant la porte des morts. On enroule sa chaîne autour des pierres.
+  - **Benkei** (Japon, XIIe siècle) : le moine guerrier qui collectionnait les sabres des vaincus. Il ramasse la lame la plus proche, on choisit donc laquelle on lui laisse.
+  - **Garlon** (légende arthurienne) : le chevalier qui tue sans être vu. La neige garde ses pas ; on l'attire sous un sapin chargé, qui le recouvre.
+  - **Naneferkaptah** (conte égyptien de Setné) : le prince mort pour avoir pris le Livre de Thot. Il ne se blesse que dans la lumière.
+  - **Talos** (Grèce) : le géant de bronze qui gardait la Crète. Sa seule faiblesse est à la cheville : elle se découvre quand il lève l'autre pied.
+  - **Humbaba** (Mésopotamie, épopée de Gilgamesh) : le gardien de la forêt de cèdres. Chaque arbre qu'il abat en visant le joueur lui retire une attaque.
+  - **Popiel** (légende polonaise) : le roi dévoré par les rats. Quand sa marée de rats attaque, il reste à découvert.
+  - **Le Passeur du Bag-Noz** (Bretagne) : l'homme de barre du bateau des morts. Son pont penche vers lui ; une charge détachée lui roule dessus.
 - **Encore en réserve** : Arachné, l'Hydre, le Premier Empereur.
 - **Règle suivie** : des créatures, des héros et des rois de légende, jamais un dieu encore prié.
 - **On réutilise** : les draugrs, le recul contre un mur, la coupe des arbres, l'arche du retour du combat final.
@@ -461,6 +470,15 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **On réutilise** : la salle des trophées ([fiche 9](#9-la-salle-des-trophées)), le tremplin, le canon et le planeur ([fiche 6](#6-planer-ailleurs-monter-et-piquer)), l'esquive parfaite ([#476](https://github.com/Chakapif/mon-jeu/pull/476)).
 - **Par quoi commencer** : le rang de style, le plus petit à faire.
 - **État** : idée
+
+## 39. Une nouvelle grande carte : les terres du Nord
+
+- **En jeu** : une carte d'un kilomètre, en cercle autour d'un lac. Depuis la colline du départ, on voit déjà où aller : la forteresse, un arbre géant mort, un haut plateau enneigé. Chaque région a sa couleur, son repère et la porte d'un monde mythique.
+- **Pourquoi c'est amusant** : on choisit son chemin en regardant l'horizon, pas une liste. Le lac est à 20 secondes de course : après une mort, on revient vite au combat.
+- **On réutilise** : tous les systèmes de la carte d'essai, les lieux vivants ([fiche 32](#32-dix-lieux-vivants)), les portails ([fiche 33](#33-des-portails-vers-des-mondes-mythiques-avec-leur-boss)), le train ([#501](https://github.com/Chakapif/mon-jeu/pull/501)).
+- **À construire** : le pont, les portails et les lieux ont leur place, encore vide ; la voie du train est tracée, sans rails.
+- **État** : en essai ([#546](https://github.com/Chakapif/mon-jeu/pull/546), pas encore sur la branche principale)
+- **Issue** : [#539](https://github.com/Chakapif/mon-jeu/issues/539)
 
 ## Modèle de fiche
 

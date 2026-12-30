@@ -34,13 +34,13 @@ static func ecarter(gros: Node3D, heros: CharacterBody3D, delta: float) -> void:
 			return
 
 
-## Sort les autres ennemis du corps, sans que lui bouge. Un ennemi éteint n'est plus dans
-## la physique : le pousser serait une erreur à chaque image.
+## Sort les autres ennemis du corps, sans que lui bouge. Un ennemi à l'arrêt (un boss en
+## coulisses) n'est plus dans le monde physique : rien à pousser.
 static func degager(gros: Node3D, delta: float) -> void:
 	for autre: Node in gros.get_tree().get_nodes_in_group("ennemis"):
 		var corps := autre as CharacterBody3D
-		if corps == null or corps == gros or not corps.est_vivant() or not corps.can_process() \
-				or Bulle.distance_a_plat(gros.global_position, corps.global_position) > 10.0:
+		if corps == null or corps == gros or not corps.can_process() or not corps.est_vivant() \
+				or corps.get_parent() == gros or Bulle.distance_a_plat(gros.global_position, corps.global_position) > 10.0:
 			continue
 		var manque := _manque(gros, corps)
 		if manque > 0.0:

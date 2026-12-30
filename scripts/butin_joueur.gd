@@ -5,6 +5,10 @@ extends Node
 ## Créé par main.gd. La touche F vide tous les corps à portée ; un clic droit
 ## bref, même à côté, vide le plus proche du curseur. Dans le sac, le clic droit
 ## équipe ou boit.
+##
+## Avec le système "clic_ce_qui_est_vise", un clic droit bref ne sert qu'à une chose,
+## et c'est premier_sous() qui dit laquelle : ce qui est sous le curseur d'abord, le
+## corps à fouiller en dernier. Le ciblage, les métiers et le curseur suivent sa réponse.
 
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -15,11 +19,20 @@ const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Larcin := preload("res://scripts/larcin.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
 const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
 const DUREE_MESSAGE := 3.0
+## Système (data/systemes.json) : ce qui est sous le curseur passe en premier.
+const SYSTEME_VISE := "clic_ce_qui_est_vise"
+## Ce qu'un clic droit bref peut viser (premier_sous).
+enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS }
+## Qui est à portée, et qui le dit : regardé toutes les tant de secondes, ou dès que le héros
+## a fait un demi-mètre.
+const ENTRE_DEUX_REGARDS := 0.1
+const PAS_D_UN_REGARD := 0.5
 
 var _joueur: Node3D
 var _donnees: Node  # l'autoload Joueur
@@ -28,10 +41,17 @@ var _ciblage: Node
 var _messages: VBoxContainer
 var _appui := Appui.new()  # durée de l'appui droit
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
+var _image_du_clic := -1       # image où le dernier clic bref a été relâché
+var _vise_a_l_appui := Vise.RIEN  # ce qui était sous le curseur à l'appui
+var _dialogue: Node
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
+var _mains_prises := false  # l'arme et le bouclier sont dans le dos
 var _en_garde := false  # il pare : une arme à deux mains et le bouclier échangent leur place
 var _tirage := RandomNumberGenerator.new()
+var _depuis := ENTRE_DEUX_REGARDS  # secondes depuis le dernier regard
+var _regarde_d_ici := Vector3.INF  # où était le héros à ce regard
+var _plusieurs := false            # plusieurs corps à portée : le curseur choisit
 
 
 func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
@@ -50,12 +70,14 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_messages.add_to_group("sous_les_barres_boss")  # barre_boss.gd les tient dessous
 	calque.add_child(_messages)
 
-	var dialogue := joueur.get_parent().get_node_or_null("Dialogue")
-	if dialogue != null:
-		dialogue.clic_dans_le_vide.connect(_ouvrir_sous)
+	_dialogue = joueur.get_parent().get_node_or_null("Dialogue")
+	if _dialogue != null:
+		_dialogue.clic_dans_le_vide.connect(_ouvrir_sous)
 	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite_lancee)
+	joueur.get_node("VolPlane").mains_prises.connect(ranger_dans_le_dos)
 	hud.objet_utilise.connect(utiliser)
 	hud.objet_retire.connect(enlever)
+	hud.protection_demandee.connect(_changer_la_protection)
 	_tirage.randomize()
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
@@ -72,12 +94,24 @@ func _process(delta: float) -> void:
 	_appui.avancer(delta)
 	if _joueur == null:
 		return
-	var corps := _corps_marques()
-	for c in corps:
-		c.signaler_butin(a_portee(c))
-	_garder_un_texte(corps.filter(a_portee))
+	_depuis += delta
+	if _depuis >= ENTRE_DEUX_REGARDS or _joueur.global_position.distance_to(_regarde_d_ici) > PAS_D_UN_REGARD:
+		_regarder_les_corps()
 	if _en_garde and not _joueur.get_node("CombatJoueur").bouclier_leve():
 		_se_mettre_en_garde(false)
+
+
+func _regarder_les_corps() -> void:
+	_depuis = 0.0
+	_regarde_d_ici = _joueur.global_position
+	var proches := []
+	for c in _corps_marques():
+		var proche := a_portee(c)
+		c.signaler_butin(proche)
+		if proche:
+			proches.append(c)
+	_plusieurs = proches.size() > 1
+	_garder_un_texte(proches)
 
 
 # Un clic droit n'ouvre qu'un corps : lui seul le dit. Curseur loin de tous : le plus
@@ -94,11 +128,21 @@ func _garder_un_texte(proches: Array) -> void:
 
 
 ## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles. Taille
-## et nombre de lignes : "messages_butin_*" dans reglages.json.
+## et nombre de lignes : "messages_butin_*" dans reglages.json. Un texte déjà à l'écran
+## ne s'empile pas : sa ligne reste, avec le nombre de fois.
 func message(texte: String, couleur := Color.WHITE) -> void:
+	if Catalogue.systeme_actif(SYSTEME_VISE):
+		for deja: Label in _messages.get_children():
+			if deja.get_meta("texte") == texte and not deja.is_queued_for_deletion():
+				deja.set_meta("fois", deja.get_meta("fois") + 1)
+				deja.text = "%s (× %d)" % [texte, deja.get_meta("fois")]
+				_effacer_plus_tard(deja)
+				return
 	var taille := int(Catalogue.reglage("messages_butin_taille"))
 	var ligne := Label.new()
 	ligne.text = texte
+	ligne.set_meta("texte", texte)
+	ligne.set_meta("fois", 1)
 	ligne.modulate = couleur
 	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ligne.add_theme_font_size_override("font_size", taille)
@@ -108,12 +152,22 @@ func message(texte: String, couleur := Color.WHITE) -> void:
 	_messages.add_child(ligne)
 	while _messages.get_child_count() > int(Catalogue.reglage("messages_butin_lignes")):
 		_messages.get_child(0).free()
-	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
+	_effacer_plus_tard(ligne)
+
+
+func _effacer_plus_tard(ligne: Label) -> void:
+	if ligne.has_meta("fin"):
+		(ligne.get_meta("fin") as Tween).kill()
+	var fin := ligne.create_tween()
+	fin.tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
+	ligne.set_meta("fin", fin)
 
 
 func _input(evenement: InputEvent) -> void:
 	if evenement is InputEventMouseMotion:
 		_appui.bouger(evenement.relative.length())
+		if _plusieurs:
+			_depuis = ENTRE_DEUX_REGARDS  # le texte suit le curseur sans attendre
 
 
 # Ni le clic droit ni F ne sont marqués comme traités : la caméra, le ciblage
@@ -130,7 +184,11 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if clic.pressed:
 		_appui.commencer()
 		_point_appui = clic.position
+		if Catalogue.systeme_actif(SYSTEME_VISE):
+			_vise_a_l_appui = _chercher_sous(clic.position)
 		return
+	# Ce nœud reçoit le clic avant dialogue.gd, qui prévient ensuite les autres.
+	_image_du_clic = Engine.get_process_frames()
 	if _appui.bref(Catalogue.reglages_butin()["appui_fouille_max_ms"], Catalogue.reglage("souris_seuil_rotation_px")):
 		_sur_clic(_point_appui)
 
@@ -161,7 +219,66 @@ func fouiller_autour() -> void:
 		message("Trop loin pour fouiller")
 
 
+## À qui revient un clic droit bref à ce point de l'écran. Au relâchement, la réponse
+## est celle de l'appui : un personnage qui marche a pu s'en aller entre les deux, et le
+## corps qu'on vient de vider ne laisse pas le même clic à l'arbre derrière lui.
+func premier_sous(point: Vector2) -> Vise:
+	if _image_du_clic == Engine.get_process_frames() and point == _point_appui:
+		return _vise_a_l_appui
+	return _chercher_sous(point)
+
+
+## Ce qu'il y a sous ce point en ce moment, pour le curseur. premier_sous() ne va pas :
+## dans l'image du clic il répond encore « un corps », que ce clic vient de vider.
+func sous_le_curseur(point: Vector2) -> Vise:
+	return _chercher_sous(point)
+
+
+# Dans l'ordre : le personnage, ce qui s'ouvre et l'arbre à portée, l'ennemi (même un
+# peu à côté : il bouge), le corps à portée. Trop loin ne passe qu'après tout cela.
+# En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
+# à couper du bois.
+func _chercher_sous(point: Vector2) -> Vise:
+	if ToucheFouiller.texte_sous(self, point) != null:
+		return Vise.OBJET
+	var personnage: Node3D = _dialogue.personnage_sous(point) if _dialogue != null else null
+	if personnage != null and not personnage.is_in_group("ennemis"):
+		return Vise.PERSONNAGE
+	var ennemi: Node3D = _ciblage.ennemi_sous(point) if _ciblage != null else null
+	if ennemi != null and (ennemi == personnage or _joueur.get_node("Regeneration").en_combat()):
+		return Vise.ENNEMI
+	var objet := ToucheFouiller.sous(self, point)
+	if objet != null and objet.a_portee():
+		return Vise.OBJET
+	var corps := corps_sous(point)
+	var bien_vise := corps != null and a_portee(corps) \
+		and _ecart_a_l_ecran(corps, point) <= _rayon_de_fouille(false)
+	if bien_vise and corps.is_in_group("coffres"):
+		return Vise.CORPS
+	# Un corps tombé devant le tronc cache l'arbre : c'est lui qui est sous le curseur.
+	var arbre := _arbre_a_portee(point)
+	if arbre != null and not (bien_vise and _recul(corps) < _recul(arbre)):
+		return Vise.ARBRE
+	if ennemi != null:
+		return Vise.ENNEMI
+	if corps != null and a_portee(corps):
+		return Vise.CORPS
+	if objet != null:
+		return Vise.OBJET
+	return Vise.CORPS if corps != null else Vise.RIEN
+
+
+func _recul(objet: Node3D) -> float:
+	return get_viewport().get_camera_3d().global_position.distance_to(objet.global_position)
+
+
 func _sur_clic(point: Vector2) -> void:
+	if Catalogue.systeme_actif(SYSTEME_VISE):
+		if premier_sous(point) == Vise.CORPS:
+			var vise := corps_sous(point)
+			if vise != null:
+				fouiller(vise)
+		return
 	# Un vivant sous le clic passe d'abord : il devient la cible.
 	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
@@ -175,16 +292,27 @@ func _sur_clic(point: Vector2) -> void:
 
 
 func _clic_pour_un_metier(point: Vector2) -> bool:
-	return get_tree().get_nodes_in_group(Bucheron.GROUPE).any(func(metier: Node) -> bool:
-		return metier._joueur == _joueur and metier.clic_pour_un_arbre(point))
+	return _arbre_a_portee(point) != null
+
+
+# L'arbre ou le rocher qu'un clic à cet endroit ferait travailler, ou null.
+func _arbre_a_portee(point: Vector2) -> Node3D:
+	for metier in get_tree().get_nodes_in_group(Bucheron.GROUPE):
+		if metier._joueur == _joueur and metier.clic_pour_un_arbre(point):
+			return metier._sous(point)
+	return null
 
 
 # Coffre personnel, portes. Le clic vient de dialogue.gd, bref et souris immobile :
 # tourner la vue n'ouvre rien.
 func _ouvrir_sous(point: Vector2) -> void:
 	var objet := ToucheFouiller.sous(self, point)
-	if objet == null or not _donnees.personnage.est_vivant() \
-			or _ciblage != null and _ciblage.ennemi_sous(point) != null:
+	if objet == null or not _donnees.personnage.est_vivant():
+		return
+	if Catalogue.systeme_actif(SYSTEME_VISE):
+		if premier_sous(point) != Vise.OBJET:
+			return
+	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
 	var suite := "trop loin"
 	if objet.a_portee():
@@ -195,9 +323,20 @@ func _ouvrir_sous(point: Vector2) -> void:
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
 
 
+## Vrai si ce point vise un ennemi, un corps ou un arbre à portée : une porte ouverte leur
+## laisse le clic (touche_fouiller.gd).
+func vise_autre_chose(point: Vector2) -> bool:
+	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
+		return true
+	var corps := corps_sous(point)
+	return corps != null and a_portee(corps) or _arbre_a_portee(point) != null
+
+
 ## Vrai si le clic de cette image revient à un corps : le corps passe avant
 ## l'arbre, mais un corps trop loin ne gêne pas la coupe.
 func clic_pour_un_corps(point: Vector2) -> bool:
+	if Catalogue.systeme_actif(SYSTEME_VISE):
+		return premier_sous(point) == Vise.CORPS
 	if _image_du_clic_pris == Engine.get_process_frames():
 		return true
 	var corps := corps_sous(point)
@@ -205,34 +344,51 @@ func clic_pour_un_corps(point: Vector2) -> bool:
 
 
 ## Le corps marqué le plus proche du curseur, dans un large rayon ; ceux à
-## portée passent avant les autres. Ou null.
+## portée passent avant les autres. Ou null. Avec SYSTEME_VISE, le rayon est plus
+## petit, et un corps trop loin doit être vraiment visé.
 func corps_sous(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return null
-	var rayon := float(Catalogue.reglages_butin()["rayon_clic_fouille_pixels"])
+	var rayon := _rayon_de_fouille(true)
 	var meilleur: Node3D = null
 	var note_meilleure := INF
 	for corps in _corps_marques():
-		var bas: Vector3 = corps.global_position + Vector3(0.0, 0.2, 0.0)
-		var haut: Vector3 = corps.global_position + Vector3(0.0, 0.9, 0.0)
-		if camera.is_position_behind(bas) or camera.is_position_behind(haut):
-			continue
-		var ecart := point.distance_to(Geometry2D.get_closest_point_to_segment(point,
-			camera.unproject_position(bas), camera.unproject_position(haut)))
-		# Un gros corps se clique sur toute sa longueur et sa largeur.
-		if corps.has_method("axe_visee"):
-			var axe: PackedVector3Array = corps.axe_visee()
-			ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
-				camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
-		if corps.rayon_corps > 0.0:
-			ecart = maxf(ecart - camera.unproject_position(bas).distance_to(camera.unproject_position(
-				bas + camera.global_basis.x * corps.rayon_corps)), 0.0)
-		var note := ecart if a_portee(corps) else ecart + rayon
-		if ecart <= rayon and note < note_meilleure:
+		var ecart := _ecart_a_l_ecran(corps, point)
+		var pres := a_portee(corps)
+		var note := ecart if pres else ecart + rayon
+		if ecart <= _rayon_de_fouille(pres) and note < note_meilleure:
 			meilleur = corps
 			note_meilleure = note
 	return meilleur
+
+
+# Autour du curseur, en pixels.
+func _rayon_de_fouille(a_portee_du_heros: bool) -> float:
+	if not Catalogue.systeme_actif(SYSTEME_VISE):
+		return float(Catalogue.reglages_butin()["rayon_clic_fouille_pixels"])
+	return float(Catalogue.reglages_butin()["rayon_clic_vise_pixels" if a_portee_du_heros
+		else "rayon_clic_vise_trop_loin_pixels"])
+
+
+# Pixels entre ce point et le corps ; INF s'il est derrière la caméra.
+func _ecart_a_l_ecran(corps: Node3D, point: Vector2) -> float:
+	var camera := get_viewport().get_camera_3d()
+	var bas: Vector3 = corps.global_position + Vector3(0.0, 0.2, 0.0)
+	var haut: Vector3 = corps.global_position + Vector3(0.0, 0.9, 0.0)
+	if camera.is_position_behind(bas) or camera.is_position_behind(haut):
+		return INF
+	var ecart := point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+		camera.unproject_position(bas), camera.unproject_position(haut)))
+	# Un gros corps se clique sur toute sa longueur et sa largeur.
+	if corps.has_method("axe_visee"):
+		var axe: PackedVector3Array = corps.axe_visee()
+		ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+			camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
+	if corps.rayon_corps > 0.0:
+		ecart = maxf(ecart - camera.unproject_position(bas).distance_to(camera.unproject_position(
+			bas + camera.global_basis.x * corps.rayon_corps)), 0.0)
+	return ecart
 
 
 ## Prend l'objet du corps. Renvoie false s'il y reste (trop loin, sac plein).
@@ -241,7 +397,14 @@ func fouiller(corps: Node3D) -> bool:
 		return false
 	if not a_portee(corps):
 		message("Trop loin pour fouiller")
+		if Catalogue.systeme_actif(SYSTEME_VISE):
+			get_node("/root/Debug").noter("butin", "%s : trop loin pour fouiller, à %.1f m" % [
+				get_node("/root/Debug").id_et_lieu(corps), _distance(corps)])
 		return false
+	if corps.has_method("s_ouvrir"):
+		corps.s_ouvrir(_joueur)
+	if corps.butin.has(Larcin.VOLE):
+		return _reprendre_l_objet_vole(corps)
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
 	var tire: String = trouve["id"]
@@ -297,6 +460,38 @@ func fouiller(corps: Node3D) -> bool:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	if not corps.butin.is_empty():
 		fouiller(corps)  # un second objet : grande vague
+	return true
+
+
+# Le corps d'un voleur : l'objet du joueur (larcin.gd), le même, et sa bourse. Sac plein,
+# la bourse vient, l'objet attend et le corps reste.
+func _reprendre_l_objet_vole(corps: Node3D) -> bool:
+	var attendait: bool = corps.garde_l_objet_vole()
+	var pris: Dictionary = _donnees.larcin.reprendre(_donnees) if attendait else {"cle": "", "pieces": 0}
+	var debug := get_node("/root/Debug")
+	var source: String = "sur " + debug.id_et_lieu(corps)
+	if pris["pieces"] > 0:
+		debug.noter("butin", "bourse du voleur : %s, %s" % [Butin.texte_monnaie(pris["pieces"]), source])
+		JournalObjets.noter({Butin.MONNAIE: pris["pieces"]}, "corps de " + corps.personnage.obtenir_nom())
+		message("Sa bourse : + " + Butin.texte_monnaie(pris["pieces"]), Color(1.0, 0.85, 0.3))
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+	if attendait and corps.garde_l_objet_vole():
+		var reste: String = _donnees.larcin.cle
+		debug.noter("butin", "sac plein : %s reste, %s" % [reste, source])
+		message("Sac plein : %s reste sur le corps" % Butin.nom(reste), Color(1.0, 0.5, 0.4))
+		return false
+	var cle: String = pris["cle"]
+	if cle != "":
+		var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
+		debug.noter_objet("rendu", cle, 1, source)
+		JournalObjets.noter({cle: 1}, "repris au voleur")
+		message("Tu récupères : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+	debug.raconter(corps, "fouillé", {"objet": cle if cle != "" else Butin.MONNAIE, "quantite": 1 if cle != "" else pris["pieces"]})
+	corps.prendre_butin()
+	get_node("/root/Sons").jouer("butin")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	if not corps.butin.is_empty():
+		fouiller(corps)
 	return true
 
 
@@ -395,6 +590,19 @@ func _sur_effet_fini(cle: String, reste: float) -> void:
 		cle, ", arrêté %d s trop tôt" % ceili(reste) if reste > 0.0 else ""])
 
 
+# Maj + clic droit dans le sac : comme « Protéger de la vente » chez un marchand.
+func _changer_la_protection(cle: String) -> void:
+	var sac: Inventaire = _donnees.inventaire
+	if not sac.possede(cle):
+		return
+	var oui := not sac.est_protege(cle)
+	sac.proteger(cle, oui)
+	message("%s : %s" % ["Protégé de la vente" if oui else "Peut de nouveau se vendre", Butin.nom(cle)])
+	get_node("/root/Debug").noter_objet("protégé de la vente" if oui else "plus protégé de la vente",
+		cle, sac.compter(cle), "depuis le sac")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
 ## Clic droit sur un objet porté, dans le profil : il va dans le sac.
 func enlever(emplacement: String) -> void:
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
@@ -485,6 +693,13 @@ func _se_mettre_en_garde(oui: bool) -> void:
 			else "parade finie : l'arme en main")
 
 
+## Vrai : l'arme et le bouclier passent dans le dos, les mains sont prises (le
+## planeur). Faux : tout revient en main.
+func ranger_dans_le_dos(oui: bool) -> void:
+	_mains_prises = oui
+	_montrer_equipement()
+
+
 func _montrer_equipement() -> void:
 	_montrer_les_pieces()
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
@@ -496,11 +711,12 @@ func _montrer_equipement() -> void:
 		var objet := Catalogue.obtenir_objet(cle)
 		var chemin := str(objet.get("modele", ""))
 		var os: String = OS_PAR_EMPLACEMENT[emplacement]
-		var au_dos: bool = _tenue().get("deux_mains", false) and emplacement == ("arme" if _en_garde else "bouclier")
+		var au_dos: bool = _mains_prises or (_tenue().get("deux_mains", false)
+			and emplacement == ("arme" if _en_garde else "bouclier"))
 		if emplacement == "arme" and not au_dos:
 			os = objet.get("main", os)
 		elif au_dos:
-			os = "chest"  # les deux mains tirent, ou il pare ; ses effets restent
+			os = "chest"  # les deux mains tirent, il pare ou il plane ; ses effets restent
 		if cle == "" or chemin == "" or squelettes.is_empty():
 			continue
 		var attache := BoneAttachment3D.new()
@@ -509,8 +725,8 @@ func _montrer_equipement() -> void:
 		squelettes[0].add_child(attache)
 		var modele := ArmeEnMain.modele(objet)
 		if au_dos and emplacement == "arme":
-			ArmeEnMain.coucher_au_dos(modele)
+			ArmeEnMain.coucher_au_dos(modele, HerosVisible.arme_au_dos(_joueur, ArmeEnMain.PLACE_AU_DOS))
 		elif au_dos:
-			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
+			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS, chemin)
 		attache.add_child(modele)
 		_attaches[emplacement] = attache

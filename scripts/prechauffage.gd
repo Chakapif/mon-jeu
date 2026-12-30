@@ -10,9 +10,11 @@ extends CanvasLayer
 ##
 ## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
 ## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
+## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
 
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
+const Effets := preload("res://scripts/prechauffage_effets.gd")
 
 var pivot: Node3D
 
@@ -53,4 +55,6 @@ func _prechauffer() -> void:
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
+	if Catalogue.systeme_actif(Effets.SYSTEME):
+		await Effets.preparer(pivot)
 	queue_free()

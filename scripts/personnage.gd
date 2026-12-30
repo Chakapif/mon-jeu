@@ -361,24 +361,42 @@ func definir_pv(valeur: int) -> void:
 ## vrai. Jamais sauvegardé.
 var plancher_pv := 0
 
+## Vrai : ni dégât, ni ennemi qui le vise, juste après un retour ou une carte ouverte
+## (retour_sur.gd). Jamais sauvegardé.
+var repit := false
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
 var invulnerable := false
 ## Vrai : les dégâts comptent, mais la vie s'arrête à 1 (/immortel, immortel.gd).
 ## Jamais sauvegardé.
 var immortel := false
 
+## Pendant un essai sans risque (gestes_boss.gd) : appelé à la place de la mort.
+## Les points de vie reviennent au maximum sans être passés par 0 : personne n'est
+## prévenu, donc rien n'est perdu. Vide le reste du temps, jamais sauvegardé.
+var filet := Callable()
+
 ## La bulle du magicien (pouvoirs.gd, sorts_talents.gd) : rien ne retire de points de
 ## vie, même une attaque imparable. Tous les dégâts passent par modifier_pv, et chaque
 ## coup arrêté là émet [signal coup_arrete]. Jamais sauvegardé.
 var protege := false
 
+## Par combien ses coups sont multipliés en ce moment (le Géant, ultimes_talents.gd).
+## Jamais sauvegardé.
+var force_du_moment := 1.0
+
 
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
+	if delta < 0 and repit:
+		return
 	if delta < 0 and (invulnerable or protege):
 		if not invulnerable:
 			coup_arrete.emit()
+		return
+	if delta < 0 and _points_de_vie + delta <= 0 and filet.is_valid():
+		restaurer_tout()
+		filet.call_deferred()
 		return
 	if immortel and est_vivant() and _points_de_vie + delta < 1:
 		var avant := _points_de_vie
@@ -496,11 +514,11 @@ func degats_de(base: int, bonus: int, id_caracteristique := "") -> int:
 	return degats_au_niveau(base) + bonus
 
 
-## Points que fait vraiment un coup : degats_de(), potions comprises. Les calculs qui
+## Points que fait vraiment un coup : degats_de(), potions et Géant compris. Les calculs qui
 ## règlent les ennemis sur le héros gardent degats_de() : une potion bue ne doit pas
 ## les rendre plus solides.
 func degats_portes(base: int, bonus: int, id_caracteristique := "") -> int:
-	return roundi(degats_de(base, bonus, id_caracteristique) * effets.facteur("degats"))
+	return roundi(degats_de(base, bonus, id_caracteristique) * effets.facteur("degats") * force_du_moment)
 
 
 ## Fait passer le temps des potions, et rend la vie qu'elles donnent.

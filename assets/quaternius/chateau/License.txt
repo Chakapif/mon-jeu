@@ -1,0 +1,16 @@
+La grande porte et la cloche du chateau, par Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ce fichier a ete redige pour ce depot : les modeles viennent de notre banque
+(banque/quaternius/donjon-village, voir son SOURCES.md), telecharges un par un sur
+https://poly.pizza le 2026-12-27. Chaque page indique l'auteur et la licence
+CC0 1.0. Credit non obligatoire.
+
+Modifications : fichiers renommes. Les originaux restent dans la banque.
+
+fichier : page d'origine
+grande_porte.glb : https://poly.pizza/m/Gm5vVgSi2H
+cloche.glb : https://poly.pizza/m/cILuaO115Y
+bois_sombre.webp : bande de bois de T_WoodTrim_BaseColor.png, de notre banque
+(banque/quaternius/maison-modulaire, voir son SOURCES.md), recadree, tournee et ternie.

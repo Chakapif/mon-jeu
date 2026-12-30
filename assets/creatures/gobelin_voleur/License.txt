@@ -1,0 +1,13 @@
+« Goblin » par C. Anastasiadis (bagatir)
+Page : https://sketchfab.com/3d-models/goblin-be36443ae66e487aaca4f84c014bff5a
+Auteur : https://sketchfab.com/bagatir
+Fichier pris dans Objaverse le 2026-12-28. Titre, auteur et licence confirmes le
+2026-12-29 par l'API publique de Sketchfab.
+Licence : Creative Commons Attribution 4.0 (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Credit obligatoire.
+
+Modifications : epaulettes retirees, taille en metres, peau grise et salie, cuir
+brun a la place du rouge, gestes tries et renommes, triangles et images reduits
+(outils/gobelin/fabriquer.py, a lancer avec Blender en module Python).

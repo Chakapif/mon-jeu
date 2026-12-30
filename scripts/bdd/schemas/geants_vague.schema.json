@@ -1,0 +1,109 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "geants_vague",
+ "type": "object",
+ "properties": {
+  "premiere_vague": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "chance": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "maximum": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "petits_au_moins": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "sauf_vagues": {
+   "type": "array",
+   "items": {
+    "type": "integer",
+    "minimum": 1
+   }
+  },
+  "chateau_apres_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "geants": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "ennemi": {
+      "type": "string"
+     },
+     "systeme": {
+      "type": "string"
+     },
+     "part": {
+      "type": "number",
+      "minimum": 0
+     },
+     "places": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "loin_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "tetu": {
+      "type": "boolean"
+     },
+     "arrivee": {
+      "type": "string",
+      "enum": [
+       "meteorite"
+      ]
+     },
+     "ou": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "x": {
+         "type": "number"
+        },
+        "z": {
+         "type": "number"
+        },
+        "rayon": {
+         "type": "number"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "x",
+        "z"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ennemi",
+     "systeme",
+     "part",
+     "places"
+    ]
+   }
+  }
+ },
+ "additionalProperties": false,
+ "required": [
+  "premiere_vague",
+  "chance",
+  "maximum",
+  "petits_au_moins",
+  "sauf_vagues",
+  "chateau_apres_s",
+  "geants"
+ ]
+}

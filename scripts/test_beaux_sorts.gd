@@ -50,12 +50,15 @@ func _lancer() -> void:
 	_verifier(_beaux != null, "système actif sur la carte d'essai")
 	var apres := await _mesurer_les_sorts()
 	_verifier(avant == apres, "dégâts, mana et recharge identiques : %s = %s" % [avant, apres])
+	await _tester_premier_dessin()
 	await _tester_charge()
 	await _tester_boule()
+	await _tester_eclatement()
 	await _tester_barres()
 	await _tester_zone_exacte()
 	await _tester_mur()
 	await _tester_foudre()
+	await _tester_foudre_du_ciel()
 	await _tester_camps()
 	await _tester_lumieres()
 	_tester_journal()
@@ -131,6 +134,24 @@ func _mesurer_les_sorts() -> Array:
 	return bilan
 
 
+# Compiler les matières à l'avance ne doit jamais se voir, même sans l'écran « Chargement… ».
+func _tester_premier_dessin() -> void:
+	_beaux._prechauffer()
+	await _images(3)
+	var temoin: Node3D = _beaux.get_node_or_null("PremierDessin")
+	var camera := root.get_camera_3d()
+	var formes := temoin.find_children("*", "GeometryInstance3D", true, false) if temoin != null else []
+	_verifier(formes.size() >= 15 and formes.filter(func(forme: Node3D) -> bool: return forme.top_level).size() <= 1
+			and formes.all(func(forme: GeometryInstance3D) -> bool:
+		# Les étincelles de l'éclair sont dans le repère du monde : leur nœud reste à l'origine.
+		return forme.top_level or camera.to_local(forme.global_position).z > 1.0),
+		"premier dessin : les %d échantillons sont dans le dos de la caméra" % formes.size())
+	_verifier(formes.all(func(forme: GeometryInstance3D) -> bool: return forme.extra_cull_margin >= 100.0),
+		"et ils sont dessinés quand même")
+	await _images(12)
+	_verifier(_beaux.get_node_or_null("PremierDessin") == null, "puis ils s'en vont")
+
+
 func _tester_charge() -> void:
 	for id in ["boule_de_feu", "foudre"]:
 		await _pret()
@@ -204,6 +225,22 @@ func _tester_boule() -> void:
 
 
 ## Une barre passe devant le feu le temps de l'explosion, sans perdre sa valeur.
+# Une flèche qui éclate n'est ni du feu ni de la foudre : de la matière, plus de boule orange.
+func _tester_eclatement() -> void:
+	await _pret()
+	var ou := _joueur.global_position + Vector3(0.0, 1.0, -6.0)
+	for allume: bool in [true, false]:
+		Catalogue.forcer_systeme("effets_heros", allume)
+		Effets.explosion(_scene, ou, 3.0)
+		await _images(2)
+		var eclats := get_nodes_in_group("effets_heros").filter(func(n: Node) -> bool: return String(n.name).begins_with("Effet_eclatement"))
+		_verifier((eclats.size() == 1 and is_equal_approx(eclats[0].scale.x, 1.5) and _compter("Explosion") == 0) if allume
+			else (eclats.is_empty() and _compter("Explosion") == 1),
+			"une flèche éclate : %s" % ("des éclats et de la poussière, à la taille de la zone" if allume else "sans « effets_heros », l'ancienne boule"))
+		await _attendre(1.6)
+	Catalogue.forcer_systeme("effets_heros", true)
+
+
 func _tester_barres() -> void:
 	await _pret()
 	var pres := _placer(0, 0.0, -7.0).get_node("BarreVie") as BarreVieEnnemi
@@ -346,6 +383,31 @@ func _tester_foudre() -> void:
 		_verifier(not lampe.is_empty() and remontees == 0, "coup %d : un seul éclat de lumière" % (essai + 1))
 	_verifier(traces[0] != traces[1], "deux coups, deux tracés différents")
 	await _tester_eclair_hors_du_sol()
+
+
+# Celle qui tue sur les îles fermées (vol_plane.gd) : visible, sans éblouir ni clignoter.
+func _tester_foudre_du_ciel() -> void:
+	await _pret()
+	var ici := _joueur.global_position
+	load("res://scripts/effets_sorts.gd").foudre_du_ciel(_scene, ici, _joueur)
+	var eclair := _dernier("BelEclair")
+	var calque := _scene.get_node_or_null("EclatDeFoudre")
+	_verifier(eclair != null and calque != null, "foudre du ciel : un éclair et un éclat à l'écran")
+	if eclair == null or calque == null:
+		return
+	var arc: ArcfluxBolt3D = eclair.get_children().filter(func(n) -> bool: return n is ArcfluxBolt3D)[0]
+	_verifier(arc.width > 0.9 and arc._from.y - arc._to.y > 40.0, "foudre du ciel : large de %.1f m, tombée de %d m" % [arc.width, arc._from.y - arc._to.y])
+	var voile: ColorRect = calque.get_child(0)
+	var depart := voile.color.a
+	var avant := depart
+	var remontees := 0
+	var duree := 0.0
+	while is_instance_valid(voile) and duree < 2.0:
+		remontees += int(voile.color.a > avant + 0.001)
+		avant = voile.color.a
+		await process_frame
+		duree += root.get_process_delta_time()
+	_verifier(depart <= 0.5 and remontees == 0 and duree < 0.35, "foudre du ciel : un seul éclat, voilé à %d %%, parti en %.2f s" % [depart * 100.0, duree])
 
 
 # Lancé à hauteur de main, le tracé brut de l'extension passe sous l'herbe.

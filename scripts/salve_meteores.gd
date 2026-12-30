@@ -15,6 +15,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CoupsPlafonnes := preload("res://scripts/coups_plafonnes.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CHEMIN := "res://scripts/bdd/data/boss_meteores.json"
 const BOULE := "res://scenes/effets/feu.tscn"
@@ -303,7 +304,8 @@ func _exploser(i: int) -> bool:
 			and not Styles.saute_par_dessus(joueur)
 	_boss._noter_attaque("météorite", touche)
 	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return dans_la_zone(i, point), _boss, "météorite")
-	return touche and _boss._tuer_le_joueur("météorite")
+	var porte: bool = touche and _boss._tuer_le_joueur("météorite")
+	return porte and (not CoupsPlafonnes.actif() or _joueur() == null)
 
 
 func _boule(depart: Vector3, taille: float) -> Node3D:

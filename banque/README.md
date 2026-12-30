@@ -15,9 +15,24 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/animaux` | ferme, forêt, mer, dinosaures |
 | `quaternius/personnages` | héros et villageois animés |
 | `polypizza/creatures` | dragons, ours, sanglier, golem, ogre… d'auteurs divers, surtout CC-BY |
+| `sketchfab/chevaliers-sombres` | cinq chevaliers en armure, style sombre et réaliste, CC-BY |
 | `quaternius/donjon-village` | bâtiments, ponts, quais, bateaux, ruines, mobilier de village |
 | `quaternius/maison-modulaire` | pièces qui s'emboîtent pour bâtir une maison : murs, portes, fenêtres, toits, escaliers |
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
+| `polyhaven/armes` | dague avec son fourreau, écu, réalistes, CC0 |
+| `objaverse/armes` | épée, hache, arc, arbalète, bouclier rond et flèches réalistes, tous CC-BY (`SOURCES.md`) |
+| `polyhaven/foret-du-nord` | grand sapin en trois niveaux de détail, fougères, herbe verte, sol de forêt |
+| `polyhaven/objets` | matières (cuir, bois, toile, paille, métaux) des objets réalistes, fabriqués par `outils/objets/` |
+| `neant/sols` | cinq sols de pierre pour une arène ronde : images, shaders et générateurs |
+| `camp` | tente, bannière, feu de camp, cloche et portique, or perdu, terrier : réalistes, faits par nous (`outils/camp/`), à l'échelle 1 |
+| `maison-torchis` | un second habit pour la maison à construire : murs de torchis, toit de chaume ; `habit.json` dit comment le remettre |
 | `opengameart/vent` | boucle de vent |
+| `objaverse/draugrs` | armure nordique réaliste, l'autre idée pour le chef des draugrs, CC-BY |
+| `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
+| `effets/cercle_de_lances` | un effet remplacé dans le combat de Sauron, prêt à resservir : script, dessins, réglages |
+| `boss/ver_dessine` | le premier Ver géant du combat final : tête, anneau et peau dessinée |
+| `boss/benkei` | Benkei, boss du pont des mille sabres, prêt pour son combat : squelette, douze gestes, huit armes (corps en CC-BY) |
+| `mesh2motion/gestes` | mouvements humains : courses, coups d'épée, gardes, tirs, chutes |
+| `accad/gestes` | captures de mouvement d'acteurs (CC BY 3.0) |

@@ -9,6 +9,7 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
 const CHEMIN := "user://test_longue_vue.json"
@@ -72,6 +73,7 @@ func _lancer() -> void:
 	await _tester_vol_decor()
 	await _tester_ennemis()
 	await _tester_visee()
+	await _tester_releve_etale()
 	await _tester_zoom()
 	await _tester_regard_recule()
 	await _tester_noms()
@@ -172,13 +174,35 @@ func _droit(enfonce: bool, ou := Vector2(640, 300)) -> void:
 	Input.flush_buffered_events()
 
 
+# Tient « sauter » jusqu'au décollage. Un appui bref n'est qu'un saut.
+func _s_envoler() -> void:
+	_touche(KEY_SPACE)
+	Input.action_press("sauter")
+	await _physique(ceili(float(_reglages_vol()["appui_envol"]) * Engine.physics_ticks_per_second) + 3)
+	Input.action_release("sauter")
+	await _physique(1)
+
+
+func _reglages_vol() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/longue_vue.json"))
+
+
+# Tient le clic droit jusqu'à la visée. Un clic bref est rendu au jeu.
+func _tenir_le_droit(ou := Vector2(640, 300)) -> void:
+	_droit(true, ou)
+	for i in 120:
+		await process_frame
+		if _vue.est_ouverte():
+			return
+
+
 # Vise au grossissement demandé, et attend que la caméra soit arrivée.
 func _viser(crans := 0.0) -> void:
 	_vue._cran = crans
 	_droit(true)
 	for i in 600:
 		await process_frame
-		if _vue._part == 1.0:
+		if _vue._part == 1.0 and _vue._a_relever.is_empty():
 			return
 
 
@@ -218,17 +242,26 @@ func _temoin() -> Dictionary:
 		depuis, depuis + devant * 5000.0, Calques.OBSTACLES | Calques.PERSONNAGES, _vue._exclus))
 
 
-# Distance de la caméra au premier triangle d'un dessin.
-func _temoin_dessin(noeud: MeshInstance3D) -> float:
-	var faces := noeud.mesh.get_faces()
+# Distance de la caméra au premier triangle d'un dessin ; d'un paquet, au premier
+# triangle de ceux de ses arbres dont la boîte est sur la ligne de visée.
+func _temoin_dessin(noeud: GeometryInstance3D) -> float:
 	var depuis: Vector3 = _vue.camera.global_position
 	var devant: Vector3 = -_vue.camera.global_basis.z
+	var maillage: Mesh = noeud.mesh if noeud is MeshInstance3D else noeud.multimesh.mesh
+	var reperes := [noeud.global_transform]
+	if noeud is MultiMeshInstance3D:
+		reperes = _vue._decor.filter(func(d: Dictionary) -> bool: return d["noeud"] == noeud).map(
+			func(d: Dictionary) -> Transform3D: return d["repere"])
+	var faces := maillage.get_faces()
 	var distance := INF
-	for i in range(0, faces.size(), 3):
-		var choc = Geometry3D.ray_intersects_triangle(depuis, devant, noeud.global_transform * faces[i],
-			noeud.global_transform * faces[i + 1], noeud.global_transform * faces[i + 2])
-		if choc != null:
-			distance = minf(distance, depuis.distance_to(choc))
+	for repere: Transform3D in reperes:
+		if noeud is MultiMeshInstance3D and (repere * maillage.get_aabb()).intersects_ray(depuis, devant) == null:
+			continue
+		for i in range(0, faces.size(), 3):
+			var choc = Geometry3D.ray_intersects_triangle(depuis, devant,
+				repere * faces[i], repere * faces[i + 1], repere * faces[i + 2])
+			if choc != null:
+				distance = minf(distance, depuis.distance_to(choc))
 	return distance
 
 
@@ -257,9 +290,10 @@ func _etat_du_jeu() -> Dictionary:
 		"environnement": environnement, "brouillard": environnement.fog_enabled,
 		"calques": _carte.find_children("*", "CanvasLayer", true, false).map(func(c): return [c.get_path(), c.visible]),
 		"portees": _carte.find_children("*", "GeometryInstance3D", true, false).filter(
-			func(g): return g.visibility_range_end > 0.0).map(func(g): return [g.get_path(), g.visibility_range_end]),
+			func(g): return g.visibility_range_end > 0.0 or (g.visibility_range_begin > 0.0 and g.visibility_range_begin < 100000.0)
+			).map(func(g): return [g.get_path(), g.visibility_range_begin, g.visibility_range_end]),
 		"fondus": _joueur.get_node("FonduArbres").materiaux.map(
-			func(m): return [m.distance_fade_mode, m.distance_fade_min_distance, m.distance_fade_max_distance]),
+			func(m): return [m.distance_fade_mode if m is BaseMaterial3D else null, FonduArbres.bornes(m)]),
 		"souris": _souris_du_jeu.mouse_mode, "vue_libre": rig.vue_libre,
 	}
 
@@ -329,8 +363,9 @@ func _tester_en_main() -> void:
 	if _arme() == "":
 		_donner(_donnees, "epee")
 	var avant := _arme()
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	_droit(true)
+	await _images(30)
 	_verifier(not _vol.actif() and not _vue.est_ouverte() and not _vol._touches.is_visible_in_tree(),
 		"arme en main : ni vol ni visée, pas de touches affichées")
 	_droit(false)
@@ -459,6 +494,7 @@ func _tester_mouvement() -> void:
 	var debut := Time.get_ticks_usec()
 	_vue._cran = _vue.reglages["crans_au_depart"]
 	_droit(true)
+	_vue.ouvrir()  # sans l'attente du clic tenu, pour la voir partir
 	print("        ouverture en %.1f ms" % [(Time.get_ticks_usec() - debut) / 1000.0])
 	var ecart: float = _vue.camera.global_position.distance_to(jeu.get_global_transform_interpolated().origin)
 	_verifier(_vue.est_ouverte() and root.get_camera_3d() == _vue.camera and ecart < 0.01
@@ -496,20 +532,19 @@ func _tester_mouvement() -> void:
 		and absf(rig.pitch_pivot.rotation.x - regard.y) < 0.001 and _curseur_cache(),
 		"retour à la vue du jeu, tournée vers ce qu'on visait")
 	_verifier(_souris_du_jeu.changements == changements, "le curseur n'a pas clignoté en chemin")
-	_droit(true)
-	await _images()
+	await _tenir_le_droit()
 	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, 9)), "le zoom choisi est gardé : ×%.1f" % _vue.zoom())
 	for i in 20:
 		_clic(MOUSE_BUTTON_WHEEL_DOWN)
 	await _lacher()
-	_droit(true)
-	await _images()
+	await _tenir_le_droit()
 	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, -11)) and _valide()
 		and _vue._pose.origin.distance_to(_vue._pivot) > _vue._recul, "en vue reculée aussi : ×%.2f" % _vue.zoom())
 	# Un nouvel appui pendant que la vue revient.
 	_droit(false)
 	await _images()
 	_droit(true)
+	_vue.ouvrir()
 	await _images()
 	_verifier(_vue.est_ouverte() and _vue._jeu == jeu, "viser de nouveau avant la fin du retour")
 	_touche(KEY_ESCAPE)
@@ -521,14 +556,20 @@ func _tester_mouvement() -> void:
 	await _lacher()
 
 
-# Le même clic droit bref : longue-vue en main, puis arme en main.
+# Le même clic droit : tenu, longue-vue en main ; bref, longue-vue puis arme en main.
 func _tester_clic_droit() -> void:
 	var coffre: Node3D = _carte.get_node("Essais/CoffrePersonnel")
 	var ciblage: Node = _joueur.get_node("Ciblage")
 	await _placer_le_joueur(coffre.global_position + Vector3(0.0, 0.3, 1.6))
 	await _regarder_en_jeu(coffre)
+	await _tenir_le_droit()
+	await _lacher()
+	_verifier(not coffre.fenetre.est_ouverte(), "clic droit tenu devant le coffre, longue-vue en main : on vise, il reste fermé")
+	await _regarder_en_jeu(coffre)
 	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
-	_verifier(_vue_ouverte_au_clic and not coffre.fenetre.est_ouverte(), "clic droit sur le coffre, longue-vue en main : on vise, il reste fermé")
+	_verifier(not _vue_ouverte_au_clic and coffre.fenetre.est_ouverte(), "clic droit bref : on ne vise pas, le coffre au centre de l'écran s'ouvre")
+	coffre.fenetre.fermer()
+	await _images()
 	_utiliser()
 	await _images()
 	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
@@ -551,13 +592,18 @@ func _tester_clic_droit() -> void:
 		_utiliser()
 		await _regarder_en_jeu(squelette)
 		ciblage.perdre()
+		if main == "longue-vue":
+			await _tenir_le_droit()
+			_verifier(_vue.est_ouverte() and ciblage.cible_actuelle() == null, "clic droit tenu, longue-vue en main : on vise, rien n'est ciblé")
+			await _lacher()
+			await _regarder_en_jeu(squelette)
 		await _clic_droit_bref(_a_l_ecran(squelette.global_position + Vector3.UP * 1.0))
 		if main == "longue-vue":
-			# Deux contrôles : il échoue parfois sans qu'on sache lequel manque (#407).
-			_verifier(_vue_ouverte_au_clic, "clic droit sur un squelette, longue-vue en main : on vise"
-				+ ("" if _vue_ouverte_au_clic else " (%s)" % _etat_au_clic))
+			# Deux contrôles : l'ancien échouait parfois sans qu'on sache lequel manque (#407).
+			_verifier(not _vue_ouverte_au_clic, "clic droit bref, longue-vue en main : on ne vise pas"
+				+ (" (%s)" % _etat_au_clic if _vue_ouverte_au_clic else ""))
 			var cible: Node3D = ciblage.cible_actuelle()
-			_verifier(cible == null, "et il n'est pas ciblé" + ("" if cible == null else " (%s ; %s)" % [cible, _etat_au_clic]))
+			_verifier(cible == squelette, "et le squelette au centre est ciblé" + ("" if cible == squelette else " (%s ; %s)" % [cible, _etat_au_clic]))
 		else:
 			_verifier(not _vue_ouverte_au_clic and ciblage.cible_actuelle() == squelette, "témoin : arme en main, le même clic le cible")
 	ciblage.perdre()
@@ -617,8 +663,8 @@ func _tester_canon() -> void:
 	canon.entrer()
 	await _images()
 	_droit(true)
-	_touche(KEY_SPACE)
-	await _images()
+	await _s_envoler()
+	await _images(30)
 	_verifier(canon.occupe and not _vue.est_ouverte() and not _vol.actif() and not _joueur.camera_rig.vue_libre,
 		"dans le canon : ni visée, ni vol")
 	_vue.ouvrir()
@@ -630,11 +676,11 @@ func _tester_canon() -> void:
 	canon.tirer()
 	_verifier(not canon.occupe and _joueur.get_node("VolPlane").actif(), "témoin : le canon l'a tiré")
 	await _physique(20)
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	var haut := _joueur.global_position.y
 	await _physique(60)
 	_verifier(_vol.actif() and not _joueur.get_node("VolPlane").actif() and absf(_joueur.global_position.y - haut) < 0.5,
-		"Espace pendant le vol du canon : elle prend le relais")
+		"Espace tenu pendant le vol du canon : elle prend le relais")
 	await _placer_le_joueur(ICI + Vector3.UP * 5.0)
 	_utiliser()
 	await _attendre_le_sol()
@@ -651,7 +697,16 @@ func _tester_vol() -> void:
 	var couches := [_joueur.collision_layer, _joueur.collision_mask, _joueur.motion_mode]
 	var depart := _joueur.global_position
 	_touche(KEY_SPACE)
-	_verifier(_vol.actif(), "Espace : il s'envole")
+	Input.action_press("sauter")
+	await _physique(5)
+	Input.action_release("sauter")
+	await _physique(3)
+	_verifier(not _vol.actif() and _joueur.global_position.y > depart.y + 0.2, "Espace bref : il saute, comme avec une arme")
+	await _physique(90)
+	_verifier(_joueur.is_on_floor() and not _vol.actif(), "et retombe sur ses pieds")
+	await _s_envoler()
+	_verifier(_vol.actif() and _vol.point_de_depart.distance_to(depart) < 0.1, "Espace tenu : il s'envole")
+	depart = _joueur.global_position
 	_verifier_place_des_touches("en vol")
 	await _physique(60)
 	_verifier(_joueur.global_position.distance_to(depart) < 0.01, "sans rien toucher, il reste en l'air")
@@ -701,10 +756,10 @@ func _tester_vol() -> void:
 		and not _combat.intouchable and _combat.est_vivant() and _joueur.camera_rig.pitch_min_deg == -60.0
 		and _joueur.camera_rig.pitch_max_deg == 20.0 and _joueur.get_node("VolPlane").is_physics_processing(),
 		"tout est remis après le vol")
-	_touche(KEY_SPACE)
-	_verifier(not _vol.actif(), "sans la longue-vue, Espace ne fait plus voler")
+	await _s_envoler()
+	_verifier(not _vol.actif(), "sans la longue-vue, Espace tenu ne fait plus voler")
 	_utiliser()
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(ICI + Vector3.UP * 4.0)
 	Input.action_press("marcher")
 	await _physique(60)
@@ -723,7 +778,7 @@ func _attendre_le_sol() -> void:
 func _tester_vol_decor() -> void:
 	# À travers un mur du château, puis lâché dedans.
 	var mur: Node3D = _carte.get_node("Chateau/Mur_Nord_1")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(mur.global_position + Vector3(0.0, 1.0, 8.0))
 	_joueur.cap = PI  # vers -Z, face au mur
 	Input.action_press("avancer")
@@ -735,7 +790,7 @@ func _tester_vol_decor() -> void:
 	await _physique(120)
 	Input.action_release("marcher")
 	_verifier(absf(_joueur.global_position.y - _sol_sous(ICI)) < 0.3, "le terrain, lui, l'arrête")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(mur.global_position + Vector3(0.0, 1.0, 0.0))
 	_utiliser()
 	await _attendre_le_sol()
@@ -750,7 +805,7 @@ func _tester_vol_decor() -> void:
 	_utiliser()
 	await _placer_le_joueur(ICI)
 	var depart := _joueur.global_position
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(Vector3(900.0, 50.0, 0.0))
 	_utiliser()
 	await _attendre_le_sol()
@@ -778,10 +833,14 @@ func _tester_ennemis() -> void:
 		if ennemi != null and ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE]:
 			break
 	_verifier(ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE], "témoin : il attaque un joueur à pied")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	var pv: int = _joueur.get_node("StatsVitales").pv_courants
-	await _physique(5)
-	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "le joueur s'envole, il renonce")
+	# Il finit d'abord le pas ou le coup qu'il a commencé : moins d'une seconde.
+	var attente := 0
+	while attente < 60 and not ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS]:
+		await _physique(1)
+		attente += 1
+	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "le joueur s'envole, il renonce (en %d images)" % attente)
 	_combat.recevoir_degats(50)
 	_combat.tuer(true)
 	_verifier(_joueur.get_node("StatsVitales").pv_courants >= pv, "aucun coup ne porte pendant ce vol")
@@ -799,6 +858,28 @@ func _tester_ennemis() -> void:
 
 
 # --- La longue-vue ------------------------------------------------------------
+
+# Le décor se relève un peu par image ; à la fin, c'est le même que relevé d'un coup.
+func _tester_releve_etale() -> void:
+	var ordinaire: float = _vue.reglages["releve_ms_par_image"]
+	_vue.reglages["releve_ms_par_image"] = 0.5
+	_vue._cran = 0.0
+	_droit(true)
+	for i in 120:
+		await process_frame
+		if _vue.est_ouverte():
+			break
+	var au_debut: int = _vue._decor.size()
+	_verifier(_vue.est_ouverte() and not _vue._a_relever.is_empty(), "la visée est ouverte avant la fin du relevé (%d dessins)" % au_debut)
+	await _viser()
+	var centres: PackedVector3Array = _vue._centres.duplicate()
+	_vue._relever_le_decor(_carte)
+	_vue._poursuivre_le_releve(true)
+	_verifier(centres.size() > au_debut and centres == _vue._centres, "relevé par morceaux ou d'un coup : les mêmes %d dessins" % centres.size())
+	await _lacher()
+	_verifier(_vue._a_relever.is_empty() and _vue._decor.is_empty(), "fermée : plus rien à relever")
+	_vue.reglages["releve_ms_par_image"] = ordinaire
+
 
 func _tester_visee() -> void:
 	await _placer_le_joueur(ICI)
@@ -825,7 +906,7 @@ func _tester_visee() -> void:
 		if noeud is CollisionObject3D:
 			corps += 1
 			pire = maxf(pire, _vue.vise["position"].distance_to(temoin["position"]) if noeud == temoin.get("collider") else INF)
-		elif noeud is MeshInstance3D:
+		elif noeud is GeometryInstance3D:
 			dessins += 1
 			var distance := _temoin_dessin(noeud)
 			pire = maxf(pire, absf(distance - _vue.vise["distance"]))
@@ -1007,11 +1088,11 @@ func _tester_noms() -> void:
 	var cas := {
 		"arbre": _carte.get_node("DecorsForest/Tree_01"), "rocher": _carte.get_node("Decors/Rock_1_A"),
 		"buisson": _carte.get_node("Decors/Bush_1_A"), "mur du château": _carte.get_node("Chateau/Mur_Ouest"),
-		"donjon du château": _carte.get_node("Chateau/Donjon"),
+		"grande tour du château": _carte.get_node("Chateau/Donjon"),
 	}
 	for nom in cas:
-		_viser_de_pres(cas[nom].global_position + Vector3.UP * (0.3 if nom in ["rocher", "buisson"] else 1.0))
 		var chemin := String(_carte.get_path_to(cas[nom]))
+		_viser_de_pres(cas[nom].global_position + Vector3.UP * (0.3 if nom in ["rocher", "buisson"] else 1.0), chemin)
 		_verifier(_vue.vise.get("nom") == nom and (_vue.vise["chemin"] + "/").begins_with(chemin + "/"),
 			"%s : %s" % [nom, _vue.vise])
 	# Dans le donjon ouvert, une dalle (« Sol5 ») n'est pas le terrain.
@@ -1019,16 +1100,28 @@ func _tester_noms() -> void:
 	_vue._origine = dalle + Vector3(0.0, 1.5, 0.0)
 	_vue._tangage = deg_to_rad(-89.0)
 	_vue._placer()
-	_verifier(_vue.vise.get("nom") == "donjon du château", "dalle du donjon : %s" % [_vue.vise])
+	_verifier(_vue.vise.get("nom") == "grande tour du château", "dalle du donjon : %s" % [_vue.vise])
 	# Ce qui n'a pas de corps physique : feuillage, rocher des collines, eau.
 	var loin: Node3D = _carte.get_node("ForestFar").find_children("TreeFar_*", "StaticBody3D", false, false)[3]
-	_viser_de_pres(loin.global_position + Vector3.UP * 4.6)
+	# À côté du tronc, qui a un corps, lui : les branches seules.
+	for i in 48:
+		_viser_de_pres(loin.global_position + Vector3(cos(TAU * i / 8.0), 4.0 + floorf(i / 8.0) * 0.6, sin(TAU * i / 8.0)),
+			String(_carte.get_path_to(loin)))
+		if _vue.vise.get("noeud") is MultiMeshInstance3D and _vue.vise["chemin"] == String(_carte.get_path_to(loin)):
+			break
 	_verifier(_vue.vise.get("nom") == "arbre" and _vue.vise["chemin"] == String(_carte.get_path_to(loin))
 		and _vue.vise["noeud"] is MultiMeshInstance3D, "feuillage : le bon arbre (%s)" % [_vue.vise])
-	var paquet: MultiMeshInstance3D = _carte.get_node("DecorsCollines").find_children("Rochers_*", "", false, false)[0]
-	var repere: Transform3D = paquet.global_transform * load("res://scripts/arbres.gd")._lire(paquet.multimesh, 2)
-	_viser_de_pres(repere * paquet.multimesh.mesh.get_aabb().get_center())
-	_verifier(_vue.vise.get("nom") == "rocher" and _vue.vise["chemin"].ends_with("[2]"), "rocher des collines : %s" % [_vue.vise])
+	# Assez gros pour être dessiné de loin (nature.gd, « petits ») : les autres n'y sont plus.
+	var paquet: MultiMeshInstance3D = _carte.get_node("DecorsCollines/Rochers_Rock_3_A")
+	var attendu := ""
+	for i in paquet.multimesh.instance_count:
+		var repere: Transform3D = paquet.global_transform * load("res://scripts/arbres.gd")._lire(paquet.multimesh, i)
+		attendu = "DecorsCollines/Rochers_Rock_3_A[%d]" % i
+		_viser_de_pres(repere * paquet.multimesh.mesh.get_aabb().get_center(), attendu)
+		if _vue.vise.get("chemin") == attendu:
+			break
+	_verifier(_vue.vise.get("nom") == "rocher" and _vue.vise["chemin"] == attendu,
+		"rocher des collines (%s) : %s" % [attendu, _vue.vise])
 	var lac: Array = _carte.get_node("Essais/EvenementManche")._lac["centre"]
 	_vue._origine = Vector3(lac[0], 12.0, lac[1])
 	_vue._tangage = deg_to_rad(-89.0)
@@ -1056,13 +1149,15 @@ func _tester_noms() -> void:
 		"fermée, elle ne garde plus d'ennemis au loin")
 
 
-# Pose l'œil à quelques mètres, dans une direction dégagée, et vise.
-func _viser_de_pres(point: Vector3) -> void:
+# Pose l'œil à quelques mètres, dans une direction dégagée, et vise. [param chemin] : ce
+# qu'on veut toucher, quand autre chose peut se trouver devant.
+func _viser_de_pres(point: Vector3, chemin := "") -> void:
 	for i in 16:
 		var depuis := point + Vector3(cos(TAU * i / 16.0) * 6.0, 1.5, sin(TAU * i / 16.0) * 6.0)
 		_vue._origine = depuis
 		_regarder(point)
-		if not _vue.vise.is_empty() and _vue.vise["position"].distance_to(point) < 3.0 and _vue.vise["nom"] != "terrain":
+		if not _vue.vise.is_empty() and _vue.vise["position"].distance_to(point) < 3.0 and _vue.vise["nom"] != "terrain" \
+				and (_vue.vise["chemin"] + "/").begins_with(chemin + "/" if chemin != "" else ""):
 			return
 
 
@@ -1093,7 +1188,7 @@ func _tester_retour() -> void:
 	_verifier(_joueur.global_position.distance_to(avant["position"]) > 1.0,
 		"le joueur marche de nouveau (%s)" % (_joueur.global_position - avant["position"]))
 	# Pendant le vol : la visée le suspend, puis il reprend.
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(ICI + Vector3.UP * 30.0)
 	var ici := _joueur.global_position
 	await _viser()
@@ -1164,7 +1259,7 @@ func _tester_message() -> void:
 	_verifier(ligne.get("point_vise") is Array and _vecteur(ligne["point_vise"]).distance_to(vise["position"]) < 0.01,
 		"point_vise : %s" % [ligne.get("point_vise")])
 	var objet: Dictionary = ligne.get("objet_vise", {})
-	_verifier(objet.get("nom") == "donjon du château" and String(objet.get("chemin", "")).begins_with("Chateau/Donjon"),
+	_verifier(objet.get("nom") == "grande tour du château" and String(objet.get("chemin", "")).begins_with("Chateau/Donjon"),
 		"objet_vise : %s" % [ligne.get("objet_vise")])
 	_verifier(ligne.get("position_camera") is Array and _vecteur(ligne["position_camera"]).distance_to(camera) < 0.01,
 		"position_camera : %s" % [ligne.get("position_camera")])
@@ -1186,6 +1281,7 @@ func _tester_message() -> void:
 	_verifier(not terminal.est_ouvert() and _lignes(dossier) == envoyees and DirAccess.get_files_at(dossier).size() == fichiers,
 		"Échap : rien n'est envoyé, ni gardé")
 	_verifier(_vue.est_ouverte() and _curseur_cache(), "clic droit toujours tenu : on vise encore")
+	_vue._origine += Vector3.UP * 40.0  # au-dessus des arbres
 	_vue._tangage = deg_to_rad(80.0)
 	_vue._placer()
 	terminal.envoyer("le ciel")
@@ -1272,7 +1368,7 @@ func _tester_sauvegarde() -> void:
 	_utiliser()
 	await _placer_le_joueur(ICI)
 	var depart := _joueur.global_position
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	_joueur.global_position = ICI + Vector3.UP * 200.0
 	sauvegarde.actif = true
 	sauvegarde._corps = _joueur
@@ -1291,7 +1387,7 @@ func _tester_sauvegarde() -> void:
 	await _ouvrir("essai")
 	_verifier(_exemplaires() == 1 and _arme() == OBJET and _vol.tenue and _combat.longue_vue_en_main,
 		"carte rechargée : une seule, toujours en main")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	_verifier(_vol.actif(), "et elle fait voler")
 	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
 		DirAccess.remove_absolute(fichier)

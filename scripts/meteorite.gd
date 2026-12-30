@@ -12,10 +12,12 @@ extends Node3D
 signal tombee(touches: Array)
 signal refroidie
 
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Vue := preload("res://scripts/meteorite_vue.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 
 enum Etape { ANNONCE, CRATERE }
 
@@ -37,7 +39,7 @@ static func lancer(monde: Node3D, centre: Vector3, options := {}) -> Node3D:
 
 
 func _ready() -> void:
-	add_child(Vue.new())
+	add_child(Signes.vue_de_meteorite(get_tree(), Vue).new())
 	_noter("annonce en %s, choc dans %.1f s" % [get_node("/root/Debug").lieu(global_position), float(reglages["annonce_s"])])
 
 
@@ -89,14 +91,16 @@ func _fuite(cible: Node3D) -> Vector3:
 	return sens if sens.length() > 0.05 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 
 
-# Zone rouge : le bouclier n'y peut rien.
+# Pour le héros, comme tout coup d'ennemi : la part voulue, armure de référence
+# comptée. Zone rouge : le bouclier n'y peut rien.
 func _blesser(cible: Node3D) -> void:
 	var debug := get_node("/root/Debug")
 	var part := float(reglages["part_de_vie"])
 	if cible.is_in_group("joueur"):
 		debug.annoncer_attaque("météorite", "choc")
-		cible.get_node("CombatJoueur").recevoir_degats(
-				roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * part), true)
+		cible.get_node("CombatJoueur").recevoir_degats(roundi(
+				get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+				* RegleDegats.avant_armure(part, RegleDegats.rarete_de_reference("meteorite"))), true, "une météorite")
 	elif "personnage" in cible:
 		debug.annoncer_coup("météorite")
 		Explosion.blesser(cible, roundi(cible.personnage.obtenir_pv_max() * part), false)

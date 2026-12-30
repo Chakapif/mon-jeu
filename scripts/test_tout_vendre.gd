@@ -8,6 +8,7 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 const Butin := preload("res://scripts/butin.gd")
+const TestThemes := preload("res://scripts/test_themes_interface.gd")
 const FICHIER := "user://test_tout_vendre.json"
 
 var _nb := 0
@@ -224,7 +225,7 @@ func _case(grille: GridContainer, cle: String) -> Control:
 
 
 # Par Input, comme une vraie souris : le menu s'ouvre là où elle est.
-func _clic(ou: Vector2, bouton: MouseButton) -> void:
+func _clic(ou: Vector2, bouton: MouseButton, maj := false) -> void:
 	var mouvement := InputEventMouseMotion.new()
 	mouvement.position = ou
 	mouvement.global_position = ou
@@ -236,6 +237,7 @@ func _clic(ou: Vector2, bouton: MouseButton) -> void:
 		clic.position = ou
 		clic.global_position = ou
 		clic.pressed = enfonce
+		clic.shift_pressed = maj
 		Input.parse_input_event(clic)
 		await _images(2)
 
@@ -282,14 +284,16 @@ func _tester_en_jeu() -> void:
 		"clic droit : un menu, rien n'est vendu : %s" % [textes])
 	_verifier(Rect2(menu.position, Vector2(menu.size.x, menu.size.y / 2.0)).has_point(ou), "« Vendre » est sous la souris")
 	var pointeur := float(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/curseurs.json"))["taille"])
-	_verifier(menu.position.x + menu.get_theme_constant("item_start_padding") >= ou.x + pointeur, "le pointeur ne cache pas le mot")
+	# Le mot commence après le bord du cadre et le retrait : le bord compte aussi, 11 pixels en fer.
+	_verifier(menu.position.x + menu.get_theme_stylebox("panel").get_margin(SIDE_LEFT) + menu.get_theme_constant("item_start_padding")
+		>= ou.x + pointeur, "le pointeur ne cache pas le mot")
 	var ecran := root.get_visible_rect()
 	_verifier([Vector2.ZERO, ecran.size, Vector2(ecran.size.x, 0.0), Vector2(0.0, ecran.size.y), ou].all(func(souris: Vector2) -> bool:
 		return ecran.encloses(Rect2(boutique._coin_du_menu(souris), menu.size))), "aux quatre coins aussi, le menu reste dans l'écran")
 	for controle: Control in [_case(boutique.grille_sac, hache), boutique.rayon.boutons[0]]:
-		var fond := controle.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+		var fond := controle.get_theme_stylebox("panel", "TooltipPanel")
 		var ecart: Vector2 = ProjectSettings.get_setting("display/mouse_cursor/tooltip_position_offset")
-		_verifier(fond.bg_color.a == 1.0 and ecart.x + fond.content_margin_left >= pointeur, "info-bulle : fond opaque, texte à côté du pointeur")
+		_verifier(TestThemes.couleur_de(fond).a > 0.99 and ecart.x + fond.content_margin_left >= pointeur, "info-bulle : fond opaque, texte à côté du pointeur")
 	await create_timer(0.6).timeout
 	await _clic(ou, MOUSE_BUTTON_LEFT)
 	_verifier(not menu.visible and not sac.possede(hache) and boutique.message.text.begins_with("Vendu : Hache"),
@@ -362,11 +366,11 @@ func _tester_en_jeu() -> void:
 		and lignes.call().size() == notees, "une deuxième fois : bouton gris, « %s »" % boutique.bouton_tout_vendre.text)
 	# Un vrai bouton : un fond et un bord à lui, différents dans chaque état.
 	for bouton: Button in [boutique.bouton_tout_vendre, boutique.bouton_plus, boutique.bouton_fermer]:
-		var fonds := {boutique.panneau.get_theme_stylebox("panel").bg_color: true}
+		var fonds := {TestThemes.couleur_de(boutique.panneau.get_theme_stylebox("panel")): true}
 		for etat in ["normal", "hover", "pressed", "disabled"]:
-			var style := bouton.get_theme_stylebox(etat) as StyleBoxFlat
-			if style.border_width_top > 0 and style.content_margin_left >= 12.0:
-				fonds[style.bg_color] = true
+			var style := bouton.get_theme_stylebox(etat)
+			if (style is StyleBoxTexture or style.border_width_top > 0) and style.content_margin_left >= 12.0:
+				fonds[TestThemes.couleur_de(style)] = true
 		_verifier(fonds.size() == 5, "« %s » : un bord, et un fond par état" % bouton.text)
 
 	# Le pire cas : douze grandes ventes gardées.
@@ -395,6 +399,7 @@ func _tester_en_jeu() -> void:
 	hud.bouton_sac.pressed.emit()
 	await _images()
 	_verifier(cadenas.call(hud.grille_objets) == [baton], "un cadenas dans le sac")
+	await _tester_maj_clic_droit(hud, sac, baton, cadenas)
 	hud._fermer_tous_les_panneaux()
 	var coffre: CanvasLayer = scene.get_node("Essais/CoffrePersonnel").fenetre
 	var dedans: Inventaire = root.get_node("Sauvegarde").coffre
@@ -408,3 +413,20 @@ func _tester_en_jeu() -> void:
 	var fichier: String = journal._chemin_fichier
 	journal.free()
 	DirAccess.remove_absolute(fichier)
+
+
+# Dans le sac, sans marchand : Maj + clic droit enlève la protection, puis la remet.
+func _tester_maj_clic_droit(hud: CanvasLayer, sac: Inventaire, baton: String, cadenas: Callable) -> void:
+	var donnees := root.get_node("Joueur")
+	var arme: String = donnees.personnage.equipement.obtenir("arme")
+	for protege in [false, true]:
+		var annonce := "protéger de la vente" if protege else "ne plus protéger"
+		_verifier(_case(hud.grille_objets, baton).tooltip_text.contains("Maj + clic droit : " + annonce), "info-bulle : « %s »" % annonce)
+		await _clic(_case(hud.grille_objets, baton).get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, true)
+		_verifier(sac.est_protege(baton) == protege and cadenas.call(hud.grille_objets) == ([baton] if protege else []),
+			"Maj + clic droit dans le sac : %s" % ("protégé, avec le cadenas" if protege else "plus protégé"))
+	_verifier(sac.possede(baton) and donnees.personnage.equipement.obtenir("arme") == arme, "et l'objet n'a pas été équipé")
+	var lignes := FileAccess.get_file_as_string(root.get_node("Debug")._modules["log"]._chemin_fichier)
+	_verifier(lignes.contains("[butin] protégé de la vente : ") and lignes.contains("[butin] plus protégé de la vente : "), "au journal aussi")
+	await _clic(_case(hud.grille_objets, "potion_vie").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	_verifier(not sac.est_protege("potion_vie"), "un clic droit seul ne protège rien")

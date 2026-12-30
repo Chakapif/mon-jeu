@@ -1,0 +1,26 @@
+{
+	"_": "Le marqueur sous l'ennemi choisi, carte d'essai seulement (effets_heros/marqueur_cible.gd). Une couronne en relief, dans la matière de l'ennemi. Jamais de liseré braise ni or : ce sont les couleurs des attaques. Tailles en mètres, durées en secondes.",
+	"_tailles": "« rayon_m » : le milieu de la couronne sous un ennemi ordinaire ; elle s'élargit avec « rayon_corps », et reste plus petite que ses zones d'attaque. « suit_par_s » : plus grand, elle colle plus à l'ennemi. « nait_s » : le temps de sortir du sol. « clarte » : la part de sa propre couleur qu'elle garde dans le noir, de 0 à 1 ; ce n'est pas une lueur, elle doit seulement se lire la nuit. Un ennemi qui vole la porte au-dessus de la tête.",
+	"rayon_m": 0.85, "large_m": 0.6, "suit_par_s": 16.0, "nait_s": 0.35, "clarte": 0.3,
+	"_familles": "Une ligne par famille d'ennemi (« famille » dans pnjs.json) : sa matière. Sans ligne : « neutre ».",
+	"familles": {
+		"squelette": "os",
+		"elephant": "sol_tasse",
+		"infernal": "cendre",
+		"dragon": "vent",
+		"griffon": "vent",
+		"ver_geant": "sol_tasse",
+		"sorcier": "vide"
+	},
+	"_elargit": "Par famille, pour un corps plus long que large : sans cela, la couronne reste cachée sous son ventre.",
+	"elargit": {"elephant": 1.45},
+	"_matieres": "« zone » : la ligne de effets_zone.json (« matieres ») d'où viennent ses dépôts, sa lumière et ce qui vole ; le reste s'écrit par-dessus. « forme » : roche ou plume. « large » : plus grand, plus trapu. « penche » : vers l'extérieur, en radians. « leve_m » : de combien les blocs flottent. « tourne » : tours par seconde. « part_autre » : la part des blocs de l'autre couleur, plus minces. « fentes » et « pied » : la lumière dans les blocs et à leur pied, de 0 à 1. « ouvre » : la largeur des fentes du sol.",
+	"matieres": {
+		"neutre": {"zone": "pierre", "forme": "roche", "nombre": 20, "haut_m": 0.42, "large": 2.0, "penche": 0.45, "leve_m": 0.0, "tourne": 0.0, "couleur": "9a9184", "part_autre": 0.0, "autre": "9a9184", "fentes": 0.0, "pied": 0.0, "terre": "5a5044", "ouvre": 0.12},
+		"os": {"zone": "pierre", "forme": "roche", "nombre": 26, "haut_m": 0.46, "large": 1.9, "penche": 0.6, "leve_m": 0.0, "tourne": 0.0, "couleur": "8a7458", "part_autre": 0.6, "autre": "d9cfb4", "fentes": 0.0, "pied": 0.0, "terre": "6a5842", "ouvre": 0.16, "grains": {"nombre": 14, "teinte": "cfc4a6", "brille": 0.0, "monte_m": 0.35, "file_m": 0.15, "taille_m": 0.03, "etire": 2.2}},
+		"sol_tasse": {"zone": "ver", "forme": "roche", "nombre": 24, "haut_m": 0.32, "large": 3.2, "penche": 0.25, "leve_m": 0.07, "tourne": 0.0, "couleur": "a3937e", "part_autre": 0.0, "autre": "a3937e", "fentes": 0.0, "pied": 0.0, "terre": "6a5a44", "ouvre": 0.1, "grains": {"nombre": 30, "teinte": "a8926e", "brille": 0.0, "monte_m": 0.3, "file_m": 0.5, "taille_m": 0.06, "etire": 1.0}},
+		"cendre": {"zone": "pierre", "forme": "roche", "nombre": 24, "haut_m": 0.42, "large": 2.3, "penche": 0.5, "leve_m": 0.0, "tourne": 0.0, "couleur": "c2bdb6", "part_autre": 0.35, "autre": "2a2422", "fentes": 0.0, "pied": 0.0, "terre": "6b6661", "ouvre": 0.2, "grains": {"nombre": 30, "teinte": "d6d2cb", "brille": 0.0, "monte_m": 0.9, "file_m": 0.3, "taille_m": 0.035, "etire": 1.4}},
+		"vent": {"zone": "griffon", "forme": "plume", "nombre": 18, "haut_m": 0.34, "large": 1.0, "penche": 1.2, "leve_m": 0.18, "tourne": 0.22, "couleur": "e4e2da", "part_autre": 0.4, "autre": "6d6a5e", "fentes": 0.0, "pied": 0.0, "terre": "59584f", "ouvre": 0.0, "grains": {"nombre": 26, "file_m": 0.3, "monte_m": 0.7}},
+		"vide": {"zone": "sorcier", "forme": "roche", "nombre": 24, "haut_m": 0.46, "large": 1.8, "penche": 0.35, "leve_m": 0.1, "tourne": 0.03, "couleur": "1b1822", "part_autre": 0.0, "autre": "1b1822", "fentes": 0.55, "pied": 1.0, "terre": "0a0812", "ouvre": 0.22, "grains": {"nombre": 26, "monte_m": 0.9}}
+	}
+}

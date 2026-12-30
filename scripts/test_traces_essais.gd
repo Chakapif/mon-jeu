@@ -9,13 +9,15 @@ extends "res://scripts/test_fichier_de_partie.gd"
 ## PR n'a pas à toucher ce test.
 
 const Emergence := preload("res://scripts/emergence.gd")
+const Enchantements := preload("res://scripts/enchantements.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
-const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "deplacements_fins", "dome_magique",
-	"heros_rodeur", "mana", "obstacles_visibles", "porte_chateau", "squelette_perche", "vitesses"]
+const SANS_TRACE := ["animations_vivantes", "armes_heros", "barre_au_centre", "boutons_cadres", "cascades", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "ennemis_debout",
+	"etoiles_rondes", "gestes_boss", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
+	"porte_chateau", "reflets_du_ciel", "signes_realistes", "squelette_perche", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx
 var _prouvees := {}
@@ -259,6 +261,12 @@ func _tester_tours() -> void:
 			and lignes[1].begins_with("[tour] arrivé en haut : %s, " % cas[0]) and lignes[1].ends_with(" s après l'entrée")
 			and lignes[2] == "[tour] sorti : " + cas[0], "%s : %s" % [cas[0], lignes])
 		_prouver(["donjon_ouvert" if cas[0] == "donjon" else "tour_ouverte"])
+	_recues.clear()
+	var entre := _faire_venir("squelette_bretteur", "")
+	entre.global_position = chateau.get_node("Donjon").global_transform * Vector3(0, 1.1, 0)
+	await _images(40)
+	_prouver(["ennemis_dans_les_tours"])
+	entre.free()
 
 
 func _tester_fenetres() -> void:
@@ -278,6 +286,8 @@ func _tester_fenetres() -> void:
 	for pnj: Node3D in get_nodes_in_group("pnj_amicaux"):
 		var fiche := Catalogue.obtenir_pnj(pnj.id_pnj)
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
+		if fiche["enchanteur"]:
+			genre = "enchantements"
 		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
@@ -289,6 +299,15 @@ func _tester_fenetres() -> void:
 			+ (["maitre_d_armes"] if fiche["maitre_d_armes"] else []))
 		dialogue.fermer()
 		current_scene.get_node("Boutique").fermer()
+	_recues.clear()
+	var arme: String = _joueur.personnage.equipement.obtenir("arme")
+	_joueur.personnage.equipement.equiper_objet("arme", "epee:commun:3")
+	_sac.ajouter("epee:commun:2")
+	_sac.gagner_pieces(1000000)
+	var refus: String = Enchantements.enchanter(_joueur, "arme", "givre", "epee:commun:2")
+	_verifier(refus == "", "une épée enchantée %s" % refus)
+	_prouver(["enchantements"])
+	_joueur.personnage.equipement.equiper_objet("arme", arme)
 	_recues.clear()
 	var coffre: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
 	coffre.ouvrir()
@@ -349,6 +368,24 @@ func _tester_longue_vue() -> void:
 	_joueur.desequiper("arme")
 
 
+# Les lignes de la vague [param numero], sans celle qui dit de quoi une vague solide est
+# faite : celle-là est vérifiée ici, une seule, et le compte y est.
+func _lignes_de_la_vague(numero: int, nombre: int) -> Array:
+	var lignes := _lignes("[vagues] ")
+	if not Catalogue.systeme_actif("vagues_solides"):
+		return lignes
+	var debut := "[vagues] vague %d solide : " % numero
+	var solides := lignes.filter(func(ligne: String) -> bool: return ligne.begins_with(debut))
+	var total := 0
+	var connus := true
+	for ligne: String in solides:
+		for sorte: String in ligne.trim_prefix(debut).split(", "):
+			total += int(sorte.get_slice(" ", 0))
+			connus = connus and not Catalogue.obtenir_pnj(sorte.get_slice(" ", 1)).is_empty()
+	_verifier(solides.size() == 1 and total == nombre and connus, "vague solide, ses %d ennemis nommés : %s" % [nombre, solides])
+	return lignes.filter(func(ligne: String) -> bool: return not ligne.begins_with(debut))
+
+
 # Abandonnée au milieu, puis gagnée.
 func _tester_vagues() -> void:
 	print("\n-- Vagues --")
@@ -359,12 +396,12 @@ func _tester_vagues() -> void:
 	var nombre: int = vagues._nombre
 	await _images(60)
 	vagues.commande(PackedStringArray(["stop"]))
-	var lignes := _lignes("[vagues] ")
+	var lignes := _lignes_de_la_vague(2, nombre)
 	_verifier(lignes.size() == 3 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 : \\+\\d+ % d'expérience et de butin$").search(lignes[1]) != null
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 abandonnée après \\d+ s : reste %d ennemis sur %d$" % [
 			nombre, nombre]).search(lignes[2]) != null, "lancée, ce qu'elle rapporte en plus, puis abandonnée : %s" % [lignes])
-	_prouver(["vagues", "recompenses_des_vagues"])
+	_prouver(["vagues", "recompenses_des_vagues"] + (["vagues_solides"] if Catalogue.systeme_actif("vagues_solides") else []))
 	_recues.clear()
 	vagues.lancer(1)
 	await _attendre_que(func() -> bool:
@@ -372,7 +409,7 @@ func _tester_vagues() -> void:
 			ennemi.subir_degats(1000000)
 		return not _lignes("[vagues] vague 1 finie").is_empty(), 60.0)
 	vagues.arreter()
-	lignes = _lignes("[vagues] ")
+	lignes = _lignes_de_la_vague(1, vagues._nombre)
 	_verifier(lignes.size() == 2 and RegEx.create_from_string("^\\[vagues\\] vague 1 finie en \\d+ s : \\d+ ennemis$").search(
 		lignes[1]) != null, "gagnée, puis arrêtée avant la suivante : %s" % [lignes])
 
@@ -638,7 +675,7 @@ func _tester_quetes_et_terminal() -> void:
 	dialogue._rendre("" if au_choix.is_empty() else au_choix[0])
 	dialogue.fermer()
 	_verifier(is_instance_valid(_debug._terminal), "le terminal est là")
-	_debug._terminal.envoyer("/degats")
+	_debug._terminal.envoyer("/degats_tableau")
 	_prouver(["mille_pv", "deplacer_sorts", "suivi_quetes", "recompense_maelle", "regle_degats", "terminal"])
 
 
