@@ -2291,7 +2291,7 @@ Au bout d'une allée de pierres et de feux, un géant mort est assis dans la nei
 
 Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.
 
-- **Où** : Sous la grande butte aux pierres debout, après le camp des morts.
+- **Où** : Sous la grande butte aux pierres debout, après le champ des morts.
 - **Comment l'essayer** : Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance. Posée sur un tombeau, le roi l'écrase et son arme y reste prise 3,2 s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.
 

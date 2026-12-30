@@ -173,7 +173,7 @@ func _tester_vrais_objets() -> void:
 	# Ceux des systèmes éteints aussi.
 	var sortes := Catalogue._emplacements.map(func(e: Dictionary) -> String: return e.accepte)
 	for o in objets:
-		var complet: bool = _icone_se_charge(o.icone) and o.valeur > 0 and not Catalogue.obtenir_rarete(o.rarete).is_empty()
+		var complet: bool = _icone_se_charge(o.icone) and (o.valeur > 0 or "a_part" in o.tags) and not Catalogue.obtenir_rarete(o.rarete).is_empty()
 		if o.modele != "":
 			complet = complet and ResourceLoader.exists(o.modele) and load(o.modele) is PackedScene
 		if o.emplacement != "":

@@ -8,10 +8,7 @@
 	"sans_bouton": "Elle s'ouvre depuis l'accueil, avec sa propre sauvegarde.",
 	"comment": "Échap, « Changer de carte », puis « Découverte guidée ». Suivre l'objectif. F1 cache les fenêtres, F2 ouvre la liste des chapitres.",
 	"trace": "\\[decouverte\\] étape .* : fait",
-	"reglages": [
-		{"nom": "Morts dans un chapitre avant de proposer un coup de main", "fichier": "scripts/bdd/data/decouverte.json", "cle": "morts_avant_aide"},
-		{"nom": "Coup de main : part de chaque coup qui passe encore", "fichier": "scripts/bdd/data/decouverte.json", "cle": "coup_de_main.part_des_coups"}
-	],
+	"reglages": [],
 	"etat": "jouable",
 	"issue": 1029,
 	"passer_au_jeu": "Ajouter \"jeu\" à \"decouverte_guidee\" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et changer CARTE dans scripts/partie_decouverte.gd. Ses commandes sont celles de la carte d'essai.",

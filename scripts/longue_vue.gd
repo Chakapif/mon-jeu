@@ -218,7 +218,7 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 			_message("Tu n'as pas de longue-vue")
 
 
-# Un coup reçu : celle du marchand se range (« un_coup_la_range », longue_vue.json). Pas quand sa
+# Un coup reçu n'en range aucune (« un_coup_la_range », longue_vue.json). Pas compté quand sa
 # vie au plus baisse avec sa tenue.
 func _sur_pv_change(pv: int, pv_max: int) -> void:
 	var un_coup := pv < _pv and (pv_max == _pv_max or pv < pv_max)

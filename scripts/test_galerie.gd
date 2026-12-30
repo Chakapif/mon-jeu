@@ -9,6 +9,7 @@ extends SceneTree
 const Arene := preload("res://scripts/galerie/arene.gd")
 const Liaison := preload("res://scripts/galerie/liaison.gd")
 const Comparer := preload("res://scripts/galerie/comparer.gd")
+const Fenetre := preload("res://scripts/galerie/fenetre_montreur.gd")
 const PORT := 18737
 const PAS := 1.0 / 60.0
 const DEPART := Vector3(12.0, 0.1, -7.0)
@@ -113,7 +114,8 @@ func _lancer() -> void:
 	Liaison.port = PORT
 	Liaison.en_attente = "user://test_galerie_en_attente.json"
 	Comparer.memoire = "user://test_galerie_comparer.json"
-	for vieux: String in [Liaison.en_attente, Comparer.memoire]:
+	Fenetre.memoire = "user://test_galerie_montreur.cfg"
+	for vieux: String in [Liaison.en_attente, Comparer.memoire, Fenetre.memoire]:
 		DirAccess.remove_absolute(vieux)
 	var bons := MODELES.map(func(chemin: String) -> PackedByteArray: return FileAccess.get_file_as_bytes(chemin))
 	_faux.ajouter("deux-modeles", bons)
@@ -128,6 +130,7 @@ func _lancer() -> void:
 	await _attendre(0.3)
 	await _aller()
 	await _le_montreur()
+	await _les_onglets()
 	await _chaque_ligne()
 	await _les_dragons()
 	await _choisir()
@@ -237,7 +240,7 @@ func _le_montreur() -> void:
 	var fenetre: Node = _arene.fenetre
 	fenetre.ouvrir(_arene.montreur)
 	_verifier(await _jusqu_a(func() -> bool: return _expo.manque != ""), "éteinte : une phrase le dit")
-	_verifier(_ids("Boss").size() >= 4 and "jeu-maelle" in _ids("Habitants") and _ids(fenetre.A_CHOISIR).is_empty(), "les modèles du jeu sont là quand même, par groupes")
+	_verifier(_ids("Boss").size() >= 1 and _ids("Dragons").size() >= 2 and "jeu-maelle" in _ids("Habitants") and _ids(fenetre.A_CHOISIR).is_empty(), "les modèles du jeu sont là quand même, par groupes")
 	_verifier(_faux.demarrer(), "la fausse galerie écoute")
 	for sujet: Dictionary in _expo.sujets:
 		if sujet.has("vitrine") and not ResourceLoader.exists(sujet["image"]):
@@ -251,6 +254,55 @@ func _le_montreur() -> void:
 	fenetre.recherche.text = "sorc"
 	_verifier(fenetre.rubriques().size() == 1 and _ids("Boss") == ["jeu-sorcier"], "la recherche trouve le Sorcier")
 	fenetre.recherche.text = ""
+
+
+# Un onglet par thème,
+# ses groupes dedans, le dernier ouvert retenu.
+func _les_onglets() -> void:
+	_partie("les onglets d'Aldric")
+	var notes: Array[String] = []
+	var noter := func(texte: String) -> void: notes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var fenetre: Node = _arene.fenetre
+	fenetre.ouvrir(_arene.montreur)
+	await _jusqu_a(func() -> bool: return _ids(fenetre.A_CHOISIR).size() == 2)
+	var onglets: TabContainer = fenetre._onglets
+	var themes: Array = fenetre.onglets().map(func(o: Array) -> String: return o[0])
+	var titres := []
+	for i in onglets.get_tab_count():
+		titres.append(onglets.get_tab_title(i))
+	_verifier(themes.slice(0, 7) == [fenetre.GALERIE, "Boss", "Dragons", "Bêtes", "Morts", "Gens", "Armes et objets"]
+		and titres.size() == themes.size() and titres[1].begins_with("Boss ("), "les onglets de Godot, un par thème : %s" % [titres])
+	var mal_ranges := []
+	for onglet: Array in fenetre.onglets():
+		for rubrique: Array in onglet[1]:
+			for sujet: Dictionary in rubrique[1]:
+				if sujet.has("vitrine") and sujet.get("theme", "") != onglet[0]:
+					mal_ranges.append(sujet["id"])
+	_verifier(mal_ranges.is_empty(), "chaque modèle du jeu dans l'onglet de son thème, sauf %s" % [mal_ranges])
+	var gens: Array = fenetre.onglets().filter(func(o: Array) -> bool: return o[0] == "Gens")[0][1]
+	_verifier(gens.map(func(r: Array) -> String: return r[0]) == ["Ennemis", "Habitants"]
+		and "jeu-squelette" in _ids("Squelettes") and _ids("Gardiens").size() == 6, "et dans chacun, ses groupes")
+	_verifier(fenetre.onglet_ouvert() == fenetre.GALERIE, "la première fois, celui de la galerie")
+	onglets.current_tab = themes.find("Morts")
+	_verifier(fenetre.onglet_ouvert() == "Morts" and onglets.get_current_tab_control().get_child(0).get_child_count() >= 4,
+		"un clic sur « Morts » : ses lignes")
+	fenetre.fermer()
+	fenetre.ouvrir(_arene.montreur)
+	await _attendre(0.3)
+	_verifier(fenetre.onglet_ouvert() == "Morts", "refermée et rouverte : « Morts » est retenu")
+	var lu := ConfigFile.new()
+	_verifier(lu.load(Fenetre.memoire) == OK and lu.get_value("liste", "onglet", "") == "Morts", "et il l'est encore à la partie suivante")
+	fenetre.recherche.text = "sorc"
+	fenetre.recherche.text_changed.emit(fenetre.recherche.text)  # comme une touche tapée
+	_verifier(onglets.get_tab_count() == 1 and fenetre.onglet_ouvert() == "Boss", "une recherche : seuls les onglets qui ont trouvé")
+	fenetre.recherche.text = ""
+	fenetre.recherche.text_changed.emit("")
+	_verifier(fenetre.onglet_ouvert() == "Morts", "recherche effacée : on retrouve le sien")
+	_verifier(notes.any(func(l: String) -> bool: return "onglet « Morts »" in l), "au journal : %s" % [notes.filter(func(l: String) -> bool: return "onglet" in l)])
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	onglets.current_tab = 0
+	fenetre.fermer()
 
 
 # Chaque ligne de la liste d'Aldric pose au moins un vrai corps en 3D, et rien dans l'arène

@@ -153,20 +153,23 @@ func relire() -> void:
 # chaque modèle de montrer.json.
 func _du_jeu() -> Array:
 	var faits: Array = reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
-		return _vitrine(vitrine["id"], vitrine["titre"], vitrine["groupe"], vitrine["montrer"]))
+		return _vitrine(vitrine["id"], vitrine["titre"], vitrine.get("theme", ""), vitrine["groupe"], vitrine["montrer"]))
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
+		if fiche.get("cache", false):  # pas encore prêt à être montré ; /montrer le pose quand même
+			continue
 		var nom: String = fiche["nom"]
-		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche["groupe"], [fiche["id"]]))
+		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche.get("theme", ""),
+			fiche["groupe"], [fiche["id"]]))
 	return faits
 
 
-func _vitrine(id: String, titre: String, groupe: String, ids: Array) -> Dictionary:
+func _vitrine(id: String, titre: String, theme: String, groupe: String, ids: Array) -> Dictionary:
 	var candidats := []
 	for i in ids.size():
 		candidats.append({"numero": str(i + 1), "nom": Montrer.trouver(ids[i])["nom"], "jeu": ids[i],
 			"explication": "Il est déjà dans le jeu.", "fiche": [], "auteur": "", "licence": "",
 			"reponse": null, "commentaire": ""})
-	return {"id": id, "titre": titre, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
+	return {"id": id, "titre": titre, "theme": theme, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
 		"image": VIGNETTES % Montrer.trouver(ids[0]).get("vignette", ids[0]), "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
 		"candidats": candidats}
 
