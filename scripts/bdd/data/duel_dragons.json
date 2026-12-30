@@ -2,13 +2,13 @@
 	"_lisez_moi": "Le combat de Cethiel et Vorndrak ensemble (système « duel_dragons », carte d'essai seulement). Vorndrak réduit la place, Cethiel tue. Secondes, mètres, degrés ; une « part » est une part de 1. Ce qui est sous « cethiel », « vorndrak », « vol » et « meteorites » remplace, pendant ce combat, les valeurs de pnjs.json, dragon_attaques.json, dragon_combat.json et boss_meteores.json. Réglages provisoires : issue 131.",
 
 	"_vie_part": "Multiplie la vie de Cethiel calculée par vie_selon_niveau.json : sa roche arrête une partie des coups. Réglé pour que le pilote, à l'épée, la fasse tomber en « duree_s ». « arc_max » : à l'arc, au plus tant de fois cette durée.",
-	"vie_part": 4.2,
+	"vie_part": 3.86,
 	"duree_s": 300.0,
 	"arc_max": 1.25,
 
-	"_moments": "Les cinq moments de son seul combat, dans l'ordre (moments_dragons.gd). Chacun va jusqu'à « jusqu_a », part de sa vie. « attaques » : les siennes, seule. « ensemble » : les coups à deux permis, tirés au hasard selon la distance et la place. « pique » : Vorndrak plonge-t-il ? « ouvre » : ce qui ouvre sa roche, donc ce que le joueur doit provoquer. « ouvre_fois » multiplie la durée des ouvertures. « roche » : part des coups qui passe roche fermée. « traverse » : ses charges vont jusqu'au feu derrière le joueur. « runes_s » : elle allume elle-même une rune toutes les tant de secondes. « percee_apres » : attaques au contact avant qu'elle parte en perçant (voir « choix »). « passage_s » : elle se dresse et rugit en y entrant, pendant que Vorndrak ferme déjà.",
+	"_moments": "Les moments de son seul combat, dans l'ordre (moments_dragons.gd). Chacun va jusqu'à « jusqu_a », part de sa vie. « attaques » : les siennes, seule. « ensemble » : les coups à deux permis, tirés au hasard selon la distance et la place. « pique » : Vorndrak plonge-t-il ? « ouvre » : ce qui ouvre sa roche, donc ce que le joueur doit provoquer. « ouvre_fois » multiplie la durée des ouvertures. « roche » : part des coups qui passe roche fermée. « traverse » : ses charges vont jusqu'au feu derrière le joueur. « runes_s » : elle allume elle-même une rune toutes les tant de secondes. « percee_apres » : attaques au contact avant qu'elle parte en perçant (voir « choix »). « passage_s » : elle se dresse et rugit en y entrant, pendant que Vorndrak ferme déjà.",
 	"moments": [
-		{ "nom": "le terrain", "jusqu_a": 0.87, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1,
+		{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1,
 			"attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"],
 			"ensemble": ["mur et charge", "mur et souffle"],
 			"ouvre": ["charge dans un mur", "charge dans le feu"] },
@@ -20,7 +20,11 @@
 			"attaques": ["météorites", "souffle long", "percée", "coup de pied"],
 			"ensemble": ["météorites et mur", "mur et souffle"],
 			"ouvre": ["runes renvoyées"] },
-		{ "nom": "la dispute", "jusqu_a": 0.11, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1,
+		{ "nom": "la couvée", "systeme": "dragonnets", "couvee": true, "jusqu_a": 0.32, "pique": false, "roche": 0.25, "ouvre_fois": 1.0, "percee_apres": 2,
+			"attaques": ["charge", "souffle", "coup de pied"],
+			"ensemble": ["mur et souffle"],
+			"ouvre": ["runes volées"] },
+		{ "nom": "la dispute", "jusqu_a": 0.1, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1,
 			"attaques": ["charge", "souffle", "souffle long", "coup de pied", "percée"],
 			"ensemble": ["piqué puis Cethiel", "souffle et piqué", "mur et charge"],
 			"ouvre": ["dispute"] },
@@ -31,9 +35,9 @@
 	],
 	"passage_s": 1.4,
 	"_fentes_part": "Hauteur de chaque fente de braise dans son dos, de la queue vers la tête, en part de sa hauteur (« hauteur », pnjs.json). À revoir si elle change de corps : plus bas que sa peau, on ne les voit pas.",
-	"fentes_part": [0.87, 0.93, 0.96, 0.97],
+	"fentes_part": [0.87, 0.9, 0.93, 0.96, 0.97],
 
-	"_duel_en_vol": "Cethiel morte, Vorndrak seul, en vol, jusqu'à sa mort (vol_vorndrak.gd). « duree_s » : ce que dure un vol. « hauteur_saut_m » : le bond du tremplin au bord du lac. « hauteur_min_m » : il ne se bat jamais plus près du sol, il doit mourir en l'air. « en_vol_fois » : ce que vaut un coup du joueur quand il vole lui aussi ; du sol, un coup compte une fois. « vie_part » multiplie sa vie, pour viser « viser_s » au pilote, un coup ultime par vol.",
+	"_duel_en_vol": "Cethiel morte, Vorndrak seul, en vol, jusqu'à sa mort (vol_vorndrak.gd). « duree_s » : le temps pour rejoindre Vorndrak ; une fois face à lui, le vol n'a plus de fin. Le temps ne se remet à compter que s'il ne vient plus depuis « lache_apres_s ». « fureur » : toutes les « palier_s » d'un même vol, « paliers » fois au plus, son rythme se resserre de « presse » ; ses coups et ses annonces ne changent pas. « hauteur_saut_m » : le bond du tremplin au bord du lac. « hauteur_min_m » : il ne se bat jamais plus près du sol, il doit mourir en l'air. « en_vol_fois » : ce que vaut un coup du joueur quand il vole lui aussi ; du sol, un coup compte une fois. « vie_part » multiplie sa vie, pour viser « viser_s » au pilote, un coup ultime par vol.",
 	"_duel_en_vol_2": "Ses attaques. « rythme_s » : d'une annonce à la suivante, au hasard entre les deux. « vide_max_s » : jamais plus longtemps sans rien. « apres_s » : au moins ce répit après une attaque. « pres_m » : au-delà, il ne fait que charger ou cracher. CHARGE : il recule de « recule_m » à « angle_deg » près, annonce « annonce_s », file à « vitesse_m_s » jusqu'à « depasse_m » derrière le joueur, touche à moins de « rayon_m ». COUP DE QUEUE : annonce « queue_annonce_s », balaie « queue_s », à moins de « queue_m » de son corps, sur « queue_deg » degrés de chaque côté, à « queue_haut_m » près en hauteur. SALVE : il recule et crache « salve » boules à « entre_boules_s », qui visent où le joueur va, « avance_max_m » au plus.",
 	"_duel_en_vol_3": "Sous « blesse_part » de sa vie, il brûle, vole « blesse_bas_m » plus bas et enchaîne, une fois sur 1 / « enchaine », deux attaques à « enchaine_s ». AU LAC : à « envol_part » de sa vie il s'arrache du sol. « plancher_part » : les coups de Cethiel ne le font pas descendre plus bas. « apres_sa_mort_s » : ce qui reste de vol, au plus, quand il est mort.",
 	"duel_en_vol": {
@@ -45,7 +49,8 @@
 		"queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2,
 		"salve": 3, "entre_boules_s": 0.3, "avance_max_m": 14.0,
 		"blesse_part": 0.4, "blesse_bas_m": 2.5, "enchaine": 0.5, "enchaine_s": 0.7,
-		"envol_part": 0.05, "apres_sa_mort_s": 4.0
+		"envol_part": 0.05, "lache_apres_s": 6.0,
+		"fureur": { "palier_s": 25.0, "paliers": 5, "presse": 0.08 }, "apres_sa_mort_s": 4.0
 	},
 
 	"_retrait": "Si Vorndrak tombe à « envol_part » de sa vie avant la mort de Cethiel : il se retire à « loin_m », « haut_m » plus haut, à « vitesse_m_s ». Il plane là où rien ne le cache, et change de coin s'il reste masqué « cache_max_s ». Les coups déjà partis comptent encore « encore_touchable_s ». Cethiel, seule, s'énerve aussitôt et se bat comme au dernier moment.",
@@ -167,7 +172,9 @@
 		"morsure": { "degats_part": 0.15, "annonce_s": 0.9, "intervalle_s": 4.0 },
 		"crachat": { "degats_part": 0.15, "intervalle_s": 4.0 }
 	},
-	"_dragonnets": "Système « dragonnets », ÉTEINT : à l'essai (F1). Les « par_salve » dernières météorites d'une salve en laissent un chacune, « vivants_max » à la fois. « vie_s » : secondes qu'un joueur moyen met à en abattre un. « degats_part » : part de la vie du joueur par morsure, celle de regle_degats.json pour une morsure toutes les 1,6 s.",
-	"dragonnets": { "par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.016, "echelle": 0.9, "hauteur_m": 0.4 },
+	"_dragonnets": "Système « dragonnets » : le moment « la couvée » (duel_dragons/couvee.gd, dragonnet.gd). Deux petits de Cethiel. « vie_s » : secondes qu'un joueur moyen met à abattre chacun. GARDIEN : à « devant_m » du corps de sa mère, entre elle et le héros ; lui vivant, sa roche reste fermée. Toutes les « repos_s », si le héros est à moins de « fond_a_m », un rond de braise de « rayon_m » ; il monte à « monte_m », à « recule_m » du rond, « de_cote_deg » à côté de sa mère, et y tombe au bout de « annonce_s » : « morsure_part » de la vie. « bord » : la lumière qui le détache de sa mère. VOLEUR : il tourne autour du héros à « tourne_m » ; toutes les « vole_tous_les_s », il prend une rune à sa mère en « prend_s » ; à « runes_max », il les jette toutes : la salve dorée part ; « runes_haut_m », « runes_loin_m », « runes_taille » : où elles tournent sur lui. Abattu à moins de « eclate_a_m » d'elle, gardien tombé, chaque rune portée lui coûte « blesse_part_par_rune » de sa vie et ouvre sa roche « ouvre_s_par_rune » secondes. « fauche_part » : ce que la charge de leur mère leur enlève.",
+	"dragonnets": { "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echelle": 1.6, "teinte": [1.3, 1.25, 1.8], "hauteur_m": 1.4, "vitesse_m_s": 11.0,
+		"bord": 0.4, "devant_m": 5.0, "fond_a_m": 12.0, "annonce_s": 1.5, "rayon_m": 2.6, "monte_m": 3.7, "recule_m": 7.0, "de_cote_deg": 42.0, "monte_m_s": 14.0, "fond_m_s": 24.0, "morsure_part": 0.15, "repos_s": 5.0,
+		"tourne_m": 4.0, "tourne": 0.9, "vole_tous_les_s": 6.0, "prend_s": 1.2, "runes_max": 5, "runes_haut_m": 0.9, "runes_loin_m": 0.95, "runes_taille": 0.38, "eclate_a_m": 14.0, "ouvre_s_par_rune": 3.0, "blesse_part_par_rune": 0.012, "fauche_part": 0.5 },
 	"meteorites": { "crachat": 0.2, "annonce": 2.5, "intervalle": 0.5 }
 }

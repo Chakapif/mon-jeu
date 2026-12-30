@@ -6,7 +6,8 @@ extends SceneTree
 ##   … -- seulement=combats                 une partie (voir PARTIES)
 ##   … -- seulement=combats graines=5       plus de combats
 ##   … -- seulement=archer tours_a_l_arc=3  les trois tours à l'arc
-##   … -- seulement=combats avec=dragonnets un système éteint, allumé pour voir
+##   … -- seulement=un_moment moment=4      un seul de ses moments, au pilote : court
+##   … -- seulement=combats sans=dragonnets un système allumé, éteint pour comparer
 ##
 ## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
 ## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
@@ -22,7 +23,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "immortel", "journal", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "un_moment", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -39,10 +40,12 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
+var _moment := 0        # « _partie » ne joue que celui-là ; 0 : tous
 var _guide := true      # « sans_guide » : il n'attire jamais Cethiel contre un rocher
 var _sur_lui := false   # l'archer ne vise que Vorndrak tant qu'il est là
 var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » secondes de ses coups
 var _avec := PackedStringArray()   # systèmes allumés en plus
+var _sans := PackedStringArray()    # et ceux qu'on éteint
 var _arme := "epee"
 var _ennemis := false
 var _poste: Variant = null    # pilote_dragons.gd, « poste »
@@ -72,10 +75,14 @@ func _lancer() -> void:
 			_premiere = int(argument.trim_prefix("premiere="))
 		elif argument.begins_with("tours_a_l_arc="):
 			_tours_a_l_arc = int(argument.trim_prefix("tours_a_l_arc="))
+		elif argument.begins_with("moment="):
+			_moment = int(argument.trim_prefix("moment="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
+		elif argument.begins_with("sans="):
+			_sans = argument.trim_prefix("sans=").split(",")
 		_bavard = _bavard or argument == "bavard"
 		_les_deux = _les_deux or argument == "les_deux"
 		_ultime = _ultime or argument == "ultime"
@@ -121,6 +128,8 @@ func _ouvrir() -> void:
 	Catalogue.forcer_systeme("degats_de_chute", false)
 	for systeme in _avec:
 		Catalogue.forcer_systeme(systeme, true)
+	for systeme in _sans:
+		Catalogue.forcer_systeme(systeme, false)
 	_equiper()
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
@@ -958,6 +967,61 @@ func _arret() -> void:
 		_personnage().immortel = false
 
 
+## Ses deux petits : une seule fois, au bon moment. Le gardien vivant, rien n'ouvre sa roche ;
+## le voleur abattu près d'elle, chargé, l'ouvre ; loin d'elle, non. Le moment passé, ils partent.
+func _couvee() -> void:
+	for loin: bool in [false, true]:
+		await _ouvrir()
+		_evenement.reprise_imposee = false
+		var rang: int = _duel.moments.tous().find_custom(func(m: Dictionary) -> bool: return m.get("couvee", false))
+		if not loin:
+			_verifier(rang == 3 and _duel.moments.tous().size() == 6, "la couvée est le quatrième moment, sur six")
+			Commandes.executer("/dragons 1")
+			await _images(240)
+			_retrouver()
+			_verifier(_duel.couvee.vivants().is_empty(), "au premier moment : aucun petit")
+		Commandes.executer("/dragons %d" % (rang + 1))
+		await _images(150)
+		_retrouver()
+		_heros.get_node("CombatJoueur").intouchable = true
+		for i in 240:
+			if _duel.couvee.vivants().size() == 2:
+				break
+			await physics_frame
+		var petits: Array = _duel.couvee.vivants()
+		_verifier(petits.size() == 2 and petits[0].role == 0 and petits[1].role == 1, "deux petits, un gardien et un voleur (%d)" % petits.size())
+		if petits.size() != 2:
+			continue
+		_duel.ouvrir_la_roche(5.0, "runes volées")
+		_verifier(_duel.couvee.protege() and not _duel.est_ouverte(), "le gardien vivant, sa roche reste fermée")
+		var annonces := 0
+		var portees := 0
+		for i in 60 * 16:
+			await physics_frame
+			annonces += int(not _duel.couvee.menaces().is_empty())
+			portees = maxi(portees, petits[1].portees)
+		_verifier(portees >= 1, "le voleur a pris %d rune(s)" % portees)
+		_verifier(annonces > 30, "le gardien annonce ses plongeons (%d images de braise)" % annonces)
+		_verifier(petits.all(func(p: Node3D) -> bool: return p.global_position.y > _attaques._sol(p.global_position + Vector3.UP * 4.0).y), "ils volent au-dessus du sol")
+		petits[0].subir_degats(100000000)
+		await _images(5)
+		_verifier(not _duel.couvee.protege() and not _duel.est_ouverte(), "le gardien tombé, sa roche peut s'ouvrir")
+		petits[1].portees = 3
+		petits[1].set_physics_process(false)
+		petits[1].global_position = _attaques._sol(_boss.global_position + _boss.avant() * (40.0 if loin else 9.0) + Vector3.UP * 6.0) + Vector3.UP * 1.4
+		var vie: int = _boss.personnage.obtenir_pv()
+		petits[1].subir_degats(100000000)
+		await _images(3)
+		_verifier(_duel.est_ouverte() != loin and (_boss.personnage.obtenir_pv() < vie) != loin, "le voleur tombe %s : sa roche %s" % [
+			"loin d'elle" if loin else "près d'elle, avec trois runes", "reste fermée" if loin else "s'ouvre, et elle perd de la vie"])
+		if loin:
+			continue
+		_duel.moments.rang = rang + 1
+		_duel.moments.passe.emit(rang + 1, "la dispute")
+		await _images(120)
+		_verifier(_duel.couvee.vivants().is_empty(), "le moment passé, plus aucun petit")
+
+
 ## /immortel dans le vrai combat : un héros qui ne fait rien, à chaque moment puis en vol, et
 ## chaque attaque de la fiche sur un héros à 2 points de vie. Chaque dragon seul : test_immortel.gd.
 func _immortel() -> void:
@@ -970,7 +1034,7 @@ func _immortel() -> void:
 	_personnage().pv_change.connect(suivre)
 	var dit: String = Commandes.executer("/immortel")
 	_verifier(_personnage().immortel and _duel != null, "à deux : « %s »" % dit)
-	for moment in range(1, 6):
+	for moment in range(1, _duel.moments.tous().size() + 1):
 		Commandes.executer("/dragons %d" % moment)
 		await _images(150)
 		_retrouver()
@@ -981,7 +1045,7 @@ func _immortel() -> void:
 	_heros.get_node("VolPlane").decoller(_duel.vol.reglages_du_vol(), true, "test")
 	await _encaisser(40.0, releve["arretes"])
 	_verifier(releve["morts"] == 0 and releve["arretes"].size() >= 3,
-		"aux cinq moments et en vol : aucune mort, coups arrêtés à 1 point de vie : %s" % releve["arretes"])
+		"à chaque moment et en vol : aucune mort, coups arrêtés à 1 point de vie : %s" % releve["arretes"])
 	for attaque: String in _duel.reglages["attaques"]:
 		_duel.coups.tout_oublier()
 		_personnage().definir_pv(2)
@@ -1052,7 +1116,7 @@ func _journal() -> void:
 		DirAccess.remove_absolute(fichier)
 
 
-## Vorndrak posé, à chacun des cinq moments : chaque coup du joueur lui retire de la vie. À
+## Vorndrak posé, à chaque moment : chaque coup du joueur lui retire de la vie. À
 ## « envol_part », il s'arrache du sol ; il n'y meurt jamais, et meurt en l'air.
 func _pose() -> void:
 	await _ouvrir()
@@ -1190,15 +1254,43 @@ func _vol() -> void:
 	var vol: Node = _heros.get_node("VolPlane")
 	vol.decoller(tremplin.reglages_propres, true, "test")
 	var tenu := 0.0
-	for i in 60 * 120:
+	var paliers := 0
+	for i in 60 * 90:
 		await physics_frame
 		tenu += PAS if vol.en_vol_de_combat() else 0.0
-		if not vol.actif() and i > 120:
+		paliers = maxi(paliers, _duel.vol.palier())
+	_verifier(tenu > 80.0 and vol.en_vol_de_combat() and vol.sans_fin, "le combat engagé, rien ne coupe le vol : %.0f s, il dure encore" % tenu)
+	_verifier(paliers >= 2 and _duel.vol._presse() < 0.9, "et Vorndrak s'enrage : palier %d, attentes × %.2f" % [paliers, _duel.vol._presse()])
+	# Touchable, et Vorndrak presque mort : ses coups font mal, le vol continue quand même.
+	_heros.get_node("CombatJoueur").intouchable = false
+	_personnage().restaurer_tout()
+	volant.cible.personnage.definir_pv(roundi(pv_max * 0.03))
+	var recus := []
+	var compter := func(_qui: String, attaque: String) -> void: recus.append(attaque)
+	_duel.coups.joueur_touche.connect(compter)
+	var coupe := 0
+	for i in 60 * 60:
+		await physics_frame
+		if _personnage().obtenir_pv() < _personnage().obtenir_pv_max() * 0.7:
+			_personnage().restaurer_tout()
+		coupe += int(not vol.en_vol_de_combat())
+	_duel.coups.joueur_touche.disconnect(compter)
+	volant.cible.personnage.definir_pv(pv_max)
+	_verifier(recus.size() >= 4 and coupe == 0 and vol.sans_fin, "à 3 %% de sa vie, %d coups reçus en une minute : le vol continue" % recus.size())
+	# Il touche le sol : là seulement, il se pose.
+	_heros.get_node("CombatJoueur").intouchable = true
+	_heros.global_position = _attaques._sol(Vector3(128.0, 5.0, -78.0)) + Vector3.UP * 0.3
+	_heros.velocity = Vector3.DOWN * 2.0
+	_heros.reset_physics_interpolation()
+	Input.action_press("descendre")
+	for i in 60 * 40:
+		await physics_frame
+		if not vol.actif():
 			break
-	_verifier(absf(tenu - _duel.vol.reglage("duree_s")) < 1.0, "un vol de combat dure %.0f s" % tenu)
+	Input.action_release("descendre")
 	await _images(30)
 	var second: Node3D = _duel.vol._tremplin
-	_verifier(is_instance_valid(second), "retombé sans l'avoir tué : un tremplin s'allume au bord du lac")
+	_verifier(is_instance_valid(second), "posé sans l'avoir tué : un tremplin s'allume au bord du lac")
 	_verifier(volant.cible.est_vivant() and not _boss.est_vivant(), "Vorndrak vit encore, Cethiel ne se relève pas")
 	_verifier(get_first_node_in_group("gardiens_iles").gagnees.size() == gagnees and gagnees >= 6, "les %d gardiens vaincus ne reviennent pas" % gagnees)
 	_heros.get_node("CombatJoueur").intouchable = false
@@ -1257,7 +1349,7 @@ func _fuite() -> void:
 	_verifier(du_lac.all(func(p) -> bool: return p.vivant), "aucun n'est compté comme mort")
 	_verifier(experience == [joueur.personnage.obtenir_niveau(), joueur.personnage.obtenir_experience(), joueur.inventaire.pieces], "ils ne laissent ni expérience ni argent")
 	# Le combat s'arrête : ils reviennent, mais pas sur le joueur.
-	_duel.moments.rang = 4  # au dernier moment, elle peut mourir
+	_duel.moments.rang = _duel.moments.tous().size() - 1  # au dernier moment, elle peut mourir
 	_duel._ouverte = 10.0
 	_boss.subir_degats(100000000)
 	_heros.global_position = la[0].transforme.origin + Vector3.UP * 0.2
@@ -1542,6 +1634,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		if _sur_lui:
 			volant.cible.personnage.definir_pv(roundi(volant.cible.personnage.obtenir_pv_max() * _vie_au_vol))
 		_evenement._regler_la_vie(_boss)
+		if _moment > 0:
+			_boss.personnage.definir_pv(roundi(_boss.pv_max * _duel.moments.debut(_moment - 1)))
 		_heure = 0.0
 		_releve = {"passages": [], "autres": [], "choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
 			"petits": 0, "calcul": 0.0, "calcul_max": 0.0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0, "traque": 0.0,
@@ -1556,7 +1650,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		var bas: float = 1.0
 		var retire_a := -1.0
 		var reste: float = 1.0  # la vie de Cethiel : elle se soigne à la mort du héros
-		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S * (1.5 if _sur_lui else 1.0):
+		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S * (1.5 if _sur_lui else 1.0) \
+				and (_moment == 0 or _duel.moments.rang < _moment):
 			juge.regarder(PAS)
 			if joue:
 				pilote.jouer(PAS)
@@ -1653,6 +1748,18 @@ func _compter(quoi: String, nom: String) -> void:
 		_releve[quoi][nom] = _releve[quoi].get(nom, 0) + 1
 
 
+## Un seul moment, au pilote : sa durée, et des coups toujours annoncés. « combats » les enchaîne.
+func _un_moment() -> void:
+	var voulu := _moment
+	_moment = voulu if voulu > 0 else 4
+	for graine in range(_premiere, _premiere + _graines):
+		var ligne: Dictionary = (await _partie("appliqué", graine, 0.35, 0.0))[0]
+		_verifier(_heros.get_node("StatsVitales").pv_courants > 0 and ligne["s"] >= 25.0 and ligne["s"] <= 120.0,
+			"moment %d, « %s » : %.0f s (de 25 à 120)" % [_moment, _duel.moments.tous()[_moment - 1]["nom"], ligne["s"]])
+		_verifier(ligne["injustes"] == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % ligne["injustes"])
+	_moment = voulu
+
+
 ## Un joueur appliqué, à l'épée : 5 minutes pour Cethiel, et aucun moment escamoté.
 func _combats() -> void:
 	var durees := []
@@ -1675,8 +1782,8 @@ func _combats() -> void:
 	_verifier(durees.size() == _graines and absf(moyenne - but) <= but * 0.15,
 		"gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [durees.size(), _graines,
 			moyenne, but, durees.map(func(d: float) -> int: return roundi(d)), ouvertures])
-	_verifier(not moments.is_empty() and moments.all(func(m: Array) -> bool: return m.size() == 5 and m.min() >= 25 and m.max() <= 120),
-		"les cinq moments durent chacun de 25 à 120 s : %s" % [moments])
+	_verifier(not moments.is_empty() and moments.all(func(m: Array) -> bool: return m.size() == _duel.moments.tous().size() and m.min() >= 25 and m.max() <= 120),
+		"les moments durent chacun de 25 à 120 s : %s" % [moments])
 	var part: float = traque.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / traque.size()
 	# Quitter Cethiel plus de 4 s mérite d'être visé, même à l'épée. Sur trente tours mesurés
 	# (la première limite, 5 % par tour, venait de trois) : 0,7 % du temps, 10 % dans le pire.

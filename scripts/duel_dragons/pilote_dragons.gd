@@ -155,7 +155,9 @@ func _zones() -> Array:
 		zones.append(["griffes %d" % _duel._griffes._zone.get_instance_id(), func(p: Vector3) -> bool:
 			return boss.distance_bord(p) < float(griffes.reglages["portee_m"]) + MARGE \
 					and _ecart(p) < float(griffes.reglages["angle_deg"]) / 2.0 + 8.0, _duel._griffes._annonce])
-	for porteur: Node3D in [boss, _duel.combat.cible]:
+	for menace: Array in _duel.couvee.menaces():
+		zones.append(["gardien %s" % _duel.couvee.a_abattre()._but, menace[0], menace[1]])
+	for porteur: Variant in [boss, _duel.combat.cible]:
 		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
 		if runes != null and runes.salve_en_cours() and runes.doree == null:
 			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
@@ -300,7 +302,7 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 
 
 func _se_battre() -> void:
-	var boss: Node3D = _dragonnet_au_contact()
+	var boss: Node3D = _duel.couvee.a_abattre()
 	if boss == null and frappe_les_deux and _duel.attaques.phase == _duel.attaques.Phase.AU_SOL \
 			and not _duel.est_ouverte() and _duel.combat.cible.distance_bord(_heros.global_position) < 9.0:
 		boss = _duel.combat.cible
@@ -457,14 +459,6 @@ func _s_eloigner(boss: Node3D) -> bool:
 func _quitte_le_lac(point: Vector3) -> bool:
 	var loin := Bulle.distance_a_plat(point, LAC)
 	return loin > LOIN_DU_LAC and loin > Bulle.distance_a_plat(_heros.global_position, LAC)
-
-
-# Un petit dragon qui le mord passe avant elle.
-func _dragonnet_au_contact() -> Node3D:
-	for petit: Node3D in _heros.get_tree().get_nodes_in_group("dragonnets"):
-		if petit.est_vivant() and Bulle.distance_a_plat(petit.global_position, _heros.global_position) < 4.0:
-			return petit
-	return null
 
 
 # La direction la plus proche de [param vers] qui ne mène pas dans un feu ou un mur.
