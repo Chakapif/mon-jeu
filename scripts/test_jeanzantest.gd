@@ -748,8 +748,8 @@ func _controler_les_accessoires(carte: Node) -> void:
 	_verifier(portes == {"guerrier": "ecu:rare", "elfe": "anneau_elfique:rare", "mage": "livre_magicien:rare"}, "/style les donne %s" % [portes])
 	carte.get_node("Hud")._peupler_profil()
 	await _images(2)
-	var lignes: Array = carte.get_node("Hud").liste_equipement_profil.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	_verifier(lignes.any(func(t: String) -> bool: return t.begins_with("Main gauche : Livre du magicien")), "le profil dit « Main gauche » %s" % [lignes])
+	var lignes: Array = carte.get_node("Hud").fenetre_equipement.cartes["bouclier"].find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_verifier(lignes.slice(0, 2) == ["Main gauche", "Livre du magicien"], "le profil dit « Main gauche » %s" % [lignes])
 	var jauge_vue := carte.get_node("Hud/Racine/JaugeUltime") as Control
 	var hud: Node = carte.get_node("Hud")
 	var vues := [jauge_vue.visible]
