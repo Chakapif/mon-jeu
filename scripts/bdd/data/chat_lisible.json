@@ -68,6 +68,7 @@
 		"objets_plafonner": {"famille": "personnage", "exemple": "/objets_plafonner 60", "systeme": "actions_essai"},
 		"style": {"famille": "personnage", "exemple": "/style mage", "systeme": "styles"},
 		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles", "a_la_place": "/heros niveau={mot}"},
+		"carte": {"famille": "personnage", "exemple": "/carte armure orange"},
 		"ulti": {"famille": "personnage", "exemple": "/ulti"},
 		"sorts": {"famille": "personnage", "exemple": "/sorts", "systeme": "arbre_talents"},
 		"barre": {"famille": "personnage", "exemple": "/barre meilleurs", "systeme": "arbre_talents"},
