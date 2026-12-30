@@ -10,6 +10,7 @@ extends Node
 
 const Ennemi := preload("res://scripts/ennemi.gd")
 const Galeries := preload("res://scripts/mines/lieu_galeries.gd")
+const Calques := preload("res://scripts/calques.gd")
 const HEROS_Y := -10.0
 ## Un ennemi, avant les -3 m où les vagues le jugent tombé (SOUS_LE_SOL, vagues_chateau.gd).
 const ENNEMI_Y := -1.6
@@ -47,14 +48,18 @@ func _rendre(joueur: CharacterBody3D) -> void:
 
 
 func _garder(ennemi: CharacterBody3D) -> void:
-	_poser(ennemi, _sur_le_pont(ennemi.global_position, Galeries.PONT_LARGE / 2.0 - 1.5))
+	_poser(ennemi, _sur_le_pont(ennemi.global_position, Galeries.CHEMIN_DU_PONT / 2.0 - 1.0))
 	get_node("/root/Debug").annoncer_coup("chute")
 	ennemi.subir_degats(ennemi.personnage.obtenir_pv())
 
 
+# Le pont est bombé : sa hauteur se cherche par le haut.
 func _sur_le_pont(ou: Vector3, loin: float) -> Vector3:
 	var vide := Galeries.LIEU_VIDE
-	return Vector3(clampf(ou.x, -loin, loin), 0.1, clampf(ou.z, vide.position.y + 1.0, vide.end.y - 1.0))
+	var ici := Vector3(clampf(ou.x, -loin, loin), 0.0, clampf(ou.z, vide.position.y + 1.0, vide.end.y - 1.0))
+	var touche := get_viewport().world_3d.direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 4.0, ici + Vector3.DOWN, Calques.DECOR))
+	return (ici if touche.is_empty() else touche["position"]) + Vector3.UP * 0.1
 
 
 func _poser(corps: CharacterBody3D, ou: Vector3) -> void:
