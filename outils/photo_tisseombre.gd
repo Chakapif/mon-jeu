@@ -85,7 +85,7 @@ func _lancer() -> void:
 	var zone: Node3D = load("res://scenes/effets_zone/vide.tscn").instantiate()
 	zone.relief = zone.relief_du_monde(_scene)
 	_scene.add_child(zone)
-	var ou := _joueur.global_position + _joueur.devant() * 7.0 + _joueur.devant().cross(Vector3.UP) * 6.5
+	var ou: Vector3 = _joueur.global_position + _joueur.devant() * 7.0 + _joueur.devant().cross(Vector3.UP) * 6.5
 	var forme: Array = EffetZone.rond(ZONE_M)
 	zone.annoncer(Transform3D(Basis.IDENTITY, ou), forme[0], forme[1], ou)
 	for i in 50:
@@ -126,7 +126,7 @@ func _les_robes() -> void:
 			signes._robe.choisir(modeles[nom])
 		for angle: String in angles:
 			await _attendre(0.5)
-			var vers := _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
+			var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
 			camera.look_at_from_position(_joueur.global_position + vers * 3.4 + Vector3.UP * 1.5,
 				_joueur.global_position + Vector3.UP * 0.95)
 			camera.current = true
@@ -139,7 +139,7 @@ func _les_robes() -> void:
 		Input.action_press("avancer")
 		await _attendre(0.6)
 		_t._temps = 25.0
-		var suivi := _joueur.devant().rotated(Vector3.UP, deg_to_rad(150.0))
+		var suivi: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(150.0))
 		camera.look_at_from_position(_joueur.global_position + suivi * 3.8 + Vector3.UP * 1.6,
 			_joueur.global_position + Vector3.UP * 0.95)
 		await _prendre("robe-%s-forme" % nom)
