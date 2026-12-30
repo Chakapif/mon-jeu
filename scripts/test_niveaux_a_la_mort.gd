@@ -1,7 +1,7 @@
 extends SceneTree
 ## Tests headless : la mort qui coûte les niveaux et l'équipement, sans recharger
 ## la carte (deux interrupteurs éteints partout, à allumer dans F1).
-##   godot --headless --path . --script res://scripts/test_niveaux_a_la_mort.gd
+##   godot --headless --fixed-fps 60 --path . --script res://scripts/test_niveaux_a_la_mort.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 
