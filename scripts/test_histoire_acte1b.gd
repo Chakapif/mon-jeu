@@ -169,7 +169,7 @@ func _tester_le_phare() -> void:
 	_verifier(not phare.foyer.clic_droit(), "le feu ne s'allume pas d'en bas")
 	_verifier(await _monter_la_rampe(phare), "la rampe se monte à pied, du sable jusqu'au foyer, sans tomber ni buter")
 	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
-	await _images(10)
+	_verifier(await _attendre(func() -> bool: return phare.foyer.permis and phare.foyer.a_portee(), 2.0), "le foyer est à portée, là où il est arrivé")
 	_verifier(phare.foyer.clic_droit(), "on allume")
 	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
 	var tourne: float = phare.get_node("Feu/Faisceau").rotation.y
