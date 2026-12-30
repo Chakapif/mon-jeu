@@ -128,6 +128,7 @@ func _lancer() -> void:
 	await _attendre(0.3)
 	await _aller()
 	await _le_montreur()
+	await _chaque_ligne()
 	await _les_dragons()
 	await _choisir()
 	await _une_porte()
@@ -250,6 +251,48 @@ func _le_montreur() -> void:
 	fenetre.recherche.text = "sorc"
 	_verifier(fenetre.rubriques().size() == 1 and _ids("Boss") == ["jeu-sorcier"], "la recherche trouve le Sorcier")
 	fenetre.recherche.text = ""
+
+
+# Chaque ligne de la liste d'Aldric pose au moins un vrai corps en 3D, et rien dans l'arène
+# n'est une image collée sur un panneau.
+func _chaque_ligne() -> void:
+	_partie("chaque ligne de la liste")
+	var sans_corps := []
+	var images := []
+	var lignes := 0
+	for rubrique: Array in _arene.fenetre.rubriques():
+		for sujet: Dictionary in rubrique[1]:
+			lignes += 1
+			_expo.montrer_sujet(sujet["id"])
+			if not await _jusqu_a(_pose.bind(sujet["id"]), 60.0) or not _expo.etals.any(func(e: Node3D) -> bool:
+					return e.rempli() and not e.find_children("*", "MeshInstance3D", true, false).is_empty()):
+				sans_corps.append(sujet["id"])
+			images.append_array(_images_posees())
+	_verifier(lignes > 40 and sans_corps.is_empty(), "%d lignes, chacune pose un vrai corps en 3D, sauf %s" % [lignes, sans_corps])
+	_verifier(images.is_empty(), "aucune image posée dans le décor de l'arène : %s" % [images])
+	_expo.vider()
+
+
+# Ce qui, dans l'arène, montre une image à plat : un sprite, un décalque ou un panneau qui
+# porte une image (une capture, un fichier). Une lueur calculée (un dégradé) n'en est pas une.
+func _images_posees() -> Array:
+	var trouvees := []
+	for noeud: Node in _arene.find_children("*", "", true, false):
+		var images: Array = []
+		if noeud is Sprite3D:
+			images = [noeud.texture]
+		elif noeud is Decal:
+			images = [noeud.texture_albedo]
+		elif noeud is MeshInstance3D and (noeud.mesh is QuadMesh or noeud.mesh is PlaneMesh):
+			images = [noeud.material_override, noeud.mesh.surface_get_material(0)].map(func(m: Variant) -> Variant:
+				return m.albedo_texture if m is BaseMaterial3D else null)
+		if images.any(_est_une_image):
+			trouvees.append(str(_arene.get_path_to(noeud)))
+	return trouvees
+
+
+static func _est_une_image(texture: Variant) -> bool:
+	return texture is ImageTexture or texture is Texture2D and texture.resource_path.get_extension() in ["jpg", "jpeg", "png", "webp"]
 
 
 func _les_dragons() -> void:
