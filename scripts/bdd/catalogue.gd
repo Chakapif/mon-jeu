@@ -983,6 +983,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Ses armes sont sculptées avec lui : on ne les accroche pas une seconde fois,
 		# mais "equipement" dit toujours ce qu'il peut laisser (butin.gd).
 		"armes_dans_le_modele": bool(p.get("armes_dans_le_modele", false)),
+		# Une autre arme en main, à la place de celles qu'il « cache » (pnj.gd, _changer_d_arme).
+		"arme_en_main": p.get("arme_en_main", {}),
 		"fumee": float(p.get("fumee", 0.0)),  # fumée bleue des yeux (fumee_du_casque.gd), 0 : aucune
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.

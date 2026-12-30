@@ -225,6 +225,37 @@
    "armes_dans_le_modele": {
     "type": "boolean"
    },
+   "arme_en_main": {
+    "type": "object",
+    "description": "Une autre arme en main (pnj.gd, _changer_d_arme) : son modèle, l'os, les maillages d'origine à cacher.",
+    "properties": {
+     "modele": {
+      "type": "string"
+     },
+     "os": {
+      "type": "string"
+     },
+     "cache": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rotation_degres": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "modele",
+     "os"
+    ]
+   },
    "fumee": {
     "type": "number"
    },

@@ -292,6 +292,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `squelettes/corps.py` | corps.py [finesse en mm] [variante] : un vieux mort-vivant à partir d'un vrai squelette (BodyParts3D, CC-BY 4.0) : les os, des tendons secs là où étaient les muscles, une peau tendue et déchirée par-dessus, le tout fondu en un seul maillage. |
 | `squelettes/exporter.py` | exporter.py role... |
 | `squelettes/gestes_kk.py` | relève les gestes du jeu : rotation de chaque os depuis la pose T, et déplacement des hanches |
+| `squelettes/hache_en_main.py` | hache_en_main.py allegee.glb sortie.glb longueur prise : une hache prête pour la main d'un draugr (« arme_en_main », pnjs.json) : manche debout, tranchant vers +X, prise à l'origine |
 | `squelettes/habiller.py` | habiller.py variante [triangles] : du maillage fin au corps du jeu : allège, relie aux os, déplie, peint (os taché et fissuré, peau et tendons bruns), met en pose T, range dans brouillons/corps-<v>.blend |
 | `squelettes/lire_os.py` | la liste des os et des muscles pris dans BodyParts3D, et leur lecture (points et triangles, en millimètres) |
 | `squelettes/loin.py` | loin.py modele.glb… : ajoute à un ennemi fini sa version simple, le maillage « Loin » : mêmes os, une seule matière. |
