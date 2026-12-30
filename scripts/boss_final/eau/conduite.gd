@@ -23,6 +23,8 @@ signal ejecte
 signal courant_pris(branche: int)
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const BULLE_DU_HEROS := preload("res://scripts/boss_final/eau/bulle_du_heros.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const BULLE_FILANTE := preload("res://scripts/boss_final/eau/bulle_filante.gdshader")
 const FILET_D_EAU := preload("res://scripts/boss_final/eau/filet_d_eau.gdshader")
 const CLIP := "vol/Jump_Idle"
@@ -380,14 +382,8 @@ func _creer_bulle() -> void:
 	sphere.radial_segments = 24
 	sphere.rings = 12
 	var matiere := ShaderMaterial.new()
-	matiere.shader = Shader.new()
-	matiere.shader.code = "shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never;
-void fragment() {
-	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = vec3(0.85, 1.0, 1.0);
-	ALPHA = 0.06 + bord * 0.7;
-}"
+	matiere.shader = BULLE_DU_HEROS
+	matiere.set_shader_parameter("bruit", BRUIT)
 	sphere.material = matiere
 	_bulle = MeshInstance3D.new()
 	_bulle.mesh = sphere
