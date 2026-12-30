@@ -678,7 +678,7 @@ func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float) -> Node3D:
 		var tour := TAU * (i + randf_range(-0.7, 0.7)) / combien
 		# Là où le feu a bien pris, des flammes hautes et serrées ; ailleurs, il rase le sol.
 		var pris := clampf(0.5 + 0.34 * sin(tour * 3.0 + foyers) + 0.3 * sin(tour * 7.0 + foyers * 2.7), 0.0, 1.0)
-		var haute := float(r["flamme_m"]) * lerpf(0.35, 1.0, pris) * lerpf(0.55, 1.35, pow(randf(), 2.0))
+		var haute := float(r["flamme_m"]) * lerpf(float(r.get("foyer_bas", 0.35)), 1.0, pris) * lerpf(0.55, 1.35, pow(randf(), 2.0))
 		quoi.append({"place": Vector3.RIGHT.rotated(Vector3.UP, tour) * (rayon - 0.08 - 0.5 * pow(randf(), 2.0) * pris),
 			"vers": Vector3.ZERO, "retard": 0.0, "teinte": Color.WHITE,
 			"base": Vector3(haute, randf_range(0.8, 1.7), 1.0 + randf())})

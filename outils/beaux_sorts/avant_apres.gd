@@ -57,7 +57,10 @@ func _lancer() -> void:
 	_preparer()
 	await _attendre(30)
 	print("PRET, beaux_sorts : ", get_first_node_in_group("beaux_sorts") != null)
-	for effet in effets:
+	for demande: String in effets:
+		var effet := demande.get_slice("@", 0)
+		if effet == "meteores":
+			_taille_du_feu(demande.get_slice("@", 1) if "@" in demande else "")
 		if not INSTANTS.has(effet):
 			print("[ECHEC] effet inconnu : ", effet)
 			continue
@@ -66,8 +69,8 @@ func _lancer() -> void:
 			_lumiere(ligne.begins_with("nuit"))
 			_cadrer(effet, ligne)
 			await _attendre(10)
-			lignes.append(await _jouer(effet, ligne))
-		_reunir(effet, lignes)
+			lignes.append(await _jouer(effet, ligne, demande))
+		_reunir(demande, lignes)
 	print("PHOTOS FINIES")
 	quit()
 
@@ -126,7 +129,19 @@ func _cadrer(effet: String, ligne: String) -> void:
 		_cam.look_at_from_position(_ici + Vector3(0.0, 3.4, 5.2), _ici + Vector3(0, 1.0, -4.0))
 
 
-func _jouer(effet: String, ligne: String) -> Array:
+# « meteores@G » : la taille de feu G (sorts_heros.json, « meteores », « tailles »), pour la photo.
+var _meteores_du_jeu := {}
+func _taille_du_feu(nom: String) -> void:
+	var r: Dictionary = _effets_heros().sorts["meteores"]
+	if _meteores_du_jeu.is_empty():
+		_meteores_du_jeu = r.duplicate(true)
+	r.merge(_meteores_du_jeu, true)
+	if nom != "":
+		r.merge(_meteores_du_jeu["tailles"][nom], true)
+	print("feu du cercle « %s » : flamme_m %s" % [nom, r["flamme_m"]])
+
+
+func _jouer(effet: String, ligne: String, demande := "") -> Array:
 	var beaux := get_first_node_in_group("beaux_sorts")
 	var centre := _sol(_ici + DEVANT)
 	match effet:
@@ -154,7 +169,7 @@ func _jouer(effet: String, ligne: String) -> Array:
 			_arreter(effet)
 		await _attendre(image - deja)
 		deja = image
-		var nom := "%s_%s_%d" % [effet, ligne, i + 1]
+		var nom := "%s_%s_%d" % [demande if demande != "" else effet, ligne, i + 1]
 		await _photo(nom)
 		noms.append(nom)
 	await _attendre(FIN[effet])
