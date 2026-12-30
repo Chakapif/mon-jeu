@@ -135,6 +135,7 @@ static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 		return _poser_le_sorcier(ou, fiche)
 	var vrai := _modele_du_jeu(fiche)
 	if not ResourceLoader.exists(vrai["fichier"]):
+		push_warning("montrer.gd : modèle absent, %s" % vrai["fichier"])
 		return {}
 	var corps: Node3D = (load(vrai["fichier"]) as PackedScene).instantiate()
 	corps.scale = Vector3.ONE * float(vrai.get("echelle", 1.0))
@@ -186,6 +187,7 @@ static func _poser_une_chose(ou: Node3D, fiche: Dictionary) -> Dictionary:
 	var fichier: String = Catalogue.obtenir_objet(fiche["objet"]).get("modele", "") if fiche.has("objet") \
 		else ObjetsRealistes.fiche()["decors"][fiche["decor"]]
 	if not ResourceLoader.exists(fichier):
+		push_warning("montrer.gd : modèle absent, « %s »" % fichier)
 		return {}
 	var tout := Node3D.new()
 	ou.add_child(tout)
