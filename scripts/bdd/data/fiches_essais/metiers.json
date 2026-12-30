@@ -1,6 +1,7 @@
 {
 	"id": "metiers",
 	"nom": "Dépecer les ennemis et forger ce qu'on porte",
+	"f1": "construction/recolte",
 	"description": "Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps tout seul, puis on choisit une seule part à garder : des os longs, ou l'os que la mort a laissé (feu, foudre, tué étourdi), ou la moelle noire d'un gardien, d'un dragon ou d'un boss. À l'enclume du château, on choisit la pièce portée, la qualité visée et la matière ; le résultat est annoncé, et la forge réussit toujours, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.",
 	"ou": "Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.",
 	"lieu": [87.4, 1.0, 21.4],
