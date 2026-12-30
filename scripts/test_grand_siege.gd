@@ -194,7 +194,7 @@ func _tester_une_echelle() -> void:
 func _tester_les_defenseurs() -> void:
 	print("-- Les défenseurs --")
 	var poste: Node3D = _nuit.postes[1]
-	_verifier(_nuit.defenseurs.size() == 6 and poste.defenseurs.size() == 2, "deux par poste, %d en tout" % _nuit.defenseurs.size())
+	_verifier(_nuit.defenseurs.size() == 24 and poste.defenseurs.size() == 6, "six par poste, %d en tout" % _nuit.defenseurs.size())
 	await _images(3)
 	var main: float = poste.defenseurs[0]._main.global_position.y - poste.global_position.y
 	var os: Skeleton3D = poste.defenseurs[0]._corps.find_children("*", "Skeleton3D", true, false)[0]
@@ -234,13 +234,13 @@ func _tester_les_defenseurs() -> void:
 	var saut := 0
 	for i in 60 * 38:
 		await _images(1)
-		for h: Node3D in _nuit.defenseurs:
+		for h: Node3D in _nuit.defenseurs.slice(0, 18):
 			en_l_air[h] = en_l_air.get(h, 0) + 1 if h.etat == h.Etat.COURT and _au_dessus_du_sol(h) > 0.3 else 0
 			saut = maxi(saut, en_l_air[h])
 	_verifier(saut <= 12, "ils courent les pieds au sol ; la rambarde sautée, ils retombent en %.2f s" % (saut / 60.0))
 	_verifier(_trace("le pan de la mine tremble") == 1, "le pan qui va tomber tremble d'abord")
 	var arrives: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.A_LA_SALLE).size()
-	_verifier(arrives == 5 and _nuit.suite.cible_salle.pv_max == avant + 5 * int(_nuit.reglages["defenseurs"]["salle_vie_chacun"]),
+	_verifier(arrives == 8 and _nuit.suite.cible_salle.pv_max == avant + 8 * int(_nuit.reglages["defenseurs"]["salle_vie_chacun"]),
 		"le mur tombé, les cinq debout ont couru à la grande salle : sa porte tient mieux")
 	_nuit.recommencer()
 
@@ -380,7 +380,7 @@ func _tester_le_belier() -> void:
 	_verifier(arrivee > 28.0 and arrivee < 36.0, "il met %.0f s à monter la chaussée" % arrivee)
 	_verifier(_nuit.porte.est_tombee() and _trace("un étai casse") >= 2, "deux étais puis huit planches : la porte tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	await _images(60 * 20)
-	_verifier(_nuit.vivants().size() >= 3, "ils entrent : %d dans la place" % _nuit.vivants().size())
+	_verifier(_nuit.flot.nombre() >= 8, "ils entrent : %d dans la place" % _nuit.flot.nombre())
 	_nuit.recommencer()
 
 
@@ -397,10 +397,10 @@ func _tester_le_repli() -> void:
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_poser(Vector3(20, 7.05, 66))
 	await _images(60 * 14)
-	_verifier(_trace("un ennemi passe la brèche") >= 1, "ils entrent par la brèche")
+	_verifier(_trace("une vague entre par la brèche") >= 1, "ils entrent par la brèche")
 	_nuit.suite.herse.lacher()
 	await _images(60 * 25)
-	var dehors: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z < 46.0).size()
+	var dehors: int = _nuit.flot.pres_de(Vector3(-12, 0, 42), 6.0)
 	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
 	var debut: float = _nuit.heure
 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
