@@ -60,13 +60,13 @@ Ses images à juger sont dans `<dossier>/images-agents/<sujet>/` et y restent.
 
 ## Comment son travail arrive sur GitHub
 
-**Un agent n'envoie rien lui-même** : il ne voit aucun compte GitHub, et l'envoi est coupé dans sa copie. Son travail passe par le
-poste. (Un envoyeur automatique, contrôlé et hors de sa cage, est en préparation à part ; il aura son propre mode d'emploi.)
+Un agent ne voit aucun compte GitHub, et `git push` est coupé dans sa copie. Deux chemins :
 
-1. L'agent enregistre (`git commit`) là-bas.
-2. `agents rapatrier <sujet>` ramène la branche sur le poste. Un fichier privé la fait refuser. Ce qui n'est pas enregistré ne revient pas.
-3. Quelqu'un la **relit en entier** sur le poste, `outils/depot/controler_branche.py chantier-<sujet>` compris.
-4. `outils/poste/envoyer <copie>` l'envoie, puis la PR s'ouvre.
+- **Depuis le serveur** : l'agent demande avec `envoyer`. Un programme à part, hors de sa cage, contrôle ses commits, envoie la
+  branche et ouvre la PR en brouillon. Il ne fusionne pas.
+- **Par le poste** : `agents rapatrier <sujet>` ramène la branche. Un fichier privé la fait refuser, et ce qui n'est pas enregistré
+  ne revient pas. Quelqu'un la relit en entier, `outils/depot/controler_branche.py chantier-<sujet>` compris, puis
+  `outils/poste/envoyer <copie>` l'envoie.
 
 ## Ce qu'un agent a le droit de faire
 
