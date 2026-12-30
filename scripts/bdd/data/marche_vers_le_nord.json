@@ -17,12 +17,12 @@
 	],
 	"_zones_interdites": "Comme dans construction.json. « vide » : une maison déjà bâtie là est déplacée à l'ouverture, rien n'est perdu.",
 	"masque": "masque_nord.png",
-	"_masque": "L'image du sol, à la place de masque.png, faite d'après « routes » et « usures ». Un point changé : relancer outils/nature/masque.py avec ce fichier.",
+	"_masque": "L'image du sol, à la place de masque.png, faite d'après « routes » et « usures ». « demi_largeur » en mètres ; « ornieres » : 1, deux traces de charrette et de l'herbe au milieu. Un point changé : relancer outils/nature/masque.py avec ce fichier.",
 	"routes": [
-		{"nom": "le grand chemin, du départ au pied du mur nord", "demi_largeur": 2.4, "points": [[-20, 184], [-28, 168], [-34, 150], [-26, 134], [-10, 118], [8, 96], [20, 75], [32, 50], [42, 28], [47, 8], [57, -10], [53, -31], [57, -36], [67, -37.5], [71, -43], [71, -58], [64, -80], [58, -101], [40, -113], [20, -121], [-5, -136], [-30, -150], [-50, -168], [-64, -184], [-75, -199]]},
-		{"nom": "le sentier de l'ouest", "demi_largeur": 1.4, "points": [[-34, 150], [-56, 132], [-80, 110], [-92, 84], [-98, 60], [-101, 30], [-97, 4], [-92.5, -22], [-93, -42], [-84, -62], [-73, -92], [-60, -120], [-30, -150]]},
-		{"nom": "du château au lac", "demi_largeur": 1.6, "points": [[93.7, -31], [93.7, -36], [90, -44], [80, -52], [72, -60]]},
-		{"nom": "du château à la gare", "demi_largeur": 1.6, "points": [[93.7, 31], [93.7, 37]]}
+		{"nom": "le grand chemin, du départ au pied du mur nord", "demi_largeur": 1.6, "ornieres": 1, "points": [[-20, 184], [-28, 168], [-34, 150], [-26, 134], [-10, 118], [8, 96], [20, 75], [32, 50], [42, 28], [47, 8], [57, -10], [53, -31], [57, -36], [67, -37.5], [71, -43], [71, -58], [64, -80], [58, -101], [40, -113], [20, -121], [-5, -136], [-30, -150], [-50, -168], [-64, -184], [-75, -199]]},
+		{"nom": "le sentier de l'ouest", "demi_largeur": 0.75, "ornieres": 0, "points": [[-34, 150], [-56, 132], [-80, 110], [-92, 84], [-98, 60], [-101, 30], [-97, 4], [-92.5, -22], [-93, -42], [-84, -62], [-73, -92], [-60, -120], [-30, -150]]},
+		{"nom": "du château au lac", "demi_largeur": 1.2, "ornieres": 1, "points": [[93.7, -31], [93.7, -36], [90, -44], [80, -52], [72, -60]]},
+		{"nom": "du château à la gare", "demi_largeur": 1.2, "ornieres": 1, "points": [[93.7, 31], [93.7, 37]]}
 	],
 	"usures": [[-20, 184], [-8, 118]],
 	"_usures": "Places où l'herbe est usée par les pas : le départ et le sorcier. x, z."
