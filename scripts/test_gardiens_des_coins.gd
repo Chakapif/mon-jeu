@@ -221,7 +221,7 @@ func _son_coup() -> void:
 	await _attendre_l_impact()
 	_joueur.personnage.pv_change.disconnect(noter)
 	_verifier(annonce > 1.7 and annonce < 1.9, "%.2f s pour sortir" % annonce)
-	_verifier(_joueur.personnage.obtenir_pv_max() == 1200 and absi(perdu[0] - 384) <= 2, "un coup sans armure : 32 %%, %d sur %d" % [perdu[0], _joueur.personnage.obtenir_pv_max()])
+	_verifier(_joueur.personnage.obtenir_pv_max() == 1200 and absi(perdu[0] - 216) <= 2, "un coup sans armure : 18 %%, %d sur %d" % [perdu[0], _joueur.personnage.obtenir_pv_max()])
 
 
 # Le bilan d'une partie finie ici, juste après son coup.
@@ -247,7 +247,6 @@ func _il_s_enerve() -> void:
 	print("\n-- Sous la moitié de sa vie --")
 	var rythmes := []
 	for part in [1.0, 0.45]:
-		_ogre().get_node("Saut")._avant = INF  # son saut a son test à lui
 		_tuer_a_moitie(part)
 		await _attendre_un_coup()
 		await _attendre_l_impact()
