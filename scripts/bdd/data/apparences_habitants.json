@@ -13,6 +13,10 @@
 		"modele": "res://assets/habitants/isaure.glb",
 		"animations": {"repos": "Idle"}
 	},
+	"pnj_marchand_armures": {
+		"modele": "res://assets/habitants/thibault.glb",
+		"animations": {"repos": "Idle"}
+	},
 	"pnj_maitre_d_armes": {
 		"modele": "res://assets/habitants/roland.glb",
 		"animations": {"repos": "Idle"}
