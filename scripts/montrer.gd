@@ -14,10 +14,13 @@ extends Node3D
 const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PNJ := "res://scenes/pnj.tscn"  # chargé à l'emploi
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const CHEMIN := "res://scripts/bdd/data/montrer.json"
 const GROUPE := &"montres"
 const RIEN := "rien"
 const RECONNU := 0.7
+const PIERRE := Vector3(1.3, 0.95, 0.7)  # m : ce qui porte une arme
 const PENTE := 0.6             # jusqu'où le sol peut monter ou descendre, par mètre d'écart
 const PART_DE_RECUL := 0.4     # de la largeur du rang : il tient tout entier à l'écran
 ## Gestes d'un personnage de pnjs.json -> clé de ses « animations ».
@@ -102,7 +105,7 @@ func _montrer(heros: Node3D, fiches: Array, geste: String) -> Dictionary:
 	for i in fiches.size():
 		var ou: Vector3 = heros.global_position + devant * recul + droite * (places[i] - x / 2.0)
 		ou.y = _sol(heros, ou)
-		var fait := _poser(fiches[i], geste)
+		var fait := fabriquer(self, fiches[i], geste)
 		if fait.is_empty():
 			dits.append("%s (son modèle manque)" % fiches[i]["nom"])
 			continue
@@ -119,34 +122,65 @@ static func _vide(fiche: Dictionary) -> float:
 	return fiche.get("vide_m", donnees()["vide_m"])
 
 
-# {"corps", "dit", "monte_m"} ; {} si aucun fichier n'est là.
-func _poser(fiche: Dictionary, geste: String) -> Dictionary:
+## Le corps de cette fiche, ajouté sous [param ou] : {"corps", "dit", "monte_m", "version"} ;
+## {} si aucun fichier n'est là.
+static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 	if fiche.has("pnj"):
-		return _poser_un_pnj(fiche["pnj"], geste)
+		return _poser_un_pnj(ou, fiche["pnj"], geste)
+	if fiche.has("objet") or fiche.has("decor"):
+		return _poser_une_chose(ou, fiche)
 	if fiche.has("corps"):
 		var fait: Node3D = (load(fiche["corps"]) as GDScript).new()
 		fait.entier = true
 		fait.scale = Vector3.ONE * float(fiche["echelle"])
-		add_child(fait)
+		ou.add_child(fait)
 		return {"corps": fait, "dit": ""}
 	var versions: Array = fiche["modeles"]
-	var vrai := _corps_du_jeu(fiche)
+	var vrai := _corps_du_jeu(ou, fiche)
 	if not vrai.is_empty():
 		versions = [vrai] + versions
 	for version: Dictionary in versions:
 		if ResourceLoader.exists(version["fichier"]):
 			var corps: Node3D = (load(version["fichier"]) as PackedScene).instantiate()
 			corps.scale = Vector3.ONE * float(version.get("echelle", 1.0))
-			add_child(corps)
-			return {"corps": corps, "monte_m": version.get("monte_m", 0.0),
+			ou.add_child(corps)
+			return {"corps": corps, "version": version, "monte_m": version.get("monte_m", 0.0),
 				"dit": _jouer(corps, version.get("gestes", {}), geste)}
 	return {}
 
 
+# Une arme ou un objet du sac, couché sur une pierre ; un décor, à même le sol. Le modèle est
+# celui que le jeu lui donne sur cette carte.
+static func _poser_une_chose(ou: Node3D, fiche: Dictionary) -> Dictionary:
+	var fichier: String = Catalogue.obtenir_objet(fiche["objet"]).get("modele", "") if fiche.has("objet") \
+		else ObjetsRealistes.fiche()["decors"][fiche["decor"]]
+	if not ResourceLoader.exists(fichier):
+		return {}
+	var tout := Node3D.new()
+	ou.add_child(tout)
+	var chose: Node3D = (load(fichier) as PackedScene).instantiate()
+	var tenue := Node3D.new()
+	tenue.add_child(chose)
+	tout.add_child(tenue)
+	if fiche.has("objet"):
+		ObjetsRealistes.coucher(chose)
+		var pierre := MeshInstance3D.new()
+		pierre.mesh = BoxMesh.new()
+		pierre.mesh.size = PIERRE
+		pierre.material_override = Matieres.pierre("mur")
+		pierre.material_override.vertex_color_use_as_albedo = false
+		pierre.position.y = PIERRE.y / 2.0
+		tout.add_child(pierre)
+		var boite := ObjetsRealistes._boite(tenue, Transform3D())
+		tenue.position = Vector3(-boite.get_center().x, PIERRE.y - boite.position.y, -boite.get_center().z)
+	return {"corps": tout, "dit": ""}
+
+
 # Le corps que ce boss a vraiment sur la carte, avec ses gestes si on les connaît ; {} s'il
 # n'y est pas.
-func _corps_du_jeu(fiche: Dictionary) -> Dictionary:
-	var porteur := get_parent().get_node_or_null(fiche.get("noeud", ""))
+static func _corps_du_jeu(ou: Node3D, fiche: Dictionary) -> Dictionary:
+	var heros := ou.get_tree().get_first_node_in_group("joueur")
+	var porteur := heros.get_parent().get_node_or_null(fiche.get("noeud", "")) if heros != null else null
 	if porteur == null:
 		return {}
 	for corps: Node3D in porteur.find_children("*", "Node3D", true, false):
@@ -160,10 +194,10 @@ func _corps_du_jeu(fiche: Dictionary) -> Dictionary:
 
 
 # Le personnage tel que le jeu l'habille ; il ne garde ni corps, ni place parmi les autres.
-func _poser_un_pnj(id: String, geste: String) -> Dictionary:
+static func _poser_un_pnj(ou: Node3D, id: String, geste: String) -> Dictionary:
 	var corps: CharacterBody3D = (load(PNJ) as PackedScene).instantiate()
 	corps.id_pnj = id
-	add_child(corps)
+	ou.add_child(corps)
 	corps.remove_from_group("pnj")
 	corps.collision_layer = 0
 	corps.collision_mask = 0
@@ -177,7 +211,7 @@ func _poser_un_pnj(id: String, geste: String) -> Dictionary:
 
 
 # En boucle, sauf la mort. Rend ce qu'il faut en dire.
-func _jouer(corps: Node3D, gestes: Dictionary, geste: String) -> String:
+static func _jouer(corps: Node3D, gestes: Dictionary, geste: String) -> String:
 	if gestes.is_empty():
 		return ""
 	var lecteurs := corps.find_children("*", "AnimationPlayer", true, false)
@@ -192,7 +226,7 @@ func _jouer(corps: Node3D, gestes: Dictionary, geste: String) -> String:
 
 
 # Sans toucher à l'animation : le vrai dragon joue la même.
-func _en_boucle(lecteur: AnimationPlayer, clip: String) -> void:
+static func _en_boucle(lecteur: AnimationPlayer, clip: String) -> void:
 	lecteur.play(clip)
 	lecteur.animation_finished.connect(func(_fini: StringName) -> void: lecteur.play(clip))
 

@@ -303,6 +303,8 @@ func _tester_fenetres() -> void:
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
 		if fiche["enchanteur"]:
 			genre = "enchantements"
+		if fiche["montreur"]:
+			genre = "montreur"
 		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()

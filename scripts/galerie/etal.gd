@@ -1,0 +1,232 @@
+extends StaticBody3D
+## =============================================================================
+## etal.gd — Un candidat de la galerie, debout dans l'arène
+## =============================================================================
+## Son modèle à sa vraie taille, ou un tableau de bois avec son image s'il n'en a pas.
+## Un clic droit bref dessus le choisit (touche_fouiller.gd). Il ne gêne personne : son
+## corps n'arrête que le clic.
+
+signal clique
+
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Calques := preload("res://scripts/calques.gd")
+const FONDU := 0.25
+const Montrer := preload("res://scripts/montrer.gd")
+const LARGEUR := 1.4          # m, si la fiche du modèle ne le dit pas
+const BAS_DU_TABLEAU := 0.7   # m
+const BOIS := Color("3a2a1c")
+
+var candidat: Dictionary
+var taille := 2.0
+var largeur := LARGEUR
+var vide := 0.0              # m à laisser autour, en plus du réglage commun
+var lecteur: AnimationPlayer  # null : il n'a aucun geste
+var s_ouvre := false          # une porte : ses gestes sont « Ouvrir » et « Fermer »
+var _ouverte := false
+var pivot := Node3D.new()
+
+
+func _init(fiche: Dictionary) -> void:
+	candidat = fiche
+	var modele = fiche.get("modele")
+	if modele is Dictionary:
+		taille = clampf(float(modele["taille_m"]), 0.1, 40.0)
+		largeur = clampf(float(modele["largeur_m"]), 0.1, 40.0)
+	if fiche.has("jeu"):
+		largeur = Montrer.trouver(fiche["jeu"])["largeur_m"]
+		vide = Montrer.trouver(fiche["jeu"]).get("vide_m", 0.0)
+	add_to_group(ToucheFouiller.GROUPE)
+	collision_layer = Calques.CLIC_PNJ
+	collision_mask = 0
+	add_child(pivot)
+
+
+func _ready() -> void:
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(largeur, taille, largeur)
+	forme.shape = boite
+	forme.position.y = taille / 2.0
+	add_child(forme)
+
+
+## Vrai s'il porte un modèle ou un tableau.
+func rempli() -> bool:
+	return pivot.get_child_count() > 0
+
+
+## [param mouvements] : « mouvements » des réglages, pour ce qui s'ouvre.
+func poser_le_modele(modele: Node3D, mouvements := {}) -> void:
+	var fiche: Dictionary = candidat["modele"]
+	modele.scale *= float(fiche["echelle"])
+	modele.rotation_degrees.y += float(fiche["tourne_deg"])
+	modele.position.y += float(fiche["monte_m"])
+	pivot.add_child(modele)
+	for sien: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		if not sien.get_animation_list().is_empty():
+			lecteur = sien
+	if lecteur != null:
+		jouer(repos(), true)
+	else:
+		_apprendre_a_s_ouvrir(modele, mouvements)
+
+
+# Une porte n'apporte pas de geste : ses morceaux ont un nom, et les réglages disent comment
+# chacun bouge, entre « de » et « a », deux parts de la durée.
+func _apprendre_a_s_ouvrir(modele: Node3D, mouvements: Dictionary) -> void:
+	var duree := float(mouvements.get("duree_s", 4.0))
+	var ouvrir := Animation.new()
+	ouvrir.length = duree
+	for nom: String in mouvements.get("morceaux", {}):
+		var morceau := modele.find_child(nom, true, false) as Node3D
+		if morceau == null:
+			continue
+		var fiche: Dictionary = mouvements["morceaux"][nom]
+		var chemin := str(modele.get_path_to(morceau))
+		var instants := [duree * float(fiche["de"]), duree * float(fiche["a"])]
+		if fiche.get("disparait", false):
+			_piste(ouvrir, chemin + ":visible", instants, [true, false])
+		if fiche.has("tourne_deg"):
+			var d_abord := morceau.rotation.y
+			_piste(ouvrir, chemin + ":rotation:y", instants, [d_abord, d_abord + deg_to_rad(fiche["tourne_deg"])])
+		if fiche.has("monte_m"):
+			_piste(ouvrir, chemin + ":position:y", instants, [morceau.position.y, morceau.position.y + float(fiche["monte_m"])])
+	if ouvrir.get_track_count() == 0:
+		return
+	var gestes_de_porte := AnimationLibrary.new()
+	gestes_de_porte.add_animation("Ouvrir", ouvrir)
+	gestes_de_porte.add_animation("Fermer", _a_l_envers(ouvrir))
+	lecteur = AnimationPlayer.new()
+	modele.add_child(lecteur)
+	lecteur.add_animation_library("", gestes_de_porte)
+	s_ouvre = true
+
+
+static func _piste(animation: Animation, chemin: String, instants: Array, valeurs: Array) -> void:
+	var piste := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(piste, chemin)
+	if valeurs[0] is bool:
+		animation.value_track_set_update_mode(piste, Animation.UPDATE_DISCRETE)
+	else:
+		animation.track_set_interpolation_type(piste, Animation.INTERPOLATION_CUBIC)
+	for i in 2:
+		animation.track_insert_key(piste, instants[i], valeurs[i])
+
+
+static func _a_l_envers(animation: Animation) -> Animation:
+	var retour := animation.duplicate() as Animation
+	for piste in animation.get_track_count():
+		while retour.track_get_key_count(piste) > 0:
+			retour.track_remove_key(piste, 0)
+		for cle in animation.track_get_key_count(piste):
+			retour.track_insert_key(piste, animation.length - animation.track_get_key_time(piste, cle), animation.track_get_key_value(piste, cle))
+	return retour
+
+
+## Un modèle que le jeu a déjà (data/montrer.json). Faux s'il manque.
+func poser_du_jeu() -> bool:
+	var fait := Montrer.fabriquer(pivot, Montrer.trouver(candidat["jeu"]))
+	if fait.is_empty():
+		return false
+	taille = _hauteur(fait["corps"])
+	fait["corps"].position.y += float(fait.get("monte_m", 0.0))
+	for champ: String in ["auteur", "licence"]:
+		candidat[champ] = fait.get("version", {}).get(champ, "voir assets/CREDITS.md")
+	for sien: AnimationPlayer in fait["corps"].find_children("*", "AnimationPlayer", true, false):
+		if not sien.get_animation_list().is_empty():
+			lecteur = sien
+			_garder_ses_gestes_pour_lui()
+			break
+	return true
+
+
+# De ses pieds à son os le plus haut : sa maille peut être dans une autre unité.
+static func _hauteur(corps: Node3D) -> float:
+	var haut := 0.0
+	for squelette: Skeleton3D in corps.find_children("*", "Skeleton3D", true, false):
+		for os in squelette.get_bone_count():
+			haut = maxf(haut, (squelette.global_transform * squelette.get_bone_global_pose(os).origin).y - corps.global_position.y)
+	return haut if haut > 0.2 else 2.0
+
+
+# Le vrai personnage joue les mêmes animations : les mettre en boucle ici le changerait.
+func _garder_ses_gestes_pour_lui() -> void:
+	var en_cours := lecteur.current_animation
+	for nom in lecteur.get_animation_library_list():
+		var copie := AnimationLibrary.new()
+		var sienne := lecteur.get_animation_library(nom)
+		for geste in sienne.get_animation_list():
+			copie.add_animation(geste, sienne.get_animation(geste).duplicate())
+		lecteur.remove_animation_library(nom)
+		lecteur.add_animation_library(nom, copie)
+	jouer(en_cours if lecteur.has_animation(en_cours) else repos(), true)
+
+
+func poser_le_tableau(image: Texture2D, large: float) -> void:
+	var haut := large * image.get_height() / maxf(image.get_width(), 1.0)
+	taille = BAS_DU_TABLEAU + haut
+	var toile := StandardMaterial3D.new()
+	toile.albedo_texture = image
+	toile.roughness = 1.0
+	var peinte := MeshInstance3D.new()
+	peinte.mesh = QuadMesh.new()
+	peinte.mesh.size = Vector2(large, haut)
+	peinte.mesh.material = toile
+	peinte.position = Vector3(0.0, BAS_DU_TABLEAU + haut / 2.0, 0.04)
+	pivot.add_child(peinte)
+	var bois := StandardMaterial3D.new()
+	bois.albedo_color = BOIS
+	bois.roughness = 0.9
+	_planche(Vector3(large + 0.16, haut + 0.16, 0.06), Vector3(0.0, BAS_DU_TABLEAU + haut / 2.0, 0.0), bois)
+	for cote: float in [-0.4, 0.4]:
+		_planche(Vector3(0.09, taille, 0.09), Vector3(cote * large, taille / 2.0, -0.08), bois)
+
+
+func _planche(mesure: Vector3, ou: Vector3, matiere: Material) -> void:
+	var maille := MeshInstance3D.new()
+	var boite := BoxMesh.new()
+	boite.size = mesure
+	boite.material = matiere
+	maille.mesh = boite
+	maille.position = ou
+	pivot.add_child(maille)
+
+
+# --- Ses gestes -------------------------------------------------------------------------
+
+func gestes() -> Array:
+	return Array(lecteur.get_animation_list()).filter(func(nom: String) -> bool: return nom != "RESET") \
+		if lecteur != null else []
+
+
+## Celui qu'il fait quand on ne lui demande rien.
+func repos() -> String:
+	var siens := gestes()
+	for nom: String in ["Idle", "attente"]:
+		if nom in siens:
+			return nom
+	return siens[0] if not siens.is_empty() else ""
+
+
+func jouer(geste: String, en_boucle: bool) -> void:
+	if lecteur == null or not lecteur.has_animation(geste):
+		return
+	if s_ouvre:
+		if (geste == "Ouvrir") == _ouverte:
+			return  # déjà fait
+		_ouverte = not _ouverte
+	lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR if en_boucle and not s_ouvre else Animation.LOOP_NONE
+	lecteur.clear_queue()
+	lecteur.stop(true)
+	lecteur.play(geste, 0.0 if s_ouvre else FONDU)
+
+
+# --- Le clic droit (touche_fouiller.gd) ---------------------------------------------------
+
+func a_portee() -> bool:
+	return true
+
+
+func clic_droit() -> bool:
+	clique.emit()
+	return true

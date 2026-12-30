@@ -69,6 +69,8 @@ func _la_liste() -> void:
 		ids.append(fiche["id"])
 		if fiche.has("pnj"):
 			_verifier(not Catalogue.obtenir_pnj(fiche["pnj"]).is_empty(), "%s : le personnage existe" % fiche["id"])
+		elif fiche.has("objet"):
+			_verifier(not Catalogue.obtenir_objet(fiche["objet"]).is_empty(), "%s : l'objet existe" % fiche["id"])
 		elif fiche.has("modeles"):
 			_verifier(ResourceLoader.exists(fiche["modeles"][-1]["fichier"]), "%s : son dernier recours existe" % fiche["id"])
 	_verifier(ids.all(func(id: String) -> bool: return Montrer.trouver(id)["id"] == id), "chaque nom mène au sien")
