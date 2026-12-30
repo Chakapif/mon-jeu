@@ -8,6 +8,7 @@ extends SceneTree
 
 const Arene := preload("res://scripts/galerie/arene.gd")
 const Liaison := preload("res://scripts/galerie/liaison.gd")
+const Comparer := preload("res://scripts/galerie/comparer.gd")
 const PORT := 18737
 const PAS := 1.0 / 60.0
 const DEPART := Vector3(12.0, 0.1, -7.0)
@@ -31,8 +32,8 @@ class FausseGalerie:
 	var sujets: Array = []
 	var fichiers := {}
 
-	func demarrer() -> bool:
-		return ecoute.listen(PORT, "127.0.0.1") == OK
+	func demarrer(port := PORT) -> bool:
+		return ecoute.listen(port, "127.0.0.1") == OK
 
 	func arreter() -> void:
 		ecoute.stop()
@@ -110,13 +111,18 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	root.get_node("Joueur").reinitialiser()
 	Liaison.port = PORT
+	Liaison.en_attente = "user://test_galerie_en_attente.json"
+	Comparer.memoire = "user://test_galerie_comparer.json"
+	for vieux: String in [Liaison.en_attente, Comparer.memoire]:
+		DirAccess.remove_absolute(vieux)
 	var bons := MODELES.map(func(chemin: String) -> PackedByteArray: return FileAccess.get_file_as_bytes(chemin))
 	_faux.ajouter("deux-modeles", bons)
 	_faux.ajouter("un-abime", [bons[0], bons[1].slice(0, 90000), PackedByteArray()])
 	_faux.ajouter("deja-choisi", [bons[0]])
 	_faux.sujets[2]["complet"] = true
 	_faux.sujets[2]["candidats"][0]["reponse"] = "prends"
-	_faux.sujets[2]["candidats"][0]["modele"] = null
+	_faux.ajouter("que-des-images", [bons[0]])
+	_faux.sujets[3]["candidats"][0]["modele"] = null
 	process_frame.connect(_faux.servir)
 	_poser_le_monde()
 	await _attendre(0.3)
@@ -239,6 +245,7 @@ func _le_montreur() -> void:
 	fenetre.ouvrir(_arene.montreur)
 	_verifier(await _jusqu_a(func() -> bool: return _ids(fenetre.A_CHOISIR).size() == 2), "ce qui attend un choix")
 	_verifier(fenetre.rubriques()[0][0] == fenetre.A_CHOISIR and _ids(fenetre.CHOISIS) == ["deja-choisi"], "d'abord à choisir, puis déjà choisi")
+	_verifier(_expo._sujet("que-des-images").is_empty(), "un sujet sans modèle n'est pas listé")
 	_verifier(not _faux.demandes.any(func(c: String) -> bool: return c.begins_with("/modele/")), "la liste ne charge aucun modèle")
 	fenetre.recherche.text = "sorc"
 	_verifier(fenetre.rubriques().size() == 1 and _ids("Boss") == ["jeu-sorcier"], "la recherche trouve le Sorcier")
@@ -392,8 +399,10 @@ func _changer_de_sujet() -> void:
 		"et la même vue, le héros à côté de lui")
 	_expo.voir("heros")
 	_verifier(modele.get_ref() == null and image.get_ref() == null, "le précédent n'est plus en mémoire, ses images non plus")
-	_verifier(_expo.etals[0].lecteur != null and _expo.etals[1].rempli() and _expo.etals[1].lecteur == null and _expo.etals[2].rempli(),
-		"le modèle sain est montré ; l'abîmé et l'absent sont remplacés par leur image")
+	_verifier(_expo.etals[0].lecteur != null and not _expo.etals[1].rempli() and not _expo.etals[2].rempli()
+		and _expo.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return not m.mesh is QuadMesh),
+		"le modèle sain est montré ; l'abîmé et l'absent restent vides, sans tableau d'images")
+	_verifier(await _jusqu_a(func() -> bool: return _expo._panneau._etat.text.contains("Pas pu être montré en vrai"), 2.0), "et le panneau le dit")
 	_verifier((await _expo.liaison.fichier("/../secret")).is_empty() and not "/../secret" in _faux.demandes, "un chemin libre n'est même pas demandé")
 
 
