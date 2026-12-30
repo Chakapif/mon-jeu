@@ -289,13 +289,40 @@ func _tester_la_pierre() -> void:
 	var lampes := baton.find_children("*", "Light3D", true, false)
 	_verifier(lampes.size() == 1 and not lampes[0].shadow_enabled and lampes[0].distance_fade_enabled,
 		"une seule lampe, sans ombre, éteinte au loin")
+	var fumees := baton.find_children("*", "CPUParticles3D", true, false)
+	_verifier(fumees.size() == 1 and fumees[0].emitting and fumees[0].local_coords,
+		"une seule fumée, qui suit le bâton sans traîner")
+	_verifier(baton.find_children("*", "GPUParticles3D", true, false).is_empty(), "ni grains ni paillettes")
+	if fumees.size() != 1:
+		return
+	var fumee: CPUParticles3D = fumees[0]
+	_verifier(fumee.global_basis.y.dot(Vector3.UP) > 0.99, "la fumée monte droit, en main")
 	var calme: float = lampes[0].light_energy
+	var voile: float = fumee.material_override.get_shader_parameter("opacite")
 	_joueur.get_node("CombatJoueur").geste_joue.emit("Spellcast_Raise", 1.2)
 	await _images(35)
 	_verifier(pierre.eveil() > 0.8 and lampes[0].light_energy > 1.5 * calme,
 		"elle s'éveille au sort (%.2f, puis %.2f)" % [calme, lampes[0].light_energy])
+	_verifier(float(fumee.material_override.get_shader_parameter("opacite")) > voile and fumee.speed_scale > 1.5,
+		"la fumée s'épaissit pendant le sort")
 	await _images(150)
 	_verifier(pierre.eveil() == 0.0, "puis se calme")
+	# Son coût, à chaque image : la pierre, sa lampe et sa fumée.
+	var debut := Time.get_ticks_usec()
+	for i in 600:
+		pierre._process(1.0 / 60.0)
+	var cout := float(Time.get_ticks_usec() - debut) / 600.0
+	print("  coût du script de la pierre : %.1f µs par image, %d bouffées de fumée, une lampe sans ombre" % [cout, fumee.amount])
+	_verifier(cout < 60.0, "elle coûte peu (%.1f µs par image)" % cout)
+	var butin: Node = current_scene.get_children().filter(func(n: Node) -> bool:
+		return n.get_script() == preload("res://scripts/butin_joueur.gd"))[0]
+	butin.ranger_dans_le_dos(true)
+	await _images(10)
+	var au_dos := _joueur.find_child("PierreDuBaton", true, false) as Node3D
+	var sienne: CPUParticles3D = au_dos.find_children("*", "CPUParticles3D", true, false)[0] if au_dos != null else null
+	_verifier(sienne != null and sienne.global_basis.y.dot(Vector3.UP) > 0.99, "au dos, elle fume encore, droit")
+	butin.ranger_dans_le_dos(false)
+	await _images(10)
 
 
 # Droit au bras, pointe en bas ; en garde, devant le buste et tourné vers l'ennemi.

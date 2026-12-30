@@ -1,22 +1,24 @@
 extends Node3D
 ## =============================================================================
-## pierre_du_baton.gd — La pierre bleue du bâton : elle luit, bat, et s'éveille au sort
+## pierre_du_baton.gd — La pierre bleue du bâton : elle luit, fume, bat, et s'éveille au sort
 ## =============================================================================
 ## Posée sur l'arme que le héros tient (butin_joueur.gd). La matière du modèle dit où est la
 ## pierre (outils/armes/fabriquer.py, « pierre ») ; ici, sa force, une petite lumière sans
-## ombre et quelques grains. Valeurs : « pierres » de data/heros.json, par nom de modèle.
+## ombre et une fumée magique. Valeurs : « pierres » de data/heros.json, par nom de modèle.
 ## Bleu : la magie du héros. Une annonce de danger n'est jamais de cette couleur.
 
 const NOM := "PierreDuBaton"
 ## Le bâton a sa couche : si près, la lampe blanchirait le fer et cacherait la pierre.
 const COUCHE := 1 << 18
 
-static var _grain: GradientTexture2D
+const SHADER := preload("res://scripts/beaux_sorts/planche.gdshader")
+const PLANCHE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 
 var _fiche := {}
 var _matieres: Array[StandardMaterial3D] = []
 var _lampe := OmniLight3D.new()
-var _grains := GPUParticles3D.new()
+var _fumee := CPUParticles3D.new()
+var _voile: ShaderMaterial  # la matière de la fumée
 var _arbre: Node  # l'arbre d'animation du héros : il sait quand un sort se lance
 var _temps := 0.0
 var _eveil := 0.0  # 0 : au repos, 1 : en plein sort
@@ -63,63 +65,58 @@ func _preparer(arme: Node3D, fiche: Dictionary, joueur: Node) -> void:
 	_lampe.distance_fade_begin = float(fiche["eteinte_a_m"]) * 0.7
 	_lampe.distance_fade_length = float(fiche["eteinte_a_m"]) * 0.3
 	add_child(_lampe)
-	_preparer_les_grains()
-	add_child(_grains)
+	_preparer_la_fumee()
+	add_child(_fumee)
 	_regler()
 
 
-# De la poussière de lumière : minuscule, lente, qui s'éteint en montant. Aucun halo.
-func _preparer_les_grains() -> void:
-	var regles := ParticleProcessMaterial.new()
-	regles.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	regles.emission_sphere_radius = _fiche["taille_m"]
-	regles.direction = Vector3.UP
-	regles.spread = 60.0
-	regles.initial_velocity_min = 0.03
-	regles.initial_velocity_max = 0.12
-	regles.gravity = Vector3(0.0, 0.06, 0.0)
-	regles.scale_min = 0.4
-	regles.scale_max = 1.0
-	var vie := Gradient.new()
-	vie.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
-	vie.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
-	var teintes := GradientTexture1D.new()
-	teintes.gradient = vie
-	regles.color_ramp = teintes
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	matiere.vertex_color_use_as_albedo = true
-	matiere.albedo_color = Color(str(_fiche["couleur"])).lightened(0.35)
-	matiere.albedo_texture = _image_du_grain()
-	var carre := QuadMesh.new()
-	carre.size = Vector2.ONE * 0.014
-	carre.material = matiere
-	_grains.process_material = regles
-	_grains.draw_pass_1 = carre
-	_grains.amount = int(_fiche["grains"])
-	_grains.lifetime = 1.8
-	_grains.local_coords = false
-	_grains.visibility_aabb = AABB(Vector3.ONE * -1.5, Vector3.ONE * 3.0)
-	_grains.visibility_range_end = _fiche["eteinte_a_m"]
-	_grains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-static func _image_du_grain() -> Texture2D:
-	if _grain == null:
-		var fondu := Gradient.new()
-		fondu.set_color(0, Color.WHITE)
-		fondu.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-		_grain = GradientTexture2D.new()
-		_grain.width = 16
-		_grain.height = 16
-		_grain.fill = GradientTexture2D.FILL_RADIAL
-		_grain.fill_from = Vector2(0.5, 0.5)
-		_grain.fill_to = Vector2(1.0, 0.5)
-		_grain.gradient = fondu
-	return _grain
+# Une fumée fine et bleutée qui monte lentement en s'enroulant autour de la pierre. Elle
+# suit le bâton sans traîner (elle vit dans les axes de la pierre, gardés droits) : en
+# courant, en frappant, au dos. Planche d'images et shader : ceux de la fumée du draugr.
+func _preparer_la_fumee() -> void:
+	var f: Dictionary = _fiche["fumee"]
+	_voile = ShaderMaterial.new()
+	_voile.shader = SHADER
+	_voile.set_shader_parameter("planche", PLANCHE)
+	_voile.set_shader_parameter("cases", Vector2(8, 8))
+	_voile.set_shader_parameter("recolore", 1.0)
+	for teinte in ["sombre", "milieu", "clair"]:
+		_voile.set_shader_parameter(teinte, Color(str(f[teinte])))
+	_fumee.mesh = QuadMesh.new()
+	_fumee.material_override = _voile
+	_fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fumee.local_coords = true
+	_fumee.amount = int(f["nombre"])
+	_fumee.lifetime = f["duree_s"]
+	_fumee.preprocess = f["duree_s"]  # déjà là quand il prend le bâton
+	_fumee.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_fumee.emission_sphere_radius = f["rayon_m"]
+	_fumee.direction = Vector3.UP
+	_fumee.spread = 35.0
+	_fumee.initial_velocity_min = f["montee_m_s"][0]
+	_fumee.initial_velocity_max = f["montee_m_s"][1]
+	_fumee.gravity = Vector3.UP * float(f["montee_m_s"][0])
+	_fumee.tangential_accel_min = f["tourbillon"] * 0.5
+	_fumee.tangential_accel_max = f["tourbillon"]
+	_fumee.damping_min = 0.05
+	_fumee.damping_max = 0.15
+	_fumee.angle_max = 360.0
+	_fumee.angular_velocity_min = -35.0
+	_fumee.angular_velocity_max = 35.0
+	_fumee.anim_speed_min = 0.6
+	_fumee.anim_speed_max = 0.9
+	_fumee.scale_amount_min = f["taille_m"][0]
+	_fumee.scale_amount_max = f["taille_m"][1]
+	var courbe := Curve.new()
+	courbe.max_value = 2.0
+	courbe.add_point(Vector2(0.0, 0.4))
+	courbe.add_point(Vector2(1.0, 1.8))
+	_fumee.scale_amount_curve = courbe
+	var fondu := Gradient.new()
+	fondu.offsets = PackedFloat32Array([0.0, 0.2, 0.6, 1.0])
+	fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	_fumee.color_ramp = fondu
+	_fumee.visibility_range_end = _fiche["eteinte_a_m"]
 
 
 func _process(delta: float) -> void:
@@ -137,7 +134,12 @@ func _regler() -> void:
 	for matiere in _matieres:
 		matiere.emission_energy_multiplier = force
 	_lampe.light_energy = _force(_fiche["lampe"], coeur)
-	_grains.speed_scale = 1.0 + 1.5 * _eveil
+	var f: Dictionary = _fiche["fumee"]
+	_voile.set_shader_parameter("opacite", _force(f["opacite"], coeur))
+	_voile.set_shader_parameter("energie", _force(f["energie"], coeur))
+	_fumee.speed_scale = 1.0 + 0.8 * _eveil
+	if is_inside_tree():  # droite, quoi que fasse le bâton : la fumée monte toujours
+		_fumee.global_basis = Basis()
 
 
 func _force(forces: Array, coeur: float) -> float:
