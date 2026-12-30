@@ -258,10 +258,11 @@ func _refuser() -> void:
 	print("-- Refuser --")
 	for i in SQUELETTES:
 		_donnees.quetes.noter_mort("squelette")
-	await _poser(_place + Vector3(0.0, 0.0, 12.0))
+	await _poser(_place + Vector3(0.0, 0.0, 8.0))  # plus loin, un pin serait entre la caméra et elle
 	await _jusqu_a(func() -> bool: return _loin() < 3.0, 9.0)
 	_donnees.quetes.rendre(QUETE, _donnees.personnage, _donnees.inventaire, "arc:legendaire")
 	await _parler()
+	_verifier(_dialogue.est_ouvert(), "elle attend la réponse")
 	await _cliquer(_dialogue.bouton_refuser)
 	_verifier(not _dialogue.est_ouvert() and _maelle.get_node("Marque").text == "!", "refusée : toujours proposée")
 	await _rentree()
