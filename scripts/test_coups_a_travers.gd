@@ -113,12 +113,22 @@ func _derriere_la_porte() -> void:
 	await _secondes(20.0)
 	_verifier(_coups == 0, "la brute du bélier : %d coup(s) à travers la grande porte en 20 s" % _coups)
 	_verifier(brute.global_position.distance_to(depart) < 8.0 and brute.global_position.z < -4.0, "elle reste dehors, à %.1f m de son poste" % brute.global_position.distance_to(depart))
+	brute.global_position = depart
+	Catalogue.forcer_systeme("murs_arretent_les_coups", false)
+	_coups = 0
+	await _secondes(20.0)
+	_verifier(_coups > 0, "témoin, le système éteint : elle touche à travers la porte (%d coup(s))" % _coups)
+	Catalogue.forcer_systeme("murs_arretent_les_coups", true)
 	brute.queue_free()
 	await _secondes(0.2)
 
 
 func _derriere_la_herse() -> void:
-	_nuit.suite._bouger_la_herse(true)
+	var suite: Node3D = _nuit.suite
+	if suite.has_method("_bouger_la_herse"):
+		suite._bouger_la_herse(true)
+	else:
+		suite.herse.lacher()
 	await _secondes(1.0)
 	_heros.global_position = Vector3(-12.0, 0.1, 46.8)
 	var eux: Array[CharacterBody3D] = []
