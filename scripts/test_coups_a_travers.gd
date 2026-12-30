@@ -102,18 +102,19 @@ func _enfermer(sorte: String) -> void:
 
 
 func _derriere_la_porte() -> void:
-	_heros.global_position = Vector3(13.5, 0.1, -2.6)
+	_heros.global_position = Vector3(12.4, 0.1, -3.7)  # collé à la porte, comme pour poser un étai
 	_nuit.belier.venir()
 	_nuit.belier._arriver()
 	_nuit.belier.set_physics_process(false)  # la porte tient
 	var brute: CharacterBody3D = _nuit.belier.brute
 	brute.tours = null
 	var depart := brute.global_position
+	brute.global_position = Vector3(12.4, 0.1, -5.6)
 	_coups = 0
 	await _secondes(20.0)
 	_verifier(_coups == 0, "la brute du bélier : %d coup(s) à travers la grande porte en 20 s" % _coups)
 	_verifier(brute.global_position.distance_to(depart) < 8.0 and brute.global_position.z < -4.0, "elle reste dehors, à %.1f m de son poste" % brute.global_position.distance_to(depart))
-	brute.global_position = depart
+	brute.global_position = Vector3(12.4, 0.1, -5.6)
 	Catalogue.forcer_systeme("murs_arretent_les_coups", false)
 	_coups = 0
 	await _secondes(20.0)

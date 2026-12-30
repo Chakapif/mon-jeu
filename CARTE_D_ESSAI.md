@@ -145,6 +145,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
+| Aucun coup à travers un mur | jouable |
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
 | Haute lande froide | jouable |
@@ -2498,6 +2499,16 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## Aucun coup à travers un mur
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Un ennemi qui frappe de près ne touche plus à travers une porte fermée, un mur ou une herse baissée : coup simple, grand coup annoncé, bond, poings et chaleur de l'infernal. Un muret, une marche ou un arbre ne protègent pas.
+
+- **Où** : Partout sur la carte d'essai, dans ses mondes et au grand siège.
+- **Comment l'essayer** : Au grand siège, moment du bélier : rester derrière la grande porte fermée, la brute ne touche plus. Dans le journal de partie : « arrêté par un mur ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « murs_arretent_les_coups » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
 
 ## Murs qui se cassent
 
