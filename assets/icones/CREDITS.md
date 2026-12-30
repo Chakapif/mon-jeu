@@ -122,3 +122,18 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `talents/tir_en_eventail.svg` | [striking-arrows](https://game-icons.net/1x1/lorc/striking-arrows.html) | Lorc |
 | `talents/tourbillon.svg` | [whirlwind](https://game-icons.net/1x1/lorc/whirlwind.html) | Lorc |
 | `talents/vigueur.svg` | [heart-plus](https://game-icons.net/1x1/zeromancer/heart-plus.html) | Zeromancer |
+| `talents/perforante.svg` | [supersonic-arrow](https://game-icons.net/1x1/lorc/supersonic-arrow.html) | Lorc |
+| `talents/clouante.svg` | [nailed-foot](https://game-icons.net/1x1/lorc/nailed-foot.html) | Lorc |
+| `talents/ricochet.svg` | [ricochet](https://game-icons.net/1x1/caro-asercion/ricochet.html) | Caro Asercion |
+| `talents/tir_en_roulant.svg` | [arrow-dunk](https://game-icons.net/1x1/lorc/arrow-dunk.html) | Lorc |
+| `talents/souffle_explosif.svg` | [explosion-rays](https://game-icons.net/1x1/lorc/explosion-rays.html) | Lorc |
+| `talents/brasier.svg` | [fire-zone](https://game-icons.net/1x1/lorc/fire-zone.html) | Lorc |
+| `talents/grappe.svg` | [cluster-bomb](https://game-icons.net/1x1/lorc/cluster-bomb.html) | Lorc |
+| `talents/bout_portant.svg` | [wind-slap](https://game-icons.net/1x1/lorc/wind-slap.html) | Lorc |
+| `talents/serre.svg` | [convergence-target](https://game-icons.net/1x1/delapouite/convergence-target.html) | Delapouite |
+| `talents/tempete_fleches.svg` | [high-shot](https://game-icons.net/1x1/lorc/high-shot.html) | Lorc |
+| `talents/barrage.svg` | [target-arrows](https://game-icons.net/1x1/lorc/target-arrows.html) | Lorc |
+| `talents/guetteur.svg` | [hidden](https://game-icons.net/1x1/lorc/hidden.html) | Lorc |
+| `talents/carquois_vivant.svg` | [quiver](https://game-icons.net/1x1/delapouite/quiver.html) | Delapouite |
+| `talents/sang_froid.svg` | [meditation](https://game-icons.net/1x1/lorc/meditation.html) | Lorc |
+| `talents/prodigue.svg` | [embrassed-energy](https://game-icons.net/1x1/lorc/embrassed-energy.html) | Lorc |

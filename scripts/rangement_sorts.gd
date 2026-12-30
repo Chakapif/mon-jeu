@@ -51,7 +51,7 @@ static func commande_talents(joueur: Node, mots: PackedStringArray) -> Dictionar
 
 
 ## Met tous les points libres du héros, dans l'ordre de meilleurs_sorts.json pour l'arme en main,
-## puis range la barre. S'il ne porte pas la tenue de cette arme, rien n'est dépensé.
+## puis range la barre. Une option déjà choisie n'est jamais remplacée.
 static func meilleurs_talents(joueur: Node) -> Dictionary:
 	var refus := _refus(joueur)
 	if refus != "":
@@ -59,10 +59,6 @@ static func meilleurs_talents(joueur: Node) -> Dictionary:
 	var talents: RefCounted = joueur.talents
 	var liste := _liste_de(joueur)
 	var ordre: Array = reglages()["talents"][liste]
-	var branche: String = talents.talent(ordre[0][0])["branche"]  # celle de l'arme
-	if not talents.est_eveillee(branche):
-		return _dire(false, "Pour bien jouer%s, porte d'abord : %s. Je n'ai dépensé aucun point." % [
-			_avec_l_arme(liste), talents.nom_de_la_tenue(branche)])
 	var libres: int = talents.points_restants()
 	var avant := _sorts(joueur).obtenir_barre()
 	var retour := _etat_de_la_barre(joueur)
@@ -70,9 +66,9 @@ static func meilleurs_talents(joueur: Node) -> Dictionary:
 	var encore := true
 	while encore:
 		encore = false
-		for voulu: Array in ordre:
-			if talents.rang(voulu[0]) < int(voulu[1]) and talents.mettre(voulu[0]):
-				mis.append(voulu[0])
+		for voulu: String in ordre:
+			if talents.pris_a_la_place(voulu) == "" and talents.mettre(voulu):  # un choix déjà fait reste
+				mis.append(voulu)
 				encore = true  # une rangée a pu s'ouvrir : on reprend du début
 				break
 	var barre := _la_meilleure_barre(joueur, liste)
@@ -99,10 +95,10 @@ static func _ce_qui_reste(talents: RefCounted, ordre: Array, liste: String) -> S
 	if restants == 0:
 		return "Il ne t'en reste aucun"
 	var gardes := "%d point%s gardé%s : " % [restants, _s(restants), _s(restants)]
-	for voulu: Array in ordre:
-		var fiche: Dictionary = talents.talent(voulu[0])
-		if not fiche.is_empty() and talents.est_pret(fiche) and talents.rang(voulu[0]) < int(voulu[1]):
-			var refus: String = talents.refus(voulu[0])
+	for voulu: String in ordre:
+		var fiche: Dictionary = talents.talent(voulu)
+		if not fiche.is_empty() and talents.est_pret(fiche) and talents.rang(voulu) == 0 and talents.pris_a_la_place(voulu) == "":
+			var refus: String = talents.refus(voulu)
 			return gardes + "« %s » attend, %s%s" % [fiche["nom"], refus.left(1).to_lower(), refus.substr(1)]
 	return gardes + "rien d'autre n'aide %s" % {"arc": "un archer", "baton": "un magicien"}.get(liste, "un guerrier")
 
@@ -113,8 +109,8 @@ static func lire_les_talents(joueur: Node) -> Dictionary:
 	var talents: RefCounted = joueur.talents
 	var tous: Array = talents.talents().map(func(t: Dictionary) -> Dictionary:
 		var rang: int = talents.rang(t["id"])
-		return {"id": t["id"], "nom": t["nom"], "branche": t["branche"], "rang": rang, "rang_max": talents.rang_max(t),
-			"effet": talents.texte_effet(t, clampi(rang + 1, 1, talents.rang_max(t))), "sort": t.get("debloque", ""), "refus": talents.refus(t["id"])})
+		return {"id": t["id"], "nom": t["nom"], "branche": t["branche"], "rang": rang, "choix": t.get("choix", ""),
+			"effet": t["effet"], "sort": t.get("debloque", ""), "refus": talents.refus(t["id"])})
 	var libres: int = talents.points_restants()
 	return _dire(true, "%d point%s libre%s, %d talents peuvent en recevoir" % [libres, _s(libres), _s(libres),
 		tous.filter(func(t: Dictionary) -> bool: return t["refus"] == "").size()], {"points_libres": libres, "arme": _liste_de(joueur),
@@ -182,15 +178,17 @@ static func mettre_un_point(joueur: Node, nom: String) -> Dictionary:
 		return _dire(false, "Aucun talent ne s'appelle « %s »." % nom)
 	var fiche: Dictionary = talents.talent(id)
 	refus = talents.refus(id)
+	if refus == "" and talents.pris_a_la_place(id) != "":  # annuler ne saurait pas le remettre
+		refus = "tu as choisi « %s » à la place. Change dans la fenêtre des talents (N)" % talents.talent(talents.pris_a_la_place(id))["nom"]
 	if refus != "":
 		return _dire(false, "« %s » : %s." % [fiche["nom"], refus])
 	var avant := _sorts(joueur).obtenir_barre()
 	var restants: int = talents.points_restants()
 	_garder(joueur, _etat_de_la_barre(joueur), [id])
 	talents.mettre(id)
-	_conclure(joueur, "point mis dans %s, rang %d, points %d -> %d" % [id, talents.rang(id), restants, talents.points_restants()], avant)
-	return _dire(true, "Un point dans « %s » (%d / %d). Il t'en reste %d. /barre annuler le reprend." % [
-		fiche["nom"], talents.rang(id), talents.rang_max(fiche), talents.points_restants()],
+	_conclure(joueur, "point mis dans %s, points %d -> %d" % [id, restants, talents.points_restants()], avant)
+	return _dire(true, "Un point dans « %s ». Il t'en reste %d. /barre annuler le reprend." % [
+		fiche["nom"], talents.points_restants()],
 		{"rang": talents.rang(id), "points_restants": talents.points_restants(), "barre": _sorts(joueur).obtenir_barre()})
 
 
@@ -269,11 +267,8 @@ static func _conclure(joueur: Node, quoi: String, avant: Array) -> void:
 	joueur.get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-# Hors de chez le maître d'armes : seulement pour les points qu'une commande a mis. Tous, ou
-# aucun. Renvoie pourquoi c'est refusé.
+# Les points qu'une commande a mis : tous, ou aucun. Renvoie pourquoi c'est refusé.
 static func _reprendre(talents: RefCounted, ids: Array) -> String:
-	var chez_lui: bool = talents.chez_le_maitre
-	talents.chez_le_maitre = true
 	var repris := []
 	var refus := ""
 	for i in range(ids.size() - 1, -1, -1):
@@ -284,7 +279,6 @@ static func _reprendre(talents: RefCounted, ids: Array) -> String:
 			break
 		talents.reprendre(ids[i])
 		repris.append(ids[i])
-	talents.chez_le_maitre = chez_lui
 	return refus
 
 
@@ -318,8 +312,6 @@ static func _pourquoi(joueur: Node, id: String) -> String:
 	var talent := _talent_du_sort(joueur, id)
 	if talent.is_empty():
 		return ""
-	if joueur.talents.rang(talent["id"]) > 0:
-		return " : il dort. Il faut porter %s" % joueur.talents.nom_de_la_tenue(talent["branche"])
 	var refus: String = joueur.talents.refus(talent["id"])
 	return " : il lui faut un point de talent" if refus == "" else " : " + refus.left(1).to_lower() + refus.substr(1)
 

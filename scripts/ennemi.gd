@@ -989,6 +989,11 @@ func degats_encaisses(montant: int, en_zone: bool) -> int:
 	return roundi(montant * fragilite * (1.0 - donnees["resiste_zone"] if en_zone else 1.0))
 
 
+## Vrai s'il est tranquille : il n'a ni vu ni senti le héros (« Guetteur », talents_arc.gd).
+func n_a_rien_vu() -> bool:
+	return etat in [Etat.REPOS, Etat.MARCHE] and _perdu_de_vue <= 0.0
+
+
 ## Appelé par l'attaque du joueur.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:

@@ -3,17 +3,12 @@
  "title": "talents",
  "type": "object",
  "properties": {
-  "points_au_niveau_1": {
+  "version": {
    "type": "integer"
   },
-  "points_par_niveau": {
-   "type": "integer"
-  },
-  "reprise": {
-   "type": "boolean"
-  },
-  "toutes_les_branches": {
-   "type": "boolean"
+  "niveaux_par_point": {
+   "type": "integer",
+   "minimum": 1
   },
   "arbres_enregistres": {
    "type": "integer",
@@ -31,6 +26,41 @@
     "type": "integer"
    }
   },
+  "acquis_au_niveau": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "acquis": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nom": {
+      "type": "string"
+     },
+     "des_le_depart": {
+      "type": "boolean"
+     },
+     "agit_sur": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "multiplie": {
+      "type": "number"
+     },
+     "ajoute": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "nom",
+     "agit_sur"
+    ],
+    "additionalProperties": false
+   }
+  },
   "branches": {
    "type": "array",
    "items": {
@@ -42,8 +72,11 @@
      "nom": {
       "type": "string"
      },
-     "tenue": {
-      "type": "string"
+     "paliers": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
      }
     },
     "required": [
@@ -51,6 +84,12 @@
      "nom"
     ],
     "additionalProperties": false
+   }
+  },
+  "choix": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
    }
   },
   "talents": {
@@ -76,27 +115,66 @@
      "icone": {
       "type": "string"
      },
-     "rangs": {
-      "type": "integer"
+     "choix": {
+      "type": "string"
+     },
+     "demande": {
+      "type": "string"
      },
      "debloque": {
       "type": "string"
      },
      "permet": {
       "type": "string",
-      "enum": ["retour", "charge_enchainee", "roulade_enchainee"]
+      "enum": [
+       "perforante",
+       "clouante",
+       "ricochet",
+       "roulade_enchainee",
+       "tir_en_roulant",
+       "souffle_explosif",
+       "brasier",
+       "grappe",
+       "bout_portant",
+       "serre",
+       "guetteur",
+       "carquois_vivant",
+       "sang_froid",
+       "tempete",
+       "barrage",
+       "charge_enchainee",
+       "retour"
+      ]
      },
-     "agit_sur": {
+     "effets": {
       "type": "array",
       "items": {
-       "type": "string"
+       "type": "object",
+       "properties": {
+        "agit_sur": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "multiplie": {
+         "type": "number"
+        },
+        "ajoute": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "agit_sur"
+       ],
+       "additionalProperties": false
       }
      },
-     "multiplie": {
-      "type": "number"
-     },
-     "ajoute": {
-      "type": "number"
+     "reglages": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      }
      },
      "pret": {
       "type": "boolean"
@@ -115,13 +193,15 @@
   }
  },
  "required": [
-  "points_au_niveau_1",
-  "points_par_niveau",
-  "reprise",
+  "version",
+  "niveaux_par_point",
   "arbres_enregistres",
   "depart",
   "paliers",
+  "acquis_au_niveau",
+  "acquis",
   "branches",
+  "choix",
   "talents"
  ],
  "additionalProperties": false

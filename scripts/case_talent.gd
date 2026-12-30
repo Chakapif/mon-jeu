@@ -1,6 +1,6 @@
 extends Button
 ## =============================================================================
-## case_talent.gd — Une case de l'arbre : icône, nom, rang et info-bulle
+## case_talent.gd — Une case de l'arbre : icône, nom, rang, effet et info-bulle
 ## =============================================================================
 ## Posée par panneau_talents.gd. Elle ne décide rien : elle montre ce que dit
 ## talents.gd et annonce les clics. Un sort appris se met dans la barre : voir pose_de_sort.gd.
@@ -18,19 +18,21 @@ signal glissement_rate(id_sort: String, raison: String)
 
 const FrappesTalents := preload("res://scripts/frappes_talents.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
-const TAILLE := Vector2(119, 46)
-const COTE_ICONE := 28.0
+const TAILLE := Vector2(172, 78)
+const COTE_ICONE := 20.0
+const HAUT_DU_TEXTE := 23.0
 const PALE := 0.45  # sauf si le thème en donne une (« pale » de « Talent », en %)
 const OR := Color("#ffd75e")
 const LIBRE := Color("#7fd46b")
 const FERME := Color("#8a8a92")
+const AUTRE_CHOIX := 0.7  # l'option d'à côté est prise : celle-ci se lit et se clique encore
 ## Le cadre de la case, dans le thème de l'interface.
 const ASPECTS := {OR: &"TalentPris", LIBRE: &"TalentLibre", FERME: &"Talent"}
 
 var _talents: RefCounted  # talents.gd
 var _donnees: Dictionary
 var _nom := Label.new()
-var _rang := Label.new()
+var _effet := Label.new()
 var _glisse := false
 
 ## Ce qu'on peut faire d'un sort appris, écrit par panneau_talents.gd.
@@ -49,54 +51,52 @@ func _init(talents: RefCounted, donnees: Dictionary) -> void:
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icone.position = Vector2(5, (TAILLE.y - COTE_ICONE) / 2.0)
+	icone.position = Vector2(5, 3)
 	icone.size = Vector2(COTE_ICONE, COTE_ICONE)
 	add_child(icone)
 	_nom.text = donnees["nom"]
-	_nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_nom.add_theme_font_size_override("font_size", 12)
-	_nom.add_theme_constant_override("line_spacing", -3)
-	_nom.position = Vector2(37, 1)
-	_nom.size = Vector2(TAILLE.x - 38, 30)
+	_nom.add_theme_font_size_override("font_size", 13)
+	_nom.position = Vector2(29, 3)
+	_nom.size = Vector2(TAILLE.x - 33, 18)
+	_nom.clip_text = true
 	_nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_nom)
-	_rang.add_theme_font_size_override("font_size", 11)
-	_rang.position = Vector2(37, TAILLE.y - 17)
-	_rang.size = Vector2(TAILLE.x - 42, 15)
-	_rang.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_rang.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_rang)
+	_effet.name = "Effet"
+	_effet.add_theme_font_size_override("font_size", 12)
+	_effet.add_theme_constant_override("line_spacing", -4)
+	_effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_effet.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_effet.position = Vector2(6, HAUT_DU_TEXTE)
+	_effet.size = Vector2(TAILLE.x - 12, TAILLE.y - HAUT_DU_TEXTE - 2)
+	_effet.modulate.a = 0.85
+	_effet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_effet)
 	tooltip_text = _nom.text  # le texte complet vient de _get_tooltip
 	pressed.connect(func() -> void: point_demande.emit(_donnees["id"]))
 	mouse_entered.connect(func() -> void: survol_change.emit(sort_a_poser(), true))
 	mouse_exited.connect(func() -> void: survol_change.emit(sort_a_poser(), false))
 
 
-## Le sort que ce talent a donné, "" : aucun, pas encore appris, ou sa branche dort.
+## Le sort que ce talent a donné, "" : aucun, ou pas encore appris.
 func sort_a_poser() -> String:
-	if not _donnees.has("debloque") or _talents.rang(_donnees["id"]) == 0 \
-			or not _talents.est_eveillee(_donnees["branche"]) or not Catalogue.systeme_actif("deplacer_sorts"):
+	if not _donnees.has("debloque") or _talents.rang(_donnees["id"]) == 0 or not Catalogue.systeme_actif("deplacer_sorts"):
 		return ""
 	return _donnees["debloque"]
 
 
 func rafraichir() -> void:
 	var id: String = _donnees["id"]
-	var pris: int = _talents.rang(id)
-	var eveillee: bool = _talents.est_eveillee(_donnees["branche"])
-	if not _talents.est_pret(_donnees):
-		_rang.text = "Bientôt"
-	else:
-		_rang.text = "À reprendre" if _a_reprendre() else "%d / %d" % [pris, _talents.rang_max(_donnees)]
+	var pris: bool = _talents.rang(id) > 0
 	var couleur := FERME
-	if pris > 0:
+	if pris:
 		couleur = OR
-	elif _talents.refus(id) == "" or _a_reprendre():
+	elif _a_reprendre() or _talents.refus(id) == "" and _talents.pris_a_la_place(id) == "":
 		couleur = LIBRE
-	_rang.add_theme_color_override("font_color", couleur)
+	_nom.add_theme_color_override("font_color", couleur if couleur != FERME else Color.WHITE)
+	_effet.text = ("Bientôt. " if not _talents.est_pret(_donnees) else "À reprendre. " if _a_reprendre() else "") + _donnees["effet"]
 	theme_type_variation = ASPECTS[couleur]
 	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
-	modulate.a = 1.0 if _a_reprendre() or eveillee and (pris > 0 or couleur == LIBRE) else paleur(self)
+	modulate.a = 1.0 if couleur != FERME else AUTRE_CHOIX if _talents.pris_a_la_place(id) != "" else paleur(self)
 	if is_hovered():  # appris sous la souris : la touche marche tout de suite
 		survol_change.emit(sort_a_poser(), true)
 
@@ -118,27 +118,20 @@ func _gui_input(evenement: InputEvent) -> void:
 # Relue à chaque ouverture : toujours l'état du moment.
 func _get_tooltip(_position: Vector2) -> String:
 	var id: String = _donnees["id"]
-	var pris: int = _talents.rang(id)
-	var maximum: int = _talents.rang_max(_donnees)
-	var lignes: Array = [_donnees["nom"]] + _arme_demandee()
-	if maximum == 1 or not _talents.est_pret(_donnees):
-		lignes.append(_talents.texte_effet(_donnees, 1))
-	else:
-		if pris > 0:
-			lignes.append("Maintenant : " + _talents.texte_effet(_donnees, pris))
-		if pris < maximum:
-			lignes.append("Avec un point de plus : " + _talents.texte_effet(_donnees, pris + 1))
+	var lignes: Array = [_donnees["nom"]] + _arme_demandee() + [_donnees["effet"]]
 	if _a_reprendre():
 		lignes.append("Tu savais ce sort : mets un point ici pour le reprendre.")
-		var tenue: String = _talents.branche(_donnees["branche"]).get("tenue", "")
-		if tenue != "" and attend_une_place(tenue):
-			lignes.append("Ton sac est plein : « %s » attend une place. Libère une case, puis rouvre la partie."
-				% _talents.nom_de_la_tenue(_donnees["branche"]))
 	var refus: String = _talents.refus(id)
-	lignes.append("Clic gauche : mettre un point" if refus == "" else refus)
+	var autre: String = _talents.pris_a_la_place(id)
+	if refus != "":
+		lignes.append(refus)
+	elif autre != "":
+		lignes.append("Clic gauche : le prendre à la place de « %s », sans autre point" % _talents.talent(autre)["nom"])
+	else:
+		lignes.append("Clic gauche : mettre un point")
 	if sort_a_poser() != "":
 		lignes.append(aide_du_sort)
-	if pris > 0 and _talents.refus_de_reprise(id) == "":
+	if _talents.refus_de_reprise(id) == "":
 		lignes.append("Clic droit : reprendre un point")
 	return "\n".join(lignes)
 
@@ -153,22 +146,11 @@ func _arme_demandee() -> Array:
 	return [FrappesTalents.REFUS[demande]] if FrappesTalents.REFUS.has(demande) else []
 
 
-## Vrai si [param tenue], donnée au départ (butin_joueur.gd), n'a pas encore été reçue et
-## qu'elle compte : elle réveille sa branche.
-static func attend_une_place(tenue: String) -> bool:
-	if Catalogue.arbre_talents().get("toutes_les_branches", false):
-		return false
-	var joueur := (Engine.get_main_loop() as SceneTree).root.get_node("Joueur")
-	return not (joueur.cadeaux != null and joueur.cadeaux.has(tenue)) \
-		and not joueur.inventaire.vers_dictionnaire().keys().any(
-			func(cle: String) -> bool: return cle.get_slice(":", 0) == tenue)
-
-
 # Même contenu qu'une case de la barre de sorts : elle sait le recevoir.
 func _get_drag_data(_position: Vector2) -> Variant:
 	if sort_a_poser() == "":
 		if _donnees.has("debloque"):
-			glissement_rate.emit(_donnees["debloque"], "pas encore appris" if _talents.rang(_donnees["id"]) == 0 else "sa branche dort")
+			glissement_rate.emit(_donnees["debloque"], "pas encore appris")
 		return null
 	set_drag_preview(GrilleSac.case_icone(_donnees))
 	_glisse = true

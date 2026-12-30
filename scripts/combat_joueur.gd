@@ -959,11 +959,17 @@ func _tirer(ecart := 0.0) -> void:
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
+	# Éventail « serré » : elles partent côte à côte et se rejoignent sur lui.
+	var serre: bool = sorts_talents != null and sorts_talents.arc.serre(_en_cours, _cible)
+	if serre:
+		depart += Vector3.UP.cross(direction).normalized() * ecart * sorts_talents.arc.COTE
+		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
+		ecart = 0.0
 	var projectile: Projectile = FlecheExplosive.new() if _en_cours.has("meche_s") else Projectile.new()
 	projectile.direction = direction.rotated(Vector3.UP, ecart)
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
 	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même.
-	if (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) \
+	if serre or (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) and ecart == 0.0 \
 			and is_instance_valid(_cible):
 		projectile.cible = _cible
 		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
@@ -994,6 +1000,8 @@ func _tirer(ecart := 0.0) -> void:
 		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
 		if sorts_talents != null:
 			sorts_talents.frappes.suivre(projectile)
+	if sorts_talents != null:
+		sorts_talents.arc.armer(projectile, _en_cours)
 	projectile.add_to_group("projectiles_joueur")
 	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
 		pouvoirs.dorer(projectile)

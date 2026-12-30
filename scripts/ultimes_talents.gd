@@ -44,6 +44,7 @@ const CRAIE := Color(0.95, 0.89, 0.74, 0.7)
 
 var _centre := Vector3.ZERO  # du cercle des météores
 var _pris := {}              # combien de météores chacun a déjà pris
+var _barrage := false         # pluie de flèches : tout sur un seul ennemi, planté sur place
 var _file: Array = []        # ceux qui attendent leur flèche de cette salve ; null : perdue
 var _entre_deux := 0.0       # secondes entre deux flèches de cette salve
 
@@ -82,6 +83,11 @@ func commencer(capacite: Dictionary) -> void:
 			_donnees.personnage.force_du_moment = facteur_degats()
 		FLECHES:
 			_retenir_l_arme(_restant)
+			_barrage = _donnees.talents.permet("barrage")
+			if _barrage:
+				_capacite["salve_s"] = float(_capacite["salve_s"]) * _donnees.talents.reglage("barrage", "salve_part")
+				_capacite["degats"] = roundi(float(_capacite["degats"]) * _donnees.talents.reglage("barrage", "degats_part"))
+				_noter("barrage : un seul ennemi, sur place")
 		METEORES:
 			_centre = _devant_lui(_capacite)
 			_pris = {}
@@ -94,6 +100,7 @@ func arreter() -> void:
 	if effet == "":
 		return
 	var id: String = _capacite["id"]
+	_barrage = false
 	super()
 	match effet:
 		GEANT:
@@ -134,7 +141,7 @@ func _une_fleche(direction: Vector3) -> void:
 		return
 	if _file.is_empty():
 		_file = _dans_le_cone(direction)
-		while _file.size() < FLECHES_MIN:
+		while _file.size() < (1 if _barrage else FLECHES_MIN):
 			_file.append(null)
 		_entre_deux = float(_capacite["salve_s"]) / _file.size()
 	_salve += _entre_deux
@@ -142,6 +149,22 @@ func _une_fleche(direction: Vector3) -> void:
 	_rang += 1
 	_decocher(direction, vise if is_instance_valid(vise) and vise.est_vivant() else null)
 	_geste_de_tir()
+
+
+## Vrai tant qu'il tire en barrage : il ne marche pas.
+func en_barrage() -> bool:
+	return _barrage and en_cours() == FLECHES
+
+
+# En barrage : la cible choisie, sinon le plus proche devant lui, et personne d'autre.
+func _dans_le_cone(direction: Vector3) -> Array:
+	if not _barrage:
+		return super(direction)
+	var choisie: Node3D = _combat._cible_du_clic()
+	if choisie != null and choisie.est_vivant() and _combat._en_vue(choisie) \
+			and _combat._distance(choisie) <= float(_capacite["portee"]):
+		return [choisie]
+	return super(direction).slice(0, 1)
 
 
 # Une flèche perdue ne touche que le décor : sinon un ennemi seul les prendrait toutes.

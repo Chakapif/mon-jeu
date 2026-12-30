@@ -6,6 +6,7 @@ extends SceneTree
 ## Les clics et les touches sont de vrais évènements envoyés à la fenêtre.
 ## `-- --plan=/chemin.json` écrit la place de chaque élément de la fenêtre.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const Joueur := preload("res://scripts/joueur.gd")
@@ -239,7 +240,7 @@ func _tester_places() -> void:
 			if enfant.is_visible_in_tree() and not fenetre.grow(-6.0).encloses(enfant.get_global_rect()):
 				soucis.append("%s dépasse de la fenêtre %s" % [enfant.name, enfant.get_global_rect()])
 			if enfant is Label and enfant.is_visible_in_tree() and enfant.get_parent() is Button \
-					and enfant.name != "Pastille" and enfant.get_visible_line_count() < enfant.get_line_count():
+					and not enfant.name in ["Pastille", "Effet"] and enfant.get_visible_line_count() < enfant.get_line_count():
 				soucis.append("texte coupé : %s" % enfant.text)
 		_verifier(soucis.is_empty(), "%s (écran logique %s) : sorts à %d px, boutons à %d px %s" % [taille, ecran.size,
 			_hud.barre_sorts.position.x, _hud.barre_actions.position.x, soucis])
@@ -702,8 +703,8 @@ func _tester_annonce() -> void:
 	_verifier(_bulle_dit(foudre, ["Tu savais ce sort", "Clic gauche : mettre un point"] if _melange
 		else ["Tu savais ce sort", "Il faut porter : Robe de magicien", "sac est plein"]),
 		"le détail est sur le sort : %s" % foudre._get_tooltip(Vector2.ZERO).replace("\n", " / "))
-	_verifier(_hud.panneau_talents._entetes["mage"][1].text == ("Toujours active" if _melange else "Robe de magicien : ton sac est plein"),
-		"robe pas encore reçue, sous le nom de la branche : « %s »" % _hud.panneau_talents._entetes["mage"][1].text)
+	_verifier(_hud.panneau_talents._consignes["mage"].text == ("Toujours active" if _melange else "Robe de magicien : ton sac est plein"),
+		"robe pas encore reçue, sous le nom de la branche : « %s »" % _hud.panneau_talents._consignes["mage"].text)
 	_hud._fermer_tous_les_panneaux()
 	_joueur.cadeaux = TENUES.values()
 	_joueur.inventaire.ajouter("robe_magicien")
@@ -926,7 +927,7 @@ func _barre() -> Array:
 
 
 func _case(id: String) -> Button:
-	return _hud.panneau_talents.find_child("Talent_" + id, true, false)
+	return BancTalents.case(_hud.panneau_talents, id)
 
 
 func _message() -> String:

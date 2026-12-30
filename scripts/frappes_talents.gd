@@ -99,7 +99,10 @@ func tourne() -> bool:
 	return not _fiche.is_empty()
 
 
+## Le tourbillon le freine ; la pluie de flèches en barrage le plante sur place.
 func facteur_vitesse() -> float:
+	if _sorts.ultimes.en_barrage():
+		return 0.0
 	return float(_fiche["facteur_vitesse"]) if tourne() else 1.0
 
 

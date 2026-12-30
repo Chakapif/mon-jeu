@@ -196,6 +196,8 @@ func _porter() -> void:
 		_combat._cible = _cible
 		_combat._cible_designee = true
 		_combat._tirer()
+		if _combat.sorts_talents != null:
+			_combat.sorts_talents.arc.compter_une_simple(_combat._en_cours, _cible)
 		_combat._en_cours = en_cours
 		_combat._cible = visee
 		_combat._cible_designee = designee

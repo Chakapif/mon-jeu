@@ -34,7 +34,7 @@ signal soigne
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const Talents := preload("res://scripts/talents.gd")
+const TalentsArc := preload("res://scripts/talents_arc.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
@@ -72,6 +72,8 @@ const ENTRE_DEUX_SIGNES := 10
 var frappes: Node
 ## Géant, pluie de flèches et pluie de météores (ultimes_talents.gd).
 var ultimes: Node
+## Ce que la branche de l'arc change aux flèches (talents_arc.gd).
+var arc: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -111,10 +113,18 @@ func _ready() -> void:
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
 	add_child(ultimes)
-	if Talents.toutes_les_branches():
-		var talents: RefCounted = _donnees.talents
-		get_node("/root/Debug").noter("talents", "toutes les branches agissent, quelle que soit la tenue : %s" % ", ".join(
-			talents.branches().map(func(b: Dictionary) -> String: return "%s %d" % [b["nom"], talents.points_mis(b["id"])])))
+	arc = TalentsArc.new()
+	arc.name = "Arc"
+	add_child(arc)
+	var talents: RefCounted = _donnees.talents
+	talents.en_combat = _en_plein_combat
+	get_node("/root/Debug").noter("talents", "%d points sur %d : %s" % [talents.points_mis(), talents.points_gagnes(), ", ".join(
+		talents.branches().map(func(b: Dictionary) -> String: return "%s %d" % [b["nom"], talents.points_mis(b["id"])]))])
+
+
+func _en_plein_combat() -> bool:
+	var regeneration := _joueur.get_node_or_null("Regeneration")
+	return regeneration != null and regeneration.en_combat()
 
 
 # Une fois la scène en place : beaux_sorts.gd y naît juste après le héros. S'il manque
@@ -508,4 +518,5 @@ func _physics_process(delta: float) -> void:
 
 # La carte quittée sous la bulle : la protection ne suit pas le héros.
 func _exit_tree() -> void:
+	_donnees.talents.en_combat = Callable()
 	_donnees.personnage.protege = false
