@@ -10,6 +10,9 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const SEGMENTS := 40
 const ARCS := 3
 const INTERVALLE_ARCS := 0.07
+## Pour le journal : ceux-là ne disent pas pourquoi un portail s'ouvre ou se ferme.
+const SCRIPTS_DE_PORTAIL := ["portail_foudre.gd", "portail_ancien.gd", "portail_arche.gd", "portail_crocs.gd",
+	"passage.gd", "arche.gd", "arches.gd"]
 
 @export var couleur := Color(0.45, 0.65, 1.0)
 @export var largeur := 5.0
@@ -25,6 +28,8 @@ const INTERVALLE_ARCS := 0.07
 ## crépite de nouveau un moment.
 var endormi := false:
 	set(valeur):
+		if valeur != endormi and is_inside_tree():
+			noter("endormi" if valeur else "réveillé")
 		if endormi and not valeur:
 			_crepiter_de_nouveau("se réveille")
 		endormi = valeur
@@ -73,7 +78,7 @@ func _ready() -> void:
 
 
 func ouvrir() -> void:
-	get_node("/root/Debug").noter("portail", "s'ouvre : " + _pour_le_journal())
+	noter("s'ouvre")
 	visible = true
 	set_process(true)
 	_crepiter_de_nouveau("")
@@ -88,7 +93,7 @@ func ouvrir() -> void:
 
 
 func fermer() -> void:
-	get_node("/root/Debug").noter("portail", "se ferme : " + _pour_le_journal())
+	noter("se ferme")
 	var animation := create_tween().set_parallel()
 	animation.tween_property(_corps, "scale", Vector3(0.02, 0.02, 1.0), duree_fermeture)
 	animation.tween_property(_lumiere, "light_energy", 0.0, duree_fermeture)
@@ -99,6 +104,41 @@ func fermer() -> void:
 func _pour_le_journal() -> String:
 	var debug := get_node("/root/Debug")
 	return debug.id_et_lieu(self) if is_inside_tree() else debug.id_de(self)
+
+
+## Une ligne « [portail] » : ce qui lui arrive, lequel et où, ce qui le porte, et pourquoi. Sans
+## [param pourquoi], le premier appel venu d'ailleurs que les portails (vide dans un jeu exporté).
+func noter(quoi: String, pourquoi := "") -> void:
+	var debug := get_node_or_null("/root/Debug") if is_inside_tree() else null
+	if debug == null:
+		return
+	if pourquoi == "":
+		pourquoi = _appelant()
+	debug.noter("portail", "%s : %s, %s%s" % [quoi, _pour_le_journal(), _porteur(), " ; " + pourquoi if pourquoi != "" else ""])
+
+
+# Dans un passage (passage.gd) : le passage et ce qui le porte ; sinon, son parent et lui.
+func _porteur() -> String:
+	var parent := get_parent()
+	var nom := str(name)
+	if parent != null:
+		nom = "%s/%s" % [parent.get_parent().name, parent.name] if parent.has_signal("traverse") and parent.get_parent() != null \
+			else "%s/%s" % [parent.name, name]
+	return nom + (" (%s)" % get("lieu") if get("lieu") != null else "")
+
+
+static func _appelant() -> String:
+	for appel: Dictionary in get_stack():
+		var fichier := str(appel["source"]).get_file()
+		if not fichier in SCRIPTS_DE_PORTAIL:
+			return "demandé par %s, %s()" % [fichier, appel["function"]]
+	return ""
+
+
+# Retiré encore allumé : il disparaît sans se fermer.
+func _exit_tree() -> void:
+	if is_processing() and not endormi:
+		noter("retiré encore allumé")
 
 
 func _eteindre() -> void:

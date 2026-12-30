@@ -24,6 +24,7 @@ func _ready() -> void:
 
 
 func ouvrir() -> void:
+	noter("s'ouvre")
 	_animer(1.0, duree_ouverture * (1.0 - _avance))
 	_animation.tween_callback(ouvert.emit)
 	_jouer(sons_ouverture)
@@ -32,7 +33,10 @@ func ouvrir() -> void:
 
 func fermer() -> void:
 	if _avance == 0.0:
+		if _animation != null and _animation.is_running():
+			noter("ne se ferme pas", "allumée dans cette image, elle finit de s'allumer")
 		return
+	noter("se ferme")
 	_animer(0.0, duree_fermeture)
 	_animation.tween_callback(_eteindre)
 
