@@ -66,6 +66,7 @@ func _poser_le_brasero() -> void:
 	add_child(source)
 	source.global_position = _au_sol(to_global(Vector3(place["x"], 0.0, place["z"])))
 	source.allumer(0.0)
+	fiche["arrivee_m"] = [source.position.x + 2.5, 0.0, source.position.z + 2.5]  # à son pied
 	ZoneACliquer.poser(source, Vector3(2.0, 2.0, 2.0), 3.6, _ce_qu_on_lit.bind(source), _prendre_une_torche) \
 		.add_to_group(Porteur.SOURCES)
 
@@ -335,7 +336,6 @@ static func _a_plat(a: Vector3, b: Vector3) -> float:
 
 ## Au pied du brasero, tourné vers le premier bûcher.
 func amener_le_heros() -> String:
-	fiche["arrivee_m"] = [source.position.x + 2.5, 0.0, source.position.z + 2.5]
 	var dit := super()
 	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	if joueur != null:
