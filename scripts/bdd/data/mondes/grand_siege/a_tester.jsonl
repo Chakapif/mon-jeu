@@ -4,3 +4,4 @@
 {"id": "siege_breche", "texte": "Le mur tombe : la brèche", "trace": "\\[siege\\] .*le mur tombe", "commande": "/nuit breche"}
 {"id": "siege_porte", "texte": "La dernière porte, le chef et l'aube", "trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)", "commande": "/nuit porte"}
 {"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend"}
+{"id": "siege_revenir", "texte": "Revenir à la carte d'essai, ta partie intacte", "trace": "\\[carte\\] /lieu essai", "commande": "/lieu essai"}

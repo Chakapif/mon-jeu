@@ -58,13 +58,13 @@ func _lancer() -> void:
 	var panneau: Node = current_scene.get_node("PanneauEssais")
 	var lignes: Array = panneau.liste.lignes
 	_verifier(panneau.liste.erreurs.is_empty(), "elle se lit sans faute %s" % [panneau.liste.erreurs])
-	_verifier(lignes.size() == 6 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_")), "ses lignes sont celles du siège : %d" % lignes.size())
+	_verifier(lignes.size() == 7 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_")), "ses lignes sont celles du siège : %d" % lignes.size())
 	if not panneau.est_ouvert():
 		await _touche(KEY_F2)
 	_verifier(panneau.est_ouvert() and panneau._cadre.get_global_rect().size.x > 100.0, "F2 la montre")
 	_verifier(not current_scene.get_node("Minimap/ZoneMinimap/Cadre").is_visible_in_tree(), "sans la minimap, qui montrerait l'autre pays")
 	for ligne: Dictionary in lignes:
-		if ligne["commande"] == "":
+		if not ligne["commande"].begins_with("/nuit"):
 			continue
 		var moment: String = ligne["commande"].get_slice(" ", 1)
 		var bouton: Button = panneau._contenu.get_node(NodePath(ligne["id"] + "/Aller"))

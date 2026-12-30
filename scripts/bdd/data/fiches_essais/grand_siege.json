@@ -2,9 +2,9 @@
 	"id": "grand_siege",
 	"nom": "Le grand siège",
 	"description": "Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.",
-	"ou": "Sa propre carte, dans le menu du jeu : « Le grand siège ».",
+	"ou": "Sa propre carte : « Y aller » y mène, le menu du jeu aussi. Là-bas, « Revenir » ramène ici, la partie comme on l'a laissée.",
 	"lieu": null,
-	"sans_bouton": "C'est une autre carte : elle s'ouvre depuis le menu.",
+	"commande": "/lieu siege",
 	"comment": "Ouvrir la carte, préparer ce qu'on a le temps de préparer, puis tenir douze minutes.",
 	"trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)",
 	"reglages": [
