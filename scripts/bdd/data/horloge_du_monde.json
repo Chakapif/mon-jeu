@@ -1,0 +1,40 @@
+{
+	"_": "Système « horloge_du_monde » (horloge_du_monde.gd), carte d'essai : ce qui arrive tout seul. Secondes de jeu, mètres. PROVISOIRE. repit_s : après un événement, rien ne s'annonce avant ce temps.",
+	"repit_s": 90,
+	"_evenements": "Une ligne par événement. systeme : éteint, il ne vient pas. priorite : le plus grand nombre passe, l'autre attend. premier_s : sa première venue. ou_niveau (facultatif) : ou plus tôt, dès ce niveau du héros. entre_s : d'une venue à la suivante, au hasard entre les deux. signes_s : combien de temps il s'annonce. reste_s : ce qu'il dure au plus sans le héros. Prévus, pas encore écrits : siège, orages, pluie d'étoiles, voleur, infernal, météorites.",
+	"evenements": {
+		"vagues": {"systeme": "vagues", "priorite": 10, "premier_s": 480, "entre_s": [480, 960], "signes_s": 60, "reste_s": 240},
+		"dragons": {"systeme": "horloge_du_monde", "priorite": 20, "premier_s": 3600, "entre_s": [3600, 5400], "signes_s": 180, "reste_s": 720}
+	},
+	"_vague": "Une vague vise le château, pas le héros (vague_seule.gd). cotes : d'où elle vient. pres_m : héros à cette distance du milieu du château, ou à talonne_m d'elle, elle est là pour de vrai ; plus loin, elle n'est plus qu'une liste. marge_m : pour ne pas hésiter entre les deux. marche_s : le temps d'arriver au mur quand elle est loin. coup_toutes_les_s : entre deux coups au château. eclaireurs : combien se montrent pendant les signes. duree_max_s : même avec le héros, elle finit par s'en aller. cor : un son de sons.json, vide tant qu'il n'est pas fourni.",
+	"vague": {
+		"centre": [90, 0],
+		"cotes": [
+			{"nom": "l'est", "x": 150, "z": -26},
+			{"nom": "le sud", "x": 46, "z": 78},
+			{"nom": "le nord", "x": 48, "z": -76},
+			{"nom": "le sud-est", "x": 126, "z": 70}
+		],
+		"pres_m": 95,
+		"marge_m": 15,
+		"talonne_m": 45,
+		"marche_s": 20,
+		"coup_toutes_les_s": 15,
+		"duree_max_s": 600,
+		"eclaireurs": 2,
+		"eclaireur_voit_m": 14,
+		"cor": "",
+		"marche": {"repere_m": 14, "lache_m": 24, "talonne_m": 5, "rancune_s": 8},
+		"_intentions": "Jamais deux fois la même de suite. part : ses chances face aux autres. des_la : à partir de cette venue. troupe : la part de la vague qui vient, sans géant si moins de 1 ; 0, elle passe au loin et ne vient pas. coups : au château, au plus.",
+		"intentions": {
+			"porte": {"part": 5, "des_la": 1, "troupe": 1.0, "coups": 6},
+			"eprouver": {"part": 3, "des_la": 2, "troupe": 0.5, "coups": 2},
+			"passer": {"part": 1, "des_la": 3, "troupe": 0.0, "coups": 0}
+		}
+	},
+	"_dragons": "Le ciel noircit pendant les signes. iles_apres_s : sans le héros au bord du lac, les îles montent quand même après ce temps. murs : ce que Vorndrak ouvre au château s'il repart sans combat.",
+	"dragons": {
+		"iles_apres_s": 45,
+		"murs": 1
+	}
+}

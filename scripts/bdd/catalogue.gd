@@ -92,6 +92,7 @@ const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
+const CHEMIN_HORLOGE := "res://scripts/bdd/data/horloge_du_monde.json"
 const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
 const CHEMIN_HABITANTS := "res://scripts/bdd/data/apparences_habitants.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
@@ -134,6 +135,7 @@ static var _deplacements: Dictionary = {}
 static var _renforts: Array = []
 static var _elephants: Dictionary = {}
 static var _geants: Dictionary = {}
+static var _horloge: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
@@ -195,6 +197,7 @@ static func _assurer_chargement() -> void:
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
+	_horloge = _lire_reglages(CHEMIN_HORLOGE, "horloge_du_monde")
 	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -999,6 +1002,12 @@ static func reglages_elephants() -> Dictionary:
 static func reglages_geants() -> Dictionary:
 	_assurer_chargement()
 	return _geants
+
+
+## Ce qui arrive tout seul, et quand (horloge_du_monde.gd).
+static func reglages_horloge() -> Dictionary:
+	_assurer_chargement()
+	return _horloge
 
 
 ## Quand vient le gobelin voleur, ce qu'il prend et où sont ses terriers (gobelin_voleur.gd).

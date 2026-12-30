@@ -16,6 +16,7 @@ const Apparition := preload("res://scripts/apparition.gd")
 const Meteorite := preload("res://scripts/meteorite.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const PENTE_MAX := 0.85  # hauteur de la normale du sol : en dessous, trop penché
 
 var tirage := RandomNumberGenerator.new()
@@ -163,7 +164,8 @@ func point_pres_de(joueur: Node3D) -> Variant:
 
 
 func _combat_en_cours() -> bool:
-	return get_tree().get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours()) \
+	return HorlogeDuMonde.occupee(self) \
+			or get_tree().get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours()) \
 			or get_tree().get_nodes_in_group("boss").any(
 				func(b: Node) -> bool: return b.has_method("en_combat") and b.en_combat())
 
