@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" path="res://assets/chateau_nord/grande_salle.glb" id="salle"]
 [ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/crane.glb" id="crane"]
 [ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/tete_de_cerf.glb" id="cerf"]
-[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/trone.glb" id="trone"]
 [ext_resource type="Material" path="res://assets/chateau_nord/pierre_sans_uv.tres" id="pierre"]
 [ext_resource type="Script" path="res://scripts/trone_grande_salle.gd" id="script_trone"]
 
@@ -19,8 +18,17 @@ size = Vector3(3.0, 0.2, 2.7)
 [sub_resource type="BoxShape3D" id="FormeEstrade"]
 size = Vector3(2.3, 0.22, 2.2)
 
+[sub_resource type="BoxMesh" id="Assise"]
+size = Vector3(1.3, 0.55, 1.0)
+
+[sub_resource type="BoxMesh" id="Dossier"]
+size = Vector3(1.3, 2.1, 0.35)
+
+[sub_resource type="BoxMesh" id="Accoudoir"]
+size = Vector3(0.3, 0.4, 1.0)
+
 [sub_resource type="BoxShape3D" id="FormeTrone"]
-size = Vector3(1.5, 1.85, 1.6)
+size = Vector3(1.4, 2.1, 1.4)
 
 [sub_resource type="BoxShape3D" id="FormeDevant"]
 size = Vector3(3.0, 2.0, 2.0)
@@ -52,8 +60,33 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, -4.79)
 mesh = SubResource("Estrade")
 surface_material_override/0 = ExtResource("pierre")
 
-[node name="Siege" parent="Trone" instance=ExtResource("trone")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -4.95)
+[node name="Siege" type="Node3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -5.0)
+metadata/en_attente = "forme simple : le trône de pierre choisi par l'utilisateur prendra sa place"
+
+[node name="Assise" type="MeshInstance3D" parent="Trone/Siege"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0.1)
+visibility_range_end = 80.0
+mesh = SubResource("Assise")
+surface_material_override/0 = ExtResource("pierre")
+
+[node name="Dossier" type="MeshInstance3D" parent="Trone/Siege"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.575)
+visibility_range_end = 80.0
+mesh = SubResource("Dossier")
+surface_material_override/0 = ExtResource("pierre")
+
+[node name="AccoudoirGauche" type="MeshInstance3D" parent="Trone/Siege"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.75, 0.1)
+visibility_range_end = 80.0
+mesh = SubResource("Accoudoir")
+surface_material_override/0 = ExtResource("pierre")
+
+[node name="AccoudoirDroit" type="MeshInstance3D" parent="Trone/Siege"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.75, 0.1)
+visibility_range_end = 80.0
+mesh = SubResource("Accoudoir")
+surface_material_override/0 = ExtResource("pierre")
 
 [node name="FormeMarche" type="CollisionShape3D" parent="Trone"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, -4.54)
@@ -64,7 +97,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, -4.79)
 shape = SubResource("FormeEstrade")
 
 [node name="FormeTrone" type="CollisionShape3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.305, -4.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.43, -5.05)
 shape = SubResource("FormeTrone")
 
 [node name="Devant" type="Area3D" parent="Trone"]
