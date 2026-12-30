@@ -9,7 +9,7 @@
 		"eau_loin": 28.0,
 		"intervalle_pas": 0.4,
 		"pas_ennemis_max": 4,
-		"tirs": {"squelette_arbaletrier": "arbalete", "squelette_mage_feu": "boule_de_feu", "squelette_mage_foudre": "foudre"}
+		"tirs": {"squelette_arbaletrier": "arbalete", "gobelin_archer": "arbalete", "squelette_mage_feu": "boule_de_feu", "squelette_mage_foudre": "foudre"}
 	},
 	"evenements": {
 		"pas": {"fichiers": ["res://assets/sons/kenney_rpg/footstep00.ogg", "res://assets/sons/kenney_rpg/footstep01.ogg", "res://assets/sons/kenney_rpg/footstep02.ogg", "res://assets/sons/kenney_rpg/footstep03.ogg", "res://assets/sons/kenney_rpg/footstep04.ogg", "res://assets/sons/kenney_rpg/footstep05.ogg", "res://assets/sons/kenney_rpg/footstep06.ogg", "res://assets/sons/kenney_rpg/footstep07.ogg", "res://assets/sons/kenney_rpg/footstep08.ogg", "res://assets/sons/kenney_rpg/footstep09.ogg"], "volume_db": -12, "hauteur": 0.1},
