@@ -142,6 +142,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Jeter un objet | jouable |
 | Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Ombres du soleil allégées au loin | jouable |
 | Ombres du soleil plus légères | jouable |
 | L'électricité du monde de la foudre | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
@@ -2427,6 +2428,21 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
 
+## Ombres du soleil allégées au loin
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Au départ, rien ne change. « Allégées au loin » soulage la carte graphique : l'image où le soleil dessine ses ombres est deux fois plus petite, et sa moitié la plus fine ne couvre plus que les 10 premiers mètres au lieu de 21. L'ombre du héros garde sa finesse ; plus loin, les bords sont plus flous.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1, « Ombres du soleil » : passer de « D'avant » à « Allégées au loin » sans bouger, et regarder l'ombre du héros, puis celles des arbres entre 10 et 30 m.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ombres_au_loin" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Choix du départ | avant | avant | `scripts/bdd/data/ambiance.json` |
+| Les choix proposés dans F1 | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | `scripts/bdd/data/ambiance.json` |
+
 ## Ombres du soleil plus légères
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -2454,7 +2470,7 @@ Chez l'esprit de la foudre : de grands éclairs dans le ciel, du courant dans le
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Un grand éclair toutes les (s, de - à) | [2.6, 5.5] | [2.6, 5.5] | `scripts/bdd/data/boss_final/monde_foudre.json` |
-| Lumière d'un grand éclair, sans ombres | 2.0 | 2.0 | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Lumière d'un grand éclair, sans ombres | 2 | 2 | `scripts/bdd/data/boss_final/monde_foudre.json` |
 | Ombres des grands éclairs | false | false | `scripts/bdd/data/boss_final/monde_foudre.json` |
 | Force des arcs | 0.9 | 0.9 | `scripts/bdd/data/boss_final/monde_foudre.json` |
 
