@@ -28,6 +28,8 @@ signal commerce_demande(pnj: Node3D)
 signal maitre_demande(pnj: Node3D)
 ## Le même clic sur une enchanteresse : sa fenêtre s'ouvre (fenetre_enchanteresse.gd).
 signal enchanteur_demande(pnj: Node3D)
+## Le même clic sur le chauffeur du train : la fenêtre du départ s'ouvre.
+signal chauffeur_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
@@ -248,7 +250,7 @@ func _personnage_touche(touche: Dictionary) -> Node3D:
 func _ouvrir(pnj: Node3D) -> void:
 	var joueur := _joueur()
 	for metier: Array in [["marchand", commerce_demande], ["maitre_d_armes", maitre_demande],
-			["enchanteur", enchanteur_demande]]:
+			["enchanteur", enchanteur_demande], ["chauffeur", chauffeur_demande]]:
 		if _donnees(pnj).get(metier[0], false):
 			fermer()
 			if joueur != null:

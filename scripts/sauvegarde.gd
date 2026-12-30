@@ -508,6 +508,12 @@ func reprendre() -> void:
 	_suspendue = false
 
 
+## Tout de suite, et dit si c'est fait : avant de quitter la carte pour une autre
+## (voyage.gd).
+func ecrire_maintenant() -> bool:
+	return _sauvegarder_partie()
+
+
 func _sauvegarder_partie() -> bool:
 	_demandee = false
 	if _suspendue:
@@ -564,8 +570,10 @@ func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
 
 
 # Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
-# ni hors de la carte, ni en plein ciel.
+# ni hors de la carte, ni en plein ciel. Dans le train, au quai (gare.gd).
 func _ou_reprendre() -> Vector3:
+	if _corps.has_meta(&"position_a_ecrire"):
+		return _corps.get_meta(&"position_a_ecrire")
 	var passage := _corps.get_parent().get_node_or_null("PassageMonde")
 	if passage != null and passage.ailleurs():
 		return passage.place_de_depart()
