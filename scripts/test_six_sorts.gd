@@ -684,7 +684,8 @@ func _une_partie_d_avant() -> void:
 		var partie: Dictionary = _donnees.vers_dictionnaire().duplicate(true)
 		partie["personnage"]["sorts"] = {"connus": avant.filter(func(id: String) -> bool: return id != ""), "barre": avant}
 		partie["style"]["sorts_vus"] = ["tir_puissant", "tir_multiple", "charge", "coup_dague", "blocage", "geant"]
-		partie["ameliorations"]["acquises"] = {"duree_geant": 1, "vie": 1}
+		# Comme avant les couleurs, sans rien du nouveau format : ses cartes s'ajouteraient.
+		partie["ameliorations"] = {"acquises": {"duree_geant": 1, "vie": 1}, "paliers_choisis": 2, "offerts": 0, "tirage": []}
 		var annonces := []
 		var noter := func(nouveaux: Array) -> void: annonces.append_array(nouveaux)
 		_donnees.sorts_nouveaux.connect(noter)
