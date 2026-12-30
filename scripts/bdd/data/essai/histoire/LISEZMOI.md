@@ -70,7 +70,12 @@ elle ; un autre est gardé par l'histoire. `commencer()` est rappelé **à chaqu
 et retrouver son état dans la mémoire du monde, jamais dans ses variables. L'étape finie, son nœud
 s'en va.
 
-`trace` : une expression cherchée dans le journal de partie, toujours avec `exemple`, une ligne qu'elle
+`quand` : un vrai signal du jeu, jamais le journal (`ecoute_du_jeu.gd`) : `"lieu_gagne:orages"`,
+`"garm_vaincu"`, `"dragon_tue"`, `"vague_finie"`, `"siege_tenu"`, `"carte_ouverte:essai"` (un seul, ou
+une liste). Une `cible` est finie par le signal `ennemi_mort`, avec ou sans `--debug`. En jeu, une
+étape qui a son `quand` ou sa `cible` ne lit plus sa `trace` : rien ne compte deux fois.
+
+`trace` (le temps que tout passe aux signaux) : une expression cherchée dans le journal de partie, toujours avec `exemple`, une ligne qu'elle
 reconnaît (les tests la jouent) (`[ennemi] mort : garm#12 …`,
 `[siege] … la nuit est tenue`). Un décor à fabriquer peut finir une étape en notant
 `get_node("/root/Debug").noter("histoire", "passage : village")` : les fiches attendent ces passages

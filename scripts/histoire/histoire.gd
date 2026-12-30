@@ -39,6 +39,8 @@ var _ecart := 0.0
 var _file_phrases: Array = []  # [qui, texte, voix], dans l'ordre où elles sont dites
 var _decors := {}  # "id de la quête/numéro" -> le nœud posé
 var _scripts := {}  # id d'étape -> nœud de son script
+var _ecoute: Node  # ecoute_du_jeu.gd : les vrais signaux du jeu
+var _cartes_ouvertes := 0
 var _caches := {}  # qui -> le nœud du mort, caché : son métier peut être repris
 
 
@@ -86,6 +88,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	var joueur := get_node("/root/Joueur")
 	deroulement = Deroulement.new(joueur)
+	deroulement.signaux = true
+	_ecoute = load("res://scripts/histoire/ecoute_du_jeu.gd").new()
+	_ecoute.name = "EcouteDuJeu"
+	_ecoute.deroulement = deroulement
+	add_child(_ecoute)
 	deroulement.lire_compte = func() -> Dictionary: return get_node("/root/Sauvegarde").compte
 	deroulement.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
 	deroulement.dit.connect(_montrer_phrase)
@@ -125,6 +132,10 @@ func _exit_tree() -> void:
 ## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue
 ## est peut-être un autre héros.
 func carte_ouverte() -> void:
+	# Une carte de plus (pas la première, où la partie vient d'être lue) : « carte_ouverte ».
+	if _cartes_ouvertes > 0:
+		_ecoute.dire("carte_ouverte", str(get_node("/root/Sauvegarde").carte))
+	_cartes_ouvertes += 1
 	_ajouter_les_commandes()
 	deroulement.faire_taire()
 	deroulement.avancer()
