@@ -169,18 +169,22 @@ func suivre(etape: String, heros: Node3D) -> void:
 				_lever_le_gardien()
 
 
-# En haut : sur la dalle, le palier, ou le bout de la rampe là où le rebord est plein. De là,
-# droit vers le foyer, rien ne bute. Plus bas, la tour et le parapet sont entre lui et le foyer :
-# on ne lui dit pas encore d'y aller.
+# En haut : sur la dalle, ou sur le palier et le rebord plein, assez loin des deux bouts du
+# parapet pour que l'épaule du héros n'y touche pas. De là, droit vers le foyer, rien ne bute.
+# Plus bas, la tour et le parapet sont entre lui et le foyer : on ne lui dit pas encore d'y aller.
 func au_sommet(local: Vector3) -> bool:
 	var rampe: Dictionary = reglages["rampe"]
-	if Vector2(local.x, local.z).length() > float(rampe["rayon_m"]) + float(rampe["largeur_m"]) / 2.0 + 0.4:
+	var a_plat := Vector2(local.x, local.z).length()
+	var dalle := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
+	if a_plat > float(rampe["rayon_m"]) + float(rampe["largeur_m"]) / 2.0 + 0.4 or local.y < hauteur - 1.2:
 		return false
-	if local.y > hauteur - 0.3:
-		return true
+	if local.y > hauteur - 0.3 and a_plat < dalle - 0.3:
+		return true  # dans le parapet
 	var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
-	var avant_le_bout := fposmod(fin - atan2(local.z, local.x), TAU)
-	return local.y > hauteur - 1.2 and avant_le_bout <= deg_to_rad(float(rampe.get("rebord_deg", 32.0)))
+	var angle := atan2(local.z, local.x)
+	var marge := deg_to_rad(10.0)
+	return fposmod(fin - angle, TAU) <= deg_to_rad(float(rampe.get("rebord_deg", 32.0))) - marge \
+		or fposmod(angle - fin, TAU) <= float(rampe.get("parapet_apres_palier_rad", 0.6)) - marge
 
 
 func _passage(etape: String, texte: String) -> void:
