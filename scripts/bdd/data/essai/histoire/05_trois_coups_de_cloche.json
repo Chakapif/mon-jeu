@@ -25,7 +25,14 @@
 					"texte": "Le pont est mouillé. Personne ne tient la barre.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "sur la grève au pied du phare, là où le navire longe la côte",
+			"ici": true
 		},
 		{
 			"id": "cale",
@@ -40,7 +47,14 @@
 					"texte": "Des mains. Des visages. Ils ne disent rien, ils sortent.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "sous le pont du navire, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "soeur",
@@ -73,13 +87,27 @@
 						"perdu:anneau": true
 					}
 				}
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "au fond de la cale, là où tu es",
+			"ici": true,
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Isaure doit voir cet anneau. Sa forge est au sud-est, à la forteresse.",
+					"voix": ""
+				}
 			]
 		},
 		{
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Retourne voir Isaure.",
+			"journal": "Retourne voir Isaure, à sa forge, au sud-est du phare.",
 			"phrases": [
 				{
 					"qui": "",
@@ -129,7 +157,13 @@
 						"choix:soeur": "emportee"
 					}
 				}
-			]
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à la forge d'Isaure, à la forteresse, au sud-est du phare"
 		}
 	],
 	"phrases_fin": [

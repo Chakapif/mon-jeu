@@ -9,14 +9,25 @@
 			"id": "isaure",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Isaure n'a plus de nouvelles de sa sœur.",
+			"journal": "Isaure n'a plus de nouvelles de sa sœur. Sa forge est au nord de la cour.",
 			"phrases": [
 				{
 					"qui": "isaure",
 					"texte": "Ma sœur ne répond plus. Le village est à une heure. Va voir.",
 					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Le village est au sud. Une heure de marche.",
+					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à sa forge, au marché de la forteresse, au nord de la cour"
 		},
 		{
 			"id": "route",
@@ -34,7 +45,8 @@
 					"texte": "Pas un chien. Pas une fumée.",
 					"voix": ""
 				}
-			]
+			],
+			"ou": "au village vide, au sud de la forteresse"
 		},
 		{
 			"id": "tables",
@@ -48,7 +60,14 @@
 					"texte": "Les tables sont mises. Les chaises sont repoussées.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"ou": "au village, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "portes",
@@ -62,7 +81,14 @@
 					"texte": "Les portes ont été griffées. De l'intérieur.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"ou": "au village, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "plancher",
@@ -86,13 +112,27 @@
 						"perdu:enfant": true
 					}
 				}
+			],
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"ou": "au village, là où tu es",
+			"ici": true,
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Isaure attend. Sa forge est au nord, à la forteresse.",
+					"voix": ""
+				}
 			]
 		},
 		{
 			"id": "retour",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Isaure attend à la forge.",
+			"journal": "Isaure attend à la forge, à la forteresse, au nord du village.",
 			"phrases": [
 				{
 					"qui": "isaure",
@@ -123,7 +163,13 @@
 					"texte": "Personne d'autre. Tu en es sûr.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à la forge d'Isaure, à la forteresse, au nord du village"
 		}
 	],
 	"memoire": {},

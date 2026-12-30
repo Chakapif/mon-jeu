@@ -9,14 +9,32 @@
 			"id": "route",
 			"type": "parler",
 			"qui": "maelle",
-			"journal": "Reviens au bord de la route.",
+			"journal": "Reviens au bord de la route, au sud-ouest, là où tu t'es levé.",
 			"phrases": [
-				{"qui": "maelle", "texte": "J'avais dix-neuf ans. J'ai entendu mon père pleurer. Puis j'ai entendu autre chose lui répondre.", "voix": ""},
-				{"qui": "maelle", "texte": "Je ne suis pas revenue seule.", "voix": ""}
+				{
+					"qui": "maelle",
+					"texte": "J'avais dix-neuf ans. J'ai entendu mon père pleurer. Puis j'ai entendu autre chose lui répondre.",
+					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"texte": "Je ne suis pas revenue seule.",
+					"voix": ""
+				}
 			],
 			"phrases_fin": [
-				{"qui": "", "texte": "Il pleut. Elle n'est pas mouillée.", "voix": ""}
-			]
+				{
+					"qui": "",
+					"texte": "Il pleut. Elle n'est pas mouillée.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				1.8,
+				0,
+				-6
+			],
+			"ou": "au bord de la route, là où tu t'es levé, au sud-ouest du lac"
 		}
 	],
 	"memoire": {
@@ -29,13 +47,32 @@
 	},
 	"repliques": {
 		"isaure": [
-			{"si": {}, "texte": "Elle t'attend. Elle a toujours attendu.", "voix": ""}
+			{
+				"si": {},
+				"texte": "Elle t'attend. Elle a toujours attendu.",
+				"voix": ""
+			}
 		],
 		"thibault": [
-			{"si": {}, "texte": "Les portes de la cour respirent, la nuit. Je ne dors plus.", "voix": ""}
+			{
+				"si": {},
+				"texte": "Les portes de la cour respirent, la nuit. Je ne dors plus.",
+				"voix": ""
+			}
 		],
 		"aldric": [
-			{"si": {}, "texte": "Les bêtes ne s'approchent pas d'elle. Jamais.", "voix": ""}
+			{
+				"si": {},
+				"texte": "Les bêtes ne s'approchent pas d'elle. Jamais.",
+				"voix": ""
+			}
 		]
-	}
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Maëlle t'attend au bord de la route, au sud-ouest du lac, là où tu t'es levé.",
+			"voix": ""
+		}
+	]
 }
