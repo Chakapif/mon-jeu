@@ -148,6 +148,8 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
 	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
 		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
+	if Catalogue.systeme_actif("lieu_tombe_du_geant"):
+		add_child(load("res://scenes/lieux/tombe_du_geant.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_village_abandonne"):
 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
