@@ -1275,6 +1275,7 @@ func _vol() -> void:
 			_personnage().restaurer_tout()
 		coupe += int(not vol.en_vol_de_combat())
 	_duel.coups.joueur_touche.disconnect(compter)
+	volant.cible.personnage.definir_pv(pv_max)
 	_verifier(recus.size() >= 4 and coupe == 0 and vol.sans_fin, "à 3 %% de sa vie, %d coups reçus en une minute : le vol continue" % recus.size())
 	# Il touche le sol : là seulement, il se pose.
 	_heros.get_node("CombatJoueur").intouchable = true
