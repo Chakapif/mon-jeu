@@ -454,9 +454,11 @@ func _occupes(ecran: Vector2) -> Dictionary:
 	for nom: String in reglages["reserves"]:
 		var r: Array = reglages["reserves"][nom]
 		occupes[nom] = Rect2(ecran.x * r[0] + r[2], ecran.y * r[1] + r[3], r[4], r[5])
-	# Le chat, même fermé : sa place quand il s'ouvre (terminal_test.gd).
-	var chat := AideCommandes.donnees()
-	occupes["chat"] = Rect2(20.0, ecran.y - 130.0 - chat["hauteur_ouvert"], chat["largeur"], chat["hauteur_ouvert"])
+	# Le chat, même fermé : la place qu'il prend quand il s'ouvre, dite par lui (terminal_test.gd).
+	var tailles := AideCommandes.donnees()
+	var chat := get_tree().get_first_node_in_group("terminal")
+	var haut: float = chat._hauteur_ouvert(tailles) if chat != null else tailles["hauteur_des_douze"]
+	occupes["chat"] = Rect2(20.0, ecran.y - 130.0 - haut, tailles["largeur"], haut)
 	return occupes
 
 
