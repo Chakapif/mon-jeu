@@ -94,8 +94,10 @@ func sonne() -> bool:
 func sonner() -> void:
 	_restant = reglages["duree_s"]
 	get_node("/root/Debug").noter("château", "la cloche sonne")
-	if reglages["son"] != "":
-		get_node("/root/Sons").jouer(reglages["son"], global_position)
+	var sons := get_node_or_null("/root/Sons")
+	# Un son provisoire n'existe que là où sa couche est allumée : ailleurs, rien.
+	if reglages["son"] != "" and sons != null and sons.evenements.has(reglages["son"]):
+		sons.jouer(reglages["son"], global_position)
 
 
 func _process(delta: float) -> void:

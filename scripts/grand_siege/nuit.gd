@@ -141,6 +141,8 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	ciel = Ciel.new()
 	ciel.bruit = bruit()
 	ciel.exposition = Vector2(reglages["lumiere"]["exposition"], reglages["lumiere"]["exposition_a_l_aube"])
+	ciel.son_pluie = reglages["sons"].get("pluie", "")
+	ciel.son_tonnerre = reglages["sons"].get("tonnerre", "")
 	# À l'abri : la grande salle, et le passage de la porte.
 	ciel.toits.append(AABB(Vector3(-10, 0, 80), Vector3(20, 17, 34)))
 	ciel.toits.append(AABB(Vector3(10, 0, -5.2), Vector3(4, 5, 7.4)))
@@ -466,8 +468,10 @@ func noter(message: String) -> void:
 
 func son(nom: String, ou: Variant = null) -> void:
 	var evenement: String = reglages["sons"].get(nom, "")
-	if evenement != "":
-		get_node("/root/Sons").jouer(evenement, ou)
+	var sons := get_node_or_null("/root/Sons")
+	# Un son provisoire n'existe que là où sa couche est allumée : ailleurs, rien.
+	if evenement != "" and sons != null and sons.evenements.has(evenement):
+		sons.jouer(evenement, ou)
 
 
 func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:

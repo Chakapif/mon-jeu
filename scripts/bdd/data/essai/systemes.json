@@ -187,5 +187,6 @@
 	"tisseombre": true,
 	"lit_et_coffre": true,
 	"meubles_maison": true,
-	"epave": true
+	"epave": true,
+	"sons_provisoires": true
 }

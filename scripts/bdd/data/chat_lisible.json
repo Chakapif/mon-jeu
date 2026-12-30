@@ -108,7 +108,8 @@
 		"essais_lire": {"famille": "reglages", "exemple": "/essais_lire", "systeme": "actions_essai"},
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
 		"essai_cocher": {"famille": "reglages", "exemple": "/essai_cocher longue_vue oui", "systeme": "actions_essai"},
-		"essai_retirer": {"famille": "reglages", "exemple": "/essai_retirer longue_vue", "systeme": "actions_essai"}
+		"essai_retirer": {"famille": "reglages", "exemple": "/essai_retirer longue_vue", "systeme": "actions_essai"},
+		"son": {"famille": "reglages", "exemple": "/son cloche_du_chateau", "systeme": "sons_provisoires", "cachee": true}
 	},
 
 	"_groupes": "Les commandes visibles au chat (commandes_groupees.gd, système commandes_groupees), dans l'ordre de /aide. Douze, pas une de plus sans accord : test_commandes_groupees.gd le contrôle. « nom » : leur phrase. « mots » : ce qu'on tape après -> la ligne d'avant, ou [la ligne, ce que l'aide en dit] ; {suite} : le reste, {suite|1} : ou 1 si rien n'est tapé ; « a ; b » : les deux. « listes » : des valeurs que la carte connaît (comme dans « boutons »), et leur commande. « libre » : la ligne quand rien n'est reconnu. « seul » : la ligne quand rien n'est tapé ; sans elle, on montre les choix. « exemples » : des choix de plus à montrer. « anciens » : des noms d'avant, cachés. Un essai se range sans rien écrire ici : « groupe » et « mots » sur la ligne de sa commande.",
