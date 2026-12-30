@@ -6,8 +6,9 @@ extends Node3D
 ##   le vent     dès l'annonce, la poussière file sur tout le sol, coupée net aux abris
 ##   les abris   le calme derrière chaque mur : la poussière y est immobile, au sol et en l'air
 ##   les murs    ils vibrent sous le vent, et encaissent quand l'onde les frappe
-##   l'onde      un mur de poussière à la crête déchirée (onde.gdshader), épaissi de grosses
-##               bouffées qui roulent (poussiere_du_front.gdshader)
+##   l'onde      de longues traînées de poussière transparentes, couchées dans le sens du vent
+##               (traines_du_front.gdshader), un rouleau bas au ras du sol (onde.gdshader) et
+##               des bouffées qui roulent (poussiere_du_front.gdshader) : jamais une paroi
 ##   les débris  pierres et paille emportées juste derrière le front
 
 const Nuancier := preload("res://scripts/boss_final/air/onde.gdshader")
@@ -15,6 +16,7 @@ const VENT := preload("res://scripts/boss_final/air/vent_au_sol.gdshader")
 const TRAITS := preload("res://scripts/boss_final/air/traits_de_vent.gdshader")
 const CALME := preload("res://scripts/boss_final/air/calme.gdshader")
 const BOUFFEES := preload("res://scripts/boss_final/air/poussiere_du_front.gdshader")
+const FILEES := preload("res://scripts/boss_final/air/traines_du_front.gdshader")
 const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
@@ -23,8 +25,9 @@ const FILETS := 260       # traits de vent dans l'air
 const GRAINS := 26        # poussières qui retombent, par abri
 const CONTRE := 3         # secteurs où la poussière s'épaissit contre un abri
 const AU_SOL := 0.09
-const DEBRIS := 110
+const DEBRIS := 150
 const NUEES := 170        # bouffées le long du front
+const TRAINES := 240      # traînées emportées par le front
 const TREMBLE_M := 0.012  # un mur sous le vent
 const ENCAISSE_M := 0.07  # et quand l'onde le frappe
 const TEINTES := [Color(0.42, 0.36, 0.25), Color(0.30, 0.30, 0.32), Color(0.34, 0.27, 0.2)]
@@ -41,6 +44,7 @@ var _traits: MultiMeshInstance3D
 var _grains: MultiMeshInstance3D
 var _debris: MultiMeshInstance3D
 var _nuees: MultiMeshInstance3D
+var _filees: MultiMeshInstance3D
 var _semis: Array[Dictionary] = []
 var _matiere := ShaderMaterial.new()
 var _airs: Array[ShaderMaterial] = []  # le vent, ses traits, la poussière posée, celle qui retombe
@@ -78,6 +82,12 @@ func _ready() -> void:
 	nuee.set_shader_parameter("planche", FUMEE)
 	nuee.set_shader_parameter("hauteur", HAUTEUR)
 	_nuees = _nouveau_semis(QuadMesh.new(), nuee)
+	var filee := ShaderMaterial.new()
+	filee.shader = FILEES
+	filee.render_priority = 2
+	filee.set_shader_parameter("bruit", BRUIT)
+	filee.set_shader_parameter("hauteur", HAUTEUR)
+	_filees = _nouveau_semis(ruban, filee)
 	_semer_les_debris()
 	cacher()
 
@@ -102,9 +112,10 @@ func montrer_les_abris(ruines: Node3D) -> void:
 func partir() -> void:
 	_front = 0.0
 	_matiere.set_shader_parameter("vitesse", onde.vitesse)
-	_nuees.material_override.set_shader_parameter("vitesse", onde.vitesse)
+	for semis: MultiMeshInstance3D in [_nuees, _filees]:
+		semis.material_override.set_shader_parameter("vitesse", onde.vitesse)
+		semis.visible = true
 	_vague.visible = true
-	_nuees.visible = true
 	_debris.visible = true
 
 
@@ -117,6 +128,7 @@ func cacher() -> void:
 	_front = -1.0
 	_vague.visible = false
 	_nuees.visible = false
+	_filees.visible = false
 	_debris.visible = false
 	for noeud: Node3D in [_abris, _vent, _traits, _grains]:
 		noeud.visible = false
@@ -136,7 +148,8 @@ func _process(delta: float) -> void:
 		cacher()
 		return
 	_matiere.set_shader_parameter("front", _front)
-	_nuees.material_override.set_shader_parameter("front", _front)
+	for semis: MultiMeshInstance3D in [_nuees, _filees]:
+		semis.material_override.set_shader_parameter("front", _front)
 	_emporter_les_debris()
 
 
@@ -266,15 +279,16 @@ func _semer_les_traits() -> void:
 
 
 func _semer_les_nuees() -> void:
-	_nuees.material_override.set_shader_parameter("portee", onde.portee)
-	var semis := _nuees.multimesh
-	semis.instance_count = NUEES
-	for n in NUEES:
-		var angle := TAU * (n + randf()) / NUEES
-		var secteur := int(angle / TAU * onde.SECTEURS) % int(onde.SECTEURS)
-		semis.set_instance_transform(n, Transform3D.IDENTITY)
-		semis.set_instance_custom_data(n, Color(angle, onde.arrets[secteur], randf(), randf()))
-	_nuees.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(onde.portee + 16.0)
+	for quoi: Array in [[_nuees, NUEES], [_filees, TRAINES]]:
+		var noeud: MultiMeshInstance3D = quoi[0]
+		noeud.material_override.set_shader_parameter("portee", onde.portee)
+		noeud.multimesh.instance_count = quoi[1]
+		for n: int in quoi[1]:
+			var angle := TAU * (n + randf()) / int(quoi[1])
+			var secteur := int(angle / TAU * onde.SECTEURS) % int(onde.SECTEURS)
+			noeud.multimesh.set_instance_transform(n, Transform3D.IDENTITY)
+			noeud.multimesh.set_instance_custom_data(n, Color(angle, onde.arrets[secteur], randf(), randf()))
+		noeud.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(onde.portee + 16.0)
 
 
 func _nouveau_semis(forme: Mesh, matiere: Material) -> MultiMeshInstance3D:

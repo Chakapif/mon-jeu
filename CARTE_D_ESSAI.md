@@ -7,6 +7,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Essai | État |
 |---|---|
 | Changer la partie sans fermer le jeu | jouable |
+| Images par seconde à l'écran | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
@@ -14,6 +15,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Attaque 1 en zone (test) | jouable |
 | /degats 1000 : ton attaque fait 1000 | jouable |
 | L'arme frappe seule | jouable |
+| Barre des sorts au centre | jouable |
 | Barre d'objets | jouable |
 | Sorts du héros, réalistes | jouable |
 | Couper du bois à la hache | jouable |
@@ -99,6 +101,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
 | /kill tue vraiment, boss compris | jouable |
+| Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
@@ -129,6 +132,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Petites barres de vie des deux dragons | jouable |
+| Petites fenêtres à l'écran | jouable |
 | Le Phénix : l'aigle brûlé | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
@@ -192,6 +196,16 @@ Donner, retirer ou changer un objet, régler le niveau, la vie ou les pièces, s
 - **Comment l'essayer** : Entrée, puis /objets_plafonner 60, /heros niveau=12 ou /objet_donner epee rarete=rare ; /aide donne la liste. Pour l'assistant : outils/porte_mcp/LISEZMOI.md.
 - **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai. "actions_essai" reste à false dans scripts/bdd/data/systemes.json.
 
+## Images par seconde à l'écran
+
+**État** : jouable (suivi : [#907](https://github.com/Chakapif/mon-jeu/issues/907))
+
+Une petite ligne au-dessus de la minimap dit combien d'images le jeu dessine par seconde, et à côté, plus petit, combien de temps a duré la pire image de la dernière seconde. Au-dessus de 17 ms, un à-coup peut se voir. Allumée au départ ; le choix reste d'une partie à l'autre.
+
+- **Où** : En haut à droite, partout sur la carte d'essai.
+- **Comment l'essayer** : Échap > Options, ou F1 : décocher « Images par seconde au-dessus de la minimap ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "affiche_fps" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
 ## Animations
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -206,14 +220,15 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et douze autres sorts s'apprennent ici (voir leurs trois fiches). Tous les talents ont maintenant leur effet. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+Un point par niveau, à dépenser dans trois branches et une partie commune. Les branches se mélangent : tous les talents appris agissent ensemble, quelle que soit la tenue. Un sort qui demande un arc ou une épée le dit dans son info-bulle. Les poignards, la foudre et douze autres sorts s'apprennent ici (voir leurs trois fiches). Tous les talents ont maintenant leur effet. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
-- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
+- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Mettre des points dans deux branches et se servir des deux.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Tous les talents agissent, quelle que soit la tenue | true | true | `scripts/bdd/data/talents.json` |
 | Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
 | Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
 
@@ -301,6 +316,16 @@ Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et
 | Dégâts du tir au niveau 1, à l'arc ou à l'arbalète | 50 | 50 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
+
+## Barre des sorts au centre
+
+**État** : jouable (suivi : [#920](https://github.com/Chakapif/mon-jeu/issues/920))
+
+La barre des sorts, la barre d'objets et celle d'expérience sont au centre exact de l'écran. Les boutons sont répartis : Journal, Sac et Profil en bas à gauche, sous le chat ; Carte et Talents en bas à droite. Avant, cinq boutons à droite poussaient les sorts vers la gauche.
+
+- **Où** : En bas de l'écran.
+- **Comment l'essayer** : Agrandir et rétrécir la fenêtre, ouvrir le chat (Entrée) : les sorts restent au milieu, et rien ne se couvre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "barre_au_centre" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Barre d'objets
 
@@ -1693,6 +1718,20 @@ Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. 
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
 
+## Au ralenti plutôt que saccadé
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu de tomber à quelques images par seconde. Quand tout va bien, rien ne change.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : « Y aller » appelle dix mages ; recommencer trois ou quatre fois. Si l'ordinateur ne suit plus, le jeu passe au ralenti. S'il suit, rien ne change.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "limite_rattrapage" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Pas de physique rattrapés par image, au plus (8 ailleurs) | 4 | 4 | `scripts/bdd/data/reglages.json` |
+
 ## Se reposer dans un lit
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
@@ -2205,6 +2244,23 @@ La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à dr
 | Écart avec le cadre de la cible (px) | 8 | 8 | `scripts/bdd/data/petites_barres.json` |
 | Largeur (px) | 190 | 190 | `scripts/bdd/data/petites_barres.json` |
 | Hauteur (px) | 24 | 24 | `scripts/bdd/data/petites_barres.json` |
+
+## Petites fenêtres à l'écran
+
+**État** : jouable (suivi : [#945](https://github.com/Chakapif/mon-jeu/issues/945))
+
+/fenetre ajoute une petite fenêtre à l'écran pendant la partie : images par seconde, tes dégâts par seconde, vie et distance de la cible, temps restant des sorts, ennemis autour, position, heure, durée du combat, ou une note. Elles ne couvrent ni les sorts, ni le chat, ni la minimap, et laissent passer les clics. Elles reviennent la prochaine fois. L'assistant peut en ajouter pendant que tu joues.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /fenetre ajouter degats sous la minimap. /fenetre seul montre la liste. Chat ouvert, tire une fenêtre à la souris. /fenetre enlever degats l'enlève.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "petites_fenetres" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json ; la commande /fenetre reste celle de la carte d'essai.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Entre deux mises à jour (s) | 0.5 | 0.5 | `scripts/bdd/data/petites_fenetres.json` |
+| Nombre de fenêtres au maximum | 8 | 8 | `scripts/bdd/data/petites_fenetres.json` |
+| Dégâts par seconde : moyenne sur (s) | 5 | 5 | `scripts/bdd/data/petites_fenetres.json` |
+| Ennemis autour : jusqu'à (m) | 30 | 30 | `scripts/bdd/data/petites_fenetres.json` |
 
 ## Le Phénix : l'aigle brûlé
 

@@ -1,0 +1,16 @@
+{
+	"id": "barre_au_centre",
+	"nom": "Barre des sorts au centre",
+	"f1": "interface/ecran",
+	"description": "La barre des sorts, la barre d'objets et celle d'expérience sont au centre exact de l'écran. Les boutons sont répartis : Journal, Sac et Profil en bas à gauche, sous le chat ; Carte et Talents en bas à droite. Avant, cinq boutons à droite poussaient les sorts vers la gauche.",
+	"ou": "En bas de l'écran.",
+	"lieu": null,
+	"sans_bouton": "Elle est en bas de l'écran dès que la carte s'ouvre.",
+	"comment": "Agrandir et rétrécir la fenêtre, ouvrir le chat (Entrée) : les sorts restent au milieu, et rien ne se couvre.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 920,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"barre_au_centre\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "barre_au_centre"
+}

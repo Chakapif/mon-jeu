@@ -72,6 +72,8 @@ func _ready() -> void:
 		add_child(CarteParchemin.new(self))
 	if Catalogue.systeme_actif("reglages_image"):
 		add_child(load("res://scripts/reglages_image.gd").new())
+	if Catalogue.systeme_actif("affiche_fps"):
+		$Minimap.add_child(load("res://scripts/affiche_fps.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
@@ -93,6 +95,8 @@ func _ready() -> void:
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	if Catalogue.systeme_actif("potions_en_plus"):
 		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
+	if Catalogue.systeme_actif("petites_fenetres"):
+		add_child(load("res://scripts/petites_fenetres.gd").new())
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("une_seule_fenetre"):

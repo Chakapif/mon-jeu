@@ -598,6 +598,15 @@ sans dégât après un retour, une commande qui le déplace ou une carte ouverte
 pendant l'essai, ou dans les trente secondes, ne fait rien perdre. Au journal : `[sécurité]`.
 Un autre système lance un essai par `essai.commencer(point)` : `point` est le lieu du retour.
 
+Petites fenêtres (système `petites_fenetres`, `scripts/petites_fenetres.gd`) :
+`/fenetre ajouter degats sous la minimap`, `/fenetre deplacer degats bas gauche`,
+`/fenetre enlever degats` (sans rien : la dernière ; `tout`), `/fenetre` pour la liste. Par la
+porte : la même action, `fenetre`. Contenus, places et réglages dans `petites_fenetres.json`, deux
+listes fermées. Un contenu de plus : une ligne dans ce fichier, et sa fonction dans
+`contenus_fenetres.gd`. Chat ouvert, elles se tirent à la souris ; sinon elles laissent passer
+les clics. Gardées dans `user://petites_fenetres.json`, hors de la partie : l'effacer, jeu
+fermé, les enlève toutes. Au journal : `[fenetres]`. Test : `scripts/test_petites_fenetres.gd`.
+
 `/lieu chateau` emmène le héros (`scripts/emmene_moi.gd`, noms dans `emmene_moi.json`) :
 au plus près, là où le sol est plat et sec, sans toit ni ennemi à moins de 25 m ; sinon il
 ne bouge pas, et le chat dit pourquoi. `/lieu` seul donne la liste. Un nom de boss lance son

@@ -49,6 +49,9 @@ const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 const DISTANCE_PHYSIQUE := 30.0
 const HAUTEUR_PIEDS := 1.5  # pieds plus haut que ça : au-dessus de la zone
 const DUREE_FLAMME := 0.45  # le temps qu'une flamme met à aller au bout
+## Secondes avant le feu où la tête part en avant : un peu plus que le fondu de _geste()
+## (0,3 s). Sans cela, le feu naît là où la tête était encore, rejetée en arrière.
+const ELAN_DE_TETE := 0.35
 const RAYON_JOUEUR := 0.4   # jusqu'où le joueur est tenu hors du corps
 const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -758,6 +761,7 @@ func _combattre(delta: float, distance: float) -> void:
 		oublier_joueur()
 		return
 	temps -= delta
+	_avancer_la_tete()
 	var vers_joueur := _joueur.global_position - global_position
 	match phase:
 		Phase.PAUSE:
@@ -837,6 +841,12 @@ func _frapper_le_sol() -> void:
 	_entrer(Phase.RECUL, souffle["annonce"])
 	_zone = Effets.cone(self, avant(), souffle["portee"], souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
 	_geste("recul_tete", souffle["annonce"])
+
+
+# Juste avant le feu : quand il naît, la gueule est ouverte et déjà en avant.
+func _avancer_la_tete() -> void:
+	if phase == Phase.RECUL and temps <= ELAN_DE_TETE and _geste_courant == "recul_tete":
+		_geste("crache")
 
 
 # La zone rouge reste au sol jusqu'à la fin du souffle (voir _pause).

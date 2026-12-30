@@ -16,7 +16,7 @@
 		{"id": "lieux", "nom": "murs, portes, rochers, météorites"},
 		{"id": "decor", "nom": "poser une maison, la retirer"},
 		{"id": "personnage", "nom": "vie, niveau, objets"},
-		{"id": "reglages", "nom": "systèmes, captures, liste à tester"}
+		{"id": "reglages", "nom": "systèmes, captures, petites fenêtres, liste à tester"}
 	],
 	"_raccourcis": "Un mot tapé seul -> la ligne lancée à sa place.",
 	"raccourcis": {"sorcier": "/lieu sorcier"},
@@ -82,6 +82,7 @@
 		"print": {"famille": "reglages", "exemple": "/print l'arbre vole"},
 		"p": {"famille": "reglages", "exemple": "/p l'arbre vole"},
 		"montrer": {"famille": "reglages", "exemple": "/montrer cethiel vorndrak", "systeme": "actions_essai"},
+		"fenetre": {"famille": "reglages", "groupe": "technique", "exemple": "/fenetre ajouter degats sous la minimap", "systeme": "petites_fenetres"},
 		"essais_lire": {"famille": "reglages", "exemple": "/essais_lire", "systeme": "actions_essai"},
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
 		"essai_cocher": {"famille": "reglages", "exemple": "/essai_cocher longue_vue oui", "systeme": "actions_essai"},
@@ -166,6 +167,7 @@
 		"heros": [{"suite": "niveau=10", "nom": "Niveau 10", "confirmer": "Plus haut que 10, tu redescends."}, {"suite": "niveau=30", "nom": "Niveau 30", "confirmer": "Plus haut que 30, tu redescends."}, {"suite": "niveau=60", "nom": "Niveau 60"}],
 		"objet_donner": {"liste": "objets"},
 		"objets_plafonner": [{"suite": "10", "nom": "Niveau 10", "confirmer": "Tes objets plus forts baissent pour de bon."}, {"suite": "30", "nom": "Niveau 30", "confirmer": "Tes objets plus forts baissent pour de bon."}],
+		"fenetre": [{"suite": "ajouter degats", "nom": "Dégâts par seconde"}, {"suite": "ajouter cible", "nom": "Cible"}, {"suite": "ajouter sorts", "nom": "Recharge des sorts"}, {"suite": "ajouter ennemis", "nom": "Ennemis autour"}, {"suite": "ajouter chrono", "nom": "Durée du combat"}, {"suite": "ajouter position", "nom": "Position"}, {"suite": "ajouter heure", "nom": "Heure"}, {"suite": "enlever tout", "nom": "Tout enlever"}],
 		"objet_changer": "Elle demande la clé exacte d'un objet du sac.",
 		"objet_retirer": "Elle demande la clé exacte d'un objet du sac.",
 		"teleporter": "« lieu » emmène aux mêmes endroits, en lieu sûr.",
