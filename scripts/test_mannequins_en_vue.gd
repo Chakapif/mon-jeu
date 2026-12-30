@@ -10,6 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const COTES := 5
 const LOIN_M := 7.0
 
@@ -45,6 +46,20 @@ func _lancer() -> void:
 		_verifier(corps.collision_layer == Calques.CHEMINS, "%s : sur la couche des chemins seulement (%d)" % [bloc.get_file(), corps.collision_layer])
 	for corps: Node in current_scene.find_children("PassageFerme", "StaticBody3D", true, false):
 		_verifier(corps.collision_layer == Calques.CHEMINS, "%s (Mélusine) : sur la couche des chemins seulement" % corps.name)
+
+	var navigation: Node = Navigation.pour(current_scene)
+	for i in 600:
+		if navigation.est_prete():
+			break
+		await _images(10)
+	for cote: String in ["MannequinGauche", "MannequinDroit"]:
+		var m: Node3D = current_scene.get_node("Essais/MaitreDArmes/" + cote)
+		var trajet: PackedVector3Array = navigation.chemin(m.global_position + Vector3(-3, 0, 0.2), m.global_position + Vector3(3, 0, -0.2))
+		var au_plus_pres := INF
+		for k in trajet.size() - 1:
+			var p := Geometry3D.get_closest_point_to_segment(m.global_position, trajet[k], trajet[k + 1])
+			au_plus_pres = minf(au_plus_pres, Vector2(p.x - m.global_position.x, p.z - m.global_position.z).length())
+		_verifier(trajet.size() >= 2 and au_plus_pres >= 0.4, "%s : les chemins des ennemis le contournent (au plus près %.2f m)" % [cote, au_plus_pres])
 
 	for arme: Array in [["arc", "coup_rapide"], ["baton", "boule_de_feu"]]:
 		print("\n-- %s : %s --" % arme)
