@@ -1,14 +1,15 @@
 {
 	"id": "pluie_d_etoiles",
 	"nom": "La pluie d'étoiles",
-	"description": "De temps en temps, une étoile traverse le ciel et tombe au loin ; une colonne de lumière montre où. Quand on s'approche du cratère, son gardien en sort : un seul ennemi, mais dur. Sa grande taille se pare, son fracas s'évite, et quand il lève son épée, des étoiles tombent là où est le héros. Il laisse du fer d'étoile, pour la forge.",
-	"ou": "Loin du départ et du château, toutes les 8 à 15 minutes. Jamais pendant une vague, un boss ou un combat.",
+	"f1": "ennemis/speciaux",
+	"description": "De temps en temps, sans prévenir, une étoile traverse le ciel et tombe au loin ; une colonne de lumière montre où. Personne ne vient : elle s'éteint, et la suivante viendra quand même. Quand on s'approche du cratère, son gardien en sort : un seul ennemi, mais dur. Sa grande taille se pare, son fracas s'évite, et quand il lève son épée, des étoiles tombent là où est le héros. Il laisse du fer d'étoile, pour la forge.",
+	"ou": "Loin du départ et du château, toutes les 8 à 15 minutes, à l'heure de l'horloge du monde. Jamais pendant une vague, un boss ou un combat.",
 	"lieu": null,
 	"commande": "/etoile",
 	"comment": "Écrire /etoile dans le terminal (Entrée), puis suivre la lumière jusqu'au cratère. Lever le bouclier quand le bord brille en or pâle ; sortir de la zone quand il rougeoie ; bouger sans arrêt sous les étoiles. Frapper quand il reste ouvert, après un coup paré ou un fracas manqué. Puis fouiller son corps.",
 	"trace": "\\[étoile\\] gardien (réveillé|vaincu)",
 	"reglages": [
-		{"nom": "Secondes entre deux étoiles, [0, 0] = jamais", "fichier": "scripts/bdd/data/pluie_d_etoiles.json", "cle": "entre_s"},
+		{"nom": "Secondes entre deux étoiles (horloge du monde)", "fichier": "scripts/bdd/data/horloge_du_monde.json", "cle": "evenements.etoiles.entre_s"},
 		{"nom": "À quelle distance du héros elle tombe (m)", "fichier": "scripts/bdd/data/pluie_d_etoiles.json", "cle": "distance_m"},
 		{"nom": "Combien de temps elle attend le héros (s)", "fichier": "scripts/bdd/data/pluie_d_etoiles.json", "cle": "reste_s"},
 		{"nom": "Combien de fers d'étoile il laisse", "fichier": "scripts/bdd/data/pluie_d_etoiles.json", "cle": "fer.nombre"},
