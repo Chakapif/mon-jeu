@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main, « pose » sa tenue une fois au sol (m et degrés). Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main (« droit » : dans le sens du héros, l'objet reste debout quoi que fasse le bras), « pose » sa tenue une fois au sol (m et degrés). Valeurs provisoires : le game designer tranche.",
 	"commun": {
 		"portee_m": 2.8,
 		"appui_long_s": 0.2,
@@ -19,7 +19,8 @@
 	},
 	"torche": {
 		"nom": "la torche", "lancer_m": 11.0, "vers_la_cible": true,
-		"main": {"position": [0.0, 0.05, 0.0], "rotation_degres": [0.0, 0.0, 0.0]},
+		"droit": true,
+		"main": {"position": [0.0, 0.2, 0.03], "rotation_degres": [12.0, 0.0, 0.0]},
 		"pose": {"hauteur_m": 0.1, "rotation_degres": [0.0, 0.0, 78.0]}
 	}
 }

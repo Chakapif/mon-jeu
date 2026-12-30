@@ -89,6 +89,8 @@ func prendre(objet: Node3D) -> bool:
 	objet.porteur = self
 	objet.reparent(_attache, false)
 	objet.transform = objet.en_main()
+	objet.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # il suit la main
+	_redresser()
 	_cacher_le_bouclier(true)
 	_noter("pris")
 	_expliquer()
@@ -151,6 +153,7 @@ func _process(delta: float) -> void:
 	if _objet == null:
 		return
 	_cacher_le_bouclier(true)  # un changement d'équipement en remet un neuf
+	_redresser()
 	if not vise():
 		return
 	_depuis += delta
@@ -216,11 +219,21 @@ func _commun(nom: String) -> float:
 	return float(ObjetPorte.reglages()["commun"][nom])
 
 
+# Une torche reste debout quoi que fasse le bras : « droit » dans ses réglages. Sa tenue
+# (« main ») se lit alors dans le sens du héros, et non dans celui de son poing.
+func _redresser() -> void:
+	if not _objet.fiche.get("droit", false):
+		return
+	var voulu: Transform3D = Transform3D(Basis(Vector3.UP, _heros.cap), Vector3.ZERO) * _objet.en_main()
+	_objet.transform = Transform3D(_attache.global_basis.inverse(), Vector3.ZERO) * voulu
+
+
 func _sortir_de_la_main() -> Node3D:
 	var objet := _objet
 	_objet = null
 	_ne_plus_viser()
 	objet.reparent(_heros.get_parent())
+	objet.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	objet.porteur = null
 	_attache.queue_free()
 	_attache = null
