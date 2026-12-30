@@ -1,7 +1,13 @@
 #!/bin/bash
-# jeu-test scripts/test_x.gd : un test comme outils/verifier.sh (options de l'en-tête). 99 = fini en succès mais avec des erreurs de script.
+# jeu-test scripts/test_x.gd : un test comme outils/verifier.sh (options de l'en-tête). 99 = fini en succès mais avec des erreurs de script,
+# ou du moteur hors de outils/erreurs_permises.txt (outils/erreurs_de_test.sh, la règle de verifier.sh). Une version sans ce fichier garde l'ancienne règle.
 f=${1#./}; [ -f "$f" ] || { echo "test introuvable : $f"; exit 2; }
 images="$(sed -nE 's/^##.*godot .*--fixed-fps +([0-9]+).*/\1/p' "$f" | head -n 1)"
 godot-tour --headless ${images:+--fixed-fps $images} --path . --script "res://$f" 2>&1 | tee /tmp/sortie-test; c=${PIPESTATUS[0]}
 e=$(grep -cE 'SCRIPT ERROR:|Invalid call' /tmp/sortie-test); [ $c = 0 ] && [ "$e" != 0 ] && { echo "jeu-test : $e erreur(s) de script"; c=99; }
+if [ $c = 0 ] && [ -x outils/erreurs_de_test.sh ]; then
+	r=$(outils/erreurs_de_test.sh "$f" /tmp/sortie-test 2>&1); m=$?
+	[ -n "$r" ] && echo "$r" | sed 's/^/jeu-test : /'
+	[ $m != 0 ] && { echo "jeu-test : erreur(s) du moteur hors de outils/erreurs_permises.txt"; c=99; }
+fi
 exit $c
