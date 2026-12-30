@@ -62,7 +62,7 @@ func _regard() -> float:
 # vers le bas). Le seuil de la rotation se passe d'abord, comme avec une vraie souris.
 func _glisser_jusqu_a(degres: float) -> void:
 	var rig = _joueur.camera_rig
-	var pixels := deg_to_rad(_regard() - degres) / rig.sensibilite
+	var pixels: float = deg_to_rad(_regard() - degres) / rig.sensibilite
 	pixels += signf(pixels) * Catalogue.reglage("souris_seuil_rotation_px")
 	while absf(pixels) > 0.01:
 		var pas := clampf(pixels, -PIXELS_PAR_PAS, PIXELS_PAR_PAS)
@@ -72,6 +72,12 @@ func _glisser_jusqu_a(degres: float) -> void:
 		Input.parse_input_event(mouvement)
 		pixels -= pas
 		await process_frame
+
+
+func _poser(ou: Vector3) -> void:
+	_joueur.global_position = ou
+	_joueur.velocity = Vector3.ZERO
+	_joueur.reset_physics_interpolation()
 
 
 func _vitesse() -> float:
