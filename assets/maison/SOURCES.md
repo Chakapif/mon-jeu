@@ -13,5 +13,10 @@ converties en WebP par `outils/maison/matieres.py` ; `*_relief` : format OpenGL.
 | `roche` | https://polyhaven.com/a/mossy_rock | Rob Tuytel |
 | `bardeaux` | https://polyhaven.com/a/roof_slates_02 | Rob Tuytel |
 
+`lit.glb` : « Gothic Bed 01 » de Kirill Sannikov, https://polyhaven.com/a/GothicBed_01, en CC0 1.0
+(auteur et licence relus sur la page le 29 décembre 2026). Allégé de 18 745 à 6 000 triangles, images éclaircies ;
+drap et oreiller repeints en lin usé. `couverture.glb` : faite pour le jeu, avec les laines de `assets/objets/matieres`
+(« Hessian 380 », Poly Haven, CC0). Les deux par `python3 outils/maison/literie.py <lit.glb d'origine>`.
+
 Refaire : `python3 outils/maison/matieres.py <photos 1k>`, puis `python3 outils/maison/fabriquer.py`
 (numpy et Pillow). Tailles des images et couleurs : `scripts/bdd/data/habits_maison.json`.
