@@ -909,7 +909,7 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		_bloque = 0.0
 		return
 	if AreteCachee.retient(self):
-		_detour = AreteCachee.degagement(velocity)
+		_detour = AreteCachee.degager(self)
 		_detour_restant = AreteCachee.RECUL_S
 		_bloque = 0.0
 

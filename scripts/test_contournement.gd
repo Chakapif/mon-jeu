@@ -19,6 +19,7 @@ func _lancer() -> void:
 	print("=== Tests du contournement ===")
 	# Mur nord du château : l'ennemi dehors, le joueur dans la cour.
 	await _tester_poursuite("derrière le mur nord", Vector3(80, 0, -36), Vector3(80, 0, -24), 45.0)
+	await _tester_arete()
 	await _tester_arbre()
 	await _tester_pente_et_tronc()
 	# Un mur ajouté en plein champ, sans rien régénérer : la carte doit le voir.
@@ -147,6 +148,31 @@ func _tester_pente_et_tronc() -> void:
 		if e.etat == e.Etat.ATTAQUE and e.lecteur.current_animation == "ennemi/" + e.anim_poursuite:
 			courses += 1
 	_verifier(courses == 0, "frappé sans arrêt : %d images en attaque avec l'animation de course" % courses)
+
+
+## Pile contre l'arête du socle, à la porte ouest : Godot l'arrêtait sans signaler de mur, et il
+## poussait sans fin. Ces places ont été relevées sur des poursuites restées collées (arete_cachee.gd).
+func _tester_arete() -> void:
+	await _charger()
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
+	for autre in _ennemis:
+		if autre != e:
+			autre.process_mode = Node.PROCESS_MODE_DISABLED
+	_joueur.global_position = _sol(Vector3(80, 0, -24))
+	var colles := 0
+	var places := [Vector3(57.5803986, 0.0009406, -11.4999914), Vector3(57.5802040, 0.0009432, -11.4990692), Vector3(57.5804138, 0.0009406, -11.4996710)]
+	for place: Vector3 in places:
+		for essai in 4:
+			e._changer_etat(e.Etat.REPOS)
+			e.velocity = Vector3.ZERO
+			e.global_position = place
+			e.poste = place
+			e._changer_etat(e.Etat.POURSUITE)
+			for i in 180:
+				await physics_frame
+			if e.global_position.distance_to(place) < 1.0:
+				colles += 1
+	_verifier(colles == 0, "contre l'arête du socle : %d fois collé sur %d, après 3 s" % [colles, places.size() * 4])
 
 
 ## Prend des troncs de la forêt sur terrain plat et place l'ennemi juste derrière.
