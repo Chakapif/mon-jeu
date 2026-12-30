@@ -44,6 +44,11 @@ static func _poser_les_reperes(carte: Node3D) -> void:
 		tous.add_child(repere)
 
 
+## Les ennemis qui gardaient un endroit devenu une route ou un lieu : {nom du poste: [x, y, z]}.
+static func postes() -> Dictionary:
+	return reglages()["postes"] if actif() else {}
+
+
 ## Les lieux de lieux.json, à leur place d'aujourd'hui.
 static func lieux() -> Array:
 	var tous: Array = JSON.parse_string(FileAccess.get_file_as_string(LIEUX))

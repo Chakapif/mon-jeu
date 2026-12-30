@@ -9,8 +9,10 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
 const SORCIER := Vector2(-8, 118)
-## Trois façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite].
-const VOLS := {"sans piquer": [0.0, -20.0], "en piquant un peu": [0.3, 8.7], "en piquant franchement": [0.6, 8.7]}
+## Trois façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite,
+## distance de la cour où l'on commence à piquer]. Une colline de 11 m est sous la route, à 42 m
+## du tremplin : piquer franchement dès le départ mène dessus.
+const VOLS := {"sans piquer": [0.0, -20.0, 0.0], "en piquant un peu": [0.3, 8.7, 1000.0], "en piquant franchement, la colline passée": [0.6, 8.7, 80.0]}
 
 const LIMITE_S := 280  # secondes de vraie horloge
 
@@ -279,7 +281,7 @@ func _planer(tremplin: Node3D, but: Vector3, facon: Array) -> float:
 		if _plat(vers).length() > 3.0:
 			_joueur.cap = atan2(vers.x, vers.z)
 		releve = vol.jauge() > 0.0 if releve else vol.jauge() >= facon[0]
-		_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(facon[1] if releve else -55.0)
+		_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(facon[1] if releve else (-55.0 if _plat(vers).length() < facon[2] else -20.0))
 		haut = maxf(haut, _joueur.global_position.y)
 		await physics_frame
 	Input.action_release("avancer")
