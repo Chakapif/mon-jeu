@@ -155,6 +155,8 @@ func _du_jeu() -> Array:
 	var faits: Array = reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
 		return _vitrine(vitrine["id"], vitrine["titre"], vitrine.get("theme", ""), vitrine["groupe"], vitrine["montrer"]))
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
+		if fiche.get("cache", false):  # pas encore prêt à être montré ; /montrer le pose quand même
+			continue
 		var nom: String = fiche["nom"]
 		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche.get("theme", ""),
 			fiche["groupe"], [fiche["id"]]))
