@@ -26,7 +26,7 @@ LAC=courbe([(57,-10),(53,-14),(53,-31),(57,-36),(67,-37.5),(71,-43),(72,-58),(73
 NORD=courbe([(93.7,-31),(93.7,-36),(90,-44),(80,-52),(72,-60)]); DEPART=courbe([(0,2),(14,0),(30,-6),(46,-9),(58,-10)]); GARE=courbe([(93.7,31),(93.7,37)]); OUEST=courbe([(0,2),(-10,14),(-30,8),(-42,-10)])
 CH=[(LAC,1.9),(NORD,1.6),(DEPART,1.9),(GARE,1.6)]
 ROUTES=CH+[(OUEST,1.1)]; USURES=[(0,0)]; NOM='masque.png'
-if len(sys.argv)>2: T=json.load(open(sys.argv[2])); ROUTES=[(courbe(r['points']),r['demi_largeur']) for r in T['routes']]; USURES=T['usures']; NOM=T['masque']
+if len(sys.argv)>2: T=json.load(open(sys.argv[2])); ROUTES=[]; TERRE=[(courbe(r['points']),r['demi_largeur'],r['ornieres']) for r in T['routes']]; USURES=T['usures']; NOM=T['masque']
 H2=H.copy().astype(float); m=np.maximum(np.abs(X),np.abs(Z)); riv=H<-.35
 b=liss(193,203,m); H2=np.where(riv&(H<0),H2,H2*(1-b)); H2=np.where((m>203)&~riv,np.minimum(H2,.15),H2)
 for L,w in CH[:2]:
@@ -58,4 +58,15 @@ bois=np.zeros((N,N)); S=sys.argv[1]+'/scenes/'
 for f in ('forest_far.tscn','decors_forest.tscn','decors.tscn'):
     for m in re.finditer(r'name="Tree\w*"[^\n]*\n(?:[^\[]*?\n)*?transform = Transform3D\(([^)]*)\)',open(S+f).read()): v=[float(x) for x in m[1].split(',')]; i,j=int(v[11]+250),int(v[9]+250); bois[min(max(i,0),N-1),min(max(j,0),N-1)]+=1
 print('arbres lus',bois.sum()); bois=np.clip(gaussian_filter(bois,5)*95,0,1); foret=np.clip(1-bois*.95+(b2-.5)*.5+(b3-.5)*.25,0,1)
-Image.fromarray((np.dstack([ch,he,usure,foret])*255).clip(0,255).astype('u1')).save(O+NOM)
+I=np.dstack([ch,he,usure,foret])
+if len(sys.argv)>2: # routes de terre battue, deux points par mètre : ornières de charrette, herbe au milieu et sur les bords
+    from scipy.ndimage import map_coordinates
+    M=2*N; c=(np.arange(M)+.5)/2-.5; cz,cx=np.meshgrid(c,c,indexing='ij'); I=np.dstack([map_coordinates(I[...,k],[cz,cx],order=1,mode='nearest') for k in range(4)]); fx,fz=cx-249.5,cz-249.5
+    def bruit2(s,g): a=gaussian_filter(np.random.default_rng(g).random((M,M)),s,mode='wrap'); return (a-a.min())/(a.max()-a.min())
+    n1,n2=bruit2(1.5,11),bruit2(7,12)
+    for L,w,orn in TERRE:
+        d=dist(fx,fz,L); bord=d+(n1-.5)*1.5+(n2-.5)*1.3; corps=1-liss(w*.65,w+.35,bord)
+        touffe=(1-liss(.1,w*.38,d))*liss(.36,.58,n2)*orn; creux=np.exp(-((d-w*.52+(n2-.5)*.3)/.32)**2)*corps*orn
+        terre=(corps*(.52+.3*n1)*(1-.7*touffe)+.5*creux).clip(0,1); pres=1-liss(w*.6,w+1.4,bord)
+        I[...,0]=np.maximum(I[...,0],terre); I[...,1]=I[...,1]*(1-.9*pres)+.6*corps*touffe; I[...,2]=np.maximum(I[...,2],.5*pres)
+Image.fromarray((I*255).clip(0,255).astype('u1')).save(O+NOM)
