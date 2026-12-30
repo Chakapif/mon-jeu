@@ -7,6 +7,7 @@ extends Node3D
 ## y pose les joueurs (repère « Arrivee »), appelle demarrer(), et attend :
 ##     miniboss_vaincu          le miniboss est mort, l'autel se découvre
 ##     autel_touche(element)    un joueur a cliqué l'autel
+##     a_dire(phrase)           à écrire en grand (facultatif)
 ## Il la supprime ensuite. Un passage raté se refait donc toujours en entier, avec
 ## une plateforme neuve : rien à remettre à zéro.
 ##
@@ -15,6 +16,8 @@ extends Node3D
 
 signal miniboss_vaincu
 signal autel_touche(element: String)
+## Une phrase à écrire en grand : ce que le joueur vient de rater, et quoi faire.
+signal a_dire(phrase: String)
 
 const ARRIVEE := "Arrivee"
 
