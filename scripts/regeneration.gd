@@ -25,6 +25,7 @@ const DELAI_SANS_COMBAT := 5.0  # secondes
 var personnage: Personnage
 
 var _temps_calme := 0.0
+var _a_combattu := false  # depuis que la carte est ouverte
 # Fractions de point pas encore rendues.
 var _cumul_pv := 0.0
 var _cumul_mana := 0.0
@@ -58,12 +59,18 @@ func signaler_combat() -> void:
 	if _temps_calme >= DELAI_SANS_COMBAT:
 		_cumul_mana = 0.0
 	_temps_calme = 0.0
+	_a_combattu = true
 	_cumul_pv = 0.0
 
 
 ## Vrai jusqu'à 5 secondes après la dernière attaque ou le dernier coup reçu.
 func en_combat() -> bool:
 	return _temps_calme < DELAI_SANS_COMBAT
+
+
+## La même chose, mais fausse à l'ouverture d'une carte, où rien ne s'est encore passé.
+func vient_de_combattre() -> bool:
+	return _a_combattu and en_combat()
 
 
 ## Fait passer [param duree] secondes (appelé à chaque image physique ; les

@@ -147,7 +147,7 @@ func _ready() -> void:
 
 func _en_plein_combat() -> bool:
 	var regeneration := _joueur.get_node_or_null("Regeneration")
-	return regeneration != null and regeneration.en_combat()
+	return regeneration != null and regeneration.vient_de_combattre()
 
 
 # Une fois la scène en place : beaux_sorts.gd y naît juste après le héros. S'il manque
