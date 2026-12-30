@@ -183,5 +183,6 @@ func _chaque_quete_rend_la_carte() -> void:
 			await _secondes(0.5)
 			d = _difference(avant, _etat())
 		if not d.is_empty():
-			restes.append("%d : %s" % [numero, "; ".join(d)])
+			restes.append("%d : %s (repère : %s)" % [numero, "; ".join(d), get_nodes_in_group("but_histoire").map(
+				func(n: Node) -> String: return "%s, visible %s" % [n.get_path(), n.is_visible_in_tree()] if n.is_inside_tree() else "hors de l'arbre")])
 	_verifier(restes.is_empty(), "après chaque quête, la quête 1 retrouve la carte d'avant (restes : %s)" % [restes])
