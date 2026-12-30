@@ -30,8 +30,11 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super()
-	if not get_node("/root/Sauvegarde").en_visite():  # le vrai siège se joue avec ce qu'on a
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if not sauvegarde.en_visite():
 		Tenue.donner_au_depart(get_node("/root/Joueur"), nuit.reglages["heros"])
+	else:  # le vrai siège se joue avec ce qu'on a, et n'attend pas
+		nuit.entrer_a.call_deferred(float(sauvegarde.garde_du_monde("grand_siege").get("entree_s", 0.0)))
 	nuit.habiller_le_sol(_terrain)
 	nuit.assombrir($WorldEnvironment, $Sun)
 	Commandes.ajouter("nuit", "repart d'un moment de la nuit : attente, echelles, belier, breche, porte", nuit.aller_au_moment)

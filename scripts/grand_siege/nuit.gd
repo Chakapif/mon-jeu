@@ -33,6 +33,7 @@ const Traces := preload("res://scripts/grand_siege/traces.gd")
 const Charge := preload("res://scripts/grand_siege/charge.gd")
 const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
+const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -351,18 +352,37 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	feux_pour_essayer = {"feux": m["feux"]} if m.has("feux") else {}
 	_pour_essayer = true
 	recommencer()
-	heure = float(m["heure"])
-	_passer(int(m["acte"]) as Acte)
+	_prendre_a(float(m["heure"]), int(m["acte"]) as Acte, m["ou"])
+	noter("essai : la nuit repart à « %s »" % nom)
+	return "La nuit repart : %s" % nom
+
+
+## Le vrai siège n'attend pas : le héros arrive quand la nuit a déjà [param secondes] secondes.
+func entrer_a(secondes: float) -> void:
+	if secondes <= 0.0:
+		return
+	var a := Acte.MINE
+	if secondes < float(reglages["echelles"]["debut_s"]):
+		a = Acte.ATTENTE
+	elif secondes < float(reglages["belier"]["debut_s"]):
+		a = Acte.ECHELLES
+	elif secondes < float(reglages["belier"]["fin_s"]):
+		a = Acte.BELIER
+	_prendre_a(secondes, a, reglages["depart"] if a != Acte.MINE else reglages["entree_tardive"])
+	noter("le héros arrive en retard, la nuit a commencé sans lui")
+
+
+func _prendre_a(secondes: float, nouvel: Acte, ou: Array) -> void:
+	heure = secondes
+	_passer(nouvel)
 	if acte != Acte.ATTENTE:
 		armee.front = float(reglages["armee"]["assaut_m"]) + 1.0
 		armee.avancer(float(reglages["armee"]["assaut_m"]), 1.0)
 		etat_porte.dire("")
 	var lui := heros()
-	lui.global_position = Vector3(m["ou"][0], m["ou"][1], m["ou"][2])
+	lui.global_position = Vector3(ou[0], ou[1], ou[2])
 	lui.velocity = Vector3.ZERO
 	lui.reset_physics_interpolation()
-	noter("essai : la nuit repart à « %s »" % nom)
-	return "La nuit repart : %s" % nom
 
 
 ## Une nuit d'essai reste un essai jusqu'à ce que la carte soit rouverte.
@@ -584,7 +604,10 @@ func _physics_process(delta: float) -> void:
 			_voile.color.a = clampf(1.0 - (_suite_dans - 1.0) / 3.0, 0.0, 1.0)
 			# Une vraie mort recharge la carte ; dans un essai, le héros se relève d'abord.
 			if _suite_dans <= 0.0 and not _au_sol():
-				recommencer()
+				if get_node("/root/Sauvegarde").en_visite():
+					_rentrer()  # perdue, mais il est debout (/immortel) : le vrai siège ne recommence pas
+				else:
+					recommencer()
 	if acte != Acte.PERDU and _voile.color.a > 0.0:
 		_voile.color.a = maxf(_voile.color.a - delta * 0.6, 0.0)
 	_voile.visible = _voile.color.a > 0.0
@@ -724,6 +747,7 @@ func perdre(pourquoi: String) -> void:
 		return
 	noter("la nuit est perdue : %s" % pourquoi)
 	_passer(Acte.PERDU)
+	_dire_au_monde("perdue")
 	_suite_dans = float(reglages["second_souffle_s"])
 	son("cor_des_morts")
 	if not vraie_mort():
@@ -763,6 +787,7 @@ func _est_gagnee() -> bool:
 func _voir_l_aube() -> void:
 	noter("l'aube : la nuit est tenue")
 	_passer(Acte.AUBE)
+	_dire_au_monde("tenue")
 	if not charge.a_choque:  # brisée, elle ne s'en va pas : elle est à terre
 		armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
 	son("cor_des_secours")
@@ -779,6 +804,30 @@ func _poser_le_coffre() -> void:
 	coffre.remplir(int(regles["choix"]), Coffre.raretes(part, regles), hasard)
 	noter("un coffre attend : %d défenseur(s) debout, %d feu(x) d'alarme, la nuit vaut %d %%, il propose %s" % [
 		debout, charge.allumes, roundi(100.0 * part), ", ".join(coffre.objets)])
+	if get_node("/root/Sauvegarde").en_visite():
+		_poser_le_guide(regles["guide"])
+
+
+# Le vrai siège fini, un des nôtres ramène le héros chez lui, quand il veut.
+func _poser_le_guide(fiche: Dictionary) -> void:
+	var guide := Node3D.new()
+	guide.name = "Guide"
+	guide.position = Vector3(fiche["ou"][0], fiche["ou"][1], fiche["ou"][2])
+	guide.rotation_degrees.y = float(fiche["angle"])
+	_vif.add_child(guide)
+	Defenseur.un_garde(guide)
+	ZoneACliquer.poser(guide, Vector3(1.6, 2.0, 1.6), 3.5, func() -> String: return "rentrer au château", _rentrer)
+
+
+func _rentrer() -> bool:
+	return get_node("/root/Sauvegarde").rentrer_de_visite()
+
+
+# Ce que la carte d'essai lira à son retour (siege_du_monde.gd). Rien, hors du vrai siège.
+func _dire_au_monde(fin: String) -> void:
+	var garde: Dictionary = get_node("/root/Sauvegarde").garde_du_monde("grand_siege")
+	if not garde.is_empty():
+		garde["resultat"] = fin
 
 
 func _voiler() -> void:

@@ -52,14 +52,10 @@ var _alerte := 0.0
 func _ready() -> void:
 	_regles = nuit.reglages["defenseurs"]
 	position = place
-	_corps = Forteresse.vue("garde/garde")
-	add_child(_corps)
-	_habiller()
+	_main = un_garde(self)
+	_corps = get_node("Garde")
+	_feu = get_node("Torche")
 	_lecteur = _corps.find_child("AnimationPlayer", true, false)
-	for geste: String in ["attente", "marche", "course", "coupe"]:
-		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
-	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
-	_emmancher()
 	cible = CibleDeMission.poser(self, "un défenseur", int(_regles["vie"]), 0.35)
 	cible.detruite.connect(func(_de: Node3D) -> void: _tomber())
 	ZoneACliquer.poser(self, Vector3(1.8, 1.2, 1.8), 2.8, _texte, _relever)
@@ -67,24 +63,40 @@ func _ready() -> void:
 	_lecteur.seek(nuit.hasard.randf() * 2.0)
 
 
+## Un des nôtres, en armure, torche en main, posé dans [param sur] (déjà dans la carte). Renvoie sa main.
+static func un_garde(sur: Node3D) -> BoneAttachment3D:
+	var corps := Forteresse.vue("garde/garde")
+	corps.name = "Garde"
+	sur.add_child(corps)
+	var main := _habiller(sur, corps)
+	var lecteur: AnimationPlayer = corps.find_child("AnimationPlayer", true, false)
+	for geste: String in ["attente", "marche", "course", "coupe"]:
+		lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
+	lecteur.play("attente")
+	var feu := Flamme.poser(sur, Vector3(0.45, 1.5, -0.3), 0.42)
+	feu.name = "Torche"
+	_emmancher(feu)
+	return main
+
+
 # Le modèle vient d'ailleurs : il prend notre taille, et une armure ternie par la pluie.
-func _habiller() -> void:
-	var os: Skeleton3D = _corps.find_children("*", "Skeleton3D", true, false)[0]
+static func _habiller(sur: Node3D, corps: Node3D) -> BoneAttachment3D:
+	var os: Skeleton3D = corps.find_children("*", "Skeleton3D", true, false)[0]
 	var tete := os.find_bone(TETE)
 	# Ses pieds ne sont pas à l'origine du modèle : on mesure du pied à la tête, puis on le pose.
-	var ici := global_transform.affine_inverse() * os.global_transform
+	var ici := sur.global_transform.affine_inverse() * os.global_transform
 	var haut := (ici * os.get_bone_global_rest(tete)).origin.y
 	var bas := haut
 	for i in os.get_bone_count():
 		if os.get_bone_name(i).begins_with(PIED):
 			bas = minf(bas, (ici * os.get_bone_global_rest(i)).origin.y)
 	var facteur := (HAUTEUR_TETE - CHEVILLE) / maxf(haut - bas, 0.01)
-	_corps.scale *= facteur
-	_corps.position.y = CHEVILLE - bas * facteur
-	_main = BoneAttachment3D.new()
-	_main.bone_name = MAINS[0] if os.find_bone(MAINS[0]) >= 0 else MAINS[1]
-	os.add_child(_main)
-	for vue: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
+	corps.scale *= facteur
+	corps.position.y = CHEVILLE - bas * facteur
+	var main := BoneAttachment3D.new()
+	main.bone_name = MAINS[0] if os.find_bone(MAINS[0]) >= 0 else MAINS[1]
+	os.add_child(main)
+	for vue: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
 		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in vue.mesh.get_surface_count():
 			var terne := vue.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
@@ -92,10 +104,11 @@ func _habiller() -> void:
 			terne.roughness = 0.55
 			terne.metallic = minf(terne.metallic, 0.4)
 			vue.set_surface_override_material(i, terne)
+	return main
 
 
 # Le bois de la torche, sous la flamme : une tige et sa tête noircie.
-func _emmancher() -> void:
+static func _emmancher(feu: Node3D) -> void:
 	for part: Array in [[MANCHE, 0.022, Color(0.16, 0.10, 0.06), 0.0], [0.13, 0.042, Color(0.03, 0.025, 0.02), 0.09]]:
 		var bois := CylinderMesh.new()
 		bois.height = part[0]
@@ -111,7 +124,7 @@ func _emmancher() -> void:
 		vue.mesh = bois
 		vue.position.y = part[3] - part[0] / 2.0
 		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_feu.add_child(vue)
+		feu.add_child(vue)
 
 
 func debout() -> bool:

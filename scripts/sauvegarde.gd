@@ -266,6 +266,25 @@ func partir_en_visite(vers: String) -> bool:
 	return true
 
 
+## Il rentre chez lui, avec ce qu'il a : sa partie est écrite, sa carte se rouvre là où il l'a quittée.
+func rentrer_de_visite() -> bool:
+	if not en_visite() or quitter_tue:
+		return false
+	conclure()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Cartes.CARTES[visite["de"]]["scene"])
+	return true
+
+
+## Pendant une visite : ce qu'un événement de l'horloge du monde garde pour lui (horloge_du_monde.gd,
+## garde()), à lire et à changer. {} sinon.
+func garde_du_monde(id: String) -> Dictionary:
+	var la: Variant = visite.get("garde", {}) if en_visite() else {}
+	for cle: String in ["lieux", "horloge_du_monde", "memoire", "evenements", id, "garde"]:
+		la = la.get(cle, {}) if la is Dictionary else {}
+	return la if la is Dictionary else {}
+
+
 # Ce que la carte garde : pendant une visite, celui de sa carte à lui.
 func _de_sa_carte(quoi: String) -> Variant:
 	return visite["garde"][quoi] if visite.get("garde", {}).has(quoi) else get(quoi)
