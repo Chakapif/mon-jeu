@@ -134,7 +134,7 @@
 			"id": "armee",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/l_armee_se_reveille.gd",
-			"journal": "Sors du tumulus, jusqu'au repère devant l'entrée. Ses morts vont se lever : abats-les tous, ou fuis loin de la butte.",
+			"journal": "Sors du tumulus. Ses morts vont se lever : abats-les tous, ou fuis très loin.",
 			"lieu_vivant": "tumulus",
 			"sortie_m": 24,
 			"premier_apres_s": 4.0,
