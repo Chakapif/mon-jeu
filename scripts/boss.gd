@@ -845,7 +845,8 @@ func _frapper_le_sol() -> void:
 
 # Juste avant le feu : quand il naît, la gueule est ouverte et déjà en avant.
 func _avancer_la_tete() -> void:
-	if phase == Phase.RECUL and temps <= ELAN_DE_TETE and _geste_courant == "recul_tete":
+	if phase == Phase.RECUL and temps <= ELAN_DE_TETE and _geste_courant == "recul_tete" \
+			and Catalogue.systeme_actif("souffle_gueule"):
 		_geste("crache")
 
 
@@ -864,6 +865,9 @@ func _cracher() -> void:
 
 func _gueule() -> Vector3:
 	var gueule := modele_racine.find_child("Gueule", true, false) as Node3D
+	if Catalogue.systeme_actif("souffle_gueule"):
+		var ouverte := modele_racine.find_child("GueuleOuverte", true, false) as Node3D
+		gueule = ouverte if ouverte != null else gueule
 	if gueule != null:
 		return gueule.global_position
 	return global_position + avant() * float(reglages["corps_avant"]) + Vector3.UP * hauteur_visee * 0.7

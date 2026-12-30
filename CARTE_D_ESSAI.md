@@ -158,6 +158,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sol gris et herbe sèche | jouable |
 | Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
+| Le souffle de Cethiel part de sa gueule | jouable |
 | Squelettes et joueur perché | en préparation |
 | Squelettes et draugrs réalistes | jouable |
 | Suivi des objectifs de quête | jouable |
@@ -2731,6 +2732,20 @@ Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent l
 | Part de vie rendue par le soin | 0.3 | 0.3 | `scripts/bdd/data/capacites.json` |
 | Attente du soin (s) | 45 | 45 | `scripts/bdd/data/capacites.json` |
 | Coup évité de justesse : l'esquive part au plus tôt (s) | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
+
+## Le souffle de Cethiel part de sa gueule
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Le feu sort d'entre les mâchoires de Cethiel et suit sa tête tant qu'elle souffle. Avant, il partait de derrière sa tête. L'annonce, la portée, la durée et les dégâts ne changent pas.
+
+- **Où** : Contre Cethiel, au bord du lac.
+- **Comment l'essayer** : Attaquer Cethiel et regarder de côté d'où part son feu. F1, « Le souffle de Cethiel part de sa gueule » : pour comparer avec l'ancien départ.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" ou "jeanzantest" à la ligne « souffle_gueule » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans le systemes.json de cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Souffle : annonce, durée, portée, angle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
 
 ## Squelettes et joueur perché
 
