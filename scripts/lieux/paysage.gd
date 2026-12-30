@@ -9,8 +9,8 @@ extends Node3D
 ##   - de vrais arbres et des buissons de plus : nature.gd les plante avec les siens (on coupe
 ##     les arbres, ils passent en léger au loin) ;
 ##   - des rochers et des objets brisés, sans rôle : lances, boucliers, mantelets. Un seul
-##     dessin par modèle et par carré de 60 m, sans ombre pour les petits, plus rien au-delà
-##     de « vu_m ».
+##     dessin par matière et par carré de 60 m. Les petits, vus à 80 m au plus, sont dans un
+##     dessin à part, sans ombre.
 
 const CHEMIN := "res://scripts/bdd/data/paysage_nord.json"
 const SYSTEME := "paysage"
@@ -20,12 +20,15 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const DECORS := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
 const PAS := 2.5       # m entre deux points du terrain
 const CARRE := 60.0
+const PETIT_M := 80.0   # m : un modèle qu'on ne voit pas de plus loin est petit, sans ombre
+const GROS_M := 190.0
 
 static var _donnees := {}
 static var _buttes: Array = []
 
 var _corps: StaticBody3D
 var _roche: Material
+var _dessins := {}  # chemin -> dessin
 var _coques := {}  # dessin d'un rocher -> les points de sa forme pleine
 var _faces := PackedVector3Array()
 
@@ -130,47 +133,68 @@ func semer(nature: Node) -> void:
 	_corps.collision_mask = 0
 	add_child(_corps)
 	var modeles: Dictionary = donnees()["modeles"]
-	var paquets := {}
+	var carres := {}  # [carré x, carré z, petit] -> {matière: SurfaceTool}
 	for o: Array in donnees()["objets"]:
-		paquets.get_or_add([o[0], floori(o[1] / CARRE), floori(o[2] / CARRE)], []).append(o)
-	for cle: Array in paquets:
-		_dessiner(modeles[cle[0]], Vector3((cle[1] + 0.5) * CARRE, 0.0, (cle[2] + 0.5) * CARRE), paquets[cle], nature)
+		var modele: Dictionary = modeles[o[0]]
+		var cle := [floori(o[1] / CARRE), floori(o[2] / CARRE), float(modele["vu_m"]) <= PETIT_M]
+		_poser(modele, o, _milieu(cle), carres.get_or_add(cle, {}), nature)
+	var dessins := 0
+	for cle: Array in carres:
+		dessins += carres[cle].size()
+		_dessiner(carres[cle], _milieu(cle), cle[2])
 	add_to_group("constructions")  # navigation_ennemis.gd : ils contournent les gros
 	Navigation.refaire(self)
 	get_node("/root/Debug").noter("carte", "paysage : %d objets en %d dessins, %d arbres et buissons de plus, %d buttes" % [
-		donnees()["objets"].size(), paquets.size(), a_planter().size(), _buttes.size()])
+		donnees()["objets"].size(), dessins, a_planter().size(), _buttes.size()])
 
 
-func _dessiner(modele: Dictionary, milieu: Vector3, objets: Array, nature: Node) -> void:
-	var scene: Node = load(modele["chemin"]).instantiate()
-	var vue: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
-		func(n: Node) -> bool: return n is MeshInstance3D)[0]
-	var paquet := MultiMeshInstance3D.new()
-	paquet.multimesh = MultiMesh.new()
-	paquet.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	paquet.multimesh.mesh = vue.mesh
-	paquet.multimesh.instance_count = objets.size()
-	paquet.position = milieu
-	paquet.visibility_range_end = float(modele["vu_m"]) + CARRE * 0.7  # le demi-carré, en plus
-	if modele.has("roche"):
-		paquet.material_override = _roche_sombre(nature)
-		if modele.has("sans_ombre"):
-			paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	elif not modele.has("bloc"):
-		paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in objets.size():
-		var o: Array = objets[i]
-		var tour := Basis.from_euler(Vector3(deg_to_rad(o[5]), deg_to_rad(o[3]), deg_to_rad(o[6])))
-		if modele.get("couche", false):
-			tour = tour * Basis(Vector3.RIGHT, -PI / 2.0)
-		var ici := Vector3(o[1], nature.hauteur_du_sol(o[1], o[2]) + float(o[7]), o[2])
-		paquet.multimesh.set_instance_transform(i, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici - milieu))
-		if modele.has("bloc"):
-			_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
-		elif modele.has("roche"):
-			_arreter(vue.mesh, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici))
-	add_child(paquet)
-	scene.free()
+func _milieu(cle: Array) -> Vector3:
+	return Vector3((cle[0] + 0.5) * CARRE, 0.0, (cle[1] + 0.5) * CARRE)
+
+
+# Ajoute l'objet au dessin de son carré, et ce qui arrête le héros.
+func _poser(modele: Dictionary, o: Array, milieu: Vector3, par_matiere: Dictionary, nature: Node) -> void:
+	var tour := Basis.from_euler(Vector3(deg_to_rad(o[5]), deg_to_rad(o[3]), deg_to_rad(o[6])))
+	if modele.get("couche", false):
+		tour = tour * Basis(Vector3.RIGHT, -PI / 2.0)
+	var ici := Vector3(o[1], nature.hauteur_du_sol(o[1], o[2]) + float(o[7]), o[2])
+	var place := Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici)
+	var dessin := _dessin(modele["chemin"])
+	for i in dessin.get_surface_count():
+		var matiere := _roche_sombre(nature) if modele.has("roche") else dessin.surface_get_material(i)
+		if not par_matiere.has(matiere):
+			par_matiere[matiere] = SurfaceTool.new()
+			par_matiere[matiere].begin(Mesh.PRIMITIVE_TRIANGLES)
+			par_matiere[matiere].set_material(matiere)
+		par_matiere[matiere].append_from(dessin, i, Transform3D(place.basis, ici - milieu))
+	if modele.has("bloc"):
+		_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
+	elif modele.has("roche"):
+		_arreter(dessin, place)
+
+
+func _dessin(chemin: String) -> Mesh:
+	if not _dessins.has(chemin):
+		var scene: Node = load(chemin).instantiate()
+		var vue: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
+			func(n: Node) -> bool: return n is MeshInstance3D)[0]
+		_dessins[chemin] = vue.mesh
+		scene.free()
+	return _dessins[chemin]
+
+
+# Tout ce qui est pareil dans un carré ne fait qu'un dessin.
+func _dessiner(par_matiere: Dictionary, milieu: Vector3, petit: bool) -> void:
+	var tout := ArrayMesh.new()
+	for matiere: Material in par_matiere:
+		par_matiere[matiere].commit(tout)
+	var vue := MeshInstance3D.new()
+	vue.mesh = tout
+	vue.position = milieu
+	vue.visibility_range_end = (PETIT_M if petit else GROS_M) + CARRE * 0.7  # le demi-carré, en plus
+	if petit:
+		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(vue)
 
 
 # La matière des rochers de nature.gd, plus sombre et plus moussue. Une seule pour tous.

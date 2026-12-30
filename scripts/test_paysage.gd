@@ -58,12 +58,14 @@ func _tester_les_plantes() -> void:
 func _tester_les_objets() -> void:
 	_titre("Objets")
 	var paysage: Node3D = _scene.get_node("Paysage")
-	var dessins := paysage.get_children().filter(func(n: Node) -> bool: return n is MultiMeshInstance3D)
+	var dessins := paysage.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
 	var triangles := 0
-	for d: MultiMeshInstance3D in dessins:
-		triangles += d.multimesh.mesh.get_faces().size() / 3 * d.multimesh.instance_count
-	print("        %d objets, %d dessins, %d triangles si tout se voyait" % [Paysage.donnees()["objets"].size(), dessins.size(), triangles])
-	_verifier(dessins.all(func(d: MultiMeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "tous disparaissent au loin")
+	var surfaces := 0
+	for d: MeshInstance3D in dessins:
+		surfaces += d.mesh.get_surface_count()
+		triangles += d.mesh.get_faces().size() / 3
+	print("        %d objets, %d dessins, %d triangles si tout se voyait" % [Paysage.donnees()["objets"].size(), surfaces, triangles])
+	_verifier(dessins.all(func(d: MeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "tous disparaissent au loin")
 	var routes: RefCounted = _scene.get_node("Essais/Nature").routes
 	var modeles: Dictionary = Paysage.donnees()["modeles"]
 	var dessus: Array = Paysage.donnees()["objets"].filter(func(o: Array) -> bool:

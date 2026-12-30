@@ -138,7 +138,7 @@
 		["buisson_nu", -49.24, -174.68, 58, 1.62],
 		["buisson_nu", -49.78, -179.07, 153, 2.17]
 	],
-	"_modeles": "« vu_m » : au-delà, plus rien ; « bloc » : ce qui arrête le héros, en mètres ; « sans_ombre » : trop petit pour en porter une ; « roche » : la matière des rochers de nature.gd, plus sombre et moussue.",
+	"_modeles": "« vu_m » : jusqu'où on le voit ; à 80 ou moins, il est petit et sans ombre ; « bloc » : ce qui arrête le héros, en mètres ; « roche » : la matière des rochers de nature.gd, plus sombre et moussue.",
 	"modeles": {
 		"bloc_a": {
 			"chemin": "res://assets/nature/bloc_a.glb",
@@ -151,10 +151,9 @@
 			"roche": true
 		},
 		"eclat": {
-			"chemin": "res://assets/nature/bloc_b.glb",
-			"vu_m": 80,
-			"roche": true,
-			"sans_ombre": true
+			"chemin": "res://assets/nature/bloc_b_leger.glb",
+			"vu_m": 190,
+			"roche": true
 		},
 		"lance": {
 			"chemin": "res://assets/bris/lance.glb",
