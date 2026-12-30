@@ -23,7 +23,7 @@
 				},
 				{
 					"qui": "thibault",
-					"texte": "Le tumulus est au nord-ouest de la forteresse. Une butte trop ronde, trois pierres debout.",
+					"texte": "Le tumulus est loin, après le camp des morts. Une butte trop ronde, trois pierres debout.",
 					"voix": ""
 				},
 				{
@@ -44,7 +44,7 @@
 			"id": "tumulus",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
-			"journal": "Le tumulus, au nord-ouest. Une butte trop ronde.",
+			"journal": "Le tumulus : une butte trop ronde, trois pierres debout.",
 			"lieu_vivant": "tumulus",
 			"rayon_m": 34,
 			"deja_fait": {
@@ -63,7 +63,7 @@
 				0.5,
 				-65
 			],
-			"ou": "une butte trop ronde aux trois pierres debout, au nord-ouest de la forteresse"
+			"ou": "au tumulus, la butte trop ronde aux trois pierres debout"
 		},
 		{
 			"id": "roi",
@@ -223,7 +223,7 @@
 				-8.0
 			],
 			"rayon_m": 22,
-			"journal": "Rentre à la forteresse, à l'est du tumulus.",
+			"journal": "Rentre à la forteresse, dans la cour, près de Gaspard.",
 			"phrases_fin": [
 				{
 					"qui": "thibault",
@@ -231,7 +231,7 @@
 					"voix": ""
 				}
 			],
-			"ou": "à la forteresse, à l'est du tumulus"
+			"ou": "dans la cour de la forteresse, près de Gaspard"
 		}
 	],
 	"memoire": {

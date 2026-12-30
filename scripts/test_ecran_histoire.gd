@@ -88,7 +88,7 @@ func _ecrire_les_fiches() -> void:
 		"etapes": [
 			{"id": "aller", "type": "aller", "lieu": [80.0, 0.0, 60.0], "rayon_m": 5, "journal": "Va au château et repousse la vague."},
 			{"id": "tenir", "type": "tenir", "trace": "passage : tenu", "exemple": "passage : tenu", "journal": "Tiens la porte.",
-				"ou": "la porte du château, au nord", "lieu": [0.0, 0.0, -80.0]}]}
+				"ou": "la porte du château", "lieu": [0.0, 0.0, -80.0]}]}
 	var deux := {"titre": "Le village vide", "lieu": "le village", "niveau": 1, "passe": "Vide.",
 		"phrases": [{"qui": "", "texte": "Les tables sont mises.", "voix": ""},
 			{"qui": "", "texte": "Les portes ont été griffées de l'intérieur.", "voix": ""}],
@@ -248,7 +248,12 @@ func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
 	var buts: Array = get_nodes_in_group(EcranHistoire.GROUPE_BUT)
 	_verifier(buts.size() == 1 and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(0, 0, -80)),
 		"une étape « tenir » avec son « lieu » : le repère y est")
-	_verifier(ecran.endroit() == "la porte du château, au nord · à 80 m, au nord", "son « ou » sous l'objectif : « %s »" % ecran.endroit())
+	_verifier(ecran.endroit() == "la porte du château · à 80 m, au nord", "son « ou » sous l'objectif : « %s »" % ecran.endroit())
+	var tenir: Dictionary = histoire.deroulement.etape_en_cours()
+	tenir["journal"] = "Tiens la porte du château."
+	_verifier(ecran.endroit() == "à 80 m, au nord",
+		"la consigne dit déjà l'endroit : le repère n'écrit que la distance et le côté (« %s »)" % ecran.endroit())
+	tenir["journal"] = "Tiens la porte."
 	ecran._annonces.clear()
 	ecran._annonce_suivante()
 	histoire.deroulement.sur_trace("passage : tenu")

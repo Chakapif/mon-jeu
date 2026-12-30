@@ -7,12 +7,12 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Au nord, des torches. Des milliers. Elles ne bougent pas comme des vivants.",
+			"texte": "Des torches, au loin. Des milliers. Elles ne bougent pas comme des vivants.",
 			"voix": ""
 		},
 		{
 			"qui": "",
-			"texte": "Roland t'attend sur le mur, dans la cour, à l'est de la porte.",
+			"texte": "Roland t'attend dans la cour, devant le mur des noms.",
 			"voix": ""
 		}
 	],
@@ -21,7 +21,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend sur le mur, dans la cour, à l'est de la porte.",
+			"journal": "Roland attend dans la cour, devant le mur des noms.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -39,7 +39,7 @@
 				0,
 				9
 			],
-			"ou": "sur le mur, dans la cour, à l'est de la porte"
+			"ou": "dans la cour, devant le mur des noms"
 		},
 		{
 			"id": "armee",
@@ -89,7 +89,7 @@
 					},
 					{
 						"qui": "",
-						"texte": "Le mur de l'est se fend un peu plus.",
+						"texte": "Le mur se fend un peu plus.",
 						"voix": ""
 					},
 					{
@@ -112,7 +112,7 @@
 			"phrases": [
 				{
 					"qui": "",
-					"texte": "Au nord, un cor. Puis un autre, plus près.",
+					"texte": "Un cor, au loin. Puis un autre, plus près.",
 					"voix": ""
 				}
 			],
@@ -143,7 +143,7 @@
 			"id": "mercenaires",
 			"type": "choisir",
 			"choix": "mercenaires",
-			"journal": "Des mercenaires, près de Thibault au nord de la cour. Ils veulent de l'or.",
+			"journal": "Des mercenaires, près de Thibault, au marché. Ils veulent de l'or.",
 			"phrases": [
 				{
 					"qui": "thibault",
@@ -183,7 +183,7 @@
 				0,
 				-13
 			],
-			"ou": "près de Thibault, au marché, au nord de la cour"
+			"ou": "près de Thibault, au marché de la forteresse"
 		},
 		{
 			"id": "milieu",
@@ -217,7 +217,7 @@
 			"phrases": [
 				{
 					"qui": "",
-					"texte": "La porte est fendue. Le mur de l'est ne tient plus que par habitude.",
+					"texte": "La porte est fendue. Le mur ne tient plus que par habitude.",
 					"voix": ""
 				}
 			],
@@ -256,7 +256,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Les mercenaires ont tenu la brèche de l'est. Thibault en revient.",
+					"texte": "Les mercenaires ont tenu la brèche. Thibault en revient.",
 					"voix": "",
 					"si": {
 						"choix:thibault": "vient"
@@ -264,7 +264,7 @@
 				},
 				{
 					"qui": "",
-					"texte": "Personne n'a tenu la brèche de l'est. Thibault y est resté.",
+					"texte": "Personne n'a tenu la brèche. Thibault y est resté.",
 					"voix": "",
 					"si": {
 						"choix:thibault": "reste"
@@ -297,7 +297,7 @@
 				},
 				{
 					"qui": "roland",
-					"texte": "La route de la gorge part au nord-ouest, par la porte de guerre.",
+					"texte": "La route de la gorge passe par la porte de guerre.",
 					"voix": ""
 				}
 			],
@@ -317,7 +317,7 @@
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : repli|\\[siège\\] départ vers la gorge",
 			"exemple": "[histoire] passage : repli",
-			"journal": "Replie-toi au nord-ouest, jusqu'à la porte de guerre.",
+			"journal": "Replie-toi jusqu'à la porte de guerre, sur la route de la gorge.",
 			"phrases": [
 				{
 					"qui": "",
@@ -342,7 +342,7 @@
 				-203.0
 			],
 			"rayon_m": 15.0,
-			"ou": "à la porte de guerre, au nord-ouest de la forteresse"
+			"ou": "à la porte de guerre, sur la route de la gorge"
 		}
 	],
 	"memoire": {},

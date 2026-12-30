@@ -99,7 +99,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure doit voir cet anneau. Sa forge est au sud-est, à la forteresse.",
+					"texte": "Isaure doit voir cet anneau. Sa forge est au marché de la forteresse.",
 					"voix": ""
 				}
 			]
@@ -108,7 +108,7 @@
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Retourne voir Isaure, à sa forge, au sud-est du phare.",
+			"journal": "Retourne voir Isaure, à sa forge, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "",
@@ -164,7 +164,7 @@
 				0,
 				-13
 			],
-			"ou": "à la forge d'Isaure, à la forteresse, au sud-est du phare"
+			"ou": "à la forge d'Isaure, au marché de la forteresse"
 		}
 	],
 	"phrases_fin": [

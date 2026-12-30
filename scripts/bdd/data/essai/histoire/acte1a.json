@@ -204,8 +204,8 @@
 		"tables_vues_m": 4.0,
 		"portes": [
 			{
-				"x": -10.4,
-				"z": 2.4,
+				"x": -6.0,
+				"z": 12.0,
 				"tour_deg": 110.0,
 				"couchee": true
 			},
@@ -233,11 +233,16 @@
 			"haut_m": 0.55
 		},
 		"trappe_m": 1.8,
-		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ».",
+		"_consignes": "Ce que dit l'objectif une fois la trappe ouverte, à la place de la fiche : « suit », le repère est sur Isaure ; « attend », sur l'enfant.",
+		"consignes": {
+			"suit": {"journal": "Emmène l'enfant chez Isaure, au marché. Ne le distance pas.", "ou": "chez Isaure, au marché de la forteresse"},
+			"attend": {"journal": "L'enfant s'est arrêté. Va le chercher, ou pars sans lui.", "ou": "l'enfant, derrière toi"}
+		},
+		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ». « vitesse » : un peu moins que le héros (10 m/s) ; à courir tout droit, on le perd.",
 		"enfant": {
 			"modele": "res://assets/habitants/thibault.glb",
 			"echelle": 0.58,
-			"vitesse": 3.2,
+			"vitesse": 8.6,
 			"suit_m": 24.0,
 			"pres_m": 1.8,
 			"avec_m": 14.0,
@@ -294,6 +299,7 @@
 					"voix": ""
 				}
 			]
-		}
+		},
+		"_portes_places": "La première, couchée dans l'herbe à plus de 6 m de la trappe et loin du feu de la maison : la regarder n'ouvre pas aussi la trappe."
 	}
 }

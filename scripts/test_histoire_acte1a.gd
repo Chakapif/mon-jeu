@@ -147,15 +147,15 @@ func _la_porte() -> void:
 		t += 1.0 / 60.0
 		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne", deja):
 			annonce = t
-		if arrivee < 0.0 and _vu("dit : roland : Ils viennent par ", deja):  # l'annonce du côté
+		if arrivee < 0.0 and _vu("dit : roland : Ils viennent", deja):  # l'annonce, sans côté écrit
 			arrivee = t
 		if coup < 0.0 and _vu("[vagues] coup 1 au château", deja):
 			coup = t
 	var venus := _nombre_venus()
-	print("        mesuré : cloche à %.1f s, « Ils viennent par … » à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
+	print("        mesuré : cloche à %.1f s, « Ils viennent … » à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
 	_verifier(_vu("la vague est appelée, elle s'annonce, %d ennemis, par " % int(r["ennemis"])) and venus >= 10 and venus <= 12,
 		"dix à douze ennemis (%d)" % venus)
-	_verifier(_vu("dit : roland : Ils viennent par ", deja), "Roland dit d'où ils viennent")
+	_verifier(_vu("dit : roland : Ils viennent", deja), "Roland annonce la vague, sans côté écrit")
 	_verifier(annonce >= 0.0 and coup >= 0.0 and arrivee >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de l'annonce au premier coup (%.1f s)" % (coup - arrivee))
 	_verifier(_etape() == "02_la_porte/vague", "la porte est frappée, l'étape tient (%s)" % _etape())
 	for ennemi in vagues.ennemis_vivants():
@@ -305,13 +305,14 @@ func _les_portes_visees() -> void:
 		var objectif: String = ecran.objectif_ecrit() if ecran != null else ""
 		var repere: Variant = ecran.ou_aller() if ecran != null else null
 		var loin := (repere as Vector3).distance_to(porte.global_position) if repere is Vector3 else INF
-		var dit := _vu("dit : roland : Ils viennent par l'essai. Sur %s" % nom, deja)
+		var dit := _vu("dit : roland : Ils viennent sur %s." % nom, deja)
 		print("        %s : premier coup sur « %s » en %.0f s ; objectif « %s » ; repère à %.1f m d'elle ; Roland %s" % [nom, coup, t, objectif, loin, "la nomme" if dit else "ne la nomme pas"])
 		_verifier(coup == nom and nom in objectif and loin < 1.5 and dit,
 			"%s : l'objectif, le repère et Roland disent la porte que frappe la vague" % nom)
 		for ennemi in vagues.ennemis_vivants():
 			if is_instance_valid(ennemi):
 				ennemi.subir_degats(10000000)
+		horloge.garde("vagues")["cote"] = 0  # la vague vit encore : elle ne doit pas lire un côté ôté
 		cotes.pop_back()
 		await _secondes(2.0)
 	if horloge.en_cours() != "":
