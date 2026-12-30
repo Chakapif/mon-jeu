@@ -201,6 +201,12 @@ func poser_la_cloche(fiche: Dictionary) -> void:
 	add_child(_cloche)
 	var bronze: Node3D = CLOCHE.instantiate()
 	bronze.position.y = -0.73
+	var terni := StandardMaterial3D.new()
+	terni.albedo_color = Color(0.13, 0.15, 0.12)
+	terni.metallic = 0.6
+	terni.roughness = 0.7
+	for maille: MeshInstance3D in bronze.find_children("*", "MeshInstance3D", true, false):
+		maille.material_override = terni
 	_cloche.add_child(bronze)
 
 
