@@ -75,9 +75,9 @@ func _verifier_les_emplacements(table: Dictionary) -> void:
 	_verifier(cloche == "" or cloche in connus, "la cloche : %s existe" % cloche)
 	# Sauron crie « DESTRUCTION » à l'implosion : une voix, sur le bus des voix, partout.
 	var cri: String = _lire("res://scripts/bdd/data/boss_final/sorcier.json")["sons"].get("cri_implosion", "")
-	_verifier(cri in table["evenements"], "le cri de Sauron : %s existe" % cri)
-	if cri in table["evenements"]:
-		_verifier(table["evenements"][cri].get("bus", "") == "Voix" and not table["evenements"][cri].has("portee"),
+	_verifier(cri in table["provisoires"], "le cri de Sauron : %s existe" % cri)
+	if cri in table["provisoires"]:
+		_verifier(table["provisoires"][cri].get("bus", "") == "Voix" and not table["provisoires"][cri].has("portee"),
 			"le cri de Sauron : sur le bus Voix, entendu partout")
 	var demandes: Array = _lire("res://scripts/bdd/data/soldat_du_futur.json")["sons"].keys()
 	demandes += ["trait_du_vide", "trait_du_vide_impact", "malediction", "dernier_mot", "forme_du_vide",
