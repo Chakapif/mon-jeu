@@ -534,6 +534,11 @@ func _tester_coiffe() -> void:
 	_verifier(_lieu.couronne.libre() and _lieu.couronne.prenable, "on peut la reprendre")
 
 
+func _tete_du_roi() -> float:
+	var os: Skeleton3D = _lieu.roi.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	return _lieu.to_local(os.global_transform * os.get_bone_global_pose(os.find_bone("head")).origin).y
+
+
 # Abattu une première fois, il se relève sans couronne, et il a une autre façon de se battre.
 func _tester_releve() -> void:
 	await _appeler_la_garde()
@@ -546,9 +551,16 @@ func _tester_releve() -> void:
 	_verifier(roi.est_vivant() and _lieu.engage and cerveau.temps == Roi.Temps.TOMBE, "le coup de trop l'abat, sans finir le combat")
 	_verifier(_gardes().is_empty(), "sa garde tombe avec lui")
 	_verifier(not cerveau.coiffe and not _lieu.couronne.prenable and not _lieu._image.lampe.visible, "sa couronne est éteinte, elle ne se prend plus")
+	await _images(60)
 	roi.subir_degats(roi.pv_max * 100)
 	_verifier(roi.est_vivant(), "à terre, rien ne le touche")
+	var bas: float = _tete_du_roi()
+	_verifier(_lieu.etape == "eveille" and _lieu._offrandes.is_empty() and _perso.obtenir_niveau() == NIVEAU, "ni victoire, ni récompense, ni niveau")
+	_verifier(await _attendre(func() -> bool: return cerveau._fremit, 4.0) and cerveau.temps == Roi.Temps.TOMBE, "un signe avant qu'il se relève")
+	await _images(30)
+	_verifier(_lieu._feu_bleu.any(func(l: Light3D) -> bool: return l.visible and l.light_energy > 0.2), "le bleu revient au sol")
 	_verifier(await _attendre(func() -> bool: return cerveau.temps == Roi.Temps.CHERCHE, 5.0), "il se relève")
+	_verifier(bas < 1.0 and _tete_du_roi() > bas + 0.8, "il était couché, il est debout : tête à %.1f puis %.1f m" % [bas, _tete_du_roi()])
 	_verifier(absf(cerveau._vie() - float(r["vie_part"])) < 0.01, "avec %.0f %% de sa vie" % (100.0 * cerveau._vie()))
 	var faits := []
 	for tour in 3:
