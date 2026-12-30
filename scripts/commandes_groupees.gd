@@ -152,10 +152,11 @@ static func _par_les_listes(arbre: SceneTree, g: Dictionary, suite: String) -> D
 		ecrits.remove_at(ecrits.size() - 1)
 	var voulu := Mots.simple(" ".join(ecrits))
 	var listes: Array = g.get("listes", []).filter(func(l: Array) -> bool: return _existe(l[1]))
-	# Le nom exact d'abord, dans toutes : « arene » est un lieu, « arene_vide » un monde.
+	# Le nom exact d'abord, dans toutes : « arene » est un lieu, « arene_vide » un monde. Un autre
+	# nom compte aussi : « cour » est le château, pas la cour de Garm.
 	for liste: Array in listes:
 		for valeur: Dictionary in _valeurs(arbre, liste[0]):
-			if voulu in [Mots.simple(valeur["suite"]), Mots.simple(valeur["nom"])]:
+			if voulu in [Mots.simple(valeur["suite"]), Mots.simple(valeur["nom"])] + valeur.get("autres", []).map(func(nom: String) -> String: return Mots.simple(nom)):
 				return {"lignes": ["%s %s%s" % [liste[1], valeur["suite"], nombre]]}
 	for liste: Array in listes:
 		var trouves := []

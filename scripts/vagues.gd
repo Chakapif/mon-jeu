@@ -295,10 +295,21 @@ func commande(arguments: PackedStringArray) -> String:
 			return "Aucune vague en cours."
 		arreter()
 		return "Vagues arrêtées."
+	if arguments[0].to_lower() == "seule":
+		return _faire_venir_seule()
 	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
 		lancer(int(arguments[0]))
 		return "Vagues lancées à la vague %d." % numero
-	return "Usage : /vague, /vague 10, /vague stop"
+	return "Usage : /vague, /vague 10, /vague seule, /vague stop"
+
+
+# Celle qui viendrait à son heure (vague_seule.gd), avec ses signes ; la vraie garde la sienne.
+func _faire_venir_seule() -> String:
+	var horloge := get_tree().get_first_node_in_group("horloge_du_monde")
+	if horloge == null:
+		return "Ici, aucune vague ne vient seule."
+	var refus: String = horloge.appeler("vagues")
+	return refus if refus != "" else "Une vague s'annonce. Regarde l'horizon autour du château : elle est là dans %d s." % roundi(horloge.dans("vagues"))
 
 
 # Le terminal de test est un autre système : sans lui, rien à déclarer.
@@ -306,7 +317,7 @@ func _declarer_commandes() -> void:
 	if not ResourceLoader.exists(Commandes):
 		return
 	var table: GDScript = load(Commandes)
-	table.ajouter("vague", "vagues de squelettes (N : commencer à la vague N, stop : arrêter)", commande)
+	table.ajouter("vague", "vagues de squelettes (N : commencer à la vague N, seule : une vague qui s'annonce puis marche sur le château, stop : arrêter)", commande)
 
 
 func _noter(valeur: int) -> void:

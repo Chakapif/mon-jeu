@@ -535,6 +535,14 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 2 modèles, don
 
 - Utilisé dans le jeu (glb) : `bloc`, `maillon`
 
+### `assets/lieux/orages`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `lance`
+
 ### `assets/maison`
 
 Licence : par fichier, voir `assets/maison/SOURCES.md`. 8 modèles, dont 8 utilisés.

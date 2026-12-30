@@ -114,7 +114,8 @@ func _preparer(rang: int) -> void:
 func _une_intention(rang: int) -> String:
 	var intentions: Dictionary = reglages["intentions"]
 	var choix := intentions.keys().filter(func(nom: String) -> bool:
-		return nom != _garde.get("intention", "") and rang >= int(intentions[nom]["des_la"]))
+		return nom != _garde.get("intention", "") and rang >= int(intentions[nom]["des_la"]) \
+			and not (_horloge.appele(ID) and float(intentions[nom]["troupe"]) == 0.0))  # un essai montre une troupe
 	if choix.is_empty():  # une seule possible à cette venue
 		choix = [intentions.keys()[0]]
 	return choix[_horloge.tirage.rand_weighted(PackedFloat32Array(choix.map(

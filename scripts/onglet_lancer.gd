@@ -80,7 +80,7 @@ static func valeurs(arbre: SceneTree, sorte: String) -> Array:
 	match sorte:
 		"lieux":  # ceux qui lancent autre chose ont déjà leur commande
 			return EmmeneMoi.lieux(arbre).filter(func(l: Dictionary) -> bool: return not l.has("commande") and not l.has("puis")).map(
-				func(l: Dictionary) -> Dictionary: return {"suite": l["id"], "nom": _titre(l["nom"])})
+				func(l: Dictionary) -> Dictionary: return {"suite": l["id"], "nom": _titre(l["nom"]), "autres": l.get("noms", [])})
 		"mondes":
 			var mondes := PassageMonde.mondes()
 			return mondes.keys().filter(func(id: String) -> bool: return not id.begins_with("_")).map(

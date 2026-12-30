@@ -22,5 +22,11 @@
 		"droit": true,
 		"main": {"position": [0.0, 0.2, 0.03], "rotation_degres": [12.0, 0.0, 0.0]},
 		"pose": {"hauteur_m": 0.1, "rotation_degres": [0.0, 0.0, 78.0]}
+	},
+	"lance_orage": {
+		"nom": "la lance de fer", "lancer_m": 11.0, "vers_la_cible": true,
+		"droit": true,
+		"main": {"position": [0.0, 2.0, 0.06], "rotation_degres": [172.0, 0.0, 0.0]},
+		"pose": {"hauteur_m": -0.32, "rotation_degres": [9.0, 0.0, 5.0]}
 	}
 }

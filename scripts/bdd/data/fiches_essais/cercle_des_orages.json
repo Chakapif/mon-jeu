@@ -1,0 +1,24 @@
+{
+	"id": "cercle_des_orages",
+	"nom": "Le cercle des orages",
+	"description": "Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre lances de fer : la foudre tombe sur l'une, puis sur l'autre. Au milieu, un gardien de pierre. Tes coups ricochent sur lui ; seule la foudre le fend, et là il faut frapper. Arrache une lance (plus de bouclier), plante-la près de lui, écarte-toi. Les mains libres, son revers se pare (lumière d'or) et le fait tituber. À la moitié, il jette les lances. À la fin, la foudre tombe sur celui qui porte la lance : lance-la sur lui. Y mourir coûte autant que partout ailleurs.",
+	"ou": "Au sud-ouest du départ : le nuage noir et ses éclairs se voient de loin.",
+	"lieu": null,
+	"commande": "/lieu orages",
+	"f1": "decor/aller",
+	"comment": "Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit ou F sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.",
+	"trace": "\\[lieu\\] orages : engagé",
+	"reglages": [
+		{"nom": "Entre le crépitement et l'éclair (s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.annonce_s"},
+		{"nom": "Rayon de l'éclair (m)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.rayon_m"},
+		{"nom": "Temps où le gardien reste fendu (s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.fend_s"},
+		{"nom": "Vitesse du gardien (m/s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "gardien.marche_m_s"},
+		{"nom": "Il jette les lances sous (part de sa vie)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "gardien.jette_sous"},
+		{"nom": "La foudre cherche le porteur sous (part de sa vie)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "fente_sous"}
+	],
+	"etat": "jouable",
+	"issue": 968,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"lieu_orages\" dans scripts/bdd/data/systemes_reserves.json, mettre \"lieu_orages\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/cercle_des_orages.tscn dans la carte (sa place : data/lieux_vivants/orages.json).",
+	"noeud": "CercleDesOrages",
+	"systeme": "lieu_orages"
+}

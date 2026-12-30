@@ -127,11 +127,16 @@ func appeler(id: String) -> String:
 	return ""
 
 
+## Vrai s'il est là pour un essai, avant son heure.
+func appele(id: String) -> bool:
+	return memoire["evenements"][id].has("prevu_s")
+
+
 ## Pour /stop : finit celui qui est là, ou celui qu'un essai vient d'appeler. Un événement qui
 ## s'annonce de lui-même continue. Renvoie son nom, "" s'il n'y a rien à arrêter.
 func arreter() -> String:
 	var id := en_cours()
-	if id == "" or etat(id) == SIGNES and not memoire["evenements"][id].has("prevu_s"):
+	if id == "" or etat(id) == SIGNES and not appele(id):
 		return ""
 	finir(id)
 	return id
