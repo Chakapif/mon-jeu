@@ -59,7 +59,10 @@ func _preparer() -> void:
 	await get_tree().process_frame
 	nef = Nef.new()
 	_dedans.add_child(nef)
+	var meubles: Dictionary = fiche.get("interieur", {})
+	nef.bancs_montres = not ResourceLoader.exists(str(meubles.get("banc", {}).get("modele", "")))
 	nef.batir(fiche["nef"])
+	_meubler(meubles)
 	_poser_le_perron()
 	_faucher_l_herbe()
 	Navigation.refaire(self)
@@ -129,6 +132,68 @@ func _poser_l_allee() -> void:
 	porte.omni_range = f["porte_portee_m"]
 	porte.position = _vecteur(f["porte_m"])
 	add_child(porte)
+
+
+## Les meubles de la salle, chacun s'il existe : bancs, autel sous la lampe, lustre, registre.
+func _meubler(f: Dictionary) -> void:
+	var poses := PackedStringArray()
+	if ResourceLoader.exists(str(f.get("banc", {}).get("modele", ""))):
+		for banc: Array in fiche["nef"]["bancs"]:
+			_poser_meuble(f["banc"], Vector3(banc[0], 0.0, banc[1]), float(banc[2]))
+		poses.append("%d bancs" % fiche["nef"]["bancs"].size())
+	var autel: Node3D = null
+	for nom: String in ["autel", "lustre", "registre"]:
+		var m: Dictionary = f.get(nom, {})
+		if not ResourceLoader.exists(str(m.get("modele", ""))):
+			continue
+		var ici := _vecteur(m["place_m"])
+		if nom == "registre" and autel != null:
+			ici.y = autel.get_meta("haut_m")  # posé sur la table de l'autel
+		var pose := _poser_meuble(m, ici, float(m.get("cap_deg", 0.0)))
+		if nom == "autel":
+			autel = pose
+		poses.append(nom)
+	noter("meubles de la salle : %s" % (", ".join(poses) if not poses.is_empty() else "aucun (boîtes de planches)"))
+
+
+## Un modèle mis à la taille voulue (« long_m » : sa largeur, « haut_m » : sa hauteur), posé par
+## son pied (ou pendu par son haut, « accroche » : « haut »), tourné de « cap_deg » ; « choc_m » :
+## une boîte qui l'arrête. Son repère : x sa longueur, z son devant (« tour_modele_deg » l'y met).
+func _poser_meuble(f: Dictionary, ici: Vector3, cap_deg: float) -> Node3D:
+	var modele := (load(f["modele"]) as PackedScene).instantiate() as Node3D
+	var pivot := Node3D.new()
+	pivot.name = str(f["modele"]).get_file().get_basename().capitalize()
+	pivot.position = ici
+	pivot.rotation_degrees.y = cap_deg
+	_dedans.add_child(pivot)
+	var dedans := AABB()
+	var premier := true
+	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		var boite := _dans(modele, maille) * maille.get_aabb()
+		dedans = boite if premier else dedans.merge(boite)
+		premier = false
+	var tour := Basis(Vector3.UP, deg_to_rad(float(f.get("tour_modele_deg", 0.0))))
+	var tourne := Transform3D(tour, Vector3.ZERO) * dedans  # sa boîte une fois tournée
+	var taille := 1.0
+	if f.has("long_m"):
+		taille = float(f["long_m"]) / maxf(tourne.size.x, 0.001)
+	elif f.has("haut_m"):
+		taille = float(f["haut_m"]) / maxf(tourne.size.y, 0.001)
+	var bas := tourne.get_center() * taille
+	bas.y = (tourne.end.y if str(f.get("accroche", "")) == "haut" else tourne.position.y) * taille
+	modele.transform = Transform3D(tour.scaled(Vector3.ONE * taille), -bas)
+	pivot.add_child(modele)
+	pivot.set_meta("haut_m", ici.y + tourne.size.y * taille)
+	if f.has("choc_m"):
+		var corps := StaticBody3D.new()
+		var forme := CollisionShape3D.new()
+		var bloc := BoxShape3D.new()
+		bloc.size = _vecteur(f["choc_m"])
+		forme.shape = bloc
+		forme.position.y = bloc.size.y / 2.0
+		corps.add_child(forme)
+		pivot.add_child(corps)
+	return pivot
 
 
 ## Une pente de planches du terrain au porche : sans elle, le plancher est trop haut pour y monter.

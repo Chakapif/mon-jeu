@@ -28,6 +28,13 @@
 	},
 	"_perron": "Choix provisoire, tant que la coque n'existe pas : une pente de planches du terrain au porche. « pente_deg » : sous 45°, le héros la monte en courant. « sans_m » : plus bas que ça, rien. « dans_le_sol_m » : son bout entre dans le terrain, sans marche. « seuil_m » : le seuil de pierre de la coque, devant le porche : sa profondeur après le porche, et la hauteur de son dessus ; la pente part de son bord.",
 	"perron": {"pente_deg": 24.0, "sans_m": 0.12, "dans_le_sol_m": 0.6, "seuil_m": [1.1, -0.05]},
+	"_interieur": "Les meubles de la salle (eglise.gd, _meubler), chacun posé s'il existe ; sinon les bancs restent en planches. « long_m » : largeur voulue, « haut_m » : hauteur voulue ; « cap_deg » : tourné de tant ; « tour_modele_deg » : ce qu'il faut pour que le modèle ait sa longueur en x et son devant en +z ; « accroche » : « haut », pendu par le haut ; « choc_m » : la boîte qui l'arrête. Les bancs gardent les places de « nef.bancs » (les Veillés y sont assis). Choix provisoires : l'autel contre le mur du fond, sous la lampe ; le lustre éteint (une seule lampe), pendu à la ferme du milieu ; le registre sur l'autel.",
+	"interieur": {
+		"banc": {"modele": "res://assets/lieux/eglise_noire/banc.glb", "tour_modele_deg": 0.0, "long_m": 2.4},
+		"autel": {"modele": "res://assets/lieux/eglise_noire/autel.glb", "place_m": [5.85, 0.0, 0.0], "cap_deg": -90.0, "tour_modele_deg": 0.0, "long_m": 2.2, "choc_m": [2.2, 1.1, 0.9]},
+		"lustre": {"modele": "res://assets/lieux/eglise_noire/lustre.glb", "place_m": [-1.9, 4.85, 0.0], "accroche": "haut", "long_m": 1.4},
+		"registre": {"modele": "res://assets/lieux/eglise_noire/registre.glb", "place_m": [5.6, 1.1, 0.7], "cap_deg": -90.0, "tour_modele_deg": 0.0, "long_m": 0.45}
+	},
 	"lampe": {"place_m": [5.7, 2.3, 0.0], "couleur": "ffb066", "energie": 3.2, "portee_m": 24.0},
 	"_vacille": "Personne n'a pu bouger pendant « apres_s » : la lampe baisse « dure_s » secondes. Dans le noir, on ne voit personne.",
 	"vacille": {"apres_s": 12.0, "dure_s": 1.1},

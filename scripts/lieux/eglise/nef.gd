@@ -11,6 +11,9 @@ const Calques := preload("res://scripts/calques.gd")
 const BOIS := preload("res://assets/chateau_nord/bois_sans_uv.tres")
 const EPAIS := 0.3  # m : murs et plancher
 
+## Faux : les bancs ne sont qu'un siège à arrêter, leur dessin est un modèle (eglise.gd).
+var bancs_montres := true
+
 var _reuni := SurfaceTool.new()
 var _corps := StaticBody3D.new()
 var _poteaux := StaticBody3D.new()
@@ -99,7 +102,9 @@ func _banc(ou: Vector3, cap: float, taille: Array) -> void:
 	var tour := Basis(Vector3.UP, cap)
 	var l: float = taille[0]
 	var h: float = taille[1]
-	_boite(ou + Vector3.UP * (h - 0.04), Vector3(l, 0.08, 0.42), tour)
+	_boite(ou + Vector3.UP * (h - 0.04), Vector3(l, 0.08, 0.42), tour, true, bancs_montres)
+	if not bancs_montres:
+		return
 	for cote: float in [-1.0, 1.0]:
 		_boite(ou + tour * Vector3(cote * (l / 2.0 - 0.15), (h - 0.08) / 2.0, 0.0), Vector3(0.1, h - 0.08, 0.38), tour, false)
 
@@ -126,11 +131,12 @@ func _piliers(f: Dictionary, haut: float) -> void:
 	_poser(outil, "Piliers", true)
 
 
-func _boite(milieu: Vector3, taille: Vector3, tour := Basis.IDENTITY, arrete := true) -> void:
+func _boite(milieu: Vector3, taille: Vector3, tour := Basis.IDENTITY, arrete := true, montre := true) -> void:
 	var boite := BoxMesh.new()
 	boite.size = taille
 	var place := Transform3D(tour, milieu)
-	_reuni.append_from(boite, 0, place)
+	if montre:
+		_reuni.append_from(boite, 0, place)
 	if not arrete:
 		return
 	var forme := CollisionShape3D.new()
