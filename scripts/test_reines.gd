@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_reines.gd — Les deux reines voilées, de part et d'autre du gué du bras de mer
+## test_reines.gd — Les deux grandes reines, de part et d'autre du gué du bras de mer
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_reines.gd
 ## Terres du Nord : la route du défilé passe le bras de mer à gué ; une reine de pierre dans l'eau
@@ -60,7 +60,7 @@ func _lancer() -> void:
 		var haut := 0.0
 		for d: MeshInstance3D in dessins:
 			haut = maxf(haut, (d.global_transform * d.get_aabb()).end.y)
-		_verifier(haut - eau > 11.0, "%s dépasse l'eau de %.0f m" % [reine.name, haut - eau])
+		_verifier(haut - eau > 38.0, "%s dépasse l'eau de %.0f m" % [reine.name, haut - eau])
 		var oeil := Vector3(SORTIE_DU_DEFILE.x, Monde.hauteur("nord", SORTIE_DU_DEFILE.x, SORTIE_DU_DEFILE.y) + 1.7, SORTIE_DU_DEFILE.y)
 		_verifier(_visible(oeil, Vector3(p.x, haut - 1.0, p.z)), "%s se voit dès la sortie du défilé" % reine.name)
 	var modeles := [ouest.find_child("Modele", true, false), est.find_child("Modele", true, false)]

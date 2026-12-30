@@ -31,7 +31,7 @@
 		{"id": "terriers", "noms": ["terrier", "gobelin", "terriers du gobelin"], "nom": "près d'un terrier du gobelin", "groupe": "terriers"},
 		{"id": "phare", "noms": ["le phare", "cote aux epaves", "epaves", "gardien du phare"], "nom": "au pied du phare, sur la côte aux épaves", "groupe": "histoire_phare", "de_m": 8.0},
 		{"id": "parvis", "noms": ["parvis", "messe", "pretre", "registre"], "nom": "sur le parvis de l'église du village", "groupe": "histoire_messe", "de_m": 6.0},
-		{"id": "reines", "noms": ["reines voilees", "bras de mer", "gue du bras de mer"], "nom": "terres du Nord : au gué du bras de mer, entre les deux reines voilées", "groupe": "gue_des_reines", "decale": [22, 14]},
+		{"id": "reines", "noms": ["reines", "grandes reines", "bras de mer", "gue du bras de mer"], "nom": "terres du Nord : au gué du bras de mer, entre les deux grandes reines", "groupe": "gue_des_reines", "decale": [34, 14]},
 		{"id": "sorcier", "noms": ["portail", "portail du sorcier"], "nom": "devant le lieu du sorcier", "vivant": "sorcier"},
 		{"id": "siege", "noms": ["grand siege", "le grand siege"], "nom": "au grand siège (une autre carte, ta partie est gardée)", "carte": "grand_siege", "depuis": "essai"},
 		{"id": "essai", "noms": ["retour", "carte d essai", "revenir"], "nom": "de retour sur la carte d'essai, ta partie comme tu l'as laissée", "carte": "essai", "depuis": "grand_siege"},
