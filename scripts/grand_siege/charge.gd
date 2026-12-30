@@ -7,9 +7,10 @@ extends Node3D
 ## ressaut et prennent l'armée de flanc. Ceux du milieu entrent par la brèche et balaient la cour
 ## basse, qu'elle a envahie. La caméra reste au joueur.
 ##
-## Combien ils sont, quand ils viennent et s'ils finissent la bataille : « charge » dans nuit.json,
-## selon les feux d'alarme qui brûlaient sur la carte d'essai (lieux/feux/feux.gd) : sa partie est lue à
-## l'ouverture du siège, jamais écrite. Aucun feu : personne ne vient, le soleil se lève sur une crête vide.
+## Combien ils sont, quand ils viennent et s'ils finissent la bataille : « charge » dans nuit.json. Ils
+## viennent toujours, à chaque aube (choix de jeu du 30/12 : plus de feux d'alarme au siège). L'armée
+## tient ses rangs jusqu'au choc ; puis elle tombe là où passent les chevaux, et la débandade gagne de
+## proche en proche, en rond autour du choc (« fuite_m_s »), jusqu'au fond de la gorge.
 ##
 ## Ni squelette ni corps physique : les gestes sont dans une image (outils/grand_siege/cavalier.py),
 ## les chemins sont calculés une fois, et toute la troupe coûte deux dessins.
@@ -18,8 +19,6 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const Mission := preload("res://scripts/mission.gd")
 const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
-## Les feux d'alarme. Chargé à la demande : tant qu'ils ne sont pas dans le jeu, on les suppose tous allumés.
-const FEUX := "res://scripts/lieux/feux/feux.gd"
 const PIECES := "res://assets/grand_siege/cavaliers/"
 const GESTES := "res://assets/mondes/grand_siege/cavaliers.json"
 const PAR_RANG := 17
@@ -49,13 +48,10 @@ signal choc
 var nuit: Node3D
 var commencee := false
 var a_choque := false
-## Combien de feux d'alarme brûlaient quand la nuit a commencé.
-var allumes := 0
-
 var _envahie := false         # c'est écrit au journal
 
 var _regles: Dictionary
-var _venue: Dictionary        # « complete », « partielle », ou vide : personne
+var _venue: Dictionary        # « complete » dans nuit.json
 var _temps := 0.0
 var _gestes: Dictionary
 var _matieres: Array[ShaderMaterial] = []
@@ -77,38 +73,19 @@ var _lances := PackedFloat32Array()
 var _nuages: Array[CPUParticles3D] = []
 var _pas_du_sol := 0.0
 var _choc_m := -1000.0
-var _deroute := 0.0
+var _fuite_m := 0.0           # m : jusqu'où la débandade est allée, autour du choc
+var _fuite_dite := 0          # combien de ses étapes sont au journal
 
 
 func _ready() -> void:
 	name = "Charge"
 	_regles = nuit.reglages["charge"]
-	var feux: Dictionary = nuit.feux_pour_essayer if not nuit.feux_pour_essayer.is_empty() else lire_les_feux(self, _regles)
-	allumes = int(feux["feux"])
-	var quelle := quelle_charge(allumes, _regles)
-	_venue = _regles.get(quelle, {}).duplicate()
-	_nombre = int(_venue.get("cavaliers", 0))
-	nuit.noter("%d feu(x) d'alarme brûlaient : %d cavaliers viendront%s" % [allumes, _nombre, " (essai)" if not nuit.feux_pour_essayer.is_empty() else ""])
+	_venue = _regles["complete"].duplicate()
+	_nombre = int(_venue["cavaliers"])
+	nuit.noter("à l'aube, la grande charge viendra : %d cavaliers, %.0f s avant le jour" % [_nombre, float(_venue["avant_l_aube_s"])])
 	visible = false
 	if _nombre > 0:
 		_preparer()
-
-
-## Ce que valent [param feux] feux d'alarme allumés.
-static func quelle_charge(feux: int, regles: Dictionary) -> String:
-	if feux >= int(regles["feux_en_tout"]):
-		return "complete"
-	return "partielle" if feux >= int(regles["feux_au_moins"]) else "aucune"
-
-
-## Ce qui brûlait à la dernière sauvegarde de la carte d'essai : {"feux"}. Lecture seule.
-static func lire_les_feux(noeud: Node, regles: Dictionary, chemin := "") -> Dictionary:
-	if not ResourceLoader.exists(FEUX):
-		return {"feux": int(regles["feux_en_tout"])}
-	if chemin == "":
-		chemin = noeud.get_node("/root/Sauvegarde").chemin_de("essai")
-	var partie: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin)) if FileAccess.file_exists(chemin) else null
-	return load(FEUX).resultat_dans(partie if partie is Dictionary else {})
 
 
 ## Vrai si elle doit venir : l'aube attend alors le choc pour gagner la nuit.
@@ -292,7 +269,6 @@ func temoins() -> Array[Node3D]:
 ## À chaque pas de la nuit, du repli à la fin de l'aube.
 func pas(delta: float) -> void:
 	if not attendue():
-		_lever_sur_une_crete_vide(delta)
 		return
 	var reste: float = nuit.suite.aube_s() - nuit.heure
 	var lui: CharacterBody3D = nuit.heros()
@@ -307,19 +283,6 @@ func pas(delta: float) -> void:
 		commencer()
 	if commencee:
 		_derouler(delta)
-
-
-# Personne n'a vu les feux : le soleil se lève quand même, sur une crête vide.
-func _lever_sur_une_crete_vide(delta: float) -> void:
-	if not nuit.suite.est_l_aube():
-		return
-	if _temps == 0.0:
-		nuit.noter("le soleil se lève sur une crête vide : personne ne vient")
-	_temps += delta
-	if nuit.ciel == null:
-		return
-	nuit.ciel.tarir(clampf(_temps / TARIR, 0.0, 1.0))
-	nuit.ciel.percer(smoothstep(0.0, 14.0, _temps))
 
 
 func commencer() -> void:
@@ -449,20 +412,42 @@ func _renverser(delta: float) -> void:
 	if not a_choque and avance > -1.0:
 		a_choque = true
 		_choc_m = avance
-		nuit.noter("la charge brise l'armée au pied du mur")
+		nuit.noter("la charge brise l'armée au pied du mur : le choc en (%.0f, %.0f), l'armée tenait ses rangs jusque-là" % [tete.x, tete.z])
 		nuit.son("choc_de_la_charge", tete)
 		choc.emit()
 	if not a_choque:
 		return
 	# Au-delà de la tête, l'onde continue : tout finit par tomber, même là où aucun cheval ne va.
 	_choc_m += float(_regles["vitesse_m_s"]) * delta
-	_deroute = minf(_deroute + delta / float(_regles["deroute_s"]), 1.0)
-	nuit.armee.renverser(_choc_m, _deroute)
+	_fuite_m += float(_regles["fuite_m_s"]) * delta
+	nuit.armee.renverser(_choc_m, _fuite_m)
+	_dire_la_fuite()
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
+		var touche := false
 		for i in _nombre:
 			if _vitesses[i] > 4.0 and _point(_chemins[i], _ou[i]).distance_to(ennemi.global_position) < TOUCHE_M:
 				_bousculer(ennemi)
+				touche = true
 				break
+		if not touche and (ennemi != nuit.suite.seigneur or finit_la_bataille()) and Vector2(ennemi.global_position.x, ennemi.global_position.z).distance_to(pied) < _fuite_m:
+			Mission.blesser(ennemi, 100000000, "cavaliers", "la débandade")
+
+
+## Vrai quand la débandade a gagné toute l'armée, jusqu'au fond de la gorge.
+func fuite_finie() -> bool:
+	return a_choque and _fuite_m >= float(_regles["fuite_jusqu_a_m"])
+
+
+# Chaque étape de la débandade a sa ligne : jusqu'où, et pourquoi.
+func _dire_la_fuite() -> void:
+	var etapes: Array = _regles["fuite_dite_m"]
+	while _fuite_dite < etapes.size() and _fuite_m >= float(etapes[_fuite_dite]):
+		var m := float(etapes[_fuite_dite])
+		_fuite_dite += 1
+		nuit.noter("la débandade gagne %.0f m autour du choc : ceux-là n'ont pas vu les chevaux, ils voient tomber leurs voisins et fuient" % m)
+	if _fuite_dite == etapes.size() and fuite_finie():
+		_fuite_dite += 1
+		nuit.noter("toute l'armée est brisée, jusqu'au fond de la gorge (%.0f m)" % _fuite_m)
 
 
 func _bousculer(ennemi: CharacterBody3D) -> void:

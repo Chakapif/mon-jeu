@@ -90,6 +90,11 @@
 					"qui": "roland",
 					"texte": "Je grave ton nom sous les autres. Je préfère le faire tant que tu peux le lire.",
 					"voix": ""
+				},
+				{
+					"qui": "roland",
+					"texte": "Le roi n'a rien dit depuis sept hivers. Je tiens les murs. Lui, son trône.",
+					"voix": ""
 				}
 			],
 			"memoire": {

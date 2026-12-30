@@ -10,6 +10,8 @@ extends Node3D
 ## côte, sur la même ligne, le même geste, le héros entre eux ; galerie éteinte, on regarde
 ## sans choisir.
 ## Un clic droit sur un modèle ouvre le panneau : gestes, vue, lumière, choix (panneau.gd).
+## Dans une vue de près, la souris la guide comme dans le jeu : un clic tenu tourne autour du
+## modèle et monte ou descend, la molette approche ; le clic bref ouvre toujours le panneau.
 ## Réglages : data/galerie.json. Journal : [galerie], une ligne par sujet et par choix.
 
 signal sujet_montre(id: String)   # tout est posé
@@ -48,6 +50,7 @@ var _tour := 0               # change à chaque sujet : un chargement en retard 
 var _fils: Array[Thread] = []
 var _envoi := false          # un choix est en route
 var _soleil := {}            # le soleil de la carte, tel qu'on l'a trouvé
+var _orbite := {}            # la vue de près guidée à la souris : centre, distance, angles
 
 
 func _init(les_reglages: Dictionary) -> void:
@@ -391,11 +394,10 @@ func _cadrer() -> void:
 	var point := etal.position + Vector3.UP * etal.taille * vise
 	# Un dragon est plus long que haut : on part de devant son museau.
 	var long := etal.largeur / 2.0 if etal.largeur > etal.taille else 0.0
-	_camera.position = point + Vector3(0.0, 0.0, etal.taille * recul + long)
+	var ou := point + Vector3(0.0, 0.0, etal.taille * recul + long)
 	if vue == A_COTE:  # un peu de côté et de plus loin : les deux tiennent entre les panneaux
-		_camera.position += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
-	_camera.environment = _camera_du_heros().environment
-	_camera.make_current()
+		ou += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
+	_allumer(ou, ou.z - point.z, etal.position.y)
 
 
 # De face, tous les deux en entier, et le héros entre eux.
@@ -411,9 +413,50 @@ func _cadrer_les_deux() -> void:
 	var demi_haut := deg_to_rad(_camera.fov) / 2.0
 	var demi_large := atan(tan(demi_haut) * ecran.x / maxf(ecran.y, 1.0))
 	var recul := 1.15 * maxf((droite - gauche) / 2.0 / tan(demi_large), haut / 2.0 / tan(demi_haut)) + epais / 2.0
-	_camera.position = Vector3((gauche + droite) / 2.0, haut / 2.0, etals[0].position.z + recul)
+	_allumer(Vector3((gauche + droite) / 2.0, haut / 2.0, etals[0].position.z + recul), recul, etals[0].position.y)
+
+
+# La vue de près, en [param ou], regarde droit devant elle, vers -Z, à [param recul] m de ce
+# qu'elle montre : c'est autour de ce point que la souris la fait tourner.
+func _allumer(ou: Vector3, recul: float, sol: float) -> void:
+	_orbite = {"centre": ou + Vector3.FORWARD * recul, "recul": recul, "depart": recul, "sol": sol,
+		"lacet": 0.0, "hauteur": 0.0, "note": false, "molette": false}
+	_placer_l_orbite()
 	_camera.environment = _camera_du_heros().environment
 	_camera.make_current()
+	_heros().camera_rig.guide = guider
+
+
+## La souris, tenue ou en molette, guide la vue de près (camera_rig.gd). Faux quand c'est la
+## vue du jeu : le héros tourne comme d'habitude.
+func guider(lacet: float, tangage: float, crans: int) -> bool:
+	if not _camera.current or _orbite.is_empty():
+		return false
+	_orbite["lacet"] += lacet
+	_orbite["hauteur"] -= tangage  # la souris monte : la caméra descend et regarde plus haut
+	if crans != 0:
+		_orbite["recul"] = clampf(_orbite["recul"] * pow(float(reglages["orbite_pas"]), crans),
+			minf(float(reglages["orbite_proche_m"]), _orbite["depart"]), _orbite["depart"] * float(reglages["orbite_loin"]))
+	_placer_l_orbite()
+	if not _orbite["note"] and (lacet != 0.0 or tangage != 0.0):
+		_orbite["note"] = true
+		_noter("vue guidée à la souris : elle tourne autour de lui")
+	if crans != 0 and not _orbite["molette"]:
+		_orbite["molette"] = true
+		_noter("vue %s à la molette, à %.1f m" % ["approchée" if crans < 0 else "éloignée", _orbite["recul"]])
+	return true
+
+
+# Jamais sous le sol, ni à la verticale : elle s'y retournerait.
+func _placer_l_orbite() -> void:
+	var centre: Vector3 = _orbite["centre"]
+	var recul: float = _orbite["recul"]
+	var bas := asin(clampf((_orbite["sol"] + 0.2 - centre.y) / recul, -1.0, 1.0))
+	_orbite["hauteur"] = clampf(_orbite["hauteur"], maxf(bas, deg_to_rad(-80.0)), deg_to_rad(80.0))
+	var hauteur: float = _orbite["hauteur"]
+	var lacet: float = _orbite["lacet"]
+	_camera.position = centre + Vector3(sin(lacet) * cos(hauteur), sin(hauteur), cos(lacet) * cos(hauteur)) * recul
+	_camera.basis = Basis.looking_at(centre - _camera.position)
 
 
 # Debout à droite de celui qu'on examine, tourné comme lui : on compare. Dans un avant/après,

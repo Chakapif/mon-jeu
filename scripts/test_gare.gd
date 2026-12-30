@@ -1,10 +1,10 @@
 extends SceneTree
 ## =============================================================================
-## test_gare.gd — La gare de la carte d'essai : porte sud, quai, chauffeur, train
+## test_gare.gd — La gare sur les deux cartes : porte sud, quai, chauffeur, train
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_gare.gd
-## Le voyage vers la carte de jeu : test_voyage.gd. La carte d'essai a une boucle ; la carte
-## de jeu et Jeanzantest n'ont ni gare ni train (_tester_sans_gare()).
+## Le voyage d'une carte à l'autre : test_voyage.gd. La même boucle sur les deux cartes ;
+## Jeanzantest n'a ni gare ni train (_tester_sans_gare()).
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Gare := preload("res://scripts/gare.gd")
@@ -45,15 +45,16 @@ func _jusqu_a(condition: Callable, secondes: float) -> bool:
 
 
 func _lancer() -> void:
-	await _tester_sans_gare("jeu")
-	print("\n== Carte essai ==")
-	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	await scene_changed
-	await _images(20)
-	_carte = current_scene
-	_gare = _carte.get_node_or_null("Gare")
-	_verifier(_gare != null, "la gare est là")
-	if _gare != null:
+	for nom: String in ["jeu", "essai"]:
+		print("\n== Carte %s ==" % nom)
+		change_scene_to_file(Cartes.CARTES[nom]["scene"])
+		await scene_changed
+		await _images(20)
+		_carte = current_scene
+		_gare = _carte.get_node_or_null("Gare")
+		_verifier(_gare != null, "la gare est là")
+		if _gare == null:
+			continue
 		_heros = _carte.get_node("Player")
 		_verifier(not _gare.has_meta(&"sons"), "sons_jeu.gd ne la prend pas pour un tir (signal « arrive »)")
 		_messages.clear()
@@ -62,7 +63,7 @@ func _lancer() -> void:
 		_tester_les_vues_de_loin()
 		await _tester_la_porte()
 		_tester_la_voie()
-		await _tester_le_chauffeur()
+		await _tester_le_chauffeur(nom)
 		await _tester_les_refus()
 		await _tester_la_boucle()
 	await _tester_la_vraie_porte()
@@ -90,7 +91,7 @@ func _tester_les_vues_de_loin() -> void:
 	_verifier(not _gare._cadres.visible, "la galerie fermée n'éclaire rien")
 
 
-# Ni la carte de jeu ni Jeanzantest n'ont de gare : leur mur sud reste plein.
+# Jeanzantest n'a pas de gare : son mur sud reste plein.
 func _tester_sans_gare(nom: String) -> void:
 	print("\n== Carte %s ==" % nom)
 	change_scene_to_file(Cartes.CARTES[nom]["scene"])
@@ -221,7 +222,7 @@ func _tester_la_voie() -> void:
 	_verifier(absf(bord.angle()) < _heros.floor_max_angle, "le talus se passe à pied (%.0f degrés)" % rad_to_deg(bord.angle()))
 
 
-func _tester_le_chauffeur() -> void:
+func _tester_le_chauffeur(nom: String) -> void:
 	print("\n-- Le chauffeur --")
 	var dialogue := _carte.get_node("Dialogue")
 	var fenetre: CanvasLayer = _gare.fenetre
@@ -234,8 +235,11 @@ func _tester_le_chauffeur() -> void:
 	await _images()
 	_verifier(fenetre.est_ouverte() and not dialogue.est_ouvert(), "clic droit : la fenêtre du départ s'ouvre")
 	var texte: String = fenetre.texte.text
-	_verifier("Nouvelle partie" in texte and "{etat}" not in texte and "pas de gare" in texte,
-		"il dit où en est l'autre partie, et qu'on reviendra par l'accueil : « %s »" % texte)
+	if nom == "jeu":
+		_verifier("carte d'essai" in texte and "brouillon" in texte and "elle t'attend" in texte,
+			"il prévient avant le départ : « %s »" % texte)
+	else:
+		_verifier("Nouvelle partie" in texte and "{etat}" not in texte, "il dit où en est l'autre partie : « %s »" % texte)
 	var boutons: Array[Node] = fenetre.boutons.get_children()
 	_verifier(boutons.size() == 2 and boutons[0].text == "Rester ici" and boutons[0].has_focus(),
 		"« Rester ici » est le choix par défaut")
@@ -289,7 +293,6 @@ func _tester_les_refus() -> void:
 	_verifier(_gare.empechement() == "", "les vagues arrêtées, il peut partir")
 
 
-# Une impasse : il part, puis revient au quai en reculant.
 # Il part, le héros descend en route, et le train finit sa boucle : jamais en arrière.
 func _tester_la_boucle() -> void:
 	print("\n-- Départ, puis Espace --")

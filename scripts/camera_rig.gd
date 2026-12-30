@@ -102,6 +102,11 @@ var position_curseur := Vector2.ZERO
 var recul_ajoute := 0.0
 ## La souris du système. Un test met la sienne : sans fenêtre, il n'y en a pas.
 var souris: Object = Input
+## Une autre caméra prend la souris quand elle est à l'écran : la vue de près de l'arène
+## (exposition.gd). Appelée avec (lacet, tangage, crans de molette) en radians, comme
+## tourner() ; elle rend vrai si elle s'en est servie, et rien d'autre ne bouge. Le seuil,
+## le curseur caché et le clic bref restent ceux du jeu.
+var guide := Callable()
 
 var _chemin := 0.0       # pixels parcourus par la souris depuis l'appui
 var _capturee := false   # le système a bien capturé la souris (pas sans fenêtre)
@@ -255,7 +260,12 @@ func _suivre(mouvement: Vector2) -> void:
 	if avant < seuil:
 		mouvement *= (_chemin - seuil) / mouvement.length()
 	_cacher_curseur()
+	if _guidee(-mouvement.x * sensibilite, -mouvement.y * sensibilite, 0):
+		return
 	tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite, tourne_le_heros())
+
+func _guidee(lacet: float, tangage: float, crans: int) -> bool:
+	return guide.is_valid() and guide.call(lacet, tangage, crans)
 
 ## Tourne la caméra (radians). [param avec_le_heros] : le cap tourne d'autant.
 func tourner(yaw: float, pitch: float, avec_le_heros: bool) -> void:
@@ -285,9 +295,11 @@ func _appuyer(clic: InputEventMouseButton) -> void:
 				clic_droit = true
 				aligner_le_heros()
 		MOUSE_BUTTON_WHEEL_UP:
-			_zoomer(-zoom_pas)
+			if not _guidee(0.0, 0.0, -1):
+				_zoomer(-zoom_pas)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			_zoomer(zoom_pas)
+			if not _guidee(0.0, 0.0, 1):
+				_zoomer(zoom_pas)
 
 func _relacher(bouton: MouseButton) -> void:
 	if bouton == MOUSE_BUTTON_LEFT:
