@@ -221,7 +221,7 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
 
 | Vie | Ce qui change | Sa suite d'attaques | L'œuf |
 |---|---|---|---|
-| **Orange**, le feu | il traverse le lac **trois fois, dans trois directions** (dash), et chaque passage laisse un **mur de feu** qui brûle 12 s : on choisit de quel côté dasher pour garder de quoi fermer sa boucle. Ses plumes plantées au sol explosent | il traverse encore (dash), une vague basse (saut), l'aile (parade) | immobile, près du bord |
+| **Orange**, le feu | il traverse le lac **trois fois, dans trois directions** (dash), et chaque passage laisse un **mur de feu** qui brûle 16 s. La ligne nous suit 3 s avant de se figer, le temps de l'emmener au bord : on choisit de quel côté dasher pour garder de quoi fermer sa boucle. Ses plumes plantées au sol explosent | il traverse encore (dash), une vague basse (saut), l'aile (parade) | immobile, près du bord |
 | **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur. Elle fonce sous nos pieds (dash), il **jaillit**, et sa chute fait partir une vague ronde (saut) : quatre fois, de plus en plus vite. Puis une grande vague avec un passage | une vague basse (saut), il traverse (dash), l'aile (parade) | emporté par la lave, une boucle l'arrête |
 | **Blanc**, les mirages | trois Phénix, mais un seul a un **reflet** dans la lave | une vague basse (saut), puis **les trois foncent l'un après l'autre** : les faux en rouge (dash), le vrai en jaune (parade), dans un ordre différent à chaque tour | trois œufs, un seul a un reflet |
 
