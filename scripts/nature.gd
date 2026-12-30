@@ -223,9 +223,11 @@ func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Arra
 	var voisins: Array = [] if tronc == null else ronds.filter(func(v: Vector3) -> bool:
 		var ecart := Vector2(v.x, v.y).distance_to(ici)
 		return ecart > 0.05 and ecart < loin + bloque + v.z)
-	var la := routes.a_cote(ici, rayon + float(r["marge"]), loin, func(p: Vector2) -> bool:
-		return hauteur_du_sol(p.x, p.y) > float(r["au_sec"]) and voisins.all(func(v: Vector3) -> bool:
-			return Vector2(v.x, v.y).distance_to(p) > v.z + bloque + float(r["marge"])))
+	var la := routes.a_cote(ici, rayon + float(r["marge"]), loin, func(p: Vector2) -> float:
+		if hauteur_du_sol(p.x, p.y) <= float(r["au_sec"]):
+			return -1.0
+		return voisins.reduce(func(vide: float, v: Vector3) -> float:
+			return minf(vide, Vector2(v.x, v.y).distance_to(p) - v.z - bloque - float(r["marge"])), loin))
 	ecartes.append({"modele": modele, "rang": rang, "de": ici, "vers": la, "corps": tronc})
 	if la == Vector2.INF:
 		return
