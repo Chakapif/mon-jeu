@@ -21,6 +21,7 @@ La note : [`docs/conception/2026-12-30-mines-modeles-personnages.md`](../docs/co
 ## À mesurer à l'écran
 
 - [ ] 72 gobelins mélangés autour du héros, fenêtre de 1280 x 720 sans limite d'images. La première version : 176 images par seconde en moyenne, 77 dans les pires moments.
+- [ ] `ennemis_debout` : son gain n'est pas prouvé. Trois paires de mesures, 72 gobelins au corps à corps en 1920 x 1080, neuf autres Godot allumés : 48, 41 et 34 images par seconde avec, 26, 55 et 31 sans. À refaire sur une machine au calme.
 - [ ] La même chose avec six trolls à la masse et un grand troll.
 - [ ] Le démon seul, puis avec ses 72 flammes et ses quatre attaques.
 - [ ] Si la foule ralentit : c'est sans doute le nombre d'os, 29 par gobelin au lieu de 12. Les doigts et les oreilles peuvent partir en premier.
