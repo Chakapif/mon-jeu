@@ -67,7 +67,9 @@ func _ready() -> void:
 	var haut := Node3D.new()
 	haut.position = Vector3(0, 0, -1.7)
 	add_child(haut)
-	ZoneACliquer.poser(haut, Vector3(1.9, 2.2, 1.4), 3.2, _texte_de_l_echelle, _pousser)
+	var zone = ZoneACliquer.poser(haut, Vector3(1.9, 2.2, 1.4), 3.2, _texte_de_l_echelle, _pousser)  # sans type : ses membres à elle
+	zone.avant_les_ennemis = true  # un squelette qui y monte ne prend pas le clic
+	zone.refus = _refus_de_l_echelle
 
 
 # --- L'échelle -------------------------------------------------------------------------
@@ -171,10 +173,13 @@ static func _vit(ennemi) -> bool:
 	return is_instance_valid(ennemi) and ennemi.est_vivant()
 
 
+## Ceux qui tiennent le haut, sur le mur. Ceux qui montent encore n'y sont pas : avec eux dessus,
+## l'échelle se renverse, et ils tombent avec.
 func ennemis_en_haut() -> int:
 	var haut := global_position + Vector3(0, 0, -1.0)
-	return nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.distance_to(haut) < EN_HAUT and e.global_position.y > global_position.y - 0.6).size() \
-		+ _grimpeurs.filter(func(g: Dictionary) -> bool: return g["part"] > 0.86 and _vit(g["ennemi"]) and g["ennemi"].global_position.distance_to(haut) >= EN_HAUT).size()
+	var montent := _grimpeurs.filter(func(g: Dictionary) -> bool: return g["part"] < 1.0).map(func(g: Dictionary) -> Variant: return g["ennemi"])
+	return nuit.vivants().filter(func(e: Node3D) -> bool: return not e in montent and e.global_position.distance_to(haut) < EN_HAUT \
+		and e.global_position.y > global_position.y - 0.6).size()
 
 
 func renversable() -> bool:
@@ -183,6 +188,14 @@ func renversable() -> bool:
 
 func _texte_de_l_echelle() -> String:
 	return "renverser l'échelle" if renversable() and not nuit.effort.occupe() else ""
+
+
+func _refus_de_l_echelle() -> String:
+	if echelle != Echelle.POSEE:
+		return ""
+	if ennemis_en_haut() > 0:
+		return "un ennemi tient le haut de l'échelle : abats-le d'abord"
+	return "tu es déjà à l'ouvrage" if nuit.effort.occupe() else ""
 
 
 func _pousser() -> bool:

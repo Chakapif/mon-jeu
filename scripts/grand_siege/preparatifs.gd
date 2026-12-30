@@ -54,12 +54,14 @@ func _ready() -> void:
 	var bord := Node3D.new()
 	bord.position = Vector3(0, 0, -2.0)
 	tas.add_child(bord)
-	ZoneACliquer.poser(bord, Vector3(3.2, 1.4, 1.2), 3.4, _texte_des_pierres, _jeter)
+	var jeter = ZoneACliquer.poser(bord, Vector3(3.2, 1.4, 1.2), 3.4, _texte_des_pierres, _jeter)  # sans type : ses membres à elle
+	jeter.refus = _refus_des_pierres
 	_chaudron = Forteresse.poser(self, "chaudron", _ou("huile"))
 	_offrir("huile", _chaudron, Vector3(1.9, 1.7, 1.2), 3.0, func() -> void: pass)
 	var verse := Node3D.new()
 	_chaudron.add_child(verse)
-	ZoneACliquer.poser(verse, Vector3(1.95, 1.75, 1.25), 3.0, _texte_de_l_huile, _verser)
+	var verser = ZoneACliquer.poser(verse, Vector3(1.95, 1.75, 1.25), 3.0, _texte_de_l_huile, _verser)
+	verser.refus = _refus_de_l_huile
 	var lieu := _place("barricade")
 	_offrir("barricade", lieu, Vector3(5.0, 2.0, 2.4), 4.2, _dresser_la_barricade)
 	add_to_group(Navigation.CONSTRUCTIONS)
@@ -84,12 +86,22 @@ func _place(nom: String) -> Node3D:
 # Possible pendant l'attente seulement, une fois.
 func _offrir(nom: String, objet: Node3D, taille: Vector3, portee: float, resultat: Callable) -> void:
 	var possible := func() -> bool: return nuit.attente() and not fait(nom)
-	ZoneACliquer.poser(objet, taille, portee,
+	var zone = ZoneACliquer.poser(objet, taille, portee,  # sans type : ses membres à elle
 		func() -> String: return _regles[nom]["texte"] if possible.call() and not nuit.effort.occupe() else "",
 		func() -> bool: return nuit.effort.commencer(_regles[nom]["texte"], float(_regles[nom]["s"]), possible, func() -> void:
 			faits.append(nom)
 			resultat.call()
 			nuit.noter("préparé : %s" % _regles[nom]["texte"])))
+	zone.refus = func() -> String: return _refus_du_preparatif(nom)
+
+
+# Pourquoi on ne peut plus préparer : ce qui est dit à portée, et au clic.
+func _refus_du_preparatif(nom: String) -> String:
+	if fait(nom):
+		return ""  # fait : rien à dire, l'autre zone du même objet parle (verser l'huile, jeter les pierres)
+	if not nuit.attente():
+		return "trop tard : l'assaut a commencé"
+	return "tu es déjà à l'ouvrage" if nuit.effort.occupe() else ""
 
 
 # --- Les pierres -----------------------------------------------------------------------
@@ -104,6 +116,14 @@ func _peut_jeter() -> bool:
 
 func _texte_des_pierres() -> String:
 	return "pousser une pierre sur le bélier" if _peut_jeter() and not nuit.effort.occupe() else ""
+
+
+func _refus_des_pierres() -> String:
+	if pierres() == 0:
+		return "plus de pierres ici" if fait("pierres") else ""  # sinon, la zone de l'attente le dit
+	if not nuit.belier.frappe():
+		return "le bélier n'est pas sous les pierres"
+	return "tu es déjà à l'ouvrage" if nuit.effort.occupe() else ""
 
 
 func _jeter() -> bool:
@@ -130,6 +150,16 @@ func _peut_verser() -> bool:
 
 func _texte_de_l_huile() -> String:
 	return "verser l'huile sur l'échelle" if _peut_verser() and not nuit.effort.occupe() else ""
+
+
+func _refus_de_l_huile() -> String:
+	if not fait("huile"):
+		return ""  # la zone de l'attente dit s'il est encore temps de le remplir
+	if _versee:
+		return "l'huile est déjà versée"
+	if nuit.postes[1].echelle != nuit.postes[1].Echelle.POSEE:
+		return "aucune échelle posée sous le chaudron"
+	return "tu es déjà à l'ouvrage" if nuit.effort.occupe() else ""
 
 
 ## Même avec des ennemis en haut : c'est tout l'intérêt de l'huile.

@@ -101,6 +101,9 @@ func _sur_clic_dans_le_vide(point: Vector2) -> void:
 			and butin.premier_sous(point) != butin.Vise.ENNEMI:
 		perdre()
 		return
+	# L'échelle à portée prend le clic, même avec un squelette dessus : il ne devient pas la cible.
+	if butin != null and butin.objet_avant_les_ennemis(ToucheFouiller.sous(self, point)):
+		return
 	attaquer(ennemi_sous(point))
 
 
