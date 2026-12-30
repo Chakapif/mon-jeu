@@ -110,6 +110,8 @@ const ECART_GUIDE := 0.06
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "volte"]
+## Une touche dont la case est vide, quand tout s'apprend dans l'arbre de talents.
+const PAS_APPRIS := "Pas encore appris : arbre de talents"
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
 const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
@@ -275,6 +277,11 @@ func lancer_case(index: int) -> bool:
 		return true
 	var barre := _barre()
 	if index < 0 or index >= barre.size():
+		return false
+	if barre[index] == "" and Catalogue.systeme_actif("arbre_talents"):
+		# Rien n'est su sans l'arbre : ni bruit ni dégât, il dit où l'apprendre.
+		_joueur.get_node("Ciblage").message(PAS_APPRIS)
+		get_node("/root/Debug").noter("talents", "geste demandé, pas appris : case %d" % (index + 1))
 		return false
 	var id: String = barre[index] if _mise_a_mort == null else _mise_a_mort.a_la_place_de(barre[index])
 	return lancer(id) if _touches == null else _touches.presser(id)
