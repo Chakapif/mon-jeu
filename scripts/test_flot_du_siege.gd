@@ -91,6 +91,13 @@ func _la_breche() -> void:
 		var cle := "z %d, %s" % [int(s.ou.z / 10.0) * 10, "marche" if s.point < s.route.size() else ("frappe " + String(s.but.name) if s.but != null else "cherche")]
 		par_dizaine[cle] = par_dizaine.get(cle, 0) + 1
 	print("   les simples : %s ; les vrais : %s ; la salle à %d sur %d" % [par_dizaine, _nuit.vivants().map(func(e: Node3D) -> int: return int(e.global_position.z)), _nuit.suite.cible_salle.pv, _nuit.suite.cible_salle.pv_max])
+	if au_fond < 12:  # de quoi comprendre ceux qui n'avancent pas
+		var avant := {}
+		for s: RefCounted in _nuit.flot.debout().slice(0, 4):
+			avant[s] = s.ou
+		await _images(60)
+		for s: RefCounted in avant:
+			print("   un simple : de %s à %s en une seconde, point %d sur %d (%s), vers %s, au sol %.2f" % [avant[s], s.ou, s.point, s.route.size(), s.route.slice(maxi(s.point - 1, 0), s.point + 2), String(s.but.name) if s.but != null else "rien", _nuit.hauteur(s.ou.x, s.ou.z)])
 	var immobiles: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.perdu).size()
 	_verifier(immobiles == 0, "aucun sans chemin (%d)" % immobiles)
 	# Les vrais sont les plus proches.
