@@ -262,6 +262,16 @@ func _suivre(rang: int, derriere: float) -> void:
 	_p._suivis[_c()]["porte"] = -1.0
 
 
+# Le courant de la gueule part d'un autre carrefour que celui devant cet oursin.
+func _gueule_ailleurs(rang: int) -> void:
+	var reseau = _p.reseau
+	var carrefour: int = reseau.branches[_p.oursins.liste[rang].branche].vers
+	for i in reseau.bascules.size():
+		if reseau.branches[reseau.bascules[i][0]].de != carrefour:
+			reseau._ouvrir(i)
+			return
+
+
 # Il frappe cet oursin comme une attaque de ce nom, sans la lancer.
 func _toucher(rang: int, sort: String) -> void:
 	_p.oursins.elans[rang].cible.frappe.emit(sort)
@@ -281,6 +291,9 @@ func _oursins() -> void:
 	_suivre(0, 20.0)
 	_toucher(0, "auto_attaque")
 	_verifier(_p.oursins.attend(0), "le coup automatique non plus")
+	# Le courant de la gueule passe de l'autre côté : l'oursin file sur l'anneau, où on a la place de
+	# le doubler. Sinon on le rejoint juste au carrefour, et la gueule l'aspire avant.
+	_gueule_ailleurs(0)
 	var ecrites := []
 	_p.a_dire.connect(func(phrase: String) -> void: ecrites.append(phrase))
 	_toucher(0, "tir_puissant")
@@ -296,9 +309,10 @@ func _oursins() -> void:
 	var tient := []
 	for auto: bool in [false, true]:
 		await _ouvrir()
+		_gueule_ailleurs(0)
 		_suivre(0, 6.0)
 		_toucher(0, "coup_rapide")
-		var depuis := [0.0]
+		var depuis := [0.75]  # le premier coup automatique tombe un quart de seconde après, puis un par seconde
 		tient.append(await _jusqu_a(func() -> bool:
 			depuis[0] += 1.0 / 60.0
 			if auto and depuis[0] >= 1.0:
@@ -308,6 +322,7 @@ func _oursins() -> void:
 	_verifier(tient[1] > tient[0] + 0.3 and tient[1] < 15.0, "soutenu au coup automatique, il tient %.1f s au lieu de %.1f" % [tient[1], tient[0]])
 	# Frappé alors qu'on le double, il repasse devant.
 	await _ouvrir()
+	_gueule_ailleurs(0)
 	_suivre(0, 6.0)
 	_toucher(0, "coup_rapide")
 	await _jusqu_a(func() -> bool: return _p.oursins.ecart(0, _c()) < -2.0, 10.0)
