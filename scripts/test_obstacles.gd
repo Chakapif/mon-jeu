@@ -270,8 +270,8 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	if posees != null and posees.is_ancestor_of(contre):
 		return "grand obstacle"
 	# Leur dessin est à côté de leur corps : la campagne (paysage.gd, un dessin par carré), ses arbres
-	# (dessinés par nature.gd) et l'église noire (eglise.gd, coque et perron).
-	for nom: String in ["Paysage", "EgliseNoire"]:
+	# (dessinés par nature.gd), l'église noire (eglise.gd) et les repères du chemin (chose_posee.gd).
+	for nom: String in ["Paysage", "EgliseNoire", "Reperes"]:
 		var lieu := _scene.get_node_or_null(nom)
 		if lieu != null and lieu.is_ancestor_of(contre):
 			return "grand obstacle"
