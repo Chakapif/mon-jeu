@@ -40,6 +40,7 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		var corps := _mort(Vector3(3, 0, 0), true)
 		_verifier(_gardien == null and not CorpsAuSol.garde(corps), "%s : rien ne garde les corps, comme avant" % carte)
+		await _images(5)  # sa naissance et sa mort finissent sur cette carte
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_verifier(_gardien != null, "essai : les corps sont gardés")
