@@ -12,6 +12,9 @@ const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
 const ESSAYEE := "histoire_01"  # une ligne dont l'avis se donne à la main
 const MAUVAISE := "baton"       # celle qui reçoit la croix
+const Panneau := preload("res://scripts/panneau_essais.gd")
+## Ce qu'une réponse du jeu dit quand le bouton ne mène nulle part.
+const REFUS := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"]
 
 var _echecs := 0
 var _panneau: Node
@@ -76,6 +79,10 @@ func _lancer() -> void:
 	var sans_bouton := []
 	for lignes_de: Dictionary in donnees["listes"].values():
 		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false))
+	var sans_detail := []
+	for lignes_de: Dictionary in donnees["listes"].values():
+		sans_detail += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return Panneau.detail_de(l["id"]) == "").map(func(l: Dictionary) -> String: return l["id"])
+	_verifier(sans_detail.is_empty(), "chaque ligne dit quoi faire et quoi regarder %s" % [sans_detail])
 	_verifier(sans_bouton.is_empty(), "carte d'essai et grand siège : chaque ligne a son bouton, aucune « à venir » %s" % [sans_bouton])
 	var fausse := {"version": "", "listes": {"lune": {"allumee": true, "lignes": []}, "essai": {"allumee": true, "lignes": [
 		{"id": "a", "texte": "Regarde le ciel", "commande": "/nimporte_quoi", "au_clic": true},
@@ -88,6 +95,11 @@ func _lancer() -> void:
 	_verifier(_panneau.liste.sorte == Liste.LIVREE and _panneau.liste.erreurs.is_empty(), "elle vient du jeu, sans erreur %s" % [_panneau.liste.erreurs])
 	_verifier(_panneau.est_ouvert() and _panneau._titre.text == "À tester  0/%d" % essai.size(), "montrée dès l'ouverture : « %s »" % _panneau._titre.text)
 	_verifier(_rangees() == essai.map(func(l: Dictionary) -> String: return l["id"]), "toutes ses lignes, dans l'ordre")
+	# Sans écran, le journal de partie ne s'écrit pas (debug.gd) : la ligne le dit.
+	var voulu := "logs/partie_" if root.get_node("Debug").module("log") != null else "Journal éteint"
+	_verifier(_panneau._journal.visible and _panneau._journal.text.contains(voulu), "en haut, le fichier où tout va : %s" % _panneau._journal.text)
+	var survol: String = _panneau._contenu.get_node(ESSAYEE + "/Case").tooltip_text
+	_verifier(survol.begins_with(Panneau.detail_de(ESSAYEE)) and Panneau.detail_de(ESSAYEE).length() > 10, "au survol : ce qu'il faut faire et regarder")
 	_panneau.basculer()
 	await _images()
 	_verifier(_panneau.est_ouvert() and _panneau.liste.sorte == Liste.FICHES and _rangees().size() > 100, "F2 : toutes les fiches, %d" % _rangees().size())
@@ -118,7 +130,7 @@ func _lancer() -> void:
 		var sur_place: bool = ligne["commande"] != "" or heros.global_position.distance_to(Vector3(ligne["lieu"][0], ligne["lieu"][1], ligne["lieu"][2])) < 1.0
 		await _images(30)
 		var dit: String = messages.back()["texte"] if messages.size() > avant else ""
-		var refus := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"].filter(func(m: String) -> bool: return m in dit)
+		var refus := REFUS.filter(func(m: String) -> bool: return m in dit)
 		_verifier(sur_place and (ligne["commande"] == "" or dit != "" and refus.is_empty()), "%s : %s %s" % [ligne["id"], ligne["commande"], dit.get_slice("\n", 0)])
 		if ligne["retour"] != "":
 			await _revenir(ligne, chat)
@@ -158,6 +170,16 @@ func _lancer() -> void:
 	await _images()
 	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee(ESSAYEE), "effacée : celle du jeu revient, cochée pareil")
 	Liste.par_le_fichier = false
+
+	print("\n-- Garm, dans un autre monde --")
+	_effacer()
+	await _ouvrir("essai")
+	joueur.personnage.immortel = true
+	chat = get_first_node_in_group("terminal")
+	_panneau._contenu.get_node("garm/Aller").pressed.emit()
+	await _images(240)
+	var ailleurs := preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
+	_verifier(ailleurs != null and ailleurs.ailleurs(), "« Y aller » mène dans sa cour : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
 
 	print("\n-- Jeanzantest --")
 	_effacer()
@@ -238,10 +260,19 @@ func _essayer_le_siege(voulues: Array) -> void:
 	_verifier(_rangees() == ids and _panneau.liste.erreurs.is_empty(), "ses %d lignes, sans erreur %s" % [ids.size(), _panneau.liste.erreurs])
 	_verifier(ids.all(func(id: String) -> bool: return _panneau._contenu.has_node(id + "/Aller")), "un bouton à chacune")
 	_verifier(root.get_visible_rect().encloses(_panneau._cadre.get_global_rect()) and root.get_visible_rect().encloses(_panneau._bouton.get_global_rect()), "tout tient à l'écran")
-	_panneau._contenu.get_node("siege_longue_vue/Aller").pressed.emit()
-	await _images(30)
-	var dit: String = get_first_node_in_group("terminal")._conversations.onglets[0]["messages"].back()["texte"]
-	_verifier("ongue-vue" in dit and "n'existe pas" not in dit, "la longue-vue y répond : %s" % dit.get_slice("\n", 0))
+	_verifier(ids.all(func(id: String) -> bool: return Panneau.detail_de(id) != ""), "au siège aussi, chaque ligne a ce qu'il faut faire et regarder")
+	# Chaque bouton, sans option ; « Revenir » change de carte : essayé à la fin.
+	var chat: Node = get_first_node_in_group("terminal")
+	for id: String in ids:
+		var ligne: Dictionary = _panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == id)[0]
+		if ligne["commande"] == "/lieu essai":
+			continue
+		var messages: Array = chat._conversations.onglets[0]["messages"]
+		var avant := messages.size()
+		_panneau._contenu.get_node(id + "/Aller").pressed.emit()
+		await _images(30)
+		var dit: String = messages.back()["texte"] if messages.size() > avant else ""
+		_verifier(dit != "" and REFUS.all(func(m: String) -> bool: return m not in dit), "%s : %s %s" % [id, ligne["commande"], dit.get_slice("\n", 0)])
 
 	Liste.par_le_fichier = true
 	DirAccess.make_dir_recursive_absolute(Liste.DOSSIER)

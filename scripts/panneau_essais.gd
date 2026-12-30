@@ -37,12 +37,17 @@ const ETEINT := "#8a929c"  # le bouton qu'on n'a pas choisi : lisible, sans crie
 const VERT := "#7dff8a"
 const ROUGE := "#ff6b5e"
 
+## Ce qu'il faut faire et regarder, ligne par ligne : au survol de ses boutons.
+const DETAILS := "res://scripts/bdd/data/a_tester_details.json"
+
+static var _details = null  # lu une fois : {id: {"faire", "regarder"}}
 static var _cachee := false  # le choix tient quand la carte se recharge (mort, réglage)
 
 var liste: ListeATester
 var _bouton: Button
 var _cadre: PanelContainer
 var _titre: Label
+var _journal: Label  # sous le titre : le fichier où tout va
 var _defilement: ScrollContainer
 var _contenu: VBoxContainer
 var _zone: Control  # la minimap et ce qui est écrit dessous
@@ -150,6 +155,10 @@ func _creer_cadre() -> void:
 	_cadre.add_child(colonne)
 	_titre = Suivi.etiquette("", Suivi.TAILLE_TITRE, Suivi.COULEUR_TITRE)
 	colonne.add_child(_titre)
+	_journal = Suivi.etiquette("", Suivi.TAILLE_LIGNE - 3, COULEUR_COCHEE)
+	_journal.name = "Journal"
+	_journal.text = fichier_du_journal()
+	colonne.add_child(_journal)
 	_defilement = ScrollContainer.new()
 	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	colonne.add_child(_defilement)
@@ -189,6 +198,8 @@ func _actualiser() -> void:
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
+	_journal.visible = liste.est_a_tester()
+	_journal.text = fichier_du_journal()  # le fichier s'ouvre après la liste
 	_montrer()
 
 
@@ -203,13 +214,14 @@ func _rangee(ligne: Dictionary, avis: String) -> HBoxContainer:
 	rangee.name = ligne["id"]
 	rangee.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rangee.add_theme_constant_override("separation", 4)
+	var detail := detail_de(ligne["id"])
 	for bouton: Case in [Oui.new(), Croix.new()]:
 		var le_sien := ListeATester.VA if bouton is not Croix else ListeATester.VA_PAS
 		bouton.name = "Case" if le_sien == ListeATester.VA else "Croix"
 		bouton.button_pressed = avis == le_sien
 		bouton.focus_mode = Control.FOCUS_NONE
 		bouton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		bouton.tooltip_text = "Ça va" if le_sien == ListeATester.VA else "Ça ne va pas : une photo, et dis quoi si tu veux"
+		bouton.tooltip_text = detail + ("Ça va" if le_sien == ListeATester.VA else "Ça ne va pas : une photo, et dis quoi si tu veux")
 		if not fiche.is_empty():
 			bouton.tooltip_text += "\n\n%s\n\n%s %s" % [fiche["description"], fiche["ou"], fiche["comment"]]
 		bouton.pressed.connect(juger.bind(ligne, le_sien))
@@ -226,7 +238,7 @@ func _rangee(ligne: Dictionary, avis: String) -> HBoxContainer:
 		aller.focus_mode = Control.FOCUS_NONE
 		aller.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		aller.add_theme_font_size_override("font_size", 12)
-		aller.tooltip_text = ligne["commande"]
+		aller.tooltip_text = detail + ligne["commande"]
 		aller.pressed.connect(_appuyer.bind(ligne))
 		rangee.add_child(aller)
 	return rangee
@@ -243,6 +255,24 @@ func juger(ligne: Dictionary, avis: String) -> void:
 	var titre := "✗ " + str(ligne["texte"])
 	if chat == null or not chat.capturer_et_commenter({"titre": titre, "a_tester": ligne["id"], "avis": voulu}):
 		get_node("/root/Debug").noter("avis", "%s : sans photo ni phrase, le chat est occupé" % ligne["id"])
+
+
+## Les deux phrases de la ligne [param id] (a_tester_details.json), une par ligne, puis une ligne
+## vide ; "" si elle n'en a pas.
+static func detail_de(id: String) -> String:
+	if _details == null:
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(DETAILS)) if FileAccess.file_exists(DETAILS) else null
+		_details = lu["lignes"] if lu is Dictionary and lu.get("lignes") is Dictionary else {}
+	var sien: Dictionary = _details.get(id, {})
+	return "" if sien.is_empty() else "%s\n%s\n\n" % [sien.get("faire", ""), sien.get("regarder", "")]
+
+
+## En haut de la liste : où vont les ✓, les ✗ et les remarques. Un seul fichier à envoyer.
+func fichier_du_journal() -> String:
+	var journal: Node = get_node("/root/Debug").module("log")
+	if journal == null:
+		return "Journal éteint : ✓ et ✗ restent dans la liste"
+	return "✓, ✗ et remarques : logs/%s" % journal.chemin_a_cote("partie_", ".log").get_file()
 
 
 # Entre la minimap et les boutons du bas. Trop longue, elle défile.
