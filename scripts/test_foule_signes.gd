@@ -53,6 +53,7 @@ func _init() -> void:
 		await _coups_groupes()
 		_causes()
 		_verifier(_lampes() == lampes, "aucune lumière en plus (%d avant, %d après)" % [lampes, _lampes()])
+		await _le_tombeau_tombe()
 		await _mort()
 		current_scene.free()
 		_verifier(load(GROUPES).toutes_les_s == 0.0 and _etouffoirs() == 0, "la mine fermée, les autres cartes retrouvent leurs sons")
@@ -420,9 +421,23 @@ func _causes() -> void:
 		var dit: String = dire.call(cas[0], cas[1], cas[2], cas[3])
 		var large := ThemeDB.fallback_font.get_string_size(dit, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 		_verifier(dit == cas[4] and large < 1180.0, "« %s » (%.0f points)" % [dit, large])
-	_foule._au_sol = true
-	_verifier(not _vagues._bilan_de_la_partie(false).has("phrase"), "le tombeau tombe pendant qu'il est à terre, vivant : la cause reste le tombeau")
-	_foule._au_sol = false
+
+
+# Le tombeau tombé tue le héros avec lui : la foule qui le tenait n'y est pour rien.
+func _le_tombeau_tombe() -> void:
+	print("\n-- Le tombeau tombe --")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	for cas in [["agrippé", 1.5], ["à terre", 2.1]]:
+		await _rien_autour()
+		_entourer(8, cas[1])
+		while not (_foule.a_terre() if cas[0] == "à terre" else _foule.est_agrippe()):
+			await physics_frame
+		_joueur.personnage.immortel = false
+		_combat.tuer(true, Vagues.CHUTE)
+		var dit := EcranBilan._cause(_vagues._bilan)
+		_verifier(not _joueur.personnage.est_vivant() and dit == Assaut.mot("tombe"), "%s : « %s »" % [cas[0], dit])
+		await _ouvrir_la_mine()
+		_signes = _vagues._signes
 
 
 # Pour de bon : à terre, sous leurs coups.

@@ -970,8 +970,8 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 	var bilan := {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
 		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre_de_la_cause(cause, autour), "autour": autour,
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
-	# Encore vivant : c'est le château qui est tombé, pas lui.
-	if _signes != null and not get_node("/root/Joueur").personnage.est_vivant():
+	# Le château tombé tue le héros avec lui : la foule qui le tenait n'y est pour rien.
+	if _signes != null and not victoire and bilan["genre"] != "chateau":
 		bilan["phrase"] = _signes.cause(cause, autour)
 	return bilan
 
