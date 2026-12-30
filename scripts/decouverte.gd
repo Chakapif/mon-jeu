@@ -233,7 +233,7 @@ func _preparer() -> void:
 	var joueur := get_node("/root/Joueur")
 	var p: Personnage = joueur.personnage
 	var niveau := int(_c()["niveau"])
-	if niveau != p.obtenir_niveau():
+	if niveau != p.obtenir_niveau() or not _c().get("sorts", false):
 		p.perdre_les_niveaux()
 		joueur.talents.perdre_les_points()
 		p.gagner_niveaux(niveau - 1)

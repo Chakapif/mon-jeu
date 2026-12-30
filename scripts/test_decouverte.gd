@@ -454,8 +454,10 @@ func _la_longue_vue() -> void:
 	_verifier(vue.size() == 1 and avant > 0.5, "l'étape compte le temps : %.1f s" % avant)
 	if vue.size() == 1:
 		_clic_droit(true)
+		await create_timer(0.6).timeout  # un clic bref ne vise pas
+		avant = _d().compte
 		await create_timer(2.0).timeout
-		_verifier(vue[0].est_ouverte() and paused and _d().compte - avant < 0.2, "la visée fige le jeu et le compte : %.1f s" % _d().compte)
+		_verifier(vue[0].est_ouverte() and paused and _d().compte == avant, "la visée fige le jeu et le compte : %.1f s" % _d().compte)
 		_clic_droit(false)
 		await create_timer(1.0).timeout
 		_verifier(not paused and _d().compte > avant + 0.3, "le compte repart ensuite : %.1f s" % _d().compte)
@@ -595,6 +597,7 @@ func _la_liste() -> void:
 					and visible.encloses(touches.get_global_rect()) and not objectif.get_global_rect().intersects(touches.get_global_rect())
 				var genes: Dictionary = petites._occupes(visible.size)
 				genes["milieu"] = petites._milieu(visible.size)
+				genes["chat"] = petites._chat_ferme(visible.size)  # ouvert, il passe par-dessus
 				for nom: String in genes:
 					for fenetre: Control in [objectif, touches]:
 						if genes[nom].intersects(fenetre.get_global_rect()):
@@ -734,6 +737,13 @@ func _un_chapitre(id: String) -> void:
 	_d().chapitres = tous.filter(func(c: Dictionary) -> bool: return c["id"] == id)
 	_d().chapitres[0].merge(_valeurs, true)
 	print("        héros : ", _valeurs)
+	if _valeurs.has("vague"):  # une autre vague que celle du chapitre
+		for etape: Dictionary in _d().chapitres[0]["etapes"]:
+			if etape["id"] == "vague":
+				etape["commande"] = "/vague %d" % _valeurs["vague"]
+				etape["fait"] = {"trace": "\\[vagues\\] vague %d finie" % _valeurs["vague"]}
+	if _valeurs.has("etape"):
+		_d().chapitres[0]["etapes"] = _d().chapitres[0]["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == _valeurs["etape"])
 	_d().aller_au_chapitre(0)
 	await _images(30)
 	_debut(id)
