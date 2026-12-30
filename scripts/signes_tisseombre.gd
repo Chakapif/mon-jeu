@@ -83,7 +83,7 @@ func _process(_delta: float) -> void:
 	if _regles.en_forme():
 		var part := clampf(_regles._temps / MANGE_S, 0.0, 1.0)
 		_corps.set_shader_parameter("force", lerpf(MANGE.x, MANGE.y, part))
-		_corps.set_shader_parameter("veines", clampf((_regles.puissance() - 1.0) / VEINES_NETTES, 0.0, 1.5))
+		_corps.set_shader_parameter("veines", clampf((_regles.puissance() - 1.0) / VEINES_NETTES, 0.0, 1.0))
 		if _robe != null:
 			_robe.avancer(part)
 	for r: Array in _rongeurs.duplicate():
