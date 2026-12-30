@@ -26,6 +26,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Zones du boss ===")
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	# Ni évènement, ni squelettes, ni autre dragon : seul le boss.
 	for nom: String in ["EvenementManche", "DragonVolant", "BulleEnnemis", "Ennemis"]:
@@ -37,6 +40,8 @@ func _lancer() -> void:
 	# La charge tue le joueur : la carte reste, on y regarde la suite.
 	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	# On mesure ici les dessins d'avant ; les nouveaux ont leur test : test_effets_dragons.gd.
+	Catalogue.forcer_systeme("effets_dragons", false)
 	await _images(30)
 	_joueur = get_first_node_in_group("joueur")
 	_boss = get_first_node_in_group("boss")

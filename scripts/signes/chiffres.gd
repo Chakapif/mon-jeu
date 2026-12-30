@@ -9,7 +9,7 @@ extends RefCounted
 
 const Signes := preload("res://scripts/signes/signes.gd")
 const METAL := preload("res://scripts/signes/chiffres.gdshader")
-const SORTES: Array[String] = ["auto", "sort", "fort", "critique", "mot"]
+const SORTES: Array[String] = ["auto", "sort", "fort", "critique", "mot", "en_vol", "en_vol_critique"]
 const CONTOUR := 0.16  # part de la taille
 const OMBRE := 0.42    # la même, pour l'ombre douce qui le détache d'un fond clair
 
@@ -56,7 +56,7 @@ func mesurer(styles: Dictionary, taille: float) -> void:
 func dessiner(texte: String, sorte: String, corps: int, largeur: float, opacite: float) -> void:
 	var rang := SORTES.find(sorte) / 255.0
 	var origine := Vector2(-largeur / 2.0, 0.0)
-	if sorte == "critique":
+	if sorte.ends_with("critique"):
 		var long := largeur * 1.9
 		var haut := corps * 1.15
 		_dessin.draw_texture_rect(_entaille, Rect2(-long / 2.0, -corps * 0.36 - haut / 2.0, long, haut), false,

@@ -1,0 +1,82 @@
+{
+	"id": "duel_dragons",
+	"nom": "Cethiel et Vorndrak ensemble",
+	"description": "Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en cinq moments. À chacun, une seule chose ouvre la roche de Cethiel : 1, la faire charger dans un rocher ou dans le feu ; 2, attirer le piqué de Vorndrak sur elle ; 3, parer ses runes tout près d'elle ; 4, les faire se frapper entre eux jusqu'à la dispute ; 5, tout à la fois. Une fente de braise de plus dans son dos marque chaque moment. Elle morte, la montée des îles et ses six gardiens, puis un duel en vol : morsure, coup de queue, charge et salve de boules dès le début, et il meurt en l'air. Vorndrak se blesse tout le temps, au sol comme en l'air ; quand tu voles toi aussi, chaque coup vaut six fois plus. Mis à bout de vie avant la mort de Cethiel, il se retire au loin, elle s'énerve et continue seule, et il revient ensuite. Seule, elle fait sortir de grands rochers du sol et charge de rage : attirée contre l'un d'eux ou la rive, elle s'y fracasse et sa roche s'ouvre. Entiers, ils abritent de son souffle.",
+	"ou": "Autour du lac. Tout de suite, au terminal (Entrée) : /dragons 1 à 5 pour un moment, /dragons montee, /dragons vol. Sinon /vague 10.",
+	"lieu": null,
+	"commande": "/dragons",
+	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol : une ligne de braises, s'écarter de côté, puis le frapper quand il revient ; un arc de braises, monter ou descendre ; des boules, changer de direction. Le vol fini sans l'avoir tué, un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
+	"trace": "\\[duel\\] ",
+	"reglages": [
+		{
+			"nom": "Vie de Cethiel (multiplie)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "vie_part"
+		},
+		{
+			"nom": "Les cinq moments : seuils, attaques, ce qui ouvre sa roche",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "moments"
+		},
+		{
+			"nom": "Le duel en vol",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "duel_en_vol"
+		},
+		{
+			"nom": "Vorndrak à bout de vie avant Cethiel",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "retrait"
+		},
+		{
+			"nom": "Cethiel seule : la charge rageuse",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "rage"
+		},
+		{
+			"nom": "Cethiel seule : les rochers qui sortent du sol",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "rochers"
+		},
+		{
+			"nom": "Durée des feux (s)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "fermer.duree_s"
+		},
+		{
+			"nom": "Terrain que les feux peuvent prendre (part)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "fermer.brule_max"
+		},
+		{
+			"nom": "Coups d'un dragon sur l'autre, étourdissement, prix",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "attaques"
+		},
+		{
+			"nom": "Rester loin : distance (m) et temps (s) avant d'être leur cible",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "traque"
+		},
+		{
+			"nom": "Dispute (s)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "dispute.duree_s"
+		},
+		{
+			"nom": "Annonce du piqué (s)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "vorndrak.pique.annonce_s"
+		},
+		{
+			"nom": "Griffes : annonce et rythme",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "griffes"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « duel_dragons » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il faut les deux dragons sur la carte.",
+	"noeud": "",
+	"systeme": "duel_dragons"
+}

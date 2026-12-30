@@ -75,6 +75,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Boss autour du lac et de l'escalier ===")
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	# Ni évènement, ni squelettes, ni autre dragon : seul le boss, et les îles.
 	for nom: String in ["EvenementManche", "DragonVolant", "BulleEnnemis", "Ennemis"]:
