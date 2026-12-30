@@ -69,6 +69,7 @@ const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+const AreteCachee := preload("res://scripts/arete_cachee.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -862,6 +863,10 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		_detour_restant = 0.5
 		_bloque = 0.0
 		return
+	if AreteCachee.retient(self):
+		_detour = AreteCachee.degager(self)
+		_detour_restant = AreteCachee.RECUL_S
+		_bloque = 0.0
 
 
 ## Une porte fermée l'arrête : il frappe dessus jusqu'à ce qu'elle cède.
