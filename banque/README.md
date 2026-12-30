@@ -21,8 +21,9 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
-| `polyhaven/armes` | dague avec son fourreau, écu, réalistes, CC0 |
-| `objaverse/armes` | épée, hache, arc, arbalète, bouclier rond et flèches réalistes, tous CC-BY (`SOURCES.md`) |
+| `polyhaven/armes` | dague avec son fourreau, écu, haches, estoc et marteau de guerre, réalistes, CC0 |
+| `polyhaven/chateau` | pièces d'un fort de pierre sombre, à assembler, CC0 |
+| `objaverse/armes` | épées, hache, arcs, arbalètes, boucliers ronds, bâtons et flèches réalistes, tous CC-BY (`SOURCES.md`) |
 | `polyhaven/foret-du-nord` | grand sapin en trois niveaux de détail, fougères, herbe verte, sol de forêt |
 | `polyhaven/objets` | matières (cuir, bois, toile, paille, métaux) des objets réalistes, fabriqués par `outils/objets/` |
 | `neant/sols` | cinq sols de pierre pour une arène ronde : images, shaders et générateurs |
