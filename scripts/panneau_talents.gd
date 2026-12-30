@@ -116,7 +116,7 @@ func _aide_du_sort() -> String:
 func _montrer_les_libres() -> void:
 	if not visible or pose == null:
 		return
-	var barre := _sorts.obtenir_barre()
+	var barre := _sorts.barre_a_lui()
 	var ids := _sorts.obtenir_sorts_connus().map(func(sort: Sort) -> String: return sort.id).filter(
 		func(id: String) -> bool: return id not in barre)
 	if ids == _libres.get_meta("ids", []):

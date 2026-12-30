@@ -135,6 +135,7 @@ var panneau_ouvert: Panel = null
 ## Relectures déjà prévues pour la fin de l'image : plusieurs changements
 ## d'affilée n'en font qu'une.
 var _relectures := {}
+var _autre_ressource := false  # montrer_ressource() tient la barre de mana
 
 
 func _ready() -> void:
@@ -239,7 +240,33 @@ func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
 	etiquette_pv.text = "%d / %d" % [pv_courants, pv_max]
 
 
+## La barre de mana montre autre chose (façon de jouer) : un chargeur, une folie. La mana du
+## héros n'est pas touchée. À rappeler à chaque changement.
+func montrer_ressource(valeur: float, maximum: float, texte: String, couleur: Color) -> void:
+	if not _autre_ressource:
+		_autre_ressource = true
+		var plein := barre_mana.get_theme_stylebox("fill").duplicate()
+		if plein is StyleBoxFlat:
+			plein.bg_color = couleur
+		elif plein is StyleBoxTexture:
+			plein.modulate_color = couleur
+		barre_mana.add_theme_stylebox_override("fill", plein)
+	barre_mana.max_value = maximum
+	barre_mana.value = valeur
+	etiquette_mana.text = texte
+
+
+func rendre_la_mana() -> void:
+	if not _autre_ressource:
+		return
+	_autre_ressource = false
+	barre_mana.remove_theme_stylebox_override("fill")
+	_sur_mana_change(stats_vitales.mana_courante, stats_vitales.mana_max)
+
+
 func _sur_mana_change(mana_courante: int, mana_max: int) -> void:
+	if _autre_ressource:
+		return
 	barre_mana.max_value = mana_max
 	barre_mana.value = mana_courante
 	etiquette_mana.text = "%d / %d" % [mana_courante, mana_max]

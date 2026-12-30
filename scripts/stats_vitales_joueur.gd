@@ -21,7 +21,9 @@ func _ready() -> void:
 	_sur_pv_modele(_modele.obtenir_pv(), _modele.obtenir_pv_max())
 	_sur_mana_modele(_modele.obtenir_mana(), _modele.obtenir_mana_max())
 
-func blesser(degats: int) -> void:
+func blesser(degats: int, sans_appel := false) -> void:
+	if limite.is_valid() and not sans_appel:
+		degats = limite.call(degats)
 	if degats <= 0 or invincible:
 		return
 	var avant := _modele.obtenir_pv()

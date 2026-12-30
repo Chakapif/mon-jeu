@@ -128,7 +128,7 @@ static func meilleurs(joueur: Node) -> Dictionary:
 	if refus != "":
 		return _dire(false, refus)
 	var sorts := _sorts(joueur)
-	var avant := sorts.obtenir_barre()
+	var avant := sorts.barre_a_lui()
 	var liste := _liste_de(joueur)
 	var barre := _la_meilleure_barre(joueur, liste)
 	var manque := _ce_qui_manque(joueur, liste, avant.size())
@@ -147,7 +147,7 @@ static func ranger(joueur: Node, case: int, nom: String) -> Dictionary:
 	if refus != "":
 		return _dire(false, refus)
 	var sorts := _sorts(joueur)
-	var avant := sorts.obtenir_barre()
+	var avant := sorts.barre_a_lui()
 	if case < 1 or case > avant.size():
 		return _dire(false, "Il n'y a pas de case %d : elles vont de 1 à %d." % [case, avant.size()])
 	var connus: Array = sorts.obtenir_sorts_connus().map(func(sort: Sort) -> String: return sort.id)
@@ -167,7 +167,7 @@ static func ranger(joueur: Node, case: int, nom: String) -> Dictionary:
 	if ancien != "":
 		suite = " « %s » passe en case %d." % [_nom(joueur, ancien), avant.find(id) + 1] if id in avant \
 			else " « %s » quitte la barre, il reste appris." % _nom(joueur, ancien)
-	return _dire(true, "« %s » est en case %d.%s" % [_nom(joueur, id), case, suite], {"barre": sorts.obtenir_barre()})
+	return _dire(true, "« %s » est en case %d.%s" % [_nom(joueur, id), case, suite], {"barre": sorts.barre_a_lui()})
 
 
 ## Met UN point du héros dans le talent appelé [param nom], par talents.mettre() : ses

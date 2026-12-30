@@ -65,7 +65,7 @@ static func _familles() -> Array:
 static func commandes_de(famille: String) -> Array:
 	var ordre: Array = donnees()["commandes"].keys()
 	var choisies := noms().filter(func(nom: String) -> bool:
-		return nom != "aide" and marche_ici(nom) and _fiche(nom).get("famille", AUTRES) == famille)
+		return nom != "aide" and marche_ici(nom) and not cachee(nom) and _fiche(nom).get("famille", AUTRES) == famille)
 	choisies.sort_custom(func(a: String, b: String) -> bool: return ordre.find(a) < ordre.find(b))
 	return choisies
 
@@ -83,6 +83,12 @@ static func noms(debut := "") -> Array:
 static func description(nom: String) -> String:
 	var phrase: String = _fiche(nom).get("phrase", "") if not Commandes.existe(nom) else Commandes.description(nom)
 	return phrase + (" (recharge la carte)" if systeme_a_allumer("/" + nom) != "" else "")
+
+
+## Elle marche, mais ni l'aide ni les propositions ne la montrent (« cachee »). Son bouton
+## est sous « Essais » dans F1 > Lancer.
+static func cachee(nom: String) -> bool:
+	return _fiche(nom).get("cachee", false)
 
 
 ## Vrai si la taper suffit, même s'il faut d'abord allumer son système.

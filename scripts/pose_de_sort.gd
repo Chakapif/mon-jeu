@@ -50,7 +50,7 @@ func touches() -> String:
 
 ## Met [param id] dans la case [param case], à partir de 0. [param comment] : pour le journal.
 func poser(case: int, id: String, comment: String) -> bool:
-	var avant := _sorts.obtenir_barre()
+	var avant := _sorts.barre_a_lui()
 	if case < 0 or case >= avant.size() or not _sorts.connait(id):
 		_noter("refusé : %s, %s" % [id, "pas de case %d" % (case + 1) if _sorts.connait(id) else "sort pas appris"])
 		return false
@@ -75,7 +75,7 @@ func poser(case: int, id: String, comment: String) -> bool:
 
 ## Vide la case [param case]. Le sort reste appris.
 func vider(case: int) -> void:
-	var id: String = _sorts.obtenir_barre()[case]
+	var id: String = _sorts.barre_a_lui()[case]
 	if id == "":
 		return
 	_sorts.ecarter_de_la_barre(case)
@@ -86,7 +86,7 @@ func vider(case: int) -> void:
 
 ## [param id] vient d'être appris : talents.gd l'a mis dans une case vide, s'il y en avait une.
 func annoncer(id: String) -> void:
-	var case := _sorts.obtenir_barre().find(id)
+	var case := _sorts.barre_a_lui().find(id)
 	if case >= 0:
 		dit.emit("« %s » est en case %d" % [nom_de(id), case + 1])
 		_noter("posé : %s, case %d (appris)" % [id, case + 1])
