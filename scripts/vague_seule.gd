@@ -253,7 +253,15 @@ func _mettre_en_route(ennemi: CharacterBody3D) -> void:
 	var place := _de_cote(but) * SERRE_M * ceilf(rang / 2.0) * (1.0 if rang % 2 == 0 else -1.0)
 	ennemi.marche = Marche.new(ennemi, reglages["marche"], place.limit_length(SERRE_M * 3.0))
 	ennemi.marche.repart = _repart
-	ennemi.marche.aller(origine() if _repart else but)
+	_envoyer(ennemi)
+
+
+func _envoyer(ennemi: Node3D) -> void:
+	if _repart:
+		ennemi.marche.aller(origine(), origine())
+	else:
+		var but := _but()
+		ennemi.marche.aller(but, ChateauFrappe.cible(get_tree(), origine()).get("point", but))
 
 
 func _physics_process(delta: float) -> void:
@@ -265,14 +273,13 @@ func _physics_process(delta: float) -> void:
 	if not _heros_pres(float(reglages["marge_m"])):
 		_sortir_de_scene()
 		return
-	var but := origine() if _repart else _but()
 	for ennemi: Node3D in _vagues.ennemis_vivants():
 		if not is_instance_valid(ennemi) or ennemi.marche == null:
 			continue
 		if _repart and ennemi.marche.arrive():
 			_vagues.laisser_partir(ennemi)
 		else:
-			ennemi.marche.aller(but)
+			_envoyer(ennemi)
 
 
 # Ce qui part avec la partie. Rien pendant les signes : les éclaireurs y sont déjà.

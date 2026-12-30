@@ -7,7 +7,9 @@ uniform float envol = 0.0;        // 0 : posés au sol ; 1 : en l'air
 uniform float rayon_m = 16.0;
 uniform float hauteur_m = 22.0;
 uniform float tour_s = 11.0;
-uniform vec3 plume : source_color = vec3(0.035, 0.033, 0.04);
+uniform vec3 plume : source_color = vec3(0.05, 0.05, 0.06);
+uniform vec3 clarte : source_color = vec3(0.58, 0.63, 0.72);  // la lueur du sol, sous leurs ailes
+varying float bas;
 
 void vertex() {
 	vec4 a_lui = INSTANCE_CUSTOM;
@@ -24,6 +26,7 @@ void vertex() {
 	vec3 corps = vec3(sens.x * VERTEX.x + devant.x * VERTEX.z, VERTEX.y - VERTEX.x * 0.3 * en_l_air,
 		sens.y * VERTEX.x + devant.y * VERTEX.z);
 	float haut = hauteur_m * mix(0.55, 1.0, a_lui.z) + sin(tour * 1.7 + a_lui.y * 6.0) * 1.6;
+	bas = 1.0 - smoothstep(4.0, hauteur_m * 1.1, haut * en_l_air);
 	VERTEX = corps + vec3(sens.x * loin, haut, sens.y * loin) * en_l_air
 		+ vec3(sens.x, 0.0, sens.y) * loin * 0.4 * (1.0 - en_l_air);
 }
@@ -31,4 +34,6 @@ void vertex() {
 void fragment() {
 	ALBEDO = plume;
 	ROUGHNESS = 0.9;
+	// Sur un ciel noir, des oiseaux noirs ne se verraient pas : la lueur les détache.
+	EMISSION = clarte * mix(0.10, 0.26, bas);
 }
