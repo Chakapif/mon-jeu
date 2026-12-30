@@ -39,7 +39,12 @@ def phrases():
             if "/" in erreur:   # plus loin, l'esprit est écrit devant : « eau/sable »
                 qui, erreur = erreur.split("/")
             tout.setdefault((qui, erreur), c[2:5])
+            if "★" in c[0]:
+                ETOILES.add((qui, erreur))
     return tout
+
+
+ETOILES = set()   # les erreurs marquées ★ : à faire d'abord
 
 
 class Synthese:
@@ -113,7 +118,12 @@ def mesurer(f):
 if __name__ == "__main__":
     modele, dossier, demandes = sys.argv[1], sys.argv[2], sys.argv[3:]
     tout, s = phrases(), Synthese(modele)
-    for esprit, erreur in zip(demandes[::2], demandes[1::2]):
+    paires = list(zip(demandes[::2], demandes[1::2]))
+    if demandes == ["etoiles"]:   # toutes les ★, dans l'ordre du document
+        paires = [k for k in tout if k in ETOILES]
+    for esprit, erreur in paires:
+        if os.path.exists(os.path.join(dossier, esprit, f"{erreur}_3.ogg")):
+            continue   # déjà faite : on peut relancer après un arrêt
         reglage = ESPRITS[esprit]
         os.makedirs(os.path.join(dossier, esprit), exist_ok=True)
         for i, phrase in enumerate(tout[(esprit, erreur)], 1):
