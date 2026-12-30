@@ -41,8 +41,9 @@ func _les_donnees() -> void:
 	var tous: Array = talents.talents()
 	for t: Dictionary in tous:
 		_verifier(ResourceLoader.exists(t["icone"]) and (not t.has("debloque") or not Catalogue.obtenir_capacite(t["debloque"]).is_empty())
-			and (not t.has("demande") or not talents.talent(t["demande"]).is_empty())
-			and (t.has("debloque") or t.has("permet") or t.has("effets") or t.has("remplace")) and not "%" in t["effet"], "%s : un sort ou une règle, jamais un pourcentage" % t["id"])
+			and talents.demandes(t).all(func(v: String) -> bool: return not talents.talent(v).is_empty()
+				or tous.any(func(o: Dictionary) -> bool: return o.get("choix", "") == v))
+			and (t.has("debloque") or t.has("permet") or t.has("effets") or t.has("remplace") or t.has("lu_par")) and not "%" in t["effet"], "%s : un sort ou une règle, jamais un pourcentage" % t["id"])
 	var groupes := {}
 	for t: Dictionary in tous.filter(func(t: Dictionary) -> bool: return t["branche"] == "elfe"):
 		groupes[t.get("choix", t["id"])] = 1 if t.has("choix") else 0

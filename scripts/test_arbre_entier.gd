@@ -53,6 +53,14 @@ func _chaque_sort_a_sa_place() -> void:
 		if _sert_ici(capacite) and not id in HORS_ARBRE and not lui in appris:
 			dehors.append(id)
 	_verifier(dehors.is_empty(), "aucun sort hors de l'arbre %s" % [dehors])
+	# Les sorts d'une façon de jouer (data/facons/) : lister_capacites() ne les montre pas.
+	var des_facons: Array = []
+	for fichier: String in DirAccess.get_files_at("res://scripts/bdd/data/facons/"):
+		if fichier.get_extension() == "json":
+			for sort: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/facons/" + fichier)).get("sorts", []):
+				if not sort["id"] in appris:
+					des_facons.append(sort["id"])
+	_verifier(des_facons.is_empty(), "aucun sort d'une façon de jouer hors de l'arbre %s" % [des_facons])
 	for id: String in ["blocage", "dash", "coup_puissant", "boule_de_feu"]:
 		var ou: Array = talents.talents().filter(func(t: Dictionary) -> bool: return t.get("debloque", "") == id) \
 			.map(func(t: Dictionary) -> String: return t["branche"])
@@ -76,6 +84,24 @@ func _rien_au_niveau_1() -> void:
 	_verifier("d'abord" in talents.refus("perforante") and "d'abord" in talents.refus("fauchage") and "d'abord" in talents.refus("terre_brulee"),
 		"une façon de s'en servir demande d'abord le sort : %s" % talents.refus("perforante"))
 	_verifier(_tout_neuf(60).points_restants() == 20, "niveau 60 : vingt points")
+	print("-- Tisseombre : chaque choix demande seulement son sort --")
+	var t := _tout_neuf(60)
+	_verifier(t.points_du_palier(1, "tisseombre") == 0, "aucune rangée à ouvrir")
+	for id: String in ["tisseombre_trait_percant", "tisseombre_etendre_double", "tisseombre_forme_tenir", "tisseombre_dernier_mot_chaine", "tisseombre_dispersion_retour"]:
+		_verifier(t.demandes(t.talent(id)).is_empty() and t.talent(id).has("debloque"), "%s : son sort, sans rien demander" % id)
+	var demande := func(id: String, rangs: Dictionary) -> bool: return t._a_ce_qu_il_demande(t.talent(id), rangs)
+	_verifier(not demande.call("tisseombre_eclater_echo", {}) and demande.call("tisseombre_eclater_echo", {"tisseombre_etendre_ancree": 1})
+		and demande.call("tisseombre_nourrir_mot", {"tisseombre_etendre_double": 1}), "éclater et nourrir : une malédiction, n'importe laquelle")
+	_verifier(not demande.call("tisseombre_incantation_rompue", {"tisseombre_forme_bruler": 1}) and demande.call("tisseombre_incantation_rompue", {"tisseombre_trait_jete": 1})
+		and demande.call("tisseombre_incantation_rompue", {"tisseombre_dernier_mot_sentence": 1}), "les incantations : le trait ou Dernier mot")
+	_verifier(not demande.call("tisseombre_couper_fil_tendu", {}) and demande.call("tisseombre_couper_fil_tendu", {"tisseombre_forme_respirer": 1})
+		and not demande.call("tisseombre_gagner_festin", {"tisseombre_forme_respirer": 1}) and demande.call("tisseombre_gagner_festin", {"tisseombre_couper_coupure_nette": 1}),
+		"couper demande la forme, gagner demande couper")
+	_verifier(not t._tient({"tisseombre_gagner_trophee": 1}) and t._tient({"tisseombre_forme_tenir": 1, "tisseombre_couper_coupure_nette": 1, "tisseombre_gagner_trophee": 1}),
+		"un arbre se tient avec ce qu'il demande")
+	_verifier(t._profondeur(t.talent("tisseombre_gagner_festin")) == 2 and t._profondeur(t.talent("perforante")) == 1, "remis dans l'ordre : la forme, couper, puis gagner")
+	_verifier(t.refus("tisseombre_eclater_echo") == "Bientôt : ce talent n'est pas encore dans le jeu", "pas encore prêts : talents_tisseombre.gd n'existe pas")
+	_verifier(t.talents("tisseombre").all(func(d: Dictionary) -> bool: return d.has("choix")) and t.talents("tisseombre").size() == 30, "trente choix, un point par groupe")
 
 
 # Chaque touche de la barre, sur un ennemi au contact : rien ne part, la touche le dit.

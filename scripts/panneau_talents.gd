@@ -367,7 +367,10 @@ func _groupes(id_branche: String) -> Array:
 	var groupes: Array = []
 	var ou := {}
 	for t: Dictionary in _dans_l_ordre(id_branche):
-		var cle: String = t.get("demande", t.get("choix", t["id"]))
+		# Sous le sort qu'elle transforme, si elle en demande un seul ; sinon avec son choix.
+		var voulu: Array = _talents.demandes(t)
+		var sous_un_sort: bool = voulu.size() == 1 and not _talents.talent(voulu[0]).is_empty()
+		var cle: String = voulu[0] if sous_un_sort else t.get("choix", t["id"])
 		if not ou.has(cle):
 			ou[cle] = {"options": []}
 			groupes.append(ou[cle])
@@ -375,7 +378,7 @@ func _groupes(id_branche: String) -> Array:
 			ou[cle]["sort"] = t
 		else:
 			ou[cle]["options"].append(t)
-			if not t.has("demande"):
+			if not sous_un_sort:
 				ou[cle]["titre"] = Catalogue.arbre_talents()["choix"].get(cle, cle)
 	return groupes
 
