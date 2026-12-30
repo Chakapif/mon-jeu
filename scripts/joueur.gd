@@ -288,6 +288,11 @@ func commencer_l_attente(objet: Dictionary) -> void:
 		attente_potion = attente_de(objet).y
 
 
+## Une façon de jouer prête sa tenue : elle ne s'enlève pas et ne se range pas, sinon l'objet
+## prêté finirait dans le sac, ou le sien serait perdu.
+const TENUE_PRETEE := "Tenue prêtée : la tienne revient avec ton héros"
+
+
 ## Équipe [param id_objet] dans [param emplacement] ("anneau_2"), ou dans un
 ## emplacement de cette sorte ("anneau" : le premier libre, sinon celui du moins
 ## bon anneau). L'objet doit être présent dans l'inventaire : il en est retiré au
@@ -304,7 +309,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	if personnage.equipement.obtenir(emplacement) == id_objet:
 		return true  # déjà équipé : rien à faire
 
-	if not inventaire.possede(id_objet, 1) or refus_d_equiper(id_objet) != "":
+	if not inventaire.possede(id_objet, 1) or refus_d_equiper(id_objet) != "" \
+			or personnage.equipement.est_pretee(emplacement):
 		return false
 	if emplacement == PLACE_LONGUE_VUE:
 		tenir_la_longue_vue(false)  # l'autre ne fait peut-être pas voler : on la reprend en main
@@ -330,6 +336,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 ## arme à deux mains verrouille l'emplacement du bouclier, qui doit tenir dans le sac.
 func refus_d_equiper(cle: String) -> String:
 	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	if personnage.equipement.est_pretee(sorte) and sorte != "":
+		return TENUE_PRETEE
 	if sorte == "bouclier" and bouclier_verrouille():
 		return "Arme à deux mains : pas de bouclier"
 	var bouclier := personnage.equipement.obtenir("bouclier")
@@ -394,6 +402,8 @@ func _emplacement_a_remplir(sorte: String) -> String:
 ## Déséquipe [param emplacement] et rend l'objet à l'inventaire.
 ## Renvoie false si l'emplacement était déjà vide.
 func desequiper(emplacement: String) -> bool:
+	if personnage.equipement.est_pretee(emplacement):
+		return false
 	if emplacement == PLACE_LONGUE_VUE:
 		tenir_la_longue_vue(false)
 	var id_objet := personnage.equipement.retirer_objet(emplacement)
@@ -483,7 +493,7 @@ func meilleures_forces() -> Dictionary:
 	for emplacement: Dictionary in Catalogue.lister_emplacements():
 		var sorte: String = emplacement["accepte"]
 		places[sorte] = places.get(sorte, 0) + 1
-		forces.get_or_add(sorte, []).append(Butin.cote(self, personnage.equipement.obtenir(emplacement["id"])))
+		forces.get_or_add(sorte, []).append(Butin.cote(self, personnage.equipement.a_lui(emplacement["id"])))
 	var ranges := [inventaire.vers_dictionnaire()]
 	if is_inside_tree() and has_node("/root/Sauvegarde"):
 		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())

@@ -43,6 +43,7 @@ const SorcierSimple := preload("res://scripts/boss_final/ossature/sorcier_simple
 const MortDuSorcier := preload("res://scripts/boss_final/ossature/mort_du_sorcier.gd")
 const CoffreDuNeant := preload("res://scripts/boss_final/ossature/coffre_du_neant.gd")
 const ArmeNeant := preload("res://scripts/boss_final/ossature/arme_neant.gd")
+const Ecran := preload("res://scripts/boss_final/ossature/ecran_combat.gd")
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
@@ -73,6 +74,7 @@ var bonus: Bonus
 var punitions: Punitions
 var plateforme: PlateformeElement
 var passage: Passage          # celui qui mène à l'esprit suivant : son arche, sur la dalle
+var ecran: Ecran          # le temps qui reste, et la phrase de la fin
 var essai: EssaiMJ
 var coffre: CoffreDuNeant     # la récompense, sur l'île
 ## Où l'on revient, sur l'île.
@@ -100,6 +102,8 @@ func _ready() -> void:
 	add_child(bonus)
 	essai = EssaiMJ.new(self)
 	add_child(essai)
+	ecran = Ecran.new(_reglages["ecran"])
+	add_child(ecran)
 	essai.vaincu.connect(func() -> void: _recommencer_la_phase.call_deferred())
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv)
 
@@ -427,6 +431,7 @@ func _a_terre() -> void:
 
 ## Le Sorcier a fini son sort.
 func _chrono_fini() -> void:
+	ecran.dire(_reglages["ecran"]["phrases"]["chrono"])
 	if plateforme != null:
 		plateforme.renvoyer()
 		_retirer_la_plateforme()
@@ -501,6 +506,7 @@ func _tenir_l_assaut(delta: float) -> void:
 # Rien ne pare cette explosion. Qui ne peut pas mourir (essai) recommence l'assaut.
 func _exploser_pour_de_bon(pourquoi: String) -> void:
 	Punitions.noter("dernier assaut perdu : %s (%.1f %% de vie)" % [pourquoi, 100.0 * _part_de_vie()])
+	ecran.dire(_reglages["ecran"]["phrases"]["assaut"])
 	_passer_a(Etape.BARRIERE)
 	chrono = INF
 	var tour := _tour
@@ -776,6 +782,7 @@ func _physics_process(delta: float) -> void:
 		_surveiller_le_coffre()
 		_tenir_la_marque()
 		_dire_la_mort_en_quittant()
+	_montrer_le_temps()
 	if not en_cours():
 		return
 	match etape:
@@ -795,7 +802,21 @@ func _physics_process(delta: float) -> void:
 	_surveiller_les_chutes()
 
 
-# Rien à l'écran : les dernières secondes s'entendent, de plus en plus serrées.
+# Ce qui reste, toujours à l'écran : on ne sort jamais d'ici sans avoir vu le temps passer.
+func _montrer_le_temps() -> void:
+	var textes: Dictionary = _reglages["ecran"]["temps"]
+	match etape:
+		Etape.BARRIERE, Etape.PLATEFORME:
+			ecran.montrer_le_temps(textes["chrono"], chrono)
+		Etape.A_TERRE:
+			ecran.montrer_le_temps(textes["a_terre"], _temps)
+		Etape.DERNIER_DUEL:
+			ecran.montrer_le_temps(textes["assaut"], _temps)
+		_:
+			ecran.montrer_le_temps("", INF)
+
+
+# Les dernières secondes s'entendent aussi, de plus en plus serrées.
 func _rappeler(delta: float) -> void:
 	var derniers := float(_reglages["combat"]["derniers_s"])
 	if chrono > derniers or chrono <= 0.0:
