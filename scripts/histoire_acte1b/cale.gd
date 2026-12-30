@@ -161,9 +161,7 @@ func _sans_le_navire(etape: String, heros: Node3D) -> void:
 
 func _echouer() -> void:
 	var fiche: Dictionary = reglages["echouee"]
-	var bois := StandardMaterial3D.new()
-	bois.albedo_color = Color(reglages["phare"]["bois"][0], reglages["phare"]["bois"][1], reglages["phare"]["bois"][2])
-	bois.roughness = 1.0
+	var bois: Material = phare._matiere(reglages["phare"]["bois"], reglages["phare"].get("matieres", {}).get("bois", []))
 	epave = Phare._poser_une_epave(fiche, bois, phare)
 	epave.name = "NavireEchoue"
 	var sol: Variant = PlaceDeCombat.terrain(self, epave.global_position + Vector3.UP * 60.0)

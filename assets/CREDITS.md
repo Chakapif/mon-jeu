@@ -91,3 +91,4 @@ Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) au
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+| `the_dark_mod/epaves` — épave de galion, proue et poupe, de The Dark Mod (https://www.thedarkmod.com), converties, mises à l'échelle, éclats épaissis et habillés de bois ; détail dans `the_dark_mod/epaves/SOURCES.md` | The Dark Mod team | CC BY-NC-SA 3.0 (**non commercial**) | citer l'auteur, la licence et les modifications, aussi dans le jeu distribué ; garder `LICENCE.txt` ; partager les modifications sous la même licence |
