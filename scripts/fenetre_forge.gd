@@ -222,6 +222,15 @@ func _les_qualites(la_mienne: Dictionary) -> HFlowContainer:
 		bouton.toggle_mode = true
 		bouton.focus_mode = Control.FOCUS_NONE
 		bouton.set_pressed_no_signal(une == la_mienne)
+		if une == la_mienne:
+			var fond := StyleBoxFlat.new()
+			fond.bg_color = CHOISI
+			fond.border_color = PanneauMetier.TITRE
+			fond.set_border_width_all(1)
+			fond.set_corner_radius_all(3)
+			fond.set_content_margin_all(6)
+			for etat: String in ["pressed", "hover_pressed"]:
+				bouton.add_theme_stylebox_override(etat, fond)
 		bouton.add_theme_font_size_override("font_size", TAILLE_TEXTE)
 		for etat: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 			bouton.add_theme_color_override(etat, Color(rarete["couleur"]))
