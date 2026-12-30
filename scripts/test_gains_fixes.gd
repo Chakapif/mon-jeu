@@ -67,6 +67,8 @@ func _tester_les_cartes() -> void:
 	var emplacements := {}
 	for ligne: Dictionary in violets:
 		for o: Dictionary in ligne["objets"]:
+			if o.get("rarete", Butin.RARETE_COMMUNE) != "epique":
+				continue  # sa pierre d'expérience
 			var id: String = o["objet"]
 			emplacements[GainsFixes.ARME if id == GainsFixes.ARME else Catalogue.obtenir_objet(id)["emplacement"]] = true
 	_verifier(emplacements.size() == violets.size(), "chaque violet a son emplacement : %d violets, %d emplacements" % [violets.size(), emplacements.size()])
