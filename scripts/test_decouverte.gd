@@ -502,7 +502,7 @@ func _la_longue_vue() -> void:
 
 # Ceux qui suivent, tels qu'un joueur les trouve : chaque étape avec son bouton.
 func _autres_chapitres() -> void:
-	while not _d().chapitre_en_cours().has("carte"):
+	while _d() != null and not _d().chapitre_en_cours().has("carte"):
 		var id: String = _d().chapitre_en_cours()["id"]
 		print("\n-- Chapitre « %s » --" % id)
 		await _images(20)
@@ -755,6 +755,8 @@ func _faire(id: String) -> void:
 			if nuit.acte in [nuit.Acte.ATTENTE, nuit.Acte.PERDU]:
 				_d().y_aller()  # perdue : comme un joueur, il reclique
 			_au_pilote(SIEGE, nuit, "jouer", IMAGE)
+			if _seul == "":  # ici, le déroulé ; seul (--chapitre=siege), il se bat pour de vrai
+				_pilote.tient = 8.0
 		_:
 			_se_battre()
 

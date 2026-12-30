@@ -320,11 +320,6 @@ func _sur_mort() -> void:
 	var id: String = _c()["id"]
 	avancee["morts"][id] = int(avancee["morts"].get(id, 0)) + 1
 	noter("mort n° %d au chapitre %s, étape %s : on reprend ici, rien n'est perdu" % [avancee["morts"][id], id, _e()["id"]])
-	var a_aider: bool = Partie.part_des_coups >= 1.0 and int(avancee["morts"][id]) >= int(reglages["morts_avant_aide"])
-	if _c().get("se_releve", false):  # il se relève sur place, et le combat continue pendant ce temps
-		aide_proposee = a_aider and not fini
-		change.emit()
-		return
 	var etait_fini := fini
 	fini = true
 	# Tant que l'image n'est pas revenue, toute commande est refusée (emmene_moi.gd).
@@ -334,7 +329,7 @@ func _sur_mort() -> void:
 	_preparer()
 	if etait_fini:
 		return
-	aide_proposee = a_aider
+	aide_proposee = Partie.part_des_coups >= 1.0 and int(avancee["morts"][id]) >= int(reglages["morts_avant_aide"])
 	_ouvrir_l_etape(etape)
 
 
