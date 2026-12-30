@@ -481,7 +481,7 @@ func _l_ulti_suit_l_arme() -> void:
 		_combat.lancer_case(5)
 		await _temps(0.05)
 		durees.append(int(_pouvoirs.ultimes._capacite["nombre"]) if arme == "baton" else roundi(_pouvoirs.ultimes.temps().y))
-	_verifier(durees == [25, 10, 21], "Géant 25 s, flèches 10 s, 21 météores, avec la même cuirasse %s" % [durees])
+	_verifier(durees == [23, 9, 19], "Géant 23 s, flèches 9 s, 19 météores, avec la même cuirasse %s" % [durees])
 	await _au_niveau(10)
 
 

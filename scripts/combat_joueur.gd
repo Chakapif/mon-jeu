@@ -88,6 +88,8 @@ signal capacite_refusee(capacite: Dictionary)
 signal mana_insuffisant(capacite: Dictionary)
 ## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
 signal coup_porte(cible: Node3D, degats: int)
+## Un ennemi de mêlée vient de le toucher, même si le bouclier ou la bulle a tout arrêté.
+signal frappe_par(ennemi: Node3D)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")

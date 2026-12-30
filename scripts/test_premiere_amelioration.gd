@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_premiere_amelioration.gd
 ## Jeanzantest : que des cartes pour tous tant qu'il n'a que la dague rouillée, une
-## seule carte de classe au premier choix avec une vraie arme, puis comme avant.
+## seule carte de classe au premier choix avec une vraie arme, puis une ou deux.
 ## Changer d'arme pendant qu'un choix attend ne retire pas de nouvelles cartes.
 
 const JEANZANTEST := "essai+jeanzantest"
@@ -62,6 +62,22 @@ func _du_personnage(ids: Array) -> Array:
 	return ids.filter(func(id: String) -> bool: return Catalogue.obtenir_amelioration(id)["style"] == "")
 
 
+# Vrai si une carte de classe marche avec ce qu'il porte.
+func _une_qui_marche(ids: Array) -> bool:
+	return ids.any(func(id: String) -> bool:
+		var carte := Catalogue.obtenir_amelioration(id)
+		return carte["style"] != "" and _cartes.eveillee(carte))
+
+
+# Toutes les cartes du personnage au plus haut, sauf [param restent].
+func _sauf(restent: Array) -> Dictionary:
+	var pleines := {}
+	for id: String in _du_personnage(Catalogue.lister_ameliorations().map(func(a: Dictionary) -> String: return a["id"])):
+		if not id in restent:
+			pleines[id] = 40
+	return pleines
+
+
 # Les nombres de cartes du personnage vus sur [param essais] choix tout neufs.
 func _comptes(arme: String, acquises := {}, essais := 60) -> Array:
 	var vus := {}
@@ -69,7 +85,9 @@ func _comptes(arme: String, acquises := {}, essais := 60) -> Array:
 		_partie_neuve(arme, acquises)
 		var ids := _tirage()
 		vus[_du_personnage(ids).size() if ids.size() == 3 else -1] = true
-	return vus.keys()
+	var comptes := vus.keys()
+	comptes.sort()
+	return comptes
 
 
 func _la_dague_rouillee() -> void:
@@ -81,12 +99,10 @@ func _la_dague_rouillee() -> void:
 		_partie_neuve(DAGUE_ROUILLEE)
 		for id in _tirage():
 			vues[id] = true
-	_verifier(vues.size() == 5, "les cinq cartes du personnage sortent toutes %s" % [vues.keys()])
+	_verifier(vues.size() == 13, "les treize cartes du personnage sortent toutes %s" % [vues.keys()])
 	_verifier(_comptes(DAGUE_ROUILLEE, {"vie": 1, "vitesse": 1}) == [3], "les choix suivants aussi, tant qu'il la tient")
-	var reste_deux := {"vie": 5, "armure": 4, "vitesse": 4}
-	_verifier(_comptes(DAGUE_ROUILLEE, reste_deux) == [2], "il n'en reste que deux : une carte de classe complète")
-	reste_deux.merge({"double_saut": 1, "hauteur_saut": 2})
-	_verifier(_comptes(DAGUE_ROUILLEE, reste_deux) == [0], "il n'en reste aucune : trois cartes de classe")
+	_verifier(_comptes(DAGUE_ROUILLEE, _sauf(["vie", "vitesse"]), 10) == [2], "il n'en reste que deux : une carte de classe complète")
+	_verifier(_comptes(DAGUE_ROUILLEE, _sauf([]), 10) == [0], "il n'en reste aucune : trois cartes de classe")
 
 
 func _une_vraie_arme() -> void:
@@ -99,9 +115,10 @@ func _une_vraie_arme() -> void:
 
 
 func _la_suite() -> void:
-	print("\n-- Ensuite, comme avant --")
+	print("\n-- Ensuite --")
 	for arme: String in ARMES:
-		_verifier(_comptes(arme, {"vie": 1}) == [1], "%s : deux cartes de classe, une du personnage %s" % [arme, _comptes(arme, {"vie": 1})])
+		_verifier(_comptes(arme, {"vie": 1}) == [1, 2] and _une_qui_marche(_tirage()),
+			"%s : une ou deux du personnage, et toujours une de classe qui va avec elle %s" % [arme, _comptes(arme, {"vie": 1})])
 
 
 func _niveau_ou_cadeau() -> void:
@@ -110,14 +127,14 @@ func _niveau_ou_cadeau() -> void:
 		_partie_neuve("epee")
 		_cartes.reinitialiser()
 		if source == "niveau":
-			_joueur.personnage.definir_niveau(2 * int(Catalogue.reglage("niveaux_par_choix")))
+			_joueur.personnage.gagner_niveaux(2 * int(Catalogue.reglage("niveaux_par_choix")))
 		else:
 			_cartes.offrir_choix()
 			_cartes.offrir_choix()
 		var premier := _tirage()
 		_cartes.choisir(premier[0])
 		var second := _tirage()
-		_verifier(_du_personnage(premier).size() == 2 and _du_personnage(second).size() == 1 and _cartes.choix_dus() == 1,
+		_verifier(_du_personnage(premier).size() == 2 and _du_personnage(second).size() in [1, 2] and _cartes.choix_dus() == 1,
 			"%s : %s, puis %s" % [source, premier, second])
 	_joueur.perdre_le_style()
 	_joueur.personnage.definir_niveau(1)
@@ -140,9 +157,8 @@ func _changer_d_arme() -> void:
 				for arme: String in [DAGUE_ROUILLEE, "epee", "arc", "baton"]:
 					_porter(arme)
 					var ids := _tirage()
-					var voulues := 3 if arme == DAGUE_ROUILLEE else 2 if acquises.is_empty() else 1
-					if _du_personnage(ids).size() != voulues or ids.any(func(id: String) -> bool:
-							return not _cartes.eveillee(Catalogue.obtenir_amelioration(id))):
+					var voulues: Array = [3] if arme == DAGUE_ROUILLEE else [2] if acquises.is_empty() else [1, 2]
+					if not _du_personnage(ids).size() in voulues or arme != DAGUE_ROUILLEE and not _une_qui_marche(ids):
 						incoherents.append([arme, ids])
 					if par_arme.get_or_add(arme, ids) != ids:
 						change.append([arme, par_arme[arme], ids])

@@ -156,6 +156,7 @@ func actualiser_le_style() -> void:
 		Styles.valeur(self, "mana_max", 1.0), _equipement_change)
 	personnage.definir_part_experience(Styles.valeur(self, "experience", 1.0))
 	personnage.definir_critique(Styles.valeur(self, "critique", 0.0))
+	Styles.retenir_la_vue(self)
 	_equipement_change = false
 	style_change.emit()
 
