@@ -3,7 +3,7 @@ extends SceneTree
 ## test_decouverte.gd — La découverte guidée, jouée du début à la fin par un pilote
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_decouverte.gd
-##   ... -- --photos=<dossier>   avec un écran : des images des fenêtres
+##   ... -- --photos=<dossier>   avec un écran : des images des fenêtres, et rien d'autre
 ##   ... -- --chapitre=<id>      un seul chapitre, même pas encore « pret »
 ##
 ## Le pilote ne triche pas sur ce qui compte : il appuie sur les vraies touches, clique les
@@ -14,6 +14,7 @@ const Partie := preload("res://scripts/partie_decouverte.gd")
 const Petites := preload("res://scripts/petites_fenetres.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const Mannequin := preload("res://scripts/mannequin.gd")
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
@@ -45,6 +46,7 @@ func _images(n: int) -> void:
 
 
 func _nettoyer() -> void:
+	DirAccess.make_dir_recursive_absolute(DOSSIER)
 	for fichier in DirAccess.get_files_at(DOSSIER):
 		DirAccess.remove_absolute(DOSSIER.path_join(fichier))
 	for fichier in DirAccess.get_files_at("user://"):
@@ -91,8 +93,8 @@ func _attendre_la_fin(id: String, secondes: float, faire := Callable()) -> bool:
 			return true
 		if faire.is_valid():
 			await faire.call()
-		await create_timer(0.1).timeout
-		fin -= 0.1
+		await physics_frame
+		fin -= 1.0 / Engine.physics_ticks_per_second
 	return _d().etat_de(chapitre, id) != ""
 
 
@@ -109,26 +111,80 @@ func _cliquer(fenetre: Node, nom: String) -> bool:
 	return true
 
 
+# Dessiner coûte cher sans carte graphique : seulement le temps de la photo.
 func _photo(nom: String) -> void:
-	if _photos == "":
-		return
 	RenderingServer.render_loop_enabled = true
-	for i in 4:
+	for i in 6:
 		await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_jpg(_photos.path_join(nom + ".jpg"), 0.9)
+	root.get_texture().get_image().save_jpg(_photos.path_join("%s-%d.jpg" % [nom, root.size.y]), 0.9)
 	RenderingServer.render_loop_enabled = false
+
+
+func _les_photos() -> void:
+	RenderingServer.render_loop_enabled = false
+	DirAccess.make_dir_recursive_absolute(_photos)
+	var tailles := [Vector2i(1920, 1080), Vector2i(1280, 720)]
+	change_scene_to_file(Cartes.ACCUEIL)
+	await _images(10)
+	current_scene.chemin_choix = ""
+	for taille: Vector2i in tailles:
+		root.size = taille
+		await _images(3)
+		await _photo("accueil")
+	current_scene.ouvrir_la_decouverte()
+	await _photo("attente")
+	await _aller(Cartes.CARTES["essai"]["scene"])
+	for i in 600:
+		await process_frame
+		if not _d().fini:
+			break
+	var combat: int = _d().chapitres.find_custom(func(c: Dictionary) -> bool: return c["id"] == "combat")
+	for taille: Vector2i in tailles:
+		root.size = taille
+		_d().aller_au_chapitre(0)
+		await _images(20)
+		await _photo("change")
+		await _cliquer(root, "Toutes")
+		await _photo("toutes-les-touches")
+		await _cliquer(root, "Toutes")
+		_d().aller_au_chapitre(combat, 2)
+		_d().aide_proposee = true
+		_d().y_aller()
+		var fin := Engine.get_physics_frames() + 480
+		while Engine.get_physics_frames() < fin:
+			_se_battre()
+			await physics_frame
+		Input.action_release("avancer")
+		await _photo("vague")
+		_d().fenetres.ouvrir_la_liste()
+		await _images(3)
+		await _photo("a-tester")
+		_d().fenetres._montrer_le_bilan("combat")
+		await _images(3)
+		await _photo("bilan")
+		_d().fenetres._demander_l_histoire()
+		await _images(3)
+		await _photo("histoire")
+		_d().fenetres._montrer_le_fichier()
+		await _images(3)
+		await _photo("fichier")
+		_d().fenetres.fermer()
+	print("photos prises")
+	_nettoyer()
+	quit()
 
 
 func _lancer() -> void:
 	_nettoyer()
 	Partie.dossier = DOSSIER
 	DirAccess.make_dir_recursive_absolute(DOSSIER)
-	if _photos != "":
-		RenderingServer.render_loop_enabled = false
 	var sauvegarde := root.get_node("Sauvegarde")
 	sauvegarde._automatique = true
 	sauvegarde._autre_chemin = NORMALE
 
+	if _photos != "":
+		await _les_photos()
+		return
 	await _l_accueil()
 	await _la_carte()
 	if _seul != "":
@@ -157,7 +213,6 @@ func _l_accueil() -> void:
 	var colonne := accueil.find_child("Decouverte", true, false)
 	_verifier(colonne != null and colonne.get_node("Bouton").text == "Découverte guidée", "le bouton « Découverte guidée » est là")
 	_verifier(accueil.boutons.size() >= 3 and accueil.find_child("JeuLibre", true, false) != null, "les cartes restent, sous « Jeu libre »")
-	await _photo("accueil")
 	Immortel.voulu = true  # comme si le jeu libre l'avait allumé
 	colonne.get_node("Bouton").pressed.emit()
 	_verifier(accueil.chargement.visible and "minute" in accueil.chargement.text, "l'attente est expliquée")
@@ -192,7 +247,6 @@ func _bilan(id: String, note: String) -> void:
 	_verifier(bilan != null and paused, "le bilan de « %s » s'ouvre, jeu en pause" % id)
 	if bilan == null:
 		return
-	await _photo("bilan-" + id)
 	await _cliquer(bilan, note)
 	bilan.find_child("Carte", true, false).get_node("oui").pressed.emit()
 	for choix: Dictionary in _d().chapitre_en_cours()["choix"]:
@@ -210,7 +264,6 @@ func _bilan(id: String, note: String) -> void:
 func _change() -> void:
 	print("\n-- Chapitre « change » --")
 	_debut("change")
-	await _photo("change")
 	_verifier(await _attendre_la_fin("talents", 5.0, func() -> void:
 		await _touche(KEY_N)
 		await create_timer(0.5).timeout), "ouvrir les talents")
@@ -226,81 +279,81 @@ func _change() -> void:
 			await create_timer(0.6).timeout), "lancer « %s » avec sa touche" % sort[1])
 	_verifier(await _cliquer(root, "Toutes"), "« Toutes les touches »")
 	_verifier(_d().fenetres._touches.find_child("Toutes", true, false).text == "Seulement les nouvelles", "elles sont là, et se rangent")
-	await _photo("toutes-les-touches")
 	await _cliquer(root, "Toutes")
 	_verifier(await _cliquer(root, "Fait"), "« Compris »")
 	await _bilan("change", "super")
 	_finies += 1
 
 
-# Le sort de la barre qui est prêt, dans l'ordre ; de quoi gagner sans finesse.
+# Ce que ferait un joueur moyen : l'ennemi le plus proche, un dash au dernier moment ou le
+# bouclier contre un gros coup, sinon le premier sort prêt. À appeler à chaque image.
 func _se_battre() -> void:
 	var joueur := root.get_node("Joueur")
 	var combat := _heros().get_node("CombatJoueur")
 	var ciblage := _heros().get_node("Ciblage")
 	if not joueur.personnage.est_vivant():
+		Input.action_release("avancer")
 		return
-	var cible: Node3D = ciblage.cible_actuelle()
-	if cible == null or not cible.est_vivant():
-		await _touche(KEY_TAB)
+	var ici := _heros().global_position
+	var proches := get_nodes_in_group("ennemis").filter(func(e: Node3D) -> bool:
+		return e.get_script() != Mannequin and e.est_vivant() and e.global_position.distance_to(ici) < 45.0)
+	if proches.is_empty():
+		Input.action_release("avancer")
 		return
-	var vers: Vector3 = (cible.global_position - _heros().global_position) * Vector3(1, 0, 1)
-	if vers.length() > 2.2:
-		_heros().get_node("CameraPivot").set("yaw", 0.0)
-		_heros().cap = atan2(vers.x, vers.z)
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(ici) < b.global_position.distance_squared_to(ici))
+	var cible: Node3D = proches[0]
+	if ciblage.cible_actuelle() != cible:
+		ciblage.choisir(cible)
+	var auto := combat.get_node_or_null("CoupAutomatique")
+	if auto != null:
+		auto.engagee = true
+	for ennemi: Node3D in proches:
+		var gestes: Array = ennemi.gestes if "gestes" in ennemi else []
+		for geste: Node in gestes:
+			if geste.get_script() == CoupAnnonce and geste.annonce > 0.0 and geste.annonce < 0.2 and geste.touche(ici):
+				Input.action_release("avancer")
+				if not combat.lancer("dash"):
+					combat.lancer("blocage")
+				return
+	var vers: Vector3 = (cible.global_position - ici) * Vector3(1, 0, 1)
+	_heros().cap = atan2(vers.x, vers.z)
+	if vers.length() > 1.8:
 		Input.action_press("avancer")
 	else:
 		Input.action_release("avancer")
-	if joueur.personnage.obtenir_pv() < joueur.personnage.obtenir_pv_max() * 0.4 and joueur.inventaire.compter("potion_vie") > 0:
-		current_scene.get_node("Hud").objet_utilise.emit("potion_vie")
+	if joueur.personnage.obtenir_pv() < joueur.personnage.obtenir_pv_max() * 0.4:
+		for potion: String in ["grande_potion_vie", "potion_vie"]:
+			if joueur.inventaire.compter(potion) > 0 and joueur.attente_de(Catalogue.obtenir_objet(potion)).x <= 0.0:
+				current_scene.get_node("Hud").objet_utilise.emit(potion)
+				break
+	if vers.length() > 3.0:
+		return
 	var barre: Array = joueur.personnage.sorts.obtenir_barre()
-	for i in barre.size():
-		if barre[i] not in ["", "dash", "soin"] and combat.recharge_restante(barre[i]) <= 0.0:
-			combat.lancer_case(i)
-			break
+	for case in barre.size():
+		if barre[case] in ["", "dash", "blocage"] or float(joueur.capacite(barre[case]).get("incantation_s", 0.0)) > 0.0:
+			continue
+		if combat.recharge_restante(barre[case]) <= 0.0:
+			combat.lancer_case(case)
+			return
 
 
 func _combat() -> void:
 	print("\n-- Chapitre « combat » --")
 	await _images(20)
 	_debut("combat")
-	await _photo("combat")
 	for etape: Dictionary in _d().chapitre_en_cours()["etapes"]:
 		var morts := int(_d().avancee["morts"].get("combat", 0))
 		var depart := Engine.get_physics_frames()
 		_verifier(await _cliquer(root, "Aller"), "« %s » : %s" % [etape["bouton"], etape["id"]])
 		await _images(10)
-		await _photo("combat-" + etape["id"])
-		var faire := _esquiver if etape["id"] == "esquive" else _se_battre
-		var reussie: bool = await _attendre_la_fin(etape["id"], 150.0, faire)
+		var reussie: bool = await _attendre_la_fin(etape["id"], 150.0, _se_battre)
 		Input.action_release("avancer")
 		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get("combat", 0)) - morts])
 		if not reussie:
 			_d().passer()
 	await _bilan("combat", "moyen")
 	_finies += 1
-
-
-# Attend le gros coup annoncé et part au dernier moment : ce qu'on demande au joueur.
-func _esquiver() -> void:
-	var cible: Node3D = _heros().get_node("Ciblage").cible_actuelle()
-	if cible == null:
-		await _touche(KEY_TAB)
-		return
-	var combat := _heros().get_node("CombatJoueur")
-	var vers: Vector3 = (cible.global_position - _heros().global_position) * Vector3(1, 0, 1)
-	if vers.length() > 2.0:
-		_heros().cap = atan2(vers.x, vers.z)
-		Input.action_press("avancer")
-	else:
-		Input.action_release("avancer")
-	var annonce: Node = null
-	for coup: Node in cible.find_children("*", "", true, false):
-		if coup.get_script() == CoupAnnonce:
-			annonce = coup
-	if annonce != null and annonce.annonce > 0.0 and annonce.annonce < 0.2 and combat.recharge_restante("dash") <= 0.0:
-		Input.action_release("avancer")
-		combat.lancer("dash")
 
 
 # Dans le chapitre « libre » : trois morts, le coup de main, et rien de perdu.
@@ -321,7 +374,6 @@ func _la_mort() -> void:
 	_verifier(int(_d().avancee["morts"].get("libre", 0)) == 3, "trois morts comptées")
 	_verifier(joueur.personnage.obtenir_niveau() == niveau and joueur.inventaire.vers_dictionnaire() == sac, "ni niveau ni objet perdu")
 	_verifier(_d().chapitre_en_cours()["id"] == "libre" and _d().aide_proposee, "on reprend au même endroit, l'aide est proposée")
-	await _photo("coup-de-main")
 	_verifier(await _cliquer(root, "CoupDeMain"), "« Réessayer avec un coup de main »")
 	var moitie: float = _d().reglages["coup_de_main"]["part_des_coups"]
 	_verifier(Partie.part_des_coups == moitie and joueur.inventaire.compter("grande_potion_vie") > 0, "moins de dégâts, et des potions")
@@ -343,19 +395,16 @@ func _libre() -> void:
 	_debut("libre")
 	_verifier(await _cliquer(root, "Passer"), "« Passer » le combat")
 	_verifier(_d().etat_de("libre", "bombe") == "passé" and _etape() == "chateau", "il est noté passé, et la suite s'ouvre")
-	await _photo("libre")
 	_verifier(await _cliquer(root, "Aller"), "« Y aller » au château")
 	_verifier(await _cliquer(root, "Fait"), "« C'est fini »")
 	await _bilan("libre", "pas_bien")
 	var histoire: Node = _d().fenetres.find_child("Histoire", true, false)
 	_verifier(histoire != null, "après le dernier chapitre, la question sur l'histoire")
 	histoire.find_child("Texte", true, false).text = "la forteresse au début"
-	await _photo("histoire")
 	await _cliquer(histoire, "Suite")
 	_verifier("la forteresse au début" in FileAccess.get_file_as_string(DOSSIER.path_join("mon-avis.txt")), "la réponse est gardée")
 	var fichier: Node = _d().fenetres.find_child("Fichier", true, false)
 	_verifier(fichier != null, "puis le fichier à renvoyer")
-	await _photo("fichier")
 	var zip := ZIPReader.new()
 	_verifier(zip.open(DOSSIER.path_join("a-envoyer.zip")) == OK and "mon-avis.txt" in zip.get_files(), "le zip contient l'avis : %s" % zip.get_files())
 	await _cliquer(fichier, "Fermer")
@@ -371,7 +420,6 @@ func _la_liste() -> void:
 	_verifier(liste != null and paused, "F2 ouvre « À tester »")
 	if liste != null:
 		_verifier(liste.find_child("Onglets", true, false).get_tab_count() == _d().chapitres.size(), "un onglet par chapitre")
-		await _photo("a-tester")
 	await _touche(KEY_ESCAPE)
 	await _images(3)
 	_verifier(not _d().fenetres.est_ouvert() and not paused and not current_scene.get_node("MenuPause").est_ouvert(), "Échap la ferme, sans ouvrir le menu")
@@ -459,7 +507,6 @@ func _un_chapitre(id: String) -> void:
 		var depart := Engine.get_physics_frames()
 		if etape.has("commande") or etape.has("lieu"):
 			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
-		await _photo("%s-%s" % [id, etape["id"]])
 		var reussie: bool = await _attendre_la_fin(etape["id"], 600.0, _se_battre)
 		Input.action_release("avancer")
 		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get(id, 0))])

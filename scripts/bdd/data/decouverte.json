@@ -23,7 +23,7 @@
 	"chapitres": [
 		{
 			"id": "change", "nom": "Ce qui change", "court": "Ce qui change", "minutes": 4, "pret": true,
-			"differe": "Tu connais Jeanzantest. Voici ce qui n'est pas pareil ici.",
+			"differe": "Tu connais Jeanzantest : voici ce qui change. Ici, c'est toi qui lances chaque chapitre ; dans le vrai jeu, seuls des signes préviennent.",
 			"debut": "/lieu mannequins", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
 			"etapes": [
@@ -42,7 +42,7 @@
 		{
 			"id": "combat", "nom": "Un combat plus serré", "court": "Combat", "minutes": 6, "pret": true,
 			"differe": "Sur Jeanzantest, la foule. Ici, peu d'ennemis, mais solides, qui frappent chacun leur tour.",
-			"debut": "/lieu mannequins", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
+			"debut": "/teleporter x=-44 z=102", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}],
 			"etapes": [
 				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Il lève sa hache, la terre se fend : dash au tout dernier moment. Ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 1", "bouton": "Je suis prêt", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
@@ -116,7 +116,7 @@
 		{
 			"id": "libre", "nom": "Bac à sable", "court": "Libre", "minutes": 2, "pret": true,
 			"differe": "Deux choses de plus, sans ordre. Rien n'est obligatoire.",
-			"debut": "/lieu mannequins", "niveau": 20, "rarete": "rare", "objets": {"bombe_choc": 5, "potion_vie": 5}, "sorts": true,
+			"debut": "/teleporter x=-44 z=102", "niveau": 20, "rarete": "rare", "objets": {"bombe_choc": 5, "potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 285, "quoi": "Les objets à lancer"}],
 			"etapes": [
 				{"id": "bombe", "texte": "Lance une bombe de choc sur ces cinq squelettes.", "aide": "Glisse-la d'abord du sac vers ta barre d'objets.", "commande": "/ennemis_appeler squelette_guerrier 5", "bouton": "Les appeler", "fait": {"trace": "projeté en l'air"}, "arreter": true,
