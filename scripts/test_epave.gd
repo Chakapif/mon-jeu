@@ -69,6 +69,31 @@ func _lancer() -> void:
 	await _physique(30)
 	print("        du héros au fusil : %.2f m" % joueur.global_position.distance_to(epave.zone.global_position))
 	_verifier(epave.zone.a_portee(), "depuis le point d'arrivée de la fiche, il est à portée")
+	_verifier(epave.vu.has("découverte") and epave.vu.has("approchée"), "le journal a noté qu'il l'a découverte puis approchée")
+
+	# Il en fait le tour sans rester coincé : seize pas autour, à huit mètres du milieu.
+	var coince := 0
+	for i in 16:
+		var cap := TAU * i / 16.0
+		joueur.global_position = epave.to_global(Vector3(cos(cap), 0.0, sin(cap)) * 8.0) + Vector3.UP * 0.6
+		joueur.velocity = Vector3.ZERO
+		await _physique(4)
+		var depart := joueur.global_position
+		var suivant := epave.to_global(Vector3(cos(cap + TAU / 16.0), 0.0, sin(cap + TAU / 16.0)) * 8.0)
+		var vers := (suivant - depart)
+		vers.y = 0.0
+		for j in 45:
+			joueur.velocity = Vector3(vers.normalized().x * 5.0, joueur.velocity.y, vers.normalized().z * 5.0)
+			joueur.move_and_slide()
+			await physics_frame
+		var fait := Vector2(joueur.global_position.x - depart.x, joueur.global_position.z - depart.z).length()
+		if fait < 1.5:
+			coince += 1
+			print("        coincé au pas %d (%.1f m)" % [i, fait])
+	_verifier(coince == 0, "il en fait le tour sans rester coincé (%d pas bloqués sur 16)" % coince)
+	joueur.global_position = Vector3(lieu[0], lieu[1], lieu[2])
+	joueur.velocity = Vector3.ZERO
+	await _physique(20)
 
 	# F le prend.
 	for enfonce: bool in [true, false]:

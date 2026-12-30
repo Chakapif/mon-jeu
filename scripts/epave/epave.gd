@@ -10,7 +10,7 @@ extends Node3D
 ##
 ## F ou un clic droit près de la brèche prend le fusil : la façon de jouer « soldat »
 ## (facons_de_jouer.gd) commence. Quand le héros revient, le fusil reparaît à sa place.
-## Journal : « [epave] fusil pris ».
+## Journal : « [epave] découverte » (à vue), « [epave] approchée » (tout près), « [epave] fusil pris ».
 
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -40,6 +40,8 @@ var _prochaine_coupure := 0.0
 var _coupure_finie := 0.0
 var _f_a_servi := false
 var _hasard := RandomNumberGenerator.new()
+## Ce que le héros a déjà fait, pour ne l'écrire qu'une fois au journal : « découverte », « approchée ».
+var vu := {}
 
 
 func _ready() -> void:
@@ -186,9 +188,22 @@ func _process(_delta: float) -> void:
 		_coupure_finie = maintenant + float(feux["coupure_s"]) * _hasard.randf_range(0.5, 1.5)
 		var entre: Array = feux["entre_coupures_s"]
 		_prochaine_coupure = _coupure_finie + _hasard.randf_range(float(entre[0]), float(entre[1]))
+	_noter_la_venue()
 	var allume := 0.08 if maintenant < _coupure_finie else 1.0
 	_feux.emission_energy_multiplier = float(feux["force"]) * allume
 	_lueur.light_energy = float(reglages["lueur"]["force"]) * allume
+
+
+# Une ligne au journal la première fois que le héros la voit de près, puis qu'il la touche presque.
+func _noter_la_venue() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur == null or vu.size() == 2:
+		return
+	var loin := joueur.global_position.distance_to(global_position)
+	for etape: String in ["découverte", "approchée"]:
+		if not vu.has(etape) and loin <= float(reglages["journal_m"][etape]):
+			vu[etape] = true
+			get_node("/root/Debug").noter("epave", "%s (%.0f m)" % [etape, loin])
 
 
 func _shortcut_input(evenement: InputEvent) -> void:

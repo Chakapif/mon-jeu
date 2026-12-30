@@ -6,6 +6,8 @@
 	"cap_deg": 35.0,
 	"_fusil": "portee_m : du héros au fusil, pour le prendre (F ou clic droit). Il reparaît dans l'épave quand le héros revient.",
 	"fusil": { "portee_m": 4.2 },
+	"_journal_m": "À quelle distance du milieu de l'épave le journal écrit « découverte », puis « approchée ».",
+	"journal_m": { "découverte": 45.0, "approchée": 8.0 },
 	"_feux": "Les feux qui restent : couleur, force, et combien de temps ils s'éteignent quand ils grésillent.",
 	"feux": { "couleur": "3dff6a", "force": 1.4, "coupure_s": 0.12, "entre_coupures_s": [0.6, 3.5] },
 	"_lueur": "La lueur sous la coupole.",
