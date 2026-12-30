@@ -122,6 +122,15 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	_verifier(_panneau.liste.est_cochee("lit"), "retrouvé en rouvrant la carte")
 
+	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
+	var liste: Node = _panneau.liste
+	_panneau.remove_child(liste)
+	root.get_node("Debug").noter("combat", "projeté en l'air")
+	_verifier(not liste.est_cochee("bombe_de_choc"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
+	_panneau.add_child(liste)
+	root.get_node("Debug").noter("combat", "projeté en l'air")
+	_verifier(liste.est_cochee("bombe_de_choc"), "en jeu, la même ligne du journal la coche")
+
 	print("\n-- Le fichier local passe avant --")
 	Liste.par_le_fichier = true
 	DirAccess.make_dir_recursive_absolute(Liste.DOSSIER)

@@ -332,6 +332,8 @@ func _suivre_la_demande(id: String, demande) -> void:
 # --- Cocher ------------------------------------------------------------------
 
 func _sur_ligne_notee(texte: String) -> void:
+	if not is_inside_tree():
+		return  # la carte se ferme : ce que les autres notent en partant ne prouve rien
 	if texte.begins_with("[essai]"):
 		return  # les nôtres
 	var cochees := false
