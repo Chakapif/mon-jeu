@@ -70,6 +70,7 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/paroles_du_lieu.gd",
 			"cible": "roi_du_tumulus",
+			"quand": "lieu_gagne:tumulus",
 			"trace": "\\[lieu\\] tumulus : gagné",
 			"exemple": "[lieu] tumulus : gagné en 301 s (tombeau 3)",
 			"journal": "Descends dans le tumulus. Le roi tient sa couronne.",
