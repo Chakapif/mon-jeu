@@ -267,7 +267,7 @@ func _tester_la_charge() -> void:
 		_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
 		_nuit.suite.seigneur.distance_detection = 0.0
 		_nuit.heure = _nuit.suite.aube_s() - 23.5
-		await _images(60 * 32)
+		await _images(60 * (48 if feux == 4 else 32))  # la petite charge part dix-sept secondes plus tard
 		if feux == 0:
 			_verifier(_nuit.charge.get_child_count() == 0 and not _nuit.charge.commencee, "aucun feu : la crête reste vide")
 			continue
