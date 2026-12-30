@@ -36,11 +36,14 @@ func _personnage() -> Node:
 
 
 # Le héros là, [param s] secondes : vrai s'il est encore debout.
-func _rester(ou: Vector2, s: float) -> bool:
+# [param soigner] : les vrais ennemis venus se battre ne comptent pas, seule la foule.
+func _rester(ou: Vector2, s: float, soigner := true) -> bool:
 	var p := Vector3(ou.x, _nuit.hauteur(ou.x, ou.y) + 0.05, ou.y)
 	for i in roundi(s * 60.0):
 		_heros.global_position = p
 		await physics_frame
+		if soigner and _personnage().est_vivant():
+			_personnage().restaurer_tout()
 	return _personnage().est_vivant()
 
 
@@ -68,7 +71,15 @@ func _tout() -> void:
 
 	print("-- On sort et on revient --")
 	_verifier(await _rester(Vector2(-20, -4), 2.0), "au pied du mur, dehors : debout")
-	_verifier(await _rester(Vector2(-20, -(front - 3.0)), 2.0), "devant le premier rang : debout")
+	_verifier(await _rester(Vector2(-20, -(front - 2.0)), 2.0), "devant le premier rang : debout")
+	var trou: Vector3 = _nuit.armee.trou()
+	_verifier(trou.z > 2.0 and Vector2(trou.x + 20.0, trou.y + front - 2.0).length() < 0.5, "à portée du premier rang, la foule s'ouvre autour de lui (%s)" % trou)
+	var lisiere := _dit("arrive au premier rang de l'armée")
+	_verifier(lisiere.size() == 1 and "en sortent pour se battre" in lisiere[0], "le journal le dit : %s" % [lisiere])
+	var sortis := _nuit.vivants().filter(func(e: Node3D) -> bool: return e.get_meta("origine", "").contains("premier rang"))
+	_verifier(not sortis.is_empty(), "de vrais morts en sortent, qu'on peut tuer (%d)" % sortis.size())
+	for e: CharacterBody3D in sortis:
+		e.queue_free()
 	_verifier(await _rester(Vector2(12, -(front + 10.0)), 2.0), "sur la chaussée du bélier, dans l'armée : debout")
 	_verifier(_dit("entre seul dans la foule").is_empty(), "le journal n'a vu personne entrer")
 
@@ -89,7 +100,7 @@ func _tout() -> void:
 	print("-- Sans /immortel --")
 	_personnage().immortel = false
 	_personnage().restaurer_tout()
-	var vivant := await _rester(milieu, 1.5)
+	var vivant := await _rester(milieu, 1.5, false)
 	_verifier(not vivant, "au milieu de la foule, il meurt d'un coup")
 	var mort := _dit("le héros meurt au milieu de la foule")
 	_verifier(mort.size() == 1 and "cause" in mort[0] and "morts autour" in mort[0], "le journal dit la mort et sa cause : %s" % [mort])

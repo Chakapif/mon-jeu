@@ -15,6 +15,7 @@ var nuit: Node3D
 var _dedans := false
 var _coup_dans := -1.0  # secondes avant que les morts frappent, -1 : aucun geste
 var _autour: Array[CharacterBody3D] = []
+var _a_la_lisiere := false
 
 
 func _init() -> void:
@@ -39,8 +40,8 @@ func serres_autour(p: Vector3) -> int:
 		return 0
 	if armee.allee() > 0.3 and absf(p.x - float(nuit.reglages["belier"]["x"])) < float(r["chaussee_m"]):
 		return 0
-	var trou: Vector3 = armee.trou()
-	if trou.z > 0.0 and Vector2(p.x - trou.x, p.z - trou.y).length() < trou.z:
+	var trou: Vector3 = armee.trou()  # celui de la charge, l'armée dans la cour ; pas celui de la lisière
+	if armee.front < 6.0 and trou.z > 0.0 and Vector2(p.x - trou.x, p.z - trou.y).length() < trou.z:
 		return 0
 	var serre := float(r["serre_m"])
 	return maxi(roundi(PI * serre * serre / (float(r["un_mort_m2"]))), 1)
@@ -59,6 +60,7 @@ func _physics_process(delta: float) -> void:
 	var vivant: bool = lui != null and get_node("/root/Joueur").personnage.est_vivant()
 	var serres := serres_autour(lui.global_position) if vivant and nuit.en_cours() else 0
 	var p := lui.global_position if lui != null else Vector3.ZERO
+	_lisiere(p, vivant and nuit.en_cours() and serres == 0)
 	if (serres > 0) != _dedans:
 		_dedans = serres > 0
 		if _dedans:
@@ -79,6 +81,40 @@ func _physics_process(delta: float) -> void:
 			mort._regarder(p - mort.global_position)
 	if _coup_dans <= 0.0:
 		_frapper(lui, serres)
+
+
+# Au premier rang, à portée de coups : la foule s'ouvre devant lui, et ceux qui en sortent sont de
+# vrais ennemis, qu'il peut tuer. Jamais un mort qu'on ne peut pas frapper à portée de son arme.
+func _lisiere(p: Vector3, possible: bool) -> void:
+	var r := _r()
+	var armee: Node3D = nuit.armee
+	if armee.front < 6.0:  # l'armée dans la cour : la charge ouvre la foule (charge.gd)
+		_a_la_lisiere = false
+		return
+	var derriere: float = -p.z - armee.front
+	var la := possible and p.z < -2.6 and derriere > -float(r["lisiere_m"]) \
+		and absf(p.x - _axe(p.z)) < _demi_largeur(p.z) - 2.5 \
+		and not (armee.allee() > 0.3 and absf(p.x - float(nuit.reglages["belier"]["x"])) < float(r["chaussee_m"]))
+	if la:
+		armee.s_ouvrir(p, float(r["ouvre_m"]))
+	if la == _a_la_lisiere:
+		return
+	_a_la_lisiere = la
+	if not la:
+		armee.s_ouvrir(Vector3.ZERO, 0.0)
+		return
+	var sortis := 0
+	for i in int(r["sortent"]):
+		if not nuit.place_libre():
+			break
+		var x := p.x + (i - 1) * 2.0
+		var z: float = -armee.front - 0.5
+		var soldat: CharacterBody3D = nuit.creer_un_soldat(Vector3(x, nuit.hauteur(x, z) + 0.1, z), "le premier rang de l'armée")
+		soldat.distance_abandon = 0.0
+		soldat.distance_detection = 40.0
+		sortis += 1
+	nuit.noter("le héros arrive au premier rang de l'armée, en (%.1f, %.1f, %.1f) : la foule s'ouvre de %.1f m autour de lui, %d morts en sortent pour se battre" % [
+		p.x, p.y, p.z, float(r["ouvre_m"]), sortis])
 
 
 # Les plus proches sortent des rangs, tout autour, à serre_m, et lèvent leurs armes.
