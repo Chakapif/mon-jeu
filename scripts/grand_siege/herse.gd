@@ -51,7 +51,8 @@ func _ready() -> void:
 	var repere := Node3D.new()
 	repere.position = _seuil
 	add_child(repere)
-	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
+	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 0.6)
+	cible.demi_large = 1.7
 	cible.touchee.connect(func(_pv: int, _de: Node3D) -> void: _plier())
 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
 	var t: Array = _regles["treuil"]
@@ -81,8 +82,7 @@ func pas(delta: float) -> void:
 # --- La brute --------------------------------------------------------------------------
 
 func _devant() -> int:
-	return nuit.vivants().filter(func(e: Node3D) -> bool:
-		return e.global_position.z < _seuil.z and e.global_position.distance_to(_seuil) < 6.0).size()
+	return nuit.flot.pres_de(_seuil + Vector3(0, 0, -3.0), 5.0)
 
 
 func _la_brute_vit() -> bool:
@@ -155,7 +155,7 @@ func _retomber() -> void:
 	etat = Etat.BASSE
 	_brute_dans = float(_regles["brute"]["encore_s"])
 	_glisser(0.0, 0.22, Tween.EASE_IN)
-	var ecrases := 0
+	var ecrases: int = nuit.flot.faucher(_dessous)
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		if _dessous(ennemi.global_position):
 			ecrases += 1
@@ -304,7 +304,7 @@ func _ceder() -> void:
 	chute.tween_property(_grille, "position:y", _seuil.y + 0.1, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	if tenait and _la_brute_vit():  # les bras libres, elle entre avec les autres
 		brute.set_physics_process(true)
-		brute.marche.viser(nuit.suite.but(brute))
+		brute.marche.viser(nuit.suite.but_de(brute.global_position))
 	nuit.noter("la herse est enfoncée")
 	nuit.son("porte_tombe", _seuil)
 	bougee.emit()

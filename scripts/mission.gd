@@ -15,6 +15,7 @@ extends RefCounted
 ## Réglages : data/missions.json ; "repere_m" et "rancune_s" peuvent changer par ennemi.
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const Voisinage := preload("res://scripts/voisinage.gd")
 const DONNEES := "res://scripts/bdd/data/missions.json"
 const PAS := 0.8      # m : sans avoir bougé d'autant, il n'a pas avancé, même sur un chemin plus court
 const DETOUR := 3.0   # m de plus à marcher : il a pris un autre chemin
@@ -29,7 +30,8 @@ var suivante := Callable()
 var course := 0.0
 ## Secondes passées sans se rapprocher de sa cible.
 var coince := 0.0
-## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent.
+## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent, sauf si ses
+## réglages ont « serre_m », la distance qu'il garde en marchant.
 var ecart := Vector3.ZERO
 var reglages: Dictionary
 
@@ -121,6 +123,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 		return false
 	_compter_l_arret(delta)
 	_frapper(delta)
+	if reglages.has("serre_m"):
+		ecart = Voisinage.poussee(_ennemi, minf(float(reglages["serre_m"]), Voisinage.CASE)).limit_length(1.0) * course * 0.4
 	return cible != null  # son propre coup a pu détruire la dernière
 
 
