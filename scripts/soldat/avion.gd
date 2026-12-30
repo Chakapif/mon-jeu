@@ -113,6 +113,7 @@ func appeler() -> bool:
 	_joueur.knight.visible = false
 	_rig.pitch_min_deg = fiche["vue"]["regard_bas"]
 	_rig.pitch_max_deg = fiche["vue"]["regard_haut"]
+	_rig.a_d_prises = true  # à bord, elles changent la route
 	_regarder(_pilote.centre)
 	add_to_group("essai_en_cours")  # /stop et F1 savent l'arrêter
 	_soldat._noter("avion : à bord depuis %s, pilotage %s" % [get_node("/root/Debug").lieu(_joueur.global_position), fiche["pilotage"]])
@@ -376,6 +377,7 @@ func _finir(raison: String) -> void:
 	_joueur.set_physics_process(true)
 	_rig.pitch_min_deg = _avant["bas"]
 	_rig.pitch_max_deg = _avant["haut"]
+	_rig.a_d_prises = false
 	_rig.tourner(0.0, 0.0, false)
 	_rig.aligner_le_heros()
 	_soldat._noter("avion : fini (%s) après %.0f s, %d obus, %d bombe, %d dégâts, touché %d fois" % [raison, float(fiche["duree_s"]) - reste,
