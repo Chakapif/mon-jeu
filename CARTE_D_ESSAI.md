@@ -90,6 +90,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gestes lointains moins souvent | jouable |
 | De vrais gestes pour le héros | jouable |
 | Gobelin voleur | jouable |
+| Le grand siège | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
@@ -165,6 +166,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les textes parlent du clic droit, plus de F | jouable |
 | Le style de l'interface : fer et parchemin | jouable |
 | Tireurs à distance | jouable |
+| Tisseombre : la forme du Vide | jouable |
 | Ton fantôme | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
@@ -1554,6 +1556,20 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -76.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
+## Le grand siège
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.
+
+- **Où** : Sa propre carte, dans le menu du jeu : « Le grand siège ».
+- **Comment l'essayer** : Ouvrir la carte, préparer ce qu'on a le temps de préparer, puis tenir douze minutes.
+- **Pour le mettre dans le jeu** : Rien à faire : la carte est déjà à part, dans le menu.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durées, vies, nombres, clarté et tenue de départ | voir le fichier | voir le fichier | `scripts/bdd/data/mondes/grand_siege/nuit.json` |
+
 ## Le gros coup du porteur de hache
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
@@ -2836,6 +2852,25 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 | Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Tisseombre : la forme du Vide
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Ta barre de sorts habituelle revient quand tu veux, avec tes points et tes cases.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le Tisseombre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Mana pour entrer dans la forme (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
+| Ce que la barre perd par seconde (part) | 0.04 | 0.04 | `scripts/bdd/data/facons/tisseombre.json` |
+| Et de plus, pour chaque seconde passée dedans | 0.0035 | 0.0035 | `scripts/bdd/data/facons/tisseombre.json` |
+| Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
+| Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
+| Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 
 ## Ton fantôme
 

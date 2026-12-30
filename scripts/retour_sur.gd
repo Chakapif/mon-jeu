@@ -79,6 +79,7 @@ func _physics_process(delta: float) -> void:
 func proteger(raison: String, apres_essai := false) -> void:
 	_repit = float(_reglages["repit_s"])
 	_personnage().repit = true
+	get_tree().call_group(&"tisseombre", &"couper_sans_mal", raison)
 	if apres_essai:
 		_sursis = float(_reglages["sursis_s"])
 	_noter("%s : %.0f s sans dégât" % [raison, _repit])

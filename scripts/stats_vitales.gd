@@ -41,8 +41,14 @@ func _ready() -> void:
 	pv_change.emit(pv_courants, pv_max)
 	mana_change.emit(mana_courante, mana_max)
 
-## Inflige des dégâts (PV courants bornés entre 0 et pv_max).
-func blesser(degats: int) -> void:
+## Borne chaque perte de vie, si elle est posée : func(perte: int) -> int (combat_joueur.gd).
+var limite := Callable()
+
+## Inflige des dégâts (PV courants bornés entre 0 et pv_max). [param sans_appel] : une mort
+## voulue (le vide, la fin du temps), que « limite » ne retient pas.
+func blesser(degats: int, sans_appel := false) -> void:
+	if limite.is_valid() and not sans_appel:
+		degats = limite.call(degats)
 	if degats <= 0 or invincible:
 		return
 	var avant := pv_courants

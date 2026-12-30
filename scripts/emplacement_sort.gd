@@ -133,7 +133,9 @@ func _rafraichir_affichage() -> void:
 	etiquette_nom.text = String(sort_actuel.get("nom", "?"))
 	etiquette_nom.visible = image_icone.texture == null
 	tooltip_text = etiquette_nom.text
-	etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
+	# « prix » : ce qu'il coûte vraiment, quand ce n'est pas de la mana (data/facons/).
+	var prix := str(sort_actuel.get("prix", ""))
+	etiquette_info.text = prix if prix != "" else "%d mana" % int(sort_actuel.get("cout_mana", 0))
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,
