@@ -56,7 +56,7 @@ func _init() -> void:
 		ennemi.free()
 	OS.add_logger(_oreille)
 	var choix := OS.get_cmdline_user_args()
-	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
+	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _le_troll_cherche, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
 		if choix.is_empty() or partie.get_method() in choix:
 			await partie.call()
 	OS.remove_logger(_oreille)
@@ -222,6 +222,37 @@ func _la_herse() -> void:
 		if Assaut.dans_la_cour(troll.global_position):
 			break
 	_verifier(Assaut.dans_la_cour(troll.global_position), "il passe la porte et entre dans le tombeau")
+
+
+# Un gobelin, passé la porte, ne pense plus qu'au tombeau. Le troll, lui, veut le héros.
+func _le_troll_cherche() -> void:
+	print("\n-- Le troll cherche le héros --")
+	var foule := await _poser({"troll": 1, "gobelin_des_mines": 1}, Lieu.place("salle"), 18.0)
+	var troll := _le_premier(foule, "troll_des_mines")
+	var gobelin := _le_premier(foule, "gobelin_des_mines")
+	await _tenir(30)
+	_verifier(troll.marche.en_poursuite() and troll.marche.course >= 7.0, "il le voit à 18 m et court à %.1f m/s" % troll.marche.course)
+	_place = Lieu.place("tombeau") + Vector3(9.0, 0.1, -2.0)
+	troll.marche.oublier()
+	troll.global_position = Lieu.place("porte") + Vector3(0.0, 0.05, -10.0)
+	troll.marche.reprendre_au_plus_pres()
+	gobelin.global_position = Lieu.place("porte") + Vector3(1.0, 0.05, 6.0)
+	gobelin.marche.oublier()
+	gobelin.marche.reprendre_au_plus_pres()
+	var pres := INF
+	var ignore := true
+	for i in 900:
+		await _tenir(1)
+		pres = minf(pres, troll.global_position.distance_to(_place))
+		ignore = ignore and not (gobelin.marche.en_poursuite() and gobelin.global_position.distance_to(_place) > 4.0)
+		if troll.has_node("RideauDuTroll") and pres < 4.0:
+			break
+	_verifier(not _vagues.get_node("Herse").baissee() and pres < 4.0, "derrière la porte, il la casse et entre le chercher (à %.1f m)" % pres)
+	_verifier(ignore, "le gobelin, lui, va au tombeau")
+	_place = Lieu.place(A_L_ABRI) + Vector3(8.0, 0.1, 14.0)
+	troll.global_position = Lieu.place("porte") + Vector3(-6.0, 0.05, 6.0)
+	await _tenir(420)
+	_verifier(not troll.marche.en_poursuite(), "à plus de 30 m, il se rabat sur le tombeau")
 
 
 func _l_annonce() -> void:

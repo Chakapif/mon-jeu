@@ -4,7 +4,7 @@ extends "res://scripts/marche_foule.gd"
 ## =============================================================================
 ## Comme sur Jeanzantest jusqu'à la porte. Passé la porte, le tombeau l'attire plus que le
 ## héros : il ne le voit plus que de tout près, ou quand on le frappe. Il prend sa place dans
-## l'entassement et tape. Un archer, lui, cherche toujours le héros.
+## l'entassement et tape. Un archer ou un troll, eux, cherchent toujours le héros.
 
 const Places := preload("res://scripts/mines/manches_places.gd")
 const COLLE_M := 0.5
@@ -22,7 +22,7 @@ func _init(ennemi: CharacterBody3D, points_: PackedVector3Array, porte: int, tet
 
 
 func doit_marcher(heros: Node3D, delta: float) -> bool:
-	tetu = _tetu_dehors or _ennemi.attaque.is_empty() and Assaut.dans_la_cour(_ennemi.global_position)
+	tetu = _tetu_dehors or _ennemi.attaque.is_empty() and _ennemi.coup_leve == null and Assaut.dans_la_cour(_ennemi.global_position)
 	return super(heros, delta)
 
 
