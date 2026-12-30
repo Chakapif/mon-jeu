@@ -39,5 +39,6 @@
 	"assauts": true,
 	"touche_5_etourdi": true,
 	"alerte_de_vie": true,
-	"herse": true
+	"herse": true,
+	"commande_restart": true
 }

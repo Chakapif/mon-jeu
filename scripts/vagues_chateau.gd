@@ -28,6 +28,7 @@ const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
+const CommandeRestart := preload("res://scripts/commande_restart.gd")
 const RECORD := "record_vagues"
 const TROPHEE := "cethiel_battu"
 const INTRODUCTION := "quete_premiers_os"
@@ -80,6 +81,8 @@ func _ready() -> void:
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
 	add_child(Fleches.new(_a_montrer, _joueur))
+	if Catalogue.systeme_actif("commande_restart"):
+		add_child(CommandeRestart.new(self))
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
 	_assaut.change.connect(_montrer_le_chateau)
@@ -145,10 +148,12 @@ func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 
 
 # RetourAuSpawn apprend parfois la mort avant ce nœud. Une partie gagnée finit sans
-# mourir : son bilan est déjà fait.
+# mourir : son bilan est déjà fait. Abandonnée (/restart), son record compte, sans écran.
 func _sur_partie_finie() -> void:
 	if not get_node("/root/Joueur").personnage.est_vivant():
 		_sur_pv_joueur(0, 0)
+	elif not _assaut.gagnee:
+		_garder_le_record(_bilan_de_la_partie(false))
 
 
 # Jusqu'au noir, où ils disparaissent tous. Ceux de la carte dansent aussi.
@@ -932,10 +937,16 @@ func _sur_quetes() -> void:
 
 
 func _repartir_de_zero() -> void:
-	if not _assaut.gagnee:
-		return
+	if _assaut.gagnee:
+		recommencer()
+
+
+## Tout est perdu comme à la mort, sans mourir et sans écran de fin, à tout moment.
+func recommencer() -> void:
 	if _joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort():
 		return
+	if en_cours():
+		arreter()
 	_nouvelle_partie()
 	var dialogue := get_parent().get_node_or_null("Dialogue")
 	if dialogue != null:
