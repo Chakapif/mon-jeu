@@ -7,10 +7,10 @@ extends Node3D
 ## mouvement est dans oiseaux.gdshader ; la poussière est celle des murs qui tombent.
 
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
-const OISEAUX := 22
-const ENVERGURE_M := 1.3
+const OISEAUX := 34
+const ENVERGURE_M := 1.7
 const ENVOL_S := 5.0
-const FROID := Color(0.55, 0.78, 0.95)
+const FROID := Color(0.45, 0.72, 0.95)
 
 var _volee: MultiMeshInstance3D
 var _terre: CPUParticles3D
@@ -21,7 +21,7 @@ var _halo: MeshInstance3D
 func _ready() -> void:
 	name = "SignesDeVague"
 	_lacher_les_oiseaux()
-	_terre = Poussiere.preparer(Vector3(9.0, 0.4, 5.0), 26, 5.0, Vector3.ZERO, 6.0, Poussiere.TERRE)
+	_terre = Poussiere.preparer(Vector3(13.0, 0.5, 6.0), 44, 6.5, Vector3.ZERO, 7.0, Poussiere.TERRE)
 	_terre.one_shot = false
 	_terre.explosiveness = 0.0
 	_terre.position.y = 0.6
@@ -56,7 +56,7 @@ func _envoler(part: float) -> void:
 
 
 func _eclairer(part: float) -> void:
-	((_halo.mesh as QuadMesh).material as StandardMaterial3D).albedo_color.a = 0.3 * part
+	(_halo.material_override as ShaderMaterial).set_shader_parameter("force", part)
 
 
 func _lacher_les_oiseaux() -> void:
@@ -103,30 +103,17 @@ static func _un_oiseau() -> ArrayMesh:
 	return trace.commit()
 
 
-# Une clarté pâle au ras du sol, sans bord : on la devine de loin, même de jour.
+# Une clarté froide qui monte de derrière la troupe : on la voit par-dessus les arbres.
 func _poser_le_halo() -> void:
-	var fondu := Gradient.new()
-	fondu.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
-	fondu.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-	var image := GradientTexture2D.new()
-	image.gradient = fondu
-	image.fill = GradientTexture2D.FILL_RADIAL
-	image.fill_from = Vector2(0.5, 0.5)
-	image.fill_to = Vector2(1.0, 0.5)
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	matiere.albedo_texture = image
-	matiere.albedo_color = Color(FROID, 0.0)
-	matiere.proximity_fade_enabled = true
-	matiere.proximity_fade_distance = 4.0
 	var forme := QuadMesh.new()
-	forme.size = Vector2(34.0, 15.0)
-	forme.material = matiere
+	forme.size = Vector2(90.0, 48.0)
+	forme.center_offset = Vector3(0.0, 23.0, 0.0)
 	_halo = MeshInstance3D.new()
 	_halo.mesh = forme
-	_halo.position.y = 4.0
 	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_halo.custom_aabb = AABB(Vector3(-45.0, -1.0, -45.0), Vector3(90.0, 49.0, 90.0))
+	var matiere := ShaderMaterial.new()
+	matiere.shader = preload("res://scripts/lueur_lointaine.gdshader")
+	matiere.set_shader_parameter("teinte", FROID)
+	_halo.material_override = matiere
 	add_child(_halo)
