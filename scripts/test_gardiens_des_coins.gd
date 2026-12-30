@@ -27,6 +27,7 @@ func _lancer() -> void:
 	await _les_renforts()
 	await _il_rentre_blesse()
 	await _son_coup()
+	await _ce_qu_on_dit_de_cette_mort()
 	await _il_s_enerve()
 	_la_cuirasse()
 	await _sa_massue_ecrase_les_siens()
@@ -221,6 +222,25 @@ func _son_coup() -> void:
 	_joueur.personnage.pv_change.disconnect(noter)
 	_verifier(annonce > 1.7 and annonce < 1.9, "%.2f s pour sortir" % annonce)
 	_verifier(_joueur.personnage.obtenir_pv_max() == 1200 and absi(perdu[0] - 384) <= 2, "un coup sans armure : 32 %%, %d sur %d" % [perdu[0], _joueur.personnage.obtenir_pv_max()])
+
+
+# Le bilan d'une partie finie ici, juste après son coup.
+func _ce_qu_on_dit_de_cette_mort() -> void:
+	print("\n-- Mort sous sa massue --")
+	var bilan: Dictionary = _vagues._bilan_de_la_partie(false)
+	_verifier(bilan["cause"] == "Ogre des cimes" and bilan["genre"] == "mini_boss", "tué par l'Ogre du coin : une phrase de mini-boss (%s)" % bilan["genre"])
+	var dites: Array = range(20).map(func(_i: int) -> String: return Assaut.phrase("moqueries." + bilan["genre"]))
+	_verifier(dites.all(func(dite: String) -> bool: return dite != "" and not "île" in dite), "elle ne parle pas d'une île : « %s »" % dites[0])
+	var ou := _corps.global_position
+	var de_l_ile: CharacterBody3D = GardienDeVague.creer("gardien_ogre")
+	_vagues.add_child(de_l_ile)
+	de_l_ile.set_physics_process(false)
+	_se_poser(60.0)
+	de_l_ile.global_position = _corps.global_position + Vector3(3.0, 0.0, 0.0)
+	bilan = _vagues._bilan_de_la_partie(false)
+	_verifier(bilan["genre"] == "gardien" and "île" in Assaut.phrase("moqueries.gardien"), "tué par un autre Ogre, celui du coin loin de là : la phrase de l'île (%s)" % bilan["genre"])
+	de_l_ile.free()
+	_poser(ou)
 
 
 func _il_s_enerve() -> void:

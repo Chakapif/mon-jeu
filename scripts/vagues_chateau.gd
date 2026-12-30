@@ -953,8 +953,11 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() \
 				and e.global_position.distance_to(_joueur.global_position) <= rayon).size()
 	var cause: String = _joueur.get_node("CombatJoueur").derniere_attaque
+	var genre := genre_de_la_cause(cause, autour)
+	if genre == "gardien" and _garde_un_coin(cause):
+		genre = "mini_boss"
 	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
-		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre_de_la_cause(cause, autour), "autour": autour,
+		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre, "autour": autour,
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
 
 
@@ -973,6 +976,15 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 	if cause in GardiensRealistes.noms(["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]):
 		return "gardien"
 	return "foule" if autour >= int(Assaut.reglages()["fin"]["foule_des"]) else "seul" if autour <= 1 else ""
+
+
+# Ceux des îles et des vagues portent le même nom : le plus proche est celui qui a frappé.
+func _garde_un_coin(nom: String) -> bool:
+	var du_nom := get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e is Node3D and "personnage" in e and e.personnage != null and e.personnage.obtenir_nom() == nom)
+	du_nom.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_to(_joueur.global_position) < b.global_position.distance_to(_joueur.global_position))
+	return not du_nom.is_empty() and du_nom[0] is Epreuves.GardienDEpreuve
 
 
 func _moquerie(bilan: Dictionary) -> String:
