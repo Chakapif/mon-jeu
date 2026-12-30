@@ -22,6 +22,7 @@ func _lancer() -> void:
 	_joueur.personnage.definir_niveau(NIVEAU)
 	await _images(120)
 	if await _le_dragon_est_pose():
+		_les_ponts_sont_ouverts("/dragon")
 		await _toujours_le_meme_ordre()
 		await _il_souffle()
 		await _il_crache()
@@ -264,6 +265,10 @@ func _tue_dans_son_feu() -> void:
 		await _images(150, true)
 		_verifier(_joueur.personnage.obtenir_pv() >= pv, "et le héros, au milieu, n'a rien (%d points de vie, puis %d)" % [pv, _joueur.personnage.obtenir_pv()])
 		_joueur.personnage.definir_niveau(NIVEAU)  # la victoire en donne
+		Engine.physics_ticks_per_second = 480  # comme un jeu qui rame : huit pas par image
+		await _commande_dragon()
+		Engine.physics_ticks_per_second = 60
+		_les_ponts_sont_ouverts("/dragon après une victoire, quand le jeu rame")
 		await _le_dragon_est_pose()
 
 
@@ -290,8 +295,7 @@ func _tomber_dans_le_feu() -> void:
 		await _images(120, true)
 		_verifier(_joueur.personnage.obtenir_pv() == pv, "et il n'a rien")
 	await _une_vraie_chute()
-	# Ses gardiens battus à la première montée, il n'a plus qu'à courir.
-	_iles.get_node("Gardiens").tout_gagner()
+	_les_ponts_sont_ouverts("tombé après /dragon")
 	var vie: int = _joueur.personnage.obtenir_pv()
 	var pire := vie
 	var attaques: Node = _combat._attaques
@@ -318,6 +322,15 @@ func _tomber_dans_le_feu() -> void:
 		await _images(1)
 		images += 1
 	_verifier(absf(images / 60.0 - float(_attaque.reglages["premiere_s"])) < 0.1, "de retour, il a %.1f s avant l'attaque suivante" % (images / 60.0))
+
+
+# /dragon bat aussi les gardiens : tombé pendant un essai, il n'a plus qu'à courir.
+func _les_ponts_sont_ouverts(quand: String) -> void:
+	var gardiens: Node = _iles.get_node("Gardiens")
+	var fermes: Array = gardiens.barrieres.keys().filter(func(ile: int) -> bool:
+		return not gardiens.gagnees.has(ile) or gardiens.barrieres[ile].any(func(barriere: Node) -> bool: return barriere.fermee))
+	_verifier(not gardiens.barrieres.is_empty() and fermes.is_empty(),
+		"%s : %d gardiens sur %d battus, leurs ponts ouverts" % [quand, gardiens.barrieres.size() - fermes.size(), gardiens.barrieres.size()])
 
 
 # Il court dans le vide pendant que les boules tombent : il atterrit vivant, sans rien perdre.

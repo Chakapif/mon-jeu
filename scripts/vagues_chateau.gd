@@ -1142,7 +1142,8 @@ func _commande_dragon(_arguments: PackedStringArray) -> String:
 	return "Le dragon vert, au sommet des îles. Pour un vrai combat : /niveau 14 d'abord."
 
 
-# La vague part quelques images plus tard, et les îles se construisent ensuite.
+# La vague part quelques images plus tard, et les îles se construisent ensuite. Les
+# gardiens sont battus aussi : tombé de l'île, on n'a qu'à courir pour remonter.
 func _monter_au_dragon() -> void:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
 	await vague_commencee
@@ -1151,6 +1152,10 @@ func _monter_au_dragon() -> void:
 	var iles: Node3D = evenement._acteur("iles")
 	while not iles.presentes or not iles.is_visible_in_tree():
 		await get_tree().physics_frame
+	var gardiens: Node = iles.get_node("Gardiens")
+	while not gardiens.en_garde:  # après une victoire, veiller() les remet d'abord en place
+		await get_tree().physics_frame
+	gardiens.tout_gagner()
 	var pont: Array = iles.trajets[-1]
 	_joueur.global_position = iles.to_global(pont[1].lerp(pont[2], 0.6)) + HAUT * 0.2
 	_joueur.velocity = Vector3.ZERO
