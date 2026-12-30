@@ -397,7 +397,8 @@ func _poser_les_fissures() -> void:
 		fissure.size = Vector3(taille, 1.2, taille * 1.3)
 		fissure.normal_fade = 0.35
 		fissure.modulate = Color(1, 1, 1, 0)
-		fissure.rotation = Vector3(-PI / 2 if dehors else PI / 2, 0, tirage.randf_range(-0.6, 0.6))
+		# Projetée dans le mur (son -y local), tournée sur elle-même dans le plan du mur.
+		fissure.basis = Basis(Vector3.RIGHT, -PI / 2 if dehors else PI / 2) * Basis(Vector3.UP, tirage.randf_range(-0.6, 0.6))
 		add_child(fissure)
 		fissure.global_position = pan.global_position + Vector3(tirage.randf_range(-3.5, 3.5), haut, -2.2 if dehors else 2.2)
 		fissure.visible = false
