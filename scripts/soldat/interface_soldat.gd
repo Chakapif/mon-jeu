@@ -177,9 +177,9 @@ func _draw() -> void:
 		# L'ouverture dit où les balles peuvent aller.
 		var champ: float = deg_to_rad(_soldat.vue.fov) / 2.0
 		var ouvert: float = 4.0 + tan(deg_to_rad(_soldat.ecart_total())) / tan(champ) * size.y / 2.0
-		var trait := Color(CLAIR, PALE.a) if trop_loin else CLAIR
+		var teinte := Color(CLAIR, PALE.a) if trop_loin else CLAIR
 		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			_trait(centre + sens * ouvert, centre + sens * (ouvert + 9.0), trait, 2.0)
+			_trait(centre + sens * ouvert, centre + sens * (ouvert + 9.0), teinte, 2.0)
 		if trop_loin and loin < INF:
 			draw_arc(centre, 3.2, 0.0, TAU, 20, GRIS_LOIN, 1.5, true)
 			_ecrire_la_distance(centre, loin)
