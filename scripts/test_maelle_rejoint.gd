@@ -90,8 +90,8 @@ func _ouvrir(chemin: String) -> void:
 	_suite = _maelle.get_node_or_null("Accompagnement")
 	_dialogue = _scene.get_node("Dialogue")
 	_place = _maelle.global_position
-	# Les ennemis ne gênent pas le test : le combat est simulé.
-	for nom in ["Ennemis", "BulleEnnemis"]:
+	# Les ennemis ne gênent pas le test, ni les gardes des feux d'alarme : le combat est simulé.
+	for nom in ["Ennemis", "BulleEnnemis", "Feux"]:
 		var noeud := _scene.get_node_or_null(nom)
 		if noeud != null:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
