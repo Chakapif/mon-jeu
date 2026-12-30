@@ -53,7 +53,7 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] village vide : les tables",
 			"exemple": "[histoire] village vide : les tables, à 3 m",
-			"journal": "Personne ne répond.",
+			"journal": "Personne ne répond. Approche-toi de la table mise.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -62,11 +62,11 @@
 				}
 			],
 			"lieu": [
-				66,
+				60.3,
 				0,
-				150
+				146.3
 			],
-			"ou": "au village, là où tu es",
+			"ou": "la table mise, dans l'herbe",
 			"ici": true
 		},
 		{
@@ -74,7 +74,7 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] village vide : les portes",
 			"exemple": "[histoire] village vide : les portes, à 2 m",
-			"journal": "Les maisons sont fermées.",
+			"journal": "Approche-toi de la porte griffée.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -83,18 +83,18 @@
 				}
 			],
 			"lieu": [
-				66,
+				58.1,
 				0,
-				150
+				154.6
 			],
-			"ou": "au village, là où tu es",
+			"ou": "une porte griffée, dans l'herbe",
 			"ici": true
 		},
 		{
 			"id": "plancher",
 			"type": "choisir",
 			"choix": "enfant",
-			"journal": "Quelque chose respire sous le plancher.",
+			"journal": "Une trappe, dans le plancher. Approche-toi, ouvre-la.",
 			"options": [
 				{
 					"id": "emmene",
@@ -114,16 +114,16 @@
 				}
 			],
 			"lieu": [
-				66,
+				68.4,
 				0,
-				150
+				140.1
 			],
-			"ou": "au village, là où tu es",
+			"ou": "la trappe, dans un plancher",
 			"ici": true,
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure attend. Sa forge est au nord, à la forteresse.",
+					"texte": "Isaure attend, à la forteresse.",
 					"voix": ""
 				}
 			]

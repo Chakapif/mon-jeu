@@ -127,11 +127,33 @@ func _veiller() -> void:
 	elif not au_plancher and (etat in [Etat.SORT, Etat.SUIT, Etat.ATTEND] or etat != Etat.ASSIS and sauve and not _a_venir()):
 		_reprendre()
 	if acte.en_cours(quete, "tables"):
+		_montrer(lui, tables, "la table mise")
 		_vu(lui, tables, float(reglages["tables_vues_m"]), "les tables")
 	elif acte.en_cours(quete, "portes"):
+		_montrer(lui, portes, "la porte griffée")
 		_vu(lui, portes, float(reglages["portes_vues_m"]), "les portes")
 	elif au_plancher:
+		var la_trappe: Array[Node3D] = [trappe]
+		_montrer(lui, la_trappe, "la trappe")
 		_veiller_l_enfant(lui)
+
+
+# Le repère de l'étape sur la chose la plus proche du héros (la fiche n'en connaît qu'une place).
+func _montrer(lui: Node3D, choses: Array[Node3D], quoi: String) -> void:
+	var la: Node3D = null
+	for chose in choses:
+		if la == null or acte.a_plat(lui.global_position, chose.global_position) < acte.a_plat(lui.global_position, la.global_position):
+			la = chose
+	var d = acte.deroulement()
+	if la == null or d == null:
+		return
+	var etape: Dictionary = d.etape_en_cours()
+	var ici := [snappedf(la.global_position.x, 0.1), snappedf(la.global_position.y, 0.1), snappedf(la.global_position.z, 0.1)]
+	if etape.get("repere") == ici:
+		return
+	etape["repere"] = ici
+	d.change.emit()  # l'écran relit le repère
+	acte.noter("village vide : le repère sur %s, en (%.0f, %.0f), à %d m du héros" % [quoi, ici[0], ici[2], roundi(acte.a_plat(lui.global_position, la.global_position))])
 
 
 func _vu(lui: Node3D, choses: Array[Node3D], pres_m: float, quoi: String) -> void:
