@@ -112,6 +112,7 @@ func _lancer() -> void:
 	await _vient_seule()
 	await _quitter_au_milieu()
 	await _au_loin()
+	await _arret_demande()
 	await _qui_cede()
 	await _jamais_pendant_un_boss()
 	await _dragons_sans_le_heros()
@@ -251,6 +252,18 @@ func _au_loin() -> void:
 	await _quitter()
 	await _rouvrir()
 	_verifier(root.get_node("Sauvegarde").chateau == casse and not casse.is_empty(), "ce qu'elle a cassé reste cassé")
+
+
+func _arret_demande() -> void:
+	print("\n-- /vague stop --")
+	_placer(DEVANT)
+	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.LA, 6000.0)
+	await _secondes(1.0)
+	var passe: bool = _seule.intention() == "passer"  # elle ne vient pas : rien à arrêter
+	var dit: String = _vagues.commande(PackedStringArray(["stop"]))
+	await _secondes(0.3)
+	_verifier(not _vagues.en_cours() and _horloge.etat("vagues") == Horloge.ATTENTE and (passe or dit.begins_with("Arrêté : ")),
+		"comme /stop, et la suivante se prépare : « %s »" % dit)
 
 
 func _qui_cede() -> void:

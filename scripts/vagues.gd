@@ -280,11 +280,7 @@ func commande(arguments: PackedStringArray) -> String:
 		lancer(1)
 		return "Vagues lancées (/vague stop pour arrêter)."
 	if arguments[0].to_lower() == "stop":
-		if not en_cours():
-			var essai: String = load("res://scripts/emmene_moi.gd").finir_l_essai(get_tree())
-			return essai if essai != "" else "Aucune vague en cours."
-		arreter()
-		return "Vagues arrêtées."
+		return load("res://scripts/arret_general.gd").tout(get_tree())  # le même code que /stop
 	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
 		lancer(int(arguments[0]))
 		return "Vagues lancées à la vague %d." % numero
