@@ -76,7 +76,10 @@ func _premier_coup(c: Dictionary, arme: String, attaque: int) -> int:
 		await physics_frame
 		for sort: String in _premiers:
 			if sort == _donnees.capacite(c["id"])["id"]:
-				return _premiers[sort]
+				var force: int = _premiers[sort]
+				if c["effet"] in RegleUltimes.EFFETS:  # le reste de la pluie, encore en l'air, tomberait sur le suivant
+					await _secondes(6.0)
+				return force
 	print("      reçu : ", _premiers)
 	return 0
 
