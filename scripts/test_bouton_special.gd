@@ -13,6 +13,7 @@ const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const ObjetPorte := preload("res://scripts/lieux/objet_porte.gd")
+const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
 const PAS := 1.0 / 60.0
 
@@ -46,7 +47,7 @@ func _lancer() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	root.get_node("Joueur").personnage.gagner_niveaux(4)
 	await _attendre(0.2)
-	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "zone", "couronne", "au_journal"]:
+	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "zone", "geste", "couronne", "au_journal"]:
 		print("--- ", partie)
 		await call("_" + partie)
 	Pilote.tout_relacher()
@@ -286,6 +287,30 @@ func _zone() -> void:
 	await _attendre(0.2)
 	_verifier(not _bouton().allume(), "plus rien à faire : éteint")
 	poteau.free()
+
+
+# Un geste tenu (la trappe du navire) garde sa touche F : le bouton montre, son clic fait.
+func _geste() -> void:
+	var trappes := []
+	for i in 2:
+		var trappe: Area3D = GesteTenu.new("la trappe d'essai", "arracher la trappe", 5.0, 2.5, Vector3(1.4, 0.4, 1.4))
+		_monde.add_child(trappe)
+		trappe.global_position = _heros.global_position + Vector3(0.0, -0.3, 2.0)
+		trappes.append(trappe)
+	trappes[1].permis = false
+	_heros.cap = 0.0
+	await _attendre(0.2)
+	_verifier(_bouton().action() == "arracher_trappe" and _bouton().texte() == "Arracher la trappe", "devant la trappe : « %s »" % _bouton().texte())
+	await _appuyer_sur_f()
+	_verifier(trappes[0].en_cours, "F : elle commence, par sa propre touche")
+	_verifier(_journal.any(func(l: String) -> bool: return "par l'objet" in l and "arracher_trappe" in l), "au journal : F laissé à la trappe")
+	trappes[0].free()
+	trappes[1].permis = true
+	await _attendre(0.2)
+	_bouton().presser("clic")
+	_verifier(trappes[1].en_cours, "un clic sur le bouton la commence aussi")
+	trappes[1].free()
+	await _attendre(0.1)
 
 
 # Une couronne : prise, posée ; sur un tombeau qui l'attend, c'est lui qui gagne.

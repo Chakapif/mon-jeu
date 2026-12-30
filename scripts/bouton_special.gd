@@ -18,6 +18,9 @@ extends CanvasLayer
 ## Les zones à cliquer (zone_a_cliquer.gd) n'ont rien à faire : une action des données qui a
 ## une « zone » s'allume quand le texte de la zone commence ainsi, et son clic droit se fait.
 ##
+## Celles qui ont leur propre touche F (geste_tenu.gd, porte_battante.gd : « f_a_lui ») la
+## gardent : le bouton ne fait alors que montrer, et son clic fait le leur.
+##
 ## Tant qu'il est allumé, F est à lui : porteur.gd et les autres demandent prend_f().
 ## Au journal (« bouton ») : montré, utilisé, ignoré (éteint sans servir), refusé et pourquoi.
 
@@ -183,6 +186,10 @@ func _shortcut_input(evenement: InputEvent) -> void:
 	_f_a_servi = false
 	if not allume() or evenement.is_echo() or not evenement.is_action_pressed("fouiller"):
 		return
+	if _actuelle.get("f_a_lui", false):
+		_servie = true
+		_noter("utilisé (%s, par l'objet)" % NomsDeTouches.des_actions(["fouiller"]), _actuelle)
+		return
 	_f_a_servi = true
 	presser(NomsDeTouches.des_actions(["fouiller"]))
 
@@ -249,19 +256,36 @@ func _zones() -> Array:
 		return trouvees
 	var loin_max := float(_commun()["portee_m"]) + float(_commun()["marge_m"]) + 3.0
 	for zone: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
-		if not zone is ZoneACliquer or not zone.is_inside_tree() \
-				or zone.global_position.distance_to(_heros.global_position) > maxf(loin_max, zone.portee + 1.0):
+		if not zone is Node3D or not zone.is_inside_tree() \
+				or zone.global_position.distance_to(_heros.global_position) > loin_max + 2.0:
 			continue
-		var lu: String = zone.texte.call()
+		var lu := _texte_de(zone)
 		if lu == "":
 			continue
 		for debut: String in par_zone:
 			if lu.begins_with(debut):
-				var la_zone: ZoneACliquer = zone
-				trouvees.append({"id": par_zone[debut], "point": zone.global_position, "objet": zone, "portee_m": zone.portee, "texte": lu,
+				var la_zone: Node3D = zone
+				trouvees.append({"id": par_zone[debut], "point": zone.global_position, "objet": zone, "texte": lu,
+					"portee_m": float(zone.get("portee")) if zone is ZoneACliquer else 0.0,
+					"f_a_lui": not zone is ZoneACliquer,
 					"faire": func() -> String: return "" if la_zone.clic_droit() else "rien ne se passe"})
 				break
 	return trouvees
+
+
+# Ce que la zone propose en ce moment, sans « F : » : son texte, ou son invite affichée
+# (geste_tenu.gd : la trappe, le mur du phare ; porte_battante.gd), qui ne se montre
+# qu'à sa portée.
+func _texte_de(zone: Node) -> String:
+	if zone is ZoneACliquer:
+		return zone.texte.call()
+	var invite: Variant = zone.get("_invite")
+	if not invite is Label3D or not invite.is_visible_in_tree():
+		return ""
+	var lu: String = invite.text
+	for debut: String in ["F : ", "Clic droit : "]:
+		lu = lu.trim_prefix(debut)
+	return lu
 
 
 # { début du texte de la zone : id }, relu avec les données.
