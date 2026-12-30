@@ -498,7 +498,7 @@ func _tester_la_messe() -> void:
 	_verifier(messe.fideles.size() >= 4, "ses fidèles aussi (%d)" % messe.fideles.size())
 	await _images(20)
 	var en_rangs: Array = messe.fideles + [messe.pretre]
-	_verifier(messe.en_messe and en_rangs.all(func(m: Node) -> bool: return is_instance_valid(m) and Coulisses.y_est(m)),
+	_verifier(messe.en_messe and en_rangs.all(func(m: Variant) -> bool: return is_instance_valid(m) and Coulisses.y_est(m)),
 		"pendant la messe : personne n'est une cible")
 	_verifier(en_rangs.all(func(m: Node) -> bool: return m.get_node_or_null("BarreVie") == null or not m.get_node("BarreVie").visible),
 		"pendant la messe : ni barre de vie")
