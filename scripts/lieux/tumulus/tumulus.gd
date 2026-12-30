@@ -257,6 +257,8 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 
 
 func _installer(quoi: String) -> void:
+	if not is_inside_tree():  # la carte se referme : l'étape est gardée, rien à montrer
+		return
 	_ouvrir_le_faite(quoi == "ouvert")
 	_montrer_les_voleurs()
 	for i in _feux_dehors.size():
