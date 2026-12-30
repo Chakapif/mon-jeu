@@ -1190,12 +1190,32 @@ func _vol() -> void:
 	var vol: Node = _heros.get_node("VolPlane")
 	vol.decoller(tremplin.reglages_propres, true, "test")
 	var tenu := 0.0
-	for i in 60 * 120:
+	var paliers := 0
+	for i in 60 * 90:
 		await physics_frame
 		tenu += PAS if vol.en_vol_de_combat() else 0.0
-		if not vol.actif() and i > 120:
+		paliers = maxi(paliers, _duel.vol.palier())
+	_verifier(tenu > 80.0 and vol.en_vol_de_combat() and vol.sans_fin, "le combat engagé, rien ne coupe le vol : %.0f s, il dure encore" % tenu)
+	_verifier(paliers >= 2 and _duel.vol.force() > 1.3, "et Vorndrak s'enrage : palier %d, coups × %.2f" % [paliers, _duel.vol.force()])
+	# Touchable : sa charge, ou le troisième coup, le fait tomber.
+	_heros.get_node("CombatJoueur").intouchable = false
+	_personnage().restaurer_tout()
+	var recus := []
+	var compter := func(_qui: String, attaque: String) -> void: recus.append(attaque)
+	_duel.coups.joueur_touche.connect(compter)
+	for i in 60 * 60:
+		await physics_frame
+		if _personnage().obtenir_pv() < _personnage().obtenir_pv_max() / 2:
+			_personnage().restaurer_tout()
+		if not vol.en_vol_de_combat():
 			break
-	_verifier(absf(tenu - _duel.vol.reglage("duree_s")) < 1.0, "un vol de combat dure %.0f s" % tenu)
+	_duel.coups.joueur_touche.disconnect(compter)
+	_verifier(not vol.en_vol_de_combat() and not recus.is_empty() and recus.size() <= int(_duel.vol.reglage("tombe_apres_coups"))
+		and (recus.back() == "charge en vol" or recus.size() == int(_duel.vol.reglage("tombe_apres_coups"))), "touché, il tombe : %s" % [recus])
+	for i in 60 * 40:
+		await physics_frame
+		if not vol.actif():
+			break
 	await _images(30)
 	var second: Node3D = _duel.vol._tremplin
 	_verifier(is_instance_valid(second), "retombé sans l'avoir tué : un tremplin s'allume au bord du lac")
