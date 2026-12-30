@@ -105,6 +105,9 @@ func _attendre_la_fin(id: String, secondes: float, faire := Callable()) -> bool:
 	while fin > 0.0:
 		if _d().etat_de(chapitre, id) != "":
 			return true
+		if _d().aide_proposee and _seul != "":  # trois morts : il prend l'aide qu'on lui propose
+			await _cliquer(root, "CoupDeMain")
+			print("        coup de main pris")
 		# Mort pendant l'étape : on y revient, et c'est à lui de relancer.
 		if _d().etape_en_cours().has("commande") and not _d()._lancee and not _d().fini and root.get_node("Joueur").personnage.est_vivant():
 			_d().y_aller()
@@ -684,6 +687,7 @@ func _faire(id: String) -> void:
 			if duel != null and is_instance_valid(duel.cethiel) and root.get_node("Joueur").personnage.est_vivant():
 				if _pilote == null or _pilote._duel != duel:
 					_pilote = load(DRAGONS).new(_heros(), duel)
+					_pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
 				_pilote.jouer(1.0 / Engine.physics_ticks_per_second)
 		_:
 			_se_battre()
