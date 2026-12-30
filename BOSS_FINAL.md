@@ -54,6 +54,8 @@ L'ordre est fixe, puisque chaque élément ouvre le suivant. Les bonus s'ajouten
 À 0 %, le Sorcier ne meurt pas : le Néant le rend immortel. Il faut encore rapporter la foudre.
 
 ### Le temps : 3 minutes par passage
+Le temps qui reste est toujours à l'écran. Quand il est fini, une phrase le dit, et chez le Ver on le voit : il nous avale, ressort du sable et nous recrache (« renvoi » dans `terre.json`).
+
 Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'est le temps qu'on a pour battre le miniboss et revenir. S'il arrive au bout :
 
 - il **détruit au hasard un des éléments posés** et **regagne 20 % de vie**, puis **remet sa barrière tout de suite** ;
@@ -246,7 +248,7 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
    - **il se cabre** : une bosse descend son dos depuis la tête. On saute quand elle passe sous nos pieds ;
    - **il fouette** : sa queue se dresse à côté de nous, son bord s'allume comme une braise et elle cingle son dos. On dashe au travers.
 
-   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite et, passé le premier cinquième du dos, parfois trois. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
+   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite, puis trois près de la tête. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Quand il penche, il s'incline tout de suite et prévient toujours 2,5 s avant de se coucher : le temps de courir d'un bord à l'autre. Pour les deux autres, il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
 
    **Des petits vers** sont toujours là, deux ou trois à la fois. Ils rampent vers nous, contournent, plongent dans la peau et ressortent plus près. Un coup suffit à les tuer. L'un d'eux se dresse, sa peau se borde de lumière, puis il mord : 5 % de vie, et une demi-seconde étourdi. On pare, ou on s'écarte. Étourdi quand il rue, on est éjecté. Ils attaquent aussi pendant les ruades, mais jamais à l'instant où il faut sauter ou dasher, ni celui qui n'a pas encore gagné le côté haut quand le Ver va se coucher ; et une morsure n'étourdit jamais jusqu'au geste suivant : une faute, une seule punition. Et ses ruades en éjectent. À la tête, pendant l'examen, ils restent sous la peau.
 
@@ -342,7 +344,9 @@ Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus 
 | 0 %, dernier duel | le Néant se déchire | + Élémentaire |
 
 ### Se tromper contre lui
-Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
+Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau. Exception : une fois l'arche allumée, tomber en y allant tue, même avec l'Esprit du vent.
+
+**Le chemin vers l'arche peut être cassé** par ses attaques de zone : au joueur de les attirer ailleurs. Un trou se passe d'un saut, ou au dash s'il est trop large. S'il ne reste aucun chemin, même en sautant et en dashant, le combat est perdu tout de suite : l'arche s'éteint, se brise, et le Sorcier explose.
 
 💡 Les autres esprits font pareil avec une sorte d'erreur chacun : l'eau quand on est touché, le feu contre notre propre ombre, la terre contre les points qui aspirent. Tant que l'esprit n'est pas acquis, l'erreur coûte 25 % de vie.
 
