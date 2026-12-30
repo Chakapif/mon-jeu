@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Le bouton de l'action du moment (scripts/bouton_special.gd), rond, au-dessus de la barre d'objets. Une action par ligne de « actions », par son id (celui que donne le lieu ou porteur.gd) : « texte » sous le bouton, « icone » dedans, « priorite » (la plus haute gagne, puis la plus proche), et au besoin sa propre « portee_m » et son « angle_deg ». Une action absente d'ici ne se montre pas. « commun » : jusqu'où et à peu près en face (degrés de part et d'autre du regard ; sous « colle_m », tout sens), la marge qui garde allumée l'action déjà montrée, la place à l'écran (px au-dessus du bas, sous la barre d'incantation) et la lueur. Choix provisoires : le game designer tranche.",
+	"_lisez_moi": "Le bouton de l'action du moment (scripts/bouton_special.gd), rond, au-dessus de la barre d'objets. Une action par ligne de « actions », par son id (celui que donne le lieu ou porteur.gd) : « texte » sous le bouton, « icone » dedans, « priorite » (la plus haute gagne, puis la plus proche), et au besoin sa propre « portee_m » et son « angle_deg ». Une action absente d'ici ne se montre pas ; « dernier_geste » attend que l'acte 4 (le_nord_s_endort.gd) la propose. « zone » : l'action d'une zone à cliquer (zone_a_cliquer.gd) dont le texte du moment commence ainsi ; son clic droit se fait, et un « texte » vide reprend le sien. « commun » : jusqu'où et à peu près en face (degrés de part et d'autre du regard ; sous « colle_m », tout sens), la marge qui garde allumée l'action déjà montrée, la place à l'écran (px au-dessus du bas, sous la barre d'incantation) et la lueur. Choix provisoires : le game designer tranche.",
 	"commun": {
 		"portee_m": 3.0,
 		"angle_deg": 65.0,
@@ -16,6 +16,27 @@
 	"actions": {
 		"prendre_lance_orage": {"texte": "Prendre la lance", "icone": "res://assets/icones/objets/lance.svg", "priorite": 10},
 		"poser_lance_orage": {"texte": "Planter la lance", "icone": "res://assets/icones/objets/lance.svg", "priorite": 10},
-		"lancer_lance_orage": {"texte": "Lancer", "icone": "res://assets/icones/objets/lance.svg", "priorite": 20}
+		"lancer_lance_orage": {"texte": "Lancer", "icone": "res://assets/icones/objets/lance.svg", "priorite": 20},
+		"prendre_couronne": {"texte": "Prendre la couronne", "icone": "res://assets/icones/objets/gemme.svg", "priorite": 10},
+		"poser_couronne": {"texte": "Poser la couronne", "icone": "res://assets/icones/objets/gemme.svg", "priorite": 10},
+		"rendre_couronne": {"zone": "rendre la couronne", "texte": "Rendre la couronne", "icone": "res://assets/icones/objets/gemme.svg", "priorite": 15},
+		"couronne_sur_tombeau": {"zone": "poser la couronne", "texte": "Poser la couronne ici", "icone": "res://assets/icones/objets/gemme.svg", "priorite": 15},
+		"offrande_tumulus": {"zone": "prendre : ", "texte": "", "icone": "res://assets/icones/objets/amulette.svg", "priorite": 10},
+		"prendre_torche": {"zone": "prendre une torche", "texte": "Prendre une torche", "icone": "res://assets/icones/talents/feu_ardent.svg", "priorite": 10},
+		"lacher_herse": {"zone": "lâcher la herse", "texte": "Lâcher la herse", "icone": "res://assets/icones/interface/cadenas.svg", "priorite": 15},
+		"relever_herse": {"zone": "relever la herse", "texte": "Relever la herse", "icone": "res://assets/icones/interface/cadenas.svg", "priorite": 12},
+		"relever_defenseur": {"zone": "le relever", "texte": "Le relever", "icone": "res://assets/icones/talents/soin.svg", "priorite": 14},
+		"renverser_echelle": {"zone": "renverser l'échelle", "texte": "Renverser l'échelle", "icone": "res://assets/icones/capacites/coup_puissant.svg", "priorite": 15},
+		"rallumer_feu": {"zone": "rallumer le feu", "texte": "Rallumer le feu", "icone": "res://assets/icones/talents/grand_brasier.svg", "priorite": 13},
+		"pierre_sur_belier": {"zone": "pousser une pierre", "texte": "Pousser une pierre", "icone": "res://assets/icones/objets/pierre.svg", "priorite": 14},
+		"verser_huile": {"zone": "verser l'huile", "texte": "Verser l'huile", "icone": "res://assets/icones/objets/fiole.svg", "priorite": 14},
+		"remettre_etai": {"zone": "remettre un étai", "texte": "Remettre un étai", "icone": "res://assets/icones/objets/bois.svg", "priorite": 15},
+		"arracher_trappe": {"zone": "arracher la trappe", "texte": "Arracher la trappe", "icone": "res://assets/icones/objets/pioche.svg", "priorite": 14},
+		"abattre_mur": {"zone": "abattre le mur", "texte": "Abattre le mur", "icone": "res://assets/icones/objets/marteau.svg", "priorite": 14},
+		"allumer_phare": {"zone": "allumer le feu", "texte": "Allumer le feu", "icone": "res://assets/icones/talents/grand_brasier.svg", "priorite": 14},
+		"lire_registre": {"zone": "lire le registre", "texte": "Lire le registre", "icone": "res://assets/icones/objets/grimoire.svg", "priorite": 12},
+		"dernier_geste": {"texte": "Le dernier geste", "icone": "res://assets/icones/objets/dague.svg", "priorite": 30},
+		"parler_quete": {"texte": "", "icone": "res://assets/icones/interface/journal.svg", "priorite": 8},
+		"fermer_porte": {"zone": "fermer la porte", "texte": "Fermer la porte", "icone": "res://assets/icones/interface/cadenas.svg", "priorite": 5}
 	}
 }
