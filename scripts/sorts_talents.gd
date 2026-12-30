@@ -35,6 +35,8 @@ const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const TalentsArc := preload("res://scripts/talents_arc.gd")
+const TalentsCommuns := preload("res://scripts/talents_communs.gd")
+const TalentsEpee := preload("res://scripts/talents_epee.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
@@ -74,6 +76,9 @@ var frappes: Node
 var ultimes: Node
 ## Ce que la branche de l'arc change aux flèches (talents_arc.gd).
 var arc: Node
+## La même chose pour les coups d'épée, puis pour tous les héros.
+var epee: Node
+var communs: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -116,6 +121,12 @@ func _ready() -> void:
 	arc = TalentsArc.new()
 	arc.name = "Arc"
 	add_child(arc)
+	epee = TalentsEpee.new()
+	epee.name = "Epee"
+	add_child(epee)
+	communs = TalentsCommuns.new()
+	communs.name = "Communs"
+	add_child(communs)
 	var talents: RefCounted = _donnees.talents
 	talents.en_combat = _en_plein_combat
 	get_node("/root/Debug").noter("talents", "%d points sur %d : %s" % [talents.points_mis(), talents.points_gagnes(), ", ".join(
@@ -233,6 +244,7 @@ func capacite_de_charge() -> Dictionary:
 func finir_la_charge() -> void:
 	if not en_charge():
 		return
+	epee.lacher_l_emporte(_course.direction)
 	_course.finir()
 	_choc_dans = CHOC_MAX_S
 	_noter("charge : %d touché%s" % [_touches.size(), "s" if _touches.size() > 1 else ""])
@@ -271,6 +283,8 @@ func _avancer_la_charge(delta: float) -> void:
 	if _au_bord(_course.direction, _combat._dash_vitesse.length() * delta) \
 			or not _course.avancer(delta, ennemis_atteignables(), _heurter):
 		finir_la_charge()
+	else:
+		epee.tenir_l_emporte(_course.direction)
 
 
 # Un vide juste après le [param pas] de cette image : il s'arrête avant, pas dessus.
@@ -289,7 +303,7 @@ func _heurter(ennemi: Node3D, sens: Vector3) -> void:
 	_combat.coup_porte.emit(ennemi, donnes)
 	heurte.emit(ennemi.global_position, sens)
 	var controles := Controles.de(ennemi)
-	if controles == null or not ennemi.est_vivant():
+	if controles == null or not ennemi.est_vivant() or epee.emporter(ennemi):
 		return
 	if not controles.choc.is_connected(_sur_choc):
 		controles.choc.connect(_sur_choc.bind(controles).unbind(1))

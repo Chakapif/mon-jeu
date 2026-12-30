@@ -180,6 +180,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
 	_annoncer_l_attaque()
+	if masque == MASQUE_ENNEMI and touche.is_in_group("joueur"):
+		_laisser_renvoyer(touche)
 	var donnes := Explosion.blesser(touche, Explosion.force_contre(touche, degats, contre), critiquable, cause)
 	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
@@ -248,6 +250,18 @@ func _reprendre(touche: Node3D) -> void:
 		critiquable, cause)
 	coup_porte.emit(touche, donnes)
 	journaliser(get_tree(), sort, touche, [[touche, donnes, 0.0]])
+
+
+# « Renvoi » (talents_epee.gd) : le bouclier levé retourne la flèche à celui qui l'a tirée.
+func _laisser_renvoyer(heros: Node) -> void:
+	var combat := heros.get_node_or_null("CombatJoueur")
+	if combat == null or combat.sorts_talents == null:
+		return
+	var celui_ci: Node3D = null
+	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi is CollisionObject3D and ennemi.get_rid() == tireur:
+			celui_ci = ennemi
+	combat.sorts_talents.epee.renvoyer(self, celui_ci)
 
 
 func _annoncer_l_attaque() -> void:

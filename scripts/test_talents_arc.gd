@@ -196,6 +196,7 @@ func _clouante() -> void:
 	await _armer("arc")
 	_permettre(["clouante"])
 	var e := _poser(LOIN)
+	e.vitesse = 3.0
 	await _viser(e)
 	await _tirer("coup_puissant", 0.9)
 	var controles := ControlesEnnemi.de(e)

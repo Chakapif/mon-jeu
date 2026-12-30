@@ -137,3 +137,22 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `talents/carquois_vivant.svg` | [quiver](https://game-icons.net/1x1/delapouite/quiver.html) | Delapouite |
 | `talents/sang_froid.svg` | [meditation](https://game-icons.net/1x1/lorc/meditation.html) | Lorc |
 | `talents/prodigue.svg` | [embrassed-energy](https://game-icons.net/1x1/lorc/embrassed-energy.html) | Lorc |
+| `talents/fauchage.svg` | [sword-slice](https://game-icons.net/1x1/lorc/sword-slice.html) | Lorc |
+| `talents/estoc.svg` | [thrust](https://game-icons.net/1x1/felbrigg/thrust.html) | Felbrigg |
+| `talents/brise_garde.svg` | [cracked-shield](https://game-icons.net/1x1/lorc/cracked-shield.html) | Lorc |
+| `talents/belier.svg` | [ram](https://game-icons.net/1x1/lorc/ram.html) | Lorc |
+| `talents/aspirant.svg` | [vortex](https://game-icons.net/1x1/lorc/vortex.html) | Lorc |
+| `talents/tornade.svg` | [tornado](https://game-icons.net/1x1/lorc/tornado.html) | Lorc |
+| `talents/seisme.svg` | [quake-stomp](https://game-icons.net/1x1/lorc/quake-stomp.html) | Lorc |
+| `talents/bourreau.svg` | [guillotine](https://game-icons.net/1x1/lorc/guillotine.html) | Lorc |
+| `talents/renvoi.svg` | [shield-reflect](https://game-icons.net/1x1/lorc/shield-reflect.html) | Lorc |
+| `talents/soif_de_sang.svg` | [bloody-sword](https://game-icons.net/1x1/lorc/bloody-sword.html) | Lorc |
+| `talents/inebranlable.svg` | [stone-tower](https://game-icons.net/1x1/lorc/stone-tower.html) | Lorc |
+| `talents/colosse.svg` | [boot-stomp](https://game-icons.net/1x1/lorc/boot-stomp.html) | Lorc |
+| `talents/onde_de_choc.svg` | [sunbeams](https://game-icons.net/1x1/lorc/sunbeams.html) | Lorc |
+| `talents/soin_en_marche.svg` | [walking-boot](https://game-icons.net/1x1/lorc/walking-boot.html) | Lorc |
+| `talents/grand_soin.svg` | [heart-plus](https://game-icons.net/1x1/zeromancer/heart-plus.html) | Zeromancer (CC0) |
+| `talents/poignard_fidele.svg` | [return-arrow](https://game-icons.net/1x1/lorc/return-arrow.html) | Lorc |
+| `talents/trois_poignards.svg` | [thrown-daggers](https://game-icons.net/1x1/lorc/thrown-daggers.html) | Lorc |
+| `talents/elan.svg` | [sprint](https://game-icons.net/1x1/lorc/sprint.html) | Lorc |
+| `talents/garde_vive.svg` | [shield-echoes](https://game-icons.net/1x1/lorc/shield-echoes.html) | Lorc |

@@ -778,7 +778,7 @@
 		"id": "geant_chevalier",
 		"son": "geant",
 		"nom": "Géant",
-		"explication": "Pendant {duree} s, tu frappes moitié plus fort et tu prends deux fois moins de dégâts. Trop lourd pour le dash et la charge.",
+		"explication": "Pendant {duree} s, tu frappes moitié plus fort et tu prends deux fois moins de dégâts.",
 		"icone": "res://assets/icones/talents/geant.svg",
 		"type": "physique",
 		"systeme": "arbre_talents",

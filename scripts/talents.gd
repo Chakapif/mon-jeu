@@ -59,6 +59,7 @@ var _places := {}     # sort rendu -> la case où il était, pour l'y remettre
 var _anciens := {}    # les arbres d'une autre version, gardés tels quels
 var _effets := {}     # nom -> Vector2(multiplie, ajoute)
 var _permis: Array = []  # les « permet » des talents pris
+var _remplace := {}   # « capacité.champ » -> la valeur que donne un talent pris
 var _charge := false  # chargement en cours : tout s'accorde à la fin
 
 
@@ -414,12 +415,15 @@ func permet(quoi: String) -> bool:
 ## [param nom] : celui sous lequel les talents la désignent. Le tir automatique n'est pas
 ## un sort : ce qui vaut pour tous les sorts ne le touche pas.
 func capacite(fiche: Dictionary, nom := "") -> Dictionary:
-	if fiche.is_empty() or _effets.is_empty() and du_moment.is_empty():
+	if fiche.is_empty() or _effets.is_empty() and du_moment.is_empty() and _remplace.is_empty():
 		return fiche
 	var est_un_sort := nom == ""
 	if est_un_sort:
 		nom = fiche["id"]
 	var amelioree := fiche.duplicate()
+	for cle: String in _remplace:
+		if cle.get_slice(".", 0) == nom:
+			amelioree[cle.get_slice(".", 1)] = _remplace[cle]
 	for champ: String in fiche:
 		if typeof(fiche[champ]) not in [TYPE_INT, TYPE_FLOAT]:
 			continue
@@ -536,6 +540,7 @@ func _compter(effet: Dictionary, part := 1.0) -> void:
 func _accorder(barre: Array = []) -> void:
 	_effets = {}
 	_permis = []
+	_remplace = {}
 	if not actif():
 		_personnage.definir_parts_max(1.0, 1.0)
 		perdus = []
@@ -554,6 +559,7 @@ func _accorder(barre: Array = []) -> void:
 			_permis.append(donnees["permet"])
 		for effet: Dictionary in donnees.get("effets", []):
 			_compter(effet)
+		_remplace.merge(donnees.get("remplace", {}), true)
 	_personnage.definir_parts_max(valeur("vie_max", 1.0), valeur("mana_max", 1.0))
 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
 	if points_restants() == 0:

@@ -12,8 +12,8 @@
 		"baton": ["boule_de_feu", "dash", "blocage", "foudre", "pluie_meteores_mage", "teleportation_mage", "bouclier_mage", "soin", "coup_puissant", "lancer_poignards"]
 	},
 	"talents": {
-		"arc": ["fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "prodigue", "charge", "fonceur", "lancer_poignards", "teleportation", "pas_de_cote", "bouclier_magique", "foudre", "pluie_meteores"],
-		"epee": ["coup_brutal", "tourbillon", "charge", "fonceur", "geant", "soin", "prodigue", "lancer_poignards", "bouclier_magique", "teleportation", "pas_de_cote", "foudre"],
-		"baton": ["foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "econome", "lancer_poignards", "charge", "fonceur"]
+		"arc": ["fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "trois_poignards", "teleportation", "pas_de_cote"],
+		"epee": ["coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
+		"baton": ["foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "trois_poignards", "charge", "belier", "roulade", "souplesse"]
 	}
 }

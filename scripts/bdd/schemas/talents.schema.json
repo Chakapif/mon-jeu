@@ -115,6 +115,9 @@
      "icone": {
       "type": "string"
      },
+     "remplace": {
+      "type": "object"
+     },
      "choix": {
       "type": "string"
      },
@@ -142,8 +145,24 @@
        "sang_froid",
        "tempete",
        "barrage",
+       "fauchage",
+       "estoc",
+       "brise_garde",
        "charge_enchainee",
-       "retour"
+       "belier",
+       "aspirant",
+       "tornade",
+       "seisme",
+       "bourreau",
+       "renvoi",
+       "soif_de_sang",
+       "inebranlable",
+       "colosse",
+       "onde_de_choc",
+       "retour",
+       "poignard_fidele",
+       "elan",
+       "garde_vive"
       ]
      },
      "effets": {

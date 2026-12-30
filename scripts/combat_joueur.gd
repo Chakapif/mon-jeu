@@ -430,6 +430,11 @@ func protege() -> bool:
 	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege()
 
 
+## Vrai quand rien ne le repousse ni ne l'étourdit (« Inébranlable », talents_epee.gd).
+func inebranlable() -> bool:
+	return sorts_talents != null and sorts_talents.epee.inebranlable()
+
+
 ## Vrai pendant le dash.
 func en_dash() -> bool:
 	return _dash_restant > 0.0
@@ -458,6 +463,8 @@ func bloque_le_coup() -> bool:
 	if sons != null:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
+	if sorts_talents != null and bouclier_leve():
+		sorts_talents.communs.a_pare()
 	return true
 
 
@@ -938,6 +945,9 @@ func _appliquer_effet() -> void:
 func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
+	var epee: Node = sorts_talents.epee if sorts_talents != null else null
+	if epee != null:
+		degats = epee.force(_en_cours.get("id", ""), cible, degats)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	if _en_cours.get("acheve", false):  # mise_a_mort.gd : il n'y survit pas
 		degats = maxi(degats, cible.personnage.obtenir_pv())
@@ -948,6 +958,8 @@ func _frapper(cible: Node3D) -> void:
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
+	if epee != null:
+		epee.apres(_en_cours.get("id", ""), cible, degats)
 
 
 # [param ecart] : de combien ce tir s'écarte de la visée (radians), pour un éventail.
@@ -1002,6 +1014,7 @@ func _tirer(ecart := 0.0) -> void:
 			sorts_talents.frappes.suivre(projectile)
 	if sorts_talents != null:
 		sorts_talents.arc.armer(projectile, _en_cours)
+		sorts_talents.communs.armer(projectile, _en_cours)
 	projectile.add_to_group("projectiles_joueur")
 	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
 		pouvoirs.dorer(projectile)

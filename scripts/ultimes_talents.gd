@@ -27,8 +27,6 @@ const GEANT := "geant"
 const FLECHES := "pluie_fleches"
 const METEORES := "pluie_meteores"
 const NOMS := {GEANT: "géant", FLECHES: "pluie de flèches", METEORES: "pluie de météores"}
-## Trop lourd pour eux.
-const REFUS_DU_GEANT := ["dash", "charge"]
 ## Ce qui reste permis sous la pluie de flèches : se protéger.
 const PERMIS_SOUS_LES_FLECHES := ["blocage", "dash"]
 ## Moins d'ennemis que cela dans le cône : des flèches perdues complètent la salve.
@@ -68,8 +66,6 @@ func _poser_les_signes() -> void:
 ## Pourquoi [param capacite] ne part pas pendant un coup ultime ("" : elle part).
 func retient(capacite: Dictionary) -> String:
 	var effet: String = capacite.get("effet", "")
-	if en_cours() == GEANT and effet in REFUS_DU_GEANT:
-		return "Trop lourd"
 	if en_cours() == FLECHES and not effet in PERMIS_SOUS_LES_FLECHES:
 		return "Pluie de flèches en cours"
 	return ""
