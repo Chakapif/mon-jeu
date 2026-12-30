@@ -3,8 +3,10 @@ extends Node
 ## soldat_du_futur.gd — Un fusil, des grenades, la vue à la première personne
 ## =============================================================================
 ## Une façon de jouer (facons_de_jouer.gd), système « soldat_du_futur », carte d'essai.
-## Réglages : data/soldat_du_futur.json. Le fusil n'est pas un objet : c'est un état du
-## moment, rien n'en est sauvegardé.
+## Réglages : data/soldat_du_futur.json. Le fusil est un objet (FUSIL, objets.json), à la place
+## de l'arme : le prendre (/facon soldat) le donne s'il ne l'a pas et l'équipe, l'arme d'avant au
+## sac ; une autre arme équipée le range au sac ; l'équiper depuis le sac fait revenir le Soldat.
+## Rendu, le fusil retourne au sac et l'arme d'avant revient. La partie le garde, comme tout objet.
 ##
 ## Ici, ce qui décide ; l'arme à l'écran est dans fusil_vue.gd, le viseur et la barre dans
 ## interface_soldat.gd, qui suivent les signaux. La caméra est à lui : celle du jeu reste
@@ -18,7 +20,7 @@ extends Node
 ## grenade (tenir : voir l'arc), 1 la roulade, C s'accroupir, Maj courir, F parler et
 ## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd),
 ## P le profil (C, sa touche d'habitude, sert à s'accroupir). Une fenêtre ouverte rend le
-## pointeur ; équiper une autre arme repose le fusil.
+## pointeur ; équiper une autre arme range le fusil au sac.
 
 signal leve
 signal baisse
@@ -36,6 +38,8 @@ const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
 const ROULADE := "roulade_soldat"
 const SORT_FUSIL := "tir_fusil"
 const SORT_GRENADE := "grenade_soldat"
+## L'objet fusil : une surprise, ni marchand ni butin (étiquette « a_part », catalogue.gd).
+const FUSIL := "fusil_du_futur"
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -68,7 +72,7 @@ const CORPS := 1 << 17
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 var voulu := false     ## la façon est prise
 var en_main := false   ## le fusil est levé en ce moment
-var repose := false    ## T : il l'a reposé, ou une autre arme est équipée
+var repose := false    ## T : il l'a reposé
 var balles := 0
 var grenades := 0
 var recharge := 0.0    ## secondes avant la fin de la recharge
@@ -116,7 +120,11 @@ var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
 var _malus_la := false      # pour écrire au journal son arrivée et son départ
-var _arme_a_lui := ""        # l'arme du héros quand il a pris le fusil : une autre le repose
+var _arme_vue := ""          # l'arme équipée à la dernière vérification
+var _arme_d_avant := ""      # celle qu'il tenait avant le fusil : elle revient quand il est rendu
+var _range_par := ""         # ce qui a rangé le fusil au sac
+var _s_equipe := false       # c'est lui qui change l'équipement : rien à suivre
+var _reprise_demandee := false
 var _liste_vue := false      # la liste « À tester » était ouverte à l'image d'avant
 var _liste_prise := false    # ouverte fusil en main : le pointeur est à elle
 var _baisse_par := ""        # la dernière raison de le baisser, pour dire ce qui le relève
@@ -165,10 +173,16 @@ func _ready() -> void:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
 	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre)
 	_activer(false)
+	_equipement().change.connect(_sur_l_equipement)
+	_arme_vue = _equipement().a_lui("arme")
+	if fusil_equipe():  # une partie, une carte : le fusil était équipé, le Soldat revient
+		_demander_la_reprise("fusil équipé à l'arrivée")
 
 
 func _exit_tree() -> void:
-	rendre()
+	_rendre(false)  # la carte se ferme : l'équipement reste tel quel, pour la suivante
+	if _equipement().change.is_connected(_sur_l_equipement):
+		_equipement().change.disconnect(_sur_l_equipement)
 
 
 func _notification(quoi: int) -> void:
@@ -203,18 +217,28 @@ func prendre() -> String:
 	_avant_replique = 3.0
 	_chargeur = {}
 	_malus_annonce = false
-	var equipement: Equipement = get_node("/root/Joueur").personnage.equipement
-	_arme_a_lui = equipement.a_lui("arme")
-	if not equipement.change.is_connected(_sur_l_equipement):
-		equipement.change.connect(_sur_l_equipement)
+	_reprise_demandee = false
+	var refus := _mettre_le_fusil()
+	if refus != "":
+		voulu = false
+		return refus
+	_range_par = ""
 	_baisse_par = "pris"
 	_activer(true)
 	_suivre_la_situation()
 	return ""
 
 
-## Le héros d'avant revient tel quel. Peut être appelée deux fois.
+## Le héros d'avant revient tel quel : le fusil au sac, son arme en main. Peut être appelée
+## deux fois. Une partie chargée garde l'équipement qu'elle dit.
 func rendre() -> void:
+	_rendre(_facons == null or _facons.pourquoi_rendue != "partie chargée")
+	if fusil_equipe():
+		_demander_la_reprise("partie chargée, le fusil équipé")
+
+
+func _rendre(ranger: bool) -> void:
+	var etait_pris := voulu
 	voulu = false
 	_encore_fragile = 0.0
 	if avion != null:
@@ -224,29 +248,103 @@ func rendre() -> void:
 		_combat.facon = null
 	_activer(false)
 	_suivre_le_malus()  # rendu, plus rien ne tourne : il part tout de suite
-	var joueur := get_node_or_null("/root/Joueur")
-	if joueur != null and joueur.personnage.equipement.change.is_connected(_sur_l_equipement):
-		joueur.personnage.equipement.change.disconnect(_sur_l_equipement)
+	if ranger and etait_pris:
+		_ranger_le_fusil()
 
 
-# Une autre arme équipée (le sac, un coffre) : le fusil est reposé, comme avec T.
+func _equipement() -> Equipement:
+	return get_node("/root/Joueur").personnage.equipement
+
+
+## Le fusil est à la place de l'arme, à lui (pas prêté).
+func fusil_equipe() -> bool:
+	return _equipement().a_lui("arme") == FUSIL
+
+
+func _nom_de(cle: String) -> String:
+	return str(Catalogue.obtenir_objet(cle).get("nom", cle)) if cle != "" else "les mains vides"
+
+
+# Prendre le Soldat : le fusil dans le sac s'il n'y est pas, puis à la place de l'arme. Sac plein :
+# rien ne change, un message le dit. "" : il est équipé.
+func _mettre_le_fusil() -> String:
+	if fusil_equipe():
+		return ""
+	var donnees := get_node("/root/Joueur")
+	var sac: Inventaire = donnees.inventaire
+	if not sac.possede(FUSIL, 1):
+		if sac.place_pour(FUSIL) <= 0:
+			_noter("fusil : sac plein, rien n'est donné ni perdu")
+			return "Sac plein : fais une place pour le fusil"
+		sac.ajouter(FUSIL, 1)
+		_noter("fusil donné, dans le sac")
+	_arme_d_avant = _equipement().a_lui("arme")
+	_s_equipe = true
+	var fait: bool = donnees.equiper("arme", FUSIL)
+	_s_equipe = false
+	_arme_vue = _equipement().a_lui("arme")
+	if not fait:
+		_noter("fusil : il ne s'équipe pas ici")
+		return "Le fusil ne s'équipe pas ici"
+	_noter("fusil équipé, à la place de : %s (au sac)" % _nom_de(_arme_d_avant))
+	return ""
+
+
+# Rendu : le fusil au sac, et l'arme d'avant revient si elle y est encore.
+func _ranger_le_fusil() -> void:
+	if not fusil_equipe():
+		return
+	var donnees := get_node("/root/Joueur")
+	_s_equipe = true
+	if _arme_d_avant != "" and donnees.inventaire.possede(_arme_d_avant, 1):
+		donnees.equiper("arme", _arme_d_avant)
+	else:
+		donnees.desequiper("arme")
+	_s_equipe = false
+	_arme_vue = _equipement().a_lui("arme")
+	_noter("fusil rangé au sac, le Soldat rendu ; en main : %s" % _nom_de(_arme_vue))
+
+
+func _demander_la_reprise(raison: String) -> void:
+	if _reprise_demandee or _facons == null:
+		return
+	_reprise_demandee = true
+	_noter("le Soldat revient : " + raison)
+	_reprendre.call_deferred()
+
+
+func _reprendre() -> void:
+	_reprise_demandee = false
+	if is_inside_tree() and fusil_equipe() and not voulu and _combat.est_vivant():
+		_facons.prendre(ID)
+
+
+# Le sac, un coffre : une autre arme range le fusil au sac ; le fusil équipé le fait revenir.
 func _sur_l_equipement() -> void:
-	var arme: String = get_node("/root/Joueur").personnage.equipement.a_lui("arme")
-	if arme == _arme_a_lui:
+	if _s_equipe:
 		return
-	_arme_a_lui = arme
-	if arme == "" or not voulu or repose:
+	var arme := _equipement().a_lui("arme")
+	if arme == _arme_vue:
 		return
-	repose = true
-	_baisser("reposé : %s équipée" % str(Catalogue.obtenir_objet(arme).get("nom", arme)))
-	_son("soldat_fusil_baisse")
-	_dire("T : reprendre le fusil")
+	var avant := _arme_vue
+	_arme_vue = arme
+	if arme == FUSIL:
+		_arme_d_avant = avant  # au sac à sa place : elle reviendra quand il sera rendu
+		if voulu:
+			_noter("fusil repris : équipé depuis le sac")
+		else:
+			_demander_la_reprise("fusil équipé depuis le sac")
+	elif avant == FUSIL and voulu:
+		_range_par = "%s équipée" % _nom_de(arme) if arme != "" else "retiré"
+		_noter("fusil rangé au sac : " + _range_par)
 
 
 ## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
 func _empeche() -> String:
 	if avion.en_vol:
 		return ""
+	if not fusil_equipe():
+		return "rangé : " + _range_par
 	if repose:
 		return "reposé"
 	if _combat.longue_vue_en_main or VolMJ.en_vol(_joueur):
@@ -317,7 +415,7 @@ func _baisser(raison: String) -> void:
 	corps_vise.oublier()
 	_ecrire_le_chargeur()
 	# Reposer le fusil juste avant un coup ne l'évite pas : il reste fragile un moment.
-	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison.begins_with("reposé") else 0.0
+	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison.begins_with("reposé") or raison.begins_with("rangé") else 0.0
 	_baisse_par = raison
 	if _encore_fragile == 0.0 and _combat.facon == self:
 		_combat.facon = null
@@ -525,6 +623,10 @@ func _physics_process(delta: float) -> void:
 		if _encore_fragile <= 0.0 and not en_main and _combat.facon == self:
 			_combat.facon = null
 	_suivre_le_malus()
+	# Rangé au sac, ses 1,5 s passées : le Soldat est rendu. Le fusil équipé le fera revenir.
+	if voulu and not fusil_equipe() and _encore_fragile <= 0.0 and not avion.en_vol:
+		_facons.rendre("fusil rangé au sac")
+		return
 	if not en_main or avion.en_vol:
 		return
 	_avant_corps -= delta
@@ -932,8 +1034,11 @@ func _shortcut_input(evenement: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Repose le fusil, ou le reprend.
+## Repose le fusil, ou le reprend. Rangé au sac, c'est de là qu'il revient.
 func basculer() -> void:
+	if not fusil_equipe():
+		_dire("Le fusil est dans le sac : équipe-le pour le reprendre")
+		return
 	repose = not repose
 	_suivre_la_situation()
 	if repose:

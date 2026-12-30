@@ -1092,5 +1092,21 @@
   "zone": "ligne",
   "zone_m": 0.8,
   "recul_coup": 1.0
+ },
+ {
+  "id": "fusil_du_futur",
+  "nom": "Fusil du futur",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 0,
+  "poids": 0.0,
+  "rarete": "commun",
+  "degats": 8,
+  "armure": 0,
+  "description": "",
+  "tags": ["a_part"],
+  "icone": "res://assets/icones/capacites/fusil_soldat.svg",
+  "modele": "",
+  "systeme": "soldat_du_futur"
  }
 ]
