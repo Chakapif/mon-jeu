@@ -254,7 +254,7 @@ func _faire_sortir() -> void:
 
 func _sur_sauve() -> void:
 	var personnage: Personnage = get_node("/root/Joueur").personnage
-	personnage.gagner_experience(roundi(personnage.experience_requise() * float(reglages["captifs"]["experience"])))
+	personnage.ajouter_experience(roundi(personnage.obtenir_experience_requise() * float(reglages["captifs"]["experience"])))
 	_retenir("sauves", 1)
 	_noter("un captif est sauvé, %d encore dessous" % dessous)
 
