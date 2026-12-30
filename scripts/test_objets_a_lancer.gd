@@ -622,8 +622,7 @@ func _boss() -> void:
 	await _vider()
 	var boss := _poser(Vector3(0.0, 0.0, 12.0), true, "dragon_boss", "res://scenes/boss.tscn")
 	await _images(5)
-	# La bombe de choc en dernier : elle fait un peu de mal, donc elle fâche Cethiel, qui bouge ensuite.
-	for cle in ["fiole_givre", "bombe_fumigene", "aimant", "bombe_choc"]:
+	for cle in ["fiole_givre", "bombe_fumigene", "aimant"]:
 		var vie: int = boss.personnage.obtenir_pv()
 		var ici := boss.global_position
 		_donnees.attente_objet = 0.0
@@ -631,11 +630,11 @@ func _boss() -> void:
 			boss.global_position + Vector3(1.0, 0.3, 0.0), _joueur.global_position)
 		await _images(20)
 		var ecart := _a_plat(ici, boss.global_position)
-		if cle == "bombe_choc":
-			_verifier(pris.size() == 1 and boss.personnage.obtenir_pv() < vie and not boss.est_neutre(), "%s : un peu de mal, Cethiel se fâche" % cle)
-			_verifier(ecart < 0.5 and not EffetObjet.ControlesEnnemi.de(boss).tient(), "%s : sans la pousser ni l'arrêter (%.2f m)" % [cle, ecart])
-		else:
-			_verifier(pris.is_empty() and ecart < 0.5 and boss.personnage.obtenir_pv() == vie, "%s : Cethiel résiste (%d touché, %.2f m)" % [cle, pris.size(), ecart])
+		_verifier(pris.is_empty() and ecart < 0.5 and boss.personnage.obtenir_pv() == vie, "%s : Cethiel résiste (%d touché, %.2f m)" % [cle, pris.size(), ecart])
+	await _bombe_de_choc_sur_un_boss()
+	await _vider()
+	boss = _poser(Vector3(0.0, 0.0, 12.0), true, "dragon_boss", "res://scenes/boss.tscn")
+	await _images(5)
 	var pv: int = boss.personnage.obtenir_pv()
 	await _lancer_sur("bombe_feu", boss)
 	_verifier(boss.personnage.obtenir_pv() < pv, "la bombe de feu la blesse")
@@ -645,6 +644,30 @@ func _boss() -> void:
 	for cle in OBJETS:
 		await _lancer_sur(cle, mannequin)
 	_verifier(_a_plat(mannequin.global_position, SOL + Vector3(0, 0, 6)) < 0.1, "le mannequin ne bouge pas")
+
+
+# La bombe de choc lui fait un peu de mal : elle se fâche et s'avance. Le même coup, sans
+# bombe, doit la mener au même endroit : le souffle ne la pousse pas et ne l'arrête pas.
+func _bombe_de_choc_sur_un_boss() -> void:
+	var arrivees: Array[Vector3] = []
+	var pertes: Array[int] = []
+	for bombe in [true, false]:
+		await _vider()
+		seed(7)
+		var boss := _poser(Vector3(0.0, 0.0, 12.0), true, "dragon_boss", "res://scenes/boss.tscn")
+		await _images(5)
+		var vie: int = boss.personnage.obtenir_pv()
+		if bombe:
+			var pris := EffetObjet.appliquer(_scene, Catalogue.obtenir_objet("bombe_choc")["lancer"], 0,
+				boss.global_position + Vector3(1.0, 0.3, 0.0), _joueur.global_position)
+			_verifier(pris.size() == 1 and boss.personnage.obtenir_pv() < vie, "bombe_choc : un peu de mal à Cethiel")
+		else:
+			boss.subir_degats(pertes[0])
+		pertes.append(vie - boss.personnage.obtenir_pv())
+		await _images(40)
+		arrivees.append(boss.global_position)
+	var ecart := arrivees[0].distance_to(arrivees[1])
+	_verifier(ecart < 0.05, "elle s'avance comme après un coup de %d points, sans être poussée (%.2f m d'écart)" % [pertes[0], ecart])
 
 
 ## Les effets simples, ceux d'une carte sans « beaux_sorts ». Les autres ont leur test :
