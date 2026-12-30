@@ -28,6 +28,9 @@ const Voute := preload("res://scripts/lieux/tumulus/voute.gd")
 const GARDES := &"gardes_du_tumulus"
 const ASSISE := "trone/Sit_Chair_Idle"
 const DETOUR_S := 0.55
+const ENFERME_M := 1.5     # moins de place que cela de tous les côtés : il saute par-dessus
+const SAUT_HAUT_M := 1.1   # un tombeau, sa dalle comprise, fait 0,98 m
+const Calques := preload("res://scripts/calques.gd")
 
 enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RENTRE, RECULE, APPELLE, EBRANLE }
 
@@ -69,6 +72,7 @@ var _bloque := 0.0
 var _detour := 0.0
 var _cote := 1.0
 var _sens_du_detour := Vector3.BACK
+var _masque := -1        # ce qui l'arrête d'ordinaire, le temps d'un saut ; -1 : il ne saute pas
 var _libre := 0.0        # secondes de marche sans obstacle
 var _detours := 0        # de suite : chacun dure plus longtemps que le précédent
 
@@ -203,6 +207,9 @@ func tenir(delta: float) -> bool:
 			elif _reste <= 0.0:
 				_se_coiffer()
 		Temps.RECULE:
+			if _masque >= 0:
+				_sauter(delta)
+				return true
 			_roi.velocity.x = _sens.x * float(regles["recul_vitesse"])
 			_roi.velocity.z = _sens.z * float(regles["recul_vitesse"])
 			if _reste <= 0.0:
@@ -408,7 +415,57 @@ func _reculer() -> void:
 			break
 	_roi._regarder(-loin_de_lui)
 	_passer(Temps.RECULE, regles["recul_s"])
+	if mieux < ENFERME_M:
+		_prendre_son_elan()
 	_geste("roi/Dodge_Backward", regles["recul_s"])
+
+
+# Enfermé entre un tombeau, le mur et le héros, aucun pas ne le sort de là : d'un bond, il
+# passe par-dessus, jusqu'à la première place vide vers le milieu de la salle.
+func _prendre_son_elan() -> void:
+	if _masque >= 0:
+		return
+	var milieu: Vector3 = _lieu.global_position - _roi.global_position
+	milieu.y = 0.0
+	milieu = milieu.normalized() if milieu.length() > 0.5 else Vector3.BACK
+	for loin: float in [3.0, 4.0, 5.0]:
+		for angle: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+			var saut := milieu.rotated(Vector3.UP, angle) * loin
+			if _est_libre(_roi.global_position + saut):
+				_sens = saut / float(regles["recul_s"])
+				_masque = _roi.collision_mask
+				_roi.collision_mask = 0
+				_noter("saute par-dessus")
+				return
+
+
+func _est_libre(ici: Vector3) -> bool:
+	if _lieu.global_position.distance_to(ici) > float(_lieu.fiche["butte"]["salle_m"]) - 1.4:
+		return false
+	var place := PhysicsShapeQueryParameters3D.new()
+	place.shape = _roi.collision.shape
+	place.transform = Transform3D(Basis.IDENTITY, ici + _roi.collision.position + Vector3.UP * 0.15)
+	place.collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
+	place.exclude = [_roi.get_rid()]
+	return _roi.get_world_3d().direct_space_state.intersect_shape(place, 1).is_empty()
+
+
+# Rien ne l'arrête en l'air, et le sol de la salle est plat : sa hauteur ne change pas.
+func _sauter(delta: float) -> void:
+	_roi.global_position += _sens * minf(delta, _reste + delta)
+	_roi.modele_racine.position.y = sin(PI * clampf(_reste / float(regles["recul_s"]), 0.0, 1.0)) * SAUT_HAUT_M
+	if _reste <= 0.0:
+		_retomber()
+		_roi.lecteur.speed_scale = 1.0
+		_passer(Temps.CHERCHE)
+
+
+func _retomber() -> void:
+	if _masque < 0:
+		return
+	_roi.collision_mask = _masque
+	_masque = -1
+	_roi.modele_racine.position.y = 0.0
 
 
 # Mètres avant le premier obstacle, dans cette direction.
@@ -673,6 +730,7 @@ func _geste(clip: String, duree := 0.0, allure := 1.0) -> void:
 
 
 func _annuler() -> void:
+	_retomber()
 	coup = ""
 	voute.annuler()
 	_eteindre_l_annonce()
