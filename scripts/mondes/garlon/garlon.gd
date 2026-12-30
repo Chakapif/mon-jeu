@@ -93,7 +93,7 @@ func installer(monde: Node3D) -> void:
 	add_child(corps)
 	var fiche: Dictionary = reglages["garlon"]
 	cible = Cible.new({"nom": fiche["nom"], "niveau": get_node("/root/Joueur").personnage.obtenir_niveau(), "famille": "garlon",
-		"points_de_vie": ExamenDegats.vie_pour(self, float(fiche["vie_s"])), "rayon_corps": reglages["monte"]["rayon_m"]})
+		"points_de_vie": _vie(float(fiche["vie_s"])), "rayon_corps": reglages["monte"]["rayon_m"]})
 	cible.toujours_ciblable = false
 	cible.au_sol = true
 	cible.contact_m = float(fiche["contact_m"])
@@ -700,6 +700,8 @@ func _clore(il_frappe: bool) -> void:
 		return
 	var nom := attaque
 	attaque = ""
+	_noter("attaque %s finie : %s%s, en (%.1f, %.1f)" % [nom, "touche" if not _touches.is_empty() else "manquée",
+		", parée" if _paree else "", global_position.x, global_position.z])
 	attaque_finie.emit(nom, not _touches.is_empty(), _paree)
 
 
@@ -802,6 +804,16 @@ func _regler_la_cible() -> void:
 
 func _compter(quoi: String) -> void:
 	compte[quoi] = int(compte.get(quoi, 0)) + 1
+
+
+# Comme ExamenDegats.vie_pour(), mais toujours au niveau du héros : sur la carte d'essai, le
+# combat final est posé hors combat, et vie_pour() prendrait le niveau du vrai combat contre
+# Sauron (60).
+func _vie(duree_s: float) -> int:
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var joueurs := maxi(get_tree().get_nodes_in_group("joueur").size(), 1)
+	return maxi(roundi(joueurs * ExamenDegats._degats(heros, duree_s, ReglagesBossFinal.MINIBOSS,
+		ExamenDegats.VieSelonNiveau.reglage("part_reelle"), ExamenDegats.VieSelonNiveau.reglage("part_contact"), {})), 1)
 
 
 func _noter(message: String) -> void:

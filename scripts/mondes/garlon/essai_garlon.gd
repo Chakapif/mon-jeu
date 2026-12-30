@@ -6,3 +6,9 @@ extends "res://scripts/boss_final/ossature/essai_mj.gd"
 # Les commandes du combat final restent les siennes.
 func _ready() -> void:
 	pass
+
+
+# Le duel de Garlon n'est jamais un vrai combat : sans cela, commencer() le refuserait,
+# puisque le combat est déjà en cours quand l'essai s'ouvre.
+func vrai_combat() -> bool:
+	return false

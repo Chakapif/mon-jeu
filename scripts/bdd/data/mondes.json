@@ -3,7 +3,7 @@
 	"clairiere": {
 		"nom": "La clairière de Garlon",
 		"scene": "res://scenes/mondes/clairiere.tscn",
-		"place": [2000, 0, 1200],
+		"place": [2000, 0, 2000],
 		"ambiance": "res://assets/lieux/clairiere/ambiance.tres",
 		"portail": { "couleur": "#c9d6e6" }
 	},
