@@ -7,6 +7,7 @@ from formes import *
 
 EP, HM = 1.9, 6.2  # épaisseur et hauteur des murs, au chemin de ronde
 PORTE_X, PORTE_L, PORTE_H = 6.3, 2.4, 3.4  # porte de côté : place, largeur, hauteur
+APPUI = .9  # m : hauteur de l'appui des créneaux, au-dessus du chemin de ronde
 
 
 def hourd(P, X, Z, y, h):
@@ -162,7 +163,10 @@ def creneaux(P, x0, x1):
 	L = x1 - x0
 	boite(P, ((x0 + x1) / 2, HM - .16, 0), (L, .18, EP + .24), "pierre", sub=(max(1, round(L / 1.2)), 1, 1), bruit=.02, faces="zZY", graine=5.0,
 		uvd=(x0 + 20, 1), mousse=.2, calme=vers_le_bout)
-	merlons(P, x0 + .3, x1 - .3, -EP / 2 + .27, HM, .56, haut=1.45, larg=1.25, vide=.8)
+	merlons(P, x0 + .3, x1 - .3, -EP / 2 + .27, HM, .56, haut=1.45, larg=1.25, vide=.8, chocs="ajustes")
+	# Entre deux merlons, l'appui d'un créneau : on ne sort pas du chemin de ronde en marchant,
+	# et un tir passe au-dessus. PROVISOIRE : 0,9 m.
+	P.choc("CollisionAppui", ((x0 + x1) / 2, HM + APPUI / 2, -EP / 2 + .27), (L - .6, APPUI, .56))
 
 
 def moitie(P, x0, x1, fentes=()):

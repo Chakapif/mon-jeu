@@ -299,9 +299,11 @@ def merlons(P, x0, x1, z, y, ep, larg=1.15, vide=.75, haut=1.25, axe="x", chocs=
 		a = x0 + i * pas + w / 2 + Q(-.05, .05)
 		c = (a, y, z) if axe == "x" else (z, y, a)
 		t = (w, h, ep) if axe == "x" else (ep, h, w)
+		ecrete = R.random() < .10  # un merlon écrêté
 		if chocs:
-			P.choc("CollisionMerlon", (c[0], y + h / 2, c[2]), t)
-		if R.random() < .10:  # un merlon écrêté
+			hc = h * .55 if ecrete and chocs == "ajustes" else h
+			P.choc("CollisionMerlon", (c[0], y + hc / 2, c[2]), (t[0], hc, t[2]))
+		if ecrete:
 			boite(P, c, (t[0], h * .55, t[2]), "pierre", sub=(2, 1, 1), desordre=.12, ton=Q(.85, 1), faces="xXYzZ")
 			continue
 		boite(P, c, t, "pierre", sub=(2, 2, 1) if axe == "x" else (1, 2, 2), desordre=.03, bruit=.05, taille=.6, ton=Q(.88, 1.05), faces="xXzZ")
