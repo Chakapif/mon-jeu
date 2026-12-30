@@ -328,6 +328,7 @@ Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au dép
 Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus difficile, sans règle nouvelle.
 - 💡 Chacun n'a qu'une attaque, déjà apprise sur sa plateforme et annoncée par son cri : le piqué du Griffon, la tentacule du Kraken, le coup d'aile du Phénix, le Ver qui jaillit sous celui qui bouge, la boule de l'Élémentaire.
 - 💡 Chacun attaque toutes les 20 s, à tour de rôle, jamais deux ensemble.
+- Le Kraken vient en personne : il surgit tout entier du vide, au bord de la dalle, du côté du joueur ; l'une de ses tentacules s'abat dans la bande annoncée, puis il replonge. (Choix provisoire.)
 
 ### Les six morceaux
 💡 Une chose nouvelle à la fois :
