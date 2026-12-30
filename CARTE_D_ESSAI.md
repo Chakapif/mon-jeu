@@ -139,6 +139,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le sorcier des portails est le roi déchu | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
+| Le Soldat du futur | jouable |
+| Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -2398,6 +2400,36 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 | Couleur de la roche des montagnes | [0.44, 0.45, 0.47, 0.12] | [0.44, 0.45, 0.47, 0.12] | `scripts/bdd/data/sol_lande.json` |
 | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
+
+## Le Soldat du futur
+
+**État** : jouable (suivi : [#1008](https://github.com/Chakapif/mon-jeu/issues/1008))
+
+Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades et une roulade. Il fait mal, mais il subit 1,75 fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.
+
+- **Où** : Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.
+- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. C : s'accroupir. Maj : courir. A et D : pas de côté. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
+- **Pour le mettre dans le jeu** : Mettre "soldat_du_futur": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| force d'une balle (part de l'attaque) | 0.32 | 0.32 | `scripts/bdd/data/soldat_du_futur.json` |
+| balle à la tête (multiplie) | 1.5 | 1.5 | `scripts/bdd/data/soldat_du_futur.json` |
+| recharge (s) | 2 | 2 | `scripts/bdd/data/soldat_du_futur.json` |
+| écart de plus à chaque balle (degrés) | 0.42 | 0.42 | `scripts/bdd/data/soldat_du_futur.json` |
+| force d'une grenade (part de l'attaque) | 3 | 3 | `scripts/bdd/data/soldat_du_futur.json` |
+| dégâts subis (multiplie) | 1.75 | 1.75 | `scripts/bdd/data/soldat_du_futur.json` |
+| tir sur l'or : au plus tard avant le coup (s) | 0.5 | 0.5 | `scripts/bdd/data/soldat_du_futur.json` |
+
+## Force des sorts en % de l'attaque
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.
+- **Pour le mettre dans le jeu** : Demande la règle des dégâts et le coup automatique. Mettre "sorts_en_pourcentage": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les pourcentages sont dans scripts/bdd/data/force_des_sorts.json.
 
 ## Sorts de l'arbre : bouger et survivre
 

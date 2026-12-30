@@ -280,7 +280,7 @@ func _tester_les_degats() -> void:
 	var recus: Array = []
 	var noter := func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, critique: bool) -> void: recus.append([sort, voulu, critique])
 	_donnees.coup_donne.connect(noter)
-	var voulu := roundi(_soldat.attaque() * 0.28)
+	var voulu := roundi(_soldat.attaque() * 0.32)
 	_viser(ennemi.global_position + Vector3.UP * 0.9)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
 	_viser(ennemi.global_position + Vector3.UP * ennemi.collision.position.y * 1.9)

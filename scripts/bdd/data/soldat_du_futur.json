@@ -1,9 +1,9 @@
 {
-	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,28 = 28 %.",
+	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,32 = 32 %.",
 	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps.",
 	"fusil": {
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 150.0,
-		"part_de_l_attaque": 0.28, "tete": 1.5, "tete_part_du_corps": 0.82,
+		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
 	},
 	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
