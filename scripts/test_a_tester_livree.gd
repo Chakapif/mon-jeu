@@ -1,0 +1,173 @@
+extends SceneTree
+## =============================================================================
+## test_a_tester_livree.gd — La liste « À tester » livrée avec le jeu
+## =============================================================================
+## Comme chez quelqu'un qui vient de télécharger le jeu : aucun fichier à lui, et sans
+## --terminal.
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_a_tester_livree.gd
+
+const Liste := preload("res://scripts/liste_a_tester.gd")
+const Fiches := preload("res://scripts/fiches_essais.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const COPIE := "user://essai_a_tester.json"
+
+var _echecs := 0
+var _panneau: Node
+
+
+func _initialize() -> void:
+	# Une erreur de script arrête _lancer() sans fermer Godot : sans ceci, il tournerait sans fin.
+	create_timer(500.0, true, false, true).timeout.connect(func() -> void:
+		print("  [ECHEC] pas fini en 500 s : une erreur de script plus haut ?")
+		quit(1))
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	_echecs += int(not condition)
+
+
+func _images(n := 5) -> void:
+	for i in n:
+		await process_frame
+
+
+func _ouvrir(carte: String) -> void:
+	var avant := current_scene
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene != avant and current_scene.is_node_ready():
+			break
+	await _images(60)
+	_panneau = current_scene.find_child("PanneauEssais", true, false)
+
+
+func _effacer() -> void:
+	for fichier: String in [Liste.FICHIER, Liste.ETAT, Liste.ETAT_FICHES, Liste.ETAT_LIVREE, COPIE]:
+		if FileAccess.file_exists(fichier):
+			DirAccess.remove_absolute(fichier)
+
+
+func _rangees() -> Array:
+	return _panneau._contenu.get_children().map(func(r: Node) -> String: return r.name)
+
+
+func _lancer() -> void:
+	root.size = Vector2i(1280, 720)
+	root.get_node("Sauvegarde").actif = false
+	_effacer()
+	Liste.par_le_fichier = false
+	await _ouvrir("essai")
+
+	print("\n-- La liste --")
+	var donnees := Liste.lire_la_livree()
+	var fiches := {}
+	for fiche: Dictionary in Fiches.lire():
+		fiches[fiche["id"]] = fiche
+	for faute: String in Liste.controler(donnees, Cartes.CARTES.keys(), fiches):
+		_verifier(false, faute)
+	var essai: Array = donnees["listes"]["essai"]["lignes"]
+	_verifier(essai.size() >= 10, "%d lignes pour la carte d'essai, version « %s »" % [essai.size(), donnees["version"]])
+	_verifier(donnees["listes"].keys().size() == Cartes.CARTES.size(), "une place par carte %s" % [donnees["listes"].keys()])
+	var fausse := {"version": "", "listes": {"lune": {"allumee": true, "lignes": []}, "essai": {"allumee": true, "lignes": [
+		{"id": "a", "texte": "Regarde le ciel", "commande": "/nimporte_quoi", "au_clic": true},
+		{"id": "a", "texte": "Regarde le ciel", "au_clic": true}, {"id": "b", "texte": "Va voir /home/moi", "sans_bouton": true, "au_clic": true},
+		{"id": "c", "texte": "Regarde le ciel", "lieu": "ici", "au_clic": true}, {"id": "d", "texte": "Regarde le ciel", "commande": "/vague 1"}, {"texte": "Sans nom"}]}}}
+	var fautes := Liste.controler(fausse, Cartes.CARTES.keys(), fiches)
+	_verifier(fautes.size() == 9, "neuf fautes voulues, %d trouvées %s" % [fautes.size(), fautes])
+
+	print("\n-- Aucun fichier à soi --")
+	_verifier(_panneau.liste.sorte == Liste.LIVREE and _panneau.liste.erreurs.is_empty(), "elle vient du jeu, sans erreur %s" % [_panneau.liste.erreurs])
+	_verifier(_panneau.est_ouvert() and _panneau._titre.text == "À tester  0/%d" % essai.size(), "montrée dès l'ouverture : « %s »" % _panneau._titre.text)
+	_verifier(_rangees() == essai.map(func(l: Dictionary) -> String: return l["id"]), "toutes ses lignes, dans l'ordre")
+	_panneau.basculer()
+	await _images()
+	_verifier(_panneau.est_ouvert() and _panneau.liste.sorte == Liste.FICHES and _rangees().size() > 100, "F2 : toutes les fiches, %d" % _rangees().size())
+	_panneau.basculer()
+	await _images()
+	_verifier(not _panneau.est_ouvert(), "F2 encore : plus rien")
+	_panneau.basculer()
+	await _images()
+	_verifier(_panneau.est_ouvert() and _panneau.liste.sorte == Liste.LIVREE, "et encore : la liste revient")
+
+	print("\n-- Chaque bouton --")
+	var heros: Node3D = get_first_node_in_group("joueur")
+	var joueur := root.get_node("Joueur")
+	var chat: Node = get_first_node_in_group("terminal")
+	for ligne: Dictionary in _panneau.liste.lignes.duplicate():
+		var bouton := _panneau._contenu.get_node(ligne["id"]).get_node_or_null("Aller") as Button
+		if bouton == null:
+			_verifier(essai.any(func(l: Dictionary) -> bool: return l["id"] == ligne["id"] and (l.get("sans_bouton", false) or fiches.get(l.get("fiche", ""), {}).has("sans_bouton"))), "%s : pas de bouton, et c'est voulu" % ligne["id"])
+			continue
+		joueur.personnage.immortel = true  # l'essai porte sur le bouton, pas sur le combat
+		var messages: Array = chat._conversations.onglets[0]["messages"]
+		var avant := messages.size()
+		bouton.pressed.emit()
+		var sur_place: bool = ligne["commande"] != "" or heros.global_position.distance_to(Vector3(ligne["lieu"][0], ligne["lieu"][1], ligne["lieu"][2])) < 1.0
+		await _images(30)
+		var dit: String = messages.back()["texte"] if messages.size() > avant else ""
+		var refus := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"].filter(func(m: String) -> bool: return m in dit)
+		_verifier(sur_place and (ligne["commande"] == "" or dit != "" and refus.is_empty()), "%s : %s %s" % [ligne["id"], ligne["commande"], dit.get_slice("\n", 0)])
+		chat.lancer("/stop", "un test")
+		chat.lancer("/degats normal", "un test")
+		await _images(30)
+
+	print("\n-- Ce qui est coché --")
+	_panneau.liste.cliquer("lit")
+	await _images()
+	_verifier(_panneau.liste.est_cochee("lit") and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
+		"gardé chez le joueur, dans son propre fichier")
+	await _ouvrir("essai")
+	_verifier(_panneau.liste.est_cochee("lit"), "retrouvé en rouvrant la carte")
+
+	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
+	var liste: Node = _panneau.liste
+	_panneau.remove_child(liste)
+	root.get_node("Debug").noter("combat", "projeté en l'air")
+	_verifier(not liste.est_cochee("bombe_de_choc"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
+	_panneau.add_child(liste)
+	root.get_node("Debug").noter("combat", "projeté en l'air")
+	_verifier(liste.est_cochee("bombe_de_choc"), "en jeu, la même ligne du journal la coche")
+
+	print("\n-- Le fichier local passe avant --")
+	Liste.par_le_fichier = true
+	DirAccess.make_dir_recursive_absolute(Liste.DOSSIER)
+	var local := FileAccess.open(Liste.FICHIER, FileAccess.WRITE)
+	local.store_string("{\"id\": \"a_moi\", \"texte\": \"Une ligne à moi\"}\n")
+	local.close()
+	_panneau.liste.relire()
+	await _images()
+	_verifier(_panneau.liste.sorte == Liste.LOCALE and _rangees() == ["a_moi"], "la liste locale remplace celle du jeu %s" % [_rangees()])
+	DirAccess.remove_absolute(Liste.FICHIER)
+	_panneau.liste.relire()
+	await _images()
+	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee("lit"), "effacée : celle du jeu revient, cochée pareil")
+	Liste.par_le_fichier = false
+
+	print("\n-- Les autres cartes --")
+	var remplie := donnees.duplicate(true)
+	for carte: String in ["jeanzantest", "jeu", "grand_siege"]:
+		_effacer()
+		Liste.livree = "res://scripts/bdd/data/a_tester.json"
+		await _ouvrir(carte)
+		if donnees["listes"][carte]["allumee"]:
+			_verifier(_panneau != null and _panneau.est_ouvert(), "%s : sa liste est allumée, elle se montre" % carte)
+		elif carte == "jeanzantest":
+			_verifier(not _panneau.est_ouvert() and _panneau.liste.sorte == Liste.FICHES and _panneau._titre.text.begins_with("Essais jouables"), "jeanzantest, éteinte : rien ne change, F2 montre les fiches")
+		else:
+			_verifier(_panneau == null, "%s, éteinte : aucun panneau" % carte)
+		remplie["listes"][carte] = {"allumee": true, "lignes": [{"id": "la_mienne", "texte": "Une ligne pour cette carte", "lieu": [0, 0.5, 0], "au_clic": true}]}
+		_verifier(Liste.controler(remplie, Cartes.CARTES.keys(), fiches).is_empty(), "%s : une ligne de plus passe le contrôle" % carte)
+		var copie := FileAccess.open(COPIE, FileAccess.WRITE)
+		copie.store_string(JSON.stringify(remplie))
+		copie.close()
+		Liste.livree = COPIE
+		await _ouvrir(carte)
+		var la: bool = _panneau != null and _panneau.est_ouvert() and _rangees() == ["la_mienne"]
+		_verifier(la and _panneau._contenu.has_node("la_mienne/Aller"), "%s, allumée dans les données seulement : la liste est là, bouton compris" % carte)
+		_verifier(la and root.get_visible_rect().encloses(_panneau._cadre.get_global_rect()) and root.get_visible_rect().encloses(_panneau._bouton.get_global_rect()), "%s : tout tient à l'écran" % carte)
+	_effacer()
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)

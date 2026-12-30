@@ -1,0 +1,37 @@
+{
+	"_lisez_moi": "La liste « À tester », à droite sous la minimap (scripts/liste_a_tester.gd). Livrée avec le jeu, la même pour tout le monde, refaite à chaque version. Un fichier a_tester.jsonl chez le joueur, avec --terminal, passe avant elle. Ce que chacun coche reste chez lui. Mode d'emploi : scripts/README_debug.md. Contrôle : test_a_tester_livree.gd.",
+	"_version": "La version du jeu à laquelle va cette liste, en clair.",
+	"version": "30 décembre 2026, matin",
+	"_listes": "Une liste par carte (scripts/cartes.gd). « allumee » : true, elle se montre à l'ouverture de la carte ; false, rien ne change sur cette carte.",
+	"_lignes": "« id » : un nom à soi. « texte » : quoi faire et quoi regarder, 160 signes au plus. Le bouton « Y aller » : « lieu » [x, y, z] déplace le héros, « commande » (« /vague 5 ») lance ; les deux ensemble, le lieu d'abord. « fiche » : une fiche d'essai (fiches_essais/), qui donne ce que la ligne ne dit pas et l'explication au survol. Pour se cocher : « trace », cherchée dans le journal de partie, sinon \"au_clic\": true. Rien à lancer : \"sans_bouton\": true. Écrit pour tout le monde : ni prénom de joueur, ni parole de quelqu'un, ni chemin.",
+	"listes": {
+		"essai": {
+			"allumee": true,
+			"lignes": [
+				{"id": "soldat", "fiche": "soldat_du_futur", "texte": "Soldat du futur (corps vu de dehors et ovni pas encore) : clic gauche tire, G lance une grenade, 1 fait une roulade", "trace": "\\[soldat\\] (chargeur|grenade|tir sur l'or)"},
+				{"id": "avion", "texte": "Toujours en soldat, 3 : l'avion. Clic gauche : canon, G : bombe (fumée à refaire). Pas encore de longue-vue à bord, /stop ramène au sol", "commande": "/facon soldat", "trace": "\\[soldat\\] avion : à bord"},
+				{"id": "tisseombre", "fiche": "tisseombre", "texte": "Tisseombre : 1 le trait, 2 la malédiction, 3 Dernier mot. Mana à moitié pleine, 4 : la forme du Vide", "trace": "\\[tisseombre\\] forme du Vide : entrée"},
+				{"id": "abandon", "texte": "Dans la forme du Vide, vise un ennemi et tiens 4 : L'Abandon. Il peut te tuer : un appui sur 4 coupe le fil", "commande": "/ennemis_appeler squelette_guerrier 5", "trace": "\\[tisseombre\\] abandon : commencé"},
+				{"id": "normal", "texte": "Le bouton te rend ton héros, avec ses sorts et ses points", "commande": "/facon normal", "trace": "\\[facon\\] finie : .*\\(demandé\\)"},
+				{"id": "vorndrak", "fiche": "corps_vorndrak", "texte": "Vorndrak a un nouveau corps : regarde-le voler, puis va le chercher. Il est fait pour un héros déjà fort", "commande": "/dragons vol"},
+				{"id": "runes", "fiche": "runes_a_parer", "texte": "Runes dorées : quand l'or cesse de clignoter, bouclier ou dash"},
+				{"id": "commandes", "texte": "Douze commandes au lieu d'une cinquantaine : Entrée, puis /aide. Ici, le bouton fait /stop et arrête le combat", "commande": "/stop", "trace": "\\[terminal\\] /(aide|stop)"},
+				{"id": "sauron", "fiche": "retour_du_sorcier", "texte": "Le portail du sorcier mène au vrai combat contre Sauron, dès le niveau 60. Y mourir fait tout perdre", "commande": "/lieu sorcier ouvert", "trace": "\\[lieu\\] sorcier : parti au combat"},
+				{"id": "pluie", "texte": "Pluie de flèches sur les mannequins : de dos, on te voit tirer", "commande": "/lieu mannequins", "trace": "\\[combat\\] pluie de flèches : \\d+ s"},
+				{"id": "degats", "fiche": "attaque_fixee", "texte": "Le bouton met ton attaque à 1000. /degats normal te rend ta vraie force"},
+				{"id": "gestes", "fiche": "gestes_realistes", "texte": "Cours, esquive, frappe trois fois : ton héros a de nouveaux gestes"},
+				{"id": "marchands", "fiche": "habitants_realistes", "texte": "Gaspard et Thibault, les marchands du château, ont de nouveaux visages : va leur parler", "trace": "\\[fenetre\\] ouverte : (conversation|marchand).*(Gaspard|Thibault)"},
+				{"id": "f1", "texte": "F1 est rangé en onglets, avec une recherche et tes favoris. Lance quelque chose depuis « Lancer »", "trace": "bouton de F1", "sans_bouton": true},
+				{"id": "siege", "fiche": "grand_siege", "texte": "Le grand siège, une carte à part : quitte vers le menu du jeu pour l'ouvrir. À cocher toi-même", "au_clic": true},
+				{"id": "lit", "fiche": "lit_de_repos", "texte": "Clic droit sur le lit : vie et mana pleines en 5 secondes"},
+				{"id": "decor", "texte": "Le bouton pose un rocher. Tape /souris : tu le déplaces, la molette le tourne", "lieu": [26.6, 1.5, 140], "commande": "/poser rocher", "trace": "\\[terminal\\] /souris"},
+				{"id": "corps", "fiche": "corps_au_sol", "texte": "Un corps attend d'être fouillé : tue ces squelettes, éloigne-toi, puis reviens fouiller"},
+				{"id": "planeur", "fiche": "vol_combat_vif", "texte": "Planeur : regarde en bas pour piquer, en haut pour remonter. Espace deux fois ferme la voile", "trace": "\\[vol\\] vol plané .*jauge jusqu'à [1-9]"},
+				{"id": "bombe_de_choc", "texte": "Bombe de choc sur ces squelettes : ils tombent. Il t'en faut une : /objet_donner bombe_choc 5", "commande": "/ennemis_appeler squelette_guerrier 5", "trace": "projeté en l'air"}
+			]
+		},
+		"jeanzantest": {"allumee": false, "lignes": []},
+		"jeu": {"allumee": false, "lignes": []},
+		"grand_siege": {"allumee": false, "lignes": []}
+	}
+}
