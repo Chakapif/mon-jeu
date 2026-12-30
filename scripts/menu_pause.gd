@@ -158,12 +158,14 @@ func fermer() -> void:
 
 
 func changer_de_carte() -> void:
+	get_node("/root/Debug").noter("carte", "retour à l'accueil, par le menu de pause (%s)" % _carte)
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
 
 
 func _quitter() -> void:
+	get_node("/root/Debug").noter("carte", "le jeu se ferme, par le menu de pause (%s)" % _carte)
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().quit()

@@ -729,6 +729,7 @@ func _ecrire() -> bool:
 	var texte := JSON.stringify({"version": VERSION, "fenetres": fenetres}, "\t")
 	var ouvert := FileAccess.open(fichier + ".tmp", FileAccess.WRITE)
 	if ouvert == null:
+		push_warning("petites_fenetres.gd : fenêtres pas écrites, %s (%s)" % [fichier, error_string(FileAccess.get_open_error())])
 		return false
 	ouvert.store_string(texte)
 	ouvert.close()
