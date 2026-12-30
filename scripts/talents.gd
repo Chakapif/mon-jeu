@@ -388,6 +388,39 @@ func _noter_les_places(ids: Array) -> void:
 			_places[barre[i]] = i
 
 
+## Les cases que gardent les sorts rendus, tant qu'elles sont vides : {case: sort}. La barre
+## les montre grisés, « À reprendre » ; le sort y revient quand son talent est repris.
+func places_gardees() -> Dictionary:
+	var gardees := {}
+	if not actif():
+		return gardees
+	var barre := _personnage.sorts.barre_a_lui()
+	for id_sort: String in _places:
+		var case := int(_places[id_sort])
+		if not _personnage.sorts.a_appris(id_sort) and case >= 0 and case < barre.size() and barre[case] == "":
+			gardees[case] = id_sort
+	return gardees
+
+
+## La barre telle qu'elle se montre : chaque case gardée a son sort à reprendre.
+func barre_montree() -> Array:
+	var barre := _personnage.sorts.obtenir_barre()
+	if _personnage.sorts.est_pretee():
+		return barre
+	var gardees := places_gardees()
+	for case: int in gardees:
+		barre[case] = gardees[case]
+	return barre
+
+
+## Le talent qui rend [param id_sort] ; {} s'il n'y en a pas.
+func talent_du_sort(id_sort: String) -> Dictionary:
+	for t: Dictionary in talents():
+		if est_pret(t) and t.get("debloque", "") == id_sort:
+			return t
+	return {}
+
+
 # Un sort repris revient dans sa case si elle est libre ; un sort jamais appris n'y prend pas
 # la case d'un autre qui peut encore revenir, s'il en reste une.
 func _remettre_a_sa_place(id_sort: String) -> void:

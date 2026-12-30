@@ -88,7 +88,8 @@ func _ouvrir_deux_fois(avant: Dictionary) -> Array[Dictionary]:
 		_verifier(auto.actif, "la partie est relue, et s'écrira")
 		var joueur: Node = root.get_node("Joueur")
 		var perso: Dictionary = avant["partie"]["joueur"]["personnage"]
-		_verifier(joueur.personnage.sorts.obtenir_barre() == perso["sorts"]["barre"], "même barre : %s" % [joueur.personnage.sorts.obtenir_barre()])
+		# Un sort que donnait un talent rendu garde sa case, grisé (« À reprendre ») : barre_montree().
+		_verifier(joueur.talents.barre_montree() == perso["sorts"]["barre"], "même barre : %s" % [joueur.talents.barre_montree()])
 		_verifier(joueur.personnage.obtenir_mana_max() == int(perso["mana_max"]), "même mana : %d" % joueur.personnage.obtenir_mana_max())
 		scene.free()  # quitter la carte écrit la partie
 		await process_frame
