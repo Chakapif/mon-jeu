@@ -129,6 +129,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Petites barres de vie des deux dragons | jouable |
+| Petites fenêtres à l'écran | jouable |
 | Le Phénix : l'aigle brûlé | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
@@ -2206,6 +2207,23 @@ La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à dr
 | Écart avec le cadre de la cible (px) | 8 | 8 | `scripts/bdd/data/petites_barres.json` |
 | Largeur (px) | 190 | 190 | `scripts/bdd/data/petites_barres.json` |
 | Hauteur (px) | 24 | 24 | `scripts/bdd/data/petites_barres.json` |
+
+## Petites fenêtres à l'écran
+
+**État** : jouable (suivi : [#945](https://github.com/Chakapif/mon-jeu/issues/945))
+
+/fenetre ajoute une petite fenêtre à l'écran pendant la partie : images par seconde, tes dégâts par seconde, vie et distance de la cible, temps restant des sorts, ennemis autour, position, heure, durée du combat, ou une note. Elles ne couvrent ni les sorts, ni le chat, ni la minimap, et laissent passer les clics. Elles reviennent la prochaine fois. L'assistant peut en ajouter pendant que tu joues.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /fenetre ajouter degats sous la minimap. /fenetre seul montre la liste. Chat ouvert, tire une fenêtre à la souris. /fenetre enlever degats l'enlève.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "petites_fenetres" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json ; la commande /fenetre reste celle de la carte d'essai.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Entre deux mises à jour (s) | 0.5 | 0.5 | `scripts/bdd/data/petites_fenetres.json` |
+| Nombre de fenêtres au maximum | 8 | 8 | `scripts/bdd/data/petites_fenetres.json` |
+| Dégâts par seconde : moyenne sur (s) | 5 | 5 | `scripts/bdd/data/petites_fenetres.json` |
+| Ennemis autour : jusqu'à (m) | 30 | 30 | `scripts/bdd/data/petites_fenetres.json` |
 
 ## Le Phénix : l'aigle brûlé
 
