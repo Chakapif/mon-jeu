@@ -1,3 +1,4 @@
+# lire.py : lit les modèles .gltf de NATURE_TRAVAIL/sources (maillages, matières) pour les outils de la nature ; une bibliothèque, pas une commande.
 import json,numpy as np,os
 B=os.environ['NATURE_TRAVAIL']+'/'+'sources/'
 T={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}; N={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
