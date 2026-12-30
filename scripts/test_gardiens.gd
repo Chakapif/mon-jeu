@@ -216,6 +216,9 @@ func _arrivee() -> int:
 # Frappe et lance tout ce qui est prêt, au contact. Renvoie la durée.
 func _combattre() -> float:
 	var monstre: Node3D = _gardiens.gardien
+	# Il prend le gardien pour cible, comme un joueur : sinon la foudre part tout droit et rate
+	# celui qui s'écarte pendant l'incantation.
+	_joueur.get_node("Ciblage").attaquer(monstre)
 	var images := 0
 	var pause := 0
 	while is_instance_valid(monstre) and monstre.est_vivant() and images < 60 * 90:

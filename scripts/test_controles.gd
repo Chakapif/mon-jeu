@@ -36,6 +36,9 @@ class SansChemin extends Node:
 	func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
 		return PackedVector3Array()
 
+	func point_praticable(point: Vector3) -> Vector3:
+		return point
+
 
 func _initialize() -> void:
 	_lancer.call_deferred()

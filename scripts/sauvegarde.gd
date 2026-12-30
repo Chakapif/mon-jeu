@@ -97,7 +97,7 @@ const FORME_JOUEUR := {
 	"pieces": TYPE_FLOAT,
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
-	"talents": {"rangs": {"*": TYPE_FLOAT}, "barres": {"*": []}, "perdus": []},
+	"talents": {"version": TYPE_FLOAT, "rangs": {"*": TYPE_FLOAT}, "barres": {"*": []}, "perdus": [], "places": {"*": TYPE_FLOAT}},
 	"cadeaux": [],
 	"proteges": [],
 	"attentes": {"*": TYPE_FLOAT},

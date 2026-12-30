@@ -34,11 +34,16 @@ signal soigne
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const Talents := preload("res://scripts/talents.gd")
+const TalentsArc := preload("res://scripts/talents_arc.gd")
+const TalentsCommuns := preload("res://scripts/talents_communs.gd")
+const TalentsEpee := preload("res://scripts/talents_epee.gd")
+const TalentsMagie := preload("res://scripts/talents_magie.gd")
+const Sicaire := preload("res://scripts/sicaire.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const Frappes := preload("res://scripts/frappes_talents.gd")
@@ -72,6 +77,14 @@ const ENTRE_DEUX_SIGNES := 10
 var frappes: Node
 ## Géant, pluie de flèches et pluie de météores (ultimes_talents.gd).
 var ultimes: Node
+## Ce que la branche de l'arc change aux flèches (talents_arc.gd).
+var arc: Node
+## La même chose pour les coups d'épée, les sorts de magie, puis pour tous les héros.
+var epee: Node
+var magie: Node
+var communs: Node
+## La branche du Sicaire (sicaire.gd).
+var sicaire: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -111,10 +124,30 @@ func _ready() -> void:
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
 	add_child(ultimes)
-	if Talents.toutes_les_branches():
-		var talents: RefCounted = _donnees.talents
-		get_node("/root/Debug").noter("talents", "toutes les branches agissent, quelle que soit la tenue : %s" % ", ".join(
-			talents.branches().map(func(b: Dictionary) -> String: return "%s %d" % [b["nom"], talents.points_mis(b["id"])])))
+	arc = TalentsArc.new()
+	arc.name = "Arc"
+	add_child(arc)
+	epee = TalentsEpee.new()
+	epee.name = "Epee"
+	add_child(epee)
+	communs = TalentsCommuns.new()
+	communs.name = "Communs"
+	add_child(communs)
+	sicaire = Sicaire.new()
+	sicaire.name = "Sicaire"
+	add_child(sicaire)
+	magie = TalentsMagie.new()
+	magie.name = "Magie"
+	add_child(magie)
+	var talents: RefCounted = _donnees.talents
+	talents.en_combat = _en_plein_combat
+	get_node("/root/Debug").noter("talents", "%d points sur %d : %s" % [talents.points_mis(), talents.points_gagnes(), ", ".join(
+		talents.branches().map(func(b: Dictionary) -> String: return "%s %d" % [b["nom"], talents.points_mis(b["id"])]))])
+
+
+func _en_plein_combat() -> bool:
+	var regeneration := _joueur.get_node_or_null("Regeneration")
+	return regeneration != null and regeneration.vient_de_combattre()
 
 
 # Une fois la scène en place : beaux_sorts.gd y naît juste après le héros. S'il manque
@@ -131,6 +164,9 @@ func refus(capacite: Dictionary) -> String:
 	var sans_l_arme: String = frappes.refus(capacite)
 	if sans_l_arme != "":
 		return sans_l_arme
+	var du_sicaire: String = sicaire.refus(capacite)
+	if du_sicaire != "":
+		return du_sicaire
 	match capacite["effet"]:
 		"charge":
 			if _porte():
@@ -168,13 +204,19 @@ func appliquer(capacite: Dictionary) -> bool:
 		"geant", "pluie_fleches", "pluie_meteores":
 			ultimes.commencer(capacite)
 		_:
-			return frappes.appliquer(capacite)
+			return frappes.appliquer(capacite) or sicaire.appliquer(capacite)
 	return true
+
+
+## Un talent rend de la mana, par la règle commune (mana_des_sorts.gd). Renvoie les points gagnés.
+func rendre_mana(talent: String, raison: String, fois := 1.0) -> int:
+	var mana := _combat.get_node_or_null(ManaDesSorts.NOM)
+	return mana.rendre_d_un_talent(talent, raison, fois) if mana != null else 0
 
 
 ## Vrai si ce sort coupe un geste ou une préparation, comme le bouclier levé.
 func urgent(capacite: Dictionary) -> bool:
-	return capacite["effet"] == "bulle"
+	return capacite["effet"] in ["bulle", "volte"]
 
 
 ## Part des dégâts qui passe encore : un géant résiste mieux.
@@ -223,6 +265,7 @@ func capacite_de_charge() -> Dictionary:
 func finir_la_charge() -> void:
 	if not en_charge():
 		return
+	epee.lacher_l_emporte(_course.direction)
 	_course.finir()
 	_choc_dans = CHOC_MAX_S
 	_noter("charge : %d touché%s" % [_touches.size(), "s" if _touches.size() > 1 else ""])
@@ -234,6 +277,7 @@ func finir_la_charge() -> void:
 func interrompre() -> void:
 	finir_la_charge()
 	frappes.finir_le_tourbillon()
+	sicaire.arreter()
 
 
 ## Mort ou carte quittée : plus rien ne reste en cours.
@@ -261,6 +305,8 @@ func _avancer_la_charge(delta: float) -> void:
 	if _au_bord(_course.direction, _combat._dash_vitesse.length() * delta) \
 			or not _course.avancer(delta, ennemis_atteignables(), _heurter):
 		finir_la_charge()
+	else:
+		epee.tenir_l_emporte(_course.direction)
 
 
 # Un vide juste après le [param pas] de cette image : il s'arrête avant, pas dessus.
@@ -279,7 +325,7 @@ func _heurter(ennemi: Node3D, sens: Vector3) -> void:
 	_combat.coup_porte.emit(ennemi, donnes)
 	heurte.emit(ennemi.global_position, sens)
 	var controles := Controles.de(ennemi)
-	if controles == null or not ennemi.est_vivant():
+	if controles == null or not ennemi.est_vivant() or epee.emporter(ennemi):
 		return
 	if not controles.choc.is_connected(_sur_choc):
 		controles.choc.connect(_sur_choc.bind(controles).unbind(1))
@@ -508,4 +554,5 @@ func _physics_process(delta: float) -> void:
 
 # La carte quittée sous la bulle : la protection ne suit pas le héros.
 func _exit_tree() -> void:
+	_donnees.talents.en_combat = Callable()
 	_donnees.personnage.protege = false

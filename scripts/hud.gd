@@ -353,8 +353,18 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	$Racine.move_child(annonce_talents, 0)  # derrière les fenêtres
 
 
-## La fenêtre des talents, ouverte par le maître d'armes [param pnj] : on peut y
-## reprendre des points.
+## La fenêtre des talents, à l'onglet [param branche] ("" : le dernier ouvert). Faux sans arbre.
+func ouvrir_talents(branche := "") -> bool:
+	if panneau_talents == null:
+		return false
+	_fermer_tous_les_panneaux()
+	_ouvrir_panneau(panneau_talents)
+	if branche != "":
+		panneau_talents.montrer(branche)
+	return true
+
+
+## La fenêtre des talents, ouverte par le maître d'armes [param pnj].
 func ouvrir_talents_chez(pnj: Node3D) -> void:
 	if panneau_talents == null:
 		return

@@ -10,6 +10,8 @@
 		{"nom": "Dégâts arrêtés par point d'armure (0,002 : 0,2 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "reduction_par_point_armure"},
 		{"nom": "Armure du casque", "fichier": "scripts/bdd/data/objets.json", "cle": "casque.armure"},
 		{"nom": "Armure de la cuirasse", "fichier": "scripts/bdd/data/objets.json", "cle": "cuirasse.armure"},
+		{"nom": "Armure de la cape d'elfe", "fichier": "scripts/bdd/data/objets.json", "cle": "cape_elfe.armure"},
+		{"nom": "Armure de la robe de magicien", "fichier": "scripts/bdd/data/objets.json", "cle": "robe_magicien.armure"},
 		{"nom": "Armure de l'écu", "fichier": "scripts/bdd/data/objets.json", "cle": "ecu.armure"},
 		{"nom": "Vie du collier", "fichier": "scripts/bdd/data/objets.json", "cle": "collier.pv_max"},
 		{"nom": "Vie d'un anneau", "fichier": "scripts/bdd/data/objets.json", "cle": "anneau_vie.pv_max"},

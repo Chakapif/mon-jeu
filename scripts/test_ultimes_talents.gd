@@ -15,9 +15,8 @@ const REGLE := "res://scripts/regle_ultimes.gd"
 const PUISSANCES := [["arc", "pluie_fleches_elfe", 9.0, 9.0, ["coup_puissant"]], ["baton", "pluie_meteores_mage", 12.0, 7.5, ["boule_de_feu", "foudre"]],
 	["epee", "geant_chevalier", 2.0, 10.0, ["coup_puissant"]]]
 const BRANCHES := {"guerrier": "geant", "elfe": "pluie_fleches", "mage": "pluie_meteores"}
-## Talent de rang 4 : la fiche et le nombre qu'il change, puis ce que ce nombre devient.
-const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 4.8],
-	"ciel_en_feu": ["pluie_meteores_mage", "nombre", 10.0]}
+## Ce que chaque ultime a gagné au niveau 60, sans point de plus.
+const ACQUIS := {"geant_chevalier": ["duree", 14.0], "pluie_meteores_mage": ["nombre", 10.0]}
 
 var _coups := {}  # ennemi -> sort -> nombre de coups
 
@@ -68,20 +67,13 @@ func _les_talents() -> void:
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
 	for branche: String in BRANCHES:
-		talents.vider()
-		_donnees.inventaire.ajouter(TENUES[branche])
-		_donnees.equiper("torse", TENUES[branche])
-		for tour in 30:
-			for t: Dictionary in talents.talents("tous") + talents.talents(branche):
-				talents.mettre(t["id"])
+		_tout_prendre(talents, branche)
 		var id: String = ULTIMES[BRANCHES[branche]]
 		_verifier(_donnees.personnage.sorts.connait(id), "%s : %s se lance" % [branche, Catalogue.obtenir_capacite(id)["nom"]])
-		for bonus: String in RANGS:
-			if talents.talent(bonus)["branche"] == branche:
-				var voulu: Array = RANGS[bonus]
-				var lu: float = _donnees.capacite(voulu[0])[voulu[1]]
-				_verifier(talents.rang(bonus) == 4 and is_equal_approx(lu, voulu[2]),
-					"%s au rang 4 : %s vaut %.0f (%.1f)" % [talents.talent(bonus)["nom"], voulu[1], voulu[2], lu])
+		if ACQUIS.has(id):
+			talents.reprendre("astre")  # il n'en laisse qu'un, énorme
+			var lu: float = _donnees.capacite(id)[ACQUIS[id][0]]
+			_verifier(is_equal_approx(lu, ACQUIS[id][1]), "%s : %s vaut %.0f" % [id, ACQUIS[id][0], lu])
 	_donnees.reinitialiser()
 	Catalogue.forcer_systeme("maitre_d_armes", true)
 	for id: String in ["pluie_fleches_elfe", "pluie_meteores_mage"]:
@@ -112,8 +104,8 @@ func _geant() -> void:
 	var part := _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("geant_chevalier") and _ultime() == "geant", "il part")
-	_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("geant_chevalier"), 90.0),
-		"100 de mana, 90 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == _prix("geant_chevalier") and is_equal_approx(_combat.recharge_restante("geant_chevalier"), 90.0),
+		"son prix en mana (%d), 90 s d'attente" % _prix("geant_chevalier"))
 	_au_journal("géant : 10 s")
 	await _secondes(0.6)
 	_verifier(chevalier.scale.x > 1.3 and bras.spring_length > recul, "il grandit, la caméra recule (%.2f)" % chevalier.scale.x)
@@ -122,8 +114,8 @@ func _geant() -> void:
 	_verifier(absi(moins * 2 - recus) <= 2, "dégâts reçus divisés par 2 (%d au lieu de %d)" % [moins, recus])
 	moins = _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
 	_verifier(absi(moins * 2 - part) <= 2, "une part de vie aussi (%d au lieu de %d)" % [moins, part])
-	_verifier(not _combat.lancer("dash") and not _combat.lancer("charge_chevalier") and _combat._dash_restant <= 0.0,
-		"trop lourd pour le dash et la charge")
+	_verifier(_des_talents.ultimes.retient(Catalogue.obtenir_capacite("dash")) == "" and _des_talents.ultimes.retient(Catalogue.obtenir_capacite("charge_chevalier")) == "",
+		"il garde le dash et la charge")
 	_verifier(_combat.lancer("blocage"), "il lève encore son bouclier")
 	await _secondes(9.6)
 	_verifier(_ultime() == "" and _force() == force, "10 s, puis il reprend sa force")
@@ -149,8 +141,8 @@ func _pluie_de_fleches() -> void:
 		await _images(5)
 		var mana: int = _combat.stats.mana_courante
 		_verifier(_combat.lancer("pluie_fleches_elfe"), "%s : elle part" % cas[0])
-		_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
-			"100 de mana, 90 s d'attente")
+		_verifier(mana - _combat.stats.mana_courante == _prix("pluie_fleches_elfe") and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
+			"son prix en mana (%d), 90 s d'attente" % _prix("pluie_fleches_elfe"))
 		await _secondes(0.5)
 		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
 		var flots := _joueur.get_parent().find_children("FlotDeFleches*", "", false, false).filter(func(f: Node) -> bool: return f._fin == INF)
@@ -297,7 +289,7 @@ func _pluie_de_meteores() -> void:
 	_verifier(_combat.stats.mana_courante >= mana, "rien n'est encore payé")
 	await _secondes(0.7)
 	_verifier(_ultime() == "pluie_meteores" and _combat.recharge_restante("pluie_meteores_mage") > 89.0 \
-		and mana - _combat.stats.mana_courante > 90, "1,5 s, puis elle part : 100 de mana, 90 s d'attente")
+		and mana - _combat.stats.mana_courante > _prix("pluie_meteores_mage") * 0.9, "1,5 s, puis elle part : son prix en mana, 90 s d'attente")
 	_verifier(_meteores().size() >= 1 and _recus(dedans, "pluie_meteores_mage") == 0, "le premier est annoncé, pas encore tombé")
 	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "sa marque n'est pas un danger pour le héros")
 	var vus := {}
@@ -355,8 +347,9 @@ func _le_cercle() -> void:
 # --- Ce qu'ils valent (regle_ultimes.gd) ----------------------------------------------------------
 
 # Douze secondes d'attaques normales, puis le coup ultime, sur la même cible qui ne meurt pas.
+# Une pluie : chaque coup, son pourcentage de l'attaque ; le Géant : ses coups multipliés.
 func _puissance() -> void:
-	print("-- Ce que vaut un coup ultime, en secondes d'attaques normales --")
+	print("-- Ce que vaut un coup ultime : son pourcentage de l'attaque --")
 	for cas: Array in PUISSANCES:
 		await _armer(cas[0])
 		var vise := _poser(_face_a_lui(cas[2]))
@@ -378,9 +371,18 @@ func _puissance() -> void:
 		var fiche := Catalogue.obtenir_capacite(cas[1])
 		print("MESURE %s : attaques normales %.0f par seconde ; coup ultime %.0f en %.1f s, soit %.0f par seconde ; il vaut %.1f s d'attaques normales" % [
 			fiche["nom"], normal, gagne, fiche["duree"], gagne / float(fiche["duree"]), gagne / maxf(normal, 1.0)])
-		if ResourceLoader.exists(REGLE):
-			var secondes: float = load(REGLE).nombres()["secondes"]
-			_verifier(gagne / normal > secondes * 0.7 and gagne / normal < secondes * 1.5, "%s : à peu près %.0f s d'attaques normales (%.1f)" % [fiche["nom"], secondes, gagne / normal])
+		if cas[1] == "geant_chevalier":  # il multiplie ses coups ; les critiques se tirent des deux côtés
+			var de_plus := float(fiche["facteur_degats"]) - 1.0
+			_verifier(gagne / (normal * 10.0) > de_plus * 0.6 and gagne / (normal * 10.0) < de_plus * 1.5,
+				"%s : ses coups valent %.1f fois plus (%.2f)" % [fiche["nom"], de_plus, gagne / (normal * 10.0)])
+		else:  # un coup vaut son pourcentage de l'attaque (force_des_sorts.json)
+			var capacite: Dictionary = _donnees.capacite(cas[1])
+			var un_coup: int = _donnees.degats_du_sort(int(capacite["degats"]), capacite, _combat.bonus_degats)
+			var voulu := float(load(REGLE).coups(capacite) * un_coup)
+			var haut := 1.6 if cas[1] == "pluie_fleches_elfe" else float(capacite["max_par_ennemi"]) / int(capacite["par_ennemi"]) * 1.6
+			_verifier(gagne > voulu * 0.8 and gagne < voulu * haut,
+				"%s : %d coups de %d (%.0f %% de l'attaque), %.0f voulu, %.0f reçu" % [fiche["nom"], load(REGLE).coups(capacite), un_coup,
+				100.0 * un_coup / _donnees.attaque_automatique(), voulu, gagne])
 
 
 # Ce que perd [param vise] en tant de secondes, tout lancé dès que c'est prêt.
@@ -471,6 +473,8 @@ func _plus_rien() -> void:
 	await _secondes(14.0)
 	_combat.lancer("geant_chevalier")
 	await _secondes(13.0)
+	_donnees.equiper("arme", "arc")  # la pierre du bâton luit : elle part avec lui (pierre_du_baton.gd)
+	await _images(3)
 	_verifier(get_node_count() <= avant, "tous les effets se sont retirés (%d nœuds, puis %d)" % [avant, get_node_count()])
 	_combat._recharges.clear()
 	_combat.lancer("geant_chevalier")
@@ -478,3 +482,9 @@ func _plus_rien() -> void:
 	_scene.free()  # carte quittée en plein Géant : aucune erreur de script ne doit suivre
 	await _images(5)
 	_verifier(_donnees.personnage.force_du_moment == 1.0, "la carte quittée en plein Géant : sa force ne le suit pas")
+
+
+## Ce que coûte ce sort au héros, ici et maintenant (mana_des_sorts.gd).
+func _prix(id: String) -> int:
+	var joueur := root.get_node("Joueur")
+	return joueur.personnage.presser(joueur.capacite(id))["cout_mana"]

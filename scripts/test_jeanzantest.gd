@@ -73,7 +73,7 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
-	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 3.0], "foudre": [_degats_de_l_essai("foudre"), 3.0]}
+	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 7.2], "foudre": [_degats_de_l_essai("foudre"), 7.6]}
 		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [120, 2.0], "foudre": [330, 2.0]},
 		"le magicien : foudre 330, les deux sorts en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()

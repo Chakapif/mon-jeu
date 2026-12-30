@@ -60,6 +60,15 @@ var distance_guidee := 0.0  # vol maximal en suivant la cible
 var parcouru := 0.0
 var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
+
+## Ce que les talents de l'arc changent à cette flèche (talents_arc.gd).
+var surprise := 1.0        # force, sur un ennemi qui n'a rien vu
+var perce := false         # traverse les ennemis en les blessant
+var rebonds := 0           # combien d'ennemis de plus elle ira toucher
+var rayon_de_rebond := 0.0
+var part_du_rebond := 1.0  # force gardée à chaque rebond
+var part_seul := 0.0       # personne d'autre : le même la reprend, avec cette part
+var _deja: Array = []      # ceux qu'elle a blessés, une fois chacun
 var _trainee := false  # tir du héros au dessin soigné (effets_heros.gd)
 
 
@@ -112,8 +121,8 @@ func _physics_process(delta: float) -> void:
 	if touche.is_empty():
 		touche = get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
-		if is_instance_valid(cible) and touche.collider != cible \
-				and touche.collider is CharacterBody3D:
+		if touche.collider in _deja or is_instance_valid(cible) and touche.collider != cible \
+				and touche.collider is CharacterBody3D and not (perce and touche.collider.is_in_group("ennemis")):
 			_traverses.append(touche.collider.get_rid())
 			return
 		# Un peu en retrait de la surface : le mur touché doit abriter ce qui
@@ -160,6 +169,10 @@ func _masque_en_vol() -> int:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if surprise > 1.0 and touche.has_method("n_a_rien_vu") and touche.n_a_rien_vu():
+		degats = roundi(degats * surprise)
+		get_node("/root/Debug").noter("talents", "guetteur : coup double")
+	surprise = 1.0
 	if _trainee:
 		EffetsHeros.impact(get_parent(), touche, point, direction, EffetsHeros.tir_fort(fiche))
 	if touche.has_method("subir_degats"):
@@ -171,6 +184,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
 	_annoncer_l_attaque()
+	if masque == MASQUE_ENNEMI and touche.is_in_group("joueur"):
+		_laisser_renvoyer(touche)
 	var donnes := Explosion.blesser(touche, Explosion.force_contre(touche, degats, contre), critiquable, cause)
 	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
@@ -185,7 +200,72 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	journaliser(get_tree(), sort, cible, touches)
-	queue_free()
+	if not touche.is_in_group("ennemis") or not _continuer(touche as Node3D, point):
+		queue_free()
+
+
+# Après un ennemi : elle le traverse, ou rebondit sur un autre. Vrai si elle vole encore.
+func _continuer(touche: Node3D, point: Vector3) -> bool:
+	_deja.append(touche)
+	if touche is CollisionObject3D:
+		_traverses.append(touche.get_rid())
+	if perce:
+		if touche == cible:
+			cible = null
+		distance_guidee = 0.0
+		portee = maxf(portee, parcouru + 0.1)
+		global_position = point
+		return true
+	if rebonds <= 0:
+		return false
+	rebonds -= 1
+	var suivant := _le_suivant(point)
+	if suivant == null:
+		if _deja.size() == 1 and touche.est_vivant():
+			_reprendre(touche)
+		return false
+	degats = maxi(roundi(degats * part_du_rebond), 1)
+	cible = suivant
+	_but_vu = Vector3.INF
+	parcouru = 0.01  # pas un départ : _corps_au_depart ne sert qu'à l'arc
+	portee = rayon_de_rebond * 1.5
+	distance_guidee = rayon_de_rebond * 3.0
+	global_position = point
+	reset_physics_interpolation()
+	return true
+
+
+func _le_suivant(point: Vector3) -> Node3D:
+	var mieux: Node3D = null
+	var ecart := rayon_de_rebond
+	for autre: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if autre in _deja or not autre.has_method("est_vivant") or not autre.est_vivant():
+			continue
+		var loin := Explosion.distance_au_corps(point, autre)
+		if loin < ecart and Explosion.voit(get_parent(), point, autre.global_position + Explosion.HAUTEUR_CORPS, autre):
+			ecart = loin
+			mieux = autre
+	return mieux
+
+
+# Seul : la flèche ricoche sur lui, moins fort.
+func _reprendre(touche: Node3D) -> void:
+	var donnes := Explosion.blesser(touche, Explosion.force_contre(touche, maxi(roundi(degats * part_seul), 1), contre),
+		critiquable, cause)
+	coup_porte.emit(touche, donnes)
+	journaliser(get_tree(), sort, touche, [[touche, donnes, 0.0]])
+
+
+# « Renvoi » (talents_epee.gd) : le bouclier levé retourne la flèche à celui qui l'a tirée.
+func _laisser_renvoyer(heros: Node) -> void:
+	var combat := heros.get_node_or_null("CombatJoueur")
+	if combat == null or combat.sorts_talents == null:
+		return
+	var celui_ci: Node3D = null
+	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi is CollisionObject3D and ennemi.get_rid() == tireur:
+			celui_ci = ennemi
+	combat.sorts_talents.epee.renvoyer(self, celui_ci)
 
 
 func _annoncer_l_attaque() -> void:
