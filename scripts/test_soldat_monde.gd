@@ -61,6 +61,16 @@ func _lancer() -> void:
 	monde._temps = 59.5
 	await _physique(40)
 	_verifier(monde.palier == 1 and _dit("[monde_hostile] palier 1 (avant 0)"), "une minute au même endroit : palier 1, le journal le dit")
+	var vent: CPUParticles3D = monde.get_node_or_null("Vent")
+	_verifier(vent != null and vent.emitting and _dit("[monde_hostile] palier 1, tentative : le vent se lève"), "palier 1 : le vent se lève, le journal le dit")
+	_joueur.global_position += Vector3(3.0, 0.0, 0.0)
+	await _physique(2)
+	_verifier(vent != null and vent.global_position.distance_to(_joueur.global_position) < 0.5, "le vent le suit")
+	var oiseaux: Node3D = monde.get_node_or_null("OiseauxQuiPartent")
+	var depart := oiseaux.global_position if oiseaux != null else Vector3.ZERO
+	await _physique(300)
+	_verifier(oiseaux != null and is_instance_valid(oiseaux) and oiseaux.global_position.distance_to(depart) > 5.0
+		and _dit("oiseaux s'envolent et quittent les lieux"), "palier 1 : les oiseaux s'en vont, le journal le dit")
 	# Palier 1 : un ennemi qui attend à 30 m se tourne vers lui.
 	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 	ennemi.id_pnj = "squelette_guerrier"
@@ -70,7 +80,7 @@ func _lancer() -> void:
 	var attendait: bool = ennemi.etat == ennemi.Etat.REPOS
 	monde._avant_tentative = 0.0
 	await _physique(3)
-	_verifier(attendait and ennemi.etat != ennemi.Etat.REPOS and _dit("[monde_hostile] palier 1, tentative"),
+	_verifier(attendait and ennemi.etat != ennemi.Etat.REPOS and _dit("se tournent vers lui"),
 		"palier 1 : l'ennemi qui attendait à 30 m se tourne vers lui")
 	ennemi.queue_free()
 	# Une autre zone : un palier de moins.
@@ -87,6 +97,7 @@ func _lancer() -> void:
 	_soldat.basculer()
 	await _physique(120)
 	_verifier(monde.palier == 0 and _dit("[monde_hostile] palier 0 (avant 3) : le fusil est reposé"), "fusil reposé : palier 0")
+	_verifier(monde.get("_vent") == null and _dit("[monde_hostile] le vent retombe"), "et le vent retombe")
 	_facons.rendre()
 	await _physique(3)
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
