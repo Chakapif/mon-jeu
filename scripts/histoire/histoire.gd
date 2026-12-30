@@ -28,6 +28,7 @@ var _attente := 0.0
 var _sous_titre: Label
 var _calque: CanvasLayer
 var _reste_phrase := 0.0
+var _copie := ""  # la partie d'avant le premier essai de ce lancement
 var _scripts := {}  # id d'étape -> nœud de son script
 
 
@@ -140,11 +141,15 @@ func replique(id_pnj: String, libre := true) -> String:
 
 func _commande(recus: Dictionary) -> Dictionary:
 	var numero := int(recus["numero"])
-	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
-	get_node("/root/Sauvegarde").garder_une_copie("histoire")
-	var fiche := deroulement.preparer(numero)
-	if fiche.is_empty():
+	if Recit.par_numero(numero).is_empty():
 		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
+	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
+	if not _garder_la_partie():
+		return Commandes.reponse(false, "ta partie n'a pas pu être copiée : rien n'a changé")
+	var avant := _en_bref()
+	var fiche := deroulement.preparer(numero)
+	get_node("/root/Debug").noter("histoire", "essai de la quête %d : avant, %s ; après, %s ; partie d'avant : %s" % [
+		numero, avant, _en_bref(), _copie.get_file() if _copie != "" else "rien à copier"])
 	var essai: Dictionary = fiche.get("a_tester", {})
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -156,7 +161,31 @@ func _commande(recus: Dictionary) -> Dictionary:
 	if suite != "":
 		Commandes.executer(suite)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
-	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
+	return Commandes.reponse(true, "histoire : quête %d, %s%s" % [numero, fiche["titre"],
+		". Ta partie d'avant est copiée." if _copie != "" else ""])
+
+
+# La partie telle qu'elle est à cet instant, copiée une seule fois par lancement du jeu : les essais
+# suivants ne recouvrent pas la vraie. Hors du roulement des copies (sauvegarde.gd, COPIES_AUTO), elle
+# ne s'efface jamais seule. Faux : il y avait une partie, et elle n'est pas copiée.
+func _garder_la_partie() -> bool:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if not sauvegarde.actif or _copie != "":
+		return true
+	sauvegarde._sauvegarder_partie()
+	var copie: String = sauvegarde.garder_une_copie("histoire")
+	var a_part := copie.replace(".copie-", ".avant-histoire-")
+	if copie == "" or DirAccess.rename_absolute(copie, a_part) != OK:
+		return false
+	_copie = a_part
+	return true
+
+
+# Le héros en quelques mots, pour le journal.
+func _en_bref() -> String:
+	var joueur := get_node("/root/Joueur")
+	return "niveau %d, %d objets au sac, quête d'histoire %d, %d souvenirs" % [joueur.personnage.obtenir_niveau(),
+		joueur.inventaire.vers_dictionnaire().size(), int(deroulement.quete_en_cours().get("numero", 0)), joueur.histoire.faits.size()]
 
 
 func _commande_choix(recus: Dictionary) -> Dictionary:
