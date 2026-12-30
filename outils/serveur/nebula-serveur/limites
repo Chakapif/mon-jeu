@@ -3,6 +3,7 @@
 MEMOIRE_GO=150           # tenu par le système (jeu.slice) ; les marges de la file en découlent, dans jeu.py
 TACHE_MAX_GO=48          # le plus qu'une seule tâche peut demander
 FILS_MAX=48              # tous les fils de la machine ; nous prenons ce que les autres calculs laissent
+FILS_EN_PLUS=12          # fils promis en plus, au maximum, quand des fils dorment vraiment
 FILS_MIN=24              # notre part égale quand les autres calculs demandent tout
 DISQUE_LIBRE_GO=50       # ce qui doit rester libre sur le disque ; aucune limite pour notre dossier
 TACHES_PAR_AGENT=6       # à la fois, plus une dans le couloir des moins de cinq minutes

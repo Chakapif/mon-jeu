@@ -403,8 +403,8 @@ def finir(i,code,texte=None):
         if (a['faits']%25==0 and code!=130) or a['reste']==0: noter('LOT FINI' if a['reste']==0 else 'LOT',d['proprietaire'],phrase(a))
 def rejouer(i):
     """Un test tué pour la mémoire repart seul, une fois, avec le double. Rend False s'il faut le finir, None s'il faut attendre que son ancienne unité soit partie."""
-    d=dem(i); t=nom_test(d['cmd']); T=f'{TAC}/{i}'; mo=min(TEST_MAX,2*d['mem'])
-    if not t or d.get('rejoue') or mo<=d['mem'] or os.path.exists(T+'/arret') or not mesures(i).get('tue_memoire'): return False
+    d=dem(i); t=nom_test(d['cmd']); T=f'{TAC}/{i}'; mo=min(2*TEST_MAX,2*plafond(d))
+    if not t or d.get('rejoue') or mo<=plafond(d) or os.path.exists(T+'/arret') or not mesures(i).get('tue_memoire'): return False
     v=verrou(T+'/vie',bloque=False)
     if not v: return None
     v.close()
@@ -479,7 +479,7 @@ def repartiteur(*_):
                 if x is None: enc[i]=dem(i)
                 if x is not False: continue
                 t=nom_test(dem(i)['cmd'])
-                if t and mesures(i).get('tue_memoire'): inscrire(t,min(TEST_MAX,2*dem(i)['mem']))   # la prochaine fois, il part avec plus
+                if t and mesures(i).get('tue_memoire'): inscrire(t,min(TEST_MAX,plafond(dem(i))))   # la prochaine fois, il part avec plus
             elif dem(i).get('rejoue') and c!='130': inscrire(nom_test(dem(i)['cmd']),dem(i)['mem'])   # ce chiffre-là a suffi
             haut=PIC.get(i,[0])[0]; trop=haut>dem(i)['mem'] and dem(i)['genre']=='tache'
             if trop: noter('PLUS QUE PROMIS',dem(i)['proprietaire'],dem(i)['nom'],f"{haut} Mo pris pour {dem(i)['mem']} promis",i)
@@ -540,8 +540,8 @@ def reel_total():
     g=os.path.dirname('/sys/fs/cgroup'+open('/proc/self/cgroup').read().strip().split('::')[1]); z=dict(l.split() for l in (lire(g+'/memory.stat','') or '').splitlines()); return (int(z.get('anon',0))+int(z.get('shmem',0)))>>20
 PIC={}
 def plafond(d):
-    """La limite tenue par le système pour une tâche : le double de sa promesse, huit Go de plus au maximum. La file compte ce qu'elle prend vraiment."""
-    return min(2*d['mem'],d['mem']+8192)
+    """La limite tenue par le système pour une tâche : le double de sa promesse, huit Go de plus au maximum ; TEST_MAX au moins pour un test, qui perdrait tout son temps à être rejoué. La file compte ce qu'elle prend vraiment."""
+    return max(min(2*d['mem'],d['mem']+8192),TEST_MAX if nom_test(d['cmd']) else 0)
 def au_pire(d,compte,i=None):
     """Le plus haut qu'une tâche ait jamais pris, sans le tiers de plus ; ce qui est compté si on ne la connaît pas ; toute sa promesse si c'est Blender.
     La somme de ces plus hauts, tous atteints ensemble, doit tenir sous MEM_MAX."""
@@ -617,7 +617,8 @@ BLOQUEE={}   # depuis quand une demande est la première sans tenir : ce compte 
 def retenue(i): return time.time()-BLOQUEE[i] if i in BLOQUEE else 0
 DERNIER={}   # dernier passage de chaque agent dans le couloir
 def lancer(att,enc):
-    dm,df,presse,maxi=directs()
+    dm,df,presse,maxi=directs(); dort=CPU[2]-CPU[4]-3   # fils que personne ne prend, moins trois : une tâche promet souvent plus qu'elle ne calcule
+    if CPU[4]>0 and dort>0: maxi+=min(LIM['FILS_EN_PLUS'],int(.7*dort))
     if time.time()-PLEIN[1]>60:
         x=disque_plein(5e9 if PLEIN[0] else 0); PLEIN[1]=time.time()
         if bool(x)!=bool(PLEIN[0]): noter('DISQUE',x+' : seuls le lot de l\'intégrateur et les tâches en cours continuent' if x else 'assez de place, la file repart')
@@ -655,7 +656,7 @@ def lancer(att,enc):
             assez=1<=k<5 and d['genre']=='tache' and sum(e['proprietaire']==d['proprietaire'] and e['genre']=='tache' and j not in vite for j,e in enc.items())>=PAR_AGENT   # tant de tâches à la fois par agent, plus une dans le couloir ; file/apres ne prend que les restes, sans autre limite
             rapide=k>=1 and len(vite)<PLACES and d['proprietaire'] not in dedans and court(d) and k<5
             if assez and not rapide: continue
-            if k<=0 and d['nb']>GROS_LOT and FL.get(d['lot'],0)>=maxi*LIM['PART_GROS_LOT']/100: k=4.5   # une passe complète garde sa part ; au-delà, elle ne prend que ce que les autres demandes laissent
+            if k<=0 and d['nb']>GROS_LOT and FL.get(d['lot'],0)>=maxi*LIM['PART_GROS_LOT']/100 and not any(d['lot'].startswith(m) for m in DABORD): k=4.5   # sauf si son numéro est dans file/pr-dabord ; une passe complète garde sa part ; au-delà, elle ne prend que ce que les autres demandes laissent
             if k>=1.5 and d.get('premiere') and sum(bool(e.get('premiere')) for e in enc.values())>=LIM['PREMIERES_MAX']: continue
             if pause and k>=1.5 and est_test(d) and not permis(d): continue   # tests des branches gardés en file, sans partir
             if rapide: L.append((k,0,int(n),x,i,d))
@@ -665,7 +666,7 @@ def lancer(att,enc):
         def tient(c,couloir=False):
             k,d=c[0],c[5]; garde=0 if couloir or k<1 or retenue(c[4])>300 else max(0,PLACES-(k<1.5)-len(vite))   # deux fils et 1 Go par place libre du couloir ; file/pr-dabord peut prendre la troisième
             # une tâche plus large que la place du moment part quand même, dès que la moitié des fils est libre
-            v=memoire_prevue(d); return mem+v+1024*garde<=COMPTE_MAX and pire+au_pire(d,v)+1024*garde<=MEM_MAX and fils+min(fils_prevus(d),max(2,maxi//2))+(1 if SERRE[0] else 2)*garde<=maxi   # le lot aussi : les autres calculs du serveur gardent ce qu'ils prennent
+            v=memoire_prevue(d); return mem+v+1024*garde<=COMPTE_MAX and pire+au_pire(d,v)+1024*garde<=MEM_MAX and fils+min(fils_prevus(d),max(2,maxi//2))+(1 if SERRE[0] else 2)*garde<=(FILS_MAX if k<0 else maxi)   # le lot aussi : les autres calculs du serveur gardent ce qu'ils prennent ; seul l'import du nouveau main, dix secondes, n'attend pas
         S=sorted(C,key=lambda c:c[:3]); tete=S[0] if S and S[0][0]<1.5 else None   # le lot, les éclairs et file/pr-dabord passent avant le couloir
         if tete and bloque[0]!=tete[4] and not tient(tete): bloque[:]=[tete[4],time.time()]
         if S and not tient(S[0]) and (S[0][4] not in BLOQUEE or retenue(S[0][4])>900): BLOQUEE[S[0][4]]=time.time()   # dix minutes de garde au plus, puis les autres repassent
@@ -883,6 +884,23 @@ def charge(minutes='60'):
     if not L: print('aucun relevé sur cette durée'); return
     print(f'{len(L)} relevés, une ligne toutes les trente secondes'); 
     for k,n in enumerate(CHARGE_COLONNES): c=[l[k] for l in L]; print(f'  {n:<34} moyenne {sum(c)/len(c):7.1f}   bas {min(c):7.1f}   haut {max(c):7.1f}')
+def cout(l):
+    """Ce qu'un lot demande de calcul : mesuré pour ses tests finis, d'après leurs cinq dernières fois pour les autres."""
+    q=json.loads(lire(f'{LOT}/{nom(l)}.json') or 'null') or sys.exit('nebula : lot introuvable : '+l); charger_passe(); F=[]; R=[]
+    for i in q['ids']:
+        m=mesures(i); c=lire(f'{TAC}/{i}/code')
+        if c is not None and m.get('duree'): F.append((m['cpu_s'],m['duree'],m['memoire_mo'],dem(i)['nom']))
+        elif c is None: x=sorted(PASSE.get(cle_passe(dem(i)),[]),key=lambda x:x[0]*x[2]); y=x[len(x)//2] if x else (60,1500,1.3); R.append((y[0]*y[2],y[0],y[1],dem(i)['nom']))
+    for t,L in (('finis',F),('prévus',R)):
+        if L: print(f"{len(L)} tests {t} : {sum(x[0] for x in L)/3600:.1f} h de calcul, {sum(x[1] for x in L)/3600:.1f} h mises bout à bout, le plus long {max(x[1] for x in L)/60:.0f} min ({max(L,key=lambda x:x[1])[3]})")
+    n=sum(x[0] for x in F+R); g=max(x[1] for x in F+R)
+    for f in (24,36,46): print(f'  seul sur {f} fils : {max(n/f,g)/60:.0f} min environ')
+def rouges(l):
+    """Les rouges d'un lot, avec la première ligne qui le dit."""
+    for i in json.loads(lire(f'{LOT}/{nom(l)}.json') or '{"ids":[]}')['ids']:
+        c=lire(f'{TAC}/{i}/code')
+        if c in (None,'0','130'): continue
+        L=[x.strip() for x in (lire(f'{TAC}/{i}/sortie.txt','') or '').splitlines()]; k=[x for x in L if re.search(r'[ée]chec|SCRIPT ERROR|nebula : (tué|arrêté)',x,re.I)]; print(f"{dem(i)['nom']} code {c} {mesures(i).get('duree',0):.0f} s ({i[:6]}) : {(k or L[-1:] or [''])[0][:220]}")
 def etat():
     a=[x.split('-',2)[2] for x in sorted(os.listdir(ATT))]; e=sorted(os.listdir(ENC)); d=[dem(i) for i in e]
     g=subprocess.run(['systemctl','--user','show','jeu.slice','-p','ControlGroup','--value'],capture_output=True,text=True).stdout.strip(); z=dict(l.split() for l in (lire(f'/sys/fs/cgroup{g}/memory.stat','') or '').splitlines()); reel=(int(z.get('anon',0))+int(z.get('shmem',0)))>>30   # sans le cache de fichiers, que le système reprend quand il veut
@@ -1023,5 +1041,5 @@ def sortie(i,quoi='sortie'):
         i=json.loads(q)['ids'][0]
     if not os.path.isdir(f'{TAC}/{i}'): sys.exit(f'nebula : aucune demande ne s\'appelle {i}')
     sys.stdout.write(lire(f'{TAC}/{i}/'+('demande.json' if quoi=='demande' else 'sortie.txt')) or ('' if quoi=='demande' else 'nebula : rien d\'écrit pour l\'instant'+('' if os.path.exists(f'{TAC}/{i}/code') or os.path.exists(f'{ENC}/{i}') else ', la tâche attend encore son tour')+'\n'))
-F={k.replace('_','-'):v for k,v in dict(charge=charge,importer_main=importer_main,complet=complet,refaire=photo_arbre,mesurer=mesurer,permis=permis_liste,premiers=premiers,mise_au_point=mise_au_point,pause_tests=pause_tests,preparer=preparer,reveiller=reveiller,repartiteur=repartiteur,executer=executer,attendre=attendre,attendre_lot=attendre_lot,etat=etat,journal=journal,arreter=arreter,apres=apres,garder=lambda *L: garder('garder',*L),relacher=lambda *L: garder('relacher',*L),traces=traces,rattraper=rattraper,dabord=dabord,pr=pr_ouvertes,derniers=derniers,resultats=resultats,raison=raison,retour=retour,telecharge=telecharge,pris=pris,ecart=ecart,recevoir=recevoir,sortie=sortie).items()}
+F={k.replace('_','-'):v for k,v in dict(charge=charge,cout=cout,rouges=rouges,importer_main=importer_main,complet=complet,refaire=photo_arbre,mesurer=mesurer,permis=permis_liste,premiers=premiers,mise_au_point=mise_au_point,pause_tests=pause_tests,preparer=preparer,reveiller=reveiller,repartiteur=repartiteur,executer=executer,attendre=attendre,attendre_lot=attendre_lot,etat=etat,journal=journal,arreter=arreter,apres=apres,garder=lambda *L: garder('garder',*L),relacher=lambda *L: garder('relacher',*L),traces=traces,rattraper=rattraper,dabord=dabord,pr=pr_ouvertes,derniers=derniers,resultats=resultats,raison=raison,retour=retour,telecharge=telecharge,pris=pris,ecart=ecart,recevoir=recevoir,sortie=sortie).items()}
 if __name__=='__main__': F[sys.argv[1]](*sys.argv[2:])

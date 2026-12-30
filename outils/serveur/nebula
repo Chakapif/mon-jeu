@@ -8,6 +8,7 @@
   nebula journal [40]                              les dernières lignes du journal (parties, finies, rouges), puis rend la main
   nebula dabord [devant|ajouter|retirer <numéro|lot|branche…>]   ce qui passe juste après le lot de l'intégrateur ; nebula pr actualiser : relit les PR ouvertes
   nebula charge [60]                               ce que la file a fait tourner ces dernières minutes : tâches, mémoire, fils, disque
+  nebula rouges <lot> | cout <lot>                 les rouges d'un lot et leur raison ; son temps de calcul, et ce qu'il prendrait seul
   nebula traces                                    copie sur le PC le journal et une ligne par demande finie (se fait seul, une fois par heure)
   nebula garder <id…>                              travail en pause : ses résultats ne s'effacent plus ; nebula relacher <id…> les rend au ménage
   nebula apres [ajouter|retirer <numéro|lot…>]     chantiers en pause : leurs demandes passent après tout le reste
@@ -312,9 +313,10 @@ def main(a):
         try: actualiser_pr()   # une fusion vient de changer la liste
         except Exception as e: dire('liste des PR pas relue :',e)
         return 0
+    if v=='envois': return ssh(f'/usr/bin/python3 -I {BIN}/envoyeur.py '+' '.join(map(shlex.quote,r))).returncode   # outils/serveur/envoyeur : ce qui part sur GitHub
     if v=='agents': return ssh(f'/usr/bin/python3 -I {BIN}/agents.py '+' '.join(map(shlex.quote,r))).returncode   # outils/serveur : nos agents là-bas
     if v=='installer': return installer()
-    if v in ('arreter','sortie','reprendre','rapporter','garder','relacher'):   # un numéro seul suffit : 001411 ou 1411
+    if v in ('arreter','sortie','reprendre','rapporter','garder','relacher','cout','rouges'):   # un numéro seul suffit : 001411 ou 1411
         k=[n for n,x in enumerate(r) if re.fullmatch(r'\d{1,6}',x) and (v in ('arreter','garder','relacher') or n==0)]
         if k:
             t=ssh(CAGE+'complet '+' '.join(r[n] for n in k),stdout=subprocess.PIPE)
@@ -322,6 +324,7 @@ def main(a):
             for n,x in zip(k,t.stdout.decode().split()): r[n]=x
     if v in ('garder','relacher') and r: return ssh(CAGE+v+' '+' '.join(map(nom,r))).returncode
     if v=='arreter' and r: return ssh(HORS+'arreter '+' '.join(map(nom,r))).returncode
+    if v in ('cout','rouges') and r: return ssh(CAGE+v+' '+nom(r[0])).returncode
     if v=='sortie' and r: return ssh(CAGE+'sortie '+nom(r[0])).returncode
     if v=='telecharge' and r:
         go=2
