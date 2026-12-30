@@ -247,6 +247,8 @@ func _mur() -> void:
 # Les anciens signes plats (disque bleu, boules brunes) ne reviennent pas par-dessus. Avec
 # « effets_heros », la poussière est celle de sa glissade ; sans lui, celle de ces effets.
 func _dans_la_zone() -> void:
+	# La bombe pousse, ici : à terre, c'est test_mise_a_terre.gd.
+	Catalogue.forcer_systeme("mise_a_terre", false)
 	for du_heros: bool in [true, false]:
 		Catalogue.forcer_systeme("effets_heros", du_heros)
 		var pousse := _poser(Vector3(1.5, 0, 0))

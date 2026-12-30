@@ -260,7 +260,9 @@ func _attache(place: String) -> BoneAttachment3D:
 # L'arme est dans la paume, réduite, et pointe comme celle du chevalier.
 func _tester_les_armes() -> void:
 	print("\n-- Les armes --")
-	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))[_cle]
+	var fiches: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))
+	var fiche: Dictionary = fiches[_cle]
+	var prises: Dictionary = fiches["prises"]
 	for objet: Dictionary in Catalogue.lister_objets():
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
@@ -279,7 +281,10 @@ func _tester_les_armes() -> void:
 			"%s : à sa taille" % objet["id"])
 		var chevalier := _pilote.global_basis * _pilote.get_bone_global_pose(_pilote.find_bone(attache.bone_name)).basis
 		var ecart := rad_to_deg(chevalier.get_rotation_quaternion().angle_to(attache.global_basis.orthonormalized().get_rotation_quaternion()))
-		_verifier(ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
+		# Sauf celle qu'il porte à sa façon (« repos » ou « debout » d'une prise) : test_armes_heros.gd.
+		var sa_prise: Dictionary = prises.get(String(objet["modele"]).get_file().get_basename().trim_suffix("_neant"), {})
+		var a_sa_facon := sa_prise.has("repos") or sa_prise.has("debout")
+		_verifier(a_sa_facon or ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
 		var os := _corps.find_bone("middle_02_" + cote)
 		_verifier(_corps.get_bone_pose_rotation(os).angle_to(_corps.get_bone_rest(os).basis.get_rotation_quaternion()) > 0.8,
 			"%s : les doigts serrent" % objet["id"])
@@ -359,8 +364,9 @@ func _tester_le_bouclier_range() -> void:
 			var nom := "%s et %s" % [arme, bouclier if bouclier != "" else "aucun bouclier"]
 			var main := _attache("arme").bone_name
 			if bouclier != "":
-				_verifier(_attache("bouclier").bone_name == "chest" and _attache("bouclier").get_child(0).transform
-					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY), "%s : rangé, à la place de heros.json" % nom)
+				var range_la := _attache("bouclier").get_child(0) as Node3D
+				_verifier(_attache("bouclier").bone_name == "chest" and range_la.transform
+					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY, range_la.scene_file_path), "%s : rangé, à la place de heros.json" % nom)
 				await _comparer_au_dos(nom, arme)
 			combat.lancer("blocage")
 			var garde := _pilote.get_node_or_null("BouclierDeGarde") if bouclier == "" else _attache("bouclier")
@@ -531,9 +537,13 @@ func _tester_f1() -> void:
 	Catalogue.forcer_systeme("planeur", false)
 	for allume in [false, true]:
 		var ancienne := current_scene.get_instance_id()
-		var coche := current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) as CheckBox
+		var onglets: Node = current_scene.get_node("Essais/PanneauF1")._onglets
+		onglets.montrer(true)
+		onglets.choisir("heros")
+		var coche := onglets.find_child("Systeme_heros_rodeur", true, false) as CheckBox
 		_verifier(coche.button_pressed != allume, "la case dit ce que l'on voit")
 		coche.button_pressed = allume
+		onglets.appliquer()
 		for i in 1200:
 			await physics_frame
 			if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():

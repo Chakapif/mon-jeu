@@ -80,7 +80,8 @@ systèmes : `regle_degats` (les dégâts, des deux côtés) et `vie_en_secondes`
 des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 `systemes.json`, pour l'un, l'autre ou les deux.
 
-- **Base d'une attaque, par cible** = 30 × (incantation + recharge) × coefficients :
+- **Base d'une attaque, par cible** = 30 × (incantation + recharge, 10 s au plus : `cycle_max_s`)
+  × coefficients, partagée entre les coups qu'un même ennemi en prend (`par_ennemi`) :
   1,33 au contact, 1,5 si elle s'incante sur place, 0,667 si elle touche plusieurs
   cibles, 0,83 si elle part toute seule. C'est le `degats` de `capacites.json`.
 - **Dégâts réels** = base × (niveau + arme ÷ 30), par `Personnage.degats_de()` :
@@ -115,6 +116,14 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
+
+**Un sort vaut un % de l'attaque automatique** (système `sorts_en_pourcentage`, réservé à
+la carte d'essai). Tout est dans un tableau, `bdd/data/force_des_sorts.json` :
+`"boule_de_feu": {"contact": 409, "distance": 270}`. Deux nombres, car l'arc frappe plus
+fort et moins souvent que l'épée. `Joueur.capacite()` en tire les « degats » du sort ; ceux
+de `capacites.json` ne valent plus que là où le système est éteint. L'attaque se lit à un
+seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
+sort qui blesse n'a pas sa ligne.
 
 ### Les six caractéristiques (système `caracteristiques`)
 
@@ -689,7 +698,9 @@ pose et suit le défi ; `fantome_combat.gd` le fait combattre. Dans `fantomes.js
 - `sorts` : ce qu'il sait faire de chaque sort du héros. `part` est la part de la vie
   d'un héros de son niveau que le coup enlève. Un sort absent d'ici, il ne le lance pas :
   un nouveau sort du héros demande donc une ligne ;
-- `allure` : sa couleur et sa brume.
+- `allure` : sa couleur, sa brume, et ce qu'on lui voit en main si le héros est mort sans
+  arme (`sans_arme`). Sinon il porte les armes du héros, avec leur `modele_realiste`
+  (`objets.json`).
 
 Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`). Pour une autre
 carte : son nom à la ligne `ton_fantome` de `systemes_reserves.json`, et le système
@@ -1023,7 +1034,10 @@ tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne 
   modèle apporte un clip `Running_A`, il court avec ; sinon il prend celui de KayKit.
 - **Au loin** : une maille `X` qui a sa version simple `X_loin` lui laisse la place à 15 m
   (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
-- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
+- **Lueur** (facultatif) : une petite lampe devant lui, sans ombre et éteinte au loin. La lanterne de
+  Maëlle éclaire ainsi son visage.
+- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles (40 000 pour
+  Gaspard, voulu comme sur l'image choisie), 1,85 à 2,45 m, pieds
   au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
 - **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
 - Au journal, au chargement : `[habitant] Roland, maître d'armes sous son nouveau modèle, roland.glb`.
@@ -1193,8 +1207,13 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
 | `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
 | `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
-| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
-| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
+| `prises` (à la racine, pour tous les corps) | comment il tient ce qu'il a en main droite, si ce n'est pas comme le chevalier. Clé : le nom de l'outil, ou celui du modèle de l'arme (`hache` vaut aussi pour `hache_neant`) |
+| `prises` : `repos`, `visee`, `sort` | sa pose quand l'arme est portée, en joue, ou quand il lance un sort. `main` : place de la main depuis l'épaule droite (m : gauche, haut, avant). `vers` : où pointe le manche. `balance` : part du balancement du bras qui reste (0 à 1) |
+| `prises` : `gauche`, `paume` | place de la main gauche sur l'arme, depuis la droite (m, axes du modèle), et vers où se tourne son creux (Y : vers le haut, pour soutenir) |
+| `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
+| `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : son écart avec la place des autres dans le dos (m), et de combien il descend sous la main quand il pare (m) |
+| `prises` : `dos_avec` | le même écart, pour une arme en particulier : avec l'arbalète, il se penche pour viser |
+| `prises` : `penche` | il se penche pour frapper |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
 | `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
@@ -1295,6 +1314,18 @@ Le monde est quadrillé en cases de 2,67 m, toujours les mêmes. Un sol ou un to
 une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajouter à
 `PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
 à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
+
+`attaque` sert au système `maison_attaquee` (`maison_attaquee.gd`, réservé à la carte
+d'essai). Allumé, une pièce close n'est plus un abri : les ennemis la cassent pour atteindre
+le héros. Un boss, lui, renonce toujours.
+
+- `tient_s` : temps qu'un ennemi seul met à casser une porte ou un mur. À deux, moitié moins.
+- `se_refait_s` : une pièce abîmée se remet seule après ce temps sans coup. Tombée, elle est
+  perdue avec ses matériaux, et le toit qui ne tient plus avec elle.
+- `detour_m` : ils préfèrent la porte au mur, et un trou aux deux, s'il rallonge leur chemin
+  de moins que ça. Une porte ouverte ne les arrête pas.
+- `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
+  que ça. Loin de lui, rien ne se casse.
 
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte

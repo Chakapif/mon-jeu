@@ -1,0 +1,16 @@
+{
+	"id": "f1_lancer",
+	"nom": "F1 : tout lancer d'un clic",
+	"description": "Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un lieu, lancer une vague ou un boss, appeler des ennemis, recevoir un objet. Les boutons sont rangés comme /aide, avec une recherche et des favoris. Un clic ferme le panneau et lance. Tant qu'un essai ou une vague tourne, un bouton l'arrête. Les autres onglets rangent les réglages par sujet, avec leurs favoris et « Modifiés par moi » ; ce qui recharge la carte attend « Appliquer », une seule fois pour tout.",
+	"ou": "F1, partout sur la carte d'essai.",
+	"lieu": null,
+	"sans_bouton": "On l'ouvre avec F1.",
+	"comment": "F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.",
+	"trace": "\\[terminal\\] /.*, bouton de F1 ->",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.",
+	"noeud": "",
+	"systeme": "f1_lancer"
+}

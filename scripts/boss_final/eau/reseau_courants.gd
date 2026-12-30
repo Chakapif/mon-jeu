@@ -22,41 +22,9 @@ signal branche_deviee(branche: int)
 signal branche_retablie(branche: int)
 signal bascule(ouverte: int)
 
-const RUBAN := "shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
-uniform vec4 couleur : source_color = vec4(0.6, 0.95, 1.0, 0.55);
-uniform float vitesse = 9.0;
-uniform float presence = 1.0;
-uniform float force = 1.0;  // mince et pâle, ou large
-void fragment() {
-	// UV.y avance en mètres dans le sens du courant : la pointe du chevron est devant.
-	float bord = abs(UV.x - 0.5) * 2.0 / mix(0.35, 1.0, force);
-	float onde = fract((UV.y + bord * 2.6 - TIME * vitesse) / 6.0);
-	float chevron = smoothstep(0.0, 0.08, onde) * (1.0 - smoothstep(0.3, 0.42, onde));
-	float rive = smoothstep(0.82, 0.95, bord);
-	ALBEDO = mix(couleur.rgb, vec3(1.0), chevron * 0.5);
-	ALPHA = couleur.a * presence * (0.16 + 0.84 * max(chevron * (1.0 - rive * 0.5), rive * 0.7))
-		* mix(0.6, 1.0, force) * step(bord, 1.0);
-}"
-## Chaque bulle glisse jusqu'à la place de la suivante, puis recommence.
-const BULLES := "shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never;
-uniform vec4 couleur : source_color = vec4(0.85, 1.0, 1.0, 0.5);
-uniform float vitesse = 9.0;
-uniform float pas = 5.0;
-uniform float presence = 1.0;
-uniform float force = 1.0;
-void vertex() {
-	// Faible : peu de bulles, petites, serrées au milieu.
-	float taille = INSTANCE_CUSTOM.x * mix(0.7, 1.0, force) * step(INSTANCE_CUSTOM.y, mix(0.3, 1.0, force));
-	VERTEX = VERTEX * taille + vec3(-INSTANCE_CUSTOM.zw * (1.0 - mix(0.3, 1.0, force)),
-		fract(TIME * vitesse / pas) * pas);
-}
-void fragment() {
-	float bord = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = couleur.rgb;
-	ALPHA = couleur.a * presence * (0.25 + 0.75 * bord);
-}"
+const RUBAN := preload("res://scripts/boss_final/eau/courant_eau.gdshader")
+const BULLES := preload("res://scripts/boss_final/eau/bulles.gdshader")
+const Bruit := preload("res://scripts/boss_final/monde/bruit_de_monde.gd")
 ## Dans l'encre : second passage sur les rubans, sans brouillard. On n'en voit que
 ## les bouts tout près d'une lueur du plancton.
 const RUBAN_ECLAIRE := "shader_type spatial;
@@ -80,6 +48,8 @@ void fragment() {
 }"
 const PAS_BULLES := 5.0
 const BULLES_PAR_PAS := 5
+const COLONNES := 5     # points en travers d'une coulée
+const CREUX_M := 0.9    # ses bords se relèvent d'autant
 
 
 class Branche:
@@ -438,8 +408,10 @@ func _matiere(sorte: String, bulles: bool, seule := "") -> ShaderMaterial:
 	var nom := (sorte if seule == "" else seule) + ("_bulles" if bulles else "")
 	if not _matieres.has(nom):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = BULLES if bulles else RUBAN
+		m.shader = BULLES if bulles else RUBAN
+		if not bulles:
+			m.set_shader_parameter("bruit", Bruit.creer())
+			m.set_shader_parameter("brulant", 1.0 if sorte == "danger" else 0.0)
 		m.set_shader_parameter("couleur", Color(reglages["couleurs"][sorte]))
 		m.set_shader_parameter("vitesse", float(reglages["vitesse_ruban"]))
 		_matieres[nom] = m
@@ -447,7 +419,7 @@ func _matiere(sorte: String, bulles: bool, seule := "") -> ShaderMaterial:
 	return _matieres[nom]
 
 
-# Une route de chevrons sous le trajet, et des bulles tout autour.
+# Une coulée d'écume sous le trajet, creusée comme un lit, et des bulles tout autour.
 func _ruban(courbe: Curve3D, sorte: String, seule := "") -> Node3D:
 	var chemin := Path3D.new()
 	chemin.curve = courbe
@@ -456,6 +428,7 @@ func _ruban(courbe: Curve3D, sorte: String, seule := "") -> Node3D:
 	var fin := courbe.get_baked_length()
 	var points := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var bouts := PackedVector2Array()  # mètres jusqu'au bout le plus proche
 	var indices := PackedInt32Array()
 	var bulles := MultiMesh.new()
 	bulles.transform_format = MultiMesh.TRANSFORM_3D
@@ -468,13 +441,15 @@ func _ruban(courbe: Curve3D, sorte: String, seule := "") -> Node3D:
 	for n in tranches + 1:
 		var s := fin * n / tranches
 		var cadre := _cadre(courbe, s)
-		points.append(cadre.origin - cadre.basis.x * demi + bas)
-		points.append(cadre.origin + cadre.basis.x * demi + bas)
-		uvs.append(Vector2(0.0, s))
-		uvs.append(Vector2(1.0, s))
-		if n > 0:
-			var k := n * 2
-			indices.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
+		for c in COLONNES:
+			var travers := c * 2.0 / (COLONNES - 1) - 1.0
+			points.append(cadre.origin + bas + cadre.basis.x * demi * travers
+				+ cadre.basis.y * CREUX_M * travers * travers)
+			uvs.append(Vector2(travers * 0.5 + 0.5, s))
+			bouts.append(Vector2(minf(s, fin - s), 0.0))
+			if n > 0 and c > 0:
+				var k := n * COLONNES + c
+				indices.append_array([k - COLONNES - 1, k - COLONNES, k - 1, k - COLONNES, k, k - 1])
 	for n in bulles.instance_count:
 		var cadre := _cadre(courbe, (n / BULLES_PAR_PAS) * PAS_BULLES)
 		var rang := n % BULLES_PAR_PAS
@@ -489,6 +464,7 @@ func _ruban(courbe: Curve3D, sorte: String, seule := "") -> Node3D:
 	tableau.resize(Mesh.ARRAY_MAX)
 	tableau[Mesh.ARRAY_VERTEX] = points
 	tableau[Mesh.ARRAY_TEX_UV] = uvs
+	tableau[Mesh.ARRAY_TEX_UV2] = bouts
 	tableau[Mesh.ARRAY_INDEX] = indices
 	var maillage := ArrayMesh.new()
 	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableau)
@@ -516,12 +492,9 @@ func _cadre(courbe: Curve3D, s: float) -> Transform3D:
 
 
 static func _maillage_bulle() -> Mesh:
-	var bulle := SphereMesh.new()
-	bulle.radius = 0.22
-	bulle.height = 0.44
-	bulle.radial_segments = 8
-	bulle.rings = 4
-	return bulle
+	var grappe := QuadMesh.new()
+	grappe.size = Vector2.ONE * 0.8
+	return grappe
 
 
 # Une grosse corne rouge, plantée au-dessus de l'entrée de la branche.

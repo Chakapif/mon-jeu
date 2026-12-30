@@ -7,16 +7,15 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 uniform sampler2D nuages : filter_linear_mipmap, repeat_enable;
 uniform vec3 teinte : source_color = vec3(0.71, 0.73, 0.75);
 uniform float age = 0.0;
-uniform float vitesse = 12.6;   // rad/s : un tour par passe
+uniform float tour = 0.0;       // en radians, pour que UV.x = 1 soit à la pointe de la lame
 uniform float fin_a = 1000.0;
 uniform float opacite = 0.55;
 
 varying float reste;
 
 void vertex() {
-	float a = min(age, fin_a) * vitesse;
-	float c = cos(a);
-	float s = sin(a);
+	float c = cos(tour);
+	float s = sin(tour);
 	VERTEX.xz = vec2(VERTEX.x * c - VERTEX.z * s, VERTEX.x * s + VERTEX.z * c);
 	reste = smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(fin_a - 0.05, fin_a + 0.15, age))
 		* smoothstep(1.0, 3.0, distance(CAMERA_POSITION_WORLD, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz));

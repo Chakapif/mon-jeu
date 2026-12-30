@@ -10,7 +10,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
+| De vraies armes pour le héros | jouable |
 | Attaque 1 en zone (test) | jouable |
+| /degats 1000 : ton attaque fait 1000 | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
 | Sorts du héros, réalistes | jouable |
@@ -23,13 +25,15 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Butin à ton niveau | jouable |
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
+| Le canon de fonte et de bois | jouable |
 | Cascades | jouable |
 | Chat qui défile et aide par familles | jouable |
-| Le château se casse et se répare | en préparation |
+| Le château se casse et se répare | jouable |
 | La Forteresse du Nord | jouable |
 | Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
+| F1 : le choix en cours est allumé | jouable |
 | Le dragon volant mort tombe par terre | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
@@ -41,8 +45,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Un coffre en haut de chaque tour | jouable |
 | Coin d'essai | jouable |
 | Combats dynamiques : impact et vitesse | jouable |
+| Douze commandes au chat | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
+| Un corps attend d'être fouillé | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
@@ -70,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
+| F1 : tout lancer d'un clic | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
@@ -79,6 +86,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Gestes du boss final | jouable |
 | Gestes lointains moins souvent | jouable |
+| De vrais gestes pour le héros | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Habitants réalistes | jouable |
@@ -90,17 +98,24 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
+| /kill tue vraiment, boss compris | jouable |
+| Se reposer dans un lit | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
+| La maison attaquée | jouable |
+| La ferme de rondins et de pierre | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
+| Poser une maison pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
+| La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
+| Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
@@ -113,6 +128,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ombres du soleil plus légères | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
+| Passer une scène : maintenir Espace | jouable |
+| Petites barres de vie des deux dragons | jouable |
+| Le Phénix : l'aigle brûlé | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Un vrai planeur, tenu à deux mains | jouable |
@@ -135,8 +153,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le sorcier des portails est le roi déchu | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
+| Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
+| Squelettes et draugrs réalistes | jouable |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
 | Les textes parlent du clic droit, plus de F | jouable |
@@ -150,6 +170,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
 | Trois marchands : armes, armures, potions | jouable |
+| Sorts de l'arbre : les coups ultimes | jouable |
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
@@ -186,7 +207,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et douze autres sorts s'apprennent ici (voir leurs trois fiches). Tous les talents ont maintenant leur effet. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
 - **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
@@ -220,6 +241,27 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
 
+## De vraies armes pour le héros
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton garde l'ancien : on en cherche un autre. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
+
+- **Où** : Partout sur la carte d'essai : en main, dans le dos et au sol.
+- **Comment l'essayer** : Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "armes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Modèle de l'épée | res://assets/armes_heros/epee.glb | res://assets/armes_heros/epee.glb | `scripts/bdd/data/objets.json` |
+| Modèle de la hache | res://assets/armes_heros/hache.glb | res://assets/armes_heros/hache.glb | `scripts/bdd/data/objets.json` |
+| Modèle de la dague | res://assets/armes_heros/dague.glb | res://assets/armes_heros/dague.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'arc | res://assets/armes_heros/arc.glb | res://assets/armes_heros/arc.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
+| Modèle du bouclier rond | res://assets/armes_heros/bouclier_rond.glb | res://assets/armes_heros/bouclier_rond.glb | `scripts/bdd/data/objets.json` |
+| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
+
 ## Attaque 1 en zone (test)
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -233,6 +275,16 @@ Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les arme
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Rayon autour de la cible (m) | 5 | 5 | `scripts/bdd/data/reglages.json` |
+
+## /degats 1000 : ton attaque fait 1000
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+/degats suivi d'un nombre fixe ce que fait chaque coup de ton attaque automatique, jusqu'à 10000, contre un boss comme contre un squelette. Les coups gardent leur rythme : hors boss, ils sont plus serrés, tu fais donc plus de dégâts par seconde. C'est écrit à côté de ta vie tant que ça dure. /degats seul dit la valeur du moment, /degats normal revient à ta vraie force. Rien n'est enregistré : le jeu rouvert repart à la normale. L'ancienne liste des dégâts s'appelle /degats_tableau.
+
+- **Où** : Au chat, partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /degats 1000, puis frapper un mannequin : les chiffres disent 1000, ou plus pour un coup critique. /degats normal pour revenir.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai.
 
 ## L'arme frappe seule
 
@@ -457,6 +509,21 @@ Un canon au sommet de la tour de guet lance le héros à travers la carte. On vi
 | Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
 | Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
 
+## Le canon de fonte et de bois
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+Le canon de la tour de guet devient un vrai canon ancien : fût de fonte, affût et plateau de bois usés, boulets. Le tir crache du feu, des étincelles et une fumée de poudre qui traîne. Rien d'autre ne change : on entre, on vise et on part comme avant.
+
+- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Comment l'essayer** : Monter le colimaçon, tourner autour du canon, clic droit pour entrer, viser haut puis bas, clic gauche pour partir. Éteindre « canon_realiste » dans F1 remet l'ancien canon au prochain chargement de la carte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" ou "jeanzantest" à la ligne « canon_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans les réglages de cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Feu, étincelles et fumée du tir : nœud Fut/Bouche | voir le fichier | voir le fichier | `scenes/canon_realiste.tscn` |
+| Taille du canon : LARGE, HAUT, LONG, puis refaire les modèles | voir le fichier | voir le fichier | `outils/canon/fabriquer_canon.py` |
+
 ## Cascades
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -490,7 +557,7 @@ Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long mess
 
 ## Le château se casse et se répare
 
-**État** : en préparation (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
 Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Trois portes : la grande à l'entrée, une plus petite à gauche et une à droite. Fermées, les ennemis doivent les enfoncer ou passer par une brèche. Un éléphant ne passe par aucune : il casse le mur. Quand un mur ou une porte tombe, la cloche de la cour sonne. Les dégâts restent en quittant le jeu ; la mort qui fait tout perdre refait le château.
 
@@ -567,6 +634,16 @@ Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs
 | Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
 | Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 | Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+
+## F1 : le choix en cours est allumé
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Dans le panneau F1, le choix en cours est doré avec un rond plein, les autres ont un rond vide. Une case cochée est un carré doré avec une coche, une case décochée un carré vide. Le panneau relit les vraies valeurs tant qu'il est ouvert : un réglage changé dans Échap > Options, ou /immortel écrit dans le chat, s'y voit aussi. Une case « Immortel » s'ajoute à côté d'« Invincible ».
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : F1 : regarder la taille des chiffres, la secousse et l'image, puis en changer. Écrire /immortel dans le chat, puis rouvrir F1.
+- **Pour le mettre dans le jeu** : Jamais : la carte de jeu n'a pas de panneau F1.
 
 ## Le dragon volant mort tombe par terre
 
@@ -726,6 +803,16 @@ Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute
 | Secousse de l'écran, gros coup (m) | 0.07 | 0.07 | `scripts/bdd/data/combats_dynamiques.json` |
 | L'ennemi bascule, gros coup (degrés) | 20 | 20 | `scripts/bdd/data/combats_dynamiques.json` |
 
+## Douze commandes au chat
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+/aide tient sur un écran : douze commandes, une phrase chacune. /boss sauron 3, /appeler squelette 3, /heros niveau 60, /stop pour tout arrêter. Une commande tapée seule montre ses choix à cliquer. Les anciens noms marchent toujours, et les outils sont dans /aide technique. Une faute de frappe est comprise ; dans le doute, le chat propose et n'exécute rien.
+
+- **Où** : Au chat, partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /aide, puis /boss : cliquer un choix. Ensuite /stop.
+- **Pour le mettre dans le jeu** : Jamais : ce sont des outils d'essai.
+
 ## Construire une maison
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
@@ -774,6 +861,23 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 | Choc entre ennemis à (m) | 1.2 | 1.2 | `scripts/bdd/data/controles.json` |
 | Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
 | L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
+
+## Un corps attend d'être fouillé
+
+**État** : jouable (suivi : [#922](https://github.com/Chakapif/mon-jeu/issues/922))
+
+Le corps d'un ennemi reste jusqu'à ce que son butin soit entièrement ramassé, cinq minutes au plus, même si on s'éloigne ou si la vague est arrêtée. Vidé, il part comme avant. Sans butin, il reste aussi cinq minutes, mais les plus anciens partent s'il y a trop de corps. Tombé dans le vide, il est ramené là où l'on marche. Couché, il ne gêne pas et ne calcule plus rien.
+
+- **Où** : Partout sur la carte d'essai. Les boss et les gardiens attendaient déjà la fouille, sans limite.
+- **Comment l'essayer** : Écrire /vague 3 au terminal, tuer les squelettes, s'éloigner, revenir fouiller. Le journal de partie dit quand un butin disparaît sans avoir été pris.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « corps_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| durée d'un corps, au plus (s) | 300 | 300 | `scripts/bdd/data/corps_au_sol.json` |
+| corps au sol, avant que les plus anciens sans butin partent | 60 | 60 | `scripts/bdd/data/corps_au_sol.json` |
+| distance où l'étoile du butin se voit (m) | 80 | 80 | `scripts/bdd/data/corps_au_sol.json` |
+| secondes avant qu'un corps vidé parte | 8 | 8 | `scripts/bdd/data/butin.json` |
 
 ## Le coup qui tue écrit toute sa force
 
@@ -1200,6 +1304,16 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 | Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
 | Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
 
+## F1 : tout lancer d'un clic
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un lieu, lancer une vague ou un boss, appeler des ennemis, recevoir un objet. Les boutons sont rangés comme /aide, avec une recherche et des favoris. Un clic ferme le panneau et lance. Tant qu'un essai ou une vague tourne, un bouton l'arrête. Les autres onglets rangent les réglages par sujet, avec leurs favoris et « Modifiés par moi » ; ce qui recharge la carte attend « Appliquer », une seule fois pour tout.
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
+
 ## Sorts de l'arbre : frapper au bon moment
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -1362,6 +1476,21 @@ Pour gagner des images par seconde : loin de la caméra, un personnage qui atten
 - **Comment l'essayer** : Regarder un groupe de squelettes à plus de 30 m, puis s'en approcher. Tourner la caméra d'un coup : personne ne doit être figé. F1 l'éteint et le rallume.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_lointains" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
+## De vrais gestes pour le héros
+
+**État** : jouable (suivi : [#568](https://github.com/Chakapif/mon-jeu/issues/568))
+
+Le héros court, attend, esquive, se protège et frappe comme une vraie personne : les coups partent des hanches, les pieds ne glissent plus. Trois coups d'épée différents se suivent. Vitesses, durées, portées et instants des coups ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir, reculer, esquiver, lever le bouclier, puis choisir un ennemi au clic droit et laisser l'épée frapper trois fois. Pour comparer avec les anciens gestes : F1, décocher « Gestes réalistes ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Suite des coups d'épée | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | `scripts/bdd/data/animations.json` |
+| Pose de la parade | { "parade": "Parade_Haute" } | { "parade": "Parade_Haute" } | `scripts/bdd/data/animations.json` |
+
 ## Gobelin voleur
 
 **État** : jouable (suivi : [#453](https://github.com/Chakapif/mon-jeu/issues/453))
@@ -1382,7 +1511,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
-| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
+| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -76.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Le gros coup du porteur de hache
@@ -1411,9 +1540,9 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-Maëlle et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas. Les autres habitants suivront.
+Maëlle, Gaspard, Isaure, Thibault et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, capuche, bâton où sèchent des herbes et fioles pour Gaspard, lance, bouclier et deux épées pour Isaure, tablier de forge, fourrure et marteau pour Thibault, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas.
 
-- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Roland.
+- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Gaspard, Isaure, Thibault et Roland.
 - **Comment l'essayer** : Parler à chacun, de près puis de loin. F1, décocher « Habitants réalistes » pour comparer avec les anciens.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "habitants_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "habitants_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
@@ -1509,6 +1638,7 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Bruits situés joués dans une même image, au plus (0 : sans limite) | 0 | 6 | `scripts/bdd/data/reglages.json` |
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
@@ -1549,6 +1679,37 @@ Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | hauteur des mottes qui se lèvent (m) | 0.2 | 0.2 | `scripts/bdd/data/effets_zone.json` |
+
+## /kill tue vraiment, boss compris
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. Son combat finit alors comme s'il était gagné : portes, îles, butin et vague suivante. Les mannequins ne meurent jamais.
+
+- **Où** : Partout sur la carte d'essai, et dans les combats de boss.
+- **Comment l'essayer** : Choisir un boss, Entrée, puis /kill : il meurt du premier coup. Contre les deux dragons, un /kill chacun, dans l'ordre qu'on veut. Et /vague stop arrête aussi un combat d'essai.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Sur la carte de jeu, « kill_rayon_m » vaut 0 et la commande est éteinte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
+
+## Se reposer dans un lit
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près. Après une mort, on repart du dernier lit où l'on a dormi.
+
+- **Où** : Dans les maisons posées avec /poser maison ; la première attend près de la tour sud du dôme.
+- **Comment l'essayer** : Perdre un peu de vie, s'éloigner des ennemis, attendre 10 secondes, puis clic droit sur le lit. Essayer aussi juste après un coup : une phrase dit pourquoi c'est refusé.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lit_de_repos » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans scripts/bdd/data/systemes.json, et poser scenes/lit_de_maison.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| durée du repos complet (s) | 5 | 5 | `scripts/bdd/data/lit.json` |
+| en combien de parts la vie revient | 5 | 5 | `scripts/bdd/data/lit.json` |
+| temps au calme avant de pouvoir dormir (s) | 10 | 10 | `scripts/bdd/data/lit.json` |
+| un ennemi à moins que ça empêche de dormir (m) | 10 | 10 | `scripts/bdd/data/lit.json` |
 
 ## Longue-vue : voler et viser
 
@@ -1608,6 +1769,41 @@ Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et de
 | Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
 | Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
 
+## La maison attaquée
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Une pièce fermée n'est plus un abri : les ennemis qui te poursuivent cassent la porte, ou un mur s'il n'y a pas de porte. La pièce se fend deux fois, puis tombe, avec le toit qu'elle portait. Ses matériaux sont perdus. Un éléphant la casse d'une seule charge. Une pièce seulement abîmée se remet toute seule. Sans toi, ils ne touchent à rien.
+
+- **Où** : Dans la maison que tu construis (touche H), partout où l'on peut bâtir.
+- **Comment l'essayer** : Bâtir une petite maison avec une porte (H, puis 1 à 4 ; F1 donne les matériaux). Attirer un squelette, entrer et fermer la porte d'un clic droit. Il frappe la porte. Seul, il met environ 10 secondes ; un mur tient le double.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « maison_attaquee » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| temps qu'un ennemi seul met à casser une porte (s) | 10 | 10 | `scripts/bdd/data/construction.json` |
+| le même temps, pour un mur (s) | 20 | 20 | `scripts/bdd/data/construction.json` |
+| une pièce abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/construction.json` |
+| distance du héros sous laquelle une charge casse la maison (m) | 25 | 25 | `scripts/bdd/data/construction.json` |
+
+## La ferme de rondins et de pierre
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+La maison que l'on construit change d'allure : murs de rondins sur un pied de pierre, porte ferrée, plancher, lanterne à côté de la porte et toit de bardeaux moussus. Un mur prend une forme parmi trois selon sa place. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit, la chaumière de torchis, est rangé dans la banque.
+
+- **Où** : Partout où l'on construit (touche H).
+- **Comment l'essayer** : F1 donne des bûches et des pierres, H ouvre la construction. Poser des sols, des murs, une porte et des toits, puis tourner autour et entrer. Éteindre « maison_realiste » dans F1 remet l'ancienne maison au prochain chargement de la carte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « maison_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json, avec "construction".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Quel habit de la liste « ensembles » | rondins | rondins | `scripts/bdd/data/habits_maison.json` |
+| Murs tirés au hasard, formes du toit et couleurs | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "abimes": { "rondins/mur_1": ["rondins/mur_1_fendu", "rondins/mur_1_perce"], "rondins/mur_2": ["rondins/mur_2_fendu", "rondins/mur_2_perce"], "rondins/mur_3": ["rondins/mur_3_fendu", "rondins/mur_3_perce"], "battant": ["battant_fendu", "battant_perce"] }, "eclat": "eclat", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "abimes": { "rondins/mur_1": ["rondins/mur_1_fendu", "rondins/mur_1_perce"], "rondins/mur_2": ["rondins/mur_2_fendu", "rondins/mur_2_perce"], "rondins/mur_3": ["rondins/mur_3_fendu", "rondins/mur_3_perce"], "battant": ["battant_fendu", "battant_perce"] }, "eclat": "eclat", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | `scripts/bdd/data/habits_maison.json` |
+| Lanterne à côté de chaque porte, dedans | { "modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8 } | { "modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8 } | `scripts/bdd/data/habits_maison.json` |
+| Aperçu d'une pièce avant de la poser : couleurs, teinte, opacité | { "possible": [0.45, 1.0, 0.45], "refuse": [1.0, 0.22, 0.16], "teinte": 0.45, "opacite": 0.62, "lueur": 0.07 } | { "possible": [0.45, 1.0, 0.45], "refuse": [1.0, 0.22, 0.16], "teinte": 0.45, "opacite": 0.62, "lueur": 0.07 } | `scripts/bdd/data/habits_maison.json` |
+| Images des matières et leur taille (m) | { "bois": { "image": "bois", "metres": [0.9, 1.5], "relief": 1.0 }, "planches": { "image": "planches", "metres": [2.0, 2.0], "relief": 1.0 }, "bardeaux": { "image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2 }, "muret": { "image": "muret", "metres": [1.9, 1.9], "relief": 1.2 }, "roche": { "image": "roche", "metres": [1.1, 1.1], "relief": 1.0 }, "fer": { "couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62 }, "cire": { "couleur": [0.62, 0.54, 0.4] }, "flamme": { "couleur": [1.0, 0.52, 0.14], "lumiere": 3.0 }, "terre": { "couleur": [0.11, 0.095, 0.07] }, "noir": { "couleur": [0.02, 0.018, 0.015] } } | { "bois": { "image": "bois", "metres": [0.9, 1.5], "relief": 1.0 }, "planches": { "image": "planches", "metres": [2.0, 2.0], "relief": 1.0 }, "bardeaux": { "image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2 }, "muret": { "image": "muret", "metres": [1.9, 1.9], "relief": 1.2 }, "roche": { "image": "roche", "metres": [1.1, 1.1], "relief": 1.0 }, "fer": { "couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62 }, "cire": { "couleur": [0.62, 0.54, 0.4] }, "flamme": { "couleur": [1.0, 0.52, 0.14], "lumiere": 3.0 }, "terre": { "couleur": [0.11, 0.095, 0.07] }, "noir": { "couleur": [0.02, 0.018, 0.015] } } | `scripts/bdd/data/habits_maison.json` |
+
 ## Maître d'armes et arbres enregistrés
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -1633,6 +1829,22 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+
+## Poser une maison pendant la partie
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. L'assistant peut poser la même chose pendant que tu joues.
+
+- **Où** : Partout sur la terre ferme de la carte d'essai. Une première maison attend près de la tour sud du dôme.
+- **Comment l'essayer** : Entrée, /poser maison. Le chat dit pourquoi si l'endroit ne va pas. /retirer enlève celle que tu regardes, sinon la dernière ; /retirer tout les enlève toutes.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Une maison qui plaît se recopie dans les données de la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Pente permise sous une maison (m) | 2 | 2 | `scripts/bdd/data/maquette.json` |
+| Distance devant le héros quand rien n'est visé (m) | 10 | 10 | `scripts/bdd/data/maquette.json` |
+| Nombre de choses posées au maximum | 20 | 20 | `scripts/bdd/data/maquette.json` |
 
 ## Les marchands vendent de tout, selon la réputation
 
@@ -1739,6 +1951,49 @@ Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est ét
 | Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
 | Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
 
+## La bombe de choc, la charge et la flèche explosive mettent à terre
+
+**État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
+
+Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche explosive s'envole, retombe, reste au sol puis se relève. Plus il est près du centre, plus il part haut et loin. Un mur lui fait plus mal, une chute de haut aussi. Un éléphant, un infernal ou un gardien chancelle sans tomber ; un boss encaisse et continue. Tout juste relevé, un ennemi ne retombe pas pendant 4 secondes.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lancer une bombe de choc au milieu d'un groupe, puis frapper ceux qui sont à terre. À essayer aussi : au pied d'un mur, et au bord d'une île. F1, « La bombe de choc met à terre » : pour comparer avec l'ancienne.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "mise_a_terre" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json, avec "controles" et "objets_a_lancer".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur de l'envol, au bord et au centre (m) | [0.8, 2.2] | [0.8, 2.2] | `scripts/bdd/data/controles.json` |
+| Écart entre deux voisins, au moins (degrés) | 30 | 30 | `scripts/bdd/data/controles.json` |
+| Temps à terre (s) | [1.5, 2.0] | [1.5, 2.0] | `scripts/bdd/data/controles.json` |
+| Répit après s'être relevé (s) | 4 | 4 | `scripts/bdd/data/controles.json` |
+| Dégâts du choc | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Dégâts contre un mur | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Vie perdue par mètre de chute, au-delà de 3 m | 0.05 | 0.05 | `scripts/bdd/data/controles.json` |
+| Trop grand pour tomber, à partir de (m) | 2.6 | 2.6 | `scripts/bdd/data/controles.json` |
+| Distance et rayon | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | `scripts/bdd/data/objets.json` |
+| Ce que dit la bombe de choc | Projette les ennemis tout autour. Contre un mur, ils sont étourdis. | Projette en l'air les ennemis tout autour, puis les laisse à terre. Contre un mur, ils se font plus mal. | `scripts/bdd/data/objets.json` |
+| La charge du chevalier met à terre | — | true | `scripts/bdd/data/capacites.json` |
+| Ce que dit la charge du chevalier | Fonce sur {distance} m, blesse et repousse tout. Contre un mur, l'ennemi est étourdi. S'arrête au bord d'un vide. | Fonce sur {distance} m, blesse et renverse tout. Un mur fait plus mal à l'ennemi. S'arrête au bord d'un vide. | `scripts/bdd/data/capacites.json` |
+| La flèche explosive met à terre | — | true | `scripts/bdd/data/capacites.json` |
+| Ce que dit la flèche explosive | Se plante, puis explose après {meche_s} s et repousse à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | Se plante, puis explose après {meche_s} s et renverse tout à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | `scripts/bdd/data/capacites.json` |
+
+## Regarder un modèle du jeu, avec /montrer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés vers toi : Cethiel, Vorndrak, le Sorcier, l'infernal, l'éléphant, des squelettes, les habitants. Ce sont seulement des corps à regarder : ils ne bougent pas de leur place, n'attaquent pas, et on passe au travers. Deux dragons gardent 15 m entre eux.
+
+- **Où** : Partout sur la carte d'essai, mieux en plaine : Vorndrak fait 28 m d'une aile à l'autre.
+- **Comment l'essayer** : Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, éteint avec « actions_essai ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce qu'on peut montrer | voir le fichier | voir le fichier | `scripts/bdd/data/montrer.json` |
+| Vide entre deux modèles (m) | 1.5 | 1.5 | `scripts/bdd/data/montrer.json` |
+| Recul devant le plus gros (m) | 4 | 4 | `scripts/bdd/data/montrer.json` |
+
 ## Mort du héros
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1763,7 +2018,7 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 
 Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
 
-- **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.
+- **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.
 - **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « murs_cassables » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et nommer les pans dans scripts/bdd/data/murs_cassables.json, par exemple "murs": ["Mur_Nord_1", "Mur_Sud_2"].
 
@@ -1935,6 +2190,54 @@ Pour gagner des images par seconde : les flammes des torches et des brasiers et 
 - **Où** : Partout sur la carte d'essai ; le plus net : la cour du château.
 - **Comment l'essayer** : Tourner la caméra d'un coup vers une torche : sa flamme doit être là tout de suite. F1 l'éteint et le rallume.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "particules_hors_de_vue" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Passer une scène : maintenir Espace
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du sorcier, un petit rond le rappelle en bas de l'écran. Maintenir Espace une seconde le remplit : la fin de la scène se joue en un instant, derrière un voile noir, et tout est en place comme si on l'avait regardée. Un simple saut ne passe rien.
+
+- **Où** : Au lac, à la vague 10, quand le sorcier arrive ; au combat final.
+- **Comment l'essayer** : « Y aller » mène au bord du lac et lance la vague 10. Quand le sorcier arrive, maintenir Espace une seconde. Cethiel doit être là, prête à se battre, et le héros libre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « passer_les_scenes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps à tenir la touche (s) | 1 | 1 | `scripts/bdd/data/passer_les_scenes.json` |
+| Temps où l'aide se montre (s) | 5 | 5 | `scripts/bdd/data/passer_les_scenes.json` |
+| Vitesse de la fin de la scène | 25 | 25 | `scripts/bdd/data/passer_les_scenes.json` |
+
+## Petites barres de vie des deux dragons
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à droite du cadre de la cible, au lieu de deux grandes au milieu de l'écran. Le bord s'éclaire en or pour celui que tu vises ; un clic sur une barre le prend pour cible.
+
+- **Où** : Contre Cethiel et Vorndrak.
+- **Comment l'essayer** : /vague 10, aller au lac, puis cliquer une petite barre puis l'autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « petites_barres » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Écart avec le cadre de la cible (px) | 8 | 8 | `scripts/bdd/data/petites_barres.json` |
+| Largeur (px) | 190 | 190 | `scripts/bdd/data/petites_barres.json` |
+| Hauteur (px) | 24 | 24 | `scripts/bdd/data/petites_barres.json` |
+
+## Le Phénix : l'aigle brûlé
+
+**État** : jouable (suivi : [#662](https://github.com/Chakapif/mon-jeu/issues/662))
+
+Dans le combat final, le Phénix a le corps d'un vrai aigle, plumes de charbon et braises. Il bat des ailes puis plane, pique, souffle, encaisse, tombe, se consume et renaît. Ses attaques ne changent pas.
+
+- **Où** : Sur le lac de lave du combat final. Ailleurs, le Phénix garde ses formes simples.
+- **Comment l'essayer** : Allumer « boss_final » dans F1, recharger la carte, puis Entrée et /plateforme feu. Pour comparer : éteindre « phenix_aigle » dans F1 et recommencer.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| taille (1 : l'envergure du combat) | 1 | 1 | `scripts/bdd/data/boss_final/corps_phenix.json` |
+| force des braises | 2.2 | 2.2 | `scripts/bdd/data/boss_final/corps_phenix.json` |
+| secondes à planer entre deux séries de battements | 2 | 2 | `scripts/bdd/data/boss_final/corps_phenix.json` |
 
 ## Miner les gros rochers à la pioche
 
@@ -2205,7 +2508,7 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : finesse « Légère », en attendant un jeu plus rapide. Le choix fait dans F1 reste d'une partie à l'autre.
+Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : l'image entière. Le choix fait dans F1 reste d'une partie à l'autre.
 
 - **Où** : F1, partout sur la carte d'essai.
 - **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
@@ -2213,7 +2516,7 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Choix du départ (celui de F1 passe avant) | { "finesses": "legere", "rythmes": "ecran" } | { "finesses": "legere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
+| Choix du départ (celui de F1 passe avant) | { "finesses": "entiere", "rythmes": "ecran" } | { "finesses": "entiere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
 | Largeurs proposées, en pixels | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
 | Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
 
@@ -2224,7 +2527,7 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
+- **Comment l'essayer** : Entrée, puis /degats_tableau (ou /degats_tableau 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
 - **Pour le mettre dans le jeu** : Mettre "regle_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2355,6 +2658,16 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
 
+## Force des sorts en % de l'attaque
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.
+- **Pour le mettre dans le jeu** : Demande la règle des dégâts et le coup automatique. Mettre "sorts_en_pourcentage": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les pourcentages sont dans scripts/bdd/data/force_des_sorts.json.
+
 ## Sorts de l'arbre : bouger et survivre
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -2393,6 +2706,16 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
+
+## Squelettes et draugrs réalistes
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Leur force, leur vitesse et leur butin ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Approcher d'un groupe de squelettes, ou écrire /vague 5 dans le terminal (Entrée). F1 pour l'éteindre et comparer avec les anciens.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "squelettes_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "squelettes_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Suivi des objectifs de quête
 
@@ -2598,6 +2921,32 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 | Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
 | Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
 | Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
+
+## Sorts de l'arbre : les coups ultimes
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Chevalier : le Géant, 10 s où il frappe moitié plus fort et prend deux fois moins de dégâts, mais trop lourd pour le dash et la charge. Elfe : la pluie de flèches, 8 s de flèches sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magicien : la pluie de météores, 1,5 s sur place pour placer le cercle, puis six météores qu'on voit venir : il faut retenir les ennemis dedans. Géant tenace, Tempête et Ciel en feu les prolongent.
+
+- **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+- **Comment l'essayer** : Ouvrir les talents (N) avec au moins 21 points à placer (F1, « +10 niveaux », deux fois), porter la tenue du style, descendre jusqu'à la dernière rangée, puis glisser le sort dans la barre. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/ultimes_talents.gd et scripts/meteore_du_heros.gd.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée du Géant (s) | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Géant : ses dégâts multipliés par | 1.5 | 1.5 | `scripts/bdd/data/capacites.json` |
+| Géant : part des dégâts reçus | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Taille du Géant (1 : la sienne) | 1.45 | 1.45 | `scripts/bdd/data/capacites.json` |
+| Durée de la pluie de flèches (s) | 8 | 8 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une flèche | 20 | 20 | `scripts/bdd/data/capacites.json` |
+| Une flèche par ennemi toutes les (s) | 0.8 | 0.8 | `scripts/bdd/data/capacites.json` |
+| Demi-ouverture du cône (degrés) | 35 | 35 | `scripts/bdd/data/capacites.json` |
+| Nombre de météores | 6 | 6 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'un météore | 150 | 150 | `scripts/bdd/data/capacites.json` |
+| Météores au plus sur un même ennemi | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Temps entre la marque et le choc (s) | 1.2 | 1.2 | `scripts/bdd/data/capacites.json` |
+| Rayon du cercle (m) | 7 | 7 | `scripts/bdd/data/capacites.json` |
 
 ## Une seule potion à effet à la fois
 

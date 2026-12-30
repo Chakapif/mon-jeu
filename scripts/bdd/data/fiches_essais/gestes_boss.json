@@ -4,6 +4,7 @@
 	"description": "Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « regard » : se retourner au gong. « bascule » est éteint : le combat final l'a repris. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.",
 	"ou": "Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.",
 	"lieu": null,
+	"commande": "/geste regard",
 	"comment": "Entrée, puis /geste regard ; /geste stop pour arrêter.",
 	"reglages": [
 		{

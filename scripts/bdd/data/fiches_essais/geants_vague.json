@@ -4,6 +4,7 @@
 	"description": "À partir de la vague 3, une vague sur deux ou trois amène un éléphant de guerre ou un infernal. On ne sait ni quand, ni lequel. Il prend la place de quatre squelettes : la vague a moins de monde, mais plus solide. L'éléphant arrive de loin, à pied ; l'infernal sort du cratère d'une météorite. Jamais deux géants dans la même vague.",
 	"ou": "Partout sur la carte d'essai, là où l'éléphant a la place. Dans une cour ou une forêt, les quatre squelettes viennent à sa place.",
 	"lieu": null,
+	"commande": "/geant",
 	"comment": "Entrée, puis /vague 3, et continuer. Pour en voir un tout de suite : /geant elephant ou /geant infernal, puis /vague 5.",
 	"trace": "\\[vagues\\] vague \\d+ : un géant",
 	"reglages": [

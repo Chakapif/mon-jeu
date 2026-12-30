@@ -14,15 +14,18 @@ extends Node
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const COMMANDES := "res://scripts/commandes_terminal.gd"
 const SYSTEME := "retour_sur"
 const CHEMIN := "res://scripts/bdd/data/retour_sur.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const GROUPE := &"retour_sur"
 const SOL_M := 1.5    # le sol doit être à moins de ça sous les pieds
+const EAU_M := 0.5    # de l'eau jusqu'aux genoux, pas plus
 const HAUT_M := 6.0   # un refuge est au niveau du sol : on n'y cherche pas de toit
 
 var _reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
@@ -47,6 +50,7 @@ func _init() -> void:
 func _ready() -> void:
 	# Le joueur et l'écran de la carte neuve doivent être prêts.
 	Immortel.reprendre.call_deferred(get_tree())
+	AttaqueFixee.reprendre.call_deferred(get_tree())
 	# Après les nœuds de la carte : lieu_vivant.gd a une commande du même nom, moins complète.
 	if ResourceLoader.exists(COMMANDES):
 		load(COMMANDES).ajouter("lieu", "t'emmène où tu veux, en lieu sûr (seule : la liste des lieux)",
@@ -128,12 +132,28 @@ func mettre_a_l_abri(corps: CharacterBody3D, voulu: Vector3) -> String:
 
 ## "" si le héros peut arriver là.
 func pourquoi_pas_sur(corps: CharacterBody3D, point: Vector3) -> String:
-	if _sol(corps, point, 0.5, SOL_M) == null:
+	var sol: Variant = _sol(corps, point, 0.5, SOL_M)
+	if sol == null:
 		return "pas de sol sous les pieds"
+	if sol < PlaceDeCombat.NIVEAU_EAU - EAU_M:
+		return "dans l'eau"
 	if not get_node("/root/Sauvegarde").position_valide(corps, point):
 		return "dans le décor"
 	var distance := ennemi_le_plus_proche(point)
-	return "un ennemi à %.0f m" % distance if distance < float(_reglages["ennemis_m"]) else ""
+	return "un ennemi à %.0f m" % distance if distance < _assez_loin(point) else ""
+
+
+# Dans une maison fermée, aucun ennemi n'entre, sauf si elle se casse. À côté d'un lit, il
+# suffit de la distance qui permet d'y dormir (lit_de_maison.gd) : on en repart après une mort.
+func _assez_loin(point: Vector3) -> float:
+	for maison: Node in get_tree().get_nodes_in_group(&"constructions"):
+		# Un décor posé (un puits, une tour) est aussi dans ce groupe, sans être une maison.
+		if maison.has_method("porte") and maison.porte(point) and not (maison.has_method("se_force") and maison.se_force(point)):
+			return 0.0
+	for lit: Node3D in get_tree().get_nodes_in_group(&"lit_de_maison"):
+		if lit.global_position.distance_to(point) < 2.5:
+			return float(lit.reglages.get("ennemi_m", _reglages["ennemis_m"]))
+	return float(_reglages["ennemis_m"])
 
 
 ## Distance de l'ennemi le plus proche, sans les mannequins ni ce qui n'est pas entré en

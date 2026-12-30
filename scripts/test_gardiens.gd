@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens.gd
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Kill := preload("res://scripts/commande_kill.gd")
 const Butin := preload("res://scripts/butin.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 
@@ -68,6 +69,7 @@ func _lancer() -> void:
 	await _sommet()
 	await _apres_un_vol()
 	await _des_le_pont()
+	await _un_kill_chacun()
 	await _monter("deuxième montée")
 	await _chute_au_milieu()
 	await _mort_au_milieu()
@@ -140,6 +142,29 @@ func _pousser_contre(barriere: Node3D, depuis: Vector3, images: int) -> void:
 		_joueur.velocity = -barriere.global_basis.z * 10.0
 		_joueur.move_and_slide()
 		await physics_frame
+
+
+# /kill dès qu'un monstre paraît, avant même qu'on puisse le frapper : il meurt, le pont s'ouvre.
+func _un_kill_chacun() -> void:
+	for i: int in _gardiens.barrieres:
+		await _poser_sur(i)
+		_perso.invulnerable = true
+		var images := 0
+		while _gardiens.gardien == null and images < 600:
+			await physics_frame
+			images += 1
+		var monstre: Node3D = _gardiens.gardien
+		if monstre == null:
+			_verifier(false, "/kill, île %d : aucun monstre" % i)
+			continue
+		var entrait: bool = not monstre.actif
+		_joueur.get_node("Ciblage").choisir(monstre)
+		var dit := Kill.executer(self)
+		_verifier(entrait and dit == "1 ennemi tué" and (not is_instance_valid(monstre) or not monstre.est_vivant()),
+			"/kill, île %d : %s, mort du premier coup pendant son entrée (%s)" % [i, _gardiens.dernier, dit])
+		await _attendre(3.0)
+		_verifier(not _gardiens.barrieres[i][0].fermee and _gardiens._portail == null, "/kill, île %d : le pont s'ouvre, le portail se ferme" % i)
+	_gardiens.reinitialiser()
 
 
 func _monter(titre: String) -> void:

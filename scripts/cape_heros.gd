@@ -135,10 +135,10 @@ func _retenir_ce_qui_est_au_dos() -> void:
 				and not enfant.is_queued_for_deletion():
 			for objet in enfant.get_children():
 				if objet is Node3D:
-					_retenir(objet)
+					_retenir(objet, String(enfant.name).contains("bouclier"))
 
 
-func _retenir(objet: Node3D) -> void:
+func _retenir(objet: Node3D, bouclier: bool) -> void:
 	var boite := _boite(objet)
 	if boite.size == Vector3.ZERO:
 		return
@@ -149,9 +149,9 @@ func _retenir(objet: Node3D) -> void:
 		* _pilote.get_bone_global_rest(_pilote.find_bone(OS_DU_DOS)).basis.orthonormalized()
 	var mince := boite.size.min_axis_index()
 	var long := boite.size.max_axis_index()
-	# Un bouclier se couvre de trois rouleaux debout ; une arme, longue et étroite, d'un
-	# seul le long d'elle.
-	var large := boite.size[3 - long - mince] > boite.size[long] * 0.55
+	# Un bouclier, même long comme un écu, se couvre de trois rouleaux debout ; une arme,
+	# longue et étroite, d'un seul le long d'elle.
+	var large := bouclier or boite.size[3 - long - mince] > boite.size[long] * 0.55
 	if large:
 		long = (mince + 1) % 3 if absf(objet.basis[(mince + 1) % 3].normalized().y) > 0.7 else (mince + 2) % 3
 	var travers := 3 - long - mince

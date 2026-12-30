@@ -26,6 +26,8 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const Larcin := preload("res://scripts/larcin.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
+const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -37,6 +39,9 @@ var ameliorations: Ameliorations
 var assaut: Assaut
 ## Ce qu'un voleur emporte en ce moment (système « gobelin_voleur »).
 var larcin := Larcin.new()
+## Les rangements de la barre faits par une commande, du plus ancien au dernier : ce qu'il
+## faut pour les défaire (rangement_sorts.gd).
+var rangements: Array = []
 
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
@@ -52,6 +57,9 @@ var tenue_trouvee := false
 var bisous := 0
 ## Récompenses de Maëlle pas encore choisies (recompense_quete.gd).
 var recompenses_dues := 0
+## Outil d'essai : l'attaque automatique vaut ce nombre, et les sorts suivent. 0 : la vraie.
+## Jamais sauvegardée.
+var attaque_fixee := 0
 var _depart_donne := false
 # La barre vient des styles, pas de la classe ni du joueur.
 var _barre_des_styles := false
@@ -198,9 +206,42 @@ func perdre_le_style() -> void:
 
 
 ## Ce que lance vraiment la case du sort [param id] : l'arme tenue peut changer
-## la capacité (un tir), et les talents l'améliorent. {} : rien.
+## la capacité (un tir), et les talents l'améliorent. {} : rien. Sa force vient de son
+## pourcentage (force_des_sorts.gd).
 func capacite(id: String) -> Dictionary:
-	return talents.capacite(Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme")))
+	var fiche := Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme"))
+	return talents.capacite(ForceDesSorts.appliquer(fiche, base_automatique(false), tire()))
+
+
+## L'attaque automatique du héros : ce que retire un coup entier de l'arme en main, avec
+## équipement, niveau, talents et potion, avant le critique. LE seul endroit où elle se
+## lit : la force des sorts, leur info-bulle et les outils d'essai partent d'ici.
+## Hors combat de boss, les coups sont plus serrés et chacun n'en fait qu'une part
+## (combats_dynamiques.json) : c'est le coup entier qui compte ici.
+func attaque_automatique() -> int:
+	if attaque_fixee > 0:
+		return attaque_fixee
+	return personnage.degats_portes(base_automatique(), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
+
+
+## Sa base, avant le niveau et l'arme. [param avec_talents] : Œil d'aigle ou Bras sûr compris.
+func base_automatique(avec_talents := true) -> int:
+	var qui_tire := tire()
+	var base := Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
+	return roundi(talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base)
+
+
+## Vrai si l'arme en main tire. Le bâton, lui, frappe.
+func tire() -> bool:
+	return Catalogue.capacite_selon_arme("coup_rapide", personnage.equipement.obtenir("arme")).get("id", "") == "tir_rapide"
+
+
+## Ce que retire un coup de [param capacite], de base [param base], avant le critique.
+## [param bonus] : les dégâts de l'arme. Attaque fixée : la même part de cette attaque-là.
+func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
+	if attaque_fixee > 0:
+		return roundi(float(base) * attaque_fixee / base_automatique())
+	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
 
 
 func _process(delta: float) -> void:
@@ -522,6 +563,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if Assaut.actif():
 		donnees["assaut"] = assaut.vers_dictionnaire()
+	if not rangements.is_empty():
+		donnees["rangements"] = rangements.duplicate(true)
 	if not larcin.est_vide():
 		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
@@ -592,6 +635,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
 	_reprendre_le_larcin(donnees.get("larcin"))
+	rangements = RangementSorts.lire(donnees.get("rangements"))
 
 	var donnees_assaut = donnees.get("assaut", {})
 	assaut.charger_dictionnaire(donnees_assaut if typeof(donnees_assaut) == TYPE_DICTIONARY else {})

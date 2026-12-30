@@ -28,6 +28,7 @@ signal vague_commencee(numero: int)
 signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
+const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -177,7 +178,8 @@ func commande(arguments: PackedStringArray) -> String:
 		return "Vagues lancées (/vague stop pour arrêter)."
 	if arguments[0].to_lower() == "stop":
 		if not en_cours():
-			return "Aucune vague en cours."
+			var essai: String = load("res://scripts/emmene_moi.gd").finir_l_essai(get_tree())
+			return essai if essai != "" else "Aucune vague en cours."
 		arreter()
 		return "Vagues arrêtées."
 	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
@@ -514,6 +516,8 @@ func _retirer_les_cadavres(delta: float) -> void:
 
 
 func _retirer(ennemi: Node) -> void:
+	if CorpsAuSol.garde(ennemi):
+		return  # un corps à fouiller : corps_au_sol.gd s'en occupe
 	ennemi.remove_from_group("ennemis")
 	ennemi.queue_free()
 

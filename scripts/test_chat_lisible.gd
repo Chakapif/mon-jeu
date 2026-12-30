@@ -219,8 +219,10 @@ func _essayer_un_autre_onglet() -> void:
 		"un autre onglet défile pareil")
 
 
+# L'aide par familles : celle de Jeanzantest. Les douze commandes ont leur test.
 func _essayer_l_aide() -> void:
 	print("\n-- /aide --")
+	Catalogue.forcer_systeme("commandes_groupees", false)
 	await _oublier()
 	await _demander("/aide")
 	var texte: String = _terminal._conversations.onglets[0]["messages"].back()["texte"]
@@ -283,14 +285,14 @@ func _derniere_reponse() -> String:
 ## Ce qui ne peut pas marcher ici dit quoi écrire à la place.
 func _essayer_les_refus() -> void:
 	print("\n-- Commandes d'ailleurs, inconnues ou mal écrites --")
-	for cas in [["/niveau 60", ["que sur : Jeanzantest", "\n/heros niveau=60 : "]], ["/utli", ["/ulti", "que sur : Jeanzantest"]],
+	for cas in [["/niveau 60", ["que sur : Jeanzantest", "\n/heros niveau=60 : "]],
 			["/chrono", ["D'abord", "\n/phase 1 : "]], ["/lac", ["n'existe pas", "\n/teleporter lac : "]],
 			["/zzzz", ["n'existe pas", "\n/aide combats : "]], ["/", ["\n/aide combats : "]]]:
 		await _demander(cas[0])
 		var reponse := _derniere_reponse()
 		_verifier(_terminal.est_ouvert() and cas[1].all(func(mot: String) -> bool: return mot in reponse),
 			"« %s » : %s" % [cas[0], reponse.replace("\n", " | ")])
-	for cas in [["/platforme foudre", "/plateforme foudre"], ["/klil", "/kill"], ["/vagues 5", "/vague 5"], ["/imortel", "/immortel"],
+	for cas in [["/platforme foudre", "/plateforme foudre"], ["/klil", "/kill"], ["/utli", "/ulti"], ["/vagues 5", "/vague 5"], ["/imortel", "/immortel"],
 			["/sorcier", "/lieu sorcier"], ["/sauron", "/phase 1"], ["/lieu Sauron", "/phase 1"], ["/lieu foudr", "/plateforme foudre"], ["/zzzz 3", "/zzzz 3"], ["/lac", "/lac"], ["bonjour", "bonjour"]]:
 		_verifier(Aide.corriger(cas[0]) == cas[1], "%s est compris : %s" % [cas[0], Aide.corriger(cas[0])])
 	var niveau: int = root.get_node("Joueur").personnage.obtenir_niveau()

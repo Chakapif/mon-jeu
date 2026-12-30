@@ -230,7 +230,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
-| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
+| `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
@@ -598,12 +598,28 @@ sans dégât après un retour, une commande qui le déplace ou une carte ouverte
 pendant l'essai, ou dans les trente secondes, ne fait rien perdre. Au journal : `[sécurité]`.
 Un autre système lance un essai par `essai.commencer(point)` : `point` est le lieu du retour.
 
+Petites fenêtres (système `petites_fenetres`, `scripts/petites_fenetres.gd`) :
+`/fenetre ajouter degats sous la minimap`, `/fenetre deplacer degats bas gauche`,
+`/fenetre enlever degats` (sans rien : la dernière ; `tout`), `/fenetre` pour la liste. Par la
+porte : la même action, `fenetre`. Contenus, places et réglages dans `petites_fenetres.json`, deux
+listes fermées. Un contenu de plus : une ligne dans ce fichier, et sa fonction dans
+`contenus_fenetres.gd`. Chat ouvert, elles se tirent à la souris ; sinon elles laissent passer
+les clics. Gardées dans `user://petites_fenetres.json`, hors de la partie : l'effacer, jeu
+fermé, les enlève toutes. Au journal : `[fenetres]`. Test : `scripts/test_petites_fenetres.gd`.
+
 `/lieu chateau` emmène le héros (`scripts/emmene_moi.gd`, noms dans `emmene_moi.json`) :
 au plus près, là où le sol est plat et sec, sans toit ni ennemi à moins de 25 m ; sinon il
 ne bouge pas, et le chat dit pourquoi. `/lieu` seul donne la liste. Un nom de boss lance son
 combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une commande qui
 déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
+
+Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
+`/poser maison` au point visé, `/poser maison 26 159 90` à un endroit précis, `/retirer`
+(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`. Par la porte :
+`poser` et `poser_retirer`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
+partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
+ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
 
 Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
 les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,

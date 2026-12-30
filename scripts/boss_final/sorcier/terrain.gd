@@ -83,6 +83,11 @@ func _hauteur_du_lacher(corps: Node3D) -> float:
 	return float(reglages["ecart_dalles_m"]) / 2.0 - float(reglages["sous_la_dalle_m"]) if corps in joueurs else 0.0
 
 
+## Vrai si le demi-tour emporte ce corps en ce moment : il ne peut rien esquiver.
+func transporte(corps: Node3D) -> bool:
+	return en_retournement and _portes.any(func(porte_la: Array) -> bool: return porte_la[0] == corps)
+
+
 func _physics_process(delta: float) -> void:
 	super(delta)
 	_porter_les_lourds()

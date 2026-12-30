@@ -301,8 +301,9 @@ static func _germe(case: Vector2i, pas: float) -> Vector2:
 	return (Vector2(case) + Vector2(0.12, 0.12) + Vector2(_tirage(case, 1), _tirage(case, 2)) * 0.76) * pas
 
 
+# Le décalage de 14 met un morceau entier au centre des zones : sans lui, quatre fentes s'y croisaient.
 static func _tirage(case: Vector2i, sorte: int) -> float:
-	return fposmod(sin(case.x * 127.1 + case.y * 311.7 + sorte * 74.7) * 43758.5453, 1.0)
+	return fposmod(sin(case.x * 127.1 + (case.y + 14) * 311.7 + sorte * 74.7) * 43758.5453, 1.0)
 
 
 # Garde le côté du polygone d'où part [param normale].

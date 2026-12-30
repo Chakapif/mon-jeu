@@ -91,7 +91,9 @@ func _nouvelles() -> Array:
 	for ligne in toutes.slice(_lues):
 		var texte := ligne.get_slice("[INFO] ", 1) if "[INFO] " in ligne else ""
 		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
-				and not texte.begins_with("[ennemi] entraide"):
+				and not texte.begins_with("[ennemi] entraide") \
+				and not texte.begins_with("[butin] disparu sans être pris") \
+				and not texte.ends_with(", gardien du loup"):  # l'un a son test, les autres arrivent quand ils veulent
 			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies
@@ -226,8 +228,8 @@ func _tester_suivi() -> void:
 		ligne = _numero_d_objet.sub(ligne, "", true)
 		if numero.search(ligne) != null:
 			lignes.append(ligne.get_slice("[INFO] ", 1))
-	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"
-			% [id, ennemi.pv_max, ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],
+	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A%s, en %s, vague 7"
+			% [id, ennemi.pv_max, ", corps squelette-bouclier" if Catalogue.systeme_actif("squelettes_realistes") else "", ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],
 		"[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
 		"[ennemi] mort : %s en %s, par coup_rapide" % [id, ici], "[combat] sort coup_rapide : cible %s" % id,
 		"[butin] ramassé : "]
@@ -409,6 +411,7 @@ func _tester_jet() -> void:
 		await physics_frame
 	var ou: String = _debug.lieu(sol._objets()[0].global_position)
 	moi.global_position = sol._objets()[0].global_position
+	_nouvelles()  # des ennemis ont pu apparaître pendant l'attente
 	_verifier(sol.fouiller(sol._objets()[0]), "repris")
 	_attendre(["[butin] ramassé : potion_vie (%s) ×3, au sol en %s" % [_nom("potion_vie"), ou]], "objet repris au sol")
 	_vider()

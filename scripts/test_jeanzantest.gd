@@ -145,12 +145,12 @@ func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
 	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "nage", "textes_clic_droit", "boss_final", "roi_dechu",
-		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
+		"pierre", "outils_qualite", "gestes_realistes", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"esquive_parfaite", "mise_a_mort",
-		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
 		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
-		"actions_essai", "chat_lisible", "retour_sur", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
-		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "loup_compagnon", "ton_fantome"].filter(
+		"actions_essai", "chat_lisible", "retour_sur", "maquette", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
+		"petites_fenetres", "equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "chateau_cassable", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "maison_realiste", "canon_realiste", "maison_attaquee", "loup_compagnon", "ton_fantome", "corps_au_sol", "lit_de_repos"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
@@ -1173,16 +1173,17 @@ func _controler_les_iles_fermees() -> void:
 	barriere.ouvrir(true)
 
 
-# Sur la carte d'essai, les info-bulles restent mot pour mot celles d'avant.
+# Sur la carte d'essai, les info-bulles : la part de l'attaque et les dégâts, sans rien des styles.
 func _controler_l_essai_au_survol() -> void:
 	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
-	var vaut := func(id: String) -> int: return _joueur.personnage.degats_de(_degats_de_l_essai(id), _joueur.personnage.bonus_de_degats())
-	var boule: int = vaut.call("boule_de_feu")
-	# Les sorts de départ de l'arbre de talents.
-	var attendues := ["Coup puissant\nDégâts : %d" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
-		"Boule de feu\nDégâts : %d\nExplosion : %d" % [boule, boule]]
-	_verifier(lues == attendues, "essai : les info-bulles des sorts n'ont pas changé %s" % [lues])
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
+	var vaut := func(id: String) -> String: return fournisseur._en_part_de_l_attaque(
+		_joueur.degats_du_sort(int(_joueur.capacite(id)["degats"]), _joueur.capacite(id), _joueur.personnage.bonus_de_degats()), 1)
+	var boule: String = vaut.call("boule_de_feu")
+	# Les sorts de départ de l'arbre de talents.
+	var attendues := ["Coup puissant\nDégâts : %s" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
+		"Boule de feu\nDégâts : %s\nExplosion : %s" % [boule, boule]]
+	_verifier(lues == attendues and "de ton attaque" in boule, "essai : les info-bulles disent la part de l'attaque %s" % [lues])
 	_verifier(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")) == ["Armure 30"] and fournisseur._effets(Catalogue.obtenir_objet("ecu")) == ["Armure 38"],
 		"ni celles de la cuirasse et du bouclier")
 	_verifier(current_scene.get_node("Hud/Racine").theme == null and current_scene.get_node("Hud").emplacements_sorts[0]._make_custom_tooltip("Dash") == null,

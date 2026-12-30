@@ -1,0 +1,20 @@
+{
+	"id": "montrer",
+	"nom": "Regarder un modèle du jeu, avec /montrer",
+	"description": "Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés vers toi : Cethiel, Vorndrak, le Sorcier, l'infernal, l'éléphant, des squelettes, les habitants. Ce sont seulement des corps à regarder : ils ne bougent pas de leur place, n'attaquent pas, et on passe au travers. Deux dragons gardent 15 m entre eux.",
+	"ou": "Partout sur la carte d'essai, mieux en plaine : Vorndrak fait 28 m d'une aile à l'autre.",
+	"lieu": null,
+	"comment": "Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.",
+	"trace": "\\[montrer\\] ",
+	"commande": "/montrer cethiel vorndrak",
+	"reglages": [
+		{"nom": "Ce qu'on peut montrer", "fichier": "scripts/bdd/data/montrer.json", "cle": ""},
+		{"nom": "Vide entre deux modèles (m)", "fichier": "scripts/bdd/data/montrer.json", "cle": "vide_m"},
+		{"nom": "Recul devant le plus gros (m)", "fichier": "scripts/bdd/data/montrer.json", "cle": "devant_m"}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Jamais : c'est un outil d'essai, éteint avec « actions_essai ».",
+	"noeud": "",
+	"systeme": "actions_essai"
+}

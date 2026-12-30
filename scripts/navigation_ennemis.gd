@@ -29,11 +29,15 @@ const HAUTEUR_CASE := 0.5
 ## Pour un gros : des cases plus grandes suffisent, et le calcul est dix fois
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
+## Là où des murs se cassent : la moitié du rayon d'un éléphant, 1,35 m. Avec des cases de
+## 1 m, il compterait pour 2 m et ne passerait plus entre la grande tour et l'arène.
+const CASE_GROS_FINE := 0.675
 const PARTS := [-0.4, 0.0, 0.4]  # les trois liens d'une large ouverture
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
 ## Les liens des portes fermées ont leur couche : _route() cherche avec ou sans eux.
 const COUCHE_OUVERTE := 1
 const COUCHE_FERMEE := 2
+const COUCHE_MUR := 4  # un mur à casser : murer()
 ## Dans un bâtiment, portes et volées sont étroites : des cases plus fines, et la taille
 ## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
 const CASE_DEDANS := 0.125
@@ -78,7 +82,7 @@ static func pour(noeud: Node) -> Node:
 ## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
 ## moins de "hauteur". Les gros de même gabarit partagent la leur : voir nom_d_un_gros().
 static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
-	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
+	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / _case_des_gros()) * _case_des_gros(),
 		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
 
 
@@ -87,11 +91,15 @@ static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: 
 static func nom_d_un_gros(rayon: float, hauteur: float) -> String:
 	if not _des_murs_se_cassent():
 		return NOM_GROS
-	return "%s_%d_%d" % [NOM_GROS, ceili(rayon / CASE_GROS), ceili(hauteur / HAUTEUR_CASE)]
+	return "%s_%d_%d" % [NOM_GROS, ceili(rayon / _case_des_gros()), ceili(hauteur / HAUTEUR_CASE)]
+
+
+static func _case_des_gros() -> float:
+	return CASE_GROS_FINE if _des_murs_se_cassent() else CASE_GROS
 
 
 static func _des_murs_se_cassent() -> bool:
-	return Catalogue.systeme_actif("murs_cassables") or Catalogue.systeme_actif("chateau_cassable")
+	return ["murs_cassables", "chateau_cassable", "maison_attaquee"].any(Catalogue.systeme_actif)
 
 
 static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:
@@ -125,8 +133,9 @@ func _ready() -> void:
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
 	var case := CASE
 	if not _gabarit.is_empty():
-		case = CASE_GROS
+		case = _case_des_gros()
 		_maillage.cell_size = case
+		_maillage.edge_max_length = roundf(_maillage.edge_max_length / case) * case  # un nombre entier de cases
 		_maillage.agent_radius = _gabarit["rayon"]
 		_maillage.agent_height = _gabarit["hauteur"]
 		_maillage.geometry_collision_mask = Calques.DECOR
@@ -395,6 +404,15 @@ func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector
 			COUCHE_FERMEE if detour > 0.0 else COUCHE_OUVERTE)
 
 
+## Cette ouverture-là est un mur qu'il faudrait casser : une porte fermée passe avant.
+func murer(cle: String) -> void:
+	if not _passages.has(cle):
+		return  # trop étroite pour ce gabarit
+	_passages[cle]["mur"] = true
+	for part: float in PARTS:
+		NavigationServer3D.link_set_navigation_layers(_liens["%s %.1f" % [cle, part]], COUCHE_MUR)
+
+
 func fermer_passage(cle: String) -> void:
 	if _passages.erase(cle):
 		for part: float in PARTS:
@@ -533,15 +551,27 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 # toutes passe avant, tant qu'il ne rallonge pas de plus que son "detour". Le coût d'entrée
 # d'un lien, prévu par Godot pour cela, ne suffit pas : une porte y passait avant une brèche
 # plus proche.
+# Par un mur, pareil : une porte fermée passe avant lui.
 func _route(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
-	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE | COUCHE_FERMEE)
+	var route := _la_plus_courte(depart, arrivee, COUCHE_OUVERTE | COUCHE_FERMEE | COUCHE_MUR)
+	if _passages.values().any(func(p: Dictionary) -> bool: return p.get("mur", false) and _passe_par(p, route)):
+		route = _sans(COUCHE_MUR, route, depart, arrivee)
+	return _sans(COUCHE_MUR | COUCHE_FERMEE, route, depart, arrivee)
+
+
+func _la_plus_courte(depart: Vector3, arrivee: Vector3, couches: int) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(_carte, depart, arrivee, true, couches)
+
+
+# La route sans ces [param couches], ou [param route] si elle évite un trop long détour.
+func _sans(couches: int, route: PackedVector3Array, depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	var detour := 0.0
 	for passage: Dictionary in _passages.values():
 		if passage["detour"] > detour and _passe_par(passage, route):
 			detour = passage["detour"]
 	if detour <= 0.0:
 		return route
-	var autre := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE)
+	var autre := _la_plus_courte(depart, arrivee, (COUCHE_OUVERTE | COUCHE_FERMEE | COUCHE_MUR) & ~couches)
 	if autre.is_empty() or autre[-1].distance_to(arrivee) > route[-1].distance_to(arrivee) + _maillage.cell_size \
 			or _longueur(autre) > _longueur(route) + detour:
 		return route
@@ -604,6 +634,11 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 ## Vrai si ce chemin passe par une ouverture faite depuis le calcul de la carte.
 func par_un_passage(route: PackedVector3Array) -> bool:
 	return _passages.values().any(_passe_par.bind(route))
+
+
+## Les clés de ces ouvertures : le nom d'une porte (porte_du_chateau.gd) ou d'une brèche.
+func passages_sur(route: PackedVector3Array) -> Array:
+	return _passages.keys().filter(func(cle: String) -> bool: return _passe_par(_passages[cle], route))
 
 
 func _passe_par(passage: Dictionary, route: PackedVector3Array) -> bool:

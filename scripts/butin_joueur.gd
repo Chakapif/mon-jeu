@@ -228,11 +228,19 @@ func premier_sous(point: Vector2) -> Vise:
 	return _chercher_sous(point)
 
 
+## Ce qu'il y a sous ce point en ce moment, pour le curseur. premier_sous() ne va pas :
+## dans l'image du clic il répond encore « un corps », que ce clic vient de vider.
+func sous_le_curseur(point: Vector2) -> Vise:
+	return _chercher_sous(point)
+
+
 # Dans l'ordre : le personnage, ce qui s'ouvre et l'arbre à portée, l'ennemi (même un
 # peu à côté : il bouge), le corps à portée. Trop loin ne passe qu'après tout cela.
 # En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
 # à couper du bois.
 func _chercher_sous(point: Vector2) -> Vise:
+	if ToucheFouiller.texte_sous(self, point) != null:
+		return Vise.OBJET
 	var personnage: Node3D = _dialogue.personnage_sous(point) if _dialogue != null else null
 	if personnage != null and not personnage.is_in_group("ennemis"):
 		return Vise.PERSONNAGE
@@ -315,6 +323,15 @@ func _ouvrir_sous(point: Vector2) -> void:
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
 
 
+## Vrai si ce point vise un ennemi, un corps ou un arbre à portée : une porte ouverte leur
+## laisse le clic (touche_fouiller.gd).
+func vise_autre_chose(point: Vector2) -> bool:
+	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
+		return true
+	var corps := corps_sous(point)
+	return corps != null and a_portee(corps) or _arbre_a_portee(point) != null
+
+
 ## Vrai si le clic de cette image revient à un corps : le corps passe avant
 ## l'arbre, mais un corps trop loin ne gêne pas la coupe.
 func clic_pour_un_corps(point: Vector2) -> bool:
@@ -384,6 +401,8 @@ func fouiller(corps: Node3D) -> bool:
 			get_node("/root/Debug").noter("butin", "%s : trop loin pour fouiller, à %.1f m" % [
 				get_node("/root/Debug").id_et_lieu(corps), _distance(corps)])
 		return false
+	if corps.has_method("s_ouvrir"):
+		corps.s_ouvrir(_joueur)
 	if corps.butin.has(Larcin.VOLE):
 		return _reprendre_l_objet_vole(corps)
 	var trouve: Dictionary = corps.butin
@@ -708,6 +727,6 @@ func _montrer_equipement() -> void:
 		if au_dos and emplacement == "arme":
 			ArmeEnMain.coucher_au_dos(modele, HerosVisible.arme_au_dos(_joueur, ArmeEnMain.PLACE_AU_DOS))
 		elif au_dos:
-			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
+			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS, chemin)
 		attache.add_child(modele)
 		_attaches[emplacement] = attache

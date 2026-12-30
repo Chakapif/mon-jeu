@@ -269,7 +269,8 @@ func _parade() -> void:
 	_banc.combat.lancer("blocage")
 	await _banc.images(5)
 	_verifier(_banc.combat.bloque_le_coup() and _effets("parade").size() == 1, "coup arrêté : une gerbe")
-	_verifier(root.find_children("Etincelle*", "Node3D", true, false).is_empty(), "l'ancienne étincelle ne s'ajoute pas")
+	_verifier(root.find_children("Etincelle*", "Node3D", true, false).filter(func(n: Node) -> bool:
+		return not "Canon" in str(n.get_path())).is_empty(), "l'ancienne étincelle ne s'ajoute pas")  # le canon a les siennes
 	await _banc.secondes(1.0)
 
 

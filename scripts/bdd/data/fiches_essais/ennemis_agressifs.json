@@ -4,6 +4,7 @@
 	"description": "De loin, un squelette bondit là où la terre se fend, dans un cercle au liseré doré : le bouclier l'arrête, un dash en sort. Au contact, il tourne autour de toi au lieu d'attendre, et enchaîne parfois deux coups avant de souffler. De temps en temps, il recule devant un coup simple. Un tireur fait un pas de côté entre deux tirs. Ni plus d'ennemis, ni plus de coups.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu camp",
 	"comment": "S'approcher d'un squelette et rester à 5 m : il bondit. Lever le bouclier (2) quand le cercle est presque plein. Au contact, attendre son second coup, puis frapper pendant qu'il souffle.",
 	"trace": "\\[combat\\] (bond|second coup|esquive) de ",
 	"reglages": [

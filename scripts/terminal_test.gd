@@ -32,7 +32,9 @@ const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
+const Groupees := preload("res://scripts/commandes_groupees.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
 const ONGLET_ASSISTANT := 0
@@ -118,6 +120,8 @@ func _ready() -> void:
 	Commandes.ajouter("p", "comme /print", Callable())
 	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
 		func(_arguments): return CommandeKill.executer(get_tree()))
+	Commandes.ajouter("stop", "arrête tout ce qui est en cours : boss, vague, essai, ennemis appelés, météorites",
+		func(_arguments): return ArretGeneral.tout(get_tree()))
 	ActionsEssai.declarer(get_tree())
 	Commandes.ajouter("message", "écrit au joueur, dans l'onglet 1 du chat",
 		func(recus: Dictionary) -> Dictionary: return Commandes.reponse(true, recus["texte"]),
@@ -181,11 +185,23 @@ func _mettre_en_page() -> void:
 	_historique.custom_minimum_size.x = tailles["largeur"] if lisible else 0.0
 	_historique.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if lisible else Control.SIZE_FILL
 	_superposer(lisible)
-	_cadre.custom_minimum_size = Vector2(tailles["largeur"], tailles["hauteur_ouvert"]) if lisible else Vector2.ZERO
+	_cadre.custom_minimum_size = Vector2(tailles["largeur"], _hauteur_ouvert(tailles)) if lisible else Vector2.ZERO
 	_journal.custom_minimum_size = Vector2.ZERO if lisible else TAILLE_JOURNAL
 	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL if lisible else Control.SIZE_FILL
 	# Cliquable pendant la saisie seulement : sinon il laisse passer les clics.
 	_journal.mouse_filter = Control.MOUSE_FILTER_STOP if lisible and est_ouvert() else Control.MOUSE_FILTER_IGNORE
+
+
+# Assez haut pour /aide en entier, sans jamais couvrir les quêtes suivies, au-dessus.
+func _hauteur_ouvert(tailles: Dictionary) -> float:
+	var normale: float = tailles["hauteur_ouvert"]
+	if not Groupees.actif():
+		return normale
+	var suivi := get_tree().current_scene.get_node_or_null("SuiviQuetes") if get_tree().current_scene != null else null
+	var libre := INF
+	if suivi != null and suivi.panneau.visible:
+		libre = _historique.get_parent().get_global_rect().end.y - suivi.panneau.get_global_rect().end.y - 6.0
+	return clampf(libre, normale, tailles["hauteur_des_douze"])
 
 
 # Le bouton et les propositions : par-dessus le bas du journal, et non dessous. S'il
@@ -317,6 +333,8 @@ func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> v
 
 func _proposer(texte: String) -> void:
 	var lignes := _completions(texte).map(func(nom: String) -> String:
+		if Groupees.actif() and Groupees.phrase(nom) != "":
+			return "/%s : %s" % [nom, Groupees.phrase(nom)]
 		return "/%s : %s" % [nom, AideCommandes.description(nom)] if AideCommandes.actif() else Commandes.decrire(nom))
 	_propositions.text = "\n".join(lignes.slice(0, 6))
 	_propositions.visible = not lignes.is_empty()
@@ -325,6 +343,10 @@ func _proposer(texte: String) -> void:
 func _completions(texte: String) -> Array:
 	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
+	if Groupees.actif():
+		var visibles := Groupees.visibles(texte.substr(1))
+		if not visibles.is_empty():
+			return visibles
 	if AideCommandes.actif():
 		return AideCommandes.noms(texte.substr(1)).filter(AideCommandes.marche_ici)
 	return Commandes.commencant_par(texte.substr(1))
@@ -396,7 +418,8 @@ func _input(evenement: InputEvent) -> void:
 	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
-			if _chez_l_assistant() and _commentee.is_empty() and AideCommandes.se_lit(texte):
+			if _chez_l_assistant() and _commentee.is_empty() \
+					and (Groupees.se_lit(get_tree(), texte) if Groupees.actif() else AideCommandes.se_lit(texte)):
 				_aider(texte)
 				get_viewport().set_input_as_handled()
 				return
@@ -752,7 +775,12 @@ func envoyer(texte: String) -> void:
 			_ajouter(_conversations.courant, Conversations.MOI, texte)
 		return
 	var ligne := _contexte()  # avant la commande : d'où elle a été tapée
-	var voulue := AideCommandes.corriger(texte) if AideCommandes.actif() else texte
+	var compris := Groupees.traduire(get_tree(), texte) if Groupees.actif() else {}
+	if not compris.is_empty() and not str(compris.get("lignes", [""])[0]).begins_with("/print"):
+		_repondre_au_groupe(ligne, texte, compris)
+		return
+	var voulue: String = compris["lignes"][0] if not compris.is_empty() \
+		else AideCommandes.corriger(texte) if AideCommandes.actif() else texte
 	var commentaire = Commandes.commentaire_de_capture(voulue)
 	if commentaire != null:
 		ligne["texte"] = commentaire
@@ -773,9 +801,43 @@ func envoyer(texte: String) -> void:
 		noter("Message enregistré")
 
 
+# Une des douze commandes (commandes_groupees.gd) : ses lignes d'avant, l'une après l'autre.
+func _repondre_au_groupe(ligne: Dictionary, texte: String, compris: Dictionary) -> void:
+	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
+	var lignes: Array = compris.get("lignes", [])
+	var resultat: String = compris.get("dit", "")
+	if not lignes.is_empty():
+		resultat = "\n".join(lignes.map(func(l: String) -> String: return _executer(AideCommandes.corriger(l))))
+	ligne["texte"] = texte
+	ligne["resultat"] = resultat
+	if not lignes.is_empty():
+		ligne["lignes"] = lignes
+	get_node("/root/Debug").noter("terminal", "%s%s -> %s" % [texte,
+		" (%s)" % " ; ".join(lignes) if not lignes.is_empty() and lignes != [texte] else "", resultat.get_slice("\n", 0)])
+	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
+	_ecrire(ligne)
+
+
+## F1 est ouvert : les derniers messages passeraient par-dessus.
+func effacer_l_historique(oui: bool) -> void:
+	_historique.modulate.a = 0.0 if oui else 1.0
+
+
+## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
+func lancer(ligne: String, origine: String) -> String:
+	var envoyee := _contexte()
+	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne)
+	envoyee.merge({"texte": ligne, "resultat": resultat, "origine": origine}, true)
+	get_node("/root/Debug").noter("terminal", "%s, %s -> %s" % [ligne, origine, resultat.get_slice("\n", 0)])
+	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
+	_ecrire(envoyee)
+	return resultat
+
+
 func _executer(ligne: String) -> String:
 	if not AideCommandes.actif():
 		return Commandes.executer(ligne)
+	_annuler_ce_qui_attend(ligne)
 	var systeme := AideCommandes.systeme_a_allumer(ligne)
 	if systeme != "":
 		return _allumer_puis_lancer(systeme, ligne)
@@ -794,6 +856,16 @@ func _lancer_la_commande(ligne: String) -> String:
 			and heros.global_position.distance_to(avant) > DEPLACE_M:
 		abri.proteger("déplacé par %s" % ligne)
 	return dit
+
+
+# Une commande attend que la carte soit rechargée, et le joueur en tape une autre qui le
+# déplace : la première ne doit pas partir ensuite et l'emmener ailleurs.
+func _annuler_ce_qui_attend(ligne: String) -> void:
+	var fiche := AideCommandes.fiche_de(ligne)
+	if _a_lancer.is_empty() or not (fiche.get("hors_essai", false) or fiche.get("au_sol", false)):
+		return
+	get_node("/root/Debug").noter("terminal", "%s, qui attendait, est annulée par %s" % [_a_lancer["ligne"], ligne])
+	_a_lancer = {}
 
 
 func _allumer_puis_lancer(systeme: String, ligne: String) -> String:

@@ -12,7 +12,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 ## hors de la carte, et la chute d'un ennemi, qui écrit sa propre ligne au journal :
 ## test_chute_des_ennemis.gd).
 const PERMIS := ["coup_donne.gd", "commande_kill.gd", "mort_du_sorcier.gd", "vide.gd", "ton_ombre.gd",
-	"plateforme_feu.gd", "hors_carte.gd", "degats_de_chute.gd"]
+	"plateforme_feu.gd", "hors_carte.gd", "degats_de_chute.gd",
+	"mise_a_terre.gd"]  # celle-ci : un ennemi soufflé hors de la carte
 
 var _echecs := 0
 var _recus: Array = []

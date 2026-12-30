@@ -53,13 +53,14 @@ func habiller(modele: Node3D, fantome: Dictionary) -> void:
 					piece.visible = str(portes.get(emplacement["id"], "")) != ""
 	# Avant les armes : il cache tout ce que le chevalier porte déjà.
 	HerosVisible.habiller(modele)
-	var arme := Catalogue.obtenir_objet(str(portes.get("arme", "")))
+	var arme := Registre.en_main(fantome, "arme")
 	_accrocher("arme", arme, str(arme.get("main", "handslot.r")) if arme.get("main") != null else "handslot.r")
 	var a_deux_mains: bool = ArmeEnMain.tenue(arme).get("deux_mains", false)
-	_bouclier = _accrocher("bouclier", Catalogue.obtenir_objet(str(portes.get("bouclier", ""))),
+	_bouclier = _accrocher("bouclier", Registre.en_main(fantome, "bouclier"),
 		"chest" if a_deux_mains else "handslot.l")
 	if _bouclier != null and a_deux_mains:
-		(_bouclier.get_child(0) as Node3D).transform = BOUCLIER_AU_DOS
+		var bouclier := _bouclier.get_child(0) as Node3D
+		bouclier.transform = HerosVisible.bouclier_au_dos(modele, BOUCLIER_AU_DOS, bouclier.scene_file_path)
 	palir(modele)
 	fumer()
 

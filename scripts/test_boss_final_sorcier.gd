@@ -57,7 +57,7 @@ func _lancer() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
-			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
+			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
 			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "les_fantomes",
 			"les_fantomes_attendent"]:
 		if seuls.is_empty() or nom in seuls:
@@ -805,6 +805,118 @@ func _tester_l_ombre_a_la_bascule() -> void:
 	await _secondes(3.2)  # le même retard que toujours, puis sa propre chute
 	_verifier(ombre.sur_la_dalle_de(_joueur) and ombre._copie.global_basis.y.y > 0.9, "puis elle passe aussi, debout (elle à %.1f m, lui à %.1f m, %s)"
 		% [ombre._copie.global_position.y - HAUT.y, _joueur.global_position.y - HAUT.y, _erreurs])
+
+
+## Aucun coup sans sortie : le demi-tour porte le joueur, il ne peut alors rien esquiver. Ni son
+## ombre ni les fantômes ne le touchent, même lancés exprès trop tard.
+func _tester_rien_ne_touche_pendant_la_bascule() -> void:
+	print("\n-- La bascule : rien ne touche celui qu'elle porte --")
+	var la := Vector3(0.0, 0.0, 14.0)
+	# L'ombre arrive sur lui 0,2 s après le début du demi-tour.
+	await _dresser(1)
+	_poser(la + Vector3(3.0, 0.0, 0.0))
+	_sorcier.magies["ombre"].lancer_le_grand()
+	var vu: Dictionary = await _une_bascule(5.0, {2.3: _poser.bind(la)})
+	_verifier(vu["pres"] <= 0.9 and vu["pendant"].is_empty() and vu["vie"] == 0, "ton ombre le rejoint (à %.1f m) : rien %s" % [vu["pres"], vu["pendant"]])
+	_verifier(vu["retenus"] == ["feu/ombre"], "le coup retenu s'écrit au journal %s" % [vu["retenus"]])
+	# Restée la tête en bas, en plein saut, elle le frôle à l'instant où il est lâché.
+	await _dresser(1)
+	_poser(la)
+	_sorcier.magies["ombre"].lancer_le_grand()
+	vu = await _une_bascule(5.0, {1.52: _sauter})
+	_verifier(vu["pres_apres"] <= 0.9 and vu["apres"].is_empty(), "elle le frôle quand il est lâché (à %.1f m) : rien %s" % [vu["pres_apres"], vu["apres"]])
+	# Ses coups rejoués : l'épée de près, un sort de loin.
+	for cas: Array in [["coup_puissant", 1.8], ["boule_de_feu", 7.0]]:
+		await _dresser(1)
+		_poser(la)
+		_sorcier.magies["ombre"].lancer_le_grand()
+		var frapper := func() -> void: _sorcier.magies["ombre"].ton_ombre._retenir_le_coup(root.get_node("Joueur").capacite(cas[0]))
+		vu = await _une_bascule(5.0, {2.35: frapper, 2.3: _poser.bind(la - Vector3(0.0, 0.0, cas[1]))})
+		_verifier(vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"] == ["feu/ombre"], "elle rejoue « %s » vers lui : rien %s, retenu %s" % [cas[0], vu["pendant"], vu["retenus"]])
+	# Les vrais fantômes, demandés trop tard : leur coup tombe pendant le demi-tour.
+	for cas: Array in [["air", 2.35], ["eau", 2.35], ["feu", 2.35], ["terre", 3.4]]:
+		await _dresser(4)  # au dernier assaut, plus de bascule
+		_poser(la)
+		var fantome: Fantome = _ajouter_des_fantomes([cas[0]], false).fantomes.de(cas[0])
+		vu = await _une_bascule(5.0, {cas[1]: fantome.attaquer.bind(_joueur), 0.6: _sauter if cas[0] == "terre" else func() -> void: pass})
+		_verifier(vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"].size() == 1, "fantôme « %s » : rien %s, retenu %s" % [cas[0], vu["pendant"], vu["retenus"]])
+	# Celui de la foudre a le droit de lancer ; de loin, sa boule met plus de temps que prévu.
+	var retenues := 0
+	for avant: float in [5.6, 5.8, 6.0, 6.2]:
+		await _dresser(4)  # au dernier assaut, plus de bascule
+		_poser(Vector3(0.0, 0.0, 22.0))
+		var fantomes: Fantomes = _ajouter_des_fantomes(["foudre"], false).fantomes
+		fantomes.de("foudre").global_position = HAUT + Vector3(0.0, 0.0, -22.5)
+		var permis := [false]
+		vu = await _une_bascule(7.0, {avant: func() -> void:
+			permis[0] = _sorcier._fantome_permis("foudre")
+			fantomes.de("foudre").attaquer(_joueur)})
+		retenues += vu["retenus"].size()
+		_verifier(permis[0] and vu["pendant"].is_empty() and vu["vie"] == 0, "fantôme « foudre », permis %.1f s avant, à 44 m : rien %s, retenu %s" % [avant, vu["pendant"], vu["retenus"]])
+	_verifier(retenues > 0, "et sa boule arrivait bien pendant un demi-tour (%d fois sur 4)" % retenues)
+
+
+## Les siennes finissent avant la lueur : aucune n'arrive jusqu'au demi-tour, il n'y a rien à retenir.
+func _tester_ses_attaques_avant_la_bascule() -> void:
+	print("\n-- La bascule : ses attaques finissent avant --")
+	var la := Vector3(0.0, 0.0, 14.0)
+	await _dresser(1)
+	for attaque: String in _sorcier._magie_de.keys() + ["regard"]:
+		await _dresser(1)
+		_poser(la)
+		_sorcier._avant_bascule = 0.1
+		if attaque == "regard":
+			_sorcier._rang_grand = 0
+			_sorcier._lancer_un_grand()
+		else:
+			_sorcier._annoncer(attaque)
+		var vu: Dictionary = await _une_bascule()
+		_verifier(vu["fois"] == 1 and vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"].is_empty(), "« %s » juste avant : finie quand le sol se retourne %s, retenu %s"
+			% [attaque, vu["pendant"], vu["retenus"]])
+
+
+# Jusqu'à une demi-seconde après la prochaine bascule, dans [param avant_s] secondes (0 : quand elle
+# vient). [param gestes] : secondes avant elle -> ce qui se fait alors. Rend ce qui l'a touché
+# « pendant » et « apres », les coups « retenus », la « vie » perdue pendant, et le plus « pres »
+# que son ombre soit passée pendant (« pres_apres » : ensuite). Aucune punition d'avant n'en cache une.
+func _une_bascule(avant_s := 0.0, gestes := {}) -> Dictionary:
+	var terrain: Node3D = _sorcier.terrain
+	var vu := {"pendant": [], "retenus": [], "apres": [], "pres": INF, "pres_apres": INF, "vie": 0, "fois": 0}
+	var restent := gestes.duplicate()
+	if avant_s > 0.0:
+		_sorcier._avant_bascule = avant_s
+	_punitions.commencee.connect(func(_j, esprit: String, erreur: String, _m) -> void:
+		if terrain.en_retournement or terrain.fois > 0:
+			vu["pendant" if terrain.en_retournement else "apres"].append(esprit + "." + erreur))
+	terrain.retournees.connect(_punitions.tout_lever)
+	var vie := 0
+	var ensuite := 0
+	for i in 20 * 60:
+		if not terrain.en_retournement and terrain.fois == 0:
+			for quand: float in restent.keys():
+				if _sorcier._avant_bascule <= quand:
+					restent[quand].call()
+					restent.erase(quand)
+			_punitions.tout_lever()
+			_personnage.restaurer_tout()
+			vie = _personnage.obtenir_pv()
+			if _joueur.global_position.y < HAUT.y - 3.0:  # une zone l'a fait tomber
+				_poser(terrain.place_sure(HAUT) - HAUT)
+		await _images(1)
+		var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
+		var loin: float = ombre._copie.global_position.distance_to(_joueur.global_position) if ombre != null and ombre.est_la() else INF
+		if terrain.en_retournement:
+			vu["pres"] = minf(vu["pres"], loin)
+			vu["vie"] = maxi(vu["vie"], vie - _personnage.obtenir_pv())
+			var retenus: Variant = _punitions.get("_retenus")
+			vu["retenus"] = retenus.get(_joueur, vu["retenus"]).duplicate() if retenus != null else []
+		elif terrain.fois > 0:
+			vu["pres_apres"] = minf(vu["pres_apres"], loin)
+			ensuite += 1
+			if ensuite > 30:
+				break
+	vu["fois"] = terrain.fois
+	return vu
 
 
 func _tester_le_neant() -> void:
@@ -1590,11 +1702,11 @@ func _tour_avant_un_demi_tour(element: String, attendent: bool, manque: float) -
 	return INF
 
 
-func _ajouter_des_fantomes(elements: Array) -> FauxCombat:
+func _ajouter_des_fantomes(elements: Array, mannequins := true) -> FauxCombat:
 	var combat := FauxCombat.new()
 	combat.add_to_group("boss_final")
 	combat.fantomes = Fantomes.new()
-	combat.fantomes.mannequins = true
+	combat.fantomes.mannequins = mannequins
 	combat.fantomes.joueurs = [_joueur]
 	combat.add_child(combat.fantomes)
 	_neant.add_child(combat)

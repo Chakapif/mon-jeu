@@ -27,22 +27,12 @@ signal evite(joueur: Node3D, quoi: String)
 signal pare(joueur: Node3D, depuis: Vector2)
 
 const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
+const Dessins := preload("res://scripts/boss_final/feu/dessins_feu.gd")
+const Annonce := preload("res://scripts/effets_zone/annonce.gd")
+const Flammes := preload("res://scripts/boss_final/feu/flammes.gd")
+const Eruption := preload("res://scripts/boss_final/feu/eruption.gd")
 const HAUTEUR_TOUCHEE := 3.0  # un saut n'évite rien
 const FONCENT := ["traversee", "faux"]
-# Des flammes debout, sur un cylindre ou un panneau. « pied » : UV.y au pied, 0 en haut.
-const FLAMMES := "shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
-uniform vec4 couleur : source_color;
-uniform float langues = 40.0;
-uniform float force = 1.0;
-uniform float pied = 1.0;
-void fragment() {
-	float haut = clamp(1.0 - UV.y / pied, 0.0, 1.0);
-	float u = UV.x * langues;
-	float langue = 0.72 + 0.28 * sin(u + TIME * 9.0) * sin(u * 0.37 - TIME * 6.0);
-	ALBEDO = mix(vec3(1.0), couleur.rgb, smoothstep(0.0, 0.8, haut));
-	ALPHA = smoothstep(langue, langue - 0.35, haut) * force;
-}"
 
 
 class Attaque:
@@ -63,7 +53,8 @@ class Attaque:
 	var sens := 1.0           # aile rase : dans quel sens elle tourne
 	var depart := Vector3.ZERO
 	var visuel: Node3D
-	var matiere: StandardMaterial3D
+	var zone: Annonce          # ce que la lave fait avant le coup
+	var habit: ShaderMaterial    # la vague, ou les plumes
 	var flammes: ShaderMaterial
 
 
@@ -72,10 +63,12 @@ class Mur:
 	var b: Vector2
 	var reste: float
 	var visuel: Node3D
+	var flammes: ShaderMaterial
 
 
 var fiche: Dictionary
 var rayon_lac := 30.0
+var rive_m := 5.0
 var en_cours: Array[Attaque] = []
 var murs: Array[Mur] = []
 ## Secondes que brûle un mur de feu.
@@ -85,9 +78,11 @@ var touchables: Callable
 var _dashs := {}  # joueur -> secondes pendant lesquelles le rouge le traverse encore
 
 
-func preparer(valeurs: Dictionary, rayon: float) -> void:
+## [param rive] : la largeur de la berge ; une annonce va jusqu'à son bord, jamais dans le vide.
+func preparer(valeurs: Dictionary, rayon: float, rive := 5.0) -> void:
 	fiche = valeurs
 	rayon_lac = rayon
+	rive_m = rive
 
 
 ## [param annonce] : secondes d'annonce, à la place de celles des réglages.
@@ -199,6 +194,7 @@ func avancer(delta: float) -> void:
 			mur.visuel.queue_free()
 			murs.erase(mur)
 			continue
+		mur.flammes.set_shader_parameter("force", minf(mur.reste / 0.6, 1.0))  # il baisse avant de s'éteindre
 		for joueur in touchables.call():
 			var ici := _a_plat(joueur)
 			if expose(joueur) and Geometry2D.get_closest_point_to_segment(ici, mur.a, mur.b) \
@@ -213,9 +209,7 @@ func _annoncer(a: Attaque) -> void:
 	var part := clampf(1.0 - a.restant / a.annonce, 0.0, 1.0)
 	match a.sorte:
 		"aile":
-			a.visuel.global_position = a.joueur.global_position + Vector3.UP * 0.9
-			a.visuel.scale = Vector3.ONE * lerpf(6.0, 1.6, part)
-			a.visuel.rotation = Vector3(part * 3.0, part * 5.0, 0.0)
+			_placer(a, _a_plat(a.joueur), part)
 			if a.restant > a.verrou:
 				_tourner_autour(a)
 			else:
@@ -227,13 +221,13 @@ func _annoncer(a: Attaque) -> void:
 					clampf(1.0 - a.restant / a.verrou, 0.0, 1.0)))
 			return
 		"traversee", "faux":
-			a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
+			_placer(a, a.centre - a.direction * a.centre.dot(a.direction), part)
 			# Il recule au bord du lac, dans l'axe de la bande.
 			var recul := a.centre - a.direction * (rayon_lac + 6.0 + a.centre.dot(a.direction))
 			_voler(a.oiseau, a.oiseau.position.lerp(Vector3(recul.x, 2.5, recul.y), 0.06))
 			a.oiseau.se_tourner(Vector3(a.direction.x, 0.0, a.direction.y))
 		"jaillit":
-			a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
+			_placer(a, a.centre, part)
 			# Sa lueur fonce sous le joueur, et y reste jusqu'au bout.
 			_voler(a.oiseau, a.oiseau.position.move_toward(Vector3(a.centre.x, 0.0, a.centre.y),
 				float(fiche["jaillit"]["vitesse"]) * get_physics_process_delta_time()))
@@ -242,13 +236,16 @@ func _annoncer(a: Attaque) -> void:
 			return
 		"aile_rase":
 			# L'aile se tend du côté opposé au joueur, puis prend de l'élan.
-			a.visuel.scale = Vector3(1.0, 1.0, maxf(smoothstep(0.0, 0.6, part), 0.05))
+			a.visuel.scale = Vector3(1.0, 1.0, maxf(smoothstep(0.0, 0.6, part), 0.05))  # elle s'allonge
 			a.flammes.set_shader_parameter("force", lerpf(0.3, 1.0, part))
 			a.avance = -0.35 * smoothstep(0.6, 1.0, part)
 			_tourner_l_aile(a)
 			return
-	if a.matiere != null:
-		a.matiere.albedo_color.a = lerpf(0.15, 0.5, part) + (0.25 if a.restant <= a.verrou else 0.0)
+		"plumes":
+			a.zone.suivre(part)
+			a.habit.set_shader_parameter("part", part)
+		"vague":
+			Dessins.lever_la_vague(a.visuel, a.habit, lerpf(0.3, 1.0, smoothstep(0.0, 0.85, part)))  # déjà là au début
 
 
 # Avant le coup d'aile, il tourne autour du joueur : il faut suivre des yeux d'où il
@@ -291,6 +288,7 @@ func _partir(a: Attaque) -> void:
 	match a.sorte:
 		"aile":
 			_relever(a.oiseau)
+			a.zone.lacher(self)
 			_finir(a)
 			if a.joueur in touchables.call():
 				if a.joueur.get_node("CombatJoueur").bloque_le_coup():
@@ -307,6 +305,7 @@ func _partir(a: Attaque) -> void:
 			a.visuel.visible = false
 			a.oiseau.sous_la_lave = false
 		"traversee", "faux":
+			a.zone.lacher(self)
 			a.active = true
 			a.avance = 0.0
 			a.depart = a.oiseau.position
@@ -518,7 +517,17 @@ func _s_eteindre(a: Attaque) -> void:
 
 func _grandir(a: Attaque, rayon: float) -> void:
 	a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
-	a.visuel.scale = Vector3(rayon, 1.0, rayon)
+	a.flammes.set_shader_parameter("rayon", rayon)
+
+
+# L'annonce suit sa cible sur le lac.
+func _placer(a: Attaque, ici: Vector2, part: float) -> void:
+	a.zone.global_transform = _sur_le_lac(ici)
+	a.zone.suivre(part)
+
+
+func _sur_le_lac(ici: Vector2) -> Transform3D:
+	return global_transform * Transform3D(Basis.IDENTITY, Vector3(ici.x, 0.0, ici.y))
 
 
 func _dans_les_disques(a: Attaque, ici: Vector2) -> bool:
@@ -540,128 +549,47 @@ func _plumes(a: Attaque) -> Array:
 func _dessiner(a: Attaque) -> void:
 	a.visuel = Node3D.new()
 	add_child(a.visuel)
-	a.matiere = StandardMaterial3D.new()
-	a.matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	a.matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	a.matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	a.matiere.albedo_color = Color(Color(fiche["couleur_rouge"]), 0.2)
+	var bord := rayon_lac + 4.0
 	match a.sorte:
 		"aile":
-			a.matiere.albedo_color = Color(Color(fiche["couleur_jaune"]), 0.9)
-			var tore := TorusMesh.new()
-			tore.inner_radius = 0.9
-			tore.outer_radius = 1.1
-			_maille(a.visuel, tore, a.matiere, Vector3.ZERO)
+			a.zone = Dessins.annoncer(a.visuel, "parer", _sur_le_lac(_a_plat(a.joueur)), Annonce.rond(Annonce.PARER_M),
+				a.oiseau.global_position)
 		"traversee", "faux":
-			var bande := BoxMesh.new()
-			bande.size = Vector3(float(fiche[a.sorte]["largeur_m"]), 0.05, rayon_lac * 2.6)
-			_maille(a.visuel, bande, a.matiere, Vector3.UP * 0.12)
-			a.visuel.rotation.y = atan2(a.direction.x, a.direction.y)
-			a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
+			var large := float(fiche[a.sorte]["largeur_m"])
+			var long := 2.0 * (rayon_lac + rive_m)
+			var sens := Vector3(a.direction.x, 0.0, a.direction.y)
+			var ici := _sur_le_lac(a.centre - a.direction * a.centre.dot(a.direction))
+			a.zone = Dessins.annoncer(a.visuel, "esquiver", ici, Annonce.bande(-sens * long / 2.0, sens, large, long),
+				ici * (-sens * long / 2.0), Vector4(global_position.x, global_position.y, global_position.z, rayon_lac + rive_m))
 		"jaillit":
-			_disque(a, Vector2.ZERO)
-			a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
+			a.zone = Dessins.annoncer(a.visuel, "esquiver", _sur_le_lac(a.centre), Annonce.rond(a.rayon), to_global(Vector3(a.centre.x, 0.0, a.centre.y)))
 		"plumes":
-			var plume := PrismMesh.new()
-			plume.size = Vector3(0.35, 2.2, 0.08)
-			var claire := StandardMaterial3D.new()
-			claire.albedo_color = Color(1.0, 0.75, 0.3)
-			claire.emission_enabled = true
-			claire.emission = Color(1.0, 0.55, 0.1)
-			for p: Vector2 in _plumes(a):
-				_disque(a, p)
-				_maille(a.visuel, plume, claire, Vector3(p.x, 1.0, p.y))
+			a.zone = Dessins.annoncer(a.visuel, "esquiver", global_transform, Dessins.ronds(_plumes(a), a.rayon),
+				to_global(Vector3(a.centre.x, 0.0, a.centre.y)))
+			a.habit = Dessins.plumes(a.visuel, _plumes(a))
 		"vague":
-			var moitie := rayon_lac + 4.0
 			var trou := float(fiche["vague"]["passage_m"]) / 2.0
-			var haut := float(fiche["vague"]["hauteur_m"])
-			for bord: Array in [[-moitie, a.passage - trou], [a.passage + trou, moitie]]:
-				var mur := BoxMesh.new()
-				mur.size = Vector3(float(fiche["vague"]["epaisseur_m"]), haut, bord[1] - bord[0])
-				var milieu: Vector2 = a.direction.orthogonal() * (bord[0] + bord[1]) / 2.0
-				_maille(a.visuel, mur, a.matiere, Vector3(milieu.x, haut / 2.0, milieu.y),
-					atan2(a.direction.orthogonal().x, a.direction.orthogonal().y))
+			var travers := a.direction.orthogonal()
+			a.habit = Dessins.vague(a.visuel, [Vector2(-bord, a.passage - trou), Vector2(a.passage + trou, bord)],
+				float(fiche["vague"]["hauteur_m"]), float(fiche["vague"]["epaisseur_m"]))
+			a.visuel.basis = Basis(Vector3(-a.direction.x, 0.0, -a.direction.y), Vector3.UP, Vector3(travers.x, 0.0, travers.y))
 			a.visuel.position = Vector3(a.direction.x, 0.0, a.direction.y) * (-rayon_lac - 2.0)
 		"vague_rase":
-			# Un cylindre d'un mètre de rayon : _grandir() l'étire, les flammes restent basses.
-			var rond := CylinderMesh.new()
-			rond.top_radius = 1.0
-			rond.bottom_radius = 1.0
-			rond.height = float(fiche["vague_rase"]["hauteur_m"])
-			rond.radial_segments = 64
-			rond.cap_top = false
-			rond.cap_bottom = false
-			a.flammes = flammes(Color(fiche["couleur_rase"]), 120.0, 0.5)
-			_maille(a.visuel, rond, a.flammes, Vector3.UP * rond.height / 2.0)
+			a.flammes = Flammes.rond(a.visuel, rayon_lac * 1.4, float(fiche["vague_rase"]["hauteur_m"]),
+				float(fiche["vague_rase"]["epaisseur_m"]), Color(fiche["couleur_rase"])).matiere
 			_grandir(a, 3.2)
 		"aile_rase":
-			a.flammes = flammes(Color(fiche["couleur_rase"]), 30.0)
-			dresser(a.visuel, a.flammes, 0.0, float(fiche["aile_rase"]["longueur_m"]),
-				float(fiche["aile_rase"]["hauteur_m"]), float(fiche["aile_rase"]["epaisseur_m"]))
+			a.flammes = Flammes.ligne(a.visuel, 0.0, float(fiche["aile_rase"]["longueur_m"]),
+				float(fiche["aile_rase"]["hauteur_m"]), float(fiche["aile_rase"]["epaisseur_m"]), Color(fiche["couleur_rase"])).matiere
 			a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
 			_tourner_l_aile(a)
 	a.visuel.reset_physics_interpolation()
 
 
-## Des flammes de cette couleur. [param pied] : 0.5 pour un cylindre, 1 pour un panneau.
-static func flammes(couleur: Color, langues: float, pied := 1.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = FLAMMES
-	m.set_shader_parameter("couleur", couleur)
-	m.set_shader_parameter("langues", langues)
-	m.set_shader_parameter("pied", pied)
-	return m
-
-
-## Une ligne de flammes le long de +Z, de [param de] à [param a] mètres : trois panneaux
-## côte à côte lui donnent son épaisseur.
-static func dresser(parent: Node3D, matiere: Material, de: float, a: float, hauteur: float, epaisseur: float) -> void:
-	for n in 3:
-		var panneau := QuadMesh.new()
-		panneau.size = Vector2(a - de, hauteur)
-		_maille(parent, panneau, matiere,
-			Vector3((n - 1) * epaisseur / 2.0, hauteur / 2.0, (de + a) / 2.0), PI / 2.0)
-
-
-func _disque(a: Attaque, p: Vector2) -> void:
-	var rond := CylinderMesh.new()
-	rond.top_radius = a.rayon
-	rond.bottom_radius = a.rayon
-	rond.height = 0.05
-	_maille(a.visuel, rond, a.matiere, Vector3(p.x, 0.12, p.y))
-
-
-static func _maille(parent: Node3D, forme: Mesh, matiere: Material, place: Vector3, tour := 0.0) -> void:
-	var visuel := MeshInstance3D.new()
-	visuel.mesh = forme
-	visuel.material_override = matiere
-	visuel.position = place
-	visuel.rotation.y = tour
-	visuel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(visuel)
-
-
-# Une colonne de lave qui monte et s'efface.
+# La lave jaillit, là où elle prévenait.
 func _eclater(a: Attaque) -> void:
-	var places: Array = [a.centre] if a.sorte == "jaillit" else _plumes(a)
-	for p: Vector2 in places:
-		var colonne := CylinderMesh.new()
-		colonne.top_radius = a.rayon * 0.35
-		colonne.bottom_radius = a.rayon * 0.8
-		colonne.height = 9.0
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(1.0, 0.5, 0.1, 0.85)
-		var visuel := MeshInstance3D.new()
-		visuel.mesh = colonne
-		visuel.material_override = m
-		visuel.position = Vector3(p.x, 4.5, p.y)
-		add_child(visuel)
-		var monte := visuel.create_tween()
-		monte.tween_property(m, "albedo_color:a", 0.0, 0.5)
-		monte.tween_callback(visuel.queue_free)
+	a.zone.lacher(self)
+	add_child(Eruption.new([a.centre] if a.sorte == "jaillit" else _plumes(a), a.rayon))
 
 
 func _bruler(de: Vector2, vers: Vector2) -> void:
@@ -671,22 +599,8 @@ func _bruler(de: Vector2, vers: Vector2) -> void:
 	mur.reste = mur_s
 	mur.visuel = Node3D.new()
 	add_child(mur.visuel)
-	var flammes := BoxMesh.new()
-	flammes.size = Vector3(float(fiche["mur"]["epaisseur_m"]), float(fiche["mur"]["hauteur_m"]),
-		de.distance_to(vers))
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = "shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-varying vec3 ici;
-void vertex() { ici = VERTEX; }
-void fragment() {
-	float haut = clamp(ici.y / 2.5 + 0.5, 0.0, 1.0);
-	float langue = 0.55 + 0.45 * sin(ici.z * 2.3 + TIME * 6.0) * sin(ici.z * 0.9 - TIME * 4.0);
-	ALBEDO = mix(vec3(1.0, 0.75, 0.2), vec3(1.0, 0.15, 0.0), haut);
-	ALPHA = smoothstep(langue, langue - 0.4, haut) * 0.8;
-}"
-	var milieu := (de + vers) / 2.0
-	_maille(mur.visuel, flammes, m, Vector3(milieu.x, float(fiche["mur"]["hauteur_m"]) / 2.0, milieu.y),
-		atan2(vers.x - de.x, vers.y - de.y))
+	mur.visuel.position = Vector3(de.x, 0.0, de.y)
+	mur.visuel.rotation.y = atan2(vers.x - de.x, vers.y - de.y)
+	mur.flammes = Flammes.ligne(mur.visuel, 0.0, de.distance_to(vers), float(fiche["mur"]["hauteur_m"]),
+		float(fiche["mur"]["epaisseur_m"]), Color.TRANSPARENT).matiere
 	murs.append(mur)

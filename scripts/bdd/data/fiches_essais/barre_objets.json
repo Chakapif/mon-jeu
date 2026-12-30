@@ -4,6 +4,7 @@
 	"description": "Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sans l'ouvrir.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/objet_donner potion_vie 5",
 	"comment": "Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.",
 	"trace": "\\[barre\\]",
 	"reglages": [],

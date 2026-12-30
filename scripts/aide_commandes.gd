@@ -117,6 +117,8 @@ static func se_lit(ligne: String) -> bool:
 	ligne = corriger(ligne.strip_edges())
 	if _nom_de(ligne) == "lieu" and marche_ici("lieu"):
 		return EmmeneMoi.se_lit(Engine.get_main_loop(), ligne.substr(5))
+	if ligne.to_lower() in ["/fenetre", "/fenetre liste"] and marche_ici("fenetre"):
+		return true
 	return est_aide(ligne) or expliquer(ligne) != ""
 
 

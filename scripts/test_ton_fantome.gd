@@ -12,7 +12,8 @@ const Registre := preload("res://scripts/registre_fantomes.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Calques := preload("res://scripts/calques.gd")
 const FICHIER := "user://test_fantome.json"
-const PORTE := {"arme": "epee:rare", "bouclier": "ecu", "casque": "casque:peu_commun"}
+## Avec leur tendance : la relecture d'une partie n'y change rien, caractéristiques allumées ou non.
+const PORTE := {"arme": "epee:rare:1:force", "bouclier": "ecu", "casque": "casque:peu_commun:1:force"}
 
 var _echecs := 0
 var _auto: Node
@@ -45,6 +46,7 @@ func _lancer() -> void:
 	_nettoyer()
 	_ouvrir_le_journal()
 	_tester_le_registre()
+	_tester_ses_armes()
 	await _tester_les_autres_cartes()
 	_auto._automatique = true
 	_auto._autre_chemin = FICHIER
@@ -136,6 +138,28 @@ func _tester_les_autres_cartes() -> void:
 		_moi.reinitialiser()
 
 
+# Celles du héros, en vrai ; sans arme, l'épée et le bouclier rond, qu'on ne reprend pas.
+func _tester_ses_armes() -> void:
+	print("-- Ses armes --")
+	var ancien := "res://assets/kaykit/"
+	for cle: String in ["epee:rare", "hache", "dague", "arc", "arbalete", "epee_neant"]:
+		var fiche := Registre.en_main(_entree(1, 5, cle), "arme")
+		var modele := str(fiche.get("modele", ""))
+		_verifier(fiche.get("id") == Catalogue.obtenir_objet(cle)["id"] and not modele.begins_with(ancien) and ResourceLoader.exists(modele),
+			"%s : la sienne, en vrai (%s)" % [cle, modele.get_file()])
+	_verifier(Registre.en_main(_entree(1, 5), "bouclier").is_empty(), "une arme sans bouclier : il n'en a pas non plus")
+	var nu := _entree(1, 5, "")
+	nu["equipement"]["casque"] = "casque"
+	_verifier(Registre.en_main(nu, "arme").get("modele") == "res://assets/armes_heros/epee.glb"
+		and Registre.en_main(nu, "bouclier").get("modele") == "res://assets/armes_heros/bouclier_rond.glb",
+		"mort sans arme : l'épée et le bouclier rond")
+	_verifier(",".join(Registre.objets(nu)) == "casque", "mais seul son casque se reprend : %s" % [Registre.objets(nu)])
+	nu["equipement"]["bouclier"] = "ecu"
+	_verifier(Registre.en_main(nu, "bouclier").get("id") == "ecu", "mort sans arme avec un écu : il garde son écu")
+	for id: String in ["tir_rapide", "lancer_poignards", "blocage"]:
+		_verifier(not str(Registre.en_vrai(Catalogue.obtenir_capacite(id)).get("modele", "")).begins_with(ancien), "%s : en vrai aussi" % id)
+
+
 # --- Mourir -------------------------------------------------------------------
 
 # Juste après la mort, l'écran noir n'est pas encore là : la vieille carte ne compte pas.
@@ -173,6 +197,11 @@ func _fichier() -> Dictionary:
 	return lu if lu is Dictionary else {}
 
 
+# Rangée sans tendance, dans une ancienne partie : la relecture peut lui en donner une.
+func _epees_du_coffre() -> int:
+	return _auto.coffre.compter("epee:rare") + _auto.coffre.compter("epee:rare:1:force")
+
+
 func _tester_la_mort() -> void:
 	print("-- Mourir sur la carte d'essai --")
 	# Une partie d'avant les fantômes : elle s'ouvre sans perte.
@@ -181,7 +210,7 @@ func _tester_la_mort() -> void:
 	ancienne.close()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
-	_verifier(_auto.actif and _auto.compte == {"succes": ["premier_boss"]} and _auto.coffre.compter("epee:rare") == 1
+	_verifier(_auto.actif and _auto.compte == {"succes": ["premier_boss"]} and _epees_du_coffre() == 1
 		and _figures().is_empty(), "une partie d'avant s'ouvre sans perte et sans fantôme")
 	_habiller()
 	var lieu := Vector3(63, 1, 35)  # au pied des remparts, loin des squelettes : en (60, 30) la Forteresse a sa tour d'angle
@@ -195,7 +224,7 @@ func _tester_la_mort() -> void:
 		"écrit dès la mort, avant même l'écran noir : %s" % [ecrits])
 	await _attendre_la_carte()
 	_verifier(_moi.personnage.obtenir_niveau() == 1 and _moi.personnage.equipement.obtenir("arme") == ""
-		and _auto.compte["succes"] == ["premier_boss"] and _auto.coffre.compter("epee:rare") == 1,
+		and _auto.compte["succes"] == ["premier_boss"] and _epees_du_coffre() == 1,
 		"le héros est neuf, le coffre et le compte sont là")
 	_verifier(_figures().size() == 1, "un fantôme sur la carte : %d" % _figures().size())
 	var figure: Node3D = _figures()[0]
@@ -453,11 +482,13 @@ func _tester_l_abandon() -> void:
 
 # Vingt secondes sans rien toucher : il se bat de lui-même, avec tout ce qu'il a.
 func _tester_un_vrai_combat() -> void:
-	print("-- Il se bat seul, 25 s --")
+	print("-- Il se bat seul, 25 s, et jusqu'à 75 s s'il n'a pas encore tout montré --")
 	var lui := _lui()
 	var vus := {}
 	var dans_le_vide := false
-	for i in 1500:
+	for i in 4500:  # il choisit au hasard : une fois sur trois, 25 s ne suffisaient pas
+		if i >= 1500 and vus.size() >= 4:
+			break
 		await physics_frame
 		if i % 60 == 0:
 			_moi.personnage.restaurer_tout()

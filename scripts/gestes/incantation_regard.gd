@@ -20,6 +20,9 @@ extends Node3D
 
 signal issue(nom: String)
 
+const OEIL := preload("res://scripts/gestes/oeil_du_vide.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const TOILE_M := Vector2(9.0, 6.0)  # l'œil ouvert fait 7 m sur 3,6 ; autour, ses lambeaux
 const OEIL_FERME := 0.03
 const BUS_ETOUFFES := ["Musique", "Bruitages", "Ambiance"]
 
@@ -210,20 +213,23 @@ func _rendre_les_sons() -> void:
 	_effets.clear()
 
 
-# Blanc, l'iris pâle, la pupille noire. Il s'ouvre en hauteur.
+# Un carré debout, face au joueur ; tout le reste est dans son shader. Il s'ouvre en hauteur.
 func _creer_l_oeil() -> void:
-	for partie in [[Vector3(7.0, 3.6, 0.6), Color(0.92, 0.94, 1.0), 0.0],
-			[Vector3(2.8, 2.8, 0.6), Color(0.45, 0.72, 0.85), 0.2], [Vector3(1.2, 1.9, 0.6), Color.BLACK, 0.4]]:
-		var image := MeshInstance3D.new()
-		var boule := SphereMesh.new()
-		boule.radius = 0.5
-		boule.height = 1.0
-		var matiere := StandardMaterial3D.new()
-		matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		matiere.albedo_color = partie[1]
-		boule.material = matiere
-		image.mesh = boule
-		image.scale = partie[0]
-		image.position.z = partie[2]  # vers le joueur
-		image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(image)
+	var toile := QuadMesh.new()
+	toile.size = TOILE_M
+	var matiere := ShaderMaterial.new()
+	matiere.shader = OEIL
+	matiere.set_shader_parameter("bruit", BRUIT)
+	toile.material = matiere
+	var image := MeshInstance3D.new()
+	image.mesh = toile
+	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Fermé, le nœud est presque plat, mais le shader dessine à la vraie hauteur.
+	image.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(TOILE_M.x / OEIL_FERME)
+	add_child(image)
+	var lampe := OmniLight3D.new()
+	lampe.light_color = Color("8a4dff")
+	lampe.light_energy = 2.5
+	lampe.omni_range = 16.0
+	lampe.position.z = 1.5  # vers le joueur
+	add_child(lampe)

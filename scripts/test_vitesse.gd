@@ -1,6 +1,6 @@
 extends SceneTree
 ## Vérifie les vitesses de course du joueur et des squelettes, dans la vraie scène.
-##   godot --headless --path . -s res://scripts/test_vitesse.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vitesse.gd
 ## Code de sortie 1 si un test échoue.
 
 const IMAGE := 1.0 / 60.0

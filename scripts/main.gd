@@ -31,6 +31,7 @@ const BeauxSorts := preload("res://scripts/beaux_sorts/beaux_sorts.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const Maquette := preload("res://scripts/maquette.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -40,6 +41,7 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
@@ -70,11 +72,15 @@ func _ready() -> void:
 		add_child(CarteParchemin.new(self))
 	if Catalogue.systeme_actif("reglages_image"):
 		add_child(load("res://scripts/reglages_image.gd").new())
+	if Catalogue.systeme_actif("affiche_fps"):
+		$Minimap.add_child(load("res://scripts/affiche_fps.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	if Catalogue.systeme_actif("arbre_talents"):
+		add_child(CommandesSorts.new($Player/CombatJoueur))
 	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
@@ -89,6 +95,8 @@ func _ready() -> void:
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	if Catalogue.systeme_actif("potions_en_plus"):
 		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
+	if Catalogue.systeme_actif("petites_fenetres"):
+		add_child(load("res://scripts/petites_fenetres.gd").new())
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("une_seule_fenetre"):
@@ -106,6 +114,8 @@ func _ready() -> void:
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
 	if Catalogue.systeme_actif("chateau_cassable"):
 		add_child(load("res://scripts/chateau_cassable.gd").new())
+	if Catalogue.systeme_actif("corps_au_sol"):
+		add_child(load("res://scripts/corps_au_sol.gd").new())
 	if Catalogue.systeme_actif("gestes_lointains"):
 		add_child(load("res://scripts/gestes_lointains.gd").new())
 	if Catalogue.systeme_actif("loup_compagnon"):
@@ -144,6 +154,8 @@ func _ready() -> void:
 		var construction: Node = load("res://scripts/construction.gd").new()
 		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
 		add_child(construction)
+		if Catalogue.systeme_actif(Maquette.SYSTEME):
+			add_child(Maquette.new())  # après la construction, dont elle suit les règles
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):

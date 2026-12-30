@@ -235,6 +235,10 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	for connu: Node in [iles, _scene.get_node("Terrain"), _scene.get_node("Decors")]:
 		if connu.is_ancestor_of(contre):
 			return "grand obstacle"
+	# Une maison posée par /poser : ses murs se voient, mais leur modèle est à part (maison.gd).
+	var posees := _scene.get_node_or_null("Maquette")
+	if posees != null and posees.is_ancestor_of(contre):
+		return "grand obstacle"
 	if contre.find_children("*", "MeshInstance3D", true, false).is_empty():
 		return "sans modèle"
 	return "grand obstacle"

@@ -6,6 +6,8 @@ extends RefCounted
 ## déformé et dessiné à part : c'est ce qui coûtait le plus cher dans une foule. Ils
 ## partagent les mêmes os et la même matière, un seul maillage donne la même image.
 ## Les morceaux d'origine restent là, cachés : ils volent à sa mort (effets_os.gd).
+## Un modèle peut apporter une version simple pour l'ombre et le lointain
+## (outils/squelettes/loin.py) : on ne réunit que des morceaux vus à la même distance.
 
 const NOM := "CorpsReuni"
 const MARQUE := "morceau_reuni"  # sur chaque morceau caché
@@ -15,24 +17,40 @@ static var _corps := {}  # premier maillage du modèle -> le corps réuni, null 
 
 static func reunir(modele: Node3D) -> void:
 	for os: Skeleton3D in modele.find_children("*", "Skeleton3D", true, false):
-		var morceaux := os.get_children().filter(func(n: Node) -> bool:
-			return n is MeshInstance3D and n.visible and n.mesh != null and n.skin != null)
-		if morceaux.size() < 2 or not morceaux.all(_se_reunit.bind(morceaux[0])):
-			continue
-		var cle: Mesh = morceaux[0].mesh
-		if not _corps.has(cle):
-			_corps[cle] = _maillage(morceaux)
-		if _corps[cle] == null:
-			continue
-		var corps := MeshInstance3D.new()
-		corps.name = NOM
-		corps.mesh = _corps[cle]
-		corps.skin = morceaux[0].skin
-		os.add_child(corps)
-		corps.skeleton = NodePath("..")
-		for morceau: MeshInstance3D in morceaux:
-			morceau.visible = false
-			morceau.set_meta(MARQUE, true)
+		var groupes := {}
+		for n: Node in os.get_children():
+			if n is MeshInstance3D and n.visible and n.mesh != null and n.skin != null:
+				groupes.get_or_add([n.visibility_range_begin, n.visibility_range_end, n.cast_shadow], []).append(n)
+		for morceaux: Array in groupes.values():
+			_reunir(os, morceaux)
+
+
+static func _reunir(os: Skeleton3D, morceaux: Array) -> void:
+	if morceaux.size() < 2 or not morceaux.all(_se_reunit.bind(morceaux[0])):
+		return
+	var cle: Mesh = morceaux[0].mesh
+	if not _corps.has(cle):
+		_corps[cle] = _maillage(morceaux)
+	if _corps[cle] == null:
+		return
+	var corps := MeshInstance3D.new()
+	corps.name = NOM
+	corps.mesh = _corps[cle]
+	corps.skin = morceaux[0].skin
+	corps.cast_shadow = morceaux[0].cast_shadow
+	for reglage in ["begin", "begin_margin", "end", "end_margin"]:
+		corps.set("visibility_range_" + reglage, morceaux[0].get("visibility_range_" + reglage))
+	os.add_child(corps)
+	corps.skeleton = NodePath("..")
+	for morceau: MeshInstance3D in morceaux:
+		morceau.visible = false
+		morceau.set_meta(MARQUE, true)
+
+
+## Vrai pour la version simple d'un corps, celle du lointain ou celle qui ne fait que l'ombre.
+static func version_simple(morceau: GeometryInstance3D) -> bool:
+	return morceau.visibility_range_begin > 0.0 \
+		or morceau.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 static func _se_reunit(morceau: MeshInstance3D, premier: MeshInstance3D) -> bool:

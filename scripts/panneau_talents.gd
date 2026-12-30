@@ -17,6 +17,8 @@ signal modifie
 signal trop_loin
 
 const CaseTalent := preload("res://scripts/case_talent.gd")
+const CaseSortLibre := preload("res://scripts/case_sort_libre.gd")
+const PoseDeSort := preload("res://scripts/pose_de_sort.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const TAILLE := Vector2(1044, 472)
 ## Entre le cadre de la cible, en haut, et les barres du bas, qu'on voit toujours.
@@ -35,6 +37,10 @@ var _tout_reprendre := Button.new()
 var _titre := Label.new()
 var _boutons_d_arbre: Array = []
 var _maitre: Node3D = null  # celui à qui le joueur parle
+## Met les sorts dans la barre ; null tant que hud.gd ne l'a pas branchée.
+var pose: Node = null
+var _libres := HFlowContainer.new()  # les sorts appris qui n'ont pas de case
+var _sorts: CarnetSorts
 
 
 func _init(talents: RefCounted) -> void:
@@ -68,6 +74,8 @@ func _init(talents: RefCounted) -> void:
 			_noter("fenêtre ouverte%s : %s, %d à placer" % [" chez " + _maitre.id_pnj if _maitre != null else "",
 				_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()])
 		else:
+			if pose != null:
+				pose.oublier()
 			_maitre = null
 			_talents.chez_le_maitre = false)
 
@@ -75,6 +83,54 @@ func _init(talents: RefCounted) -> void:
 func _ready() -> void:
 	get_parent().resized.connect(_se_placer)
 	_se_placer()
+
+
+## Par hud.gd : la barre de sorts où poser ceux qu'on apprend ici.
+func brancher_la_barre(hud: CanvasLayer, sorts: CarnetSorts) -> void:
+	_sorts = sorts
+	pose = PoseDeSort.new(hud, self, sorts)
+	add_child(pose)
+	pose.dit.connect(_dire)
+	pose.change.connect(modifie.emit)
+	sorts.change.connect(_montrer_les_libres)
+	for case in _cases:
+		_brancher(case)
+
+
+func _brancher(case: Control) -> void:
+	case.survol_change.connect(func(id: String, dessus: bool) -> void:
+		if dessus:
+			pose.survole = id
+		elif pose.survole == id:
+			pose.survole = "")
+	case.pose_demandee.connect(pose.choisir)
+	case.glissement_rate.connect(pose.rater)
+
+
+# « Glisse-le dans ta barre, ou survole-le et appuie sur 1 à 6 ».
+func _aide_du_sort() -> String:
+	return "Glisse-le dans ta barre, ou survole-le et appuie sur %s\nOu clic droit, puis clique la case" % pose.touches()
+
+
+# Les sorts appris sans case, dans l'ordre où ils l'ont été.
+func _montrer_les_libres() -> void:
+	if not visible or pose == null:
+		return
+	var barre := _sorts.obtenir_barre()
+	var ids := _sorts.obtenir_sorts_connus().map(func(sort: Sort) -> String: return sort.id).filter(
+		func(id: String) -> bool: return id not in barre)
+	if ids == _libres.get_meta("ids", []):
+		return
+	_libres.set_meta("ids", ids)
+	for ancien in _libres.get_children().slice(1):
+		_libres.remove_child(ancien)
+		ancien.queue_free()
+	pose.survole = ""
+	_libres.visible = not ids.is_empty()
+	for id: String in ids:
+		var case := CaseSortLibre.new(id, _aide_du_sort())
+		_libres.add_child(case)
+		_brancher(case)
 
 
 ## Avant d'ouvrir la fenêtre : le joueur parle au maître d'armes [param pnj].
@@ -123,11 +179,14 @@ func rafraichir() -> void:
 		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.paleur(self)
 		_entetes[id][1].text = _consigne(id, eveillee)
 	for case in _cases:
+		if pose != null:
+			case.aide_du_sort = _aide_du_sort()
 		case.rafraichir()
+	_montrer_les_libres()
 
 
 func _consigne(id: String, eveillee: bool) -> String:
-	if not _talents.branche(id).has("tenue"):
+	if not _talents.branche(id).has("tenue") or _talents.toutes_les_branches():
 		return "Toujours active"
 	if not eveillee and CaseTalent.attend_une_place(_talents.branche(id)["tenue"]) \
 			and _talents.talents_perdus().any(func(t: Dictionary) -> bool: return t["branche"] == id):
@@ -199,8 +258,23 @@ func _colonne(branche: Dictionary) -> VBoxContainer:
 		grille.add_child(case)
 		_cases.append(case)
 	if not branche.has("tenue"):
+		colonne.add_child(_sans_case())
 		colonne.add_child(_mode_d_emploi())
 	return colonne
+
+
+# Un sort remplacé dans la barre reste appris : il se reprend ici.
+func _sans_case() -> HFlowContainer:
+	var titre := Label.new()
+	titre.text = "Sans case :"
+	titre.add_theme_font_size_override("font_size", 12)
+	_libres.name = "SansCase"
+	_libres.visible = false
+	_libres.add_theme_constant_override("h_separation", 4)
+	_libres.add_theme_constant_override("v_separation", 4)
+	_libres.custom_minimum_size.x = CaseTalent.TAILLE.x * 2.0
+	_libres.add_child(titre)
+	return _libres
 
 
 func _mode_d_emploi() -> Label:
@@ -208,10 +282,12 @@ func _mode_d_emploi() -> Label:
 	for palier in Catalogue.arbre_talents()["paliers"]:
 		paliers.append(str(int(palier)))
 	var texte := Label.new()
-	texte.text = "Clic gauche : mettre un point.\nClic droit : le reprendre%s.\n" \
+	texte.text = "Sort appris : glisse-le dans ta barre, ou survole-le et appuie sur sa touche.\n" \
+		+ "Clic gauche : mettre un point.\nClic droit : le reprendre%s.\n" \
 		% (", chez le maître d'armes" if _talents.s_enregistre() else "") \
 		+ ("Après une mort, ton arbre se remet niveau après niveau.\n" if _talents.s_enregistre() else "") \
-		+ "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n" \
+		+ ("Mélange les branches : tous tes talents agissent, quelle que soit ta tenue.\n" if _talents.toutes_les_branches()
+			else "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n") \
 		+ "Les rangées s'ouvrent à %s points dans la branche." % ", ".join(paliers)
 	texte.add_theme_font_size_override("font_size", 12)
 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -221,13 +297,18 @@ func _mode_d_emploi() -> Label:
 
 
 func _mettre(id: String) -> void:
+	var premier: bool = _talents.rang(id) == 0
 	var refus: String = _talents.refus(id)
 	if _talents.mettre(id):
 		_dire("")
 		_noter_point("point mis", id)
+		if premier and pose != null and _talents.talent(id).has("debloque"):
+			pose.annoncer(_talents.talent(id)["debloque"])
 		modifie.emit()
 	else:
-		_dire(refus)
+		var case := find_child("Talent_" + id, true, false)
+		_dire(refus if case.sort_a_poser() == "" or pose == null
+			else "%s. Pour le ranger : glisse-le dans ta barre, ou survole-le et appuie sur %s" % [refus, pose.touches()])
 		_noter("refusé : %s, %s" % [_designer(id), refus])
 
 

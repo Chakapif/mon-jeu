@@ -290,7 +290,8 @@ func _tester_rien_ne_s_efface() -> void:
 	partie["partie"]["joueur"]["cadeaux"] = CADEAUX + ["longue_vue"]
 	partie["partie"]["joueur"]["proteges"] = [HACHE, PIOCHE + ":fer"]
 	partie["partie"]["joueur"]["marchand"] = {"rachats": [{"cle": "arc", "quantite": 1.0, "prix": 3.0}]}
-	partie["compte"]["maison"] = [{"piece": "sol", "place": [2.0, 3.0, 0.0], "tour": 1.0, "y": 0.5, "bas": 0.0}]
+	# Un sol à sa vraie hauteur : ailleurs, place_de_maison.gd le remettrait en place, sans rien perdre.
+	partie["compte"]["maison"] = [{"piece": "sol", "place": [2.0, 4.0, 0.0], "tour": 1.0, "y": 0.3, "bas": -0.3}]
 	partie = JSON.parse_string(JSON.stringify(partie))  # tout nombre à virgule, comme relu
 	await _rouvrir(partie, "jeu")
 	var eteints: Array = Catalogue.lister_systemes().filter(

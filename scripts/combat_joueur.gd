@@ -124,6 +124,8 @@ var incantation_en_moins := 0.0
 ## Vrai : un courant l'emporte (boss_final/eau/conduite.gd). Il monte et descend avec lui :
 ## ses coups se mesurent dans les trois dimensions, comme en vol.
 var porte := false
+## Mètres de plus pour ses coups de près, tant que ce courant l'emporte.
+var allonge := 0.0
 ## Vrai : lutter contre ce courant ne coupe pas un sort.
 var incante_en_tournant := false
 ## Vrai : le bouclier et le dash suspendent un sort au lieu de le couper. Il reprend après,
@@ -277,6 +279,11 @@ func lancer(id: String) -> bool:
 		return true
 	if sorts_talents != null and sorts_talents.frappes.tourne():
 		return _refuser(capacite, "tourbillon en cours")
+	var retenu: String = sorts_talents.ultimes.retient(capacite) if sorts_talents != null else ""
+	if retenu != "":
+		_joueur.get_node("Ciblage").message(retenu)
+		capacite_refusee.emit(capacite)
+		return _refuser(capacite, retenu.to_lower())
 	if pouvoirs != null:
 		capacite = pouvoirs.adapter(capacite)
 	if capacite.get("effet", "") == "blocage":
@@ -707,6 +714,15 @@ func rendre_les_sorts() -> void:
 		_signaler_recharge(id)
 
 
+## Tous, coup ultime et protection compris (commande d'essai). Renvoie ceux qui attendaient.
+func rendre_tous_les_sorts() -> Array:
+	var rendus := _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0)
+	for id: String in rendus:
+		_recharges[id] = 0.0
+		_signaler_recharge(id)
+	return rendus
+
+
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
 ## autant de temps.
 func etirer_les_recharges(fois: float) -> void:
@@ -975,6 +991,7 @@ func _tirer(ecart := 0.0) -> void:
 	if projectile is FlecheExplosive:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
+		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
 		if sorts_talents != null:
 			sorts_talents.frappes.suivre(projectile)
 	projectile.add_to_group("projectiles_joueur")
@@ -1030,8 +1047,8 @@ func _degats(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	if pouvoirs != null:
 		return roundi(pouvoirs.degats(int(_en_cours[champ]), _en_cours) * heros.effets.facteur("degats"))
-	return CombatsDynamiques.part(heros.degats_portes(int(_en_cours[champ]), bonus_degats,
-		heros.caracteristique_de(_en_cours)), _en_cours.get("part_du_coup", 1.0))
+	return CombatsDynamiques.part(get_node("/root/Joueur").degats_du_sort(int(_en_cours[champ]), _en_cours, bonus_degats),
+		_en_cours.get("part_du_coup", 1.0))
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
@@ -1080,6 +1097,8 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 			* joueur.personnage.effets.facteur("degats_recus")
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()
+		if sorts_talents != null:
+			passe *= sorts_talents.part_du_moment()
 		montant = maxi(roundi(joueur.talents.valeur("degats_recus", montant * passe)), 1)
 	stats.blesser(montant)
 
@@ -1094,6 +1113,8 @@ func recevoir_part_de_vie(part: float, attaque := "") -> void:
 	derniere_attaque = attaque
 	if pouvoirs != null:
 		part *= pouvoirs.part_du_moment()
+	if sorts_talents != null:
+		part *= sorts_talents.part_du_moment()
 	stats.blesser(roundi(vie * part))
 
 
@@ -1150,7 +1171,7 @@ func _a_portee(ennemi: Node3D, portee: float, hauteur := HAUTEUR_MELEE) -> bool:
 	# En vol, l'épée se mesure dans les trois dimensions.
 	if _en_vol_de_combat() or porte:
 		return _joueur.global_position.distance_to(ennemi.global_position) \
-			- _epaisseur(ennemi) <= portee
+			- _epaisseur(ennemi) <= portee + allonge
 	return _distance(ennemi) <= portee \
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < hauteur
 

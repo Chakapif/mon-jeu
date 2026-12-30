@@ -82,7 +82,7 @@ func _dresser() -> void:
 func _planter_son_arme() -> void:
 	corps = CorpsFantome.new()
 	add_child(corps)
-	var arme := Catalogue.obtenir_objet(str(fantome["equipement"].get("arme", "")))
+	var arme := Registre.en_main(fantome, "arme")
 	if str(arme.get("modele", "")) != "":
 		var piece := ArmeEnMain.modele(arme)
 		piece.rotation_degrees += Vector3(168.0, 0.0, 9.0)

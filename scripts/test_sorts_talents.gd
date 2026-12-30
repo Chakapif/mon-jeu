@@ -100,9 +100,19 @@ func _ailleurs() -> void:
 
 # --- L'arbre ---------------------------------------------------------------------
 
+# Les deux règles : la tenue réveille sa branche, puis toutes les branches agissent.
 func _donnees_des_talents() -> void:
-	print("-- L'arbre les donne --")
 	Catalogue.forcer_systeme("maitre_d_armes", false)  # les arbres enregistrés ont leur test
+	var voulue: bool = Catalogue.arbre_talents()["toutes_les_branches"]
+	for melange: bool in [false, true]:
+		Catalogue.arbre_talents()["toutes_les_branches"] = melange
+		_l_arbre_les_donne_selon(melange)
+	Catalogue.arbre_talents()["toutes_les_branches"] = voulue
+	Catalogue.forcer_systeme("maitre_d_armes", true)
+
+
+func _l_arbre_les_donne_selon(melange: bool) -> void:
+	print("-- L'arbre les donne, %s --" % ("toutes les branches" if melange else "selon la tenue"))
 	var talents: RefCounted = _donnees.talents
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
@@ -119,12 +129,11 @@ func _donnees_des_talents() -> void:
 		var bonus: String = {"guerrier": "charge_enchainee", "elfe": "roulade_enchainee", "mage": "retour"}[branche]
 		_verifier(talents.permet(bonus), "%s : le talent « %s » agit" % [branche, bonus])
 	_donnees.equiper("torse", "cuirasse")
-	_verifier(not talents.permet("retour") and not _donnees.personnage.sorts.connait("teleportation_mage")
-		and _donnees.personnage.sorts.connait("soin"), "sans la robe : ni téléportation ni retour, le soin reste")
+	_verifier(talents.permet("retour") == melange and _donnees.personnage.sorts.connait("teleportation_mage") == melange
+		and _donnees.personnage.sorts.connait("soin"), "sans la robe : téléportation et retour %s, le soin reste" % ("restent" if melange else "dorment"))
 	talents.vider()
 	_verifier(not _donnees.personnage.sorts.connait("soin"), "sans point, rien")
 	_donnees.reinitialiser()
-	Catalogue.forcer_systeme("maitre_d_armes", true)
 
 
 # --- Charge --------------------------------------------------------------------
@@ -158,7 +167,7 @@ func _charge() -> void:
 	_verifier(loin.personnage.obtenir_pv() == 1000000, "pas celui d'à côté, à 6 m")
 	var recul := _a_plat(place, devant.global_position)
 	_verifier(absf(recul - float(fiche["recul"])) < 0.4, "et les repousse de 4 m (%.1f)" % recul)
-	_verifier(not ControlesEnnemi.de(devant).etourdi(), "sans mur derrière, il n'est pas étourdi")
+	_verifier(ControlesEnnemi.de(devant).a_terre(), "il est à terre")
 	_au_journal("charge : 2 touchés")
 
 	print("-- La charge et ce qui l'arrête --")
@@ -213,7 +222,7 @@ func _fonceur() -> void:
 		await _images(5)
 		_combat.lancer("charge_chevalier")
 		await _secondes(0.9)
-		_verifier(ControlesEnnemi.de(e).etourdi() == cas[1], "ennemi %s" % ("contre un mur : étourdi" if cas[1] else "sans mur : pas étourdi"))
+		_verifier(ControlesEnnemi.de(e).a_terre(), "ennemi à terre, %s mur" % ("contre un" if cas[1] else "sans"))
 		_verifier((_combat.recharge_restante("charge_chevalier") == 0.0) == cas[2], "%s : charge %s" % [
 			"avec Fonceur" if cas[0] else "sans Fonceur", "prête tout de suite" if cas[2] else "à attendre"])
 		if cas[2]:

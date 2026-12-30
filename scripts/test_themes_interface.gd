@@ -156,7 +156,7 @@ func _tester_les_options() -> void:
 
 
 func _enfonces(menu: Node) -> Array:
-	return menu._options.get_children().filter(func(n: Node) -> bool: return n is Button and n.button_pressed) \
+	return menu._options.get_children().filter(func(n: Node) -> bool: return n is Button and not n is CheckBox and n.button_pressed) \
 		.map(func(b: Button) -> String: return b.text)
 
 

@@ -215,9 +215,9 @@ func _en_vrai() -> void:
 	await _images(20)
 	var joueur: CharacterBody3D = scene.get_node("Player")
 	var p: Personnage = root.get_node("Joueur").personnage
-	_verifier(Commandes.executer("/degats").contains("Foudre") and not Commandes.executer("/degats 30").contains("HORS")
-		and Commandes.executer("/degats zut").begins_with("Usage"), "la commande /degats affiche le tableau")
-	print(Commandes.executer("/degats 30").indent("       "))
+	_verifier(Commandes.executer("/degats_tableau").contains("Foudre") and not Commandes.executer("/degats_tableau 30").contains("HORS")
+		and Commandes.executer("/degats_tableau zut").begins_with("Usage"), "la commande /degats_tableau affiche le tableau")
+	print(Commandes.executer("/degats_tableau 30").indent("       "))
 	for niveau: int in [1, 30]:
 		p.perdre_les_niveaux()
 		p.gagner_niveaux(niveau - 1)
@@ -366,7 +366,7 @@ func _info_bulle(scene: Node, p: Personnage, niveau: int) -> void:
 	combat._en_cours = {}
 	var bulle: String = donnees._detail_du_sort("boule_de_feu")
 	_verifier(coup == roundi(135 * Regle.facteur(p.facteur_de_degats(), p.bonus_de_degats()))
-		and bulle.contains("Dégâts : %d" % coup), "niveau %d : boule de feu %d par cible, info-bulle « %s »" % [
+		and bulle.contains("de ton attaque, soit %d" % coup), "niveau %d : boule de feu %d par cible, info-bulle « %s »" % [
 			niveau, coup, bulle.replace("\n", " / ")])
 
 

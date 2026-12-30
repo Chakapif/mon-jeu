@@ -133,6 +133,22 @@ static func objets(fantome: Dictionary) -> Array[String]:
 	return cles
 
 
+## Ce qu'on lui voit en main ([param emplacement] : "arme" ou "bouclier"), {} si rien :
+## l'objet que le héros portait. Mort sans arme, il a celle de « allure / sans_arme » ;
+## elle ne se reprend pas et ne change rien à ses coups.
+static func en_main(fantome: Dictionary, emplacement: String) -> Dictionary:
+	var portes: Dictionary = fantome["equipement"]
+	var objet := Catalogue.obtenir_objet(str(portes.get(emplacement, "")))
+	if objet.is_empty() and Catalogue.obtenir_objet(str(portes.get("arme", ""))).is_empty():
+		objet = Catalogue.obtenir_objet(str(reglages()["allure"]["sans_arme"][emplacement]))
+	return en_vrai(objet)
+
+
+## [param fiche], un objet ou une capacité, avec son modèle réaliste s'il en a un.
+static func en_vrai(fiche: Dictionary) -> Dictionary:
+	return fiche if str(fiche.get("modele_realiste", "")) == "" else fiche.merged({"modele": fiche["modele_realiste"]}, true)
+
+
 ## Sa qualité : la moyenne de ce qu'il porte, une rareté de raretes.json.
 static func rarete(fantome: Dictionary) -> String:
 	var portes := objets(fantome)

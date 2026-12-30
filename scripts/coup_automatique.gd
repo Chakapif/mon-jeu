@@ -79,6 +79,9 @@ func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	# Un coup simple déjà levé tuerait la proie avant la mise à mort.
 	if capacite.get("acheve", false):
 		_impact = -1.0
+	# Un coup lourd finit de tomber : sinon l'arme repartirait seule en plein élan.
+	if capacite.has("retombee_s"):
+		_attente = maxf(_attente, float(capacite.get("delai_impact", 0.0)) + float(capacite["retombee_s"]))
 	if capacite.get("type", "") == "physique" and capacite.has("degats") \
 			and _combat._cible_designee and _combat._cible == _combat._cible_du_clic():
 		engagee = true
@@ -116,6 +119,8 @@ func _physics_process(delta: float) -> void:
 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
 		_attente *= _part
 		duree = _attente
+	if joueur.attaque_fixee > 0:
+		_part = 1.0  # /degats 1000 : chaque coup fait 1000, au même rythme
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""), duree)
 	var sons := get_node_or_null("/root/Sons")
@@ -195,10 +200,7 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var heros: Personnage = get_node("/root/Joueur").personnage
-	var degats := CombatsDynamiques.part(heros.degats_portes(
-		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
-		_combat.bonus_degats, heros.caracteristique_de({})), _part)
+	var degats := CombatsDynamiques.part(get_node("/root/Joueur").attaque_automatique(), _part)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	degats = CoupDonne.porter(_cible, degats)

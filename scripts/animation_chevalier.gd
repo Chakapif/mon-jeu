@@ -57,6 +57,9 @@ var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
 var _suite := {}
 var _place := {"action": 0, "jambes": 0}
 var _cadences := []  # à venir : [secondes avant, cadence du geste à partir de là]
+var _vise := []      # [instant de la frappe dans le clip, secondes de l'ordre au coup]
+var _frappeur: Array = []  # [nœud, propriété] : les secondes qui restent avant le coup, négatives s'il a porté
+var _demarre := false      # le geste vient d'être demandé, il n'a pas encore avancé
 var _tenue := {}        # façon de tenir l'arme en main, {} pour l'ordinaire
 var _fin_visee := 0.0   # secondes avant de baisser l'arme
 var _visee := 0.0       # 0 : arme basse, 1 : en joue
@@ -67,6 +70,8 @@ var _bassin: BassinCourse
 var _a_reculons := false
 var _sens_des_pieds := 1.0  # 1 : la course d'avant, -1 : celle du recul
 var _part_course := 0.0     # 0 : la pose à l'arrêt, 1 : la course
+var _realistes := {}        # système « gestes_realistes » : ses réglages, {} s'il est éteint
+var _pas_encore_joues := []  # gestes réalistes : chacun s'écrit une fois dans le fichier de partie
 
 
 func _ready() -> void:
@@ -77,6 +82,10 @@ func _ready() -> void:
 		return
 	reglages = donnees["chevalier"]
 	frappes = donnees["frappes"]
+	if Catalogue.systeme_actif("gestes_realistes"):
+		_realistes = donnees["gestes_realistes"]
+		reglages["enchainements"] = _realistes["enchainements"]
+		frappes.merge(_realistes["frappes"])
 	_joueur = get_parent() as CharacterBody3D
 	active = false
 	if not reglages.get("actif", true) or not Catalogue.systeme_actif("animations_vivantes"):
@@ -197,10 +206,15 @@ func _construire() -> void:
 	var personnage: Personnage = get_node("/root/Joueur").personnage
 	_pv = personnage.obtenir_pv()
 	personnage.pv_change.connect(_sur_pv)
+	if not _realistes.is_empty():
+		var gestes: AnimationLibrary = load(AnimationsKayKit.GESTES_REALISTES)
+		_pas_encore_joues = Array(gestes.get_animation_list())
+		get_node("/root/Debug").noter("gestes", "%d gestes réalistes à la place de ceux de KayKit" % _pas_encore_joues.size())
 
 
 func _charger_les_clips() -> void:
 	var boucles := [reglages["repos"], reglages["garde"]]
+	boucles.append_array(_realistes.get("gardes", {}).values())
 	boucles.append_array(reglages["marche"].values())
 	for suite in reglages["course"].values():
 		boucles.append_array(suite)
@@ -208,6 +222,8 @@ func _charger_les_clips() -> void:
 		boucles.append(_fins["course_a_l_envers"])
 	var noms := boucles.duplicate()
 	noms.append_array([reglages["repos_varie"], reglages["saut"], reglages["coup_recu"]])
+	for geste: Dictionary in reglages["gestes_courants"].values():
+		noms.append(geste["clip"])
 	for suite in reglages["enchainements"].values():
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
@@ -274,7 +290,7 @@ func _un_coup(entree: float, sortie: float) -> AnimationNodeOneShot:
 func _process(delta: float) -> void:
 	if tree_root == null:
 		return
-	# En vol plané, étourdi, mort, en incantation, la hache ou la pioche en main, un
+	# En vol plané, étourdi, mort, couché, en incantation, la hache ou la pioche en main, un
 	# autre script a sa propre pose sur l'AnimationPlayer : l'arbre s'efface,
 	# sinon il la masque.
 	var vol := _joueur.get_node_or_null("VolPlane")
@@ -282,7 +298,7 @@ func _process(delta: float) -> void:
 	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
 		or Etourdissement.est_etourdi(_joueur) or _combat.incante() and not _combat.prepare_en_bougeant() \
 		or (_combat.has_method("plane") and _combat.plane()) \
-		or _lecteur.current_animation.get_slice("/", 0) in ["bois", "pierre"]
+		or _lecteur.current_animation.get_slice("/", 0) in ["bois", "pierre", "lit"]
 	if active == efface:
 		active = not efface
 		if _bassin != null:
@@ -330,7 +346,9 @@ func _process(delta: float) -> void:
 	_depuis_coup += delta
 	if not _cadences.is_empty():
 		_cadences[0][0] -= delta
-		if _cadences[0][0] <= 0.0:
+		if not _realistes.is_empty() and not _frappeur.is_empty():
+			_viser_la_frappe(delta)
+		elif _cadences[0][0] <= 0.0:
 			_regler_la_cadence(_cadences.pop_front()[1])
 	if _prepare and not _combat.incante():  # parti ou coupé : les bras retombent
 		_prepare = false
@@ -361,6 +379,7 @@ func _process(delta: float) -> void:
 		var part := _part_de_la_tenue(garde)
 		_bassin.tenue = part * float(get("parameters/tenue/blend_amount"))
 		_bassin.visee = part * _visee
+		_bassin.gestes = [] if _realistes.is_empty() else _bassins_des_gestes(garde)
 
 
 # Ce qui reste de la tenue et de la visée sous une garde, un saut, un coup reçu ou un
@@ -374,6 +393,22 @@ func _part_de_la_tenue(garde: bool) -> float:
 	return part
 
 
+## Ce que font ses mains, de 0 à 1 : "repos" (arme portée), "visee" (en joue), "sort"
+## (il en lance un), "garde" (il pare). heros_visible.gd y règle ses mains.
+func etat_de_l_arme() -> Dictionary:
+	if _lecteur == null:  # la carte s'ouvre : il n'est pas encore prêt
+		return {"repos": 0.0, "visee": 0.0, "garde": 0.0, "sort": 0.0}
+	if not active:  # une incantation, un vol, un étourdissement : l'AnimationPlayer seul
+		return {"repos": 0.0, "visee": 0.0, "garde": 0.0, "sort": 1.0 if _lecteur.current_animation.contains("Spellcast") else 0.0}
+	var coup := _part_du_coup("action")
+	return {
+		"repos": (1.0 - coup) * (1.0 - _visee),
+		"visee": _visee * _part_de_la_tenue(float(get("parameters/garde/blend_amount")) > 0.0),
+		"sort": coup if String(_geste.animation).contains("Spellcast") else 0.0,
+		"garde": float(get("parameters/garde/blend_amount")) * (1.0 - _part_du_coup("saut")),
+	}
+
+
 # De 0 à 1, comme AnimationNodeOneShot le calcule lui-même.
 func _part_du_coup(couche: String) -> float:
 	var ici := "parameters/%s/" % couche
@@ -383,6 +418,19 @@ func _part_du_coup(couche: String) -> float:
 	if not get(ici + "internal_active"):
 		return clampf(float(get(ici + "fade_out_remaining")) / maxf(noeud.fadeout_time, 0.001), 0.0, 1.0)
 	return clampf(1.0 - float(get(ici + "fade_in_remaining")) / maxf(noeud.fadein_time, 0.001), 0.0, 1.0)
+
+
+# Un vrai coup part des hanches : son bassin tourne beaucoup. Quand les jambes courent,
+# le dos doit rattraper cet écart, sinon l'arme frapperait de côté.
+func _bassins_des_gestes(garde: bool) -> Array:
+	var gestes := []
+	for couche: String in ["recu", "action", "garde"]:
+		var part := (1.0 if garde else 0.0) if couche == "garde" else _part_du_coup(couche)
+		if part > 0.0:
+			var clip := _clip_en_place(couche)
+			var noeud := (tree_root as AnimationNodeBlendTree).get_node(clip) as AnimationNodeAnimation
+			gestes.append([_bassin_du_clip(noeud.animation, float(get("parameters/%s/current_position" % clip))), part])
+	return gestes
 
 
 # L'arme ne monte en joue qu'avec un tir, et redescend "duree_visee" secondes
@@ -519,18 +567,19 @@ func changer_de_tenue(tenue: Dictionary) -> void:
 	if haut != "":
 		arbre.get_node("clip_tenue").animation = BIBLIOTHEQUE + "/" + haut
 		if _bassin != null:
-			_bassin.bassin_tenue = _bassin_du_clip(haut)
+			_bassin.bassin_tenue = _bassin_du_clip(BIBLIOTHEQUE + "/" + haut)
 	if visee != "":
 		arbre.get_node("clip_visee").animation = BIBLIOTHEQUE + "/" + visee
 		arbre.get_node("repos_visee").animation = BIBLIOTHEQUE + "/" + visee
 		if _bassin != null:
-			_bassin.bassin_visee = _bassin_du_clip(visee)
+			_bassin.bassin_visee = _bassin_du_clip(BIBLIOTHEQUE + "/" + visee)
 	set("parameters/tenue/blend_amount", 0.0 if haut == "" else 1.0)
 
 
-func _bassin_du_clip(clip: String) -> Quaternion:
-	var pose := _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip)
-	return ArmeEnMain.bassin(pose, str(_chevalier.get_path_to(_bassin.get_skeleton())), pose.length)
+# À l'instant [param t] du clip, ou dans sa dernière pose.
+func _bassin_du_clip(clip: String, t := INF) -> Quaternion:
+	var pose := _lecteur.get_animation(clip)
+	return ArmeEnMain.bassin(pose, str(_chevalier.get_path_to(_bassin.get_skeleton())), minf(t, pose.length))
 
 
 # Met [param clip] sur une couche de coup et le lance. Une couche déjà en plein coup ne
@@ -577,6 +626,16 @@ func _sur_geste(clip: String, duree: float) -> void:
 		_montrer_le_geste_seul.call_deferred()
 
 
+## Un geste de tous les jours : un nom de « gestes_courants » (animations.json). Rien s'il
+## frappe, incante ou fait déjà un autre geste.
+func montrer(geste: String) -> void:
+	if not active or _fin_geste > 0.0 or _combat.en_action() or _combat.incante():
+		return
+	_prepare = false
+	_geste_seul = [reglages["gestes_courants"][geste]["clip"], float(reglages["gestes_courants"][geste]["duree_s"])]
+	_montrer_le_geste_seul()
+
+
 func _montrer_le_geste_seul() -> void:
 	if _geste_seul.is_empty():
 		return
@@ -598,6 +657,8 @@ func _montrer_le_geste_seul() -> void:
 		_depuis_coup = 0.0
 		nom = BIBLIOTHEQUE + "/" + clip
 		cadence = _cadencer(clip, CoupAutomatique.DELAI_IMPACT, duree)
+		var automatique := _combat.get_node_or_null("CoupAutomatique")
+		_frappeur = [automatique, "_impact"] if automatique != null and automatique._impact >= 0.0 else []
 	_fin_geste = duree
 	_esquive = false
 	_jambes_prises = Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
@@ -610,7 +671,28 @@ func _cadencer(clip: String, delai: float, duree: float) -> float:
 	var frappe := float(frappes[clip])
 	var reste := _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip).length - frappe
 	_cadences = [[delai, maxf(reste, 0.01) / maxf(duree - delai, 0.05)]]
+	_vise = [frappe, delai]
+	_frappeur = [_combat, "_effet_dans"]
+	_demarre = true
 	return frappe / delai
+
+
+# Le geste part une ou deux images après l'ordre. Il se règle sur le compte à rebours du coup
+# lui-même : la lame arrive sur l'ennemi juste avant, l'attend, et l'arrêt sur image la fige là.
+func _viser_la_frappe(delta: float) -> void:
+	if _demarre:
+		_demarre = false
+		return  # sa place dans le clip est encore celle du coup d'avant
+	var reste := float(_frappeur[0].get(_frappeur[1]))
+	if reste < 0.0:  # il a porté : la lame reste là le temps de cette image, puis l'élan retombe
+		_frappeur = []
+		return
+	var ici := float(get("parameters/%s/current_position" % _clip_en_place("action")))
+	_regler_la_cadence(clampf((_vise[0] - ici) / maxf(reste, delta), 0.0, 2.0 * _vise[0] / _vise[1]))
+
+
+func _clip_en_place(couche: String) -> String:
+	return "clip_%s_1" % couche if _place.get(couche, 0) == 1 else "clip_" + couche
 
 
 func _regler_la_cadence(cadence: float) -> void:
@@ -620,6 +702,9 @@ func _regler_la_cadence(cadence: float) -> void:
 
 func _montrer_le_geste(nom: String, cadence: float) -> void:
 	_fondu_a = 0.0 if _cadences.is_empty() else float(reglages["fondu_sortie"])
+	if StringName(nom.get_file()) in _pas_encore_joues:
+		_pas_encore_joues.erase(StringName(nom.get_file()))
+		get_node("/root/Debug").noter("gestes", "%s joué, en réaliste" % nom.get_file())
 	_regler_la_cadence(cadence)
 	_lancer_le_geste("action", nom)
 	if _jambes_prises:
@@ -641,7 +726,8 @@ func _sur_capacite(capacite: Dictionary) -> void:
 			_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 		return
 	if capacite.get("effet", "") == "blocage":  # le bouclier levé ou l'arme en travers
-		(tree_root as AnimationNodeBlendTree).get_node("clip_garde").animation = BIBLIOTHEQUE + "/" + clip
+		(tree_root as AnimationNodeBlendTree).get_node("clip_garde").animation = BIBLIOTHEQUE + "/" \
+			+ str(_realistes.get("gardes", {}).get(capacite["id"], clip))
 	# Après une incantation le geste est déjà fait ; la garde a sa couche.
 	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
 			or capacite.get("effet", "") == "blocage":
@@ -664,6 +750,8 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	_jambes_prises = _esquive \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5 \
 		or capacite.get("acheve", false)  # une mise à mort aussi
+	if _en_boucle and capacite.has("nombre"):  # un tour par passe : le clip en fait un
+		cadence = _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip).length * int(capacite["nombre"]) / float(capacite["duree"])
 	_montrer_le_geste(BIBLIOTHEQUE + "/" + clip, cadence)
 
 

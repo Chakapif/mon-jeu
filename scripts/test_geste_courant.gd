@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_geste_courant.gd — Le geste « conduire dans les courants »
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_geste_courant.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_geste_courant.gd
 
 const SCENE := "res://scenes/essais/gestes/courant.tscn"
 const JOUEUR := "res://scenes/player.tscn"
