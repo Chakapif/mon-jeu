@@ -65,6 +65,7 @@ var _allure := Vector3.ZERO
 var _cap := 0.0
 var _roulis := 0.0
 var _temps_duel := 0.0
+var _sans_sol := false   # duel en vol : rien à moins de 80 m sous lui, au journal une fois
 var _squelette: Skeleton3D
 var _os_tete := -1
 var _tete_locale := Vector3.ZERO ## la tête, vue du milieu du corps
@@ -326,6 +327,10 @@ func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
 	# point le faisait monter de « hauteur_min_m » au-dessus du joueur, hors de portée d'épée,
 	# et plus le joueur montait vers lui, plus il montait. Hors du duel, rien ne change.
 	var sol: Variant = _attaques.sol_sous(but) if duel != null else _attaques._sol(but)
+	if (sol == null) != _sans_sol:
+		_sans_sol = sol == null
+		if _sans_sol:
+			duel.noter("Vorndrak en vol : aucun sol à moins de 80 m sous lui, il reste à la hauteur du joueur")
 	if sol != null and sol.y < joueur.y + 5.0:
 		but.y = maxf(but.y, sol.y + (duel.vol.reglage("hauteur_min_m") if duel != null else float(fiche["garde_sol_m"])))
 	return but
