@@ -28,7 +28,7 @@ mat3 tour(vec3 axe, float angle) {
 	float c = cos(angle);
 	float s = sin(angle);
 	vec3 a = normalize(axe);
-	return mat3(c + a * a.x * (1.0 - c) + vec3(0.0, a.z, -a.y) * s,
+	return mat3(c * vec3(1.0, 0.0, 0.0) + a * a.x * (1.0 - c) + vec3(0.0, a.z, -a.y) * s,
 			c * vec3(0.0, 1.0, 0.0) + a * a.y * (1.0 - c) + vec3(-a.z, 0.0, a.x) * s,
 			c * vec3(0.0, 0.0, 1.0) + a * a.z * (1.0 - c) + vec3(a.y, -a.x, 0.0) * s);
 }
