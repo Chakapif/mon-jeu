@@ -8,22 +8,22 @@
 [ext_resource type="Script" path="res://scripts/trone_grande_salle.gd" id="script_trone"]
 
 [sub_resource type="BoxMesh" id="Marche"]
-size = Vector3(2.3, 0.2, 1.9)
+size = Vector3(3.0, 0.2, 2.7)
 
 [sub_resource type="BoxMesh" id="Estrade"]
-size = Vector3(1.8, 0.22, 1.4)
+size = Vector3(2.3, 0.22, 2.2)
 
 [sub_resource type="BoxShape3D" id="FormeMarche"]
-size = Vector3(2.3, 0.2, 1.9)
+size = Vector3(3.0, 0.2, 2.7)
 
 [sub_resource type="BoxShape3D" id="FormeEstrade"]
-size = Vector3(1.8, 0.22, 1.4)
+size = Vector3(2.3, 0.22, 2.2)
 
 [sub_resource type="BoxShape3D" id="FormeTrone"]
-size = Vector3(0.72, 2.27, 0.68)
+size = Vector3(1.5, 1.85, 1.6)
 
 [sub_resource type="BoxShape3D" id="FormeDevant"]
-size = Vector3(2.3, 2.0, 2.0)
+size = Vector3(3.0, 2.0, 2.0)
 
 [node name="GrandeSalle" type="Node3D"]
 
@@ -43,32 +43,32 @@ transform = Transform3D(0, 0, 0.9, 0, 0.9, 0, -0.9, 0, 0, -5.7, 5.4, 3.7)
 script = ExtResource("script_trone")
 
 [node name="Marche" type="MeshInstance3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.06, -4.94)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, -4.54)
 mesh = SubResource("Marche")
 surface_material_override/0 = ExtResource("pierre")
 
 [node name="Estrade" type="MeshInstance3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.27, -5.19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, -4.79)
 mesh = SubResource("Estrade")
 surface_material_override/0 = ExtResource("pierre")
 
 [node name="Siege" parent="Trone" instance=ExtResource("trone")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.38, -5.44)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -4.95)
 
 [node name="FormeMarche" type="CollisionShape3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.06, -4.94)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, -4.54)
 shape = SubResource("FormeMarche")
 
 [node name="FormeEstrade" type="CollisionShape3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.27, -5.19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, -4.79)
 shape = SubResource("FormeEstrade")
 
 [node name="FormeTrone" type="CollisionShape3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 2.515, -5.44)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.305, -4.95)
 shape = SubResource("FormeTrone")
 
 [node name="Devant" type="Area3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.96, -3.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.96, -2.2)
 monitorable = false
 
 [node name="Forme" type="CollisionShape3D" parent="Trone/Devant"]

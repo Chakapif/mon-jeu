@@ -30,8 +30,8 @@ OBJETS = {
 	"marteau": ("armes/ornate_war_hammer", 1.15, 1200, 512, "milieu", 0, 0.6, 0.75),
 	"ecu": ("armes/kite_shield", 1.05, 1300, 512, "milieu", 0, 0.12, 0.5),  # repeint : voir REPEINTS
 	"tete_de_cerf": ("d28946e4", 1.35, 3000, 512, "mur", 0, 0.7, 1.0),
-	# Au fond de la grande salle, sur son estrade (scenes/chateau_nord/grande_salle.tscn).
-	"trone": ("WoodenChair_01", 2.27, 6000, 1024, "bas", 0, 0.9, 0.8),
+	# Au milieu du fond de la grande salle, sur son estrade (scenes/chateau_nord/grande_salle.tscn).
+	"trone": ("simple_scratched_throne", 1.85, 8000, 1024, "bas", 2, 1.0, 0.8),
 }
 
 # nom : la couleur du cuir qui remplace la peinture ; les images dont le nom contient « trim » sont du fer.

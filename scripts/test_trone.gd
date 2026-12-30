@@ -3,13 +3,13 @@ extends SceneTree
 ## test_trone.gd — Le trône au fond de la grande salle (carte d'essai)
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_trone.gd
-## Sur son estrade de pierre, contre le mur du fond, tourné vers la porte ; il arrête le
-## héros, ne touche ni l'escalier ni ses piliers, et laisse libre le passage de la porte.
+## Sur son estrade de pierre, au milieu du mur du fond, tourné vers la porte, le coffre personnel
+## sur le côté ; il arrête le héros, ne touche ni l'escalier ni ses piliers, et laisse libre le passage de la porte.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SOL := 0.96          # le sol de la salle, dans le repère du bâtiment
-const TRIANGLES_MAX := 6500
+const TRIANGLES_MAX := 8500
 ## Les formes de la salle qu'il a le droit de toucher : le sol sous lui, le mur dans son dos.
 const VOISINS := ["Sol", "MurNord"]
 
@@ -51,7 +51,7 @@ func _lancer() -> void:
 	var ici := func(p: Vector3) -> Vector3: return batiment.to_local(p)
 	var siege := trone.get_node("Siege") as Node3D
 	var place: Vector3 = ici.call(siege.global_position)
-	_verifier(place.z < -5.0 and absf(place.x) < 3.0, "au fond de la salle (%s)" % place.snappedf(0.01))
+	_verifier(place.z < -4.5 and absf(place.x) < 0.2, "au milieu du mur du fond (%s)" % place.snappedf(0.01))
 	var porte: Vector3 = donjon.entree_dedans
 	var devant: Vector3 = (batiment.global_basis.inverse() * siege.global_basis.z).normalized()
 	_verifier(devant.dot((porte - place).normalized()) > 0.95, "il regarde la porte")
@@ -72,7 +72,11 @@ func _lancer() -> void:
 		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, batiment.to_global(b), Calques.DECOR))
 	var choc: Dictionary = vers.call(Vector3(place.x, SOL + 1.2, -3.0), Vector3(place.x, SOL + 1.2, -6.5))
 	_verifier(choc.get("collider") == trone, "en marchant vers lui, on bute sur le trône (%s)" % choc.get("collider"))
-	var passage: Dictionary = vers.call(Vector3(0, SOL + 0.5, 5.0), Vector3(0, SOL + 0.5, -3.7))
+	var vu: Dictionary = vers.call(Vector3(0, SOL + 1.6, 5.0), Vector3(0, SOL + 1.6, -5.5))
+	_verifier(vu.get("collider") == trone, "de la porte, on le voit en face, rien devant (%s)" % vu.get("collider"))
+	var coffre := ici.call((donjon.get_node("PlaceCoffrePersonnel") as Node3D).global_position) as Vector3
+	_verifier(absf(coffre.x) > 3.0, "le coffre personnel est sur le côté, loin du trône (%s)" % coffre.snappedf(0.01))
+	var passage: Dictionary = vers.call(Vector3(0, SOL + 0.5, 5.0), Vector3(0, SOL + 0.5, -3.0))
 	_verifier(passage.is_empty(), "de la porte au pied de l'estrade, rien ne barre la salle (%s)" % passage.get("collider"))
 	_finir()
 
