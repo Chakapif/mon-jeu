@@ -24,7 +24,7 @@ func _lancer() -> void:
 	await _en_plein_combat()
 	await _quittee_aussitot()
 	await _en_pleine_vague()
-	await _la_vague_finit_sans_lui()
+	await _la_vague_l_attend()
 	await _battu_puis_quittee()
 	await _les_commandes()
 	await _une_ancienne_partie()
@@ -140,8 +140,8 @@ func _quittee_aussitot() -> void:
 func _en_pleine_vague() -> void:
 	print("\n-- Quitter pendant la vague 2 --")
 	_joueur.assaut.prochaine = 2
-	Commandes.executer("/epreuve depart")
-	await _secondes(8.0)
+	Commandes.executer("/epreuve alerte")
+	await _secondes(9.0)
 	_verifier(_vagues.numero == 2 and _epreuves.gardien() != null, "témoin : la vague 2 est partie, l'Ogre est au coin")
 	var total: int = _vagues._total
 	var temps: float = _epreuve()["temps_s"]
@@ -151,13 +151,14 @@ func _en_pleine_vague() -> void:
 	_verifier(absf(_epreuve()["temps_s"] - temps) < 0.5 and _epreuves.temps_restant() == 0.0, "l'alerte ne sonne pas une deuxième fois")
 
 
-func _la_vague_finit_sans_lui() -> void:
-	print("\n-- La vague 2 repoussée, l'Ogre encore au coin --")
+# Il la rejoint à son heure (test_gardien_en_marche.gd), et tombe avec elle.
+func _la_vague_l_attend() -> void:
+	print("\n-- La vague 2 abattue, l'Ogre encore au coin --")
+	await _vider_la_vague(12.0)
+	_verifier(_vagues.en_cours() and _vagues.restants() == 0 and _epreuve()["etat"] == Assaut.AU_COIN, "la vague 2 ne finit pas sans lui")
 	await _vider_la_vague()
-	_verifier(not _vagues.en_cours() and _joueur.assaut.prochaine == 3, "vague 2 repoussée alors que l'Ogre attend encore dans son coin")
-	var temps: float = _epreuve()["temps_s"]
-	await _secondes(3.0)
-	_verifier(_epreuves.ouverte() and _epreuves.gardien() != null and _epreuve()["temps_s"] > temps + 2.0 and not _vagues.en_cours(), "il y reste, son temps continue, et aucune vague ne part")
+	_verifier(not _vagues.en_cours() and _joueur.assaut.prochaine == 3 and not _epreuves.ouverte() and _fiches_du_coin().size() == 1, "il la rejoint, et tombe avec elle")
+	_joueur.assaut.offrandes = []
 
 
 func _battu_puis_quittee() -> void:
@@ -176,8 +177,8 @@ func _battu_puis_quittee() -> void:
 func _les_commandes() -> void:
 	print("\n-- /vague --")
 	await _un_combat()
-	Commandes.executer("/epreuve depart")
-	await _secondes(6.0)
+	Commandes.executer("/epreuve alerte")
+	await _secondes(7.0)
 	Commandes.executer("/vague porte")
 	await _secondes(0.2)
 	_verifier(_epreuves.ouverte() and _gardiens() == 1, "/vague porte laisse l'Ogre dans son coin")

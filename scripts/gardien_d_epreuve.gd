@@ -95,6 +95,15 @@ func preparer_pour(rang_: int, part_de_vie := 1.0) -> void:
 	_barre.actualiser(personnage.obtenir_pv())
 
 
+## Il est sur la route du château : ce qu'il faisait est oublié. Ses blessures, sa colère et son
+## saut restent.
+func prendre_la_route() -> void:
+	_annuler()
+	_coince = 0.0
+	_effacer_le_mot()
+	marche.pas_a_lui = float(_epreuves()["allure"])
+
+
 # Dans son coin, il attend. Sur la route du château, il casse tout comme les autres.
 func _suivre_sa_route(delta: float) -> void:
 	if marche is MarcheDeCoin and marche.arrive():
