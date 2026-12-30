@@ -3,6 +3,8 @@
 	"morts_avant_aide": 3,
 	"_coup_de_main": "Après ce nombre de morts dans un chapitre : la part de chaque coup qui passe encore, et de quoi se soigner.",
 	"coup_de_main": {"part_des_coups": 0.5, "objets": {"grande_potion_vie": 5}},
+	"_toujours": "Dans le sac dès le premier chapitre, et dans tous : la longue-vue s'utilise partout, tout le temps. Viser fige le jeu, donc aussi le compte d'une étape.",
+	"toujours": {"longue_vue": 1},
 	"_places": "Où se rangent les fenêtres la première fois : une place de petites_fenetres.json.",
 	"places": {"Objectif": "minimap", "Touches": "haut_gauche"},
 	"question_finale": "Et dans l'histoire ? Écris où tu verrais chaque chose, si tu en veux.",
