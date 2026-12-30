@@ -31,6 +31,7 @@ func _lancer() -> void:
 	_tester_la_memoire()
 	_tester_le_parcours()
 	_tester_sans_commande()
+	_tester_sans_debug()
 	_tester_maelle_et_la_vague()
 	_tester_les_boutons()
 	_tester_ou_aller()
@@ -405,6 +406,31 @@ func _tester_sans_commande() -> void:
 	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
 	_verifier(pages.size() > 0 and pages.size() < 18, "des quêtes jouées, et des pages « à venir » entre elles")
 	joueur.free()
+
+
+# Le garde : une étape qui attend encore une ligne du journal (ni « quand » ni « cible ») doit
+# l'attendre d'un code chargé sans option. Ce que seuls les modules de --debug écrivent
+# (debug_ennemis.gd : « [ennemi] mort », debug_combat.gd…) bloquerait un joueur.
+func _tester_sans_debug() -> void:
+	print("\n-- Aucune étape n'attend une ligne de --debug --")
+	var ecrites := _ecrites_par_le_jeu()
+	var de_debug: Array[String] = []
+	var encore: Array[String] = []
+	for fiche: Dictionary in Recit.quetes():
+		for etape: Dictionary in fiche["etapes"]:
+			for quoi: Dictionary in [etape] + etape.get("options", []):
+				if not quoi.has("trace") or quoi.has("quand") or quoi.has("cible"):
+					continue
+				var la := "%d/%s" % [fiche["numero"], etape["id"]]
+				encore.append(la)
+				var ecrite := false
+				for une in str(quoi["trace"]).trim_prefix("^").split("|"):
+					var categorie := une.trim_prefix("^").trim_prefix("\\[").get_slice("\\]", 0)
+					ecrite = ecrite or ecrites.has(categorie) or ecrites.has(une.trim_prefix("\\[histoire\\] "))
+				if not ecrite:
+					de_debug.append("%s (%s)" % [la, quoi["trace"]])
+	_verifier(de_debug.is_empty(), "chaque ligne encore attendue est écrite sans --debug ; sinon : %s" % [de_debug])
+	print("        encore au journal, le temps de passer aux signaux (%d) : %s" % [encore.size(), ", ".join(encore)])
 
 
 # Sauvé puis relu, comme le fait sauvegarde.gd (JSON, nombres en flottants).
