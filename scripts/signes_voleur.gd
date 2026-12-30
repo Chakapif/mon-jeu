@@ -6,6 +6,7 @@ extends Node3D
 ## sur son dos quand il a volé, et tombe avec lui. Sous terre : il plonge dans son
 ## terrier et la terre retombe.
 
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const PLONGE_S := 0.45
 const RESTE_S := 1.2      # la terre finit de retomber
@@ -40,7 +41,8 @@ func _charger_le_sac() -> void:
 	_sac.rotation_degrees = Vector3(r[0], r[1], r[2])
 	_sac.scale = Vector3.ONE * float(fiche["taille"])
 	attache.add_child(_sac)
-	_vieillir(_sac)
+	if not ObjetsRealistes.actif():  # l'autre est déjà vieux
+		_vieillir(_sac)
 
 
 func _vieillir(sac: Node3D) -> void:
