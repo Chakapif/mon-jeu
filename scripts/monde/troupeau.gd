@@ -16,7 +16,7 @@ const TOUR := 6.0        # rad/s : la vitesse à laquelle une bête se tourne
 
 enum Etat { PAIT, PART, ABSENT }
 
-@export var modele: PackedScene = preload("res://assets/quaternius/animaux/cerf.glb")
+@export var modele: PackedScene  # aucune bête pour l'instant : le cerf est parti, en attente d'un modèle choisi
 @export var nombre := 14
 @export var echelle := 0.45
 ## Le tour qu'elle fait autour du lieu : au plus près, au plus loin (m).
