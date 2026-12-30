@@ -498,7 +498,7 @@ func _tester_effets() -> void:
 	_remplir("mage")
 	var brasier: Dictionary = _joueur.capacite("boule_de_feu")
 	_verifier(brasier["rayon_explosion"] == feu["rayon_explosion"] + 2.0 and brasier["degats_explosion"] == roundi(feu["degats_explosion"] * 1.4)
-		and is_equal_approx(brasier["incantation_s"], feu["incantation_s"] * 0.68) and brasier["cout_mana"] == roundi(feu["cout_mana"] * 0.84),
+		and is_equal_approx(brasier["incantation_s"], feu["incantation_s"] * 0.68) and brasier["cout_mana"] == roundi(feu["cout_mana"] * 0.68),
 		"boule de feu : rayon %.0f -> %.0f m, incantation %.2f -> %.2f s, %d -> %d mana" % [feu["rayon_explosion"], brasier["rayon_explosion"],
 		feu["incantation_s"], brasier["incantation_s"], feu["cout_mana"], brasier["cout_mana"]])
 	_verifier(_perso.obtenir_mana_max() == roundi(mana * 1.4), "mana %d -> %d" % [mana, _perso.obtenir_mana_max()])
