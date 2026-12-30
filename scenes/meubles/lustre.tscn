@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/maison/meubles/lustre.glb" id="modele"]
+
+[sub_resource type="BoxShape3D" id="Forme"]
+size = Vector3(1.2, 0.8, 1.32)
+
+[sub_resource type="StandardMaterial3D" id="Fer"]
+albedo_color = Color(0.09, 0.085, 0.08, 1)
+metallic = 0.55
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="Tige"]
+material = SubResource("Fer")
+top_radius = 0.014
+bottom_radius = 0.014
+height = 1.0
+radial_segments = 6
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="Feu"]
+shading_mode = 0
+albedo_color = Color(1, 0.72, 0.34, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.18, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="SphereMesh" id="Flamme"]
+material = SubResource("Feu")
+radius = 0.037
+height = 0.135
+radial_segments = 10
+rings = 6
+
+[node name="Lustre" type="StaticBody3D"]
+
+[node name="Modele" parent="." instance=ExtResource("modele")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("Forme")
+
+[node name="Tige" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("Tige")
+
+[node name="Flamme1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.004, 0.678, 0.593)
+cast_shadow = 0
+mesh = SubResource("Flamme")
+
+[node name="Flamme2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.512, 0.678, 0.296)
+cast_shadow = 0
+mesh = SubResource("Flamme")
+
+[node name="Flamme3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.513, 0.678, -0.294)
+cast_shadow = 0
+mesh = SubResource("Flamme")
+
+[node name="Flamme4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.004, 0.678, -0.6)
+cast_shadow = 0
+mesh = SubResource("Flamme")
+
+[node name="Flamme5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.512, 0.678, -0.296)
+cast_shadow = 0
+mesh = SubResource("Flamme")
+
+[node name="Flamme6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.521, 0.678, 0.295)
+cast_shadow = 0
+mesh = SubResource("Flamme")
+
+[node name="Lueur" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+light_color = Color(1, 0.68, 0.38, 1)
+light_energy = 1.8
+omni_range = 7.0
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_length = 10.0

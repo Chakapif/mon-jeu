@@ -1,0 +1,7 @@
+{
+	"_": "Réglages de mission.gd : un ennemi qui vise autre chose que le héros. PROVISOIRE. repere_m : à cette distance, le héros le détourne de sa cible. lache_m : au-delà, il le laisse et y retourne. rancune_s : frappé, il s'en prend au héros pendant ce temps, même de loin. part_d_allure : sa vitesse en mission, par rapport à celle de sa course.",
+	"repere_m": 4.0,
+	"lache_m": 9.0,
+	"rancune_s": 5.0,
+	"part_d_allure": 0.8
+}
