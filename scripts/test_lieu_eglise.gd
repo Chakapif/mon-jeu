@@ -132,11 +132,12 @@ func _neuf(x: float, z: float) -> void:
 	# D'abord à sa place : resté au fond, le héros relancerait le combat avant le « veille » différé de la fuite.
 	_poser(x, z)
 	if _lieu.engage:
-		_lieu.se_degager(Lieu.QUITTE)
+		_lieu.se_degager(Lieu.QUITTE)  # il remet lui-même « veille », en différé
 		await process_frame
 		await process_frame
+	else:
+		_lieu.passer_a("veille")
 	_lieu.memoire.clear()
-	_lieu.passer_a("veille")
 	await _images(20)
 
 
@@ -327,6 +328,7 @@ func _tester_noir() -> void:
 	await _neuf(1.5, 0.0)
 	var v: Node = await _un_seul(-4.5, 0.0)
 	_regarder(-6.0, 0.0)
+	await _images(10)  # que la vue ait tourné : avant, il n'est pas vu et il bouge
 	_lieu._immobiles = float(_lieu.fiche["vacille"]["apres_s"])
 	_verifier(await _attendre(func() -> bool: return _lieu.dans_le_noir, 1.0), "personne ne bouge : la lampe baisse")
 	var depart: Vector3 = v._corps.global_position

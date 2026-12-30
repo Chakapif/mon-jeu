@@ -87,7 +87,8 @@ func _s_ecarter(v: Node) -> bool:
 	if not _tard.has(v):
 		_tard[v] = tirage.randf() < maladresse
 	if _tard[v] and v.tombe_dans() > EN_RETARD_S:
-		return false
+		tenir("avancer", false)  # il n'a rien vu : il reste où il est
+		return true
 	var travers: Vector3 = v._sens.cross(Vector3.UP).normalized()
 	if not [0.0, MARGE_M, -MARGE_M].any(func(m: float) -> bool: return v.touche(_heros.global_position + travers * m)):
 		tenir("avancer", false)
