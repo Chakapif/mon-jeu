@@ -2,7 +2,8 @@ extends Node3D
 ## =============================================================================
 ## suite.gd — Quand le mur ne suffit plus : la mine, le repli, le parvis, l'aube (actes 4 à 7)
 ## =============================================================================
-## Tenir le mur ne gagne pas la nuit : une mine le fait tomber. Ensuite, on recule. Trois arrêts :
+## Tenir le mur ne gagne pas la nuit : une mine le fait tomber, posée par des porteurs qu'on
+## abat depuis le rempart (mine.gd). Ensuite, on recule. Trois arrêts :
 ## la barricade (si elle est dressée), la herse (herse.gd), la porte de la grande salle.
 ## La porte de la salle enfoncée, tout est perdu. L'aube arrive à heure fixe, plus tôt si le feu
 ## du signal brûle : c'est elle qu'on attend.
@@ -13,10 +14,13 @@ const Herse := preload("res://scripts/grand_siege/herse.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
+const Mine := preload("res://scripts/grand_siege/mine.gd")
 
 var nuit: Node3D
 var mur_tombe := false
 var herse: Node3D
+## Les porteurs de la mine et la brèche qui avance.
+var mine: Node3D
 var cible_salle: Node3D
 var cible_barricade: Node3D
 var seigneur: CharacterBody3D
@@ -48,6 +52,10 @@ func _ready() -> void:
 		var brasero := Forteresse.poser(self, "brasero", _point(p))
 		_feux.append(Flamme.poser(brasero, Vector3(0, 0.72, 0), 1.15, 12.0))
 	_remettre_le_pan()
+	mine = Mine.new()
+	mine.nuit = nuit
+	mine.suite = self
+	add_child(mine)
 
 
 func _point(p: Array) -> Vector3:
@@ -65,9 +73,9 @@ func _repere(ou: Vector3) -> Node3D:
 func pas(delta: float) -> void:
 	_faire_monter(delta)
 	herse.pas(delta)
-	var mine: Dictionary = _regles["mine"]
-	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else clampf(
-		(nuit.heure - float(mine["tremble_s"])) / 25.0, 0.0, 1.0))
+	var la_mine: Dictionary = _regles["mine"]
+	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else maxf(0.5 * mine.part(), clampf(
+		(nuit.heure - chute_s() + float(la_mine["tremble_avant_s"])) / 25.0, 0.0, 1.0)))
 	_prevenir_de_la_chute(delta)
 	if not mur_tombe and nuit.heure >= chute_s():
 		_faire_tomber_le_mur()
@@ -85,9 +93,9 @@ func attend_le_seigneur() -> bool:
 	return not _seigneur_venu and mur_tombe and nuit.heure >= aube_s() - float(_regles["seigneur"]["avant_l_aube_s"])
 
 
-## L'heure où la mine saute : plus tard après une sortie réussie.
+## L'heure où la mine saute : selon les charges posées (mine.gd), plus tard après une sortie réussie.
 func chute_s() -> float:
-	return float(_regles["mine"]["chute_s"]) + (float(_regles["mine"]["retard_s"]) if nuit.brute_abattue else 0.0)
+	return mine.chute_s()
 
 
 func aube_s() -> float:
@@ -95,6 +103,10 @@ func aube_s() -> float:
 
 
 # --- La mine ---------------------------------------------------------------------------
+
+func pan() -> Node3D:
+	return _pan()
+
 
 func _pan() -> Node3D:
 	return nuit.forteresse.get_node(NodePath(_regles["mine"]["pan"]))
@@ -150,6 +162,7 @@ func _faire_tomber_le_mur() -> void:
 	for homme: Node3D in nuit.defenseurs:
 		homme.se_replier()
 	nuit.noter("le mur tombe")
+	mine.finir()
 	nuit.son("mur_tombe", ou)
 
 
@@ -161,16 +174,16 @@ func _poussiere(ou: Vector3) -> void:
 
 # Les dernières secondes : le pan tremble et perd son mortier. C'est le moment de s'en écarter.
 func _prevenir_de_la_chute(delta: float) -> void:
-	var mine: Dictionary = _regles["mine"]
+	var la_mine: Dictionary = _regles["mine"]
 	var reste: float = chute_s() - nuit.heure
-	if mur_tombe or reste > float(mine["annonce_s"]) or reste <= 0.0:
+	if mur_tombe or reste > float(la_mine["annonce_s"]) or reste <= 0.0:
 		return
 	if not _previent:
 		_previent = true
 		_grain_dans = 0.0
 		nuit.noter("le pan de la mine tremble, il tombe dans %.1f s" % reste)
 		nuit.son("mur_tremble", _pan().global_position)
-	var force: float = 0.05 * (1.0 - 0.6 * reste / float(mine["annonce_s"]))
+	var force: float = 0.05 * (1.0 - 0.6 * reste / float(la_mine["annonce_s"]))
 	_pan().get_node("Modele").position = Vector3(sin(nuit.heure * 61.0), 0.0, sin(nuit.heure * 47.0)) * force
 	_grain_dans -= delta
 	if _grain_dans <= 0.0:
