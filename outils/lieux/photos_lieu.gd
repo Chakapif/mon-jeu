@@ -5,8 +5,8 @@ extends SceneTree
 ##   godot --path . -s res://outils/lieux/photos_lieu.gd -- tombe_du_geant
 ##   godot --path . -s res://outils/lieux/photos_lieu.gd -- porte_de_guerre
 ## Plusieurs sujets d'un coup : « -- tombe_du_geant village_abandonne ».
-## Chaque sujet a un repère : un lieu vivant (« lieu ») ou un point de la carte et son cap
-## (« point », « cap_deg »). Les vues y sont écrites (x, hauteur au-dessus du sol, z) :
+## Chaque sujet a un repère : un lieu vivant (« lieu ») ou le premier nœud d'un groupe
+## (« groupe ») ; « plat » : les hauteurs se comptent depuis son origine, pas depuis le terrain. Les vues y sont écrites (x, hauteur au-dessus du sol, z) :
 ## l'appareil, ce qu'il regarde, le champ, puis « jour », « nuit » ou « torche ». Le héros
 ## attend à « heros », d'où rien ne réagit. Photos dans photos_lieux/<sujet>-<vue>.jpg.
 ## Aucun nom ni menu à l'écran.
@@ -33,9 +33,10 @@ const SUJETS := {
 			["nuit-lueur", Vector3(1.0, 1.7, 30.0), Vector3(-9.6, 1.2, 3.6), 55.0, "nuit"],
 		],
 	},
-	# La porte du Nord (muraille.json) : le mur à z = -203, l'intérieur de la carte vers +z.
+	# La porte du Nord : son origine est le milieu du seuil, la carte vers +z (porte_de_guerre.gd).
+	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
 	"porte_de_guerre": {
-		"point": Vector2(-75.0, -203.0), "cap_deg": 0.0,
+		"groupe": "portes_de_guerre", "plat": true,
 		"heros": Vector3(0.0, 0.0, 110.0),
 		"vues": [
 			["jour-herse", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "jour"],
@@ -50,6 +51,7 @@ var _cam: Camera3D
 var _torche: OmniLight3D
 var _repere := Transform3D.IDENTITY
 var _heros: CharacterBody3D
+var _plat := false
 
 
 func _initialize() -> void:
@@ -143,7 +145,12 @@ func _aller_a(nom: String) -> bool:
 			return false
 		_repere = lieu.global_transform
 	else:
-		_repere = Transform3D(Basis(Vector3.UP, deg_to_rad(sujet["cap_deg"])), Vector3(sujet["point"].x, 0.0, sujet["point"].y))
+		var noeud := get_first_node_in_group(sujet["groupe"]) as Node3D
+		if noeud == null:
+			print("[ECHEC] rien dans le groupe « %s »" % sujet["groupe"])
+			return false
+		_repere = noeud.global_transform
+	_plat = sujet.get("plat", false)
 	_heros.global_position = _au_sol(sujet["heros"]) + Vector3.UP * 0.2
 	for i in 60:
 		await physics_frame
@@ -154,6 +161,8 @@ func _aller_a(nom: String) -> bool:
 # comptent pas : comme scripts/test_obstacles.gd).
 func _au_sol(point: Vector3) -> Vector3:
 	var ici := _repere * Vector3(point.x, 0.0, point.z)
+	if _plat:
+		return _repere * point
 	var terrain := current_scene.get_node_or_null("Terrain")
 	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 200.0, ici + Vector3.DOWN * 50.0, Calques.DECOR)
 	var exclus: Array[RID] = []
