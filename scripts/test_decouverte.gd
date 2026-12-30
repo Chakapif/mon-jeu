@@ -332,9 +332,10 @@ func _bilan(id: String, note: String) -> void:
 	for choix: Dictionary in _d().chapitre_en_cours()["choix"]:
 		bilan.find_child("Choix%d" % choix["issue"], true, false).get_node("changer").pressed.emit()
 	bilan.find_child("Commentaire", true, false).text_changed.emit("un essai du pilote")
+	var avancee: Dictionary = _d().avancee  # le chapitre suivant peut ouvrir une autre carte
 	if not await _cliquer(bilan, "Suivant"):
 		await _cliquer(bilan, "Finir")
-	var garde: Dictionary = _d().avancee["avis"].get(id, {})
+	var garde: Dictionary = avancee["avis"].get(id, {})
 	var ecrit := FileAccess.get_file_as_string(DOSSIER.path_join("mon-avis.txt"))
 	_verifier(garde.get("note") == note and garde.get("carte") == "oui", "l'avis est gardé")
 	_verifier("un essai du pilote" in ecrit and "Sur Jeanzantest : oui" in ecrit, "il est dans mon-avis.txt")
@@ -581,7 +582,6 @@ func _la_mort() -> void:
 # n'y change pas, et les feux allumés dans la découverte y comptent.
 func _le_siege() -> void:
 	print("\n-- Chapitre « siege », sur l'autre carte --")
-	_verifier(_d().fenetres.find_child("Attente", true, false) != null, "l'attente est dite avant que l'image se fige")
 	await _au_siege()
 	_debut("siege")
 	_verifier(root.get_node("Sauvegarde").chemin == DOSSIER.path_join("partie_grand_siege.json"), "sa partie à part : %s" % root.get_node("Sauvegarde").chemin)
@@ -601,7 +601,7 @@ func _le_siege() -> void:
 	await _cliquer(fichier, "Fermer")
 	_verifier(not paused, "le jeu reprend")
 	_d().aller_au_chapitre(0)
-	await _images(5)
+	_verifier(_d().fenetres.find_child("Attente", true, false) != null, "l'attente est dite avant que l'image se fige")
 	await _aller(Cartes.CARTES["essai"]["scene"])
 	await _commencee()
 	_verifier(_d().chapitre_en_cours()["id"] == "change", "un chapitre de la première carte y ramène")
@@ -870,6 +870,9 @@ func _appuyer_pres_de(choses: Array) -> void:
 # Pour essayer un chapitre avant de le mettre à « pret » : chaque étape, son bouton, et le temps.
 func _un_chapitre(id: String) -> void:
 	print("\n-- Chapitre « %s », seul --" % id)
+	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
+		if texte.get_slice("]", 0) in ["[decouverte", "[siege", "[duel", "[vol", "[lieu", "[boss final", "[boss eau"]:
+			print("        ", texte))
 	var tous: Array = _d().reglages["chapitres"]
 	_d().chapitres = tous.filter(func(c: Dictionary) -> bool: return c["id"] == id)
 	_d().chapitres[0].merge(_valeurs, true)
@@ -882,6 +885,10 @@ func _un_chapitre(id: String) -> void:
 	if _valeurs.has("etape"):
 		_d().chapitres[0]["etapes"] = _d().chapitres[0]["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == _valeurs["etape"])
 	var ailleurs: bool = _d().chapitres[0].has("carte")
+	if ailleurs:  # ce que laisse le chapitre des feux
+		var feux := LieuVivant.trouver(self, "feux")
+		for i in 5:
+			feux._allumer(feux.buchers[i], "pour l'essai")
 	_d().aller_au_chapitre(0)
 	await _images(30)
 	if ailleurs:
