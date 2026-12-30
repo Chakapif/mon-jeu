@@ -359,7 +359,7 @@ func _fleche_doree() -> void:
 	_verifier(tirs.map(func(f: Array) -> bool: return f[2]) == [false, false, false, false, true, false, false, false, false, true]
 		and tirs[4][1] == 2 * simple and tirs[3][1] == simple, "la cinquième, le double de dégâts, d'une cible à l'autre %s" % [tirs.map(func(f: Array) -> int: return f[1])])
 	_verifier(explosives.size() == 1 and not explosives[0][2], "la flèche explosive ne compte pas")
-	_verifier(_perdu(cible) + _perdu(autre) == 12 * simple + 2 * _pouvoirs.degats(80, Catalogue.obtenir_capacite("fleche_explosive")), "et elle touche (%d)" % (_perdu(cible) + _perdu(autre)))
+	_verifier(_perdu(cible) + _perdu(autre) == 12 * simple + 2 * _pouvoirs.degats(200, Catalogue.obtenir_capacite("fleche_explosive")), "et elle touche (%d)" % (_perdu(cible) + _perdu(autre)))
 	for i in 3:
 		_pouvoirs.compter_un_tir(tir)
 	await _porter("torse", "cuirasse")
@@ -1009,7 +1009,7 @@ func _arbalete_lourde() -> void:
 	var tir: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite("tir_rapide"))
 	_verifier(tir["nom"] == "Tir lourd" and is_equal_approx(tir["delai_recharge"], 2.0) and _pouvoirs.degats(int(tir["degats"]), tir) == 325, "un carreau de %d toutes les %.1f s" % [_pouvoirs.degats(int(tir["degats"]), tir), tir["delai_recharge"]])
 	var explosive := Catalogue.obtenir_capacite("fleche_explosive")
-	_verifier(_pouvoirs.degats(int(explosive["degats_explosion"]), explosive) == 213 and is_equal_approx(_pouvoirs.adapter(explosive)["delai_recharge"], 15.0), "la flèche explosive frappe plus fort, aussi souvent qu'à l'arc")
+	_verifier(_pouvoirs.degats(int(explosive["degats_explosion"]), explosive) == 532 and is_equal_approx(_pouvoirs.adapter(explosive)["delai_recharge"], 15.0), "la flèche explosive frappe plus fort, aussi souvent qu'à l'arc")
 	var sons := {}
 	for arme in ["arbalete", "arc"]:
 		await _style("cape_elfe", arme)

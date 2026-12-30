@@ -9,8 +9,8 @@ extends "res://scripts/test_six_sorts.gd"
 const TIRS := {"arc": "tir_puissant", "arbalete": "tir_rapide"}
 ## Secondes entre deux tirs, la touche gardée enfoncée.
 const RYTHMES := {"arc": 1.0, "arbalete": 2.0}
-## Ce que faisait la touche 1 seule quand l'arc tirait aussi tout seul, au niveau 1.
-const PAR_SECONDE := {"arc": 110.0 / 2.5, "arbalete": 122.0 / 2.0}
+## Ce que fait la touche 1 seule, au niveau 1.
+const PAR_SECONDE := {"arc": 85.0, "arbalete": 122.0 / 2.0}
 const EXPLOSIVE := "fleche_explosive"
 
 var _departs := []  # [identifiant, seconde] de chaque sort parti
@@ -30,7 +30,7 @@ func _lancer() -> void:
 	await _en_courant()
 	await _ce_qui_l_arrete()
 	await _les_autres_sorts_passent()
-	await _la_fleche_explosive_revient_au_meme_rythme()
+	await _la_fleche_explosive_revient_plus_vite()
 	await _sans_bruit_quand_il_ne_peut_pas()
 	await _les_autres_armes()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
@@ -148,7 +148,7 @@ func _les_memes_degats() -> void:
 	for arme: String in TIRS:
 		var fiche: Dictionary = Catalogue.obtenir_capacite(TIRS[arme])
 		var par_seconde := float(fiche["degats"]) / float(fiche["delai_recharge"])
-		_verifier(absf(par_seconde - PAR_SECONDE[arme]) < 1.0, "%s : %.0f par seconde au niveau 1 (avant : %.0f)" % [arme, par_seconde, PAR_SECONDE[arme]])
+		_verifier(absf(par_seconde - PAR_SECONDE[arme]) < 1.0, "%s : %.0f par seconde au niveau 1 (voulu : %.0f)" % [arme, par_seconde, PAR_SECONDE[arme]])
 		var cible := await _en_place(arme)
 		_touche(KEY_1, true)
 		await _temps(20.0)
@@ -300,10 +300,11 @@ func _les_autres_sorts_passent() -> void:
 	_verifier(get_nodes_in_group("projectiles_joueur").any(func(t: Node) -> bool: return t.has_method("est_plantee") and t.est_plantee()), "la flèche explosive déjà partie se plante quand même")
 
 
-# Avant : 15 s, et 1 s de moins toutes les 2,5 s, soit 10,7 s (10 s à l'arbalète).
-func _la_fleche_explosive_revient_au_meme_rythme() -> void:
-	print("\n-- La flèche explosive revient au même rythme qu'avant --")
-	for cas in [["arc", 15.0 / (1.0 + 1.0 / 2.5)], ["arbalete", 15.0 / (1.0 + 1.0 / 2.0)]]:
+# 15 s, et par tir 0,4 s de moins à l'arc, soit 10,7 s, 0,5 s à l'arbalète, soit 12 s : son
+# explosion frappe plus fort.
+func _la_fleche_explosive_revient_plus_vite() -> void:
+	print("\n-- Chaque tir rapproche la flèche explosive --")
+	for cas in [["arc", 15.0 / (1.0 + 0.4)], ["arbalete", 15.0 / (1.0 + 0.5 / 2.0)]]:
 		await _en_place(cas[0])
 		_touche(KEY_1, true)
 		await _temps(0.5)
@@ -314,7 +315,7 @@ func _la_fleche_explosive_revient_au_meme_rythme() -> void:
 			if _combat.recharge_restante(EXPLOSIVE) == 0.0:
 				break
 		_touche(KEY_1, false)
-		_verifier(absf(_seconde() - depuis - cas[1]) <= 0.7, "%s : prête en %.1f s en touchant sans arrêt (avant : %.1f)" % [cas[0], _seconde() - depuis, cas[1]])
+		_verifier(absf(_seconde() - depuis - cas[1]) <= 0.7, "%s : prête en %.1f s en touchant sans arrêt (voulu : %.1f)" % [cas[0], _seconde() - depuis, cas[1]])
 
 
 func _sans_bruit_quand_il_ne_peut_pas() -> void:

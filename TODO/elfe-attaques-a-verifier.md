@@ -1,6 +1,6 @@
 # Les nouvelles attaques de l'elfe : à vérifier avant la fusion
 
-Sur Jeanzantest : la flèche explosive en 2, une seconde de moins par tir qui touche, le piqué en 4.
+Sur Jeanzantest : la flèche explosive en 2, que chaque tir qui touche rapproche, le piqué en 4.
 Les tests tournent sans image : personne n'a encore vu le piqué à l'écran.
 
 ## À regarder en jeu, sur Jeanzantest
@@ -27,7 +27,6 @@ Les tests tournent sans image : personne n'a encore vu le piqué à l'écran.
 
 - [ ] Une flèche par seconde à l'arc, une toutes les 2 s à l'arbalète : le rythme plaît-il, doigt posé sur la touche ?
 - [ ] En courant dos à l'ennemi choisi, le haut du corps reste tourné vers lui entre deux flèches : est-ce joli ?
-- [ ] `test_couleur_des_armes.gd` est rouge exprès : l'arc blanc fait 44 dégâts par seconde, les autres armes de 80 à 95. Dans `test_six_sorts.gd`, les duels à l'arc sont trop longs pour la même raison (Cethiel en blanc : 127 s au lieu de 72). L'équilibre vient à l'étape suivante.
 - [ ] À la manette, plus tard : `_tenue()` dans `tir_tenu.gd` lit la touche du clavier, c'est là qu'ira le bouton.
 
 ## Le rebond après le piqué
@@ -36,3 +35,13 @@ Les tests tournent sans image : personne n'a encore vu le piqué à l'écran.
 - [ ] 4 m de haut et 15 m en courant (`rebond_m` dans `scripts/bdd/data/capacites.json`) : assez pour sortir d'une grosse vague, pas trop ?
 - [ ] La caméra suit bien la chute puis la remontée.
 - [ ] Les archers et les boules de feu le touchent en l'air : est-ce que ça gêne ?
+
+## L'équilibre : l'explosion et le piqué sont ses gros coups
+
+Mesuré avec un robot, sur 60 ennemis serrés de la vague 8, au niveau 10, en tenue complète.
+
+- [ ] La touche 1 perce quatre ennemis à l'arc et trois à l'arbalète : on sent encore qu'elle sert, sans vider la foule à elle seule ?
+- [ ] La flèche explosive visée au milieu de la foule en touche 50. Tirée sans viser, elle se plante dans le premier de devant et en touche une trentaine : est-ce clair en jeu ?
+- [ ] Le piqué lancé en gardant la direction appuyée part jusqu'à 7 m devant, et peut dépasser la foule qu'on survole. Sans direction, il tombe sur le plus proche. À essayer à la manette, où le pouce reste sur le stick.
+- [ ] À décider : `test_six_sorts.gd` a une ligne rouge. À l'arbalète blanche, le coup ultime vient en 15 s contre un dragon blanc. Le test attend 19 s, à 15 % près, et l'arc met 17 s, le magicien 16 s.
+- [ ] À décider : l'arc avec la robe de magicien vide cette foule en 15 s en blanc, trois fois plus lentement que les classes complètes. Il n'a qu'une seule attaque de zone, la flèche explosive.
