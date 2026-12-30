@@ -41,6 +41,7 @@ enum Humeur { CALME, RAIDIE, SECOUE, FUIT, AMIE, MORTE }
 
 ## Les quatre jambes : l'os du pied, l'os du genou.
 const JAMBES := {"ArPiedD": "ArBasD", "ArPiedG": "ArBasG", "AvPiedD": "AvBasD", "AvPiedG": "AvBasG"}
+const TOUS_LES_CALQUES := 0xFFFFFFFF  # platform_floor_layers par défaut : tout sol est une plateforme
 const TRONC := "Corps"
 ## Le dos, à l'échelle 1 : le long du corps, hauteur de la crête et demi-largeur, puis ce
 ## qu'on perd en s'éloignant d'elle vers le flanc. Mesuré sur le modèle.
@@ -401,11 +402,16 @@ func _suivre_les_os() -> void:
 		return
 	var avant_lui := dos.global_transform
 	dos.global_transform = (_os(TRONC) * _repos_du_tronc.affine_inverse()).orthonormalized()
-	# Au sol, Godot porte le héros. En plein saut, player.gd oublie la vitesse du dos : sans
-	# ceci, chaque saut le laisserait trois mètres en arrière.
+	# Elle porte elle-même qui est sur son dos, au sol comme en plein saut, du même mouvement
+	# que lui, pas et roulis compris. Laissé à Godot (la vitesse du dos comme plateforme), le
+	# dos qui monte et descend à chaque pas finissait par passer sous le héros, en cinq
+	# secondes ; et en plein saut, player.gd oubliait cette vitesse.
 	for heros: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
-		if not heros.is_on_floor() and porte(heros):
+		if porte(heros):
+			heros.platform_floor_layers = TOUS_LES_CALQUES & ~Calques.ARBRES
 			heros.global_position = dos.global_transform * (avant_lui.affine_inverse() * heros.global_position)
+		elif heros.platform_floor_layers != TOUS_LES_CALQUES:
+			heros.platform_floor_layers = TOUS_LES_CALQUES
 
 
 # Le repère d'un os, dans le monde.
