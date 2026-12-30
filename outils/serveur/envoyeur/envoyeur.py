@@ -359,8 +359,8 @@ class Envoyeur:
         self.controle = Controle(self.reglages, prive or charger("verifier_prive"))
         self.branches = lire_json(ENVOIS / "branches.json", {})
 
-    def retenir(self, branche, sujet, tete):
-        self.branches[branche] = dict(sujet=sujet, tete=tete, heure=heure())
+    def retenir(self, branche, sujet, tete, **plus):
+        self.branches[branche] = {**self.branches.get(branche, {}), **dict(sujet=sujet, tete=tete, heure=heure(), **plus)}
         ecrire(ENVOIS / "branches.json", json.dumps(self.branches, indent=1))
 
     def nom_de_branche(self, sujet, demande):
@@ -495,12 +495,15 @@ class Envoyeur:
         return pretes
 
     def pr_ouverte(self, branche):
-        """La PR ouverte de cette branche, ou None. Une branche dont la PR est fermée ne ressert pas."""
+        """La PR ouverte de cette branche, ou None. Une branche dont la PR est fermée ne ressert pas, mais son nom a pu
+        servir il y a longtemps à une autre : seule compte la PR ouverte d'ici, ou une PR fermée à ce même commit."""
+        fiche = self.branches[branche]
         champs = "number,state,isDraft,headRefOid,isCrossRepository,url"
         toutes = [p for p in json.loads(gh("pr", "list", "--head", branche, "--state", "all", "--json", champs)) if not p["isCrossRepository"]]
         ouvertes = [p for p in toutes if p["state"] == "OPEN"]
-        if toutes and not ouvertes:
-            raise Refus(f"la PR {toutes[0]['number']} de cette branche est fermée ou fusionnée : repars d'une branche neuve")
+        fermees = [p for p in toutes if p["number"] == fiche.get("pr") or p["headRefOid"] == fiche["tete"]]
+        if fermees and not ouvertes:
+            raise Refus(f"la PR {fermees[0]['number']} de cette branche est fermée ou fusionnée : repars d'une branche neuve")
         return ouvertes[0] if ouvertes else None
 
     def pr(self, sujet, demande, cle):
@@ -523,6 +526,7 @@ class Envoyeur:
         else:
             gh("pr", "create", "--draft", "--base", "main", "--head", branche, f"--title={titre}", "--body-file", corps, *jointes)
             ouverte = self.pr_ouverte(branche)
+        self.retenir(branche, sujet, self.branches[branche]["tete"], pr=ouverte["number"])
         return dict(branche=branche, pr=ouverte["number"], adresse=ouverte["url"], brouillon=ouverte["isDraft"], images=len(jointes) // 2)
 
     def prete(self, sujet, demande, cle):

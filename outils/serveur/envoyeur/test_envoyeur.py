@@ -43,7 +43,7 @@ def tete(b): return subprocess.run(["git", "-C", ici / "github.git", "rev-parse"
 def option(n): return a[a.index(n) + 1]
 def titre(): return next(x for x in a if x.startswith("--title="))[8:]
 def jointes(): return [[x, pathlib.Path(x.split("#")[0]).read_bytes()[:4].hex()] for i, x in enumerate(a) if a[i - 1] == "--attach"]
-if a[:2] == ["pr", "list"]: print(json.dumps([dict(p, headRefOid=tete(p["headRefName"])) for p in prs if p["headRefName"] == option("--head")]))
+if a[:2] == ["pr", "list"]: print(json.dumps([dict(dict(headRefOid=tete(p["headRefName"])), **p) for p in prs if p["headRefName"] == option("--head")]))
 elif a[:2] == ["pr", "create"]: prs.append(dict(number=len(prs) + 1, state="OPEN", isDraft="--draft" in a, isCrossRepository=False, url="adresse", baseRefName="main", mergeable="MERGEABLE", headRefName=option("--head"), titre=titre(), texte=open(option("--body-file")).read(), images=jointes()))
 elif a[1] in ("edit", "ready"):
     p = prs[int(a[2]) - 1]
@@ -321,6 +321,15 @@ class TestEnvoyeur(unittest.TestCase):
         pr[0]["state"] = "MERGED"
         (self.jeu / "prs.json").write_text(json.dumps(pr))
         self.refuse("fermée ou fusionnée", quoi="pr", titre="Le lac", texte="Encore.")
+
+    def test_un_nom_de_branche_deja_servi_il_y_a_longtemps(self):
+        vieille = dict(number=1, state="MERGED", isDraft=False, isCrossRepository=False, url="adresse", headRefName="chantier-lac", headRefOid=self.base)
+        (self.jeu / "prs.json").write_text(json.dumps([vieille]))
+        tete = self.commit("lac.gd", "extends Node\n")
+        self.accepte(quoi="branche")
+        self.assertEqual(2, self.accepte(quoi="pr", titre="Le lac", texte="x")["pr"])
+        (self.jeu / "prs.json").write_text(json.dumps([dict(vieille, state="CLOSED", headRefOid=tete)]))
+        self.refuse("fermée ou fusionnée", quoi="pr", titre="Le lac", texte="x")
 
     def test_titre_et_texte_refuses(self):
         for quoi, texte in dict(PRIVES, **{"mention d'une IA": f"Fait avec {OUTIL}"}).items():
