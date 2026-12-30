@@ -36,6 +36,7 @@ const Arche := preload("res://scripts/arche_chateau.gd")
 const PieceDeMaison := preload("res://scripts/piece_de_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
+const BarreDeSolidite := preload("res://scripts/barre_de_solidite.gd")
 const NOM := "Cassable"
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
 const PROFIL := "profil_m"
@@ -52,6 +53,8 @@ var _morceaux := {}  # chaque modèle du pan -> son maillage entier
 var _courtine: CollisionShape3D
 var _arche := {}  # "x" le long du pan et "ouverture" en m, s'il porte une porte de côté
 var _refaits: Array[Node] = []  # collisions, tranches, fissures et gravats posés
+var _frappe_a := -INF  # Time.get_ticks_msec() / 1000 du dernier coup
+var _cote_frappe := 1
 
 
 ## Rend [param corps] cassable. null si ce n'est pas un pan droit.
@@ -72,6 +75,7 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 	mur._courtine = courtine
 	corps.add_child(mur)
 	mur.add_to_group(GROUPE)
+	mur.add_to_group(BarreDeSolidite.GROUPE)
 	mur.add_to_group(Navigation.OUVERTURES)
 	return mur
 
@@ -163,6 +167,8 @@ func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
 	if force <= 0 or _coups[cote] >= maximum or not casse_ici(point):
 		return false
 	_coups[cote] = mini(_coups[cote] + force, maximum)
+	_frappe_a = Time.get_ticks_msec() / 1000.0
+	_cote_frappe = cote
 	_refaire()
 	var ouvert: bool = _coups[cote] >= maximum
 	_eclats(cote, direction, ouvert)
@@ -174,6 +180,24 @@ func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
 		fissure.emit(maximum - _coups[cote])
 	change.emit()
 	return ouvert
+
+
+## Ce que montre sa barre (barre_de_solidite.gd) : la moitié sous [param point].
+func solidite(point: Vector3) -> Dictionary:
+	var maximum := int(reglages["coups"])
+	var vie := maximum - coups_du_cote(point)
+	return {"nom": "le mur", "vie": vie, "max": maximum, "etat": BarreDeSolidite.etat(vie, maximum),
+		"solidite": "%d coups de chaque côté" % maximum, "texte": ""}
+
+
+## Secondes depuis le dernier coup reçu ; INF s'il n'en a pas pris.
+func frappee_il_y_a() -> float:
+	return Time.get_ticks_msec() / 1000.0 - _frappe_a
+
+
+## Où sa barre se tient quand on le frappe : au-dessus de la moitié frappée.
+func milieu_de_la_vie() -> Vector3:
+	return milieu(_cote_frappe)
 
 
 ## Le mur redevient entier, tout de suite. [param cote] : une moitié seulement, -1 à

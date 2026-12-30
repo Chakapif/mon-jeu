@@ -60,6 +60,7 @@ func _ready() -> void:
 	for piece: Node in murs.values() + portes.values():
 		piece.perce.connect(cloche.sonner)
 		piece.change.connect(_enregistrer)
+	(load("res://scripts/barre_de_solidite.gd") as GDScript).installer(get_tree())
 	Commandes.ajouter("porte", "frappe la porte du château la plus proche (reparer : les relève toutes)", commande)
 
 
