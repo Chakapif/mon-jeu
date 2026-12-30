@@ -48,7 +48,11 @@ func _ready() -> void:
 		bouton.pressed.connect(choisir.bind(carte))
 		colonne.get_node("Explication").text = Cartes.CARTES[carte]["explication"]
 		colonne.get_node("Etat").text = etat_sauvegarde(sauvegarde.chemin_de(carte))
-	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(get_tree().quit)
+	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(func() -> void:
+		get_node("/root/Debug").noter("carte", "le jeu se ferme, par le bouton de l'accueil")
+		get_tree().quit())
+	get_node("/root/Debug").noter("carte", "accueil ouvert : %s, la dernière %s" % [
+		", ".join(boutons.keys()), dernier_choix()])
 	boutons[dernier_choix()].grab_focus()
 	if PartieDecouverte.proposee():
 		_proposer_la_decouverte()
@@ -164,7 +168,10 @@ static func etat_sauvegarde(chemin: String) -> String:
 
 func choisir(carte: String) -> void:
 	if chargement.visible:
+		get_node("/root/Debug").noter("carte", "%s choisie à l'accueil : rien, une carte se charge déjà" % carte)
 		return
+	get_node("/root/Debug").noter("carte", "%s choisie à l'accueil, elle se charge : %s" % [
+		carte, Cartes.CARTES[carte]["scene"]])
 	if chemin_choix != "":
 		var fichier := ConfigFile.new()
 		fichier.load(chemin_choix)
