@@ -281,6 +281,20 @@ func _lever_les_iles_sans_le_heros() -> void:
 		_fermer_le_chemin()
 
 
+## /stop : les dragons venus à leur heure s'en vont, sans rien casser ; ils reviendront. Faux
+## s'il n'y en a pas : une vague lancée à la main s'arrête par vagues.gd.
+func arreter_la_venue() -> bool:
+	if not _a_son_heure or _horloge.etat(DRAGONS) != HorlogeDuMonde.LA:
+		return false
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	if duel != null:
+		duel._tout_lacher()  # leurs murs de feu brûleraient encore
+	memoire.oublier_la_manche(0)
+	_commencer()
+	_horloge.finir(DRAGONS)
+	return true
+
+
 # Personne n'est venu : le mal est fait, et ils reviendront.
 func _repartir_sans_combat(murs: int) -> void:
 	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
