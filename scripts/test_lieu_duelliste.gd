@@ -246,7 +246,7 @@ func _riposte() -> void:
 	_lui.subir_degats(10)
 	_verifier(_lui.nom_du_coup == "riposte" and _lui._se_pare(), "deux vrais coups dans sa garde : il riposte, lame d'or")
 	await _jusqu_a(func() -> bool: return _lui.duel != _lui.Duel.LEVE, 2.0)
-	_verifier(absf(_part_perdue() - 0.15) < 0.03, "la riposte non parée coûte %.0f %% de vie" % (_part_perdue() * 100.0))
+	_verifier(absf(_part_perdue() - float(_lieu.fiche["duel"]["fautes"]["mineure"])) < 0.03, "la riposte non parée coûte %.0f %% de vie" % (_part_perdue() * 100.0))
 
 
 func _tirs() -> void:
@@ -276,7 +276,7 @@ func _parade() -> void:
 	_verifier("pare taille" in _faits and _lui._annonce > 1.4, "retenu %.1f s, il se pare aussi" % _lui._annonce)
 	await _face_a_face(3.0)
 	await _un_coup("taille")
-	_verifier(absf(_part_perdue() - 0.15) < 0.03, "non parée : %.0f %% de vie" % (_part_perdue() * 100.0))
+	_verifier(absf(_part_perdue() - float(_lieu.fiche["duel"]["fautes"]["mineure"])) < 0.03, "non parée : %.0f %% de vie" % (_part_perdue() * 100.0))
 	await _face_a_face(3.0)
 	_combat.lancer("blocage")
 	await _un_coup("fendant")
@@ -434,8 +434,13 @@ func _mort() -> void:
 	await _attendre(0.3)
 	_verifier(_lieu.is_in_group("mort_gratuite"), "« mort_gratuite » à true : rien n'est perdu tant qu'il est à terre")
 	await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
+	# Revenu au monde là où il est tombé, il peut être encore sur le pont : on l'en sort.
+	var revenu := _heros.global_position.distance_to(_lieu.global_position)
+	_heros.global_position = Vector3(132.8 - 24.0, 0.1, -158.6)
+	await _jusqu_a(func() -> bool: return not _lieu.engage, 6.0)
 	await _attendre(0.1)
-	_verifier(not _lieu.is_in_group("mort_gratuite"), "debout, la règle ordinaire revient")
+	_verifier(not _lieu.is_in_group("mort_gratuite"), "debout, la règle ordinaire revient (revenu à %.0f m du pont, duel %s, étape %s)"
+		% [revenu, "engagé" if _lieu.engage else "fini", _lieu.etape])
 
 
 func _passant() -> void:

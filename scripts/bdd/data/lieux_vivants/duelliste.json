@@ -39,7 +39,7 @@
 
 	"duel": {
 		"_lisez_moi": "« tient_s » (pnjs.json) : sa vie en secondes de coups pleins ; il n'est ouvert qu'une partie du temps. « fautes » : part de la vie du héros. « passe_... » : ce qu'il reçoit d'un coup hors de ses ouvertures.",
-		"fautes": {"majeure": 0.25, "mineure": 0.15},
+		"fautes": {"majeure": 0.25, "mineure": 0.17},
 		"premiere_garde_s": 1.6,
 		"garde_s": [0.9, 1.6],
 		"distance_m": 3.0,
