@@ -257,8 +257,7 @@
 		"ecoute_s": 1.2,
 		"tolerance_s": 0.35,
 		"verrou_s": 0.7,
-		"jaillir_rayon": 4.0,
-		"opacite": 0.45
+		"jaillir_rayon": 4.0
 	},
 	"sons": {
 		"_": "Un fichier par évènement ; « ton » : plus petit, plus grave.",

@@ -42,3 +42,4 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `accad/gestes` | captures de mouvement d'acteurs (CC BY 3.0) |
 | `100style/demarches` | démarches de vrais acteurs en boucle : de côté, à reculons, accroupi, blessé, ivre, vieillard, mort-vivant (CC-BY 4.0) |
 | `rocketbox/habitants` | vie courante, de vrais acteurs : parler, boire, s'asseoir, travailler, départs, arrêts et demi-tours (MIT) |
+| `rocketbox/tetes-non-retenues` | six têtes d'hommes réalistes, non retenues pour le héros, Gaspard et Thibault, prêtes à resservir (MIT) |
