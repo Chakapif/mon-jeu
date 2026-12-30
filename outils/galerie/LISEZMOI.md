@@ -47,7 +47,7 @@ GALERIE_DOSSIER=<dossier> GALERIE_PORT=8738 outils/galerie/galerie demarrer
 pas être republiées. Le programme refuse donc un dossier de données placé dans le dépôt. La page
 n'est visible que depuis l'ordinateur où elle tourne.
 
-Ce qui est public, c'est la liste des choix, sans les commentaires : [`CHOIX.md`](./CHOIX.md).
+Ce qui est public, c'est la liste de ce qui a été retenu, sans les commentaires : [`CHOIX.md`](./CHOIX.md).
 
 ## Préparer un sujet
 
@@ -97,8 +97,8 @@ jamais un `numero` : les réponses y sont attachées.
 - Un `commentaire` n'est jamais un choix. Chaque version ajoute une ligne, la dernière compte, un texte
   vide l'efface.
 - N'écris jamais à la main dans `reponses.jsonl` ni dans `etat.json`.
-- Une fois la réponse appliquée, ajoute une ligne à `CHOIX.md`, sans recopier de commentaire, puis
-  range le sujet avec `galerie retirer`.
+- Une fois la réponse appliquée, ajoute à `CHOIX.md` ce qui a été retenu (ni « aucun », ni
+  « peut-être », ni commentaire), puis range le sujet avec `galerie retirer`.
 
 Dans l'image agrandie : ← → changent d'image, ↑ ↓ de candidat, Échap ferme.
 

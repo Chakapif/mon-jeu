@@ -21,10 +21,7 @@ d'essai.
 | Arbalète | L'arbalète de siège | 29/12 | #917 |
 | Bouclier rond | Le bouclier au dragon | 29/12 | #914 |
 | Écu | L'écu du croisé fatigué | 29/12 | #914 |
-| Bâton | aucun, à chercher encore | 29/12 | |
-| Armes rares à gagner | aucune, à chercher encore | 30/12 | |
 | Cape du Tisseombre | Rongée | 30/12 | #1065, en attente |
-| Visage du héros, 3e essai | aucun, à chercher encore | 30/12 | |
 
 ## Les habitants
 
@@ -49,9 +46,7 @@ d'essai.
 | Élémentaire de foudre | Le chevalier sans tête | 29/12 | #809, en attente |
 | Infernal | Le colosse de lave, feu vert et feu orange | 29/12 | #763 |
 | Cethiel | La même, resculptée | 29/12 | #879, en attente |
-| Cethiel plus sombre | aucune, à chercher encore | 30/12 | |
 | Vorndrak | Le charbon | 29/12 | #1031, en attente |
-| Démon du cratère | peut-être : les quatre | 29/12 | |
 | Chevaliers | Le chevalier massif et le cavalier en armure | 29/12 | #1027, en attente |
 | Chevalier massif, retouche | Le premier : étoffe brun clair, marteau dans le dos | 29/12 | #1027, en attente |
 | Garlon | Garlon et son cheval de guerre | 29/12 | #847, en attente |
@@ -77,18 +72,14 @@ d'essai.
 | Monde de l'air | gardé | 29/12 | #700, en attente |
 | Mondes mythiques | La tombe du Livre | 29/12 | |
 | Mondes mythiques | Gnipa, le monde de glace | 29/12 | #708, en attente |
-| Mondes mythiques | peut-être : le labyrinthe, la forêt des cèdres, Ys | 29/12 | |
 | Pont des mille sabres | gardé | 29/12 | #861, en attente |
 | Paysages | Le grand pic glacé, la caverne au lac, le volcan, le canyon de lave | 29/12 | |
 | Tumulus du roi mort | Le roi qui suit sa couronne | 29/12 | #1063, en attente |
 | Plan de la nouvelle carte | La marche vers le Nord | 30/12 | #997, en attente |
-| Le grand chemin | peut-être | 30/12 | #997, en attente |
 | Lieux du grand chemin | La gorge sous la pluie, la caverne dans la neige, la côte aux falaises | 30/12 | |
 | Pont du grand chemin | Le pont entier | 30/12 | |
-| Statue du grand chemin | La reine voilée ; peut-être le lion noir | 30/12 | #1076, en attente |
-| Porte du Nord | La porte de guerre ; peut-être la porte de chêne | 30/12 | #1042, en attente |
-| Feux d'alarme | peut-être | 30/12 | #1070, en attente |
-| Tremplin des îles | aucun des trois nouveaux (geyser, catapulte, trébuchet) | 29/12 | |
+| Statue du grand chemin | La reine voilée | 30/12 | #1076, en attente |
+| Porte du Nord | La porte de guerre | 30/12 | #1042, en attente |
 
 ## Les constructions, les objets et l'image
 
@@ -107,4 +98,5 @@ d'essai.
 
 ## Tenir la liste à jour
 
-Une ligne par choix, quand il est appliqué. Le nom du candidat suffit : jamais un commentaire, même résumé.
+Une ligne par choix retenu, écrite à la main quand il est appliqué. Le nom du candidat suffit : ni les « aucun »,
+ni les « peut-être », ni les refus, et jamais un commentaire, même résumé.
