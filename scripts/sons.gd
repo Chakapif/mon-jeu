@@ -347,6 +347,10 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
 	lecteur.play()
 	_compter(evenement, position if situe else null)
+	if fiche.get("provisoire", false):
+		var ou := " en (%.1f, %.1f, %.1f)" % [position.x, position.y, position.z] if situe else ""
+		get_node("/root/Debug").noter("sons", "son provisoire : %s%s, %s, %.1f dB" % [
+			evenement, ou, flux.resource_path.get_file(), lecteur.volume_db])
 	return lecteur
 
 

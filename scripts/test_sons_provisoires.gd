@@ -38,7 +38,10 @@ func _lancer() -> void:
 	await process_frame
 	_verifier(sons.evenements.has("neuf"), "la carte d'essai reçoit l'évènement vide")
 	_verifier(not sons.evenements["connu"].has("provisoire"), "un évènement de sons.json ne change pas")
+	var lignes := []
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: lignes.append(l))
 	_verifier(sons.jouer("neuf") != null, "il se joue")
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : neuf")), "et le journal le dit %s" % [lignes])
 	var Commandes := preload("res://scripts/commandes_terminal.gd")
 	_verifier(Commandes.existe("son") and "provisoire" in sons._commande_son(PackedStringArray(["neuf"])),
 		"/son neuf le fait entendre (bouton « À tester »)")

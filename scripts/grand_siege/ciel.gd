@@ -188,6 +188,9 @@ func _bruit_de_pluie(force: float) -> void:
 	var sons := get_node_or_null("/root/Sons")
 	if son_pluie != "" and sons != null and sons.evenements.has(son_pluie):
 		sons.regler_boucle(son_pluie, force)
+		if (force > 0.0) != (_pluie_entendue > 0.0) or _pluie_entendue < 0.0:
+			get_node("/root/Debug").noter("sons", "pluie du siège : %s (%s, force %.2f)" % [
+				"on l'entend" if force > 0.0 else "elle se tait", son_pluie, force])
 		_pluie_entendue = force
 
 
