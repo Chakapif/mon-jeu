@@ -4,10 +4,17 @@
 	"fusil": {
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
-		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
+		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0,
+		"_modele": "Mètres, devant l'œil : x à droite, y en haut, z derrière. hanche et oeil : où est l'arme, en jouant puis en visant. bouche et ejection : sur l'arme. repos, tir, recharge, sortir : les moments de son animation, en secondes.",
+		"modele": {
+			"scene": "res://assets/soldat/carabine.glb", "echelle": 0.4,
+			"hanche": [0.13, -0.2586, -0.2812], "oeil": [0.0, -0.1836, -0.2112],
+			"bouche": [0.0, 0.12, -0.57], "ejection": [0.035, 0.12, -0.085],
+			"repos": 0.0, "tir": [0.0, 0.3], "recharge": [2.36, 4.41], "sortir": [6.9, 7.4]
+		}
 	},
 	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent.",
-	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.2, "chargeur_mis": 0.62, "culasse": 0.84 },
+	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.18, "chargeur_mis": 0.54, "culasse": 0.79 },
 	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
 	"ecart_deg": {
 		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,

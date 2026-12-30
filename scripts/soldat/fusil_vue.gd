@@ -2,44 +2,36 @@ extends Node3D
 ## =============================================================================
 ## fusil_vue.gd — Le fusil et les bras à l'écran, l'éclair, les douilles, les impacts
 ## =============================================================================
-## Enfant de la caméra du soldat. Il ne fait que montrer. PROVISOIRE : des formes simples,
-## en attendant le vrai modèle ; aucune marque ni insigne.
+## Enfant de la caméra du soldat. Il ne fait que montrer. Le modèle, sa taille, sa place et les
+## moments de son animation sont dans « modele » de l'arme (soldat_du_futur.json) : une seule
+## animation, qui porte le repos, le tir et la recharge, bras compris ; on s'y place à la main.
 ##
 ## L'arme ne rentre pas dans les murs : ses matières sont dessinées tout près de l'œil
 ## (« z_clip_scale », « fov_override » de Godot), sans deuxième caméra.
 ## Le coût ne dépend pas de la cadence : trois maillages, une lampe sans ombre, un paquet de
 ## douilles, un de marques et un de poussière. Un tir ne crée aucun nœud.
 
-## Objets attendus dedans : Fusil, Chargeur, BrasDroit, BrasGauche ; Culasse au choix. Le canon
-## vers -Z, l'origine au milieu du boîtier, l'axe du viseur à 0,0945 m au-dessus.
-const MODELE := "res://assets/soldat/fusil_et_bras.glb"
-## Du garde-main jusqu'au chargeur, pour la main gauche.
-const VERS_LE_CHARGEUR := Vector3(0.01, -0.09, 0.2)
 const DOUILLES := 12
 const MARQUES := 32
 const ECLAIR_S := 0.045
-const CULASSE := Vector3(0.034, 0.02, 0.05)
-const CHARGEUR := Vector3(0.0, -0.1, -0.055)
-const GRANDEUR := 0.8
-const HANCHE := Vector3(0.15, -0.14, -0.46)
-const OEIL := Vector3(0.0, -0.0945 * GRANDEUR, -0.27)  # le viseur de l'arme au milieu de l'écran
-const COURSE := Vector3(0.05, -0.2, -0.42)
+## En courant, l'arme descend et se penche ; en tenant une grenade aussi, la main gauche la lâche.
+const COURSE := Vector3(-0.05, -0.07, 0.03)
+const GRENADE := Vector3(0.05, -0.12, 0.05)
 
 var _soldat: Node
 var _arme: Node3D         # l'arme et les bras, sans les douilles ni les marques
-var _chargeur: Node3D
-var _chargeur_au_repos := CHARGEUR
-var _bras_gauche: Node3D  # null avec les formes simples : il fait partie du reste
-var _bras_au_repos := Vector3.ZERO
+var _fiche := {}          # « modele » de l'arme
+var _gestes: AnimationPlayer
+var _hanche := Vector3.ZERO
+var _oeil := Vector3.ZERO  # le viseur de l'arme au milieu de l'écran
+var _depuis_tir := INF
+var _depuis_leve := INF
 var _lance := 0.0         # la main gauche tient une grenade, de 0 à 1
 var _eclair: MeshInstance3D
 var _lampe: OmniLight3D
 var _reste_eclair := 0.0
 var _coup := 0.0          # recul de l'arme, de 1 à 0
 var _balance := 0.0
-var _culasse: Node3D
-var _culasse_au_repos := 0.0
-var _claque := 0.0        # la culasse, de 1 à 0
 var _secoue := 0.0        # l'arme qui accuse le chargeur ou la culasse
 var _douilles: MultiMeshInstance3D
 var _vols: Array = []     # [position, vitesse, tour, âge] de chaque douille
@@ -56,14 +48,7 @@ func _init(soldat: Node) -> void:
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	scale = Vector3.ONE * GRANDEUR
-	_arme = Node3D.new()
-	add_child(_arme)
-	if ResourceLoader.exists(MODELE):
-		_poser_le_modele()
-	else:
-		_poser_les_formes()
-	_culasse_au_repos = _culasse.position.z
+	_poser_le_modele()
 	_creer_l_eclair()
 	_creer_les_douilles()
 	_creer_les_marques()
@@ -75,54 +60,31 @@ func _ready() -> void:
 	_sur_baisse()
 
 
-# Le vrai modèle : ses matières se dessinent tout près de l'œil, comme les formes simples.
+# Ses matières se dessinent tout près de l'œil.
 func _poser_le_modele() -> void:
-	var modele := (load(MODELE) as PackedScene).instantiate() as Node3D
-	_arme.add_child(modele)
-	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+	_fiche = _soldat.reglages["fusil"]["modele"]
+	_hanche = _point("hanche")
+	_oeil = _point("oeil")
+	_arme = (load(_fiche["scene"]) as PackedScene).instantiate() as Node3D
+	_arme.rotation.y = PI  # il regarde vers +Z
+	_arme.scale = Vector3.ONE * float(_fiche["echelle"])
+	add_child(_arme)
+	for maille: MeshInstance3D in _arme.find_children("*", "MeshInstance3D", true, false):
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Les gestes sortent les bras de la boîte de la pose de départ.
+		maille.extra_cull_margin = 4.0
 		for i in maille.mesh.get_surface_count():
 			var matiere := maille.get_active_material(i)
 			if matiere is BaseMaterial3D:
 				maille.set_surface_override_material(i, _pres_de_l_oeil(matiere.duplicate()))
-	_chargeur = modele.find_child("Chargeur", true, false) as Node3D
-	_chargeur_au_repos = _chargeur.position
-	_bras_gauche = modele.find_child("BrasGauche", true, false) as Node3D
-	_bras_au_repos = _bras_gauche.position
-	_culasse = modele.find_child("Culasse", true, false) as Node3D
-	if _culasse == null:
-		_culasse = Node3D.new()  # rien à voir bouger, l'arme claque quand même
-		_arme.add_child(_culasse)
+	_gestes = _arme.find_children("*", "AnimationPlayer", true, false)[0]
+	_gestes.play(_gestes.get_animation_list()[0])
+	_gestes.pause()
 
 
-func _poser_les_formes() -> void:
-	var metal := _matiere(Color(0.09, 0.095, 0.1), 0.42, 0.75)
-	var toile := _matiere(Color(0.23, 0.24, 0.17), 0.95, 0.0)
-	var gant := _matiere(Color(0.07, 0.07, 0.065), 0.85, 0.0)
-	_poser([
-		[_boite(0.05, 0.07, 0.27), Vector3(0, 0, 0)],                          # boîtier
-		[_boite(0.048, 0.055, 0.25), Vector3(0, 0.006, -0.255)],               # garde-main
-		[_tube(0.0095, 0.2), Vector3(0, 0.008, -0.46), Vector3(90, 0, 0)],     # canon
-		[_tube(0.015, 0.06), Vector3(0, 0.008, -0.575), Vector3(90, 0, 0)],    # cache-flamme
-		[_boite(0.022, 0.012, 0.46), Vector3(0, 0.042, -0.14)],                # rail
-		[_tube(0.014, 0.16), Vector3(0, -0.004, 0.2), Vector3(90, 0, 0)],      # tube de crosse
-		[_boite(0.036, 0.11, 0.07), Vector3(0, -0.02, 0.27)],                  # crosse
-		[_boite(0.03, 0.1, 0.042), Vector3(0, -0.075, 0.085), Vector3(-18, 0, 0)],  # poignée
-		[_boite(0.03, 0.03, 0.05), Vector3(0, 0.059, -0.045)],                 # pied du viseur, jusqu'à l'anneau
-		[_anneau(0.019, 0.025), Vector3(0, 0.0945, -0.05), Vector3(90, 0, 0)], # viseur
-	], metal)
-	_poser([
-		[_tube(0.047, 0.36), Vector3(0.1, -0.16, 0.28), Vector3(58, 24, 0)],     # manche droite
-		[_tube(0.047, 0.42), Vector3(-0.13, -0.17, -0.06), Vector3(50, -38, 0)], # manche gauche
-	], toile)
-	_poser([
-		[_boite(0.062, 0.075, 0.07), Vector3(0.006, -0.075, 0.085), Vector3(-18, 0, 0)],
-		[_boite(0.075, 0.06, 0.095), Vector3(-0.006, -0.038, -0.25)],
-	], gant)
-	_chargeur = _poser([[_boite(0.024, 0.14, 0.058), Vector3.ZERO, Vector3(12, 0, 0)]], metal)
-	_chargeur.position = CHARGEUR
-	_culasse = _poser([[_boite(0.03, 0.014, 0.03), Vector3.ZERO]], metal)
-	_culasse.position = CULASSE
+func _point(cle: String) -> Vector3:
+	var p: Array = _fiche[cle]
+	return Vector3(p[0], p[1], p[2])
 
 
 func _pres_de_l_oeil(matiere: BaseMaterial3D) -> BaseMaterial3D:
@@ -153,14 +115,15 @@ func _sur_leve() -> void:
 	visible = true
 	_marques.visible = true
 	_coup = 0.0
-	position = COURSE + Vector3(0, -0.25, 0)
+	_depuis_tir = INF
+	_depuis_leve = 0.0
+	position = _hanche + Vector3(0, -0.25, 0)
 	set_process(true)
 
 
 func _sur_baisse() -> void:
 	visible = false
 	_marques.visible = false
-	_claque = 0.0
 	_secoue = 0.0
 	_douilles.visible = false
 	_eclair.visible = false
@@ -171,7 +134,7 @@ func _sur_baisse() -> void:
 
 
 func _process(delta: float) -> void:
-	var but := COURSE if _soldat.court() else HANCHE.lerp(OEIL, smoothstep(0.0, 1.0, _soldat.part_visee))
+	var but := _hanche + COURSE if _soldat.court() else _hanche.lerp(_oeil, smoothstep(0.0, 1.0, _soldat.part_visee))
 	var tour := Vector3(-0.35, 0.5, 0.25) if _soldat.court() else Vector3.ZERO
 	# Le pas : l'arme se balance, l'image jamais.
 	var allure: float = _soldat._joueur.velocity.length() if _soldat._joueur.is_on_floor() else 0.0
@@ -181,12 +144,12 @@ func _process(delta: float) -> void:
 	_coup = maxf(_coup - delta * 9.0, 0.0)
 	but.z += _coup * 0.035
 	tour.x += _coup * 0.03
-	_recharger(delta)
-	if _soldat.recharge > 0.0:
-		var part: float = _soldat.part_de_recharge()
-		var bas := smoothstep(0.0, 0.14, part) * (1.0 - smoothstep(0.88, 1.0, part))
-		but += Vector3(-0.05, 0.02, 0.06) * bas
-		tour += Vector3(0.3, 0.12, -0.55) * bas
+	_secoue = maxf(_secoue - delta * 8.0, 0.0)
+	_lance = move_toward(_lance, float(_soldat.grenade_en_main()), delta * 6.0)
+	but += GRENADE * smoothstep(0.0, 1.0, _lance)
+	_depuis_tir += delta
+	_depuis_leve += delta
+	_gestes.seek(_moment(), true)
 	but.y -= _secoue * 0.012
 	tour.x -= _secoue * 0.05
 	position = position.lerp(but, clampf(delta * 18.0, 0.0, 1.0))
@@ -201,6 +164,7 @@ func _process(delta: float) -> void:
 
 func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -> void:
 	_coup = 1.0
+	_depuis_tir = 0.0
 	_reste_eclair = ECLAIR_S
 	_eclair.rotation.z = randf() * TAU
 	_eclair.scale = Vector3.ONE * randf_range(0.8, 1.25)
@@ -211,37 +175,27 @@ func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -
 		_marquer(arrivee, normale)
 
 
-# Le chargeur vide tombe, le neuf monte et s'enclenche, la culasse recule et claque.
-func _recharger(delta: float) -> void:
-	_claque = maxf(_claque - delta * 7.0, 0.0)
-	_secoue = maxf(_secoue - delta * 8.0, 0.0)
-	_culasse.position.z = _culasse_au_repos + 0.07 * sin(_claque * PI)
-	var temps: Dictionary = _soldat.reglages["temps_de_recharge"]
-	var part: float = _soldat.part_de_recharge()
-	var retire: float = temps["chargeur_retire"]
-	var mis: float = temps["chargeur_mis"]
-	var tombe := smoothstep(retire, retire + 0.12, part)
-	var remonte := smoothstep(mis - 0.2, mis, part)
-	var sorti := Vector3(-0.05, -0.4, 0.03) * (tombe - remonte)
-	_chargeur.position = _chargeur_au_repos + sorti
-	_lance = move_toward(_lance, float(_soldat.grenade_en_main()), delta * 6.0)
-	if _bras_gauche != null:
-		# Elle lâche le garde-main, descend avec le chargeur vide, remonte avec le neuf.
-		var au_chargeur := smoothstep(0.02, maxf(retire - 0.03, 0.03), part) * (1.0 - smoothstep(mis + 0.05, mis + 0.22, part))
-		_bras_gauche.position = _bras_au_repos + VERS_LE_CHARGEUR * au_chargeur + sorti + Vector3(-0.22, -0.3, 0.12) * smoothstep(0.0, 1.0, _lance)
+# Où en est l'animation de l'arme, en secondes : la recharge, le tir, l'arme
+# qu'il sort, ou le repos.
+func _moment() -> float:
+	if _soldat.recharge > 0.0:
+		return lerpf(_fiche["recharge"][0], _fiche["recharge"][1], _soldat.part_de_recharge())
+	var tir: float = _fiche["tir"][0] + _depuis_tir
+	if tir < _fiche["tir"][1]:
+		return tir
+	var sortie: float = _fiche["sortir"][0] + _depuis_leve
+	return sortie if sortie < _fiche["sortir"][1] else float(_fiche["repos"])
 
 
 func _sur_temps(lequel: String) -> void:
 	_secoue = 1.0 if lequel != "chargeur_retire" else 0.4
-	if lequel == "culasse":
-		_claque = 1.0
 
 
 # --- Ce qui bouge --------------------------------------------------------------------------
 
 func _ejecter() -> void:
 	var sens := global_basis * Vector3(randf_range(1.6, 2.4), randf_range(1.2, 1.9), randf_range(-0.2, 0.4))
-	_vols[_douille] = [global_transform * Vector3(0.035, 0.02, -0.02), sens, randf() * TAU, 0.0]
+	_vols[_douille] = [global_transform * _point("ejection"), sens, randf() * TAU, 0.0]
 	_douille = (_douille + 1) % DOUILLES
 	_douilles.visible = true
 
@@ -284,27 +238,6 @@ func _matiere(couleur: Color, rugueux: float, metal: float) -> StandardMaterial3
 	return _pres_de_l_oeil(matiere) as StandardMaterial3D
 
 
-# Des formes réunies en un seul maillage : [maille, place, rotation en degrés].
-func _poser(formes: Array, matiere: Material) -> MeshInstance3D:
-	var outil := SurfaceTool.new()
-	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for forme: Array in formes:
-		var tour: Vector3 = forme[2] if forme.size() > 2 else Vector3.ZERO
-		outil.append_from(forme[0], 0, Transform3D(Basis.from_euler(tour * PI / 180.0), forme[1]))
-	var noeud := MeshInstance3D.new()
-	noeud.mesh = outil.commit()
-	noeud.material_override = matiere
-	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_arme.add_child(noeud)
-	return noeud
-
-
-static func _boite(x: float, y: float, z: float) -> Mesh:
-	var maille := BoxMesh.new()
-	maille.size = Vector3(x, y, z)
-	return maille
-
-
 static func _tube(rayon: float, longueur: float) -> Mesh:
 	var maille := CylinderMesh.new()
 	maille.top_radius = rayon
@@ -315,18 +248,9 @@ static func _tube(rayon: float, longueur: float) -> Mesh:
 	return maille
 
 
-static func _anneau(dedans: float, dehors: float) -> Mesh:
-	var maille := TorusMesh.new()
-	maille.inner_radius = dedans
-	maille.outer_radius = dehors
-	maille.rings = 24
-	maille.ring_segments = 8
-	return maille
-
-
 func _creer_l_eclair() -> void:
 	var carre := QuadMesh.new()
-	carre.size = Vector2(0.17, 0.17)
+	carre.size = Vector2(0.14, 0.14)
 	var lueur := GradientTexture2D.new()
 	lueur.fill = GradientTexture2D.FILL_RADIAL
 	lueur.fill_from = Vector2(0.5, 0.5)
@@ -347,7 +271,7 @@ func _creer_l_eclair() -> void:
 	_eclair.mesh = carre
 	_eclair.material_override = matiere
 	_eclair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_eclair.position = Vector3(0, 0.008, -0.64)
+	_eclair.position = _point("bouche")
 	add_child(_eclair)
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color(1.0, 0.76, 0.42)
@@ -355,7 +279,7 @@ func _creer_l_eclair() -> void:
 	_lampe.omni_range = 18.0
 	_lampe.omni_attenuation = 1.4
 	_lampe.shadow_enabled = false
-	_lampe.position = Vector3(0, 0.05, -0.75)
+	_lampe.position = _point("bouche") + Vector3(0, 0.03, -0.1)
 	add_child(_lampe)
 
 

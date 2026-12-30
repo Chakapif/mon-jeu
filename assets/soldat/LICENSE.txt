@@ -1,3 +1,11 @@
+1. carabine.glb et ses images : « fps animated carbine », par DJMaesen, CC-BY 4.0
+   (https://creativecommons.org/licenses/by/4.0/deed.fr).
+   https://sketchfab.com/3d-models/62977bb4c53047a185b9f3a0cdf56b87
+   Modifié pour le jeu : textures allégées, tout réuni en un seul fichier.
+
+2. fusil_et_bras.glb et ses images (l'ancienne arme, gardée) : bras de Microsoft Rocketbox, sous
+   la licence qui suit ; le fusil est fait pour le jeu.
+
 MIT License
 
 Copyright (c) 2020 Microsoft
