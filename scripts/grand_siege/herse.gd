@@ -49,7 +49,7 @@ func _ready() -> void:
 	_grille = Forteresse.poser(self, "herse", _seuil + Vector3.UP * RELEVEE_M)
 	_preparer_le_metal()
 	var repere := Node3D.new()
-	repere.position = _seuil
+	repere.position = _seuil + Vector3(0, 0, -float(nuit.reglages["herse_frappee_a_m"]))  # rien ne passe la grille
 	add_child(repere)
 	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
 	cible.touchee.connect(func(_pv: int, _de: Node3D) -> void: _plier())
