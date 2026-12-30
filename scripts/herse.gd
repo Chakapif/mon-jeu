@@ -47,8 +47,8 @@ var _mouvement: Tween
 
 static func poser(vagues: Node, assaut: Assaut) -> void:
 	if Catalogue.systeme_actif("herse"):
-		var sien: String = Catalogue.reglages_de_la_carte(CHEMIN).get("script", "res://scripts/herse.gd")
-		vagues.add_child((load(sien) as GDScript).new(vagues, assaut))
+		var dessin: GDScript = load(Catalogue.reglages_de_la_carte(CHEMIN)["script"])
+		vagues.add_child(dessin.new(vagues, assaut))
 
 
 func _init(vagues: Node, assaut: Assaut) -> void:

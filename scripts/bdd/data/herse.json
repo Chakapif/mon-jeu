@@ -10,5 +10,7 @@
 	"frappe_m": 2.5,
 	"attend_m": 7,
 	"levee_m": 3.5,
+	"_script": "Celui qui la dessine. Une carte peut mettre le sien, comme la porte de bois des mines.",
+	"script": "res://scripts/herse.gd",
 	"cassee": "La herse a cédé !"
 }

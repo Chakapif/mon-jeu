@@ -21,8 +21,9 @@ La note : [`docs/conception/2026-12-30-mines-modeles-decor-et-sons.md`](../docs/
 
 ## À essayer dans la partie
 
-- [ ] 72 ennemis avec les douze colonnes, les feux et les wagonnets : la fluidité.
+- [x] La fluidité, mesurée le 30/12 en 1920 par 1080, avec 60 gobelins au tombeau : 0,67 ms de carte graphique par image, contre 0,60 à 0,65 avant. 337 dessins, contre 326. Pas mesurée au milieu de la grande salle.
 - [ ] La porte : elle s'écarte à l'œil quand le héros passe, même avec la foule derrière. Est-ce clair que les gobelins, eux, restent bloqués ?
+- [x] La manche 7 toute seule, avant et après : la porte tient pareil, 71 entrés sur 71 en 80 s, à 4,3 m du milieu du tombeau pour la moitié, contre 4,2 m. 28 ont passé la bosse du pont, aucun coincé.
 - [ ] La foule autour du cercueil : elle s'arrête au bord du socle, comme avant.
 - [ ] Le pont du vide : les ennemis et les trolls suivent la bosse, sans rester bloqués ni être jugés tombés.
 - [ ] La caméra dans la salle des rois et sous les arches.
