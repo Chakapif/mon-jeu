@@ -50,12 +50,8 @@ const DECOR := "res://scenes/meubles/%s.tscn"
 ## entrer dans un mur.
 const DESSINS := {
 	"lit": AABB(Lit.PLACE - Vector3(0.64, 0.0, 0.99), Vector3(1.28, 1.4, 1.98)),
-<<<<<<< chantier-meubles-maison-5
-	"coffre": AABB(Vector3(-0.73, 0.0, -1.01), Vector3(1.46, 1.13, 0.91)),
-	"armoire": AABB(Vector3(-0.86, 0.0, -1.15), Vector3(1.72, 2.36, 1.12)),
-=======
 	"coffre": AABB(Vector3(-0.73, 0.0, -1.07), Vector3(1.46, 1.13, 0.97)),  # couvercle ouvert compris
->>>>>>> chantier-lit-et-coffre-9
+	"armoire": AABB(Vector3(-0.86, 0.0, -1.15), Vector3(1.72, 2.36, 1.12)),
 }
 ## Du milieu d'une case aux rondins, qui avancent plus loin que EPAISSEUR_MUR.
 const DEDANS := Plan.CASE / 2.0 - 0.4
