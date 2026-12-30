@@ -231,7 +231,7 @@
 				},
 				{
 					"id": "monde_feu",
-					"texte": "Le monde de le feu, contre le Phénix",
+					"texte": "Le monde du feu, contre le Phénix",
 					"commande": "/plateforme feu",
 					"retour": "/phase 0",
 					"trace": "\\[boss feu\\] vie 1 : commence"

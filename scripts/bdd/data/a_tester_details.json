@@ -3,11 +3,11 @@
 	"lignes": {
 		"histoire_01": {"faire": "Parle à Maëlle au bord du chemin, puis suis l'objectif à l'écran.", "regarder": "Comprends-tu où aller sans aide ?"},
 		"histoire_02": {"faire": "Ferme les portes, puis tiens-les jusqu'au matin.", "regarder": "La vague fait-elle peur ? Vois-tu d'où elle vient ?"},
-		"histoire_03": {"faire": "Parle à Isaure à sa forge, puis va au village et entre dans les maisons.", "regarder": "Le village te paraît-il vide ? Et le choix, sous le plancher."},
+		"histoire_03": {"faire": "Parle à Isaure à sa forge, puis va au village et approche-toi de la table mise.", "regarder": "Le village te paraît-il vide ? Et ce qui respire sous la trappe."},
 		"histoire_04": {"faire": "Va au phare et rallume son feu.", "regarder": "L'ambiance de la côte, et le choix face au gardien."},
 		"histoire_07": {"faire": "Prends une lance, plante-la près du gardien, écarte-toi.", "regarder": "Comprends-tu que seule la foudre le fend ?"},
 		"histoire_08": {"faire": "Passe l'arche des ruines et bats Garm.", "regarder": "Le lieu, et la difficulté du combat."},
-		"histoire_09": {"faire": "Prends la couronne : le roi se lève et la salle se ferme.", "regarder": "Le choix de garder la couronne ou de la rendre."},
+		"histoire_09": {"faire": "Prends la couronne : le roi se lève et la salle se ferme.", "regarder": "Le combat dans la salle fermée."},
 		"histoire_10": {"faire": "Défends le château, vague après vague.", "regarder": "La longueur, et ce que rapportent les vagues."},
 		"histoire_11": {"faire": "Pars au grand siège et tiens jusqu'à l'aube.", "regarder": "Le rythme de la nuit, moment par moment."},
 		"histoire_12": {"faire": "Va dans la cour et écoute le visiteur.", "regarder": "La scène, et l'envie de prendre un portail."},
