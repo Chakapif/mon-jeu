@@ -84,7 +84,8 @@ void fragment() {
 	ALBEDO = mix(glace, givre, clamp(couvre + tranche + felure + etoile, 0.0, 1.0));
 	ROUGHNESS = mix(0.06, 0.5, couvre);
 	SPECULAR = 0.8;
-	EMISSION = givre * (0.05 * biais + 0.20 * tranche + 0.25 * felure + 0.22 * etoile + 0.30 * front + 0.12 * coup * couvre);
+	// La tranche des lames garde une lueur froide : de nuit, on voit encore qu'on est protégé.
+	EMISSION = mix(givre, vec3(0.55, 0.75, 1.0), 0.5) * (0.10 * biais + 0.32 * tranche + 0.25 * felure + 0.22 * etoile + 0.30 * front + 0.12 * coup * couvre);
 	float a = 0.10 + 0.30 * biais + 0.45 * couvre + 0.45 * tranche + 0.45 * felure + 0.6 * etoile + 0.4 * front;
 	ALPHA = clamp(a, 0.0, 0.92) * lame * la * (1.0 - smoothstep(efface * 0.4, efface, eclate)) * (FRONT_FACING ? 1.0 : 0.7);
 }

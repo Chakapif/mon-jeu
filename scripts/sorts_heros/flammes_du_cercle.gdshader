@@ -57,5 +57,5 @@ void fragment() {
 	teinte = mix(teinte, coeur, smoothstep(0.55, 0.95, chaud) * 0.8);
 	float a = smoothstep(0.02, 0.30, chaud) * force;
 	ALBEDO = teinte * energie * a;
-	ALPHA = a * 0.5;
+	ALPHA = a * 0.6;
 }
