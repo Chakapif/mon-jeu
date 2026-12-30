@@ -254,16 +254,18 @@ func _menaces(rayon: float) -> Array:
 	return _nuit.vivants().filter(func(e: Node3D) -> bool: return e.is_physics_processing() and _distance(e) < rayon)
 
 
-# Sans danger : celui qui est à portée tombe après tant de secondes.
+# Sans danger : ceux qui sont à portée tombent après tant de secondes. Ses coups balaient : dans
+# le flot, les trois plus proches à la fois.
 func _abattre(delta: float) -> bool:
 	var proches := _menaces(3.2)
 	if proches.is_empty():
 		return false
-	var ennemi: Node3D = proches[0]
-	var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
-	_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
-	if _coups[ennemi] >= tient * gros:
-		Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	for ennemi: Node3D in proches.slice(0, 3):
+		var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
+		_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
+		if _coups[ennemi] >= tient * gros:
+			Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
 	return true
 
 
