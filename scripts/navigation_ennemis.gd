@@ -135,6 +135,7 @@ func _ready() -> void:
 	if not _gabarit.is_empty():
 		case = _case_des_gros()
 		_maillage.cell_size = case
+		_maillage.edge_max_length = roundf(_maillage.edge_max_length / case) * case  # un nombre entier de cases
 		_maillage.agent_radius = _gabarit["rayon"]
 		_maillage.agent_height = _gabarit["hauteur"]
 		_maillage.geometry_collision_mask = Calques.DECOR
