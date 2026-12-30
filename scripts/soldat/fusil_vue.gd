@@ -1,9 +1,8 @@
 extends Node3D
 ## =============================================================================
-## fusil_vue.gd — Le fusil et les bras à l'écran, l'éclair, les douilles, les impacts
+## fusil_vue.gd — Le fusil et les bras à l'écran, la flamme, les douilles, les impacts
 ## =============================================================================
-## Enfant de la caméra du soldat. Il ne fait que montrer. PROVISOIRE : des formes simples,
-## en attendant le vrai modèle ; aucune marque ni insigne.
+## Enfant de la caméra du soldat. Il ne fait que montrer. Aucune marque ni insigne.
 ##
 ## L'arme ne rentre pas dans les murs : ses matières sont dessinées tout près de l'œil
 ## (« z_clip_scale », « fov_override » de Godot), sans deuxième caméra.
@@ -18,7 +17,13 @@ const VERS_LE_CHARGEUR := Vector3(0.01, -0.09, 0.2)
 const DOUILLES := 12
 const MARQUES := 32
 const ECLAIR_S := 0.045
+const FLAMME := preload("res://assets/effets/particules/muzzle_05.png")
+const BOUT_DU_CANON := Vector3(0.0, 0.008, -0.6)
+const FLAMME_M := 0.42
 const CULASSE := Vector3(0.034, 0.02, 0.05)
+## Le levier d'armement du vrai modèle, à gauche, du côté qu'on voit.
+const LEVIER := Vector3(-0.037, 0.026, -0.105)
+const COURSE_DU_LEVIER := 0.06
 const CHARGEUR := Vector3(0.0, -0.1, -0.055)
 const GRANDEUR := 0.8
 const HANCHE := Vector3(0.15, -0.14, -0.46)
@@ -31,13 +36,14 @@ var _chargeur_au_repos := CHARGEUR
 var _bras_gauche: Node3D  # null avec les formes simples : il fait partie du reste
 var _bras_au_repos := Vector3.ZERO
 var _lance := 0.0         # la main gauche tient une grenade, de 0 à 1
-var _eclair: MeshInstance3D
+var _eclair: Node3D
 var _lampe: OmniLight3D
 var _reste_eclair := 0.0
 var _coup := 0.0          # recul de l'arme, de 1 à 0
 var _balance := 0.0
 var _culasse: Node3D
 var _culasse_au_repos := 0.0
+var _par_balle := 0.0     # le levier chassé par une balle, de 1 à 0
 var _claque := 0.0        # la culasse, de 1 à 0
 var _secoue := 0.0        # l'arme qui accuse le chargeur ou la culasse
 var _douilles: MultiMeshInstance3D
@@ -88,8 +94,19 @@ func _poser_le_modele() -> void:
 	_bras_au_repos = _bras_gauche.position
 	_culasse = modele.find_child("Culasse", true, false) as Node3D
 	if _culasse == null:
-		_culasse = Node3D.new()  # rien à voir bouger, l'arme claque quand même
-		add_child(_culasse)
+		_culasse = _poser_le_levier()
+
+
+# Le modèle est d'une seule pièce : le levier et sa rainure se posent dessus.
+func _poser_le_levier() -> Node3D:
+	_poser([[_boite(0.002, 0.007, COURSE_DU_LEVIER + 0.026), Vector3(-0.0287, LEVIER.y, LEVIER.z + COURSE_DU_LEVIER / 2.0)]],
+		_matiere(Color(0.015, 0.015, 0.016), 0.9, 0.0))
+	var levier := _poser([
+		[_boite(0.02, 0.008, 0.01), Vector3(0.004, 0.0, 0.0)],
+		[_tube(0.0065, 0.022), Vector3(-0.008, 0.0, 0.0), Vector3(0, 0, 90)],
+	], _matiere(Color(0.24, 0.25, 0.26), 0.35, 0.8))
+	levier.position = LEVIER
+	return levier
 
 
 func _poser_les_formes() -> void:
@@ -199,7 +216,8 @@ func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -
 	_coup = 1.0
 	_reste_eclair = ECLAIR_S
 	_eclair.rotation.z = randf() * TAU
-	_eclair.scale = Vector3.ONE * randf_range(0.8, 1.25)
+	_eclair.scale = Vector3(1.0, 1.0, randf_range(0.8, 1.3)) * randf_range(0.8, 1.2)
+	_par_balle = 1.0
 	_eclair.visible = true
 	_lampe.visible = true
 	_ejecter()
@@ -211,7 +229,8 @@ func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -
 func _recharger(delta: float) -> void:
 	_claque = maxf(_claque - delta * 7.0, 0.0)
 	_secoue = maxf(_secoue - delta * 8.0, 0.0)
-	_culasse.position.z = _culasse_au_repos + 0.07 * sin(_claque * PI)
+	_par_balle = maxf(_par_balle - delta * 14.0, 0.0)
+	_culasse.position.z = _culasse_au_repos + COURSE_DU_LEVIER * maxf(sin(_claque * PI), sin(_par_balle * PI))
 	var temps: Dictionary = _soldat.reglages["temps_de_recharge"]
 	var part: float = _soldat.part_de_recharge()
 	var retire: float = temps["chargeur_retire"]
@@ -236,7 +255,7 @@ func _sur_temps(lequel: String) -> void:
 # --- Ce qui bouge --------------------------------------------------------------------------
 
 func _ejecter() -> void:
-	var sens := global_basis * Vector3(randf_range(1.6, 2.4), randf_range(1.2, 1.9), randf_range(-0.2, 0.4))
+	var sens := global_basis * Vector3(randf_range(1.3, 2.0), randf_range(1.7, 2.4), randf_range(-0.2, 0.3))
 	_vols[_douille] = [global_transform * Vector3(0.035, 0.02, -0.02), sens, randf() * TAU, 0.0]
 	_douille = (_douille + 1) % DOUILLES
 	_douilles.visible = true
@@ -320,31 +339,28 @@ static func _anneau(dedans: float, dehors: float) -> Mesh:
 	return maille
 
 
+# La flamme : deux plans croisés le long du canon, et une lueur de face quand on vise.
 func _creer_l_eclair() -> void:
-	var carre := QuadMesh.new()
-	carre.size = Vector2(0.17, 0.17)
+	_eclair = Node3D.new()
+	_eclair.position = BOUT_DU_CANON
+	add_child(_eclair)
+	var long := QuadMesh.new()
+	long.size = Vector2.ONE * FLAMME_M
+	for tour: float in [0.0, 90.0]:
+		var base := Basis(Vector3.FORWARD, deg_to_rad(tour)) * Basis(Vector3.RIGHT, -PI / 2.0)
+		# La flamme naît à un sixième du bas de l'image.
+		_poser_une_lueur(long, FLAMME, Color(1.0, 0.74, 0.4), Transform3D(base, Vector3(0, 0, -FLAMME_M / 3.0)))
+	var rond := QuadMesh.new()
+	rond.size = Vector2.ONE * 0.16
 	var lueur := GradientTexture2D.new()
 	lueur.fill = GradientTexture2D.FILL_RADIAL
 	lueur.fill_from = Vector2(0.5, 0.5)
 	lueur.fill_to = Vector2(0.5, 0.0)
-	lueur.width = 64
-	lueur.height = 64
 	var degrade := Gradient.new()
 	degrade.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
-	degrade.colors = PackedColorArray([Color(1, 1, 0.92), Color(1, 0.82, 0.45), Color(0.75, 0.3, 0.06, 0.45), Color(0, 0, 0, 0)])
+	degrade.colors = PackedColorArray([Color(1, 1, 0.92), Color(1, 0.82, 0.45), Color(0.33, 0.13, 0.03), Color.BLACK])
 	lueur.gradient = degrade
-	var matiere := _matiere(Color.WHITE, 1.0, 0.0)
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	matiere.albedo_texture = lueur
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_eclair = MeshInstance3D.new()
-	_eclair.mesh = carre
-	_eclair.material_override = matiere
-	_eclair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_eclair.position = Vector3(0, 0.008, -0.64)
-	add_child(_eclair)
+	_poser_une_lueur(rond, lueur, Color.WHITE, Transform3D(Basis(), Vector3(0, 0, -0.03)))
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color(1.0, 0.76, 0.42)
 	_lampe.light_energy = 3.2
@@ -355,12 +371,29 @@ func _creer_l_eclair() -> void:
 	add_child(_lampe)
 
 
+func _poser_une_lueur(maille: Mesh, image: Texture2D, couleur: Color, place: Transform3D) -> void:
+	var matiere := _matiere(couleur, 1.0, 0.0)
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	matiere.albedo_texture = image
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lueur := MeshInstance3D.new()
+	lueur.mesh = maille
+	lueur.material_override = matiere
+	lueur.transform = place
+	lueur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_eclair.add_child(lueur)
+
+
 func _creer_les_douilles() -> void:
 	var laiton := StandardMaterial3D.new()
 	laiton.albedo_color = Color(0.72, 0.52, 0.22)
 	laiton.metallic = 0.9
 	laiton.roughness = 0.35
-	var maille := _tube(0.0045, 0.022) as CylinderMesh
+	laiton.emission_enabled = true  # sous un ciel sombre, elles restent visibles
+	laiton.emission = Color(0.3, 0.2, 0.07)
+	var maille := _tube(0.006, 0.034) as CylinderMesh
 	maille.radial_segments = 6
 	maille.material = laiton
 	_douilles = _paquet(maille, DOUILLES)

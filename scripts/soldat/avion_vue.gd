@@ -6,7 +6,7 @@ extends Node3D
 ## ne voit que lui. Obus, bombe et tirs reçus sont des formes faites d'avance : un tir n'en
 ## crée aucune.
 
-const OBUS := 8
+const OBUS := 14
 const TIRS := 6
 const TIR_S := 0.4
 const ECLAT_S := 0.45
@@ -62,19 +62,20 @@ func _sur_bord(oui: bool) -> void:
 		_bombe.visible = false
 
 
-func envoyer(de: Vector3, a: Vector3, duree: float, bombe: bool) -> void:
-	_lancer(_obus, de, a, duree, bombe, true)
+## [param montee] : la vitesse verticale de l'avion, que la bombe garde.
+func envoyer(de: Vector3, a: Vector3, duree: float, bombe: bool, montee: float) -> void:
+	_lancer(_obus, de, a, duree, bombe, true, montee)
 
 
 ## Un tir ennemi monte vers l'avion.
 func riposte(de: Vector3, a: Vector3) -> void:
-	_lancer(_tirs, de, a, TIR_S, false, false)
+	_lancer(_tirs, de, a, TIR_S, false, false, 0.0)
 
 
-func _lancer(paquet: Array, de: Vector3, a: Vector3, duree: float, bombe: bool, du_bord: bool) -> void:
+func _lancer(paquet: Array, de: Vector3, a: Vector3, duree: float, bombe: bool, du_bord: bool, montee: float) -> void:
 	for libre: Dictionary in paquet:
 		if libre["age"] >= libre["duree"]:
-			libre.merge({"de": de, "a": a, "duree": duree, "age": 0.0, "bombe": bombe, "du_bord": du_bord}, true)
+			libre.merge({"de": de, "a": a, "duree": duree, "age": 0.0, "bombe": bombe, "du_bord": du_bord, "montee": montee}, true)
 			return
 
 
@@ -100,8 +101,9 @@ func _faire_voler(vol: Dictionary, delta: float) -> void:
 	var ici := de.lerp(a, part)
 	if vol["du_bord"]:  # l'avion avance : sans cela, l'obus partirait d'à côté du viseur
 		ici += (_avion.place() + global_basis * SOUS_LE_VISEUR - de) * (1.0 - part)
-	if vol["bombe"]:  # elle part à plat, puis tombe
-		ici.y = lerpf(de.y, a.y, part * part)
+	if vol["bombe"]:  # elle garde la vitesse de l'avion, puis tombe de plus en plus vite
+		var elan: float = vol["montee"] * vol["duree"]
+		ici.y = de.y + elan * part + (a.y - de.y - elan) * part * part
 	var vers := (a - ici).normalized()
 	var base := Basis()
 	if vers.length() > 0.5 and vers.dot(Vector3.UP) > -0.999:
