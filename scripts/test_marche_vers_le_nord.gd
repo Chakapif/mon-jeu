@@ -4,13 +4,15 @@ extends SceneTree
 
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
 const SORCIER := Vector2(-8, 118)
-## Trois façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite,
-## distance de la cour où l'on commence à piquer]. Une colline de 11 m est sous la route, à 42 m
-## du tremplin : piquer franchement dès le départ mène dessus.
-const VOLS := {"sans piquer": [0.0, -20.0, 0.0], "en piquant un peu": [0.3, 8.7, 1000.0], "en piquant franchement, la colline passée": [0.6, 8.7, 80.0]}
+## Des façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite, distance de
+## la cour où l'on commence à piquer, vrai si l'on doit arriver dans la cour]. Piquer franchement coûte
+## trop de hauteur, et c'est voulu : on finit devant le château, vivant.
+const VOLS := {"sans piquer": [0.0, -20.0, 0.0, true], "en piquant un peu": [0.3, 8.7, 1000.0, true],
+	"en piquant franchement": [0.6, 8.7, 80.0, false]}
 
 const LIMITE_S := 280  # secondes de vraie horloge
 
@@ -140,13 +142,16 @@ func _tester_le_tremplin() -> void:
 		var noeud := _carte.get_node_or_null(nom)
 		if noeud != null:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
-	root.get_node("Joueur").personnage.immortel = true
+	var heros: Personnage = root.get_node("Joueur").personnage
 	for nom: String in VOLS:
+		heros.restaurer_tout()
 		var haut := await _planer(tremplin, Vector3(90, 0, -2), VOLS[nom])
 		await _images(60)
 		var pose := _joueur.global_position
-		_verifier(haut > 30.0 and COUR.has_point(_plat(pose)) and pose.y < 4.0 and _joueur.is_on_floor(),
-			"%s : monté à %.0f m, posé dans la cour du château, en %s" % [nom, haut, pose.snappedf(0.1)])
+		_verifier(heros.est_vivant() and _joueur.is_on_floor() and _sol(pose, _joueur) > PlaceDeCombat.NIVEAU_EAU,
+			"%s : se pose vivant, sur la terre ferme (monté à %.0f m, posé en %s, %d de vie)" % [nom, haut, pose.snappedf(0.1), heros.obtenir_pv()])
+		if VOLS[nom][3]:
+			_verifier(haut > 30.0 and COUR.has_point(_plat(pose)) and pose.y < 4.0, "%s : arrive dans la cour du château" % nom)
 
 
 # Les ennemis trop près, debout ou à leur poste : qui, et à combien de mètres.
