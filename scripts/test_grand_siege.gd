@@ -471,7 +471,7 @@ func _tester_la_vraie_mort() -> void:
 	lui.modifier_pv(-lui.obtenir_pv())
 	await _images(60 * 25)
 	_verifier(pertes[0] == 0 and lui.est_vivant() and is_instance_valid(nuit) and nuit.attente(), "il se relève, la nuit repart du début")
-	_verifier(not nuit.vraie_mort() and "ne risque rien" in nuit.etat_porte.phrase(), "et c'est toujours un essai, jusqu'à ce que la carte soit rouverte")
+	_verifier(not nuit.vraie_mort() and "ne risque rien" in nuit.ce_qu_on_joue(), "et c'est toujours un essai, jusqu'à ce que la carte soit rouverte")
 	current_scene.queue_free()
 	await _images(5)
 	nuit = await _ouvrir_la_carte()
