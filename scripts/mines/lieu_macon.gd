@@ -89,6 +89,29 @@ func escalier(matiere: Material, bas: Vector3, sens: Vector3, long: float, haut:
 	_former(pente, Transform3D(base, bas))
 
 
+## Une ligne de signes gravés, de [param de] à [param a], de [param haut] mètres. [param graine] :
+## toujours les mêmes pour le même nombre. Ils ne veulent rien dire, et ne copient personne.
+func runes(matiere: Material, de: Vector3, a: Vector3, haut: float, graine: int) -> void:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = graine
+	var droite := (a - de).normalized()
+	var base := Basis(droite, Vector3.UP, droite.cross(Vector3.UP))
+	var trait_ := haut * 0.11
+	for i in floori(de.distance_to(a) / haut / 0.8):
+		var pied := Transform3D(base, de + droite * (i + 0.5) * haut * 0.8)
+		_trait(matiere, pied, Vector2(0, 0), Vector2(0, haut), trait_)
+		for branche in hasard.randi_range(1, 3):
+			var y := hasard.randf_range(0.25, 0.95) * haut
+			var cote := haut * 0.3 * (1.0 if hasard.randf() < 0.5 else -1.0)
+			_trait(matiere, pied, Vector2(0, y), Vector2(cote, clampf(y + haut * (0.3 if hasard.randf() < 0.5 else -0.3), 0.0, haut)), trait_)
+
+
+func _trait(matiere: Material, pied: Transform3D, de: Vector2, a: Vector2, epais: float) -> void:
+	var milieu := (de + a) / 2.0
+	var barre := Transform3D(Basis(Vector3.BACK, (a - de).angle()), Vector3(milieu.x, milieu.y, 0.0))
+	_dessiner(matiere, _cube, pied * barre * Transform3D(Basis.from_scale(Vector3(de.distance_to(a) + epais, epais, 0.06)), Vector3.ZERO))
+
+
 ## Un modèle du dépôt, sans rien qui bloque.
 func modele(scene: PackedScene, ou: Vector3, cap := 0.0, grand := 1.0) -> Node3D:
 	var noeud: Node3D = scene.instantiate()

@@ -21,8 +21,8 @@ const TORCHE := preload("res://assets/kaykit/dungeon/Assets/gltf/torch_mounted.g
 const BRASERO := preload("res://assets/chateau_nord/objets/brasero.glb")
 const NOM := "mines"
 const PORTE := Vector2(4.0, 5.0)  # largeur et hauteur : les mêmes que « ouverture » (herse.json)
-const PORTEE_M := 18.0   # d'une torche
-const FORCE := 4.0
+const PORTEE_M := 26.0   # d'une torche
+const FORCE := 8.0
 const S_ETEINT_S := 0.4  # le temps qu'une flamme met à mourir
 
 ## Celles qui s'éteignent pour le démon, de la plus loin de la porte à la plus proche. Celles
@@ -47,10 +47,15 @@ static func cap(id: String) -> float:
 
 func _ready() -> void:
 	matieres = {
-		"mur": Macon.pierre(preload("res://assets/chateau_nord/moellon.webp"), preload("res://assets/chateau_nord/moellon_relief.webp"), 4.0, Color(0.72, 0.74, 0.82)),
-		"taille": Macon.pierre(preload("res://assets/matieres/mur.webp"), preload("res://assets/matieres/mur_relief.webp"), 5.0, Color(0.62, 0.66, 0.78)),
+		"mur": Macon.pierre(preload("res://assets/chateau_nord/moellon.webp"), preload("res://assets/chateau_nord/moellon_relief.webp"), 4.0, Color(0.86, 0.85, 0.86)),
+		"taille": Macon.pierre(preload("res://assets/matieres/mur.webp"), preload("res://assets/matieres/mur_relief.webp"), 5.0, Color(0.74, 0.74, 0.8)),
+		"pale": Macon.pierre(preload("res://assets/matieres/mur.webp"), preload("res://assets/matieres/mur_relief.webp"), 3.0, Color(1.0, 1.03, 1.1)),
 		"bois": Macon.pierre(preload("res://assets/chateau_nord/bois.webp"), preload("res://assets/chateau_nord/bois_relief.webp"), 2.0, Color(1.0, 0.9, 0.8)),
 	}
+	var runes := StandardMaterial3D.new()
+	runes.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	runes.albedo_color = Color(0.55, 0.85, 1.0)
+	matieres["runes"] = runes
 	for partie: GDScript in [Tombeau, Salle, Galeries]:
 		var macon := Macon.new(partie.NOM)
 		partie.batir(self, macon)

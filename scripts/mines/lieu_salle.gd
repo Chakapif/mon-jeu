@@ -22,6 +22,7 @@ const TRIBUNE_M := 3.5             # sa hauteur
 const TRIBUNE_X := Vector2(15.0, 27.0)
 const TRIBUNE_Z := Vector2(-8.0, -1.5)
 const ESCALIER_LONG := 9.0
+const STATUE_X := 9.6              # de part et d'autre de la porte
 
 
 static func batir(lieu: Node3D, macon: Macon) -> void:
@@ -82,9 +83,36 @@ static func _la_porte(lieu: Node3D, macon: Macon) -> void:
 			macon.pave(taille, Vector3(cote * (bord + 2.6), 0.0, face * 1.8), Vector3(2.2, 12.0, 1.4))
 			lieu.torche(Vector3(cote * (bord + 2.6), 3.8, face * 2.5), Vector3(0, 0, face), face < 0.0)
 	macon.bloc(mur, Vector3(0.0, (HAUT + haute) / 2.0, 0.0), Vector3(lieu.PORTE.x, HAUT - haute, 3.0), false)
+	macon.runes(lieu.matieres["runes"], Vector3(3.2, 8.2, -1.55), Vector3(-3.2, 8.2, -1.55), 1.3, 3)
+	macon.runes(lieu.matieres["runes"], Vector3(-2.8, haute + 0.9, 2.12), Vector3(2.8, haute + 0.9, 2.12), 0.6, 4)
+	for cote: float in [-1.0, 1.0]:
+		_un_gardien(macon, lieu.matieres["pale"], taille, Vector3(cote * STATUE_X, 0.0, -2.75))
 	for face: float in [-1.0, 1.0]:
 		macon.bloc(taille, Vector3(0.0, haute + 1.2, face * 1.7), Vector3(lieu.PORTE.x + 3.0, 1.2, 0.8), false)
 		macon.bloc(taille, Vector3(0.0, 12.8, face * 1.8), Vector3(lieu.PORTE.x + 9.0, 1.6, 1.6), false)
+
+
+# Un nain de pierre de neuf mètres, les deux mains sur son marteau. Il regarde la salle, au
+# nord. Deux pierres : la plus sombre pour la barbe, le casque et le marteau.
+static func _un_gardien(macon: Macon, pale: Material, sombre: Material, pied: Vector3) -> void:
+	macon.pave(sombre, pied, Vector3(3.6, 1.3, 2.5))
+	macon.bloquer(Transform3D(Basis(), pied + Vector3.UP * 4.6), Vector3(3.0, 9.2, 2.2))
+	pied.z += 0.4  # son dos entre dans le mur : l'allée du démon reste libre
+	macon.fut(pale, pied + Vector3(0, 1.9, 0.2), 1.3, 3.0, 12, 1.2)
+	macon.fut(pale, pied + Vector3(0, 4.7, 0.2), 1.35, 1.1, 12, 0.9)
+	macon.pave(sombre, pied + Vector3(0, 3.0, 0.2), Vector3(2.75, 0.4, 2.75), false)
+	for cote: float in [-1.0, 1.0]:
+		macon.pave(sombre, pied + Vector3(cote * 0.7, 1.3, -0.4), Vector3(1.1, 0.9, 1.9), false)
+		macon.fut(sombre, pied + Vector3(cote * 1.45, 4.75, 0.1), 0.8, 0.9, 8, 0.5)
+		macon.fut(pale, pied + Vector3(cote * 1.5, 3.5, 0.0), 0.45, 1.5, 8)
+		macon.pave(pale, pied + Vector3(cote * 0.95, 3.35, -0.85), Vector3(0.7, 0.7, 1.5), false, cote * 0.75)
+	macon.pave(pale, pied + Vector3(0, 5.6, 0.0), Vector3(1.4, 1.2, 1.4), false)
+	macon.fut(sombre, pied + Vector3(0, 3.6, -0.75), 0.25, 2.3, 6, 0.85)
+	macon.pave(pale, pied + Vector3(0, 6.0, -0.85), Vector3(0.36, 0.45, 0.4), false)
+	macon.fut(sombre, pied + Vector3(0, 6.6, 0.0), 1.2, 0.35, 12)
+	macon.fut(sombre, pied + Vector3(0, 6.95, 0.0), 1.0, 1.3, 12, 0.2)
+	macon.fut(sombre, pied + Vector3(0, 1.3, -1.55), 0.17, 2.9, 8)
+	macon.pave(sombre, pied + Vector3(0, 1.3, -1.55), Vector3(1.9, 1.0, 0.9), false)
 
 
 static func _une_colonne(macon: Macon, taille: Material, pied: Vector3) -> void:

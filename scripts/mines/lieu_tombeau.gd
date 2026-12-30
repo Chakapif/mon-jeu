@@ -7,7 +7,8 @@ extends RefCounted
 ## gobelins aussi, et on saute de là dans la foule.
 
 const Macon := preload("res://scripts/mines/lieu_macon.gd")
-const CERCUEIL := preload("res://assets/kaykit/halloween/Assets/gltf/coffin_decorated.gltf")
+const RAYON := preload("res://scripts/mines/lieu_rayon.gdshader")
+const BANNIERE := preload("res://assets/kaykit/dungeon/Assets/gltf/banner_patternA_blue.gltf.glb")
 const NOM := "Tombeau"
 const HAUT := 20.0
 const BORD := 29.4       # la face des murs, à l'est et à l'ouest
@@ -39,6 +40,8 @@ static func batir(lieu: Node3D, macon: Macon) -> void:
 	macon.mur(taille, Vector2(-BORD, FOND), Vector2(BORD, FOND), 0.5, 1.0, 8.0, false)
 	for x: float in [-22.0, -7.0, 7.0, 22.0]:
 		macon.pave(taille, Vector3(x, 0.0, FOND), Vector3(2.0, HAUT, 1.2))
+	for x: float in [-16.5, 0.0, 16.5]:
+		macon.modele(BANNIERE, Vector3(x, 2.6, FOND - 0.1), PI, 2.6)
 	_la_tombe(lieu, macon, taille)
 
 
@@ -55,18 +58,42 @@ static func _le_balcon(macon: Macon, taille: Material, cote: float) -> void:
 	macon.escalier(taille, Vector3(x, 0.0, BALCON_Z.y + ESCALIER_LONG), Vector3(0, 0, -1), ESCALIER_LONG, BALCON_M, BALCON_LARGE, 13)
 
 
-# La pierre que la foule entoure, sous un rayon froid tombé d'on ne sait où.
+# La pierre que la foule entoure, sous un rayon froid tombé d'on ne sait où. Dessus, le
+# marteau de celui qui dort dedans : personne ne le lui a repris.
 static func _la_tombe(lieu: Node3D, macon: Macon, taille: Material) -> void:
+	var pale: Material = lieu.matieres["pale"]
 	var ou: Vector3 = lieu.place("tombeau")
-	macon.pave(taille, ou, Vector3(4.6, 0.3, 6.4))
-	macon.pave(taille, ou, Vector3(3.4, 1.1, 5.2))
-	macon.modele(CERCUEIL, ou + Vector3.UP * 1.1, 0.0, 1.5)
-	macon.bloquer(Transform3D(Basis(), ou + Vector3.UP * 1.6), Vector3(2.8, 1.2, 4.3))
-	var rayon := SpotLight3D.new()
-	rayon.position = ou + Vector3.UP * 19.0
-	rayon.rotation.x = -PI / 2.0
-	rayon.spot_range = 26.0
-	rayon.spot_angle = 24.0
-	rayon.light_color = Color(0.62, 0.78, 1.0)
-	rayon.light_energy = 9.0
+	macon.pave(taille, ou, Vector3(4.8, 0.3, 6.6))
+	macon.pave(taille, ou, Vector3(3.8, 0.6, 5.6))
+	macon.pave(pale, ou + Vector3.UP * 0.6, Vector3(2.8, 0.9, 4.6))
+	macon.pave(pale, ou + Vector3.UP * 1.5, Vector3(3.3, 0.3, 5.1))
+	macon.pave(pale, ou + Vector3.UP * 1.8, Vector3(2.4, 0.2, 4.2))
+	macon.pave(taille, ou + Vector3(0.0, 2.0, 0.3), Vector3(0.28, 0.2, 3.0), false)
+	macon.pave(taille, ou + Vector3(0.0, 2.0, -1.3), Vector3(1.5, 0.5, 0.75), false)
+	for cote: float in [-1.0, 1.0]:
+		var long := Vector3(cote * 1.42, 0.8, cote * 2.0)
+		macon.runes(lieu.matieres["runes"], ou + long, ou + long * Vector3(1, 1, -1), 0.45, 5)
+		var court := Vector3(cote * -1.2, 0.8, cote * 2.32)
+		macon.runes(lieu.matieres["runes"], ou + court, ou + court * Vector3(-1, 1, 1), 0.45, 8)
+	var lampe := SpotLight3D.new()
+	lampe.position = ou + Vector3.UP * 19.0
+	lampe.rotation.x = -PI / 2.0
+	lampe.spot_range = 30.0
+	lampe.spot_angle = 20.0
+	lampe.spot_attenuation = 0.4
+	lampe.light_color = Color(0.62, 0.78, 1.0)
+	lampe.light_energy = 14.0
+	lieu.add_child(lampe)
+	var rayon := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 1.2
+	cone.bottom_radius = 4.6
+	cone.height = 19.0
+	cone.cap_top = false
+	cone.cap_bottom = false
+	rayon.mesh = cone
+	rayon.material_override = ShaderMaterial.new()
+	rayon.material_override.shader = RAYON
+	rayon.position = ou + Vector3.UP * 9.5
+	rayon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lieu.add_child(rayon)
