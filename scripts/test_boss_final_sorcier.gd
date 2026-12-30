@@ -643,9 +643,18 @@ func _tester_ton_ombre() -> void:
 	var fiche: Dictionary = magie.reglages["ton_ombre"]
 	_verifier(magie.lancer_le_grand() and magie.ombres.size() == 1, "elle se détache du joueur")
 	var ombre: CharacterBody3D = magie.ombres[0]
+	var nee := Engine.get_physics_frames()
 	ombre.tree_exiting.connect(func() -> void:  # DIAG, à retirer
-		print("        [diag] ombre retirée de l'arbre, pv %d, en %s" % [ombre.personnage.obtenir_pv(), ombre.global_position - HAUT])
-		print_stack())
+		var chaine := []
+		var n: Node = ombre
+		while n != null:
+			chaine.append("%s%s" % [n.name, "(libéré)" if n.is_queued_for_deletion() else ""])
+			n = n.get_parent()
+		print("        [diag] ombre retirée de l'arbre après %d images, pv %d, en %s, état %d, geste %d" % [Engine.get_physics_frames() - nee,
+			ombre.personnage.obtenir_pv(), ombre.global_position - HAUT, ombre.etat, ombre.geste])
+		print("        [diag] parents : %s" % " < ".join(chaine))
+		print("        [diag] sorcier se_bat %s, moment %d, ombres %d, sorcier libéré %s" % [_sorcier.se_bat, _sorcier.moment,
+			magie.ombres.size(), _sorcier.is_queued_for_deletion()]))
 	ombre.mort.connect(func() -> void:  # DIAG, à retirer
 		print("        [diag] ombre morte, pv %d, en %s" % [ombre.personnage.obtenir_pv(), ombre.global_position - HAUT])
 		print_stack())
