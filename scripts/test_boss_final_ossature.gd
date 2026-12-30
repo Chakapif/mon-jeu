@@ -135,7 +135,7 @@ func _regles() -> void:
 		regles.poser(element)
 	tailles.append(roundi(regles.taille() * 100))
 	_verifier(debuts == [100, 80, 60, 40, 20] and fins == [80, 60, 40, 20, 0], "barrières à %s %%" % [fins])
-	_verifier(tailles == [200, 276, 381, 525, 725, 1000], "taille : %s cm" % [tailles])
+	_verifier(tailles == [260, 340, 446, 583, 764, 1000], "taille : %s cm" % [tailles])
 	_verifier(regles.complet() and regles.fin() == 0.0, "les cinq posés : plus rien à chercher")
 	_verifier(Regles.new().echouer() == "", "aucun élément posé : l'échec tue")
 	# Toutes les suites d'un ou deux échecs, à toutes les phases, jusqu'au bout.
@@ -283,7 +283,7 @@ func _tout_le_combat() -> void:
 		"on arrive sur la dalle du Néant, debout (hauteur %.1f)" % _joueur.global_position.y)
 	_verifier(not _joueur.get_node("../Carte").est_ouverte(), "la grande carte, restée ouverte, se ferme")
 	_verifier(_cartes_a_l_ecran() == [false, false], "dans le Néant, ni minicarte ni grande carte")
-	_verifier(_presque(_boss.sorcier.taille, 2.0), "le Sorcier fait 2 m")
+	_verifier(_presque(_boss.sorcier.taille, 2.6), "le Sorcier fait 2,6 m")
 	_verifier(_boss.sorcier.donnees["nom"] == ReglagesBossFinal.lire("ossature")["sorcier"]["nom"],
 		"son nom vient des données (%s)" % _boss.sorcier.donnees["nom"])
 	var sauvegarde := root.get_node("Sauvegarde")
@@ -344,7 +344,7 @@ func _tout_le_combat() -> void:
 			_verifier(_boss.etape == Etape.A_TERRE, "encore à terre à 9,8 s")
 			await _secondes(0.6)
 			_verifier(_boss.etape == Etape.DUEL and _boss.sorcier.se_bat, "puis il se relève")
-	_verifier(str(tailles) == str([3.8, 4.9, 6.2, 7.9, 10.0]), "il grandit de 27 %% à chaque fois : %s m" % [tailles])
+	_verifier(str(tailles) == str([3.4, 4.5, 5.8, 7.6, 10.0]), "il grandit de 31 %% à chaque fois : %s m" % [tailles])
 	_verifier(_presque(_boss.fantomes.intervalle(), 4.0), "cinq fantômes : une attaque toutes les 4 s, 20 s chacun")
 
 	print("\n-- Le dernier assaut --")
@@ -484,7 +484,7 @@ func _echecs_du_chrono() -> void:
 	_boss.aller_a_la_phase(3)
 	_calmer()
 	await _secondes(0.2)
-	_verifier(_boss.regles.poses == ["air", "eau"] and _presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 3.81, 0.01),
+	_verifier(_boss.regles.poses == ["air", "eau"] and _presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 4.46, 0.01),
 		"phase 3 : air et eau posés, 60 % de vie, 4,5 m")
 	await _vers_la_barriere()
 	await _prendre_le_passage()
@@ -497,7 +497,7 @@ func _echecs_du_chrono() -> void:
 	var voix := _fin_d_ecoute()
 	_verifier(voix == ["air/detruit_1"], "la dernière phrase de son esprit est notée au journal : %s" % [voix])
 	_verifier(perdus == ["air"] and _boss.etape == Etape.BARRIERE, "l'air est détruit, il remet sa barrière aussitôt")
-	_verifier(_presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 2.76, 0.05), "20 % de vie en plus (60 %), un cran plus petit (2,8 m)")
+	_verifier(_presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 3.4, 0.05), "20 % de vie en plus (60 %), un cran plus petit (3,4 m)")
 	_verifier(_boss.plateforme == null and _joueur.global_position.y > 800.0 and _boss.dalle.is_visible_in_tree(),
 		"on est revenu dans le Néant, et il se voit")
 	_verifier(_boss.chrono > 175.0 and _boss.regles.suivant() == "air", "nouveau chrono, et l'air à refaire")
@@ -509,7 +509,7 @@ func _echecs_du_chrono() -> void:
 	_boss.chrono = 0.05
 	await _secondes(1.8)
 	_verifier(perdus == ["air", "eau"] and _boss.regles.poses.is_empty() and _presque(_part(), 0.8)
-		and _presque(_boss.sorcier.taille, 2.0, 0.05), "second échec : plus rien de posé, 80 %, 2 m")
+		and _presque(_boss.sorcier.taille, 2.6, 0.05), "second échec : plus rien de posé, 80 %, 2,6 m")
 	await _prendre_le_passage()
 	_verifier(_boss.plateforme.element == "air" and _boss.plateforme.mannequin.est_vivant(), "la plateforme de l'air est à refaire en entier")
 	await _finir_la_plateforme()
