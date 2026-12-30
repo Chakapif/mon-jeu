@@ -1,4 +1,4 @@
-"""Les motifs gravés dans la pierre du combat final : portails, pierres de la foudre, signe du Sorcier.
+"""Les motifs gravés dans la pierre du combat final : portails, pierres de la foudre, autels.
 
 Une écriture inventée, choisie à la main, jamais tirée au hasard : des échelles, des peignes, des
 portes, des cadres, des créneaux et des chevrons par deux. Chacun est une liste de lignes brisées, en points
