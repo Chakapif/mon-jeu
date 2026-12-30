@@ -141,7 +141,8 @@ func _une_sorte() -> void:
 	_verifier(nouveau.essai["vitesse"] == 2.0, "celui qui arrive après l'est aussi")
 	nouveau.renforcer(3.0, 1.5)
 	_verifier(absf(nouveau.force - 1.5) < 0.001, "une vague peut encore le renforcer")
-	_verifier(_valeurs().sortes("golem d'os").size() == 1 and _valeurs().sortes("Golem") == _valeurs().sortes("golem d'os"), "« golem » suffit")
+	var golem: String = Catalogue.obtenir_pnj("squelette_golem")["nom"]
+	_verifier(_valeurs().sortes("golem") == ["squelette_golem"] and _valeurs().sortes(golem) == ["squelette_golem"], "« golem » suffit, son nom affiché (%s) aussi" % golem)
 	_verifier(_valeurs().sortes("tous").size() > 10 and "dragon_boss" not in _valeurs().sortes("squelettes"), "« tous », et les squelettes sans Cethiel")
 	_verifier(_valeurs().sortes("squelete").size() == _valeurs().sortes("squelettes").size(), "une faute de frappe passe")
 	_verifier(_valeurs().sortes("Gaspard").is_empty(), "les marchands ne sont pas des ennemis")
