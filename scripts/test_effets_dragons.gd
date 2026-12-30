@@ -32,6 +32,8 @@ func _lancer() -> void:
 	_autres_cartes()
 	Catalogue.choisir_reglages("essai")
 	_verifier(EffetsDragons.actif(), "carte d'essai : effets_dragons allumé")
+	# Cethiel seule : à deux, c'est duel_dragons.gd qui choisit quand elle souffle (test_duel_dragons.gd).
+	Catalogue.forcer_systeme("duel_dragons", false)
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	for nom: String in ["EvenementManche", "BulleEnnemis", "Ennemis"]:
 		var noeud := _scene.find_child(nom, true, false)
