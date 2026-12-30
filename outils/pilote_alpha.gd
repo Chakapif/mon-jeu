@@ -266,7 +266,9 @@ func _reveil(ligne: Dictionary) -> void:
 		ligne["bloque"] = "Maëlle absente"
 	else:
 		ligne["notes"].append("Maëlle à %d m" % roundi(_distance(maelle)))
-	if _joueur_commun.quetes.total_rendues() > 0 or _personnage().obtenir_niveau() > 1:
+	if _partie_de_depart != "":
+		ligne["notes"].append("reprise de %s" % _partie_de_depart.get_file())
+	elif _joueur_commun.quetes.total_rendues() > 0 or _personnage().obtenir_niveau() > 1:
 		ligne["bloque"] = "partie pas neuve"
 	ligne["finie"] = _heure(_temps)
 
@@ -688,9 +690,21 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			await physics_frame
 			_temps += 1.0 / 60.0
 		_touche(KEY_W, false)
-		await _attendre(1.0)
+		await _attendre(0.5)
 		_noter("rampe du phare : %.1f m sur %.1f" % [plus_haut, float(phare.hauteur)])
-		return "rampe montée à pied jusqu'à %.0f m" % plus_haut
+		# Les derniers pas : du bout de la rampe vers le milieu de la dalle.
+		var rayon := float(phare.reglages["tour"]["rayon_m"]) + 0.6
+		var milieu := Marker3D.new()
+		_scene.add_child(milieu)
+		milieu.global_position = phare.to_global(Vector3(0.0, float(phare.hauteur), 0.0))
+		await _aller_vers(milieu, 1.0, 8.0, true)
+		milieu.queue_free()
+		var ici := phare.to_local(_joueur.global_position)
+		var du_centre := Vector2(ici.x, ici.z).length()
+		_noter("sur la dalle du phare : %.1f m de haut, %.1f m du centre (il faut moins de %.1f) ; héros en %s" % [ici.y, du_centre, rayon,
+			_arrondi(_joueur.global_position)])
+		return "rampe montée à pied jusqu'à %.0f m, puis %.1f m du centre de la dalle (héros en %.1f, %.1f, %.1f)" % [plus_haut, du_centre,
+			_joueur.global_position.x, _joueur.global_position.y, _joueur.global_position.z]
 	var cale := _noeud_au_script("histoire_acte1b/cale.gd")
 	if cale != null and cale.has_method("navire") and cle.ends_with("/cale"):
 		for i in 120:
