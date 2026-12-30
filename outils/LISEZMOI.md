@@ -9,6 +9,7 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier.
 | `godot-tour` | lance plusieurs Godot chacun son tour, sans saturer la mémoire |
 | `jouer_windows.sh` | depuis WSL, joue avec le Godot de Windows et sa carte graphique |
 | `lire_partie.py` | raconte ce qui est arrivé dans une partie lancée avec `--debug` |
+| [`porte_mcp/`](./porte_mcp/LISEZMOI.md) | branche l'assistant (Claude Code) sur la partie ouverte ; `.mcp.json` le lance tout seul |
 | [`films/`](./films/LISEZMOI.md) | filme le jeu ; `montage.sh` colle plusieurs films, un titre avant chacun |
 | `photo_modeles/photo_modeles.py` | photographie des modèles `.glb` dans la lumière du jeu, avec une silhouette de 1,80 m |
 | [`matieres/`](./matieres/LISEZMOI.md) | mesure et corrige les matières trop sombres d'un modèle |
