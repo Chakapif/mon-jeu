@@ -48,6 +48,8 @@ func _lancer() -> void:
 	await process_frame
 	_tester_le_titre_et_l_objectif(ecran, carte)
 	await _tester_le_repere(ecran, carte)
+	await _tester_une_autre_carte(histoire, ecran, carte)
+	_tester_la_direction(ecran, carte)
 	await _tester_l_etape_et_la_fin(histoire, ecran)
 	await _tester_la_page(ecran, carte)
 	_tester_la_place(ecran, carte)
@@ -177,6 +179,50 @@ func _tester_le_repere(ecran: Node, carte: Node3D) -> void:
 	grande.free()
 	_verifier(_note("[histoire] repère montré : 01_la_route/aller"), "le repère au journal")
 	_verifier(ecran.endroit() == "la route · à 100 m, au sud-est", "l'endroit sous l'objectif : « %s »" % ecran.endroit())
+
+
+# Au grand siège (une visite), l'étape de la carte d'essai ne s'y montre pas : ni objectif ni
+# repère. Une étape « sur_la_carte » : grand_siege, si.
+func _tester_une_autre_carte(histoire: Node, ecran: Node, carte: Node3D) -> void:
+	print("\n-- Une étape d'une autre carte --")
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	var avant := [sauvegarde.carte, sauvegarde.visite.duplicate(true)]
+	sauvegarde.carte = "grand_siege"
+	sauvegarde.visite = {"de": "essai", "vers": "grand_siege"}
+	_notes.clear()
+	ecran._rafraichir_objectif()
+	await process_frame
+	var vue: Control = carte.get_node("Minimap/ZoneMinimap/Cadre/Vue")
+	_verifier(not ecran.etape_ici() and ecran.objectif_ecrit() == "", "au grand siège, l'objectif de la carte d'essai ne s'écrit pas")
+	_verifier(get_nodes_in_group(EcranHistoire.GROUPE_BUT).is_empty()
+		and not vue.reperes().any(func(r: Dictionary) -> bool: return r["genre"] == "but"), "ni son repère, ni sur la minimap")
+	_verifier(_note("[histoire] objectif et repère cachés : l'étape 01_la_route/aller se joue sur"), "au journal, pourquoi")
+	var etape: Dictionary = histoire.deroulement.etape_en_cours()  # la fiche lue : comme la quête 11
+	etape["sur_la_carte"] = "grand_siege"
+	ecran._rafraichir_objectif()
+	_verifier(ecran.etape_ici() and ecran.objectif_ecrit() != "" and get_nodes_in_group(EcranHistoire.GROUPE_BUT).size() == 1,
+		"une étape du grand siège s'y montre, avec son repère")
+	etape.erase("sur_la_carte")
+	sauvegarde.carte = avant[0]
+	sauvegarde.visite = avant[1]
+	ecran._rafraichir_objectif()
+	_verifier(ecran.objectif_ecrit() != "" and get_nodes_in_group(EcranHistoire.GROUPE_BUT).size() == 1, "de retour : tout revient")
+
+
+# La distance et la direction, comptées depuis le héros, suivent ses pas.
+func _tester_la_direction(ecran: Node, carte: Node3D) -> void:
+	print("\n-- La direction et la distance, toujours à jour --")
+	var heros: Node3D = carte.get_node("Heros")
+	var vues: Array[String] = []
+	for place: Vector3 in [Vector3(80, 0, 160), Vector3(180, 0, 60), Vector3(-20, 0, 60), Vector3(80, 0, -40), Vector3(10, 0, 130)]:
+		heros.global_position = place
+		ecran._process(1.0)
+		vues.append(ecran._objectif_ou.text)
+	heros.global_position = Vector3.ZERO
+	ecran._process(1.0)
+	_verifier(vues == ["la route · à 100 m, au nord", "la route · à 100 m, à l'ouest", "la route · à 100 m, à l'est",
+		"la route · à 100 m, au sud", "la route · à 100 m, au nord-est"], "chaque pas du héros la remet à jour %s" % [vues])
+	_verifier(ecran._objectif_ou.text == "la route · à 100 m, au sud-est", "revenu : %s" % ecran._objectif_ou.text)
 
 
 func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:

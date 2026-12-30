@@ -25,6 +25,7 @@
 		},
 		{
 			"id": "nuit",
+			"sur_la_carte": "grand_siege",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/nuit_de_la_gorge.gd",
 			"trace": "\\[siege\\] .*la nuit est tenue",
@@ -151,6 +152,7 @@
 		},
 		{
 			"id": "roland",
+			"sur_la_carte": "grand_siege",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/graver.gd",
 			"trace": "\\[histoire\\] passage : nom de Roland",
