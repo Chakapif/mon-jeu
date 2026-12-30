@@ -1,6 +1,6 @@
 extends Node3D
 ## =============================================================================
-## boule.gd — La boule de foudre, lente et jaune : la parer ou l'esquiver
+## boule.gd — La boule de foudre, lente et dorée : la parer ou l'esquiver
 ## =============================================================================
 ## Elle grossit chez qui la lance, puis suit un joueur en tournant lentement : un
 ## dash de côté et elle passe, car elle le lâche après l'avoir frôlé. Bouclier
@@ -14,6 +14,8 @@ signal finie
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
+const ARCS := preload("res://scripts/boss_final/foudre/boule.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const RAYON_DU_CORPS := 0.4
 const GRAINS := 14
 
@@ -41,13 +43,14 @@ func _ready() -> void:
 	add_child(_corps)
 	var rayon := float(_r["rayon_m"])
 	var jaune := Formes.couleur("jaune")
-	for couche: Array in [[0.55, Color(1.0, 0.97, 0.75)], [1.0, Color(jaune, 0.35)]]:
-		var forme := SphereMesh.new()
-		forme.radius = rayon * float(couche[0])
-		forme.height = forme.radius * 2.0
-		forme.radial_segments = 20
-		forme.rings = 10
-		_corps.add_child(Formes.maille(forme, Formes.lumineuse(couche[1])))
+	var arcs := ShaderMaterial.new()
+	arcs.shader = ARCS
+	arcs.set_shader_parameter("bruit", BRUIT)
+	arcs.set_shader_parameter("teinte", jaune)
+	arcs.set_shader_parameter("rayon", rayon)
+	var carre := QuadMesh.new()
+	carre.size = Vector2.ONE * rayon * 4.0  # sa place à l'écran ; le dessin est dans boule.gdshader
+	_corps.add_child(Formes.maille(carre, arcs))
 	var trainee := CPUParticles3D.new()
 	trainee.mesh = Formes.grain(jaune, 0.4)
 	trainee.color_ramp = Gradient.new()
