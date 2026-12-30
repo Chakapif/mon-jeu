@@ -82,6 +82,7 @@ var _aile := 0.0          # cloué au sol : avant sa prochaine aile en feu
 var _dans_les_flammes := {}  # joueurs en train de les traverser au dash
 var _envol := 0.0         # quand il a repris son vol : les îles d'avant ne comptent pas
 var _rates := {}          # erreurs sans prix : combien de fois
+var _dit_a := -INF        # quand une phrase s'est écrite à l'écran
 
 
 func _ready() -> void:
@@ -280,6 +281,13 @@ func _dire_sans_prix(erreur: String, trace: String) -> void:
 	_noter(trace)
 	_rates[erreur] = _rates.get(erreur, 0) + 1
 	punitions.voix.dire("feu", erreur, _rates[erreur])
+
+
+func _ecrire(quoi: String) -> void:
+	var phrases: Dictionary = fiche["phrases"]
+	if lac.temps - _dit_a >= float(phrases["phrase_entre_s"]):
+		_dit_a = lac.temps
+		a_dire.emit(phrases[quoi])
 
 
 # --- Le déroulement -----------------------------------------------------------
@@ -531,6 +539,7 @@ func _sur_boucle(joueur: Node3D, polygone: PackedVector2Array) -> void:
 				_pieger()
 				return
 			_noter("boucle sous lui, mais il vole trop haut")
+			_ecrire("trop_haut")
 			continue
 		if _bas <= 0.0:
 			continue
