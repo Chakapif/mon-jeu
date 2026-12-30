@@ -36,7 +36,7 @@ func _ready() -> void:
 	lampe.light_energy = 0.0
 	lampe.omni_range = 34.0
 	lampe.omni_attenuation = 0.8
-	lampe.position.y = 5.0
+	lampe.position.y = 6.5
 	get_parent().add_child.call_deferred(lampe)
 
 
@@ -51,7 +51,7 @@ func s_embraser() -> void:
 	create_tween().tween_property(lampe, "light_energy", _force, 0.4)
 	var points := []
 	for i in 40:
-		points.append(get_parent().global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.5, 4.0))
+		points.append(get_parent().global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.5, 5.0))
 	_flamber(points, get_parent().global_position, 3.4)
 
 
