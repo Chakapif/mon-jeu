@@ -5,6 +5,7 @@ extends FournisseurDonneesPersonnage
 ## Remplace le bouchon (données factices) : les panneaux Profil, Sac et
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
@@ -234,8 +235,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			})
 	return emplacements
 
-## Pose un sort de la barre dans une autre case ; les deux s'échangent. Renvoie
-## true si la barre a changé.
+## Pose un sort connu dans une case : voir CarnetSorts.deplacer_dans_barre().
 func deplacer_sort(case: int, id_sort: String) -> bool:
 	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
@@ -259,13 +259,21 @@ func _detail_du_sort(id: String) -> String:
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)
 				* _joueur.personnage.effets.facteur("degats"))])
 		elif capacite.has(champ[0]):
-			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_portes(
-				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats(),
-				_joueur.personnage.caracteristique_de(capacite))])
+			var degats: int = _joueur.degats_du_sort(
+				int(capacite[champ[0]]), capacite, _joueur.personnage.bonus_de_degats())
+			lignes.append("%s : %s" % [champ[1], _en_part_de_l_attaque(degats, int(capacite.get("nombre", 1)))])
 	if Styles.actif():
 		lignes.append_array(_prix_du_sort(capacite))
 	return "\n".join(lignes)
 
+
+# « 300 % de ton attaque, soit 4350 » : un coup, et combien il y en a (un éventail, un
+# tourbillon). Sans les sorts en pourcentage, les dégâts seuls.
+func _en_part_de_l_attaque(degats: int, coups: int) -> String:
+	var attaque: int = _joueur.attaque_automatique()
+	if not ForceDesSorts.actif() or attaque <= 0:
+		return str(degats)
+	return "%d %% de ton attaque, soit %d%s" % [roundi(100.0 * degats / attaque), degats, " × %d" % coups if coups > 1 else ""]
 
 func _prix_du_sort(capacite: Dictionary) -> Array:
 	if capacite.get("ultime", false):

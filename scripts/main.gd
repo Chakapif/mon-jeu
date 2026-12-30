@@ -41,6 +41,7 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
@@ -76,6 +77,8 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	if Catalogue.systeme_actif("arbre_talents"):
+		add_child(CommandesSorts.new($Player/CombatJoueur))
 	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:

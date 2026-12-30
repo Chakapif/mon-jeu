@@ -32,6 +32,7 @@ func _lancer() -> void:
 	await _bouton_tenu()
 	await _les_autres_personnages()
 	await _les_coffres()
+	await _curseur_apres_la_fouille()
 	await _corps_et_arbre()
 	await _corps_proche_ou_non()
 	await _ailleurs("res://scenes/main.tscn", "")
@@ -240,6 +241,33 @@ func _les_coffres() -> void:
 		var ouvert: bool = cible.fenetre.est_ouverte() if cible == perso else cible.butin.is_empty()
 		_verifier(ouvert and not _corps.butin.is_empty(), "%s : il s'ouvre, le corps à côté attend" % cible.name)
 		perso.fenetre.fermer()
+
+
+# Le curseur se relit dans l'image même du clic qui vient de vider le coffre ou le corps.
+func _curseur_apres_la_fouille() -> void:
+	print("-- Le curseur, juste après la fouille --")
+	var curseur: Node = _scene.get_node("Curseur")
+	var coffre: Node3D = get_nodes_in_group("coffres")[0]
+	for cible: Node3D in [coffre, _corps]:
+		await _poser_a(coffre.to_global(Vector3(0.0, 0.1, 1.6)))
+		_tourner_vers(coffre.global_position)
+		# Un seul des deux à la fois : rien d'autre à fouiller sous ce point.
+		coffre.butin = {"id": "piece", "rarete": "commun", "quantite": 7} if cible == coffre else {}
+		_poser_le_corps(coffre.to_global(Vector3(0.0, 0.0, 0.3)))
+		if cible == coffre:
+			_corps.butin = {}
+		await _attendre(0.4)
+		var ou := _camera.unproject_position(cible.global_position + Vector3.UP * 0.4)
+		_verifier(curseur.forme_pour(ou) == "fouille", "%s plein : la main ouverte (%s)" % [cible.name, curseur.forme_pour(ou)])
+		for enfonce in [true, false]:
+			var clic := InputEventMouseButton.new()
+			clic.button_index = MOUSE_BUTTON_RIGHT
+			clic.position = ou
+			clic.pressed = enfonce
+			root.push_input(clic, true)
+		_verifier(cible.butin.is_empty() and _butin.premier_sous(ou) == _butin.Vise.CORPS, "témoin : %s vidé, et ce clic reste à lui" % cible.name)
+		_verifier(_butin.corps_sous(ou) == null and str(curseur.forme_pour(ou)) == "normal", "même image : le curseur redevient normal")
+		await _attendre(0.2)
 
 
 func _corps_et_arbre() -> void:

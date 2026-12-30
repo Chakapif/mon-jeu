@@ -117,6 +117,14 @@ Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans 
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
 
+**Un sort vaut un % de l'attaque automatique** (système `sorts_en_pourcentage`, réservé à
+la carte d'essai). Tout est dans un tableau, `bdd/data/force_des_sorts.json` :
+`"boule_de_feu": {"contact": 409, "distance": 270}`. Deux nombres, car l'arc frappe plus
+fort et moins souvent que l'épée. `Joueur.capacite()` en tire les « degats » du sort ; ceux
+de `capacites.json` ne valent plus que là où le système est éteint. L'attaque se lit à un
+seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
+sort qui blesse n'a pas sa ligne.
+
 ### Les six caractéristiques (système `caracteristiques`)
 
 **Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
@@ -1026,7 +1034,8 @@ tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne 
   (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
 - **Lueur** (facultatif) : une petite lampe devant lui, sans ombre et éteinte au loin. La lanterne de
   Maëlle éclaire ainsi son visage.
-- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
+- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles (40 000 pour
+  Gaspard, voulu comme sur l'image choisie), 1,85 à 2,45 m, pieds
   au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
 - **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
 - Au journal, au chargement : `[habitant] Roland, maître d'armes sous son nouveau modèle, roland.glb`.

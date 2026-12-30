@@ -714,6 +714,15 @@ func rendre_les_sorts() -> void:
 		_signaler_recharge(id)
 
 
+## Tous, coup ultime et protection compris (commande d'essai). Renvoie ceux qui attendaient.
+func rendre_tous_les_sorts() -> Array:
+	var rendus := _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0)
+	for id: String in rendus:
+		_recharges[id] = 0.0
+		_signaler_recharge(id)
+	return rendus
+
+
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
 ## autant de temps.
 func etirer_les_recharges(fois: float) -> void:
@@ -1037,8 +1046,8 @@ func _degats(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	if pouvoirs != null:
 		return roundi(pouvoirs.degats(int(_en_cours[champ]), _en_cours) * heros.effets.facteur("degats"))
-	return CombatsDynamiques.part(heros.degats_portes(int(_en_cours[champ]), bonus_degats,
-		heros.caracteristique_de(_en_cours)), _en_cours.get("part_du_coup", 1.0))
+	return CombatsDynamiques.part(get_node("/root/Joueur").degats_du_sort(int(_en_cours[champ]), _en_cours, bonus_degats),
+		_en_cours.get("part_du_coup", 1.0))
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète

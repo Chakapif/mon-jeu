@@ -1,0 +1,112 @@
+extends SceneTree
+## =============================================================================
+## test_sorts_en_pourcentage.gd — Un sort vaut un % de l'attaque automatique
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_sorts_en_pourcentage.gd
+## Carte d'essai : chaque sort qui blesse a son pourcentage, il rend la force d'avant au
+## point près, doubler l'attaque les double tous, et l'info-bulle dit ce que le coup fait.
+## Carte de jeu et Jeanzantest : rien ne change.
+
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
+const Regle := preload("res://scripts/regle_degats.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Fournisseur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+
+var _echecs := 0
+var _joueur: Node
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	_joueur = root.get_node("Joueur")
+	for carte: String in ["", "essai+jeanzantest"]:
+		_ailleurs(carte)
+	Catalogue.choisir_reglages("essai")
+	_joueur.reinitialiser()
+	for arme: String in ["epee", "baton", "arc", "arbalete"]:
+		_comme_avant(arme)
+		_doubler(arme)
+	_info_bulle()
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tenir(arme: String, niveau: int, qualite := "commun") -> void:
+	var p: Personnage = _joueur.personnage
+	p.perdre_les_niveaux()
+	p.gagner_niveaux(niveau - 1)
+	p.equipement.equiper_objet("arme", Butin.cle(arme, qualite, niveau))
+
+
+# Ceux que cette arme peut lancer, tels que la barre les range.
+func _sorts() -> Array:
+	return Regle.attaques().filter(func(c: Dictionary) -> bool:
+		return not c.get("automatique", false) and not c.has("remplace") \
+			and c.get("demande_arme", "") in ["", "distance" if _joueur.tire() else "contact"]) \
+		.map(func(c: Dictionary) -> String: return c["id"])
+
+
+func _force(id: String) -> int:
+	var c: Dictionary = _joueur.capacite(id)
+	return _joueur.degats_du_sort(int(c["degats"]), c, _joueur.personnage.bonus_de_degats())
+
+
+func _ailleurs(carte: String) -> void:
+	print("\n-- %s : rien ne change --" % ("Carte de jeu" if carte == "" else "Jeanzantest"))
+	Catalogue.choisir_reglages(carte)
+	_joueur.reinitialiser()
+	_verifier(not ForceDesSorts.actif(), "le système est éteint")
+	var arme: String = _joueur.personnage.equipement.obtenir("arme")
+	var changes := Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool:
+		return _joueur.capacite(c["id"]) != Catalogue.capacite_selon_arme(c["id"], arme))
+	_verifier(changes.is_empty(), "%d sorts, tous comme dans les données %s" % [Catalogue.lister_capacites().size(), changes])
+
+
+func _comme_avant(arme: String) -> void:
+	print("\n-- %s : la même force qu'avant --" % arme)
+	_tenir(arme, 60, "legendaire")
+	for id: String in _sorts():
+		var fiche := Catalogue.capacite_selon_arme(id, _joueur.personnage.equipement.obtenir("arme"))
+		var c: Dictionary = _joueur.capacite(id)
+		var part := ForceDesSorts.pour_cent(fiche["id"], _joueur.tire())
+		_verifier(part > 0.0 and c["degats"] == fiche["degats"] and c.get("degats_explosion") == fiche.get("degats_explosion"),
+			"%s : %d %% de l'attaque, base %d (avant : %d)" % [fiche["nom"], part, c["degats"], fiche["degats"]])
+
+
+# Un héros de niveau 11 et son arme à niveau frappent deux fois plus fort qu'au niveau 1.
+func _doubler(arme: String) -> void:
+	_tenir(arme, 1)
+	var attaque: int = _joueur.attaque_automatique()
+	var avant := {}
+	for id: String in _sorts():
+		avant[id] = _force(id)
+	_tenir(arme, 11)
+	_verifier(absi(_joueur.attaque_automatique() - 2 * attaque) <= 1, "%s : l'attaque double (%d, %d)" % [arme, attaque, _joueur.attaque_automatique()])
+	var faux := avant.keys().filter(func(id: String) -> bool: return absi(_force(id) - 2 * avant[id]) > 1)
+	_verifier(not avant.is_empty() and faux.is_empty(), "%s : ses %d sorts doublent aussi %s" % [arme, avant.size(), faux])
+	# L'outil d'essai : l'attaque fixée à une valeur, chaque sort en garde sa part.
+	_joueur.attaque_fixee = 1000
+	faux = avant.keys().filter(func(id: String) -> bool:
+		return _force(id) != roundi(1000.0 * int(_joueur.capacite(id)["degats"]) / _joueur.base_automatique()))
+	_verifier(_joueur.attaque_automatique() == 1000 and faux.is_empty(), "%s : attaque fixée à 1000, ses sorts suivent %s" % [arme, faux])
+	_joueur.attaque_fixee = 0
+
+
+func _info_bulle() -> void:
+	print("\n-- L'info-bulle --")
+	_tenir("arc", 60, "legendaire")
+	var donnees := Fournisseur.new(_joueur)
+	for id: String in ["coup_puissant", "boule_de_feu", "tir_en_eventail"]:
+		var texte: String = donnees._detail_du_sort(id)
+		var voulu := "%d %% de ton attaque, soit %d" % [roundi(100.0 * _force(id) / _joueur.attaque_automatique()), _force(id)]
+		_verifier(voulu in texte, "%s : « %s »" % [id, texte.replace("\n", " / ")])
+	_verifier("× 3" in donnees._detail_du_sort("tir_en_eventail"), "l'éventail dit ses trois flèches")

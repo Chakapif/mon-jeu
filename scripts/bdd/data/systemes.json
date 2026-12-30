@@ -70,6 +70,7 @@
 	"regle_degats": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,
+	"sorts_en_pourcentage": false,
 	"recompenses_des_vagues": false,
 	"ciel_spatial": false,
 	"etoiles_rondes": false,
@@ -128,6 +129,7 @@
 	"effets_prepares": false,
 	"murs_cassables": false,
 	"objets_realistes": false,
+	"gestes_realistes": false,
 	"reglages_image": false,
 	"themes_interface": false,
 	"chateau_cassable": false,
@@ -143,5 +145,6 @@
 	"signes_realistes": false,
 	"maison_realiste": false,
 	"canon_realiste": false,
-	"lit_de_repos": false
+	"lit_de_repos": false,
+	"petites_barres": false
 }

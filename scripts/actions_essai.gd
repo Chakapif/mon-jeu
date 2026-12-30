@@ -9,9 +9,11 @@ extends RefCounted
 ## (data/systemes.json), éteint sur la carte de jeu : elles y refusent tout.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Montrer := preload("res://scripts/montrer.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -55,6 +57,17 @@ static func declarer(arbre: SceneTree) -> void:
 		"mana": entier.call("-1 : inchangée", -1, 1000000, -1),
 		"pieces": entier.call("toute la bourse, en cuivre (10000 = 1 pièce d'or) ; -1 : inchangée", -1, 1000000000, -1),
 		"reputation": entier.call("palier ; -1 : inchangé", -1, 1000, -1)})
+	_ajouter(arbre, "sort_ranger", "met un sort déjà appris dans une case de la barre, comme « /barre 6 boule de feu »",
+		func(a: SceneTree, recus: Dictionary) -> Dictionary: return RangementSorts.ranger(_joueur(a), recus["case"], recus["sort"]), {
+		"case": entier.call("le numéro de la case, à partir de 1", 1, 9),
+		"sort": texte.call("le nom du sort, ou son identifiant dans capacites.json")})
+	_ajouter(arbre, "talents_lire", "les points de talent libres, et chaque talent : rang, effet, sort appris, et pourquoi il ne peut pas recevoir de point",
+		func(a: SceneTree, _recus: Dictionary) -> Dictionary: return RangementSorts.lire_les_talents(_joueur(a)), {}, LECTURE)
+	_ajouter(arbre, "talent_mettre", "dépense UN point de talent du joueur dans ce talent. Seulement si le joueur a nommé lui-même "
+		+ "ce talent, ou dit clairement qu'il veut qu'on dépense ses points : sinon, ne pas l'appeler, le lui demander. "
+		+ "« /barre annuler » rend le point",
+		func(a: SceneTree, recus: Dictionary) -> Dictionary: return RangementSorts.mettre_un_point(_joueur(a), recus["talent"]), {
+		"talent": texte.call("le nom du talent, ou son identifiant dans talents.json")})
 	_ajouter(arbre, "teleporter", "pose le héros sur le sol, à un lieu connu ou à un point", _teleporter, {
 		"lieu": texte.call("identifiant dans lieux.json ; vide : x et z", ""),
 		"x": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0),
@@ -96,9 +109,20 @@ static func declarer(arbre: SceneTree) -> void:
 		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.cocher(recus["id"], recus["coche"])), {
 		"id": texte.call("telle que « essais_lire » le donne"),
 		"coche": _regle("booleen", "oui ou non", {}, true)}, HORS_PARTIE)
+	_ajouter(arbre, "montrer", "pose devant toi un modèle du jeu, pour le regarder (rien : l'enlève ; seule : la liste)", _montrer_un_modele, {
+		"modele": texte.call("un nom de la liste, par exemple cethiel ; rien : enlève tout ; vide : la liste", ""),
+		"avec": texte.call("un deuxième, à côté", ""), "avec2": texte.call("un troisième", ""), "avec3": texte.call("un quatrième", ""),
+		"geste": texte.call("repos, marche, vol, souffle, attaque, mort : ce qu'il sait faire", "")}, HORS_PARTIE)
 	_ajouter(arbre, "essai_retirer", "enlève une ligne de la liste « à tester »",
 		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.retirer(recus["id"])), {
 		"id": texte.call("telle que « essais_lire » le donne")}, HORS_PARTIE)
+
+
+static func _montrer_un_modele(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var noms := ["modele", "avec", "avec2", "avec3"].map(func(cle: String) -> String: return recus[cle]).filter(
+		func(nom: String) -> bool: return nom.strip_edges() != "")
+	var fait := Montrer.commande(_corps(arbre), noms, recus["geste"].to_lower())
+	return Commandes.reponse(fait["ok"], fait["texte"])
 
 
 static func _regle(type: String, description: String, bornes := {}, defaut = null) -> Dictionary:

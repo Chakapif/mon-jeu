@@ -196,6 +196,11 @@ func _voyage() -> void:
 	_verifier(_passage().nom == "arene_vide", "il marche dans le portail : arrivé dans « %s » en %.1f s" % [_passage().nom, temps])
 	if not _passage().ailleurs():
 		return
+	var sauvegarde := root.get_node("Sauvegarde")
+	sauvegarde._corps = _heros
+	var reprise: Vector3 = sauvegarde._ou_reprendre()
+	_verifier(reprise.distance_to(_lieu.global_position) < 12.0 and _heros.global_position.distance_to(_lieu.global_position) > 1000.0,
+		"jeu fermé là-bas : la partie reprendra près du portail, sur la carte")
 	var monde: Node3D = _passage().monde
 	_verifier(_heros.is_on_floor() and absf(monde.to_local(_heros.global_position).y) < 0.4, "debout sur les dalles de l'arène")
 	_verifier(not _lieu.is_visible_in_tree(), "la carte de départ ne se dessine plus")
@@ -215,6 +220,8 @@ func _voyage() -> void:
 	await _attendre(1.0)
 	_verifier(not _passage().ailleurs() and _heros.global_position.distance_to(_lieu.global_position) < 12.0,
 		"le passage du retour le rend à la carte, près du portail (%.1f s)" % retour)
+	_verifier(sauvegarde._ou_reprendre().distance_to(_heros.global_position) < 0.01, "revenu : c'est de nouveau sa vraie place")
+	sauvegarde._corps = null
 	_verifier(_lieu.etape in ["ferme", "absent"] and not _lieu.engage, "le portail se referme derrière lui")
 	_verifier(int(_lieu.memoire.get("voyages", 0)) == 1, "le voyage est compté : le prochain mène au monde suivant")
 

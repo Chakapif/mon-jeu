@@ -219,19 +219,28 @@ func _tester_une_teleportation() -> void:
 
 # De combien la bande du milieu passe devant le buste, en mètres. Négatif : elle est derrière.
 # Compté le long du buste, quelle que soit sa pose (debout, à plat ventre en vol, tombé).
+# Chaque point se compare à l'os le plus proche : quand la poitrine se penche, son « devant »
+# à elle ferait passer pour traversé un bas de cape qui pend derrière les jambes.
 func _devant_le_buste() -> float:
 	await _corps.skeleton_updated
-	var rang := _corps.find_bone("chest")
-	var haut := _corps.get_bone_global_pose(rang)
-	var face := (haut.basis * _corps.get_bone_global_rest(rang).basis.inverse() * Vector3.BACK).normalized()
+	var haut := _corps.get_bone_global_pose(_corps.find_bone("chest")).origin
 	var bas := _corps.get_bone_global_pose(_corps.find_bone("hips")).origin
 	var pire := -INF
 	for i in range(2, 7):
 		var os := _corps.get_bone_global_pose(_corps.find_bone("cape_3_%d" % i)).origin
 		if not os.is_finite():
 			return INF
-		pire = maxf(pire, (os - Geometry3D.get_closest_point_to_segment(os, bas, haut.origin)).dot(face))
+		var pres := Geometry3D.get_closest_point_to_segment(os, bas, haut)
+		var face := _devant_de("chest" if pres.distance_to(haut) < pres.distance_to(bas) else "hips")
+		pire = maxf(pire, (os - pres).dot(face))
 	return pire
+
+
+# Le côté du ventre d'un os, dans le repère du corps.
+func _devant_de(nom: String) -> Vector3:
+	var rang := _corps.find_bone(nom)
+	return (_corps.get_bone_global_pose(rang).basis * _corps.get_bone_global_rest(rang).basis.inverse()
+		* Vector3.BACK).normalized()
 
 
 func _tester_le_vol() -> void:

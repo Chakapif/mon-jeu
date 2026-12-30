@@ -82,6 +82,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Gestes du boss final | jouable |
 | Gestes lointains moins souvent | jouable |
+| De vrais gestes pour le héros | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Habitants réalistes | jouable |
@@ -109,6 +110,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
+| Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
@@ -121,6 +123,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ombres du soleil plus légères | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
+| Petites barres de vie des deux dragons | jouable |
 | Le Phénix : l'aigle brûlé | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
@@ -144,6 +147,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le sorcier des portails est le roi déchu | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
+| Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Squelettes et draugrs réalistes | jouable |
@@ -1408,6 +1412,21 @@ Pour gagner des images par seconde : loin de la caméra, un personnage qui atten
 - **Comment l'essayer** : Regarder un groupe de squelettes à plus de 30 m, puis s'en approcher. Tourner la caméra d'un coup : personne ne doit être figé. F1 l'éteint et le rallume.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_lointains" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
+## De vrais gestes pour le héros
+
+**État** : jouable (suivi : [#568](https://github.com/Chakapif/mon-jeu/issues/568))
+
+Le héros court, attend, esquive, se protège et frappe comme une vraie personne : les coups partent des hanches, les pieds ne glissent plus. Trois coups d'épée différents se suivent. Vitesses, durées, portées et instants des coups ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir, reculer, esquiver, lever le bouclier, puis choisir un ennemi au clic droit et laisser l'épée frapper trois fois. Pour comparer avec les anciens gestes : F1, décocher « Gestes réalistes ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Suite des coups d'épée | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | `scripts/bdd/data/animations.json` |
+| Pose de la parade | { "parade": "Parade_Haute" } | { "parade": "Parade_Haute" } | `scripts/bdd/data/animations.json` |
+
 ## Gobelin voleur
 
 **État** : jouable (suivi : [#453](https://github.com/Chakapif/mon-jeu/issues/453))
@@ -1457,9 +1476,9 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-Maëlle, Isaure et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, lance, bouclier et deux épées pour Isaure, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas. Les autres habitants suivront.
+Maëlle, Gaspard, Isaure, Thibault et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, capuche, bâton où sèchent des herbes et fioles pour Gaspard, lance, bouclier et deux épées pour Isaure, tablier de forge, fourrure et marteau pour Thibault, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas.
 
-- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Isaure et Roland.
+- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Gaspard, Isaure, Thibault et Roland.
 - **Comment l'essayer** : Parler à chacun, de près puis de loin. F1, décocher « Habitants réalistes » pour comparer avec les anciens.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "habitants_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "habitants_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
@@ -1868,6 +1887,22 @@ Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est ét
 | Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
 | Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
 
+## Regarder un modèle du jeu, avec /montrer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés vers toi : Cethiel, Vorndrak, le Sorcier, l'infernal, l'éléphant, des squelettes, les habitants. Ce sont seulement des corps à regarder : ils ne bougent pas de leur place, n'attaquent pas, et on passe au travers. Deux dragons gardent 15 m entre eux.
+
+- **Où** : Partout sur la carte d'essai, mieux en plaine : Vorndrak fait 28 m d'une aile à l'autre.
+- **Comment l'essayer** : Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, éteint avec « actions_essai ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce qu'on peut montrer | voir le fichier | voir le fichier | `scripts/bdd/data/montrer.json` |
+| Vide entre deux modèles (m) | 1.5 | 1.5 | `scripts/bdd/data/montrer.json` |
+| Recul devant le plus gros (m) | 4 | 4 | `scripts/bdd/data/montrer.json` |
+
 ## Mort du héros
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -2064,6 +2099,22 @@ Pour gagner des images par seconde : les flammes des torches et des brasiers et 
 - **Où** : Partout sur la carte d'essai ; le plus net : la cour du château.
 - **Comment l'essayer** : Tourner la caméra d'un coup vers une torche : sa flamme doit être là tout de suite. F1 l'éteint et le rallume.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "particules_hors_de_vue" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Petites barres de vie des deux dragons
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à droite du cadre de la cible, au lieu de deux grandes au milieu de l'écran. Le bord s'éclaire en or pour celui que tu vises ; un clic sur une barre le prend pour cible.
+
+- **Où** : Contre Cethiel et Vorndrak.
+- **Comment l'essayer** : /vague 10, aller au lac, puis cliquer une petite barre puis l'autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « petites_barres » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Écart avec le cadre de la cible (px) | 8 | 8 | `scripts/bdd/data/petites_barres.json` |
+| Largeur (px) | 190 | 190 | `scripts/bdd/data/petites_barres.json` |
+| Hauteur (px) | 24 | 24 | `scripts/bdd/data/petites_barres.json` |
 
 ## Le Phénix : l'aigle brûlé
 
@@ -2499,6 +2550,16 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 | Couleur de la roche des montagnes | [0.44, 0.45, 0.47, 0.12] | [0.44, 0.45, 0.47, 0.12] | `scripts/bdd/data/sol_lande.json` |
 | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
+
+## Force des sorts en % de l'attaque
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.
+- **Pour le mettre dans le jeu** : Demande la règle des dégâts et le coup automatique. Mettre "sorts_en_pourcentage": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les pourcentages sont dans scripts/bdd/data/force_des_sorts.json.
 
 ## Sorts de l'arbre : bouger et survivre
 

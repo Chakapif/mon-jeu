@@ -63,6 +63,7 @@
 	"regle_degats": true,
 	"vie_en_secondes": true,
 	"equipement_de_reference": true,
+	"sorts_en_pourcentage": true,
 	"recompenses_des_vagues": true,
 	"ciel_spatial": true,
 	"etoiles_rondes": true,
@@ -120,6 +121,7 @@
 	"murs_cassables": true,
 	"chateau_cassable": true,
 	"objets_realistes": true,
+	"gestes_realistes": true,
 	"themes_interface": true,
 	"planeur": true,
 	"chute_au_sol": true,
@@ -129,5 +131,6 @@
 	"maison_realiste": true,
 	"canon_realiste": true,
 	"maison_attaquee": true,
-	"lit_de_repos": true
+	"lit_de_repos": true,
+	"petites_barres": true
 }

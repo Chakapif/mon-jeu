@@ -10,6 +10,7 @@
 	"portails_de_pierre": ["essai"],
 	"chateau_nord": ["essai"],
 	"equipement_de_reference": ["essai"],
+	"sorts_en_pourcentage": ["essai"],
 	"_fiches": "« pnjs.x » : ce que la carte citée change à la fiche x (essai/pnjs.json) reste chez elle. Une carte qui reprend ses réglages garde la fiche commune, et peut toujours la changer dans son propre dossier.",
 	"pnjs.infernal": ["essai"],
 	"pnjs.squelette_chevalier": ["essai"],
@@ -77,6 +78,7 @@
 	"chateau_cassable": ["essai"],
 	"maison_attaquee": ["essai"],
 	"objets_realistes": ["essai"],
+	"gestes_realistes": ["essai"],
 	"coffres_des_tours": ["essai"],
 	"squelettes_realistes": ["essai"],
 	"tours_du_nord": ["essai"],
@@ -93,5 +95,6 @@
 	"chute_au_sol": ["essai"],
 	"maison_realiste": ["essai"],
 	"canon_realiste": ["essai"],
-	"lit_de_repos": ["essai"]
+	"lit_de_repos": ["essai"],
+	"petites_barres": ["essai"]
 }

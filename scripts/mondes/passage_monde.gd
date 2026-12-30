@@ -73,6 +73,12 @@ func ailleurs() -> bool:
 	return nom != ""
 
 
+## D'où il est parti, tant qu'il est ailleurs : c'est là que la partie reprendra
+## (sauvegarde.gd). Ce monde-ci n'existe plus une fois la carte rouverte.
+func place_de_depart() -> Vector3:
+	return _sortie.origin
+
+
 ## Vrai si le voyage commence ; il se finit derrière un écran noir.
 func partir(heros: CharacterBody3D, vers: String) -> bool:
 	var fiche: Dictionary = mondes().get(vers, {})
