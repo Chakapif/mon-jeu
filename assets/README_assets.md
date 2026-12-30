@@ -210,6 +210,8 @@ KayKit dedans, yeux à part (« Eyes »). Auteurs à citer : `CREDITS.md`.
 `creatures/chevaliers` : le chevalier maudit des vagues (corps, marteau et gestes de KayKit dans un seul fichier)
 et la statue du cavalier en armure. Rangés par `outils/chevaliers/assembler.py` : une seule matière, une version simple au loin. Auteurs à citer : `CREDITS.md`.
 
+`nature` : rochers, pierres dressées et troncs de Poly Haven (CC0), allégés. Matière : `scripts/nature_roche.gdshader`.
+
 ### À télécharger à la main (itch.io, navigateur)
 
 « Download Now », puis « No thanks, just take me to the downloads », prendre le fichier
