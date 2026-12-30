@@ -98,7 +98,7 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : phare allumé",
 			"exemple": "[histoire] passage : phare allumé",
-			"journal": "Allume le feu.",
+			"journal": "Le foyer est au milieu. Allume le feu.",
 			"memoire": {
 				"fait:phare_allume": true
 			},
