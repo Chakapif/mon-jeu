@@ -81,7 +81,7 @@ func _ouvrir(graine: int) -> void:
 	_banc.avec_image = false
 	_banc.nuit_prete.connect(func(nuit: Node3D) -> void:
 		nuit.reglages["graine"] = graine
-		nuit.feux_pour_essayer = {"feux": 7, "duree_s": -1.0})  # tous les feux d'alarme : la nuit finit par la charge
+		nuit.feux_pour_essayer = {"feux": 7})  # tous les feux d'alarme : la nuit finit par la charge
 	root.add_child(_banc)
 	_nuit = _banc.nuit
 	_heros = _banc.heros
@@ -249,7 +249,7 @@ func _tester_la_charge() -> void:
 		and Charge.quelle_charge(1, regles) == "partielle" and Charge.quelle_charge(0, regles) == "aucune", "sept feux, de un à six, ou aucun : trois charges")
 	_lire_les_feux()
 	for feux: int in [7, 4, 0]:
-		_nuit.feux_pour_essayer = {"feux": feux, "duree_s": -1.0}
+		_nuit.feux_pour_essayer = {"feux": feux}
 		_nuit.recommencer()
 		_fin.clear()
 		_poser(Vector3(-20, 7.05, 60))
@@ -273,7 +273,7 @@ func _tester_la_charge() -> void:
 			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
 		else:
 			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
-	_nuit.feux_pour_essayer = {"feux": 7, "duree_s": -1.0}  # la suite de la nuit se joue avec la grande charge
+	_nuit.feux_pour_essayer = {"feux": 7}  # la suite de la nuit se joue avec la grande charge
 	_nuit.recommencer()
 
 
