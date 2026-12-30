@@ -112,9 +112,10 @@
 					"dire": "Ses morts le gardent : abats-les"},
 				{"nom": "la colère", "jusqu_a": 0.0, "au_moins_s": 40, "cadence": 0.7, "vitesse": 1.25, "dire": "La colère du seigneur draugr"}
 			]
-		}
+		},
+		"_seigneur": "avant_l_aube_s : il entre tant de secondes avant l'aube (110 avant le 30/12, il tombait en 24 s). phases (seigneur.gd) : chacune finit à « jusqu_a » de sa vie, jamais avant « au_moins_s » ; gardes : ceux qui se lèvent autour de lui, et tant qu'ils sont debout (au plus garde_au_plus_s), aucun coup ne le touche ; cadence, vitesse : multiplient les siennes. Choix provisoire : trois phases, au moins 130 s en tout, deux à trois minutes pour un héros qui frappe fort."
 	},
-	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu ; avant_l_aube_s : il entre tant de secondes avant l'aube (110 avant le 30/12, il tombait en 24 s). phases (seigneur.gd) : chacune finit à « jusqu_a » de sa vie, jamais avant « au_moins_s » ; gardes : ceux qui se lèvent autour de lui, et tant qu'ils sont debout (au plus garde_au_plus_s), aucun coup ne le touche ; cadence, vitesse : multiplient les siennes. Choix provisoire : trois phases, au moins 130 s en tout, deux à trois minutes pour un héros qui frappe fort. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
+	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"moments": {
 		"attente": {"acte": 0, "heure": 0, "voir": "la nuit commence", "ou": [0, 0.2, 24]},
 		"echelles": {"acte": 0, "heure": 84, "voir": "échelle posée", "ou": [2.0, 9.1, 0.6]},
