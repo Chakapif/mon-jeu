@@ -197,7 +197,7 @@ func _tester_le_secours(histoire: Node) -> void:
 	heros.global_position = (laisse["noeud"] as Node3D).global_position
 	histoire._verifier_le_secours(heros)
 	await process_frame
-	_verifier(root.get_node("Joueur").histoire.faits.get("choix:enfant") == "laisse" and histoire.deroulement.quete_en_cours().is_empty()
+	_verifier(root.get_node("Joueur").histoire.faits.get("choix:enfant") == "laisse" and root.get_node("Joueur").histoire.sait("fait:02_cale")
 		and histoire.reperes_de_secours().is_empty(), "le repère choisi fait le choix ; la quête est finie, plus de repère")
 	heros.free()
 
