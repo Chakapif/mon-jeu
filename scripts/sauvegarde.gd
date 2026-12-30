@@ -164,6 +164,9 @@ var rechargement := false
 var quitter_tue := false
 ## Vrai si la partie relue portait la marque : la mort est payée, il reste à le dire.
 var mort_en_quittant := false
+## Vrai dès que le joueur ferme la carte ou le jeu lui-même. Sans cela, un arrêt brutal (panne,
+## coupure, plantage) pendant le combat final ne coûte rien : ce n'est pas lui qui a fui.
+var _part_expres := false
 
 var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
@@ -322,11 +325,14 @@ func recommencer() -> void:
 
 
 ## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
-## sans rien faire, si elle n'a pas pu être écrite.
+## sans rien faire, si elle n'a pas pu être écrite, ou en plein combat
+## final : la carte rechargée en ferait sortir sans rien perdre.
 func recharger_carte() -> bool:
+	if quitter_tue:
+		get_node("/root/Debug").noter("boss final", "carte pas rechargée : le combat est réel")
+		return false
 	bientot_fermee.emit()
 	var relue := false
-	quitter_tue = false  # ce n'est pas le joueur qui fuit le combat
 	if actif:
 		relue = _sauvegarder_partie()
 		if not relue:
@@ -391,6 +397,7 @@ func fermer_carte() -> void:
 func demarrer() -> void:
 	actif = true
 	quitter_tue = false
+	_part_expres = false
 	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
@@ -400,9 +407,11 @@ func demarrer() -> void:
 	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
 	if resultat["reussite"]:
 		# Mort enregistrée : retour au départ.
-		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
+		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] or resultat["coupure"] else resultat["position"]
 		if resultat["quitter_tue"]:
 			_payer_la_mort(joueur, resultat["position"])
+		elif resultat["coupure"]:
+			get_node("/root/Debug").noter("boss final", "le jeu s'est arrêté net pendant le combat : rien n'est perdu, retour au départ")
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
@@ -603,6 +612,7 @@ func _notification(quoi: int) -> void:
 ## _quitter_partie() il est trop tard : les enfants du joueur, dont RetourAuSpawn,
 ## sont déjà sortis de l'arbre.
 func conclure() -> void:
+	_part_expres = true
 	bientot_fermee.emit()
 	if is_instance_valid(_corps) and _corps.is_inside_tree():
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
@@ -639,6 +649,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 	}
 	if quitter_tue:
 		partie["quitter_tue"] = true
+		if _part_expres:
+			partie["quitte_expres"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
@@ -663,6 +675,11 @@ func _compte_a_ecrire() -> Dictionary:
 		if tout["talents"].is_empty():
 			tout.erase("talents")
 	return tout
+
+
+## Vrai si cette partie, marquée « quitter_tue », a été fermée par le joueur.
+static func quitte_expres(partie: Dictionary) -> bool:
+	return partie.get("quitte_expres") is bool and partie["quitte_expres"]
 
 
 # Renvoie false s'il est abîmé (ce qui reste lisible est gardé).
@@ -735,6 +752,7 @@ func _ecrire(donnees: Dictionary) -> bool:
 ##     Vector3.INF si elle est abîmée)
 ##   - "mort"     : la partie avait été enregistrée à 0 PV
 ##   - "quitter_tue" : elle a été quittée en plein combat final
+##   - "coupure"  : le jeu s'y est arrêté net ; rien n'est perdu, on repart du point de départ
 ## Un fichier refusé est mis de côté. Ne plante JAMAIS, quel que soit son état.
 func charger(joueur: Joueur) -> Dictionary:
 	var resultat := {
@@ -744,6 +762,7 @@ func charger(joueur: Joueur) -> Dictionary:
 		"position": Vector3.ZERO,
 		"mort": false,
 		"quitter_tue": false,
+		"coupure": false,
 	}
 
 	_original_a_copier = false
@@ -821,7 +840,9 @@ func charger(joueur: Joueur) -> Dictionary:
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 
-	resultat["quitter_tue"] = partie.get("quitter_tue") is bool and partie["quitter_tue"]
+	var en_combat: bool = partie.get("quitter_tue") is bool and partie["quitter_tue"]
+	resultat["quitter_tue"] = en_combat and quitte_expres(partie)
+	resultat["coupure"] = en_combat and not resultat["quitter_tue"]
 	resultat["reussite"] = true
 	return resultat
 

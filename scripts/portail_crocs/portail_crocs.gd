@@ -30,6 +30,15 @@ var _mottes: Array[CPUParticles3D] = []
 var _gravats: Array[MultiMeshInstance3D] = []  # la terre soulevée au pied de chaque croc
 var _sols: Array[float] = []                   # la hauteur du sol à ce pied
 var _bouche: ShaderMaterial
+## 1 : il brille ; vers 0, il s'éteint. Ses fentes, son passage et sa lumière baissent ensemble.
+var vigueur := 1.0:
+	set(valeur):
+		valeur = clampf(valeur, 0.0, 1.0)
+		if absf(valeur - vigueur) < 0.01 and valeur != 1.0:
+			return
+		vigueur = valeur
+		if _bouche != null:
+			_eclairer()
 var _souffle: Array[CPUParticles3D] = []
 var _animation: Tween
 var _avance := 0.0
@@ -127,8 +136,19 @@ func _montrer(avance: float) -> void:
 	_bouche.set_shader_parameter("ouverture", ouverture)
 	for grains in _souffle:
 		grains.emitting = ouverture > 0.5
-	_lumiere.light_energy = float(reglages()["matieres"][genre]["lumiere"]) * avance
 	_avance = avance
+	_lumiere.light_energy = float(reglages()["matieres"][genre]["lumiere"]) * avance * vigueur
+
+
+func _eclairer() -> void:
+	var matiere: Dictionary = reglages()["matieres"][genre]
+	for nom: String in ["fente", "coeur", "autour"]:
+		var teinte := Color(str(matiere[nom])) * vigueur
+		_bouche.set_shader_parameter(nom, teinte)
+		if nom != "autour":
+			for pierre in _pierres:
+				pierre.set_shader_parameter(nom, teinte)
+	_lumiere.light_energy = float(matiere["lumiere"]) * _avance * vigueur
 
 
 ## De 0, sous terre, à 1 : où en est ce croc.
