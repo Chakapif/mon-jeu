@@ -1,7 +1,8 @@
 // Le corps du Tisseombre pendant la forme : posé par-dessus ses matières
-// (material_overlay), il les mange par lambeaux, surtout par les bords.
+// (material_overlay), il les mange par lambeaux, des mains et des pieds vers le cœur.
+// Éclairé comme le reste : sans lumière, ce serait un aplat de peinture.
 shader_type spatial;
-render_mode unshaded, depth_draw_never, shadows_disabled;
+render_mode depth_draw_never, shadows_disabled;
 
 uniform vec3 coeur : source_color = vec3(0.11, 0.04, 0.09);
 uniform vec3 bord : source_color = vec3(0.86, 0.71, 0.80);
@@ -29,11 +30,16 @@ void vertex() {
 }
 
 void fragment() {
-	float grain = bruit(ici * vec3(9.0, 5.0, 9.0) - vec3(0.0, TIME * 1.3, 0.0));
-	float contour = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	float mange = clamp(force * 1.15 - grain + contour * 0.35 * force, 0.0, 1.0);
-	float plein = smoothstep(0.02, 0.22, mange);
-	float lisere = plein * (1.0 - smoothstep(0.1, 0.3, mange));
-	ALBEDO = mix(coeur, bord, lisere * 0.55);
-	ALPHA = plein * 0.92;
+	vec3 ou = ici * vec3(7.0, 4.0, 7.0) - vec3(0.0, TIME * 0.9, 0.0);
+	float grain = bruit(ou) * 0.6 + bruit(ou * 2.7) * 0.28 + bruit(ou * 6.1) * 0.12;
+	// Les bouts d'abord : loin de l'axe du corps, ou près du sol.
+	float bout = clamp(smoothstep(0.16, 0.5, length(ici.xz)) + smoothstep(0.7, 0.05, ici.y), 0.0, 1.0);
+	float contour = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float mange = force * (0.55 + 0.75 * bout) + contour * 0.25 * force - grain * 0.85;
+	float plein = smoothstep(0.0, 0.3, mange);
+	float lisere = smoothstep(0.0, 0.05, mange) * (1.0 - smoothstep(0.05, 0.14, mange));
+	ALBEDO = mix(coeur * 0.35, bord * 0.5, lisere * 0.5);
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.15;
+	ALPHA = clamp(plein * 0.93 + lisere * 0.25, 0.0, 0.95);
 }

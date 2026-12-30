@@ -227,7 +227,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
 				"id": id_sort,
-				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"],
+				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"], "prix": lancee.get("prix", ""),
 				"temps_recharge": Styles.recharge(_joueur, lancee) if Styles.actif() else lancee["delai_recharge"],
 				"temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),

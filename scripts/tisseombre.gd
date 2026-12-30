@@ -615,12 +615,15 @@ func _dire(texte: String) -> void:
 	_noter("refusé : " + texte.to_lower())
 
 
+# La carte quittée rend le style une fois ses nœuds sortis de l'arbre : plus de journal ici,
+# facons_de_jouer.gd y écrit la fin.
 func _noter(texte: String) -> void:
-	get_node("/root/Debug").noter("tisseombre", texte)
+	if is_inside_tree():
+		get_node("/root/Debug").noter("tisseombre", texte)
 
 
 # Les emplacements sont vides pour l'instant (« _sons » dans les données).
 func _son(nom: String) -> void:
-	var sons := get_node_or_null("/root/Sons")
+	var sons := get_node_or_null("/root/Sons") if is_inside_tree() else null
 	if sons != null and sons.evenements.has(nom):
 		sons.jouer(nom)

@@ -97,10 +97,11 @@ func _lancer() -> void:
 		await process_frame
 	await _prendre("3-avec-une-attaque")
 
+	_cacher_l_interface()
 	var camera := Camera3D.new()
 	camera.fov = 45.0
 	_scene.add_child(camera)
-	camera.look_at_from_position(_joueur.global_position + _joueur.devant() * 2.6 + Vector3(0.9, 1.5, 0.0),
+	camera.look_at_from_position(_joueur.global_position + _joueur.devant() * 3.6 + Vector3(0.9, 1.4, 0.0),
 		_joueur.global_position + Vector3.UP * 1.0)
 	camera.current = true
 	_t._temps = 35.0
@@ -111,9 +112,18 @@ func _lancer() -> void:
 
 # Chaque modèle au repos sous trois angles, puis le héros qui court dans la forme.
 func _les_robes() -> void:
+	_cacher_l_interface()
+	for e in _ennemis:
+		e.free()
+	var ici := _joueur.global_position
 	var camera := Camera3D.new()
 	camera.fov = 40.0
 	_scene.add_child(camera)
+	var lampe := OmniLight3D.new()  # la même pour toutes : le sous-bois cache les déchirures
+	lampe.omni_range = 9.0
+	lampe.light_energy = 1.6
+	lampe.position = Vector3(1.2, 1.4, 0.0)
+	camera.add_child(lampe)
 	var signes: Node = _t.get_node("Signes")
 	var modeles: Dictionary = Tisseombre.reglages()["robe"]["modeles"]
 	var angles := {"dos": 180.0, "cote": 110.0, "face": 20.0}
@@ -124,8 +134,10 @@ func _les_robes() -> void:
 			if signes._robe._cape.mesh == signes._robe._entiere:
 				signes._robe._habiller(Color(str(Tisseombre.reglages()["couleurs"]["coeur"])))
 			signes._robe.choisir(modeles[nom])
+		_joueur.global_position = ici
+		_joueur.cap = 0.0
 		for angle: String in angles:
-			await _attendre(0.5)
+			await _attendre(0.8)
 			var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
 			camera.look_at_from_position(_joueur.global_position + vers * 3.4 + Vector3.UP * 1.5,
 				_joueur.global_position + Vector3.UP * 0.95)
@@ -147,6 +159,11 @@ func _les_robes() -> void:
 		_t.couper_sans_mal("photo")
 		_t._epuise = 0.0
 		await _attendre(0.5)
+
+
+func _cacher_l_interface() -> void:
+	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+		calque.visible = false
 
 
 func _poser(ecart: Vector3) -> void:

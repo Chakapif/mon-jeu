@@ -15,9 +15,9 @@ const CORPS := preload("res://scripts/corps_ombre.gdshader")
 const DOUCE := preload("res://scripts/particule_douce.gdshader")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
 const FILS := 6
-const FUMEES := 12            # dans la forme ; autant de plus pendant L'Abandon
+const FUMEES := 14            # dans la forme ; autant de plus pendant L'Abandon
 const FUMEES_MAUDIT := 5      # sur chaque ennemi rongé
-const TAILLE_FUMEE := 0.45    # m
+const TAILLE_FUMEE := 0.65    # m
 ## La force du corps mangé : à l'entrée, puis au bout de MANGE_S secondes.
 const MANGE := Vector2(0.35, 0.8)
 const MANGE_S := 40.0
@@ -113,11 +113,11 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 	fumee.emitting = false
 	fumee.mesh = carre
 	fumee.amount = nombre
-	fumee.lifetime = 0.9
+	fumee.lifetime = 1.1
 	fumee.local_coords = false
 	fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fumee.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	fumee.emission_box_extents = Vector3(0.28, 0.75, 0.22)
+	fumee.emission_box_extents = Vector3(0.36, 0.8, 0.28)
 	fumee.position = Vector3(0.0, 0.95, 0.0)
 	fumee.direction = Vector3.UP
 	fumee.spread = 40.0
@@ -126,7 +126,7 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 	fumee.initial_velocity_max = 0.5
 	fumee.angle_max = 360.0
 	fumee.scale_amount_min = 0.5
-	fumee.color = Color(Color(str(_couleurs["coeur"])), 0.65)
+	fumee.color = Color(Color(str(_couleurs["fumee"])), 0.55)
 	var fondu := Gradient.new()
 	fondu.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
 	fondu.set_color(1, Color(1.0, 1.0, 1.0, 0.0))

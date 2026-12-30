@@ -42,6 +42,8 @@ var _explication_s := 0.0
 var _depuis := 0.0
 var _mortel := false       # Dernier mot tuerait
 var _coupe := false        # la case « Couper » est cernée
+var _teinte := false       # la barre de mana du HUD a pris la couleur du Vide
+var _remplissage := StyleBoxFlat.new()
 var _coeur: Color
 var _plein: Color
 var _bord: Color
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_plein = Color(str(couleurs["plein"]))
 	_bord = Color(str(couleurs["bord"]))
 	_rouge = Color(str(couleurs["mortel"]))
+	_remplissage.bg_color = _plein
 	_poser_les_bords()
 	_poser_la_barre()
 	_vie = Control.new()
@@ -133,6 +136,7 @@ func _sur_etat(etat: int) -> void:
 	_barre.queue_redraw()
 	if not en_forme:
 		_hud.rendre_la_mana()
+		_teinte = false
 	if _coupe:
 		_montrer_la_coupe(false)
 
@@ -156,6 +160,9 @@ func _process(delta: float) -> void:
 	if _depuis >= ENTRE_DEUX:
 		_depuis = 0.0
 		_hud.montrer_ressource(_regles.reste * 100.0, 100.0, "Vide : %d %%" % ceili(_regles.reste * 100.0), _plein)
+		if not _teinte:  # l'image bleue du thème, teintée, resterait bleue : une couleur unie
+			_teinte = true
+			_hud.barre_mana.add_theme_stylebox_override("fill", _remplissage)
 
 
 func _dessiner_la_barre() -> void:

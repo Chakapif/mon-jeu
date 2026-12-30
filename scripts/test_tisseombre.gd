@@ -60,7 +60,7 @@ func _lancer() -> void:
 	_t.explique = true
 	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
-			["mourir", _mourir], ["partir", _partir]]:
+			["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
 			await partie[1].call()
 	print("=== %d échec(s) ===" % _echecs)
@@ -443,3 +443,15 @@ func _partir() -> void:
 	_p = _donnees.personnage
 	_verifier(_p.est_vivant() and not _t.en_forme() and _facons.en_cours == "", "une partie enregistrée pendant L'Abandon se rouvre sans lui, vivant")
 	_verifier(_p.sorts.obtenir_barre() == barre, "avec la vraie barre %s" % [_p.sorts.obtenir_barre()])
+
+
+# En dernier : la carte d'essai n'existe plus ensuite.
+func _quitter() -> void:
+	print("\n-- Quitter la carte pendant L'Abandon --")
+	await _nouveau()
+	await _abandon()
+	var vie := _p.obtenir_pv()
+	await _banc.ouvrir("jeu")
+	_p = _donnees.personnage
+	_verifier(_p.est_vivant() and _p.obtenir_pv() >= mini(vie, _p.obtenir_pv_max()), "vivant, sans rien avoir payé")
+	_verifier(not _p.sorts.est_pretee() and _p.obtenir_mana() > 0, "sa barre à lui, et de la mana")
