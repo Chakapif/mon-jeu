@@ -57,6 +57,9 @@ var reveil := ""
 ## Le coin ouvert, {} si aucun : {"rang", "temps_s" depuis l'ouverture, "etat", "x" et "z" du
 ## gardien, "vie" de 0 à 1}. Jamais dans « foule », qui refuse tout intrus (epreuves.gd).
 var epreuve := {}
+## Ce que des gardiens battus ont laissé, et que personne n'a pris (epreuves.gd) : une ligne
+## par gardien, {"rang", "cles" : une par classe, "x" et "z" où c'est posé}.
+var offrandes := []
 ## Les vagues repoussées dont Luthien garde encore le cadeau : la suivante est partie avant
 ## qu'on aille la voir (recompense_quete.gd les donne).
 var cadeaux_dus := 0
@@ -428,7 +431,8 @@ static func en_lettres(nombre: int) -> String:
 func vers_dictionnaire() -> Dictionary:
 	return {"prochaine": prochaine, "vie": vie, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
 		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
-		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate(), "cadeaux_dus": cadeaux_dus}
+		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate(), "cadeaux_dus": cadeaux_dus,
+		"offrandes": offrandes.duplicate(true)}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -449,6 +453,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
 	reveil = donnees["reveil"] if donnees.get("reveil") in [A_FAIRE, FAIT] else ""
 	epreuve = _epreuve_lisible(donnees.get("epreuve"))
+	var laissees = donnees.get("offrandes")
+	offrandes = laissees.map(_offrande_lisible).filter(func(ligne: Dictionary) -> bool: return not ligne.is_empty()) \
+		if laissees is Array else []
 	cadeaux_dus = mini(_entier(donnees, "cadeaux_dus"), CADEAUX_MAX)
 
 
@@ -456,16 +463,32 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 static func _epreuve_lisible(lue: Variant) -> Dictionary:
 	if not lue is Dictionary or not lue.get("etat") in [AU_COIN, EN_ROUTE, VAINCU]:
 		return {}
-	for cle: String in ["rang", "temps_s", "x", "z", "vie"]:
-		if not (lue.get(cle) is float or lue.get(cle) is int) or not is_finite(float(lue[cle])):
-			return {}
-	if lue["temps_s"] < 0.0 or lue["vie"] < 0.0 or lue["vie"] > 1.0:
+	if not _ces_nombres(lue, ["rang", "temps_s", "x", "z", "vie"]) or _coin(lue).is_empty():
 		return {}
-	# À la lecture seulement : epreuves.gd charge déjà ce fichier.
-	if (load(CHEMIN_EPREUVES) as GDScript).coin(int(lue["rang"])).is_empty():
+	if lue["temps_s"] < 0.0 or lue["vie"] < 0.0 or lue["vie"] > 1.0:
 		return {}
 	return {"rang": int(lue["rang"]), "temps_s": float(lue["temps_s"]), "etat": lue["etat"],
 		"x": float(lue["x"]), "z": float(lue["z"]), "vie": float(lue["vie"])}
+
+
+## Ce qu'un gardien a laissé, {} si quoi que ce soit cloche : une ligne de « offrandes ».
+static func _offrande_lisible(lue: Variant) -> Dictionary:
+	if not lue is Dictionary or not _ces_nombres(lue, ["rang", "x", "z"]) or _coin(lue).is_empty():
+		return {}
+	var cles = lue.get("cles")
+	if not cles is Array or cles.size() != Styles.reglages()["noms"].size() \
+			or not cles.all(func(cle: Variant) -> bool: return cle is String and not Catalogue.obtenir_objet(cle).is_empty()):
+		return {}
+	return {"rang": int(lue["rang"]), "cles": cles.duplicate(), "x": float(lue["x"]), "z": float(lue["z"])}
+
+
+static func _ces_nombres(lue: Dictionary, noms: Array) -> bool:
+	return noms.all(func(nom: String) -> bool: return (lue.get(nom) is float or lue.get(nom) is int) and is_finite(float(lue[nom])))
+
+
+# À la lecture seulement : epreuves.gd charge déjà ce fichier.
+static func _coin(lue: Dictionary) -> Dictionary:
+	return (load(CHEMIN_EPREUVES) as GDScript).coin(int(lue["rang"]))
 
 
 static func _entier(donnees: Dictionary, cle: String) -> int:

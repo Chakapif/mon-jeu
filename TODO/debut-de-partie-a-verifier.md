@@ -26,6 +26,13 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
 - [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
 
+### Les trois objets de l'Ogre
+
+- [ ] Ils tombent de son corps, et on ne peut les prendre qu'au bout d'une seconde et demie : F sert aussi à fouiller les squelettes.
+- [ ] On comprend qu'il n'y en a qu'un à prendre, et pour quelle classe est chacun (« Chevalier », « Elfe », « Magicien » au-dessus).
+- [ ] L'arme va dans le sac, la main est déjà prise. « Ouvre ton sac (B), clic droit pour l'équiper » : assez clair, assez long à l'écran ?
+- [ ] Partir sans choisir, puis revenir bien plus tard : ils sont encore là. Seul le suivi, à gauche, le rappelle, jusqu'à la vague suivante.
+
 Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 
 | Tenue | Foule attirée exprès | Sans chercher l'astuce | Astuce éteinte | Coups de massue pour mourir |

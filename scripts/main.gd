@@ -276,8 +276,9 @@ func _raccorder_les_styles() -> void:
 	add_child(RecompenseQuete.new())
 	add_child(CommandesStyles.new(combat))
 	add_child(AnnonceSort.new($Hud, combat))
-	if Catalogue.systeme_actif(Assaut.REVEIL):
+	if Catalogue.systeme_actif(Assaut.REVEIL) or Catalogue.systeme_actif("epreuves"):
 		add_child(Offrandes.new())
+	if Catalogue.systeme_actif(Assaut.REVEIL):
 		add_child(Reveil.new())
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))

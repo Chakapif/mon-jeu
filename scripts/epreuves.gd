@@ -11,6 +11,9 @@ extends Node3D
 ## (gardien_d_epreuve.gd) et sa petite foule (foule_de_coin.gd). Eux et leurs corps sont sous
 ## le nœud des vagues, comme les ennemis d'une vague : la herse et la barre de vie en ont besoin.
 ##
+## Un gardien battu laisse trois objets, un par classe, et on en prend un (offrandes.gd).
+## Tant que personne n'a choisi, ils sont dans Joueur.assaut.offrandes et attendent.
+##
 ## Le temps ne coûte rien pendant une carte de niveau : le jeu est en pause. Il continue
 ## après la mort du gardien, pour que la vague parte quand même.
 
@@ -28,8 +31,16 @@ const CommandeEpreuve := preload("res://scripts/commande_epreuve.gd")
 const GardienDEpreuve := preload("res://scripts/gardien_d_epreuve.gd")
 const FouleDeCoin := preload("res://scripts/foule_de_coin.gd")
 const MarcheDeCoin := preload("res://scripts/marche_de_coin.gd")
+const Offrandes := preload("res://scripts/offrandes.gd")
+const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const SYSTEME := "epreuves"
 const CHEMIN := "res://scripts/bdd/data/epreuves.json"
+const OFFRANDE := "epreuve"    # la clé de ses fiches chez offrandes.gd
+const LOIN_DU_CORPS_M := 12    # au plus, pour trouver où poser les trois objets
+const DENIVELE_M := 0.8        # au plus, entre le milieu et chacun
+const REFUS := Color(1.0, 0.5, 0.4)
 
 static var _lus := {}
 
@@ -191,7 +202,8 @@ func _accorder() -> void:
 		add_child(_balise)
 		_balise.global_position = centre(rang)
 	_poser_ou_retirer(montre)
-	var dit := [rang, montre, ceili(temps_restant()), _vagues.en_cours()]
+	_accorder_les_objets()
+	var dit := [rang, montre, ceili(temps_restant()), _vagues.en_cours(), _objets_a_prendre(rang)]
 	if dit != _dit:
 		_dit = dit
 		change.emit()
@@ -224,6 +236,7 @@ func _poser_l_epreuve(rang: int) -> void:
 # Tous tombent avec lui. Le coin reste ouvert jusqu'à la vague suivante.
 func _sur_vaincu() -> void:
 	_assaut.epreuve["etat"] = Assaut.VAINCU
+	_laisser_ses_objets()
 	_gardien = null
 	_foule.disperser()
 	_foule.queue_free()
@@ -256,6 +269,133 @@ func _retirer_les_corps(delta: float) -> void:
 				_vagues._retirer(corps)
 
 
+# --- Les trois objets qu'il laisse -------------------------------------------------------
+
+## Leur couleur, la même pour les trois. Tirée avec la partie : quitter et revenir n'y change
+## rien, et la carte « Chanceux » non plus.
+static func couleur(graine: int, rang: int) -> String:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([graine, "epreuve", rang])
+	return Butin.tirer_rarete(hasard, reglages()["couleurs"].duplicate())
+
+
+## Un par classe, dans l'ordre de styles.json.
+static func objets(rang: int, rarete: String) -> Array[String]:
+	var table: Dictionary = Styles.reglages()[coin(rang)["objets"]]
+	var cles: Array[String] = []
+	for style: String in Styles.reglages()["noms"]:
+		# « tenues » se lit dans l'autre sens : de l'objet au style.
+		cles.append(Butin.cle(table[style] if table.has(style) else table.find_key(style), rarete))
+	return cles
+
+
+# Écrits dans la partie avant d'être montrés : quitter à cet instant n'en perd aucun.
+func _laisser_ses_objets() -> void:
+	var rang := _gardien.rang
+	var corps := _gardien.global_position
+	var ou := _ou_poser(corps)
+	var ligne := {"rang": rang, "cles": objets(rang, couleur(_assaut.graine_de_la_partie(), rang)),
+		"x": snappedf(ou.x, 0.01), "z": snappedf(ou.z, 0.01)}
+	_assaut.offrandes.append(ligne)
+	get_node("/root/Debug").noter("epreuves", "%s laisse %s" % [coin(rang)["qui"], ", ".join(ligne["cles"])])
+	_poser_les_objets(ligne, corps + Vector3.UP)
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+# Au plus près du corps, là où l'on marche au sec jusqu'à chacun des trois.
+func _ou_poser(corps: Vector3) -> Vector3:
+	for loin in LOIN_DU_CORPS_M:
+		for tour in 8:
+			var ici := _praticable(corps + Vector3.FORWARD.rotated(Vector3.UP, tour * TAU / 8.0) * loin)
+			if Offrandes.places(ici, Styles.reglages()["noms"].size()).all(_se_rejoint.bind(ici)):
+				return ici
+	return _praticable(corps)
+
+
+func _praticable(point: Vector3) -> Vector3:
+	return _vagues._au_sol(_vagues._navigation.au_plus_pres(point))
+
+
+func _se_rejoint(place: Vector3, depuis: Vector3) -> bool:
+	var sol: Vector3 = _vagues._au_sol(place)
+	var pas: Vector3 = _vagues._navigation.au_plus_pres(sol)
+	return sol.y > PlaceDeCombat.NIVEAU_EAU + 0.1 and absf(sol.y - depuis.y) < DENIVELE_M \
+		and Bulle.distance_a_plat(pas, sol) < 0.5 and _vagues._navigation.mene_a(depuis, pas)
+
+
+# [param depuis] : le corps d'où ils tombent. Sans lui, ils sont déjà là.
+func _poser_les_objets(ligne: Dictionary, depuis := Vector3.INF) -> void:
+	var noms: Array = Styles.reglages()["noms"].values()
+	var choix: Array[Dictionary] = []
+	for i in ligne["cles"].size():
+		choix.append({"nom": noms[i], "objets": [ligne["cles"][i]]})
+	var fiche := {"cle": OFFRANDE, "ligne": ligne, "choix": choix, "accepte": _peut_prendre,
+		"centre": _vagues._au_sol(Vector3(ligne["x"], 0.0, ligne["z"]))}
+	if depuis != Vector3.INF:
+		fiche["depuis"] = depuis
+	_offrandes().poser(fiche)
+
+
+# Ce qui est au sol suit la partie : relue, ses objets reviennent ; neuve, ils s'en vont.
+func _accorder_les_objets() -> void:
+	var offrandes := _offrandes()
+	if offrandes == null:
+		return
+	if not offrandes.prise.is_connected(_sur_prise):
+		offrandes.prise.connect(_sur_prise)
+	var au_sol := offrandes.posees().filter(func(fiche: Dictionary) -> bool: return fiche["cle"] == OFFRANDE)
+	for fiche: Dictionary in au_sol:
+		if not _assaut.offrandes.any(func(ligne: Dictionary) -> bool: return is_same(ligne, fiche["ligne"])):
+			offrandes.retirer(fiche)
+	for ligne: Dictionary in _assaut.offrandes:
+		if not au_sol.any(func(fiche: Dictionary) -> bool: return is_same(ligne, fiche["ligne"])):
+			_poser_les_objets(ligne)
+
+
+# Créé par main.gd après le nœud des vagues.
+func _offrandes() -> Offrandes:
+	return _vagues.get_node_or_null("../Offrandes")
+
+
+func _objets_a_prendre(rang: int) -> bool:
+	return _assaut.offrandes.any(func(ligne: Dictionary) -> bool: return ligne["rang"] == rang)
+
+
+# À une place vide, il ira sur le héros sans passer par le sac.
+func _peut_prendre(choix: Dictionary) -> bool:
+	var cle: String = choix["objets"][0]
+	if _a_sa_place(cle) or get_node("/root/Joueur").inventaire.peut_recevoir(cle):
+		return true
+	_offrandes().message("Sac plein : %s reste là" % Butin.nom(cle), REFUS)
+	return false
+
+
+func _a_sa_place(cle: String) -> bool:
+	var joueur := get_node("/root/Joueur")
+	return joueur.personnage.equipement.obtenir(Catalogue.obtenir_objet(cle)["emplacement"]) == "" and joueur.refus_d_equiper(cle) == ""
+
+
+func _sur_prise(fiche: Dictionary, choix: Dictionary) -> void:
+	if fiche["cle"] != OFFRANDE:
+		return
+	_assaut.offrandes = _assaut.offrandes.filter(func(ligne: Dictionary) -> bool: return not is_same(ligne, fiche["ligne"]))
+	var joueur := get_node("/root/Joueur")
+	var cle: String = choix["objets"][0]
+	var objet := Catalogue.obtenir_objet(cle)
+	var sur_lui := _a_sa_place(cle)
+	var source := "laissé par %s" % coin(fiche["ligne"]["rang"])["qui"]
+	joueur.inventaire.ajouter(cle)
+	get_node("/root/Debug").noter_objet("ramassé", cle, 1, source)
+	JournalObjets.noter({cle: 1}, source)
+	var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+	_offrandes().message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+	if sur_lui:
+		joueur.equiper(objet["emplacement"], cle)
+	else:
+		_offrandes().message("Ouvre ton sac (B), clic droit pour l'équiper", Balise.DORE)
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
 # Ceux qui vivent dans le coin s'en vont, et reviennent à sa fermeture : ils frappent trop
 # fort pour se battre au milieu d'eux.
 func _vider_les_alentours(rang: int) -> void:
@@ -286,7 +426,7 @@ func suivis() -> Array[Dictionary]:
 	var lieu := coin(int(_assaut.epreuve["rang"]))
 	var titre := "%s, %s : %s" % [lieu["nom"], lieu["ou"], lieu["qui"]]
 	if _assaut.epreuve["etat"] == Assaut.VAINCU:
-		titre = "%s est vaincu" % lieu["qui"]
+		titre = "%s est vaincu%s" % [lieu["qui"], " : prends un objet" if _objets_a_prendre(_assaut.epreuve["rang"]) else ""]
 	var suite := ""
 	if temps_restant() > 0.0 and not _vagues.en_cours():
 		suite = "La vague %d part dans %s" % [_assaut.prochaine, EcranBilan.duree(ceilf(temps_restant()))]

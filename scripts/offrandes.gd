@@ -2,9 +2,10 @@ extends "res://scripts/butin_joueur.gd"
 ## =============================================================================
 ## offrandes.gd — Des équipements posés côte à côte : on en prend un, les autres s'en vont
 ## =============================================================================
-## Créé par main.gd avant reveil.gd, qui pose les trois du réveil. F ou un clic droit bref
-## prend le plus proche, un seul à la fois. Tout cela vient de butin_joueur.gd, comme pour
-## objets_au_sol.gd ; seul change ce qu'il y a à prendre.
+## Créé par main.gd. reveil.gd y pose les trois du réveil, epreuves.gd ce que laisse le
+## gardien d'un coin. F ou un clic droit bref prend le plus proche, un seul à la fois. Tout
+## cela vient de butin_joueur.gd, comme pour objets_au_sol.gd ; seul change ce qu'il y a à
+## prendre.
 ##
 ## Rien n'entre dans Sauvegarde.au_sol : celui qui pose sait s'il doit reposer à la
 ## réouverture, et c'est lui qui donne les objets quand il reçoit « prise ».
@@ -20,6 +21,7 @@ const RAYON := 3.0      # du centre à chaque choix
 const ECART := 2.2      # entre deux choix voisins
 const PORTEE := 2.5     # entre le héros et ce qu'il prend
 const DERRIERE := 0.5   # entre deux objets d'un même choix
+const TOMBER_S := 1.5   # venus d'un corps, ils ne se prennent pas tout de suite
 
 var _affichage: FournisseurJoueur
 var _fiches: Array[Dictionary] = []
@@ -38,13 +40,23 @@ func _ready() -> void:
 
 ## Pose les choix en arc, au nord du centre, de gauche à droite. [param fiche] :
 ## {"cle": qui les pose, "centre": Vector3, "choix": [{"nom", "objets": clés du catalogue}]}.
+## Et si besoin : "depuis", le corps d'où ils tombent ; "accepte", appelée avec le choix que
+## le héros veut prendre, qui répond faux s'il doit rester là.
 func poser(fiche: Dictionary) -> void:
 	_fiches.append(fiche)
 	var choix: Array = fiche["choix"]
-	var pas := 2.0 * asin(ECART / (2.0 * RAYON))
+	var ou := places(fiche["centre"], choix.size())
 	for rang in choix.size():
-		var sens := Vector3.FORWARD.rotated(Vector3.UP, ((choix.size() - 1) / 2.0 - rang) * pas)
-		_montrer(fiche, choix[rang], _au_sol(fiche["centre"] + sens * RAYON))
+		_montrer(fiche, choix[rang], _au_sol(ou[rang]))
+
+
+## Où va chacun des [param combien] choix autour de [param centre], sans regarder le sol.
+static func places(centre: Vector3, combien: int) -> Array[Vector3]:
+	var liste: Array[Vector3] = []
+	var pas := 2.0 * asin(ECART / (2.0 * RAYON))
+	for rang in combien:
+		liste.append(centre + Vector3.FORWARD.rotated(Vector3.UP, ((combien - 1) / 2.0 - rang) * pas) * RAYON)
+	return liste
 
 
 ## Les fiches encore au sol, telles qu'on les a données à poser().
@@ -52,10 +64,13 @@ func posees() -> Array[Dictionary]:
 	return _fiches.duplicate()
 
 
-## Retire tout, sans rien donner.
-func ranger() -> void:
-	for fiche in posees():
-		_retirer(fiche)
+## Retire les choix de [param fiche], sans rien donner.
+func retirer(fiche: Dictionary) -> void:
+	_fiches.assign(_fiches.filter(func(posee: Dictionary) -> bool: return not is_same(posee, fiche)))
+	for vue in _vues():
+		if is_same(vue.get_meta("fiche"), fiche):
+			remove_child(vue)
+			vue.queue_free()
 
 
 # Le premier objet porte le signe et se ramasse ; les autres du même choix sont derrière.
@@ -72,7 +87,10 @@ func _montrer(fiche: Dictionary, choix: Dictionary, point: Vector3) -> void:
 		var autre := _objet(objets[rang], "")
 		vue.add_child(autre)
 		autre.position = Vector3.FORWARD * DERRIERE * rang
-	vue.poser()
+	if fiche.has("depuis"):
+		vue.lancer(fiche["depuis"], TOMBER_S)
+	else:
+		vue.poser()
 
 
 # Hors du groupe des objets jetés : ceux-là sont dans la sauvegarde.
@@ -87,14 +105,6 @@ func _au_sol(point: Vector3) -> Vector3:
 	return _joueur.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", point)
 
 
-func _retirer(fiche: Dictionary) -> void:
-	_fiches.erase(fiche)
-	for vue in _corps_marques():
-		if is_same(vue.get_meta("fiche"), fiche):
-			remove_child(vue)
-			vue.queue_free()
-
-
 ## --- Prendre (le reste vient de butin_joueur.gd) ----------------------------
 
 ## Prend ce choix : les autres disparaissent, puis « prise » part. Renvoie false s'il reste.
@@ -106,7 +116,9 @@ func prendre(objet: Node3D) -> bool:
 		return false
 	var fiche: Dictionary = objet.get_meta("fiche")
 	var choix: Dictionary = objet.get_meta("choix")
-	_retirer(fiche)
+	if fiche.has("accepte") and not fiche["accepte"].call(choix):
+		return false
+	retirer(fiche)
 	get_node("/root/Sons").jouer("butin")
 	prise.emit(fiche, choix)
 	return true
@@ -131,8 +143,12 @@ func message(texte: String, couleur := Color.WHITE) -> void:
 		butin.message(texte, couleur)
 
 
-func _corps_marques() -> Array:
+func _vues() -> Array:
 	return get_children().filter(func(n: Node) -> bool: return n is ObjetAuSol)
+
+
+func _corps_marques() -> Array:
+	return _vues().filter(func(o: ObjetAuSol) -> bool: return o.pret)
 
 
 func _le_plus_proche() -> Node3D:
@@ -155,7 +171,9 @@ func _garder_un_texte(proches: Array) -> void:
 func _shortcut_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
 		var objet := _le_plus_proche()
-		_f_a_servi = objet != null and prendre(objet)
+		_f_a_servi = objet != null
+		if _f_a_servi:
+			prendre(objet)
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:
