@@ -534,7 +534,7 @@ func _jouer_l_histoire() -> void:
 			if _temps - debut < 1.0:
 				rouges.append("finie dans la seconde où elle commence")
 			finies.append(numero)
-			_garder_la_partie(numero)
+			await _garder_la_partie(numero)
 		else:
 			rouges.append("pas finie")
 		ligne["bloque"] = " ; ".join(rouges)
@@ -1070,6 +1070,7 @@ func _reparler_a_maelle(ligne: Dictionary) -> void:
 ## La sauvegarde après la quête [param numero], pour reprendre de là (partie=…).
 func _garder_la_partie(numero: int) -> void:
 	_auto.demander_sauvegarde()
+	await _attendre(0.5)
 	var dossier := _chemin_table.get_base_dir().path_join("alpha_parties")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dossier))
 	var copie := dossier.path_join("apres_%02d.json" % numero)
