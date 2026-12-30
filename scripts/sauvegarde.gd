@@ -161,8 +161,8 @@ var coffres: Dictionary = {}
 var compte: Dictionary = {}
 ## Vrai de _recharger() à la réouverture de la même carte.
 var rechargement := false
-## Vrai pendant le combat final (combat_final.gd) : la partie s'écrit avec une
-## marque. Relue au lancement, même après une coupure, elle compte comme une mort.
+## Vrai pendant le combat final (combat_final.gd) et l'assaut du grand siège (nuit.gd) : la
+## partie s'écrit avec une marque. Relue au lancement, même après une coupure, elle compte comme une mort.
 var quitter_tue := false
 ## Vrai si la partie relue portait la marque : la mort est payée, il reste à le dire.
 var mort_en_quittant := false
@@ -223,7 +223,6 @@ func chemin_de(carte: String) -> String:
 func ouvrir_carte(nom: String) -> void:
 	carte = nom
 	rechargement = false
-	mort_definitive = false
 	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
 	if not _automatique:
 		return
@@ -235,13 +234,8 @@ func ouvrir_carte(nom: String) -> void:
 ## Système "tout_perdu_a_la_mort" de data/systemes.json : partie neuve, carte
 ## rechargée. Seul "compte" reste.
 
-## Vrai : sur une carte où tomber ne fait pas tout perdre, la mort en cours, elle, le fait
-## (grand_siege/nuit.gd, la dernière porte enfoncée). Ne vaut que pour elle.
-var mort_definitive := false
-
-
 func tout_perdu() -> bool:
-	return mort_definitive or Catalogue.systeme_actif("tout_perdu_a_la_mort")
+	return Catalogue.systeme_actif("tout_perdu_a_la_mort")
 
 
 ## Numéro de la manche en cours : 1 au départ, un de plus après chaque partie
@@ -259,7 +253,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	if not tout_perdu():
 		return false
 	var abri := RetourSur.de(self)
-	if abri != null and abri.mort_gratuite():
+	if get_tree().get_first_node_in_group("mort_gratuite") != null or abri != null and abri.mort_gratuite():
 		get_node("/root/Debug").noter("sécurité", "mort pendant un essai ou juste après : rien n'est perdu")
 		return false
 	garder_une_copie("mort")
@@ -311,13 +305,12 @@ func _remplacer_le_secours() -> void:
 		DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
 
 
-# La partie relue a été quittée en plein combat final : tout est perdu, comme à toute
-# mort sur la carte d'essai, la seule où ce combat existe. Le jeu coupé entre-temps,
-# le fichier garde sa marque et rien n'y échappe.
+# La partie relue a été quittée en plein combat final, ou en plein siège : tout est perdu,
+# comme à toute mort sur ces cartes. Le jeu coupé entre-temps, le fichier garde sa marque et rien n'y échappe.
 func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	mort_en_quittant = true
 	garder_une_copie("mort")
-	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
+	get_node("/root/Debug").noter("carte", "combat quitté en route : c'est une mort")
 	Fantomes.retenir(compte, joueur, lieu)
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
@@ -423,7 +416,7 @@ func demarrer() -> void:
 		if resultat["quitter_tue"]:
 			_payer_la_mort(joueur, resultat["position"])
 		elif resultat["coupure"]:
-			get_node("/root/Debug").noter("boss final", "le jeu s'est arrêté net pendant le combat : rien n'est perdu, retour au départ")
+			get_node("/root/Debug").noter("carte", "le jeu s'est arrêté net pendant le combat : rien n'est perdu, retour au départ")
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
