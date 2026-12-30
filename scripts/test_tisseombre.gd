@@ -275,8 +275,9 @@ func _sous_la_cible() -> void:
 	_combat.lancer(Tisseombre.MALEDICTION)
 	await _secondes(1.0)
 	var voile: Node = case.call().get_node("Voile") if case.call() != null else null
-	_verifier(voile != null and voile.visible and voile.etiquette.text == "11s",
-		"une case sous sa barre, le temps qui reste : « %s »" % (voile.etiquette.text if voile != null else "rien"))
+	var reste: float = _t.reste_de_malediction(ennemi)
+	_verifier(voile != null and voile.visible and reste > 10.5 and voile.etiquette.text == "%ds" % ceili(reste),
+		"une case sous sa barre, le temps qui reste : « %s » pour %.1f s" % [voile.etiquette.text if voile != null else "rien", reste])
 	_banc.choisir(autre)
 	await _images(2)
 	_verifier(case.call() == null, "une autre cible, pas maudite : plus rien")
