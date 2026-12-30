@@ -14,6 +14,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const TAILLE := Vector2i(1280, 720)
 const RECUL := 12.0      # mètres entre le héros et l'endroit, à l'arrivée
 const PRES := 7.0        # mètres entre la caméra « chose » et l'endroit
@@ -36,7 +37,7 @@ func _lancer() -> void:
 	var a := OS.get_cmdline_user_args()
 	_dossier = a[0]
 	var quetes := Array(a[1].split(",")).map(func(x: String) -> int: return int(x))
-	var premiere := int(a[2]) if a.size() > 2 else quetes[0]
+	var premiere: int = int(a[2]) if a.size() > 2 else int(quetes[0])
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	_legendes = FileAccess.open(_dossier.path_join("legendes.txt"), FileAccess.READ_WRITE if FileAccess.file_exists(_dossier.path_join("legendes.txt")) else FileAccess.WRITE)
 	_legendes.seek_end()
