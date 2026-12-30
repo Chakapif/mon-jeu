@@ -293,7 +293,7 @@ func _corps_coupe(zone: Node3D) -> void:
 	var mise: Node3D = (load("res://scripts/mise_en_scene.gd") as GDScript).new()
 	var rayon: Material = zone._rayon.material_override
 	var avant: Array = mise._couper(_boss, _boss.global_position, Vector3.RIGHT)
-	var peaux := _boss.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+	var peaux: Array = _boss.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
 		return m.mesh != null)
 	_verifier(rayon != null and zone._rayon.material_override == rayon, "corps coupé par un portail : le rayon garde son dessin")
 	_verifier(not peaux.is_empty() and peaux.all(func(m: MeshInstance3D) -> bool:
