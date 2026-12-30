@@ -23,6 +23,9 @@ const MODELES := {
 		"battement": "vol",
 		"plane": "plane",       ## ailes tendues ; pas en vol normal
 		"pose": "pose",         ## campé au sol, ailes repliées
+		"pietine": "pietine",   ## campé, il lève ses appuis tour à tour, pour pivoter
+		"mord": "mord",         ## campé, il jette sa tête au sol à la dernière image
+		"essouffle": "essouffle", ## puis il l'y laisse, et halète
 		"meurt": "meurt",       ## campé, il s'effondre
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
@@ -152,7 +155,7 @@ func _construire_dragon() -> void:
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
-	for geste: String in ["battement", "plane", "sol", "souffle", "pose"]:
+	for geste: String in ["battement", "plane", "sol", "souffle", "pose", "pietine", "essouffle"]:
 		if _sait(geste):
 			_animation.get_animation(_fiche[geste]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
@@ -270,13 +273,33 @@ func se_camper() -> void:
 			return
 
 
+## Campé, il pivote sur place, jusqu'au prochain se_camper().
+func pietiner() -> void:
+	if _sait("pietine"):
+		_animation.play(_fiche["pietine"], 0.2)
+
+
+## Campé, il lève la tête, et l'a jetée au sol dans [param en_s] secondes.
+func mordre(en_s: float) -> void:
+	if _sait("mord"):
+		_animation.play(_fiche["mord"], 0.15, _animation.get_animation(_fiche["mord"]).length / en_s)
+
+
+## La tête au sol, il reprend son souffle, jusqu'au prochain se_camper().
+func s_essouffler() -> void:
+	if _sait("essouffle"):
+		_animation.play(_fiche["essouffle"], 0.1)
+
+
 ## Campé, il s'effondre et reste couché. Durée du geste, en secondes ; 0 s'il ne l'a pas,
 ## et gesir() le couche alors.
 func s_effondrer() -> float:
 	if not _sait("meurt"):
 		return 0.0
-	_animation.play(_fiche["meurt"], 0.1)
-	return _animation.get_animation(_fiche["meurt"]).length
+	var duree := _animation.get_animation(_fiche["meurt"]).length
+	# Ce geste part de la tête haute : déjà au sol, elle y retourne sans se dresser.
+	_animation.play(_fiche["meurt"], duree if _animation.current_animation == _fiche.get("essouffle", "") else 0.1)
+	return duree
 
 
 ## Retour au battement, l'allure de tout le reste.

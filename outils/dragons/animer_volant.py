@@ -8,7 +8,10 @@ Le modele a un squelette mais aucune animation, et sa pose de repos est
 dissymetrique. On part de l'aile gauche recopiee en miroir sur la droite, puis
 on fabrique trois boucles : `vol` (un battement), `plane` (vol plane) et `pose`
 (campe au sol sur ses pattes et ses poignets, ailes repliees, il respire). Puis
-un geste sans retour, `meurt` : campe, il s'effondre et reste couche.
+deux gestes sans retour, `mord` (campe, il leve la tete puis la jette au sol, la
+gueule se ferme a la derniere image) et `meurt` (campe, il s'effondre et reste
+couche), et deux autres boucles : `essouffle`, la tete dans l'herbe apres `mord`,
+et `pietine`, un poignet et la patte d'en face se levent tour a tour quand il pivote.
 Toutes les rotations sont exprimees dans les axes du monde : X vers la gauche
 du dragon, Y vers le haut, Z vers la tete.
 """
@@ -25,6 +28,16 @@ BATTEMENT = 2.8   # secondes par battement : lent, l'animal est enorme
 PLANE = 4.0
 SOUFFLE = 4.0     # une respiration, au sol
 CHUTE = 1.5       # le temps de s'effondrer
+MORSURE = 1.1     # la derniere image est le coup ; le jeu l'accorde a son annonce
+HALETE = 1.1      # une respiration, la tete au sol
+PAS = 1.0         # deux pas sur place : un de chaque cote
+
+# Le cou, de la base au crane (degres vers le bas), puis le crane, puis de quel cote vont
+# le cou et le crane (le modele regarde un peu a gauche), et la gueule (0 : grande
+# ouverte, -22 : fermee).
+LEVEE = ((-20, -22, -14, 6, 24), 26, (-3, -8), 4)
+TENDUE = ((8, 15, 18, 16, 14), -30, (-4, -1), 4)  # en route vers le sol, encore ouverte
+MORDUE = ((13, 19, 22, 19, 17), -37, (-4, -1), -20)
 
 # Une aile gauche au sol : ou se plante le poignet, de quel cote sort le coude, et vers
 # ou part chacun des quatre doigts, segment par segment.
@@ -139,6 +152,30 @@ def souffle(phase):
     return rot
 
 
+def tendre_le_cou(g, pose, geste, souffle_=0.0):
+    """Seuls le cou, le crane et la gueule bougent. `souffle_` : de 0 a 1, il halete."""
+    bas, crane, (cou, cote), gueule = geste
+    rot = {"Jaw.002": q_axe(X, gueule + 14.0 * souffle_),
+           "SkullControl": q_mul(q_axe(Y, cote), q_axe(X, crane + 3.0 * souffle_))}
+    for k, degres in zip(range(5, 10), bas):
+        # En soufflant, le dos du cou monte et redescend, la tete reste ou elle est.
+        rot[f"Spine.00{k}"] = q_mul(q_axe(Y, cou), q_axe(X, degres + souffle_ * {5: -3.0, 8: 4.0}.get(k, 0.0)))
+    return g.tourner(pose, rot)
+
+
+def lever_les_appuis(g, base, gauche, droite):
+    """Campe, de 0 (au sol) a 1 : le poignet gauche et la patte droite, puis l'inverse."""
+    rot = {}
+    for cote, part in (("L", droite), ("R", gauche)):
+        rot["Thigh." + cote] = q_axe(X, 10 * part)
+        rot["Shin." + cote] = q_axe(X, -40 * part)
+    pose = g.tourner(base, rot)
+    (x, y, z), coude, doigts = CAMPEE
+    for cote, part in (("L", gauche), ("R", droite)):
+        pose = poser_l_aile(g, pose, cote, ((x, y + 0.45 * part, z), coude, doigts))
+    return pose
+
+
 def coucher(g, pose):
     """Ventre au sol, pattes en arriere, le cou et la tete dans l'herbe."""
     rot = {"Jaw.002": q_axe(X, -18), "SkullControl": q_mul(q_axe(Y, 8), q_axe(X, -75))}
@@ -213,6 +250,31 @@ def fabriquer(source, sortie):
     g.animer("plane", PLANE, plane, os_animes, ips=12)
     g.animer("pose", SOUFFLE, lambda t: g.tourner(campe, souffle(2 * np.pi * t / SOUFFLE)),
              os_animes, ips=12)
+
+    campe_souffle = g.tourner(campe, souffle(0.0))
+    levee, tendue, mordue = (tendre_le_cou(g, campe, geste) for geste in (LEVEE, TENDUE, MORDUE))
+
+    def mord(t):
+        u = t / MORSURE
+        if u < 0.5:  # il la leve, sans a-coup
+            v = u / 0.5
+            return entre(campe_souffle, levee, v * v * (3 - 2 * v))
+        if u < 0.8:  # il la tient : c'est la que l'on comprend
+            return levee
+        if u < 0.93:
+            return entre(levee, tendue, ((u - 0.8) / 0.13) ** 2)
+        return entre(tendue, mordue, (u - 0.93) / 0.07)
+
+    g.animer("mord", MORSURE, mord, os_animes, ips=30)
+    g.animer("essouffle", HALETE, lambda t: tendre_le_cou(g, campe, MORDUE, 0.5 - 0.5 * np.cos(2 * np.pi * t / HALETE)),
+             os_animes, ips=12)
+
+    def pietine(t):
+        a = 2 * np.pi * t / PAS
+        leve = lever_les_appuis(g, base, max(0.0, np.sin(a)), max(0.0, -np.sin(a)))
+        return g.tourner(leve, souffle(a))
+
+    g.animer("pietine", PAS, pietine, os_animes, ips=20)
     # Il tombe de plus en plus vite, et ne bouge plus.
     g.animer("meurt", CHUTE, lambda t: entre(campe, couche, (t / CHUTE) ** 2), os_animes, ips=20)
     g.ecrire(sortie)
