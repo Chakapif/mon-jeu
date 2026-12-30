@@ -10,11 +10,13 @@ le squelette de Cethiel et lui donner sa peau, sa crête, ses défenses et ses p
 | A | Ferocious Fire-Breathing Dragon with Wings | tête et pattes fortes | cou court, ailes immenses |
 | B | Dark Evil Dragon with Ripped Leather Wings | pose debout proche, pattes articulées | cou très court : x30 pour le cou de Cethiel |
 | C | dragon 3d model | long cou en S, rangs d'écailles de plusieurs tailles, plaques de gorge, épines enracinées | c'est une wyverne : ses « pattes avant » sont les mains des ailes |
-| R | Riggable dragon (rigged and animated) | vrai quadrupède ailé, avec os et gestes, maillage propre | style plus simple, écailles en bosses |
+| R | Riggable dragon (rigged and animated) | vrai quadrupède ailé, avec os et gestes, maillage propre | peau qui fait plastique : secours seulement |
+| L | Dragon (lantra) | sculpté à la main, masse et muscles proches de Cethiel, relief et textures en 4096 | cou court, pattes avant levées, maillage en pièces non soudées |
+| S | Scarlet Wyrm | long cou, ailes faciles à couper | cou porté à l'horizontale, corps grêle, 10 000 triangles sans relief |
 
 A, B et C sont faites avec un outil de génération (le nom des matières le dit) : pas de NoAI, aucun logo ni texte dans
 les images. B a été menée jusqu'à la pose sur le squelette : son cou étiré ne tient pas. C s'est révélée une wyverne.
-Choix actuel : **R**, posée sur les os de Cethiel par ses propres poids.
+R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après `planche_silhouettes.py`.
 
 ## La chaîne sur R (actuelle)
 
@@ -32,6 +34,21 @@ Choix actuel : **R**, posée sur les os de Cethiel par ses propres poids.
 - `assembler.py` : tête, crête, défenses, pointes des épaules, du dos et de la queue prises sur la Cethiel du jeu ; le
   corps prend les couleurs de sa peau au même endroit.
 - `silhouette.py` : ajustement radial autour des os, remplacé par `recaler.py` (il laissait des marches entre os).
+
+## La chaîne sur L (sans os)
+
+    AILE="((np.abs(X) > 0.16) & (Z > 0.28) & (Y > -0.68)) | (np.abs(X) > 0.45)" python3 extraire.py lantra.blend base.npz
+    python3 conformer2.py base.npz reperes_L.json os_cethiel.json pose.npz
+    ESPACE=1 MIN_CORPS=800 MIN_JETER=100000000 python3 recaler.py pose.npz cethiel_repos.npz os_cethiel.json recale.npz
+    python3 assembler.py recale.npz cethiel_repos.npz os_cethiel.json boss_resculpte.glb bete.blend
+
+- `reperes_L.json` : repères relevés sur `ortho_grille.py`, dans le repère de Cethiel (`"repere": "blender"`). Poids
+  tirés de la seule place des sommets (`douceur`) : les pièces non soudées qui se chevauchent bougent ensemble. Le cou,
+  trop court, est une copie de la queue, retournée pour que ses épines restent sur le dessus (`copies`, `copie_retourne`).
+- `recaler.py` avec `ESPACE=1` : le déplacement est lissé dans l'espace et non le long du maillage, pour la même raison.
+- `assembler.py` lit alors la couleur de la base dans ses textures (le grain) et pose son relief (`*_normal`) ; les
+  trous qui restent (attache des ailes) montrent la peau de Cethiel.
+- `planche_silhouettes.py` : les bases en gris, même longueur, de profil et de trois quarts, pour choisir.
 
 ## La chaîne sur B et C (première piste)
 

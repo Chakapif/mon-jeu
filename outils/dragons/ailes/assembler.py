@@ -5,7 +5,7 @@ repos dans la collection « reference » (cachée au rendu par défaut).
 
     python3 assembler.py <corps.npz> <cethiel_repos.npz> <os_cethiel.json> <boss_resculpte.glb> <sortie.blend>
 """
-import bpy, sys, json, numpy as np
+import bpy, sys, os, json, numpy as np
 from scipy.spatial import cKDTree
 rs, cs, OS, glb, out = np.load(sys.argv[1]), np.load(sys.argv[2]), json.load(open(sys.argv[3])), sys.argv[4], sys.argv[5]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -31,10 +31,12 @@ from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 RV, RF = rs["V"].astype('f8'), rs["F"]
 arbre = BVHTree.FromPolygons([tuple(p) for p in RV], [tuple(f) for f in RF])
-cen = CV[CF].mean(1); haut = np.zeros(len(CF))
+cen = CV[CF].mean(1); haut = np.zeros(len(CF)); loin = np.full(len(CF), 9.0)
 for i in np.flatnonzero(~sel & (CM == 0)):
     r = arbre.find_nearest(Vector(cen[i]), 2.0)
-    if r[0] is not None: haut[i] = (cen[i] - np.array(r[0])) @ np.array(r[1])
+    if r[0] is not None: haut[i] = (cen[i] - np.array(r[0])) @ np.array(r[1]); loin[i] = r[3]
+# trous du corps neuf (attache des ailes...) : la peau de Cethiel y est à nu, loin du corps et de côté par rapport à lui
+trou = (loin > float(os.environ.get("TROU", "0.15"))) & (np.abs(haut) < 0.5 * loin) & (CM == 0) & ~np.isin(fdom, list(TETE))
 seuil = float(__import__("os").environ.get("DEPASSE", "0.12"))
 fn = np.cross(CV[CF[:, 1]] - CV[CF[:, 0]], CV[CF[:, 2]] - CV[CF[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
 # seulement le dessus (dos, crête) et le bout de la queue : les plaques du poitrail restent celles du corps neuf
@@ -47,8 +49,19 @@ for i, f in enumerate(CF):
 for _ in range(int(__import__("os").environ.get("RANGS", "2"))):
     vv = np.unique(CF[dep]); nb = np.unique(np.concatenate([v2f[v] for v in vv])) if len(vv) else np.array([], int)
     dep[nb[(haut[nb] > 0.0) & (CM[nb] == 0) & dessus[nb]]] = True
-print("pièces qui dépassent", dep.sum(), "faces")
-sel = sel | dep
+# on ne garde que les vraies pointes : grappes assez grandes et assez hautes (pas les confettis où la base est plus mince)
+import scipy.sparse as sp0
+from scipy.sparse.csgraph import connected_components as cc0
+idx = np.flatnonzero(dep)
+if len(idx):
+    fv = CF[idx]; nvx = len(CV)
+    inc = sp0.csr_matrix((np.ones(fv.size), (np.repeat(np.arange(len(idx)), 3), fv.ravel())), (len(idx), nvx))
+    _, lab = cc0(inc @ inc.T, directed=False)
+    hmax = np.zeros(lab.max() + 1); np.maximum.at(hmax, lab, haut[idx]); taille = np.bincount(lab)
+    bon = (hmax[lab] > float(os.environ.get("HMIN", "0.35"))) & (taille[lab] >= int(os.environ.get("NMIN", "30")))
+    dep[idx[~bon]] = False
+print("pièces qui dépassent", dep.sum(), "faces ; peau de Cethiel dans les trous", (trou & ~dep).sum(), "faces")
+sel = sel | dep | (trou if os.environ.get("TROUS", "1") == "1" else False)
 # objet « tete »
 u, inv = np.unique(CF[sel], return_inverse=True)
 me = bpy.data.meshes.new("tete"); Vt = CV[u]; Ft = inv.reshape(-1, 3)
@@ -60,7 +73,22 @@ me.materials.append(mats["corps"]); me.materials.append(mats["tete"]); me.polygo
 for p in me.polygons: p.use_smooth = True
 ot = bpy.data.objects.new("tete", me); bpy.context.scene.collection.objects.link(ot)
 # corps : coupé là où commence la tête de Cethiel
-V, F, COL, MAT = rs["V"].astype('f8'), rs["F"], rs["COL"].copy(), rs["MAT"].astype(str)
+V, F, MAT = rs["V"].astype('f8'), rs["F"], rs["MAT"].astype(str)
+IMGS = [str(x) for x in rs["images"]] if "images" in rs.files else []
+UVb = rs["UV"] if "UV" in rs.files else None
+def image_de(mat, sorte):
+    return next((x for x in IMGS if os.path.basename(x).startswith(mat + "_" + sorte)), None)
+if "COL" in rs.files:
+    COL = rs["COL"].copy()
+else:  # couleur de la base lue dans sa texture, par coin
+    from PIL import Image
+    COL = np.ones((len(F), 3, 4), 'f4')
+    for m in np.unique(MAT):
+        f = image_de(m, "baseColor")
+        if not f: continue
+        im = np.asarray(Image.open(f).convert("RGB"), 'f4') / 255; h, w = im.shape[:2]; s_ = MAT == m
+        uv = UVb[s_].reshape(-1, 2); x = np.clip((uv[:, 0] % 1) * w, 0, w - 1).astype(int); y = np.clip((1 - uv[:, 1] % 1) * h, 0, h - 1).astype(int)
+        COL[s_, :, :3] = im[y, x].reshape(-1, 3, 3)
 a, b = np.array(OS["neck3"][0]), np.array(OS["neck3"][1]); e = (b - a) / np.linalg.norm(b - a)
 tv = CV[np.unique(CF[np.isin(fdom, list(TETE))])]
 lim = np.percentile((tv - b) @ e, 2) + float(__import__("os").environ.get("RECOUVRE", "0.25"))
@@ -70,7 +98,8 @@ F, COL, MAT = F[garde], COL[garde], MAT[garde]
 # couleurs : la peau de Cethiel au plus proche coin, modulée par le grain de la base
 coins = V[F].reshape(-1, 3)
 cc = CV[CF].reshape(-1, 3); cm = np.repeat(CM, 3); cuv = CUV.reshape(-1, 2)
-corne = np.repeat(np.isin(MAT, ["Horn_and_claw"]), 3)
+CORNE = os.environ.get("CORNE", "Horn_and_claw,material04,material03").split(",")
+corne = np.repeat(np.isin(MAT, CORNE), 3)
 peau_c = np.repeat(~sel, 3) & (cm == 0)
 piece = np.repeat(sel, 3)
 out_c = np.zeros((len(coins), 4), 'f4')
@@ -88,7 +117,6 @@ vc = somme / np.maximum(cpt, 1)
 A = sp.csr_matrix((np.ones(F.size * 2), (np.r_[F.ravel(), np.roll(F, 1, 1).ravel()], np.r_[np.roll(F, 1, 1).ravel(), F.ravel()])), (nv, nv))
 Mlap = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
 for _ in range(int(__import__("os").environ.get("LISSE_COUL", "4"))): vc = 0.5 * vc + 0.5 * (Mlap @ vc)
-corne_v = np.zeros(nv, bool); corne_v[F[np.isin(MAT, ["Horn_and_claw"])].ravel()] = True
 out_c = np.where(corne.reshape(-1, 1), out_c, vc[vi]).astype('f4')
 lum = COL.reshape(-1, 4)[:, :3] @ np.array([0.3, 0.59, 0.11])
 grain = np.ones(len(lum))
@@ -103,10 +131,18 @@ me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel())
 me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3)); me.polygons.foreach_set("loop_total", np.full(len(F), 3))
 me.update()
 me.color_attributes.new("Col", 'FLOAT_COLOR', 'CORNER').data.foreach_set("color", out_c.ravel())
-m = bpy.data.materials.new("peau"); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes["Principled BSDF"]
-at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "Col"; nt.links.new(at.outputs[0], bs.inputs["Base Color"])
-bs.inputs["Roughness"].default_value = 0.6
-me.materials.append(m)
+if UVb is not None: me.uv_layers.new(name="UV").data.foreach_set("uv", UVb[garde].reshape(-1).astype('f4'))
+mats_b = list(np.unique(MAT))
+for nom in mats_b:  # une matière par matière de la base : couleur de sommet, relief de la base s'il existe
+    m = bpy.data.materials.new("peau_" + nom); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes["Principled BSDF"]
+    at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "Col"; nt.links.new(at.outputs[0], bs.inputs["Base Color"])
+    bs.inputs["Roughness"].default_value = 0.6
+    nor = image_de(nom, "normal") if UVb is not None else None
+    if nor and os.environ.get("RELIEF", "1") == "1":
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(nor); t.image.colorspace_settings.name = "Non-Color"
+        nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(t.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], bs.inputs["Normal"])
+    me.materials.append(m)
+me.polygons.foreach_set("material_index", np.array([mats_b.index(x) for x in MAT], 'i4'))
 for p in me.polygons: p.use_smooth = True
 ob = bpy.data.objects.new("bete", me); bpy.context.scene.collection.objects.link(ob)
 bpy.ops.wm.save_as_mainfile(filepath=out)

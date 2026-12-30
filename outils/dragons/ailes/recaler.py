@@ -3,7 +3,7 @@ os, champ de déplacement lissé), puis son relief (écailles, épines) est rajo
 (griffes, épines détachées) suivent le corps sans être écrasées sur la peau ; les pièces moyennes à part
 (restes d'attache des ailes) sont jetées.
 
-    [LISSE=40] [TOURS=8] python3 recaler.py <pose.npz> <cethiel_repos.npz> <os_cethiel.json> <sortie.npz>
+    [LISSE=40] [TOURS=8] [ESPACE=1 SIGMA=0.8 CELLULE=0.1] python3 recaler.py <pose.npz> <cethiel_repos.npz> <os_cethiel.json> <sortie.npz>
 """
 import sys, os, json, numpy as np, scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
@@ -53,6 +53,21 @@ def normales(X):
     for k in range(3): np.add.at(vn, F[:, k], fn)
     return vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
 tours = int(os.environ.get("TOURS", "8"))
+ESPACE = os.environ.get("ESPACE", "0") == "1"   # lissage du déplacement dans l'espace (pièces qui se touchent sans être soudées)
+if ESPACE:
+    from scipy import ndimage
+    cel = float(os.environ.get("CELLULE", "0.1"))
+    o0 = V.min(0) - 2.0; dims = np.ceil((V.max(0) + 2.0 - o0) / cel).astype(int) + 1
+    def champ(P, dep, w, sigma):
+        g = np.zeros((4,) + tuple(dims)); ij = np.clip(np.rint((P - o0) / cel).astype(int), 0, dims - 1)
+        for c in range(3): np.add.at(g[c], tuple(ij.T), dep[:, c] * w)
+        np.add.at(g[3], tuple(ij.T), w)
+        for c in range(4): g[c] = ndimage.gaussian_filter(g[c], sigma / cel, mode="constant")
+        q = ((P - o0) / cel).T
+        num = np.stack([ndimage.map_coordinates(g[c], q, order=1) for c in range(3)], 1)
+        den = ndimage.map_coordinates(g[3], q, order=1)[:, None]
+        return num / np.maximum(den, 1e-6)
+P = V.copy()   # place vraie des sommets : le champ y est posé et lu, pour que les pièces qui se touchent bougent ensemble
 for t in range(tours):
     N = normales(S); dep = np.zeros_like(S); ok = np.zeros(n, bool)
     for b in np.unique(dom[corps]):
@@ -65,16 +80,24 @@ for t in range(tours):
             if nn @ N[i] < 0.2: continue
             dep[i] = p - S[i]; ok[i] = True
     w = ok.astype('f8')
-    k = max(int(200 * (1 - t / tours)), 10)
-    num = lisser(dep * w[:, None], k, 0.8); den = lisser(w[:, None], k, 0.8)
-    dep = num / np.maximum(den, 1e-6)
-    S[corps] += dep[corps] * 0.8
+    if ESPACE:
+        sig = max(float(os.environ.get("SIGMA", "0.8")) * (1 - t / tours), 2 * cel)
+        dep = champ(P, dep, w, sig); S += dep * 0.8; P += dep * 0.8; k = sig
+    else:
+        k = max(int(200 * (1 - t / tours)), 10)
+        num = lisser(dep * w[:, None], k, 0.8); den = lisser(w[:, None], k, 0.8)
+        dep = num / np.maximum(den, 1e-6)
+        S[corps] += dep[corps] * 0.8
     print("tour", t, "touchés %.0f%%" % (100 * ok[corps].mean()), "écart médian %.3f" % np.median(np.linalg.norm(dep[corps], axis=1)), "lissage", k)
-Vn = V.copy(); Vn[corps] = S[corps] + D[corps]
-# pièces à part : suivent le déplacement du sommet de corps le plus proche
-autres = ~corps & ~jeter
-if autres.any():
-    _, k = cKDTree(V[corps]).query(V[autres]); dv = (Vn[corps] - V[corps])[k]; Vn[autres] = V[autres] + dv
+Vn = V.copy()
+if ESPACE:
+    Vn = P   # toutes les pièces ont suivi le même champ
+else:
+    Vn[corps] = S[corps] + D[corps]
+    # pièces à part : suivent le déplacement du sommet de corps le plus proche
+    autres = ~corps & ~jeter
+    if autres.any():
+        _, k = cKDTree(V[corps]).query(V[autres]); dv = (Vn[corps] - V[corps])[k]; Vn[autres] = V[autres] + dv
 gf = ~jeter[F].any(1)
 for k in ("F", "COL", "MAT", "UV"):
     if k in d: d[k] = d[k][gf]

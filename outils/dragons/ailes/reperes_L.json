@@ -1,0 +1,230 @@
+{
+ "note": "Dragon (lantra) : repères relevés sur les vues quadrillées, déjà dans le repère de Cethiel (tête vers -y, gauche = +x, z haut). Côté gauche ; le droit en miroir. Os : [début, fin, épaisseur, rayon d'influence]. Le cou, trop court, est remplacé par une copie de la queue (même relief, même épines), posée sur les os du cou.",
+ "repere": "blender",
+ "points": {
+  "poitrail": [
+   0.0,
+   -0.64,
+   0.0
+  ],
+  "epaule": [
+   0.0,
+   -0.5,
+   0.16
+  ],
+  "reins": [
+   0.0,
+   -0.17,
+   0.17
+  ],
+  "n1": [
+   0.0,
+   -0.62,
+   0.3
+  ],
+  "n3": [
+   0.0,
+   -0.7,
+   0.38
+  ],
+  "n4": [
+   0.0,
+   -0.76,
+   0.42
+  ],
+  "museau": [
+   0.0,
+   -1.08,
+   0.45
+  ],
+  "q0": [
+   0.0,
+   0.2,
+   0.14
+  ],
+  "q1": [
+   0.0,
+   0.55,
+   0.05
+  ],
+  "q2": [
+   0.0,
+   0.95,
+   0.05
+  ],
+  "q3": [
+   0.0,
+   1.3,
+   0.05
+  ],
+  "hanche": [
+   0.2,
+   -0.17,
+   0.12
+  ],
+  "genou": [
+   0.24,
+   -0.3,
+   -0.08
+  ],
+  "jarret": [
+   0.24,
+   -0.1,
+   -0.28
+  ],
+  "orteils": [
+   0.25,
+   -0.35,
+   -0.4
+  ],
+  "garrot": [
+   0.17,
+   -0.56,
+   0.15
+  ],
+  "coude": [
+   0.18,
+   -0.67,
+   -0.09
+  ],
+  "poignet": [
+   0.17,
+   -0.77,
+   -0.2
+  ],
+  "doigts": [
+   0.16,
+   -0.92,
+   -0.27
+  ]
+ },
+ "os": {
+  "base": [
+   "poitrail",
+   "epaule",
+   1.0,
+   0.15
+  ],
+  "back1": [
+   "epaule",
+   "reins",
+   1.0,
+   0.15
+  ],
+  "back2": [
+   "reins",
+   "q0",
+   1.0,
+   0.14
+  ],
+  "tail1": [
+   "q0",
+   "q1",
+   1.0,
+   0.08
+  ],
+  "tail2": [
+   "q1",
+   "q2",
+   1.0,
+   0.05
+  ],
+  "tail3": [
+   "q2",
+   "q3",
+   1.0,
+   0.03
+  ],
+  "neck1": [
+   "epaule",
+   "n1",
+   1.0,
+   0.1
+  ],
+  "neck2": [
+   "n1",
+   "n3",
+   1.0,
+   0.1
+  ],
+  "neck3": [
+   "n3",
+   "n4",
+   1.0,
+   0.1
+  ],
+  "jaw_upper": [
+   "n4",
+   "museau",
+   1.0,
+   0.12
+  ],
+  "leg_front_shoulder": [
+   "epaule",
+   "garrot",
+   1.0,
+   0.1
+  ],
+  "leg_front_upper": [
+   "garrot",
+   "coude",
+   1.0,
+   0.08
+  ],
+  "leg_front_lower": [
+   "coude",
+   "poignet",
+   1.0,
+   0.06
+  ],
+  "leg_front_foot": [
+   "poignet",
+   "doigts",
+   1.0,
+   0.05
+  ],
+  "leg_back_hip": [
+   "reins",
+   "hanche",
+   1.0,
+   0.1
+  ],
+  "leg_back_upper": [
+   "hanche",
+   "genou",
+   1.0,
+   0.09
+  ],
+  "leg_back_lower": [
+   "genou",
+   "jarret",
+   1.0,
+   0.06
+  ],
+  "leg_back_foot": [
+   "jarret",
+   "orteils",
+   1.0,
+   0.05
+  ]
+ },
+ "portion": {
+  "leg_back_foot": 0.8,
+  "leg_front_foot": 0.7
+ },
+ "retirer": [
+  "jaw_upper",
+  "neck1",
+  "neck2",
+  "neck3"
+ ],
+ "copies": {
+  "tail1": "neck1",
+  "tail2": "neck2",
+  "tail3": "neck3"
+ },
+ "copie_epaisseur": 1.4,
+ "diffusion": 0,
+ "copie_retourne": true,
+ "douceur": 3.0
+}
