@@ -272,11 +272,17 @@ func _battu_dans_son_coin() -> void:
 func _la_vague_de_cethiel() -> void:
 	print("\n-- La vague de Cethiel --")
 	await _coin_ouvert(10, 400.0)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	_joueur.quetes.accepter("quete_vagues")
 	await _secondes(35.0)
 	_verifier(_vagues.numero == 10 and _vagues._total == 0 and not _en_route() and _gardiens() == 1, "aucune foule : il reste dans son coin")
 	_verifier(not &"epreuve" in _vagues._retenues, "et ne retient pas la fin du combat")
+	if not _joueur.personnage.est_vivant():  # le combat du lac l'a tué : les essais suivants le veulent debout
+		await _attendre_l_ecran(6.0)
+		await _fermer_l_ecran()
+		await _attendre_le_retour()
 	_vagues.arreter()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	await _secondes(0.5)
 
 

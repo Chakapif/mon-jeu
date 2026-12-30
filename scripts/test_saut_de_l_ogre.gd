@@ -220,8 +220,10 @@ func _la_mort() -> void:
 	var dites: Array = range(20).map(func(_i: int) -> String: return Assaut.phrase("moqueries." + bilan["genre"]))
 	_verifier(dites.all(func(dite: String) -> bool: return dite != "" and dite.length() <= 110), "Luthien aussi : « %s »" % dites[0])
 	_increvable = true
+	await _attendre_l_ecran(6.0)
+	await _fermer_l_ecran()
+	await _attendre_le_retour()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
-	await _secondes(6.0)
 
 
 # --- Répondre ---------------------------------------------------------------------
