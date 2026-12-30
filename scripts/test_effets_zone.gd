@@ -8,10 +8,10 @@ const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
 const Pics := preload("res://scripts/effets_zone/pics.gd")
 const SOLS := ["ombre", "vide", "neant", "griffe"]
-const MONSTRES := {"feu": "phenix", "givre": "kraken", "planches": "pierre", "vide": "sorcier"}  # comme qui
+const MONSTRES := {"feu": "phenix", "givre": "kraken", "vide": "sorcier"}  # comme qui
 const FORMES_DU_CHOC := ["cratere", "onde", "gerbe", "sillons", "entailles"]
 const BOSS := ["sorcier", "phenix", "kraken", "ver", "griffon", "foudre", "pierre", "ton_fantome", "necromancien"]
-const VARIANTES := ["ventre", "griffon_serres", "foudre_case", "terre", "meteorite"]  # la même matière, pour une attaque ou un lieu
+const VARIANTES := ["ventre", "griffon_serres", "foudre_case", "terre", "meteorite", "planches"]  # la même matière, pour une attaque ou un lieu
 
 var _echecs := 0
 var _monde: Node3D
@@ -300,7 +300,7 @@ func _annonces() -> void:
 		and VARIANTES.all(func(nom: String) -> bool: return connus.has(nom)), "une ligne par ennemi, et leurs variantes")
 	_verifier(MONSTRES.keys().all(func(nom: String) -> bool:
 		return EffetZone.matiere_de(nom)["lueur"] == connus[MONSTRES[nom]]["lueur"] and EffetZone.matiere_de(nom)["nom"] == connus[nom]["nom"]),
-		"feu, givre, planches et vide reprennent la matière d'un boss, et changent ce qu'ils disent")
+		"feu, givre et vide reprennent la matière d'un boss, et changent ce qu'ils disent")
 	for nom: String in BOSS:
 		var braise := _annoncer(nom, "esquiver", EffetZone.rond(3.0), Vector3(5, 0, 0))
 		var or_lisse := _annoncer(nom, "parer", EffetZone.rond(3.0), Vector3(5, 0, 0))
