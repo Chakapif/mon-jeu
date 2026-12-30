@@ -118,6 +118,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | /kill tue vraiment, boss compris | jouable |
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
+| Les feux d'alarme | jouable |
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Un lit et un coffre chez toi | jouable |
@@ -2010,6 +2011,23 @@ Les sons et les effets du combat sont lus sur le disque juste après l'ouverture
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lecture_d_avance" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Les feux d'alarme
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et les autres répondent au loin l'un après l'autre. Mais deux maillons sont cassés : il faut y porter le feu soi-même. Rien ne presse, et plus il y a de feux allumés, plus les cavaliers seront nombreux à l'aube du grand siège.
+
+- **Où** : Le brasero de la première torche est à la fourche du départ, au sud. Les bûchers suivent le grand chemin vers le nord.
+- **Comment l'essayer** : Clic droit ou F sur le brasero pour y prendre une torche. Elle ne s'use pas, mais le souffle d'un garde l'éteint : un feu la ranime. Reste contre un bûcher et il prend ; un vrai coup reçu, et c'est à refaire. Le deuxième est tenu par deux gardes, le sixième a son bois mouillé. Un feu pris ne s'éteint plus. Terminal : /lieu feux pour y aller, /lieu feux veille pour tout éteindre et recommencer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut un chemin et sept hauteurs qui se voient : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| secondes contre le bois pour qu'il prenne | 5 | 5 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| secondes avant que le feu suivant réponde | 7 | 7 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
+| coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
 
 ## Au ralenti plutôt que saccadé
 
