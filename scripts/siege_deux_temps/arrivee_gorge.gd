@@ -8,6 +8,7 @@ extends Node
 ##   soldats     deux défenseurs par poste si assez de mercenaires sont debout, sinon un ;
 ##   munitions   les pierres au-dessus de la porte, selon les pans de mur intacts ;
 ##   préparatifs un étai déjà posé par porte du château encore debout.
+## Sans mise en garde : la phrase d'avant l'assaut est celle de « gorge.phrase ».
 ## Seule la copie de la nuit en cours change : nuit.json reste tel quel. Les feux d'alarme
 ## comptent déjà pour les cavaliers de l'aube (charge.gd, qui lit la partie).
 ## Choix provisoires : « gorge » de data/siege_deux_temps.json.
@@ -37,6 +38,9 @@ func _ready() -> void:
 	var places: Array = nuit.reglages["defenseurs"]["places"]
 	nuit.reglages["defenseurs"]["places"] = places.slice(0, int(regle["par_poste"]))
 	nuit.reglages["preparatifs"]["pierres"]["nombre"] = int(regle["pierres"])
+	# Une vraie mort, sans mise en garde : la nuit ne dit plus « tu meurs ».
+	if emporte.get("gorge", {}).has("phrase"):
+		nuit.reglages["la_mort"]["phrase"] = emporte["gorge"]["phrase"]
 	nuit.recommencer()
 	nuit.porte.poser_des_etais(int(regle["etais"]))
 	_noter("arrivée dans la gorge après la vague %d : %d mercenaires (%s), %d pans intacts sur %d, %d portes debout, %d étals debout, %d feux d'alarme" % [

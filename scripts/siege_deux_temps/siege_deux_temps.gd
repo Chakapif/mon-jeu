@@ -109,6 +109,8 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	_relire()
+	if etape() != GORGE:  # une mort, ou un siège repris : rien n'est plus en route
+		emporte_en_route = {}
 	_horloge.signes_commencent.connect(_sur_signes)
 	_horloge.est_la.connect(_sur_arrivee)
 	_horloge.fini.connect(_sur_fin)
