@@ -401,9 +401,32 @@ def finir(i,code,texte=None):
     if PASSE and retenir(d,m,code): ecrire('file/passe.json',json.dumps(PASSE))
     ecrire(f'{TAC}/{i}/code',str(code)); tracer(i,code)
     if (d['nb']<=5 or code or d['genre']=='import') and not (code==130 and d['nb']>5): noter(quoi,d['proprietaire'],d['nom'],f'code {code}',f'{s} s',f"{m.get('memoire_mo',0)} Mo",i)
+    if d['lot'] and d['nb']>1 and code and code not in NON_VERDICT and d['genre']=='tache':
+        A=arreter_les_longs(d['lot'],f"{d['nom']}, code {code}")
+        if A: noter('LONGS ARRÊTÉS',d['proprietaire'],f"{len(A)} test(s) long(s) du lot {d['lot']} : {d['nom']} a rougi",i)
     if d['nb']>5 and d['lot']:
         a=avance(d['lot'])
         if (a['faits']%25==0 and code!=130) or a['reste']==0: noter('LOT FINI' if a['reste']==0 else 'LOT',d['proprietaire'],phrase(a))
+NON_VERDICT=(75,76,130,137,143)   # jamais lancée, import raté, arrêtée, coupée, tuée pour la mémoire : ni vert ni rouge
+def long_de_lot(d): return int(bool(d.get('lot')) and d['nb']>1 and d['genre']=='tache' and not court(d))
+def arreter_les_longs(lot,cause):
+    """Un test du lot vient de rougir : ses longs qui n'ont pas fini s'arrêtent. En file : 75 (jamais lancée) ; en cours : 130.
+    Ni l'un ni l'autre n'est un vert : le train et l'intégrateur savent qu'ils n'ont pas été joués."""
+    q=lire(f'{LOT}/{nom(lot)}.json')
+    if not q: return []
+    A=[]
+    for i in json.loads(q)['ids']:
+        if not os.path.isdir(f'{TAC}/{nom(i)}') or os.path.exists(f'{TAC}/{i}/code'): continue
+        d=dem(i)
+        if not long_de_lot(d): continue
+        open(f'{TAC}/{i}/arret','w').close(); A.append(i)
+        for y in [y for y in os.listdir(ATT) if y.split('-',2)[2]==i]:
+            try: os.unlink(f'{ATT}/{y}'); finir(i,75,f'calcul : pas joué, un test du même lot a rougi ({cause}) : les longs du lot s\'arrêtent')
+            except OSError: pass
+        if os.path.exists(f'{ENC}/{i}'):
+            open(f'{TAC}/{i}/sortie.txt','a').write(f'\ncalcul : arrêté, un test du même lot a rougi ({cause}) : les longs du lot s\'arrêtent\n')
+            subprocess.run(['systemctl','--user','stop','--no-block',f'jeu-{i}.service'])
+    return A
 def rejouer(i):
     """Un test tué pour la mémoire repart seul, une fois, avec le double. Rend False s'il faut le finir, None s'il faut attendre que son ancienne unité soit partie."""
     d=dem(i); t=nom_test(d['cmd']); T=f'{TAC}/{i}'; mo=min(2*TEST_MAX,2*plafond(d))
@@ -662,8 +685,9 @@ def lancer(att,enc):
             if k<=0 and d['nb']>GROS_LOT and FL.get(d['lot'],0)>=maxi*LIM['PART_GROS_LOT']/100 and not any(d['lot'].startswith(m) for m in DABORD): k=4.5   # sauf si son numéro est dans file/pr-dabord ; une passe complète garde sa part ; au-delà, elle ne prend que ce que les autres demandes laissent
             if k>=1.5 and d.get('premiere') and sum(bool(e.get('premiere')) for e in enc.values())>=LIM['PREMIERES_MAX']: continue
             if pause and k>=1.5 and est_test(d) and not permis(d): continue   # tests des branches gardés en file, sans partir
-            if rapide: L.append((k,0,int(n),x,i,d))
-            if not assez: C.append((k,0,int(n),x,i,d))
+            o=long_de_lot(d)   # dans un même rang, les tests courts d'un lot partent avant ses longs
+            if rapide: L.append((k,o,int(n),x,i,d))
+            if not assez: C.append((k,o,int(n),x,i,d))
         if not C: bloque[0]=None
         if not C and not L: noter_cause((mem,pire),fils,maxi,f'ce qui attend n\'a pas le droit de partir ({PAR_AGENT} par agent, import pas encore fait, pause ou frein)'); return
         def tient(c,couloir=False):
