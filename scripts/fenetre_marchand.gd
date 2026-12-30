@@ -112,7 +112,7 @@ func _vendre(cle: String) -> void:
 
 
 func _blancs_du_sac() -> Array:
-	return Marchand.blancs_a_vendre(_joueur().inventaire, [_joueur().arme_en_attente(), Styles.dague_du_sac(_joueur())])
+	return Marchand.blancs_a_vendre(_joueur().inventaire, [Styles.dague_du_sac(_joueur())])
 
 
 func _vendre_les_blancs() -> void:

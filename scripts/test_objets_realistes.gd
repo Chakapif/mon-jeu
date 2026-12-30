@@ -141,12 +141,12 @@ func _tester_au_sol() -> void:
 		root.add_child(pose)
 		if not pose.find_children("*", "Sprite3D", true, false).is_empty():
 			fautes["icône"].append(objet["id"])
-		var boite := _boite(pose)
+		var boite := _boite(pose._visuel)
 		if absf(boite.position.y) > 0.05:
 			fautes["flotte"].append("%s (%.2f m)" % [objet["id"], boite.position.y])
 		if (str(objet["emplacement"]) != "" or objet["type"] == "outil") and boite.size.y > 0.75:
 			fautes["trop haut"].append("%s (%.2f m)" % [objet["id"], boite.size.y])
-		if _mailles(pose).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
+		if _mailles(pose._visuel).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
 			fautes["reflet"].append(objet["id"])
 		pose.free()
 	for faute: String in fautes:
@@ -194,8 +194,9 @@ func _tester_les_mannequins() -> void:
 		func(m: MeshInstance3D) -> bool: return not m.is_visible_in_tree())), "le squelette ne se voit plus")
 	un.subir_degats(12)
 	var penche := 0.0
-	for i in 40:
-		await process_frame
+	un._secousse.pause()  # pas à pas : des images trop rapides ou trop lentes manqueraient le plus fort
+	for i in 35:
+		un._secousse.custom_step(0.02)
 		penche = maxf(penche, rad_to_deg(un._paille.basis.y.angle_to(Vector3.UP)))
 	_verifier(penche > 2.0 and penche < 12.0, "frappé, il penche de %.1f degrés" % penche)
 	await _images(60)

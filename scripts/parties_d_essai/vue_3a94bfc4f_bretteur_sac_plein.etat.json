@@ -1,0 +1,449 @@
+{
+	"barres": {
+		"mana": 1000,
+		"mana_max": 3400,
+		"vie": 1246,
+		"vie_max": 5100
+	},
+	"etat": {
+		"ameliorations": {
+			"acquises": {},
+			"offerts": 0.0,
+			"paliers_choisis": 0.0,
+			"tirage": []
+		},
+		"arbres": {
+			"arbres": [
+				[
+					"lancer_poignards",
+					"vigueur",
+					"vigueur",
+					"vigueur",
+					"vigueur",
+					"soin",
+					"pied_leger",
+					"pied_leger",
+					"pied_leger",
+					"pied_leger",
+					"charge",
+					"lame_lourde",
+					"lame_lourde",
+					"lame_lourde",
+					"lame_lourde",
+					"endurci",
+					"bras_sur",
+					"bras_sur",
+					"bras_sur",
+					"bras_sur"
+				],
+				[],
+				[]
+			],
+			"utilise": 0.0
+		},
+		"argent": 12345.0,
+		"arme_rangee": "epee:rare:25:force",
+		"au_sol": [
+			{
+				"cle": "arbalete:rare:25:agilite",
+				"position": [
+					4.0,
+					1.0,
+					-7.0
+				],
+				"quantite": 1.0
+			}
+		],
+		"barre_objets": [
+			"arc:rare:23:agilite",
+			"",
+			"",
+			"potion_vie",
+			"",
+			""
+		],
+		"cadeaux": [],
+		"chateau": {},
+		"coffre": [
+			{},
+			{
+				"cle": "epee:rare:25:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:18:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "potion_mana",
+				"quantite": 20.0
+			},
+			{
+				"cle": "potion_mana",
+				"quantite": 20.0
+			},
+			{
+				"cle": "potion_mana",
+				"quantite": 5.0
+			},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{
+				"cle": "epee:rare:25:force",
+				"quantite": 1.0
+			}
+		],
+		"compte": {
+			"essai": {
+				"garde": true
+			},
+			"talents": {
+				"arbres": [
+					[
+						"lancer_poignards",
+						"vigueur",
+						"vigueur",
+						"vigueur",
+						"vigueur",
+						"soin",
+						"pied_leger",
+						"pied_leger",
+						"pied_leger",
+						"pied_leger",
+						"charge",
+						"lame_lourde",
+						"lame_lourde",
+						"lame_lourde",
+						"lame_lourde",
+						"endurci",
+						"bras_sur",
+						"bras_sur",
+						"bras_sur",
+						"bras_sur"
+					],
+					[],
+					[]
+				],
+				"utilise": 0.0
+			}
+		},
+		"equipement": {
+			"anneau_1": "anneau_vie:rare:20:force",
+			"anneau_2": "anneau_vie:rare:21:force",
+			"arme": "longue_vue",
+			"bijou_1": "gemme:epique:23:force",
+			"bouclier": "ecu:peu_commun:22:force",
+			"cape": "cape",
+			"casque": "casque:epique:25:force",
+			"cou": "collier:rare:25:force",
+			"mains": "gantelets:rare:25:force:endurance",
+			"pieds": "bottes:peu_commun:19:force",
+			"torse": "cuirasse:rare:24:force"
+		},
+		"experience": 37.0,
+		"lieux": {},
+		"maelle_attend": false,
+		"mana_du_niveau": 3400.0,
+		"marchand": {
+			"cycle": -1.0,
+			"edition": 0.0,
+			"rachats": [],
+			"stock": {},
+			"tenue_proposee": false
+		},
+		"niveau": 25.0,
+		"nom": "Héros",
+		"points_mis": 20.0,
+		"points_restants": 5.0,
+		"proteges": [
+			"epee:rare:25:force",
+			"arc:rare:23:agilite"
+		],
+		"quantites": {
+			"arc:rare:23:agilite": 1.0,
+			"buche": 14.0,
+			"casque:peu_commun:12:force": 1.0,
+			"dague": 21.0,
+			"dague:rare:1:agilite": 1.0,
+			"epee": 1.0,
+			"epee:rare:25:force": 3.0,
+			"hache:epique:25:force:brulure": 1.0,
+			"potion_vie": 27.0
+		},
+		"quetes": {
+			"quete_squelettes": {
+				"attend_reponse": false,
+				"etape_actuelle": 1.0,
+				"fois_rendue": 0.0,
+				"id": "quete_squelettes",
+				"nombre_etapes": 3.0,
+				"recompense_donnee": false,
+				"statut": 1.0
+			}
+		},
+		"sac": [
+			{
+				"cle": "epee:rare:25:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:rare:25:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "casque:peu_commun:12:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague:rare:1:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "hache:epique:25:force:brulure",
+				"quantite": 1.0
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 20.0
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 7.0
+			},
+			{
+				"cle": "buche",
+				"quantite": 14.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "arc:rare:23:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:rare:25:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			},
+			{
+				"cle": "dague",
+				"quantite": 1.0
+			}
+		],
+		"sorts": {
+			"barre": [
+				"coup_puissant",
+				"blocage",
+				"dash",
+				"lancer_poignards",
+				"boule_de_feu",
+				"soin"
+			],
+			"connus": [
+				"coup_puissant",
+				"blocage",
+				"dash",
+				"boule_de_feu",
+				"lancer_poignards",
+				"soin",
+				"charge_chevalier"
+			]
+		},
+		"talents": {
+			"barres": {
+				"": [
+					"coup_puissant",
+					"blocage",
+					"dash",
+					"",
+					"boule_de_feu",
+					""
+				]
+			},
+			"rangs": {
+				"bras_sur": 4.0,
+				"charge": 1.0,
+				"endurci": 1.0,
+				"lame_lourde": 4.0,
+				"lancer_poignards": 1.0,
+				"pied_leger": 4.0,
+				"soin": 1.0,
+				"vigueur": 4.0
+			}
+		},
+		"vague": 4.0,
+		"vie_du_niveau": 3400.0
+	}
+}

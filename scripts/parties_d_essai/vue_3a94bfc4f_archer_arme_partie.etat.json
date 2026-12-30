@@ -1,0 +1,551 @@
+{
+	"barres": {
+		"mana": 8349,
+		"mana_max": 8349,
+		"vie": 11261,
+		"vie_max": 11400
+	},
+	"etat": {
+		"ameliorations": {
+			"acquises": {},
+			"offerts": 0.0,
+			"paliers_choisis": 0.0,
+			"tirage": []
+		},
+		"arbres": {
+			"arbres": [
+				[
+					"lancer_poignards",
+					"vigueur",
+					"vigueur",
+					"vigueur",
+					"vigueur",
+					"soin",
+					"pied_leger",
+					"pied_leger",
+					"pied_leger",
+					"pied_leger",
+					"roulade",
+					"pointes_affutees",
+					"pointes_affutees",
+					"pointes_affutees",
+					"pointes_affutees",
+					"longue_vue",
+					"oeil_d_aigle",
+					"oeil_d_aigle",
+					"oeil_d_aigle",
+					"oeil_d_aigle",
+					"tir_en_eventail",
+					"main_leste",
+					"main_leste",
+					"main_leste",
+					"main_leste",
+					"fleche_explosive",
+					"cadence",
+					"cadence",
+					"cadence",
+					"cadence",
+					"souplesse",
+					"large_eventail",
+					"large_eventail",
+					"large_eventail",
+					"large_eventail"
+				],
+				[
+					"lancer_poignards",
+					"vigueur",
+					"vigueur",
+					"vigueur",
+					"vigueur",
+					"soin",
+					"pied_leger",
+					"pied_leger",
+					"pied_leger",
+					"pied_leger",
+					"roulade",
+					"pointes_affutees",
+					"pointes_affutees",
+					"pointes_affutees",
+					"pointes_affutees",
+					"longue_vue",
+					"oeil_d_aigle",
+					"oeil_d_aigle",
+					"oeil_d_aigle",
+					"oeil_d_aigle",
+					"tir_en_eventail",
+					"main_leste",
+					"main_leste",
+					"main_leste",
+					"main_leste",
+					"fleche_explosive",
+					"cadence",
+					"cadence",
+					"cadence",
+					"cadence",
+					"souplesse",
+					"large_eventail",
+					"large_eventail",
+					"large_eventail",
+					"large_eventail"
+				],
+				[]
+			],
+			"utilise": 1.0
+		},
+		"argent": 988294.0,
+		"arme_rangee": "arc:legendaire:60:agilite",
+		"au_sol": [],
+		"barre_objets": [
+			"",
+			"epee:legendaire:60:force:givre",
+			"",
+			"",
+			"",
+			""
+		],
+		"cadeaux": [],
+		"chateau": {},
+		"coffre": [
+			{
+				"cle": "epee:peu_commun:60:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:rare:60:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:60:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:legendaire:60:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "arc:peu_commun:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "arc:rare:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "arc:epique:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "arc:legendaire:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "baton:peu_commun:60:intelligence",
+				"quantite": 1.0
+			},
+			{
+				"cle": "baton:rare:60:intelligence",
+				"quantite": 1.0
+			},
+			{
+				"cle": "baton:epique:60:intelligence",
+				"quantite": 1.0
+			},
+			{
+				"cle": "baton:legendaire:60:intelligence",
+				"quantite": 1.0
+			},
+			{
+				"cle": "cuirasse:peu_commun:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "cuirasse:rare:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "cuirasse:epique:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "cuirasse:legendaire:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "gemme:peu_commun:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "gemme:rare:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "gemme:epique:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "gemme:legendaire:60:agilite",
+				"quantite": 1.0
+			}
+		],
+		"compte": {
+			"talents": {
+				"arbres": [
+					[
+						"lancer_poignards",
+						"vigueur",
+						"vigueur",
+						"vigueur",
+						"vigueur",
+						"soin",
+						"pied_leger",
+						"pied_leger",
+						"pied_leger",
+						"pied_leger",
+						"roulade",
+						"pointes_affutees",
+						"pointes_affutees",
+						"pointes_affutees",
+						"pointes_affutees",
+						"longue_vue",
+						"oeil_d_aigle",
+						"oeil_d_aigle",
+						"oeil_d_aigle",
+						"oeil_d_aigle",
+						"tir_en_eventail",
+						"main_leste",
+						"main_leste",
+						"main_leste",
+						"main_leste",
+						"fleche_explosive",
+						"cadence",
+						"cadence",
+						"cadence",
+						"cadence",
+						"souplesse",
+						"large_eventail",
+						"large_eventail",
+						"large_eventail",
+						"large_eventail"
+					],
+					[
+						"lancer_poignards",
+						"vigueur",
+						"vigueur",
+						"vigueur",
+						"vigueur",
+						"soin",
+						"pied_leger",
+						"pied_leger",
+						"pied_leger",
+						"pied_leger",
+						"roulade",
+						"pointes_affutees",
+						"pointes_affutees",
+						"pointes_affutees",
+						"pointes_affutees",
+						"longue_vue",
+						"oeil_d_aigle",
+						"oeil_d_aigle",
+						"oeil_d_aigle",
+						"oeil_d_aigle",
+						"tir_en_eventail",
+						"main_leste",
+						"main_leste",
+						"main_leste",
+						"main_leste",
+						"fleche_explosive",
+						"cadence",
+						"cadence",
+						"cadence",
+						"cadence",
+						"souplesse",
+						"large_eventail",
+						"large_eventail",
+						"large_eventail",
+						"large_eventail"
+					],
+					[]
+				],
+				"utilise": 1.0
+			}
+		},
+		"equipement": {
+			"anneau_1": "anneau_vie:legendaire:60:agilite",
+			"anneau_2": "anneau_esprit:legendaire:60:agilite",
+			"arme": "longue_vue",
+			"bijou_1": "gemme:legendaire:60:agilite",
+			"bijou_2": "grimoire:legendaire:60:agilite",
+			"bouclier": "ecu:legendaire:60:agilite",
+			"cape": "cape:legendaire:60:agilite",
+			"casque": "casque:legendaire:60:agilite:critique",
+			"ceinture": "ceinturon:legendaire:60:agilite",
+			"cou": "collier:legendaire:60:agilite",
+			"epaules": "epaulieres:legendaire:60:agilite",
+			"jambes": "jambieres:legendaire:60:agilite",
+			"mains": "gantelets:legendaire:60:agilite",
+			"pieds": "bottes:legendaire:60:agilite",
+			"poignets": "brassards:legendaire:60:agilite",
+			"torse": "cape_elfe:legendaire:60:agilite"
+		},
+		"experience": 0.0,
+		"lieux": {},
+		"maelle_attend": true,
+		"mana_du_niveau": 6900.0,
+		"marchand": {
+			"cycle": 1.0,
+			"edition": 3.0,
+			"rachats": [
+				{
+					"cle": "epaulieres:epique:60:agilite",
+					"prix": 352.0,
+					"quantite": 1.0
+				},
+				{
+					"cle": "hache:rare:58:force",
+					"prix": 288.0,
+					"quantite": 1.0
+				}
+			],
+			"stock": {
+				"anneau_esprit:commun:60": 1.0,
+				"anneau_vie:peu_commun:60:agilite": 1.0,
+				"arbalete:commun:60": 1.0,
+				"arbalete:peu_commun:60:agilite": 1.0,
+				"arc:commun:60": 1.0,
+				"arc:peu_commun:60:agilite": 1.0,
+				"baton:commun:60": 1.0,
+				"baton:peu_commun:60:intelligence": 1.0,
+				"bottes:commun:60": 1.0,
+				"bouclier_rond:commun:60": 1.0,
+				"bouclier_rond:peu_commun:60:agilite": 1.0,
+				"brassards:commun:60": 1.0,
+				"cape:commun:60": 1.0,
+				"cape_elfe:commun:60": 1.0,
+				"casque:peu_commun:60:agilite": 1.0,
+				"ceinturon:peu_commun:60:agilite": 1.0,
+				"collier:commun:60": 1.0,
+				"cuirasse:commun:60": 1.0,
+				"dague:commun:60": 1.0,
+				"dague:peu_commun:60:agilite": 1.0,
+				"ecu:commun:60": 1.0,
+				"ecu:peu_commun:60:agilite": 1.0,
+				"epaulieres:commun:60": 1.0,
+				"epee:commun:60": 1.0,
+				"epee:peu_commun:60:force": 1.0,
+				"gantelets:commun:60": 1.0,
+				"gemme:commun:60": 1.0,
+				"grande_potion_mana": 4.0,
+				"grande_potion_vie": 2.0,
+				"grimoire:peu_commun:60:agilite": 1.0,
+				"hache:commun:60": 1.0,
+				"hache:peu_commun:60:force": 1.0,
+				"hache_bucheron": 1.0,
+				"jambieres:commun:60": 1.0,
+				"pendentif:commun:60": 1.0,
+				"pioche": 1.0,
+				"potion_force": 3.0,
+				"potion_mana": 7.0,
+				"potion_regeneration": 2.0,
+				"potion_resistance": 2.0,
+				"potion_vie": 10.0,
+				"potion_vitesse": 2.0,
+				"robe_magicien:commun:60": 1.0
+			},
+			"tenue_proposee": false
+		},
+		"niveau": 60.0,
+		"nom": "Héros",
+		"points_mis": 35.0,
+		"points_restants": 25.0,
+		"proteges": [],
+		"quantites": {
+			"anneau_vie:epique:55:agilite": 1.0,
+			"anneau_vie:epique:56:agilite": 1.0,
+			"anneau_vie:epique:57:agilite": 1.0,
+			"anneau_vie:epique:58:agilite": 1.0,
+			"anneau_vie:epique:59:agilite": 1.0,
+			"anneau_vie:epique:60:agilite": 1.0,
+			"casque:legendaire:60:agilite": 2.0,
+			"epee:epique:54:force": 1.0,
+			"epee:epique:55:force": 1.0,
+			"epee:epique:56:force": 1.0,
+			"epee:epique:57:force": 1.0,
+			"epee:epique:58:force": 1.0,
+			"epee:epique:59:force": 1.0,
+			"epee:epique:60:force": 1.0,
+			"epee:legendaire:60:force:givre": 1.0,
+			"potion_vie": 20.0,
+			"robe_magicien:epique:55:agilite": 1.0,
+			"robe_magicien:epique:56:agilite": 1.0,
+			"robe_magicien:epique:57:agilite": 1.0,
+			"robe_magicien:epique:58:agilite": 1.0,
+			"robe_magicien:epique:59:agilite": 1.0,
+			"robe_magicien:epique:60:agilite": 1.0
+		},
+		"quetes": {
+			"quete_squelettes": {
+				"attend_reponse": true,
+				"etape_actuelle": 0.0,
+				"fois_rendue": 1.0,
+				"id": "quete_squelettes",
+				"nombre_etapes": 3.0,
+				"recompense_donnee": false,
+				"statut": 0.0
+			}
+		},
+		"sac": [
+			{
+				"cle": "casque:legendaire:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 20.0
+			},
+			{
+				"cle": "epee:legendaire:60:force:givre",
+				"quantite": 1.0
+			},
+			{},
+			{
+				"cle": "casque:legendaire:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:60:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "anneau_vie:epique:60:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:59:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:59:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "anneau_vie:epique:59:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:58:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:58:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "anneau_vie:epique:58:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:57:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:57:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "anneau_vie:epique:57:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:56:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:56:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "anneau_vie:epique:56:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:55:force",
+				"quantite": 1.0
+			},
+			{
+				"cle": "robe_magicien:epique:55:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "anneau_vie:epique:55:agilite",
+				"quantite": 1.0
+			},
+			{
+				"cle": "epee:epique:54:force",
+				"quantite": 1.0
+			}
+		],
+		"sorts": {
+			"barre": [
+				"coup_puissant",
+				"blocage",
+				"dash",
+				"lancer_poignards",
+				"boule_de_feu",
+				"soin"
+			],
+			"connus": [
+				"coup_puissant",
+				"blocage",
+				"dash",
+				"boule_de_feu",
+				"lancer_poignards",
+				"soin",
+				"roulade",
+				"tir_en_eventail",
+				"fleche_explosive"
+			]
+		},
+		"talents": {
+			"barres": {
+				"": [
+					"coup_puissant",
+					"blocage",
+					"dash",
+					"",
+					"boule_de_feu",
+					""
+				],
+				"elfe": [
+					"coup_puissant",
+					"blocage",
+					"dash",
+					"lancer_poignards",
+					"boule_de_feu",
+					"soin"
+				]
+			},
+			"rangs": {
+				"cadence": 4.0,
+				"fleche_explosive": 1.0,
+				"lancer_poignards": 1.0,
+				"large_eventail": 4.0,
+				"longue_vue": 1.0,
+				"main_leste": 4.0,
+				"oeil_d_aigle": 4.0,
+				"pied_leger": 4.0,
+				"pointes_affutees": 4.0,
+				"roulade": 1.0,
+				"soin": 1.0,
+				"souplesse": 1.0,
+				"tir_en_eventail": 1.0,
+				"vigueur": 4.0
+			}
+		},
+		"vague": 0.0,
+		"vie_du_niveau": 6900.0
+	}
+}

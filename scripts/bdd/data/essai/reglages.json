@@ -8,6 +8,7 @@
 	"vent_vol": 1.0,
 	"retenu_message_s": 0.0,
 	"auto_attaque_degats": 33,
+	"longue_vue_maintenir": 1.0,
 	"tremplin_donjon_hauteur_m": 36.0,
 	"mana_barre_pleine_s": 20.0,
 	"mana_barre_pleine_en_combat_s": 100.0,

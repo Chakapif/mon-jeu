@@ -33,5 +33,14 @@
   "chance": 0,
   "multiplicateur": 3.0,
   "couleur": "#ff9a1f"
+ },
+ {
+  "id": "divin",
+  "nom": "Divin",
+  "chance": 0,
+  "multiplicateur": 1.0,
+  "couleur": "#fff0b0",
+  "cadre": "#f2b632",
+  "hors_tirage": true
  }
 ]
