@@ -293,7 +293,7 @@ func _poser_les_decors() -> void:
 			var cle := "%s/%d" % [fiche["id"], i]
 			var voulu := deroulement.verifie(decor.get("si", {"fait:" + str(fiche["id"]): true}))
 			var pose: Variant = _decors.get(cle)
-			var la := pose is Node and is_instance_valid(pose) and (pose as Node).is_inside_tree()
+			var la := is_instance_valid(pose) and pose is Node and (pose as Node).is_inside_tree()
 			if voulu and not la:
 				_decors[cle] = _poser(decor, cle, carte)
 			elif not voulu and la:
@@ -334,5 +334,5 @@ func _lacher_les_scripts_finis() -> void:
 func _lacher_script(cle: String) -> void:
 	var ancien: Variant = _scripts.get(cle)
 	_scripts.erase(cle)
-	if ancien is Node and is_instance_valid(ancien):
+	if is_instance_valid(ancien) and ancien is Node:
 		(ancien as Node).queue_free()
