@@ -614,11 +614,19 @@ func _tailler(maille: MeshInstance3D, entier: Mesh, profils: Array[PackedVector2
 	if _est_tombee(MILIEU):
 		volumes.append_array(_volumes_de_la_tour(vers))
 	if volumes.is_empty():
-		maille.mesh = entier
+		if maille.mesh != entier:
+			maille.mesh = entier
+			_reprendre_les_matieres(maille)
 		return
 	maille.mesh = Decoupe.retirer(entier, volumes)
-	for s in entier.get_surface_count():
-		maille.set_surface_override_material(s, entier.surface_get_material(s))
+	_reprendre_les_matieres(maille)
+
+
+# Une surface toute retirée, comme le toit de la tour tombée, décale les suivantes : chacune
+# reprend la matière qui est la sienne.
+func _reprendre_les_matieres(maille: MeshInstance3D) -> void:
+	for s in maille.mesh.get_surface_count():
+		maille.set_surface_override_material(s, maille.mesh.surface_get_material(s))
 
 
 func _poser(piece: Node3D) -> void:

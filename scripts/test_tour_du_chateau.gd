@@ -57,6 +57,10 @@ func _tester_l_elephant_abat_la_tour(nom: String) -> void:
 		and notees[-1].begins_with("[combat] %s, la tour : écroulée, en (" % nom),
 		"%s : chaque charge dans la tour a sa ligne au journal, avec l'endroit : %s" % [nom, notees.slice(-2)])
 	_elephant.free()
+	var melangees := _mur._morceaux.keys().filter(func(maille: MeshInstance3D) -> bool:
+		return range(maille.mesh.get_surface_count()).any(func(s: int) -> bool:
+			return maille.get_surface_override_material(s) != maille.mesh.surface_get_material(s)))
+	_verifier(melangees.is_empty(), "%s : chaque surface taillée garde sa matière (%d modèle(s) mélangé(s))" % [nom, melangees.size()])
 	await _images(400)  # les blocs ont fini de tomber
 	_verifier(_restes_a_la_place().is_empty(), "%s : plus rien à la place de la tour : %s" % [nom, _restes_a_la_place().slice(0, 8)])
 	_mur.reparer()
@@ -71,7 +75,7 @@ func _restes_a_la_place() -> Array:
 	var espace := _joueur.get_world_3d().direct_space_state
 	for y: float in [1.5, 4.0, 7.0, 10.0, 13.0, 16.0]:
 		for x: float in [-pied.x + 0.3, 0.0, pied.x - 0.3]:
-			var requete := PhysicsRayQueryParameters3D.create(_pres(x, y, 8), _pres(x, y, -8))
+			var requete := PhysicsRayQueryParameters3D.create(_pres(x, y, pied.y + 1.0), _pres(x, y, -pied.y - 1.0))
 			requete.exclude = [_joueur.get_rid()]
 			var touche := espace.intersect_ray(requete)
 			if not touche.is_empty():
