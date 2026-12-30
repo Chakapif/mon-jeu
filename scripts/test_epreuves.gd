@@ -10,6 +10,8 @@ const Epreuves := preload("res://scripts/epreuves.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Aide := preload("res://scripts/aide_commandes.gd")
+const Liste := preload("res://scripts/liste_a_tester.gd")
 const LARGES := ["gardien_yeti", "gardien_elementaire"]  # un bond, des boules : pas dans une clairière étroite
 
 const SAUF := "(sauf les gardiens des quatre coins)"
@@ -67,9 +69,11 @@ func _les_interrupteurs() -> void:
 	print("\n-- Allumé sur Jeanzantest, éteint partout ailleurs --")
 	for carte in ["jeu", "essai"]:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-		_verifier(not Epreuves.actif() and not Catalogue.systeme_actif("reveil_blanc"), "%s : ni coin ni réveil" % Cartes.CARTES[carte]["nom"])
+		_verifier(not Epreuves.actif() and not Catalogue.systeme_actif("reveil_blanc") and not Aide.marche_ici("epreuve"),
+			"%s : ni coin, ni réveil, ni /epreuve" % Cartes.CARTES[carte]["nom"])
 	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
 	_verifier(Epreuves.actif() and Catalogue.systeme_actif("reveil_blanc"), "Jeanzantest : allumés")
+	_verifier(Liste.commande_connue("/epreuve 1"), "la liste F2 connaît /epreuve avant que la carte soit ouverte")
 
 
 func _les_reglages() -> void:
