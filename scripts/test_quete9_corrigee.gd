@@ -224,6 +224,7 @@ func _tester_armee() -> void:
 		and Vector2(float(repere[0]) - _lieu.global_position.x, float(repere[2]) - _lieu.global_position.z).length() >= float(etape.get("sortie_m", 24.0))
 	_verifier(dehors, "son repère est dehors, là où ça commence : %s" % [repere])
 	_verifier(not str(etape.get("ou", "")).contains("là où tu es"), "son endroit ne dit pas « là où tu es » : « %s »" % etape.get("ou", ""))
+	var debut := _lignes.size()
 	# Dehors : ils se lèvent.
 	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
 	_verifier(await _attendre(func() -> bool: return _a_vu("l'armée du tumulus se réveille"), 10.0), "dehors, l'armée se réveille")
@@ -255,6 +256,9 @@ func _tester_armee() -> void:
 	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
 	_verifier(await _attendre(func() -> bool: return _etape() != "armee", 5.0), "tous morts : l'étape finit (étape « %s »)" % _etape())
 	_verifier(_a_vu("passage : armée réveillée, %d abattus" % nombre), "au journal : armée réveillée, %d abattus" % nombre)
+	for t: String in _lignes.slice(debut):
+		if t.contains("[histoire]") or t.contains("hors_carte") or t.contains("[kill]"):
+			print("   journal : ", t)
 
 
 # Le héros fouille le corps jusqu'au bout, comme F à côté de lui ; sans rien dessus, il reste là.
@@ -278,4 +282,4 @@ func _tuer_par_kill(ennemi: Node3D) -> void:
 	_poser_au_monde(ennemi.global_position.x + 1.5, ennemi.global_position.z)
 	_joueur.get_node("Ciblage").choisir(ennemi)
 	var dit := CommandeKill.executer(self)
-	print("   /kill : ", dit)
+	print("   /kill : %s ; le héros à %.0f m du tumulus" % [dit, Vector2(_joueur.global_position.x - _lieu.global_position.x, _joueur.global_position.z - _lieu.global_position.z).length()])
