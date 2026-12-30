@@ -30,13 +30,13 @@
 		"impact_os": {
 			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.55 },
 			"etincelles": { "nombre": 4, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 70.0, "vie_s": [0.12, 0.28], "taille_m": [0.012, 0.024], "couleur": "ffb060", "couleur_fin": "8a2c0a", "vers_haut": 0.3, "pose_s": 0.03, "frein": 5.0, "gravite": 9.0 },
-			"debris": { "nombre": 9, "vitesse_m_s": [2.0, 6.0], "ouverture_degres": 55.0, "vie_s": [0.5, 0.9], "taille_m": [0.03, 0.08], "couleur": "c9bfa6", "vers_haut": 0.7 },
+			"debris": { "forme": "os", "nombre": 4, "vitesse_m_s": [2.0, 5.5], "ouverture_degres": 55.0, "vie_s": [1.6, 2.3], "taille_m": [0.05, 0.13], "vers_haut": 0.7 },
 			"poussiere": { "nombre": 4, "vitesse_m_s": [0.6, 2.2], "ouverture_degres": 60.0, "vie_s": [0.3, 0.55], "taille_m": [0.5, 0.9], "couleur": "b3a88f", "opacite": 0.4, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
 		},
 		"impact_os_fort": {
 			"eclat": { "duree_s": 0.09, "taille_m": 0.8, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.7 },
 			"etincelles": { "nombre": 11, "vitesse_m_s": [4.0, 14.0], "ouverture_degres": 75.0, "vie_s": [0.18, 0.42], "taille_m": [0.014, 0.03], "couleur": "ffa84e", "couleur_fin": "8a2c0a", "vers_haut": 0.35, "pose_s": 0.032, "frein": 4.5, "gravite": 9.0 },
-			"debris": { "nombre": 20, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 60.0, "vie_s": [0.6, 1.2], "taille_m": [0.04, 0.12], "couleur": "c9bfa6", "vers_haut": 0.8 },
+			"debris": { "forme": "os", "nombre": 8, "vitesse_m_s": [2.5, 7.5], "ouverture_degres": 60.0, "vie_s": [1.8, 2.6], "taille_m": [0.06, 0.19], "vers_haut": 0.8 },
 			"poussiere": { "nombre": 9, "vitesse_m_s": [1.0, 4.0], "ouverture_degres": 75.0, "vie_s": [0.4, 0.8], "taille_m": [0.7, 1.4], "couleur": "b3a88f", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
 		},
 		"impact_corps": {
@@ -77,8 +77,11 @@
 			"eclat": { "duree_s": 0.16, "taille_m": 0.4, "allonge": 3.0, "couleur": "a9c0cf", "force": 0.6 },
 			"etincelles": { "nombre": 3, "vitesse_m_s": [0.4, 1.6], "ouverture_degres": 80.0, "vie_s": [0.2, 0.4], "taille_m": [0.008, 0.016], "couleur": "c9d8e2", "couleur_fin": "3f4c55", "pose_s": 0.04, "frein": 4.0, "gravite": 4.0 }
 		},
+		"mort_os": {
+			"poussiere": { "nombre": 9, "vitesse_m_s": [0.5, 2.4], "ouverture_degres": 90.0, "vie_s": [0.7, 1.4], "taille_m": [0.7, 1.5], "couleur": "a3987f", "opacite": 0.42, "image": "res://assets/effets/particules/smoke_07.png", "autour_m": 0.35, "frein": 2.8, "montee": 0.2 }
+		},
 		"a_bout_os": {
-			"debris": { "nombre": 5, "vitesse_m_s": [0.3, 1.4], "ouverture_degres": 80.0, "vie_s": [0.5, 0.9], "taille_m": [0.02, 0.06], "couleur": "c9bfa6", "autour_m": 0.2 },
+			"debris": { "forme": "os", "nombre": 2, "vitesse_m_s": [0.3, 1.4], "ouverture_degres": 80.0, "vie_s": [1.4, 2.0], "taille_m": [0.04, 0.09], "autour_m": 0.2 },
 			"poussiere": { "nombre": 4, "vitesse_m_s": [0.1, 0.6], "ouverture_degres": 80.0, "vie_s": [0.5, 0.9], "taille_m": [0.35, 0.7], "couleur": "b3a88f", "opacite": 0.35, "image": "res://assets/effets/particules/smoke_05.png", "autour_m": 0.25 }
 		},
 		"a_bout_corps": {
@@ -89,7 +92,7 @@
 			"debris": { "nombre": 4, "vitesse_m_s": [0.3, 1.2], "ouverture_degres": 80.0, "vie_s": [0.4, 0.8], "taille_m": [0.02, 0.05], "couleur": "7c766c", "autour_m": 0.2 }
 		},
 		"mise_a_mort": {
-			"debris": { "nombre": 26, "vitesse_m_s": [2.0, 8.0], "ouverture_degres": 80.0, "vie_s": [0.7, 1.3], "taille_m": [0.03, 0.1], "couleur": "c9bfa6", "vers_haut": 0.9, "autour_m": 0.3 },
+			"debris": { "forme": "os", "nombre": 12, "vitesse_m_s": [2.0, 7.0], "ouverture_degres": 80.0, "vie_s": [2.0, 2.8], "taille_m": [0.06, 0.2], "vers_haut": 0.9, "autour_m": 0.3 },
 			"poussiere": { "nombre": 18, "vitesse_m_s": [1.5, 5.0], "ouverture_degres": 90.0, "vie_s": [0.6, 1.2], "taille_m": [0.8, 1.7], "couleur": "9c9079", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_07.png", "au_ras_du_sol": true, "autour_m": 0.3, "frein": 3.2, "montee": 0.4 }
 		},
 		"glissade": {
