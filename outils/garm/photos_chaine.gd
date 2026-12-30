@@ -15,9 +15,9 @@ const CUIR := preload("res://assets/matieres/cuir_use.tres")
 const DOSSIER := "res://photos_garm/"
 const GARROT_M := 17.5
 ## L'anneau sous sa gorge, en unités du modèle (ce que forger.py écrit : « FORGE anneau »).
-const ANNEAU := Vector3(-0.0342, 0.2795, 0.5369)
-## Le maillon : 3,2 m de long, son fil de 0,5 m ; d'un maillon au suivant, ce qui reste dedans.
-const PAS_M := 2.2
+const ANNEAU := Vector3(-0.0341, 0.2705, 0.539)
+## Le maillon : 2,7 m de long, son fil de 0,44 m ; d'un maillon au suivant, ce qui reste dedans (2,7 - 2 × 0,44).
+const PAS_M := 1.82
 const COLONNE := Vector3(-13.0, 0.0, 36.0)
 ## [nom, appareil, ce qu'il regarde, champ, lumière]
 const VUES := [

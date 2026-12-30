@@ -153,52 +153,72 @@ if quoi == 'porte':
         dx = -3.9 * s; t.P = [coups(p + (dx, 0, 0), [(x, y, r, k * .45) for x, y, r, k in BELIER]) - (dx, 0, 0) for p in t.P]; objet(f'battant_{cote}_acier', t, fer)
 
 if quoi == 'garm':
-    # SERRE : le collier d'avant flottait autour du cou ; celui-ci rentre dans le poil. Choix provisoire.
+    # D574 : « trop cartoon ». Moins de pièces, plus lourdes et plus sales : une sangle de cuir épaisse, une seule bande
+    # de fer battu rivée dessus et fermée sur la nuque par un recouvrement, l'attache sous la gorge. Plus de bourrelets,
+    # de cercles d'ornement ni de plaques en rang. Garm fait 17,5 m au garrot : tout est en mètres de Garm géant (K).
+    # SERRE : le collier rentre dans le poil. Choix provisoire.
     SERRE = .88
     # Le collier d'avant dit où est son cou : son milieu, son plan, ses deux rayons. En unités du modèle (le loup fait 0,85 au garrot).
     j, o = lire(entree); p = next(p for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name'] == 'fer'); P = acces(j, o, p['attributes']['POSITION']).astype(float)
     C = (P.min(0) + P.max(0)) / 2; _, _, V = np.linalg.svd(P - P.mean(0), full_matrices=False); axe = V[2] * np.sign(V[2][2]); u = np.cross((0, 1, 0), axe); u /= np.linalg.norm(u); v = np.cross(axe, u)
-    ru, rv = np.abs((P - C) @ u).max() * SERRE, np.abs((P - C) @ v).max() * SERRE; print('FORGE cou', C.round(3), axe.round(3), round(ru, 3), round(rv, 3)); K = 1 / 20.5   # K : un mètre de Garm géant
+    ru, rv = np.abs((P - C) @ u).max() * SERRE, np.abs((P - C) @ v).max() * SERRE; print('FORGE cou', C.round(3), axe.round(3), round(ru, 3), round(rv, 3)); K = .85 / 17.5   # K : un mètre de Garm géant
     sur = lambda t, plus=0., large=0.: C + u * math.cos(t) * (ru + plus) + v * math.sin(t) * (rv + plus) + axe * large
     dehors = lambda t: (u * math.cos(t) * rv + v * math.sin(t) * ru) / math.hypot(math.cos(t) * rv, math.sin(t) * ru)
-    n = 84; T = [6.28319 * i / n for i in range(n)]
-    def bande(tas, large, epais, plus, battu, coin, ton=None, decale=0.):
-        """Un cercle large : anneau de section plate, dont le plat suit l'axe du cou."""
-        Q, F = [], []; pr = profil(epais, large, coin); m = len(pr); g = R.uniform(0, 99)
+    n = 128; T = [6.28319 * i / n for i in range(n)]
+    def bande(tas, large, epais, plus, battu, coin, ton=None, decale=0., tord=0., bosses=0., use=.75):
+        """Un cercle large : anneau de section plate, dont le plat suit l'axe du cou. « tord » : la bande ondule, mal tendue ;
+        « bosses » : les coups reçus, larges d'un mètre ou deux ; « use » : ce que le frottement prend aux arêtes, par plaques."""
+        Q, F, U = [], [], []; pr = profil(epais, large, coin); m = len(pr); g = R.uniform(0, 99)
         for i, t in enumerate(T):
-            d = dehors(t); c = sur(t, plus, decale)
-            for x, y in pr: q = c + d * x + axe * y; Q.append(q + bruit(q / K + g, 1.0) * battu * K)
+            d = dehors(t); w = Vector((math.cos(t) * 1.3, math.sin(t) * 1.3, g)); c = sur(t, plus, decale + noise.noise(w) * tord * K)
+            ld = 1 + noise.noise(Vector((math.cos(t) * 2.1, math.sin(t) * 2.1, g + 5))) * .05   # sa largeur n'est jamais tout à fait la même
+            for x, y in pr:
+                q = c + d * x + axe * y * ld; q = q + bruit(q / K + g, 1.0) * battu * K
+                Q.append(q - d * (noise.noise(Vector(q / K / 1.6 + g)) + .5) * max(0., x / epais + .5) * bosses * K)
         for i in range(n):
-            for z in range(m): F.append((i * m + z, i * m + (z + 1) % m, (i + 1) % n * m + (z + 1) % m, (i + 1) % n * m + z))
-        tas.mettre(Q, F, ton, [ARETE * R.uniform(.5, 1.) if z % 2 else .08 for _ in range(n) for z in range(m)])
-    # HAUT : la hauteur de la bande le long du cou (2,35 avant : trop large). Choix provisoire.
-    HAUT = 1.5; S = HAUT / 2.35
-    cuir = Tas(); bande(cuir, HAUT * K, .30 * K, -.12 * K, .05, .10 * K, .5)
-    bourrelet = cuir; bande(cuir, .24 * K, .30 * K, -.04 * K, .04, .10 * K, .3, 1.12 * S * K); bande(cuir, .24 * K, .30 * K, -.04 * K, .04, .10 * K, .7, -1.12 * S * K)
-    f = Tas(); bande(f, 1.72 * S * K, .20 * K, .12 * K, .045, .05 * K, .45)
-    for c in (-1, 1): bande(f, .22 * K, .24 * K, .19 * K, .05, .06 * K, None, c * .80 * S * K)
-    N = 22
-    for i in range(N):   # des plaques rivées par-dessus, comme des réparations, et deux rangs de grosses têtes
-        t = 6.28319 * (i + .5) / N
-        for c in (-1, 1): rivet(f, sur(t + R.uniform(-.01, .01), .31 * K, c * .80 * S * K), dehors(t), .115 * K * R.uniform(.9, 1.15), .85, 9)
-        if i % 4 == 1:
-            Q = [sur(t + k * .045, .26 * K, 0) for k in range(-3, 4)]; le_long(f, Q, (1.05 * S * K, .13 * K), .03 * K, .03 * K, .01 * K, haut=dehors(t))
-            for k in (-2.3, 2.3):
-                for c in (-1, 1): rivet(f, sur(t + k * .045, .33 * K, c * .34 * S * K), dehors(t + k * .045), .09 * K, .85)
-    # l'attache de la chaîne, sous la gorge : deux oreilles, un axe, un anneau épais
-    bas = min(T, key=lambda t: sur(t)[1]); d = dehors(bas); tg = np.cross(axe, d); base = sur(bas, .25 * K)
-    le_long(f, [sur(bas + k * .05, .28 * K) for k in range(-4, 5)], (1.5 * S * K, .26 * K), .06 * K, .04 * K, .01 * K, haut=d)
-    for c in (-1, 1): le_long(f, [base + axe * c * .30 * K + d * x * K for x in (0, .25, .5, .75, .95)], (.62 * K, .20 * K), .05 * K, .03 * K, 0, haut=axe, serre=lambda q: (1.15 - .35 * q, 1.))
-    le_long(f, [base + d * .62 * K + axe * x * K for x in (-.58, -.4, 0, .4, .58)], (.30 * K, .30 * K), .09 * K, .02 * K, 0, haut=d, section=rond(.30 * K, .30 * K, 14))
-    A = base + d * 1.45 * K; le_long(f, [A + (d * math.cos(t) + tg * math.sin(t)) * .82 * K for t in T[::3]], (.34 * K, .34 * K), .10 * K, .035 * K, .01 * K, haut=axe, ferme=True, section=rond(.34 * K, .34 * K, 16))
-    print('FORGE anneau', (A + d * .82 * K).round(4)); objet('collier_fer', f, fer); objet('collier_cuir', cuir, bpy.data.materials.new('cuir'))
-    for k in range(3):   # trois maillons ronds, longs de 3,23 en x, minces en y, soudés à la forge sur un côté
-        m = Tas(); L, B, r = 1.355, .74, .26; pts = []
-        for i in range(44):
-            t = 6.28319 * i / 44; x, z = math.cos(t), math.sin(t); e = .62; pts.append((L * np.sign(x) * abs(x) ** e, 0, B * np.sign(z) * abs(z) ** .8))
-        pts = np.array(pts); pts[:, 2] *= R.uniform(.93, 1.06); ou = R.randrange(6, 16)
-        cotes = 18; bouts = lambda i: abs(math.cos(6.28319 * i / 44)) ** 6   # 1 aux deux bouts, là où passe le maillon voisin
-        frotte = lambda i, j: .06 + ARETE * R.uniform(.75, 1.) * bouts(i) * max(0., -math.cos(6.28319 * (j + .5) / cotes)) ** 1.5 + .12 * R.random() * (j % 3 == 0)
-        le_long(m, pts, (.50, .47), .15, .028, .035, haut=(0, 1, 0), ferme=True, ton=.5, section=rond(.50, .47, cotes), usure=frotte,
-                serre=lambda q: (1 + .22 * math.exp(-((q * 43 - ou) / 2.2) ** 2) - .10 * bouts(q * 44),) * 2); objet(f'maillon_{k + 1}', m, fer)
+            for z in range(m):
+                F.append((i * m + z, i * m + (z + 1) % m, (i + 1) % n * m + (z + 1) % m, (i + 1) % n * m + z))
+                plaque = max(0., noise.noise(Vector((math.cos(T[i]) * 4, math.sin(T[i]) * 4, g + z))) + .15)   # usé par endroits, pas d'un bout à l'autre
+                U.append(min(1., ARETE * use * plaque * 2.2 * R.uniform(.7, 1.)) if z % 2 else .05 + .06 * R.random())
+        tas.mettre(Q, F, ton, U)
+    # Le cuir déborde de la bande de fer de chaque côté : c'est lui qui touche le poil. Choix provisoire.
+    HAUT, FER, BORD = 1.45, .92, .34
+    cuir = Tas(); bande(cuir, HAUT * K, .26 * K, -.10 * K, .11, .08 * K, .5, tord=.07, bosses=.03, use=.5)
+    f = Tas(); bande(f, FER * K, .13 * K, .09 * K, .09, .025 * K, .45, tord=.03, bosses=.07)
+    nuque = max(T, key=lambda t: sur(t)[1])
+    # La fermeture, sur la nuque : un bout de la bande passe sur l'autre, quatre rivets
+    le_long(f, [sur(nuque + k * .03, .20 * K, .015 * K) for k in range(-4, 5)], (FER * 1.02 * K, .11 * K), .025 * K, .02 * K, .006 * K, haut=dehors(nuque))
+    for k in (-1.8, 1.8):
+        for c in (-1, 1): rivet(f, sur(nuque + k * .03, .27 * K, c * BORD * .8 * K), dehors(nuque + k * .03), .085 * K * R.uniform(.92, 1.1), .7, 9)
+    # Deux rangs de rivets, posés à la main : pas réguliers, têtes inégales, quelques-uns perdus
+    N = 36
+    for i in range(N):
+        for c in (-1, 1):
+            t = 6.28319 * (i + .5 + R.uniform(-.18, .18)) / N
+            if abs(math.remainder(t - nuque, 6.28319)) < .16 or R.random() < .06: continue
+            rivet(f, sur(t, .155 * K, c * (BORD + R.uniform(-.025, .025)) * K), dehors(t), .068 * K * R.uniform(.85, 1.15), R.uniform(.5, .75), 9)
+    # l'attache de la chaîne, sous la gorge : une platine, deux oreilles, un axe, un anneau épais
+    bas = min(T, key=lambda t: sur(t)[1]); d = dehors(bas); tg = np.cross(axe, d); base = sur(bas, .22 * K)
+    le_long(f, [sur(bas + k * .05, .25 * K) for k in range(-4, 5)], (1.25 * K, .22 * K), .05 * K, .05 * K, .012 * K, haut=d)
+    for c in (-1, 1): le_long(f, [base + axe * c * .37 * K + d * x * K for x in (0, .25, .5, .75, 1.0)], (.66 * K, .20 * K), .05 * K, .04 * K, 0, haut=axe, serre=lambda q: (1.15 - .4 * q, 1.))
+    le_long(f, [base + d * .66 * K + axe * x * K for x in (-.64, -.45, 0, .45, .64)], (.34 * K, .34 * K), .09 * K, .03 * K, 0, haut=d, section=rond(.34 * K, .34 * K, 16))
+    RA, FA = .92, .44   # l'anneau : son rayon, l'épaisseur de son fer (un peu plus que les maillons, il tire tout)
+    A = base + d * (.66 + RA) * K; le_long(f, [A + (d * math.cos(t) + tg * math.sin(t)) * RA * K for t in T[::2]], (FA * K, FA * K), .10 * K, .05 * K, .02 * K, haut=axe, ferme=True, section=rond(FA * K, FA * K, 22),
+                                                                                                          usure=lambda i, j: .05 + ARETE * abs(math.cos(6.28319 * i / len(T[::2]))) ** 6 * (.3 + .7 * max(0., -math.cos(6.28319 * (j + .5) / 22)) ** 1.5))   # mangé en bas, où tire le premier maillon, et en haut, sur l'axe
+    print('FORGE anneau', (A + d * RA * K).round(4)); objet('collier_fer', f, fer); objet('collier_cuir', cuir, bpy.data.materials.new('cuir'))
+    # Trois maillons de fer forgé, en mètres du jeu : 2,7 m de long, 1,7 de large, fil de 0,44 (proportions d'une vraie chaîne).
+    # Ovales, pas en stade ; chacun un peu tordu, soudé à la forge sur un côté (bourrelet), mangé aux deux bouts où il frotte.
+    LONG, LARGE, FIL = 2.7, 1.7, .44
+    for k in range(3):
+        m = Tas(); L, B = (LONG - FIL) / 2 * R.uniform(.97, 1.03), (LARGE - FIL) / 2 * R.uniform(.95, 1.04); pts = []; na = 72; g = R.uniform(0, 99)
+        for i in range(na):
+            t = 6.28319 * i / na; x, z = math.cos(t), math.sin(t)
+            q = (L * np.sign(x) * abs(x) ** .82, .06 * math.sin(t * 2 + g) + .05 * noise.noise(Vector((x, z, g))), B * np.sign(z) * abs(z) ** .9 * (1 + .06 * x))   # un bout plus large que l'autre, le plan gauchi
+            pts.append(q)
+        pts = np.array(pts); ou = R.randrange(10, 26) if R.random() < .5 else R.randrange(46, 62)
+        cotes = 24; bouts = lambda i: abs(math.cos(6.28319 * i / na)) ** 8   # 1 aux deux bouts, là où passe le maillon voisin
+        frotte = lambda i, j: .05 + ARETE * R.uniform(.8, 1.) * bouts(i) * max(0., -math.cos(6.28319 * (j + .5) / cotes)) ** 1.2 + .10 * noise.noise(Vector((i * .4, j * .7, g))) ** 2
+        sec = [(FIL / 2 * math.cos(6.28319 * c / cotes) * (1 + .025 * noise.noise(Vector((c * .5, g, 1.)))), FIL / 2 * .94 * math.sin(6.28319 * c / cotes) * (1 + .025 * noise.noise(Vector((c * .5, g, 2.))))) for c in range(cotes)]
+        le_long(m, pts, (FIL, FIL), .1, .022, .02, haut=(0, 1, 0), ferme=True, ton=.5, section=sec, usure=frotte,
+                serre=lambda q: (1 + .16 * math.exp(-((q * na - ou) / 2.6) ** 2) - .16 * bouts(q * na),) * 2); objet(f'maillon_{k + 1}', m, fer)
 bpy.ops.export_scene.gltf(filepath=sortie, export_format='GLB', export_yup=True, export_texcoords=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False)
