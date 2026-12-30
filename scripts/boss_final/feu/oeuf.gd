@@ -14,32 +14,32 @@ signal faux_frappe
 
 const Cible := preload("res://scripts/boss_final/feu/cible_feu.gd")
 const Flammes := preload("res://scripts/boss_final/feu/flammes.gd")
+const COQUILLE := preload("res://scripts/boss_final/feu/coquille.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const REFLET := preload("res://scripts/boss_final/feu/reflet_de_braise.gdshader")
 
 var vrai := true
 var derive := 0.0
 var direction := Vector2.RIGHT
 var cible: Cible
 
-var _coquille: StandardMaterial3D
+var _coquille: ShaderMaterial
+var _braise := 1.0  # chaque coup l'avive
 var _flammes: Dictionary
 var _tourniquet: Node3D
 var _feux: Array[ShaderMaterial] = []
 var _age := 0.0
-static var _veines: NoiseTexture2D  # les mêmes pour tous les œufs
 
 
 func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float) -> void:
 	vrai = est_vrai
 	derive = vitesse
 	var rayon := float(fiche["rayon_m"])
-	_coquille = StandardMaterial3D.new()
-	# Une coquille sombre, parcourue de veines de braise : chaque coup les ravive.
-	_coquille.albedo_color = couleur.darkened(0.7)
-	_coquille.emission_enabled = true
-	_coquille.emission = couleur
-	_coquille.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	_coquille.emission_texture = _les_veines()
-	_coquille.emission_energy_multiplier = 1.4
+	_coquille = ShaderMaterial.new()
+	_coquille.shader = COQUILLE
+	_coquille.set_shader_parameter("bruit", BRUIT)
+	_coquille.set_shader_parameter("couleur", couleur)
+	_coquille.set_shader_parameter("rayon", rayon)
 	var forme := SphereMesh.new()
 	forme.radius = rayon
 	forme.height = rayon * 2.7
@@ -49,15 +49,11 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 	visuel.position.y = rayon * 1.2
 	add_child(visuel)
 	if vrai:
-		var tache := CylinderMesh.new()
-		tache.top_radius = rayon * 1.5
-		tache.bottom_radius = rayon * 1.5
-		tache.height = 0.02
-		var clair := StandardMaterial3D.new()
-		clair.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		clair.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		clair.albedo_color = Color(1.0, 0.95, 0.75, 0.6)
-		tache.material = clair
+		var tache := PlaneMesh.new()  # la même lueur qui bat que sous le vrai Phénix
+		tache.size = Vector2.ONE * rayon * 3.8
+		var lueur := ShaderMaterial.new()
+		lueur.shader = REFLET
+		tache.material = lueur
 		var reflet := MeshInstance3D.new()
 		reflet.mesh = tache
 		reflet.position = Vector3(0.0, 0.05, rayon * 1.6)
@@ -81,25 +77,6 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 	cible.global_position = global_position
 	cible.blesse.connect(_sur_coup)
 	cible.mort.connect(func() -> void: brise.emit())
-
-
-static func _les_veines() -> NoiseTexture2D:
-	if _veines == null:
-		var bruit := FastNoiseLite.new()
-		bruit.noise_type = FastNoiseLite.TYPE_CELLULAR
-		bruit.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-		bruit.frequency = 0.025
-		var teinte := Gradient.new()  # clair au bord des cellules, éteint au milieu
-		teinte.set_color(0, Color.WHITE)
-		teinte.set_offset(1, 0.3)
-		teinte.set_color(1, Color(0.06, 0.06, 0.06))
-		_veines = NoiseTexture2D.new()
-		_veines.width = 256
-		_veines.height = 128
-		_veines.seamless = true
-		_veines.noise = bruit
-		_veines.color_ramp = teinte
-	return _veines
 
 
 func a_plat() -> Vector2:
@@ -137,7 +114,8 @@ func aiguille() -> Vector2:
 
 
 func _sur_coup(_degats: int) -> void:
-	_coquille.emission_energy_multiplier += 1.2
+	_braise += 1.0
+	_coquille.set_shader_parameter("force", _braise)
 	if not vrai:
 		cible.touchable = false
 		faux_frappe.emit()
