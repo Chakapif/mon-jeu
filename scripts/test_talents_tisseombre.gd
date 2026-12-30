@@ -106,7 +106,7 @@ func _nouveau(id_point: String, id_choix: String) -> Node3D:
 func _dit(depuis: int, id_point: String, id_choix: String, contient := "") -> bool:
 	var nom: String = TalentsTisseombre.point(id_point)["choix"][id_choix]["nom"]
 	var vu := _traces.slice(depuis).any(func(l: String) -> bool:
-		return l.begins_with("[tisseombre] talent « %s »" % nom) and contient in l)
+		return l.begins_with("[tisseombre] talent « %s »" % nom) and (contient == "" or contient in l))
 	if not vu:
 		print("      le journal depuis : ", _traces.slice(depuis).filter(func(l: String) -> bool:
 			return l.begins_with("[tisseombre]")).slice(-6))
@@ -505,8 +505,8 @@ func _chaine() -> void:
 	dernier.personnage.definir_pv(1)
 	vie = _p.obtenir_pv()
 	await _dernier_mot()
-	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot() - 2,
-		"le voisin survit : la chaîne coûte sa vie comme d'habitude (vivants : %s, %s ; %d perdus, prix %d)" % [dernier.est_vivant(),
+	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot() * 0.9,
+		"le voisin survit : la chaîne coûte sa vie comme d'habitude, moins ce qui revient en 2 s (vivants : %s, %s ; %d perdus, prix %d)" % [dernier.est_vivant(),
 			troisieme.est_vivant(), vie - _p.obtenir_pv(), _t.prix_du_dernier_mot()])
 	_verifier(_dit(lignes, "dernier_mot", "chaine", "repart"), "le journal le dit")
 
