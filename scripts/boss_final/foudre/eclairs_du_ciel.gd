@@ -15,6 +15,7 @@ const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
 const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 const HAUTEUR_DU_CIEL := 40.0
+const NOM := "foudre/éclair du ciel"  # dans le journal de partie
 
 var joueurs: Array = []
 ## Rend vrai pour un joueur qui ne peut pas bouger : rien ne le touche.
@@ -60,6 +61,7 @@ func annoncer(point: Vector3, rayon := float(_r["rayon_m"])) -> void:
 	var dessin := Annonce.new(rayon)
 	add_child(dessin)
 	dessin.global_position = point
+	get_node("/root/Debug").noter_attaque(self, NOM, float(_r["annonce_s"]) + 0.5)
 	_annonces.append({"reste": float(_r["annonce_s"]), "point": point, "rayon": rayon, "dessin": dessin})
 
 
@@ -111,7 +113,7 @@ func _tomber(annonce: Dictionary) -> void:
 # Une part de sa vie, comme les punitions, mais sans rien d'autre.
 func _blesser(joueur: Node3D) -> void:
 	var personnage: Personnage = get_node("/root/Joueur").personnage
-	Punitions.annoncer(self, "foudre/éclair du ciel")
+	Punitions.annoncer(self, NOM)
 	joueur.get_node("CombatJoueur").stats.blesser(
 		ceili(personnage.pv_max_sans_equipement() * float(_r["part_vie"])))
 	Punitions.noter("foudre : éclair du ciel reçu, vie %d" % personnage.obtenir_pv())

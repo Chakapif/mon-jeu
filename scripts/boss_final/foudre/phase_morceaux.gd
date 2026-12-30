@@ -17,8 +17,10 @@ signal percussion(point: Vector3)
 enum Temps { CORDES, CHASSE, CHOC, EXAMEN }
 
 const Elementaire := preload("res://scripts/boss_final/foudre/elementaire.gd")
+const Lien := preload("res://scripts/boss_final/foudre/lien.gd")
 const PLIS := 25
 const PLIS_S := 0.1
+const A_LA_POITRINE := Vector3(0.0, 1.8, 0.0)
 
 var temps := Temps.CORDES
 var morceaux: Array[Node3D] = []
@@ -34,6 +36,7 @@ var _departs: Array[Vector3] = []
 var _choc := Vector3.ZERO
 var _dessin := ImmediateMesh.new()
 var _traits: MeshInstance3D
+var _lien: Lien  # entre les deux qu'un dash ferait se percuter
 var _plis: PackedVector3Array = []
 var _avant_plis := 0.0
 
@@ -48,6 +51,8 @@ func commencer() -> void:
 	_traits = Formes.maille(_dessin, Formes.lumineuse(Color(Formes.couleur("case"), 0.95)))
 	_traits.top_level = true
 	add_child(_traits)
+	_lien = Lien.new()
+	add_child(_lien)
 	for joueur: Node3D in p.joueurs:
 		joueur.get_node("CombatJoueur").capacite_appliquee.connect(_sur_capacite)
 		p.aimants[joueur].prendre(randi() % 2)
@@ -155,6 +160,8 @@ func _tendre_les_cordes() -> void:
 			"retard": i * float(_r["cordes"]["decalage_s"]), "bouts": bouts,
 			"departs": bouts.map(func(bout: Node3D) -> Vector3: return bout.global_position)})
 	Formes.son(self, "allumage", p.arene.global_position)
+	p.annoncer_attaque("eau/corde", _reste + (paires() - 1) * float(_r["cordes"]["decalage_s"])
+		+ 2.0 * p.arene.demi_cote() / float(_r["cordes"]["vitesse_ms"]))
 
 
 func _balayer(delta: float) -> void:
@@ -205,6 +212,7 @@ func _chasser() -> void:
 	cordes.clear()
 	_reste = float(_r["chasse_s"])
 	_attente = 0.4
+	p.annoncer_attaque("eau/morceau", _reste)
 
 
 func _suivre(delta: float) -> void:
@@ -316,10 +324,11 @@ func _dessiner() -> void:
 		var vraie: bool = _reste <= 0.0 and corde["retard"] <= 0.0
 		_tracer(corde["bouts"][0].global_position, corde["bouts"][1].global_position,
 			float(_r["cordes"]["hauteur_m"]), 0.12, 0.22 if vraie else 0.06)
-	if temps == Temps.CHOC:
-		_tracer(paire[0].global_position, paire[1].global_position, 1.8, 0.9, 0.25)
-	elif not pretes().is_empty():
-		_tracer(pretes()[0].global_position, pretes()[1].global_position, 1.8, 0.9, 0.25)
+	var relies := paire if temps == Temps.CHOC else pretes()
+	if relies.is_empty():
+		_lien.lacher()
+	else:
+		_lien.tendre(relies[0].global_position + A_LA_POITRINE, relies[1].global_position + A_LA_POITRINE)
 
 
 func _tracer(depuis: Vector3, vers: Vector3, haut: float, tremble: float, demi_largeur: float) -> void:

@@ -75,15 +75,18 @@ func _ready() -> void:
 	var arrive := find_child(ARRIVEE, true, false) as Node3D
 	arrive.transform = chemin.reperes[0].translated_local(Vector3(0.0, 0.1, chemin.rayon() * 0.5))
 	elementaire = Elementaire.new()
+	elementaire.name = "ElementaireDeFoudre"  # son nom dans le journal de partie
 	add_child(elementaire)
 	elementaire.placer(chemin.centre(0) + Vector3.UP * 9.0)
 	attaques = Attaques.new()
 	attaques.arene = arene
+	attaques.auteur = elementaire
 	attaques.epargne = en_eclair
 	attaques.touche.connect(punir)
 	attaques.paree.connect(_sur_parade)
 	add_child(attaques)
 	ciel = Ciel.new()
+	ciel.name = "EclairsDuCiel"  # son nom dans le journal de partie
 	ciel.epargne = _sans_defense
 	ciel.viser = _ou_frapper
 	add_child(ciel)
@@ -329,6 +332,12 @@ func noter(texte: String) -> void:
 	Punitions.noter("foudre, phase %d : %s" % [rang, texte])
 
 
+## Une attaque de l'Élémentaire part et tombera dans [param dans_s] secondes au plus : le
+## journal écrit « lancée », puis « touchée » ou « évitée ». [param nom] : celui de la punition.
+func annoncer_attaque(nom: String, dans_s: float) -> void:
+	get_node("/root/Debug").noter_attaque(elementaire, nom, dans_s + Attaques.MARGE_S)
+
+
 # --- Les joueurs --------------------------------------------------------------------
 
 func joueurs_debout() -> Array:
@@ -376,6 +385,7 @@ func expliquer(erreur: String) -> void:
 
 
 func _sur_parade(joueur: Node3D) -> void:
+	get_node("/root/Debug").noter_touche(elementaire, "eau/boule")
 	if aimants.has(joueur):
 		aimants[joueur].changer()
 

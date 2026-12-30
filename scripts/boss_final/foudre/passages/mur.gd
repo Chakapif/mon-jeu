@@ -70,6 +70,8 @@ func _viser() -> void:
 	if _proie == null or p.a_l_abri(_proie):
 		return
 	reste = float(_r["annonce_s"])
+	p.elementaire.geste(p.elementaire.PLONGEON, reste)
+	p.annoncer_attaque("terre/plongeon", reste)
 	Formes.son(self, "plongeon", _proie.global_position)
 	_ombre = Annonce.new(_rayon)
 	add_child(_ombre)

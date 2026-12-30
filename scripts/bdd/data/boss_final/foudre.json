@@ -173,7 +173,11 @@
 	},
 	"elementaire": {
 		"nom": "Élémentaire de foudre",
-		"modele": "res://assets/quaternius/creatures/hywirl.glb",
+		"_": "taille_m, taille_morceau_m, rayon_corps_m : ce qui se touche. modele_m : la hauteur du modèle, foudre du col comprise. coup_a_s : dans chaque geste, l'instant où le coup part ; il est calé sur l'annonce de l'attaque, jamais l'inverse. contour_morceau : la lueur du bord d'un morceau, qui dit sa charge de loin.",
+		"modele": "res://assets/boss_final/foudre/chevalier.glb",
+		"modele_m": 4.6,
+		"contour_morceau": 0.55,
+		"coup_a_s": { "coupe": 0.75, "appel": 1.4, "plongeon": 0.6 },
 		"taille_m": 4.5,
 		"taille_morceau_m": 2.8,
 		"rayon_corps_m": 1.4,

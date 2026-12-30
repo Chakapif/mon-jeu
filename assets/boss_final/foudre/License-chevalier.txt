@@ -1,0 +1,16 @@
+=== chevalier.glb : le corps de l'Élémentaire de foudre ===
+
+1. L'armure et l'épée : « Stone Knight » par MZAK3D
+   Page : https://sketchfab.com/3d-models/c3e3712fd5164e44abdab658981cb395 (consultée le 2026-12-29)
+   Licence : Creative Commons Attribution 4.0 (CC-BY 4.0)
+   https://creativecommons.org/licenses/by/4.0/
+   Crédit obligatoire.
+
+2. Les gestes : Mesh2Motion (https://mesh2motion.org), CC0, mis sur les os de KayKit (Kay Lousberg, CC0).
+   Aucune citation obligatoire.
+
+3. La pierre des cassures : Poly Haven, CC0.
+
+Modifications : socle retiré, armure fendue en blocs, couleurs assombries, maillage allégé, squelette
+ajouté, foudre ajoutée au col, aux bras et à l'épée. La pose d'attente vient de la statue d'origine.
+Le squelette et les gestes se refont avec outils/foudre/chevalier/.
