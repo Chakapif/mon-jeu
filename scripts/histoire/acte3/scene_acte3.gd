@@ -17,6 +17,8 @@ const PIED_M := 3.0          # le sol se cherche sous ce plafond, au-dessus des 
 const MONTEE_M := 4.0        # plus haut ou plus bas que le héros : un toit, un rempart, une fosse
 const PROFONDEUR_M := 1.2    # l'épaisseur du passage d'un portail, pour voir s'il est libre
 const RAYONS_M := [2.0, 4.0, 6.0, 9.0, 12.0]  # autour de la place voulue, si elle ne va pas
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
+const DRAGONS := "dragons"
 
 ## Le nom de la scène dans scenes.json (« visiteur », « lac »...).
 var nom_scene := ""
@@ -26,6 +28,10 @@ var reglages := {}
 var _a_dire: Array = []   # [{"qui", "texte", "voix", "apres_s"}]
 var _prochaine := 0.0
 var _finie := false
+var _dragons_reessai := 0.0
+var _dragons_essais := 0
+var _dragons_la := false       # au dernier regard, ils étaient là ou en chemin
+var _dragons_refus := ""
 
 
 static func lire(nom: String) -> Dictionary:
@@ -184,6 +190,49 @@ func place_a_pied(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: floa
 		if degage(sol, largeur, hauteur, cap) and a_pied(depuis, sol):
 			return sol
 	return null
+
+
+## À plat, du héros au milieu du lac (« centre » [x, z] des réglages) ; INF sans héros.
+func loin_du_lac() -> float:
+	var corps := heros()
+	if corps == null:
+		return INF
+	var centre: Array = reglages.get("centre", [100.0, -105.0])
+	return Vector2(corps.global_position.x - float(centre[0]), corps.global_position.z - float(centre[1])).length()
+
+
+## Le héros est au lac : les dragons y sont, ou on les appelle (horloge du monde, sans attendre
+## leur heure). Repartis (le héros est mort, la carte a été quittée, personne n'est venu) : on
+## les rappelle quand il revient. Refusé (une vague, un autre évènement) : on réessaie toutes
+## les « reessai_s ». Chaque changement est au journal.
+func garder_les_dragons(delta: float) -> void:
+	_dragons_reessai -= delta
+	if _dragons_reessai > 0.0:
+		return
+	_dragons_reessai = float(reglages.get("reessai_s", 10.0))
+	var horloge := HorlogeDuMonde.de(self)
+	if horloge == null:
+		if _dragons_essais == 0:
+			noter("lac : pas d'horloge du monde ici, les dragons viendront à leur heure")
+		_dragons_essais = 1
+		return
+	if horloge.en_cours() == DRAGONS:
+		if not _dragons_la:
+			noter("lac : les dragons sont déjà en chemin (%s)" % horloge.etat(DRAGONS))
+		_dragons_la = true
+		return
+	if _dragons_la:
+		noter("lac : les dragons sont repartis, ils sont rappelés au retour du héros")
+		_dragons_la = false
+	_dragons_essais += 1
+	var refus: String = horloge.appeler(DRAGONS)
+	if refus == "":
+		noter("lac : les dragons sont appelés (essai %d)" % _dragons_essais)
+		_dragons_la = true
+		_dragons_refus = ""
+	elif refus != _dragons_refus:
+		noter("lac : dragons pas encore, essai %d : %s" % [_dragons_essais, refus])
+		_dragons_refus = refus
 
 
 ## Devant la vue du héros, à plat, à [param distance] mètres.
