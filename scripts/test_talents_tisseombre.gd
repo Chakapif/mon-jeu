@@ -472,11 +472,11 @@ func _en_marche() -> void:
 	Input.action_press("avancer")
 	await _images(5)
 	var parti: bool = _combat.lancer(Tisseombre.TRAIT)
-	await _secondes(1.6)
+	await _secondes(1.2)
 	var encore: bool = _combat.incante()
 	Input.action_release("avancer")
 	await _secondes(1.5)
-	_verifier(parti and encore and _pv(e) < pv, "il se prépare en courant, plus longtemps (encore à 1,6 s), et part")
+	_verifier(parti and encore and _pv(e) < pv, "il se prépare en courant, plus longtemps (encore à 1,2 s, quand il serait parti en 1 s), et part")
 
 
 func _rompue() -> void:
