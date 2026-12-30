@@ -7,6 +7,8 @@ extends Node
 ## de l'arme : le prendre (/facon soldat) le donne s'il ne l'a pas et l'équipe, l'arme d'avant au
 ## sac ; une autre arme équipée le range au sac ; l'équiper depuis le sac fait revenir le Soldat.
 ## Rendu, le fusil retourne au sac et l'arme d'avant revient. La partie le garde, comme tout objet.
+## À la mort, il est perdu : ni sac, ni arme, ni coffre du compte. L'épave (epave.gd) le montre de
+## nouveau, à reprendre, dès que le héros n'en a plus aucun (possede_un_fusil()).
 ##
 ## Ici, ce qui décide ; l'arme à l'écran est dans fusil_vue.gd, le viseur et la barre dans
 ## interface_soldat.gd, qui suivent les signaux. La caméra est à lui : celle du jeu reste
@@ -40,6 +42,8 @@ const SORT_FUSIL := "tir_fusil"
 const SORT_GRENADE := "grenade_soldat"
 ## L'objet fusil : une surprise, ni marchand ni butin (étiquette « a_part », catalogue.gd).
 const FUSIL := "fusil_du_futur"
+## Tous les fusils du Soldat : la mort les fait perdre.
+const FUSILS := [FUSIL]
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -176,6 +180,7 @@ func _ready() -> void:
 	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre)
 	_activer(false)
 	_equipement().change.connect(_sur_l_equipement)
+	_donnees.personnage.pv_change.connect(_sur_la_vie)
 	_arme_vue = _equipement().a_lui("arme")
 	if fusil_equipe():  # une partie, une carte : le fusil était équipé, le Soldat revient
 		_demander_la_reprise("fusil équipé à l'arrivée")
@@ -185,6 +190,8 @@ func _exit_tree() -> void:
 	_rendre(false)  # la carte se ferme : l'équipement reste tel quel, pour la suivante
 	if _equipement().change.is_connected(_sur_l_equipement):
 		_equipement().change.disconnect(_sur_l_equipement)
+	if _donnees.personnage.pv_change.is_connected(_sur_la_vie):
+		_donnees.personnage.pv_change.disconnect(_sur_la_vie)
 
 
 func _notification(quoi: int) -> void:
@@ -262,6 +269,50 @@ func _equipement() -> Equipement:
 ## Le fusil est à la place de l'arme, à lui (pas prêté).
 func fusil_equipe() -> bool:
 	return _equipement().a_lui("arme") == FUSIL
+
+
+## Vrai si le héros a un fusil du Soldat : en main, au sac ou dans le coffre du compte.
+func possede_un_fusil() -> bool:
+	var coffre: Inventaire = _coffre_du_compte()
+	for cle: String in FUSILS:
+		if _equipement().a_lui("arme") == cle or _donnees.inventaire.possede(cle, 1) \
+				or coffre != null and coffre.possede(cle, 1):
+			return true
+	return false
+
+
+func _coffre_du_compte() -> Inventaire:
+	var sauvegarde := get_node_or_null("/root/Sauvegarde")
+	return sauvegarde.coffre if sauvegarde != null else null
+
+
+# La mort fait perdre les fusils, partout : il faudra retourner à l'épave. Avant façons_de_jouer.gd,
+# qui rend le Soldat juste après (il est son enfant : branché plus tôt).
+func _sur_la_vie(pv: int, _pv_max: int) -> void:
+	if pv <= 0 and possede_un_fusil():
+		_perdre_les_fusils("mort")
+
+
+func _perdre_les_fusils(pourquoi: String) -> void:
+	var perdus: Array[String] = []
+	var coffre: Inventaire = _coffre_du_compte()
+	_s_equipe = true
+	for cle: String in FUSILS:
+		if _equipement().a_lui("arme") == cle:
+			_equipement().retirer_objet("arme")
+			perdus.append("en main")
+			if _arme_d_avant != "" and _donnees.inventaire.possede(_arme_d_avant, 1):
+				_donnees.equiper("arme", _arme_d_avant)
+		var au_sac: int = _donnees.inventaire.compter(cle)
+		if au_sac > 0:
+			_donnees.inventaire.retirer(cle, au_sac)
+			perdus.append("au sac")
+		if coffre != null and coffre.possede(cle, 1):
+			coffre.retirer(cle, coffre.compter(cle))
+			perdus.append("au coffre")
+	_s_equipe = false
+	_arme_vue = _equipement().a_lui("arme")
+	_noter("fusil perdu (%s) : %s ; il attend dans l'épave" % [pourquoi, ", ".join(perdus)])
 
 
 func _nom_de(cle: String) -> String:
