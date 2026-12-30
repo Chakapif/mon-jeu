@@ -101,18 +101,24 @@
 		"aube_s": 720,
 		"palit_avant_s": 180,
 		"entrent_s": 6.5,
-		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "annonce_s": 5, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
+		"mine": {"pan": "mur_a_-12_0", "tremble_avant_s": 62, "annonce_s": 5, "chute_s": 402, "au_plus_tard_s": 520, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9,
+			"porteurs": {"pnj": "squelette_guerrier", "vie": 0.5, "debut_s": 270, "vagues": [1, 2, 3, 4], "entre_vagues_s": 28, "entre_porteurs_s": 1.2, "retard_par_tue_s": [14, 10, 7, 5, 3, 2],
+				"charges": 8, "meche_s": 14, "vitesse_m_s": 3.2, "depart_m": 40, "ecart_x_m": 9, "pied": [-12, -3.4], "pied_large_m": 3.0, "charge_haut_m": 1.75,
+				"lachee": {"saute_part": 0.6, "apres_s": [1.2, 3.5], "souffle_m": 4.5, "part_ennemis": 0.7, "part_heros": 0.2},
+				"cri": "La mine ! Tirez sur les porteurs !", "repere": "!"},
+			"_porteurs": "PROVISOIRE (mine.gd). Dès debut_s, des vagues de porteurs (vagues : combien, la dernière revient) partent toutes les entre_vagues_s, à depart_m du mur, et courent poser leur charge au pied du pan. charges : celles qu'il faut ; la dernière posée, la mèche brûle meche_s. Chaque porteur tué avant de poser recule la vague suivante de retard_par_tue_s (selon sa vague : de moins en moins). lachee : sa charge tombe, saute_part qu'elle saute, blessant les siens à souffle_m. Mesuré : personne ne tire 6:42, un sur deux abattu 8:04, tous 8:40."},
 		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
 		"seigneur": {
 			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
 			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7}
 		}
 	},
-	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
+	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur ne tombe pas plus tôt, au_plus_tard_s : pas plus tard, même si aucune charge n'arrive (les deux décalés de retard_s si la brute du bélier a été battue) ; tremble_avant_s : le sol frissonne avant ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"moments": {
 		"attente": {"acte": 0, "heure": 0, "voir": "la nuit commence", "ou": [0, 0.2, 24]},
 		"echelles": {"acte": 0, "heure": 84, "voir": "échelle posée", "ou": [2.0, 9.1, 0.6]},
 		"belier": {"acte": 1, "heure": 258, "voir": "la porte prend un coup", "ou": [12.0, 9.1, 0.2], "belier_avance_s": 18},
+		"mine": {"acte": 1, "heure": 266, "voir": "un porteur de la mine sort", "ou": [-12.0, 9.1, 0.6]},
 		"breche": {"acte": 3, "heure": 392, "voir": "le mur tombe", "ou": [4.0, 0.2, 26]},
 		"herse": {"acte": 3, "heure": 430, "voir": "la brute soulève la herse", "ou": [-9.0, 7.1, 52.5], "herse_baissee": true},
 		"porte": {"acte": 3, "heure": 605, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
@@ -155,6 +161,6 @@
 	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« tout_perdu_a_la_mort »). Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
-	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cloche_de_l_aube": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": "", "herse_soulevee": "", "herse_retombe": ""},
+	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cri_de_la_mine": "", "charge_saute": "", "cor_des_secours": "", "cloche_de_l_aube": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": "", "herse_soulevee": "", "herse_retombe": ""},
 	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
 }
