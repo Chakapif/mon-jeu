@@ -329,6 +329,7 @@ func _les_boutons(etals: Array) -> void:
 
 
 func _cliquer(bouton: Button, glisse := Vector2.ZERO) -> void:
+	await _attendre(0.1)  # que les colonnes se rangent
 	var ou := bouton.get_global_rect().get_center()
 	var arrive := InputEventMouseMotion.new()  # un bouton n'écoute que la souris qui le survole
 	arrive.position = ou
