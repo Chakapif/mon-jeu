@@ -112,8 +112,9 @@ func _attendre(quoi: Callable, secondes: float) -> bool:
 
 
 # Au sol, à ce point (x, z).
-func _poser_au_sol(ou: Vector3) -> void:
-	var sol: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, ou.y + 20.0, ou.z))
+## [param de_haut] : d'où l'on cherche le sol. Sous un toit (l'église), pas plus haut que le toit.
+func _poser_au_sol(ou: Vector3, de_haut := 20.0) -> void:
+	var sol: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, ou.y + de_haut, ou.z))
 	_poser(Vector3(ou.x, (float(sol) if sol != null else ou.y) + 0.3, ou.z))
 
 
@@ -307,7 +308,7 @@ func _tester_la_messe() -> void:
 		if is_instance_valid(fidele) and fidele.est_vivant():
 			fidele.subir_degats(999999)
 	_verifier(await _attendre(func() -> bool: return messe.registre != null, 3.0), "le registre est posé")
-	_poser_au_sol(messe.registre.global_position + Vector3(1.0, 0.0, 0.0))
+	_poser_au_sol(messe.registre.global_position + Vector3(1.0, 0.0, 0.0), 1.5)  # dans l'église, sous son toit
 	await _images(5)
 	_verifier(messe.registre.clic_droit(), "on lit")
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(6)) == "finie", 10.0), "quête 6 finie")
