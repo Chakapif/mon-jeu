@@ -21,5 +21,6 @@
 	"issue": 169,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « horloge_du_monde » de scripts/bdd/data/systemes_reserves.json, mettre le système et « vagues » à true dans systemes.json, et écrire les côtés dans scripts/bdd/data/horloge_du_monde.json.",
 	"noeud": "",
-	"systeme": "horloge_du_monde"
+	"systeme": "horloge_du_monde",
+	"f1": "ennemis/vagues"
 }
