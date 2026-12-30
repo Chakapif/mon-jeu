@@ -23,7 +23,7 @@
 	"brule_s": 600.0,
 	"_brule_s": "Ensuite il s'éteint, et faiblit les « faiblit_s » dernières secondes.",
 	"faiblit_s": 30.0,
-	"torche_s": 20.0,
+	"torche_s": 28.0,
 	"_torche_s": "La flamme tient aussi longtemps. Un feu à « ranime_m » la remet à neuf ; un vrai coup reçu lui coûte « coup_coute_s ».",
 	"ranime_m": 4.5,
 	"coup_coute_s": 6.0,
@@ -48,5 +48,7 @@
 			"degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4}}
 	},
 	"_au_loin": "Les feux qui répondent hors de la carte, une fois le septième pris. « places » : x, hauteur, z, taille. Seulement si « systeme » est allumé : sans les terres du Nord, il n'y a que le ciel derrière la muraille.",
-	"au_loin": {"systeme": "pays_du_nord", "entre_s": 1.7, "places": []}
+	"au_loin": {"systeme": "pays_du_nord", "entre_s": 1.7, "places": [
+		[-21.0, 46.1, -235.0, 0.7], [-117.0, 47.5, -251.0, 0.7], [43.0, 46.1, -251.0, 0.7], [-21.0, 39.5, -283.0, 0.7],
+		[-213.0, 42.8, -251.0, 0.7], [331.0, 112.2, -459.0, 1.21]]}
 }

@@ -246,7 +246,7 @@ func _tester_torche() -> void:
 	_verifier(_porteur.porte() == _lieu.torche, "un clic sur le brasero met la torche dans sa main")
 	_aller(3, 20.0)
 	await _images(60)
-	_verifier(_lieu.reste < 19.5 and _lieu.reste > 18.0, "loin de tout feu, elle se consume : %.1f s" % _lieu.reste)
+	_verifier(_lieu.reste < 27.5 and _lieu.reste > 26.0, "loin de tout feu, elle se consume : %.1f s" % _lieu.reste)
 	var avant: float = _lieu.reste
 	_combat.recevoir_degats(COUP, true, "test")
 	await _images(3)
@@ -262,7 +262,7 @@ func _tester_torche() -> void:
 	_verifier(_lieu.reste <= 0.0 and not _lieu._image.flamme.allumee, "puis elle meurt")
 	_mettre(_lieu._au_sol(_lieu.source.global_position + Vector3(2.0, 0.0, 0.0)))
 	await _images(5)
-	_verifier(_lieu.reste > 19.0 and _lieu._image.flamme.allumee, "un feu la ranime")
+	_verifier(_lieu.reste > 27.0 and _lieu._image.flamme.allumee, "un feu la ranime")
 
 
 # --- La chaîne ----------------------------------------------------------------------------------------
@@ -276,12 +276,12 @@ func _tester_chaine() -> void:
 	await _images(60 * 8)
 	_verifier(not _bucher(1).allume, "le deuxième est tenu : il ne répond pas tout seul")
 	_aller(1)
-	_lieu.reste = 20.0
+	_lieu.reste = 28.0
 	await _images(60)
 	_combat.recevoir_degats(COUP, true, "test")
 	await _images(2)
 	_verifier(_bucher(1).prise < 0.1, "un vrai coup reçu, tout est à refaire")
-	_lieu.reste = 20.0
+	_lieu.reste = 28.0
 	_verifier(await _attendre(func() -> bool: return _bucher(1).allume, 8.0), "la torche contre lui, il prend")
 	_verifier(not _bucher(2).allume, "le troisième ne répond pas aussitôt")
 	_verifier(await _attendre(func() -> bool: return _bucher(2).allume, 7.0), "il répond quelques secondes plus tard")
@@ -291,7 +291,7 @@ func _tester_chaine() -> void:
 	var garde: Dictionary = _lieu.resultat_garde(root.get_node("Sauvegarde").lieux)
 	_verifier(garde["feux"] == 5 and garde["duree_s"] < 0.0, "la partie retient cinq feux, chaîne incomplète : %s" % garde)
 	_aller(5)
-	_lieu.reste = 20.0
+	_lieu.reste = 28.0
 	await _images(60 * 6)
 	_verifier(not _bucher(5).allume and _bucher(5).prise > 0.5, "mouillé, il prend plus lentement")
 	_verifier(await _attendre(func() -> bool: return _bucher(5).allume, 5.0), "mais il prend")
@@ -331,7 +331,7 @@ func _tester_gardes() -> void:
 		var garde: CharacterBody3D = _bucher(1).gardes[rang]
 		_bucher(1).gardes[1 - rang].free()
 		_mettre(_lieu._au_sol(garde.global_position + Vector3(5.0, 0.0, 0.0)))
-		_lieu.reste = 20.0
+		_lieu.reste = 28.0
 		var coup: Node = garde.get_node("CoupDeGarde")
 		_verifier(await _attendre(func() -> bool: return coup.tombe_dans() < INF, 8.0), "%s annonce : %s" % [garde.id_pnj, coup.regles["nom"]])
 		var pv := _perso.obtenir_pv()
@@ -362,7 +362,7 @@ func _tester_brule() -> void:
 			libre = true
 			break
 	_verifier(libre, "d'un côté au moins, rien n'arrête la torche")
-	_lieu.reste = 20.0
+	_lieu.reste = 28.0
 	_verifier(_porteur.lancer(cible.global_position), "la torche part de sa main")
 	await _attendre(func() -> bool: return _lieu.torche.libre(), 3.0)
 	_verifier(cible.personnage.obtenir_pv() < vie and _lieu.regles.has("garde brûlé"), "la torche lancée sur un garde le brûle")
