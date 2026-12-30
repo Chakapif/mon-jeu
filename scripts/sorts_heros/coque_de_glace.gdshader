@@ -1,5 +1,6 @@
-// Le bouclier magique : une paroi de glace si fine qu'on voit au travers. Le givre y monte
-// en fougères depuis le sol ; un coup la fêle ; quand elle cède, elle part en plaques.
+// Le bouclier magique : des lames de glace brisée qui flottent autour du héros et tournent
+// lentement. Pas de cloche : entre deux lames, on voit au travers. Un coup les serre et les
+// blanchit là où il porte ; quand le bouclier cède, elles partent.
 // Le maillage (effets_sorts_heros.gd, souffler_la_coque) est une sphère lisse, déjà coupée en
 // plaques : COLOR.rgb : centre de la plaque, COLOR.a : tirage, UV : place entre ses bords.
 shader_type spatial;
@@ -15,9 +16,13 @@ uniform float eclate = 0.0;   // secondes depuis qu'elle a éclaté
 uniform vec3 frappe = vec3(0.0, 0.0, 1.0);  // d'où vient le dernier coup, vu du centre
 uniform float force = 1.0;
 uniform float efface = 0.8;
+uniform float garnie = 0.62;  // part des plaques gardées : le reste est du vide
+uniform float ronde = 0.22;   // tour par seconde, en radians
 
 varying vec3 dehors;
+varying vec3 vers;      // la même place, une fois tournée : d'où viennent les coups
 varying float hasard;
+varying float autre;
 
 mat3 tour(vec3 axe, float angle) {
 	float c = cos(angle);
@@ -31,14 +36,19 @@ mat3 tour(vec3 axe, float angle) {
 void vertex() {
 	vec3 centre = COLOR.rgb * 2.0 - 1.0;
 	hasard = COLOR.a;
-	float brise = step(0.0001, eclate);
+	autre = fract(hasard * 13.7);
 	dehors = normalize(VERTEX);
-	// Entière, ses plaques se touchent ; brisée, chacune garde sa courbure.
-	vec3 ici = (dehors - centre) * mix(1.0, 0.96, brise);
-	mat3 tourne = tour(vec3(hasard - 0.5, centre.z, -centre.x + 0.01), eclate * (4.0 + 9.0 * hasard) * force);
-	vec3 loin = centre * (0.05 * coup * hasard + eclate * (1.6 + 2.6 * hasard) * force) - vec3(0.0, 3.6, 0.0) * eclate * eclate;
-	VERTEX = centre + tourne * ici + loin + 0.012 * fin * sin(TIME * 40.0 + hasard * 60.0) * centre;
-	NORMAL = tourne * dehors;
+	// Chaque lame flotte à sa distance, un peu de travers, et respire ; un coup les resserre.
+	float libre = 1.0 - 0.7 * coup;
+	mat3 tourne = tour(vec3(hasard - 0.5, centre.z, -centre.x + 0.01),
+			libre * (0.5 * (autre - 0.5) + 0.07 * sin(TIME * 0.9 + hasard * 50.0)) + eclate * (4.0 + 9.0 * hasard) * force);
+	vec3 loin = centre * (libre * (0.16 * (autre - 0.6) + 0.02 * sin(TIME * 1.3 + hasard * 90.0)) + eclate * (1.6 + 2.6 * hasard) * force)
+			- vec3(0.0, 3.6, 0.0) * eclate * eclate;
+	vec3 ici = centre + tourne * (dehors - centre) + loin + 0.012 * fin * sin(TIME * 40.0 + hasard * 60.0) * centre;
+	mat3 manege = tour(vec3(0.0, 1.0, 0.0), TIME * ronde);
+	vers = manege * dehors;
+	VERTEX = manege * ici * step(fract(hasard * 5.3), garnie);  // une plaque absente ne se dessine pas
+	NORMAL = manege * tourne * mix(centre, dehors, 0.35);       // presque plate : de la glace, pas une bulle
 }
 
 float crete(float n) {
@@ -47,35 +57,34 @@ float crete(float n) {
 
 void fragment() {
 	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
-	float biais = pow(1.0 - abs(dot(n, VIEW)), 3.0);
+	float biais = pow(1.0 - abs(dot(n, VIEW)), 2.0);
 	vec2 ici = vec2(atan(dehors.z, dehors.x) / TAU * 5.0, dehors.y * 1.1);
 	float gros = texture(nuages, ici * 0.5).r;
 	float fines = texture(nuages, ici * vec2(2.6, 1.5) + gros * 0.3).r;
+	float grain = texture(nuages, ici * 6.5).r;
 	float fougere = pow(crete(texture(nuages, ici * vec2(1.3, 0.8) + (fines - 0.5) * 0.12).r), 3.0);
-	// Épais au ras du sol, il laisse le visage et le regard libres.
-	float bas = 1.0 - smoothstep(-0.95, 0.45, dehors.y + (gros - 0.5) * 0.9);
+	// Une lame cassée : son contour mord dans la plaque, jamais deux fois pareil.
+	float trou = min(UV.x, min(UV.y, 1.0 - UV.x - UV.y)) + 0.20 * (fines - 0.5) + 0.07 * (grain - 0.5);
+	float bord = trou - mix(0.03, 0.12, autre);
+	float lame = smoothstep(0.0, max(fwidth(bord), 0.004), bord);
+	float tranche = 1.0 - smoothstep(0.0, 0.035, bord);     // l'épaisseur prend la lumière
+	float gele = (1.0 - smoothstep(0.0, 0.16, bord)) * (0.35 + 0.65 * fines);  // givrée vers le bord
 	float haut = (dehors.y + 1.0) * 0.5;
 	float la = smoothstep(0.0, 0.12, leve * 1.25 - haut - 0.12 * fines);
-	float couvre = clamp(bas * (0.35 + 0.9 * fougere) + 0.55 * fougere * smoothstep(0.35, 0.7, gros), 0.0, 1.0);
-	// Les fêlures partent du coup et zigzaguent ; elles ne se voient que quand elle souffre.
-	float brise = step(0.0001, eclate);
-	float cap = dot(dehors, normalize(frappe));
+	float couvre = clamp(0.55 * gele + 0.6 * fougere * smoothstep(0.35, 0.7, gros), 0.0, 1.0);
+	// Elle se fêle là où le coup porte, et partout quand elle va céder.
+	float cap = dot(vers, normalize(frappe));
 	float pres = smoothstep(-0.15, 0.95, cap + (gros - 0.5) * 0.5);
-	float souffre = clamp(max(coup * pres, max(fin * 0.85, brise)), 0.0, 1.0);
-	float grain = texture(nuages, ici * 6.5).r;
-	float trou = min(UV.x, min(UV.y, 1.0 - UV.x - UV.y)) + 0.16 * (fines - 0.5) + 0.07 * (grain - 0.5);
-	float felure = (1.0 - smoothstep(0.0, mix(0.012, 0.028, hasard), abs(trou - 0.02)))
-			* smoothstep(1.0 - souffre, 1.2 - souffre, hasard * 0.5 + 0.4) * (FRONT_FACING ? 1.0 : 0.3);
-	// Là où le coup a porté, la glace blanchit en étoile.
-	float etoile = coup * smoothstep(0.80, 1.0, cap + (fines - 0.5) * 0.22 + (grain - 0.5) * 0.10);
+	float souffre = clamp(max(coup * pres, fin * 0.85), 0.0, 1.0);
+	float felure = (1.0 - smoothstep(0.0, 0.05, abs(crete(fines * 0.7 + grain * 0.3) - 0.9))) * souffre;
+	float etoile = coup * smoothstep(0.72, 1.0, cap + (fines - 0.5) * 0.22 + (grain - 0.5) * 0.10);
 	float front = exp(-abs(leve * 1.25 - haut) * 14.0) * (1.0 - smoothstep(0.9, 1.0, leve));
 
-	NORMAL = normalize(n + (vec3(fines, gros, 0.5) - 0.5) * 0.5 * couvre);
-	ALBEDO = mix(glace, givre, clamp(couvre + felure + etoile, 0.0, 1.0));
-	ROUGHNESS = mix(0.08, 0.55, couvre);
-	SPECULAR = 0.7;
-	EMISSION = givre * (0.10 * biais + 0.28 * felure + 0.18 * etoile + 0.30 * front + 0.12 * coup * couvre);
-	float a = 0.035 + 0.55 * biais + 0.62 * couvre + 0.70 * felure + 0.75 * etoile + 0.4 * front;
-	a *= 1.0 - brise * (1.0 - smoothstep(0.0, 0.03, trou));  // les morceaux ont des bords cassés
-	ALPHA = clamp(a, 0.0, 0.92) * la * (1.0 - smoothstep(efface * 0.4, efface, eclate)) * (FRONT_FACING ? 1.0 : 0.55);
+	NORMAL = normalize(n + (vec3(fines, gros, grain) - 0.5) * 0.45);
+	ALBEDO = mix(glace, givre, clamp(couvre + tranche + felure + etoile, 0.0, 1.0));
+	ROUGHNESS = mix(0.06, 0.5, couvre);
+	SPECULAR = 0.8;
+	EMISSION = givre * (0.05 * biais + 0.20 * tranche + 0.25 * felure + 0.22 * etoile + 0.30 * front + 0.12 * coup * couvre);
+	float a = 0.10 + 0.30 * biais + 0.45 * couvre + 0.45 * tranche + 0.45 * felure + 0.6 * etoile + 0.4 * front;
+	ALPHA = clamp(a, 0.0, 0.92) * lame * la * (1.0 - smoothstep(efface * 0.4, efface, eclate)) * (FRONT_FACING ? 1.0 : 0.7);
 }

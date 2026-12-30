@@ -25,6 +25,8 @@ const RONDE := preload("res://scripts/sorts_heros/ronde.gdshader")
 const Flot := preload("res://scripts/sorts_heros/flot_de_fleches.gd")
 const LAME := preload("res://scripts/sorts_heros/lame_qui_tourne.gdshader")
 const GIVRE_AU_SOL := preload("res://scripts/sorts_heros/givre_au_sol.gdshader")
+const FLAMMES_DU_CERCLE := preload("res://scripts/sorts_heros/flammes_du_cercle.gdshader")
+const BRAISES_DU_CERCLE := preload("res://scripts/sorts_heros/braises_du_cercle.gdshader")
 const Anciens := preload("res://scripts/signes_talents.gd")
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
@@ -660,24 +662,38 @@ func _cote_de_la_pointe(maille: Mesh) -> float:
 
 # --- La pluie de météores ---------------------------------------------------------------------------
 
-## Le cercle que le magicien place : des flammes basses juste en dedans du bord, et la
-## braise qui monte de tout le rond. Rien n'est peint au sol. Ensuite : deplacer_le_cercle().
+## Le cercle que le magicien place : l'herbe brûle sur le bord exact, par foyers inégaux, et
+## la braise monte de tout le rond. Ensuite : deplacer_le_cercle().
 func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float) -> Node3D:
 	var r: Dictionary = sorts["meteores"]
 	var e := _ouvrir(monde, "CercleDeFeu", centre, rayon, 3600.0)
-	e.age = 3.0  # les flammes sont déjà hautes
-	var m := _matiere(FLAMMES, {"planche": FEU, "energie": 1.5})
+	e.age = 1.0  # les flammes sont déjà hautes : le cercle se voit dès qu'on le place
+	var m := _matiere(FLAMMES_DU_CERCLE, {"planche": FEU, "nuages": NUAGES, "energie": r["energie"]})
 	var combien := int(r["flammes"])
+	var foyers := randf() * TAU
 	var quoi: Array[Dictionary] = []
 	for i in combien:
-		# Une ligne de feu continue : beaucoup de petites, quelques grandes, le pied sur le bord.
-		quoi.append({"place": _cap(i, combien, 0.7) * (rayon - 0.05 - 0.45 * pow(randf(), 2.0)), "vers": Vector3.ZERO, "retard": 0.0,
-			"teinte": Color.WHITE, "base": Vector3(float(r["flamme_m"]) * lerpf(0.45, 1.5, pow(randf(), 3.0)), 40.0, 1.0 + randf())})
+		var tour := TAU * (i + randf_range(-0.7, 0.7)) / combien
+		# Là où le feu a bien pris, des flammes hautes et serrées ; ailleurs, il rase le sol.
+		var pris := clampf(0.5 + 0.34 * sin(tour * 3.0 + foyers) + 0.3 * sin(tour * 7.0 + foyers * 2.7), 0.0, 1.0)
+		var haute := float(r["flamme_m"]) * lerpf(0.35, 1.0, pris) * lerpf(0.55, 1.35, pow(randf(), 2.0))
+		quoi.append({"place": Vector3.RIGHT.rotated(Vector3.UP, tour) * (rayon - 0.08 - 0.5 * pow(randf(), 2.0) * pris),
+			"vers": Vector3.ZERO, "retard": 0.0, "teinte": Color.WHITE,
+			"base": Vector3(haute, randf_range(0.8, 1.7), 1.0 + randf())})
 	var feux := Formes.nuee(_carre, m, quoi, rayon * 1.3)
 	feux.name = "Flammes"
 	e.add_child(feux)
 	e.suivre(m)
 	e.set_meta("places", quoi)
+	var sol := MeshInstance3D.new()
+	sol.name = "Sol"
+	sol.mesh = _bande(rayon, minf(float(r["bande_m"]), rayon))
+	sol.material_override = _matiere(BRAISES_DU_CERCLE, {"nuages": NUAGES, "rayon": rayon})
+	sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sol.sorting_offset = -4.0
+	sol.extra_cull_margin = Sol.DESCENTE
+	e.add_child(sol)
+	e.suivre(sol.material_override)
 	var lampe := OmniLight3D.new()
 	lampe.light_color = Color(1.0, 0.5, 0.18)
 	lampe.light_energy = r["lueur"]
@@ -695,6 +711,23 @@ func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float) -> Node3D:
 	return e
 
 
+# Un anneau plat, large de [param large] vers le dedans : la terre brûlée du cercle.
+static func _bande(rayon: float, large: float) -> ArrayMesh:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tours := SONDES * 2
+	for i in tours + 1:
+		var bord := Vector3.RIGHT.rotated(Vector3.UP, -TAU * i / tours)
+		for k in 2:
+			outil.set_normal(Vector3.UP)
+			outil.set_uv(Vector2(float(i) / tours, k))
+			outil.add_vertex(bord * (rayon - large * (1 - k)))
+	for i in tours:
+		for n in [0, 1, 2, 2, 1, 3]:
+			outil.add_index(i * 2 + n)
+	return outil.commit()
+
+
 ## Chaque flamme se pose sur le sol d'ici.
 func deplacer_le_cercle(e: Node3D, centre: Vector3) -> void:
 	e.global_position = centre
@@ -706,6 +739,7 @@ func deplacer_le_cercle(e: Node3D, centre: Vector3) -> void:
 		var bord: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, -TAU * i / SONDES) * e.rayon
 		var sol := Sol.sous(e, centre + bord + Vector3.UP, Sol.DESCENTE)
 		hauteurs.append(sol["position"].y - centre.y if not sol.is_empty() else 0.0)
+	e.get_node("Sol").material_override.set_shader_parameter("hauteurs", hauteurs)
 	for i in places.size():
 		var ici: Vector3 = places[i]["place"]
 		var part := fposmod(atan2(ici.z, ici.x) / TAU, 1.0) * SONDES
@@ -714,11 +748,16 @@ func deplacer_le_cercle(e: Node3D, centre: Vector3) -> void:
 		feux.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(places[i]["base"]), ici))
 
 
-## Les flammes baissent et meurent.
+## Les flammes baissent et meurent, puis la terre brûlée s'efface.
 func eteindre_le_cercle(e: Node3D) -> void:
 	if is_instance_valid(e) and e.is_inside_tree():
-		e.age = 36.5
-		e.duree = 39.5
+		for quoi: String in ["Flammes", "Sol"]:
+			e.get_node(quoi).material_override.set_shader_parameter("meurt_a", e.age)
+		var braises := e.get_node_or_null("Poudre")
+		if braises != null:
+			var m: ShaderMaterial = braises.material_override
+			braises.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("energie", v), 1.6, 0.0, 1.2)
+		e.duree = e.age + 3.0
 		var lampe: OmniLight3D = e.get_meta("lampe")
 		lampe.create_tween().tween_property(lampe, "light_energy", 0.0, 1.2)
 
@@ -930,7 +969,7 @@ func _prechauffer() -> void:
 	camera.add_child(temoin)
 	var x := -0.6
 	for eclaire: bool in [true, false]:
-		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, LAME, GIVRE_AU_SOL, Flot.FLECHE, Flot.TRAIT]:
+		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, LAME, GIVRE_AU_SOL, FLAMMES_DU_CERCLE, BRAISES_DU_CERCLE, Flot.FLECHE, Flot.TRAIT]:
 			var carre := MeshInstance3D.new()
 			carre.mesh = _carre
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "pierre": ROCHE, "age": 0.2})
