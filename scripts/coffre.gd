@@ -235,9 +235,9 @@ func _attendre(delai: float) -> void:
 	get_tree().create_timer(delai, false).timeout.connect(remplir)
 
 
-# Ouvert une fois par héros : noté dès le premier objet pris, il ne se remplit plus.
+# Une fois par héros : chaque objet est noté quand il est pris (butin_joueur.gd) ; ce qui
+# reste dedans y reste, même la partie rouverte. Vidé, il ne se remplit plus.
 func _prendre_sans_hasard() -> void:
-	GainsFixes.noter(get_node("/root/Joueur"), source())
 	var debug := get_node("/root/Debug")
 	debug.noter("coffre", "%s : %s pris, %d objet(s) encore dedans" % [debug.id_et_lieu(self), GainsFixes.decrire([butin]), _restes.size()])
 	SigneButin.retirer(self)
