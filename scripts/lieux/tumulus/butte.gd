@@ -15,7 +15,7 @@ const ROCHE := preload("res://scripts/nature_roche.gdshader")
 const MODELES := "res://assets/nature/%s.glb"
 const MATIERES := "res://assets/matieres/%s.webp"
 const CONSTRUCTIONS := &"constructions"  # navigation_ennemis.gd
-const ANNEAUX := 16
+const ANNEAUX := 20
 const PARTS := 56
 ## Au-delà, les pierres de la salle ne se dessinent plus : la butte les cache.
 const VUE_DEDANS_M := 45.0
@@ -190,10 +190,39 @@ func _coupe_de_la_salle() -> PackedVector2Array:
 	return points
 
 
-## La hauteur de l'herbe à [param rayon] mètres du milieu, sans ses bosses.
+## La hauteur de l'herbe à [param rayon] mètres du milieu, sans ses bosses. Un dôme jusqu'à
+## « evase_depuis » de son rayon ; au-delà, son pied s'évase en pente douce sur « evase_m » de plus
+## (un dôme seul finit à 47° : le héros butait au pied).
 func hauteur(rayon: float) -> float:
-	var part := rayon / float(fiche["rayon_m"])
-	return float(fiche["hauteur_m"]) * (1.0 - part * part) - float(fiche["pied_m"]) * part
+	var r: float = fiche["rayon_m"]
+	var depuis := float(fiche["evase_depuis"]) * r
+	var dome := func(x: float) -> float: return float(fiche["hauteur_m"]) * (1.0 - x * x / (r * r)) - float(fiche["pied_m"]) * x / r
+	if rayon <= depuis:
+		return dome.call(rayon)
+	var large := float(fiche["evase_m"]) + r - depuis
+	var t := minf((rayon - depuis) / large, 1.0)
+	var pente := -(2.0 * float(fiche["hauteur_m"]) * depuis / (r * r) + float(fiche["pied_m"]) / r)
+	# Hermite : du dôme, à sa pente, jusqu'au pied à plat.
+	return dome.call(depuis) * (2.0 * t * t * t - 3.0 * t * t + 1.0) + pente * large * (t * t * t - 2.0 * t * t + t) \
+		- float(fiche["pied_m"]) * (3.0 * t * t - 2.0 * t * t * t)
+
+
+## Jusqu'où va son pied, en mètres du milieu.
+func rayon_au_pied() -> float:
+	return float(fiche["rayon_m"]) + float(fiche["evase_m"])
+
+
+## Vrai si [param point] (dans le monde) est pris dans la masse de terre : ni dans la salle, ni
+## dans le couloir, mais sous l'herbe. Sa collision n'est qu'une peau : rien ne le sait autrement
+## (scripts/test_obstacles.gd ne fait partir personne de là).
+func enfoui(point: Vector3) -> bool:
+	var ici := to_local(point)
+	var r := Vector2(ici.x, ici.z).length()
+	if r >= rayon_au_pied() or r < float(fiche["salle_m"]):
+		return false
+	if ici.z > 0.0 and absf(ici.x) < float(fiche["couloir_m"][0]) / 2.0:
+		return false
+	return hauteur(r) > ici.y + 0.3
 
 
 # Fermé par-dessous : Godot ne taille que des volumes pleins.
@@ -201,13 +230,14 @@ func _dome() -> ArrayMesh:
 	var bruit := FastNoiseLite.new()
 	bruit.seed = 11
 	bruit.frequency = 0.13
-	var rayon_max: float = fiche["rayon_m"]
+	var rayon_max := rayon_au_pied()
 	var point := func(i: int, k: int) -> Vector3:
 		var rayon := rayon_max * i / ANNEAUX
 		var angle := TAU * (k % PARTS) / PARTS
 		var part := rayon / rayon_max
 		var ici := Vector3(cos(angle) * rayon, 0.0, sin(angle) * rayon)
-		ici.y = hauteur(rayon) + bruit.get_noise_2d(ici.x, ici.z) * float(fiche["bosses_m"]) * (1.0 - pow(part, 4.0))
+		# Les bosses s'effacent vers le bas : sur le flanc, elles faisaient des marches.
+		ici.y = hauteur(rayon) + bruit.get_noise_2d(ici.x, ici.z) * float(fiche["bosses_m"]) * pow(1.0 - part * part, 3.0)
 		return ici
 	var fond := Vector3(0.0, -float(fiche["pied_m"]) - 2.0, 0.0)
 	var st := SurfaceTool.new()
