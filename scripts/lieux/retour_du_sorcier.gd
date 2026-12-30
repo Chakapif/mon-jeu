@@ -8,7 +8,8 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ##   "combat_final"  le vrai combat contre lui (combat_du_portail.gd) : y mourir ou fuir le jeu
 ##                   coûte ce que la mort coûte ailleurs. Il paraît d'abord dans son portail,
 ##                   lève son épée et rentre, et la vue se ferme à mesure qu'on avance.
-##                   Trop faible, on est repoussé. Gagné, le portail se ferme ;
+##                   Trop faible, le portail brûle, des os gisent devant, et le héros recule
+##                   de lui-même. Gagné, le portail se ferme ;
 ##   "mondes"        l'un des « mondes » de data/mondes.json, l'un après l'autre. Au retour,
 ##                   il se ferme.
 ##
@@ -27,6 +28,7 @@ const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const Menace := preload("res://scripts/lieux/menace.gd")
 const VIOLET := Color(0.55, 0.3, 1.0)
 const HAUT_DU_ROI_M := 2.0
+const ANCIENS_HEROS := "res://assets/portail_crocs/anciens_heros.res"  # outils/fabriquer_anciens_heros.gd
 const LOIN := 450.0  # m : plus loin que ça, on n'est plus sur la carte
 
 var portail: PortailCrocs
@@ -38,15 +40,13 @@ var _ouvert := false
 var _combat: Combat
 var _annonce := false  # il s'est montré depuis que ce portail est ouvert
 var _menace := Menace.new()
+var _brule := false     # ouvert pour un héros trop faible : il ne se franchit pas
+var _os: MeshInstance3D
+var _recul := 0.0       # secondes qu'il reste au héros à reculer
 
 
 func _preparer() -> void:
-	portail = PortailCrocs.new()
-	portail.genre = "vide"
-	portail.largeur = fiche["portail_m"][0]
-	portail.hauteur = fiche["portail_m"][1]
-	add_child(portail)
-	portail.position.y = _au_sol(Vector3.ZERO)
+	_creer_le_portail("vide")
 	_combat = Combat.new()
 	add_child(_combat)
 	_combat.fini.connect(_sur_la_fin_du_combat)
@@ -77,6 +77,7 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 			noter("portail ouvert vers « %s »" % destination())
 		"ferme":
 			_ouvert = false
+			_ranger_les_os()
 			portail.fermer()
 		"absent", "bientot":
 			_retirer_le_sorcier()
@@ -93,6 +94,9 @@ func _vivre(delta: float) -> void:
 			_faire_tomber_la_foudre(delta)
 		"ouvert":
 			if heros == null or engage:
+				return
+			if _brule and not _combat.assez_fort():
+				_tenir_a_distance(delta)
 				return
 			if vers_le_combat():
 				_guetter()
@@ -152,6 +156,72 @@ func _baisser_le_portail() -> void:
 
 # --- Le combat derrière le portail ----------------------------------------------------
 
+# Pour qui peut se battre, le vide ; pour les autres, une fournaise, et ce qu'elle a laissé.
+func _choisir_le_portail() -> void:
+	_brule = vers_le_combat() and not _combat.assez_fort()
+	var genre: String = fiche["trop_faible"]["matiere"] if _brule else "vide"
+	if portail.genre != genre:
+		portail.queue_free()
+		_creer_le_portail(genre)
+	if _brule and _os == null and ResourceLoader.exists(ANCIENS_HEROS):
+		_os = MeshInstance3D.new()
+		_os.name = "AnciensHeros"
+		_os.mesh = load(ANCIENS_HEROS)
+		_os.visibility_range_end = 70.0
+		add_child(_os)
+		_os.position.y = _au_sol(Vector3(0.0, 0.0, 4.0))
+	if _os != null:
+		_os.visible = _brule
+
+
+func _creer_le_portail(genre: String) -> void:
+	portail = PortailCrocs.new()
+	portail.genre = genre
+	portail.largeur = fiche["portail_m"][0]
+	portail.hauteur = fiche["portail_m"][1]
+	add_child(portail)
+	portail.position.y = _au_sol(Vector3.ZERO)
+
+
+# Trop près de la fournaise, il recule de lui-même : ses propres pas, sa touche « avancer » lâchée.
+# De dos ou de côté, il bute seulement. Rien ne s'écrit à l'écran.
+func _tenir_a_distance(delta: float) -> void:
+	var reglage: Dictionary = fiche["trop_faible"]
+	var ici := portail.to_local(heros.global_position)
+	if _recul > 0.0:
+		_recul -= delta
+		if _recul <= 0.0:
+			Input.action_release("reculer")
+	var devant := absf(ici.x) < portail.largeur * 0.7
+	var face: bool = heros.devant().dot((portail.global_position - heros.global_position).normalized()) > 0.4
+	if _recul <= 0.0 and devant and face and absf(ici.z) < float(reglage["recule_a_m"]):
+		Input.action_release("avancer")
+		Input.action_press("reculer")
+		_recul = float(reglage["recule_s"])
+		noter("trop faible : il recule devant la fournaise")
+	if devant and absf(ici.z) < float(reglage["jamais_plus_pres_m"]):
+		var cote := 1.0 if ici.z >= 0.0 else -1.0
+		var bord := portail.to_global(Vector3(ici.x, ici.y, cote * float(reglage["jamais_plus_pres_m"])))
+		heros.global_position = Vector3(bord.x, heros.global_position.y, bord.z)
+
+
+func _exit_tree() -> void:
+	if _recul > 0.0:
+		Input.action_release("reculer")
+
+
+func _ranger_les_os() -> void:
+	if _recul > 0.0:
+		_recul = 0.0
+		Input.action_release("reculer")
+	if _os != null and _os.visible:  # la terre les reprend avec les crocs
+		var sous := create_tween()
+		sous.tween_property(_os, "position:y", _os.position.y - 0.6, 0.9)
+		sous.tween_callback(func() -> void:
+			_os.queue_free()
+			_os = null)
+
+
 # Dès que le portail s'ouvre : le héros peut le franchir aussitôt.
 func _preparer_le_combat() -> void:
 	if vers_le_combat():
@@ -205,12 +275,8 @@ func _partir_au_combat() -> void:
 	var y: Variant = sol(retour)
 	if y != null:
 		retour.y = y + 0.1
-	var ici := qui.global_position
 	_repousser(qui, retour)  # il ressortira là, s'il gagne
-	if not _combat.assez_fort():
-		noter("trop faible : le portail le repousse")
-		FoudreDuCiel.tomber(self, ici + Vector3.UP * 60.0, ici, VIOLET)
-		get_node("/root/Sons").jouer("foudre", ici)
+	if not _combat.assez_fort():  # il l'était quand le portail s'est ouvert
 		se_degager(QUITTE)
 		return
 	_menace.regler(0.0)
@@ -297,6 +363,7 @@ func _lever_son_arme() -> void:
 
 
 func _ouvrir_le_portail() -> void:
+	_choisir_le_portail()
 	_ouvert = true
 	portail.vigueur = 1.0
 	portail.ouvrir()

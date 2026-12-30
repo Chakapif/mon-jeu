@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Le retour du sorcier (scripts/lieux/retour_du_sorcier.gd). Sa place : « x », « z », « cap_deg » ; le portail regarde vers son avant (+Z). Étapes : voir lieu_vivant.gd. « destination » : ce qu'il y a derrière le portail, « combat_final » (le vrai combat contre Sauron) ou « mondes » (les noms de data/mondes.json, l'un après l'autre). « combat_final » : à combien de mètres devant le portail on ressort ; à quelle distance le sorcier se montre ; « annonce_s », les secondes où il sort, tient son épée levée et rentre ; « vu_entrer_m », assez près pour l'avoir vu entrer lui-même : pas de seconde annonce ; « menace_m », où la vue commence à se fermer et où elle l'est le plus ; combien de temps le portail attend encore après un combat perdu. « baisse_s » : les dernières secondes du portail, où sa lueur baisse. Distances en mètres, dans le repère du lieu [droite, avant]. Choix provisoires : le game designer tranche.",
+	"_lisez_moi": "Le retour du sorcier (scripts/lieux/retour_du_sorcier.gd). Sa place : « x », « z », « cap_deg » ; le portail regarde vers son avant (+Z). Étapes : voir lieu_vivant.gd. « destination » : ce qu'il y a derrière le portail, « combat_final » (le vrai combat contre Sauron) ou « mondes » (les noms de data/mondes.json, l'un après l'autre). « combat_final » : à combien de mètres devant le portail on ressort ; à quelle distance le sorcier se montre ; « annonce_s », les secondes où il sort, tient son épée levée et rentre ; « vu_entrer_m », assez près pour l'avoir vu entrer lui-même : pas de seconde annonce ; « menace_m », où la vue commence à se fermer et où elle l'est le plus ; combien de temps le portail attend encore après un combat perdu. « trop_faible » : avant le niveau demandé (« portail.niveau_min », boss_final/ossature.json), la matière du portail, à combien de mètres le héros recule, combien de secondes, et la distance qu'il ne passe jamais. « baisse_s » : les dernières secondes du portail, où sa lueur baisse. Distances en mètres, dans le repère du lieu [droite, avant]. Choix provisoires : le game designer tranche.",
 	"systeme": "lieu_sorcier",
 	"nom": "Le retour du sorcier",
 	"x": -8,
@@ -11,6 +11,7 @@
 	"destination": "combat_final",
 	"combat_final": {"retour_m": 5.0, "annonce_a_m": 16, "annonce_s": [0.7, 1.5, 0.8],
 		"vu_entrer_m": 35, "menace_m": [13.0, 1.5], "attend_encore_s": 120},
+	"trop_faible": {"matiere": "braise", "recule_a_m": 3.2, "recule_s": 0.7, "jamais_plus_pres_m": 1.4},
 	"baisse_s": 30,
 	"mondes": ["arene_vide"],
 	"portail_m": [5.0, 7.0],

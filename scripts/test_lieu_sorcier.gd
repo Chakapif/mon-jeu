@@ -295,10 +295,28 @@ func _combat_derriere() -> void:
 	_verifier(loin < 0.2 and _lieu._menace.force() > 0.6, "la vue se ferme en approchant : %.2f à 12 m, %.2f à 4 m" % [loin, _lieu._menace.force()])
 
 	_verifier(perso.obtenir_niveau() < 60, "témoin : niveau %d" % perso.obtenir_niveau())
-	_verifier(not await _entrer_au_combat(), "trop faible : pas de combat")
-	_verifier(_heros.global_position.distance_to(_lieu.portail.global_position) > 1.0 and perso.est_vivant() and not _lieu.engage, "le portail l'a repoussé, vivant")
+	_verifier(_lieu._brule and _lieu.portail.genre == "braise", "trop faible : le portail brûle")
+	_verifier(_lieu._os != null and _lieu._os.is_visible_in_tree() and _lieu._os.mesh.get_surface_count() == 1, "des os gisent devant, un seul dessin")
+	_devant(_lieu.portail, 6.0)
+	Input.action_press("avancer")
+	var pres := INF
+	var recule := false
+	for i in 240:
+		await physics_frame
+		var a: float = _lieu.portail.to_local(_heros.global_position).z
+		recule = recule or a > pres + 1.0
+		pres = minf(pres, a)
+	Input.action_release("avancer")
+	_verifier(recule and pres > 1.3 and not _au_combat(), "il s'arrête à %.1f m et recule de lui-même" % pres)
+	_verifier(perso.est_vivant() and not Input.is_action_pressed("reculer"), "vivant, et ses touches lui sont rendues")
+	_lieu.passer_a("ferme")
+	await _attendre(1.5)
+	_verifier(_lieu._os == null, "le portail fermé, la terre a repris les os")
 	perso.gagner_niveaux(60 - perso.obtenir_niveau())
 	perso.restaurer_tout()
+	_lieu.passer_a("ouvert")
+	await _attendre(1.5)
+	_verifier(not _lieu._brule and _lieu.portail.genre == "vide", "niveau 60 : c'est le vide qui s'ouvre")
 
 	_verifier(await _entrer_au_combat(), "niveau 60 : marcher dans le portail lance le combat")
 	_verifier(lecture != null and lecture.finie(), "tout était lu en entrant")
