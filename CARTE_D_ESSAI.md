@@ -100,6 +100,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Infernal : le sol se fend sous ses poings | jouable |
 | /kill tue vraiment, boss compris | jouable |
 | Se reposer dans un lit | jouable |
+| Le tumulus : le roi sans couronne | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -1709,6 +1710,32 @@ Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa ma
 | en combien de parts la vie revient | 5 | 5 | `scripts/bdd/data/lit.json` |
 | temps au calme avant de pouvoir dormir (s) | 10 | 10 | `scripts/bdd/data/lit.json` |
 | un ennemi à moins que ça empêche de dormir (m) | 10 | 10 | `scripts/bdd/data/lit.json` |
+
+## Le tumulus : le roi sans couronne
+
+**État** : jouable (suivi : [#849](https://github.com/Chakapif/mon-jeu/issues/849))
+
+Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.
+
+- **Où** : Sous la grande butte aux pierres debout, à l'ouest.
+- **Comment l'essayer** : Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance, F la pose. Posée sur un tombeau, le roi l'écrase et son arme y reste prise 3,2 s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est (m) | -108 | -108 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| secondes de coups pour l'abattre | 40 | 40 | `scripts/bdd/data/pnjs.json` |
+| vitesse du roi (m/s) | 5.2 | 5.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| temps pour sortir du grand coup (s) | 1.05 | 1.05 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| dégâts du grand coup, en part de la vie | 0.25 | 0.25 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| dégâts du balayage, en part de la vie | 0.15 | 0.15 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| arme prise dans un tombeau (s) | 3.2 | 3.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| ce qu'il encaisse de face, en part du coup | 0.2 | 0.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| vie du roi où il appelle sa garde | 0.5 | 0.5 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| secondes avant qu'un garde tombé se relève | 11 | 11 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| pierres qui tombent de la voûte | 6 | 6 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| lumière qui reste dans le noir | 0.12 | 0.12 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| récompense, une parmi trois | ["epee", "ecu", "cuirasse"] | ["epee", "ecu", "cuirasse"] | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 
 ## Longue-vue : voler et viser
 
