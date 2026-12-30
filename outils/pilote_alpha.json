@@ -1,5 +1,10 @@
 {
 	"_": "Le parcours de outils/pilote_alpha.gd : l'histoire de la carte d'essai (docs/conception/2026-12-30-la-ou-rien-ne-meurt.md), dans l'ordre. Une quête est reconnue par l'un de ses « ids », par son « titre », ou par un champ « histoire » égal à « numero » dans quetes.json. « type » : quete (par défaut) ou reveil. PROVISOIRE : ids devinés en attendant les quêtes des agents histoire-acte.",
+	"_morts": "Qui meurt ou part pour de bon dans l'histoire, et après quelle quête : aucune quête suivante ne doit venir de lui.",
+	"morts": [
+		{"apres": 11, "pnj": ["pnj_marchand", "pnj_maitre_d_armes"], "qui": "Gaspard et Roland"},
+		{"apres": 14, "pnj": ["pnj_enchanteresse"], "qui": "Mélusine"}
+	],
 	"etapes": [
 		{"numero": 0, "titre": "Le réveil", "type": "reveil"},
 		{"numero": 1, "titre": "Trois tas d'os", "ids": ["quete_trois_tas_d_os", "quete_premiers_os", "quete_squelettes"]},
