@@ -13,6 +13,9 @@ const MARGE_POUR_LACHER := 10.0  # il ne perd jamais de vue ce qu'il vient de vo
 const ATTEINT_M := 1.8  # à cette distance d'un point, il passe au suivant
 const LARGE_M := 4.0    # un chasseur tourne trop lentement pour s'arrêter pile
 const AU_MUR_M := 0.4   # sa place au pied d'un mur, il la prend vraiment
+## Plus haut que cela, il est sur un rebord. Pas moins : au pied du donjon, la carte des
+## chemins, donc sa place, passe déjà à 1,5 m du sol.
+const ETAGE_M := 2.0
 
 ## Points de passage, jusqu'au but dans la cour.
 var points: PackedVector3Array
@@ -130,7 +133,8 @@ func dedans() -> bool:
 
 
 func arrive() -> bool:
-	return _rang >= points.size() - 1 and _a_plat(_ennemi.global_position, points[-1]) <= _assez_pres()
+	return _rang >= points.size() - 1 and _a_plat(_ennemi.global_position, points[-1]) <= _assez_pres() \
+			and absf(_ennemi.global_position.y - points[-1].y) <= ETAGE_M
 
 
 ## Sa place au pied d'un mur et le point du mur qu'il frappe (siege_du_donjon.gd).

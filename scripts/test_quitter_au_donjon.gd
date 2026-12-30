@@ -23,6 +23,7 @@ func _lancer() -> void:
 	_verifier(foule.size() == 36 and _au_mur(foule).size() >= 34, "avant de quitter : %d sur %d au mur" % [_au_mur(foule).size(), foule.size()])
 	await _rouvrir("comme elle est écrite", false)
 	await _rouvrir("écrite sans les hauteurs, comme avant", true)
+	await _sur_le_rebord()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -70,3 +71,17 @@ func _rouvrir(comment: String, ancienne: bool) -> void:
 	await _tenir(14.0)
 	_verifier(_au_mur(foule).size() >= 34 and _hauteur(foule) < AU_SOL_M,
 		"%d de nouveau au mur, le plus haut à %.1f m" % [_au_mur(foule).size(), _hauteur(foule)])
+
+
+# Un étage au-dessus de sa place, il ne se croit pas arrivé : le secours des coincés le redescend.
+func _sur_le_rebord() -> void:
+	print("\n-- Un squelette sur le rebord, juste au-dessus de sa place --")
+	var lui: Node3D = _au_mur(_vagues.ennemis_vivants())[0]
+	var place: Vector3 = lui.marche.points[-1]
+	lui.global_position = _vagues._au_sol(place) + Vector3.UP * 0.05
+	lui.reset_physics_interpolation()
+	var haut := lui.global_position.y
+	await _tenir(0.25)
+	_verifier(haut > 10.0 and not lui.marche.arrive(), "à %.1f m du sol, il n'est pas arrivé" % haut)
+	await _tenir(20.0)
+	_verifier(lui.global_position.y < AU_SOL_M and lui.marche.arrive(), "20 s plus tard, il est à %.1f m du sol, au mur" % lui.global_position.y)
