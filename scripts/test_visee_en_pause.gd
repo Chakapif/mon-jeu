@@ -224,7 +224,8 @@ func _tester_fenetre_perdue() -> void:
 		"une autre fenêtre devant : la visée se ferme, le jeu n'est pas bloqué, le curseur est rendu")
 	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	await _lacher()
-	_verifier(_curseur_cache() and not paused, "au retour, la longue-vue sert de nouveau")
+	_verifier(not paused, "au retour, le jeu tourne")
+	_verifier(not _curseur_cache(), "et le curseur se voit : il ne se cache qu'en visant")
 	# Pendant la saisie, la remarque reste ouverte, et la pause avec elle.
 	_compter()
 	await _viser()
@@ -237,7 +238,12 @@ func _tester_fenetre_perdue() -> void:
 	_verifier(_terminal.est_ouvert() and paused, "pendant une remarque : elle reste ouverte, le jeu en pause")
 	_touche(KEY_ESCAPE)
 	await _attendre_la_camera_du_jeu()
-	_verifier(_repris_une_fois() and not _vue.est_ouverte() and _curseur_cache(), "puis tout reprend")
+	_verifier(_repris_une_fois() and not _vue.est_ouverte(), "puis tout reprend")
+	_verifier(not _curseur_cache(), "et le curseur est rendu")
+	await _marche_encore()
+	await _viser()
+	_verifier(_vue.est_ouverte() and paused and _curseur_cache(), "la longue-vue sert de nouveau")
+	await _lacher()
 
 
 func _tester_menu() -> void:
@@ -264,7 +270,9 @@ func _tester_menu() -> void:
 	menu.fermer()
 	await _attendre_la_camera_du_jeu()
 	await _images()
-	_verifier(not paused and _curseur_cache(), "le menu fermé, le jeu reprend")
+	_verifier(not paused, "le menu fermé, le jeu reprend")
+	_verifier(not _curseur_cache(), "et le curseur se voit")
+	await _marche_encore()
 
 
 func _tester_ecran_de_fin() -> void:
@@ -322,7 +330,8 @@ func _tester_relache_puis_remarque() -> void:
 	_terminal._ligne.text = "deuxième remarque"
 	_touche(KEY_ENTER)
 	await _attendre_la_camera_du_jeu()
-	_verifier(_repris_une_fois() and not _vue.est_ouverte() and _curseur_cache(), "envoyée : le jeu reprend, une seule fois")
+	_verifier(_repris_une_fois() and not _vue.est_ouverte(), "envoyée : le jeu reprend, une seule fois")
+	_verifier(not _curseur_cache(), "et le curseur se voit")
 	_verifier(_derniere_ligne(_dossier).get("texte") == "deuxième remarque" and _derniere_ligne(_dossier).has("point_vise"),
 		"elle est partie avec son point visé")
 	await _marche_encore()
