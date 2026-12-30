@@ -64,6 +64,8 @@ var chrono := 0.0
 var mannequins := false
 ## Commande /chrono : le temps ne passe plus.
 var chrono_arrete := false
+## Le temps est fini, et l'esprit nous renvoie : on le regarde faire.
+var _renvoi := false
 
 var portail: Passage          # le portail noir de l'île
 var dalle: Dalle
