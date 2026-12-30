@@ -542,9 +542,16 @@ func _tremplins() -> void:
 func _vol_de_combat() -> void:
 	_poser(DALLE + Vector3.UP * 0.05)
 	await _images(10)
+	# Vorndrak dort : contre lui, ce vol dure tant que le combat dure, et il abattrait ce
+	# héros immobile en l'air. Ici, on ne regarde que la descente.
+	var dragon := root.find_child("DragonVolant", true, false)
+	if dragon != null:
+		dragon.process_mode = Node.PROCESS_MODE_DISABLED
 	await _vol_sans_chute("vol de combat et sa descente", func() -> void:
 		_vol.decoller({}, true)
 		await _jusqu_au_sol(), func() -> bool: return _corps.is_on_floor() and not _vol.actif())
+	if dragon != null:
+		dragon.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _vol_arrete_par_un_mur() -> void:
