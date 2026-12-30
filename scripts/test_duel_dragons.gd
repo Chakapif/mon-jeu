@@ -1838,7 +1838,7 @@ func _refus_et_souffle(sortis: Array) -> void:
 	for batiment: Node3D in get_nodes_in_group("batiments_ouverts"):
 		if batiment.find_children("*", "StaticBody3D", true, false).is_empty():
 			continue  # une maison pas encore bâtie
-		ou["sur « %s »" % batiment.name] = batiment.global_position
+		ou["sur « %s »" % batiment.name] = batiment.get_meta("milieu", batiment.global_position)  # une maison posée : son nœud reste à l'origine
 	for nom: String in ou:
 		_verifier(_duel.rochers.place_possible(ou[nom]) == null, "jamais %s" % nom)
 	var rocher: StaticBody3D = sortis[0]

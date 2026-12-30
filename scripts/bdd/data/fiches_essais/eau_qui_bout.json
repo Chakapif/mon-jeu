@@ -4,6 +4,7 @@
 	"description": "Pendant le combat des deux dragons, un mur ou des flammes de Vorndrak au-dessus du lac font bouillir l'eau pendant 30 s, au lieu de s'éteindre. Y entrer coûte 15 % de la vie. Le lac n'est plus un abri pour un archer ; l'eau peu profonde reste sans feu.",
 	"ou": "Au milieu du lac, pendant le combat de Cethiel et Vorndrak.",
 	"lieu": null,
+	"commande": "/dragons",
 	"comment": "/dragons, puis nager au milieu du lac et tirer de là : l'eau se ferme autour de toi, il faut changer de place.",
 	"trace": "l'eau du lac bout",
 	"reglages": [

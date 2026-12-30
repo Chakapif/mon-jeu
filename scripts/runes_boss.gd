@@ -438,10 +438,11 @@ func _fabriquer(i: int) -> void:
 	rune.add_child(halo)
 
 	var etincelle := QuadMesh.new()
-	etincelle.size = Vector2(0.05, 0.05)
+	etincelle.size = Vector2(0.09, 0.09)
 	var feu := _lumineux(Color(1.0, 0.54, 0.235, 0.95))
 	feu.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	feu.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	feu.albedo_texture = _rond_flou()  # sans image, un petit carré blanc quand elles passent à l'or
 	etincelle.material = feu
 	var braises := CPUParticles3D.new()
 	braises.mesh = etincelle

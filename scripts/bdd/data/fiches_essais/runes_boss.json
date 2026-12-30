@@ -4,8 +4,9 @@
 	"description": "Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.",
 	"ou": "Contre Cethiel et Vorndrak.",
 	"lieu": null,
+	"commande": "/dragons 3",
 	"trace": "salve de runes",
-	"comment": "Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis changer de direction quand le bord de braise paraît.",
+	"comment": "Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis lever le bouclier ou dasher quand l'or cesse de clignoter.",
 	"reglages": [
 		{
 			"nom": "Nombre de runes",

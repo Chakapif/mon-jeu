@@ -4,6 +4,7 @@
 	"description": "Les cinq runes d'un dragon, une fois allumées, se changent en or, clignotent de plus en plus vite et suivent le héros : elles le touchent à coup sûr. Deux réponses, quand l'or devient plein (0,35 s avant l'impact) : lever le bouclier, la salve repart et blesse son dragon ; ou dasher, elle passe à côté. Trop tôt, trop tard, ou rien : 25 % de la vie, une seule fois.",
 	"ou": "Contre Cethiel et Vorndrak, au lac et en vol.",
 	"lieu": null,
+	"commande": "/dragons 3",
 	"comment": "/dragons 3 : elles s'allument toutes seules. Lever le bouclier ou dasher quand l'or cesse de clignoter.",
 	"trace": "salve de runes de ",
 	"reglages": [

@@ -93,9 +93,10 @@ func _annoncer(combien: int) -> void:
 func _dessiner_l_annonce(place: Vector3, tour: PackedVector3Array, duree: float) -> Node3D:
 	var effets: GDScript = duel.effets_dragons()
 	if effets != null and effets.reglages()["attaques"].has("chute"):
-		# La fente est large et les mottes hautes : on la voit dans l'herbe. Pas de bord de
-		# braise, ce n'est pas un coup.
+		# La fente est large et les mottes hautes, et le bord de braise dit de s'écarter :
+		# sans lui, on ne voyait qu'une tache de poussière.
 		var fiche: Dictionary = effets.reglages()["attaques"]["chute"].duplicate(true)
+		fiche["geste"] = "esquiver"
 		fiche["bord"] = effets.reglages()["bords"][fiche["geste"]]
 		fiche["levees"] = 0.9
 		fiche["dalles"] = 0  # pas de couronne dressée : des mottes de la couleur du sol
