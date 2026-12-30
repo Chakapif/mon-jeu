@@ -129,6 +129,8 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 	await _clic(BancTalents.case(_panneau, "foudre").get_global_rect().get_center())
 	_verifier(_talents.rang("foudre") == 1 and _titres()[3] == "Magie (1)" and _titres()[0] == "Mon héros (1)",
 		"un point mis : %s" % [_titres()])
+	_verifier(root.size.x < 1280 or not _panneau._onglets.get_offset_buttons_visible(),
+		"à %s, les sept onglets tiennent sans défiler" % [root.size])
 	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "19 points à placer",
 		"les points restants se lisent : « %s »" % _panneau._points.text)
 	_verifier(journal.lignes.any(func(l: String) -> bool: return l.begins_with("point mis : ")), "au journal, le point mis : %s" % [journal.lignes])

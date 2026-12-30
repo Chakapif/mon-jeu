@@ -35,7 +35,8 @@ const COMPTE := "onglet_talents"  # dans Sauvegarde.compte
 const LISTE_D_ESSAIS := "res://scripts/panneau_essais.gd"
 ## « Mon héros » : deux colonnes de cases par branche, deux branches côte à côte.
 const COLONNES_DU_HEROS := 2
-const ICONE_D_ONGLET := 18  # px
+const ICONE_D_ONGLET := 16  # px
+const TAILLE_D_ONGLET := 14
 const DOUBLE_CLIC_MS := 400
 const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
@@ -258,6 +259,7 @@ func _faire_les_onglets() -> VBoxContainer:
 	_onglets.scrolling_enabled = true
 	_onglets.focus_mode = Control.FOCUS_NONE  # Espace saute, il ne change pas d'onglet
 	_onglets.add_theme_constant_override("icon_max_width", ICONE_D_ONGLET)
+	_onglets.add_theme_font_size_override("font_size", TAILLE_D_ONGLET)  # les sept tiennent à 1280 de large
 	_onglets.tab_changed.connect(_montrer_la_page)
 	_onglets.tab_clicked.connect(_sur_onglet)
 	boite.add_child(_onglets)
