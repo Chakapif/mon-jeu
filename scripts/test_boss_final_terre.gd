@@ -28,6 +28,8 @@ var _accroche := 0.0  # celle du héros avant le combat (déplacements fins)
 var _combat: Node
 var _plateforme: Node3D
 var _pilote: RefCounted     # qui sait bien jouer (pilote_ver.gd)
+var _base := 1              # la graine de l'essai en cours, et ses images depuis
+var _image := 0
 var _arme := "epee"         # ce que le héros du prochain essai a en main
 var _niveau := 1
 # Vrai : il porte ce que porte celui pour qui le Ver est réglé, seize pièces rares. Faux : son
@@ -58,7 +60,8 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
-	seed(_graine())
+	_base = _graine()
+	seed(_base)
 	_ecouter_le_journal()
 	var choix := OS.get_cmdline_user_args()
 	var parties := {"modele": _tester_le_modele, "vue": _tester_la_vue, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
@@ -149,6 +152,9 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	_plateforme.blesse.connect(func(_j, nom: String) -> void:
 		_coups.append(nom)
 		_coup_a = _temps)
+	# Le dos a ses propres tirages.
+	_plateforme._phases[1].rodeo.tirage.seed = _base
+	_plateforme._phases[1].petits_vers.tirage.seed = _base
 	_pilote = Pilote.new(_joueur, _plateforme)
 	if rang > 0:
 		_plateforme.phase.arreter()
@@ -186,9 +192,13 @@ func _ou_est_il() -> String:
 		", saut appuyé" if Input.is_action_pressed("sauter") else "", ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
 
 
+# Le tirage commun repart d'une graine à chaque image : un effet chargé un peu plus tôt ou plus
+# tard ne change plus l'essai, qui se rejoue à l'identique.
 func _images(n: int) -> void:
 	for i in n:
 		_temps += IMAGE
+		_image += 1
+		seed(_base * 100000 + _image)
 		await physics_frame
 		if _pilote != null:
 			_pilote.passer(IMAGE)
@@ -250,15 +260,18 @@ func _jusqu_a(etape: int, attaque := "") -> bool:
 
 
 ## Le début d'un tour [param attaque], ou de son écoute : île neuve, héros ni puni ni
-## protégé. En chemin, le pilote prend parfois le sable : on attend alors le tour d'après.
+## protégé. En chemin, le pilote prend parfois le sable ou le vent : on attend alors le tour
+## d'après. Encore puni, le jeu lui épargnerait la faute que l'essai attend.
 func _tour_propre(attaque: String, etape := E.GRONDE) -> void:
-	for essai in 4:
+	for essai in 12:
 		await _repartir_propre()
 		await _jusqu_a(E.GRONDE, attaque)
 		if etape != E.GRONDE:
 			await _jusqu_a(etape)
 		if _punitions.is_empty():
 			break
+		if essai == 11:
+			_verifier(false, "un tour sans punition en douze essais (%s)" % [_punitions])
 	_reboucher_tout()
 
 
@@ -1738,6 +1751,8 @@ func _tester_un_combat_maladroit() -> void:
 	_complet = true
 	for essai in ESSAIS:
 		var graine := _graine() - 1 + essai  # « graine=11 » joue les dix suivants
+		_base = graine
+		_image = 0
 		seed(graine)
 		await _monter()
 		var pilote := _pilote
