@@ -13,6 +13,7 @@ const PAS := 0.1         # m, sur le chemin de sortie
 const STYLES := ["guerrier rare", "elfe rare", "mage rare"]
 
 var _attaque: Node       # dragon_ile_attaques.gd
+var _genre := "machoire" # l'attaque que ce fichier regarde
 var _coups := []         # [attaque, points de vie perdus]
 
 
@@ -66,13 +67,15 @@ func _devant(metres: float) -> Vector3:
 	return _sommet() + _combat.cible.avant() * metres
 
 
-# Le héros se met devant sa gueule et attend la morsure suivante.
+# Le héros se met devant sa gueule et attend l'attaque voulue, avant celle dont c'était le tour.
 func _attirer(metres := 10.0) -> bool:
-	await _attendre(func() -> bool: return not _annonce(), 300)
+	await _attendre(func() -> bool: return _attaque.etat == _attaque.Etat.VEILLE, 900)
 	await _poser(_devant(metres))
 	return await _attendre(func() -> bool:
-		if _attaque.etat == _attaque.Etat.VEILLE and not _attaque.dans(_attaque.tours("machoire"), _corps.global_position):
-			_corps.global_position = _devant(metres) + Vector3.UP * 0.1
+		if _attaque.etat == _attaque.Etat.VEILLE:
+			_attaque.prochaine = _attaque.reglages["attaques"].keys().find(_genre)
+			if not _attaque.dans(_attaque.tours(_genre), _corps.global_position):
+				_corps.global_position = _devant(metres) + Vector3.UP * 0.1
 		return _annonce(), 600)
 
 
@@ -99,6 +102,7 @@ func _il_se_tourne() -> void:
 	var images := 0
 	var pattes := {"Claw.L.001": 0.0, "Claw.R.001": 0.0, "Foot.L": 0.0, "Foot.R": 0.0}
 	while images < 600 and _combat.cible.avant().dot((derriere - _sommet()).normalized()) < 0.997:
+		_attaque._reste = 1.0  # il n'attaque pas : on ne regarde que son demi-tour
 		var ici: float = _combat.ile.cap()
 		await _images(1)
 		images += 1
@@ -111,9 +115,13 @@ func _il_se_tourne() -> void:
 	_verifier(Vector2(corps.x - _sommet().x, corps.z - _sommet().z).length() < 0.05 and absf(corps.y - _sommet().y - _combat._dragon.hauteur_posee()) < 0.05,
 		"sans bouger du milieu de l'île")
 	_verifier(pattes.values().all(func(y: float) -> bool: return y > 0.8), "il lève ses quatre appuis l'un après l'autre, il ne glisse pas %s" % pattes)
-	await _images(300)
+	for i in 60:
+		_attaque._reste = 1.0
+		await _images(1)
 	_verifier(_combat._lecteur().current_animation == "pose", "puis il se campe")
-	_verifier(_attaque.etat == _attaque.Etat.VEILLE and _zones_au_sol().is_empty(), "à 14 m, le héros est hors de portée : il ne mord pas dans le vide")
+	_attaque.prochaine = 0
+	await _attendre(_annonce, 200)
+	_verifier(_attaque.genre == "souffle", "à 14 m, le héros est hors de portée de sa gueule : il ne mord pas dans le vide (%s)" % _attaque.genre)
 
 
 func _il_mord() -> void:
@@ -150,6 +158,7 @@ func _il_mord() -> void:
 	var vu := false
 	await _attirer()
 	for i in 1200:
+		_attaque.prochaine = 0
 		if _annonce() and not vu:
 			departs.append(i / 60.0)
 		if vu and not _annonce():
@@ -161,7 +170,7 @@ func _il_mord() -> void:
 		attentes.append(snappedf(departs[i] - departs[i - 1], 0.01))
 	_verifier(durees.size() >= 2 and durees.slice(1).all(func(s: float) -> bool: return absf(s - float(fiche["annonce_s"])) < 0.03), "la zone reste %.1f s %s" % [fiche["annonce_s"], durees.slice(1)])
 	var cycle := float(fiche["annonce_s"]) + float(fiche["fatigue_s"]) + float(_attaque.reglages["repos_s"])
-	_verifier(attentes.size() >= 2 and attentes.all(func(s: float) -> bool: return absf(s - cycle) < 0.1), "s'il reste devant, une morsure toutes les %.1f s %s" % [cycle, attentes])
+	_verifier(attentes.size() >= 2 and attentes.all(func(s: float) -> bool: return absf(s - cycle) < 0.1), "d'une morsure à la suivante, toujours %.1f s %s" % [cycle, attentes])
 
 
 func _la_zone_dessinee_est_celle_qui_touche() -> void:
@@ -244,6 +253,8 @@ func _il_reste_toujours_une_sortie() -> void:
 		var pire := [0.0]
 		for i in 8:
 			_combat.ile.tourner(TAU / 8.0)
+			# Les boules de feu visent le héros : sous le ventre du dragon, au large, au ras du vide.
+			_corps.global_position = _sommet() + Vector3([2.0, 9.0, 16.0, 21.4][i % 4], 0.1, 0.0).rotated(Vector3.UP, i * 0.8)
 			var ici := _pire_sortie(_attaque.tours(genre), milieu, rayon)
 			if ici[0] > pire[0]:
 				pire = ici
@@ -294,8 +305,10 @@ func _part_perdue() -> float:
 
 func _le_coup_ne_tue_pas() -> void:
 	print("\n-- Le coup fait mal, il ne tue pas --")
-	var voulue := float(_attaque.reglages["attaques"]["machoire"]["part_de_vie"])
-	_verifier(voulue >= 0.3 and voulue <= 0.45, "la mâchoire prend %d %% de la vie" % roundi(voulue * 100.0))
+	for genre: String in _attaque.reglages["attaques"]:
+		var part := float(_attaque.reglages["attaques"][genre]["part_de_vie"])
+		_verifier(part >= 0.3 and part <= 0.45, "%s : %d %% de la vie" % [genre, roundi(part * 100.0)])
+	var voulue := float(_attaque.reglages["attaques"][_genre]["part_de_vie"])
 	for style: String in STYLES:
 		current_scene.get_node("CommandesStyles").style(PackedStringArray(style.split(" ")))
 		await _images(30)

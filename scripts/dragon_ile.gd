@@ -71,7 +71,13 @@ func sur_l_ile(point: Vector3, marge := 0.0) -> bool:
 	if iles == null:
 		return false
 	var ecart := point - sol()
-	return ecart.y > -DESSOUS and Vector2(ecart.x, ecart.z).length() <= iles.positions[-1].w - marge
+	return ecart.y > -DESSOUS and Vector2(ecart.x, ecart.z).length() <= rayon() - marge
+
+
+## Du milieu de l'île à son bord.
+func rayon() -> float:
+	var iles := _iles()
+	return iles.positions[-1].w if iles != null else 0.0
 
 
 ## Le milieu de l'île, au niveau de l'herbe.

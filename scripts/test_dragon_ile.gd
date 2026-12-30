@@ -178,6 +178,9 @@ func _il_se_pose() -> void:
 		"%d points de vie au niveau %d" % [cible.personnage.obtenir_pv_max(), NIVEAU])
 	_verifier(_combat._barre.visible and "dragon vert" in _vagues.suivis()[0]["suite"], "sa barre est là. Suivi : %s" % _vagues.suivis()[0]["suite"])
 	await _images(1200)
+	# Entre deux attaques, une fois face au héros.
+	await _attendre(func() -> bool: return _combat.ile.coups.etat == 0 and _combat._lecteur().current_animation == "pose")
+	await _images(45)
 	_il_est_campe()
 	_verifier(attaques.suspendu and attaques.genre == "" and attaques.arcs.all(func(arc) -> bool: return arc.libre())
 		and _combat._dragon.corps().global_position.distance_to(corps) < 0.1, "20 s après : toujours posé, ni piqué ni mur de feu")

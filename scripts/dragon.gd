@@ -26,6 +26,10 @@ const MODELES := {
 		"pietine": "pietine",   ## campé, il lève ses appuis tour à tour, pour pivoter
 		"mord": "mord",         ## campé, il jette sa tête au sol à la dernière image
 		"essouffle": "essouffle", ## puis il l'y laisse, et halète
+		"inspire": "inspire",   ## campé, il recule la tête, puis la jette en avant, gueule ouverte
+		"brule": "brule",       ## puis il souffle
+		"crache": "crache",     ## campé, la gueule vers le ciel, un à-coup par boule de feu
+		"crachats": [0.24, 0.36, 0.48, 0.6, 0.72],  ## la part de ce geste où part chacune
 		"meurt": "meurt",       ## campé, il s'effondre
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
@@ -155,7 +159,7 @@ func _construire_dragon() -> void:
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
-	for geste: String in ["battement", "plane", "sol", "souffle", "pose", "pietine", "essouffle"]:
+	for geste: String in ["battement", "plane", "sol", "souffle", "pose", "pietine", "essouffle", "brule"]:
 		if _sait(geste):
 			_animation.get_animation(_fiche[geste]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
@@ -279,16 +283,30 @@ func pietiner() -> void:
 		_animation.play(_fiche["pietine"], 0.2)
 
 
-## Campé, il lève la tête, et l'a jetée au sol dans [param en_s] secondes.
-func mordre(en_s: float) -> void:
-	if _sait("mord"):
-		_animation.play(_fiche["mord"], 0.15, _animation.get_animation(_fiche["mord"]).length / en_s)
+## Campé, un geste qui annonce un coup (« mord », « inspire » ou « crache ») et finit dans
+## [param en_s] secondes.
+func menacer(geste: String, en_s: float) -> void:
+	if _sait(geste):
+		_animation.play(_fiche[geste], 0.15, _animation.get_animation(_fiche[geste]).length / en_s)
 
 
-## La tête au sol, il reprend son souffle, jusqu'au prochain se_camper().
+## La part de « crache » où part la boule de rang [param i].
+func quand_crache(i: int) -> float:
+	var parts: Array = _fiche.get("crachats", [0.5])
+	return parts[mini(i, parts.size() - 1)]
+
+
+## Après « inspire », il souffle son feu, jusqu'au prochain geste.
+func bruler() -> void:
+	if _sait("brule"):
+		_animation.play(_fiche["brule"], 0.05)
+
+
+## La tête au sol, il reprend son souffle, jusqu'au prochain se_camper(). Après une
+## morsure, elle y est déjà ; sinon, elle y descend.
 func s_essouffler() -> void:
 	if _sait("essouffle"):
-		_animation.play(_fiche["essouffle"], 0.1)
+		_animation.play(_fiche["essouffle"], 0.1 if _animation.assigned_animation == _fiche.get("mord", "") else 0.5)
 
 
 ## Campé, il s'effondre et reste couché. Durée du geste, en secondes ; 0 s'il ne l'a pas,
@@ -297,8 +315,9 @@ func s_effondrer() -> float:
 	if not _sait("meurt"):
 		return 0.0
 	var duree := _animation.get_animation(_fiche["meurt"]).length
-	# Ce geste part de la tête haute : déjà au sol, elle y retourne sans se dresser.
-	_animation.play(_fiche["meurt"], duree if _animation.current_animation == _fiche.get("essouffle", "") else 0.1)
+	# Ce geste part de la tête haute : déjà en bas, elle y retourne sans se dresser.
+	var en_bas: bool = _animation.current_animation in [_fiche.get("essouffle", ""), _fiche.get("brule", "")]
+	_animation.play(_fiche["meurt"], duree if en_bas else 0.1)
 	return duree
 
 
