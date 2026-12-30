@@ -6,6 +6,8 @@
 uniform float leve_m = 0.25;   // de combien les plus hauts se lèvent
 uniform float penche = 0.35;   // de combien ils basculent, en radians
 uniform float tremble = 0.0;
+uniform float effrite = 0.0;   // de 0 à 1 : des morceaux de toutes les tailles, le reste part en poudre
+uniform float tranche_claire = 0.0;  // de 0 à 1 : la même matière dans la masse, comme la neige
 uniform vec3 depot : source_color = vec3(0.1);  // sa croûte, s'il fige
 uniform vec4 flanc : source_color = vec4(0.0);  // la terre sous l'herbe ; transparente, un flanc comme le dessus
 
@@ -19,6 +21,12 @@ void vertex() {
 	float b = fract(a * 13.7);
 	float c = fract(a * 29.3);
 	float libre = lache(centre.xz, a);
+	if (garde_bord_m > 0.0 && !par_morceaux) {
+		float dedans;
+		float le_long;
+		mesurer(centre.xz, dedans, le_long);
+		libre *= loin_du_bord(dedans);
+	}
 	float ici = sol_a(VERTEX.xz);
 	repos = vec3(VERTEX.x, ici, VERTEX.z);
 	sous = -VERTEX.y;
@@ -27,7 +35,7 @@ void vertex() {
 	float angle = libre * penche * mix(0.25, 1.0, c) + secousse * 0.05;
 	float co = cos(angle);
 	float si = sin(angle);
-	vec3 v = (VERTEX - centre) * 0.96 * dans_la_limite((MODEL_MATRIX * vec4(centre, 1.0)).xyz);
+	vec3 v = (VERTEX - centre) * mix(0.96, 0.45 + 0.5 * c, effrite) * dans_la_limite((MODEL_MATRIX * vec4(centre, 1.0)).xyz);
 	v = v * co + cross(axe, v) * si + axe * dot(axe, v) * (1.0 - co);
 	VERTEX = centre + v;
 	// Endormi, il reste caché dans la dalle.
@@ -59,7 +67,11 @@ void fragment() {
 	if (fige > 0.0) {
 		vu = mix(vu, basalte(repos.xz, depot), fige);
 	}
-	vec3 pierre_ici = mix(vu * pow(jour, 1.4), max(vu, COLOR.rgb * 0.5 * (1.0 - fige)) * (0.25 + 0.5 * cassure) * (0.5 + 0.5 * jour), UV.y);
+	vec3 dessus = vu * mix(pow(jour, 1.4), 0.6 + 0.4 * jour, tranche_claire);
+	vec3 tranche = max(vu, COLOR.rgb * 0.5 * (1.0 - fige)) * (0.25 + 0.5 * cassure) * (0.5 + 0.5 * jour);
+	// Dans la masse, la neige est aussi blanche que dessus : à peine plus bleue à l'ombre.
+	tranche = mix(tranche, vu * vec3(0.90, 0.96, 1.04) * (0.72 + 0.3 * cassure) * (0.72 + 0.28 * min(jour, 1.0)), tranche_claire);
+	vec3 pierre_ici = mix(dessus, tranche, UV.y);
 	if (flanc.a > 0.0) {
 		vec3 terre = terre_du_flanc(vu, COLOR.rgb, repos.x + repos.z, sous) * (0.6 + 0.4 * jour);
 		// L'herbe déborde un peu sur la tranche.

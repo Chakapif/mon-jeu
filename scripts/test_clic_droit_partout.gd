@@ -26,6 +26,7 @@ const REPONDENT_A_F := {
 	"coffre_de_l_aube.gd": "le coffre du grand siège, sur l'autre carte : essayé dans test_grand_siege.gd",
 	"porteur.gd": "ce qui se porte, une torche ou une couronne : essayé dans test_porter_un_objet.gd, test_lieu_feux.gd et test_lieu_tumulus.gd",
 	"bouton_special.gd": "l'action du moment, prendre ou planter une lance : essayé dans test_bouton_special.gd",
+	"lame_du_heros.gd": "un sabre planté du pont des mille sabres, dans un autre monde : essayé dans test_pont_des_sabres.gd",
 	"epave.gd": "le fusil de l'épave : essayé dans test_epave.gd",
 	"geste_tenu.gd": "les gestes tenus des quêtes 4 à 6 : essayés dans test_histoire_acte1b.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
