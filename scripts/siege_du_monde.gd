@@ -18,6 +18,7 @@ const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
 const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Feux := preload("res://scripts/lieux/feux/feux.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ID := "grand_siege"
 const SYSTEME := "siege_du_monde"
 const CARTE := "grand_siege"
@@ -54,7 +55,15 @@ func _ready() -> void:
 	_horloge.fini.connect(func(id: String, _rang: int) -> void:
 		if id == ID:
 			_ranger())
+	Commandes.ajouter("siege", "fait commencer les signes du grand siège, le vrai : ton héros y joue sa vie",
+		func(_mots: PackedStringArray) -> String:
+			var refus: String = _horloge.appeler(ID)
+			return refus if refus != "" else "Une lueur monte au nord. Un messager t'attend devant la porte du château.")
 	_reprendre()
+
+
+func _exit_tree() -> void:
+	Commandes.oublier("siege")
 
 
 # La partie rouverte, ou le héros de retour du siège.
@@ -109,11 +118,15 @@ func _eclairer() -> void:
 
 
 func _appeler_le_messager() -> void:
-	var ou: Array = reglages["messager"]["ou"]
+	var fiche: Dictionary = reglages["messager"]
+	var pres := get_tree().current_scene.get_node_or_null(NodePath(fiche["noeud"])) as Node3D
+	if pres == null:
+		push_warning("siege_du_monde.gd : %s n'est pas sur cette carte" % fiche["noeud"])
+		return
 	messager = Node3D.new()
 	messager.name = "Messager"
-	messager.position = _au_sol(Vector3(ou[0], 0.0, ou[1]))
-	messager.rotation_degrees.y = float(reglages["messager"]["angle"])
+	messager.position = _au_sol(pres.global_position + Vector3(fiche["decale"][0], 0.0, fiche["decale"][1]))
+	messager.rotation_degrees.y = float(fiche["angle"])
 	add_child(messager)
 	Defenseur.un_garde(messager)
 	ZoneACliquer.poser(messager, Vector3(1.6, 2.0, 1.6), 3.5, _ce_qu_il_dit, _partir)
