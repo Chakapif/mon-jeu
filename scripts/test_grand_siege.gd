@@ -431,6 +431,7 @@ func _ouvrir_la_carte() -> Node3D:
 func _tester_la_vraie_carte() -> void:
 	print("-- La vraie carte --")
 	await _fermer_le_banc()
+	root.get_node("Joueur").reinitialiser()  # une partie neuve : le héros des essais d'avant a déjà le niveau
 	Catalogue.choisir_reglages("")
 	var choix: Dictionary = Cartes.CARTES.get("grand_siege", {})
 	_verifier(not choix.is_empty(), "elle est dans le menu")
