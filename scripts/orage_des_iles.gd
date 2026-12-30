@@ -12,7 +12,6 @@ extends Node3D
 
 const CHEMIN := "res://scripts/bdd/data/orage_des_iles.json"
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
-const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
 
 ## Quelqu'un vole vers les îles fermées, en danger.
 var averti := false
@@ -61,7 +60,7 @@ func _former_les_nuages() -> void:
 			bouffees.append(ici)
 			k += 1
 	_matiere.shader = preload("res://scripts/orage_des_iles.gdshader")
-	_matiere.set_shader_parameter("bruit", Nuages.creer_bruit())
+	_matiere.set_shader_parameter("bruit", _creer_bruit())
 	for nom: String in _r["couleurs"]:
 		var c: Array = _r["couleurs"][nom]
 		_matiere.set_shader_parameter(nom, Vector3(c[0], c[1], c[2]))
@@ -154,3 +153,19 @@ func _frapper(proche: int) -> void:
 
 func _noter(message: String) -> void:
 	get_node("/root/Debug").noter("iles", message)
+
+
+# Le grain des nuages : un bruit de Godot qui se raccorde sur ses bords.
+static func _creer_bruit() -> NoiseTexture2D:
+	var relief := FastNoiseLite.new()
+	relief.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	relief.seed = 5
+	relief.frequency = 0.012
+	relief.fractal_octaves = 5
+	var bruit := NoiseTexture2D.new()
+	bruit.width = 512
+	bruit.height = 512
+	bruit.seamless = true
+	bruit.generate_mipmaps = true
+	bruit.noise = relief
+	return bruit
