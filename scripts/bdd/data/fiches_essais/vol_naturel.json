@@ -4,6 +4,7 @@
 	"description": "Il penche dans les virages, ses battements ne sont jamais réguliers, son corps monte et descend avec ses ailes, sa tête regarde où il va et sa queue suit avec retard. Son trajet et ce qu'on peut frapper ne changent pas.",
 	"ou": "Dans le ciel, partout sur la carte.",
 	"lieu": null,
+	"commande": "/vorndrak",
 	"comment": "Lever la caméra et le regarder tourner, puis cracher son mur de feu.",
 	"trace": "\\[combat\\] .*dragon volant",
 	"reglages": [
