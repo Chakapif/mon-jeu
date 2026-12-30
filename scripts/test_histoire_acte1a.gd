@@ -47,6 +47,7 @@ func _lancer() -> void:
 		return
 	_heros.get_node("CombatJoueur").intouchable = true
 	root.get_node("Joueur").personnage.immortel = true
+	_verifier(_etape() == "01_trois_tas_d_os/reveil" and _acte.pluie.tombe, "quête 1, au réveil : il pleut (%s)" % _etape())
 	await _le_mur()
 	await _la_porte()
 	await _le_village(true)
@@ -81,6 +82,7 @@ func _la_porte() -> void:
 	await _secondes(1.2)
 	_verifier(_etape() == "02_la_porte/vague", "à la porte : la vague (%s)" % _etape())
 	await _secondes(1.5)
+	_verifier(not _acte.pluie.tombe, "à la porte, la pluie a cessé")
 	var horloge := Horloge.de(_acte)
 	_verifier(_vu("[histoire] passage : la porte, la nuit tombe, la vague est appelée") and horloge.en_cours() == "vagues",
 		"le héros à la porte : la vague est appelée (%s)" % (horloge.en_cours() if horloge != null else "pas d'horloge"))
@@ -156,7 +158,8 @@ func _le_journal() -> void:
 			"[histoire] passage : enfant emmené", "[histoire] passage : enfant laissé",
 			"[histoire] passage : village, ils sortent des maisons, 3", "[histoire] choix enfant : emmene",
 			"[histoire] choix enfant : laisse", "[histoire] dit :  : Un enfant. Vivant.",
-			"[histoire] dit : roland : Je grave ton nom", "[histoire] village vide : ", "[histoire] place : l'enfant"]:
+			"[histoire] dit : roland : Je grave ton nom", "[histoire] village vide : ", "[histoire] place : l'enfant",
+			"[histoire] pluie : elle tombe", "[histoire] pluie : elle cesse"]:
 		_verifier(_vu(attendue), "au journal : %s" % attendue)
 
 

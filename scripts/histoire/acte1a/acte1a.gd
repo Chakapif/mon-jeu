@@ -5,6 +5,7 @@ extends Node3D
 ## Système « histoire », carte d'essai (scenes/essai.tscn, Essais/HistoireActe1a).
 ## Les fiches (data/essai/histoire/01 à 03) attendent des passages ; ce nœud les écrit
 ## au journal de partie quand ils arrivent pour de bon :
+##   quête 1 : la pluie, sur la route (pluie.gd) ;
 ##   quête 2 : le héros à la forteresse, la vague de l'horloge du monde est appelée ;
 ##             le mur des noms, dans la cour (mur_des_noms.gd) ;
 ##   quête 3 : les tables, les portes griffées, l'enfant sous le plancher (village_vide.gd).
@@ -15,12 +16,14 @@ extends Node3D
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const MurDesNoms := preload("res://scripts/histoire/acte1a/mur_des_noms.gd")
 const VillageVide := preload("res://scripts/histoire/acte1a/village_vide.gd")
+const Pluie := preload("res://scripts/histoire/acte1a/pluie.gd")
 const DONNEES := "res://scripts/bdd/data/essai/histoire/acte1a.json"
 const VEILLE_S := 0.5
 
 var reglages: Dictionary
 var mur: MurDesNoms
 var village: VillageVide
+var pluie: Pluie
 var _veille := 0.0
 var _reessai := 0.0
 var _refus := ""
@@ -59,6 +62,11 @@ func _ready() -> void:
 	village.acte = self
 	village.reglages = reglages["village"]
 	add_child(village)
+	pluie = Pluie.new()
+	pluie.name = "Pluie"
+	pluie.acte = self
+	pluie.reglages = reglages["pluie"]
+	add_child(pluie)
 
 
 # --- Ce que lisent mur_des_noms.gd et village_vide.gd -------------------------------

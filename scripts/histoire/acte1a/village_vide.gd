@@ -367,19 +367,19 @@ func _table(fiche: Dictionary) -> Node3D:
 	for i in couverts:
 		var cote := 1.0 if i < par_cote else -1.0
 		var rang := i % par_cote
-		var x := -longueur / 2.0 + (rang + 0.5) * longueur / par_cote
+		var px := -longueur / 2.0 + (rang + 0.5) * longueur / par_cote
 		var haut := 0.79
-		cylindre(table, 0.12, 0.1, 0.018, Vector3(x, haut + 0.009, cote * 0.24), argile)
+		cylindre(table, 0.12, 0.1, 0.018, Vector3(px, haut + 0.009, cote * 0.24), argile)
 		if i in renverses:
-			cylindre(table, 0.036, 0.03, 0.095, Vector3(x + 0.14, haut + 0.035, cote * 0.16), etain, Vector3(90, 30, 0))
+			cylindre(table, 0.036, 0.03, 0.095, Vector3(px + 0.14, haut + 0.035, cote * 0.16), etain, Vector3(90, 30, 0))
 		else:
-			cylindre(table, 0.036, 0.03, 0.095, Vector3(x + 0.14, haut + 0.048, cote * 0.12), etain)
+			cylindre(table, 0.036, 0.03, 0.095, Vector3(px + 0.14, haut + 0.048, cote * 0.12), etain)
 		if i % 2 == 0:
-			var morceau := boite(table, Vector3(0.11, 0.05, 0.07), Vector3(x - 0.02, haut + 0.04, cote * 0.24), pain, Vector3(0, 25.0 * i, 0))
+			var morceau := boite(table, Vector3(0.11, 0.05, 0.07), Vector3(px - 0.02, haut + 0.04, cote * 0.24), pain, Vector3(0, 25.0 * i, 0))
 			morceau.scale = Vector3(1.0, 0.8, 1.0)
 		# Le tabouret, repoussé, ou renversé : on s'est levé d'un coup.
 		var tabouret := Node3D.new()
-		tabouret.position = Vector3(x + 0.08 * sin(i * 1.7), 0.0, cote * (0.75 + 0.18 * absf(sin(i * 2.9))))
+		tabouret.position = Vector3(px + 0.08 * sin(i * 1.7), 0.0, cote * (0.75 + 0.18 * absf(sin(i * 2.9))))
 		tabouret.rotation_degrees.y = 25.0 * sin(i * 1.3)
 		table.add_child(tabouret)
 		boite(tabouret, Vector3(0.34, 0.045, 0.32), Vector3(0, 0.45, 0), planches)
