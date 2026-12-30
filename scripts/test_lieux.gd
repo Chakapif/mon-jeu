@@ -129,7 +129,7 @@ func _revenir_au_chateau() -> void:
 		var ici := _heros().global_position
 		await _images(3)
 		_verifier(dedans and dit.begins_with("Tu es au château") and not _combat().en_cours() and _perso().repit
-			and not root.get_node("Joueur").longue_vue_en_main and not _heros().get_node("VolMJ").actif(), "%s : %s" % [ligne, dit])
+			and root.get_node("Joueur").longue_vue_en_main and not _heros().get_node("VolMJ").actif(), "%s : %s" % [ligne, dit])
 		await _secondes(6.0)
 		_verifier(Vector2(ici.x - 66.5, ici.z + 8.0).length() < 8.0 and _heros().global_position.distance_to(ici) < 1.0 and _heros().is_on_floor()
 			and _perso().est_vivant() and _perso().immortel and _perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().obtenir_niveau() == 21
@@ -279,7 +279,7 @@ func _en_volant() -> void:
 		var dit := _taper(ligne)
 		await _images(5)
 		var combat: bool = ligne in ["/phase 1", "/plateforme feu"]
-		_verifier(volait and not _heros().get_node("VolMJ").actif() and not root.get_node("Joueur").longue_vue_en_main
+		_verifier(volait and not _heros().get_node("VolMJ").actif() and root.get_node("Joueur").longue_vue_en_main
 			and _combat().en_cours() == combat and _heros().get_node("CombatJoueur").est_vivant(), "%s : %s" % [ligne, dit.get_slice("\n", 0)])
 		var pv := _perso().obtenir_pv()
 		await _secondes(2.0)

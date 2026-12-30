@@ -3,11 +3,13 @@ extends CanvasLayer
 ## longue_vue.gd — L'outil de MJ : voler, viser un point, zoomer sans fin, l'envoyer
 ## =============================================================================
 ## Système « longue_vue » (data/systemes.json), réglages data/longue_vue.json. Elle
-## a sa place à elle dans le profil, à côté de l'arme, qui reste équipée. La touche V, ou un
-## clic sur elle, la prend en main (« longue_vue_maintenir », reglages.json) ; un coup reçu
-## ou une attaque la fait lâcher (type "outil", aucun dégât : ni coup ni sort avec
-## elle). Il y en a deux, à la même place et avec ce même code : la divine, et celle du
-## marchand (« modeles », longue_vue.json), sans vol et au zoom borné.
+## a sa place à elle dans le profil, à côté de l'arme, qui reste équipée. Elle s'allume et
+## s'éteint : un appui sur V, sur sa case de la barre ou un clic sur elle la prend en main,
+## même du fond du sac ; un autre la range. Un seul chemin pour tous ces gestes :
+## Joueur.basculer_la_longue_vue(). Allumée, elle le reste d'une carte à l'autre. Une
+## attaque la range (type "outil", aucun dégât : ni coup ni sort avec elle). Il y en a deux,
+## à la même place et avec ce même code : la divine, et celle du marchand (« modeles »,
+## longue_vue.json), sans vol, au zoom borné, et qu'un coup reçu fait lâcher : c'est écrit.
 ## Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
 ## permet de voler, et la souris se comporte comme avec une arme : curseur visible, clic
 ## gauche maintenu pour tourner la vue. En vol, ce clic tourne aussi le héros : on va où
@@ -69,8 +71,8 @@ var camera: Camera3D
 var vise := {}
 
 var _tenue := false         # la longue-vue est en main
-var _maintenue := false     # par la touche, tant qu'elle est appuyée
 var _pv := 0                # la vie au dernier changement
+var _pv_max := 0            # et la vie au plus
 var _appui := -1.0          # secondes depuis l'appui droit qui peut viser ; -1 : aucun
 var _image_appui := 0       # l'image de cet appui
 var _lieu_appui: Vector2    # et où était le curseur
@@ -172,28 +174,36 @@ func _ready() -> void:
 	donnees.longue_vue_change.connect(_suivre_la_main)
 	donnees.personnage.pv_change.connect(_sur_pv_change)
 	_pv = donnees.personnage.obtenir_pv()
+	_pv_max = donnees.personnage.obtenir_pv_max()
 	donnees.barre_change.connect(_suivre_la_main)  # la touche affichée
 	_dire_la_place(donnees)
 	set_process_unhandled_input(false)
 	_suivre_la_main()
+	_reprendre.call_deferred()  # la carte finit de s'ouvrir, et l'objet donné au départ arrive
 
 
 func _exit_tree() -> void:
+	var donnees := get_node("/root/Joueur")
+	donnees.retenir_la_longue_vue()
 	_tenue = false
-	get_node("/root/Joueur").longue_vue_en_main = false  # et la carte d'après s'ouvre l'arme en main
+	donnees.longue_vue_en_main = false  # _reprendre() la remettra, sur la carte d'après
 	fermer()
 
 
-## « V maintenu » ou « V », selon le réglage, avec la vraie touche du clavier.
+func _reprendre() -> void:
+	if is_inside_tree() and get_node("/root/Joueur").reprendre_la_longue_vue():
+		_noter("reprise : elle était en main sur la carte d'avant")
+
+
+## « V », la vraie touche du clavier.
 static func touche() -> String:
 	# Le chat ouvert retire leurs touches à toutes les actions (terminal_test.gd) : celle du projet.
 	var evenements := InputMap.action_get_events(ACTION)
 	if evenements.is_empty():
 		evenements.assign(ProjectSettings.get_setting("input/" + ACTION)["events"])
 	var evenement: InputEventKey = evenements[0]
-	var nom := OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(evenement.physical_keycode)) \
+	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(evenement.physical_keycode)) \
 		if DisplayServer.get_name() != "headless" else OS.get_keycode_string(evenement.physical_keycode)
-	return nom + (" maintenu" if Catalogue.reglage("longue_vue_maintenir") > 0.0 else "")
 
 
 # La touche marche aussi l'arme en main : c'est elle qui la prend.
@@ -202,25 +212,25 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 		return
 	var donnees := get_node("/root/Joueur")
 	get_viewport().set_input_as_handled()
-	if donnees.personnage.equipement.obtenir(donnees.PLACE_LONGUE_VUE) == "":
-		if donnees.longue_vue_du_sac() != "":
-			_message("Ta longue-vue est dans ton sac : clic droit dessus pour la mettre à sa place")
-		return
-	_maintenue = Catalogue.reglage("longue_vue_maintenir") > 0.0
-	donnees.tenir_la_longue_vue(_maintenue or not donnees.longue_vue_en_main)
+	if not donnees.basculer_la_longue_vue():
+		_noter("%s : pas prise, %s" % [touche(), "il est mort" if not donnees.personnage.est_vivant() else "il n'en a pas"])
+		if donnees.personnage.est_vivant():
+			_message("Tu n'as pas de longue-vue")
 
 
-func _lacher() -> void:
-	_maintenue = false
-	get_node("/root/Joueur").tenir_la_longue_vue(false)
-
-
-# Un coup reçu : l'arme revient tout de suite.
-func _sur_pv_change(pv: int, _pv_max: int) -> void:
-	if _tenue and pv < _pv:
-		_noter("lâchée : un coup reçu")
-		_lacher()
+# Un coup reçu : celle du marchand se range (« un_coup_la_range », longue_vue.json). Pas quand sa
+# vie au plus baisse avec sa tenue.
+func _sur_pv_change(pv: int, pv_max: int) -> void:
+	var un_coup := pv < _pv and (pv_max == _pv_max or pv < pv_max)
 	_pv = pv
+	_pv_max = pv_max
+	if not _tenue:
+		return
+	var donnees := get_node("/root/Joueur")
+	if pv <= 0:
+		donnees.tenir_la_longue_vue(false, "Tu es mort")
+	elif un_coup and sorte(donnees.longue_vue_portee()).get("un_coup_la_range", true):
+		donnees.tenir_la_longue_vue(false, "Un coup reçu")
 
 
 # Une partie d'avant la tenait à la place de l'arme : ce qui a changé, une fois.
@@ -252,12 +262,17 @@ func _suivre_la_main() -> void:
 		return
 	_tenue = donnees.longue_vue_en_main
 	var sienne: String = donnees.longue_vue_portee()
-	_noter("en main : %s" % sienne if _tenue else "rangée, l'arme revient")
+	var raison: String = donnees.longue_vue_raison
+	_noter("en main : %s" % sienne if _tenue else "rangée, l'arme revient" + (" : " + raison.to_lower() if raison != "" else ""))
 	_appui = -1.0
 	if _tenue:
 		get_parent().get_node("Boutique").fermer()
 		set_process(true)
+		_message("Longue-vue en main. %sClic droit maintenu : regarder. %s : la ranger" % [
+			"Espace maintenu : voler. " if sorte(sienne)["vol"] else "", touche()])
 	else:
+		if raison != "":
+			_message("%s : longue-vue rangée. %s : la reprendre" % [raison, touche()])
 		fermer()
 		joueur.camera_rig.gauche_tourne_le_heros = false
 	joueur.get_node("CombatJoueur").longue_vue_en_main = _tenue
@@ -286,8 +301,10 @@ func est_ouverte() -> bool:
 
 func ouvrir() -> void:
 	# Ni en pause, ni pendant une scène qui retient le joueur (dans le canon, par exemple).
+	# Les plateformes du boss final le portent aussi (nage, courants) : là, il regarde comme ailleurs.
+	var boss := get_tree().get_first_node_in_group("boss_final")
 	if est_ouverte() or get_tree().paused or joueur.get_node("RetourAuSpawn").en_cours() \
-			or not (joueur.is_physics_processing() or VolMJ.en_vol(joueur)):
+			or not (joueur.is_physics_processing() or VolMJ.en_vol(joueur) or boss != null and boss.en_cours()):
 		return
 	_appui = -1.0
 	if not camera.current:  # sinon, la visée d'avant finit de se fermer
@@ -425,8 +442,6 @@ func _montrer_en_detail(racine: Node) -> void:
 
 
 func _process(delta: float) -> void:
-	if _maintenue and not Input.is_action_pressed(ACTION):  # relâchée, même pendant une pause
-		_lacher()
 	var rig: Node3D = joueur.camera_rig
 	if est_ouverte():
 		# Le curseur est au terminal pendant la saisie, puis de nouveau à nous.
