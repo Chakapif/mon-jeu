@@ -6,3 +6,7 @@
 MON_JEU_CACHE=~/.cache/mon-jeu-tests
 # Où ils gardent ce qui dure : traces, règles du moment, fiches.
 MON_JEU_DONNEES=~/.local/share/mon-jeu-tools
+
+# Le serveur de calcul (serveur/nebula) : son nom dans ~/.ssh/config, et notre dossier là-bas, depuis le dossier personnel.
+SERVEUR=nebula
+SERVEUR_DOSSIER=jeu

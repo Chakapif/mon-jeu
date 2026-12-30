@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+"""regles [--nom <agent>] [arguments de l'outil…] : affiche les règles du moment (REGLES.md, dans MON_JEU_DONNEES) que cet agent n'a pas encore vues (deux fois chacune), et rien s'il n'y a rien de neuf.
+Une règle par ligne, « - 14 h 35 · … ». Appelé par serveur/nebula au moment d'un dépôt. Écrit sur la sortie d'erreur, finit toujours avec le code 0.
+Le nom de l'agent vient de --nom, sinon du dossier mon-jeu-tests/<nom>/ trouvé dans les arguments ou le dossier courant."""
+import sys,os,re,json,time,hashlib
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.realpath(__file__)))); import reglages
+D=reglages.lire('MON_JEU_DONNEES'); VU=os.environ.get('REGLES_VUES',D+'/regles-vues')
+def regles(): return [l[2:].strip() for l in open(D+'/REGLES.md',encoding='utf8') if l.startswith('- ')]
+def cle(r): return hashlib.sha1(r.encode()).hexdigest()[:12]
+def nom(a):
+    if a[:1]==['--nom'] and len(a)>1: return re.sub(r'[^A-Za-z0-9._-]','-',a[1])[:60]
+    for x in a+[os.getcwd()]:
+        m=re.search(r'mon-jeu-tests/([A-Za-z0-9._-]+)',x)
+        if m: return m[1]
+def recente(r):   # agent inconnu : seulement les règles des deux dernières heures
+    m=re.match(r'(\d\d) h (\d\d)',r); t=time.localtime()
+    return bool(m) and 0<=(t.tm_hour*60+t.tm_min)-(int(m[1])*60+int(m[2]))<=120
+def main(a):
+    R=regles(); n=nom(a); p=f'{VU}/{n}.json'
+    if n:
+        try: vues=json.load(open(p))
+        except (OSError,ValueError): vues={}
+        if isinstance(vues,list): vues=dict.fromkeys(vues,1)
+        neuves=[r for r in R if vues.get(cle(r),0)<2]   # deux fois chacune : la sortie est souvent coupée par « tail »
+    else: neuves=[r for r in R if recente(r)]
+    if not neuves: return
+    print(f"\n=== {len(neuves)} RÈGLE{'S' if len(neuves)>1 else ''} QUE {n.upper() if n else 'VOUS'} N'A{'' if n else 'VEZ'} PAS ENCORE VUE{'S' if len(neuves)>1 else ''} (toutes : {D}/REGLES.md)",*neuves,'===\n',sep='\n',file=sys.stderr,flush=True)
+    if n: os.makedirs(VU,exist_ok=True); q=f'{p}.{os.getpid()}'; json.dump({cle(r):min(2,vues.get(cle(r),0)+1) for r in R},open(q,'w')); os.replace(q,p)
+if __name__=='__main__':
+    try: main(sys.argv[1:])
+    except Exception: pass

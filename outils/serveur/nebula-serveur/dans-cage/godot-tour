@@ -1,0 +1,15 @@
+#!/bin/bash
+# godot, godot-tour : Godot 4.8 dans la cage du serveur. Mêmes arguments que sur le PC. La place et la mémoire sont déjà
+# réservées par nebula. Sans --headless : écran virtuel et dessin par le processeur (FILS fils). Chaque lancement a ses données.
+G=$JEU/outils/godot/Godot_v4.8-stable_linux.x86_64; sans=; pre=()
+for a; do case "$a" in --|++) break;; --headless|--version|--help|-h) sans=1;; esac; done
+[ -n "${XDG_DATA_HOME:-}" ] || { XDG_DATA_HOME=$(mktemp -d /tmp/donnees-XXXXXX); export XDG_DATA_HOME; }
+[ -z "${GODOT_DUREE_MAX:-}" ] || pre+=(timeout --foreground --kill-after=10 "$GODOT_DUREE_MAX")
+if [ -z "$sans" ]; then
+	export LIBGL_ALWAYS_SOFTWARE=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+	case " $* " in *" --audio-driver "*) ;; *) set -- --audio-driver Dummy "$@";; esac
+	# le rendu de l'utilisateur (OpenGL), bien plus rapide ici que Vulkan, sauf demande contraire
+	case " $* " in *" --rendering-method "*|*" --rendering-driver "*) ;; *) set -- --rendering-method gl_compatibility --rendering-driver opengl3 "$@";; esac
+	[ -n "${DISPLAY:-}" ] || pre+=(xvfb-run -a -s "-screen 0 ${ECRAN:-1920x1080}x24 +extension GLX -nolisten tcp")
+fi
+exec "${pre[@]}" "$G" "$@"

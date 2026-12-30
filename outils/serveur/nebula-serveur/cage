@@ -1,0 +1,20 @@
+#!/bin/bash
+# cage [--reseau] <commande> : la cage d'administration. Seul notre dossier (celui qui contient bin/) y est visible et modifiable ;
+# /usr est en lecture seule, le reste du dossier personnel et les processus des autres n'existent pas.
+# Tout tourne dans la tranche jeu.slice (mémoire : MEMOIRE_GO, fichier « limites »). Les tâches des agents passent par jeu.py.
+set -eu
+J=$(dirname "$(dirname "$(readlink -f "$0")")"); cd "$J"
+net=--unshare-net; [ "${1:-}" != --reseau ] || { net=; shift; }
+mkdir -p "$J"/{tmp/admin,maisons/admin,etc}
+[ -s "$J/etc/passwd" ] || { echo "jeu:x:$(id -u):$(id -g):jeu:$J/maisons/admin:/bin/bash" >"$J/etc/passwd"; echo "jeu:x:$(id -g):" >"$J/etc/group"; }
+"$J/bin/tranche"
+args=(); for f in ld.so.cache ld.so.conf ld.so.conf.d ssl pki crypto-policies fonts alternatives localtime vulkan drirc hosts nsswitch.conf host.conf gai.conf magic mime.types; do args+=(--ro-bind-try "/etc/$f" "/etc/$f"); done
+[ -n "$net" ] || args+=(--ro-bind "$(readlink -f /etc/resolv.conf)" /etc/resolv.conf)
+pre=(systemd-run --user --scope --quiet --collect --slice=jeu.slice -p MemorySwapMax=0 --); [ -z "${JEU_UNITE:-}" ] || pre=()   # déjà dans une unité de la tranche (detache)
+exec "${pre[@]}" \
+	bwrap --die-with-parent --unshare-user --unshare-pid --unshare-ipc --unshare-uts --unshare-cgroup-try $net --hostname nebula \
+	--ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+	"${args[@]}" --ro-bind "$J/etc/passwd" /etc/passwd --ro-bind "$J/etc/group" /etc/group \
+	--proc /proc --dev /dev --tmpfs /run --bind "$J" "$J" --bind "$J/tmp/admin" /tmp --chdir "$J" \
+	--clearenv --setenv HOME "$J/maisons/admin" --setenv PATH "$J/bin/dans-cage:$J/outils/python/bin:/usr/bin" --setenv JEU "$J" --setenv FILS "${FILS:-4}" --setenv TZ Europe/Paris --setenv LANG C.UTF-8 --setenv TERM dumb --setenv TMPDIR /tmp \
+	--setenv XDG_RUNTIME_DIR /run -- "$@"

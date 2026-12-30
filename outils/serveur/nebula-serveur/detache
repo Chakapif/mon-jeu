@@ -1,0 +1,16 @@
+#!/bin/bash
+# detache [--reseau] <nom> <fichier de sortie> <commande> : lance dans la cage un travail qui continue si la connexion coupe.
+set -eu; J=$(dirname "$(dirname "$(readlink -f "$0")")"); cd "$J"; r=(); [ "${1:-}" != --reseau ] || { r=(--reseau); shift; }
+n=$1; o=$J/${2#"$J"/}; shift 2
+# un seul lot direct à la fois : il ne passe pas par la file, deux ensemble prennent la moitié du processeur à tous les autres
+exec 9>"$J/file/direct.lock"; flock -w 20 9 || { echo "refusé : un autre lot direct est en train de partir, recommence" >&2; exit 75; }
+a=$(systemctl --user list-units --no-legend --plain --state=active,activating,deactivating 'jeu-direct-*' | awk '{print $1}' | head -n 1)
+if [ -n "$a" ]; then
+	a=${a#jeu-direct-}; a=${a%.service}; echo "$(TZ=Europe/Paris date '+%d/%m %T') LOT DIRECT REFUSÉ · $n · $a tourne déjà" >>"$J/journal/evenements.txt"
+	echo "refusé : le lot direct « $a » tourne déjà, et il n'y en a qu'un à la fois : il ne passe pas par la file, deux ensemble ralentissent tout le monde." >&2
+	echo "Dépose celui-ci dans la file, il y passe devant les autres : nebula tests --priorite --nom integrateur --version <branche> --tous   (ou attends la fin de « $a »)" >&2; exit 75
+fi
+"$J/bin/tranche"; mkdir -p "$(dirname "$o")"
+systemd-run --user --quiet --collect --unit="jeu-direct-$n" --slice=jeu.slice -p LimitCORE=1 -p MemorySwapMax=0 -p CPUWeight=${POIDS:-400} -p WorkingDirectory="$J" -p StandardOutput="append:$o" -p StandardError="append:$o" \
+	--setenv=JEU_UNITE=1 --setenv=FILS="${FILS:-4}" -- "$J/bin/cage" "${r[@]}" "$@"
+echo "parti : jeu-direct-$n (sortie : $o ; arrêter : systemctl --user stop jeu-direct-$n)"
