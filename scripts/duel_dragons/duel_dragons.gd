@@ -105,6 +105,7 @@ var _brises: Array[StaticBody3D] = []  # les rochers qu'elle a brisés : ils rev
 var _retire := false          # Vorndrak s'est retiré au loin
 var _retire_s := 0.0          # depuis combien de temps
 var _au_large := Vector3.ZERO  # où il se tient alors, depuis le joueur
+var _cache_s := 0.0           # depuis combien de temps le décor le cache
 var _avant_l_essai := {}      # ce qu'il faut rendre : {"acquis" : de l'évènement, "place" : du héros}
 
 
@@ -435,28 +436,30 @@ func mene_cethiel() -> bool:
 	return _a_deux or seule()
 
 
-# Où il se tient, retiré : là où rien, ni île ni pont ni tour, ne le cache au joueur pendant
-# qu'il tourne. À égalité, vers le milieu de la carte.
+# Où il se tient, retiré : là où rien, ni île, ni pont, ni tour, ne le cache au joueur. Un peu
+# de marge autour de lui ; à égalité, le plus près de là où il est déjà.
 func _ciel_degage() -> Vector3:
 	var fiche: Dictionary = reglages["retrait"]
 	var dragon: Node3D = attaques._dragon
-	var oeil := joueur.global_position + Vector3.UP * 2.0
-	var dedans := (joueur.global_position * Vector3(-1, 0, -1)).normalized()
+	var depuis: Vector3 = dragon.place_sur_le_cercle() + Vector3.UP * float(dragon.hauteur)
 	var choisi := Vector3.ZERO
 	var meilleur := -INF
-	for i in 16:
-		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+	for i in 24:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 24.0)
 		var ecart := sens * float(fiche["loin_m"]) + Vector3.UP * float(fiche["haut_m"])
 		var vus := 0
-		for k in 8:
-			var ici: Vector3 = oeil + ecart + Vector3.UP * dragon.hauteur + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * dragon.rayon
-			vus += int(joueur.get_world_3d().direct_space_state.intersect_ray(
-					PhysicsRayQueryParameters3D.create(oeil, ici, Calques.OBSTACLES, [joueur.get_rid()])).is_empty())
-		var note := vus + sens.dot(dedans) * 0.5
+		for autour: Vector3 in [Vector3.ZERO, Vector3.UP * 6.0, sens.cross(Vector3.UP) * 12.0, sens.cross(Vector3.UP) * -12.0]:
+			vus += int(_se_voit(joueur.global_position + depuis + ecart + autour))
+		var note := vus - ecart.distance_to(_au_large) / 1000.0
 		if note > meilleur:
 			meilleur = note
 			choisi = ecart
 	return choisi
+
+
+func _se_voit(point: Vector3) -> bool:
+	return joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			joueur.global_position + Vector3.UP * 2.0, point, Calques.OBSTACLES, [joueur.get_rid()])).is_empty()
 
 
 func _se_retirer(delta: float) -> void:
@@ -486,12 +489,18 @@ func _se_retirer(delta: float) -> void:
 			attaques._attendre_le_depart()
 			noter("Vorndrak revient")
 	var dragon: Node3D = attaques._dragon
+	dragon.sur_place = _retire
 	dragon.ecart = dragon.ecart.move_toward(_au_large, float(fiche["vitesse_m_s"]) * delta)
 	if not la:
 		return
 	combat.cible.s_envole = _retire or combat.cible.personnage.obtenir_pv() <= combat.cible.plancher
 	if _retire:
 		_retire_s += delta
+		# Le joueur a bougé, une île passe devant : il change de coin.
+		_cache_s = 0.0 if _se_voit(dragon.corps().global_position) else _cache_s + delta
+		if _cache_s >= float(fiche["cache_max_s"]):
+			_cache_s = 0.0
+			_au_large = _ciel_degage()
 		vol.saigner()
 		# Les coups déjà partis comptent encore ; ensuite, on ne le vise plus.
 		if _retire_s >= float(fiche["encore_touchable_s"]) and combat.cible.toujours_ciblable:

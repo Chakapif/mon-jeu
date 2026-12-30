@@ -63,6 +63,8 @@ const DEMI_CARTE := 260.0
 
 ## Où se tient le centre du cercle par rapport au joueur (duel_dragons.gd l'envoie au loin).
 var ecart := Vector3.ZERO
+## Vrai : il ne tourne plus, il plane à sa place sur le cercle.
+var sur_place := false
 var _joueur: Node3D
 var _suiveur := PathFollow3D.new()
 var _animation: AnimationPlayer
@@ -132,7 +134,8 @@ func _construire_dragon() -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1)
-	_suiveur.progress_ratio = fposmod(_suiveur.progress_ratio + delta / duree_tour, 1.0)
+	if not sur_place:
+		_suiveur.progress_ratio = fposmod(_suiveur.progress_ratio + delta / duree_tour, 1.0)
 
 	_attente_mesure -= delta
 	if _attente_mesure <= 0.0:
@@ -155,6 +158,11 @@ func _process(delta: float) -> void:
 		global_position = _centre
 
 	_appliquer_pose()
+
+
+## Où il est sur son cercle, par rapport au centre.
+func place_sur_le_cercle() -> Vector3:
+	return _suiveur.global_position - global_position
 
 
 ## Permet aux attaques de sortir le corps du cercle : poids 0 = sur le cercle,

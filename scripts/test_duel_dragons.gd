@@ -819,7 +819,9 @@ func _pose() -> void:
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 60.0 and _attaques.phase == _attaques.Phase.REPOS,
 			"moment %d : il s'est retiré à %.0f m, Cethiel est seule et énervée" % [rang + 1, loin])
-		# Il reste visible : aucun décor devant lui la plupart du temps qu'il tourne.
+		var choisies := []
+		_duel.attaque_choisie.connect(func(a: String) -> void: choisies.append(a))
+		# Il reste visible : aucun décor devant lui, la plupart du temps.
 		var vu := 0
 		for i in 25:
 			await _images(20)
@@ -833,8 +835,6 @@ func _pose() -> void:
 		CoupDonne.porter(cible, 700, false)
 		root.get_node("Joueur").coup_donne.disconnect(ecouter)
 		_verifier(raisons == ["s'envole"] and cible.personnage.obtenir_pv() == reste, "un coup perdu au loin ne lui fait rien et n'écrit rien")
-		var choisies := []
-		_duel.attaque_choisie.connect(func(a: String) -> void: choisies.append(a))
 		await _images(60 * 12)
 		_verifier(choisies.size() >= 2 and _duel.retire(), "elle attaque seule : %s" % [choisies])
 		if rang in [1, 4]:
