@@ -14,6 +14,7 @@ extends Node
 ## Avec la synchro de l'écran à 60 images par seconde, une image de 17 ms en prend 33 : la
 ## durée totale ne dit donc pas qui est trop lent, ces temps-là si.
 
+const Lenteur := preload("res://scripts/lenteur.gd")
 const NOMS := ["carte", "dessin", "scripts", "physique"]
 const MANQUE := 1.4  # tours d'écran : au-delà, l'image a attendu le suivant
 
@@ -26,6 +27,8 @@ var _tour := 1.0 / 60.0  # secondes entre deux images de l'écran
 var _debut_physique := 0  # microsecondes ; 0 : pas de pas de physique dans cette image
 var _debut_image := 0
 var _scripts := 0.0
+var _pas := 0             # pas de physique de cette image
+var _lenteur: Lenteur     # une ligne au journal quand une image traîne
 
 
 func _ready() -> void:
@@ -37,6 +40,8 @@ func _ready() -> void:
 	get_tree().physics_frame.connect(_physique_commence)
 	get_tree().process_frame.connect(_image_commence)
 	RenderingServer.frame_pre_draw.connect(_dessin_commence)
+	_lenteur = Lenteur.new()
+	add_child(_lenteur)
 
 
 func _exit_tree() -> void:
@@ -44,6 +49,7 @@ func _exit_tree() -> void:
 
 
 func _physique_commence() -> void:
+	_pas += 1
 	if _debut_physique == 0:
 		_debut_physique = Time.get_ticks_usec()
 
@@ -53,12 +59,16 @@ func _image_commence() -> void:
 	var ici := Time.get_ticks_usec()
 	if _debut_image > 0:
 		var physique := (ici - _debut_physique) / 1000.0 if _debut_physique > 0 else 0.0
-		_compter([RenderingServer.viewport_get_measured_render_time_gpu(_vue),
+		var temps := [RenderingServer.viewport_get_measured_render_time_gpu(_vue),
 			RenderingServer.viewport_get_measured_render_time_cpu(_vue) + RenderingServer.get_frame_setup_time_cpu(),
-			_scripts, physique], (ici - _debut_image) / 1000000.0)
+			_scripts, physique]
+		var duree := (ici - _debut_image) / 1000000.0
+		_compter(temps, duree)
+		_lenteur.regarder(temps, duree, _pas)
 	_debut_image = ici
 	_debut_physique = 0
 	_scripts = 0.0
+	_pas = 0
 
 
 func _dessin_commence() -> void:
