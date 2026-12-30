@@ -55,11 +55,12 @@
 		"fissures": { "couleur": "#fff6d8", "gonfle": 0.45 }
 	},
 	"ecran": {
-		"_": "Ce qui s'écrit pendant le combat (ecran_combat.gd). « temps » : devant chaque décompte. « bat_a_s » : il rougeoie et bat dans ces dernières secondes ; « battement » : de combien il grossit. « phrases » : dites en grand quand le temps a décidé, pendant « phrase_s » ; « chrono_ » et le nom d'un élément : celle de son monde.",
+		"_": "Ce qui s'écrit pendant le combat (ecran_combat.gd). « temps » : devant chaque décompte. « bat_a_s » : il rougeoie et bat dans ces dernières secondes ; « battement » : de combien il grossit. « phrases » : dites en grand quand le temps a décidé, pendant « phrase_s » ; « chrono_ » et le nom d'un élément : celle de son monde. « tombe » : dans un essai, plus qu'un point de vie.",
 		"bat_a_s": 10, "battement": 0.3, "phrase_s": 3.5,
 		"temps": {"chrono": "Temps restant", "a_terre": "Il se relève dans", "assaut": "Ne le laisse pas guérir"},
 		"phrases": {"chrono": "Trop lent : Sauron a fini son sort.", "chrono_terre": "Trop lent : le Ver t'a recraché.", "assaut": "Trop lent : Sauron s'est soigné.",
-			"passage": "Le chemin est brisé : plus rien ne mène à l'arche."}
+			"passage": "Le chemin est brisé : plus rien ne mène à l'arche.",
+			"tombe": "Tombé. Le duel recommence."}
 	},
 	"assaut": {
 		"_": "Le dernier assaut : « duree_s » à garder le Sorcier à « garde_a » de sa vie. Il se soigne sans arrêt ; « soin » : part du seuil d'un examen de la même durée (80 % d'un joueur parfait, commun.json). Il explose et tue s'il remonte à « explose_a », ou si, à la fin, il a repris plus de « tenu_a » de cet écart. Sa barre, pleine, montre « explose_a ». Il gonfle de « gonfle » et se fend en « couleur ». « repit_s » : avant de recommencer, pour qui ne peut pas mourir.",

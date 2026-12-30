@@ -1009,6 +1009,7 @@ func _mourir_par_le_portail_du_sorcier() -> void:
 	_combat.tuer(true)
 	await _secondes(1.0)
 	_verifier(_personnage.est_vivant() and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
+	_verifier("Tombé" in _boss.ecran.phrase_affichee(), "et l'écran le dit : « %s »" % _boss.ecran.phrase_affichee())
 	Commandes.executer("/phase 0")
 	await _secondes(1.0)
 	_verifier(root.get_node("Joueur").inventaire.pieces >= 5000, "/phase 0 : tout est là")
