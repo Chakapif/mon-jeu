@@ -76,6 +76,11 @@
 			"qui": "",
 			"texte": "La pluie. Rien dans les mains.",
 			"voix": ""
+		},
+		{
+			"qui": "",
+			"texte": "Tes armes sont au fond du sac.",
+			"voix": ""
 		}
 	]
 }
