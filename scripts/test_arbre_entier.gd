@@ -20,6 +20,20 @@ const HORS_ARBRE := {
 }
 
 
+## Le journal des tests de frappes, et aussi ce que l'arbre y écrit.
+class JournalDesTalents extends FauxJournal:
+	func info(categorie: String, message: String) -> void:
+		if categorie in ["combat", "talents"]:
+			lignes.append(message)
+
+
+func _ecouter() -> void:
+	if _faux == null:
+		_faux = JournalDesTalents.new()
+		root.add_child(_faux)
+	root.get_node("Debug")._modules["log"] = _faux
+
+
 func _lancer() -> void:
 	print("=== Tout s'apprend dans l'arbre ===")
 	await _derouler(FICHE_ARBRE, 0, [["places", _chaque_sort_a_sa_place], ["rien", _rien_au_niveau_1],
@@ -183,4 +197,5 @@ func _appris_il_part() -> void:
 	_verifier(_combat.lancer_case(barre.find("coup_puissant")), "le coup puissant part")
 	await _secondes(1.5)
 	_verifier(_perdus(e) > 0, "et il blesse (%d)" % _perdus(e))
+	_combat.get_parent().get_node("Regeneration").avancer_temps(30.0)  # au calme : on peut changer
 	_verifier(talents.reprendre("parade") and not "blocage" in _donnees.personnage.sorts.obtenir_barre(), "la parade reprise, la case se vide")
