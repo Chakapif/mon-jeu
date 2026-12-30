@@ -105,7 +105,7 @@ func _appeler_la_garde(qui: Dictionary) -> void:
 		var angle := TAU * i / ids.size()
 		var ou := ici + Vector3(cos(angle), 0.0, sin(angle)) * 2.6
 		ou.y = nuit.hauteur(ou.x, ou.z) + 0.1 if absf(nuit.hauteur(ou.x, ou.z) - ici.y) < 1.5 else ici.y + 0.1
-		var garde_ := nuit.creer(ids[i], ou, "la garde du seigneur")
+		var garde_: CharacterBody3D = nuit.creer(ids[i], ou, "la garde du seigneur")
 		garde_.distance_detection = 300.0  # ils viennent au héros
 		garde_.distance_abandon = 0.0
 		gardes.append(garde_)
