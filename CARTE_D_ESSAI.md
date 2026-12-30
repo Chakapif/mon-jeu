@@ -1418,7 +1418,7 @@ Contre les arrêts de l'image en plein combat : les portails et les acteurs de l
 
 L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand tu as bougé, et jamais tous à la même image. Il marche, tourne, charge et ouvre les murs comme avant ; quand aucun chemin ne va plus près de toi, il ne s'arrête pas : il vient tout droit et charge ce qui l'en empêche. Seuls l'eau et le vide le retiennent.
 
-- **Où** : L'éléphant posé à l'est du château, et ceux des vagues.
+- **Où** : L'éléphant posé derrière le château, et ceux des vagues.
 - **Comment l'essayer** : L'attirer, puis garder un mur du château ou un gros rocher entre lui et toi : il en fait le tour.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « chemins_ennemis », ajouter "jeu" à la ligne « elephant_chemin_commun » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1428,7 +1428,7 @@ L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand
 
 L'éléphant de guerre ne traverse plus les arbres comme un fantôme : il les couche de chaque côté de lui, en marchant comme en chargeant, avec de la terre au pied. Le tronc disparaît ensuite et l'arbre repousse au bout de trois minutes, comme un arbre coupé à la hache. Il ne donne pas de bois. Les autres ennemis passent par le chemin ouvert.
 
-- **Où** : L'éléphant posé à l'est du château, et ceux des vagues. Les arbres les plus proches sont autour du château.
+- **Où** : L'éléphant posé derrière le château, et ceux des vagues. Les arbres les plus proches sont autour du château.
 - **Comment l'essayer** : L'attirer jusqu'à un bois et passer derrière les arbres.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « bois », ajouter "jeu" à la ligne « elephant_demolit » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1461,7 +1461,7 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 
 Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.
 
-- **Où** : Un seul, à l'est du château, en terrain plat, loin de la gare.
+- **Où** : Un seul, derrière le château, en terrain plat, loin de la gare.
 - **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
 
@@ -1811,9 +1811,9 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 
 **État** : jouable (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
 
-Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.
+Une porte dans le mur de droite du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.
 
-- **Où** : Au sud du château : sortir par la porte de droite du mur sud. Le quai est à gauche, au sud-est du château.
+- **Où** : Au château, sortir par la porte de droite : le quai est à gauche.
 - **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train finit son tour tout seul. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.
 - **Pour le mettre dans le jeu** : Accord du game designer donné (issue 257), mais pour l'instant la gare n'est que sur la carte d'essai. Pour la carte de jeu : ajouter "jeu" à la ligne « gare » de systemes_reserves.json, mettre "gare": true dans systemes.json, et choisir entre l'impasse de gare.json et la boucle de essai/gare.json. Reste aussi à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde.
 
@@ -3710,6 +3710,7 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 | Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
 | Dégâts en moins pendant Dispersion (part, 1 : aucun) | 1 | 1 | `scripts/bdd/data/facons/tisseombre.json` |
+| À quelle distance Maëlle le voit faire, et réagit (m) | — | 15 | `scripts/bdd/data/pnjs.json` |
 
 ## Ton fantôme
 
