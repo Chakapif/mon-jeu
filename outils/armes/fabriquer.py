@@ -252,6 +252,47 @@ def luire(arme, ligne):
         p.inputs["Emission Strength"].default_value = 1
 
 
+def taches(cote, graine):
+    """Des taches de 0 à 1, grandes et petites mêlées : quatre bruits doux superposés."""
+    rng = np.random.default_rng(graine)
+    somme = np.zeros((cote, cote))
+    for grain, poids in ((4, .45), (9, .3), (21, .17), (48, .08)):
+        g = rng.random((grain + 1, grain + 1))
+        x = np.linspace(0, grain, cote)
+        i = np.minimum(x.astype(int), grain - 1)
+        f = x - i
+        f = f * f * (3 - 2 * f)
+        lignes = g[i] * (1 - f)[:, None] + g[i + 1] * f[:, None]
+        somme += poids * (lignes[:, i] * (1 - f) + lignes[:, i + 1] * f)
+    return somme
+
+
+def rouiller(arme, ligne):
+    """Du fer rouillé : des plaques brunes et mates là où le métal brillait, qui laissent
+    voir le dessin du modèle. « rouille » : la part de l'arme qu'elles couvrent (0 à 1)."""
+    part = ligne["rouille"]
+    rouille = np.array([.42, .19, .07])
+    vues = set()
+    for _, p in matieres(arme):
+        fond, carte = image_de(p.inputs["Base Color"]), image_de(p.inputs["Roughness"])
+        if fond is None or fond.name in vues:
+            continue
+        vues.add(fond.name)
+        l, h = fond.size
+        t = taches(max(l, h), 7)[:h, :l].reshape(-1)
+        seuil = np.quantile(t, 1 - part)
+        m = np.clip((t - seuil) / .08 + .35, 0, 1)
+        c = lire(fond)[:, :3]
+        clarte = c.mean(1, keepdims=True)
+        ecrire(fond, c * (1 - m[:, None]) + rouille * (.55 + .9 * clarte) * m[:, None])
+        if carte is not None and carte.name not in vues and tuple(carte.size) == (l, h):
+            vues.add(carte.name)
+            a = lire(carte)[:, :3]
+            a[:, 1] = np.maximum(a[:, 1], .55 + .4 * m)  # rugueux
+            a[:, 2] *= 1 - .85 * m  # le métal s'éteint sous la rouille
+            ecrire(carte, a)
+
+
 def fissurer(arme, ligne):
     """Pour chaque matière, une image de fissures : le fond en rouge, leurs bords en vert.
     Tirées de la place des points et non du dépliage : même finesse sur toute l'arme."""
@@ -376,6 +417,8 @@ def fabriquer(ligne, dossier):
     patiner(arme, ligne)
     if "pierre" in ligne:
         luire(arme, ligne)
+    if "rouille" in ligne:
+        rouiller(arme, ligne)
     sortir(arme, ligne, ligne["id"], dossier)
     if ligne.get("neant", True):
         bruler(arme, ligne)
