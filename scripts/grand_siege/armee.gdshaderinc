@@ -69,18 +69,29 @@ float a_terre(vec2 p, float hasard) {
 	return (deroute * 1.2 + p.y / 150.0 - fract(hasard * 91.0) * 0.06) * 9.0;
 }
 
+// Vers où il tombe (xy), et de combien il a basculé (z, en radians).
+vec3 chute(float depuis, float hasard) {
+	vec2 sens = normalize(choc.zw + (vec2(fract(hasard * 37.0), fract(hasard * 71.0)) - 0.5) * 1.1);
+	return vec3(sens, min(max(depuis, 0.0) * (3.0 + 3.0 * fract(hasard * 19.0)), 1.52));
+}
+
+// Une direction du corps, la normale par exemple, basculée comme lui.
+vec3 bascule(vec3 v, vec3 c) {
+	float avant = dot(v.xz, c.xy);
+	return vec3(v.x + c.x * (avant * cos(c.z) + v.y * sin(c.z) - avant), v.y * cos(c.z) - avant * sin(c.z),
+			v.z + c.y * (avant * cos(c.z) + v.y * sin(c.z) - avant));
+}
+
 // Le corps [v], pris au sol, est soulevé, jeté dans le sens de la charge, et y reste.
 vec3 renverse(vec3 v, float depuis, vec2 p, float hasard) {
 	if (depuis <= 0.0) {
 		return v;
 	}
 	float elan = p.y > -1.0 ? 1.0 : 0.25;
-	vec2 sens = normalize(choc.zw + (vec2(fract(hasard * 37.0), fract(hasard * 71.0)) - 0.5) * 1.1);
-	float angle = min(depuis * (3.0 + 3.0 * fract(hasard * 19.0)), 1.52);
-	float avant = dot(v.xz, sens);
-	v.xz += sens * (avant * cos(angle) + v.y * sin(angle) - avant);
-	v.y = max(v.y * cos(angle) - avant * sin(angle), 0.04);
-	v.xz += sens * (3.0 + 5.0 * fract(hasard * 23.0)) * (1.0 - exp(-2.2 * depuis)) * elan;
+	vec3 c = chute(depuis, hasard);
+	v = bascule(v, c);
+	v.y = max(v.y + 0.16 * sin(c.z), 0.04);  // couché sur le sol, pas à moitié dedans
+	v.xz += c.xy * (3.0 + 5.0 * fract(hasard * 23.0)) * (1.0 - exp(-2.2 * depuis)) * elan;
 	v.y += max((3.5 + 3.5 * fract(hasard * 29.0)) * depuis - 4.9 * depuis * depuis, 0.0) * elan;
 	return v;
 }
