@@ -1,6 +1,7 @@
 {
 	"id": "petites_barres",
 	"nom": "Petites barres de vie des deux dragons",
+	"f1": "interface/ecran",
 	"description": "La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à droite du cadre de la cible, au lieu de deux grandes au milieu de l'écran. Le bord s'éclaire en or pour celui que tu vises ; un clic sur une barre le prend pour cible.",
 	"ou": "Contre Cethiel et Vorndrak.",
 	"lieu": null,

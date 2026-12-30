@@ -10,7 +10,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
+| De vraies armes pour le héros | jouable |
 | Attaque 1 en zone (test) | jouable |
+| /degats 1000 : ton attaque fait 1000 | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
 | Sorts du héros, réalistes | jouable |
@@ -43,8 +45,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Un coffre en haut de chaque tour | jouable |
 | Coin d'essai | jouable |
 | Combats dynamiques : impact et vitesse | jouable |
+| Douze commandes au chat | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
+| Un corps attend d'être fouillé | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
@@ -110,6 +114,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
+| La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
@@ -235,6 +240,27 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
 
+## De vraies armes pour le héros
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton garde l'ancien : on en cherche un autre. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
+
+- **Où** : Partout sur la carte d'essai : en main, dans le dos et au sol.
+- **Comment l'essayer** : Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "armes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Modèle de l'épée | res://assets/armes_heros/epee.glb | res://assets/armes_heros/epee.glb | `scripts/bdd/data/objets.json` |
+| Modèle de la hache | res://assets/armes_heros/hache.glb | res://assets/armes_heros/hache.glb | `scripts/bdd/data/objets.json` |
+| Modèle de la dague | res://assets/armes_heros/dague.glb | res://assets/armes_heros/dague.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'arc | res://assets/armes_heros/arc.glb | res://assets/armes_heros/arc.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
+| Modèle du bouclier rond | res://assets/armes_heros/bouclier_rond.glb | res://assets/armes_heros/bouclier_rond.glb | `scripts/bdd/data/objets.json` |
+| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
+
 ## Attaque 1 en zone (test)
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -248,6 +274,16 @@ Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les arme
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Rayon autour de la cible (m) | 5 | 5 | `scripts/bdd/data/reglages.json` |
+
+## /degats 1000 : ton attaque fait 1000
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+/degats suivi d'un nombre fixe ce que fait chaque coup de ton attaque automatique, jusqu'à 10000, contre un boss comme contre un squelette. Les coups gardent leur rythme : hors boss, ils sont plus serrés, tu fais donc plus de dégâts par seconde. C'est écrit à côté de ta vie tant que ça dure. /degats seul dit la valeur du moment, /degats normal revient à ta vraie force. Rien n'est enregistré : le jeu rouvert repart à la normale. L'ancienne liste des dégâts s'appelle /degats_tableau.
+
+- **Où** : Au chat, partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /degats 1000, puis frapper un mannequin : les chiffres disent 1000, ou plus pour un coup critique. /degats normal pour revenir.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai.
 
 ## L'arme frappe seule
 
@@ -766,6 +802,16 @@ Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute
 | Secousse de l'écran, gros coup (m) | 0.07 | 0.07 | `scripts/bdd/data/combats_dynamiques.json` |
 | L'ennemi bascule, gros coup (degrés) | 20 | 20 | `scripts/bdd/data/combats_dynamiques.json` |
 
+## Douze commandes au chat
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+/aide tient sur un écran : douze commandes, une phrase chacune. /boss sauron 3, /appeler squelette 3, /heros niveau 60, /stop pour tout arrêter. Une commande tapée seule montre ses choix à cliquer. Les anciens noms marchent toujours, et les outils sont dans /aide technique. Une faute de frappe est comprise ; dans le doute, le chat propose et n'exécute rien.
+
+- **Où** : Au chat, partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /aide, puis /boss : cliquer un choix. Ensuite /stop.
+- **Pour le mettre dans le jeu** : Jamais : ce sont des outils d'essai.
+
 ## Construire une maison
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
@@ -814,6 +860,23 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 | Choc entre ennemis à (m) | 1.2 | 1.2 | `scripts/bdd/data/controles.json` |
 | Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
 | L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
+
+## Un corps attend d'être fouillé
+
+**État** : jouable (suivi : [#922](https://github.com/Chakapif/mon-jeu/issues/922))
+
+Le corps d'un ennemi reste jusqu'à ce que son butin soit entièrement ramassé, cinq minutes au plus, même si on s'éloigne ou si la vague est arrêtée. Vidé, il part comme avant. Sans butin, il reste aussi cinq minutes, mais les plus anciens partent s'il y a trop de corps. Tombé dans le vide, il est ramené là où l'on marche. Couché, il ne gêne pas et ne calcule plus rien.
+
+- **Où** : Partout sur la carte d'essai. Les boss et les gardiens attendaient déjà la fouille, sans limite.
+- **Comment l'essayer** : Écrire /vague 3 au terminal, tuer les squelettes, s'éloigner, revenir fouiller. Le journal de partie dit quand un butin disparaît sans avoir été pris.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « corps_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| durée d'un corps, au plus (s) | 300 | 300 | `scripts/bdd/data/corps_au_sol.json` |
+| corps au sol, avant que les plus anciens sans butin partent | 60 | 60 | `scripts/bdd/data/corps_au_sol.json` |
+| distance où l'étoile du butin se voit (m) | 80 | 80 | `scripts/bdd/data/corps_au_sol.json` |
+| secondes avant qu'un corps vidé parte | 8 | 8 | `scripts/bdd/data/butin.json` |
 
 ## Le coup qui tue écrit toute sa force
 
@@ -1244,7 +1307,7 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un lieu, lancer une vague ou un boss, appeler des ennemis, recevoir un objet. Les boutons sont rangés comme /aide, avec une recherche et des favoris. Un clic ferme le panneau et lance. Tant qu'un essai ou une vague tourne, un bouton l'arrête. Ce que F1 montrait déjà est dans le deuxième onglet, « Réglages ».
+Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un lieu, lancer une vague ou un boss, appeler des ennemis, recevoir un objet. Les boutons sont rangés comme /aide, avec une recherche et des favoris. Un clic ferme le panneau et lance. Tant qu'un essai ou une vague tourne, un bouton l'arrête. Les autres onglets rangent les réglages par sujet, avec leurs favoris et « Modifiés par moi » ; ce qui recharge la carte attend « Appliquer », une seule fois pour tout.
 
 - **Où** : F1, partout sur la carte d'essai.
 - **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
@@ -1887,6 +1950,33 @@ Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est ét
 | Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
 | Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
 
+## La bombe de choc, la charge et la flèche explosive mettent à terre
+
+**État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
+
+Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche explosive s'envole, retombe, reste au sol puis se relève. Plus il est près du centre, plus il part haut et loin. Un mur lui fait plus mal, une chute de haut aussi. Un éléphant, un infernal ou un gardien chancelle sans tomber ; un boss encaisse et continue. Tout juste relevé, un ennemi ne retombe pas pendant 4 secondes.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lancer une bombe de choc au milieu d'un groupe, puis frapper ceux qui sont à terre. À essayer aussi : au pied d'un mur, et au bord d'une île. F1, « La bombe de choc met à terre » : pour comparer avec l'ancienne.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "mise_a_terre" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json, avec "controles" et "objets_a_lancer".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur de l'envol, au bord et au centre (m) | [0.8, 2.2] | [0.8, 2.2] | `scripts/bdd/data/controles.json` |
+| Écart entre deux voisins, au moins (degrés) | 30 | 30 | `scripts/bdd/data/controles.json` |
+| Temps à terre (s) | [1.5, 2.0] | [1.5, 2.0] | `scripts/bdd/data/controles.json` |
+| Répit après s'être relevé (s) | 4 | 4 | `scripts/bdd/data/controles.json` |
+| Dégâts du choc | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Dégâts contre un mur | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Vie perdue par mètre de chute, au-delà de 3 m | 0.05 | 0.05 | `scripts/bdd/data/controles.json` |
+| Trop grand pour tomber, à partir de (m) | 2.6 | 2.6 | `scripts/bdd/data/controles.json` |
+| Distance et rayon | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | `scripts/bdd/data/objets.json` |
+| Ce que dit la bombe de choc | Projette les ennemis tout autour. Contre un mur, ils sont étourdis. | Projette en l'air les ennemis tout autour, puis les laisse à terre. Contre un mur, ils se font plus mal. | `scripts/bdd/data/objets.json` |
+| La charge du chevalier met à terre | — | true | `scripts/bdd/data/capacites.json` |
+| Ce que dit la charge du chevalier | Fonce sur {distance} m, blesse et repousse tout. Contre un mur, l'ennemi est étourdi. S'arrête au bord d'un vide. | Fonce sur {distance} m, blesse et renverse tout. Un mur fait plus mal à l'ennemi. S'arrête au bord d'un vide. | `scripts/bdd/data/capacites.json` |
+| La flèche explosive met à terre | — | true | `scripts/bdd/data/capacites.json` |
+| Ce que dit la flèche explosive | Se plante, puis explose après {meche_s} s et repousse à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | Se plante, puis explose après {meche_s} s et renverse tout à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | `scripts/bdd/data/capacites.json` |
+
 ## Regarder un modèle du jeu, avec /montrer
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -2420,7 +2510,7 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
+- **Comment l'essayer** : Entrée, puis /degats_tableau (ou /degats_tableau 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
 - **Pour le mettre dans le jeu** : Mettre "regle_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

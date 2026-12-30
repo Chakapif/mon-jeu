@@ -91,7 +91,9 @@ func _nouvelles() -> Array:
 	for ligne in toutes.slice(_lues):
 		var texte := ligne.get_slice("[INFO] ", 1) if "[INFO] " in ligne else ""
 		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
-				and not texte.begins_with("[ennemi] entraide"):
+				and not texte.begins_with("[ennemi] entraide") \
+				and not texte.begins_with("[butin] disparu sans être pris") \
+				and not texte.ends_with(", gardien du loup"):  # l'un a son test, les autres arrivent quand ils veulent
 			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies

@@ -15,6 +15,8 @@ const CLAIR := "#efe3c8"
 static var _formes := {
 	"rond_vide": "<circle cx='10' cy='10' r='7.5' fill='%s' stroke='%s' stroke-width='2'/>" % [SOMBRE, CLAIR],
 	"rond_plein": "<circle cx='10' cy='10' r='7.5' fill='%s' stroke='%s' stroke-width='2'/><circle cx='10' cy='10' r='4.5' fill='%s'/>" % [CLAIR, SOMBRE, SOMBRE],
+	"etoile_vide": "<path d='M10 2 L12.4 7.4 L18.2 8 L13.8 11.9 L15.1 17.7 L10 14.7 L4.9 17.7 L6.2 11.9 L1.8 8 L7.6 7.4 Z' fill='%s' stroke='%s' stroke-width='1.5'/>" % [SOMBRE, CLAIR],
+	"etoile_pleine": "<path d='M10 1 L12.7 7 L19 7.7 L14.3 12 L15.6 18.5 L10 15.2 L4.4 18.5 L5.7 12 L1 7.7 L7.3 7 Z' fill='%s'/>" % OR,
 	"carre_vide": "<rect x='2' y='2' width='16' height='16' rx='2' fill='%s' stroke='%s' stroke-width='2'/>" % [SOMBRE, CLAIR],
 	"carre_coche": "<rect x='1' y='1' width='18' height='18' rx='2' fill='%s'/><path d='M4.5 10.5 L8.5 14.5 L15.5 5.5' fill='none' stroke='%s' stroke-width='3'/>" % [OR, SOMBRE],
 }

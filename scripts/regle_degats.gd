@@ -28,6 +28,7 @@ const SYSTEME_REFERENCE := "equipement_de_reference"
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Butin := preload("res://scripts/butin.gd")
 
@@ -239,7 +240,9 @@ static func vie_sans_reference(tient_s: float, facteur: float) -> float:
 # --- Le tableau, dans le terminal du jeu ---------------------------------------
 
 static func declarer_la_commande() -> void:
-	Commandes.ajouter("degats", "dégâts de chaque attaque (N : au niveau N, avec une arme commune à niveau)", _commande)
+	Commandes.ajouter("degats", "fixe chaque coup de ton attaque automatique, au même rythme : /degats 1000 ; normal : ta vraie force",
+		func(mots: PackedStringArray) -> String: return AttaqueFixee.executer(Engine.get_main_loop(), mots))
+	Commandes.ajouter("degats_tableau", "dégâts de chaque attaque (N : au niveau N, avec une arme commune à niveau)", _commande)
 
 
 static func _commande(arguments: PackedStringArray) -> String:
@@ -249,7 +252,7 @@ static func _commande(arguments: PackedStringArray) -> String:
 	var arme := heros.bonus_de_degats()
 	if not arguments.is_empty():
 		if not arguments[0].is_valid_int() or int(arguments[0]) < 1:
-			return "Usage : /degats, /degats 30"
+			return "Usage : /degats_tableau, /degats_tableau 30"
 		niveau = mini(int(arguments[0]), Catalogue.niveau_max())
 		niveau_de_degats = facteur_du_niveau(niveau)
 		arme = arme_du_niveau(niveau)

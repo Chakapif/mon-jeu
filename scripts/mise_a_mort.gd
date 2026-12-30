@@ -128,7 +128,8 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	if controles != null:
 		controles.interrompre()
 	_proie._impact_dans = -1.0
-	_proie._jouer(_proie.anim_touche, true)
+	if controles == null or not controles.a_terre():  # couché, il ne se redresse pas pour mourir
+		_proie._jouer(_proie.anim_touche, true)
 	_prise = Prise.new()
 	_prise.name = "Prise"
 	# Le geste vient de partir : son délai n'est pas encore compté dans combat_joueur.gd.

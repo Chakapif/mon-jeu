@@ -30,6 +30,7 @@ const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Tr
 const DUREE_ANNONCE := 6.0
 const ChoixAllume := preload("res://scripts/choix_allume.gd")
 const OngletLancer := preload("res://scripts/onglet_lancer.gd")
+const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
@@ -37,6 +38,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
+	"armes_realistes": "Armes réalistes (sinon celles du chevalier)",
 	"loup_compagnon": "Un loup à sauver",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
@@ -48,6 +50,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"effets_prepares": "Effets préparés pendant le chargement",
 	"gobelin_voleur": "Gobelin voleur",
+	"mise_a_terre": "Bombe de choc, charge et flèche explosive : à terre (sinon : repoussés debout)",
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
 	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
 	"planeur": "Vrai planeur (sinon la voile rouge)",
@@ -67,7 +70,7 @@ var _colonne: VBoxContainer
 var _reglages: VBoxContainer
 var _effacement_demande := false
 var _choix: ChoixAllume  # null : système « choix_allumes » éteint
-var _lancer: OngletLancer  # null : système « f1_lancer » éteint
+var _onglets: OngletsF1  # null : système « f1_lancer » éteint, une seule colonne
 
 @onready var _joueur: Node = get_node("/root/Joueur")
 
@@ -88,7 +91,8 @@ func _ready() -> void:
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	if Catalogue.systeme_actif(OngletLancer.SYSTEME):
 		process_mode = PROCESS_MODE_ALWAYS  # la recherche met le jeu en pause
-		_lancer = OngletLancer.encadrer(self, cadre, defilement)
+		_onglets = OngletsF1.new(self)
+		cadre.add_child(_onglets)
 	else:
 		cadre.add_child(defilement)
 	_colonne = VBoxContainer.new()
@@ -122,13 +126,13 @@ func _ready() -> void:
 		var au_depart := float(JSON.parse_string(FileAccess.get_file_as_string(ChiffresDegats.CHEMIN))["taille"])
 		_un_seul_choix(chiffres, func() -> String:
 			var taille := ChiffresDegats.taille_choisie if ChiffresDegats.taille_choisie > 0.0 else au_depart
-			return "Chiffres_%d" % roundi(taille * 100.0))
+			return "Chiffres_%d" % roundi(taille * 100.0), "Chiffres_%d" % roundi(au_depart * 100.0))
 	if Catalogue.systeme_actif("combats_dynamiques"):
 		var secousse := _rangee("Secousse de l'écran quand un coup touche (tout de suite)")
 		for nom: String in FORCES_DE_SECOUSSE:
 			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
 				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
-		_un_seul_choix(secousse, func() -> String: return "Secousse_%d" % roundi(SecousseCamera.force_choisie * 100.0))
+		_un_seul_choix(secousse, func() -> String: return "Secousse_%d" % roundi(SecousseCamera.force_choisie * 100.0), "Secousse_100")
 	if Catalogue.systeme_actif("reglages_image"):
 		_reglages_image()
 	var objets := _rangee("Un objet au hasard")
@@ -162,10 +166,16 @@ func _ready() -> void:
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 
 	_reglages = VBoxContainer.new()
+	_reglages.name = "Reglages_du_catalogue"
 	_colonne.add_child(_reglages)
 	_remplir_reglages()
 	var fin := _rangee("Recommencer")
 	_bouton(fin, "Zero", "Tout remettre à zéro", tout_effacer)
+	if _onglets != null:
+		_bouton(fin, "CommeLeJeu", "Réglages comme sur la carte de jeu", comme_le_jeu)
+		_bouton(fin, "CommeLEssai", "Réglages comme sur la carte d'essai", comme_l_essai)
+		_onglets.ranger(_colonne, _colonne.theme)
+		defilement.queue_free()
 	Commandes.ajouter("systeme", "liste les systèmes ; « nom oui » ou « nom non » en allume ou éteint un",
 		commande_systeme)
 	_dire_l_annonce()
@@ -203,7 +213,10 @@ func _case(parent: Control, nom: String, texte: String, action: Callable, cochee
 	return coche
 
 
-func _un_seul_choix(rangee: Control, en_cours: Callable) -> void:
+# [param depart] : le bouton de la valeur de départ, pour « Modifiés par moi » (onglets_f1.gd).
+func _un_seul_choix(rangee: Control, en_cours: Callable, depart := "") -> void:
+	rangee.set_meta("en_cours", en_cours)
+	rangee.set_meta("depart", depart)
 	if _choix != null:
 		_choix.un_seul(rangee, en_cours)
 
@@ -220,6 +233,9 @@ func _montrer_les_aides(perso: Control) -> void:
 
 # Reconstruit à chaque changement : les cases disent l'état réel.
 func _remplir_reglages() -> void:
+	if _onglets != null:
+		_onglets.montrer(est_ouvert())
+		return
 	for enfant in _reglages.get_children():
 		_reglages.remove_child(enfant)
 		enfant.queue_free()
@@ -287,6 +303,20 @@ func _dire_l_annonce() -> void:
 	get_tree().create_timer(DUREE_ANNONCE).timeout.connect(label.queue_free)
 
 
+## Plusieurs choix, un seul rechargement. [param choix] : « systeme:nom » ou
+## « reglage:fichier:clé » -> allumé ou non.
+func appliquer_ensemble(choix: Dictionary) -> String:
+	var dits: PackedStringArray = []
+	for cle: String in choix:
+		if cle.begins_with("systeme:"):
+			Catalogue.forcer_systeme(cle.get_slice(":", 1), choix[cle])
+			dits.append("Système « %s » %s" % [cle.get_slice(":", 1), "allumé" if choix[cle] else "éteint"])
+		else:
+			Catalogue.ecarter(cle.get_slice(":", 1), cle.get_slice(":", 2), not choix[cle])
+			dits.append("Réglage « %s » : valeur de la carte %s" % [cle.get_slice(":", 2), "d'essai" if choix[cle] else "de jeu"])
+	return _appliquer(", ".join(dits))
+
+
 func appliquer_difference(actif: bool, fichier: String, cle: String) -> String:
 	Catalogue.ecarter(fichier, cle, not actif)
 	return _appliquer("Réglage « %s » : valeur de la carte %s" % [cle, "d'essai" if actif else "de jeu"])
@@ -339,7 +369,7 @@ func _reglages_image() -> void:
 				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
 		_un_seul_choix(rangee, func() -> String:
 			var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
-			return "Image_" + image.choisi(sorte[0]) if image != null else "")
+			return "Image_" + image.choisi(sorte[0]) if image != null else "", "Image_" + ReglagesImage.listes["depart"][sorte[0]])
 
 
 func reputation() -> void:
@@ -460,7 +490,7 @@ func aller_au_sommet() -> void:
 
 
 func tout_effacer() -> void:
-	var bouton: Button = _colonne.find_child("Zero", true, false)
+	var bouton: Button = find_child("Zero", true, false)
 	if not _effacement_demande:
 		_effacement_demande = true
 		bouton.text = "Vraiment tout effacer ? (cliquer encore)"
@@ -510,15 +540,15 @@ func est_ouvert() -> bool:
 func _process(_delta: float) -> void:
 	if _choix != null and _corps() != null:
 		_choix.relire()
-	if _lancer != null:
-		_lancer.relire()
+	if _onglets != null:
+		_onglets.relire()
 
 
 func basculer() -> void:
 	_fenetre.visible = not _fenetre.visible
-	if _lancer != null:
-		_lancer.montrer(_fenetre.visible)
-	set_process(_fenetre.visible and (_choix != null or _lancer != null))
+	if _onglets != null:
+		_onglets.montrer(_fenetre.visible)
+	set_process(_fenetre.visible and (_choix != null or _onglets != null))
 	if is_processing():
 		_process(0.0)
 	if _fenetre.visible:

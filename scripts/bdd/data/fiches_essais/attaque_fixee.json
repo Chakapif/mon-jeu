@@ -1,0 +1,16 @@
+{
+	"id": "attaque_fixee",
+	"nom": "/degats 1000 : ton attaque fait 1000",
+	"description": "/degats suivi d'un nombre fixe ce que fait chaque coup de ton attaque automatique, jusqu'à 10000, contre un boss comme contre un squelette. Les coups gardent leur rythme : hors boss, ils sont plus serrés, tu fais donc plus de dégâts par seconde. C'est écrit à côté de ta vie tant que ça dure. /degats seul dit la valeur du moment, /degats normal revient à ta vraie force. Rien n'est enregistré : le jeu rouvert repart à la normale. L'ancienne liste des dégâts s'appelle /degats_tableau.",
+	"ou": "Au chat, partout sur la carte d'essai.",
+	"lieu": null,
+	"commande": "/degats 1000",
+	"comment": "Entrée, /degats 1000, puis frapper un mannequin : les chiffres disent 1000, ou plus pour un coup critique. /degats normal pour revenir.",
+	"trace": "\\[combat\\] attaque automatique fixée à",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Jamais : c'est un outil d'essai.",
+	"noeud": "",
+	"systeme": ""
+}

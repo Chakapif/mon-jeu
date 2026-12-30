@@ -11,6 +11,7 @@ extends Node3D
 ## La grande carte lit obtenir_postes() (nœud du groupe "postes_ennemis").
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
@@ -193,6 +194,8 @@ func _engage(noeud: Node3D) -> bool:
 
 
 func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
+	if is_instance_valid(poste.noeud) and CorpsAuSol.garde(poste.noeud):
+		poste.noeud = null  # le corps reste, même quand le héros s'éloigne ; le poste est libre
 	if is_instance_valid(poste.noeud):
 		poste.cadavre_dans -= delta
 		var loin := not Bulle.doit_charger(
@@ -270,7 +273,8 @@ func _retirer(poste: Poste) -> void:
 
 
 func _sur_butin_pris(poste: Poste) -> void:
-	poste.cadavre_dans = minf(poste.cadavre_dans, poste.noeud.duree_cadavre)
+	if is_instance_valid(poste.noeud):
+		poste.cadavre_dans = minf(poste.cadavre_dans, poste.noeud.duree_cadavre)
 
 
 func _sur_mort(poste: Poste) -> void:

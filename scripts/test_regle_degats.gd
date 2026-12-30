@@ -215,9 +215,9 @@ func _en_vrai() -> void:
 	await _images(20)
 	var joueur: CharacterBody3D = scene.get_node("Player")
 	var p: Personnage = root.get_node("Joueur").personnage
-	_verifier(Commandes.executer("/degats").contains("Foudre") and not Commandes.executer("/degats 30").contains("HORS")
-		and Commandes.executer("/degats zut").begins_with("Usage"), "la commande /degats affiche le tableau")
-	print(Commandes.executer("/degats 30").indent("       "))
+	_verifier(Commandes.executer("/degats_tableau").contains("Foudre") and not Commandes.executer("/degats_tableau 30").contains("HORS")
+		and Commandes.executer("/degats_tableau zut").begins_with("Usage"), "la commande /degats_tableau affiche le tableau")
+	print(Commandes.executer("/degats_tableau 30").indent("       "))
 	for niveau: int in [1, 30]:
 		p.perdre_les_niveaux()
 		p.gagner_niveaux(niveau - 1)

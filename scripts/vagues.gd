@@ -28,6 +28,7 @@ signal vague_commencee(numero: int)
 signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
+const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -515,6 +516,8 @@ func _retirer_les_cadavres(delta: float) -> void:
 
 
 func _retirer(ennemi: Node) -> void:
+	if CorpsAuSol.garde(ennemi):
+		return  # un corps à fouiller : corps_au_sol.gd s'en occupe
 	ennemi.remove_from_group("ennemis")
 	ennemi.queue_free()
 

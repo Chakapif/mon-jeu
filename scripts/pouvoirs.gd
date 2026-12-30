@@ -801,6 +801,8 @@ func _monter_dans_la_foule(delta: float) -> void:
 # l'ennemi (« vie_comptee_max » au plus). Un squelette en vaut un peu, le dragon
 # plusieurs jauges.
 func _observer_les_ennemis() -> void:
+	if not is_inside_tree():
+		return  # appel différé : la carte a été quittée dans la même image
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		_observer(ennemi)
 

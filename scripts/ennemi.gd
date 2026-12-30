@@ -63,6 +63,7 @@ const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -399,8 +400,9 @@ func _clips_en_plus() -> Array:
 	var danses: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
 	var variete := _variete()
 	if variete.is_empty():
-		return danses
-	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips()
+		return danses + MiseATerre.clips()
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips() \
+		+ MiseATerre.clips()
 	if anim_recul != "":
 		clips.append(anim_recul)
 	return clips
@@ -1168,6 +1170,7 @@ func _mourir() -> void:
 	_en_sursis = sursis
 	if not sursis:
 		_laisser_butin()
+		get_tree().call_group("corps_au_sol", "suivre", self)  # carte d'essai : il attend la fouille
 		if _vole_en_eclats():
 			# Le corps disparaît ; le point de fouille, lui, reste là.
 			EffetsOs.faire_voler(self)
@@ -1189,6 +1192,7 @@ func achever() -> bool:
 	_en_sursis = false
 	retenir_mort = false
 	_laisser_butin()
+	get_tree().call_group("corps_au_sol", "suivre", self)  # carte d'essai : il attend la fouille
 	# progression_joueur.gd compte la mort en voyant ce signal à 0 PV.
 	personnage.pv_change.emit(0, pv_max)
 	_prevoir_retour()

@@ -1,6 +1,7 @@
 {
 	"id": "maison_realiste",
 	"nom": "La ferme de rondins et de pierre",
+	"f1": "construction/maison",
 	"description": "La maison que l'on construit change d'allure : murs de rondins sur un pied de pierre, porte ferrée, plancher, lanterne à côté de la porte et toit de bardeaux moussus. Un mur prend une forme parmi trois selon sa place. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit, la chaumière de torchis, est rangé dans la banque.",
 	"ou": "Partout où l'on construit (touche H).",
 	"lieu": null,

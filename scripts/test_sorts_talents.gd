@@ -158,7 +158,7 @@ func _charge() -> void:
 	_verifier(loin.personnage.obtenir_pv() == 1000000, "pas celui d'à côté, à 6 m")
 	var recul := _a_plat(place, devant.global_position)
 	_verifier(absf(recul - float(fiche["recul"])) < 0.4, "et les repousse de 4 m (%.1f)" % recul)
-	_verifier(not ControlesEnnemi.de(devant).etourdi(), "sans mur derrière, il n'est pas étourdi")
+	_verifier(ControlesEnnemi.de(devant).a_terre(), "il est à terre")
 	_au_journal("charge : 2 touchés")
 
 	print("-- La charge et ce qui l'arrête --")
@@ -213,7 +213,7 @@ func _fonceur() -> void:
 		await _images(5)
 		_combat.lancer("charge_chevalier")
 		await _secondes(0.9)
-		_verifier(ControlesEnnemi.de(e).etourdi() == cas[1], "ennemi %s" % ("contre un mur : étourdi" if cas[1] else "sans mur : pas étourdi"))
+		_verifier(ControlesEnnemi.de(e).a_terre(), "ennemi à terre, %s mur" % ("contre un" if cas[1] else "sans"))
 		_verifier((_combat.recharge_restante("charge_chevalier") == 0.0) == cas[2], "%s : charge %s" % [
 			"avec Fonceur" if cas[0] else "sans Fonceur", "prête tout de suite" if cas[2] else "à attendre"])
 		if cas[2]:

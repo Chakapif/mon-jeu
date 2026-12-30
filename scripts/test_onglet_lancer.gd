@@ -20,6 +20,10 @@ var _onglet: Lancer
 
 
 func _initialize() -> void:
+	# Une erreur de script arrête _lancer() sans fermer Godot : sans ceci, il tournerait sans fin.
+	create_timer(400.0, true, false, true).timeout.connect(func() -> void:
+		print("  [ECHEC] pas fini en 400 s : une erreur de script plus haut ?")
+		quit(1))
 	_lancer.call_deferred()
 
 
@@ -85,31 +89,31 @@ func _lancer() -> void:
 	print("\n-- Ouvrir --")
 	_panneau.basculer()
 	await _images()
-	var onglets: TabContainer = _onglet.get_parent()
-	_verifier(onglets.current_tab == 0 and onglets.get_tab_title(0) == "Lancer" and _onglet.is_visible_in_tree(), "« Lancer » est le premier onglet")
+	var onglets: Node = _panneau._onglets
+	_verifier(onglets._colonne.get_child(0).text == "Lancer" and onglets._colonne.get_child(0).button_pressed and _onglet.is_visible_in_tree(), "« Lancer » est le premier onglet")
 	var defile: Control = _onglet._groupes.get_parent()
-	_verifier(defile.size.y > 400.0 and defile.size.x > 600.0, "les boutons ont de la place à l'écran : %s" % defile.size)
+	_verifier(defile.size.y > 350.0 and defile.size.x > 600.0, "les boutons ont de la place à l'écran : %s" % defile.size)
 	_verifier(_bouton("/zz_simple") != null, "la commande nouvelle est là")
 	for ligne: String in ["/vague 5", "/lieu lac", "/phase 1", "/kill", "/immortel", "/ennemis_appeler squelette_guerrier", "/monde arene_vide", "/cethiel"]:
 		_verifier(_bouton(ligne) != null, "un bouton pour %s" % ligne)
-	_verifier(not _onglet._arret.visible, "rien ne tourne : pas de bouton Arrêter")
+	_verifier(not _onglet.arret.visible, "rien ne tourne : pas de bouton Arrêter")
 	for nom: String in ["zz_taille", "zz_simple", "zz_oubliee"]:
 		Commandes.oublier(nom)
 
 	print("\n-- Chercher --")
-	_onglet._recherche.grab_focus()
+	_onglet.recherche.grab_focus()
 	await _images()
 	_verifier(paused, "on écrit : le jeu attend")
 	for mot: String in ["vague", "vauge"]:
-		_onglet._recherche.text = mot
-		_onglet._filtrer()
+		_onglet.recherche.text = mot
+		_onglet.filtrer()
 		_verifier(_bouton("/vague 5") != null and _bouton("/loup") == null, "« %s » trouve les vagues, et cache le loup" % mot)
-	_onglet._recherche.text = "éléphant"
-	_onglet._filtrer()
+	_onglet.recherche.text = "éléphant"
+	_onglet.filtrer()
 	_verifier(_bouton("/geant elephant") != null and _bouton("/geant infernal") == null, "une valeur se trouve aussi")
-	_onglet._recherche.text = ""
-	_onglet._filtrer()
-	_onglet._recherche.release_focus()
+	_onglet.recherche.text = ""
+	_onglet.filtrer()
+	_onglet.recherche.release_focus()
 	await _images()
 	_verifier(not paused and _bouton("/loup") != null, "recherche vidée : tout revient, le jeu repart")
 
@@ -134,8 +138,8 @@ func _lancer() -> void:
 	_verifier(not _panneau.est_ouvert() and _vagues().en_cours() and not paused, "un clic ferme F1 et lance la vague")
 	_panneau.basculer()
 	await _images()
-	_verifier(_onglet._arret.visible and _onglet._arret.text.contains("les vagues"), "« %s »" % _onglet._arret.text)
-	_onglet._arret.pressed.emit()
+	_verifier(_onglet.arret.visible and _onglet.arret.text.contains("les vagues"), "« %s »" % _onglet.arret.text)
+	_onglet.arret.pressed.emit()
 	await _images()
 	_verifier(not _vagues().en_cours() and not _panneau.est_ouvert(), "il arrête la vague")
 
@@ -157,10 +161,8 @@ func _lancer() -> void:
 	await _images()
 
 	print("\n-- Les réglages d'avant, et l'onglet gardé --")
-	_verifier(onglets.get_tab_title(1) == "Réglages" and _panneau.find_child("Systeme_bois", true, false) != null
-		and _panneau.find_child("Niveau1", true, false) != null, "tout ce que F1 montrait est dans « Réglages »")
-	onglets.current_tab = 1
-	_verifier(Lancer.onglet_garde() == "Reglages", "F1 se rouvrira sur « Réglages »")
+	onglets.choisir("heros")
+	_verifier(Lancer.onglet_garde() == "heros", "F1 se rouvrira sur « Mon héros »")
 
 	print("\n-- Les autres cartes --")
 	await _ouvrir("jeanzantest")

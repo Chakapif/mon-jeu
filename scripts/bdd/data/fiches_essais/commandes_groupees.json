@@ -1,0 +1,16 @@
+{
+	"id": "commandes_groupees",
+	"nom": "Douze commandes au chat",
+	"description": "/aide tient sur un écran : douze commandes, une phrase chacune. /boss sauron 3, /appeler squelette 3, /heros niveau 60, /stop pour tout arrêter. Une commande tapée seule montre ses choix à cliquer. Les anciens noms marchent toujours, et les outils sont dans /aide technique. Une faute de frappe est comprise ; dans le doute, le chat propose et n'exécute rien.",
+	"ou": "Au chat, partout sur la carte d'essai.",
+	"lieu": null,
+	"sans_bouton": "On les tape au chat (Entrée).",
+	"comment": "Entrée, /aide, puis /boss : cliquer un choix. Ensuite /stop.",
+	"trace": "\\[terminal\\] /(boss|appeler|stop|photo)",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Jamais : ce sont des outils d'essai.",
+	"noeud": "",
+	"systeme": "commandes_groupees"
+}

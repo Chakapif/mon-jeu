@@ -1,6 +1,7 @@
 {
 	"id": "phenix_aigle",
 	"nom": "Le Phénix : l'aigle brûlé",
+	"f1": "boss/sorcier",
 	"description": "Dans le combat final, le Phénix a le corps d'un vrai aigle, plumes de charbon et braises. Il bat des ailes puis plane, pique, souffle, encaisse, tombe, se consume et renaît. Ses attaques ne changent pas.",
 	"ou": "Sur le lac de lave du combat final. Ailleurs, le Phénix garde ses formes simples.",
 	"lieu": null,

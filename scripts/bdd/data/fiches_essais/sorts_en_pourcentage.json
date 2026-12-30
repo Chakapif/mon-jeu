@@ -4,7 +4,7 @@
 	"description": "Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"commande": "/degats",
+	"commande": "/lieu mannequins",
 	"comment": "Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.",
 	"trace": "\\[combat\\] sort \\S+ : cible",
 	"reglages": [],
