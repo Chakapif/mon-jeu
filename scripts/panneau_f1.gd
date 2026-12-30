@@ -26,6 +26,7 @@ const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Fo
 const Outils := preload("res://scripts/outils.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
+const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
@@ -262,6 +263,8 @@ func regler_systeme(nom: String, actif: bool) -> String:
 	var dit := "Système « %s » %s" % [nom, "allumé" if actif else "éteint"]
 	if actif == Catalogue.systeme_actif(nom):
 		return dit + " : rien à changer."
+	if EssaiMJ.en_vrai_combat(get_tree()):
+		return EssaiMJ.VRAI
 	Catalogue.forcer_systeme(nom, actif)
 	return _appliquer(dit)
 

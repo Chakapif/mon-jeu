@@ -5,9 +5,10 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## La foudre violette frappe un même endroit, de plus en plus près. Le sorcier en sort,
 ## lève son arme, le portail s'ouvre ; il le franchit et disparaît. Le portail reste un
 ## moment. Où il mène : « destination », dans data/lieux_vivants/sorcier.json.
-##   "combat_final"  le combat contre lui, en essai, comme /phase 1 (combat_du_portail.gd).
-##                   Il paraît d'abord dans son portail, lève son épée et rentre. Gagné, le
-##                   portail se ferme ; quitté (/phase 0), il attend encore ;
+##   "combat_final"  le vrai combat contre lui (combat_du_portail.gd) : y mourir ou fuir le jeu
+##                   coûte ce que la mort coûte ailleurs. Il paraît d'abord dans son portail,
+##                   lève son épée et rentre, et la vue se ferme à mesure qu'on avance.
+##                   Trop faible, on est repoussé. Gagné, le portail se ferme ;
 ##   "mondes"        l'un des « mondes » de data/mondes.json, l'un après l'autre. Au retour,
 ##                   il se ferme.
 ##
@@ -23,6 +24,7 @@ const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const Combat := preload("res://scripts/lieux/combat_du_portail.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
+const Menace := preload("res://scripts/lieux/menace.gd")
 const VIOLET := Color(0.55, 0.3, 1.0)
 const HAUT_DU_ROI_M := 2.0
 const LOIN := 450.0  # m : plus loin que ça, on n'est plus sur la carte
@@ -35,6 +37,7 @@ var _eclair_dans := 0.0
 var _ouvert := false
 var _combat: Combat
 var _annonce := false  # il s'est montré depuis que ce portail est ouvert
+var _menace := Menace.new()
 
 
 func _preparer() -> void:
@@ -47,6 +50,7 @@ func _preparer() -> void:
 	_combat = Combat.new()
 	add_child(_combat)
 	_combat.fini.connect(_sur_la_fin_du_combat)
+	add_child(_menace)
 
 
 func _entrer_dans(nouvelle: String, _avant: String) -> void:
@@ -82,6 +86,8 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 
 
 func _vivre(delta: float) -> void:
+	_menace.regler(_force_de_la_menace())
+	_baisser_le_portail()
 	match etape:
 		"signe":
 			_faire_tomber_la_foudre(delta)
@@ -137,6 +143,13 @@ func _partir() -> void:
 		se_degager(GAGNE if a_pied else PERDU), CONNECT_ONE_SHOT)
 
 
+# Le voir partir : sa lueur baisse pendant ses dernières secondes. S'il doit attendre la fin d'une
+# vague pour se fermer, il reste presque éteint.
+func _baisser_le_portail() -> void:
+	if etape == "ouvert" and _fin_dans >= 0.0:
+		portail.vigueur = clampf((_fin_dans - depuis) / float(fiche["baisse_s"]), 0.12, 1.0)
+
+
 # --- Le combat derrière le portail ----------------------------------------------------
 
 # Dès que le portail s'ouvre : le héros peut le franchir aussitôt.
@@ -149,6 +162,15 @@ func _preparer_le_combat() -> void:
 func _guetter() -> void:
 	if not _annonce and distance_du_heros() < float(fiche["combat_final"]["annonce_a_m"]):
 		_se_montrer()
+
+
+# À quelques pas du portail, les bords de la vue s'enfoncent dans le noir : ce qu'il y a derrière tue.
+func _force_de_la_menace() -> float:
+	if etape != "ouvert" or engage or heros == null or not vers_le_combat():
+		return 0.0
+	var loin := distance_du_heros()
+	var des: Array = fiche["combat_final"]["menace_m"]  # elle commence, elle est entière
+	return clampf(inverse_lerp(float(des[0]), float(des[1]), loin), 0.0, 1.0)
 
 
 # Il sort de son portail, lève son épée face au héros, et y rentre.
@@ -178,18 +200,26 @@ func _tenir(lui: Node3D, secondes: float) -> bool:
 
 func _partir_au_combat() -> void:
 	_retirer_le_sorcier()
-	var phase := int(fiche["combat_final"]["phase"])
+	var qui := heros as CharacterBody3D
 	var retour := portail.to_global(Vector3(0.0, 0.0, float(fiche["combat_final"]["retour_m"])))
 	var y: Variant = sol(retour)
 	if y != null:
 		retour.y = y + 0.1
-	_fin_dans = -1.0  # le portail l'attend, quel que soit le temps du combat
-	if not _combat.lancer(heros as CharacterBody3D, phase, retour):
-		noter("le combat ne s'ouvre pas")
-		_repousser(heros as CharacterBody3D, retour)
+	var ici := qui.global_position
+	_repousser(qui, retour)  # il ressortira là, s'il gagne
+	if not _combat.assez_fort():
+		noter("trop faible : le portail le repousse")
+		FoudreDuCiel.tomber(self, ici + Vector3.UP * 60.0, ici, VIOLET)
+		get_node("/root/Sons").jouer("foudre", ici)
 		se_degager(QUITTE)
 		return
-	noter("parti au combat contre Sauron, phase %d, en essai : rien n'est perdu ni enregistré" % phase)
+	_menace.regler(0.0)
+	_fin_dans = -1.0  # le portail l'attend, quel que soit le temps du combat
+	if not _combat.lancer(qui):
+		noter("le combat ne s'ouvre pas")
+		se_degager(QUITTE)
+		return
+	noter("parti au combat contre Sauron, pour de vrai")
 
 
 # Hors du portail, sinon il repartirait à l'image suivante.
@@ -201,8 +231,8 @@ func _repousser(qui: CharacterBody3D, ou: Vector3) -> void:
 
 
 func _sur_la_fin_du_combat(gagne: bool) -> void:
-	noter("revenu du combat contre Sauron, %s" % ("gagné" if gagne else "arrêté avant la fin"))
-	se_degager(GAGNE if gagne else QUITTE)
+	noter("combat contre Sauron %s" % ("gagné" if gagne else "perdu"))
+	se_degager(GAGNE if gagne else PERDU)
 
 
 # Le combat est loin au-dessus de la carte : le héros n'a pas quitté le lieu pour autant.
@@ -268,6 +298,7 @@ func _lever_son_arme() -> void:
 
 func _ouvrir_le_portail() -> void:
 	_ouvert = true
+	portail.vigueur = 1.0
 	portail.ouvrir()
 
 

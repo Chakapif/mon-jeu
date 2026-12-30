@@ -20,6 +20,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 ## Points de vie sous lesquels on ne descend pas pendant un essai.
 const PLANCHER := 1
 const PAS_MAINTENANT := "Pas maintenant : il faut être vivant."
+const VRAI := "Ce combat contre Sauron est réel : aucune commande ne le change ni n'en fait sortir."
 
 var en_essai := false
 
@@ -44,17 +45,27 @@ func _ready() -> void:
 	Commandes.ajouter("chrono", "boss final : arrêter ou relancer le chrono de 3 minutes", _chrono)
 
 
+## Vrai pendant un combat qui compte, jusqu'au retour sur la carte.
+func vrai_combat() -> bool:
+	return _combat.en_cours() and not en_essai
+
+
+## Le même, de n'importe où dans le jeu.
+static func en_vrai_combat(arbre: SceneTree) -> bool:
+	var combat := arbre.get_first_node_in_group("boss_final")
+	return combat != null and combat.essai != null and combat.essai.vrai_combat()
+
+
 ## [param retour] : où rendre le héros à la fin, ou tout près ; sans lui, là où il est, si c'est sûr.
-func commencer(retour := Vector3.INF) -> void:
+## Faux, et rien ne change, pendant un vrai combat : un essai en ferait sortir sans rien perdre.
+func commencer(retour := Vector3.INF) -> bool:
 	if en_essai:
-		return
+		return true
+	if vrai_combat():
+		return false
 	var sauvegarde := get_node("/root/Sauvegarde")
 	_sauvegardait = sauvegarde.actif
-	# Lancé pendant le vrai combat, l'essai en retire la marque : il ne coûte rien.
-	sauvegarde.quitter_tue = false
-	if _sauvegardait and _combat.en_cours():
-		sauvegarde.sauvegarder(_combat.sortie.origin, get_node("/root/Joueur"))
-	elif _sauvegardait:
+	if _sauvegardait:
 		sauvegarde._sauvegarder_partie()
 	sauvegarde.garder_une_copie("essai")
 	sauvegarde.actif = false
@@ -71,6 +82,7 @@ func commencer(retour := Vector3.INF) -> void:
 	personnage.plancher_pv = PLANCHER
 	personnage.pv_change.connect(_sur_pv)
 	en_essai = true
+	return true
 
 
 ## Tout revient comme avant l'essai. Avec « retour_sur » : vie et mana pleines, et sa place
@@ -136,7 +148,8 @@ func _phase(arguments: PackedStringArray) -> String:
 		return _dire_la_fin()
 	if not _pret():
 		return PAS_MAINTENANT
-	commencer()
+	if not commencer():
+		return VRAI
 	_combat.aller_a_la_phase(voulue)
 	return "Combat contre Sauron, phase %d. Rien n'est perdu ni sauvegardé : /phase 0 pour en sortir." % voulue
 
@@ -146,7 +159,8 @@ func _plateforme(arguments: PackedStringArray) -> String:
 		return "/plateforme air, eau, feu, terre ou foudre."
 	if not _pret():
 		return PAS_MAINTENANT
-	commencer()
+	if not commencer():
+		return VRAI
 	_combat.aller_a_la_plateforme(arguments[0].to_lower())
 	return "Plateforme : %s. Rien n'est perdu ni sauvegardé (/phase 0 pour arrêter)." % arguments[0].to_lower()
 
@@ -156,7 +170,8 @@ func _element(arguments: PackedStringArray) -> String:
 		return "/element air, eau, feu, terre ou foudre."
 	if not _combat.en_cours():
 		return "D'abord /phase ou /plateforme : il faut être dans le Néant."
-	commencer()
+	if not commencer():
+		return VRAI
 	var element := arguments[0].to_lower()
 	return "%s : %s." % [element, "posé" if _combat.basculer_element(element) else "détruit"]
 
@@ -164,6 +179,7 @@ func _element(arguments: PackedStringArray) -> String:
 func _chrono(_arguments: PackedStringArray) -> String:
 	if not _combat.en_cours():
 		return "Aucun chrono : le combat n'a pas commencé."
-	commencer()
+	if not commencer():
+		return VRAI
 	_combat.chrono_arrete = not _combat.chrono_arrete
 	return "Chrono %s." % ("arrêté" if _combat.chrono_arrete else "relancé")

@@ -1,29 +1,30 @@
 extends Node
 ## =============================================================================
-## combat_du_portail.gd — Le combat contre Sauron, au bout d'un portail, en essai
+## combat_du_portail.gd — Le combat contre Sauron, au bout d'un portail, pour de vrai
 ## =============================================================================
-##     combat.preparer()                    le portail s'ouvre : on lit le combat en tâche de fond
-##     combat.lancer(heros, 1, retour)      comme /phase 1 ; faux si c'est refusé
-##     signal fini(gagne)                   il est revenu
+##     combat.preparer()             le portail s'ouvre : on lit le combat en tâche de fond
+##     combat.assez_fort()           faux : le portail doit repousser le héros
+##     combat.lancer(heros)          il y est ; mourir coûte ce que la mort coûte ailleurs
+##     signal fini(gagne)            il en est sorti
 ##
-## Rien n'est refait ici : le combat est à boss_final/ossature/combat_final.gd, la règle des
-## essais (rien de perdu, rien d'enregistré, le retour en lieu sûr) à essai_mj.gd. Le système
-## « boss_final » peut rester éteint : ce combat-là n'existe que le temps d'être joué, et le
-## portail noir des îles ne s'ouvre pas pour autant.
+## Rien n'est refait ici : le combat, sa mort, sa récompense et ce que coûte la fuite sont à
+## boss_final/ossature/combat_final.gd, le même que par le portail noir des îles. Pour un essai
+## où rien n'est perdu : /boss ou /phase (essai_mj.gd).
+## Le système « boss_final » peut rester éteint : ce combat-là existe le temps d'être joué, et
+## tant que l'arme gagnée attend dans son coffre.
 
 signal fini(gagne: bool)
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
-const RetourSur := preload("res://scripts/retour_sur.gd")
 const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
 const CODE := "res://scripts/boss_final/ossature/combat_final.gd"
 const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
-const RANGE_S := 5.0  # l'écran blanc de la victoire s'efface d'abord
+const ARMES_DUES := "armes_du_neant"  # CLE_ARMES de combat_final.gd, dans le « compte »
+const RANGE_S := 8.0  # l'écran blanc de la victoire s'efface d'abord
 const SUIVI_S := 3.0  # après l'entrée, le temps où l'on cherche l'image la plus longue
 
 var _combat: Node
 var _a_nous := false      # créé ici : c'est à nous de le retirer
-var _retour := Vector3.INF
 var _lecture: LectureDeFond
 var _entre_a := 0         # en ms, l'heure où il a franchi le portail ; 0 : rien à mesurer
 var _derniere_image := 0
@@ -32,6 +33,8 @@ var _pire_ms := 0
 
 func _ready() -> void:
 	set_process(false)
+	if _armes_dues() > 0:  # gagnée une autre fois, l'arme l'attend encore
+		_trouver.call_deferred()
 
 
 static func possible() -> bool:
@@ -49,27 +52,35 @@ func en_cours() -> bool:
 	return is_instance_valid(_combat) and _combat.en_cours()
 
 
-## [param retour] : où rendre le héros à la fin, au sol, si l'endroit est sûr.
-func lancer(heros: CharacterBody3D, phase: int, retour: Vector3) -> bool:
+## La même condition que le portail noir des îles (« portail.niveau_min », ossature.json).
+func assez_fort() -> bool:
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	return personnage.obtenir_niveau() >= int(ReglagesBossFinal.lire("ossature")["portail"]["niveau_min"]) or personnage.immortel
+
+
+## Le héros doit déjà être là où il ressortira, devant le portail.
+func lancer(heros: CharacterBody3D) -> bool:
 	if not possible() or not OutilsJoueur.vivant(heros):
 		return false
 	var debut := Time.get_ticks_msec()
 	preparer()
 	var attendu := _lecture.attendre()
+	_trouver()
+	if _combat.en_cours():
+		return false
+	_combat.termine.connect(_sur_la_fin, CONNECT_ONE_SHOT)
+	_combat.entrer()
+	_mesurer(debut, attendu)
+	return true
+
+
+func _trouver() -> void:
 	if not is_instance_valid(_combat):
 		_combat = get_tree().get_first_node_in_group("boss_final")
 	if _combat == null:
 		_combat = (load(CODE) as GDScript).new()
 		_a_nous = true
 		_racine().add_child(_combat)
-	if _combat.en_cours():
-		return false
-	_retour = retour
-	_combat.termine.connect(_sur_la_fin.bind(heros), CONNECT_ONE_SHOT)
-	_combat.essai.commencer(retour)
-	_combat.aller_a_la_phase(phase)
-	_mesurer(debut, attendu)
-	return true
 
 
 # Au journal : ce que l'entrée a coûté, puis l'image la plus longue des premières secondes, où tout
@@ -91,26 +102,23 @@ func _process(_delta: float) -> void:
 		get_node("/root/Debug").noter("lecture", "arrivée chez Sauron : image la plus longue %d ms" % _pire_ms)
 
 
-# Le retour est déjà fait (essai_mj.gd), sauf après une victoire : le combat mène alors au
-# coffre du Néant, sur les îles, et ce portail-ci ramène devant lui.
-func _sur_la_fin(gagne: bool, heros: CharacterBody3D) -> void:
-	if gagne and OutilsJoueur.vivant(heros):
-		var abri := RetourSur.de(self)
-		if abri != null:
-			abri.mettre_a_l_abri(heros, _retour, true)
-		else:
-			OutilsJoueur.poser(heros, Transform3D(Basis(Vector3.UP, heros.cap + PI), _retour))
+func _sur_la_fin(gagne: bool) -> void:
 	if _a_nous:
 		get_tree().create_timer(RANGE_S, false).timeout.connect(_ranger)
 	fini.emit(gagne)
 
 
-# Reparti entre-temps, il finira par revenir : on le rangera à ce moment-là.
+# Reparti entre-temps, il finira par revenir : on le rangera à ce moment-là. Et jamais tant
+# qu'une arme gagnée attend : c'est lui qui garde son coffre.
 func _ranger() -> void:
-	if _a_nous and is_instance_valid(_combat) and not _combat.en_cours():
+	if _a_nous and is_instance_valid(_combat) and not _combat.en_cours() and _armes_dues() == 0:
 		_combat.queue_free()
 		_combat = null
 		_a_nous = false
+
+
+func _armes_dues() -> int:
+	return int(get_node("/root/Sauvegarde").compte.get(ARMES_DUES, 0))
 
 
 func _exit_tree() -> void:
