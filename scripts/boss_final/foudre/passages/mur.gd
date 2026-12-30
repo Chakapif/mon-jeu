@@ -4,11 +4,15 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## =============================================================================
 ## Des murs de foudre barrent le pont. L'Élémentaire plonge sur le joueur : un cercle de
 ## pierre fendue le suit, puis se fige, puis il s'y écrase. Si le cercle touche un mur, le mur
-## casse ; mais s'il touche quelqu'un, le choc est pour lui et le mur tient. Il faut donc
-## l'attendre au pied du mur, et partir au dernier moment.
+## casse, même s'il touche aussi quelqu'un : celui-là est puni quand même. Il faut donc
+## l'attirer au pied du mur, et partir au dernier moment pour ne pas payer.
+## Au premier plongeon qui le touche, une phrase : « Attire-le sur le mur. » (aide.gd).
+## Au journal, chaque plongeon : où, mur touché ou non, cassé ou non, qui est touché.
 ## Réglages : « mur » dans foudre.json.
 
 const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
+const Aide := preload("res://scripts/boss_final/commun/aide.gd")
+const AIDE := "Attire-le sur le mur."
 
 ## Rang dans la liste -> mur encore debout ({"devant", "corps"}).
 var murs: Array[Dictionary] = []
@@ -82,16 +86,24 @@ func _s_ecraser() -> void:
 	Formes.eclair(self, cercle + Vector3.UP * 20.0, cercle)
 	Formes.EffetsSorts.explosion(p, cercle + Vector3.UP, _rayon)
 	Formes.son(self, "choc", cercle)
-	var amorti := false
+	var touches: Array[CharacterBody3D] = []
 	for joueur: CharacterBody3D in p.joueurs_debout():
 		if Formes.a_plat(joueur.global_position, cercle) <= _rayon and absf(to_local(joueur.global_position).y) < 3.0:
 			p.punir(joueur, "terre", "plongeon")
-			amorti = true
+			touches.append(joueur)
+	# Le mur casse dès que le cercle le touche : le héros touché paie, le mur tombe quand même.
 	var la := ou(cercle).y
+	var casses := 0
 	for mur in murs.duplicate():
-		if not amorti and absf(mur["devant"] - la) <= _rayon:
+		if absf(mur["devant"] - la) <= _rayon:
 			murs.erase(mur)
 			_casser(mur)
+			casses += 1
+	p.noter("plongeon à %.1f m du départ du pont : %s, %s" % [la - debut,
+		"mur touché, %d cassé(s)" % casses if casses > 0 else "aucun mur touché, aucun cassé",
+		"%d joueur(s) touché(s)" % touches.size() if not touches.is_empty() else "personne touché"])
+	for joueur in touches:
+		Aide.dire(p, joueur, "foudre/mur", AIDE)
 	_remonter()
 
 

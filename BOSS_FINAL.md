@@ -272,7 +272,7 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
 1. **Sept portes, sept passages.** La première, à une seule entrée, est la leçon, au calme ; elle ouvre un simple pont. Les six autres passages reprennent chacun le thème d'un combat, tout en électricité :
    - **réactivité** (Griffon) : des obstacles foncent sur nous. Rouge, on dashe ; jaune, on pare ; au ras du sol, on saute. Leur ordre est au hasard, mais jamais plus vite que nos temps de recharge ;
    - **observation** (Kraken) : des dalles s'allument l'une après l'autre, puis c'est le noir. On refait le chemin de mémoire ; les autres dalles sont creuses ;
-   - **gestion du boss** (Ver) : des murs barrent le pont. Il plonge sur nous : on l'attend au pied du mur, on part au dernier moment, et c'est lui qui le casse. S'il nous touche, le mur tient ;
+   - **gestion du boss** (Ver) : des murs barrent le pont. Il plonge sur nous : on l'attire au pied du mur, on part au dernier moment, et c'est lui qui le casse. Dès que son cercle touche un mur, le mur casse ; s'il nous touche aussi, on est puni quand même. Au premier plongeon qui nous touche : « Attire-le sur le mur. » ;
    - **placement** (Phénix) : des murs balaient le pont, on se place dans leur trou, qui glisse ;
    - **logique** (Foudre) : un labyrinthe dont les portes ne laissent passer qu'une charge. De petits pylônes la changent en route ;
    - **espace** (le Sorcier) : un échiquier dont les dalles apparaissent une à une, puis tombent au bout de 2,5 s.
