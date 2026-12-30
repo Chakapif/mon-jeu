@@ -1,0 +1,10 @@
+{
+ "liaison": ["/chemin/vers/la-commande-de-liaison", "agents"],
+ "depot": "~/chemin/vers/mon-jeu",
+ "commande": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--effort", "high", "--session-id", "{session}", "{permissions}"],
+ "reprise": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--effort", "high", "--resume", "{session}", "{permissions}"],
+ "permissions": null,
+ "auteur": null,
+ "mots_interdits": [],
+ "consigne_en_plus": null
+}

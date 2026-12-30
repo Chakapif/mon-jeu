@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""agents : nos agents vivent sur le serveur, on les tient d'ici. Mode d'emploi : CLAUDE_SUR_LE_SERVEUR.md, à côté.
+  agents lancer <sujet> <consigne.md> [--memoire 6] [--fils 4] [--depart branche] [--complet]
+  agents nouvelles [--attendre 1500] [sujet…]     les lignes neuves de tous les journaux, d'un seul coup
+  agents nouvelles --pour <nom> …                 un autre lecteur, avec sa propre place (le lanceur ne perd aucune ligne)
+  agents voir                                     qui vit, mémoire, consignes lues, essais en cours
+  agents ecrire <sujet> "texte" | --fichier <f>   une consigne en cours de route
+  agents compte-rendu <sujet>                     limite de l'abonnement, commandes refusées, dernier message
+  agents limite                                   ce qui est utilisé de l'abonnement, et quand il repart à zéro
+  agents relancer <sujet> <consigne.md>           un tour de plus, dans la même copie et la même conversation
+  agents arreter <sujet…>
+  agents rapatrier <sujet> [--gros]               sa branche revient ici : chantier-<sujet>
+  agents ranger <sujet> [--images] [--abandon]    efface son dossier là-bas, une fois sa branche rapatriée
+  agents branches <branche…>                      pose là-bas des branches d'ici qui ne sont pas sur GitHub (pour --depart)
+  agents images                                   les images à juger, rangées là-bas
+  agents auteur [sujet…]                          remet l'auteur habituel du dépôt dans leurs copies et leurs commits jamais envoyés
+  agents unites [sujet…]                          leurs limites tenues par le système, et ce qui tourne chez eux
+  agents sortie <sujet>                           la fin de la sortie brute
+Pour essayer sans Claude : agents lancer <sujet> <consigne.md> --essai <script.sh>
+Les adresses, chemins et droits se lisent dans un réglage local, jamais dans git : ~/.config/mon-jeu/serveur.json (voir reglage.exemple.json)."""
+import sys,os,json,re,subprocess,time,random,uuid,argparse,tempfile
+ICI=os.path.dirname(os.path.realpath(__file__)); REGLAGE=os.environ.get('MON_JEU_SERVEUR') or os.path.expanduser('~/.config/mon-jeu/serveur.json')
+# ce qui ne part jamais, et ne revient jamais dans une branche
+PRIVE=re.compile(r'(^|/)((QUESTIONS|DEMANDES|BILAN-DEMANDES|SCENARIO|CLAUDE\.local|AGENTS|MEMORY)\.md|traces|memory|sauvegardes?[^/]*|journaux[^/]*|journal[^/]*\.(txt|jsonl|log)|captures?|capture_[^/]*|reponses?[^/]*\.jsonl?|galerie-sauvegardes|terminal[^/]*\.jsonl|\.claude|\.ssh|\.gnupg|\.config|\.env[^/]*|\.netrc|\.git-credentials|\.?credentials[^/]*|id_(rsa|ed25519|ecdsa)[^/]*|[^/]*\.(pem|key|p12|log|save|sav))($|/)',re.I)
+CLE=re.compile(r'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE[ ]KEY|eyJ[\w-]{15,}\.eyJ')
+def dire(*m): print('agents :',*m,file=sys.stderr,flush=True)
+def non(m,c=2): dire(m); sys.exit(c)
+def reglage():
+    try: r=json.load(open(REGLAGE))
+    except OSError: non(f'réglage local absent : {REGLAGE} (modèle : {ICI}/reglage.exemple.json)')
+    except ValueError as e: non(f'réglage illisible : {REGLAGE} : {e}')
+    r['depot']=os.path.expanduser(r['depot']); r['liaison']=[os.path.expanduser(x) for x in r['liaison']]; return r
+def controler(texte,R):
+    """Le seul passage vers le serveur pour du texte : rien de privé, aucune clé, aucun mot interdit par le réglage local."""
+    if len(texte.encode())>60000: non('consigne trop longue : 60 Ko au plus')
+    if '\0' in texte: non('ce n\'est pas du texte')
+    if CLE.search(texte): non('une clé ou un jeton se trouve dans ce texte : rien n\'est parti')
+    for x in R.get('mots_interdits',[]):
+        if re.search(r'(?<!\w)'+re.escape(x)+r'(?!\w)',texte,re.I): non(f'« {x} » est privé (réglage mots_interdits) : rien n\'est parti')
+    return texte
+def lire_consigne(p,R):
+    v=os.path.realpath(os.path.expanduser(p))
+    for x in (os.path.abspath(os.path.expanduser(p)),v):
+        if PRIVE.search(x.removeprefix(os.path.expanduser('~'))): non(f'fichier privé, rien n\'est parti : {p}')
+    if not os.path.isfile(v) or not v.endswith(('.md','.txt','.sh')): non(f'une consigne est un fichier .md ou .txt : {p}')
+    t=open(v,encoding='utf-8').read()
+    for n in ('DEMANDES.md','QUESTIONS.md','BILAN-DEMANDES.md','SCENARIO.md','CLAUDE.local.md','AGENTS.md'):   # une copie sous un autre nom
+        try: L={l.strip() for l in open(os.path.join(R['depot'],n),encoding='utf-8') if len(l.strip())>60}
+        except OSError: continue
+        k=[l for l in t.splitlines() if l.strip() in L]
+        if k: non(f'cette consigne recopie {n} ({len(k)} ligne(s), la première : « {k[0].strip()[:70]}… ») : reformule, rien n\'est parti')
+    return controler(t,R)
+def appeler(R,verbe,*a,envoi=None,direct=False,brut=None):
+    """Un échange avec le serveur. Liaison coupée (255) : refait, sans jamais rien faire deux fois là-bas (jetons)."""
+    e=brut if brut is not None else b'' if envoi is None else json.dumps(envoi,ensure_ascii=False).encode(); t0=time.time(); dit=False
+    while True:
+        r=subprocess.run([*R['liaison'],verbe,*a],input=e,stdout=None if direct else subprocess.PIPE)
+        if r.returncode!=255: break
+        if time.time()-t0>R.get('patience',3600): non('serveur injoignable ; les agents continuent là-bas',75)
+        if not dit: dit=True; dire('liaison coupée : les agents continuent là-bas, je recommence seul')
+        time.sleep(random.uniform(3,10))
+    if r.returncode: sys.exit(r.returncode)
+    return r.stdout
+def etat_local(R): return os.path.expanduser(R.get('etat','~/.local/share/mon-jeu-serveur/places.json'))
+def places(R):
+    try: return json.load(open(etat_local(R)))
+    except (OSError,ValueError): return {}
+def garder(R,s,**k):
+    """Une ligne à jour par sujet, sous verrou : une longue attente ne rend pas aux autres une vieille version."""
+    import fcntl
+    p=etat_local(R); os.makedirs(os.path.dirname(p),exist_ok=True)
+    with open(p+'.verrou','a') as v:
+        fcntl.flock(v,fcntl.LOCK_EX); d=places(R)
+        if k: d.setdefault(s,{}).update(k)
+        else: d.pop(s,None)
+        open(p+'.tmp','w').write(json.dumps(d,indent=1)); os.replace(p+'.tmp',p)
+def sujet(s):
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{1,40}',s): non(f'sujet refusé : {s} (minuscules, chiffres et tirets)')
+    return s
+def git(R,*a,**k): return subprocess.run(['git','-C',R['depot'],*a],capture_output=True,text=True,**k)
+def commande(R,o,session,suite):
+    if o.essai: return dict(essai=True,commande=['bash','-c',lire_consigne(o.essai,R)])
+    d=R.get('permissions')
+    if not d: non('le mode de permissions n\'est pas décidé : remplis « permissions » dans '+REGLAGE+'. C\'est à l\'utilisateur de le choisir, rien n\'est lancé.')
+    c=[x for y in R['reprise' if suite else 'commande'] for x in (d if y=='{permissions}' else [y.replace('{session}',session)])]
+    if any(re.search(r'dangerously|bypassPermissions',x) for x in c): non('jamais le mode qui saute les vérifications')
+    return dict(claude=True,reseau=True,commande=c)
+def partir(R,a,suite):
+    p=argparse.ArgumentParser(prog='agents '+('relancer' if suite else 'lancer')); p.add_argument('sujet'); p.add_argument('consigne'); p.add_argument('--memoire',type=int,default=6); p.add_argument('--fils',type=int,default=4); p.add_argument('--essai')
+    if not suite: p.add_argument('--depart'); p.add_argument('--complet',action='store_true')
+    o=p.parse_args(a); s=sujet(o.sujet); t=lire_consigne(o.consigne,R); session=places(R).get(s,{}).get('session')
+    if not suite:
+        plus=R.get('consigne_en_plus'); session=str(uuid.uuid4())
+        t=open(ICI+'/consigne-depart.md',encoding='utf-8').read()+('\n'+lire_consigne(plus,R) if plus else '')+f'\n# Ton travail : {s}\n\n'+t
+    elif not session and not o.essai: non(f'je ne connais pas la conversation de {s} : elle n\'a pas été lancée d\'ici')
+    q=dict(sujet=s,jeton=uuid.uuid4().hex,consigne=t,memoire=o.memoire,fils=o.fils,**commande(R,o,session or '',suite))
+    if not suite: q.update(depart=o.depart,complet=o.complet,auteur=auteur(R))
+    r=json.loads(appeler(R,'relancer' if suite else 'lancer',envoi=q))
+    if not suite: garder(R,s,session=session,place=0,etat=None,tete=None)
+    print(f"{s} est parti (tour {r['tour']}), branche chantier-{s}"+(f", depuis {r['base'][:9]}" if r.get('base') else '')+'\nsuite : agents nouvelles --attendre 1500')
+def ligne(e):
+    f=e.get('fin') or {}; x=[e['etat']+(f" (code {f['code']}, {f['duree']} s)" if f else ''),f"tour {e['tour']}"]
+    if e['vivant']: x+=[f"{e['memoire_mo']} Mo",f"dernier signe il y a {e['muet']} s"]
+    if e['consignes']: x+=[f"consignes lues {e['lues']}/{e['consignes']}"]
+    if e['essais']: x+=['essais en cours '+' '.join(i.split('-')[0] for i in e['essais'])]
+    return f"{e['sujet']:<24} "+' · '.join(x)
+def nouvelles(R,a):
+    att=0; de=''
+    if '--pour' in a: k=a.index('--pour'); de=':'+sujet(a[k+1]); a=a[:k]+a[k+2:]
+    if '--attendre' in a: k=a.index('--attendre'); att=int(a[k+1]); a=a[:k]+a[k+2:]
+    P=places(R); q=dict(attendre=att,sujets=[sujet(x) for x in a],places={s:e.get('place'+de) or 0 for s,e in P.items()},etats={s:e.get('etat'+de) for s,e in P.items()})
+    L=json.loads(appeler(R,'nouvelles',envoi=q)); n=0
+    for e in L:
+        neuf=P.get(e['sujet'],{}).get('etat'+de)!=e['etat']
+        if e['texte'] or neuf:
+            n+=1; print('== '+ligne(e)); print(e['texte'],end='',flush=True)
+            garder(R,e['sujet'],**{'place'+de:e['place'],'etat'+de:e['etat']})   # la place n'avance qu'une fois le texte montré
+    if not n: print('rien de neuf')
+def rapatrier(R,a):
+    gros='--gros' in a; s=sujet([x for x in a if x[:2]!='--'][0]); ref='refs/agents-serveur/'+s; b='chantier-'+s
+    J=git(R,'for-each-ref','--format=%(objectname)','refs/remotes/origin/main',ref,'refs/heads/'+b).stdout.split()
+    j,_,p=appeler(R,'rapatrier',envoi=dict(sujet=s,jai=J,maxi=200_000_000 if gros else 20_000_000)).partition(b'\n'); d=json.loads(j)
+    if d['pas_enregistres']: dire(f"attention, {len(d['pas_enregistres'])} fichier(s) pas enregistrés là-bas, ils ne reviennent pas : "+', '.join(d['pas_enregistres'][:6]))
+    if d.get('trop'): non(f"{d['octets']/1e6:.0f} Mo à rapporter, la limite est 20 Mo : --gros si c'est vraiment voulu")
+    if d['tete']==d['base']: non('aucun commit sur sa branche',1)
+    if p:
+        with tempfile.NamedTemporaryFile(suffix='.bundle') as f:
+            f.write(p); f.flush(); prendre=lambda: git(R,'fetch','-q','--no-tags',f.name,f'+refs/heads/{b}:{ref}'); r=prendre()
+            if r.returncode: git(R,'fetch','-q','origin','main'); r=prendre()   # il est parti d'un main plus récent que le nôtre
+            if r.returncode: non('paquet refusé par git : '+r.stderr[-400:])
+    elif git(R,'cat-file','-e',d['tete']).returncode: non('paquet vide, recommence')
+    else: git(R,'update-ref',ref,d['tete'])
+    if git(R,'rev-parse',ref).stdout.strip()!=d['tete']: non('la tête reçue n\'est pas celle annoncée, recommence')
+    base=git(R,'merge-base','origin/main',d['tete']).stdout.strip() or d['base']
+    N=[x for x in git(R,'log','--name-only','--no-renames','--format=',f'{base}..{d["tete"]}').stdout.splitlines() if x]; mal=sorted({x for x in N if PRIVE.search(x)})
+    if mal: non('fichier privé dans sa branche, elle n\'est pas posée sur '+b+' : '+', '.join(mal[:5]))
+    v=git(R,'rev-parse','-q','--verify','refs/heads/'+b).stdout.strip(); prise=any(l=='branch refs/heads/'+b for l in git(R,'worktree','list','--porcelain').stdout.splitlines()); mot=b
+    if v==d['tete']: pass
+    elif v and git(R,'merge-base','--is-ancestor',v,d['tete']).returncode: mot=f'{ref} ({b} a divergé ici, je n\'y touche pas)'
+    elif prise: mot=f'{ref} ({b} est ouverte dans une copie : git merge --ff-only {ref})'
+    else: git(R,'update-ref','refs/heads/'+b,d['tete'],v or '0'*40)
+    garder(R,s,tete=d['tete'])
+    print(f"{mot} : {d['tete'][:9]}, {d['octets']/1e3:.0f} Ko reçus"+(' ; il vit encore' if d['vivant'] else '')); print(git(R,'log','--oneline',f'{base}..{d["tete"]}').stdout+git(R,'diff','--stat',base,d['tete']).stdout,end='')
+def auteur(R): return R.get('auteur') or dict(nom=git(R,'config','user.name').stdout.strip(),courriel=git(R,'config','user.email').stdout.strip())   # le même que d'ici
+def branches(R,L):
+    for b in L:
+        if git(R,'show-ref','-q','--verify','refs/heads/'+b).returncode: non(f'branche inconnue ici : {b}')
+    mal=sorted({x for x in git(R,'log','--name-only','--no-renames','--format=',*L,'--not','--remotes=origin').stdout.splitlines() if x and PRIVE.search(x)})
+    if mal: non('fichier privé dans ces branches, rien n\'est parti : '+', '.join(mal[:5]))
+    r=subprocess.run(['git','-C',R['depot'],'bundle','create','-q','-',*['refs/heads/'+b for b in L],'--not','--remotes=origin'],capture_output=True)
+    if r.returncode: non('git : '+r.stderr.decode()[-300:]+' (déjà toutes sur GitHub ?)')
+    if len(r.stdout)>20_000_000: non(f'{len(r.stdout)/1e6:.0f} Mo à envoyer, la limite est 20 Mo')
+    dire(f'{len(r.stdout)/1e3:.0f} Ko à envoyer'); appeler(R,'branches',brut=r.stdout,direct=True)
+def main(a):
+    if not a or a[0] in ('-h','--help','aide'): print(__doc__); return 0
+    v,a=a[0],a[1:]; R=reglage()
+    if v in ('lancer','relancer'): partir(R,a,v=='relancer')
+    elif v=='nouvelles': nouvelles(R,a)
+    elif v=='voir': print('\n'.join(ligne(e) for e in json.loads(appeler(R,'voir'))) or 'aucun agent')
+    elif v=='ecrire' and len(a)>1:
+        t=lire_consigne(a[2],R) if a[1]=='--fichier' and len(a)>2 else controler(' '.join(a[1:]),R)
+        r=json.loads(appeler(R,'ecrire',envoi=dict(sujet=sujet(a[0]),texte=t,jeton=uuid.uuid4().hex))); print(f"consigne {r['n']} déposée"+('' if r['vivant'] else ' ; il ne tourne plus : agents relancer'))
+    elif v=='arreter' and a: appeler(R,'arreter',*map(sujet,a),direct=True)
+    elif v=='compte-rendu' and a: print(json.dumps(json.loads(appeler(R,'compte-rendu',sujet(a[0]))),ensure_ascii=False,indent=1))
+    elif v=='sortie' and a: appeler(R,'sortie',sujet(a[0]),str(int(a[1])) if len(a)>1 else '6000',direct=True)
+    elif v=='auteur': appeler(R,'auteur',envoi=dict(auteur(R),sujets=[sujet(x) for x in a]),direct=True)
+    elif v=='unites': appeler(R,'unites',*map(sujet,a),direct=True)
+    elif v=='limite': appeler(R,'limite',direct=True)
+    elif v=='images': appeler(R,'images',direct=True)
+    elif v=='branches' and a: branches(R,a)
+    elif v=='rapatrier' and a: rapatrier(R,a)
+    elif v=='ranger' and a:
+        s=sujet([x for x in a if x[:2]!='--'][0]); print(appeler(R,'ranger',envoi=dict(sujet=s,tete=places(R).get(s,{}).get('tete'),images='--images' in a,abandon='--abandon' in a)).decode(),end=''); garder(R,s)
+    else: print(__doc__); return 2
+    return 0
+if __name__=='__main__': sys.exit(main(sys.argv[1:]))
