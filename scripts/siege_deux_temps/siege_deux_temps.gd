@@ -94,9 +94,12 @@ func _regler() -> void:
 	if premier_temps():
 		_horloge.rythmes[EVENEMENT] = reglages["entre_s"].duplicate()
 		_seule.intentions_ecartees = reglages["intentions_ecartees"].duplicate()
+		_noter("rythme du siège : %d à %d s d'une vague à la suivante, jamais %s" % [
+			reglages["entre_s"][0], reglages["entre_s"][1], ", ".join(_seule.intentions_ecartees)])
 	else:
 		_horloge.rythmes.erase(EVENEMENT)
 		_seule.intentions_ecartees = []
+		_noter("rythme ordinaire des vagues")
 
 
 # vague_seule.gd a déjà choisi : son numéro a monté si une troupe vient.
@@ -123,7 +126,11 @@ func _sur_arrivee(id: String, _rang: int) -> void:
 
 # Battue, repartie, ou arrêtée par /stop : la dixième finie, le premier temps l'est aussi.
 func _sur_fin(id: String, _rang: int) -> void:
-	if id != EVENEMENT or not premier_temps() or vague() < nombre_de_vagues():
+	if id != EVENEMENT or not premier_temps() or vague() == 0:
+		return
+	_noter("vague %d sur %d : finie, %d ennemis encore debout, la suivante dans %d s" % [
+		vague(), nombre_de_vagues(), _seule.restants(), roundi(_horloge.dans(EVENEMENT))])
+	if vague() < nombre_de_vagues():
 		return
 	_fiche["etape"] = REPLI
 	_regler()
@@ -156,6 +163,7 @@ static func _lisible(lu: Variant) -> bool:
 # --- À l'écran et au journal -------------------------------------------------------------------
 
 func _dire(texte: String) -> void:
+	_noter("à l'écran : « %s »" % texte)
 	var butin := ToucheFouiller.butin_joueur(self)
 	if butin != null:
 		butin.message(texte, COULEUR)

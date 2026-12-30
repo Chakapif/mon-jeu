@@ -22,6 +22,7 @@ var _siege: Node
 var _chateau: Node
 var _etals: Node
 var _fini := 0
+var _journal: Array[String] = []  # les lignes « [siège] » du journal
 
 
 func _initialize() -> void:
@@ -104,8 +105,18 @@ func _toujours_la(avant: Array, apres: Array) -> bool:
 			return a.get_slice(" ", 0) == chose.get_slice(" ", 0)))
 
 
+func _noter(ligne: String) -> void:
+	if ligne.begins_with("[siège] "):
+		_journal.append(ligne.trim_prefix("[siège] "))
+
+
+func _au_journal(debut: String) -> bool:
+	return _journal.any(func(l: String) -> bool: return l.begins_with(debut))
+
+
 func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
+	root.get_node("Debug").ligne_notee.connect(_noter)
 	Horloge.imposee = -1
 	for carte in ["jeu", "jeanzantest", "grand_siege"]:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
@@ -120,6 +131,7 @@ func _lancer() -> void:
 	_verifier(_siege.premier_temps() and _siege.vague() == 0, "une partie neuve : le siège attend sa première vague")
 	_verifier(_horloge.rythmes.get("vagues") == reglages["entre_s"], "l'horloge suit le rythme du siège %s" % [_horloge.rythmes])
 	_verifier(_seule.intentions_ecartees == reglages["intentions_ecartees"], "aucune vague qui passe sans venir")
+	_verifier(_au_journal("rythme du siège : "), "le journal le dit")
 	await _dix_vagues(reglages)
 	await _apres()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -151,6 +163,9 @@ func _dix_vagues(reglages: Dictionary) -> void:
 		venue_avant = venue
 		_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.ATTENTE, 900.0)
 		_verifier(_horloge.etat("vagues") == Horloge.ATTENTE, "elle a frappé, puis elle est repartie")
+		var lignes := ["vague %d sur %d : elle s'annonce" % [n, nombre], "vague %d sur %d : elle est là" % [n, nombre],
+			"à l'écran : « Vague %d sur %d »" % [n, nombre], "vague %d sur %d : finie" % [n, nombre]]
+		_verifier(lignes.all(_au_journal), "le journal a son annonce, son arrivée, ce qui s'affiche et sa fin")
 		a_terre = _a_terre()
 		print("  à terre : %s" % [a_terre])
 		if n == QUITTER_APRES:
@@ -171,6 +186,7 @@ func _apres() -> void:
 	print("\n-- Après la dixième --")
 	_verifier(not _siege.premier_temps() and _siege.etape() == Siege.REPLI and _fini == 1, "le premier temps est fini (%s)" % _siege.etape())
 	_verifier(not _horloge.rythmes.has("vagues") and _seule.intentions_ecartees.is_empty(), "les vagues reprennent leur cours ordinaire")
+	_verifier(_au_journal("la dixième vague est passée") and _au_journal("rythme ordinaire des vagues"), "le journal le dit")
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.SIGNES, 4000.0)
 	_verifier(_siege.vague() == _siege.nombre_de_vagues(), "une vague de plus ne compte plus pour le siège")
 	var lieux: Dictionary = root.get_node("Sauvegarde").lieux
