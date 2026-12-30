@@ -3309,11 +3309,11 @@ La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux
 
 **État** : jouable (suivi : [#729](https://github.com/Chakapif/mon-jeu/issues/729))
 
-Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix, chacune plus forte que la précédente, sans menu ni mise en garde, plus souvent qu'avant et toujours pour de bon. Quand l'une arrive, « Vague 3 sur 10 » s'affiche. Rien n'est réparé entre deux : un mur percé, une porte enfoncée ou un étal pillé le restent, même en quittant le jeu, jusqu'à ce qu'on les répare. Après la dixième, les vagues reprennent leur cours ordinaire : le repli vers la gorge viendra ensuite.
+Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix, chacune plus forte que la précédente, sans menu ni mise en garde, plus souvent qu'avant et toujours pour de bon. Quand l'une arrive, « Vague 3 sur 10 » s'affiche. Rien n'est réparé entre deux : un mur percé, une porte enfoncée ou un étal pillé le restent, même en quittant le jeu, jusqu'à ce qu'on les répare. Entre deux vagues, un recruteur dans la cour loue cinq mercenaires pour de l'or : ils tiennent la grande porte jusqu'à leur mort. À la dixième, la grande porte cède : un feu au fond de la cour fait partir vers la gorge (le grand siège), avec ce qui reste. Les mercenaires debout, les murs et les portes encore debout règlent la nuit : défenseurs, pierres, étais. Les feux d'alarme allumés amènent les cavaliers de l'aube.
 
-- **Où** : Le château : elles arrivent d'un côté qui change à chaque fois.
-- **Comment l'essayer** : Attendre près du château, ou taper /vague seule pour faire venir la prochaine tout de suite. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre.
-- **Pour le mettre dans le jeu** : Pas avant le deuxième temps (le repli vers la gorge). Il faudrait aussi les vagues venues seules et le château qui se casse sur la carte de jeu : ajouter "jeu" aux lignes « horloge_du_monde », « chateau_cassable » et « siege_deux_temps » de scripts/bdd/data/systemes_reserves.json, et les mettre à true dans systemes.json.
+- **Où** : Le château : les vagues arrivent d'un côté qui change à chaque fois. Le recruteur est dans la cour, à gauche en entrant ; le feu du repli au fond, côté est.
+- **Comment l'essayer** : Attendre près du château, ou taper /vague seule pour faire venir la prochaine tout de suite. Entre deux vagues, clic droit sur le recruteur, deux fois, avec 40 pièces d'argent. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre. Après la dixième, clic droit sur le feu au fond de la cour.
+- **Pour le mettre dans le jeu** : Il faudrait d'abord les vagues venues seules et le château qui se casse sur la carte de jeu : ajouter "jeu" aux lignes « horloge_du_monde », « chateau_cassable » et « siege_deux_temps » de scripts/bdd/data/systemes_reserves.json, et les mettre à true dans systemes.json. Le grand siège doit aussi s'ouvrir depuis la carte de jeu.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -3321,6 +3321,12 @@ Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix
 | d'une vague à la suivante, au plus tôt et au plus tard (s) | [300.0, 420.0] | [300.0, 420.0] | `scripts/bdd/data/siege_deux_temps.json` |
 | ce qu'une vague du siège ne fait jamais | ["passer", "eprouver"] | ["passer", "eprouver"] | `scripts/bdd/data/siege_deux_temps.json` |
 | la première vague, après (s) | 480 | 480 | `scripts/bdd/data/horloge_du_monde.json` |
+| la porte qui cède à la dixième | GrandePorte | GrandePorte | `scripts/bdd/data/siege_deux_temps.json` |
+| prix des cinq mercenaires (cuivre) | 4000 | 4000 | `scripts/bdd/data/siege_deux_temps.json` |
+| vie que la pause leur rend (part) | 0.5 | 0.5 | `scripts/bdd/data/siege_deux_temps.json` |
+| mercenaires debout pour deux défenseurs par poste dans la gorge | 3 | 3 | `scripts/bdd/data/siege_deux_temps.json` |
+| pierres dans la gorge, murs tous intacts | 3 | 3 | `scripts/bdd/data/siege_deux_temps.json` |
+| étais déjà posés dans la gorge, au plus | 2 | 2 | `scripts/bdd/data/siege_deux_temps.json` |
 
 ## Signes en fer forgé
 
