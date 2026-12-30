@@ -8,9 +8,9 @@ uniform sampler2D fer : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D rouille : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D marteau : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform int couleurs = 0;
-uniform vec3 teinte : source_color = vec3(1.0, 0.97, 0.93);
+uniform vec3 teinte : source_color = vec3(1.0, 0.95, 0.86);
 uniform float clarte : hint_range(0.0, 4.0) = 1.0;
-uniform vec3 nu : source_color = vec3(0.60, 0.585, 0.56);         // le métal frotté
+uniform vec3 nu : source_color = vec3(0.56, 0.54, 0.50);         // le métal frotté
 uniform float usure : hint_range(0.0, 2.0) = 1.0;
 uniform float part_rouille : hint_range(0.0, 1.0) = 0.45;
 uniform float coups : hint_range(0.0, 2.0) = 1.0;                  // le relief du marteau

@@ -4,7 +4,7 @@
     garm    un maillon et le collier de Garm ; entrée : le modèle de Garm, pour la place du cou
 
 Rien n'est droit ni lisse : chaque barre est battue (sections et axes irréguliers), rivée, cerclée d'un collier à chaque
-croisement. Les couleurs de point servent à fer_forge.gdshader : rouge, les creux ; vert, les arêtes usées ; bleu, un ton par pièce.
+croisement. Les couleurs servent à fer_forge.gdshader : rouge, les creux ; vert, les arêtes usées ; bleu, un ton par pièce.
 Coordonnées du jeu (y en haut) partout ; Blender ne sert qu'à lisser et à écrire le fichier."""
 import sys, math, json, struct, random
 import bpy
@@ -14,14 +14,16 @@ from mathutils.bvhtree import BVHTree
 
 quoi, entree, sortie = sys.argv[-3:]
 R = random.Random(7)
+ARETE = .95
 bruit = lambda p, e: np.array([noise.noise(Vector(np.asarray(p) / e + d)) for d in (0., 31.7, 77.3)])
 
 
 class Tas:
     """Des morceaux de fer : points, faces, et un ton par morceau."""
-    def __init__(s): s.P, s.F, s.T, s.n = [], [], [], 0
-    def mettre(s, P, F, ton=None):
-        P = np.asarray(P, float); s.P.append(P); s.F += [tuple(i + s.n for i in f) for f in F]; s.T.append(np.full(len(P), R.random() if ton is None else ton)); s.n += len(P)
+    def __init__(s): s.P, s.F, s.T, s.U, s.n = [], [], [], [], 0
+    def mettre(s, P, F, ton=None, use=None):
+        """« use » : pour chaque face, ce que le frottement lui a pris, de 0 à 1."""
+        s.U += list(use) if use is not None else [.08] * len(F); P = np.asarray(P, float); s.P.append(P); s.F += [tuple(i + s.n for i in f) for f in F]; s.T.append(np.full(len(P), R.random() if ton is None else ton)); s.n += len(P)
     def points(s): return np.concatenate(s.P)
 
 
@@ -41,8 +43,9 @@ def le_long(tas, axe, cotes, coin=.02, battu=.006, ondule=.012, serre=lambda u: 
     for i in range(n if ferme else n - 1):
         k = (i + 1) % n
         for j in range(m): F.append((i * m + j, i * m + (j + 1) % m, k * m + (j + 1) % m, k * m + j))
-    if not ferme: F += [tuple(range(m))[::-1], tuple((n - 1) * m + j for j in range(m))]
-    tas.mettre(P, F, ton)
+    U = [ARETE * R.uniform(.55, 1.) if j % 2 else .06 for _ in range(n if ferme else n - 1) for j in range(m)]   # une face sur deux est l'arête cassée
+    if not ferme: F += [tuple(range(m))[::-1], tuple((n - 1) * m + j for j in range(m))]; U += [.3, .3]
+    tas.mettre(P, F, ton, U)
 
 
 def rivet(tas, c, n, r, h=.55, cotes=8, ton=None):
@@ -53,7 +56,7 @@ def rivet(tas, c, n, r, h=.55, cotes=8, ton=None):
     P.append(c + n * h * r)
     for k in range(2):
         for j in range(cotes): F.append((k * cotes + j, k * cotes + (j + 1) % cotes, (k + 1) * cotes + (j + 1) % cotes, (k + 1) * cotes + j))
-    F += [(2 * cotes + j, 2 * cotes + (j + 1) % cotes, 3 * cotes) for j in range(cotes)]; tas.mettre(P, F, ton)
+    F += [(2 * cotes + j, 2 * cotes + (j + 1) % cotes, 3 * cotes) for j in range(cotes)]; tas.mettre(P, F, ton, [.1] * cotes + [.35] * cotes + [.75] * cotes)
 
 
 def ligne(a, b, pas): n = max(2, int(np.linalg.norm(np.subtract(b, a)) / pas) + 1); return np.linspace(a, b, n)
@@ -100,9 +103,10 @@ def objet(nom, tas, mat, abri=()):
         for d in dirs:
             h = arbre.ray_cast(o, q @ d, .35)
             if h[0] is not None: pris += 1 - h[3] / .35
-        usure = max([0.] + [e.calc_face_angle_signed(0.) for e in v.link_edges if len(e.link_faces) == 2]); col.append((1 - min(1, pris / 20 * 1.7), min(1, usure / .8), 0))
-    b.to_mesh(me); b.free(); T = np.concatenate(tas.T); c = me.color_attributes.new('Color', 'BYTE_COLOR', 'POINT')
-    for i, (x, y, _) in enumerate(col): c.data[i].color = (x, y, float(T[i]), 1)
+        col.append(1 - min(1, pris / 20 * 1.7))
+    b.to_mesh(me); b.free(); T = np.concatenate(tas.T); assert len(me.polygons) == len(tas.U); c = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER')
+    for f in me.polygons:
+        for li, vi in zip(f.loop_indices, f.vertices): c.data[li].color = (col[vi], tas.U[f.index], float(T[vi]), 1)
     me.color_attributes.active_color = c; me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(38)); me.materials.append(mat); ob = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(ob)
     print('FORGE', nom, sum(len(p.vertices) - 2 for p in me.polygons), 'triangles', np.round(P.min(0), 2).tolist(), np.round(P.max(0), 2).tolist()); return ob
 
@@ -158,7 +162,7 @@ if quoi == 'garm':
             for x, y in pr: q = c + d * x + axe * y; Q.append(q + bruit(q / K + g, 1.0) * battu * K)
         for i in range(n):
             for z in range(m): F.append((i * m + z, i * m + (z + 1) % m, (i + 1) % n * m + (z + 1) % m, (i + 1) % n * m + z))
-        tas.mettre(Q, F, ton)
+        tas.mettre(Q, F, ton, [ARETE * R.uniform(.5, 1.) if z % 2 else .08 for _ in range(n) for z in range(m)])
     cuir = Tas(); bande(cuir, 2.35 * K, .30 * K, -.10 * K, .05, .10 * K, .5)
     bourrelet = cuir; bande(cuir, .26 * K, .34 * K, .0, .04, .11 * K, .3, 1.12 * K); bande(cuir, .26 * K, .34 * K, .0, .04, .11 * K, .7, -1.12 * K)
     f = Tas(); bande(f, 1.72 * K, .20 * K, .16 * K, .045, .05 * K, .45)
