@@ -5,10 +5,12 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_armes.gd -- planche.jpg baton arc+livre_magicien
 ## Une ligne par tenue (arme+main gauche) : de face, ses deux profils, de dos, en marchant,
 ## puis de près. « ancien:baton » : avec les anciens modèles. « nuit! », « sort! » devant : la nuit,
-## en plein sort. « livre_magicien@x,y,z,a,b,c » : essaie une place du livre dans la main
+## en plein sort ; « fort! » : la pierre du bâton à sa force « plus_vive » (heros.json).
+## « livre_magicien@x,y,z,a,b,c » : essaie une place du livre dans la main
 ## (mètres, degrés). N'écrit que l'image demandée.
 
 const CARTE := "res://scenes/essai.tscn"
+const PierreDuBaton := preload("res://scripts/pierre_du_baton.gd")
 const CASE := Vector2i(300, 400)
 ## [d'où (degrés autour de lui, 0 : de face), distance, hauteur visée]
 const VUES := [[0.0, 3.1, 1.0], [90.0, 3.1, 1.0], [-90.0, 3.1, 1.0], [180.0, 3.1, 1.0], [50.0, 3.1, 1.0], [65.0, 1.7, 0.95]]
@@ -81,7 +83,8 @@ func _faire_nuit(oui: bool) -> void:
 func _photographier(tenue: String, planche: Image, rang: int) -> void:
 	_faire_nuit(tenue.contains("nuit!"))
 	_sort = tenue.contains("sort!")
-	tenue = tenue.replace("nuit!", "").replace("sort!", "")
+	PierreDuBaton.force_voulue = "plus_vive" if tenue.contains("fort!") else ""
+	tenue = tenue.replace("nuit!", "").replace("sort!", "").replace("fort!", "")
 	Catalogue.forcer_systeme("armes_realistes", not tenue.begins_with("ancien:"))
 	var place := PackedStringArray()
 	var noms := tenue.trim_prefix("ancien:")
