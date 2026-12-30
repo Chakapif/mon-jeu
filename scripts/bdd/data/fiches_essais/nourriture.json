@@ -1,0 +1,20 @@
+{
+	"id": "nourriture",
+	"nom": "Manger pour remonter sa vie",
+	"f1": "heros/objets",
+	"description": "Pain, viande séchée, fromage, poisson fumé et ragoût : utilisés depuis le sac ou la barre d'objets, le héros s'assoit par terre et mange. Sa vie remonte de 5 % de son maximum chaque seconde, jusqu'au plein (20 secondes au plus). Hors combat seulement : bouger, attaquer, prendre un coup ou un ennemi qui approche l'arrête, la vie rendue reste et la portion est perdue. Une réglette fine, au-dessus de la barre d'objets, montre le temps.",
+	"ou": "Gaspard, au château, en vend ; quelques portions attendent à des endroits fixes : au réveil, à l'orée du bois, dans la cour du château, au village vide.",
+	"lieu": [66.0, 0.5, -3.0],
+	"comment": "Perdre de la vie, attendre 5 secondes loin des ennemis, puis utiliser un pain depuis la barre d'objets. Essayer aussi en plein combat, puis en bougeant pendant le repas : une phrase dit pourquoi.",
+	"trace": "\\[repas\\] (commence|fini|arrêté|refusé)",
+	"reglages": [
+		{"nom": "durée du repas (s)", "fichier": "nourriture.json", "cle": "duree_s"},
+		{"nom": "part de la vie rendue chaque seconde", "fichier": "nourriture.json", "cle": "part_par_s"},
+		{"nom": "un ennemi à moins que ça empêche de manger (m)", "fichier": "nourriture.json", "cle": "ennemi_m"}
+	],
+	"etat": "jouable",
+	"issue": 0,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « nourriture » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans scripts/bdd/data/systemes.json, et mettre les portions en vente dans scripts/bdd/data/marchand.json.",
+	"noeud": "",
+	"systeme": "nourriture"
+}
