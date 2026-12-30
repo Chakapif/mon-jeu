@@ -17,7 +17,7 @@
 		"couleur": "b8c4d066"
 	},
 	"nuit": {
-		"_": "Quête 2 (nuit.gd) : la carte n'a pas d'heure, on baisse le soleil, la lumière ambiante et la luminosité. « part » : ce qu'il en reste la nuit.",
+		"_": "Quête 2 (nuit.gd) : la carte n'a pas d'heure, on baisse le soleil, la lumière ambiante et la luminosité. « part » : ce qu'il en reste la nuit. Avant les torches : 0.12, 0.35, 0.7 (trop sombre, on ne voyait rien).",
 		"quand": {
 			"02_la_porte": [
 				"portes",
@@ -25,12 +25,72 @@
 			]
 		},
 		"part": {
-			"light_energy": 0.12,
-			"ambient_light_energy": 0.35,
-			"adjustment_brightness": 0.7
+			"light_energy": 0.2,
+			"ambient_light_energy": 0.5,
+			"adjustment_brightness": 0.82
 		},
 		"tombe_s": 8.0,
 		"leve_s": 12.0
+	},
+	"torches": {
+		"_": "Quête 2 (torches.gd) : allumées la nuit, dans la cour (x, z) et de part et d'autre de chaque porte, dedans et dehors (écart au bord du passage, recul devant et derrière). énergie, portée, couleur : leur lumière. allume_s : le temps de s'allumer ou de s'éteindre.",
+		"cour": [
+			[
+				72,
+				-20
+			],
+			[
+				86,
+				-20
+			],
+			[
+				100,
+				-20
+			],
+			[
+				112,
+				-20
+			],
+			[
+				72,
+				0
+			],
+			[
+				86,
+				0
+			],
+			[
+				100,
+				0
+			],
+			[
+				112,
+				0
+			],
+			[
+				76,
+				20
+			],
+			[
+				88,
+				20
+			],
+			[
+				100,
+				20
+			],
+			[
+				112,
+				20
+			]
+		],
+		"porte_ecart_m": 1.0,
+		"porte_recul_m": 2.0,
+		"hauteur_m": 2.3,
+		"energie": 3.0,
+		"portee_m": 11.0,
+		"couleur": "ffa04a",
+		"allume_s": 3.0
 	},
 	"vague": {
 		"_": "Quête 2 (porte.gd). « portes » : le héros à moins de « pres_m » du château, la cloche sonne, la nuit tombe et on appelle la vague de l'horloge du monde ; une porte refermée, ou « minute_s » sans rien, et elle arrive. Elle a toujours « ennemis » ennemis et vient pour la porte (intention « porte »). « vague » : refusée, on réessaie toutes les « reessai_s », et au bout de « secours_s » une vague simple part (vagues.gd). « mur » : Roland vient vers le héros à « roland_vitesse ».",

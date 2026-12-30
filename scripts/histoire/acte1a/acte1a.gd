@@ -6,7 +6,8 @@ extends Node3D
 ## Les fiches (data/essai/histoire/01 à 03) attendent des passages ; ce nœud les écrit
 ## au journal de partie quand ils arrivent pour de bon :
 ##   quête 1 : la pluie, sur la route (pluie.gd) ;
-##   quête 2 : la cloche, la nuit, la vague, l'aube, Roland qui vient (porte.gd, nuit.gd) ;
+##   quête 2 : la cloche, la nuit et ses torches, la vague, l'aube, Roland qui vient (porte.gd,
+##             nuit.gd, torches.gd) ;
 ##             le mur des noms, dans la cour (mur_des_noms.gd) ;
 ##   quête 3 : les tables, les portes griffées, l'enfant sous le plancher (village_vide.gd).
 ## Il lit l'histoire (/root/Histoire), il ne la change pas : il ne fait que noter
@@ -19,6 +20,7 @@ const VillageVide := preload("res://scripts/histoire/acte1a/village_vide.gd")
 const Pluie := preload("res://scripts/histoire/acte1a/pluie.gd")
 const Porte := preload("res://scripts/histoire/acte1a/porte.gd")
 const Nuit := preload("res://scripts/histoire/acte1a/nuit.gd")
+const Torches := preload("res://scripts/histoire/acte1a/torches.gd")
 const DONNEES := "res://scripts/bdd/data/essai/histoire/acte1a.json"
 
 var reglages: Dictionary
@@ -27,6 +29,7 @@ var village: VillageVide
 var pluie: Pluie
 var porte: Porte
 var nuit: Nuit
+var torches: Torches
 
 
 static func lire() -> Dictionary:
@@ -77,6 +80,11 @@ func _ready() -> void:
 	nuit.acte = self
 	nuit.reglages = reglages["nuit"]
 	add_child(nuit)
+	torches = Torches.new()
+	torches.name = "Torches"
+	torches.acte = self
+	torches.reglages = reglages["torches"]
+	add_child(torches)
 
 
 # --- Ce que lisent mur_des_noms.gd et village_vide.gd -------------------------------

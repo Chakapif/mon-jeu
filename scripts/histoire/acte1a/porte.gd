@@ -6,6 +6,10 @@ extends Node
 ##   portes   le héros à la forteresse : la cloche sonne, la nuit tombe (nuit.gd), la vague
 ##            de l'horloge du monde s'annonce. Une porte refermée, ou une minute sans rien,
 ##            et l'étape est faite (« la nuit est là ») ;
+##            Dès qu'elle s'annonce, ce qu'elle vise (la porte fermée la plus proche de son
+##            côté, sinon un mur ou les étals : vague_seule.gd) est écrit à l'objectif de
+##            « vague », son repère posé dessus, et Roland le dit. Si elle change de but
+##            (une autre porte fermée), les trois changent ensemble ;
 ##   vague    elle arrive tout de suite. L'horloge refuse, ou n'est pas là : une vague
 ##            simple (vagues.gd) part au bout de quelques secondes. Tenue, la série qu'on a
 ##            lancée s'arrête ;
@@ -15,6 +19,10 @@ extends Node
 
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const VagueSeule := preload("res://scripts/vague_seule.gd")
+const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
+const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
 const VEILLE_S := 0.5
 const ROLAND := "pnj_maitre_d_armes"
 
@@ -33,6 +41,8 @@ var _place_de_roland := Transform3D()
 var _roland_loin := false
 var _j_appelle := false  # pendant notre appel : la vague qui se compose est la nôtre
 var _cote_dit := false
+var _visee := ""         # ce que vise la vague, tel que l'objectif le dit
+var _fiche_vague := {}   # « journal », « ou », « repere » de l'étape « vague » avant nous
 
 
 func _ready() -> void:
@@ -68,6 +78,8 @@ func _process(delta: float) -> void:
 		cle = str(d.etape_en_cours().get("id", ""))
 	if cle != _etape:
 		_quitter(_etape)
+		if cle != "vague":
+			_rendre_la_fiche()  # hors de la nuit : la fiche redevient la sienne
 		_etape = cle
 		_cote_dit = false
 		_depuis = 0.0
@@ -75,6 +87,8 @@ func _process(delta: float) -> void:
 		_avancee = false
 		_reessai = 0.0
 		_refus = ""
+	if cle in ["portes", "vague"]:
+		_suivre_la_visee(d, cle)
 	match cle:
 		"portes":
 			_veiller_les_portes()
@@ -199,7 +213,93 @@ func _dire_le_cote() -> void:
 	if cote == "" or _cote_dit:
 		return
 	_cote_dit = true
-	acte.dire([{"qui": "roland", "texte": "Ils viennent par %s." % cote, "voix": ""}])
+	var texte := "Ils viennent par %s." % cote
+	if _visee != "":
+		texte += " Sur %s." % _visee
+	acte.dire([{"qui": "roland", "texte": texte, "voix": ""}])
+
+
+# --- Ce que vise la vague ---------------------------------------------------------------
+
+## Ce que vise la vague de l'horloge, maintenant : {"nom" (« la porte de gauche, au nord »),
+## "point", "piece"} ; {} sans elle.
+func visee() -> Dictionary:
+	var horloge := Horloge.de(self)
+	var seule := _vague_seule()
+	if horloge == null or horloge.en_cours() != "vagues" or seule == null:
+		return {}
+	# Le vrai choix de la vague : les étals si un passage est ouvert, sinon une porte, un mur.
+	var cible: Dictionary = seule._cible() if seule.has_method("_cible") else ChateauFrappe.cible(get_tree(), seule.origine())
+	if cible.is_empty():
+		return {}
+	var point: Vector3 = cible["point"]
+	var centre := Vector3(float(reglages["centre"][0]), 0.0, float(reglages["centre"][1]))
+	var ou: String = DIRECTIONS[posmod(roundi(Vector2(point.x - centre.x, point.z - centre.z).angle() / (PI / 4.0)), 8)]
+	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+	var nom := "les étals de la cour"
+	if chateau != null and cible["piece"] in chateau.portes.values():
+		nom = "%s, %s" % [cible["nom"], ou]
+	elif chateau != null and cible["piece"] in chateau.murs.values():
+		nom = "le mur, %s" % ou
+	return {"nom": nom, "point": point, "piece": cible["piece"], "touche": str(cible["nom"])}
+
+
+func _vague_seule() -> Node:
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	if vagues == null:
+		return null
+	for enfant: Node in vagues.get_children():
+		if enfant.get_script() == VagueSeule:
+			return enfant
+	return null
+
+
+# L'objectif de « vague », son repère et Roland disent ce que la vague vise vraiment.
+func _suivre_la_visee(d: Variant, cle: String) -> void:
+	var v := visee()
+	if v.is_empty() or str(v["nom"]) == _visee:
+		return
+	var etape := _etape_vague(d)
+	if etape.is_empty():
+		return
+	if _fiche_vague.is_empty():
+		for champ: String in ["journal", "ou", "repere"]:
+			_fiche_vague[champ] = etape.get(champ)
+	var avant := _visee
+	_visee = str(v["nom"])
+	var point: Vector3 = v["point"]
+	etape["journal"] = "Tiens %s jusqu'au matin." % _visee
+	etape["ou"] = _visee
+	etape["repere"] = [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
+	acte.noter("la porte : la vague vise %s (x %.0f z %.0f) : l'objectif et le repère y vont" % [_visee, point.x, point.z])
+	if cle == "vague":
+		d.change.emit()  # l'écran relit l'objectif
+		if avant != "" and _cote_dit:
+			acte.dire([{"qui": "roland", "texte": "Ils changent de but. %s." % (_visee.substr(0, 1).to_upper() + _visee.substr(1)), "voix": ""}])
+
+
+func _etape_vague(d: Variant) -> Dictionary:
+	for etape: Dictionary in d.quete_en_cours().get("etapes", []):
+		if str(etape.get("id", "")) == "vague":
+			return etape
+	return {}
+
+
+# La fiche redevient ce qu'elle était : une autre nuit, une autre vague.
+func _rendre_la_fiche() -> void:
+	_visee = ""
+	if _fiche_vague.is_empty():
+		return
+	var d = acte.deroulement()
+	var fiche: Dictionary = Recit.quete(str(reglages["quete"]), d.dossier) if d != null else Recit.quete(str(reglages["quete"]))
+	for etape: Dictionary in fiche.get("etapes", []):
+		if str(etape.get("id", "")) == "vague":
+			for champ: String in _fiche_vague:
+				if _fiche_vague[champ] == null:
+					etape.erase(champ)
+				else:
+					etape[champ] = _fiche_vague[champ]
+	_fiche_vague = {}
 
 
 func _refuser(raison: String) -> void:
