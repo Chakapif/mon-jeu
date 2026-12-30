@@ -93,6 +93,11 @@ func _tomber_et_remonter(x: float, cote: float, rive: float) -> void:
 		return
 	_lieu.pont.casser(_lieu.to_global(Vector3(x, 2.2, 0.0)), 0.0)
 	await _jusqu_a(func() -> bool: return false, 0.3)
+	# Un ennemi de la carte qui passe au bord de l'eau frapperait pendant qu'on mesure la chute.
+	for ennemi: Node3D in get_nodes_in_group("ennemis"):
+		if ennemi != _lieu.chevalier and ennemi.global_position.distance_to(_lieu.global_position) < 60.0:
+			ennemi.queue_free()
+	await process_frame
 	var pv := personnage.obtenir_pv()
 	var dites: Array[String] = []
 	var ecouter := func(ligne: String) -> void: dites.append(ligne.strip_edges())
