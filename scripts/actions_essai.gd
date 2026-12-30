@@ -15,6 +15,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
+const Benkei := preload("res://scripts/mondes/benkei/benkei.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -80,6 +81,8 @@ static func declarer(arbre: SceneTree) -> void:
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0)})
 	_ajouter(arbre, "monde", "emmène le héros dans un autre monde ; sans nom, l'en ramène", _monde, {
 		"nom": texte.call("identifiant dans mondes.json, par exemple gnipa ; vide : retour", "")})
+	_ajouter(arbre, "benkei", "combat d'essai contre Benkei, sur le pont des mille sabres ; rien n'est perdu ni gagné", _benkei, {
+		"moment": texte.call("un moment seul : " + ", ".join(Benkei.MOMENTS) + " ; vide : tout le combat", "")})
 	_ajouter(arbre, "ennemis_appeler", "fait apparaître des ennemis devant le héros ; ils ne reviennent pas",
 		_ennemis_appeler, {"pnj": texte.call("identifiant dans pnjs.json, par exemple squelette_guerrier"),
 		"nombre": entier.call("combien", 1, 10, 1)})
@@ -554,6 +557,21 @@ static func _poser_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("On ne pose rien sur cette carte")
 	var fait: Dictionary = maquette.retirer(recus["quoi"], maquette.vise()["corps"], "une commande")
 	return Commandes.reponse(fait["ok"], fait["texte"], {"posees": maquette.posees})
+
+
+# Déjà sur le pont : le combat, ou ce moment, recommence.
+static func _benkei(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var voulu: String = recus["moment"]
+	if voulu != "" and not voulu in Benkei.MOMENTS:
+		return _inconnu("Moment", voulu, Benkei.MOMENTS.duplicate())
+	var passage := PassageMonde.de(_corps(arbre))
+	if passage.nom == Benkei.MONDE and not passage._en_route:
+		passage.monde.combat.commencer(voulu)
+		return _oui("Le combat commence" if voulu == "" else "Benkei : " + voulu)
+	var reponse := _monde(arbre, {"nom": Benkei.MONDE})
+	if reponse["ok"]:
+		Benkei.a_l_arrivee = "tout" if voulu == "" else voulu
+	return reponse
 
 
 # --- Les ennemis -------------------------------------------------------------------

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/pont_des_sabres.gd" id="1_pont"]
+
+[node name="PontDesSabres" type="Node3D"]
+script = ExtResource("1_pont")
+
+[node name="Arrivee" type="Marker3D" parent="."]
+
+[node name="Retour" type="Marker3D" parent="."]
+
+[node name="Boss" type="Marker3D" parent="."]
+
+[node name="Lune" type="DirectionalLight3D" parent="."]
+light_color = Color(0.66, 0.8, 1, 1)
+light_energy = 2.0
+light_angular_distance = 0.6
+shadow_enabled = true
+shadow_blur = 1.4
+directional_shadow_mode = 1
+directional_shadow_max_distance = 80.0
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Pont" type="Node3D" parent="."]
+
+[node name="Anneau" type="Marker3D" parent="Pont"]
