@@ -722,6 +722,19 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var ultime_a := INF
 	var sans_ultime := 0.0  # vie retirée par ses coups ordinaires
 	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: b["pris"][a] = b["pris"].get(a, 0) + 1)
+	# Où part le temps : à portée d'arme, à moins de « pres_m », plus loin ; ce que font ses coups.
+	var combat: Node = _heros.get_node("CombatJoueur")
+	var portee := {"arme": 0.0, "pres": 0.0, "loin": 0.0}
+	var auto := [0, 0]   # coups, dégâts
+	var sorts := {}
+	var pres: float = float(_duel.reglages["duel_en_vol"]["pres_m"])
+	var sur_auto := func(_c: Node, degats: int) -> void:
+		auto[0] += 1
+		auto[1] += degats
+	var sur_sort := func(capacite: Dictionary) -> void:
+		sorts[capacite.get("id", "")] = sorts.get(capacite.get("id", ""), 0) + 1
+	combat.get_node("CoupAutomatique").frappe.connect(sur_auto)
+	combat.capacite_lancee.connect(sur_sort)
 	var vols := 0
 	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0:
 		if not vol.actif():
@@ -743,6 +756,10 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 			active = ""
 			continue
 		b["s"] += PAS
+		if volant.cible != null:
+			var loin: float = _heros.global_position.distance_to(volant.cible.global_position)
+			portee["arme" if combat._a_portee(volant.cible, Catalogue.obtenir_capacite("coup_puissant")["portee"]) \
+				else "pres" if loin < pres else "loin"] += PAS
 		if b["s"] >= ultime_a and volant.cible != null and volant.cible.est_vivant():
 			ultime_a = INF
 			var fois: float = volant.cible.get("fois") if volant.cible.get("fois") != null else 1.0
@@ -764,6 +781,11 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 				derniere = fait
 		active = fait
 	Pilote.tout_relacher()
+	combat.get_node("CoupAutomatique").frappe.disconnect(sur_auto)
+	combat.capacite_lancee.disconnect(sur_sort)
+	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d coups automatiques (%d), sorts %s" % [
+		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
+		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])
 	b["gagne"] = volant.cible == null or not volant.cible.est_vivant()
 	b["vols"] = vols
 	b["par_minute"] = b["attaques"].values().reduce(func(x: int, y: int) -> int: return x + y, 0) * 60.0 / maxf(b["s"], 1.0)
