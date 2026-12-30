@@ -221,7 +221,8 @@ func capacite(id: String) -> Dictionary:
 func attaque_automatique() -> int:
 	if attaque_fixee > 0:
 		return attaque_fixee
-	return personnage.degats_portes(base_automatique(), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
+	var part := 1.0 if tire() else Catalogue.part_de_l_arme(personnage.equipement.obtenir("arme"))
+	return personnage.degats_portes(roundi(base_automatique() * part), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
 
 
 ## Sa base, avant le niveau et l'arme. [param avec_talents] : Œil d'aigle ou Bras sûr compris.
@@ -240,7 +241,7 @@ func tire() -> bool:
 ## [param bonus] : les dégâts de l'arme. Attaque fixée : la même part de cette attaque-là.
 func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
 	if attaque_fixee > 0:
-		return roundi(float(base) * attaque_fixee / base_automatique())
+		return roundi(float(base) * attaque_fixee / (base_automatique() * float(capacite.get("part_arme", 1.0))))
 	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
 
 
