@@ -56,6 +56,7 @@ func texte() -> String:
 func ecrire() -> bool:
 	var fichier := FileAccess.open(Partie.chemin(TEXTE), FileAccess.WRITE)
 	if fichier == null:
+		push_warning("decouverte_avis.gd : avis pas écrit, %s (%s)" % [Partie.chemin(TEXTE), error_string(FileAccess.get_open_error())])
 		return false
 	fichier.store_string(texte().replace("\n", "\r\n"))  # lisible aussi dans l'ancien Bloc-notes
 	return true

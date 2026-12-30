@@ -454,6 +454,7 @@ func _installer(fiche: Dictionary, maison: Node3D, centre: Vector3) -> void:
 
 func _meubler(maison: Node3D, centre: Vector3, meuble: Array, angle: float) -> void:
 	if not ResourceLoader.exists(meuble[0]):
+		push_warning("maquette.gd : meuble absent, %s" % meuble[0])
 		return
 	var objet := (load(meuble[0]) as PackedScene).instantiate() as Node3D
 	var tour := Basis(Vector3.UP, deg_to_rad(angle))
@@ -686,6 +687,7 @@ func _ecrire() -> bool:
 	var texte := JSON.stringify({"version": VERSION, "depart_vu": _depart_vu, "posees": posees}, "\t")
 	var fichier := FileAccess.open(chemin + ".tmp", FileAccess.WRITE)
 	if fichier == null:
+		push_warning("maquette.gd : maisons posées pas écrites, %s (%s)" % [chemin, error_string(FileAccess.get_open_error())])
 		return false
 	fichier.store_string(texte)
 	fichier.close()
