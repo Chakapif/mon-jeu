@@ -136,7 +136,7 @@ func _la_porte() -> void:
 	var arrivee := -1.0
 	var coup := -1.0
 	var t := 0.0
-	while t < 75.0 and coup < 0.0:
+	while t < 120.0 and coup < 0.0:
 		await physics_frame
 		t += 1.0 / 60.0
 		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne", deja):

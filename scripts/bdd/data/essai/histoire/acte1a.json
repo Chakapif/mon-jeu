@@ -43,7 +43,7 @@
 		"pres_m": 70.0,
 		"reessai_s": 15.0,
 		"secours_s": 8.0,
-		"minute_s": 12.0,
+		"minute_s": 60.0,
 		"roland_vitesse": 2.4,
 		"ennemis": 11
 	},
