@@ -654,6 +654,8 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 			fait += "parlé à %s" % qui
 		"battre":
 			var cibles: Array = etape["cible"] if etape.get("cible") is Array else ([etape["cible"]] if etape.has("cible") else [])
+			if _ce_que_le_pilote_ne_sait_pas(etape) != "":
+				return "pas essayé"
 			if cibles.is_empty():
 				fait = "rien à frapper d'écrit (trace %s)" % etape.get("trace", "")
 			else:
