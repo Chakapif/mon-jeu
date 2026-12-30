@@ -4,7 +4,8 @@
 	"description": "Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu de tomber à quelques images par seconde. Quand tout va bien, rien ne change.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Rien à faire : cela ne se sent que dans un gros combat ou quand l'ordinateur est très occupé.",
+	"commande": "/ennemis_appeler squelette_mage_feu 10",
+	"comment": "« Y aller » appelle dix mages ; recommencer trois ou quatre fois. Si l'ordinateur ne suit plus, le jeu passe au ralenti. S'il suit, rien ne change.",
 	"trace": "\\[fluidite\\] physique limitée",
 	"reglages": [
 		{

@@ -1638,7 +1638,7 @@ Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. 
 Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu de tomber à quelques images par seconde. Quand tout va bien, rien ne change.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Rien à faire : cela ne se sent que dans un gros combat ou quand l'ordinateur est très occupé.
+- **Comment l'essayer** : « Y aller » appelle dix mages ; recommencer trois ou quatre fois. Si l'ordinateur ne suit plus, le jeu passe au ralenti. S'il suit, rien ne change.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "limite_rattrapage" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
