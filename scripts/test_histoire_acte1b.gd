@@ -10,10 +10,22 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
+
+
+## Les erreurs du moteur et des scripts, pendant le test.
+class Oreille extends Logger:
+	var erreurs: PackedStringArray = []
+
+	func _log_error(fonction: String, fichier: String, ligne: int, _code: String, raison: String,
+			_editeur: bool, genre: int, _piles: Array[ScriptBacktrace]) -> void:
+		if genre != ERROR_TYPE_WARNING:
+			erreurs.append("%s (%s:%d %s)" % [raison, fichier, ligne, fonction])
 
 var _joueur: CharacterBody3D
 var _lignes: Array[String] = []
 var _echecs := 0
+var _oreille := Oreille.new()
 var _histoire: Node
 var _acte: Node
 
@@ -30,6 +42,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
+	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
 	_tester_les_fiches()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
@@ -142,6 +155,9 @@ func _tester_le_phare() -> void:
 		_verifier(ResourceLoader.exists(str(fiche["modele"])), "épave : son modèle existe (%s)" % str(fiche["modele"]).get_file())
 	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
 	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
+	var rivage := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get_meta("origine", "") == "la côte aux épaves" and e.est_vivant())
+	_verifier(not rivage.is_empty() and await _quitter_le_sol(rivage[0]), "un mort du rivage quitte le sol et revient, sans erreur")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
 	await _images(5)
 	_verifier(phare.porte.clic_droit(), "on se met à abattre le mur")
@@ -159,6 +175,8 @@ func _tester_le_phare() -> void:
 	_verifier(await _attendre(func() -> bool: return phare.gardien != null and _a_dit("[histoire] phare : le gardien se retourne"), 3.0),
 		"le gardien se retourne, il est remonté")
 	if phare.gardien != null:
+		_verifier(await _quitter_le_sol(phare.gardien), "le gardien (sans carte des chemins) quitte le sol et revient, sans erreur")
+	if phare.gardien != null:
 		phare.gardien.subir_degats(999999)
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(4)) == "finie", 6.0), "quête 4 finie")
 	for ligne in ["[histoire] passage : phare", "[histoire] passage : porte murée ouverte", "[histoire] geste : la porte murée, fait",
@@ -167,6 +185,23 @@ func _tester_le_phare() -> void:
 		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
 	var memoire = root.get_node("Joueur").histoire
 	_verifier(memoire.sait("fait:phare_allume") and memoire.est_mort("gardien_phare"), "la mémoire : phare allumé, gardien mort")
+
+
+# Repoussé et projeté en l'air, il retombe et reprend pied ; rien ne se plaint au journal.
+func _quitter_le_sol(mort: CharacterBody3D) -> bool:
+	var avant := _oreille.erreurs.size()
+	mort.global_position += Vector3.UP * 1.5
+	mort.reset_physics_interpolation()
+	await physics_frame
+	var controles := Controles.de(mort)
+	if controles != null:
+		controles.repousser(Vector3.RIGHT, 0.5)  # le petit recul : il note où il avait pied
+		controles.projeter(Vector3.LEFT, 2.0, 0.6)
+	var retombe: bool = await _attendre(func() -> bool: return mort.is_on_floor(), 4.0)
+	await _images(30)
+	for erreur in _oreille.erreurs.slice(avant):
+		print("    erreur : ", erreur)
+	return retombe and _oreille.erreurs.size() == avant
 
 
 # Le vrai corps du héros, poussé le long de la rampe comme le ferait le joueur : il doit
