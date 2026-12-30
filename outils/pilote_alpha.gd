@@ -1657,14 +1657,32 @@ func _quitter_et_revenir(ligne: Dictionary) -> void:
 	await _ouvrir_la_carte()
 	var apres := _photo()
 	var ecarts: PackedStringArray = []
+	var remonte: PackedStringArray = []
 	for cle: String in avant:
-		if avant[cle] != apres[cle]:
-			ecarts.append(cle)
-	_noter("rechargée : %s" % ("identique" if ecarts.is_empty() else "différente : " + ", ".join(ecarts)))
+		if avant[cle] is Dictionary and apres[cle] is Dictionary:
+			for sous: String in avant[cle]:
+				var a = avant[cle][sous]
+				var b = apres[cle].get(sous)
+				if a == b:
+					continue
+				# Ce qui se régénère (mana, vie, endurance) peut remonter entre la photo et la carte rouverte.
+				if sous in ["mana", "pv", "vie", "endurance"] and (a is float or a is int) and (b is float or b is int) and float(b) >= float(a):
+					remonte.append("%s %s → %s" % [sous, a, b])
+				else:
+					ecarts.append("%s.%s : %s → %s" % [cle, sous, str(a).left(80), str(b).left(80)])
+			for sous: String in apres[cle]:
+				if not avant[cle].has(sous):
+					ecarts.append("%s.%s : (rien) → %s" % [cle, sous, str(apres[cle][sous]).left(80)])
+		elif avant[cle] != apres[cle]:
+			ecarts.append("%s : %s → %s" % [cle, str(avant[cle]).left(80), str(apres[cle]).left(80)])
+	if not remonte.is_empty():
+		ligne["notes"].append("rechargée : remonté en se reposant : " + ", ".join(remonte))
+	_noter("rechargée : %s%s" % ["identique" if ecarts.is_empty() else "différente : " + " ; ".join(ecarts),
+		(" (remonté : %s)" % ", ".join(remonte)) if not remonte.is_empty() else ""])
 	if ecarts.is_empty():
 		ligne["notes"].append("sauvée, quittée, rechargée : identique")
 	else:
-		ligne["bloque"] = (ligne["bloque"] + " ; " if ligne["bloque"] != "" else "") + "rechargée différente : " + ", ".join(ecarts)
+		ligne["bloque"] = (ligne["bloque"] + " ; " if ligne["bloque"] != "" else "") + "rechargée différente : " + " ; ".join(ecarts)
 		print("    avant : %s\n    après : %s" % [str(avant).left(400), str(apres).left(400)])
 
 
