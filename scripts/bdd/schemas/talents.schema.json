@@ -42,6 +42,10 @@
      "nom": {
       "type": "string"
      },
+     "arme": {
+      "type": "string",
+      "enum": ["contact", "distance", "baton"]
+     },
      "au_niveau": {
       "type": "integer",
       "minimum": 1

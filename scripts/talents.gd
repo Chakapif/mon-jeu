@@ -31,6 +31,7 @@ signal change
 ## L'arbre enregistré vient de remettre tout seul ce nombre de points.
 signal points_remis(nombre: int)
 
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const SYSTEME := "arbre_talents"
 const SYSTEME_MAITRE := "maitre_d_armes"
 const EN_COMBAT := "Pas en plein combat : on change ses talents au calme"
@@ -58,6 +59,7 @@ var _barres := {}     # arbre (_cle_de_barre) -> barre de sorts
 var _places := {}     # sort rendu -> la case où il était, pour l'y remettre
 var _anciens := {}    # les arbres d'une autre version, gardés tels quels
 var _effets := {}     # nom -> Vector2(multiplie, ajoute)
+var _avec_l_arme := {}  # nom -> [colonne de l'arme, Vector2] : seulement avec elle en main
 var _permis: Array = []  # les « permet » des talents pris
 var _remplace := {}   # « capacité.champ » -> la valeur que donne un talent pris
 var _charge := false  # chargement en cours : tout s'accorde à la fin
@@ -409,6 +411,9 @@ func _remettre_a_sa_place(id_sort: String) -> void:
 ## [param base] modifiée par les talents pris qui agissent sur [param nom].
 func valeur(nom: String, base: float) -> float:
 	var effet: Vector2 = _effets.get(nom, Vector2(1.0, 0.0))
+	var de_l_arme: Array = _avec_l_arme.get(nom, [])
+	if not de_l_arme.is_empty() and ForceDesSorts.colonne_de(_personnage.equipement.obtenir("arme")) == de_l_arme[0]:
+		effet = Vector2(effet.x * de_l_arme[1].x, effet.y + de_l_arme[1].y)
 	return base * effet.x + effet.y + float(du_moment.get(nom, 0.0))
 
 
@@ -421,7 +426,7 @@ func permet(quoi: String) -> bool:
 ## [param nom] : celui sous lequel les talents la désignent. Le tir automatique n'est pas
 ## un sort : ce qui vaut pour tous les sorts ne le touche pas.
 func capacite(fiche: Dictionary, nom := "") -> Dictionary:
-	if fiche.is_empty() or _effets.is_empty() and du_moment.is_empty() and _remplace.is_empty():
+	if fiche.is_empty() or _effets.is_empty() and _avec_l_arme.is_empty() and du_moment.is_empty() and _remplace.is_empty():
 		return fiche
 	var est_un_sort := nom == ""
 	if est_un_sort:
@@ -537,6 +542,9 @@ func _sur_niveau_change(_niveau: int) -> void:
 func _compter(effet: Dictionary, part := 1.0) -> void:
 	var fois := 1.0 + (float(effet.get("multiplie", 1.0)) - 1.0) * part
 	for nom: String in effet["agit_sur"]:
+		if effet.has("arme"):
+			_avec_l_arme[nom] = [effet["arme"], Vector2(fois, float(effet.get("ajoute", 0.0)) * part)]
+			continue
 		var deja: Vector2 = _effets.get(nom, Vector2(1.0, 0.0))
 		_effets[nom] = Vector2(deja.x * fois, deja.y + float(effet.get("ajoute", 0.0)) * part)
 
@@ -545,6 +553,7 @@ func _compter(effet: Dictionary, part := 1.0) -> void:
 # [param barre] : celle que le joueur avait rangée pour cet arbre.
 func _accorder(barre: Array = []) -> void:
 	_effets = {}
+	_avec_l_arme = {}
 	_permis = []
 	_remplace = {}
 	if not actif():

@@ -71,6 +71,7 @@ func _les_talents() -> void:
 		var id: String = ULTIMES[BRANCHES[branche]]
 		_verifier(_donnees.personnage.sorts.connait(id), "%s : %s se lance" % [branche, Catalogue.obtenir_capacite(id)["nom"]])
 		if ACQUIS.has(id):
+			talents.reprendre("astre")  # il n'en laisse qu'un, énorme
 			var lu: float = _donnees.capacite(id)[ACQUIS[id][0]]
 			_verifier(is_equal_approx(lu, ACQUIS[id][1]), "%s : %s vaut %.0f" % [id, ACQUIS[id][0], lu])
 	_donnees.reinitialiser()

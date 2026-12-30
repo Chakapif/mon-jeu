@@ -158,6 +158,7 @@ func _les_acquis() -> void:
 		_donnees.inventaire.ajouter(cas[0])
 		_donnees.equiper("arme", cas[0])
 		_verifier(is_equal_approx(_donnees.base_automatique(), _donnees.base_automatique(false) * cas[1]), "%s : l'attaque, × %.2f au niveau 60" % cas)
+		_verifier(is_equal_approx(talents.valeur("boule_de_feu.degats", 100.0), 140.0 if cas[0] == "baton" else 100.0), "le bonus de la boule de feu : avec le bâton seulement")
 	_donnees.equiper("arme", "arc")
 	var simple: Dictionary = _donnees.capacite("coup_puissant")
 	talents.mettre("prodigue")
