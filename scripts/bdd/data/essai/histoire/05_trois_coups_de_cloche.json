@@ -1,51 +1,139 @@
 {
-	"_etat": "passage : le navire est en chantier",
+	"_etat": "jouable (histoire-acte1b) : sur le navire fantôme (chantier-navire-fantome-2) ; sans lui, une épave échouée le remplace (scripts/histoire_acte1b/cale.gd). Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
 	"titre": "Trois coups de cloche",
 	"acte": 1,
 	"lieu": "le navire fantôme",
 	"niveau": 9,
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La brume vient de la mer. Elle ne s'arrête pas à la grève.",
+			"voix": ""
+		}
+	],
 	"etapes": [
 		{
-			"id": "navire",
+			"id": "cloche",
 			"type": "aller",
-			"trace": "\\[histoire\\] passage : navire",
-			"journal": "La cloche a sonné trois fois. Le navire vient.",
-			"exemple": "[histoire] passage : navire"
+			"trace": "\\[navire\\] le héros est à bord|\\[histoire\\] passage : navire",
+			"exemple": "[navire] le héros est à bord, à 40 s du passage",
+			"journal": "Le feu l'a appelé. Le navire longe la côte. Monte à bord.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le pont est mouillé. Personne ne tient la barre.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "cale",
 			"type": "attendre",
-			"trace": "\\[histoire\\] passage : cale ouverte",
-			"journal": "Arrache la trappe de la cale.",
-			"exemple": "[histoire] passage : cale ouverte"
+			"trace": "\\[navire\\] la trappe est ouverte|\\[histoire\\] passage : cale ouverte",
+			"exemple": "[navire] la trappe est ouverte, ils sont 3",
+			"journal": "On frappe sous le pont. Arrache la trappe.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des mains. Des visages. Ils ne disent rien, ils sortent.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "soeur",
-			"type": "battre",
-			"trace": "\\[histoire\\] passage : sœur abattue",
-			"journal": "Au fond de la cale, la sœur d'Isaure se relève.",
-			"memoire": {
-				"mort:soeur_isaure": true
-			},
-			"exemple": "[histoire] passage : sœur abattue"
+			"type": "choisir",
+			"choix": "soeur",
+			"journal": "Au fond de la cale, quelqu'un se relève.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "La dernière ne sort pas comme les autres. Elle porte le même anneau qu'Isaure.",
+					"voix": ""
+				}
+			],
+			"options": [
+				{
+					"id": "abattue",
+					"trace": "\\[histoire\\] passage : sœur abattue",
+					"exemple": "[histoire] passage : sœur abattue",
+					"memoire": {
+						"mort:soeur_isaure": true,
+						"porte:anneau": true
+					}
+				},
+				{
+					"id": "emportee",
+					"trace": "\\[navire\\] reparti au large|\\[histoire\\] passage : sœur emportée",
+					"exemple": "[navire] reparti au large, sans le héros, 0 captifs emportés",
+					"memoire": {
+						"perdu:anneau": true
+					}
+				}
+			]
 		},
 		{
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Rapporte l'anneau à Isaure.",
+			"journal": "Retourne voir Isaure.",
 			"phrases": [
+				{
+					"qui": "",
+					"texte": "Tu poses l'anneau sur l'enclume.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue"
+					}
+				},
 				{
 					"qui": "isaure",
 					"texte": "…",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue"
+					}
 				},
 				{
 					"qui": "isaure",
 					"texte": "Prends celle-ci. C'est ma meilleure.",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue"
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Tu n'as rien rapporté. Elle le voit à tes mains.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "Ils l'ont emmenée où ?",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "Prends celle-ci. Ramène-la.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
 				}
 			]
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "",
+			"texte": "Isaure retourne à la forge. Elle ne pleure pas.",
+			"voix": ""
 		}
 	],
 	"memoire": {},
@@ -54,5 +142,23 @@
 		"rarete": "rare"
 	},
 	"passe": "La sœur d'Isaure était dans la cale. Il était trop tard. Isaure ne pleure pas.",
-	"a_tester": {}
+	"a_tester": {
+		"commande": "/lieu phare"
+	},
+	"repliques": {
+		"isaure": [
+			{
+				"qui": "isaure",
+				"texte": "La cloche. Tu l'as entendue toi aussi.",
+				"voix": ""
+			}
+		],
+		"maelle": [
+			{
+				"qui": "maelle",
+				"texte": "Ils prennent ceux qui sont seuls. Toujours.",
+				"voix": ""
+			}
+		]
+	}
 }

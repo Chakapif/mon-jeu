@@ -1,0 +1,44 @@
+{
+	"_lisez_moi": "Les lieux des quêtes 4 à 6 de l'histoire (scripts/histoire_acte1b/), carte d'essai seulement. Mètres, secondes. Choix provisoires : tout se change. Le phare est toujours là ; l'épave, le prêtre et le registre ne viennent que pendant leur quête.",
+	"phare": {
+		"_place": "x, z : là où on le cherche ; s'il tombe dans l'eau, il recule vers les terres (+x) de pas_m, au plus loin_m. eau_y : la surface de la mer.",
+		"x": -121.0, "z": -168.0, "pas_m": 2.0, "loin_m": 40.0, "eau_y": -0.6,
+		"tour": {"rayon_m": 3.2, "epaisseur_m": 0.6, "hauteur_m": 15.0, "pans": 14, "pierre": [0.16, 0.16, 0.18]},
+		"porte": {"largeur_m": 1.6, "hauteur_m": 2.4, "pierres": 9, "tenir_s": 1.4, "portee_m": 2.8},
+		"_rampe": "Dehors, autour de la tour : l'escalier du dedans est cassé. tours : combien de fois elle fait le tour ; marches : combien de dalles.",
+		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "depart_deg": 90.0},
+		"sommet": {"rayon_m": 5.2, "foyer_tenir_s": 4.0, "portee_m": 2.6},
+		"_ecrit": "La phrase, sur le mur du dedans, autant de fois.",
+		"ecrit": {"texte": "Ne pas allumer.", "fois": 46, "de_y": 0.4, "a_y": 2.9},
+		"feu": {"couleur": [1.0, 0.62, 0.3], "energie": 6.0, "portee_m": 45.0, "faisceau_m": 140.0, "tour_s": 14.0, "son": "boule_de_feu_impact"},
+		"_gardien": "Il attend debout, le front contre le mur. Le feu allumé, il se retourne.",
+		"gardien": {"pnj": "squelette_hache", "nom": "Le gardien du phare"},
+		"_epaves": "modele : CC0, assets/quaternius/epaves/License.txt. x, z : autour du phare. long_m : sa longueur une fois posée. penche_deg : sur le flanc. enfonce_m : dans le sable.",
+		"epaves": [
+			{"modele": "res://assets/quaternius/epaves/grand_navire.glb", "x": -14.0, "z": 10.0, "cap_deg": 30.0, "long_m": 16.0, "penche_deg": 28.0, "enfonce_m": 1.4},
+			{"modele": "res://assets/quaternius/epaves/barque.glb", "x": -8.0, "z": -14.0, "cap_deg": 160.0, "long_m": 9.0, "penche_deg": -35.0, "enfonce_m": 0.8},
+			{"modele": "res://assets/quaternius/epaves/voilier.glb", "x": -22.0, "z": 26.0, "cap_deg": 75.0, "long_m": 18.0, "penche_deg": 18.0, "enfonce_m": 2.2},
+			{"modele": "res://assets/quaternius/epaves/barque.glb", "x": -4.0, "z": 30.0, "cap_deg": 250.0, "long_m": 8.0, "penche_deg": 40.0, "enfonce_m": 0.9},
+			{"modele": "res://assets/quaternius/epaves/grand_navire.glb", "x": -18.0, "z": -30.0, "cap_deg": 200.0, "long_m": 14.0, "penche_deg": -22.0, "enfonce_m": 1.8}
+		],
+		"bois": [0.09, 0.08, 0.07]
+	},
+	"_navire": "Quête 5. Le feu allumé appelle le navire (horloge du monde, « navire »). S'il repart sans qu'on ait ouvert la cale, il revient rappel_s plus tard. Sans le système du navire, une épave échouée sur la grève le remplace (place : près du phare).",
+	"navire": {"rappel_s": 90.0, "appel_apres_s": 6.0},
+	"echouee": {"x": -10.0, "z": 44.0, "cap_deg": 100.0, "long_m": 17.0, "penche_deg": 12.0, "enfonce_m": 0.9, "modele": "res://assets/quaternius/epaves/grand_navire.glb", "trappe_tenir_s": 1.6, "portee_m": 3.0},
+	"_soeur": "Elle sort de la cale quand la trappe s'ouvre. place : dans le repère du navire. Sur l'épave, à côté de la trappe.",
+	"soeur": {"pnj": "squelette_bretteur", "nom": "La sœur d'Isaure", "place": [0.0, 0.0, -10.5], "apres_s": 3.0},
+	"_eglise": "Quête 6. x, z : devant la porte de l'église (l'église elle-même : chantier-eglise-noire). Le prêtre dit sa messe à ses fidèles ; ils se lèvent quand le héros est à vient_m.",
+	"eglise": {"x": 50.0, "z": -150.0, "vient_m": 22.0,
+		"pretre": {"pnj": "necromancien", "nom": "Le prêtre"},
+		"fideles": [
+			{"pnj": "squelette_guerrier", "x": -2.0, "z": 3.0},
+			{"pnj": "squelette_guerrier", "x": 2.0, "z": 3.0},
+			{"pnj": "squelette_hache", "x": -2.0, "z": 5.5},
+			{"pnj": "squelette_guerrier", "x": 2.0, "z": 5.5}
+		],
+		"_soeur": "Si le navire l'a emportée, elle est au premier rang.",
+		"soeur": {"pnj": "squelette_bretteur", "nom": "La sœur d'Isaure", "x": 0.0, "z": 2.0},
+		"registre": {"tenir_s": 3.0, "portee_m": 2.4}
+	}
+}
