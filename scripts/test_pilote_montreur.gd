@@ -106,7 +106,7 @@ func _une_ligne(sujet: Dictionary) -> bool:
 	var etals: Array = _expo.etals if venu else []
 	var corps := etals.filter(func(e: Node3D) -> bool: return e.rempli() and not e.find_children("*", "MeshInstance3D", true, false).is_empty())
 	var au_sol := corps.all(func(e: Node3D) -> bool: return _bas(e) > -0.4 and _bas(e) < 0.6 or e.candidat.get("jeu", "") == "vorndrak")
-	var tailles := corps.map(func(e: Node3D) -> String: return "%.1f" % e.taille)
+	var tailles := corps.map(func(e: Node3D) -> String: return "%.1f (bas %.2f)" % [e.taille, _bas(e)])
 	var joues := 0
 	var figes := []
 	for etal: Node3D in corps:
@@ -123,9 +123,14 @@ func _une_ligne(sujet: Dictionary) -> bool:
 	return ok
 
 
-# Le plus bas de ses mailles, depuis le sol de l'arène.
+# Le plus bas de lui, depuis le sol de l'arène : ses os s'il en a (la boîte d'une maille
+# animée est celle de sa pose de repos), sinon ses mailles.
 func _bas(etal: Node3D) -> float:
 	var bas := INF
+	for point: Vector3 in _os(etal):
+		bas = minf(bas, etal.to_local(point).y)
+	if bas < INF:
+		return bas
 	for maille: MeshInstance3D in etal.find_children("*", "MeshInstance3D", true, false):
 		if maille.is_visible_in_tree():
 			for i in 8:
