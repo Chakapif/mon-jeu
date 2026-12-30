@@ -163,7 +163,7 @@ func _vues_de(nom: String, liste: Array) -> int:
 		var sens := Vector3(cible.x - _heros.global_position.x, 0, cible.z - _heros.global_position.z)
 		sens = sens.normalized() if sens.length() > 1.0 else Vector3.FORWARD
 		var ici := cible - sens * AUPRES + sens.cross(Vector3.UP) * -A_COTE
-		ici.y = _sol(ici.x, ici.z, cible.y) + 0.2
+		ici.y = _sol(ici.x, ici.z, cible.y, cible.y + 2.5) + 0.2   # pas depuis le ciel : ni toit, ni rempart
 		OutilsJoueur.poser(_heros, Transform3D(Basis.looking_at(sens, Vector3.UP), ici))
 		_jeu()
 		for i in POSEES:
@@ -177,8 +177,8 @@ func _jeu() -> void:
 		_camera_du_jeu.make_current()
 
 
-func _sol(x: float, z: float, sinon: float) -> float:
-	var y: Variant = PlaceDeCombat.terrain(current_scene, Vector3(x, 80.0, z))
+func _sol(x: float, z: float, sinon: float, depuis := 80.0) -> float:
+	var y: Variant = PlaceDeCombat.terrain(current_scene, Vector3(x, depuis, z))
 	return sinon if y == null else float(y)
 
 
