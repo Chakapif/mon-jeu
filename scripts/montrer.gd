@@ -133,6 +133,8 @@ static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 		return _poser_une_chose(ou, fiche)
 	if fiche.has("corps"):
 		return _poser_le_sorcier(ou, fiche)
+	if fiche.has("montre"):
+		return _poser_un_montre(ou, fiche)
 	var vrai := _modele_du_jeu(fiche)
 	if not ResourceLoader.exists(vrai["fichier"]):
 		return {}
@@ -178,6 +180,16 @@ static func _poser_le_sorcier(ou: Node3D, fiche: Dictionary) -> Dictionary:
 	corps.scale = Vector3.ONE * float(sienne["mise_en_scene"]["taille_m"]["lac"]) / float(sienne["hauteur_m"])
 	ou.add_child(corps)
 	return {"corps": corps, "dit": ""}
+
+
+# Un corps qui a sa façon d'être montré (scripts/galerie/montre_*.gd) : il se prépare lui-même,
+# avec ce que son combat lit.
+static func _poser_un_montre(ou: Node3D, fiche: Dictionary) -> Dictionary:
+	var corps: Node3D = (load(fiche["montre"]) as GDScript).new()
+	ou.add_child(corps)
+	corps.pour_le_montreur()
+	var credits: Dictionary = fiche.get("credits", {})
+	return {"corps": corps, "dit": "", "version": credits.values()[0] if not credits.is_empty() else {}}
 
 
 # Une arme ou un objet du sac, couché sur une pierre ; un décor, à même le sol. Le modèle est
