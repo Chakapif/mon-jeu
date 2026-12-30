@@ -14,11 +14,14 @@ var pas_a_lui := 0.0
 
 func doit_marcher(heros: Node3D, delta: float) -> bool:
 	_rancune = maxf(_rancune - delta, 0.0)
-	var rayon := float(_reglages["rayon_m"])
-	if _a_plat(_ennemi.global_position, _but) > rayon:
+	if not dans_son_coin(_ennemi.global_position):
 		_rancune = 0.0  # au bout de son coin : il fait demi-tour
-	_poursuit = heros != null and (_rancune > 0.0 or _a_plat(heros.global_position, _but) <= rayon)
+	_poursuit = heros != null and (_rancune > 0.0 or dans_son_coin(heros.global_position))
 	return not _poursuit
+
+
+func dans_son_coin(point: Vector3) -> bool:
+	return _a_plat(point, _but) <= float(_reglages["rayon_m"])
 
 
 func en_poursuite() -> bool:

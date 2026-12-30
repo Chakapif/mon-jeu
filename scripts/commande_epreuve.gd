@@ -9,7 +9,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const NOM := "epreuve"
 const FERME := "Aucun coin ouvert : /epreuve 1 d'abord."
-const USAGE := "Usage : /epreuve 1 (de 1 à %d : ouvrir ce coin), /epreuve alerte (plus qu'une seconde avant la vague), /epreuve depart (la vague part)"
+const USAGE := "Usage : /epreuve 1 (de 1 à %d : ouvrir ce coin), /epreuve alerte (plus qu'une seconde avant la vague), /epreuve depart (la vague part, et le gardien avec elle)"
 
 var _epreuves: Node3D
 var _assaut: Assaut
@@ -22,7 +22,7 @@ func _init(epreuves: Node3D, assaut: Assaut) -> void:
 
 
 func _ready() -> void:
-	Commandes.ajouter(NOM, "ouvrir un coin gardé (N : le coin N, alerte : la vague part dans une seconde, depart : tout de suite)", executer)
+	Commandes.ajouter(NOM, "ouvrir un coin gardé (N : le coin N, alerte : la vague part dans une seconde, depart : tout de suite, avec le gardien)", executer)
 
 
 # Les commandes passent d'une carte à l'autre : ailleurs, celle-ci n'existe pas.
@@ -56,8 +56,13 @@ func _sauter_a_l_alerte() -> String:
 func _faire_partir() -> String:
 	if not _epreuves.ouverte():
 		return FERME
-	if _epreuves.get_parent().en_cours():
-		return "La vague est déjà partie."
+	var vague_partie: bool = _epreuves.get_parent().en_cours()
+	if vague_partie and not _epreuves.garde_son_coin():
+		return "La vague est déjà partie, et le gardien n'est plus dans son coin."
 	_assaut.essai = true
-	_epreuves.sonner()
-	return "La vague %d part." % _assaut.prochaine
+	if not vague_partie:
+		_epreuves.sonner()
+	if not _epreuves.garde_son_coin():
+		return "La vague %d part." % _assaut.prochaine
+	_epreuves.presser_le_depart()
+	return "La vague %d part, et %s avec elle." % [_assaut.prochaine, _epreuves.coin(_assaut.epreuve["rang"])["qui"]]

@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Une goutte de cire rouge pour un ennemi, verte pour un ami (avec son icône s'il en
 ## a une), un fanion bleu au départ, un crâne pour un boss (pâle : ton
-## fantôme, doré : le gardien d'un coin ouvert), une pointe bleue pour le héros. Chacun a sa forme autant que sa couleur.
+## fantôme, doré : le gardien d'un coin ouvert, ou ce qu'il a laissé), une pointe bleue pour le héros. Chacun a sa forme autant que sa couleur.
 ## vue_carte.gd les pose sur la minimap et la grande carte, legende_carte.gd dessous.
 ## Tailles, couleurs : « marques » de data/carte_parchemin.json.
 
@@ -78,7 +78,8 @@ static func _nommer(vue: Control, repere: Dictionary) -> void:
 		"boss":
 			nom(vue, p, "Dragon")
 		"epreuve":
-			nom(vue, p, "Gardien")
+			var largeur: float = vue.get_theme_font("font", "Titre").get_string_size(repere["nom"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			nom(vue, Vector2(vue.milieu_du_nom(p.x, largeur), p.y), repere["nom"])
 		"marchand":
 			nom(vue, p, "Marchand")
 

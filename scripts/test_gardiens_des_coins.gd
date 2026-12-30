@@ -247,6 +247,7 @@ func _il_s_enerve() -> void:
 	print("\n-- Sous la moitié de sa vie --")
 	var rythmes := []
 	for part in [1.0, 0.45]:
+		_ogre().get_node("Saut")._avant = INF  # son saut a son test à lui
 		_tuer_a_moitie(part)
 		await _attendre_un_coup()
 		await _attendre_l_impact()

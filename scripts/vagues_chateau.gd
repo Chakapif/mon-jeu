@@ -594,6 +594,33 @@ func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 	change.emit()
 
 
+## Une foule marche sur le château, ou va reprendre sa marche. Faux contre Cethiel.
+func a_une_foule() -> bool:
+	return en_cours() and _suite_dans <= 0.0 and _total > 0
+
+
+## Le gardien d'un coin (epreuves.gd) se joint à la foule, sans paquet : la vague ne finit plus
+## sans lui. Il part à [param reste_m] de la porte, ou d'où il est si c'est négatif. Son corps
+## et ses objets restent l'affaire d'epreuves.gd. Faux, et rien ne change, s'il n'y a pas de
+## foule, ou si celle d'une partie rouverte n'est pas encore remise.
+func accueillir(gardien: CharacterBody3D, route: String, reste_m: float) -> bool:
+	if not a_une_foule() or not _a_remettre.is_empty():
+		return false
+	var points := _points_de(route)
+	if reste_m >= 0.0:
+		gardien.global_position = _sur_la_route(points, reste_m, 0.0)
+		gardien.reset_physics_interpolation()
+	_mettre_en_marche(gardien, gardien.id_pnj, points, 0.0)
+	_vivants.append(gardien)
+	gardien.mort.connect(func() -> void:
+		_vivants.erase(gardien)
+		_abattus += 1
+		change.emit())
+	_total += 1
+	change.emit()
+	return true
+
+
 func _sort_de_terre(id: String) -> bool:
 	return id in Assaut.reglages()["sorties"]["ennemis"]
 
@@ -994,7 +1021,7 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
 
 
-## « chateau », « mur », « dragon », « gardien », « chute », « foule », « seul » ou "".
+## « chateau », « mur », « saut », « dragon », « gardien », « chute », « foule », « seul » ou "".
 static func genre_de_la_cause(cause: String, autour: int) -> String:
 	if cause == "":
 		return ""
@@ -1004,6 +1031,8 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 		return "chute"
 	if "mur de feu" in cause:
 		return "mur"
+	if cause.begins_with("le saut de"):
+		return "saut"
 	if "dragon" in cause.to_lower() or "Cethiel" in cause:
 		return "dragon"
 	if cause in GardiensRealistes.noms(["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]):

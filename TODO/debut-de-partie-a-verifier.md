@@ -29,6 +29,43 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
 - [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
 
+### Le saut de l'Ogre, dans son coin
+
+- [ ] Le signal, une demi-seconde : un « ! » sur l'Ogre, un sur le héros, tout son corps qui s'éclaire, un cri. Le voit-on en pleine foule ?
+- [ ] « ! » doré au-dessus de la moitié de sa vie, rouge en dessous : comprend-on que le rouge prend la moitié de la vie ?
+- [ ] 0,9 s pour répondre en tout, le signal puis le vol : trop court, ou trop long ?
+- [ ] Comprend-on tout seul que c'est la touche 3 ? Rien ne le dit, sauf la phrase de l'écran de fin quand on en meurt.
+- [ ] Le geste : il s'accroupit, saute, retombe accroupi, puis « Sonné ! » avec des étoiles pendant 3 s.
+- [ ] La carte « Géant » garde sa réduction, même sur ce saut. Est-ce voulu ?
+- [ ] Tirer d'au-delà de 22 m du centre : l'Ogre ne saute pas. Le magicien peut s'en servir pour éviter le saut.
+
+Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par tenue), réponse 0,3 s après le signal :
+
+| Le robot | Sauts évités par la touche 3 | Arrêtés par la touche 5 | Reçus | Combats gagnés | Durée des combats gagnés |
+|---|---|---|---|---|---|
+| garde sa touche 3 pour le saut et répond toujours | 26 | 0 | 0 | 6 sur 6 | 50 à 77 s |
+| garde sa touche 3, rate un signal sur deux | 14 | 1 | 10 | 5 sur 6 | 54 à 93 s |
+| se sert de sa touche 3 dès qu'elle est prête | 6 | 4 | 17 | 4 sur 6 | 62 à 98 s |
+| ne répond jamais | 0 | 3 | 22 | 3 sur 6 | 87 à 126 s |
+
+- [ ] À voir en jouant : qui répond à tous les sauts ne trouve pas l'Ogre plus dur, chaque saut évité lui donne 3 s pour frapper.
+
+### L'Ogre pas battu à temps (`/epreuve 1`, puis `/epreuve depart`, y mène tout de suite)
+
+- [ ] 30 s après la vague 2, il disparaît de son coin dans la poussière, même en plein combat, et les siens tombent. Seule la phrase
+  « L'Ogre des cimes perd patience : il marche sur le château ! » le dit. Rien ne prévient avant : est-ce injuste quand il était presque mort ?
+- [ ] Ses squelettes qui tombent à ce moment-là rapportent leur expérience, comme quand il est battu. Est-ce voulu ?
+- [ ] À gauche : « L'Ogre des cimes marche sur le château ». Sans flèche, il est un point rouge parmi les autres sur la carte : le retrouve-t-on ?
+- [ ] Devant la herse, puis dans la cour : passe-t-il sans se coincer au milieu de toute la foule ? Voit-on sa zone sous les squelettes ?
+- [ ] Dans la cour, son saut quand le héros est sur un mur, dans un escalier ou derrière une porte.
+- [ ] Battu dans la cour, ses trois objets sont au milieu des combats. F fouille d'abord les corps : arrive-t-on à en prendre un ?
+- [ ] La vague ne finit pas sans lui. Toute la foule abattue, comprend-on qu'on l'attend ?
+
+Mesuré sans image, vague 2, le héros absent et personne d'abattu, compté depuis le départ de la vague : il part à 30 s, la foule casse
+la herse à 51 s, il est à la porte à 67 s, dans la cour à 70 s, et le château tombe à 97 s.
+Foule abattue : il casse la herse d'un coup, et le château perd 93 points sur 1 000 en 10 s, soit 1 min 48 pour tomber (calculé).
+Les gardiens des trois autres coins font le même trajet, de 36 à 38 s jusqu'à la porte. Le combat au château, lui, n'a pas été mesuré.
+
 ### Les trois objets de l'Ogre
 
 - [ ] Ils tombent de son corps, et on ne peut les prendre qu'au bout d'une seconde et demie : F sert aussi à fouiller les squelettes.
@@ -38,7 +75,7 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
   ensemble : est-ce clair ? Sac plein, le corps ne bloque pas : l'appui suivant prend quand même l'objet.
 - [ ] Partir sans choisir, puis revenir bien plus tard : ils sont encore là. Le crâne doré reste sur la carte, et à gauche la ligne
   « L'Ogre des cimes est vaincu : prends un objet », même pendant les vagues. Sans colonne ni flèche.
-- [ ] Sur la grande carte, ce crâne s'appelle encore « Gardien », alors qu'il est mort. À changer ?
+- [ ] Sur la grande carte, ce crâne s'appelle « Trois objets à prendre » : lisible, et entier au bord de la carte ?
 
 ### Quitter, mourir, recommencer
 
@@ -46,7 +83,8 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
   pour les gardiens des îles et ceux des vagues 20, 40 et 60.
 - [ ] Quitter en plein combat, puis rouvrir : l'Ogre blessé et ses dix squelettes ne bougent pas pendant 3 s. Est-ce que cela se comprend, sans aucun mot à l'écran ?
 - [ ] Sa foule revient entière, même si on en avait tué la moitié avant de quitter.
-- [ ] Dans cette version, un Ogre pas battu reste dans son coin : la vague 2 finit sans lui, et il attend toujours.
+- [ ] Quitter pendant la marche de l'Ogre, puis rouvrir : il est au même endroit avec la même part de vie. Si le héros a gagné
+  des niveaux entre-temps, sa vie entière est recomptée, un peu plus haute. Déjà le cas dans son coin.
 
 Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 
@@ -69,6 +107,8 @@ Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 - [ ] `test_depart_seul.gd` : 35 contrôles bons le 30/12, mais encore rouge, à corriger. Déjà le cas avant les finitions :
   - deux erreurs de script : le test appelle « Accepter » alors que la fenêtre de Luthien est fermée. En jeu, le bouton n'est plus là.
   - parfois « deux cadeaux : deux armes » échoue : par chance, Luthien ajoute une tenue avec son arme, et le test en compte trois.
+- [ ] Le gardien en marche : `test_gardien_en_marche.gd` en entier (ses cinq groupes ont été lancés un par un), `test_assaut.gd`, `test_combat_du_lac.gd`.
+- [ ] Le saut de l'Ogre : `test_saut_de_l_ogre.gd` en entier, `test_coups_nommes.gd`, `test_brute.gd`, `test_ecran_bilan.gd`, `test_gardiens_de_vague.gd`.
 - [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.
 - [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
 - [ ] `test_six_sorts.gd` : la jauge du coup ultime ne compte plus un ennemi marqué « sans_jauge ».
