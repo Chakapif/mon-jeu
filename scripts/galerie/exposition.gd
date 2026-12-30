@@ -24,6 +24,8 @@ const ModeleBrut := preload("res://scripts/galerie/modele_brut.gd")
 const Etal := preload("res://scripts/galerie/etal.gd")
 const Panneau := preload("res://scripts/galerie/panneau.gd")
 const Comparer := preload("res://scripts/galerie/comparer.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const ListeATester := preload("res://scripts/liste_a_tester.gd")
 const ETEINTE := "La galerie ne répond pas : les modèles à choisir ne sont pas là. Ceux du jeu, si, et l'avant/après, sans choix."
 const GARDE := "Pas enregistré : la galerie ne répond pas. Gardé, il repartira quand elle répondra."
 const REPONSES := {"prends": "je prends", "peut-etre": "peut-être", "aucun": "aucun, cherche encore"}
@@ -92,6 +94,7 @@ func _brancher() -> void:
 		for etal: Etal in etals:
 			etal.pivot.rotation.y += PI / 2.0)
 	_panneau.geste_demande.connect(faire_le_geste)
+	_panneau.attaque_demandee.connect(attaquer)
 	_panneau.lumiere_demandee.connect(eclairer)
 	_panneau.fermeture_demandee.connect(fermer_le_panneau)
 
@@ -640,6 +643,44 @@ func _reprendre(montre: String) -> void:
 
 func _montrer_au_panneau() -> void:
 	_panneau.montrer(sujets[rang], examine, etals, manque == "")
+	_panneau.montrer_les_attaques(attaques())
+
+
+# --- Ses attaques -------------------------------------------------------------------------
+
+## Les attaques de celui qu'on examine, prises aux boutons « À tester » qui les jouent en
+## boucle (« attaques » de montrer.json) : [{"texte", "commande"}]. Rien s'il n'en a pas.
+func attaques() -> Array:
+	if rang < 0 or examine < 0 or examine >= etals.size() or not sujets[rang].has("vitrine"):
+		return []
+	var debut: String = Montrer.trouver(str(etals[examine].candidat.get("jeu", ""))).get("attaques", "")
+	var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(ListeATester.livree)) if debut != "" else null
+	if not lu is Dictionary:
+		return []
+	var faites := []
+	var vues := {}
+	for liste: Dictionary in lu.get("listes", {}).values():
+		for ligne: Dictionary in liste.get("lignes", []):
+			var commande := str(ligne.get("commande", ""))
+			if commande.begins_with(debut) and not vues.has(commande):
+				vues[commande] = true
+				var texte := str(ligne.get("texte", commande))
+				texte = texte.get_slice(":", 1).strip_edges() if ":" in texte else texte
+				faites.append({"texte": texte.left(1).to_upper() + texte.substr(1), "commande": commande})
+	return faites
+
+
+## Un clic sur l'une : le même bouton que dans « À tester », par le même registre
+## (commandes_terminal.gd). Le héros revient ici quand l'essai finit (/phase 0).
+func attaquer(commande: String) -> String:
+	_noter("attaque en boucle : %s" % commande)
+	fermer_le_panneau()
+	var dit := Commandes.executer(commande)
+	_noter("attaque en boucle : %s" % dit)
+	var heros := _heros()
+	if heros != null and heros.has_node("Ciblage"):
+		heros.get_node("Ciblage").message(dit)
+	return dit
 
 
 # --- Le journal ---------------------------------------------------------------------------

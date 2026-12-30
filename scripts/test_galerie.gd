@@ -10,6 +10,8 @@ const Arene := preload("res://scripts/galerie/arene.gd")
 const Liaison := preload("res://scripts/galerie/liaison.gd")
 const Comparer := preload("res://scripts/galerie/comparer.gd")
 const Fenetre := preload("res://scripts/galerie/fenetre_montreur.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const PORT := 18737
 const PAS := 1.0 / 60.0
 const DEPART := Vector3(12.0, 0.1, -7.0)
@@ -133,6 +135,7 @@ func _lancer() -> void:
 	await _les_onglets()
 	await _chaque_ligne()
 	await _les_dragons()
+	await _ses_attaques()
 	await _choisir()
 	await _une_porte()
 	await _changer_de_sujet()
@@ -362,6 +365,44 @@ func _les_dragons() -> void:
 	_expo.etals[0].jouer("mort", true)
 	_verifier(vrai.find_children("*", "AnimationPlayer", true, false)[0].get_animation("mort").loop_mode == avant, "le vrai Cethiel garde ses gestes")
 	vrai.free()
+
+
+# Ses attaques se lancent aussi depuis l'arène : Sauron, puis l'une d'elles, par le bouton
+# « À tester » qui la joue en boucle.
+func _ses_attaques() -> void:
+	_partie("les attaques de Sauron chez Aldric")
+	var notes: Array[String] = []
+	var noter := func(texte: String) -> void: notes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	_expo.montrer_sujet("jeu-sorcier")
+	_verifier(await _jusqu_a(_pose.bind("jeu-sorcier"), 60.0), "le Sorcier est là")
+	_expo.etals[0].clic_droit()
+	await _attendre(0.2)
+	var boutons: Array = _expo._panneau._attaques.get_children().filter(func(n: Node) -> bool: return n is Button)
+	var textes: Array = boutons.map(func(b: Button) -> String: return b.text)
+	var commandes: Array = _expo.attaques().map(func(a: Dictionary) -> String: return a["commande"])
+	var toutes: Array = EssaiMJ.ATTAQUES.map(func(a: String) -> String: return "/boucle " + a)
+	_verifier(_expo._panneau._attaques.is_visible_in_tree() and boutons.size() == toutes.size() and commandes == toutes
+		and "Esquive ses lances" in textes, "ses attaques, les boutons de « À tester » : %s" % [textes])
+	var recues := []
+	var avant: Variant = Commandes._table.get("boucle")
+	Commandes.ajouter("boucle", "le même registre, pour l'essai", func(mots: PackedStringArray) -> String:
+		recues.append(Array(mots))
+		return "Sauron refait « %s » en boucle." % mots[0])
+	await _cliquer(boutons[0])
+	_verifier(recues == [["lances"]] and not _expo._panneau.visible, "un clic sur « %s » : /boucle lances, par le registre des commandes, et le panneau se ferme" % textes[0])
+	_verifier(notes.any(func(l: String) -> bool: return "attaque en boucle : /boucle lances" in l), "au journal : %s" % [notes.filter(func(l: String) -> bool: return "attaque" in l)])
+	if avant != null:
+		Commandes._table["boucle"] = avant
+	else:
+		Commandes.oublier("boucle")
+	_expo.montrer_sujet("jeu-infernal")
+	await _jusqu_a(_pose.bind("jeu-infernal"), 60.0)
+	_expo.etals[0].clic_droit()
+	await _attendre(0.2)
+	_verifier(not _expo._panneau._attaques.visible and _expo.attaques().is_empty(), "l'infernal n'en a pas : rien ne se montre")
+	_expo.fermer_le_panneau()
+	root.get_node("Debug").ligne_notee.disconnect(noter)
 
 
 func _choisir() -> void:
@@ -629,6 +670,7 @@ func _sur_la_vraie_carte() -> void:
 	await _attendre(2.0)
 	var arene: Node3D = current_scene.get_node_or_null("Galerie")
 	_verifier(arene != null, "l'arène est posée")
+	_verifier(Commandes.a_une_fonction("boucle"), "et /boucle est là : les attaques de Sauron se lancent d'ici")
 	if arene == null:
 		return
 	var espace: PhysicsDirectSpaceState3D = current_scene.get_world_3d().direct_space_state
