@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | L'arme frappe seule | jouable |
 | Barre des sorts au centre | jouable |
 | Barre d'objets | jouable |
+| Barres de vie des boss en haut de l'écran | jouable |
 | Sorts du héros, réalistes | jouable |
 | Benkei, le moine aux sept armes | jouable |
 | Couper du bois à la hache | jouable |
@@ -127,6 +128,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
 | Les feux d'alarme | jouable |
+| La tombe du géant | jouable |
 | Le tumulus : le roi sans couronne | jouable |
 | Le village abandonné | jouable |
 | Au ralenti plutôt que saccadé | jouable |
@@ -417,6 +419,22 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
 - **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Barres de vie des boss en haut de l'écran
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Une seule barre par boss, fine et un peu transparente, collée en haut de l'écran au centre, le nom en petit dessus. Plusieurs boss : côte à côte sur la même ligne. Plus de barre au-dessus de son corps, ni une seconde dans le cadre de la cible.
+
+- **Où** : Contre Sauron, Garm, le gardien des orages, Vorndrak et Cethiel.
+- **Comment l'essayer** : /garm, frapper Garm : sa barre en haut, rien au-dessus de lui.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « barres_en_haut » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur (part de l'écran) | 0.25 | 0.25 | `scripts/bdd/data/barres_en_haut.json` |
+| Hauteur (px) | 10 | 10 | `scripts/bdd/data/barres_en_haut.json` |
+| Opacité | 0.8 | 0.8 | `scripts/bdd/data/barres_en_haut.json` |
 
 ## Sorts du héros, réalistes
 
@@ -2198,6 +2216,23 @@ Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et 
 | secondes avant que le feu suivant réponde | 7 | 7 | `scripts/bdd/data/lieux_vivants/feux.json` |
 | place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
 | coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
+
+## La tombe du géant
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Au bout d'une allée de pierres et de feux, un géant mort est assis dans la neige. Quelqu'un entretient les feux. Quand on arrive à ses pieds, l'allée s'éteint derrière soi, un feu après l'autre.
+
+- **Où** : Dans la plaine, passé la fourche du départ : une allée de feux entre des pierres levées.
+- **Comment l'essayer** : Marcher dans l'allée jusqu'à ses pieds, puis se retourner. Tout se rallume quand on est reparti.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tombe_du_geant » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tombe_du_geant.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où elle est (m) | -160 | -160 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| à quelle distance de lui l'allée s'éteint (m) | 10 | 10 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| un feu s'éteint toutes les (s) | 0.9 | 0.9 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| la neige autour : largeur et quantité | { "rayon_m": 46.0, "quantite": 0.7 } | { "rayon_m": 46.0, "quantite": 0.7 } | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
 
 ## Le tumulus : le roi sans couronne
 
