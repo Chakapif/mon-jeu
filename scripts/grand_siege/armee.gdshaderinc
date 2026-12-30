@@ -15,6 +15,12 @@ uniform float coup = 0.0;         // 0 à 1 : les armes levées avant de frapper
 uniform vec3 colonnes = vec3(0.0);    // 0 : dans la foule, 1 : en file jusqu'à l'échelle
 uniform vec3 colonnes_x = vec3(-36.0, 0.0, 36.0);
 uniform float recul = 0.0;        // m, l'armée se retire
+uniform vec3 trou = vec3(0.0);        // x, z, rayon : la foule s'ouvre autour du héros
+// La charge des cavaliers (charge.gd) : elle part de choc.xy vers choc.zw et a déjà parcouru choc_m.
+uniform vec4 choc = vec4(0.0, 0.0, -1.0, 0.0);
+uniform float choc_m = -1000.0;
+uniform float choc_vitesse = 14.0;
+uniform float deroute = 0.0;      // 0 à 1 : dehors, l'armée s'effondre rang après rang
 
 // Le milieu et la demi-largeur de la gorge : les mêmes courbes que outils/grand_siege/relief.py.
 float axe(float z) {
@@ -22,7 +28,8 @@ float axe(float z) {
 }
 
 float demi_largeur(float z) {
-	return 43.0 + 7.0 * smoothstep(8.0, 45.0, -z) - 17.0 * smoothstep(95.0, 160.0, -z);
+	// Dans la cour basse, la foule reste loin des escaliers et du second mur.
+	return 43.0 + 7.0 * smoothstep(8.0, 45.0, -z) - 17.0 * smoothstep(95.0, 160.0, -z) - 7.0 * smoothstep(20.0, 46.0, z);
 }
 
 float hauteur(vec2 p) {
@@ -46,5 +53,34 @@ vec3 place(vec4 soi, out vec2 vers) {
 		vers = normalize(mix(vers, normalize(file - p + vec2(0.0, 0.01)), a * (1.0 - a) * 4.0));
 		p = mix(p, file, a);
 	}
+	if (trou.z > 0.0) {
+		vec2 de = p - trou.xy;
+		float loin = length(de) + 0.001;
+		p += de / loin * max(trou.z - loin, 0.0);
+	}
 	return vec3(p.x, hauteur(p), p.y);
+}
+
+// Depuis combien de secondes la charge l'a renversé ; négatif : pas encore.
+float a_terre(vec2 p, float hasard) {
+	if (p.y > -1.0) {
+		return (choc_m - dot(p - choc.xy, choc.zw) - fract(hasard * 91.0) * 3.0) / choc_vitesse;
+	}
+	return (deroute * 1.2 + p.y / 150.0 - fract(hasard * 91.0) * 0.06) * 9.0;
+}
+
+// Le corps [v], pris au sol, est soulevé, jeté dans le sens de la charge, et y reste.
+vec3 renverse(vec3 v, float depuis, vec2 p, float hasard) {
+	if (depuis <= 0.0) {
+		return v;
+	}
+	float elan = p.y > -1.0 ? 1.0 : 0.25;
+	vec2 sens = normalize(choc.zw + (vec2(fract(hasard * 37.0), fract(hasard * 71.0)) - 0.5) * 1.1);
+	float angle = min(depuis * (3.0 + 3.0 * fract(hasard * 19.0)), 1.52);
+	float avant = dot(v.xz, sens);
+	v.xz += sens * (avant * cos(angle) + v.y * sin(angle) - avant);
+	v.y = max(v.y * cos(angle) - avant * sin(angle), 0.04);
+	v.xz += sens * (3.0 + 5.0 * fract(hasard * 23.0)) * (1.0 - exp(-2.2 * depuis)) * elan;
+	v.y += max((3.5 + 3.5 * fract(hasard * 29.0)) * depuis - 4.9 * depuis * depuis, 0.0) * elan;
+	return v;
 }
