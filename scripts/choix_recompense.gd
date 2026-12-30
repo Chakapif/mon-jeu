@@ -13,7 +13,9 @@ var _argent := 0
 
 
 func _init() -> void:
-	entre_lignes = 0  # vingt-huit objets et l'argent : tout se voit sans défiler, en 1280 x 720
+	# Vingt-huit objets et l'argent : tout se voit sans défiler, en 1280 x 720.
+	entre_lignes = 0
+	hauteur_colonne = 430.0
 
 
 ## [param argent] : la somme proposée à la place d'un objet, 0 pour aucune. Elle se

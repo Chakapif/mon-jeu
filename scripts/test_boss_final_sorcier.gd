@@ -1737,6 +1737,9 @@ func _tour_avant_un_demi_tour(element: String, attendent: bool, manque: float) -
 
 
 func _ajouter_des_fantomes(elements: Array, mannequins := true) -> FauxCombat:
+	# Dans le jeu, il n'y a qu'un combat sur la carte : celui-ci prend la place du sien.
+	for autre in get_nodes_in_group("boss_final"):
+		autre.remove_from_group("boss_final")
 	var combat := FauxCombat.new()
 	combat.add_to_group("boss_final")
 	combat.fantomes = Fantomes.new()
