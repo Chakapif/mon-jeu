@@ -379,7 +379,8 @@ func _son_flanc() -> Vector3:
 func _planter_les_crocs() -> void:
 	var regle: Dictionary = reglages()["morsure"]
 	var base := RegleDegats.reglage("budget_par_seconde") * float(regle["recharge_s"]) * float(regle["part_du_heros"])
-	var degats: int = maxi(get_node("/root/Joueur").personnage.degats_portes(roundi(base * 100.0), 0) / 100, 1)
+	var heros := get_node("/root/Joueur")
+	var degats := maxi(int(heros.suivre_l_attaque(heros.personnage.degats_portes(roundi(base * 100.0), 0) / 100)), 1)
 	var mordu := cible
 	get_node("/root/Debug").annoncer_coup("morsure du loup")
 	Explosion.blesser(mordu, degats, false)

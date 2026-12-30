@@ -489,7 +489,7 @@ func direction_de_coup() -> Vector3:
 
 
 func degats(base: int, capacite: Dictionary) -> int:
-	return _donnees.personnage.degats_portes(base, _combat.bonus_degats, _donnees.personnage.caracteristique_de(capacite))
+	return _donnees.degats_du_sort(base, capacite, _combat.bonus_degats)
 
 
 func _noter(message: String) -> void:
