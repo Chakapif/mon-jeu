@@ -189,7 +189,7 @@ func _une_commande_attend() -> void:
 func _chaque_lieu() -> void:
 	print("\n-- Chaque lieu --")
 	for lieu: Dictionary in EmmeneMoi.lieux(self):
-		if lieu.has("commande") or lieu.has("puis"):
+		if lieu.has("commande") or lieu.has("puis") or lieu.has("carte"):  # une autre carte : test_quitter_le_siege.gd
 			continue
 		_poser(Vector3(-20.0, 0.5, -45.0))
 		await _images(3)

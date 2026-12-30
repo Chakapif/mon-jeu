@@ -1606,7 +1606,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 
 Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.
 
-- **Où** : Sa propre carte, dans le menu du jeu : « Le grand siège ».
+- **Où** : Sa propre carte : « Y aller » y mène, le menu du jeu aussi. Là-bas, « Revenir » ramène ici, la partie comme on l'a laissée.
 - **Comment l'essayer** : Ouvrir la carte, préparer ce qu'on a le temps de préparer, puis tenir douze minutes.
 - **Pour le mettre dans le jeu** : Rien à faire : la carte est déjà à part, dans le menu.
 
