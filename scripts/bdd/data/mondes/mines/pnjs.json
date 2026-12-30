@@ -9,6 +9,7 @@
 	{
 		"id": "pnj_marchand",
 		"nom": "Gaspard le marchand",
-		"description": "Il a suivi l'odeur de l'or jusque sous la montagne."
+		"description": "Il a suivi l'odeur de l'or jusque sous la montagne.",
+		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue_Hooded.glb"
 	}
 ]
