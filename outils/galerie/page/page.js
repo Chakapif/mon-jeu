@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const CHOIX = [["prends", "Je prends"], ["peut-etre", "Peut-être"], ["non", "Trop cartoon / non"]];
 const vues = new Map(); // image affichée pour chaque candidat : la même en petit et en grand
-let sujets = [], courant = null, dessine = "", dernier = "", plein = -1, minuterie = 0;
+let sujets = [], courant = null, dessine = "", dernier = "", plein = -1, minuterie = 0, arrivee = true;
 let file = Promise.resolve();
 
 const sujetCourant = () => sujets.find((s) => s.id === courant);
@@ -207,6 +207,7 @@ function choisirSujet(id) {
   annulerSuite();
   fermerPlein();
   courant = id;
+  $("repondus").open = false;
   afficher();
   scrollTo(0, 0);
 }
@@ -225,27 +226,34 @@ function presser(boite, reponse) {
   for (const b of boite.children) b.setAttribute("aria-pressed", String(b.dataset.choix === reponse));
 }
 
+function boutonSujet(x, texte) {
+  const b = creer("button", "", texte);
+  b.type = "button";
+  if (x.id === courant) b.setAttribute("aria-current", "true");
+  b.addEventListener("click", () => choisirSujet(x.id));
+  return b;
+}
+
 function afficher() {
-  const attente = sujets.filter((s) => !s.complet).length;
-  $("compte").textContent = attente === 0 ? "Aucun sujet en attente"
+  const enAttente = sujets.filter((s) => !s.complet), attente = enAttente.length;
+  $("compte").textContent = attente === 0 ? "Aucun sujet en attente. Les prochains s'afficheront ici tout seuls."
     : attente === 1 ? "1 sujet attend ta réponse" : attente + " sujets attendent ta réponse";
   document.title = attente ? `(${attente}) Galerie` : "Galerie";
 
-  // Sujet retiré, ou rien d'affiché : passer au premier qui attend.
-  if (!sujetCourant()) courant = premierEnAttente()?.id ?? null;
+  // Sujet retiré, rien d'affiché, ou page rouverte sur un sujet répondu : passer au premier qui attend.
+  if (!sujetCourant() || (arrivee && sujetCourant().complet)) courant = premierEnAttente()?.id ?? null;
+  arrivee = false;
   const s = sujetCourant();
 
-  $("liste").replaceChildren(...sujets.map((x) => {
-    const reste = x.candidats.filter((c) => !c.reponse).length;
-    const b = creer("button", x.complet ? "fait" : "", x.complet ? "✓ " + x.titre : `${x.titre} (${reste})`);
-    b.type = "button";
-    if (x.id === courant) b.setAttribute("aria-current", "true");
-    b.addEventListener("click", () => choisirSujet(x.id));
-    return b;
-  }));
+  $("liste").replaceChildren(...enAttente.map((x) =>
+    boutonSujet(x, `${x.titre} (${x.candidats.filter((c) => !c.reponse).length})`)));
+  // Les sujets répondus restent à portée, dans une liste fermée, par ordre alphabétique.
+  const repondus = sujets.filter((x) => x.complet).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+  $("repondus").hidden = repondus.length === 0;
+  $("repondus-nombre").textContent = `déjà répondus (${repondus.length})`;
+  $("repondus-liste").replaceChildren(...repondus.map((x) => boutonSujet(x, x.titre)));
 
   $("sujet").hidden = !s;
-  $("fini").hidden = Boolean(s);
   if (!s) { dessine = ""; return; }
 
   // On ne reconstruit que si le contenu change : ni clignotement, ni remarque perdue.
@@ -357,6 +365,7 @@ $("fermer").addEventListener("click", fermerPlein);
 $("avant").addEventListener("click", () => montrerPlein(plein - 1));
 $("apres").addEventListener("click", () => montrerPlein(plein + 1));
 $("rester").addEventListener("click", annulerSuite);
+document.addEventListener("click", (e) => { if (!$("repondus").contains(e.target)) $("repondus").open = false; });
 $("tout").addEventListener("click", () => repondre("tout"));
 $("aucun").addEventListener("click", () => repondre("aucun"));
 zone($("remarque"), $("note"), () => null);
