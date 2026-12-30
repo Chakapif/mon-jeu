@@ -5,6 +5,7 @@
 	"ou": "Dans un autre monde : le bouton ou la commande y emmène.",
 	"lieu": null,
 	"commande": "/garm",
+	"f1": "boss/sorcier",
 	"comment": "Écrire /garm dans le terminal (Entrée) pour y aller, ou pour tout recommencer si tu y es. S'approcher le réveille. /lieu chateau te ramène ; le portail aussi, hors du combat.",
 	"trace": "\\[garm\\] engagé",
 	"reglages": [
