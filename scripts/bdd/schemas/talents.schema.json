@@ -3,17 +3,16 @@
  "title": "talents",
  "type": "object",
  "properties": {
-  "points_au_niveau_1": {
+  "version": {
    "type": "integer"
   },
-  "points_par_niveau": {
-   "type": "integer"
+  "niveaux_par_point": {
+   "type": "integer",
+   "minimum": 1
   },
-  "reprise": {
-   "type": "boolean"
-  },
-  "toutes_les_branches": {
-   "type": "boolean"
+  "au_plus_par_branche": {
+   "type": "integer",
+   "minimum": 1
   },
   "arbres_enregistres": {
    "type": "integer",
@@ -31,6 +30,46 @@
     "type": "integer"
    }
   },
+  "acquis_au_niveau": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "acquis": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nom": {
+      "type": "string"
+     },
+     "arme": {
+      "type": "string",
+      "enum": ["contact", "distance", "baton"]
+     },
+     "au_niveau": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "agit_sur": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "multiplie": {
+      "type": "number"
+     },
+     "ajoute": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "nom",
+     "agit_sur"
+    ],
+    "additionalProperties": false
+   }
+  },
   "branches": {
    "type": "array",
    "items": {
@@ -42,8 +81,14 @@
      "nom": {
       "type": "string"
      },
-     "tenue": {
+     "icone": {
       "type": "string"
+     },
+     "paliers": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
      }
     },
     "required": [
@@ -51,6 +96,12 @@
      "nom"
     ],
     "additionalProperties": false
+   }
+  },
+  "choix": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
    }
   },
   "talents": {
@@ -76,27 +127,108 @@
      "icone": {
       "type": "string"
      },
-     "rangs": {
-      "type": "integer"
+     "remplace": {
+      "type": "object"
+     },
+     "choix": {
+      "type": "string"
+     },
+     "demande": {
+      "type": "string"
      },
      "debloque": {
       "type": "string"
      },
      "permet": {
       "type": "string",
-      "enum": ["retour", "charge_enchainee", "roulade_enchainee"]
+      "enum": [
+       "perforante",
+       "clouante",
+       "ricochet",
+       "roulade_enchainee",
+       "tir_en_roulant",
+       "souffle_explosif",
+       "brasier",
+       "grappe",
+       "bout_portant",
+       "serre",
+       "guetteur",
+       "carquois_vivant",
+       "sang_froid",
+       "tempete",
+       "barrage",
+       "fauchage",
+       "estoc",
+       "brise_garde",
+       "charge_enchainee",
+       "belier",
+       "aspirant",
+       "tornade",
+       "seisme",
+       "bourreau",
+       "renvoi",
+       "soif_de_sang",
+       "inebranlable",
+       "colosse",
+       "onde_de_choc",
+       "terre_brulee",
+       "foudre_en_chaine",
+       "foudre_vengeresse",
+       "retour",
+       "depart_explosif",
+       "eclat",
+       "absorbant",
+       "dernier_souffle",
+       "cinquieme",
+       "solitude",
+       "meteores_suivent",
+       "astre",
+       "venin",
+       "eclaboussure",
+       "sang_vif",
+       "traversee",
+       "ombre",
+       "riposte",
+       "disparu",
+       "duel",
+       "feinte",
+       "piste",
+       "chasse_ouverte",
+       "frenesie",
+       "poignard_fidele",
+       "elan",
+       "garde_vive"
+      ]
      },
-     "agit_sur": {
+     "effets": {
       "type": "array",
       "items": {
-       "type": "string"
+       "type": "object",
+       "properties": {
+        "agit_sur": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "multiplie": {
+         "type": "number"
+        },
+        "ajoute": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "agit_sur"
+       ],
+       "additionalProperties": false
       }
      },
-     "multiplie": {
-      "type": "number"
-     },
-     "ajoute": {
-      "type": "number"
+     "reglages": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      }
      },
      "pret": {
       "type": "boolean"
@@ -115,13 +247,15 @@
   }
  },
  "required": [
-  "points_au_niveau_1",
-  "points_par_niveau",
-  "reprise",
+  "version",
+  "niveaux_par_point",
   "arbres_enregistres",
   "depart",
   "paliers",
+  "acquis_au_niveau",
+  "acquis",
   "branches",
+  "choix",
   "talents"
  ],
  "additionalProperties": false

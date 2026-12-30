@@ -182,8 +182,8 @@ func _monter(titre: String) -> void:
 		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
 			# L'éléphant de guerre a son poste dans la plaine, loin des îles, et ses
 			# archers aussi (« monture » : archer_porte.gd). Le loup à sauver a trois squelettes.
-			# Un bûcher d'alarme a deux gardes, au sud.
-			return e.est_vivant() and not "monture" in e and e.get_meta("origine", "") != "gardien du loup" \
+			# Un bûcher d'alarme a deux gardes, au sud. Le phare de la quête 4 a son gardien.
+			return e.est_vivant() and not "monture" in e and not e.get_meta("origine", "") in ["gardien du loup", "le phare"] \
 				and not e.get("id_pnj") in ["mannequin", "elephant_guerre", "feux_fonceur", "feux_souffleur", "gardien_orages", "roi_du_tumulus"]).map(func(e) -> String: return str(e.get("id_pnj")))
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
@@ -216,6 +216,9 @@ func _arrivee() -> int:
 # Frappe et lance tout ce qui est prêt, au contact. Renvoie la durée.
 func _combattre() -> float:
 	var monstre: Node3D = _gardiens.gardien
+	# Il prend le gardien pour cible, comme un joueur : sinon la foudre part tout droit et rate
+	# celui qui s'écarte pendant l'incantation.
+	_joueur.get_node("Ciblage").attaquer(monstre)
 	var images := 0
 	var pause := 0
 	while is_instance_valid(monstre) and monstre.est_vivant() and images < 60 * 90:

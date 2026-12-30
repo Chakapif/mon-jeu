@@ -293,6 +293,12 @@ func ralentir(part: float, secondes: float) -> bool:
 	return true
 
 
+## Un boss ou un gardien, que rien ne retient : il va seulement moins vite un instant.
+func alourdir(part: float, secondes: float) -> void:
+	if _ennemi.est_vivant() and "vitesse" in _ennemi and _ralenti <= 0.0:
+		_freiner(part, secondes)
+
+
 ## Il ne marche plus, mais peut frapper ce qui est à sa portée. [param suite] :
 ## second temps d'un ralentissement accepté juste avant, avec lequel il compte
 ## pour un seul.

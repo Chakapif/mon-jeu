@@ -12,6 +12,9 @@ extends RefCounted
 ## Pendant un combat de boss, seuls restent la touche retenue et le fondu.
 
 const SYSTEME := "combats_dynamiques"
+## Les effets qui sont des esquives : leur geste garde sa durée, et les combats finaux
+## les acceptent partout où ils demandent un dash.
+const ESQUIVES := ["dash", "volte"]
 
 
 static func actifs() -> bool:
@@ -48,7 +51,7 @@ static func part(degats: int, combien: float) -> int:
 ## [param capacite] avec un geste qui frappe plus tôt et retient moins longtemps. La Hâte
 ## (personnage.gd) l'a peut-être déjà pressée : « allure ».
 static func presser(capacite: Dictionary, arbre: SceneTree) -> Dictionary:
-	if not rythme_vif(arbre) or capacite.get("effet", "") == "dash" \
+	if not rythme_vif(arbre) or capacite.get("effet", "") in ESQUIVES \
 			or capacite.get("geste_en_boucle", false):  # il tourne tant que son sort dure
 		return capacite
 	var fiche: Dictionary = reglages()["sorts"]

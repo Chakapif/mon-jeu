@@ -1,7 +1,7 @@
 {
 	"id": "gardiens_realistes",
 	"nom": "Gardiens des îles réalistes",
-	"description": "Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Attaques, vies et durées sont celles des anciens monstres.",
+	"description": "Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Leurs attaques sont celles des anciens monstres. Leur vie est réglée pour un combat de 8 à 13 secondes.",
 	"ou": "Sur les îles volantes.",
 	"lieu": null,
 	"commande": "/lieu iles",

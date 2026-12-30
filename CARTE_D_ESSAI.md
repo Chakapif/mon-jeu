@@ -28,6 +28,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Bouclier sur la touche 2 | jouable |
 | La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | De vrais boutons dans les fenêtres | jouable |
+| La branche du Sicaire | jouable |
 | Butin à ton niveau | jouable |
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
@@ -144,6 +145,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | La ferme de rondins et de pierre | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
+| La mana compte à tout niveau | jouable |
 | Poser une maison ou un décor pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
 | La grande marche : on part de loin | jouable |
@@ -292,17 +294,19 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. Les branches se mélangent : tous les talents appris agissent ensemble, quelle que soit la tenue. Un sort qui demande un arc ou une épée le dit dans son info-bulle. Les poignards, la foudre et douze autres sorts s'apprennent ici (voir leurs trois fiches). Tous les talents ont maintenant leur effet. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
-- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Mettre des points dans deux branches et se servir des deux.
+- **Comment l'essayer** : Le bouton « Y aller » ouvre la fenêtre (ou la touche N). Clic gauche : prendre ; cliquer l'autre option la prend à la place ; clic droit : rendre le point. Gratuit partout, hors combat. « /talents meilleurs » place les points tout seul.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Tous les talents agissent, quelle que soit la tenue | true | true | `scripts/bdd/data/talents.json` |
-| Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
-| Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
+| Un point tous les tant de niveaux | 3 | 3 | `scripts/bdd/data/talents.json` |
+| Points au plus dans une branche | 10 | 10 | `scripts/bdd/data/talents.json` |
+| Points à mettre avant le coup ultime | [0.0, 5.0] | [0.0, 5.0] | `scripts/bdd/data/talents.json` |
+| Anciens bonus, gagnés avec les niveaux | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arme": "contact", "agit_sur": ["frappe_auto.degats"], "multiplie": 1.15 }, { "nom": "Endurci et Cuir épais", "arme": "contact", "agit_sur": ["degats_recus"], "multiplie": 0.756 }, { "nom": "Garde longue", "arme": "contact", "agit_sur": ["blocage.duree_blocage"], "ajoute": 1.0 }, { "nom": "Main rapide", "arme": "contact", "agit_sur": ["coup_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Géant tenace", "agit_sur": ["geant_chevalier.duree"], "ajoute": 4.0 }, { "nom": "Pointes affûtées", "agit_sur": ["tir_puissant.degats"], "multiplie": 1.4 }, { "nom": "Longue vue", "agit_sur": ["tir_puissant.portee", "tir_auto.portee"], "ajoute": 10.0 }, { "nom": "Œil d\'aigle", "agit_sur": ["tir_auto.degats"], "multiplie": 1.15 }, { "nom": "Main leste", "agit_sur": ["tir_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Cadence", "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.8 }, { "nom": "Large éventail", "agit_sur": ["tir_en_eventail.degats"], "multiplie": 1.4 }, { "nom": "Feu ardent", "arme": "baton", "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.4 }, { "nom": "Grand brasier", "arme": "baton", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2.0 }, { "nom": "Paroles rapides", "arme": "baton", "agit_sur": ["*.incantation_s"], "multiplie": 0.68 }, { "nom": "Orage", "arme": "baton", "agit_sur": ["foudre.degats"], "multiplie": 1.4 }, { "nom": "Ciel en feu", "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 4.0 }] | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arme": "contact", "agit_sur": ["frappe_auto.degats"], "multiplie": 1.15 }, { "nom": "Endurci et Cuir épais", "arme": "contact", "agit_sur": ["degats_recus"], "multiplie": 0.756 }, { "nom": "Garde longue", "arme": "contact", "agit_sur": ["blocage.duree_blocage"], "ajoute": 1.0 }, { "nom": "Main rapide", "arme": "contact", "agit_sur": ["coup_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Géant tenace", "agit_sur": ["geant_chevalier.duree"], "ajoute": 4.0 }, { "nom": "Pointes affûtées", "agit_sur": ["tir_puissant.degats"], "multiplie": 1.4 }, { "nom": "Longue vue", "agit_sur": ["tir_puissant.portee", "tir_auto.portee"], "ajoute": 10.0 }, { "nom": "Œil d\'aigle", "agit_sur": ["tir_auto.degats"], "multiplie": 1.15 }, { "nom": "Main leste", "agit_sur": ["tir_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Cadence", "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.8 }, { "nom": "Large éventail", "agit_sur": ["tir_en_eventail.degats"], "multiplie": 1.4 }, { "nom": "Feu ardent", "arme": "baton", "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.4 }, { "nom": "Grand brasier", "arme": "baton", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2.0 }, { "nom": "Paroles rapides", "arme": "baton", "agit_sur": ["*.incantation_s"], "multiplie": 0.68 }, { "nom": "Orage", "arme": "baton", "agit_sur": ["foudre.degats"], "multiplie": 1.4 }, { "nom": "Ciel en feu", "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 4.0 }] | `scripts/bdd/data/talents.json` |
+| Mana que rendent les talents | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | `scripts/bdd/data/mana_des_sorts.json` |
 
 ## Isaure : épée à deux mains, marteau et lance
 
@@ -602,6 +606,22 @@ Dans la fenêtre de Maëlle, le coffre personnel et le menu d'Échap, les bouton
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Les couleurs, le bord, les coins et les marges de tous ces boutons | voir le fichier | voir le fichier | `assets/interface/themes/commun.tres` |
+
+## La branche du Sicaire
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Une branche de plus dans l'arbre de talents, à mélanger avec les autres. Piqûre ouvre des plaies sur l'ennemi, cinq au plus, qui se comptent sur son corps. Rouvrir les plaies les dépense toutes d'un coup, plus fort dans le dos. Volte fait passer derrière l'ennemi, le héros et la caméra tournés vers lui ; en courant ailleurs, c'est une esquive. Détourner pare tout pendant un court instant ; un coup paré rend la volte et un peu de mana. Volte et Détourner sont gratuits, comme toute esquive et toute parade. Mille coupures, son coup ultime : un moment, chaque coup ouvre une plaie de plus. Chaque sort a deux façons de servir, au choix.
+
+- **Où** : Partout sur la carte d'essai ; onglet « Sicaire » de la fenêtre des talents (N).
+- **Comment l'essayer** : Mettre des points dans l'onglet Sicaire : Piqûre et Rouvrir les plaies d'abord. Arme de corps à corps en main, clic droit sur un squelette, Volte pour passer derrière, Piqûre plusieurs fois, puis Rouvrir les plaies quand son corps porte cinq entailles.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : la branche fait partie de l'arbre de talents, qui reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Plaies au plus sur un ennemi | 5 | 5 | `scripts/bdd/data/sicaire.json` |
+| Mana rendue par un coup détourné, en part du maximum | 0.04 | 0.04 | `scripts/bdd/data/mana_des_sorts.json` |
+| Après la volte, le héros et la caméra se tournent vers l'ennemi | true | true | `scripts/bdd/data/sicaire.json` |
 
 ## Butin à ton niveau
 
@@ -992,7 +1012,7 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, le rythme d'avant, sans arrêt ni secousse en plus, et le dash attend la fin du geste : seule reste la touche retenue.
+Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, les coups simples gardent ce rythme et la touche reste retenue ; mais ni arrêt ni secousse en plus, les gestes des sorts sont ceux d'avant, et le dash attend leur fin.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Clic droit sur un squelette et laisser frapper. Appuyer sur 1 puis tout de suite sur 4 : les deux partent. Appuyer sur 1 puis aussitôt sur 3 : le dash part sans attendre. F1 règle la secousse, d'aucune à forte.
@@ -1575,6 +1595,8 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Dégâts arrêtés par point d'armure (0,002 : 0,2 %) | 0.02 | 0.002 | `scripts/bdd/data/butin.json` |
 | Armure du casque | 3 | 20 | `scripts/bdd/data/objets.json` |
 | Armure de la cuirasse | 8 | 30 | `scripts/bdd/data/objets.json` |
+| Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
+| Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
 | Armure de l'écu | 7 | 38 | `scripts/bdd/data/objets.json` |
 | Vie du collier | 50 | 50 | `scripts/bdd/data/objets.json` |
 | Vie d'un anneau | 30 | 30 | `scripts/bdd/data/objets.json` |
@@ -1718,23 +1740,23 @@ Contre 8 squelettes ou plus, chacun réfléchit un peu moins souvent, à tour de
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie. Le talent Large éventail augmente les dégâts de l'éventail.
+Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie.
 
 - **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
-- **Comment l'essayer** : Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.
+- **Comment l'essayer** : Ouvrir les talents (N), prendre le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/frappes_talents.gd et scripts/fleche_explosive.gd.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Durée du tourbillon (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
 | Portée du tourbillon (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'une passe du tourbillon | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une passe du tourbillon | 110 | 110 | `scripts/bdd/data/capacites.json` |
 | Vitesse gardée pendant le tourbillon (part) | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
-| Dégâts du coup brutal | 240 | 240 | `scripts/bdd/data/capacites.json` |
+| Dégâts du coup brutal | 600 | 600 | `scripts/bdd/data/capacites.json` |
 | Temps pour lever le coup brutal (s) | 0.8 | 0.8 | `scripts/bdd/data/capacites.json` |
 | Étourdissement s'il préparait un gros coup (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'une flèche de l'éventail | 40 | 40 | `scripts/bdd/data/capacites.json` |
-| Écart entre deux flèches (degrés) | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une flèche de l'éventail | 120 | 120 | `scripts/bdd/data/capacites.json` |
+| Écart entre deux flèches (degrés) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 | Mèche de la flèche explosive (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 | Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
 | Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
@@ -1789,12 +1811,16 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.6 | 1.6 | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
 **État** : jouable (suivi : [#657](https://github.com/Chakapif/mon-jeu/issues/657))
 
-Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Attaques, vies et durées sont celles des anciens monstres.
+Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Leurs attaques sont celles des anciens monstres. Leur vie est réglée pour un combat de 8 à 13 secondes.
 
 - **Où** : Sur les îles volantes.
 - **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : chacune a sa créature, dans un ordre tiré au sort à chaque nouvelle partie.
@@ -2487,10 +2513,10 @@ La maison que l'on construit change d'allure : murs de rondins sur un pied de pi
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, à chaque niveau regagné. On garde trois arbres, avec chacun sa barre de sorts. Mettre un nouveau point est libre partout ; reprendre un point, tout reprendre ou passer à un autre arbre se fait chez Roland, gratuitement.
+L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, avec les niveaux regagnés. On garde trois arbres, avec chacun sa barre de sorts. Prendre, rendre ou changer d'arbre est gratuit partout, hors combat ; Roland ouvre la même fenêtre.
 
 - **Où** : Dans la cour du château, entre ses deux mannequins de bois.
-- **Comment l'essayer** : Mettre quelques points (N), mourir, puis regagner des niveaux : l'arbre revient. Clic droit sur Roland : la fenêtre s'ouvre à son nom, on peut y reprendre des points et choisir l'arbre 1, 2 ou 3.
+- **Comment l'essayer** : Prendre quelques talents (N), mourir, puis regagner des niveaux : l'arbre revient. En haut de la fenêtre, choisir l'arbre 1, 2 ou 3. Clic droit sur Roland : la fenêtre s'ouvre à son nom.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : comme l'arbre de talents, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Le nombre d'arbres est dans scripts/bdd/data/talents.json (arbres_enregistres).
 
 ## Mana : remontée rapide
@@ -2508,6 +2534,16 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+
+## La mana compte à tout niveau
+
+**État** : jouable (suivi : [#1011](https://github.com/Chakapif/mon-jeu/issues/1011))
+
+Un sort prend la même part de la barre au niveau 60 qu'au niveau 1. Tout lancer sans réfléchir la vide en une quarantaine de secondes ; choisir ses sorts la garde. Barre vide, il reste l'attaque automatique, le dash, le bouclier et un sort rapide. Une garde qui arrête un coup en rend 2 %, une esquive parfaite 2 %, une mise à mort 6 %. En combat, elle remonte plus vite avec un bâton.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Contre un boss, lancer tous ses sorts dès qu'ils sont prêts et regarder la barre. Puis recommencer en gardant les gros sorts pour ses ouvertures, et parer ses coups : la mana remonte.
+- **Pour le mettre dans le jeu** : Demande les niveaux et l'arbre de talents de la carte d'essai. Mettre "mana_a_niveau": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les prix sont dans scripts/bdd/data/mana_des_sorts.json.
 
 ## Poser une maison ou un décor pendant la partie
 
@@ -3258,18 +3294,18 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Recharge (s) : poignards | 2 | 1 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : boule de feu | 14 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : boule de feu | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : boule de feu | 30 | 135 | `scripts/bdd/data/capacites.json` |
+| Dégâts : boule de feu | 30 | 270 | `scripts/bdd/data/capacites.json` |
 | Rayon d'explosion (m) : boule de feu | 2.5 | 5 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'explosion : boule de feu | 20 | 135 | `scripts/bdd/data/capacites.json` |
-| Recharge (s) : boule de feu | 5 | 3 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'explosion : boule de feu | 20 | 270 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : boule de feu | 5 | 7.2 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : boule de feu | — | 1.5 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : boule de feu | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
 | Durée du geste (s) : boule de feu | 0.8 | 0.3 | `scripts/bdd/data/capacites.json` |
 | Annulée en bougeant : boule de feu | — | true | `scripts/bdd/data/capacites.json` |
 | Portée (m) : foudre | 10 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : foudre | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : foudre | 40 | 225 | `scripts/bdd/data/capacites.json` |
-| Recharge (s) : foudre | 6 | 3 | `scripts/bdd/data/capacites.json` |
+| Dégâts : foudre | 40 | 450 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : foudre | 6 | 7.6 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : foudre | — | 2 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
 | Durée du geste (s) : foudre | 0.8 | 0.2 | `scripts/bdd/data/capacites.json` |
@@ -3631,7 +3667,7 @@ La cloche du château sonne, le grand siège a ses cors, son bélier, sa herse, 
 
 **État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
 
-Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.
+Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau, et l'info-bulle montre les deux : « 258 % de ton attaque, soit 974 ». L'attaque automatique est la même partout, boss compris : de petits coups rapides. Le tir puissant et le coup puissant restent rapides ; tous les autres sorts partent deux fois moins souvent et frappent au moins deux fois plus fort. Les poignards partent par trois. L'œuf du Phénix demande cinq coups. À essayer contre un boss, puis à moins de 4 m d'un gros ennemi, en éventail : trois gros coups.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.
@@ -3644,14 +3680,14 @@ Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dan
 Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent la façon de s'en servir. Pour tous : le soin. Chevalier : la charge, qui étourdit un ennemi envoyé contre un mur ; avec Fonceur, elle est alors prête tout de suite. Elfe : la roulade arrière, qui ralentit ceux qui étaient contre toi ; avec Souplesse, elle est prête tout de suite si elle évite un gros coup de justesse. Magicien : la téléportation et le bouclier magique ; avec Pas de côté, rappuyer avant 3 s ramène au départ. La charge et la téléportation s'arrêtent devant un mur ou un vide.
 
 - **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
-- **Comment l'essayer** : Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Charge : viser un ennemi qui a un mur derrière lui. Roulade : attendre que le cercle du gros coup soit presque fini. Soin : rester une seconde sans bouger.
+- **Comment l'essayer** : Ouvrir les talents (N), prendre le sort, puis le glisser dans la barre. Charge : viser un ennemi qui a un mur derrière lui. Roulade : attendre que le cercle du gros coup soit presque fini. Soin : rester une seconde sans bouger.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/sorts_talents.gd.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Distance de la charge (m) | 14 | 14 | `scripts/bdd/data/capacites.json` |
-| Dégâts de la charge | 106 | 106 | `scripts/bdd/data/capacites.json` |
-| Attente de la charge (s) | 8 | 8 | `scripts/bdd/data/capacites.json` |
+| Dégâts de la charge | 159 | 159 | `scripts/bdd/data/capacites.json` |
+| Attente de la charge (s) | 12 | 12 | `scripts/bdd/data/capacites.json` |
 | Distance de la téléportation (m) | 15 | 15 | `scripts/bdd/data/capacites.json` |
 | Temps pour revenir, avec Pas de côté (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 | Durée du bouclier magique (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
@@ -3941,10 +3977,10 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Chevalier : le Géant, 10 s où il frappe plus de deux fois plus fort et prend deux fois moins de dégâts, mais trop lourd pour le dash et la charge. Elfe : la pluie de flèches, 3 s à tirer à toute vitesse sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magicien : la pluie de météores, 1,5 s sur place pour placer le cercle, puis six météores qu'on voit venir : il faut retenir les ennemis dedans. Géant tenace, Tempête et Ciel en feu les prolongent.
+Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Épée : le Géant, où il frappe plus de deux fois plus fort et prend deux fois moins de dégâts. Arc : la pluie de flèches, 3 s à tirer à toute vitesse sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magie : la pluie de météores, 1,5 s sur place pour placer le cercle, puis des météores qu'on voit venir : il faut retenir les ennemis dedans. Un point de plus transforme chacun, d'une façon ou d'une autre.
 
 - **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
-- **Comment l'essayer** : Ouvrir les talents (N) avec au moins 21 points à placer (F1, « +10 niveaux », deux fois), porter la tenue du style, descendre jusqu'à la dernière rangée, puis glisser le sort dans la barre. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
+- **Comment l'essayer** : Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/ultimes_talents.gd et scripts/meteore_du_heros.gd.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

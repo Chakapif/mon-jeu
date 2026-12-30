@@ -5,6 +5,7 @@ extends Node
 ## Lit les héros sans rien changer chez eux. Réglages : terre.json, « gestes ».
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 
 var _reglages: Dictionary = ReglagesBossFinal.lire("terre")["gestes"]
 var _dash := {}       # héros -> secondes pendant lesquelles il est encore à l'abri ; négatif ensuite
@@ -27,7 +28,7 @@ func lacher() -> void:
 
 
 func _sur_capacite(capacite: Dictionary, joueur: Node3D) -> void:
-	if capacite.get("effet", "") == "dash":
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES:
 		_dash[joueur] = float(capacite["duree"]) + float(_reglages["esquive_marge_s"])
 
 

@@ -184,8 +184,8 @@ func _ailleurs(carte: String) -> void:
 func _style() -> void:
 	print("\n-- Prendre le style et revenir --")
 	await _nouveau(false)
-	_p.gagner_niveaux(5)
-	for id: String in ["lancer_poignards", "vigueur", "vigueur"]:
+	_p.gagner_niveaux(8)
+	for id: String in ["lancer_poignards"]:
 		_donnees.talents.mettre(id)
 	_p.sorts.deplacer_dans_barre(0, _p.sorts.obtenir_barre()[2])
 	var avant: Dictionary = _donnees.vers_dictionnaire().duplicate(true)
@@ -200,9 +200,9 @@ func _style() -> void:
 	_verifier(_banc.scene.get_node("Hud").emplacements_sorts.size() >= 6, "six cases à l'écran")
 	var textes := Tisseombre.SORTS.slice(0, 3).map(func(id: String) -> String: return _banc.scene.get_node("Hud").fournisseur_donnees._detail_du_sort(id))
 	_verifier(textes.all(func(t: String) -> bool: return "% de ton attaque, soit" in t and t.length() > 60), "l'info-bulle dit l'effet, le % et le nombre : " + str(textes[0]).replace("\n", " / "))
-	_donnees.talents.mettre("vigueur")
+	_donnees.talents.mettre("econome")
 	Commandes.executer("/facon normal")
-	_verifier(_p.sorts.obtenir_barre() == barre and _donnees.talents.rang("vigueur") == 3, "la barre d'avant revient, un point mis entre-temps reste")
+	_verifier(_p.sorts.obtenir_barre() == barre and _donnees.talents.rang("econome") == 1, "la barre d'avant revient, un point mis entre-temps reste")
 	await _images(2)
 	_verifier(_combat.facon == null and _t.get_child_count() == 0, "plus rien du style")
 	_verifier(cape.mesh == entiere and cape.get_surface_override_material(0) == null, "sa cape d'avant revient")

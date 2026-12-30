@@ -89,6 +89,41 @@ static func reprendre_l_arme(perso: Dictionary, quantites: Dictionary, cases: Ar
 	return tenue
 
 
+## Ce qui tient à l'arbre de talents, dans etat() et dans le fichier. Il a changé de version :
+## ses points sont rendus, à replacer. arbre_rendu() dit si rien ne s'est perdu.
+const DE_L_ARBRE := ["/sorts", "/talents", "/points_mis", "/points_restants", "/arbres", "/compte/talents",
+	"/partie/joueur/talents", "/partie/joueur/personnage/sorts"]
+
+
+## [param lignes] d'ecarts(), sans ce qui tient à l'arbre de talents.
+static func sans_l_arbre(lignes: Array) -> Array:
+	return lignes.filter(func(ligne: String) -> bool:
+		var ou := ligne.get_slice(" : ", 0)
+		return not DE_L_ARBRE.any(func(debut: String) -> bool: return ou == debut or ou.begins_with(debut + "/")))
+
+
+## Ce qui manque à [param joueur], relu d'une partie d'avant cet arbre décrite par
+## [param voulu] : chaque point rendu, chaque sort encore su ou à reprendre, chaque case retenue.
+static func arbre_rendu(joueur: Node, voulu: Dictionary) -> Array:
+	var talents: RefCounted = joueur.talents
+	var sorts: CarnetSorts = joueur.personnage.sorts
+	var manque := []
+	if talents.points_mis() != 0 or talents.points_restants() != talents.points_gagnes():
+		manque.append("points : %d mis, %d à placer sur %d" % [talents.points_mis(), talents.points_restants(), talents.points_gagnes()])
+	var a_reprendre: Array = talents.talents_perdus().map(func(t: Dictionary) -> String: return t["debloque"])
+	for id: String in voulu["sorts"]["connus"]:
+		if not sorts.a_appris(id) and not id in a_reprendre:
+			manque.append("sort perdu : " + id)
+	var barre: Array = voulu["sorts"]["barre"]
+	for i in barre.size():
+		if barre[i] != "" and sorts.barre_a_lui()[i] != barre[i] and int(talents._places.get(barre[i], -1)) != i:
+			manque.append("case %d perdue : %s" % [i + 1, barre[i]])
+	var arbres = voulu["arbres"].get("arbres", [])
+	if not arbres.is_empty() and not ecarts(arbres, JSON.parse_string(JSON.stringify(talents.arbres_a_ecrire()))["anciens"]["arbres"]).is_empty():
+		manque.append("ses anciens arbres ne sont plus écrits")
+	return manque
+
+
 ## Ce qui diffère entre deux valeurs, une ligne chacun.
 static func ecarts(avant, apres, ou := "") -> Array:
 	if avant is Dictionary and apres is Dictionary:

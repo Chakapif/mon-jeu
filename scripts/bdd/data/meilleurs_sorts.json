@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, [talent, rang voulu], du plus utile au moins utile ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
+	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, du plus utile au moins utile ; de deux options qui s'excluent, la première ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
 	"armes": {
 		"epee": "epee", "hache": "epee", "dague": "epee", "epee_neant": "epee", "hache_neant": "epee", "dague_neant": "epee",
 		"arc": "arc", "arbalete": "arc", "arc_neant": "arc", "arbalete_neant": "arc",
@@ -12,8 +12,8 @@
 		"baton": ["boule_de_feu", "dash", "blocage", "foudre", "pluie_meteores_mage", "teleportation_mage", "bouclier_mage", "soin", "coup_puissant", "lancer_poignards"]
 	},
 	"talents": {
-		"arc": [["oeil_d_aigle", 4], ["cadence", 4], ["pointes_affutees", 4], ["main_leste", 4], ["fleche_explosive", 1], ["tir_en_eventail", 1], ["pluie_fleches", 1], ["large_eventail", 4], ["roulade", 1], ["souplesse", 1], ["longue_vue", 1], ["vigueur", 4], ["soin", 1], ["pied_leger", 4], ["tempete", 4], ["lancer_poignards", 1]],
-		"epee": [["bras_sur", 4], ["lame_lourde", 4], ["main_rapide", 4], ["coup_brutal", 1], ["tourbillon", 1], ["charge", 1], ["endurci", 1], ["cuir_epais", 4], ["geant", 1], ["fonceur", 1], ["vigueur", 4], ["soin", 1], ["garde_longue", 4], ["pied_leger", 4], ["geant_tenace", 4], ["lancer_poignards", 1]],
-		"baton": [["feu_ardent", 4], ["foudre", 1], ["orage", 4], ["paroles_rapides", 4], ["bouclier_magique", 1], ["teleportation", 1], ["pluie_meteores", 1], ["grand_brasier", 1], ["esprit_clair", 4], ["econome", 4], ["vigueur", 4], ["soin", 1], ["pied_leger", 4], ["pas_de_cote", 1], ["ciel_en_feu", 4], ["lancer_poignards", 1]]
+		"arc": ["fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "cinq_poignards", "teleportation", "pas_de_cote"],
+		"epee": ["coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
+		"baton": ["foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "cinq_poignards", "charge", "belier", "roulade", "souplesse"]
 	}
 }
