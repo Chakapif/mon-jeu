@@ -191,7 +191,7 @@ func _tester_garder() -> void:
 	await _clic_droit(point)
 	_verifier(_porteur.porte() == _lieu.couronne and _lieu.engage, "un second clic au même endroit ne la rend pas")
 	_verifier(_lieu.get_node_or_null("Genoux") == null and not get_nodes_in_group(Porteur.SUPPORTS).any(
-		func(support: Node) -> bool: return support.accepte(_lieu.couronne) and support.place().distance_to(_lieu.roi.global_position) < 2.5),
+		func(support: Node) -> bool: return support.accepte(_lieu.couronne) and support.place().distance_to(_lieu.cerveau._trone.origin) < 2.5),
 		"ses genoux n'attendent plus rien (les tombeaux, si : c'est l'appât)")
 	await _attendre(func() -> bool:
 		_perso.restaurer_tout()
