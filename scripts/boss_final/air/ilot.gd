@@ -255,23 +255,11 @@ func _decouper_les_murs(pans: Array, tourne: float) -> void:
 	add_child(ensemble)
 	for i in pans.size():
 		var maillage := ArrayMesh.new()
-		var boite := AABB()
-		var premiere := true
 		for surface in source.get_surface_count():
 			var choisis: PackedInt32Array = morceaux[i][surface]
-			if choisis.is_empty():
-				continue
-			var tableaux := source.surface_get_arrays(surface)
-			tableaux[Mesh.ARRAY_INDEX] = choisis
-			var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
-			for k in choisis:
-				if premiere:
-					boite = AABB(sommets[k], Vector3.ZERO)
-					premiere = false
-				else:
-					boite = boite.expand(sommets[k])
-			maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
-		maillage.custom_aabb = boite
+			if not choisis.is_empty():
+				maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,
+					_garder(source.surface_get_arrays(surface), choisis))
 		var visuel := MeshInstance3D.new()
 		visuel.name = "Mur%d" % (i + 1)
 		Monde.habiller(visuel, "Murs")  # son ombre, son groupe
@@ -281,6 +269,39 @@ func _decouper_les_murs(pans: Array, tourne: float) -> void:
 		visuel.scale.y = hauteur_murs
 		ensemble.add_child(visuel)
 		murs.append(visuel)
+
+
+# Les seuls sommets de ces triangles, renumérotés : la boîte du pan est la sienne.
+static func _garder(tableaux: Array, choisis: PackedInt32Array) -> Array:
+	var nouveaux := []
+	nouveaux.resize(Mesh.ARRAY_MAX)
+	var renumero := {}
+	var garde := PackedInt32Array()
+	var index := PackedInt32Array()
+	for k in choisis:
+		if not renumero.has(k):
+			renumero[k] = garde.size()
+			garde.append(k)
+		index.append(renumero[k])
+	for sorte: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+		var tout = tableaux[sorte]
+		if tout == null or tout.is_empty():
+			continue
+		var pris = tout.duplicate()
+		pris.resize(garde.size())
+		for j in garde.size():
+			pris[j] = tout[garde[j]]
+		nouveaux[sorte] = pris
+	var tangentes = tableaux[Mesh.ARRAY_TANGENT]
+	if tangentes != null and not tangentes.is_empty():
+		var prises := PackedFloat32Array()
+		prises.resize(garde.size() * 4)
+		for j in garde.size():
+			for c in 4:
+				prises[j * 4 + c] = tangentes[garde[j] * 4 + c]
+		nouveaux[Mesh.ARRAY_TANGENT] = prises
+	nouveaux[Mesh.ARRAY_INDEX] = index
+	return nouveaux
 
 
 # Une aire de branches, et des plumes dorées qui montent : on le voit de partout.

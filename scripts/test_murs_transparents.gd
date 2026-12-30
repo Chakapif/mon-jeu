@@ -56,7 +56,9 @@ func _lancer() -> void:
 	print("\n-- Moins hauts --")
 	_verifier(murs.size() == 7 and murs.all(func(m: MeshInstance3D) -> bool: return m.mesh.get_surface_count() > 0),
 		"sept pans, chacun son maillage (%d)" % murs.size())
-	var hauts: Array = murs.map(func(m: MeshInstance3D) -> float: return m.get_aabb().size.y * m.global_basis.get_scale().y)
+	var hauts: Array = murs.map(func(m: MeshInstance3D) -> float: return m.get_aabb().end.y * m.global_basis.get_scale().y)
+	var larges: Array = murs.map(func(m: MeshInstance3D) -> float: return maxf(m.get_aabb().size.x, m.get_aabb().size.z))
+	_verifier(larges.max() < 8.0, "chaque pan a sa propre boîte, pas celle de tous (%.1f m au plus)" % larges.max())
 	_verifier(part < 1.0 and hauts.max() <= (PLUS_HAUT_M + 1.1) * part + 0.2,
 		"le plus haut fait %.1f m (%.0f %% de sa hauteur)" % [hauts.max(), 100.0 * part])
 	var boites: Array = ruines.get_node("Socle").get_children().filter(func(f: CollisionShape3D) -> bool: return f.shape is BoxShape3D)
@@ -75,6 +77,7 @@ func _lancer() -> void:
 	camera.look_at(vers)
 	await _images(40)
 	var autres: Array = murs.filter(func(m: MeshInstance3D) -> bool: return m != mur and not arene.get_node("MursTransparents").cache(m))
+	_verifier(autres.size() >= 4, "la plupart des autres ne le cachent pas (%d sur 6)" % autres.size())
 	_verifier(mur.transparency > 0.6, "le pan devant lui pâlit : %.2f" % mur.transparency)
 	_verifier(autres.all(func(m: MeshInstance3D) -> bool: return m.transparency == 0.0),
 		"ceux qui ne le cachent pas restent pleins (%d)" % autres.size())
