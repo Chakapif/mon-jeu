@@ -339,6 +339,41 @@ def bombe_fumigene():
 	return finir(p, ["braise"])
 
 
+def sac_de_butin():
+	"""Le sac du gobelin voleur : une grosse toile bourrée de ce qu'il a pris, étranglée par une corde.
+	Même place que l'ancien : 1,07 m de large, 0,95 de haut, 0,80 d'épaisseur, le milieu à l'origine."""
+	p = Piece("sac_de_butin")
+	bosses = [(Vector((.36, -.20, .16)), .20, .10), (Vector((-.30, -.02, .24)), .17, .09), (Vector((.12, .04, -.30)), .20, .08),
+		(Vector((-.38, -.26, -.08)), .19, .09), (Vector((.05, -.28, .32)), .15, .08), (Vector((.30, .06, .10)), .13, .06)]
+	def tendre(v):
+		a = math.atan2(v.z, v.x)
+		t = max(0., min(1., (v.y + .06) / .28))  # du ventre au col : la toile se fronce
+		k = 1 + t * (.09 * math.sin(a * 9 + 1.3 * math.sin(a * 2)) + .05 * math.sin(a * 17 + 2)) + .03 * noise.noise(Vector((v.x * 3, v.y * 3, v.z * 3)))
+		w = Vector((v.x * k, v.y, v.z * k))
+		pousse = sum(f * math.exp(-((w - c).length / r) ** 2) for c, r, f in bosses)  # le butin pousse dessous
+		w += Vector((w.x, w.y * .4, w.z)).normalized() * pousse
+		pli = noise.fractal(Vector((w.x * 5, w.y * 11, w.z * 5)) + p.decalage, .8, 2., 3)
+		w += Vector((w.x, 0, w.z)).normalized() * pli * .016
+		w.y -= .05 * max(0., -w.y) * math.cos(a * 2)  # il pend plus d'un côté
+		return w
+	corps = lisser([(0, -.42), (.20, -.42), (.36, -.35), (.43, -.20), (.41, -.04), (.30, .10), (.17, .20), (.085, .26), (.075, .30)], 4)
+	p.deformer(p.tourner("toile_sale", corps, 44, .22, .74), tendre)
+	def evaser(v):
+		a = math.atan2(v.z, v.x)
+		t = max(0., (v.y - .29) / .17)
+		k = 1 + t * (.22 * math.sin(a * 7) + .13 * math.sin(a * 11 + 1))
+		return Vector((v.x * k, v.y + .035 * t * math.sin(a * 3 + .5), v.z * k))
+	col = lisser([(.075, .29), (.085, .33), (.13, .39), (.17, .44)], 3)
+	p.deformer(p.tourner("toile_sale", col, 44, .22, .85), evaser)
+	p.deformer(p.tourner("toile_sale", col, 44, .22, .85, envers=True, ton=.5), evaser)
+	for i in range(3):
+		p.corde("paille", cercle(.088, .272 + i * .020, 18, .85), .013, tours=8, ferme=True)
+	for s in (-1, 1):  # les deux bouts du nœud retombent devant
+		d = Vector((.02 * s, .29, .085))
+		p.corde("paille", [d, d + Vector((.05 * s, .01, .05)), d + Vector((.10 * s, -.07, .10)), d + Vector((.12 * s, -.18, .17))], .011, tours=9)
+	return finir(p, (), .8, 60.)
+
+
 def aimant():
 	"""Une pierre d'aimant noire, serrée dans du fer, où clous et limaille se sont collés."""
 	p = Piece("aimant")
@@ -1165,7 +1200,7 @@ def longue_vue_commune():
 
 
 PETITS = [potion_vie, grande_potion_vie, potion_mana, grande_potion_mana, potion_vitesse, potion_resistance, potion_force,
-	potion_regeneration, fiole_givre, bombe_feu, bombe_choc, bombe_fumigene, aimant, piece, livre_magicien, grimoire, casque,
+	potion_regeneration, fiole_givre, bombe_feu, bombe_choc, bombe_fumigene, sac_de_butin, aimant, piece, livre_magicien, grimoire, casque,
 	cuirasse, epaulieres, brassards, jambieres, ceinturon, chapeau_magicien, couronne_elfe, anneau_vie, anneau_esprit,
 	anneau_elfique, collier, pendentif, gemme, cape, cape_elfe, robe_magicien, buche, longue_vue, longue_vue_commune]
 

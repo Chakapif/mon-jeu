@@ -86,12 +86,17 @@ func _ouvrir(carte: String) -> void:
 	_joueur = get_first_node_in_group("joueur")
 
 
+func _sac_du_gobelin() -> String:
+	return Catalogue.obtenir_pnj("gobelin_voleur")["voleur"]["sac"]
+
+
 # --- La carte d'essai -------------------------------------------------------------
 
 func _tester_les_fichiers() -> void:
 	var fiche := ObjetsRealistes.fiche()
 	var chemins: Array = fiche["modeles"].values() + fiche["decors"].values() + fiche["projectiles"].values() \
 		+ fiche["projectiles"].keys() + fiche["au_sol"].values().map(func(p: Dictionary) -> String: return p["modele"])
+	chemins += fiche["portes"].values()
 	var absents := chemins.filter(func(c: String) -> bool: return not ResourceLoader.exists(c))
 	_verifier(absents.is_empty(), "%d modèles, tous là %s" % [chemins.size(), absents])
 	var inconnus: Array = (fiche["modeles"].keys() + fiche["au_sol"].keys()).filter(
@@ -108,6 +113,7 @@ func _tester_les_fichiers() -> void:
 	_verifier(dessines.is_empty(), "plus aucun n'a un modèle de dessin animé %s" % [dessines])
 	var tireurs := Catalogue.lister_pnjs().filter(func(p: Dictionary) -> bool: return "Skeleton_Arrow" in str(p["attaque"].get("modele", "")))
 	_verifier(tireurs.is_empty(), "les ennemis tirent la vraie flèche")
+	_verifier(_sac_du_gobelin() == NOUVEAUX + "sac_de_butin.glb", "le gobelin voleur emporte un vrai sac de toile")
 	for id: String in TIRS_DU_HEROS:
 		_verifier(not "kaykit" in str(Catalogue.obtenir_capacite(id)["modele"]), "%s : le héros tire la vraie flèche" % id)
 	for id: String in ["casque", "anneau_elfique", "longue_vue"]:
@@ -245,6 +251,7 @@ func _tester_les_etals() -> void:
 
 # Les données lues sans le catalogue : ce que la carte avait avant ce chantier.
 func _garder_les_anciens(carte: String) -> void:
+	_verifier("quaternius" in _sac_du_gobelin(), "%s : le gobelin garde son sac d'avant" % carte)
 	_verifier(not ObjetsRealistes.actif(), "%s : système éteint" % carte)
 	var avant := {}
 	for objet: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "objets.json")):
