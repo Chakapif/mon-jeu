@@ -143,6 +143,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
 	if Catalogue.systeme_actif("lieu_feux"):
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_eglise_noire"):
+		add_child(load("res://scenes/lieux/eglise_noire.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_tumulus"):
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
 	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
