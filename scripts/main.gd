@@ -45,6 +45,12 @@ const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
+## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
+const FACONS := {
+	"soldat_du_futur": "res://scripts/soldat/soldat_du_futur.gd",
+	"tisseombre": "res://scripts/tisseombre.gd",
+}
+
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
 
@@ -158,6 +164,11 @@ func _ready() -> void:
 			add_child(Maquette.new())  # après la construction, dont elle suit les règles
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
+	if FACONS.keys().any(Catalogue.systeme_actif):
+		var facons: Node = load("res://scripts/facons_de_jouer.gd").new()
+		add_child(facons)
+		for systeme: String in FACONS.keys().filter(Catalogue.systeme_actif):
+			facons.add_child(load(FACONS[systeme]).new())
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"

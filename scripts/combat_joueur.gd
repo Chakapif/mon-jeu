@@ -172,6 +172,11 @@ var derniere_attaque := ""
 var pouvoirs: Node
 ## Les sorts de l'arbre de talents, ou null si le système est éteint.
 var sorts_talents: Node
+## La façon de jouer en cours (facons_de_jouer.gd), ou null. Elle répond à ce qu'elle veut
+## parmi : toucher(index) -> bool, interdit(capacite) -> bool, presser(capacite) -> Dictionary,
+## refus(capacite) -> String, appliquer(capacite, cible) -> bool, facteur(id) -> float,
+## part_recue() -> float, limiter(perte) -> int, tout_arreter().
+var facon: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
 var _dos_a_la_cible := false     # il fuit celui qu'il vise
@@ -185,6 +190,7 @@ func _ready() -> void:
 
 	stats = _joueur.get_node("StatsVitales")
 	stats.pv_change.connect(_sur_pv_change)
+	stats.limite = func(perte: int) -> int: return _demander(&"limiter", [perte], perte)
 	_barre_incantation = BarreIncantation.new()
 	add_child(_barre_incantation)
 
@@ -246,8 +252,15 @@ func _preparer_animation() -> void:
 			_lecteur.get_animation(tenu).loop_mode = Animation.LOOP_LINEAR
 
 
+# Ce que répond la façon de jouer en cours, [param sinon] si elle n'a rien à dire.
+func _demander(quoi: StringName, arguments: Array, sinon: Variant) -> Variant:
+	return facon.callv(quoi, arguments) if facon != null and facon.has_method(quoi) else sinon
+
+
 ## Lance la capacité rangée dans la case [param index] de la barre.
 func lancer_case(index: int) -> bool:
+	if _demander(&"toucher", [index], false):
+		return true
 	var barre := _barre()
 	if index < 0 or index >= barre.size():
 		return false
@@ -267,7 +280,8 @@ func lancer(id: String) -> bool:
 	if not est_vivant() or _en_mort():
 		return _refuser(capacite, "mort")
 	if _vol_interdit(capacite):
-		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main else "vol")
+		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main \
+			else "façon de jouer" if _demander(&"interdit", [capacite], false) else "vol")
 	if Etourdissement.est_etourdi(_joueur) and not _part_meme_etourdi(id):
 		return _refuser(capacite, "étourdi")
 	if sorts_talents != null and sorts_talents.peut_revenir(id):
@@ -286,6 +300,7 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, retenu.to_lower())
 	if pouvoirs != null:
 		capacite = pouvoirs.adapter(capacite)
+	capacite = _demander(&"presser", [capacite], capacite)
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
@@ -314,6 +329,8 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "incantation en cours" if incante() else "geste en cours")
 	var empeche: String = pouvoirs.refus(capacite) if pouvoirs != null \
 		else sorts_talents.refus(capacite) if sorts_talents != null else ""
+	if empeche == "":
+		empeche = _demander(&"refus", [capacite], "")
 	if empeche != "":
 		_joueur.get_node("Ciblage").message(empeche)
 		capacite_refusee.emit(capacite)
@@ -811,7 +828,7 @@ func tuer(imparable := false, attaque := "") -> void:
 		sorts_talents.ceder()
 	if not imparable and pouvoirs != null and pouvoirs.encaisse.encaisser():
 		return
-	stats.blesser(stats.pv_courants)
+	stats.blesser(stats.pv_courants, imparable)
 
 
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
@@ -844,7 +861,7 @@ func _en_mort() -> bool:
 # et pendant la descente qui suit, tout marche sauf ce qui le déplace. Le dash, selon
 # vol_plane.gd (système « vol_combat_vif »).
 func _vol_interdit(capacite: Dictionary) -> bool:
-	if longue_vue_en_main:
+	if longue_vue_en_main or _demander(&"interdit", [capacite], false):
 		return true
 	if capacite.get("effet", "") == "blocage":
 		return false
@@ -861,9 +878,9 @@ func _en_vol_de_combat() -> bool:
 	return vol != null and vol.attaques_permises()
 
 
-## Vers où part un dash : devant lui, ou en vol la direction tenue.
+## Vers où part un dash : devant lui ; en vol, ou pour une esquive « vers_le_pas », la direction tenue.
 func direction_du_dash() -> Vector3:
-	var tenue: Vector3 = _joueur.direction_demandee() if _en_vol_de_combat() else Vector3.ZERO
+	var tenue: Vector3 = _joueur.direction_demandee() if _en_vol_de_combat() or _en_cours.get("vers_le_pas", false) else Vector3.ZERO
 	return tenue if tenue != Vector3.ZERO else _devant()
 
 
@@ -947,6 +964,8 @@ func _appliquer_effet() -> void:
 			_foudroyer()
 			_jouer_son()
 		_:
+			if _demander(&"appliquer", [_en_cours, _cible], false):
+				return
 			var qui := pouvoirs if pouvoirs != null else sorts_talents
 			if qui == null or not qui.appliquer(_en_cours):
 				push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
@@ -1061,6 +1080,10 @@ func _contre() -> Dictionary:
 
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
+	return roundi(_degats_sans_facon(champ) * float(_demander(&"facteur", [_en_cours.get("id", "")], 1.0)))
+
+
+func _degats_sans_facon(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	if pouvoirs != null:
 		return roundi(pouvoirs.degats(int(_en_cours[champ]), _en_cours) * heros.effets.facteur("degats"))
@@ -1096,6 +1119,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 		pouvoirs.tout_arreter()
 	if sorts_talents != null:
 		sorts_talents.tout_arreter()
+	_demander(&"tout_arreter", [], null)
 	get_tree().call_group("projectiles_joueur", "queue_free")
 	get_tree().call_group("projectiles_ennemis", "queue_free")
 	get_tree().call_group("ennemis", "oublier_joueur")
@@ -1109,6 +1133,7 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 		return
 	if montant > 0:
 		derniere_attaque = attaque
+		montant = ceili(montant * float(_demander(&"part_recue", [], 1.0)))
 		var joueur := get_node("/root/Joueur")
 		var passe: float = (1.0 - reduction_armure()) * (1.0 - protection) \
 			* joueur.personnage.effets.facteur("degats_recus")
@@ -1127,6 +1152,7 @@ func recevoir_part_de_vie(part: float, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(roundi(vie * part))
 	if _en_mort() or bloque_le_coup():
 		return
+	part *= float(_demander(&"part_recue", [], 1.0))
 	derniere_attaque = attaque
 	if pouvoirs != null:
 		part *= pouvoirs.part_du_moment()
@@ -1199,7 +1225,7 @@ func _cible_du_clic() -> Node3D:
 
 
 func _a_distance(capacite: Dictionary) -> bool:
-	return capacite.get("effet", "") in ["projectile", "eclair"]
+	return capacite.get("effet", "") in ["projectile", "eclair"] or capacite.get("a_distance", false)
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:

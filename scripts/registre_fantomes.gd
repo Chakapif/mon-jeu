@@ -54,7 +54,7 @@ static func retenir(compte: Dictionary, joueur: Node, lieu: Vector3) -> Dictiona
 		"lieu": [lieu.x, lieu.y, lieu.z],
 		"niveau": joueur.personnage.obtenir_niveau(),
 		"equipement": portes,
-		"sorts": Array(joueur.personnage.sorts.obtenir_barre()).filter(func(id) -> bool: return str(id) != ""),
+		"sorts": Array(joueur.personnage.sorts.barre_a_lui()).filter(func(id) -> bool: return str(id) != ""),
 		"vaincu": false,
 		"annonce": false,
 	}

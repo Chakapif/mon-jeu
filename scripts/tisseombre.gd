@@ -1,0 +1,648 @@
+extends Node
+## =============================================================================
+## tisseombre.gd — Le Tisseombre : la forme du Vide, ses sorts et L'Abandon
+## =============================================================================
+## Système « tisseombre », réservé à la carte d'essai. Une façon de jouer
+## (facons_de_jouer.gd) : tant qu'on ne l'a pas prise, ce nœud ne fait rien.
+## CombatJoueur garde les recharges, la mana et les gestes, et demande le reste ici par
+## « facon ». Tous les nombres sont dans data/facons/tisseombre.json, la force des sorts
+## dans data/force_des_sorts.json. L'écran est ecran_tisseombre.gd, le corps et les fils
+## signes_tisseombre.gd : ils suivent les signaux.
+##
+## HORS -> FORME : la touche de la forme, avec assez de mana. La barre de mana devient la
+##   barre du Vide : elle se vide de plus en plus vite, les sorts la remplissent.
+## FORME -> ABANDON : la même touche, tenue. Barre à zéro, on meurt. On en sort vivant en
+##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
+## -> EPUISE quelques secondes, puis HORS.
+##
+## Le temps est celui du jeu : une pause ne vide rien. La mort ne se décide qu'une fois
+## par image affichée (_process), jamais dans une image trop longue pour être vue.
+
+signal etat_change(etat: Etat)
+## Une part d'« alertes » vient d'être franchie en descendant.
+signal alerte(part: float)
+signal maudit(cible: Node3D)
+signal frappe_du_dernier_mot(cible: Node3D)
+## La touche est tenue pour la première fois : il faut dire au joueur ce que c'est.
+signal a_expliquer
+
+enum Etat { HORS, FORME, ABANDON, EPUISE }
+
+const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const ECRAN := "res://scripts/ecran_tisseombre.gd"
+const SIGNES := "res://scripts/signes_tisseombre.gd"
+const CHEMIN := "res://scripts/bdd/data/facons/tisseombre.json"
+const SYSTEME := "tisseombre"
+const NOM := "Tisseombre"
+## Pour l'arrêter d'ailleurs : call_group("tisseombre", "partir", "raison"), qui se paie comme
+## une coupure, ou "couper_sans_mal" quand un essai rend de toute façon sa vie au héros.
+const GROUPE := &"tisseombre"
+const TRAIT := "trait_du_vide"
+const MALEDICTION := "malediction"
+const DERNIER_MOT := "dernier_mot"
+const FORME := "forme_du_vide"
+const SORTS := [TRAIT, MALEDICTION, DERNIER_MOT, FORME]
+## Ce qui reste au moins dans la barre après une image trop longue.
+const SURSIS := 0.005
+## La mana affichée suit la barre à ce rythme : l'interface n'est pas refaite à chaque image.
+const ENTRE_DEUX_ECRITURES := 0.1
+const DEJA_VU := "user://tisseombre.cfg"
+
+static var _reglages := {}
+
+var etat := Etat.HORS
+## Ce qui reste dans la barre du Vide, de 0 à 1.
+var reste := 0.0
+var figee := false
+var explique := false         ## l'explication a déjà été montrée
+
+var _combat: Node
+var _joueur: CharacterBody3D
+var _donnees: Node            # l'autoload Joueur
+var _hud: Node
+var _vus: Array = []          # l'écran et les signes, tant que le style est pris
+var _temps := 0.0             # secondes dans la forme, L'Abandon compris
+var _abandon_s := 0.0         # dont celles de L'Abandon
+var _epuise := 0.0
+var _marquee = null           # la cible de L'Abandon ; sans type : elle peut être libérée
+var _case := -1               # la case de la forme, tant que sa touche est tenue
+var _touche := KEY_NONE       # et cette touche
+var _tenu := 0.0
+var _lachee := false          # la touche qui a lancé L'Abandon a été relâchée
+var _relachee := 0.0          # et depuis combien de secondes
+var _figee_s := 0.0           # secondes figées parce que la cible est intouchable
+var _gel := 0.0               # après une image trop longue
+var _image := -1              # l'image affichée en cours, et le temps de jeu qu'elle contient
+var _dans_l_image := 0.0
+var _mana_ecrite := 0
+var _mana_max := 0
+var _prochaine_ecriture := 0.0
+var _maudits: Array = []      # {cible, ou, reste, morsure}
+var _faits := 0               # dégâts faits depuis l'entrée, pour le journal
+
+
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func reglages() -> Dictionary:
+	if _reglages.is_empty():
+		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return _reglages
+
+
+func _init() -> void:
+	name = NOM
+	add_to_group(GROUPE)
+
+
+# Sous FaconsDeJouer, lui-même posé par main.gd une fois le héros et l'interface en place.
+func _ready() -> void:
+	var facons := get_parent()
+	_joueur = facons.get_parent().get_node("Player")
+	_hud = facons.get_parent().get_node("Hud")
+	_combat = _joueur.get_node("CombatJoueur")
+	_donnees = get_node("/root/Joueur")
+	_donnees.coup_donne.connect(_sur_coup_donne)
+	var garde := ConfigFile.new()
+	explique = garde.load(DEJA_VU) == OK and bool(garde.get_value("tisseombre", "explique", false))
+	# Le jeu se ferme pour de bon : L'Abandon se paie avant que la partie s'écrive. Un plantage,
+	# lui, ne prévient pas : la dernière partie écrite a toute sa vie, il n'est jamais puni.
+	get_node("/root/Sauvegarde").bientot_fermee.connect(partir.bind("jeu quitté"))
+	facons.ajouter(SYSTEME, ["tisse ombre", "tisseur d'ombre"], prendre, rendre)
+	_eveiller(false)
+
+
+## Appelée par FaconsDeJouer ; "" : c'est fait.
+func prendre() -> String:
+	if not _donnees.personnage.est_vivant():
+		return "Trop tard, tu es mort"
+	_combat.facon = self
+	_donnees.personnage.sorts.preter(reglages()["barre"])
+	for chemin: String in [ECRAN, SIGNES]:
+		var vu: Node = (load(chemin) as GDScript).new()
+		_vus.append(vu)
+		add_child(vu)
+	_eveiller(true)
+	_noter("style pris")
+	return ""
+
+
+## Style rendu, mort ou carte quittée : la barre du Vide ne suit pas le héros, et rien ne
+## le tue. Peut être appelée deux fois.
+func rendre() -> void:
+	if _combat.facon != self:
+		return
+	# Mort, ou une autre partie en train de se lire (le prêt est déjà perdu) : rien à payer.
+	if _donnees.personnage.est_vivant() and _donnees.personnage.sorts.est_pretee():
+		partir("style rendu")
+	else:
+		couper_sans_mal("style rendu")
+	_combat.facon = null
+	_maudits.clear()
+	_epuise = 0.0
+	_passer_a(Etat.HORS)
+	for vu: Node in _vus:
+		vu.queue_free()
+	_vus.clear()
+	_donnees.personnage.sorts.rendre()
+	_hud.rendre_la_mana()
+	_eveiller(false)
+	_noter("style rendu")
+
+
+func _eveiller(oui: bool) -> void:
+	set_process(oui)
+	set_physics_process(oui)
+
+
+# --- Ce que CombatJoueur demande --------------------------------------------------
+
+func en_forme() -> bool:
+	return etat == Etat.FORME or etat == Etat.ABANDON
+
+
+## La touche de la case [param index] : vrai si elle est pour la forme en cours. Appelée
+## avant tout contrôle, donc même étourdi, en plein sort ou bouclier levé.
+func toucher(index: int) -> bool:
+	var barre: Array = _combat._barre()
+	if etat == Etat.HORS or index < 0 or index >= barre.size() or barre[index] != FORME:
+		return false
+	match etat:
+		Etat.EPUISE:
+			_dire("Épuisé")
+		Etat.FORME:
+			_case = index
+			_touche = (KEY_1 + index) as Key
+			_tenu = 0.0
+		Etat.ABANDON:
+			if coupe_prete():
+				couper()
+			else:
+				_noter("coupe trop tôt : pas encore prête")
+	return true
+
+
+## Vrai quand un appui coupe le fil.
+func coupe_prete() -> bool:
+	return etat == Etat.ABANDON and _lachee and _relachee >= float(reglages()["abandon"]["coupe_prete_apres_s"])
+
+
+## De 0 à 1 : la touche tenue pour s'abandonner.
+func part_tenue() -> float:
+	return clampf(_tenu / float(reglages()["abandon"]["tenir_s"]), 0.0, 1.0) if _case >= 0 else 0.0
+
+
+## Pourquoi cette capacité ne part pas ; "" : elle part.
+func refus(capacite: Dictionary) -> String:
+	if not capacite["id"] in SORTS:
+		return ""
+	if etat == Etat.EPUISE:
+		return "Épuisé"
+	if capacite["id"] == FORME:
+		var p: Personnage = _donnees.personnage
+		if p.obtenir_mana() < p.obtenir_mana_max() * float(reglages()["forme"]["mana_min"]):
+			return "Pas assez de mana pour la forme"
+	return ""
+
+
+## [param capacite] à l'allure du moment. Elle-même si elle n'est pas de la branche.
+func presser(capacite: Dictionary) -> Dictionary:
+	if not capacite.get("id", "") in SORTS or not en_forme():
+		return capacite
+	var pressee := capacite.duplicate()
+	for champ in ["delai_recharge", "delai_impact", "duree_action"]:
+		pressee[champ] = float(capacite[champ]) / allure()
+	pressee["allure"] = float(capacite.get("allure", 1.0)) * allure()
+	return pressee
+
+
+## Par combien la forme multiplie les dégâts de ce sort.
+func facteur(id: String) -> float:
+	return puissance() if id in SORTS or id == "auto_attaque" else 1.0
+
+
+func puissance() -> float:
+	if not en_forme():
+		return 1.0
+	var forme: Dictionary = reglages()["forme"]
+	var bonus := float(forme["puissance_entree"]) + float(forme["puissance_par_s"]) * _temps \
+		+ float(forme["puissance_de_plus"]) * _temps * _temps
+	return 1.0 + (bonus if etat == Etat.ABANDON else minf(bonus, float(forme["puissance_max"])))
+
+
+func allure() -> float:
+	var forme: Dictionary = reglages()["forme"]
+	return minf(1.0 + float(forme["allure_par_s"]) * _temps, float(forme["allure_max"])) if en_forme() else 1.0
+
+
+## Ce que Dernier mot prendrait maintenant, en points de vie.
+func prix_du_dernier_mot() -> int:
+	return roundi(_donnees.personnage.obtenir_pv_max() * float(reglages()["dernier_mot"]["part_de_vie"]))
+
+
+## Fait l'effet de [param capacite] ; faux s'il n'est pas d'ici.
+func appliquer(capacite: Dictionary, cible: Node3D) -> bool:
+	match capacite.get("effet", ""):
+		"forme_du_vide":
+			_entrer()
+		"malediction":
+			if cible != null and cible.est_vivant():
+				_maudire(cible)
+		"dernier_mot":
+			if cible != null and cible.est_vivant():
+				_dire_le_dernier_mot(cible)
+		_:
+			return false
+	return true
+
+
+# --- La forme -----------------------------------------------------------------------
+
+func _entrer() -> void:
+	var p: Personnage = _donnees.personnage
+	reste = float(p.obtenir_mana()) / maxi(p.obtenir_mana_max(), 1)
+	_temps = 0.0
+	_abandon_s = 0.0
+	_figee_s = 0.0
+	_gel = 0.0
+	_faits = 0
+	_case = -1
+	_mana_ecrite = p.obtenir_mana()
+	_mana_max = p.obtenir_mana_max()
+	_noter("forme du Vide : entrée avec %d %% de la barre" % roundi(reste * 100.0))
+	_passer_a(Etat.FORME)
+
+
+func _passer_a(nouvel: Etat) -> void:
+	etat = nouvel
+	etat_change.emit(etat)
+
+
+func _physics_process(delta: float) -> void:
+	_mordre(delta)
+	if etat == Etat.EPUISE:
+		_epuise -= delta
+		if _epuise <= 0.0:
+			_noter("plus épuisé")
+			_passer_a(Etat.HORS)
+	if etat == Etat.ABANDON:
+		_surveiller_la_cible()
+	if en_forme():
+		_suivre_la_touche(delta)
+	if en_forme():
+		_vider(delta)
+
+
+func _vider(delta: float) -> void:
+	_compter_ce_qui_est_paye()
+	# Godot rattrape une image longue par plusieurs pas : elle ne compte que pour ce temps.
+	if _image != Engine.get_process_frames():
+		_image = Engine.get_process_frames()
+		_dans_l_image = 0.0
+	_dans_l_image += delta
+	if _dans_l_image > float(reglages()["figee"]["image_longue_s"]) + 0.001:
+		return
+	figee = _est_figee(delta)
+	if figee or not en_forme():
+		return
+	var avant := reste
+	var forme: Dictionary = reglages()["forme"]
+	reste = maxf(reste - (float(forme["vide_par_s"]) + float(forme["vide_de_plus"]) * _temps) * delta, 0.0)
+	_temps += delta
+	if etat == Etat.ABANDON:
+		_abandon_s += delta
+		for part: float in reglages()["abandon"]["alertes"]:
+			if avant > part and reste <= part:
+				_noter("abandon : alerte à %d %%" % roundi(part * 100.0))
+				_son("tisseombre_alerte")
+				alerte.emit(part)
+	_prochaine_ecriture -= delta
+	if _prochaine_ecriture <= 0.0:
+		_ecrire_la_mana()
+
+
+# Une fois par image affichée, avec sa vraie durée : le seul endroit où la barre vide a une
+# suite. Après un arrêt d'image, le joueur a le temps de voir et de couper.
+func _process(delta: float) -> void:
+	if not en_forme():
+		return
+	var regle: Dictionary = reglages()["figee"]
+	if delta > float(regle["image_longue_s"]) + 0.001:
+		_gel = float(regle["apres_image_longue_s"])
+		reste = maxf(reste, SURSIS)
+		if get_node("/root/Debug").une_par_seconde("tisseombre_image_longue"):
+			_noter("image longue (%d ms) : barre figée à %.1f %%" % [roundi(delta * 1000.0), reste * 100.0])
+	elif reste <= 0.0:
+		if etat == Etat.ABANDON:
+			_mourir()
+		else:
+			_finir("barre vide")
+
+
+func _est_figee(delta: float) -> bool:
+	if _gel > 0.0:
+		_gel -= delta
+		return true
+	var p: Personnage = _donnees.personnage
+	if p.invulnerable or p.repit or _combat.stats.invincible or _combat.longue_vue_en_main or _combat._en_mort():
+		return true
+	if not intouchable(_marquee if etat == Etat.ABANDON else _combat._cible_du_clic()):
+		return false
+	var au_plus := float(reglages()["figee"]["au_plus_s"])
+	if _figee_s >= au_plus:
+		if etat == Etat.ABANDON:
+			_gagner("cible intouchable depuis %d s" % roundi(au_plus))
+		return false
+	if _figee_s == 0.0:
+		_noter("barre figée : cible intouchable")
+	_figee_s += delta
+	return true
+
+
+## Vrai si aucun coup ne peut atteindre [param cible] en ce moment.
+static func intouchable(cible) -> bool:
+	if not is_instance_valid(cible) or not cible.est_vivant():
+		return false
+	return Coulisses.y_est(cible) or cible.get("touchable") == false \
+		or cible.has_method("hors_d_atteinte") and cible.hors_d_atteinte() \
+		or cible.has_method("pourquoi_intouchable") and cible.pourquoi_intouchable() != ""
+
+
+# Une esquive ou une parade se paie aussi pendant la forme : la barre en perd autant. Ce qui
+# remonte (repos, potion) ne compte pas : seuls ses sorts la remplissent.
+func _compter_ce_qui_est_paye() -> void:
+	var p: Personnage = _donnees.personnage
+	var mana := p.obtenir_mana()
+	if p.obtenir_mana_max() == _mana_max and mana < _mana_ecrite:
+		reste = maxf(reste - float(_mana_ecrite - mana) / maxi(_mana_max, 1), 0.0)
+	_mana_ecrite = mana
+	_mana_max = p.obtenir_mana_max()
+
+
+func _ecrire_la_mana() -> void:
+	_prochaine_ecriture = ENTRE_DEUX_ECRITURES
+	var p: Personnage = _donnees.personnage
+	p.definir_mana(roundi(reste * p.obtenir_mana_max()))
+	_mana_ecrite = p.obtenir_mana()
+	_mana_max = p.obtenir_mana_max()
+
+
+func _rendre(part: float) -> void:
+	if en_forme():
+		reste = minf(reste + part * (float(reglages()["abandon"]["rend_fois"]) if etat == Etat.ABANDON else 1.0), 1.0)
+	elif etat == Etat.HORS:
+		var p: Personnage = _donnees.personnage
+		p.modifier_mana(roundi(part * p.obtenir_mana_max()))
+
+
+func _sur_coup_donne(_cible: Node3D, sort: String, _voulu: int, pris: int, evite: String, _critique: bool) -> void:
+	if _combat.facon != self:
+		return
+	if en_forme():
+		_faits += pris
+	if sort == TRAIT and (pris > 0 or evite == CoupDonne.MANNEQUIN):
+		_rendre(float(reglages()["rend"][TRAIT]))
+
+
+# --- L'Abandon ------------------------------------------------------------------------
+
+func _suivre_la_touche(delta: float) -> void:
+	var tenue := Input.is_physical_key_pressed(_touche)
+	if etat == Etat.ABANDON:
+		if _lachee:
+			_relachee += delta
+		elif not tenue:
+			_lachee = true
+	elif _case >= 0:
+		if not tenue:
+			_case = -1
+			return
+		_tenu += delta
+		if _tenu >= float(reglages()["abandon"]["tenir_s"]):
+			_abandonner()
+
+
+func _abandonner() -> void:
+	_case = -1
+	var cible: Node3D = _combat._cible_du_clic()
+	if cible == null or not cible.est_vivant():
+		_dire("Choisis d'abord la cible à marquer")
+		return
+	if not explique:
+		explique = true
+		var garde := ConfigFile.new()
+		garde.set_value("tisseombre", "explique", true)
+		garde.save(DEJA_VU)
+		_noter("abandon : expliqué, pas encore lancé")
+		a_expliquer.emit()
+		return
+	_marquee = cible
+	_lachee = false
+	_relachee = 0.0
+	_figee_s = 0.0
+	_noter("abandon : commencé avec %d %% de la barre, cible %s" % [
+		roundi(reste * 100.0), get_node("/root/Debug").id_de(cible)])
+	_son("tisseombre_abandon")
+	_passer_a(Etat.ABANDON)
+
+
+func _surveiller_la_cible() -> void:
+	if not is_instance_valid(_marquee) or _marquee.is_queued_for_deletion():
+		_gagner("cible retirée")
+	elif not _marquee.est_vivant():
+		_gagner("cible morte")
+
+
+## Coupe le fil : la vie descend à la part de barre qui reste. Elle ne remonte jamais.
+func couper() -> void:
+	if etat != Etat.ABANDON:
+		return
+	var p: Personnage = _donnees.personnage
+	var vie := clampi(roundi(p.obtenir_pv_max() * reste), 1, maxi(p.obtenir_pv(), 1))
+	_son("tisseombre_coupe")
+	_noter("abandon : fil coupé à %.1f %%, vie de %d à %d" % [reste * 100.0, p.obtenir_pv(), vie])
+	p.definir_pv(vie)
+	_finir("fil coupé")
+
+
+func _gagner(pourquoi: String) -> void:
+	var regle: Dictionary = reglages()["abandon"]
+	var p: Personnage = _donnees.personnage
+	var vie := maxi(roundi(p.obtenir_pv_max() * float(regle["gagner_vie"])), 1)
+	if _abandon_s < float(regle["gagner_apres_s"]):
+		vie = mini(vie, p.obtenir_pv())
+	_son("tisseombre_gagne")
+	_noter("abandon : gagné (%s) après %.1f s, vie de %d à %d" % [pourquoi, _abandon_s, p.obtenir_pv(), vie])
+	if vie > p.obtenir_pv():
+		get_node("/root/Debug").annoncer_soin(p, "abandon gagné")
+	p.definir_pv(vie)
+	_finir(pourquoi)
+
+
+func _mourir() -> void:
+	_noter("abandon : barre vide après %.1f s, puissance ×%.2f, %d dégâts" % [_abandon_s, puissance(), _faits])
+	_payer(_donnees.personnage.obtenir_pv(), "L'Abandon")
+	# /immortel, ou un essai sans risque : il vit encore.
+	if _donnees.personnage.est_vivant() and en_forme():
+		_finir("barre vide, protégé de la mort")
+
+
+## Changement de monde, carte quittée, style rendu : L'Abandon se coupe, au prix ordinaire.
+## Partir ne tue jamais, et ne fait rien éviter.
+func partir(pourquoi: String) -> void:
+	if etat == Etat.ABANDON:
+		_noter("il part : " + pourquoi)
+		couper()
+	else:
+		couper_sans_mal(pourquoi)
+
+
+## Fin d'un essai, retour en lieu sûr : tout s'arrête, sans rien coûter.
+func couper_sans_mal(pourquoi: String) -> void:
+	if en_forme():
+		_finir(pourquoi)
+
+
+func _finir(pourquoi: String) -> void:
+	_noter("forme finie (%s) : %.1f s, dont %.1f d'abandon, puissance ×%.2f, %d dégâts" % [
+		pourquoi, _temps, _abandon_s, puissance(), _faits])
+	_ranger()
+	_epuise = float(reglages()["forme"]["epuise_s"])
+	var p: Personnage = _donnees.personnage
+	p.definir_mana(roundi(p.obtenir_mana_max() * float(reglages()["forme"]["mana_apres"])))
+	_son("tisseombre_epuise")
+	_passer_a(Etat.EPUISE)
+
+
+func _ranger() -> void:
+	_marquee = null
+	_case = -1
+	figee = false
+	reste = 0.0
+
+
+## La mort : plus rien ne reste en cours.
+func tout_arreter() -> void:
+	_maudits.clear()
+	_ranger()
+	_epuise = 0.0
+	if etat != Etat.HORS:
+		_noter("mort : tout s'arrête")
+		_passer_a(Etat.HORS)
+
+
+# La vie qu'il donne lui-même : ni armure, ni bouclier, ni bulle n'y changent rien.
+# /immortel, lui, l'arrête à 1. La mort qui suit est la mort ordinaire.
+func _payer(pv: int, cause: String) -> void:
+	var p: Personnage = _donnees.personnage
+	var bulle := p.protege
+	p.protege = false
+	_combat.derniere_attaque = cause
+	_combat.stats.blesser(pv, true)
+	if p.est_vivant():
+		p.protege = bulle
+
+
+# --- Les sorts --------------------------------------------------------------------------
+
+func _dire_le_dernier_mot(cible: Node3D) -> void:
+	var coup: int = _combat._degats("degats")
+	get_node("/root/Debug").annoncer_coup(DERNIER_MOT)
+	var donnes := CoupDonne.porter(cible, coup)
+	frappe_du_dernier_mot.emit(cible)
+	_combat.coup_porte.emit(cible, donnes)
+	Projectile.journaliser(get_tree(), DERNIER_MOT, cible,
+		[[cible, donnes, _joueur.global_position.distance_to(cible.global_position)]])
+	if not cible.est_vivant():
+		_noter("dernier mot : achevé, rien à payer")
+		return
+	var prix := prix_du_dernier_mot()
+	_noter("dernier mot : il survit, %d de vie perdus sur %d" % [prix, _donnees.personnage.obtenir_pv()])
+	_payer(prix, "Dernier mot")
+
+
+func _maudire(cible: Node3D) -> void:
+	var regle: Dictionary = reglages()["malediction"]
+	for m: Dictionary in _maudits:
+		if is_instance_valid(m["cible"]) and m["cible"] == cible:
+			m["reste"] = float(regle["duree_s"])
+			return
+	if _maudits.size() >= int(regle["maximum"]):
+		_maudits.pop_front()
+	_maudits.append({"cible": cible, "ou": cible.global_position,
+		"reste": float(regle["duree_s"]), "morsure": float(regle["toutes_les_s"])})
+	maudit.emit(cible)
+
+
+## Vrai si [param cible] est rongée en ce moment.
+func est_maudit(cible: Node3D) -> bool:
+	return _maudits.any(func(m: Dictionary) -> bool: return is_instance_valid(m["cible"]) and m["cible"] == cible)
+
+
+func _mordre(delta: float) -> void:
+	if _maudits.is_empty() or not _combat.est_vivant():
+		return
+	var regle: Dictionary = reglages()["malediction"]
+	var rang := 0
+	for m: Dictionary in _maudits.duplicate():
+		if not is_instance_valid(m["cible"]) or not m["cible"].est_vivant():
+			_maudits.erase(m)
+			_propager(m["ou"])
+			continue
+		rang += 1
+		m["ou"] = m["cible"].global_position
+		m["reste"] -= delta
+		m["morsure"] -= delta * allure()
+		if m["morsure"] <= 0.0:
+			m["morsure"] += float(regle["toutes_les_s"])
+			get_node("/root/Debug").annoncer_coup(MALEDICTION)
+			CoupDonne.porter(m["cible"], force(MALEDICTION))
+			if rang <= int(reglages()["rend"]["morsures_comptees"]):
+				_rendre(float(reglages()["rend"]["morsure"]))
+		if m["reste"] <= 0.0:
+			_maudits.erase(m)
+
+
+func _propager(ou: Vector3) -> void:
+	var regle: Dictionary = reglages()["malediction"]
+	var proches := get_tree().get_nodes_in_group("ennemis").filter(func(e: Node3D) -> bool:
+		return e.est_vivant() and not intouchable(e) and not est_maudit(e) \
+			and not (e.has_method("est_neutre") and e.est_neutre()) \
+			and e.global_position.distance_to(ou) <= float(regle["rayon_m"]))
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(ou) < b.global_position.distance_squared_to(ou))
+	proches = proches.slice(0, int(regle["voisins"]))
+	for e: Node3D in proches:
+		_maudire(e)
+	if not proches.is_empty():
+		_noter("malédiction : passe à %d voisin%s" % [proches.size(), "s" if proches.size() > 1 else ""])
+
+
+## Ce que retire un coup de ce sort en ce moment, avant le critique.
+func force(id: String) -> int:
+	var fiche: Dictionary = _donnees.capacite(id)
+	return roundi(_donnees.degats_du_sort(int(fiche["degats"]), fiche, _combat.bonus_degats) * facteur(id))
+
+
+# --- Outils ------------------------------------------------------------------------------
+
+func _dire(texte: String) -> void:
+	_joueur.get_node("Ciblage").message(texte)
+	_noter("refusé : " + texte.to_lower())
+
+
+# La carte quittée rend le style une fois ses nœuds sortis de l'arbre : plus de journal ici,
+# facons_de_jouer.gd y écrit la fin.
+func _noter(texte: String) -> void:
+	if is_inside_tree():
+		get_node("/root/Debug").noter("tisseombre", texte)
+
+
+# Les emplacements sont vides pour l'instant (« _sons » dans les données).
+func _son(nom: String) -> void:
+	var sons := get_node_or_null("/root/Sons") if is_inside_tree() else null
+	if sons != null and sons.evenements.has(nom):
+		sons.jouer(nom)
