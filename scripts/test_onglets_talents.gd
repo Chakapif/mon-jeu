@@ -51,8 +51,6 @@ func _lancer() -> void:
 			DirAccess.make_dir_recursive_absolute(_dossier)
 	_joueur = root.get_node("Joueur")
 	_talents = _joueur.talents
-	if _dossier != "":  # la fenêtre seule : ni titre de quête ni phrase par-dessus (histoire.gd)
-		Catalogue.forcer_systeme("histoire", false)
 	var scene: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	root.add_child(scene)
 	current_scene = scene
@@ -325,6 +323,10 @@ func _photographier() -> void:
 
 func _photo(nom: String) -> void:
 	await _images(4)
+	var histoire := root.get_node_or_null("Histoire")  # la fenêtre seule : ni titre de quête ni phrase par-dessus
+	if histoire != null:
+		for ecran: CanvasLayer in histoire.find_children("*", "CanvasLayer", true, false):
+			ecran.visible = false
 	RenderingServer.render_loop_enabled = true
 	await process_frame
 	await RenderingServer.frame_post_draw
