@@ -350,7 +350,7 @@
 	},
 	"passe": "Dix vagues. Le château est tombé. Le mur des noms est resté derrière.",
 	"a_tester": {
-		"commande": "/lieu maitre d armes"
+		"commande": "/lieu roland"
 	},
 	"repliques": {
 		"thibault": [
