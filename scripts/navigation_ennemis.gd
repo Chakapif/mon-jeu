@@ -81,8 +81,9 @@ static func pour(noeud: Node) -> Node:
 ## La carte d'un gros ennemi qui reste au sec et traverse les arbres. Rien n'y
 ## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
 ## moins de "hauteur". Les gros de même gabarit partagent la leur : voir nom_d_un_gros().
-static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
-	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / _case_des_gros()) * _case_des_gros(),
+## [param detruit] : il fait éclater le petit décor (decor_brise.gd), sa carte à lui l'ignore.
+static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float, detruit := false) -> Node:
+	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur) + ("_Detruit" if detruit else ""), {"detruit": detruit, "rayon": ceilf(rayon / _case_des_gros()) * _case_des_gros(),
 		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
 
 
@@ -160,9 +161,14 @@ func _ready() -> void:
 	if voisine != null:
 		_geometrie = voisine._geometrie
 	else:
+		var decor: GDScript = load("res://scripts/decor_brise.gd") if _gabarit.get("detruit", false) else null
 		get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", true)
+		if decor != null:
+			decor.cacher_aux_chemins(_racine, true)
 		NavigationServer3D.parse_source_geometry_data(_maillage, _geometrie, _racine)
 		get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", false)
+		if decor != null:
+			decor.cacher_aux_chemins(_racine, false)
 	if not _gabarit.is_empty():
 		_ecarter_l_eau()
 		if voisine == null:
@@ -178,7 +184,8 @@ func _carte_d_un_autre_gros() -> Node:
 	if _gabarit.is_empty():
 		return null
 	for autre: Node in get_tree().get_nodes_in_group(GROUPE):
-		if autre != self and autre._racine == _racine and not autre._gabarit.is_empty():
+		if autre != self and autre._racine == _racine and not autre._gabarit.is_empty() \
+				and autre._gabarit["detruit"] == _gabarit["detruit"]:
 			return autre
 	return null
 
