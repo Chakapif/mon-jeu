@@ -105,7 +105,7 @@ func _nuee(forme: Mesh, fiche: Dictionary, sens: Vector3) -> MultiMeshInstance3D
 	var retard: float = fiche.get("retard_s", 0.0)
 	for i in grains.instance_count:
 		var ou := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * autour
-		var vitesse := _dans_un_cone(sens, ouverture) * _entre(fiche["vitesse_m_s"])
+		var vitesse := dans_un_cone(sens, ouverture) * _entre(fiche["vitesse_m_s"])
 		if fiche.get("au_ras_du_sol", false):
 			vitesse.y = absf(vitesse.y) * 0.25
 			ou.y = absf(ou.y)
@@ -121,6 +121,6 @@ static func _entre(bornes: Array) -> float:
 	return randf_range(bornes[0], bornes[1])
 
 
-static func _dans_un_cone(sens: Vector3, ouverture: float) -> Vector3:
+static func dans_un_cone(sens: Vector3, ouverture: float) -> Vector3:
 	var travers := sens.cross(Vector3.UP if absf(sens.y) < 0.95 else Vector3.RIGHT).normalized()
 	return sens.rotated(travers, ouverture * sqrt(randf())).rotated(sens, randf() * TAU)
