@@ -97,12 +97,14 @@ func _preparer_la_fumee() -> void:
 	_fumee.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_fumee.emission_sphere_radius = f["rayon_m"]
 	_fumee.direction = Vector3.UP
-	_fumee.spread = 35.0
 	_fumee.initial_velocity_min = f["montee_m_s"][0]
 	_fumee.initial_velocity_max = f["montee_m_s"][1]
 	_fumee.gravity = Vector3.UP * float(f["montee_m_s"][0])
 	_fumee.tangential_accel_min = f["tourbillon"] * 0.5
 	_fumee.tangential_accel_max = f["tourbillon"]
+	_fumee.radial_accel_min = -float(f["resserre"])  # elle reste autour de la pierre au lieu de s'étaler
+	_fumee.radial_accel_max = -float(f["resserre"]) * 0.5
+	_fumee.spread = 20.0
 	_fumee.damping_min = 0.05
 	_fumee.damping_max = 0.15
 	_fumee.angle_max = 360.0
