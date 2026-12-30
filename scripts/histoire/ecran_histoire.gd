@@ -19,6 +19,7 @@ extends CanvasLayer
 
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
+const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")  # celle des signes
 
 const NOM := "EcranHistoire"
 const GROUPE_BUT := "but_histoire"
@@ -167,6 +168,7 @@ func _creer_le_centre() -> void:
 	_gros = Suivi.etiquette("", TAILLE_TITRE, Suivi.COULEUR_TITRE)
 	_gros.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gros.add_theme_constant_override("outline_size", 8)
+	_gros.add_theme_font_override("font", POLICE_TITRE)
 	_centre.add_child(_gros)
 	_petit = Suivi.etiquette("", TAILLE_SOUS_TITRE, Color.WHITE)
 	_petit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -430,6 +432,7 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 		ancien.queue_free()
 	var titre := Suivi.etiquette("Quête %d · %s" % [fiche.get("numero", 0), fiche["titre"]], TAILLE_TITRE, Suivi.COULEUR_TITRE)
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titre.add_theme_font_override("font", POLICE_TITRE)
 	colonne.add_child(titre)
 	var phrases := phrases_de_la_page(fiche)
 	for texte in phrases:
