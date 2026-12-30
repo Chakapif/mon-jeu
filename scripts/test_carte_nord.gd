@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_carte_nord.gd
 ## Le héros part de la colline et voit trois buts à l'horizon ; le lac et ses acteurs ont
-## suivi ; la harde s'en va quand on se bat ; chaque lieu et chaque ennemi se rejoint à pied
+## suivi ; chaque lieu et chaque ennemi se rejoint à pied
 ## depuis le départ ; les réglages sont ceux de la carte d'essai.
 
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -166,33 +166,8 @@ func _controler_le_dome(carte: String) -> void:
 
 
 func _controler_la_harde(carte: Node) -> void:
-	var harde: Node3D = carte.get_node("Lieux/troupeau").get_child(0)
-	var fautes := 0
-	for bete: Node3D in harde.betes():
-		var p := bete.global_position
-		if absf(p.y - Monde.hauteur("nord", p.x, p.z)) > 0.3 or p.y < -0.6:
-			fautes += 1
-	_verifier(harde.est_la() and fautes == 0, "la harde est au bord du lac, au sec (%d bêtes, %d mal posées)" % [harde.betes().size(), fautes])
-	var dessin: MeshInstance3D = harde.betes()[0].find_children("*", "MeshInstance3D", true, false)[0]
-	var boite := dessin.global_transform * dessin.get_aabb()
-	_verifier(boite.size.y > 1.0 and boite.size.y < 2.8, "une bête fait %.1f m de haut" % boite.size.y)
-	# Un vrai combat : le boss s'éveille, la harde vide la place.
-	var boss: Node = carte.get_node("Essais/BossDragon/BossDragon")
-	var avant: int = boss.etat
-	boss.set_physics_process(false)
-	boss.etat = boss.Etat.ATTAQUE
-	var debut := Time.get_ticks_msec()
-	while harde.etat != harde.Etat.ABSENT and Time.get_ticks_msec() - debut < 30000:
-		await process_frame
-	_verifier(harde.etat == harde.Etat.ABSENT and not harde.betes().any(func(b: Node3D) -> bool: return b.visible),
-		"le combat du lac la fait partir (%.1f s)" % ((Time.get_ticks_msec() - debut) / 1000.0))
-	boss.etat = avant
-	boss.set_physics_process(true)
-	harde._absence = 0.5
-	debut = Time.get_ticks_msec()
-	while not harde.est_la() and Time.get_ticks_msec() - debut < 10000:
-		await process_frame
-	_verifier(harde.est_la(), "elle revient après")
+	# La harde du lac est partie avec son cerf, un modèle que l'utilisateur n'avait pas pris.
+	_verifier(carte.get_node_or_null("Lieux/troupeau") == null, "plus de harde au lac")
 	_verifier(carte.get_node("Lieux/nornes").get_child_count() == 11, "onze pierres levées")
 	_verifier(get_nodes_in_group("lieux_portail").size() == 6 and get_nodes_in_group("lieux_gare").size() == 7, "six portails et sept arrêts du train")
 
