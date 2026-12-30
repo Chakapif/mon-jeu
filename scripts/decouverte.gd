@@ -321,7 +321,9 @@ func _regarder(fait: Dictionary, ecoule: float) -> void:
 				else ennemi.get_meta("origine", "") == ActionsEssai.ORIGINE
 			if le_bon and not _suivis.has(ennemi.get_instance_id()):
 				_suivis[ennemi.get_instance_id()] = true
-				ennemi.mort.connect(_avancer.bind(1.0, _jeton), CONNECT_ONE_SHOT)
+				var compter := _avancer.bind(1.0, _jeton)
+				if not ennemi.mort.is_connected(compter):  # l'étape a été relancée, il est toujours là
+					ennemi.mort.connect(compter, CONNECT_ONE_SHOT)
 	elif fait.has("tenir_s") and _lancee and get_node("/root/Joueur").personnage.est_vivant():
 		_avancer(ecoule, _jeton)
 
