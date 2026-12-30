@@ -1,0 +1,32 @@
+{
+	"id": "orage_des_iles",
+	"nom": "L'orage des îles fermées",
+	"description": "Tant que la foudre ferme les îles volantes, des nuages d'orage pèsent sur chacune et des éclairs y tombent. Si tu voles vers elles, l'orage redouble sur la plus proche : s'y poser tue, d'un gros éclair tombé du ciel. Une fois les îles ouvertes, il se dissipe.",
+	"ou": "Au-dessus des îles volantes, autour du lac.",
+	"lieu": null,
+	"comment": "Quand l'escalier des îles est fermé par la foudre, s'envoler du toit du donjon vers elles. /immortel pour s'y poser sans mourir.",
+	"trace": "\\[iles\\] l'orage se lève",
+	"reglages": [
+		{
+			"nom": "Distance à laquelle l'orage redouble (m)",
+			"fichier": "scripts/bdd/data/orage_des_iles.json",
+			"cle": "alerte.distance_m"
+		},
+		{
+			"nom": "Nuages par île",
+			"fichier": "scripts/bdd/data/orage_des_iles.json",
+			"cle": "nuages.par_ile"
+		},
+		{
+			"nom": "Largeur de l'éclair qui tue (m)",
+			"fichier": "scripts/bdd/data/beaux_sorts.json",
+			"cle": "foudre.ciel.largeur"
+		}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Mettre \"orage_des_iles\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de systemes_reserves.json.",
+	"noeud": "",
+	"systeme": "orage_des_iles",
+	"f1": "boss/iles"
+}

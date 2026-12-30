@@ -203,7 +203,8 @@ func _poser() -> void:
 	_verifier(FileAccess.file_exists(POSEES) and JSON.parse_string(FileAccess.get_file_as_string(POSEES))["posees"].size() == _maisons().size(), "écrit à côté de la sauvegarde")
 	_verifier(not "maison" in root.get_node("Sauvegarde").compte, "la maison du joueur, dans sa sauvegarde, n'est pas touchée")
 	# Par la porte de l'assistant : les mêmes règles, un résultat lisible.
-	var recus := {"modele": "Maisson", "x": 0.0, "z": 0.0, "angle": 0.0}
+	var depart: Vector3 = current_scene.get_node("SpawnPoint").global_position  # au sud, avec la marche vers le Nord
+	var recus := {"modele": "Maisson", "x": depart.x, "z": depart.z, "angle": 0.0}
 	_verifier(Commandes.refus_de("poser", recus) == "", "la porte connaît l'action")
 	var reponse: Dictionary = await Commandes.appeler("poser", recus)
 	_verifier(not reponse["ok"] and "départ" in reponse["texte"], "au départ, refusé, et la faute est comprise : %s" % reponse["texte"])

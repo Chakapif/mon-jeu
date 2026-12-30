@@ -1,0 +1,20 @@
+{
+	"id": "paysage",
+	"nom": "Le paysage autour du grand chemin (nord)",
+	"description": "Entre le lac et la porte du Nord, la plaine n'est plus vide : des buttes, des bosquets, des arbres morts, un vieux champ de bataille et un camp de siège abandonné. Du décor à regarder, sans rôle dans le jeu. Les arbres se coupent et les rochers se minent. Les autres tronçons suivront.",
+	"ou": "Au nord de la carte d'essai, du lac au mur.",
+	"lieu": [
+		24.0,
+		0.0,
+		-119.0
+	],
+	"comment": "Appuyer sur « Y aller », puis suivre la route vers le nord. L'interrupteur remet la plaine nue, après un rechargement.",
+	"trace": "\\[carte\\] paysage",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 539,
+	"passer_au_jeu": "Rien à reprendre : la carte de jeu garde son relief.",
+	"noeud": "",
+	"systeme": "paysage",
+	"f1": "decor/nature"
+}

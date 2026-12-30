@@ -152,7 +152,7 @@ func _controler_ses_regles() -> void:
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
 		"essai_garm",
 		"lieu_orages",
-		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
+		"meteorites", "lieu_sorcier", "lieu_eglise_noire", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
 		"actions_essai", "orage_electrique", "a_d_tournent", "chat_lisible", "retour_sur", "maquette", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
 		"petites_fenetres", "equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "necromancien", "chateau_cassable", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "ombres_au_loin", "maison_realiste", "canon_realiste", "maison_attaquee", "loup_compagnon", "ton_fantome", "corps_au_sol", "lit_de_repos", "oeuf_dragon"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))

@@ -60,6 +60,7 @@
 	"lieu_orages": ["essai"],
 	"lieu_sorcier": ["essai"],
 	"essai_garm": ["essai"],
+	"lieu_eglise_noire": ["essai"],
 	"infernal_sol_fendu": ["essai"],
 	"pont_des_sabres": ["essai"],
 	"meteorites": ["essai", "jeanzantest?"],
@@ -131,6 +132,8 @@
 	"statue_cavalier": ["essai"],
 	"tours_du_nord": ["essai"],
 	"gestes_lointains": ["essai", "jeanzantest?"],
+	"marche_vers_le_nord": ["essai"],
+	"paysage": ["essai"],
 	"ton_fantome": ["essai"],
 	"galerie": ["essai"],
 	"styles": ["jeanzantest"],
@@ -152,5 +155,6 @@
 	"petites_barres": ["essai"],
 	"barres_en_haut": ["essai"],
 	"epave": ["essai"],
+	"orage_des_iles": ["essai"],
 	"sons_provisoires": ["essai"]
 }
