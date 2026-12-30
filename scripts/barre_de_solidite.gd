@@ -3,7 +3,7 @@ extends CanvasLayer
 ## barre_de_solidite.gd — La vie d'une porte ou d'un mur, au survol ou quand on le frappe
 ## =============================================================================
 ##     BarreDeSolidite.installer(get_tree())
-## Le pointeur sur une porte, une herse, un mur ou une tour qui se casse : une petite barre
+## Le pointeur sur une porte, une herse, un mur, une tour ou un reste de mur qui se casse : une petite barre
 ## avec ce qu'il lui reste, sa solidité, son état (intacte, abîmée, éventrée) et le texte de
 ## ce qu'on peut y faire (« Clic droit : ouvrir la porte », « réparer : 6 bûches »). Elle
 ## reste à l'écran, au-dessus de la pièce, quand un ennemi la frappe et que le héros est
@@ -122,6 +122,8 @@ func sous(point: Vector2) -> Dictionary:
 		var piece: Node = noeud if noeud.has_method("solidite") else MurCassable.de(noeud)
 		if piece != null and piece.has_method("solidite"):
 			var fiche: Dictionary = piece.solidite(touche["position"])
+			if fiche.is_empty():  # un trou, ou ce qui ne se casse pas
+				return {}
 			if place != null and place.texte() != "":
 				fiche["texte"] = place.texte()
 			fiche["piece"] = piece
@@ -143,9 +145,10 @@ func _frappee_pres_du_heros() -> Dictionary:
 			continue
 		var milieu: Vector3 = piece.milieu_de_la_vie()
 		var distance := heros.global_position.distance_to(milieu)
-		if distance <= loin:
+		var fiche: Dictionary = piece.solidite(milieu)
+		if distance <= loin and not fiche.is_empty():
 			loin = distance
-			plus_pres = piece.solidite(milieu)
+			plus_pres = fiche
 			plus_pres["piece"] = piece
 			plus_pres["au_dessus"] = milieu + Vector3.UP * float(reglages["au_dessus_m"])
 	return plus_pres

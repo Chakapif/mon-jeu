@@ -9,6 +9,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const BarreDeSolidite := preload("res://scripts/barre_de_solidite.gd")
+const MurCassable := preload("res://scripts/mur_cassable.gd")
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -58,7 +59,8 @@ func _lancer() -> void:
 	vue = barre.sous(camera.unproject_position(milieu))
 	_verifier(vue.get("vie") == maximum - 1 and vue.get("etat") == "abîmée", "un coup : %s/%s, %s, lu dans la porte" % [vue.get("vie"), maximum, vue.get("etat")])
 
-	var mur: Node3D = chateau.murs.values()[0]
+	var sans_porte: Array = chateau.murs.values().filter(func(m: Node3D) -> bool: return m._arche.is_empty())
+	var mur: Node3D = sans_porte[0] if not sans_porte.is_empty() else chateau.murs.values()[0]
 	var sur_le_mur: Vector3 = mur.milieu(1) + Vector3.UP * 2.0
 	var face: Vector3 = mur.pan.global_basis.z.normalized()
 	camera.look_at_from_position(sur_le_mur + face * 8.0, sur_le_mur)
@@ -70,6 +72,24 @@ func _lancer() -> void:
 		vue = barre.sous(camera.unproject_position(sur_le_mur))
 	_verifier(vue.get("piece") == mur and vue.get("nom") == "le mur" and vue.get("etat") == "intacte",
 		"le pointeur sur un mur : %s, %s" % [vue.get("nom", "rien"), vue.get("etat", "")])
+
+	var tour: Vector3 = mur.pan.to_global(Vector3(0.0, 3.0, 0.0))
+	for sens: float in [1.0, -1.0]:
+		camera.look_at_from_position(tour + face * 10.0 * sens + Vector3.UP, tour)
+		await _images(5)
+		vue = barre.sous(camera.unproject_position(tour))
+		if vue.get("piece") == mur:
+			break
+	var solide := int(Catalogue.reglages_murs()["tour"]["coups"])
+	_verifier(vue.get("nom") == "la tour" and vue.get("max") == solide, "le pointeur sur la tour : %s, %s/%s" % [vue.get("nom", "rien"), vue.get("vie"), vue.get("max")])
+	while not mur._est_tombee(1):
+		mur.encaisser(1, mur.milieu(1) + Vector3.UP, -face)
+	var reste: Vector3 = mur.pan.to_global(Vector3(mur._milieu_de(MurCassable.DEDANS), 1.0, 0.0))
+	var fiche: Dictionary = mur.solidite(reste)
+	_verifier(fiche.get("nom") == "un reste de mur" and fiche.get("vie", 0) > 0, "la brèche faite, un reste de mur a sa vie : %s, %s/%s" % [fiche.get("nom", "rien"), fiche.get("vie"), fiche.get("max")])
+	_verifier(mur.solidite(mur.milieu(1) + Vector3.UP).get("nom", "") != "le mur" or mur.solidite(mur.milieu(1) + Vector3.UP).get("vie") == 0,
+		"dans la brèche, plus de mur à montrer")
+	mur.reparer()
 
 	print("\n-- Sous les coups --")
 	camera.look_at_from_position(Vector3(0, 80, 0.1), Vector3.ZERO)  # le pointeur ne vise plus rien
