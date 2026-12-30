@@ -1122,6 +1122,7 @@ func _pose() -> void:
 	await _ouvrir()
 	_evenement.reprise_imposee = false
 	var messages := []
+	var passages := 0
 	for rang: int in _duel.moments.tous().size():
 		Commandes.executer("/dragons %d" % (rang + 1))
 		await _images(100)
@@ -1173,6 +1174,7 @@ func _pose() -> void:
 				pres = Vector2(a_plat, lui.y - _heros.global_position.y)
 			bond = maxf(bond, lui.distance_to(avant_lui) * 60.0)
 			avant_lui = lui
+		passages += int(libre)
 		_verifier(bond < 90.0 and (not libre or pres.x < 6.0 and pres.y > 8.0 and pres.y < 22.0), "moment %d : il part %s (au plus près : %.1f m à plat, %.0f m plus haut), %.0f m/s au plus" % [
 			rang + 1, "en passant au-dessus du héros" if libre else "sans passage, le ciel est pris", pres.x, pres.y, bond])
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
@@ -1230,6 +1232,7 @@ func _pose() -> void:
 	lui.subir_degats(100000000)
 	_verifier(lui.est_vivant() and lui.personnage.obtenir_pv() == 1, "un coup énorme au sol : il lui reste %d point de vie" % lui.personnage.obtenir_pv())
 	_verifier(messages.is_empty(), "aucun coup annulé, aucun « Il faut l'attaquer en vol » (%d)" % messages.size())
+	_verifier(passages >= 3, "il a trouvé le ciel libre %d fois sur %d" % [passages, _duel.moments.tous().size()])
 
 
 # Un piqué de Vorndrak à dix mètres du joueur, jusqu'à ce qu'il soit posé.

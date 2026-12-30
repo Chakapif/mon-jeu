@@ -449,9 +449,10 @@ func _preparer_le_passage() -> void:
 	var dessus := joueur.global_position + Vector3.UP * float(fiche["au_dessus_m"])
 	var fuite := (dessus - ici) * Vector3(1, 0, 1)
 	fuite = fuite.normalized() if fuite.length() > 0.5 else corps.global_basis.z.slide(Vector3.UP).normalized()
+	var la_bas: Vector3 = joueur.global_position + attaques._dragon.place_sur_le_cercle() + Vector3.UP * float(attaques._dragon.hauteur) + _au_large
 	for angle: float in fiche["angles_deg"]:
 		var fin := dessus + fuite.rotated(Vector3.UP, deg_to_rad(angle)) * float(fiche["loin_m"]) + Vector3.UP * float(fiche["remonte_m"])
-		if _ciel_libre(ici + Vector3.UP * 2.0, dessus) and _ciel_libre(dessus, fin):
+		if _ciel_libre(ici + Vector3.UP * 2.0, dessus) and _ciel_libre(dessus, fin) and _ciel_libre(fin, la_bas):
 			_passage = {"de": ici, "par": dessus * 2.0 - (ici + fin) / 2.0, "a": fin, "pose": corps.global_transform.orthonormalized(), "t": 0.0,
 				"duree": (ici.distance_to(dessus) + dessus.distance_to(fin)) / float(fiche["vitesse_m_s"])}
 			noter("il passe au-dessus du héros")
