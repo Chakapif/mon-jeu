@@ -29,6 +29,7 @@ const SYSTEME_REFERENCE := "equipement_de_reference"
 const ULTIME_S := 60.0
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -274,15 +275,19 @@ static func _commande(arguments: PackedStringArray) -> String:
 		niveau_de_degats = facteur_du_niveau(niveau)
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
+	var ou := ForceDesSorts.colonne_de(heros.equipement.obtenir("arme"))
 	for attaque in attaques(heros.equipement.obtenir("arme")):
+		# Un sort est une part de l'attaque (force_des_sorts.gd) : même force, même caractéristique.
+		var vraie: Dictionary = ForceDesSorts.appliquer(attaque, ForceDesSorts.attaque(ou), ou)
+		var id := heros.caracteristique_de({} if ForceDesSorts.actif() else attaque)
 		var compense := 1.0
 		if arguments.is_empty():
-			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
-			compense = heros.compensation(heros.caracteristique_de(attaque))
-		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme) * compense)
+			niveau_de_degats = heros.facteur_de_degats(id)
+			compense = heros.compensation(id)
+		var coup := roundi(int(vraie["degats"]) * facteur(niveau_de_degats, arme) * compense)
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
-			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
-			attaque["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])
+			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(vraie)),
+			vraie["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])
 	return "\n".join(lignes)
 
 
