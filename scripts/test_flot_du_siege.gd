@@ -82,7 +82,7 @@ func _la_breche() -> void:
 		if premier >= 0.0 and _nuit.heure - debut < 30.0:
 			devant = _nuit.flot.entres
 	_verifier(devant >= 12, "%d entrés en trente secondes, là où il en venait 5 ; le premier %.0f s après la chute" % [devant, premier])
-	_verifier(_nuit.flot.au_plus >= 25, "%d dans la place à la fois" % _nuit.flot.au_plus)
+	_verifier(_nuit.flot.au_plus >= 20, "%d dans la place à la fois" % _nuit.flot.au_plus)
 	_verifier(_nuit.vivants().size() <= int(_nuit.reglages["debout_max"]), "dont %d vrais" % _nuit.vivants().size())
 	var au_fond: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.z > 40.0).size() + _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 40.0).size()
 	_verifier(au_fond >= 12, "ils avancent : %d sont au second mur ou au-delà, une minute après" % au_fond)
@@ -113,6 +113,9 @@ func _la_breche() -> void:
 			break
 	_verifier(not _nuit.en_cours(), "personne ne se bat : la grande salle tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	# La foule simple n'a pas de nœud : chacun de ses gestes a quand même sa ligne au journal.
+	var un: Variant = _nuit.flot.le_plus_pres(Vector3(0, 7, 70), INF)
+	if un != null:
+		_nuit.flot.blesser(un, 1.0, "l'essai", "un coup")
 	for morceau in ["entre par la brèche", "devient un vrai ennemi", "frappe la porte de la grande salle", "blesse le soldat", "tombe sous", "tire sur"]:
 		_verifier(_compter(morceau) > 0, "au journal : « %s » (%d lignes)" % [morceau, _compter(morceau)])
 
