@@ -25,6 +25,9 @@ var comptes := {}
 
 var _monde: Node3D
 var _fini := false
+var _recul := 0.0        # m ajoutés au bras de la caméra du héros
+var _vue: Node3D         # le pied de caméra du héros, tant qu'on l'a changé
+var _vue_avant := {}
 
 
 func installer(monde: Node3D, anneau: Node3D, boss: Node3D, pierres: Array) -> void:
@@ -43,7 +46,10 @@ func installer(monde: Node3D, anneau: Node3D, boss: Node3D, pierres: Array) -> v
 
 
 func _physics_process(delta: float) -> void:
-	if garm == null or not garm.en_combat():
+	if garm == null:
+		return
+	if not garm.en_combat():
+		_regler_la_vue(delta, false)
 		return
 	if duree == 0.0:
 		_monde.retenir()
@@ -53,6 +59,43 @@ func _physics_process(delta: float) -> void:
 		barre.visible = true
 		_noter("engagé")
 	duree += delta
+	_regler_la_vue(delta, not _fini)
+
+
+# Il fait 17 m : la caméra du héros recule, monte et s'ouvre pour le voir en entier. Elle bute
+# sur les colonnes, et sur lui (son calque), et revient quand le combat finit.
+func _regler_la_vue(delta: float, en_combat: bool) -> void:
+	var heros := get_tree().get_first_node_in_group("joueur")
+	if heros == null or heros.get("camera_rig") == null:
+		return
+	var fiche: Dictionary = garm.regles["camera"]
+	var rig: Node3D = heros.camera_rig
+	if en_combat and _vue == null:
+		_vue = rig
+		_vue_avant = {"masque": rig.spring_arm.collision_mask, "champ": rig.spring_arm.get_node("Camera3D").fov,
+			"haut": rig.spring_arm.position.y}
+		rig.spring_arm.collision_mask |= garm.collision_layer
+		_noter("caméra : elle recule de %.0f m, monte de %.0f m et s'ouvre de %.0f°, pour le voir en entier (garrot %.1f m)" % [
+			float(fiche["recul_m"]), float(fiche["monte_m"]), float(fiche["champ_deg"]), float(garm.regles["garrot_m"])])
+	if _vue == null:
+		return
+	var voulu := float(fiche["recul_m"]) if en_combat else 0.0
+	var recul := move_toward(_recul, voulu, float(fiche["vitesse_m_s"]) * delta)
+	var part := recul / maxf(float(fiche["recul_m"]), 0.01)
+	_vue.spring_arm.spring_length = maxf(_vue.spring_arm.spring_length + recul - _recul, 2.0)
+	_vue.recul_ajoute += recul - _recul
+	_recul = recul
+	_vue.spring_arm.position.y = float(_vue_avant["haut"]) + float(fiche["monte_m"]) * part
+	_vue.spring_arm.get_node("Camera3D").fov = float(_vue_avant["champ"]) + float(fiche["champ_deg"]) * part
+	if not en_combat and _recul == 0.0:
+		_vue.spring_arm.collision_mask = _vue_avant["masque"]
+		_noter("caméra : revenue derrière le héros")
+		_vue = null
+
+
+func _exit_tree() -> void:
+	if _vue != null and is_instance_valid(_vue):
+		_regler_la_vue(1000.0, false)
 
 
 # Il s'est levé : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
@@ -73,6 +116,8 @@ func sortir(_heros: Node3D) -> void:
 func _noter_le_fait(quoi: String, coup: String) -> void:
 	var nom := quoi if coup == "" or quoi in ["etrangle", "arrache", "phase", "fend"] else "%s %s" % [coup, quoi]
 	comptes[nom] = comptes.get(nom, 0) + 1
+	if quoi in ["evite", "pare", "saute", "glisse", "heurte"]:
+		_noter("%s : %s" % [nom, "rien ne touche" if quoi != "heurte" else "il s'assomme"])
 
 
 func _sur_victoire() -> void:
