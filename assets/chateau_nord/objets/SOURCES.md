@@ -1,6 +1,6 @@
 # Objets de la cour de la Forteresse du Nord
 
-## Les armes de l'étal d'Isaure
+## Les armes de l'étal d'Isaure, et le trône
 
 En CC0 1.0 (domaine public, crédit non obligatoire), de [Poly Haven](https://polyhaven.com).
 
@@ -12,6 +12,7 @@ En CC0 1.0 (domaine public, crédit non obligatoire), de [Poly Haven](https://po
 | `dague.glb` | https://polyhaven.com/a/ornate_medieval_dagger |
 | `marteau.glb` | https://polyhaven.com/a/ornate_war_hammer |
 | `ecu.glb` | https://polyhaven.com/a/kite_shield |
+| `trone.glb` | https://polyhaven.com/a/WoodenChair_01 (Jake Mobley) : le trône de la grande salle, choisi dans la galerie |
 
 ## Les autres objets
 

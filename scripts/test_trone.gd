@@ -1,0 +1,100 @@
+extends SceneTree
+## =============================================================================
+## test_trone.gd — Le trône au fond de la grande salle (carte d'essai)
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_trone.gd
+## Sur son estrade de pierre, contre le mur du fond, tourné vers la porte ; il arrête le
+## héros, ne touche ni l'escalier ni ses piliers, et laisse libre le passage de la porte.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
+const SOL := 0.96          # le sol de la salle, dans le repère du bâtiment
+const TRIANGLES_MAX := 6500
+## Les formes de la salle qu'il a le droit de toucher : le sol sous lui, le mur dans son dos.
+const VOISINS := ["Sol", "MurNord"]
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("[OK]    " if condition else "[ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	var scene: String = Cartes.CARTES["essai"]["scene"]
+	change_scene_to_file(scene)
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == scene and i > 10:
+			break
+	var donjon := current_scene.get_node("Chateau").find_child("DonjonOuvert", true, false) as Node3D
+	_verifier(donjon != null, "la grande tour est ouverte")
+	if donjon == null:
+		_finir()
+		return
+	for i in 120:
+		await physics_frame
+		if donjon.ouvert:
+			break
+	var trone := donjon.get_node_or_null("Salle/Habillage/Trone") as StaticBody3D
+	_verifier(trone != null, "le trône est dans la grande salle")
+	if trone == null:
+		_finir()
+		return
+	var ici := func(p: Vector3) -> Vector3: return donjon.get_parent().to_local(p)
+	var siege := trone.get_node("Siege") as Node3D
+	var place: Vector3 = ici.call(siege.global_position)
+	_verifier(absf(place.x) < 0.1 and place.z < -5.0, "au fond, face à la porte (%s)" % place.snappedf(0.01))
+	var porte: Vector3 = donjon.entree_dedans
+	var devant: Vector3 = (donjon.get_parent().global_basis.inverse() * siege.global_basis.z).normalized()
+	_verifier(devant.dot((porte - place).normalized()) > 0.95, "il regarde la porte")
+	var marche := trone.get_node("Marche") as MeshInstance3D
+	var bas: float = ici.call(marche.global_position).y - (marche.mesh as BoxMesh).size.y / 2.0
+	_verifier(absf(bas - SOL) < 0.03, "l'estrade est posée sur le sol (%.2f m, sol à %.2f)" % [bas, SOL])
+	var dessins := siege.find_children("*", "MeshInstance3D", true, false)
+	var triangles := 0
+	for d: MeshInstance3D in dessins:
+		triangles += d.mesh.get_faces().size() / 3
+	_verifier(triangles > 0 and triangles <= TRIANGLES_MAX, "%d triangles, au plus %d" % [triangles, TRIANGLES_MAX])
+	_verifier(dessins.all(func(d: MeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "dessiné de près seulement, comme le reste de la salle")
+	_verifier(trone.collision_layer & Calques.DECOR != 0, "il arrête le héros (calque %d)" % trone.collision_layer)
+	_verifier(_ne_touche_rien(donjon, trone), "il ne touche ni l'escalier, ni les piliers, ni les autres murs")
+	var espace := current_scene.get_world_3d().direct_space_state
+	var vers := func(a: Vector3, b: Vector3) -> Dictionary:
+		var de: Vector3 = donjon.get_parent().to_global(a)
+		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, donjon.get_parent().to_global(b), Calques.DECOR))
+	var choc: Dictionary = vers.call(Vector3(0, SOL + 1.2, -3.0), Vector3(0, SOL + 1.2, -6.5))
+	_verifier(choc.get("collider") == trone, "en marchant vers lui, on bute sur le trône (%s)" % choc.get("collider"))
+	var passage: Dictionary = vers.call(Vector3(0, SOL + 0.5, 5.0), Vector3(0, SOL + 0.5, -3.7))
+	_verifier(passage.is_empty(), "de la porte au pied de l'estrade, rien ne barre la salle (%s)" % passage.get("collider"))
+	_finir()
+
+
+# Les formes du trône, dans le repère du bâtiment, contre celles de la salle.
+func _ne_touche_rien(donjon: Node3D, trone: StaticBody3D) -> bool:
+	var batiment := donjon.get_parent() as Node3D
+	var touche := []
+	for forme: CollisionShape3D in trone.get_children().filter(func(n: Node) -> bool: return n is CollisionShape3D):
+		var boite := _boite(batiment, forme).grow(-0.02)
+		for autre: CollisionShape3D in donjon.get_node("Corps").get_children():
+			if not autre.name in VOISINS and boite.intersects(_boite(batiment, autre)):
+				touche.append("%s/%s" % [forme.name, autre.name])
+	if not touche.is_empty():
+		print("  touche : ", touche)
+	return touche.is_empty()
+
+
+func _boite(batiment: Node3D, forme: CollisionShape3D) -> AABB:
+	var vers := batiment.global_transform.affine_inverse() * forme.global_transform
+	return vers * forme.shape.get_debug_mesh().get_aabb()
+
+
+func _finir() -> void:
+	print("RÉSULTAT : %s" % ("SUCCÈS" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
