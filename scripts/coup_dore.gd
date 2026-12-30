@@ -12,7 +12,8 @@ extends RefCounted
 ##     toucher() là où il blesse, avec « paré » ou non.
 ## L'étourdissement est celui du jeu (etourdissement.gd) : ni déplacement, ni attaque, ni
 ## parade, et l'incantation est coupée. Déjà étourdi, un coup ne le rallonge ni ne le
-## relance : jamais de blocage sans fin. Rien sous une protection totale (combat.protege()).
+## relance : jamais de blocage sans fin. Rien sous une protection totale (combat.protege()),
+## ni pendant la Dispersion du Tisseombre.
 ## L'immortel ne meurt pas, mais il est étourdi comme les autres.
 ## Au journal (catégorie « coup doré ») : quel coup, quel ennemi, paré ou non, la durée,
 ## puis les dégâts reçus pendant.
@@ -49,6 +50,8 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) -> 
 		raison = "mort"
 	elif combat != null and combat.protege():
 		raison = "protégé (immunité totale)"
+	elif combat != null and combat.get("facon") != null and combat.facon.has_method("disperse") and combat.facon.disperse():
+		raison = "en Dispersion (tisseombre.gd)"
 	elif Etourdissement.est_etourdi(joueur):
 		raison = "déjà étourdi : ni rallongé ni relancé"
 	if raison != "":

@@ -8,14 +8,16 @@ extends SceneTree
 ##    coup « jaune ») et blesse le héros doit passer par coup_dore.gd, ou par une zone
 ##    dorée (effet_zone.gd le fait seule). Imprimée en entier ; un coup doré qui
 ##    n'étourdit pas la rend rouge. Ceux qui ne font que dessiner l'or sont à part.
-## 2. Le héros : étourdi 1,5 s, ni rallongé ni relancé, rien s'il pare, l'immortel aussi.
+## 2. Le héros : étourdi 1,5 s, ni rallongé ni relancé, rien s'il pare ni en Dispersion,
+##    l'immortel aussi.
 ## 3. Une zone dorée qui frappe étourdit qui est dedans, pas qui est dehors.
 
 const CoupDore := preload("res://scripts/coup_dore.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const JOUEUR := "res://scenes/player.tscn"
 ## Ce qui dit qu'un coup est doré.
-const DORE := ["\"parer\"", "Coups.jaune(", "_jaune", "jaune: bool", "sorte == \"jaune\"", "\"jaune\"", "d'or", "doré", "dorée"]
+const DORE := ["\"parer\"", "Coups.jaune(", "_jaune", "jaune: bool", "sorte == \"jaune\"", "\"jaune\"", "d'or", "doré", "dorée",
+	"fiche[\"parable\"]", "parable: bool"]
 ## Ce qui dit qu'il blesse le héros.
 const BLESSE := ["bloque_le_coup(", "recevoir_degats(", "recevoir_part_de_vie(", "punitions.appliquer(",
 	"punir(", "_blesser(", "stats.blesser("]
@@ -74,7 +76,7 @@ func _fichiers(dossier: String, fin: String) -> Array:
 
 # Le premier mot qui le dit doré, en mot entier (« d'ordinaire » ne compte pas).
 func _dore_ici(texte: String) -> String:
-	var regle := RegEx.create_from_string("\"parer\"|Coups\\.jaune\\(|_jaune(?![a-z_])|jaune: bool|sorte == \"jaune\"|\"jaune\"|d'or(?![a-zàâçéèêëîïôûùüÿ])|dor[ée]e?s?(?![a-zàâçéèêëîïôûùüÿ])")
+	var regle := RegEx.create_from_string("fiche\\[\"parable\"\\]|parable: bool|\"parer\"|Coups\\.jaune\\(|_jaune(?![a-z_])|jaune: bool|sorte == \"jaune\"|\"jaune\"|d'or(?![a-zàâçéèêëîïôûùüÿ])|dor[ée]e?s?(?![a-zàâçéèêëîïôûùüÿ])")
 	var trouve := regle.search(texte)
 	return trouve.get_string() if trouve != null else ""
 
@@ -94,6 +96,8 @@ func _la_liste() -> void:
 		var resultat := ""
 		if chemin.ends_with("effet_zone.gd"):
 			resultat = "toute zone dorée étourdit qui est dedans"
+		elif "n'est pas un coup doré" in texte:
+			resultat = "le doré n'y est pas un coup, il le dit (CoupDore)"
 		elif "CoupDore." in texte:
 			resultat = "étourdit (coup_dore.gd)"
 		elif "CoupDore" in texte:
@@ -104,7 +108,7 @@ func _la_liste() -> void:
 			resultat = "N'ÉTOURDIT PAS"
 		if resultat == "N'ÉTOURDIT PAS":
 			rouges.append(chemin)
-		elif resultat.begins_with("dessine"):
+		elif resultat.begins_with("dessine") or resultat.begins_with("le doré n'y"):
 			dessins += 1
 		else:
 			etourdissent += 1
@@ -152,6 +156,18 @@ func _le_heros() -> void:
 	personnage.immortel = false
 	for i in 100:
 		await physics_frame
+	# Dispersion du Tisseombre (tisseombre.gd, disperse()) : rien.
+	var facon_avant: Node = combat.facon
+	var disperse := GDScript.new()
+	disperse.source_code = "extends Node\nfunc disperse() -> bool:\n\treturn true\n"
+	disperse.reload()
+	var fausse := Node.new()
+	fausse.set_script(disperse)
+	combat.facon = fausse
+	_verifier(not CoupDore.toucher(_joueur, "essai dispersé", "un ennemi", false) and not Etourdissement.est_etourdi(_joueur)
+		and _journal.any(func(l: String) -> bool: return "« essai dispersé »" in l and "Dispersion" in l), "en Dispersion : rien, et le journal le dit")
+	combat.facon = facon_avant
+	fausse.free()
 
 
 func _la_zone(monde: Node3D) -> void:
