@@ -19,6 +19,7 @@ uniform float tache = 0.0;          // roussi doux sous la marque
 uniform float epaisseur = 1.0;      // moins de 1 : les traits fins se voient de loin
 uniform float energie = 1.6;
 uniform float graine = 0.0;         // deux explosions ne roussissent pas pareil
+uniform float tord = 0.0;           // 1 : la foudre. Elle court où elle veut, jamais deux fois la même étoile
 uniform float age = 0.0;
 
 void vertex() {
@@ -71,11 +72,26 @@ void fragment() {
 		float braise = dedans * smoothstep(0.35, 0.9, d) * suie * smoothstep(0.48, 0.85, menu + 0.08 * couve) * couve * couve;
 		lumiere = mix(couleur * vec3(0.4, 0.15, 0.1), couleur, smoothstep(0.25, 0.7, braise)) * braise;
 	}
-	vec4 m = texture(marque, UV / rayon_marque * 0.5 + 0.5);
-	float dans = step(max(abs(UV.x), abs(UV.y)), rayon_marque);
-	float trace = m.r * m.a * dans * smoothstep(0.0, 0.12, age);
-	float roussi = max(1.0 - length(UV) / rayon_marque, 0.0);
+	vec2 lu = UV / rayon_marque;
+	float garde = 1.0;
+	float ronge = 1.0;
+	if (tord > 0.0) {
+		// Tournée au hasard, un côté plus long que l'autre, et les branches serpentent.
+		lu = mat2(vec2(cos(graine), sin(graine)), vec2(-sin(graine), cos(graine))) * lu;
+		lu += tord * 0.32 * (vec2(nuage(UV * 1.5 + graine), nuage(UV * 1.5 + graine + 37.0)) - 0.5);
+		lu += tord * 0.10 * (vec2(nuage(UV * 6.0 + graine), nuage(UV * 6.0 + graine + 61.0)) - 0.5);
+		lu *= mix(1.0, 0.75 + 0.5 * nuage(normalize(UV + vec2(0.0001)) * 1.4 + graine), tord);
+		// L'herbe n'a pas pris partout : des branches manquent, d'autres sont coupées.
+		// Photos du 30/12 : coupée plus fort, il ne restait qu'une tache. On garde la plupart des branches.
+		garde = smoothstep(0.16, 0.38, nuage(UV * 2.4 + graine * 1.7) + 0.6 * (1.0 - smoothstep(0.0, 0.8, length(lu))));
+		ronge = 0.7 + 0.6 * nuage(UV * 21.0 + graine);
+	}
+	vec4 m = texture(marque, lu * 0.5 + 0.5);
+	float dans = step(max(abs(lu.x), abs(lu.y)), 1.0);
+	float trace = clamp(m.r * m.a * dans * garde * ronge, 0.0, 1.0) * smoothstep(0.0, 0.12, age);
+	float roussi = max(1.0 - length(mix(UV / rayon_marque, lu, tord)), 0.0);
 	roussi = tache * smoothstep(0.0, 0.6, roussi) * (0.6 + 0.8 * grain(atan(UV.y, UV.x) / PI, d));
+	roussi *= mix(1.0, 0.5 + 1.6 * nuage(UV * 9.0 + graine) * nuage(UV * 2.7 + graine), tord);
 	float chaud = 1.0 - smoothstep(0.0, duree_braises, age);
 	lumiere += mix(couleur, coeur, trace * chaud * 0.6) * trace * trace * chaud * chaud;
 	float noir = max(max(pow(trace, epaisseur), min(roussi, 1.0)), min(brule, 1.0)) * noirceur * (1.0 - smoothstep(duree_marque * 0.5, duree_marque, age));
