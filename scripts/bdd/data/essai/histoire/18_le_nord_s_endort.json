@@ -63,6 +63,22 @@
 					"qui": "maelle",
 					"texte": "Il faut que ce soit toi. Fais vite, tant que c'est encore moi.",
 					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"si": {
+						"choix:morvan": "frappe"
+					},
+					"texte": "Il s'est relevé devant toi. Avant, c'était devant moi.",
+					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"si": {
+						"choix:morvan": "laisse"
+					},
+					"texte": "Tu l'as laissé tomber seul. C'était mieux.",
+					"voix": ""
 				}
 			]
 		},
@@ -107,5 +123,14 @@
 	"passe": "Le Néant s'est refermé. Les morts se reposent, et Maëlle aussi.",
 	"a_tester": {
 		"commande": "/lieu lac"
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"si": {},
+				"texte": "Fais vite.",
+				"voix": ""
+			}
+		]
 	}
 }
