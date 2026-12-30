@@ -59,7 +59,7 @@ func _lancer() -> void:
 	# Le retour aux cartes du game designer : leur rendu d'origine.
 	c = Relance.decider("jeu", gl, relance_moteur, drapeau, "x11", "", r)
 	_verifier(c["relancer"] and c["rendu"] == fp, "retour à la carte de jeu : relance en forward_plus (%s)" % c["pourquoi"])
-	var a := Relance.arguments("jeu", gl, fp, relance_moteur, drapeau, false, r)
+	var a := Relance.arguments("jeu", gl, fp, relance_moteur, drapeau, false, r, "/jeu")
 	_verifier(not a.has("--rendering-method") and a.has("--carte=jeu") and a.has("--rendu-relance=forward_plus,forward_plus")
 			and not a.has("--carte=essai"), "retour : sans notre rendu, %s" % " ".join(a))
 	# Lancée directement en gl_compatibility (nos lanceurs), la carte de jeu ne bouge pas.
@@ -70,13 +70,20 @@ func _lancer() -> void:
 	var f5 := PackedStringArray(["--path", "/jeu", "--remote-debug", "tcp://127.0.0.1:6007", "--editor-pid", "42",
 		"--position", "10,10", "--verbose"])
 	var utilisateur := PackedStringArray(["--sauvegarde=x.json", "--carte=jeu"])
-	a = Relance.arguments("essai", fp, gl, f5, utilisateur, false, r)
-	var attendu := PackedStringArray(["--path", "/jeu", "--position", "10,10", "--verbose", "--rendering-method", gl,
+	a = Relance.arguments("essai", fp, gl, f5, utilisateur, false, r, "/vrai/jeu")
+	var attendu := PackedStringArray(["--path", "/vrai/jeu", "--position", "10,10", "--verbose", "--rendering-method", gl,
 		"--", "--sauvegarde=x.json", "--carte=essai", "--rendu-relance=forward_plus,gl_compatibility"])
 	_verifier(a == attendu, "arguments du jeu relancé : %s" % " ".join(a))
-	a = Relance.arguments("essai", fp, gl, moteur, rien, true, r)
+	a = Relance.arguments("essai", fp, gl, PackedStringArray(), rien, false, r, "/vrai/jeu")
+	_verifier(a.slice(0, 2) == PackedStringArray(["--path", "/vrai/jeu"]) and a.has("--carte=essai") and a.has(gl),
+		"aucune option retrouvée (Windows, Mac) : --path, le rendu, la carte et le drapeau quand même, %s" % " ".join(a))
+	a = Relance.arguments("essai", fp, gl, PackedStringArray(["--verbose"]), rien, false, r, "")
+	_verifier(not a.has("--path"), "jeu exporté : pas de --path, %s" % " ".join(a))
+	a = Relance.arguments("essai", fp, gl, moteur, rien, true, r, "/jeu")
 	_verifier(a.has(Relance.DECOUVERTE) and not a.has("--carte=essai"), "découverte : rouverte par son drapeau, %s" % " ".join(a))
-	_verifier(Relance.depuis_l_editeur(f5), "lancé depuis l'éditeur : reconnu")
+	_verifier(Relance.depuis_l_editeur(f5) and not Relance.depuis_l_editeur(moteur), "lancé depuis l'éditeur : reconnu")
+	_verifier(Relance.dossier_du_projet() != "" and DirAccess.dir_exists_absolute(Relance.dossier_du_projet()),
+		"le vrai dossier du projet : %s" % Relance.dossier_du_projet())
 
 	# L'accueil sans fenêtre : pas de relance, une ligne au journal.
 	var lignes: Array[String] = []

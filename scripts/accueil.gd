@@ -193,7 +193,7 @@ func _relancer_si_besoin(carte: String, decouverte: bool) -> bool:
 
 
 func _ouvrir(carte: String) -> void:
-	chargement.text = ATTENTE
+	chargement.text = ATTENTE if RelanceRendu.echec == "" else RelanceRendu.echec + "\n\n" + ATTENTE
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.

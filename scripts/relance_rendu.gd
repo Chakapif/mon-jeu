@@ -5,14 +5,19 @@ extends RefCounted
 ## project.godot ne nomme aucun rendu : lancé depuis l'éditeur (F5), le jeu prend Forward+,
 ## alors que nos lanceurs, nos photos et nos réglages de lumière sont en gl_compatibility.
 ## En ouvrant une de nos cartes depuis l'accueil (scripts/accueil.gd), si le rendu n'est pas le
-## bon, le jeu s'enregistre, se relance une fois avec « --rendering-method <rendu> » et rouvre la
-## carte choisie. En revenant à une carte du game designer, il se relance dans le rendu d'origine :
+## bon, le jeu lance une nouvelle instance avec « --rendering-method <rendu> », qui rouvre la
+## carte choisie, puis se ferme. Rien n'est ouvert à l'accueil : la carte d'avant a été écrite
+## en y arrivant. En revenant à une carte du game designer, il se relance dans le rendu d'origine :
 ## l'image de ses cartes ne change pas. Valeurs : scripts/bdd/data/rendu.json.
 ##
 ## Jamais de boucle : le jeu relancé porte « --rendu-relance=<origine>,<voulu> » ; s'il n'a
 ## toujours pas le rendu voulu, il joue quand même et l'écrit au journal.
 ## Rien sans fenêtre (--headless), ni si le lancement nomme un rendu (--rendering-method ou
 ## --rendering-driver), ni si MON_JEU_RELANCE=non (essais du serveur, outils/godot-tour).
+## L'essentiel ne dépend d'aucune lecture du système : --path (le vrai dossier du projet, sauf
+## dans un jeu exporté), le rendu, le drapeau et la carte sont toujours donnés. Les autres options
+## d'origine sont reprises quand on les retrouve (/proc sous Linux). Si la nouvelle instance ne part
+## pas ou s'arrête aussitôt, on reste : une ligne à l'écran, une au journal, la carte s'ouvre.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -21,6 +26,11 @@ const DRAPEAU := "--rendu-relance="
 ## Après une relance faite pour la découverte guidée (accueil.gd l'ouvre).
 const DECOUVERTE := "--rendu-decouverte"
 const EXPRES := ["--rendering-method", "--rendering-driver"]
+const ECHEC := "Le redémarrage n'a pas marché : on joue avec l'image de ce lancement."
+## Secondes pendant lesquelles la nouvelle instance doit tenir avant qu'on se ferme.
+const TENIR_S := 2.0
+## Le dernier échec de relance, montré par l'accueil sur l'écran de chargement ; "" sinon.
+static var echec := ""
 const MESSAGE := "Le jeu redémarre une fois pour avoir la même image que chez l'équipe.\n\nIl revient tout seul sur la carte choisie. Laisse faire, cela prend quelques secondes."
 
 
@@ -80,14 +90,19 @@ static func decider(carte: String, actuel: String, moteur: PackedStringArray,
 ## Les arguments du jeu relancé : ceux d'origine, sans ce qui reliait à l'éditeur ni notre
 ## ancien choix de rendu, plus le rendu voulu, la carte et le drapeau.
 static func arguments(carte: String, actuel: String, voulu: String, moteur: PackedStringArray,
-		utilisateur: PackedStringArray, decouverte: bool, r: Dictionary) -> PackedStringArray:
+		utilisateur: PackedStringArray, decouverte: bool, r: Dictionary, dossier: String) -> PackedStringArray:
 	var d := drapeau(utilisateur)
 	var origine := actuel if d.is_empty() else d[0]
 	var editeur: Dictionary = r.get("editeur", {})
 	var sortie := PackedStringArray()
+	if dossier != "":
+		sortie.append_array(["--path", dossier])
 	var i := 0
 	while i < moteur.size():
 		var a := moteur[i]
+		if a == "--path":
+			i += 2  # remis plus haut, avec le vrai dossier
+			continue
 		if editeur.has(a):
 			i += 1 + int(editeur[a])
 			continue
@@ -107,16 +122,15 @@ static func arguments(carte: String, actuel: String, voulu: String, moteur: Pack
 	return sortie
 
 
-## Le jeu lancé depuis l'éditeur (F5 lui passe ces options) : set_restart_on_exit n'y fait rien,
-## on lance une instance. (« editor_runtime » ne suffit pas : vrai aussi hors de l'éditeur, essai 032623.)
+## Le jeu lancé depuis l'éditeur (F5 lui passe ces options), pour le journal : le jeu relancé
+## n'est plus relié à lui. (« editor_runtime » ne le dit pas : vrai aussi hors de l'éditeur, essai 032623.)
 static func depuis_l_editeur(moteur: PackedStringArray) -> bool:
 	return moteur.has("--editor-pid") or moteur.has("--remote-debug")
 
 
 ## Les options du moteur au lancement, avant « -- ». OS.get_cmdline_args() n'a plus celles que
 ## Godot a déjà lues (--path, --audio-driver, --quit-after... : essai 032623) ; sous Linux, on les
-## relit dans /proc/self/cmdline. Ailleurs, on garde ce qu'il rend et on y remet le dossier du
-## projet. Rend [options, source].
+## relit dans /proc/self/cmdline. Ailleurs, on garde ce qu'il rend. Rend [options, source].
 static func options_du_lancement() -> Array:
 	var brut := PackedByteArray()
 	var f := FileAccess.open("/proc/self/cmdline", FileAccess.READ) if OS.get_name() == "Linux" else null
@@ -130,10 +144,12 @@ static func options_du_lancement() -> Array:
 				break
 			options.append(tout[i])
 		return [options, "/proc/self/cmdline"]
-	var options := OS.get_cmdline_args()
-	if not OS.has_feature("template") and not options.has("--path"):
-		options = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) + options
-	return [options, "OS.get_cmdline_args (sans les options déjà lues par Godot, sauf --path remis)"]
+	return [OS.get_cmdline_args(), "OS.get_cmdline_args (sans les options déjà lues par Godot)"]
+
+
+## Le vrai dossier du projet ; "" dans un jeu exporté, qui n'en a pas.
+static func dossier_du_projet() -> String:
+	return "" if OS.has_feature("template") else ProjectSettings.globalize_path("res://").trim_suffix("/")
 
 
 static func _morceaux(brut: PackedByteArray) -> PackedStringArray:
@@ -176,25 +192,28 @@ static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ec
 	if not choix["relancer"]:
 		debug.noter("rendu", "carte %s, rendu %s, pas de relance : %s" % [carte, actuel, choix["pourquoi"]])
 		return false
-	var args := arguments(carte, actuel, choix["rendu"], moteur, utilisateur, decouverte, r)
+	var args := arguments(carte, actuel, choix["rendu"], moteur, utilisateur, decouverte, r, dossier_du_projet())
 	var editeur := depuis_l_editeur(moteur)
-	# Rien n'est ouvert à l'accueil : la carte précédente a été fermée et écrite en y arrivant.
 	var fichier: String = Cartes.CARTES[carte]["sauvegarde"] if Cartes.CARTES.has(carte) else ""
-	debug.noter("rendu", "relance : carte %s%s, rendu %s -> %s (%s), par %s, partie %s, arguments %s" % [
+	debug.noter("rendu", "relance : carte %s%s, rendu %s -> %s (%s)%s, partie %s, arguments %s" % [
 		carte, " (découverte)" if decouverte else "", actuel, choix["rendu"], choix["pourquoi"],
-		"une nouvelle instance (éditeur : le jeu relancé n'est plus relié à lui)" if editeur else "set_restart_on_exit",
+		", depuis l'éditeur : le jeu relancé ne sera plus relié à lui" if editeur else "",
 		fichier if FileAccess.file_exists(fichier) else "pas encore commencée", " ".join(args)])
 	debug.noter("rendu", "options d'origine (%s) : %s" % [lu[1], " ".join(moteur)])
 	if ecrit != null:
 		ecrit.text = MESSAGE
 	for i in 3:
 		await arbre.process_frame
-	if editeur:
-		var pid := OS.create_instance(args)
-		debug.noter("rendu", "nouvelle instance : %s" % ("pid %d" % pid if pid > 0 else "ÉCHEC, on joue dans ce rendu"))
-		if pid <= 0:
-			return false
-	else:
-		OS.set_restart_on_exit(true, args)
+	var pid := OS.create_instance(args)
+	var tenu := pid > 0
+	if tenu:
+		await arbre.create_timer(TENIR_S).timeout
+		tenu = OS.is_process_running(pid)
+	if not tenu:
+		echec = ECHEC
+		debug.noter("rendu", "relance ratée (%s) : on reste en %s, carte %s ouverte dans ce lancement" % [
+			"nouvelle instance refusée" if pid <= 0 else "pid %d arrêté en moins de %.0f s" % [pid, TENIR_S], actuel, carte])
+		return false
+	debug.noter("rendu", "nouvelle instance pid %d, toujours là après %.0f s : ce lancement se ferme" % [pid, TENIR_S])
 	arbre.quit()
 	return true
