@@ -113,6 +113,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
+| L'histoire : Là où rien ne meurt | jouable |
 | Vagues et dragons viennent tout seuls | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles arrachées à la terre | jouable |
@@ -350,7 +351,7 @@ L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les a
 | Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
 | Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
 | Modèle du bouclier rond | res://assets/armes_heros/bouclier_rond.glb | res://assets/armes_heros/bouclier_rond.glb | `scripts/bdd/data/objets.json` |
-| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
+| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "livre_magicien": { "au_creux": { "place": [0.13, 0.03, -0.075], "degres": [0.0, 90.0, 0.0] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "livre_magicien": { "au_creux": { "place": [0.13, 0.03, -0.075], "degres": [0.0, 90.0, 0.0] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
 
 ## Attaque 1 en zone (test)
 
@@ -1962,6 +1963,20 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 | Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 | Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
+## L'histoire : Là où rien ne meurt
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Dix-huit quêtes, une seule fin. Maëlle attend au bord de la route. Chaque quête a ses étapes, et le monde se souvient : qui est mort, qui a été sauvé, ce qu'on a choisi. Un mort ne revient pas, sa place reste vide. Le héros qui tombe perd sa mémoire du monde, mais son nom reste gravé sur le mur.
+
+- **Où** : Partout sur la carte d'essai, et au grand siège. La première quête commence près de Maëlle.
+- **Comment l'essayer** : Le journal (J) dit l'étape en cours en une phrase, puis le passé. Terminal : /histoire 5 mène au début de la cinquième quête, avec le niveau et la mémoire qui vont avec. /histoire_choix <option> choisit à la place du joueur. Les fiches : scripts/bdd/data/essai/histoire/ (mode d'emploi : LISEZMOI.md).
+- **Pour le mettre dans le jeu** : Non : l'histoire est celle de la carte d'essai. La carte de jeu garde ses quêtes.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| ce que dit Maëlle à la première quête | { "proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?", "en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.", "a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.", "terminee": "Merci encore pour ton aide.", "proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?" } | { "proposition": "Ils sont trois, à l\'ouest, dos au château. Couche-les.", "en_cours": "Ils sont trois, à l\'ouest, dos au château. Frappe jusqu\'à ce qu\'ils restent à terre.", "a_rendre": "Tu es encore debout. Celui d\'avant n\'a pas eu le temps de choisir. Toi, choisis.", "terminee": "La pluie ne s\'arrête pas.", "proposition_suivante": "Ils se sont relevés. Ils sont trois, à l\'ouest. Gaspard vend de quoi durer, près de la porte du château." } | `scripts/bdd/data/quetes.json` |
+
 ## Vagues et dragons viennent tout seuls
 
 **État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
@@ -2974,9 +2989,9 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
-| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en trois. | `scripts/bdd/data/quetes.json` |
-| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre trois ? | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu trois, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Ils sont trois, à l'ouest, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Ils sont trois, à l'ouest, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Ils sont trois, à l'ouest, dos au château. Frappe jusqu'à ce qu'ils restent à terre. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -3098,8 +3113,8 @@ Une fois les 3 squelettes abattus, Maëlle rejoint le joueur et le suit. En rend
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Squelettes à abattre, à chaque quête (quantite) | { "type": "tuer", "cible": "squelette", "quantite": 10.0, "libelle": "Squelettes tués" } | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | `scripts/bdd/data/quetes.json` |
-| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
+| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Prends. Il n\'en aura plus besoin.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu es encore debout. Celui d'avant n'a pas eu le temps de choisir. Toi, choisis. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
 ## Les vagues dures rapportent plus

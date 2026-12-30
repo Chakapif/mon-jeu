@@ -33,7 +33,7 @@
 				{"id": "histoire_14", "texte": "Histoire 14 : Vorndrak", "commande": "/histoire 14", "trace": "\\[histoire\\] quête 14 finie"},
 				{"id": "histoire_15", "texte": "Histoire 15 : Celle qui attendait", "commande": "/histoire 15", "trace": "\\[histoire\\] quête 15 finie"},
 				{"id": "histoire_16", "texte": "Histoire 16 : Les cinq prisonniers", "commande": "/histoire 16", "trace": "\\[histoire\\] quête 16 finie", "retour": "/phase 0"},
-				{"id": "histoire_17", "texte": "Histoire 17 : Morvan", "commande": "/histoire 17", "trace": "\\[histoire\\] quête 17 finie", "retour": "/phase 0"},
+				{"id": "histoire_17", "texte": "Histoire 17 : Morvan", "commande": "/histoire 17", "trace": "\\[histoire\\] quête 17 finie"},
 				{"id": "histoire_18", "texte": "Histoire 18 : Le Nord s'endort", "commande": "/histoire 18", "trace": "\\[histoire\\] quête 18 finie"},
 				{"id": "orages", "fiche": "cercle_des_orages", "texte": "Plante une lance près du gardien des orages"},
 				{"id": "garm", "fiche": "essai_garm", "texte": "Enroule la chaîne de Garm autour des pierres"},
