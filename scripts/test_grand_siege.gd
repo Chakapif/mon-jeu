@@ -15,6 +15,8 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Charge := preload("res://scripts/grand_siege/charge.gd")
+const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
+const Butin := preload("res://scripts/butin.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -51,6 +53,8 @@ func _tout() -> void:
 		await _tester_la_chute_du_heros()
 	if seul.is_empty() or "charge" in seul:
 		await _tester_la_charge()
+	if seul.is_empty() or "charge" in seul or "coffre" in seul:
+		await _tester_le_coffre()
 	if seul.is_empty():
 		await _tester_le_belier()
 		await _tester_le_repli()
@@ -274,6 +278,47 @@ func _tester_la_charge() -> void:
 		else:
 			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
 	_nuit.feux_pour_essayer = {"feux": 7}  # la suite de la nuit se joue avec la grande charge
+	_nuit.recommencer()
+
+
+# La nuit tenue, un coffre ; meilleur si les nôtres sont debout et les feux allumés. Perdue, rien.
+func _tester_le_coffre() -> void:
+	print("-- Le coffre de l'aube --")
+	var regles: Dictionary = _nuit.reglages["recompense"]
+	_verifier(Coffre.merite(6, 6, 7, 7) == 1.0 and Coffre.merite(0, 6, 0, 7) == 0.0 and Coffre.merite(6, 6, 0, 7) == 0.5, "la nuit vaut la moyenne des défenseurs et des feux")
+	var inventaire: Inventaire = root.get_node("Joueur").inventaire
+	for belle: bool in [true, false]:
+		_nuit.feux_pour_essayer = {"feux": 7 if belle else 0}
+		_nuit.recommencer()
+		_fin.clear()
+		await _images(3)
+		if not belle:
+			for homme: Node3D in _nuit.defenseurs:
+				homme.cible.recevoir(100000000, null)
+			await _images(3)
+		_nuit._voir_l_aube()
+		await _images(60 * int(regles["apres_s"]) - 60)
+		_verifier(_nuit.coffre == null, "il n'est pas là tout de suite")
+		await _images(120)
+		var coffre: Node3D = _nuit.coffre
+		_verifier(coffre != null and coffre.objets.size() == int(regles["choix"]), "le coffre est là, avec %d pièces au choix" % (coffre.objets.size() if coffre != null else 0))
+		if coffre == null:
+			continue
+		var permises: Array = Coffre.raretes(1.0 if belle else 0.0, regles).keys()
+		_verifier(coffre.objets.all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in permises), "%s : %s" % ["belle nuit" if belle else "tous à terre, aucun feu", coffre.objets])
+		_poser(coffre.global_position + Vector3(0, 0.1, 1.2))
+		await _images(5)
+		_verifier(coffre.a_portee() and coffre.clic_droit() and coffre.fenetre.est_ouverte(), "à portée, il s'ouvre")
+		var cle: String = coffre.objets[0]
+		var avant: int = inventaire.compter(cle)
+		coffre.fenetre.pris.emit({}, cle)
+		_verifier(inventaire.compter(cle) == avant + 1 and not coffre.fenetre.est_ouverte() and not coffre.clic_droit(), "une pièce prise, il est vide")
+	_nuit.recommencer()
+	await _images(3)
+	_nuit.perdre("essai du coffre")
+	await _images(60 * 8)
+	_verifier(_nuit.coffre == null, "la nuit perdue : pas de coffre")
+	_nuit.feux_pour_essayer = {"feux": 7}
 	_nuit.recommencer()
 
 
