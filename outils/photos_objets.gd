@@ -15,11 +15,15 @@ const GRANDE := 640       # la prise de vue, réduite ensuite : des bords nets
 const MARGE := 0.94       # part de l'image que l'objet remplit
 const ALLONGE := 2.2      # plus long que large d'autant : l'objet se met en travers de l'image
 ## Degrés, à la place de la pose choisie toute seule.
-const POSES := {}
+const POSES := {"collier": [52, -20, 0], "pendentif": [52, -20, 0], "piece": [38, 0, 0]}
 ## Les trois métaux de la bourse (affichage_monnaie.gd), tirés de la même pièce.
 const METAUX := {"or": Color(1.0, 0.79, 0.36), "argent": Color(0.86, 0.89, 0.94), "cuivre": Color(0.93, 0.56, 0.36)}
 
+## Une arme noire se perdrait sur le fond sombre du sac : un liseré violet la détache.
+const LISERE := Color("#9a5cff")
+
 var _vue: SubViewport
+var _contre_jour: Array[DirectionalLight3D] = []
 var _socle: Node3D
 var _camera: Camera3D
 
@@ -82,6 +86,13 @@ func _installer() -> void:
 		soleil.light_energy = lampe[1]
 		soleil.light_color = Color(lampe[2])
 		_vue.add_child(soleil)
+	for cote: float in [150.0, -150.0]:
+		var bord := DirectionalLight3D.new()
+		bord.rotation_degrees = Vector3(-20.0, cote, 0.0)
+		bord.light_color = LISERE
+		bord.light_energy = 5.0
+		_vue.add_child(bord)
+		_contre_jour.append(bord)
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_vue.add_child(_camera)
@@ -95,6 +106,8 @@ func _photographier(id: String, chemin: String) -> Image:
 	var modele := (load(chemin) as PackedScene).instantiate() as Node3D
 	_socle.add_child(modele)
 	_socle.transform = Transform3D()
+	for bord in _contre_jour:
+		bord.visible = id.ends_with("_neant")
 	_tourner(id, modele)
 	# La taille se mesure à l'image, sur les points de la maille : pas de marge perdue.
 	var cadre := _cadre(modele)
