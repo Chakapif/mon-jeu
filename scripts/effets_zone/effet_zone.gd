@@ -466,6 +466,8 @@ func _peinture(shader: Shader) -> ShaderMaterial:
 		peinture.set_shader_parameter(nom, Color(sienne[nom]))
 	peinture.set_shader_parameter("autour", Color(sienne.get("autour", sienne["lueur"])))
 	peinture.set_shader_parameter("rayonne", sienne.get("rayonne", 0.0))
+	if sienne.has("flanc"):
+		peinture.set_shader_parameter("flanc", Color(sienne["flanc"]))
 	var couleurs: Dictionary = _lire("gestes")[geste]
 	var en_or := float(couleurs.get("veines_or", 0.0))
 	if en_or > 0.0 and shader in [PLAQUES, PLAQUES_SIMPLES, LUEUR]:
