@@ -53,12 +53,28 @@ static func demarrer(scene: Node) -> void:
 	if not actif():
 		if ancien != null:
 			ancien.queue_free()
+		_rendre_la_parole(racine, ancien)
 		return
 	if ancien == null:
 		ancien = (load("res://scripts/histoire/histoire.gd") as GDScript).new()
 		ancien.name = NOM
 		racine.add_child.call_deferred(ancien)
 	ancien.call_deferred("carte_ouverte")
+
+
+# Ceux que l'histoire faisait taire (deroulement.gd, faire_taire()) redonnent leurs quêtes : le
+# gestionnaire de quêtes vit d'une carte à l'autre, et Luthien a l'identifiant de Maëlle.
+static func _rendre_la_parole(racine: Node, ancien: Node) -> void:
+	var quetes: GestionnaireQuetes = racine.get_node("Joueur").quetes
+	if quetes.donneurs_muets.is_empty():
+		return
+	racine.get_node("Debug").noter("histoire", "éteinte sur cette carte : %s redonnent leurs quêtes" % ", ".join(quetes.donneurs_muets.keys()))
+	quetes.donneurs_muets.clear()
+	# Le « ! » au-dessus d'eux, une fois l'histoire partie : tant qu'elle est là, elle répond pour eux.
+	if ancien != null:
+		ancien.tree_exited.connect(func() -> void: quetes.change.emit.call_deferred(), CONNECT_ONE_SHOT)
+	else:
+		quetes.change.emit()
 
 
 ## Le nœud de l'histoire, null hors de la carte d'essai.
