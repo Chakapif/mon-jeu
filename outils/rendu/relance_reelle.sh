@@ -9,14 +9,14 @@ Xvfb ":$N" -screen 0 1280x720x24 +extension GLX -nolisten tcp >/dev/null 2>&1 & 
 sleep 2; export DISPLAY=":$N"
 export XDG_DATA_HOME=$(mktemp -d /tmp/donnees-XXXXXX)
 echo "RELANCE départ $(date +%T), écran $DISPLAY"
-RENDU=aucun MON_JEU_RELANCE=oui bash outils/serveur/cote-serveur/dans-cage/godot-tour --path . --quit-after 400 \
+RENDU=aucun MON_JEU_RELANCE=oui bash outils/serveur/cote-serveur/dans-cage/godot-tour --path . --audio-driver Dummy --quit-after 300 \
 	-- --carte=essai > "$D/sortie.txt" 2>&1
 echo "RELANCE premier jeu fini, code $? $(date +%T)"
 sleep 3
 for i in $(seq 1 900); do pgrep -f "rendu-relance=" >/dev/null || break; sleep 1; done
 echo "RELANCE jeu relancé $(pgrep -f 'rendu-relance=' >/dev/null && echo 'TOUJOURS LÀ, arrêté' || echo fini) $(date +%T)"
 pkill -f "rendu-relance=" 2>/dev/null
-n=0; for f in $(find "$XDG_DATA_HOME" -name "partie_*.log" | sort); do n=$((n+1)); cp "$f" "$D/journal-$n.log"; done
+n=0; while IFS= read -r f; do n=$((n+1)); cp "$f" "$D/journal-$n.log"; done < <(find "$XDG_DATA_HOME" -name "partie_*.log" | sort)
 echo "RELANCE $n journal(aux) de partie"
 grep -hE "\[rendu\]|Méthode de rendu|SCRIPT ERROR|godot-tour" "$D/sortie.txt" "$D"/journal-*.log | cut -c1-600
 kill $X 2>/dev/null

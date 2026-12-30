@@ -107,9 +107,45 @@ static func arguments(carte: String, actuel: String, voulu: String, moteur: Pack
 	return sortie
 
 
-## Le jeu lancé depuis l'éditeur : set_restart_on_exit n'y fait rien, on lance une instance.
+## Le jeu lancé depuis l'éditeur (F5 lui passe ces options) : set_restart_on_exit n'y fait rien,
+## on lance une instance. (« editor_runtime » ne suffit pas : vrai aussi hors de l'éditeur, essai 032623.)
 static func depuis_l_editeur(moteur: PackedStringArray) -> bool:
-	return OS.has_feature("editor_runtime") or moteur.has("--editor-pid") or moteur.has("--remote-debug")
+	return moteur.has("--editor-pid") or moteur.has("--remote-debug")
+
+
+## Les options du moteur au lancement, avant « -- ». OS.get_cmdline_args() n'a plus celles que
+## Godot a déjà lues (--path, --audio-driver, --quit-after... : essai 032623) ; sous Linux, on les
+## relit dans /proc/self/cmdline. Ailleurs, on garde ce qu'il rend et on y remet le dossier du
+## projet. Rend [options, source].
+static func options_du_lancement() -> Array:
+	var brut := PackedByteArray()
+	var f := FileAccess.open("/proc/self/cmdline", FileAccess.READ) if OS.get_name() == "Linux" else null
+	if f != null:
+		brut = f.get_buffer(1 << 16)  # la taille d'un fichier de /proc se lit 0 : on lit sans elle
+	if not brut.is_empty():
+		var tout := _morceaux(brut)
+		var options := PackedStringArray()
+		for i in range(1, tout.size()):
+			if tout[i] == "--" or tout[i] == "++":
+				break
+			options.append(tout[i])
+		return [options, "/proc/self/cmdline"]
+	var options := OS.get_cmdline_args()
+	if not OS.has_feature("template") and not options.has("--path"):
+		options = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) + options
+	return [options, "OS.get_cmdline_args (sans les options déjà lues par Godot, sauf --path remis)"]
+
+
+static func _morceaux(brut: PackedByteArray) -> PackedStringArray:
+	var sortie := PackedStringArray()
+	var debut := 0
+	for i in brut.size():
+		if brut[i] == 0:
+			sortie.append(brut.slice(debut, i).get_string_from_utf8())
+			debut = i + 1
+	if debut < brut.size():
+		sortie.append(brut.slice(debut).get_string_from_utf8())
+	return sortie
 
 
 ## Une ligne au journal au démarrage d'un jeu relancé : le rendu obtenu.
@@ -118,8 +154,8 @@ static func noter_le_depart(debug: Node) -> void:
 	if d.is_empty():
 		return
 	var actuel := RenderingServer.get_current_rendering_method()
-	debug.noter("rendu", "après relance : rendu %s (avant %s, voulu %s), arguments %s" % [
-		actuel, d[0], d[1], " ".join(OS.get_cmdline_args() + PackedStringArray(["--"]) + OS.get_cmdline_user_args())])
+	debug.noter("rendu", "après relance : rendu %s (avant %s, voulu %s), arguments %s -- %s" % [
+		actuel, d[0], d[1], " ".join(options_du_lancement()[0]), " ".join(OS.get_cmdline_user_args())])
 	if actuel != d[1]:
 		debug.noter("rendu", "toujours %s au lieu de %s après la relance : on joue quand même" % [actuel, d[1]])
 
@@ -129,9 +165,13 @@ static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ec
 	var debug := arbre.root.get_node("Debug")
 	var r := reglages()
 	var actuel := RenderingServer.get_current_rendering_method()
-	var moteur := OS.get_cmdline_args()
+	var lu := options_du_lancement()
+	var moteur: PackedStringArray = lu[0]
 	var utilisateur := OS.get_cmdline_user_args()
-	var choix := decider(carte, actuel, moteur, utilisateur, DisplayServer.get_name(),
+	var vues := moteur
+	if lu[1] != "/proc/self/cmdline" and actuel != ProjectSettings.get_setting("rendering/renderer/rendering_method", "forward_plus"):
+		vues = moteur + PackedStringArray(["--rendering-method", actuel])  # pas celui du projet : choisi exprès
+	var choix := decider(carte, actuel, vues, utilisateur, DisplayServer.get_name(),
 			OS.get_environment("MON_JEU_RELANCE"), r)
 	if not choix["relancer"]:
 		debug.noter("rendu", "carte %s, rendu %s, pas de relance : %s" % [carte, actuel, choix["pourquoi"]])
@@ -144,6 +184,7 @@ static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ec
 		carte, " (découverte)" if decouverte else "", actuel, choix["rendu"], choix["pourquoi"],
 		"une nouvelle instance (éditeur : le jeu relancé n'est plus relié à lui)" if editeur else "set_restart_on_exit",
 		fichier if FileAccess.file_exists(fichier) else "pas encore commencée", " ".join(args)])
+	debug.noter("rendu", "options d'origine (%s) : %s" % [lu[1], " ".join(moteur)])
 	if ecrit != null:
 		ecrit.text = MESSAGE
 	for i in 3:
