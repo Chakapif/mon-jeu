@@ -68,6 +68,7 @@ func _lancer() -> void:
 	await _le_coup()
 	await _la_zone()
 	await _le_cri()
+	await _au_dessus_de_la_foule()
 	await _s_en_proteger()
 	await _rien_ne_l_arrete()
 	await _deux_brutes()
@@ -215,8 +216,6 @@ func _le_cri() -> void:
 		var duree: float = mesure["duree_s"] / (float(fiche["ton"]) * (1.0 - float(fiche["hauteur"])))
 		_verifier(duree < float(Assaut.reglages()["speciaux"]["brute"]["coup"]["leve_s"]), "fini avant que la hache retombe : %.2f s au plus" % duree)
 		_verifier(mesure["attaque_s"] <= 0.1, "on l'entend aussitôt : à moitié de sa force en %.2f s" % mesure["attaque_s"])
-		var crete: float = mesure["crete_db"] + float(fiche["max_db"]) + linear_to_db(float(sons.reglages["volumes"]["bruitages"]))
-		_verifier(crete <= 0.0, "même tout près, il ne sature pas : crête à %.2f dB" % crete)
 	var brute: Node3D = (await _poser({"brute": 1}))[0]
 	var coup: Node = brute.coup_leve
 	_verifier(not coup.crie(), "hache baissée, elle se tait")
@@ -226,8 +225,8 @@ func _le_cri() -> void:
 	var voix: AudioStreamPlayer3D = coup.voix()
 	_verifier(coup.crie() and voix.playing and voix.stream.resource_path in fiche["fichiers"] and voix not in sons._lecteurs_3d,
 		"le cri part avec la zone rouge, et la foule ne le coupe pas")
-	_verifier(((voix.global_position - brute.global_position) * Vector3(1, 0, 1)).length() < 0.1 and voix.max_distance >= 30.0 and voix.bus == &"Bruitages",
-		"il vient d'elle, jusqu'à %.0f m, réglé avec les bruitages" % voix.max_distance)
+	_verifier(((voix.global_position - brute.global_position) * Vector3(1, 0, 1)).length() < 0.1 and voix.max_distance >= 30.0,
+		"il vient d'elle, jusqu'à %.0f m" % voix.max_distance)
 	# Devant la herse, deux Brutes peuvent lever leur hache ensemble.
 	for premiere in 2:
 		var brutes := await _poser({"brute": 2}, 12.0)
@@ -238,25 +237,101 @@ func _le_cri() -> void:
 			"deux haches levées ensemble, %s d'abord : on n'entend que la plus proche du héros" % ["la proche", "la lointaine"][premiere])
 
 
-# La durée d'un son, sa crête, et le temps qu'il met à atteindre la moitié de sa force.
+# Mesuré à la sortie du jeu, comme à l'oreille : le cri, et la mêlée autour du héros.
+func _au_dessus_de_la_foule() -> void:
+	print("\n-- Au milieu de la mêlée --")
+	var sons: Node = root.get_node("Sons")
+	var fichier: String = sons.chemin_reglages
+	sons.chemin_reglages = "user://test_brute.cfg"
+	var brute: Node3D = (await _poser({"brute": 1}))[0]
+	brute.set_physics_process(false)
+	var voix: AudioStreamPlayer3D = sons.donner_une_voix("cri_de_brute", brute)
+	voix.position = Vector3.UP * 3.0
+	for nom in ["Musique", "Ambiance"]:
+		AudioServer.set_bus_mute(AudioServer.get_bus_index(nom), true)
+	var tout := _ecouter(0)
+	var foule := _ecouter(AudioServer.get_bus_index("Bruitages"))
+	_vagues.set_process(false)
+	await _laisser_sonner(0.5)
+	var seule := await _entendre(foule, 3.0, func() -> void: _meler(sons))
+	await _laisser_sonner(1.0)
+	voix.play()
+	var cri := await _entendre(tout, 1.0)
+	await _laisser_sonner(1.0)
+	var dessous := []
+	for i in 3:
+		voix.play()
+		dessous.append((await _entendre(foule, 1.0, func() -> void: _meler(sons)))["force_db"])
+		await _laisser_sonner(1.0)
+	var pendant: float = dessous.reduce(func(a: float, b: float) -> float: return a + b) / dessous.size()
+	_verifier(cri["force_db"] >= -17.5 and cri["force_db"] - pendant >= 8.0,
+		"nettement au-dessus : le cri à %.1f dB, la mêlée à %.1f dB, puis à %.1f dB pendant qu'elle crie" % [cri["force_db"], seule["force_db"], pendant])
+	_verifier(cri["crete_db"] <= -1.0, "il ne sature pas : crête à %.1f dB" % cri["crete_db"])
+	var avant: float = sons.obtenir_volume("bruitages")
+	sons.definir_volume("bruitages", 0.3)
+	_verifier(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(voix.bus)), linear_to_db(0.3)), "réglé avec les bruitages")
+	sons.definir_volume("bruitages", avant)
+	sons.chemin_reglages = fichier
+	DirAccess.remove_absolute("user://test_brute.cfg")
+	for bus: int in [0, AudioServer.get_bus_index("Bruitages")]:
+		AudioServer.remove_bus_effect(bus, AudioServer.get_bus_effect_count(bus) - 1)
+	for nom in ["Musique", "Ambiance"]:
+		AudioServer.set_bus_mute(AudioServer.get_bus_index(nom), false)
+	_vagues.set_process(true)
+	voix.free()
+
+
+func _ecouter(bus: int) -> AudioEffectCapture:
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 5.0
+	AudioServer.add_bus_effect(bus, capture)
+	return capture
+
+
+# Le son avance en temps réel, pas au rythme des images.
+func _laisser_sonner(secondes: float, melee := Callable()) -> void:
+	var fin := Time.get_ticks_msec() + int(secondes * 1000.0)
+	while Time.get_ticks_msec() < fin:
+		if melee.is_valid():
+			melee.call()
+		for i in 6:
+			await physics_frame
+			OS.delay_msec(16)
+
+
+func _entendre(capture: AudioEffectCapture, secondes: float, melee := Callable()) -> Dictionary:
+	capture.clear_buffer()
+	await _laisser_sonner(secondes, melee)
+	var crete := 0.0
+	var somme := 0.0
+	var entendu := capture.get_buffer(capture.get_frames_available())
+	for valeur in entendu:
+		crete = maxf(crete, maxf(absf(valeur.x), absf(valeur.y)))
+		somme += valeur.length_squared() / 2.0
+	return {"force_db": linear_to_db(sqrt(somme / maxi(entendu.size(), 1))), "crete_db": linear_to_db(crete)}
+
+
+# Un dixième de seconde de bagarre autour du héros.
+func _meler(sons: Node) -> void:
+	for son in ["impact", "ennemi_touche", "ennemi_coup"]:
+		sons.jouer(son, _corps.global_position + Vector3(randf_range(-3.0, 3.0), 1.0, randf_range(-3.0, 3.0)))
+
+
+# La durée d'un son, et le temps qu'il met à atteindre la moitié de sa force.
 func _mesurer(flux: AudioStream) -> Dictionary:
 	var lecture := flux.instantiate_playback()
 	lecture.start()
 	var taux := AudioServer.get_mix_rate()
 	var echantillons: PackedVector2Array = lecture.mix_audio(1.0, int(flux.get_length() * taux))
-	var crete := 0.0
 	var forces: Array[float] = []  # une toutes les 10 ms
 	var pas := int(taux / 100.0)
 	for debut in range(0, echantillons.size() - pas, pas):
 		var somme := 0.0
 		for i in pas:
-			var valeur := echantillons[debut + i]
-			crete = maxf(crete, maxf(absf(valeur.x), absf(valeur.y)))
-			somme += valeur.length_squared()
+			somme += echantillons[debut + i].length_squared()
 		forces.append(sqrt(somme / pas))
 	var moitie: float = forces.max() / 2.0
-	return {"duree_s": flux.get_length(), "crete_db": linear_to_db(crete),
-		"attaque_s": forces.find_custom(func(force: float) -> bool: return force >= moitie) / 100.0}
+	return {"duree_s": flux.get_length(), "attaque_s": forces.find_custom(func(force: float) -> bool: return force >= moitie) / 100.0}
 
 
 func _s_en_proteger() -> void:
