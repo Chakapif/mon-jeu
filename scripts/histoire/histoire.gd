@@ -147,11 +147,14 @@ func replique(id_pnj: String, libre := true) -> String:
 
 func _commande(recus: Dictionary) -> Dictionary:
 	var numero := int(recus["numero"])
-	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
-	get_node("/root/Sauvegarde").garder_une_copie("histoire")
-	var fiche := deroulement.preparer(numero)
-	if fiche.is_empty():
+	if Recit.par_numero(numero, deroulement.dossier).is_empty():
 		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
+	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
+	var copie: String = get_node("/root/Sauvegarde").garder_une_copie("histoire")
+	var avant := _etat_de_la_partie()
+	var fiche := deroulement.preparer(numero)
+	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), copie)
+	_montrer_phrase("", "Ta partie est copiée." if copie != "" else "Ta partie n'a pas pu être copiée.", "")
 	var essai: Dictionary = fiche.get("a_tester", {})
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -164,6 +167,27 @@ func _commande(recus: Dictionary) -> Dictionary:
 		Commandes.executer(suite)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
+
+
+func _etat_de_la_partie() -> Dictionary:
+	var joueur = get_node("/root/Joueur")
+	return {"niveau": joueur.personnage.obtenir_niveau(), "quetes": joueur.quetes.vers_dictionnaire().duplicate(true),
+		"faits": joueur.histoire.faits.duplicate(true)}
+
+
+# Au journal, une ligne : niveau, quêtes et mémoire du monde avant et après, et la copie.
+func _noter_ce_qui_change(numero: int, avant: Dictionary, apres: Dictionary, copie: String) -> void:
+	var parties: Array[String] = ["niveau %d → %d" % [avant["niveau"], apres["niveau"]]]
+	for quoi: String in ["quetes", "faits"]:
+		var changes: Array[String] = []
+		for cle: Variant in avant[quoi].keys() + apres[quoi].keys():
+			if str(cle) not in changes and (not avant[quoi].has(cle) or not apres[quoi].has(cle) or avant[quoi][cle] != apres[quoi][cle]):
+				changes.append(str(cle))
+		parties.append("%s %d → %d, changés : %s" % ["quêtes" if quoi == "quetes" else "mémoire du monde",
+			avant[quoi].size(), apres[quoi].size(),
+			", ".join(changes.slice(0, 8)) + (" …" if changes.size() > 8 else "") if not changes.is_empty() else "aucun"])
+	get_node("/root/Debug").noter("histoire", "/histoire %d : %s ; copie : %s" % [numero, " ; ".join(parties),
+		copie.get_file() if copie != "" else "aucune"])
 
 
 func _commande_choix(recus: Dictionary) -> Dictionary:

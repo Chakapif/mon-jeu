@@ -36,6 +36,7 @@ func _lancer() -> void:
 	Recit.oublier()
 	await _tester_les_phrases(histoire)
 	await _tester_le_decor_et_la_relance(histoire, carte)
+	_tester_le_bouton(histoire)
 	Recit.oublier()
 	Catalogue.choisir_reglages("")
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -136,3 +137,23 @@ func _remplacer_la_carte(ancienne: Node) -> Node3D:
 	current_scene = carte
 	await process_frame
 	return carte
+
+
+# Le bouton « À tester » d'une quête : la phrase à l'écran, et au journal ce qui change.
+func _tester_le_bouton(histoire: Node) -> void:
+	print("\n-- Le bouton d'une quête --")
+	var joueur: Node = root.get_node("Joueur")
+	joueur.reinitialiser()
+	for i in 400:
+		histoire._avancer_les_phrases(0.05)
+	_notes.clear()
+	var reponse: Dictionary = histoire._commande({"numero": 1})
+	for i in 400:
+		histoire._avancer_les_phrases(0.05)
+	_verifier(reponse.get("ok", false), "la commande répond : %s" % reponse.get("texte", ""))
+	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] à l'écran : Ta partie")),
+		"à l'écran : sa partie est copiée (ou ne l'a pas pu)")
+	var lignes := _notes.filter(func(t: String) -> bool: return t.begins_with("[histoire] /histoire 1 : niveau 1 → "))
+	_verifier(lignes.size() == 1 and "quêtes " in lignes[0] and "mémoire du monde" in lignes[0] and "copie : " in lignes[0],
+		"au journal, une ligne : avant et après, et la copie (%s)" % [lignes])
+	joueur.reinitialiser()
