@@ -8,9 +8,9 @@ extends Node
 ##   3 collés l'agrippent : il est deux fois plus lent ;
 ##   6 en cercle, sans ouverture, le renversent, après une alerte ;
 ##   8 autour de lui deviennent féroces : ils courent et frappent plus vite.
-## Un sort des touches 2 à 6 le libère, et la touche 5 le relève. Rien ici ne se voit ni ne
-## s'entend : les signaux disent chaque moment, et foule_signes.gd les montre. Réglages :
-## assauts.json, « foule_qui_presse ».
+## Un sort des touches 2 à 6 le libère, sans les écarter : à lui de sortir. La touche 5 le
+## relève. Rien ici ne se voit ni ne s'entend : les signaux disent chaque moment, et
+## foule_signes.gd les montre. Réglages : assauts.json, « foule_qui_presse ».
 
 ## Ceux-là le collent : agrippé dans [param dans_s], sauf si agrippement_evite vient avant.
 signal bientot_agrippe(ennemis: Array, dans_s: float)
@@ -314,8 +314,11 @@ func _liberer(par_un_sort: bool) -> void:
 		return
 	var fiche: Dictionary = reglages()["agrippe"]
 	_sans_agripper = float(fiche["repit_s"])
-	for ennemi in _colles:
-		_faire_reculer(ennemi, float(fiche["recul_m"]))
+	# À 0, rien ne les touche : leurs coups déjà partis arrivent quand même.
+	var recul := float(fiche["recul_par_un_sort_m" if par_un_sort else "recul_m"])
+	if recul > 0.0:
+		for ennemi in _colles:
+			_faire_reculer(ennemi, recul)
 	_lacher(par_un_sort)
 
 

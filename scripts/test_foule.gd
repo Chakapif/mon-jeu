@@ -309,6 +309,14 @@ func _agrippe() -> void:
 	await _secondes(1.0)
 	_verifier(_vu("agrippe"), "puis cela recommence, après %.1f s" % (_quand("agrippe") - depart))
 	await _rien_autour()
+	gobelins = _entourer(3)
+	await _secondes(0.6)
+	for gobelin in gobelins:
+		gobelin._impact_dans = 0.3
+	_verifier(_foule.est_agrippe() and _combat.lancer_case(1) and not _foule.est_agrippe(), "un sort le libère")
+	_verifier(gobelins.all(func(e: Node3D) -> bool: return is_equal_approx(e._impact_dans, 0.3) and e._poussee_restante <= 0.0),
+		"mais n'écarte personne : leurs coups déjà partis arrivent, à lui de sortir")
+	await _rien_autour()
 	_verifier(not _foule.est_agrippe() and _combat.facteur_vitesse() == 1.0, "oublié : il retrouve ses jambes")
 	_entourer(3)
 	await _secondes(0.2)
