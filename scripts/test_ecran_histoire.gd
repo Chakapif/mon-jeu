@@ -79,6 +79,7 @@ func _ecrire_les_fiches() -> void:
 	DirAccess.make_dir_recursive_absolute(DOSSIER)
 	for ancien in DirAccess.get_files_at(DOSSIER):
 		DirAccess.remove_absolute(DOSSIER.path_join(ancien))
+	_ecrire(DOSSIER.path_join("pnj.gd"), "extends Node3D\nvar id_pnj := \"\"\nfunc _ready() -> void:\n\tadd_to_group(\"pnj_amicaux\")\n")
 	var une := {"titre": "La route", "lieu": "la route", "niveau": 1, "passe": "La route est faite.",
 		"phrases": [{"qui": "", "texte": "La pluie tombe sur la route.", "voix": ""}],
 		"etapes": [
@@ -87,10 +88,12 @@ func _ecrire_les_fiches() -> void:
 	var deux := {"titre": "Le village vide", "lieu": "le village", "niveau": 1, "passe": "Vide.",
 		"phrases": [{"qui": "", "texte": "Les tables sont mises.", "voix": ""},
 			{"qui": "", "texte": "Les portes ont été griffées de l'intérieur.", "voix": ""}],
-		"etapes": [{"id": "village", "type": "tenir", "trace": "passage : village", "exemple": "passage : village",
+		"etapes": [{"id": "maelle", "type": "parler", "qui": "maelle", "journal": "Parle à Maëlle."},
+			{"id": "village", "type": "tenir", "trace": "passage : village", "exemple": "passage : village",
 			"journal": "Va au village.", "phrases": [{"qui": "", "texte": "Quelque chose respire sous le plancher.", "voix": ""},
 				{"qui": "", "texte": "Une quatrième phrase, de trop.", "voix": ""}]}]}
 	_ecrire(DOSSIER.path_join("01_la_route.json"), JSON.stringify(une))
+	_ecrire(DOSSIER.path_join("personnages.json"), JSON.stringify({"maelle": {"pnj": "pnj_test", "nom": "Maëlle"}}))
 	_ecrire(DOSSIER.path_join("02_le_village_vide.json"), JSON.stringify(deux))
 
 
@@ -194,7 +197,33 @@ func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
 	var vues: Array = [ecran.annonce_montree()] + ecran._annonces.map(func(a: Dictionary) -> String: return a["gros"])
 	_verifier(vues.size() >= 2 and vues[0] == "Quête terminée" and vues[1] == "Quête 2 · Le village vide",
 		"« Quête terminée », puis le titre de la suivante %s" % [vues])
-	_verifier(ecran.objectif_ecrit() == "Quête 2 · Le village vide — Va au village.", "l'objectif de la suivante")
+	_verifier(ecran.objectif_ecrit() == "Quête 2 · Le village vide — Parle à Maëlle.", "l'objectif de la suivante")
+	_tester_les_signes(histoire, ecran)
+
+
+func _tester_les_signes(histoire: Node, ecran: Node) -> void:
+	print("\n-- Les signes de quête --")
+	var maelle := Node3D.new()
+	maelle.set_script(load(DOSSIER.path_join("pnj.gd")))
+	maelle.set("id_pnj", "pnj_test")
+	current_scene.add_child(maelle)
+	maelle.global_position = Vector3(-90, 0, 0)
+	ecran._actualiser_les_signes()
+	ecran._poser_le_but()
+	_verifier(ecran.signe_de_quete("pnj_test") == "a_donner", "la quête commence par elle : « ! »")
+	_verifier(ecran.signe_de_quete("pnj_autre") == "", "personne d'autre")
+	_verifier(_note("[histoire] signe posé : « ! » sur pnj_test, pour l'étape 02_le_village_vide/maelle"), "le signe au journal, pour qui et pourquoi")
+	var buts: Array = get_nodes_in_group(EcranHistoire.GROUPE_BUT)
+	_verifier(buts.size() == 1 and buts[0].get_meta("signe", "") == "!" and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(-90, 0, 0)),
+		"le but est sur elle, avec son « ! »")
+	var vue: Control = current_scene.get_node("Minimap/ZoneMinimap/Cadre/Vue")
+	var sur_la_carte: Array = vue.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "but")
+	_verifier(sur_la_carte.size() == 1 and sur_la_carte[0]["symbole"] == "!" and sur_la_carte[0]["vers"].x < -0.9,
+		"sur la minimap : « ! » collé au bord, une flèche vers l'ouest %s" % [sur_la_carte])
+	histoire.replique("pnj_test")
+	ecran._actualiser_les_signes()
+	_verifier(ecran.signe_de_quete("pnj_test") == "" and _note("[histoire] signe retiré : pnj_test"), "on lui a parlé : le signe s'en va, au journal")
+	maelle.free()
 
 
 func _tester_la_page(ecran: Node, carte: Node3D) -> void:

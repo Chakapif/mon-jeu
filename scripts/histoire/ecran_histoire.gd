@@ -54,6 +54,8 @@ var _pause_avant := false
 var _but: Node3D
 var _but_cle := ""
 var _attente_but := 0.0
+var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
+var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 
 
 ## Le nœud qui montre l'histoire, null hors de la carte d'essai.
@@ -264,6 +266,7 @@ func _placer_l_objectif() -> void:
 func _rafraichir_objectif() -> void:
 	_placer_l_objectif()
 	_poser_le_but()
+	_actualiser_les_signes()
 	if not is_instance_valid(_objectif):
 		return
 	var titre := _titre_en_cours()
@@ -293,6 +296,7 @@ func _process(delta: float) -> void:
 		_placer_l_objectif()
 		_rafraichir_objectif()
 	_poser_le_but()
+	_actualiser_les_signes()
 
 
 ## Où va le héros : le lieu de l'étape (« repere » ou « lieu » de la fiche), sinon le
@@ -308,6 +312,7 @@ func ou_aller() -> Variant:
 		var lieu: Variant = etape.get(champ)
 		if lieu is Array and lieu.size() == 3:
 			return Vector3(lieu[0], lieu[1], lieu[2])
+	_qui_du_but = ""
 	var qui := str(etape.get("qui", ""))
 	if qui == "" and etape.get("type", "") == "choisir":
 		for option: Dictionary in etape.get("options", []):
@@ -318,6 +323,7 @@ func ou_aller() -> Variant:
 		return null
 	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D and Recit.qui_est(str(pnj.get("id_pnj")), deroulement.dossier) == qui:
+			_qui_du_but = str(pnj.get("id_pnj"))
 			return (pnj as Node3D).global_position
 	return null
 
@@ -343,9 +349,49 @@ func _poser_le_but() -> void:
 		carte.add_child(_but)
 		_but_cle = ""
 	_but.global_position = ou
+	var signe := ""
+	if _qui_du_but != "":
+		signe = "!" if signe_de_quete(_qui_du_but) == "a_donner" else "?"
+	_but.set_meta("signe", signe)
 	if cle != _but_cle:
 		_but_cle = cle
-		_noter("repère montré : %s, x %.0f z %.0f (minimap et grande carte)" % [cle, ou.x, ou.z])
+		_noter("repère montré : %s, %s, x %.0f z %.0f (minimap et grande carte)" % [cle,
+			"« %s » sur %s" % [signe, _qui_du_but] if signe != "" else "un lieu", ou.x, ou.z])
+
+
+# --- Les signes de quête au-dessus des têtes ----------------------------------
+
+## Le signe de quête de [param id_pnj] pour l'histoire (pnj_amical.gd, etat_quete()) :
+## « a_donner » (« ! ») si la quête commence par lui, « a_rendre » (« ? ») si l'étape en
+## cours l'attend, "" sinon. Marchands compris.
+func signe_de_quete(id_pnj: String) -> String:
+	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
+	if deroulement == null or not deroulement.attend(id_pnj):
+		return ""
+	return "a_donner" if deroulement.numero_etape() == 0 else "a_rendre"
+
+
+func _actualiser_les_signes() -> void:
+	if not is_inside_tree():
+		return
+	var deroulement = _histoire.get("deroulement")
+	var vus := {}
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		var id := str(pnj.get("id_pnj"))
+		var signe := signe_de_quete(id)
+		if signe != "":
+			vus[id] = signe
+		if pnj.has_method("_actualiser_marque"):
+			pnj._actualiser_marque()
+	for id: String in vus:
+		if _signes.get(id, "") != vus[id]:
+			var etape: Dictionary = deroulement.etape_en_cours()
+			_noter("signe posé : « %s » sur %s, pour l'étape %s (%s : %s)" % ["!" if vus[id] == "a_donner" else "?", id,
+				deroulement.cle_de_l_etape(), etape.get("type", ""), etape.get("journal", "")])
+	for id: String in _signes:
+		if not vus.has(id):
+			_noter("signe retiré : %s, l'étape ne l'attend plus (%s)" % [id, deroulement.cle_de_l_etape()])
+	_signes = vus
 
 
 # --- La page « à venir » ------------------------------------------------------

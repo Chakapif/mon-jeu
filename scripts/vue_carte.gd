@@ -151,7 +151,12 @@ func reperes() -> Array[Dictionary]:
 	_ecarter_les_icones(liste)
 	for but in get_tree().get_nodes_in_group("but_histoire"):  # où va l'histoire (ecran_histoire.gd)
 		if but is Node3D:
-			_ajouter_au_bord(liste, zone, "but", au_sol(but))
+			var ou := au_sol(but)
+			var avant := liste.size()
+			_ajouter_au_bord(liste, zone, "but", ou)
+			if liste.size() > avant:  # loin : collé au bord, une flèche vers lui
+				liste[-1]["symbole"] = str(but.get_meta("signe", ""))
+				liste[-1]["vers"] = Vector2.ZERO if zone.has_point(ou) else (ou - zone.get_center()).normalized()
 	if is_instance_valid(joueur):
 		_ajouter(liste, zone, "joueur", au_sol(joueur))
 	return liste
@@ -249,7 +254,7 @@ func _draw() -> void:
 				if noms_des_lieux:
 					_ecrire_nom(p, "Marchand")
 			"but":
-				dessiner_but(p)
+				dessiner_but(repere)
 			"joueur":
 				_dessiner_joueur(p)
 	cout_dessin_us = Time.get_ticks_usec() - debut
@@ -325,13 +330,24 @@ func _dessiner_joueur(p: Vector2) -> void:
 		p - avant * 0.3, p - avant * 0.7 - cote]), COULEUR_JOUEUR)
 
 
-## Le but de l'histoire : un anneau doré autour d'un point, contour sombre. Au bord de la
-## minimap quand il est plus loin, dans sa direction.
-func dessiner_but(p: Vector2) -> void:
-	draw_arc(p, 8.0, 0.0, TAU, 24, COULEUR_SOMBRE, 4.5, true)
-	draw_arc(p, 8.0, 0.0, TAU, 24, COULEUR_QUETE, 2.5, true)
-	draw_circle(p, 3.5, COULEUR_SOMBRE)
-	draw_circle(p, 2.5, COULEUR_QUETE)
+## Le but de l'histoire : un lieu, un anneau doré autour d'un point ; un personnage, son
+## « ! » ou son « ? » doré. Plus loin que la vue : collé au bord, une flèche vers lui.
+func dessiner_but(repere: Dictionary) -> void:
+	var p: Vector2 = repere["ecran"]
+	var signe := str(repere.get("symbole", ""))
+	if signe != "":
+		draw_circle(p, 9.0, COULEUR_SOMBRE)
+		_ecrire(p + Vector2(0.0, 7.0), signe, 19, COULEUR_QUETE)
+	else:
+		draw_arc(p, 8.0, 0.0, TAU, 24, COULEUR_SOMBRE, 4.5, true)
+		draw_arc(p, 8.0, 0.0, TAU, 24, COULEUR_QUETE, 2.5, true)
+		draw_circle(p, 3.5, COULEUR_SOMBRE)
+		draw_circle(p, 2.5, COULEUR_QUETE)
+	var vers: Vector2 = repere.get("vers", Vector2.ZERO)
+	if vers != Vector2.ZERO:
+		var pointe := p + vers * 15.0
+		_forme(PackedVector2Array([pointe, p + vers * 9.0 + vers.orthogonal() * 5.0,
+			p + vers * 9.0 - vers.orthogonal() * 5.0]), COULEUR_QUETE)
 
 
 ## Une petite tour crénelée.
