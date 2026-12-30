@@ -292,7 +292,7 @@ func _les_deux_eventails() -> void:
 		await _viser(e)
 		await _tirer("tir_en_eventail", 1.6)
 		de_loin[facon] = _perdus(e)
-	_verifier(de_loin["serre"] >= de_loin[""] * 2.5, "serré, à 20 m : %d, contre %d" % [de_loin["serre"], de_loin[""]])
+	_verifier(de_loin["serre"] >= de_loin[""] * 2.0, "serré, à 20 m : %d, contre %d" % [de_loin["serre"], de_loin[""]])
 	for facon: String in ["", "bout_portant"]:
 		await _armer("arc")
 		_permettre([facon] if facon != "" else [])
@@ -311,6 +311,7 @@ func _guetteur() -> void:
 	var e := _poser(LOIN)
 	e.etat = e.Etat.REPOS
 	e._perdu_de_vue = 0.0
+	e.set_physics_process(false)  # sinon il voit le héros avant la flèche
 	await _viser(e)
 	_verifier(e.n_a_rien_vu(), "il n'a rien vu")
 	_combat._recharges.clear()

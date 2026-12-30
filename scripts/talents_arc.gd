@@ -14,6 +14,7 @@ extends Node
 ## Perforer, rebondir et surprendre sont dans projectile.gd : une flèche sait le faire seule.
 
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const FlecheExplosive := preload("res://scripts/fleche_explosive.gd")
@@ -110,6 +111,7 @@ func _armer_l_explosive(fleche: FlecheExplosive) -> void:
 	if _talents.permet("brasier"):
 		fleche.sautee.connect(_embraser.bind(fleche.degats_explosion, fleche.rayon_explosion, fleche.sort))
 	if _talents.permet("grappe"):
+		fleche.recul = 0.0  # repoussés, ils seraient partis quand les éclats tombent
 		fleche.sautee.connect(_diviser.bind(fleche.degats_explosion, fleche.sort))
 
 
@@ -132,6 +134,7 @@ func _diviser(point: Vector3, degats: int, sort: String) -> void:
 	var rayon: float = _talents.reglage("grappe", "rayon_m")
 	var force := maxi(roundi(degats * _talents.reglage("grappe", "part")), 1)
 	var tour := randf() * TAU
+	var pris := {}  # un corps énorme serait sous tous les éclats à la fois
 	for i in nombre:
 		var vers := Vector3.FORWARD.rotated(Vector3.UP, tour + TAU * i / nombre)
 		var but: Vector3 = point + vers * _talents.reglage("grappe", "ecart_m")
@@ -143,9 +146,17 @@ func _diviser(point: Vector3, degats: int, sort: String) -> void:
 			return
 		get_node("/root/Debug").annoncer_coup(sort)
 		var touches: Array = []
-		for blesse: Array in Explosion.declencher(monde, but, rayon, force, "ennemis"):
-			touches.append([blesse[0], blesse[2], blesse[1]])
-			_combat.coup_porte.emit(blesse[0], blesse[2])
+		EffetsSorts.explosion(monde, but, rayon, "", "joueur")
+		for ennemi: Node3D in _sorts.ennemis_atteignables():
+			var loin := Explosion.distance_au_corps(but, ennemi)
+			var deja: int = pris.get(ennemi.get_instance_id(), 0)
+			if loin > rayon or deja >= int(_talents.reglage("grappe", "au_plus")) \
+					or not Explosion.voit(monde, but, ennemi.global_position + Explosion.HAUTEUR_CORPS, ennemi):
+				continue
+			pris[ennemi.get_instance_id()] = deja + 1
+			var donnes := Explosion.blesser(ennemi, force, true, "", true)
+			touches.append([ennemi, donnes, loin])
+			_combat.coup_porte.emit(ennemi, donnes)
 		Projectile.journaliser(get_tree(), sort, null, touches)
 	_noter("grappe : %d éclats" % nombre)
 
