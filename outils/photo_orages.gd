@@ -152,10 +152,10 @@ func _comparer(nom: String) -> void:
 		parer.accompagner(pied, minf(i / 50.0, 0.8))
 		await physics_frame
 	await _fendre()
-	var bas := _gardien.centre + Vector3(RANG_M, 0.0, 0.0)
+	var bas: Vector3 = _gardien.centre + Vector3(RANG_M, 0.0, 0.0)
 	FoudreDuCiel.tomber(_scene, bas + Vector3(2.0, 32.0, -3.0), bas, _gardien.BLEU)
 	await physics_frame
-	var milieu := _gardien.centre + Vector3(RANG_M * 0.5, 2.0, 0.0)
+	var milieu: Vector3 = _gardien.centre + Vector3(RANG_M * 0.5, 2.0, 0.0)
 	_camera.global_position = milieu + Vector3(0.0, 4.2, 30.0)
 	_camera.look_at(milieu)
 	await _photographier(nom, _comparees)
@@ -165,7 +165,7 @@ func _comparer(nom: String) -> void:
 
 # De face, un peu au-dessus, à [param loin] mètres.
 func _viser(loin: float) -> void:
-	var milieu := _gardien.global_position + Vector3.UP * 2.0
+	var milieu: Vector3 = _gardien.global_position + Vector3.UP * 2.0
 	_camera.global_position = milieu + Vector3(0.0, 0.6 + loin * 0.12, loin)
 	_camera.look_at(milieu)
 	_camera.reset_physics_interpolation()
