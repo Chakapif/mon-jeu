@@ -222,6 +222,8 @@ func _charger_les_clips() -> void:
 		boucles.append(_fins["course_a_l_envers"])
 	var noms := boucles.duplicate()
 	noms.append_array([reglages["repos_varie"], reglages["saut"], reglages["coup_recu"]])
+	for geste: Dictionary in reglages["gestes_courants"].values():
+		noms.append(geste["clip"])
 	for suite in reglages["enchainements"].values():
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
@@ -606,6 +608,16 @@ func _sur_geste(clip: String, duree: float) -> void:
 	if duree > 0.0 and (_prepare or not _combat.incante()):
 		_geste_seul = [clip, duree]
 		_montrer_le_geste_seul.call_deferred()
+
+
+## Un geste de tous les jours : un nom de « gestes_courants » (animations.json). Rien s'il
+## frappe, incante ou fait déjà un autre geste.
+func montrer(geste: String) -> void:
+	if not active or _fin_geste > 0.0 or _combat.en_action() or _combat.incante():
+		return
+	_prepare = false
+	_geste_seul = [reglages["gestes_courants"][geste]["clip"], float(reglages["gestes_courants"][geste]["duree_s"])]
+	_montrer_le_geste_seul()
 
 
 func _montrer_le_geste_seul() -> void:
