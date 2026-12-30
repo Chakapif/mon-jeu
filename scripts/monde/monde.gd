@@ -17,7 +17,7 @@ const IMAGES := "res://assets/mondes/"
 const PREFIXE := "mondes/"
 ## Ce qu'un dossier de monde contient en plus des réglages.
 const FICHIERS := ["monde.json", "relief.json", "lieux.json", "decor.json"]
-const GENRES := ["depart", "groupe", "lieu", "portail", "camp", "recolte", "repere", "vide"]
+const GENRES := ["depart", "groupe", "lieu", "portail", "camp", "recolte", "repere", "gare", "vide"]
 
 
 ## Les hauteurs d'un monde : une grille, un point tous les [member pas] mètres.
@@ -65,14 +65,14 @@ static func liste() -> PackedStringArray:
 
 static func reglages(nom: String) -> Dictionary:
 	if not _reglages.has(nom):
-		_reglages[nom] = _lire(nom, "monde.json", {})
+		_reglages[nom] = lire(nom, "monde.json", {})
 	return _reglages[nom]
 
 
 ## Tous les lieux du monde, dans l'ordre du fichier.
 static func lieux(nom: String) -> Array:
 	if not _lieux.has(nom):
-		_lieux[nom] = _lire(nom, "lieux.json", [])
+		_lieux[nom] = lire(nom, "lieux.json", [])
 	return _lieux[nom]
 
 
@@ -137,7 +137,8 @@ static func controler(nom: String) -> PackedStringArray:
 			fautes.append("%s : genre inconnu « %s »" % [id, l["genre"]])
 		if l["genre"] == "groupe" and not l.has("ancre"):
 			fautes.append("%s : un groupe a besoin de son ancre" % id)
-		if not bords.has_point(Vector2(l["x"], l["z"])):
+		# Une montagne ou un volcan au loin ferme l'horizon : dans l'air, il peut être dehors.
+		if l.get("sol", "") != "air" and not bords.has_point(Vector2(l["x"], l["z"])):
 			fautes.append("%s : hors du monde" % id)
 		for champ: String in ["scene", "modele"]:
 			if l.has(champ) and not l.has("systeme") and not ResourceLoader.exists(l[champ]):
@@ -197,7 +198,7 @@ static func donnees(chemin: String) -> Dictionary:
 		return {}
 	var ici := DONNEES + ouvert + "/" + chemin.get_file()
 	if ouvert != "" and FileAccess.file_exists(ici):
-		_ajouter(communes, _lire(ouvert, chemin.get_file(), {}))
+		superposer(communes, lire(ouvert, chemin.get_file(), {}))
 	return communes
 
 
@@ -216,10 +217,11 @@ static func etendue(sinon: Rect2) -> Rect2:
 	return Rect2(r.coin, Vector2.ONE * r.largeur())
 
 
-static func _ajouter(sous: Dictionary, dessus: Dictionary) -> void:
+## Ajoute [param dessus] à [param sous], champ par champ, aussi loin que vont les fiches.
+static func superposer(sous: Dictionary, dessus: Dictionary) -> void:
 	for cle in dessus:
 		if sous.get(cle) is Dictionary and dessus[cle] is Dictionary:
-			_ajouter(sous[cle], dessus[cle])
+			superposer(sous[cle], dessus[cle])
 		else:
 			sous[cle] = dessus[cle]
 
@@ -231,7 +233,8 @@ static func oublier() -> void:
 	_reliefs.clear()
 
 
-static func _lire(nom: String, fichier: String, vide: Variant) -> Variant:
+## Un fichier de données de ce monde ; [param vide] s'il n'existe pas.
+static func lire(nom: String, fichier: String, vide: Variant) -> Variant:
 	var chemin := DONNEES + nom + "/" + fichier
 	if not FileAccess.file_exists(chemin):
 		return vide

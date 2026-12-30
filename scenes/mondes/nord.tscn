@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/essai.tscn" id="1_essai"]
+[ext_resource type="Script" path="res://scripts/monde/carte_monde.gd" id="2_monde"]
+
+[node name="Main" instance=ExtResource("1_essai")]
+script = ExtResource("2_monde")
+carte = "nord"
