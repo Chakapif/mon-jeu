@@ -35,7 +35,7 @@ func style(arguments: PackedStringArray) -> String:
 	if not reglages["arme_du_style"].has(voulu):
 		return "Usage : /style guerrier, /style elfe, /style mage ou /style rien"
 	var rarete := arguments[1].to_lower() if arguments.size() > 1 else Butin.RARETE_COMMUNE
-	if Catalogue.obtenir_rarete(rarete).is_empty():
+	if not Catalogue.lister_raretes().any(func(r: Dictionary) -> bool: return r["id"] == rarete):
 		return "Rareté inconnue : commun, peu_commun, rare, epique ou legendaire"
 	_joueur.assaut.essai = true  # pas de record avec un équipement offert
 	var tenue: String = reglages["tenues"].find_key(voulu)

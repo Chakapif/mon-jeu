@@ -22,6 +22,9 @@
      "bas"
     ]
    },
+   "a_part": {
+    "type": "boolean"
+   },
    "systeme": {
     "type": "string"
    },

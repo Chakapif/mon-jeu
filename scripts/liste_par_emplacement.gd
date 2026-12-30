@@ -60,7 +60,9 @@ func montrer(cles: Array) -> bool:
 	boutons.clear()
 	var par_sorte := {}
 	for cle: String in cles:
-		par_sorte.get_or_add(str(Catalogue.obtenir_objet(cle).get("emplacement", "")), []).append(cle)
+		# La longue-vue a sa place à part : elle va avec les autres objets, sinon on ne la verrait pas.
+		var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+		par_sorte.get_or_add("" if Equipement.emplacements_pour(sorte).is_empty() else sorte, []).append(cle)
 	for cote: String in COLONNES:
 		var colonne := VBoxContainer.new()
 		colonne.custom_minimum_size.x = largeur_colonne

@@ -516,6 +516,7 @@ func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 func _passer_a_16_emplacements() -> void:
 	panneau_equipement = PanneauEquipement.new()
 	panneau_equipement.retire.connect(objet_retire.emit)
+	panneau_equipement.pris.connect(objet_utilise.emit)
 	liste_equipement_profil.get_parent().add_child(panneau_equipement)
 	for etiquette: Label in [etiquette_identite_profil, etiquette_stats_profil]:
 		etiquette.reparent(panneau_equipement.textes)
