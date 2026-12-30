@@ -148,7 +148,7 @@ func _sur_bouton(bouton: BaseButton) -> void:
 	var texte: String = bouton.text if bouton is Button else ""
 	var chemin := str(bouton.get_path()).split("/")
 	_noter("bouton", "« %s » dans %s%s" % [texte if texte != "" else bouton.name,
-		"/".join(chemin.slice(maxi(chemin.size() - 4, 1), chemin.size() - 1)),
+		"/".join(chemin.slice(maxi(chemin.size() - 4, 2), chemin.size() - 1)),
 		", activé" if bouton.toggle_mode and bouton.button_pressed else ""])
 
 
@@ -192,7 +192,8 @@ func _decrire(lecteur: Node, boucle: Variant) -> String:
 	var flux: AudioStream = lecteur.stream
 	var nom: String = lecteur.get_meta("evenement", "")
 	if nom == "" and flux != null:
-		nom = flux.resource_path.get_file() if flux.resource_path != "" else flux.resource_name
+		nom = flux.resource_path.get_file() if flux.resource_path != "" else flux.resource_name \
+			if flux.resource_name != "" else flux.get_class()
 	return "%s sur %s" % [nom if nom != "" else "?", _debug.id_de(lecteur.get_parent())]
 
 
