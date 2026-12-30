@@ -340,7 +340,13 @@ func _tester_ciel() -> void:
 	var ici := _joueur.global_position
 	_p.ciel.annoncer(_en(0, 8, 0.0))
 	await _secondes(2.3)
-	_verifier(chutes.is_empty() and _p.ciel.menace(ici) < 0.3, "un cercle rouge prévient : rien pendant 2,3 s")
+	_verifier(chutes.is_empty() and _p.ciel.menace(ici) < 0.3, "la pierre se fend et prévient : rien pendant 2,3 s")
+	var annonce: Node3D = _p.ciel._annonces[0]["dessin"]
+	var bord: PackedVector2Array = annonce._sol._contours[0]
+	var ecart := Array(bord).map(func(point: Vector2) -> float: return absf(point.length() - float(_p.ciel._r["rayon_m"]))).max() as float
+	_verifier(annonce._sol.boss == "foudre" and annonce._sol.geste == "esquiver" and annonce._sol.pieces.size() > 0 \
+		and annonce._sol.global_position.distance_to(_en(0, 8, 0.0)) < 0.01 and ecart < 0.05,
+		"l'annonce est en relief, en braise, sur la zone exacte qui blesse (%.2f m d'écart au pire)" % ecart)
 	_combat.lancer("blocage")
 	await _secondes(0.3)
 	_verifier(chutes == [1] and absi(_vie() - (pv_max - prix)) <= 2,
@@ -355,6 +361,8 @@ func _tester_ciel() -> void:
 	await _secondes(1.0)
 	_lacher_tout()
 	_verifier(chutes[-1] == 0 and _vie() == pv_max, "partir 0,7 s avant suffit pour l'éviter, sans dash")
+	await _secondes(1.5)
+	_verifier(not is_instance_valid(annonce) and get_nodes_in_group("annonces_de_la_foudre").is_empty(), "le sol fendu se referme, il n'en reste rien")
 
 	# Celui qui ne peut pas bouger est épargné.
 	_neuf()
