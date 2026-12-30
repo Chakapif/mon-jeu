@@ -665,7 +665,9 @@ func _ramener_l_enfant(village: Node3D) -> String:
 	if isaure == null:
 		return "Isaure introuvable"
 	var debut := _temps
-	while _distance(isaure) > 6.0 and _temps - debut < 600.0:
+	var meilleure := INF
+	var coince := 0
+	while _distance(isaure) > 10.0 and _temps - debut < 600.0:
 		var ennemi := _ennemi_proche(10.0)
 		if ennemi != null:
 			await _tuer(ennemi)
@@ -676,9 +678,27 @@ func _ramener_l_enfant(village: Node3D) -> String:
 			await _attendre(0.5)
 			continue
 		# À pied, par les chemins (navigation_ennemis.gd) : par la porte, pas à travers le mur.
+		# Coincé (rien gagné en 6 s) : tout droit, puis un pas de côté, à gauche, à droite.
+		var d := _distance(isaure)
+		if d < meilleure - 0.5:
+			meilleure = d
+			coince = 0
+		else:
+			coince += 1
+		var facon: String = ["chemin", "droit", "gauche", "droite"][(coince / 4) % 4]
+		if coince > 0 and coince % 4 == 0:
+			_noter("coincé en %s, Isaure à %.0f m : il essaie « %s »" % [_arrondi(_joueur.global_position), d, facon])
 		var pas := Marker3D.new()
 		_scene.add_child(pas)
-		pas.global_position = _prochain_pas(isaure.global_position)
+		match facon:
+			"chemin":
+				pas.global_position = _prochain_pas(isaure.global_position)
+			"droit":
+				pas.global_position = isaure.global_position
+			_:
+				var vers := isaure.global_position - _joueur.global_position
+				var cote := Vector3(-vers.z, 0.0, vers.x).normalized() * (4.0 if facon == "gauche" else -4.0)
+				pas.global_position = _joueur.global_position + cote
 		await _aller_vers(pas, 0.8, 1.5, true)
 		pas.queue_free()
 	var loin: float = village.enfant.global_position.distance_to(_joueur.global_position) if is_instance_valid(village.enfant) else -1.0
