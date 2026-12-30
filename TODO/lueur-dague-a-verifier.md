@@ -17,11 +17,11 @@ Les tests tournent sans image : personne n'a encore vu la lueur à l'écran.
 
 `sorts` et `boss_final_feu` ont été rouges une fois, puis verts : ils dépendent un peu du hasard.
 
-## Rouges de l'étape 8, verts sur `main`, à corriger là-bas
+## Rouges de l'étape 8, verts sur `main` : corrigés dans la réunion de la nuit
 
-- [ ] `grand_siege`, `longue_vue_siege`, `missions` : `scripts/ennemi.gd` lit `marche.chasseur`, que `scripts/mission.gd` n'a pas. Un ennemi en mission ne frappe plus sa cible. `grand_siege_combat` a la même erreur.
-- [ ] `decouverte` : le test attend que la mort ne fasse tout perdre que sur la carte d'essai.
-- [ ] `vagues_chateau`, `quitter_la_vague`, `marche_foule`, `geants_chateau`, `geants_par_nom`, `signes_realistes`, `ton_fantome`.
+- [x] `grand_siege`, `longue_vue_siege`, `missions` : `scripts/ennemi.gd` lit `marche.chasseur`, que `scripts/mission.gd` n'a pas. Un ennemi en mission ne frappe plus sa cible. `grand_siege_combat` a la même erreur.
+- [x] `decouverte` : le test attend que la mort ne fasse tout perdre que sur la carte d'essai.
+- [x] `vagues_chateau`, `quitter_la_vague`, `marche_foule`, `geants_chateau`, `geants_par_nom`, `signes_realistes`, `ton_fantome`.
 
 ## Déjà rouges sur `main`
 
