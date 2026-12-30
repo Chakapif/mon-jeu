@@ -812,7 +812,7 @@ func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matier
 
 ## [param images] : [texture, relief, échelle], posées sur le monde (triplanaire) : sans
 ## UV, une forme simple garde la taille du grain.
-func _matiere(teinte: Array, images: Array = []) -> StandardMaterial3D:
+static func _matiere(teinte: Array, images: Array = []) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(teinte[0], teinte[1], teinte[2])
 	m.roughness = 1.0

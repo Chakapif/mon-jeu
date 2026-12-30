@@ -273,69 +273,140 @@ func _rompre(pourquoi: String) -> void:
 	_noter("messe : rompue, %s ; ils se lèvent" % pourquoi)
 
 
-# L'autel devant le prêtre, ses cierges, et deux grands cierges de chaque côté des rangs.
+# L'autel devant le prêtre : un bloc de pierre sur une marche, un drap noir qui pend devant,
+# des cierges à demi fondus. De chaque côté des rangs, de grands cierges sur des chandeliers
+# de fer.
 func _batir_l_autel() -> void:
 	if _autel != null:
 		return
 	_autel = Node3D.new()
 	_autel.name = "Autel"
 	add_child(_autel)
-	var pierre := StandardMaterial3D.new()
-	pierre.albedo_color = Color(0.16, 0.15, 0.15)
-	pierre.roughness = 0.95
+	var fiche: Dictionary = reglages["eglise"]
+	var images: Dictionary = fiche.get("matieres", {})
+	var pierre := Phare._matiere([0.3, 0.29, 0.28], images.get("pierre", []))
 	var drap := StandardMaterial3D.new()
-	drap.albedo_color = Color(0.05, 0.045, 0.05)
+	drap.albedo_color = Color(0.09, 0.03, 0.035)
 	drap.roughness = 1.0
-	var table := MeshInstance3D.new()
-	var bloc := BoxMesh.new()
-	bloc.size = Vector3(1.8, 1.0, 0.7)
-	table.mesh = bloc
-	table.material_override = pierre
-	table.position = Vector3(0.0, 0.5, 1.0)
-	_autel.add_child(table)
-	var nappe := MeshInstance3D.new()
-	var tissu := BoxMesh.new()
-	tissu.size = Vector3(1.9, 0.04, 0.75)
-	nappe.mesh = tissu
-	nappe.material_override = drap
-	nappe.position = Vector3(0.0, 1.02, 1.0)
-	_autel.add_child(nappe)
-	for x in [-0.7, -0.35, 0.35, 0.7]:
-		_cierge(Vector3(x, 1.04, 1.0 + (0.12 if absf(x) < 0.5 else 0.0)), 0.22, 0.0)
-	var cierges: Array = reglages["eglise"].get("cierges", [[-3.2, 1.2], [3.2, 1.2], [-3.2, 6.0], [3.2, 6.0]])
+	_autel_bloc(Vector3(2.6, 0.18, 1.5), Vector3(0.0, 0.09, 1.0), pierre)  # la marche
+	_autel_bloc(Vector3(1.8, 0.86, 0.75), Vector3(0.0, 0.18 + 0.43, 1.0), pierre)
+	_autel_bloc(Vector3(1.95, 0.08, 0.85), Vector3(0.0, 1.08, 1.0), pierre)  # la table, qui déborde
+	_autel_bloc(Vector3(1.2, 0.02, 0.86), Vector3(0.0, 1.13, 1.0), drap)
+	_autel_bloc(Vector3(1.2, 0.62, 0.02), Vector3(0.0, 0.82, 1.44), drap)  # pend devant, vers les rangs
+	var cire := StandardMaterial3D.new()
+	cire.albedo_color = Color(0.78, 0.72, 0.6)
+	cire.roughness = 0.6
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 6
+	for x in [-0.78, -0.62, -0.5, 0.5, 0.64, 0.8]:
+		_cierge(Vector3(x, 1.12, 0.85 + hasard.randf_range(-0.1, 0.12)), hasard.randf_range(0.08, 0.32), 0.045, cire, hasard)
+	var fer := StandardMaterial3D.new()
+	fer.albedo_color = Color(0.07, 0.065, 0.06)
+	fer.metallic = 0.6
+	fer.roughness = 0.55
+	var cierges: Array = fiche.get("cierges", [[-3.2, 1.2], [3.2, 1.2], [-3.2, 6.0], [3.2, 6.0]])
 	for i in cierges.size():
-		_cierge(Vector3(float(cierges[i][0]), 0.0, float(cierges[i][1])), 1.5, 1.4 if i < 2 else 0.0)
+		var pied := Vector3(float(cierges[i][0]), 0.0, float(cierges[i][1]))
+		_chandelier(pied, fer)
+		_cierge(pied + Vector3.UP * 1.22, hasard.randf_range(0.35, 0.5), 0.06, cire, hasard, 1.4 if i < 2 else 0.6)
 	var lueur := OmniLight3D.new()  # tous les cierges de l'autel
 	lueur.light_color = Color(1.0, 0.7, 0.42)
-	lueur.light_energy = float(reglages["eglise"].get("autel_lumiere", 2.6))
+	lueur.light_energy = float(fiche.get("autel_lumiere", 2.6))
 	lueur.omni_range = 10.0
 	lueur.shadow_enabled = true
-	lueur.position = Vector3(0.0, 1.5, 1.2)
+	lueur.position = Vector3(0.0, 1.6, 0.9)
 	_autel.add_child(lueur)
-	for coin in _autel.find_children("*", "MeshInstance3D", true, false):
-		var bas: Variant = PlaceDeCombat.terrain(self, to_global(Vector3(coin.position.x, 30.0, coin.position.z)))
-		if bas != null and coin.position.y < 1.6:  # chaque pied sur la pente
-			coin.position.y += float(bas) - global_position.y
-	_noter("messe : l'autel et %d cierges, en %s" % [4 + cierges.size(), get_node("/root/Debug").lieu(global_position)])
+	for piece: Node3D in _autel.get_children():  # chaque pied sur la pente
+		var bas: Variant = PlaceDeCombat.terrain(self, to_global(Vector3(piece.position.x, 30.0, piece.position.z)))
+		if bas != null:
+			piece.position.y += float(bas) - global_position.y
+	_noter("messe : l'autel et %d cierges, en %s" % [6 + cierges.size(), get_node("/root/Debug").lieu(global_position)])
 
 
-func _cierge(pied: Vector3, haut: float, lumiere: float) -> void:
-	var cire := StandardMaterial3D.new()
-	cire.albedo_color = Color(0.85, 0.8, 0.68)
+func _autel_bloc(taille: Vector3, centre: Vector3, matiere: Material) -> MeshInstance3D:
+	var bloc := MeshInstance3D.new()
+	var boite := BoxMesh.new()
+	boite.size = taille
+	bloc.mesh = boite
+	bloc.material_override = matiere
+	bloc.position = centre
+	_autel.add_child(bloc)
+	return bloc
+
+
+# Un pied de fer à trois branches, une tige, une coupelle : le cierge se pose dessus.
+func _chandelier(pied: Vector3, fer: Material) -> void:
+	var chandelier := Node3D.new()
+	chandelier.position = pied
+	_autel.add_child(chandelier)
+	var tige := MeshInstance3D.new()
+	var barre := CylinderMesh.new()
+	barre.top_radius = 0.018
+	barre.bottom_radius = 0.028
+	barre.height = 1.2
+	tige.mesh = barre
+	tige.material_override = fer
+	tige.position.y = 0.6
+	chandelier.add_child(tige)
+	for k in 3:
+		var branche := MeshInstance3D.new()
+		var patte := BoxMesh.new()
+		patte.size = Vector3(0.03, 0.03, 0.34)
+		branche.mesh = patte
+		branche.material_override = fer
+		branche.rotation = Vector3(-0.5, TAU * k / 3.0, 0.0)
+		branche.position = Vector3(sin(TAU * k / 3.0), 0.0, cos(TAU * k / 3.0)) * 0.14 + Vector3.UP * 0.08
+		chandelier.add_child(branche)
+	var coupelle := MeshInstance3D.new()
+	var plat := CylinderMesh.new()
+	plat.top_radius = 0.11
+	plat.bottom_radius = 0.06
+	plat.height = 0.04
+	coupelle.mesh = plat
+	coupelle.material_override = fer
+	coupelle.position.y = 1.21
+	chandelier.add_child(coupelle)
+
+
+# Un cierge à demi fondu : la cire coulée sur un flanc, la flamme. [param lumiere] > 0 :
+# il éclaire autour de lui.
+func _cierge(pied: Vector3, haut: float, rayon: float, cire: Material, hasard: RandomNumberGenerator, lumiere := 0.0) -> void:
+	var cierge := Node3D.new()
+	cierge.position = pied
+	_autel.add_child(cierge)
 	var corps := MeshInstance3D.new()
 	var bout := CylinderMesh.new()
-	bout.top_radius = 0.035 if haut < 1.0 else 0.05
-	bout.bottom_radius = bout.top_radius * 1.1
+	bout.top_radius = rayon * 0.92
+	bout.bottom_radius = rayon
 	bout.height = haut
+	bout.radial_segments = 12
 	corps.mesh = bout
 	corps.material_override = cire
-	corps.position = pied + Vector3.UP * haut / 2.0
-	_autel.add_child(corps)
+	corps.position.y = haut / 2.0
+	cierge.add_child(corps)
+	for k in hasard.randi_range(2, 4):  # la cire coulée
+		var coulure := MeshInstance3D.new()
+		var goutte := CapsuleMesh.new()
+		goutte.radius = rayon * 0.28
+		goutte.height = maxf(hasard.randf_range(0.25, 0.6) * haut, goutte.radius * 2.2)
+		coulure.mesh = goutte
+		coulure.material_override = cire
+		var a := hasard.randf() * TAU
+		coulure.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.95 + Vector3.UP * (haut - goutte.height / 2.0)
+		cierge.add_child(coulure)
+	var flaque := MeshInstance3D.new()
+	var plat := CylinderMesh.new()
+	plat.top_radius = rayon * 1.8
+	plat.bottom_radius = rayon * 2.0
+	plat.height = 0.015
+	flaque.mesh = plat
+	flaque.material_override = cire
+	cierge.add_child(flaque)
 	var flamme := MeshInstance3D.new()
-	var goutte := SphereMesh.new()
-	goutte.radius = 0.022
-	goutte.height = 0.07
-	flamme.mesh = goutte
+	var feu_forme := SphereMesh.new()
+	feu_forme.radius = rayon * 0.55
+	feu_forme.height = rayon * 2.2
+	flamme.mesh = feu_forme
 	var feu := StandardMaterial3D.new()
 	feu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	feu.albedo_color = Color(1.0, 0.82, 0.5)
@@ -343,15 +414,15 @@ func _cierge(pied: Vector3, haut: float, lumiere: float) -> void:
 	feu.emission = Color(1.0, 0.7, 0.35)
 	feu.emission_energy_multiplier = 6.0
 	flamme.material_override = feu
-	flamme.position = pied + Vector3.UP * (haut + 0.04)
-	_autel.add_child(flamme)
+	flamme.position.y = haut + rayon * 1.1
+	cierge.add_child(flamme)
 	if lumiere > 0.0:
 		var lueur := OmniLight3D.new()
 		lueur.light_color = Color(1.0, 0.68, 0.4)
 		lueur.light_energy = lumiere
 		lueur.omni_range = 6.0
-		lueur.position = flamme.position + Vector3.UP * 0.1
-		_autel.add_child(lueur)
+		lueur.position.y = haut + 0.15
+		cierge.add_child(lueur)
 
 
 func _oublier() -> void:
