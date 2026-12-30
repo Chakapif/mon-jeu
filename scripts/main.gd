@@ -71,8 +71,10 @@ func _enter_tree() -> void:
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 	if Catalogue.systeme_actif("chateau_nord"):
 		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
-	if PartieDecouverte.en_cours and has_node("Essais/PanneauEssais"):
-		$Essais/PanneauEssais.free()  # F2 est la liste des chapitres (decouverte_fenetres.gd)
+	if PartieDecouverte.en_cours:  # F2 est la liste des chapitres (decouverte_fenetres.gd)
+		for panneau: String in ["Essais/PanneauEssais", "PanneauEssais"]:  # le second : au grand siège
+			if has_node(panneau):
+				get_node(panneau).free()
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()

@@ -17,9 +17,16 @@ const Petites := preload("res://scripts/petites_fenetres.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
-const CoffrePersonnel := preload("res://scripts/coffre_personnel.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const DRAGONS := "res://scripts/duel_dragons/pilote_dragons.gd"  # pas dans toutes les versions
+const FEUX := "res://scripts/lieux/feux/pilote_feux.gd"
+const KRAKEN := "res://scripts/boss_final/eau/pilote_kraken.gd"
+const FOUDRE := "res://scripts/boss_final/foudre/pilote_foudre.gd"
+const SIEGE := "res://scripts/grand_siege/pilote.gd"
+const Plan := preload("res://scripts/plan_maison.gd")
+const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
+const IMAGE := 1.0 / 60.0
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
@@ -33,8 +40,9 @@ var _valeurs := {}
 var _lance := 0          # l'image où l'étape a été lancée la dernière fois
 var _plus_bas := 1.0     # la plus petite part de vie depuis
 var _durees := {}
-var _pilote: RefCounted  # contre les dragons
-var _maison := Vector3(-35.0, 0.0, 144.0)  # là où le chapitre la pose
+var _pilote: RefCounted  # celui du combat en cours
+var _pilote_de: Node      # et ce combat
+var _maison := Vector3(26.6, 0.0, 159.0)  # celle de maquette.json, « depart »
 
 
 func _initialize() -> void:
@@ -195,6 +203,8 @@ func _les_photos() -> void:
 		await process_frame
 		if not _d().fini:
 			break
+	if _seul == "feux":
+		tailles.clear()
 	var combat: int = _d().chapitres.find_custom(func(c: Dictionary) -> bool: return c["id"] == "combat")
 	for taille: Vector2i in tailles:
 		root.size = taille
@@ -228,9 +238,26 @@ func _les_photos() -> void:
 		await _images(3)
 		await _photo("fichier")
 		_d().fenetres.fermer()
+	await _photo_des_feux()
 	print("photos prises, %d échec(s)" % _echecs)
 	_nettoyer()
 	quit(1 if _echecs > 0 else 0)
+
+
+# La torche en main, le premier bûcher pris : le pilote joue les deux premières étapes.
+func _photo_des_feux() -> void:
+	root.size = Vector2i(1920, 1080)
+	_d().aller_au_chapitre(_d().chapitres.find_custom(func(c: Dictionary) -> bool: return c["id"] == "feux"))
+	_d().y_aller()
+	for i in 1800:
+		if _etape() == "colline":
+			break
+		_faire(_etape())
+		await physics_frame
+	_verifier(_etape() == "colline", "le premier bûcher brûle")
+	_pilote.lacher_tout()
+	await _images(60)
+	await _photo("feux")
 
 
 func _lancer() -> void:
@@ -249,12 +276,12 @@ func _lancer() -> void:
 	if _seul != "":
 		await _un_chapitre(_seul)
 	else:
+		await _le_monde_attend()
 		await _la_longue_vue()
 		await _change()
 		await _combat()
 		await _autres_chapitres()
-		await _la_mort()
-		await _libre()
+		await _le_siege()
 		await _la_liste()
 		await _reprendre()
 		await _ailleurs()
@@ -316,9 +343,10 @@ func _bilan(id: String, note: String) -> void:
 	for choix: Dictionary in _d().chapitre_en_cours()["choix"]:
 		bilan.find_child("Choix%d" % choix["issue"], true, false).get_node("changer").pressed.emit()
 	bilan.find_child("Commentaire", true, false).text_changed.emit("un essai du pilote")
+	var avancee: Dictionary = _d().avancee  # le chapitre suivant peut ouvrir une autre carte
 	if not await _cliquer(bilan, "Suivant"):
 		await _cliquer(bilan, "Finir")
-	var garde: Dictionary = _d().avancee["avis"].get(id, {})
+	var garde: Dictionary = avancee["avis"].get(id, {})
 	var ecrit := FileAccess.get_file_as_string(DOSSIER.path_join("mon-avis.txt"))
 	_verifier(garde.get("note") == note and garde.get("carte") == "oui", "l'avis est gardé")
 	_verifier("un essai du pilote" in ecrit and "Sur Jeanzantest : oui" in ecrit, "il est dans mon-avis.txt")
@@ -447,6 +475,28 @@ func _clic_droit(enfonce: bool) -> void:
 	Input.flush_buffered_events()
 
 
+# Une vague dont c'est l'heure attend la fin de l'étape, puis vient : elle n'est pas annulée.
+func _le_monde_attend() -> void:
+	print("\n-- Les vagues qui viennent seules --")
+	await _commencee()
+	var horloge := HorlogeDuMonde.de(current_scene)
+	HorlogeDuMonde.imposee = 1  # un test l'arrête, d'ordinaire
+	var fiche: Dictionary = horloge.memoire["evenements"]["vagues"]
+	fiche["quand_s"] = horloge.memoire["temps_s"]
+	var temps: float = horloge.memoire["temps_s"]
+	await create_timer(3.0).timeout
+	_verifier(horloge.en_cours() == "" and horloge.memoire["temps_s"] == temps, "pendant une étape, rien ne s'annonce : « %s »" % horloge.pourquoi_arretee())
+	_d().fini = true
+	await create_timer(3.0).timeout
+	_verifier(horloge.en_cours() == "vagues", "l'étape finie, la vague qui attendait s'annonce")
+	_d().fini = false
+	var reste: float = horloge.dans("vagues")
+	await create_timer(3.0).timeout
+	_verifier(horloge.etat("vagues") == horloge.SIGNES and horloge.dans("vagues") == reste, "une étape reprend : elle reste en route, à %d s" % roundi(reste))
+	horloge.finir("vagues")
+	HorlogeDuMonde.imposee = 0
+
+
 # Dans le sac dès le début ; viser fige le jeu, et le compte de l'étape avec.
 func _la_longue_vue() -> void:
 	print("\n-- La longue-vue --")
@@ -485,11 +535,13 @@ func _la_longue_vue() -> void:
 
 # Ceux qui suivent, tels qu'un joueur les trouve : chaque étape avec son bouton.
 func _autres_chapitres() -> void:
-	while _d().chapitre_en_cours()["id"] != "libre":
+	while _d() != null and not _d().chapitre_en_cours().has("carte"):
 		var id: String = _d().chapitre_en_cours()["id"]
 		print("\n-- Chapitre « %s » --" % id)
 		await _images(20)
 		_debut(id)
+		if id == "maison":
+			await _la_mort()
 		await _jouer_les_etapes()
 		await _bilan(id, "super")
 	_finies += 1
@@ -499,14 +551,21 @@ func _jouer_les_etapes() -> void:
 	var id: String = _d().chapitre_en_cours()["id"]
 	for etape: Dictionary in _d().chapitre_en_cours()["etapes"]:
 		var depart := Engine.get_physics_frames()
+		for fiche: Dictionary in etape["touches"]:
+			if _d().fenetres.nom_de_touche(fiche) in ["", "?"]:
+				_verifier(false, "%s : une touche n'a pas de nom, %s" % [etape["id"], fiche])
 		if etape.has("commande") or etape.has("lieu"):
 			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
 		_pilote = null
 		_lance = Engine.get_physics_frames()
 		_plus_bas = 1.0
-		var reussie: bool = await _attendre_la_fin(etape["id"], 900.0 if etape["id"] == "lac" else 400.0, _faire.bind(etape["id"]))
+		var reussie: bool = await _attendre_la_fin(etape["id"], 400.0, _faire.bind(etape["id"]))
 		for touche: String in ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "descendre"]:
 			Input.action_release(touche)
+		if _pilote != null:
+			if _pilote.has_method("lacher_tout"):
+				_pilote.lacher_tout()
+			_pilote = null
 		_verifier(reussie, "%s : %d s, %d mort(s) ; le dernier essai %d s, vie au plus bas %d %%" % [etape["id"], (Engine.get_physics_frames() - depart) / 60,
 			int(_d().avancee["morts"].get(id, 0)), (Engine.get_physics_frames() - _lance) / 60, roundi(_plus_bas * 100.0)])
 		if not reussie:
@@ -516,7 +575,7 @@ func _jouer_les_etapes() -> void:
 			_d().passer()
 
 
-# Dans le chapitre « libre » : trois morts, le coup de main, et rien de perdu.
+# Au début d'un chapitre sans combat : trois morts, le coup de main, et rien de perdu.
 func _la_mort() -> void:
 	print("\n-- Mourir --")
 	await _images(20)
@@ -528,14 +587,14 @@ func _la_mort() -> void:
 		joueur.personnage.definir_pv(0)
 		for i in 1500:
 			await process_frame
-			if int(_d().avancee["morts"].get("libre", 0)) == n + 1 and joueur.personnage.est_vivant() and not _d().fini:
+			if int(_d().avancee["morts"].get("maison", 0)) == n + 1 and joueur.personnage.est_vivant() and not _d().fini:
 				break
 		await _images(200)
-	_verifier(int(_d().avancee["morts"].get("libre", 0)) == 3, "trois morts comptées")
-	var loin: float = _heros().global_position.distance_to(Vector3(-44.0, _heros().global_position.y, 102.0))
+	_verifier(int(_d().avancee["morts"].get("maison", 0)) == 3, "trois morts comptées")
+	var loin: float = _heros().global_position.distance_to(Vector3(26.6, _heros().global_position.y, 151.0))
 	_verifier(loin < 10.0, "il est revenu au début du chapitre, à %.0f m" % loin)
 	_verifier(joueur.personnage.obtenir_niveau() == niveau and joueur.inventaire.vers_dictionnaire() == sac, "ni niveau ni objet perdu")
-	_verifier(_d().chapitre_en_cours()["id"] == "libre" and _d().aide_proposee, "on reprend au même endroit, l'aide est proposée")
+	_verifier(_d().chapitre_en_cours()["id"] == "maison" and _d().aide_proposee, "on reprend au même endroit, l'aide est proposée")
 	_verifier(await _cliquer(root, "CoupDeMain"), "« Réessayer avec un coup de main »")
 	var moitie: float = _d().reglages["coup_de_main"]["part_des_coups"]
 	_verifier(Partie.part_des_coups == moitie and joueur.inventaire.compter("grande_potion_vie") > 0, "moins de dégâts, et des potions")
@@ -552,14 +611,17 @@ func _la_mort() -> void:
 	_finies += 1
 
 
-func _libre() -> void:
-	print("\n-- Chapitre « libre » --")
-	_debut("libre")
-	_verifier(await _cliquer(root, "Passer"), "« Passer » le combat")
-	_verifier(_d().etat_de("libre", "bombe") == "passé" and _etape() == "chateau", "il est noté passé, et la suite s'ouvre")
-	_verifier(await _cliquer(root, "Aller"), "« Y aller » au château")
-	_verifier(await _cliquer(root, "Fait"), "« C'est fini »")
-	await _bilan("libre", "pas_bien")
+# Le dernier chapitre se joue sur une autre carte : elle s'ouvre seule, la partie de la première
+# n'y change pas, et les feux allumés dans la découverte y comptent.
+func _le_siege() -> void:
+	print("\n-- Chapitre « siege », sur l'autre carte --")
+	await _au_siege()
+	_debut("siege")
+	_verifier(root.get_node("Sauvegarde").chemin == DOSSIER.path_join("partie_grand_siege.json"), "sa partie à part : %s" % root.get_node("Sauvegarde").chemin)
+	_verifier(get_first_node_in_group("liste_a_tester") == null, "la liste des essais ne s'ouvre pas ici non plus")
+	_verifier(Partie.carte_a_ouvrir() == "grand_siege", "on reprendrait ici, sans passer par l'autre carte")
+	await _jouer_les_etapes()
+	await _bilan("siege", "pas_bien")
 	var histoire: Node = _d().fenetres.find_child("Histoire", true, false)
 	_verifier(histoire != null, "après le dernier chapitre, la question sur l'histoire")
 	histoire.find_child("Texte", true, false).text = "la forteresse au début"
@@ -571,15 +633,33 @@ func _libre() -> void:
 	_verifier(zip.open(DOSSIER.path_join("a-envoyer.zip")) == OK and "mon-avis.txt" in zip.get_files(), "le zip contient l'avis : %s" % zip.get_files())
 	await _cliquer(fichier, "Fermer")
 	_verifier(not paused, "le jeu reprend")
+	_d().aller_au_chapitre(0)
+	_verifier(_d().fenetres.find_child("Attente", true, false) != null, "l'attente est dite avant que l'image se fige")
+	await _aller(Cartes.CARTES["essai"]["scene"])
+	await _commencee()
+	_verifier(_d().chapitre_en_cours()["id"] == "change", "un chapitre de la première carte y ramène")
 	_finies += 1
+
+
+func _au_siege() -> void:
+	await _aller(Cartes.CARTES["grand_siege"]["scene"])
+	await _commencee()
+
+
+# La carte est là ; la découverte attend encore quelques images avant de mener le héros.
+func _commencee() -> void:
+	for i in 1200:
+		await process_frame
+		if _d() != null and not _d().fini:
+			return
 
 
 func _la_liste() -> void:
 	print("\n-- F1, F2, les places --")
 	await _touche(KEY_F2)
 	await _images(3)
-	var liste: Node = _d().fenetres.find_child("ATester", true, false)
-	_verifier(liste != null and paused, "F2 ouvre « À tester »")
+	var liste: Node = _d().fenetres.find_child("Chapitres", true, false)
+	_verifier(liste != null and paused, "F2 ouvre la liste des chapitres")
 	if liste != null:
 		_verifier(liste.find_child("Onglets", true, false).get_tab_count() == _d().chapitres.size(), "un onglet par chapitre")
 	await _touche(KEY_ESCAPE)
@@ -642,6 +722,12 @@ func _reprendre() -> void:
 	await _aller(Cartes.CARTES["essai"]["scene"])
 	_verifier(_d().chapitre_en_cours()["id"] == "combat" and _etape() == "vague", "elle reprend au même endroit")
 	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 15, "place et niveau gardés")
+	await _commencee()
+	await _cliquer(root, "Aller")
+	await _images(30)
+	_verifier(await _cliquer(root, "Passer") and _d().etat_de("combat", "vague") == "passé", "« Passer » : c'est noté")
+	_verifier(get_nodes_in_group("vagues").all(func(v: Node) -> bool: return not v.en_cours()), "et la vague s'arrête")
+	_d().fenetres.fermer()
 	_finies += 1
 
 
@@ -679,19 +765,90 @@ func _faire(id: String) -> void:
 			await create_timer(11.0).timeout  # le calme qu'il faut avant de dormir
 			await _appuyer_pres_de(get_nodes_in_group("lit_de_maison"))
 			await create_timer(8.0).timeout
-		"coffre":
-			await _entrer()
-			await _appuyer_pres_de(root.find_children("*", "", true, false).filter(func(n: Node) -> bool:
-				return n.get_script() == CoffrePersonnel))
-		"lac":
+		"sol", "brasero":
+			await _batir(id)
+		"torche", "premier", "colline":
+			_au_pilote(FEUX, LieuVivant.trouver(self, "feux"), "jouer")
+		"roche", "couvee":
 			var duel := get_first_node_in_group("duel_dragons")
 			if duel != null and is_instance_valid(duel.cethiel) and root.get_node("Joueur").personnage.est_vivant():
-				if _pilote == null or _pilote._duel != duel:
-					_pilote = load(DRAGONS).new(_heros(), duel)
-					_pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
-				_pilote.jouer(1.0 / Engine.physics_ticks_per_second)
+				_au_pilote(DRAGONS, duel, "jouer", IMAGE)
+				_pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
+		"vol":
+			var duel := get_first_node_in_group("duel_dragons")
+			if duel != null and _heros().get_node("VolPlane").actif():
+				_au_pilote(DRAGONS, duel, "voler", IMAGE)
+			else:
+				_vers_le_tremplin(duel)
+		"kraken", "boule":
+			var p: Node = get_first_node_in_group("boss_final").plateforme
+			if p != null and p.en_cours:
+				_au_pilote(KRAKEN if id == "kraken" else FOUDRE, p, "jouer", IMAGE)
+		"aube":
+			var nuit: Node3D = current_scene.nuit
+			if nuit.acte in [nuit.Acte.ATTENTE, nuit.Acte.PERDU]:
+				_d().y_aller()  # perdue : comme un joueur, il reclique
+			_au_pilote(SIEGE, nuit, "jouer", IMAGE)
+			if _seul == "":  # ici, le déroulé ; seul (--chapitre=siege), il se bat pour de vrai
+				_pilote.tient = 8.0
 		_:
 			_se_battre()
+
+
+# Le pilote de ce combat, le même que dans ses propres tests. Un combat relancé en a un neuf.
+func _au_pilote(script: String, combat: Node, geste: String, delta := 0.0) -> void:
+	if combat == null:
+		return
+	if _pilote == null or _pilote_de != combat:
+		_pilote = load(script).new(combat, _heros()) if script == SIEGE else load(script).new(_heros(), combat)
+		_pilote_de = combat
+	if delta > 0.0:
+		_pilote.call(geste, delta)
+	else:
+		_pilote.call(geste)
+
+
+func _vers_le_tremplin(duel: Node) -> void:
+	var tremplin: Node3D = duel.vol._tremplin if duel != null and is_instance_valid(duel.vol._tremplin) \
+		else get_first_node_in_group("emplacement_tremplin")
+	if tremplin == null:
+		return
+	var vers := (tremplin.global_position - _heros().global_position) * Vector3(1, 0, 1)
+	_heros().cap = atan2(vers.x, vers.z)
+	Input.action_press("avancer")
+
+
+# H, le chiffre de la pièce, puis la première case où elle tient. Le brasero va sur le sol qu'il
+# vient de bâtir, et lui à côté.
+func _batir(piece: String) -> void:
+	var chantier: Node = root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("tout_reprendre"))[0]
+	if ((_heros().global_position - _maison) * Vector3(1, 0, 1)).length() < 4.5:
+		var porte := _le_plus_proche(_portes())
+		var dehors: Vector3 = ((porte.global_position - _maison) * Vector3(1, 0, 1)).normalized()
+		await _marcher_vers(porte.global_position - dehors * 1.5, 0.5)
+		await _marcher_vers(porte.global_position + dehors * 6.0, 0.8)
+	if not chantier.actif():
+		await _touche(KEY_H)
+	await _touche(KEY_1 if piece == "sol" else KEY_8)
+	if chantier.piece != piece:
+		print("        %s : la touche n'a pas choisi la pièce, mais %s" % [piece, chantier.piece])
+		return
+	var ici := Plan.case_de(_heros().global_position)
+	var refus := ""
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var case := ici + Vector2i(x, z)
+			var ou := Plan.sol(case) if piece == "sol" else Plan.meuble(case, piece)
+			if piece == "brasero" and not chantier.maison.plan.a_un_sol(case):
+				continue
+			if piece == "brasero" and case == ici:
+				await _marcher_vers(_heros().global_position + Vector3(0, 0, -5), 0.8)
+			refus = chantier.refus(piece, ou)
+			if refus == "" and chantier.poser(piece, ou):
+				await _touche(KEY_H)
+				return
+	print("        %s : nulle part où le poser, « %s »" % [piece, refus])
+	await create_timer(1.0).timeout
 
 
 func _portes() -> Array:
@@ -749,6 +906,9 @@ func _appuyer_pres_de(choses: Array) -> void:
 # Pour essayer un chapitre avant de le mettre à « pret » : chaque étape, son bouton, et le temps.
 func _un_chapitre(id: String) -> void:
 	print("\n-- Chapitre « %s », seul --" % id)
+	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
+		if texte.get_slice("]", 0) in ["[decouverte", "[siege", "[duel", "[vol", "[lieu", "[boss final", "[boss eau"]:
+			print("        ", texte))
 	var tous: Array = _d().reglages["chapitres"]
 	_d().chapitres = tous.filter(func(c: Dictionary) -> bool: return c["id"] == id)
 	_d().chapitres[0].merge(_valeurs, true)
@@ -760,8 +920,15 @@ func _un_chapitre(id: String) -> void:
 				etape["fait"] = {"trace": "\\[vagues\\] vague %d finie" % _valeurs["vague"]}
 	if _valeurs.has("etape"):
 		_d().chapitres[0]["etapes"] = _d().chapitres[0]["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == _valeurs["etape"])
+	var ailleurs: bool = _d().chapitres[0].has("carte")
+	if ailleurs:  # ce que laisse le chapitre des feux
+		var feux := LieuVivant.trouver(self, "feux")
+		for i in 5:
+			feux._allumer(feux.buchers[i], "pour l'essai")
 	_d().aller_au_chapitre(0)
 	await _images(30)
+	if ailleurs:
+		await _au_siege()
 	_debut(id)
 	await _jouer_les_etapes()
 	await _bilan(id, "super")

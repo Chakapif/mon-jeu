@@ -219,7 +219,7 @@ func _ready() -> void:
 ## Fichier de la partie d'une carte (clé de cartes.gd).
 func chemin_de(carte: String) -> String:
 	if PartieDecouverte.en_cours:
-		return PartieDecouverte.chemin("partie.json")  # jamais celle du joueur
+		return PartieDecouverte.chemin("partie%s.json" % Cartes.CARTES[carte]["suffixe"])  # jamais celle du joueur
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]
 	var suffixe: String = Cartes.CARTES[carte]["suffixe"]

@@ -222,15 +222,23 @@ func fermer() -> void:
 		_pause_posee = false
 
 
+## Pendant qu'une autre carte se charge : l'image se fige.
+func montrer_l_attente(nom: String) -> void:
+	var colonne := _ouvrir("Attente", 460.0)
+	_titre(colonne, nom)
+	colonne.add_child(_texte("On change de carte. L'image se fige, ça peut prendre une minute.", TAILLE_OBJECTIF, Color.WHITE))
+
+
 func _exit_tree() -> void:
 	if _pause_posee:
 		get_tree().paused = false
 
 
-## « À tester » : un onglet par chapitre, une ligne par étape.
+## Un onglet par chapitre, une ligne par étape. « À tester » est le nom d'une autre liste
+## (liste_a_tester.gd), qui ne s'ouvre pas ici.
 func ouvrir_la_liste() -> void:
-	var colonne := _ouvrir("ATester", 860.0)
-	_titre(colonne, "À tester")
+	var colonne := _ouvrir("Chapitres", 860.0)
+	_titre(colonne, "Tous les chapitres")
 	var onglets := TabContainer.new()
 	onglets.name = "Onglets"
 	onglets.custom_minimum_size.y = 330.0

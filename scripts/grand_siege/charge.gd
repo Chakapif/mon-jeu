@@ -48,6 +48,8 @@ var nuit: Node3D
 var commencee := false
 var a_choque := false
 
+var _envahie := false         # c'est écrit au journal
+
 var _regles: Dictionary
 var _venue: Dictionary        # « complete », « partielle », ou vide : personne
 var _temps := 0.0
@@ -263,7 +265,9 @@ func pas(delta: float) -> void:
 	var lui: CharacterBody3D = nuit.heros()
 	if not commencee and reste <= float(_venue["avant_l_aube_s"]) + float(_regles["cour_envahie_avant_s"]) and nuit.armee.front > 0.0 and nuit.suite.mur_tombe:
 		nuit.armee.avancer(-float(_regles["cour_envahie_m"]), float(_regles["envahir_en_s"]))
-		nuit.noter("l'armée entre dans la cour basse")
+		if not _envahie:
+			_envahie = true
+			nuit.noter("l'armée entre dans la cour basse")
 	if lui != null and nuit.armee.front < 6.0:
 		nuit.armee.s_ouvrir(lui.global_position, 10.0 if lui.global_position.y < 5.0 else 0.0)
 	if not commencee and reste <= float(_venue["avant_l_aube_s"]):
