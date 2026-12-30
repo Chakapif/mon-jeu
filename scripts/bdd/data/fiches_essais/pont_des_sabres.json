@@ -1,6 +1,7 @@
 {
 	"id": "pont_des_sabres",
 	"nom": "Le pont des mille sabres",
+	"f1": "decor/aller",
 	"description": "Un autre monde, atteint par un portail : une plaine inondée sous une lune énorme, un grand pont de bois, et des centaines de sabres plantés. En arracher un rend le coup suivant trois fois plus fort, puis la lame casse. Les guerriers morts font pareil : ils se penchent, l'arrachent, puis préviennent leur coup. Au milieu du pont, une statue attend : Benkei, qui a sa propre fiche.",
 	"ou": "Loin de la carte : on n'y va pas à pied.",
 	"lieu": null,

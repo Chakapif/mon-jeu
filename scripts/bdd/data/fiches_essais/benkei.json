@@ -1,6 +1,7 @@
 {
 	"id": "benkei",
 	"nom": "Benkei, le moine aux sept armes",
+	"f1": "boss/sorcier",
 	"description": "Un duel sur le pont des mille sabres, contre un moine de bronze. Ses armes s'usent et cassent : il prend alors la plus proche, et c'est en se plaçant que l'on choisit la suivante, sabre, masse ou hache. Une arme cassée ne revient pas : aucun moment ne se refait. Quand il n'a plus rien, il reste huit secondes sans défense. Puis il finit à mains nues, et cherche à arracher la millième arme, celle du héros.",
 	"ou": "Au milieu du pont des mille sabres : loin de la carte, on n'y va pas à pied.",
 	"lieu": null,
