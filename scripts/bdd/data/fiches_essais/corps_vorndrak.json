@@ -4,6 +4,7 @@
 	"description": "Vorndrak a un corps réaliste : peau de charbon, ailes déchirées, cornes d'os. Il bat des ailes, plane, fond ailes en arrière et se pose debout ; il ouvre la gueule pour mordre et cracher ; abattu, il tombe les ailes molles et s'affaisse au sol. Sa vie, ses attaques, leurs zones et leurs délais sont ceux d'avant.",
 	"ou": "Dans les airs, au-dessus des îles.",
 	"lieu": null,
+	"commande": "/vorndrak",
 	"comment": "Le regarder tourner, attendre son piqué, puis l'abattre.",
 	"trace": "\\[combat\\] .*(Vorndrak|dragon volant)",
 	"reglages": [],
