@@ -441,13 +441,30 @@ func _le_coffre() -> void:
 	_verifier(coffre.armes[1].toucher(_joueur), "une place faite, on la prend")
 	await _secondes(0.1)
 	var prises := sac.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return "_neant" in cle)
-	_verifier(str(prises).contains("hache_neant:legendaire") and prises.size() == 1, "une seule arme, légendaire : %s" % [prises])
+	_verifier(str(prises).contains("hache_neant:legendaire:60") and prises.size() == 1, "une seule arme, légendaire, de niveau 60 : %s" % [prises])
+	_porter_l_arme_gagnee(prises[0])
 	_verifier(not compte.has(CombatFinal.CLE_ARMES), "plus rien n'est dû")
 	_verifier(_au_journal("coffre du Néant ouvert") and _au_journal("arme choisie : hache_neant"), "tout est noté au journal")
 	_fin_d_ecoute()
 	await _secondes(1.0)
 	_verifier(not is_instance_valid(coffre) and _boss.coffre == null, "vidé, il disparaît")
 	_boss.set_physics_process(true)
+
+
+# Un héros plus bas que l'arme la porte quand même ; puis tout est remis comme avant.
+func _porter_l_arme_gagnee(cle: String) -> void:
+	var heros: Node = root.get_node("Joueur")
+	var avant := _personnage.equipement.obtenir("arme")
+	_verifier(_personnage.obtenir_niveau() < 60 and heros.equiper("arme", cle) and _personnage.equipement.obtenir("arme") == cle,
+		"un héros de niveau %d la porte" % _personnage.obtenir_niveau())
+	var relu: Dictionary = JSON.parse_string(JSON.stringify(heros.vers_dictionnaire()))
+	heros.charger_dictionnaire(relu)
+	_verifier(_personnage.equipement.obtenir("arme") == cle, "la partie relue, il l'a toujours")
+	if avant != "":
+		heros.equiper("arme", avant)
+	else:
+		heros.desequiper("arme")
+	_verifier(heros.inventaire.possede(cle, 1), "retirée, elle retourne au sac")
 
 
 func _lever_le_bouclier() -> void:
@@ -740,6 +757,7 @@ func _carte_d_essai() -> void:
 	_verifier(await _attendre(Etape.DUEL, 1.5), "au niveau 1, on entre")
 	await _secondes(0.6)
 	_verifier(auto.quitter_tue and _partie_ecrite().get("quitter_tue") == true, "et c'est pour de vrai : quitter coûterait la mort")
+	var vie_au_niveau_1: int = _boss.sorcier.personnage.obtenir_pv_max()
 	_boss.arreter()
 	_joueur.get_node("StatsVitales").invincible = true
 	OutilsJoueur.poser(_joueur, dedans)
@@ -757,6 +775,8 @@ func _carte_d_essai() -> void:
 	await _secondes(1.2)
 	OutilsJoueur.poser(_joueur, dedans)
 	_verifier(await _attendre(Etape.DUEL, 2.0), "marcher dedans mène au Néant")
+	_verifier(_personnage.obtenir_niveau() == 60 and _boss.sorcier.personnage.obtenir_pv_max() == vie_au_niveau_1,
+		"Sauron n'aide pas un héros faible : %d de vie face au niveau 1, %d face au niveau 60" % [vie_au_niveau_1, _boss.sorcier.personnage.obtenir_pv_max()])
 	_verifier(_cartes_a_l_ecran() == [false, false], "sur la vraie carte non plus, ni minicarte ni grande carte")
 
 	print("\n-- Quitter, c'est mourir : la marque --")
@@ -956,6 +976,7 @@ func _mourir_par_le_portail_du_sorcier() -> void:
 	Commandes.executer("/phase 1")
 	await _secondes(0.5)
 	_verifier(_boss.essai.en_essai and not auto.quitter_tue, "/phase : un essai, sans marque")
+	var vie_d_essai: int = _boss.sorcier.personnage.obtenir_pv_max()
 	_combat.tuer(true)
 	await _secondes(1.0)
 	_verifier(_personnage.est_vivant() and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
@@ -965,6 +986,7 @@ func _mourir_par_le_portail_du_sorcier() -> void:
 	if not await _entrer_chez_le_sorcier():
 		return
 	_verifier(_personnage.obtenir_niveau() == 1 and not _boss.essai.en_essai, "niveau 1, dedans : le vrai combat, juste après un essai")
+	_verifier(_boss.sorcier.personnage.obtenir_pv_max() > vie_d_essai * 5, "l'essai reste au niveau du héros : %d de vie, %d en vrai" % [vie_d_essai, _boss.sorcier.personnage.obtenir_pv_max()])
 	await _secondes(0.7)
 	_verifier(_partie_ecrite().get("quitter_tue") == true, "quitter le jeu y compte comme une mort")
 	Commandes.executer("/phase 0")
