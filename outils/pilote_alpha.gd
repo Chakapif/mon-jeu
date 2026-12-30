@@ -496,7 +496,18 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var debut := _temps
 	var type: String = etape["type"]
 	var fait := ""
+	# Un repère de secours (une colonne de lumière devant lui) : un joueur y marche.
+	await _attendre(0.6)
+	var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
+	if not reperes.is_empty() and is_instance_valid(reperes[0]["noeud"]):
+		var repere: Node3D = reperes[0]["noeud"]
+		_noter("repère de secours en %s : il y marche" % repere.global_position)
+		await _aller_vers(repere, 0.8)
+		type = "secours"
+		fait = "marché au repère de secours"
 	match type:
+		"secours":
+			pass
 		"aller":
 			if etape.get("lieu") is Array:
 				var lieu: Array = etape["lieu"]
@@ -586,6 +597,9 @@ func _a_l_ecran(der, etape: Dictionary) -> bool:
 		return false
 	for l: Node in root.find_children("*", "Label", true, false):
 		if l is Label and l.is_visible_in_tree() and (l as Label).text.contains(voulu):
+			return true
+	for l: Node in root.find_children("*", "Label3D", true, false):
+		if l is Label3D and l.is_visible_in_tree() and (l as Label3D).text.contains(voulu):
 			return true
 	for l: Node in root.find_children("*", "RichTextLabel", true, false):
 		if l is RichTextLabel and l.is_visible_in_tree() and (l as RichTextLabel).get_parsed_text().contains(voulu):
