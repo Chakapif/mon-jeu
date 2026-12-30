@@ -6,10 +6,11 @@ extends Node3D
 ## data/paysage_nord.json. Trois couches :
 ##   - le relief : des buttes. relever() change le terrain avant que la carte s'ouvre, donc
 ##     avant la nature, le sol, les chemins des ennemis et la partie enregistrée ;
-##   - de vrais arbres et rochers de plus : nature.gd les plante avec les siens (on les coupe,
-##     on les mine, ils passent en léger au loin) ;
-##   - des objets brisés, sans rôle : lances, boucliers, mantelets. Un seul dessin par modèle
-##     et par carré de 60 m, sans ombre pour les petits, plus rien au-delà de « vu_m ».
+##   - de vrais arbres et des buissons de plus : nature.gd les plante avec les siens (on coupe
+##     les arbres, ils passent en léger au loin) ;
+##   - des rochers et des objets brisés, sans rôle : lances, boucliers, mantelets. Un seul
+##     dessin par modèle et par carré de 60 m, sans ombre pour les petits, plus rien au-delà
+##     de « vu_m ».
 
 const CHEMIN := "res://scripts/bdd/data/paysage_nord.json"
 const SYSTEME := "paysage"
@@ -24,6 +25,7 @@ static var _donnees := {}
 static var _buttes: Array = []
 
 var _corps: StaticBody3D
+var _roche: Material
 var _faces := PackedVector3Array()
 
 
@@ -111,11 +113,11 @@ static func _faire_monter(decor: Node) -> void:
 			paquet.multimesh = copie
 
 
-# --- Arbres et rochers ---------------------------------------------------------------
+# --- Arbres et buissons ---------------------------------------------------------------
 
-## Pour nature.gd : [modèle, x, z, cap, taille] de chaque arbre et rocher de plus.
+## Pour nature.gd : [modèle, x, z, cap, taille] de chaque arbre et buisson de plus.
 static func a_planter() -> Array:
-	return donnees()["arbres"] + donnees()["rochers"] if actif() else []
+	return donnees()["arbres"] + donnees()["buissons"] if actif() else []
 
 
 # --- Les objets ----------------------------------------------------------------------
@@ -134,7 +136,7 @@ func semer(nature: Node) -> void:
 		_dessiner(modeles[cle[0]], Vector3((cle[1] + 0.5) * CARRE, 0.0, (cle[2] + 0.5) * CARRE), paquets[cle], nature)
 	add_to_group("constructions")  # navigation_ennemis.gd : ils contournent les gros
 	Navigation.refaire(self)
-	get_node("/root/Debug").noter("carte", "paysage : %d objets en %d dessins, %d arbres et rochers de plus, %d buttes" % [
+	get_node("/root/Debug").noter("carte", "paysage : %d objets en %d dessins, %d arbres et buissons de plus, %d buttes" % [
 		donnees()["objets"].size(), paquets.size(), a_planter().size(), _buttes.size()])
 
 
@@ -149,7 +151,9 @@ func _dessiner(modele: Dictionary, milieu: Vector3, objets: Array, nature: Node)
 	paquet.multimesh.instance_count = objets.size()
 	paquet.position = milieu
 	paquet.visibility_range_end = float(modele["vu_m"]) + CARRE * 0.7  # le demi-carré, en plus
-	if not modele.has("bloc"):
+	if modele.has("roche"):
+		paquet.material_override = _roche_sombre(nature)
+	elif not modele.has("bloc"):
 		paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in objets.size():
 		var o: Array = objets[i]
@@ -160,8 +164,34 @@ func _dessiner(modele: Dictionary, milieu: Vector3, objets: Array, nature: Node)
 		paquet.multimesh.set_instance_transform(i, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici - milieu))
 		if modele.has("bloc"):
 			_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
+		elif modele.has("roche"):
+			_arreter(vue.mesh, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici))
 	add_child(paquet)
 	scene.free()
+
+
+# La matière des rochers de nature.gd, plus sombre et plus moussue. Une seule pour tous.
+func _roche_sombre(nature: Node) -> Material:
+	if _roche == null:
+		_roche = nature.maillage("bloc_a").surface_get_material(0).duplicate()
+		if _roche is ShaderMaterial:
+			var teinte: Vector3 = _roche.get_shader_parameter("teinte")
+			_roche.set_shader_parameter("teinte", teinte * 0.62)
+			_roche.set_shader_parameter("mousse", 0.75)
+	return _roche
+
+
+# Un rocher arrête là où il se dessine.
+func _arreter(dessin: Mesh, place: Transform3D) -> void:
+	var points := (dessin.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+	for i in points.size():
+		points[i] = place * points[i]
+	var plein := ConvexPolygonShape3D.new()
+	plein.points = points
+	var forme := CollisionShape3D.new()
+	forme.shape = plein
+	_corps.add_child(forme)
+	_faces.append_array(place * dessin.get_faces())
 
 
 func _bloquer(bloc: Array, place: Transform3D, taille: float) -> void:
