@@ -868,6 +868,8 @@ func _recommencer_la_phase() -> void:
 	# Plusieurs coups dans la même image : une seule reprise.
 	if en_cours() and essai.en_essai and etape != Etape.FIN \
 			and get_node("/root/Joueur").personnage.obtenir_pv() <= EssaiMJ.PLANCHER:
+		if entrainement != "":
+			Punitions.noter("entraînement « %s » : le joueur est tombé ou à 1 point de vie, l'essai repart, la dalle est refaite entière" % entrainement)
 		_recommencer(regles.poses.duplicate())
 
 

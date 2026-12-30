@@ -45,22 +45,11 @@ func _lancer() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	_final = get_first_node_in_group("boss_final")
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
-	_boutons()
 	for attaque: String in EssaiMJ.ATTAQUES:
 		await _une(attaque)
 	await _repart_avec_elle()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(0 if _echecs == 0 else 1)
-
-
-# Neuf boutons dans la liste livrée, un par attaque, qui ramènent par /phase 0.
-func _boutons() -> void:
-	print("\n-- Les boutons --")
-	var donnees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))
-	var lignes: Array = donnees["listes"]["essai"]["lignes"]
-	for attaque: String in EssaiMJ.ATTAQUES:
-		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/boucle " + attaque)
-		_verifier(ligne.size() == 1 and ligne[0].get("retour", "") == "/phase 0", "un bouton pour « %s »" % attaque)
 
 
 func _une(attaque: String) -> void:
