@@ -1,7 +1,7 @@
 extends SceneTree
 ## Quêtes 4 à 6 de l'histoire, sur la vraie carte d'essai, la nuit : trois photos pour le juge.
 ##   phare-mur.png    dans le phare : la phrase écrite des dizaines de fois, le gardien debout
-##   phare-feu.png    le phare allumé, au-dessus des épaves
+##   phare-feu-*.png  le phare allumé, ses faisceaux, la côte (trois vues)
 ##   messe.png        devant l'église : le prêtre et ses fidèles
 ## Dans photos_acte1b/. godot --path . -s res://outils/histoire_acte1b/photos.gd
 
@@ -42,6 +42,9 @@ func _lancer() -> void:
 		poste.set_physics_process(false)
 	for e in get_nodes_in_group("ennemis"):
 		e.queue_free()
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void:
+		if t.begins_with("[histoire]"):
+			print("    ", t))
 	_histoire = root.get_node_or_null("Histoire")
 	_acte = _carte.get_node_or_null("LieuxActe1b")
 	if _histoire == null or _acte == null or not _acte.pret:
@@ -78,11 +81,13 @@ func _lancer() -> void:
 	# Le feu, vu de la mer : l'épave devant, un faisceau en travers de l'image.
 	phare._allumer(true)
 	await _attendre(30)
-	var depuis := Vector3(-38.0, 4.0, 30.0)
-	var faisceau := Vector3(depuis.x, 0.0, depuis.z).normalized().rotated(Vector3.UP, deg_to_rad(50.0))
 	phare.set_process(false)
-	phare.get_node("Feu/Faisceau").rotation.y = atan2(-faisceau.x, -faisceau.z)
-	await _photo("phare-feu", phare.to_global(Vector3(0.0, phare.hauteur * 0.5, 0.0)), phare.to_global(depuis), 58.0)
+	var vues := {"phare-feu-a": Vector3(-26.0, 2.5, -4.0), "phare-feu-b": Vector3(22.0, 2.0, -26.0), "phare-feu-c": Vector3(-10.0, 1.8, 40.0)}
+	for nom: String in vues:
+		var depuis: Vector3 = vues[nom]
+		var faisceau := Vector3(depuis.x, 0.0, depuis.z).normalized().rotated(Vector3.UP, deg_to_rad(50.0))
+		phare.get_node("Feu/Faisceau").rotation.y = atan2(-faisceau.x, -faisceau.z)
+		await _photo(nom, phare.to_global(Vector3(0.0, phare.hauteur * 0.55, 0.0)), phare.to_global(depuis), 60.0)
 	phare.set_process(true)
 	# Quête 6 : la messe.
 	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
@@ -117,9 +122,9 @@ func _poser(ou: Vector3) -> void:
 	_joueur.reset_physics_interpolation()
 
 
+# Sans rendu, les images filent : on attend en temps (le jeu regarde deux fois par seconde).
 func _attendre(images: int) -> void:
-	for i in images:
-		await process_frame
+	await create_timer(images / 30.0).timeout
 
 
 func _photo(nom: String, but: Vector3, depuis: Vector3, champ: float) -> void:

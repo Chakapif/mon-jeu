@@ -108,6 +108,7 @@ func _ready() -> void:
 	_ecrire_sur_le_mur()
 	_poser_le_gardien()
 	_poser_les_epaves()
+	_faucher_l_herbe.call_deferred()
 	if allume:
 		_allumer(false)
 	_noter("phare : bâti en %s, porte %s, feu %s" % [get_node("/root/Debug").lieu(global_position),
@@ -203,12 +204,12 @@ func _batir_la_tour() -> void:
 	sol.material_override = _pierre
 	sol.position.y = 0.05
 	add_child(sol)
-	# Sur le côté, entre la porte et le gardien : rien ne passe entre lui et qui entre.
+	# Contre le mur, à droite en entrant : rien ne passe entre le gardien et qui entre.
 	for i in 5:
-		var a := 0.75 + i * 0.3
+		var a := -0.4 - i * 0.3
 		var marche := Vector3(cos(a), 0.0, sin(a)) * (r - 0.9) + Vector3.UP * (0.25 + i * 0.32)
 		_bloc(corps, Vector3(1.1, 0.25, 0.7), marche, -a)
-	var debris := [Vector3(0.3, 0.1, 1.4), Vector3(-0.4, 0.1, -1.6)]
+	var debris := [Vector3(0.3, 0.1, 1.6), Vector3(0.9, 0.1, -0.9)]
 	for d: Vector3 in debris:
 		_bloc(corps, Vector3(0.7, 0.22, 0.45), d, d.x * 2.0)
 
@@ -364,6 +365,31 @@ func _batir_le_sommet() -> void:
 		foyer.fini = true
 		foyer.remove_from_group(&"clic_droit")
 	foyer.fait.connect(_allumer.bind(true))
+
+
+# L'herbe de la lande suit le terrain, donc aussi dans la tour : son image du sol dit
+# « pas ici » (comme le tumulus).
+func _faucher_l_herbe() -> void:
+	var rayon := float(reglages["tour"]["rayon_m"]) + 0.2
+	var fauchees := 0
+	for lande: Node in get_tree().get_nodes_in_group("herbe_lande"):
+		var matiere := lande.get("herbe").material_override as ShaderMaterial if lande.get("herbe") != null else null
+		var image: Texture2D = matiere.get_shader_parameter("masque") if matiere != null else null
+		var masque: Image = image.get_image() if image != null else null
+		if masque == null:
+			continue
+		var zone: Vector4 = matiere.get_shader_parameter("zone")
+		var pas := Vector2(zone.z / masque.get_width(), zone.w / masque.get_height())
+		var ici := Vector2(global_position.x - zone.x, global_position.z - zone.y)
+		for x in range(maxi(int((ici.x - rayon) / pas.x), 0), mini(ceili((ici.x + rayon) / pas.x), masque.get_width())):
+			for y in range(maxi(int((ici.y - rayon) / pas.y), 0), mini(ceili((ici.y + rayon) / pas.y), masque.get_height())):
+				if ((Vector2(x, y) + Vector2.ONE * 0.5) * pas).distance_to(ici) < rayon:
+					var teinte := masque.get_pixel(x, y)
+					teinte.g = 0.0
+					masque.set_pixel(x, y, teinte)
+					fauchees += 1
+		matiere.set_shader_parameter("masque", ImageTexture.create_from_image(masque))
+	_noter("phare : l'herbe fauchée dans la tour (%d points)" % fauchees)
 
 
 # --- Le mur du dedans ------------------------------------------------------------

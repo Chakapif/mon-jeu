@@ -219,10 +219,13 @@ func _ecrit_a_plat(phare: Node3D) -> bool:
 	var dedans := float(tour["rayon_m"]) - float(tour["epaisseur_m"]) / 2.0
 	var demi := dedans * tan(PI / n)
 	for ecrit: Label3D in phare.find_children("*", "Label3D", true, false):
+		if ecrit.text != str(phare.reglages["ecrit"]["texte"]):
+			continue  # pas la phrase : le nom d'un geste
+		var police: Font = ecrit.font if ecrit.font != null else ThemeDB.fallback_font
 		var pan := wrapi(roundi(atan2(ecrit.position.z, ecrit.position.x) / (TAU / n)), 0, n)
 		var radial := Vector3(cos(TAU * pan / n), 0.0, sin(TAU * pan / n))
 		var tangente := Vector3(-radial.z, 0.0, radial.x)
-		var demi_long := ecrit.font.get_string_size(ecrit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ecrit.font_size).x * ecrit.pixel_size / 2.0
+		var demi_long := police.get_string_size(ecrit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ecrit.font_size).x * ecrit.pixel_size / 2.0
 		if absf(ecrit.position.dot(radial) - dedans) > 0.02 or ecrit.basis.z.dot(-radial) < 0.99:
 			print("    écrit décollé du mur, pan %d" % pan)
 			return false
@@ -383,8 +386,9 @@ func _tester_la_soeur_emportee() -> void:
 	messe._oublier()
 	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 30.0))
 	_verifier(await _attendre(func() -> bool: return is_instance_valid(messe.pretre), 3.0), "une autre messe")
-	_verifier(messe.fideles.size() == 5, "la sœur d'Isaure au premier rang (%d fidèles)" % messe.fideles.size())
-	_verifier(_a_dit("[histoire] messe : le prêtre est là, 5 fidèles, la sœur d'Isaure au premier rang"), "au journal : la sœur au premier rang")
+	var rangs: int = messe.reglages["eglise"]["fideles"].size() + 1
+	_verifier(messe.fideles.size() == rangs, "la sœur d'Isaure au premier rang (%d fidèles)" % messe.fideles.size())
+	_verifier(_a_dit("[histoire] messe : le prêtre est là, %d fidèles, la sœur d'Isaure au premier rang" % rangs), "au journal : la sœur au premier rang")
 	var soeur: Node = messe.fideles[-1] if not messe.fideles.is_empty() else null
 	if soeur != null:
 		soeur.subir_degats(999999)
