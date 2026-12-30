@@ -85,7 +85,7 @@ func _la_porte() -> void:
 	r["roland_vitesse"] = 8.0  # le test ne marche pas au pas de Roland
 	_aller(Vector3(68, 0, -2))
 	await _secondes(1.5)
-	_verifier(_etape() == "02_la_porte/portes" and _vu("[histoire] passage : la porte, la nuit tombe, la cloche sonne")
+	_verifier(_etape() == "02_la_porte/portes" and _vu("[histoire] la porte : la nuit tombe, la cloche sonne")
 		and _vu("[château] la cloche sonne"), "à la porte : la cloche, « Ferme les portes » (%s)" % _etape())
 	await _secondes(1.0)
 	_verifier(_acte.nuit.tombee and not _acte.pluie.tombe, "la nuit tombe, la pluie a cessé")
@@ -97,7 +97,7 @@ func _la_porte() -> void:
 	await _secondes(1.0)
 	_verifier(_etape() == "02_la_porte/vague", "une porte fermée : la vague (%s)" % _etape())
 	await _secondes(float(r["secours_s"]) + 1.5)
-	_verifier(_vu("[histoire] passage : la porte, la vague attend : ") and _vu("une vague simple est lancée")
+	_verifier(_vu("[histoire] la porte : la vague attend : ") and _vu("une vague simple est lancée")
 		and vagues != null and vagues.en_cours(), "l'horloge refuse : une vague simple part")
 	root.get_node("Debug").noter("vagues", "vague 1 finie en 40 s : 6 ennemis")
 	await _secondes(1.0)
@@ -107,7 +107,7 @@ func _la_porte() -> void:
 	var sa_place := roland.global_position
 	await _secondes(8.0)
 	_verifier(not _acte.nuit.tombee and _vu("[histoire] nuit : le jour se lève"), "le jour se lève")
-	_verifier(_vu("[histoire] passage : l'aube, Roland vient vers le héros") and roland.global_position.distance_to(_heros.global_position) < 4.0,
+	_verifier(_vu("[histoire] la porte : l'aube, Roland vient vers le héros") and roland.global_position.distance_to(_heros.global_position) < 4.0,
 		"Roland vient vers le héros (à %.1f m)" % roland.global_position.distance_to(_heros.global_position))
 	var dite: String = _histoire.replique("pnj_maitre_d_armes")
 	_verifier("Je grave ton nom" in dite, "Roland : « %s »" % dite)
@@ -117,7 +117,7 @@ func _la_porte() -> void:
 	_verifier(_vu("[histoire] mur des noms : ") and _vu(" gravé maintenant"), "au journal : le mur, le nom gravé")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
 	await _secondes(12.0)
-	_verifier(_vu("[histoire] passage : Roland retourne à sa place") and roland.global_position.distance_to(sa_place) < 0.5,
+	_verifier(_vu("[histoire] la porte : Roland retourne à sa place") and roland.global_position.distance_to(sa_place) < 0.5,
 		"Roland retourne à sa place")
 	# Avec l'horloge du monde : sa vague s'annonce, une minute sans porte fermée, elle arrive.
 	d.preparer(2)
@@ -133,7 +133,7 @@ func _la_porte() -> void:
 	await _secondes(3.5)
 	_verifier(_etape() == "02_la_porte/vague" and _vu("la nuit est là, aucune porte refermée"), "une minute sans porte fermée : la vague (%s)" % _etape())
 	await _secondes(1.5)
-	_verifier(horloge.etat("vagues") == Horloge.LA and _vu("[histoire] passage : la porte, la vague arrive maintenant"),
+	_verifier(horloge.etat("vagues") == Horloge.LA and _vu("[histoire] la porte : la vague arrive maintenant"),
 		"elle arrive tout de suite (%s)" % horloge.etat("vagues"))
 	horloge.arreter()
 	Horloge.imposee = 0
@@ -199,10 +199,10 @@ func _le_village(emmene: bool) -> void:
 func _le_journal() -> void:
 	print("\n-- Au journal --")
 	for attendue: String in ["[histoire] quête 2 commencée", "[histoire] quête 2 finie", "[histoire] quête 3 finie",
-			"[histoire] passage : village, les tables", "[histoire] passage : village, les portes",
-			"[histoire] passage : village, la trappe", "[histoire] passage : l'enfant sort",
-			"[histoire] passage : enfant emmené", "[histoire] passage : enfant laissé",
-			"[histoire] passage : village, ils sortent des maisons, 3", "[histoire] choix enfant : emmene",
+			"[histoire] village vide : les tables", "[histoire] village vide : les portes",
+			"[histoire] village vide : la trappe", "[histoire] village vide : l'enfant sort",
+			"[histoire] village vide : enfant emmené", "[histoire] village vide : enfant laissé",
+			"[histoire] village vide : ils sortent des maisons, 3", "[histoire] choix enfant : emmene",
 			"[histoire] choix enfant : laisse", "[histoire] dit :  : Un enfant. Vivant.",
 			"[histoire] dit : roland : Je grave ton nom", "[histoire] village vide : ", "[histoire] place : l'enfant",
 			"[histoire] pluie : elle tombe", "[histoire] pluie : elle cesse",

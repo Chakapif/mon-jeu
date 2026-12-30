@@ -10,7 +10,8 @@ extends Node3D
 ##             le mur des noms, dans la cour (mur_des_noms.gd) ;
 ##   quête 3 : les tables, les portes griffées, l'enfant sous le plancher (village_vide.gd).
 ## Il lit l'histoire (/root/Histoire), il ne la change pas : il ne fait que noter
-## « [histoire] passage : … », que deroulement.gd reconnaît.
+## « [histoire] la porte : … » et « [histoire] village vide : … », que les fiches attendent.
+## (Pas « passage : » : l'histoire y verrait une étape sans émetteur, et poserait son secours.)
 ## Réglages : data/essai/histoire/acte1a.json. Tout est provisoire.
 
 const MurDesNoms := preload("res://scripts/histoire/acte1a/mur_des_noms.gd")

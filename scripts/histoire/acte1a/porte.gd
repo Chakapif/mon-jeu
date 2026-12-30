@@ -67,7 +67,7 @@ func _quitter(etape: String) -> void:
 	var vagues := get_tree().get_first_node_in_group("vagues")
 	if _serie and vagues != null and vagues.en_cours():
 		vagues.arreter()
-		acte.noter("passage : la porte tenue, la série de vagues s'arrête")
+		acte.noter("la porte : tenue, la série de vagues s'arrête")
 	_serie = false
 
 
@@ -87,12 +87,12 @@ func _veiller_les_portes() -> void:
 		var chateau := get_tree().get_first_node_in_group("chateau_cassable")
 		if chateau != null and chateau.get("cloche") != null:
 			chateau.cloche.sonner()
-		acte.noter("passage : la porte, la nuit tombe, la cloche sonne")
+		acte.noter("la porte : la nuit tombe, la cloche sonne")
 		_appeler()
 	_depuis += VEILLE_S
 	if _depuis >= float(reglages["minute_s"]):
 		_depuis = -INF  # une seule fois
-		acte.noter("passage : la porte, la nuit est là, aucune porte refermée en %d s" % roundi(float(reglages["minute_s"])))
+		acte.noter("la porte : la nuit est là, aucune porte refermée en %d s" % roundi(float(reglages["minute_s"])))
 
 
 # L'horloge du monde : ses signes commencent. "" si c'est fait.
@@ -106,7 +106,7 @@ func _appeler() -> String:
 	var raison: String = horloge.appeler("vagues")
 	if raison == "":
 		_refus = ""
-		acte.noter("passage : la porte, la vague est appelée, elle s'annonce")
+		acte.noter("la porte : la vague est appelée, elle s'annonce")
 	else:
 		_refuser(raison)
 	return raison
@@ -122,7 +122,7 @@ func _veiller_la_vague() -> void:
 			# Elle s'annonçait : elle est là maintenant. L'horloge la fait venir elle-même.
 			_avancee = true
 			horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.memoire["temps_s"]
-			acte.noter("passage : la porte, la vague arrive maintenant")
+			acte.noter("la porte : la vague arrive maintenant")
 		return
 	if horloge != null and horloge.en_cours() == "vagues" or vagues != null and vagues.en_cours():
 		return  # elle est là
@@ -142,13 +142,13 @@ func _veiller_la_vague() -> void:
 		return
 	vagues.lancer(1)
 	_serie = true
-	acte.noter("passage : la porte, une vague simple est lancée après %d s (%s)" % [roundi(_depuis), _refus])
+	acte.noter("la porte : une vague simple est lancée après %d s (%s)" % [roundi(_depuis), _refus])
 
 
 func _refuser(raison: String) -> void:
 	if raison != _refus:
 		_refus = raison
-		acte.noter("passage : la porte, la vague attend : %s" % raison)
+		acte.noter("la porte : la vague attend : %s" % raison)
 
 
 # --- L'aube : Roland vient --------------------------------------------------------------
@@ -178,7 +178,7 @@ func _faire_venir_roland() -> void:
 	but.y = _sol(but, r.global_position.y)
 	_roland_loin = true
 	_marcher(r, but, lui.global_position)
-	acte.noter("passage : l'aube, Roland vient vers le héros, %d m" % roundi(loin))
+	acte.noter("la porte : l'aube, Roland vient vers le héros, %d m" % roundi(loin))
 
 
 func _ramener_roland() -> void:
@@ -188,7 +188,7 @@ func _ramener_roland() -> void:
 	if r == null:
 		return
 	_marcher(r, _place_de_roland.origin, _place_de_roland.origin - _place_de_roland.basis.z, _place_de_roland)
-	acte.noter("passage : Roland retourne à sa place")
+	acte.noter("la porte : Roland retourne à sa place")
 
 
 func _marcher(r: Node3D, but: Vector3, regard: Vector3, fin := Transform3D()) -> void:

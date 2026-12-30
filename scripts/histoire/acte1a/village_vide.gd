@@ -11,7 +11,7 @@ extends Node3D
 ## L'enfant ne parle pas. Trouvé, il suit le héros, lentement ; trop loin, il s'arrête et
 ## attend. Dès qu'il a quitté le village, ce qui a griffé les portes sort derrière vous.
 ## Ramené à Isaure : « enfant emmené ». Le héros revenu seul : « enfant laissé ».
-## Ces passages, au journal (« [histoire] passage : … »), font avancer la fiche 03.
+## Ces passages, au journal (« [histoire] village vide : … »), font avancer la fiche 03.
 ## Réglages : data/essai/histoire/acte1a.json, clé « village ».
 
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -134,7 +134,7 @@ func _vu(lui: Node3D, choses: Array[Node3D], pres_m: float, quoi: String) -> voi
 	for chose in choses:
 		var loin: float = acte.a_plat(lui.global_position, chose.global_position) - float(chose.get_meta("rayon_m", 0.0))
 		if loin <= pres_m:
-			acte.noter("passage : village, %s, à %d m" % [quoi, maxi(roundi(loin), 0)])
+			acte.noter("village vide : %s, à %d m" % [quoi, maxi(roundi(loin), 0)])
 			return
 
 
@@ -151,7 +151,7 @@ func _veiller_l_enfant(lui: Node3D) -> void:
 		Etat.SUIT:
 			if loin > float(e["suit_m"]):
 				_changer(Etat.ATTEND)
-				acte.noter("passage : l'enfant attend, à %d m du héros" % roundi(loin))
+				acte.noter("village vide : l'enfant attend, à %d m du héros" % roundi(loin))
 				if not _attente_dite:
 					_attente_dite = true
 					acte.dire(reglages["phrases"]["attend"])
@@ -161,14 +161,14 @@ func _veiller_l_enfant(lui: Node3D) -> void:
 		Etat.ATTEND:
 			if loin < float(e["suit_m"]) * 0.6:
 				_changer(Etat.SUIT)
-				acte.noter("passage : l'enfant suit, à %d m du héros" % roundi(loin))
+				acte.noter("village vide : l'enfant suit, à %d m du héros" % roundi(loin))
 	if acte.a_plat(lui.global_position, _isaure()) > float(e["arrivee_m"]):
 		return
 	if etat == Etat.SUIT and loin <= float(e["avec_m"]):
-		acte.noter("passage : enfant emmené, à %d m du héros" % roundi(loin))
+		acte.noter("village vide : enfant emmené, à %d m du héros" % roundi(loin))
 		_asseoir()
 	elif etat != Etat.SUIT and loin > float(e["laisse_m"]):
-		acte.noter("passage : enfant laissé, à %d m du héros" % roundi(loin))
+		acte.noter("village vide : enfant laissé, à %d m du héros" % roundi(loin))
 		_recacher()
 
 
@@ -195,7 +195,7 @@ func _ouvrir() -> void:
 	enfant.visible = true
 	_tourner_vers(enfant, acte.heros().global_position)
 	_changer(Etat.SORT)
-	acte.noter("passage : village, la trappe, l'enfant est là, vivant")
+	acte.noter("village vide : la trappe, l'enfant est là, vivant")
 	acte.dire(reglages["phrases"]["trappe"])
 
 
@@ -206,7 +206,7 @@ func _sortir() -> void:
 	var tween := create_tween()
 	tween.tween_property(enfant, "global_position", devant, 1.2).set_trans(Tween.TRANS_SINE)
 	_changer(Etat.SUIT)
-	acte.noter("passage : l'enfant sort, il suit le héros")
+	acte.noter("village vide : l'enfant sort, il suit le héros")
 	acte.dire(reglages["phrases"]["suit"])
 
 
@@ -284,7 +284,7 @@ func _embuscade() -> void:
 		ennemi.distance_abandon = 0.0
 		ennemi.set_meta("origine", "village vide")
 		venus.append(id)
-	acte.noter("passage : village, ils sortent des maisons, %d : %s" % [venus.size(), ", ".join(venus)])
+	acte.noter("village vide : ils sortent des maisons, %d : %s" % [venus.size(), ", ".join(venus)])
 	acte.dire(reglages["phrases"]["embuscade"])
 
 

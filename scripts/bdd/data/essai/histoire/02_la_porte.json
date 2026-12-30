@@ -26,7 +26,7 @@
 		{
 			"id": "portes",
 			"type": "attendre",
-			"trace": "\\[porte\\] refermée : |\\[histoire\\] passage : la porte, la nuit est là",
+			"trace": "\\[porte\\] refermée : |\\[histoire\\] la porte : la nuit est là",
 			"exemple": "[porte] refermée : GrandePorte en la cour",
 			"journal": "Ferme les portes.",
 			"phrases": [
