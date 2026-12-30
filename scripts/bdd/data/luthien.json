@@ -122,6 +122,9 @@
 		"Château à {vie} %. Les maçons te détestent, au fait.",
 		"Un peu de mortier, beaucoup de mépris. Château à {vie} %."
 	],
+	"cadeaux_gardes": [
+		"Tu filais si vite que je t'ai gardé tes cadeaux. Oui, tous. J'ai hésité."
+	],
 	"trop_tard": [
 		"J'ai fini dans la cave, avec un balai. Devine qui n'a pas de cadeau.",
 		"Ils m'ont couru après pendant que tu prenais l'air. Rien pour toi.",

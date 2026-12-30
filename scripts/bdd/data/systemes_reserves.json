@@ -139,6 +139,8 @@
 	"alerte_de_vie": ["jeanzantest"],
 	"herse": ["jeanzantest"],
 	"commande_restart": ["jeanzantest"],
+	"reveil_blanc": ["jeanzantest"],
+	"epreuves": ["jeanzantest"],
 	"coup_mortel_entier": ["essai"],
 	"murs_arretent_les_coups": ["essai"],
 	"corps_au_sol": ["essai"],

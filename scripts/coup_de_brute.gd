@@ -6,15 +6,20 @@ extends Node
 ## planté « leve_s » secondes, la hache levée, au bord d'une zone rouge exactement de la
 ## taille de ce qui touche. Le héros encore dedans à la fin perd « part_de_vie » de sa vie
 ## maximale, quels que soient son niveau et son armure. Les coups reçus ne l'arrêtent pas.
+## Elle crie en levant sa hache : on l'entend quand la foule cache la zone.
 
 const Effets := preload("res://scripts/effets_danger.gd")
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)  # comme les gardiens
+const GROUPE := "coups_de_brute"
+const TETE := Vector3.UP * 3.0  # m : d'où part le cri
 
 var _ennemi: CharacterBody3D
 var _fiche: Dictionary
 var _reste := -1.0  # secondes avant le coup, négatif : hache baissée
 var _devant := Vector3.BACK
 var _zone: Node3D
+var _voix: AudioStreamPlayer3D  # null si le son manque
+var _cri := 0.0  # secondes de cri qui restent, en temps de jeu
 
 
 func _init(ennemi: CharacterBody3D, fiche: Dictionary) -> void:
@@ -23,12 +28,25 @@ func _init(ennemi: CharacterBody3D, fiche: Dictionary) -> void:
 	_fiche = fiche
 
 
+func _ready() -> void:
+	add_to_group(GROUPE)
+	_voix = get_node("/root/Sons").donner_une_voix("cri_de_brute", self)
+
+
 func leve() -> bool:
 	return _reste >= 0.0
 
 
 func retombe_dans() -> float:
 	return _reste
+
+
+func crie() -> bool:
+	return _cri > 0.0
+
+
+func voix() -> AudioStreamPlayer3D:
+	return _voix
 
 
 ## Les coups reçus ne l'arrêtent pas.
@@ -49,6 +67,34 @@ func lever(vers_joueur: Vector3) -> void:
 	# Le geste ralentit : la hache retombe quand la zone disparaît.
 	_ennemi._jouer(_ennemi.anim_attaque, true)
 	_ennemi.lecteur.speed_scale = _ennemi.delai_impact / _reste
+	_crier()
+
+
+# Devant la herse, deux Brutes lèvent parfois leur hache ensemble. Un seul cri à la fois :
+# celui de la plus proche du héros, c'est elle qui le menace.
+func _crier() -> void:
+	if _voix == null:
+		return
+	for autre in get_tree().get_nodes_in_group(GROUPE):
+		if autre == self or not autre.crie():
+			continue
+		if autre.loin_du_heros() < loin_du_heros():
+			return
+		autre.se_taire()
+	_voix.global_position = _ennemi.global_position + TETE
+	_voix.play()
+	_cri = _voix.stream.get_length() / _voix.pitch_scale
+
+
+func se_taire() -> void:
+	_cri = 0.0
+	if _voix != null:
+		_voix.stop()
+
+
+func loin_du_heros() -> float:
+	var heros: Node3D = _ennemi._joueur
+	return _ennemi.global_position.distance_to(heros.global_position) if heros != null else INF
 
 
 ## À chaque image, tant que la hache est levée.
@@ -57,6 +103,7 @@ func avancer(delta: float) -> void:
 		baisser()
 		return
 	_reste -= delta
+	_cri -= delta
 	if _reste >= 0.0:
 		return
 	var atteint: bool = touche(_ennemi._joueur.global_position) and _ennemi._voit_joueur()
@@ -69,6 +116,7 @@ func avancer(delta: float) -> void:
 ## Le coup est donné, ou il ne partira pas.
 func baisser() -> void:
 	_reste = -1.0
+	se_taire()
 	if is_instance_valid(_zone):
 		_zone.queue_free()
 		_zone = null

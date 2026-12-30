@@ -648,7 +648,8 @@ func _part_de_la_charge() -> float:
 
 
 func _a_touche_un_heros() -> bool:
-	return _touches.any(func(c: Node) -> bool: return is_instance_valid(c) and c.is_in_group("joueur"))
+	# Variant : un ennemi bousculé puis supprimé ne passe pas dans un paramètre typé Node.
+	return _touches.any(func(c: Variant) -> bool: return is_instance_valid(c) and c.is_in_group("joueur"))
 
 
 # Le décor qui lui fait face, null si c'est autre chose (un autre gros...).

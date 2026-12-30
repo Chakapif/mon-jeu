@@ -22,7 +22,7 @@ const TENUES := ["", "cuirasse", "cape_elfe", "robe_magicien"]
 ## Tenue, arme, sorts qui blessent (le bond et le tourbillon ne font que déplacer).
 const COUPS := [
 	["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"]],
-	["cape_elfe", "arc", ["tir_puissant", "tir_multiple", "coup_dague", "pluie_fleches"]],
+	["cape_elfe", "arc", ["tir_puissant", "fleche_explosive", "pique", "pluie_fleches"]],
 	["cape_elfe", "arbalete", ["tir_rapide"]],
 	["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"]]]
 

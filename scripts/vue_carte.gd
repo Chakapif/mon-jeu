@@ -12,7 +12,8 @@ extends Control
 ## Groupes lus : "ennemis" (est_vivant()) et "pnj_amicaux" (etat_quete(), qui
 ## renvoie "a_donner", "a_rendre" ou ""). Les deux méthodes sont facultatives.
 ## Un personnage peut avoir son icône (icone_carte(), un chemin d'image).
-## Un nœud du groupe "fantomes" est un crâne pâle.
+## Un nœud du groupe "fantomes" est un crâne pâle, un coin ouvert ("epreuves_ouvertes") un
+## crâne doré, au bord de la minimap s'il est plus loin.
 ##
 ## Avec le style « Fer et parchemin », le fond est la carte à l'encre
 ## (carte_parchemin.gd) et les repères sont de cire et d'encre (marques_parchemin.gd).
@@ -140,6 +141,8 @@ func reperes() -> Array[Dictionary]:
 		_ajouter_postes(liste, zone)
 	for fantome: Node3D in get_tree().get_nodes_in_group("fantomes"):
 		_ajouter(liste, zone, "fantome", au_sol(fantome))
+	for balise: Node3D in get_tree().get_nodes_in_group("epreuves_ouvertes"):
+		_ajouter_au_bord(liste, zone, "epreuve", au_sol(balise))
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D:
 			var etat: String = pnj.etat_quete() if pnj.has_method("etat_quete") else ""
@@ -236,6 +239,9 @@ func _draw() -> void:
 					_ecrire_nom(p, "Dragon")
 			"fantome":
 				_dessiner_crane(p, COULEUR_FANTOME)
+			"epreuve":
+				_dessiner_crane(p, COULEUR_QUETE)
+				_ecrire_nom(p, "Gardien")
 			"pnj":
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":

@@ -1,0 +1,82 @@
+# Le nouveau début de Jeanzantest : à vérifier avant la fusion
+
+Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
+
+## À regarder en jeu, sur Jeanzantest
+
+- [ ] Les trois équipements au départ : l'arme couchée, sa tenue derrière (une image, elle n'a pas de modèle), le nom du style au-dessus.
+- [ ] On comprend tout seul qu'il faut en prendre un, et lequel F va prendre quand on est entre deux.
+- [ ] À gauche, « Avant le combat : Choisis ton équipement : un seul, là où tu t'es réveillé », et « F : choisir » sur les objets : assez clair ?
+  Rien n'empêche encore de parler à Luthien d'abord. Dans ce cas, la ligne revient après la vague.
+- [ ] L'info-bulle de la cuirasse, dans le sac et chez Gaspard : « (sauf les gardiens des quatre coins) », sans déborder.
+- [ ] Le message « Te voilà chevalier : cinq sorts, touches 1 à 5 », sans rien d'autre par-dessus.
+- [ ] Une partie déjà commencée se rouvre comme avant.
+- [ ] Après la vague 1, la colonne dorée de la Rivière : la voit-on depuis la cour du château et depuis la porte, de jour, à 200 m ?
+  Elle s'efface à moins de 24 m, pour ne pas couvrir le combat.
+- [ ] La flèche dorée au bord de l'écran et le crâne doré au bord de la minimap : clairs, sans gêner le combat.
+- [ ] Les deux lignes à gauche : « La Rivière, au nord-est : l'Ogre des cimes », puis le temps avant la vague 2.
+- [ ] La vague 2 part seule après deux minutes : est-ce clair, ou est-ce une surprise ? Seul le temps affiché à gauche prévient.
+- [ ] Au retour auprès de Luthien : sa phrase sur les cadeaux gardés, puis deux armes et deux questions l'une après l'autre.
+
+### Le combat contre l'Ogre des cimes (`/epreuve 1` y mène tout de suite)
+
+- [ ] Comprend-on tout seul qu'il faut attirer les squelettes sous sa massue ? Ils se figent sous des étoiles 0,8 s avant le coup.
+- [ ] La massue touche-t-elle le sol au moment du coup, et reste-t-elle bien plantée dans le sol pendant les 3 s ?
+- [ ] « Massue coincée ! » en doré au-dessus de lui : lisible, sans cacher sa barre de vie ni le nombre de ses dégâts.
+- [ ] La sortie de la zone : un cercle de squelettes empêche-t-il de sortir à temps, avec chaque tenue ?
+- [ ] La terre rougit à dix endroits 1,5 s avant les renforts : assez visible au milieu du combat ?
+- [ ] Sous la moitié de sa vie, il frappe toutes les 2,2 s : dur, ou trop dur ?
+- [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
+- [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
+
+### Les trois objets de l'Ogre
+
+- [ ] Ils tombent de son corps, et on ne peut les prendre qu'au bout d'une seconde et demie : F sert aussi à fouiller les squelettes.
+- [ ] On comprend qu'il n'y en a qu'un à prendre, et pour quelle classe est chacun (« Chevalier », « Elfe », « Magicien » au-dessus).
+- [ ] L'arme va dans le sac, la main est déjà prise. « Ouvre ton sac (B), clic droit pour l'équiper » : assez clair, assez long à l'écran ?
+- [ ] Un corps à fouiller tout près : F le fouille d'abord, l'objet se prend à l'appui suivant. Les deux textes « F » s'affichent
+  ensemble : est-ce clair ? Sac plein, le corps ne bloque pas : l'appui suivant prend quand même l'objet.
+- [ ] Partir sans choisir, puis revenir bien plus tard : ils sont encore là. Le crâne doré reste sur la carte, et à gauche la ligne
+  « L'Ogre des cimes est vaincu : prends un objet », même pendant les vagues. Sans colonne ni flèche.
+- [ ] Sur la grande carte, ce crâne s'appelle encore « Gardien », alors qu'il est mort. À changer ?
+
+### Quitter, mourir, recommencer
+
+- [ ] Mourir contre l'Ogre de la Rivière : une phrase de mini-boss (« Il était gros, lent, et annoncé »). Celle de l'île reste
+  pour les gardiens des îles et ceux des vagues 20, 40 et 60.
+- [ ] Quitter en plein combat, puis rouvrir : l'Ogre blessé et ses dix squelettes ne bougent pas pendant 3 s. Est-ce que cela se comprend, sans aucun mot à l'écran ?
+- [ ] Sa foule revient entière, même si on en avait tué la moitié avant de quitter.
+- [ ] Dans cette version, un Ogre pas battu reste dans son coin : la vague 2 finit sans lui, et il attend toujours.
+
+Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
+
+| Tenue | Foule attirée exprès | Sans chercher l'astuce | Astuce éteinte | Coups de massue pour mourir |
+|---|---|---|---|---|
+| Chevalier | 49 à 61 s | 62 à 74 s | 156 à 161 s | 5 |
+| Elfe | 76 à 93 s | 67 à 81 s | 126 à 130 s | 4 |
+| Magicien | 48 à 63 s | 78 à 92 s | 137 à 142 s | 4 |
+
+- [ ] À voir en jouant : l'elfe ne gagne rien à attirer la foule exprès, elle tire de loin et la foule reste loin de l'Ogre.
+- [ ] À voir en jouant : même sans la chercher, l'astuce fait environ 40 % du travail, la foule suit le héros aux pieds de l'Ogre.
+- [ ] Le robot qui rate une sortie sur quatre meurt 7 fois sur 12, le plus souvent avant 50 s. Assez dur, ou trop ?
+
+## À lancer au coucher
+
+- [ ] `test_cethiel_au_reveil.gd`, `test_combat_du_lac.gd` et `test_sorts.gd` : ils ne parlent plus de la quête des trois squelettes,
+  pas relancés depuis.
+- [ ] `test_assaut.gd` : trois nouvelles données dans la partie écrite (le coin ouvert, les cadeaux dus, les objets au sol), une
+  phrase de plus pour Luthien.
+- [ ] `test_depart_seul.gd` : 35 contrôles bons le 30/12, mais encore rouge, à corriger. Déjà le cas avant les finitions :
+  - deux erreurs de script : le test appelle « Accepter » alors que la fenêtre de Luthien est fermée. En jeu, le bouton n'est plus là.
+  - parfois « deux cadeaux : deux armes » échoue : par chance, Luthien ajoute une tenue avec son arme, et le test en compte trois.
+- [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.
+- [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
+- [ ] `test_six_sorts.gd` : la jauge du coup ultime ne compte plus un ennemi marqué « sans_jauge ».
+- [ ] `test_couleur_des_armes.gd` et `test_sorts.gd` : les 50 % contre les gros passent par une condition de plus.
+- [ ] La liste complète des tests.
+- [ ] À la réunion avec la carte des mines (`"comme": "jeanzantest"`) : `reveil_blanc` et `epreuves` sont réservés à Jeanzantest,
+  les mines gardent donc un sort de plus aux niveaux 2, 4, 6, 8 et 10, et leur quête des trois squelettes.
+
+## Réglages, dans `scripts/bdd/data/styles.json`
+
+`niveaux_au_reveil` : le niveau de chaque sort, pour l'arme puis pour la tenue.

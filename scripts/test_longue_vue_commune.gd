@@ -73,7 +73,7 @@ func _tester_jamais_perdue() -> void:
 	sac.ajouter(VUE)
 	sac.ajouter(COMMUNE)
 	_verifier(_joueur.marchand.vendre(VUE, sac) != "" and sac.compter(VUE) == 1, "aucun marchand ne la prend, même avec l'autre au sac")
-	_verifier(Marchand.a_vendre(sac).is_empty() and Marchand.blancs_a_vendre(sac, []).is_empty(), "« Tout vendre » laisse les deux")
+	_verifier(Marchand.a_vendre(sac).is_empty() and Marchand.blancs_a_vendre(sac).is_empty(), "« Tout vendre » laisse les deux")
 	_verifier(Larcin.le_plus_cher(_joueur, "commun") == "", "le gobelin voleur ne prend ni l'une ni l'autre")
 
 

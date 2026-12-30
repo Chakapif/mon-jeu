@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Posé par vagues_chateau.gd. Quand il en reste peu : une flèche rouge au bord de
 ## l'écran pour chacun, ou un petit triangle au-dessus de lui s'il est visible.
 ## Réglages : assauts.json, plaisirs, « trois_derniers ».
+## La même, dorée, mène au coin ouvert (epreuves.gd).
 
 const Assaut := preload("res://scripts/assaut.gd")
 const ROUGE := Color(0.95, 0.2, 0.15)
@@ -18,17 +19,20 @@ const MINIMAP := Vector2(225.0, 285.0)  # coin en haut à droite
 var _restants := Callable()
 var _heros: Node3D
 var _fiche := {}
+var _couleur := ROUGE
 var _reperes: Array[Dictionary] = []
 var _dessin: Control
 
 
-## [param restants] : rend les ennemis de la vague encore debout ou à venir.
-func _init(restants: Callable, heros: Node3D) -> void:
+## [param restants] : rend les ennemis de la vague encore debout ou à venir, ou tout autre
+## nœud à montrer. [param fiche] : ses réglages, ceux des trois derniers si elle est vide.
+func _init(restants: Callable, heros: Node3D, fiche := {}, couleur := ROUGE) -> void:
 	name = "FlechesDesDerniers"
 	layer = 1
 	_restants = restants
 	_heros = heros
-	_fiche = Assaut.reglages()["plaisirs"]["trois_derniers"]
+	_fiche = fiche if not fiche.is_empty() else Assaut.reglages()["plaisirs"]["trois_derniers"]
+	_couleur = couleur
 
 
 func _ready() -> void:
@@ -105,7 +109,7 @@ func _dessiner() -> void:
 			pointe[i] = pointe[i].rotated(repere["angle"]) + repere["place"]
 			bord[i] = (bord[i] * 1.35).rotated(repere["angle"]) + repere["place"]
 		_dessin.draw_colored_polygon(bord, Color(0.0, 0.0, 0.0, 0.8))
-		_dessin.draw_colored_polygon(pointe, ROUGE)
+		_dessin.draw_colored_polygon(pointe, _couleur)
 		if repere["dehors"]:
 			var texte := "%d m" % repere["metres"]
 			var ou: Vector2 = repere["place"] + Vector2(-20.0, 38.0)

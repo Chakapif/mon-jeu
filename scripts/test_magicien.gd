@@ -62,7 +62,7 @@ func _a_l_angle(degres: float, loin: float) -> Vector3:
 func _qui_est_touche() -> void:
 	print("\n-- Le Baiser de dragon : qui est touché --")
 	_verifier(_barre() == ["boule_de_feu", BAISER, "teleportation", "tourbillon", "bouclier_magique", "pluie_meteores"], "touche 2, à la place de la foudre %s" % [_barre()])
-	_verifier(Styles.niveau_du_sort(BAISER) == 2 and absi(_force() - 300) <= 5, "niveau 2, %d dégâts au niveau 10" % _force())
+	_verifier(Styles.niveau_du_sort(BAISER) == 1 and absi(_force() - 300) <= 5, "dès le niveau 1, %d dégâts au niveau 10" % _force())
 	await _preparer()
 	var places := {"devant": [_a_l_angle(0, 3), true], "au bout": [_a_l_angle(3, _portee - 0.5), true], "au bord": [_a_l_angle(27, 10), true], "collé à gauche": [Vector3(1.2, 0, 0.5), true],
 		"collé à droite": [Vector3(-1.2, 0, 0.5), true], "trop loin": [_a_l_angle(-3, _portee + 1.5), false], "à 45 degrés": [_a_l_angle(-45, 8), false], "derrière": [Vector3(0, 0, -1.5), false]}
