@@ -45,6 +45,7 @@ func _lancer() -> void:
 	var boutique: Node = scene.get_node("Boutique")
 	for pnj: Node in get_nodes_in_group("pnj_amicaux"):
 		if pnj.est_marchand():
+			await _approcher(pnj)
 			boutique.ouvrir(pnj)
 			await _photographier("marchand_" + str(pnj.id_pnj))
 			boutique.fermer()
@@ -52,6 +53,7 @@ func _lancer() -> void:
 	var elle := get_nodes_in_group("pnj_amicaux").filter(func(p: Node) -> bool: return p.id_pnj == MELUSINE)
 	if lieu != null and not elle.is_empty():
 		var fenetre: Node = lieu.get_node("Fenetre")
+		await _approcher(elle[0])
 		fenetre.ouvrir(elle[0])
 		await _photographier("melusine")
 		fenetre.fermer()
@@ -64,6 +66,12 @@ func _ouvrir(chemin: String) -> void:
 	change_scene_to_file(chemin)
 	while current_scene == null or current_scene.scene_file_path != chemin:
 		await process_frame
+
+
+# Une fenêtre de personnage se ferme si le héros s'éloigne : il se met à côté de lui.
+func _approcher(pnj: Node3D) -> void:
+	current_scene.get_node("Player").global_position = pnj.global_position + Vector3(0.0, 0.5, 2.2)
+	await _attendre(0.5)
 
 
 func _photographier(nom: String) -> void:
