@@ -140,7 +140,7 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.92, mix(0.5, 0.95, k_roche), mouille), 0.12, flaque);
 	SPECULAR = mix(mix(0.3, 0.02, k_roche), 0.6, flaque);
 	// La pente des cavaliers, face au soleil levant : chaque grain y luirait comme un point blanc.
-	float en_pente = smoothstep(2.0, 5.0, monde.y) * (1.0 - smoothstep(0.90, 0.97, normale.y)) * (1.0 - k_dalles);
+	float en_pente = smoothstep(-3.0, 0.0, monde.y) * (1.0 - smoothstep(0.90, 0.97, normale.y)) * (1.0 - k_dalles);
 	ROUGHNESS = mix(ROUGHNESS, 0.98, en_pente);
 	SPECULAR = mix(SPECULAR, 0.02, en_pente);
 	NORMAL_MAP = pente * 0.5 + 0.5;
