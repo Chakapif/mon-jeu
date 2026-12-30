@@ -54,6 +54,7 @@ var _echange_dans := 0.0
 
 func _ready() -> void:
 	name = "Flot"
+	add_to_group("foule_simple")  # /kill
 	_regles = nuit.reglages["flot"]
 	_matiere = ShaderMaterial.new()
 	_matiere.shader = SOLDAT
