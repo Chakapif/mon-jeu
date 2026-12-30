@@ -9,6 +9,8 @@ extends HBoxContainer
 ## Clic droit sur une case occupée : enlever l'objet.
 
 signal retire(emplacement: String)
+## Clic gauche sur un objet à part (la longue-vue) : s'en servir.
+signal pris(cle: String)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const LARGEUR_NOM := 148.0
@@ -44,6 +46,8 @@ func afficher(equipement: Dictionary) -> void:
 	for emplacement in Catalogue.lister_emplacements():
 		_colonnes[emplacement["colonne"]].add_child(
 			_ligne(emplacement, equipement.get(emplacement["id"], {})))
+	for emplacement in Catalogue.lister_emplacements_a_part():
+		_colonnes[emplacement["colonne"]].add_child(_ligne_a_part(emplacement, equipement.get(emplacement["id"], {})))
 
 
 # L'icône encadrée et le nom à côté. À droite, l'icône est au bord, comme à gauche.
@@ -78,4 +82,19 @@ func _ligne(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 	if emplacement["colonne"] == "droite":
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ligne.move_child(icone, 1)
+	return ligne
+
+
+# La même ligne, et un clic gauche pour s'en servir.
+func _ligne_a_part(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
+	var ligne := _ligne(emplacement, objet)
+	var icone: Control = ligne.get_child(0)
+	if objet.is_empty():
+		icone.tooltip_text += "\nClic droit dessus dans le sac pour la mettre ici"
+		return ligne
+	icone.tooltip_text += "\nClic gauche : la prendre en main, ou la ranger"
+	icone.gui_input.connect(func(evenement: InputEvent) -> void:
+		var clic := evenement as InputEventMouseButton
+		if clic != null and clic.button_index == MOUSE_BUTTON_LEFT and not clic.pressed and not icone.get_viewport().gui_is_dragging():
+			pris.emit(String(objet.get("cle", ""))))
 	return ligne
