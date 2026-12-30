@@ -14,7 +14,8 @@ extends Node
 ## « fois » y dit par combien ses dégâts sont multipliés, et sa clé « allumee »
 ## (capacites.json) donne ce qui change d'autre. Une fiche qui a « fois » est allumée.
 ## « lancer » est le compte de cet appui, que tous ses coups se partagent : la part de vie
-## déjà rendue, et à qui (effets_personnage.gd). Qui blesse le donne à Debug.annoncer_coup().
+## déjà rendue et qui l'a donnée (effets_personnage.gd), et qui une de ses flèches a déjà
+## soufflé (fleche_explosive.gd). Qui blesse le donne à Debug.annoncer_coup().
 ##
 ## Pendant ce temps, l'attente des sorts allumés est mise de côté. Celui qu'on lance repart
 ## pour la sienne, entière ; l'autre s'éteint et reprend celle qu'il lui restait.
@@ -171,7 +172,7 @@ static func allumer_la_fiche(capacite: Dictionary) -> Dictionary:
 	var c := capacite.merged(capacite.get("allumee", {}), true)
 	c.erase("allumee")
 	c["fois"] = 1.0 + float(reglages()["degats_en_plus"])
-	c["lancer"] = {"rendu": 0.0, "touches": {}}
+	c["lancer"] = {"rendu": 0.0, "touches": {}, "souffles": {}}
 	for nom in ["etourdit_s", "etourdit_apres_s"]:
 		if c.has(nom):
 			c[nom] = float(c[nom]) * float(reglages()["part_d_etourdissement"])

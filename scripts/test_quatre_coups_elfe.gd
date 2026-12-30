@@ -1,0 +1,110 @@
+extends "res://scripts/test_elfe.gd"
+## =============================================================================
+## test_quatre_coups_elfe.gd — Flèche explosive et Piqué allumés, et le temps arrêté en l'air
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_quatre_coups_elfe.gd
+## Ce que ces deux touches font de plus allumées, le temps qui ne court pas en plein bond, et
+## la carte « Trois plongeons ». La règle commune est dans test_quatre_coups.gd.
+
+const QuatreCoups := preload("res://scripts/quatre_coups.gd")
+
+var _coups_recus := {}  # identifiant de l'ennemi -> les dégâts de chaque coup, dans l'ordre
+var _quatre: Node:
+	get:
+		return _pouvoirs.quatre_coups
+
+
+func _lancer() -> void:
+	await _ouvrir()
+	await _au_niveau(10)
+	_donnees.coup_donne.connect(func(cible: Node3D, _sort: String, _voulu: int, pris: int, _evite: String, _critique: bool) -> void:
+		_coups_recus.get_or_add(cible.get_instance_id(), []).append(pris))
+	await _trois_en_eventail()
+	await _une_vieille_fleche_plantee()
+	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
+	_conclure()
+
+
+# Cette arme et la cape, personne autour, aucun point, tout est prêt.
+func _se_preparer(arme := "arc", gauche := "") -> void:
+	_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": gauche, "casque": ""})
+	await _preparer()
+	_coups_recus.clear()
+
+
+func _reste(id: String) -> float:
+	return _combat.recharge_restante(id)
+
+
+func _recus(ennemi: Node3D) -> Array:
+	return _coups_recus.get(ennemi.get_instance_id(), [])
+
+
+func _explosives() -> Array:
+	return get_nodes_in_group("projectiles_joueur").filter(func(tir: Node) -> bool: return tir.has_method("est_plantee") and not tir.is_queued_for_deletion())
+
+
+# Attend que [param combien] flèches soient plantées. Faux si cela n'arrive jamais.
+func _attendre_les_plantees(combien: int) -> bool:
+	for i in 150:
+		if _explosives().filter(func(tir: Node) -> bool: return tir.est_plantee()).size() == combien:
+			return true
+		await physics_frame
+	return false
+
+
+# --- Flèche explosive -----------------------------------------------------------------
+
+# Cinq ennemis en arc de cercle, un devant chaque flèche et un entre deux.
+func _en_arc(loin := 12.0) -> void:
+	for i in 5:
+		await _poser(Vector3(0.0, 0.0, loin).rotated(Vector3.UP, deg_to_rad(7.5 * (i - 2))), 900000)
+	_joueur.get_node("Ciblage").choisir(_ennemis[2])
+	await _temps(0.1)
+
+
+func _trois_en_eventail() -> void:
+	print("\n-- Flèche explosive allumée : trois en éventail, une seule explosion par ennemi --")
+	var fiche := Catalogue.obtenir_capacite(EXPLOSIVE)
+	for arme: String in TIRS:
+		await _se_preparer(arme)
+		await _en_arc()
+		var force: int = _pouvoirs.degats(int(fiche["degats_explosion"]), fiche)
+		_quatre.allumer()
+		_combat.lancer_case(1)
+		await _temps(0.3)
+		var en_vol := _explosives()
+		var guidees := en_vol.filter(func(tir: Node) -> bool: return tir.cible == _ennemis[2]).size()
+		_verifier(en_vol.size() == 3 and guidees == 1, "%s : %d flèches partent, %d suit la cible" % [arme, en_vol.size(), guidees])
+		var plantees := await _attendre_les_plantees(3)
+		var portees := _explosives().map(func(tir: Node) -> int: return _ennemis.find(tir._porteur))
+		portees.sort()
+		_verifier(plantees and portees == [0, 2, 4] and _coups_recus.is_empty(), "%s : plantées dans trois ennemis différents %s, personne n'est encore blessé" % [arme, portees])
+		_verifier(_combat.lancer_case(1) and _explosives().is_empty(), "%s : un second appui fait sauter les trois" % arme)
+		_verifier(_ennemis.all(func(e: Node3D) -> bool: return _recus(e) == [2 * force]), "%s : une seule explosion chacun, deux fois plus forte (%d) %s" % [arme, 2 * force, _ennemis.map(_recus)])
+		_verifier(_quatre.allumees() == [] and _reste(EXPLOSIVE) > 13.0 and not _combat.lancer_case(1), "%s : puis elle attend, comme éteinte (%.1f s)" % [arme, _reste(EXPLOSIVE)])
+	await _se_preparer()
+	await _en_arc(2.5)
+	_quatre.allumer()
+	_combat.lancer_case(1)
+	await _temps(4.0)
+	_verifier(_explosives().is_empty() and _ennemis.all(func(e: Node3D) -> bool: return _recus(e).size() == 1), "à bout portant et sans rappuyer : elles sautent seules, une seule explosion chacun %s" % [_ennemis.map(_recus)])
+	var bulle: String = QuatreCoups.explication(_donnees, fiche)
+	_verifier("3 flèches" in bulle and "une seule" in bulle and not "{" in bulle, "au survol : « %s »" % bulle)
+
+
+func _une_vieille_fleche_plantee() -> void:
+	print("\n-- Une vieille flèche déjà plantée ne mange pas l'appui allumé --")
+	await _se_preparer()
+	await _en_arc()
+	var fiche := Catalogue.obtenir_capacite(EXPLOSIVE)
+	var force: int = _pouvoirs.degats(int(fiche["degats_explosion"]), fiche)
+	var vieille := await _planter()
+	_quatre.allumer()
+	var parti: bool = _combat.lancer_case(1)
+	await _temps(0.3)
+	_verifier(parti and _explosives().size() == 4 and _coups_recus.is_empty(), "l'appui tire les trois neuves (%d flèches en tout)" % _explosives().size())
+	await _attendre_les_plantees(4)
+	_verifier(_combat.lancer_case(1) and _explosives() == [vieille] and _recus(_ennemis[2]) == [2 * force], "rappuyer fait sauter les trois neuves, pas la vieille %s" % [_recus(_ennemis[2])])
+	await _temps(2.5)
+	_verifier(_explosives().is_empty() and _recus(_ennemis[2]) == [2 * force, force], "la vieille saute seule, au bout de sa mèche %s" % [_recus(_ennemis[2])])

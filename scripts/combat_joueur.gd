@@ -324,7 +324,7 @@ func lancer(id: String) -> bool:
 		_annuler_incantation("dash", true)
 		return true
 	var frappes := _frappes()
-	if frappes != null and frappes.fait_sauter(id):
+	if frappes != null and not _est_allumee(id) and frappes.fait_sauter(id):
 		return true
 	if sorts_talents != null and sorts_talents.frappes.tourne():
 		return _refuser(capacite, "tourbillon en cours")
@@ -427,6 +427,11 @@ func _frappes() -> Node:
 	if sorts_talents != null:
 		return sorts_talents.frappes
 	return pouvoirs.frappes if pouvoirs != null else null
+
+
+# Une touche allumée tire toujours : la vieille flèche plantée saute seule, à la fin de sa mèche.
+func _est_allumee(id: String) -> bool:
+	return pouvoirs != null and pouvoirs.quatre_coups != null and pouvoirs.quatre_coups.est_allumee(id)
 
 
 func _part_meme_etourdi(id: String) -> bool:
@@ -1166,9 +1171,10 @@ func _tirer(ecart := 0.0) -> void:
 	var projectile: Projectile = FlecheExplosive.new() if _en_cours.has("meche_s") else Projectile.new()
 	projectile.direction = direction.rotated(Vector3.UP, ecart)
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
-	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même.
+	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même. D'un éventail, la flèche
+	# du milieu seulement : les autres iraient au même endroit.
 	if (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) \
-			and is_instance_valid(_cible):
+			and ecart == 0.0 and is_instance_valid(_cible):
 		projectile.cible = _cible
 		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
 		projectile.distance_guidee = maxf(_joueur.get_node("Ciblage").reglages["distance_vol_guide"],

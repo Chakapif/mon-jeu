@@ -276,7 +276,8 @@ func _ce_que_la_touche_2_dit() -> void:
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	var lignes: PackedStringArray = case._get_tooltip(Vector2.ZERO).split("\n")
 	_verifier(lignes[0] == "Flèche explosive" and "50 ennemis au plus" in lignes[1] and "4 m" in lignes[1] and "3 s" in lignes[1] and not "repousse" in lignes[1] and not "renverse" in lignes[1]
-		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(200, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s", "Allumée (4 coups de la touche 1 qui touchent) : deux fois plus de dégâts."]), "son info-bulle %s" % [lignes])
+		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(200, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s",
+			"Allumée (4 coups de la touche 1 qui touchent) : 3 flèches en éventail, deux fois plus fort. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."]), "son info-bulle %s" % [lignes])
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 2}, "paliers_choisis": 2})
 	var tir: String = _barre()[0]
 	var presse := Styles.recharge(_donnees, Catalogue.obtenir_capacite(tir))

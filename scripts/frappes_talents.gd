@@ -36,9 +36,7 @@ const SON_D_EXPLOSION := "bombe_feu_impact"
 var _sorts: Node
 var _combat: Node
 var _joueur: CharacterBody3D
-var _fleche: Node3D:         # la dernière tirée, tant qu'elle n'a pas sauté
-	get:
-		return _fleche if is_instance_valid(_fleche) else null
+var _fleches: Array = []     # celles du dernier tir
 var _fiche := {}             # le tourbillon en cours
 var _reste := 0.0
 var _avant_passe := 0.0
@@ -78,20 +76,26 @@ func appliquer(capacite: Dictionary) -> bool:
 	return true
 
 
-## Une flèche à mèche vient d'être tirée.
+## Une flèche à mèche vient d'être tirée : elle remplace les autres, sauf celles de son éventail.
 func suivre(fleche: Node3D) -> void:
-	_fleche = fleche
+	_fleches = _pas_sautees().filter(fleche.du_meme_tir) + [fleche]
 	fleche.plantee.connect(_noter.bind("flèche explosive : plantée"))
 	fleche.sautee.connect(_sur_explosion)
 
 
-## Rappuyer sur [param id] fait sauter la flèche plantée. Vrai si c'est fait.
+## Rappuyer sur [param id] fait sauter ce qui est planté du dernier tir. Vrai si c'est fait.
 func fait_sauter(id: String) -> bool:
-	if id != FLECHE or _fleche == null or _fleche.is_queued_for_deletion() or not _fleche.est_plantee():
+	if id != FLECHE:
 		return false
-	_noter("flèche explosive : sautée à la demande")
-	_fleche.sauter()
-	return true
+	var plantees := _pas_sautees().filter(func(fleche: Node3D) -> bool: return fleche.est_plantee())
+	for fleche: Node3D in plantees:
+		_noter("flèche explosive : sautée à la demande")
+		fleche.sauter()
+	return not plantees.is_empty()
+
+
+func _pas_sautees() -> Array:
+	return _fleches.filter(func(fleche: Variant) -> bool: return is_instance_valid(fleche) and not fleche.is_queued_for_deletion())
 
 
 ## Vrai tant qu'il tourne : ni bouclier, ni dash, ni autre sort.
