@@ -240,7 +240,7 @@ func _dessiner_l_ecran_de_visee(centre: Vector2) -> void:
 	draw_arc(centre, 15.0, 0.0, TAU, 40, CLAIR, 2.0, true)
 	_dessiner_l_horizon(vue)
 	_rappeler_les_touches(avion)
-	var nez: Variant = _a_l_ecran(vue, vue.global_position + avion.nez() * 400.0)
+	var nez: Variant = _a_l_ecran(vue, avion.place() + avion.nez() * 400.0)
 	if nez != null:
 		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			_trait(nez + sens * 12.0, nez + sens * 30.0, CLAIR, 2.0)
@@ -253,7 +253,7 @@ func _dessiner_l_ecran_de_visee(centre: Vector2) -> void:
 			for i in 4:
 				_trait(ou + coins[i], ou + coins[(i + 1) % 4], ORANGE, 2.0)
 	var police := get_theme_default_font()
-	for texte: Array in [["%d km/h" % roundi(avion.allure() * 3.6), centre + Vector2(-size.y * 0.42, 5.0)],
+	for texte: Array in [["%d km/h  gaz %d %%" % [roundi(avion.allure() * 3.6), roundi(avion._pilote.gaz * 100.0)], centre + Vector2(-size.y * 0.42, 5.0)],
 			["%d m" % roundi(avion.hauteur()), centre + Vector2(size.y * 0.42 - 50.0, 5.0)]]:
 		draw_string_outline(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
 		draw_string(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, CLAIR)

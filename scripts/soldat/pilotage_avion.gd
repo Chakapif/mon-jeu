@@ -7,8 +7,10 @@ extends RefCounted
 ## élan, il ne monte presque plus. Il ne s'arrête jamais : « vitesse_combat » est son minimum.
 ##
 ## Ici, seulement la route : le nez se rapproche du regard sans jamais tourner plus vite que
-## « virage_deg_s », ou « serre_fois » plus vite avec A et D. Trop loin du combat, il y revient de lui-même. Un sol, un mur, un arbre ou
-## l'eau sur le chemin : avancer() dit où il s'écrase.
+## « virage_deg_s ». A et D le font rouler (« roulis_deg_s ») : il vire alors autant qu'il est
+## couché, jusqu'à « serre_fois » plus vite, sur le dos il ne vire plus. W et S règlent les gaz,
+## qui restent où on les a laissés. Trop loin du combat, il y revient de lui-même. Un sol, un
+## mur, un arbre ou l'eau sur le chemin : avancer() dit où il s'écrase.
 
 const Calques := preload("res://scripts/calques.gd")
 const MONTEE_M := 15.0
@@ -20,6 +22,7 @@ var tangage := 0.0    ## positif : le nez en l'air
 var roulis := 0.0     ## positif : couché à gauche
 var centre: Vector3   ## là d'où on l'a appelé
 var allure := 0.0     ## m/s
+var gaz := 1.0        ## de « gaz_min » à « gaz_max », 1 : la vitesse du planeur
 
 var _fiche: Dictionary
 var _vif: Node
@@ -53,9 +56,14 @@ func vitesse() -> Vector3:
 	return sens() * allure
 
 
+## Couché comme il l'est : pour le dessin de l'avion et sa vue de derrière.
+func base() -> Basis:
+	return Basis.from_euler(Vector3(tangage, cap, 0.0)) * Basis(Vector3.BACK, roulis)
+
+
 ## Une image de plus. [param regard] : x le tangage, y le cap, en radians. [param aide] : ce que
-## le clavier ajoute, de -1 à 1, x le virage serré, y le nez poussé à plat. Renvoie ce qu'il
-## heurte, comme un rayon de Godot ; {} s'il vole toujours.
+## le clavier ajoute, de -1 à 1, x le roulis (A et D), y le nez poussé à plat (Q et E). Renvoie
+## ce qu'il heurte, comme un rayon de Godot ; {} s'il vole toujours.
 func avancer(delta: float, regard: Vector2, aide: Vector2, espace: PhysicsDirectSpaceState3D) -> Dictionary:
 	var voulu := regard.y
 	var ecart := place - centre
@@ -63,17 +71,25 @@ func avancer(delta: float, regard: Vector2, aide: Vector2, espace: PhysicsDirect
 		voulu = atan2(ecart.x, ecart.z)
 	var ancien := cap
 	var virage := deg_to_rad(_fiche["virage_deg_s"])
-	cap = rotate_toward(cap, voulu, virage * (float(_fiche["serre_fois"]) if aide.x != 0.0 else 1.0) * delta)
-	# Au pied, il glisse sans s'incliner ; à fond de touche, il se couche davantage.
-	var a_plat := aide.y * deg_to_rad(_fiche["pied_deg_s"]) * delta
-	var part := (angle_difference(ancien, cap) - a_plat) / maxf(delta * virage, 0.00001)
-	roulis = lerpf(roulis, clampf(part, -1.35, 1.35) * deg_to_rad(_fiche["roulis_deg"]), minf(4.0 * delta, 1.0))
+	if aide.x != 0.0:
+		# Aux touches, il roule, et vire autant qu'il est couché : sur le dos, plus du tout.
+		roulis = wrapf(roulis + aide.x * deg_to_rad(_fiche["roulis_deg_s"]) * delta, -PI, PI)
+		var couche := clampf(sin(roulis) / sin(deg_to_rad(_fiche["roulis_deg"])), -1.0, 1.0)
+		cap += couche * virage * float(_fiche["serre_fois"]) * delta * absf(cos(tangage))
+	else:
+		cap = rotate_toward(cap, voulu, virage * delta)
+		# Au pied, il glisse sans s'incliner ; seul, il se couche dans le virage.
+		var a_plat := aide.y * deg_to_rad(_fiche["pied_deg_s"]) * delta
+		var part := (angle_difference(ancien, cap) - a_plat) / maxf(delta * virage, 0.00001)
+		roulis = lerp_angle(roulis, clampf(part, -1.35, 1.35) * deg_to_rad(_fiche["roulis_deg"]), minf(4.0 * delta, 1.0))
 	var haut := deg_to_rad(lerpf(_fiche["montee_sans_elan_deg"], _fiche["montee_deg"], _vif.jauge()))
 	if ecart.y > float(_fiche["plafond_m"]):
 		haut = 0.0
 	var touches := Input.get_axis("descendre", "sauter") * deg_to_rad(_fiche["touches_deg"])
 	tangage = rotate_toward(tangage, clampf(regard.x + touches, -deg_to_rad(_fiche["pique_deg"]), haut), deg_to_rad(_fiche["tangage_deg_s"]) * delta)
-	allure = _vif.allure * _vif.facteur_des_touches()
+	gaz = clampf(gaz + Input.get_axis("reculer", "avancer") * float(_fiche["gaz_par_s"]) * delta,
+		float(_fiche["gaz_min"]), float(_fiche["gaz_max"]))
+	allure = _vif.allure * gaz
 	var pas := vitesse() * delta
 	var heurt := _touche(espace, place, place + pas + sens() * float(_fiche["nez_m"]))
 	if not heurt.is_empty():
@@ -102,6 +118,13 @@ func chute_de_la_bombe(gravite: float, espace: PhysicsDirectSpaceState3D) -> Arr
 			return [Vector3(apres.x, _eau, apres.z), i * PAS]
 		ici = apres
 	return []
+
+
+## Les mètres d'air sous lui, jusqu'au sol, à un toit ou à l'eau ; « loin » si rien dessous.
+func hauteur_sur_le_sol(espace: PhysicsDirectSpaceState3D, loin := 1000.0) -> float:
+	var sol := _touche(espace, place, place + Vector3.DOWN * loin)
+	var bas: float = place.y - loin if sol.is_empty() else sol["position"].y
+	return place.y - maxf(bas, _eau)
 
 
 func _touche(espace: PhysicsDirectSpaceState3D, de: Vector3, a: Vector3) -> Dictionary:
