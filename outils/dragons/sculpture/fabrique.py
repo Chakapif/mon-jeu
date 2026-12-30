@@ -255,6 +255,22 @@ def planche(noms, sortie, col=2):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.threads_mode = "FIXED"; bpy.context.scene.render.threads = int(os.environ.get("FILS", "4"))
+if mode == "nue":
+    # la forme seule, en terre grise : volumes, pointes et yeux, sans écailles ni couleurs
+    W, F = surface(B.volumes, fin)
+    pc = Pieces(); B.pieces(pc)
+    hv, hf, hm, hh, _ = pc.maille(True)
+    ov, of, ok_ = oeil(None)
+    m = matiere_fine()
+    terre = np.array([.16, .155, .15])
+    for n, v, f in (("peau", W, F), ("pieces", hv, hf), ("yeux", ov, of)):
+        objet(n, v, f, np.tile(terre, (len(v), 1)), np.full(len(v), .7)).data.materials.append(m)
+    eclairage()
+    L = []
+    for i, v in enumerate(B.vues):
+        photo("_%d.jpg" % i, *v); L.append("_%d.jpg" % i); dire("vue", i)
+    planche(L, nom + "-nue.jpg")
+    sys.exit(0)
 V0, W, F, K, rug, part = peau()
 pc = Pieces()
 B.pieces(pc)
