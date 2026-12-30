@@ -7,7 +7,7 @@ render_mode blend_mix, depth_draw_never, shadows_disabled;
 uniform sampler2D signes : filter_linear_mipmap, repeat_enable;  // rouge : les filets, vert : les signes
 uniform sampler2D usure : filter_linear_mipmap, repeat_enable;
 uniform vec3 lumiere : source_color = vec3(1.0, 0.7, 0.28);
-uniform float eclat = 1.5;
+uniform float eclat = 2.4;
 
 float creux(vec2 ou) {
 	vec2 trait = texture(signes, ou).rg;
@@ -25,7 +25,7 @@ void fragment() {
 	large = max(large / 8.0, ici);
 	float grain = texture(usure, UV * vec2(5.0, 0.6)).r;
 	float taches = texture(usure, UV * vec2(1.7, 0.25) + 0.37).r;
-	float reste = smoothstep(0.28, 0.55, taches * 0.7 + grain * 0.3);  // ce que l'usure a laissé
+	float reste = smoothstep(0.2, 0.45, taches * 0.7 + grain * 0.3);  // ce que l'usure a laissé
 	float bout = smoothstep(0.0, 0.08, UV.y) * smoothstep(1.0, 0.92, UV.y);
 
 	// La pente du creux prend la lumière du jeu.
