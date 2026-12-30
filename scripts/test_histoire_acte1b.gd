@@ -440,7 +440,7 @@ func _tester_la_messe() -> void:
 	var dedans := [Vector3(4.8, 0.0, 19.0), Vector3(4.8, 0.0, 12.5), Vector3(-0.1, 0.0, 11.0), Vector3(-0.1, 0.0, 7.0),
 		Vector3(-0.1, 0.0, 4.4), Vector3(-0.1, 0.0, 0.0)]
 	_verifier(await _marcher(eglise, dedans, "jusque dans l'église", 0.5, 30.0), "à pied, par le perron, le porche et la porte, dans l'église")
-	var lu := messe.registre.global_position
+	var lu: Vector3 = messe.registre.global_position
 	_verifier(await _marcher(null, [lu + (eglise.global_basis.x * -1.2)], "jusqu'au registre", 0.5, 15.0), "jusqu'au registre, sous la lampe")
 	_verifier(await _attendre(func() -> bool: return messe.registre.a_portee(), 1.0), "le registre est à portée")
 	await _f_au_clavier()
