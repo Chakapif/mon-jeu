@@ -520,6 +520,7 @@ func _tester_tout_perdre() -> void:
 			await _fermer()
 			var ecrite := _lire(PARTIE)
 			ecrite["partie"]["quitter_tue"] = true
+			ecrite["partie"]["quitte_expres"] = true  # c'est le joueur qui ferme, pas une panne
 			_ecrire(PARTIE, JSON.stringify(ecrite))
 			await _ouvrir("essai")
 		else:
