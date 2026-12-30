@@ -3,7 +3,8 @@ extends CanvasLayer
 ## menu_pause.gd — Échap : reprendre, changer de carte ou quitter
 ## =============================================================================
 ## Créé par main.gd. Écrit aussi le nom de la carte, en petit, sous la minimap.
-## Avec le système « themes_interface », une page Options : le style de l'interface.
+## Avec le système « themes_interface », une page Options : le style de l'interface, et
+## avec « sons_provisoires », les volumes.
 ## Échap n'ouvre le menu que s'il n'a rien d'autre à faire : ni panneau, ni
 ## dialogue, ni carte, ni boutique ouverte, ni cible à lâcher. Le jeu est en
 ## pause tant qu'il est là.
@@ -12,6 +13,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
+## Une réglette par clé de sons.gd (BUS).
+const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
 var _carte: String
 var _fond: ColorRect
@@ -95,10 +98,36 @@ func _creer_les_options(cadre: Control) -> void:
 		habillage.change.connect(func(id: String) -> void: bouton.set_pressed_no_signal(id == style["id"]))
 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
 		_options.add_child(AfficheFps.case())
+	if Catalogue.systeme_actif("sons_provisoires"):
+		_creer_les_volumes()
 	_bouton(_options, "Retour", montrer_les_options.bind(false))
 
 
+func _creer_les_volumes() -> void:
+	var sons := get_node("/root/Sons")
+	var grille := GridContainer.new()
+	grille.name = "Volumes"
+	grille.columns = 2
+	grille.add_theme_constant_override("h_separation", 12)
+	for nom: String in VOLUMES:
+		var texte := Label.new()
+		texte.text = VOLUMES[nom]
+		grille.add_child(texte)
+		var reglette := HSlider.new()
+		reglette.name = "Volume_" + nom
+		reglette.max_value = 1.0
+		reglette.step = 0.05
+		reglette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reglette.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reglette.set_value_no_signal(sons.obtenir_volume(nom))
+		reglette.value_changed.connect(func(valeur: float) -> void: sons.definir_volume(nom, valeur, false))
+		grille.add_child(reglette)
+	_options.add_child(grille)
+
+
 func montrer_les_options(oui: bool) -> void:
+	if not oui and _options.has_node("Volumes"):
+		get_node("/root/Sons").garder_les_volumes()
 	_page.visible = not oui
 	_options.visible = oui
 	(_options.get_child(-1) if oui else _reprendre).grab_focus()

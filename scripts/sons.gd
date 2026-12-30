@@ -30,6 +30,7 @@ const BUS := {
 	"musique": "Musique",
 	"bruitages": "Bruitages",
 	"ambiance": "Ambiance",
+	"voix": "Voix",
 }
 ## Lecteurs réutilisés : leur nombre ne change jamais.
 const NB_LECTEURS := 12
@@ -116,7 +117,7 @@ func _exit_tree() -> void:
 
 
 func _creer_les_bus() -> void:
-	for nom in ["Musique", "Bruitages", "Ambiance"]:
+	for nom in ["Musique", "Bruitages", "Ambiance", "Voix"]:
 		if AudioServer.get_bus_index(nom) >= 0:
 			continue
 		AudioServer.add_bus()
@@ -220,12 +221,18 @@ func _sauver_reglages() -> void:
 		push_warning("sons.gd : réglages non enregistrés (erreur %d)" % erreur)
 
 
-## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS.
-func definir_volume(nom: String, volume: float) -> void:
+## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS. Sans [param garder], rien
+## n'est écrit : pour une réglette qu'on fait glisser, garder_les_volumes() à la fin.
+func definir_volume(nom: String, volume: float, garder := true) -> void:
 	if not BUS.has(nom):
 		return
 	_volumes_choisis[nom] = clampf(volume, 0.0, 1.0)
 	_appliquer_volume(nom)
+	if garder:
+		_sauver_reglages()
+
+
+func garder_les_volumes() -> void:
 	_sauver_reglages()
 
 
