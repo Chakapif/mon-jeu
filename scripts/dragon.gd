@@ -253,7 +253,7 @@ func relever_obstacles() -> void:
 			for s in forme.mesh.get_surface_count():
 				for v: Vector3 in forme.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
 					var ici := vers_monde * v
-					var place := _indice(ici.x) * _cote + _indice(ici.z)
+					var place := _indice(ici.x, 0) * _cote + _indice(ici.z, 1)
 					_sommets[place] = maxf(_sommets[place], ici.y)
 
 

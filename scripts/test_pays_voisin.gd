@@ -10,6 +10,8 @@ const PaysVoisin := preload("res://scripts/monde/pays_voisin.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 
+const ATTENTE_MS := 60000
+
 var _echecs := 0
 
 
@@ -76,7 +78,8 @@ func _lancer() -> void:
 
 
 func _jusqu_a(pays: Node3D, ici: Vector3, fini: Callable) -> void:
-	for i in 6000:
+	var fin := Time.get_ticks_msec() + ATTENTE_MS  # en vrai temps : le pays se prépare dans un autre fil
+	while Time.get_ticks_msec() < fin:
 		if pays.etat == pays.Etat.POSE or pays.etat == pays.Etat.RETIRE:
 			pays._travailler(float(pays.reglages["par_image_ms"]))
 		else:

@@ -21,8 +21,9 @@ RACINE = Path(__file__).resolve().parents[2]
 MODELES = RACINE / "assets/mondes_modeles"
 NORD = RACINE / "scripts/bdd/data/mondes/nord"
 LIBRE = 4.4
+MUR = 507.0  # z : la muraille de la carte d'essai et ses tours ; aucune falaise ne la traverse
 # modèle, côté (-1 ouest, 1 est), z, taille, écart en plus (m), tour en plus (degrés), enfoui (m)
-PAROIS = [("falaise_fracturee", -1, 480, 1.35, 0.0, 4, 2.0), ("falaise_blocs", 1, 488, 1.75, 0.0, -8, 2.0),
+PAROIS = [("falaise_fracturee", -1, 480, 1.35, 0.0, 4, 2.0), ("falaise_blocs", 1, 482, 1.3, 0.0, -8, 2.0),
           ("falaise_fracturee", 1, 456, 1.5, 0.0, 0, 2.5), ("falaise_blocs", -1, 452, 1.9, 0.0, 6, 2.0),
           ("falaise_fracturee", -1, 419, 1.35, 0.0, -4, 2.5), ("falaise_blocs", 1, 420, 1.8, 0.0, 5, 2.0),
           ("falaise_blocs", 1, 395, 1.3, 1.0, 0, 2.0)]
@@ -116,6 +117,7 @@ def placer():
                 break
             ecart += 0.25
         pire = min(pire, loin)
+        assert tourne[:, 2].max() + ici[1] < MUR, f"paroi_{n} traverse la muraille : {tourne[:, 2].max() + ici[1]:.1f}"
         fiches.append({"id": f"paroi_{n}", "nom": "Une paroi du défilé", "genre": "lieu", "x": round(float(ici[0]), 1), "z": round(float(ici[1]), 1),
                        "cap_deg": round(float(cap), 1), "y": round(bas, 1), "sol": "air", "discret": True, "vu_m": 260, "pres_m": 70,
                        "modele": f"res://assets/mondes_modeles/{modele}.glb", "loin": f"res://assets/mondes_modeles/{modele}_loin.glb",

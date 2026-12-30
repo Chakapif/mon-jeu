@@ -59,17 +59,14 @@ func preparer(nom: String, relief: Monde.Relief) -> void:
 		_paquets[case][1].append(t)
 		if modele.begins_with(Arbres.ARBRE) or taille >= PIERRE_BASSE:
 			_corps.append([modele, t])
+	# La forme de chaque sorte de rocher est ce qu'il y a de plus long, jusqu'à 100 ms : ici, elle n'arrête pas l'image.
+	for un: Array in _corps:
+		_forme(un[0])
 
 
 ## Ce qui reste à faire dans le fil du jeu, en petits morceaux.
 func etapes() -> Array[Callable]:
 	var liste: Array[Callable] = []
-	# D'abord la forme de chaque sorte de rocher : c'est le plus long, une seule fois chacune.
-	var vus := {}
-	for un: Array in _corps:
-		if not vus.has(un[0]):
-			vus[un[0]] = true
-			liste.append(_forme.bind(un[0]))
 	for debut in range(0, _corps.size(), CORPS_PAR_ETAPE):
 		liste.append(_poser_des_corps.bind(debut))
 	for case: String in _paquets:
