@@ -79,6 +79,7 @@ var _chaine := ""                 # « CHAÎNE : quêtes 1 à N, bloque à … �
 var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
 var _photos := 0
+var _images := true               # planche : faux, les textes seulement (sans rendu)
 var _reponses: PackedStringArray = []
 
 
@@ -124,6 +125,8 @@ func _lancer() -> void:
 			_vieille = true
 		elif mot.begins_with("planche="):
 			_planche = mot.substr(8)
+		elif mot == "sans_image":
+			_images = false
 		elif mot.begins_with("quetes="):
 			for n in mot.substr(7).split(",", false):
 				_planche_quetes.append(int(n))
@@ -714,14 +717,16 @@ func _photographier(fiche: Dictionary, etape: Dictionary) -> void:
 	_photos += 1
 	var nom := "etape-%02d" % _photos
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_planche))
-	await RenderingServer.frame_post_draw
-	var image := root.get_texture().get_image()
-	if image != null and not image.is_empty():
-		image.save_jpg(_planche.path_join(nom + ".jpg"), 0.85)
+	await _attendre(1.5)  # le temps que la phrase dite s'affiche
+	if _images:
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		if image != null and not image.is_empty():
+			image.save_jpg(_planche.path_join(nom + ".jpg"), 0.85)
 	var textes: PackedStringArray = []
 	var vue := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	for n: Node in root.find_children("*", "Control", true, false):
-		if not (n as Control).is_visible_in_tree() or not vue.intersects((n as Control).get_global_rect()):
+		if not _vraiment_visible(n as Control, vue):
 			continue
 		var texte := ""
 		if n is Label:
@@ -732,15 +737,38 @@ func _photographier(fiche: Dictionary, etape: Dictionary) -> void:
 			texte = (n as Button).text
 		elif n is LineEdit:
 			texte = (n as LineEdit).text
-		if texte.strip_edges() != "":
-			textes.append(texte.strip_edges().replace("\n", " / "))
+		texte = texte.strip_edges().replace("\n", " / ")
+		if texte != "" and not texte in textes:
+			textes.append(texte)
+	var signes: PackedStringArray = []
+	var autour: PackedStringArray = []
 	for n: Node in root.find_children("*", "Label3D", true, false):
 		var l := n as Label3D
-		if l.is_visible_in_tree() and l.text.strip_edges() != "" and _camera.is_position_in_frustum(l.global_position):
-			textes.append(l.text.strip_edges().replace("\n", " / "))
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "" or not _camera.is_position_in_frustum(l.global_position) \
+				or _distance(l) > 60.0:
+			continue
+		var porteur := l.get_parent()
+		while porteur != null and porteur.get("id_pnj") == null:
+			porteur = porteur.get_parent()
+		var sur := " au-dessus de %s" % _nom_vu(porteur) if porteur != null else ""
+		var ligne := "« %s »%s, %s" % [l.text.strip_edges().replace("\n", " / "), sur, _cote_et_distance(l.global_position)]
+		if l.text.strip_edges() in ["!", "?"]:
+			signes.append(ligne)
+		elif not ligne in textes:
+			textes.append(ligne)
+	var minimap := _reperes_minimap()
+	for e: Node in get_nodes_in_group("pnj_amicaux") + get_nodes_in_group("ennemis"):
+		if e is Node3D and e.is_inside_tree() and _distance(e) < 30.0 and not (e.has_method("est_vivant") and not e.est_vivant()):
+			autour.append("%s, %s" % [_nom_vu(e), _cote_et_distance(e.global_position)])
+	for mot in _decor_autour():
+		autour.append(mot)
 	var fichier := FileAccess.open(_planche.path_join(nom + ".txt"), FileAccess.WRITE)
 	if fichier != null:
-		fichier.store_string("\n".join(textes) + "\n")
+		fichier.store_string("Textes à l'écran :\n- %s\n\nSignes au-dessus des têtes :\n- %s\n\nMinimap :\n- %s\n\nAutour, à moins de 30 m :\n- %s\n" % [
+			"\n- ".join(textes) if not textes.is_empty() else "(aucun)",
+			"\n- ".join(signes) if not signes.is_empty() else "(aucun)",
+			"\n- ".join(minimap) if not minimap.is_empty() else "(aucun repère)",
+			"\n- ".join(autour) if not autour.is_empty() else "(rien)"])
 		fichier.close()
 	var but := ""
 	match str(etape["type"]):
@@ -766,6 +794,85 @@ func _photographier(fiche: Dictionary, etape: Dictionary) -> void:
 		r.store_string("\n".join(_reponses) + "\n")
 		r.close()
 	_noter("planche : %s pris (%d textes)" % [nom, textes.size()])
+
+
+## Visible pour de vrai : ni caché, ni transparent, dans l'écran, pas vide.
+func _vraiment_visible(c: Control, vue: Rect2) -> bool:
+	if not c.is_visible_in_tree() or c.get_global_rect().size.x < 2.0 or not vue.intersects(c.get_global_rect()):
+		return false
+	var n: Node = c
+	while n != null:
+		if n is CanvasItem and ((n as CanvasItem).modulate.a < 0.05 or (n as CanvasItem).self_modulate.a < 0.05):
+			return false
+		if n is CanvasLayer and not (n as CanvasLayer).visible:
+			return false
+		n = n.get_parent()
+	return true
+
+
+## Nord en haut de la minimap : le nord est -z.
+func _cote_et_distance(ou: Vector3) -> String:
+	var v := Vector2(ou.x - _joueur.global_position.x, ou.z - _joueur.global_position.z)
+	if v.length() < 1.5:
+		return "tout près"
+	var angle := fposmod(rad_to_deg(atan2(v.x, -v.y)), 360.0)
+	var cotes := ["au nord", "au nord-est", "à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest"]
+	return "%s, à %d m" % [cotes[roundi(angle / 45.0) % 8], roundi(v.length())]
+
+
+func _nom_vu(n: Node) -> String:
+	if n == null:
+		return "?"
+	var id := str(n.get("id_pnj"))
+	var nom := str(Catalogue.obtenir_pnj(id).get("nom", "")) if id != "" else ""
+	if n.is_in_group("ennemis"):
+		return "un ennemi (%s)" % nom if nom != "" else "un ennemi"
+	return nom if nom != "" else "quelqu'un"
+
+
+func _reperes_minimap() -> PackedStringArray:
+	var dits: PackedStringArray = []
+	for n: Node in root.find_children("*", "Control", true, false):
+		var script: Script = n.get_script()
+		if script == null or not script.resource_path.ends_with("minimap.gd") or not n.has_method("reperes"):
+			continue
+		for r: Dictionary in n.reperes():
+			var genre := str(r.get("genre", ""))
+			if genre in ["joueur", "ennemi"] or (genre in ["pnj", "marchand"] and str(r.get("symbole", "")) == ""):
+				continue
+			var monde: Vector2 = r.get("monde", Vector2.ZERO)
+			dits.append("%s%s, %s" % [genre, (" « %s »" % r["symbole"]) if str(r.get("symbole", "")) != "" else "",
+				_cote_et_distance(Vector3(monde.x, 0.0, monde.y))])
+		break
+	return dits
+
+
+const DECOR := {"porte": "une porte", "cercle": "un cercle de pierres", "pierre": "des pierres", "tour": "une tour",
+	"coffre": "un coffre", "bucher": "un bûcher", "feu": "un feu", "mur": "un mur", "tas": "un tas d'os", "statue": "une statue",
+	"portail": "un portail", "cloche": "une cloche", "chateau": "le château", "maison": "une maison", "etal": "un étal",
+	"tente": "une tente", "puits": "un puits", "pont": "un pont", "escalier": "un escalier", "tombe": "une tombe",
+	"chaine": "une chaîne", "lance": "une lance", "phare": "un phare", "navire": "un navire", "eglise": "une église",
+	"lumiere": "une lumière", "secours": "une colonne de lumière", "repere": "un repère", "corps": "un corps", "chariot": "un chariot"}
+
+
+## Ce qu'on voit autour, en mots simples, d'après le nom des choses à moins de 30 m.
+func _decor_autour() -> PackedStringArray:
+	var vus := {}
+	for n: Node in _scene.find_children("*", "Node3D", true, false):
+		var corps := n as Node3D
+		if corps == null or not corps.is_visible_in_tree() or _distance(corps) > 30.0 or n.is_in_group("ennemis") or n.is_in_group("pnj_amicaux"):
+			continue
+		var nom := String(n.name).to_lower().replace("é", "e").replace("è", "e").replace("â", "a").replace("û", "u").replace("ê", "e")
+		for mot: String in DECOR:
+			if nom.contains(mot):
+				var dit: String = DECOR[mot]
+				if not vus.has(dit) or _distance(corps) < vus[dit][0]:
+					vus[dit] = [_distance(corps), corps.global_position]
+				break
+	var dits: PackedStringArray = []
+	for dit: String in vus:
+		dits.append("%s, %s" % [dit, _cote_et_distance(vus[dit][1])])
+	return dits
 
 
 func _arrondi(v: Vector3) -> String:
