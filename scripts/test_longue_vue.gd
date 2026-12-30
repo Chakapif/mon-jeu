@@ -849,7 +849,8 @@ func _tester_ennemis() -> void:
 	for i in 600:
 		await physics_frame
 		for e in get_nodes_in_group("ennemis"):
-			if e.global_position.distance_to(_joueur.global_position) < 20.0 and "etat" in e:
+			# Un squelette du poste, pas un garde des feux d'alarme : son grand coup dure plus longtemps.
+			if e.global_position.distance_to(_joueur.global_position) < 20.0 and "etat" in e and String(e.id_pnj).begins_with("squelette"):
 				ennemi = e
 		if ennemi != null and ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE]:
 			break

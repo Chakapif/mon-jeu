@@ -23,6 +23,7 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Explosion := preload("res://scripts/explosion.gd")
 
 var buchers: Array[Node3D] = []
 var source: Node3D                 # le brasero du départ, toujours allumé
@@ -65,6 +66,7 @@ func _poser_le_brasero() -> void:
 	add_child(source)
 	source.global_position = _au_sol(to_global(Vector3(place["x"], 0.0, place["z"])))
 	source.allumer(0.0)
+	fiche["arrivee_m"] = [source.position.x + 2.5, 0.0, source.position.z + 2.5]  # à son pied
 	ZoneACliquer.poser(source, Vector3(2.0, 2.0, 2.0), 3.6, _ce_qu_on_lit.bind(source), _prendre_une_torche) \
 		.add_to_group(Porteur.SOURCES)
 
@@ -280,7 +282,7 @@ func _sur_pose(point: Vector3) -> void:
 	for bucher in buchers:
 		for garde: Variant in bucher.gardes:
 			if _vivant(garde) and garde.global_position.distance_to(point) < float(fiche["brule"]["rayon_m"]):
-				garde.subir_degats(roundi(garde.pv_max * float(fiche["brule"]["part"])))
+				Explosion.blesser(garde, roundi(garde.pv_max * float(fiche["brule"]["part"])), false, "torche")
 				garde.etourdir(fiche["brule"]["sonne_s"])
 				regle("garde brûlé")
 				noter("garde brûlé par la torche")
@@ -334,7 +336,6 @@ static func _a_plat(a: Vector3, b: Vector3) -> float:
 
 ## Au pied du brasero, tourné vers le premier bûcher.
 func amener_le_heros() -> String:
-	fiche["arrivee_m"] = [source.position.x + 2.5, 0.0, source.position.z + 2.5]
 	var dit := super()
 	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	if joueur != null:

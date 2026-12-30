@@ -218,7 +218,11 @@ func _tremplins() -> void:
 			var parti: bool = _vol.actif()
 			await _trajet("tremplin %s, vers %d°%s" % [tremplin.get_parent().name, quart * 90, "" if parti else " (PAS PARTI)"])
 			_verifier(parti, "tremplin %s : a lancé le vol" % tremplin.get_parent().name)
-	# Le vol de combat, monté le plus haut possible.
+	# Le vol de combat, monté le plus haut possible. Vorndrak dort : contre lui, ce vol dure
+	# tant que le combat dure, et le héros ne redescendrait pas tout seul.
+	var dragon := _scene.find_child("DragonVolant", true, false)
+	if dragon != null:
+		dragon.process_mode = Node.PROCESS_MODE_DISABLED
 	_poser(_depart())
 	await _images(10)
 	_vol.decoller({}, true)
@@ -226,6 +230,8 @@ func _tremplins() -> void:
 	await _images(60 * 14)
 	Input.action_release("sauter")
 	await _trajet("vol de combat, monté à fond")
+	if dragon != null:
+		dragon.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 # Le canon de la tour de guet (PR 288), s'il est sur la carte.

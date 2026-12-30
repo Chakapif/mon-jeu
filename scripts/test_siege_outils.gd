@@ -54,6 +54,13 @@ func _lancer() -> void:
 	var chat: Node = get_first_node_in_group("terminal")
 	var joueur: Node = root.get_node("Joueur")
 
+	# Un lieu de la carte d'essai, allumé là-bas, vient ici aussi s'il n'est pas éteint dans
+	# mondes/grand_siege/systemes.json : ses places sont celles de l'autre carte.
+	var venus := current_scene.get_children().filter(func(n: Node) -> bool:
+		return n.get_script() != null and n.get_script().resource_path.begins_with("res://scripts/lieux/")).map(func(n: Node) -> String: return n.name)
+	_verifier(venus.is_empty(), "aucun lieu de la carte d'essai au siège %s" % [venus])
+	_verifier(not current_scene.has_node("Necromanciens"), "ni nécromancien, qui vient dans les vagues")
+
 	print("-- La liste à tester --")
 	var panneau: Node = current_scene.get_node("PanneauEssais")
 	var lignes: Array = panneau.liste.lignes
