@@ -603,7 +603,9 @@ func enlever(emplacement: String) -> void:
 func _ranger_le_surplus() -> void:
 	if not Catalogue.systeme_actif("ranger_sac") or get_tree().get_first_node_in_group("coffres_personnels") == null:
 		return
-	var partis: Dictionary = _donnees.inventaire.envoyer_le_surplus(get_node("/root/Sauvegarde").coffre, _donnees.arme_en_attente())
+	# Pas l'arme rangée le temps de la longue-vue, tant que joueur.gd en garde une (#955 l'enlève).
+	var gardee: String = _donnees.arme_en_attente() if _donnees.has_method("arme_en_attente") else ""
+	var partis: Dictionary = _donnees.inventaire.envoyer_le_surplus(get_node("/root/Sauvegarde").coffre, gardee)
 	if partis.is_empty():
 		return
 	var noms := partis.keys().map(func(cle: String) -> String:
