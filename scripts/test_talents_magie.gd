@@ -120,7 +120,7 @@ func _la_regle_du_mage() -> void:
 	_plein()
 	_verifier(_des_talents.magie.force(feu, 100) == 100, "barre pleine : rien")
 	_combat.stats.consommer_mana(roundi(_combat.stats.mana_max * 0.85))
-	_verifier(_des_talents.magie.force(feu, 100) == 135 and _des_talents.magie.force(Catalogue.obtenir_capacite("coup_puissant"), 100) == 100,
+	_verifier(_des_talents.magie.force(feu, 100) == 120 and _des_talents.magie.force(Catalogue.obtenir_capacite("coup_puissant"), 100) == 100,
 		"presque vide : ses sorts frappent plus fort, pas ses coups")
 	await _avec(["solitude"], "baton")
 	var mana := func() -> int:

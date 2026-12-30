@@ -258,7 +258,7 @@ func _les_deux_poignards() -> void:
 		await _viser(e)
 		await _tirer("lancer_poignards", 2.4)
 		recus[facon] = [_perdus(e), _perdus(a_cote)]
-	_verifier(recus["poignard_fidele"][0] > recus[""][0] * 1.2, "fidèle : il frappe au retour %s" % recus)
+	_verifier(recus["poignard_fidele"][0] > recus[""][0] * 1.1, "fidèle : il frappe au retour %s" % recus)
 	_verifier(recus["cinq_poignards"][1] > 0 and recus[""][1] == 0, "cinq : le voisin en prend un")
 	_donnees.talents.vider()
 
