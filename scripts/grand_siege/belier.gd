@@ -8,7 +8,14 @@ extends Node3D
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
-const PORTEUR := preload("res://assets/grand_siege/foule_pres_c.glb")
+const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+const PORTEURS := ["res://assets/creatures/squelettes/squelette-hache.glb", "res://assets/creatures/squelettes/squelette-epee.glb"]
+## Ce que font les porteurs : [geste, allure].
+const GESTES := {
+	Etat.MONTE: ["Walking_A", 0.95],
+	Etat.FRAPPE: ["Idle_Combat", 1.0],
+	Etat.RECULE: ["Walking_Backwards", 1.6],
+}
 const RECUL := 1.05    # m, le tronc avant le coup
 const TOUCHE := 0.78   # m, le tronc au contact
 
@@ -29,7 +36,8 @@ var _porteurs: Array[Node3D] = []
 var _temps := 0.0
 var _z := 0.0
 var _touche := false
-var _pas := 0.0
+
+static var _gestes: AnimationLibrary  # les mêmes pour tous
 
 
 func _ready() -> void:
@@ -43,17 +51,38 @@ func _ready() -> void:
 		Flamme.poser(_corps, Vector3(0, 4.3, 4.1 * bout), 0.8, 9.0, 2.2, true)
 	for piece: Node3D in [_corps.get_child(0), _tronc]:
 		_eclaircir(piece)
-	var matiere := StandardMaterial3D.new()
-	matiere.vertex_color_use_as_albedo = true
-	matiere.roughness = 0.95
 	for i in 6:
-		var porteur: Node3D = PORTEUR.instantiate()
-		for vue: MeshInstance3D in porteur.find_children("*", "MeshInstance3D", true, false):
-			vue.material_override = matiere
+		var porteur := _un_porteur(PORTEURS[(i + i / 2) % PORTEURS.size()])
 		porteur.position = Vector3(-0.95 if i % 2 == 0 else 0.95, 0, -2.7 + (i / 2) * 2.4)
 		_corps.add_child(porteur)
 		_porteurs.append(porteur)
 	visible = false
+
+
+# Un vrai squelette, celui de la carte : sa version simple prend le relais à quinze mètres.
+func _un_porteur(modele: String) -> Node3D:
+	var porteur: Node3D = (load(modele) as PackedScene).instantiate()
+	CorpsReuni.reunir(porteur)
+	var lecteur: AnimationPlayer = porteur.find_children("*", "AnimationPlayer", true, false)[0]
+	if _gestes == null:
+		_gestes = AnimationLibrary.new()
+		for geste: Array in GESTES.values():
+			var anim := lecteur.get_animation(geste[0]).duplicate() as Animation  # l'import ne met aucune boucle
+			anim.loop_mode = Animation.LOOP_LINEAR
+			_gestes.add_animation(geste[0], anim)
+	lecteur.add_animation_library("porteur", _gestes)
+	return porteur
+
+
+# Hors de vue, ils ne bougent plus : rien à calculer.
+func _animer_les_porteurs() -> void:
+	for i in _porteurs.size():
+		var lecteur: AnimationPlayer = _porteurs[i].find_children("*", "AnimationPlayer", true, false)[0]
+		if not GESTES.has(etat):
+			lecteur.stop(true)
+			continue
+		lecteur.play("porteur/" + GESTES[etat][0], 0.25, GESTES[etat][1])
+		lecteur.seek(lecteur.current_animation_length * fmod(i * 0.37, 1.0))  # jamais du même pas
 
 
 # Le bois des toits, très sombre, en ferait une tache noire : le sien est mouillé et accroche la lune.
@@ -95,6 +124,7 @@ func frappe() -> bool:
 func _passer(nouveau: Etat) -> void:
 	etat = nouveau
 	_temps = 0.0
+	_animer_les_porteurs()
 
 
 func _physics_process(delta: float) -> void:
@@ -107,14 +137,12 @@ func _physics_process(delta: float) -> void:
 		Etat.MONTE:
 			var longueur := absf(float(_regles["devant_z"]) - float(_regles["depart_z"]))
 			_z = minf(_z + longueur / float(_regles["montee_s"]) * delta, float(_regles["devant_z"]))
-			_marcher(delta)
 			if _z >= float(_regles["devant_z"]):
 				_arriver()
 		Etat.FRAPPE:
 			_balancer()
 		Etat.RECULE:
 			_z -= 3.2 * delta
-			_marcher(delta)
 			if _z <= float(_regles["depart_z"]):
 				_partir(true)
 		Etat.BRISE:
@@ -132,12 +160,6 @@ func _se_poser() -> void:
 	var arriere: float = nuit.hauteur(x, _z - 2.9)
 	position = Vector3(x, (avant + arriere) / 2.0, _z)
 	rotation.x = -atan2(avant - arriere, 5.8)
-
-
-func _marcher(delta: float) -> void:
-	_pas += delta * 5.0
-	for i in _porteurs.size():
-		_porteurs[i].position.y = absf(sin(_pas + i * 1.7)) * 0.06
 
 
 func _arriver() -> void:
