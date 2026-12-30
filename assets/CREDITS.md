@@ -90,5 +90,6 @@ Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, e
 Le décor du labyrinthe (`lieux/labyrinthe`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
+Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
