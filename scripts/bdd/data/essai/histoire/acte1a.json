@@ -1,0 +1,80 @@
+{
+	"_lisez_moi": "Les quêtes 1 à 3 sur la carte d'essai (scripts/histoire/acte1a/). Ce que les fiches ne savent pas dire : la vague qu'on appelle quand le héros est à la forteresse, le mur des noms dans la cour, les tables, les portes et l'enfant du village vide. Mètres et secondes. Tout est provisoire (choix provisoires, histoire-acte1a).",
+	"vague": {
+		"_": "Quête 2, étape « vague » : le héros à moins de « pres_m » du château, on appelle la vague de l'horloge du monde (horloge_du_monde.gd, appeler). Refusée : on réessaie toutes les « reessai_s ».",
+		"quete": "02_la_porte",
+		"etape": "vague",
+		"centre": [90, 0],
+		"pres_m": 70.0,
+		"reessai_s": 15.0
+	},
+	"mur": {
+		"_": "Le mur des noms, dans la cour. Les anciens : ceux d'avant le joueur, cent ans de héros, usés. Puis les héros tombés du joueur (le compte), puis le héros en vie, une fois que Roland l'a gravé (fait:nom_grave). « places » : les noms qui tiennent sur la face ; au-delà, l'écriture se serre.",
+		"place": [81.0, 0.0, 9.0],
+		"tour_deg": 100.0,
+		"largeur_m": 4.2,
+		"hauteur_m": 2.7,
+		"epaisseur_m": 0.55,
+		"colonnes": 4,
+		"rangees": 13,
+		"marge_m": 0.22,
+		"taille_lettre_m": 0.07,
+		"couleur_gravure": "26221e",
+		"couleur_usee": "6b645a",
+		"grave_s": 2.5,
+		"anciens": [
+			"Aubin", "Héloïse", "Gauvain", "Bertrand", "Ysolde", "Amaury", "Clothilde", "Enguerrand",
+			"Jehan", "Mahaut", "Thierry", "Aliénor", "Godefroy", "Perceval", "Ermengarde", "Raoul",
+			"Bérenger", "Adélaïde", "Hugues", "Gisèle", "Foulques", "Isabeau", "Tancrède", "Aude",
+			"Lothaire", "Blanche", "Anseau", "Pétronille", "Guiraud", "Sibylle", "Arnaud", "Mélisende",
+			"Garin", "Ide", "Baudouin", "Oriane", "Renaud", "Clémence", "Évrard", "Margot",
+			"Hélie", "Bertille", "Odon", "Agnès"
+		]
+	},
+	"village": {
+		"_": "Repère du village : celui du lieu « village_abandonne » s'il est sur la carte, sinon « secours » (sa place dans data/lieux_vivants/village_abandonne.json). Places dans ce repère, l'entrée vers +z.",
+		"lieu": "village_abandonne",
+		"secours": {"x": 66.0, "z": 150.0, "cap_deg": -140.0},
+		"quete": "03_le_village_vide",
+		"tables": [
+			{"x": 2.0, "z": 6.5, "tour_deg": 15.0, "longueur_m": 3.2, "couverts": 6, "renversees": [2]},
+			{"x": -2.6, "z": -6.8, "tour_deg": 95.0, "longueur_m": 2.4, "couverts": 4, "renversees": []}
+		],
+		"tables_vues_m": 4.0,
+		"portes": [
+			{"x": -10.4, "z": 2.4, "tour_deg": 110.0, "couchee": true},
+			{"x": 9.0, "z": 1.6, "tour_deg": -70.0, "couchee": false},
+			{"x": 7.2, "z": -13.4, "tour_deg": 20.0, "couchee": true}
+		],
+		"portes_vues_m": 3.0,
+		"griffures": 9,
+		"plancher": {"x": -8.2, "z": 6.0, "tour_deg": 20.0, "largeur_m": 2.6, "profondeur_m": 2.2, "haut_m": 0.55},
+		"trappe_m": 1.8,
+		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ».",
+		"enfant": {
+			"modele": "res://assets/habitants/thibault.glb",
+			"echelle": 0.58,
+			"vitesse": 3.2,
+			"suit_m": 24.0,
+			"pres_m": 1.8,
+			"avec_m": 14.0,
+			"laisse_m": 40.0,
+			"isaure": [77.0, 0.0, -15.2],
+			"arrivee_m": 16.0,
+			"assis": [79.4, 0.0, -13.2],
+			"assis_tour_deg": 200.0
+		},
+		"_embuscade": "Ils sortent du village quand l'enfant suit le héros à « loin_m » du milieu du village. Une seule fois par héros (mémoire : fait:embuscade_village).",
+		"embuscade": {
+			"loin_m": 34.0,
+			"qui": ["squelette_bretteur", "squelette_bretteur", "squelette_guerrier"],
+			"derriere_m": 14.0
+		},
+		"phrases": {
+			"trappe": [{"qui": "", "texte": "Un enfant. Vivant. Les mains sur la bouche.", "voix": ""}],
+			"suit": [{"qui": "", "texte": "Il se lève. Il ne lâche pas ta cape.", "voix": ""}],
+			"attend": [{"qui": "", "texte": "Il s'est arrêté. Il ne te quitte pas des yeux.", "voix": ""}],
+			"embuscade": [{"qui": "", "texte": "Derrière vous, les portes s'ouvrent.", "voix": ""}]
+		}
+	}
+}

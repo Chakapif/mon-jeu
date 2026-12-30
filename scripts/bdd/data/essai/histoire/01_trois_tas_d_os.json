@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : la quête de Maëlle (quete_squelettes)",
+	"_etat": "branché : la quête de Maëlle (quete_squelettes). Choix provisoires (histoire-acte1a).",
 	"titre": "Trois tas d'os",
 	"acte": 1,
 	"lieu": "la route",
@@ -42,5 +42,12 @@
 	"passe": "Tu t'es relevé sous la pluie. Les os sont restés à terre.",
 	"a_tester": {
 		"commande": "/lieu maelle"
-	}
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La pluie. Une dague dans la main.",
+			"voix": ""
+		}
+	]
 }

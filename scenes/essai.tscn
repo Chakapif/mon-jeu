@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/essai_garm.tscn" id="essai_garm"]
 [ext_resource type="PackedScene" path="res://scenes/essais/plongeon.tscn" id="essai_plongeon"]
 [ext_resource type="PackedScene" path="res://scenes/statue_cavalier.tscn" id="statue_cavalier"]
+[ext_resource type="Script" path="res://scripts/histoire/acte1a/acte1a.gd" id="histoire_acte1a"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -94,3 +95,6 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 
 [node name="StatueCavalier" parent="Essais" instance=ExtResource("statue_cavalier")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 88, 0, 21)
+
+[node name="HistoireActe1a" type="Node3D" parent="Essais"]
+script = ExtResource("histoire_acte1a")

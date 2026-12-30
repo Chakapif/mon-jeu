@@ -1,10 +1,28 @@
 {
-	"_etat": "branché : les vagues du château",
+	"_etat": "branché : la vague appelée par scripts/histoire/acte1a/acte1a.gd quand le héros est à la forteresse ; le mur des noms dans la cour (acte1a.json). Choix provisoires.",
 	"titre": "La porte",
 	"acte": 1,
 	"lieu": "la forteresse",
 	"niveau": 3,
 	"etapes": [
+		{
+			"id": "route",
+			"type": "aller",
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"rayon_m": 14,
+			"journal": "Va à la forteresse, à l'est.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les portes sont ouvertes. Personne ne les garde.",
+					"voix": ""
+				}
+			]
+		},
 		{
 			"id": "vague",
 			"type": "tenir",
@@ -12,18 +30,25 @@
 			"journal": "Tiens la porte jusqu'au matin.",
 			"phrases": [
 				{
-					"qui": "maelle",
+					"qui": "roland",
 					"texte": "Ils frappent à la porte. Tiens-la.",
 					"voix": ""
 				}
 			],
-			"exemple": "[vagues] vague 3 repoussée en 40 s, château 100 %, sans perte, niveau 3"
+			"exemple": "[vagues] vague 3 finie en 140 s : 12 ennemis",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le jour se lève sur ceux qui restent.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend devant le mur des héros.",
+			"journal": "Roland attend devant le mur des noms.",
 			"phrases": [
 				{
 					"qui": "roland",
