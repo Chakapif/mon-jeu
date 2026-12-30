@@ -4,7 +4,8 @@ extends "res://scripts/marche_foule.gd"
 ## =============================================================================
 ## Comme sur Jeanzantest jusqu'à la porte. Passé la porte, le tombeau l'attire plus que le
 ## héros : il ne le voit plus que de tout près, ou quand on le frappe. Il prend sa place dans
-## l'entassement et tape. Un archer ou un troll, eux, cherchent toujours le héros.
+## l'entassement et tape. Un archer ou un troll, eux, cherchent toujours le héros. Un chasseur
+## (le grand troll) garde la route qu'on lui a donnée : elle finit avant la porte, il y attend.
 
 const Places := preload("res://scripts/mines/manches_places.gd")
 const COLLE_M := 0.5
@@ -18,7 +19,7 @@ func _init(ennemi: CharacterBody3D, points_: PackedVector3Array, porte: int, tet
 	super(ennemi, points_.duplicate(), porte, tetu_, decalage_)
 	_places = places
 	_tetu_dehors = tetu_
-	points[-1] = places.centre
+	_viser_le_tombeau()
 
 
 func doit_marcher(heros: Node3D, delta: float) -> bool:
@@ -29,7 +30,7 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 func reprendre_au_plus_pres() -> void:
 	super()
 	_a_sa_place = false
-	points[-1] = _places.centre
+	_viser_le_tombeau()
 
 
 func but() -> Vector3:
@@ -40,6 +41,8 @@ func but() -> Vector3:
 
 
 func arrive() -> bool:
+	if chasseur:
+		return super()
 	return dedans() and _a_sa_place and _a_plat(_ennemi.global_position, points[-1]) <= COLLE_M
 
 
@@ -47,3 +50,8 @@ func regard() -> Vector3:
 	var vers := _places.centre - _ennemi.global_position
 	vers.y = 0.0
 	return vers if vers.length() > 0.1 else Vector3.FORWARD
+
+
+func _viser_le_tombeau() -> void:
+	if _porte < points.size():
+		points[-1] = _places.centre

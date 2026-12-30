@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mines_ennemis.gd
 ## L'allure de chacun, les trois galeries qui arrivent ensemble, le troll qui casse la herse
 ## d'un coup, cherche le héros, et son annonce au-dessus de la foule, la ligne de l'archer, la
-## charge du grand troll contre une colonne et contre le héros, la danse, les coups au journal.
+## charge du grand troll contre une colonne et contre le héros, la porte fermée devant laquelle
+## il attend, la danse, les coups au journal.
 ## Code de sortie 1 si un test échoue. Une seule partie : ajouter « -- _la_herse ».
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -57,7 +58,7 @@ func _init() -> void:
 	OS.add_logger(_oreille)
 	var choix := OS.get_cmdline_user_args()
 	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _le_troll_cherche, _l_annonce, _l_archer, _le_grand_troll,
-			_sa_charge, _le_journal, _la_danse]:
+			_il_attend_dehors, _sa_charge, _le_journal, _la_danse]:
 		if choix.is_empty() or partie.get_method() in choix:
 			await partie.call()
 	OS.remove_logger(_oreille)
@@ -335,6 +336,29 @@ func _le_grand_troll() -> void:
 	await _tenir(90)
 	_verifier(_vagues.restants() == avant + 1 and _vagues.ennemis_vivants().all(func(e: Node3D) -> bool: return e.id_pnj == "gobelin_archer"),
 		"lui mort, ses deux archers se battent à pied, comptés dans la manche")
+
+
+# Trop gros pour la porte : le héros caché dans le tombeau, il ne vient pas l'y chercher.
+func _il_attend_dehors() -> void:
+	print("\n-- Le grand troll devant la porte fermée --")
+	var troll: Node3D = (await _poser({"grand_troll": 1}, Lieu.place(A_L_ABRI) + Vector3(4.0, 0.0, 8.0), 6.0))[0]
+	var herse: Node3D = _vagues.get_node("Herse")
+	var seuil: Array = Assaut.reglages()["porte"][0]
+	troll.global_position = Lieu.place("porte") + Vector3(0.0, 0.05, -40.0)
+	troll.marche.reprendre_au_plus_pres()
+	var coups := [0]
+	troll.coup_donne.connect(func() -> void: coups[0] += 1)
+	var entre := false
+	for i in 1800:
+		await _tenir(1)
+		entre = entre or not herse.dehors(troll.global_position)
+	var loin := Vector2(troll.global_position.x - seuil[0], troll.global_position.z - seuil[1]).length()
+	_verifier(herse.baissee() and not entre and coups[0] == 0, "en 30 s, il n'entre pas et ne touche pas le héros")
+	var arret := float(Assaut.reglages()["chasseurs"]["arret_m"])
+	_verifier(absf(loin - arret) <= troll.marche.LARGE_M + 0.5 and troll.marche.arrive(), "il attend dehors, à %.1f m du seuil et %.1f m de la porte" % [loin, herse.distance(troll.global_position)])
+	_place = Lieu.place("salle") + Vector3(6.0, 0.1, 0.0)
+	await _tenir(30)
+	_verifier(troll.marche.en_poursuite(), "le héros ressort : il le reprend en chasse")
 
 
 # Armure ou pas, sa charge prend la même part de la vie.
