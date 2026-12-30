@@ -116,7 +116,7 @@ static func famille(cle_arme: String) -> String:
 static func famille_de_capacite(capacite: Dictionary) -> String:
 	if capacite.get("type", "") == "magique":
 		return "magie"
-	return "arc" if capacite.get("effet", "") in ["projectile", "tir_multiple", "pluie_fleches"] else "melee"
+	return "arc" if capacite.get("effet", "") in ["projectile", "pluie_fleches"] else "melee"
 
 
 ## Seules les armes de la liste frappent sans appuyer (l'arc). Sans le système,
@@ -207,7 +207,9 @@ static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
 		"teleportation":
 			return valeur(joueur, "recharge_teleportation", duree)
 		"projectile", "eclair":
-			return valeur(joueur, "cadence_arc", duree) if famille_de_capacite(capacite) == "arc" else duree
+			# Cette carte presse les tirs, pas la flèche explosive.
+			var tir := famille_de_capacite(capacite) == "arc" and not capacite.has("meche_s")
+			return valeur(joueur, "cadence_arc", duree) if tir else duree
 	return duree
 
 
@@ -272,7 +274,7 @@ static func fleche_doree_toutes_les(cle_tenue: String) -> int:
 ## Avec la cape, une flèche ou une boule de feu sur combien est dorée. 0 : jamais.
 static func un_tir_dore_sur(joueur: Node, capacite: Dictionary) -> int:
 	var tenue: String = joueur.personnage.equipement.obtenir("torse")
-	if style_de_la_tenue(tenue) != "elfe":
+	if style_de_la_tenue(tenue) != "elfe" or capacite.has("meche_s"):  # elle blesse par son explosion
 		return 0
 	var fleche := set_complet(joueur) and famille_de_capacite(capacite) == "arc"
 	return fleche_doree_toutes_les(tenue) if fleche or capacite.get("id", "") in reglages()["fleche_doree"]["aussi"] else 0

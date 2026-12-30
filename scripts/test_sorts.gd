@@ -22,7 +22,6 @@ func _lancer() -> void:
 	await _le_rythme_des_niveaux()
 	await _la_commande_niveau()
 	await _les_annonces()
-	await _tir_multiple()
 	await _fleche_doree()
 	await _boule_doree()
 	await _bond()
@@ -68,8 +67,8 @@ func _la_table() -> void:
 	_verifier(Styles.sorts_de("epee", "guerrier", 1) == ["coup_simple", "", "", "", "", ""]
 		and Styles.sorts_de("epee", "guerrier", 3) == ["coup_simple", "coup_brutal", "", "", "", ""]
 		and Styles.sorts_de("hache:rare", "guerrier", 10) == ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", "geant"], "chevalier")
-	_verifier(Styles.sorts_de("arc:rare", "elfe", 10) == ["tir_puissant", "tir_multiple", "bond", "coup_dague", "esquive", "pluie_fleches"]
-		and Styles.sorts_de("arbalete", "elfe", 10) == ["tir_rapide", "tir_multiple", "bond", "coup_dague", "esquive", "pluie_fleches"], "elfe, à l'arc et à l'arbalète")
+	_verifier(Styles.sorts_de("arc:rare", "elfe", 10) == ["tir_puissant", "fleche_explosive", "bond", "coup_dague", "esquive", "pluie_fleches"]
+		and Styles.sorts_de("arbalete", "elfe", 10) == ["tir_rapide", "fleche_explosive", "bond", "coup_dague", "esquive", "pluie_fleches"], "elfe, à l'arc et à l'arbalète")
 	var fautes := []
 	for arme in ARMES:
 		for tenue in TENUES:
@@ -81,7 +80,7 @@ func _la_table() -> void:
 	_verifier(fautes.is_empty(), "jamais deux fois le même, jamais avant son niveau, jamais un inconnu %s" % [fautes])
 	_verifier(Styles.niveau_du_sort("esquive") == 8 and Styles.niveau_du_sort("dash") == 0, "chaque sort a son niveau")
 	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 4 : Bond de géant. Niveau 6 : Coup de dague. Niveau 8 : Esquive."
-		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")) == "Niveau 1 : Tir puissant. Niveau 2 : Tir multiple. Niveau 10 : Pluie de flèches." and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
+		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")) == "Niveau 1 : Tir puissant. Niveau 2 : Flèche explosive. Niveau 10 : Pluie de flèches." and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
 		"la cape dit ses sorts : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe")))
 
 
@@ -256,7 +255,7 @@ func _les_annonces() -> void:
 	_verifier(not annonce._panneau.visible, "cinq secondes, puis le bandeau s'en va")
 	recus.clear()
 	await _porter("arme", "arc")
-	_verifier(recus == [["tir_multiple"]], "l'arc apporte le tir multiple ; son tir de base ne s'annonce pas %s" % [recus])
+	_verifier(recus == [["fleche_explosive"]], "l'arc apporte la flèche explosive ; son tir de base ne s'annonce pas %s" % [recus])
 	await _porter("arme", "arbalete")
 	await _porter("arme", "epee")
 	await _porter("arme", "arc")
@@ -327,71 +326,6 @@ func _mur(centre: Vector3, taille: Vector3) -> StaticBody3D:
 	return mur
 
 
-func _tir_multiple() -> void:
-	print("\n-- Le tir multiple --")
-	await _au_niveau(2)
-	# À l'arbalète : l'arc tirerait en plus tout seul sur sa cible.
-	await _style("cape_elfe", "arbalete")
-	await _preparer()
-	var fiche := Catalogue.obtenir_capacite("tir_multiple")
-	_verifier(fiche["degats"] == int(Catalogue.reglage("auto_attaque_degats")), "chaque flèche vaut un tir automatique")
-	var mana: int = _donnees.personnage.obtenir_mana()
-	_verifier(not _combat.lancer("tir_multiple") and _donnees.personnage.obtenir_mana() == mana and _combat.recharge_restante("tir_multiple") == 0.0, "personne : refusé, rien n'est dépensé")
-	var cible := await _poser(Vector3(0.0, 0.0, 22.0))
-	var autour: Array = [cible]
-	for i in 7:
-		autour.append(await _poser(Vector3(0.0, 0.0, 22.0) + Vector3(4.0 + i, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 7.0)))
-	var loin := await _poser(Vector3(16.2, 0.0, 22.0))
-	_joueur.get_node("Ciblage").choisir(cible)
-	var force: int = _pouvoirs.degats(50, fiche)
-	_verifier(_combat.lancer("tir_multiple"), "il part")
-	await _temps(2.5)
-	_verifier(autour.map(_perdu).all(func(p: int) -> bool: return p == force) and _perdu(loin) == 0, "une flèche et une seule pour chacun, à moins de 15 m de la cible %s, %d" % [autour.map(_perdu), _perdu(loin)])
-	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "son cercle n'est pas une menace")
-	await _temps(5.2)
-	var encore: bool = _combat.lancer("tir_multiple")
-	await _temps(0.4)
-	_verifier(not encore and _combat.lancer("tir_multiple"), "prêt toutes les 8 secondes")
-
-	await _preparer()
-	var pres := await _poser(Vector3(-9.0, 0.0, 0.0))
-	var trop_loin := await _poser(Vector3(0.0, 0.0, 17.0))
-	var abrite := await _poser(Vector3(0.0, 0.0, -9.0))
-	var mur := _mur(_joueur.global_position + Vector3(0.0, 1.5, -5.0), Vector3(8.0, 5.0, 0.5))
-	await _temps(0.1)
-	_combat.lancer("tir_multiple")
-	await _temps(1.5)
-	_verifier(_perdu(pres) == _pouvoirs.degats(50, fiche) and _perdu(trop_loin) == 0 and _perdu(abrite) == 0, "sans cible, autour de lui ; un mur protège (%d, %d, %d)" % [_perdu(pres), _perdu(trop_loin), _perdu(abrite)])
-	mur.free()
-
-	await _preparer()
-	for i in 30:
-		await _poser(Vector3(3.0 + i % 6, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 30.0))
-	_combat.lancer("tir_multiple")
-	await _temps(2.0)
-	_verifier(_ennemis.all(func(e: Node) -> bool: return _perdu(e) == _pouvoirs.degats(50, fiche)), "30 ennemis, 30 touchés")
-	await _au_niveau(10)
-	var a_l_arbalete: int = _pouvoirs.degats(50, fiche)
-	await _porter("arme", "arc")
-	_verifier(_pouvoirs.degats(50, fiche) == 95 and a_l_arbalete == 133, "au niveau 10 : 95 à l'arc, 133 à l'arbalète (%d)" % a_l_arbalete)
-
-	# Une créature neutre ne se réveille que si on la désigne.
-	await _preparer()
-	var evenement := get_first_node_in_group("evenement_manche")
-	await evenement._presenter("boss", true)
-	var boss: Node3D = get_first_node_in_group("boss")
-	boss.set_physics_process(false)
-	boss.global_position = _joueur.global_position + Vector3(0.0, 0.0, 12.0)
-	await _temps(0.5)
-	boss.etat = boss.Etat.REPOS  # l'évènement vient de le lancer après lui
-	var sans: Array = _pouvoirs.cibles_du_tir_multiple(fiche)
-	_joueur.get_node("Ciblage").choisir(boss)
-	var avec: Array = _pouvoirs.cibles_du_tir_multiple(fiche)
-	_verifier(sans.is_empty() and avec == [boss], "Cethiel endormi : épargné, sauf désigné")
-	_joueur.get_node("Ciblage").choisir(null)
-	boss.global_position = Vector3(100.0, 0.0, -60.0)
-
-
 func _fleche_doree() -> void:
 	print("\n-- Une flèche sur cinq est dorée --")
 	await _au_niveau(1)
@@ -417,15 +351,15 @@ func _fleche_doree() -> void:
 		await _temps(0.7)
 		if i == 2:  # au milieu du compte
 			_combat._recharges.clear()
-			_combat.lancer("tir_multiple")
+			_combat.lancer("fleche_explosive")
 			await _temps(0.8)
 	var tirs := fleches.filter(func(f: Array) -> bool: return f[0] == "tir_rapide")
-	var multiples := fleches.filter(func(f: Array) -> bool: return f[0] == "tir_multiple")
+	var explosives := fleches.filter(func(f: Array) -> bool: return f[0] == "fleche_explosive")
 	var simple: int = _pouvoirs.degats(int(tir["degats"]), tir)
 	_verifier(tirs.map(func(f: Array) -> bool: return f[2]) == [false, false, false, false, true, false, false, false, false, true]
 		and tirs[4][1] == 2 * simple and tirs[3][1] == simple, "la cinquième, le double de dégâts, d'une cible à l'autre %s" % [tirs.map(func(f: Array) -> int: return f[1])])
-	_verifier(multiples.size() == 2 and not multiples.any(func(f: Array) -> bool: return f[2]), "le tir multiple ne compte pas")
-	_verifier(_perdu(cible) + _perdu(autre) == 12 * simple + 2 * _pouvoirs.degats(50, Catalogue.obtenir_capacite("tir_multiple")), "et elle touche (%d)" % (_perdu(cible) + _perdu(autre)))
+	_verifier(explosives.size() == 1 and not explosives[0][2], "la flèche explosive ne compte pas")
+	_verifier(_perdu(cible) + _perdu(autre) == 12 * simple + 2 * _pouvoirs.degats(80, Catalogue.obtenir_capacite("fleche_explosive")), "et elle touche (%d)" % (_perdu(cible) + _perdu(autre)))
 	for i in 3:
 		_pouvoirs.compter_un_tir(tir)
 	await _porter("torse", "cuirasse")
@@ -1089,8 +1023,8 @@ func _arbalete_lourde() -> void:
 	await _style("cape_elfe", "arbalete")
 	var tir: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite("tir_rapide"))
 	_verifier(tir["nom"] == "Tir lourd" and is_equal_approx(tir["delai_recharge"], 2.0) and _pouvoirs.degats(int(tir["degats"]), tir) == 325, "un carreau de %d toutes les %.1f s" % [_pouvoirs.degats(int(tir["degats"]), tir), tir["delai_recharge"]])
-	var multiple := Catalogue.obtenir_capacite("tir_multiple")
-	_verifier(_pouvoirs.degats(int(multiple["degats"]), multiple) == 133 and is_equal_approx(_pouvoirs.adapter(multiple)["delai_recharge"], 8.0), "le tir multiple n'a pas changé")
+	var explosive := Catalogue.obtenir_capacite("fleche_explosive")
+	_verifier(_pouvoirs.degats(int(explosive["degats_explosion"]), explosive) == 213 and is_equal_approx(_pouvoirs.adapter(explosive)["delai_recharge"], 15.0), "la flèche explosive frappe plus fort, aussi souvent qu'à l'arc")
 	var sons := {}
 	for arme in ["arbalete", "arc"]:
 		await _style("cape_elfe", arme)
@@ -1261,7 +1195,8 @@ func _montants(id: String, famille: String) -> Array:
 		_pouvoirs.remplir_la_jauge()
 		if id != "auto":
 			_combat.lancer(id)
-		await _temps(6.0 if Catalogue.obtenir_capacite(id).get("ultime", false) else 2.6)
+		var fiche := Catalogue.obtenir_capacite(id)
+		await _temps(6.0 if fiche.get("ultime", false) else 4.0 if fiche.has("meche_s") else 2.6)
 	return recus.map(func(r: Dictionary) -> Array:
 		var liste := r.keys()
 		liste.sort()
@@ -1274,10 +1209,10 @@ func _contre_les_dragons() -> void:
 	await _au_niveau(10)
 	var fautes := []
 	for cas in [["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"], 1.25],
-			["cape_elfe", "arc", ["auto", "tir_puissant", "tir_multiple", "coup_dague", "pluie_fleches"], 1.1],
-			["cape_elfe", "arbalete", ["tir_rapide", "tir_multiple"], 1.1],
+			["cape_elfe", "arc", ["auto", "tir_puissant", "fleche_explosive", "coup_dague", "pluie_fleches"], 1.1],
+			["cape_elfe", "arbalete", ["tir_rapide", "fleche_explosive"], 1.1],
 			["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"], 1.5],
-			["cuirasse", "arbalete", ["tir_rapide", "tir_multiple"], 1.5], ["cape_elfe", "epee", ["coup_simple"], 1.1], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:
+			["cuirasse", "arbalete", ["tir_rapide", "fleche_explosive"], 1.5], ["cape_elfe", "epee", ["coup_simple"], 1.1], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:
 		await _style(cas[0], cas[1])
 		for id: String in cas[2]:
 			var recus := await _montants(id, "dragon")

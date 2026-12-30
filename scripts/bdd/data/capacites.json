@@ -284,28 +284,6 @@
 		"modele_realiste": "res://assets/armes_heros/hache.glb"
 	},
 	{
-		"id": "tir_multiple",
-		"nom": "Tir multiple",
-		"explication": "Une flèche sur ta cible, et sur chaque ennemi à {rayon} m d'elle.",
-		"icone": "res://assets/icones/ameliorations/poignards.svg",
-		"type": "physique",
-		"systeme": "styles",
-		"cout_mana": 15,
-		"delai_recharge": 8.0,
-		"animation": "2H_Ranged_Shoot",
-		"effet": "tir_multiple",
-		"visee": "devant",
-		"delai_impact": 0.2,
-		"duree_action": 0.6,
-		"portee": 40.0,
-		"rayon": 15.0,
-		"nombre": 30,
-		"degats": 50,
-		"vitesse_projectile": 30.0,
-		"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
-		"modele_realiste": "res://assets/armes_heros/fleche.glb"
-	},
-	{
 		"id": "bond",
 		"nom": "Bond de géant",
 		"explication": "Un saut de {hauteur} m, puis tu redescends doucement. En l'air, le premier sort de ton arme revient {facteur_cadence} fois plus vite.",

@@ -38,6 +38,8 @@ extends Node
 ##   distance, duree (dash)
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
+##   meche_s        (projectile) il se plante et n'explose qu'après (fleche_explosive.gd)
+##   touches_max    (avec meche_s) son explosion ne blesse pas plus d'ennemis
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
@@ -306,7 +308,8 @@ func lancer(id: String) -> bool:
 			return false
 		_annuler_incantation("dash", true)
 		return true
-	if sorts_talents != null and sorts_talents.frappes.fait_sauter(id):
+	var frappes := _frappes()
+	if frappes != null and frappes.fait_sauter(id):
 		return true
 	if sorts_talents != null and sorts_talents.frappes.tourne():
 		return _refuser(capacite, "tourbillon en cours")
@@ -402,6 +405,13 @@ func lancer(id: String) -> bool:
 		_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
+
+
+# Qui suit la flèche à mèche et la fait sauter : l'arbre de talents, ou les styles.
+func _frappes() -> Node:
+	if sorts_talents != null:
+		return sorts_talents.frappes
+	return pouvoirs.frappes if pouvoirs != null else null
 
 
 func _part_meme_etourdi(id: String) -> bool:
@@ -1147,8 +1157,9 @@ func _tirer(ecart := 0.0) -> void:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
 		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
-		if sorts_talents != null:
-			sorts_talents.frappes.suivre(projectile)
+		projectile.touches_max = _en_cours.get("touches_max", 0)
+		if _frappes() != null:
+			_frappes().suivre(projectile)
 	projectile.add_to_group("projectiles_joueur")
 	if pouvoirs != null and pouvoirs.compter_un_tir(_en_cours):
 		pouvoirs.dorer(projectile)

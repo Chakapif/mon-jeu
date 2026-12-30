@@ -176,6 +176,7 @@
     "type": "number",
     "exclusiveMinimum": 0
    },
+   "touches_max": {"type": "integer", "minimum": 1},
    "ecart_degres": {
     "type": "number"
    },

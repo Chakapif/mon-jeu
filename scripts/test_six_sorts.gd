@@ -15,7 +15,7 @@ const COIFFES := ["casque", "couronne_elfe", "chapeau_magicien", ""]
 const MELEE := ["coup_simple", "coup_brutal", "geant"]
 ## Niveaux 1, 2 et 10 : touches 1, 2 et 6.
 const DE_L_ARME := {"dague_rouillee": MELEE, "dague": MELEE, "epee": MELEE, "hache": MELEE,
-	"arc": ["tir_puissant", "tir_multiple", "pluie_fleches"], "arbalete": ["tir_rapide", "tir_multiple", "pluie_fleches"],
+	"arc": ["tir_puissant", "fleche_explosive", "pluie_fleches"], "arbalete": ["tir_rapide", "fleche_explosive", "pluie_fleches"],
 	"baton": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]}
 ## Niveaux 4, 6 et 8 : touches 3, 4 et 5.
 const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_elfe": ["bond", "coup_dague", "esquive"],
@@ -159,7 +159,7 @@ func _sans_tenue_ou_mains_vides() -> void:
 	for arme in ["epee", "arc", "baton"]:
 		_s_equiper({"arme": arme, "torse": "", "bouclier": ""})
 		barres.append(_barre())
-	_verifier(barres == [["coup_simple", "coup_brutal", "", "", "", "geant"], ["tir_puissant", "tir_multiple", "", "", "", "pluie_fleches"],
+	_verifier(barres == [["coup_simple", "coup_brutal", "", "", "", "geant"], ["tir_puissant", "fleche_explosive", "", "", "", "pluie_fleches"],
 		["boule_de_feu", "baiser_dragon", "", "", "", "pluie_meteores"]], "sans tenue, les trois sorts de l'arme %s" % [barres])
 	_s_equiper({"arme": "", "torse": "cape_elfe"})
 	_verifier(_barre() == ["coup_simple", "coup_brutal", "bond", "coup_dague", "esquive", "geant"], "les mains vides frappent comme une arme de mêlée %s" % [_barre()])
@@ -227,7 +227,7 @@ func _essayer(case: int) -> String:
 			await _temps(0.6)
 			fait = _joueur.get_node("Knight").scale.x > 1.7
 		_:
-			for i in 180:
+			for i in 240:  # la mèche de la flèche explosive dure 3 s
 				if cibles.any(func(e: Node) -> bool: return _perdu(e) > 0):
 					break
 				await physics_frame
@@ -608,8 +608,10 @@ func _seul_face_a_un_dragon() -> void:
 	# « ile » : le dragon vert posé sur l'île aura 60 000 points de vie au niveau 1.
 	# « dragon » : l'elfe met 1 à 3 s de plus depuis que son coup de dague traverse la foule et
 	# attend 6 s. C'est voulu.
+	# « cethiel », arme blanche : la flèche explosive vaut un peu moins que le tir multiple sur
+	# un dragon seul, 68 et 67 s au lieu de 62 et 58.
 	var orange := "anneau_elfique:legendaire"
-	for cas in [["cethiel", "commun", "", [31.0, 62.0, 58.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
+	for cas in [["cethiel", "commun", "", [31.0, 68.0, 67.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
 			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 18.0, 17.5, 16.5]]]:
 		var vie: int = _donnees.personnage.degats_au_niveau(60000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
 		boss.pv_max = vie
@@ -696,5 +698,5 @@ func _une_partie_d_avant() -> void:
 		_donnees.sorts_nouveaux.disconnect(noter)
 		resultats[gauche] = [_barre() == _voulue("arc", "cuirasse", gauche), annonces, _donnees.ameliorations.nombre("duree_geant"),
 			_donnees.personnage.obtenir_niveau(), _donnees.personnage.equipement.obtenir("arme")]
-	_verifier(resultats == {"ecu": [true, ["lancer_hache", "pluie_fleches"], 1, 10, "arc"], "": [true, ["lancer_hache", PARADE, "pluie_fleches"], 1, 10, "arc"]},
+	_verifier(resultats == {"ecu": [true, ["fleche_explosive", "lancer_hache", "pluie_fleches"], 1, 10, "arc"], "": [true, ["fleche_explosive", "lancer_hache", PARADE, "pluie_fleches"], 1, 10, "arc"]},
 		"les nouveaux sorts sont là, annoncés une fois, la carte du Géant gardée %s" % [resultats])

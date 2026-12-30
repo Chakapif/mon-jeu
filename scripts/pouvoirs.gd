@@ -7,7 +7,7 @@ extends Node
 ##   - adapter() plie chaque capacité à l'arme, à la tenue et aux cartes ;
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
 ##     coup brutal), "hache_lancee", "charge", "traversee", "teleportation", "bulle",
-##     "souffle", "tir_multiple", "bond", "esquive", et les coups ultimes (ultimes.gd) ;
+##     "souffle", "bond", "esquive", et les coups ultimes (ultimes.gd) ;
 ##   - la jauge de coup ultime se remplit.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
 ##
@@ -32,6 +32,7 @@ const Encaisse := preload("res://scripts/encaisse.gd")
 const EffetsPersonnage := preload("res://scripts/effets_personnage.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const FrappesTalents := preload("res://scripts/frappes_talents.gd")
 const HacheVolante := preload("res://scripts/hache_volante.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
@@ -55,6 +56,8 @@ const CLIGNOTEMENT_S := 0.2
 var jauge := 0.0
 var _en_retard := 0.0  # part de jauge gagnée sur un boss énorme, pas encore versée
 var ultimes: Node
+## Le second appui de la flèche explosive, son bruit et son image.
+var frappes: Node
 var viseur: Node
 var encaisse: Node
 
@@ -101,6 +104,9 @@ func _ready() -> void:
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
 	add_child(ultimes)
+	frappes = FrappesTalents.new()
+	frappes.name = "Frappes"
+	add_child(frappes)
 	viseur = Viseur.new()
 	add_child(viseur)
 	add_child(ElanCharge.new())
@@ -146,14 +152,13 @@ func adapter(capacite: Dictionary) -> Dictionary:
 				c["duree_action"] = float(c["duree_action"]) * rythme
 			if c.has("portee"):
 				c["portee"] = _valeur("portee_melee", c["portee"]) * ultimes.portee()
-		"projectile", "eclair", "tir_multiple":
+		"projectile", "eclair":
 			if Styles.famille_de_capacite(c) == "arc":
 				# Chaque arme a son geste de tir.
 				var geste: String = Catalogue.obtenir_objet(arme).get("tenue", {}).get("tir", "")
 				if geste != "":
 					c["animation"] = geste
-				if c["effet"] == "projectile":
-					c["son"] = Styles.reglages()["sons_des_tirs"].get(Styles.sans_rarete(arme), c.get("son", ""))
+				c["son"] = Styles.reglages()["sons_des_tirs"].get(Styles.sans_rarete(arme), c.get("son", ""))
 			else:
 				if c.has("incantation_s"):
 					c["incantation_s"] = _valeur("incantation", c["incantation_s"])
@@ -190,8 +195,6 @@ func _suivre_l_equipement() -> void:
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
 func refus(capacite: Dictionary) -> String:
-	if capacite.get("effet", "") == "tir_multiple":
-		return "Personne à portée" if cibles_du_tir_multiple(capacite).is_empty() else ""
 	if not capacite.get("ultime", false):
 		return ""
 	if ultimes.en_cours() != "":
@@ -221,8 +224,6 @@ func appliquer(capacite: Dictionary) -> bool:
 			_se_teleporter(capacite)
 		"bulle":
 			_lever_la_bulle(float(capacite["duree"]))
-		"tir_multiple":
-			_tirer_sur_tous(capacite)
 		"bond":
 			_bondir(capacite)
 		"esquive":
@@ -579,46 +580,16 @@ func _exit_tree() -> void:
 	_donnees.personnage.protege = false
 
 
-# --- Tir multiple ----------------------------------------------------------------
+# --- Une flèche de la pluie de flèches ---------------------------------------------
 
-## Ceux qu'il touche : autour de l'ennemi désigné s'il est à portée et en vue, sinon
-## autour du héros. Les plus proches du centre d'abord.
-func cibles_du_tir_multiple(capacite: Dictionary) -> Array:
-	var centre := _centre_du_tir(capacite)
-	var rayon := float(capacite["rayon"])
-	var vises := ennemis_atteignables().filter(func(e: Node3D) -> bool:
-		return Explosion.distance_au_corps(centre + Explosion.HAUTEUR_CORPS, e) <= rayon and _combat._en_vue(e))
-	vises.sort_custom(func(a: Node3D, b: Node3D) -> bool:
-		return centre.distance_squared_to(a.global_position) < centre.distance_squared_to(b.global_position))
-	return vises.slice(0, int(capacite["nombre"]))
-
-
-func _centre_du_tir(capacite: Dictionary) -> Vector3:
-	var designe: Node3D = _combat._cible_du_clic()
-	if designe != null and designe.est_vivant() and _combat._refus_de_visee(designe, capacite) == "":
-		return designe.global_position
-	return _joueur.global_position
-
-
-func _tirer_sur_tous(capacite: Dictionary) -> void:
-	var vises := cibles_du_tir_multiple(capacite)
-	if vises.is_empty():  # partis pendant le geste
-		return
-	_combat.regarder(_depuis_le_heros(vises[0], _joueur.devant()))
-	for ennemi: Node3D in vises:
-		tirer_une_fleche(capacite, Vector3.FORWARD, ennemi, 3.0)
-	if not _combat._en_vol_de_combat():
-		_cercler(_centre_du_tir(capacite), float(capacite["rayon"]))
-
-
-## Une flèche, droit devant dans [param direction] ou sur [param cible], qu'elle suit
-## jusqu'à [param guidage] fois sa portée.
-func tirer_une_fleche(capacite: Dictionary, direction: Vector3, cible: Node3D, guidage := 2.0) -> void:
+## Droit devant dans [param direction], ou sur [param cible], qu'elle suit jusqu'à deux
+## fois sa portée.
+func tirer_une_fleche(capacite: Dictionary, direction: Vector3, cible: Node3D) -> void:
 	var fleche := Projectile.new()
 	var depart := _joueur.global_position + Vector3(randf_range(-0.3, 0.3), 1.25 + randf_range(-0.2, 0.3), randf_range(-0.3, 0.3))
 	if cible != null:
 		fleche.cible = cible
-		fleche.distance_guidee = float(capacite["portee"]) * guidage
+		fleche.distance_guidee = float(capacite["portee"]) * 2.0
 		direction = (cible.global_position + Vector3.UP - depart).normalized()
 	fleche.direction = direction
 	fleche.vitesse = capacite["vitesse_projectile"]
@@ -632,20 +603,6 @@ func tirer_une_fleche(capacite: Dictionary, direction: Vector3, cible: Node3D, g
 	fleche.add_to_group("projectiles_joueur")
 	fleche.position = depart
 	_joueur.get_parent().add_child(fleche)
-
-
-# Un bref cercle d'or au sol : jusqu'où le tir a porté.
-func _cercler(centre: Vector3, rayon: float) -> void:
-	var ancre := Node3D.new()
-	ancre.name = "CercleDeTir"
-	_joueur.get_parent().add_child(ancre)
-	ancre.global_position = centre
-	var bord := PackedVector3Array()
-	for i in 41:
-		bord.append(centre + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 40.0) * rayon)
-	# Pas une menace : rien ne doit croire que cette zone vise le joueur.
-	EffetsDanger.lisere(ancre, bord, 0.25, Color(OR, 0.9), 8.0).remove_from_group("annonce_sol")
-	get_tree().create_timer(0.3, false).timeout.connect(ancre.queue_free)
 
 
 # --- La flèche dorée ----------------------------------------------------------------

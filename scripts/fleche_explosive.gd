@@ -24,6 +24,7 @@ const ACCELERE := 4.0
 var meche := 0.0         # secondes avant qu'elle saute
 var recul := 0.0         # mètres, pour tous ceux que l'explosion touche
 var met_a_terre := false # ils s'envolent et tombent (mise_a_terre.gd)
+var touches_max := 0     # au plus, les plus proches d'abord, parmi "atteignables" ; 0 : tous
 
 var _reste := 0.0
 var _plantee := false
@@ -61,8 +62,11 @@ func sauter() -> void:
 	queue_free()
 	get_node("/root/Debug").annoncer_coup(sort)
 	var touches: Array = []
-	for blesse: Array in Explosion.blesser_autour(get_parent(), global_position, rayon_explosion,
-			degats_explosion, groupe_explosion, null, contre):
+	var blesses := Explosion.blesser_autour(get_parent(), global_position, rayon_explosion,
+		degats_explosion, groupe_explosion, null, contre) if touches_max == 0 \
+		else Explosion.blesser_les_plus_proches(get_parent(), global_position, rayon_explosion,
+		degats_explosion, atteignables.call(), touches_max, contre)
+	for blesse: Array in blesses:
 		var ennemi: Node3D = blesse[0]
 		touches.append([ennemi, blesse[2], blesse[1]])
 		coup_porte.emit(ennemi, blesse[2])

@@ -580,7 +580,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	print("\n-- Ce que dit chaque sort au survol --")
 	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
 	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "baiser_dragon", "teleportation", "bouclier_magique",
-		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "tir_multiple", "bond", "coup_dague", "esquive", "tourbillon"]
+		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "fleche_explosive", "bond", "coup_dague", "esquive", "tourbillon"]
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
 	var lus := {}
@@ -600,11 +600,11 @@ func _controler_les_infobulles(carte: Node) -> void:
 		return not lus.has(id) or lus[id][0] != Catalogue.obtenir_capacite(id)["nom"] or not lus[id][1].ends_with(".") or "{" in "".join(lus[id]))
 	_verifier(muets.is_empty(), "un nom, puis une phrase pour chacun ; muets : %s" % [muets])
 	var tir: PackedStringArray = lus["tir_puissant"]
-	_verifier(tir[1] == "Une flèche qui traverse toute la file. Chaque ennemi touché enlève 1 s d'attente au tir multiple." and tir[2].begins_with("Dégâts : ")
+	_verifier(tir[1] == "Une flèche qui traverse toute la file. Chaque ennemi touché enlève 1 s d'attente à la flèche explosive." and tir[2].begins_with("Dégâts : ")
 		and tir[3] == "Coût : 10 mana" and tir[4] == "Recharge : 2,5 s", "tir puissant : %s" % [tir])
 	_verifier("Coût : gratuit" in lus["tir_rapide"] and lus["tir_rapide"][1] != tir[1], "tir rapide : %s" % [lus["tir_rapide"]])
 	_verifier("Recharge : 40 s" in lus["blocage"] and "4 s" in lus["blocage"][1], "bouclier : %s" % [lus["blocage"]])
-	_verifier("14 m" in lus["charge"][1] and "15 m" in lus["teleportation"][1] and "15 m" in lus["tir_multiple"][1] and "10 m" in lus["bond"][1], "les distances sont dites")
+	_verifier("14 m" in lus["charge"][1] and "15 m" in lus["teleportation"][1] and "4 m" in lus["fleche_explosive"][1] and "10 m" in lus["bond"][1], "les distances sont dites")
 	_verifier(lus["coup_dague"][2].begins_with("Ta dague : Dague"), "le coup de dague dit laquelle : %s" % [lus["coup_dague"]])
 	var opacites: Array = [carte.get_node("Hud/Racine"), carte.get_node("Boutique").panneau, carte.get_node("Essais/CoffrePersonnel").fenetre.panneau].map(
 		func(c: Control) -> float: return c.get_theme_stylebox("panel", "TooltipPanel").bg_color.a)
@@ -1024,7 +1024,7 @@ func _controler_une_ancienne_partie() -> void:
 			and _joueur.inventaire.vers_dictionnaire() == {"dague_rouillee": 1, "potion_vie": 7}, "tout l'équipement et le sac")
 		_verifier(["vie", "degats_arc", "cadence_arc", "double_saut", "duree_fleches"].all(func(id: String) -> bool: return _joueur.ameliorations.nombre(id) == 1)
 			and _joueur.ameliorations.acquises().size() == 5 and _joueur.ameliorations.choix_dus() == 0, "les 5 cartes, sans choix en plus")
-		_verifier(_barre() == ["tir_rapide", "tir_multiple", "bond", "coup_dague", "esquive", "pluie_fleches"], "les six sorts de l'elfe : l'écu ne se lève plus %s" % [_barre()])
+		_verifier(_barre() == ["tir_rapide", "fleche_explosive", "bond", "coup_dague", "esquive", "pluie_fleches"], "les six sorts de l'elfe : l'écu ne se lève plus %s" % [_barre()])
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
 	# Gaspard avait un légendaire : sa liste est refaite à la première visite, une seule fois.
 	var stocks := []

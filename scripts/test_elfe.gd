@@ -3,11 +3,13 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse la file, le tir multiple qu'elle fait revenir, la traversée à la
-## dague, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
+## La flèche qui traverse la file, la flèche explosive qu'elle fait revenir, la traversée à
+## la dague, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
 
 const Calques := preload("res://scripts/calques.gd")
+const Explosion := preload("res://scripts/explosion.gd")
 const TIRS := {"arc": "tir_puissant", "arbalete": "tir_rapide"}
+const EXPLOSIVE := "fleche_explosive"
 
 
 func _lancer() -> void:
@@ -15,7 +17,8 @@ func _lancer() -> void:
 	await _au_niveau(10)
 	await _la_fleche_traverse()
 	await _elle_compte_un_seul_tir()
-	await _elle_fait_revenir_le_tir_multiple()
+	await _elle_fait_revenir_la_fleche_explosive()
+	await _la_fleche_explosive()
 	await _la_traversee_a_la_dague()
 	await _le_premier_sort_en_plein_bond()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
@@ -107,8 +110,8 @@ func _elle_compte_un_seul_tir() -> void:
 			"%s : la dorée l'est pour toute la file %s, puis le compte repart (%d)" % [arme, pris[toutes_les - 1], comptes[toutes_les - 1]])
 
 
-func _elle_fait_revenir_le_tir_multiple() -> void:
-	print("\n-- Chaque ennemi touché rapproche le tir multiple --")
+func _elle_fait_revenir_la_fleche_explosive() -> void:
+	print("\n-- Chaque ennemi touché rapproche la flèche explosive --")
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
@@ -116,32 +119,135 @@ func _elle_fait_revenir_le_tir_multiple() -> void:
 		for ecart: float in [5.0, 7.0, 9.0]:
 			await _poser(Vector3(0.0, 0.0, ecart))
 		await _temps(0.1)
-		_combat._recharges["tir_multiple"] = 8.0
+		_combat._recharges[EXPLOSIVE] = 8.0
 		_combat._recharges["bond"] = 8.0
 		var a_brille := false
 		_combat.lancer_case(0)
 		for i in 60:
 			await physics_frame
 			a_brille = a_brille or case._motifs.has("avance") and case.get_node("Lisere").visible
-		var gagne: float = _combat.recharge_restante("bond") - _combat.recharge_restante("tir_multiple")
-		_verifier(is_equal_approx(gagne, 3.0), "%s : trois touchés, %.2f s de moins pour le tir multiple" % [arme, gagne])
-		_verifier(is_equal_approx(case.sort_actuel["temps_recharge_restant"], _combat.recharge_restante("tir_multiple"))
-			and case.etiquette_recharge.text == "%ds" % ceili(_combat.recharge_restante("tir_multiple")), "%s : la case du tir multiple affiche %s" % [arme, case.etiquette_recharge.text])
+		var gagne: float = _combat.recharge_restante("bond") - _combat.recharge_restante(EXPLOSIVE)
+		_verifier(is_equal_approx(gagne, 3.0), "%s : trois touchés, %.2f s de moins pour la flèche explosive" % [arme, gagne])
+		_verifier(is_equal_approx(case.sort_actuel["temps_recharge_restant"], _combat.recharge_restante(EXPLOSIVE))
+			and case.etiquette_recharge.text == "%ds" % ceili(_combat.recharge_restante(EXPLOSIVE)), "%s : sa case affiche %s" % [arme, case.etiquette_recharge.text])
 		_verifier(a_brille and not case._motifs.has("avance"), "%s : la case brille un instant (reste %s)" % [arme, case._motifs.keys()])
-	# Jamais en dessous de zéro, et les flèches du tir multiple ne comptent pas.
+	# Jamais en dessous de zéro, et la flèche explosive ne se rapproche pas elle-même.
 	await _preparer()
 	for ecart: float in [5.0, 7.0, 9.0]:
 		await _poser(Vector3(0.0, 0.0, ecart))
 	await _temps(0.1)
-	_combat._recharges["tir_multiple"] = 2.5
+	_combat._recharges[EXPLOSIVE] = 2.5
 	_combat.lancer_case(0)
 	await _temps(1.0)
-	_verifier(_combat.recharge_restante("tir_multiple") == 0.0, "le tir multiple est prêt, sans dette")
-	_combat._recharges["bond"] = 8.0
-	var parti: bool = _combat.lancer_case(1)
-	await _temps(2.0)
-	_verifier(parti and is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante("tir_multiple")),
-		"ses propres flèches ne le font pas revenir (%.2f s)" % _combat.recharge_restante("tir_multiple"))
+	_verifier(_combat.recharge_restante(EXPLOSIVE) == 0.0, "la flèche explosive est prête, sans dette")
+	_combat._recharges["bond"] = 15.0
+	var partie: bool = _combat.lancer_case(1)
+	await _temps(4.5)
+	_verifier(partie and _ennemis.map(_perdu).min() > 0 and is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante(EXPLOSIVE)),
+		"son explosion ne la fait pas revenir (%.2f s)" % _combat.recharge_restante(EXPLOSIVE))
+
+
+# Tire la touche 2 et attend que la flèche soit plantée ; null si elle ne l'est jamais.
+func _planter() -> Node3D:
+	_combat.lancer_case(1)
+	for i in 120:
+		await physics_frame
+		for tir in get_nodes_in_group("projectiles_joueur"):
+			if tir.has_method("est_plantee") and tir.est_plantee():
+				return tir
+	return null
+
+
+func _la_fleche_explosive() -> void:
+	print("\n-- Touche 2 : la flèche explosive --")
+	var tout_seul: Node = _combat.get_node("CoupAutomatique")
+	tout_seul.set_physics_process(false)  # l'arc blesserait la cible entre-temps
+	for arme: String in TIRS:
+		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
+		await _preparer()
+		var fiche: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite(EXPLOSIVE))
+		_verifier(_barre()[1] == EXPLOSIVE and [fiche.get("degats_explosion"), fiche.get("rayon_explosion"), fiche.get("delai_recharge"), fiche.get("cout_mana"), fiche.get("touches_max")].map(func(n: Variant) -> float: return float(n if n != null else -1))
+			== [80.0, 4.0, 15.0, 0.0, 20.0], "%s : %s sur la touche 2, 80 de dégâts, 4 m, toutes les 15 s, 20 ennemis au plus" % [arme, _barre()[1]])
+		if _barre()[1] != EXPLOSIVE:
+			continue
+		await _vingt_au_plus(arme, fiche)
+		await _elle_saute_seule(arme)
+	await _un_mur_et_un_dormeur()
+	await _ce_que_la_touche_2_dit()
+	tout_seul.set_physics_process(true)
+
+
+func _vingt_au_plus(arme: String, fiche: Dictionary) -> void:
+	var centre := Vector3(0.0, 0.0, 12.0)
+	var foule := [await _poser(centre)]
+	for i in 34:
+		foule.append(await _poser(centre + Vector3(0.7 + i * 0.08, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)))
+	var loin := await _poser(centre + Vector3(9.0, 0.0, 0.0))
+	_joueur.get_node("Ciblage").choisir(foule[0])
+	await _temps(0.1)
+	var fleche := await _planter()
+	_verifier(fleche != null and foule.map(_perdu).max() == 0, "%s : plantée, elle ne blesse encore personne" % arme)
+	if fleche == null:
+		return
+	var point := fleche.global_position
+	var eloignes := func(ennemi: Node3D) -> float: return Explosion.distance_au_corps(point, ennemi)
+	foule.sort_custom(func(a: Node3D, b: Node3D) -> bool: return eloignes.call(a) < eloignes.call(b))
+	# Trois morts au plus près : ils ne prennent la place de personne.
+	for mort: Node3D in foule.slice(1, 4):
+		mort.subir_degats(1000000)
+	var vivants := foule.filter(func(e: Node3D) -> bool: return e.est_vivant())
+	var attente: float = _combat.recharge_restante(EXPLOSIVE)
+	var sautee: bool = _combat.lancer_case(1)
+	await physics_frame
+	var touches := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) > 0)
+	var epargnes := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) == 0)
+	_verifier(sautee and touches.size() == 20 and epargnes.size() == 12, "%s : la touche 2 la fait sauter, 20 vivants touchés sur %d (%d)" % [arme, vivants.size(), touches.size()])
+	_verifier(touches.map(eloignes).max() <= epargnes.map(eloignes).min() + 0.01, "%s : les plus proches d'abord (%.1f m au plus, les autres à %.1f m au moins)" % [arme, touches.map(eloignes).max(), epargnes.map(eloignes).min()])
+	var force: int = _pouvoirs.degats(int(fiche["degats_explosion"]), fiche)
+	_verifier(touches.all(func(e: Node3D) -> bool: return _perdu(e) == force) and _perdu(loin) == 0, "%s : %d de dégâts chacun, personne à 9 m" % [arme, force])
+	_verifier(attente > 13.0 and _combat.recharge_restante(EXPLOSIVE) > 13.0 and not _combat.lancer_case(1), "%s : une seule fois, et l'attente continue (%.1f s)" % [arme, _combat.recharge_restante(EXPLOSIVE)])
+
+
+func _elle_saute_seule(arme: String) -> void:
+	await _preparer()
+	var porteur := await _poser(Vector3(0.0, 0.0, 10.0))
+	await _temps(0.1)
+	var plantee := await _planter() != null
+	await _temps(2.8)
+	var avant := _perdu(porteur)
+	await _temps(0.4)
+	_verifier(plantee and avant == 0 and _perdu(porteur) > 0, "%s : sans rappuyer, elle saute au bout de 3 s (%d)" % [arme, _perdu(porteur)])
+	_verifier(Styles.un_tir_dore_sur(_donnees, Catalogue.obtenir_capacite(EXPLOSIVE)) == 0 and not _pouvoirs._fleches.has(EXPLOSIVE), "%s : elle ne compte pas pour la flèche dorée" % arme)
+
+
+func _un_mur_et_un_dormeur() -> void:
+	await _preparer()
+	var porteur := await _poser(Vector3(0.0, 0.0, 10.0))
+	var abrite := await _poser(Vector3(0.0, 0.0, 13.0))
+	var dormeur := await _poser(Vector3(2.0, 0.0, 10.0))
+	dormeur.donnees = dormeur.donnees.merged({"attitude": "neutre"}, true)
+	var mur := _dresser_un_mur(11.5)
+	_joueur.get_node("Ciblage").choisir(porteur)
+	await _temps(0.1)
+	await _planter()
+	_combat.lancer_case(1)
+	await _temps(0.2)
+	_verifier(_perdu(porteur) > 0 and _perdu(abrite) == 0, "un mur protège de l'explosion")
+	_verifier(dormeur.est_neutre() and _perdu(dormeur) == 0, "une créature neutre n'est pas dérangée")
+	mur.free()
+
+
+func _ce_que_la_touche_2_dit() -> void:
+	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
+	var lignes: PackedStringArray = case._get_tooltip(Vector2.ZERO).split("\n")
+	_verifier(lignes[0] == "Flèche explosive" and "20 ennemis au plus" in lignes[1] and "4 m" in lignes[1] and "3 s" in lignes[1] and not "repousse" in lignes[1] and not "renverse" in lignes[1]
+		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(80, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s"]), "son info-bulle %s" % [lignes])
+	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 2}, "paliers_choisis": 2})
+	var tir: String = _barre()[0]
+	var presse := Styles.recharge(_donnees, Catalogue.obtenir_capacite(tir))
+	_verifier(is_equal_approx(Styles.recharge(_donnees, Catalogue.obtenir_capacite(EXPLOSIVE)), 15.0) and presse < float(Catalogue.obtenir_capacite(tir)["delai_recharge"]),
+		"la carte « Doigts agiles » presse le tir (%.2f s), pas elle" % presse)
+	await _au_niveau(10)
 
 
 # Lance la dague et suit le héros jusqu'au bout de son élan. [mètres et direction à plat,

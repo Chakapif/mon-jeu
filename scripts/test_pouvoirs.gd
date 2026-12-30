@@ -63,6 +63,8 @@ func _preparer() -> void:
 		if is_instance_valid(ennemi):
 			ennemi.free()
 	_ennemis = []
+	for tir in get_nodes_in_group("projectiles_joueur"):  # une flèche explosive attend, plantée
+		tir.free()
 	_joueur.get_node("Ciblage").choisir(null)
 	_combat.interrompre()
 	_combat._recharges.clear()

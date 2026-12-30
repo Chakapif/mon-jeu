@@ -273,6 +273,8 @@ func _detail_du_sort(id: String) -> String:
 	elif _joueur.personnage.sorts.est_pretee() and capacite.has("explication"):
 		lignes.append(str(capacite["explication"]))  # une barre prêtée : des sorts inconnus
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
+		if Styles.actif() and champ[0] == "degats" and capacite.has("meche_s"):
+			continue  # plantée, elle ne blesse que par son explosion
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)
 				* _joueur.personnage.effets.facteur("degats"))])

@@ -163,7 +163,8 @@ func _meles() -> void:
 # Le héros sort de la foule, se retourne, et saute dedans avec les sorts de sa classe.
 func _les_sorts_les_touchent() -> void:
 	print("\n-- Sauter dedans : ce que touchent les sorts de chaque classe --")
-	for cas in [["guerrier", 6.0, ["charge"]], ["elfe", 0.0, ["bond", "tir_multiple"]], ["mage", 10.0, ["teleportation", "baiser_dragon"]]]:
+	# La flèche explosive ne prend que ceux à 4 m de sa cible : trois tireurs lui suffisent.
+	for cas in [["guerrier", 6.0, ["charge"], 4], ["elfe", 0.0, ["bond", "fleche_explosive"], 3], ["mage", 10.0, ["teleportation", "baiser_dragon"], 4]]:
 		await _habiller(cas[0])
 		var foule := await _poser(QUINZE, 14.0)
 		await _tenir(480)
@@ -188,13 +189,15 @@ func _les_sorts_les_touchent() -> void:
 			if cas[0] == "mage":
 				_regarder(centre)
 			_combat._occupe = 0.0
+		if cas[0] == "elfe":
+			_combat.lancer("fleche_explosive")  # plantée, elle saute au second appui
 		for i in 60:
 			await _une_image()
 		var touches := {true: 0, false: 0}
 		for i in foule.size():
 			if not is_instance_valid(foule[i]) or not foule[i].est_vivant() or foule[i].personnage.obtenir_pv() < avant[i]:
 				touches[not foule[i].attaque.is_empty()] += 1
-		_verifier(partis.all(func(p: bool) -> bool: return p) and touches[true] >= 4, "%s, %s : %d tireurs touchés sur 6, %d autres sur 9" % [cas[0],
+		_verifier(partis.all(func(p: bool) -> bool: return p) and touches[true] >= cas[3], "%s, %s : %d tireurs touchés sur 6, %d autres sur 9" % [cas[0],
 			" puis ".join(PackedStringArray(cas[2])), touches[true], touches[false]])
 	await _habiller("")
 
