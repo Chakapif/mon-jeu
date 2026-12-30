@@ -100,6 +100,14 @@ func _formes() -> void:
 	_verifier(absf(loin - 2.2) < 0.001, "rond de 2,2 m : le bord est à %.3f m" % loin)
 	var grande := EffetZone.elargir(rond[0][0], 0.6)
 	_verifier(absf(grande[0].d - rond[0][0][0].d - 0.6) < 0.001, "le tour du trou va 0,6 m plus loin")
+	# Dans un petit rond, on ne voit que ce qu'il y a au centre : un morceau, pas un croisement.
+	var pres := INF
+	for x in range(-2, 2):
+		for y in range(-2, 2):
+			var cellule := SolBrise._cellule(Vector2i(x, y), 1.0)
+			for i in cellule.size():
+				pres = minf(pres, Geometry2D.get_closest_point_to_segment(Vector2.ZERO, cellule[i], cellule[(i + 1) % cellule.size()]).length())
+	_verifier(pres > 0.3, "la fente la plus proche du centre passe à %.2f fois la taille d'un morceau" % pres)
 
 
 func _vie_d_un_effet() -> void:
