@@ -5,10 +5,10 @@ extends RefCounted
 ## Affichage seulement. La Piqûre est discrète : quelques gouttes, ou deux éclats. Tout
 ## l'effet est gardé pour les plaies qui se rouvrent : une entaille par plaie, l'une après
 ## l'autre, courte, sombre et déchirée, posée sur le corps. D'un vivant sortent des gouttes
-## fines ; d'un squelette, des esquilles d'os cassées (esquilles_os.gd).
+## fines ; d'un squelette, les éclats d'os du jeu (effets_os.gd, fragments_os.gd).
 ## Tout est de la matière éclairée comme le reste : ni lueur, ni carré transparent.
 
-const Esquilles := preload("res://scripts/esquilles_os.gd")
+const EffetsOs := preload("res://scripts/effets_os.gd")
 const DUREE := 1.3
 const ENTRE_DEUX_ENTAILLES := 0.045
 const FORMES := 4        # entailles différentes, tirées au sort
@@ -25,7 +25,7 @@ static func piquer(monde: Node3D, cible: Node3D, point: Vector3, vers: Vector3, 
 		_goutter(_racine(monde, "Piqure"), point, vers, 6, 2.2)
 	else:
 		_racine(monde, "Piqure")
-		Esquilles.pour(cible).eclats(point, vers, 2, cible.global_position.y, 0.5)
+		EffetsOs.pour(cible).eclats(point, vers, 2, cible.global_position.y, 0.5)
 
 
 static func rouvrir(monde: Node3D, cible: Node3D, point: Vector3, vers: Vector3, combien: int, saigne: bool) -> void:
@@ -40,7 +40,7 @@ static func rouvrir(monde: Node3D, cible: Node3D, point: Vector3, vers: Vector3,
 	if saigne:
 		_goutter(racine, point, vers, 12 * combien, 2.6 + 0.4 * combien)
 	else:
-		Esquilles.pour(cible).eclats(point, vers, mini(4 * combien + 2, ECLATS_MAX), cible.global_position.y, 0.9)
+		EffetsOs.pour(cible).eclats(point, vers, mini(4 * combien + 2, ECLATS_MAX), cible.global_position.y, 0.9)
 
 
 ## Une plaie ouverte, posée sur le corps de [param cible] et qui bouge avec lui : on les compte
