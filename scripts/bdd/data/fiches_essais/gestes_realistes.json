@@ -1,6 +1,7 @@
 {
 	"id": "gestes_realistes",
 	"nom": "De vrais gestes pour le héros",
+	"f1": "heros/allure",
 	"description": "Le héros court, attend, esquive, se protège et frappe comme une vraie personne : les coups partent des hanches, les pieds ne glissent plus. Trois coups d'épée différents se suivent. Vitesses, durées, portées et instants des coups ne changent pas.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,

@@ -1,6 +1,7 @@
 {
 	"id": "maison_attaquee",
 	"nom": "La maison attaquée",
+	"f1": "construction/casse",
 	"description": "Une pièce fermée n'est plus un abri : les ennemis qui te poursuivent cassent la porte, ou un mur s'il n'y a pas de porte. La pièce se fend deux fois, puis tombe, avec le toit qu'elle portait. Ses matériaux sont perdus. Un éléphant la casse d'une seule charge. Une pièce seulement abîmée se remet toute seule. Sans toi, ils ne touchent à rien.",
 	"ou": "Dans la maison que tu construis (touche H), partout où l'on peut bâtir.",
 	"lieu": null,

@@ -1,6 +1,7 @@
 {
 	"id": "mise_a_terre",
 	"nom": "La bombe de choc, la charge et la flèche explosive mettent à terre",
+	"f1": "combat/effets",
 	"description": "Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche explosive s'envole, retombe, reste au sol puis se relève. Plus il est près du centre, plus il part haut et loin. Un mur lui fait plus mal, une chute de haut aussi. Un éléphant, un infernal ou un gardien chancelle sans tomber ; un boss encaisse et continue. Tout juste relevé, un ennemi ne retombe pas pendant 4 secondes.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
