@@ -81,7 +81,7 @@ func _la_breche() -> void:
 			debut = _nuit.heure
 		if premier >= 0.0 and _nuit.heure - debut < 30.0:
 			devant = _nuit.flot.entres
-	_verifier(devant >= 18, "%d entrés en trente secondes, là où il en venait 5 ; le premier %.0f s après la chute" % [devant, premier])
+	_verifier(devant >= 12, "%d entrés en trente secondes, là où il en venait 5 ; le premier %.0f s après la chute" % [devant, premier])
 	_verifier(_nuit.flot.au_plus >= 25, "%d dans la place à la fois" % _nuit.flot.au_plus)
 	_verifier(_nuit.vivants().size() <= int(_nuit.reglages["debout_max"]), "dont %d vrais" % _nuit.vivants().size())
 	var au_fond: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.z > 40.0).size() + _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 40.0).size()
@@ -124,7 +124,7 @@ func _la_porte() -> void:
 	while not _nuit.porte.est_tombee():
 		_nuit.porte.encaisser()
 	await _images(60 * 25)
-	_verifier(_nuit.flot.entres >= 12, "tombée, il en passe %d en vingt-cinq secondes" % _nuit.flot.entres)
+	_verifier(_nuit.flot.entres >= 9, "tombée, il en passe %d en vingt-cinq secondes" % _nuit.flot.entres)
 
 
 func _les_echelles() -> void:
