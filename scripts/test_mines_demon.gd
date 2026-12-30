@@ -10,6 +10,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Lieu := preload("res://scripts/mines/lieu.gd")
 const HEROS_M := 2.27  # du sol à son crâne
 const BARRES := 0.27   # part de l'écran, depuis le haut, sous la barre du tombeau et la sienne (barre_boss.gd)
+const SORTS := 0.82    # et au-dessus de la rangée des sorts
 const REGARD_DE_DEPART := -PI / 9.0  # player.tscn
 
 var _echecs := 0
@@ -98,21 +99,21 @@ func _sa_venue() -> void:
 	_verifier(taille >= HEROS_M * 4.0 - 0.02, "%.2f m au crâne, quatre fois le héros" % taille)
 	await _secondes(1.5)
 	_verifier(is_equal_approx(_camera().recul_ajoute, _camera_reculee()), "la caméra recule de %.1f m pour le montrer" % _camera().recul_ajoute)
-	_verifier(_hauteur_a_l_ecran(corps, 9.0) > BARRES, "à 9 m de lui, avec la vue de départ, son visage est sous les barres de vie")
+	_verifier(_a_l_ecran(taille, 5.0) > BARRES and _a_l_ecran(0.0, 0.0) < SORTS,
+		"à 5 m de lui, avec la vue de départ, son crâne est sous les barres de vie (%.2f) et les pieds du héros au-dessus des sorts (%.2f)" % [
+		_a_l_ecran(taille, 5.0), _a_l_ecran(0.0, 0.0)])
 	corps.coup_annonce.connect(func(zone: Dictionary) -> void: _rond = zone.duplicate())
 	corps.coup_donne.connect(func() -> void: _pointe = _bas_de_la_lame(corps))
 
 
-# De 0 (tout en haut) à 1 (tout en bas) : où l'on voit ses yeux quand le héros est à [param loin] m,
-# avec le regard et le zoom d'une partie neuve.
-func _hauteur_a_l_ecran(corps: Node3D, loin: float) -> float:
+# De 0 (tout en haut) à 1 (tout en bas) : où l'on voit un point à [param haut] m du sol, [param loin] m
+# devant le héros, avec le regard et le zoom d'une partie neuve.
+func _a_l_ecran(haut: float, loin: float) -> float:
 	var bras := _camera().get_node("PitchPivot/SpringArm3D") as SpringArm3D
 	var camera := bras.get_node("Camera3D") as Camera3D
-	var os: Skeleton3D = corps.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
-	var yeux := (os.global_transform * os.get_bone_global_rest(os.find_bone("Tete"))).origin.y - corps.global_position.y
-	var regard := REGARD_DE_DEPART + camera.rotation.x
 	var recule := cos(REGARD_DE_DEPART) * bras.spring_length + loin
-	var monte := yeux - _camera().position.y + sin(REGARD_DE_DEPART) * bras.spring_length
+	var monte := haut - _camera().position.y + sin(REGARD_DE_DEPART) * bras.spring_length
+	var regard := REGARD_DE_DEPART + camera.rotation.x
 	return 0.5 - tan(atan2(monte, recule) - regard) / tan(deg_to_rad(camera.fov) / 2.0) / 2.0
 
 

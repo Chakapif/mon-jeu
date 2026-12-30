@@ -211,7 +211,7 @@ Le temps de calcul n'est pas fiable sans fenêtre : il faut le mesurer à l'écr
 - **`pnjs_en_plus_demon.json`** : `modele`, `taille_m` 12,6, l'image du feu et les points de flamme.
 - **Corps solide du démon** : `corps_m` 2,0.
 - **Son épée** : sa lame couvre le sol de 0,6 à 6,4 m devant lui. Le rond annoncé, qui est aussi ce qui blesse, a son milieu à 5 m et 4,9 m de rayon.
-- **La caméra** recule de 8 m et regarde 11 degrés plus haut dès qu'il surgit, à moins de 75 m. Elle revient quand il a fini de tomber (`combat.camera`, dans `assauts_demon.json`).
+- **La caméra** recule de 8 m et regarde 15 degrés plus haut dès qu'il surgit, à moins de 75 m. Elle revient quand il a fini de tomber (`combat.camera`, dans `assauts_demon.json`).
 - **`pnjs.json`, le nain** : `modele`, `Idle`, et la nouvelle clé `animations.parler`, vide partout ailleurs.
 - **Fluidité** : `ennemis_debout` est allumé pour la mine seule. Le même combat avec et sans donne la même place et le même geste à chaque pas.
 
