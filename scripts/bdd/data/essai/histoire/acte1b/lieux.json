@@ -17,7 +17,7 @@
 		"feu": {"couleur": [1.0, 0.62, 0.3], "energie": 6.0, "portee_m": 60.0, "faisceau_m": 140.0, "faisceau_vu_m": 70.0, "faisceau_penche_deg": 9.0, "faisceau_angle_deg": 7.0, "faisceau_force": 0.5, "tour_s": 14.0, "son": "boule_de_feu_impact"},
 		"_gardien": "Il attend debout, le front contre le mur, et ne voit personne : frappé, il se défend (choix:gardien = de_dos). Le feu allumé, il se retourne, sort, monte par la rampe, et voit à voit_m.",
 		"gardien": {"pnj": "squelette_hache", "nom": "Le gardien du phare", "voit_m": 40.0},
-		"_epaves": "modele : The Dark Mod (CC BY-NC-SA 3.0, assets/the_dark_mod/epaves/LICENCE.txt), déjà à l'échelle : long_m 0 la garde ; repeindre faux : elle garde ses images. x, z : autour du phare. penche_deg : couchée sur le flanc (32 à 38°). enfonce_m : dans le sable (les 2/5 de la coque).",
+		"_epaves": "modele : l'épave du galion de The Dark Mod (CC BY-NC-SA 3.0, assets/the_dark_mod/epaves/LICENCE.txt), choisie : son allure est définitive. Déjà à l'échelle : long_m 0 la garde ; repeindre faux : elle garde ses images. x, z : autour du phare. penche_deg : couchée sur le flanc (32 à 38°). enfonce_m : dans le sable (les 2/5 de la coque).",
 		"epaves": [
 			{"modele": "res://assets/the_dark_mod/epaves/epave_proue.glb", "x": -17.0, "z": 16.0, "cap_deg": 25.0, "long_m": 0.0, "repeindre": false, "penche_deg": 36.0, "enfonce_m": 3.0},
 			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0}
