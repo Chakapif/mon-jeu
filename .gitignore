@@ -9,3 +9,7 @@ build/
 
 # Cache de Python (outils/)
 __pycache__/
+
+# Clé privée de maître du jeu : elle ne quitte jamais le PC (scripts/cles_mj.gd)
+*.key
+mj/

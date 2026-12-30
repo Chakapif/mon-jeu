@@ -175,7 +175,7 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 		if lieu.get("iles", false) and not iles_la:
 			dit += " Les îles sortent du lac quand les dragons viennent ; pour l'essayer : /lieu cethiel."
 		if lieu.has("puis"):
-			_commandes().executer(lieu["puis"])
+			_commandes().executer(lieu["puis"], "jeu")  # la suite livrée avec le lieu
 			dit += " %s lancé : %s stop pour arrêter." % [lieu["puis"], lieu["puis"].get_slice(" ", 0)]
 		return dit
 	return "Aucune place sûre à moins de %.0f m, %s : il y a trop d'ennemis. Tu n'as pas bougé." % [donnees()["cherche_m"], lieu["nom"]]

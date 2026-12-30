@@ -416,7 +416,7 @@ func _commande(recus: Dictionary) -> Dictionary:
 			heros.velocity = Vector3.ZERO
 	var suite := str(essai.get("commande", ""))
 	if suite != "":
-		Commandes.executer(suite)
+		Commandes.executer(suite, "jeu")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
 
@@ -464,7 +464,7 @@ func _remettre_a_neuf(commandes: Variant) -> void:
 	if not commandes is Array:
 		return
 	for commande: String in commandes:
-		var dit: String = Commandes.executer(commande)
+		var dit: String = Commandes.executer(commande, "jeu")
 		get_node("/root/Debug").noter("histoire", "bouton : %s, remis à neuf (%s)" % [commande, dit])
 
 

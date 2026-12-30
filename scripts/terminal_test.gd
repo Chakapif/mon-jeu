@@ -859,9 +859,11 @@ func effacer_l_historique(oui: bool) -> void:
 
 
 ## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
-func lancer(ligne: String, origine: String) -> String:
+## [param guichet] : « bouton » pour un bouton livré (sa ligne est vérifiée, cles_mj.gd),
+## « clavier » pour un bouton qui lance n'importe quelle commande (F1 « Lancer »).
+func lancer(ligne: String, origine: String, guichet := "clavier") -> String:
 	var envoyee := _contexte()
-	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne)
+	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne, guichet)
 	envoyee.merge({"texte": ligne, "resultat": resultat, "origine": origine}, true)
 	get_node("/root/Debug").noter("terminal", "%s, %s -> %s" % [ligne, origine, resultat.get_slice("\n", 0)])
 	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
@@ -869,23 +871,24 @@ func lancer(ligne: String, origine: String) -> String:
 	return resultat
 
 
-func _executer(ligne: String) -> String:
+func _executer(ligne: String, guichet := "clavier") -> String:
 	if not AideCommandes.actif():
-		return Commandes.executer(ligne)
+		return Commandes.executer(ligne, guichet)
 	_annuler_ce_qui_attend(ligne)
 	var systeme := AideCommandes.systeme_a_allumer(ligne)
 	if systeme != "":
-		return _allumer_puis_lancer(systeme, ligne)
+		var refus_mj := Commandes.refus_mj(ligne, guichet)  # avant de recharger la carte
+		return refus_mj if refus_mj != "" else _allumer_puis_lancer(systeme, ligne, guichet)
 	var refus := AideCommandes.expliquer(ligne)
-	return refus if refus != "" else _lancer_la_commande(ligne)
+	return refus if refus != "" else _lancer_la_commande(ligne, guichet)
 
 
-func _lancer_la_commande(ligne: String) -> String:
+func _lancer_la_commande(ligne: String, guichet := "clavier") -> String:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	var avant := heros.global_position if heros != null else Vector3.ZERO
 	var dit := EmmeneMoi.avant(get_tree(), AideCommandes.fiche_de(ligne)) if AideCommandes.actif() else ""
 	if dit == "":
-		dit = Commandes.executer(ligne)
+		dit = Commandes.executer(ligne, guichet)
 	var abri := RetourSur.de(self)
 	if abri != null and is_instance_valid(heros) and heros.is_inside_tree() \
 			and heros.global_position.distance_to(avant) > DEPLACE_M:
@@ -903,7 +906,7 @@ func _annuler_ce_qui_attend(ligne: String) -> void:
 	_a_lancer = {}
 
 
-func _allumer_puis_lancer(systeme: String, ligne: String) -> String:
+func _allumer_puis_lancer(systeme: String, ligne: String, guichet := "clavier") -> String:
 	var panneau := get_tree().get_first_node_in_group("panneau_f1")
 	if panneau == null:
 		return "Le système « %s » est éteint, et le panneau F1 qui l'allume n'est pas sur cette carte." % systeme
@@ -912,7 +915,7 @@ func _allumer_puis_lancer(systeme: String, ligne: String) -> String:
 	if not get_node("/root/Sauvegarde").rechargement:
 		return dit  # partie non écrite : rien n'a bougé
 	_a_lancer = {"ligne": ligne, "carte": scene.scene_file_path, "avant": scene.get_instance_id(),
-		"fin": Time.get_ticks_msec() + ATTENTE_CARTE_MAX, "prete": 0}
+		"fin": Time.get_ticks_msec() + ATTENTE_CARTE_MAX, "prete": 0, "guichet": guichet}
 	get_node("/root/Debug").noter("terminal", "système « %s » allumé pour %s" % [systeme, ligne])
 	return "J'allume « %s » et je recharge la carte, ta partie est gardée. Ensuite, je lance %s." % [systeme, ligne]
 
@@ -933,8 +936,9 @@ func _lancer_ce_qui_attend() -> void:
 	if maintenant < _a_lancer["prete"]:
 		return
 	var ligne: String = _a_lancer["ligne"]
+	var guichet: String = _a_lancer.get("guichet", "clavier")
 	_a_lancer = {}
-	var resultat := _lancer_la_commande(ligne)
+	var resultat := _lancer_la_commande(ligne, guichet)
 	get_node("/root/Debug").noter("terminal", "carte rechargée, %s -> %s" % [ligne, resultat.get_slice("\n", 0)])
 	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
 

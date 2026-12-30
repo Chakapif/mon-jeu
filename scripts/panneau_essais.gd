@@ -362,7 +362,7 @@ func revenir() -> void:
 	_retour.visible = false
 	var chat := get_tree().get_first_node_in_group("terminal")
 	if commande != "" and chat != null:
-		chat.lancer(commande, "bouton « Revenir »")
+		chat.lancer(commande, "bouton « Revenir »", "bouton")
 
 
 ## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
@@ -375,7 +375,7 @@ func essayer(ligne: Dictionary) -> void:
 	var chat := get_tree().get_first_node_in_group("terminal")
 	if chat != null:
 		_rendre(ligne if ligne["retour"] != "" else {})
-		chat.lancer(ligne["commande"], "bouton « Y aller »")
+		chat.lancer(ligne["commande"], "bouton « Y aller »", "bouton")
 		_parti = _sans_minimap() and not _a_rendre.is_empty()
 		_montrer()
 

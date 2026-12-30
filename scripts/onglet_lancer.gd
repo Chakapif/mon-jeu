@@ -363,7 +363,7 @@ func _envoyer(ligne: String) -> void:
 	if terminal != null:
 		terminal.lancer(ligne, "bouton de F1")
 		return
-	var dit := Commandes.executer(ligne)
+	var dit := Commandes.executer(ligne, "clavier")
 	get_node("/root/Debug").noter("terminal", "%s, bouton de F1 -> %s" % [ligne, dit.get_slice("\n", 0)])
 
 

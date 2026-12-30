@@ -22,6 +22,7 @@ const Immortel := preload("res://scripts/immortel.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const ClesMJ := preload("res://scripts/cles_mj.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
@@ -203,6 +204,15 @@ func _ready() -> void:
 	_reglages.name = "Reglages_du_catalogue"
 	_colonne.add_child(_reglages)
 	_remplir_reglages()
+	var mj := _rangee("Clé de maître du jeu (MJ)")
+	_bouton(mj, "CreerCleMJ", "Créer ma clé de MJ", creer_cle_mj)
+	_bouton(mj, "CopierCleMJ", "Copier ma clé publique", copier_cle_mj)
+	_etat_mj = Label.new()
+	_etat_mj.name = "EtatMJ"
+	_etat_mj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_etat_mj.custom_minimum_size.x = 560
+	_etat_mj.text = ClesMJ.etat()
+	mj.add_child(_etat_mj)
 	var fin := _rangee("Recommencer")
 	_bouton(fin, "Zero", "Tout remettre à zéro", tout_effacer)
 	if _onglets != null:
@@ -213,6 +223,27 @@ func _ready() -> void:
 	Commandes.ajouter("systeme", "liste les systèmes ; « nom oui » ou « nom non » en allume ou éteint un",
 		commande_systeme)
 	_dire_l_annonce()
+
+
+var _etat_mj: Label
+
+
+## Crée la paire de clés de ce PC (cles_mj.gd), jamais par-dessus une autre. Le jeu
+## n'envoie rien : la clé publique se copie et s'ajoute à data/cles_mj.json par une PR.
+func creer_cle_mj() -> void:
+	var fait: Dictionary = ClesMJ.creer_cle()
+	_etat_mj.text = "%s\n%s" % [fait["texte"], ClesMJ.etat()]
+
+
+## Copie la clé PUBLIQUE de ce PC dans le presse-papiers. Jamais la privée.
+func copier_cle_mj() -> void:
+	var publique := ClesMJ.cle_publique()
+	if publique == "":
+		_etat_mj.text = "Ce PC n'a pas encore de clé : « Créer ma clé de MJ » d'abord."
+		return
+	DisplayServer.clipboard_set(publique)
+	ClesMJ.noter("clé publique copiée dans le presse-papiers")
+	_etat_mj.text = "Clé publique copiée. Ajoute-la à scripts/bdd/data/cles_mj.json, avec ton pseudo et la date, par une PR.\n" + ClesMJ.etat()
 
 
 func _rangee(titre: String, parent: Control = null) -> HFlowContainer:

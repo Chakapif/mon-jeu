@@ -316,7 +316,7 @@ func _donner(objets: Dictionary) -> void:
 func _executer(ligne: String) -> bool:
 	var avant := _heros.global_position
 	var refus := EmmeneMoi.avant(get_tree(), Aide.fiche_de(ligne))
-	noter("%s -> %s" % [ligne, (refus if refus != "" else Commandes.executer(ligne)).get_slice("\n", 0)])
+	noter("%s -> %s" % [ligne, (refus if refus != "" else Commandes.executer(ligne, "jeu")).get_slice("\n", 0)])
 	if refus != "":
 		_heros.get_node("Ciblage").message(refus)
 	var abri := RetourSur.de(self)

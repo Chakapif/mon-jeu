@@ -17,6 +17,9 @@ extends RefCounted
 ## Au terminal : "/nom 3 loin" dans l'ordre des paramètres, ou "/nom rayon=3".
 
 const TEXTE_MAX := 500
+## Qui peut lancer quoi : clés des maîtres du jeu (cles_mj.gd). Chaque appel dit d'où il
+## vient : « clavier », « porte », « bouton » (ligne livrée) ou « jeu » (le code du jeu).
+const ClesMJ := preload("res://scripts/cles_mj.gd")
 
 static var _table := {}
 
@@ -70,8 +73,9 @@ static func commencant_par(debut: String) -> Array:
 	return noms
 
 
-## Exécute une ligne "/nom arguments". Renvoie toujours une phrase.
-static func executer(ligne: String) -> String:
+## Exécute une ligne "/nom arguments". Renvoie toujours une phrase. [param origine] :
+## voir ClesMJ.ORIGINES ; non dite, elle compte comme le clavier.
+static func executer(ligne: String, origine := "") -> String:
 	var mots := ligne.substr(1).split(" ", false)
 	if mots.is_empty() or not _table.has(mots[0].to_lower()):
 		return "Commande inconnue : %s (/aide liste les commandes)" % ligne
@@ -80,6 +84,9 @@ static func executer(ligne: String) -> String:
 		return "Commande indisponible : %s" % ligne
 	var nom := mots[0].to_lower()
 	mots.remove_at(0)
+	var refus_mj := ClesMJ.refus(nom, origine, ligne)
+	if refus_mj != "":
+		return refus_mj
 	var fiche: Dictionary = _table[nom]["fiche"]
 	if fiche.is_empty():
 		return str(fonction.call(mots))
@@ -105,6 +112,13 @@ static func annoncer() -> Array:
 	return liste
 
 
+## Pourquoi les clés de MJ refuseraient [param ligne], "" si elle peut partir. Pour qui doit
+## savoir avant de lancer (le chat, avant d'allumer un système et de recharger la carte).
+static func refus_mj(ligne: String, origine: String) -> String:
+	var nom := ligne.substr(1).get_slice(" ", 0).to_lower()
+	return ClesMJ.refus(nom, origine, ligne) if _table.has(nom) else ""
+
+
 ## Vrai si [param nom] peut changer la partie. Une commande sans fiche : dans le doute, oui.
 static func change_la_partie(nom: String) -> bool:
 	var fiche: Dictionary = _table[nom]["fiche"]
@@ -120,8 +134,11 @@ static func refus_de(nom: String, recus: Dictionary) -> String:
 
 
 ## Exécute une demande acceptée par refus_de(). À attendre (await) : une capture
-## prend plusieurs images.
-static func appeler(nom: String, recus: Dictionary) -> Dictionary:
+## prend plusieurs images. [param origine] : comme pour executer().
+static func appeler(nom: String, recus: Dictionary, origine := "") -> Dictionary:
+	var refus_mj := ClesMJ.refus(nom, origine)
+	if refus_mj != "":
+		return reponse(false, refus_mj)
 	var fonction: Callable = _table[nom]["fonction"]
 	if not _table[nom]["fiche"].is_empty():
 		return await fonction.call(recus)

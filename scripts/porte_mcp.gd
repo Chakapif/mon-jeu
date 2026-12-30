@@ -99,7 +99,7 @@ func _executer(nom: String, parametres: Variant) -> Dictionary:
 	var refus := Commandes.refus_de(nom, recus) if parametres is Dictionary else "« parametres » attend un objet"
 	if refus == "" and Commandes.change_la_partie(nom):
 		refus = _copier_la_partie()
-	var reponse: Dictionary = Commandes.reponse(false, refus) if refus != "" else await Commandes.appeler(nom, recus)
+	var reponse: Dictionary = Commandes.reponse(false, refus) if refus != "" else await Commandes.appeler(nom, recus, "porte")
 	if reponse["ok"] and Commandes.change_la_partie(nom):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 	var issue := "fait" if reponse["ok"] else "refusé"

@@ -1,0 +1,6 @@
+{
+	"_lisez_moi": "Les clés PUBLIQUES des maîtres du jeu (scripts/cles_mj.gd, mode d'emploi : scripts/README_cles_mj.md). Une ligne par MJ : « pseudo » (un nom public de GitHub), « date » (AAAA-MM-JJ), « etat » (« active » ; « perdue » : n'ouvre plus le mode MJ, ses objets signés restent bons), « cle » (la clé publique en PEM, copiée depuis F1). Retirer une ligne retire le droit et met de côté les objets signés par elle. Jamais de clé privée ici. Deux MJ prévus ; aucune clé n'est inventée ni créée pour eux.",
+	"_verrou_allume": "Faux : le verrou tourne à blanc, rien n'est refusé et le journal dit ce qui l'aurait été. Il ne s'allume que vrai ET avec les deux MJ actifs, quand l'utilisateur l'a décidé. Choix provisoire.",
+	"verrou_allume": false,
+	"mj": []
+}

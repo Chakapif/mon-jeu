@@ -16,6 +16,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const Benkei := preload("res://scripts/mondes/benkei/benkei.gd")
+const ClesMJ := preload("res://scripts/cles_mj.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -40,6 +41,10 @@ static func declarer(arbre: SceneTree) -> void:
 	_ajouter(arbre, "etat", "où en est la partie : héros, sac, équipement, quêtes, ennemis proches, cible",
 		_etat, {}, LECTURE)
 	_ajouter(arbre, "reglages", "les systèmes et les réglages du panneau F1, allumés ou non", _reglages, {}, LECTURE)
+	_ajouter(arbre, "mj", "mode maître du jeu ou joueur, et le verrou (à blanc ou allumé) ; jamais une clé",
+		func(_a: SceneTree, _r: Dictionary) -> Dictionary: return _oui(ClesMJ.etat()), {}, LECTURE)
+	_ajouter(arbre, "mj_signer_anciens", "en mode MJ : signe une fois les objets de MJ mis de côté, et les rend",
+		func(_a: SceneTree, _r: Dictionary) -> Dictionary: return _oui(ClesMJ.signer_anciens()))
 	_ajouter(arbre, "fenetre", "petites fenêtres de l'écran : ajouter, enlever, deplacer, liste", _fenetre, {
 		"faire": texte.call("ajouter, enlever, deplacer ou liste", "liste"),
 		"suite": _regle("texte", "un contenu de la liste puis une place : « degats sous la minimap » ; une note : « note droite : le texte » ; pour enlever : un contenu, un numéro ou « tout »",
@@ -308,6 +313,7 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	if not joueur.inventaire.ramasser(cle, recus["quantite"]):
 		return _non("Le sac n'a pas la place")
 	_noter(arbre, "reçu", cle, recus["quantite"])
+	ClesMJ.objet_donne(cle, recus["quantite"])
 	return _oui("%s ×%d dans le sac" % [Butin.nom(cle), recus["quantite"]], {"cle": cle})
 
 

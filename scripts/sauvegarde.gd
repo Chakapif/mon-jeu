@@ -55,6 +55,7 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const FormesGardees := preload("res://scripts/formes_gardees.gd")
+const ClesMJ := preload("res://scripts/cles_mj.gd")
 const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
@@ -214,6 +215,8 @@ func _ready() -> void:
 
 	_automatique = not arguments.has("--nouvelle-partie") \
 		and (_autre_chemin != "" or (DisplayServer.get_name() != "headless" and not scenario))
+	ClesMJ.demarrer(get_tree())  # au lancement : mode MJ ou joueur (cles_mj.gd)
+	ClesMJ.brancher(self)
 
 
 ## Fichier de la partie d'une carte (clé de cartes.gd).

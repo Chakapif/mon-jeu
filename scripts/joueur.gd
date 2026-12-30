@@ -25,6 +25,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const ClesMJ := preload("res://scripts/cles_mj.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
@@ -340,6 +341,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 ## Pourquoi [param cle], qu'il a dans son sac, ne s'équipe pas : "" s'il le peut. Une
 ## arme à deux mains verrouille l'emplacement du bouclier, qui doit tenir dans le sac.
 func refus_d_equiper(cle: String) -> String:
+	if not ClesMJ.peut_equiper(Catalogue.obtenir_objet(cle)):
+		return ClesMJ.REFUS  # un objet « mj_seulement », hors du mode MJ (à blanc : permis)
 	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
 	if personnage.equipement.est_pretee(sorte) and sorte != "":
 		return TENUE_PRETEE
