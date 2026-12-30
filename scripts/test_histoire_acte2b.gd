@@ -303,6 +303,7 @@ func partir() -> bool:
 
 func _tester_le_siege_en_deux_temps() -> void:
 	print("\n-- Les dix vagues, avec le siège en deux temps --")
+	_lignes.clear()  # le journal des vagues d'avant ne compte pas ici
 	var joueur := root.get_node("Joueur")
 	var siege := _faux(FAUX_SIEGE)
 	siege.compagnie = _faux(FAUSSE_COMPAGNIE)
