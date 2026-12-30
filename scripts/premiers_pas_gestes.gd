@@ -20,7 +20,9 @@ var _marche := 0.0
 var _tourne := 0.0
 var _ici := Vector3.INF
 var _vue := 0.0
-var _suivis := {}  # coup annoncé -> le héros a-t-il été dans son cercle ?
+# get_instance_id() du coup annoncé -> le héros a-t-il été dans son cercle ? Par son numéro : un
+# ennemi effacé pendant son annonce n'envoie pas « fini », et son numéro s'oublie ici.
+var _suivis := {}
 
 @onready var _debug := get_node("/root/Debug")
 
@@ -53,18 +55,22 @@ func _suivre_les_pas(heros: Node3D, vue: float) -> void:
 
 
 func _suivre_les_coups(heros: Node3D) -> void:
+	for numero: int in _suivis.keys():
+		if not is_instance_id_valid(numero):
+			_suivis.erase(numero)
 	for coup: Node in get_tree().get_nodes_in_group(CoupAnnonce.GROUPE):
 		if coup.fiche["parable"]:
 			continue
-		if not _suivis.has(coup):
-			_suivis[coup] = false
+		var numero := coup.get_instance_id()
+		if not _suivis.has(numero):
+			_suivis[numero] = false
 			coup.fini.connect(_sur_choc.bind(coup, heros), CONNECT_ONE_SHOT)
-		_suivis[coup] = _suivis[coup] or coup.touche(heros.global_position)
+		_suivis[numero] = _suivis[numero] or coup.touche(heros.global_position)
 
 
 func _sur_choc(abattu: bool, coup: Node, heros: Node3D) -> void:
-	var dedans: bool = _suivis.get(coup, false)
-	_suivis.erase(coup)
+	var dedans: bool = _suivis.get(coup.get_instance_id(), false)
+	_suivis.erase(coup.get_instance_id())
 	if abattu and dedans and is_instance_valid(heros) and not coup.touche(heros.global_position):
 		_noter("braise évitée")
 

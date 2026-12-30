@@ -33,6 +33,10 @@ func tout_fait() -> bool:
 	return lignes.all(func(ligne: Dictionary) -> bool: return est_cochee(ligne["id"]))
 
 
+func _lire_les_fiches() -> void:
+	pass  # ses lignes n'en nomment aucune : l'autre onglet les a déjà lues
+
+
 func _lignes_livrees() -> Array:
 	return lignes_de(_carte)
 

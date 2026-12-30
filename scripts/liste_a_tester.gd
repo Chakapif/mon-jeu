@@ -89,9 +89,7 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS  # le chat ouvert met le jeu en pause
 	add_to_group("liste_a_tester")
 	_carte = get_node("/root/Sauvegarde").carte
-	_allumes = Fiches.systemes_allumes(_carte)
-	for fiche in Fiches.lire(_carte):
-		_fiches[fiche["id"]] = fiche
+	_lire_les_fiches()
 	_livrees = _lignes_livrees()
 	relire()
 	get_node("/root/Debug").ligne_notee.connect(_sur_ligne_notee)
@@ -100,6 +98,12 @@ func _ready() -> void:
 	minuterie.autostart = true
 	minuterie.timeout.connect(relire)
 	add_child(minuterie)
+
+
+func _lire_les_fiches() -> void:
+	_allumes = Fiches.systemes_allumes(_carte)
+	for fiche in Fiches.lire(_carte):
+		_fiches[fiche["id"]] = fiche
 
 
 func _lignes_livrees() -> Array:
