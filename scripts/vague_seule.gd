@@ -384,6 +384,7 @@ func _lisible() -> bool:
 		and _garde["fiches"].all(func(f: Variant) -> bool:
 			return f is Dictionary and f.get("id") is String and not Catalogue.obtenir_pnj(f["id"]).is_empty() \
 				and f.get("vie") is float and f.get("rapide") is bool and f.get("arrivee") is Dictionary \
+				and f.get("releve", false) is bool \
 				and (not f.has("lieu") or f["lieu"] is Array and f["lieu"].size() == 3 \
 					and f["lieu"].all(func(v: Variant) -> bool: return v is float and is_finite(v))))
 
