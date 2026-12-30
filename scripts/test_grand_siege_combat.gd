@@ -10,7 +10,7 @@ extends SceneTree
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun ;
 ## « -- graine=20 » : d'autres tirages. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
-## tours=0.8 entrent=5 grimpe=5 mort=0.2 » : pour doser, sans toucher aux données (voir _doser).
+## tours=0.8 entrent=5 grimpe=5 mort=0.2 feux=0 » : pour doser, sans toucher aux données (voir _doser).
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
@@ -50,7 +50,7 @@ func _tout() -> void:
 			premiere = d.trim_prefix("graine=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
-		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "mort"]:
+		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "mort", "feux"]:
 			if d.begins_with(quoi + "="):
 				_dose[quoi] = d.trim_prefix(quoi + "=").to_float()
 	var bilans := {}
@@ -84,6 +84,7 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	banc.avec_image = false
 	banc.nuit_prete.connect(func(n: Node3D) -> void:
 		n.reglages["graine"] = graine
+		n.feux_pour_essayer = {"feux": int(_dose.get("feux", 7)), "duree_s": -1.0}
 		_doser(n.reglages))
 	root.add_child(banc)
 	var nuit: Node3D = banc.nuit
