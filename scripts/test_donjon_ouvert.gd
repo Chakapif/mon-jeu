@@ -143,7 +143,10 @@ func _tester_porte(porte: Node3D, devant: float) -> void:
 	await essai.call("ouverte, on passe", true)
 	_poser(porte.global_transform * Vector3(0, 0.05, 0))
 	await _appuyer_f(porte)
-	_verifier(not porte.ouverte and absf(porte.to_local(_joueur.global_position).z) > 0.4, "sur le seuil, elle l'écarte et se referme")
+	if Catalogue.systeme_actif(porte.SYSTEME):  # « clic_ce_qui_est_vise » : elle se ferme toujours
+		_verifier(not porte.ouverte and absf(porte.to_local(_joueur.global_position).z) > 0.4, "sur le seuil, elle l'écarte et se referme")
+	else:  # la carte de jeu garde la règle d'avant
+		_verifier(porte.ouverte, "sur le seuil, elle ne se referme pas sur lui")
 	await _appuyer_f(porte)
 	_poser(porte.global_transform * Vector3(0, 0.05, -devant + 1.0))
 	await _appuyer_f(porte)
