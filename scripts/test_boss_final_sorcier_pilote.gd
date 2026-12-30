@@ -10,6 +10,8 @@ extends SceneTree
 ##   … -- trajets : ses déplacements seulement, entre les zones et par-dessus des trous
 ##   … -- demi_tour : seulement ce que coûte la bascule à un joueur près du bord
 ##   … -- 1 parties=10 : dix parties de suite, pour compter les victoires
+##   … -- 1 parties=5 couleur=rare : tout en bleu (commun, peu_commun, rare, epique), ou
+##        couleur=moitie : une pièce sur deux en violet, l'arc compris, les autres en bleu
 ##
 ## Il ne doit PAS gagner à chaque fois : trois parties sur cinq, c'est la difficulté voulue
 ## (décision du 29 décembre). Ce pilote-ci n'y est pas encore : 3 victoires sur 16, il se coupe
@@ -61,6 +63,7 @@ var _force := []           # ce qui fait la force du héros au départ
 var _perte := ""           # mort, arme perdue ou coups affaiblis en route : c'est un échec
 var _vie_min := 100
 var _maladroit := false
+var _couleur := ""         # "" : celle que le combat attend ; "moitie" : violet et bleu mêlés
 var _imprudent := false
 var _hors_du_sol := 0      # images de suite où le Sorcier dépasse du sol
 var _hors_du_sol_max := 0
@@ -101,6 +104,9 @@ func _lancer() -> void:
 		if argument.begins_with("graine="):
 			graine = int(argument.trim_prefix("graine="))
 	seed(graine)
+	for argument in arguments:
+		if argument.begins_with("couleur="):
+			_couleur = argument.trim_prefix("couleur=")
 	_maladroit = "maladroit" in arguments
 	_imprudent = "imprudent" in arguments
 	await _ouvrir_la_carte()
@@ -164,7 +170,8 @@ func _jouer_plusieurs_parties(depart: int, parties: int) -> void:
 		_verifier_la_partie()
 		if depart == 1:
 			_verifier(_durees.size() > DUELS_MIN, "au moins %d duels passés : %s" % [DUELS_MIN, _durees.keys()])
-	print("\n== %d gagnée(s) sur %d ; perdues : %s" % [gagnees.size(), gagnees.size() + perdues.size(), perdues])
+	print("\n== %d gagnée(s) sur %d, équipement %s ; perdues : %s" % [gagnees.size(), gagnees.size() + perdues.size(),
+		_couleur if _couleur != "" else "attendu", perdues])
 	if parties > 0:
 		_verifier(not gagnees.is_empty(), "le combat peut être gagné (%d partie(s) jouée(s))" % (gagnees.size() + perdues.size()))
 	if depart == 1:
@@ -238,7 +245,10 @@ func _ouvrir_la_carte() -> void:
 	_final = get_first_node_in_group("boss_final")
 	_personnage.gagner_niveaux(NIVEAU - _personnage.obtenir_niveau())  # avec la vie de ces niveaux
 	for id: String in PIECES:
-		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER), NIVEAU)
+		var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER) if _couleur == "" else _couleur
+		if _couleur == "moitie":
+			rarete = "epique" if PIECES.find(id) % 2 == 0 else "rare"
+		var objet := Butin.cle(id, rarete, NIVEAU)
 		root.get_node("Joueur").inventaire.ajouter(objet, 1)
 		if not root.get_node("Joueur").equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
 			_verifier(false, "équipé : " + id)
