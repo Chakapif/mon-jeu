@@ -5,6 +5,7 @@
 	"description": "Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche explosive s'envole, retombe, reste au sol puis se relève. Plus il est près du centre, plus il part haut et loin. Un mur lui fait plus mal, une chute de haut aussi. Un éléphant, un infernal ou un gardien chancelle sans tomber ; un boss encaisse et continue. Tout juste relevé, un ennemi ne retombe pas pendant 4 secondes.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_guerrier 5",
 	"comment": "Lancer une bombe de choc au milieu d'un groupe, puis frapper ceux qui sont à terre. À essayer aussi : au pied d'un mur, et au bord d'une île. F1, « La bombe de choc met à terre » : pour comparer avec l'ancienne.",
 	"reglages": [
 		{"nom": "Hauteur de l'envol, au bord et au centre (m)", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.hauteur_m"},
@@ -15,7 +16,12 @@
 		{"nom": "Dégâts contre un mur", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.mur_degats"},
 		{"nom": "Vie perdue par mètre de chute, au-delà de 3 m", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.chute_pv_part_par_m"},
 		{"nom": "Trop grand pour tomber, à partir de (m)", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.grand_des_m"},
-		{"nom": "Distance et rayon", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_choc.lancer"}
+		{"nom": "Distance et rayon", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_choc.lancer"},
+		{"nom": "Ce que dit la bombe de choc", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_choc.description"},
+		{"nom": "La charge du chevalier met à terre", "fichier": "scripts/bdd/data/capacites.json", "cle": "charge_chevalier.met_a_terre"},
+		{"nom": "Ce que dit la charge du chevalier", "fichier": "scripts/bdd/data/capacites.json", "cle": "charge_chevalier.explication"},
+		{"nom": "La flèche explosive met à terre", "fichier": "scripts/bdd/data/capacites.json", "cle": "fleche_explosive.met_a_terre"},
+		{"nom": "Ce que dit la flèche explosive", "fichier": "scripts/bdd/data/capacites.json", "cle": "fleche_explosive.explication"}
 	],
 	"etat": "jouable",
 	"issue": 285,

@@ -7,7 +7,7 @@
 	"lieu": null,
 	"commande": "/vague 3",
 	"comment": "Écrire /vague 3 au terminal, tuer les squelettes, s'éloigner, revenir fouiller. Le journal de partie dit quand un butin disparaît sans avoir été pris.",
-	"trace": "\\[butin\\] (reçu|disparu sans être pris)",
+	"trace": "\\[butin\\] (ramassé : .*, sur |disparu sans être pris)",
 	"reglages": [
 		{
 			"nom": "durée d'un corps, au plus (s)",
