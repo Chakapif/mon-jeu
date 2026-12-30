@@ -129,6 +129,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
+| Armoire, brasero et lustre | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
@@ -2193,6 +2194,24 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Part de la vie perdue | 0.25 | 0.25 | `scripts/bdd/data/meteorites.json` |
 | Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
 | Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
+
+## Armoire, brasero et lustre
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Trois meubles de plus pour la maison que l'on construit. L'armoire gothique se met d'elle-même dos à un mur. Le brasero brûle et éclaire. Le lustre en couronne pend sous un toit, six bougies allumées. Trois de chaque au plus. On les reprend comme le reste, matériaux rendus.
+
+- **Où** : Dans la maison que tu construis (touche H).
+- **Comment l'essayer** : H, puis 7 pour l'armoire, 8 pour le brasero et 9 pour le lustre. F1 donne des bûches et des pierres. Reprendre un mur ou un toit qui tient un meuble : une phrase dit quoi enlever d'abord.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « meubles_maison » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| coût de l'armoire | { "buche": 6.0 } | { "buche": 6.0 } | `scripts/bdd/data/construction.json` |
+| coût du brasero | { "buche": 1.0, "pierre": 3.0 } | { "buche": 1.0, "pierre": 3.0 } | `scripts/bdd/data/construction.json` |
+| coût du lustre | { "pierre": 4.0 } | { "pierre": 4.0 } | `scripts/bdd/data/construction.json` |
+| combien de chaque, au plus | { "armoire": 3.0, "brasero": 3.0, "lustre": 3.0 } | { "armoire": 3.0, "brasero": 3.0, "lustre": 3.0 } | `scripts/bdd/data/construction.json` |
+| Lumière du lustre et du brasero : nœud Lueur | voir le fichier | voir le fichier | `scenes/meubles/lustre.tscn` |
 
 ## 1000 points de vie et de mana
 

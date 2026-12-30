@@ -34,6 +34,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")  # d'abord : changer de carte oublie les systèmes forcés
 	Catalogue.forcer_systeme("maison_attaquee", false)
 	Catalogue.forcer_systeme("lit_et_coffre", false)
+	Catalogue.forcer_systeme("meubles_maison", false)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
 	if not _verifier_le_terrain():

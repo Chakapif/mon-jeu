@@ -1366,6 +1366,10 @@ chaque par maison, posées sur un sol (`MEUBLES` dans `plan_maison.gd` et `maiso
   ça, ils le laissent. `mission` : voir `missions.json`. Détruit, il ne perd rien : on le
   reconstruit et tout y est encore. Celui du château n'est jamais touché.
 
+Système `meubles_maison` (réservé à la carte d'essai) : `armoire` (dos à un mur, elle s'y met seule),
+`brasero` et `lustre` (sous un toit), dans `scenes/meubles/`. `meubles_max` : combien de chaque, pour
+les lumières. Un mur ou un toit cassé emporte ce qui tenait à lui.
+
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
 d'essai.
