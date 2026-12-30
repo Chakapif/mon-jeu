@@ -1410,9 +1410,9 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-Maëlle, Gaspard, Isaure et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, capuche, bâton où sèchent des herbes et fioles pour Gaspard, lance, bouclier et deux épées pour Isaure, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas. Les autres habitants suivront.
+Maëlle, Gaspard, Isaure, Thibault et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, capuche, bâton où sèchent des herbes et fioles pour Gaspard, lance, bouclier et deux épées pour Isaure, tablier de forge, fourrure et marteau pour Thibault, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas.
 
-- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Gaspard, Isaure et Roland.
+- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Gaspard, Isaure, Thibault et Roland.
 - **Comment l'essayer** : Parler à chacun, de près puis de loin. F1, décocher « Habitants réalistes » pour comparer avec les anciens.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "habitants_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "habitants_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 

@@ -1,6 +1,6 @@
 # D'où viennent les habitants réalistes
 
-Maëlle, Gaspard, Isaure et Roland sont assemblés dans Blender 4.5 à partir de pièces libres, puis allégés pour le jeu.
+Maëlle, Gaspard, Isaure, Thibault et Roland sont assemblés dans Blender 4.5 à partir de pièces libres, puis allégés pour le jeu.
 Les lignes de licence d'origine sont recopiées dans `LICENCES_LUES.txt` ; celles de Sketchfab ont
 été contrôlées le 29/12/2026 : aucune ne porte l'étiquette « NoAI ». Rien ne vient du site
 makehumancommunity.org.
@@ -19,10 +19,11 @@ personnage, et leurs images refaites. Licence : https://creativecommons.org/lice
 | Isaure, Roland | épée | « Longsword (Hand and A Half) », https://sketchfab.com/3d-models/e218c78b11c2417084b1e07328ff0d86 | iedalton |
 | Isaure | bouclier | « Old viking wooden shield », https://sketchfab.com/3d-models/2b6ae51fbc5e4349a47c63f9f0497fae | rakutin |
 | Isaure | hachette | « Simple Viking Axe SmPBR », https://sketchfab.com/3d-models/674ebfeb42254b5cae893a5c1491f4b2 | Elisey |
+| Thibault | marteau | « Blacksmith hammer », https://sketchfab.com/3d-models/9b3d5631d1e844ddaf2ab3f388b5d4c0 | Josué Borghi |
 
 ## Sous licence MIT (texte et ligne de copyright à garder avec les fichiers)
 
-Têtes de Maëlle (`Female_Adult_15`) et d'Isaure (`Female_Adult_08`) : « Microsoft Rocketbox Avatar Library »,
+Têtes de Maëlle (`Female_Adult_15`), d'Isaure (`Female_Adult_08`) et de Thibault (`Gardener_Male_01`) : « Microsoft Rocketbox Avatar Library »,
 © 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox, commit
 `0943055db6ec570bcef9f2c8b41c9e5467c808f9`. Le README du dépôt dit que les personnages eux-mêmes
 sont sous MIT. Texte complet : `LICENCE_ROCKETBOX_MIT.txt`. Modifications : tête détachée de son
