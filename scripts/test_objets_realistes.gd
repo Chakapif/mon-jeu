@@ -191,8 +191,9 @@ func _tester_les_mannequins() -> void:
 		func(m: MeshInstance3D) -> bool: return not m.is_visible_in_tree())), "le squelette ne se voit plus")
 	un.subir_degats(12)
 	var penche := 0.0
-	for i in 40:
-		await process_frame
+	un._secousse.pause()  # pas à pas : des images trop rapides ou trop lentes manqueraient le plus fort
+	for i in 35:
+		un._secousse.custom_step(0.02)
 		penche = maxf(penche, rad_to_deg(un._paille.basis.y.angle_to(Vector3.UP)))
 	_verifier(penche > 2.0 and penche < 12.0, "frappé, il penche de %.1f degrés" % penche)
 	await _images(60)
