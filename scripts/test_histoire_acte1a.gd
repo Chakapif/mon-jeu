@@ -12,6 +12,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Village := preload("res://scripts/histoire/acte1a/village_vide.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -48,6 +49,12 @@ func _lancer() -> void:
 	_heros.get_node("CombatJoueur").intouchable = true
 	root.get_node("Joueur").personnage.immortel = true
 	_verifier(_etape() == "01_trois_tas_d_os/reveil" and _acte.pluie.tombe, "quête 1, au réveil : il pleut (%s)" % _etape())
+	_verifier(not _acte.village.tables[0].visible and not _acte.village.plancher.visible, "hors de la quête 3, rien d'elle n'est posé")
+	# Sans ses maisons, la quête 3 est « à venir » dans main : le test la joue comme si elles étaient là.
+	Recit.quete("03_le_village_vide").erase("a_venir")
+	for numero in [1, 2, 3]:
+		var essai: Dictionary = Recit.par_numero(numero).get("a_tester", {})
+		_verifier(str(essai.get("commande", "")) != "" or essai.get("lieu") is Array, "quête %d : « Y aller » mène sur place (%s)" % [numero, essai])
 	await _le_mur()
 	await _la_porte()
 	await _le_village(true)
@@ -120,30 +127,52 @@ func _la_porte() -> void:
 	await _secondes(12.0)
 	_verifier(_vu("[histoire] la porte : Roland retourne à sa place") and roland.global_position.distance_to(sa_place) < 0.5,
 		"Roland retourne à sa place")
-	# Avec l'horloge du monde : sa vague s'annonce, une minute sans porte fermée, elle arrive.
+	# Avec l'horloge du monde, comme en jeu : la cloche, sa vague s'annonce ; sans porte fermée,
+	# elle arrive au bout de « minute_s », pour la porte, et frappe. On mesure.
 	d.preparer(2)
 	_aller(Vector3(0, 0, 0))
 	await _secondes(1.0)
 	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
-	r["minute_s"] = 3.0  # le test n'attend pas une minute
+	var deja := _lignes.size()
 	_aller(Vector3(68, 0, -2))
-	await _secondes(2.0)
-	_verifier(_etape() == "02_la_porte/portes" and horloge != null and horloge.en_cours() == "vagues"
-		and horloge.etat("vagues") == Horloge.SIGNES and _vu("la vague est appelée, elle s'annonce"),
-		"la vague de l'horloge s'annonce (%s)" % (horloge.etat("vagues") if horloge != null else "pas d'horloge"))
-	await _secondes(3.5)
-	_verifier(_etape() == "02_la_porte/vague" and _vu("la nuit est là, aucune porte refermée"), "une minute sans porte fermée : la vague (%s)" % _etape())
-	await _secondes(1.5)
-	_verifier(horloge.etat("vagues") == Horloge.LA and _vu("[histoire] la porte : la vague arrive maintenant"),
-		"elle arrive tout de suite (%s)" % horloge.etat("vagues"))
-	horloge.arreter()
+	var annonce := -1.0
+	var arrivee := -1.0
+	var coup := -1.0
+	var t := 0.0
+	while t < 120.0 and coup < 0.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne", deja):
+			annonce = t
+		if arrivee < 0.0 and _vu("dit : roland : Ils viennent par ", deja):  # l'annonce du côté
+			arrivee = t
+		if coup < 0.0 and _vu("[vagues] coup 1 au château", deja):
+			coup = t
+	var venus := _nombre_venus()
+	print("        mesuré : cloche à %.1f s, « Ils viennent par … » à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
+	_verifier(_vu("la vague est appelée, elle s'annonce, %d ennemis, par " % int(r["ennemis"])) and venus >= 10 and venus <= 12,
+		"dix à douze ennemis (%d)" % venus)
+	_verifier(_vu("dit : roland : Ils viennent par ", deja), "Roland dit d'où ils viennent")
+	_verifier(annonce >= 0.0 and coup >= 0.0 and arrivee >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de l'annonce au premier coup (%.1f s)" % (coup - arrivee))
+	_verifier(_etape() == "02_la_porte/vague", "la porte est frappée, l'étape tient (%s)" % _etape())
+	for ennemi in vagues.ennemis_vivants():
+		if is_instance_valid(ennemi):
+			ennemi.subir_degats(10000000)
+	await _secondes(4.0)
 	Horloge.imposee = 0
-	r["minute_s"] = 60.0
-	r["roland_vitesse"] = 2.4
-	root.get_node("Debug").noter("vagues", "vague 2 finie en 120 s : 10 ennemis")
-	_verifier(_etape() == "02_la_porte/mur", "tenue (%s)" % _etape())
+	_verifier(_etape() == "02_la_porte/mur" and _lignes.slice(deja).any(func(l: String) -> bool: return l.begins_with("[vagues] vague ") and " finie " in l),
+		"repoussée : Roland (%s)" % _etape())
 	_histoire.replique("pnj_maitre_d_armes")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
+
+
+func _nombre_venus() -> int:
+	var lecteur := RegEx.create_from_string("\\[vagues\\] vague \\d+ venue seule : (\\d+) ennemis")
+	for ligne in _lignes:
+		var trouve := lecteur.search(ligne)
+		if trouve != null:
+			return int(trouve.get_string(1))
+	return 0
 
 
 func _le_village(emmene: bool) -> void:
@@ -155,9 +184,9 @@ func _le_village(emmene: bool) -> void:
 	village.reglages["enfant"]["vitesse"] = 40.0  # le test ne marche pas au pas d'un enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
-	_aller(village.global_position + Vector3(0, 0, 0))
+	_aller(village.to_global(Vector3(2.2, 0, 22)))  # l'entrée du village, loin des tables
 	await _secondes(1.2)
-	_verifier(_etape() == "03_le_village_vide/tables", "au village (%s)" % _etape())
+	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible, "au village, les tables et la trappe sont là (%s)" % _etape())
 	_aller(village.tables[0].global_position + village.tables[0].global_basis.z * 1.5)
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/portes", "les tables mises (%s)" % _etape())
@@ -222,8 +251,8 @@ func _memoire():
 	return root.get_node("Joueur").histoire
 
 
-func _vu(debut: String) -> bool:
-	return _lignes.any(func(l: String) -> bool: return debut in l)
+func _vu(debut: String, depuis := 0) -> bool:
+	return _lignes.slice(depuis).any(func(l: String) -> bool: return debut in l)
 
 
 func _aller(ou: Vector3) -> void:
