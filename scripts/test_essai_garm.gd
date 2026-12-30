@@ -26,6 +26,7 @@ var _cour: Node3D
 var _lui: CharacterBody3D
 var _faits: Array[String] = []
 var _essais := {}
+var _journal: Array[String] = []
 
 
 func _initialize() -> void:
@@ -51,6 +52,7 @@ func _lancer() -> void:
 	_heros = load("res://scenes/player.tscn").instantiate()
 	_monde.add_child(_heros)
 	_combat = _heros.get_node("CombatJoueur")
+	root.get_node("Debug").ligne_notee.connect(_lire_le_journal)
 	_equiper()
 	for partie: String in choix:
 		if partie == "cartes":
@@ -65,6 +67,11 @@ func _lancer() -> void:
 
 
 # --- Outils ---------------------------------------------------------------------------
+
+func _lire_le_journal(ligne: String) -> void:
+	if ligne.contains("[garm]"):
+		_journal.append(ligne)
+
 
 func _verifier(ok: bool, texte: String) -> void:
 	_nb += 1
@@ -105,6 +112,7 @@ func _neuf(graine := 1) -> void:
 	_combat._recharges.clear()
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_faits.clear()
+	_journal.clear()
 	seed(graine)
 	load("res://scripts/ennemi.gd").tirage.seed = graine
 	_cour = load(COUR).instantiate()
@@ -362,6 +370,8 @@ func _archer() -> void:
 	print("     archer : %.0f s, %d flèches, %d secondes vides, au plus %.1f s de calme ; coups : %s" % [duree, pilote.tirs,
 		_lui.secondes_vides, _lui.plus_long_calme, sortes])
 	print("       ", " ".join(_lui.historique))
+	_verifier(_journal.filter(func(ligne: String) -> bool: return ligne.contains("] choisit ")).size() == _lui.historique.size(),
+		"au journal : chaque coup choisi, et pourquoi (%d)" % _lui.historique.size())
 	_verifier(duree > 60.0, "l'archer tient le combat (%.0f s)" % duree)
 	_verifier(_lui.secondes_vides <= 0.1 * duree, "archer : %d secondes sans menace sur %.0f, dix pour cent au plus" % [_lui.secondes_vides, duree])
 	_verifier(_lui.plus_long_calme <= 2.5, "archer : jamais plus de 2,5 s sans menace (%.1f s)" % _lui.plus_long_calme)
@@ -481,6 +491,8 @@ func _cede() -> void:
 	_verifier(_lui.debout() == 5 and not 0 in _lui.ficelle.pierres, "la pierre est à terre, la chaîne libérée")
 	await _attendre(1.2)
 	_verifier(_lui.menace() and _lui.historique.back() in ["charge", "bond"], "il repart aussitôt à la charge (%s)" % _lui.historique.back())
+	for mot: String in ["chaîne : pierre 0", "tire sur la pierre 0", "la pierre 0 se fend : secousse 3 sur 3", "arrache la pierre 0 (elle le retenait)", "choisit charge : la pierre a cédé"]:
+		_verifier(_journal.any(func(ligne: String) -> bool: return ligne.contains(mot)), "au journal : « %s »" % mot)
 	# Revenu à sa portée pendant qu'il tire : il lâche, la pierre garde ses fentes.
 	await _reveille()
 	_lui.enrouler_autour(1, 1.5)
