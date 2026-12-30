@@ -238,6 +238,8 @@
 			"modele": "res://assets/habitants/thibault.glb",
 			"echelle": 0.58,
 			"vitesse": 3.2,
+			"rattrape": 1.0,
+			"vitesse_max": 12.0,
 			"suit_m": 24.0,
 			"pres_m": 1.8,
 			"avec_m": 14.0,
@@ -294,6 +296,13 @@
 					"voix": ""
 				}
 			]
+		},
+		"_guide": "Étape plancher, la trappe ouverte : l'objectif et le repère vont à Isaure ; l'enfant arrêté (trop loin), à lui. « rattrape » : m/s de plus par mètre d'écart, jusqu'à « vitesse_max ».",
+		"guide": {
+			"isaure": "Ramène l'enfant à Isaure.",
+			"isaure_ou": "à l'étal d'Isaure, dans la cour de la forteresse",
+			"attend": "L'enfant s'est arrêté. Retourne le chercher.",
+			"attend_ou": "l'enfant, accroupi"
 		},
 		"_portes_places": "La première, couchée dans l'herbe à plus de 6 m de la trappe et loin du feu de la maison : la regarder n'ouvre pas aussi la trappe."
 	}

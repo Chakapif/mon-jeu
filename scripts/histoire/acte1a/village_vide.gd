@@ -8,8 +8,10 @@ extends Node3D
 ##   les tables     mises, les tabourets repoussés, un ou deux renversés ;
 ##   les portes     arrachées ou appuyées au mur, griffées du côté de l'intérieur ;
 ##   le plancher    un perron de planches, une trappe : dessous, un enfant, vivant.
-## L'enfant ne parle pas. Trouvé, il suit le héros, lentement ; trop loin, il s'arrête et
-## attend. Dès qu'il a quitté le village, ce qui a griffé les portes sort derrière vous.
+## L'enfant ne parle pas. Trouvé, il suit le héros, et court d'autant plus vite qu'il est
+## loin (« rattrape ») : il tient le pas d'un héros qui court. Trop loin malgré tout (un
+## saut, une monture), il s'arrête et attend. Dès la trappe ouverte, le repère et l'objectif
+## mènent à Isaure ; l'enfant arrêté, ils mènent à lui. Dès qu'il a quitté le village, ce qui a griffé les portes sort derrière vous.
 ## Ramené à Isaure : « enfant emmené ». Le héros revenu seul : « enfant laissé ».
 ## Ces passages, au journal (« [histoire] village vide : … »), font avancer la fiche 03.
 ## Réglages : data/essai/histoire/acte1a.json, clé « village ».
@@ -43,6 +45,7 @@ var _depuis := 0.0
 var _attente_dite := false
 var _pret := false
 var _decor_montre := true
+var _fiche_plancher := {}  # le journal et le « ou » de l'étape plancher, tels que la fiche les écrit
 
 
 func _ready() -> void:
@@ -133,8 +136,9 @@ func _veiller() -> void:
 		_montrer(lui, portes, "la porte griffée")
 		_vu(lui, portes, float(reglages["portes_vues_m"]), "les portes")
 	elif au_plancher:
-		var la_trappe: Array[Node3D] = [trappe]
-		_montrer(lui, la_trappe, "la trappe")
+		_guider_le_retour(lui)
+	else:
+		_rendre_la_fiche()
 		_veiller_l_enfant(lui)
 
 
@@ -144,16 +148,51 @@ func _montrer(lui: Node3D, choses: Array[Node3D], quoi: String) -> void:
 	for chose in choses:
 		if la == null or acte.a_plat(lui.global_position, chose.global_position) < acte.a_plat(lui.global_position, la.global_position):
 			la = chose
+	if la != null:
+		_reperer(lui, la.global_position, quoi)
+
+
+func _reperer(lui: Node3D, point: Vector3, quoi: String, journal := "", ou := "") -> void:
 	var d = acte.deroulement()
-	if la == null or d == null:
+	if d == null:
 		return
 	var etape: Dictionary = d.etape_en_cours()
-	var ici := [snappedf(la.global_position.x, 0.1), snappedf(la.global_position.y, 0.1), snappedf(la.global_position.z, 0.1)]
-	if etape.get("repere") == ici:
+	var ici := [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
+	if etape.get("repere") == ici and (journal == "" or etape.get("journal") == journal):
 		return
 	etape["repere"] = ici
-	d.change.emit()  # l'écran relit le repère
-	acte.noter("village vide : le repère sur %s, en (%.0f, %.0f), à %d m du héros" % [quoi, ici[0], ici[2], roundi(acte.a_plat(lui.global_position, la.global_position))])
+	if journal != "":
+		etape["journal"] = journal
+		etape["ou"] = ou
+	d.change.emit()  # l'écran relit le repère et l'objectif
+	acte.noter("village vide : le repère sur %s, en (%.0f, %.0f), à %d m du héros" % [quoi, ici[0], ici[2], roundi(acte.a_plat(lui.global_position, point))])
+
+
+# Hors de l'étape plancher, elle retrouve les mots de sa fiche (et plus de repère à elle).
+func _rendre_la_fiche() -> void:
+	if _fiche_plancher.is_empty():
+		return
+	for etape: Dictionary in Recit.quete(str(reglages["quete"])).get("etapes", []):
+		if etape.get("id") == "plancher":
+			etape.merge(_fiche_plancher, true)
+			etape.erase("repere")
+	_fiche_plancher = {}
+
+
+# L'étape plancher ne finit qu'à Isaure : la trappe ouverte, l'écran mène à elle ; l'enfant
+# arrêté, à lui ; caché, à la trappe, avec les mots de la fiche.
+func _guider_le_retour(lui: Node3D) -> void:
+	var etape: Dictionary = acte.deroulement().etape_en_cours() if acte.deroulement() != null else {}
+	if _fiche_plancher.is_empty() and not etape.is_empty():
+		_fiche_plancher = {"journal": str(etape.get("journal", "")), "ou": str(etape.get("ou", ""))}
+	var mots: Dictionary = reglages["guide"]
+	match etat:
+		Etat.SORT, Etat.SUIT:
+			_reperer(lui, _isaure().snapped(Vector3.ONE), "Isaure", str(mots["isaure"]), str(mots["isaure_ou"]))
+		Etat.ATTEND:
+			_reperer(lui, enfant.global_position, "l'enfant arrêté", str(mots["attend"]), str(mots["attend_ou"]))
+		_:
+			_reperer(lui, trappe.global_position, "la trappe", str(_fiche_plancher.get("journal", "")), str(_fiche_plancher.get("ou", "")))
 
 
 func _vu(lui: Node3D, choses: Array[Node3D], pres_m: float, quoi: String) -> void:
@@ -190,6 +229,9 @@ func _veiller_l_enfant(lui: Node3D) -> void:
 				acte.noter("village vide : l'enfant suit, à %d m du héros" % roundi(loin))
 	if acte.a_plat(lui.global_position, _isaure()) > float(e["arrivee_m"]):
 		return
+	if etat == Etat.ATTEND and loin <= float(e["laisse_m"]):
+		_changer(Etat.SUIT)  # arrêté pas si loin d'Isaure : il vient, rien ne reste en suspens
+		acte.noter("village vide : l'enfant suit, à %d m du héros, près d'Isaure" % roundi(loin))
 	if etat == Etat.SUIT and loin <= float(e["avec_m"]):
 		acte.noter("village vide : enfant emmené, à %d m du héros" % roundi(loin))
 		_asseoir()
@@ -269,7 +311,9 @@ func _suivre(delta: float) -> void:
 		return
 	if _marche != "" and _lecteur != null and _lecteur.current_animation != _marche:
 		_jouer(_marche)
-	var pas := minf(float(e["vitesse"]) * delta, vers.length() - float(e["pres_m"]))
+	# Plus il est loin, plus il court : à 8 m/s, le héros l'a à 8 m environ derrière lui.
+	var allure := minf(float(e["vitesse"]) + maxf(vers.length() - 2.0 * float(e["pres_m"]), 0.0) * float(e["rattrape"]), maxf(float(e["vitesse_max"]), float(e["vitesse"])))
+	var pas := minf(allure * delta, vers.length() - float(e["pres_m"]))
 	var ici := enfant.global_position + vers.normalized() * pas
 	ici.y = _sol_monde(ici)
 	enfant.global_position = ici

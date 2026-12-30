@@ -8,7 +8,9 @@ extends SceneTree
 ## forteresse et marche (des pas de 0,6 m, au sol) vers ce que l'écran lui montre, rien
 ## d'autre. Les étapes doivent venir dans l'ordre (route, tables, portes, plancher), chacune
 ## finie près de son repère, sans qu'une en saute une autre ; l'objectif dit le geste, sans
-## point cardinal ; à la trappe, l'enfant sort.
+## point cardinal ; à la trappe, l'enfant sort. Puis le héros le ramène : l'écran le mène à
+## Isaure ; il marche jusqu'à la porte sud de la forteresse, la passe en courant, court
+## jusqu'à elle. L'enfant suit tout le chemin sans s'arrêter, et il est emmené.
 ## Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -64,6 +66,8 @@ func _lancer() -> void:
 	_poser(DEPART)
 	await _secondes(1.0)
 	await _marcher()
+	if _acte.village.etat == Village.Etat.SORT:
+		await _ramener()
 	_finir()
 
 
@@ -133,6 +137,50 @@ func _lire_l_objectif(etape: String) -> void:
 			proche = chose
 	_verifier(la is Vector3 and Acte.a_plat(la, proche.global_position) < 0.2 and etape_d.get("repere") is Array,
 		"%s : le repère est sur la %s la plus proche, à %.0f m" % [etape, GESTES[etape], Acte.a_plat(_heros.global_position, proche.global_position)])
+
+
+# Retour à Isaure par la porte sud : marche, puis course. L'enfant ne doit jamais s'arrêter.
+func _ramener() -> void:
+	var village: Village = _acte.village
+	await _secondes(3.0)  # il sort de sous le plancher
+	_verifier(village.etat == Village.Etat.SUIT, "l'enfant suit (%s)" % Village.Etat.keys()[village.etat])
+	await _secondes(0.6)
+	var la: Variant = _ecran.ou_aller()
+	var ecrit: String = _ecran.objectif_ecrit()
+	print("        retour : « %s » — « %s »" % [ecrit, _ecran.endroit()])
+	_verifier(la is Vector3 and Acte.a_plat(la, village._isaure()) < 1.5 and "Isaure" in ecrit,
+		"la trappe ouverte, l'écran mène à Isaure (%s, « %s »)" % [la, ecrit])
+	var porte: Node3D = null
+	for une: Node3D in get_first_node_in_group("chateau_cassable").portes.values():
+		if porte == null or une.global_position.z > porte.global_position.z:
+			porte = une
+	var dehors := Vector3(porte.global_position.x, 0, porte.global_position.z + 12.0)
+	var dedans := Vector3(porte.global_position.x, 0, porte.global_position.z - 10.0)
+	var plus_loin := 0.0
+	var arrets := 0
+	var chemin := [[dehors, 0.45, "marche"], [dedans, 0.8, "course, la porte"], [null, 0.8, "course, vers le repère"]]
+	for troncon: Array in chemin:
+		var pos := _heros.global_position
+		var t := 0.0
+		while t < 90.0 and _etape() == "plancher":
+			var vers: Variant = troncon[0] if troncon[0] != null else _ecran.ou_aller()
+			if not (vers is Vector3) or Acte.a_plat(pos, vers) < 0.5:
+				break
+			pos = pos.move_toward(Vector3(vers.x, pos.y, vers.z), float(troncon[1]))
+			_poser(pos)
+			pos = _heros.global_position
+			await _secondes(0.1)
+			t += 0.1
+			plus_loin = maxf(plus_loin, Acte.a_plat(pos, village.enfant.global_position))
+			if village.etat == Village.Etat.ATTEND:
+				arrets += 1
+		print("        %s : héros en (%.0f, %.0f), l'enfant à %.1f m, %s" % [troncon[2], pos.x, pos.z,
+			Acte.a_plat(pos, village.enfant.global_position), Village.Etat.keys()[village.etat]])
+	if _etape() == "plancher":
+		await _secondes(4.0)  # arrivé : il s'assoit
+	_verifier(arrets == 0 and plus_loin < 20.0, "l'enfant a suivi tout le chemin, jamais arrêté (au plus loin %.1f m)" % plus_loin)
+	_verifier(_etape() == "retour" and root.get_node("Joueur").histoire.valeur("choix:enfant") == "emmene",
+		"chez Isaure, l'enfant est emmené (%s, %s)" % [_etape(), root.get_node("Joueur").histoire.valeur("choix:enfant")])
 
 
 func _au_journal(ligne: String) -> void:
