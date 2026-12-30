@@ -1,6 +1,9 @@
 {
-	"_": "Agent « lieu ». Ce que la porte du tombeau change à scripts/bdd/data/herse.json. cap_deg 270 : les ennemis viennent du nord.",
+	"_": "Agent « lieu ». Ce que la porte du tombeau change à scripts/bdd/data/herse.json. cap_deg 270 : les ennemis viennent du nord. script : la herse, dessinée en deux battants de bois. levee_m : elle ne monte pas, elle s'ouvre.",
 	"place": [0, 0, 0],
 	"cap_deg": 270,
-	"ouverture": [4.0, 5.0]
+	"ouverture": [4.0, 5.0],
+	"script": "res://scripts/mines/lieu_porte.gd",
+	"levee_m": 0,
+	"cassee": "La porte a cédé !"
 }
