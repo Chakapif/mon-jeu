@@ -326,7 +326,7 @@ func _niveaux_par_choix() -> int:
 ## Celles qu'on peut encore proposer, éveillées ou non.
 func possibles() -> Array:
 	return Catalogue.lister_ameliorations().filter(func(a: Dictionary) -> bool:
-		return not est_pleine(a) and not (a["agit_sur"] == "armure" and Styles.armure_au_plus_haut(_joueur)))
+		return (a["systeme"] == "" or Catalogue.systeme_actif(a["systeme"])) and not est_pleine(a) and not (a["agit_sur"] == "armure" and Styles.armure_au_plus_haut(_joueur)))
 
 
 ## Les chances de chaque couleur à cette vague, en pour cent : {"commun": 25, ...}.

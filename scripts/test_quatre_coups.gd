@@ -33,6 +33,7 @@ func _lancer() -> void:
 	await _refuse_sans_rien_depenser()
 	await _pendant_un_coup_simple()
 	await _ce_qu_on_voit()
+	await _la_carte_trois_coups()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -384,3 +385,36 @@ func _ce_qu_on_voit() -> void:
 	var brutal: PackedStringArray = cases[1]._get_tooltip(Vector2.ZERO).split("\n")
 	_verifier("Recharge : 6 s" in brutal and brutal[-1] == "Allumée (4 coups de la touche 1 qui touchent) : deux fois plus de dégâts.", "au survol : %s" % [brutal])
 	_verifier(not "Allumée" in cases[2]._get_tooltip(Vector2.ZERO), "rien de tel sur la touche 3")
+
+
+# --- La carte « Trois coups » ---------------------------------------------------------
+
+func _la_carte_trois_coups() -> void:
+	print("\n-- La carte : trois coups au lieu de quatre --")
+	var cartes: Ameliorations = _donnees.ameliorations
+	var proposee := func() -> bool: return cartes.possibles().any(func(a: Dictionary) -> bool: return a["id"] == "trois_coups")
+	await _se_preparer()
+	var avant: bool = proposee.call()
+	Catalogue.forcer_systeme("quatre_coups", false)
+	var sans: bool = proposee.call()
+	Catalogue.forcer_systeme("quatre_coups", true)
+	_verifier(avant and not sans, "proposée à tous, jamais sur une carte sans les quatre coups")
+	_quatre.faits = 3
+	_verifier(cartes.donner("trois_coups") and not proposee.call() and _quatre.requis() == 3, "prise une fois, elle ne sort plus, et il faut trois coups")
+	await _images()
+	var points: Label = current_scene.get_node("Hud/Racine/JaugeUltime")._points
+	_verifier(_quatre.allumees() == [] and points.text == "●●●", "prise avec trois points : rien ne s'allume tout seul (%s)" % points.text)
+	await _poser(Vector3(0.0, 0.0, 1.8), 900000)
+	await _donner_des_coups()
+	_verifier(_quatre.allumees() == ALLUMEES and _quatre.faits <= 1, "le coup suivant allume (%d)" % _quatre.faits)
+	await _se_preparer()
+	await _poser(Vector3(0.0, 0.0, 1.8), 900000)
+	await _donner_des_coups(3)
+	_verifier(_quatre.allumees() == ALLUMEES and _quatre.faits == 0, "à l'épée, le troisième coup allume")
+	await _se_preparer("arbalete", "cape_elfe")
+	await _poser(Vector3(0.0, 0.0, 6.0), 900000)
+	await _temps(0.1)
+	await _tirer()
+	await _tirer()
+	_verifier(_quatre.allumees() == ["fleche_explosive", "pique"] and _quatre.faits == 1, "à l'arbalète, deux tirs allument, et un point reste d'avance (%d)" % _quatre.faits)
+	cartes.reinitialiser()

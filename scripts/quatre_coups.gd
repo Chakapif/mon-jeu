@@ -51,9 +51,9 @@ func _ready() -> void:
 	_portes = _arme_et_tenue()
 
 
-## Combien de coups il faut à [param joueur].
-static func requis_de(_joueur: Node) -> int:
-	return int(reglages()["coups"])
+## Combien de coups il faut à [param joueur] : la carte « Trois coups » en enlève un.
+static func requis_de(joueur: Node) -> int:
+	return maxi(roundi(Styles.valeur(joueur, "coups_a_porter", float(reglages()["coups"]))), 1)
 
 
 func requis() -> int:

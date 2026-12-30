@@ -1558,6 +1558,7 @@ static func _charger_ameliorations() -> Dictionary:
 			"rarete_fixe": a.get("rarete_fixe", ""),
 			"chance": a.get("chance"),  # sa propre chance de sortir : un nombre, ou "orange"
 			"style": a.get("style", ""),  # sa classe, "" pour tous
+			"systeme": a.get("systeme", ""),  # proposée seulement s'il est allumé, "" : toujours
 			"sorts": a.get("sorts", []),  # ne sert qu'avec l'arme ou la tenue qui en donne un
 		}
 	return dict

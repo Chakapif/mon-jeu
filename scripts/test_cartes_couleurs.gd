@@ -268,7 +268,7 @@ func _le_tirage() -> void:
 	_neuf()
 	_porter("dague_rouillee", "")
 	var lu := _compter(4000, 1)
-	_verifier(lu["classes"].is_empty() and lu["ids"].size() == 13, "à la dague rouillée, trois cartes de personnage parmi treize %s" % [lu["ids"].keys()])
+	_verifier(lu["classes"].is_empty() and lu["ids"].size() == 14, "à la dague rouillée, trois cartes de personnage parmi quatorze %s" % [lu["ids"].keys()])
 	_verifier(absf(lu["ids"].get("double_saut", 0) / 40.0 - 20.0) < _ecart(20.0, 4000), "double saut : %.1f %% des premiers choix" % (lu["ids"].get("double_saut", 0) / 40.0))
 	_porter("epee", "")
 	lu = _compter(500, 1)
