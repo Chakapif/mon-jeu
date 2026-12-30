@@ -572,7 +572,7 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 func _finir_le_bord() -> void:
 	var g: Dictionary = _lire("gestes")[geste]
 	var dehors := float(g.get("dehors_m", 0.0))
-	if dehors > 0.0 and _nappe.visible:
+	if dehors > 0.0 and _nappe.visible and _entiers.is_empty():  # des morceaux entiers ont déjà un bord cassé
 		var eclate := image(SolBrise.maillage(SolBrise.couronne(_contours, dehors, AU_SOL)), _peinture(BORD_DEHORS))
 		for noeud: MeshInstance3D in [_nappe, eclate]:
 			noeud.material_override.set_shader_parameter("dehors_m", dehors)

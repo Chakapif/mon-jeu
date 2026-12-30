@@ -266,7 +266,7 @@ static func couronne(boucles: Array, large: float, hauteur: float) -> Array:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	for tour: PackedVector2Array in boucles:
-		var sens := 1.0 if Geometry2D.is_polygon_clockwise(tour) else -1.0
+		var sens := -1.0 if Geometry2D.is_polygon_clockwise(tour) else 1.0
 		var vers := PackedVector2Array()  # le dehors, à chaque coin
 		for i in tour.size():
 			var avant := (tour[i] - tour[i - 1]).normalized().orthogonal() * sens
