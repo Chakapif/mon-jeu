@@ -85,6 +85,8 @@ func _preparer_la_fumee() -> void:
 	_voile.set_shader_parameter("planche", PLANCHE)
 	_voile.set_shader_parameter("cases", Vector2(8, 8))
 	_voile.set_shader_parameter("recolore", 1.0)
+	# Petite et près de la pierre : elle se voit de près, sans couvrir l'écran.
+	_voile.set_shader_parameter("efface_pres", Vector2(f["efface_pres_m"][0], f["efface_pres_m"][1]))
 	for teinte in ["sombre", "milieu", "clair"]:
 		_voile.set_shader_parameter(teinte, Color(str(f[teinte])))
 	_fumee.mesh = QuadMesh.new()
