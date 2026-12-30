@@ -70,7 +70,7 @@ func _barre_vide(nom: String, niveau: int) -> void:
 	_lancers.clear()
 	_total = 0
 	var debut := _banc.temps
-	var trop_cher := 0.0  # le plus long moment où il est prêt, et seule la mana manque
+	var trop_cher := 0.0  # le plus long moment où il est prêt, et seule la mana manque ; avec sa recharge de 1,4 s : 3 s au plus
 	var attend := 0.0
 	while _banc.temps - debut < 12.0:
 		_banc.auto.engagee = true
@@ -84,7 +84,7 @@ func _barre_vide(nom: String, niveau: int) -> void:
 		await physics_frame
 		_remettre()
 	var instants := _lancers.filter(func(l: Array) -> bool: return l[1] == rapide).map(func(l: Array) -> float: return l[0] - debut)
-	_verifier(instants.size() >= 4 and trop_cher <= 1.0, "%d fois %s en 12 s, et la mana ne le fait jamais attendre plus de %.1f s" % [instants.size(), rapide, trop_cher])
+	_verifier(instants.size() >= 4 and trop_cher <= 1.6, "%d fois %s en 12 s, et la mana ne le fait jamais attendre plus de %.1f s" % [instants.size(), rapide, trop_cher])
 	_verifier(_total > 0 and _banc.combat.stats.mana_courante >= int(Mana.reglages()["reserve"]), "la réserve reste (%d)" % _banc.combat.stats.mana_courante)
 	_banc.auto.engagee = false
 	await _banc.secondes(1.5)

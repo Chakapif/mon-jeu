@@ -47,7 +47,7 @@ func _les_autres_cartes() -> void:
 			"carte « %s » : personne n'a le nouveau sort, la foudre est là" % ("de jeu" if carte == "" else "d'essai"))
 	Catalogue.choisir_reglages("")
 	_verifier(lues == {" foudre": ["eclair", 10.0, 40, 6.0, 35, null, null], " boule_de_feu": ["projectile", 14.0, 30, 5.0, 30, null, null],
-		"essai foudre": ["eclair", 40.0, 225, 3.0, 35, 2.0, true], "essai boule_de_feu": ["projectile", 40.0, 135, 3.0, 30, 1.5, true]},
+		"essai foudre": ["eclair", 40.0, 450, 7.6, 35, 2.0, true], "essai boule_de_feu": ["projectile", 40.0, 270, 7.2, 30, 1.5, true]},
 		"mêmes chiffres qu'avant %s" % [lues])
 
 
