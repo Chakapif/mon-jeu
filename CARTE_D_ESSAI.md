@@ -128,6 +128,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | /kill tue vraiment, boss compris | jouable |
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
+| L'église noire | jouable |
 | Les feux d'alarme | jouable |
 | La tombe du géant | jouable |
 | Le tumulus : le roi sans couronne | jouable |
@@ -145,6 +146,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Mana : remontée rapide | jouable |
 | Poser une maison ou un décor pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
+| La grande marche : on part de loin | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
@@ -167,10 +169,12 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Rien d'invisible ne bloque | jouable |
 | Ombres du soleil allégées au loin | jouable |
 | Ombres du soleil plus légères | jouable |
+| L'orage des îles fermées | jouable |
 | L'électricité du monde de la foudre | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Passer une scène : maintenir Espace | jouable |
+| Le paysage autour du grand chemin, après le lac | jouable |
 | Petites barres de vie des deux dragons | jouable |
 | Petites fenêtres à l'écran | jouable |
 | Le Phénix : l'aigle brûlé | jouable |
@@ -2222,6 +2226,29 @@ Les sons et les effets du combat sont lus sur le disque juste après l'ouverture
 - **Comment l'essayer** : Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lecture_d_avance" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
+## L'église noire
+
+**État** : jouable (suivi : [#1124](https://github.com/Chakapif/mon-jeu/issues/1124))
+
+Une vieille église de bois sur sa butte, dix feux devant, une seule lampe dedans. Des gens de bois sont assis sur les bancs. Va au fond.
+
+- **Où** : À l'écart du grand chemin, après le lac : l'allée de feux.
+- **Comment l'essayer** : Remonter l'allée, entrer, aller vers la lampe. La porte reste ouverte. Terminal : /lieu eglise_noire pour y aller, /lieu eglise_noire veille pour recommencer, /lieu eglise_noire ouverte pour voir la fin.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_eglise_noire » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/eglise_noire.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où elle est (m) | 58 | 58 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| secondes de coups pour en briser un | 5 | 5 | `scripts/bdd/data/pnjs.json` |
+| leur vitesse (m/s) | 5 | 5 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| temps pour sortir de l'ombre (s) | 1.3 | 1.3 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| largeur de l'ombre qui frappe (m) | 1.9 | 1.9 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| dégâts de l'ombre, en part de la vie | 0.25 | 0.25 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| temps où il est fendu (s) | 4 | 4 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| temps sans rien avant que la lampe baisse (s) | 12 | 12 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| lumière qui reste dans le noir | 0.14 | 0.14 | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+| récompense, une parmi trois | ["epee", "ecu", "cuirasse"] | ["epee", "ecu", "cuirasse"] | `scripts/bdd/data/lieux_vivants/eglise_noire.json` |
+
 ## Les feux d'alarme
 
 **État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
@@ -2517,6 +2544,16 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
 | Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 3 | `scripts/bdd/data/marchand.json` |
+
+## La grande marche : on part de loin
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+La carte d'essai refaite, étape par étape. Le départ est loin du château, vers (-20 ; 184), et un grand chemin y mène ; un sentier fait le détour. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin sur le chemin, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on repart du nouveau départ. Le château, le lac, les îles et les quatre tours ne bougent pas.
+
+- **Où** : Au bout du grand chemin, à 23 m d'une tour du dôme.
+- **Comment l'essayer** : Appuyer sur « Y aller », puis suivre le grand chemin. Dix secondes plus loin, le tremplin lance jusque dans la cour du château. L'interrupteur remet la carte d'avant, après un rechargement.
+- **Pour le mettre dans le jeu** : Rien à reprendre : la carte de jeu garde son départ.
 
 ## Matières sobres
 
@@ -2908,6 +2945,22 @@ Pour gagner des images par seconde : le soleil dessine ses ombres dans une image
 |---|---|---|---|
 | Côté de l'image des ombres, en pixels (4096 ailleurs) | 2048 | 2048 | `scripts/bdd/data/ambiance.json` |
 
+## L'orage des îles fermées
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Tant que la foudre ferme les îles volantes, des nuages d'orage pèsent sur chacune et des éclairs y tombent. Si tu voles vers elles, l'orage redouble sur la plus proche : s'y poser tue, d'un gros éclair tombé du ciel. Une fois les îles ouvertes, il se dissipe.
+
+- **Où** : Au-dessus des îles volantes, autour du lac.
+- **Comment l'essayer** : Quand l'escalier des îles est fermé par la foudre, s'envoler du toit du donjon vers elles. /immortel pour s'y poser sans mourir.
+- **Pour le mettre dans le jeu** : Mettre "orage_des_iles": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance à laquelle l'orage redouble (m) | 85 | 85 | `scripts/bdd/data/orage_des_iles.json` |
+| Nuages par île | 16 | 16 | `scripts/bdd/data/orage_des_iles.json` |
+| Largeur de l'éclair qui tue (m) | 1.1 | 1.1 | `scripts/bdd/data/beaux_sorts.json` |
+
 ## L'électricité du monde de la foudre
 
 **État** : jouable (suivi : [#713](https://github.com/Chakapif/mon-jeu/issues/713))
@@ -2968,6 +3021,16 @@ Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du so
 | Temps à tenir la touche (s) | 1 | 1 | `scripts/bdd/data/passer_les_scenes.json` |
 | Temps où l'aide se montre (s) | 5 | 5 | `scripts/bdd/data/passer_les_scenes.json` |
 | Vitesse de la fin de la scène | 25 | 25 | `scripts/bdd/data/passer_les_scenes.json` |
+
+## Le paysage autour du grand chemin, après le lac
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Entre le lac et la porte de guerre, la plaine n'est plus vide : des buttes, des bosquets, des arbres morts, un vieux champ de bataille et un camp de siège abandonné. Du décor à regarder, sans rôle dans le jeu. Les arbres se coupent et les rochers se minent. Les autres tronçons suivront.
+
+- **Où** : Le long du grand chemin, du lac au mur.
+- **Comment l'essayer** : Appuyer sur « Y aller », puis suivre la route vers le mur. L'interrupteur remet la plaine nue, après un rechargement.
+- **Pour le mettre dans le jeu** : Rien à reprendre : la carte de jeu garde son relief.
 
 ## Petites barres de vie des deux dragons
 
