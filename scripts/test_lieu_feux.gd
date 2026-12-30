@@ -221,6 +221,8 @@ func _tester_touche() -> void:
 			await process_frame
 			bas = minf(bas, _lieu._image.flamme.global_position.y - _porteur._attache.global_position.y)
 		_verifier(bas > 0.5, "%s, la flamme reste au-dessus du poing : %.2f m au moins" % [allure, bas])
+	var penchee: Vector3 = _lieu._image.flamme.global_basis.y.normalized()
+	_verifier(_lieu._image.flamme._feu.local_coords and penchee.y > 0.6 and penchee.dot(_joueur.devant()) < -0.2, "il court : la flamme reste au bout, couchée derrière lui")
 	Input.action_release("avancer")
 	await _appuyer_sur_f()
 	_verifier(_porteur.porte() == null and _lieu.torche.libre(), "F la pose")

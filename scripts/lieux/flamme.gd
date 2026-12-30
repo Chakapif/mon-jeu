@@ -4,6 +4,7 @@ extends Node3D
 ## =============================================================================
 ##     var feu := Flamme.poser(self, Vector3(2, 0, 5), 0.8)
 ##     feu.eteindre(0.6)      feu.allumer()
+##     feu.suivre_son_porteur()      portée : la flamme reste entière au bout, même en courant
 ## Les images et le shader sont ceux des sorts (Unity Labs, CC0). La lampe vacille.
 
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
@@ -84,6 +85,11 @@ func _process(delta: float) -> void:
 	_temps += delta
 	lampe.visible = _part > 0.01
 	lampe.light_energy = energie * _part * (0.86 + 0.1 * sin(_temps * 9.0) + 0.06 * sin(_temps * 23.7))
+
+
+## Ses particules la suivent au lieu de rester là où elles sont nées.
+func suivre_son_porteur() -> void:
+	_feu.local_coords = true
 
 
 func eteindre(duree := 0.5) -> void:
