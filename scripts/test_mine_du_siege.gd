@@ -109,7 +109,9 @@ func _une_nuit(nom: String, tirer: Callable) -> float:
 	_verifier(_a_dit("un porteur de la mine sort") == mine.sortis and mine.sortis > 0, "chaque porteur sorti est au journal (%d)" % mine.sortis)
 	_verifier(_a_dit("un porteur arrive au pied du pan") == mine.arrives, "chaque porteur arrivé aussi (%d)" % mine.arrives)
 	_verifier(_a_dit("un porteur tué") == mine.tues, "chaque porteur tué aussi, avec son retard (%d, %.0f s)" % [mine.tues, mine.retard_gagne])
-	_verifier(_a_dit("la brèche s'ouvre à") == 1 and _a_dit("le mur tombe") >= 1, "l'heure de la brèche est écrite")
+	_verifier(_a_dit("la brèche s'ouvre à") == 1 and _a_dit("le mur tombe : ") == 1, "l'heure de la brèche est écrite, et pourquoi")
+	for l in _lignes.filter(func(x: String) -> bool: return "le mur tombe : " in x):
+		print("   ", l)
 	_verifier(fissures_vues == mini(mine.charges, mine._fissures.size()), "chaque charge posée fend le mur (%d fissure(s))" % fissures_vues)
 	_verifier(plus_de_porteurs >= 2 or mine.vagues <= 1, "il en vient de plus en plus : jusqu'à %d à la fois, %d vague(s)" % [plus_de_porteurs, mine.vagues])
 	_verifier(mine.porteurs().is_empty(), "le mur tombé, plus personne ne court")

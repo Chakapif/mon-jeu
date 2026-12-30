@@ -70,6 +70,20 @@ func chute_s() -> float:
 	return clampf(prete_a + float(_p["meche_s"]), tot, tard)
 
 
+## Pourquoi le mur tombe maintenant : écrit au journal avec sa chute.
+func pourquoi() -> String:
+	var h: float = nuit.heure
+	if h + 0.5 < chute_s():
+		return "un moment d'essai le fait tomber avant l'heure (%d charge(s) posée(s))" % charges
+	if prete_a >= 0.0:
+		var dit := "%d charges posées, la mèche a brûlé %.0f s" % [charges, float(_p["meche_s"])]
+		if prete_a + float(_p["meche_s"]) < chute_s() - 0.5:
+			dit += ", pas avant %s" % _en_clair(chute_s())
+		return dit
+	return "l'heure la plus tardive est venue (%s) : %d charge(s) sur %d, %d porteur(s) abattu(s), mais ils ont creusé quand même" % [
+		_en_clair(chute_s()), charges, int(_p["charges"]), tues]
+
+
 ## De 0 à 1 : ce qui est posé de ce qu'il faut.
 func part() -> float:
 	return clampf(float(charges) / float(_p["charges"]), 0.0, 1.0)

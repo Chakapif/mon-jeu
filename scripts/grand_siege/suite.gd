@@ -161,7 +161,7 @@ func _faire_tomber_le_mur() -> void:
 	nuit.armee.avancer(float(_regles["mine"]["foule_m"]), 14.0)
 	for homme: Node3D in nuit.defenseurs:
 		homme.se_replier()
-	nuit.noter("le mur tombe")
+	nuit.noter("le mur tombe : %s" % mine.pourquoi())
 	mine.finir()
 	nuit.son("mur_tombe", ou)
 
