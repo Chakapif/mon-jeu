@@ -48,11 +48,11 @@ func _images(n: int) -> void:
 	await process_frame
 
 
-# [param ancienne] : la scène d'avant, qu'on ne prend pas pour la nouvelle.
-func _attendre_scene(ancienne: Node = null) -> void:
+## [param ancienne] : le numéro de la scène d'avant (elle est peut-être déjà libérée).
+func _attendre_scene(ancienne := 0) -> void:
 	for i in 900:
 		await process_frame
-		if current_scene != null and current_scene != ancienne and is_instance_valid(current_scene) \
+		if current_scene != null and current_scene.get_instance_id() != ancienne and is_instance_valid(current_scene) \
 				and current_scene.is_node_ready() and i > 10:
 			break
 	for ennemi in get_nodes_in_group("ennemis"):
@@ -129,7 +129,7 @@ func _lancer() -> void:
 	var avant := _lire()
 	_verifier(not avant.is_empty() and not avant.get("compte", {}).has(Titres.CLE), "écrite sans aucun titre")
 	_verifier(get_first_node_in_group("exploits") != null, "la carte d'essai a ses exploits")
-	var avant_la_relecture := current_scene
+	var avant_la_relecture := current_scene.get_instance_id()
 	_auto.recharger_carte()
 	await _attendre_scene(avant_la_relecture)
 	_auto.demander_sauvegarde()
@@ -219,7 +219,7 @@ func _lancer() -> void:
 	faux.queue_free()
 
 	print("\n-- Après la mort --")
-	var avant_la_mort := current_scene
+	var avant_la_mort := current_scene.get_instance_id()
 	personnage.definir_pv(0)
 	for i in 100000:
 		await process_frame
