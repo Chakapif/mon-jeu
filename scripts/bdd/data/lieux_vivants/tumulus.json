@@ -92,7 +92,7 @@
 		"_suite_coiffe": "Ses coups quand il a remis sa couronne. « trancher » se pare, et une parade la fait tomber ; les autres s'esquivent. « part_a_m » : à quelle distance du héros il commence.",
 		"double_sous": 0.7, "double_annonce_s": 0.75, "double_portee_m": 6.0,
 		"_double": "Sous cette part de vie, tout coup qui s'esquive est suivi d'un second, plus vif, sur celui qui a la couronne ou contre qui il se bat. Plus court que la recharge d'une esquive.",
-		"releve": {"a_terre_s": 2.8, "signe_s": 1.1, "se_leve_s": 1.8, "vie_part": 0.15, "part": 0.15, "suite": ["faucher", "trancher", "abattre"], "part_a_m": 3.6, "entre_s": 0.25, "prise_s": 2.8},
+		"releve": {"a_terre_s": 2.8, "rejete_m": 1.2, "rejete_s": 0.45, "signe_s": 1.1, "se_leve_s": 1.8, "vie_part": 0.15, "part": 0.15, "suite": ["faucher", "trancher", "abattre"], "part_a_m": 3.6, "entre_s": 0.25, "prise_s": 2.8},
 		"_releve": "Le coup qui devait le tuer l'abat seulement : il se relève une fois, « signe_s » après un premier frémissement, avec cette part de vie, sans couronne. Trois coups de suite sur le héros ; il n'encaisse que « part », sauf l'arme prise après le dernier (« prise_s »), ou paré.",
 		"ramasse_s": 1.1, "decoiffe_apres_part": 0.12, "couronne_vole_m": 3.5, "tete_m": 0.24, "sonne_s": 1.6
 	},

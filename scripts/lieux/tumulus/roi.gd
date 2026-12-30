@@ -193,6 +193,11 @@ func tenir(delta: float) -> bool:
 				_roi.lecteur.speed_scale = 1.0
 				_passer(Temps.CHERCHE)
 		Temps.TOMBE:
+			# Le coup le rejette en arrière pendant qu'il tombe.
+			var r: Dictionary = regles["releve"]
+			if _reste < INF and _reste > float(r["a_terre_s"]) - float(r["rejete_s"]):
+				_roi.velocity.x = _sens.x * float(r["rejete_m"]) / float(r["rejete_s"])
+				_roi.velocity.z = _sens.z * float(r["rejete_m"]) / float(r["rejete_s"])
 			if _reste <= 0.0:
 				_se_relever()
 			elif _reste <= float(regles["releve"]["signe_s"]) and not _fremit:
@@ -367,6 +372,11 @@ func _s_ecrouler() -> void:
 	if coiffe:
 		coiffe = false
 		_attache.queue_free()
+	if _lieu.heros != null:
+		_sens = _roi.global_position - _lieu.heros.global_position
+		_sens.y = 0.0
+		_sens = _sens.normalized() if _sens.length() > 0.1 else -_roi.modele_racine.global_basis.z
+		_roi._regarder(-_sens)
 	_passer(Temps.TOMBE, regles["releve"]["a_terre_s"])
 	_geste("ennemi/" + _roi.anim_mort)
 	_fremit = false
