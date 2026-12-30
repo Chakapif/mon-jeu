@@ -3,8 +3,7 @@ extends Node3D
 ## bucher.gd — Un bûcher d'alarme au sommet d'une colline : du bois, un feu, sa fumée
 ## =============================================================================
 ## Une torche allumée posée contre lui assez longtemps, et il prend. Sa fumée se voit de
-## toute la carte : c'est elle qui dit où en est la course (feux.gd). Un feu qu'un garde va
-## étouffer faiblit d'abord, et sa fumée avec lui.
+## toute la carte : c'est elle qui dit où en est la chaîne (feux.gd).
 
 const Flamme := preload("res://scripts/lieux/flamme.gd")
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
@@ -26,8 +25,7 @@ var allume := false
 var prise := 0.0
 ## Ceux qui tiennent ce sommet. Un mort finit par disparaître : à lire avec is_instance_valid().
 var gardes := []
-## Secondes avant qu'il s'éteigne, et depuis qu'il a pris.
-var reste := 0.0
+## Secondes depuis qu'il a pris.
 var depuis := 0.0
 ## À poser avant de l'ajouter à la scène : un brasero, plus bas, sans fumée ni colonne.
 var petit := false
@@ -83,14 +81,6 @@ func chauffer(delta: float, duree: float, dessus: bool, refroidit: float) -> boo
 			_amorce.eteindre(0.3)
 	_amorce.scale = Vector3.ONE * lerpf(0.7, 2.2, prise)  # on voit où il en est
 	return prise >= 1.0
-
-
-## De 1, franc, à 0 : sur le point de mourir.
-func faiblir(part: float) -> void:
-	_flamme.energie = 2.6 * lerpf(0.25, 1.0, part)
-	_flamme.scale = Vector3.ONE * lerpf(0.45, 1.0, part)
-	if allume and (_change == null or not _change.is_running()):
-		_montrer_la_colonne(lerpf(0.35, 1.0, part))
 
 
 # --- L'image ---------------------------------------------------------------------------------

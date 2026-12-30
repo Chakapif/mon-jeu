@@ -5,12 +5,12 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## On prend une torche au brasero du départ et on allume le premier bûcher. Chacun répond
 ## au précédent, tout seul, quelques secondes plus tard : on le voit prendre au loin. Mais
 ## des maillons sont cassés (« a_la_torche ») : l'un est tenu par des gardes, l'autre a son
-## bois mouillé. Là, il faut porter le feu soi-même avant que la torche meure. Le septième
+## bois mouillé. Là, il faut porter le feu soi-même. Le septième
 ## pris, la chaîne continue seule de sommet en sommet, hors de la carte (chaine_au_loin.gd).
 ##
-## Un feu brûle « brule_s », puis s'éteint. Rien n'arrête ce temps, pas même le départ du
-## héros. Ce qui brûle à un moment donné, et le temps qu'a pris la chaîne, se lisent dans la
-## partie : resultat_dans(). Le siège s'en servira.
+## Rien ne presse : la torche ne s'use pas, et un feu pris brûle jusqu'à ce qu'on recommence
+## (étape « veille »). Combien brûlent se lit dans la partie : resultat_dans(). Le siège s'en
+## sert pour ses cavaliers.
 
 const Bucher := preload("res://scripts/lieux/feux/bucher.gd")
 const Torche := preload("res://scripts/lieux/feux/torche.gd")
@@ -23,18 +23,16 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
-const GARDER_TOUTES_LES_S := 5.0
 
 var buchers: Array[Node3D] = []
 var source: Node3D                 # le brasero du départ, toujours allumé
 var torche: Node3D
-## Secondes de flamme qui restent à la torche.
-var reste := 0.0
+## Faux : la torche est morte, soufflée. Un feu la ranime.
+var vive := false
 var au_loin: ChaineAuLoin          # null sans sommets derrière la carte
 
 var _image: Node3D
 var _vie := 0
-var _garder_dans := 0.0
 
 
 # --- Construire ------------------------------------------------------------------------------
@@ -145,6 +143,8 @@ func _aucun_autre_n_annonce() -> bool:
 func _entrer_dans(nouvelle: String, avant: String) -> void:
 	if avant == "":
 		_reprendre_la_partie()
+	elif nouvelle == "veille":
+		_tout_eteindre()
 	if au_loin != null:
 		if nouvelle != "complete":
 			au_loin.eteindre()
@@ -154,26 +154,30 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 			au_loin.partir()
 
 
-# Ce qui brûlait brûle encore, pour le temps qui lui restait.
+# Ce qui brûlait brûle encore.
 func _reprendre_la_partie() -> void:
-	var restes: Array = memoire.get("feux", [])
-	for i in mini(restes.size(), buchers.size()):
-		if float(restes[i]) > 0.0:
+	var pris: Array = memoire.get("feux", [])
+	for i in mini(pris.size(), buchers.size()):
+		if float(pris[i]) > 0.0:
 			buchers[i].allumer(0.0)
-			buchers[i].reste = restes[i]
+
+
+# Pour recommencer.
+func _tout_eteindre() -> void:
+	_ranger_la_torche()
+	for bucher in buchers:
+		bucher.eteindre()
+	_retenir()
+	_garder()
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	_poster_les_gardes()
 
 
 func _vivre(delta: float) -> void:
 	if heros != null:
 		Porteur.de(heros)  # dès qu'il est là : sans lui, F ne prendrait pas la première torche
-	_user_les_feux(delta)
-	_repondre()
-	_courir(delta)
-	_garder_dans -= delta
-	if _garder_dans <= 0.0:
-		_garder_dans = GARDER_TOUTES_LES_S
-		_retenir()
-		_garder()
+	_repondre(delta)
+	_chauffer_le_bois(delta)
 
 
 # --- Les feux -----------------------------------------------------------------------------------
@@ -182,23 +186,11 @@ func allumes() -> int:
 	return buchers.filter(func(b: Node3D) -> bool: return b.allume).size()
 
 
-func _user_les_feux(delta: float) -> void:
-	for bucher in buchers:
-		if not bucher.allume:
-			continue
-		bucher.depuis += delta
-		bucher.reste -= delta
-		bucher.faiblir(clampf(bucher.reste / float(fiche["faiblit_s"]), 0.0, 1.0))
-		if bucher.reste <= 0.0:
-			bucher.eteindre(2.0)
-			noter("feu %d éteint, %d brûlent encore" % [buchers.find(bucher) + 1, allumes()])
-			if etape == "complete":
-				passer_a("veille")
-			_poster_les_gardes()
-
-
 # Le suivant voit le feu et y répond, si rien ne l'en empêche.
-func _repondre() -> void:
+func _repondre(delta: float) -> void:
+	for bucher in buchers:
+		if bucher.allume:
+			bucher.depuis += delta
 	for i in range(1, buchers.size()):
 		var bucher := buchers[i]
 		if bucher.allume or not buchers[i - 1].allume or fiche["buchers"][i].get("a_la_torche", false):
@@ -208,17 +200,12 @@ func _repondre() -> void:
 
 
 func _allumer(bucher: Node3D, comment: String) -> void:
-	if allumes() == 0:
-		memoire["debut"] = depuis_toujours()
-		memoire.erase("duree_s")
 	bucher.allumer()
-	bucher.reste = fiche["brule_s"]
 	bucher.depuis = 0.0
 	noter("feu %d allumé, %s, %d sur %d" % [buchers.find(bucher) + 1, comment, allumes(), buchers.size()])
 	get_node("/root/Sons").jouer("bombe_feu_impact", bucher.global_position)
 	if allumes() == buchers.size() and etape != "complete":
-		memoire["duree_s"] = snappedf(depuis_toujours() - float(memoire["debut"]), 0.1)
-		noter("chaîne complète en %d s" % roundi(memoire["duree_s"]))
+		noter("chaîne complète")
 		passer_a("complete")
 	_retenir()
 	_garder()
@@ -227,39 +214,30 @@ func _allumer(bucher: Node3D, comment: String) -> void:
 
 # --- Ce que la partie en garde ---------------------------------------------------------------------
 
-## Secondes de jeu de ce lieu, d'une partie à l'autre.
-func depuis_toujours() -> float:
-	return float(memoire.get("horloge", 0.0))
-
-
 func _retenir() -> void:
-	memoire["feux"] = buchers.map(func(b: Node3D) -> float: return snappedf(maxf(b.reste, 0.1), 0.1) if b.allume else 0.0)
+	memoire["feux"] = buchers.map(func(b: Node3D) -> float: return 1.0 if b.allume else 0.0)
 
 
-## Pour qui n'est pas sur cette carte : {"feux": combien brûlent, "duree_s": le temps de la
-## chaîne, -1 si un feu manque}. [param partie] : le contenu d'un fichier de partie, tel que
-## JSON le rend. Rien, ou une partie illisible ou perdue : aucun feu.
+## Pour qui n'est pas sur cette carte : {"feux": combien brûlent}. [param partie] : le contenu
+## d'un fichier de partie, tel que JSON le rend. Rien, ou une partie illisible ou perdue : zéro.
 static func resultat_dans(partie: Variant) -> Dictionary:
 	var la: Variant = partie
 	for cle: String in ["partie", "lieux", "feux", "memoire"]:
 		la = la.get(cle) if la is Dictionary else null
 	if not la is Dictionary or not la.get("feux") is Array:
-		return {"feux": 0, "duree_s": -1.0}
-	var restes: Array = la["feux"]
-	var brulent := restes.filter(func(s: Variant) -> bool: return s is float and s > 0.0).size()
-	var duree: Variant = la.get("duree_s")
-	return {"feux": brulent, "duree_s": duree if brulent > 0 and brulent == restes.size() and duree is float else -1.0}
+		return {"feux": 0}
+	return {"feux": (la["feux"] as Array).filter(func(pris: Variant) -> bool: return pris is float and pris > 0.0).size()}
 
 
 # --- La torche ----------------------------------------------------------------------------------
 
 func _ranger_la_torche() -> void:
-	reste = 0.0
+	vive = false
 	if torche.porteur != null:
 		torche.porteur.poser()
 	torche.visible = false
 	torche.prenable = false
-	_image.montrer(0.0)
+	_image.montrer(false)
 
 
 func _ce_qu_on_lit(feu: Node3D) -> String:
@@ -273,31 +251,31 @@ func _prendre_une_torche() -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	if joueur == null or torche.en_vol or Porteur.de(joueur).porte() != null:
 		return false
-	reste = 0.0
+	vive = false
 	torche.visible = true
 	torche.prenable = true
 	torche.se_poser(joueur.global_position)
 	if not Porteur.de(joueur).prendre(torche):
 		_ranger_la_torche()
 		return false
-	reste = fiche["torche_s"]
+	vive = true
 	_vie = get_node("/root/Joueur").personnage.obtenir_pv()
 	if etape == "veille":
-		passer_a("course")
+		passer_a("allumage")
 	return true
 
 
 # Le garde des neiges souffle dessus.
 func _souffler_la_torche(quel_heros: Node3D) -> void:
-	if torche.porteur != null and torche.porteur.get_parent() == quel_heros and reste > 0.0:
-		reste = 0.0
+	if torche.porteur != null and torche.porteur.get_parent() == quel_heros and vive:
+		vive = false
 		regle("torche soufflée")
 		noter("torche soufflée")
 
 
 # Lancée sur un garde, elle le brûle et le sonne.
 func _sur_pose(point: Vector3) -> void:
-	if reste <= 0.0:
+	if not vive:
 		return
 	for bucher in buchers:
 		for garde: Variant in bucher.gardes:
@@ -308,27 +286,23 @@ func _sur_pose(point: Vector3) -> void:
 				noter("garde brûlé par la torche")
 
 
-# Contre le bois, la torche le fait prendre ; le temps et les coups la mangent, un feu la ranime.
-func _courir(delta: float) -> void:
-	memoire["horloge"] = depuis_toujours() + delta
+# Contre le bois, la torche le fait prendre ; un coup reçu, et c'est à refaire. Morte, un feu la ranime.
+func _chauffer_le_bois(delta: float) -> void:
 	if not torche.visible:
 		return
 	var ou := torche.global_position
 	if torche.porteur != null:
 		ou = torche.porteur.get_parent().global_position
 	var coup := _part_du_coup()
-	if torche.porteur != null:
-		reste -= float(fiche["coup_coute_s"]) * coup
-	reste = maxf(reste - delta, 0.0)
 	if not torche.en_vol and (_pres(source, ou) or buchers.any(func(b: Node3D) -> bool: return b.allume and _pres(b, ou))):
-		reste = fiche["torche_s"]
-	_image.montrer(reste / float(fiche["torche_s"]))
+		vive = true
+	_image.montrer(vive)
 	for i in buchers.size():
 		var bucher := buchers[i]
 		if bucher.allume:
 			continue
 		bucher.prise = maxf(bucher.prise - coup, 0.0)
-		var contre: bool = reste > 0.0 and not torche.en_vol and _a_plat(ou, bucher.global_position) <= float(fiche["contre_m"]) \
+		var contre: bool = vive and not torche.en_vol and _a_plat(ou, bucher.global_position) <= float(fiche["contre_m"]) \
 			and absf(ou.y - bucher.global_position.y) < 4.0
 		if bucher.chauffer(delta, fiche["buchers"][i].get("prend_s", fiche["prend_s"]), contre, fiche["refroidit_part"]):
 			_allumer(bucher, "à la torche")

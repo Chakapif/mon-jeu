@@ -1,8 +1,8 @@
 extends Node3D
 ## =============================================================================
-## torche.gd — L'image de la torche : elle dit elle-même le temps qui lui reste
+## torche.gd — L'image de la torche : une flamme vive, ou plus rien
 ## =============================================================================
-## Pas de compteur à l'écran : la flamme rapetisse, sa lumière aussi, puis plus rien.
+## Rien à l'écran ne dit si elle brûle encore : c'est elle qu'on regarde.
 
 const Flamme := preload("res://scripts/lieux/flamme.gd")
 const Bucher := preload("res://scripts/lieux/feux/bucher.gd")
@@ -42,6 +42,8 @@ func _init() -> void:
 	tete.position.y = LONG * 0.66
 	add_child(tete)
 	flamme = Flamme.poser(self, Vector3.UP * LONG * 0.72, 0.55, 9.0)
+	flamme.scale = Vector3.ONE * 1.15
+	flamme.energie = 1.7
 	flamme.suivre_son_porteur()
 
 
@@ -58,13 +60,8 @@ func _process(delta: float) -> void:
 	flamme.quaternion = Quaternion(Vector3.UP, vers.normalized())
 
 
-## [param part] : 1, elle vient d'être allumée ; 0, elle est morte.
-func montrer(part: float) -> void:
-	if part <= 0.0:
-		if flamme.allumee:
-			flamme.eteindre(0.25)
-		return
-	if not flamme.allumee:
+func montrer(vive: bool) -> void:
+	if vive and not flamme.allumee:
 		flamme.allumer(0.2)
-	flamme.scale = Vector3.ONE * lerpf(0.4, 1.15, part)
-	flamme.energie = lerpf(0.35, 1.7, part)
+	elif flamme.allumee and not vive:
+		flamme.eteindre(0.25)

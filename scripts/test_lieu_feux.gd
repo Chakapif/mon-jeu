@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_lieu_feux.gd — Les feux d'alarme : la torche, les bûchers, les gardes, la course
+## test_lieu_feux.gd — Les feux d'alarme : la torche, les bûchers, les gardes, la chaîne
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lieu_feux.gd
 ##   … -- --seulement=pilote,maladroit --essais=0,3 --trace    (essais : du premier, combien)
@@ -15,13 +15,11 @@ const Pilote := preload("res://scripts/lieux/feux/pilote_feux.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_feux.json"
-const PARTIES := ["autres_cartes", "resultat", "place", "touche", "torche", "chaine", "duree", "gardes", "brule", "pilote", "moyen", "maladroit", "journal"]
+const PARTIES := ["autres_cartes", "resultat", "place", "touche", "torche", "chaine", "sans_chrono", "gardes", "brule", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const COUP := 400  # un vrai coup, avant son armure
 const ESSAIS_DU_MALADROIT := 8
-## Deux minutes visées pour le pilote.
-const DUREE_S := [75.0, 160.0]
 const GRAINES_DU_PILOTE := [11, 7, 3]
 
 var _joueur: CharacterBody3D
@@ -146,7 +144,6 @@ func _neuf() -> void:
 	_lieu._ranger_la_torche()
 	for bucher: Node3D in _lieu.buchers:
 		bucher.eteindre(0.0)
-		bucher.reste = 0.0
 		for garde: Variant in bucher.gardes:
 			if is_instance_valid(garde):
 				garde.free()
@@ -215,7 +212,7 @@ func _tester_touche() -> void:
 	await _images(10)
 	await _appuyer_sur_f()
 	_porteur = Porteur.de(_joueur)
-	_verifier(_porteur.porte() == _lieu.torche and _lieu.etape == "course", "F prend la toute première torche")
+	_verifier(_porteur.porte() == _lieu.torche and _lieu.etape == "allumage", "F prend la toute première torche")
 	for allure: String in ["debout", "en courant"]:
 		if allure == "en courant":
 			Input.action_press("avancer")
@@ -247,23 +244,16 @@ func _tester_torche() -> void:
 	_verifier(_porteur.porte() == _lieu.torche, "un clic sur le brasero met la torche dans sa main")
 	_aller(3, 20.0)
 	await _images(60)
-	_verifier(_lieu.reste < 29.5 and _lieu.reste > 28.0, "loin de tout feu, elle se consume : %.1f s" % _lieu.reste)
-	var avant: float = _lieu.reste
 	_combat.recevoir_degats(COUP, true, "test")
-	await _images(3)
-	_verifier(_lieu.reste < avant - 5.0, "un vrai coup reçu lui coûte cher : %.1f s" % _lieu.reste)
+	await _images(60 * 60)
+	_verifier(_lieu.vive and _lieu._image.flamme.allumee, "loin de tout feu, un coup reçu, une minute après, elle brûle toujours")
 	_perso.restaurer_tout()
-	await _images(3)
-	avant = _lieu.reste
-	_combat.recevoir_degats(10, true, "test")
-	await _images(3)
-	_verifier(_lieu.reste > avant - 2.0, "une égratignure, presque rien : %.1f s" % _lieu.reste)
-	_lieu.reste = 0.5
+	_lieu._souffler_la_torche(_joueur)
 	await _images(40)
-	_verifier(_lieu.reste <= 0.0 and not _lieu._image.flamme.allumee, "puis elle meurt")
+	_verifier(not _lieu.vive and not _lieu._image.flamme.allumee, "un souffle l'éteint")
 	_mettre(_lieu._au_sol(_lieu.source.global_position + Vector3(2.0, 0.0, 0.0)))
 	await _images(5)
-	_verifier(_lieu.reste > 29.0 and _lieu._image.flamme.allumee, "un feu la ranime")
+	_verifier(_lieu.vive and _lieu._image.flamme.allumee, "un feu la ranime")
 
 
 # --- Ce que lit le siège ------------------------------------------------------------------------------
@@ -276,10 +266,10 @@ func _tester_resultat() -> void:
 	var lire := func(memoire: Variant) -> Array:
 		return Feux.resultat_dans({"partie": {"lieux": {"feux": {"etape": "veille", "memoire": memoire}}}}).values()
 	for rien: Variant in [null, {}, {"partie": null}, {"partie": {}}, {"partie": {"lieux": {}}}, {"partie": {"lieux": {"feux": []}}}]:
-		_verifier(Feux.resultat_dans(rien).values() == [0, -1.0], "aucun feu dans %s" % JSON.stringify(rien))
-	_verifier(lire.call({"feux": "abîmé"}) == [0, -1.0], "ni dans une mémoire abîmée")
-	_verifier(lire.call({"feux": [600.0, 598.0, 3.5, 2.0, 1.0, 9.0, 600.0], "duree_s": 96.3}) == [7, 96.3], "sept feux, et le temps de la chaîne")
-	_verifier(lire.call({"feux": [0.0, 598.0, 3.5, 2.0, 1.0, 9.0, 600.0], "duree_s": 96.3}) == [6, -1.0], "un feu éteint ne compte plus, et la chaîne n'est plus complète")
+		_verifier(Feux.resultat_dans(rien).values() == [0], "aucun feu dans %s" % JSON.stringify(rien))
+	_verifier(lire.call({"feux": "abîmé"}) == [0], "ni dans une mémoire abîmée")
+	_verifier(lire.call({"feux": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}) == [7], "sept feux")
+	_verifier(lire.call({"feux": [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]}) == [3], "trois feux")
 
 
 # --- La chaîne ----------------------------------------------------------------------------------------
@@ -293,12 +283,12 @@ func _tester_chaine() -> void:
 	await _images(60 * 10)
 	_verifier(not _bucher(1).allume, "le deuxième est tenu : il ne répond pas tout seul")
 	_aller(1)
-	_lieu.reste = 30.0
+	_lieu.vive = true
 	await _images(60)
 	_combat.recevoir_degats(COUP, true, "test")
 	await _images(2)
 	_verifier(_bucher(1).prise < 0.1, "un vrai coup reçu, tout est à refaire")
-	_lieu.reste = 30.0
+	_lieu.vive = true
 	_verifier(await _attendre(func() -> bool: return _bucher(1).allume, 12.0), "la torche contre lui, il prend")
 	_verifier(not _bucher(2).allume, "le troisième ne répond pas aussitôt")
 	_verifier(await _attendre(func() -> bool: return _bucher(2).allume, 9.0), "il répond quelques secondes plus tard")
@@ -306,37 +296,31 @@ func _tester_chaine() -> void:
 	await _images(60 * 10)
 	_verifier(not _bucher(5).allume and _lieu.allumes() == 5, "au bois mouillé, la chaîne s'arrête : cinq feux")
 	var garde := _ce_que_lit_le_siege()
-	_verifier(garde["feux"] == 5 and garde["duree_s"] < 0.0, "la partie retient cinq feux, chaîne incomplète : %s" % garde)
+	_verifier(garde["feux"] == 5, "la partie retient cinq feux : %s" % garde)
 	_aller(5)
-	_lieu.reste = 30.0
+	_lieu.vive = true
 	await _images(60 * 9)
 	_verifier(not _bucher(5).allume and _bucher(5).prise > 0.5, "mouillé, il prend plus lentement")
 	_verifier(await _attendre(func() -> bool: return _bucher(5).allume, 8.0), "mais il prend")
 	_verifier(await _attendre(func() -> bool: return _lieu.etape == "complete", 9.0), "la porte de guerre répond : la chaîne est complète")
 	garde = _ce_que_lit_le_siege()
-	_verifier(garde["feux"] == 7 and garde["duree_s"] > 30.0 and garde["duree_s"] < 120.0, "la partie retient sept feux et la durée : %s" % garde)
+	_verifier(garde["feux"] == 7, "la partie retient sept feux : %s" % garde)
 	_verifier(_lieu.au_loin == null or _lieu.au_loin.visible, "au loin, %s" % ("pas de sommets sur cette carte" if _lieu.au_loin == null else "la chaîne continue"))
 
 
-func _tester_duree() -> void:
+func _tester_sans_chrono() -> void:
 	await _neuf()
 	_sans_gardes()
-	for bucher: Node3D in _lieu.buchers:
-		_lieu._allumer(bucher, "pour le test")
-	_verifier(_lieu.etape == "complete" and _bucher(0).reste > 590.0, "un feu tient dix minutes")
-	_bucher(3).reste = 10.0
-	await _images(30)
-	_verifier(_bucher(3)._flamme.scale.x < 0.9, "vers la fin, il faiblit")
-	_bucher(3).reste = 0.2
-	await _images(30)
-	_verifier(not _bucher(3).allume and _lieu.etape == "veille", "puis il s'éteint, et la chaîne n'est plus complète")
-	_verifier(await _attendre(func() -> bool: return _bucher(3).allume, 9.0), "son voisin brûle encore : il répond de nouveau")
-	# La partie relue : ce qui brûlait brûle encore, pour le temps qui lui restait.
-	_lieu._retenir()
+	_lieu._allumer(_bucher(0), "pour le test")
+	_lieu._allumer(_bucher(3), "pour le test")
+	await _images(60 * 60 * 2)
+	_verifier(_bucher(0).allume and _bucher(3).allume and _lieu.allumes() == 3, "deux minutes après, ils brûlent toujours, et un voisin a répondu : %d feux" % _lieu.allumes())
 	for bucher: Node3D in _lieu.buchers:
 		bucher.eteindre(0.0)
 	_lieu._reprendre_la_partie()
-	_verifier(_lieu.allumes() == 7 and _bucher(0).reste < 599.0, "la partie relue, ils brûlent encore : %.0f s" % _bucher(0).reste)
+	_verifier(_lieu.allumes() == 3, "la partie relue, ils brûlent encore")
+	_lieu.passer_a("veille")
+	_verifier(_lieu.allumes() == 0 and _ce_que_lit_le_siege()["feux"] == 0 and _bucher(1).gardes.size() == 2, "recommencer éteint tout, et les gardes reviennent")
 
 
 # --- Les gardes -----------------------------------------------------------------------------------------
@@ -348,7 +332,7 @@ func _tester_gardes() -> void:
 		var garde: CharacterBody3D = _bucher(1).gardes[rang]
 		_bucher(1).gardes[1 - rang].free()
 		_mettre(_lieu._au_sol(garde.global_position + Vector3(5.0, 0.0, 0.0)))
-		_lieu.reste = 30.0
+		_lieu.vive = true
 		var coup: Node = garde.get_node("CoupDeGarde")
 		_verifier(await _attendre(func() -> bool: return coup.tombe_dans() < INF, 8.0), "%s annonce : %s" % [garde.id_pnj, coup.regles["nom"]])
 		var pv := _perso.obtenir_pv()
@@ -361,7 +345,7 @@ func _tester_gardes() -> void:
 		_verifier(perdu > voulu * 0.5 and perdu < voulu * 1.4, "resté dessous, il perd %.0f %% (écrit : %.0f %%)" % [perdu * 100.0, voulu * 100.0])
 		if coup.regles.get("souffle", false):
 			await _images(2)
-			_verifier(_lieu.reste <= 0.0, "et sa torche est soufflée")
+			_verifier(not _lieu.vive, "et sa torche est soufflée")
 
 
 # La torche lancée sur un garde, d'où rien n'est en travers.
@@ -379,7 +363,7 @@ func _tester_brule() -> void:
 			libre = true
 			break
 	_verifier(libre, "d'un côté au moins, rien n'arrête la torche")
-	_lieu.reste = 30.0
+	_lieu.vive = true
 	_verifier(_porteur.lancer(cible.global_position), "la torche part de sa main")
 	await _attendre(func() -> bool: return _lieu.torche.libre(), 3.0)
 	_verifier(cible.personnage.obtenir_pv() < vie and _lieu.regles.has("garde brûlé"), "la torche lancée sur un garde le brûle")
@@ -391,7 +375,7 @@ func _se_relever() -> void:
 	_perso.restaurer_tout()
 
 
-# --- La courir en entier ----------------------------------------------------------------------------
+# --- La jouer en entier -----------------------------------------------------------------------------
 
 ## Renvoie [issue, secondes, part de vie qui reste, règles servies].
 func _jouer(maladresse: float, graine: int) -> Array:
@@ -406,20 +390,19 @@ func _jouer(maladresse: float, graine: int) -> Array:
 		await physics_frame
 		images += 1
 		if _trace and images % 60 == 0:
-			print("  %3d héros %s vie %d, flamme %.0f s, feux %s, règles %s" % [images / 60, _joueur.global_position.snapped(Vector3.ONE * 0.1),
-				_perso.obtenir_pv(), _lieu.reste, _lieu.buchers.map(func(b: Node3D) -> int: return int(b.allume)), _lieu.regles])
+			print("  %3d héros %s vie %d, flamme %s, feux %s, règles %s" % [images / 60, _joueur.global_position.snapped(Vector3.ONE * 0.1),
+				_perso.obtenir_pv(), _lieu.vive, _lieu.buchers.map(func(b: Node3D) -> int: return int(b.allume)), _lieu.regles])
 	pilote.lacher_tout()
 	var issue := "complète" if _lieu.etape == "complete" else "mort" if not _combat.est_vivant() else "temps écoulé"
-	return [issue, images / 60.0, float(_perso.obtenir_pv()) / _perso.obtenir_pv_max(), _lieu.regles.duplicate(), _lieu.memoire.get("duree_s", -1.0)]
+	return [issue, images / 60.0, float(_perso.obtenir_pv()) / _perso.obtenir_pv_max(), _lieu.regles.duplicate()]
 
 
 func _tester_pilote() -> void:
-	# Plusieurs tirages : une seule course gagnée peut être un coup de chance.
+	# Plusieurs tirages : une seule chaîne complète peut être un coup de chance.
 	for graine: int in GRAINES_DU_PILOTE:
 		var r := await _jouer(0.0, graine)
 		print("  pilote, tirage %d : " % graine, r)
 		_verifier(r[0] == "complète", "tirage %d : la chaîne est complète en %.0f s, il lui reste %.0f %% de sa vie" % [graine, r[1], r[2] * 100.0])
-		_verifier(r[1] > DUREE_S[0] and r[1] < DUREE_S[1], "tirage %d : deux minutes environ" % graine)
 		if r[0] != "complète":
 			await _se_relever()
 
@@ -457,7 +440,7 @@ func _ouvrir_le_journal() -> void:
 
 func _tester_journal() -> void:
 	var texte := FileAccess.get_file_as_string(_journal._chemin_fichier)
-	for quoi: String in ["feux : étape « course »", "torche", "feu 1 allumé, à la torche", "répond", "chaîne complète"]:
+	for quoi: String in ["feux : étape « allumage »", "torche", "feu 1 allumé, à la torche", "répond", "chaîne complète"]:
 		_verifier(quoi in texte, "le fichier de partie dit : %s" % quoi)
 	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FICHE))
 	var trouve := RegEx.create_from_string(fiche["trace"]).search(texte)

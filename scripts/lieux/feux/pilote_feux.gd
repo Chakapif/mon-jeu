@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Il joue avec les vraies touches et suit la carte des chemins. Il prend la torche au
 ## brasero, la porte aux seuls bûchers qui ne répondent pas tout seuls, sort des coups
-## annoncés, et passe par un feu allumé quand sa flamme n'irait pas jusqu'au suivant. Sa
+## annoncés. Sa
 ## flamme morte devant des gardes, il s'en débarrasse avant d'aller en rechercher une.
 ##   var pilote := Pilote.new(heros, feux)
 ##   pilote.maladresse = 0.5     part des coups annoncés qu'il voit trop tard
@@ -14,7 +14,6 @@ const Porteur := preload("res://scripts/lieux/porteur.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const MARGE_M := 0.7
 const EN_RETARD_S := 0.15
-const ALLURE := 8.5   # m/s, détours compris
 const ATTAQUES := ["coup_puissant", "lancer_poignards"]
 
 var maladresse := 0.0
@@ -48,38 +47,22 @@ func jouer() -> void:
 		return
 	if _esquiver():
 		return
-	if _lieu.reste <= 0.0 and _combattre():
+	if not _lieu.vive and _combattre():
 		return
 	if _porteur.porte() == null:
 		_reprendre_du_feu()
 		return
-	if _lieu.reste <= 0.0:
+	if not _lieu.vive:
 		_courir_a(_le_feu_le_plus_proche(), 3.6)
 		return
 	for rang: int in _lieu.buchers.size():
 		var bucher: Node3D = _lieu.buchers[rang]
 		if bucher.allume or not _lieu.fiche["buchers"][rang].get("a_la_torche", false):
 			continue
-		var relais := _relais_vers(bucher.global_position)
-		if _courir_a(relais if relais.is_finite() else bucher.global_position, 2.4) and not relais.is_finite():
+		if _courir_a(bucher.global_position, 2.4):
 			_tenir_bon(bucher)
 		return
 	tenir("avancer", false)
-
-
-# Un feu allumé sur le chemin, si la flamme ne tiendrait pas jusqu'au bout. INF : tout droit.
-func _relais_vers(but: Vector3) -> Vector3:
-	if _a_plat(but) / ALLURE + 3.0 < _lieu.reste:
-		return Vector3.INF
-	var mieux := Vector3.INF
-	for bucher: Node3D in _lieu.buchers:
-		var ici := bucher.global_position
-		if not bucher.allume or _a_plat(ici) < 4.0 or absf(ici.y - _heros.global_position.y) > 14.0 \
-				or _a_plat(ici) / ALLURE + 1.0 > _lieu.reste or ici.distance_to(but) > _heros.global_position.distance_to(but):
-			continue
-		if not mieux.is_finite() or ici.distance_to(but) < mieux.distance_to(but):
-			mieux = ici
-	return mieux
 
 
 # Le bois prend : il reste contre lui et rend les coups.
@@ -100,7 +83,7 @@ func _combattre() -> bool:
 
 
 func _reprendre_du_feu() -> void:
-	if _lieu.torche.visible and _lieu.torche.libre() and _lieu.reste > 4.0:
+	if _lieu.torche.visible and _lieu.torche.libre() and _lieu.vive:
 		if _courir_a(_lieu.torche.global_position, 2.0):
 			_lieu.torche.zone.clic_droit()
 		return
