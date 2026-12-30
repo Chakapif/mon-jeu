@@ -339,7 +339,7 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	if get_tree().get_first_node_in_group("retour_au_spawn").en_cours():
 		return "Attends d'être relevé"
 	var m: Dictionary = moments[nom]
-	feux_pour_essayer = {"feux": m["feux"], "duree_s": -1.0} if m.has("feux") else {}
+	feux_pour_essayer = {"feux": m["feux"]} if m.has("feux") else {}
 	_pour_essayer = true
 	recommencer()
 	heure = float(m["heure"])

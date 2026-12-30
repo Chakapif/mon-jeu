@@ -119,14 +119,14 @@
 	},
 	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine.",
 	"charge": {
-		"feux_en_tout": 7, "feux_au_moins": 1, "chaine_rapide_s": 180, "avance_si_rapide_s": 30,
+		"feux_en_tout": 7, "feux_au_moins": 1,
 		"complete": {"cavaliers": 48, "avant_l_aube_s": 23, "finit": true},
 		"partielle": {"cavaliers": 20, "avant_l_aube_s": 6, "finit": false},
 		"de_pres": 10, "vitesse_m_s": 14.0, "deroute_s": 9.0,
 		"cour_envahie_avant_s": 52, "cour_envahie_m": 38, "envahir_en_s": 45,
 		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-9.0, 18.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
 	},
-	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. Chaîne faite en moins de chaine_rapide_s : la charge complète vient avance_si_rapide_s plus tôt. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
+	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
 	"la_mort": {
 		"phrase": "Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube.\nEssai : ta partie ne risque rien.",
