@@ -62,7 +62,10 @@ func _premier_coup(c: Dictionary, arme: String, attaque: int) -> int:
 	await _armer(arme)
 	_donnees.attaque_fixee = attaque
 	var pres: bool = not _donnees.tire() and c["effet"] in ["frappe", "tourbillon_lames"]
-	var vise := _poser(Vector3(0.0, 0.0, 1.8 if pres else (5.0 if c["effet"] == "charge" else 9.0)))
+	var place := Vector3(0.0, 0.0, 1.8 if pres else (5.0 if c["effet"] == "charge" else 9.0))
+	if c["effet"] in RegleUltimes.EFFETS:  # une pluie tombe là où regarde la caméra
+		place = _des_talents.direction_de_coup() * (12.0 if c["effet"] == "pluie_meteores" else 9.0)
+	var vise := _poser(place)
 	await _images(5)
 	_joueur.get_node("Ciblage").choisir(vise)
 	_joueur.get_node("CombatJoueur/CoupAutomatique").engagee = false
