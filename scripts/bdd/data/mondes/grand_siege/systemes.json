@@ -32,6 +32,8 @@
 	"retour_sur": false,
 	"rochers_roulants": false,
 	"lieu_sorcier": false,
+	"lieu_feux": false,
+	"necromancien": false,
 	"bois": false,
 	"pierre": false,
 	"galerie": false,
