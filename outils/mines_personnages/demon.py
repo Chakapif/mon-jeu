@@ -20,8 +20,10 @@ NOM = "demon_des_profondeurs"
 PEINDRE = not os.environ.get("MINES_SANS_PEINDRE")  # les images déjà là restent
 HEROS_M = 2.27    # crâne du guerrier, mesuré dans le jeu
 CRANE_M = 4.0 * HEROS_M
-IMPACT_AVANT_S, IMPACT_S = 1.78, 1.3  # le coup, chez l'auteur et dans le jeu
+IMPACT_AVANT_S, IMPACT_S = 1.85, 1.3  # le coup, chez l'auteur et dans le jeu
 SURGIT_S, DESSOUS_M = 3.6, 8.6
+PENCHE = 14                           # degrés, deux fois, quand la lame s'abat
+MARCHE_S = 2.8                        # ses pas font 3,5 m/s, l'allure que le jeu attend d'un corps (ennemi.gd)
 ANCRE = (0.42, 7.35, -0.72)           # la racine de l'aile gauche, un peu sous la peau du dos
 ENVERGURE_M = 0.0202                  # un mètre pour cinquante unités de l'auteur des ailes
 EPEE, EPEE_VERS_LE_BAS = 3.5, 0.45    # sa taille ; à quel point la lame pique vers le sol
@@ -29,7 +31,7 @@ FOUET, HANCHE = 0.33, (1.6, 4.3, 0.05)
 # (instant, (ouvre, leve, arriere, bombe)) : ouverte à 1, repliée à 0 ; le reste en degrés.
 REPOS = (0.95, 2.0, 10.7, -3.0)
 BATTEMENTS = {
-	"Ecrase": [(0, REPOS), (0.3, (1.0, 24, 18, -12)), (0.44, (1.0, 28, 20, -14)), (0.53, (0.95, -22, -6, 24)), (0.7, (0.9, -12, 2, 14)), (1, REPOS)],
+	"Ecrase": [(0, REPOS), (0.3, (1.0, 24, 18, -12)), (0.43, (1.0, 28, 20, -14)), (0.51, (0.95, -22, -6, 24)), (0.7, (0.9, -12, 2, 14)), (1, REPOS)],
 	"Touche": [(0, REPOS), (0.16, (0.55, -16, 30, 24)), (0.45, (0.7, 6, 20, 4)), (1, REPOS)],
 	"Mort": [(0, REPOS), (0.1, (0.8, 22, 10, -8)), (0.32, (0.5, -10, 24, 18)), (0.7, (0.4, -14, 22, 16)), (0.78, (0.45, 8, 6, -4)), (0.88, (0.02, 2, -12, 0)), (1, (0.0, 2, -12, 0))],
 	"Rage": [(0, REPOS), (0.28, (0.35, -14, 34, 20)), (0.46, (1.0, 26, 4, -10)), (0.58, (1.0, 14, 4, 12)), (0.7, (1.0, 22, 4, -4)), (1, REPOS)],
@@ -195,6 +197,45 @@ def _recaler(c, geste, avant_s, impact_s):
 	c.gestes[geste] = np.concatenate([c.gestes[geste], suite])
 
 
+def _se_pencher(c):
+	"""L'auteur frappait du poing, à hauteur de colosse. Le buste s'abat pour atteindre un héros."""
+	t = np.arange(len(c.gestes["Ecrase"])) / corps.IPS
+	part = peinture.marche(1.12, 1.3, t) * (1 - peinture.marche(1.6, 2.15, t))
+	for os_ in ("Dos_1", "Dos_2"):
+		c.tourner_monde("Ecrase", os_, (1, 0, 0), PENCHE * part)
+
+
+def _abattre_la_lame(c):
+	"""De tout en haut jusqu'au sol, droit devant lui : la lame couvre le rond que le jeu dessine."""
+	k, m = c.n("Epee"), c.gestes["Ecrase"]
+	x = c.morceaux_du("Lame")[0]
+	p = (x["P"] - c.repos[k][:3, 3]) @ c.repos[k][:3, :3]
+	siennes = m[:, k, :3, :3] @ (p[np.linalg.norm(p, axis=1).argmax()] / np.linalg.norm(p, axis=1).max())
+	unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
+	haute, basse = unit(np.array([-0.05, 0.93, 0.35])), unit(np.array([-0.2, -0.62, 0.8]))
+	for i in range(len(m)):
+		t = i / corps.IPS
+		if t < 1.17:
+			voulue = _entre_deux(siennes[i], haute, peinture.marche(0.95, 1.17, t))
+		elif t < 1.62:
+			voulue = _entre_deux(haute, basse, np.clip((t - 1.17) / 0.13, 0, 1) ** 1.4)
+		else:
+			voulue = _entre_deux(basse, siennes[i], peinture.marche(1.62, 2.2, t))
+		m[i, k, :3, :3] = _amener(siennes[i], voulue) @ m[i, k, :3, :3]
+
+
+def _entre_deux(a, b, part):
+	angle = np.arccos(np.clip(a @ b, -1, 1))
+	return a if angle < 1e-4 else (np.sin((1 - part) * angle) * a + np.sin(part * angle) * b) / np.sin(angle)
+
+
+def _amener(a, b):
+	"""La plus petite rotation de la direction [a] à la direction [b]."""
+	axe = np.cross(a, b)
+	long_ = np.linalg.norm(axe)
+	return np.eye(3) if long_ < 1e-6 else glb.rot4(axe / long_, np.degrees(np.arctan2(long_, a @ b)))[:3, :3]
+
+
 def _chaleur(p):
 	"""Le feu monte de la poitrine, des avant-bras, du dos et des cornes ; les jambes sont plus froides."""
 	x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
@@ -221,10 +262,13 @@ def demon():
 	_recaler(c, "Ecrase", IMPACT_AVANT_S, IMPACT_S)
 	for g, images in (("Repos", 3), ("Marche", 3)):
 		c.boucler(g, images)
+	_se_pencher(c)
+	c.etirer("Marche", int(round(MARCHE_S * corps.IPS)) + 1)
 	_surgir(c)
 	serre = _poing_ferme(c, "D", "GrandSaut", 37)
 	images = _peindre(c, k)
 	images["epee"] = _epee(c, serre)
+	_abattre_la_lame(c)
 	_fouet(c)
 	aile = ailes.Aile(np.array(ANCRE), ENVERGURE_M, glb.rot4((0, 1, 0), 4)[:3, :3])
 	battements = _battements(c)
