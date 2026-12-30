@@ -95,7 +95,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 3.11, -5.39)
 shape = SubResource("FormePierreDroite")
 
 [node name="Assise" type="Marker3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.99, -4.84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.99, -5.04)
 
 [node name="RideauGauche" type="MeshInstance3D" parent="Trone"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 3.91, -5.86)

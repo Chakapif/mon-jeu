@@ -23,7 +23,7 @@ BLOCS = {
 	"marche_1": (6.6, 3.0, MARCHE, (0, -1.5, MARCHE * 0.5)),
 	"marche_2": (6.3, 2.65, MARCHE, (0, -1.325, MARCHE * 1.5)),
 	"marche_3": (5.9, 2.3, MARCHE, (0, -1.15, MARCHE * 2.5)),
-	"assise": (1.5, 1.0, ASSISE, (0, -1.05, 3 * MARCHE + ASSISE / 2)),
+	"assise": (1.5, 0.6, ASSISE, (0, -0.85, 3 * MARCHE + ASSISE / 2)),  # peu profonde : ses genoux passent devant
 	"accoudoir_g": (0.4, 1.1, 0.85, (-0.95, -1.1, 3 * MARCHE + 0.425)),
 	"accoudoir_d": (0.4, 1.1, 0.85, (0.95, -1.1, 3 * MARCHE + 0.425)),
 }
