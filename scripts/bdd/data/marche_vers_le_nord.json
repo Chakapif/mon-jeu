@@ -8,6 +8,8 @@
 		"Essais/Mannequins": [4.0, 0.0, 196.0]
 	},
 	"_places": "Chemin du nœud dans la carte : [x, hauteur, z]. Le tremplin est au bord du grand chemin, 10 s après le départ : de là, on plane jusque dans la cour du château. Les trois mannequins sont à 8, 11 et 14 m à l'ouest et 8 m au nord de leur nœud.",
+	"postes": {"Poste003": [2.0, 6.33, 74.0]},
+	"_postes": "Ennemis changés de place, comme dans deplacements_ennemis.json : celui-là se tenait à 12 m du tremplin, sur le grand chemin ; il guette maintenant du haut de la colline.",
 	"lieux": {"depart": [-20.0, 184.0]},
 	"_lieux": "Identifiant de lieux.json : [x, z].",
 	"zones_interdites": [
