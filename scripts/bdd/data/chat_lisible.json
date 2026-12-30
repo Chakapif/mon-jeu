@@ -196,7 +196,7 @@
 		"fantome": [{"suite": "", "nom": "Fantôme"}],
 		"ennemis_retirer": [{"suite": "", "nom": "Retirer ceux que j'ai appelés"}],
 		"heros": [{"suite": "niveau=10", "nom": "Niveau 10", "confirmer": "Plus haut que 10, tu redescends."}, {"suite": "niveau=30", "nom": "Niveau 30", "confirmer": "Plus haut que 30, tu redescends."}, {"suite": "niveau=60", "nom": "Niveau 60"}],
-		"facon": [{"suite": "soldat", "nom": "Soldat du futur"}, {"suite": "tisseombre", "nom": "Tisseombre"}, {"suite": "normal", "nom": "Mon héros normal"}],
+		"facon": [{"suite": "tisseombre", "nom": "Tisseombre"}, {"suite": "normal", "nom": "Mon héros normal"}],
 		"objet_donner": {"liste": "objets"},
 		"objets_plafonner": [{"suite": "10", "nom": "Niveau 10", "confirmer": "Tes objets plus forts baissent pour de bon."}, {"suite": "30", "nom": "Niveau 30", "confirmer": "Tes objets plus forts baissent pour de bon."}],
 		"fenetre": [{"suite": "ajouter degats", "nom": "Dégâts par seconde"}, {"suite": "ajouter cible", "nom": "Cible"}, {"suite": "ajouter sorts", "nom": "Recharge des sorts"}, {"suite": "ajouter ennemis", "nom": "Ennemis autour"}, {"suite": "ajouter chrono", "nom": "Durée du combat"}, {"suite": "ajouter position", "nom": "Position"}, {"suite": "ajouter heure", "nom": "Heure"}, {"suite": "enlever tout", "nom": "Tout enlever"}],
