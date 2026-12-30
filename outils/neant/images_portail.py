@@ -3,15 +3,17 @@
   bruit.png       filaments et volutes, pour tout ce qui ondule (rouge et vert : filaments,
                   bleu : volutes douces, transparence : nuages)
   gravure.png     la bande gravée des pierres (rouge : ce qui est creusé, vert : les signes,
-                  qui luisent). Les signes sont inventés : des traits au hasard sur huit points.
+                  qui luisent). Les motifs sont choisis à la main : outils/motifs_graves.py.
   lieu_*.jpg      ce qu'on devine derrière chaque passage
 
     python3 outils/neant/images_portail.py <ciels> assets/boss_final/neant
+    python3 outils/neant/images_portail.py - assets/boss_final/neant      la gravure seulement
 
 <ciels> : un dossier avec trois panoramas de https://polyhaven.com/hdris (CC0), l'image
 « tonemapped » de chacun : seal_point_rocks.jpg, quarry_cloudy.jpg et goegap.jpg. La lave et
 le Néant sont calculés. Il faut numpy, scipy et Pillow. Environ une minute.
 """
+import os
 import sys
 
 import numpy as np
@@ -19,6 +21,9 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 from bruits import bruit, cellules, octets, semis
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from motifs_graves import MOTIFS  # noqa: E402
 
 CIELS, SORTIE = sys.argv[1], sys.argv[2]
 Image.MAX_IMAGE_PIXELS = None
@@ -54,23 +59,21 @@ def dessiner_la_gravure(large=2048, haut=256, signes=34):
 
     def ligne(calque, points, epais):
         calque.line([(x * fin, y * fin) for x, y in points], fill=255, width=epais * fin, joint="curve")
+    pas = large / signes
     for y, epais in ((40, 4), (52, 7), (204, 7), (216, 4)):
         ligne(filets, [(0, y), (large, y)], epais)
-    pas = large / signes
+        if epais == 7:                                  # rien au-dessus ni au-dessous des losanges
+            for i in range(4, signes, 9):
+                filets.rectangle([((i + .5) * pas - 36) * fin, (y - 6) * fin, ((i + .5) * pas + 36) * fin, (y + 6) * fin], fill=0)
     for i in range(signes):
         x = (i + .5) * pas
-        gauche, droite, haute, milieu, basse = x - pas * .24, x + pas * .24, 84, 128, 172
         if i % 9 == 4:                                  # un losange, de loin en loin
             for demi_l, demi_h, epais in ((27, 52, 7), (12, 24, 5)):
                 ligne(traits, [(x, 128 - demi_h), (x + demi_l, 128), (x, 128 + demi_h), (x - demi_l, 128), (x, 128 - demi_h)], epais)
             continue
-        fut = [x, gauche, droite][hasard.integers(0, 3)]
-        ligne(traits, [(fut, haute), (fut, basse)], 7)
-        points = [(gauche, haute), (droite, haute), (gauche, milieu), (droite, milieu),
-                  (gauche, basse), (droite, basse), (x, haute), (x, basse)]
-        for _ in range(hasard.integers(2, 4)):
-            a, b = hasard.choice(8, 2, replace=False)
-            ligne(traits, [points[a], points[b]], 6)
+        rang = i - (i + 4) // 9                        # sans compter les losanges
+        for trait in MOTIFS[(rang * 2 + rang // len(MOTIFS)) % len(MOTIFS)]:
+            ligne(traits, [(x + u * pas * .24, 128 - v * 44) for u, v in trait], 6)
     usure = gaussian_filter(hasard.normal(0, 1, (haut, large)), 14, mode="wrap")
     usure = np.clip(.9 + 1.6 * usure / np.abs(usure).max(), .10, 1)
     f, t = (np.clip(gaussian_filter(np.asarray(c.resize((large, haut), Image.LANCZOS)) / 255., 1.1, mode="wrap") * usure, 0, 1)
@@ -206,8 +209,10 @@ def garder(nom, image, large=110):
     Image.fromarray(octets(np.clip(image, 0, 1) ** (1 / 2.2))).save(f"{SORTIE}/lieu_{nom}.jpg", quality=90)
 
 
-dessiner_le_bruit()
 dessiner_la_gravure()
+if CIELS == "-":
+    sys.exit()
+dessiner_le_bruit()
 carriere = photo("quarry_cloudy")
 garder("air", air(carriere))
 garder("feu", feu(carriere))
