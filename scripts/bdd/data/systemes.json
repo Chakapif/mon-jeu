@@ -160,6 +160,7 @@
 	"gobelin_voleur": false,
 	"lieu_feux": false,
 	"lieu_tumulus": false,
+	"lieu_village_abandonne": false,
 	"camera_dos_au_mur": false,
 	"choix_allumes": false,
 	"commandes_groupees": false,

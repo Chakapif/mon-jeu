@@ -10,6 +10,7 @@
 			"lignes": [
 				{"id": "histoire_01", "texte": "Commence l'histoire : Trois tas d'os (partie copiée)", "commande": "/histoire 1", "trace": "\\[histoire\\] quête 1 finie"},
 				{"id": "histoire_02", "texte": "Quête 2 : La porte, la forteresse", "commande": "/histoire 2", "trace": "\\[histoire\\] quête 2 finie"},
+				{"id": "histoire_03", "texte": "Quête 3 : Le village vide, au sud", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie"},
 				{"id": "histoire_04", "texte": "Quête 4 : Le phare, la côte", "commande": "/histoire 4", "trace": "\\[histoire\\] quête 4 finie"},
 				{"id": "histoire_07", "texte": "Quête 7 : Le cercle des orages, le nuage immobile", "commande": "/histoire 7", "trace": "\\[histoire\\] quête 7 finie"},
 				{"id": "histoire_08", "texte": "Quête 8 : Le chien de la porte, les ruines sous la neige", "commande": "/histoire 8", "trace": "\\[histoire\\] quête 8 finie"},
@@ -27,6 +28,7 @@
 				{"id": "baton", "texte": "Équipe le bâton : sa pierre bleue luit pendant un sort", "commande": "/objet_donner baton", "trace": "\\[heros\\] pierre du bâton : allumée"},
 				{"id": "tisseombre", "fiche": "tisseombre", "texte": "Tisseombre : 4 ouvre la forme du Vide", "trace": "\\[tisseombre\\] forme du Vide : entrée"},
 				{"id": "siege", "fiche": "grand_siege", "texte": "Tiens le mur une nuit, sur la carte du siège", "trace": "\\[carte\\] /lieu siege"},
+				{"id": "village", "fiche": "lieu_village_abandonne", "texte": "Approche-toi du feu, dans le village abandonné", "commande": "/lieu village"},
 				{"id": "tumulus", "fiche": "lieu_tumulus", "texte": "Le tumulus : abats le roi sans couronne"},
 				{"id": "arene", "fiche": "galerie", "texte": "L'arène d'Aldric : fais venir des créatures"}
 			]
