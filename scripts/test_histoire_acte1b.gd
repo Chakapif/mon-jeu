@@ -246,8 +246,12 @@ func _monter_la_rampe(phare: Node3D, ecart: float, tourne_m: float) -> bool:
 	var rampe: Dictionary = phare.reglages["rampe"]
 	var R := float(rampe["rayon_m"]) + ecart
 	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
-	_poser_au_sol(phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R)))
+	# Au pied, sur le vrai sol : la rampe fait deux tours, son bout est juste au-dessus. Le
+	# rayon part donc de 2 m, sous le premier tour.
+	var pied: Variant = PlaceDeCombat.terrain(current_scene, phare.to_global(Vector3(cos(a) * R, 2.0, sin(a) * R)))
+	_poser(phare.to_global(Vector3(cos(a) * R, (float(pied) - phare.global_position.y if pied != null else 0.0) + 0.3, sin(a) * R)))
 	await _images(10)
+	var depart_y := phare.to_local(_joueur.global_position).y
 	var plus_haut := 0.0
 	var en_haut := false
 	var arrive := false
@@ -278,9 +282,9 @@ func _monter_la_rampe(phare: Node3D, ecart: float, tourne_m: float) -> bool:
 	Input.action_release("avancer")
 	await _images(5)
 	var ici := phare.to_local(_joueur.global_position)
-	print("    rampe (à %+.2f m du milieu, tourné à %.1f m sous la dalle) : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut%s" % [
-		ecart, tourne_m, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y, ", BUTE" if immobile > 60 else ""])
-	return arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
+	print("    rampe (à %+.2f m du milieu, tourné à %.1f m sous la dalle) : parti de %.1f m, %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut%s" % [
+		ecart, tourne_m, depart_y, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y, ", BUTE" if immobile > 60 else ""])
+	return depart_y < 1.0 and arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
 
 
 # --- Quête 5 ----------------------------------------------------------------------------------
