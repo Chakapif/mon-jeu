@@ -19,7 +19,6 @@ La vraie dixième manche aussi : les derniers gobelins s'enfuient, il vient, la 
 - [ ] `test_vagues_chateau` : rien n'a changé pour Jeanzantest. `test_infernal` est déjà vert ici.
 - [ ] La chute du tombeau pendant le combat finit bien la partie.
 - [ ] Fluidité, surtout en deuxième phase, avec la fenêtre en grand. Relevé pendant les photos seulement, en 1280 par 720 : 88 images par seconde au plus bas.
-- [ ] La onzième manche, lancée par le nain après sa mort.
 
 ## Plus tard
 
