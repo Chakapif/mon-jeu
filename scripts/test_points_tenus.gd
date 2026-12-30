@@ -3,7 +3,7 @@ extends "res://scripts/test_elephant.gd"
 ## test_points_tenus.gd — Un camp : l'alerte, le chef, le coffre, la reprise
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_points_tenus.gd
-## Carte d'essai, système « camps » forcé. Code 1 si échec.
+## Carte d'essai, système « camps » (allumé là, éteint ailleurs). Code 1 si échec.
 
 const PointsTenus := preload("res://scripts/points_tenus.gd")
 const CoffreDeCamp := preload("res://scripts/coffre_de_camp.gd")
@@ -26,6 +26,7 @@ func _tout_tester() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
 	print("-- Éteint : rien ne change --")
+	Catalogue.forcer_systeme("camps", false)  # allumé sur la carte d'essai : on l'éteint pour le témoin
 	for carte in ["jeu", "essai"]:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 		await _ouvrir(carte)
