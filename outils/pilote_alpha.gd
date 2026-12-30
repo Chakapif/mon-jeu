@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## pilote_alpha.gd — Un joueur automatique joue l'histoire de la carte d'essai
 ## =============================================================================
-##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [table=res://alpha_table.md]
+##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
 ##
 ## Une partie neuve, dans son propre fichier (user://pilote_alpha.json) : la vraie partie
 ## n'est jamais touchée. Les étapes de l'histoire, dans l'ordre : outils/pilote_alpha.json.
@@ -24,7 +24,9 @@ extends SceneTree
 ##   - la mort : un coup de 100 000 reçu par le vrai combat du héros.
 ## Aucune étape de quête n'est avancée à la main.
 ##
-## Écrit une table (markdown) dans [table], et la montre à la fin.
+## Écrit une table (markdown) dans [table], et la montre à la fin. Chaque geste du pilote et
+## chaque ligne que le jeu note (Debug.ligne_notee, et le module log avec --debug) vont dans
+## [journal], avec l'heure de jeu, l'endroit et les valeurs.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -36,6 +38,8 @@ const LOIN_M := 40.0
 
 var _acc := 4
 var _chemin_table := "res://alpha_table.md"
+var _chemin_journal := "res://alpha_journal.txt"
+var _journal: FileAccess
 var _auto: Node
 var _joueur_commun: Node
 var _scene: Node
@@ -49,6 +53,7 @@ var _remarques: PackedStringArray = []
 var _temps := 0.0                 # secondes de jeu depuis le début
 var _mort_faite := false
 var _triches := {}                # ce qui a été triché, et combien de fois
+var _morts: Array = []            # pilote_alpha.json, « morts »
 
 
 ## Les erreurs et avertissements du moteur et des scripts, comptés par étape.
@@ -87,7 +92,13 @@ func _lancer() -> void:
 			_acc = maxi(1, int(mot.substr(4)))
 		elif mot.begins_with("table="):
 			_chemin_table = mot.substr(6)
+		elif mot.begins_with("journal="):
+			_chemin_journal = mot.substr(8)
+	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
+	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
+		if not texte.begins_with("[pilote]"):
+			_ecrire("jeu", texte))
 	print("=== Pilote de l'alpha : partie neuve, carte d'essai, accéléré %d fois ===" % _acc)
 	Engine.physics_ticks_per_second = 60 * _acc
 	Engine.max_physics_steps_per_frame = 8 * _acc
@@ -103,10 +114,13 @@ func _lancer() -> void:
 	_auto.chemin = PARTIE
 	await _ouvrir_la_carte()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
+	_morts = plan.get("morts", [])
 	_oreille.prendre()  # le chargement de la carte n'est pas une étape
 	for etape: Dictionary in plan["etapes"]:
+		_noter("étape %d, %s : début" % [int(etape["numero"]), etape["titre"]])
 		await _jouer_etape(etape)
 	_ecrire_la_table()
+	_noter("fin du tour : table écrite dans %s" % _chemin_table)
 	print("=== fini ===")
 	quit(0)
 
@@ -129,6 +143,7 @@ func _jouer_etape(etape: Dictionary) -> void:
 			else:
 				ligne["bloque"] = "absente du catalogue"
 		else:
+			_verifier_le_donneur(id, int(etape["numero"]), ligne)
 			ligne["commencee"] = _heure(_temps)
 			await _jouer_quete(id, ligne)
 			if ligne["finie"] != "" and not _mort_faite:
@@ -146,7 +161,10 @@ func _jouer_etape(etape: Dictionary) -> void:
 	for texte: String in erreurs:
 		_remarques.append("%s : %s (× %d)" % [etape["titre"], texte, erreurs[texte]])
 	_lignes.append(ligne)
-	print("  %s %s : %s" % [ligne["numero"], ligne["titre"], _etat(ligne)])
+	_noter("étape %s, %s : %s ; %s ; niveau %d ; %s ; erreurs %s ; %s" % [ligne["numero"], ligne["titre"], _etat(ligne),
+		ligne["bloque"], ligne["niveau"], ligne["equipement"], ligne["erreurs"], " ; ".join(PackedStringArray(ligne["notes"]))])
+	for texte: String in erreurs:
+		_noter("erreur : %s (× %d)" % [texte, erreurs[texte]])
 	_ecrire_la_table()  # à chaque étape : un arrêt net laisse ce qui est fait
 
 
@@ -175,6 +193,14 @@ func _trouver(etape: Dictionary) -> String:
 	return ""
 
 
+## Une quête ne vient pas de quelqu'un que l'histoire a déjà tué.
+func _verifier_le_donneur(id: String, numero: int, ligne: Dictionary) -> void:
+	var donneur: String = Catalogue.obtenir_quete(id).get("donneur", "")
+	for mort: Dictionary in _morts:
+		if numero > int(mort["apres"]) and donneur in mort["pnj"]:
+			ligne["bloque"] = "donnée par %s, mort(e) après la quête %d" % [donneur, int(mort["apres"])]
+
+
 func _simple(texte: String) -> String:
 	return texte.to_lower().replace("’", "'").strip_edges()
 
@@ -193,6 +219,7 @@ func _jouer_quete(id: String, ligne: Dictionary) -> void:
 		await _parler(pnj, ligne)
 		if _dialogue.est_ouvert() and _dialogue.bouton_accepter.visible:
 			await _cliquer(_dialogue.bouton_accepter)
+			_noter("clic « %s » : %s est %s" % [_dialogue.bouton_accepter.text, id, quetes.situation(id)])
 		if quetes.situation(id) == "a_donner":
 			await _sauter(id, ligne, "acceptation impossible (dialogue : « %s »)" % _dialogue.texte.text.left(60))
 			return
@@ -208,7 +235,10 @@ func _jouer_quete(id: String, ligne: Dictionary) -> void:
 				if cible == null:
 					await _sauter(id, ligne, "aucun ennemi « %s » à tuer" % objectif["cible"])
 					return
-				await _tuer(cible)
+				var nom := String(cible.name)
+				var tue := await _tuer(cible)
+				_noter("%s %s : %s %d / %d, niveau %d" % [nom, "tué" if tue else "PAS tué", id, quetes.progres(id),
+					objectif["quantite"], _personnage().obtenir_niveau()])
 			_:
 				await _sauter(id, ligne, "objectif « %s » inconnu du pilote" % objectif["type"])
 				return
@@ -234,6 +264,7 @@ func _rendre(id: String, ligne: Dictionary) -> void:
 		await _sauter(id, ligne, "pas de bouton « Rendre »")
 		return
 	await _cliquer(_dialogue.bouton_rendre)
+	_noter("clic « Rendre » : %s, choix %s" % [id, "ouvert" if _dialogue.choix.visible else "aucun"])
 	if _dialogue.choix.visible:
 		var pieces: Array = _dialogue.choix.find_children("*", "BaseButton", true, false).filter(
 			func(b: BaseButton) -> bool: return b.is_visible_in_tree() and not b.disabled)
@@ -244,22 +275,26 @@ func _rendre(id: String, ligne: Dictionary) -> void:
 		var choisi: String = _dialogue.choix.choisi()
 		await _cliquer(_dialogue.bouton_prendre)
 		ligne["notes"].append("pièce choisie : %s (sur %d)" % [choisi, pieces.size()])
+		_noter("clic « Prendre » : %s, sur %s" % [choisi, ", ".join(PackedStringArray(_joueur_commun.quetes.objets_au_choix(id)))])
 	if quetes.nombre_rendues(id) == rendues:
 		await _sauter(id, ligne, "rendue sans effet (dialogue : « %s »)" % _dialogue.texte.text.left(60))
 		return
+	_noter("rendue : %s (× %d), niveau %d" % [id, quetes.nombre_rendues(id), _personnage().obtenir_niveau()])
 	await _fermer_le_dialogue()
 
 
 ## Une quête bloquée : notée, puis passée comme le ferait un testeur.
 func _sauter(id: String, ligne: Dictionary, raison: String) -> void:
 	ligne["bloque"] = raison
-	print("    bloquée : %s — %s" % [id, raison])
+	_noter("bloquée : %s — %s" % [id, raison])
 	await _fermer_le_dialogue()
 	if Commandes.existe("quete"):
 		var dit := Commandes.executer("/quete passer %s" % id)
+		_noter("commande d'essai : /quete passer %s -> %s" % [id, dit])
 		ligne["notes"].append("sautée par /quete : %s" % dit.left(60))
 	else:
 		_joueur_commun.quetes.passer(id)
+		_noter("quetes.passer(%s) : %s" % [id, _joueur_commun.quetes.situation(id)])
 		_tricher("quête passée par quetes.passer (pas de commande /quete)")
 		ligne["notes"].append("sautée par quetes.passer")
 	if _joueur_commun.quetes.situation(id) != "terminee" and _joueur_commun.quetes.nombre_rendues(id) == 0:
@@ -286,6 +321,7 @@ func _vague_seule(ligne: Dictionary) -> void:
 		return
 	ligne["commencee"] = _heure(_temps)
 	ligne["notes"].append("vague venue à %s" % _heure(_temps))
+	_noter("vague venue : %d ennemis" % venus.size())
 	await _attendre(10.0)  # qu'ils arrivent tous
 	var tues := 0
 	while _temps - debut < LIMITE_VAGUE_S + LIMITE_QUETE_S:
@@ -309,6 +345,7 @@ func _vague_seule(ligne: Dictionary) -> void:
 # --- Sauvegarde, mort -------------------------------------------------------------
 
 func _ouvrir_la_carte() -> void:
+	_noter("ouvre la carte d'essai (%s)" % PARTIE)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
 
@@ -337,6 +374,7 @@ func _quitter_et_revenir(ligne: Dictionary) -> void:
 	_auto.demander_sauvegarde()
 	await _attendre(0.5)
 	var avant := _photo()
+	_noter("sauvée ; quitte pour l'accueil")
 	change_scene_to_file(Cartes.ACCUEIL)
 	for i in 30:
 		await process_frame
@@ -346,6 +384,7 @@ func _quitter_et_revenir(ligne: Dictionary) -> void:
 	for cle: String in avant:
 		if avant[cle] != apres[cle]:
 			ecarts.append(cle)
+	_noter("rechargée : %s" % ("identique" if ecarts.is_empty() else "différente : " + ", ".join(ecarts)))
 	if ecarts.is_empty():
 		ligne["notes"].append("sauvée, quittée, rechargée : identique")
 	else:
@@ -362,6 +401,7 @@ func _mourir(ligne: Dictionary) -> void:
 	var rendues: int = _joueur_commun.quetes.total_rendues()
 	var compte_avant: Dictionary = _auto.compte.duplicate(true)
 	_tricher("la mort : 100 000 dégâts reçus d'un coup")
+	_noter("mort voulue : niveau %d, %d quête(s) rendue(s), compte %s" % [niveau, rendues, str(compte_avant.keys())])
 	_joueur.get_node("CombatJoueur").recevoir_degats(100000, true)
 	var ancienne := _scene
 	for i in 20000:
@@ -381,6 +421,7 @@ func _mourir(ligne: Dictionary) -> void:
 	ligne["notes"].append("mort au niveau %d, %d quête(s) rendue(s) → niveau %d, %d rendue(s) ; reste : %s ; fantômes %d" % [
 		niveau, rendues, _personnage().obtenir_niveau(), _joueur_commun.quetes.total_rendues(),
 		", ".join(garde) if not garde.is_empty() else "rien", fantomes])
+	_noter(ligne["notes"][-1])
 	if compte_avant.get("coffre") != null and compte_avant.get("coffre") != _auto.compte.get("coffre"):
 		ligne["bloque"] = "coffre personnel changé par la mort"
 
@@ -486,6 +527,7 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			return
 		await _aller_vers(pnj, 1.8)
 	_tricher("dialogue ouvert sans clic (le clic droit n'a pas pris)")
+	_noter("clic droit sans effet sur %s, à %.1f m : dialogue ouvert directement" % [pnj.name, _distance(pnj)])
 	ligne["notes"].append("dialogue ouvert sans clic")
 	_dialogue._ouvrir(pnj)
 	await process_frame
@@ -534,6 +576,25 @@ func _tuer(cible: Node3D) -> bool:
 			await _appuyer(KEY_1)
 			await _attendre(0.6)
 	return not is_instance_valid(cible) or not cible.est_vivant()
+
+
+## Une ligne au journal du pilote : heure de jeu, place du héros, ce qui arrive.
+func _noter(texte: String) -> void:
+	_ecrire("pilote", texte)
+	root.get_node("Debug").noter("pilote", texte)
+
+
+func _ecrire(qui: String, texte: String) -> void:
+	var ou := ""
+	if is_instance_valid(_joueur) and _joueur.is_inside_tree():
+		var p := _joueur.global_position
+		ou = " (%.0f, %.0f, %.0f)" % [p.x, p.y, p.z]
+	var ligne := "[%s%s] %s : %s" % [_heure(_temps), ou, qui, texte]
+	if qui == "pilote":
+		print(ligne)
+	if _journal != null:
+		_journal.store_line(ligne)
+		_journal.flush()
 
 
 func _tricher(quoi: String) -> void:
