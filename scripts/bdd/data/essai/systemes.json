@@ -97,6 +97,7 @@
 	"ombres_au_loin": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
+	"muraille": true,
 	"nature_lande": true,
 	"sol_lande": true,
 	"dome_magique": true,
