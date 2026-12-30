@@ -5,9 +5,11 @@
 		"Player": [-20.0, 1.0, 184.0],
 		"Pnjs/Maelle": [-16.0, -0.1, 178.0],
 		"Essais/Tremplin": [16.0, -0.05, 107.0],
-		"Essais/Mannequins": [4.0, 0.0, 196.0]
+		"Essais/Mannequins": [4.0, 0.0, 196.0],
+		"Essais/Rochers/RocherAbri09": [-85.6, -0.13, -34.7],
+		"Essais/Rochers/RocherRepere16": [39.9, 5.63, 70.0]
 	},
-	"_places": "Chemin du nœud dans la carte : [x, hauteur, z]. Le tremplin est au bord du grand chemin, 10 s après le départ : de là, on plane jusque dans la cour du château. Les trois mannequins sont à 8, 11 et 14 m à l'ouest et 8 m au nord de leur nœud.",
+	"_places": "Chemin du nœud dans la carte : [x, hauteur, z]. Le tremplin est au bord du grand chemin, 10 s après le départ : de là, on plane jusque dans la cour du château. Les trois mannequins sont à 8, 11 et 14 m à l'ouest et 8 m au nord de leur nœud. Les deux rochers étaient sur une route.",
 	"postes": {"Poste003": [2.0, 6.33, 74.0]},
 	"_postes": "Ennemis changés de place, comme dans deplacements_ennemis.json : celui-là se tenait à 12 m du tremplin, sur le grand chemin ; il guette maintenant du haut de la colline.",
 	"lieux": {"depart": [-20.0, 184.0]},

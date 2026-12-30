@@ -5,7 +5,7 @@
 	"ou": "Au sud de la carte, à 23 m de la tour du dôme.",
 	"lieu": [-20.0, 0.0, 184.0],
 	"comment": "Appuyer sur « Y aller », puis marcher vers le nord. Dix secondes plus loin, le tremplin lance jusque dans la cour du château. L'interrupteur remet la carte d'avant, après un rechargement.",
-	"trace": "\\[carte\\] marche vers le Nord",
+	"trace": "\\[reglage\\] Système « marche_vers_le_nord »",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 539,
