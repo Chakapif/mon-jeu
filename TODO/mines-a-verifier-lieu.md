@@ -14,7 +14,7 @@ Contrôle léger déjà fait : `test_mines_lieu` et `test_mines` passent. Une ma
 - [ ] La caméra contre les murs, sous les balcons et dans les tunnels.
 - [ ] Sauter des tribunes (3,5 m) et des balcons (3,2 m) dans la foule : bonne hauteur ? Les gobelins y montent par l'escalier : est-ce qu'ils y viennent bien ?
 - [ ] Tomber du pont : on revient au milieu du pont, sans rien perdre. Pousser un gobelin dedans : il meurt, son corps revient au bord.
-- [ ] La fluidité avec 72 gobelins et 51 torches. Vide, la carte tient 97 images par seconde, fenêtre de 1280 × 720.
+- [ ] La fluidité avec 72 gobelins et 51 torches, en plein écran. Mesuré une fois en 1280 × 720, avec un autre test à côté : 77 images par seconde, 71 gobelins vivants.
 - [ ] Le démon dans la salle : passe-t-il bien entre les statues et les tribunes ? L'allée promise (x de -14 à 14, z de -66 à -4) est libre.
 
 ## Pour plus tard
