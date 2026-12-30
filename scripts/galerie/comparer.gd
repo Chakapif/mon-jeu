@@ -208,8 +208,13 @@ static func retenir(reponse: Dictionary) -> void:
 		if dit != "non":
 			sienne["aucun"] = false
 	var fichier_memoire := FileAccess.open(memoire, FileAccess.WRITE)
-	if fichier_memoire != null:
-		fichier_memoire.store_string(JSON.stringify(toutes, "\t"))
+	if fichier_memoire == null:
+		push_warning("comparer.gd : réponse pas gardée, %s (%s)" % [memoire, error_string(FileAccess.get_open_error())])
+		return
+	fichier_memoire.store_string(JSON.stringify(toutes, "\t"))
+	var debug: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
+	if debug != null:
+		debug.noter("galerie", "avant / après, réponse gardée : %s, %s sur %s" % [reponse["sujet"], dit, numero if numero != null else "le sujet"])
 
 
 static func _lire_la_memoire() -> Dictionary:
