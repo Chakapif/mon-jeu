@@ -3,6 +3,7 @@ extends SceneTree
 ## test_histoire_quete1.gd — Quête 1 : le repère est là où sont les squelettes
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_quete1.gd
+## Sans aucune option, comme un joueur neuf.
 ## Sur la vraie carte d'essai, déplacements d'essai compris : après Maëlle, le repère de
 ## « os » a trois squelettes au moins à moins de 30 m ; on les couche, la quête se finit.
 ## Code 1 si échec.
@@ -29,6 +30,7 @@ func _verifier(ok: bool, texte: String) -> void:
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
+	root.get_node("Debug").ligne_notee.connect(_au_journal)
 	var carte: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	root.add_child(carte)
 	current_scene = carte
@@ -63,10 +65,16 @@ func _lancer() -> void:
 		if ennemi is Node3D and str(ennemi.get("id_pnj")) in cibles and ennemi.global_position.distance_to(repere) < RAYON_M:
 			ennemi.subir_degats(10000000)
 			couches += 1
+			print("        couché : %s, vie %d" % [ennemi.name, ennemi.personnage.obtenir_pv()])
 	_verifier(couches >= voulu, "sur place, %d squelettes à coucher" % couches)
 	await _secondes(3.0)
 	_verifier(_etape().begins_with("02_la_porte/"), "la quête 1 est finie, la quête 2 commence (%s)" % _etape())
 	_finir()
+
+
+func _au_journal(ligne: String) -> void:
+	if ligne.begins_with("[ennemi] mort") or ligne.begins_with("[histoire]"):
+		print("        journal : ", ligne)
 
 
 func _etape() -> String:
