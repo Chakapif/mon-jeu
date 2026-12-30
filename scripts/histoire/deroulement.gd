@@ -278,7 +278,7 @@ func secours(etape := etape_en_cours()) -> Array:
 ## quelqu'un d'autre que ce secours, ni cible qui existe, ni carte où l'on peut aller.
 func sans_emetteur(quoi: Dictionary) -> bool:
 	if quoi.has("carte"):
-		return not Cartes.CARTES.has(str(quoi["carte"]))
+		return not Cartes.CARTES.has(str(quoi["carte"])) or str(quoi["carte"]) in Recit.ecrites_ailleurs(dossier, "cartes")
 	if quoi.has("cible"):
 		for une: Variant in (quoi["cible"] if quoi["cible"] is Array else [quoi["cible"]]):
 			if not Catalogue.obtenir_pnj(str(une)).is_empty():
