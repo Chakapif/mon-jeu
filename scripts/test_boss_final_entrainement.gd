@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_entrainement.gd
 ## Pour chacun des neuf boutons de la liste « À tester » : la commande lance le combat,
 ## Sauron seul refait cette attaque et seulement elle, sans fantôme, sans bascule, sans
-## grand sort, sans que le sol tombe ni que la phase change, /immortel allumé ; à 1 point de
+## grand sort ni changement de phase, /immortel allumé ; le sol tombe comme en vrai, puis la
+## dalle est refaite ; l'implosion efface aussi le sol du vrai combat ; à 1 point de
 ## vie, l'essai repart avec la même attaque ; /phase 0 en sort. Code de sortie 1 si un test échoue.
 
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
@@ -69,25 +70,43 @@ func _une(attaque: String) -> void:
 	_verifier("en boucle" in dit, "la commande répond : %s" % dit)
 	_verifier(_final.en_cours() and _final.essai.en_essai, "le combat commence, en essai : rien n'est perdu")
 	_verifier(_personnage.immortel, "/immortel allumé")
-	var sorcier: Node = _final.sorcier
+	var efface: bool = _final.sorcier.sorte_de(attaque) == "zone"
+	var vues := {}       # les attaques annoncées, d'un Sorcier à l'autre si la dalle est refaite
+	var annonces := 0
+	var avant := ""
+	var plus_bas := 1.0  # le moins de sol vu
+	var refaite := false
 	var temps := 0.0
-	while temps < DUREE_S:
+	while temps < DUREE_S + (4.0 if efface else 0.0):
 		await physics_frame
 		temps += 1.0 / 60.0
 		_personnage.restaurer_tout()  # qu'aucune reprise ne vienne remettre ses comptes à zéro
-	_verifier(sorcier == _final.sorcier and sorcier.entrainement == attaque, "le même Sorcier, qui s'entraîne à « %s »" % attaque)
-	var faites: Dictionary = sorcier._faites
-	_verifier(faites.keys() == [attaque] and int(faites[attaque]) >= 2, "elle, et seulement elle, en boucle : %s" % [faites])
+		var lui: Node = _final.sorcier
+		var ici: String = lui._attaque if lui._sorte != "" else ""
+		if ici != "" and ici != avant:
+			vues[ici] = true
+			annonces += 1
+		avant = ici
+		var parts: Array = lui.terrain.parts()
+		plus_bas = minf(plus_bas, parts[0])
+		refaite = refaite or plus_bas < 0.999 and parts[0] >= 0.999
+	var sorcier: Node = _final.sorcier
+	_verifier(sorcier.entrainement == attaque, "le Sorcier s'entraîne toujours à « %s »" % attaque)
+	_verifier(vues.keys() == [attaque] and annonces >= 2, "elle, et seulement elle, en boucle : %d fois %s" % [annonces, vues.keys()])
 	_verifier(_final.fantomes.elements().is_empty() and _final.regles.poses.is_empty(), "ni esprit ni fantôme")
 	_verifier(sorcier.phase() == 0 and _final.etape == CombatFinal.Etape.DUEL, "pas de changement de phase")
 	_verifier(sorcier.terrain.fois == 0, "pas de bascule")
-	var parts: Array = sorcier.terrain.parts()
-	_verifier(parts[0] >= 0.999 and parts[1] >= 0.999, "le sol ne tombe pas : %s" % [parts])
+	if efface:
+		_verifier(plus_bas < 0.99 and refaite, "le sol tombe comme en vrai (%.0f %% au plus bas), puis la dalle est refaite entière" % (plus_bas * 100.0))
+		_verifier(_journal.any(func(ligne: String) -> bool: return "%s efface " % attaque in ligne and "morceau" in ligne)
+			and _journal.any(func(ligne: String) -> bool: return "la dalle est refaite entière" in ligne), "au journal : les morceaux effacés, par elle, et la dalle refaite")
+	else:
+		_verifier(plus_bas >= 0.999, "elle n'efface rien, le sol reste entier")
 	var annoncees := _journal.filter(func(ligne: String) -> bool: return "Sorcier, phase 1 : " in ligne and "%s, " % sorcier._magie_de[attaque] in ligne)
 	_verifier(_journal.any(func(ligne: String) -> bool: return "entraînement : %s en boucle" % attaque in ligne) and annoncees.size() >= 2,
 		"au journal : le bouton, et chaque attaque lancée (%d)" % annoncees.size())
-	var autres := _journal.filter(func(ligne: String) -> bool: return "grand sort" in ligne or "s'effondre" in ligne)
-	_verifier(autres.is_empty(), "aucun grand sort, rien d'effondré %s" % [autres])
+	var autres := _journal.filter(func(ligne: String) -> bool: return "grand sort" in ligne)
+	_verifier(autres.is_empty(), "aucun grand sort %s" % [autres])
 	# Assez de coups pour passer son plancher : il reprend sa vie, la phase ne change pas.
 	var p: Personnage = sorcier.personnage
 	p.definir_pv(sorcier.plancher)
@@ -118,5 +137,20 @@ func _repart_avec_elle() -> void:
 	Commandes.executer("/phase 1")
 	await physics_frame
 	_verifier(_final.sorcier.entrainement == "", "/phase 1 ensuite : le vrai combat")
+	# Dans le vrai combat, l'implosion efface le sol (« efface » et « chute » de sorcier.json).
+	_journal.clear()
+	for i in 90:
+		await physics_frame
+	var lui: Node = _final.sorcier
+	lui._interrompre_l_attaque()
+	lui._annoncer("implosion")
+	var plus_bas := 1.0
+	for i in roundi((lui.duree_de("implosion") + 1.0) * 60.0):
+		await physics_frame
+		if _final.sorcier == lui:
+			plus_bas = minf(plus_bas, lui.terrain.parts()[0])
+	print("        vrai combat, implosion : il reste au plus bas %.1f %% de la dalle" % (plus_bas * 100.0))
+	_verifier(plus_bas < 0.99 and _journal.any(func(ligne: String) -> bool: return "implosion efface " in ligne),
+		"dans le vrai combat, l'implosion détruit bien le sol (%.0f %% partis)" % ((1.0 - plus_bas) * 100.0))
 	Commandes.executer("/phase 0")
 	await physics_frame

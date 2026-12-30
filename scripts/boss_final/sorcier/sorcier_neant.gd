@@ -22,6 +22,8 @@ enum Moment { COMBAT, RETOMBE, A_TERRE }
 ## Il est à terre, puis il se relève ([param reussi] : l'examen des dégâts).
 signal a_terre
 signal releve(reussi: bool)
+## Une attaque vient d'effacer du sol : son nom, et la part de la dalle partie.
+signal sol_efface(attaque: String, part: float)
 
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
 const Arches := preload("res://scripts/boss_final/sorcier/arches.gd")
@@ -98,8 +100,8 @@ var _place_vue := []         # [la dalle, ses changements, son rayon, sa place] 
 var _sans_sol_s := 0.0
 var _reculs := {}            # joueur -> mètres ajoutés à sa caméra
 var _vue_m := 0.0            # la vue recule au moins comme s'il avait cette taille
-## Une seule attaque, refaite en boucle (/boucle, essai_mj.gd) : ni bascule, ni grand sort,
-## et le sol ne tombe pas. Vide : le vrai combat.
+## Une seule attaque, refaite en boucle (/boucle, essai_mj.gd) : ni bascule, ni grand sort.
+## Le sol tombe comme en vrai ; combat_final.gd refait la dalle ensuite. Vide : le vrai combat.
 var entrainement := ""
 
 
@@ -273,14 +275,13 @@ func _punir_la_chute(joueur: Node3D) -> void:
 
 ## Le sol prévu par une attaque de zone disparaît.
 func effondrer(plan: Terrain.Effondrement, cause := "sol_efface") -> void:
-	if entrainement != "":
-		noter("entraînement : le sol tient")
-		return
 	var part := terrain.effondrer(plan)
 	var reste := terrain.parts()
 	noter("%.0f %% de la dalle s'effondre, il reste %.0f %% en bas, %.0f %% en haut"
 		% [part * 100.0, reste[0] * 100.0, reste[1] * 100.0])
+	noter("%s efface %d morceau(x) de sol : %s" % [_attaque, plan.numeros.size(), Array(plan.numeros)])
 	sol_parti(cause)
+	sol_efface.emit(_attaque, part)
 
 
 ## Du sol vient de disparaître. Si un joueur était dessus : voir cause_de_chute().
