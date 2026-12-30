@@ -5,10 +5,18 @@ extends CanvasLayer
 ## Créée par coffre_personnel.gd. Un objet se glisse d'une case à l'autre, dans
 ## les deux sens (grille_sac.gd) ; un clic droit l'envoie de l'autre côté. Se
 ## ferme avec Échap, F, en s'éloignant ou en ouvrant un autre panneau.
+##
+## Avec le système « coffre_onglets » (onglets_coffre.gd) : quatre onglets de 25 cases,
+## sans défilement, à gauche. Un objet glissé sur un onglet y va ; un clic droit dans
+## le sac le range dans l'onglet ouvert, sinon ailleurs dans le coffre. Clic droit ou
+## crayon sur un nom : le changer (Entrée garde, Échap annule). Pendant qu'on écrit,
+## les touches du jeu ne répondent plus. « Ranger » trie l'onglet ouvert.
 
 signal ouverture_change(ouverte: bool)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const GrilleOnglet := preload("res://scripts/grille_onglet.gd")
+const OngletsCoffre := preload("res://scripts/onglets_coffre.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -23,6 +31,15 @@ const ECART := 4
 const COLONNES := 10
 const LIGNES_VISIBLES := 10
 const HAUT := 62.0
+## Avec les onglets : 5 x 5 cases, plus grandes, et la colonne des noms.
+const TAILLE_CASE_ONGLET := Vector2(48, 48)
+const COLONNES_ONGLET := 5
+const LARGEUR_NOM := 176.0
+## Un crayon dessiné ici : aucune image à importer.
+const CRAYON_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<path d="M11.2 1.6 14.4 4.8 5.4 13.8 1.6 14.4 2.2 10.6Z" fill="#e8d9b0" stroke="#3a2c14" stroke-width="1"/>
+<path d="M9.6 3.2 12.8 6.4" stroke="#3a2c14" stroke-width="1"/>
+<path d="M2.2 10.6 5.4 13.8 1.6 14.4Z" fill="#3a2c14"/></svg>"""
 
 var panneau: PanelContainer
 var message: Label
@@ -31,6 +48,17 @@ var titre_sac: Label
 var grille_coffre: GrilleSac
 var grille_sac: GrilleSac
 var bouton_fermer: Button
+## Avec les onglets seulement : celui qui est ouvert, ses boutons, et le champ du nom.
+var onglet := 0
+var boutons_onglets: Array[Button] = []
+var crayons: Array[Button] = []
+var nombres_onglets: Array[Label] = []
+var champ_nom: LineEdit
+var bouton_ranger: Button
+
+var _avec_onglets := false
+var _renomme := -1
+var _touches := {}  # actions du jeu retirées pendant qu'on écrit un nom
 
 var _donnees: FournisseurJoueur
 var _relecture_prevue := false
@@ -42,6 +70,7 @@ var _au_coffre := {}  # clé d'objet -> quantité au dernier regard (fichier de 
 
 func _ready() -> void:
 	layer = 3
+	_avec_onglets = OngletsCoffre.actif()
 	_donnees = FournisseurJoueur.new(get_node("/root/Joueur"))
 	_construire()
 	panneau.visible = false
@@ -58,6 +87,9 @@ func ouvrir() -> void:
 		return
 	_fermer_les_autres()
 	add_to_group(GROUPE)
+	if _avec_onglets and OngletsCoffre.remettre_en_onglets(_sauvegarde().compte, _coffre):
+		get_node("/root/Debug").noter("butin", "coffre personnel rangé en %d onglets" % OngletsCoffre.nombre())
+		_sauvegarde().demander_sauvegarde()
 	message.text = ""
 	_au_coffre = _coffre.vers_dictionnaire()
 	panneau.visible = true
@@ -69,6 +101,7 @@ func ouvrir() -> void:
 func fermer() -> void:
 	if not est_ouverte():
 		return
+	finir_nom(false)
 	# Un objet au bout de la souris reste où il était.
 	if get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()
@@ -102,6 +135,17 @@ func _input(evenement: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Ce que le champ du nom n'a pas pris (une touche morte, F5...) ne va pas au jeu :
+# certains raccourcis lisent la touche, pas une action.
+func _unhandled_key_input(_evenement: InputEvent) -> void:
+	if _renomme >= 0:
+		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	_rendre_les_touches()
+
+
 # Un déplacement change le sac et le coffre : une seule relecture.
 func _sur_changement() -> void:
 	message.text = ""
@@ -130,8 +174,14 @@ func _noter_les_echanges() -> void:
 
 func _rafraichir() -> void:
 	_relecture_prevue = false
-	grille_coffre.afficher(_donnees.montrer_cases(_coffre, "Clic droit : reprendre"),
-		_coffre.nombre_de_cases())
+	var cases_coffre := _donnees.montrer_cases(_coffre, "Clic droit : reprendre")
+	if _avec_onglets:
+		_rafraichir_les_onglets()
+		var taille := OngletsCoffre.cases_par_onglet(_coffre)
+		grille_coffre.set("decalage", onglet * taille)
+		grille_coffre.afficher(cases_coffre.slice(onglet * taille, (onglet + 1) * taille), taille)
+	else:
+		grille_coffre.afficher(cases_coffre, _coffre.nombre_de_cases())
 	grille_sac.afficher(_donnees.montrer_cases(_sac, "Clic droit : mettre dans le coffre"),
 		_sac.nombre_de_cases())
 	titre_coffre.text = "Coffre — %d / %d" % [_coffre.places_prises(), _coffre.nombre_de_cases()]
@@ -139,8 +189,136 @@ func _rafraichir() -> void:
 
 
 func _envoyer(rang: int, depuis: Inventaire, vers: Inventaire) -> void:
-	message.text = depuis.envoyer(rang, vers)  # il vide lui-même l'ancien message
+	if _avec_onglets and vers == _coffre:
+		var refus := OngletsCoffre.envoyer(depuis, rang, _coffre, onglet, true, noms()[onglet])
+		message.text = refus  # après : chaque déplacement vide le message
+	else:
+		message.text = depuis.envoyer(rang, vers)  # il vide lui-même l'ancien message
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _sauvegarde() -> Node:
+	return get_node("/root/Sauvegarde")
+
+
+# --- Les onglets ----------------------------------------------------------------
+
+## Les noms des onglets, tels qu'enregistrés.
+func noms() -> Array[String]:
+	return OngletsCoffre.noms(_sauvegarde().compte)
+
+
+## Ouvre [param numero] (0 pour le premier).
+func choisir_onglet(numero: int) -> void:
+	finir_nom(true)
+	onglet = clampi(numero, 0, OngletsCoffre.nombre() - 1)
+	_rafraichir()
+
+
+## Trie l'onglet ouvert : emplacement, couleur, nom ; les piles se complètent.
+func ranger_l_onglet() -> void:
+	finir_nom(true)
+	if OngletsCoffre.ranger(_coffre, onglet):
+		get_node("/root/Debug").noter("butin", "onglet %d du coffre personnel rangé" % (onglet + 1))
+		_sauvegarde().demander_sauvegarde()
+
+
+## Le champ du nom prend la place du nom de [param numero].
+func renommer(numero: int) -> void:
+	finir_nom(true)
+	_renomme = numero
+	var ligne := boutons_onglets[numero].get_parent()
+	champ_nom.reparent(ligne)
+	ligne.move_child(champ_nom, 0)
+	boutons_onglets[numero].visible = false
+	champ_nom.text = noms()[numero]
+	champ_nom.visible = true
+	_retirer_les_touches()
+	champ_nom.grab_focus()
+	champ_nom.edit()
+	champ_nom.select_all()
+
+
+func est_renomme() -> bool:
+	return _renomme >= 0
+
+
+## [param garder] : Entrée ; sinon Échap, le nom d'avant revient.
+func finir_nom(garder: bool) -> void:
+	if _renomme < 0:
+		return
+	var numero := _renomme
+	_renomme = -1  # d'abord : cacher le champ lui retire le focus
+	if garder:
+		var avant := noms()[numero]
+		var garde := OngletsCoffre.renommer(_sauvegarde().compte, numero, champ_nom.text)
+		if garde != avant:
+			get_node("/root/Debug").noter("butin", "onglet %d du coffre personnel : « %s »" % [numero + 1, garde])
+			_sauvegarde().demander_sauvegarde()
+	champ_nom.visible = false
+	boutons_onglets[numero].visible = true
+	_rendre_les_touches()
+	_rafraichir_les_onglets()
+
+
+# Comme le terminal (terminal_test.gd) : sans leurs touches, les actions du jeu, la
+# marche comprise, ne répondent plus. Celles de Godot (ui_*) restent au champ.
+func _retirer_les_touches() -> void:
+	if not _touches.is_empty():
+		return
+	for action in InputMap.get_actions():
+		if not String(action).begins_with("ui_"):
+			_touches[action] = InputMap.action_get_events(action)
+			Input.action_release(action)
+			InputMap.action_erase_events(action)
+
+
+func _rendre_les_touches() -> void:
+	for action in _touches:
+		for evenement in _touches[action]:
+			InputMap.action_add_event(action, evenement)
+	_touches.clear()
+
+
+func _rafraichir_les_onglets() -> void:
+	var tous := noms()
+	var taille := OngletsCoffre.cases_par_onglet(_coffre)
+	for numero in boutons_onglets.size():
+		var bouton := boutons_onglets[numero]
+		bouton.text = tous[numero]
+		bouton.set_pressed_no_signal(numero == onglet)
+		bouton.tooltip_text = "%s\nClic droit ou crayon : changer le nom.\nY glisser un objet : l'y ranger." % tous[numero]
+		nombres_onglets[numero].text = "%d/%d" % [OngletsCoffre.prises(_coffre, numero), taille]
+
+
+func _sur_clic_onglet(evenement: InputEvent, numero: int) -> void:
+	var clic := evenement as InputEventMouseButton
+	if clic != null and clic.pressed and clic.button_index == MOUSE_BUTTON_RIGHT:
+		renommer(numero)
+		boutons_onglets[numero].accept_event()
+
+
+func _sur_touche_du_nom(evenement: InputEvent) -> void:
+	var touche := evenement as InputEventKey
+	if touche != null and touche.pressed and touche.keycode == KEY_ESCAPE:
+		champ_nom.accept_event()
+		finir_nom(false)
+
+
+func _peut_deposer_sur(_ou: Vector2, donnees: Variant, numero: int) -> bool:
+	return donnees is Dictionary and donnees.get("inventaire") in [_coffre, _sac] and donnees.has("rang") \
+		and not (donnees["inventaire"] == _coffre and numero == onglet)
+
+
+func _deposer_sur(_ou: Vector2, donnees: Variant, numero: int) -> void:
+	var depuis: Inventaire = donnees["inventaire"]
+	var piles := depuis.cases()
+	# Bu, vendu ou perdu pendant le glissement : il n'y a plus rien à poser.
+	if donnees["rang"] >= piles.size() or piles[donnees["rang"]].get("cle") != donnees["cle"]:
+		return
+	var refus := OngletsCoffre.envoyer(depuis, donnees["rang"], _coffre, numero, false, noms()[numero])
+	message.text = refus
+	_sauvegarde().demander_sauvegarde()
 
 
 # --- Construction -------------------------------------------------------------
@@ -190,14 +368,89 @@ func _construire() -> void:
 	var colonnes := HBoxContainer.new()
 	colonnes.add_theme_constant_override("separation", 24)
 	contenu.add_child(colonnes)
+	if _avec_onglets:
+		_construire_les_onglets(colonnes)
 	titre_coffre = Label.new()
 	grille_coffre = _colonne(colonnes, titre_coffre, _coffre, _sac)
 	grille_coffre.s_elargit = false
-	grille_coffre.columns = COLONNES
+	grille_coffre.columns = COLONNES_ONGLET if _avec_onglets else COLONNES
 	grille_coffre.vers_barre = false
 	titre_sac = Label.new()
 	grille_sac = _colonne(colonnes, titre_sac, _sac, _coffre)
 	grille_sac.s_elargit = false  # la fenêtre garde sa largeur : plus large, elle couvre la barre de vie
+
+
+func _construire_les_onglets(parent: Control) -> void:
+	var colonne := VBoxContainer.new()
+	colonne.name = "Onglets"
+	colonne.add_theme_constant_override("separation", 6)
+	parent.add_child(colonne)
+	var titre := Label.new()
+	titre.text = "Onglets"
+	colonne.add_child(titre)
+	var groupe := ButtonGroup.new()
+	var image := Image.new()
+	image.load_svg_from_string(CRAYON_SVG, 1.25)
+	var crayon := ImageTexture.create_from_image(image)
+	for numero in OngletsCoffre.nombre():
+		var ligne := HBoxContainer.new()
+		ligne.add_theme_constant_override("separation", 4)
+		colonne.add_child(ligne)
+		var bouton := Button.new()
+		bouton.name = "Onglet%d" % (numero + 1)
+		bouton.toggle_mode = true
+		bouton.button_group = groupe
+		bouton.focus_mode = Control.FOCUS_NONE
+		bouton.custom_minimum_size = Vector2(LARGEUR_NOM, 36)
+		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.clip_text = true
+		bouton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bouton.pressed.connect(choisir_onglet.bind(numero))
+		bouton.gui_input.connect(_sur_clic_onglet.bind(numero))
+		bouton.set_drag_forwarding(Callable(), _peut_deposer_sur.bind(numero), _deposer_sur.bind(numero))
+		ligne.add_child(bouton)
+		boutons_onglets.append(bouton)
+		var nombre := Label.new()
+		nombre.custom_minimum_size.x = 44
+		nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		nombre.add_theme_color_override("font_color", Color(0.8, 0.78, 0.7))
+		ligne.add_child(nombre)
+		nombres_onglets.append(nombre)
+		var bouton_crayon := Button.new()
+		bouton_crayon.name = "Crayon%d" % (numero + 1)
+		bouton_crayon.icon = crayon
+		bouton_crayon.tooltip_text = "Changer le nom"
+		bouton_crayon.focus_mode = Control.FOCUS_NONE
+		bouton_crayon.custom_minimum_size = Vector2(36, 36)
+		bouton_crayon.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bouton_crayon.pressed.connect(renommer.bind(numero))
+		ligne.add_child(bouton_crayon)
+		crayons.append(bouton_crayon)
+		BoutonCadre.habiller([bouton, bouton_crayon])
+	champ_nom = LineEdit.new()
+	champ_nom.name = "NomOnglet"
+	champ_nom.max_length = OngletsCoffre.longueur_max()
+	champ_nom.context_menu_enabled = false
+	champ_nom.custom_minimum_size = Vector2(LARGEUR_NOM, 36)
+	champ_nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	champ_nom.placeholder_text = "Nom de l'onglet"
+	champ_nom.visible = false
+	colonne.add_child(champ_nom)
+	champ_nom.text_submitted.connect(func(_texte: String) -> void: finir_nom(true))
+	champ_nom.gui_input.connect(_sur_touche_du_nom)
+	champ_nom.focus_exited.connect(finir_nom.bind(true))
+	var vide := Control.new()
+	vide.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colonne.add_child(vide)
+	bouton_ranger = Button.new()
+	bouton_ranger.name = "Ranger"
+	bouton_ranger.text = "Ranger cet onglet"
+	bouton_ranger.tooltip_text = "Par emplacement, puis du plus rare au plus courant.\nLes piles d'un même objet se complètent."
+	bouton_ranger.focus_mode = Control.FOCUS_NONE
+	bouton_ranger.pressed.connect(ranger_l_onglet)
+	BoutonCadre.habiller([bouton_ranger])
+	colonne.add_child(bouton_ranger)
 
 
 func _colonne(parent: Control, titre: Label, montre: Inventaire, autre: Inventaire) -> GrilleSac:
@@ -208,8 +461,12 @@ func _colonne(parent: Control, titre: Label, montre: Inventaire, autre: Inventai
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	defilement.custom_minimum_size.y = LIGNES_VISIBLES * (TAILLE_CASE.y + ECART) - ECART
 	colonne.add_child(defilement)
-	var grille := GrilleSac.new()
-	grille.taille = TAILLE_CASE
+	var en_onglet := _avec_onglets and montre == _coffre
+	if en_onglet:  # 25 cases, sans défilement
+		defilement.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		defilement.custom_minimum_size.y = 0
+	var grille: GrilleSac = GrilleOnglet.new() if en_onglet else GrilleSac.new()
+	grille.taille = TAILLE_CASE_ONGLET if en_onglet else TAILLE_CASE
 	for sens in ["h_separation", "v_separation"]:
 		grille.add_theme_constant_override(sens, ECART)
 	grille.relier(montre)
