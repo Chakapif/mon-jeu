@@ -42,7 +42,8 @@ func _lancer() -> void:
 	_verifier(_loin() > choisi + 2.0 and _saut < PAS_MAX, "elle recule à %.1f m, sans à-coup (%.2f m par image au plus)" % [_loin(), _saut])
 	for ecart: float in [1.0, 4.0, 8.0]:
 		await _devant_sa_gueule(ecart)
-	await _pendant_l_annonce()
+	for cas: Array in [["machoire", 10.5], ["souffle", 14.0], ["boules", 12.0]]:
+		await _pendant_l_annonce(cas[0], cas[1])
 
 	print("\n-- Un mur derrière le héros --")
 	var mur := _mur_derriere(3.0)
@@ -101,25 +102,35 @@ func _devant_sa_gueule(ecart: float) -> void:
 	_verifier(pieds.y > 0.5 and pieds.y < SUR_L_ULTIME, "et le sol sous le héros, au-dessus de ses sorts (%.2f)" % pieds.y)
 
 
-# La tête levée et toute la zone se voient ensemble : c'est là qu'il faut comprendre.
-func _pendant_l_annonce() -> void:
+# Sa tête et par où sortir se voient ensemble : c'est là qu'il faut comprendre. Toute la
+# zone de la mâchoire, le devant du rond sous le héros ; du souffle, ses deux bords à la hauteur du héros.
+func _pendant_l_annonce(genre: String, metres: float) -> void:
 	var coups: Node = _combat.ile.coups
+	await _attendre(func() -> bool: return coups.etat == coups.Etat.VEILLE, 900)
+	coups._reste = 1.0
+	coups.prochaine = coups.reglages["attaques"].keys().find(genre)
 	var devant: Vector3 = _combat.cible.avant()
-	await _attendre(func() -> bool: return coups.etat == coups.Etat.VEILLE, 300)
-	await _poser(_sommet() + devant * 10.5)
+	await _poser(_sommet() + devant * metres)
 	_corps.cap = atan2(-devant.x, -devant.z)
 	_rig.rotation.y = _corps.cap + PI
 	_rig.pitch_pivot.rotation.x = deg_to_rad(-20.0)
-	await _attendre(func() -> bool: return coups.etat == coups.Etat.ANNONCE and coups.reste() < 0.4, 600)
+	# Le geste au plus haut : avant qu'il jette la tête, ou pendant qu'il crache.
+	await _attendre(func() -> bool: return coups.etat == coups.Etat.ANNONCE and coups.genre == genre and coups.reste() < (1.2 if genre == "boules" else 0.4), 600)
 	var ecran := _camera.get_viewport().get_visible_rect().size
 	var tete := (_camera.unproject_position(_os("Head.001")) / ecran).snappedf(0.01)
 	var coins := []
-	for tour: PackedVector2Array in coups.zones:
-		for point in tour:
-			coins.append((_camera.unproject_position(Vector3(point.x, _sommet().y, point.y)) / ecran).snappedf(0.01))
-	_verifier(tete.y > 0.0 and tete.x > 0.1 and tete.x < 0.9, "il lève la tête pour mordre : on la voit encore %s" % tete)
+	var points: Array = Array(coups.zones[0])
+	if genre == "souffle":
+		points = [1, coups.TRANCHES + 1].map(func(i: int) -> Vector2:
+			return points[0].lerp(points[i], (metres - 8.0) / (14.0 * cos(PI / 4.0))))
+	elif genre == "boules":  # derrière le héros, son rond passe sous la barre des sorts
+		points = points.filter(func(point: Vector2) -> bool:
+			return (Vector3(point.x, _corps.global_position.y, point.y) - _corps.global_position).dot(devant) < 0.5)
+	for point: Vector2 in points:
+		coins.append((_camera.unproject_position(Vector3(point.x, _sommet().y, point.y)) / ecran).snappedf(0.01))
+	_verifier(tete.y > 0.0 and tete.x > 0.1 and tete.x < 0.9, "%s : on voit sa tête %s" % [genre, tete])
 	_verifier(not coins.is_empty() and coins.all(func(v: Vector2) -> bool: return v.x > 0.0 and v.x < 1.0 and v.y > 0.2 and v.y < SUR_L_ULTIME),
-		"et toute la zone rouge aussi, de %s à %s" % [coins.min(), coins.max()])
+		"et par où sortir du rouge, de %s à %s" % [coins.min(), coins.max()])
 
 
 func _mur_derriere(ecart: float) -> StaticBody3D:
