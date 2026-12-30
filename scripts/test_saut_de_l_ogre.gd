@@ -221,7 +221,7 @@ func _la_mort() -> void:
 	var ecrit := EcranBilan._cause(bilan)
 	_verifier("saut de l'Ogre des cimes" in ecrit and bilan["genre"] == "saut", "et l'écran de fin le dit : « %s »" % ecrit)
 	var dites: Array = range(20).map(func(_i: int) -> String: return Assaut.phrase("moqueries." + bilan["genre"]))
-	_verifier(dites.all(func(dite: String) -> bool: return dite != "" and dite.length() <= 110), "Luthien aussi : « %s »" % dites[0])
+	_verifier(dites.all(func(dite: String) -> bool: return "ouche 3" in dite and dite.length() <= 110), "Luthien dit chaque fois quoi faire : « %s »" % dites[0])
 	_increvable = true
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	await _secondes(6.0)
