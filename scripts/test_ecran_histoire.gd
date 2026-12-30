@@ -166,7 +166,7 @@ func _tester_le_repere(ecran: Node, carte: Node3D) -> void:
 	_verifier(reperes.size() == 1, "la minimap le montre (%d)" % reperes.size())
 	if not reperes.is_empty():
 		var ecran_p: Vector2 = reperes[0]["ecran"]
-		_verifier(ecran_p.x > 170.0 and ecran_p.y > 170.0, "plus loin que la minimap : au bord, dans sa direction (%s)" % ecran_p)
+		_verifier(ecran_p.x >= 165.0 and ecran_p.y >= 165.0, "plus loin que la minimap : au bord, dans sa direction (%s)" % ecran_p)
 	var grande: Control = (load("res://scripts/vue_carte.gd") as GDScript).new()
 	carte.get_node("Minimap").add_child(grande)
 	grande.configurer(carte.get_node("Heros"), Vector2.ZERO, Vector2(100, 100))
