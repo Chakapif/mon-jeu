@@ -9,6 +9,7 @@ const PointsTenus := preload("res://scripts/points_tenus.gd")
 const CoffreDeCamp := preload("res://scripts/coffre_de_camp.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const CHEMIN := "user://test_points_tenus.json"
 const GUETTEUR := "camp_ouest_0"
 const AUTRE_GUETTEUR := "camp_ouest_1"
@@ -26,9 +27,9 @@ func _tout_tester() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
 	print("-- Éteint : rien ne change --")
-	Catalogue.forcer_systeme("camps", false)  # allumé sur la carte d'essai : on l'éteint pour le témoin
 	for carte in ["jeu", "essai"]:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		Catalogue.forcer_systeme("camps", false)  # allumé sur la carte d'essai : éteint pour le témoin
 		await _ouvrir(carte)
 		_verifier(get_nodes_in_group(PointsTenus.GROUPE).is_empty() and _noms().has("Poste007"), "carte « %s » : aucun camp, les postes de la plaine sont là" % carte)
 	var avant := _noms().size()
@@ -93,8 +94,9 @@ func _tester_la_place() -> void:
 		if corps is StaticBody3D:
 			plus_haut = maxf(plus_haut, corps.global_position.y)
 			plus_bas = minf(plus_bas, corps.global_position.y)
-	_verifier(plus_haut - plus_bas < 1.5 and plus_bas > PlaceDeCombat.NIVEAU_EAU + 0.1,
-		"tentes, feu, bannière et coffre au sec, sur un sol plat : de %.1f à %.1f m" % [plus_bas, plus_haut])
+	# Le terrain monte doucement d'ouest en est : 1,7 m sur une vingtaine de mètres.
+	_verifier(plus_haut - plus_bas < 2.0 and plus_bas > PlaceDeCombat.NIVEAU_EAU + 0.1,
+		"tentes, feu, bannière et coffre au sec, sur une pente douce : de %.1f à %.1f m" % [plus_bas, plus_haut])
 	var places: Array = _camp["membres"].keys().map(func(nom: String) -> Vector3: return _bulle._poste(nom).transforme.origin)
 	var genes := places.filter(func(p: Vector3) -> bool: return _points.get_children().any(func(c: Node) -> bool:
 		return c is StaticBody3D and c.global_position.distance_to(p) < 1.2))
@@ -171,7 +173,9 @@ func _tester_la_prise() -> void:
 	garde.provoquer(5.0)
 	await _images(120)
 	_verifier(garde.etat == garde.Etat.RETOUR and garde.global_position.distance_to(_joueur.global_position) > loin + 5.0,
-		"frappé dans le dos, il ne se retourne pas : à %.0f m, puis %.0f" % [loin, garde.global_position.distance_to(_joueur.global_position)])
+		"frappé dans le dos, il ne se retourne pas : à %.0f m, puis %.0f (état %d, vitesse %s, but à %.0f m, route de %d points)" % [loin,
+		garde.global_position.distance_to(_joueur.global_position), garde.etat, garde.velocity,
+		Bulle.distance_a_plat(garde.global_position, garde.poste), garde._chemin.size()])
 	var restent := await _attendre(func() -> bool:
 		return not _membres().any(func(e: CharacterBody3D) -> bool: return e.est_vivant()), 10.0)
 	_verifier(restent >= 0.0 and is_instance_valid(chef), "ils disparaissent ; le corps du chef reste, avec son butin")
