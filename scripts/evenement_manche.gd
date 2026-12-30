@@ -155,7 +155,7 @@ func _brancher_declencheur() -> void:
 	_horloge = HorlogeDuMonde.de(self)
 	if _horloge != null:
 		_horloge.signes_commencent.connect(_sur_signes)
-		_horloge.arrive.connect(_sur_heure)
+		_horloge.est_la.connect(_sur_heure)
 		_horloge.pas.connect(_sur_pas)
 		_horloge.fini.connect(_sur_horloge_finie)
 	if source != null and source.has_signal("vague_commencee"):
