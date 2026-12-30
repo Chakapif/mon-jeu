@@ -21,6 +21,9 @@ const EAU := preload("res://scripts/eau_lande.gdshader")
 const Dome := preload("res://scripts/dome_magique.gd")
 ## Autant que dans herbe_lande.gdshader. Au-delà, la plus ancienne s'efface.
 const MARQUES := 16
+## Autour d'une construction, en mètres. Le masque a un point par mètre et se lit adouci : il en
+## faut autant pour qu'aucun brin ne reste dedans.
+const BORD_NU := 1.0
 
 ## La carte à couvrir. Vide : la scène où ce nœud est posé.
 @export var carte: NodePath
@@ -31,6 +34,8 @@ var herbe: MultiMeshInstance3D
 var _matiere_herbe: ShaderMaterial
 var _etendue := AABB()  # du relief, en mètres
 var _marques: Array[Dictionary] = []  # {place: Vector4, reste: secondes}
+var _masque: Image            # celui de l'herbe, avant toute construction
+var _emprises: Array[Rect2] = []
 var _monde: Node3D  # le terrain d'une carte décrite par des données, à qui on a donné notre sol
 var _habilles: Array[MeshInstance3D] = []  # le sol et l'eau, à qui on a donné une matière
 
@@ -55,6 +60,7 @@ func _ready() -> void:
 		_habiller_l_eau(terrain.get_node("Eau"), monde_de_donnees)
 	add_to_group(GROUPE)
 	set_process(true)
+	relire_les_constructions.call_deferred()  # celles arrivées avant l'herbe
 
 
 # La carte s'en va : chacun rend sa matière d'abord. Libérée en même temps que le maillage
@@ -78,6 +84,47 @@ func coucher(centre: Vector3, rayon: float, duree: float) -> void:
 ## Noircit et raccourcit l'herbe dans ce cercle, puis elle repousse.
 func bruler(centre: Vector3, rayon: float, duree: float) -> void:
 	_marquer(Vector4(centre.x, centre.z, rayon, -1.0), duree)
+
+
+## Relit ce qui est construit : l'herbe ne pousse pas dessous, et revient quand c'est parti.
+## Une construction (groupe « constructions ») dit sa place par emprise_au_sol(), en
+## rectangles (x, z). À appeler quand l'une d'elles change :
+##     get_tree().call_group("herbe_lande", "relire_les_constructions")
+func relire_les_constructions() -> void:
+	if _matiere_herbe == null or _monde != null or not is_inside_tree():
+		return  # une carte de données a une autre image à la place du masque
+	var emprises: Array[Rect2] = []
+	for construction in get_tree().get_nodes_in_group("constructions"):
+		if construction.has_method("emprise_au_sol") and not construction.is_queued_for_deletion():
+			emprises.append_array(construction.emprise_au_sol())
+	if emprises == _emprises:
+		return
+	_emprises = emprises
+	if _masque == null:
+		_masque = (_matiere_herbe.get_shader_parameter("masque") as Texture2D).get_image()
+		if _masque.is_compressed():
+			_masque.decompress()
+	var image: Image = _masque.duplicate()
+	for emprise in emprises:
+		var points := _points_du_masque(emprise.grow(BORD_NU))
+		for x in range(points.position.x, points.end.x):
+			for y in range(points.position.y, points.end.y):
+				var point := image.get_pixel(x, y)
+				point.g = 0.0
+				image.set_pixel(x, y, point)
+	# Une copie, pour l'herbe seule : le sol garde son masque, et ses couleurs.
+	_matiere_herbe.set_shader_parameter("masque", ImageTexture.create_from_image(image))
+
+
+# Les points du masque dont le milieu est dans ce rectangle de la carte (m).
+func _points_du_masque(place: Rect2) -> Rect2i:
+	var zone: Array = reglages["zone"]
+	var taille := Vector2(_masque.get_size())
+	var echelle := taille / Vector2(zone[2], zone[3])
+	var coin := Vector2(zone[0], zone[1])
+	var de := ((place.position - coin) * echelle - Vector2.ONE * 0.5).ceil().max(Vector2.ZERO)
+	var a := ((place.end - coin) * echelle - Vector2.ONE * 0.5).floor().min(taille - Vector2.ONE)
+	return Rect2i(Vector2i(de), Vector2i((a - de + Vector2.ONE).max(Vector2.ZERO)))
 
 
 func _marquer(place: Vector4, duree: float) -> void:
