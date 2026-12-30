@@ -115,10 +115,10 @@
 			"_": "Il rue entre ces deux anneaux : d'abord une ruade de chaque, puis une série au hasard, jamais deux fois la même ruade de suite. Dans une série, la suivante s'annonce « foulee_s » après le choc. « series_longues » : à partir de cette part du dos, « longues_des ». « annonce_s » et « repit_s » (entre deux séries) vont de leur première valeur, à la queue, à la seconde, à la tête. « apres_chute_s » : le répit de celui qui revient. « calme_s » : le répit gagné en brûlant des racines. « secousse_m » : la caméra, au choc.",
 			"anneaux": [1, 28],
 			"annonce_s": [1.15, 0.8],
-			"repit_s": [0.5, 0.25],
+			"repit_s": [0.3, 0.1],
 			"foulee_s": 0.1,
 			"series": [["penche", "cabre"], ["penche", "fouette"], ["cabre", "fouette"], ["cabre", "penche"], ["fouette", "penche"], ["fouette", "cabre"]],
-			"longues_des": 0.45,
+			"longues_des": 0.2,
 			"series_longues": [["penche", "cabre", "fouette"], ["cabre", "fouette", "penche"], ["fouette", "penche", "cabre"], ["penche", "cabre", "penche"]],
 			"apres_chute_s": 1.5,
 			"calme_s": 0.3,
@@ -182,7 +182,7 @@
 		"acide_marge": 3.0,
 		"chutes": {
 			"_": "Une chose à éviter toutes les « toutes_les_s », dans cet « ordre » qui recommence : pierre, goutte, les_deux. « part » : part de la vie enlevée.",
-			"toutes_les_s": 2.5,
+			"toutes_les_s": 1.6,
 			"ordre": ["pierre", "goutte", "les_deux", "pierre", "les_deux", "goutte"],
 			"pierre": {
 				"_": "Elle part « distance » mètres devant le premier héros et dévale à « allure », « ecart » mètres à gauche ou à droite du milieu. « corps_m » : ce que prend le corps du héros en plus.",
@@ -209,7 +209,7 @@
 		"esquives_s": 16.0,
 		"salle": {
 			"_": "Devant le cœur, une attaque toutes les « toutes_les_s », la première « premiere_s » après l'entrée. « entre_s » : jamais deux fois la même en moins de temps ; l'onde et le jet attendent en plus que la recharge du bouclier ou du dash soit finie, avec « marge_s ». « au_hasard » : une fois sur trois environ, l'ordre change. « part » : part de la vie enlevée.",
-			"toutes_les_s": 2.0,
+			"toutes_les_s": 1.75,
 			"premiere_s": 1.0,
 			"au_hasard": 0.35,
 			"marge_s": 0.7,
