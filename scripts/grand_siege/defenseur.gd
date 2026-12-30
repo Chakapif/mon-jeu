@@ -3,9 +3,10 @@ extends Node3D
 ## defenseur.gd — Un des nôtres : il tient son poste, tombe, se relève, court à la salle
 ## =============================================================================
 ## Il gagne du temps, il ne gagne pas le combat : les ennemis montés au poste le frappent avant
-## de s'en prendre au feu ; ses coups comptent un peu. Ceux « de réserve » tiennent le parvis. À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout
-## courent à la grande salle, et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils
-## reviennent au bord du second mur voir l'armée s'en aller.
+## de s'en prendre au feu ; ses coups comptent un peu. Ceux « de réserve » tiennent le parvis.
+## À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout courent à la grande salle,
+## et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils reviennent au bord du second
+## mur voir l'armée s'en aller.
 ## Il n'a pas de collision : dans l'escalier ou sur le mur, il ne bloque jamais le héros.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
