@@ -174,7 +174,8 @@ static func _vit(ennemi) -> bool:
 func ennemis_en_haut() -> int:
 	var haut := global_position + Vector3(0, 0, -1.0)
 	return nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.distance_to(haut) < EN_HAUT and e.global_position.y > global_position.y - 0.6).size() \
-		+ _grimpeurs.filter(func(g: Dictionary) -> bool: return g["part"] > 0.86 and _vit(g["ennemi"]) and g["ennemi"].global_position.distance_to(haut) >= EN_HAUT).size()
+		+ _grimpeurs.filter(func(g: Dictionary) -> bool: return g["part"] > 0.86 and _vit(g["ennemi"]) and g["ennemi"].global_position.distance_to(haut) >= EN_HAUT).size() \
+		+ nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.distance_to(haut) < EN_HAUT and s.ou.y > global_position.y - 0.6).size()
 
 
 func renversable() -> bool:
@@ -226,7 +227,7 @@ func but() -> Node3D:
 # --- Le feu ----------------------------------------------------------------------------
 
 func _soigner_le_feu(delta: float) -> void:
-	if est_pris or cible.pv >= cible.pv_max or not nuit.vivants().all(func(e: Node3D) -> bool: return e.global_position.distance_to(cible.global_position) > 6.0):
+	if est_pris or cible.pv >= cible.pv_max or nuit.flot.pres_de(cible.global_position, 6.0) > 0:
 		return
 	_repris += float(nuit.reglages["poste"]["reprend_par_s"]) * delta
 	if _repris >= 1.0:
@@ -248,7 +249,7 @@ func _s_eteindre(_de: Node3D) -> void:
 
 
 func _peut_rallumer() -> bool:
-	return est_pris and nuit.en_cours() and nuit.vivants().all(func(e: Node3D) -> bool: return e.global_position.distance_to(cible.global_position) > 5.0)
+	return est_pris and nuit.en_cours() and nuit.flot.pres_de(cible.global_position, 5.0) == 0
 
 
 func _texte_du_feu() -> String:
