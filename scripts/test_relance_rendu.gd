@@ -19,7 +19,9 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Relance dans le rendu de nos cartes ===")
 	var r := Relance.reglages()
-	_verifier(r.get("actif", false) and r.get("rendu") == "gl_compatibility", "rendu.json lu : %s" % r.get("rendu"))
+	_verifier(r.get("actif") is bool and r.get("rendu") == "gl_compatibility", "rendu.json lu : %s, relance %s" % [
+		r.get("rendu"), "allumée" if r.get("actif") else "éteinte"])
+	r["actif"] = true  # le reste s'essaie allumé, quoi que dise le fichier
 	var gl := "gl_compatibility"
 	var fp := "forward_plus"
 	var moteur := PackedStringArray(["--path", "/jeu"])
