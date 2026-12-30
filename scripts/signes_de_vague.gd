@@ -2,15 +2,24 @@ extends Node3D
 ## =============================================================================
 ## signes_de_vague.gd — Ce qui se voit là d'où une vague va venir
 ## =============================================================================
-## Des oiseaux s'envolent et tournent, la terre se soulève sous les pas, une lueur froide
-## monte. Aucun mot, aucune flèche. Un seul objet dessiné pour toute la volée, dont le
-## mouvement est dans oiseaux.gdshader ; la poussière est celle des murs qui tombent.
+## Des oiseaux s'envolent et tournent, la terre se soulève en une longue traînée, une lueur
+## de feu rougeoie bas derrière la troupe, et ses éclaireurs portent une torche. Aucun mot,
+## aucune flèche. Un seul objet dessiné pour toute la volée, dont le mouvement est dans
+## oiseaux.gdshader ; la poussière est celle des murs qui tombent.
+## Les feux d'alarme sont des points hauts sous une colonne de fumée ; ici, c'est large et bas.
+## Le nœud regarde le château : son +Z y va, la traînée s'étire sur ses côtés.
 
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
+const Torche := preload("res://scripts/lieux/feux/torche.gd")
 const OISEAUX := 34
 const ENVERGURE_M := 1.7
 const ENVOL_S := 5.0
-const FROID := Color(0.45, 0.72, 0.95)
+const BRAISE := Color(1.0, 0.36, 0.08)
+const GRAINS := 120
+const TRAINEE_M := 26.0       # la moitié de sa longueur
+const TRAINEE_HAUT_M := 12.0   # là où le vent l'emporte
+const LUEUR_DERRIERE_M := 26.0
+const MAINS_LIBRES := ["handslot.l", "hand.l"]
 
 var _volee: MultiMeshInstance3D
 var _terre: CPUParticles3D
@@ -21,14 +30,9 @@ var _halo: MeshInstance3D
 func _ready() -> void:
 	name = "SignesDeVague"
 	_lacher_les_oiseaux()
-	_terre = Poussiere.preparer(Vector3(13.0, 0.5, 6.0), 44, 6.5, Vector3.ZERO, 7.0, Poussiere.TERRE)
-	_terre.one_shot = false
-	_terre.explosiveness = 0.0
-	_terre.position.y = 0.6
-	add_child(_terre)
-	_terre.emitting = true
+	_lever_la_poussiere()
 	_lueur = OmniLight3D.new()
-	_lueur.light_color = FROID
+	_lueur.light_color = BRAISE
 	_lueur.omni_range = 26.0
 	_lueur.light_energy = 0.0
 	_lueur.shadow_enabled = false
@@ -49,6 +53,30 @@ func s_en_aller() -> void:
 	baisse.tween_method(_eclairer, 1.0, 0.0, 6.0)
 	baisse.tween_property(_volee, "position", Vector3(0.0, 70.0, 0.0), 14.0).set_ease(Tween.EASE_IN)
 	baisse.chain().tween_callback(queue_free)
+
+
+## Une torche dans la main gauche de cet éclaireur. Elle reste droite, et meurt avec lui.
+static func donner_une_torche(ennemi: Node3D) -> void:
+	var torche := Torche.new()
+	torche.name = "Torche"
+	ennemi.add_child(torche)
+	torche.position = Vector3(0.45, 1.3, 0.3)  # sans main connue : à son côté
+	for squelette: Skeleton3D in ennemi.find_children("*", "Skeleton3D", true, false):
+		var os := MAINS_LIBRES.filter(func(nom: String) -> bool: return squelette.find_bone(nom) >= 0)
+		if os.is_empty():
+			continue
+		var main := BoneAttachment3D.new()
+		main.bone_name = os[0]
+		squelette.add_child(main)
+		var suit := RemoteTransform3D.new()
+		suit.update_rotation = false
+		suit.update_scale = false
+		main.add_child(suit)
+		suit.remote_path = suit.get_path_to(torche)
+		break
+	ennemi.mort.connect(func() -> void:
+		torche.montrer(false)
+		torche.create_tween().tween_callback(torche.queue_free).set_delay(0.4), CONNECT_ONE_SHOT)
 
 
 func _envoler(part: float) -> void:
@@ -103,17 +131,41 @@ static func _un_oiseau() -> ArrayMesh:
 	return trace.commit()
 
 
-# Une clarté froide qui monte de derrière la troupe : on la voit par-dessus les arbres.
+# Longue et basse d'un côté, haute de l'autre, où le vent l'emporte. Ses bouffées s'effacent
+# en touchant le sol : sinon il les couperait d'un trait droit.
+func _lever_la_poussiere() -> void:
+	_terre = Poussiere.preparer(Vector3.ONE, GRAINS, 7.5, Vector3.RIGHT * 1.6, 7.0, Poussiere.TERRE)
+	_terre.one_shot = false
+	_terre.explosiveness = 0.0
+	var places := PackedVector3Array()
+	for i in 256:
+		var le_long := (randf() + randf()) / 2.0  # serrée au milieu, elle se perd aux deux bouts
+		places.append(Vector3(lerpf(-TRAINEE_M, TRAINEE_M, le_long),
+			0.8 + randf() * lerpf(1.0, TRAINEE_HAUT_M, le_long), randf_range(-3.0, 3.0)))
+	_terre.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	_terre.emission_points = places
+	var image := _terre.mesh.duplicate() as QuadMesh
+	var matiere := image.material.duplicate() as StandardMaterial3D
+	matiere.proximity_fade_enabled = true
+	matiere.proximity_fade_distance = 3.0
+	image.material = matiere
+	_terre.mesh = image
+	add_child(_terre)
+	_terre.emitting = true
+
+
+# Des torches qu'on ne voit pas encore : une lueur de feu large et basse, derrière la troupe.
 func _poser_le_halo() -> void:
 	var forme := QuadMesh.new()
-	forme.size = Vector2(90.0, 48.0)
-	forme.center_offset = Vector3(0.0, 23.0, 0.0)
+	forme.size = Vector2(130.0, 34.0)
+	forme.center_offset = Vector3(0.0, 14.0, 0.0)
 	_halo = MeshInstance3D.new()
 	_halo.mesh = forme
+	_halo.position.z = -LUEUR_DERRIERE_M
 	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_halo.custom_aabb = AABB(Vector3(-45.0, -1.0, -45.0), Vector3(90.0, 49.0, 90.0))
+	_halo.custom_aabb = AABB(Vector3(-65.0, -3.0, -65.0), Vector3(130.0, 34.0, 130.0))
 	var matiere := ShaderMaterial.new()
 	matiere.shader = preload("res://scripts/lueur_lointaine.gdshader")
-	matiere.set_shader_parameter("teinte", FROID)
+	matiere.set_shader_parameter("teinte", BRAISE)
 	_halo.material_override = matiere
 	add_child(_halo)

@@ -126,6 +126,8 @@ func _montrer_les_signes() -> void:
 	_signes = Signes.new()
 	add_child(_signes)
 	_signes.global_position = ici
+	var cap := atan2(_vers_le_chateau(ici).x, _vers_le_chateau(ici).z)
+	_signes.rotation.y = cap
 	if reglages["cor"] != "":
 		get_node("/root/Sons").jouer(reglages["cor"], ici)
 	var fiches: Array = _garde["fiches"].filter(func(f: Dictionary) -> bool: return f["arrivee"].is_empty())
@@ -135,7 +137,8 @@ func _montrer_les_signes() -> void:
 			fiche["lieu"] = _au_sol(ici + _vers_le_chateau(ici) * 5.0 + _de_cote(ici) * (i * 3.0 - 1.5))
 		var ennemi: Node3D = _vagues.poser(fiche, numero())
 		ennemi.distance_detection = float(reglages["eclaireur_voit_m"])
-		ennemi.rotation.y = atan2(_vers_le_chateau(ici).x, _vers_le_chateau(ici).z)
+		ennemi.rotation.y = cap
+		Signes.donner_une_torche(ennemi)
 		_eclaireurs[ennemi] = fiche
 		ennemi.mort.connect(_sur_eclaireur_tue.bind(ennemi), CONNECT_ONE_SHOT)
 

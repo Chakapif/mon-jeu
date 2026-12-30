@@ -6,14 +6,14 @@
 		"vagues": {"systeme": "vagues", "priorite": 10, "premier_s": 480, "entre_s": [480, 960], "signes_s": 60, "reste_s": 240},
 		"dragons": {"systeme": "horloge_du_monde", "priorite": 20, "premier_s": 3600, "entre_s": [3600, 5400], "signes_s": 180, "reste_s": 720}
 	},
-	"_vague": "Une vague vise le château, pas le héros (vague_seule.gd). cotes : d'où elle vient. pres_m : héros à cette distance du milieu du château, ou à talonne_m d'elle, elle est là pour de vrai ; plus loin, elle n'est plus qu'une liste. marge_m : pour ne pas hésiter entre les deux. marche_s : le temps d'arriver au mur quand elle est loin. coup_toutes_les_s : entre deux coups au château. eclaireurs : combien se montrent pendant les signes. duree_max_s : même avec le héros, elle finit par s'en aller. cor : un son de sons.json, vide tant qu'il n'est pas fourni.",
+	"_vague": "Une vague vise le château, pas le héros (vague_seule.gd). cotes : d'où elle vient, à plus de 40 m des tours du dôme et des feux d'alarme, et jamais dans leur direction vue du château : on ne doit pas les confondre. pres_m : héros à cette distance du milieu du château, ou à talonne_m d'elle, elle est là pour de vrai ; plus loin, elle n'est plus qu'une liste. marge_m : pour ne pas hésiter entre les deux. marche_s : le temps d'arriver au mur quand elle est loin. coup_toutes_les_s : entre deux coups au château. eclaireurs : combien se montrent pendant les signes. duree_max_s : même avec le héros, elle finit par s'en aller. cor : un son de sons.json, vide tant qu'il n'est pas fourni.",
 	"vague": {
 		"centre": [90, 0],
 		"cotes": [
-			{"nom": "l'est", "x": 150, "z": -26},
-			{"nom": "le sud", "x": 46, "z": 78},
-			{"nom": "le nord", "x": 48, "z": -76},
-			{"nom": "le sud-est", "x": 126, "z": 70}
+			{"nom": "l'est", "x": 151, "z": -51},
+			{"nom": "le sud", "x": 82, "z": 86},
+			{"nom": "le nord", "x": 96, "z": -70},
+			{"nom": "le sud-est", "x": 151, "z": 51}
 		],
 		"pres_m": 95,
 		"marge_m": 15,
