@@ -376,11 +376,11 @@ def sac_de_butin():
 
 def torche_a_main():
 	"""Une torche qu'on tient : un bâton brut, une tête de chiffons trempés dans la poix, serrée de deux liens.
-	La flamme est à l'origine ; le bois descend jusqu'à 0,62 m dessous, la main le tient vers -0,4."""
+	La flamme est à l'origine ; le bois descend jusqu'à 0,86 m dessous, la main le tient vers -0,6."""
 	p = Piece("torche_a_main")
 	unie("poix", (26, 20, 16), .35)
 	unie("braise", (44, 14, 8), .9, 0, 1.6, 1., (210, 62, 12))
-	manche = [Vector((.006 * math.sin(y * 9), y, .005 * math.cos(y * 7))) for y in (-.62 + i * .04 for i in range(15))]
+	manche = [Vector((.006 * math.sin(y * 9), y, .005 * math.cos(y * 7))) for y in (-.86 + i * .06 for i in range(15))]
 	p.bosseler(p.tube("bois_brut", manche, [.017 + .006 * (i / 14) for i in range(15)], n=9, ech=.2), .002, .05)
 	def chiffons(v):  # des tours de toile, chacun un peu plus gros
 		a = math.atan2(v.z, v.x)
