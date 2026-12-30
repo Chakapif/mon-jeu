@@ -105,14 +105,6 @@ func finir(passage := "") -> void:
 	deroulement.finir_etape(id_etape)
 
 
-## La mémoire du monde, selon ce qui est déjà su : [{"si": {...}, "memoire": {...}}].
-func appliquer_si(regles: Array) -> void:
-	for regle: Dictionary in regles:
-		if deroulement._verifie(regle.get("si", {})):
-			deroulement.memoire().appliquer(regle.get("memoire", {}))
-			noter("mémoire du monde : %s" % JSON.stringify(regle.get("memoire", {})))
-
-
 func noter(message: String) -> void:
 	get_node("/root/Debug").noter("histoire", message)
 
