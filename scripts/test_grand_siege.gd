@@ -14,6 +14,7 @@ extends SceneTree
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
+const Charge := preload("res://scripts/grand_siege/charge.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -48,6 +49,8 @@ func _tout() -> void:
 		await _tester_une_echelle()
 		await _tester_les_defenseurs()
 		await _tester_la_chute_du_heros()
+	if seul.is_empty() or "charge" in seul:
+		await _tester_la_charge()
 	if seul.is_empty():
 		await _tester_le_belier()
 		await _tester_le_repli()
@@ -76,7 +79,9 @@ func _ouvrir(graine: int) -> void:
 		await process_frame
 	_banc = Banc.new()
 	_banc.avec_image = false
-	_banc.nuit_prete.connect(func(nuit: Node3D) -> void: nuit.reglages["graine"] = graine)
+	_banc.nuit_prete.connect(func(nuit: Node3D) -> void:
+		nuit.reglages["graine"] = graine
+		nuit.feux_pour_essayer = {"feux": 7})  # tous les feux d'alarme : la nuit finit par la charge
 	root.add_child(_banc)
 	_nuit = _banc.nuit
 	_heros = _banc.heros
@@ -236,6 +241,77 @@ func _tester_les_defenseurs() -> void:
 	_nuit.recommencer()
 
 
+# Les feux d'alarme décident qui vient, et si la bataille finit avec eux.
+func _tester_la_charge() -> void:
+	print("-- La charge --")
+	var regles: Dictionary = _nuit.reglages["charge"]
+	_verifier(Charge.quelle_charge(7, regles) == "complete" and Charge.quelle_charge(6, regles) == "partielle"
+		and Charge.quelle_charge(1, regles) == "partielle" and Charge.quelle_charge(0, regles) == "aucune", "sept feux, de un à six, ou aucun : trois charges")
+	_lire_les_feux()
+	var lui: Personnage = root.get_node("Joueur").personnage
+	lui.immortel = true  # il ne se bat pas : sa mort finirait la nuit avant l'aube
+	for feux: int in [7, 4, 0]:
+		_nuit.feux_pour_essayer = {"feux": feux}
+		_nuit.recommencer()
+		_fin.clear()
+		_poser(Vector3(-20, 7.05, 60))
+		_nuit.heure = 402.5
+		_nuit._passer(_nuit.Acte.MINE)
+		_nuit.suite._entree_dans = 100000.0
+		await _images(60 * 3)
+		_nuit.heure = _nuit.suite.aube_s() - 60.0
+		await _images(60 * 20)
+		if feux > 0:
+			_verifier(_plus_dure_montee() < 1.5, "une fois la crête passée, aucun cheval ne grimpe aux falaises (%.1f m au pire, d'un mètre à l'autre)" % _plus_dure_montee())
+		_verifier(_nuit.suite.seigneur != null, "le chef est entré")
+		_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
+		_nuit.suite.seigneur.distance_detection = 0.0
+		_nuit.heure = _nuit.suite.aube_s() - 23.5
+		await _images(60 * (48 if feux == 4 else 32))  # la petite charge part dix-sept secondes plus tard
+		if feux == 0:
+			_verifier(_nuit.charge.get_child_count() == 0 and not _nuit.charge.commencee, "aucun feu : la crête reste vide")
+			continue
+		_verifier(_nuit.charge.a_choque, "%d cavaliers sont descendus" % _nuit.charge._nombre)
+		var chef: CharacterBody3D = _nuit.suite.seigneur
+		if feux == 7:
+			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
+		else:
+			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
+	lui.immortel = false
+	_nuit.feux_pour_essayer = {"feux": 7}  # la suite de la nuit se joue avec la grande charge
+	_nuit.recommencer()
+
+
+# De la crête à la cour, sur tous les chemins : la plus grande montée en un mètre.
+func _plus_dure_montee() -> float:
+	var pire := 0.0
+	for chemin: PackedVector3Array in _nuit.charge._chemins:
+		var haut := 0
+		for k in 34:  # la crête est là ; plus loin, un point plus haut serait une falaise
+			if chemin[k].y > chemin[haut].y:
+				haut = k
+		for k in range(haut + 1, chemin.size() - 1):
+			pire = maxf(pire, chemin[k + 1].y - chemin[k].y)
+	return pire
+
+
+# Une vraie partie de la carte d'essai, écrite pour l'essai : ses feux décident, rien n'y est changé.
+func _lire_les_feux() -> void:
+	if not ResourceLoader.exists(Charge.FEUX):
+		_verifier(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"])["feux"] == 7, "les feux d'alarme ne sont pas dans cette version : on les suppose allumés")
+		return
+	const FICHIER := "user://test_siege_feux.json"
+	for cas: Array in [[[510.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 7], [[0.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 6]]:
+		var fichier := FileAccess.open(FICHIER, FileAccess.WRITE)
+		fichier.store_string(JSON.stringify({"partie": {"lieux": {"feux": {"etape": "complete", "memoire": {"feux": cas[0], "duree_s": 96.3}}}}}))
+		fichier.close()
+		var empreinte := FileAccess.get_md5(FICHIER)
+		var lu := Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)
+		_verifier(int(lu["feux"]) == cas[1] and FileAccess.get_md5(FICHIER) == empreinte, "la partie de la carte d'essai dit %d feux, et reste intacte" % lu["feux"])
+	DirAccess.remove_absolute(FICHIER)
+	_verifier(int(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)["feux"]) == 0, "sans partie : aucun feu")
+
+
 func _au_dessus_du_sol(qui: Node3D) -> float:
 	var ici := qui.global_position
 	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 0.8, ici + Vector3.DOWN * 12.0, 1)
@@ -273,8 +349,6 @@ func _tester_le_repli() -> void:
 	await _images(60 * 12)
 	_verifier(_nuit.suite.mur_tombe and _nuit.acte == _nuit.Acte.REPLI, "le pan de la mine est tombé")
 	_verifier(root.get_node("Joueur").personnage.obtenir_pv() < avant, "qui restait dessus l'a payé")
-	var retour: Node3D = _banc.get_node("SpawnPoint")
-	_verifier(retour.global_position.y > 6.5 and retour.global_position.z > 50.0, "tombé, le héros revient désormais dans la cour haute")
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_poser(Vector3(20, 7.05, 66))
 	await _images(60 * 14)
@@ -289,7 +363,6 @@ func _tester_le_repli() -> void:
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
 	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue" % (_nuit.heure - debut))
 	_nuit.recommencer()
-	_verifier(retour.global_position.y < 1.0, "une nuit neuve : il revient de nouveau dans la cour basse")
 
 
 # --- Les pilotes -----------------------------------------------------------------------
@@ -329,7 +402,7 @@ func _tester_le_pilote() -> void:
 	_verifier(au_bord >= 1, "à l'aube, %d des nôtres sont debout au bord du second mur" % au_bord)
 	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
-	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "des feux s'allument sur les crêtes", "l'aube"]:
+	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
 
 
@@ -345,26 +418,26 @@ func _tester_le_maladroit() -> void:
 	_verifier(_nuit.attente() and _nuit.vivants().is_empty(), "la nuit recommence du début")
 
 
-# Mourir ne fait pas perdre la nuit, mais du terrain.
+# Un héros mort ne revient pas dans la nuit : elle est perdue, sans rien prendre à la porte.
 func _tester_la_chute_du_heros() -> void:
 	_nuit.recommencer()
 	_nuit._passer(_nuit.Acte.ECHELLES)
 	_nuit._attente_echelle = 1000.0
+	_fin.clear()
 	await _images(3)
 	var salle: Node3D = _nuit.suite.cible_salle
 	var avant: int = salle.pv
 	var lui: Personnage = root.get_node("Joueur").personnage
 	lui.definir_pv(0)
 	await _images(3)
-	var perdu := float(avant - salle.pv) / float(_nuit.reglages["suite"]["salle"]["vie"])
-	_verifier(is_equal_approx(perdu, float(_nuit.reglages["suite"]["salle"]["mort_du_heros_part"])) and _nuit.en_cours(),
-		"le héros tombe : la porte de la grande salle perd %d %%, la nuit continue" % roundi(100.0 * perdu))
+	_verifier(_fin == [false] and salle.pv == avant and _trace("la nuit est perdue : le héros est tombé") > 0,
+		"le héros tombe : la nuit est perdue, la porte n'y est pour rien")
 	lui.restaurer_tout()
 	await _images(3)
 
 
-# Tomber cinq fois laisse la nuit continuer ; la porte cède, la mort coûte ; en essai, rien n'est perdu.
-# Sur la vraie carte, sans rien écrire : Sauvegarde.actif est faux du début à la fin.
+# Aux échelles, au bélier, dans la cour, ou la porte enfoncée : une seule partie perdue, la carte
+# rouverte sur une neuve. Sur la vraie carte, sans rien écrire : Sauvegarde.actif est faux.
 func _tester_la_vraie_mort() -> void:
 	print("-- La vraie mort --")
 	await _fermer_le_banc()  # son héros mourrait en même temps, et la perte compterait double
@@ -372,39 +445,62 @@ func _tester_la_vraie_mort() -> void:
 	var pertes := [0]
 	sauvegarde.partie_perdue.connect(func() -> void: pertes[0] += 1)
 	Catalogue.choisir_reglages("")
-	for essai: bool in [true, false]:
-		Nuit.sans_perte = essai
-		var nuit := await _ouvrir_la_carte()
-		sauvegarde.actif = false
-		nuit.reglages["la_mort"]["si_la_porte_cede"] = true
-		nuit.etat_porte.dire(nuit.ce_qu_on_joue())
-		nuit.reglages["suite"]["salle"]["mort_du_heros_part"] = 0.19  # cinq chutes la laissent debout, de peu
-		_verifier(("meurs pour de bon" in nuit.etat_porte.phrase()) != essai, "avant l'assaut, l'écran dit ce qu'on joue : « %s »" % nuit.etat_porte.phrase().replace("\n", " "))
-		nuit._passer(nuit.Acte.ECHELLES)
-		nuit._attente_echelle = 100000.0
-		var lui: Personnage = root.get_node("Joueur").personnage
-		for i in 5:
+	Nuit.sans_perte = false
+	var nuit := await _ouvrir_la_carte()
+	sauvegarde.actif = false
+	var lui: Personnage = root.get_node("Joueur").personnage
+	_verifier(sauvegarde.tout_perdu() and nuit.vraie_mort() and "tu meurs" in nuit.etat_porte.phrase(),
+		"la mort y coûte ce qu'elle coûte sur la carte d'essai ; l'écran dit : « %s »" % nuit.etat_porte.phrase().replace("\n", " "))
+
+	print("   /immortel protège")
+	lui.immortel = true
+	_mettre_a(nuit, nuit.Acte.ECHELLES)
+	lui.modifier_pv(-100000000)
+	await _images(40)
+	_verifier(lui.est_vivant() and nuit.en_cours() and not sauvegarde.quitter_tue, "un coup mortel ne le tue pas, et quitter ne coûte rien")
+	nuit.suite.cible_salle.recevoir(100000000, null)
+	await _images(60 * 12)
+	_verifier(pertes[0] == 0 and lui.est_vivant() and nuit.attente(), "la porte cède : la nuit recommence, la partie est là")
+	lui.immortel = false
+
+	print("   Une nuit d'essai ne coûte rien")
+	nuit.aller_au_moment(PackedStringArray(["belier"]))
+	lui.modifier_pv(-lui.obtenir_pv())
+	await _images(60 * 25)
+	_verifier(pertes[0] == 0 and lui.est_vivant() and is_instance_valid(nuit) and nuit.attente(), "il se relève, la nuit repart du début")
+	_verifier(not nuit.vraie_mort() and "ne risque rien" in nuit.ce_qu_on_joue(), "et c'est toujours un essai, jusqu'à ce que la carte soit rouverte")
+	current_scene.queue_free()
+	await _images(5)
+	nuit = await _ouvrir_la_carte()
+	_verifier(nuit.vraie_mort() and get_nodes_in_group("mort_gratuite").is_empty(), "la carte rouverte : la vraie nuit")
+
+	var attendues := 0
+	for ou: String in ["aux échelles", "au bélier", "dans la cour", "la porte enfoncée"]:
+		print("   Mort : %s" % ou)
+		attendues += 1
+		_mettre_a(nuit, {"aux échelles": nuit.Acte.ECHELLES, "au bélier": nuit.Acte.BELIER}.get(ou, nuit.Acte.REPLI))
+		await _images(40)
+		_verifier(sauvegarde.quitter_tue, "pendant l'assaut, quitter compte comme une mort")
+		if ou == "la porte enfoncée":
+			nuit.suite.cible_salle.recevoir(100000000, null)
+		else:
 			lui.modifier_pv(-lui.obtenir_pv())
-			for k in 60 * 20:
-				await physics_frame
-				if lui.est_vivant() and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
-					break
-			await _images(3)
-		_verifier(nuit.en_cours() and pertes[0] == 0 and nuit.suite.cible_salle.est_debout(), "tombé cinq fois : la nuit continue, rien n'est perdu")
-		_verifier(absf(nuit.etat_porte.part_montree() - 0.05) < 0.02, "et la barre le montre : %d %% de la porte" % roundi(100.0 * nuit.etat_porte.part_montree()))
-		nuit.suite.cible_salle.recevoir(100000000, null)
-		await _images(60 * 2)
-		if essai:
-			_verifier(pertes[0] == 0 and lui.est_vivant() and nuit.acte == nuit.Acte.PERDU, "la porte cède pendant un essai : la nuit est perdue, la partie non")
-			continue
-		_verifier(pertes[0] == 1 and not lui.est_vivant(), "la porte cède : le héros meurt, sa partie est perdue")
+		await _images(5)
+		_verifier(pertes[0] == attendues and not lui.est_vivant() and nuit.acte == nuit.Acte.PERDU, "il meurt, sa partie est perdue")
 		for i in 60 * 40:
 			await physics_frame
 			if not is_instance_valid(nuit):
 				break
 		await _images(120)
-		_verifier(not is_instance_valid(nuit) and pertes[0] == 1 and current_scene.nuit.attente(), "puis la carte se rouvre sur une partie neuve, perdue une seule fois")
-		_verifier(not sauvegarde.tout_perdu(), "et tomber redevient ce que c'était : la partie n'y passe pas")
+		_verifier(not is_instance_valid(nuit) and pertes[0] == attendues and current_scene.nuit.attente(), "la carte se rouvre sur une partie neuve, perdue une seule fois")
+		nuit = current_scene.nuit
+		sauvegarde.actif = false
+
+
+func _mettre_a(nuit: Node3D, acte: int) -> void:
+	nuit._passer(acte)
+	nuit._attente_echelle = 100000.0
+	nuit._belier_dans = 100000.0
 
 
 func _fermer_le_banc() -> void:

@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from controle_signes import verifier
 from motifs_graves import ASTRE, COMETE, LAC, LUNE, MAREE, RIDES, SPIRALE, VIEILLE_PORTE, VIEUX_CADRE
 
 SORTIE = sys.argv[-1]
@@ -73,6 +74,7 @@ def user(bm, graine, eclats, force=1.0):
 
 def graver(bm, rayon, z0, z1, motifs, large=0.024):
     """Un motif par pan, en creux sombre à fleur de pierre."""
+    verifier({f"pan {i + 1}": m for i, m in enumerate(motifs)}, "autels.py, ")
     pans = len(motifs)
     marque = bm.loops.layers.float_color['grave']
     for f in bm.faces:  # une couleur neuve est blanche : rien n'est encore gravé

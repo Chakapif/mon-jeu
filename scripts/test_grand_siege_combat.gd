@@ -4,13 +4,13 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_grand_siege_combat.gd
 ## Un habile, un moyen, un maladroit (grand_siege/pilote.gd) : vrais sorts, vrais coups reçus,
-## vraie mort. Le jeu est voulu dur : l'habile tient souvent la nuit, le moyen environ une fois sur
-## deux, le maladroit presque jamais. Chaque nuit a son propre tirage. Code 1 si échec.
+## vraie mort : tomber finit la nuit. Le jeu est voulu dur : l'habile tient souvent la nuit, le
+## moyen rarement, le maladroit presque jamais. Chaque nuit a son propre tirage. Code 1 si échec.
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun ;
 ## « -- graine=20 » : d'autres tirages. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
-## tours=0.8 entrent=5 grimpe=5 mort=0.2 » : pour doser, sans toucher aux données (voir _doser).
+## tours=0.8 entrent=5 grimpe=5 feux=0 potions=8 » : pour doser, sans toucher aux données (voir _doser).
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
@@ -50,7 +50,7 @@ func _tout() -> void:
 			premiere = d.trim_prefix("graine=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
-		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "mort"]:
+		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "feux", "potions"]:
 			if d.begins_with(quoi + "="):
 				_dose[quoi] = d.trim_prefix(quoi + "=").to_float()
 	var bilans := {}
@@ -84,6 +84,7 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	banc.avec_image = false
 	banc.nuit_prete.connect(func(n: Node3D) -> void:
 		n.reglages["graine"] = graine
+		n.feux_pour_essayer = {"feux": int(_dose.get("feux", 7))}
 		_doser(n.reglages))
 	root.add_child(banc)
 	var nuit: Node3D = banc.nuit
@@ -136,10 +137,10 @@ func _doser(r: Dictionary) -> void:
 				r["coups"]["tours_s"] = r["coups"]["tours_s"].map(func(s: float) -> float: return s * valeur)
 			"entrent":
 				r["suite"]["entrent_s"] = valeur
+			"potions":
+				r["heros"]["objets"]["potion_vie"] = int(valeur)
 			"grimpe":
 				r["echelles"]["un_grimpeur_s"] = valeur
-			"mort":
-				r["suite"]["salle"]["mort_du_heros_part"] = valeur
 			"vie":
 				for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"], r["suite"]["seigneur"]["sinon"]]:
 					fiche["vie"] = float(fiche["vie"]) * valeur
@@ -152,10 +153,11 @@ func _moyenne(bilans: Array, quoi: String) -> float:
 func _juger(bilans: Dictionary, nuits: int) -> void:
 	var tenues := func(nom: String) -> int: return bilans[nom].filter(func(b: Dictionary) -> bool: return b["tenu"]).size()
 	if bilans.has("habile"):
-		_verifier(tenues.call("habile") * 5 >= nuits * 3, "un habile tient la nuit au moins trois fois sur cinq (%d sur %d)" % [tenues.call("habile"), nuits])
+		# Il en tient environ quatre sur cinq ; d'une passe à l'autre, trois à cinq.
+		_verifier(tenues.call("habile") * 5 >= nuits * 3, "un habile tient la nuit le plus souvent (%d sur %d)" % [tenues.call("habile"), nuits])
 		_verifier(_moyenne(bilans["habile"], "coups") > 40.0, "et il y a de quoi se battre (%.0f coups levés contre lui)" % _moyenne(bilans["habile"], "coups"))
 	if bilans.has("moyen"):
-		_verifier(tenues.call("moyen") * 5 >= nuits and tenues.call("moyen") * 5 <= nuits * 4, "un joueur moyen la tient à peu près une fois sur deux (%d sur %d)" % [tenues.call("moyen"), nuits])
+		_verifier(tenues.call("moyen") * 5 <= nuits * 2, "un joueur moyen la tient rarement : une seule chute, et c'est fini (%d sur %d)" % [tenues.call("moyen"), nuits])
 		_verifier(_moyenne(bilans["moyen"], "heure") > 420.0, "mais il a vu le mur tomber (%s en moyenne)" % _heure(_moyenne(bilans["moyen"], "heure")))
 	if bilans.has("maladroit"):
 		_verifier(tenues.call("maladroit") * 5 <= nuits, "un maladroit la perd presque toujours (%d tenue(s) sur %d)" % [tenues.call("maladroit"), nuits])

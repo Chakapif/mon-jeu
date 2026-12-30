@@ -18,6 +18,9 @@ outils/galerie/galerie ouvrir
 La page s'ouvre dans le navigateur, à l'adresse http://localhost:8737. La première fois, la galerie
 contient un seul sujet d'exemple, pour essayer.
 
+La page ne montre que les sujets en attente. Dès qu'un sujet a sa réponse, il rejoint le lien
+« déjà répondus », en haut à droite. On peut l'y rouvrir et changer d'avis : rien n'est effacé.
+
 | Commande | Ce qu'elle fait |
 |---|---|
 | `galerie demarrer` | démarre sans ouvrir le navigateur |
@@ -83,6 +86,8 @@ Un dossier au nom simple (minuscules, chiffres, tirets), avec les images (jpg, p
 - `auteur` et `licence` sont obligatoires. Vérifie la licence avant de montrer un modèle.
 - Trie avant d'ajouter : seulement des images de bonne qualité, dans le style du jeu. Ne repropose
   pas un sujet déjà tranché.
+
+Les sujets s'affichent du plus ancien au plus récent, selon la date de `sujet.json`.
 
 Un nom de sujet ne sert qu'une fois : pour une nouvelle recherche, prends `<sujet>-2`. Pour compléter un
 sujet en ligne, copie d'abord les images, puis remplace `sujet.json` d'un coup avec `mv`. Ne change

@@ -1,0 +1,91 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "horloge_du_monde",
+	"type": "object",
+	"required": [
+		"repit_s",
+		"evenements",
+		"vague",
+		"dragons"
+	],
+	"properties": {
+		"repit_s": {
+			"type": "number",
+			"minimum": 0
+		},
+		"evenements": {
+			"type": "object"
+		},
+		"vague": {
+			"type": "object",
+			"required": [
+				"centre",
+				"cotes",
+				"pres_m",
+				"marge_m",
+				"talonne_m",
+				"marche_s",
+				"coup_toutes_les_s",
+				"duree_max_s",
+				"eclaireurs",
+				"eclaireur_voit_m",
+				"cor",
+				"marche",
+				"intentions"
+			],
+			"properties": {
+				"cotes": {
+					"type": "array",
+					"minItems": 2,
+					"items": {
+						"type": "object",
+						"required": [
+							"nom",
+							"x",
+							"z"
+						],
+						"properties": {
+							"nom": {
+								"type": "string"
+							},
+							"x": {
+								"type": "number"
+							},
+							"z": {
+								"type": "number"
+							}
+						}
+					}
+				},
+				"coup_toutes_les_s": {
+					"type": "number",
+					"minimum": 1
+				},
+				"eclaireurs": {
+					"type": "number",
+					"minimum": 0
+				},
+				"intentions": {
+					"type": "object"
+				}
+			}
+		},
+		"dragons": {
+			"type": "object",
+			"required": [
+				"iles_apres_s",
+				"murs"
+			],
+			"properties": {
+				"iles_apres_s": {
+					"type": "number",
+					"minimum": 0
+				},
+				"murs": {
+					"type": "number",
+					"minimum": 0
+				}
+			}
+		}
+	}
+}

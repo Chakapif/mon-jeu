@@ -129,6 +129,12 @@ var _contournement := 0.0
 var _retenu := 0.0           # secondes où cette descente ne descend pas
 var _ramene := false         # trop longtemps : le retour automatique, jusqu'au sol
 var _restant := 0.0       # secondes de vol de combat
+## Vrai : le temps ne compte plus, le vol dure tant que le combat dure (vol_vorndrak.gd).
+var sans_fin := false:
+	set(oui):
+		sans_fin = oui
+		if _compte != null:
+			_compte.visible = etat == Etat.COMBAT and not oui
 var _pitch_max := 0.0
 var _compte: Label
 var _origine := ""        # ce qui a lancé ce vol, pour le fichier de partie
@@ -438,7 +444,8 @@ func avancer(delta: float) -> void:
 			_joueur.velocity = Vector3(vitesses.x,
 				Input.get_axis("descendre", "sauter") * float(reglages["vitesse_verticale_combat"]),
 				vitesses.z)
-		_restant = maxf(_restant - delta, 0.0)
+		if not sans_fin:
+			_restant = maxf(_restant - delta, 0.0)
 	elif etat == Etat.RETOUR:
 		_piloter_la_descente(delta, elan)
 		if _vif != null:
@@ -809,6 +816,7 @@ func _planer() -> void:
 
 func _commencer_combat() -> void:
 	etat = Etat.COMBAT
+	sans_fin = false
 	_restant = reglages["duree_combat"]
 	_ouvrir_l_aile()
 	# On doit pouvoir lever les yeux vers ce qui vole plus haut.
@@ -825,6 +833,7 @@ func _commencer_combat() -> void:
 func _finir_combat() -> void:
 	etat = Etat.PLANE
 	_restant = 0.0
+	sans_fin = false
 	_compte.visible = false
 	if _vif != null:
 		_vif.finir()

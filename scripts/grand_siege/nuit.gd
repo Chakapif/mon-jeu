@@ -4,9 +4,9 @@ extends Node3D
 ## =============================================================================
 ## L'attente (se préparer), les échelles (courir d'un poste à l'autre), le bélier (tenir la
 ## porte) sont ici ; le mur qui tombe, le repli et l'aube, dans suite.gd. Le héros va où il veut :
-## on ne tient pas tout, on choisit ce qu'on perd. Tomber abîme la porte de la grande salle, et la
-## nuit continue. Elle n'est perdue que si cette porte cède, et c'est alors une vraie mort (« la_mort »
-## dans nuit.json) ; elle est gagnée si la porte tient jusqu'à l'aube.
+## on ne tient pas tout, on choisit ce qu'on perd. Tomber, à n'importe quel moment, est la mort de
+## toutes les cartes : la partie est perdue, et la nuit avec elle. La porte de la grande salle
+## enfoncée tue aussi. La nuit est gagnée si l'un et l'autre tiennent jusqu'à l'aube.
 ##
 ## À l'écran, seulement l'état de cette porte et ce qu'on y joue (etat_de_la_porte.gd). Pour le
 ## reste, les feux, les cors et la cadence disent où aller.
@@ -26,6 +26,7 @@ const Effort := preload("res://scripts/grand_siege/effort.gd")
 const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Traces := preload("res://scripts/grand_siege/traces.gd")
+const Charge := preload("res://scripts/grand_siege/charge.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
@@ -65,6 +66,7 @@ var defenseurs: Array[Node3D] = []
 ## Ce qui s'est passé depuis le début de la nuit, avec l'heure : de quoi comprendre une défaite.
 var histoire: PackedStringArray = []
 var suite: Node3D
+var charge: Node3D
 var traces: Node3D
 var forteresse: Node3D
 var hasard := RandomNumberGenerator.new()
@@ -92,7 +94,8 @@ var _suite_dans := 0.0
 var _voile: ColorRect
 var etat_porte: CanvasLayer
 var _pour_essayer := false    # partie d'un bouton d'essai : elle ne coûte rien
-var _doit_mourir := false      # la porte a cédé : la vraie mort attend son moment
+var _marque_dans := 0.0       # secondes avant de revoir si quitter compte comme une mort
+var feux_pour_essayer := {}   # avec « /nuit charge » : les feux qu'on suppose allumés, sinon ceux de la partie
 var _image_de_bruit: NoiseTexture2D
 
 
@@ -156,6 +159,8 @@ func _prechauffer() -> void:
 	temoins.name = "Prechauffage"
 	temoins.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(temoins)
+	for vue: Node3D in charge.temoins():
+		temoins.add_child(vue)
 	for chemin: String in chemins:
 		var modele: Resource = load(chemin)
 		_en_memoire.append(modele)
@@ -208,6 +213,11 @@ func bruit() -> Texture2D:
 	return _image_de_bruit
 
 
+## Le sol tremble une fois sous leurs sabots : les flaques sautent.
+func trembler() -> void:
+	_coup_age = 0.0
+
+
 ## La hauteur du terrain, en mètres.
 func hauteur(x: float, z: float) -> float:
 	return Monde.hauteur(MONDE, x, z)
@@ -248,6 +258,9 @@ func _installer() -> void:
 	suite = Suite.new()
 	suite.nuit = self
 	_vif.add_child(suite)
+	charge = Charge.new()
+	charge.nuit = self
+	_vif.add_child(charge)
 	traces = Traces.new()
 	traces.nuit = self
 	_vif.add_child(traces)
@@ -272,9 +285,9 @@ func _installer() -> void:
 	_dehors = 0.0
 	_poterne_ouverte = false
 	brute_abattue = false
-	_doit_mourir = false
+	_dire_si_c_est_un_essai()
 	armee.remettre()
-	fixer_le_retour("depart")
+	_fixer_le_retour()
 	_passer(Acte.ATTENTE)
 	etat_porte.montrer(1.0)
 	etat_porte.dire(ce_qu_on_joue())
@@ -326,8 +339,9 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	if get_tree().get_first_node_in_group("retour_au_spawn").en_cours():
 		return "Attends d'être relevé"
 	var m: Dictionary = moments[nom]
-	recommencer()
+	feux_pour_essayer = {"feux": m["feux"]} if m.has("feux") else {}
 	_pour_essayer = true
+	recommencer()
 	heure = float(m["heure"])
 	_passer(int(m["acte"]) as Acte)
 	if acte != Acte.ATTENTE:
@@ -342,13 +356,15 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	return "La nuit repart : %s" % nom
 
 
+## Une nuit d'essai reste un essai jusqu'à ce que la carte soit rouverte.
 func recommencer() -> void:
-	_pour_essayer = false
 	histoire.clear()
 	_ranger()
 	if ciel != null:
 		ciel.aube(0.0)
 		ciel.palir(0.0)
+		ciel.percer(0.0)
+		ciel.tarir(0.0)
 		sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52))
 		armee.eclairer(0.0)
 	_installer()
@@ -372,12 +388,12 @@ func en_cours() -> bool:
 	return acte < Acte.AUBE
 
 
-## Où le héros revient quand il tombe (retour_au_spawn.gd) : le point recule avec le front.
-func fixer_le_retour(cle: String) -> void:
+# Où commence une partie neuve, et où le héros se relève dans un essai (retour_au_spawn.gd).
+func _fixer_le_retour() -> void:
 	var lui := heros()
 	var point := lui.get_parent().get_node_or_null("SpawnPoint") as Node3D if lui != null else null
 	if point != null:
-		var ou: Array = reglages[cle]
+		var ou: Array = reglages["depart"]
 		point.global_position = Vector3(ou[0], ou[1], ou[2])
 
 
@@ -425,18 +441,55 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	return ennemi
 
 
-# Il se relève toujours en arrière du front, mais sa chute coûte : l'armée pousse jusqu'à la
-# grande salle, et un de ses feux baisse. Sans cela, tomber vingt fois ne ferait pas perdre.
+# Un héros mort ne revient pas dans la nuit. Ce que coûte sa mort est écrit une seule fois,
+# pour toutes les cartes : sauvegarde.gd, perdre_la_partie().
 func _surveiller_le_heros() -> void:
 	var debout: bool = get_node("/root/Joueur").personnage.est_vivant()
 	if debout == _heros_debout:
 		return
 	_heros_debout = debout
-	if debout or attente() or not en_cours():
+	if not debout:
+		perdre("le héros est tombé")
+
+
+# Vrai de sa chute jusqu'à ce qu'il soit relevé.
+func _au_sol() -> bool:
+	var lui := heros()
+	return lui != null and lui.has_node("RetourAuSpawn") and lui.get_node("RetourAuSpawn").en_cours()
+
+
+# Quitter pendant l'assaut, c'est mourir, comme au combat final : la partie porte la marque tant
+# qu'on peut perdre. Un plantage ne coûte rien (sauvegarde.gd, quitte_expres()).
+func _tenir_la_marque(delta: float) -> void:
+	_marque_dans -= delta
+	if _marque_dans > 0.0:
 		return
-	var part := float(reglages["suite"]["salle"]["mort_du_heros_part"])
-	noter("le héros tombe : la porte de la grande salle perd %d %%" % roundi(100.0 * part))
-	suite.cible_salle.recevoir(roundi(float(reglages["suite"]["salle"]["vie"]) * part), null)
+	_marque_dans = 0.5
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if sauvegarde.mort_en_quittant and get_tree().get_first_node_in_group("prechauffage") == null:
+		sauvegarde.mort_en_quittant = false
+		etat_porte.dire(reglages["la_mort"]["phrase_quitte"])
+	var risque: bool = en_cours() and not attente() and _heros_debout and not _sans_risque()
+	if sauvegarde.quitter_tue == risque:
+		return
+	sauvegarde.quitter_tue = risque
+	sauvegarde.demander_sauvegarde()
+	noter("quitter le jeu %s" % ("compte maintenant comme une mort" if risque else "ne coûte plus rien"))
+
+
+# Un essai, /immortel, ou la case « Invincible » de F1.
+func _sans_risque() -> bool:
+	var lui := heros()
+	return not vraie_mort() or get_node("/root/Joueur").personnage.immortel \
+		or lui != null and lui.has_node("StatsVitales") and lui.get_node("StatsVitales").invincible
+
+
+# Le groupe « mort_gratuite » dit à la sauvegarde que mourir ne fait rien perdre.
+func _dire_si_c_est_un_essai() -> void:
+	if not vraie_mort():
+		add_to_group("mort_gratuite")
+	elif is_in_group("mort_gratuite"):
+		remove_from_group("mort_gratuite")
 
 
 # Ce que retire un coup ordinaire au héros équipé comme prévu : une erreur se paie, sans tuer.
@@ -487,6 +540,7 @@ func _passer(nouvel: Acte) -> void:
 func _physics_process(delta: float) -> void:
 	_tours.avancer(delta)
 	_surveiller_le_heros()
+	_tenir_la_marque(delta)
 	_coup_age += delta
 	match acte:
 		Acte.ATTENTE:
@@ -504,19 +558,20 @@ func _physics_process(delta: float) -> void:
 			heure += delta
 			_surveiller_la_poterne(delta)
 			suite.pas(delta)
+			charge.pas(delta)
 			if acte == Acte.MINE and suite.mur_tombe:
 				_passer(Acte.REPLI)
-			if en_cours() and suite.est_l_aube():
+			if en_cours() and _est_gagnee():
 				_voir_l_aube()
 		Acte.AUBE:
 			heure += delta
 			suite.faire_lever_le_jour(delta)
-		Acte.PERDU when _doit_mourir:
-			_mourir_avec_la_porte()
+			charge.pas(delta)
 		Acte.PERDU:
 			_suite_dans -= delta
 			_voile.color.a = clampf(1.0 - (_suite_dans - 1.0) / 3.0, 0.0, 1.0)
-			if _suite_dans <= 0.0:
+			# Une vraie mort recharge la carte ; dans un essai, le héros se relève d'abord.
+			if _suite_dans <= 0.0 and not _au_sol():
 				recommencer()
 	if acte != Acte.PERDU and _voile.color.a > 0.0:
 		_voile.color.a = maxf(_voile.color.a - delta * 0.6, 0.0)
@@ -659,15 +714,16 @@ func perdre(pourquoi: String) -> void:
 	_passer(Acte.PERDU)
 	_suite_dans = float(reglages["second_souffle_s"])
 	son("cor_des_morts")
-	_doit_mourir = vraie_mort()
-	if not _doit_mourir:
-		noter("rien d'autre n'est perdu : %s" % ("nuit d'essai" if sans_perte else "réglage « la_mort »"))
+	if not vraie_mort():
+		noter("un essai : la partie n'est pas perdue")
 	finie.emit(false)
+	if _heros_debout and vraie_mort():
+		_tuer_le_heros()
 
 
-## Vrai si la porte enfoncée coûte la partie, comme une mort ailleurs.
+## Vrai si tomber, ou perdre la porte, coûte la partie, comme sur la carte d'essai.
 func vraie_mort() -> bool:
-	return bool(reglages["la_mort"]["si_la_porte_cede"]) and not sans_perte and not _pour_essayer
+	return not sans_perte and not _pour_essayer
 
 
 ## Dit avant l'assaut, en une phrase.
@@ -675,24 +731,28 @@ func ce_qu_on_joue() -> String:
 	return reglages["la_mort"]["phrase" if vraie_mort() else "phrase_sans_perte"]
 
 
-# La mort de toutes les cartes (retour_au_spawn.gd), qui recharge ensuite celle-ci. Un héros
-# immortel ne meurt pas : la nuit recommence, comme en essai.
-func _mourir_avec_la_porte() -> void:
+# La porte enfoncée le tue. Un héros immortel reste debout : la nuit recommence.
+func _tuer_le_heros() -> void:
 	var lui := heros()
-	var retour := lui.get_node_or_null("RetourAuSpawn") if lui != null else null
-	if retour != null and retour.mourir_pour_de_bon():
-		_doit_mourir = false
-		_suite_dans = INF  # la carte va se recharger
-		noter("la porte a cédé : le héros meurt, sa partie est perdue")
-	elif retour == null or get_node("/root/Joueur").personnage.immortel:
-		_doit_mourir = false
-		noter("la porte a cédé, le héros est immortel : rien d'autre n'est perdu")
+	if lui == null:
+		return
+	get_node("/root/Joueur").personnage.protege = false  # aucune bulle n'arrête cela
+	get_node("/root/Debug").annoncer_attaque("porte de la grande salle", "enfoncée")
+	lui.get_node("CombatJoueur").tuer(true, "la porte de la grande salle, enfoncée")
+
+
+# La charge complète finit la bataille. Sinon l'aube ne suffit pas : il reste leur chef à abattre.
+func _est_gagnee() -> bool:
+	if charge.finit_la_bataille():
+		return charge.a_choque
+	return suite.est_l_aube() and suite.chef_abattu() and (charge.a_choque or not charge.attendue())
 
 
 func _voir_l_aube() -> void:
 	noter("l'aube : la nuit est tenue")
 	_passer(Acte.AUBE)
-	armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
+	if not charge.a_choque:  # brisée, elle ne s'en va pas : elle est à terre
+		armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
 	son("cor_des_secours")
 	finie.emit(true)
 

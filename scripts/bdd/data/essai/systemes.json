@@ -137,7 +137,10 @@
 	"vol_naturel": true,
 	"dragon_nomme": true,
 	"lieu_sorcier": true,
+	"essai_garm": true,
 	"geants_vague": true,
+	"necromancien": true,
+	"horloge_du_monde": true,
 	"elephant_sauvage": true,
 	"elephant_chemin_commun": true,
 	"elephant_demolit": true,
@@ -146,6 +149,7 @@
 	"loup_compagnon": true,
 	"elephants_guerre": true,
 	"gobelin_voleur": true,
+	"lieu_feux": true,
 	"camera_dos_au_mur": true,
 	"choix_allumes": true,
 	"commandes_groupees": true,
@@ -169,7 +173,10 @@
 	"canon_realiste": true,
 	"maison_attaquee": true,
 	"lit_de_repos": true,
+	"dragonnets": true,
 	"petites_barres": true,
 	"cethiel_resculpte": true,
-	"tisseombre": true
+	"tisseombre": true,
+	"lit_et_coffre": true,
+	"meubles_maison": true
 }

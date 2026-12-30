@@ -16,6 +16,8 @@ uniform vec3 lune_ou = vec3(-0.62, 0.50, -0.60);  // d'où elle éclaire
 
 varying float dos;
 varying vec3 recue;
+varying float pres;
+varying float debout;  // à terre, plus de contour : il noierait tout le corps
 
 void vertex() {
 	vec2 vers;
@@ -40,12 +42,16 @@ void vertex() {
 	mat2 tour = mat2(vec2(vers.y, -vers.x), vec2(vers.x, vers.y));
 	p.xz = tour * p.xz;
 	NORMAL.xz = tour * NORMAL.xz;
-	VERTEX = p + sol;  // les instances sont posées à l'origine
+	float depuis = a_terre(sol.xz, hasard);
+	NORMAL = bascule(NORMAL, chute(depuis, hasard));
+	debout = 1.0 - smoothstep(0.0, 0.5, depuis);
+	VERTEX = renverse(p, depuis, sol.xz, hasard) + sol;  // les instances sont posées à l'origine
+	pres = 1.0 - smoothstep(8.0, 45.0, distance(VERTEX, CAMERA_POSITION_WORLD));
 	dos = hasard;
 	recue = ambiance + lune * max(dot(normalize(NORMAL), normalize(lune_ou)), 0.0);
 }
 
 void fragment() {
 	float bord = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = COLOR.rgb * clarte * (0.65 + 0.5 * dos) * recue + lisere * bord * 0.10;
+	ALBEDO = COLOR.rgb * clarte * (0.65 + 0.5 * dos) * recue + lisere * bord * mix(0.10, 0.60, pres) * debout;
 }

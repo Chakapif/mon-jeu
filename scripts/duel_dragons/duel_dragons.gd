@@ -43,7 +43,7 @@ const Arc := preload("res://scripts/arc_de_feu.gd")
 const Boss := preload("res://scripts/boss.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
-const Dragonnet := preload("res://scripts/dragonnet.gd")
+const Couvee := preload("res://scripts/duel_dragons/couvee.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const SignesControles := preload("res://scripts/signes_controles.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
@@ -70,6 +70,7 @@ var corrections := 0          ## feux éteints après coup, parce que la limite 
 var moments := Moments.new()  ## ce que Cethiel fait selon la vie qui lui reste
 var vol := Vol.new()          ## Vorndrak seul, en vol, jusqu'à sa mort
 var rochers := RochersDeRage.new()  # ceux que Cethiel fait sortir, seule
+var couvee := Couvee.new()              ## deux de ses petits, le temps d'un moment
 var temps := Temps.FERMER
 ## Le côté que ferme le mur en train d'être posé. Vector3.ZERO : un mur ordinaire.
 var fermeture := Vector3.ZERO
@@ -106,6 +107,7 @@ var _brises: Array[StaticBody3D] = []  # les rochers qu'elle a brisés : ils rev
 var _retire := false          # Vorndrak s'est retiré au loin
 var _retire_s := 0.0          # depuis combien de temps
 var _au_large := Vector3.ZERO  # où il se tient alors, depuis le joueur
+var _passage := {}            # son vol au-dessus du héros, en partant
 var _cache_s := 0.0           # depuis combien de temps le décor le cache
 var _avant_l_essai := {}      # ce qu'il faut rendre : {"acquis" : de l'évènement, "place" : du héros}
 
@@ -124,7 +126,7 @@ func _ready() -> void:
 	add_child(coups)
 	_griffes.duel = self
 	add_child(_griffes)
-	for partie: Node in [moments, vol, rochers]:
+	for partie: Node in [moments, vol, rochers, couvee]:
 		partie.duel = self
 		add_child(partie)
 	attaques.duel = self
@@ -139,7 +141,7 @@ func _ready() -> void:
 	combat.reglages["vol"]["attaques"] = _fusion(combat.reglages["vol"]["attaques"], reglages["vol"])
 	_agrandir_la_reserve(attaques.arcs, int(reglages["fermer"]["arcs"]), "mur")
 	_agrandir_la_reserve(attaques.flaques, int(reglages["fermer"]["flaques"]), "flaque")
-	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons 1 à 5 (le moment), /dragons montee, /dragons vol", commande)
+	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons 1 à 6 (le moment), /dragons montee, /dragons vol", commande)
 
 
 func _physics_process(delta: float) -> void:
@@ -183,7 +185,7 @@ func _physics_process(delta: float) -> void:
 static func commande(arguments: PackedStringArray) -> String:
 	var arbre := Engine.get_main_loop() as SceneTree
 	var ou := arguments[0].replace("é", "e") if not arguments.is_empty() else "1"
-	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["moments"]
+	var liste := Moments.permis(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["moments"])
 	var evenement := arbre.get_first_node_in_group("evenement_manche")
 	var heros := arbre.get_first_node_in_group("joueur") as Node3D
 	if not (ou in ["montee", "vol"] or ou.is_valid_int() and int(ou) >= 1 and int(ou) <= liste.size()) \
@@ -198,6 +200,7 @@ static func commande(arguments: PackedStringArray) -> String:
 		if duel.is_in_group(ESSAI):
 			avant = duel._avant_l_essai
 		duel._tout_lacher()  # en plein combat : il repart de zéro
+	evenement.commencer_un_essai()
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
 	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
 	evenement._commencer()
@@ -437,12 +440,58 @@ func mene_cethiel() -> bool:
 	return _a_deux or seule()
 
 
+# En partant, il rase la tête du héros, puis remonte. Le chemin est cherché libre d'îles et de
+# ponts ; s'il n'y en a pas, il part tout droit, comme avant.
+func _preparer_le_passage() -> void:
+	_passage = {}
+	var fiche: Dictionary = reglages["retrait"]["passage"]
+	var corps: Node3D = attaques._dragon.corps()
+	var ici := corps.global_position
+	var dessus := joueur.global_position + Vector3.UP * float(fiche["au_dessus_m"])
+	var fuite := (dessus - ici) * Vector3(1, 0, 1)
+	fuite = fuite.normalized() if fuite.length() > 0.5 else corps.global_basis.z.slide(Vector3.UP).normalized()
+	var la_bas: Vector3 = joueur.global_position + attaques._dragon.place_sur_le_cercle() + Vector3.UP * float(attaques._dragon.hauteur) + _au_large
+	for angle: float in fiche["angles_deg"]:
+		var fin := dessus + fuite.rotated(Vector3.UP, deg_to_rad(angle)) * float(fiche["loin_m"]) + Vector3.UP * float(fiche["remonte_m"])
+		if _ciel_libre(ici + Vector3.UP * 2.0, dessus) and _ciel_libre(dessus, fin) and _ciel_libre(fin, la_bas):
+			_passage = {"de": ici, "par": dessus * 2.0 - (ici + fin) / 2.0, "a": fin, "pose": corps.global_transform.orthonormalized(), "t": 0.0,
+				"duree": (ici.distance_to(dessus) + dessus.distance_to(fin)) / float(fiche["vitesse_m_s"])}
+			noter("il passe au-dessus du héros")
+			return
+
+
+# Sur toute la largeur de ses ailes : il ne traverse ni île, ni pont.
+func _ciel_libre(depuis: Vector3, vers: Vector3) -> bool:
+	var travers := (vers - depuis).cross(Vector3.UP).normalized() * float(reglages["retrait"]["passage"]["aile_m"])
+	return [Vector3.ZERO, travers, -travers, travers * 0.5, travers * -0.5].all(func(ecart: Vector3) -> bool:
+		return joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				depuis + ecart, vers + ecart, Calques.OBSTACLES, [joueur.get_rid()])).is_empty())
+
+
+# Une courbe qui passe par le point au-dessus du héros. La remontée d'ordinaire
+# (dragon_attaques.gd) attend : elle le mènera ensuite, en douceur, là où il se tient.
+func _passer_au_dessus(delta: float) -> void:
+	if _passage.is_empty():
+		return
+	_passage["t"] += delta
+	var part: float = minf(_passage["t"] / _passage["duree"], 1.0)
+	var ou: Vector3 = _passage["de"].lerp(_passage["par"], part).lerp(_passage["par"].lerp(_passage["a"], part), part)
+	var sens: Vector3 = _passage["par"].lerp(_passage["a"], part) - _passage["de"].lerp(_passage["par"], part)
+	var cap := Basis.looking_at(sens.normalized(), Vector3.UP, true)
+	attaques._pose = Transform3D(_passage["pose"].basis.slerp(cap, smoothstep(0.0, 0.5, _passage["t"])), ou)
+	attaques._temps = 0.0
+	if part >= 1.0 or attaques.phase != attaques.Phase.REMONTEE:
+		_passage = {}
+
+
 # Où il se tient, retiré : là où rien, ni île, ni pont, ni tour, ne le cache au joueur. Un peu
-# de marge autour de lui ; à égalité, le plus près de là où il est déjà.
-func _ciel_degage() -> Vector3:
+# de marge autour de lui ; à égalité, le plus près de là où il est déjà. [param en_partant] : à
+# l'opposé, il passe au-dessus du joueur pour y aller.
+func _ciel_degage(en_partant := false) -> Vector3:
 	var fiche: Dictionary = reglages["retrait"]
 	var dragon: Node3D = attaques._dragon
 	var depuis: Vector3 = dragon.place_sur_le_cercle() + Vector3.UP * float(dragon.hauteur)
+	var la: Vector3 = (dragon.corps().global_position - joueur.global_position) * Vector3(1, 0, 1)
 	var choisi := Vector3.ZERO
 	var meilleur := -INF
 	for i in 24:
@@ -451,7 +500,7 @@ func _ciel_degage() -> Vector3:
 		var vus := 0
 		for autour: Vector3 in [Vector3.ZERO, Vector3.UP * 6.0, sens.cross(Vector3.UP) * 12.0, sens.cross(Vector3.UP) * -12.0]:
 			vus += int(_se_voit(joueur.global_position + depuis + ecart + autour))
-		var note := vus - ecart.distance_to(_au_large) / 1000.0
+		var note: float = vus - (((depuis + ecart) * Vector3(1, 0, 1)).normalized().dot(la.normalized()) if en_partant else ecart.distance_to(_au_large) / 1000.0)
 		if note > meilleur:
 			meilleur = note
 			choisi = ecart
@@ -476,7 +525,8 @@ func _se_retirer(delta: float) -> void:
 				attaques._entrer(attaques.Phase.REMONTEE)
 			_retire = true
 			_retire_s = 0.0
-			_au_large = _ciel_degage()
+			_au_large = _ciel_degage(true)
+			_preparer_le_passage()
 			attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
 			noter("Vorndrak se retire, blessé : Cethiel est seule")
 			if est_la("cethiel"):
@@ -484,11 +534,13 @@ func _se_retirer(delta: float) -> void:
 				_regler_les_runes()
 	elif not la or not _a_bout() or _cethiel_vaincue():
 		_retire = false
+		_passage = {}
 		_au_large = Vector3.ZERO
 		if la:
 			combat.cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 			attaques._attendre_le_depart()
 			noter("Vorndrak revient")
+	_passer_au_dessus(delta)
 	var dragon: Node3D = attaques._dragon
 	dragon.sur_place = _retire
 	dragon.ecart = dragon.ecart.move_toward(_au_large, float(fiche["vitesse_m_s"]) * delta)
@@ -1151,13 +1203,14 @@ func _mur_devant(longueur: float, devant: Vector3 = cethiel.avant()) -> float:
 
 ## La zone d'une attaque de Cethiel, au bord exact de ce qui blesse. Le dessin en relief
 ## vient d'effets_dragons.gd ; sans lui, un mince liseré de braise.
-func annoncer(attaque: String, tour: PackedVector3Array, duree: float, plus := {}) -> Node3D:
+## [param centre] : d'où le sol se fend ; sans lui, de Cethiel.
+func annoncer(attaque: String, tour: PackedVector3Array, duree: float, plus := {}, centre := Vector3.INF) -> Node3D:
 	var effets := effets_dragons()
 	if effets != null:
 		var connues: Dictionary = effets.reglages()["attaques"]
 		var cle := attaque if connues.has(attaque) else attaque.trim_suffix("_long")
 		if connues.has(cle) and connues[cle].has("scene"):
-			return effets.annoncer(cethiel, cle, "cethiel", tour, cethiel.global_position, duree, plus)
+			return effets.annoncer(cethiel, cle, "cethiel", tour, centre if centre.is_finite() else cethiel.global_position, duree, plus)
 	# Un point tous les deux mètres : le liseré suit le relief.
 	var points := PackedVector3Array()
 	for i in tour.size():
@@ -1370,6 +1423,7 @@ func _menaces() -> Array:
 	for i in range(salve._impacts, salve.zones.size()):
 		zones.append([func(p: Vector3) -> bool: return salve.dans_la_zone(i, p),
 			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
+	zones.append_array(couvee.menaces())
 	for porteur: Variant in [cethiel, combat.cible]:  # sans type : son corps a pu être retiré
 		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
 		if runes != null and runes.salve_en_cours() and runes.doree == null:
@@ -1476,6 +1530,9 @@ func a_travers_la_roche(degats: int) -> int:
 
 ## [param pourquoi] : ce qui vient d'arriver. Seul ce que demande le moment ouvre sa roche.
 func ouvrir_la_roche(duree: float, pourquoi: String) -> void:
+	if couvee.protege():
+		noter("roche fermée : le gardien veille, « %s » n'y fait rien" % pourquoi)
+		return
 	if not moments.ouvre(pourquoi):
 		noter("roche fermée : « %s » ne l'ouvre pas en ce moment" % pourquoi)
 		return
@@ -1519,18 +1576,6 @@ func _tenir_la_roche(delta: float) -> void:
 	for i in 4:
 		(_braise.get_child(i) as Node3D).position = Vector3.UP * haut * 0.7 + cethiel.avant() \
 				* lerpf(cethiel.reglages["corps_arriere"], cethiel.reglages["corps_avant"], i / 3.0)
-
-
-## Les dernières météorites d'une salve en laissent un chacune ([param rang] : 1, la
-## dernière), si le système « dragonnets » est allumé.
-func lacher_un_dragonnet(rang: int, ou: Vector3) -> void:
-	var fiche: Dictionary = reglages["dragonnets"]
-	if not Catalogue.systeme_actif("dragonnets") or rang > int(fiche["par_salve"]):
-		return
-	var vivants := get_tree().get_nodes_in_group("dragonnets").filter(func(d: Node) -> bool: return d.est_vivant())
-	if vivants.size() < int(fiche["vivants_max"]):
-		Dragonnet.faire_surgir(cethiel, ou, fiche)
-		noter("un dragonnet sort d'une météorite, %d en vie" % (vivants.size() + 1))
 
 
 # --- Outils ---------------------------------------------------------------------------------------------

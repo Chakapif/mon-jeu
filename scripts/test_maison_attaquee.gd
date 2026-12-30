@@ -253,3 +253,35 @@ func _tester_ailleurs() -> void:
 		_verifier(Catalogue.systeme_actif("maison_attaquee") == (carte == "essai"), "%s : %s" % [carte, "allumé" if carte == "essai" else "éteint"])
 	Catalogue.revenir_aux_differences()
 	await process_frame
+
+
+# --- La place des meubles : test_lit_et_coffre.gd, test_meubles_maison.gd ----------------
+
+# Tout ce qui se voit du meuble : sur le plancher, et hors des rondins, dont le vrai modèle est mesuré.
+func _verifier_la_place(nom: String, case: Vector2i) -> void:
+	var ou := Plan.meuble(case)
+	var boite := _boite(_maison._corps[ou])
+	var bas: float = boite.position.y - _maison.plan.niveau(Plan.sol(case))
+	_verifier(absf(bas) < 0.04, "%s : posé sur le plancher (%+.2f m)" % [nom, bas])
+	var pire := INF
+	var milieu := Plan.centre(ou)
+	for cote: Vector2i in Plan.VOISINES:
+		var bord := Plan.bord(case, cote)
+		if not _maison.plan.pieces.has(bord):
+			continue
+		var mur: Mesh = _maison.habits.maillage(_maison.habits.modele_de("mur", bord))
+		var libre := Plan.CASE / 2.0 + mur.get_aabb().position.z  # son dos, vers la pièce
+		var vers := Vector3(cote.x, 0.0, cote.y)
+		pire = minf(pire, libre - (boite.get_support(vers) - milieu).dot(vers))
+	_verifier(pire > -0.04, "%s : hors des murs (%.2f m)" % [nom, pire])
+
+
+func _boite(meuble: Node3D) -> AABB:
+	var points := PackedVector3Array()
+	for forme: MeshInstance3D in meuble.find_children("*", "MeshInstance3D", true, false):
+		if forme.is_visible_in_tree():
+			points.append_array(forme.global_transform * forme.mesh.get_faces())
+	var boite := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		boite = boite.expand(point)
+	return boite

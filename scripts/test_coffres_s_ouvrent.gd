@@ -72,7 +72,7 @@ func _angle(coffre: Node3D) -> float:
 
 # Aussi grand ouvert que le mur de derrière le permet ; en plein champ, tout à fait.
 func _leve(coffre: Node3D) -> bool:
-	return absf(_angle(coffre) - coffre._angle_libre()) < 0.5 and _angle(coffre) < -54.0 \
+	return absf(_angle(coffre) - coffre.angle_libre(coffre, coffre._couvercle)) < 0.5 and _angle(coffre) < -54.0 \
 		and (coffre.name != "CoffrePlaine" or _angle(coffre) < -104.0)
 
 
@@ -145,6 +145,12 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	_verifier(_donnees.inventaire.pieces == avant + 100 and coffre.est_ouvert() and _leve(coffre), "d'un seul geste : ouvert et vidé")
 
 
+# Le sien s'arrête un peu avant le mur, où des rondins dépassent (coffre_personnel.gd).
+func _grand_ouvert(coffre: Node3D) -> bool:
+	return absf(_angle(coffre) - coffre.Coffre.angle_libre(coffre, coffre._couvercle, coffre.MARGE_DU_MUR)) < 0.5 \
+		and _angle(coffre) < -90.0
+
+
 func _tester_le_coffre_personnel() -> void:
 	print("\n-- Coffre personnel --")
 	var coffre: Node3D = current_scene.get_node("Essais/CoffrePersonnel")
@@ -158,7 +164,7 @@ func _tester_le_coffre_personnel() -> void:
 			coffre.clic_droit()
 		_verifier(_fait_le_geste(), "%s : le héros fait le geste" % ("F" if par_f else "clic droit"))
 		await _images(30)
-		_verifier(coffre.fenetre.est_ouverte() and _angle(coffre) < -100.0, "ouvert avec sa fenêtre (%.0f degrés)" % _angle(coffre))
+		_verifier(coffre.fenetre.est_ouverte() and _grand_ouvert(coffre), "ouvert avec sa fenêtre (%.0f degrés)" % _angle(coffre))
 		coffre.fenetre.fermer()
 		await _images(30)
 		_verifier(absf(_angle(coffre) - ferme) < 0.5, "refermé avec elle (%.0f degrés)" % _angle(coffre))
@@ -167,7 +173,7 @@ func _tester_le_coffre_personnel() -> void:
 	coffre.fenetre.fermer()
 	coffre.fenetre.ouvrir()
 	await _images(30)
-	_verifier(_angle(coffre) < -100.0, "fermé et rouvert d'affilée : ouvert")
+	_verifier(_grand_ouvert(coffre), "fermé et rouvert d'affilée : ouvert")
 	coffre.fenetre.fermer()
 
 

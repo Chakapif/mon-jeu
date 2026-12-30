@@ -23,6 +23,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from bruits import bruit, cellules, octets, semis
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from controle_signes import verifier  # noqa: E402
 from motifs_graves import MOTIFS  # noqa: E402
 
 CIELS, SORTIE = sys.argv[1], sys.argv[2]
@@ -52,6 +53,7 @@ def dessiner_le_bruit(n=1024):
 # --- La gravure ----------------------------------------------------------------------
 
 def dessiner_la_gravure(large=2048, haut=256, signes=34):
+    verifier({f"motif {i + 1}": m for i, m in enumerate(MOTIFS)}, "motifs_graves.py, ")
     hasard = np.random.default_rng(77)
     fin = 2                                             # dessinée deux fois trop grande
     calques = [Image.new("L", (large * fin, haut * fin), 0) for _ in range(2)]

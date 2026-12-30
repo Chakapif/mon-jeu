@@ -499,9 +499,9 @@ func _squelettes() -> Array:
 	return get_nodes_in_group("ennemis").filter(func(e):
 		# Les mannequins du coin d'essai ne meurent pas, l'éléphant de guerre encaisse
 		# plus d'un coup et ses archers le suivent (« monture » : archer_porte.gd) :
-		# pas pour ces essais.
+		# pas pour ces essais. Les gardes des feux d'alarme non plus : ils encaissent aussi.
 		return not e.is_in_group("boss") and not e.is_in_group("dragons_volants") \
-			and not "monture" in e and not e.get("id_pnj") in ["mannequin", "elephant_guerre"])
+			and not "monture" in e and not e.get("id_pnj") in ["mannequin", "elephant_guerre", "feux_fonceur", "feux_souffleur"])
 
 
 ## Place l'ennemi [param index] par rapport au joueur (-Z = devant).

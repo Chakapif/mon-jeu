@@ -148,13 +148,31 @@ func _tester_repos(lit: Node3D) -> void:
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
 	_verifier(part > 0.38 and part < 0.45, "après 2 secondes, deux parts sur cinq (%.2f)" % part)
 	_verifier(lecteur.current_animation == "lit/Lie_Idle", "il est allongé")
+	_verifier(lit._couverture.get("blend_shapes/dormeur") > 0.95, "la couverture se soulève au-dessus de lui")
+	var flanc: float = lit._bosse(Vector3(0.05, 0.0, 0.0), lit.reglages["dormeur"])
+	_verifier(flanc > 0.35 and lit._bosse(Vector3(-0.62, 0.0, 0.0), lit.reglages["dormeur"]) == 0.0, "à sa taille au milieu (%.2f m), à plat au bord" % flanc)
 	_dire_la_pose(lit)
 	await _secondes(3.0)
 	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max() and _perso.obtenir_mana() == _perso.obtenir_mana_max(), "après 5 secondes, vie et mana pleines")
 	await _secondes(3.0)
 	_verifier(lit.etat == Lit.Etat.LIBRE and _heros().is_physics_processing(), "il se relève tout seul")
 	_verifier(_heros().global_position.distance_to(ici) < 0.2 and _heros().knight.transform.origin.distance_to(pose.origin) < 0.02, "là où il était")
+	_verifier(lit._couverture.get("blend_shapes/dormeur") < 0.05, "la couverture est retombée")
 	_verifier(_journal("s'allonge en") and _journal("relevé, reposé"), "le journal le raconte")
+	await _tester_la_marche("reposé, il repart en marchant")
+
+
+# Un meuble ou un mur peut fermer un côté : il doit pouvoir partir par un autre.
+func _tester_la_marche(texte: String) -> void:
+	var loin := 0.0
+	for touche: String in ["avancer", "reculer", "pas_gauche", "pas_droite"]:
+		var ici := _heros().global_position
+		Input.action_press(touche)
+		await _images(20)
+		Input.action_release(touche)
+		loin = maxf(loin, _heros().global_position.distance_to(ici))
+		await _images(10)
+	_verifier(loin > 0.8 and _heros().is_on_floor(), "%s (%.1f m)" % [texte, loin])
 
 
 # Où sont la tête, le bassin et les pieds, dans le repère du lit : pour régler la pose.
@@ -242,6 +260,8 @@ func _tester_la_maison_posee() -> void:
 	await _secondes(5.3)
 	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max(), "on s'y repose")
 	await _secondes(3.0)
+	_verifier(lit.etat == Lit.Etat.LIBRE, "il se relève tout seul, dans la maison")
+	await _tester_la_marche("et repart en marchant, dans la maison")
 	var lever: Vector3 = lit.lever()
 	_verifier(_auto.perdre_la_partie(_heros().get_node("RetourAuSpawn")._point_de_depart()), "la partie est perdue")
 	await _ouvrir()

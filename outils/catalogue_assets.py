@@ -3,7 +3,7 @@
 
 Usage : python3 outils/catalogue_assets.py
 "Utilise" = le fichier est cite (chemin res://) par le jeu, ou par un fichier
-lui-meme utilise. Les tests ne comptent pas.
+lui-meme utilise. Les tests et les scripts de outils/ ne comptent pas.
 """
 import collections
 import json
@@ -55,7 +55,7 @@ def references(chemin):
 
 
 a_voir = [f for f in fichiers
-          if not f.startswith(("assets/", "banque/"))
+          if not f.startswith(("assets/", "banque/", "outils/"))
           and not os.path.basename(f).startswith("test_")
           and "/bench/" not in f]
 utilises = set()

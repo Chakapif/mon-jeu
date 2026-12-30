@@ -2,6 +2,7 @@
 	{ "id": "pnj_villageoise",
 	  "rejoint": {"vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0} },
 	{ "id": "pnj_marchand", "nom": "Gaspard, marchand de potions", "icone_carte": "res://assets/icones/objets/potion.svg" },
+	{ "id": "necromancien", "vitesse": 6.0, "tient_s": 8.0 },
 	{ "id": "squelette_guerrier", "vitesse": 7.0, "tient_s": 4.0, "degats": 16 },
 	{ "id": "squelette_hache", "vitesse": 7.0, "tient_s": 5.0, "degats": 18,
 		"geste_annonce": { "annonce_s": 0.9, "rayon_m": 2.5, "devant_m": 1.5, "degats_part": 0.24, "etourdi_s": 0.8,
@@ -14,7 +15,9 @@
 	{ "id": "squelette_golem", "vitesse": 6.0, "tient_s": 8.0, "degats": 24,
 		"geste_annonce": { "annonce_s": 1.1, "rayon_m": 3.5, "devant_m": 2.0, "degats_part": 0.293, "etourdi_s": 0.8,
 			"repos_s": 2.5, "recharge_s": 3.0, "parable": false, "debut_m": 4.5, "ouvert_x": 1.5 } },
-	{ "id": "dragonnet", "degats": 16 },
+	{ "id": "dragonnet", "nom": "Petit de Cethiel", "degats": 16, "description": "Un petit de Cethiel : il garde sa mère, ou lui prend ses runes.",
+		"modele": "res://assets/dragons/vorndrak/dragon.glb", "duree_reaction": 0.0,
+		"animations": { "repos": "vol", "poursuite": "vol", "attaque": "pique", "touche": "vol", "mort": "mort" } },
 	{ "id": "infernal", "vitesse": 5.0, "tient_s": 16.0,
 		"modele": "res://assets/creatures/infernal_lave/infernal_lave.glb", "geste_porte": "Passe",
 		"feu": { "couleur": "vert", "selon_l_origine": { "vague": "orange" }, "couleurs": {

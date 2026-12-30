@@ -5,6 +5,9 @@ extends RefCounted
 ##   acquis : ce qui reste pour toujours.
 ## Fichier à part : la sauvegarde de la partie peut être effacée à la mort.
 
+## Celle de la partie (horloge_du_monde.gd), à la place du fichier. null : elle ne s'y écrit pas.
+var partie: Variant = null
+
 var chemin := ""  # vide : rien n'est lu ni écrit
 var manche := 1
 var etat := {}
@@ -36,7 +39,20 @@ func oublier_la_manche(suivante: int) -> void:
 	enregistrer()
 
 
+## Prend ce que [param garde] contient, et y écrira désormais. Faux s'il n'y a rien de lisible.
+func relire(garde: Dictionary) -> bool:
+	var ecrite: Variant = garde.get("manche")
+	if not (ecrite is float or ecrite is int) or not garde.get("etat") is Dictionary or not garde.get("acquis") is Dictionary:
+		return false
+	manche = int(ecrite)
+	etat = garde["etat"].duplicate(true)
+	acquis = garde["acquis"].duplicate(true)
+	partie = garde
+	return true
+
+
 func enregistrer() -> void:
+	_ecrire_dans_la_partie()
 	if chemin == "":
 		return
 	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
@@ -44,3 +60,11 @@ func enregistrer() -> void:
 		push_warning("memoire_evenement.gd : écriture impossible : %s" % chemin)
 		return
 	fichier.store_string(JSON.stringify({"manche": manche, "etat": etat, "acquis": acquis}))
+
+
+# Des copies : ce qui change ensuite ici n'y entre qu'au prochain enregistrer().
+func _ecrire_dans_la_partie() -> void:
+	if partie != null:
+		partie["manche"] = manche
+		partie["etat"] = etat.duplicate(true)
+		partie["acquis"] = acquis.duplicate(true)

@@ -10,6 +10,7 @@ extends StaticBody3D
 ## "coffre_personnel_cases" (data/reglages.json).
 
 const Calques := preload("res://scripts/calques.gd")
+const Coffre := preload("res://scripts/coffre.gd")
 const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -18,8 +19,13 @@ const Signes := preload("res://scripts/signes/signes.gd")
 ## Degrés. Jamais tout à fait fermé : l'or qui se voit le distingue des coffres
 ## de butin.
 const COUVERCLE_AU_REPOS := -30.0
-const COUVERCLE_OUVERT := -105.0
+const COUVERCLE_OUVERT := Coffre.COUVERCLE_OUVERT  # moins contre un mur
 const DUREE_COUVERCLE := 0.25
+## Des rondins dépassent de la paroi où l'on se cogne : le couvercle s'arrête avant (m).
+const MARGE_DU_MUR := 0.11
+
+## Plus petit que celui du château, dans la maison (maison.gd). À régler avant de le poser.
+var taille := 1.0
 
 var fenetre: FenetreCoffre
 var _f_a_servi := false
@@ -36,6 +42,12 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
 	add_to_group("coffres_personnels")
+	if taille != 1.0:
+		$Modele.scale *= taille
+		$Forme.shape = $Forme.shape.duplicate()
+		$Forme.shape.size *= taille
+		$Forme.position *= taille
+		_invite.position *= taille
 	_invite.visible = false
 	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
 	Signes.ecrire(_invite)
@@ -104,4 +116,4 @@ func _bouger_le_couvercle(ouvert: bool) -> void:
 		_mouvement.kill()
 	_mouvement = create_tween()
 	_mouvement.tween_property(_couvercle, "rotation_degrees:x",
-		COUVERCLE_OUVERT if ouvert else COUVERCLE_AU_REPOS, DUREE_COUVERCLE)
+		Coffre.angle_libre(self, _couvercle, MARGE_DU_MUR) if ouvert else COUVERCLE_AU_REPOS, DUREE_COUVERCLE)

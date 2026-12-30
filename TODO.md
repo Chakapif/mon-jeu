@@ -24,6 +24,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : le lit (clic droit) : geste, durée du repos, refus après un combat, retour au lit après une mort
 - [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
 - [ ] Carte d'essai : la ferme de rondins que l'on construit : belle de près, de loin et dedans ?
+- [ ] Carte d'essai : la maison attaquée (fermer la porte devant un squelette) : dégâts lisibles, durée de la porte et du mur, morceaux de tronc
+- [ ] Carte d'essai : le lit et le coffre de la maison (`H`, puis `5` et `6`) : place, taille, retour au lit après une mort
+- [ ] Carte d'essai : l'armoire, le brasero et le lustre de la maison (`H`, puis `7` à `9`) : place, lumière, feu
 - [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
 - [ ] Carte d'essai : déplacements fins (jambes en diagonale, de côté et à reculons, arrêt net, descentes) : aussi précis que dans WoW ? (#283)
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité ; la hausse se sent-elle d'une vague à l'autre, et `/vague 999` ou `/vague 1000` ?
@@ -51,9 +54,11 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : le loup (`/loup`, ou à sauver au sud du chemin du château) : aide-t-il assez, ou trop ? gêne-t-il la vue ou le passage ?
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ? deux archers sur son dos : trop de tirs à la fois ? doivent-ils mourir avec lui ?
 - [ ] Carte d'essai : l'éléphant en bête de guerre (`elephant_sauvage`) : 6 s sonné contre un mur, est-ce le bon temps ? sa tête reste-t-elle hors de la pierre ? (#352)
+- [ ] Carte d'essai : les feux d'alarme (`/lieu feux`) : comprend-on seul pourquoi la chaîne s'arrête, et qu'il faut y porter la torche ? voit-on les feux répondre au loin ?
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
 - [ ] Carte d'essai : gobelin voleur (`/voleur`, ou une vague sur quatre) : a-t-on le temps de le voir venir ? le rattrape-t-on, sans que ce soit trop facile ? les terriers se remarquent-ils ? (#453)
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
+- [ ] Carte d'essai : nécromancien (`/necromancien`, ou vagues 6, 10, 14) : comprend-on qu'il faut le tuer en premier ? arrive-t-on à couper son sort ? le crâne vert s'esquive-t-il ? (#454)
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : se poser en volant sur les îles fermées par la foudre tue, sans explication : l'éclair se voit-il bien ? (#123)
 - [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?
@@ -73,6 +78,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
 - [ ] Carte d'essai : les six gardiens réalistes des îles (Tisseuse, Fléau, Cerf écorché, Brute enchaînée, Passeur d'âmes, Ossuaire) : voit-on venir chaque attaque ? une créature à changer ? quelle créature sur quelle île (#657) ?
 - [ ] Carte d'essai : le retour du sorcier (`Entrée`, puis `/lieu sorcier signe`) : la foudre donne-t-elle envie d'aller voir ? le portail reste-t-il assez longtemps ? l'arène vide plaît-elle ?
+- [ ] Carte d'essai : Garm (`Entrée`, puis `/garm`) : comprend-on qu'il faut faire tourner la chaîne autour des pierres ? la chaîne se lit-elle ? la morsure d'or se pare-t-elle bien ? combat trop court, trop long ?
 - [ ] Carte d'essai : infernal (`Entrée`, puis `/infernal`) : voit-on venir son coup ? trop fort, trop long à tuer (environ 16 s de coups) ? sa chaleur gêne-t-elle à l'épée ?
 - [ ] Carte d'essai : météorites (`Entrée`, puis `/meteorite`) : 2,5 s suffisent pour sortir de la zone ? un quart de la vie et 5 m de recul, assez ? une toutes les 90 s, trop souvent ?
 - [ ] Carte d'essai : pousser un rocher du haut d'une colline (`Entrée`, puis `/rocher`) : la course du rocher donne envie de recommencer ? il écrase trop, ou pas assez ?

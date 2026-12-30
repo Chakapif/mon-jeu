@@ -155,7 +155,7 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 	# Rentrées, elles attendent sous la carte.
 	var iles_la: bool = iles != null and iles.presentes and iles.is_visible_in_tree() and iles.global_position.y > -1.0
 	if lieu.has("pont") and not iles_la:
-		return "Le pont des îles n'existe pas encore : les îles sortent du lac à la vague 10.\n/lieu cethiel : pour la lancer"
+		return "Le pont des îles n'existe pas encore : les îles sortent du lac quand les dragons viennent.\n/lieu cethiel : pour l'essayer tout de suite"
 	var cibles := _cibles(arbre, lieu, iles)
 	if cibles.is_empty():
 		return "« %s » n'est pas sur cette carte en ce moment." % lieu["id"]
@@ -173,7 +173,7 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 			arbre.root.get_node("Debug").annoncer_soin(personnage, "/lieu %s" % lieu["id"])
 			personnage.restaurer_tout()
 		if lieu.get("iles", false) and not iles_la:
-			dit += " Les îles sortent du lac à la vague 10 : /lieu cethiel."
+			dit += " Les îles sortent du lac quand les dragons viennent ; pour l'essayer : /lieu cethiel."
 		if lieu.has("puis"):
 			_commandes().executer(lieu["puis"])
 			dit += " %s lancé : %s stop pour arrêter." % [lieu["puis"], lieu["puis"].get_slice(" ", 0)]
@@ -262,18 +262,6 @@ static func avant(arbre: SceneTree, fiche: Dictionary) -> String:
 	if fiche.get("au_sol", false):
 		_poser_les_pieds(arbre, heros)
 	return ""
-
-
-## Pour /vague stop, sans vague : arrête le combat d'essai en cours, héros à l'abri.
-## Renvoie la phrase à dire, "" s'il n'y a rien à arrêter.
-static func finir_l_essai(arbre: SceneTree) -> String:
-	var combat := arbre.get_first_node_in_group("boss_final")
-	var gestes := arbre.get_first_node_in_group("gestes_boss")
-	if (combat == null or not combat.en_cours()) and (gestes == null or not gestes.en_cours()) \
-			and arbre.get_nodes_in_group("essai_en_cours").is_empty():
-		return ""
-	var refus := avant(arbre, {"hors_essai": true, "au_sol": true, "depuis_un_monde": true})
-	return refus if refus != "" else "Combat d'essai arrêté."
 
 
 static func _quitter_l_essai(arbre: SceneTree, heros: CharacterBody3D, fiche: Dictionary) -> String:

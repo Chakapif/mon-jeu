@@ -90,6 +90,10 @@ func _pas(duree: float) -> void:
 	for k in int(round(duree / PAS)):
 		_a._physics_process(PAS)
 		_dragon._process(PAS)
+		# Les feux qui durent se comptent à l'heure du combat à deux : sans elle, un second
+		# passage dans les flammes, des secondes plus tard, passerait pour le même.
+		if _a.duel != null:
+			_a.duel.coups._heure += PAS
 
 
 func _premier_mur() -> void:

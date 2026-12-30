@@ -66,6 +66,7 @@ const CHEMIN_ENCHANTEMENTS := "res://scripts/bdd/data/enchantements.json"
 const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_ROCHERS_ROULANTS := "res://scripts/bdd/data/rochers_roulants.json"
 const CHEMIN_PLONGEON := "res://scripts/bdd/data/plongeon.json"
+const CHEMIN_NECROMANCIEN := "res://scripts/bdd/data/necromancien.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
@@ -99,6 +100,7 @@ const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
+const CHEMIN_HORLOGE := "res://scripts/bdd/data/horloge_du_monde.json"
 const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
 const CHEMIN_HABITANTS := "res://scripts/bdd/data/apparences_habitants.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
@@ -133,6 +135,7 @@ static var _talents: Dictionary = {}
 static var _meteorites: Dictionary = {}
 static var _rochers_roulants: Dictionary = {}
 static var _plongeon: Dictionary = {}
+static var _necromancien: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -144,6 +147,7 @@ static var _deplacements: Dictionary = {}
 static var _renforts: Array = []
 static var _elephants: Dictionary = {}
 static var _geants: Dictionary = {}
+static var _horloge: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _chiffres: Dictionary = {}
@@ -197,6 +201,7 @@ static func _assurer_chargement() -> void:
 	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_rochers_roulants = _lire_reglages(CHEMIN_ROCHERS_ROULANTS, "rochers_roulants")
 	_plongeon = _lire_reglages(CHEMIN_PLONGEON, "plongeon")
+	_necromancien = _lire_reglages(CHEMIN_NECROMANCIEN, "necromancien")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
 	_qualites = {}
@@ -206,6 +211,7 @@ static func _assurer_chargement() -> void:
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
+	_horloge = _lire_reglages(CHEMIN_HORLOGE, "horloge_du_monde")
 	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
 	_chiffres = _lire_reglages(CHEMIN_CHIFFRES, "chiffres_degats")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
@@ -422,6 +428,12 @@ static func revenir_aux_differences() -> void:
 	_forces = {}
 	_ecartes = {}
 	recharger()
+
+
+## Vrai si ce système existe dans cette version : pour qui dépend d'un autre, peut-être absent.
+static func a_un_systeme(nom: String) -> bool:
+	_assurer_chargement()
+	return _systemes.has(nom)
 
 
 static func systeme_actif(nom: String) -> bool:
@@ -833,6 +845,12 @@ static func reglages_plongeon() -> Dictionary:
 	return _plongeon
 
 
+## Le nécromancien : ses vagues, ses sorts, sa mort (necromancien.gd).
+static func reglages_necromancien() -> Dictionary:
+	_assurer_chargement()
+	return _necromancien
+
+
 static func lister_objets() -> Array:
 	_assurer_chargement()
 	return _objets.values()
@@ -1141,6 +1159,12 @@ static func reglages_elephants() -> Dictionary:
 static func reglages_geants() -> Dictionary:
 	_assurer_chargement()
 	return _geants
+
+
+## Ce qui arrive tout seul, et quand (horloge_du_monde.gd).
+static func reglages_horloge() -> Dictionary:
+	_assurer_chargement()
+	return _horloge
 
 
 ## Quand vient le gobelin voleur, ce qu'il prend et où sont ses terriers (gobelin_voleur.gd).

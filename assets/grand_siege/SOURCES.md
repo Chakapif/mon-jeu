@@ -23,4 +23,12 @@ Sauf ces images et ces parois, en CC0 1.0 (domaine public, crédit non obligatoi
 
 Le garde de `garde/` n'est **pas** libre de droits : « Armored Guard Knight Rig », de DM-913, sous [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/), page https://sketchfab.com/3d-models/b7bba7eddb13470b88eb8b24531cb6b3 consultée le 2026-12-29. Lance retirée, allégé, terni par le jeu. Il faut citer son auteur, y compris dans le jeu distribué (`assets/CREDITS.md`).
 
+Les cavaliers de l'aube (`cavaliers/`, et `cavaliers*` dans `assets/mondes/grand_siege/`), faits par `outils/grand_siege/cavalier.py` :
+
+| Partie | Original |
+|---|---|
+| Le cheval et ses gestes (galop, cabré, attente) | Mesh2Motion et ses contributeurs, CC0 1.0, version 342da149 de https://github.com/Mesh2Motion/mesh2motion-app ; copie et preuve de licence dans `banque/mesh2motion/cheval/` |
+| Le cavalier | le garde ci-dessus, de DM-913, CC-BY 4.0 : assis, allégé pour les rangs du fond |
+| Housse, chanfrein, lance, fanion, cape | dessinés pour ce jeu, unis, sans emblème |
+
 La pierre, le bois et les toits sont les matières de la Forteresse du Nord (`assets/chateau_nord/SOURCES.md`).

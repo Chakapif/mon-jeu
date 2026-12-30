@@ -20,6 +20,7 @@ const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -137,6 +138,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/fantomes_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("galerie"):
 		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
+	if Catalogue.systeme_actif("lieu_feux"):
+		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
@@ -188,6 +191,8 @@ func _ready() -> void:
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
+	if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME):  # avant ceux qui l'écoutent
+		add_child(HorlogeDuMonde.new())
 	if Catalogue.systeme_actif("vagues"):
 		var vagues: Node3D = VaguesChateau.new() if Assaut.actif() else Vagues.new()
 		vagues.name = "Vagues"
@@ -196,6 +201,8 @@ func _ready() -> void:
 			$SuiviQuetes.ajouter_source(vagues)
 		if Catalogue.systeme_actif("geants_vague"):
 			vagues.add_child(load("res://scripts/geants_vague.gd").new())
+		if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME) and not Assaut.actif():
+			vagues.add_child(load("res://scripts/vague_seule.gd").new(vagues))
 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
 		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	if Catalogue.systeme_actif("gestes_boss"):
@@ -205,6 +212,8 @@ func _ready() -> void:
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)
+	if Catalogue.systeme_actif("necromancien"):  # après les vagues : il vient dans l'une d'elles
+		add_child(load("res://scripts/necromanciens.gd").new())
 	if Catalogue.systeme_actif("degats_de_chute"):
 		var degats_de_chute := DegatsDeChute.new()
 		degats_de_chute.name = "DegatsDeChute"

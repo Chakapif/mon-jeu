@@ -60,10 +60,8 @@ func _mourir_dans_un_monde(monde: String) -> void:
 func _mourir_dans_un_lieu(id: String) -> void:
 	print("-- Mourir au lieu « %s » --" % id)
 	var lieu := LieuVivant.trouver(self, id)
-	var ecart: Array = lieu.fiche.get("arrivee_m", [0.0, 0.0, float(lieu.fiche["rayon_m"]) + 4.0])
-	var ici := lieu.to_global(Vector3(ecart[0], 0.0, ecart[2]))
-	ici.y = float(lieu.sol(ici)) + 0.2
-	_preparer_le_heros(ici)
+	lieu.amener_le_heros()  # chaque lieu sait où l'on arrive : celui des feux couvre toute la carte
+	_preparer_le_heros(_corps.global_position)
 	await _pas(60)
 	var tombe := _corps.global_position
 	await _mourir()

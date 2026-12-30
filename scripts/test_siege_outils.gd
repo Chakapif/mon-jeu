@@ -6,7 +6,7 @@ extends SceneTree
 ## N'écrit aucune partie. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
-const MOMENTS := ["attente", "echelles", "belier", "breche", "porte"]
+const MOMENTS := ["attente", "echelles", "belier", "breche", "porte", "charge", "petite_charge", "crete_vide"]
 
 var _echecs := 0
 
@@ -54,11 +54,18 @@ func _lancer() -> void:
 	var chat: Node = get_first_node_in_group("terminal")
 	var joueur: Node = root.get_node("Joueur")
 
+	# Un lieu de la carte d'essai, allumé là-bas, vient ici aussi s'il n'est pas éteint dans
+	# mondes/grand_siege/systemes.json : ses places sont celles de l'autre carte.
+	var venus := current_scene.get_children().filter(func(n: Node) -> bool:
+		return n.get_script() != null and n.get_script().resource_path.begins_with("res://scripts/lieux/")).map(func(n: Node) -> String: return n.name)
+	_verifier(venus.is_empty(), "aucun lieu de la carte d'essai au siège %s" % [venus])
+	_verifier(not current_scene.has_node("Necromanciens"), "ni nécromancien, qui vient dans les vagues")
+
 	print("-- La liste à tester --")
 	var panneau: Node = current_scene.get_node("PanneauEssais")
 	var lignes: Array = panneau.liste.lignes
 	_verifier(panneau.liste.erreurs.is_empty(), "elle se lit sans faute %s" % [panneau.liste.erreurs])
-	_verifier(lignes.size() == 7 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_")), "ses lignes sont celles du siège : %d" % lignes.size())
+	_verifier(lignes.size() == 10 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_")), "ses lignes sont celles du siège : %d" % lignes.size())
 	if not panneau.est_ouvert():
 		await _touche(KEY_F2)
 	_verifier(panneau.est_ouvert() and panneau._cadre.get_global_rect().size.x > 100.0, "F2 la montre")

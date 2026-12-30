@@ -792,6 +792,26 @@ n'est écrite dans le code : pour un autre château, seules les données changen
 Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
 `Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
 
+## Le nécromancien (`necromancien.gd`)
+
+Il reste à distance, derrière un des siens, et lance deux sorts annoncés : relever les
+squelettes tombés, et un crâne qui s'abat là où va le héros. Qui fait quoi :
+
+- `necromancien.gd` : ce qu'il décide (sa place, ses sorts, ce qui les coupe) ;
+- `necromanciens.gd` : qui se relève, ce que fait sa mort ;
+- `signes_necromancien.gd` : ce qu'on voit. Le sol prévient avec la ligne `necromancien`
+  de `effets_zone.json`.
+
+Ses vagues : sa ligne dans « renforts_vague » (`vagues.json`).
+
+Réglages : `necromancien.json` (durée et recharge des sorts, `maximum` de relevés) ;
+sa vie, sa vitesse et son modèle sont dans `pnjs.json`. Un relevé est un squelette neuf
+dont la mort reste « en sursis » (`retenir_mort`, `ennemi.gd`) : ni niveau, ni butin, ni
+quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.adopter(ennemi, celui_qui_l_amène)`.
+
+Pour une carte : ajouter son nom à la ligne `necromancien` de `systemes_reserves.json`,
+puis allumer le système dans son `systemes.json`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
@@ -1412,6 +1432,20 @@ le héros. Un boss, lui, renonce toujours.
   de moins que ça. Une porte ouverte ne les arrête pas.
 - `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
   que ça. Loin de lui, rien ne se casse.
+
+Système `lit_et_coffre` (réservé à la carte d'essai) : deux pièces de plus, une de
+chaque par maison, posées sur un sol (`MEUBLES` dans `plan_maison.gd` et `maison.gd`).
+
+- `lit` (`lit_de_maison.gd`) : après une mort, on repart d'à côté, sauf si la place est prise.
+- `coffre` : le même contenu que le coffre du château. Avec `maison_attaquee`, il a une vie
+  (`garde_du_coffre.gd`, réglages dans `attaque.coffre`). `part` : combien d'ennemis entrés
+  s'en prennent à lui plutôt qu'au héros, ici un sur deux. `heros_m` : le héros plus loin que
+  ça, ils le laissent. `mission` : voir `missions.json`. Détruit, il ne perd rien : on le
+  reconstruit et tout y est encore. Celui du château n'est jamais touché.
+
+Système `meubles_maison` (réservé à la carte d'essai) : `armoire` (dos à un mur, elle s'y met seule),
+`brasero` et `lustre` (sous un toit), dans `scenes/meubles/`. `meubles_max` : combien de chaque, pour
+les lumières. Un mur ou un toit cassé emporte ce qui tenait à lui.
 
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
