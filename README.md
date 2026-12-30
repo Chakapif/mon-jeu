@@ -108,6 +108,7 @@ Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît
 - [`ROADMAP.md`](./ROADMAP.md) : ce qui est fait, en cours, prévu.
 - [`TODO.md`](./TODO.md) : ce qui reste à essayer et les tâches techniques.
 - [`outils/README_verification.md`](./outils/README_verification.md) : vérifier le projet avec `outils/verifier.sh`.
+- [`outils/LISEZMOI.md`](./outils/LISEZMOI.md) : les outils de développement, un par un.
 - [`outils/films/LISEZMOI.md`](./outils/films/LISEZMOI.md) : filmer le jeu en une commande, avec Godot seul.
 - [`outils/galerie/LISEZMOI.md`](./outils/galerie/LISEZMOI.md) : choisir les modèles, les lieux et les images dans une page web locale ; les choix déjà faits sont dans [`CHOIX.md`](./outils/galerie/CHOIX.md).
 

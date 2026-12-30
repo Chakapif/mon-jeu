@@ -54,7 +54,7 @@ outils/verifier.sh --paralleles 3
 ```
 
 Les tests, la syntaxe et le monde tournent alors par trois. Le bilan est le même
-et s'affiche dans le même ordre. Avec le lanceur `godot-tour` dans `GODOT_BIN`,
+et s'affiche dans le même ordre. Avec le lanceur `outils/godot-tour` dans `GODOT_BIN`,
 c'est trois par défaut : il surveille la mémoire et fait attendre les suivants.
 Un test qu'il n'a jamais pu lancer est compté en échec, « jamais lance ».
 
