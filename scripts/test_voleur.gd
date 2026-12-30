@@ -140,6 +140,8 @@ func _neuf(objets: Array) -> CharacterBody3D:
 	for cle: String in objets:
 		_joueur.inventaire.ramasser(cle)
 	_fin = []
+	# Tant que le héros est protégé (l'ouverture de la carte, retour_sur.gd), le voleur renonce.
+	await _attendre(func() -> bool: return not _joueur.personnage.repit, 10.0)
 	var voleur: CharacterBody3D = _venue.envoyer()
 	if voleur != null:
 		voleur.fini.connect(func(comment: String, prise: Dictionary) -> void: _fin = [comment, prise])
