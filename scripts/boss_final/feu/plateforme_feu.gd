@@ -103,6 +103,8 @@ func _ready() -> void:
 	attaques.evite.connect(func(_joueur: Node3D, quoi: String) -> void:
 		if EVITEES.has(quoi):
 			_noter(EVITEES[quoi]))
+	attaques.ligne_de_feu.connect(func(du_milieu_m: float) -> void:
+		_noter("ligne de feu à %.0f m du milieu, sur %.0f" % [du_milieu_m, rayon()]))
 	examen = ExamenDegats.new()
 	add_child(examen)
 	examen.fini.connect(_sur_examen_fini)

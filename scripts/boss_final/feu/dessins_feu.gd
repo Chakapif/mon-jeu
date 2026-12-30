@@ -12,6 +12,7 @@ const Flammes := preload("res://scripts/boss_final/feu/flammes.gd")
 const Eruption := preload("res://scripts/boss_final/feu/eruption.gd")
 const LAVE := preload("res://scripts/boss_final/feu/lave_debout.gdshader")
 const PLUME := preload("res://scripts/boss_final/feu/plume.gdshader")
+const ONDE := preload("res://scripts/boss_final/feu/onde_rase.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 # Le profil de la vague, du dos au pied du front : largeur de 1, hauteur de 1.
 const PROFIL := [Vector2(-0.5, 0.0), Vector2(-0.42, 0.3), Vector2(-0.3, 0.6), Vector2(-0.12, 0.85), Vector2(0.1, 0.98),
@@ -111,6 +112,27 @@ static func _un_pan(pan: Vector2, hauteur: float, epaisseur: float, houle: float
 				poser.call(i + coin[0], n + coin[1])
 	outil.generate_normals()
 	return outil.commit()
+
+
+## Le signe de la vague basse : des ronds de braise au ras du sol, qui partent de l'oiseau.
+static func onde(parent: Node3D, reglage: Dictionary, rayon_max: float, lac_m: float) -> ShaderMaterial:
+	var braise := ShaderMaterial.new()
+	braise.shader = ONDE
+	braise.set_shader_parameter("bruit", BRUIT)
+	braise.set_shader_parameter("rayon_max", rayon_max)
+	braise.set_shader_parameter("lac_m", lac_m)
+	braise.set_shader_parameter("pas_m", float(reglage["pas_m"]))
+	braise.set_shader_parameter("braise", Color(reglage["couleur"]))
+	braise.set_shader_parameter("vif", Color(reglage["vif"]))
+	var nappe := PlaneMesh.new()
+	nappe.size = Vector2.ONE * rayon_max * 2.0
+	var image := MeshInstance3D.new()
+	image.mesh = nappe
+	image.material_override = braise
+	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	image.position.y = float(reglage["au_dessus_m"])
+	parent.add_child(image)
+	return braise
 
 
 ## Les plumes tombées du ciel, plantées là où la lave va jaillir.

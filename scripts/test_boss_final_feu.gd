@@ -66,7 +66,7 @@ func _lancer() -> void:
 
 
 func _parties() -> Array:
-	return [_piege, _examens, _attaques, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
+	return [_piege, _examens, _attaques, _ligne_au_bord, _signe_de_la_vague, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
 		_lave, _vies, _rythme, _combats, _rend_tout, _fantome]
 
 
@@ -297,14 +297,14 @@ func _subir(sorte: String, pendant: float, agir := Callable()) -> Array:
 func _attaques() -> void:
 	print("\n-- Les attaques --")
 	await _ouvrir()
-	var recues := await _subir("traversee", 4.0)
+	var recues := await _subir("traversee", 6.0)
 	_verifier(recues.size() > 0 and recues[0] == ["eau", "traversee", false], "traversée, sans bouger : touché %s" % [recues])
 	_verifier(_p.attaques.murs.size() == 1, "elle laisse un mur de feu")
 	await _images(60 * 12)
 	_verifier(_p.attaques.murs.is_empty(), "qui s'éteint après 12 s")
 	var cote := func() -> void:
-		await _images(120)  # 2 s : la bande est fixée
 		var a = _p.attaques.en_cours[0]
+		await _images(roundi((a.annonce - a.verrou + 0.2) * 60.0))  # la bande est fixée
 		var loin: Vector2 = a.centre + a.direction.orthogonal() * (float(_p.fiche["attaques"]["traversee"]["largeur_m"]) / 2.0 + 1.0)
 		_poser(loin.x, loin.y)
 	_verifier((await _subir("traversee", 2.0, cote)).is_empty(), "sorti de la bande, rien")
@@ -351,6 +351,55 @@ func _attaques() -> void:
 			await _image_suivante()
 	_p.lac.changer_dalles([[0, 0, 30]])
 	_verifier((await _subir("vague", 0.1, passe)).is_empty(), "dans le passage, rien")
+
+
+# Un héros court, à pied et à sa vitesse, pour emmener la ligne de feu au bord avant qu'elle
+# parte. Il revient dès qu'elle se fige. Trois lignes de suite, depuis le milieu puis là où il est.
+func _ligne_au_bord() -> void:
+	print("\n-- La ligne de feu, emmenée au bord --")
+	const AU_BORD_M := 18.0  # sur 30 : il reste au moins les quatre cinquièmes du lac d'un seul tenant
+	for essai in 4:
+		_base = 40 + essai
+		await _ouvrir()
+		_poser(0.0, 0.0)
+		for n in 3:
+			_punitions.clear()
+			_p.attaques.lancer("traversee", _joueur, _boss())
+			var a = _p.attaques.en_cours[0]
+			var cote: Vector2 = a.direction.orthogonal()
+			if _p.lac.a_plat(_joueur).dot(cote) < 0.0:
+				cote = -cote
+			while a in _p.attaques.en_cours:
+				var ici: Vector2 = _p.lac.a_plat(_joueur)
+				var fixee: bool = a.restant <= a.verrou
+				var va: bool = fixee and absf(ici.dot(cote) - a.centre.dot(cote)) < 7.5 or not fixee and ici.dot(cote) < 22.0
+				var vers := -cote if fixee else cote
+				_joueur.cap = atan2(vers.x, vers.y)
+				if va:
+					Input.action_press("avancer")
+				else:
+					Input.action_release("avancer")
+				await _image_suivante()
+			Input.action_release("avancer")
+			var loin: float = absf(a.centre.dot(a.direction.orthogonal()))
+			_verifier(loin >= AU_BORD_M and not _punitions.any(func(e: Array) -> bool: return e[1] == "traversee"),
+				"essai %d, ligne %d : à %.0f m du milieu, et elle ne l'a pas touché" % [essai + 1, n + 1, loin])
+			await _images(5)
+	_verifier(_note("ligne de feu à"), "le journal dit où elle est tombée")
+
+
+# Des ronds de braise partent de l'oiseau, et sont passés sous le joueur avant la vague.
+func _signe_de_la_vague() -> void:
+	print("\n-- Le signe de la vague basse --")
+	await _ouvrir()
+	_p.attaques.lancer("vague_rase", _joueur, _boss())
+	var a = _p.attaques.en_cours[0]
+	await _jusqu_a(func() -> bool: return a.active, 4.0)
+	var loin: float = _p.lac.a_plat(_joueur).distance_to(a.centre)
+	_verifier(a.habit.get_shader_parameter("jusqu_a_m") > loin, "avant la vague, les ronds ont passé le joueur (%.0f m, lui à %.0f m)" % [
+		a.habit.get_shader_parameter("jusqu_a_m"), loin])
+	await _images(10)
+	_verifier(absf(a.habit.get_shader_parameter("front_m") - a.avance) < 0.5, "puis la braise court avec elle")
 
 
 # Attend que cette attaque (la première en cours) en soit là, puis rend la main.
