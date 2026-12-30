@@ -27,7 +27,7 @@
 	"chapitres": [
 		{
 			"id": "change", "nom": "Ce qui change", "court": "Ce qui change", "minutes": 4, "pret": true,
-			"differe": "Tu connais Jeanzantest : voici ce qui change. Ici, c'est toi qui lances chaque chapitre ; en vrai, les vagues arrivent seules, avancent sans toi, et tout se paye.",
+			"differe": "Tu connais Jeanzantest. Ici, les vagues arrivent seules, et tout se paye.",
 			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
 			"etapes": [
@@ -68,7 +68,7 @@
 				{"id": "premier", "texte": "Allume le premier bûcher, juste à côté.", "aide": "Reste contre le bois, la torche à la main. Si tu l'as perdue, le brasero en donne une autre.", "fait": {"trace": "\\[lieu\\] feux : feu 1 allumé"},
 					"touches": [{"nom": "Clic droit", "sert": "prendre une torche"}]},
 				{"id": "colline", "texte": "Porte le feu au bûcher de la colline, puis regarde au loin.", "aide": "Il est au nord-est, tenu par deux gardes. Leur souffle éteint ta torche : un feu qui brûle la ranime. Une fois ce bûcher pris, les suivants répondent.", "fait": {"trace": "\\[lieu\\] feux : feu 4 allumé"},
-					"touches": [{"sort": "dash", "sert": "sortir de la charge"}, {"nom": "Clic droit", "sert": "reprendre la torche"}]}
+					"touches": [{"sort": "dash", "sert": "sortir de la charge"}, {"sort": "blocage", "sert": "lancer la torche"}, {"cle": "F", "sert": "la poser"}, {"nom": "Clic droit", "sert": "la reprendre"}]}
 			]
 		},
 		{
