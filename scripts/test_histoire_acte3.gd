@@ -164,8 +164,11 @@ func _tester_le_visiteur(comment: String) -> void:
 	_verifier(fini, "la quête 12 finit d'elle-même")
 	_verifier(joueur.histoire.valeur("choix:visiteur") == comment, "le refus est retenu : %s" % joueur.histoire.valeur("choix:visiteur"))
 	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
-	_verifier(scene.portails.size() == 3 and scene.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
-		"trois portails dans la cour")
+	await process_frame
+	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
+	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
+	_verifier(portes != null and portes.portails.size() == 3 and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
+		"trois portails dans la cour, qui restent")
 	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
 	var dit_maelle := d.replique("pnj_villageoise")
 	_verifier(("tourné le dos" in dit_maelle) == (comment == "dos") and ("laissé parler" in dit_maelle) == (comment == "reste"),
@@ -178,7 +181,7 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
 	# Un portail sans monde derrière : on y entre, rien ne se passe, c'est au journal.
 	var sombre: Dictionary = {}
-	for p: Dictionary in scene.portails:
+	for p: Dictionary in portes.portails:
 		if not p["ouvert"]:
 			sombre = p
 	if not sombre.is_empty():
@@ -190,11 +193,16 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
 		joueur.histoire.noter("fait:14_vorndrak")
-		var suivants := await _attendre(scene, func() -> bool: return scene.portails.size() == 7)
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 7)
 		_verifier(suivants and _au_journal("portail de Morvan : humbaba") and _au_journal("portail de Morvan : popiel"),
-			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % scene.portails.size())
+			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % portes.portails.size())
+	else:
+		_verifier(_au_journal("les anciens retirés") and root.get_children().filter(func(n: Node) -> bool:
+			return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
+			"un autre héros : ses portails remplacent les anciens")
 	_oublier(d)
-	scene.queue_free()
+	if comment == "dos":
+		portes.queue_free()
 	joueur.free()
 	await process_frame
 
@@ -287,7 +295,9 @@ func _tester_l_acte() -> void:
 	_verifier(partie, "elle a parlé, elle est partie : la 14 finit")
 	_verifier(_dites.any(func(t: String) -> bool: return "mauvais sens" in t) and _dites.any(func(t: String) -> bool: return "Venez vite" in t),
 		"Mélusine relit la pierre, sans qu'on la clique")
-	_verifier(depart.livre != null and depart.livre.is_inside_tree(), "son livre reste par terre")
+	await process_frame
+	var livre: Node = root.get_node_or_null("LivreDeMelusine")
+	_verifier(not is_instance_valid(depart) and livre != null and livre.is_inside_tree(), "la scène s'en va, son livre reste par terre")
 	_verifier(not melusine_pnj.visible and melusine_pnj.global_position.distance_to(Vector3(70.0, 0.0, -14.4)) > 20.0,
 		"elle a marché vers le portail noir et ne se voit plus")
 	for morceau: String in ["Mélusine parle", "Mélusine pose son livre", "Mélusine marche seule", "Mélusine ne se voit plus",
@@ -309,8 +319,9 @@ func _tester_l_acte() -> void:
 	var passes := journal.filter(func(l: Dictionary) -> bool: return l["etat"] == "terminée")
 	_verifier(passes.size() == 15, "le journal garde le passé jusqu'à la 15 (%d)" % passes.size())
 	_oublier(d)
-	lac.queue_free()
-	depart.queue_free()
+	for reste in [lac, depart, livre]:
+		if is_instance_valid(reste):
+			reste.queue_free()
 	aldric_pnj.queue_free()
 	melusine_pnj.queue_free()
 	joueur.free()

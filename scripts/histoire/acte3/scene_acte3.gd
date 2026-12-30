@@ -60,14 +60,24 @@ func encore_a_dire() -> bool:
 	return not _a_dire.is_empty()
 
 
-## L'étape est faite ; le nœud reste (ce qu'il a posé peut durer).
+## L'étape est faite, puis le nœud s'en va : histoire.gd ne relance pas une scène dont le nœud
+## existe encore, et un autre héros de la même partie doit pouvoir la rejouer. Ce qui doit
+## durer (les portails, le livre) est rangé à côté avant, dans _avant_de_partir().
 func finir() -> void:
 	if _finie:
 		return
 	_finie = true
 	noter("scène %s : finie" % nom_scene)
-	if deroulement != null:
+	if deroulement != null and not etape.is_empty():
 		deroulement.finir_etape(str(etape.get("id", "")))
+	_avant_de_partir()
+	if not etape.is_empty():
+		queue_free()
+
+
+## À redéfinir : ranger ce qui doit rester quand la scène s'en va.
+func _avant_de_partir() -> void:
+	pass
 
 
 func est_finie() -> bool:
@@ -113,6 +123,7 @@ func _process(delta: float) -> void:
 	var ici := carte() in ["", "essai"]
 	if visible != ici:
 		visible = ici  # le nœud vit sous /root/Histoire : rien de lui ne se voit sur une autre carte
+		noter("%s %s (carte %s)" % [name, "de nouveau là" if ici else "caché", carte()])
 	_prochaine -= delta
 	if _prochaine <= 0.0 and not _a_dire.is_empty():
 		var phrase: Dictionary = _a_dire.pop_front()

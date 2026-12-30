@@ -132,3 +132,13 @@ func _disparaitre() -> void:
 		melusine.visible = false
 	noter("Mélusine ne se voit plus")
 	dire(reglages.get("partie", []))
+
+
+# Le livre reste par terre quand la scène s'en va.
+func _avant_de_partir() -> void:
+	if livre != null and is_instance_valid(livre) and get_parent() != null:
+		var ou := livre.global_transform
+		remove_child(livre)
+		get_parent().add_child(livre)
+		livre.global_transform = ou
+		noter("le livre de Mélusine reste là, %s" % livre.global_position.snappedf(0.1))
