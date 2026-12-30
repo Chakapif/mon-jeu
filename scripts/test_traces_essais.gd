@@ -694,6 +694,7 @@ func _tester_quetes_et_terminal() -> void:
 	var hud: Node = current_scene.get_node("Hud")
 	hud._sur_sort_pose(_joueur.personnage.sorts.obtenir_barre()[0], hud.emplacements_sorts[2])
 	var dialogue: Node = current_scene.get_node("Dialogue")
+	_joueur.quetes.donneurs_muets.clear()  # l'histoire fait taire les anciennes quêtes de Maëlle : on en prend une quand même
 	dialogue._ouvrir(_pnj("pnj_villageoise"))
 	var id: String = dialogue._quete
 	dialogue.bouton_accepter.pressed.emit()
