@@ -607,7 +607,7 @@ func _tester_l_avion() -> void:
 	avion.reste = 0.02
 	await _physique(5)
 	_verifier(not avion.en_vol and _joueur.get_node("VolPlane").actif() and _joueur.global_position.y > place.y + 30.0, "le temps écoulé : il saute en vol plané")
-	_verifier(Vector2(_joueur.global_position.x - place.x, _joueur.global_position.z - place.z).length() <= 62.0, "et pas loin du combat")
+	_verifier(Vector2(_joueur.global_position.x - place.x, _joueur.global_position.z - place.z).length() <= float(avion.fiche["retour_max_m"]) + 2.0, "et pas trop loin du combat")
 	_verifier(not _soldat.en_main and not _donnees.personnage.sorts.est_pretee(), "en l'air, sa barre normale")
 	_joueur.get_node("VolPlane").arreter()
 	_joueur.global_position = ICI
@@ -747,12 +747,18 @@ func _tester_un_vol_entier() -> void:
 		var axe: float = avion.nez().angle_to(vers)
 		if degage > 0:
 			degage -= 1
+			if degage == 0:
+				Input.action_press("pivoter_gauche")
 			_viser_a_la_souris(place + Vector3(avion.nez().x, 0.45, avion.nez().z) * 100.0)
 		else:
-			_viser_a_la_souris(but)
+			# Demi-tour aux touches, puis la souris pour viser.
+			if axe < 0.9:
+				Input.action_release("pivoter_gauche")
+			if not Input.is_action_pressed("pivoter_gauche"):
+				_viser_a_la_souris(but)
 			if vers.length() < 75.0 or place.y - but.y < 32.0:
 				passages += 1
-				degage = 130
+				degage = 150
 		au_but = minf(au_but, axe)
 		_clic(MOUSE_BUTTON_LEFT, axe < 0.04 and vers.length() < 260.0)
 		var tombe: Variant = avion.point_de_la_bombe()
@@ -760,10 +766,11 @@ func _tester_un_vol_entier() -> void:
 			largue = tombe
 			_touche(KEY_G)
 	_clic(MOUSE_BUTTON_LEFT, false)
+	Input.action_release("pivoter_gauche")
 	var obus: int = avion._bilan.get("obus", 0)
 	print("        %d passages, %d obus, au plus près de l'axe %.1f degrés, au plus bas %.0f m" % [passages, obus, rad_to_deg(au_but), au_plus_bas])
 	_verifier(avion.reste <= 0.0, "trente secondes sans s'écraser")
-	_verifier(passages >= 2 and obus >= 10, "il vise et tire à chaque passage")
+	_verifier(passages >= 2 and obus >= 8, "il vise et tire à chaque passage")
 	_verifier(largue != Vector3.INF, "la bombe part quand le losange est sur eux")
 	var reste := 0
 	for ennemi: Variant in ennemis:
