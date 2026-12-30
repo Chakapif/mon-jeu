@@ -16,6 +16,7 @@ const Nuit := preload("res://scripts/histoire/acte4/nuit_des_esprits.gd")
 const Morvan := preload("res://scripts/histoire/acte4/morvan_devant.gd")
 const Fin := preload("res://scripts/histoire/acte4/le_nord_s_endort.gd")
 const Apres := preload("res://scripts/histoire/acte4/apres_la_fin.gd")
+const Suivante := preload("res://scripts/histoire/acte4/partie_suivante.gd")
 const MES_QUETES := ["16_les_cinq_prisonniers", "17_morvan", "18_le_nord_s_endort"]
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "mourir", "mourras", "bravo", "!"]
 
@@ -53,6 +54,7 @@ func _lancer() -> void:
 	await _tester_la_fin(true)
 	await _tester_la_fin(false)
 	await _tester_le_vide()
+	await _tester_la_partie_suivante()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -375,3 +377,34 @@ func _tester_le_vide() -> void:
 	_nettoyer()
 	_oublier(d)
 	joueur.free()
+
+
+func _tester_la_partie_suivante() -> void:
+	print("\n-- La partie suivante --")
+	_compte = {}
+	Compte.noter(_compte, "fin_vue")
+	var entree: Array = Recit.a_l_ouverture().filter(func(e: Dictionary) -> bool: return str(e["script"]).ends_with("partie_suivante.gd"))
+	_verifier(entree.size() == 1, "à chaque ouverture de carte, la partie suivante est regardée")
+	if entree.is_empty():
+		return
+	var ancien = Joueur.new()
+	ancien.histoire.noter("fait:18_le_nord_s_endort")
+	var d := _nouveau(ancien)
+	_verifier(not d.verifie(entree[0]["si"]), "pas pour le héros qui a fini")
+	_oublier(d)
+	ancien.free()
+	var neuf = Joueur.new()
+	var e := _nouveau(neuf)
+	_verifier(e.verifie(entree[0]["si"]), "pour le héros suivant, d'un compte qui a vu la fin")
+	var maelle := _faire_maelle()
+	_lignes.clear()
+	var enfant = Suivante.new()
+	_scene.add_child(enfant)
+	enfant.ouvrir(e)
+	_verifier(enfant.global_position.distance_to(Vector3(1.8, 0, -6)) < 0.1 and maelle.global_position.distance_to(Vector3(1.8, 0, -6)) > 1.0,
+		"l'enfant est assis à sa place, Maëlle un peu plus loin")
+	_verifier(_note("[histoire] partie suivante : l'enfant est assis au bord de la route"), "au journal")
+	enfant.queue_free()
+	maelle.queue_free()
+	_oublier(e)
+	neuf.free()
