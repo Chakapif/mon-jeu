@@ -256,8 +256,8 @@
 			"assis_tour_deg": 200.0,
 			"_allures": "La vitesse au sol (m/s, échelle 1) de la marche et de la course : joué à l'allure vraie divisée par elle, le pied posé ne glisse pas (outils/histoire_acte1a_enfant/pas.py). Sous « course_des_m_s », il marche.",
 			"allures": {
-				"marche": 2.6,
-				"course": 6.1
+				"marche": 3.9,
+				"course": 4.3
 			},
 			"course_des_m_s": 3.6,
 			"gestes": {
