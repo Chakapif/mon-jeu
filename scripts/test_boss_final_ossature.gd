@@ -760,14 +760,12 @@ func _carte_d_essai() -> void:
 	Commandes.executer("/immortel")
 	await _secondes(0.7)
 	_verifier(_partie_ecrite().get("quitter_tue") == true, "éteint : elle revient")
-	Commandes.executer("/phase 2")
-	_verifier(not _partie_ecrite().has("quitter_tue") and int(_partie_ecrite()["joueur"]["personnage"]["niveau"]) == 60,
-		"un essai lancé en plein combat : la marque s'en va, la partie est gardée")
+	var interdit := Commandes.executer("/phase 2")
+	await _secondes(0.7)
+	_verifier(not _boss.essai.en_essai and _boss.regles.poses.is_empty() and _partie_ecrite().get("quitter_tue") == true,
+		"un essai demandé en plein combat est refusé : « %s »" % interdit)
 	Commandes.executer("/phase 0")
-	await _secondes(0.3)
-	_boss.entrer()
-	await _secondes(0.2)
-	_verifier(_partie_ecrite().get("quitter_tue") == true, "un nouveau vrai combat la remet")
+	_verifier(_boss.en_cours(), "/phase 0 non plus n'en fait pas sortir")
 
 	print("\n-- Les commandes et la sauvegarde --")
 	_boss.arreter()
@@ -877,11 +875,18 @@ func _carte_d_essai() -> void:
 			fichier_coupe.store_string(pendant)
 			fichier_coupe.close()
 		var nom := "coupure" if coupure else "jeu quitté"
-		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("mort"),
-			"%s : la marque reste, l'accueil le dit (« %s »)" % [nom, Accueil.etat_sauvegarde(SAUVEGARDE)])
+		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("mort") != coupure,
+			"%s : la marque reste, l'accueil dit « %s »" % [nom, Accueil.etat_sauvegarde(SAUVEGARDE)])
 		var manche: int = auto._carnet().get_value("manches", "essai", 1)
 		await _ouvrir_la_carte(false)
 		var perdu: Node = root.get_node("Joueur")
+		if coupure:  # ce n'est pas le joueur qui a fui
+			_verifier(_personnage.obtenir_niveau() == 60 and perdu.inventaire.pieces >= 5000 and not auto.mort_en_quittant
+				and _joueur.global_position.y < 200.0 and not _boss.en_cours(), "coupure : rien n'est perdu, on est au départ")
+			change_scene_to_file("res://scenes/accueil.tscn")
+			await _secondes(0.5)
+			DirAccess.remove_absolute(SAUVEGARDE)
+			continue
 		_verifier(_personnage.obtenir_niveau() == 1 and perdu.inventaire.pieces < 5000 and _personnage.est_vivant()
 			and _joueur.global_position.y < 200.0, "%s : au retour, tout est perdu, on est au départ" % nom)
 		_verifier(auto.coffre.vers_dictionnaire().has("potion_vie"), "sauf le coffre personnel")
@@ -900,6 +905,7 @@ func _carte_d_essai() -> void:
 		DirAccess.remove_absolute(SAUVEGARDE)
 
 	await _vaincre_pour_de_vrai()
+	await _mourir_par_le_portail_du_sorcier()
 
 	print("\n-- Mourir pour de vrai, dans le Néant --")
 	await _ouvrir_la_carte()
@@ -930,6 +936,51 @@ func _carte_d_essai() -> void:
 	_verifier(_cartes_a_l_ecran() == [true, true], "après la mort, les deux cartes sont revenues")
 	_verifier(not _boss.en_cours() and _boss.portail == null and neuf.global_position.y < 200.0
 		and root.get_node("Joueur").personnage.est_vivant(), "la carte est neuve : ni Néant ni portail, on est au départ")
+
+
+# Le même combat, par le portail du sorcier au sud du château : la même mort, la même marque. Puis
+# le même héros par /phase : là, rien n'est perdu.
+func _mourir_par_le_portail_du_sorcier() -> void:
+	print("\n-- Mourir par le portail du sorcier --")
+	var auto := root.get_node("Sauvegarde")
+	await _ouvrir_la_carte()
+	_personnage.gagner_niveaux(59)
+	_personnage.restaurer_tout()
+	root.get_node("Joueur").inventaire.gagner_pieces(5000)
+	Commandes.executer("/phase 1")
+	await _secondes(0.5)
+	_verifier(_boss.essai.en_essai and not auto.quitter_tue, "/phase : un essai, sans marque")
+	_combat.tuer(true)
+	await _secondes(1.0)
+	_verifier(_personnage.est_vivant() and _personnage.obtenir_niveau() == 60 and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
+	Commandes.executer("/phase 0")
+	await _secondes(1.0)
+	_verifier(root.get_node("Joueur").inventaire.pieces >= 5000 and _personnage.obtenir_niveau() == 60, "/phase 0 : tout est là")
+	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
+	_verifier(lieu != null, "le portail du sorcier est sur la carte")
+	if lieu == null:
+		return
+	lieu.passer_a("ouvert")
+	await _secondes(1.5)
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, lieu.portail.global_position + Vector3.UP * 0.2))
+	_verifier(await _attendre(Etape.DUEL, 3.0) and not _boss.essai.en_essai, "dedans : le vrai combat, juste après un essai")
+	await _secondes(0.7)
+	_verifier(_partie_ecrite().get("quitter_tue") == true, "quitter le jeu y compte comme une mort")
+	Commandes.executer("/phase 0")
+	_verifier(_boss.en_cours() and _partie_ecrite().get("quitter_tue") == true, "/phase 0 n'en fait pas sortir")
+	_verifier(not auto.recharger_carte() and _boss.en_cours(), "recharger la carte (F1) non plus")
+	var carte := current_scene
+	_combat.tuer(true)
+	await _secondes(0.3)
+	var lu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
+	_verifier(int(lu["partie"]["joueur"]["personnage"]["niveau"]) == 1 and int(lu["partie"]["joueur"]["pieces"]) < 5000
+		and not lu["partie"].has("quitter_tue"), "mort : tout est perdu, comme ailleurs, et une seule fois")
+	for i in 1800:
+		if current_scene != null and current_scene != carte and current_scene.is_node_ready():
+			break
+		await process_frame
+	await _secondes(1.0)
+	_verifier(root.get_node("Joueur").personnage.est_vivant() and current_scene.get_node("Player").global_position.y < 200.0, "la carte est neuve, on repart du départ")
 
 
 # Les îles dehors et le dragon volant vaincu : le portail est là.

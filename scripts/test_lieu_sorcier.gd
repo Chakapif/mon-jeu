@@ -10,8 +10,9 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const LIEU := "res://scenes/essais/retour_du_sorcier.tscn"
-const PARTIES := ["cartes", "donnees", "deroulement", "commande", "voyage", "mort", "retenu"]
+const PARTIES := ["cartes", "donnees", "deroulement", "commande", "voyage", "mort", "retenu", "lueur", "combat"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -48,7 +49,7 @@ func _lancer() -> void:
 		if partie == "cartes":
 			continue
 		print("--- ", partie)
-		await call("_" + partie)
+		await call("_combat_derriere" if partie == "combat" else "_" + partie)
 	Input.action_release("avancer")
 	_monde.free()
 	Catalogue.choisir_reglages("")
@@ -97,7 +98,8 @@ func _neuf() -> void:
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_lieu = load(LIEU).instantiate()
 	_monde.add_child(_lieu)
-	_lieu.fiche["mondes"] = ["arene_vide"]  # le voyage se juge dans le monde sans combat
+	_lieu.fiche["destination"] = "mondes"  # le voyage se juge dans le monde sans combat
+	_lieu.fiche["mondes"] = ["arene_vide"]
 	var fiche := LieuVivant.lire("sorcier")
 	_heros.global_position = Vector3(fiche["x"], 0.1, fiche["z"] - 20.0)
 	_heros.velocity = Vector3.ZERO
@@ -142,6 +144,7 @@ func _cartes() -> void:
 
 func _donnees() -> void:
 	var fiche := LieuVivant.lire("sorcier")
+	_verifier(fiche["destination"] in ["combat_final", "mondes"], "le portail mène quelque part : « %s »" % fiche["destination"])
 	var mondes := PassageMonde.mondes()
 	for nom: String in fiche["mondes"]:
 		_verifier(mondes.has(nom) and ResourceLoader.exists(mondes[nom]["scene"]), "le monde « %s » existe" % nom)
@@ -255,3 +258,129 @@ func _retenu() -> void:
 	_verifier(not _passage().portail.verrouille, "il est fini : le portail se rallume")
 	_passage().revenir(_heros)
 	await _attendre(1.5)
+
+
+# --- Le vrai combat derrière le portail -----------------------------------------------
+
+func _combat_final() -> Node:
+	return get_first_node_in_group("boss_final")
+
+
+func _au_combat() -> bool:
+	return _combat_final() != null and _combat_final().en_cours()
+
+
+func _entrer_au_combat() -> bool:
+	_devant(_lieu.portail, 5.0)
+	Input.action_press("avancer")
+	await _jusqu_a(_au_combat, 8.0)
+	Input.action_release("avancer")
+	return _au_combat()
+
+
+# Un vrai combat : le même que par le portail noir. Ce qu'il coûte à la partie, écrite sur le
+# disque, est dans test_boss_final_ossature.gd ; ici, le chemin jusqu'à lui et ce qui n'en sort pas.
+func _combat_derriere() -> void:
+	await _neuf()
+	_lieu.fiche["destination"] = "combat_final"
+	_verifier(not Catalogue.systeme_actif("boss_final") and _combat_final() == null, "le combat final est éteint, il n'existe pas")
+	var perso: Personnage = root.get_node("Joueur").personnage
+	_devant(_lieu.portail, 25.0)
+	_lieu.passer_a("ouvert")
+	await _attendre(1.0)
+	_verifier(_lieu.sorcier == null and _lieu._menace.force() == 0.0, "de loin, rien")
+	var lecture: Node = _lieu._combat._lecture
+	_verifier(lecture != null, "le portail à peine ouvert, le combat se lit en tâche de fond")
+	_devant(_lieu.portail, 12.0)
+	await _attendre(1.0)
+	_verifier(perso.obtenir_niveau() < 60 and _lieu.sorcier == null, "trop faible (niveau %d) : le sorcier ne se montre pas" % perso.obtenir_niveau())
+	var loin: float = _lieu._menace.force()
+	_devant(_lieu.portail, 4.0)
+	await _attendre(0.2)
+	_verifier(loin < 0.2 and _lieu._menace.force() > 0.6, "la vue se ferme en approchant : %.2f à 12 m, %.2f à 4 m" % [loin, _lieu._menace.force()])
+
+	_verifier(_lieu._brule and _lieu.portail.genre == "braise", "trop faible : le portail brûle")
+	_verifier(_lieu._os != null and _lieu._os.is_visible_in_tree() and _lieu._os.mesh.get_surface_count() == 1, "des os gisent devant, un seul dessin")
+	_devant(_lieu.portail, 6.0)
+	Input.action_press("avancer")
+	var pres := INF
+	var recule := false
+	for i in 240:
+		await physics_frame
+		var a: float = _lieu.portail.to_local(_heros.global_position).z
+		recule = recule or a > pres + 1.0
+		pres = minf(pres, a)
+	Input.action_release("avancer")
+	_verifier(recule and pres > 1.3 and not _au_combat(), "il s'arrête à %.1f m et recule de lui-même" % pres)
+	_verifier(perso.est_vivant() and not Input.is_action_pressed("reculer"), "vivant, et ses touches lui sont rendues")
+	_lieu.passer_a("ferme")
+	await _attendre(1.5)
+	_verifier(_lieu._os == null, "le portail fermé, la terre a repris les os")
+	perso.gagner_niveaux(60 - perso.obtenir_niveau())
+	perso.restaurer_tout()
+	_devant(_lieu.portail, 25.0)
+	_lieu.passer_a("ouvert")
+	await _attendre(1.5)
+	_verifier(not _lieu._brule and _lieu.portail.genre == "vide", "niveau 60 : c'est le vide qui s'ouvre")
+	_verifier(_lieu.sorcier == null, "de loin, personne")
+	_devant(_lieu.portail, 12.0)
+	await _attendre(1.0)
+	_verifier(_lieu.sorcier is CorpsSorcier, "à l'approche, le sorcier paraît dans son portail")
+	await _attendre(3.0)
+	_verifier(_lieu.sorcier == null, "il y est rentré")
+
+	_verifier(await _entrer_au_combat(), "niveau 60 : marcher dans le portail lance le combat")
+	_verifier(lecture != null and lecture.finie(), "tout était lu en entrant")
+	if not _au_combat():
+		return
+	var combat := _combat_final()
+	_verifier(not combat.essai.en_essai and combat.essai.vrai_combat() and combat.regles.poses.is_empty(), "c'est le vrai, dès la première phase")
+	_verifier(_heros.global_position.distance_to(_lieu.global_position) > 500.0 and not _passage().ailleurs(), "dans le Néant, pas dans l'arène vide")
+	_verifier(_lieu._menace.force() == 0.0, "la vue est rendue pour se battre")
+	await _attendre(5.0)
+	_verifier(_lieu.engage and _lieu.etape == "ouvert", "pendant le combat, le portail l'attend")
+	for ligne: String in ["/phase 1", "/phase 0", "/plateforme feu", "/element eau", "/chrono"]:
+		var dit := Commandes.executer(ligne)
+		_verifier(_au_combat() and not combat.essai.en_essai and not combat.chrono_arrete and combat.regles.poses.is_empty(), "%s n'y change rien : %s" % [ligne, dit])
+	_verifier(perso.plancher_pv == 0, "aucun plancher de vie : on peut y mourir")
+	_combat.tuer(true)
+	await _jusqu_a(func() -> bool: return _combat.est_vivant() and not _au_combat(), 20.0)
+	await _attendre(0.5)
+	_verifier(not _au_combat() and _heros.global_position.y < 200.0, "mort : le combat est fini, il est revenu sur la carte")
+	_verifier(_heros.global_position.distance_to(_lieu.portail.global_position) > 6.0, "au point de départ, pas devant le portail")
+	_verifier(not _lieu.engage and _lieu.etape == "ouvert", "le portail l'attend encore un moment")
+
+	_verifier(await _entrer_au_combat(), "il peut y retourner")
+	if _au_combat():
+		combat = _combat_final()
+		combat._finir()
+		await _jusqu_a(func() -> bool: return not _au_combat(), 40.0)
+		await _attendre(0.5)
+		_verifier(_heros.global_position.distance_to(_lieu.portail.to_global(Vector3(0.0, 0.0, 5.0))) < 2.0, "gagné : devant le portail")
+		_verifier(_lieu.etape in ["ferme", "absent"], "et le portail se referme")
+		var compte: Dictionary = root.get_node("Sauvegarde").compte
+		_verifier(int(compte.get(combat.CLE_ARMES, 0)) == 1, "une arme lui est due")
+		await _attendre(9.0)
+		_verifier(is_instance_valid(combat), "tant qu'elle attend, le combat reste là pour garder son coffre")
+		compte.erase(combat.CLE_ARMES)
+		_lieu._combat._ranger()
+		await _attendre(0.2)
+	_verifier(_combat_final() == null, "l'arme prise, il est rangé")
+	perso.perdre_les_niveaux()
+
+
+# Il se voit partir : sa lueur baisse avant qu'il se ferme.
+func _lueur() -> void:
+	await _neuf()
+	_lieu.passer_a("ouvert")
+	await _attendre(2.0)
+	var vive: float = _lieu.portail._lumiere.light_energy
+	_verifier(_lieu.portail.vigueur == 1.0 and vive > 0.0, "ouvert depuis peu : il brille")
+	_lieu.depuis = _lieu._fin_dans - 10.0
+	await _attendre(0.2)
+	_verifier(_lieu.portail._lumiere.light_energy < vive * 0.5 and _lieu.etape == "ouvert", "dix secondes avant la fin, sa lueur a baissé : %.2f au lieu de %.2f" % [_lieu.portail._lumiere.light_energy, vive])
+	await _jusqu_a(func() -> bool: return _lieu.etape == "ferme", 15.0)
+	_verifier(_lieu.etape == "ferme", "puis il se ferme")
+	_lieu.passer_a("ouvert")
+	await _attendre(0.5)
+	_verifier(_lieu.portail.vigueur == 1.0, "rouvert, il brille de nouveau")
