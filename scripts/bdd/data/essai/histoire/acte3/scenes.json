@@ -25,21 +25,21 @@
 		"portails": [
 			{
 				"id": "benkei",
-				"nom": "la plaine des mille sabres",
-				"monde": "plaine_des_mille_sabres",
+				"nom": "le pont des mille sabres",
+				"monde": "pont_des_sabres",
 				"angle_deg": -55,
 				"distance_m": 9.0
 			},
 			{
 				"id": "garlon",
-				"nom": "la Terre Gaste",
-				"monde": "terre_gaste",
+				"nom": "la clairière de Garlon",
+				"monde": "clairiere",
 				"angle_deg": 0,
 				"distance_m": 11.0
 			},
 			{
 				"id": "talos",
-				"nom": "le Labyrinthe",
+				"nom": "le labyrinthe",
 				"monde": "labyrinthe",
 				"angle_deg": 55,
 				"distance_m": 9.0
