@@ -9,6 +9,7 @@ extends "res://scripts/effets_os.gd"
 const Formes := preload("res://scripts/effets_lances/formes.gd")
 const MES_ESQUILLES := "esquilles_os"
 const IVOIRE := Color(0.62, 0.54, 0.41)
+const IVOIRE_CLAIR := Color(0.80, 0.72, 0.57)  # à la mort : vus de plus loin, souvent à l'ombre
 const TERREUX := Color(0.33, 0.26, 0.18)
 
 ## Vrai : le nœud de la mort des squelettes, sur la carte d'essai (effets_os.gd).
@@ -48,9 +49,9 @@ func _ready() -> void:
 	_dessin.material_override = matiere
 	for i in MAX_ECLATS:
 		# De 7 à 16 cm de long, trois à cinq de large.
-		_proportions.append(Vector3(randf_range(0.13, 0.24), randf_range(0.09, 0.17), randf_range(0.06, 0.125)))
+		_proportions.append(Vector3(randf_range(0.13, 0.24), randf_range(0.09, 0.17), randf_range(0.06, 0.125)) * (1.4 if de_mort else 1.0))
 		_eclats.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-		_eclats.set_instance_color(i, IVOIRE.lerp(TERREUX, pow(randf(), 1.6)))
+		_eclats.set_instance_color(i, (IVOIRE_CLAIR if de_mort else IVOIRE).lerp(TERREUX, pow(randf(), 1.6)))
 
 
 func _avancer_eclat(i: int, delta: float) -> void:
