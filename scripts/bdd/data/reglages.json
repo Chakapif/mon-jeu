@@ -68,5 +68,7 @@
 	"mort_fondu_s": 0.5,
 	"mort_noir_s": 0.8,
 	"mort_ouverture_s": 0.5,
+	"foule_un_sur_deux_des": 8,
+	"foule_un_sur_trois_des": 20,
 	"niveaux_par_choix": 10
 }

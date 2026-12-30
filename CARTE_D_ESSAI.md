@@ -90,6 +90,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
+| Une foule plus légère à calculer | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
@@ -1531,6 +1532,21 @@ Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un l
 - **Où** : F1, partout sur la carte d'essai.
 - **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
 - **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
+
+## Une foule plus légère à calculer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Contre 8 squelettes ou plus, chacun réfléchit un peu moins souvent, à tour de rôle, et continue sur sa lancée entre deux. Leurs coups partent et touchent au même moment qu'avant. Les boss, les gardiens et les gros décident toujours à chaque instant.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : une vague ou une foule de mages.
+- **Comment l'essayer** : « Y aller » appelle dix mages ; recommencer deux fois ou plus. Rien ne doit se voir, sauf un jeu plus fluide. F1 l'éteint pour les ennemis qui apparaissent ensuite.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "foule_legere" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis éveillés à partir desquels ils décident une fois sur deux | 8 | 8 | `scripts/bdd/data/reglages.json` |
+| … une fois sur trois | 20 | 20 | `scripts/bdd/data/reglages.json` |
 
 ## Sorts de l'arbre : frapper au bon moment
 

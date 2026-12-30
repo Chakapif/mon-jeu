@@ -75,6 +75,7 @@
 	"chemins_des_iles": false,
 	"ennemis_dans_les_tours": false,
 	"ennemis_debout": false,
+	"foule_legere": false,
 	"controles": false,
 	"mise_a_terre": false,
 	"chiffres_degats": true,
