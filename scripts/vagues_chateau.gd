@@ -25,6 +25,7 @@ const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
 const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
+const FouleQuiPresse := preload("res://scripts/foule_qui_presse.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
@@ -40,6 +41,8 @@ const RYTHME_S := 0.25
 const FUITE_M_S := 8.0
 const FUITE_S := [7.0, 10.0]  # au plus tôt, au plus tard : ils ont disparu
 const SOUS_LE_SOL := -3.0
+const AVANT_LA_MASSE_S := 0.18
+const APRES_LA_MASSE_S := 0.5
 
 ## Une carte où la foule s'entasse sur ce qu'on défend la pose avant la première vague
 ## (mines/manches.gd) : (ennemi, points, rang de la porte, têtu, côté) -> sa marche. Alors
@@ -58,6 +61,7 @@ var _tirs := {}          # tireur qui vise ou vient de tirer -> pareil
 var _avant_le_tir := 0.0
 var _avant_le_suivant := 0.0  # secondes avant qu'un autre puisse frapper
 var _rythme := 0.0
+var _foule: FouleQuiPresse    # null sans le système « foule_qui_presse »
 var _barre: BarreBoss
 var _luthien: Node3D
 var _sous_titre: Label
@@ -89,6 +93,9 @@ func _ready() -> void:
 	Herse.poser(self, _assaut)
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
+	if Catalogue.systeme_actif("foule_qui_presse"):
+		_foule = FouleQuiPresse.new(self, _joueur)
+		add_child(_foule)
 	add_child(Fleches.new(_a_montrer, _joueur))
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
@@ -661,7 +668,10 @@ func _halo(couleur: Color, echelle: float) -> MeshInstance3D:
 ## Son coup, au moment de l'impact : jamais plus qu'une part de la vie du héros.
 func _coup_final(ennemi: CharacterBody3D) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
-	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"))
+	var coup: float = ennemi.get_meta("coup")
+	if _foule != null and _foule.compte(ennemi):
+		coup = Danger.coup_de_foule(coup, numero, _foule.au_contact(), _foule.rythme(), heros.obtenir_pv_max())
+	return Danger.coup_recu(coup, heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"))
 
 
 # Os ensorcelés : un gros coup ne suffit plus, sauf pendant un coup ultime.
@@ -677,11 +687,30 @@ func _en_ultime() -> bool:
 	return pouvoirs != null and pouvoirs.ultimes.en_cours() != ""
 
 
+## Avec « foule_qui_presse », tous ceux qui le touchent frappent, chacun à son rythme et
+## jamais deux au même instant. Autour de l'instant où une masse retombe, personne : le héros
+## a le temps de comprendre et de sortir.
+func _prendre_une_place(ennemi: Node3D) -> bool:
+	if _foule == null:
+		return _prendre_une_place_comptee(ennemi)
+	if ennemi.coup_leve != null:
+		return _foule.laisse_lever_une_masse() and _hache_retombe_dans() == INF
+	if _avant_le_suivant > 0.0 or not _foule.laisse_frapper() or _avec_la_masse(ennemi.delai_impact):
+		return false
+	_avant_le_suivant = _foule.espacement()
+	return true
+
+
+func _avec_la_masse(touche_dans: float) -> bool:
+	var apres := touche_dans - _hache_retombe_dans()
+	return apres > -AVANT_LA_MASSE_S and apres < APRES_LA_MASSE_S
+
+
 ## Quelques-uns frappent à la fois, les autres attendent leur tour derrière. Et jamais
 ## deux au même instant : ensemble, ils prendraient un quart de sa vie d'un coup.
 ## La Brute n'attend pas son tour, les plus anciens d'une foule le lui prendraient toujours :
 ## une seule à la fois lève sa hache, et personne d'autre ne touche quand elle retombe.
-func _prendre_une_place(ennemi: Node3D) -> bool:
+func _prendre_une_place_comptee(ennemi: Node3D) -> bool:
 	if ennemi.coup_leve != null:
 		return _hache_retombe_dans() == INF
 	var attaquants := Danger.attaquants(numero)
@@ -701,6 +730,8 @@ func _prendre_un_tir(tireur: Node3D) -> bool:
 	var vise: Node = tireur.coup_leve  # null dans une nacelle : il tire sans viser
 	var touche_dans: float = vise.touche_dans() if vise != null else tireur.delai_impact \
 		+ tireur.global_position.distance_to(_joueur.global_position) / float(tireur.attaque["vitesse_projectile"])
+	if _foule != null and (not _foule.laisse_frapper() or _avec_la_masse(touche_dans)):
+		return false
 	if _avant_le_tir > 0.0 or _tirs.size() >= a_la_fois \
 			or absf(_hache_retombe_dans() - touche_dans) < Danger.CADENCE / Danger.attaquants(numero) \
 			or vise != null and not vise.degage():
