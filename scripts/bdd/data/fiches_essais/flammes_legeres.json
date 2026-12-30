@@ -10,5 +10,6 @@
 	"issue": 130,
 	"passer_au_jeu": "Avec « effets_dragons » : ajouter le nom de la carte à \"flammes_legeres\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
-	"systeme": "flammes_legeres"
+	"systeme": "flammes_legeres",
+	"trace": "flammes légères \\(.*\\) : \\d+ flamme"
 }

@@ -278,6 +278,10 @@ func _allumer() -> void:
 		var regle: Dictionary = EffetsDragons.reglages()["flammes_legeres"]
 		par_point = maxi(1, roundi(par_point * float(regle["part"])))
 		elargit = regle["elargit"]
+		var debug := get_node_or_null("/root/Debug")
+		if debug != null:
+			debug.noter("combat", "flammes légères (%s) : %d flamme(s) par point au lieu de %d, %.1f fois plus larges, %d points, en %s"
+				% [attaque, par_point, int(fiche["flammes_par_point"]), elargit, points.size(), global_position.snappedf(0.1) if is_inside_tree() else Vector3.ZERO])
 	for i in points.size():
 		if _sur_l_eau[i]:
 			continue

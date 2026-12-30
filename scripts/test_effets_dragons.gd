@@ -500,6 +500,11 @@ func _flammes_legeres() -> void:
 		heures.append(1.0 + i * 0.01)
 		fumee.append(0)
 	var etait: bool = Catalogue.systeme_actif("flammes_legeres")
+	var dites: Array[String] = []
+	var noter := func(ligne: String) -> void:
+		if "flammes légères" in ligne:
+			dites.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
 	var pieds := {}
 	var shaders := {}
 	for legeres: bool in [false, true]:
@@ -515,6 +520,8 @@ func _flammes_legeres() -> void:
 		shaders[legeres] = arc.allure._feux[2].material_override.shader.resource_path.get_file()
 		arc.free()
 	Catalogue.forcer_systeme("flammes_legeres", etait)
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(dites.size() == 1, "flammes légères : une ligne au journal (%s)" % [dites])
 	_verifier(shaders == {false: "flammes.gdshader", true: "flammes_legeres.gdshader"}, "flammes légères : leur propre dessin")
 	_verifier(pieds[true].size() * 2 == pieds[false].size(), "flammes légères : %d au lieu de %d" % [pieds[true].size(), pieds[false].size()])
 
