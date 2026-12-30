@@ -10,6 +10,7 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const CoupDeGarde := preload("res://scripts/lieux/coup_de_garde.gd")
+const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
 const CUVE := Vector3(1.05, 0.78, 2.3)
 const DALLE := Vector3(1.2, 0.2, 2.45)
 const SORTIE_S := 1.6
@@ -154,6 +155,7 @@ func lever(id_pnj: String, ou: Node, repos_s: float, coup: Dictionary, lieu: Nod
 	garde.reapparition = 0.0
 	garde.set_physics_process(false)
 	garde.modele_racine.position.y = -2.0
+	LueurDAnnonce.epargner(garde.modele_racine)
 	garde.mort.connect(func() -> void: _repos = repos_s)
 	var sort_de_terre := garde.create_tween()
 	sort_de_terre.tween_property(garde.modele_racine, "position:y", 0.0, SORTIE_S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

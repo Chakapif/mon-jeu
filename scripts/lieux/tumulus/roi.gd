@@ -92,6 +92,7 @@ func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Trans
 	roi.add_child(self)
 	roi.gestes.insert(0, self)
 	roi.inebranlable = true
+	LueurDAnnonce.epargner(roi.modele_racine)
 	roi.route = null  # la salle est ronde et vide : tout droit
 	roi.vitesse = regles["vitesse"]
 	roi.coup_subi = _encaisser
@@ -377,7 +378,7 @@ func _s_ecrouler() -> void:
 func _fremir() -> void:
 	_fremit = true
 	_lieu.rallumer_le_feu_bleu()
-	_rembobiner(0.1)
+	_rembobiner(0.03)
 
 
 # Sa chute à l'envers, d'où elle en est.
