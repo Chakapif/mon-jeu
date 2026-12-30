@@ -102,6 +102,7 @@ func colorer(couleur: Color) -> void:
 # La barre fine du haut : le nom en petit au-dessus, sans cadre, un peu transparente.
 func _affiner() -> void:
 	en_haut = true
+	process_mode = Node.PROCESS_MODE_ALWAYS  # son boss peut être mis en sommeil (loin du héros) : elle, non
 	var r := reglages_haut()
 	cadre.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	cadre.modulate.a = float(r.get("opacite", 0.8))
