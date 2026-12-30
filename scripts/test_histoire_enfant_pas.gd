@@ -1,0 +1,143 @@
+extends SceneTree
+## =============================================================================
+## test_histoire_enfant_pas.gd — Quête 3 : l'enfant marche et court sans glisser
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_enfant_pas.gd
+## Sans aucune option, comme un joueur neuf.
+## Sur la vraie carte d'essai, la trappe ouverte : le héros marche (1,8 m/s), puis court
+## (8 m/s), image par image, hors du village. L'enfant suit ; on lit ses os : le geste
+## (marche, puis course), son allure, et la vitesse du pied posé au sol, qui doit rester
+## petite devant la sienne (le pied qui glisse, c'est elle).
+## Code 1 si échec.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Acte := preload("res://scripts/histoire/acte1a/acte1a.gd")
+const Village := preload("res://scripts/histoire/acte1a/village_vide.gd")
+const GLISSE_PART := 0.25  # le pied posé peut glisser du quart de l'allure, pas plus
+const POSE_M := 0.07  # cheville à moins de 7 cm du sol de l'enfant : le pied est posé
+
+var _echecs := 0
+var _histoire: Node
+var _acte: Node
+var _heros: CharacterBody3D
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK]    " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	Catalogue.choisir_reglages("essai")
+	var carte: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
+	root.add_child(carte)
+	current_scene = carte
+	await _secondes(2.0)
+	_histoire = root.get_node_or_null("Histoire")
+	_acte = Acte.ici(carte)
+	_heros = get_first_node_in_group("joueur")
+	_verifier(_histoire != null and _acte != null, "l'histoire et l'acte 1 sont sur la carte d'essai")
+	if _histoire == null or _acte == null:
+		_finir()
+		return
+	_heros.get_node("CombatJoueur").intouchable = true
+	root.get_node("Joueur").personnage.immortel = true
+	var d = _histoire.deroulement
+	d.preparer(3)
+	_histoire.replique("pnj_marchande_armes")
+	for id in ["route", "tables", "portes"]:
+		d.finir_etape(id)
+	_verifier(str(d.etape_en_cours().get("id", "")) == "plancher", "à l'étape de la trappe (%s)" % d.etape_en_cours().get("id", ""))
+	var village: Village = _acte.village
+	_poser(village.trappe.global_position + village.plancher.global_basis.z * 1.2)
+	var t := 0.0
+	while village.etat != Village.Etat.SUIT and t < 8.0:
+		await _secondes(0.25)
+		t += 0.25
+	_verifier(village.etat == Village.Etat.SUIT, "la trappe ouverte, l'enfant suit (%s)" % Village.Etat.keys()[village.etat])
+	var squelette: Skeleton3D = null
+	for s: Skeleton3D in village.enfant.find_children("*", "Skeleton3D", true, false):
+		squelette = s
+	var pieds: Array[int] = []
+	if squelette != null:
+		for nom in ["foot.l", "foot.r", "foot_l", "foot_r"]:
+			if squelette.find_bone(nom) >= 0:
+				pieds.append(squelette.find_bone(nom))
+	_verifier(pieds.size() == 2, "l'enfant a ses deux pieds (%s)" % [pieds])
+	if pieds.size() != 2:
+		_finir()
+		return
+	# Hors du village, vers la forteresse : de l'herbe, droit devant.
+	var cap: Vector3 = (Vector3(66, 0, 60) - _heros.global_position)
+	cap.y = 0.0
+	cap = cap.normalized()
+	await _allure(village, squelette, pieds, cap, 1.8, 7.0, "marche")
+	await _allure(village, squelette, pieds, cap, 8.0, 9.0, "course")
+	_finir()
+
+
+# Le héros avance à [param vitesse] pendant [param duree] ; après 2,5 s, on lit l'enfant.
+func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Vector3, vitesse: float, duree: float, geste: String) -> void:
+	var lecteur: AnimationPlayer = village._lecteur
+	var avant: Array[Vector3] = []
+	var glisse := 0.0
+	var poses := 0
+	var chemin := 0.0
+	var mesure := 0.0
+	var gestes := {}
+	var depart_enfant := Vector3.ZERO
+	var t := 0.0
+	while t < duree:
+		_poser(_heros.global_position + cap * vitesse / 60.0)
+		await physics_frame
+		t += 1.0 / 60.0
+		var ici: Array[Vector3] = []
+		for os_ in pieds:
+			ici.append(squelette.global_transform * squelette.get_bone_global_pose(os_).origin)
+		if t >= 2.5:
+			if depart_enfant == Vector3.ZERO:
+				depart_enfant = village.enfant.global_position
+			mesure += 1.0 / 60.0
+			gestes[lecteur.current_animation] = gestes.get(lecteur.current_animation, 0) + 1
+			if avant.size() == 2:
+				var bas := 0 if ici[0].y < ici[1].y else 1
+				if ici[bas].y - village.enfant.global_position.y < POSE_M and avant[bas].y - village.enfant.global_position.y < POSE_M + 0.1:
+					glisse += Vector2(ici[bas].x - avant[bas].x, ici[bas].z - avant[bas].z).length() * 60.0
+					poses += 1
+		avant = ici
+	chemin = Acte.a_plat(depart_enfant, village.enfant.global_position)
+	var allure := chemin / maxf(mesure, 0.01)
+	var pied := glisse / maxi(poses, 1)
+	print("        %s : héros %.1f m/s, enfant %.2f m/s, geste %s, joué à x%.2f, pied posé %.2f m/s (%d images posées)" % [
+		geste, vitesse, allure, gestes, lecteur.speed_scale, pied, poses])
+	_verifier(absf(allure - vitesse) < 0.6, "%s : l'enfant tient l'allure du héros (%.2f m/s pour %.1f)" % [geste, allure, vitesse])
+	var dominant := ""
+	for nom: String in gestes:
+		if dominant == "" or gestes[nom] > gestes[dominant]:
+			dominant = nom
+	_verifier(dominant == geste, "%s : son geste est « %s » (%s)" % [geste, dominant, gestes])
+	_verifier(poses > 10 and pied <= GLISSE_PART * allure,
+		"%s : le pied posé ne glisse pas (%.2f m/s, au plus %.2f)" % [geste, pied, GLISSE_PART * allure])
+
+
+func _poser(ou: Vector3) -> void:
+	var y: Variant = PlaceDeCombat.terrain(_acte, Vector3(ou.x, 60.0, ou.z))
+	_heros.global_position = Vector3(ou.x, (y + 0.3) if y != null else _heros.global_position.y, ou.z)
+	_heros.velocity = Vector3.ZERO
+
+
+func _secondes(s: float) -> void:
+	for i in roundi(s * 60.0):
+		await physics_frame
+
+
+func _finir() -> void:
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)

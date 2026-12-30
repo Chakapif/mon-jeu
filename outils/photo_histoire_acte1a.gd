@@ -7,7 +7,8 @@ extends SceneTree
 ##   1-maelle    la route, Maëlle au bord du chemin ;
 ##   2-mur       le mur des noms dans la cour, un héros tombé et le tien gravés ;
 ##   3-enfant    le village vide : les tables mises, la trappe ouverte, l'enfant dessous.
-## Plus 4-porte (une porte griffée, de près) et 5-forge (l'enfant ramené, près d'Isaure).
+## Plus 4-porte (une porte griffée, de près) et 5-forge (l'enfant ramené, près d'Isaure) ;
+## l'enfant debout : 8 de près, 9 à distance de jeu, 10 à côté du héros.
 ## N'écrit que ces images, et une ligne par image.
 
 const Acte := preload("res://scripts/histoire/acte1a/acte1a.gd")
@@ -101,6 +102,22 @@ func _lancer() -> void:
 	var table: Node3D = village.tables[0]
 	_viser(table.global_position + table.global_basis.z * 3.0 + table.global_basis.x * 2.0 + Vector3.UP * 1.8, table.global_position + Vector3.UP * 0.7)
 	await _prendre("5-tables")
+
+	# 8 à 10. L'enfant debout : de près, à distance de jeu, à côté du héros.
+	var ici: Vector3 = village.to_global(Vector3(1.5, 0, 14))
+	ici.y = village._sol_monde(ici, 3.0)
+	village.enfant.global_position = ici
+	village.enfant.visible = true
+	_joueur.global_position = ici + village.global_basis.x * 1.2 + Vector3.UP * 0.3
+	await _attendre(1.0)
+	var face: Vector3 = village.global_basis.z
+	village.enfant.look_at(ici + face * 5.0, Vector3.UP, true)
+	_viser(ici + face * 1.9 + Vector3.UP * 1.1, ici + Vector3.UP * 0.9)
+	await _prendre("8-enfant-de-pres")
+	_viser(ici + face * 7.0 + village.global_basis.x * 1.5 + Vector3.UP * 3.2, ici + Vector3.UP * 0.8)
+	await _prendre("9-enfant-a-distance-de-jeu")
+	_viser(ici + face * 3.6 + village.global_basis.x * 0.6 + Vector3.UP * 1.4, ici + village.global_basis.x * 0.6 + Vector3.UP * 0.9)
+	await _prendre("10-enfant-a-cote-du-heros")
 	quit()
 
 
