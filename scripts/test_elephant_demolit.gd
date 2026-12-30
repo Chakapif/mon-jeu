@@ -217,6 +217,9 @@ func _tester_ce_qui_se_casse() -> void:
 	decor._brises[etal]["reste"] = 0.01
 	await _images(5)
 	_verifier(etal.visible and not forme.disabled and not petite._trous.has(etal), "il est revenu")
+	var notees := _lignes.filter(func(l: String) -> bool: return l.begins_with("[elephant] EtalArmes "))
+	_verifier(notees.size() >= 2 and notees[0].begins_with("[elephant] EtalArmes brisé, en (") and ": bois, " in notees[0]
+		and notees[-1].begins_with("[elephant] EtalArmes est revenu, en ("), "au journal, avec l'endroit et la matière : %s" % [notees])
 
 
 func _tester_une_caisse() -> void:

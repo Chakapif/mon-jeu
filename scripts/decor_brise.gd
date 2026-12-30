@@ -96,7 +96,8 @@ func casser(corps: StaticBody3D, forme: CollisionShape3D, vers: Vector3) -> bool
 	_a_ouvrir[cle] = {"centre": Vector3(zone.get_center().x, zone.position.y, zone.get_center().z),
 		"rayon": Vector2(zone.size.x, zone.size.z).length() / 2.0}
 	_ouvre_dans = float(reglages()["chemins_apres_s"])
-	get_node("/root/Debug").noter("elephant", "%s brisé, en %s" % [corps.name, get_node("/root/Debug").lieu(zone.get_center())])
+	get_node("/root/Debug").noter("elephant", "%s brisé, en %s : %s, %d morceau(x), revient dans %.0f s" % [corps.name,
+		get_node("/root/Debug").lieu(zone.get_center()), fiche["matiere"], morceaux.size(), brise["reste"]])
 	return true
 
 
@@ -188,6 +189,8 @@ func _physics_process(delta: float) -> void:
 			continue
 		if _occupe(brise["zone"]):
 			brise["reste"] = 5.0
+			get_node("/root/Debug").noter("elephant", "%s attend pour revenir : quelqu'un est dessus, en %s" % [
+				brise["corps"].name, get_node("/root/Debug").lieu(brise["zone"].get_center())])
 		else:
 			_remettre(cle)
 
@@ -210,7 +213,7 @@ func _remettre(cle: Node3D) -> void:
 	for maille: MeshInstance3D in brise["coupes"]:
 		_retailler(maille)
 	Navigation.pour(self).refermer(cle)
-	get_node("/root/Debug").noter("elephant", "%s est revenu" % brise["corps"].name)
+	get_node("/root/Debug").noter("elephant", "%s est revenu, en %s" % [brise["corps"].name, get_node("/root/Debug").lieu(brise["zone"].get_center())])
 
 
 # Les dessins de nature.gd sont partagés : on les rend intacts.
