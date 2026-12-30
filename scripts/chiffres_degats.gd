@@ -17,6 +17,7 @@ const DragonCible := preload("res://scripts/dragon_cible.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN := "res://scripts/bdd/data/chiffres_degats.json"
 const COUP_AUTOMATIQUE := "auto_attaque"
+const COUP_DU_LOUP := "morsure du loup"  # loup.gd, COUP
 const CONTOUR := 0.22        # épaisseur du bord noir, en part de la taille
 const ELAN_S := 0.1          # il naît plus gros, et reprend sa taille
 const ELAN := 0.35
@@ -106,7 +107,7 @@ func taille() -> float:
 func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, critique: bool) -> void:
 	if seulement_les_critiques and not critique:
 		return
-	var genre := "auto" if sort == COUP_AUTOMATIQUE else "sort"
+	var genre := "auto" if sort == COUP_AUTOMATIQUE else ("loup" if sort == COUP_DU_LOUP else "sort")
 	var nombre := pris
 	var mot := ""
 	if evite == "mannequin":  # il ne perd rien, mais c'est lui qui sert à mesurer

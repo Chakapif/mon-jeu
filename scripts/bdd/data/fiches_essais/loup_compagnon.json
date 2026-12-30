@@ -9,7 +9,7 @@
 	"reglages": [
 		{"nom": "endroit du sauvetage", "fichier": "loup.json", "cle": "sauvetage.lieu"},
 		{"nom": "qui le garde", "fichier": "loup.json", "cle": "sauvetage.gardiens"},
-		{"nom": "part des dégâts du héros", "fichier": "loup.json", "cle": "morsure.part_du_heros"},
+		{"nom": "part de l'attaque du héros, par morsure", "fichier": "loup.json", "cle": "morsure.part_de_l_attaque"},
 		{"nom": "attente entre deux morsures (s)", "fichier": "loup.json", "cle": "morsure.recharge_s"},
 		{"nom": "vitesse de la proie retenue", "fichier": "loup.json", "cle": "morsure.retient_part"},
 		{"nom": "coups avant de tomber", "fichier": "loup.json", "cle": "vie.coups_avant_de_tomber"},

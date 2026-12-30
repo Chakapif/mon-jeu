@@ -413,13 +413,14 @@ func vitesse_de_rotation(degres: float) -> void:
 	get_node("/root/Debug").noter("camera", "rotation avec A et D : %d° par seconde, panneau F1" % roundi(degres))
 
 
-# Finesse du décor et rythme des images : reglages_image.gd.
+# Qualité et rythme de l'image : reglages_image.gd.
 func _reglages_image() -> void:
-	for sorte: Array in [["finesses", "Finesse du décor dans une grande fenêtre (tout de suite)"],
+	for sorte: Array in [["finesses", "Qualité de l'image (tout de suite ; aussi dans Échap > Options)"],
 			["rythmes", "Rythme des images (tout de suite)"]]:
 		var rangee := _rangee(sorte[1])
 		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
-			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
+			var aide: String = " : " + entree["aide"] if entree.has("aide") else ""
+			_bouton(rangee, "Image_" + entree["id"], entree["nom"] + aide, func() -> void:
 				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
 		_un_seul_choix(rangee, func() -> String:
 			var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
