@@ -5,8 +5,9 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## Étape « roland » de 11_la_nuit_du_grand_siege.json. Une pierre est posée devant le héros.
 ## Rester près d'elle « graver_s » secondes grave le nom : sur la pierre (on le lit), et sur
 ## le mur des noms du compte (histoire_du_compte.gd), qui survit à la mort. La ligne
-## « passage : nom de Roland » finit l'étape, et la quête. Puis, « rentrer_s » plus tard,
-## le héros quitte la gorge et revient sur sa carte, là où il l'avait quittée.
+## « passage : nom de Roland » finit l'étape, et la quête. Puis, « rentrer_s » plus tard et le
+## coffre de l'aube vidé (« rentrer_au_plus_s » au plus), le héros quitte la gorge et revient
+## sur sa carte, là où il l'avait quittée.
 
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Cartes := preload("res://scripts/cartes.gd")
@@ -16,6 +17,8 @@ var _nom: Label3D
 var _pres := 0.0
 var _grave := false
 var _rentrer_dans := -1.0
+var _apres_le_nom := 0.0
+var _attend_le_coffre := false
 
 
 func _commencer() -> void:
@@ -25,7 +28,14 @@ func _commencer() -> void:
 func _physics_process(delta: float) -> void:
 	if _rentrer_dans > 0.0:
 		_rentrer_dans -= delta
+		_apres_le_nom += delta
 		if _rentrer_dans <= 0.0:
+			if _coffre_plein() and _apres_le_nom < float(reglages.get("rentrer_au_plus_s", 180.0)):
+				_rentrer_dans = 1.0  # le coffre de l'aube attend encore
+				if not _attend_le_coffre:
+					_attend_le_coffre = true
+					noter("retour de la gorge : le coffre de l'aube attend encore")
+				return
 			_rentrer()
 		return
 	if _grave:
@@ -87,6 +97,16 @@ func _graver() -> void:
 	sauvegarde.demander_sauvegarde()
 	_rentrer_dans = float(reglages.get("rentrer_s", 10.0))
 	noter("retour de la gorge dans %d s" % roundi(_rentrer_dans))
+
+
+# Le coffre de l'aube (nuit.gd) est là, et on n'y a rien pris.
+func _coffre_plein() -> bool:
+	var scene := get_tree().current_scene
+	var nuit: Variant = scene.get("nuit") if scene != null else null
+	if not nuit is Node:
+		return false
+	var coffre: Variant = (nuit as Node).get("coffre")
+	return is_instance_valid(coffre) and coffre is Node and not bool((coffre as Node).get("_vide"))
 
 
 func _rentrer() -> void:

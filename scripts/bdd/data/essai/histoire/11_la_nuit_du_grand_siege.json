@@ -146,7 +146,8 @@
 				"pres_m": 2.5,
 				"graver_s": 3.0,
 				"devant_m": 4.0,
-				"rentrer_s": 10.0
+				"rentrer_s": 10.0,
+				"rentrer_au_plus_s": 180.0
 			},
 			"memoire": {
 				"fait:nom_roland": true
