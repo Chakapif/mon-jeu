@@ -36,6 +36,7 @@ const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const HeureDeLaNuit := preload("res://scripts/grand_siege/heure_de_la_nuit.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const FouleMortelle := preload("res://scripts/grand_siege/foule_mortelle.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const POTERNE := preload("res://scenes/porte_battante.tscn")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -284,6 +285,9 @@ func _installer() -> void:
 	poterne.position = POTERNE_OU
 	poterne.rotation_degrees.y = 180.0
 	_vif.add_child(poterne)
+	var foule := FouleMortelle.new()
+	foule.nuit = self
+	_vif.add_child(foule)
 	preparatifs = Preparatifs.new()
 	preparatifs.nuit = self
 	_vif.add_child(preparatifs)
