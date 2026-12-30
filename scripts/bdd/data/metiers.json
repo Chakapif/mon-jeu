@@ -47,7 +47,7 @@
 			{"de": "epique", "vers": "epique", "rang": 0, "points": 2, "matieres": {"os_long": 8, "crane_intact": 3, "pierre": 4, "buche": 4}},
 			{"de": "legendaire", "vers": "legendaire", "rang": 0, "points": 3, "matieres": {"os_long": 10, "crane_intact": 4, "moelle_noire": 1, "pierre": 6, "buche": 6}}
 		],
-		"travail": {"coups": 3, "duree_s": 3.3},
+		"travail": {"coups": 3, "duree_s": 3.6},
 		"rangs": [
 			{"nom": "Apprenti", "points": 0, "dit": "Il monte une pièce à « peu commun », et remet n'importe quelle pièce à ton niveau."},
 			{"nom": "Compagnon", "points": 3, "dit": "Il monte une pièce à « rare »."},

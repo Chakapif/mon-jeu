@@ -6,7 +6,7 @@ extends RefCounted
 ## ou est touché. Ni affichage ni touche ici : un panneau le dessine, le métier s'en sert.
 ## Réglages : data/metiers.json, « travail » de chaque métier.
 
-const FRAPPE := 0.7  # part de chaque coup où l'outil tombe
+const FRAPPE := 0.45  # part de chaque coup où l'outil part ; après, il a le temps de toucher
 
 ## L'outil se lève pour un nouveau coup, puis tombe. [param numero] : à partir de 0.
 signal leve(numero: int)

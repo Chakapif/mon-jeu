@@ -106,6 +106,9 @@ func _tester_le_travail() -> void:
 		var attendue: Array = []
 		for i in int(reglages["coups"]):
 			attendue.append_array(["levé %d" % i, "porté %d" % i])
+		if metier == "forgeron":
+			var reste := float(reglages["duree_s"]) / float(reglages["coups"]) * (1.0 - GesteTravail.FRAPPE)
+			_verifier(reste > float(Metiers.reglages(metier)["delai_impact_s"]) + 0.15, "le marteau touche avant de se relever (%.2f s)" % reste)
 		_verifier(suite == attendue and absf(duree - float(reglages["duree_s"])) < 0.1, "%s : %s en %.1f s, sans une touche" % [metier, suite, duree])
 
 
