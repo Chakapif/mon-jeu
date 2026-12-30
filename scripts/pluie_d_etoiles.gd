@@ -11,7 +11,9 @@ extends Node3D
 ##  3. mort, son corps porte le fer d'étoile (objets.json), à fouiller comme un autre.
 ## Si personne ne vient, elle s'éteint. /etoile en fait tomber une tout de suite.
 ##
-## Rien ne calcule entre deux étoiles : une seule minuterie attend l'heure.
+## Rien ne calcule entre deux étoiles : une seule minuterie attend l'heure. Avec l'horloge du
+## monde (horloge_du_monde.gd, événement « etoiles »), c'est elle qui dit l'heure : l'étoile
+## arrive seule, sans signes ni message, et s'éteint si le héros ne vient pas (choix provisoire).
 
 signal annoncee(point: Vector3)
 signal reveillee(gardien: CharacterBody3D)
@@ -40,7 +42,8 @@ const BORD_DU_MONDE := 245.0 # m : au-delà, le héros est dans un autre monde
 const PLUS_HAUT := 60.0      # m : plus haut que tout relief, pour chercher le sol
 const FONDU_S := 8.0         # le cratère s'efface en autant de secondes
 const LONGTEMPS := 100000.0
-const DIRE := Color(0.72, 0.86, 1.0)
+const Horloge := preload("res://scripts/horloge_du_monde.gd")
+const A_L_HORLOGE := "etoiles"  # son nom dans horloge_du_monde.json
 
 static var _lus := {}
 
@@ -57,6 +60,7 @@ var _temps := 0.0                # secondes dans cette étape
 var _raison := ""                # pourquoi elle attend : noté une fois
 var _interdits: Array = []       # construction.json, « zones_interdites »
 var _routes: HorsDesRoutes       # lues à la première recherche
+var _horloge: Node               # celle de la carte, si elle connaît les étoiles
 
 
 static func reglages() -> Dictionary:
@@ -81,7 +85,41 @@ func _ready() -> void:
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("etoile",
 				"fait tomber une étoile près de toi : son gardien laisse du fer d'étoile", commande)
+	_ecouter_l_horloge.call_deferred()  # l'horloge est posée par main.gd
+
+
+func _ecouter_l_horloge() -> void:
+	if _horloge != null:
+		return
+	var horloge := Horloge.de(self)
+	# Sous un outil (test, film, photo), l'horloge ne tourne pas : sa propre minuterie.
+	var tourne := Horloge.imposee > 0 or Horloge.imposee == 0 and horloge != null and not horloge._sous_un_outil()
+	if horloge != null and tourne and horloge.reglages["evenements"].has(A_L_HORLOGE) \
+			and Catalogue.systeme_actif(Horloge.SYSTEME):
+		_horloge = horloge
+		_heure.stop()
+		_horloge.est_la.connect(_sur_l_heure)
+		_horloge.fini.connect(_sur_fin_de_l_horloge)
+		if _horloge.etat(A_L_HORLOGE) == Horloge.LA:  # partie relue en pleine étoile
+			_sur_l_heure(A_L_HORLOGE, 0)
+		return
 	_prevoir()
+
+
+func _sur_l_heure(id: String, _rang: int) -> void:
+	if id == A_L_HORLOGE:
+		_c_est_l_heure()
+
+
+# /stop, ou l'horloge qui la finit elle-même.
+func _sur_fin_de_l_horloge(id: String, _rang: int) -> void:
+	if id != A_L_HORLOGE:
+		return
+	_heure.stop()
+	if en_cours():
+		if is_instance_valid(gardien) and etape == Etape.COMBAT:
+			gardien.queue_free()
+		_finir("éteinte")
 
 
 ## Secondes avant la prochaine ; 0 : aucune n'est prévue.
@@ -96,6 +134,8 @@ func en_cours() -> bool:
 # --- Quand ------------------------------------------------------------------------
 
 func _prevoir() -> void:
+	if _horloge != null:
+		return  # l'horloge dit quand
 	var entre: Array = reglages()["entre_s"]
 	if float(entre[1]) > 0.0:
 		_heure.start(maxf(tirage.randf_range(entre[0], entre[1]), 1.0))
@@ -103,6 +143,10 @@ func _prevoir() -> void:
 
 func _c_est_l_heure() -> void:
 	if en_cours():
+		return
+	if _horloge != null and (_horloge.etat(A_L_HORLOGE) != Horloge.LA
+			or _horloge.depuis(A_L_HORLOGE) > float(reglages()["reste_s"])):
+		_horloge.finir(A_L_HORLOGE)  # pas de place à temps : ce sera la prochaine fois
 		return
 	var joueur := _joueur()
 	var raison := pourquoi_pas(joueur)
@@ -264,8 +308,7 @@ func tomber(ou: Vector3) -> Node3D:
 	_entrer(Etape.CHUTE)
 	_ronde.start()
 	_noter("tombe en %s, à %.0f m du héros" % [_lieu(ou), _distance_du_heros()])
-	_dire("Une étoile se détache du ciel, %s" % _vers(ou))
-	annoncee.emit(ou)
+	annoncee.emit(ou)  # aucun message : elle arrive sans prévenir
 	return chute
 
 
@@ -325,8 +368,6 @@ func _entrer(nouvelle: Etape) -> void:
 
 func _finir(comment: String) -> void:
 	_noter("%s en %s" % [comment, _lieu(point)])
-	if comment != "vaincue":
-		_dire("L'étoile s'est éteinte")
 	if is_instance_valid(chute):
 		# Le cratère n'a plus que le temps de s'effacer (meteorite_vue.gd, FONDU).
 		chute.reglages["cratere_s"] = FONDU_S * 4.0
@@ -336,6 +377,8 @@ func _finir(comment: String) -> void:
 	_ronde.stop()
 	_entrer(Etape.RIEN)
 	finie.emit(comment)
+	if _horloge != null:
+		_horloge.finir(A_L_HORLOGE)  # rien si ce n'était pas son heure (/etoile)
 	_prevoir()
 
 
@@ -390,9 +433,3 @@ func _lieu(ou: Vector3) -> String:
 
 func _noter(message: String) -> void:
 	get_node("/root/Debug").noter("étoile", message)
-
-
-func _dire(texte: String) -> void:
-	var messages := get_tree().current_scene.get_node_or_null("ButinJoueur") if get_tree().current_scene != null else null
-	if messages != null:
-		messages.message(texte, DIRE)

@@ -10,9 +10,11 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ScriptSauvegarde := preload("res://scripts/sauvegarde.gd")
+const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const CHEMIN := "user://test_pluie_d_etoiles.json"
 const DEPARTS := [Vector3(-90.0, 0.0, 60.0), Vector3(-100.0, 0.0, -70.0), Vector3(20.0, 0.0, 140.0), Vector3(-40.0, 0.0, -150.0), Vector3(0.0, 0.0, 0.0)]
 const FER := "fer_etoile"
+const ETOILES := "etoiles"  # son nom dans horloge_du_monde.json
 
 var _echecs := 0
 var _scene: Node
@@ -52,6 +54,7 @@ func _lancer() -> void:
 	await _metal()
 	_sauvegarde()
 	await _personne()
+	await _a_l_horloge()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -259,6 +262,27 @@ func _personne() -> void:
 	_pluie._temps = float(_pluie.reglages()["reste_s"])
 	await _images(30)
 	_verifier(not _pluie.en_cours() and "[étoile] éteinte en" in _journal(), "personne n'est venu : elle s'éteint")
+
+
+# Sur la carte d'essai, l'horloge du monde dit l'heure : sans signes, sans message.
+func _a_l_horloge() -> void:
+	Horloge.imposee = 1
+	var horloge: Node = Horloge.de(_pluie)
+	_pluie._ecouter_l_horloge()
+	_verifier(_pluie._horloge == horloge and _pluie.prochaine_dans() == 0.0, "l'horloge dit l'heure, plus sa minuterie")
+	await _poser(DEPARTS[0])
+	_calmer()
+	var raison: String = horloge.appeler(ETOILES)
+	var images := 0
+	while not _pluie.en_cours() and images < 120:
+		await physics_frame
+		images += 1
+	_verifier(raison == "" and _pluie.en_cours() and horloge.etat(ETOILES) == Horloge.LA,
+		"son heure venue, elle tombe aussitôt (%.1f s) %s" % [images / 60.0, raison])
+	_verifier(float(horloge.reglages["evenements"][ETOILES]["signes_s"]) == 0.0, "sans signes : rien ne la précède")
+	_pluie._finir("éteinte")
+	_verifier(horloge.etat(ETOILES) == Horloge.ATTENTE, "finie, l'horloge prévoit la suivante")
+	Horloge.imposee = 0
 
 
 # --- Aides ------------------------------------------------------------------------------
