@@ -1631,10 +1631,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Frappe au sol (Brute) : vie, multipliée par | 1.7 | 1.7 | `scripts/bdd/data/gardiens_realistes.json` |
-| Bond (Tisseuse) : vie, multipliée par | 1.7 | 1.7 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.6 | 1.6 | `scripts/bdd/data/gardiens_realistes.json` |
-| Balayage (Fléau, Ossuaire) : vie, multipliée par | 1.7 | 1.7 | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 

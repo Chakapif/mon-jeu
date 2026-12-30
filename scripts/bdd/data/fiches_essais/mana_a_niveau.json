@@ -12,5 +12,6 @@
 	"issue": 1011,
 	"passer_au_jeu": "Demande les niveaux et l'arbre de talents de la carte d'essai. Mettre \"mana_a_niveau\": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les prix sont dans scripts/bdd/data/mana_des_sorts.json.",
 	"noeud": "",
-	"systeme": "mana_a_niveau"
+	"systeme": "mana_a_niveau",
+	"f1": "combat/sorts"
 }
