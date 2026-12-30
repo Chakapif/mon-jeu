@@ -14,6 +14,10 @@
 	"tir_en_eventail": {"distance": 80},
 	"pluie_fleches_elfe": {"distance": 132},
 	"pluie_meteores_mage": {"contact": 1364, "distance": 900},
+	"_tisseombre": "Trait et morsure : par coup, avant la puissance de la forme (data/facons/tisseombre.json).",
+	"trait_du_vide": {"contact": 242, "distance": 160},
+	"malediction": {"contact": 61, "distance": 40},
+	"dernier_mot": {"contact": 697, "distance": 460},
 	"mise_a_mort": {"contact": 242, "distance": 160},
 	"mise_a_mort_pied": {"contact": 242, "distance": 160}
 }

@@ -76,6 +76,7 @@ const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
+const DOSSIER_FACONS := "res://scripts/bdd/data/facons/"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_AMELIORATIONS := "res://scripts/bdd/data/ameliorations.json"
@@ -106,6 +107,7 @@ static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
+static var _facons := {}  # système -> {id: sort}, voir _sort_d_une_facon()
 static var _quetes: Dictionary = {}
 static var _ameliorations: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
@@ -920,7 +922,34 @@ static func lister_classes() -> Array:
 
 static func obtenir_capacite(id: String) -> Dictionary:
 	_assurer_chargement()
-	return _capacites.get(id, {})
+	return _capacites[id] if _capacites.has(id) else _sort_d_une_facon(id)
+
+
+# Un sort prêté par une façon de jouer (facons_de_jouer.gd) : la liste « sorts » de
+# data/facons/<système>.json, tant que ce système est allumé. lister_capacites() ne les
+# montre pas : le héros de référence, dont dépend la vie des boss, ne les a pas.
+static func _sort_d_une_facon(id: String) -> Dictionary:
+	if _facons.is_empty():
+		for fichier in DirAccess.get_files_at(DOSSIER_FACONS):
+			if fichier.get_extension() == "json":
+				_facons[fichier.get_basename()] = _lire_une_facon(fichier)
+	for systeme: String in _facons:
+		if _systemes.get(systeme, false) and _facons[systeme].has(id):
+			return _facons[systeme][id]
+	return {}
+
+
+static func _lire_une_facon(fichier: String) -> Dictionary:
+	var lue = JSON.parse_string(FileAccess.get_file_as_string(DOSSIER_FACONS + fichier))
+	var par_id := {}
+	for sort: Dictionary in lue.get("sorts", []) if lue is Dictionary else []:
+		# JSON n'a que des nombres à virgule ; ceux-ci se comptent.
+		for champ in ["cout_mana", "degats", "degats_explosion", "nombre"]:
+			if sort.has(champ):
+				sort[champ] = int(sort[champ])
+		sort["facon"] = fichier.get_basename()  # à qui il est : une règle commune peut l'écarter
+		par_id[sort["id"]] = sort
+	return par_id
 
 
 static func lister_capacites() -> Array:
