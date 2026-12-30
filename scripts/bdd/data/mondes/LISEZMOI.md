@@ -58,9 +58,12 @@ quand elle s'ouvre : ces appels se font donc dans `_ready` ou un `@onready`, pas
   `pente_fondu`. Aussi : `force_relief`, `nuances`, `lueur`.
 - `eau` : les réglages de `scripts/eau.gdshader`. L'eau est plate, et ne se dessine que là où le sol
   passe dessous. `courant.png` (facultatif, rouge et vert, 0,5 = immobile) dit où elle va.
-- `carte` : `nom`, `explication`, `menu`, `sauvegarde`, `comme` (« essai » : mêmes systèmes
-  réservés que la carte d'essai). Sans ce bloc, le monde n'est pas une carte. Il lui faut une
-  scène `scenes/mondes/<nom>.tscn`.
+- `carte` : `nom`, `explication`, `menu`, `sauvegarde`, `comme` (« essai » ou « jeanzantest » :
+  mêmes réglages et mêmes systèmes réservés que cette carte). Sans ce bloc, le monde n'est pas une
+  carte. Il lui faut une scène `scenes/mondes/<nom>.tscn`.
+
+Un monde peut aussi avoir ses créatures (`pnjs_en_plus*.json`) et ses vagues (`assauts*.json`,
+`herse.json` : seulement les clés qu'il remplace). Exemple : `mines/`.
 
 Hauteurs : entre -20 et 250 m. Un ennemi marche jusqu'à 45° ; une route reste sous 20°.
 

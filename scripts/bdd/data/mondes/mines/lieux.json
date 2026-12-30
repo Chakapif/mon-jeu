@@ -1,0 +1,16 @@
+[
+	{ "id": "depart", "genre": "depart", "nom": "Près du tombeau", "x": 5, "z": 27 },
+	{ "id": "tombeau", "genre": "repere", "nom": "Le tombeau", "x": 0, "z": 28 },
+	{ "id": "nain", "genre": "repere", "nom": "Le nain", "x": 0, "z": 21 },
+	{ "id": "marchand", "genre": "repere", "nom": "Le marchand", "x": -18, "z": 40, "cap_deg": 145 },
+	{ "id": "coffre", "genre": "repere", "nom": "Ton coffre", "x": 18, "z": 42, "cap_deg": 180 },
+	{ "id": "porte", "genre": "repere", "nom": "La porte du tombeau", "x": 0, "z": 0 },
+	{ "id": "gobelin_1", "genre": "repere", "nom": "Premier gobelin", "x": -2.5, "z": -9 },
+	{ "id": "gobelin_2", "genre": "repere", "nom": "Deuxième gobelin", "x": 0, "z": -11 },
+	{ "id": "gobelin_3", "genre": "repere", "nom": "Troisième gobelin", "x": 2.5, "z": -9 },
+	{ "id": "salle", "genre": "repere", "nom": "La salle des colonnes", "x": 0, "z": -35 },
+	{ "id": "demon", "genre": "repere", "nom": "Là où sort le démon", "x": 0, "z": -52 },
+	{ "id": "galerie_ouest", "genre": "repere", "nom": "La galerie de l'ouest", "x": -50, "z": -24 },
+	{ "id": "galerie_nord", "genre": "repere", "nom": "La galerie du nord", "x": 0, "z": -70 },
+	{ "id": "galerie_est", "genre": "repere", "nom": "La galerie de l'est", "x": 50, "z": -24 }
+]

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/kaykit/adventurers/Characters/gltf/Barbarian.glb" id="1_corps"]
+
+[node name="Nain" instance=ExtResource("1_corps")]
+transform = Transform3D(0.72, 0, 0, 0, 0.6, 0, 0, 0, 0.72, 0, 0, 0)
