@@ -26,7 +26,7 @@ const TRADUCTIONS := {
 	"/kill": ["/kill"], "/stop": ["/stop"], "/immortel": ["/immortel"],
 	"/heros niveau 60": ["/heros niveau=60"], "/heros niveau=60": ["/heros niveau=60"], "/heros vie 500 mana 20": ["/heros vie=500 mana=20"],
 	"/heros objet epee rare": ["/objet_donner epee rarete=rare"], "/heros objet potion_vie 5": ["/objet_donner potion_vie quantite=5"],
-	"/heros degats 1000": ["/degats 1000"],
+	"/heros degats 1000": ["/degats 1000"], "/heros attaque 10000": ["/degats 10000"],
 	"/heros plafonner 30": ["/objets_plafonner 30"], "/heros retirer potion_vie 2": ["/objet_retirer potion_vie 2"],
 	"/poser reparer": ["/mur reparer", "/porte reparer"], "/photo l'arbre vole": ["/print l'arbre vole"], "/photo": ["/print"],
 }
