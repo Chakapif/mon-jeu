@@ -63,7 +63,7 @@ def main():
     vide = distance_au_rectangle(x, z, VIDE)
     # Combien il manque pour toucher une paroi : 0 sur le sol, plus d'une case dans la roche.
     roche = np.minimum.reduce([salles, galeries - IRREGULIER_M * bosses, vide - IRREGULIER_M * bosses])
-    hauteurs = np.clip(roche / PAROI_M, 0, 1) * (ROCHE_M + 5 * bosses)
+    hauteurs = np.clip(roche / PAROI_M, 0, 1) * ROCHE_M
     # Ses deux bords nord et sud touchent le sol du pont ; à l'est et à l'ouest, la paroi continue.
     fond = np.clip(-vide / PAROI_M, 0, 1)
     hauteurs = np.where(fond > 0, -VIDE_M * fond, hauteurs)

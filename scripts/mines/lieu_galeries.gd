@@ -18,8 +18,8 @@ const LIEU_VIDE := Rect2(-46.0, -104.0, 92.0, 28.0)
 const PONT_LARGE := 14.0
 const PARAPETS := [Vector2(-81.0, -76.0), Vector2(-89.3, -83.5), Vector2(-96.5, -90.7), Vector2(-104.0, -99.0)]
 const OUEST_Z := -24.0
-const PALIER_M := 2.4      # la première volée : un ennemi à plus de 3 m est dit « monté sur la roche »
-const HAUT_M := 10.8       # la deuxième, plus loin que tous les départs
+const PALIER_M := 1.9      # la première volée. La carte des chemins l'arrondit à 2,5, où naissent les ennemis : au-dessus de 3 m, ils passeraient pour montés sur la roche
+const HAUT_M := 10.4       # la deuxième, plus loin que tous les départs
 const LARGE := 24.0        # plus large que la galerie : les marches entrent dans la roche
 const LIBRE := 7.2         # du milieu d'un tunnel à ses poteaux
 const EST := [Vector2(50, -24), Vector2(82, -38), Vector2(116, -52), Vector2(150, -44)]
@@ -34,7 +34,7 @@ static func batir(lieu: Node3D, macon: Macon) -> void:
 static func _le_grand_escalier(lieu: Node3D, macon: Macon) -> void:
 	var taille: Material = lieu.matieres["taille"]
 	var ouest := Vector3(-1, 0, 0)
-	macon.escalier(taille, Vector3(-56, 0, OUEST_Z), ouest, 10.0, PALIER_M, LARGE, 12)
+	macon.escalier(taille, Vector3(-56, 0, OUEST_Z), ouest, 10.0, PALIER_M, LARGE, 10)
 	macon.pave(taille, Vector3(-81, 0, OUEST_Z), Vector3(30, PALIER_M, LARGE))
 	macon.escalier(taille, Vector3(-96, PALIER_M, OUEST_Z), ouest, 24.0, HAUT_M - PALIER_M, LARGE, 42)
 	macon.pave(taille, Vector3(-142, 0, -34), Vector3(44, HAUT_M, 48))

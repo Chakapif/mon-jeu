@@ -76,7 +76,7 @@ func _les_chemins() -> void:
 	var but := Lieu.place("nain")
 	for nom: String in ["galerie_ouest", "galerie_nord", "galerie_est"]:
 		_mene(navigation, Lieu.place(nom), but, "de %s au tombeau" % nom)
-	_mene(navigation, Vector3(-90, 2.4, -24), but, "du palier du grand escalier au tombeau")
+	_mene(navigation, Vector3(-90, 1.9, -24), but, "du palier du grand escalier au tombeau")
 	_mene(navigation, Vector3(0, 0, -108), but, "par le pont jusqu'au tombeau")
 	_mene(navigation, Vector3(80, 0, -48), Vector3(45, 0, -57), "par le boyau jusqu'à la salle")
 	for cote: float in [-1.0, 1.0]:
