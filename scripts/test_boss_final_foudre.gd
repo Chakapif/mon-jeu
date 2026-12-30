@@ -727,6 +727,27 @@ func _tester_obstacles() -> void:
 				trop_tot.append([sorte, temps - derniers[sorte]])
 			derniers[sorte] = temps
 	_verifier(vus.size() > 20 and trop_tot.is_empty(), "%d obstacles : jamais deux rouges ni deux jaunes avant la fin de la recharge %s" % [vus.size(), trop_tot])
+	# Une arme à deux mains pare aussi un jaune, contre une petite part du prix de l'erreur.
+	passage = await _ouvrir("obstacles")
+	var heros: Personnage = root.get_node("Joueur").personnage
+	var arme: String = heros.equipement.obtenir("arme")
+	var bouclier: String = heros.equipement.retirer_objet("bouclier")
+	heros.equipement.equiper_objet("arme", "epee_deux_mains")
+	for obstacle: Dictionary in passage.obstacles.duplicate():
+		passage._retirer(obstacle)
+	_poser(passage.en(0.0, passage.debut + 3.0) + Vector3.UP * 0.05)
+	await _pas()
+	_punitions.clear()
+	var garde: bool = _joueur.get_node("CombatJoueur").lancer("blocage")
+	passage._ajouter(passage.ou(_joueur.global_position).y)
+	passage.obstacles[-1]["sorte"] = "jaune"
+	var avant: int = _joueur.get_node("StatsVitales").pv_courants
+	passage._croiser(passage.obstacles[-1], _joueur)
+	var paye := float(avant - _joueur.get_node("StatsVitales").pv_courants) / heros.pv_max_sans_equipement()
+	_verifier(garde and _punitions.is_empty() and paye > 0.0 and paye < 0.03, "l'épée à deux mains pare un jaune, pour %.1f %% de vie" % (100.0 * paye))
+	heros.equipement.equiper_objet("arme", arme)
+	if bouclier != "":
+		heros.equipement.equiper_objet("bouclier", bouclier)
 
 
 func _tester_memoire() -> void:

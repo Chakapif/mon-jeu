@@ -223,6 +223,7 @@ func _guetter(ver: Node3D, proie: Node3D) -> void:
 func _mordre(joueur: Node3D) -> void:
 	if Gestes.pare(joueur):
 		_dos.plateforme.noter("morsure parée")
+		_dos.plateforme.punitions.payer_une_part(joueur, float(_reglages["morsure_part"]), "morsure d'un petit ver")
 		return
 	if not _dos.plateforme.blesser(joueur, float(_reglages["morsure_part"]), "morsure d'un petit ver") \
 			or _repits.get(joueur, 0.0) > 0.0:
