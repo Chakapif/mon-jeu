@@ -147,8 +147,15 @@ func _ready() -> void:
 
 func _installer_modele() -> void:
 	var scene: PackedScene = null
-	if chemin_modele != "" and ResourceLoader.exists(chemin_modele):
-		scene = load(chemin_modele)
+	var chemin := chemin_modele
+	# La nouvelle allure de Cethiel, seulement si son système est allumé. Son corps, ses
+	# portées et ses dégâts viennent des données : ils ne changent pas.
+	var resculpte: String = donnees["boss"].get("modele_resculpte", "")
+	if resculpte != "" and Catalogue.systeme_actif("cethiel_resculpte") and ResourceLoader.exists(resculpte):
+		chemin = resculpte
+	if chemin != "" and ResourceLoader.exists(chemin):
+		scene = load(chemin)
+		get_node("/root/Debug").noter("boss", "%s : allure %s" % [donnees["nom"], chemin.get_file().get_basename()])
 	if scene == null:
 		_forme = Forme.new()
 		modele_racine.add_child(_forme)
