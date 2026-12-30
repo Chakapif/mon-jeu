@@ -4,6 +4,7 @@
 	"description": "Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au nord, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.",
 	"ou": "Loin de la carte : on n'y va pas à pied.",
 	"lieu": null,
+	"commande": "/monde gnipa",
 	"comment": "Entrée, puis /monde gnipa. Attirer les squelettes sur la glace bleue et les repousser (Charge, coup puissant) vers une pierre ou une crevasse. Clic droit sur le mort du navire pour l'écouter. Retour : le portail derrière l'arrivée, ou /monde seul.",
 	"reglages": [
 		{
