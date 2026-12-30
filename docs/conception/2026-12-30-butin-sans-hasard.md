@@ -127,7 +127,7 @@ Estimé pour un bon joueur qui découvre (essais ratés compris), d'après la vi
 
 ### Pierres d'expérience
 
-Trois tailles (valeurs provisoires) : petite 500, moyenne 5 000, grande 25 000 points. 99 par case. S'en servir donne leurs points au héros, sans dépasser le niveau 60. Sources fixes : un coffre 1 petite, un lieu 1 moyenne, un grand combat 1 grande, à la première victoire du héros. **Au niveau 60, l'expérience en trop devient des pierres**, à garder au coffre. Du niveau 1 au niveau 60 : 7 grandes et 2 moyennes, deux cases.
+Trois tailles (valeurs provisoires, `objets.json`) : petite 100, moyenne 1 000, grande 5 000 points. 99 par case, un vrai modèle (`scenes/pierre_experience.tscn`). S'en servir donne leurs points au héros, sans dépasser le niveau 60 ; au niveau 60, elle reste dans le sac. Sources fixes (`sans_hasard` de `essai/butin.json`) : un coffre 1 petite, un petit boss 1 moyenne, un grand combat 1 grande, à la première victoire du héros. **Au niveau 60, l'expérience en trop devient des pierres**, à garder au coffre. Du niveau 1 au niveau 60 : 35 grandes et 2 moyennes, deux cases.
 
 ## 4. La mort, et recommencer
 

@@ -53,6 +53,7 @@ const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const PierresExperience := preload("res://scripts/pierres_experience.gd")
 const RIEN_A_RENDRE := Vector2i(-1, -1)
 const BARRE_PLEINE := 1 << 30  # plus que tout maximum
 
@@ -271,6 +272,7 @@ func experience_rapportee(montant: int) -> int:
 ## reste est conservé. Au niveau maximum, plus rien n'est compté.
 func ajouter_experience(montant: int) -> void:
 	if montant <= 0 or _niveau >= Catalogue.niveau_max():
+		PierresExperience.en_trop(self, montant)  # au niveau maximum : des pierres, là où c'est réglé
 		return
 	var rapporte := experience_rapportee(montant)
 	# Rien ne se perd à l'arrondi : la fraction compte au gain suivant.
