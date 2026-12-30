@@ -405,8 +405,9 @@ func _tester_le_repli() -> void:
 	var debut: float = _nuit.heure
 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
 		await _images(20)
+		root.get_node("Joueur").personnage.restaurer_tout()  # il ne se défend pas, et leur chef le cherche : ici, on juge la porte
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
-	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue (%s)" % [_nuit.heure - debut, ", ".join(_nuit.histoire.slice(-4))])
+	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue (%s)" % [_nuit.heure - debut, ", ".join(_nuit.histoire.slice(-3))])
 	_nuit.recommencer()
 
 
