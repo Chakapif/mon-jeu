@@ -231,9 +231,17 @@ func _tester_rassis() -> void:
 	_sur_son_siege("combat arrêté à son réveil", tete_assis)
 	var image := OS.get_environment("IMAGE_ROI")
 	if image != "":
-		await _face_au_roi(0.6, -3.6)
-		await _images(30)
+		# Une vue à part, de trois quarts : le héros ne cache pas le trône.
+		_poser(3.5, -2.0)
+		var vue := Camera3D.new()
+		current_scene.add_child(vue)
+		vue.global_position = _lieu.to_global(Vector3(-1.9, 1.7, -4.3))
+		vue.look_at(_lieu.roi.global_position + Vector3.UP * 0.9)
+		vue.fov = 60.0
+		vue.make_current()
+		await _images(20)
 		get_root().get_texture().get_image().save_jpg(image, 0.9)
+		vue.queue_free()
 		print("  image : ", image)
 	# /lieu tumulus dort, juste après son réveil.
 	await _neuf()
