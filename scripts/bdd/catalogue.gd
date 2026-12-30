@@ -937,6 +937,7 @@ static func _lire_une_facon(fichier: String) -> Dictionary:
 		for champ in ["cout_mana", "degats", "degats_explosion", "nombre"]:
 			if sort.has(champ):
 				sort[champ] = int(sort[champ])
+		sort["facon"] = fichier.get_basename()  # à qui il est : une règle commune peut l'écarter
 		par_id[sort["id"]] = sort
 	return par_id
 
