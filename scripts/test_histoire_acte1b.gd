@@ -127,7 +127,7 @@ func _tester_le_phare() -> void:
 	var phare: Node3D = _acte.phare
 	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
 	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
-	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() >= 3, "des épaves sur la côte")
+	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() == phare.reglages["epaves"].size(), "les épaves des réglages sont sur la côte")
 	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
 	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
