@@ -433,16 +433,23 @@ func _prevoir_la_suite() -> void:
 	var ensuite: Array = fiche["de_loin" if pres else "de_pres"]
 	var place := func(nom: String) -> int: return 0 if nom in d_abord else 2 if nom in ensuite else 1
 	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - (0.0 if doree else float(fiche["apres_s"]))
-	var duree := func(nom: String) -> float: return duree_de(nom) + maxf(lente - float(_temps_de(nom)[0]), 0.0)
+	# Dorée : son annonce, aussi longue que le temps le permet (deux griffes en ont un second coup
+	# à loger) ; jamais moins que celle d'une autre jaune, et son coup après celui de la zone.
+	var sienne := func(nom: String) -> float:
+		return minf(lente, reste - duree_de(nom) + float(_temps_de(nom)[0])) if doree else float(_temps_de(nom)[0])
+	var loge := func(nom: String) -> bool:
+		if not doree:
+			return duree_de(nom) <= reste
+		return sienne.call(nom) >= maxf(float(_temps_de(nom)[0]), _reste + float(fiche["ecart_s"]))
 	var choisie := ""
 	for nom: String in sac:
-		if _magie_de[nom] != _magie_de[_attaque] and duree.call(nom) <= reste \
+		if _magie_de[nom] != _magie_de[_attaque] and loge.call(nom) \
 				and (choisie == "" or place.call(nom) < place.call(choisie)):
 			choisie = nom
 	if choisie != "":
 		sac.erase(choisie)
 		if doree:
-			_lente = {choisie: lente}
+			_lente = {choisie: sienne.call(choisie)}
 		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false, "doree": doree}
 	elif doree:
 		noter("rien à parer après la bascule : aucune n'a le temps")
