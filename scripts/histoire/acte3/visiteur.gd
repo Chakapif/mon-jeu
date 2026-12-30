@@ -39,9 +39,9 @@ func _paraitre() -> bool:
 	var loin := Vector2(corps.global_position.x - float(cour[0]), corps.global_position.z - float(cour[1])).length()
 	if loin > float(reglages.get("cour_m", 30.0)):
 		return false
-	var voulu := devant(float(reglages.get("devant_m", 9.0)))
-	var trouve: Variant = place_a_pied(voulu, corps.global_position, 1.2, 2.5)
-	var place: Vector3 = trouve if trouve != null else voulu
+	var devant_lui := devant(float(reglages.get("devant_m", 9.0)))
+	var trouve: Variant = place_a_pied(devant_lui, corps.global_position, 1.2, 2.5)
+	var place: Vector3 = trouve if trouve != null else devant_lui
 	morvan = Sorcier.creer("lac")
 	morvan.name = "Morvan"
 	add_child(morvan)

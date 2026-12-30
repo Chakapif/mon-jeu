@@ -31,20 +31,16 @@
 			"id": "ciel",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/melusine_part.gd",
-			"quand": "carte_ouverte:essai",
-			"trace": "\\[carte\\] ouverte : essai",
-			"exemple": "[carte] ouverte : essai",
-			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre.",
+			"journal": "Le ciel s'est ouvert. Retourne au marché : Mélusine relit la pierre, à son lutrin.",
 			"memoire": {
 				"perdu:melusine": true
 			},
 			"lieu": [
-				67,
+				70,
 				0,
-				-104
+				-12
 			],
-			"ou": "au bord du lac, là où tu es",
-			"ici": true
+			"ou": "au marché de la forteresse, au lutrin de Mélusine"
 		}
 	],
 	"memoire": {
