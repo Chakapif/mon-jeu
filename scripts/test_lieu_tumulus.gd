@@ -17,7 +17,7 @@ const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
 const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "voute",
-	"coiffe", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
+	"coiffe", "releve", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const ESSAIS_PAR_JOUEUR := 10
@@ -532,6 +532,38 @@ func _tester_coiffe() -> void:
 	_verifier(_perso.obtenir_pv() == pv, "et le héros n'a rien")
 	await _attendre(func() -> bool: return _lieu.couronne.libre(), 2.0)
 	_verifier(_lieu.couronne.libre() and _lieu.couronne.prenable, "on peut la reprendre")
+
+
+# Abattu une première fois, il se relève sans couronne, et il a une autre façon de se battre.
+func _tester_releve() -> void:
+	await _appeler_la_garde()
+	var cerveau: Node = _lieu.cerveau
+	var roi: CharacterBody3D = _lieu.roi
+	var r: Dictionary = _lieu.fiche["roi"]["releve"]
+	await _attendre(func() -> bool: return cerveau.temps != Roi.Temps.APPELLE, 4.0)
+	roi.subir_degats(roi.pv_max * 100)
+	await _images(5)
+	_verifier(roi.est_vivant() and _lieu.engage and cerveau.temps == Roi.Temps.TOMBE, "le coup de trop l'abat, sans finir le combat")
+	_verifier(_gardes().is_empty(), "sa garde tombe avec lui")
+	_verifier(not cerveau.coiffe and not _lieu.couronne.prenable and not _lieu._image.lampe.visible, "sa couronne est éteinte, elle ne se prend plus")
+	roi.subir_degats(roi.pv_max * 100)
+	_verifier(roi.est_vivant(), "à terre, rien ne le touche")
+	_verifier(await _attendre(func() -> bool: return cerveau.temps == Roi.Temps.CHERCHE, 5.0), "il se relève")
+	_verifier(absf(cerveau._vie() - float(r["vie_part"])) < 0.01, "avec %.0f %% de sa vie" % (100.0 * cerveau._vie()))
+	var faits := []
+	for tour in 3:
+		_verifier(await _attendre(func() -> bool:
+			_perso.restaurer_tout()
+			return cerveau.coup != "", 6.0), "il annonce un coup")
+		faits.append(cerveau.coup)
+		await _attendre(func() -> bool:
+			_perso.restaurer_tout()
+			return cerveau.coup == "", 2.0)
+	_verifier(faits == r["suite"], "trois coups de suite, sans couronne à suivre : %s" % [faits])
+	_verifier(cerveau.a_decouvert(), "après le dernier, son arme est prise : rien ne le protège")
+	roi.subir_degats(roi.pv_max * 100)
+	await _images(5)
+	_verifier(not _lieu.engage and _lieu.etape == "ouvert", "cette fois il est bien mort")
 
 
 func _tester_rendre() -> void:
