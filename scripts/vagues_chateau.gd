@@ -18,6 +18,7 @@ const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
 const Herse := preload("res://scripts/herse.gd")
 const Siege := preload("res://scripts/siege_du_donjon.gd")
 const DonjonAbime := preload("res://scripts/donjon_abime.gd")
+const FouleDansLaCour := preload("res://scripts/foule_dans_la_cour.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
 const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
@@ -84,6 +85,7 @@ func _ready() -> void:
 	Herse.poser(self, _assaut)
 	Siege.poser(self, _assaut, _luthien)
 	DonjonAbime.poser(self, _assaut)
+	add_child(FouleDansLaCour.new(_barre, dans_la_cour))
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
 	add_child(Fleches.new(_a_montrer, _joueur))
@@ -833,12 +835,15 @@ func _montrer_luthien(visible_: bool) -> void:
 		_luthien.remove_from_group("pnj_amicaux")
 
 
-## Combien de squelettes de la vague sont dans la cour. Un gardien compte pour plusieurs, un
-## chasseur n'abîme pas le château.
-func dedans() -> int:
+## Ceux de la vague qui sont dans la cour. Un chasseur n'abîme pas le château.
+func dans_la_cour() -> Array:
 	return _vivants.filter(func(e: Node3D) -> bool:
-		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position)) \
-		.reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
+		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position))
+
+
+## Ce qu'ils pèsent pour le château : un gardien compte pour plusieurs.
+func dedans() -> int:
+	return dans_la_cour().reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
 
 
 func _abimer_le_chateau(delta: float) -> void:

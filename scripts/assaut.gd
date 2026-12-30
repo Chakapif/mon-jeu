@@ -67,6 +67,11 @@ static func textes() -> Dictionary:
 	return _phrases
 
 
+## Un mot du jeu qui change avec la carte (assauts.json, « mots ») : « %d %s dans la cour ! ».
+static func mot(cle: String) -> String:
+	return reglages()["mots"][cle]
+
+
 static func _lire(chemin: String) -> Dictionary:
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	if lu is Dictionary:
