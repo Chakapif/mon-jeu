@@ -13,8 +13,9 @@ extends Node
 ## Il montre aussi que c'est actif, à droite de la barre de vie, et dit quand un
 ## coup aurait tué. Une chute hors de la carte : voir hors_carte.gd.
 ##
-## Réglage (data/reglages.json) : « immortel_permis » (0, comme sur la carte de
-## jeu : commande éteinte).
+## Réglages (data/reglages.json) : « immortel_permis » (0, comme sur la carte de
+## jeu : commande éteinte) ; « immortel_reste » (1 : comme avec « retour_sur », pour une
+## carte où ce système est éteint).
 
 const NOM := "Immortel"
 const PLACE := Vector2(228.0, 0.0)  # dans ZoneVitales (hud.tscn), après la barre de vie
@@ -52,12 +53,17 @@ static func executer(arbre: SceneTree) -> String:
 	return "Immortel activé : les coups comptent, mais ta vie s'arrête à 1"
 
 
+## Vrai s'il tient d'une carte rouverte à l'autre.
+static func reste() -> bool:
+	return Catalogue.systeme_actif("retour_sur") or Catalogue.reglage("immortel_reste") > 0.0
+
+
 ## Le remet s'il était allumé et que quelque chose l'a éteint.
 static func reprendre(arbre: SceneTree) -> void:
 	var joueur := arbre.get_first_node_in_group("joueur")
 	var personnage: Personnage = arbre.root.get_node("Joueur").personnage
 	if not voulu or joueur == null or personnage.immortel and joueur.has_node(NOM) \
-			or not Catalogue.systeme_actif("retour_sur") or Catalogue.reglage("immortel_permis") <= 0.0:
+			or not reste() or Catalogue.reglage("immortel_permis") <= 0.0:
 		return
 	if joueur.has_node(NOM):
 		personnage.immortel = true

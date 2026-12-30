@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/fenetre_marchand.gd" id="7_boutique"]
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="8_outils"]
 [ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="9_objets"]
+[ext_resource type="PackedScene" path="res://scenes/essais/panneau.tscn" id="10_a_tester"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -42,3 +43,5 @@ script = ExtResource("7_boutique")
 [node name="ObjetsAuSol" parent="." instance=ExtResource("9_objets")]
 
 [node name="PanneauF1" parent="." instance=ExtResource("8_outils")]
+
+[node name="PanneauEssais" parent="." instance=ExtResource("10_a_tester")]
