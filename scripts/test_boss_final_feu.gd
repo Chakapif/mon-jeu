@@ -82,13 +82,15 @@ func _jusqu_a(condition: Callable, secondes: float) -> float:
 
 
 ## [param calme] : aucune attaque. [param vie] : 0, 1 ou 2.
-func _ouvrir(calme := true, vie := 0) -> void:
+func _ouvrir(calme := true, vie := 0, graine := -1) -> void:
 	_fermer()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	OutilsJoueur.relever(_joueur)
 	_p = load(SCENE).instantiate()
 	_p.position = LIEU
 	_monde.add_child(_p)
+	if graine >= 0:
+		_p.hasard.seed = graine  # avant qu'il choisisse sa première place
 	if calme:
 		_p.fiche = _p.fiche.duplicate(true)
 		_p.fiche["phenix"]["repit_s"] = 100000.0
@@ -800,8 +802,8 @@ func _combats() -> void:
 		seed(graine)
 		personnage.restaurer_tout()
 		_joueur.get_node("CombatJoueur")._recharges.clear()
-		await _ouvrir(false)
-		_p.hasard.seed = graine
+		await _ouvrir(false, 0, graine)
+		var image := [0]
 		var pieges := [0]
 		_p.phenix_piege.connect(func() -> void: pieges[0] += 1)
 		# La mort relève le héros et peut lui prendre ses affaires : une victoire ne compte que sans elle.
@@ -810,6 +812,9 @@ func _combats() -> void:
 		personnage.pv_change.connect(suivre)
 		var pilote := Pilote.new(_joueur, _p)
 		var duree := await _jusqu_a(func() -> bool:
+			# À chaque image : un effet chargé plus tôt ou plus tard ne change plus le combat.
+			image[0] += 1
+			seed(graine * 100000 + image[0])
 			pilote.jouer(1.0 / 60.0)
 			return not _autels.is_empty() or not _joueur.get_node("CombatJoueur").est_vivant(), 300.0)
 		Pilote.tout_relacher()

@@ -1728,14 +1728,21 @@ func _tester_un_combat_maladroit() -> void:
 		var pilote := _pilote
 		_pilote = null
 		pilote.hasard.seed = graine
+		# Le dos a ses propres tirages. Et le tirage commun repart d'une graine à chaque image :
+		# un effet chargé un peu plus tôt ou plus tard ne change plus le combat.
+		_plateforme._phases[1].rodeo.tirage.seed = graine
+		_plateforme._phases[1].petits_vers.tirage.seed = graine
 		pilote.reaction = 0.4
 		pilote.rate = 0.2
+		var image := [0]
 		var fini := [false]
 		_plateforme.autel_touche.connect(func(_e: String) -> void: fini[0] = true)
 		var perdu := [0.0]
 		var pertes := []  # [quand, combien, pourquoi]
 		var debut := _temps
 		await _attendre(func() -> bool: return fini[0], 300.0, func() -> void:
+			image[0] += 1
+			seed(graine * 100000 + image[0])
 			pilote.jouer(IMAGE)
 			if _vie() < 1.0:
 				perdu[0] += 1.0 - _vie()
