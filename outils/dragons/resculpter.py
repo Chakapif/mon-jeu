@@ -1,6 +1,8 @@
 """Fabrique assets/dragons/cethiel/boss_resculpte.glb : la nouvelle peau de Cethiel sur l'ancien squelette.
 
-    python3 outils/dragons/resculpter.py <peau.glb>
+    python3 outils/dragons/resculpter.py <peau.glb> [sortie.glb]
+
+Sans sortie, écrit boss_resculpte.glb ; Cethiel HD s'écrit à part : boss_hd.glb.
 
 Le fichier part de boss.glb : ses os, ses noms et ses gestes sont repris au nombre près. Seule la peau change
 (sculpture faite par outils/dragons/sculpture/). Deux corrections, dans ce fichier seulement :
@@ -223,7 +225,7 @@ def main():
     g = greffer_propre(g)
     for nom in avant:
         print("%-13s point le plus bas des pattes : %+.2f m avant, %+.2f m après" % (nom, avant[nom], sous_le_sol(g, nom)))
-    g.ecrire(DOSSIER / "boss_resculpte.glb")
+    g.ecrire(Path(sys.argv[2]) if len(sys.argv) > 2 else DOSSIER / "boss_resculpte.glb")
     print("triangles : %d avant, %d après" % tuple(sum(x.j["accessors"][p["indices"]]["count"] // 3 for p in x.j["meshes"][0]["primitives"]) for x in (ancien, g)))
     # la gueule, au milieu des deux mâchoires ouvertes du geste « crache », son +Z vers l'avant
     pose = g.echantillonner("crache", 0.0)

@@ -146,9 +146,13 @@ func _ready() -> void:
 
 
 ## Le modèle que ce boss porte sur cette carte. L'arène du montreur prend le même (montrer.gd).
-## La nouvelle allure de Cethiel, seulement si son système est allumé. Son corps, ses
+## La nouvelle allure de Cethiel, seulement si son système est allumé (« cethiel_hd » passe
+## devant « cethiel_resculpte »). Son corps, ses
 ## portées et ses dégâts viennent des données : ils ne changent pas.
 static func fichier_du_corps(fiche: Dictionary, sans_allure: String) -> String:
+	var hd: String = fiche["boss"].get("modele_hd", "")
+	if hd != "" and Catalogue.systeme_actif("cethiel_hd") and ResourceLoader.exists(hd):
+		return hd
 	var resculpte: String = fiche["boss"].get("modele_resculpte", "")
 	if resculpte != "" and Catalogue.systeme_actif("cethiel_resculpte") and ResourceLoader.exists(resculpte):
 		return resculpte

@@ -1,5 +1,16 @@
 # Cethiel, vieille gardienne : fiche (30/12)
 
+**Nouvelle direction (30/12, soir) : la même dragonne, en mieux.** La base « Four Legged Predator » et les autres bêtes sont abandonnées (leurs scripts restent dans `outils/dragons/gardienne/`, pour mémoire). On repart de la forme exacte de Cethiel resculpté (`outils/dragons/sculpture/cethiel.py`, qui reste tel quel) dans une copie, `cethiel_hd.py`.
+
+Ce qui ne change pas : quatre pattes, pas d'ailes, long cou en S, tête fine, crête de cornes ivoire, défenses, ses dents (toutes, aussi longues), peau gris-violet, plaques ocre de la gorge et du ventre, pointes bleu acier, dentelure du dos, queue lourde, ses couleurs ; le squelette, les dix gestes et les mesures de combat.
+
+Ce qui est refait (choix provisoires, à régler à l'œil) :
+1. **Forme nue** : museau plus court d'un quart (devant l'œil seulement), une seule masse de poitrail, vrais muscles (épaule, biceps, triceps, avant-bras, cuisse, mollet), coudes et jarrets marqués, doigts en phalanges avec coussinets, chaque pointe et chaque corne sort d'un bourrelet de peau.
+2. **Tête** : lèvres qui couvrent la racine des dents, paupière du haut lourde, œil fendu et brillant, une grande corne ébréchée.
+3. **Relief** : écailles en tuiles qui se chevauchent, basses devant et relevées vers leur bord libre, tournées vers la queue sur le corps, vers la nuque sur la tête, vers les doigts sur les pattes ; grandes sur le dos, petites vers le ventre, aux paupières, aux lèvres et aux articulations ; plis de peau aux coudes, poignets, genoux, jarrets, aisselles et à l'aine (pas sur l'os) ; plaques d'os grêlées dans un bourrelet de peau ; cicatrices refermées en bourrelet.
+4. **Couleur** : les mêmes teintes, bord des écailles usé plus clair, grandes zones un peu plus violettes ou plus chaudes, cicatrices moins rouges.
+5. **Jeu** : relief et matières cuits sur 40 000 triangles de peau, **par morceaux** (tête, cou, corps, pattes, queue : un Blender à la fois, chaque morceau enregistré), `sh outils/dragons/sculpture/cuire_par_morceaux.sh cethiel_hd .011 <dossier>`, puis `outils/dragons/resculpter.py <glb> assets/dragons/cethiel/boss_hd.glb`. Scène `scenes/boss_dragon_hd.tscn`, système `cethiel_hd` éteint partout (il passe devant `cethiel_resculpte` une fois allumé), test `test_cethiel_hd`, photos au lac jour et nuit côte à côte : `outils/dragons/cethiel_hd_photos.gd`. Chez Aldric, la ligne « Cethiel HD (à juger) » la pose en vraie 3D.
+
 Direction décidée : dragon très ancien, écailles grises, cicatrices, corne cassée, un peu de mousse, lourde et triste. **Sans ailes.**
 À corriger : la tête (trop longue, trop crocodile, dents du haut mal posées), la peau et les couleurs (trop lisses, pas assez de contraste), les mouvements. Rien de dessin animé.
 « Fait » = lu dans la source citée. « Résumé seulement » = vu dans le résumé du moteur de recherche, page non ouverte. « Choix » = notre idée, à changer librement.
