@@ -43,6 +43,8 @@ const Corps := preload("res://scripts/mondes/garm/corps_garm.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const Bloc := preload("res://scripts/mondes/garm/bloc_qui_tombe.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
+const PATTES := ["hand_L", "hand_R", "foot_L", "foot_R"]
 const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
 const REGLAGES := "res://scripts/bdd/data/garm.json"
 const COUP_MAX := 0.5         # part de la vie du héros, même sans armure
@@ -94,9 +96,80 @@ var secondes_vides := 0
 var plus_long_calme := 0.0
 
 
+## Pour le viser à la souris (ciblage.gd) : jusqu'où monte son corps.
+var hauteur_visee := 17.0
+
+
 func _ready() -> void:
 	super()
 	ecart_heros = 0.0
+	_a_sa_taille()
+
+
+# Sa taille (« garrot_m ») : de quoi buter dans le décor, de quoi le viser, la barre en haut.
+func _a_sa_taille() -> void:
+	var fiche: Dictionary = regles["corps"]
+	var forme := CapsuleShape3D.new()
+	forme.radius = float(fiche["bouge_m"])
+	forme.height = maxf(float(fiche["bouge_m"]) * 2.0, 4.0)
+	$Collision.shape = forme
+	$Collision.position.y = forme.height / 2.0
+	hauteur_visee = float(fiche["hauteur_m"])
+	rayon_corps = float(fiche["passe_m"])
+	set_meta(&"barre_en_haut", true)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.visible = false
+
+
+## Où est cet os, dans le monde (pattes, tête).
+func os_du_corps(nom: String) -> Vector3:
+	var os: Skeleton3D = corps._os
+	var rang := os.find_bone(nom)
+	return global_position if rang < 0 else os.global_transform * os.get_bone_global_pose(rang).origin
+
+
+## Ce que le héros peut frapper : ses pattes, et sa gueule quand elle est basse (étranglé, à
+## terre, quand il mord). Le reste est trop haut : les coups ne passent pas dans le vide.
+func points_a_frapper() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for nom: String in PATTES:
+		points.append(os_du_corps(nom))
+	var gueule := os_du_corps("jaw")
+	if gueule.y - global_position.y < float(regles["corps"]["gueule_basse_m"]) \
+			or fait_quoi in [Garm.ETRANGLE, Garm.TOMBE, Garm.MORD, Garm.GRONDE]:
+		points.append(gueule)
+	return points
+
+
+## Distance à plat d'un point au bord de ce qu'il peut toucher (combat_joueur.gd, explosion.gd).
+func distance_bord(point: Vector3) -> float:
+	var fiche: Dictionary = regles["corps"]
+	var plus_pres := INF
+	var points := points_a_frapper()
+	for i in points.size():
+		var rayon := float(fiche["pattes_m"]) if i < PATTES.size() else float(fiche["gueule_m"])
+		plus_pres = minf(plus_pres, Vector2(points[i].x - point.x, points[i].z - point.z).length() - rayon)
+	return plus_pres
+
+
+## La ligne de son corps, de la croupe au museau, pour le cliquer (ciblage.gd).
+func axe_visee() -> PackedVector3Array:
+	return PackedVector3Array([os_du_corps("pelvis"), os_du_corps("head")])
+
+
+func avant() -> Vector3:
+	return _devant()
+
+
+# Il pèse : quand il retombe, le sol tremble autour de lui.
+func _peser(quoi: String) -> void:
+	var fiche: Dictionary = regles["pas"]
+	var loin := _vers_le_heros().length() if _joueur != null else INF
+	get_node("/root/Sons").jouer("rocher_casse", global_position)
+	if loin < float(fiche["tremble_m"]):
+		SecousseCamera.secouer(get_tree(), float(fiche["force"]) * (1.0 - loin / float(fiche["tremble_m"])))
+	_noter("le sol tremble : %s retombe, héros à %.1f m" % [quoi, loin])
 	if fait_quoi == Garm.DORT:
 		epargner("couché, il dort")
 
@@ -291,7 +364,8 @@ func _poursuivre(delta: float) -> void:
 	_tourner_vers(_eviter_les_pierres(ou), delta)
 	var allure := float(regles["court_m_s"])
 	if _reste <= 0.0 and loin < float(regles["aux_talons_m"]):
-		allure *= clampf((loin - 1.6) / (float(regles["aux_talons_m"]) - 1.6), 0.0, 1.0)
+		var serre := float(regles["aux_talons_m"]) * 0.6
+		allure *= clampf((loin - serre) / (float(regles["aux_talons_m"]) - serre), 0.0, 1.0)
 	_filer(_devant() * allure)
 
 
@@ -309,7 +383,7 @@ func _eviter_les_pierres(vers: Vector3) -> Vector3:
 
 
 func rayon_du_corps() -> float:
-	return 0.8
+	return float(regles["corps"]["passe_m"])
 
 
 # Le chemin qui défait le tour : autour de la dernière pierre, dans l'autre sens.
@@ -511,13 +585,14 @@ func _bondir(delta: float) -> void:
 	_filer(_sens * float(coup["portee_m"]) / _vole)
 	if _coup_nom == "bond":
 		corps.hauteur(sin(clampf(_depuis / _vole, 0.0, 1.0) * PI) * 1.1)
-	if not _touche and _joueur != null and _est_dans_la_zone(_joueur) and _vers_le_heros().length() < 1.9 + velocity.length() * delta:
+	if not _touche and _joueur != null and _est_dans_la_zone(_joueur) and _vers_le_heros().length() < float(regles[_coup_nom]["contact_m"]) + velocity.length() * delta:
 		_touche = true
 		_blesser(_coup_nom, _sens)
 	if _reste > 0.0:
 		return
 	corps.hauteur(0.0)
 	_lacher_le_signe(true)
+	_peser(_coup_nom)
 	var repos := float(regles[_coup_nom].get("souffle_s", regles["souffle_s"])) * _hate()
 	if _touche:
 		_souffler(repos)
@@ -634,6 +709,8 @@ func _griffer(delta: float) -> void:
 		return
 	corps.mordre(0.1)
 	get_node("/root/Sons").jouer("coup_brutal", global_position)
+	if _coup_nom == "griffe":
+		_peser("sa patte")
 	var pouvoirs: Node = _joueur.get_node("CombatJoueur").pouvoirs if _joueur != null else null
 	if _joueur != null and _est_dans_la_zone(_joueur) and not (pouvoirs != null and pouvoirs.en_esquive()):
 		_blesser(_coup_nom, _sens)
@@ -805,7 +882,7 @@ func _peut_faucher() -> bool:
 	var a_lui := _plat(_joueur.global_position).distance_to(ficelle.depart())
 	var ecart := rad_to_deg(absf(_angle_du_heros()))
 	return not _une_pierre_entre_eux(bras) and bras > float(fiche["bras_m"][0]) and bras < float(fiche["bras_m"][1]) \
-		and a_lui > 1.5 and a_lui < bras - 1.0 \
+		and a_lui > float(fiche["pres_m"]) and a_lui < bras - float(fiche["pres_m"]) \
 		and ecart > float(fiche["ecart_deg"][0]) and ecart < float(fiche["ecart_deg"][1])
 
 
@@ -945,9 +1022,10 @@ func _secouer(delta: float) -> void:
 func enrouler_autour(rang: int, tours: float) -> void:
 	var centre: Vector2 = ficelle.pierres[rang]
 	var base := (_plat(_attache) - centre).angle()
-	ficelle.tirer(centre + Vector2.from_angle(base - 0.17) * 3.0)
+	var autour := ficelle.rayon + rayon_du_corps() + 1.0
+	ficelle.tirer(centre + Vector2.from_angle(base - 0.17) * autour)
 	for i in ceili(tours * TAU / 0.01):
-		ficelle.tirer(centre + Vector2.from_angle(base + i * 0.01) * 3.0)
+		ficelle.tirer(centre + Vector2.from_angle(base + i * 0.01) * autour)
 	global_position = Vector3(ficelle.bout.x, global_position.y, ficelle.bout.y)
 	reset_physics_interpolation()
 
@@ -1077,6 +1155,7 @@ func subir_degats(montant: int) -> void:
 
 func _blesser(nom: String, vers: Vector3) -> void:
 	fait.emit("touche", nom)
+	_noter("touche le héros : %s, à %.1f m" % [nom, _vers_le_heros().length()])
 	get_node("/root/Debug").annoncer_attaque(self, nom)
 	var fiche: Dictionary = regles[nom]
 	var faute := float(regles["fautes"][fiche["faute"]]) * force
