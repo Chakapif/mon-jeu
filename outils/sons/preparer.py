@@ -5,8 +5,9 @@ choix.json : {"évènement": {"clips": [["dev", "12345"], …], "boucle": false,
               "niveau_db": -18, "filtre": "asetrate=…"}} ; tout est facultatif sauf « clips ».
 Chaque clip de FSD50K devient <évènement>_<n>.ogg : mono, silences coupés, niveau égal, sans
 saturation ; une boucle se raccorde sur elle-même. Puis il est remesuré, et une ligne « À VOIR »
-dit ce qui sort des bornes. Écrit aussi credits.tsv (fichier, titre, auteur, licence, page)."""
-import json, os, re, subprocess, sys, urllib.request
+dit ce qui sort des bornes. Écrit aussi credits.tsv (fichier, titre, auteur, licence, page) et sons_provisoires.json, la
+table du jeu (« jeu » : ses réglages). Un clip peut aussi être un fichier du dépôt (« assets/… »)."""
+import json, os, random, re, subprocess, sys, time, urllib.request
 B = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/"
 TAUX = 44100
 DEBUT = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.01"
@@ -17,6 +18,7 @@ def prendre(chemin):
         os.makedirs("fsd50k", exist_ok=True)
         r = urllib.request.Request(B + chemin, headers={"User-Agent": "game-sound-fetch/1.0"})
         d = urllib.request.urlopen(r, timeout=100).read()
+        time.sleep(random.uniform(1.0, 4.0))   # au rythme d'un visiteur, par égard pour le site
         open(c + ".x", "wb").write(d); os.rename(c + ".x", c)
     return c
 
@@ -57,18 +59,27 @@ def fabriquer(source, sortie, f):
 choix, dossier, seuls = json.load(open(sys.argv[1], encoding="utf8")), sys.argv[2], sys.argv[3:]
 os.makedirs(dossier, exist_ok=True)
 infos = {p: json.load(open(prendre(f"metadata/{p}_clips_info_FSD50K.json"), encoding="utf8")) for p in ("dev", "eval")}
+table = {n: {"fichiers": [f"res://assets/sons/provisoires/{n}_{k}.ogg" for k in range(1, len(f["clips"]) + 1)], "provisoire": True, **f["jeu"]}
+         for n, f in choix.items() if not n.startswith("_")}
 credits = open(os.path.join(dossier, "credits.tsv"), "w", encoding="utf8")
 total = 0
 for nom, f in choix.items():
     if nom.startswith("_") or seuls and nom not in seuls: continue
-    for n, (part, numero) in enumerate(f["clips"], 1):
-        i = infos[part][numero]; licence = i["license"]
-        if not ("zero" in licence or "publicdomain" in licence or "/by/" in licence or "/by-nc/" in licence):
+    for n, clip in enumerate(f["clips"], 1):
+        if isinstance(clip, str):
+            i, licence, source, page = {"title": os.path.basename(clip), "uploader": "déjà dans le dépôt"}, "voir CREDITS.md", clip, clip
+        else:
+            part, numero = clip
+            i = infos[part][numero]; licence = i["license"]
+            source, page = f"clips/{part}/{numero}.wav", f"https://freesound.org/s/{numero}/"
+        if isinstance(clip, list) and not ("zero" in licence or "publicdomain" in licence or "/by/" in licence or "/by-nc/" in licence):
             sys.exit(f"{nom} : licence refusée, {licence}")
         sortie = os.path.join(dossier, f"{nom}_{n}.ogg")
-        fabriquer(prendre(f"clips/{part}/{numero}.wav"), sortie, f)
+        fabriquer(source if isinstance(clip, str) else prendre(source), sortie, f)
         d, moyen, crete, vide = mesurer(sortie); total += os.path.getsize(sortie)
         voir = [m for m, faux in (("très court", d < 0.08), ("faible", moyen < -38), ("sature", crete > -0.3), ("surtout du silence", vide > d / 2)) if faux]
         print(f"{nom}_{n}.ogg  {d:.2f} s  moyen {moyen:.1f}  crête {crete:.1f}  vide {vide:.1f} s  {'À VOIR : ' + ', '.join(voir) if voir else 'bon'}  « {i['title']} »")
-        credits.write("\t".join([f"{nom}_{n}.ogg", " ".join(i["title"].split()), i["uploader"], licence, f"https://freesound.org/s/{numero}/"]) + "\n")
+        credits.write("\t".join([f"{nom}_{n}.ogg", " ".join(i["title"].split()), i["uploader"], licence, page]) + "\n")
 print("total %.1f Mo" % (total / 1e6))
+json.dump({"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.", "evenements": table},
+          open(os.path.join(dossier, "sons_provisoires.json"), "w", encoding="utf8"), ensure_ascii=False, indent="\t")
