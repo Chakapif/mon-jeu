@@ -310,7 +310,7 @@ func _tester_sauvegarde() -> void:
 	var sauvegarde := Sauvegarde.new()
 	sauvegarde.chemin = "user://test_quetes.json"  # jamais la partie du joueur
 	Catalogue.obtenir_quete(QUETE)["repetable"] = false
-	for cas in [["a_donner", 0], ["en_cours", 3], ["a_rendre", 10], ["terminee", 10]]:
+	for cas in [["a_donner", 0], ["en_cours", 1], ["a_rendre", VOULUS], ["terminee", VOULUS]]:
 		var joueur := Joueur.new()
 		if cas[0] != "a_donner":
 			joueur.quetes.accepter(QUETE)
@@ -322,7 +322,7 @@ func _tester_sauvegarde() -> void:
 		var reussite: bool = sauvegarde.charger(relu)["reussite"]
 		var niveau: int = relu.personnage.obtenir_niveau()
 		_verifier(reussite and relu.quetes.situation(QUETE) == cas[0] and relu.quetes.progres(QUETE) == cas[1],
-			"aller-retour %s : %s, %d / 10" % [cas[0], relu.quetes.situation(QUETE), relu.quetes.progres(QUETE)])
+			"aller-retour %s : %s, %d / 3" % [cas[0], relu.quetes.situation(QUETE), relu.quetes.progres(QUETE)])
 		if cas[0] == "en_cours":
 			_tuer(relu.quetes, 7)
 			_verifier(relu.quetes.situation(QUETE) == "a_rendre", "le décompte reprend après chargement")
