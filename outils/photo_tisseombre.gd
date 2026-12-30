@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_tisseombre.gd -- dossier
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
+##   ... -- dossier tenue : le héros avec son arc et son armure, puis la tenue prêtée.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -52,6 +53,10 @@ func _lancer() -> void:
 	p.repit = false
 	_t = _scene.get_node("FaconsDeJouer/Tisseombre")
 	_t.explique = true
+	if "tenue" in mots:
+		await _la_tenue(p)
+		quit()
+		return
 	_scene.get_node("FaconsDeJouer").prendre("tisseombre")
 	for cote: float in [-2.0, 1.5]:
 		_poser(_joueur.devant() * 7.0 + _joueur.devant().cross(Vector3.UP) * cote)
@@ -145,6 +150,26 @@ func _la_cape() -> void:
 		_t.couper_sans_mal("photo")
 		_t._epuise = 0.0
 		await _attendre(0.5)
+
+
+# Le même endroit, de face et de dos : son arc et son armure, puis ce que prête le Tisseombre.
+func _la_tenue(p: Personnage) -> void:
+	p.equipement.equiper_objet("arme", "arc:rare:30")
+	p.equipement.equiper_objet("torse", "cuirasse:rare:30")
+	_cacher_l_interface()
+	var camera := Camera3D.new()
+	camera.fov = 40.0
+	_scene.add_child(camera)
+	camera.current = true
+	for moment: String in ["avant", "apres"]:
+		if moment == "apres":
+			_scene.get_node("FaconsDeJouer").prendre("tisseombre")
+		await _attendre(1.0)
+		for angle: Array in [["face", 25.0], ["dos", 200.0]]:
+			var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angle[1]))
+			camera.look_at_from_position(_joueur.global_position + vers * 3.6 + Vector3.UP * 1.5,
+				_joueur.global_position + Vector3.UP * 1.0)
+			await _prendre("tenue-%s-%s" % [moment, angle[0]])
 
 
 # En pleine course, la cape dans le vent.

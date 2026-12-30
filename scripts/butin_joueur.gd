@@ -618,6 +618,9 @@ func enlever(emplacement: String) -> void:
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
 	if cle == "" or not _donnees.personnage.est_vivant():
 		return
+	if _donnees.personnage.equipement.est_pretee(emplacement):
+		message(_donnees.TENUE_PRETEE, Color(1.0, 0.5, 0.4))
+		return
 	if not _donnees.inventaire.peut_recevoir(cle):
 		message("Sac plein : %s reste sur toi" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
 		return
