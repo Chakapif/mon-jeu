@@ -17,8 +17,12 @@
 		"porte": {"buche": 1, "pierre": 2},
 		"toit": {"buche": 2},
 		"lit": {"buche": 4},
-		"coffre": {"buche": 4, "pierre": 2}
+		"coffre": {"buche": 4, "pierre": 2},
+		"armoire": {"buche": 6},
+		"brasero": {"buche": 1, "pierre": 3},
+		"lustre": {"pierre": 4}
 	},
+	"meubles_max": {"armoire": 3, "brasero": 3, "lustre": 3},
 	"attaque": {
 		"tient_s": {"porte": 10.0, "mur": 20.0},
 		"se_refait_s": 20.0,

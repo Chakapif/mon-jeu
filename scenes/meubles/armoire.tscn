@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/maison/meubles/armoire.glb" id="modele"]
+
+[sub_resource type="BoxShape3D" id="Forme"]
+size = Vector3(1.72, 2.36, 1.08)
+
+[node name="Armoire" type="StaticBody3D"]
+
+[node name="Modele" parent="." instance=ExtResource("modele")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.59)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, -0.59)
+shape = SubResource("Forme")

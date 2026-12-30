@@ -5,7 +5,8 @@ extends Node3D
 ## Système « construction », créé par main.gd. H ouvre et ferme le mode. Dedans :
 ##   1 à 4             choisir la pièce (sol, mur, porte, toit) ; 5 et 6, avec le système
 ##                     « lit_et_coffre » : un lit, d'où l'on repart après une mort, et un
-##                     coffre, le même que celui du château
+##                     coffre, le même que celui du château ; puis, avec « meubles_maison »,
+##                     une armoire, un brasero et un lustre
 ##   la souris         montre où : aperçu vert (possible) ou rouge (et pourquoi)
 ##   R                 tourner la pièce
 ##   clic gauche bref  poser ; clic droit bref : reprendre, matériaux rendus
@@ -89,7 +90,9 @@ func _ready() -> void:
 	if maison.habits != null:
 		get_node("/root/Debug").noter("maison", "allure : %s, %d pièces relues" % [maison.habits.fiche["nom"], maison.plan.pieces.size()])
 	if Catalogue.systeme_actif("lit_et_coffre"):
-		_pieces.append_array(Plan.MEUBLES)
+		_pieces.append_array(Plan.UNIQUES)
+	if Catalogue.systeme_actif("meubles_maison"):
+		_pieces.append_array(Plan.DECOR)
 	_bandeau = Bandeau.new(_pieces)
 	add_child(_bandeau)
 	_bandeau.visible = false
@@ -315,7 +318,7 @@ func _montrer_l_apercu() -> void:
 	if piece in ["mur", "porte"]:
 		_fantome.transform = maison.repere(_vise, maison.plan.dehors(_vise, tour % 2 == 1), y)
 	elif piece in Plan.MEUBLES:
-		_fantome.transform = Maison.repere_du_meuble(_vise, tour, y)
+		_fantome.transform = Maison.repere_du_meuble(_vise, _tour_de(piece, _vise), y)
 	else:
 		_fantome.transform = Transform3D(Basis.IDENTITY, Plan.centre(_vise) + Vector3.UP * (y as float))
 
@@ -375,6 +378,11 @@ func _forme_de_l_apercu(nom: String) -> Mesh:
 
 # --- Ce que le monde permet ---------------------------------------------------
 
+# L'armoire se met d'elle-même dos au mur le plus proche du tour demandé.
+func _tour_de(nom: String, ou: Vector3i) -> int:
+	return maxi(maison.plan.dos_au_mur(Vector2i(ou.x, ou.y), tour), 0) if nom == "armoire" else tour
+
+
 ## Pourquoi on ne peut pas poser cette pièce là ; "" si on peut.
 func refus(nom: String, ou: Vector3i) -> String:
 	var plan := maison.plan
@@ -383,6 +391,9 @@ func refus(nom: String, ou: Vector3i) -> String:
 		return raison
 	if plan.pieces.size() >= int(reglages["pieces_max"]):
 		return "Maximum atteint : %d pièces" % int(reglages["pieces_max"])
+	var permis := int(reglages["meubles_max"].get(nom, plan.pieces.size() + 1))
+	if plan.pieces.values().filter(func(p: Dictionary) -> bool: return p["piece"] == nom).size() >= permis:
+		return "Maximum atteint : %d" % permis
 	var milieu := Plan.centre(ou)
 	var ecart := Vector2(milieu.x - _joueur.global_position.x, milieu.z - _joueur.global_position.z)
 	if ecart.length() > float(reglages["portee"]):
@@ -512,10 +523,10 @@ func _refus_des_presents(nom: String, ou: Vector3i) -> String:
 		"toit":
 			forme.size = Vector3(Plan.CASE, 1.0, Plan.CASE)
 			place.origin.y += Maison.HAUT_TOIT + 0.5
-		"lit", "coffre":
+		"lit", "coffre", "armoire", "brasero", "lustre":
 			var meuble: AABB = Maison.MEUBLES[nom]
 			forme.size = meuble.size
-			place = Maison.repere_du_meuble(ou, tour, y).translated_local(meuble.get_center() + Vector3.UP * 0.05)
+			place = Maison.repere_du_meuble(ou, _tour_de(nom, ou), y).translated_local(meuble.get_center() + Vector3.UP * 0.05)
 		_:
 			forme.size = Vector3(Plan.CASE, Maison.HAUT_MUR - 0.2, Maison.EPAISSEUR_MUR)
 			if ou.z == Plan.BORD_X:
@@ -558,7 +569,7 @@ func poser(nom: String, ou: Vector3i) -> bool:
 	if not raison.is_empty():
 		_refuser(raison)
 		return false
-	var fiche := {"piece": nom, "tour": tour}
+	var fiche := {"piece": nom, "tour": _tour_de(nom, ou)}
 	if nom == "sol":
 		var sol := _mesurer(ou)
 		fiche["y"] = sol["y"]
@@ -661,7 +672,7 @@ func _sur_piece_tombee(piece: String, perdues: int) -> void:
 		_messages.message("Ton coffre est détruit. Reconstruis-le : tout y est encore", COULEUR_REFUS)
 		return
 	var texte := "La porte de ta maison est tombée" if piece == "porte" else "Un mur de ta maison est tombé"
-	_messages.message(texte + (", avec le toit" if perdues > 1 else ""), COULEUR_REFUS)
+	_messages.message(texte + (", avec ce qui tenait dessus" if perdues > 1 else ""), COULEUR_REFUS)
 
 
 func _refuser(raison: String) -> void:
