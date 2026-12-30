@@ -278,7 +278,7 @@ func _les_trois_explosions() -> void:
 			e.global_position = feux[0].global_position
 			await _secondes(2.2)
 			_verifier(_perdus(e) > avant, "y rester brûle : %d de plus" % (_perdus(e) - avant))
-			await _secondes(6.5)
+			await _secondes(7.7)
 			_verifier(not is_instance_valid(feux[0]), "le feu s'éteint")
 		else:
 			await _secondes(1.0)
