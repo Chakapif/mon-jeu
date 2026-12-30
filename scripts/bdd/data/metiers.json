@@ -1,0 +1,64 @@
+{
+	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
+	"equarrisseur": {
+		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météores, armes enchantées). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
+		"facons": {
+			"feu": {"matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"]},
+			"foudre": {"matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"]},
+			"etourdi": {"matiere": "crane_intact", "dit": "tué étourdi", "coups": []},
+			"normal": {"matiere": "os_long", "dit": "tué à l'arme", "coups": []}
+		},
+		"_uniques": "Une seule part par corps, au choix. Les os longs toujours : « quantite » du rang plus « os_longs_en_plus ». La matière de « facons », selon sa mort : « quantite » du rang. Un boss, un gardien ou un dragon ajoute « unique » au choix.",
+		"os_longs_en_plus": 2,
+		"unique": {"matiere": "moelle_noire", "quantite": 1, "familles": ["gardien", "dragon"], "rangs": ["boss"], "groupes": ["dragons_volants"]},
+		"sans_os": ["mannequin"],
+		"portee_m": 3.5,
+		"distance_m": 0.9,
+		"corps_reste_s": 20.0,
+		"rayon_clic_pixels": 160,
+		"vue_m": 40.0,
+		"_travail": "Rien à saisir au bon moment : tant de coups en tant de secondes, et cela réussit toujours.",
+		"travail": {"coups": 2, "duree_s": 2.4},
+		"points_par_corps": 3,
+		"rangs": [
+			{"nom": "Apprenti", "points": 0, "quantite": 2, "dit": "Quatre os longs, ou deux os rares par corps."},
+			{"nom": "Compagnon", "points": 30, "quantite": 3, "dit": "Cinq os longs, ou trois os rares par corps."},
+			{"nom": "Maître", "points": 90, "quantite": 4, "dit": "Six os longs, ou quatre os rares par corps."}
+		],
+		"_tas_d_os": "Un squelette vole en éclats et son corps est caché : ce tas reste à sa place jusqu'au dépeçage. « max » tas dessinés, les plus proches, à moins de « vue_m ».",
+		"tas_d_os": {"modele": "res://assets/metiers/tas_d_os.glb", "matiere": "res://assets/metiers/tas_d_os.tres", "max": 24, "vue_m": 25.0},
+		"_gestes": "un mouvement humain à genoux (assets/metiers/SOURCES.md) ; « debut_s » : où il commence dans le clip",
+		"gestes": "res://assets/metiers/gestes_metiers.res",
+		"animation": "Depecer",
+		"debut_s": 0.4,
+		"couteau": "dague"
+	},
+	"forgeron": {
+		"_recettes": "Une pièce portée passe de « de » à « vers », au niveau du héros. Plusieurs recettes pour la même pièce : le joueur choisit la qualité visée, et la matière (« par »). « de » et « vers » pareils : la pièce garde sa couleur, il lui faut alors un niveau de retard. « rang » : celui du forgeron qui l'ouvre (0 : le premier de « rangs »).",
+		"recettes": [
+			{"de": "commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 6, "pierre": 2, "buche": 2}},
+			{"de": "commun", "vers": "rare", "par": "au feu", "rang": 1, "points": 3, "matieres": {"os_long": 14, "os_calcine": 8, "pierre": 6, "buche": 6}},
+			{"de": "commun", "vers": "rare", "par": "à la foudre", "rang": 1, "points": 3, "matieres": {"os_long": 14, "os_foudroye": 8, "pierre": 6, "buche": 6}},
+			{"de": "peu_commun", "vers": "rare", "par": "au feu", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_calcine": 8, "pierre": 4, "buche": 4}},
+			{"de": "peu_commun", "vers": "rare", "par": "à la foudre", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_foudroye": 8, "pierre": 4, "buche": 4}},
+			{"de": "peu_commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 4, "pierre": 1, "buche": 1}},
+			{"de": "rare", "vers": "epique", "rang": 2, "points": 3, "matieres": {"os_long": 10, "crane_intact": 6, "moelle_noire": 1, "pierre": 6, "buche": 6}},
+			{"de": "rare", "vers": "rare", "rang": 0, "points": 1, "matieres": {"os_long": 8, "pierre": 2, "buche": 2}},
+			{"de": "epique", "vers": "epique", "rang": 0, "points": 2, "matieres": {"os_long": 8, "crane_intact": 3, "pierre": 4, "buche": 4}},
+			{"de": "legendaire", "vers": "legendaire", "rang": 0, "points": 3, "matieres": {"os_long": 10, "crane_intact": 4, "moelle_noire": 1, "pierre": 6, "buche": 6}}
+		],
+		"travail": {"coups": 3, "duree_s": 3.3},
+		"rangs": [
+			{"nom": "Apprenti", "points": 0, "dit": "Il monte une pièce à « peu commun », et remet n'importe quelle pièce à ton niveau."},
+			{"nom": "Compagnon", "points": 3, "dit": "Il monte une pièce à « rare »."},
+			{"nom": "Maître", "points": 9, "dit": "Il monte une pièce à « épique »."}
+		],
+		"animation": "Hammering",
+		"_delai_impact_s": "Du clip : le marteau touche l'enclume à ce moment. distance_m : du héros au centre de l'enclume.",
+		"delai_impact_s": 0.25,
+		"distance_m": 1.0,
+		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
+		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
+		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
+	}
+}
