@@ -15,6 +15,7 @@ extends Node3D
 ## Ce qu'on voit vient de scenes/effets_zone/ (mode d'emploi : effet_zone.gd). L'effet ne
 ## décide de rien : la zone, l'instant et les dégâts restent ici.
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
 const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
@@ -261,6 +262,7 @@ func vivants() -> Array:
 ## [param erreur] (comme punir()) passe quand même ; vide : ce coup-là ne prend pas de vie.
 func pare(joueur: Node3D, erreur := []) -> bool:
 	if not OutilsJoueur.combat(joueur).bloque_le_coup():
+		CoupDore.toucher(joueur, "magie dorée", "Sorcier", false)
 		return false
 	if not erreur.is_empty():
 		sorcier.punitions.payer_la_parade(joueur, erreur[0], erreur[1], sorcier)
