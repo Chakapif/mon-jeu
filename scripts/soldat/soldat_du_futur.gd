@@ -706,6 +706,11 @@ func _input(evenement: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:
 		lancer_la_grenade()
+	elif evenement is InputEventKey and evenement.is_action_pressed("fouiller") and not evenement.alt_pressed and not evenement.ctrl_pressed:
+		# Ici, avant tout le monde : la touche parle à l'habitant, ou bien fouille, jamais les deux.
+		var ecrit := get_viewport().gui_get_focus_owner()
+		if _souris_a_la_vue() and not (ecrit is LineEdit or ecrit is TextEdit) and _parler():
+			get_viewport().set_input_as_handled()
 
 
 func _shortcut_input(evenement: InputEvent) -> void:
@@ -721,9 +726,6 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		basculer()
 	elif not _souris_a_la_vue():
 		return
-	elif touche.is_action_pressed("fouiller"):
-		if not _parler():
-			return  # fouiller, ouvrir, ramasser : chacun répond déjà à F
 	else:
 		match touche.physical_keycode:
 			KEY_R:
@@ -753,7 +755,8 @@ func basculer() -> void:
 		_dire("T : reprendre le fusil")
 
 
-# F ne parlait à personne : fusil en main, l'habitant qu'il regarde.
+# Le clic droit vise : fusil en main, c'est F qui parle, à l'habitant qu'il regarde. Sans habitant,
+# elle reste à ce qui y répond déjà : fouiller, ouvrir, ramasser.
 func _parler() -> bool:
 	var dialogue := _carte.get_node_or_null("Dialogue")
 	if dialogue == null:

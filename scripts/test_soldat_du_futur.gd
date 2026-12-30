@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_soldat_du_futur.gd
 
+const Calques := preload("res://scripts/calques.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Groupees := preload("res://scripts/commandes_groupees.gd")
@@ -163,7 +164,8 @@ func _lancer() -> void:
 		await _tester_la_roulade()
 		await _tester_la_grenade()
 		await _tester_la_souris()
-		await _tester_ce_qui_le_baisse()
+		await _tester_f()
+	await _tester_ce_qui_le_baisse()
 		await _tester_l_avion()
 		await _tester_la_partie()
 		await _tester_la_mort()
@@ -497,6 +499,39 @@ func _tester_la_souris() -> void:
 	await _images()
 
 
+# Tout ce qui répond à F l'écoute ici ; ajouté en dernier, il passe avant les autres.
+class Temoin extends Node:
+	var vues := 0
+	func _shortcut_input(evenement: InputEvent) -> void:
+		vues += int(evenement.is_action_pressed("fouiller"))
+
+
+func _tester_f() -> void:
+	print("-- F : parler ou fouiller, jamais les deux --")
+	var temoin := Temoin.new()
+	_carte.add_child(temoin)
+	var maelle: Node3D = _carte.get_node("Pnjs/Maelle")
+	var dialogue := _carte.get_node("Dialogue")
+	_joueur.global_position = maelle.global_position + maelle.global_basis.z * 2.0 + Vector3.UP * 0.1
+	_joueur.velocity = Vector3.ZERO
+	await _physique(10)
+	_viser(maelle.global_position + Vector3.UP * 30.0)
+	_touche(KEY_F)
+	await _images()
+	_verifier(temoin.vues == 1 and not dialogue.est_ouvert(), "personne au milieu de l'écran : F reste à ce qui se fouille")
+	_viser(maelle.global_position + Vector3.UP * 1.2)
+	await _images()
+	_touche(KEY_F)
+	await _images()
+	_verifier(dialogue.est_ouvert() and temoin.vues == 1, "un habitant : F lui parle, et rien d'autre ne l'entend")
+	_touche(KEY_ESCAPE)
+	await _images()
+	_verifier(not dialogue.est_ouvert(), "Échap ferme")
+	temoin.queue_free()
+	_joueur.global_position = ICI
+	await _physique(10)
+
+
 func _tester_ce_qui_le_baisse() -> void:
 	print("-- Ce qui baisse le fusil --")
 	_touche(KEY_T)
@@ -567,6 +602,7 @@ func _tester_l_avion() -> void:
 	var vie: int = ennemi.personnage.obtenir_pv()
 	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
 	await _physique(25)
+	_voir_l_ennemi(avion, ennemi)
 	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
 	var avant: Vector3 = avion._pilote.place
 	_clic(MOUSE_BUTTON_LEFT, true)
@@ -621,6 +657,22 @@ func _tester_l_avion() -> void:
 	if is_instance_valid(ennemi):
 		ennemi.queue_free()
 	await _images()
+
+
+# L'avion arrive d'un côté tiré au sort : le remettre là où aucun arbre ne cache l'ennemi, ni un
+# peu plus loin sur son cercle.
+func _voir_l_ennemi(avion: Node, ennemi: Node3D) -> void:
+	var pilote: RefCounted = avion._pilote
+	for cote in 48:
+		pilote._angle = TAU * cote / 48.0
+		var libre := true
+		for avance: float in [0.0, 0.1, 0.2]:
+			var ici: Vector3 = pilote.centre + Vector3(sin(pilote._angle + avance) * pilote._rayon, pilote._hauteur, cos(pilote._angle + avance) * pilote._rayon)
+			var rayon := PhysicsRayQueryParameters3D.create(ici, ennemi.global_position + Vector3.UP * 0.5, Calques.OBSTACLES, [_joueur.get_rid(), ennemi.get_rid()])
+			libre = libre and avion._espace().intersect_ray(rayon).is_empty()
+		if libre:
+			break
+	pilote.place = pilote._sur_le_cercle()
 
 
 func _viser_de_l_avion(point: Vector3) -> void:
