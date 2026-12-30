@@ -14,6 +14,7 @@ const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PNJ := "res://scenes/pnj.tscn"  # chargés à l'emploi
 const BOSS := "res://scripts/boss.gd"
+const DRAGON := "res://scripts/dragon.gd"
 const LOUP := "res://scripts/loup.gd"
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
@@ -149,13 +150,12 @@ static func _modele_du_jeu(fiche: Dictionary) -> Dictionary:
 	if fiche.has("boss"):
 		return {"fichier": load(BOSS).fichier_du_corps(Catalogue.obtenir_pnj(fiche["boss"]))}
 	if fiche.has("dragon"):
-		var dragon: Node = (load(fiche["dragon"]) as PackedScene).instantiate()  # jamais dans la carte : il ne vole pas
-		var sien: String = dragon.corps_du_jeu()
+		var dragon: GDScript = load(DRAGON)
+		var sien: String = dragon.corps_du_jeu(dragon.get_property_default_value(&"modele"))
 		var modele: Dictionary = dragon.MODELES[sien]
-		var vrai := {"fichier": modele["scene"], "echelle": dragon.echelle_du_corps()}
+		var vrai := {"fichier": modele["scene"], "echelle": dragon.echelle_du_corps(sien, dragon.get_property_default_value(&"envergure"))}
 		if not modele.has("sol"):
 			vrai["monte_m"] = float(modele["centre"]) * float(vrai["echelle"])  # il ne sait que voler
-		dragon.free()
 		return vrai
 	if fiche.has("loup"):
 		var loup: Dictionary = load(LOUP).reglages()

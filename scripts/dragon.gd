@@ -133,14 +133,14 @@ func _construire_cercle() -> void:
 	add_child(_suiveur)
 
 
-## Le modèle de ce dragon sur cette carte : le nom d'une entrée de MODELES. L'arène du
+## Le corps de ce dragon sur cette carte : le nom d'une entrée de MODELES. L'arène du
 ## montreur prend le même (montrer.gd).
-func corps_du_jeu() -> String:
-	return "vorndrak" if Catalogue.systeme_actif(SYSTEME_CORPS) else modele
+static func corps_du_jeu(voulu: String) -> String:
+	return "vorndrak" if Catalogue.systeme_actif(SYSTEME_CORPS) else voulu
 
 
-func echelle_du_corps() -> float:
-	return envergure / float(MODELES[corps_du_jeu()]["envergure"])
+static func echelle_du_corps(corps: String, large: float) -> float:
+	return large / float(MODELES[corps]["envergure"])
 
 
 func _construire_dragon() -> void:
@@ -148,10 +148,10 @@ func _construire_dragon() -> void:
 	_penche.name = "Inclinaison"
 	_penche.rotation.z = deg_to_rad(inclinaison_deg)
 	_suiveur.add_child(_penche)
-	modele = corps_du_jeu()
+	modele = corps_du_jeu(modele)
 	_fiche = MODELES[modele]
 	var dragon: Node3D = load(_fiche["scene"]).instantiate()
-	var echelle := echelle_du_corps()
+	var echelle := echelle_du_corps(modele, envergure)
 	dragon.scale = Vector3.ONE * echelle
 	dragon.position.y = -_fiche["centre"] * echelle
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
