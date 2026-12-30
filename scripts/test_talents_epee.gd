@@ -27,6 +27,7 @@ func _avec(permis: Array, arme := "epee") -> void:
 
 # Prend vraiment [param ids] dans l'arbre : pour ceux qui ne sont que des nombres.
 func _prendre(ids: Array) -> void:
+	_combat.get_parent().get_node("Regeneration").avancer_temps(30.0)  # au calme : on peut changer
 	_donnees.talents.vider()
 	for id: String in ids:
 		_verifier(_donnees.talents.mettre(id), "%s se prend" % id)
@@ -41,7 +42,7 @@ func _coup_puissant() -> void:
 		await _viser(trois[0])
 		await _tirer("coup_puissant")
 		var recus := trois.map(_perdus)
-		_verifier(recus[0] > 0 and (recus[1] > 0 and recus[2] > 0) == avec, "%s : %s" % ["avec" if avec else "sans", recus])
+		_verifier(recus[0] > 0 and (recus[1] > recus[0] * 0.3 and recus[2] > recus[0] * 0.3) == avec, "%s : %s" % ["avec" if avec else "sans", recus])
 		_verifier(_perdus(dos) == 0, "rien derrière lui")
 
 
@@ -265,7 +266,7 @@ func _les_deux_poignards() -> void:
 func _la_survie() -> void:
 	print("-- Survie : deux façons --")
 	await _avec(["elan"])
-	CoupEvite.de(_joueur).evite.emit(self, "essai", "dash")
+	CoupEvite.de(_joueur).evite.emit(_joueur, "essai", "dash")
 	_verifier(_combat.facteur_vitesse() > 1.3, "une belle esquive : allure %.2f" % _combat.facteur_vitesse())
 	await _secondes(3.2)
 	_verifier(is_equal_approx(_combat.facteur_vitesse(), 1.0), "puis il reprend son allure")
