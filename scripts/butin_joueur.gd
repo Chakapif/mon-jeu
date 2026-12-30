@@ -623,9 +623,7 @@ func enlever(emplacement: String) -> void:
 func _ranger_le_surplus() -> void:
 	if not Catalogue.systeme_actif("ranger_sac") or get_tree().get_first_node_in_group("coffres_personnels") == null:
 		return
-	# Pas l'arme rangée le temps de la longue-vue, tant que joueur.gd en garde une (#955 l'enlève).
-	var gardee: String = _donnees.arme_en_attente() if _donnees.has_method("arme_en_attente") else ""
-	var partis: Dictionary = _donnees.inventaire.envoyer_le_surplus(get_node("/root/Sauvegarde").coffre, gardee)
+	var partis: Dictionary = _donnees.inventaire.envoyer_le_surplus(get_node("/root/Sauvegarde").coffre)
 	if partis.is_empty():
 		return
 	var noms := partis.keys().map(func(cle: String) -> String:
@@ -649,7 +647,10 @@ func _ranger_le_surplus() -> void:
 # Les objets d'un système à essayer sont donnés d'emblée (data/butin.json), une
 # fois par partie : vendus, jetés ou rangés, ils ne reviennent pas. Un objet divin, si :
 # s'il n'est plus nulle part (perdu au sol à la mort), il revient à l'ouverture de la carte.
+# Sac plein : la longue-vue va droit à sa place, elle doit toujours servir. Les autres restent
+# dus, et une seule phrase le dit.
 func _fournir() -> void:
+	var dus: Array[String] = []
 	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
 	var ancienne: bool = _donnees.cadeaux == null
 	for systeme in fournis:
@@ -664,16 +665,28 @@ func _fournir() -> void:
 				continue
 			# Sac plein : rien n'est noté, il viendra au prochain chargement.
 			if not _est_quelque_part(id, ancienne or divin):
-				if not _donnees.inventaire.ramasser(id):
-					if divin:
-						message("Sac plein : %s t'attend. Fais une place, puis rouvre la carte." % Butin.nom(id), Color(1.0, 0.5, 0.4))
-						get_node("/root/Debug").noter("butin", "sac plein, objet divin en attente : " + id)
+				if not _donnees.inventaire.ramasser(id) and not _a_sa_place(id):
+					dus.append(id)
 					continue
 				get_node("/root/Debug").noter_objet("reçu", id, 1, "rendu, il n'était plus nulle part" if deja else "donné au départ")
 				if deja:
 					message("%s te revient" % Butin.nom(id), Color(Catalogue.obtenir_rarete(Catalogue.obtenir_objet(id)["rarete"])["couleur"]))
 			if not deja:
 				_donnees.cadeaux.append(id)
+	if not dus.is_empty():
+		var noms := dus.map(func(id: String) -> String: return Butin.nom(id))
+		message(("Sac plein : %s t'attend. Fais une place, puis rouvre la carte." if dus.size() == 1
+			else "Sac plein : %s t'attendent. Fais de la place, puis rouvre la carte.") % ", ".join(noms), Color(1.0, 0.5, 0.4))
+		get_node("/root/Debug").noter("butin", "sac plein, encore dus : " + ", ".join(dus))
+
+
+# Un outil qui a son emplacement, libre : il y va sans passer par une case du sac.
+func _a_sa_place(id: String) -> bool:
+	var place := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
+	if not Equipement.a_part(place) or _donnees.personnage.equipement.obtenir(place) != "":
+		return false
+	_donnees.inventaire.ajouter(id)
+	return _donnees.equiper(place, id)
 
 
 # Dans le sac, porté ou au sol, quels que soient sa rareté et son niveau. Au coffre

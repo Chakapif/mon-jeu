@@ -200,11 +200,21 @@ func _tester_perdue() -> void:
 		_verifier(_combien() == 1, "%s : pas de seconde (%d)" % [cas[0], _combien()])
 	var places := int(Catalogue.reglages_butin()["cases_sac"])
 	await _rouvrir(partie.call({"dague": places}))
-	var dits: Array = _scene.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.begins_with("Sac plein : Longue-vue"))
-	_verifier(_combien() == 0 and _joueur.inventaire.compter("dague") == places and dits.size() == 1, "sac plein : un message, rien n'est perdu")
-	_joueur.inventaire.retirer("dague", 1)
+	var dits := func() -> Array: return _scene.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text).filter(
+		func(t: String) -> bool: return t.begins_with("Sac plein"))
+	_verifier(_joueur.longue_vue_portee() == VUE and _combien() == 1 and _joueur.inventaire.compter("dague") == places and dits.call().is_empty(),
+		"sac plein : elle va droit à sa place, rien ne bouge dans le sac")
+	var pleine: Dictionary = partie.call({"dague": places})
+	pleine["partie"]["joueur"]["cadeaux"] = []
+	await _rouvrir(pleine)
+	var phrases: Array = dits.call()
+	_verifier(_joueur.longue_vue_portee() == VUE and _joueur.inventaire.vers_dictionnaire() == {"dague": places} and phrases.size() == 1
+		and [HACHE, PIOCHE, "arc", "arbalete"].all(func(id: String) -> bool: return Butin.nom(id) in phrases[0]) and not "Longue-vue" in phrases[0],
+		"les autres outils sont dus : une seule phrase les nomme %s" % [phrases])
+	_joueur.inventaire.retirer("dague", 10)
 	await _rouvrir()
-	_verifier(_combien() == 1 and _joueur.inventaire.compter("dague") == places - 1, "une place faite, carte rouverte : elle est là")
+	_verifier(_joueur.inventaire.compter(HACHE) == 1 and _joueur.inventaire.compter(PIOCHE) == 1 and _combien() == 1 and dits.call().is_empty(),
+		"de la place faite, carte rouverte : ils sont là, et plus de phrase")
 
 
 func _combien() -> int:

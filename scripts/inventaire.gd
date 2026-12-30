@@ -298,13 +298,13 @@ func envoyer(de: int, autre: Inventaire) -> String:
 	return ""
 
 
-## Ce qui dépasse du sac (une partie faite avec plus de cases) part dans [param autre], sauf
-## [param garde]. Ce qui n'y entre pas reste ici : rien ne se perd. Renvoie {clé: quantité}.
-func envoyer_le_surplus(autre: Inventaire, garde := "") -> Dictionary:
+## Ce qui dépasse du sac (une partie faite avec plus de cases) part dans [param autre].
+## Ce qui n'y entre pas reste ici : rien ne se perd. Renvoie {clé: quantité}.
+func envoyer_le_surplus(autre: Inventaire) -> Dictionary:
 	var partis := {}
 	for rang in range(cases().size() - 1, nombre_de_cases() - 1, -1):
 		var cle: String = _case(rang).get("cle", "")
-		if cle == "" or cle == garde:
+		if cle == "":
 			continue
 		var avant := autre.compter(cle)
 		envoyer(rang, autre)

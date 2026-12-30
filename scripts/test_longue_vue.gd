@@ -1363,15 +1363,16 @@ func _tester_mort_et_sac_plein() -> void:
 	_verifier(not _donnees.inventaire.possede("epee:rare:1:force") and _donnees.inventaire.compter(OBJET) == 1
 		and _arme() == arme_neuve and _donnees.barre_objets[2] == OBJET,
 		"équipement perdu : elle est dans le sac et garde sa case dans la barre")
-	# Sac plein : comme les autres cadeaux, elle attend une place.
+	# Sac plein : elle va droit à sa place. Les autres cadeaux, eux, attendent.
 	_donnees.reinitialiser()
 	_donnees.inventaire.ajouter("epee:rare:1:force", int(Catalogue.reglages_butin()["cases_sac"]))
 	await _ouvrir("essai")
-	_verifier(_exemplaires() == 0, "sac plein : elle n'entre pas")
+	_verifier(_exemplaires() == 1 and _donnees.longue_vue_portee() == OBJET and _donnees.inventaire.compter("epee:rare:1:force") == int(Catalogue.reglages_butin()["cases_sac"]),
+		"sac plein : elle est à sa place, et rien n'a bougé dans le sac")
 	_donnees.inventaire.retirer("epee:rare:1:force", Catalogue.reglages_butin()["fournis"].values().map(
-		func(objets: Array) -> int: return objets.size()).reduce(func(a: int, b: int) -> int: return a + b))
+		func(objets: Array) -> int: return objets.size()).reduce(func(a: int, b: int) -> int: return a + b) - 1)
 	await _ouvrir("essai")
-	_verifier(_exemplaires() == 1, "de la place : elle vient au chargement suivant")
+	_verifier(_exemplaires() == 1, "de la place pour les autres cadeaux : toujours une seule longue-vue")
 	_verifier(not _donnees.inventaire.peut_recevoir("bouclier_rond"), "témoin : le sac est de nouveau plein")
 	var epees: int = _donnees.inventaire.compter("epee:rare:1:force")
 	_donner(_donnees, "epee:rare:1:force")
