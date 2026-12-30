@@ -26,6 +26,7 @@ const Effort := preload("res://scripts/grand_siege/effort.gd")
 const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Traces := preload("res://scripts/grand_siege/traces.gd")
+const Charge := preload("res://scripts/grand_siege/charge.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
@@ -65,6 +66,7 @@ var defenseurs: Array[Node3D] = []
 ## Ce qui s'est passé depuis le début de la nuit, avec l'heure : de quoi comprendre une défaite.
 var histoire: PackedStringArray = []
 var suite: Node3D
+var charge: Node3D
 var traces: Node3D
 var forteresse: Node3D
 var hasard := RandomNumberGenerator.new()
@@ -156,6 +158,8 @@ func _prechauffer() -> void:
 	temoins.name = "Prechauffage"
 	temoins.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(temoins)
+	for vue: Node3D in charge.temoins():
+		temoins.add_child(vue)
 	for chemin: String in chemins:
 		var modele: Resource = load(chemin)
 		_en_memoire.append(modele)
@@ -208,6 +212,11 @@ func bruit() -> Texture2D:
 	return _image_de_bruit
 
 
+## Le sol tremble une fois sous leurs sabots : les flaques sautent.
+func trembler() -> void:
+	_coup_age = 0.0
+
+
 ## La hauteur du terrain, en mètres.
 func hauteur(x: float, z: float) -> float:
 	return Monde.hauteur(MONDE, x, z)
@@ -248,6 +257,9 @@ func _installer() -> void:
 	suite = Suite.new()
 	suite.nuit = self
 	_vif.add_child(suite)
+	charge = Charge.new()
+	charge.nuit = self
+	_vif.add_child(charge)
 	traces = Traces.new()
 	traces.nuit = self
 	_vif.add_child(traces)
@@ -349,6 +361,8 @@ func recommencer() -> void:
 	if ciel != null:
 		ciel.aube(0.0)
 		ciel.palir(0.0)
+		ciel.percer(0.0)
+		ciel.tarir(0.0)
 		sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52))
 		armee.eclairer(0.0)
 	_installer()
@@ -504,13 +518,15 @@ func _physics_process(delta: float) -> void:
 			heure += delta
 			_surveiller_la_poterne(delta)
 			suite.pas(delta)
+			charge.pas(delta)
 			if acte == Acte.MINE and suite.mur_tombe:
 				_passer(Acte.REPLI)
-			if en_cours() and suite.est_l_aube():
+			if en_cours() and _est_gagnee():
 				_voir_l_aube()
 		Acte.AUBE:
 			heure += delta
 			suite.faire_lever_le_jour(delta)
+			charge.pas(delta)
 		Acte.PERDU when _doit_mourir:
 			_mourir_avec_la_porte()
 		Acte.PERDU:
@@ -689,10 +705,18 @@ func _mourir_avec_la_porte() -> void:
 		noter("la porte a cédé, le héros est immortel : rien d'autre n'est perdu")
 
 
+# La charge complète finit la bataille. Sinon l'aube ne suffit pas : il reste leur chef à abattre.
+func _est_gagnee() -> bool:
+	if charge.finit_la_bataille():
+		return charge.a_choque
+	return suite.est_l_aube() and suite.chef_abattu() and (charge.a_choque or not charge.attendue())
+
+
 func _voir_l_aube() -> void:
 	noter("l'aube : la nuit est tenue")
 	_passer(Acte.AUBE)
-	armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
+	if not charge.a_choque:  # brisée, elle ne s'en va pas : elle est à terre
+		armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
 	son("cor_des_secours")
 	finie.emit(true)
 
