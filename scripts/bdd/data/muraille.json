@@ -10,6 +10,10 @@
 	"ouvertures": [
 		{ "cote": "nord", "place": -75.0, "large": 17.6, "passage": 7.8, "haut": 8.1, "ouverte": true,
 			"grande_porte": { "nom": "Porte du Nord", "mene_a": "pays_voisins", "phrase": "La porte du Nord est barrée." } },
+		{ "cote": "est", "place": 42.0, "large": 17.6, "passage": 7.8, "haut": 8.1,
+			"grande_porte": { "nom": "Porte de l'Est", "phrase": "La porte de l'Est est barrée." } },
+		{ "cote": "ouest", "place": 60.0, "large": 17.6, "passage": 7.8, "haut": 8.1,
+			"grande_porte": { "nom": "Porte de l'Ouest", "phrase": "La porte de l'Ouest est barrée." } },
 		{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" },
 		{ "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }
 	],

@@ -111,6 +111,20 @@ func _lancer() -> void:
 	_verifier(absf(porte.global_position.x - place) < 0.1 and absf(porte.global_position.z + 203.0) < 0.1, "la porte de guerre est dans le mur du nord")
 	_verifier(get_nodes_in_group("portes_de_guerre").all(func(p: Node) -> bool: return not p.ouverte and not p.peut_s_ouvrir()),
 		"sans pays derrière, elle est fermée et le reste")
+	_verifier(get_nodes_in_group("portes_de_guerre").size() == 3, "trois portes : au nord, à l'est et à l'ouest")
+	for barree: Array in [["Porte de l'Est", Vector3(203.0, 0.0, 42.0)], ["Porte de l'Ouest", Vector3(-203.0, 0.0, 60.0)]]:
+		var elle: Node3D = get_nodes_in_group("portes_de_guerre").filter(func(p: Node) -> bool: return p.fiche["nom"] == barree[0])[0]
+		var dedans := elle.global_basis.z  # vers la carte
+		_verifier(elle.global_position.distance_to(barree[1]) < 0.1 and dedans.dot(-elle.global_position.normalized()) > 0.9, "%s : à sa place, tournée vers la carte" % barree[0])
+		_verifier(not elle.fiche.has("mene_a"), "%s : ne mène nulle part, ne s'ouvre jamais" % barree[0])
+		var libre := true
+		var ferme := true
+		for x: float in [-3.0, 0.0, 3.0]:
+			var devant := elle.global_position + elle.global_basis.x * x + Vector3.UP * 1.5
+			libre = libre and espace.intersect_ray(PhysicsRayQueryParameters3D.create(devant + dedans * 14.0, devant + dedans * 4.0, 1 | 4)).is_empty()
+			ferme = ferme and not espace.intersect_ray(PhysicsRayQueryParameters3D.create(devant + dedans * 4.0, devant - dedans * 8.0, 1)).is_empty()
+		_verifier(libre, "%s : rien devant elle" % barree[0])
+		_verifier(ferme, "%s : on n'y passe pas" % barree[0])
 	var passe := func(x: float, haut: float) -> bool:
 		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, haut, -190.0), Vector3(x, haut, -215.0), 1 | 2 | 4)).is_empty()
 	_verifier(not passe.call(place, 3.0) and not passe.call(place - 3.5, 3.0) and not passe.call(place + 3.5, 3.0), "fermée, on n'y passe pas")
