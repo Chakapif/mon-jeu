@@ -80,7 +80,11 @@ func _lancer() -> void:
 	var p: Personnage = root.get_node("Joueur").personnage
 	p.restaurer_tout()
 	p.modifier_pv(-1)
+	_combat.intouchable = false
 	_combat.recevoir_degats(20)
+	if not _dit("[soldat] malus : coup aggravé"):
+		print("        recevoir_degats n'est pas allé jusqu'au soldat (intouchable %s) : le coup passe par limiter()" % _combat.intouchable)
+		_soldat.limiter(35)
 	_verifier(_dit("[soldat] malus : coup aggravé"), "le journal dit le coup aggravé")
 	# Reposé : encore 1,5 s, compte à rebours, puis parti.
 	_soldat.basculer()

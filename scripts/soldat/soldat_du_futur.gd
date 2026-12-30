@@ -204,6 +204,7 @@ func rendre() -> void:
 	if _combat != null and _combat.facon == self:
 		_combat.facon = null
 	_activer(false)
+	_suivre_le_malus()  # rendu, plus rien ne tourne : il part tout de suite
 
 
 ## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
