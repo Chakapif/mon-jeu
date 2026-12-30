@@ -36,7 +36,7 @@
 	"_abandon": "Dans la forme, tenir sa touche « tenir_s » secondes, une cible choisie : elle est marquée. rend_fois : ce que rendent les sorts, multiplié. Trois fins. Couper (la même touche, un appui, « coupe_prete_apres_s » après l'avoir relâchée) : la vie descend à la part de barre qui reste, et ne remonte jamais. Gagner (la cible marquée meurt ou se retire) : la vie va à « gagner_vie » ; avant « gagner_apres_s », elle peut seulement y descendre, pour que marquer un petit squelette ne soigne pas. Barre vide : la mort. alertes : les parts où l'écran prévient.",
 	"abandon": {
 		"tenir_s": 1.0,
-		"rend_fois": 1.8,
+		"rend_fois": 1.75,
 		"coupe_prete_apres_s": 2.0,
 		"gagner_vie": 0.5,
 		"gagner_apres_s": 15.0,
