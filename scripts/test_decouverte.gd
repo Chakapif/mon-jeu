@@ -24,6 +24,8 @@ const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
 var _echecs := 0
+var _seul_depuis := 0  # images sans aucun ennemi, l'étape pas faite
+var _rappels := 0      # fois où il a rappelé des ennemis
 var _finies := 0
 var _photos := ""
 var _seul := ""
@@ -255,6 +257,7 @@ func _lancer() -> void:
 		await _ailleurs()
 	_nettoyer()
 	_verifier(_finies == (3 if _seul != "" else 11), "toutes les parties sont allées au bout (%d)" % _finies)
+	print("Ennemis rappelés par le pilote : %d fois" % _rappels)
 	print("Durées du pilote, en secondes de jeu : %s" % _durees)
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -361,7 +364,15 @@ func _se_battre(frapper := true) -> void:
 		return e.get_script() != Mannequin and e.est_vivant() and e.global_position.distance_to(ici) < 45.0)
 	if proches.is_empty():
 		Input.action_release("avancer")
+		# Tous morts et l'étape pas faite : comme un joueur, il reclique « Les appeler ».
+		if _d()._lancee and _d().etape_en_cours()["fait"].has("trace") and "ennemis_appeler" in _d().etape_en_cours().get("commande", ""):
+			_seul_depuis += 1
+			if _seul_depuis > 120:
+				_seul_depuis = 0
+				_rappels += 1
+				await _cliquer(root, "Aller")
 		return
+	_seul_depuis = 0
 	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_squared_to(ici) < b.global_position.distance_squared_to(ici))
 	var cible: Node3D = proches[0]
