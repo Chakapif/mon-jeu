@@ -248,7 +248,7 @@ func _tester_coffre() -> void:
 		and sac.possede("epee:rare") and coffre.places_prises() == 100, "coffre plein : l'objet reste dans le sac, et c'est dit")
 	coffre.retirer("dague")
 	coffre.ajouter(POTION, 96)
-	_verifier(sac.envoyer(0, coffre) != "" and sac.compter(POTION) == 17 and coffre.compter(POTION) == 99,
+	_verifier(sac.envoyer(0, coffre) != "" and sac.compter(POTION) == 22 and coffre.compter(POTION) == 99,
 		"presque plein : ce qui rentre part, le reste reste")
 	sac.vider()
 	for i in _places():

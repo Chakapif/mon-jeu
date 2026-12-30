@@ -118,7 +118,7 @@ static func envoyer(depuis: Inventaire, rang: int, coffre: Inventaire, onglet: i
 			if pile.is_empty():
 				return ""
 			var la := _pile(coffre, vers)
-			var bonne := la.is_empty() if vide else \
+			var bonne: bool = la.is_empty() if vide else \
 				(la.get("cle") == pile["cle"] and int(la["quantite"]) < coffre.pile_max(pile["cle"]))
 			if bonne:
 				var refus := depuis.deplacer(rang, coffre, vers)

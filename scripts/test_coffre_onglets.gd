@@ -173,10 +173,10 @@ func _tester_partie_d_avant(nom: String) -> void:
 			and la.get("cle") == _auto.cles_refaites.get(cle, cle) and la.get("quantite") == int(pile["quantite"]))
 	_verifier(lu["reussite"] and pareils == dans_le_fichier.size(),
 		"relue : les %d cases du fichier, objet par objet, chacune à sa place" % dans_le_fichier.size())
-	var quantites := _auto.coffre.vers_dictionnaire()
+	var quantites: Dictionary = _auto.coffre.vers_dictionnaire()
 
 	_verifier(OngletsCoffre.remettre_en_onglets(_auto.compte, _auto.coffre), "rangée en onglets")
-	var apres := _auto.coffre.cases()
+	var apres: Array[Dictionary] = _auto.coffre.cases()
 	var restes := 0
 	var bouges: Array = []
 	var premier_onglet := 0
@@ -219,7 +219,7 @@ func _tester_lue_par_l_ancienne() -> void:
 	_auto.coffre.ajouter("epee:rare:1:force")
 	_auto.coffre.deplacer(1, _auto.coffre, 87)  # dans le quatrième onglet
 	OngletsCoffre.renommer(_auto.compte, 3, "Réserve")
-	var voulu := _auto.coffre.cases()
+	var voulu: Array[Dictionary] = _auto.coffre.cases()
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	var fichier := _lire()
 	_verifier(fichier["compte"]["coffre"].size() <= 100 and fichier["compte"]["coffre"].all(func(p: Dictionary) -> bool:
