@@ -310,14 +310,17 @@ func _les_boutons(etals: Array) -> void:
 		"il suit le candidat choisi, la vue reste")
 	_expo.voir("heros")
 	var bougent := []
+	var servis := [0]
 	for bouton: Button in panneau.find_children("*", "Button", true, false):
 		if not bouton.is_visible_in_tree() or bouton.disabled or bouton.text in ["Mon héros à côté", "Fermer", "Sujet d'avant", "Sujet suivant", "Je prends", "Peut-être", "Aucun"]:
 			continue
+		bouton.pressed.connect(func() -> void: servis[0] += 1, CONNECT_ONE_SHOT)
 		var avant := [rig.global_rotation, rig.pitch_pivot.rotation.x, _heros.global_position.snappedf(0.05)]
 		await _cliquer(bouton, Vector2(14.0, 6.0))
 		if rig.en_rotation() or avant != [rig.global_rotation, rig.pitch_pivot.rotation.x, _heros.global_position.snappedf(0.05)]:
 			bougent.append(bouton.text)
 	_verifier(bougent.is_empty(), "aucun bouton ne tourne la vue du jeu %s" % [bougent])
+	_verifier(servis[0] >= 10, "et tous ont répondu au clic (%d)" % servis[0])
 	_expo.voir("heros")
 	_expo.tourne = false
 	_expo.eclairer("jeu")
@@ -326,6 +329,10 @@ func _les_boutons(etals: Array) -> void:
 
 func _cliquer(bouton: Button, glisse := Vector2.ZERO) -> void:
 	var ou := bouton.get_global_rect().get_center()
+	var arrive := InputEventMouseMotion.new()  # un bouton n'écoute que la souris qui le survole
+	arrive.position = ou
+	arrive.global_position = ou
+	root.push_input(arrive, true)
 	for enfonce: bool in [true, false]:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = MOUSE_BUTTON_LEFT
@@ -340,7 +347,7 @@ func _cliquer(bouton: Button, glisse := Vector2.ZERO) -> void:
 			pas.relative = glisse
 			pas.button_mask = MOUSE_BUTTON_MASK_LEFT
 			root.push_input(pas, true)
-	await process_frame
+	await _attendre(0.1)
 
 
 # Un cadre et deux battants, comme les portes de la galerie.
