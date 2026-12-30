@@ -11,6 +11,7 @@ extends Node
 ## Mode d'emploi de l'histoire : scripts/bdd/data/essai/histoire/LISEZMOI.md.
 
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const CARTE := "essai"  # la carte de l'histoire
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const HAUT := 60.0  # m : plus haut que tout relief, pour chercher le sol
@@ -159,7 +160,7 @@ func heros() -> Node3D:
 ## Sur la carte d'essai même, pas dans un autre monde ni au grand siège.
 func sur_la_carte() -> bool:
 	var h := heros()
-	if h == null or str(get_node("/root/Sauvegarde").carte) != "essai":
+	if h == null or str(get_node("/root/Sauvegarde").carte) != CARTE:
 		return false
 	return not PassageMonde.de(h).ailleurs()
 

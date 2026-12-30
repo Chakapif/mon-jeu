@@ -114,6 +114,7 @@ func _a_dit(debut: String) -> bool:
 
 
 func _commencer(numero: int) -> void:
+	_histoire.deroulement.tout_jouer = true  # la 6 est « à venir » tant que l'église manque : on la joue quand même
 	_histoire._commande({"numero": numero})
 	await _images(10)
 	_verifier(_a_dit("[histoire] quête %d commencée" % numero), "quête %d : commencée, au journal" % numero)
