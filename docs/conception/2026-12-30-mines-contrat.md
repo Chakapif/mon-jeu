@@ -72,7 +72,7 @@ Le jeu lit d'abord le fichier commun, puis celui des mines. **Une clé écrite d
 |---|---|---|
 | `assauts_lieu.json` | lieu | `chateau`, `luthien`, `porte`, `routes`, `groupes`, `depart_m`, `marche` |
 | `assauts_ennemis.json` | ennemis | `speciaux`, `sortes`, `tetus`, `chasseurs`, `os_ensorceles`, `habits`, `tirs`, `maximum_vivants` |
-| `assauts_manches.json` | nain et manches | `mots`, `sons`, `boss`, `vagues`, `sans_fin`, `entassement`, `tambours`, `renfort`, `danger`, `butin`, `plaisirs`, `fin` |
+| `assauts_manches.json` | nain et manches | `mots`, `sons`, `boss`, `vagues`, `sans_fin`, `entassement`, `tambours`, `renfort`, `recompense_x`, `danger`, `butin`, `plaisirs`, `fin` |
 | `assauts_demon.json` | démon | `demon` |
 
 Lecture dans un script : `Assaut.reglages()["demon"]`, `Assaut.mot("titre")`, `Assaut.phrase("pendant")`.
