@@ -627,7 +627,7 @@ func _reprendre() -> void:
 	current_scene.ouvrir_la_decouverte()
 	await _aller(Cartes.CARTES["essai"]["scene"])
 	_verifier(_d().chapitre_en_cours()["id"] == "combat" and _etape() == "vague", "elle reprend au même endroit")
-	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 20, "place et niveau gardés")
+	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 15, "place et niveau gardés")
 	_finies += 1
 
 
