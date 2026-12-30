@@ -44,9 +44,11 @@ func arreter() -> void:
 
 
 ## Les 3 minutes sont passées : l'esprit du lieu renvoie les joueurs dans le
-## Néant. Le combat les déplace lui-même juste après.
-func renvoyer() -> void:
+## Néant. Le combat les déplace lui-même, tant de secondes plus tard : le temps, pour un
+## module, de le montrer (il appelle alors super() lui-même, ou laisse le combat arrêter tout).
+func renvoyer() -> float:
 	arreter()
+	return 0.0
 
 
 ## Où les joueurs arrivent, dans le monde.
