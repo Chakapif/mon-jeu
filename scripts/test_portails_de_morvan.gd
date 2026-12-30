@@ -52,7 +52,7 @@ func _lancer() -> void:
 		_finir()
 		return
 	var chemins: Node = Navigation.pour(heros)
-	var limite := Time.get_ticks_msec() + 240000
+	var limite := Time.get_ticks_msec() + 150000
 	while not chemins.est_prete() and Time.get_ticks_msec() < limite:
 		await physics_frame
 	_verifier(chemins.est_prete(), "carte des chemins prête")
@@ -77,7 +77,7 @@ func _lancer() -> void:
 		var regard := Vector3.FORWARD.rotated(Vector3.UP, -deg_to_rad(float(endroit[2])))
 		print("\n-- %s : héros en %s --" % [endroit[3], ici.snappedf(0.1)])
 		# Morvan, comme visiteur.gd : devant le héros, sur un sol où l'on va à pied.
-		var voulu := outil.au_sol(ici + regard * float(reglages.get("devant_m", 9.0)))
+		var voulu: Vector3 = outil.au_sol(ici + regard * float(reglages.get("devant_m", 9.0)))
 		var trouve: Variant = outil.place_a_pied(voulu, ici, 1.2, 2.5)
 		var morvan: Vector3 = trouve if trouve != null else voulu
 		_verifier(absf(morvan.y - ici.y) <= SceneActe3.MONTEE_M and chemins.mene_a(ici, morvan),

@@ -155,7 +155,7 @@ func _tester_les_fiches() -> void:
 		textes.append(str(fiche["passe"]))
 		for e: Dictionary in fiche["etapes"]:
 			textes.append(str(e["journal"]))
-			_verifier(e["type"] != "script" or e.has("trace") or Deroulement.get_script_method_list().any(func(m: Dictionary) -> bool: return m["name"] == "relancer"),
+			_verifier(e["type"] != "script" or e.has("trace") or (load("res://scripts/histoire/deroulement.gd") as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m["name"] == "relancer"),
 				"quête %d / %s : une scène interrompue par une carte rouverte est relancée ou sautée" % [n, e["id"]])
 	var scenes := FileAccess.get_file_as_string(SceneActe3.SCENES)
 	textes.append(scenes)
