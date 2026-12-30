@@ -23,8 +23,8 @@
 	"chapitres": [
 		{
 			"id": "change", "nom": "Ce qui change", "court": "Ce qui change", "minutes": 4, "pret": true,
-			"differe": "Tu connais Jeanzantest : voici ce qui change. Ici, c'est toi qui lances chaque chapitre ; dans le vrai jeu, seuls des signes préviennent.",
-			"debut": "/lieu mannequins", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
+			"differe": "Tu connais Jeanzantest : voici ce qui change. Ici, c'est toi qui lances chaque chapitre ; en vrai, les vagues arrivent seules, avancent sans toi, et tout se paye.",
+			"debut": "/teleporter x=-44 z=102", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
 			"etapes": [
 				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble. Tes points sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
@@ -45,11 +45,11 @@
 			"debut": "/teleporter x=-44 z=102", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}],
 			"etapes": [
-				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Il lève sa hache, la terre se fend : dash au tout dernier moment. Ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 1", "bouton": "Je suis prêt", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
+				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Laisse-les frapper. Quand l'un lève sa hache, la terre se fend : dash au tout dernier moment, et ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 3", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
 					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "boule_de_feu", "sert": "sort immédiat ensuite"}]},
-				{"id": "mise_a_mort", "texte": "Achève un ennemi.", "aide": "Quand il n'a presque plus de vie, colle-toi à lui : la première case se cerne d'acier.", "commande": "/ennemis_appeler squelette_guerrier 2", "bouton": "Je suis prêt", "fait": {"trace": "\\[combat\\] mise à mort :"}, "arreter": true,
+				{"id": "mise_a_mort", "texte": "Achève un ennemi.", "aide": "Quand il n'a presque plus de vie, colle-toi à lui : la première case se cerne d'acier.", "commande": "/ennemis_appeler squelette_guerrier 2", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] mise à mort :"}, "arreter": true,
 					"touches": [{"nom": "1", "sert": "achever, au contact"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]},
-				{"id": "vague", "texte": "Repousse la vague 5.", "aide": "Le chevalier mort est le plus dur : esquive ses gros coups, il reste ouvert juste après.", "commande": "/vague 5", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 5 finie"}, "arreter": true,
+				{"id": "vague", "texte": "Repousse la vague 9.", "aide": "Un golem d'os vient avec eux. Esquive ses gros coups : il reste ouvert juste après.", "commande": "/vague 9", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 9 finie"}, "arreter": true,
 					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}, {"actions": ["objet_1"], "sert": "premier objet de la barre"}]}
 			]
 		},
@@ -83,7 +83,7 @@
 			"debut": "/lieu lac", "niveau": 60, "rarete": "legendaire", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 10}, "sorts": true,
 			"choix": [{"issue": 131, "quoi": "Ce que deviennent les deux dragons"}, {"issue": 126, "quoi": "À quoi servent les îles"}],
 			"etapes": [
-				{"id": "lac", "texte": "Bats Cethiel, avec Vorndrak au-dessus de toi.", "aide": "Sa roche arrête tes coups. Pour l'ouvrir, attire sa charge dans un rocher ou dans le feu. Vorndrak, lui, ne se blesse pas au sol.", "commande": "/dragons 1", "bouton": "Lancer le combat", "fait": {"trace": "\\[duel\\] fin du combat à deux"}, "arreter": true,
+				{"id": "lac", "texte": "Bats Cethiel, avec Vorndrak au-dessus de toi.", "aide": "Sa roche arrête tes coups. Pour l'ouvrir, attire sa charge dans un rocher ou dans le feu. Vorndrak, lui, ne se blesse pas au sol.", "commande": "/dragons 1", "bouton": "Lancer le combat", "fait": {"tues": 1, "sorte": "dragon_boss"}, "arreter": true,
 					"touches": [{"sort": "dash", "sert": "esquiver la braise"}, {"sort": "blocage", "sert": "bouclier"}]}
 			]
 		},

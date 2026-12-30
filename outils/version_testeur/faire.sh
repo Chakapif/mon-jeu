@@ -4,12 +4,14 @@
 # À lancer sur une COPIE du projet, déjà importée (serveur) : project.godot y est changé.
 # Rien n'est envoyé nulle part. Voir LISEZMOI.md.
 set -euo pipefail
-modeles="${1:?modèles d'export de Godot (.tpz)}"; sortie="${2:?fichier .zip à écrire}"
+modeles="${1:?il manque les modèles de Godot, .tpz}"; sortie="${2:?fichier .zip à écrire}"
 SHA512=1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
 ici="$(cd "$(dirname "$0")" && pwd)"; projet="$(cd "$ici/../.." && pwd)"; cd "$projet"
 godot="${GODOT_BIN:-godot}"
 NOM="Mon Jeu 3D - testeur"
-travail="$projet/build/testeur"; rm -rf "$travail"; mkdir -p "$travail/jeu/Credits" "$travail/linux" "$travail/donnees/godot/export_templates"
+travail="$projet/build/testeur"
+[ ! -e "$travail" ] || { echo "ARRÊT : $travail existe déjà ; ce script n'efface rien"; exit 5; }
+mkdir -p "$travail/MonJeu/Credits" "$travail/linux" "$travail/donnees/godot/export_templates"
 
 echo "$SHA512  $modeles" | sha512sum -c - || { echo "ARRÊT : ces modèles ne sont pas ceux de Godot"; exit 3; }
 version="$(unzip -p "$modeles" templates/version.txt | tr -d '\r\n')"
@@ -28,20 +30,20 @@ open("project.godot", "w", encoding="utf-8").write(t)
 P
 cp "$ici/export_presets.cfg" export_presets.cfg
 
-echo "== export Windows"; "$godot" --headless --path . --export-release "Testeur Windows" "$travail/jeu/MonJeu.exe" 2>&1 | tee "$travail/export.log" | grep -vE '^(\[ *[0-9]+%|reimport|savepack)' | tail -40
+echo "== export Windows"; "$godot" --headless --path . --export-release "Testeur Windows" "$travail/MonJeu/MonJeu.exe" 2>&1 | tee "$travail/export.log" | grep -vE '^(\[ *[0-9]+%|reimport|savepack)' | tail -40
 echo "== export Linux, pour l'essai sur le serveur"; "$godot" --headless --path . --export-release "Testeur Linux" "$travail/linux/MonJeu.x86_64" > "$travail/export-linux.log" 2>&1 || true
-test -s "$travail/jeu/MonJeu.exe"; test -s "$travail/jeu/MonJeu.pck"
+test -s "$travail/MonJeu/MonJeu.exe"; test -s "$travail/MonJeu/MonJeu.pck"
 
 # Les auteurs : chaque licence, à sa place, et les crédits.
-cp LICENSE "$travail/jeu/Credits/LICENCE-DU-JEU.txt"
-cp "$ici/GODOT.txt" "$travail/jeu/Credits/GODOT.txt"
+cp LICENSE "$travail/MonJeu/Credits/LICENCE-DU-JEU.txt"
+cp "$ici/GODOT.txt" "$travail/MonJeu/Credits/GODOT.txt"
 git ls-files assets 2>/dev/null | grep -iE '(licen[cs]e|credits)[^/]*$' > "$travail/licences.txt" || find assets -type f | grep -iE '(licen[cs]e|credits)[^/]*$' > "$travail/licences.txt"
-while read -r f; do mkdir -p "$travail/jeu/Credits/$(dirname "$f")"; cp "$f" "$travail/jeu/Credits/$f"; done < "$travail/licences.txt"
-cp "$ici/A-LIRE.txt" "$travail/jeu/A-LIRE.txt"
+while read -r f; do mkdir -p "$travail/MonJeu/Credits/$(dirname "$f")"; cp "$f" "$travail/MonJeu/Credits/$f"; done < "$travail/licences.txt"
+cp "$ici/A-LIRE.txt" "$travail/MonJeu/A-LIRE.txt"
 
 # Rien de personnel dans ce qui part.
-if find "$travail/jeu" -type f | grep -iE 'sauvegarde|journal|partie_|\.log$|\.jsonl$|messages/'; then echo "ARRÊT : fichier personnel"; exit 4; fi
-( cd "$travail" && rm -rf MonJeu && mv jeu MonJeu && python3 - "$sortie" <<'P'
+if find "$travail/MonJeu" -type f | grep -iE 'sauvegarde|journal|partie_|\.log$|\.jsonl$|messages/'; then echo "ARRÊT : fichier personnel"; exit 4; fi
+( cd "$travail" && python3 - "$sortie" <<'P'
 import os, sys, zipfile
 z = zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED, compresslevel=6)
 for d, _, fs in os.walk("MonJeu"):

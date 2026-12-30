@@ -143,8 +143,10 @@ func _remplir_les_touches() -> void:
 	for fiche: Dictionary in (_d.reglages["toutes_les_touches"] if _toutes else fiches):
 		var touche := _texte(nom_de_touche(fiche), TAILLE_TEXTE + 1, COULEUR_TOUCHE)
 		touche.autowrap_mode = TextServer.AUTOWRAP_OFF
+		touche.custom_minimum_size.x = 0.0
 		grille.add_child(touche)
 		var sert := _texte(fiche["sert"], TAILLE_TEXTE, Color.WHITE)
+		sert.custom_minimum_size.x = LARGEUR / 2.0
 		sert.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grille.add_child(sert)
 	if fiches.is_empty() and not _toutes:
@@ -167,14 +169,15 @@ func nom_de_touche(fiche: Dictionary) -> String:
 	for action: String in fiche.get("actions", []):
 		for evenement in InputMap.action_get_events(action):
 			if evenement is InputEventKey:
-				noms.append(_lettre(evenement.physical_keycode if evenement.physical_keycode != KEY_NONE else evenement.keycode))
+				noms.append(("Alt " if evenement.alt_pressed else "")
+					+ _lettre(evenement.physical_keycode if evenement.physical_keycode != KEY_NONE else evenement.keycode))
 				break
 	return " ".join(noms) if not noms.is_empty() else str(fiche.get("nom", "?"))
 
 
 static func _lettre(physique: Key) -> String:
-	if physique == KEY_SPACE:
-		return "Espace"
+	if physique in [KEY_SPACE, KEY_ESCAPE]:
+		return "Espace" if physique == KEY_SPACE else "Échap"
 	var code := physique if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_keycode_from_physical(physique)
 	return OS.get_keycode_string(code)
 
@@ -226,7 +229,7 @@ func _exit_tree() -> void:
 
 ## « À tester » : un onglet par chapitre, une ligne par étape.
 func ouvrir_la_liste() -> void:
-	var colonne := _ouvrir("ATester", 640.0)
+	var colonne := _ouvrir("ATester", 860.0)
 	_titre(colonne, "À tester")
 	var onglets := TabContainer.new()
 	onglets.name = "Onglets"
@@ -240,9 +243,11 @@ func ouvrir_la_liste() -> void:
 			page.add_theme_constant_override("margin_" + cote, 10)
 		onglets.add_child(page)
 		var faites: int = c["etapes"].filter(func(e: Dictionary) -> bool: return _d.etat_de(c["id"], e["id"]) == "fait").size()
-		onglets.set_tab_title(i, "%d. %s  %d/%d" % [i + 1, c["court"], faites, c["etapes"].size()])
+		onglets.set_tab_title(i, c["court"])
+		if faites == c["etapes"].size():
+			onglets.set_tab_icon(i, PanneauEssais.Case._faite)
 		var lignes := _colonne(page, 5)
-		lignes.add_child(_texte("%s, environ %d minutes" % [c["nom"], int(c["minutes"])], TAILLE_OBJECTIF, Suivi.COULEUR_TITRE))
+		lignes.add_child(_texte("%d. %s, environ %d minutes : %d sur %d" % [i + 1, c["nom"], int(c["minutes"]), faites, c["etapes"].size()], TAILLE_OBJECTIF, Suivi.COULEUR_TITRE))
 		lignes.add_child(_texte(c["differe"], TAILLE_TEXTE, GRIS))
 		for rang: int in c["etapes"].size():
 			lignes.add_child(_ligne_d_etape(i, rang))
@@ -304,7 +309,7 @@ func _montrer_le_bilan(id: String) -> void:
 	ligne.text = donne["texte"]
 	ligne.text_changed.connect(func(texte: String) -> void: donne["texte"] = texte)
 	colonne.add_child(ligne)
-	var bug := CheckBox.new()
+	var bug := PanneauEssais.Case.new()
 	bug.name = "Bug"
 	bug.text = "J'ai rencontré un bug"
 	bug.button_pressed = donne["bug"]
@@ -400,7 +405,7 @@ func _titre(parent: Control, texte: String) -> void:
 # Avec son contour, il se lit sur le décor comme sur le papier des quatre styles.
 func _texte(texte: String, taille: int, couleur: Color) -> Label:
 	var ligne := Suivi.etiquette(texte, taille, couleur)
-	ligne.custom_minimum_size.x = 60.0
+	ligne.custom_minimum_size.x = LARGEUR - 24.0 if _cadre == null else 60.0  # sans largeur, une lettre par ligne
 	return ligne
 
 

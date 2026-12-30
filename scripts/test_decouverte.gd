@@ -15,6 +15,7 @@ const Petites := preload("res://scripts/petites_fenetres.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
+const CoffrePersonnel := preload("res://scripts/coffre_personnel.gd")
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
@@ -242,6 +243,8 @@ func _debut(id: String) -> void:
 
 func _bilan(id: String, note: String) -> void:
 	_durees[id] = roundi((_durees[id] + Engine.get_physics_frames()) / 60.0)
+	print("        mémoire à la fin de « %s » : %d Mo, %d nœuds, %d objets" % [id, OS.get_static_memory_usage() >> 20,
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT)])
 	await _images(3)
 	var bilan: Node = _d().fenetres.find_child("Bilan", true, false)
 	_verifier(bilan != null and paused, "le bilan de « %s » s'ouvre, jeu en pause" % id)
@@ -264,6 +267,10 @@ func _bilan(id: String, note: String) -> void:
 func _change() -> void:
 	print("\n-- Chapitre « change » --")
 	_debut("change")
+	await _images(5)
+	for fenetre: Control in [_d().fenetres._objectif, _d().fenetres._touches]:
+		_verifier(fenetre.is_visible_in_tree() and fenetre.size.y < 420.0 and root.get_visible_rect().encloses(fenetre.get_global_rect()),
+			"« %s » est à l'écran, sans avoir touché à F1 : %s" % [fenetre.name, fenetre.get_global_rect()])
 	_verifier(await _attendre_la_fin("talents", 5.0, func() -> void:
 		await _touche(KEY_N)
 		await create_timer(0.5).timeout), "ouvrir les talents")
@@ -287,7 +294,7 @@ func _change() -> void:
 
 # Ce que ferait un joueur moyen : l'ennemi le plus proche, un dash au dernier moment ou le
 # bouclier contre un gros coup, sinon le premier sort prêt. À appeler à chaque image.
-func _se_battre() -> void:
+func _se_battre(frapper := true) -> void:
 	var joueur := root.get_node("Joueur")
 	var combat := _heros().get_node("CombatJoueur")
 	var ciblage := _heros().get_node("Ciblage")
@@ -307,7 +314,7 @@ func _se_battre() -> void:
 		ciblage.choisir(cible)
 	var auto := combat.get_node_or_null("CoupAutomatique")
 	if auto != null:
-		auto.engagee = true
+		auto.engagee = frapper
 	for ennemi: Node3D in proches:
 		var gestes: Array = ennemi.gestes if "gestes" in ennemi else []
 		for geste: Node in gestes:
@@ -318,7 +325,8 @@ func _se_battre() -> void:
 				return
 	var vers: Vector3 = (cible.global_position - ici) * Vector3(1, 0, 1)
 	_heros().cap = atan2(vers.x, vers.z)
-	if vers.length() > 1.8:
+	var loin := vers.length() - combat._epaisseur(cible)  # un gros corps se touche depuis son bord
+	if loin > 1.8:
 		Input.action_press("avancer")
 	else:
 		Input.action_release("avancer")
@@ -327,7 +335,7 @@ func _se_battre() -> void:
 			if joueur.inventaire.compter(potion) > 0 and joueur.attente_de(Catalogue.obtenir_objet(potion)).x <= 0.0:
 				current_scene.get_node("Hud").objet_utilise.emit(potion)
 				break
-	if vers.length() > 3.0:
+	if loin > 3.0 or not frapper:
 		return
 	var barre: Array = joueur.personnage.sorts.obtenir_barre()
 	for case in barre.size():
@@ -347,7 +355,7 @@ func _combat() -> void:
 		var depart := Engine.get_physics_frames()
 		_verifier(await _cliquer(root, "Aller"), "« %s » : %s" % [etape["bouton"], etape["id"]])
 		await _images(10)
-		var reussie: bool = await _attendre_la_fin(etape["id"], 150.0, _se_battre)
+		var reussie: bool = await _attendre_la_fin(etape["id"], 150.0, _se_battre.bind(etape["id"] != "esquive"))
 		Input.action_release("avancer")
 		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get("combat", 0)) - morts])
 		if not reussie:
@@ -495,6 +503,46 @@ func _ailleurs() -> void:
 	_finies += 1
 
 
+# Ce qu'il faut faire à une étape ; se battre si elle ne dit rien d'autre.
+func _faire(id: String) -> void:
+	match id:
+		"visite":
+			await _cliquer(root, "Fait")
+		"porte":
+			await _aupres(root.find_children("*", "StaticBody3D", true, false).filter(func(n: Node) -> bool:
+				return n.has_method("basculer") and n.has_method("forcer")), 1.5)
+		"lit":
+			await _aupres(get_nodes_in_group("lit_de_maison"), 0.0)
+		"coffre":
+			await _aupres(root.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+				return n.get_script() == CoffrePersonnel), 1.2)
+		_:
+			_se_battre()
+
+
+# Marche vers la chose la plus proche, puis appuie sur F. Dit s'il n'arrive pas jusqu'à elle.
+func _aupres(choses: Array, a: float) -> void:
+	if choses.is_empty():
+		return
+	var ici := _heros().global_position
+	choses.sort_custom(func(x: Node3D, y: Node3D) -> bool:
+		return x.global_position.distance_squared_to(ici) < y.global_position.distance_squared_to(ici))
+	var chose: Node3D = choses[0]
+	for essai in 120:
+		var vers: Vector3 = (chose.global_position - _heros().global_position) * Vector3(1, 0, 1)
+		if vers.length() < maxf(a, 1.2):
+			break
+		_heros().cap = atan2(vers.x, vers.z)
+		Input.action_press("avancer")
+		await physics_frame
+	Input.action_release("avancer")
+	var reste: float = _heros().global_position.distance_to(chose.global_position)
+	if reste > 2.5:
+		print("        pas atteint à pied, à %.1f m : %s, héros en %s" % [reste, chose.name, _heros().global_position.snappedf(0.1)])
+	await _touche(KEY_F)
+	await create_timer(2.0).timeout
+
+
 # Pour essayer un chapitre avant de le mettre à « pret » : chaque étape, son bouton, et le temps.
 func _un_chapitre(id: String) -> void:
 	print("\n-- Chapitre « %s », seul --" % id)
@@ -507,7 +555,7 @@ func _un_chapitre(id: String) -> void:
 		var depart := Engine.get_physics_frames()
 		if etape.has("commande") or etape.has("lieu"):
 			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
-		var reussie: bool = await _attendre_la_fin(etape["id"], 600.0, _se_battre)
+		var reussie: bool = await _attendre_la_fin(etape["id"], 400.0, _faire.bind(etape["id"]))
 		Input.action_release("avancer")
 		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get(id, 0))])
 	await _bilan(id, "super")

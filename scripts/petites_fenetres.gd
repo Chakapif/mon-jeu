@@ -525,7 +525,10 @@ func _placer() -> Dictionary:
 		if panneau == null or _tiree == fenetre["id"] or fenetre.get("cachee", false):
 			continue
 		var taille := panneau.get_combined_minimum_size()
-		var point: Variant = _au_plus_pres(_voulu(fenetre, taille, ecran, occupes), taille, ecran, pris)
+		var voulu := _voulu(fenetre, taille, ecran, occupes)
+		var point: Variant = _au_plus_pres(voulu, taille, ecran, pris)
+		if point == null and fenetre["id"] < 0:  # elle dit quoi faire : elle reste, quitte à couvrir
+			point = voulu.clamp(Vector2.ZERO, (ecran - taille).max(Vector2.ZERO))
 		if (point != null) != panneau.visible:
 			panneau.visible = point != null
 			_noter("n° %d, %s : %s" % [fenetre["id"], fenetre["contenu"], "de retour" if point != null else "cachée, plus de place à l'écran"])
