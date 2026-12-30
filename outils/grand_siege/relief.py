@@ -17,6 +17,11 @@ SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/
 COTE, PAS = 320, 1.0
 N = int(COTE / PAS) + 1
 FALAISE = 44.0
+# La pente des cavaliers : elle descend de la crête, à l'est, jusqu'à la cour basse. Les mêmes nombres
+# que « charge.pente » dans nuit.json. Le dernier pas est un ressaut : on le saute à cheval, on ne le
+# remonte pas à pied.
+PIED, SENS = (42.0, 17.0), (0.900, -0.436)
+LONGUE, CRETE, RESSAUT = 54.0, 30.0, 3.4
 
 
 def doux(a, b, x):
@@ -80,7 +85,16 @@ def hauteurs():
 	gradin = 6.5
 	marche = np.floor(paroi / gradin) * gradin + gradin * doux(0.25, 1.0, (paroi / gradin) % 1.0)
 	y = y + 0.45 * paroi + 0.55 * marche + np.minimum(d, 6) * 0.35 * fractal(x, z, 5, 41)
-	return x, z, y.astype(np.float32), ecart
+	# La pente des cavaliers, taillée dans les falaises : plus basse qu'elles, le soleil s'y lève.
+	le_long = (x - PIED[0]) * SENS[0] + (z - PIED[1]) * SENS[1]
+	travers = -(x - PIED[0]) * SENS[1] + (z - PIED[1]) * SENS[0]
+	ouvre = np.clip(le_long / LONGUE, 0, 1)  # elle s'élargit en montant
+	taille = np.minimum(doux(-16.0, -11.0, travers + 20 * ouvre), 1 - doux(23.0, 30.0, travers - 10 * ouvre)) * doux(-1.0, 0.0, le_long)
+	montee = RESSAUT * doux(-0.6, 0.9, le_long) + (CRETE - RESSAUT) * np.clip(le_long / LONGUE, 0, 1) ** 1.12
+	montee = np.where(le_long > LONGUE, CRETE - 0.02 * (le_long - LONGUE) ** 2, montee)
+	montee = np.where(le_long > LONGUE, np.maximum(montee, 6.0), montee) + 0.55 * fractal(x, z, 9, 71) * doux(1.0, 8.0, le_long)
+	y = y * (1 - taille) + montee * taille
+	return x, z, y.astype(np.float32), ecart * (1 - taille) - 3.0 * taille, taille
 
 
 def ecrire_exr(chemin, y):
@@ -102,13 +116,14 @@ def ecrire_exr(chemin, y):
 
 def main():
 	os.makedirs(SORTIE, exist_ok=True)
-	x, z, y, ecart = hauteurs()
+	x, z, y, ecart, pente_taillee = hauteurs()
 	ecrire_exr(os.path.join(SORTIE, "relief.exr"), y)
 	gz, gx = np.gradient(y, PAS)
 	pente = np.hypot(gx, gz)
 	roche = np.maximum(doux(0.75, 1.3, pente), doux(0.5, 2.5, ecart))
 	chemin = np.where(z > -1.5, 1.0, (1 - doux(2.8, 5.5, np.abs(x - 12.0))) * doux(-52, -44, z))
-	boue = np.where(z < -1.5, 1.0, 0.0) * (0.55 + 0.45 * fractal(x, z, 11, 61))
+	chemin = chemin * (1 - pente_taillee)
+	boue = np.where(z < -1.5, 1.0, pente_taillee) * (0.55 + 0.45 * fractal(x, z, 11, 61))
 	image = np.stack([chemin * (1 - roche), roche, np.zeros_like(roche), np.clip(boue * (1 - roche), 0, 1)], -1)
 	Image.fromarray((np.clip(image, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(os.path.join(SORTIE, "matieres.png"))
 	print("hauteurs de", y.min(), "à", y.max())

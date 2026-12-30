@@ -99,11 +99,10 @@
 	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche.",
 	"suite": {
 		"aube_s": 720,
-		"secours_avant_s": 24,
 		"palit_avant_s": 180,
 		"entrent_s": 6.5,
 		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "annonce_s": 5, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
-		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "mort_du_heros_part": 0.25, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
+		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "mort_du_heros_part": 0.28, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
 		"seigneur": {
 			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
 			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7}
@@ -115,17 +114,29 @@
 		"echelles": {"acte": 0, "heure": 84, "ou": [2.0, 9.1, 0.6]},
 		"belier": {"acte": 1, "heure": 236, "ou": [12.0, 9.1, 0.2]},
 		"breche": {"acte": 3, "heure": 392, "ou": [4.0, 0.2, 26]},
-		"porte": {"acte": 3, "heure": 605, "ou": [0, 7.1, 66]}
+		"porte": {"acte": 3, "heure": 605, "ou": [0, 7.1, 66]},
+		"charge": {"acte": 3, "heure": 640, "ou": [7.0, 7.1, 50.5], "feux": 7},
+		"petite_charge": {"acte": 3, "heure": 650, "ou": [7.0, 7.1, 50.5], "feux": 3},
+		"crete_vide": {"acte": 3, "heure": 690, "ou": [7.0, 7.1, 50.5], "feux": 0}
 	},
-	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. acte : 0 attente, 1 échelles, 2 bélier, 3 mine.",
+	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine.",
+	"charge": {
+		"feux_en_tout": 7, "feux_au_moins": 1,
+		"complete": {"cavaliers": 48, "avant_l_aube_s": 23, "finit": true},
+		"partielle": {"cavaliers": 20, "avant_l_aube_s": 6, "finit": false},
+		"de_pres": 10, "vitesse_m_s": 14.0, "deroute_s": 9.0,
+		"cour_envahie_avant_s": 52, "cour_envahie_m": 38, "envahir_en_s": 45,
+		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-14.0, 4.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
+	},
+	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
 	"la_mort": {
 		"si_la_porte_cede": false,
-		"phrase": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un quart.\nSi elle cède, tu meurs pour de bon et ta partie est perdue.",
-		"phrase_sans_perte": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un quart.\nSi elle cède, la nuit recommence. Essai : ta partie ne risque rien."
+		"phrase": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd plus du quart.\nSi elle cède, tu meurs pour de bon et ta partie est perdue.",
+		"phrase_sans_perte": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd plus du quart.\nSi elle cède, la nuit recommence. Essai : ta partie ne risque rien."
 	},
 	"_la_mort": "Tomber retire suite.salle.mort_du_heros_part à la porte, et la nuit continue. si_la_porte_cede : sa perte est une vraie mort, avec ce qu'elle coûte ailleurs ; false : la nuit recommence. Règle stricte, la première mort arrête tout : « tout_perdu_a_la_mort » à true dans systemes.json, à côté.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
-	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "defenseur_tombe": ""},
+	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": ""},
 	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
 }

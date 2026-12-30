@@ -27,7 +27,7 @@ void vertex() {
 	// Ils marchent, ou lèvent leurs armes : de si loin, leur tas monte et descend.
 	p.y += abs(sin(pas)) * 0.07 * marche + coup * (0.75 + 0.25 * fract(hasard * 17.0)) * 0.22 * smoothstep(0.9, 1.5, p.y);
 	p *= taille;
-	VERTEX = sol + vec3(large.x * p.x, p.y, large.y * p.x);
+	VERTEX = sol + renverse(vec3(large.x * p.x, p.y, large.y * p.x), a_terre(sol.xz, hasard), sol.xz, hasard);
 	UV.x = (UV.x + floor(fract(hasard * 211.0) * 3.0)) / 3.0;
 	dos = hasard;
 }

@@ -14,6 +14,7 @@ extends SceneTree
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
+const Charge := preload("res://scripts/grand_siege/charge.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -48,6 +49,8 @@ func _tout() -> void:
 		await _tester_une_echelle()
 		await _tester_les_defenseurs()
 		await _tester_la_chute_du_heros()
+	if seul.is_empty() or "charge" in seul:
+		await _tester_la_charge()
 	if seul.is_empty():
 		await _tester_le_belier()
 		await _tester_le_repli()
@@ -76,7 +79,9 @@ func _ouvrir(graine: int) -> void:
 		await process_frame
 	_banc = Banc.new()
 	_banc.avec_image = false
-	_banc.nuit_prete.connect(func(nuit: Node3D) -> void: nuit.reglages["graine"] = graine)
+	_banc.nuit_prete.connect(func(nuit: Node3D) -> void:
+		nuit.reglages["graine"] = graine
+		nuit.feux_pour_essayer = {"feux": 7})  # tous les feux d'alarme : la nuit finit par la charge
 	root.add_child(_banc)
 	_nuit = _banc.nuit
 	_heros = _banc.heros
@@ -236,6 +241,77 @@ func _tester_les_defenseurs() -> void:
 	_nuit.recommencer()
 
 
+# Les feux d'alarme décident qui vient, et si la bataille finit avec eux.
+func _tester_la_charge() -> void:
+	print("-- La charge --")
+	var regles: Dictionary = _nuit.reglages["charge"]
+	_verifier(Charge.quelle_charge(7, regles) == "complete" and Charge.quelle_charge(6, regles) == "partielle"
+		and Charge.quelle_charge(1, regles) == "partielle" and Charge.quelle_charge(0, regles) == "aucune", "sept feux, de un à six, ou aucun : trois charges")
+	_lire_les_feux()
+	var lui: Personnage = root.get_node("Joueur").personnage
+	lui.immortel = true  # il ne se bat pas : sa mort finirait la nuit avant l'aube
+	for feux: int in [7, 4, 0]:
+		_nuit.feux_pour_essayer = {"feux": feux}
+		_nuit.recommencer()
+		_fin.clear()
+		_poser(Vector3(-20, 7.05, 60))
+		_nuit.heure = 402.5
+		_nuit._passer(_nuit.Acte.MINE)
+		_nuit.suite._entree_dans = 100000.0
+		await _images(60 * 3)
+		_nuit.heure = _nuit.suite.aube_s() - 60.0
+		await _images(60 * 20)
+		if feux > 0:
+			_verifier(_plus_dure_montee() < 1.5, "une fois la crête passée, aucun cheval ne grimpe aux falaises (%.1f m au pire, d'un mètre à l'autre)" % _plus_dure_montee())
+		_verifier(_nuit.suite.seigneur != null, "le chef est entré")
+		_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
+		_nuit.suite.seigneur.distance_detection = 0.0
+		_nuit.heure = _nuit.suite.aube_s() - 23.5
+		await _images(60 * (48 if feux == 4 else 32))  # la petite charge part dix-sept secondes plus tard
+		if feux == 0:
+			_verifier(_nuit.charge.get_child_count() == 0 and not _nuit.charge.commencee, "aucun feu : la crête reste vide")
+			continue
+		_verifier(_nuit.charge.a_choque, "%d cavaliers sont descendus" % _nuit.charge._nombre)
+		var chef: CharacterBody3D = _nuit.suite.seigneur
+		if feux == 7:
+			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
+		else:
+			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
+	lui.immortel = false
+	_nuit.feux_pour_essayer = {"feux": 7}  # la suite de la nuit se joue avec la grande charge
+	_nuit.recommencer()
+
+
+# De la crête à la cour, sur tous les chemins : la plus grande montée en un mètre.
+func _plus_dure_montee() -> float:
+	var pire := 0.0
+	for chemin: PackedVector3Array in _nuit.charge._chemins:
+		var haut := 0
+		for k in 34:  # la crête est là ; plus loin, un point plus haut serait une falaise
+			if chemin[k].y > chemin[haut].y:
+				haut = k
+		for k in range(haut + 1, chemin.size() - 1):
+			pire = maxf(pire, chemin[k + 1].y - chemin[k].y)
+	return pire
+
+
+# Une vraie partie de la carte d'essai, écrite pour l'essai : ses feux décident, rien n'y est changé.
+func _lire_les_feux() -> void:
+	if not ResourceLoader.exists(Charge.FEUX):
+		_verifier(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"])["feux"] == 7, "les feux d'alarme ne sont pas dans cette version : on les suppose allumés")
+		return
+	const FICHIER := "user://test_siege_feux.json"
+	for cas: Array in [[[510.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 7], [[0.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 6]]:
+		var fichier := FileAccess.open(FICHIER, FileAccess.WRITE)
+		fichier.store_string(JSON.stringify({"partie": {"lieux": {"feux": {"etape": "complete", "memoire": {"feux": cas[0], "duree_s": 96.3}}}}}))
+		fichier.close()
+		var empreinte := FileAccess.get_md5(FICHIER)
+		var lu := Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)
+		_verifier(int(lu["feux"]) == cas[1] and FileAccess.get_md5(FICHIER) == empreinte, "la partie de la carte d'essai dit %d feux, et reste intacte" % lu["feux"])
+	DirAccess.remove_absolute(FICHIER)
+	_verifier(int(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)["feux"]) == 0, "sans partie : aucun feu")
+
+
 func _au_dessus_du_sol(qui: Node3D) -> float:
 	var ici := qui.global_position
 	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 0.8, ici + Vector3.DOWN * 12.0, 1)
@@ -329,7 +405,7 @@ func _tester_le_pilote() -> void:
 	_verifier(au_bord >= 1, "à l'aube, %d des nôtres sont debout au bord du second mur" % au_bord)
 	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
-	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "des feux s'allument sur les crêtes", "l'aube"]:
+	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
 
 
