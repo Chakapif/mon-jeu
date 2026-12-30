@@ -1,6 +1,7 @@
 {
 	"id": "valeurs_en_direct",
 	"nom": "Changer un ennemi ou la lumière en jouant",
+	"f1": "ennemis/reactions",
 	"description": "/ennemi vie 2 double la vie de l'ennemi que tu as choisi ; /ennemi vitesse 0.5 squelettes ralentit tous les squelettes, et ceux qui viendront. On change la vie, la vitesse et les dégâts. /lumiere 0.5 assombrit la carte. Rien n'est gardé après la partie. L'assistant peut faire la même chose pendant que tu joues.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,

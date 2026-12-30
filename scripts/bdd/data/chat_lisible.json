@@ -153,6 +153,14 @@
 
 	"_boutons": "Les boutons de F1 > Lancer (onglet_lancer.gd). Sans entrée ici, une commande a déjà le sien : une valeur « parmi » qu'elle déclare, sinon son « exemple ». Une entrée : soit la liste des valeurs (« suite » : ce qu'on taperait après la commande ; « confirmer » : ce qu'on peut y perdre, un deuxième clic est demandé), soit {\"liste\"} que la carte connaît (lieux, mondes, ennemis, gestes, objets), soit une phrase : pourquoi elle n'a pas de bouton.",
 	"boutons": {
+		"poser": [{"suite": "maison", "nom": "Une maison"}, {"suite": "maison 16 11", "nom": "Une maison longue"}, {"suite": "maison max", "nom": "La plus grande maison"}, {"suite": "tour", "nom": "Tour de guet"}, {"suite": "puits", "nom": "Puits"}, {"suite": "forge", "nom": "Forge"}, {"suite": "charrette", "nom": "Charrette"}, {"suite": "etal", "nom": "Étal d'armes"}, {"suite": "etal_armures", "nom": "Étal d'armures"}, {"suite": "etal_potions", "nom": "Étal de potions"}, {"suite": "mannequin", "nom": "Mannequin"}, {"suite": "rocher", "nom": "Rocher"}, {"suite": "menhir", "nom": "Menhir"}, {"suite": "arbre", "nom": "Vieux pin"}, {"suite": "arbre_mort", "nom": "Arbre mort"}],
+		"souris": [{"suite": "", "nom": "Déplacer à la souris"}],
+		"deplacer": [{"suite": "", "nom": "Amener le dernier posé là où je regarde"}],
+		"tourner": [{"suite": "45", "nom": "Tourner de 45 degrés"}, {"suite": "90", "nom": "Tourner de 90 degrés"}],
+		"agrandir": [{"suite": "0.7", "nom": "Plus petit"}, {"suite": "1", "nom": "Sa vraie taille"}, {"suite": "1.5", "nom": "Plus grand"}],
+		"retirer": [{"suite": "", "nom": "Retirer celui que je regarde"}, {"suite": "tout", "nom": "Tout retirer", "confirmer": "Tout ce que tu as posé disparaît."}],
+		"ennemi": [{"suite": "vie 2 squelettes", "nom": "Squelettes : vie doublée"}, {"suite": "vitesse 0.5 squelettes", "nom": "Squelettes deux fois plus lents"}, {"suite": "vitesse 1.5 squelettes", "nom": "Squelettes plus rapides"}, {"suite": "degats 2 squelettes", "nom": "Squelettes : dégâts doublés"}, {"suite": "normal", "nom": "Tout comme avant"}],
+		"lumiere": [{"suite": "0.5", "nom": "Plus sombre"}, {"suite": "1.5", "nom": "Plus clair"}, {"suite": "1", "nom": "Comme avant"}],
 		"lieu": {"liste": "lieux"},
 		"monde": {"liste": "mondes"},
 		"plateforme": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
