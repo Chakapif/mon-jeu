@@ -315,18 +315,18 @@ func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
 	var pente := tan(deg_to_rad(30.0))
 	var haut := {}
 	var bas := {}
-	for bout in [-1, 1]:
-		for flanc in [-1, 1]:
-			var coin := dalle * Vector3(flanc * taille.x / 2.0, taille.y / 2.0, bout * taille.z / 2.0)
-			var dehors := dalle.basis.x.normalized() * flanc * (maxf(coin.y, 0.0) / pente + 0.05)
+	for bout: int in [-1, 1]:
+		for flanc: int in [-1, 1]:
+			var coin: Vector3 = dalle * Vector3(flanc * taille.x / 2.0, taille.y / 2.0, bout * taille.z / 2.0)
+			var dehors: Vector3 = dalle.basis.x.normalized() * flanc * (maxf(coin.y, 0.0) / pente + 0.05)
 			haut[Vector2i(bout, flanc)] = coin
 			bas[Vector2i(bout, flanc)] = Vector3(coin.x, -0.3, coin.z) + Vector3(dehors.x, 0.0, dehors.z)
 	var faces := [
 		[haut[Vector2i(-1, -1)], haut[Vector2i(-1, 1)], haut[Vector2i(1, 1)], haut[Vector2i(1, -1)]],
 		[bas[Vector2i(-1, -1)], bas[Vector2i(1, -1)], bas[Vector2i(1, 1)], bas[Vector2i(-1, 1)]]]
-	for flanc in [-1, 1]:
+	for flanc: int in [-1, 1]:
 		faces.append([haut[Vector2i(-1, flanc)], bas[Vector2i(-1, flanc)], bas[Vector2i(1, flanc)], haut[Vector2i(1, flanc)]])
-	for bout in [-1, 1]:
+	for bout: int in [-1, 1]:
 		faces.append([haut[Vector2i(bout, -1)], bas[Vector2i(bout, -1)], bas[Vector2i(bout, 1)], haut[Vector2i(bout, 1)]])
 	var trace := SurfaceTool.new()
 	trace.begin(Mesh.PRIMITIVE_TRIANGLES)
