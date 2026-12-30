@@ -135,7 +135,9 @@ func demandes(donnees: Dictionary) -> Array:
 func _a_ce_qu_il_demande(donnees: Dictionary, rangs: Dictionary) -> bool:
 	var voulus := demandes(donnees)
 	return voulus.is_empty() or voulus.any(func(voulu: String) -> bool:
-		return rangs.has(voulu) or rangs.keys().any(func(id: String) -> bool: return talent(id).get("choix", "") == voulu))
+		# Un talent d'abord : un groupe peut porter le nom du sort qu'il transforme.
+		return rangs.has(voulu) if not talent(voulu).is_empty() \
+			else rangs.keys().any(func(id: String) -> bool: return talent(id).get("choix", "") == voulu))
 
 
 # Le nom d'un talent ; d'un choix, le titre de talents.json.

@@ -152,6 +152,7 @@ func _tester_ce_qui_manque() -> void:
 func _tester_une_case() -> void:
 	print("-- Un sort, une case")
 	_un_heros("arc", ["fleche_explosive"])
+	_joueur.talents.mettre("boule_de_feu")  # rien n'est su sans l'arbre : un point pour elle
 	var avant := _barre()
 	var dit := Commandes.executer("/barre 6 boul de feu")
 	_verifier(_barre()[5] == "boule_de_feu", "« %s » %s" % [dit, _barre()])

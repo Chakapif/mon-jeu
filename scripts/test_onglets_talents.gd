@@ -148,6 +148,7 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	_verifier(_talents.rang("perforante") == 0 and journal.lignes.any(func(l: String) -> bool: return l.begins_with("point repris : ")),
 		"au journal, le point repris : %s" % [journal.lignes])
+	_talents.reprendre("tir_puissant")
 	_hud._fermer_tous_les_panneaux()
 	_panneau.montrer("elfe")
 	await _ouvrir()
