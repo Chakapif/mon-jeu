@@ -12,6 +12,7 @@ extends CanvasLayer
 const PremiereVue := preload("res://scripts/premiere_vue.gd")
 const Barre := preload("res://scripts/barre_de_chargement.gd")
 const LEVER_S := 0.35
+const LOTS := 0.9  # la part de la barre pour les petits lots ; le reste, la première image entière
 
 var _noir := ColorRect.new()
 
@@ -60,7 +61,13 @@ func _couvrir(lieu: Node3D, du_jeu: Camera3D) -> void:
 	var barre := _noircir()
 	var en_pause := get_tree().paused
 	get_tree().paused = true
-	await _decouvrir(lieu, du_jeu, barre.avancer)
+	await _decouvrir(lieu, du_jeu, func(part: float) -> void: barre.avancer(part * LOTS))
+	# La première image entière coûte encore : derrière le noir, le jeu toujours en pause.
+	var debut := Time.get_ticks_msec()
+	for i in 2:
+		await get_tree().process_frame
+	get_node("/root/Debug").noter("lecture", "première image entière en %d ms" % (Time.get_ticks_msec() - debut))
+	barre.avancer(1.0)
 	if not en_pause:
 		get_tree().paused = false
 	var lever := create_tween()
