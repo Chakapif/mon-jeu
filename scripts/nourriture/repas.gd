@@ -5,12 +5,12 @@ extends Node
 ## Système « nourriture », carte d'essai ; réglages : data/nourriture.json (provisoires).
 ## Créé par main.gd. Un objet de type « nourriture » utilisé depuis le sac ou la barre
 ## d'objets (butin_joueur.gd) arrive ici : le héros s'assoit par terre, la portion en
-## main, et la porte à sa bouche à chaque bouchée. Sa vie remonte d'une part de son
-## maximum à chaque seconde, jusqu'au plein ; le repas finit quand elle est pleine ou
-## au bout de duree_s.
+## main, et la porte à sa bouche à chaque bouchée. Sa vie et sa mana remontent chacune
+## d'une part de leur maximum à chaque seconde, jusqu'au plein ; le repas finit quand
+## les deux sont pleines ou au bout de duree_s. Vie pleine, on mange encore pour la mana.
 ##
 ## Hors combat seulement. Bouger, sauter, attaquer, prendre un coup ou un ennemi qui
-## approche l'arrête : la vie rendue reste, la portion (prise du sac en s'asseyant) est
+## approche l'arrête : la vie et la mana rendues restent, la portion (prise du sac en s'asseyant) est
 ## perdue. Ce qui empêche de manger, ou ce qui a arrêté le repas, s'écrit à l'écran.
 ##
 ## Le modèle : les gestes de KayKit (Sit_Floor_*) et TwoBoneIK3D de Godot pour porter la
@@ -55,6 +55,7 @@ var _coude: Node3D             # vers où plie le coude
 var _barre: ProgressBar
 var _objets: Control  # la barre d'objets du HUD
 var _pv_debut := 0
+var _mana_debut := 0
 var _parts := 0
 var _pv_vus := 0
 var _pv_max_vus := 0
@@ -95,8 +96,8 @@ func refus(cle: String) -> String:
 		return "Tu manges déjà"
 	if not get_node("/root/Joueur").inventaire.possede(cle):
 		return "Il ne te reste plus de " + Catalogue.obtenir_objet(cle).get("nom", cle).to_lower()
-	if _personnage.obtenir_pv() >= _personnage.obtenir_pv_max():
-		return "Ta vie est déjà pleine"
+	if _plein():
+		return "Ta vie et ta mana sont déjà pleines"
 	if heros.get_node("VolPlane").actif() or not heros.is_on_floor():
 		return "Pose-toi d'abord pour manger"
 	if heros.get_node("Regeneration").en_combat():
@@ -111,8 +112,7 @@ func manger(cle: String) -> bool:
 	var raison := refus(cle)
 	if raison != "":
 		_dire(raison, Color(1.0, 0.5, 0.4))
-		_noter("refusé : %s, %s ; vie %d sur %d, en %s" % [cle, raison.to_lower(), _personnage.obtenir_pv(),
-			_personnage.obtenir_pv_max(), _ici()])
+		_noter("refusé : %s, %s ; %s, en %s" % [cle, raison.to_lower(), _vie_et_mana(), _ici()])
 		get_node("/root/Sons").jouer("refus")
 		return false
 	_s_asseoir(cle)
@@ -135,6 +135,7 @@ func _s_asseoir(cle: String) -> void:
 	temps = 0.0
 	_parts = 0
 	_pv_debut = _personnage.obtenir_pv()
+	_mana_debut = _personnage.obtenir_mana()
 	var combat: Node = _heros.get_node("CombatJoueur")
 	combat.interrompre()
 	combat.capacite_lancee.connect(_sur_capacite)
@@ -151,8 +152,7 @@ func _s_asseoir(cle: String) -> void:
 	_barre.value = 0.0
 	_barre.visible = true
 	_dire("%s : tu t'assois pour manger (%d s)" % [Catalogue.obtenir_objet(cle)["nom"], roundi(float(reglages["duree_s"]))])
-	_noter("commence : %s, vie %d sur %d, en %s ; %d portion(s) restante(s)" % [cle, _pv_debut,
-		_personnage.obtenir_pv_max(), _ici(), sac.compter(cle)])
+	_noter("commence : %s, %s, en %s ; %d portion(s) restante(s)" % [cle, _vie_et_mana(), _ici(), sac.compter(cle)])
 
 
 func _physics_process(delta: float) -> void:
@@ -183,29 +183,34 @@ func _physics_process(delta: float) -> void:
 		_rendre()
 	_barre.value = clampf(temps / duree, 0.0, 1.0)
 	_porter_a_la_bouche()
-	if _personnage.obtenir_pv() >= _personnage.obtenir_pv_max():
+	if _plein():
 		_finir("rassasié")
 	elif temps >= duree:
 		_finir("fini")
 
 
-# Une part de la vie maximum, arrondie au-dessus : vingt parts font toujours le plein.
+# Une part de la vie et de la mana maximum, arrondie au-dessus : vingt parts font
+# toujours le plein.
 func _rendre() -> void:
-	var vie := mini(ceili(_personnage.obtenir_pv_max() * float(reglages["part_par_s"])),
-		_personnage.obtenir_pv_max() - _personnage.obtenir_pv())
+	var part := float(reglages["part_par_s"])
+	var vie := mini(ceili(_personnage.obtenir_pv_max() * part), _personnage.obtenir_pv_max() - _personnage.obtenir_pv())
+	var mana := mini(ceili(_personnage.obtenir_mana_max() * part), _personnage.obtenir_mana_max() - _personnage.obtenir_mana())
 	if vie > 0:
 		get_node("/root/Debug").annoncer_soin(_personnage, "repas")
 		_personnage.modifier_pv(vie)
 		_pv_vus = _personnage.obtenir_pv()
+	if mana > 0:
+		_personnage.modifier_mana(mana)
 	if _parts % int(maxf(float(reglages["bouchee_s"]), 1.0)) == 1:
 		get_node("/root/Sons").jouer(str(reglages["son"]))
 
 
 # Le repas est allé au bout : il se relève avec le geste.
 func _finir(pourquoi: String) -> void:
-	_noter("fini, %s : %s, vie %d → %d sur %d en %.1f s, en %s ; %d portion(s) restante(s)" % [pourquoi, en_cours,
-		_pv_debut, _personnage.obtenir_pv(), _personnage.obtenir_pv_max(), temps, _ici(), _restantes()])
-	_dire("Repas fini : vie %d %%" % roundi(100.0 * _personnage.obtenir_pv() / _personnage.obtenir_pv_max()))
+	_noter("fini, %s : %s, %s en %.1f s, en %s ; %d portion(s) restante(s)" % [pourquoi, en_cours,
+		_avant_apres(), temps, _ici(), _restantes()])
+	_dire("Repas fini : vie %d %%, mana %d %%" % [roundi(100.0 * _personnage.obtenir_pv() / _personnage.obtenir_pv_max()),
+		roundi(100.0 * _personnage.obtenir_mana() / maxi(_personnage.obtenir_mana_max(), 1))])
 	_lacher()
 	fini.emit(pourquoi)
 	if not _lecteur.has_animation(BIBLIOTHEQUE + "/Sit_Floor_StandUp"):
@@ -220,8 +225,8 @@ func _finir(pourquoi: String) -> void:
 func _arreter(par: String) -> void:
 	if etat != Etat.ASSIS:
 		return
-	_noter("arrêté par %s : %s, vie %d → %d sur %d après %.1f s, en %s ; portion perdue, %d restante(s)" % [par, en_cours,
-		_pv_debut, _personnage.obtenir_pv(), _personnage.obtenir_pv_max(), temps, _ici(), _restantes()])
+	_noter("arrêté par %s : %s, %s après %.1f s, en %s ; portion perdue, %d restante(s)" % [par, en_cours,
+		_avant_apres(), temps, _ici(), _restantes()])
 	_dire("Repas interrompu par %s : la portion est perdue" % par, Color(1.0, 0.75, 0.4))
 	_lacher()
 	fini.emit(par)
@@ -404,6 +409,21 @@ func _ennemi(point: Vector3) -> float:
 
 
 # --- Petits outils ---------------------------------------------------------------------
+
+func _plein() -> bool:
+	return _personnage.obtenir_pv() >= _personnage.obtenir_pv_max() \
+		and _personnage.obtenir_mana() >= _personnage.obtenir_mana_max()
+
+
+func _vie_et_mana() -> String:
+	return "vie %d sur %d, mana %d sur %d" % [_personnage.obtenir_pv(), _personnage.obtenir_pv_max(),
+		_personnage.obtenir_mana(), _personnage.obtenir_mana_max()]
+
+
+func _avant_apres() -> String:
+	return "vie %d → %d sur %d, mana %d → %d sur %d" % [_pv_debut, _personnage.obtenir_pv(), _personnage.obtenir_pv_max(),
+		_mana_debut, _personnage.obtenir_mana(), _personnage.obtenir_mana_max()]
+
 
 func _restantes() -> int:
 	return get_node("/root/Joueur").inventaire.compter(en_cours) if en_cours != "" else 0

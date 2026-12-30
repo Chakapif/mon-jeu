@@ -157,6 +157,7 @@ func _aller_au_calme() -> void:
 
 func _affamer() -> void:
 	_perso.definir_pv(maxi(_perso.obtenir_pv_max() / 20, 1))
+	_perso.definir_mana(0)
 	current_scene.get_node("Player/Regeneration")._temps_calme = 100.0
 	await _images(3)
 
@@ -171,7 +172,21 @@ func _tester_refus() -> void:
 	print("\n-- Refusé en combat, et vie pleine --")
 	_perso.restaurer_tout()
 	await _utiliser_la_barre()
-	_verifier(_repas().etat == Repas.Etat.LIBRE and _journal("refusé : pain, ta vie est déjà pleine"), "vie pleine : refusé, le journal le dit")
+	_verifier(_repas().etat == Repas.Etat.LIBRE and _journal("refusé : pain, ta vie et ta mana sont déjà pleines"), "vie et mana pleines : refusé, le journal le dit")
+	print("\n-- Vie pleine, mana vide : on mange pour la mana --")
+	_perso.definir_mana(0)
+	current_scene.get_node("Player/Regeneration")._temps_calme = 100.0
+	await _utiliser_la_barre()
+	_verifier(_repas().etat == Repas.Etat.ASSIS, "il s'assoit pour manger")
+	await _secondes(2.2)
+	var mana := float(_perso.obtenir_mana()) / _perso.obtenir_mana_max()
+	_verifier(mana >= 0.1 and _perso.obtenir_pv() == _perso.obtenir_pv_max(), "la mana remonte (%.2f), la vie reste pleine" % mana)
+	Input.action_press("avancer")
+	await _images(4)
+	Input.action_release("avancer")
+	await _images(30)
+	_verifier(_repas().etat == Repas.Etat.LIBRE and _journal("arrêté par un mouvement : pain, vie %d → %d" % [_perso.obtenir_pv_max(), _perso.obtenir_pv_max()]), "un pas l'arrête, le journal dit vie et mana (%s)" % _derniere("arrêté"))
+	await _aller_au_calme()
 	_perso.definir_pv(_perso.obtenir_pv_max() / 2)
 	_perso.modifier_pv(-5)  # un coup : la régénération compte un combat
 	await _images(3)
@@ -194,6 +209,7 @@ func _tester_un_repas_entier() -> void:
 	var pv := _perso.obtenir_pv()
 	var avant := _joueur.inventaire.compter("pain")
 	var ici := _heros().global_position
+	_verifier(_perso.obtenir_mana() == 0, "la mana est vide au début")
 	await _utiliser_la_barre()
 	var repas := _repas()
 	_verifier(repas.etat == Repas.Etat.ASSIS and not _heros().is_physics_processing(), "il s'assoit")
@@ -225,11 +241,15 @@ func _tester_un_repas_entier() -> void:
 	_verifier(lecteur.current_animation == "repas/Sit_Floor_Idle", "il reste assis (%s)" % lecteur.current_animation)
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
 	_verifier(part > 0.27 and part < 0.37, "après 6 secondes, 5 %% par seconde (%.2f)" % part)
+	var mana := float(_perso.obtenir_mana()) / _perso.obtenir_mana_max()
+	_verifier(mana > 0.27, "la mana remonte aussi, au moins 5 %% par seconde (%.2f)" % mana)
 	await _secondes(14.5)
-	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max(), "après 20 secondes, la vie est pleine (%d sur %d)" % [_perso.obtenir_pv(), _perso.obtenir_pv_max()])
+	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max() and _perso.obtenir_mana() == _perso.obtenir_mana_max(),
+		"après 20 secondes, vie et mana pleines (%d sur %d, %d sur %d)" % [_perso.obtenir_pv(), _perso.obtenir_pv_max(),
+		_perso.obtenir_mana(), _perso.obtenir_mana_max()])
 	_verifier(repas.etat != Repas.Etat.ASSIS and not repas._barre.visible, "le repas est fini, la réglette partie")
-	_verifier(_journal("fini, rassasié : pain, vie %d → %d" % [pv, _perso.obtenir_pv_max()]), "le journal le raconte (%s)" % _derniere("fini"))
-	_verifier(_journal("commence : pain, vie %d sur" % pv) and _journal("portion(s) restante(s)"), "début, vie et portions restantes au journal")
+	_verifier(_journal("fini, rassasié : pain, vie %d → %d sur %d, mana 0 → %d" % [pv, _perso.obtenir_pv_max(), _perso.obtenir_pv_max(), _perso.obtenir_mana_max()]), "le journal le raconte, vie et mana (%s)" % _derniere("fini"))
+	_verifier(_journal("commence : pain, vie %d sur %d, mana 0 sur" % [pv, _perso.obtenir_pv_max()]) and _journal("portion(s) restante(s)"), "début, vie et portions restantes au journal")
 	await _secondes(3.0)
 	_verifier(repas.etat == Repas.Etat.LIBRE and _heros().is_physics_processing(), "il se relève tout seul")
 	_verifier(_heros().global_position.distance_to(ici) < 0.3, "là où il était")
