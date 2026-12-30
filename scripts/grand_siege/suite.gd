@@ -334,6 +334,11 @@ func est_l_aube() -> bool:
 	return nuit.heure >= aube_s()
 
 
+## Secondes écoulées depuis que la nuit est tenue.
+func depuis_l_aube() -> float:
+	return _aube
+
+
 ## Le jour monte, ils brûlent, l'armée s'en va.
 func faire_lever_le_jour(delta: float) -> void:
 	if _aube == 0.0:
