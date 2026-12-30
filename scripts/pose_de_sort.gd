@@ -76,7 +76,7 @@ func poser(case: int, id: String, comment: String) -> bool:
 ## Vide la case [param case]. Le sort reste appris.
 func vider(case: int) -> void:
 	var id: String = _sorts.barre_a_lui()[case]
-	if id == "":
+	if id == "" or _sorts.est_pretee():  # la case montrée serait celle d'une barre prêtée
 		return
 	_sorts.ecarter_de_la_barre(case)
 	dit.emit("Case %d vidée. « %s » reste appris" % [case + 1, nom_de(id)])

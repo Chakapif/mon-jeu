@@ -48,6 +48,7 @@ const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
 	"soldat_du_futur": "res://scripts/soldat/soldat_du_futur.gd",
+	"tisseombre": "res://scripts/tisseombre.gd",
 }
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
