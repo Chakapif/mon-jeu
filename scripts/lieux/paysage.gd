@@ -83,6 +83,17 @@ static func relever(carte: Node3D) -> void:
 	_plateaux = donnees()["plateaux"] if actif() else []
 	if _buttes.is_empty():
 		return
+	relever_le_sol(carte)
+	for nom: String in DECORS:
+		if carte.has_node(nom):
+			_faire_monter(carte.get_node(nom))
+
+
+## Les buttes et les plateaux sur le sol qui est là. Encore appelé par qui le remplace par un autre
+## (muraille.gd) : sans cela, les buttes partiraient avec l'ancien.
+static func relever_le_sol(carte: Node) -> void:
+	if _buttes.is_empty():
+		return
 	var dessin: MeshInstance3D = carte.get_node("Terrain/Sol/Mesh")
 	var tableaux := dessin.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
@@ -110,9 +121,6 @@ static func relever(carte: Node3D) -> void:
 	var forme := ConcavePolygonShape3D.new()
 	forme.set_faces(sol.get_faces())
 	(carte.get_node("Terrain/Sol/Collision") as CollisionShape3D).shape = forme
-	for nom: String in DECORS:
-		if carte.has_node(nom):
-			_faire_monter(carte.get_node(nom))
 
 
 # Arbres, buissons et rochers suivent le sol. Les paquets servent aussi aux autres cartes :
