@@ -165,7 +165,7 @@ func _lancer() -> void:
 		await _tester_la_grenade()
 		await _tester_la_souris()
 		await _tester_f()
-	await _tester_ce_qui_le_baisse()
+		await _tester_ce_qui_le_baisse()
 		await _tester_l_avion()
 		await _tester_la_partie()
 		await _tester_la_mort()
