@@ -16,5 +16,6 @@
 	"issue": 1008,
 	"passer_au_jeu": "Mettre \"epave\": true dans scripts/bdd/data/systemes.json, ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json et poser scenes/essais/epave.tscn sur cette carte.",
 	"noeud": "Epave",
+	"f1": "essais/outils",
 	"systeme": "epave"
 }
