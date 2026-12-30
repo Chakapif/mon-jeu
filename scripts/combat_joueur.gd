@@ -39,7 +39,8 @@ extends Node
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
 ##   meche_s        (projectile) il se plante et n'explose qu'après (fleche_explosive.gd)
-##   touches_max    (avec meche_s) son explosion ne blesse pas plus d'ennemis
+##   touches_max    (avec meche_s ou traverse) l'explosion, ou la flèche qui traverse,
+##                  ne blesse pas plus d'ennemis
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
@@ -1150,6 +1151,7 @@ func _tirer(ecart := 0.0) -> void:
 	if pouvoirs != null:
 		projectile.traverse = _en_cours.get("traverse", 0.0)
 		projectile.atteignables = pouvoirs.ennemis_atteignables
+	projectile.touches_max = _en_cours.get("touches_max", 0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if a_la_camera and not _cible_designee:
@@ -1172,7 +1174,6 @@ func _tirer(ecart := 0.0) -> void:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
 		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
-		projectile.touches_max = _en_cours.get("touches_max", 0)
 		if _frappes() != null:
 			_frappes().suivre(projectile)
 	projectile.add_to_group("projectiles_joueur")

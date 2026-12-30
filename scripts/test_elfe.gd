@@ -3,7 +3,7 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse la file, la flèche explosive qu'elle fait revenir, le piqué sur la
+## La flèche qui traverse les premiers de la file, la flèche explosive qu'elle fait revenir, le piqué sur la
 ## foule, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
 
 const Projectile := preload("res://scripts/projectile.gd")
@@ -57,46 +57,61 @@ func _tirer_le_premier_sort() -> void:
 	await _temps(2.0)
 
 
+# Combien d'ennemis perce d'un tir le premier sort de cette arme.
+const PERCES := {"arc": 3, "arbalete": 4}
+
+
 func _la_fleche_traverse() -> void:
-	print("\n-- La flèche du premier sort traverse la file --")
+	print("\n-- La flèche du premier sort traverse les premiers de la file --")
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
 		await _preparer()
-		_verifier(_barre()[0] == TIRS[arme], "%s : le premier sort est %s" % [arme, _barre()[0]])
+		var fiche := Catalogue.obtenir_capacite(TIRS[arme])
+		_verifier(_barre()[0] == TIRS[arme] and int(fiche.get("touches_max", 0)) == PERCES[arme], "%s : le premier sort est %s, %d ennemis au plus" % [arme, _barre()[0], PERCES[arme]])
+		# Le deuxième et le cinquième sont mal alignés, à 1 m de la ligne.
 		var file := []
-		for ecart: float in [5.0, 7.0, 9.0, 11.0]:
-			file.append(await _poser(Vector3(0.0, 0.0, ecart)))
-		var presque := [await _poser(Vector3(1.0, 0.0, 6.0)), await _poser(Vector3(-1.0, 0.0, 10.0))]
+		for place: Vector2 in [Vector2(0.0, 5.0), Vector2(1.0, 6.0), Vector2(0.0, 7.0), Vector2(0.0, 9.0), Vector2(-1.0, 10.0), Vector2(0.0, 11.0)]:
+			file.append(await _poser(Vector3(place.x, 0.0, place.y)))
 		var dans_le_dos := await _poser(Vector3(0.0, 0.0, -1.3))
-		var a_cote := await _poser(Vector3(4.0, 0.0, 9.0))
-		var abrite := await _poser(Vector3(0.0, 0.0, 17.0))
-		var neutre := await _poser(Vector3(0.0, 0.0, 12.5))
-		neutre.donnees = neutre.donnees.merged({"attitude": "neutre"}, true)
-		var mur := _dresser_un_mur(14.0)
+		var a_cote := await _poser(Vector3(4.0, 0.0, 6.0))
 		await _temps(0.1)
 		await _tirer_le_premier_sort()
 		var pris := file.map(_perdu)
-		_verifier(pris.min() > 0, "%s : les quatre de la file sont touchés %s" % [arme, pris])
-		var fiche := Catalogue.obtenir_capacite(TIRS[arme])
-		var au_plus: float = _pouvoirs.degats(int(fiche["degats"]), fiche) * 3.0
-		_verifier(pris.max() < au_plus, "%s : une seule fois chacun %s" % [arme, pris])
-		_verifier(presque.map(_perdu).min() > 0 and presque.map(_perdu).max() < au_plus,
-			"%s : deux ennemis mal alignés, à 1 m de la ligne, sont touchés %s" % [arme, presque.map(_perdu)])
+		var force: int = _pouvoirs.degats(int(fiche["degats"]), fiche)
+		_verifier(pris.slice(0, PERCES[arme]).all(func(p: int) -> bool: return p == force) and pris.slice(PERCES[arme]).max() == 0,
+			"%s : les %d premiers, une fois chacun et à pleine force, puis plus personne %s" % [arme, PERCES[arme], pris])
 		_verifier(_perdu(a_cote) == 0 and _perdu(dans_le_dos) == 0, "%s : ni celui d'à côté, ni celui dans le dos" % arme)
-		_verifier(neutre.est_neutre() and _perdu(neutre) == 0, "%s : une créature neutre n'est pas dérangée" % arme)
-		_verifier(_perdu(abrite) == 0, "%s : le mur arrête la flèche" % arme)
 		_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "%s : il ne reste aucune flèche" % arme)
-		mur.free()
-		# Il vise le dernier de la file : ceux de devant la prennent aussi.
-		await _preparer()
-		file.clear()
-		for ecart: float in [5.0, 7.0, 9.0]:
-			file.append(await _poser(Vector3(0.0, 0.0, ecart)))
-		_joueur.get_node("Ciblage").choisir(file[2])
-		await _temps(0.1)
-		await _tirer_le_premier_sort()
-		pris = file.map(_perdu)
-		_verifier(pris.min() > 0, "%s : en visant le dernier, ceux de devant sont touchés %s" % [arme, pris])
+		await _un_mur_dans_la_file(arme)
+		await _il_vise_le_dernier(arme)
+
+
+func _un_mur_dans_la_file(arme: String) -> void:
+	await _preparer()
+	var devant := await _poser(Vector3(0.0, 0.0, 5.0))
+	var neutre := await _poser(Vector3(0.0, 0.0, 7.0))
+	neutre.donnees = neutre.donnees.merged({"attitude": "neutre"}, true)
+	var abrite := await _poser(Vector3(0.0, 0.0, 12.0))
+	var mur := _dresser_un_mur(9.0)
+	await _temps(0.1)
+	await _tirer_le_premier_sort()
+	_verifier(_perdu(devant) > 0 and neutre.est_neutre() and _perdu(neutre) == 0, "%s : une créature neutre n'est pas dérangée" % arme)
+	_verifier(_perdu(abrite) == 0, "%s : le mur arrête la flèche" % arme)
+	mur.free()
+
+
+# Celui qu'il a désigné garde sa place : la foule devant lui ne le protège pas.
+func _il_vise_le_dernier(arme: String) -> void:
+	await _preparer()
+	var file := []
+	for i in 7:
+		file.append(await _poser(Vector3(0.0, 0.0, 5.0 + 1.5 * i)))
+	_joueur.get_node("Ciblage").choisir(file[6])
+	await _temps(0.1)
+	await _tirer_le_premier_sort()
+	var touches := file.map(func(e: Node3D) -> bool: return _perdu(e) > 0)
+	_verifier(touches == range(7).map(func(i: int) -> bool: return i < PERCES[arme] - 1 or i == 6),
+		"%s : en visant le dernier de sept, lui et les %d premiers %s" % [arme, PERCES[arme] - 1, file.map(_perdu)])
 
 
 func _elle_compte_un_seul_tir() -> void:
