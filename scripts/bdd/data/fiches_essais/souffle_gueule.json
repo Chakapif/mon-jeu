@@ -1,0 +1,19 @@
+{
+	"id": "souffle_gueule",
+	"nom": "Le souffle de Cethiel part de sa gueule",
+	"f1": "boss/dragons",
+	"description": "Le feu sort d'entre les mâchoires de Cethiel et suit sa tête tant qu'elle souffle. Avant, il partait de derrière sa tête. L'annonce, la portée, la durée et les dégâts ne changent pas.",
+	"ou": "Contre Cethiel, au bord du lac.",
+	"lieu": null,
+	"commande": "/cethiel",
+	"comment": "Attaquer Cethiel et regarder de côté d'où part son feu. F1, « Le souffle de Cethiel part de sa gueule » : pour comparer avec l'ancien départ.",
+	"trace": "\\[combat\\] Boss .* : souffle",
+	"reglages": [
+		{"nom": "Souffle : annonce, durée, portée, angle", "fichier": "scripts/bdd/data/pnjs.json", "cle": "dragon_boss.boss.souffle"}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" ou \"jeanzantest\" à la ligne « souffle_gueule » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans le systemes.json de cette carte.",
+	"noeud": "",
+	"systeme": "souffle_gueule"
+}
