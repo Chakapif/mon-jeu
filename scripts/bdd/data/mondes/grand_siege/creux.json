@@ -1,0 +1,9 @@
+{
+	"_": "Le héros dans un creux (scripts/grand_siege/creux.gd) : du sol plus haut que lui d'au moins bord_m dans les huit directions, à moins de rayon_m. Resté apres_s, une ligne au journal, puis une quand il en sort, et comment. Choix provisoire.",
+	"apres_s": 5.0,
+	"bord_m": 1.2,
+	"rayon_m": 6.0,
+	"toutes_les_s": 0.5,
+	"encore_toutes_les_s": 30.0,
+	"saut_m": 4.0
+}
