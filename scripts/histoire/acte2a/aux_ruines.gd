@@ -98,10 +98,10 @@ func _exit_tree() -> void:
 
 
 func _nettoyer() -> void:
-	if _ciel != null and is_instance_valid(_ciel):
+	if _ciel != null and is_instance_valid(_ciel) and _ciel.is_inside_tree() and not _ciel.is_queued_for_deletion():
 		_ciel.eclaircir(2.0)
-		_ciel = null
-	if _arche != null and is_instance_valid(_arche):
+	_ciel = null
+	if _arche != null and is_instance_valid(_arche) and _arche.is_inside_tree():
 		_arche.fermer()
 		_arche.queue_free()
 		noter("l'arche des ruines s'éteint")
