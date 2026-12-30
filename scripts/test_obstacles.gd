@@ -133,10 +133,16 @@ func _sol(p: Vector2) -> float:
 		var touche := root.world_3d.direct_space_state.intersect_ray(rayon)
 		if touche.is_empty():
 			break
-		if sol.is_ancestor_of(touche.collider):
+		# Dans l'arène du montreur, on marche sur son plancher, posé au-dessus du terrain.
+		if sol.is_ancestor_of(touche.collider) or _dans_l_arene(touche.collider):
 			return touche.position.y
 		exclus.append(touche.rid)
 	return INF
+
+
+func _dans_l_arene(corps: Node) -> bool:
+	var arene := _scene.get_node_or_null("Galerie")
+	return arene != null and arene.is_ancestor_of(corps)
 
 
 func _balayer(nom: String, points: Array[Vector2]) -> void:
@@ -223,6 +229,10 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 		return "bord"
 	if _scene.get_node("Chateau").is_ancestor_of(contre):
 		return "château"
+	# Les gradins de l'arène et les flancs de sa rampe se voient, mais leur modèle est à côté
+	# du corps (galerie/arene.gd).
+	if _dans_l_arene(contre):
+		return "grand obstacle"
 	# Libre 0,6 m plus haut : ce qui arrête est un petit objet ou un rebord.
 	var plus_haut := m.global_transform.translated(Vector3.UP * Obstacles.HAUTEUR_FRANCHIE)
 	if not m.test_move(plus_haut, d * 0.5):
