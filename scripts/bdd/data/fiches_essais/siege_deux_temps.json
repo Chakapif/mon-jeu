@@ -1,0 +1,21 @@
+{
+	"id": "siege_deux_temps",
+	"nom": "Le siège en deux temps : dix vagues au château",
+	"description": "Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix, chacune plus forte que la précédente, sans menu ni mise en garde, plus souvent qu'avant et toujours pour de bon. Quand l'une arrive, « Vague 3 sur 10 » s'affiche. Rien n'est réparé entre deux : un mur percé, une porte enfoncée ou un étal pillé le restent, même en quittant le jeu, jusqu'à ce qu'on les répare. Après la dixième, les vagues reprennent leur cours ordinaire : le repli vers la gorge viendra ensuite.",
+	"ou": "Le château : elles arrivent d'un côté qui change à chaque fois.",
+	"lieu": [64, 0.5, -10],
+	"commande": "/vague seule",
+	"comment": "Attendre près du château, ou taper /vague seule pour faire venir la prochaine tout de suite. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre.",
+	"trace": "\\[siège\\] vague \\d+ sur \\d+ : elle est là|\\[siège\\] la dixième vague est passée",
+	"reglages": [
+		{"nom": "vagues du premier temps", "fichier": "siege_deux_temps.json", "cle": "vagues"},
+		{"nom": "d'une vague à la suivante, au plus tôt et au plus tard (s)", "fichier": "siege_deux_temps.json", "cle": "entre_s"},
+		{"nom": "ce qu'une vague du siège ne fait jamais", "fichier": "siege_deux_temps.json", "cle": "intentions_ecartees"},
+		{"nom": "la première vague, après (s)", "fichier": "horloge_du_monde.json", "cle": "evenements.vagues.premier_s"}
+	],
+	"etat": "jouable",
+	"issue": 729,
+	"passer_au_jeu": "Pas avant le deuxième temps (le repli vers la gorge). Il faudrait aussi les vagues venues seules et le château qui se casse sur la carte de jeu : ajouter \"jeu\" aux lignes « horloge_du_monde », « chateau_cassable » et « siege_deux_temps » de scripts/bdd/data/systemes_reserves.json, et les mettre à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "siege_deux_temps"
+}

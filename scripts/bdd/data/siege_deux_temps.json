@@ -1,0 +1,6 @@
+{
+	"_": "Le siège en deux temps (siege_deux_temps.gd), carte d'essai seulement. CHOIX PROVISOIRES. Premier temps : les vagues venues seules (vague_seule.gd, horloge_du_monde.json) deviennent les vagues du siège, jusqu'à la dixième. Leur force suit leur numéro, comme avant (vagues.json). Murs, portes enfoncées et étals pillés gardent déjà leur état dans la partie (chateau_cassable.gd, etals_pilles.gd) : le siège n'en répare rien. vagues : combien en compte le premier temps. entre_s : d'une venue à la suivante, au hasard entre les deux, à la place de « entre_s » de horloge_du_monde.json ; la première garde son heure. intentions_ecartees : celles qu'une vague du siège ne prend pas (passer : elle ne vient pas ; eprouver : la moitié de la troupe), pour que chacune soit plus forte que la précédente. Une porte seulement abîmée se remet encore seule (se_refait_s de chateau_cassable.json) : seule une porte enfoncée reste à terre. Après la dixième, les vagues reprennent leur cours ordinaire en attendant le repli vers la gorge (deuxième temps, pas encore écrit).",
+	"vagues": 10,
+	"entre_s": [300, 420],
+	"intentions_ecartees": ["passer", "eprouver"]
+}
