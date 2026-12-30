@@ -30,7 +30,9 @@ func _faire() -> void:
 	var gestes := AnimationLibrary.new()
 	for nom: String in _fiche["gestes"]:
 		var ou: PackedStringArray = _fiche["gestes"][nom]["clip"].split("/")
-		gestes.add_animation(nom, _recopier(KAYKIT % ou[0], ou[1], corps, chemin, _fiche["gestes"][nom]))
+		# « prises/x » : un geste d'une autre banque, déjà mis sur ce squelette (« prises » du fichier).
+		var fichier: String = _fiche["prises"] if ou[0] == "prises" else KAYKIT % ou[0]
+		gestes.add_animation(nom, _recopier(fichier, ou[1], corps, chemin, _fiche["gestes"][nom]))
 	var erreur := ResourceSaver.save(gestes, _fiche["gestes_prets"], ResourceSaver.FLAG_COMPRESS)
 	print("gestes : ", gestes.get_animation_list(), " -> ", error_string(erreur))
 	print("bruit : ", error_string(_dessiner_le_bruit().save_png(_fiche["bruit"])))
@@ -72,7 +74,8 @@ func _recopier(fichier: String, clip: String, corps: Skeleton3D, chemin: String,
 				var ecart := pilote.get_bone_global_pose(de).origin - pilote.get_bone_global_rest(de).origin
 				var ici := parent.affine_inverse() * (corps.get_bone_global_rest(os).origin + ecart * echelle)
 				corps.set_bone_pose_position(os, ici)
-			tour = _serrer_le_bras(corps, os, tour)
+			if not fiche.get("bras_libres", false):
+				tour = _serrer_le_bras(corps, os, tour)
 			if corps.get_bone_name(os) != "hand.r":  # son épée reste à plat
 				tour = penche * tour
 			var angle := (parent.basis.orthonormalized().inverse() * tour * corps.get_bone_global_rest(os).basis.orthonormalized()).get_rotation_quaternion()

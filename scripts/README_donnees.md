@@ -1268,6 +1268,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
 | `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : son écart avec la place des autres dans le dos (m), et de combien il descend sous la main quand il pare (m) |
 | `prises` : `dos_avec` | le même écart, pour une arme en particulier : avec l'arbalète, il se penche pour viser |
+| `prises` : `au_creux` | pour ce qui n'a ni poignée ni sangle (le livre) : sa place dans la main gauche (`place` en mètres, `degres`) |
 | `prises` : `penche` | il se penche pour frapper |
 | `pierres` (à la racine) | la pierre qui luit au bout d'une arme (`pierre_du_baton.gd`), par nom de modèle : sa force au repos, au plus fort de son battement et pendant un sort (`lueur`, `lampe`), sa couleur, sa portée |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |

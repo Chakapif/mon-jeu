@@ -375,8 +375,12 @@ func _placer_la_main(pilote: Skeleton3D, cote: String, serree := false) -> void:
 		# En garde, un grand bouclier glisse vers le bas : on voit par-dessus.
 		place.origin -= place.basis.y.normalized() * float(prise.get("garde", {}).get("baisse", 0.0)) \
 			* smoothstep(0.0, 1.0, _etats["garde"])
-		# Le bras derrière lui, au lieu de le traverser.
-		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
+		if prise.has("au_creux"):  # un livre n'a ni poignée ni sangle : sa place dans la main (m, degrés)
+			var degres: Array = prise["au_creux"]["degres"]
+			place *= Transform3D(Basis.from_euler(Vector3(degres[0], degres[1], degres[2]) * PI / 180.0),
+				_vecteur(prise["au_creux"]["place"]) / float(_fiche["echelle_objets"]))
+		else:  # le bras derrière lui, au lieu de le traverser
+			place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
 	var tient := objet != null or serree or _poings
 	if tient != _serrees.get(cote, false):

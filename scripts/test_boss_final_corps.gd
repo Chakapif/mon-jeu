@@ -33,6 +33,7 @@ func _tout() -> void:
 	await _attendre(0.2)
 	await _zones_de_coup()
 	await _gestes()
+	await _attentes()
 	await _coup_a_l_heure()
 	await _marche()
 	await _fissures()
@@ -102,6 +103,37 @@ func _gestes() -> void:
 	_verifier(_corps.geste() == "attente" and _os("head").y > 1.4, "un geste fini, il se remet en garde")
 
 
+# Il ne reste pas figé, il change d'attente de temps en temps, et un coup demandé passe devant.
+func _attentes() -> void:
+	var lignes: Array[String] = []
+	var noter := func(texte: String) -> void: lignes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	for famille: String in _corps._fiche["attentes"]:
+		if famille == "choix":
+			continue
+		_corps._fiche["attentes"]["choix"] = famille
+		_corps.jouer("attente")
+		await _attendre(1.0)
+		_corps._variante_dans = 0.0
+		await _attendre(0.1)
+		_verifier(_corps._variante in _corps._attente()["autres"] and _corps.geste() == "attente", "« %s » : il fait « %s », et le combat voit toujours « attente »" % [famille, _corps._variante])
+		var sol := INF
+		for i in 8:
+			await _attendre(1.0)
+			sol = minf(sol, minf(_os("toes.l").y, _os("toes.r").y))
+		_verifier(_corps._variante == "", "« %s » : puis il revient à son attente" % famille)
+		_verifier(sol > -0.02 and sol < 0.12, "« %s » : ses pieds restent au sol (%.2f m)" % [famille, sol])
+		_corps._variante_dans = 0.0
+		await _attendre(0.5)
+		_corps.jouer("frappe", 1.0)
+		_verifier(_corps._variante == "" and _corps.geste() == "frappe", "« %s » : un coup la coupe aussitôt" % famille)
+		await _attendre(3.0)
+	_corps._fiche["attentes"]["choix"] = _fiche["attentes"]["choix"]
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sorcier] attente : « ")), "le journal dit quand il change d'attente")
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sorcier] attente : revient")), "et quand il revient à la sienne")
+
+
 func _os(nom: String) -> Vector3:
 	var squelette: Skeleton3D = _corps.find_children("*", "Skeleton3D", true, false)[0]
 	return squelette.global_transform * squelette.get_bone_global_pose(squelette.find_bone(nom)).origin
@@ -157,7 +189,11 @@ func _fissures() -> void:
 		for liste: String in ["fissures", "contour_force", "contour_px", "reflet"]:
 			_verifier(sienne[liste].size() == ZONES.size(), "allure « %s », « %s » : une valeur par duel" % [allure, liste])
 		_verifier(sienne["contour_force"].max() == sienne["contour_force"][0], "allure « %s » : son contour est le plus fort au premier duel" % allure)
-	_verifier(_fiche["allure"] == "violet", "l'allure choisie est celle qui a été validée")
+	_verifier(_fiche["contour_force"].max() == 0.0, "l'allure choisie n'a plus de contour violet")
+	for genre: String in ["Volutes", "Filaments"]:
+		var emanation: MultiMeshInstance3D = _corps.get_node(genre)
+		_verifier(emanation.multimesh.instance_count == int(_fiche[genre.to_lower()]["nombre"]),
+			"il émane de lui : %d %s, en un seul dessin" % [emanation.multimesh.instance_count, genre.to_lower()])
 
 
 # Elle bouge, et reste hors de son corps.
