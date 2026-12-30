@@ -8,6 +8,8 @@ extends "res://scripts/test_frappes_talents.gd"
 ## aux données sans place dans l'arbre rend ce test rouge.
 
 const FICHE_ARBRE := "res://scripts/bdd/data/fiches_essais/arbre_talents.json"
+const Porteur := preload("res://scripts/lieux/porteur.gd")
+const ObjetPorte := preload("res://scripts/lieux/objet_porte.gd")
 ## Ce qui n'est pas un sort de l'arbre, et pourquoi. Rien d'autre ne s'ajoute ici sans raison.
 const HORS_ARBRE := {
 	"coup_rapide": "le geste de l'attaque automatique (coup_automatique.gd)",
@@ -21,7 +23,7 @@ const HORS_ARBRE := {
 func _lancer() -> void:
 	print("=== Tout s'apprend dans l'arbre ===")
 	await _derouler(FICHE_ARBRE, 0, [["places", _chaque_sort_a_sa_place], ["rien", _rien_au_niveau_1],
-		["touches", _les_touches_vides], ["appris", _appris_il_part]])
+		["touches", _les_touches_vides], ["torche", _la_torche_sans_parade], ["appris", _appris_il_part]])
 
 
 func _tout_neuf(niveau := 1) -> RefCounted:
@@ -102,6 +104,29 @@ func _les_touches_vides() -> void:
 		await _secondes(3.0)
 		_verifier(_perdus(e) > 0, "%s : l'attaque automatique frappe (%d)" % [arme, _perdus(e)])
 	_verifier(_combat.PAS_APPRIS == "Pas encore appris : arbre de talents", "la touche dit : « %s »" % _combat.PAS_APPRIS)
+
+
+# Ce qu'il porte se lance d'ordinaire de la touche du bouclier ; sans parade, de la première case vide.
+func _la_torche_sans_parade() -> void:
+	print("-- Une torche, sans parade --")
+	_tout_neuf()
+	await _armer("epee")
+	var torche := ObjetPorte.creer("torche", MeshInstance3D.new())
+	_scene.add_child(torche)
+	torche.se_poser(_joueur.global_position + Vector3(0.0, 0.0, 1.0))
+	await _images(3)
+	var porteur: Node = Porteur.de(_joueur)
+	_verifier(porteur.prendre(torche), "il prend la torche : %s" % porteur.refus)
+	var partie := [false]
+	porteur.lance.connect(func(_objet: Node3D, _arrivee: Vector3) -> void: partie[0] = true)
+	_faux.lignes.clear()
+	_verifier(not _combat.lancer_case(1) and not partie[0], "la deuxième case vide ne la lance pas")
+	_verifier(_combat.lancer_case(0) and partie[0], "la première case vide la lance")
+	_verifier(not _faux.lignes.any(func(l: String) -> bool: return "pas appris : case 1" in l),
+		"et ne dit pas « pas appris » %s" % [_faux.lignes])
+	await _images(30)
+	porteur.free()
+	torche.queue_free()
 
 
 # Le point mis, le geste est dans la barre et part.

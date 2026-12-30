@@ -279,6 +279,10 @@ func lancer_case(index: int) -> bool:
 	if index < 0 or index >= barre.size():
 		return false
 	if barre[index] == "" and Catalogue.systeme_actif("arbre_talents"):
+		# Sans parade apprise, ce qu'il porte (une torche, une lance) part de la première case vide.
+		var porteur := _joueur.get_node_or_null("Porteur")
+		if porteur != null and porteur.porte() != null and not "blocage" in barre and index == barre.find(""):
+			return porteur.sur_la_touche_du_bouclier("")
 		# Rien n'est su sans l'arbre : ni bruit ni dégât, il dit où l'apprendre.
 		_joueur.get_node("Ciblage").message(PAS_APPRIS)
 		get_node("/root/Debug").noter("talents", "geste demandé, pas appris : case %d" % (index + 1))

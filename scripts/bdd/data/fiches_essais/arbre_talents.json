@@ -1,7 +1,7 @@
 {
 	"id": "arbre_talents",
 	"nom": "Arbre de talents",
-	"description": "Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
+	"description": "Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Au niveau 1, le héros ne sait rien : l'attaque automatique seulement ; une touche vide dit « Pas encore appris ». Parade, esquive, coup puissant (tir puissant à l'arc) et boule de feu coûtent un point chacun, et leurs façons de s'en servir les demandent d'abord. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Un onglet par classe et « Pour tous », et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
 	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.",
 	"lieu": null,
 	"commande": "/talents ouvrir",
