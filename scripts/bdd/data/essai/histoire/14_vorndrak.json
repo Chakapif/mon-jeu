@@ -11,7 +11,7 @@
 			"quand": "dragon_tue",
 			"trace": "\\[combat\\] mort du dragon volant",
 			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
-			"journal": "Il tourne au-dessus d'elle. Il crie.",
+			"journal": "Il tourne au-dessus du lac. Monte aux îles : au sommet, le souffle te porte.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -20,31 +20,26 @@
 				}
 			],
 			"lieu": [
-				67,
+				60,
 				0,
 				-104
 			],
-			"ou": "au-dessus du lac, là où tu es",
-			"ici": true
+			"ou": "au pied de l'escalier des îles, au bord du lac"
 		},
 		{
 			"id": "ciel",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/melusine_part.gd",
-			"quand": "carte_ouverte:essai",
-			"trace": "\\[carte\\] ouverte : essai",
-			"exemple": "[carte] ouverte : essai",
-			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre.",
+			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre, à son lutrin.",
 			"memoire": {
 				"perdu:melusine": true
 			},
 			"lieu": [
-				67,
+				70,
 				0,
-				-104
+				-12
 			],
-			"ou": "au bord du lac, là où tu es",
-			"ici": true
+			"ou": "au marché de la forteresse, au lutrin de Mélusine"
 		}
 	],
 	"memoire": {
