@@ -11,7 +11,7 @@
 			"quand": "dragon_tue",
 			"trace": "\\[combat\\] mort du dragon volant",
 			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
-			"journal": "Il tourne au-dessus du lac. Monte l'escalier des îles : au sommet, le souffle te jette jusqu'à lui.",
+			"journal": "Il tourne au-dessus du lac. Monte aux îles : au sommet, le souffle te porte.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -30,7 +30,7 @@
 			"id": "ciel",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/melusine_part.gd",
-			"journal": "Le ciel s'est ouvert. Retourne au marché : Mélusine relit la pierre, à son lutrin.",
+			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre, à son lutrin.",
 			"memoire": {
 				"perdu:melusine": true
 			},
