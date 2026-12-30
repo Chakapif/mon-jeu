@@ -17,6 +17,9 @@ extends SceneTree
 ##     photos=res://photos (sans --headless), l'écran du départ et celui de l'arrivée
 ##   milieu=2 : dans la quête 2, au début de sa deuxième étape, sauvée, fermée et rouverte ; la
 ##     même étape doit attendre, puis il la joue jusqu'au bout
+##   sans_aide : un débutant qui se bat seul : il marche à l'ennemi, l'engage d'un clic droit (le
+##     coup automatique), appuie sur 1 ; jamais soigné, jamais posé à côté, pas de mort voulue.
+##     Mort au combat : la partie est perdue, il le dit (« CHIFFRES ») et s'arrête
 ##   depuis=N : exploration seulement, commence à la quête N par /histoire N (pas une preuve)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
@@ -104,6 +107,8 @@ var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le p
 var _depart := false              # la première minute : voit-il où aller, combien de secondes à pied jusqu'à Maëlle
 var _milieu := 0                  # dans cette quête, à sa deuxième étape : sauvée, fermée, rouverte
 var _milieu_fait := false
+var _sans_aide := false           # un débutant, sans aide : ni soin, ni posé à côté au combat, ni mort voulue
+var _pv_min := -1                 # la vie la plus basse vue
 var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire_passer jusqu'au bout
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
@@ -161,6 +166,8 @@ func _lancer() -> void:
 			_depart = true
 		elif mot.begins_with("milieu="):
 			_milieu = int(mot.substr(7))
+		elif mot == "sans_aide":
+			_sans_aide = true
 		elif mot.begins_with("passer="):
 			_passer = int(mot.substr(7))
 		elif mot.begins_with("jusqu_a="):
@@ -239,6 +246,10 @@ func _lancer() -> void:
 			_noter("étape %d, %s : début" % [int(etape["numero"]), etape["titre"]])
 			await _jouer_etape(etape)
 		_chaine = _chaine_du_catalogue()
+	if _sans_aide and is_instance_valid(_histoire):
+		var Recit = load("res://scripts/histoire/recit.gd")
+		var visee: Dictionary = Recit.par_numero(_jusqu_a if _jusqu_a > 0 else 2)
+		_chaine += " — " + _chiffres(_histoire.deroulement.situation(visee) == "finie")
 	_noter(_chaine)
 	_ecrire_la_table()
 	_noter("fin du tour : table écrite dans %s" % _chemin_table)
@@ -445,7 +456,7 @@ func _vague_seule(ligne: Dictionary) -> void:
 	var debut := _temps
 	while venus.is_empty() and _temps - debut < LIMITE_VAGUE_S:
 		await _attendre(2.0)
-		_personnage().restaurer_tout()
+		_soigner()
 	if venus.is_empty():
 		vagues.ennemi_venu.disconnect(noter)
 		ligne["bloque"] = "aucune vague venue en %d s" % roundi(LIMITE_VAGUE_S)
@@ -612,7 +623,7 @@ func _jouer_l_histoire() -> void:
 		if arret != "" and bloque_a == "":
 			bloque_a = "quête %d (%s), %s" % [numero, fiche["titre"], arret]
 		if der.situation(fiche) == "finie" and _planche == "":
-			if not _mort_faite:
+			if not _mort_faite and not _sans_aide:
 				await _mourir(ligne)
 				ligne["notes"].append("après la mort, histoire : %s" % ("quête %d en cours" % int(der.quete_en_cours()["numero"])
 					if not der.quete_en_cours().is_empty() else "rien en cours"))
@@ -1007,7 +1018,7 @@ func _jouer_le_lieu(der, cle: String) -> String:
 		soin += 1.0 / 60.0
 		if soin >= 1.0:
 			soin = 0.0
-			_personnage().restaurer_tout()
+			_soigner()
 	for m in ["lacher_tout", "relacher"]:
 		if pilote.has_method(m):
 			pilote.call(m)
@@ -1303,7 +1314,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var attente := _temps
 	while der.cle_de_l_etape() == cle and _temps - attente < RIEN_S:
 		await _attendre(1.0)
-		_personnage().restaurer_tout()
+		_soigner()
 		if type in ["tenir", "attendre", "battre", "script"]:
 			var proche := _ennemi_proche(15.0)
 			if proche != null:
@@ -1926,8 +1937,60 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	return is_instance_valid(cible) and _distance(cible) <= distance
 
 
+func _soigner() -> void:
+	if not _sans_aide:
+		_personnage().restaurer_tout()
+
+
+## Sans aide : la vie la plus basse ; mort, la partie est perdue : les chiffres, et il s'arrête.
+func _veiller_la_vie() -> void:
+	if _joueur == null or not is_instance_valid(_joueur) or _joueur_commun == null:
+		return
+	var pv: int = _personnage().obtenir_pv()
+	_pv_min = pv if _pv_min < 0 else mini(_pv_min, pv)
+	var combat := _joueur.get_node_or_null("CombatJoueur")
+	if combat != null and not combat.est_vivant():
+		_noter("mort au combat, sans aide")
+		_chaine = _chiffres(false)
+		_noter(_chaine)
+		_ecrire_la_table()
+		print("=== fini ===")
+		quit(0)
+
+
+func _chiffres(gagne: bool) -> String:
+	var talents = _joueur_commun.get("talents")
+	var points := "points %d gagnés, %d restants" % [talents.points_gagnes(), talents.points_restants()] if talents != null else "points ?"
+	return "CHIFFRES : %s ; vie la plus basse %d sur %d ; durée %d s de jeu ; niveau %d ; %s ; arme « %s »" % [
+		"GAGNÉ" if gagne else "PERDU", _pv_min, _personnage().obtenir_pv_max() if _personnage().has_method("obtenir_pv_max") else -1,
+		roundi(_temps), _personnage().obtenir_niveau(), points, _personnage().equipement.obtenir("arme")]
+
+
+## Sans aide : marcher à lui, l'engager d'un clic droit (le coup automatique part seul), 1 de
+## temps en temps, tourné vers lui ; au plus 90 s.
+func _combattre(cible: Node3D) -> bool:
+	var debut := _temps
+	var portee := 12.0 if _est_a_distance() else 1.6
+	while is_instance_valid(cible) and cible.est_vivant() and _temps - debut < 90.0:
+		if _distance(cible) > portee:
+			await _aller_vers(cible, portee * 0.8, 1.0, true)
+			continue
+		await _viser(cible)
+		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
+		await _appuyer(KEY_1)
+		await _attendre(0.8)
+	return not is_instance_valid(cible) or not cible.est_vivant()
+
+
+func _est_a_distance() -> bool:
+	var arme := str(_personnage().equipement.obtenir("arme")).get_slice(":", 0)
+	return arme.begins_with("arc") or arme.begins_with("arbalete")
+
+
 ## Posé à côté, tourné vers lui, W puis 1, soigné entre deux coups.
 func _tuer(cible: Node3D) -> bool:
+	if _sans_aide:
+		return await _combattre(cible)
 	_tricher("combat raccourci : posé à côté, soigné à chaque coup")
 	for essai in 8:
 		if not is_instance_valid(cible) or not cible.est_vivant():
@@ -1940,7 +2003,7 @@ func _tuer(cible: Node3D) -> bool:
 				break
 			await _viser(cible)
 			await _aller_vers(cible, 1.4, 2.0)
-			_personnage().restaurer_tout()
+			_soigner()
 			await _appuyer(KEY_1)
 			await _attendre(0.6)
 	return not is_instance_valid(cible) or not cible.est_vivant()
@@ -1999,6 +2062,8 @@ func _teleporter(ou: Vector3) -> void:
 func _attendre(secondes: float) -> void:
 	for i in ceili(secondes * 60):
 		await physics_frame
+		if _sans_aide and i % 15 == 0:
+			_veiller_la_vie()
 	_temps += secondes
 
 
