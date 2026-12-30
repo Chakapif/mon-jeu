@@ -114,6 +114,7 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		_designer(capacite)
 		_combat._charges = 99  # le coup brutal se charge en frappant
 		_entendus()
+		_sons._joues.clear()
 		var lance: bool = _combat.lancer(id)
 		var entendus := {}  # noms des fichiers joués
 		for i in 120:
@@ -129,12 +130,18 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		for suffixe in ["_effet", "_echo", "_vol", "_impact"]:
 			if _sons.evenements.has(nom + suffixe):
 				attendus.append(nom + suffixe)
+		# Ce que Sons a lancé : un son très court (le dash dure 70 ms) peut finir entre deux
+		# images quand la machine est chargée, avant qu'on le voie jouer.
+		var partis: Array = _sons._joues.keys().map(func(k: String) -> String: return k.get_slice(" en (", 0))
 		var muets := []
 		for evenement in attendus:
 			var joue := false
-			for chemin in _sons.evenements.get(evenement, {}).get("fichiers", []):
+			var fichiers: Array = _sons.evenements.get(evenement, {}).get("fichiers", [])
+			for chemin in fichiers:
 				if entendus.has(chemin.get_file()):
 					joue = _audible(load(chemin), _sons.evenements[evenement]["volume_db"])
+			if not joue and evenement in partis and not fichiers.is_empty():
+				joue = fichiers.all(func(c: String) -> bool: return _audible(load(c), _sons.evenements[evenement]["volume_db"]))
 			if not joue:
 				muets.append(evenement)
 		_verifier(lance and muets.is_empty(), "%s : %s entendus, muets ou trop faibles : %s" % [
