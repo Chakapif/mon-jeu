@@ -87,7 +87,20 @@ static func declarer(arbre: SceneTree) -> void:
 		"modele": texte.call("nom dans maquette.json : maison"),
 		"x": _regle("nombre", "en mètres ; sans x ni z : là où le joueur regarde", {"min": -BORD, "max": BORD}, NULLE_PART),
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, NULLE_PART),
-		"angle": _regle("nombre", "en degrés, au quart de tour ; sans : la porte vers le joueur", {"min": -360, "max": 360}, NULLE_PART)})
+		"angle": _regle("nombre", "en degrés, une maison au quart de tour ; sans : l'avant vers le joueur", {"min": -360, "max": 360}, NULLE_PART),
+		"taille": _regle("nombre", "1 : sa vraie taille ; bornée par maquette.json", {"min": 0.1, "max": 5}, 1.0)})
+	var numero: Dictionary = entier.call("son numéro ; 0 : celui qu'on regarde, sinon le dernier", 0, 999, 0)
+	for noms: Array in [["poser_deplacer", {"chat": false}], ["deplacer", {}]]:  # une pour la porte, une pour le chat
+		_ajouter(arbre, noms[0], "déplace une chose posée par /poser, là où l'on regarde ou en x z", _poser_deplacer, {
+			"numero": numero,
+			"x": _regle("nombre", "en mètres ; sans x ni z : là où le joueur regarde", {"min": -BORD, "max": BORD}, NULLE_PART),
+			"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, NULLE_PART)}, noms[1])
+	for noms: Array in [["poser_tourner", {"chat": false}], ["tourner", {}]]:
+		_ajouter(arbre, noms[0], "tourne une chose posée par /poser : /tourner 90, ou /tourner 90 2 pour le n° 2", _poser_tourner, {
+			"angle": _regle("nombre", "de combien, en degrés, en plus de son angle", {"min": -360, "max": 360}), "numero": numero}, noms[1])
+	for noms: Array in [["poser_agrandir", {"chat": false}], ["agrandir", {}]]:
+		_ajouter(arbre, noms[0], "change la taille d'une chose posée par /poser : /agrandir 1.5", _poser_agrandir, {
+			"taille": _regle("nombre", "1 : sa vraie taille ; bornée par maquette.json", {"min": 0.1, "max": 5}), "numero": numero}, noms[1])
 	for nom in ["poser_retirer", "retirer"]:  # la même : l'une pour la porte, l'autre pour le chat
 		_ajouter(arbre, nom, "retire ce qui a été posé par /poser : celui qu'on regarde, sinon le dernier", _poser_retirer, {
 			"quoi": texte.call("vide, un numéro, ou « tout »", "")}, {"chat": false} if nom == "poser_retirer" else {})
@@ -449,7 +462,36 @@ static func _poser(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("Il faut x et z, ou aucun des deux")
 	var point: Vector3 = maquette.vise()["point"] if recus["x"] == NULLE_PART else Vector3(recus["x"], 0.0, recus["z"])
 	var angle: float = maquette.angle_vers_le_joueur(point) if recus["angle"] == NULLE_PART else recus["angle"]
-	var fait: Dictionary = maquette.poser(recus["modele"], point, angle, "une commande")
+	var fait: Dictionary = maquette.poser(recus["modele"], point, angle, "une commande", recus["taille"])
+	return Commandes.reponse(fait["ok"], fait["texte"], {"numero": fait["id"], "posees": maquette.posees})
+
+
+static func _poser_deplacer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	if (recus["x"] == NULLE_PART) != (recus["z"] == NULLE_PART):
+		return _non("Il faut x et z, ou aucun des deux")
+	if recus["x"] != NULLE_PART:
+		return _changer(arbre, recus["numero"], {"x": recus["x"], "z": recus["z"]})
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null or maquette.posees.is_empty():
+		return _non("Rien de posé par /poser")
+	# On regarde où elle va, pas elle : sans numéro, c'est la dernière posée.
+	var point: Vector3 = maquette.vise()["point"]
+	return _changer(arbre, recus["numero"] if recus["numero"] > 0 else maquette.posees.back()["id"], {"x": point.x, "z": point.z})
+
+
+static func _poser_tourner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	return _changer(arbre, recus["numero"], {}, recus["angle"])
+
+
+static func _poser_agrandir(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	return _changer(arbre, recus["numero"], {"taille": recus["taille"]})
+
+
+static func _changer(arbre: SceneTree, numero: int, change: Dictionary, tourne := 0.0) -> Dictionary:
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null:
+		return _non("On ne pose rien sur cette carte")
+	var fait: Dictionary = maquette.changer(numero, maquette.vise()["corps"], change, "une commande", tourne)
 	return Commandes.reponse(fait["ok"], fait["texte"], {"numero": fait["id"], "posees": maquette.posees})
 
 

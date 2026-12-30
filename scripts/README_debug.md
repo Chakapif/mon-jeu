@@ -616,8 +616,9 @@ déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue r
 
 Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
 `/poser maison` au point visé, `/poser maison 26 159 90` à un endroit précis, `/retirer`
-(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`. Par la porte :
-`poser` et `poser_retirer`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
+(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`, `/deplacer`, `/tourner 45`,
+`/agrandir 1.5` (dans les bornes de chaque modèle ; une maison garde sa taille). Par la porte :
+`poser`, `poser_retirer`, `poser_deplacer`, `poser_tourner`, `poser_agrandir`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
 partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
 ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
 
