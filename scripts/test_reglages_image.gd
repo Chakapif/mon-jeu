@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_reglages_image.gd — Finesse et rythme de l'image : ceux du départ, puis au choix
+## test_reglages_image.gd — Qualité et rythme de l'image : ceux du départ, puis au choix
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_reglages_image.gd
 
@@ -44,7 +44,7 @@ func _lancer() -> void:
 	var images := Engine.max_fps
 	var image := await _ouvrir("essai")
 	_verifier(image != null and image.choisi("finesses") == "entiere" and _largeur() == GRANDE.x and Engine.max_fps == images,
-		"au départ : image entière dès l'ouverture, %d de large, même rythme" % _largeur())
+		"au départ : qualité haute dès l'ouverture, %d de large, même rythme" % _largeur())
 	_verifier(not FileAccess.file_exists(FICHIER), "le départ ne s'écrit pas comme un choix du joueur")
 	if image != null:
 		await _essayer(image, images)
@@ -56,7 +56,8 @@ func _lancer() -> void:
 	image.choisir("finesses", "legere")
 	await _ouvrir("jeu")
 	image = await _ouvrir("essai")
-	_verifier(image.choisi("finesses") == "legere" and _largeur() == 1280, "le joueur a choisi « Légère » : elle passe avant le départ")
+	_verifier(image.choisi("finesses") == "legere" and _largeur() == 1280, "le joueur a choisi « Basse » : elle passe avant le départ")
+	await _essayer_un_niveau_retire()
 	DirAccess.remove_absolute(FICHIER)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -85,4 +86,52 @@ func _essayer(image: Node, images: int) -> void:
 	if bouton != null:
 		bouton.pressed.emit()
 		await process_frame
-		_verifier(image.choisi("finesses") == "moyenne", "le bouton de F1 règle la finesse")
+		_verifier(image.choisi("finesses") == "moyenne", "le bouton de F1 règle la qualité : « %s »" % bouton.text)
+		_verifier(_enfonces() == ["Qualite_moyenne"], "et le menu le montre %s" % [_enfonces()])
+	await _essayer_le_menu(image)
+
+
+## Échap > Options : trois niveaux, chacun dit ce qu'il fait ; un clic suffit, jeu en pause.
+func _essayer_le_menu(image: Node) -> void:
+	var menu: Node = current_scene.get_node("MenuPause")
+	menu.ouvrir()
+	menu.montrer_les_options(true)
+	await process_frame
+	await process_frame
+	var boutons: Array = menu._options.get_node("Qualite").get_children()
+	_verifier(boutons.map(func(b: Button) -> String: return b.text) == ["Haute (high)\nla plus nette", "Moyenne (middle)\néquilibrée", "Basse (low)\nla plus fluide"],
+		"trois niveaux, avec ce qu'ils font")
+	var journal: Node = load("res://scripts/debug_log.gd").new()
+	journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	journal.verbosite = "minimal"
+	root.add_child(journal)
+	root.get_node("Debug")._modules["log"] = journal
+	for i in 2:
+		boutons[2].pressed.emit()
+		await process_frame
+	_verifier(paused and image.choisi("finesses") == "legere" and _largeur() == 1280 and _enfonces() == ["Qualite_legere"],
+		"un clic sur Basse : tout de suite, jeu en pause (%d de large)" % _largeur())
+	boutons[1].pressed.emit()
+	await process_frame
+	var lignes := Array(FileAccess.get_file_as_string(journal._chemin_fichier).split("\n", false)).filter(
+		func(l: String) -> bool: return l.contains("[image] qualité : "))
+	_verifier(lignes.size() == 2 and lignes[0].contains("Basse (low)") and lignes[1].contains("Moyenne (middle)"),
+		"au journal, une ligne par changement %s" % [lignes])
+	root.get_node("Debug")._modules.erase("log")
+	journal.free()
+	menu.fermer()
+
+
+func _enfonces() -> Array:
+	return current_scene.get_node("MenuPause")._options.get_node("Qualite").get_children().filter(
+		func(b: Button) -> bool: return b.button_pressed).map(func(b: Button) -> String: return String(b.name))
+
+
+## « Fine » n'est plus proposée : qui l'avait choisie a le niveau voisin, pas celui du départ.
+func _essayer_un_niveau_retire() -> void:
+	await _ouvrir("jeu")
+	var fichier := ConfigFile.new()
+	fichier.set_value(Reglages.SECTION, "finesses", "fine")
+	fichier.save(FICHIER)
+	var image := await _ouvrir("essai")
+	_verifier(image.choisi("finesses") == "moyenne" and _largeur() == 1480, "l'ancienne « Fine » devient « Moyenne » (%d de large)" % _largeur())

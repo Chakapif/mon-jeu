@@ -27,6 +27,7 @@ const ICONES := "res://assets/icones/capacites/"
 const PALE := Color(1, 1, 1, 0.45)
 ## Le viseur au-delà de la portée.
 const GRIS_LOIN := Color(0.72, 0.72, 0.7, 0.9)
+const ORANGE := Color(1.0, 0.62, 0.2)
 ## Touche, nom, icône.
 const CASES := [["1", "Roulade", "dash.svg"], ["Clic", "Fusil", "fusil_soldat.svg"],
 	["G", "Grenade", "grenade_soldat.svg"], ["3", "Avion", "avion_soldat.svg"]]
@@ -229,36 +230,65 @@ func _ecrire_la_distance(centre: Vector2, loin: float) -> void:
 	draw_string(police, place, texte, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 16, GRIS_LOIN)
 
 
-# À bord : un écran de visée. Un cadre fin, des coins, un réticule, et deux nombres.
+# À bord : le regard au centre, le nez et le canon sous la croix, la bombe sous le losange,
+# l'horizon, la vitesse à gauche et la hauteur à droite. Aucune alerte : au joueur de voir le sol.
 func _dessiner_l_ecran_de_visee(centre: Vector2) -> void:
 	var avion: Node = _soldat.avion
-	# Les bords s'assombrissent, comme sur un écran ; le milieu reste intact.
-	var ombre := Color(0.0, 0.02, 0.01, 0.5)
-	var rien := Color(0.0, 0.02, 0.01, 0.0)
-	var large := size.y * 0.3
-	for bord: Array in [[Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, large), Vector2(0, large)],
-			[Vector2(0, size.y), size, size - Vector2(0, large), Vector2(0, size.y - large)],
-			[Vector2.ZERO, Vector2(0, size.y), Vector2(large, size.y), Vector2(large, 0)],
-			[Vector2(size.x, 0), size, size - Vector2(large, 0), Vector2(size.x - large, 0)]]:
-		draw_polygon(PackedVector2Array(bord), PackedColorArray([ombre, ombre, rien, rien]))
-	var cadre := Rect2(centre - Vector2(size.y * 0.52, size.y * 0.33), Vector2(size.y * 1.04, size.y * 0.66))
-	for coin: Array in [[cadre.position, 1, 1], [Vector2(cadre.end.x, cadre.position.y), -1, 1],
-			[Vector2(cadre.position.x, cadre.end.y), 1, -1], [cadre.end, -1, -1]]:
-		_trait(coin[0], coin[0] + Vector2(34.0 * coin[1], 0), CLAIR, 1.4)
-		_trait(coin[0], coin[0] + Vector2(0, 34.0 * coin[2]), CLAIR, 1.4)
-	for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		_trait(centre + sens * 16.0, centre + sens * 74.0, CLAIR, 1.4)
-		var travers := sens.orthogonal() * 5.0
-		for i in [32.0, 48.0]:
-			_trait(centre + sens * i - travers, centre + sens * i + travers, CLAIR, 1.0)
-	draw_circle(centre, 1.8, CLAIR, true, -1.0, true)
+	var vue: Camera3D = _soldat.vue
+	# Le rond de visée, que mène la souris : l'avion y amène son nez.
+	draw_arc(centre, 15.0, 0.0, TAU, 40, Color(0, 0, 0, 0.6), 4.0, true)
+	draw_arc(centre, 15.0, 0.0, TAU, 40, CLAIR, 2.0, true)
+	_dessiner_l_horizon(vue)
+	_rappeler_les_touches(avion)
+	var nez: Variant = _a_l_ecran(vue, avion.place() + avion.nez() * 400.0)
+	if nez != null:
+		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			_trait(nez + sens * 12.0, nez + sens * 30.0, CLAIR, 2.0)
+		draw_circle(nez, 2.0, CLAIR, true, -1.0, true)
+	var impact: Variant = avion.point_de_la_bombe()
+	if impact != null:
+		var ou: Variant = _a_l_ecran(vue, impact)
+		if ou != null:
+			var coins := [Vector2(0, -13), Vector2(13, 0), Vector2(0, 13), Vector2(-13, 0)]
+			for i in 4:
+				_trait(ou + coins[i], ou + coins[(i + 1) % 4], ORANGE, 2.0)
 	var police := get_theme_default_font()
-	var loin: float = _soldat.vue.global_position.distance_to(avion.point_vise())
-	for texte: Array in [["%d m" % roundi(loin), cadre.position + Vector2(8.0, -8.0)],
-			["× %s" % String.num(tan(deg_to_rad(avion.fiche["vue"]["champ"]) / 2.0) / tan(deg_to_rad(_soldat.vue.fov) / 2.0), 1).replace(".", ","),
-				Vector2(cadre.end.x - 46.0, cadre.position.y - 8.0)]]:
-		draw_string_outline(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
-		draw_string(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CLAIR)
+	for texte: Array in [["%d km/h  gaz %d %%" % [roundi(avion.allure() * 3.6), roundi(avion._pilote.gaz * 100.0)], centre + Vector2(-size.y * 0.42, 5.0)],
+			["%d m" % roundi(avion.hauteur()), centre + Vector2(size.y * 0.42 - 50.0, 5.0)]]:
+		draw_string_outline(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
+		draw_string(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, CLAIR)
+
+
+func _rappeler_les_touches(avion: Node) -> void:
+	var passe: float = float(avion.fiche["duree_s"]) - avion.reste
+	var fort := clampf(float(avion.fiche["aide_s"]) - passe, 0.0, 1.0)
+	if fort <= 0.0:
+		return
+	var police := get_theme_default_font()
+	var ou := Vector2(0.0, size.y * 0.72)
+	draw_string_outline(police, ou, avion.aide_des_touches(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, 6, Color(0, 0, 0, 0.85 * fort))
+	draw_string(police, ou, avion.aide_des_touches(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(CLAIR, fort))
+
+
+# Trois lignes : l'horizon, et dix degrés au-dessus et au-dessous, penchées comme l'avion.
+func _dessiner_l_horizon(vue: Camera3D) -> void:
+	var devant := -vue.global_basis.z
+	var a_plat := Vector3(devant.x, 0.0, devant.z).normalized()
+	var cote := a_plat.cross(Vector3.UP)
+	for degres: float in [-10.0, 0.0, 10.0]:
+		var milieu := a_plat + Vector3.UP * tan(deg_to_rad(degres))
+		var large := 0.42 if degres == 0.0 else 0.16
+		for sens: float in [-1.0, 1.0]:
+			var de: Variant = _a_l_ecran(vue, vue.global_position + (milieu + cote * sens * 0.12) * 400.0)
+			var a: Variant = _a_l_ecran(vue, vue.global_position + (milieu + cote * sens * large) * 400.0)
+			if de != null and a != null:
+				draw_line(de, a, Color(0, 0, 0, 0.35), 3.0)
+				draw_line(de, a, Color(CLAIR, 0.6), 1.4)
+
+
+# La place d'un point du monde sur l'écran, ou null derrière la vue.
+func _a_l_ecran(vue: Camera3D, point: Vector3) -> Variant:
+	return null if vue.is_position_behind(point) else vue.unproject_position(point)
 
 
 # Cerné de noir : il se lit sur la neige comme dans la nuit.

@@ -76,9 +76,13 @@ func _input(evenement: InputEvent) -> void:
 	var calme := _calme
 	if touche.pressed:
 		_calme = 0.0
-	if touche.pressed and not touche.echo and touche.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] \
-			and _ouvert_depuis >= EcranChoix.ATTENTE_S and calme >= EcranChoix.CALME_S:
+	var entree := touche.pressed and not touche.echo and touche.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]
+	if entree and _ouvert_depuis >= EcranChoix.ATTENTE_S and calme >= EcranChoix.CALME_S:
+		get_node("/root/Debug").noter("choix", "bilan refermé par Entrée")
 		_fermer()
+	elif entree:
+		get_node("/root/Debug").noter("choix", "Entrée sans effet sur le bilan : ouvert depuis %.1f s, calme %.1f s" % [
+			_ouvert_depuis, calme])
 	get_viewport().set_input_as_handled()
 
 

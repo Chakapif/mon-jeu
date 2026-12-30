@@ -12,11 +12,13 @@ uniform float recul = 0.45;     // mètres, à sa taille de départ : le filet p
 uniform float bas = -1.0;
 uniform float d_un_cote = 0.0;  // 1 : il vient d'en haut et d'un côté
 
+#include "avale.gdshaderinc"
+
 const vec2 D_OU = vec2(-0.42, 0.91);  // d'où vient la lumière, à l'écran
 varying float eclaire;
 
 void vertex() {
-	vec4 ici = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec4 ici = MODELVIEW_MATRIX * vec4(etirer(VERTEX), 1.0);
 	vec3 vers = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float un_point = 2.0 * -ici.z / (abs(PROJECTION_MATRIX[1][1]) * 720.0);
 	eclaire = mix(0.22, 1.0, smoothstep(-0.5, 0.7, dot(vers.xy, D_OU)));

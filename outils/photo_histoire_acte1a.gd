@@ -78,6 +78,8 @@ func _lancer() -> void:
 	await _prendre("2-mur")
 
 	# 3. Le village vide, la trappe ouverte.
+	root.get_node("Histoire").deroulement.preparer(3)  # les tables et la trappe ne sont là que pendant la quête 3
+	await _attendre(2.0)
 	var village: Node3D = _acte.village
 	var trappe: Node3D = village.trappe
 	trappe.rotation.z = deg_to_rad(104.0)

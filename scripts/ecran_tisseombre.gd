@@ -8,10 +8,13 @@ extends CanvasLayer
 ##   - la part de vie que prendrait Dernier mot, hachurée sur la barre de vie, et sa case
 ##     cernée de rouge quand il tuerait ;
 ##   - la case de la forme, cernée et marquée « Couper » dès qu'un appui sauve ;
-##   - l'explication de L'Abandon, la première fois.
+##   - l'explication de L'Abandon, la première fois ;
+##   - sa malédiction sur la cible choisie, sous sa barre de vie, avec le temps qui reste.
 ## Aucune couleur d'attaque ennemie : ni or, ni braise, ni violet bleu.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
+const VoileRecharge := preload("res://scripts/voile_recharge.gd")
+const CASE_EFFET := 28.0       # la case d'un effet, sous la barre de la cible
 const LARGEUR := 460.0
 const HAUTEUR := 26.0
 const AU_DESSUS := 210.0      # du bas de l'écran : au-dessus des sorts et des objets
@@ -48,6 +51,9 @@ var _coeur: Color
 var _plein: Color
 var _bord: Color
 var _rouge: Color
+var _maudite: Control      # la case de la malédiction, sous la barre de la cible
+var _voile: VoileRecharge
+var _cible_maudite: Node3D
 
 
 func _init() -> void:
@@ -80,7 +86,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	for reste in [_vie, _couper]:
+	for reste in [_vie, _couper, _maudite]:
 		if is_instance_valid(reste):
 			reste.queue_free()
 	if is_instance_valid(_hud):
@@ -127,6 +133,49 @@ func _seuils() -> Array:
 	return Tisseombre.reglages()["abandon"]["alertes"]
 
 
+# --- Sous la barre de la cible -----------------------------------------------------------
+
+# La cible choisie, celle du cadre : sa malédiction, une case qui se vide en tournant.
+func _montrer_la_malediction() -> void:
+	var ciblage: Node = _regles._joueur.get_node_or_null("Ciblage")
+	var cadre: Node = ciblage.get_node_or_null("CadreCible") if ciblage != null else null
+	if cadre == null:
+		return
+	var cible: Node3D = ciblage.cible_actuelle()
+	var reste: float = _regles.reste_de_malediction(cible) if cible != null else 0.0
+	if reste <= 0.0 or cible != _cible_maudite:
+		if is_instance_valid(_maudite):
+			_maudite.queue_free()
+			_regles._noter("cadre de la cible : malédiction retirée")
+		_maudite = null
+		_cible_maudite = null
+	if reste <= 0.0:
+		return
+	if _maudite == null:
+		_cible_maudite = cible
+		_maudite = _case_d_effet(str(Catalogue.obtenir_capacite(Tisseombre.MALEDICTION)["icone"]))
+		cadre.effets.add_child(_maudite)
+		_regles._noter("cadre de la cible : malédiction montrée, %.1f s" % reste)
+	_voile.definir(reste, float(Tisseombre.reglages()["malediction"]["duree_s"]))
+
+
+func _case_d_effet(icone: String) -> Control:
+	var fond := ColorRect.new()
+	fond.name = "Malediction"
+	fond.color = Color(0.0, 0.0, 0.0, 0.5)
+	fond.custom_minimum_size = Vector2(CASE_EFFET, CASE_EFFET)
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var image := TextureRect.new()
+	image.texture = load(icone)
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(image)
+	_voile = VoileRecharge.new(12)
+	fond.add_child(_voile)
+	return fond
+
+
 # --- La barre du Vide -----------------------------------------------------------------
 
 func _sur_etat(etat: int) -> void:
@@ -147,6 +196,7 @@ func _process(delta: float) -> void:
 		if _explication_s <= 0.0 or _en_abandon():
 			_explication_s = 0.0
 			_explication.queue_free()
+	_montrer_la_malediction()
 	if not _regles.en_forme():
 		return
 	_barre.queue_redraw()

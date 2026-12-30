@@ -408,7 +408,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 
 ## 35. Des métiers de récolte et de fabrication
 
-- **En jeu** : récolter demande un petit geste d'adresse de 2 à 4 secondes, souvent au milieu du danger. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
+- **En jeu** : récolter prend 2 à 4 secondes, souvent au milieu du danger, et le héros travaille tout seul. Jamais de clic au bon moment : l'intérêt vient de ce qu'on choisit de garder, de viser et de fabriquer. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
 
 | Métiers | L'idée | Complète |
 |---|---|---|
@@ -422,7 +422,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **À construire** : les gestes de récolte et de fabrication, la liste des matières, l'enclume.
 - **Par quoi commencer** : l'équarrisseur et le forgeron.
 - **À trancher** : ce qu'un artisan sait reste-t-il après la mort ? Tous les métiers pour tout le monde, ou deux au choix ?
-- **État** : proposée. L'équarrisseur et le forgeron sont en préparation, pas encore jouables
+- **État** : en essai sur la carte d'essai (l'équarrisseur et le forgeron, [#856](https://github.com/Chakapif/mon-jeu/pull/856)) ; les autres restent proposés
 
 ## 36. Le grand siège : une nuit à tenir
 
@@ -490,6 +490,12 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **Jamais de foule sans fin** : il remplace trois squelettes de la vague, et ne relève pas plus de neuf morts en tout.
 - **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#454](https://github.com/Chakapif/mon-jeu/issues/454)).
 - **État** : en essai
+
+## 41. Une arme près du réveil
+
+- **En jeu** : Une arme simple posée près du réveil, celle du héros d'avant, que Maëlle montre : gardée pour plus tard, le début se gagne à mains nues (3 à 13 secondes par squelette).
+- **On réutilise** : objets_au_sol.gd (un objet posé au sol), la mémoire du monde de l'histoire (une fois par partie).
+- **État** : idée
 
 ## Modèle de fiche
 

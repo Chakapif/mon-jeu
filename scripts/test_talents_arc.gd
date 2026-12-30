@@ -125,6 +125,9 @@ func _une_partie_d_avant() -> void:
 	_verifier(talents.talents_perdus().size() == 3, "trois sorts à reprendre : %s" % [talents.perdus])
 	# Ses sorts de départ d'avant sont oubliés aussi : tout s'apprend dans l'arbre.
 	_verifier(sorts.obtenir_barre() == ["", "", "", "", "", ""], "plus rien dans la barre : %s" % [sorts.obtenir_barre()])
+	var montree := ["", "pluie_fleches_elfe", "", "", "fleche_explosive", "roulade"]
+	_verifier(talents.barre_montree() == montree and talents.places_gardees().size() == 3,
+		"les sorts à reprendre gardent leur case, grisés : %s" % [talents.barre_montree()])
 	_verifier(talents.arbres_a_ecrire()["anciens"]["arbres"][1] == vieux, "ses anciens arbres restent écrits dans la partie")
 	# Enregistrée, puis relue, avant d'avoir rien repris.
 	var ecrit: Dictionary = JSON.parse_string(JSON.stringify({"arbres": talents.arbres_a_ecrire(), "talents": talents.vers_dictionnaire(),
@@ -132,6 +135,10 @@ func _une_partie_d_avant() -> void:
 	talents.relire_les_arbres(ecrit["arbres"])
 	talents.commencer_le_chargement()
 	talents.charger_dictionnaire(ecrit["talents"], ecrit["connus"])
+	_verifier(talents.barre_montree() == montree, "relue, la barre montre encore leurs cases : %s" % [talents.barre_montree()])
+	var case: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_donnees).obtenir_sorts()[4]
+	_verifier(case.get("a_reprendre", "") == "fleche_explosive" and "À reprendre : « Flèche explosive »" in case["detail"].call(),
+		"sa case, grisée, dit où le reprendre : %s" % [case.get("detail", Callable()).call() if case.has("detail") else case])
 	for id: String in ["fleche_explosive", "souffle_explosif", "roulade", "souplesse", "tir_puissant", "perforante", "pluie_fleches"]:
 		_verifier(talents.mettre(id), "%s se reprend" % id)
 	var barre := sorts.obtenir_barre()

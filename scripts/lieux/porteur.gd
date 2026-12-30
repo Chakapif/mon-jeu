@@ -18,6 +18,10 @@ extends Node
 ##
 ## Un support (l'endroit où un lieu attend l'objet) est un nœud du groupe SUPPORTS avec
 ## accepte(objet) -> bool, place() -> Vector3 et recevoir(objet).
+##
+## Il propose aussi ses gestes au bouton de l'action du moment (bouton_special.gd) :
+## prendre_<sorte> et poser_<sorte>. Ceux qui sont dans ses données s'allument ; tant que le
+## bouton est allumé, F est à lui. Quand lancer presse, c'est le lieu qui le propose.
 
 signal pris(objet: Node3D)
 signal pose(objet: Node3D, point: Vector3)
@@ -31,6 +35,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const NOM := "Porteur"
 const SUPPORTS := &"supports_a_porter"
 const SOURCES := &"sources_a_porter"
@@ -69,6 +74,8 @@ func _ready() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	_apercu = ApercuLancer.new()
 	add_child(_apercu)
+	add_to_group(BoutonSpecial.FOURNISSEURS)
+	BoutonSpecial.de(_heros)
 	# La mort peut le ramener au départ dans la même image : le signal, pas son état.
 	_heros.get_node("StatsVitales").pv_change.connect(func(pv: int, _pv_max: int) -> void:
 		if pv <= 0:
@@ -190,13 +197,11 @@ func _shortcut_input(evenement: InputEvent) -> void:
 	_f_a_servi = false
 	if evenement.is_echo() or not evenement.is_action_pressed("fouiller"):
 		return
+	if BoutonSpecial.prend_f(_heros):
+		return  # il fait la même chose, sans viser
 	if _objet != null:
-		var support := support_a_portee()
 		_f_a_servi = true
-		if support != null:
-			support.recevoir(_objet)
-		else:
-			poser()
+		_poser_ou_rendre()
 		return
 	var tente := false
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
@@ -217,6 +222,43 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 	if _f_a_servi and evenement.is_action_pressed("fouiller"):
 		_f_a_servi = false
 		ToucheFouiller.absorber(self)
+
+
+func _poser_ou_rendre() -> void:
+	var support := support_a_portee()
+	if support != null:
+		support.recevoir(_objet)
+	else:
+		poser()
+
+
+## Ses gestes pour le bouton de l'action du moment (bouton_special.gd).
+func actions_speciales() -> Array:
+	var gestes := []
+	if _objet == null:
+		for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
+			if objet.is_inside_tree() and objet.libre() and objet.prenable:
+				gestes.append({"id": "prendre_" + objet.sorte, "point": objet.global_position, "objet": objet,
+					"faire": func() -> String: return "" if prendre(objet) else _pourquoi_pas(objet)})
+		return gestes
+	var tenu := _objet
+	var planter := func() -> String:
+		if _objet != tenu:
+			return "plus en main"
+		_poser_ou_rendre()
+		return ""
+	gestes.append({"id": "poser_" + tenu.sorte, "objet": tenu, "faire": planter})
+	return gestes
+
+
+func _pourquoi_pas(objet: Node3D) -> String:
+	if not objet.libre() or not objet.prenable:
+		return "%s ne se prend pas" % objet.fiche["nom"]
+	if _objet != null and _objet != objet:
+		return "la main est déjà prise"
+	if _combat.bouclier_leve():
+		return "bouclier levé"
+	return "les mains ne sont pas libres"
 
 
 ## Le support à portée de main qui attend ce qu'il porte, ou null.

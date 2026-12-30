@@ -237,7 +237,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
-| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
+| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée ; dépecé (qui, où, comment il est mort, la part gardée et les autres) ; choix des os laissé ; forgé (la pièce avant et après, la matière) ; dépeçage ou forge arrêtés, et pourquoi ; rang atteint |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
 | `[quete]` | prise, à rendre (objectif atteint), abandonnée ou oubliée, rendue |
 | `[amelioration]` | carte prise, ou retrouvée à l'ouverture de la partie ; toutes perdues |
@@ -696,10 +696,13 @@ Elle est à droite, sous la minimap. Rien à installer : sur la carte d'essai et
 siège, elle s'ouvre avec la carte.
 
 - **Essayer** : « Y aller » emmène le héros sur place, ou lance ce qu'il faut.
-- **Ça marche** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
-  clic sur sa case. Ce qui est coché reste sur l'ordinateur de chacun.
-- **Ça ne va pas** : F3 prend une image (dossier `messages`, plus bas), à joindre à une issue avec ce qui ne va pas. Rien
-  ne part tout seul.
+- **✓ ça va** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
+  clic sur son ✓ vert. Une ligne cochée avant les deux boutons compte comme ✓.
+- **✗ ça ne va pas** : la croix rouge prend une photo de l'écran et ouvre le chat pour dire
+  quoi, si on veut (Entrée envoie, Échap envoie la photo seule). La ligne, le choix, la phrase,
+  le lieu et la photo vont dans le chat (dossier `messages`, plus bas) et au journal de partie
+  (`[avis]`, `[terminal] remarque`). Rien ne part de l'ordinateur tout seul.
+- Le même bouton une seconde fois retire l'avis. L'avis reste sur l'ordinateur de chacun.
 - **F2** passe à toutes les fiches d'essai, puis cache tout, puis revient à la liste.
 
 Elle vient du premier de ces trois endroits qui existe :

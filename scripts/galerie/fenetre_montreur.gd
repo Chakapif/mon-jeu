@@ -3,7 +3,8 @@ extends CanvasLayer
 ## fenetre_montreur.gd — Chez le montreur de l'arène : que veux-tu voir ?
 ## =============================================================================
 ## S'ouvre au clic droit sur un personnage « montreur » (dialogue.gd). D'abord ce qui
-## attend un choix, puis ce qui est choisi, puis ce que le jeu a déjà, par groupes. Un clic
+## attend un choix, puis l'avant/après qui en attend un, puis ce qui est choisi, puis ce que
+## le jeu a déjà, par groupes. Un sujet sans modèle n'y est pas (exposition.gd). Un clic
 ## fait venir le sujet dans l'arène (exposition.gd) et ferme la fenêtre.
 ## Aucun modèle n'est chargé ici. Les petites images du jeu sont faites d'avance
 ## (outils/vignettes_montreur.gd). Celles de la galerie arrivent déjà réduites, une par une et
@@ -22,6 +23,7 @@ const VIGNETTE := Vector2(72.0, 54.0)
 const TEXTE := 14
 const ACCUEIL := "Bienvenue dans l'arène. Dis-moi ce que tu veux voir, je le fais venir. Rien ne te fera de mal ici."
 const A_CHOISIR := "À toi de choisir"
+const AVANT_APRES := "Avant, après"
 const CHOISIS := "Déjà choisis"
 const RIEN_A_CHOISIR := "Rien à choisir pour l'instant. Tu peux revoir ce que tu as choisi, ou ce qui est déjà dans le jeu."
 const VIDE := Color("#2b2723")
@@ -156,9 +158,10 @@ func rubriques() -> Array:
 	var retenus: Array = _arene.exposition.sujets.filter(func(sujet: Dictionary) -> bool:
 		return cherche == "" or cherche in Mots.simple("%s %s" % [sujet["titre"],
 			" ".join(sujet["candidats"].map(func(c: Dictionary) -> String: return c["nom"]))]))
-	var ranges := {A_CHOISIR: [], CHOISIS: []}
+	var ranges := {A_CHOISIR: [], AVANT_APRES: [], CHOISIS: []}
 	for sujet: Dictionary in retenus:
-		var ou: String = sujet["groupe"] if sujet.has("vitrine") else CHOISIS if sujet["complet"] else A_CHOISIR
+		var ou: String = sujet["groupe"] if sujet.has("vitrine") else CHOISIS if sujet["complet"] \
+			else AVANT_APRES if sujet.has("comparer") else A_CHOISIR
 		ranges.get_or_add(ou, []).append(sujet)
 	return ranges.keys().filter(func(titre: String) -> bool: return not ranges[titre].is_empty()).map(
 		func(titre: String) -> Array: return [titre, ranges[titre]])
@@ -173,7 +176,7 @@ func _remplir() -> void:
 	var toutes := rubriques()
 	if toutes.is_empty():
 		_mot("Rien de ce nom.")
-	elif _arene.exposition.manque == "" and recherche.text == "" and toutes[0][0] != A_CHOISIR:
+	elif _arene.exposition.manque == "" and recherche.text == "" and not toutes[0][0] in [A_CHOISIR, AVANT_APRES]:
 		_mot(RIEN_A_CHOISIR)
 	for rubrique: Array in toutes:
 		var titre := _mot("%s (%d)" % [rubrique[0], rubrique[1].size()])

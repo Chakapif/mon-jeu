@@ -10,6 +10,7 @@ extends CanvasLayer
 ## Système « choix_allumes » : panneau ouvert, chaque choix montre la valeur réelle, même
 ## changée ailleurs (menu Échap, /immortel).
 
+const Metiers := preload("res://scripts/metiers.gd")
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
@@ -39,7 +40,7 @@ const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme",
+	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_village_abandonne": "Village abandonné",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "lit_et_coffre": "Un lit et un coffre dans la maison", "meubles_maison": "Armoire, brasero et lustre dans la maison", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
@@ -170,6 +171,12 @@ func _ready() -> void:
 		var maison := _rangee("Construire (H)")
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
+	if Catalogue.systeme_actif(Metiers.SYSTEME):
+		var metiers := _rangee("Métiers : dépecer et forger")
+		_bouton(metiers, "MatieresDeMetier", "+%d de chaque matière" % MATERIAUX, matieres_de_metier)
+		_bouton(metiers, "MaitreDesMetiers", "Maître des deux métiers", maitre_des_metiers)
+		_bouton(metiers, "OublierLesMetiers", "Redevenir apprenti", oublier_les_metiers)
+		_bouton(metiers, "AllerALEnclume", "Aller à l'enclume", aller_a_l_enclume)
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
@@ -406,13 +413,14 @@ func vitesse_de_rotation(degres: float) -> void:
 	get_node("/root/Debug").noter("camera", "rotation avec A et D : %d° par seconde, panneau F1" % roundi(degres))
 
 
-# Finesse du décor et rythme des images : reglages_image.gd.
+# Qualité et rythme de l'image : reglages_image.gd.
 func _reglages_image() -> void:
-	for sorte: Array in [["finesses", "Finesse du décor dans une grande fenêtre (tout de suite)"],
+	for sorte: Array in [["finesses", "Qualité de l'image (tout de suite ; aussi dans Échap > Options)"],
 			["rythmes", "Rythme des images (tout de suite)"]]:
 		var rangee := _rangee(sorte[1])
 		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
-			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
+			var aide: String = " : " + entree["aide"] if entree.has("aide") else ""
+			_bouton(rangee, "Image_" + entree["id"], entree["nom"] + aide, func() -> void:
 				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
 		_un_seul_choix(rangee, func() -> String:
 			var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
@@ -449,6 +457,32 @@ func materiaux() -> void:
 	for id: String in ["buche", "pierre"]:
 		_joueur.inventaire.ajouter(id, MATERIAUX)
 		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+## De quoi forger, sans dépecer, couper ni miner.
+func matieres_de_metier() -> void:
+	for recette: Dictionary in Metiers.reglages("forgeron")["recettes"]:
+		for id: String in recette["matieres"]:
+			if _joueur.inventaire.compter(id) < MATERIAUX:
+				_joueur.inventaire.ajouter(id, MATERIAUX)
+				get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+func maitre_des_metiers() -> void:
+	for metier: String in Metiers.NOMS:
+		Metiers.gagner(self, metier, int(Metiers.reglages(metier)["rangs"][-1]["points"]))
+
+
+func oublier_les_metiers() -> void:
+	get_node("/root/Sauvegarde").compte.erase(Metiers.COMPTE)
+	get_node("/root/Debug").noter("metier", "points des métiers effacés, panneau F1")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func aller_a_l_enclume() -> void:
+	var enclume := get_tree().current_scene.get_node_or_null("EnclumeDuForgeron") as Node3D
+	if enclume != null:
+		aller(Vector2(enclume.global_position.x, enclume.global_position.z - 2.0))
 
 
 func reprendre_la_maison() -> void:

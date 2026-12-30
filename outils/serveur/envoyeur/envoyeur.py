@@ -126,6 +126,9 @@ class Controle:
         self.sel, self.interdits = reglages["sel"], set(reglages["empreintes"])
         self.longueur = int(reglages.get("longueur", 1))
         self.regles = [(quoi, re.compile(motif)) for quoi, motif in prive.INTERDITS.items()] + [("clé ou mot de passe", CLES)]
+        # « adresse de machine » : les tracés d="…" d'un .svg sans commentaire n'y comptent pas (verifier_prive.sans_traces)
+        self.cherche = getattr(prive, "cherche", lambda quoi, regle, fichier, texte, commentaires: regle.search(texte))
+        self.doute = getattr(prive, "DOUTE", re.compile(""))
         self.binaires = [(quoi, re.compile(regle.pattern, re.ASCII)) for quoi, regle in self.regles
                          if quoi in ("clé ou mot de passe", "dossier personnel")]
         self.noms = prive.NOMS
@@ -146,10 +149,10 @@ class Controle:
                 or any(regle.search(normaliser(texte)) for regle in self.composes)
                 or any(self.interdit(" ".join(entiers[i:i + n])) for n in range(2, self.longueur + 1) for i in range(len(entiers) - n + 1)))
 
-    def ligne(self, texte):
-        """Ce qui est privé dans une ligne : la nature de la chose, jamais la chose."""
+    def ligne(self, texte, fichier="", commentaires=True):
+        """Ce qui est privé dans une ligne : la nature de la chose, jamais la chose. fichier : la ligne vient de ce fichier."""
         texte = re.sub(rf"(?<![\w.+-]){re.escape(self.auteur[1])}(?![\w-])", " ", texte)
-        trouves = [quoi for quoi, regle in self.regles if regle.search(texte)] + (["mot privé"] if self.mot_prive(texte) else [])
+        trouves = [quoi for quoi, regle in self.regles if self.cherche(quoi, regle, fichier, texte, commentaires)] + (["mot privé"] if self.mot_prive(texte) else [])
         return list(dict.fromkeys(trouves))
 
     def texte(self, ou, texte):
@@ -306,8 +309,9 @@ def controler_fichiers(controle, commit, parents):
             raisons += [f"{ou} : {quoi} dans le fichier" for quoi in controle.binaire(neuf)]
             continue
         deja = {ligne for a in avants for ligne in lus.get(a, b"").splitlines()}
+        commentaires = bool(controle.doute.search(neuf.decode("utf-8", "replace")))
         raisons += [f"{ou}, ligne {numero} : {quoi}" for numero, ligne in enumerate(neuf.splitlines(), 1) if ligne not in deja
-                    for quoi in controle.ligne(ligne.decode("utf-8", "replace"))]
+                    for quoi in controle.ligne(ligne.decode("utf-8", "replace"), visible, commentaires)]
     return raisons
 
 

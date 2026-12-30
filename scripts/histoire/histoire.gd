@@ -39,6 +39,8 @@ var _ecart := 0.0
 var _file_phrases: Array = []  # [qui, texte, voix], dans l'ordre où elles sont dites
 var _decors := {}  # "id de la quête/numéro" -> le nœud posé
 var _scripts := {}  # id d'étape -> nœud de son script
+var _ecoute: Node  # ecoute_du_jeu.gd : les vrais signaux du jeu
+var _cartes_ouvertes := 0
 var _caches := {}  # qui -> le nœud du mort, caché : son métier peut être repris
 
 
@@ -86,6 +88,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	var joueur := get_node("/root/Joueur")
 	deroulement = Deroulement.new(joueur)
+	deroulement.signaux = true
+	_ecoute = load("res://scripts/histoire/ecoute_du_jeu.gd").new()
+	_ecoute.name = "EcouteDuJeu"
+	_ecoute.deroulement = deroulement
+	add_child(_ecoute)
 	deroulement.lire_compte = func() -> Dictionary: return get_node("/root/Sauvegarde").compte
 	deroulement.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
 	deroulement.dit.connect(_montrer_phrase)
@@ -125,6 +132,10 @@ func _exit_tree() -> void:
 ## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue
 ## est peut-être un autre héros.
 func carte_ouverte() -> void:
+	# Une carte de plus (pas la première, où la partie vient d'être lue) : « carte_ouverte ».
+	if _cartes_ouvertes > 0:
+		_ecoute.dire("carte_ouverte", str(get_node("/root/Sauvegarde").carte))
+	_cartes_ouvertes += 1
 	_ajouter_les_commandes()
 	deroulement.faire_taire()
 	deroulement.avancer()
@@ -386,6 +397,10 @@ func _commande(recus: Dictionary) -> Dictionary:
 	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
 	if not _garder_la_partie():
 		return Commandes.reponse(false, "ta partie n'a pas pu être copiée : rien n'a changé")
+	# Ce que la quête d'avant a lancé sur la carte (vague, dragons, essai) s'arrête : /stop.
+	var arrete: String = load("res://scripts/arret_general.gd").tout(get_tree())
+	if arrete.begins_with("Arrêté"):
+		get_node("/root/Debug").noter("histoire", "/histoire %d : d'abord, %s" % [numero, arrete.to_lower()])
 	var avant := _etat_de_la_partie()
 	var fiche := deroulement.preparer(numero)
 	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), _copie)
@@ -530,17 +545,37 @@ func _rafraichir() -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-## Un mort ne revient pas : sa place reste vide.
+## Un mort ne revient pas : sa place reste vide. Celui qui n'est plus mort (« /histoire N »
+## qui remet la mémoire, ou « revient » d'une étape) reprend la sienne, tel qu'il y était.
 func _cacher_les_morts() -> void:
 	var memoire = get_node("/root/Joueur").histoire
+	for qui: String in _caches.keys():
+		var noeud: Variant = _caches[qui]
+		if not is_instance_valid(noeud):
+			_caches.erase(qui)  # sa carte est partie
+		elif not memoire.est_mort(qui):
+			_caches.erase(qui)
+			_remontrer(noeud as Node3D, qui)
 	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
 		var qui := Recit.qui_est(str(pnj.get("id_pnj")), deroulement.dossier)
 		if qui != "" and memoire.est_mort(qui) and pnj is Node3D:
 			_caches[qui] = pnj
+			pnj.set_meta(&"histoire_avant", [pnj.process_mode, (pnj as Node3D).visible])
 			(pnj as Node3D).visible = false
-			pnj.process_mode = Node.PROCESS_MODE_DISABLED
+			pnj.process_mode = Node.PROCESS_MODE_DISABLED  # sa collision part avec lui
 			pnj.remove_from_group("pnj_amicaux")
 			get_node("/root/Debug").noter("histoire", "place vide : %s" % qui)
+
+
+# Il n'a pas bougé pendant qu'il était caché : sa place, son métier et sa boutique sont les siens.
+func _remontrer(pnj: Node3D, qui: String) -> void:
+	var avant: Array = pnj.get_meta(&"histoire_avant", [Node.PROCESS_MODE_INHERIT, true])
+	pnj.remove_meta(&"histoire_avant")
+	pnj.process_mode = avant[0]
+	pnj.visible = avant[1]
+	pnj.add_to_group("pnj_amicaux")
+	var p := pnj.global_position
+	get_node("/root/Debug").noter("histoire", "de retour à sa place : %s (%.0f, %.0f)" % [qui, p.x, p.z])
 
 
 ## Le script d'une étape « script » : un nœud posé sur la carte (il part avec elle), ou un

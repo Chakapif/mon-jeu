@@ -1,7 +1,7 @@
 extends SceneTree
 ## Quêtes 4 à 6 de l'histoire, sur la vraie carte d'essai, la nuit : trois photos pour le juge.
 ##   phare-mur.png    dans le phare : la phrase écrite des dizaines de fois, le gardien debout
-##   phare-feu.png    le phare allumé, au-dessus des épaves
+##   phare-feu-*.png  le phare allumé, ses faisceaux, la côte (trois vues)
 ##   messe.png        devant l'église : le prêtre et ses fidèles
 ## Dans photos_acte1b/. godot --path . -s res://outils/histoire_acte1b/photos.gd
 
@@ -22,6 +22,8 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	seed(5)
+	Engine.max_fps = 0
+	RenderingServer.render_loop_enabled = false  # sans carte graphique, chaque image coûte : seulement les photos
 	Catalogue.choisir_reglages("essai")
 	for nom in ["vagues", "tout_perdu_a_la_mort"]:
 		Catalogue.forcer_systeme(nom, false)
@@ -40,6 +42,9 @@ func _lancer() -> void:
 		poste.set_physics_process(false)
 	for e in get_nodes_in_group("ennemis"):
 		e.queue_free()
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void:
+		if t.begins_with("[histoire]"):
+			print("    ", t))
 	_histoire = root.get_node_or_null("Histoire")
 	_acte = _carte.get_node_or_null("LieuxActe1b")
 	if _histoire == null or _acte == null or not _acte.pret:
@@ -63,12 +68,35 @@ func _lancer() -> void:
 	_poser(phare.to_global(Vector3(30.0, 0.0, 30.0)))
 	await _attendre(60)
 	var r: float = phare.reglages["tour"]["rayon_m"]
-	await _photo("phare-mur", phare.to_global(Vector3(-r, 1.6, 0.0)), phare.to_global(Vector3(r - 0.3, 1.5, 0.5)), 70.0)
+	# Depuis la porte abattue, vers le mur du fond : le gardien, la bougie à ses pieds.
+	var lune := OmniLight3D.new()  # la nuit qui entre par la brèche, à peine
+	lune.light_color = Color(0.55, 0.62, 0.8)
+	lune.light_energy = 0.5
+	lune.omni_range = 9.0
+	phare.add_child(lune)
+	lune.position = Vector3(r - 0.6, 2.4, 0.0)
+	await _photo("phare-mur", phare.to_global(Vector3(-r, 1.3, 0.0)), phare.to_global(Vector3(r - 1.0, 1.7, 0.6)), 72.0)
+	lune.queue_free()
 	# Le feu.
+	# Le feu, vu de la mer : l'épave devant, un faisceau en travers de l'image.
 	phare._allumer(true)
 	await _attendre(30)
-	await _photo("phare-feu", phare.to_global(Vector3(0.0, phare.hauteur * 0.6, 0.0)), phare.to_global(Vector3(34.0, 3.0, 22.0)), 55.0)
+	phare.set_process(false)
+	var clair := DirectionalLight3D.new()  # la lune derrière l'objectif : la pierre se voit
+	clair.light_color = Color(0.5, 0.58, 0.8)
+	clair.light_energy = 0.35
+	_carte.add_child(clair)
+	var vues := {"phare-feu-a": Vector3(-26.0, 2.5, -4.0), "phare-feu-b": Vector3(22.0, 2.0, -26.0), "phare-feu-c": Vector3(-10.0, 1.8, 40.0)}
+	for nom: String in vues:
+		var depuis: Vector3 = vues[nom]
+		var faisceau := Vector3(depuis.x, 0.0, depuis.z).normalized().rotated(Vector3.UP, deg_to_rad(50.0))
+		phare.get_node("Feu/Faisceau").rotation.y = atan2(-faisceau.x, -faisceau.z)
+		clair.look_at_from_position(phare.to_global(depuis) + Vector3.UP * 20.0, phare.global_position)
+		await _photo(nom, phare.to_global(Vector3(0.0, phare.hauteur * 0.55, 0.0)), phare.to_global(depuis), 60.0)
+	clair.queue_free()
+	phare.set_process(true)
 	# Quête 6 : la messe.
+	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
 	_histoire._commande({"numero": 6})
 	await _attendre(10)
 	var messe: Node3D = _acte.messe
@@ -77,7 +105,8 @@ func _lancer() -> void:
 	for e in get_nodes_in_group("ennemis"):
 		e.set_physics_process(false)
 		e.set_process(false)
-	await _photo("messe", messe.global_position + Vector3(0.0, 1.0, 2.0), messe.global_position + Vector3(4.0, 2.2, 10.0), 55.0)
+	# Derrière les rangs : leurs dos, l'autel et ses cierges, le prêtre en face.
+	await _photo("messe", messe.global_position + Vector3(0.0, 0.8, 1.2), messe.global_position + Vector3(3.6, 3.0, 9.5), 52.0)
 	print("=== photos faites ===")
 	quit(0)
 
@@ -99,17 +128,21 @@ func _poser(ou: Vector3) -> void:
 	_joueur.reset_physics_interpolation()
 
 
+# Sans rendu, les images filent : on attend en temps (le jeu regarde deux fois par seconde).
 func _attendre(images: int) -> void:
-	for i in images:
-		await process_frame
+	await create_timer(images / 30.0).timeout
 
 
 func _photo(nom: String, but: Vector3, depuis: Vector3, champ: float) -> void:
 	_cam.fov = champ
 	_cam.global_position = depuis
 	_cam.look_at(but)
+	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+		calque.visible = false  # ni titre ni sous-titre sur la photo
+	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(DOSSIER + nom + ".png")
+	RenderingServer.render_loop_enabled = false
 	print("PHOTO ", nom)

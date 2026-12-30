@@ -15,9 +15,10 @@ extends Node
 ##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
 ## -> EPUISE quelques secondes, puis HORS.
 ##
-## Il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, il prend moins de
-## chaque coup (part_recue), ne fait rien d'autre que marcher (interdit), et la barre comme
-## la puissance s'arrêtent (_est_figee).
+## Il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, rien ne l'atteint
+## (part_recue, limiter, insaisissable : ni coup, ni étourdissement, ni recul ; seule une
+## mort imposée, le vide, passe), il ne fait rien d'autre que marcher (interdit), et la
+## barre comme la puissance s'arrêtent (_est_figee).
 ##
 ## Le temps est celui du jeu : une pause ne vide rien. La mort ne se décide qu'une fois
 ## par image affichée (_process), jamais dans une image trop longue pour être vue.
@@ -29,6 +30,8 @@ signal maudit(cible: Node3D)
 signal frappe_du_dernier_mot(cible: Node3D)
 ## La touche est tenue pour la première fois : il faut dire au joueur ce que c'est.
 signal a_expliquer
+## Dispersion commence (vrai) ou finit (faux) : signes_tisseombre.gd fait la brume.
+signal dispersion(oui: bool)
 
 enum Etat { HORS, FORME, ABANDON, EPUISE }
 
@@ -259,13 +262,24 @@ func interdit(capacite: Dictionary) -> bool:
 	return disperse() or capacite.get("effet", "") == "blocage"
 
 
-## Ce qui passe de chaque coup reçu, les dorés comme les autres. Demandée une fois par coup.
+## Ce qui passe de chaque coup reçu, les dorés comme les autres.
 func part_recue() -> float:
-	if not disperse():
-		return 1.0
-	var passe := 1.0 - float(reglages()["dispersion"]["reduction"])
-	_noter("dispersion : un coup reçu, %d %% en passe" % roundi(passe * 100.0))
-	return passe
+	return 1.0 - float(reglages()["dispersion"]["reduction"]) if disperse() else 1.0
+
+
+## Toute perte de vie qui n'est pas imposée (StatsVitales.blesser) : dispersé, plus rien,
+## et le journal dit ce qui est absorbé. La mort imposée (le vide, sans appel) passe.
+func limiter(perte: int) -> int:
+	if not disperse() or float(reglages()["dispersion"]["reduction"]) < 1.0:
+		return perte
+	_noter("dispersion : coup absorbé (%s)%s" % [_combat.derniere_attaque if _combat.derniere_attaque != "" else "sans nom",
+		", %d de vie gardés" % perte if perte > 0 else ""])
+	return 0
+
+
+## Vrai quand rien ne le saisit : ni étourdissement, ni recul (CombatJoueur.insaisissable).
+func insaisissable() -> bool:
+	return disperse() and float(reglages()["dispersion"]["reduction"]) >= 1.0
 
 
 ## Vrai : ni bouclier ni parade, une salve dorée ne compte que sur le dash (salve_doree.gd).
@@ -351,7 +365,8 @@ func _disperser() -> void:
 	_disperse = float(reglages()["dispersion"]["duree_s"])
 	_noter("dispersion : %.0f s, %d %% de dégâts en moins%s" % [_disperse,
 		roundi(float(reglages()["dispersion"]["reduction"]) * 100.0),
-		", barre figée à %d %%" % roundi(reste * 100.0) if en_forme() else ""])
+		", barre du Vide mise en pause à %.1f %%, puissance ×%.2f" % [reste * 100.0, puissance()] if en_forme() else ""])
+	dispersion.emit(true)
 
 
 func _passer_a(nouvel: Etat) -> void:
@@ -363,7 +378,9 @@ func _physics_process(delta: float) -> void:
 	if _disperse > 0.0:
 		_disperse = maxf(_disperse - delta, 0.0)
 		if _disperse == 0.0:
-			_noter("dispersion finie" + (", la barre repart de %d %%" % roundi(reste * 100.0) if en_forme() else ""))
+			_noter("dispersion finie" + (", la barre du Vide reprend à %.1f %%, puissance ×%.2f" % [
+				reste * 100.0, puissance()] if en_forme() else ""))
+			dispersion.emit(false)
 	_mordre(delta)
 	if etat == Etat.EPUISE:
 		_epuise -= delta
@@ -615,7 +632,9 @@ func _ranger() -> void:
 ## La mort : plus rien ne reste en cours.
 func tout_arreter() -> void:
 	_maudits.clear()
-	_disperse = 0.0
+	if disperse():
+		_disperse = 0.0
+		dispersion.emit(false)
 	_ranger()
 	_epuise = 0.0
 	if etat != Etat.HORS:
@@ -669,7 +688,15 @@ func _maudire(cible: Node3D) -> void:
 
 ## Vrai si [param cible] est rongée en ce moment.
 func est_maudit(cible: Node3D) -> bool:
-	return _maudits.any(func(m: Dictionary) -> bool: return is_instance_valid(m["cible"]) and m["cible"] == cible)
+	return reste_de_malediction(cible) > 0.0
+
+
+## Les secondes de malédiction qui restent sur [param cible] ; 0 : aucune.
+func reste_de_malediction(cible: Node3D) -> float:
+	for m: Dictionary in _maudits:
+		if is_instance_valid(m["cible"]) and m["cible"] == cible:
+			return maxf(m["reste"], 0.001)
+	return 0.0
 
 
 func _mordre(delta: float) -> void:

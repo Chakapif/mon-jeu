@@ -19,6 +19,7 @@ extends CanvasLayer
 
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")  # celle des signes
 
 const NOM := "EcranHistoire"
@@ -277,7 +278,8 @@ func _rafraichir_objectif() -> void:
 		return
 	var titre := _titre_en_cours()
 	var consigne := _consigne()
-	_objectif.visible = titre != ""
+	_objectif.visible = titre != "" and etape_ici()
+	_noter_ailleurs()
 	_objectif_titre.text = titre
 	_objectif_ligne.text = consigne
 	_ecrire_l_endroit()
@@ -285,6 +287,48 @@ func _rafraichir_objectif() -> void:
 	if titre != "" and texte != _texte_objectif:
 		_noter("objectif écrit : %s (%s)" % [texte, endroit()])
 	_texte_objectif = texte
+
+
+## La carte où se joue l'étape en cours : « sur_la_carte » de l'étape, sinon de sa fiche (un nom de
+## cartes.gd, « grand_siege »…) ; sans lui, la carte du héros, pas une visite. "" sans étape.
+func carte_de_l_etape() -> String:
+	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
+	var etape: Dictionary = deroulement.etape_en_cours() if deroulement != null else {}
+	if etape.is_empty():
+		return ""
+	var voulue := str(etape.get("sur_la_carte", deroulement.quete_en_cours().get("sur_la_carte", "")))
+	if voulue != "":
+		return voulue
+	var sauvegarde := get_node_or_null("/root/Sauvegarde")
+	return str(sauvegarde.visite.get("de", sauvegarde.carte)) if sauvegarde != null and sauvegarde.en_visite() \
+		else (str(sauvegarde.carte) if sauvegarde != null else "")
+
+
+## Vrai si l'étape en cours se joue sur la carte ouverte : l'objectif, son repère et les
+## signes ne se montrent que là.
+func etape_ici() -> bool:
+	var sauvegarde := get_node_or_null("/root/Sauvegarde")
+	return sauvegarde == null or carte_de_l_etape() == str(sauvegarde.carte)
+
+
+func _nom_de_carte(id: String) -> String:
+	return str(Cartes.CARTES.get(id, {}).get("nom", id))
+
+
+var _ailleurs_note := ""
+
+
+# Au journal, une fois par étape et par carte : l'objectif caché, et pourquoi.
+func _noter_ailleurs() -> void:
+	var deroulement = _histoire.get("deroulement")
+	var cle := "%s@%s" % [deroulement.cle_de_l_etape(), str(get_node("/root/Sauvegarde").carte)] if deroulement != null else ""
+	if _titre_en_cours() == "" or etape_ici() or cle == _ailleurs_note:
+		if etape_ici():
+			_ailleurs_note = ""
+		return
+	_ailleurs_note = cle
+	_noter("objectif et repère cachés : l'étape %s se joue sur %s, la carte ouverte est %s" % [deroulement.cle_de_l_etape(),
+		_nom_de_carte(carte_de_l_etape()), _nom_de_carte(str(get_node("/root/Sauvegarde").carte))])
 
 
 ## Ce qu'écrit l'objectif, "" sans quête (tests).
@@ -322,6 +366,8 @@ func endroit() -> String:
 	if ou_etape == "ici":
 		return "Ici."
 	var lieu := ou_etape if ou_etape != "" else str(fiche.get("lieu", ""))
+	if _deja_dans_la_consigne(lieu):
+		lieu = ""  # la consigne le dit déjà : le repère n'ajoute que la distance et le côté
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
@@ -329,6 +375,17 @@ func endroit() -> String:
 			DIRECTIONS[posmod(roundi(ecart.angle() / (PI / 4.0)), 8)]]
 		return ("%s · %s" % [lieu, ici]) if lieu != "" else ici
 	return lieu.substr(0, 1).to_upper() + lieu.substr(1)
+
+
+## Vrai si la consigne de l'étape dit déjà [param lieu] (« Reviens au bord de la route, là où tu
+## t'es levé. » et « au bord de la route, là où tu t'es levé ») : on ne l'écrit pas deux fois.
+func _deja_dans_la_consigne(lieu: String) -> bool:
+	var coeur := lieu.strip_edges().to_lower().trim_suffix(".")
+	for devant: String in ["à la ", "à l'", "au ", "aux ", "à ", "dans ", "sur ", "près de ", "devant "]:
+		if coeur.begins_with(devant):
+			coeur = coeur.substr(devant.length())
+			break
+	return coeur.length() >= 4 and _consigne().to_lower().contains(coeur)
 
 
 func _ecrire_l_endroit() -> void:
@@ -345,7 +402,7 @@ func ou_aller() -> Variant:
 	if deroulement == null:
 		return null
 	var etape: Dictionary = deroulement.etape_en_cours()
-	if etape.is_empty():
+	if etape.is_empty() or not etape_ici():  # un but d'une autre carte n'existe pas ici
 		return null
 	for champ: String in ["repere", "lieu"]:
 		var lieu: Variant = etape.get(champ)
@@ -462,7 +519,7 @@ func lignes_du_journal() -> Array[Dictionary]:
 ## cours l'attend, "" sinon. Marchands compris.
 func signe_de_quete(id_pnj: String) -> String:
 	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
-	if deroulement == null or not deroulement.attend(id_pnj):
+	if deroulement == null or not deroulement.attend(id_pnj) or not etape_ici():
 		return ""
 	return "a_donner" if deroulement.numero_etape() == 0 else "a_rendre"
 

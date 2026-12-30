@@ -222,7 +222,7 @@ func _verifier_la_partie() -> void:
 	_verifier(_hors_du_sol_max <= 1, "à chaque image de la partie, le Sorcier est sur du sol plein, corps entier (%d image dehors au pire)" % _hors_du_sol_max)
 	if not _gagne:
 		return
-	_verifier(_entiers == 5 and _hors_vue_s < 1.0, "à la fin, %d esprits entiers à l'image ; le Sorcier n'y est pas en entier pendant %.1f s" % [_entiers, _hors_vue_s])
+	_verifier(_entiers == 5 and _hors_vue_s < 1.0, "à la fin, %d forces entières à l'image ; le Sorcier n'y est pas en entier pendant %.1f s" % [_entiers, _hors_vue_s])
 	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["fin"]
 	_fin_s += float(fiche["blanc_s"]) + float(fiche["eclaircit_s"])
 	_verifier(_fin_s >= 10.0 and _fin_s <= 15.0 and _coups_de_la_fin == 0, "du dernier coup au coffre : %.1f s, sans rien perdre" % _fin_s)
@@ -370,7 +370,7 @@ func _dire_le_sol() -> void:
 		print("        fin de la phase %d : il reste %s %% des deux dalles, le sol est tombé %d fois, l'arche allumée est %s" % [phase, _sol[phase], _casses.get(phase, 0), _acces.get(phase, "-")])
 
 
-# Ce que montre la vraie caméra pendant que les esprits font exploser le Sorcier.
+# Ce que montre la vraie caméra pendant que les cinq forces déchirent le Sorcier.
 func _regarder_la_fin() -> void:
 	_fin_s += PAS_S
 	if _vie_avant_la_fin < 0:
@@ -378,8 +378,9 @@ func _regarder_la_fin() -> void:
 	_coups_de_la_fin += maxi(_vie_avant_la_fin - _personnage.obtenir_pv(), 0)
 	var camera := root.get_camera_3d()
 	var entiers := 0
-	for element: String in _final.regles.poses:
-		entiers += int(_entier_a_l_image(camera, _boite_de(_final.fantomes.de(element))))
+	var scene: Node = _final.get_node_or_null("MortDuSorcier")
+	for force: Variant in (scene.forces.values() if scene != null else []):
+		entiers += int(is_instance_valid(force) and _entier_a_l_image(camera, force.boite()))
 	_entiers = maxi(_entiers, entiers)
 	if _final.sorcier.visible and not _entier_a_l_image(camera, _boite_de(_final.sorcier.apparence)):
 		_hors_vue_s += PAS_S

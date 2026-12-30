@@ -233,9 +233,14 @@ func _attente_des_objets() -> Vector2:
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
 	var emplacements: Array[Dictionary] = []
-	for id_sort in carnet.obtenir_barre():
+	var gardees: Dictionary = _joueur.talents.places_gardees() if not carnet.est_pretee() else {}
+	var barre := carnet.obtenir_barre()
+	for case in barre.size():
+		var id_sort: String = barre[case]
 		var sort := carnet.obtenir_sort(id_sort)
-		if sort == null:
+		if sort == null and gardees.has(case):
+			emplacements.append(_a_reprendre(gardees[case]))
+		elif sort == null:
 			emplacements.append({})
 		else:
 			var arme: String = _joueur.personnage.equipement.obtenir("arme")
@@ -250,6 +255,14 @@ func obtenir_sorts() -> Array[Dictionary]:
 				"detail": _detail_du_sort.bind(id_sort),
 			})
 	return emplacements
+
+# Une case qui garde la place d'un sort rendu : grisée, et l'info-bulle dit où le reprendre.
+func _a_reprendre(id_sort: String) -> Dictionary:
+	var capacite := Catalogue.obtenir_capacite(id_sort)
+	var talent: Dictionary = _joueur.talents.talent_du_sort(id_sort)
+	var ou := "« %s », dans l'arbre de talents" % talent["nom"] if not talent.is_empty() else "l'arbre de talents"
+	return {"a_reprendre": id_sort, "nom": capacite.get("nom", id_sort), "icone": capacite.get("icone", ""),
+		"detail": func() -> String: return "À reprendre : " + ou}
 
 ## Pose un sort connu dans une case : voir CarnetSorts.deplacer_dans_barre().
 func deplacer_sort(case: int, id_sort: String) -> bool:
