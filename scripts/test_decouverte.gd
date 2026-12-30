@@ -16,7 +16,7 @@ const Immortel := preload("res://scripts/immortel.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
 const CoffrePersonnel := preload("res://scripts/coffre_personnel.gd")
-const Dragons := preload("res://scripts/duel_dragons/pilote_dragons.gd")
+const DRAGONS := "res://scripts/duel_dragons/pilote_dragons.gd"  # pas dans toutes les versions
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
@@ -431,7 +431,8 @@ func _jouer_les_etapes() -> void:
 			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
 		_pilote = null
 		var reussie: bool = await _attendre_la_fin(etape["id"], 400.0, _faire.bind(etape["id"]))
-		Dragons.tout_relacher()
+		for touche: String in ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "descendre"]:
+			Input.action_release(touche)
 		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get(id, 0))])
 		if not reussie:
 			var cible: Node3D = _heros().get_node("Ciblage").cible_actuelle()
@@ -601,7 +602,7 @@ func _faire(id: String) -> void:
 			var duel := get_first_node_in_group("duel_dragons")
 			if duel != null and is_instance_valid(duel.cethiel) and root.get_node("Joueur").personnage.est_vivant():
 				if _pilote == null or _pilote._duel != duel:
-					_pilote = Dragons.new(_heros(), duel)
+					_pilote = load(DRAGONS).new(_heros(), duel)
 				_pilote.jouer(1.0 / Engine.physics_ticks_per_second)
 		_:
 			_se_battre()
