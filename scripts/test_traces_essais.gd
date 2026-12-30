@@ -170,8 +170,9 @@ func _tester_canon() -> void:
 	_verifier(_lignes("[canon] tiré, cap ").size() == 1 and ", angle 45°, force %d m/s, arrivée prévue à " % roundi(
 		float(canon.reglages["puissance"])) in _lignes("[canon] tiré")[0], "tiré : %s" % [_lignes("[canon] tiré")])
 	await _attendre_que(func() -> bool: return not _lignes("[vol] posé en ").is_empty(), 60.0)
-	_verifier(_lignes("[vol] ").size() == 5 and _lignes("[vol] posé")[0].ends_with(" : canon"),
-		"un vol, cinq lignes : %s" % [_lignes("[vol] ")])
+	var vol := _lignes("[vol] ").filter(func(l: String) -> bool: return not "touches rappelées" in l)
+	_verifier(vol.size() == 5 and _lignes("[vol] posé")[0].ends_with(" : canon"),
+		"un vol, cinq lignes : %s" % [vol])
 	_prouver(["canon"])
 
 
@@ -231,14 +232,28 @@ func _sauter(tremplin: Area3D, hauteur: float) -> void:
 	var sommet := _lignes("[vol] monté à ")
 	_verifier(sommet.size() == 1 and sommet[0].ends_with(" : tremplin, " + tremplin.nom)
 		and absf(sommet[0].get_slice(" à ", 1).to_float() - hauteur) < 1.5, "à %.0f m : %s" % [hauteur, sommet])
-	Input.action_press("sauter")
-	await _images(2)
-	for touche: String in ["sauter", "avancer"]:
-		Input.action_release(touche)
+	await _fermer_la_voile()
+	Input.action_release("avancer")
 	_verifier(_lignes("[vol] fin du vol en ").size() == 1 and " : voile fermée par le joueur, " in _lignes("[vol] fin")[0],
 		"voile fermée : %s" % [_lignes("[vol] fin")])
 	_verifier(await _attendre_que(func() -> bool: return _lignes("[vol] posé en ").size() == 1, 20.0),
 		"où il se pose : %s" % [_lignes("[vol] posé")])
+
+
+# Deux appuis brefs avec « vol_combat_vif », un seul sans.
+func _fermer_la_voile() -> void:
+	if _vol._vif != null:
+		_vol._vif._appuis = 0
+		_vol._vif._calme = 1.0  # il n'y a pas touché depuis un moment
+	for i in 2 if _vol._vif != null else 1:
+		Input.action_press("sauter")
+		await _images(2)
+		Input.action_release("sauter")
+		await _images(4)
+	for i in 30:
+		if not _vol.actif():
+			break
+		await _images(1)
 
 
 # Les pieds au sol dans la salle, puis en haut, puis dehors.

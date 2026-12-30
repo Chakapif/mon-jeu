@@ -114,7 +114,7 @@ func _tester_duree_et_pilotage() -> void:
 	_verifier(_vol._compte.visible and _vol._compte.text.ends_with("9 s"),
 		"compte à rebours : « %s »" % _vol._compte.text)
 	_verifier(_scene.get_node("Hud/Racine/BarreSorts").modulate.a == 1.0, "les cases sont actives")
-	_verifier(not _combat.lancer("dash"), "pas de dash en vol")
+	_verifier(not _combat.lancer("dash"), "carte de jeu : pas de dash en vol (sur la carte d'essai, voir test_vol_combat_vif.gd)")
 	var face: Vector3 = _joueur.devant()
 	for essai in [["sauter", Vector3.UP], ["descendre", Vector3.DOWN], ["avancer", face],
 			["pas_droite", face.cross(Vector3.UP)]]:
@@ -132,7 +132,7 @@ func _tester_duree_et_pilotage() -> void:
 	_verifier(_vol.etat == _vol.Etat.RETOUR and not _vol._compte.visible, "puis la descente")
 	_verifier(_scene.get_node("Hud/Racine/BarreSorts").modulate.a == 1.0
 		and _combat.lancer("lancer_poignards"), "en descente : les attaques restent")
-	_verifier(not _combat.lancer("dash"), "pas de dash en descente")
+	_verifier(not _combat.lancer("dash"), "carte de jeu : pas de dash en descente")
 	await _attendre(1.0)
 	_verifier(is_equal_approx(_joueur.velocity.y, -7.0), "chute régulière")
 	await _jusqu_a(func(): return not _vol.actif(), 30.0)
