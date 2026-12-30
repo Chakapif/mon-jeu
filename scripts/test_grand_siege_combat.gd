@@ -4,8 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_grand_siege_combat.gd
 ## Un habile, un moyen, un maladroit (grand_siege/pilote.gd) : vrais sorts, vrais coups reçus,
-## vraie mort. Le jeu est voulu dur : l'habile tient souvent la nuit, le moyen environ une fois sur
-## deux, le maladroit presque jamais. Chaque nuit a son propre tirage. Code 1 si échec.
+## vraie mort : tomber finit la nuit. Le jeu est voulu dur : l'habile tient souvent la nuit, le
+## moyen rarement, le maladroit presque jamais. Chaque nuit a son propre tirage. Code 1 si échec.
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun ;
 ## « -- graine=20 » : d'autres tirages. « -- jusqua=200 » : on arrête à cette
@@ -156,7 +156,7 @@ func _juger(bilans: Dictionary, nuits: int) -> void:
 		_verifier(tenues.call("habile") * 5 >= nuits * 3, "un habile tient la nuit au moins trois fois sur cinq (%d sur %d)" % [tenues.call("habile"), nuits])
 		_verifier(_moyenne(bilans["habile"], "coups") > 40.0, "et il y a de quoi se battre (%.0f coups levés contre lui)" % _moyenne(bilans["habile"], "coups"))
 	if bilans.has("moyen"):
-		_verifier(tenues.call("moyen") * 5 >= nuits and tenues.call("moyen") * 5 <= nuits * 4, "un joueur moyen la tient à peu près une fois sur deux (%d sur %d)" % [tenues.call("moyen"), nuits])
+		_verifier(tenues.call("moyen") * 5 <= nuits * 2, "un joueur moyen la tient rarement : une seule chute, et c'est fini (%d sur %d)" % [tenues.call("moyen"), nuits])
 		_verifier(_moyenne(bilans["moyen"], "heure") > 420.0, "mais il a vu le mur tomber (%s en moyenne)" % _heure(_moyenne(bilans["moyen"], "heure")))
 	if bilans.has("maladroit"):
 		_verifier(tenues.call("maladroit") * 5 <= nuits, "un maladroit la perd presque toujours (%d tenue(s) sur %d)" % [tenues.call("maladroit"), nuits])
