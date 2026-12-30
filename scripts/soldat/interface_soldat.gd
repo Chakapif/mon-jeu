@@ -8,6 +8,18 @@ extends Control
 
 const CLAIR := Color(0.93, 0.93, 0.88)
 const TOUCHE_S := 0.14
+## L'intérieur de la lunette : un rond clair, son ombre au bord, le noir du tube autour.
+const LUNETTE := "shader_type canvas_item;
+uniform float part = 0.0;
+uniform float rayon = 0.46;
+uniform float noir = 0.94;
+uniform float large = 1.78;
+void fragment() {
+	float loin = length((UV - 0.5) * vec2(large, 1.0));
+	float tube = smoothstep(rayon - 0.006, rayon + 0.002, loin) * noir;
+	float ombre = smoothstep(rayon * 0.7, rayon, loin) * 0.6;
+	COLOR = vec4(0.0, 0.0, 0.0, max(tube, ombre) * part);
+}"
 const OR_S := 0.5
 const ICONES := "res://assets/icones/capacites/"
 const PALE := Color(1, 1, 1, 0.45)
@@ -20,6 +32,7 @@ var _hud: CanvasLayer
 var _touche := 0.0   # la croix d'une balle qui a touché
 var _tete := false
 var _or := 0.0
+var _lunette: ColorRect
 var _barre: HBoxContainer
 var _cases: Array[EmplacementSort] = []
 var _montre: Array = []  # ce que chaque case dit déjà : [secondes, texte]
@@ -36,6 +49,7 @@ func _init(soldat: Node, hud: CanvasLayer) -> void:
 
 func _ready() -> void:
 	_creer_les_cases()
+	_creer_la_lunette()
 	_soldat.leve.connect(_montrer.bind(true))
 	_soldat.baisse.connect(_montrer.bind(false))
 	_soldat.tire.connect(_sur_tir)
@@ -60,8 +74,28 @@ func _creer_les_cases() -> void:
 		_montre.append([])
 
 
+# Sous tout le reste du HUD : la vie et le chargeur se lisent sur le noir du tube.
+func _creer_la_lunette() -> void:
+	_lunette = ColorRect.new()
+	_lunette.name = "LunetteDuSoldat"
+	_lunette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lunette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var matiere := ShaderMaterial.new()
+	matiere.shader = Shader.new()
+	matiere.shader.code = LUNETTE
+	matiere.set_shader_parameter("rayon", _soldat.reglages["vue"]["lunette_rayon"])
+	matiere.set_shader_parameter("noir", _soldat.reglages["vue"]["lunette_noir"])
+	_lunette.material = matiere
+	_lunette.visible = false
+	var racine := get_parent()
+	racine.add_child.call_deferred(_lunette)
+	racine.move_child.call_deferred(_lunette, 0)
+
+
 func _montrer(oui: bool) -> void:
 	visible = oui
+	if not oui:
+		_lunette.visible = false
 	set_process(oui)
 
 
@@ -76,6 +110,11 @@ func _process(delta: float) -> void:
 	_or = maxf(_or - delta, 0.0)
 	_remplir_les_cases()
 	_placer_la_barre()
+	var part: float = smoothstep(0.6, 1.0, _soldat.part_visee) if not _soldat.avion.en_vol else 0.0
+	_lunette.visible = part > 0.0
+	if _lunette.visible:
+		_lunette.material.set_shader_parameter("part", part)
+		_lunette.material.set_shader_parameter("large", size.x / maxf(size.y, 1.0))
 	queue_redraw()
 
 
@@ -124,9 +163,9 @@ func _draw() -> void:
 		_dessiner_l_ecran_de_visee(centre)
 		return
 	var a_l_oeil: float = _soldat.part_visee
-	if a_l_oeil > 0.9:
-		draw_circle(centre, 2.6, Color(1.0, 0.12, 0.08), true, -1.0, true)
-	elif not _soldat.court():
+	if a_l_oeil > 0.6:
+		_dessiner_le_reticule(centre)
+	elif a_l_oeil == 0.0 and not _soldat.court():
 		# L'ouverture dit où les balles peuvent aller.
 		var champ: float = deg_to_rad(_soldat.vue.fov) / 2.0
 		var ouvert: float = 4.0 + tan(deg_to_rad(_soldat.ecart_total())) / tan(champ) * size.y / 2.0
@@ -141,6 +180,16 @@ func _draw() -> void:
 		draw_arc(centre, lerpf(46.0, 20.0, _or / OR_S), 0.0, TAU, 48, Color(couleur, _or / OR_S), 3.0, true)
 	if _soldat.recharge > 0.0:
 		draw_arc(centre, 24.0, -PI / 2.0, -PI / 2.0 + TAU * _soldat.part_de_recharge(), 48, CLAIR, 3.0, true)
+
+
+# Le réticule de la lunette, au milieu exact de l'image : c'est là que part la balle.
+func _dessiner_le_reticule(centre: Vector2) -> void:
+	var rayon: float = float(_soldat.reglages["vue"]["lunette_rayon"]) * size.y
+	var encre := Color(0.02, 0.02, 0.02, 0.9)
+	for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(centre + sens * 7.0, centre + sens * rayon * 0.5, encre, 1.4)
+		draw_line(centre + sens * rayon * 0.5, centre + sens * rayon, encre, 4.0)
+	draw_circle(centre, 2.2, Color(1.0, 0.12, 0.08), true, -1.0, true)
 
 
 # À bord : un écran de visée. Un cadre fin, des coins, un réticule, et deux nombres.

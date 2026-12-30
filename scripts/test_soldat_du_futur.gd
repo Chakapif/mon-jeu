@@ -262,6 +262,21 @@ func _viser_a_la_souris(point: Vector3) -> void:
 	root.push_input(e)
 
 
+# Le clic droit est tenu : quatre fois plus près, l'arme hors de vue, et la balle au milieu.
+func _tester_la_lunette() -> void:
+	await _physique(20)
+	var vue: Camera3D = _soldat.vue
+	var fois := tan(deg_to_rad(float(_soldat.reglages["vue"]["champ"])) / 2.0) / tan(deg_to_rad(vue.fov) / 2.0)
+	_verifier(absf(fois - 4.0) < 0.05, "la lunette grossit %.2f fois" % fois)
+	var ecran: Control = _soldat._interface
+	_verifier(ecran._lunette.visible and not _soldat.fusil._arme.visible, "le rond de la lunette se voit, plus l'arme")
+	_verifier(ecran._lunette.get_global_rect().get_center().distance_to(ecran.get_global_rect().get_center()) < 0.6
+		and ecran._lunette.get_index() < _carte.get_node("Hud").barre_sorts.get_index(), "elle est au milieu de l'écran, sous la vie et le chargeur")
+	var au_bout: Vector3 = vue.global_position - vue.global_basis.z * 40.0
+	_verifier(vue.unproject_position(au_bout).distance_to(ecran.get_global_rect().get_center()) < 1.0 and _soldat.ecart_total() < 0.06,
+		"la balle part au milieu du réticule, à %.2f degré près" % _soldat.ecart_total())
+
+
 # Il lève vraiment son arme, cercle compris ; il frapperait dans [param reste] secondes.
 func _lever_son_arme(ennemi: Node3D, reste: float) -> Node:
 	var coup: Node = ennemi.get_node("CoupAnnonce")
@@ -283,6 +298,7 @@ func _tester_un_vrai_combat() -> void:
 	_clic(MOUSE_BUTTON_RIGHT, true)
 	await _images(20)
 	_verifier(_soldat.part_visee == 1.0 or _soldat.part_visee > 0.5, "clic droit tenu : il vise (%.2f)" % _soldat.part_visee)
+	await _tester_la_lunette()
 	_clic(MOUSE_BUTTON_LEFT, true)
 	await _physique(8)
 	_clic(MOUSE_BUTTON_LEFT, false)

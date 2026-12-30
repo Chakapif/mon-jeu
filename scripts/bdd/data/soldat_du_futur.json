@@ -44,7 +44,9 @@
 	"_allure": "En part de la vitesse du héros.",
 	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
 	"vue": {
-		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0, "champ_vise": 50.0,
+		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0,
+		"_lunette": "Clic droit : l'image grossit de lunette_grossit fois. lunette_rayon : le rond de la lunette, en part de la hauteur de l'écran. lunette_noir : l'opacité autour.",
+		"lunette_grossit": 4.0, "lunette_rayon": 0.46, "lunette_noir": 0.94,
 		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0,
 		"_choc": "À chaque balle, la vue recule un instant et s'ouvre d'autant de degrés.",
 		"choc_recul_m": 0.018, "choc_champ": 0.5
