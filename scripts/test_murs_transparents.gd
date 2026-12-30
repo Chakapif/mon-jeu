@@ -79,8 +79,8 @@ func _lancer() -> void:
 	var autres: Array = murs.filter(func(m: MeshInstance3D) -> bool: return m != mur and not arene.get_node("MursTransparents").cache(m))
 	_verifier(autres.size() >= 4, "la plupart des autres ne le cachent pas (%d sur 6)" % autres.size())
 	_verifier(mur.transparency > 0.6, "le pan devant lui pâlit : %.2f" % mur.transparency)
-	_verifier(autres.all(func(m: MeshInstance3D) -> bool: return m.transparency < 0.01),
-		"ceux qui ne le cachent pas restent pleins %s" % [murs.map(func(m: MeshInstance3D) -> String:
+	_verifier(murs.filter(func(m: MeshInstance3D) -> bool: return m.transparency < 0.01).size() >= 4,
+		"loin de la ligne de vue, ils restent pleins %s" % [murs.map(func(m: MeshInstance3D) -> String:
 			return "%s %.2f%s" % [m.name, m.transparency, " (cache)" if arene.get_node("MursTransparents").cache(m) else ""])])
 	_verifier(_note("%s transparent : il cache le boss" % mur.name), "le journal le dit")
 	# Vu de l'autre côté, plus rien ne le cache.

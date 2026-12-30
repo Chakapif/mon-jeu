@@ -16,6 +16,8 @@ var transparence := 0.7
 var vitesse := 6.0
 ## Mètres autour de la ligne de vue : une aile qui dépasse compte aussi.
 var marge_m := 1.5
+## Déjà pâle, il ne redevient plein qu'avec ces mètres de plus : au bord, il ne clignote pas.
+var retenue_m := 0.75
 ## Mètres au-dessus de l'origine du boss : le milieu de son corps.
 var hauteur_visee := 0.0
 
@@ -48,7 +50,7 @@ func _process(delta: float) -> void:
 	for d in _decors:
 		if not is_instance_valid(d) or not d.is_inside_tree():
 			continue
-		var coupe := d.visible and _coupe(d, de, vers)
+		var coupe := d.visible and _coupe(d, de, vers, marge_m + (retenue_m if _caches[d] else 0.0))
 		if coupe != _caches[d]:
 			_caches[d] = coupe
 			get_node("/root/Debug").noter("boss " + _element, "%s %s le boss, à %s (caméra %s, boss %s)" % [
@@ -58,8 +60,8 @@ func _process(delta: float) -> void:
 
 
 # Dans le repère du morceau : sa boîte, grossie de la marge, coupe-t-elle le segment ?
-func _coupe(d: GeometryInstance3D, de: Vector3, vers: Vector3) -> bool:
+func _coupe(d: GeometryInstance3D, de: Vector3, vers: Vector3, ecart_m: float) -> bool:
 	var inverse := d.global_transform.affine_inverse()
 	var echelle := d.global_basis.get_scale()
-	var marge := marge_m / maxf(minf(echelle.x, minf(echelle.y, echelle.z)), 0.01)
+	var marge := ecart_m / maxf(minf(echelle.x, minf(echelle.y, echelle.z)), 0.01)
 	return d.get_aabb().grow(marge).intersects_segment(inverse * de, inverse * vers) != null
