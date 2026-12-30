@@ -153,7 +153,7 @@ func _faire_descendre_le_ciel() -> void:
 	if scene == null or _deroulement.memoire().est_mort("maelle"):
 		return
 	_tenir_maelle()
-	var centre := _maelle.global_position if is_instance_valid(_maelle) else _lac()
+	var centre: Vector3 = _maelle.global_position if is_instance_valid(_maelle) else _lac()
 	_ciel = _disque(scene, "CielQuiDescend", centre + Vector3(0, float(_r("ciel_haut_m", 160.0)), 0),
 		float(_r("vide_depart_m", 140.0)) * 1.5, Color(0.03, 0.0, 0.06, 0.85))
 	var anneau := CylinderMesh.new()
@@ -238,7 +238,7 @@ func _dernier_geste() -> void:
 	_vide_depuis = -1.0
 	_cible.touchable = false
 	Outils.noter(self, "fin : Maëlle frappée, elle ne s'est pas défendue")
-	var pose := _maelle.create_tween()
+	var pose: Tween = _maelle.create_tween()
 	# Un geste : elle baisse la tête et se laisse aller à genoux, lentement.
 	var lent := float(_r("geste_s", 1.6))
 	pose.tween_property(_maelle, "position:y", _maelle.position.y - 0.45, lent).set_trans(Tween.TRANS_SINE)
@@ -297,7 +297,7 @@ func _asseoir(squelette: Node3D) -> void:
 
 func _laisser_la_lueur() -> void:
 	var scene := get_tree().current_scene
-	var ou := _maelle.global_position if is_instance_valid(_maelle) else Outils.vers_vecteur(_r("place_maelle", [66.0, 0.0, -104.0]))
+	var ou: Vector3 = _maelle.global_position if is_instance_valid(_maelle) else Outils.vers_vecteur(_r("place_maelle", [66.0, 0.0, -104.0]))
 	_lueur = Node3D.new()
 	_lueur.name = "LueurDeMaelle"
 	scene.add_child(_lueur)
