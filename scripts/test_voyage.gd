@@ -75,7 +75,7 @@ func _lancer() -> void:
 	await scene_changed
 	await _images(20)
 	_verifier(_gare() == null, "la carte de jeu n'a pas de gare")
-	var racine := root.get_child_count()  # mesurée sur la carte de jeu, où l'on finit
+	var racine := root.get_children().map(func(n: Node) -> String: return n.name)  # sur la carte de jeu, où l'on finit
 	_joueur.inventaire.gagner_pieces(7)
 	var ici := Vector3(80.0, 0.5, 0.0)
 	current_scene.get_node("Player").global_position = ici
@@ -103,7 +103,8 @@ func _lancer() -> void:
 	var choix := ConfigFile.new()
 	choix.load(CHOIX)
 	_verifier(choix.get_value("accueil", "carte", "") == "jeu", "l'accueil proposera la carte de jeu")
-	_verifier(root.get_child_count() == racine, "rien n'est resté à la racine (%d, %d avant)" % [root.get_child_count(), racine])
+	var apres := root.get_children().map(func(n: Node) -> String: return n.name)
+	_verifier(apres.size() == racine.size(), "rien n'est resté à la racine : %s" % [apres.filter(func(n: String) -> bool: return n not in racine)])
 
 	unload_current_scene()
 	await process_frame
