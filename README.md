@@ -20,7 +20,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 ## Ce qu'on peut faire
 
 - Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château. Tombé hors de la carte, on revient au départ sans rien perdre.
-- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes (trois sur la carte d'essai), contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
+- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre trois squelettes, contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
 - Combattre **80 squelettes** répartis sur la carte : au corps à corps, arbalétriers, mages de feu et de foudre. Leurs tirs s'esquivent en bougeant. Les dégâts s'écrivent au-dessus d'eux.
 - Utiliser six capacités : coup rapide, coup puissant, dash, lancer de poignards, boule de feu, foudre.
 - Monter de niveau (60 au maximum). Sur la carte de jeu, les niveaux ne donnent pas encore de bonus.

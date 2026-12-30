@@ -2,7 +2,6 @@
 	{
 		"id": "quete_squelettes",
 		"description": "Ils sont trois, à l'orée du bois, dos au château. Couche-les.",
-		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 3, "libelle": "Squelettes tués"},
 		"recompense": {
 			"niveaux": 1,
 			"choix": {

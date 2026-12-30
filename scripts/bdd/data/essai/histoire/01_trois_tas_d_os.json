@@ -51,13 +51,21 @@
 				-28
 			],
 			"ou": "à l'orée du bois, où des squelettes attendent debout"
-		}
-	],
-	"phrases_fin": [
+		},
 		{
+			"id": "retour",
+			"type": "parler",
 			"qui": "maelle",
-			"texte": "Va à la forteresse. Ils viendront cette nuit.",
-			"voix": ""
+			"vient": true,
+			"journal": "Maëlle vient vers toi.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Va à la forteresse. Ils viendront cette nuit.",
+					"voix": ""
+				}
+			],
+			"ou": "Maëlle vient vers toi"
 		}
 	],
 	"memoire": {

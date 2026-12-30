@@ -48,7 +48,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
-| Le clic droit va à ce qui est sous le curseur | jouable |
+| Le clic droit va à ce qui est sous le curseur | pris dans le jeu |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
@@ -137,7 +137,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Un lit et un coffre chez toi | jouable |
-| Longue-vue divine : voler et viser | jouable |
+| Longue-vue divine : voler et viser | pris dans le jeu |
 | Longue-vue du marchand : regarder sans voler | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -557,6 +557,8 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Sol : taille d'un morceau (m) | 1.5 | 1.5 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Îlots : dérive de chaque côté (m) | 0.3 | 0.3 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Dernier assaut (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+| Ton ombre : combien à la fois | 3 | 3 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Ton ombre : secondes de coups pour la tuer, joueur moyen | 7 | 7 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
 ## Bouclier sur la touche 2
@@ -927,13 +929,13 @@ L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géa
 
 ## Le clic droit va à ce qui est sous le curseur
 
-**État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
+**État** : pris dans le jeu (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
 
 Un clic droit bref sert d'abord au personnage sous le curseur, puis au coffre, à la porte ou à l'arbre à portée, puis à l'ennemi ; le corps à fouiller vient en dernier, et seulement s'il est visé ou tout près du curseur. En combat, l'ennemi passe avant le coffre, la porte et l'arbre. Maëlle répond au premier clic, même juste après un combat. Un même message ne s'empile plus.
 
-- **Où** : Partout sur la carte d'essai.
+- **Où** : Partout, sur la carte d'essai et la carte de jeu.
 - **Comment l'essayer** : Finir la quête de Maëlle, tirer une flèche, puis cliquer sur elle aussitôt : elle répond. Cliquer à côté d'un corps, puis dessus.
-- **Pour le mettre dans le jeu** : Mettre "clic_ce_qui_est_vise": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : C'est fait, sauf sur Jeanzantest. Pour l'éteindre partout : "clic_ce_qui_est_vise": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -2086,7 +2088,7 @@ Dix-huit quêtes, une seule fin. Maëlle attend au bord de la route. Chaque quê
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| ce que dit Maëlle à la première quête | { "proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?", "en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.", "a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.", "terminee": "Merci encore pour ton aide.", "proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?" } | { "proposition": "Ils sont trois, à l\'orée du bois, dos au château. Couche-les.", "en_cours": "Ils sont trois, à l\'orée du bois, dos au château. Frappe jusqu\'à ce qu\'ils restent à terre.", "a_rendre": "Tu es encore debout. Celui d\'avant n\'a pas eu le temps de choisir. Toi, choisis.", "terminee": "La pluie ne s\'arrête pas.", "proposition_suivante": "Ils se sont relevés. Ils sont trois, à l\'orée du bois. Gaspard vend de quoi durer, près de la porte du château." } | `scripts/bdd/data/quetes.json` |
+| ce que dit Maëlle à la première quête | { "proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre trois ?", "en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu trois.", "a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.", "terminee": "Merci encore pour ton aide.", "proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre trois autres ?" } | { "proposition": "Ils sont trois, à l\'orée du bois, dos au château. Couche-les.", "en_cours": "Ils sont trois, à l\'orée du bois, dos au château. Frappe jusqu\'à ce qu\'ils restent à terre.", "a_rendre": "Tu es encore debout. Celui d\'avant n\'a pas eu le temps de choisir. Toi, choisis.", "terminee": "La pluie ne s\'arrête pas.", "proposition_suivante": "Ils se sont relevés. Ils sont trois, à l\'orée du bois. Gaspard vend de quoi durer, près de la porte du château." } | `scripts/bdd/data/quetes.json` |
 
 ## Vagues et dragons viennent tout seuls
 
@@ -2402,13 +2404,13 @@ Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu rep
 
 ## Longue-vue divine : voler et viser
 
-**État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
+**État** : pris dans le jeu (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
 Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
-- **Où** : Partout sur la carte d'essai.
+- **Où** : Partout, sur la carte d'essai et la carte de jeu.
 - **Comment l'essayer** : Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Une attaque la range ; un coup reçu fait mal, mais elle reste en main. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
-- **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+- **Pour le mettre dans le jeu** : C'est fait, sauf sur Jeanzantest. Pour l'éteindre partout : "longue_vue": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -3267,9 +3269,9 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
-| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Ils sont trois, à l'orée du bois, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
-| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Ils sont trois, à l'orée du bois, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Ils sont trois, à l'orée du bois, dos au château. Frappe jusqu'à ce qu'ils restent à terre. | `scripts/bdd/data/quetes.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en trois. | Ils sont trois, à l'orée du bois, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre trois ? | Ils sont trois, à l'orée du bois, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu trois. | Ils sont trois, à l'orée du bois, dos au château. Frappe jusqu'à ce qu'ils restent à terre. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -3390,7 +3392,7 @@ Une fois les 3 squelettes abattus, Maëlle rejoint le joueur et le suit. En rend
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Squelettes à abattre, à chaque quête (quantite) | { "type": "tuer", "cible": "squelette", "quantite": 10.0, "libelle": "Squelettes tués" } | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | `scripts/bdd/data/quetes.json` |
+| Squelettes à abattre, à chaque quête (quantite) | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | `scripts/bdd/data/quetes.json` |
 | Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Prends. Il n\'en aura plus besoin.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu es encore debout. Celui d'avant n'a pas eu le temps de choisir. Toi, choisis. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |

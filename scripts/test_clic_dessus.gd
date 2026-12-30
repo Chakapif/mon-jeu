@@ -38,7 +38,6 @@ func _lancer() -> void:
 	await _curseur_apres_la_fouille()
 	await _corps_et_arbre()
 	await _corps_proche_ou_non()
-	await _ailleurs("res://scenes/main.tscn", "")
 	await _ailleurs("res://scenes/jeanzantest.tscn", "jeanzantest")
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -350,8 +349,7 @@ func _corps_proche_ou_non() -> void:
 	_verifier(_textes() == ["Trop loin pour fouiller (× 3)"], "visé trois fois : une seule ligne %s" % [_textes()])
 
 
-# Le système est réservé à la carte d'essai : la fouille large, les messages et Maëlle
-# restent comme avant.
+# Jeanzantest garde l'ancien ordre : la fouille large, les messages et Maëlle restent comme avant.
 func _ailleurs(chemin: String, reglages: String) -> void:
 	print("-- %s --" % chemin.get_file())
 	_reserve.clear()  # ils partent avec la carte

@@ -429,6 +429,21 @@ func faire_taire() -> void:
 			joueur.quetes.donneurs_muets[str(fiche["pnj"])] = true
 
 
+## L'étape en cours est « parler » avec « vient » : son personnage vient jusqu'au héros pour
+## lui parler (accompagnement.gd), puis rentre quand elle est faite. Appelé à chaque changement.
+func appeler() -> void:
+	if joueur.get("quetes") == null:
+		return
+	var appeles := {}
+	var etape := etape_en_cours()
+	if etape.get("vient", false) and etape.get("type", "") == "parler" and not memoire().est_mort(str(etape["qui"])):
+		appeles[Recit.pnj_de(str(etape["qui"]), dossier)] = true
+	if appeles != joueur.quetes.donneurs_appeles:
+		joueur.quetes.donneurs_appeles = appeles
+		_noter("vient vers le héros : %s" % (", ".join(appeles.keys()) if not appeles.is_empty() else "personne"))
+		joueur.quetes.change.emit()
+
+
 ## Vrai si l'étape en cours attend qu'on parle à [param id_pnj].
 func attend(id_pnj: String) -> bool:
 	var qui := Recit.qui_est(id_pnj, dossier)
