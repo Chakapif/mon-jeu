@@ -24,6 +24,7 @@ const Onde := preload("res://scripts/boss_final/air/onde.gd")
 const Ilot := preload("res://scripts/boss_final/air/ilot.gd")
 const Monde := preload("res://scripts/boss_final/air/monde_air.gd")
 const Serres := preload("res://scripts/boss_final/air/serres.gd")
+const DecorTransparent := preload("res://scripts/boss_final/commun/decor_transparent.gd")
 ## Où l'on est reposé, et où le Griffon s'incline : à côté du centre (autel).
 const A_COTE := 3.5
 
@@ -81,6 +82,17 @@ func _ready() -> void:
 	griffon.reglages = reglages
 	griffon.position.y = float(reglages["griffon"]["altitude_m"])
 	add_child(griffon)
+	# Les murs des Ruines pâlissent quand ils le cachent : ils restent des abris.
+	var voile := DecorTransparent.new()
+	voile.name = "MursTransparents"
+	var r: Dictionary = reglages["arene"]["murs_transparents"]
+	voile.transparence = float(r["transparence"])
+	voile.marge_m = float(r["marge_m"])
+	voile.hauteur_visee = float(r["hauteur_visee_m"])
+	voile.suivre(griffon, ilots["ruines"].murs, "air")
+	add_child(voile)
+	get_node("/root/Debug").noter("boss air", "murs des Ruines à %d %% de leur hauteur, %d pans qui pâlissent devant le Griffon" % [
+		roundi(100.0 * ilots["ruines"].hauteur_murs), ilots["ruines"].murs.size()])
 	griffon.mi_vie.connect(func() -> void:
 		_rotation_voulue = float(reglages["arene"]["rotation_deg_s"]))
 	# Les abris se voient dès l'annonce : c'est là qu'il faut courir.
@@ -118,6 +130,7 @@ func _poser_les_ilots() -> void:
 		var ilot := Ilot.new()
 		ilot.installer(usage, float(fiches[usage]["rayon_m"]), reglages["fissures"],
 			Color(reglages["arene"]["teinte_ilots"]))
+		ilot.hauteur_murs = float(reglages["arene"].get("hauteur_murs", 1.0))
 		var angle := deg_to_rad(float(fiches[usage]["angle_deg"]))
 		ilot.position = Vector3(cos(angle), 0.0, sin(angle)) * float(reglages["arene"]["ecart_m"])
 		ilots[usage] = ilot

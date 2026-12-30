@@ -39,10 +39,12 @@ func _process(delta: float) -> void:
 
 
 func assombrir(duree := 3.0) -> void:
+	get_node("/root/Debug").noter("ciel", "il s'assombrit en %.1f s" % duree)
 	_aller(1.0, duree)
 
 
 func eclaircir(duree := 3.0) -> void:
+	get_node("/root/Debug").noter("ciel", "il s'éclaircit en %.1f s" % duree)
 	_aller(0.0, duree)
 
 

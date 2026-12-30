@@ -9,7 +9,7 @@
 	"multiplicateur_rachat": 0.4,
 	"rachats_max": 12,
 	"rayons": {},
-	"tout_vendre_garde": ["consommable", "outil", "quete"],
+	"tout_vendre_garde": ["consommable", "outil", "quete", "materiau"],
 	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"], "longue_vue_commune": ["longue_vue_commune"]},
 	"_sans_fin": "Ces objets ne s'épuisent jamais, même achetés plusieurs fois de suite.",
 	"sans_fin": ["longue_vue_commune"],

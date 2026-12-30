@@ -29,7 +29,7 @@ const DUREE_MESSAGE := 3.0
 ## Système (data/systemes.json) : ce qui est sous le curseur passe en premier.
 const SYSTEME_VISE := "clic_ce_qui_est_vise"
 ## Ce qu'un clic droit bref peut viser (premier_sous).
-enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS }
+enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS, DEPOUILLE }
 ## Qui est à portée, et qui le dit : regardé toutes les tant de secondes, ou dès que le héros
 ## a fait un demi-mètre.
 const ENTRE_DEUX_REGARDS := 0.1
@@ -238,7 +238,8 @@ func sous_le_curseur(point: Vector2) -> Vise:
 
 
 # Dans l'ordre : le personnage, ce qui s'ouvre et l'arbre à portée, l'ennemi (même un
-# peu à côté : il bouge), le corps à portée. Trop loin ne passe qu'après tout cela.
+# peu à côté : il bouge), le corps à portée, puis le corps déjà vide, pour l'équarrisseur.
+# Trop loin ne passe qu'après tout cela.
 # En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
 # à couper du bois.
 func _chercher_sous(point: Vector2) -> Vise:
@@ -266,6 +267,8 @@ func _chercher_sous(point: Vector2) -> Vise:
 		return Vise.ENNEMI
 	if corps != null and a_portee(corps):
 		return Vise.CORPS
+	if _depouille_sous(point):
+		return Vise.DEPOUILLE
 	if objet != null:
 		return Vise.OBJET
 	return Vise.CORPS if corps != null else Vise.RIEN
@@ -295,7 +298,13 @@ func _sur_clic(point: Vector2) -> void:
 
 
 func _clic_pour_un_metier(point: Vector2) -> bool:
-	return _arbre_a_portee(point) != null
+	return _arbre_a_portee(point) != null or _depouille_sous(point)
+
+
+# Vrai si un clic à cet endroit dépècerait un corps vide (equarrisseur.gd).
+func _depouille_sous(point: Vector2) -> bool:
+	return get_tree().get_nodes_in_group(Bucheron.GROUPE).any(func(metier: Node) -> bool:
+		return metier._joueur == _joueur and metier.has_method("corps_sous") and metier.corps_sous(point) != null)
 
 
 # L'arbre ou le rocher qu'un clic à cet endroit ferait travailler, ou null.

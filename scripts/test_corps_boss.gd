@@ -8,6 +8,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_corps_boss.gd
 
 const Sorcier := preload("res://scripts/sorcier.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const FICHIER := "user://test_corps_boss.json"
 const CENTRE_DU_LAC := Vector3(100.0, 0.0, -105.0)
 const NIVEAU_EAU := -0.55
@@ -238,7 +239,8 @@ func _se_fouille(corps: Variant, nom: String) -> void:
 	var fouille: bool = _butin.fouiller(corps)
 	var apres: int = _donnees.inventaire.vers_dictionnaire().values().reduce(func(a, b): return a + b, 0)
 	_verifier(fouille and apres == avant + 1, "%s : fouillé, %s %s dans le sac" % [nom, pris.get("id"), pris.get("rarete")])
-	await _secondes(10.0)
+	# Un corps fouillé reste le temps de le dépecer si les métiers sont là (metiers.json).
+	await _secondes(Metiers.corps_fouille_s() + 2.0)
 	_verifier(not _la(corps) and (apparence == null or not is_instance_valid(apparence)
 			or not apparence.is_visible_in_tree()), "%s : il part peu après la fouille" % nom)
 
