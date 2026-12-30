@@ -184,6 +184,30 @@ func _par_les_chemins(but: Vector3, nom: String, max_s: float) -> bool:
 	return await _marcher(null, Array(route).slice(1), nom, 0.6, max_s)
 
 
+# Le terrain seul (Calques.SOL), sous les murs de la salle et devant sa porte, comparé à son
+# plancher (le lieu, relevé de releve_m). Enterrée : le terrain passe au-dessus du plancher.
+# Soulevée : le plancher flotte à plus d'un mètre au-dessus du terrain, sous un mur.
+func _ni_soulevee_ni_enterree(eglise: Node3D) -> bool:
+	var nef: Dictionary = eglise.get("fiche")["nef"]
+	var demi := Vector2(float(nef["longueur_m"]), float(nef["largeur_m"])) / 2.0
+	var espace := current_scene.get_world_3d().direct_space_state
+	var ecarts := {}
+	var points := {"coin avant gauche": Vector2(-demi.x, demi.y), "coin avant droit": demi, "coin du fond gauche": -demi,
+		"coin du fond droit": Vector2(demi.x, -demi.y), "milieu": Vector2.ZERO, "porte": Vector2(float(nef["porte"]["x"]), demi.y + 0.4),
+		"pied du perron": Vector2(float(nef["porte"]["x"]), demi.y + 6.0)}
+	for nom: String in points:
+		var p := eglise.to_global(Vector3(points[nom].x, 0.0, points[nom].y))
+		var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 150.0, p + Vector3.DOWN * 150.0, Calques.SOL))
+		if not touche.is_empty():
+			ecarts[nom] = touche["position"].y - eglise.global_position.y
+	print("    église : terrain moins plancher, ", ecarts.keys().map(func(n: String) -> String: return "%s %+.2f m" % [n, ecarts[n]]))
+	if ecarts.size() < points.size():
+		print("    église : terrain introuvable sous %d points" % (points.size() - ecarts.size()))
+		return false
+	var murs: Array = ["coin avant gauche", "coin avant droit", "coin du fond gauche", "coin du fond droit"].map(func(n: String) -> float: return ecarts[n])
+	return ecarts["porte"] < 0.05 and murs.max() < 0.3 and murs.min() > -1.0
+
+
 func _l_eglise() -> Node3D:
 	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
 		if str(lieu.get("id")) == "eglise_noire":
@@ -421,6 +445,7 @@ func _tester_la_messe() -> void:
 	if not (repere is Vector3) or eglise == null:
 		combat.intouchable = false
 		return
+	_verifier(_ni_soulevee_ni_enterree(eglise), "l'église est posée sur le terrain, ni soulevée ni enterrée")
 	# Jusqu'au bout de l'allée par les chemins de la carte (un joueur qui connaît la route) ; puis
 	# l'allée, à 8 m du parvis : la messe, pas encore troublée.
 	_verifier(await _par_les_chemins(eglise.to_global(Vector3(-0.1, 0.0, 45.0)), "de chez Isaure au bout de l'allée", 120.0),
