@@ -7,8 +7,8 @@ extends Node3D
 ## aux modèles, et remet tout en place quand la carte se ferme.
 ## Quatre parties, chacune éteinte par son système (F1 ou /systeme) :
 ##   ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique
-## « etoiles_rondes » et « reflets_du_ciel » s'ajoutent au ciel, « ombres_legeres » au soleil,
-## sur la carte d'essai seulement.
+## « etoiles_rondes » et « reflets_du_ciel » s'ajoutent au ciel, « ombres_legeres » et
+## « ombres_au_loin » au soleil, sur la carte d'essai seulement.
 ## Toutes les valeurs sont dans bdd/data/ambiance.json.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
@@ -18,15 +18,21 @@ const Dome := preload("res://scripts/dome_magique.gd")
 const REGLAGE_DES_OMBRES := "rendering/lights_and_shadows/directional_shadow/"
 ## Le groupe appelé par les îles volantes qui arrivent.
 const GROUPE_ILES := &"pierre_des_iles"
+## Le groupe appelé par F1 pour changer les ombres sans recharger la carte.
+const GROUPE_OMBRES := &"ombres_du_soleil"
 
 ## Le ciel et le soleil de la carte.
 @export var environnement: NodePath
 @export var soleil: NodePath
 
+## Le choix fait dans F1, gardé quand la carte se recharge ; vide : celui des données.
+static var ombres_choisies := ""
+
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 ## Côté, en pixels, de l'image où le soleil dessine ses ombres ; 0 : celui de project.godot.
 var carte_des_ombres := 0
 var _matieres := Matieres.new()
+var _ombres_avant := {}  # les ombres de la scène, pour y revenir
 
 
 func _ready() -> void:
@@ -37,6 +43,8 @@ func _ready() -> void:
 		_eclairer(monde.environment, reglages["lumiere"])
 	if Catalogue.systeme_actif("ombres_legeres"):
 		_dessiner_les_ombres(reglages["ombres"]["carte_px"])
+	if Catalogue.systeme_actif("ombres_au_loin"):
+		_alleger_les_ombres()
 	if Catalogue.systeme_actif("ciel_spatial"):
 		_poser_le_ciel(monde.environment, reglages["ciel"])
 	if Catalogue.systeme_actif("matieres_sobres"):
@@ -56,6 +64,14 @@ func _exit_tree() -> void:
 	_matieres.rendre()
 	if carte_des_ombres > 0:
 		_dessiner_les_ombres(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "size"))
+	if not _ombres_avant.is_empty():
+		RenderingServer.directional_soft_shadow_filter_set_quality(_ombres_avant["douceur"])
+
+
+## F1. [param id] : un choix de « ombres_au_loin » dans ambiance.json.
+func choisir_les_ombres(id: String) -> void:
+	ombres_choisies = id
+	_regler_les_ombres(id, "choisies dans F1")
 
 
 ## Pose la pierre sur des îles. Elles le demandent en arrivant (iles_volantes.gd) : un
@@ -80,6 +96,33 @@ func _dessiner_les_ombres(cote: int) -> void:
 	carte_des_ombres = cote
 	RenderingServer.directional_shadow_atlas_set_size(cote,
 		ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "16_bits"))
+
+
+func _alleger_les_ombres() -> void:
+	var lumiere := get_node(soleil) as DirectionalLight3D
+	_ombres_avant = {
+		"carte_px": carte_des_ombres if carte_des_ombres > 0 else int(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "size")),
+		"distance_m": lumiere.directional_shadow_max_distance,
+		"partage": lumiere.directional_shadow_split_1,
+		"douceur": int(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "soft_shadow_filter_quality")),
+	}
+	add_to_group(GROUPE_OMBRES)
+	_regler_les_ombres(ombres_choisies if ombres_choisies != "" else reglages["ombres_au_loin"]["depart"], "à l'ouverture")
+
+
+# Ce qu'un choix ne dit pas reste comme dans la scène.
+func _regler_les_ombres(id: String, quand: String) -> void:
+	var r := _ombres_avant.duplicate()
+	for choix: Dictionary in reglages["ombres_au_loin"]["choix"]:
+		if choix["id"] == id:
+			r.merge(choix, true)
+	var lumiere := get_node(soleil) as DirectionalLight3D
+	lumiere.directional_shadow_max_distance = r["distance_m"]
+	lumiere.directional_shadow_split_1 = r["partage"]
+	RenderingServer.directional_soft_shadow_filter_set_quality(int(r["douceur"]))
+	_dessiner_les_ombres(int(r["carte_px"]))
+	get_node("/root/Debug").noter("image", "ombres du soleil %s : %s, jusqu'à %.0f m, première part %.0f m, image de %d pixels, douceur %d" % [
+		quand, r.get("nom", id), r["distance_m"], r["distance_m"] * r["partage"], int(r["carte_px"]), int(r["douceur"])])
 
 
 func _eclairer(e: Environment, r: Dictionary) -> void:

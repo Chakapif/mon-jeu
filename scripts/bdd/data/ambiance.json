@@ -31,6 +31,14 @@
 	},
 	"_ombres": "Système ombres_legeres, carte d'essai seulement. « carte_px » : le côté de l'image où le soleil dessine ses ombres, une puissance de deux (4096 ailleurs). Plus petit : bords un peu plus doux, moins de travail pour la carte graphique. La distance des ombres ne change pas.",
 	"ombres": { "carte_px": 2048 },
+	"_ombres_au_loin": "Système ombres_au_loin, carte d'essai seulement : les choix d'ombres du soleil montrés dans F1. « depart » : celui de l'ouverture (« avant » tant que l'allure et le gain ne sont pas jugés) ; « avant » remet les ombres d'avant. Ce qu'un choix ne dit pas reste comme avant. Le soleil partage son image d'ombres en deux : le proche et le loin. « partage » : la part de la distance donnée au proche (0,15 de 70 m : 10 m ; avant, 0,3 : 21 m). « carte_px » : le côté de cette image. Deux fois plus petite avec un proche deux fois plus court, l'ombre du héros garde sa finesse et le loin devient plus flou. « douceur » : 2, bords adoucis (cinq lectures par point) ; 0, une seule lecture : écarté, le bord fait des dents de scie à côté du héros. « distance_m » : jusqu'où vont les ombres.",
+	"ombres_au_loin": {
+		"depart": "avant",
+		"choix": [
+			{ "id": "avant", "nom": "D'avant" },
+			{ "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024, "partage": 0.15 }
+		]
+	},
 	"matieres": {
 		"sol": {
 			"herbe": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 4.0, "teinte": [0.34, 0.45, 0.33] },
