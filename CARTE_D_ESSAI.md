@@ -102,6 +102,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
+| Dépecer les ennemis et forger ce qu'on porte | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
 | Mort du héros | jouable |
@@ -1761,6 +1762,26 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
 | Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
 
+## Dépecer les ennemis et forger ce qu'on porte
+
+**État** : jouable (suivi : [#533](https://github.com/Chakapif/mon-jeu/issues/533))
+
+Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps tout seul, puis on choisit une seule part à garder : des os longs, ou l'os que la mort a laissé (feu, foudre, tué étourdi), ou la moelle noire d'un gardien, d'un dragon ou d'un boss. À l'enclume du château, on choisit la pièce portée, la qualité visée et la matière ; le résultat est annoncé, et la forge réussit toujours, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
+
+- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.
+- **Comment l'essayer** : Fouille un corps, puis clic droit de nouveau, tout près : le héros le dépèce, et tu choisis ce que tu gardes. À l'enclume, clic droit, choisis une pièce et une qualité, puis « Forger ». Bouger arrête le travail, sans rien coûter. F1 donne les matières et les rangs pour aller plus vite.
+- **Pour le mettre dans le jeu** : Ajouter « jeu » à "metiers" dans scripts/bdd/data/systemes_reserves.json, mettre "metiers": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Façons de tuer et leur matière | { "feu": { "matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"] }, "foudre": { "matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"] }, "etourdi": { "matiere": "crane_intact", "dit": "tué étourdi", "coups": [] }, "normal": { "matiere": "os_long", "dit": "tué à l\'arme", "coups": [] } } | { "feu": { "matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"] }, "foudre": { "matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"] }, "etourdi": { "matiere": "crane_intact", "dit": "tué étourdi", "coups": [] }, "normal": { "matiere": "os_long", "dit": "tué à l\'arme", "coups": [] } } | `scripts/bdd/data/metiers.json` |
+| Durée du dépeçage | { "coups": 2.0, "duree_s": 2.4 } | { "coups": 2.0, "duree_s": 2.4 } | `scripts/bdd/data/metiers.json` |
+| Os par corps, selon le rang | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par corps." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par corps." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par corps." }] | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par corps." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par corps." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par corps." }] | `scripts/bdd/data/metiers.json` |
+| Recettes de la forge | [{ "de": "commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 6.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_calcine": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de": "commun", "vers": "rare", "par": "à la foudre", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_foudroye": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de": "peu_commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 2.0, "matieres": { "os_long": 8.0, "os_calcine": 8.0, "pierre": 4.0, "buche": 4.0 } }, { "de": "peu_commun", "vers": "rare", "par": "à la foudre", "rang": 1.0, "points": 2.0, "matieres": { "os_long": 8.0, "os_foudroye": 8.0, "pierre": 4.0, "buche": 4.0 } }, { "de": "peu_commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 4.0, "pierre": 1.0, "buche": 1.0 } }, { "de": "rare", "vers": "epique", "rang": 2.0, "points": 3.0, "matieres": { "os_long": 10.0, "crane_intact": 6.0, "moelle_noire": 1.0, "pierre": 6.0, "buche": 6.0 } }, { "de": "rare", "vers": "rare", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 8.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "epique", "vers": "epique", "rang": 0.0, "points": 2.0, "matieres": { "os_long": 8.0, "crane_intact": 3.0, "pierre": 4.0, "buche": 4.0 } }, { "de": "legendaire", "vers": "legendaire", "rang": 0.0, "points": 3.0, "matieres": { "os_long": 10.0, "crane_intact": 4.0, "moelle_noire": 1.0, "pierre": 6.0, "buche": 6.0 } }] | [{ "de": "commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 6.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_calcine": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de": "commun", "vers": "rare", "par": "à la foudre", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_foudroye": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de": "peu_commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 2.0, "matieres": { "os_long": 8.0, "os_calcine": 8.0, "pierre": 4.0, "buche": 4.0 } }, { "de": "peu_commun", "vers": "rare", "par": "à la foudre", "rang": 1.0, "points": 2.0, "matieres": { "os_long": 8.0, "os_foudroye": 8.0, "pierre": 4.0, "buche": 4.0 } }, { "de": "peu_commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 4.0, "pierre": 1.0, "buche": 1.0 } }, { "de": "rare", "vers": "epique", "rang": 2.0, "points": 3.0, "matieres": { "os_long": 10.0, "crane_intact": 6.0, "moelle_noire": 1.0, "pierre": 6.0, "buche": 6.0 } }, { "de": "rare", "vers": "rare", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 8.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "epique", "vers": "epique", "rang": 0.0, "points": 2.0, "matieres": { "os_long": 8.0, "crane_intact": 3.0, "pierre": 4.0, "buche": 4.0 } }, { "de": "legendaire", "vers": "legendaire", "rang": 0.0, "points": 3.0, "matieres": { "os_long": 10.0, "crane_intact": 4.0, "moelle_noire": 1.0, "pierre": 6.0, "buche": 6.0 } }] | `scripts/bdd/data/metiers.json` |
+| Durée de la forge | { "coups": 3.0, "duree_s": 3.3 } | { "coups": 3.0, "duree_s": 3.3 } | `scripts/bdd/data/metiers.json` |
+| Place de l'enclume | { "decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0 } | { "decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0 } | `scripts/bdd/data/metiers.json` |
+| Temps qu'un corps attend le couteau (s) | 20 | 20 | `scripts/bdd/data/metiers.json` |
+
 ## 1000 points de vie et de mana
 
 **État** : jouable (suivi : [#47](https://github.com/Chakapif/mon-jeu/issues/47))
@@ -2648,7 +2669,7 @@ Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets p
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
+| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete", "materiau"] | ["consommable", "outil", "quete", "materiau"] | `scripts/bdd/data/marchand.json` |
 | Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
 
 ## Traverser les personnages

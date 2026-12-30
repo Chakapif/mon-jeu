@@ -1259,6 +1259,36 @@ train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
 
+## Les métiers (`metiers.gd`, `equarrisseur.gd`, `forgeron.gd`, `metiers.json`)
+
+Système `metiers`, sur la seule carte d'essai. `metier_sur_place.gd` est la base des deux : rester
+en place, s'arrêter si on bouge ou si on est touché, sans rien perdre. Le travail va tout seul au bout
+(`geste_travail.gd`, `travail` : `coups` et `duree_s`), un panneau le dessine. **Aucun moment à saisir** :
+l'intérêt vient des choix.
+
+**Équarrisseur** — un corps se dépèce une fois, après la fouille, puis le joueur garde **une seule part**
+(`panneau_choix_os.gd`). Une seule part possible : elle vient sans question.
+
+| Clé | Sens |
+|---|---|
+| `facons` | façon de tuer → `matiere`, `dit` (écrit au-dessus du corps), `coups` (sorts sans `element` qui comptent aussi). L'élément du sort passe avant l'étourdissement |
+| `rangs` | `points` pour l'atteindre, `quantite` d'os rares par corps |
+| `os_longs_en_plus` | les os longs, toujours possibles : `quantite` du rang, plus ce nombre |
+| `unique` | la part en plus à choisir pour ces familles, rangs et groupes |
+| `points_par_corps` | points de métier |
+
+**Forgeron** — `recettes` : `de` et `vers` (raretés), `par` (la matière, quand deux conviennent), `rang`
+demandé, `matieres`, `points` gagnés. Plusieurs recettes pour une même pièce : le joueur choisit la qualité
+visée, et la fenêtre annonce le résultat. Une recette de même couleur ne sert qu'à remettre la pièce au
+niveau du héros. La forge réussit toujours. La clé de la pièce garde sa tendance et son enchantement.
+`enclume.decor` est le nom d'une enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
+
+Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
+des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.
+
+Le clic : `butin_joueur.gd` (`premier_sous`) répond `DEPOUILLE` quand rien d'autre n'est visé. Les corps du
+combat final (groupe `hors_carte`) ne se dépècent pas.
+
 ## Qualités des outils (`outils.gd`, `qualites_outils.json`)
 
 Système `outils_qualite`, sur la seule carte d'essai. La pioche et la hache de
