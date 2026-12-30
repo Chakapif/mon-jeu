@@ -120,7 +120,7 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 	var nombre := func(v) -> bool: return (v is float or v is int) and is_finite(float(v))
 	if not lue["partis"].all(func(p) -> bool: return nombre.call(p) and p >= 0 and p < groupes.size()):
 		return {}
-	if not lue["vivants"].all(func(v) -> bool: return v is Array and v.size() == 5 and v[0] is String \
+	if not lue["vivants"].all(func(v) -> bool: return v is Array and v.size() in [5, 6] and v[0] is String \
 			and v.slice(1).all(nombre) and v[1] >= 0 and v[1] < groupes.size() and v[0] in _sortes_de(groupes[int(v[1])])):
 		return {}
 	return lue
@@ -302,17 +302,29 @@ func _noter_la_foule() -> void:
 	for i in _paquets.size():
 		for ennemi in _paquets[i]["membres"]:
 			if is_instance_valid(ennemi) and ennemi.est_vivant():
-				vivants.append([ennemi.get_meta("sorte"), i, snappedf(ennemi.global_position.x, 0.01),
-					snappedf(ennemi.global_position.z, 0.01), snappedf(float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max, 0.001)])
+				vivants.append(_a_garder(ennemi.get_meta("sorte"), i, ennemi.global_position, float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max))
 		# Un paquet se crée en quelques images : quitter à ce moment-là n'en perd aucun.
 		if _paquets[i]["parti"]:
 			for id in _paquets[i]["a_creer"]:
-				var depart := _place_de_depart(_paquets[i]["points"], _paquets[i]["recul_m"], 0.0)
-				vivants.append([id, i, snappedf(depart.x, 0.01), snappedf(depart.z, 0.01), 1.0])
+				vivants.append(_a_garder(id, i, _place_de_depart(_paquets[i]["points"], _paquets[i]["recul_m"], 0.0), 1.0))
 	for sortie in _sorties:
-		vivants.append([sortie.sorte, _paquets.find(sortie.paquet), snappedf(sortie.global_position.x, 0.01), snappedf(sortie.global_position.z, 0.01), 1.0])
+		vivants.append(_a_garder(sortie.sorte, _paquets.find(sortie.paquet), sortie.global_position, 1.0))
 	_assaut.foule = {"vague": numero, "groupes": _paquets.size(), "temps_s": _depuis, "vivants": vivants,
 		"partis": range(_paquets.size()).filter(func(i: int) -> bool: return _paquets[i]["parti"])}
+
+
+# La hauteur est en dernier : elle manque aux parties écrites avant le 30/12/2026.
+func _a_garder(sorte: String, paquet: int, ou: Vector3, part_de_vie: float) -> Array:
+	return [sorte, paquet, snappedf(ou.x, 0.01), snappedf(ou.z, 0.01), snappedf(part_de_vie, 0.001), snappedf(ou.y, 0.01)]
+
+
+# Le sol sous ses pieds, et non le premier vu du ciel : au pied du donjon, ce serait son
+# rebord. Sans hauteur, on la cherche depuis le bas de la cour.
+func _place_gardee(garde: Array) -> Vector3:
+	var ou := Vector3(garde[2], garde[5] if garde.size() > 5 else 0.0, garde[3])
+	if garde.size() <= 5:
+		ou = _navigation.au_plus_pres(ou if Assaut.dans_la_cour(ou) else _au_sol(ou))
+	return _au_sol(ou, 1.0) + HAUT * 0.05
 
 
 # Remis en place un par image, puis immobiles quelques secondes : le temps de se repérer.
@@ -425,7 +437,7 @@ func _fiche_de(id: String) -> String:
 	return Assaut.reglages()["speciaux"].get(id, {}).get("base", id)
 
 
-# [param garde] : celui d'une partie quittée (sorte, paquet, x, z, part de vie).
+# [param garde] : celui d'une partie quittée (_a_garder).
 # [param sortie] : la tache rouge d'où il sort.
 func _creer(paquet: Dictionary, garde := [], sortie: SortieDeTerre = null) -> void:
 	var id: String = sortie.sorte if sortie != null else garde[0] if not garde.is_empty() else paquet["a_creer"].pop_front()
@@ -443,7 +455,7 @@ func _creer(paquet: Dictionary, garde := [], sortie: SortieDeTerre = null) -> vo
 	elif garde.is_empty():
 		ennemi.position = _place_de_depart(paquet["points"], paquet["recul_m"] + place.x, place.y)
 	else:
-		ennemi.position = _navigation.au_plus_pres(_au_sol(Vector3(garde[2], 0.0, garde[3]))) + HAUT * 0.05
+		ennemi.position = _place_gardee(garde)
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
@@ -737,9 +749,9 @@ func _points_de(route: String) -> PackedVector3Array:
 	return points
 
 
-func _au_sol(point: Vector3) -> Vector3:
+func _au_sol(point: Vector3, de_haut := 40.0) -> Vector3:
 	var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-		point + HAUT * 40.0, point + HAUT * -20.0, 1, [_joueur.get_rid()]))
+		point + HAUT * de_haut, point + HAUT * -20.0, 1, [_joueur.get_rid()]))
 	return touche.position if not touche.is_empty() else point
 
 

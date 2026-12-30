@@ -19,6 +19,7 @@ Pour tout voir vite : `/vague 5`, laisser entrer la foule, puis `/chateau 50` et
 - [ ] Le bruit sourd (`mur_frappe`) : assez fort depuis la porte, pas pénible quand ils sont soixante ?
 - [ ] Les éclats de pierre : assez gros pour se voir de 20 m ?
 - [ ] La fumée sous 60 %, les flammes sous 30 % : bien placées sur le donjon, visibles de dehors, de jour comme de nuit ?
+- [ ] Quitter la partie pendant qu'ils frappent le donjon, puis la rouvrir : sont-ils toujours au pied du mur ?
 - [ ] Les flammes de la terrasse ne brûlent pas le héros qui y monte. Est-ce gênant ?
 - [ ] « 12 squelettes dans la cour ! », en rouge à droite du mot « Château » : lisible en plein combat ?
 - [ ] « Le château est tombé. La partie est finie. » : croit-on encore à un coup invisible ?
@@ -37,7 +38,7 @@ Pour tout voir vite : `/vague 5`, laisser entrer la foule, puis `/chateau 50` et
 ## À lancer au coucher
 
 - [ ] `test_herse.gd` et `test_reparation_du_chateau.gd` : la route de la foule et la barre du château ont changé, pas relancés depuis.
-- [ ] `test_quitter_la_vague.gd`, `test_partie_neuve.gd` et `test_restart.gd` :
+- [ ] `test_partie_neuve.gd` et `test_restart.gd` :
   une donnée de plus dans la partie écrite (les crans du prix), pas relancés depuis.
 - [ ] `test_ecran_cartes.gd`, `test_marchand.gd`, `test_blancs_en_or.gd` et `test_petits_nombres.gd` : voisins, pas relancés.
 - [ ] La liste complète des tests.
