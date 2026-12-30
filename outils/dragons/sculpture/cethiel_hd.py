@@ -234,9 +234,10 @@ def teinte_ecailles(K, V, N, part, num, al):
     """Mêmes couleurs qu'aujourd'hui, nuancées : bord libre des écailles usé et plus clair, grandes zones un peu plus violettes ou plus chaudes."""
     P = V.astype("f4")
     K = K / (.72 + .56 * al[num, 3])[:, None] * (.84 + .32 * al[num, 3])[:, None]        # écailles moins disparates
-    K = K * (.88 + .26 * _TUILE)[:, None]
+    K = K * (.76 + .48 * _TUILE)[:, None]                      # plus de contraste : creux sombres, bords libres clairs
     z = bruit(P, 2.2, 81, 3)[:, None]
-    K = K * (1 + .07 * z * np.array([1, -.35, .55]))
+    K = K * (1 + .10 * z * np.array([1, -.35, .55]))
+    K = K * (1 - .22 * pas(.35, .9, part["dos"]))[:, None]      # le dos plus sombre que les flancs
     return K
 
 

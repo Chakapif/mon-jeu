@@ -1,23 +1,22 @@
 extends SceneTree
-## Cethiel du jeu et Cethiel HD côte à côte, au bord du lac de la carte d'essai, dans la même
-## pose (« attente », au même instant) et la même lumière : en plein jour, puis de nuit.
-## La nuit n'est que pour la photo : la lumière de la carte est baissée et bleuie.
+## Cethiel du jeu et Cethiel HD, chacune à son tour au même endroit du bord du lac (carte
+## d'essai), dans les mêmes cadrages, la même pose et la même lumière : en plein jour, puis de
+## nuit (la lumière de la carte est baissée et bleuie, pour la photo seulement).
 ## Il faut un écran (réel ou virtuel), pas « --headless » :
-##   godot --path . --fixed-fps 60 --resolution 1600x900 --audio-driver Dummy \
+##   xvfb-run godot --path . --fixed-fps 60 --resolution 1280x720 --audio-driver Dummy \
 ##         -s res://outils/dragons/cethiel_hd_photos.gd -- <dossier existant>
-## Rend jour_*.png, nuit_*.png et la planche cethiel-hd-lac.jpg.
+## Rend <moment>_<cadrage>_<avant|apres>.png, et une planche avant / après par moment.
 
-const AVANT := "res://scenes/boss_dragon_resculpte.tscn"
-const APRES := "res://scenes/boss_dragon_hd.tscn"
-## Là où Cethiel se promène (fiche « cethiel_resculpte »), et le côté du lac d'où on la voit.
+const MODELES := [["avant", "res://scenes/boss_dragon_resculpte.tscn"], ["apres", "res://scenes/boss_dragon_hd.tscn"]]
+## Là où Cethiel se promène (fiche « cethiel_resculpte »).
 const LAC := Vector3(139.5, 0, -101.5)
-const ECART := 9.0                 # m de chaque côté du milieu
-const POSE := ["attente", 1.2]     # geste et instant, les mêmes pour les deux
-## (nom, œil, but, champ) : par rapport au milieu des deux, au sol.
-const PLANS := [["ensemble", Vector3(4, 7.5, 38), Vector3(0, 4.5, 0), 50.0],
-	["tetes", Vector3(2, 8.5, 22), Vector3(0, 6.5, -1), 52.0],
-	["profil", Vector3(34, 6, 6), Vector3(0, 4, 0), 50.0]]
-const CASE := Vector2i(800, 450)
+## (nom, geste, instant, œil, but, champ) ; œil et but par rapport à ses pieds. Elle regarde vers +Z.
+const PLANS := [["trois_quarts", "attente", 1.2, Vector3(17, 7, 22), Vector3(0, 4.2, 1), 50.0],
+	["profil", "attente", 1.2, Vector3(31, 5, 1), Vector3(0, 4.2, 0.5), 50.0],
+	["arriere", "attente", 1.2, Vector3(-17, 9, -21), Vector3(0, 4.0, -1), 50.0],
+	["tete", "attente", 1.2, Vector3(5.5, 8.6, 12.5), Vector3(0, 7.4, 4.0), 40.0],
+	["marche", "marche", 0.5, Vector3(17, 7, 22), Vector3(0, 4.2, 1), 50.0]]
+const CASE := Vector2i(640, 360)
 
 var _carte: Node3D
 var _joueur: CharacterBody3D
@@ -47,21 +46,16 @@ func _lancer() -> void:
 			e.queue_free()
 	await _attendre(5)
 	_ici = _sol(LAC)
-	_joueur.global_position = _sol(_ici + Vector3(-1.5, 0, 14))
-	_joueur.velocity = Vector3.ZERO
-	_joueur.look_at(Vector3(_ici.x, _joueur.global_position.y, _ici.z))
+	_joueur.global_position = _ici + Vector3(0, 0, 400)
 	_joueur.set_physics_process(false)
 	_joueur.reset_physics_interpolation()
-	for cote in [[AVANT, -1.0], [APRES, 1.0]]:
-		var bete: Node3D = load(cote[0]).instantiate()
+	var betes := {}
+	for m: Array in MODELES:
+		var bete: Node3D = load(m[1]).instantiate()
 		_carte.add_child(bete)
-		bete.global_position = _sol(_ici + Vector3(cote[1] * ECART, 0, 0))
-		bete.rotation.y = deg_to_rad(-35.0)          # la tête vers la caméra, de trois quarts
-		var lecteur: AnimationPlayer = bete.get_node("Modele/AnimationPlayer")
-		lecteur.play(POSE[0])
-		lecteur.seek(POSE[1], true)
-		lecteur.pause()
-		print("posée : ", cote[0].get_file(), " en ", bete.global_position.snapped(Vector3.ONE * 0.1))
+		bete.global_position = _ici
+		bete.visible = false
+		betes[m[0]] = bete
 	_cam = Camera3D.new()
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_carte.add_child(_cam)
@@ -69,18 +63,23 @@ func _lancer() -> void:
 	for calque: CanvasLayer in _carte.find_children("*", "CanvasLayer", true, false):
 		calque.visible = false
 	await _attendre(30)
-	var noms: Array[String] = []
 	for moment in ["jour", "nuit"]:
 		if moment == "nuit":
 			_nuit()
 			await _attendre(10)
 		for plan: Array in PLANS:
-			_cam.fov = plan[3]
-			_cam.look_at_from_position(_ici + plan[1], _ici + plan[2])
-			await _attendre(4)
-			await _photo("%s_%s" % [moment, plan[0]])
-			noms.append("%s_%s" % [moment, plan[0]])
-	_reunir(noms)
+			for m: Array in MODELES:
+				for nom: String in betes:
+					betes[nom].visible = nom == m[0]
+				var lecteur: AnimationPlayer = betes[m[0]].get_node("Modele/AnimationPlayer")
+				lecteur.play(plan[1])
+				lecteur.seek(plan[2], true)
+				lecteur.pause()
+				_cam.fov = plan[5]
+				_cam.look_at_from_position(_ici + plan[3], _ici + plan[4])
+				await _attendre(6)
+				await _photo("%s_%s_%s" % [moment, plan[0], m[0]])
+		_reunir(moment)
 	print("PHOTOS FINIES")
 	quit()
 
@@ -115,15 +114,17 @@ func _photo(nom: String) -> void:
 	print("PHOTO ", nom)
 
 
-func _reunir(noms: Array[String]) -> void:
-	var colonnes := PLANS.size()
-	var planche := Image.create_empty(CASE.x * colonnes, CASE.y * 2, false, Image.FORMAT_RGB8)
-	for i in noms.size():
-		var case := Image.load_from_file(_dossier.path_join(noms[i] + ".png"))
-		if case == null:
-			print("[ECHEC] photo absente : ", noms[i])
-			continue
-		case.convert(Image.FORMAT_RGB8)
-		case.resize(CASE.x, CASE.y, Image.INTERPOLATE_LANCZOS)
-		planche.blit_rect(case, Rect2i(Vector2i.ZERO, CASE), Vector2i(i % colonnes, i / colonnes) * CASE)
-	planche.save_jpg(_dossier.path_join("cethiel-hd-lac.jpg"), 0.9)
+# Une ligne par cadrage : l'ancienne à gauche, la nouvelle à droite.
+func _reunir(moment: String) -> void:
+	var planche := Image.create_empty(CASE.x * 2, CASE.y * PLANS.size(), false, Image.FORMAT_RGB8)
+	for i in PLANS.size():
+		for j in MODELES.size():
+			var nom := "%s_%s_%s" % [moment, PLANS[i][0], MODELES[j][0]]
+			var case := Image.load_from_file(_dossier.path_join(nom + ".png"))
+			if case == null:
+				print("[ECHEC] photo absente : ", nom)
+				continue
+			case.convert(Image.FORMAT_RGB8)
+			case.resize(CASE.x, CASE.y, Image.INTERPOLATE_LANCZOS)
+			planche.blit_rect(case, Rect2i(Vector2i.ZERO, CASE), Vector2i(j, i) * CASE)
+	planche.save_jpg(_dossier.path_join("planche_%s.jpg" % moment), 0.9)
