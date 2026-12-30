@@ -245,6 +245,8 @@ func _marquer(id: String, coche: bool, facon: String, preuve := "") -> void:
 	if _etats.get(id, {}).has("demande"):
 		etat["demande"] = _etats[id]["demande"]
 	_etats[id] = etat
+	if not is_inside_tree():
+		return  # la carte se ferme : coché, mais plus de journal où l'écrire
 	var fiche := ""
 	for ligne in lignes:
 		if ligne["id"] == id and not fiche_de(ligne).is_empty():
