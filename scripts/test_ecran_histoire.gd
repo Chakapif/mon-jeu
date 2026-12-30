@@ -51,6 +51,7 @@ func _lancer() -> void:
 	await _tester_l_etape_et_la_fin(histoire, ecran)
 	await _tester_la_page(ecran, carte)
 	_tester_la_place(ecran, carte)
+	_tester_les_phrases(histoire, ecran, carte)
 	root.get_node("Joueur").reinitialiser()
 	Recit.oublier()
 	Catalogue.choisir_reglages("")
@@ -84,7 +85,8 @@ func _ecrire_les_fiches() -> void:
 		"phrases": [{"qui": "", "texte": "La pluie tombe sur la route.", "voix": ""}],
 		"etapes": [
 			{"id": "aller", "type": "aller", "lieu": [80.0, 0.0, 60.0], "rayon_m": 5, "journal": "Va au château et repousse la vague."},
-			{"id": "tenir", "type": "tenir", "trace": "passage : tenu", "exemple": "passage : tenu", "journal": "Tiens la porte."}]}
+			{"id": "tenir", "type": "tenir", "trace": "passage : tenu", "exemple": "passage : tenu", "journal": "Tiens la porte.",
+				"ou": "la porte du château, au nord", "lieu": [0.0, 0.0, -80.0]}]}
 	var deux := {"titre": "Le village vide", "lieu": "le village", "niveau": 1, "passe": "Vide.",
 		"phrases": [{"qui": "", "texte": "Les tables sont mises.", "voix": ""},
 			{"qui": "", "texte": "Les portes ont été griffées de l'intérieur.", "voix": ""}],
@@ -151,6 +153,7 @@ func _tester_le_titre_et_l_objectif(ecran: Node, carte: Node3D) -> void:
 		and place.get_index() < zone.get_node("BoutonEssais").get_index(),
 		"sa place : sous la minimap et son nom, au-dessus des boutons")
 	_verifier(_note("[histoire] à l'écran, titre : Quête 1 · La route"), "le titre au journal")
+	_verifier(ecran._centre.scale.is_equal_approx(Vector2.ONE), "il reste en grand avant de filer (%s)" % ecran._centre.scale)
 	_verifier(_note("[histoire] objectif écrit : Quête 1 · La route"), "l'objectif au journal")
 
 
@@ -177,6 +180,10 @@ func _tester_le_repere(ecran: Node, carte: Node3D) -> void:
 	grande.free()
 	_verifier(_note("[histoire] repère montré : 01_la_route/aller"), "le repère au journal")
 	_verifier(ecran.endroit() == "la route · à 100 m, au sud-est", "l'endroit sous l'objectif : « %s »" % ecran.endroit())
+	var journal: Array[Dictionary] = ecran.lignes_du_journal()
+	_verifier(not journal.is_empty() and journal[0]["titre"] == "Histoire · Quête 1 · La route" and journal[0]["objectif"] == "→ Va au château et repousse la vague."
+		and journal[0]["consigne"] == "Où : la route · à 100 m, au sud-est" and journal[0]["description"] == "",
+		"le journal (J) : l'histoire d'abord, l'étape et l'endroit %s" % [journal.slice(0, 1)])
 
 
 func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
@@ -189,8 +196,13 @@ func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
 	_verifier(ecran.annonce_montree() == "Nouvel objectif" and ecran._petit.text == "Tiens la porte.",
 		"« Nouvel objectif » : %s — %s" % [ecran.annonce_montree(), ecran._petit.text])
 	_verifier(ecran.objectif_ecrit().ends_with("Tiens la porte."), "l'objectif suit : %s" % ecran.objectif_ecrit())
-	_verifier(get_nodes_in_group(EcranHistoire.GROUPE_BUT).is_empty() and _note("[histoire] repère retiré"),
-		"une étape sans lieu : plus de repère")
+	var journal: Array[Dictionary] = ecran.lignes_du_journal()
+	_verifier(journal[0]["description"] == "✓ Va au château et repousse la vague." and journal[0]["objectif"] == "→ Tiens la porte.",
+		"le journal (J) : l'étape faite, cochée %s" % [journal.slice(0, 1)])
+	var buts: Array = get_nodes_in_group(EcranHistoire.GROUPE_BUT)
+	_verifier(buts.size() == 1 and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(0, 0, -80)),
+		"une étape « tenir » avec son « lieu » : le repère y est")
+	_verifier(ecran.endroit() == "la porte du château, au nord · à 80 m, au nord", "son « ou » sous l'objectif : « %s »" % ecran.endroit())
 	ecran._annonces.clear()
 	ecran._annonce_suivante()
 	histoire.deroulement.sur_trace("passage : tenu")
@@ -249,6 +261,15 @@ func _tester_la_page(ecran: Node, carte: Node3D) -> void:
 	ecran._input(clic)
 	_verifier(not ecran.page_ouverte() and not paused, "un clic la ferme, le jeu reprend")
 	_verifier(fermee[0] == "02_le_village_vide" and appele[0], "page_fermee et la suite sont appelées")
+	# Deux d'un coup (deux quêtes « à venir » de suite) : l'une après l'autre.
+	ecran.montrer_page_a_venir(1)
+	ecran.montrer_page_a_venir(2)
+	_verifier(ecran._page_id == "01_la_route" and ecran._pages_en_attente.size() == 1 and _note("[histoire] page à venir en attente : quête 2"),
+		"deux pages : la seconde attend")
+	ecran.fermer_la_page()
+	_verifier(ecran.page_ouverte() and ecran._page_id == "02_le_village_vide", "la première fermée, la seconde s'ouvre")
+	ecran.fermer_la_page()
+	_verifier(not ecran.page_ouverte() and not paused, "toutes fermées, le jeu reprend")
 	_verifier(_note("[histoire] page à venir fermée : 02_le_village_vide") and _note("[histoire] bouton cliqué : page à venir"),
 		"la fermeture et le clic au journal")
 	await process_frame
@@ -263,3 +284,38 @@ func _tester_la_place(ecran: Node, carte: Node3D) -> void:
 	var ecran_r := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	_verifier(objectif.get_global_rect().position.y >= cadre.get_global_rect().end.y, "sous la minimap, sans la couvrir")
 	_verifier(ecran_r.encloses(objectif.get_global_rect()) or ecran_r.size.x < 300.0, "dans l'écran : %s dans %s" % [objectif.get_global_rect(), ecran_r])
+
+
+# Les phrases importantes (ecran.json : Maëlle, le registre) attendent la fin du combat ; un clic passe.
+func _tester_les_phrases(histoire: Node, ecran: Node, carte: Node3D) -> void:
+	print("\n-- Une phrase à la fois ; les importantes après le combat --")
+	_ecrire(DOSSIER.path_join("regeneration.gd"), "extends Node\nvar combat := false\nfunc en_combat() -> bool:\n\treturn combat\n")
+	var regeneration := Node.new()
+	regeneration.set_script(load(DOSSIER.path_join("regeneration.gd")))
+	regeneration.name = "Regeneration"
+	carte.get_node("Heros").add_child(regeneration)
+	for i in 4000:  # celles d'avant s'en vont
+		if histoire.phrases_en_attente() == 0 and not histoire._sous_titre.visible and histoire._ecart <= 0.0:
+			break
+		histoire._avancer_les_phrases(0.05)
+	_notes.clear()
+	regeneration.set("combat", true)
+	_verifier(ecran.est_importante("maelle", "Lève-toi.") and ecran.est_importante("", "Le prêtre tenait un Registre.")
+		and not ecran.est_importante("roland", "Lève ta garde."), "Maëlle et le registre sont importants, pas Roland")
+	histoire._montrer_phrase("roland", "Lève ta garde.", "")
+	histoire._montrer_phrase("maelle", "Tu as lu le registre.", "")
+	_verifier(histoire._sous_titre.visible and "Lève ta garde." in histoire._sous_titre.text, "en combat, une phrase ordinaire s'affiche")
+	histoire.passer_la_phrase()
+	_verifier(not histoire._sous_titre.visible and _note("[histoire] bouton cliqué : phrase passée"), "un clic la passe, au journal")
+	for i in 100:
+		histoire._avancer_les_phrases(0.05)
+	_verifier(not histoire._sous_titre.visible and histoire.phrases_en_attente() == 1,
+		"celle de Maëlle attend la fin du combat")
+	_verifier(_note("[histoire] phrase importante en attente de la fin du combat : maelle"), "au journal, une fois")
+	regeneration.set("combat", false)
+	histoire._avancer_les_phrases(0.05)
+	_verifier(histoire._sous_titre.visible and "Tu as lu le registre." in histoire._sous_titre.text and _note("[histoire] combat fini"),
+		"le combat fini, elle s'affiche")
+	for i in 400:
+		histoire._avancer_les_phrases(0.05)
+	regeneration.free()

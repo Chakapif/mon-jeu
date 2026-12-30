@@ -81,6 +81,12 @@
 					"voix": ""
 				},
 				{
+					"trace": "\\[lieu\\] tumulus : étape « eveille »",
+					"qui": "",
+					"texte": "La dalle est retombée. Elle se lèvera quand le roi tombera.",
+					"voix": ""
+				},
+				{
 					"trace": "roi du tumulus : temps 2",
 					"qui": "roi",
 					"texte": "Laisse-la-moi. Je t'en prie.",
