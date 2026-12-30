@@ -60,7 +60,10 @@ func _lancer() -> void:
 	var niveaux := demandes.filter(func(d: String) -> bool: return d.is_valid_int()).map(func(d: String) -> int: return int(d))
 	for nom: String in PROFILS if noms.is_empty() else noms:
 		for niveau: int in POINTS if niveaux.is_empty() else niveaux:
-			await (_deux_minutes(nom, niveau) if minutes else _mesurer(nom, niveau))
+			if minutes:
+				await _deux_minutes(nom, niveau)
+			else:
+				await _mesurer(nom, niveau)
 	print("=== fini ===")
 	quit()
 
