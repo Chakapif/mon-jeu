@@ -31,6 +31,7 @@ func _lancer() -> void:
 		await _tester_un_portail(cas[0], Vector2(cas[1], cas[2]), cas[3])
 	await _tester_une_pente()
 	await _tester_un_depart_rapide()
+	await _tester_le_bruit()
 	await _tester_le_prechauffage()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -149,6 +150,52 @@ func _tester_un_depart_rapide() -> void:
 		temps += root.get_process_delta_time()
 	_verifier(compte == {"ouvert": 0, "ferme": 1} and not porte.visible, "il se ferme quand même %s" % [compte])
 	porte.queue_free()
+
+
+# Un portail reste ouvert des minutes : son crépitement ne dure que le temps de l'ouverture, et un
+# son en boucle part avec ce qui le porte.
+func _tester_le_bruit() -> void:
+	print("\n=== Le bruit ===")
+	var sons := root.get_node("Sons")
+	sons.relever()
+	var porte: Ovale = PortailCrocs.nouveau("vide")
+	porte.sons_ouverture = []
+	porte.sons_fermeture = []
+	root.add_child(porte)
+	porte.ouvrir()
+	await _secondes(float(PortailCrocs.reglages()["crepite_s"]) + 1.0)
+	var debut := _crepitements(sons)
+	_verifier(debut >= 3 and debut <= 6, "il crépite en s'ouvrant : %d fois" % debut)
+	await _secondes(5.0)
+	_verifier(_crepitements(sons) == debut and porte.visible, "puis il se tait, toujours ouvert")
+	var releve: String = sons.relever()
+	_verifier(releve.contains("portail_boucle en (0, 0), %d fois" % debut), "le relevé le dit : %s" % releve)
+	_verifier(not sons.relever().contains("portail_boucle"), "et repart de zéro")
+	porte.fermer()
+	await _secondes(2.0)
+	_verifier(_crepitements(sons) == 0 and not porte.visible, "refermé : silence")
+	porte.queue_free()
+	var lieu := Node3D.new()
+	root.add_child(lieu)
+	var lecteur: AudioStreamPlayer3D = sons.attacher("cascade_boucle", lieu)
+	_verifier(lecteur != null and sons.relever().contains("en boucle : cascade_boucle en (0, 0)"), "un son en boucle est au relevé")
+	lieu.queue_free()
+	await _secondes(0.2)
+	_verifier(not is_instance_valid(lecteur) and sons.relever() == "", "son lieu parti, il s'arrête")
+
+
+func _crepitements(sons: Node) -> int:
+	var total := 0
+	for nom: String in sons._joues:
+		total += int(sons._joues[nom]) if nom.begins_with("portail_boucle") else 0
+	return total
+
+
+func _secondes(duree: float) -> void:
+	var temps := 0.0
+	while temps < duree:
+		await process_frame
+		temps += root.get_process_delta_time()
 
 
 func _tester_le_prechauffage() -> void:
