@@ -117,6 +117,8 @@ var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
 var _malus_la := false      # pour écrire au journal son arrivée et son départ
 var _arme_a_lui := ""        # l'arme du héros quand il a pris le fusil : une autre le repose
+var _liste_vue := false      # la liste « À tester » était ouverte à l'image d'avant
+var _liste_prise := false    # ouverte fusil en main : le pointeur est à elle
 var _baisse_par := ""        # la dernière raison de le baisser, pour dire ce qui le relève
 var _malus_annonce := false # son nom passe en grand une fois, quand on devient le Soldat
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
@@ -274,6 +276,8 @@ func _suivre_la_situation() -> void:
 
 func _lever() -> void:
 	en_main = true
+	_liste_vue = _liste_ouverte()
+	_liste_prise = false
 	_combat.interrompre()
 	if _combat.sorts_talents != null:
 		_combat.sorts_talents.tout_arreter()  # ni bulle ni course en cours
@@ -432,6 +436,7 @@ func _process(delta: float) -> void:
 	_suivre_la_situation()
 	if not en_main:
 		return
+	_suivre_la_liste()
 	var a_la_vue := _souris_a_la_vue()
 	if a_la_vue != _rig.vue_libre:
 		_noter("pointeur %s" % ("repris par la vue" if a_la_vue else "rendu : " + _ce_qui_le_prend()))
@@ -467,11 +472,21 @@ func _placer_la_vue() -> void:
 
 
 # La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan. La liste
-# « À tester » reste ouverte en jeu, mais fusil en main, on ne pourrait pas la cocher.
+# « À tester » reste ouverte en jeu : ouverte fusil en main (F2), elle prend le pointeur pour
+# qu'on la coche ; déjà là quand il le lève, elle le lui laisse (choix provisoire).
 func _souris_a_la_vue() -> bool:
 	var menu := _carte.get_node_or_null("MenuPause")
 	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte()) \
-		and not _liste_ouverte()
+		and not _liste_prise
+
+
+func _suivre_la_liste() -> void:
+	var ouverte := _liste_ouverte()
+	if ouverte and not _liste_vue:
+		_liste_prise = true
+	elif not ouverte:
+		_liste_prise = false
+	_liste_vue = ouverte
 
 
 # Pour le journal : ce qui a pris le pointeur.
@@ -480,7 +495,7 @@ func _ce_qui_le_prend() -> String:
 		return "le jeu n'est plus au premier plan"
 	if get_tree().paused:
 		return "pause"
-	if _liste_ouverte():
+	if _liste_prise:
 		return "liste « À tester »"
 	if is_instance_valid(_hud) and _hud.panneau_ouvert != null:
 		return _hud._nom_du_panneau(_hud.panneau_ouvert)

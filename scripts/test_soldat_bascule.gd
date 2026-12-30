@@ -152,13 +152,20 @@ func _tester_les_fenetres() -> void:
 		if _carte.has_node(chemin):
 			liste = _carte.get_node(chemin)
 	if liste != null:
-		if not liste.est_ouvert():
+		_verifier(not liste.est_ouvert() or _rig.vue_libre, "déjà ouverte quand il lève le fusil, la liste lui laisse le pointeur")
+		var tours := 0
+		while liste.est_ouvert() and tours < 4:
 			liste.basculer()
+			tours += 1
+		await _images(3)
+		liste.basculer()
 		await _images(3)
 		if liste.est_ouvert():
 			_verifier(not _rig.vue_libre and _dit("pointeur rendu : liste « À tester »"), "la liste « À tester » ouverte : le pointeur revient")
-			while liste.est_ouvert():
+			tours = 0
+			while liste.est_ouvert() and tours < 4:
 				liste.basculer()
+				tours += 1
 			await _images(3)
 			_verifier(_rig.vue_libre, "fermée : il repart")
 		else:
