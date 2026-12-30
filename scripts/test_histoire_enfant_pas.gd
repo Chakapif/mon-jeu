@@ -82,7 +82,7 @@ func _lancer() -> void:
 	# Pour régler « allures » : la glisse pour d'autres vitesses au sol, sans rien vérifier.
 	var allures: Dictionary = village.reglages["enfant"]["allures"]
 	var reglees := allures.duplicate()
-	for essai: Array in [["marche", 1.8, [3.0, 4.8]], ["course", 8.6, [5.2, 6.1, 7.0]]]:
+	for essai: Array in [["marche", 1.8, [3.0, 4.8]], ["course", 8.6, [5.2, 7.0]]]:
 		for au_sol: float in essai[2]:
 			allures[essai[0]] = au_sol
 			print("        -- %s jouée pour %.1f m/s au sol --" % [essai[0], au_sol])
