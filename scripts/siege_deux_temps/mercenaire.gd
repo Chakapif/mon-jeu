@@ -6,9 +6,9 @@ extends "res://scripts/pnj.gd"
 ## data/siege_deux_temps.json. Il va aux ennemis proches de sa place par la carte des chemins,
 ## et y revient. Sa vie est une CibleDeMission : un ennemi de la vague attiré par lui la frappe
 ## (mission.gd). Ses coups n'attirent pas l'ennemi sur le héros (Mission.blesser).
-## Corps réalistes déjà dans le jeu : le garde du grand siège, avec ses propres gestes, chacun
-## dans sa tenue (« teinte »), et une habitante, avec les gestes réalistes (gestes_realistes.gd).
-## Chaque ligne dit son modèle et ses gestes : « repos », « attaque », « course », « mort ».
+## Corps réaliste déjà dans le jeu : le garde du grand siège, avec ses propres gestes, chacun
+## dans sa tenue (« teinte »). Chaque ligne dit son modèle et ses gestes : « repos »,
+## « attaque », « course », « mort ».
 
 signal tombe
 

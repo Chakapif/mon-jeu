@@ -80,10 +80,12 @@ func _lancer() -> void:
 	_verifier(compagnie.recruter() and compagnie.debout().size() == 5, "cinq mercenaires recrutés")
 	for i in 120:
 		await physics_frame
-	_verifier(compagnie.membres.all(func(m: Node) -> bool:
-			return [m.anim_repos, m.anim_poursuite, m.anim_attaque, m.anim_mort].all(func(g: String) -> bool:
-				return m.lecteur.has_animation(m.bibliotheque_animations + "/" + g))),
-		"chacun a ses gestes : repos, course, attaque, mort")
+	var sans_geste := []
+	for m: Node in compagnie.membres:
+		for g: String in [m.anim_repos, m.anim_poursuite, m.anim_attaque, m.anim_mort]:
+			if not m.lecteur.has_animation(m.bibliotheque_animations + "/" + g):
+				sans_geste.append("%s : %s" % [m.fiche["nom"], g])
+	_verifier(sans_geste.is_empty(), "chacun a ses gestes : repos, course, attaque, mort %s" % [sans_geste])
 	_verifier(compagnie.membres.all(func(m: Node) -> bool: return not "/kaykit/" in m.chemin_modele)
 		and not "/kaykit/" in str(_siege.reglages["mercenaires"]["recruteur"]["modele"]), "aucun corps de dessin animé")
 	var tenues := {}
