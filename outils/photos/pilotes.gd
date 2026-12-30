@@ -15,6 +15,10 @@ const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Torches := preload("res://scripts/histoire/acte1a/torches.gd")
+const VillageVide := preload("res://scripts/histoire/acte1a/village_vide.gd")
+const AUPRES := 5.0      # mètres entre le héros et une chose posée par la quête (table, trappe, torche)
+const CHOSES := 16       # au plus, par sorte de chose
 const TAILLE := Vector2i(1280, 720)
 const RECUL := 12.0      # mètres entre le héros et l'endroit, à l'arrivée
 const PRES := 7.0        # mètres entre la caméra « chose » et l'endroit
@@ -27,6 +31,7 @@ var _heros: CharacterBody3D
 var _camera: Camera3D
 var _camera_du_jeu: Camera3D
 var _legendes: FileAccess
+var _vues_choses := {}  # sorte -> déjà photographiée
 
 
 func _initialize() -> void:
@@ -93,6 +98,7 @@ func _quete(n: int) -> int:
 			avant = cible
 		else:
 			pire = maxi(pire, await _photo(nom + "-arrivee", texte + " — sans endroit sur cette carte : là où est le héros"))
+		pire = maxi(pire, await _choses_de_la_quete(nom))
 		_histoire.deroulement.finir_etape(str(etape.get("id", "")))
 		await _attendre(0.4)
 	return pire
@@ -118,6 +124,50 @@ func _deux_vues(nom: String, texte: String, de: Vector3, cible: Vector3) -> int:
 	_camera.current = true
 	pire = maxi(pire, await _photo(nom + "-chose", texte + " — l'endroit lui-même"))
 	_jeu()
+	return pire
+
+
+## Ce que la quête pose seulement pendant qu'elle se joue : chaque table, porte et la trappe du village
+## (quête 3), chaque torche de la nuit (quête 2). Une vue de chaque, le héros à quelques pas, une fois.
+func _choses_de_la_quete(nom: String) -> int:
+	await _attendre(1.0)  # la nuit et les torches se décident deux fois par seconde
+	var pire := 0
+	for n: Node in root.find_children("*", "Node3D", true, false):
+		if n.get_script() == VillageVide and n.get("_decor_montre") and n.get("_pret") and not _vues_choses.has("village"):
+			_vues_choses["village"] = true
+			var liste: Array = []
+			for i in n.tables.size():
+				liste.append(["table-%d" % (i + 1), n.tables[i], "une table mise, les tabourets repoussés"])
+			for i in n.portes.size():
+				liste.append(["porte-%d" % (i + 1), n.portes[i], "une porte arrachée, griffée de l'intérieur"])
+			if n.trappe != null:
+				liste.append(["trappe", n.trappe, "le perron de planches et sa trappe (dessous, l'enfant)"])
+			pire = maxi(pire, await _vues_de(nom, liste))
+		elif n.get_script() == Torches and n.allumees and not _vues_choses.has("torches"):
+			_vues_choses["torches"] = true
+			await _attendre(3.0)  # les flammes montent
+			var liste: Array = []
+			for t: Node in n.get_children():
+				if t is Node3D and liste.size() < CHOSES:
+					liste.append([str(t.name).to_lower(), t, "une torche allumée, la nuit (perche, pot de fer, flamme, sa lumière)"])
+			pire = maxi(pire, await _vues_de(nom, liste))
+	return pire
+
+
+func _vues_de(nom: String, liste: Array) -> int:
+	var pire := 0
+	for une: Array in liste:
+		var chose: Node3D = une[1]
+		var cible := chose.global_position
+		var sens := Vector3(cible.x - _heros.global_position.x, 0, cible.z - _heros.global_position.z)
+		sens = sens.normalized() if sens.length() > 1.0 else Vector3.FORWARD
+		var ici := cible - sens * AUPRES
+		ici.y = _sol(ici.x, ici.z, cible.y) + 0.2
+		OutilsJoueur.poser(_heros, Transform3D(Basis.looking_at(sens, Vector3.UP), ici))
+		_jeu()
+		for i in POSEES:
+			await physics_frame
+		pire = maxi(pire, await _photo("%s-%s" % [nom, une[0]], "%s, à %d m, vue du joueur : %s" % [une[0], int(AUPRES), une[2]]))
 	return pire
 
 
