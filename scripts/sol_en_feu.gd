@@ -3,7 +3,8 @@ extends Node3D
 ## sol_en_feu.gd — Un rond de sol qui brûle, et blesse les ennemis qui y restent
 ## =============================================================================
 ## Le « Brasier » de la flèche explosive (talents_arc.gd). Un mur en protège, comme de
-## l'explosion. Flammes et fumée : une poignée de particules, aucun grand carré.
+## l'explosion. Les flammes sont celles du cercle des météores (effets_sorts_heros.gd) ; si ces
+## effets sont éteints, une poignée de particules.
 
 signal coup_porte(cible: Node3D, degats: int)
 
@@ -11,6 +12,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const DOUCE := preload("res://scripts/particule_douce.gdshader")
+const Effets := preload("res://scripts/sorts_heros/effets_sorts_heros.gd")
 const FLAMMES := preload("res://assets/effets/particules/flame_04.png")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
 const HAUTEUR := Vector3.UP * 0.4
@@ -25,7 +27,8 @@ var sort := ""
 var _reste := 0.0
 var _avant := 0.0
 var _emetteurs: Array[CPUParticles3D] = []
-var _lampe := OmniLight3D.new()
+var _flammes: Node3D  # le rond de vraies flammes
+var _lampe: OmniLight3D  # sans elles
 
 
 func _ready() -> void:
@@ -40,10 +43,15 @@ func _ready() -> void:
 	if not sol.is_empty():
 		global_position = sol["position"]
 	reset_physics_interpolation()
+	var effets: Node = Effets.de(self)
+	if effets != null:
+		_flammes = effets.cercler_de_feu(self, global_position, rayon, true)
+		return
 	var nombre := roundi(rayon * rayon * 2.2)
 	_emetteurs = [_bouffees(FLAMMES, nombre, 0.75, 0.9, Color(1.0, 0.5, 0.16, 0.85), 1.1),
 		_bouffees(FLAMMES, roundi(nombre / 2.0), 0.5, 0.5, Color(1.0, 0.78, 0.35, 0.9), 0.8),
 		_bouffees(FUMEE, roundi(nombre / 4.0), 1.1, 1.8, Color(0.12, 0.10, 0.09, 0.45), 1.6)]
+	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color(1.0, 0.48, 0.16)
 	_lampe.omni_range = rayon * 2.0
 	_lampe.position.y = 0.8
@@ -52,17 +60,25 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_reste -= delta
-	_lampe.light_energy = clampf(_reste + S_ETEINT, 0.0, 1.0) * (1.5 + 0.35 * sin(_reste * 17.0) * sin(_reste * 7.3))
+	if _lampe != null:
+		_lampe.light_energy = clampf(_reste + S_ETEINT, 0.0, 1.0) * (1.5 + 0.35 * sin(_reste * 17.0) * sin(_reste * 7.3))
 	if _reste <= 0.0:
-		for emetteur in _emetteurs:
-			emetteur.emitting = false
-		if _reste <= -2.0:
+		_eteindre()
+		if _reste <= -3.2:  # les dernières flammes sont mortes
 			queue_free()
 		return
 	_avant -= delta
 	if _avant <= 0.0:
 		_avant += entre_deux
 		_bruler()
+
+
+func _eteindre() -> void:
+	for emetteur in _emetteurs:
+		emetteur.emitting = false
+	if is_instance_valid(_flammes):
+		Effets.de(self).eteindre_le_cercle(_flammes)
+	_flammes = null
 
 
 func _bruler() -> void:
