@@ -69,6 +69,11 @@ func _tout() -> void:
 				sol + Vector3(0, 0.4, sens * 6.0), Calques.CRENEAUX))
 			if not devant.is_empty():
 				bord = devant["position"].z - sens * 0.4
+			# Un escalier, une falaise, une tour juste devant : pas un endroit d'où tirer au pied du mur.
+			var devant_le_bord := _sol(Vector3(x, mur[2] + 3.0, bord + sens * 1.2), -20.0)
+			if devant_le_bord != Vector3.INF and devant_le_bord.y > mur[2] - 2.0:
+				print("x %d, %s : %s devant, pas de vide" % [x, mur[0], _nom_dessous(Vector3(x, mur[2] + 3.0, bord + sens * 1.2))])
+				continue
 			_heros.global_position = Vector3(x, sol.y + 0.05, bord)
 			for d: float in [10.0, 20.0, 30.0]:
 				var z: float = bord + sens * (d + 1.0)
@@ -79,8 +84,8 @@ func _tout() -> void:
 				await physics_frame
 				essais += 1
 				var refus: String = combat._refus_de_visee(cible, {"portee": 45.0, "a_distance": true})
-				# La flèche part de la hauteur de tir et ne s'arrête que sur le décor ou un corps.
-				var depart: Vector3 = _heros.global_position + Vector3.UP
+				# La flèche part d'où il regarde, et ne s'arrête que sur le décor ou un corps.
+				var depart: Vector3 = combat._oeil(cible.global_position)
 				var vol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(depart,
 					cible.global_position + Vector3.UP, Projectile.MASQUE_JOUEUR, [_heros.get_rid()]))
 				var touchee: bool = not vol.is_empty() and vol["collider"] == cible
@@ -119,3 +124,9 @@ func _sol(haut: Vector3, bas: float) -> Vector3:
 	var espace: PhysicsDirectSpaceState3D = _heros.get_world_3d().direct_space_state
 	var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, Vector3(haut.x, bas, haut.z), Calques.DECOR))
 	return Vector3.INF if touche.is_empty() else touche["position"]
+
+
+func _nom_dessous(haut: Vector3) -> String:
+	var espace: PhysicsDirectSpaceState3D = _heros.get_world_3d().direct_space_state
+	var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 30.0, Calques.DECOR))
+	return "rien" if touche.is_empty() else String(touche["collider"].name)

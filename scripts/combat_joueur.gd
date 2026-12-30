@@ -1071,6 +1071,7 @@ func _tirer(ecart := 0.0) -> void:
 		direction = -get_viewport().get_camera_3d().global_basis.z
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
+		depart = _oeil(_cible.global_position)  # penché par-dessus le créneau, s'il y en a un
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile: Projectile = FlecheExplosive.new() if _en_cours.has("meche_s") else Projectile.new()
 	projectile.direction = direction.rotated(Vector3.UP, ecart)
@@ -1131,6 +1132,7 @@ func _foudroyer() -> void:
 	if is_instance_valid(_cible) and _cible.est_vivant() \
 			and (_peut_viser(_cible, _en_cours) or _cible_designee and _en_vue(_cible)):
 		touche = _cible
+		depart = _oeil(touche.global_position)
 		arrivee = touche.global_position + HAUTEUR_TIR
 	else:
 		var mur := Explosion.obstacle(monde, depart, arrivee)
