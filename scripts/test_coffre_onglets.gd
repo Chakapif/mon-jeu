@@ -393,6 +393,10 @@ func _tester_en_jeu() -> void:
 	var rangees := coffre.cases().slice(0, 3).map(func(p: Dictionary) -> String: return p.get("cle", ""))
 	_verifier(rangees[0] in ["epee:rare:1:force", "hache:rare:1:force"] and rangees[1] in ["epee:rare:1:force", "hache:rare:1:force"]
 		and rangees[2] == "dague", "« Ranger cet onglet » : les armes rares d'abord, puis la dague %s" % [rangees])
+	var gauche_bis: Control = _fenetre.grille_coffre
+	await _glisser(gauche_bis.get_child(2), gauche_bis.get_child(12))
+	_verifier(coffre.cases()[12] == {"cle": "dague", "quantite": 1} and coffre.cases()[2].is_empty(),
+		"glissée d'une case à l'autre du premier onglet")
 
 	await _tester_nommer()
 	_tester_journal()
@@ -405,7 +409,7 @@ func _tester_en_jeu() -> void:
 func _tester_journal() -> void:
 	print("\n-- Le journal --")
 	for attendu: String in ["rangé en 4 onglets de 25 cases", "ouvert sur onglet 1 « Onglet 1 »", "onglet 2 « Onglet 2 » (0/25) ouvert",
-			"déplacé epee:rare:1:force, case", "clic droit, case 2 du sac : potion_vie vers onglet 2", "-> case 26 ×20",
+			"déplacé dague, case 3 -> case 13 (onglet 1)", "clic droit, case 2 du sac : potion_vie vers onglet 2", "-> case 26 ×20",
 			"glissé sur l'onglet 3, depuis la case 3 du sac : casque:epique:1:force", "glissé sur l'onglet 1, depuis la case 33 du coffre",
 			"rien n'a bougé (L'onglet « Onglet 2 » est plein.)", "bouton « Ranger » : onglet 1", "on écrit son nom",
 			"nom gardé, « Onglet 1 » -> « Épées zqsd", "nom annulé (Échap ou fermé), il reste « Onglet 2 » (écrit : « Potions »)"]:
@@ -435,6 +439,7 @@ func _tester_nommer() -> void:
 	var bouge := Vector2(corps.global_position.x - ici.x, corps.global_position.z - ici.z).length()
 	_verifier(bouge < 0.05, "Z, Q, S, D, W, A, espace, flèches tenus : le héros ne bouge pas (%.3f m)" % bouge)
 	_verifier(champ.text.begins_with("Épées zqsd wasd"), "tout est écrit, accents compris : « %s »" % champ.text)
+	await _touche(KEY_END)
 	await _ecrire("xxxxxxxxxx")
 	_verifier(champ.text.length() == 20, "pas plus de vingt lettres (%d)" % champ.text.length())
 	await _touche(KEY_ENTER)
