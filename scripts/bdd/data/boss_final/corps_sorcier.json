@@ -12,8 +12,8 @@
  "vif": "#B36BFF",
  "autour": "#61389E",
 
- "_allure": "Comment on voit sa silhouette. « neant » : plus de contour ; une fumée noire suinte de lui et monte, avec quelques filaments violets. « chaos » : la même énergie, plus violette, plus de filaments. « violet » : l'ancien filet violet autour de lui. « froid » : une lumière bleu-gris d'en haut et d'un côté, et du violet qui sort de ses fentes ; proposée, pas choisie.",
- "allure": "neant",
+ "_allure": "Comment on voit sa silhouette. « neant » : plus de contour ; une fumée noire suinte de lui et monte, avec quelques filaments violets. « chaos » : la même énergie, plus violette, plus de filaments. « entre_deux » : à mi-chemin, l'allure du jeu (choix provisoire) : la fumée noire du néant, avec une part du violet et de l'agitation du chaos. « violet » : l'ancien filet violet autour de lui. « froid » : une lumière bleu-gris d'en haut et d'un côté, et du violet qui sort de ses fentes ; proposée, pas choisie.",
+ "allure": "entre_deux",
  "_allures": "Ce qui change d'une allure à l'autre. Une liste : une valeur par duel. « contour_force » : 1, le contour cache ce qui est derrière. « contour_px » : son épaisseur à l'écran, pour une image de 720 lignes, la même à toute distance. « contour_d_un_cote » : 1, il ne vient que d'en haut et d'un côté, et s'efface de près. « reflet » : la lumière sur les bords de son armure ; « reflet_froid » : 1, de la couleur « reflet_teinte », sinon de « vif ». « fuite » : la lumière qui déborde des fentes, sur « fuite_large » m. « dedans » : celle qu'il a sous l'armure. « vapeur » : elle monte de son armure (« teintes » : sombre, milieu, clair ; « clarte » : moins de 1, elle s'efface sans noircir ; « nombre » : 0, il n'y en a pas). « volutes » : la fumée noire qui suinte de lui, à la place du contour (« long_m » : leur taille ; « force » : ce qu'elles cachent ; « violet » : la braise en leur coeur ; « monte », en mètres). « filaments » : combien, leur durée, leur longueur, leur largeur, leur lumière, et de combien ils se tordent (« chaos », en mètres). « matieres » : s'ajoute à « matieres », plus bas.",
  "allures": {
   "violet": {
@@ -75,6 +75,23 @@
    "lampe_force": 2.4,
    "volutes": {"nombre": 36, "vie_s": 2.3, "long_m": 0.54, "force": 0.82, "violet": 1.1, "monte": 0.7},
    "filaments": {"nombre": 28, "vie_s": 2.4, "long_m": 0.75, "large": 0.038, "violet": 1.2, "chaos": 0.55},
+   "vapeur": {"nombre": 0},
+   "matieres": {"cape": {"reflet_part": 0.45}, "tissu": {"dedans": 0.0}, "noir": {"dedans": 0.0}, "lame": {"contour": 0.0}}
+  },
+  "entre_deux": {
+   "contour_teinte": "#B36BFF",
+   "contour_force": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_px": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_d_un_cote": 0.0,
+   "reflet": [1.5, 1.4, 1.3, 1.2, 1.1, 0.9],
+   "reflet_froid": 1.0,
+   "reflet_teinte": "#7F88AD",
+   "fuite": 1.6,
+   "fuite_large": 0.07,
+   "dedans": 1.3,
+   "lampe_force": 2.0,
+   "volutes": {"nombre": 36, "vie_s": 2.6, "long_m": 0.52, "force": 0.9, "violet": 0.75, "monte": 0.6},
+   "filaments": {"nombre": 20, "vie_s": 2.9, "long_m": 0.68, "large": 0.04, "violet": 1.05, "chaos": 0.48},
    "vapeur": {"nombre": 0},
    "matieres": {"cape": {"reflet_part": 0.45}, "tissu": {"dedans": 0.0}, "noir": {"dedans": 0.0}, "lame": {"contour": 0.0}}
   }
