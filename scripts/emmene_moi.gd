@@ -155,7 +155,7 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 	# Rentrées, elles attendent sous la carte.
 	var iles_la: bool = iles != null and iles.presentes and iles.is_visible_in_tree() and iles.global_position.y > -1.0
 	if lieu.has("pont") and not iles_la:
-		return "Le pont des îles n'existe pas encore : les îles sortent du lac à la vague 10.\n/lieu cethiel : pour la lancer"
+		return "Le pont des îles n'existe pas encore : les îles sortent du lac quand les dragons viennent.\n/lieu cethiel : pour l'essayer tout de suite"
 	var cibles := _cibles(arbre, lieu, iles)
 	if cibles.is_empty():
 		return "« %s » n'est pas sur cette carte en ce moment." % lieu["id"]
@@ -173,7 +173,7 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 			arbre.root.get_node("Debug").annoncer_soin(personnage, "/lieu %s" % lieu["id"])
 			personnage.restaurer_tout()
 		if lieu.get("iles", false) and not iles_la:
-			dit += " Les îles sortent du lac à la vague 10 : /lieu cethiel."
+			dit += " Les îles sortent du lac quand les dragons viennent ; pour l'essayer : /lieu cethiel."
 		if lieu.has("puis"):
 			_commandes().executer(lieu["puis"])
 			dit += " %s lancé : %s stop pour arrêter." % [lieu["puis"], lieu["puis"].get_slice(" ", 0)]

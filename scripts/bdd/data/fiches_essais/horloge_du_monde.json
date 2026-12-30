@@ -1,0 +1,25 @@
+{
+	"id": "horloge_du_monde",
+	"nom": "Vagues et dragons viennent tout seuls",
+	"description": "Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.",
+	"ou": "Première vague vers {horloge_du_monde.json:evenements.vagues.premier_s} secondes de jeu, dragons vers {horloge_du_monde.json:evenements.dragons.premier_s}.",
+	"lieu": null,
+	"sans_bouton": "Elles viennent toutes seules. Pour en voir une tout de suite : /vague 1.",
+	"comment": "Joue, et regarde le ciel et l'horizon. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.",
+	"trace": "\\[monde\\] (vagues|dragons) n° \\d+ est là",
+	"reglages": [
+		{"nom": "Première vague, écart entre deux, durée des signes (s)", "fichier": "horloge_du_monde.json", "cle": "evenements.vagues"},
+		{"nom": "Premiers dragons, écart entre deux, durée des signes (s)", "fichier": "horloge_du_monde.json", "cle": "evenements.dragons"},
+		{"nom": "Répit après un grand événement (s)", "fichier": "horloge_du_monde.json", "cle": "repit_s"},
+		{"nom": "Secondes entre deux coups au château", "fichier": "horloge_du_monde.json", "cle": "vague.coup_toutes_les_s"},
+		{"nom": "Ce que veut une vague, et combien de coups elle donne", "fichier": "horloge_du_monde.json", "cle": "vague.intentions"},
+		{"nom": "D'où elle peut venir", "fichier": "horloge_du_monde.json", "cle": "vague.cotes"},
+		{"nom": "Son du cor (vide : pas encore fourni)", "fichier": "horloge_du_monde.json", "cle": "vague.cor"},
+		{"nom": "Murs ouverts si personne ne combat les dragons", "fichier": "horloge_du_monde.json", "cle": "dragons.murs"}
+	],
+	"etat": "jouable",
+	"issue": 169,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « horloge_du_monde » de scripts/bdd/data/systemes_reserves.json, mettre le système et « vagues » à true dans systemes.json, et écrire les côtés dans scripts/bdd/data/horloge_du_monde.json.",
+	"noeud": "",
+	"systeme": "horloge_du_monde"
+}
