@@ -377,7 +377,7 @@ func _puissance() -> void:
 				"%s : ses coups valent %.1f fois plus (%.2f)" % [fiche["nom"], de_plus, gagne / (normal * 10.0)])
 		else:  # un coup vaut son pourcentage de l'attaque (force_des_sorts.json)
 			var capacite: Dictionary = _donnees.capacite(cas[1])
-			var un_coup := _donnees.degats_du_sort(int(capacite["degats"]), capacite, _combat.bonus_degats)
+			var un_coup: int = _donnees.degats_du_sort(int(capacite["degats"]), capacite, _combat.bonus_degats)
 			var voulu := float(load(REGLE).coups(capacite) * un_coup)
 			var haut := 1.6 if cas[1] == "pluie_fleches_elfe" else float(capacite["max_par_ennemi"]) / int(capacite["par_ennemi"]) * 1.6
 			_verifier(gagne > voulu * 0.8 and gagne < voulu * haut,
