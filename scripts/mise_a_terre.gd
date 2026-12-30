@@ -144,7 +144,8 @@ func _heurter(mur: Node) -> void:
 	_mur_touche = true
 	_elan = Vector3.ZERO
 	_controles.choc.emit(mur)
-	_blesser(degats(get_node("/root/Joueur").personnage, _regles["mur_degats"]), "mur")
+	var heros := get_node("/root/Joueur")
+	_blesser(roundi(heros.suivre_l_attaque(degats(heros.personnage, _regles["mur_degats"]))), "mur")
 
 
 func _atterrir() -> void:
