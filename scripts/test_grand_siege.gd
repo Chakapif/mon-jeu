@@ -221,13 +221,14 @@ func _tester_les_defenseurs() -> void:
 	var avant: int = _nuit.suite.cible_salle.pv_max
 	_nuit.heure = 392.0
 	_nuit._reculer("essai : le troisième acte est fini")
-	var en_l_air := 0.0
-	for i in 60 * 38 / 5:
-		await _images(5)
+	var en_l_air := {}  # homme -> images de suite loin du sol
+	var saut := 0
+	for i in 60 * 38:
+		await _images(1)
 		for h: Node3D in _nuit.defenseurs:
-			if h.etat == h.Etat.COURT:
-				en_l_air = maxf(en_l_air, _au_dessus_du_sol(h))
-	_verifier(en_l_air < 0.5, "ils courent les pieds au sol, dans l'escalier aussi (%.2f m au plus)" % en_l_air)
+			en_l_air[h] = en_l_air.get(h, 0) + 1 if h.etat == h.Etat.COURT and _au_dessus_du_sol(h) > 0.3 else 0
+			saut = maxi(saut, en_l_air[h])
+	_verifier(saut <= 12, "ils courent les pieds au sol ; la rambarde sautée, ils retombent en %.2f s" % (saut / 60.0))
 	_verifier(_trace("le pan de la mine tremble") == 1, "le pan qui va tomber tremble d'abord")
 	var arrives: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.A_LA_SALLE).size()
 	_verifier(arrives == 5 and _nuit.suite.cible_salle.pv_max == avant + 5 * int(_nuit.reglages["defenseurs"]["salle_vie_chacun"]),
@@ -366,6 +367,7 @@ func _tester_la_chute_du_heros() -> void:
 # Sur la vraie carte, sans rien écrire : Sauvegarde.actif est faux du début à la fin.
 func _tester_la_vraie_mort() -> void:
 	print("-- La vraie mort --")
+	await _fermer_le_banc()  # son héros mourrait en même temps, et la perte compterait double
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	var pertes := [0]
 	sauvegarde.partie_perdue.connect(func() -> void: pertes[0] += 1)
@@ -405,6 +407,13 @@ func _tester_la_vraie_mort() -> void:
 		_verifier(not sauvegarde.tout_perdu(), "et tomber redevient ce que c'était : la partie n'y passe pas")
 
 
+func _fermer_le_banc() -> void:
+	if _banc != null:
+		_banc.queue_free()
+		_banc = null
+		await process_frame
+
+
 func _ouvrir_la_carte() -> Node3D:
 	change_scene_to_file(Cartes.CARTES["grand_siege"]["scene"])
 	var avant := current_scene
@@ -421,10 +430,7 @@ func _ouvrir_la_carte() -> Node3D:
 # Tout le reste se joue sur le banc. Ici, la scène du menu, avec tous les systèmes de la carte d'essai.
 func _tester_la_vraie_carte() -> void:
 	print("-- La vraie carte --")
-	if _banc != null:
-		_banc.queue_free()
-		_banc = null
-		await process_frame
+	await _fermer_le_banc()
 	Catalogue.choisir_reglages("")
 	var choix: Dictionary = Cartes.CARTES.get("grand_siege", {})
 	_verifier(not choix.is_empty(), "elle est dans le menu")

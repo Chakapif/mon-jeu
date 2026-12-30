@@ -21,7 +21,7 @@ const HAUTEUR_TETE := 1.5    # m, du sol à la base du crâne : 1,82 m avec le c
 const CHEVILLE := 0.09       # m : l'os du pied est au-dessus de la semelle
 const MANCHE := 0.62         # m : le bois de la torche, de la flamme à sous la main
 const FACE_A := 3.2          # m : un ennemi plus près, il se bat
-const RATTRAPE_M_S := 7.0    # en courant, ses pieds rejoignent le sol à cette vitesse au plus
+const RATTRAPE_M_S := 11.0   # en courant, ses pieds rejoignent le sol à cette vitesse au plus
 
 enum Etat { DEBOUT, A_TERRE, COURT, A_LA_SALLE }
 
