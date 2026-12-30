@@ -94,9 +94,11 @@
 	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq.",
 	"jeter_s": 0.9,
 	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
-		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70}
+		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
+		"butee_m": 3.0,
+		"chef": {"coups": 4, "secousse_m": 0.16}
 	},
-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder.",
+	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer.",
 	"suite": {
 		"aube_s": 720,
 		"palit_avant_s": 180,
@@ -155,6 +157,6 @@
 	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« tout_perdu_a_la_mort »). Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
-	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cloche_de_l_aube": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": "", "herse_soulevee": "", "herse_retombe": ""},
+	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cloche_de_l_aube": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": "", "herse_soulevee": "", "herse_retombe": "", "herse_frappee": ""},
 	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
 }
