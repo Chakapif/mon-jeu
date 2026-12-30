@@ -498,7 +498,7 @@ func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
 	if bouclier_leve():
-		Effets.etincelle(_monde(), global_position + HAUTEUR_TIR + modele_racine.global_basis.z * 0.5)
+		Effets.etincelle(_monde(), global_position + HAUTEUR_TIR + modele_racine.global_basis.z * 0.5, "metal")
 		pare.emit()
 		_noter("pare %d" % montant)
 		return

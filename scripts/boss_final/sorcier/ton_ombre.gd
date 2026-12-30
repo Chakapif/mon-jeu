@@ -159,7 +159,7 @@ func _refaire(coup: Dictionary) -> void:
 		if premier != null:
 			touches.append(premier)
 			bout = premier.global_position + HAUTEUR
-		EffetsSorts.eclair(get_parent(), depart, bout)
+		EffetsSorts.eclair(get_parent(), depart, bout, "", null, "ennemi")
 	for corps in touches:
 		if corps == sorcier:
 			_toucher_le_sorcier(coup["degats"])
