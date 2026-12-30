@@ -80,7 +80,8 @@ func _decouvrir(lieu: Node3D, du_jeu: Camera3D, dire: Callable) -> void:
 	var vue := PremiereVue.new(du_jeu)
 	get_tree().current_scene.add_child(vue)
 	var debut := Time.get_ticks_msec()
-	await vue.montrer(dessins, dire)
+	await vue.montrer(dessins, dire, 1)
 	vue.finir()
 	fenetre.disable_3d = eteinte
-	get_node("/root/Debug").noter("lecture", "%s : %d dessins préparés en %d ms" % [nom, dessins.size(), Time.get_ticks_msec() - debut])
+	get_node("/root/Debug").noter("lecture", "%s : %d dessins préparés en %d ms, le plus long %d ms (%s)" % [
+		nom, dessins.size(), Time.get_ticks_msec() - debut, roundi(vue.pire_ms), vue.pire_lot])

@@ -15,6 +15,8 @@ const LOT_MIN := 4           # jamais un par un : mille images de plus coûterai
 const LOT_MAX := 256
 
 var camera := Camera3D.new()
+var pire_ms := 0.0           # le lot le plus long, et ce qu'il y avait dedans
+var pire_lot := ""
 var _soleils := {}  # chaque soleil -> ce qui lui faisait de l'ombre
 
 
@@ -54,9 +56,10 @@ static func dessins(racine: Node) -> Array[Node]:
 
 
 ## Un lot par image, plus gros tant que c'est rapide. [param dire] : la part faite, de 0 à 1.
-func montrer(quoi: Array[Node], dire: Callable) -> void:
+## [param au_moins] : le plus petit lot ; 1 pour un lieu qui n'a que quelques dizaines de dessins.
+func montrer(quoi: Array[Node], dire: Callable, au_moins := LOT_MIN) -> void:
 	var fait := 0
-	var taille := LOT_MIN
+	var taille := au_moins
 	# Ce que coûte une image sans rien de plus : sur une machine lente, ce n'est pas la faute du lot.
 	await get_tree().process_frame
 	var vide := Time.get_ticks_usec()
@@ -73,6 +76,9 @@ func montrer(quoi: Array[Node], dire: Callable) -> void:
 		var debut := Time.get_ticks_usec()
 		await get_tree().process_frame
 		var ms := (Time.get_ticks_usec() - debut) / 1000.0 - rien_ms
+		if ms > pire_ms:
+			pire_ms = ms
+			pire_lot = ", ".join(avant.map(func(un: Array) -> String: return str(un[0].name) if is_instance_valid(un[0]) else "?").slice(0, 6))
 		for un: Array in avant:
 			if is_instance_valid(un[0]):
 				un[0].layers = un[1]
@@ -82,5 +88,5 @@ func montrer(quoi: Array[Node], dire: Callable) -> void:
 			taille = mini(taille * 2, LOT_MAX)
 		elif ms > LENT_MS:
 			@warning_ignore("integer_division")
-			taille = maxi(taille / 2, LOT_MIN)
+			taille = maxi(taille / 2, au_moins)
 		dire.call(minf(float(fait) / quoi.size(), 1.0))
