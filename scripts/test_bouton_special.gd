@@ -290,6 +290,7 @@ func _zone() -> void:
 
 # Une couronne : prise, posée ; sur un tombeau qui l'attend, c'est lui qui gagne.
 func _couronne() -> void:
+	Porteur.de(_heros)  # le tumulus le donne dès qu'on approche
 	var maille := MeshInstance3D.new()
 	maille.mesh = TorusMesh.new()
 	var couronne := ObjetPorte.creer("couronne", maille)
