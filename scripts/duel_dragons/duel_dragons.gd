@@ -1391,7 +1391,7 @@ func _menaces() -> Array:
 	for i in range(salve._impacts, salve.zones.size()):
 		zones.append([func(p: Vector3) -> bool: return salve.dans_la_zone(i, p),
 			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
-	for porteur: Node3D in [cethiel, combat.cible]:
+	for porteur: Variant in [cethiel, combat.cible]:  # sans type : son corps a pu être retiré
 		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
 		if runes != null and runes.salve_en_cours() and runes.doree == null:
 			zones.append([runes.dans_la_zone, runes._salve_dans])
