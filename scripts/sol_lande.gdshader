@@ -46,12 +46,17 @@ varying vec3 nm;
 void vertex() { monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = MODEL_NORMAL_MATRIX * NORMAL; }
 vec3 regler(vec3 c, vec4 r) { float g = dot(c, vec3(0.3, 0.59, 0.11)); return max(mix(vec3(g), c, r.w), 0.0) * r.rgb; }
 // La même image, tournée et décalée autrement dans chaque plaque : aucun carreau ne revient en rangées, et
-// rien ne s'étire. La deuxième lecture ne se fait qu'à la limite de deux plaques, et suit le grain.
+// rien ne s'étire. À la limite de deux plaques, les deux lectures se fondent en suivant le grain : pour la
+// roche seulement, une carte graphique ancienne paie les deux partout (2,3 ms par image, mesuré le 30/12).
 vec3 lire(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t1, mat2 t2, vec4 decale, float bord) {
 	vec3 x = textureGrad(image, t1 * uv + decale.xy, t1 * dx, t1 * dy).rgb;
 	if (bord < 0.01) { return x; }
 	vec3 y = textureGrad(image, t2 * uv + decale.zw, t2 * dx, t2 * dy).rgb;
 	return mix(x, y, smoothstep(0.25, 0.75, bord + dot(y - x, vec3(0.6)) * 4.0 * bord * (1.0 - bord)));
+}
+// L'herbe et la terre : une seule lecture. À la limite, chaque point prend l'une ou l'autre plaque, au grain.
+vec3 une(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t, vec2 decale) {
+	return textureGrad(image, t * uv + decale, t * dx, t * dy).rgb;
 }
 // Les bosses de la plaque la plus présente, remises droites.
 vec3 bosses(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t, vec2 decale) {
@@ -87,6 +92,9 @@ void fragment() {
 	mat2 t1 = mat2(vec2(co.x, si.x), vec2(-si.x, co.x)), t2 = mat2(vec2(co.y, si.y), vec2(-si.y, co.y));
 	mat2 tr = bord > 0.5 ? t2 : t1;
 	vec2 dr = bord > 0.5 ? decale.zw : decale.xy;
+	bool autre = bord > 0.5 + (texture(variation, p / 2.3).r - 0.5) * 1.6; // pour l'herbe et la terre
+	mat2 th = autre ? t2 : t1;
+	vec2 dh = autre ? decale.zw : decale.xy;
 	vec3 mx = dFdx(monde), my = dFdy(monde);
 	float pente = 1.0 - n.y;
 	float gris = (1.0 - smoothstep(0.05, 0.16, brun)) * (1.0 - smoothstep(0.02, 0.12, vert)); // le haut des montagnes
@@ -97,21 +105,21 @@ void fragment() {
 	float ha = 0.0, hb = 0.13;
 	if (!que_roche) {
 		vec2 px = mx.xz, py = my.xz;
-		vec3 ia = lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
-		vec3 ib = lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
+		vec3 ia = une(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, th, dh);
+		vec3 ib = une(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, th, dh);
 		ha = dot(ia, vec3(0.5));
 		hb = dot(ib, vec3(0.5));
 		// herbe / feuilles
 		float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
 		col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
 		col *= mix(0.62, 1.38, large * 0.5 + large2 * 0.5);
-		rel = bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
+		rel = bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, th, dh) * (1.0 - w * 0.6);
 		// terre : pentes, bords usés, rives
 		float t = clamp(1.0 - smoothstep(0.02, 0.16, vert) + m.b * 0.75, 0.0, 1.0);
 		vec3 it = vec3(0.0);
 		float besoin_t = max(t, m.r);
 		if (besoin_t > 0.02) {
-			it = lire(terre, p / tailles.z, px / tailles.z, py / tailles.z, t1, t2, decale, bord);
+			it = une(terre, p / tailles.z, px / tailles.z, py / tailles.z, th, dh);
 			float ht = dot(it, vec3(0.5));
 			float kt = smoothstep(0.32, 0.68, t + (ht - ha) * 0.8);
 			float sable = smoothstep(0.75, 0.95, s) * smoothstep(0.02, 0.1, brun) * step(monde.y, 0.4);
@@ -176,7 +184,7 @@ void fragment() {
 	if (monde_de_donnees) { au_loin *= 1.0 - smoothstep(0.15, 0.30, pente); } // pas sur une paroi
 	if (au_loin > 0.01) { // mêmes taches de paille et de vert gris que l'herbe, et des touffes serrées
 		float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
-		vec2 touffes = lire(variation, tourne * p / 9.0, tourne * mx.xz / 9.0, tourne * my.xz / 9.0, t1, t2, decale, bord).rg;
+		vec2 touffes = une(variation, tourne * p / 9.0, tourne * mx.xz / 9.0, tourne * my.xz / 9.0, th, dh).rg;
 		vec3 loin = herbe_loin * region * mix(paille, vert_gris, smoothstep(0.2, 0.8, tache + touffes.g - 0.5));
 		loin *= mix(0.45, 1.5, touffes.r) * mix(0.75, 1.25, large * 0.5 + large2 * 0.5) * mix(0.6, 1.5, smoothstep(0.03, 0.32, hb));
 		col = mix(col, loin, au_loin * 0.85);
