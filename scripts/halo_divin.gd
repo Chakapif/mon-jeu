@@ -38,8 +38,8 @@ func _ready() -> void:
 	add_child(_poussieres())
 	var lampe := OmniLight3D.new()
 	lampe.light_color = Color(1.0, 0.8, 0.5)
-	lampe.light_energy = 0.9
-	lampe.omni_range = 2.2
+	lampe.light_energy = 1.5
+	lampe.omni_range = 3.0
 	lampe.position.y = 0.45
 	lampe.distance_fade_enabled = true
 	lampe.distance_fade_begin = 20.0

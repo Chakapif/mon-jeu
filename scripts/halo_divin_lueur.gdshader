@@ -5,7 +5,7 @@ render_mode unshaded, blend_add, cull_front, depth_draw_never, shadows_disabled;
 
 uniform sampler2D usure : filter_linear_mipmap, repeat_enable;
 uniform vec3 lumiere : source_color = vec3(1.0, 0.7, 0.28);
-uniform float force = 0.22;
+uniform float force = 0.4;
 
 void fragment() {
 	float milieu = pow(clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 2.5);
