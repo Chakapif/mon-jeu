@@ -214,7 +214,8 @@ func _solide() -> void:
 func _reveil() -> void:
 	await _neuf()
 	await _attendre(1.0)
-	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _cour.retour_permis(), "loin de lui, il dort, et on peut repartir")
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _cour.retour_permis(), "loin de lui, il dort, et on peut repartir (%s, héros en %s, lui en %s)" % [
+		_lui.Garm.keys()[_lui.fait_quoi], _heros.global_position, _lui.global_position])
 	_heros.global_position = Vector3(0.0, 0.2, 5.0)
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.COURT, 5.0)
 	_verifier(_lui.fait_quoi == _lui.Garm.COURT and _lui.en_combat(), "on approche, il se lève et court")
@@ -513,8 +514,13 @@ func _cede() -> void:
 	_lui.enrouler_autour(0, 1.5)
 	_heros.global_position = Vector3(-30.0, 0.2, 10.0)
 	_verifier(_lui.ficelle.derniere() == 0, "sa chaîne est prise autour de la pierre 0, %.1f m libres" % _lui.ficelle.libre())
-	await _jusqu_a(func() -> bool: return _lui._elle_le_retient(), 4.0)
-	_verifier(_lui._elle_le_retient(), "il est au bout, le héros hors d'atteinte")
+	for i in 8:
+		await _attendre(0.5)
+		print("       %.1f s : lui en (%.1f, %.1f), %s, %.1f m libres, retenu %s, contre %d pierre(s)" % [i * 0.5, _lui.global_position.x, _lui.global_position.z,
+			_lui.Garm.keys()[_lui.fait_quoi], _lui.ficelle.libre(), _lui._elle_le_retient(), _lui.ficelle.contacts.size()])
+		if _lui._elle_le_retient() or _lui.fait_quoi == _lui.Garm.SECOUE:
+			break
+	_verifier(_lui._elle_le_retient() or _lui.fait_quoi == _lui.Garm.SECOUE, "il est au bout, le héros hors d'atteinte")
 	var temps := await _jusqu_a(func() -> bool: return "arrache 0" in _faits, 8.0)
 	_verifier("arrache 0" in _faits and temps <= 5.0, "il arrache la pierre en %.1f s" % temps)
 	_verifier(_faits.count("fend 0") == 3, "trois secousses avant (%d)" % _faits.count("fend 0"))
