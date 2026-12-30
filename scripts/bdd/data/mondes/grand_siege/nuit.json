@@ -126,7 +126,7 @@
 		"partielle": {"cavaliers": 20, "avant_l_aube_s": 6, "finit": false},
 		"de_pres": 10, "vitesse_m_s": 14.0, "deroute_s": 9.0,
 		"cour_envahie_avant_s": 52, "cour_envahie_m": 38, "envahir_en_s": 45,
-		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-9.0, 18.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
+		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-14.0, 4.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
 	},
 	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
 	"la_mort": {
