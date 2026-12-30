@@ -31,7 +31,7 @@ def peau():
     # grandes ondulations et asymétrie
     h = bruit(P, .9, 1, 2) * .035 + bruit(P, .33, 2, 2) * .014
     # plis de peau
-    if "pli" in part:
+    if "pli" in part and not getattr(B, "plis_hors_plaques", False):
         h += part["pli"]
     t = np.clip(B.taille(V, Ns), 1.8 * fin, None)
     t = t * np.exp(.35 * bruit(P, .5, 5))
@@ -44,7 +44,10 @@ def peau():
     arete = np.clip(1 - trav * 3.2, 0, 1) * pas(.45, .8, part["dos"])      # fine arête au milieu des écailles du dos
     lib = 1 - part["gueule"]
     usee = pas(.15, .5, bruit(P, 1.3, 9, 3))   # plaques de peau usée, cicatrisée
-    haut = tc * (.17 * dome * (.7 + .6 * al[num, 0]) + .20 * arr * dome * (.5 + al[num, 1]) + .10 * arete * dome) * lib * (1 - .45 * usee)
+    if hasattr(B, "ecailles_relief"):         # la bête donne elle-même le relief de ses écailles (tuiles qui se chevauchent)
+        haut = B.ecailles_relief(V, Ns, part, bord, num, C, tc, Q, al, dome, usee) * lib
+    else:
+        haut = tc * (.17 * dome * (.7 + .6 * al[num, 0]) + .20 * arr * dome * (.5 + al[num, 1]) + .10 * arete * dome) * lib * (1 - .45 * usee)
     casse = (al[num, 2] < .035) * lib
     haut = haut * (1 - .8 * casse)
     haut += bruit(P, .045, 6, 2) * .0035 * lib
@@ -70,7 +73,7 @@ def peau():
         v = v / (1 - .50 * pas(-.1, 1.05, u))           # bouclier : rond devant, pointu derrière
         r = (np.abs(u) ** 2.2 + np.abs(v) ** 2.2) ** (1 / 2.2) * (1 + .10 * bruit(V[i], l * .8, g) + .05 * bruit(V[i], l * .25, g))
         m = pas(1.02, .84, r)
-        prof = H * m * (.30 + crete * np.clip(1 - np.abs(v), 0, 1) ** .8 * (.25 + 1.0 * pas(-1, .75, u)) + .10 * bruit(V[i], l * .5, g + 3, 3) * (1 - .5 * m))
+        prof = H * m * (getattr(B, "plaque_socle", .30) + crete * np.clip(1 - np.abs(v), 0, 1) ** .8 * (.25 + 1.0 * pas(-1, .75, u)) + .10 * bruit(V[i], l * .5, g + 3, 3) * (1 - .5 * m))
         pas_mieux = prof <= Hp[i]
         Hp[i] = np.where(pas_mieux, Hp[i], prof)
         M[i] = np.maximum(M[i], m)
@@ -79,7 +82,7 @@ def peau():
     grain = bruit(P, .06, 21, 3)
     fend = np.abs(bruit(P, .34, 31, 2))
     fend = pas(.05, .0, fend) * pas(-.1, .3, bruit(P, 1.1, 33))
-    haut = haut * (1 - os_) + os_ * (Hp + grain * .008 - fend * .028) - fond * .02 * (1 - os_)
+    haut = haut * (1 - os_) + os_ * (Hp + grain * getattr(B, "plaque_grain", .008) - fend * .028) + fond * getattr(B, "plaque_bord", -.02) * (1 - os_)
     # cicatrices : longues entailles
     cic = np.zeros(len(V))
     for (p, a, L, l) in getattr(B, "cicatrices", []):
@@ -92,7 +95,12 @@ def peau():
         u, v = d @ a / L, d @ b + .06 * L * np.sin(d @ a / L * 4)
         m = pas(l, l * .25, np.abs(v)) * pas(1, .75, np.abs(u)) * ((Ns[i] @ n) > .2)
         cic[i] = np.maximum(cic[i], m)
-    haut = haut * (1 - .8 * cic) - cic * .025
+    if getattr(B, "plis_hors_plaques", False):          # la peau plisse, pas l'os
+        haut += part["pli"] * (1 - .9 * os_)
+    if hasattr(B, "cicatrice_bourrelet"):              # cicatrice refermée : un bourrelet lisse, les écailles effacées
+        haut = haut * (1 - .9 * cic) + cic * B.cicatrice_bourrelet * (1 - .6 * pas(.75, 1, cic)) * (1 + .3 * bruit(P, .05, 34, 2))
+    else:
+        haut = haut * (1 - .8 * cic) - cic * .025
     W = V + Ns * (h + haut)[:, None]
     if sol is not None:
         W[:, 2] = np.maximum(W[:, 2], 0)

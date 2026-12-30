@@ -83,8 +83,9 @@ def _levre(tube, haut, x_part, z_part, ys, rayon, partie):
     return (partie, Chaine(pts, k=.05, kk=.06))
 
 
-volumes.append(_levre(crane, True, .90, .66, np.linspace(hy(-6.50), hy(-4.25), 14), .085, "tete"))
-volumes.append(_levre(machoire, False, .86, .62, np.linspace(hy(-6.24), hy(-4.30), 12), .075, "machoire"))
+LEVRES = [_levre(crane, True, .90, .66, np.linspace(hy(-6.50), hy(-4.25), 14), .085, "tete"),
+          _levre(machoire, False, .86, .62, np.linspace(hy(-6.24), hy(-4.30), 12), .075, "machoire")]
+volumes += LEVRES
 
 # ---- vraies masses musculaires (choix provisoires) : (partie, centre, rayons, rotation, raccord)
 MUSCLES = [
@@ -126,26 +127,105 @@ for patte, pied, liste in (("patteAV", (1.80, -.58), ((-44, .66, .18), (-15, .88
         volumes.append((patte, G((q[0], q[1], .12), (rr * 1.25, rr * 1.4, .11), (0, 0, -an), k=.06)))
 
 
+# ---- relief (étape 3, choix provisoires)
+# plis aux articulations : (avant, articulation, après, rayon, pas des plis, force)
+PLIS = [((1.18, .05, 3.65), (1.74, .32, 2.26), (1.78, -.40, .92), .55, .10, .045),        # coude
+        ((1.74, .32, 2.26), (1.78, -.40, .92), (1.85, -1.30, .30), .40, .075, .035),      # poignet
+        ((1.12, 2.45, 3.40), (1.70, 2.48, 2.05), (1.80, 3.55, .98), .60, .10, .045),      # genou
+        ((1.70, 2.48, 2.05), (1.80, 3.55, .98), (1.81, 3.42, .36), .42, .075, .035),      # jarret
+        ((.60, -1.20, 4.10), (1.30, -.45, 3.25), (1.74, .32, 2.26), .55, .09, .030),      # aisselle
+        ((.60, 1.90, 2.60), (1.30, 2.10, 2.75), (1.70, 2.48, 2.05), .50, .09, .028)]      # aine
+plaque_bord = .040          # la peau se soulève en bourrelet autour des plaques d'os, au lieu d'une rainure
+plaque_socle = .10
+plaque_grain = .022         # os grêlé, piqué
+plis_hors_plaques = True
+cicatrice_bourrelet = .016  # cicatrices refermées en bourrelet, pas des traits peints          # la plaque monte de la peau en bosse carénée, au lieu d'une dalle posée dessus
+
+
+def _plis(V):
+    X, Y, Z = V.astype("f4").T
+    P = np.stack([np.abs(X), Y, Z], 1)
+    w = bruit(V.astype("f4"), .35, 74, 2)
+    pli = np.zeros(len(V), "f4")
+    poids = np.zeros(len(V), "f4")
+    for a, j, b, R, lam, amp in PLIS:
+        a, j, b = (np.array(q, "f4") for q in (a, j, b))
+        u1, u2 = (j - a) / np.linalg.norm(j - a), (b - j) / np.linalg.norm(b - j)
+        axe = (u1 + u2) / np.linalg.norm(u1 + u2)
+        creux = -(u1 - u2); creux -= axe * (axe @ creux); creux /= np.linalg.norm(creux) + 1e-6
+        d = P - j
+        al_ = d @ axe
+        rad = d - al_[:, None] * axe
+        rho = np.linalg.norm(rad, axis=1) + 1e-6
+        cote = (rad @ creux) / rho
+        m = pas(R, R * .35, np.abs(al_)) * pas(R * 1.5, R * .7, rho) * (.30 + .70 * pas(-.4, .6, cote))
+        ph = al_ / lam * np.pi + w * 2.2 + .5 * cote
+        sillon = 1 - pas(0, .45, np.abs(np.sin(ph)))          # sillons fins et nets, peau gonflée entre eux
+        pli += amp * m * (.40 * (1 - sillon) - 1.0 * sillon)
+        poids = np.maximum(poids, pas(R * 1.2, R * .4, np.sqrt(al_ ** 2 + rho ** 2)))
+    return pli, poids
+
+
 def zones(V, N):
     d = zones_bete(V, N, corps, crane, machoire, hy(-4.1), (-1.9, -.3),
                    (((1.74, .32, 2.26), .52), ((1.78, -.40, .92), .42), ((1.70, 2.48, 2.05), .56), ((1.80, 3.55, .98), .42)), 1.2, (.3, 3.0))
     d["gueule"] = d["gueule"] * pas(6.0, 6.2, V[:, 2])          # le poitrail est à la même distance que la gueule, mais bien plus bas
     d["fond"] = d["fond"] * pas(6.0, 6.2, V[:, 2])
+    pli, _ = _plis(V)
+    d["pli"] = d["pli"] + pli
     return d
 
 
 def taille(V, N):
     X, Y, Z = np.abs(V[:, 0]), V[:, 1], V[:, 2]
-    t = np.full(len(V), .10)
-    for (x, y, z), R, q in (((1.7, .1, 3.7), 1.2, .18), ((1.8, 2.5, 3.3), 1.3, .19), ((1.9, 2.3, 2.2), .7, .14), ((1.9, .1, 2.2), .7, .14)):
+    i, v, _ = corps.repere(Y, Z)
+    r = v / np.where(v > 0, corps.A[i, 3], corps.A[i, 4])
+    t = .075 + .055 * pas(-.3, .8, r)                         # grandes sur le dos, de plus en plus petites vers le ventre
+    for (x, y, z), R, q in (((1.7, .1, 3.7), 1.2, .17), ((1.8, 2.5, 3.3), 1.3, .18), ((1.9, 2.3, 2.2), .7, .12), ((1.9, .1, 2.2), .7, .12)):
         d = np.sqrt((X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2)
-        t = np.maximum(t, .10 + (q - .10) * pas(R, R * .3, d))
+        t = np.maximum(t, t + (q - t) * pas(R, R * .3, d))
+    t = t * np.where(Y > 3, np.clip(corps.A[i, 2] / 1.1, .5, 1), 1)          # la queue s'amincit, ses écailles aussi
+    _, poids = _plis(V)
+    t = t * (1 - .45 * poids)                                  # peau fine et plissée aux articulations
     tete = (Z > 6.3) & (Y < hy(-3.8))
-    t = np.where(tete, .068, t)
-    t = np.where(tete & (Y < hy(-5.0)), .054, t)
-    t = np.where(tete & (Y < hy(-4.5)) & (N[:, 2] > .55) & (Z > hz(5)), .11, t)
-    t = t - .035 * pas(1.3, .5, Z)
-    return np.clip(t, .04, .3)
+    t = np.where(tete, .052, t)
+    t = np.where(tete & (Y < hy(-5.0)), .040, t)
+    t = np.where(tete & (Y < hy(-4.5)) & (N[:, 2] > .55) & (Z > hz(5)), .085, t)      # le dessus du crâne : de grandes écailles
+    Xs = V[:, 0].astype("f4")
+    yeux = np.sqrt((X - oeil[0][0]) ** 2 + (Y - oeil[0][1]) ** 2 + (Z - oeil[0][2]) ** 2)
+    t = np.where(tete, t + (.026 - t) * pas(oeil[1] * 2.6, oeil[1] * 1.2, yeux), t)            # paupières : toutes petites écailles
+    lev = np.minimum(*(c(Xs, V[:, 1].astype("f4"), V[:, 2].astype("f4")) for _, c in LEVRES))
+    t = np.where(tete | (Z > 5.5), t + (.030 - t) * pas(.10, .01, lev), t)                       # lèvres : un rang serré
+    t = t - .030 * pas(1.3, .5, Z)
+    return np.clip(t, .024, .3)
+
+
+def _vers_arriere(V, N):
+    """Sens où pointe le bord libre des écailles : vers la queue sur le corps, vers la nuque sur la tête, vers les doigts sur les pattes."""
+    X, Y, Z = V.astype("f4").T
+    i, _, _ = corps.repere(Y, Z)
+    d = np.zeros((len(V), 3), "f4"); d[:, 1:] = corps.T[i]
+    j, _, _ = crane.repere(Y, Z)
+    dh = np.zeros_like(d); dh[:, 1:] = crane.T[j]
+    wh = pas(.30, .05, np.minimum(crane(X, Y, Z), machoire(X, Y, Z)))
+    wl = pas(.10, .55, corps(X, Y, Z)) * (1 - wh) * (np.abs(X) > .9)
+    bas = np.stack([np.zeros_like(Z), -pas(.9, .35, Z), -np.ones_like(Z)], 1)
+    d = d * (1 - wh - wl)[:, None] + dh * wh[:, None] + bas * wl[:, None]
+    d -= N * (N * d).sum(1)[:, None]
+    return d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-6)
+
+
+def ecailles_relief(V, N, part, bord, num, C, tc, Q, al, dome, usee):
+    """Écailles en tuiles : basses devant, elles montent vers leur bord libre et retombent net sur la suivante."""
+    d = _vers_arriere(V, N)
+    q = (Q - C) / tc[:, None]
+    s = (q * d).sum(1)
+    trav = np.sqrt(np.clip((q ** 2).sum(1) - (q * N).sum(1) ** 2 - s ** 2, 0, None))
+    f = np.clip(.5 + s * 1.15, 0, 1)
+    tuile = f ** 1.3 * pas(0, .09 + .06 * al[num, 1], bord)
+    arete = np.clip(1 - trav * 3.2, 0, 1) * pas(.45, .8, part["dos"]) * f
+    h = tc * (.06 * dome + (.20 + .14 * al[num, 0]) * tuile + .07 * arete * dome)
+    return h * (1 - .5 * usee)
 
 
 def etire(V, N):
@@ -247,7 +327,8 @@ couleurs = dict(dos=(.200, .168, .178), ventre=(.285, .240, .232), tache=(.120, 
     corne=((.13, .105, .105), (.46, .37, .32)), defense=((.25, .20, .155), (.60, .54, .45)), cristal=((.070, .072, .080), (.285, .315, .330)),
     griffe=((.16, .14, .125), (.52, .47, .40)), dent=((.42, .34, .24), (.72, .66, .53)), iris=(.85, .52, .06))
 vues = [(45, (0, 2.2, 4.6), 29, 5), (90, (0, 2.6, 4.7), 31, 3), (150, (0, 2.2, 4.4), 30, 16), (42, (0, -3.0, 7.4), 7.6, 2),
-        (62, (1.8, .2, 2.3), 13, 6), (118, (1.8, 2.9, 2.0), 13, 6), (62, (.61, -3.3, 7.98), 2.4, 4), (165, (0, -2.4, 8.3), 7.5, 22)]
+        (62, (1.8, .2, 2.3), 13, 6), (118, (1.8, 2.9, 2.0), 13, 6), (62, (.61, -3.3, 7.98), 2.4, 4), (165, (0, -2.4, 8.3), 7.5, 22),
+        (75, (1.8, .4, 2.2), 3.0, 5), (105, (1.85, 3.3, 1.4), 3.0, 5), (70, (2.0, .3, 3.4), 3.0, 12)]      # gros plans : coude, jarret, plaques
 import os as _os
 if _os.environ.get("VUES_HD"):
     vues = [vues[int(i)] for i in _os.environ["VUES_HD"].split(",")]
