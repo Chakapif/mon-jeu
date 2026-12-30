@@ -6,10 +6,10 @@
 		"part_de_l_attaque": 0.28, "tete": 1.5, "tete_part_du_corps": 0.82,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
 	},
-	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum, et retombe de retombe_par_s.",
+	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
 	"ecart_deg": {
 		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,
-		"par_balle": 0.42, "par_balle_vise": 0.22, "maximum": 5.0, "retombe_par_s": 7.0
+		"par_balle": 0.42, "par_balle_vise": 0.22, "maximum": 5.0, "retombe_apres_s": 0.15, "retombe_par_s": 12.0
 	},
 	"_recul": "Ce que chaque balle fait bouger de la vue ; elle revient seule.",
 	"recul_deg": { "haut": 0.38, "cote": 0.16, "vise_part": 0.6, "revient_par_s": 9.0 },

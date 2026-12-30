@@ -102,6 +102,29 @@ func _poser_un_ennemi(id := "squelette_guerrier", distance := 6.0) -> Node3D:
 	return ennemi
 
 
+# Tourné là où rien ne bouche la vue : le château peut changer de place.
+func _regarder_au_large() -> void:
+	var espace := _joueur.get_world_3d().direct_space_state
+	var mieux := -1.0
+	var choisi := 0.0
+	for i in 24:
+		var cap := TAU * i / 24.0
+		var vers := Vector3(sin(cap), 0.0, cos(cap))
+		var libre := 30.0
+		for haut: float in [0.5, 1.6]:
+			var depart := _joueur.global_position + Vector3.UP * haut
+			var rayon := PhysicsRayQueryParameters3D.create(depart, depart + vers * 30.0, 5, [_joueur.get_rid()])
+			var mur := espace.intersect_ray(rayon)
+			if not mur.is_empty():
+				libre = minf(libre, depart.distance_to(mur["position"]))
+		if libre > mieux:
+			mieux = libre
+			choisi = cap
+	_joueur.camera_rig.rotation.y = choisi - PI
+	_joueur.camera_rig.aligner_le_heros()
+	print("        libre devant lui : %.1f m" % mieux)
+
+
 func _viser(point: Vector3) -> void:
 	var vers: Vector3 = point - _soldat.vue.global_position
 	_joueur.camera_rig.rotation.y = atan2(-vers.x, -vers.z)
@@ -119,12 +142,14 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		_verifier(_facons == null and _combat.facon == null and not Commandes.a_une_fonction("facon"), "%s : ni soldat ni commande" % carte)
 		_donnees.reinitialiser()
+	root.size = Vector2i(1280, 720)
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_verifier(_soldat != null and not _soldat.en_main, "carte d'essai : là, et le fusil n'est pas en main")
 	if _soldat != null:
 		_joueur.global_position = ICI
 		await _physique(20)
+		_regarder_au_large()
 		await _tester_la_commande()
 		await _tester_le_chargeur()
 		await _tester_les_degats()
@@ -169,7 +194,7 @@ func _tester_la_commande() -> void:
 func _tester_le_chargeur() -> void:
 	print("-- Chargeur --")
 	_verifier(_soldat.balles == 30, "30 balles")
-	_soldat.presser(true)
+	_soldat.presser_la_gachette(true)
 	await _physique(61)
 	var tirees: int = 30 - _soldat.balles
 	_verifier(tirees >= 9 and tirees <= 11, "10 balles par seconde : %d" % tirees)
@@ -179,7 +204,7 @@ func _tester_le_chargeur() -> void:
 	var pendant: int = _soldat.balles
 	await _physique(30)
 	_verifier(_soldat.balles == pendant and not _soldat.peut_tirer(), "il ne tire pas en rechargeant")
-	_soldat.presser(false)
+	_soldat.presser_la_gachette(false)
 	await _physique(120)
 	_verifier(_soldat.balles == 30 and _soldat.recharge == 0.0, "plein après 2 s")
 	_verifier(not _soldat.recharger(), "plein, R ne fait rien")
@@ -200,6 +225,10 @@ func _tester_les_degats() -> void:
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
 	_viser(ennemi.global_position + Vector3.UP * ennemi.collision.position.y * 1.9)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
+	if recus.size() < 2:
+		var depart: Vector3 = _soldat.vue.global_position
+		print("        œil %s, ennemi %s, rayon : %s" % [depart, ennemi.global_position, _joueur.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(depart, ennemi.global_position + Vector3.UP * 0.9, 0xFFFFFFFF, [_joueur.get_rid()]))])
 	_verifier(recus.size() == 2 and recus[0][0] == "tir_fusil", "deux balles touchent : %s" % [recus])
 	if recus.size() == 2 and not recus[0][2] and not recus[1][2]:
 		_verifier(absf(recus[1][1] - recus[0][1] * 1.5) <= 2.0, "à la tête, une fois et demie")
@@ -328,7 +357,7 @@ func _tester_la_souris() -> void:
 	_clic(MOUSE_BUTTON_RIGHT, false)
 	var hud := _carte.get_node("Hud")
 	for ouvrir: Array in [["sac", func() -> void: hud._basculer_panneau(hud.panneau_sac)], ["carte", _carte.get_node("Carte").basculer]]:
-		_soldat.presser(true)
+		_soldat.presser_la_gachette(true)
 		ouvrir[1].call()
 		await _images()
 		_verifier(not _joueur.camera_rig.vue_libre and _souris.mouse_mode == Input.MOUSE_MODE_VISIBLE and not _soldat._gachette,

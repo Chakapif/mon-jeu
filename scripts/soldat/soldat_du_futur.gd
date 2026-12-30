@@ -145,7 +145,6 @@ func _activer(oui: bool) -> void:
 	set_physics_process(oui)
 	set_process_input(oui)
 	set_process_shortcut_input(oui)
-	set_process_unhandled_input(oui)
 
 
 # --- Prendre, lever, baisser, rendre ---------------------------------------------------
@@ -353,7 +352,8 @@ func _physics_process(delta: float) -> void:
 	_horloge += delta
 	_avant_balle = maxf(_avant_balle - delta, -delta)
 	_depuis_balle += delta
-	ecart = maxf(ecart - float(reglages["ecart_deg"]["retombe_par_s"]) * delta, 0.0)
+	if _depuis_balle > float(reglages["ecart_deg"]["retombe_apres_s"]):
+		ecart = maxf(ecart - float(reglages["ecart_deg"]["retombe_par_s"]) * delta, 0.0)
 	_faire_revenir_les_grenades(delta)
 	if not en_main:
 		return
@@ -386,7 +386,7 @@ func peut_tirer() -> bool:
 
 
 ## [param oui] : la gâchette est pressée, ou relâchée.
-func presser(oui: bool) -> void:
+func presser_la_gachette(oui: bool) -> void:
 	if oui and not _gachette:
 		_nouvel_appui = true
 		if balles == 0 and recharge <= 0.0:
@@ -612,27 +612,21 @@ func _eclater(point: Vector3) -> void:
 
 # --- Les touches ---------------------------------------------------------------------------
 
-# Les relâchements d'abord : une fenêtre qui s'ouvre ne les avale pas.
+# Avant l'interface, la caméra, le ciblage et la fouille : le curseur caché est au milieu de
+# l'écran, un cadre y avalerait le clic. Un relâchement passe toujours : une fenêtre qui
+# s'ouvre l'attend peut-être aussi.
 func _input(evenement: InputEvent) -> void:
-	if evenement is InputEventMouseButton and not evenement.pressed:
+	if evenement is InputEventMouseButton:
+		if evenement.pressed and not _souris_a_la_vue():
+			return
 		if evenement.button_index == MOUSE_BUTTON_LEFT:
-			presser(false)
+			presser_la_gachette(evenement.pressed)
 		elif evenement.button_index == MOUSE_BUTTON_RIGHT:
-			viser(false)
+			viser(evenement.pressed)
+		if evenement.pressed:
+			get_viewport().set_input_as_handled()
 	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:
 		lancer_la_grenade()
-
-
-# Avant la caméra, le ciblage et la fouille : fusil en main, la souris est à lui.
-func _unhandled_input(evenement: InputEvent) -> void:
-	if not evenement is InputEventMouseButton or not _souris_a_la_vue():
-		return
-	if evenement.pressed:
-		if evenement.button_index == MOUSE_BUTTON_LEFT:
-			presser(true)
-		elif evenement.button_index == MOUSE_BUTTON_RIGHT:
-			viser(true)
-	get_viewport().set_input_as_handled()
 
 
 func _shortcut_input(evenement: InputEvent) -> void:
