@@ -322,11 +322,15 @@ def principal(source: str, sortie: str) -> None:
     bm = bmesh.new()
     bm.from_mesh(terre.data)
     uv = bm.loops.layers.uv.active
-    sillon(bm, uv)
     terre_dedans(bm, uv)
     bm.normal_update()
     bm.to_mesh(terre.data)
     bm.free()
+    # Le sillon est à part : il est bas, le héros le traverse sans s'y prendre les pieds.
+    bm = bmesh.new()
+    sillon(bm, bm.loops.layers.uv.new())
+    bm.normal_update()
+    nouvelle("Sillon", bm)
     sol_brule()
     debris()
     for o in bpy.data.objects:

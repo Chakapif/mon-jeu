@@ -4,7 +4,7 @@ extends Node3D
 ## =============================================================================
 ## Posée sous Essais (scenes/essais/epave.tscn), système « epave », carte d'essai seulement.
 ## Réglages : data/epave.json. Le modèle y est nommé (« modele ») : en changer ne demande
-## que les noms de ses pièces (Coque, Verre, Terre, Sol, Debris, Feux, Machine, toutes
+## que les noms de ses pièces (Coque, Verre, Terre, Sillon, Sol, Debris, Feux, Machine, toutes
 ## facultatives) et de ses repères (« PlaceDuFusil », « Breche », « Fente » : où vont le
 ## fusil et les fumées). Celui d'aujourd'hui sort de outils/epave/fabriquer.py.
 ##
@@ -88,7 +88,7 @@ func _habiller(modele: Node3D) -> void:
 	_feux.emission_enabled = true
 	_feux.emission = Color(reglages["feux"]["couleur"])
 	_feux.emission_energy_multiplier = float(reglages["feux"]["force"])
-	var habits := {"Coque": coque, "Debris": coque, "Verre": verre, "Terre": terre, "Sol": sol, "Feux": _feux, "Machine": _feux}
+	var habits := {"Coque": coque, "Debris": coque, "Verre": verre, "Terre": terre, "Sillon": terre, "Sol": sol, "Feux": _feux, "Machine": _feux}
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		if habits.has(maille.name):
 			maille.material_override = habits[maille.name]

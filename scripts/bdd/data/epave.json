@@ -1,11 +1,11 @@
 {
 	"_lisez_moi": "L'épave du nord-ouest (scripts/epave/epave.gd), système « epave », carte d'essai seulement. Modèle : assets/epave/epave.glb, fait par outils/epave/fabriquer.py. Tout est provisoire : la place, l'allure, la portée.",
-	"_modele": "Le modèle de l'épave, posé au sol (y = 0), le nez vers +X. Pièces lues par leur nom, toutes facultatives : Coque, Verre, Terre (elles arrêtent le héros), Sol, Debris, Feux, Machine ; repères PlaceDuFusil, Breche, Fente. En changer : outils/epave/fabriquer.py, ou un autre fichier qui a ces noms.",
+	"_modele": "Le modèle de l'épave, posé au sol (y = 0), le nez vers +X. Pièces lues par leur nom, toutes facultatives : Coque, Verre, Terre (elles arrêtent le héros), Sillon, Sol, Debris, Feux, Machine ; repères PlaceDuFusil, Breche, Fente. En changer : outils/epave/fabriquer.py, ou un autre fichier qui a ces noms.",
 	"modele": "res://assets/epave/epave.glb",
 	"place": [-100.0, 0.0, -105.0],
 	"cap_deg": 35.0,
 	"_fusil": "portee_m : du héros au fusil, pour le prendre (F ou clic droit). Il reparaît dans l'épave quand le héros revient.",
-	"fusil": { "portee_m": 4.2 },
+	"fusil": { "portee_m": 5.0 },
 	"_journal_m": "À quelle distance du milieu de l'épave le journal écrit « découverte », puis « approchée ».",
 	"journal_m": { "découverte": 45.0, "approchée": 8.0 },
 	"_feux": "Les feux qui restent : couleur, force, et combien de temps ils s'éteignent quand ils grésillent.",
