@@ -4,6 +4,7 @@
 	"listes": {
 		"essai": [
 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "commande": "/lieu depart", "trace": "\\[premiers_pas\\] marche et regarde"},
+			{"id": "pas_sac", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "commande": "/lieu depart", "trace": "\\[butin\\] équipé : "},
 			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Frappe : {sort:coup_puissant}", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
 			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
 			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"}
