@@ -101,7 +101,7 @@ func _arriver(carte: String, allumee: bool) -> void:
 func _allure() -> String:
 	var lecteur: AnimationPlayer = _gestes.heros().animation_player
 	var nom := lecteur.current_animation if lecteur.current_animation != "" else lecteur.assigned_animation
-	var anim := lecteur.get_animation(nom) if nom != "" and lecteur.has_animation(nom) else null
+	var anim: Animation = lecteur.get_animation(nom) if nom != "" and lecteur.has_animation(nom) else null
 	return "animation « %s », jouée %s, à %.2f s sur %.2f, boucle %s" % [nom, lecteur.is_playing(),
 		lecteur.current_animation_position if lecteur.is_playing() else -1.0,
 		anim.length if anim != null else -1.0, anim.loop_mode if anim != null else -1]
@@ -133,14 +133,90 @@ func _voler_en_photo(prefixe: String) -> bool:
 	return monte
 
 
+## Les lignes du chat, et combien de « Longue-vue en main » se suivent à la fin.
+func _chat_en_main(ou: String) -> void:
+	var chat := get_first_node_in_group("terminal")
+	if chat == null:
+		_ecrire_au_journal("%s : pas de terminal" % ou)
+		return
+	var textes := []
+	for ligne in chat._historique.get_children():
+		if ligne is Label:
+			textes.append(ligne.text)
+	var en_main := textes.filter(func(t: String) -> bool: return t.begins_with("Longue-vue en main"))
+	print("        chat (%s) : %d ligne(s) « Longue-vue en main » sur %d : %s" % [ou, en_main.size(), textes.size(), textes.slice(-4)])
+	_ecrire_au_journal("chat (%s) : %d « Longue-vue en main » sur %d lignes : %s" % [ou, en_main.size(), textes.size(), textes.slice(-4)])
+
+
+## Tourne la visée vers [param but], comme la souris le ferait.
+func _regarder(vue: Node, but: Vector3) -> void:
+	var vise := Basis.looking_at((but - vue._origine).normalized()).get_euler()
+	var lacet: float = vue._lacet
+	var tangage: float = vue._tangage
+	var sensibilite: float = vue._sensibilite
+	var zoom: float = vue.zoom()
+	var pixels := Vector2(-wrapf(vise.y - lacet, -PI, PI), -(vise.x - tangage)) / sensibilite * maxf(zoom, 1.0)
+	vue.tourner(pixels)
+
+
+## Un but lointain que le point rouge touche vraiment : un ennemi, un habitant, un bâtiment, une tour.
+func _viser_loin(vue: Node, de := 40.0, a := 400.0) -> Node3D:
+	vue._poursuivre_le_releve(true)
+	var ici: Vector3 = vue._origine
+	var candidats := []
+	for groupe in ["boss", "boss_final", "ennemis", "dragons_volants", "pnj", "pnj_amicaux", "batiments_ouverts", "constructions", "tremplin"]:
+		for n in get_nodes_in_group(groupe):
+			if n is Node3D and n.is_visible_in_tree() and not candidats.has(n):
+				var d: float = n.global_position.distance_to(ici)
+				if d >= de and d <= a:
+					candidats.append(n)
+	candidats.sort_custom(func(x: Node3D, y: Node3D) -> bool: return x.global_position.distance_to(ici) > y.global_position.distance_to(ici))
+	for n: Node3D in candidats:
+		for haut in [1.5, 4.0, 0.5]:
+			var but: Vector3 = n.global_position + Vector3.UP * haut
+			_regarder(vue, but)
+			if not vue.vise.is_empty() and vue.vise["position"].distance_to(but) < 6.0:
+				_ecrire_au_journal("but lointain : %s (%s) à %.0f m" % [n.name, n.get_path(), but.distance_to(ici)])
+				return n
+	_ecrire_au_journal("aucun but lointain touché parmi %d" % candidats.size())
+	return null
+
+
+## Clic droit tenu, le regard sur un but lointain : une photo à l'œil nu, cinq crans de
+## molette, une photo grossie ; puis la remarque part (clic gauche, Entrée), la visée se ferme.
+func _viser_en_photo(prefixe: String) -> bool:
+	var vue: Node = _gestes.vue()
+	_gestes.droit(true)
+	if not await _gestes.jusqu_a(vue.est_ouverte, 120):
+		_gestes.droit(false)
+		return false
+	await _gestes.images(10)
+	var but := _viser_loin(vue)
+	await _gestes.images(10)
+	var avant: float = vue.zoom()
+	_ecrire_au_journal("visée %s : %s, zoom ×%.1f" % [prefixe, vue.vise, avant])
+	await _photo(prefixe + "-visee-sans-zoom")
+	for i in 5:
+		_gestes._bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_UP, true)
+		_gestes._bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_UP, false)
+	await _gestes.images(40)
+	_ecrire_au_journal("visée %s grossie : %s, zoom ×%.1f" % [prefixe, vue.vise, vue.zoom()])
+	await _photo(prefixe + "-visee-avec-zoom")
+	var ok: bool = but != null and vue.zoom() > avant * 2.0 and paused
+	ok = await _gestes._envoyer_une_remarque() and ok
+	_gestes.droit(false)
+	return await _gestes.jusqu_a(func() -> bool: return not vue.est_ouverte() and not paused, 240) and ok
+
+
 # --- 1. Au grand siège : en vol, puis dans la visée --------------------------------------
 
 func _au_siege() -> void:
 	await _arriver("grand_siege", true)
 	_verifier(_en_main(), "grand siège : arrivé longue-vue en main")
+	_chat_en_main("grand siège, à l'arrivée")
 	await _photo("siege-1-en-main")
 	_verifier(await _voler_en_photo("siege-2"), "grand siège : Espace tenu, il vole")
-	_verifier(await _gestes.viser("siege-3-dans-la-visee"), "grand siège : en vol, clic droit tenu, molette : la visée, puis le jeu repart")
+	_verifier(await _viser_en_photo("siege-3"), "grand siège : en vol, clic droit tenu, un but lointain, molette : la visée grossit, la remarque part, le jeu repart")
 
 
 # --- 2. Au retour du siège : toujours en main, puis remise après l'avoir rangée -----------
@@ -152,6 +228,7 @@ func _au_retour() -> void:
 	_joueur().personnage.immortel = true
 	await _gestes.jusqu_a(_gestes.debout, 1200)
 	_verifier(_en_main() and _gestes.vol().tenue, "retour : de retour sur la carte d'essai, toujours en main")
+	_chat_en_main("retour, à l'arrivée")
 	await _photo("retour-1-toujours-en-main")
 	await _gestes.appuyer(KEY_V)
 	_verifier(not _en_main(), "retour : V, rangée")
@@ -174,7 +251,7 @@ func _sur_la_dalle() -> void:
 	_verifier(_en_main(), "dalle : V, en main")
 	await _gestes.images(10)
 	await _photo("dalle-1-en-main")
-	_verifier(await _gestes.viser("dalle-2-dans-la-visee"), "dalle : clic droit tenu, molette : la visée, puis le jeu repart")
+	_verifier(await _viser_en_photo("dalle-2"), "dalle : clic droit tenu, un but lointain, molette : la visée grossit, la remarque part, le jeu repart")
 	_verifier(combat.en_cours(), "dalle : le combat continue")
 
 
@@ -212,6 +289,7 @@ func _envoi() -> void:
 	_verifier(cible != null, "envoi : quelqu'un à viser (%s)" % (cible.name if cible != null else "personne"))
 	await _gestes.appuyer(KEY_V)
 	_verifier(_en_main(), "envoi : V, en main")
+	_chat_en_main("envoi, après V")
 	var vue: Node = _gestes.vue()
 	_gestes.droit(true)
 	_verifier(await _gestes.jusqu_a(vue.est_ouverte, 120), "envoi : clic droit tenu, la visée s'ouvre")
@@ -219,13 +297,7 @@ func _envoi() -> void:
 		_gestes.droit(false)
 		return
 	if cible != null:  # le regard sur lui, comme la souris le ferait
-		var but := cible.global_position + Vector3.UP * 1.2
-		var regard: Vector3 = (but - vue._origine).normalized()
-		var vise := Basis.looking_at(regard).get_euler()
-		var avant_lacet: float = vue._lacet
-		var avant_tangage: float = vue._tangage
-		var pixels := Vector2(-wrapf(vise.y - avant_lacet, -PI, PI), -(vise.x - avant_tangage)) / vue._sensibilite
-		vue.tourner(pixels)
+		_regarder(vue, cible.global_position + Vector3.UP * 1.2)
 	for i in 4:
 		_gestes._bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_UP, true)
 		_gestes._bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_UP, false)
