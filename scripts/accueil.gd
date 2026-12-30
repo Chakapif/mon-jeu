@@ -110,12 +110,14 @@ func _proposer_la_decouverte() -> void:
 	colonne.move_child(libre, cartes.get_index())
 
 
-## La carte d'essai, avec la partie de la découverte à la place de celle du joueur.
+## La carte d'essai, ou celle du chapitre en cours, avec la partie de la découverte à la place
+## de celle du joueur.
 func ouvrir_la_decouverte() -> void:
 	if chargement.visible:
 		return
 	PartieDecouverte.commencer()
-	_ouvrir(PartieDecouverte.CARTE)
+	var carte := PartieDecouverte.carte_a_ouvrir()
+	_ouvrir(carte if Cartes.CARTES.has(carte) else PartieDecouverte.CARTE)
 
 
 ## La carte réclamée par la ligne de commande, ou "".

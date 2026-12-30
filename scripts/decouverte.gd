@@ -4,7 +4,7 @@ extends Node
 ## =============================================================================
 ## Système « decouverte_guidee », carte d'essai, posé par main.gd quand la partie a été
 ## ouverte par « Découverte guidée » (partie_decouverte.gd). Ce n'est pas un scénario : il
-## emmène d'un lieu ou d'un combat à l'autre et dit quoi faire. Tout est dans
+## emmène d'un lieu ou d'un combat à l'autre, parfois sur une autre carte, et dit quoi faire. Tout est dans
 ## data/decouverte.json : chapitres, étapes, niveau, équipement. Elle s'adresse à quelqu'un
 ## qui connaît déjà le jeu : elle montre ce qui est nouveau, pas les bases.
 ##
@@ -32,6 +32,7 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const ArretGeneral := preload("res://scripts/arret_general.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const CHEMIN := "res://scripts/bdd/data/decouverte.json"
 const GROUPE := &"decouverte"
 const FAIT := "fait"
@@ -47,7 +48,7 @@ var aide_proposee := false
 var fini := true              ## le chapitre est fini, ou pas encore commencé
 var fenetres: Fenetres
 var avis: Avis
-## {"chapitre", "etape", "etapes": {"chapitre/étape": fait ou passé}, "morts": {chapitre: n},
+## {"chapitre", "etape", "carte" : celle à rouvrir, "etapes": {"chapitre/étape": fait ou passé}, "morts": {chapitre: n},
 ## "avis": {chapitre: voir garder_un_avis()}, "places": {fenêtre: où}, "histoire": texte libre,
 ## "donnes": les équipements qu'elle a donnés}
 var avancee := {}
@@ -139,10 +140,32 @@ func aller_au_chapitre(numero: int, rang := 0) -> void:
 	chapitre = clampi(numero, 0, chapitres.size() - 1)
 	Partie.part_des_coups = 1.0
 	aide_proposee = false
-	noter("chapitre %s" % _c()["id"])
 	_ranger_les_combats()
+	if _la_carte() != get_node("/root/Sauvegarde").carte:
+		_changer_de_carte(rang)
+		return
+	noter("chapitre %s" % _c()["id"])
+	if rang == 0 and _c().has("a_neuf"):
+		_executer(_c()["a_neuf"])
 	_preparer()
 	_ouvrir_l_etape(clampi(rang, 0, _c()["etapes"].size() - 1))
+
+
+func _la_carte() -> String:
+	return _c().get("carte", Partie.CARTE)
+
+
+# Le chapitre se joue ailleurs : l'autre carte s'ouvre, et la découverte y reprend.
+func _changer_de_carte(rang: int) -> void:
+	etape = clampi(rang, 0, _c()["etapes"].size() - 1)
+	_jeton += 1
+	noter("chapitre %s : on change de carte, %s" % [_c()["id"], _la_carte()])
+	fenetres.montrer_l_attente(_c()["nom"])
+	for i in 3:  # le temps de s'afficher
+		await get_tree().process_frame
+	get_node("/root/Sauvegarde").conclure()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Cartes.CARTES[_la_carte()]["scene"])
 
 
 func reste_un_chapitre() -> bool:
@@ -219,12 +242,6 @@ func _finir_l_etape(comment: String, jeton := _jeton) -> void:
 func _ranger_les_combats() -> void:
 	ArretGeneral.tout(get_tree())
 	_suivis.clear()
-	if not _c().get("range_les_maisons", false):
-		return
-	for maquette: Node in get_tree().get_nodes_in_group("maquette"):
-		for posee: Dictionary in maquette.posees.duplicate():
-			if posee["par"] == "une commande":  # pas celle du départ
-				maquette.retirer(str(int(posee["id"])), null, "la découverte")
 
 
 # Le même héros pour tout le monde : ce que dit le chapitre, ni plus ni moins, pour que ses
@@ -303,6 +320,11 @@ func _sur_mort() -> void:
 	var id: String = _c()["id"]
 	avancee["morts"][id] = int(avancee["morts"].get(id, 0)) + 1
 	noter("mort n° %d au chapitre %s, étape %s : on reprend ici, rien n'est perdu" % [avancee["morts"][id], id, _e()["id"]])
+	var a_aider: bool = Partie.part_des_coups >= 1.0 and int(avancee["morts"][id]) >= int(reglages["morts_avant_aide"])
+	if _c().get("se_releve", false):  # il se relève sur place, et le combat continue pendant ce temps
+		aide_proposee = a_aider and not fini
+		change.emit()
+		return
 	var etait_fini := fini
 	fini = true
 	# Tant que l'image n'est pas revenue, toute commande est refusée (emmene_moi.gd).
@@ -312,7 +334,7 @@ func _sur_mort() -> void:
 	_preparer()
 	if etait_fini:
 		return
-	aide_proposee = Partie.part_des_coups >= 1.0 and int(avancee["morts"][id]) >= int(reglages["morts_avant_aide"])
+	aide_proposee = a_aider
 	_ouvrir_l_etape(etape)
 
 
@@ -354,7 +376,8 @@ func _regarder(fait: Dictionary, ecoule: float) -> void:
 				var compter := _avancer.bind(1.0, _jeton)
 				if not ennemi.mort.is_connected(compter):  # l'étape a été relancée, il est toujours là
 					ennemi.mort.connect(compter, CONNECT_ONE_SHOT)
-	elif fait.has("tenir_s") and _lancee and get_node("/root/Joueur").personnage.est_vivant():
+	elif fait.has("tenir_s") and _lancee and get_node("/root/Joueur").personnage.est_vivant() \
+			and (not fait.get("en_vol", false) or _heros.get_node("VolPlane").actif()):
 		_avancer(ecoule, _jeton)
 
 
@@ -383,7 +406,7 @@ func _couper_le_chat() -> void:
 
 
 func _lire() -> void:
-	avancee = {"chapitre": "", "etape": 0.0, "etapes": {}, "morts": {}, "avis": {}, "places": {}, "histoire": "", "donnes": []}
+	avancee = {"chapitre": "", "etape": 0.0, "carte": "", "etapes": {}, "morts": {}, "avis": {}, "places": {}, "histoire": "", "donnes": []}
 	var chemin := Partie.chemin("avancee.json")
 	if not FileAccess.file_exists(chemin):
 		return
@@ -403,6 +426,7 @@ func _lire() -> void:
 func _ecrire() -> void:
 	avancee["chapitre"] = _c()["id"]
 	avancee["etape"] = float(etape)
+	avancee["carte"] = _la_carte()
 	DirAccess.make_dir_recursive_absolute(Partie.dossier)
 	var chemin := Partie.chemin("avancee.json")
 	var fichier := FileAccess.open(chemin + ".tmp", FileAccess.WRITE)
