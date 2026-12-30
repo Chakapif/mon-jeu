@@ -109,7 +109,8 @@ func _tester_les_fiches() -> void:
 		var propre := textes.all(func(t: String) -> bool: return MOTS_INTERDITS.all(func(m: String) -> bool: return not m in t))
 		_verifier(propre, "%s : ni mise en garde ni « ! »" % id)
 	var seize := Recit.quete(MES_QUETES[0])
-	var esprits: Array = seize["etapes"].map(func(e: Dictionary) -> String: return str(e.get("esprit", "")))
+	var esprits: Array = seize["etapes"].filter(func(e: Dictionary) -> bool: return e.has("esprit")).map(
+		func(e: Dictionary) -> String: return str(e["esprit"]))
 	_verifier(esprits == ReglagesBossFinal.ELEMENTS, "quête 16 : un esprit par étape, dans l'ordre du combat %s" % [esprits])
 
 
@@ -123,10 +124,12 @@ func _tester_le_parcours() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 16 and joueur.personnage.obtenir_niveau() == 60, "le bouton de la 16 : niveau 60")
 	var demandes: Array = []
 	d.script_demande.connect(func(e: Dictionary) -> void: demandes.append(e["id"]))
+	_verifier(d.etape_en_cours().get("id", "") == "portail", "quête 16 : d'abord le portail noir")
+	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		_verifier(d.etape_en_cours().get("esprit", "") == element, "quête 16 : on attend l'esprit %s" % element)
 		d.finir_etape("nuit_" + element)  # la scène vue (jouée plus bas)
-	_verifier(demandes == ["nuit_eau", "nuit_feu", "nuit_terre", "nuit_foudre"],
+	_verifier(demandes == ["nuit_air", "nuit_eau", "nuit_feu", "nuit_terre", "nuit_foudre"],
 		"chaque esprit demande sa scène %s" % [demandes])
 	_verifier(joueur.histoire.sait("vu:nuit_foudre") and d.quete_en_cours().get("numero", 0) == 17, "les cinq vaincus : quête 17")
 	root.get_node("/root/Debug").noter("boss final", "étape FIN, posés : air, eau, feu, terre, foudre")
@@ -160,6 +163,7 @@ func _tester_la_nuit() -> void:
 	var d := _nouveau(joueur)
 	d.script_demande.connect(func(_e: Dictionary) -> void: pass)
 	d.preparer(16)
+	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		var etape := d.etape_en_cours()
 		var nuit := _lancer_script(etape, d, {"duree_s": 0.8, "fondu_s": 0.05})
@@ -176,6 +180,7 @@ func _tester_la_nuit() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 17, "les cinq vues : la quête 16 est finie")
 	# Une carte rouverte après la mort de l'esprit : la scène est perdue, l'étape finit.
 	d.preparer(16)
+	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	joueur.histoire.noter("fait:esprit_air_vaincu")
 	var relance := _lancer_script(d.etape_en_cours(), d)
 	await _attendre(0.2)

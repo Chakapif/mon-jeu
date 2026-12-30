@@ -6,6 +6,13 @@
 	"niveau": 60,
 	"etapes": [
 		{
+			"id": "portail",
+			"type": "tenir",
+			"trace": "\\[boss final\\] étape DUEL",
+			"exemple": "[boss final] étape DUEL, posés : ",
+			"journal": "Le portail noir, en haut des îles."
+		},
+		{
 			"id": "nuit_air",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
