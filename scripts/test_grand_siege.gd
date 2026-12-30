@@ -287,10 +287,9 @@ func _plus_dure_montee() -> float:
 	var pire := 0.0
 	for chemin: PackedVector3Array in _nuit.charge._chemins:
 		var haut := 0
-		for k in chemin.size():
+		for k in 34:  # la crête est là ; plus loin, un point plus haut serait une falaise
 			if chemin[k].y > chemin[haut].y:
 				haut = k
-	
 		for k in range(haut + 1, chemin.size() - 1):
 			pire = maxf(pire, chemin[k + 1].y - chemin[k].y)
 	return pire
