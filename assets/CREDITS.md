@@ -91,3 +91,4 @@ Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) au
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+| `lieux/tumulus/trone_de_bois.glb` — « Throne » de Nils Folker (https://sketchfab.com/3d-models/throne-bfc6d2989bb0411d9572733d35c3e6d1), vieilli (bois terni, terre, fentes, haut du dossier cassé), emballé, images réduites ; détail dans `lieux/tumulus/SOURCES.md` | Nils Folker | CC-BY 4.0 | citer l'auteur, le titre, la page, la licence et les modifications, aussi dans le jeu distribué |

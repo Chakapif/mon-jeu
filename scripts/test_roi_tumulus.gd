@@ -201,6 +201,13 @@ func _tester_garder() -> void:
 
 # --- 3. Rassis juste après son réveil, il est sur son siège -----------------------------------------
 
+# Ce qui reste d'un coup annoncé : zones au sol, lueurs.
+func _annonces() -> Array:
+	return _lieu.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
+		var script := n.get_script() as Script
+		return script != null and (script.resource_path.contains("effets_zone") or script.resource_path.contains("lueur_d_annonce")))
+
+
 func _tete_du_roi() -> float:
 	var os: Skeleton3D = _lieu.roi.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
 	return _lieu.to_local(os.global_transform * os.get_bone_global_pose(os.find_bone("head")).origin).y
@@ -226,8 +233,17 @@ func _tester_rassis() -> void:
 	await _images(6)
 	_lieu.se_degager(Lieu.QUITTE)  # le combat s'arrête juste après son réveil : le héros part, ou meurt
 	_porteur.poser()
+	# Il frappe encore pendant que la dalle remonte : le coup annoncé ne doit pas lui survivre.
+	await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.SE_LEVE, 3.0)
+	_lieu.cerveau._vise = _joueur
+	_lieu.cerveau._annoncer("trancher", _joueur.global_position, _joueur.global_position)
+	await _images(5)
+	_verifier(_annonces().size() > 0, "un coup annoncé, son bord doré sur le sol : %d" % _annonces().size())
 	_verifier(await _attendre(func() -> bool: return _lieu.etape == "dort", 8.0), "le tumulus se rendort")
 	await _images(30)
+	_verifier(_annonces().is_empty(), "rendormi, aucune annonce ne reste au sol : %s" % [_annonces()])
+	var trone := _lieu.get_node_or_null("Dedans/Trone") as Node3D
+	_verifier(trone != null or not ResourceLoader.exists(str(_lieu.fiche["trone"]["modele"])), "il est assis sur son trône")
 	_sur_son_siege("combat arrêté à son réveil", tete_assis)
 	var image := OS.get_environment("IMAGE_ROI")
 	if image != "":
@@ -248,8 +264,13 @@ func _tester_rassis() -> void:
 	_lieu.couronne.zone.clic_droit()
 	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.SE_LEVE, 3.0)
 	await _images(6)
-	Lieu.commande(PackedStringArray(["tumulus", "dort"]), self)
+	await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.SE_LEVE, 3.0)
+	_lieu.cerveau._vise = _joueur
+	_lieu.cerveau._annoncer("abattre", _joueur.global_position, _joueur.global_position)
+	await _images(5)
+	Lieu.commande(PackedStringArray(["tumulus", "dort"]), self)  # en plein coup
 	await _images(60)
+	_verifier(_annonces().is_empty(), "rendormi en plein coup, rien ne reste au sol : %s" % [_annonces()])
 	_sur_son_siege("/lieu tumulus dort", tete_assis)
 	_verifier(_lieu.couronne.libre() and _lieu.couronne.prenable, "la couronne est sur ses genoux, à prendre")
 	# Le bouton de la quête 9 : la même commande.
@@ -280,7 +301,8 @@ func _ouvrir_le_journal() -> void:
 func _tester_journal() -> void:
 	var texte := _lignes()
 	for quoi: String in ["épargné : endormi sur son trône", "clic droit refusé : endormi", "coup de 500 refusé : endormi",
-			"ciblage refusé : endormi", "couronne prise", "de nouveau à combattre", "roi du tumulus : se lève", "roi du tumulus : assis sur son trône"]:
+			"ciblage refusé : endormi", "couronne prise", "de nouveau à combattre", "roi du tumulus : se lève", "roi du tumulus : assis sur son trône",
+			"retiré en plein coup « abattre »", "trône posé"]:
 		_verifier(quoi in texte, "le journal dit : %s" % quoi)
 
 
