@@ -78,6 +78,8 @@ func _la_porte() -> void:
 	var r: Dictionary = _acte.reglages["vague"]
 	var vagues := get_first_node_in_group("vagues")
 	var horloge := Horloge.de(_acte)
+	var roland: Node3D = _acte.porte.roland()
+	var sa_place := roland.global_position
 	# Sans l'horloge (un test l'arrête) : la cloche, la nuit, une porte qu'on ferme, puis une
 	# vague simple au bout de quelques secondes.
 	d.preparer(2)
@@ -103,8 +105,6 @@ func _la_porte() -> void:
 	await _secondes(1.0)
 	_verifier(_etape() == "02_la_porte/mur" and not vagues.en_cours() and _vu("la série de vagues s'arrête"),
 		"tenue : la série s'arrête (%s)" % _etape())
-	var roland: Node3D = _acte.porte.roland()
-	var sa_place := roland.global_position
 	await _secondes(8.0)
 	_verifier(not _acte.nuit.tombee and _vu("[histoire] nuit : le jour se lève"), "le jour se lève")
 	_verifier(_vu("[histoire] la porte : l'aube, Roland vient vers le héros") and roland.global_position.distance_to(_heros.global_position) < 4.0,
