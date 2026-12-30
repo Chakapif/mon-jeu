@@ -59,8 +59,10 @@ func _la_ligne(taille: Vector2i) -> void:
 		var rects: Array = barres.map(func(b: CanvasLayer) -> Rect2: return b.cadre.get_global_rect())
 		var titre := "%s, %d boss" % [taille, barres.size()]
 		var meme_ligne := rects.all(func(r: Rect2) -> bool: return is_equal_approx(r.position.y, rects[0].position.y))
-		_verifier(meme_ligne and rects.all(func(r: Rect2) -> bool: return r.position.y <= 6.0 and r.size.y <= 34.0
-			and r.size.x <= ecran.size.x * 0.25 + 1.0), "%s : en haut, sur une seule ligne, fines %s" % [titre, rects])
+		var fines := true
+		for r: Rect2 in rects:
+			fines = fines and r.position.y <= 6.0 and r.size.y <= 34.0 and r.size.x <= ecran.size.x * 0.25 + 1.0
+		_verifier(meme_ligne and fines, "%s : en haut, sur une seule ligne, fines %s" % [titre, rects])
 		var a_part := true
 		for i in rects.size():
 			for j in i:
