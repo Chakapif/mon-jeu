@@ -5,12 +5,13 @@ extends "res://scripts/test_gardiens_des_coins.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_saut_de_l_ogre.gd
 ## La vraie carte. Le saut est avancé quand il faut, jamais changé. Les touches passent par
 ## la barre du héros, avec leur vraie recharge.
-## Un seul groupe : -- regles, -- reponses ou -- rythme. Sans rien, les trois.
+## Un seul groupe : -- regles, -- reponses, -- frappes ou -- rythme. Sans rien, les quatre.
 
 const MarcheFoule := preload("res://scripts/marche_foule.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
-const TOUCHE_3 := 2  # les cases commencent à 0
+const TOUCHE_1 := 0  # les cases commencent à 0
+const TOUCHE_3 := 2
 const TOUCHE_5 := 4
 const TENUES := ["cuirasse", "cape_elfe", "robe_magicien"]
 const ARMES := ["epee", "arc", "baton"]
@@ -22,6 +23,7 @@ func _lancer() -> void:
 	var groupes := {
 		"regles": [_ses_reglages, _il_previent, _a_pied, _sous_la_moitie, _la_mort],
 		"reponses": [_touche_3_trop_tot, _touche_3_en_plein_vol, _les_siens_dessous, _les_neuf_melanges],
+		"frappes": [_en_frappant],
 		"rythme": [_il_alterne, _jamais_pendant, _sur_la_route, _perche, _il_meurt_en_sautant],
 	}
 	var voulus := OS.get_cmdline_user_args()
@@ -296,13 +298,48 @@ func _les_neuf_melanges() -> void:
 			_verifier(par_la_5 == {"partie": true, "perdu": 0, "sonne": false, "lui": false}, "%s et %s, touche 5 : rien, et l'Ogre non plus %s" % [tenue, arme, par_la_5])
 
 
-# 0,3 s après le signal, le temps de réagir.
-func _repondre(case: int) -> Dictionary:
+# Une touche pressée à temps compte, même si le sort attend que le coup en cours ait porté.
+func _en_frappant() -> void:
+	print("\n-- Une touche pressée pendant un coup --")
+	await _seul_a_seul(8.0, 0.49)
+	for i in TENUES.size():
+		await _s_habiller(TENUES[i], ARMES[i])
+		for case: int in [TOUCHE_3, TOUCHE_5]:
+			var bilan := await _repondre_en_frappant(case)
+			_verifier(bilan == {"frappe": true, "perdu": 0, "sonne": false, "lui": case == TOUCHE_3, "parti": true},
+				"%s, touche %d pendant la touche 1 : elle compte %s" % [TENUES[i], case + 1, bilan])
+
+
+# La touche 1 part 0,15 s avant qu'il retombe, l'autre touche juste après.
+func _repondre_en_frappant(case: int) -> Dictionary:
+	await _se_remettre()
+	await _provoquer()
+	await _jusqu_a(func() -> bool: return _saut().reste() <= 0.15, 3.0)
+	_increvable = false
+	var vie: int = _joueur.personnage.obtenir_pv()
+	var frappe: bool = _combat().lancer_case(TOUCHE_1)
+	await _secondes(IMAGE)
+	frappe = frappe and _combat().en_action()
+	_combat().lancer_case(case)
+	await _jusqu_a_l_impact()
+	var bilan := {"frappe": frappe, "perdu": vie - _joueur.personnage.obtenir_pv(), "sonne": _sonne(), "lui": _ogre()._coince > 0.0}
+	await _secondes(0.6)
+	bilan["parti"] = _combat().recharges_en_cours().has(_combat()._barre()[case])
+	_increvable = true
+	return bilan
+
+
+func _se_remettre() -> void:
 	_ogre()._coince = 0.0
 	_ogre()._effacer_le_mot()
 	_se_poser(8.0)
 	await _jusqu_a(func() -> bool: return _corps.is_on_floor() and not _combat().protege() and not _combat().bouclier_leve(), 6.0)
 	await _pret()
+
+
+# 0,3 s après le signal, le temps de réagir.
+func _repondre(case: int) -> Dictionary:
+	await _se_remettre()
 	await _provoquer()
 	await _jusqu_au_signal()
 	_increvable = false
@@ -395,9 +432,12 @@ func _perche() -> void:
 	_verifier(await _provoquer() and _corps.global_position.y > _ogre().global_position.y + 4.0, "il saute aussi, %.1f m plus haut" % (_corps.global_position.y - _ogre().global_position.y))
 	await _jusqu_a_l_impact()
 	_verifier(_sonne(), "et l'atteint")
-	rocher.queue_free()
 	await _secondes(2.0)
-	_verifier(_ogre().is_on_floor() and absf(_ogre().global_position.y - _vagues._au_sol(_ogre().global_position).y) < 0.5, "puis il est debout sur le sol")
+	var ici := _ogre().global_position
+	var a_cote := ici - rocher.global_position
+	_verifier(_ogre().is_on_floor() and absf(ici.y - _ogre()._ramener(ici).y) < 0.5 and maxf(absf(a_cote.x), absf(a_cote.z)) > 1.5,
+		"puis il est debout au pied du rocher, pas dedans (%.1f m plus bas que le héros)" % (_corps.global_position.y - ici.y))
+	rocher.queue_free()
 
 
 func _il_meurt_en_sautant() -> void:
