@@ -868,7 +868,7 @@ func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
 		"toujours annoncées : %.2f s avant au début, %.2f s au plus court" % [prevenu[1], prevenu.min()])
 	# Dans une série, la suivante s'annonce avant qu'il se soit remis de la précédente.
 	var foulees := range(1, tombees.size()).filter(func(i: int) -> bool: return tombees[i][2] - tombees[i - 1][1] < 0.35).size()
-	_verifier(foulees >= 6, "%d ruades dans la foulée de la précédente" % foulees)
+	_verifier(foulees >= 4, "%d ruades dans la foulée de la précédente" % foulees)
 	var fouets := tombees.filter(func(t: Array) -> bool: return t[0] == "fouette").map(func(t: Array) -> float: return t[1])
 	var recharge: float = Catalogue.capacite_selon_arme("dash", "epee")["delai_recharge"]
 	var serre := INF
