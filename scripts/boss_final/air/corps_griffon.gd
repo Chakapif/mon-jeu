@@ -136,11 +136,10 @@ func montrer_le_soin(oui: bool) -> void:
 		var lueur := StandardMaterial3D.new()
 		lueur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		lueur.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		lueur.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		lueur.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		lueur.vertex_color_use_as_albedo = true
 		lueur.albedo_texture = rond
-		lueur.albedo_color = Color(0.3, 0.95, 0.45)
+		lueur.albedo_color = Color(0.2, 0.95, 0.35)
 		var grain := QuadMesh.new()
 		grain.size = Vector2.ONE * 1.5  # sa lueur comprise
 		grain.material = lueur
