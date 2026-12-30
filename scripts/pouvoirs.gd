@@ -408,6 +408,9 @@ func _lancer_la_hache(capacite: Dictionary) -> void:
 	hache.degats = degats(int(capacite["degats"]), capacite)
 	hache.sort = capacite["id"]
 	hache.chemin_modele = capacite["modele"]
+	hache.rebonds = capacite.get("rebonds", 0)
+	hache.portee_rebond = capacite.get("portee_rebond_m", 0.0)
+	hache.passages = capacite.get("passages", 0)
 	hache.heros = _joueur
 	hache.ennemis = ennemis_atteignables
 	hache.position = _joueur.global_position + HAUTEUR

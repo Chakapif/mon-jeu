@@ -42,6 +42,11 @@
 		"explication_allumee": "frappe tout autour de toi, à {portee} m, deux fois plus fort."
 	},
 	{
+		"id": "lancer_hache",
+		"allumee": {"rebonds": 10, "portee_rebond_m": 8.0, "passages": 3},
+		"explication_allumee": "rebondit {rebonds} fois d'un ennemi à l'autre, puis revient. Elle blesse aussi ceux qu'elle traverse, {passages} fois au plus chacun, et deux fois plus fort."
+	},
+	{
 		"_allumee": "en attendant le Rocher de feu, qui prendra sa place : aucun dégât à doubler",
 		"id": "tourbillon",
 		"explication_allumee": "prêt tout de suite, mais il étourdit deux fois moins longtemps."
