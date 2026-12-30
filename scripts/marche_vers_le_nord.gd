@@ -56,6 +56,9 @@ static func _poser_les_reperes(carte: Node3D) -> void:
 		if fiche.has("loin"):
 			_alleger_au_loin(repere, load(fiche["loin"]), float(fiche["loin_m"]))
 	_poser_les_pierres(tous)
+	var r := reglages()
+	carte.get_node("/root/Debug").noter("carte", "grand chemin : %d repères posés, %d pierres au bord des routes" % [
+		r["reperes"].size(), r["pierres"].size()])
 
 
 ## Les petites pierres n'ont pas d'image à elles : nature.gd leur prête la matière de ses
