@@ -99,8 +99,12 @@ func tourne() -> bool:
 	return not _fiche.is_empty()
 
 
+## Le tourbillon le freine ; la pluie de flèches en barrage le plante sur place.
 func facteur_vitesse() -> float:
-	return float(_fiche["facteur_vitesse"]) if tourne() else 1.0
+	if _sorts.ultimes.en_barrage():
+		return 0.0
+	var libre: bool = not tourne() or get_node("/root/Joueur").talents.permet("tornade")
+	return _sorts.communs.allure() * _sorts.sicaire.allure() * (1.0 if libre else float(_fiche["facteur_vitesse"]))
 
 
 func _sur_explosion(point: Vector3) -> void:
@@ -152,6 +156,7 @@ func _physics_process(delta: float) -> void:
 
 # Chacun n'est ralenti qu'une fois : répété, un contrôle prend de moins en moins.
 func _passer() -> void:
+	_sorts.epee.aspirer()
 	_jouer_un_son(SON_DE_PASSE, _joueur.global_position)
 	for ennemi: Node3D in _sorts.ennemis_atteignables():
 		if not _combat._a_portee(ennemi, float(_fiche["rayon"])) or not _combat._en_vue(ennemi):

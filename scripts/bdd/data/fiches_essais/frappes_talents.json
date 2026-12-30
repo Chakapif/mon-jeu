@@ -1,10 +1,10 @@
 {
 	"id": "frappes_talents",
 	"nom": "Sorts de l'arbre : frapper au bon moment",
-	"description": "Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie. Le talent Large éventail augmente les dégâts de l'éventail.",
+	"description": "Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie.",
 	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
 	"lieu": null,
-	"comment": "Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.",
+	"comment": "Ouvrir les talents (N), prendre le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.",
 	"trace": "\\[combat\\] (tourbillon : \\d+ coup|flèche explosive : |sort (coup_brutal_chevalier|tir_en_eventail) )",
 	"reglages": [
 		{"nom": "Durée du tourbillon (s)", "fichier": "capacites.json", "cle": "tourbillon_lames.duree"},

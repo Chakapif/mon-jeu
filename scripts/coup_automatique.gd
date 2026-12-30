@@ -79,7 +79,7 @@ func _sur_cible_changee(ennemi: Node3D) -> void:
 
 func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	# Coupé par une esquive, le coup simple repart juste après elle.
-	if _impact >= 0.0 and capacite.get("effet", "") == "dash" and CombatsDynamiques.rythme_vif(get_tree()):
+	if _impact >= 0.0 and capacite.get("effet", "") in CombatsDynamiques.ESQUIVES and CombatsDynamiques.rythme_vif(get_tree()):
 		_impact = -1.0
 		_attente = 0.0
 	# Un coup simple déjà levé tuerait la proie avant la mise à mort.
@@ -224,6 +224,8 @@ func _porter() -> void:
 		_combat._cible = _cible
 		_combat._cible_designee = true
 		_combat._tirer()
+		if _combat.sorts_talents != null:
+			_combat.sorts_talents.arc.compter_une_simple(_combat._en_cours, _cible)
 		_combat._en_cours = en_cours
 		_combat._cible = visee
 		_combat._cible_designee = designee
@@ -240,6 +242,8 @@ func _porter() -> void:
 		else heros.degats_portes(coup["degats"], heros.bonus_de_degats(), heros.caracteristique_de({}))
 	var facteur := float(_combat._demander(&"facteur", ["auto_attaque"], 1.0))
 	var degats := CombatsDynamiques.part(roundi(entiers * facteur), _part)
+	if _combat.sorts_talents != null:
+		degats = _combat.sorts_talents.epee.force("auto_attaque", _cible, degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	var donnes := CoupDonne.porter(_cible, degats)

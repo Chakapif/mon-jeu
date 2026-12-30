@@ -140,7 +140,7 @@ func _relire_trois_fois(partie: Dictionary, nom: String, arme: String, vue: Stri
 		_verifier(PartieDeMain.ecarts(JSON.parse_string(JSON.stringify(au_sac)), etat["quantites"]).is_empty(), "  les cases du sac montrent tout ce qu'il contient")
 		if tour == 0:
 			var a_part := RANGEMENT + (["coffre", "compte"] if coffre_change else [])
-			var reste := PartieDeMain.ecarts(temoin, _cle(etat)).filter(
+			var reste := PartieDeMain.arbre_rendu(_joueur, temoin) + PartieDeMain.sans_l_arbre(PartieDeMain.ecarts(temoin, _cle(etat))).filter(
 				func(ligne: String) -> bool: return ligne.get_slice(" : ", 0).get_slice("/", 1) not in a_part)
 			_verifier(reste.is_empty(), "  coffre, sol, argent, niveau, points, sorts, quêtes, marchand, barre : pareils %s" % [reste])
 		else:

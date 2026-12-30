@@ -11,6 +11,7 @@ extends Node3D
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const AnneauDePierres := preload("res://scripts/boss_final/sorcier/anneau_de_pierres.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const JAMAIS := INF
 
 ## [param a_temps] : il a dashé dans la fenêtre.
@@ -72,7 +73,7 @@ func arreter() -> void:
 
 
 func _sur_un_sort(capacite: Dictionary, joueur: CharacterBody3D) -> void:
-	if capacite.get("effet", "") == "dash" and avant_de_toucher(joueur) <= float(reglages["fenetre_s"]):
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES and avant_de_toucher(joueur) <= float(reglages["fenetre_s"]):
 		_chutes[joueur].a_temps = true
 
 

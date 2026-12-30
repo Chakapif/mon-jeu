@@ -69,18 +69,10 @@ func _l_arbre_les_donne() -> void:
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
 	for branche: String in ["guerrier", "elfe"]:
-		talents.vider()
-		_donnees.inventaire.ajouter(TENUES[branche])
-		_donnees.equiper("torse", TENUES[branche])
-		for tour in 30:
-			for t: Dictionary in talents.talents("tous") + talents.talents(branche):
-				talents.mettre(t["id"])
+		_tout_prendre(talents, branche)
 		for id: String in FRAPPES:
 			if talents.talent(id)["branche"] == branche:
 				_verifier(_donnees.personnage.sorts.connait(FRAPPES[id]), "%s : %s se lance" % [branche, talents.talent(id)["nom"]])
-	var rang: int = talents.rang("large_eventail")
-	_verifier(rang == 4 and int(_donnees.capacite("tir_en_eventail")["degats"]) == 168,
-		"Large éventail au rang 4 : 120 devient 168 (%s)" % _donnees.capacite("tir_en_eventail")["degats"])
 	_donnees.reinitialiser()
 	Catalogue.forcer_systeme("maitre_d_armes", true)
 	for id: String in FRAPPES.values():

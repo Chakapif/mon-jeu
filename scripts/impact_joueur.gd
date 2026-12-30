@@ -128,10 +128,11 @@ func _valeur(effet: String, cle: String) -> float:
 func _sur_effet(capacite: Dictionary) -> void:
 	_coup = capacite.get("id", "")
 	_image_coup = Engine.get_physics_frames()
-	if capacite.get("effet", "") == "dash" and EffetsHeros.actifs():
-		var vol := _joueur.get_node_or_null("VolPlane")
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES and EffetsHeros.actifs():
+		var dash: bool = capacite["effet"] == "dash"
+		var vol := _joueur.get_node_or_null("VolPlane") if dash else null
 		var onde: float = vol.reglages["vif"]["onde_dash_m"] if vol != null and vol.attaques_permises() else 0.0
-		EffetsHeros.dash(_joueur.get_parent(), _joueur, _combat.direction_du_dash(), capacite["duree"], onde)
+		EffetsHeros.dash(_joueur.get_parent(), _joueur, _combat.direction_du_dash() if dash else _joueur.devant(), capacite["duree"], onde)
 
 
 # Une zone ou une bande de feu annoncée au sol : on ne secoue pas l'écran.

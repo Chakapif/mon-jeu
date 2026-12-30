@@ -2,7 +2,8 @@ extends RefCounted
 ## Contrôle d'une entrée de données d'après son JSON Schema (dossier schemas/).
 ##
 ## Seule la partie de la norme dont les données ont besoin est lue : "type",
-## "required", "properties", "additionalProperties": false, "items", "enum".
+## "required", "properties", "additionalProperties" (false, ou la règle des autres champs),
+## "items", "enum".
 ## ("x-reference" est lu par catalogue.gd.) Les champs qui commencent par "_"
 ## sont des notes.
 
@@ -26,7 +27,11 @@ static func controler(entree: Dictionary, schema: Dictionary, champ: String, mes
 		if String(cle).begins_with("_") or String(cle).begins_with("$"):
 			continue
 		if not proprietes.has(cle):
-			if schema.get("additionalProperties", true) == false:
+			var autres = schema.get("additionalProperties", true)
+			if autres is Dictionary:
+				if not _valeur_valide(entree[cle], autres, champ + cle, messages):
+					entree.erase(cle)
+			elif not autres:
 				messages.append("champ inconnu « %s%s »" % [champ, cle])
 			continue
 		if not _valeur_valide(entree[cle], proprietes[cle], champ + cle, messages):

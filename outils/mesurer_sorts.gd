@@ -144,7 +144,7 @@ func _equiper(profil: Dictionary, niveau: int, qualite := "rare") -> void:
 # Le premier talent de la branche, en partant du haut, qui prend encore un point.
 func _un_point(talents: RefCounted, branche: String) -> bool:
 	return talents.talents(branche).any(func(t: Dictionary) -> bool:
-		return not t["id"] in _sans_talents and talents.mettre(t["id"]))
+		return not t["id"] in _sans_talents and talents.pris_a_la_place(t["id"]) == "" and talents.mettre(t["id"]))
 
 
 ## Les sorts qui blessent et que cette arme permet.

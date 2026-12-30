@@ -36,6 +36,7 @@ func _lancer() -> void:
 	for carte: String in ["", "essai+jeanzantest"]:
 		_ailleurs(carte)
 	Catalogue.choisir_reglages("essai")
+	Catalogue.arbre_talents()["acquis"] = []  # ce que les niveaux ajoutent a son test (test_talents_arc.gd)
 	Catalogue.forcer_systeme("caracteristiques", false)
 	_joueur.reinitialiser()
 	for arme: String in ["epee", "baton", "arc", "arbalete"]:

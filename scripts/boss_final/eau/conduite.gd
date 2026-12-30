@@ -27,6 +27,7 @@ const BULLE_DU_HEROS := preload("res://scripts/boss_final/eau/bulle_du_heros.gds
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const BULLE_FILANTE := preload("res://scripts/boss_final/eau/bulle_filante.gdshader")
 const FILET_D_EAU := preload("res://scripts/boss_final/eau/filet_d_eau.gdshader")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const CLIP := "vol/Jump_Idle"
 
 var joueur: CharacterBody3D
@@ -177,7 +178,7 @@ func montrer_bulle(oui: bool) -> void:
 
 
 func _sur_capacite(capacite: Dictionary) -> void:
-	if capacite.get("effet", "") != "dash":
+	if not capacite.get("effet", "") in CombatsDynamiques.ESQUIVES:
 		return
 	_dash = float(reglages["dash_s"])
 	var voulu := _lire_volant()

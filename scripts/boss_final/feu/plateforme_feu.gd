@@ -38,6 +38,7 @@ const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
 const Oeuf := preload("res://scripts/boss_final/feu/oeuf.gd")
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Monde := preload("res://scripts/boss_final/feu/monde_feu.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const GESTE := "res://scripts/bdd/data/gestes/lave.json"
 const EVITEES := {"vague_rase": "vague rase sautée", "aile_rase": "aile en feu sautée",
 	"jaillit": "jaillissement esquivé", "faux": "faux oiseau esquivé", "traversee": "traversée esquivée"}
@@ -198,7 +199,7 @@ func _laisser(joueur) -> void:
 
 
 func _sur_capacite(capacite: Dictionary, joueur: Node3D) -> void:
-	if capacite.get("effet", "") == "dash":
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES:
 		attaques.dasher(joueur, float(capacite["duree"]))
 
 

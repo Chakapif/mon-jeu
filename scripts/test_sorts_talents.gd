@@ -100,40 +100,32 @@ func _ailleurs() -> void:
 
 # --- L'arbre ---------------------------------------------------------------------
 
-# Les deux règles : la tenue réveille sa branche, puis toutes les branches agissent.
+## Prend toute la branche et ce qui vaut pour tous ; de chaque choix, la première option.
+func _tout_prendre(talents: RefCounted, branche: String) -> void:
+	talents.vider()
+	for tour in 3:  # le coup ultime s'ouvre après les autres
+		for t: Dictionary in talents.talents(branche) + talents.talents("tous"):
+			if talents.pris_a_la_place(t["id"]) == "":
+				talents.mettre(t["id"])
+
+
 func _donnees_des_talents() -> void:
+	print("-- L'arbre les donne --")
 	Catalogue.forcer_systeme("maitre_d_armes", false)  # les arbres enregistrés ont leur test
-	var voulue: bool = Catalogue.arbre_talents()["toutes_les_branches"]
-	for melange: bool in [false, true]:
-		Catalogue.arbre_talents()["toutes_les_branches"] = melange
-		_l_arbre_les_donne_selon(melange)
-	Catalogue.arbre_talents()["toutes_les_branches"] = voulue
-	Catalogue.forcer_systeme("maitre_d_armes", true)
-
-
-func _l_arbre_les_donne_selon(melange: bool) -> void:
-	print("-- L'arbre les donne, %s --" % ("toutes les branches" if melange else "selon la tenue"))
 	var talents: RefCounted = _donnees.talents
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
-	for branche: String in TENUES:
-		talents.vider()
-		_donnees.inventaire.ajouter(TENUES[branche])
-		_donnees.equiper("torse", TENUES[branche])
-		for tour in 30:  # chaque rangée ouvre la suivante
-			for t: Dictionary in talents.talents("tous") + talents.talents(branche):
-				talents.mettre(t["id"])
+	for branche: String in ["guerrier", "elfe", "mage"]:
+		_tout_prendre(talents, branche)
 		for id: String in SORTS:
 			if talents.talent(id)["branche"] in ["tous", branche]:
 				_verifier(_donnees.personnage.sorts.connait(SORTS[id]), "%s : %s se lance" % [branche, talents.talent(id)["nom"]])
 		var bonus: String = {"guerrier": "charge_enchainee", "elfe": "roulade_enchainee", "mage": "retour"}[branche]
 		_verifier(talents.permet(bonus), "%s : le talent « %s » agit" % [branche, bonus])
-	_donnees.equiper("torse", "cuirasse")
-	_verifier(talents.permet("retour") == melange and _donnees.personnage.sorts.connait("teleportation_mage") == melange
-		and _donnees.personnage.sorts.connait("soin"), "sans la robe : téléportation et retour %s, le soin reste" % ("restent" if melange else "dorment"))
 	talents.vider()
 	_verifier(not _donnees.personnage.sorts.connait("soin"), "sans point, rien")
 	_donnees.reinitialiser()
+	Catalogue.forcer_systeme("maitre_d_armes", true)
 
 
 # --- Charge --------------------------------------------------------------------

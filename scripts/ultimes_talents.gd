@@ -5,11 +5,12 @@ extends "res://scripts/ultimes.gd"
 ## Enfant de sorts_talents.gd (carte d'essai). Reprend ultimes.gd, de Jeanzantest, sans
 ## sa jauge : une longue recharge et de la mana, comme les autres sorts de l'arbre.
 ## Tous les nombres sont dans capacites.json. Ce qui change :
-##   geant_chevalier      trop lourd pour le dash et la charge
+##   geant_chevalier      colosse, onde de choc : talents_epee.gd
 ##   pluie_fleches_elfe   il tire à toute vitesse, droit devant : une flèche par salve et par
 ##                        ennemi du cône, jamais plus : seul face à un boss, elle ne fait
 ##                        pas trois fois plus mal ;
 ##                        ni autre attaque ni autre sort, mais il court, pare et esquive
+##                        Barrage (talents.json) : sur place, toutes sur un seul ennemi
 ##                        Dégâts des deux pluies : regle_ultimes.gd
 ##   pluie_meteores_mage  le cercle se place pendant l'incantation, puis ne bouge plus ;
 ##                        chaque point de chute se voit avant (meteore_du_heros.gd)
@@ -33,8 +34,6 @@ const GEANT := "geant"
 const FLECHES := "pluie_fleches"
 const METEORES := "pluie_meteores"
 const NOMS := {GEANT: "géant", FLECHES: "pluie de flèches", METEORES: "pluie de météores"}
-## Trop lourd pour eux.
-const REFUS_DU_GEANT := ["dash", "charge"]
 ## Ce qui reste permis sous la pluie de flèches : se protéger.
 const PERMIS_SOUS_LES_FLECHES := ["blocage", "dash"]
 ## Moins d'ennemis que cela dans le cône : des flèches perdues complètent la salve.
@@ -53,6 +52,7 @@ var _rayon_du_cercle := 0.0  # gardé : les derniers tombent après la fin du so
 var _force := 0.0            # dégâts d'un coup sur la cible principale, fixés au lancement
 var _principale: Node3D      # elle prend tout ; les autres, une part
 var _pris := {}              # combien de météores chacun a déjà pris
+var _barrage := false         # pluie de flèches : tout sur un seul ennemi, planté sur place
 var _file: Array = []        # ceux qui attendent leur flèche de cette salve ; null : perdue
 var _servis: Array = []      # les ennemis de cette salve
 var _entre_deux := 0.0       # secondes entre deux flèches de cette salve
@@ -80,8 +80,6 @@ func _poser_les_signes() -> void:
 ## Pourquoi [param capacite] ne part pas pendant un coup ultime ("" : elle part).
 func retient(capacite: Dictionary) -> String:
 	var effet: String = capacite.get("effet", "")
-	if en_cours() == GEANT and effet in REFUS_DU_GEANT:
-		return "Trop lourd"
 	if en_cours() == FLECHES and not effet in PERMIS_SOUS_LES_FLECHES:
 		return "Pluie de flèches en cours"
 	return ""
@@ -98,12 +96,19 @@ func commencer(capacite: Dictionary) -> void:
 			_retenir_l_arme(_restant)
 			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
 			_principale = null
+			_barrage = _donnees.talents.permet("barrage")
+			if _barrage:
+				_capacite["salve_s"] = float(_capacite["salve_s"]) * _donnees.talents.reglage("barrage", "salve_part")
+				_force *= _donnees.talents.reglage("barrage", "degats_part")
+				_noter("barrage : un seul ennemi, sur place")
 		METEORES:
 			_centre = _devant_lui(_capacite)
 			_rayon_du_cercle = float(_capacite["rayon"])
 			_pris = {}
 			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
 			_principale = null
+			if _donnees.talents.permet("astre"):
+				_force *= _donnees.talents.reglage("astre", "fois")
 	_noter("%s : %.0f s" % [NOMS[en_cours()], _restant])
 	commence.emit(en_cours())
 
@@ -114,6 +119,7 @@ func arreter() -> void:
 		return
 	var id: String = _capacite["id"]
 	var coupee := _restant > 0.0  # à son heure, le geste finit seul
+	_barrage = false
 	super()
 	match effet:
 		GEANT:
@@ -160,7 +166,7 @@ func _une_fleche(direction: Vector3) -> void:
 	if _file.is_empty():
 		_file = _dans_le_cone(direction)
 		_servis = _file.duplicate()
-		while _file.size() < FLECHES_MIN:
+		while _file.size() < (1 if _barrage else FLECHES_MIN):
 			_file.append(null)
 		_entre_deux = float(_capacite["salve_s"]) / _file.size()
 	_salve += _entre_deux
@@ -168,6 +174,22 @@ func _une_fleche(direction: Vector3) -> void:
 	_rang += 1
 	_decocher(direction, vise if is_instance_valid(vise) and vise.est_vivant() else null)
 	_geste_de_tir()
+
+
+## Vrai tant qu'il tire en barrage : il ne marche pas.
+func en_barrage() -> bool:
+	return _barrage and en_cours() == FLECHES
+
+
+# En barrage : la cible choisie, sinon le plus proche devant lui, et personne d'autre.
+func _dans_le_cone(direction: Vector3) -> Array:
+	if not _barrage:
+		return super(direction)
+	var choisie: Node3D = _combat._cible_du_clic()
+	if choisie != null and choisie.est_vivant() and _combat._en_vue(choisie) \
+			and _combat._distance(choisie) <= float(_capacite["portee"]):
+		return [choisie]
+	return super(direction).slice(0, 1)
 
 
 # Une flèche perdue ne touche que le décor : sinon un ennemi seul les prendrait toutes.
@@ -244,6 +266,8 @@ func centre_du_cercle(_depuis: Vector3) -> Vector3:
 
 
 func _faire_pleuvoir(delta: float) -> void:
+	if _donnees.talents.permet("meteores_suivent"):
+		_centre = _devant_lui(_capacite)
 	_salve -= delta
 	if _salve > 0.0 or _rang >= int(_capacite["nombre"]):
 		return
