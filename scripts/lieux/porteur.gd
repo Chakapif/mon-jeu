@@ -241,6 +241,18 @@ func _sortir_de_la_main() -> Node3D:
 	return objet
 
 
+## Ce qu'il tient disparaît avec le lieu d'où ça vient : rien ne tombe, sa main se libère.
+func perdre() -> void:
+	if _objet == null:
+		return
+	_noter("perdu", _objet)
+	_objet = null
+	_ne_plus_viser()
+	_attache.queue_free()  # et l'objet avec
+	_attache = null
+	_cacher_le_bouclier(false)
+
+
 func _envoyer(chemin: PackedVector3Array, arrivee: Vector3, mot: String) -> void:
 	var objet := _sortir_de_la_main()
 	_noter(mot, objet)

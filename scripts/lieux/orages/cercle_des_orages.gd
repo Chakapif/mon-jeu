@@ -119,6 +119,19 @@ func _lever_l_orage() -> void:
 	add_child(_nuage)
 
 
+# Le cercle s'en va (éteint par F1) : ses lances aussi, même en main ou plantées ailleurs.
+# Oubliée, une lance se reprenait avec F à la place de celles du cercle suivant.
+func _notification(quoi: int) -> void:
+	if quoi != NOTIFICATION_PREDELETE:
+		return
+	for lance in lances:
+		if not is_instance_valid(lance) or is_ancestor_of(lance):
+			continue
+		if is_instance_valid(lance.porteur):
+			lance.porteur.perdre()
+		lance.queue_free()
+
+
 func _forger() -> Node3D:
 	var modele: Node3D = (load(LANCE) as PackedScene).instantiate()
 	Matieres.habiller(modele)
