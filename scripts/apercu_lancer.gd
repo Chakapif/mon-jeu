@@ -27,6 +27,7 @@ var _rayon := 0.0
 func _ready() -> void:
 	name = "ApercuLancer"
 	top_level = true
+	global_transform = Transform3D.IDENTITY  # ses points sont ceux du monde, où qu'on le pose
 	# Recalculé à chaque image : l'interpolation le ferait traîner.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_matiere_fil.set_shader_parameter("fil", true)

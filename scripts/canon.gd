@@ -13,8 +13,8 @@ extends Node3D
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/canon.json"
-## Le modèle réaliste (habits_canon.gd), posé si son système est allumé.
 const VISEE := "res://scripts/apercu_lancer.gd"  # chargé seulement avec « canon_realiste »
+## Le modèle réaliste (habits_canon.gd), posé si son système est allumé.
 const HABITS := "res://scenes/canon_realiste.tscn"
 ## Le dessus du canon (m), où le héros caché reste assis.
 const SELLE := 1.65
@@ -47,12 +47,12 @@ var _joueur: CharacterBody3D
 var _zoom := 0.0
 var _f_a_servi := false
 var _habits: Node3D  # null : le modèle d'origine
+var _apercu: Node3D  # la visée sobre des objets à lancer ; null : points et rond de couleur
 
 @onready var _tourelle: Node3D = $Tourelle
 @onready var _fut: Node3D = $Tourelle/Fut
 @onready var _bouche: Marker3D = $Tourelle/Fut/Bouche
 @onready var _invite: Label3D = $Invite
-var _apercu: Node3D  # la visée sobre des objets à lancer ; null : points et rond de couleur
 @onready var _points: MultiMeshInstance3D = $Courbe
 @onready var _arrivee: MeshInstance3D = $Arrivee
 
