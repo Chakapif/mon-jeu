@@ -408,6 +408,12 @@ static func revenir_aux_differences() -> void:
 	recharger()
 
 
+## Vrai si ce système existe dans cette version : pour qui dépend d'un autre, peut-être absent.
+static func a_un_systeme(nom: String) -> bool:
+	_assurer_chargement()
+	return _systemes.has(nom)
+
+
 static func systeme_actif(nom: String) -> bool:
 	_assurer_chargement()
 	if not _systemes.has(nom):
