@@ -23,7 +23,6 @@ const GROUPE := "runes_boss"
 const LUEUR := Color(1.0, 0.3, 0.08)
 const ROCHE := "res://assets/matieres/roche.webp"
 const MATIERE := preload("res://scripts/rune_gravee.gdshader")
-const FEU_EN_L_AIR := 0.5  # ses flammes dépassent son cœur d'autant
 const EN_L_AIR := 4.0  # m au-dessus du sol : le joueur vole
 const RETENUE := 0.2     # s : toutes allumées mais retenues, elles réessaient
 ## Les traits de chaque signe : [x, y, x, y], de -1 à 1, quatre au plus. Des signes inventés
@@ -344,7 +343,7 @@ func _dessiner() -> void:
 	_zone.top_level = true
 	add_child(_zone)
 	_zone.global_position = _but
-	_zone.add_child(EffetsDragons.boule("cethiel", rayon * FEU_EN_L_AIR, Vector3.ZERO))
+	_zone.add_child(EffetsDragons.boule("cethiel", rayon, Vector3.ZERO))
 
 
 func _retirer_la_zone() -> void:
