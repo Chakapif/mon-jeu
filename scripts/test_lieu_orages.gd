@@ -235,8 +235,11 @@ func _touche() -> void:
 	await _engage()
 	_heros.global_position = _lieu.lances[0].global_position + Vector3(1.0, 0.4, 0.0)
 	await _attendre(0.2)
+	var lance: Node3D = _lieu.lances[0]
+	var avant := "à %.1f m, libre %s, prenable %s, à portée %s, mains libres %s, porteur %s" % [_heros.global_position.distance_to(lance.global_position),
+		lance.libre(), lance.prenable, lance.zone.a_portee(), _combat.mains_libres(), _heros.has_node(Porteur.NOM)]
 	await _appuyer_sur_f()
-	_verifier(_lieu._en_main() == _lieu.lances[0], "F prend la première lance")
+	_verifier(_lieu._en_main() == lance, "F prend la première lance (avant : %s ; après : libre %s)" % [avant, lance.libre()])
 	await _appuyer_sur_f()
 	_verifier(_lieu._en_main() == null and _lieu._plantee == _lieu.lances[0], "F la plante : la foudre la veut")
 
