@@ -49,6 +49,9 @@ func _lancer() -> void:
 	_heros.get_node("CombatJoueur").intouchable = true
 	root.get_node("Joueur").personnage.immortel = true
 	_verifier(_etape() == "01_trois_tas_d_os/reveil" and _acte.pluie.tombe, "quête 1, au réveil : il pleut (%s)" % _etape())
+	_verifier(not _acte.village.tables[0].visible and not _acte.village.plancher.visible, "hors de la quête 3, rien d'elle n'est posé")
+	# Sans ses maisons, la quête 3 est « à venir » dans main : le test la joue comme si elles étaient là.
+	Recit.quete("03_le_village_vide").erase("a_venir")
 	for numero in [1, 2, 3]:
 		var essai: Dictionary = Recit.par_numero(numero).get("a_tester", {})
 		_verifier(str(essai.get("commande", "")) != "" or essai.get("lieu") is Array, "quête %d : « Y aller » mène sur place (%s)" % [numero, essai])
@@ -183,7 +186,7 @@ func _le_village(emmene: bool) -> void:
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
 	_aller(village.global_position + Vector3(0, 0, 0))
 	await _secondes(1.2)
-	_verifier(_etape() == "03_le_village_vide/tables", "au village (%s)" % _etape())
+	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible, "au village, les tables et la trappe sont là (%s)" % _etape())
 	_aller(village.tables[0].global_position + village.tables[0].global_basis.z * 1.5)
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/portes", "les tables mises (%s)" % _etape())

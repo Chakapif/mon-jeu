@@ -15,6 +15,7 @@ extends Node3D
 ## Réglages : data/essai/histoire/acte1a.json, clé « village ».
 
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const HAUT_M := 60.0
 const VEILLE_S := 0.25
@@ -41,6 +42,7 @@ var _veille := 0.0
 var _depuis := 0.0
 var _attente_dite := false
 var _pret := false
+var _decor_montre := true
 
 
 func _ready() -> void:
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_plancher(fiche["plancher"])
 	_creer_l_enfant()
 	_pret = true
+	_montrer_le_decor(_se_joue())
 	acte.noter("village vide : %d tables, %d portes, le plancher, %s" % [tables.size(), portes.size(),
 		"dans le lieu du village" if _lieu() != null else "sans le lieu, à sa place seule"])
 	_reprendre()
@@ -114,13 +117,14 @@ func _veiller() -> void:
 	if lui == null:
 		return
 	var quete := str(reglages["quete"])
+	_montrer_le_decor(_se_joue())
 	var au_plancher: bool = acte.en_cours(quete, "plancher")
 	var sauve: bool = acte.memoire().sait("sauve:enfant")
 	# D'abord ce que dit la mémoire : une autre partie, un essai qui repart de plus tôt, un
 	# choix fait sans lui (commande d'essai).
-	if etat == Etat.ASSIS and not sauve:
+	if etat == Etat.ASSIS and (not sauve or _a_venir()):
 		_recacher()
-	elif not au_plancher and (etat in [Etat.SORT, Etat.SUIT, Etat.ATTEND] or etat != Etat.ASSIS and sauve):
+	elif not au_plancher and (etat in [Etat.SORT, Etat.SUIT, Etat.ATTEND] or etat != Etat.ASSIS and sauve and not _a_venir()):
 		_reprendre()
 	if acte.en_cours(quete, "tables"):
 		_vu(lui, tables, float(reglages["tables_vues_m"]), "les tables")
@@ -172,10 +176,31 @@ func _veiller_l_enfant(lui: Node3D) -> void:
 		_recacher()
 
 
+## Vrai pendant la quête 3 : les tables, les portes et la trappe n'existent qu'alors.
+func _se_joue() -> bool:
+	var d = acte.deroulement()
+	return d != null and str(d.quete_en_cours().get("id", "")) == str(reglages["quete"])
+
+
+func _montrer_le_decor(oui: bool) -> void:
+	if oui == _decor_montre:
+		return
+	_decor_montre = oui
+	for chose: Node3D in tables + portes + [plancher]:
+		chose.visible = oui
+	acte.noter("village vide : %s" % ("les tables, les portes et la trappe sont posées" if oui else "rien de la quête n'est posé, elle ne se joue pas"))
+
+
+## Une quête « à venir » (sa page seulement) : sa mémoire est posée, mais personne ne l'a
+## jouée ; l'enfant n'est pas à la forge.
+func _a_venir() -> bool:
+	return bool(Recit.quete(str(reglages["quete"])).get("a_venir", false))
+
+
 # Ce que dit la mémoire, à l'ouverture de la carte (ou quand le choix s'est fait sans lui).
 func _reprendre() -> void:
 	var memoire = acte.memoire()
-	if memoire.sait("sauve:enfant") and not memoire.est_mort("enfant"):
+	if memoire.sait("sauve:enfant") and not memoire.est_mort("enfant") and not _a_venir():
 		_asseoir()
 	else:
 		_recacher()
