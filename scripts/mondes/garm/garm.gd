@@ -15,6 +15,7 @@ extends "res://scripts/ennemi.gd"
 ##                      pris derrière une pierre, le héros hors d'atteinte -> SECOUE (trois
 ##                      secousses : elle se fend, la glace tombe) -> ARRACHE -> CHUTE -> à la charge
 ##                      COURT, près -> GRIFFE -> SOUFFLE
+##                      COURT, loin -> GRIFFE (le givre : son souffle, en éventail étroit et long) -> SOUFFLE
 ##                      COURT, loin -> RAMASSE -> BOND (la charge, plus longue) -> SOUFFLE
 ##                      COURT, loin -> JETTE -> SOUFFLE, et les morceaux de ruine volent
 ## Il choisit selon la distance (garm.json, « choix »), sans se répéter, et n'attend jamais
@@ -25,7 +26,7 @@ extends "res://scripts/ennemi.gd"
 ## pas rester là). Ses nombres : data/garm.json. Sa vie : pnjs.json, « garm ».
 
 ## « evite », « touche », « pare », « saute », « etrangle », « arrache », « deroule », « glisse », « heurte »,
-## « hurle », « griffe », « charge », « jet », « fend » (une secousse sur la pierre qui le
+## « hurle », « griffe », « givre », « charge », « jet », « fend » (une secousse sur la pierre qui le
 ## retient) : pour le journal et les tests.
 signal fait(quoi: String, coup: String)
 signal vaincu
@@ -327,6 +328,8 @@ func _choisir(vers: Vector3, loin: float, presse := false) -> bool:
 		return false
 	var envisages := ", ".join(possibles.keys())
 	_oter_les_redites(possibles)
+	if possibles.size() == 1 and possibles.has(_dernier) and not presse:
+		return false  # rien d'autre : il attend un instant plutôt que de se répéter
 	var total := 0.0
 	for nom: String in possibles:
 		total += possibles[nom]
@@ -354,6 +357,7 @@ func _possibles(vers: Vector3, loin: float, presse: bool) -> Dictionary:
 	var morsure: Dictionary = regles["morsure"]
 	peut["morsure"] = loin < float(morsure["a_moins_de_m"]) and _peut_parer(float(morsure["annonce_s"]) * _hate())
 	peut["griffe"] = loin < float(regles["griffe"]["a_moins_de_m"])
+	peut["givre"] = loin > float(regles["givre"]["a_plus_de_m"])
 	var charge: Dictionary = regles["charge"]
 	peut["charge"] = loin > float(charge["a_plus_de_m"]) and _place_devant(vers.normalized()) > float(charge["long_m"][0])
 	peut["jet"] = loin > float(regles["jet"]["a_plus_de_m"])
@@ -399,8 +403,8 @@ func _decider(nom: String, pourquoi: String) -> void:
 			_preparer_le_bond(_vers_le_heros(), nom)
 		"morsure":
 			_preparer_la_morsure()
-		"griffe":
-			_preparer_la_griffe()
+		"griffe", "givre":
+			_preparer_l_eventail(nom)
 		"jet":
 			_preparer_le_jet()
 		_:
@@ -582,17 +586,19 @@ func _reculer(vers: Vector3) -> void:
 		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
-# --- La griffe : un revers de patte, près de lui -------------------------------------
+# --- L'éventail : un revers de patte près de lui, ou son souffle de givre, de loin ----
 
-func _preparer_la_griffe() -> void:
-	var fiche: Dictionary = regles["griffe"]
+## [param nom] : « griffe » ou « givre ».
+func _preparer_l_eventail(nom := "griffe") -> void:
+	var fiche: Dictionary = regles[nom]
+	_coup_nom = nom
 	_sens = _vers_le_heros().normalized() if _vers_le_heros().length() > 0.1 else _devant()
 	_pied = global_position
 	coup = {"forme": "cone", "portee_m": fiche["portee_m"], "demi_angle_deg": fiche["demi_angle_deg"]}
 	_annonce = float(fiche["annonce_s"]) * _hate()
 	_signe = Signes.esquiver(get_parent(), coup, _pied, _sens)
 	corps.tenir("gronde")
-	_annoncer("griffe", _annonce)
+	_annoncer(nom, _annonce)
 	_changer(Garm.GRIFFE, _annonce)
 
 
@@ -605,9 +611,9 @@ func _griffer(delta: float) -> void:
 	get_node("/root/Sons").jouer("coup_brutal", global_position)
 	var pouvoirs: Node = _joueur.get_node("CombatJoueur").pouvoirs if _joueur != null else null
 	if _joueur != null and _est_dans_la_zone(_joueur) and not (pouvoirs != null and pouvoirs.en_esquive()):
-		_blesser("griffe", _sens)
+		_blesser(_coup_nom, _sens)
 	else:
-		fait.emit("evite", "griffe")
+		fait.emit("evite", _coup_nom)
 	_lacher_le_signe(true)
 	_souffler(float(regles["souffle_s"]) * _hate())
 

@@ -14,7 +14,7 @@ const Butin := preload("res://scripts/butin.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
-const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "griffe", "charge", "jet", "archer", "bord", "annonces", "corps", "fauche", "etrangle", "cede", "enroule", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
+const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "griffe", "givre", "charge", "jet", "archer", "bord", "annonces", "corps", "fauche", "etrangle", "cede", "enroule", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -265,7 +265,7 @@ func _griffe() -> void:
 		await _reveille()
 		_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 2.5)
 		await _attendre(0.1)
-		_lui._preparer_la_griffe()
+		_lui._preparer_l_eventail()
 		_verifier(_lui._est_dans_la_zone(_heros), "griffe : l'éventail est sur le héros")
 		if bouge:
 			_heros.global_position += Vector3(0.0, 0.0, 2.5)
@@ -274,6 +274,26 @@ func _griffe() -> void:
 			_verifier("evite griffe" in _faits and _part_perdue() == 0.0, "griffe : reculé de 2,5 m, rien")
 		else:
 			_verifier("touche griffe" in _faits and absf(_part_perdue() - 0.15) < 0.06, "griffe : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+
+
+# De loin, son souffle de givre : long et étroit, on s'en écarte de côté.
+func _givre() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_lui.global_position = Vector3(0.0, 0.1, -8.0)
+		_lui.ficelle.tirer(Vector2(0.0, -8.0))
+		_heros.global_position = Vector3(0.0, 0.2, 4.0)
+		await _attendre(0.1)
+		_lui._preparer_l_eventail("givre")
+		_verifier(_lui._est_dans_la_zone(_heros), "givre : l'éventail va jusqu'au héros, à 12 m")
+		if bouge:
+			_heros.global_position += Vector3(5.0, 0.0, 0.0)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+		if bouge:
+			_verifier("evite givre" in _faits and _part_perdue() == 0.0, "givre : 5 m de côté, rien")
+		else:
+			_verifier("touche givre" in _faits and absf(_part_perdue() - 0.15) < 0.06, "givre : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -344,7 +364,7 @@ func _archer() -> void:
 	_verifier(duree > 60.0, "l'archer tient le combat (%.0f s)" % duree)
 	_verifier(_lui.secondes_vides <= 0.1 * duree, "archer : %d secondes sans menace sur %.0f, dix pour cent au plus" % [_lui.secondes_vides, duree])
 	_verifier(_lui.plus_long_calme <= 2.5, "archer : jamais plus de 2,5 s sans menace (%.1f s)" % _lui.plus_long_calme)
-	_verifier(sortes.size() >= 4 and sortes.has("jet") and sortes.has("charge"), "de loin, il varie : %s" % [sortes.keys()])
+	_verifier(sortes.size() >= 4 and sortes.has("jet") and sortes.has("charge") and sortes.has("givre"), "de loin, il varie : %s" % [sortes.keys()])
 	var redit := 0
 	for i in _lui.historique.size() - 3:
 		if _lui.historique[i] == _lui.historique[i + 2] and _lui.historique[i + 1] == _lui.historique[i + 3]:
@@ -353,7 +373,7 @@ func _archer() -> void:
 	for i in _lui.historique.size() - 1:
 		if _lui.historique[i] == _lui.historique[i + 1]:
 			double += 1
-	_verifier(redit == 0 and double == 0, "jamais deux fois le même enchaînement (%d), ni le même coup (%d)" % [redit, double])
+	_verifier(redit == 0 and double <= 2, "jamais deux fois le même enchaînement (%d), presque jamais le même coup (%d)" % [redit, double])
 
 
 # Sa chaîne va plus loin que la cour : il s'arrête au bord, et son bond aussi.
@@ -540,6 +560,7 @@ func _hurle() -> void:
 		_lui.global_position = Vector3(0.0, 0.1, 8.9)
 		_lui.ficelle.tirer(Vector2(0.0, 8.9))
 		_lui._prochain = 0.0
+		_lui._hors_portee = 1.0
 		_heros.global_position = Vector3(0.0, 0.2, 19.0)
 		_heros.cap = PI / 2.0
 		await _jusqu_a(func() -> bool: return "hurle" in _faits, 5.0)

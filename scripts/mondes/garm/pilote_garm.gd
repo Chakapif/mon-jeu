@@ -178,6 +178,14 @@ func _sortir_de_la_zone(lui: Node3D) -> bool:
 			return false
 		_faire_face(lui.global_position)
 		return true
+	if _sortie == Vector3.INF and lui.coup["forme"] == "cone" and float(lui.coup["portee_m"]) > 6.0:
+		# Long et étroit : de côté, du côté où il est déjà.
+		var cote: Vector3 = lui._sens.cross(Vector3.UP)
+		var ecart: float = (_heros.global_position - lui._pied).dot(cote)
+		var bord := _a_plat(_heros.global_position - lui._pied).length() * tan(deg_to_rad(float(lui.coup["demi_angle_deg"]))) + 1.5
+		_sortie = _heros.global_position + cote * ((bord if ecart >= 0.0 else -bord) - ecart)
+		if _mal_place(_sortie):
+			_sortie = _heros.global_position + cote * ((-bord if ecart >= 0.0 else bord) - ecart)
 	if _sortie == Vector3.INF and lui.coup["forme"] == "cone":
 		# L'éventail devant lui : en arrière, ou de côté si derrière c'est le vide.
 		var ecart := _a_plat(_heros.global_position - lui._pied)

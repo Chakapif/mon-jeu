@@ -36,13 +36,15 @@
 	"choix": {
 		"pres_m": 4.5,
 		"loin_m": 10.0,
-		"poids": {"griffe": [3, 0, 0], "morsure": [3, 1, 0], "bond": [1, 3, 0], "fauche": [1, 3, 2], "charge": [0, 2, 3], "jet": [0, 1, 4], "hurle": [0, 0, 2]},
-		"suite": {"bond": "griffe", "griffe": "morsure", "morsure": "bond", "charge": "jet", "jet": "charge", "hurle": "jet", "fauche": "bond"},
+		"poids": {"griffe": [3, 0, 0], "givre": [0, 1, 3], "morsure": [3, 1, 0], "bond": [1, 3, 0], "fauche": [1, 3, 2], "charge": [0, 2, 3], "jet": [0, 1, 4], "hurle": [0, 0, 2]},
+		"suite": {"bond": "griffe", "griffe": "morsure", "morsure": "bond", "charge": "jet", "jet": "givre", "givre": "charge", "hurle": "jet", "fauche": "bond"},
 		"suite_fois": 3.0,
 		"redites": 8
 	},
 	"_griffe": "Un revers de patte devant lui, en éventail : reculer ou esquiver au travers.",
 	"griffe": {"annonce_s": 0.75, "portee_m": 3.8, "demi_angle_deg": 55, "a_moins_de_m": 5.0, "faute": "mineure", "recul_m": 2.5},
+	"_givre": "Son souffle de givre, en éventail long et étroit, de loin : s'écarter de côté, ou esquiver au travers. Choix provisoire.",
+	"givre": {"annonce_s": 1.0, "portee_m": 15.0, "demi_angle_deg": 16, "a_plus_de_m": 6.0, "faute": "mineure", "recul_m": 2.0},
 	"_charge": "Une ruée tout droit, plus longue et plus basse que le bond, annoncée au sol. Enchaîné, la chaîne et les pierres l'arrêtent avant.",
 	"charge": {"annonce_s": 1.0, "vite_m_s": 24.0, "depasse_m": 3.0, "long_m": [8.0, 18.0], "large_m": 3.0, "a_plus_de_m": 7.0, "souffle_s": 0.35, "faute": "majeure", "recul_m": 4.0},
 	"_jet": "Il arrache un morceau de ruine et le lance là où se tient le héros ; « nombre » morceaux à chaque tiers de sa vie, le suivant là où il va. Le rond s'allume dès qu'il lâche.",
