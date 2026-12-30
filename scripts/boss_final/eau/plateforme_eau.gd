@@ -72,6 +72,7 @@ var monde: Monde  # le fond, les rayons : rien que pour l'œil
 var _boule: MeshInstance3D
 var _barre: CanvasLayer
 var _reprise := false
+var _depuis_la_phrase := INF  # secondes depuis qu'une phrase s'est écrite à l'écran
 var _suivis := {}         # conduite -> ce qu'on sait d'elle (voir _suivre)
 var _gestes: Array = []   # coups de mêlée en train de partir (voir _avancer_les_gestes)
 var _rouge := 0.0
@@ -244,9 +245,10 @@ func _mener(conduite: Node3D, delta: float) -> void:
 	conduite.avancer(delta)
 	if etat != Etat.CONDUITE:
 		return
-	# Le coup automatique ne pousse pas les oursins : c'est au joueur de choisir l'instant.
+	# Le coup automatique ne lance pas un oursin : c'est au joueur de choisir l'instant.
 	var seul: Node = joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
-	if seul != null and oursins.rang_de(joueur.get_node("Ciblage").cible_actuelle()) >= 0:
+	var vise: int = oursins.rang_de(joueur.get_node("Ciblage").cible_actuelle())
+	if seul != null and vise >= 0 and oursins.attend(vise):
 		seul.engagee = false
 	suivi["traine"] = suivi["traine"] + delta if conduite.branche < 0 else 0.0
 	if _dans_la_gueule(conduite):
@@ -412,6 +414,13 @@ func _dire_sans_prix(erreur: String, trace: String) -> void:
 	punitions.voix.dire("eau", erreur, _rates[erreur])
 
 
+func _ecrire(quoi: String) -> void:
+	var phrases: Dictionary = fiche["phrases"]
+	if _depuis_la_phrase >= float(phrases["phrase_entre_s"]):
+		_depuis_la_phrase = 0.0
+		a_dire.emit(phrases[quoi])
+
+
 func _dans_la_gueule(conduite: Node3D) -> bool:
 	var pres := float(fiche["kraken"]["gueule_m"])
 	if conduite.branche >= 0 and reseau.branches[conduite.branche].sorte == "but" \
@@ -426,6 +435,7 @@ func _dans_la_gueule(conduite: Node3D) -> bool:
 func _physics_process(delta: float) -> void:
 	if not en_cours:
 		return
+	_depuis_la_phrase += delta
 	if etat == Etat.CONDUITE:
 		reseau.avancer(delta)
 		_avancer_les_gestes(delta)
@@ -500,7 +510,8 @@ func _poser_les_courants(plan: Dictionary) -> void:
 	oursins.touche.connect(_sur_oursin_touche)
 	oursins.engage.connect(_sur_oursin_engage)
 	oursins.depasse.connect(func(_rang: int, _conduite: Node3D) -> void:
-		_dire_sans_prix("oursin_manque", "oursin dépassé, il retourne à sa place"))
+		_dire_sans_prix("oursin_manque", "oursin dépassé, il retourne à sa place")
+		_ecrire("depasse"))
 
 
 # Le même circuit vu dans un miroir : il tourne dans l'autre sens.
@@ -684,13 +695,18 @@ func _avancer_les_gestes(delta: float) -> void:
 
 func _sur_oursin_touche(rang: int, sort: String) -> void:
 	var attaque := Catalogue.obtenir_capacite(sort)
-	if etat != Etat.CONDUITE or attaque.is_empty():
-		return  # le coup automatique n'a pas de fiche : il ne pousse rien
+	if etat != Etat.CONDUITE:
+		return
 	var frappeur: Node3D = null
 	for conduite in _suivis:
 		if frappeur == null or conduite.joueur.get_node("Ciblage").cible_actuelle() == oursins.elans[rang].cible:
 			frappeur = conduite
 	if frappeur == null:
+		return
+	if attaque.is_empty():  # le coup automatique n'a pas de fiche : il soutient, sans lancer
+		var seul: Node = frappeur.joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
+		if seul != null:
+			oursins.soutenir(rang, frappeur, seul.attente())
 		return
 	if oursins.attend(rang):
 		_noter("oursin lancé, à %s" % attaque["nom"].to_lower())
