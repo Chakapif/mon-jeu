@@ -216,7 +216,7 @@ func _clic() -> void:
 		clic.pressed = presse
 		clic.position = milieu
 		clic.global_position = milieu
-		Input.parse_input_event(clic)
+		root.push_input(clic, true)  # en coordonnées de l'écran du jeu, après l'étirement
 		await _attendre(0.1)
 	_verifier(_en_main() == lance, "un clic sur le bouton prend la lance")
 	Porteur.de(_heros).poser()
