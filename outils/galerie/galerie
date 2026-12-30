@@ -1,0 +1,693 @@
+#!/usr/bin/python3 -I
+"""Galerie locale : on voit les candidats (modèles, lieux, images) dans son navigateur, et on clique.
+
+Mode d'emploi : LISEZMOI.md. Les sujets et les réponses vivent hors du dépôt,
+dans le dossier GALERIE_DOSSIER. La source de vérité est reponses.jsonl (ajouts
+seulement) ; etat.json en est le résumé, recalculé à chaque changement.
+"""
+import contextlib
+import fcntl
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+CODE = Path(__file__).resolve().parent
+DEPOT = CODE.parents[1]
+DONNEES = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+DOSSIER = Path(os.environ.get("GALERIE_DOSSIER") or DONNEES / "mon-jeu-galerie").expanduser().resolve()
+PORT = int(os.environ.get("GALERIE_PORT", "8737"))
+ADRESSE = f"http://localhost:{PORT}"
+SUJETS, ARCHIVES, CACHE = DOSSIER / "sujets", DOSSIER / "archives", DOSSIER / "cache"
+REPONSES, ETAT = DOSSIER / "reponses.jsonl", DOSSIER / "etat.json"
+EXEMPLE, BRANCHE_IMAGES = CODE / "exemple", "galerie-images"
+PID, JOURNAL, VERROU = DOSSIER / "serveur.pid", DOSSIER / "serveur.log", DOSSIER / ".verrou"
+
+LARGEUR_MAX = 2000
+VIGNETTE = (144, 108)
+CANDIDATS_MAX = 6
+IMAGES_MAX = 9
+TEXTE_MAX = 4000
+MODELE_MAX = 80_000_000
+NOM_VALIDE = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
+TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+PAGES = {
+    "/": ("page.html", "text/html; charset=utf-8"),
+    "/page.css": ("page.css", "text/css; charset=utf-8"),
+    "/page.js": ("page.js", "text/javascript; charset=utf-8"),
+}
+CHOIX = {"prends", "peut-etre", "non"}
+
+
+class Erreur(Exception):
+    pass
+
+
+# --- Sujets -----------------------------------------------------------------
+
+def lire_sujet(dossier):
+    """Lit et vérifie un sujet ; lève Erreur avec une explication claire."""
+    if not NOM_VALIDE.fullmatch(dossier.name):
+        raise Erreur(f"nom de dossier « {dossier.name} » : minuscules, chiffres et tirets seulement")
+    try:
+        brut = json.loads((dossier / "sujet.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise Erreur(f"sujet.json illisible : {e}")
+    if not isinstance(brut, dict):
+        raise Erreur("sujet.json doit contenir un objet")
+    for champ in ("titre", "question"):
+        if not isinstance(brut.get(champ), str) or not brut[champ].strip():
+            raise Erreur(f"« {champ} » manque")
+    candidats = brut.get("candidats")
+    if not isinstance(candidats, list) or not 1 <= len(candidats) <= CANDIDATS_MAX:
+        raise Erreur(f"il faut de 1 à {CANDIDATS_MAX} candidats")
+    propres, racine = [], dossier.resolve()
+    for c in candidats:
+        if not isinstance(c, dict):
+            raise Erreur("chaque candidat doit être un objet")
+        for champ in ("numero", "nom", "explication", "auteur", "licence"):
+            if not str(c.get(champ, "")).strip():
+                raise Erreur(f"candidat {c.get('numero', '?')} : « {champ} » manque")
+        propres.append({k: str(c[k]) for k in ("numero", "nom", "explication", "auteur", "licence")}
+                       | {"fiche": lire_fiche(c), "images": lire_images(c, dossier, racine),
+                          "modele": lire_modele(c, dossier, racine)})
+    if len({c["numero"] for c in propres}) != len(propres):
+        raise Erreur("deux candidats ont le même numéro")
+    return {"id": dossier.name, "titre": brut["titre"], "question": brut["question"],
+            "multiple": bool(brut.get("multiple", False)), "candidats": propres,
+            "date": (dossier / "sujet.json").stat().st_mtime}
+
+
+def lire_fiche(c):
+    """« fiche », facultative : des paires titre et texte court, montrées dans l'ordre."""
+    fiche = c.get("fiche", {})
+    if not isinstance(fiche, dict) or not all(isinstance(v, str) and v.strip() for v in fiche.values()):
+        raise Erreur(f"candidat {c['numero']} : « fiche » doit être un objet de textes")
+    return [[k, v.strip()] for k, v in fiche.items()]
+
+
+def lire_images(c, dossier, racine):
+    """Rend [(chemin, légende)] : « images » (une liste) ou, comme avant, « image » (une seule)."""
+    liste = c["images"] if "images" in c else [c.get("image", "")]
+    if not isinstance(liste, list) or not 1 <= len(liste) <= IMAGES_MAX:
+        raise Erreur(f"candidat {c['numero']} : « images » doit être une liste de 1 à {IMAGES_MAX} images")
+    images = []
+    for i in liste:
+        nom, vue = (i.get("fichier", ""), i.get("vue", "")) if isinstance(i, dict) else (i, "")
+        if not isinstance(nom, str) or not nom.strip() or not isinstance(vue, str):
+            raise Erreur(f"candidat {c['numero']} : « image » manque ou est mal écrite")
+        chemin = (dossier / nom).resolve()
+        if not chemin.is_relative_to(racine):
+            raise Erreur(f"candidat {c['numero']} : l'image doit être dans le dossier du sujet")
+        if chemin.suffix.lower() not in TYPES or not chemin.is_file():
+            raise Erreur(f"candidat {c['numero']} : image absente ou pas en jpg, png, webp ({nom})")
+        images.append((chemin, vue.strip()))
+    return images
+
+
+def lire_modele(c, dossier, racine):
+    """« modele », facultatif : le GLB que le jeu montre en vrai (commande /galerie). Rend None sans lui."""
+    m = c.get("modele")
+    if m is None:
+        return None
+    if not isinstance(m, dict) or not isinstance(m.get("fichier"), str):
+        raise Erreur(f"candidat {c['numero']} : « modele » doit être un objet avec « fichier »")
+    chemin = (dossier / m["fichier"]).resolve()
+    if not chemin.is_relative_to(racine) or chemin.suffix.lower() != ".glb" or not chemin.is_file():
+        raise Erreur(f"candidat {c['numero']} : modèle absent, ou pas un .glb du dossier du sujet ({m['fichier']})")
+    if chemin.stat().st_size > MODELE_MAX:
+        raise Erreur(f"candidat {c['numero']} : modèle trop lourd ({MODELE_MAX // 1_000_000} Mo au plus)")
+    nombres = {"taille_m": None, "largeur_m": 1.4, "echelle": 1.0, "tourne_deg": 0.0, "monte_m": 0.0}
+    for champ, defaut in nombres.items():
+        valeur = m.get(champ, defaut)
+        if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
+            raise Erreur(f"candidat {c['numero']} : « modele » : « {champ} » doit être un nombre")
+        nombres[champ] = valeur
+    return {"chemin": chemin, **nombres}
+
+
+def lister(parent):
+    """Rend (sujets valides du plus ancien au plus récent, erreurs par dossier)."""
+    bons, erreurs = [], {}
+    if parent.is_dir():
+        for d in sorted(parent.iterdir()):
+            if d.name.startswith(".") or not d.is_dir():
+                continue
+            try:
+                bons.append(lire_sujet(d))
+            except (Erreur, OSError) as e:
+                erreurs[d.name] = str(e)
+    return sorted(bons, key=lambda s: (s["date"], s["id"])), erreurs
+
+
+# --- Réponses ---------------------------------------------------------------
+
+@contextlib.contextmanager
+def verrou():
+    with open(VERROU, "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def sans_reponse():
+    return {"choix": {}, "aucun": False, "remarque": "", "heure": "", "commentaires": {}}
+
+
+def lire_reponses():
+    """Rejoue reponses.jsonl : la dernière réponse compte, comme la dernière version d'un commentaire."""
+    etats = {}
+    if not REPONSES.exists():
+        return etats
+    for ligne in REPONSES.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(ligne)
+            e = etats.setdefault(r["sujet"], sans_reponse())
+            reponse, numero = r["reponse"], r["candidat"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        if reponse == "commentaire":  # ne touche jamais aux choix ; « candidat » vide : tout le sujet
+            texte = str(r.get("texte", ""))
+            e["commentaires"][numero or ""] = {"texte": texte, "image": r.get("image"), "heure": r.get("heure", "")}
+            if not numero:
+                e["remarque"] = texte
+            continue
+        e["heure"] = r.get("heure", "")
+        if r.get("remarque") or "" not in e["commentaires"]:
+            e["remarque"] = r.get("remarque", "")
+        if reponse == "aucun":
+            e["aucun"] = True
+            e["choix"] = {n: c for n, c in e["choix"].items() if c != "prends"}
+        elif reponse == "annule":
+            e["choix"].pop(numero, None)
+        elif reponse in CHOIX:
+            e["choix"][numero] = reponse
+            if reponse != "non":
+                e["aucun"] = False
+    return etats
+
+
+def bilan(sujet, etats):
+    e = etats.get(sujet["id"], sans_reponse())
+    choix = {c["numero"]: e["choix"].get(c["numero"]) for c in sujet["candidats"]}
+    pris = "prends" in choix.values()
+    complet = e["aucun"] or None not in choix.values() or (pris and not sujet["multiple"])
+    return {**e, "choix": choix, "complet": complet}
+
+
+def ecrire_etat():
+    etats, sortie, attente = lire_reponses(), {}, []
+    for parent, archive in ((ARCHIVES, True), (SUJETS, False)):
+        for s in lister(parent)[0]:
+            b = bilan(s, etats)
+            par = {k: [{"numero": c["numero"], "nom": c["nom"]} for c in s["candidats"]
+                       if b["choix"][c["numero"]] == v]
+                   for k, v in (("pris", "prends"), ("peut_etre", "peut-etre"),
+                                ("non", "non"), ("sans_reponse", None))}
+            sortie[s["id"]] = {"titre": s["titre"], "complet": b["complet"], "aucun_cherche_encore": b["aucun"],
+                               **par, "remarque": b["remarque"],
+                               "commentaires": {n or "sujet": c for n, c in b["commentaires"].items() if c["texte"]},
+                               "derniere_reponse": b["heure"],
+                               "archive": archive}
+            if not archive and not b["complet"]:
+                attente.append(s["id"])
+    provisoire = ETAT.with_suffix(".tmp")
+    provisoire.write_text(json.dumps({"mis_a_jour": maintenant(), "en_attente": attente, "sujets": sortie},
+                                     ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    provisoire.replace(ETAT)
+    return attente, sortie
+
+
+def maintenant():
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def ajouter_lignes(lignes):
+    with open(REPONSES, "a", encoding="utf-8") as f:
+        f.write("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in lignes))
+        f.flush()
+        os.fsync(f.fileno())
+    ecrire_etat()
+
+
+def commenter(demande):
+    """Ajoute une version d'un commentaire. Un sujet déjà rangé en accepte encore : le texte ne se perd pas."""
+    numero, texte = demande.get("candidat"), demande.get("texte")
+    if not isinstance(texte, str) or len(texte) > TEXTE_MAX:
+        raise Erreur(f"commentaire trop long ({TEXTE_MAX} caractères au plus)")
+    with verrou():
+        sujet = next((s for parent in (SUJETS, ARCHIVES) for s in lister(parent)[0]
+                      if s["id"] == demande.get("sujet")), None)
+        if not sujet:
+            raise Erreur("ce sujet n'existe plus")
+        candidat = next((c for c in sujet["candidats"] if c["numero"] == numero), None)
+        if numero is not None and not candidat:
+            raise Erreur("ce candidat n'existe plus")
+        texte = texte.strip()
+        b = bilan(sujet, lire_reponses())
+        if texte == b["commentaires"].get(numero or "", {"texte": "" if numero else b["remarque"]})["texte"]:
+            return
+        image = next(((chemin.name, vue) for chemin, vue in (candidat or {"images": []})["images"]
+                      if chemin.name == demande.get("image")), (None, None))
+        # « remarque » répète le texte : un ancien lecteur du fichier le voit aussi.
+        ajouter_lignes([{"heure": maintenant(), "sujet": sujet["id"], "candidat": numero,
+                         "nom": candidat and candidat["nom"], "reponse": "commentaire", "remarque": texte,
+                         "image": image[0], "vue": image[1], "texte": texte}])
+
+
+def enregistrer(demande):
+    """Ajoute le clic à reponses.jsonl, puis met etat.json à jour."""
+    if not isinstance(demande, dict):
+        raise Erreur("demande illisible")
+    if demande.get("reponse") == "commentaire":
+        return commenter(demande)
+    reponse, remarque = demande.get("reponse"), demande.get("remarque", "")
+    if not isinstance(remarque, str) or len(remarque) > TEXTE_MAX:
+        raise Erreur(f"remarque trop longue ({TEXTE_MAX} caractères au plus)")
+    with verrou():
+        sujet = next((s for s in lister(SUJETS)[0] if s["id"] == demande.get("sujet")), None)
+        if not sujet:
+            raise Erreur("ce sujet n'existe plus")
+        noms = {c["numero"]: c["nom"] for c in sujet["candidats"]}
+        numero = demande.get("candidat")
+        if reponse in CHOIX:
+            if not isinstance(numero, str) or numero not in noms:
+                raise Erreur("ce candidat n'existe plus")
+        elif reponse in ("aucun", "remarque", "tout"):
+            numero = None
+        else:
+            raise Erreur("réponse inconnue")
+        lignes = []
+
+        def ligne(n, rep, **plus):
+            lignes.append({"heure": maintenant(), "sujet": sujet["id"], "candidat": n,
+                           "nom": noms.get(n), "reponse": rep, "remarque": remarque.strip(), **plus})
+        if reponse == "prends" and not sujet["multiple"]:
+            for n, c in bilan(sujet, lire_reponses())["choix"].items():
+                if c == "prends" and n != numero:
+                    ligne(n, "annule", automatique=f"remplacé par {numero}")
+        if reponse == "tout":  # un « prends » par candidat, sans annuler les autres
+            for n, c in bilan(sujet, lire_reponses())["choix"].items():
+                if c != "prends":
+                    ligne(n, "prends", automatique="je prends tout")
+        else:
+            ligne(numero, reponse)
+        ajouter_lignes(lignes)
+
+
+# --- Images -----------------------------------------------------------------
+
+ATELIER = threading.Semaphore(2)
+SEUL = threading.Lock()  # les petites images, une à la fois
+
+
+def image_legere(sujet_id, candidat, rang=0):
+    """Rend (chemin, type) d'une image de 2000 pixels de large au plus."""
+    source = candidat["images"][rang][0]
+    info = source.stat()
+    origine = (source, TYPES[source.suffix.lower()])
+    cible = CACHE / f"{sujet_id}--{re.sub(r'[^A-Za-z0-9]', '_', candidat['numero'])}{f'_{rang + 1}' if rang else ''}--{info.st_mtime_ns}-{info.st_size}.jpg"
+    if cible.exists():
+        return cible, "image/jpeg"
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return origine
+    with ATELIER:
+        if cible.exists():
+            return cible, "image/jpeg"
+        with Image.open(source) as im:
+            if im.format == "JPEG" and im.width <= LARGEUR_MAX and info.st_size < 900_000:
+                return source, "image/jpeg"
+            im = ImageOps.exif_transpose(im)
+            im.thumbnail((LARGEUR_MAX, LARGEUR_MAX * 2))
+            if im.mode != "RGB":
+                im = im.convert("RGBA")
+                fond = Image.new("RGB", im.size, (16, 17, 20))
+                fond.paste(im, mask=im.getchannel("A"))
+                im = fond
+            CACHE.mkdir(exist_ok=True)
+            provisoire = cible.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
+            im.save(provisoire, "JPEG", quality=86, optimize=True)
+            provisoire.replace(cible)
+    return cible, "image/jpeg"
+
+
+def vignette(sujet):
+    """La petite image du sujet pour la liste du jeu, faite une fois. Rend (chemin, type)."""
+    source, _ = image_legere(sujet["id"], sujet["candidats"][0])
+    info = source.stat()
+    cible = CACHE / f"{sujet['id']}--vignette--{info.st_mtime_ns}-{info.st_size}.jpg"
+    if not cible.exists():
+        try:
+            from PIL import Image, ImageOps
+        except ImportError:
+            return source, TYPES[source.suffix.lower()]
+        # Ce fil seul passe en basse priorité ; il finit avec la demande.
+        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
+        with SEUL, Image.open(source) as im:
+            im.draft("RGB", (VIGNETTE[0] * 2, VIGNETTE[1] * 2))
+            provisoire = cible.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
+            ImageOps.fit(im.convert("RGB"), VIGNETTE).save(provisoire, "JPEG", quality=80)
+            provisoire.replace(cible)
+    return cible, "image/jpeg"
+
+
+# --- Serveur ----------------------------------------------------------------
+
+def adresse_image(sujet_id, i, j, chemin):
+    return f"/image/{sujet_id}/{i}/{j}?v={chemin.stat().st_mtime_ns}"
+
+
+def modele_pour_le_jeu(sujet_id, i, modele):
+    if modele is None:
+        return None
+    return {"src": f"/modele/{sujet_id}/{i}?v={modele['chemin'].stat().st_mtime_ns}",
+            **{k: v for k, v in modele.items() if k != "chemin"}}
+
+
+def pour_la_page():
+    etats, sortie = lire_reponses(), []
+    for s in lister(SUJETS)[0]:
+        b = bilan(s, etats)
+        sortie.append({
+            "id": s["id"], "titre": s["titre"], "question": s["question"], "multiple": s["multiple"],
+            "complet": b["complet"], "aucun": b["aucun"], "remarque": b["remarque"],
+            "vignette": f"/vignette/{s['id']}?v={s['candidats'][0]['images'][0][0].stat().st_mtime_ns}",
+            "candidats": [{k: c[k] for k in ("numero", "nom", "explication", "auteur", "licence", "fiche")}
+                          | {"reponse": b["choix"][c["numero"]],
+                             "commentaire": b["commentaires"].get(c["numero"], {}).get("texte", ""),
+                             "modele": modele_pour_le_jeu(s["id"], i, c["modele"]),
+                             # « src » : la première image, pour un onglet resté sur l'ancienne page.
+                             "src": adresse_image(s["id"], i, 0, c["images"][0][0]),
+                             "images": [{"src": adresse_image(s["id"], i, j, chemin), "vue": vue, "fichier": chemin.name}
+                                        for j, (chemin, vue) in enumerate(c["images"])]}
+                          for i, c in enumerate(s["candidats"])]})
+    return sortie
+
+
+class Demande(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 30
+
+    def repondre(self, code, corps=b"", genre="text/plain; charset=utf-8", cache="no-store"):
+        if isinstance(corps, (dict, list)):
+            corps, genre = json.dumps(corps, ensure_ascii=False).encode(), "application/json; charset=utf-8"
+        elif isinstance(corps, str):
+            corps = corps.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", genre)
+        self.send_header("Content-Length", str(len(corps)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+                         "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(corps)
+
+    def autorise(self):
+        """Refuse les autres sites : ni nom d'hôte détourné, ni page étrangère."""
+        hotes = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
+        origine = self.headers.get("Origin")
+        if self.headers.get("Host") in hotes and (origine is None or origine in {f"http://{h}" for h in hotes}):
+            return True
+        self.close_connection = True
+        self.repondre(403, "refusé")
+        return False
+
+    def do_GET(self):
+        if not self.autorise():
+            return
+        chemin = unquote(urlsplit(self.path).path)
+        if chemin in PAGES:
+            nom, genre = PAGES[chemin]
+            return self.repondre(200, (CODE / "page" / nom).read_bytes(), genre)
+        if chemin == "/api/sujets":
+            return self.repondre(200, pour_la_page())
+        if chemin == "/api/sante":
+            return self.repondre(200, {"galerie": str(DOSSIER)})
+        if chemin == "/favicon.ico":
+            return self.repondre(204)
+        m = re.fullmatch(r"/image/([a-z0-9-]+)/([0-9])(?:/([0-9]))?", chemin)
+        if m and NOM_VALIDE.fullmatch(m[1]):
+            try:
+                candidat = lire_sujet(SUJETS / m[1])["candidats"][int(m[2])]
+                fichier, genre = image_legere(m[1], candidat, int(m[3] or 0))
+                return self.repondre(200, fichier.read_bytes(), genre, "private, max-age=31536000, immutable")
+            except (Erreur, OSError, IndexError) as e:
+                self.log_message("image refusée : %s", e)
+        m = re.fullmatch(r"/vignette/([a-z0-9-]+)", chemin)
+        if m and NOM_VALIDE.fullmatch(m[1]):
+            try:
+                fichier, genre = vignette(lire_sujet(SUJETS / m[1]))
+                return self.repondre(200, fichier.read_bytes(), genre)
+            except (Erreur, OSError) as e:
+                self.log_message("vignette refusée : %s", e)
+        m = re.fullmatch(r"/modele/([a-z0-9-]+)/([0-9])", chemin)
+        if m and NOM_VALIDE.fullmatch(m[1]):
+            try:
+                modele = lire_sujet(SUJETS / m[1])["candidats"][int(m[2])]["modele"]
+                if modele:
+                    return self.repondre(200, modele["chemin"].read_bytes(), "model/gltf-binary")
+            except (Erreur, OSError, IndexError) as e:
+                self.log_message("modèle refusé : %s", e)
+        self.repondre(404, "introuvable")
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        if not self.autorise():
+            return
+        try:
+            taille = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            taille = -1
+        if (self.path != "/api/reponse" or not 0 < taille <= 20_000
+                or self.headers.get_content_type() != "application/json"):
+            self.close_connection = True
+            return self.repondre(400, {"erreur": "demande refusée"})
+        try:
+            enregistrer(json.loads(self.rfile.read(taille)))
+        except (Erreur, ValueError) as e:
+            return self.repondre(400, {"erreur": str(e)})
+        self.repondre(200, pour_la_page())
+
+    def log_request(self, code="-", size="-"):
+        if str(code) not in ("200", "204"):
+            super().log_request(code, size)
+
+
+def servir():
+    preparer()
+    with ThreadingHTTPServer(("127.0.0.1", PORT), Demande) as serveur:
+        serveur.daemon_threads = True
+        PID.write_text(str(os.getpid()))
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        serveur.serve_forever()
+
+
+# --- Commandes --------------------------------------------------------------
+
+def preparer():
+    if DOSSIER.is_relative_to(DEPOT) and (DEPOT / ".git").exists():
+        raise Erreur("GALERIE_DOSSIER est dans le dépôt : les réponses sont privées, choisis un dossier ailleurs")
+    neuve = not SUJETS.exists()
+    for d in (SUJETS, ARCHIVES, CACHE):
+        d.mkdir(parents=True, exist_ok=True)
+    REPONSES.touch()
+    if neuve:
+        for d in EXEMPLE.iterdir():
+            shutil.copytree(d, SUJETS / d.name)
+
+
+def tourne():
+    """Vrai si NOTRE galerie répond ; Erreur si le port est pris par autre chose."""
+    ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with ouvreur.open(f"http://127.0.0.1:{PORT}/api/sante", timeout=3) as r:
+            if json.load(r).get("galerie") == str(DOSSIER):
+                return True
+    except urllib.error.HTTPError:
+        pass
+    except (urllib.error.URLError, OSError):
+        return False
+    except (ValueError, AttributeError):
+        pass
+    raise Erreur(f"le port {PORT} est pris par un autre programme")
+
+
+def demarrer():
+    preparer()
+    if tourne():
+        print(f"Déjà en marche : {ADRESSE}")
+        return
+    with open(JOURNAL, "ab") as journal:
+        subprocess.Popen([sys.executable, "-I", str(CODE / "galerie"), "servir"], stdin=subprocess.DEVNULL,
+                         stdout=journal, stderr=journal, start_new_session=True, cwd=DOSSIER)
+    for _ in range(50):
+        time.sleep(0.1)
+        if tourne():
+            with verrou():
+                ecrire_etat()
+            print(f"En marche : {ADRESSE}")
+            return
+    raise Erreur(f"la galerie ne démarre pas, voir {JOURNAL}")
+
+
+def arreter():
+    try:
+        pid = int(PID.read_text())
+        commande = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+    except (OSError, ValueError):
+        commande = []
+    if b"servir" not in commande or str(CODE / "galerie").encode() not in commande:
+        print("Déjà arrêtée.")
+        return
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(50):
+        if not Path(f"/proc/{pid}").exists():
+            break
+        time.sleep(0.1)
+    PID.unlink(missing_ok=True)
+    print("Arrêtée.")
+
+
+def ouvrir():
+    demarrer()
+    if not shutil.which("powershell.exe"):  # pas sous WSL : le navigateur de la machine
+        if webbrowser.open(ADRESSE):
+            return
+        raise Erreur(f"aucun navigateur trouvé ; ouvre {ADRESSE}")
+    for essai in range(1, 4):
+        try:
+            r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", f"Start-Process '{ADRESSE}'"],
+                               stdin=subprocess.DEVNULL, capture_output=True, timeout=30, cwd="/mnt/c")
+            if r.returncode == 0:
+                print(f"Navigateur ouvert (essai {essai}).")
+                return
+            souci = r.stderr.decode(errors="replace").strip()[:200]
+        except (OSError, subprocess.TimeoutExpired) as e:
+            souci = str(e)
+        print(f"Essai {essai} raté : {souci}", file=sys.stderr)
+        time.sleep(2)
+    raise Erreur(f"navigateur pas ouvert après trois essais ; adresse à donner : {ADRESSE}")
+
+
+def ajouter(chemin):
+    preparer()
+    source = Path(chemin).resolve()
+    sujet = lire_sujet(source)
+    nom = sujet["id"]
+    with verrou():
+        if (SUJETS / nom).exists() or (ARCHIVES / nom).exists() or nom in lire_reponses():
+            raise Erreur(f"« {nom} » a déjà servi. Nouvelle recherche : prends un autre nom, comme {nom}-2")
+        provisoire = SUJETS / f".{nom}.en-cours"
+        shutil.rmtree(provisoire, ignore_errors=True)
+        provisoire.mkdir()
+        for chemin in ({chemin for c in sujet["candidats"] for chemin, _ in c["images"]}
+                       | {c["modele"]["chemin"] for c in sujet["candidats"] if c["modele"]}):
+            cible = provisoire / chemin.relative_to(source)
+            cible.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(chemin, cible)
+        shutil.copyfile(source / "sujet.json", provisoire / "sujet.json")
+        provisoire.rename(SUJETS / nom)
+        for c in lire_sujet(SUJETS / nom)["candidats"]:
+            for rang in range(len(c["images"])):
+                image_legere(nom, c, rang)
+        ecrire_etat()
+    print(f"Ajouté : {nom} ({len(sujet['candidats'])} candidats).")
+
+
+def retirer(nom):
+    preparer()
+    if not NOM_VALIDE.fullmatch(nom) or not (SUJETS / nom).is_dir():
+        raise Erreur(f"pas de sujet « {nom} »")
+    with verrou():
+        cible = ARCHIVES / nom
+        if cible.exists():
+            cible = ARCHIVES / f"{nom}-{datetime.now():%Y%m%d-%H%M%S}"
+        (SUJETS / nom).rename(cible)
+        ecrire_etat()
+    print(f"Retiré, gardé dans {cible}")
+
+
+def images():
+    """Ajoute les sujets de la branche « galerie-images » du dépôt. Ne remplace jamais un sujet déjà là."""
+    preparer()
+    provisoire = DOSSIER / ".images-en-cours"
+    shutil.rmtree(provisoire, ignore_errors=True)
+    try:
+        origine = subprocess.run(["git", "-C", str(CODE), "remote", "get-url", "origin"],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        subprocess.run(["git", "clone", "--quiet", "--depth", "1", "--branch", BRANCHE_IMAGES, "--", origine,
+                        str(provisoire)], check=True)
+        with verrou():
+            connus = {d.name for parent in (SUJETS, ARCHIVES) for d in parent.iterdir()} | set(lire_reponses())
+            sujets, erreurs = lister(provisoire / "sujets")
+            nouveaux = [s["id"] for s in sujets if s["id"] not in connus]
+            for nom in nouveaux:
+                (provisoire / "sujets" / nom).rename(SUJETS / nom)
+            credits = provisoire / "CREDITS.md"
+            if credits.is_file():
+                credits.replace(DOSSIER / "CREDITS.md")
+            ecrire_etat()
+    except (OSError, subprocess.CalledProcessError) as e:
+        raise Erreur(f"images pas récupérées (branche « {BRANCHE_IMAGES} ») : {e}")
+    finally:
+        shutil.rmtree(provisoire, ignore_errors=True)
+    print(f"{len(nouveaux)} sujet(s) ajouté(s), {len(sujets) - len(nouveaux)} déjà là.")
+    for nom, souci in erreurs.items():
+        print(f"! {nom} laissé de côté : {souci}")
+
+
+def etat():
+    preparer()
+    with verrou():
+        attente, sujets = ecrire_etat()
+    print(("En marche : " + ADRESSE) if tourne() else "Arrêtée.")
+    actifs = {k: s for k, s in sujets.items() if not s["archive"]}
+    print(f"{len(attente)} sujet(s) en attente sur {len(actifs)}.")
+    for k, s in actifs.items():
+        noms = lambda l: ", ".join(f"{c['numero']} {c['nom']}" for c in l) or "-"
+        verdict = "AUCUN, chercher encore" if s["aucun_cherche_encore"] else f"pris : {noms(s['pris'])}"
+        print(f"- {k} [{'répondu' if s['complet'] else 'en attente'}] {verdict} | peut-être : {noms(s['peut_etre'])}"
+              + (f" | remarque : {s['remarque']}" if s["remarque"] else "")
+              + "".join(f" | commentaire {n} : {c['texte']}" for n, c in s["commentaires"].items() if n != "sujet"))
+    for k, souci in lister(SUJETS)[1].items():
+        print(f"! {k} n'est pas affiché : {souci}")
+
+
+def main(args):
+    simples = {"demarrer": demarrer, "arreter": arreter, "ouvrir": ouvrir, "etat": etat, "images": images,
+               "servir": servir}
+    avec_nom = {"ajouter": ajouter, "retirer": retirer}
+    try:
+        if len(args) == 1 and args[0] in simples:
+            simples[args[0]]()
+        elif len(args) == 2 and args[0] in avec_nom:
+            avec_nom[args[0]](args[1])
+        else:
+            raise Erreur("galerie demarrer | arreter | ouvrir | etat | images | ajouter <dossier> | retirer <sujet>")
+    except Erreur as e:
+        print(f"galerie : {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
