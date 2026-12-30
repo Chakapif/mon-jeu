@@ -1119,7 +1119,8 @@ Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvo
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 "equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
 Une pièce ajoutée à `objets.json` y entre toute seule : chez son marchand, chez Maëlle et
-dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
+dans les coffres de la carte d'essai, il n'y a aucune liste à compléter. Sauf une arme
+marquée `neant` : elle se prend au Sorcier, et ne tombe nulle part ailleurs.
 
 Les messages de butin (`butin_joueur.gd`, `message()`) : taille de l'écriture et nombre de
 lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_lignes`).

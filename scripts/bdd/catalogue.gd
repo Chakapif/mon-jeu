@@ -625,7 +625,8 @@ static func emplacement_connu(id: String) -> bool:
 
 
 ## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
-## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas.
+## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas. Une arme du Néant non
+## plus : elle se prend au Sorcier, au bout du combat final.
 static func lister_equipements() -> Array:
 	var sortes: Array = []
 	for emplacement in lister_emplacements():
@@ -634,7 +635,8 @@ static func lister_equipements() -> Array:
 	var resultat: Array = []
 	for sorte: String in sortes:
 		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
-			return o["emplacement"] == sorte and o["type"] != "outil" and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+			return o["emplacement"] == sorte and o["type"] != "outil" and "neant" not in o["tags"] \
+				and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
 	return resultat
 
 
