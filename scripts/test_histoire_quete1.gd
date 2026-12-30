@@ -33,6 +33,7 @@ func _lancer() -> void:
 	root.add_child(carte)
 	current_scene = carte
 	await _secondes(2.0)
+	_verifier(root.get_node("Debug").module("log") == null, "joué sans journal : l'histoire n'en dépend pas")
 	_histoire = root.get_node_or_null("Histoire")
 	_heros = get_first_node_in_group("joueur")
 	_heros.get_node("CombatJoueur").intouchable = true
