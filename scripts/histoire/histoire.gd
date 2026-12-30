@@ -94,6 +94,7 @@ func _ready() -> void:
 	_sous_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sous_titre.visible = false
 	_calque.add_child(_sous_titre)
+	add_child(load("res://scripts/histoire/ecran_histoire.gd").new())  # titre, objectif, repère, page à venir
 
 
 func _exit_tree() -> void:
