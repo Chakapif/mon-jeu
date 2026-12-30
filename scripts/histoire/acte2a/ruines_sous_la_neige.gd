@@ -174,11 +174,18 @@ func _boite(noeud: Node, repere: Transform3D) -> AABB:
 
 
 func _poser_une_pierre(p: Dictionary) -> void:
-	var pierre := _modele(str(p["modele"]), float(p.get("hauteur_m", 3.0)), p.get("etire", []))
 	var ici := Vector2(float(p.get("x", 0.0)), float(p.get("z", 0.0)))
+	if not p.has("modele"):
+		_poser_un_mur(p, ici)
+		return
+	var pierre := _modele(str(p["modele"]), float(p.get("hauteur_m", 3.0)), p.get("etire", []))
+	if p.has("nom"):
+		pierre.name = str(p["nom"])
 	add_child(pierre)
 	pierre.position = Vector3(ici.x, au_sol(ici) + float(p.get("y", 0.0)), ici.y)
 	pierre.rotation_degrees = Vector3(float(p.get("couche_deg", 0.0)), float(p.get("tour_deg", 0.0)), float(p.get("penche_deg", 0.0)))
+	if p.has("journal"):
+		get_node("/root/Debug").noter("histoire", "ruines : %s posée en %s (%s)" % [p["journal"], get_node("/root/Debug").lieu(pierre.global_position), p["modele"]])
 	if p.has("taille_m"):
 		# Une boîte exacte : le modèle est étiré, et un mur invisible de la même taille.
 		var voulue := Vector3(float(p["taille_m"][0]), float(p["taille_m"][1]), float(p["taille_m"][2]))
@@ -205,6 +212,30 @@ func _poser_une_pierre(p: Dictionary) -> void:
 		forme.position = Vector3(0.0, taille.y / 2.0, 0.0)
 		corps.add_child(forme)
 		pierre.add_child(corps)
+
+
+## Sans modèle : un mur qu'on ne voit pas, là où une pierre d'avant bloquait, pour que le
+## modèle qui la remplace ne change pas le passage. « taille_m » : une boîte [x, y, z] posée
+## au sol ; « cylindre_m » : [rayon, hauteur], debout.
+func _poser_un_mur(p: Dictionary, ici: Vector2) -> void:
+	var forme := CollisionShape3D.new()
+	if p.has("cylindre_m"):
+		var cylindre := CylinderShape3D.new()
+		cylindre.radius = float(p["cylindre_m"][0])
+		cylindre.height = float(p["cylindre_m"][1])
+		forme.shape = cylindre
+		forme.position.y = cylindre.height / 2.0
+	else:
+		var boite := BoxShape3D.new()
+		boite.size = Vector3(float(p["taille_m"][0]), float(p["taille_m"][1]), float(p["taille_m"][2]))
+		forme.shape = boite
+		forme.position.y = boite.size.y / 2.0
+	var mur := StaticBody3D.new()
+	mur.name = str(p.get("nom", "MurSansPierre"))
+	mur.add_child(forme)
+	add_child(mur)
+	mur.position = Vector3(ici.x, au_sol(ici) + float(p.get("y", 0.0)), ici.y)
+	mur.rotation_degrees = Vector3(float(p.get("couche_deg", 0.0)), float(p.get("tour_deg", 0.0)), float(p.get("penche_deg", 0.0)))
 
 
 func _poser_la_porte() -> void:
