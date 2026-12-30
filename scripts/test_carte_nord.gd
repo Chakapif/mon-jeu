@@ -13,7 +13,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const SCENE := "res://scenes/mondes/nord.tscn"
 const ATTENTE_CHEMINS := 180000  # ms
 ## On n'y va pas à pied : ils sont dans l'eau, en l'air ou au bout d'une grimpée.
-const SANS_CHEMIN := ["lac", "epaves", "rapace", "portail_ys", "cascade", "forteresse"]
+const SANS_CHEMIN := ["lac", "epaves", "rapace", "portail_ys", "cascade", "forteresse", "reine_ouest", "reine_est"]
 
 ## Ce qu'on voit du départ : le lieu, et la hauteur de ce qui dépasse de son sol (m).
 const HORIZON := {"forteresse": 18.0, "arbre_monde": 70.0, "libre_nord": 1.0, "colosse": 9.0}
