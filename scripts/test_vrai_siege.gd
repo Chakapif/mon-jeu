@@ -1,0 +1,178 @@
+extends SceneTree
+## =============================================================================
+## test_vrai_siege.gd — Le vrai siège se joue avec le héros du joueur, et sa mort est la vraie
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vrai_siege.gd
+## Sauvegarde.partir_en_visite("grand_siege") : même héros, même fichier. On y va et on revient, on
+## y prend l'objet du coffre, on y meurt, on fuit, le jeu s'arrête net. Le siège d'essai, celui du
+## menu, a son propre fichier, qui ne doit pas bouger (l'inverse : test_quitter_le_siege.gd).
+## N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const FICHIER := "user://test_siege_quitter.json"
+const ICI := Vector3(20.0, 0.5, -45.0)
+const JETE := {"cle": "hache", "quantite": 1, "position": [18.0, 0.3, -44.0]}
+
+var _echecs := 0
+var _auto: Node
+var _joueur: Node
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK]    " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _pas(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _nettoyer() -> void:
+	for fichier in DirAccess.get_files_at("user://"):
+		if fichier.begins_with("test_siege_quitter"):
+			DirAccess.remove_absolute("user://" + fichier)
+
+
+func _ouvrir(carte: String) -> void:
+	var scene: String = Cartes.CARTES[carte]["scene"]
+	change_scene_to_file(scene)
+	for i in 60 * 60:
+		await physics_frame
+		if current_scene != null and current_scene.scene_file_path == scene and current_scene.is_node_ready():
+			break
+	await _pas(90)
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _attendre(carte: String) -> void:
+	for i in 60 * 60:
+		await physics_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"] and current_scene.is_node_ready():
+			break
+	await _pas(90)
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _partie() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(FICHIER)).get("partie", {})
+
+
+# Une partie connue sur la carte d'essai : niveau 7, 123 pièces, une hache au sol, un lieu avancé.
+func _commencer() -> void:
+	_auto.visite = {}
+	for fichier: String in [FICHIER, FICHIER + ".precedent"]:
+		if FileAccess.file_exists(fichier):
+			DirAccess.remove_absolute(fichier)
+	await _ouvrir("essai")
+	_joueur.reinitialiser()
+	_joueur.personnage.gagner_niveaux(6)
+	_joueur.inventaire.gagner_pieces(123)
+	_auto.au_sol = [JETE.duplicate(true)]
+	_auto.lieux["essai_du_siege"] = {"etape": "commence", "memoire": {"n": 3}}
+	current_scene.get_node("Player").global_position = ICI
+	await _pas(30)
+
+
+func _partir() -> Node3D:
+	_verifier(_auto.partir_en_visite("grand_siege"), "il part au siège")
+	await _attendre("grand_siege")
+	_verifier(_auto.en_visite() and _auto.chemin == FICHIER and _joueur.personnage.obtenir_niveau() == 7 and _joueur.inventaire.pieces == 123,
+		"c'est le même héros : niveau %d, %d pièces, sans rien de donné" % [_joueur.personnage.obtenir_niveau(), _joueur.inventaire.pieces])
+	return current_scene.nuit
+
+
+func _assaut(nuit: Node3D) -> void:
+	nuit._passer(nuit.Acte.ECHELLES)
+	nuit._attente_echelle = 100000.0
+	await _pas(60)
+
+
+func _sa_carte_l_attend(quand: String) -> void:
+	var partie := _partie()
+	var p: Dictionary = partie["position"]
+	_verifier(Vector2(p["x"], p["z"]).distance_to(Vector2(ICI.x, ICI.z)) < 1.5 and partie.get("au_sol", []).size() == 1
+		and partie.get("lieux", {}).has("essai_du_siege"), "%s, sa place, ses objets au sol et ses lieux sont dans la partie" % quand)
+
+
+func _lancer() -> void:
+	_auto = root.get_node("Sauvegarde")
+	_joueur = root.get_node("Joueur")
+	_nettoyer()
+	_auto.chemin_carnet = "user://test_siege_quitter_manches.cfg"
+	_auto._automatique = true  # comme en jeu, dans ce fichier
+	_auto._autre_chemin = FICHIER
+
+	print("\n-- Le siège d'essai, du menu --")
+	var du_menu: String = _auto.chemin_de("grand_siege")
+	await _ouvrir("grand_siege")
+	_verifier(not _auto.en_visite() and _auto.chemin == du_menu and _joueur.personnage.obtenir_niveau() == 60, "un héros à part, dans un fichier à part")
+	await _pas(10)
+	_auto.conclure()
+	await _ouvrir("essai")
+	var empreinte := FileAccess.get_md5(du_menu)
+
+	print("\n-- Aller, gagner, revenir --")
+	await _commencer()
+	var nuit := await _partir()
+	_verifier(_auto.au_sol.is_empty() and _auto.lieux.is_empty(), "rien de sa carte ne traîne au siège")
+	_verifier("Pas pendant" in nuit.aller_au_moment(PackedStringArray(["belier"])) and nuit.vraie_mort(), "aucun moment d'essai : cette nuit compte")
+	_auto._sauvegarder_partie()
+	_sa_carte_l_attend("pendant le siège")
+	nuit._voir_l_aube()
+	await _pas(60 * (int(nuit.reglages["recompense"]["apres_s"]) + 2))
+	var cle: String = nuit.coffre.objets[0]
+	nuit.coffre.fenetre.pris.emit({}, cle)
+	await _pas(5)
+	get_first_node_in_group("terminal").lancer("/lieu essai", "test")
+	await _attendre("essai")
+	_verifier(not _auto.en_visite() and _joueur.inventaire.possede(cle) and _joueur.inventaire.pieces == 123, "de retour avec ce qu'il a pris : %s" % cle)
+	_verifier(current_scene.get_node("Player").global_position.distance_to(ICI) < 2.0 and _auto.au_sol.size() == 1 and _auto.lieux.has("essai_du_siege"),
+		"là d'où il est parti, sa carte comme avant")
+
+	print("\n-- Y mourir --")
+	var pertes := [0]
+	_auto.partie_perdue.connect(func() -> void: pertes[0] += 1)
+	await _commencer()
+	nuit = await _partir()
+	await _assaut(nuit)
+	_joueur.personnage.modifier_pv(-_joueur.personnage.obtenir_pv())
+	await _attendre("essai")
+	await _pas(120)
+	_verifier(pertes[0] == 1 and not _auto.en_visite() and _joueur.personnage.obtenir_niveau() == 1 and _joueur.inventaire.pieces != 123,
+		"une vraie mort, une seule : un héros neuf, sur la carte d'essai (niveau %d)" % _joueur.personnage.obtenir_niveau())
+	_verifier(_joueur.personnage.est_vivant() and not _auto.quitter_tue and not _partie().has("quitter_tue"), "debout, et rien à payer de plus")
+
+	for coupure: bool in [false, true]:
+		print("\n-- %s --" % ("Le jeu s'arrête net en plein assaut" if coupure else "Fuir en plein assaut, par le menu"))
+		await _commencer()
+		nuit = await _partir()
+		await _assaut(nuit)
+		_verifier(_auto.quitter_tue, "quitter tuerait")
+		_auto._sauvegarder_partie()
+		var comme_avant := FileAccess.get_file_as_string(FICHIER)
+		current_scene.get_node("MenuPause").changer_de_carte()
+		for i in 600:
+			await process_frame
+			if current_scene != null and current_scene.scene_file_path == Cartes.ACCUEIL:
+				break
+		if coupure:  # le fichier est resté comme pendant l'assaut
+			var fichier := FileAccess.open(FICHIER, FileAccess.WRITE)
+			fichier.store_string(comme_avant)
+			fichier.close()
+		await _ouvrir("essai")
+		_verifier((_joueur.inventaire.pieces == 123) == coupure and _joueur.personnage.est_vivant(),
+			"rouvert : %s (%d pièces)" % ["rien n'est perdu" if coupure else "il est mort", _joueur.inventaire.pieces])
+
+	_verifier(FileAccess.get_md5(du_menu) == empreinte, "le siège d'essai n'a pas bougé, octet pour octet")
+	_nettoyer()
+	print("\n=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)

@@ -210,7 +210,7 @@ func _places() -> Dictionary:
 		var contenu: Dictionary = (_joueur.inventaire if lieu == "sac" else _sauvegarde.coffre).vers_dictionnaire()
 		for cle: String in contenu:
 			compter.call(cle, lieu, contenu[cle])
-	for pile: Dictionary in _sauvegarde.au_sol:
+	for pile: Dictionary in _sauvegarde.au_sol + _sauvegarde.visite.get("garde", {}).get("au_sol", []):
 		compter.call(pile["cle"], "sol", pile["quantite"])
 	for vente: Dictionary in _joueur.marchand.rachats:
 		compter.call(vente["cle"], "marchand", vente["quantite"])
