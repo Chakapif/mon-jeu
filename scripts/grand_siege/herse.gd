@@ -22,6 +22,8 @@ const DEMI_LARGE := 2.0     # m : le passage
 const APPROCHE_S := 0.7
 
 enum Etat { HAUTE, BASSE, SOULEVEE, ENFONCEE }
+## Le groupe que lit la barre de vie au survol (barre_de_solidite.gd).
+const SOLIDITES := &"solidites"
 
 ## Le chemin s'est ouvert ou fermé : chacun revoit où il va.
 signal bougee
@@ -48,6 +50,8 @@ var _arretes := {}
 var _coups_du_chef := 0
 var _z_grille := 0.0
 var _secousse: Tween
+var _frappee_a := -1  # ms, son dernier coup
+var _zone_du_treuil: Area3D
 
 
 func _ready() -> void:
@@ -65,7 +69,8 @@ func _ready() -> void:
 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
 	var t: Array = _regles["treuil"]
 	var treuil := Forteresse.poser(self, "etai", Vector3(t[0], t[1], t[2]))
-	ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte, _treuil)
+	_zone_du_treuil = ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte, _treuil)
+	add_to_group(SOLIDITES)
 
 
 ## Vrai si elle barre le passage.
@@ -353,6 +358,7 @@ func _plier() -> void:
 
 # Un coup : une ligne au journal. Celui du chef se voit : elle tremble, le fer se tord.
 func _sur_un_coup(pv: int, de: Node3D) -> void:
+	_frappee_a = Time.get_ticks_msec()
 	var chef := de != null and de == _chef()
 	if chef:
 		_coups_du_chef += 1
@@ -417,3 +423,28 @@ func _ceder() -> void:
 	nuit.noter("la herse est enfoncée")
 	nuit.son("porte_tombe", _seuil)
 	bougee.emit()
+
+
+# --- Sa vie, au survol (barre_de_solidite.gd) ------------------------------------------
+
+## Ce que montre sa barre, lu dans sa vie : {nom, vie, max, solidite, etat, texte}.
+func solidite(_point: Vector3) -> Dictionary:
+	var etat_dit := "intacte" if cible.pv >= cible.pv_max else "éventrée" if cible.pv <= 0 else "abîmée"
+	var comment: String = {
+		Etat.HAUTE: "levée : elle n'arrête personne",
+		Etat.BASSE: "baissée : elle tient le passage",
+		Etat.SOULEVEE: "une brute la soulève, elle plie",
+		Etat.ENFONCEE: "enfoncée",
+	}[etat]
+	return {"nom": "La herse du second mur", "vie": cible.pv, "max": cible.pv_max, "etat": etat_dit,
+		"solidite": comment, "texte": _zone_du_treuil.invite() if _zone_du_treuil.a_portee() else ""}
+
+
+## Secondes depuis son dernier coup ; INF sinon.
+func frappee_il_y_a() -> float:
+	return INF if _frappee_a < 0 or etat == Etat.ENFONCEE else (Time.get_ticks_msec() - _frappee_a) / 1000.0
+
+
+## Où sa barre se tient quand on la frappe : au-dessus du passage.
+func milieu_de_la_vie() -> Vector3:
+	return to_global(_seuil) + Vector3.UP * RELEVEE_M

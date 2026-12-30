@@ -6,7 +6,8 @@ extends SceneTree
 ## Sur le banc du grand siège, la herse baissée, l'heure arrêtée. Un soldat collé à la herse,
 ## le héros juste derrière : il la frappe au lieu de le chercher au travers. Puis le seigneur
 ## des morts, le héros dans la cour haute : il va à la herse, la fait tomber en quelques coups,
-## une ligne au journal par coup, et il entre. Code 1 si échec.
+## une ligne au journal par coup, et il entre. La herse et la grande porte disent leur vie à la
+## barre du survol (solidite(), lue par barre_de_solidite.gd). Code 1 si échec.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -65,6 +66,7 @@ func _tout() -> void:
 		ennemi.queue_free()
 	await _secondes(0.5)
 	_verifier(herse.barre(), "la herse est baissée")
+	_la_vie_au_survol(herse, "avant les coups")
 	await _le_soldat_colle(herse)
 	await _le_chef(herse)
 	print("HERSE DU CHEF : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
@@ -82,6 +84,10 @@ func _le_soldat_colle(herse: Node3D) -> void:
 	_verifier(herse.cible.pv < avant, "il la frappe au lieu de chercher le héros au travers : %d → %d" % [avant, herse.cible.pv])
 	_verifier(_dits("la herse prend un coup de") >= 1, "une ligne par coup : %d" % _dits("la herse prend un coup de"))
 	_verifier(soldat.global_position.z < herse._seuil.z, "il reste dehors (z = %.1f)" % soldat.global_position.z)
+	var fiche: Dictionary = herse.solidite(herse.milieu_de_la_vie())
+	_verifier(fiche["vie"] == herse.cible.pv and fiche["vie"] < fiche["max"] and fiche["etat"] == "abîmée",
+		"sa barre le montre : %d / %d, %s, %s" % [fiche["vie"], fiche["max"], fiche["etat"], fiche["solidite"]])
+	_verifier(herse.frappee_il_y_a() < 3.0, "frappée il y a %.1f s : la barre reste au-dessus d'elle" % herse.frappee_il_y_a())
 	soldat.queue_free()
 	herse.cible.pv = herse.cible.pv_max
 	herse._forger(0.0)
@@ -121,3 +127,19 @@ func _le_chef(herse: Node3D) -> void:
 	for l in _lignes:
 		if "[siege]" in l and "herse" in l:
 			print("   " + l)
+
+
+# La barre du survol lit solidite() dans la pièce (barre_de_solidite.gd, #1420).
+func _la_vie_au_survol(herse: Node3D, quand: String) -> void:
+	print("-- Leur vie au survol, %s --" % quand)
+	var porte: Node3D = _nuit.porte
+	for piece: Node3D in [herse, porte]:
+		var fiche: Dictionary = piece.solidite(piece.milieu_de_la_vie())
+		var complete := ["nom", "vie", "max", "solidite", "etat", "texte"].all(fiche.has)
+		_verifier(piece.is_in_group(&"solidites") and complete and fiche["vie"] == fiche["max"] and fiche["etat"] == "intacte",
+			"%s : %d / %d, %s, %s" % [fiche.get("nom", "?"), fiche.get("vie", -1), fiche.get("max", -1), fiche.get("etat", "?"), fiche.get("solidite", "?")])
+		_verifier(piece.frappee_il_y_a() == INF, "%s : jamais frappée" % fiche.get("nom", "?"))
+	porte.encaisser()
+	var apres: Dictionary = porte.solidite(porte.milieu_de_la_vie())
+	_verifier(apres["vie"] == apres["max"] - 1 and apres["etat"] == "abîmée" and porte.frappee_il_y_a() < 1.0,
+		"un coup de bélier : la porte à %d / %d, %s" % [apres["vie"], apres["max"], apres["etat"]])
