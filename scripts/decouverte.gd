@@ -150,8 +150,7 @@ func y_aller() -> void:
 	if _e().has("commande"):
 		_ranger_les_combats()
 		compte = 0.0
-		_lancee = true
-		_executer(_e()["commande"])
+		_lancee = _executer(_e()["commande"])
 	change.emit()
 
 
@@ -265,7 +264,8 @@ func _donner(objets: Dictionary) -> void:
 
 
 # Comme le chat (terminal_test.gd), sans rien y écrire : ce n'est pas le joueur qui parle.
-func _executer(ligne: String) -> void:
+# Faux si le jeu l'a refusée.
+func _executer(ligne: String) -> bool:
 	var avant := _heros.global_position
 	var refus := EmmeneMoi.avant(get_tree(), Aide.fiche_de(ligne))
 	noter("%s -> %s" % [ligne, (refus if refus != "" else Commandes.executer(ligne)).get_slice("\n", 0)])
@@ -274,6 +274,7 @@ func _executer(ligne: String) -> void:
 	var abri := RetourSur.de(self)
 	if abri != null and _heros.global_position.distance_to(avant) > 3.0:
 		abri.proteger("déplacé par la découverte guidée")
+	return refus == ""
 
 
 # L'écran est noir, il est de nouveau debout.
@@ -283,7 +284,9 @@ func _sur_mort() -> void:
 	noter("mort n° %d au chapitre %s, étape %s : on reprend ici, rien n'est perdu" % [avancee["morts"][id], id, _e()["id"]])
 	var etait_fini := fini
 	fini = true
-	await get_tree().physics_frame
+	# Tant que l'image n'est pas revenue, toute commande est refusée (emmene_moi.gd).
+	while _heros.get_node("RetourAuSpawn").en_cours():
+		await get_tree().physics_frame
 	_ranger_les_combats()
 	_preparer()
 	if etait_fini:
