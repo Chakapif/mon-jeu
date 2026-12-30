@@ -214,6 +214,7 @@ func _une_vague(numero: int) -> void:
 		"repoussée, la suivante sera la %d" % _joueur.assaut.prochaine)
 	_verifier(_joueur.assaut.tues - tues >= TOTAUX[numero - 1] and _joueur.assaut.vie == vie, "%d tués de plus, château intact" % (_joueur.assaut.tues - tues))
 	_verifier("Va voir Luthien" in _suivi(), "le suivi renvoie à Luthien")
+	_verifier(("La Rivière, au nord-est" in _suivi() and "La vague 2 part dans" in _suivi()) == (numero == 1), "un coin s'ouvre après la vague 1, pas après les autres")
 	await _secondes(4.0)
 	_verifier(not _vagues.en_cours(), "la suivante ne part pas toute seule")
 	await _parler()

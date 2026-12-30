@@ -18,6 +18,11 @@ const QUETE := "quete_vagues"
 const REVEIL := "reveil_blanc"
 const A_FAIRE := "a_faire"
 const FAIT := "fait"
+## Le gardien d'un coin attend, marche sur le château, ou est battu (epreuves.gd).
+const AU_COIN := "au_coin"
+const EN_ROUTE := "en_route"
+const VAINCU := "vaincu"
+const CHEMIN_EPREUVES := "res://scripts/epreuves.gd"
 const CHEMIN := "res://scripts/bdd/data/assauts.json"
 const CHEMIN_TEXTES := "res://scripts/bdd/data/luthien.json"
 const VAGUE_MAX := 100000  # au-delà, une sauvegarde est abîmée
@@ -48,6 +53,9 @@ var cethiel_battu := 0
 var foule := {}
 ## Le choix du réveil : A_FAIRE, FAIT, ou "" pour une partie d'avant lui (reveil.gd).
 var reveil := ""
+## Le coin ouvert, {} si aucun : {"rang", "temps_s" depuis l'ouverture, "etat", "x" et "z" du
+## gardien, "vie" de 0 à 1}. Jamais dans « foule », qui refuse tout intrus (epreuves.gd).
+var epreuve := {}
 
 var _graine := 0
 
@@ -416,7 +424,7 @@ static func en_lettres(nombre: int) -> String:
 func vers_dictionnaire() -> Dictionary:
 	return {"prochaine": prochaine, "vie": vie, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
 		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
-		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil}
+		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate()}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -436,6 +444,23 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	essai = donnees.get("essai") is bool and donnees["essai"]
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
 	reveil = donnees["reveil"] if donnees.get("reveil") in [A_FAIRE, FAIT] else ""
+	epreuve = _epreuve_lisible(donnees.get("epreuve"))
+
+
+## L'épreuve écrite dans une partie, {} si quoi que ce soit cloche.
+static func _epreuve_lisible(lue: Variant) -> Dictionary:
+	if not lue is Dictionary or not lue.get("etat") in [AU_COIN, EN_ROUTE, VAINCU]:
+		return {}
+	for cle: String in ["rang", "temps_s", "x", "z", "vie"]:
+		if not (lue.get(cle) is float or lue.get(cle) is int) or not is_finite(float(lue[cle])):
+			return {}
+	if lue["temps_s"] < 0.0 or lue["vie"] < 0.0 or lue["vie"] > 1.0:
+		return {}
+	# À la lecture seulement : epreuves.gd charge déjà ce fichier.
+	if (load(CHEMIN_EPREUVES) as GDScript).coin(int(lue["rang"])).is_empty():
+		return {}
+	return {"rang": int(lue["rang"]), "temps_s": float(lue["temps_s"]), "etat": lue["etat"],
+		"x": float(lue["x"]), "z": float(lue["z"]), "vie": float(lue["vie"])}
 
 
 static func _entier(donnees: Dictionary, cle: String) -> int:

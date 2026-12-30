@@ -30,6 +30,7 @@ const SortieDeTerre := preload("res://scripts/sortie_de_terre.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
 const CommandeRestart := preload("res://scripts/commande_restart.gd")
+const Epreuves := preload("res://scripts/epreuves.gd")
 const RECORD := "record_vagues"
 const TROPHEE := "cethiel_battu"
 const INTRODUCTION := "quete_premiers_os"
@@ -40,6 +41,7 @@ const RYTHME_S := 0.25
 const SOUS_LE_SOL := -3.0
 
 var _assaut: Assaut
+var _epreuves: Epreuves  # null si les coins de la carte sont éteints
 var _quetes: GestionnaireQuetes
 var _navigation: Node
 var _paquets: Array[Dictionary] = []
@@ -85,6 +87,10 @@ func _ready() -> void:
 	add_child(Fleches.new(_a_montrer, _joueur))
 	if Catalogue.systeme_actif("commande_restart"):
 		add_child(CommandeRestart.new(self))
+	if Epreuves.actif():
+		_epreuves = Epreuves.new(self, _assaut)
+		add_child(_epreuves)
+		_epreuves.change.connect(change.emit)
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
 	_assaut.change.connect(_montrer_le_chateau)
@@ -395,6 +401,8 @@ func _finir_la_vague() -> void:
 		_montrer_la_reparation(vie_avant)
 	if cethiel and not _assaut.gagnee:
 		_sous_titre.text = "Cethiel est vaincu. Luthien a déjà compté les suivants."
+	if _epreuves != null and not _assaut.gagnee:
+		_epreuves.ouvrir(finie)
 	_noter(0)
 
 
@@ -1063,8 +1071,15 @@ func phrase_pour(situation: String) -> String:
 	return Assaut.phrase_de_vague("sans_fin.autres", n, graine, valeurs)
 
 
-## Toujours une ligne pour guider (suivi_quetes.gd).
+## Toujours une ligne pour guider (suivi_quetes.gd), et le coin ouvert.
 func suivis() -> Array[Dictionary]:
+	var liste := _suivis_de_la_vague()
+	if _epreuves != null:
+		liste.append_array(_epreuves.suivis())
+	return liste
+
+
+func _suivis_de_la_vague() -> Array[Dictionary]:
 	if en_cours():
 		if _total > 0:
 			return [{"id": "vague", "titre": "Vague %d" % numero, "suite": "",

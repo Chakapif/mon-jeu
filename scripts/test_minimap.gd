@@ -39,6 +39,7 @@ func _lancer() -> void:
 	await _tester_mort()
 	await _tester_pnj()
 	_tester_postes()
+	await _tester_epreuve()
 	await _tester_clics()
 	await _tester_carte()
 	await _mesurer_cout()
@@ -204,6 +205,22 @@ func _tester_postes() -> void:
 	_verifier(_repere_en(_grande, "ennemi", Vector2(-180, -200)).is_empty(), "poste mort : rien")
 	_verifier(_repere_en(_grande, "ennemi", Vector2(-160, -200)).is_empty(), "poste chargé : pas de doublon avec le groupe")
 	gestionnaire.free()
+
+
+func _tester_epreuve() -> void:
+	var balise := Node3D.new()
+	balise.add_to_group("epreuves_ouvertes")
+	_main.add_child(balise)
+	balise.global_position = _joueur.global_position + Vector3(170, 0, -20)
+	var au_bord := _reperes(_mini, "epreuve")
+	_verifier(au_bord.size() == 1 and au_bord[0].ecran.x > _mini.size.x - 15.0 and au_bord[0].ecran.x < _mini.size.x
+		and au_bord[0].ecran.y > 0.0 and au_bord[0].ecran.y < _mini.size.y, "coin ouvert à 170 m à l'est : un repère au bord droit de la minimap")
+	_verifier(not _repere_en(_grande, "epreuve", _mini.au_sol(balise)).is_empty(), "... et à sa place sur la grande carte")
+	_carte.ouvrir()
+	await _images(8)
+	_carte.fermer()
+	balise.free()
+	_verifier(_reperes(_mini, "epreuve").is_empty() and _reperes(_grande, "epreuve").is_empty(), "coin fermé : plus de repère")
 
 
 func _bouton_gauche(position: Vector2, presse: bool) -> void:
