@@ -129,7 +129,12 @@ func _lancer() -> void:
 		quit(1)
 		return
 	var reglages: Dictionary = _siege.reglages
-	_verifier(_siege.premier_temps() and _siege.vague() == 0, "une partie neuve : le siège attend sa première vague")
+	_verifier(_siege.etape() == Siege.ATTENTE and not _siege.premier_temps() and not _horloge.rythmes.has("vagues"),
+		"une partie neuve : le siège attend la quête 10, les vagues sont ordinaires")
+	_verifier(_siege.compagnie.texte_du_recruteur() == "" and not _siege.compagnie.recruter(), "personne ne recrute avant")
+	_verifier(_siege.commencer("essai") and not _siege.commencer("essai"), "il commence une fois")
+	_verifier(_au_journal("le siège commence (essai)"), "le journal le dit")
+	_verifier(_siege.premier_temps() and _siege.vague() == 0, "le siège attend sa première vague")
 	_verifier(_horloge.rythmes.get("vagues") == reglages["entre_s"], "l'horloge suit le rythme du siège %s" % [_horloge.rythmes])
 	_verifier(_seule.intentions_ecartees == reglages["intentions_ecartees"], "aucune vague qui passe sans venir")
 	_verifier(_au_journal("rythme du siège : "), "le journal le dit")

@@ -6,16 +6,16 @@ extends "res://scripts/pnj.gd"
 ## data/siege_deux_temps.json. Il va aux ennemis proches de sa place par la carte des chemins,
 ## et y revient. Sa vie est une CibleDeMission : un ennemi de la vague attiré par lui la frappe
 ## (mission.gd). Ses coups n'attirent pas l'ennemi sur le héros (Mission.blesser).
-## Corps KayKit de la carte, gestes de KayKit (animations_kaykit.gd) : choix provisoire, en
-## attendant les corps réalistes de #877.
+## Corps réalistes déjà dans le jeu : le garde du grand siège, avec ses propres gestes, et une
+## habitante, avec les gestes réalistes (gestes_realistes.gd). Chaque ligne dit son modèle et
+## ses gestes : « repos », « attaque », « course », « mort ».
 
 signal tombe
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Calques := preload("res://scripts/calques.gd")
-const COURSE := "Running_A"
-const MORT := "Death_A"
+const TAILLE_M := 1.8
 const GRAVITE := 18.0
 const RECALCUL_CHEMIN := 0.4
 const REGARDE_S := 0.3   # entre deux recherches d'une proie
@@ -38,19 +38,20 @@ var _chemin_perime_dans := 0.0
 func _lire_la_fiche() -> Dictionary:
 	return Catalogue.completer_pnj({"id": "mercenaire", "nom": fiche["nom"], "attitude": "amical",
 		"modele": fiche["modele"], "points_de_vie": 1,
-		"animations": {"repos": fiche["repos"], "attaque": fiche["attaque"], "poursuite": COURSE, "mort": MORT}})
+		"animations": {"repos": fiche["repos"], "attaque": fiche["attaque"], "poursuite": fiche["course"], "mort": fiche["mort"]}})
 
 
 func _clips_en_plus() -> Array:
-	return [COURSE, fiche["attaque"], MORT]
+	return [fiche["course"], fiche["attaque"], fiche["mort"]]
 
 
 func _boucles_en_plus() -> Array:
-	return [COURSE]
+	return [fiche["course"]]
 
 
 func _ready() -> void:
 	super()
+	_mettre_a_la_taille(float(fiche.get("taille_m", TAILLE_M)))
 	add_to_group("mercenaires")  # une porte qu'ils gardent est défendue (ouvreur_de_murs.gd)
 	# Personne ne bute sur lui : ni le héros, ni un ennemi en route, ni un camarade.
 	collision_layer = 0
@@ -80,7 +81,7 @@ func mourir() -> void:
 	if cible.est_debout():
 		cible.pv = 0
 	velocity = Vector3.ZERO
-	_jouer(MORT, true)
+	_jouer(anim_mort, true)
 	tombe.emit()
 
 
@@ -188,8 +189,8 @@ func _aller(delta: float, but: Vector3, arret: float) -> void:
 	velocity.x = sens.x * float(compagnie.reglages["allure"])
 	velocity.z = sens.z * float(compagnie.reglages["allure"])
 	_regarder(sens)
-	if lecteur.current_animation != bibliotheque_animations + "/" + COURSE:
-		_jouer(COURSE)
+	if lecteur.current_animation != bibliotheque_animations + "/" + anim_poursuite:
+		_jouer(anim_poursuite)
 
 
 func _regarder(vers: Vector3) -> void:

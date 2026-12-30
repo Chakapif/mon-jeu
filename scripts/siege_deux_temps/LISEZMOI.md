@@ -14,10 +14,15 @@ var siege := Siege.de(self)   # null hors de la carte d'essai, ou système étei
 
 Le nœud est posé au chargement de la carte, puis il attend trois images de physique avant de lire la partie. Une quête qui le cherche dans son `_ready()` attend donc un peu, ou se branche au premier signal.
 
+## Quand il commence
+
+Le siège attend (étape `"attente"`). Il commence tout seul quand la quête 10 (`10_les_dix_vagues`, réglage `commence_avec_la_quete`) est en cours, au plus une seconde après ; ou par `/siege mercenaires`, `vague N`, `repli`, `gorge`. Avant, les vagues venues seules restent ordinaires, rien n'est compté, et le recruteur n'est pas là. Une quête peut aussi le commencer elle-même : `siege.commencer("pourquoi")` (faux s'il a déjà commencé).
+
 ## Les signaux (sur la carte d'essai)
 
 | Signal | Quand |
 |---|---|
+| `siege_commence(pourquoi)` | il commence : la prochaine vague est la vague 1 |
 | `vague_annoncee(vague)` | les signes d'une vague du siège commencent (1 à 10) |
 | `vague_la(vague)` | elle est là ; « Vague 3 sur 10 » s'affiche |
 | `vague_finie(vague)` | battue, repartie ou arrêtée |
@@ -30,7 +35,8 @@ Les mercenaires ont les leurs, sur `siege.compagnie` : `recrutes`, `un_de_moins(
 
 | Fonction | Réponse |
 |---|---|
-| `etape()` | `"vagues"`, `"repli"` (la porte a cédé) ou `"gorge"` (parti) |
+| `etape()` | `"attente"` (pas commencé), `"vagues"`, `"repli"` (la porte a cédé) ou `"gorge"` (parti) |
+| `commence()` | faux tant qu'il attend |
 | `vague()` | la dernière vague du siège venue, 0 avant la première |
 | `nombre_de_vagues()` | 10 |
 | `entre_deux_vagues()` | vrai quand rien ne s'annonce : on répare, on recrute, on allume les feux |

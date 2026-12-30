@@ -73,10 +73,19 @@ func _lancer() -> void:
 		quit(1)
 		return
 	var compagnie: Node = _siege.compagnie
+	_verifier(not _siege.commence() and not compagnie._recruteur.visible, "avant le siège, pas de recruteur")
+	_siege.commencer("essai")
+	_verifier(compagnie._recruteur.visible, "le siège commencé, le recruteur est là")
 	_joueur.inventaire.gagner_pieces(int(_siege.reglages["mercenaires"]["prix"]))
 	_verifier(compagnie.recruter() and compagnie.debout().size() == 5, "cinq mercenaires recrutés")
 	for i in 120:
 		await physics_frame
+	_verifier(compagnie.membres.all(func(m: Node) -> bool:
+			return [m.anim_repos, m.anim_poursuite, m.anim_attaque, m.anim_mort].all(func(g: String) -> bool:
+				return m.lecteur.has_animation(m.bibliotheque_animations + "/" + g))),
+		"chacun a ses gestes : repos, course, attaque, mort")
+	_verifier(compagnie.membres.all(func(m: Node) -> bool: return not "/kaykit/" in m.chemin_modele)
+		and not "/kaykit/" in str(_siege.reglages["mercenaires"]["recruteur"]["modele"]), "aucun corps de dessin animé")
 	await _combat(compagnie)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	Horloge.imposee = 0

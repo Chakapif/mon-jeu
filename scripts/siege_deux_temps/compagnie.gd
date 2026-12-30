@@ -36,6 +36,7 @@ var _confirmer := 0.0
 var _suivent := false
 var _bilan := {}            # ce qu'ils ont fait depuis leur recrutement, pour le journal
 var _detournes: Array = []  # les ennemis dont la route est mise de côté
+var _recruteur: Node3D
 
 
 func _init(le_siege: Node, ses_reglages: Dictionary) -> void:
@@ -89,10 +90,35 @@ func _poser_le_recruteur() -> void:
 	var modele: Node3D = (load(lui["modele"]) as PackedScene).instantiate()
 	homme.add_child(modele)
 	add_child(homme)
+	_recruteur = homme
+	_mettre_a_la_taille(modele, float(lui.get("taille_m", 1.8)))
+	var lecteur: AnimationPlayer = modele.find_child("AnimationPlayer", true, false)
+	if lecteur != null and lecteur.has_animation(lui["repos"]):
+		lecteur.get_animation(lui["repos"]).loop_mode = Animation.LOOP_LINEAR
+		lecteur.play(lui["repos"])
 	var ou: Array = lui["position"]
 	homme.global_position = Vector3(ou[0], ou[1], ou[2])
 	homme.rotation_degrees.y = lui["cap_degres"]
 	ZoneACliquer.poser(homme, Vector3(1.2, 2.2, 1.2), 3.5, texte_du_recruteur, cliquer_le_recruteur)
+
+
+## Avant le siège, personne ne recrute : le recruteur n'est pas là.
+func montrer_le_recruteur(oui: bool) -> void:
+	if is_instance_valid(_recruteur):
+		_recruteur.visible = oui
+		_recruteur.process_mode = Node.PROCESS_MODE_INHERIT if oui else Node.PROCESS_MODE_DISABLED
+
+
+## [param modele] mesure [param taille] mètres, pieds au sol.
+static func _mettre_a_la_taille(modele: Node3D, taille: float) -> void:
+	var boite := AABB()
+	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		var ici: AABB = modele.global_transform.affine_inverse() * maille.global_transform * maille.get_aabb()
+		boite = ici if boite.size == Vector3.ZERO else boite.merge(ici)
+	if boite.size.y > 0.01:
+		var facteur := taille / boite.size.y
+		modele.scale = Vector3.ONE * facteur
+		modele.position.y = -boite.position.y * facteur
 
 
 func texte_du_recruteur() -> String:

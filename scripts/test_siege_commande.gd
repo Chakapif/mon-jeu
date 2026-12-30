@@ -103,7 +103,8 @@ func _lancer() -> void:
 	_verifier(Commandes.existe("siege") and aide["commandes"].has("siege"), "/siege existe sur la carte d'essai")
 	_verifier(["mercenaires", "vague 1", "vague 5", "vague 10", "repli", "gorge"].all(func(s: String) -> bool: return s in boutons),
 		"un bouton par moment %s" % [boutons])
-	_verifier(_dit("/siege").begins_with("Vague 0 sur 10"), "/siege dit où il en est")
+	_verifier(_dit("/siege").begins_with("Le siège n'a pas commencé"), "/siege dit où il en est : il attend")
+	_verifier(_siege.etape() == Siege.ATTENTE, "/siege seul ne le commence pas")
 	_verifier(_dit("/siege n_importe").begins_with("Usage"), "un mot inconnu donne l'usage")
 
 	print("\n-- Les mercenaires --")
@@ -111,6 +112,7 @@ func _lancer() -> void:
 	var pieces: int = sac.pieces
 	_dit("/siege mercenaires")
 	_verifier(_siege.compagnie.debout().size() == 5 and sac.pieces == pieces, "cinq mercenaires, sans payer")
+	_verifier(_siege.premier_temps() and _au_journal("le siège commence (/siege mercenaires)"), "et le siège commence")
 	_verifier(_au_journal("mercenaires : cinq mercenaires recrutés sans payer"), "le journal le dit")
 
 	print("\n-- Vague 1, 5 --")

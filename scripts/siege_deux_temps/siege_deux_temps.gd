@@ -7,6 +7,9 @@ extends Node
 ## Seul point d'entrée : main.gd appelle poser(), qui met ce nœud sur la carte d'essai, ou
 ## l'arrivée dans la gorge (arrivee_gorge.gd) sur le grand siège.
 ##
+## Avant : le siège attend. Il commence avec la quête 10 (« commence_avec_la_quete »), ou par
+## /siege ; jusque-là les vagues venues seules restent ordinaires, rien n'est compté.
+##
 ## Premier temps : les vagues venues seules (vague_seule.gd) sont celles du siège. Elles
 ## viennent d'elles-mêmes, à l'heure de l'horloge du monde (horloge_du_monde.gd), sans menu
 ## ni mise en garde ; chacune est plus forte que la précédente, car sa force suit son numéro
@@ -21,14 +24,16 @@ extends Node
 ## siège (Sauvegarde.partir_en_visite) se joue alors avec le héros du joueur.
 ##
 ## Où il en est : Sauvegarde.lieux["siege_deux_temps"] = {"etape", "memoire"} :
-##   etape    "vagues", "repli" (la porte a cédé), "gorge" (parti) ;
+##   etape    "attente" (pas commencé), "vagues", "repli" (la porte a cédé), "gorge" (parti) ;
 ##   memoire  {"avant": numéro de la dernière vague venue avant le siège,
 ##             "vague": la dernière vague du siège venue, 0 avant la première,
+##             (« avant » est relu quand le siège commence)
 ##             "mercenaires": leur part de vie, [] sans groupe (compagnie.gd),
 ##             "emporte": ce qui est parti vers la gorge, {} avant,
 ##             "vague_en_cours": vrai d'une annonce à la fin d'une vague du siège}.
 ## Dans la partie : quitter ne fait rien éviter, et la mort qui l'efface refait le siège.
 
+signal siege_commence(pourquoi: String)  # la quête 10, ou /siege
 signal vague_annoncee(vague: int)  # ses signes commencent
 signal vague_la(vague: int)
 signal vague_finie(vague: int)
@@ -48,10 +53,11 @@ const SYSTEME := "siege_deux_temps"
 const GROUPE := &"siege_deux_temps"
 const DONNEES := "res://scripts/bdd/data/siege_deux_temps.json"
 const EVENEMENT := "vagues"  # dans horloge_du_monde.json
+const ATTENTE := "attente"
 const VAGUES := "vagues"
 const REPLI := "repli"
 const GORGE := "gorge"
-const ETAPES := [VAGUES, REPLI, GORGE]
+const ETAPES := [ATTENTE, VAGUES, REPLI, GORGE]
 const CARTE_GORGE := "grand_siege"
 const COULEUR := Color("#e0c27a")
 
@@ -67,6 +73,7 @@ var _seule: Node  # vague_seule.gd
 var _fiche: Dictionary  # la même que dans Sauvegarde.lieux
 var _repli: Node3D
 var _retenues := {}  # clé -> raison : le départ attend (une quête)
+var _guette := 0.0   # secondes avant de revoir si la quête 10 a commencé
 
 
 ## Le seul point d'entrée, appelé par main.gd sur chaque carte.
@@ -120,6 +127,7 @@ func _ready() -> void:
 		compagnie.remettre(_fiche["memoire"].get("mercenaires", []), vague())
 	if etape() == REPLI:
 		_allumer_le_repli()
+	compagnie.montrer_le_recruteur(etape() != ATTENTE)
 	if ResourceLoader.exists(Commandes):
 		load(Commandes).ajouter("siege", "le siège en deux temps, pour essayer (mercenaires, vague N, repli, gorge)", commande)
 	_noter("%s, vague %d sur %d" % [etape(), vague(), nombre_de_vagues()])
@@ -138,6 +146,27 @@ func vague() -> int:
 
 func nombre_de_vagues() -> int:
 	return int(reglages["vagues"])
+
+
+## Faux tant que le siège n'a pas commencé (la quête 10, ou /siege).
+func commence() -> bool:
+	return etape() != ATTENTE
+
+
+## Le siège commence maintenant : la prochaine vague venue seule est la vague 1. Ce qui est
+## déjà en route reste une vague ordinaire. Faux : déjà commencé.
+func commencer(pourquoi: String) -> bool:
+	if etape() != ATTENTE or _fiche.is_empty():
+		return false
+	_fiche["etape"] = VAGUES
+	_fiche["memoire"]["avant"] = int(_seule.numero())
+	_fiche["memoire"]["vague"] = 0
+	_noter("le siège commence (%s) : la prochaine vague est la vague 1 sur %d" % [pourquoi, nombre_de_vagues()])
+	_regler()
+	compagnie.montrer_le_recruteur(true)
+	enregistrer()
+	siege_commence.emit(pourquoi)
+	return true
 
 
 ## Vrai pendant les dix vagues, jusqu'à ce que la porte cède.
@@ -196,6 +225,19 @@ func emporte() -> Dictionary:
 
 
 # --- Les vagues ----------------------------------------------------------------------------
+
+# Avant le siège : il guette la quête 10, une fois par seconde.
+func _process(delta: float) -> void:
+	_guette -= delta
+	if _guette > 0.0 or etape() != ATTENTE or _fiche.is_empty():
+		return
+	_guette = 1.0
+	var quete := str(reglages.get("commence_avec_la_quete", ""))
+	var histoire := get_node_or_null("/root/Histoire")
+	var deroulement: Variant = histoire.get("deroulement") if histoire != null else null
+	if quete != "" and deroulement != null and str(deroulement.quete_en_cours().get("id", "")) == quete:
+		commencer("la quête « %s »" % quete)
+
 
 # Pendant le premier temps, l'horloge les fait venir plus souvent, et toujours pour de bon.
 func _regler() -> void:
@@ -328,6 +370,8 @@ static func vers_la_gorge(noeud: Node) -> Dictionary:
 ## de suite ; repli : la porte cède ; gorge : la porte cède et l'on part.
 func commande(arguments: PackedStringArray) -> String:
 	var mot := arguments[0].to_lower() if not arguments.is_empty() else ""
+	if mot in ["mercenaires", "vague", "repli", "gorge"]:
+		commencer("/siege %s" % mot)
 	match mot:
 		"":
 			return _ou_il_en_est()
@@ -342,7 +386,7 @@ func commande(arguments: PackedStringArray) -> String:
 				return "Usage : /siege vague 1 à %d" % nombre_de_vagues()
 			return _appeler_la_vague(n)
 		"repli", "gorge":
-			if etape() == VAGUES:
+			if etape() in [ATTENTE, VAGUES]:
 				_noter("pour essayer : la porte cède sans attendre la dixième (/siege %s)" % mot)
 				_fiche["memoire"]["vague"] = nombre_de_vagues()
 				_ceder()
@@ -358,6 +402,8 @@ func commande(arguments: PackedStringArray) -> String:
 func _ou_il_en_est() -> String:
 	var debout := compagnie.debout().size()
 	match etape():
+		ATTENTE:
+			return "Le siège n'a pas commencé : il commence avec la quête 10, ou par /siege vague 1 (%d mercenaires debout)." % debout
 		REPLI:
 			return "La porte a cédé : repli vers la gorge, %d mercenaires debout." % debout
 		GORGE:
@@ -404,14 +450,14 @@ func enregistrer() -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-# Rien d'écrit, ou illisible : le siège commence maintenant, avec la prochaine vague.
+# Rien d'écrit, ou illisible : le siège attend la quête 10.
 func _relire() -> void:
 	var lieux: Dictionary = get_node("/root/Sauvegarde").lieux
 	var lu: Variant = lieux.get(SYSTEME)
 	if not _lisible(lu):
 		if lu != null:
 			_noter("siège illisible dans la partie : il recommence")
-		lu = {"etape": VAGUES, "memoire": {"avant": int(_seule.numero()), "vague": 0, "mercenaires": []}}
+		lu = {"etape": ATTENTE, "memoire": {"avant": int(_seule.numero()), "vague": 0, "mercenaires": []}}
 		lieux[SYSTEME] = lu
 	_fiche = lu
 

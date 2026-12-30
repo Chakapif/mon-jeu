@@ -107,7 +107,7 @@ func _lancer() -> void:
 	_tomber()
 	siege = await _attendre("essai", siege)
 	_verifier(_pertes == 1, "la partie est perdue, une seule fois")
-	_verifier(siege != null and siege.etape() == Siege.VAGUES and siege.vague() == 0, "le siège recommence à zéro")
+	_verifier(siege != null and siege.etape() == Siege.ATTENTE and siege.vague() == 0, "le siège recommence à zéro : il attend de nouveau")
 	_verifier(siege != null and siege.compagnie.debout().is_empty(), "sans mercenaires : il faudra les payer de nouveau")
 	_verifier(_joueur.personnage.est_vivant() and _joueur.personnage.obtenir_niveau() == 1, "un héros neuf, debout")
 
@@ -128,7 +128,7 @@ func _lancer() -> void:
 	_tomber()
 	siege = await _attendre("essai", null)
 	_verifier(_pertes == 2 and not _auto.en_visite(), "tomber dans la gorge perd la partie, retour sur la carte d'essai")
-	_verifier(siege != null and siege.etape() == Siege.VAGUES and siege.vague() == 0 and siege.compagnie.debout().is_empty(),
+	_verifier(siege != null and siege.etape() == Siege.ATTENTE and siege.vague() == 0 and siege.compagnie.debout().is_empty(),
 		"le siège recommence à zéro")
 	_verifier(Siege.emporte_en_route.is_empty() and Siege.vers_la_gorge(siege).is_empty(), "rien ne reste du voyage")
 

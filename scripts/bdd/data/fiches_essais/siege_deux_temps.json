@@ -8,8 +8,8 @@
 		0.5,
 		-10
 	],
-	"commande": "/vague seule",
-	"comment": "Attendre près du château, ou taper /vague seule pour faire venir la prochaine tout de suite. Entre deux vagues, clic droit sur le recruteur, deux fois, avec 40 pièces d'argent. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre. Après la dixième, clic droit sur le feu au fond de la cour.",
+	"commande": "/siege vague 1",
+	"comment": "Le siège commence avec la quête 10, ou par /siege vague 1 (ce bouton) ; avant, les vagues restent ordinaires. Entre deux vagues, clic droit sur le recruteur, deux fois, avec 40 pièces d'argent, ou /siege mercenaires. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre. /siege vague 10 : la grande porte cède ; puis clic droit sur le feu au fond de la cour.",
 	"trace": "\\[siège\\] (vague \\d+ sur \\d+ : elle est là|la dixième vague est là|mercenaires : cinq mercenaires recrutés|départ vers la gorge|gorge : la nuit est réglée)",
 	"reglages": [
 		{
