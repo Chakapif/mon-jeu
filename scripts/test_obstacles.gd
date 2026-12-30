@@ -233,6 +233,10 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	# du corps (galerie/arene.gd).
 	if _dans_l_arene(contre):
 		return "grand obstacle"
+	# Un bûcher d'alarme non plus n'a pas son bois sous son corps (lieux/feux/bucher.gd).
+	var feux := _scene.get_node_or_null("Feux")
+	if feux != null and feux.is_ancestor_of(contre):
+		return "grand obstacle"
 	# Libre 0,6 m plus haut : ce qui arrête est un petit objet ou un rebord.
 	var plus_haut := m.global_transform.translated(Vector3.UP * Obstacles.HAUTEUR_FRANCHIE)
 	if not m.test_move(plus_haut, d * 0.5):
