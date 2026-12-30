@@ -891,4 +891,7 @@ func _oublier_son_coup() -> void:
 
 
 func _noter(quoi: String) -> void:
-	get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)
+	# Retiré avec son corps, il n'est déjà plus dans l'arbre : le lieu, lui, y est encore.
+	var ici: Node = self if is_inside_tree() else _lieu
+	if is_instance_valid(ici) and ici.is_inside_tree():
+		ici.get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)
