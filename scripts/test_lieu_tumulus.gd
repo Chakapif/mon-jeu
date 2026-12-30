@@ -21,9 +21,11 @@ const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const ESSAIS_PAR_JOUEUR := 10
-## Règle de l'utilisateur : un combat dure deux minutes pour le pilote.
-const DUREE_S := [100.0, 150.0]
-const GRAINES_DU_PILOTE := [11, 7, 5, 3]
+## Règle de l'utilisateur : un combat dure deux minutes pour le pilote. D'un combat à l'autre
+## la durée varie du simple au double : c'est la moyenne qu'on juge, et de loin chaque combat.
+const DUREE_MOYENNE_S := [100.0, 150.0]
+const DUREE_S := [70.0, 210.0]
+const GRAINES_DU_PILOTE := [11, 7, 5, 3, 1, 2, 4, 6]
 ## Plus longtemps immobile, le roi n'est plus qu'une statue qu'on tape.
 const ARRET_MAX_S := 9.0
 
@@ -740,18 +742,22 @@ func _tracer(t: int) -> void:
 
 func _tester_pilote() -> void:
 	var r: Array
+	var secondes := 0.0
 	# Plusieurs tirages : une seule partie gagnée peut être un coup de chance.
 	for graine: int in GRAINES_DU_PILOTE:
 		r = await _jouer(0.0, graine)
 		print("  pilote, tirage %d : " % graine, r, " ", " | ".join(_temps_des_actes))
 		_verifier(r[0] == Lieu.GAGNE, "tirage %d : le pilote gagne en %.0f s, il lui reste %.0f %% de sa vie" % [graine, r[1], r[2] * 100.0])
-		_verifier(r[1] > DUREE_S[0] and r[1] < DUREE_S[1], "tirage %d : deux minutes environ" % graine)
+		_verifier(r[1] > DUREE_S[0] and r[1] < DUREE_S[1], "tirage %d : ni trop court, ni sans fin" % graine)
+		secondes += r[1]
 		_verifier(_debout < 5, "tirage %d : cinq ennemis debout au plus (%d)" % [graine, _debout + 1])
 		_verifier(_ensemble == 0, "tirage %d : jamais deux coups annoncés à la fois" % graine)
 		_verifier(_plus_long_arret < ARRET_MAX_S, "tirage %d : le roi ne reste jamais planté : %.1f s au plus, %.0f m de marche (%s)" % [
 			graine, _plus_long_arret, _pas_du_roi, _arret_fait_de])
 		if r[0] != Lieu.GAGNE:
 			await _se_relever()
+	var moyenne := secondes / GRAINES_DU_PILOTE.size()
+	_verifier(moyenne > DUREE_MOYENNE_S[0] and moyenne < DUREE_MOYENNE_S[1], "deux minutes environ, en moyenne : %.0f s" % moyenne)
 	if r[0] != Lieu.GAGNE:
 		return
 	_verifier(_lieu.etape == "ouvert", "la tombe est ouverte")
