@@ -5,7 +5,8 @@ extends RefCounted
 ## Les vraies touches, les vraies capacités, un temps de réaction humain ; il ne lit que ce
 ## qu'on voit : sa posture, la zone du bond, la chaîne, les pierres.
 ## « style » : "tours" (il tourne autour des pierres), "droit" (il traverse la cour tout droit),
-## "rien" (il ne bouge pas), "hasard" (il frappe sans s'occuper de la chaîne).
+## "rien" (il ne bouge pas), "hasard" (il frappe sans s'occuper de la chaîne), "archer" (il
+## recule sans arrêt et tire de loin : une flèche toutes les TIR_S).
 ## Seul le premier doit gagner.
 
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
@@ -14,6 +15,8 @@ const BORD_M := 22.0         # m : au-delà, le vide
 const TOUR_M := 3.0          # m du centre d'une pierre : il en fait le tour serré
 const ATTEND_A_M := 7.0      # m : plus loin que ça, il laisse le chien revenir sur lui
 const DE_JUSTESSE := 0.8     # m : il a vu à quelle distance le chien repart à l'envers
+const TIR_S := 1.2           # s : l'archer tire
+const FLECHE := 20           # ce qu'une flèche lui ôte, avant ce qui passe
 
 var style := "tours"
 var rate := 0.0              # part des attaques où il se trompe
@@ -33,6 +36,10 @@ var _sens := 1.0
 var _pierre := -1
 var _but := Vector3.INF
 var _ecart_avant := 0.0      # angle entre la chaîne et lui, à l'image d'avant
+var _tir_a := 0.0
+var _tourne := 1.0           # l'archer longe le bord dans ce sens
+## Les flèches tirées par l'archer.
+var tirs := 0
 
 
 ## [param cour] : le nœud où est son combat ; [param garm] : lui.
@@ -69,7 +76,7 @@ func jouer(delta: float) -> void:
 			_vu_a = _temps
 			_sortie = Vector3.INF
 		_ecart_avant = 0.0
-		if _etat in [lui.Garm.RAMASSE, lui.Garm.GRONDE, lui.Garm.TIRE, lui.Garm.ARRACHE]:
+		if _etat in [lui.Garm.RAMASSE, lui.Garm.GRONDE, lui.Garm.TIRE, lui.Garm.ARRACHE, lui.Garm.GRIFFE, lui.Garm.JETTE]:
 			_se_trompe = hasard.randf() < rate
 	var ciblage := _heros.get_node("Ciblage")
 	if ciblage.cible_actuelle() != lui:
@@ -80,7 +87,7 @@ func jouer(delta: float) -> void:
 	if style == "rien":
 		return
 	var vu := _temps - _vu_a >= REACTION and not _se_trompe
-	if vu and lui.fait_quoi in [lui.Garm.RAMASSE, lui.Garm.BOND, lui.Garm.CHUTE] and _sortir_de_la_zone(lui):
+	if vu and lui.fait_quoi in [lui.Garm.RAMASSE, lui.Garm.BOND, lui.Garm.CHUTE, lui.Garm.GRIFFE] and _sortir_de_la_zone(lui):
 		return
 	if _sortir_de_la_glace():
 		return
@@ -90,7 +97,9 @@ func jouer(delta: float) -> void:
 		return
 	if lui.fait_quoi == lui.Garm.FAUCHE and not _se_trompe:
 		_sauter_la_chaine(lui)
-	if lui.part_qui_passe() >= 1.0 or style == "hasard":
+	if style == "archer":
+		_archer(lui)
+	elif lui.part_qui_passe() >= 1.0 or style == "hasard":
 		_frapper(lui)
 	elif style == "droit":
 		_tout_droit()
@@ -98,9 +107,29 @@ func jouer(delta: float) -> void:
 		_tourner(lui)
 
 
+# Il recule sans arrêt, loin du chien, et longe le bord plutôt que d'y tomber ; il tire.
+func _archer(lui: Node3D) -> void:
+	var ici := _cour.to_local(_heros.global_position) * Vector3(1, 0, 1)
+	var fuite := _a_plat(_heros.global_position - lui.global_position).normalized()
+	if ici.length() > BORD_M - 4.0:
+		var long := Vector3(-ici.z, 0.0, ici.x).normalized()
+		if long.dot(fuite) * _tourne < -0.3 and hasard.randf() < 0.02:
+			_tourne = -_tourne
+		fuite = (long * _tourne - ici.normalized() * 0.4).normalized()
+	_vers(_autour_des_pierres(_heros.global_position + fuite * 3.0))
+	if _temps - _tir_a > TIR_S:
+		_tir_a = _temps
+		tirs += 1
+		lui.subir_degats(FLECHE)
+
+
 # Il prend la pierre que la chaîne touche déjà, sinon la plus proche ; il en fait le tour
 # dans le sens qui enroule, le chien derrière lui.
 func _tourner(lui: Node3D) -> void:
+	# Il tire sur sa pierre : il revient à sa portée, pour qu'il la lâche.
+	if lui.fait_quoi == lui.Garm.SECOUE:
+		_vers(_autour_des_pierres(lui.global_position))
+		return
 	# Semé de trop loin, le chien comprend et repart à l'envers : il l'attend.
 	if not lui.ficelle.contacts.is_empty() and _a_plat(lui.global_position - _heros.global_position).length() > _attend_a(lui):
 		_faire_face(lui.global_position)
@@ -149,6 +178,21 @@ func _sortir_de_la_zone(lui: Node3D) -> bool:
 			return false
 		_faire_face(lui.global_position)
 		return true
+	if _sortie == Vector3.INF and lui.coup["forme"] == "cone" and float(lui.coup["portee_m"]) > 6.0:
+		# Long et étroit : de côté, du côté où il est déjà.
+		var cote: Vector3 = lui._sens.cross(Vector3.UP)
+		var ecart: float = (_heros.global_position - lui._pied).dot(cote)
+		var bord := _a_plat(_heros.global_position - lui._pied).length() * tan(deg_to_rad(float(lui.coup["demi_angle_deg"]))) + 1.5
+		_sortie = _heros.global_position + cote * ((bord if ecart >= 0.0 else -bord) - ecart)
+		if _mal_place(_sortie):
+			_sortie = _heros.global_position + cote * ((-bord if ecart >= 0.0 else bord) - ecart)
+	if _sortie == Vector3.INF and lui.coup["forme"] == "cone":
+		# L'éventail devant lui : en arrière, ou de côté si derrière c'est le vide.
+		var ecart := _a_plat(_heros.global_position - lui._pied)
+		var dos: Vector3 = ecart.normalized() if ecart.length() > 0.3 else lui._sens
+		_sortie = _heros.global_position + dos * (float(lui.coup["portee_m"]) + 1.2 - ecart.length())
+		if _mal_place(_sortie):
+			_sortie = _heros.global_position + lui._sens.cross(Vector3.UP) * 3.5
 	if _sortie == Vector3.INF:
 		var cote: Vector3 = lui._sens.cross(Vector3.UP)
 		var ecart: float = (_heros.global_position - lui._pied).dot(cote)
