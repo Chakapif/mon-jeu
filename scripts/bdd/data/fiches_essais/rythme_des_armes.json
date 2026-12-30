@@ -24,6 +24,11 @@
 			"cle": "hache.rythme"
 		},
 		{
+			"nom": "Dague : force de chaque coup (×)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "dague.force"
+		},
+		{
 			"nom": "Épée : part du coup aux voisins",
 			"fichier": "scripts/bdd/data/objets.json",
 			"cle": "epee.balayage"

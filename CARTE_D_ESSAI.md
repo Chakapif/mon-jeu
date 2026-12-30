@@ -2991,6 +2991,7 @@ La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux
 | Dague : rythme (×) | — | 0.6 | `scripts/bdd/data/objets.json` |
 | Épée : rythme (×) | — | 1 | `scripts/bdd/data/objets.json` |
 | Hache : rythme (×) | — | 1.5 | `scripts/bdd/data/objets.json` |
+| Dague : force de chaque coup (×) | — | 1.03 | `scripts/bdd/data/objets.json` |
 | Épée : part du coup aux voisins | — | 0.15 | `scripts/bdd/data/objets.json` |
 | Hache : part du coup aux voisins | — | 0.3 | `scripts/bdd/data/objets.json` |
 | Dague : portée du coup (m) | — | 2 | `scripts/bdd/data/objets.json` |
