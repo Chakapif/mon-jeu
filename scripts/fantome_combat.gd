@@ -611,3 +611,8 @@ func _monde() -> Node3D:
 
 func _noter(message: String) -> void:
 	get_node("/root/Debug").noter("fantome", "n° %d : %s" % [fantome["id"], message])
+
+
+## Ses sorts viennent de son équipement : leur force ne se change pas d'ici.
+func valeurs_d_essai() -> Array:
+	return ["vie", "vitesse"]

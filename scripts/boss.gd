@@ -657,7 +657,7 @@ func oublier_joueur() -> void:
 	phase = Phase.PAUSE
 	_oublier_la_route()
 	traque = false
-	vitesse = donnees["vitesse"]
+	vitesse = donnees["vitesse"] * essai["vitesse"]
 	enerve = false
 	_barre.visible = false
 	_rentre_depuis = 0.0
@@ -690,7 +690,7 @@ func relever(part_de_vie: float, vitesse_relative := 1.0) -> bool:
 		return false
 	_en_sursis = false
 	_annuler_attaque()
-	vitesse = float(donnees["vitesse"]) * vitesse_relative
+	vitesse = float(donnees["vitesse"]) * vitesse_relative * essai["vitesse"]
 	get_node("/root/Debug").annoncer_soin(personnage, "relevé")
 	personnage.definir_pv(clampi(roundi(pv_max * part_de_vie), 1, pv_max))
 	etat = Etat.ATTAQUE
@@ -1092,3 +1092,16 @@ func _laisser_butin() -> void:
 		return
 	duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre"])
 	_marquer_butin(hauteur_visee * 0.6)
+
+
+## Ses coups ont chacun leur force (dragon_combat.gd, pnjs.json) : on ne les change pas d'ici.
+func valeurs_d_essai() -> Array:
+	return ["vie", "vitesse"]
+
+
+func regler_l_essai(quoi: String, facteur: float) -> void:
+	super(quoi, facteur)
+	_barre.definir(personnage.obtenir_nom(), pv_max)
+	_barre.actualiser(personnage.obtenir_pv())
+	if enerve:
+		_barre.enerver()
