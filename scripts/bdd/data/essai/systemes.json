@@ -12,6 +12,7 @@
 	"petites_fenetres": true,
 	"decouverte_guidee": true,
 	"butin_a_niveau": true,
+	"caracteristiques": true,
 	"equipement_16": true,
 	"clic_gauche_cible": true,
 	"barre_au_centre": true,

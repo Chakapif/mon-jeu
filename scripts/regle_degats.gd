@@ -165,17 +165,23 @@ static func arme_de_reference(rarete: String, niveau: int) -> float:
 		* Catalogue.facteur_de_niveau(niveau)
 
 
-## Ce qu'il vaut (Caracteristiques.bilan) avec [param arme] et une pièce de cette rareté
-## à chaque emplacement, toutes de la tendance de son arme. Avec les caractéristiques.
+## Ce qu'il vaut (Caracteristiques.bilan) avec objets_de_reference(). Avec les
+## caractéristiques.
 static func bilan_de_reference(rarete: String, niveau: int, arme := "epee") -> Dictionary:
 	var heros := Personnage.depuis_classe("Référence", Personnage.CLASSE_PAR_DEFAUT, niveau)
-	var portes: Array = []
+	return heros.caracteristiques.bilan(heros, objets_de_reference(rarete, niveau, arme).values())
+
+
+## Ce qu'il porte, {emplacement: clé} : [param arme] et une pièce de cette rareté à chaque
+## emplacement, toutes de la tendance de son arme. Les tests de durée portent la même chose.
+static func objets_de_reference(rarete: String, niveau: int, arme := "epee") -> Dictionary:
+	var portes := {}
 	for emplacement in Catalogue.lister_emplacements():
 		var id := arme
 		if emplacement["accepte"] != "arme":
 			id = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"])[0]["id"]
-		portes.append(Butin.cle(id, rarete, niveau, Caracteristiques.de_l_arme(arme)))
-	return heros.caracteristiques.bilan(heros, portes)
+		portes[emplacement["id"]] = Butin.cle(id, rarete, niveau, Caracteristiques.de_l_arme(arme))
+	return portes
 
 
 ## Un coup de ce héros, de base [param base] : [param attaque] est dans capacites.json,
@@ -261,9 +267,11 @@ static func _commande(arguments: PackedStringArray) -> String:
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
 	for attaque in attaques():
+		var compense := 1.0
 		if arguments.is_empty():
 			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
-		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
+			compense = heros.compensation(heros.caracteristique_de(attaque))
+		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme) * compense)
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
 			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
 			attaque["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])

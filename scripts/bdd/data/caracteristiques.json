@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Les six caractéristiques (système « caracteristiques », qui demande aussi « regle_degats »). Force, Agilité, Intelligence et Endurance suivent le niveau (« base » au niveau 1), plus les objets. Critique et Hâte viennent des objets, en pour cent. OBJETS : « points » donne, par qualité, ce que vaut chaque statistique au niveau 1, dans l'ordre de la « tendance » de l'objet ; la longueur de la liste est le nombre de statistiques. Ces points sont multipliés par le « poids » de l'emplacement, puis par le niveau de l'objet. « armes » : la tendance de chaque arme, donc la caractéristique qui compte pour ses coups. « attaques » : les attaques qui ne suivent ni l'arme en main, ni l'intelligence des sorts magiques. « incantation_min_s » : la hâte ne fait jamais descendre une incantation plus bas. « sans_hate » : les effets (capacites.json) qu'elle ne touche pas ; sinon on parerait et on esquiverait sans arrêt. « tendance_selon_l_arme » : la chance qu'un objet trouvé ou en vente ait la tendance de l'arme en main ; sinon elle est tirée au hasard. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Les six caractéristiques (système « caracteristiques », qui demande aussi « regle_degats »). Force, Agilité, Intelligence et Endurance suivent le niveau (« base » au niveau 1), plus les objets. Critique et Hâte viennent des objets, en pour cent. OBJETS : « points » donne, par qualité, ce que vaut chaque statistique au niveau 1, dans l'ordre de la « tendance » de l'objet ; la longueur de la liste est le nombre de statistiques. Ces points sont multipliés par le « poids » de l'emplacement, puis par le niveau de l'objet. « armes » : la tendance de chaque arme, donc la caractéristique qui compte pour ses coups. « attaques » : les attaques qui ne suivent ni l'arme en main, ni l'intelligence des sorts magiques. « incantation_min_s » : la hâte ne fait jamais descendre une incantation plus bas. « sans_hate » : les effets (capacites.json) qu'elle ne touche pas ; sinon on parerait et on esquiverait sans arrêt. « tendance_selon_l_arme » : la chance qu'un objet trouvé ou en vente ait la tendance de l'arme en main ; sinon elle est tirée au hasard. « compensation_des_degats » : 1, un héros dont les objets ont la tendance de son arme frappe en moyenne comme avant les caractéristiques (critiques et hâte compris), quel que soit le nombre de ses pièces ; 0, seuls ses points comptent. Le choix des tendances compte toujours : une autre baisse les coups de l'arme et monte autre chose. « qualite_des_bijoux » : la part de sa qualité qui augmente encore la vie ou la mana d'un bijou ; 0, rien, 1, tout, comme avant. Valeurs provisoires : le game designer tranche.",
 	"base": 1000,
 	"liste": [
 		{"id": "force", "nom": "Force", "effet": "Dégâts à l'épée et à la hache."},
@@ -12,6 +12,8 @@
 	"pour_cent_points": 0.06,
 	"critique_multiplie": 2.0,
 	"tendance_selon_l_arme": 0.75,
+	"compensation_des_degats": 1.0,
+	"qualite_des_bijoux": {"pv_max": 0.4, "mana_max": 1.0},
 	"incantation_min_s": 1.0,
 	"sans_hate": ["dash", "blocage"],
 	"points": {
@@ -27,7 +29,7 @@
 	},
 	"tendances": {
 		"force": ["force", "endurance", "critique", "hate"],
-		"agilite": ["agilite", "critique", "endurance", "hate"],
+		"agilite": ["agilite", "endurance", "critique", "hate"],
 		"intelligence": ["intelligence", "endurance", "hate", "critique"],
 		"critique": ["critique", "hate", "endurance", "intelligence"],
 		"hate": ["hate", "critique", "endurance", "intelligence"],

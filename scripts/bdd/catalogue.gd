@@ -512,7 +512,8 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 ## sauf le prix.
 ## "epee:rare:25:force" : il a en plus une tendance (caracteristiques.json). Le
 ## système « caracteristiques » allumé, la qualité donne alors des
-## "caracteristiques" {id: points} et ne multiplie plus que l'armure et le prix.
+## "caracteristiques" {id: points} et ne multiplie plus que l'armure, le prix et une part
+## de la vie et de la mana (« qualite_des_bijoux »).
 ## "epee:rare:25:force:brulure" : il est enchanté (enchantements.gd). La tendance peut
 ## alors manquer : "epee:commun:1::brulure".
 static func obtenir_objet(id: String) -> Dictionary:
@@ -545,7 +546,9 @@ static func obtenir_objet(id: String) -> Dictionary:
 	objet["enchantement"] = enchantement
 	var en_points := systeme_actif("caracteristiques") and systeme_actif("regle_degats")
 	for champ in ["degats", "armure", "pv_max", "mana_max"]:
-		var qualite := 1.0 if en_points and champ != "armure" else facteur
+		var qualite := facteur
+		if en_points and champ != "armure":
+			qualite = 1.0 + (facteur - 1.0) * float(_caracteristiques["qualite_des_bijoux"].get(champ, 0.0))
 		objet[champ] = roundi(objet[champ] * qualite * facteur_de_niveau(niveau))
 	if en_points and tendance != "":
 		objet["caracteristiques"] = _points_de(objet)
