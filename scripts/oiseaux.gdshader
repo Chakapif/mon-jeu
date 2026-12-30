@@ -5,10 +5,10 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
 uniform float envol = 0.0;        // 0 : posés au sol ; 1 : en l'air
 uniform float rayon_m = 20.0;
-uniform float hauteur_m = 38.0;  // du rempart, ils volent sur le ciel, au-dessus des montagnes
+uniform float hauteur_m = 34.0;  // du rempart, ils volent sur le ciel, au-dessus des montagnes
 uniform float tour_s = 11.0;
 uniform vec3 plume : source_color = vec3(0.05, 0.05, 0.06);
-uniform vec3 clarte : source_color = vec3(0.58, 0.63, 0.72);  // la lueur du sol, sous leurs ailes
+uniform vec3 clarte : source_color = vec3(1.0, 0.66, 0.42);  // la lueur du sol, sous leurs ailes
 varying float bas;
 
 void vertex() {
@@ -35,5 +35,5 @@ void fragment() {
 	ALBEDO = plume;
 	ROUGHNESS = 0.9;
 	// Sur un ciel noir, des oiseaux noirs ne se verraient pas : la lueur les détache.
-	EMISSION = clarte * mix(0.18, 0.26, bas);
+	EMISSION = clarte * mix(0.5, 0.6, bas);
 }

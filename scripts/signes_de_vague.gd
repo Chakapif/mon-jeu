@@ -12,7 +12,7 @@ extends Node3D
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Torche := preload("res://scripts/lieux/feux/torche.gd")
 const OISEAUX := 34
-const ENVERGURE_M := 2.2
+const ENVERGURE_M := 2.8
 const ENVOL_S := 5.0
 const BRAISE := Color(1.0, 0.36, 0.08)
 const GRAINS := 120
