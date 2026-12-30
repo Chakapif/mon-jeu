@@ -14,6 +14,8 @@ const DESSIN := Vector2(470.0, 104.0)
 const FAIT := Color("#ffd98a")
 const VIDE := Color("#3c362d")
 const TITRE := Color("#e8c987")
+const BORD := 24.0       # de chaque côté de la réglette
+const REGLETTE := 13.0   # son épaisseur
 
 var geste: RefCounted
 var titre := ""
@@ -71,6 +73,15 @@ func _process(_delta: float) -> void:
 
 func _dessiner(_sur: Control) -> void:
 	pass
+
+
+# La réglette : où en est le travail, rien d'autre. [param bande] : ses couleurs, de gauche à droite.
+func _dessiner_l_avancement(sur: Control, y: float, bande: Texture2D) -> void:
+	var large := sur.size.x - 2.0 * BORD
+	sur.draw_rect(Rect2(BORD - 2, y - 2, large + 4, REGLETTE + 4), Color("#0c0a09"))
+	sur.draw_texture_rect(bande, Rect2(BORD, y, large, REGLETTE), false)
+	var ici: float = large * geste.part()
+	sur.draw_rect(Rect2(BORD + ici, y, large - ici, REGLETTE), Color("#15110e"))  # ce qui reste à faire
 
 
 # Un losange de fer par coup, doré quand il est porté.

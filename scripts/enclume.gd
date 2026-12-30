@@ -35,6 +35,7 @@ func _ready() -> void:
 		forme.position.y = FORME.y / 2.0
 		zone.add_child(forme)
 		add_child(zone)
+		forgeron.hauteur = _dessus(decor) - global_position.y
 	else:
 		_poser_la_sienne()
 	_invite = Label3D.new()
@@ -74,6 +75,15 @@ func clic_droit() -> bool:
 		return false
 	fenetre.ouvrir()
 	return true
+
+
+# Le point le plus haut de l'enclume du décor : le fer et les étincelles y sont posés.
+func _dessus(decor: Node3D) -> float:
+	var haut := -INF
+	for maille: Node in decor.find_children("*", "MeshInstance3D", true, false) + [decor]:
+		if maille is MeshInstance3D:
+			haut = maxf(haut, (maille.global_transform * maille.get_aabb()).end.y)
+	return haut if is_finite(haut) else global_position.y + forgeron.hauteur
 
 
 func _poser_la_sienne() -> void:

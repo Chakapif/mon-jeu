@@ -28,6 +28,7 @@
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
 | `metiers/marteau_forge.glb` — « Cross Pein Hammer » (https://polyhaven.com/a/cross_pein_hammer), images réduites | Tics, Poly Haven | CC0 | aucune |
+| `metiers/couteau.glb` — « Machete » (https://polyhaven.com/a/machete), lame raccourcie | Poly Haven | CC0 | aucune |
 | `metiers/enclume.glb` et `metiers/foyer.glb` — « Anvil », « Log 02 », « Stone Fire Pit », habillés ou réduits (voir `metiers/SOURCES.md`) | The Base Mesh ; Sebastian Platen, Poly Haven | CC0 | aucune |
 | `metiers/gestes_metiers.res` — mouvement « Fixing_Kneeling » (https://github.com/Mesh2Motion/mesh2motion-app), porté sur le squelette du héros | Mesh2Motion et ses contributeurs | CC0 | aucune |
 | `metiers/tas_d_os.glb` — les os du squelette archer (`creatures/squelettes`), défaits et posés au sol ; « BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International » | The Database Center for Life Science | CC-BY 4.0 | crédit obligatoire |

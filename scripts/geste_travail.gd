@@ -49,3 +49,9 @@ func part() -> float:
 ## Où en est le coup en cours, de 0 à 1.
 func part_du_coup() -> float:
 	return 1.0 if fini() else fposmod(part() * coups, 1.0)
+
+
+## De 0 (noir) à 1 (blanc) : le fer chauffe jusqu'au coup, puis perd un peu.
+func chaleur() -> float:
+	var ou := part_du_coup()
+	return lerpf(0.35, 0.74, ou / FRAPPE) if ou < FRAPPE else lerpf(0.74, 0.35, (ou - FRAPPE) / (1.0 - FRAPPE))

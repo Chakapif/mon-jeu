@@ -31,7 +31,7 @@
 		"gestes": "res://assets/metiers/gestes_metiers.res",
 		"animation": "Depecer",
 		"debut_s": 0.4,
-		"couteau": "dague"
+		"couteau": {"modele": "res://assets/metiers/couteau.glb", "rotation_degres": [100, 0, 0], "taille": 1.4}
 	},
 	"forgeron": {
 		"_recettes": "Une pièce portée passe de « de » à « vers », au niveau du héros. Plusieurs recettes pour la même pièce : le joueur choisit la qualité visée, et la matière (« par »). « de » et « vers » pareils : la pièce garde sa couleur, il lui faut alors un niveau de retard. « rang » : celui du forgeron qui l'ouvre (0 : le premier de « rangs »).",
@@ -58,6 +58,8 @@
 		"delai_impact_s": 0.25,
 		"distance_m": 1.0,
 		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
+		"_fer": "La lame rougie posée sur l'enclume pendant le travail ; angle_degres : 0, elle pointe vers la droite du héros.",
+		"fer": {"modele": "res://assets/metiers/fer_rouge.glb", "matiere": "res://assets/metiers/fer_rouge.tres", "angle_degres": 0},
 		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
 		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
 	}

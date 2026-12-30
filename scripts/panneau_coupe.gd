@@ -1,5 +1,6 @@
 extends "res://scripts/panneau_metier.gd"
-## Le dessin du dépeçage : l'os, la lame qui avance, une entaille à chaque coup.
+## Le dessin du dépeçage : l'os, et la réglette qui se remplit. Rien n'y bouge d'autre :
+## une lame qui glisserait ferait croire qu'il faut cliquer.
 ## La couleur de l'os dit ce qu'il donne.
 
 const TEINTES := {
@@ -8,11 +9,12 @@ const TEINTES := {
 	"os_foudroye": [Color("#aeb8c2"), Color("#6fbcff")],
 	"crane_intact": [Color("#e4dabd"), Color("#8d8064")],
 }  # matière -> [os, fêlures]
-const BORD := 34.0
-const EPAISSEUR := 11.0
+const LONG := 230.0  # de l'os dessiné
+const EPAISSEUR := 9.0
 
 var _os: Color
 var _felure: Color
+var _bande := GradientTexture1D.new()
 
 
 func _init(quel: RefCounted, matiere: String) -> void:
@@ -20,25 +22,26 @@ func _init(quel: RefCounted, matiere: String) -> void:
 	titre = "Dépeçage"
 	_os = TEINTES.get(matiere, TEINTES["os_long"])[0]
 	_felure = TEINTES.get(matiere, TEINTES["os_long"])[1]
+	_bande.gradient = Gradient.new()
+	_bande.gradient.colors = PackedColorArray([_os.darkened(0.55), _os])
 
 
 func _dessiner(sur: Control) -> void:
-	var large := sur.size.x - 2.0 * BORD
-	var y := 58.0
-	var en_x := func(part: float) -> float: return BORD + large * part
+	var gauche := (sur.size.x - LONG) / 2.0
+	var y := 34.0
 	# L'os : un fût plus fin au milieu, deux têtes à chaque bout.
 	var haut := PackedVector2Array()
 	var bas := PackedVector2Array()
 	for i in 25:
 		var t := i / 24.0
 		var demi := EPAISSEUR * (0.72 + 0.5 * pow(absf(t - 0.5) * 2.0, 3.0))
-		haut.append(Vector2(en_x.call(t), y - demi))
-		bas.append(Vector2(en_x.call(t), y + demi))
+		haut.append(Vector2(gauche + LONG * t, y - demi))
+		bas.append(Vector2(gauche + LONG * t, y + demi))
 	bas.reverse()
-	for tete: Vector2 in [Vector2(BORD - 2, y - 9), Vector2(BORD - 2, y + 9),
-			Vector2(sur.size.x - BORD + 2, y - 8), Vector2(sur.size.x - BORD + 2, y + 10)]:
-		sur.draw_circle(tete + Vector2(0, 2), 13.0, _os.darkened(0.45), true, -1.0, true)
-		sur.draw_circle(tete, 12.0, _os, true, -1.0, true)
+	for tete: Vector2 in [Vector2(gauche - 2, y - 8), Vector2(gauche - 2, y + 8),
+			Vector2(gauche + LONG + 2, y - 7), Vector2(gauche + LONG + 2, y + 9)]:
+		sur.draw_circle(tete + Vector2(0, 2), 11.0, _os.darkened(0.45), true, -1.0, true)
+		sur.draw_circle(tete, 10.0, _os, true, -1.0, true)
 	var teintes := PackedColorArray()
 	for i in haut.size():
 		teintes.append(_os.lightened(0.12))
@@ -46,25 +49,7 @@ func _dessiner(sur: Control) -> void:
 		teintes.append(_os.darkened(0.5))
 	sur.draw_polygon(haut + bas, teintes)
 	for i in 6:  # fêlures le long du fût, toujours les mêmes
-		var x: float = en_x.call(0.1 + i * 0.155)
-		sur.draw_polyline(PackedVector2Array([Vector2(x, y - 5 + i % 3), Vector2(x + 11, y - 1), Vector2(x + 24, y - 4 + i % 4)]),
+		var x := gauche + LONG * (0.1 + i * 0.145)
+		sur.draw_polyline(PackedVector2Array([Vector2(x, y - 4 + i % 3), Vector2(x + 9, y - 1), Vector2(x + 19, y - 3 + i % 4)]),
 			Color(_felure, 0.55), 1.0, true)
-	# Une entaille par coup déjà porté, là où la lame est passée.
-	for i in geste.faits:
-		var x: float = en_x.call((i + geste.FRAPPE) / geste.coups)
-		sur.draw_polyline(PackedVector2Array([Vector2(x - 2, y - 13), Vector2(x + 3, y - 4), Vector2(x - 3, y + 4),
-			Vector2(x + 2, y + 13)]), Color("#2a1c12"), 3.0, true)
-	var plantee: bool = geste.part_du_coup() >= geste.FRAPPE
-	_dessiner_la_lame(sur, en_x.call(geste.part()), y - 14.0 + (13.0 if plantee else 0.0))
-
-
-# La pointe en bas ; plantée dans l'os quand le coup est porté.
-func _dessiner_la_lame(sur: Control, x: float, y: float) -> void:
-	var clair := Color("#dfe4e8")
-	var sombre := Color("#6b737c")
-	sur.draw_polygon(PackedVector2Array([Vector2(x - 6, y - 32), Vector2(x, y - 34), Vector2(x, y), Vector2(x - 5, y - 9)]),
-		PackedColorArray([sombre, sombre, clair, clair]))
-	sur.draw_polygon(PackedVector2Array([Vector2(x, y - 34), Vector2(x + 6, y - 32), Vector2(x + 5, y - 9), Vector2(x, y)]),
-		PackedColorArray([sombre.darkened(0.3), sombre.darkened(0.3), sombre, clair]))
-	sur.draw_rect(Rect2(x - 9, y - 37, 18, 4), Color("#5b4a2f"))
-	sur.draw_rect(Rect2(x - 3, y - 44, 6, 8), Color("#33251a"))
+	_dessiner_l_avancement(sur, 73.0, _bande)

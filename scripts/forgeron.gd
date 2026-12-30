@@ -16,12 +16,14 @@ const GesteTravail := preload("res://scripts/geste_travail.gd")
 const PanneauChauffe := preload("res://scripts/panneau_chauffe.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PORTE := "porté/"  # exemplaires.gd
-const HAUTEUR_ENCLUME := 0.9  # m
 const ETINCELLES := 26
 
 var _place := ""      # emplacement de la pièce sur l'enclume
 var _piece := ""      # sa clé quand on a commencé
 var _recette := {}
+## Du sol au dessus de l'enclume (m) ; enclume.gd le mesure sur celle du décor.
+var hauteur := 0.9
+var _fer: MeshInstance3D  # sur l'enclume, le temps du travail
 var _enclume := Vector3.ZERO
 var _impact := 0.0    # s avant que le marteau touche ; 0 : il est levé
 
@@ -112,6 +114,7 @@ func forger(emplacement: String, enclume: Vector3, une := {}) -> bool:
 	travail.leve.connect(func(numero: int) -> void: _animer(0.0, 0.15 if numero == 0 else 0.25))
 	travail.frappe.connect(_sur_frappe)
 	_se_mettre_au_travail(travail, PanneauChauffe.new(travail, _piece), enclume, reglages["marteau"])
+	_poser_le_fer()
 	return true
 
 
@@ -131,6 +134,7 @@ func _physics_process(delta: float) -> void:
 			_son("blocage", _enclume)
 			_etincelles()
 	geste.avancer(delta)
+	(_fer.material_override as StandardMaterial3D).emission_energy_multiplier = lerpf(0.5, 3.2, geste.chaleur())
 	if geste.fini():
 		_finir()
 
@@ -139,6 +143,28 @@ func _physics_process(delta: float) -> void:
 func _sur_frappe(_numero: int) -> void:
 	_animer(1.0, 0.0)
 	_impact = float(reglages["delai_impact_s"])
+
+
+# Une lame à forger, rouge, en travers de l'enclume : elle rougit et refroidit avec le panneau.
+func _poser_le_fer() -> void:
+	var fiche: Dictionary = reglages["fer"]
+	var modele: Node = (load(fiche["modele"]) as PackedScene).instantiate()
+	_fer = MeshInstance3D.new()
+	_fer.name = "FerRouge"
+	_fer.mesh = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	modele.free()
+	_fer.material_override = (load(fiche["matiere"]) as Material).duplicate()
+	get_parent().add_child(_fer)
+	var vers := (_enclume - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
+	_fer.global_transform = Transform3D(Basis(Vector3.UP, atan2(vers.x, vers.z) + deg_to_rad(float(fiche["angle_degres"]))),
+		_enclume + Vector3.UP * hauteur)
+
+
+func _ranger() -> void:
+	super()
+	if _fer != null:
+		_fer.queue_free()
+		_fer = null
 
 
 func _etincelles() -> void:
@@ -162,7 +188,7 @@ func _etincelles() -> void:
 	gerbe.scale_amount_min = 0.5
 	gerbe.finished.connect(gerbe.queue_free)
 	get_parent().add_child(gerbe)
-	gerbe.global_position = _enclume + Vector3.UP * HAUTEUR_ENCLUME
+	gerbe.global_position = _enclume + Vector3.UP * hauteur
 
 
 func _dire_l_arret(pourquoi: String) -> String:
