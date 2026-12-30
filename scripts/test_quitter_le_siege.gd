@@ -8,6 +8,7 @@ extends SceneTree
 ## N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const FICHIER := "user://test_siege_quitter.json"
 
 var _echecs := 0
@@ -60,6 +61,34 @@ func _quitter() -> void:
 	_verifier(current_scene != null and current_scene.scene_file_path == Cartes.ACCUEIL, "de retour au menu")
 
 
+# « Y aller » sur la carte d'essai, puis « Revenir » au siège : sans passer par le menu.
+func _par_les_boutons() -> void:
+	print("\n-- Par « /lieu siege », puis « /lieu essai » --")
+	await _ouvrir("essai")
+	var ici := Vector3(20.0, 0.5, -45.0)
+	var lui: CharacterBody3D = current_scene.get_node("Player")
+	lui.global_position = ici
+	await _pas(30)
+	ici = lui.global_position
+	_verifier("grand siège" in get_first_node_in_group("terminal").lancer("/lieu siege", "test"), "la carte d'essai sait où est le siège")
+	await _arriver("grand_siege")
+	_verifier(_joueur.personnage.obtenir_niveau() == 60 and not paused, "le siège s'ouvre avec son propre héros")
+	_verifier("carte d'essai" in Commandes.executer("/lieu") and not "/lieu chateau" in Commandes.executer("/lieu"), "de là-bas, seul le retour est proposé")
+	get_first_node_in_group("terminal").lancer("/lieu essai", "test")
+	await _arriver("essai")
+	lui = current_scene.get_node("Player")
+	_verifier(_joueur.personnage.obtenir_niveau() == 7 and _joueur.inventaire.pieces == 123 and lui.global_position.distance_to(ici) < 1.5,
+		"de retour, à sa place, avec ses affaires (à %.1f m)" % lui.global_position.distance_to(ici))
+
+
+func _arriver(carte: String) -> void:
+	for i in 60 * 60:
+		await physics_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"] and current_scene.is_node_ready():
+			break
+	await _pas(90)
+
+
 func _lancer() -> void:
 	_auto = root.get_node("Sauvegarde")
 	_joueur = root.get_node("Joueur")
@@ -107,6 +136,8 @@ func _lancer() -> void:
 		_verifier(not paused and get_first_node_in_group("ecran_mort") == null, "rien du siège ne reste à l'écran")
 		_verifier(FileAccess.get_md5(FICHIER) == empreinte, "l'autre partie est restée la même, octet pour octet")
 
+	await _par_les_boutons()
+
 	print("\n-- De retour sur la carte d'essai --")
 	await _ouvrir("essai")
 	var perso: Personnage = _joueur.personnage
@@ -114,7 +145,10 @@ func _lancer() -> void:
 		"le héros est celui d'avant : niveau %d, arme « %s », %d pièces" % [perso.obtenir_niveau(), perso.equipement.obtenir("arme"), _joueur.inventaire.pieces])
 	_verifier(perso.est_vivant() and not _auto.mort_definitive, "debout, et tomber y coûte ce que ça coûtait")
 
-	_auto.actif = false
+	_auto.actif = false  # la mort qui suit n'est que pour l'essai
+	perso.definir_pv(0)
+	await _pas(5)
+	_verifier("Pas maintenant" in Commandes.executer("/lieu siege"), "en pleine mort, il refuse de partir")
 	_nettoyer()
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
