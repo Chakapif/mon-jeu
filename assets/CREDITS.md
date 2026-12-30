@@ -72,6 +72,8 @@
 | `lieux/pont_des_sabres/sol*` — « Forest Leaves 02 » (https://polyhaven.com/a/forest_leaves_02), images réduites, converties en WebP | Rob Tuytel (Poly Haven) | CC0 | aucune |
 | `lieux/pont_des_sabres/ciel` — « Qwantani Moon Noon (Pure Sky) » (https://polyhaven.com/a/qwantani_moon_noon_puresky), converti en WebP, sa lune effacée | Greg Zaal (photo), Jarod Guest (traitement) (Poly Haven) | CC0 | aucune |
 | `lieux/pont_des_sabres/pont`, `sabre_*`, `naginata`, `lune`, `ondes`, `bruit` — faits pour le jeu par `outils/mondes/pont_des_sabres_pieces.py` et `outils/mondes/pont_des_sabres_images.py` | le projet | comme le jeu | aucune |
+| `mondes_modeles/falaise_fracturee*, falaise_blocs*` — « Namaqualand Cliff 02 » et « 01 » (https://polyhaven.com/a/namaqualand_cliff_02), allégées, images réduites | Poly Haven | CC0 | aucune |
+| `mondes_modeles/pierre_levee.glb` — « Boscawen-Ûn stone, St Buryan, Cornwall, UK » (https://zenodo.org/records/21870792), allégée, coupée et redressée | Francesco Giuri, Ivan Ferrari et Alfonsina Pagano | CC-BY 4.0 | citer auteurs, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `habitants/` — Maëlle, Gaspard, Isaure, Thibault et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, Red_Ilya, James.Moore, iedalton, rakutin, Elisey, Josué Borghi ; têtes de Maëlle, d'Isaure et de Thibault : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -92,9 +94,10 @@ L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.p
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
 Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, leurs arbres (`nature/`) et leur bois
 (`chateau_nord/`) viennent de Poly Haven, en CC0.
+La porte de guerre de la muraille (`portes/`) est faite pour ce jeu, avec des matières de Poly Haven, en CC0.
 Le planeur (`planeur/`) est fait pour ce jeu, par `outils/fabriquer_planeur.py` : aucune citation.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
-comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+comme le cerf (`quaternius/animaux`), et comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
 Kervran) viennent de Poly Haven, en CC0 : auteurs et pages dans leurs `SOURCES.md`.
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.

@@ -11,6 +11,7 @@ portail, par exemple). Aucun code à écrire pour en faire un nouveau : copier `
 | `mondes/<nom>/reglages.json`, `systemes.json`… | pour une carte : seulement ce qui diffère de la carte d'essai |
 | `assets/mondes/<nom>/relief.exr` | les hauteurs, en mètres (32 bits, un canal) |
 | `assets/mondes/<nom>/matieres.png` | quelle matière va où |
+| `assets/mondes/<nom>/chemins.png` | facultatif : la distance au milieu d'un chemin, en demi-largeurs (0 : noir, 4 et plus : blanc). Bords rongés, ornières et flaques viennent de `scripts/monde/chemins.gdshaderinc` |
 | `assets/mondes/<nom>/teintes.png` | facultatif : la couleur de chaque région, 128 = neutre |
 
 Le nord est en haut des images et vers -z ; l'ouest est à gauche et vers -x. Les images sont lues
@@ -56,6 +57,8 @@ quand elle s'ouvre : ces appels se font donc dans `_ready` ou un `@onready`, pas
   `matieres.png` : rouge = terre et chemins, vert = roche, bleu = végétation, alpha = spéciale
   (neige, cendre, sable…), rien = base. Les pentes prennent la roche seules : `pente_roche`,
   `pente_fondu`. Aussi : `force_relief`, `nuances`, `lueur`.
+- La brume basse au loin se règle dans l'`ambiance.json` du monde : `lumiere`, `brume_au_pied`
+  (`couleur`, `force`, `debut_m`, `fin_m`, `pleine_sous_m`, `nulle_a_m`).
 - `eau` : les réglages de `scripts/eau.gdshader`. L'eau est plate, et ne se dessine que là où le sol
   passe dessous. `courant.png` (facultatif, rouge et vert, 0,5 = immobile) dit où elle va.
 - La longue-vue est sur toutes les cartes : rien à écrire, et `systemes.json` ne peut pas l'éteindre
@@ -71,12 +74,18 @@ Hauteurs : entre -20 et 250 m. Un ennemi marche jusqu'à 45° ; une route reste 
 Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
 
 - `genre` : `depart`, `lieu`, `portail` (`vers` : le monde où il mène), `camp`, `recolte`,
-  `repere`, `vide` (place gardée libre), `groupe`.
-- `nom`, `cap_deg`, `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
-  lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, `plat` : le relief a été aplani).
-- `scene` et ses `reglages`, ou `modele` avec `echelle` et `collision` (`aucune`, `boite`,
-  `maillage`). Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
+  `repere`, `gare` (un arrêt du train), `vide` (place gardée libre), `groupe`.
+- `nom`, `cap_deg` (0 : tourné vers le sud ; celui du `depart` est le premier regard du joueur), `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
+  lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, et le lieu peut être hors du terrain, comme une montagne au loin, `plat` : le relief a été aplani).
+- `scene` et ses `reglages`, ou `modele` avec `echelle`, `matiere` (elle remplace celles du modèle)
+  et `collision` (`aucune`, `boite`, `maillage`), ou `corps`, un modèle plus simple qui bloque à sa place. `piece` ne garde qu'un morceau du modèle ;
+  `cercle` (`nombre`, `rayon_m`, `tailles`, `enfoui_m`) le répète tout autour du lieu. Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
   `lieux_portail`, `lieux_camp`…
+- Pour la vitesse : `vu_m`, la distance (m) au-delà de laquelle le lieu ne se dessine plus (un
+  repère n'en a pas : il se voit de partout) ; `loin`, un modèle léger d'un seul morceau qui
+  remplace le sien au-delà de `pres_m` (60) ; `decor`, une scène chargée en tâche de fond quand
+  la caméra est à moins de `charge_m` (200), retirée un quart plus loin. Rien ne doit bloquer dans
+  un `decor` : les chemins des ennemis se calculent au lancement. Ce qui bloque va dans `scene`.
 - `systeme` : le lieu n'existe que si ce système est allumé.
 - `groupe` : un morceau de la carte d'essai, déplacé d'un bloc. `ancre` [x, z] est son ancien
   centre, `emprise` [x1, z1, x2, z2] ce qu'il emporte (sinon, le cercle `rayon_m`). Il se pose sur
