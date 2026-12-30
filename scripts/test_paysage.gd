@@ -84,3 +84,5 @@ func _tester_les_objets() -> void:
 			break
 		await _images(10)
 	_verifier(nav.mene_a(_au_sol(Vector3(58, 0, -100)), _au_sol(Vector3(-64, 0, -184))), "la route du lac au mur reste ouverte")
+	_verifier(nav.mene_a(_au_sol(Vector3(-20, 0, 184)), _au_sol(Vector3(8, 0, 96))), "du départ à la forêt aussi")
+	_verifier(nav.mene_a(_au_sol(Vector3(-20, 0, 184)), _au_sol(Vector3(-80, 0, 110))), "et le sentier de l'ouest")

@@ -58,3 +58,24 @@ for i in range(9):
     h = 2.5 + H.normal(0, .18) - 1.2 * (i in (5, 6)); o.rond('bois', .15, .13, h, (i * .29 - 1.2, -.4, 0), 7, rx=H.normal(0, .05) + .35 * (i in (7, 8)))
     if i < 5: o.rond('bois', .13, .01, .35, (i * .29 - 1.2, h - .4, 0), 7)
 o.ecrire(S + 'palissade.glb')
+# La ferme brûlée : un soubassement de pierre, des poteaux noircis, un toit tombé, la cheminée debout. 9 m sur 6.
+o = Objet()
+def assise(o, x0, z0, x1, z1, hauts):
+    n = len(hauts); dx, dz = (x1 - x0) / n, (z1 - z0) / n; L = math.hypot(dx, dz); a = -math.atan2(dz, dx)
+    for i, h in enumerate(hauts):
+        for k in range(int(h / .3)): o.bloc('pierre', (L * 1.02, .31, .48 + H.normal(0, .02)), (x0 + dx * (i + .5 + .25 * (k % 2)), k * .3 + .02, z0 + dz * (i + .5 + .25 * (k % 2))), .03, ry=a)
+assise(o, -4.5, -3, 4.5, -3, (1.2, .9, .9, .6, .3, .6, .9, 1.2)); assise(o, -4.5, 3, 4.5, 3, (.9, .6, .3, 0, 0, .3, .6, .9)); assise(o, -4.5, -3, -4.5, 3, (1.2, 1.5, 1.8, 1.5, .9)); assise(o, 4.5, -3, 4.5, 3, (1.2, .9, .6, .3, .6))
+for x, z, h, p in ((-4.5, -3, 3.1, .03), (-4.5, 3, 2.7, -.06), (4.5, -3, 2.9, .05), (4.5, 3, 1.5, .1), (0, -3, 2.6, -.04), (-1.6, 3, 1.9, .12)): o.rond('bois_brule', .13, .06, h, (x, 0, z), 7, rz=p, rx=H.normal(0, .05))
+o.bloc('bois_brule', (4.6, .17, .17), (-2.25, 2.62, -3), rz=-.06)
+for x, z, l, ry, rz in ((-1.5, .4, 5.2, .5, .42), (1.4, -.6, 4.6, -.7, .36), (2.4, 1.2, 4.0, 1.3, .2), (-.4, -1.4, 4.4, 2.6, .3), (.6, 1.6, 3.4, .1, .1)): o.bloc('bois_brule', (l, .16, .16), (x, abs(math.sin(rz)) * l / 2 + .08, z), .03, ry=ry, rz=rz)
+for i in range(16): o.bloc('bois_brule', (H.uniform(.6, 1.9), .04, .16), (H.uniform(-3.6, 3.6), .06 + H.uniform(0, .12), H.uniform(-2.3, 2.3)), .01, ry=H.uniform(0, 3), rz=H.normal(0, .08))
+for k in range(15): e = 1.5 - .055 * k; o.bloc('pierre', (e, .31, e * .8), (-3.3 + H.normal(0, .02), .15 + k * .3, 0), .035, ry=H.normal(0, .03))
+o.ecrire(S + 'ferme_brulee.glb')
+# Le puits : une margelle de pierres, deux poteaux, le treuil et un bout de toit.
+o = Objet()
+for k in range(3):
+    for i in range(12): a = (i + .5 * (k % 2)) * math.tau / 12; o.bloc('pierre', (.47, .3, .3), (math.cos(a) * .82, k * .3 + .02, math.sin(a) * .82), .02, ry=math.pi / 2 - a)
+for x in (-1.0, 1.0): o.rond('bois', .09, .08, 2.6, (x, -.3, 0), 7, rz=H.normal(0, .03))
+o.rond('bois', .09, .09, 2.2, (1.1, 1.45, 0), 8, rz=math.pi / 2); o.bloc('bois', (2.5, .1, .1), (0, 2.28, 0))
+for i in range(7): o.bloc('bois', (.3, .04, 1.05), (i * .34 - 1.05, 2.06, .42), rx=.55); i in (1, 4, 5) or o.bloc('bois', (.3, .04, 1.05), (i * .34 - 1.05, 2.06, -.42), rx=-.55)
+o.ecrire(S + 'puits.glb')
