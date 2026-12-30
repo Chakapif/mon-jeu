@@ -12,6 +12,10 @@ var _groupe: ButtonGroup
 var _argent := 0
 
 
+func _init() -> void:
+	entre_lignes = 0  # vingt-huit objets et l'argent : tout se voit sans défiler, en 1280 x 720
+
+
 ## [param argent] : la somme proposée à la place d'un objet, 0 pour aucune. Elle se
 ## choisit comme un objet, avec la clé Butin.MONNAIE.
 func proposer(cles: Array[String], argent: int) -> void:
