@@ -252,9 +252,17 @@ func _elle_rentre() -> void:
 	await _rentree()
 
 
-# Sa place est à près de 200 m de CHAMP depuis que l'on part du sud.
+# Sa place est à près de 200 m de CHAMP depuis que l'on part du sud : elle ne fait
+# pas la course, elle s'arrête et attend qu'on ne la voie plus. On se détourne.
 func _rentree() -> void:
-	_verifier(await _jusqu_a(func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE, 60.0)
+	var rentree := func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE
+	if not await _jusqu_a(rentree, 15.0):
+		print("  (elle attend à %.1f m du joueur, %s : on se détourne)"
+			% [_loin(), _maelle.global_position.snappedf(0.1)])
+		var ici := _joueur.global_position
+		_tourner_vers(ici + _a_plat(ici - _maelle.global_position).normalized()
+			+ _a_plat(ici - _place).normalized())
+	_verifier(await _jusqu_a(rentree, 10.0)
 		and _ecart(_maelle.global_position, _place) < 0.1, "revenue à sa place (%s, à %.1f m, en %s)"
 		% [_suite.Etat.keys()[_suite.etat], _ecart(_maelle.global_position, _place), _maelle.global_position.snappedf(0.1)])
 	_verifier(_maelle.collision_layer != 0 and _maelle.lecteur.current_animation == "pnj/" + _maelle.donnees["animations"]["repos"],
@@ -400,6 +408,10 @@ func _jusqu_a(condition: Callable, limite: float) -> bool:
 
 func _ecart(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _a_plat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
 
 
 func _loin() -> float:
