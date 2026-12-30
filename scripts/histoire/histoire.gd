@@ -156,8 +156,7 @@ func _commande(recus: Dictionary) -> Dictionary:
 	var avant := _etat_de_la_partie()
 	var fiche := deroulement.preparer(numero)
 	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), _copie)
-	if _copie != "":
-		_montrer_phrase("", "Ta partie est copiée.", "")
+	_montrer_phrase("", "Ta partie est copiée." if _copie != "" else "Aucune partie à copier.", "")
 	var essai: Dictionary = fiche.get("a_tester", {})
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -186,8 +185,6 @@ func _garder_la_partie() -> bool:
 		return false
 	_copie = a_part
 	return true
-
-
 
 
 func _etat_de_la_partie() -> Dictionary:
