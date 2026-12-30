@@ -552,6 +552,7 @@
 			"charge": {"annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5},
 			"animations": {},
 			"pas_marche_m_s": 2.4,
+			"modele_resculpte": "res://scenes/boss_dragon_resculpte.tscn",
 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
 			"butin": {
 				"objets": [{"objet": "epee", "poids": 2}, {"objet": "hache", "poids": 2}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],
@@ -564,6 +565,7 @@
 	{"id": "gardien_yeti", "nom": "Yéti", "famille": "gardien", "attitude": "hostile", "niveau": 8, "description": "Bondit sur sa proie.", "modele": "res://assets/quaternius/creatures/yeti.glb", "animations": {"repos": "CharacterArmature|Idle", "poursuite": "CharacterArmature|Walk", "attaque": "CharacterArmature|Bite_Front", "touche": "CharacterArmature|HitRecieve", "mort": "CharacterArmature|Death"}, "points_de_vie": 280, "vitesse": 4.0, "distance_detection": 0.0, "distance_abandon": 0.0, "experience_donnee": 120, "duree_cadavre": 5.0},
 	{"id": "gardien_elementaire", "nom": "Élémentaire de feu", "famille": "gardien", "attitude": "hostile", "niveau": 8, "description": "Fait pleuvoir le feu à distance.", "modele": "res://assets/quaternius/creatures/demon.glb", "animations": {"repos": "CharacterArmature|Idle", "poursuite": "CharacterArmature|Run", "attaque": "CharacterArmature|Wave", "touche": "CharacterArmature|HitReact", "mort": "CharacterArmature|Death"}, "points_de_vie": 240, "vitesse": 3.5, "distance_detection": 0.0, "distance_abandon": 0.0, "experience_donnee": 120, "duree_cadavre": 5.0},
 	{"id": "gardien_geant", "nom": "Géant", "famille": "gardien", "attitude": "hostile", "niveau": 8, "description": "Balaie tout devant lui.", "modele": "res://assets/quaternius/creatures/geant.glb", "animations": {"repos": "EnemyArmature|EnemyArmature|EnemyArmature|Idle", "poursuite": "EnemyArmature|EnemyArmature|EnemyArmature|Run", "attaque": "EnemyArmature|EnemyArmature|EnemyArmature|Attack", "touche": "EnemyArmature|EnemyArmature|EnemyArmature|HitRecieve", "mort": "EnemyArmature|EnemyArmature|EnemyArmature|Death"}, "points_de_vie": 340, "vitesse": 3.5, "distance_detection": 0.0, "distance_abandon": 0.0, "experience_donnee": 120, "duree_cadavre": 5.0},
+	{"id": "dragonnet", "nom": "Dragonnet", "famille": "dragonnet", "attitude": "hostile", "niveau": 5, "description": "Petit dragon sorti d'une météorite de Cethiel.", "modele": "res://assets/quaternius/creatures/dragon.glb", "animations": {"repos": "CharacterArmature|Flying_Idle", "poursuite": "CharacterArmature|Fast_Flying", "attaque": "CharacterArmature|Headbutt", "touche": "CharacterArmature|HitReact", "mort": "CharacterArmature|Death"}, "points_de_vie": 60, "degats": 6, "cadence_attaque": 1.6, "delai_impact": 0.5, "portee_attaque": 1.8, "distance_detection": 200.0, "distance_abandon": 0.0, "vitesse": 7.0, "duree_reaction": 0.25, "duree_cadavre": 3.0},
 	{
 		"id": "fantome_heros",
 		"nom": "Ton fantôme",

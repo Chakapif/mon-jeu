@@ -356,18 +356,26 @@ func _gros_coup(id: String) -> void:
 	var distance: float = solide.global_position.distance_to(_moi.global_position)
 	_verifier(geste.annonce > 0.0 and distance > solide.portee_attaque + 0.5 and distance <= fiche["debut_m"] + 0.3,
 		"son gros coup part de %.1f m, un coup simple de %.1f m" % [distance, solide.portee_attaque])
-	for essai in ["bouclier", "écart"]:
+	var selon: Dictionary = fiche.get("repos_selon", {})  # le chevalier ; le golem ne se pare pas
+	for essai in ["bouclier", "écart"] + (["rien"] if not selon.is_empty() else []):
 		_verifier(await _attendre(func() -> bool: return geste.annonce > 0.0, 12.0), "%s : il annonce son gros coup" % essai)
 		var avant: int = _perso.obtenir_pv()
 		if essai == "bouclier":
 			await _attendre(func() -> bool: return geste.annonce < 0.4, 2.0)
 			_verifier(combat.lancer("blocage"), "  le bouclier se lève")
-		else:
+		elif essai == "écart":
 			_moi.global_position += Vector3(0.0, 0.0, -12.0)
 		await _attendre(func() -> bool: return geste.annonce <= 0.0, 2.0)
 		await _images(2)
 		var perdu := float(avant - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
-		if essai == "écart" or fiche["parable"]:
+		if essai == "rien":
+			_verifier(perdu > 0.0 and solide.fragilite == 1.0 and geste._repos <= 0.0, "  touché : il enchaîne sans s'arrêter")
+		elif essai == "écart" and not selon.is_empty():
+			_verifier(perdu <= 0.0 and solide.fragilite == 1.0 and solide.has_node("Ouvert") and absf(geste._repos - 1.0) < 0.1,
+				"  esquivé : ouvert %.1f s, pas plus fragile" % geste._repos)
+			await _images(90)
+			_verifier(not solide.has_node("Ouvert"), "  une seconde plus tard, c'est fini")
+		elif essai == "écart" or fiche["parable"]:
 			_verifier(perdu <= 0.0 and solide.fragilite == 1.5 and solide.has_node("Ouvert"),
 				"  rien de perdu, il est ouvert et cela se voit")
 			_verifier(_retire(solide, 100) == 150, "  un coup de 100 lui retire 150")
