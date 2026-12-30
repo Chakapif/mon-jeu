@@ -81,6 +81,10 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 	var chateau := get_first_node_in_group("chateau_cassable")
 	current_scene.get_node("Player").global_position = LOIN
 	horloge.tirage.seed = graine
+	# Ici on ne mesure que les vagues et les dragons. Le siège, qui passe avant eux et frappe à son
+	# tour, a son essai : test_siege_du_monde.gd.
+	if horloge.memoire["evenements"].has("grand_siege"):
+		horloge.memoire["evenements"]["grand_siege"]["quand_s"] = DUREE_S * 10.0
 	horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.reglages["evenements"]["vagues"]["premier_s"]
 	var releve := {"vagues": 0, "pire": [0, 3, 0, 12], "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
 	# Aux signes, et non à l'arrivée : une troupe qui passe au loin finit à l'instant même.

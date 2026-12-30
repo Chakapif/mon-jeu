@@ -147,9 +147,10 @@ func _au_sol(ici: Vector3) -> Vector3:
 func _partir() -> bool:
 	# Lu par la nuit, à l'ouverture de l'autre carte : elle a déjà commencé, ou non.
 	_garde["entree_s"] = _horloge.depuis(ID) + float(reglages["attente_s"]) if _horloge.etat(ID) == Horloge.LA else 0.0
+	var debug := get_node("/root/Debug")  # partir quitte la carte sur-le-champ
 	if not get_node("/root/Sauvegarde").partir_en_visite(CARTE):
 		return false
-	_noter("il suit le messager, à %d s de la nuit" % roundi(_garde["entree_s"]))
+	debug.noter("siege", "il suit le messager, à %d s de la nuit" % roundi(_garde["entree_s"]))
 	return true
 
 
