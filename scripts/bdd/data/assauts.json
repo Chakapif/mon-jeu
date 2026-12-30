@@ -6,6 +6,7 @@
 	"luthien": {"place": [92, -4], "atteinte_m": 2.0},
 	"_mots": "Ce que le jeu écrit autour des vagues. %d et %s : ce que le jeu y met, à garder. noms : un seul, puis plusieurs, par famille d'ennemis (pnjs.json). autres : les familles mêlées.",
 	"mots": {
+		"tombe": "Le château est tombé", "partie_finie": "La partie est finie",
 		"dedans_un": "Un %s dans la cour !", "dedans": "%d %s dans la cour !",
 		"noms": {"squelette": ["squelette", "squelettes"], "gardien": ["gardien", "gardiens"], "autres": ["ennemi", "ennemis"]}
 	},

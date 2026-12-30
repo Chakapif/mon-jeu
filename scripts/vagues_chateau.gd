@@ -37,6 +37,7 @@ const RECORD := "record_vagues"
 const TROPHEE := "cethiel_battu"
 const INTRODUCTION := "quete_premiers_os"
 const CHUTE := "chute du château"
+const CHUTE_LUE_S := 2.2  # le temps de lire pourquoi, avant l'écran de fin
 const VOLS := 3
 const ACIER := Color("#5B8DB8")
 const RYTHME_S := 0.25
@@ -188,6 +189,7 @@ func _process(delta: float) -> void:
 
 
 func _montrer_l_ecran() -> void:
+	_titre.visible = false
 	_ecran = EcranBilan.new()
 	add_child(_ecran)
 	_ecran.montrer(_bilan, _ancien_record, _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
@@ -858,6 +860,15 @@ func _abimer_le_chateau(delta: float) -> void:
 		# Un seul chemin pour perdre : le héros tombe avec le château.
 		get_node("/root/Debug").annoncer_attaque("château", CHUTE)
 		_joueur.get_node("CombatJoueur").tuer(true, CHUTE)
+		_dire_la_chute()
+
+
+# Rien n'a frappé le héros : l'écran dit tout de suite pourquoi il tombe.
+func _dire_la_chute() -> void:
+	_annoncer(Assaut.mot("tombe"))
+	_sous_titre.text = Assaut.mot("partie_finie")
+	if _avant_l_ecran >= 0.0:
+		_avant_l_ecran = CHUTE_LUE_S
 
 
 func _luthien_atteinte() -> bool:

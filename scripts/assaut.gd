@@ -67,7 +67,7 @@ static func textes() -> Dictionary:
 	return _phrases
 
 
-## Un mot du jeu qui change avec la carte (assauts.json, « mots ») : « %d %s dans la cour ! ».
+## Un mot du jeu qui change avec la carte (assauts.json, « mots ») : « Le château est tombé ».
 static func mot(cle: String) -> String:
 	return reglages()["mots"][cle]
 
