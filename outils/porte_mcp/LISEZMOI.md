@@ -22,6 +22,10 @@ Rien à installer à la main. Le fichier `.mcp.json`, à la racine du dépôt, d
 `lancer.sh`, qui prépare l'environnement Python s'il manque (`~/.venvs/porte-mcp`, versions fixées par
 `requirements.txt`), puis démarre `serveur.py`.
 
+**Avant d'accepter** : cela installe une trentaine de bibliothèques Python dans `~/.venvs/porte-mcp` et nulle part
+ailleurs ; ensuite l'assistant peut lire et changer la partie ouverte sur la carte d'essai (objets, vie, niveau, lieu,
+systèmes allumés), après l'avoir copiée. On peut refuser sans rien perdre : le jeu, Godot et le dépôt marchent pareil.
+
 1. Ouvrir Claude Code dans le dossier du dépôt (Linux, macOS ou WSL, avec git et Python 3.10 au moins). Il demande
    une fois si le serveur « mon-jeu » peut servir : accepter.
 2. Lancer le jeu avec `--terminal`, sur la carte d'essai. Les outils apparaissent d'eux-mêmes.
