@@ -116,9 +116,9 @@ func _commencer(numero: int) -> void:
 func _quete_7() -> void:
 	print("\n-- 7. Le cercle des orages --")
 	_commencer(7)
-	_verifier(_etape() == "nuage", "on part vers le nuage")
 	var dit := _parler("pnj_montreur")
 	_verifier(dit.contains("nuage") and _a_vu("\\[histoire\\] dit : aldric : "), "Aldric parle du nuage, au journal : %s" % dit.replace("\n", " / "))
+	_verifier(_etape() == "nuage", "puis on part vers le nuage")
 	var orages := LieuVivant.trouver(self, "orages")
 	_verifier(orages != null, "le cercle des orages est sur la carte")
 	if orages == null:
@@ -151,9 +151,9 @@ func _quete_7() -> void:
 func _quete_8() -> void:
 	print("\n-- 8. Le chien de la porte --")
 	_commencer(8)
-	_verifier(_etape() == "ruines" and _a_vu("dit :  : À l'ouest, derrière le camp"), "on part vers l'ouest, au journal")
 	var dit := _parler("pnj_enchanteresse")
-	_verifier(dit.contains("neige"), "Mélusine parle de la porte sous la neige")
+	_verifier(dit.contains("neige") and _a_vu("\\[histoire\\] dit : melusine : "), "Mélusine parle de la porte sous la neige, au journal")
+	_verifier(_etape() == "ruines", "puis on part vers les ruines")
 	await _jusqu_a(func() -> bool: return current_scene.get_node_or_null("RuinesSousLaNeige") != null, 3.0)
 	var ruines := current_scene.get_node_or_null("RuinesSousLaNeige") as Node3D
 	_verifier(ruines != null and _a_vu("ruines sous la neige posées"), "les ruines sont posées sur la carte (au journal)")
@@ -196,9 +196,9 @@ func _quete_8() -> void:
 
 func _jusqu_au_roi() -> Node3D:
 	_commencer(9)
-	_verifier(_a_vu("dit : thibault : Qui porte la couronne") and _etape() == "tumulus", "Thibault y croit, au journal ; on part vers le tumulus")
 	var dit := _parler("pnj_marchand_armures")
-	_verifier(dit.contains("couronne"), "il le redit : %s" % dit.get_slice("\n", 0))
+	_verifier(dit.contains("couronne") and _a_vu("dit : thibault : Qui porte la couronne"), "Thibault y croit, au journal : %s" % dit.get_slice("\n", 0))
+	_verifier(_etape() == "tumulus", "puis on part vers le tumulus")
 	var tumulus := LieuVivant.trouver(self, "tumulus")
 	_verifier(tumulus != null, "le tumulus est sur la carte")
 	if tumulus == null:

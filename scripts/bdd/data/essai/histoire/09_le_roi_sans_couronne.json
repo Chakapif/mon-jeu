@@ -1,10 +1,45 @@
 {
-	"_etat": "jouable (acte 2a) : Thibault qui y croit (il le dit quand la quête commence, au marché, et le redit si on va le voir), le tumulus (combat du lieu « tumulus », inchangé), le roi qui supplie (ses phrases suivent le combat), la couronne prise : on se bat jusqu'au bout. Puis l'armée se lève tout autour de la butte (l_armee_se_reveille.gd), et on rentre. Le bouton « À tester » mène devant le tumulus. Textes, places et nombres : choix provisoires.",
+	"_etat": "premier jet jouable (acte 2a) : Thibault qui y croit, le tumulus (combat du lieu « tumulus », inchangé), le roi qui supplie (ses phrases suivent le combat), la couronne une fois prise, on se bat jusqu'au bout ; puis l'armée se lève (l_armee_se_reveille.gd). Textes, places et nombres : choix provisoires.",
 	"titre": "Le roi sans couronne",
 	"acte": 2,
 	"lieu": "le tumulus",
 	"niveau": 21,
 	"etapes": [
+		{
+			"id": "thibault",
+			"type": "parler",
+			"qui": "thibault",
+			"journal": "Thibault parle d'une couronne. Il est au marché de la forteresse.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Qui porte la couronne commande aux morts. Je l'ai lu. Je l'ai entendu.",
+					"voix": ""
+				},
+				{
+					"qui": "thibault",
+					"texte": "Le roi du tumulus la garde sur ses genoux. Il ne s'en sert même pas.",
+					"voix": ""
+				},
+				{
+					"qui": "thibault",
+					"texte": "Le tumulus est au nord-ouest de la forteresse. Une butte trop ronde, trois pierres debout.",
+					"voix": ""
+				},
+				{
+					"qui": "thibault",
+					"texte": "Va la prendre. Avec elle, on ne tiendra plus les murs. On ira les chercher.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				84,
+				0,
+				-13
+			],
+			"ou": "au marché, à côté de la forge d'Isaure, là où tu es",
+			"ici": true
+		},
 		{
 			"id": "tumulus",
 			"type": "script",
@@ -12,6 +47,10 @@
 			"journal": "Le tumulus, au nord-ouest. Une butte trop ronde.",
 			"lieu_vivant": "tumulus",
 			"rayon_m": 34,
+			"deja_fait": {
+				"etape_du_lieu": "ouvert",
+				"etape": "roi"
+			},
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -19,10 +58,6 @@
 					"voix": ""
 				}
 			],
-			"deja_fait": {
-				"etape_du_lieu": "ouvert",
-				"etape": "roi"
-			},
 			"lieu": [
 				-88,
 				0.5,
@@ -38,16 +73,6 @@
 			"trace": "\\[lieu\\] tumulus : gagné",
 			"exemple": "[lieu] tumulus : gagné en 301 s (tombeau 3)",
 			"journal": "Descends dans le tumulus. Le roi tient sa couronne.",
-			"phrases_fin": [
-				{
-					"qui": "roi",
-					"texte": "Ils vont se lever. Tous.",
-					"voix": ""
-				}
-			],
-			"memoire": {
-				"fait:couronne_prise": true
-			},
 			"repliques_du_lieu": [
 				{
 					"trace": "\\[lieu\\] tumulus : étape « eveille »",
@@ -80,6 +105,16 @@
 					"voix": ""
 				}
 			],
+			"phrases_fin": [
+				{
+					"qui": "roi",
+					"texte": "Ils vont se lever. Tous.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:couronne_prise": true
+			},
 			"lieu": [
 				-88,
 				0.5,
@@ -202,25 +237,21 @@
 		"thibault": [
 			{
 				"si": {},
-				"texte": "Qui porte la couronne commande aux morts. Je l'ai lu. Je l'ai entendu. Le roi du tumulus la garde sur ses genoux. Il ne s'en sert même pas. Va la prendre. Avec elle, on ne tiendra plus les murs. On ira les chercher.",
+				"texte": "Va. Avant qu'un autre la prenne.",
 				"voix": ""
 			}
 		]
 	},
 	"a_tester": {
-		"lieu": [
-			-87.9,
-			1.0,
-			-65.1
-		],
+		"commande": "/lieu marche",
 		"remettre": [
 			"/lieu tumulus dort"
 		]
 	},
 	"phrases": [
 		{
-			"qui": "thibault",
-			"texte": "Qui porte la couronne commande aux morts. Va la prendre au tumulus, au nord-ouest.",
+			"qui": "",
+			"texte": "Thibault te cherche. Il est au marché de la forteresse, à côté de la forge d'Isaure.",
 			"voix": ""
 		}
 	]
