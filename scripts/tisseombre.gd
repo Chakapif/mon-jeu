@@ -296,8 +296,9 @@ func presser(capacite: Dictionary) -> Dictionary:
 	if not capacite.get("id", "") in SORTS or not en_forme():
 		return capacite
 	var pressee := capacite.duplicate()
-	for champ in ["delai_recharge", "delai_impact", "duree_action"]:
-		pressee[champ] = float(capacite[champ]) / allure()
+	for champ in ["delai_recharge", "delai_impact", "duree_action", "incantation_s"]:
+		if capacite.has(champ):
+			pressee[champ] = float(capacite[champ]) / allure()
 	pressee["allure"] = float(capacite.get("allure", 1.0)) * allure()
 	return pressee
 
