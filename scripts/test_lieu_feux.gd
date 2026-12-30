@@ -10,11 +10,12 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
+const Feux := preload("res://scripts/lieux/feux/feux.gd")
 const Pilote := preload("res://scripts/lieux/feux/pilote_feux.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_feux.json"
-const PARTIES := ["autres_cartes", "place", "touche", "torche", "chaine", "duree", "gardes", "brule", "pilote", "moyen", "maladroit", "journal"]
+const PARTIES := ["autres_cartes", "resultat", "place", "touche", "torche", "chaine", "duree", "gardes", "brule", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const COUP := 400  # un vrai coup, avant son armure
@@ -265,6 +266,22 @@ func _tester_torche() -> void:
 	_verifier(_lieu.reste > 29.0 and _lieu._image.flamme.allumee, "un feu la ranime")
 
 
+# --- Ce que lit le siège ------------------------------------------------------------------------------
+
+func _ce_que_lit_le_siege() -> Dictionary:
+	return Feux.resultat_dans(JSON.parse_string(JSON.stringify({"partie": {"lieux": root.get_node("Sauvegarde").lieux}})))
+
+
+func _tester_resultat() -> void:
+	var lire := func(memoire: Variant) -> Array:
+		return Feux.resultat_dans({"partie": {"lieux": {"feux": {"etape": "veille", "memoire": memoire}}}}).values()
+	for rien: Variant in [null, {}, {"partie": null}, {"partie": {}}, {"partie": {"lieux": {}}}, {"partie": {"lieux": {"feux": []}}}]:
+		_verifier(Feux.resultat_dans(rien).values() == [0, -1.0], "aucun feu dans %s" % JSON.stringify(rien))
+	_verifier(lire.call({"feux": "abîmé"}) == [0, -1.0], "ni dans une mémoire abîmée")
+	_verifier(lire.call({"feux": [600.0, 598.0, 3.5, 2.0, 1.0, 9.0, 600.0], "duree_s": 96.3}) == [7, 96.3], "sept feux, et le temps de la chaîne")
+	_verifier(lire.call({"feux": [0.0, 598.0, 3.5, 2.0, 1.0, 9.0, 600.0], "duree_s": 96.3}) == [6, -1.0], "un feu éteint ne compte plus, et la chaîne n'est plus complète")
+
+
 # --- La chaîne ----------------------------------------------------------------------------------------
 
 func _tester_chaine() -> void:
@@ -288,7 +305,7 @@ func _tester_chaine() -> void:
 	_verifier(await _attendre(func() -> bool: return _bucher(4).allume, 17.0), "puis le quatrième, puis le cinquième")
 	await _images(60 * 10)
 	_verifier(not _bucher(5).allume and _lieu.allumes() == 5, "au bois mouillé, la chaîne s'arrête : cinq feux")
-	var garde: Dictionary = _lieu.resultat_garde(root.get_node("Sauvegarde").lieux)
+	var garde := _ce_que_lit_le_siege()
 	_verifier(garde["feux"] == 5 and garde["duree_s"] < 0.0, "la partie retient cinq feux, chaîne incomplète : %s" % garde)
 	_aller(5)
 	_lieu.reste = 30.0
@@ -296,7 +313,7 @@ func _tester_chaine() -> void:
 	_verifier(not _bucher(5).allume and _bucher(5).prise > 0.5, "mouillé, il prend plus lentement")
 	_verifier(await _attendre(func() -> bool: return _bucher(5).allume, 8.0), "mais il prend")
 	_verifier(await _attendre(func() -> bool: return _lieu.etape == "complete", 9.0), "la porte de guerre répond : la chaîne est complète")
-	garde = _lieu.resultat_garde(root.get_node("Sauvegarde").lieux)
+	garde = _ce_que_lit_le_siege()
 	_verifier(garde["feux"] == 7 and garde["duree_s"] > 30.0 and garde["duree_s"] < 120.0, "la partie retient sept feux et la durée : %s" % garde)
 	_verifier(_lieu.au_loin == null or _lieu.au_loin.visible, "au loin, %s" % ("pas de sommets sur cette carte" if _lieu.au_loin == null else "la chaîne continue"))
 
