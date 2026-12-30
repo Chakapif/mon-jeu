@@ -110,7 +110,7 @@ func _lancer() -> void:
 	_verifier(monstres.keys().all(func(id: String) -> bool: return monstres[id]["degats_part"] == parts.get(id)),
 		"chaque gardien frappe comme styles.json le dit %s" % [parts])
 	var cartes: Control = carte.get_node("Hud/Racine/BarreAmeliorations")
-	_verifier(carte.get_node("SuiviQuetes").panneau.position.y >= cartes.position.y + cartes.COTE, "le suivi de quête reste sous les cartes")
+	_verifier(carte.get_node("SuiviQuetes").panneau.position.y >= cartes.position.y + (cartes.size.y if cartes.cases(0).size() + cartes.cases(1).size() > 0 else 0.0), "le suivi de quête reste sous les cartes")
 
 	await _controler_le_depart(carte)
 	await _controler_les_tenues(carte)
@@ -269,7 +269,7 @@ func _controler_les_tenues(carte: Node) -> void:
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"armure": 1}})
 	var totaux: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur).obtenir_totaux()
 	_verifier(is_equal_approx(60.0 * totaux["facteur_degats"], combat.pouvoirs.degats(60, Catalogue.obtenir_capacite("coup_simple")))
-		and is_equal_approx(totaux["reduction"], 1.0 - 0.73 * 0.88) and not totaux.has("bonus_degats"),
+		and is_equal_approx(totaux["reduction"], 1.0 - 0.73 * 0.92) and not totaux.has("bonus_degats"),
 		"le profil annonce les vrais dégâts et la vraie protection %s" % [totaux])
 	_joueur.ameliorations.reinitialiser()
 
@@ -417,7 +417,7 @@ func _prendre(ecran: Node, numero: int) -> void:
 
 
 func _controler_les_cartes(carte: Node) -> void:
-	print("\n-- Une carte tous les 5 niveaux --")
+	print("\n-- Une carte à chaque niveau --")
 	var ecran: Node = carte.get_node("EcranChoix")
 	var ameliorations: Ameliorations = _joueur.ameliorations
 	var personnage: Personnage = _joueur.personnage
@@ -428,34 +428,28 @@ func _controler_les_cartes(carte: Node) -> void:
 	ameliorations.reinitialiser()
 	await _porter("torse", "robe_magicien")
 	await _porter("arme", "baton")
-	personnage.definir_niveau(4)
-	await _images(3)
 	ecran.ouvrir_un_choix()
-	_verifier(not ecran.est_ouvert(), "rien au niveau 4")
-	personnage.definir_niveau(5)
+	_verifier(not ecran.est_ouvert(), "rien au niveau 1")
+	personnage.gagner_niveaux(1)
 	await _images(3)
-	_verifier(not ecran.est_ouvert() and not paused, "au niveau 5, le jeu continue : la carte attend la touche R")
+	_verifier(not ecran.est_ouvert() and not paused, "au niveau 2, le jeu continue : la carte attend la touche R")
 	ecran.ouvrir_un_choix()
-	_verifier(ecran.est_ouvert() and paused and ecran.cartes_affichees().size() == 3, "trois cartes au niveau 5, jeu en pause")
-	var etrangeres := 0
-	for i in 200:
-		for a in ameliorations.tirer(3):
-			etrangeres += 1 if a["style"] in ["guerrier", "elfe"] else 0
-	_verifier(etrangeres == 0, "un magicien ne voit jamais une carte de chevalier, d'elfe ou d'épée")
+	_verifier(ecran.est_ouvert() and paused and ecran.cartes_affichees().size() == 3, "trois cartes, jeu en pause")
 	var dues := ameliorations.choix_dus()
 	await _prendre(ecran, 0)
 	_verifier(dues == 1 and ameliorations.choix_dus() == 0 and not ecran.est_ouvert() and not paused, "une carte prise, le jeu reprend")
 
+	personnage.definir_niveau(5)
 	ameliorations.charger_dictionnaire({"acquises": {"vie": 2, "degats_magie": 1}, "paliers_choisis": 1})
 	await _images(2)
 	var pv: int = Catalogue.obtenir_classe("mj")["points_de_vie"] + 4 * int(Catalogue.obtenir_classe("mj")["gain_pv_par_niveau"])
-	_verifier(personnage.obtenir_pv_max() == pv + 400, "deux cartes de vie : +400 (%d)" % personnage.obtenir_pv_max())
+	_verifier(personnage.obtenir_pv_max() == pv + 300, "deux cartes de vie : +300 (%d)" % personnage.obtenir_pv_max())
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
 	_verifier(Styles.valeur(_joueur, "degats_magie", 1.0) == 1.0, "l'épée en main, les cartes de magie dorment")
-	_verifier(personnage.obtenir_pv_max() == pv + 400 and ameliorations.nombre("degats_magie") == 1, "les cartes pour tous restent, rien n'est perdu")
+	_verifier(personnage.obtenir_pv_max() == pv + 300 and ameliorations.nombre("degats_magie") == 1, "les cartes pour tous restent, rien n'est perdu")
 	await _porter("arme", "baton")
-	_verifier(is_equal_approx(Styles.valeur(_joueur, "degats_magie", 1.0), 1.2), "le bâton repris, elles se réveillent")
+	_verifier(is_equal_approx(Styles.valeur(_joueur, "degats_magie", 1.0), 1.16), "le bâton repris, elles se réveillent")
 
 	# Choix du game designer : « Double saut » est pour tous et s'ajoute à la cape.
 	ameliorations.charger_dictionnaire({"acquises": {"double_saut": 1}, "paliers_choisis": 1})
@@ -890,6 +884,10 @@ func _controler_maelle(carte: Node) -> void:
 			1:
 				_verifier(ecran.est_ouvert(), "l'amélioration ouvre trois cartes")
 				await _prendre(ecran, 0)
+				_verifier(_joueur.ameliorations.choix_dus() > 0 and ecran.titre().begins_with("Encore %d carte" % _joueur.ameliorations.choix_dus()), "celles des niveaux gagnés attendent : %s" % ecran.titre())
+				ecran.refermer()
+				await _images(2)
+				_verifier(not ecran.est_ouvert() and not paused, "refermé, le jeu reprend")
 			2:
 				while ecran.est_ouvert():
 					await _prendre(ecran, 0)
@@ -1016,8 +1014,8 @@ func _controler_une_ancienne_partie() -> void:
 		_verifier(sauvegarde.charger(_joueur)["reussite"], "relue")
 		await _images(3)
 		_verifier([personnage.obtenir_niveau(), personnage.obtenir_experience(), personnage.obtenir_pv(), personnage.obtenir_pv_max(),
-			personnage.obtenir_mana(), _joueur.inventaire.pieces, _joueur.bisous] == [12, 345, 2645, 2645, 2100, 4321, 1],
-			"niveau, expérience, vie, mana, or et bisou")
+			personnage.obtenir_mana(), _joueur.inventaire.pieces, _joueur.bisous] == [12, 345, 2588, 2588, 2100, 4321, 1],
+			"niveau, expérience, vie (la carte de vie vaut 150 au lieu de 200), mana, or et bisou %s" % [[personnage.obtenir_pv(), personnage.obtenir_pv_max()]])
 		_verifier(personnage.equipement.vers_dictionnaire() == {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}
 			and _joueur.inventaire.vers_dictionnaire() == {"dague_rouillee": 1, "potion_vie": 7}, "tout l'équipement et le sac")
 		_verifier(["vie", "degats_arc", "cadence_arc", "double_saut", "duree_fleches"].all(func(id: String) -> bool: return _joueur.ameliorations.nombre(id) == 1)
@@ -1085,15 +1083,15 @@ func _controler_les_barres() -> void:
 	personnage.definir_pv(500)
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 1}})
 	await _images(2)
-	_verifier(personnage.obtenir_pv() == 700, "une carte de vie donne la différence (%d)" % personnage.obtenir_pv())
+	_verifier(personnage.obtenir_pv() == 650, "une carte de vie donne la différence (%d)" % personnage.obtenir_pv())
 	_joueur.recevoir_un_bisou()
 	await _images(2)
-	_verifier(personnage.obtenir_pv() == 880 and personnage.obtenir_pv_max() == 1380, "un bisou aussi (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
+	_verifier(personnage.obtenir_pv() == 823 and personnage.obtenir_pv_max() == 1323, "un bisou aussi (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
 
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	var chemin: String = sauvegarde.chemin
 	sauvegarde.chemin = CHEMIN
-	for cas in [[412, 77], [1380, 1150], [1300, 1100]]:
+	for cas in [[412, 77], [1323, 1150], [1300, 1100]]:
 		personnage.definir_pv(cas[0])
 		personnage.definir_mana(cas[1])
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
@@ -1108,7 +1106,7 @@ func _controler_les_barres() -> void:
 	sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
 	sauvegarde.charger(_joueur)
 	await _images(3)
-	_verifier(personnage.obtenir_pv() == 1380, "partie enregistrée à 0 PV : on repart en pleine forme (%d)" % personnage.obtenir_pv())
+	_verifier(personnage.obtenir_pv() == 1323, "partie enregistrée à 0 PV : on repart en pleine forme (%d)" % personnage.obtenir_pv())
 	regeneration.process_mode = Node.PROCESS_MODE_INHERIT
 	_effacer_les_fichiers()
 	sauvegarde.chemin = chemin

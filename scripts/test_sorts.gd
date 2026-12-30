@@ -106,7 +106,7 @@ func _les_cartes_eveillees() -> void:
 	_verifier(fautes.is_empty(), "éveillée ou endormie, même avant d'avoir appris le sort %s" % [fautes])
 	await _style("cape_elfe", "epee")
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"degats_brutal": 1, "duree_fleches": 1}})
-	_verifier(is_equal_approx(Styles.valeur(_donnees, "degats_brutal", 100.0), 130.0) and Styles.valeur(_donnees, "duree_fleches", 8.0) == 8.0, "une carte endormie n'a aucun effet")
+	_verifier(is_equal_approx(Styles.valeur(_donnees, "degats_brutal", 100.0), 120.0) and Styles.valeur(_donnees, "duree_fleches", 8.0) == 8.0, "une carte endormie n'a aucun effet")
 	_donnees.ameliorations.reinitialiser()
 	var textes := {}
 	for id in ["degats_melee", "degats_arc", "degats_magie", "recharge_charge", "cone_elfe", "nombre_meteores", "vie"]:
@@ -213,7 +213,7 @@ func _la_commande_niveau() -> void:
 		_commande("/niveau %d" % niveau)
 		await _temps(0.1)
 		passages.append([personnage.obtenir_niveau(), personnage.obtenir_pv_max(), personnage.obtenir_mana_max(), _donnees.ameliorations.choix_dus()])
-	_verifier(passages == [[10, 1900, 1900, 0], [1, 1000, 1000, 0], [10, 1900, 1900, 0]], "deux fois 10 : même vie, même mana, pas de carte en double %s" % [passages])
+	_verifier(passages == [[10, 1900, 1900, 9], [1, 1000, 1000, 0], [10, 1900, 1900, 9]], "deux fois 10 : même vie, même mana, neuf cartes et pas dix-huit %s" % [passages])
 	for faux in ["0", "abc", "", "4 5"]:
 		var reponse := _commande("/niveau " + faux)
 		_verifier(personnage.obtenir_niveau() == 10 and "Usage" in reponse, "/niveau %s : « %s »" % [faux, reponse])
@@ -448,7 +448,7 @@ func _fleche_doree() -> void:
 	await _style("cape_elfe", "arc")
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 1}})
 	await _temps(0.1)
-	_verifier(is_equal_approx(Styles.recharge(_donnees, Catalogue.obtenir_capacite("tir_puissant")), 2.2), "la carte de cadence s'ajoute : 2,2 s au lieu de 2,5")
+	_verifier(is_equal_approx(Styles.recharge(_donnees, Catalogue.obtenir_capacite("tir_puissant")), 2.325), "la carte de cadence s'ajoute : 2,3 s au lieu de 2,5")
 	_donnees.ameliorations.reinitialiser()
 
 	await _preparer()
@@ -724,7 +724,7 @@ func _esquive() -> void:
 		await _temps(0.2)
 		var allure := Vector2(_joueur.velocity.x, _joueur.velocity.z).length()
 		Input.action_release("avancer")
-		var attendue := 23.0 * pow(1.08, cartes)
+		var attendue: float = 23.0 * (1.0 + 0.06 * cartes)
 		_verifier(absf(allure - attendue) < attendue * 0.03, "avec %d carte(s) de vitesse : %.1f m/s" % [cartes, allure])
 		await _placer(Vector3(40.0, 1.0, 5.0), PI / 2.0)
 		Input.action_press("avancer")
@@ -1214,11 +1214,10 @@ func _armure() -> void:
 	_verifier(not "moitié" in str(Catalogue.obtenir_objet("cuirasse")["description"]), "la cuirasse ne parle plus de moitié : %s" % Catalogue.obtenir_objet("cuirasse")["description"])
 
 	print("  avec les cartes, 75 % au plus")
-	var maximum := int(Catalogue.obtenir_amelioration("armure")["maximum"])
 	for cas in [["cuirasse:legendaire", "casque:legendaire", "ecu:legendaire"], ["", "", ""]]:
 		for i in 3:
 			await _porter(["torse", "casque", "bouclier"][i], cas[i])
-		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2 + maximum * 3, "acquises": {"armure": maximum * 3}})
+		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2, "acquises": {"armure": 12}})
 		await _temps(0.1)
 		var cartes: float = Styles.valeur(_donnees, "armure", 1.0)
 		var attendu := maxi(roundi(1000.0 * maxf(0.25, (0.35 if cas[0] != "" else 1.0) * cartes)), 1)
