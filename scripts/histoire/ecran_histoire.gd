@@ -206,9 +206,10 @@ func _annonce_suivante() -> void:
 	if annonce["vers_sa_place"] and is_instance_valid(_objectif) and _objectif.is_visible_in_tree():
 		# Il rejoint l'objectif sous la minimap, en rapetissant.
 		var cible := _objectif.get_global_rect()
+		# Après l'attente (chain), les trois ensemble ; le milieu du titre (pivot) sur celui de l'objectif.
 		effet.set_parallel(true)
-		effet.tween_property(_centre, "position", cible.position - Vector2(_centre.size.x * 0.15 - cible.size.x / 2.0, 0.0), VERS_SA_PLACE_S) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		effet.chain().tween_property(_centre, "position", Vector2(cible.get_center().x - _centre.pivot_offset.x, cible.position.y),
+			VERS_SA_PLACE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		effet.tween_property(_centre, "scale", Vector2.ONE * 0.3, VERS_SA_PLACE_S)
 		effet.tween_property(_centre, "modulate:a", 0.0, VERS_SA_PLACE_S).set_ease(Tween.EASE_IN)
 		effet.chain().tween_callback(_eclat_objectif)
