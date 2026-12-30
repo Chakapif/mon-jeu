@@ -451,7 +451,7 @@ func _encercler_au_pilote() -> void:
 			_p._sur_parade(_joueur, lui)
 			_p._suite.clear()
 			_p._attaque_dans = 0.0
-			var debut := _p.lac.temps
+			var debut: float = _p.lac.temps
 			var bas := [false]
 			await _jusqu_a(func() -> bool:
 				pilote.jouer(1.0 / 60.0)
