@@ -78,10 +78,10 @@ static func declarer(arbre: SceneTree) -> void:
 		"lieu": texte.call("identifiant dans lieux.json ; vide : x et z", ""),
 		"x": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0),
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0)})
-	_ajouter(arbre, "monde", "emmène le héros dans un autre monde ; sans nom, l'en ramène", _monde, {
-		"nom": texte.call("identifiant dans mondes.json, par exemple gnipa ; vide : retour", "")})
 	_ajouter(arbre, "garlon", "duel d'essai contre Garlon, le chevalier invisible ; rien n'est perdu ni gagné",
 		_garlon)
+	_ajouter(arbre, "monde", "emmène le héros dans un autre monde ; sans nom, l'en ramène", _monde, {
+		"nom": texte.call("identifiant dans mondes.json, par exemple gnipa ; vide : retour", "")})
 	_ajouter(arbre, "ennemis_appeler", "fait apparaître des ennemis devant le héros ; ils ne reviennent pas",
 		_ennemis_appeler, {"pnj": texte.call("identifiant dans pnjs.json, par exemple squelette_guerrier"),
 		"nombre": entier.call("combien", 1, 10, 1)})
@@ -558,16 +558,6 @@ static func _poser_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	return Commandes.reponse(fait["ok"], fait["texte"], {"posees": maquette.posees})
 
 
-# Déjà dans la clairière : le duel recommence.
-static func _garlon(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
-	var passage := PassageMonde.de(_corps(arbre))
-	if passage.nom != "clairiere":
-		return _monde(arbre, {"nom": "clairiere"})
-	passage.monde.retenir()
-	passage.monde.combat.recommencer()
-	return _oui("Le duel recommence")
-
-
 # --- Les ennemis -------------------------------------------------------------------
 
 static func _souris(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
@@ -682,3 +672,13 @@ static func _fenetre(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("Pas de petites fenêtres sur cette carte")
 	var fait: Dictionary = petites.commander(recus["faire"], recus["suite"])
 	return Commandes.reponse(fait["ok"], fait["texte"], {"fenetres": petites.fenetres})
+
+
+# Déjà dans la clairière : le duel recommence.
+static func _garlon(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
+	var passage := PassageMonde.de(_corps(arbre))
+	if passage.nom != "clairiere":
+		return _monde(arbre, {"nom": "clairiere"})
+	passage.monde.retenir()
+	passage.monde.combat.recommencer()
+	return _oui("Le duel recommence")
