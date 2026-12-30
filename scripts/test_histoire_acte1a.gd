@@ -187,9 +187,19 @@ func _le_village(emmene: bool) -> void:
 	village.reglages["enfant"]["vitesse"] = 40.0  # le test ne marche pas au pas d'un enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
-	_aller(village.to_global(Vector3(2.2, 0, 22)))  # l'entrée du village, loin des tables
-	await _secondes(1.2)
-	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible, "au village, les tables et la trappe sont là (%s)" % _etape())
+	# L'entrée du village, loin des tables. Deux fois : à 150 m de la forge, le sol du village
+	# peut ne pas être encore là au premier saut, et le héros tomber.
+	var entree: Vector3 = village.to_global(Vector3(2.2, 0, 22))
+	_aller(entree)
+	await _secondes(0.5)
+	_aller(entree)
+	var t := 0.0
+	while _etape() == "03_le_village_vide/route" and t < 4.0:
+		await _secondes(0.25)
+		t += 0.25
+	await _secondes(0.5)  # le décor suit l'étape au quart de seconde
+	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible,
+		"au village, les tables et la trappe sont là (%s, %.2f s, héros à %.1f m de l'entrée)" % [_etape(), t, Acte.a_plat(_heros.global_position, entree)])
 	_aller(village.tables[0].global_position + village.tables[0].global_basis.z * 1.5)
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/portes", "les tables mises (%s)" % _etape())
