@@ -1771,6 +1771,11 @@ func _tester_le_rythme(graine := 7, duels := [0, 1, 2]) -> void:
 		var apres := []       # après chaque bascule : une jaune s'est-elle annoncée aussitôt ?
 		var guette := -1.0
 		var secondes: int = [182, 122, 122, 122, 122, 62][phase]  # au premier duel, peu de bascules : plus long, pour une vraie moyenne
+		var lignes: Array[String] = []  # ce que le journal dit de la jaune d'après la bascule
+		var ecoute := func(ligne: String) -> void:
+			if "bascule" in ligne:
+				lignes.append(ligne)
+		root.get_node("Debug").ligne_notee.connect(ecoute)
 		for i in secondes * 60:
 			await _images(1)
 			if i % 6 == 0:  # il court en rond : ni chute, ni place fixe
@@ -1865,6 +1870,10 @@ func _tester_le_rythme(graine := 7, duels := [0, 1, 2]) -> void:
 				suites.map(func(s: Array) -> Array: return [snappedf(s[0], 0.01), snappedf(s[1], 0.01)])])
 		if doree_ici:
 			_verifier(apres.size() >= 3 and apres.count(true) >= apres.size() * 0.8, "après une bascule, une à parer aussitôt : %d fois sur %d" % [apres.count(true), apres.size()])
+			if apres.count(false) > 0:
+				for ligne in lignes:
+					print("        " + ligne)
+		root.get_node("Debug").ligne_notee.disconnect(ecoute)
 		var toutes: Array = _sorcier._magie_de.keys().filter(func(nom: String) -> bool: return _sorcier._magie_de[nom] in fiche["magies"])
 		print("        phase %d : celles qui ne sont pas sorties en %d s : %s" % [phase + 1, secondes, toutes.filter(func(nom: String) -> bool: return not vues.has(nom))])
 		if suite_ici:
