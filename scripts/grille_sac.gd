@@ -26,6 +26,10 @@ signal refuse(raison: String)
 
 const CaseObjet := preload("res://scripts/case_objet.gd")
 const TAILLE_CASE := Vector2(48, 48)
+## Quatre lignes : six colonnes jusqu'à 24 cases, huit pour un sac plus grand.
+const COLONNES := 6
+const COLONNES_GRAND_SAC := 8
+const CASES_PETIT_SAC := 24
 const CADENAS := preload("res://assets/icones/interface/cadenas.svg")
 const TAILLE_CADENAS := 14
 ## Coin d'une case, selon Caracteristiques.avis() : rien ne baisserait, ou une chose
@@ -36,6 +40,8 @@ var taille := TAILLE_CASE
 ## Vrai si les objets d'ici peuvent aller dans la barre d'objets, qui se sert
 ## dans le sac.
 var vers_barre := true
+## Faux : elle garde ses « columns », quel que soit le nombre de cases.
+var s_elargit := true
 var protege_avec_maj := false
 
 var _inventaire: Inventaire  # null : la grille ne fait que montrer
@@ -43,13 +49,15 @@ var _montres: Array = []     # ce que montre chaque case
 
 
 func _init() -> void:
-	columns = 6
+	columns = COLONNES
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_theme_constant_override("h_separation", 6)
 	add_theme_constant_override("v_separation", 6)
 
 
 func afficher(objets: Array, cases: int) -> void:
+	if s_elargit:
+		columns = colonnes_pour(cases)
 	var voulus := objets.duplicate()
 	while voulus.size() < cases:
 		voulus.append({})
@@ -68,6 +76,10 @@ func afficher(objets: Array, cases: int) -> void:
 	while get_child_count() > voulus.size():
 		_enlever(get_child_count() - 1)
 	_montres = voulus
+
+
+static func colonnes_pour(cases: int) -> int:
+	return COLONNES_GRAND_SAC if cases > CASES_PETIT_SAC else COLONNES
 
 
 func _enlever(rang: int) -> void:

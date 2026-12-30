@@ -72,6 +72,11 @@ func _nettoyer() -> void:
 			DirAccess.remove_absolute("user://" + fichier)
 
 
+# Les cases du sac, sur la carte ouverte.
+func _places() -> int:
+	return int(Catalogue.reglages_butin()["cases_sac"])
+
+
 func _nouveau_coffre() -> Inventaire:
 	return Inventaire.new("coffre_personnel_cases")
 
@@ -180,7 +185,7 @@ func _tester_ranger() -> void:
 	sac.deplacer(sac.cases().find({"cle": POTION, "quantite": 5}), sac, 5)
 	_verifier(sac.compter(POTION) == 5 and sac.places_prises() == 3, "20 potions bues : une case libérée (%s)" % _voir(sac))
 	var avant := _voir(sac)
-	for coup in [[0, 0], [0, 24], [0, -1], [3, 4], [99, 0], [-1, 0]]:
+	for coup in [[0, 0], [0, _places()], [0, -1], [3, 4], [99, 0], [-1, 0]]:
 		sac.deplacer(coup[0], sac, coup[1])
 	_verifier(_voir(sac) == avant, "hors du sac, sur elle-même ou depuis une case vide : rien ne change")
 	sac.charger_dictionnaire(sac.vers_dictionnaire())
@@ -191,22 +196,22 @@ func _tester_sac_plein() -> void:
 	print("\n-- Sac plein --")
 	var joueur := Joueur.new()
 	var sac := joueur.inventaire
-	for i in 23:
+	for i in _places() - 1:
 		sac.ajouter("dague")
 	sac.ajouter("epee:rare")
-	_verifier(sac.places_prises() == 24 and not sac.peut_recevoir("casque") and not sac.ramasser(POTION),
-		"24 cases prises : plus rien n'entre")
-	sac.deplacer(23, sac, 4)
-	_verifier(sac.cases()[4]["cle"] == "epee:rare" and sac.places_prises() == 24, "on peut encore échanger")
+	_verifier(sac.places_prises() == _places() and not sac.peut_recevoir("casque") and not sac.ramasser(POTION),
+		"%d cases prises : plus rien n'entre" % _places())
+	sac.deplacer(_places() - 1, sac, 4)
+	_verifier(sac.cases()[4]["cle"] == "epee:rare" and sac.places_prises() == _places(), "on peut encore échanger")
 	joueur.personnage.equipement.equiper_objet("arme", "hache")
-	_verifier(joueur.equiper("arme", "epee:rare") and sac.places_prises() == 24
+	_verifier(joueur.equiper("arme", "epee:rare") and sac.places_prises() == _places()
 		and sac.cases()[4] == {"cle": "hache", "quantite": 1}, "sac plein, changer d'arme : l'ancienne prend la place")
 	sac.ajouter("casque")
-	_verifier(sac.cases().size() == 25, "un objet rendu de force dépasse du sac sans se perdre")
+	_verifier(sac.cases().size() == _places() + 1, "un objet rendu de force dépasse du sac sans se perdre")
 	sac.retirer("dague")
-	_verifier(sac.cases().size() == 24 and sac.compter("casque") == 1, "et rentre dès qu'une case se libère")
+	_verifier(sac.cases().size() == _places() and sac.compter("casque") == 1, "et rentre dès qu'une case se libère")
 	sac.vider()
-	for i in 23:
+	for i in _places() - 1:
 		sac.ajouter("dague")
 	sac.ajouter(POTION, 15)
 	_verifier(sac.peut_recevoir(POTION, 5) and not sac.peut_recevoir(POTION, 6), "une pile incomplète se remplit encore")
@@ -245,7 +250,7 @@ func _tester_coffre() -> void:
 	_verifier(sac.envoyer(0, coffre) != "" and sac.compter(POTION) == 17 and coffre.compter(POTION) == 20,
 		"presque plein : ce qui rentre part, le reste reste")
 	sac.vider()
-	for i in 24:
+	for i in _places():
 		sac.ajouter("hache")
 	var haches := coffre.cases().find({"cle": "dague", "quantite": 1})
 	_verifier(coffre.envoyer(haches, sac) == "Ton sac est plein." and coffre.compter("dague") == 98,
@@ -596,9 +601,9 @@ func _tester_en_jeu() -> void:
 	var grille: Control = _hud.grille_objets
 	await _glisser(grille.get_child(0), grille.get_child(9))
 	_verifier(sac.cases()[0].is_empty() and grille.get_child(9).cle == "epee:rare" and grille.get_child(0).cle == ""
-		and grille.get_child_count() == 24, "glisser vers une case vide : %s" % _voir(sac))
+		and grille.get_child_count() == _places(), "glisser vers une case vide : %s" % _voir(sac))
 	var titre: String = _hud.get_node("Racine/PanneauSac/Marge/Contenu/Titre").text
-	_verifier(titre == "Sac — 3 / 24", "les trous ne comptent pas : « %s »" % titre)
+	_verifier(titre == "Sac — 3 / %d" % _places(), "les trous ne comptent pas : « %s »" % titre)
 	await _glisser(grille.get_child(9), grille.get_child(1))
 	_verifier(grille.get_child(1).cle == "epee:rare" and grille.get_child(9).cle == POTION, "sur un autre objet : échange")
 	await _glisser(grille.get_child(9), grille.get_child(2))
@@ -653,7 +658,7 @@ func _tester_en_jeu() -> void:
 	var coffre: Inventaire = _auto.coffre
 	var gauche: Control = _fenetre.grille_coffre
 	var droite: Control = _fenetre.grille_sac
-	_verifier(gauche.get_child_count() == 100 and droite.get_child_count() == 24, "100 cases et les 24 du sac")
+	_verifier(gauche.get_child_count() == 100 and droite.get_child_count() == _places(), "100 cases et les %d du sac" % _places())
 	_tester_place()
 	await _image()
 
@@ -672,7 +677,7 @@ func _tester_en_jeu() -> void:
 	_verifier(_lire()["compte"]["coffre"][0]["quantite"] == 19.0
 		and not _lire()["partie"]["joueur"]["inventaire"].has(POTION), "enregistré des deux côtés")
 	await _clic(gauche.get_child(0), MOUSE_BUTTON_RIGHT)
-	_verifier(sac.compter(POTION) == 19 and coffre.places_prises() == 0 and _fenetre.titre_sac.text == "Sac — 1 / 24",
+	_verifier(sac.compter(POTION) == 19 and coffre.places_prises() == 0 and _fenetre.titre_sac.text == "Sac — 1 / %d" % _places(),
 		"clic droit : repris (« %s »)" % _fenetre.titre_sac.text)
 
 	for i in 100:

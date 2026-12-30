@@ -2510,11 +2510,15 @@ La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 
 **État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
 
-Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu.
+Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu. Le sac a 32 cases ; si une partie revient à un sac plus petit, ce qui dépasse va au coffre du château.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir le sac (B), puis glisser un objet sur une autre case.
 - **Pour le mettre dans le jeu** : Mettre "ranger_sac": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Cases du sac | 24 | 32 | `scripts/bdd/data/butin.json` |
 
 ## Maëlle vient à toi, avec un objet au choix
 

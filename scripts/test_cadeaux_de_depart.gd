@@ -168,9 +168,9 @@ func _tester_porte() -> void:
 
 func _tester_sac_rempli() -> void:
 	print("\n-- Pas de place --")
-	await _rouvrir(_ancienne({"epee": 24}))
+	await _rouvrir(_ancienne({"epee": _places()}))
 	_attendu(AUCUN, "sac plein : rien n'entre")
-	_joueur.inventaire.retirer("epee", 24)
+	_joueur.inventaire.retirer("epee", _places())
 	await _rouvrir()
 	_attendu(UN_DE_CHAQUE, "de la place : ils arrivent, une fois")
 	await _rouvrir()
@@ -301,12 +301,21 @@ func _tester_rien_ne_s_efface() -> void:
 	_verifier(_ecarts(partie) == [], "écrit par la carte de jeu : %d sortes d'objets, rien ne manque" % sac.size())
 	await _rouvrir()
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
-	_verifier(_ecarts(partie) == [], "relu sur la carte d'essai : tout est revenu")
+	# Plus d'objets que de cases : ce qui dépasse est passé au coffre.
+	_verifier(_ecarts(partie, ["inventaire", "coffre"]) == [] and _sac_et_coffre(_lire()) == _sac_et_coffre(partie), "relu sur la carte d'essai : tout est revenu")
 	_auto.actif = false
 
 
-# Ce qui diffère entre [param voulue] et la partie écrite maintenant.
-func _ecarts(voulue: Dictionary) -> Array:
+func _sac_et_coffre(partie: Dictionary) -> Dictionary:
+	var totaux: Dictionary = partie["partie"]["joueur"]["inventaire"].duplicate()
+	for pile: Dictionary in partie["compte"]["coffre"]:
+		if not pile.is_empty():
+			totaux[pile["cle"]] = totaux.get(pile["cle"], 0.0) + pile["quantite"]
+	return totaux
+
+
+# Ce qui diffère entre [param voulue] et la partie écrite maintenant, sauf [param sans].
+func _ecarts(voulue: Dictionary, sans := []) -> Array:
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	var vue := _lire()
 	var ecarts := []
@@ -321,7 +330,7 @@ func _ecarts(voulue: Dictionary) -> Array:
 			var sans_place := func(f: Dictionary) -> Array: return [f["cle"], f["quantite"]]
 			voulu = voulu.map(sans_place)
 			vu = vu.map(sans_place)
-		if voulu != vu:
+		if voulu != vu and not chemin[-1] in sans:
 			ecarts.append(chemin)
 			print("        %s : %s au lieu de %s" % [chemin, vu, voulu])
 	if vue["partie"]["joueur"]["marchand"]["rachats"].size() != 1:

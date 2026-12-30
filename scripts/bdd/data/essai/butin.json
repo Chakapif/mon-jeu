@@ -1,4 +1,5 @@
 {
+	"cases_sac": 32,
 	"reduction_par_point_armure": 0.002,
 	"attente_potion_s": 10,
 	"tout_au_maximum": [
