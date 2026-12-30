@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-324 outils, 0 sans en-tête.
+334 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -65,15 +65,25 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/test_listes.py` | Vérifie les deux listes écrites d'après le dépôt (outils et banque) : python3 outils/depot/test_listes.py |
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
+| `dragons/ailes/assembler.py` | Assemble la bête neuve : corps de la base (posé, bouché, ajusté) + tête, crête, défenses et pointes de la Cethiel du jeu. |
 | `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
+| `dragons/ailes/boucher_npz.py` | Bouche, en bombé, les trous d'une bête rangée en .npz (V, F, COL ou UV, poids) : les sommets neufs prennent les poids et couleurs du plus proche sommet ancien. |
+| `dragons/ailes/cethiel_repos.py` | Écrit la peau de la Cethiel du jeu au repos (repère Blender) : sommets, triangles, matière, os dominant, UV. |
 | `dragons/ailes/comparer.py` | Photographie une base de dragon à la même échelle et dans les mêmes vues que Cethiel, pour les comparer. |
 | `dragons/ailes/conformer.py` | Pose une bête sur le squelette de Cethiel : chaque os de la base est mené sur l'os de même nom (direction, longueur, épaisseur). |
+| `dragons/ailes/conformer2.py` | Pose une bête sur les os de Cethiel d'après un fichier de repères ; peut copier des pattes sur d'autres os, et retirer une partie (la tête). |
+| `dragons/ailes/conformer_os.py` | Pose une bête munie d'os sur ceux de Cethiel : ses propres poids, renommés, disent quel os de Cethiel porte chaque sommet. |
+| `dragons/ailes/extraire.py` | Range l'objet « base » d'un .blend dans un .npz : sommets, triangles, UV par coin, chemins des images. |
 | `dragons/ailes/lisser_dos.py` | Lisse fortement le solide près des coupes des ailes (dos, épaules), sans toucher aux pattes ni au ventre. |
 | `dragons/ailes/npz_blend.py` | Range un maillage d'un fichier .npz (sommets, triangles) dans un .blend, pour le regarder. |
+| `dragons/ailes/npz_scene.py` | Fait un .blend avec la bête posée (npz : V, F, UV, images) et, à côté ou superposée, la Cethiel du jeu au repos. |
 | `dragons/ailes/ortho.py` | Vues orthographiques (dessus, côté, face, dos) d'un modèle, pour relever des repères au quadrillage. |
 | `dragons/ailes/os_cethiel.py` | Écrit la place des os de Cethiel au repos (début, fin, parent), d'après boss.glb. |
+| `dragons/ailes/recaler.py` | Recale la bête posée sur la peau de la Cethiel du jeu : sa forme lisse vient se poser sur la peau de Cethiel (os par os, champ de déplacement lissé), puis son relief (écailles, épines) est rajouté par-dessus. |
 | `dragons/ailes/sans_ailes.py` | Retire les ailes d'un dragon : réunit ses morceaux et efface les faces que désigne la règle AILE. |
+| `dragons/ailes/silhouette.py` | Donne à la bête posée la silhouette de la Cethiel du jeu, en gardant son relief. |
 | `dragons/ailes/solide.py` | Ferme une bête sans ailes par voxels : surface d'origine, solide sans trous, bouchons aux coupes. |
+| `dragons/ailes/trois_vues.py` | Trois vues à hauteur d'homme, la bête posée au sol : face, profil, trois quarts. |
 | `dragons/ailes/voiles.py` | Retire les restes de membrane : les nappes minces (une face qui en voit une autre, de dos, à moins de EPAIS). |
 | `dragons/ailes/voir.py` | Quatre vues en perspective d'un objet d'un fichier .blend, en gris (ou avec ses couleurs, GRIS=0). |
 | `dragons/alleger_vorndrak.py` | Allège la peau de Vorndrak sans la trouer, et la remet sur ses os. |

@@ -9,13 +9,31 @@ le squelette de Cethiel et lui donner sa peau, sa crête, ses défenses et ses p
 |---|---|---|---|
 | A | Ferocious Fire-Breathing Dragon with Wings | tête et pattes fortes | cou court, ailes immenses |
 | B | Dark Evil Dragon with Ripped Leather Wings | pose debout proche, pattes articulées | cou très court : x30 pour le cou de Cethiel |
-| C | dragon 3d model | long cou en S, rangs d'écailles de plusieurs tailles, plaques de gorge, épines enracinées | ailes repliées le long des flancs, tête tournée |
+| C | dragon 3d model | long cou en S, rangs d'écailles de plusieurs tailles, plaques de gorge, épines enracinées | c'est une wyverne : ses « pattes avant » sont les mains des ailes |
+| R | Riggable dragon (rigged and animated) | vrai quadrupède ailé, avec os et gestes, maillage propre | style plus simple, écailles en bosses |
 
-Les trois sont faites avec un outil de génération (le nom des matières le dit) : pas de NoAI, aucun logo ni texte dans
-les images. Choix provisoire : **C**, la seule dont le cou a la longueur de celui de Cethiel. B a été menée jusqu'à la
-pose sur le squelette (voir plus bas) : son cou étiré ne tient pas.
+A, B et C sont faites avec un outil de génération (le nom des matières le dit) : pas de NoAI, aucun logo ni texte dans
+les images. B a été menée jusqu'à la pose sur le squelette : son cou étiré ne tient pas. C s'est révélée une wyverne.
+Choix actuel : **R**, posée sur les os de Cethiel par ses propres poids.
 
-## La chaîne
+## La chaîne sur R (actuelle)
+
+    python3 cethiel_repos.py boss_resculpte.glb cethiel_repos.npz          # peau de Cethiel au repos
+    python3 os_cethiel.py boss.glb os_cethiel.json                         # os de Cethiel (repère Blender)
+    SEUIL=0.08 python3 conformer_os.py scene.gltf reperes_R.json os_cethiel.json pose.npz
+    python3 boucher_npz.py pose.npz bouche.npz                              # épaules et cou bouchés
+    python3 recaler.py bouche.npz cethiel_repos.npz os_cethiel.json recale.npz
+    python3 assembler.py recale.npz cethiel_repos.npz os_cethiel.json boss_resculpte.glb bete.blend
+    python3 trois_vues.py bete.blend trois_vues.jpg                         # face, profil, trois quarts, au sol
+
+- `conformer_os.py` : les poids de la base, renommés par `reperes_R.json`, disent quel os de Cethiel porte chaque sommet ;
+  les ailes (et la tête) partent avec leurs poids (`SEUIL`). `portion` raccourcit les os des pieds, plus longs que la chair.
+- `recaler.py` : la forme lisse de la base vient se poser sur la peau de Cethiel, os par os ; le relief est remis par-dessus.
+- `assembler.py` : tête, crête, défenses, pointes des épaules, du dos et de la queue prises sur la Cethiel du jeu ; le
+  corps prend les couleurs de sa peau au même endroit.
+- `silhouette.py` : ajustement radial autour des os, remplacé par `recaler.py` (il laissait des marches entre os).
+
+## La chaîne sur B et C (première piste)
 
 Tout se lance avec le Python qui a `bpy` (Blender en module), depuis n'importe quel dossier, sur des copies dans `/tmp`.
 
