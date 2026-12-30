@@ -11,7 +11,9 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const COUCHE_VU := 1 << 22   # libre : l'enceinte telle qu'on la voit
 const PLEIN := 0.35          # m de pierre au moins : une poutre, une planche ne comptent pas
-const ENFONCE := 0.3         # m dans le dessin : une vraie collision doit arrêter avant
+## Une vraie collision à moins de cela de la pierre touchée : on n'entre pas plus dans le dessin.
+## Le pied élargi des murs (0,35 m) déborde de leur collision : on y pose le pied, c'est voulu.
+const ENFONCE := 0.45
 const PAS := 0.25            # m entre deux rayons, le long des murs
 const HAUTEURS := [0.4, 1.2, 2.5, 4.0, 5.5, 6.5, 6.9, 7.3, 7.6]
 ## Les quatre côtés : l'axe du mur (x ou z constant), de quel bout à quel bout, et le dedans.
@@ -67,8 +69,10 @@ func _lancer() -> void:
 		for sens: float in [-1.0, 1.0]:  # du dehors, puis du dedans
 			for haut: float in HAUTEURS:
 				var c: Dictionary = COTES[cote]
-				var t: float = c["de"]
-				while t <= c["vers"]:
+				# De la cour, on ne longe pas l'intérieur des murs voisins : on s'arrête à 1,2 m d'eux.
+				var t: float = c["de"] if sens < 0 else c["de"] + 5.2
+				var fin: float = c["vers"] if sens < 0 else c["vers"] - 5.2
+				while t <= fin:
 					rayons += 1
 					var depart := _point(c, t, haut, sens * c["dedans"] * LOIN)
 					var arrivee := _point(c, t, haut, 0.0)
@@ -131,11 +135,21 @@ func _traverse(de: Vector3, vers: Vector3) -> Dictionary:
 		var sortie := _rayon(entree + sens * 0.01, vers + sens * 3.0, COUCHE_VU)
 		var bout: Vector3 = sortie["position"] if not sortie.is_empty() else entree + sens * 3.0
 		if (bout - entree).length() >= PLEIN:
-			if not _rayon(de, entree + sens * ENFONCE, Calques.DECOR).is_empty():
+			if _pres_d_une_collision(entree):
 				return {}
 			return {"piece": vu["collider"].get_meta("piece"), "point": entree}
 		ici = bout + sens * 0.01
 	return {}
+
+
+func _pres_d_une_collision(ici: Vector3) -> bool:
+	var boule := PhysicsShapeQueryParameters3D.new()
+	boule.shape = SphereShape3D.new()
+	boule.shape.radius = ENFONCE
+	boule.transform.origin = ici
+	boule.collision_mask = Calques.DECOR
+	boule.exclude = [current_scene.get_node("Player").get_rid()]
+	return not _espace().intersect_shape(boule, 1).is_empty()
 
 
 # Le cas vu en jeu : le héros debout dans les blocs du rempart ouest.

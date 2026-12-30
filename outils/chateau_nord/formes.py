@@ -301,7 +301,7 @@ def merlons(P, x0, x1, z, y, ep, larg=1.15, vide=.75, haut=1.25, axe="x", chocs=
 		t = (w, h, ep) if axe == "x" else (ep, h, w)
 		ecrete = R.random() < .10  # un merlon écrêté
 		if chocs:
-			hc = h * .55 if ecrete and chocs == "ajustes" else h
+			hc = (h * .55 if ecrete else h + .18) if chocs == "ajustes" else h  # ajustés : le chapeau compte
 			P.choc("CollisionMerlon", (c[0], y + hc / 2, c[2]), (t[0], hc, t[2]))
 		if ecrete:
 			boite(P, c, (t[0], h * .55, t[2]), "pierre", sub=(2, 1, 1), desordre=.12, ton=Q(.85, 1), faces="xXYzZ")
