@@ -26,6 +26,30 @@ var _objets_equipes: Dictionary = {}
 ## Émis quand un emplacement change.
 signal change
 
+## Ce que prête une façon de jouer (facons_de_jouer.gd), emplacement -> objet, "" pour une
+## main vide. Le jeu le voit et s'en sert à la place des vrais objets, qui restent rangés
+## dessous : ils ne bougent pas, et ce sont eux que la sauvegarde garde. null : rien.
+var _pretes = null
+
+
+## Montre [param objets] à la place de ce qui est porté aux mêmes emplacements.
+func preter(objets: Dictionary) -> void:
+	_pretes = objets.duplicate()
+	change.emit()
+
+
+## Les vrais objets reviennent. Sans effet si rien n'est prêté.
+func rendre() -> void:
+	if _pretes == null:
+		return
+	_pretes = null
+	change.emit()
+
+
+## Vrai si l'objet de [param emplacement] est prêté ; sans emplacement, si quelque chose l'est.
+func est_pretee(emplacement := "") -> bool:
+	return _pretes != null and (emplacement == "" or _pretes.has(emplacement))
+
 
 ## Les emplacements de cette carte.
 static func emplacements() -> Array:
@@ -70,19 +94,35 @@ func retirer_objet(emplacement: String) -> String:
 	return id_objet
 
 
-## Identifiant de l'objet équipé dans [param emplacement] ("" si vide).
+## Identifiant de l'objet équipé dans [param emplacement] ("" si vide) ; celui du prêt s'il y
+## en a un. C'est ce que le héros a sur lui : pour savoir ce qui est à lui, a_lui().
 func obtenir(emplacement: String) -> String:
+	return _pretes[emplacement] if est_pretee(emplacement) else a_lui(emplacement)
+
+
+## Le vrai objet de [param emplacement], même pendant un prêt.
+func a_lui(emplacement: String) -> String:
 	return _objets_equipes.get(emplacement, "")
 
 
 ## Les objets portés qui comptent : un emplacement éteint sur cette carte garde
 ## le sien, sans effet.
 func objets_actifs() -> Array:
-	return emplacements().filter(
-		func(e: String) -> bool: return _objets_equipes.has(e)).map(obtenir)
+	return emplacements().filter(func(e: String) -> bool:
+		return obtenir(e) != "" if est_pretee(e) else _objets_equipes.has(e)).map(obtenir)
 
 
-## Copie du contenu, prête à être sérialisée.
+## Ce que l'on voit sur le héros, prêt compris : emplacement -> objet.
+func portes() -> Dictionary:
+	var vus := _objets_equipes.duplicate()
+	for emplacement: String in _pretes if est_pretee() else {}:
+		vus[emplacement] = _pretes[emplacement]
+		if vus[emplacement] == "":
+			vus.erase(emplacement)
+	return vus
+
+
+## Copie des vrais objets, prête à être sérialisée : jamais un prêt.
 func vers_dictionnaire() -> Dictionary:
 	return _objets_equipes.duplicate()
 
@@ -90,6 +130,7 @@ func vers_dictionnaire() -> Dictionary:
 ## Remplace le contenu actuel par celui lu dans [param donnees]. Ignore les
 ## emplacements inconnus plutôt que de planter sur un fichier corrompu.
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	_pretes = null  # une autre partie : sorts.pret_perdu le dit à la façon de jouer
 	_objets_equipes.clear()
 	for emplacement in donnees:
 		if Catalogue.emplacement_connu(emplacement):

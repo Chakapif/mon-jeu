@@ -1092,8 +1092,8 @@ func _retirer_objets_inconnus(joueur: Joueur) -> void:
 			joueur.inventaire.retirer(id_objet, sac[id_objet])
 	var equipement := joueur.personnage.equipement
 	for emplacement in equipement.vers_dictionnaire():
-		if Catalogue.obtenir_objet(equipement.obtenir(emplacement)).is_empty():
-			push_warning("sauvegarde.gd : objet inconnu '%s' équipé, ignoré" % equipement.obtenir(emplacement))
+		if Catalogue.obtenir_objet(equipement.a_lui(emplacement)).is_empty():
+			push_warning("sauvegarde.gd : objet inconnu '%s' équipé, ignoré" % equipement.a_lui(emplacement))
 			equipement.retirer_objet(emplacement)
 
 

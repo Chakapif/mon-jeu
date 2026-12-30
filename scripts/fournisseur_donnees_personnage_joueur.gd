@@ -186,7 +186,7 @@ func effets_courts(cle: String) -> Array:
 	return _effets(objet.merged({"caracteristiques": {principale: siennes[principale]}}, true))
 
 func obtenir_equipement() -> Dictionary:
-	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	var noms: Dictionary = _joueur.personnage.equipement.portes()
 	for emplacement in noms:
 		noms[emplacement] = _nom_objet(noms[emplacement])
 	return noms
@@ -194,7 +194,7 @@ func obtenir_equipement() -> Dictionary:
 ## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
 ## -> {nom, icone, couleur, rarete, detail, cle}.
 func obtenir_equipement_detaille() -> Dictionary:
-	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	var objets: Dictionary = _joueur.personnage.equipement.portes()
 	for emplacement in objets:
 		var objet := _apparence(objets[emplacement])
 		objet["cle"] = objets[emplacement]

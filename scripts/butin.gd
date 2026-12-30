@@ -299,7 +299,7 @@ static func ne_vaut_que_l_or(joueur: Node, cle_objet: String) -> bool:
 	var emplacement := str(objet.get("emplacement", ""))
 	if emplacement == "" or objet["rarete"] != RARETE_COMMUNE or not Catalogue.systeme_actif(SYSTEME_OR):
 		return false
-	var porte: String = joueur.personnage.equipement.obtenir(emplacement)
+	var porte: String = joueur.personnage.equipement.a_lui(emplacement)
 	if porte == "":
 		return false
 	var sien := objet_possede(porte)

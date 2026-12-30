@@ -31,6 +31,8 @@ enum Etat { HORS, FORME, ABANDON, EPUISE }
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const ECRAN := "res://scripts/ecran_tisseombre.gd"
 const SIGNES := "res://scripts/signes_tisseombre.gd"
 const CHEMIN := "res://scripts/bdd/data/facons/tisseombre.json"
@@ -121,6 +123,10 @@ func prendre() -> String:
 		return "Trop tard, tu es mort"
 	_combat.facon = self
 	_donnees.personnage.sorts.preter(reglages()["barre"])
+	# Avant les signes : ils se posent sur le corps habillé.
+	var tenue := _tenue()
+	_donnees.personnage.equipement.preter(tenue)
+	_noter("tenue prêtée : " + ", ".join(tenue.values()))
 	for chemin: String in [ECRAN, SIGNES]:
 		var vu: Node = (load(chemin) as GDScript).new()
 		_vus.append(vu)
@@ -148,9 +154,37 @@ func rendre() -> void:
 		vu.queue_free()
 	_vus.clear()
 	_donnees.personnage.sorts.rendre()
+	_donnees.personnage.equipement.rendre()
 	_hud.rendre_la_mana()
 	_eveiller(false)
 	_noter("style rendu")
+
+
+# Emplacement -> objet prêté. Chaque pièce a la rareté et le niveau de celle qu'elle remplace :
+# la façon de jouer ne donne ni ne retire de force. Un emplacement vide reçoit une pièce
+# commune à son niveau. Un bâton ou une robe déjà à lui reste sur lui, avec son enchantement.
+func _tenue() -> Dictionary:
+	var p: Personnage = _donnees.personnage
+	var prete := {}
+	for place: String in reglages()["tenue"]:
+		var id: String = reglages()["tenue"][place]
+		if not Equipement.emplacements().has(place) or Catalogue.obtenir_objet(id).is_empty():
+			continue
+		var sien := p.equipement.a_lui(place)
+		var objet: Dictionary = Butin.objet_possede(sien)
+		if objet["id"] == id or place == "arme" and Caracteristiques.de_l_arme(sien) == Caracteristiques.INTELLIGENCE:
+			prete[place] = sien
+			continue
+		var rarete: String = Butin.RARETE_COMMUNE
+		var niveau := p.obtenir_niveau()
+		if sien != "" and Butin.a_un_niveau(sien):
+			rarete = str(Catalogue.obtenir_objet(sien)["rarete"])
+			if Catalogue.rarete_a_part(rarete):  # divine : le mieux qui existe à son niveau
+				rarete = "legendaire"
+			else:
+				niveau = int(objet.get("niveau", 1))
+		prete[place] = Butin.cle(id, rarete, niveau, Caracteristiques.INTELLIGENCE if Caracteristiques.actif() else "")
+	return prete
 
 
 func _eveiller(oui: bool) -> void:
