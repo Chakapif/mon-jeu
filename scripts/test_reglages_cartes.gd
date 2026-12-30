@@ -7,7 +7,10 @@ extends SceneTree
 ## posé, ce qui est activé et ses réglages différents ; rien n'existe en double.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const DONNEES := "res://scripts/bdd/data/"
+## Le terrain et les lieux d'un monde à part, jamais des différences avec la carte d'essai.
+const FICHIERS_D_UN_MONDE := ["monde.json", "lieux.json"]
 
 var _echecs := 0
 
@@ -345,6 +348,8 @@ func _controler_differences(sous: String) -> void:
 func _controler_une_couche(couche: String, premiere: bool) -> void:
 	for fichier in _fichiers(DONNEES + couche, ["json"]):
 		var ici = JSON.parse_string(FileAccess.get_file_as_string(fichier))
+		if couche.begins_with(Monde.PREFIXE) and (fichier.get_file() in FICHIERS_D_UN_MONDE or not FileAccess.file_exists(DONNEES + fichier.get_file())):
+			continue  # les données du monde lui-même : elles ne changent rien à la carte d'essai
 		var commun = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + fichier.get_file()))
 		var inutiles: Array = []
 		if ici is Array and commun is Array:

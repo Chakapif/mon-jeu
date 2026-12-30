@@ -17,6 +17,8 @@ const ARBRE := "Tree"
 const ROCHER := "Rocher"
 ## La fiche laissée par nature.gd sur un corps qu'il dessine : {nature, modele, rang, hauteur}.
 const DESSIN := "dessin_nature"
+## Les maillages qui restent au sol, pour un corps que nature.gd ne dessine pas.
+const RESTES := "restes"
 
 ## Calques physiques des troncs. Le calque 3 sert aussi s'ils passent à part.
 const MASQUE := 1 | 4
@@ -118,6 +120,8 @@ static func remettre(caches: Array) -> void:
 
 ## Ce qui reste au sol de ce corps, dans le style de son dessin. Vide : comme avant.
 static func restes(corps: StaticBody3D) -> Array:
+	if corps.has_meta(RESTES):
+		return corps.get_meta(RESTES)
 	if not corps.has_meta(DESSIN):
 		return []
 	return corps.get_meta(DESSIN)["nature"].restes("rocher" if est_un_arbre(corps, ROCHER) else "arbre")

@@ -88,10 +88,17 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `ameliorations/charge_ulti.svg` | [death-skull](https://game-icons.net/1x1/sbed/death-skull.html) | Sbed |
 | `interface/talents.svg` | [skills](https://game-icons.net/1x1/delapouite/skills.html) | Delapouite |
 | `objets/robe.svg` | [robe](https://game-icons.net/1x1/lorc/robe.html) | Lorc |
+| `tisseombre/dernier_mot.svg` | [skull-bolt](https://game-icons.net/1x1/lorc/skull-bolt.html) | Lorc |
+| `tisseombre/forme_du_vide.svg` | [shadow-grasp](https://game-icons.net/1x1/lorc/shadow-grasp.html) | Lorc |
+| `tisseombre/malediction.svg` | [bleeding-eye](https://game-icons.net/1x1/lorc/bleeding-eye.html) | Lorc |
+| `tisseombre/trait_du_vide.svg` | [spiral-thrust](https://game-icons.net/1x1/lorc/spiral-thrust.html) | Lorc |
 | `talents/bouclier_magique.svg` | [magic-shield](https://game-icons.net/1x1/lorc/magic-shield.html) | Lorc |
 | `talents/cadence.svg` | [fast-arrow](https://game-icons.net/1x1/lorc/fast-arrow.html) | Lorc |
 | `talents/charge.svg` | [bull-horns](https://game-icons.net/1x1/lorc/bull-horns.html) | Lorc |
 | `talents/ciel_en_feu.svg` | [meteor-impact](https://game-icons.net/1x1/lorc/meteor-impact.html) | Lorc |
+| `capacites/avion_soldat.svg` | [stealth-bomber](https://game-icons.net/1x1/delapouite/stealth-bomber.html) | Delapouite |
+| `capacites/fusil_soldat.svg` | [rifle](https://game-icons.net/1x1/sbed/rifle.html) | Sbed |
+| `capacites/grenade_soldat.svg` | [grenade](https://game-icons.net/1x1/lorc/grenade.html) | Lorc |
 | `talents/coup_brutal.svg` | [hammer-drop](https://game-icons.net/1x1/lorc/hammer-drop.html) | Lorc |
 | `talents/cuir_epais.svg` | [leather-vest](https://game-icons.net/1x1/lorc/leather-vest.html) | Lorc |
 | `talents/econome.svg` | [crystal-shine](https://game-icons.net/1x1/lorc/crystal-shine.html) | Lorc |

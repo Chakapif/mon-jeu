@@ -262,7 +262,7 @@ func _tourner(corps: Node3D, direction: Vector3) -> void:
 func _couper(corps: Node3D, point: Vector3, normale: Vector3) -> Array:
 	var avant := []
 	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
-		if maille.mesh == null:
+		if maille.mesh == null or _est_un_effet(maille, corps):
 			continue
 		for i in maille.mesh.get_surface_count():
 			var origine := maille.get_active_material(i) as BaseMaterial3D
@@ -273,6 +273,18 @@ func _couper(corps: Node3D, point: Vector3, normale: Vector3) -> Array:
 			avant.append([maille, maille.material_override])
 			maille.material_override = null
 	return avant
+
+
+# Ses attaques au sol sont accrochées à lui, mais ce n'est pas son corps : elles gardent leur
+# dessin, qu'elles règlent à chaque image (effets_dragons/zone_dragon.gd).
+static func _est_un_effet(maille: Node, corps: Node3D) -> bool:
+	var noeud := maille
+	while noeud != null and noeud != corps:
+		# Une fois partie, l'attaque n'est plus une annonce, mais son feu est toujours là.
+		if noeud.is_in_group("annonce_sol") or noeud.is_in_group("effets_dragons"):
+			return true
+		noeud = noeud.get_parent()
+	return false
 
 
 # Le programme est gardé : compilé une fois, au préchauffage.

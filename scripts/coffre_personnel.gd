@@ -35,6 +35,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
+	add_to_group("coffres_personnels")
 	_invite.visible = false
 	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
 	Signes.ecrire(_invite)

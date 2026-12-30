@@ -38,7 +38,7 @@ const TROP_LOIN := 450.0      # m : le héros n'est plus dans ce monde
 const SOUS_LE_MONDE := 20.0   # m sous l'origine du monde : il est tombé (avant hors_carte.gd)
 ## Ceux-là servent partout : ils restent allumés pendant la visite. Pas la bulle des
 ## ennemis : elle porte ceux de la carte, qui tomberaient à travers un sol arrêté.
-const SERVICES := ["res://scripts/lancer_objets.gd"]
+const SERVICES := ["res://scripts/lancer_objets.gd", "res://scripts/facons_de_jouer.gd"]
 
 ## Le nom du monde où est le héros, "" sur la carte de départ.
 var nom := ""
@@ -87,6 +87,7 @@ func partir(heros: CharacterBody3D, vers: String) -> bool:
 		_noter("départ refusé vers « %s » : %s" % [vers, refus])
 		return false
 	_en_route = true
+	_arreter_ce_qui_tue()
 	_aller(heros, vers, fiche)
 	return true
 
@@ -95,8 +96,14 @@ func revenir(heros: CharacterBody3D) -> bool:
 	if not ailleurs() or _en_route or heros != _heros:
 		return false
 	_en_route = true
+	_arreter_ce_qui_tue()
 	_rentrer()
 	return true
+
+
+# Changer de monde n'a pas à tuer : L'Abandon du Tisseombre s'arrête là, au prix ordinaire.
+func _arreter_ce_qui_tue() -> void:
+	get_tree().call_group(&"tisseombre", &"partir", "changement de monde")
 
 
 func _refus(heros: CharacterBody3D, fiche: Dictionary) -> String:

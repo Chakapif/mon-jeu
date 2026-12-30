@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_arcs_de_feu.gd — La chasse aux arcs de feu du dragon volant
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_arcs_de_feu.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_arcs_de_feu.gd
 ##
 ## Le joueur est déplacé à la main et les attaques avancées à pas fixe.
 
@@ -32,6 +32,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Tests des arcs de feu ===")
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var monde: Node3D = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
 	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd

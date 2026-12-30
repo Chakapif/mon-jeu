@@ -1,6 +1,6 @@
 extends "res://scripts/test_donjon_ouvert.gd"
 ## Le tremplin du toit du donjon monte trois fois plus haut (carte d'essai).
-##   godot --headless --path . -s res://scripts/test_tremplin_donjon.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tremplin_donjon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
 ## Vérifie aussi que la foudre des îles tue qui s'y pose en volant depuis là-haut, même en
 ## plongeant ou en rebondissant.

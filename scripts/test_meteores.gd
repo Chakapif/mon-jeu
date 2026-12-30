@@ -45,6 +45,12 @@ func _lancer() -> void:
 				"carte %s : météorites %s" % [carte, "allumées" if carte == "essai" else "éteintes"])
 	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("duel_dragons", false)  # Cethiel seule ; à deux : test_duel_dragons.gd
+	var ancienne := current_scene.get_instance_id()
+	reload_current_scene()
+	while current_scene == null or current_scene.get_instance_id() == ancienne:
+		await process_frame
+	await _images(5)
 	_scene = current_scene
 	_perso = root.get_node("Joueur").personnage
 	_joueur = _scene.get_node("Player")
@@ -83,8 +89,7 @@ func _zones_et_delais() -> void:
 	_verifier(boules >= 4 and _salve.etape == _salve.Etape.ANNONCE, "cinq boules crachées, puis l'annonce")
 	_verifier(depart.distance_to(_boss.global_position) < 0.1, "immobile pendant le crachat")
 	var zones: Array = _salve.zones.duplicate()
-	_verifier(zones.size() == 5 and _salve.get_children().filter(
-			func(n: Node) -> bool: return str(n.name).begins_with("ZoneMeteore")).size() == 5, "cinq zones dessinées")
+	_verifier(zones.size() == 5 and _salve._ancres.filter(is_instance_valid).size() == 5, "cinq zones dessinées")
 	_verifier(zones[0].distance_to(_joueur.global_position) < 0.5, "la première sous le joueur")
 	var justes := true
 	for i in zones.size():

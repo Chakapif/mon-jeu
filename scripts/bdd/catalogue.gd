@@ -76,6 +76,7 @@ const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
+const DOSSIER_FACONS := "res://scripts/bdd/data/facons/"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_AMELIORATIONS := "res://scripts/bdd/data/ameliorations.json"
@@ -107,6 +108,7 @@ static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
+static var _facons := {}  # système -> {id: sort}, voir _sort_d_une_facon()
 static var _quetes: Dictionary = {}
 static var _ameliorations: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
@@ -513,7 +515,8 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 ## sauf le prix.
 ## "epee:rare:25:force" : il a en plus une tendance (caracteristiques.json). Le
 ## système « caracteristiques » allumé, la qualité donne alors des
-## "caracteristiques" {id: points} et ne multiplie plus que l'armure et le prix.
+## "caracteristiques" {id: points} et ne multiplie plus que l'armure, le prix et une part
+## de la vie et de la mana (« qualite_des_bijoux »).
 ## "epee:rare:25:force:brulure" : il est enchanté (enchantements.gd). La tendance peut
 ## alors manquer : "epee:commun:1::brulure".
 static func obtenir_objet(id: String) -> Dictionary:
@@ -546,7 +549,9 @@ static func obtenir_objet(id: String) -> Dictionary:
 	objet["enchantement"] = enchantement
 	var en_points := systeme_actif("caracteristiques") and systeme_actif("regle_degats")
 	for champ in ["degats", "armure", "pv_max", "mana_max"]:
-		var qualite := 1.0 if en_points and champ != "armure" else facteur
+		var qualite := facteur
+		if en_points and champ != "armure":
+			qualite = 1.0 + (facteur - 1.0) * float(_caracteristiques["qualite_des_bijoux"].get(champ, 0.0))
 		objet[champ] = roundi(objet[champ] * qualite * facteur_de_niveau(niveau))
 	if en_points and tendance != "":
 		objet["caracteristiques"] = _points_de(objet)
@@ -623,7 +628,8 @@ static func emplacement_connu(id: String) -> bool:
 
 
 ## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
-## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas.
+## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas. Une arme du Néant non
+## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron.
 static func lister_equipements() -> Array:
 	var sortes: Array = []
 	for emplacement in lister_emplacements():
@@ -632,7 +638,7 @@ static func lister_equipements() -> Array:
 	var resultat: Array = []
 	for sorte: String in sortes:
 		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
-			return o["emplacement"] == sorte and o["type"] != "outil" and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
 	return resultat
 
 
@@ -923,7 +929,34 @@ static func lister_classes() -> Array:
 
 static func obtenir_capacite(id: String) -> Dictionary:
 	_assurer_chargement()
-	return _capacites.get(id, {})
+	return _capacites[id] if _capacites.has(id) else _sort_d_une_facon(id)
+
+
+# Un sort prêté par une façon de jouer (facons_de_jouer.gd) : la liste « sorts » de
+# data/facons/<système>.json, tant que ce système est allumé. lister_capacites() ne les
+# montre pas : le héros de référence, dont dépend la vie des boss, ne les a pas.
+static func _sort_d_une_facon(id: String) -> Dictionary:
+	if _facons.is_empty():
+		for fichier in DirAccess.get_files_at(DOSSIER_FACONS):
+			if fichier.get_extension() == "json":
+				_facons[fichier.get_basename()] = _lire_une_facon(fichier)
+	for systeme: String in _facons:
+		if _systemes.get(systeme, false) and _facons[systeme].has(id):
+			return _facons[systeme][id]
+	return {}
+
+
+static func _lire_une_facon(fichier: String) -> Dictionary:
+	var lue = JSON.parse_string(FileAccess.get_file_as_string(DOSSIER_FACONS + fichier))
+	var par_id := {}
+	for sort: Dictionary in lue.get("sorts", []) if lue is Dictionary else []:
+		# JSON n'a que des nombres à virgule ; ceux-ci se comptent.
+		for champ in ["cout_mana", "degats", "degats_explosion", "nombre"]:
+			if sort.has(champ):
+				sort[champ] = int(sort[champ])
+		sort["facon"] = fichier.get_basename()  # à qui il est : une règle commune peut l'écarter
+		par_id[sort["id"]] = sort
+	return par_id
 
 
 static func lister_capacites() -> Array:

@@ -22,8 +22,11 @@ const REPONDENT_A_F := {
 	"figure_fantome.gd": "le fantôme du héros : essayé dans test_ton_fantome.gd",
 	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
 	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
+	"soldat_du_futur.gd": "fusil en main, le clic droit vise : F parle à l'habitant regardé ; essayé dans test_soldat_du_futur.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
+## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit.
+const FICHES_AVEC_F := ["soldat_du_futur"]
 ## Le seul script qui a le droit d'écrire « F : ».
 const TEXTES := "touche_fouiller.gd"
 const COUR := Vector3(83.7, 0.1, -4.1)  # à l'écart du donjon
@@ -85,7 +88,7 @@ func _tester_le_code() -> void:
 	var fiches := []
 	for fichier in DirAccess.get_files_at("res://scripts/bdd/data/fiches_essais"):
 		var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/fiches_essais/" + fichier))
-		if fiche["id"] != ToucheFouiller.SYSTEME_TEXTES and mot_f.search("%s %s" % [fiche["description"], fiche["comment"]]) != null:
+		if fiche["id"] != ToucheFouiller.SYSTEME_TEXTES and fiche["id"] not in FICHES_AVEC_F and mot_f.search("%s %s" % [fiche["description"], fiche["comment"]]) != null:
 			fiches.append(fichier)
 	_verifier(fiches.is_empty(), "les fiches d'essai ne parlent plus de F %s" % [fiches])
 

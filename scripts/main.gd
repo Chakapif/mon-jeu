@@ -12,6 +12,7 @@ const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
 const Curseur := preload("res://scripts/curseur.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
@@ -32,6 +33,7 @@ const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Maquette := preload("res://scripts/maquette.gd")
+const ValeursEnDirect := preload("res://scripts/valeurs_en_direct.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -45,6 +47,12 @@ const CommandesStyles := preload("res://scripts/commandes_styles.gd")
 const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
+
+## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
+const FACONS := {
+	"soldat_du_futur": "res://scripts/soldat/soldat_du_futur.gd",
+	"tisseombre": "res://scripts/tisseombre.gd",
+}
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
@@ -62,6 +70,8 @@ func _enter_tree() -> void:
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 	if Catalogue.systeme_actif("chateau_nord"):
 		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
+	if PartieDecouverte.en_cours and has_node("Essais/PanneauEssais"):
+		$Essais/PanneauEssais.free()  # F2 est la liste des chapitres (decouverte_fenetres.gd)
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
@@ -157,8 +167,15 @@ func _ready() -> void:
 		add_child(construction)
 		if Catalogue.systeme_actif(Maquette.SYSTEME):
 			add_child(Maquette.new())  # après la construction, dont elle suit les règles
+	if ValeursEnDirect.actif():
+		add_child(ValeursEnDirect.new())
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
+	if FACONS.keys().any(Catalogue.systeme_actif):
+		var facons: Node = load("res://scripts/facons_de_jouer.gd").new()
+		add_child(facons)
+		for systeme: String in FACONS.keys().filter(Catalogue.systeme_actif):
+			facons.add_child(load(FACONS[systeme]).new())
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"
@@ -207,6 +224,8 @@ func _ready() -> void:
 		_raccorder_les_styles()
 	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
 		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
+	if PartieDecouverte.en_cours and Catalogue.systeme_actif(PartieDecouverte.SYSTEME):
+		add_child(load("res://scripts/decouverte.gd").new())  # après le menu : F1, F2 et Échap passent par elle
 
 
 # La Forteresse du Nord prend la place du château : mêmes noms, mêmes emplacements.

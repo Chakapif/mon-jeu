@@ -331,6 +331,7 @@ func _construire() -> void:
 	contenu.add_child(colonnes)
 	liste_stock = _colonne(colonnes, "Acheter")
 	grille_sac = GrilleSac.new()
+	grille_sac.s_elargit = false  # trois colonnes étroites : un grand sac défile
 	grille_sac.utilise.connect(_vendre)
 	var sac := _colonne(colonnes, "Vendre (clic droit sur une case)")
 	sac.add_child(grille_sac)

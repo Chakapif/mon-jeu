@@ -48,6 +48,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
 const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const CLE_VAGUES := &"boss_final"
@@ -94,6 +95,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	PasserLaScene.proposer(self)
 	add_child(ArmeNeant.new())
 	bonus = Bonus.new()
 	add_child(bonus)
@@ -189,9 +191,10 @@ func _tenir_la_marque() -> void:
 	Punitions.noter("quitter le jeu %s" % ("compte maintenant comme une mort" if risque else "ne coûte plus rien"))
 
 
-# « Invincible » ou /immortel (immortel.gd).
+# « Invincible », /immortel (immortel.gd), ou là où mourir ne fait rien perdre (retour_sur.gd).
 func _sans_risque() -> bool:
-	return _invincible() or get_node("/root/Joueur").personnage.immortel
+	return _invincible() or get_node("/root/Joueur").personnage.immortel \
+		or get_tree().get_first_node_in_group("mort_gratuite") != null
 
 
 # La case « Invincible » de F1.
@@ -579,6 +582,12 @@ func _finir() -> void:
 	termine.emit(true)
 	if pour_de_vrai:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+	PasserLaScene.fin(self)
+
+
+## Pour passer_la_scene.gd. Le retour avec un élément n'en est pas une : son explosion se pare.
+func scene_a_passer() -> String:
+	return "la mort du Sorcier" if etape == Etape.FIN else ""
 
 
 # Pendant la scène, rien ne peut lui enlever de vie.

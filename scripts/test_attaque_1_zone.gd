@@ -39,8 +39,14 @@ func _lancer() -> void:
 	print("-- Carte d'essai --")
 	await _charger("essai", "res://scenes/essai.tscn")
 	_verifier(_traces() == ["allumée, 5.0 m"], "allumé, et écrit au journal en début de partie %s" % [_traces()])
+	# F1 est rangé en onglets (#1033) : une case n'existe qu'une fois son onglet ouvert.
+	var panneau := get_first_node_in_group("panneau_f1")
+	panneau.basculer()
+	panneau._onglets.choisir("combat")
+	await _images(5)
 	var coche := _scene.find_child("Systeme_" + SYSTEME, true, false) as CheckBox
 	_verifier(coche != null and coche.button_pressed and coche.text == "Attaque 1 en zone (test)", "sa case est dans F1, cochée")
+	panneau.basculer()
 	_la_regle()
 	for arme in ["epee", "arc"]:
 		await _un_coup(arme, true)

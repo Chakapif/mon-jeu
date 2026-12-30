@@ -24,6 +24,7 @@ extends Node
 ## meurt.
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -31,6 +32,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const CoupsPlafonnes := preload("res://scripts/coups_plafonnes.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const DUEL := "res://scripts/duel_dragons/duel_dragons.gd"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
@@ -71,7 +73,9 @@ var _dragon: Path3D
 var _joueur: CharacterBody3D
 var _ancre := Node3D.new()   # origine des zones et de la poussière
 var _zones: Array[MeshInstance3D] = []
+var _zone_vivante: Node3D    # la zone du piqué, avec effets_dragons
 var _souffle: CPUParticles3D
+var _jet: Node3D   # le même feu, avec le système « effets_dragons »
 var _temps := 0.0
 var _clignote := 0.0
 var _suivante := "pique"
@@ -87,6 +91,10 @@ var _suivi := {}             # le dernier arc annoncé, tant qu'il suit le joueu
 var _vitesse := Vector3.ZERO
 var en_evenement := false    ## la chasse repart vite (voir "depart_chasse")
 var _etait_en_vol := false
+## Le combat à deux avec Cethiel (duel_dragons.gd), ou null : il décide alors quand et
+## où le dragon attaque, et qui est touché.
+var duel: Node
+var _fermetures := {}        # arc -> le côté qu'il ferme, pendant le combat à deux
 var _rejoint := {}           # le dragon vient vers le joueur avant le premier mur
 var _passages := {}  # feux traversés : voir coups_plafonnes.gd
 var _lac := {}
@@ -111,17 +119,22 @@ func _ready() -> void:
 	for i in 4:
 		var arc := Arc.new()
 		arc.hauteur = Catalogue.reglage("mur_de_feu_hauteur_m")
+		_habiller(arc)
 		add_child(arc)
 		arcs.append(arc)
 	for i in 2:
 		var flaque := Arc.new()
+		_habiller(flaque, "flaque")
 		add_child(flaque)
 		flaques.append(flaque)
+	EffetsDragons.prechauffer(_dragon)
 	attente = reglages["delai_depart_s"]
 	_joueur.collision_mask |= Calques.FEU
 	_ancienne_position = _joueur.global_position
 	_joueur.get_node("StatsVitales").pv_change.connect(_sur_pv_joueur)
 	Navigation.pour(self)
+	if Catalogue.systeme_actif("duel_dragons"):
+		add_child((load(DUEL) as GDScript).new())
 
 
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
@@ -291,6 +304,10 @@ func _attaques_permises() -> bool:
 
 # L'attaque suivante du cycle. Ni au village, ni dans la cour, ni pendant le vol.
 func _tenter() -> void:
+	if duel != null and (duel.mene() or duel.retire()):
+		attente = 0.5
+		_prevus.clear()
+		return
 	var vol := get_tree().get_first_node_in_group("vol_plane")
 	if not _attaques_permises() or en_zone_sure(_joueur.global_position) \
 			or _joueur.get_node("StatsVitales").pv_courants <= 0 \
@@ -355,7 +372,8 @@ func _suivre_le_joueur() -> void:
 	if not fige and _horloge < _suivi["prochain"]:
 		return
 	_suivi["prochain"] = _horloge + 0.25
-	_tracer_l_arc(_suivi["arc"], _suivi["rang"], _suivi["allumage"], fige)
+	if _tracer_l_arc(_suivi["arc"], _suivi["rang"], _suivi["allumage"], fige) and fige and duel != null:
+		duel.faire_de_la_place(_suivi["arc"], _vol["centre"], _suivi["allumage"])
 	if fige:
 		_suivi = {}
 
@@ -402,6 +420,8 @@ func annuler() -> void:
 	_suivante = "pique"
 	if is_instance_valid(_souffle):
 		_souffle.emitting = false
+	if is_instance_valid(_jet):
+		_jet.couper()
 	if phase == Phase.REPOS:
 		return
 	# Le corps revient en douceur d'où qu'il soit, en battant des ailes.
@@ -450,11 +470,16 @@ func _annoncer() -> void:
 
 func lancer_pique() -> void:
 	var fiche: Dictionary = reglages["pique"]
-	zone_centre = _sol(_joueur.global_position)
+	zone_centre = _sol(_joueur.global_position if duel == null else duel.ou_piquer())
 	if not _issue_hors_de_la_zone(zone_centre, fiche["rayon_m"] + 1.0):
 		return
 	_ancre.global_position = zone_centre
 	var rayon: float = fiche["rayon_m"]
+	_zone_vivante = EffetsDragons.annoncer(_ancre, "pique", "vorndrak", EffetsDragons.tour_rond(zone_centre, rayon),
+			zone_centre, fiche["annonce_s"], {"eau": float(reglages["mur"]["niveau_eau_m"])})
+	if _zone_vivante != null:
+		_commencer("pique")
+		return
 	_zones.append(Effets.disque(_ancre, rayon, ROUGE, RECHERCHE_SOL))
 	var bord := PackedVector3Array()
 	for i in 36:
@@ -488,16 +513,21 @@ func _piquer() -> void:
 	var avant := _a_plat(_pose.basis.z).normalized()
 	_pose.basis = Basis.looking_at(avant, Vector3.UP, true)
 	_dragon.imposer(_pose, 1.0)
+	_dragon.se_poser()
 	_entrer(Phase.AU_SOL)
 
 
 func _impact() -> void:
 	var fiche: Dictionary = reglages["pique"]
+	var frappe := is_instance_valid(_zone_vivante)
+	if frappe:
+		_zone_vivante.frapper()
 	_retirer_les_zones()
 	_ancre.global_position = zone_centre
 	var rayon: float = fiche["rayon_m"]
-	Effets.poussiere_ronde(_ancre, 1.0, rayon * 1.3, 4.0)
-	Effets.poussiere_ronde(_ancre, 0.5, rayon * 0.7, 3.0)
+	if not frappe:
+		Effets.poussiere_ronde(_ancre, 1.0, rayon * 1.3, 4.0)
+		Effets.poussiere_ronde(_ancre, 0.5, rayon * 0.7, 3.0)
 	_jouer_son("dragon_impact", zone_centre)
 	var ecart := _joueur.global_position - zone_centre
 	_secouer(_a_plat(ecart).length())
@@ -505,12 +535,23 @@ func _impact() -> void:
 			and not Styles.saute_par_dessus(_joueur)
 	_journal("piqué du dragon volant en %s : joueur %s" % [_lieu(zone_centre),
 			"touché" if touche else "non touché"])
-	if touche:
+	if duel != null:
+		duel.coups.frapper("vorndrak", "piqué", _sous_le_pique)
+	elif touche:
 		_tuer(false, "piqué")
 	else:
-		CoupEvite.juger(get_tree(), func(point: Vector3) -> bool:
-			return _a_plat(point - zone_centre).length() <= rayon \
-				and point.y - zone_centre.y < fiche["hauteur_mortelle_m"], _dragon, "piqué")
+		CoupEvite.juger(get_tree(), _sous_le_pique, _dragon, "piqué")
+
+
+func _sous_le_pique(point: Vector3) -> bool:
+	return _a_plat(point - zone_centre).length() <= float(reglages["pique"]["rayon_m"]) \
+			and point.y - zone_centre.y < float(reglages["pique"]["hauteur_mortelle_m"])
+
+
+## Touché par Cethiel pendant qu'il est posé : il y reste encore [param duree] secondes.
+func clouer(duree: float) -> void:
+	if phase == Phase.AU_SOL:
+		_temps = minf(_temps, float(reglages["pique"]["au_sol_s"]) - duree)
 
 
 ## Vrai quand le dragon est descendu : pendant le plongeon et posé au sol.
@@ -579,6 +620,9 @@ func _poser_un_arc() -> bool:
 			break
 	if arc == null:
 		return false
+	_fermetures.erase(arc)
+	if duel != null and duel.fermeture != Vector3.ZERO:
+		_fermetures[arc] = duel.fermeture
 	var fiche := _fiche_mur()
 	var allumage: float = _horloge + float(fiche["annonce_s"])
 	var suit := fiche.has("fige_s")
@@ -631,7 +675,7 @@ func _tracer_l_arc(arc: Arc, n: int, allumage: float, fige: bool) -> bool:
 		if _a_plat(p - centre).length() >= maxf(rayon, 15.0 if iles == null else 6.0):
 			vise = p
 			break
-	var sortie := _a_plat(vise - centre).normalized()
+	var sortie: Vector3 = -_fermetures[arc] if _fermetures.has(arc) else _a_plat(vise - centre).normalized()
 	var demi: float = fiche["largeur_m" if iles == null else "largeur_iles_m"] / 2.0
 	var ouverture: float = 360.0 - float(fiche["arc_deg"])
 	var balayage: float = fiche["balayage_s"]
@@ -675,6 +719,8 @@ func _tracer_l_arc(arc: Arc, n: int, allumage: float, fige: bool) -> bool:
 		return false
 	arc.bloquant = fiche.get("bloquant", false)
 	arc.poser(points, bords, heures, coupures, fumee)
+	if _fermetures.has(arc):
+		arc.eteindre(arc.entier + duel.duree_des_murs())
 	arc.avancer(_horloge)
 	_vol = {"centre": centre, "sortie": sortie, "rayon": rayon, "sens": sens,
 			"debut": allumage, "parti": false, "en_hauteur": iles != null,
@@ -709,8 +755,8 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 	var fiche: Dictionary = reglages["mur"]
 	# Un arc entièrement allumé éteint les précédents.
 	for arc in arcs:
-		if arc.libre() or arc.entier > _horloge:
-			continue
+		if arc.libre() or arc.entier > _horloge or duel != null and duel.mene():
+			continue  # à deux, les feux s'additionnent
 		for ancien in arcs:
 			if ancien != arc and not ancien.libre() and ancien.entier < arc.entier:
 				ancien.eteindre(arc.entier + float(fiche["extinction_apres_s"]))
@@ -788,6 +834,8 @@ func _allumer_la_flaque() -> void:
 	flaque.poser(points, bords, heures, coupures, fumee)
 	flaque.eteindre(_horloge + float(fiche["duree_s"]))
 	flaque.avancer(_horloge)
+	if duel != null:
+		duel.faire_de_la_place(flaque, _joueur.global_position, _horloge)
 
 
 func murs_allumes() -> int:
@@ -823,6 +871,7 @@ func _voler_sur_l_arc(delta: float) -> void:
 	elif avance <= balayage:
 		if not _vol["parti"]:
 			_vol["parti"] = true
+			_dragon.souffler()
 			_cracher()
 		_pose = _pose_sur_l_arc(avance / balayage)
 		_dragon.imposer(_pose, 1.0)
@@ -830,6 +879,7 @@ func _voler_sur_l_arc(delta: float) -> void:
 			_souffle.global_position = _gueule()
 			_souffle.direction = (_pose.basis.z * 0.4 + Vector3.DOWN).normalized()
 	else:
+		_dragon.battre()
 		var part := (avance - balayage) / 1.5
 		if part >= 1.0:
 			_dragon.imposer(_pose, 0.0)
@@ -871,16 +921,25 @@ func _pose_sur_l_arc(part: float) -> Transform3D:
 
 func _cracher() -> void:
 	_ancre.global_position = _vol["centre"]
+	_jouer_son("dragon_feu", _joueur.global_position)
+	if EffetsDragons.actif():
+		var gueules := PackedVector3Array()
+		var sols := PackedVector3Array()
+		for i in 13:
+			var pose := _pose_sur_l_arc(i / 12.0)
+			gueules.append(pose.orthonormalized() * _dragon.gueule_locale())
+			sols.append(pose.origin + Vector3.DOWN * float(_fiche_mur()["hauteur_vol_m"]))
+		_jet = EffetsDragons.jet(_ancre, gueules, sols, _fiche_mur()["balayage_s"])
+		return
 	_souffle = Effets.flammes(_ancre, _gueule(), Vector3.DOWN, 14.0, 12.0,
 			_fiche_mur()["balayage_s"])
 	_souffle.scale_amount_min = 1.5
 	_souffle.scale_amount_max = 3.5
-	_jouer_son("dragon_feu", _joueur.global_position)
 
 
 func _gueule() -> Vector3:
 	var corps: Node3D = _dragon.corps()
-	return corps.global_position + corps.global_basis.z.normalized() * _dragon.envergure * 0.25
+	return corps.global_transform.orthonormalized() * _dragon.gueule_locale()
 
 
 ## Le nœud visé à l'étape du boss : "mur_vers" du placement, sinon "mur_secours".
@@ -925,6 +984,9 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # Avec « coups_plafonnes », une part de la vie seulement ; un feu, à chaque passage.
 func _tuer(imparable := false, attaque := "attaque") -> void:
+	if duel != null:
+		duel.coups.bruler(attaque)  # seuls les feux passent ici : le piqué, par _impact
+		return
 	var stats := _joueur.get_node("StatsVitales")
 	var plafonne := CoupsPlafonnes.actif()
 	if plafonne and attaque != "piqué" and not CoupsPlafonnes.nouveau_passage(_passages, attaque, _horloge):
@@ -932,10 +994,10 @@ func _tuer(imparable := false, attaque := "attaque") -> void:
 	if stats.pv_courants > 0:
 		get_tree().call_group("dragon_combat", "annoncer_attaque", "mur" if imparable else "pique")
 		if plafonne:
-			if CoupsPlafonnes.frapper(_joueur, attaque, "%s du dragon vert" % attaque, imparable):
+			if CoupsPlafonnes.frapper(_joueur, attaque, "%s %s" % [attaque, _dragon.get_node("Combat").de_lui], imparable):
 				_journal("%s : %d %% de la vie du joueur" % [attaque, roundi(CoupsPlafonnes.part(attaque) * 100.0)])
 			return
-		_joueur.get_node("CombatJoueur").tuer(imparable, "%s du dragon vert" % attaque)
+		_joueur.get_node("CombatJoueur").tuer(imparable, "%s %s" % [attaque, _dragon.get_node("Combat").de_lui])
 		if stats.pv_courants > 0:
 			return  # arrêté par le bouclier, ou encaissé par le chevalier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
@@ -965,7 +1027,19 @@ func _faire_clignoter(delta: float) -> void:
 			(zone.material_override as StandardMaterial3D).albedo_color.a = alpha
 
 
+# Le dessin des effets de dragons, à la place des flammes simples.
+func _habiller(arc: Arc, attaque := "mur") -> void:
+	if EffetsDragons.actif():
+		arc.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+		arc.allure.attaque = attaque
+		arc.allure.niveau_eau = reglages["mur"]["niveau_eau_m"]
+		arc.add_child(arc.allure)
+
+
 func _retirer_les_zones() -> void:
+	if is_instance_valid(_zone_vivante):
+		_zone_vivante.lacher()
+	_zone_vivante = null
 	for zone in _zones:
 		if is_instance_valid(zone):
 			zone.queue_free()
@@ -1008,7 +1082,9 @@ func _iles_sous(point: Vector3) -> Node3D:
 # d'un arbre.
 func _sol_du_feu(x: float, z: float, niveau: float, en_hauteur: bool) -> float:
 	if not en_hauteur:
-		return _hauteur_du_sol(x, z)
+		var y := _hauteur_du_sol(x, z)
+		# Au-dessus de l'eau profonde, à deux : elle bout en surface (duel_dragons.gd).
+		return y if duel == null or not duel.l_eau_bout(y) else float(reglages["mur"]["niveau_eau_m"]) + 0.05
 	var haut := Vector3(x, niveau + 1.2, z)
 	return _sol(haut).y if _iles_sous(_sol(haut)) != null else NAN
 

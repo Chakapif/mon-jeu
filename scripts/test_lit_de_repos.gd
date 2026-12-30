@@ -87,8 +87,10 @@ func _lancer() -> void:
 
 func _tester_les_cartes() -> void:
 	for carte: String in Cartes.CARTES:
-		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-		_verifier(Catalogue.systeme_actif(Lit.SYSTEME) == (carte == "essai"), "%s : %s" % [carte, "allumé" if carte == "essai" else "éteint"])
+		var reglages: String = Cartes.CARTES[carte]["reglages"]
+		Catalogue.choisir_reglages(reglages)
+		var allume := reglages == "essai" or reglages.begins_with("essai+mondes/")  # le grand siège prend ceux de la carte d'essai
+		_verifier(Catalogue.systeme_actif(Lit.SYSTEME) == allume, "%s : %s" % [carte, "allumé" if allume else "éteint"])
 
 
 func _poser_un_lit() -> Node3D:
