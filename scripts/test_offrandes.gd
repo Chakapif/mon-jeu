@@ -36,6 +36,7 @@ func _lancer() -> void:
 	await _le_sac_plein()
 	await _un_seul_pris()
 	await _une_place_vide()
+	await _un_corps_a_fouiller()
 	await _au_bord_de_l_eau()
 	await _une_partie_neuve()
 	_auto.actif = false
@@ -138,6 +139,23 @@ func _se_rappellent() -> bool:
 
 func _a_plat(point: Vector3) -> Vector2:
 	return Vector2(point.x, point.z)
+
+
+# Plus rien à fouiller. Rend les corps des siens.
+func _vider_les_corps() -> Array:
+	var corps := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return str(e.get_meta("origine", "")).begins_with("coin") and e.repoussable() and not e.est_vivant())
+	for mort in corps:
+		mort.butin = {}
+	return corps
+
+
+# Un des siens, mort et plein, aux pieds du héros. Les autres corps sont vides.
+func _un_corps(butin: Dictionary) -> Node3D:
+	var corps := _vider_les_corps()
+	corps[0].butin = butin
+	corps[0].global_position = _corps.global_position + Vector3(1.0, 0.0, 0.0)
+	return corps[0]
 
 
 func _porte(emplacement: String) -> String:
@@ -268,6 +286,7 @@ func _une_place_vide() -> void:
 	print("\n-- Une place vide --")
 	await _abattre(3)
 	await _secondes(2.0)
+	_vider_les_corps()
 	while _joueur.inventaire.peut_recevoir("dague"):
 		_joueur.inventaire.ajouter("dague")
 	var cle: String = _joueur.assaut.offrandes[0]["cles"][0]
@@ -275,6 +294,35 @@ func _une_place_vide() -> void:
 	await _secondes(0.2)
 	await _touche_f()
 	_verifier(_porte("casque") == cle and not _joueur.inventaire.possede(cle) and _joueur.assaut.offrandes.is_empty(), "rien sur la tête : %s y va tout de suite, même le sac plein" % cle)
+	_joueur.inventaire.vider()
+
+
+func _un_corps_a_fouiller() -> void:
+	print("\n-- Un corps à fouiller tout près --")
+	await _abattre(1)
+	await _secondes(2.0)
+	_poser(_vues_du_coin()[1].global_position + Vector3.UP * 0.2)
+	await _secondes(0.2)
+	var corps := _un_corps({"id": "piece", "rarete": "commun", "quantite": 10})
+	var pieces: int = _joueur.inventaire.pieces
+	await _touche_f()
+	_verifier(corps.butin.is_empty() and _joueur.inventaire.pieces > pieces and _fiches_du_coin().size() == 1 and _vues_du_coin().size() == 3, "F fouille le corps, les trois objets restent")
+	var cle: String = _joueur.assaut.offrandes[0]["cles"][1]
+	await _touche_f()
+	_verifier(_joueur.inventaire.possede(cle) and _fiches_du_coin().is_empty(), "F encore : il prend l'objet")
+	_joueur.desequiper("casque")
+	await _abattre(3)
+	await _secondes(2.0)
+	while _joueur.inventaire.peut_recevoir("dague"):
+		_joueur.inventaire.ajouter("dague")
+	cle = _joueur.assaut.offrandes[0]["cles"][1]
+	_poser(_vues_du_coin()[1].global_position + Vector3.UP * 0.2)
+	await _secondes(0.2)
+	corps = _un_corps({"id": "arc", "rarete": "commun", "quantite": 1})
+	await _touche_f()
+	_verifier(not corps.butin.is_empty() and "Sac plein" in _message() and _vues_du_coin().size() == 3, "sac plein : F essaie le corps, les trois objets restent")
+	await _touche_f()
+	_verifier(_porte("casque") == cle and _fiches_du_coin().is_empty(), "F encore : le corps ne bloque pas l'objet, %s va sur la tête" % cle)
 	_joueur.inventaire.vider()
 
 

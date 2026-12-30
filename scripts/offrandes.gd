@@ -5,7 +5,7 @@ extends "res://scripts/butin_joueur.gd"
 ## Créé par main.gd. reveil.gd y pose les trois du réveil, epreuves.gd ce que laisse le
 ## gardien d'un coin. F ou un clic droit bref prend le plus proche, un seul à la fois. Tout
 ## cela vient de butin_joueur.gd, comme pour objets_au_sol.gd ; seul change ce qu'il y a à
-## prendre.
+## prendre. Avec un corps à portée, F le fouille d'abord, et prend l'objet à l'appui suivant.
 ##
 ## Rien n'entre dans Sauvegarde.au_sol : celui qui pose sait s'il doit reposer à la
 ## réouverture, et c'est lui qui donne les objets quand il reçoit « prise ».
@@ -26,6 +26,7 @@ const TOMBER_S := 1.5   # venus d'un corps, ils ne se prennent pas tout de suite
 var _affichage: FournisseurJoueur
 var _fiches: Array[Dictionary] = []
 var _f_a_servi := false
+var _essayes := []  # ceux que le dernier F a fouillés (identifiants) ; sac plein, ils sont encore là
 
 
 func _ready() -> void:
@@ -49,9 +50,9 @@ func poser(fiche: Dictionary) -> void:
 	var ou := places(fiche["centre"], choix.size())
 	for rang in choix.size():
 		_montrer(fiche, choix[rang], _au_sol(ou[rang]))
-
 	if fiche.has("groupe"):
 		_vues()[-1].add_to_group(fiche["groupe"])
+
 
 ## Où va chacun des [param combien] choix autour de [param centre], sans regarder le sol.
 static func places(centre: Vector3, combien: int) -> Array[Vector3]:
@@ -173,7 +174,10 @@ func _garder_un_texte(proches: Array) -> void:
 
 func _shortcut_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
-		var objet := _le_plus_proche()
+		var corps := ToucheFouiller.corps_a_portee(self).map(func(c: Node3D) -> int: return c.get_instance_id())
+		var d_abord := corps.any(func(id: int) -> bool: return id not in _essayes)
+		_essayes = corps
+		var objet := null if d_abord else _le_plus_proche()
 		_f_a_servi = objet != null
 		if _f_a_servi:
 			prendre(objet)
