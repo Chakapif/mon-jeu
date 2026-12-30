@@ -275,8 +275,8 @@ func _tester_l_acte() -> void:
 		await process_frame
 	_verifier(not _au_journal("passage : lac"), "loin du lac, rien n'est appelé")
 	_heros.global_position = Vector3(75.0, 0.0, -28.0)
-	await _attendre(lac, func() -> bool: return _au_journal("passe devant Aldric"))
-	_verifier(_dites.any(func(t: String) -> bool: return "ne te retient pas" in t), "on passe devant lui, il ne retient personne")
+	await _attendre(lac, func() -> bool: return _dites.any(func(t: String) -> bool: return "ne te retient pas" in t))
+	_verifier(_au_journal("passe devant Aldric") and _dites.any(func(t: String) -> bool: return "ne te retient pas" in t), "on passe devant lui, il ne retient personne")
 	_heros.global_position = Vector3(90.0, 0.0, -90.0)
 	var arrive := await _attendre(lac, func() -> bool: return _au_journal("passage : lac") and (_au_journal("pas d'horloge")
 		or _au_journal("dragons sont appelés") or _au_journal("déjà en chemin")))
