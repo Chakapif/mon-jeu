@@ -7,8 +7,11 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
 ## seule. Pour chacune, une partie neuve, puis après la mort : elle est là, et elle s'ouvre.
 
 const VUE := "longue_vue"
-## Les deux cartes du game designer, qui décide (#243).
-const SANS_ELLE := ["jeu", "jeanzantest"]
+## La seule carte qui a le droit de ne pas l'avoir : le game designer n'a pas encore décidé pour
+## elle (#243). La même liste est dans catalogue.gd ; une carte ajoutée là-bas fait échouer ce test.
+const EN_ATTENTE := {"jeanzantest": ["longue_vue"]}
+## La carte de jeu l'aura, dans une PR à part.
+const PAS_ENCORE := ["jeu"]
 
 
 func _lancer() -> void:
@@ -18,11 +21,15 @@ func _lancer() -> void:
 	_auto.chemin = CHEMIN
 	_nettoyer()
 	root.size = Vector2i(1280, 720)
+	_verifier(Catalogue.EN_ATTENTE_DE_DECISION == EN_ATTENTE, "aucune autre carte n'est en attente : %s" % Catalogue.EN_ATTENTE_DE_DECISION)
 	_une_carte_neuve()
 	for carte: String in Cartes.CARTES:
-		if carte in SANS_ELLE:
-			Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte, en attendant la réponse du game designer" % carte)
+		var reglages: String = Cartes.CARTES[carte]["reglages"]
+		_verifier(carte in EN_ATTENTE or not reglages.get_slice("+", reglages.get_slice_count("+") - 1) in EN_ATTENTE,
+			"%s : ne passe pas par les réglages d'une carte en attente" % carte)
+		if carte in EN_ATTENTE or carte in PAS_ENCORE:
+			Catalogue.choisir_reglages(reglages)
+			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte pour l'instant" % carte)
 		else:
 			await _sur_la_carte(carte)
 	_nettoyer()
@@ -30,24 +37,28 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-## Un monde inventé, qui ne dit rien, puis un autre qui essaie de l'éteindre.
+## Un monde inventé, qui ne dit rien ; puis chaque carte essaie de l'éteindre dans son dossier.
 func _une_carte_neuve() -> void:
 	print("\n-- Une carte neuve --")
-	for couches: String in ["essai+mondes/carte_neuve", "mondes/carte_neuve"]:
+	for couches: String in ["essai+mondes/carte_neuve", "mondes/carte_neuve", "essai+jeanzantest+mondes/carte_neuve"]:
 		Catalogue.choisir_reglages(couches)
 		_verifier(Catalogue.systeme_actif(VUE), "%s : allumée sans rien écrire" % couches)
 	var copie := "user://test_partout/"
-	for dossier: String in ["", "essai/"]:
+	for dossier: String in ["", "essai/", "jeanzantest/"]:
 		DirAccess.make_dir_recursive_absolute(copie + dossier)
 		for fichier in DirAccess.get_files_at("res://scripts/bdd/data/" + dossier):
 			DirAccess.copy_absolute("res://scripts/bdd/data/" + dossier + fichier, copie + dossier + fichier)
-	DirAccess.make_dir_recursive_absolute(copie + "mondes/carte_neuve")
-	var ecrit := FileAccess.open(copie + "mondes/carte_neuve/systemes.json", FileAccess.WRITE)
-	ecrit.store_string(JSON.stringify({VUE: false}))
-	ecrit.close()
+	for dossier: String in ["essai", "autre_carte", "mondes/carte_neuve"]:
+		DirAccess.make_dir_recursive_absolute(copie + dossier)
+		var ecrit := FileAccess.open(copie + dossier + "/systemes.json", FileAccess.WRITE)
+		ecrit.store_string(JSON.stringify({VUE: false}))
+		ecrit.close()
 	Catalogue.dossier = copie
-	Catalogue.recharger()
-	_verifier(Catalogue.systeme_actif(VUE), "éteinte dans son dossier : allumée quand même")
+	for couches: String in ["essai", "essai+autre_carte", "essai+mondes/carte_neuve", "essai+jeanzantest+mondes/carte_neuve"]:
+		Catalogue.choisir_reglages(couches)
+		_verifier(Catalogue.systeme_actif(VUE), "%s : éteinte dans son dossier, allumée quand même" % couches)
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(not Catalogue.systeme_actif(VUE), "Jeanzantest, elle, suit son dossier")
 	Catalogue.dossier = ""
 	Catalogue.recharger()
 
