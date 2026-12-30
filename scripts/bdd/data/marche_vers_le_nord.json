@@ -26,7 +26,7 @@
 		{"nom": "le sentier de l'ouest", "demi_largeur": 0.75, "ornieres": 0, "points": [[-34, 150], [-56, 132], [-80, 110], [-92, 84], [-98, 60], [-101, 30], [-97, 4], [-92.5, -22], [-93, -42], [-84, -62], [-73, -92], [-60, -120], [-30, -150]]},
 		{"nom": "du château au lac", "demi_largeur": 1.2, "ornieres": 1, "points": [[93.7, -31], [93.7, -36], [90, -44], [80, -52], [72, -60]]},
 		{"nom": "jusqu'à la statue", "demi_largeur": 0.7, "ornieres": 0, "points": [[-27, -148.5], [-25, -152], [-22.5, -155]]},
-		{"nom": "du château à la gare", "demi_largeur": 1.2, "ornieres": 1, "points": [[93.7, 31], [93.7, 37]]}
+		{"nom": "du château à la gare", "demi_largeur": 1.2, "ornieres": 1, "points": [[93.7, 31], [93.7, 36], [100, 38.5], [107, 43], [110, 50]]}
 	],
 	"usures": [[-20, 184], [-8, 118]],
 	"rayon_usure_m": 8,

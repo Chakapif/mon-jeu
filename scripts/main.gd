@@ -50,6 +50,7 @@ const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 const Paysage := preload("res://scripts/lieux/paysage.gd")
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const Gare := preload("res://scripts/gare.gd")
 
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
@@ -131,6 +132,8 @@ func _ready() -> void:
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
+	if Catalogue.systeme_actif("gare"):
+		Gare.poser(self)  # elle perce un mur : avant ce qui les lit
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
@@ -174,6 +177,8 @@ func _ready() -> void:
 		var lancer := LancerObjets.new()
 		add_child(lancer)
 		lancer.configurer($Player, $Hud, butin.message)
+	if has_node("Gare"):
+		_raccorder_gare(butin)
 	if has_node("Dialogue"):
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
@@ -325,6 +330,20 @@ func _raccorder_boutique() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())
 	$Carte.ouverte.connect($Boutique.fermer)
+
+
+## Le chauffeur ouvre la fenêtre du départ ; une autre fenêtre la ferme.
+func _raccorder_gare(butin: ButinJoueur) -> void:
+	$Dialogue.chauffeur_demande.connect(func(_pnj: Node3D) -> void:
+		_fermer_les_autres(null)
+		$Gare.proposer())
+	for ouverture: Signal in [$Dialogue.conversation_ouverte, $Carte.ouverte]:
+		ouverture.connect($Gare.fenetre.fermer)
+	$Dialogue.commerce_demande.connect($Gare.fenetre.fermer.unbind(1))
+	$Hud.panneau_ouvert_change.connect(func() -> void:
+		if $Hud.panneau_ouvert != null:
+			$Gare.fenetre.fermer())
+	$Gare.message.connect(butin.message)
 
 
 ## Ouvrir une fenêtre ferme toutes les autres. Le coffre personnel le fait déjà
