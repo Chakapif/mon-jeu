@@ -1,0 +1,25 @@
+{
+	"_": "Deux autres déchirures de la cape du héros, écartées au profit de « Rongée ». Pour en reprendre une : la mettre à la place de « robe » dans scripts/bdd/data/facons/tisseombre.json.",
+	"lanieres": {
+		"lanieres": 9,
+		"longueur": [
+			0.4,
+			0.8
+		],
+		"trous": 0.08,
+		"noircie": 0.22,
+		"repos": 0.85,
+		"defaite": 1.0
+	},
+	"linceul": {
+		"lanieres": 40,
+		"longueur": [
+			0.75,
+			1.0
+		],
+		"trous": 0.3,
+		"noircie": 0.95,
+		"repos": 0.9,
+		"defaite": 1.0
+	}
+}

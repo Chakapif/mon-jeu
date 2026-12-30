@@ -273,7 +273,7 @@ func refus_d_arbre(numero: int) -> String:
 func utiliser(numero: int) -> bool:
 	if refus_d_arbre(numero) != "":
 		return false
-	_barres[_cle_de_barre(_eveillee)] = _personnage.sorts.obtenir_barre()
+	_barres[_cle_de_barre(_eveillee)] = _personnage.sorts.barre_a_lui()
 	_rangs.clear()
 	utilise = numero
 	_accorder_et_remettre(_barre_rangee())
@@ -505,7 +505,7 @@ func _sur_equipement_change() -> void:
 	var avant := _eveillee
 	_eveillee = _branche_de_la_tenue()
 	if avant != _eveillee:
-		_barres[_cle_de_barre(avant)] = _personnage.sorts.obtenir_barre()
+		_barres[_cle_de_barre(avant)] = _personnage.sorts.barre_a_lui()
 		_accorder_et_remettre(_barres.get(_cle_de_barre(_eveillee), []))
 
 
@@ -537,6 +537,6 @@ func _accorder(barre: Array = []) -> void:
 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
 	if points_restants() == 0:
 		perdus = []
-	perdus = perdus.filter(func(id: String) -> bool: return not _personnage.sorts.connait(id) \
+	perdus = perdus.filter(func(id: String) -> bool: return not _personnage.sorts.a_appris(id) \
 		and talents().any(func(t: Dictionary) -> bool: return est_pret(t) and t.get("debloque", "") == id))
 	change.emit()

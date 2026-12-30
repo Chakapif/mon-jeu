@@ -937,7 +937,7 @@ func _foudroyer() -> void:
 		sons.jouer("foudre", ici)
 	var stats: StatsVitales = _joueur.get_node("StatsVitales")
 	get_node("/root/Debug").annoncer_attaque("iles_fermees", "foudre")
-	stats.blesser(stats.pv_courants)
+	stats.blesser(stats.pv_courants, true)
 	_noter("%s : foudroyé, posé en volant sur les îles fermées, en %s" % [
 		"mort" if stats.est_mort() else "protégé", _lieu(ici)])
 
