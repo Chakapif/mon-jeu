@@ -2,7 +2,7 @@
 # La carte d'essai
 
 Tout ce qui est essayé sur la carte d'essai, pour choisir ce qui ira dans la carte de jeu.
-En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton « Y aller ».
+En jeu, sur la carte d'essai, la liste « À tester » de la version est à droite ; **F2** la change en cette liste complète, puis cache tout. Chaque ligne a son bouton « Y aller ». [Mode d'emploi, et comment ajouter ses propres lignes](./scripts/README_debug.md#la-liste-à-tester).
 
 | Essai | État |
 |---|---|
@@ -663,7 +663,7 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre lances de fer : la foudre tombe sur l'une, puis sur l'autre. Au milieu, un gardien de pierre. Tes coups ricochent sur lui ; seule la foudre le fend, et là il faut frapper. Arrache une lance (plus de bouclier), plante-la près de lui, écarte-toi. Les mains libres, son revers se pare (lumière d'or) et le fait tituber. À la moitié, il jette les lances. À la fin, la foudre tombe sur celui qui porte la lance : lance-la sur lui. Y mourir coûte autant que partout ailleurs.
 
 - **Où** : Au sud-ouest du départ : le nuage noir et ses éclairs se voient de loin.
-- **Comment l'essayer** : Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit ou F sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.
+- **Comment l'essayer** : Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_orages" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_orages": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/cercle_des_orages.tscn dans la carte (sa place : data/lieux_vivants/orages.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

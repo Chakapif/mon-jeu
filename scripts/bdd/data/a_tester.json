@@ -1,0 +1,62 @@
+{
+	"_lisez_moi": "La liste « À tester », à droite sous la minimap (scripts/liste_a_tester.gd). Livrée avec le jeu, la même pour tout le monde, refaite à chaque version. Un fichier a_tester.jsonl chez le joueur, avec --terminal, passe avant elle, sur les cartes pour lesquelles il a des lignes. Ce que chacun coche reste chez lui. Mode d'emploi : scripts/README_debug.md. Contrôle : test_a_tester_livree.gd.",
+	"_version": "La version du jeu à laquelle va cette liste, en clair.",
+	"version": "30 décembre 2026, après-midi",
+	"_listes": "Une liste par carte qui a le panneau (scripts/cartes.gd) ; une carte absente n'en a pas. « allumee » : true, elle se montre à l'ouverture de la carte ; false, F2 y montre les fiches d'essai.",
+	"_lignes": "« id » : un nom à soi. « texte » : une seule action, 60 signes au plus ; le reste se lit au survol, dans la fiche. Le bouton « Y aller » : « lieu » [x, y, z] déplace le héros, « commande » (« /vague 5 ») lance ; les deux ensemble, le lieu d'abord. « retour » : la commande qui défait la première, le bouton devient « Revenir ». « fiche » : une fiche d'essai (fiches_essais/), qui donne ce que la ligne ne dit pas et l'explication au survol. Pour se cocher : « trace », cherchée dans le journal de partie, sinon \"au_clic\": true. Rien à lancer : \"sans_bouton\": true. Écrit pour quelqu'un qui découvre : ni prénom de joueur, ni parole de quelqu'un, ni chemin.",
+	"listes": {
+		"essai": {
+			"allumee": true,
+			"lignes": [
+				{"id": "feux", "fiche": "lieu_feux", "texte": "Allume le premier feu d'alarme avec la torche"},
+				{"id": "kraken", "fiche": "vieux_poulpe", "texte": "Combats le Kraken, devenu un poulpe géant", "trace": "\\[boss eau\\] phase [2-9]", "retour": "/phase 0"},
+				{"id": "maison", "texte": "Visite la maison de rondins, puis coche", "lieu": [26.6, 1.5, 140], "au_clic": true},
+				{"id": "meubles", "texte": "Touche H puis 1 : un sol. Touche 5 : un lit dessus", "commande": "/objet_donner buche 40", "trace": "\\[butin\\] construit \\((lit|armoire)\\)"},
+				{"id": "lit", "fiche": "lit_de_repos", "texte": "Dors dans le lit : clic droit", "trace": "\\[lit\\] s'allonge"},
+				{"id": "combat_final", "texte": "Combats Sauron dans le Néant", "commande": "/phase 1", "trace": "\\[boss final\\] étape", "retour": "/phase 0"},
+				{"id": "sauron", "fiche": "retour_du_sorcier", "texte": "Traverse le portail de Sauron, pour de vrai", "commande": "/lieu sorcier ouvert", "trace": "\\[lieu\\] sorcier : parti au combat"},
+				{"id": "siege", "fiche": "grand_siege", "texte": "Tiens le mur une nuit, sur la carte du siège", "trace": "\\[carte\\] /lieu siege"},
+				{"id": "necromancien", "fiche": "necromancien", "texte": "Abats le nécromancien avant ses squelettes"},
+				{"id": "orages", "fiche": "cercle_des_orages", "texte": "Plante une lance près du gardien des orages"},
+				{"id": "garm", "fiche": "essai_garm", "texte": "Enroule la chaîne de Garm autour des pierres"},
+				{"id": "dragons", "fiche": "duel_dragons", "texte": "Fais charger Cethiel dans un rocher", "trace": "\\[duel\\] roche de Cethiel ouverte"},
+				{"id": "couvee", "fiche": "dragonnets", "texte": "Abats le gardien de Cethiel, puis le voleur"},
+				{"id": "runes", "fiche": "runes_a_parer", "texte": "Runes dorées : bouclier quand l'or se fige"},
+				{"id": "vol", "texte": "Abats Vorndrak en plein ciel", "commande": "/dragons vol", "trace": "\\[vol\\] vol de combat de"},
+				{"id": "foudre", "fiche": "orage_electrique", "texte": "Combats l'esprit de la foudre", "trace": "\\[boss final\\] foudre, phase [2-9]", "retour": "/phase 0"},
+				{"id": "soldat", "fiche": "soldat_du_futur", "texte": "Soldat moderne : clic gauche pour tirer", "trace": "\\[soldat\\] (chargeur|grenade|tir sur l'or)"},
+				{"id": "avion", "texte": "Toujours soldat : 3 appelle l'avion", "commande": "/facon soldat", "trace": "\\[soldat\\] avion : à bord"},
+				{"id": "tisseombre", "fiche": "tisseombre", "texte": "Tisseombre : 4 ouvre la forme du Vide", "trace": "\\[tisseombre\\] forme du Vide : entrée"},
+				{"id": "abandon", "texte": "Dans le Vide, vise et tiens 4 : L'Abandon", "commande": "/ennemis_appeler squelette_guerrier 5", "trace": "\\[tisseombre\\] abandon : commencé"},
+				{"id": "normal", "texte": "Retrouve ton héros et ses sorts", "commande": "/facon normal", "trace": "\\[facon\\] finie : .*\\(demandé\\)"},
+				{"id": "deux_mains", "fiche": "armes_a_deux_mains", "texte": "Achète une arme à deux mains chez Isaure"},
+				{"id": "gestes", "fiche": "gestes_realistes", "texte": "Cours, esquive et frappe : nouveaux gestes"},
+				{"id": "pluie", "texte": "Lance ta pluie de flèches (talents : N)", "commande": "/lieu mannequins", "trace": "\\[combat\\] pluie de flèches : \\d+ s"},
+				{"id": "corps", "fiche": "corps_au_sol", "texte": "Tue, éloigne-toi, reviens fouiller le corps"},
+				{"id": "degats", "fiche": "attaque_fixee", "texte": "Frappe à 1000 par coup", "retour": "/degats normal"},
+				{"id": "marchands", "fiche": "habitants_realistes", "texte": "Parle aux marchands du château", "trace": "\\[fenetre\\] ouverte : (conversation|marchand).*(Gaspard|Isaure|Thibault)"},
+				{"id": "arene", "fiche": "galerie", "texte": "Fais venir des créatures chez Aldric"},
+				{"id": "planeur", "fiche": "vol_combat_vif", "texte": "Saute du tremplin et pique vers le bas", "trace": "\\[vol\\] vol plané .*jauge jusqu'à [1-9]"},
+				{"id": "longue_vue", "fiche": "longue_vue", "texte": "Longue-vue : tiens V, puis clic droit pour viser"},
+				{"id": "commandes", "texte": "Choisis où aller, depuis le chat", "commande": "/lieu", "trace": "\\[terminal\\] /(aide|lieu)"}
+			]
+		},
+		"grand_siege": {
+			"allumee": true,
+			"lignes": [
+				{"id": "siege_attente", "texte": "L'attente : se préparer", "trace": "\\[siege\\] .*la nuit commence", "commande": "/nuit attente"},
+				{"id": "siege_echelles", "texte": "Les échelles : une renversée", "trace": "\\[siege\\] .*échelle renversée", "commande": "/nuit echelles"},
+				{"id": "siege_belier", "texte": "Le bélier : la porte tient ou tombe", "trace": "\\[siege\\] .*(le bélier est brisé|la brute est morte|la grande porte tombe)", "commande": "/nuit belier"},
+				{"id": "siege_breche", "texte": "Le mur tombe : la brèche", "trace": "\\[siege\\] .*le mur tombe", "commande": "/nuit breche"},
+				{"id": "siege_porte", "texte": "La dernière porte, le chef et l'aube", "trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)", "commande": "/nuit porte"},
+				{"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend", "commande": "/longue_vue"},
+				{"id": "siege_charge", "texte": "L'aube, tous les feux allumés : la grande charge", "trace": "\\[siege\\] .*48 cavaliers derrière la crête", "commande": "/nuit charge"},
+				{"id": "siege_petite_charge", "texte": "L'aube, quelques feux : la petite charge, puis le chef", "trace": "\\[siege\\] .*20 cavaliers derrière la crête", "commande": "/nuit petite_charge"},
+				{"id": "siege_crete_vide", "texte": "L'aube, aucun feu : la crête vide, le chef à abattre seul", "trace": "\\[siege\\] .*crête vide", "commande": "/nuit crete_vide"},
+				{"id": "siege_coffre", "texte": "La nuit tenue : ouvre le coffre de l'aube", "trace": "\\[siege\\] .*un coffre attend", "commande": "/nuit charge"},
+				{"id": "siege_revenir", "texte": "Revenir à la carte d'essai, ta partie intacte", "trace": "\\[carte\\] /lieu essai", "commande": "/lieu essai"}
+			]
+		},
+		"jeanzantest": {"allumee": false, "lignes": []}
+	}
+}
