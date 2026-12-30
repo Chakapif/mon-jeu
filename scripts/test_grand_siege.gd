@@ -374,6 +374,8 @@ func _tester_la_vraie_mort() -> void:
 		Nuit.sans_perte = essai
 		var nuit := await _ouvrir_la_carte()
 		sauvegarde.actif = false
+		nuit.reglages["la_mort"]["si_la_porte_cede"] = true
+		nuit.etat_porte.dire(nuit.ce_qu_on_joue())
 		nuit.reglages["suite"]["salle"]["mort_du_heros_part"] = 0.19  # cinq chutes la laissent debout, de peu
 		_verifier(("meurs pour de bon" in nuit.etat_porte.phrase()) != essai, "avant l'assaut, l'écran dit ce qu'on joue : « %s »" % nuit.etat_porte.phrase().replace("\n", " "))
 		nuit._passer(nuit.Acte.ECHELLES)

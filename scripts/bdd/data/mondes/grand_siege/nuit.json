@@ -111,7 +111,7 @@
 	},
 	"_suite": "Actes 4 à 7. mort_du_heros_part : ce que perd la porte de la grande salle chaque fois que le héros tombe. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"la_mort": {
-		"si_la_porte_cede": true,
+		"si_la_porte_cede": false,
 		"phrase": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un cinquième.\nSi elle cède, tu meurs pour de bon et ta partie est perdue.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un cinquième.\nSi elle cède, la nuit recommence. Essai : ta partie ne risque rien."
 	},
