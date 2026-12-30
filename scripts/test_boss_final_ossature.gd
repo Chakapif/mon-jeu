@@ -23,6 +23,7 @@ var _boss: CombatFinal
 var _echecs := 0
 var _journal: JournalEssai
 var _vrai_journal: Node
+var _chutes_notees: Array = []
 var _ecart := 0.0  # entre deux fantômes, à la fin
 
 
@@ -567,6 +568,11 @@ func _mannequins() -> void:
 
 # --- Tomber ------------------------------------------------------------------------------
 
+func _fin_d_ecoute_sans_voix() -> void:
+	_chutes_notees = _journal.lignes.filter(func(ligne: String) -> bool: return ligne.begins_with("[boss final] chute "))
+	_fin_d_ecoute()
+
+
 func _chutes() -> void:
 	print("\n-- Tomber de la dalle --")
 	var vide := Transform3D(Basis.IDENTITY, Vector3(40, 890, 0))
@@ -596,9 +602,23 @@ func _chutes() -> void:
 	_boss.entrer()
 	await _secondes(0.2)
 	_calmer()
+	# /immortel : il ne meurt pas, donc il revient. Le combat ne continue jamais sans lui.
+	_personnage.immortel = true
+	for fois in 2:
+		_ecouter_le_journal()
+		OutilsJoueur.poser(_joueur, vide)
+		await _secondes(1.6)
+		_fin_d_ecoute_sans_voix()
+		_verifier(_personnage.est_vivant() and _joueur.is_on_floor() and _joueur.global_position.y > 890.0 and _boss.etape == Etape.DUEL,
+			"/immortel, chute %d : remis sur la dalle, et le combat continue avec lui" % (fois + 1))
+		_verifier(_chutes_notees.size() == 2 and "immortel" in _chutes_notees[0], "au journal, où et avec quelle vie : %s" % [_chutes_notees])
+	_personnage.immortel = false
+	_ecouter_le_journal()
 	OutilsJoueur.poser(_joueur, vide)
 	await _secondes(1.6)
+	_fin_d_ecoute_sans_voix()
 	_verifier(not _personnage.est_vivant(), "sans l'air, dans le vrai combat : tomber tue")
+	_verifier(_chutes_notees.size() == 1 and "tue" in _chutes_notees[0], "c'est au journal : %s" % [_chutes_notees])
 	await _attendre(Etape.DEHORS, 20.0)
 	await _secondes(1.5)
 
