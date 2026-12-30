@@ -54,6 +54,7 @@ func _ready() -> void:
 	# Un objet fin (lance, torche) a sa propre boîte, plus grande que lui : sinon, on le manque.
 	var taille: Array = fiche.get("zone_m", reglages()["commun"]["zone_m"])
 	zone = ZoneACliquer.poser(self, Vector3(taille[0], taille[1], taille[2]), float(reglages()["commun"]["portee_m"]), _ce_qu_on_lit, _au_clic)
+	zone.refus = func() -> String: return pourquoi_pas if libre() and not prenable else ""
 	get_node("/root/Debug").noter("porter", "%s : à prendre, zone de %s m" % [sorte, taille])
 
 
@@ -83,9 +84,7 @@ static func _tournure(tenue: Dictionary) -> Basis:
 
 
 func _ce_qu_on_lit() -> String:
-	if libre() and not prenable:
-		return pourquoi_pas
-	if not libre():
+	if not libre() or not prenable:
 		return ""
 	return texte if texte != "" else "prendre %s" % fiche["nom"]
 

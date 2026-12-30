@@ -105,6 +105,22 @@ func _poser_au_monde(x: float, z: float) -> void:
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, Vector3(x, (0.0 if y == null else float(y)) + 0.3, z)))
 
 
+# Un vrai clic droit bref, à ce point de l'écran (comme test_clic_dessus.gd).
+func _clic_droit(point: Vector2) -> void:
+	var mouvement := InputEventMouseMotion.new()
+	mouvement.position = point
+	root.push_input(mouvement, true)
+	await process_frame
+	for presse: bool in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_RIGHT
+		clic.position = point
+		clic.pressed = presse
+		root.push_input(clic, true)
+		await process_frame
+	await _images(4)
+
+
 func _touche_f() -> void:
 	for presse: bool in [true, false]:
 		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
@@ -156,13 +172,27 @@ func _tester_vague() -> void:
 	if autre != null:
 		autre.engage = true
 		await _face_au_roi()
-		var lu: String = _lieu.couronne._ce_qu_on_lit()
-		_verifier(lu.contains("autre lieu"), "un autre lieu engagé : la couronne dit pourquoi, « %s »" % lu)
+		var zone: Node = _lieu.couronne.zone
+		var lu: String = zone._invite.text if zone._invite.visible else ""
+		_verifier(lu.contains("autre lieu"), "un autre lieu engagé : près d'elle, on lit pourquoi, « %s »" % lu)
+		var avant := _lignes.size()
 		await _touche_f()
 		_verifier(_porteur.porte() == null, "elle ne se prend pas")
 		var dit := _message_a_l_ecran()
-		_verifier(dit != "", "et l'écran dit pourquoi : « %s »" % dit)
-		_verifier(_a_vu("(couronne refusée|pas pris).*autre lieu"), "au journal : refusée, et la raison")
+		_verifier(dit.contains("autre lieu"), "F : l'écran dit la vraie raison, « %s »" % dit)
+		var apres := _lignes.slice(avant)
+		var faux := apres.filter(func(t: String) -> bool: return t.contains("couronne : touche F sans effet : trop loin"))
+		_verifier(faux.is_empty(), "le journal ne dit pas « trop loin » à %.1f m %s" % [_joueur.global_position.distance_to(zone.global_position), faux])
+		_verifier(apres.any(func(t: String) -> bool: return t.contains("couronne") and t.contains("autre lieu")), "au journal : la vraie raison")
+		# Le clic droit sur elle : la même raison.
+		_joueur.camera_rig.rotation.y = _joueur.cap + PI
+		await _images(5)
+		avant = _lignes.size()
+		await _clic_droit(get_root().get_camera_3d().unproject_position(_lieu.couronne.global_position + Vector3.UP * 0.1))
+		apres = _lignes.slice(avant)
+		_verifier(_porteur.porte() == null, "clic droit : elle ne se prend pas")
+		_verifier(apres.any(func(t: String) -> bool: return t.contains("autre lieu")) and not apres.any(func(t: String) -> bool: return t.contains("[clic_droit]") and t.contains("trop loin")),
+			"clic droit : la vraie raison au journal %s" % [apres.filter(func(t: String) -> bool: return t.contains("clic_droit") or t.contains("couronne"))])
 		autre.engage = false
 	vague.arreter()
 	await _neuf()
@@ -202,21 +232,44 @@ func _tester_armee() -> void:
 		"les %d sortent de terre" % nombre)
 	var leves: Array = current_scene.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("LeveDuTumulus"))
 	_verifier(leves.size() == nombre, "ils sont sur la carte (%d)" % leves.size())
-	# Le premier tombe sous /kill, son corps s'en va avant que les autres soient morts.
-	root.get_node("Joueur").personnage.restaurer_tout()
-	_tuer_par_kill(leves[0])
-	await _images(10)
-	leves[0].queue_free()
-	await _images(10)
-	_verifier(not is_instance_valid(leves[0]), "le corps du premier est parti")
-	for e: Variant in leves.slice(1):
+	# Comme en jouant : trois tombent sous /kill, leurs corps fouillés s'effacent d'eux-mêmes
+	# avant que les autres soient morts.
+	var premiers: Array = leves.slice(0, 3)
+	for e: Variant in premiers:
+		root.get_node("Joueur").personnage.restaurer_tout()
+		_tuer_par_kill(e)
+		await _images(20)
+		await _fouiller(e)
+	_verifier(await _attendre(func() -> bool: return premiers.all(func(e: Variant) -> bool: return not is_instance_valid(e)), 25.0),
+		"les trois corps fouillés s'effacent d'eux-mêmes")
+	for e: Variant in premiers:
+		if is_instance_valid(e):
+			print("   corps encore là, effacé à la main : ", e.name)
+			e.queue_free()
+	await _images(5)
+	for e: Variant in leves.slice(3):
 		root.get_node("Joueur").personnage.restaurer_tout()
 		_tuer_par_kill(e)
 		await _images(5)
-	_verifier(leves.slice(1).all(func(e: Variant) -> bool: return is_instance_valid(e) and not e.est_vivant()), "tous les autres sont morts")
+	_verifier(leves.slice(3).all(func(e: Variant) -> bool: return is_instance_valid(e) and not e.est_vivant()), "tous les autres sont morts")
 	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
 	_verifier(await _attendre(func() -> bool: return _etape() != "armee", 5.0), "tous morts : l'étape finit (étape « %s »)" % _etape())
 	_verifier(_a_vu("passage : armée réveillée, %d abattus" % nombre), "au journal : armée réveillée, %d abattus" % nombre)
+
+
+# Le héros fouille le corps jusqu'au bout, comme F à côté de lui ; sans rien dessus, il reste là.
+func _fouiller(corps: Node3D) -> void:
+	_poser_au_monde(corps.global_position.x + 1.0, corps.global_position.z)
+	await _images(5)
+	var butin: Node = _joueur.get_parent().get_node_or_null("ButinJoueur")
+	for i in 6:
+		if butin == null or not is_instance_valid(corps) or corps.butin.is_empty():
+			break
+		butin.fouiller(corps)
+		await _images(3)
+	if not is_instance_valid(corps):
+		return
+	print("   ", corps.name, " fouillé : ", "vide" if corps.butin.is_empty() else "il reste %s" % corps.butin, ", part dans %.0f s" % corps.duree_cadavre)
 
 
 # Le vrai /kill, le héros à côté de lui, personne d'autre visé.
