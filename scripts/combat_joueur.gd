@@ -1393,7 +1393,7 @@ func _attaquable(ennemi: Node3D) -> bool:
 	if ennemi.has_method("est_neutre") and ennemi.est_neutre() \
 			or ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
 		return false
-	return ennemi.est_vivant() and not Coulisses.y_est(ennemi)
+	return ennemi.est_vivant() and not Coulisses.y_est(ennemi) and not (ennemi.has_method("refuser") and ennemi.epargne != "")
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
