@@ -23,6 +23,7 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Explosion := preload("res://scripts/explosion.gd")
 
 var buchers: Array[Node3D] = []
 var source: Node3D                 # le brasero du départ, toujours allumé
@@ -280,7 +281,7 @@ func _sur_pose(point: Vector3) -> void:
 	for bucher in buchers:
 		for garde: Variant in bucher.gardes:
 			if _vivant(garde) and garde.global_position.distance_to(point) < float(fiche["brule"]["rayon_m"]):
-				garde.subir_degats(roundi(garde.pv_max * float(fiche["brule"]["part"])))
+				Explosion.blesser(garde, roundi(garde.pv_max * float(fiche["brule"]["part"])), false, "torche")
 				garde.etourdir(fiche["brule"]["sonne_s"])
 				regle("garde brûlé")
 				noter("garde brûlé par la torche")

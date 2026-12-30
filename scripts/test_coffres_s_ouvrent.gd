@@ -72,7 +72,7 @@ func _angle(coffre: Node3D) -> float:
 
 # Aussi grand ouvert que le mur de derrière le permet ; en plein champ, tout à fait.
 func _leve(coffre: Node3D) -> bool:
-	return absf(_angle(coffre) - coffre._angle_libre()) < 0.5 and _angle(coffre) < -54.0 \
+	return absf(_angle(coffre) - coffre.angle_libre(coffre, coffre._couvercle)) < 0.5 and _angle(coffre) < -54.0 \
 		and (coffre.name != "CoffrePlaine" or _angle(coffre) < -104.0)
 
 
