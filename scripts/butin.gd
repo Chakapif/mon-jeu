@@ -39,7 +39,7 @@ const BONNE_TENDANCE := 0.01  # voir cote() : départage deux objets, sans compt
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1, tendance := "",
 		enchantement := "") -> String:
-	if rarete == "":
+	if rarete == "" or Catalogue.rarete_a_part(rarete):  # un objet divin n'a que son identifiant
 		rarete = RARETE_COMMUNE
 	if Catalogue.niveau_max() > 0:  # 0 : table des niveaux abîmée
 		niveau = mini(niveau, Catalogue.niveau_max())

@@ -198,6 +198,7 @@ func _apparence(cle: String) -> Dictionary:
 	var apparence := {
 		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
 		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+		"cadre": rarete.get("cadre", ""),
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		apparence["recharge"] = _joueur.attente_de.bind(objet)
