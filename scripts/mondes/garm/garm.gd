@@ -677,7 +677,8 @@ func _arracher() -> void:
 		pierre.basis = Basis(axe.normalized(), deg_to_rad(float(fiche["penche_deg"])) * part * part + sin(_temps * 60.0) * 0.008) * _droite
 	if _reste > 0.0:
 		return
-	# La zone part du bord de la pierre : sinon le sol soulevé grimpe sur elle.
+	# Le sol soulevé suit ce qui est dur : elle ne l'est plus, et la zone part de son bord.
+	pierre.collision_layer = 0
 	var bord := ficelle.rayon + 0.2
 	_pied = pierre.global_position + _sens * bord
 	coup = {"forme": "bande", "portee_m": float(fiche["long_m"]) - bord, "largeur_m": fiche["large_m"]}

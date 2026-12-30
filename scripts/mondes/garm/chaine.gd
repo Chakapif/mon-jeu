@@ -76,7 +76,7 @@ func suivre(ficelle: RefCounted, delta: float, collier: Vector3) -> void:
 		# Molle, elle traîne au sol entre deux appuis ; raide, elle est à hauteur de genou.
 		var creux := 1.0 - absf(libre * 2.0 - 1.0) if loin > enroulee else 0.0
 		var y := lerpf(haut_m * (1.0 - 0.85 * creux), haut_m, _raide) + ici.y * TOUR_M
-		if loin < 0.8 and enroulee > 0.0:
+		if loin < 0.8:
 			y *= loin / 0.8  # elle sort du puits
 		# Les derniers mètres montent jusqu'à son collier.
 		var monte := smoothstep(minf(MONTE_M, fini - enroulee), 0.0, fini - pas - loin) if loin > enroulee else 0.0

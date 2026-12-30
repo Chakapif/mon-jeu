@@ -65,7 +65,7 @@ func _forger_l_anneau() -> void:
 	disque.height = 0.02
 	var noir := StandardMaterial3D.new()
 	noir.albedo_color = Color.BLACK
-	noir.roughness = 1.0
+	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	disque.material = noir
 	trou.mesh = disque
 	trou.position.y = 0.06
