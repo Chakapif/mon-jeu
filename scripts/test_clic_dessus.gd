@@ -8,6 +8,7 @@ extends "res://scripts/test_maelle_rejoint.gd"
 ## coffres, l'arbre, l'ennemi et les corps ; et les autres cartes, où rien ne change.
 ## Outils : test_maelle_rejoint.gd.
 
+const Apparition := preload("res://scripts/apparition.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
 const ICI := Vector3(-19.646, 0.0, 8.865)
 const ELLE := Vector3(-19.3, 0.0, 9.0)
@@ -16,6 +17,8 @@ const CLICS := [1.063, 2.296, 2.996, 3.945, 4.145, 4.295, 4.445, 4.645, 4.861, 5
 
 var _butin: Node
 var _corps: Node3D
+## Un corps vidé part huit secondes après (corps_au_sol.gd) : chaque fouille en use un.
+var _reserve: Array[Node3D] = []
 
 
 func _lancer() -> void:
@@ -50,6 +53,22 @@ func _preparer() -> void:
 	_corps.process_mode = Node.PROCESS_MODE_INHERIT
 	_corps.subir_degats(100000)
 	_corps.process_mode = Node.PROCESS_MODE_DISABLED
+	for i in 20:
+		_reserve.append(_un_corps_de_plus())
+
+
+# Tué comme les autres, au loin et sans rien sur lui, sans rien rapporter au héros.
+func _un_corps_de_plus() -> Node3D:
+	var ennemi := Apparition.creer("squelette_guerrier")
+	ennemi.set_meta("poste_bulle", true)
+	ennemi.position = _joueur.global_position + Vector3(60.0, 0.0, 60.0)
+	_scene.get_node("Ennemis").add_child(ennemi)
+	ennemi.experience_donnee = 0
+	ennemi.niveaux_donnes = 0
+	ennemi.subir_degats(100000)
+	ennemi.butin = {}
+	ennemi.autres_butins = []
+	return ennemi
 
 
 func _coller(ou: Vector3) -> void:
@@ -248,14 +267,15 @@ func _curseur_apres_la_fouille() -> void:
 	print("-- Le curseur, juste après la fouille --")
 	var curseur: Node = _scene.get_node("Curseur")
 	var coffre: Node3D = get_nodes_in_group("coffres")[0]
-	for cible: Node3D in [coffre, _corps]:
+	for un_coffre: bool in [true, false]:
 		await _poser_a(coffre.to_global(Vector3(0.0, 0.1, 1.6)))
 		_tourner_vers(coffre.global_position)
 		# Un seul des deux à la fois : rien d'autre à fouiller sous ce point.
-		coffre.butin = {"id": "piece", "rarete": "commun", "quantite": 7} if cible == coffre else {}
+		coffre.butin = {"id": "piece", "rarete": "commun", "quantite": 7} if un_coffre else {}
 		_poser_le_corps(coffre.to_global(Vector3(0.0, 0.0, 0.3)))
-		if cible == coffre:
+		if un_coffre:
 			_corps.butin = {}
+		var cible: Node3D = coffre if un_coffre else _corps
 		await _attendre(0.4)
 		var ou := _camera.unproject_position(cible.global_position + Vector3.UP * 0.4)
 		_verifier(curseur.forme_pour(ou) == "fouille", "%s plein : la main ouverte (%s)" % [cible.name, curseur.forme_pour(ou)])
@@ -334,6 +354,7 @@ func _corps_proche_ou_non() -> void:
 # restent comme avant.
 func _ailleurs(chemin: String, reglages: String) -> void:
 	print("-- %s --" % chemin.get_file())
+	_reserve.clear()  # ils partent avec la carte
 	_donnees.charger_dictionnaire(_debut)
 	Catalogue.choisir_reglages(reglages)
 	await _ouvrir(chemin)
@@ -362,6 +383,8 @@ func _poser_a(ou: Vector3) -> void:
 
 
 func _poser_le_corps(ou: Vector3) -> void:
+	if not _reserve.is_empty() and (not is_instance_valid(_corps) or _corps.butin.is_empty()):
+		_corps = _reserve.pop_back()  # le précédent, vidé, s'en va
 	_corps.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	_corps.autres_butins = []
 	_corps.global_position = Vector3(ou.x, _joueur.global_position.y, ou.z)
