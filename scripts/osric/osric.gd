@@ -29,7 +29,9 @@ func _ready() -> void:
 	lecteur = modele.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var geste := str(reglages.get("geste", "assis"))
 	if lecteur != null and lecteur.has_animation(geste):
-		lecteur.play(geste)
-		lecteur.seek(lecteur.current_animation_length, true)
+		# Vitesse nulle, sur sa dernière image : il tient la pose, et le geste reste celui qui est joué
+		# (fini, le lecteur s'arrêterait et oublierait son nom).
+		lecteur.play(geste, -1.0, 0.0)
+		lecteur.seek(maxf(lecteur.current_animation_length - 0.001, 0.0), true)
 	get_node("/root/Debug").noter("osric", "posé : %s, geste « %s », à %s dans la grande salle" % [
 		chemin.get_file(), geste if lecteur != null and lecteur.has_animation(geste) else "aucun", position])
