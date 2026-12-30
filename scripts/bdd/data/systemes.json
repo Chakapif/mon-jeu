@@ -23,6 +23,7 @@
 	"chat_lisible": false,
 	"retour_sur": false,
 	"maquette": false,
+	"valeurs_en_direct": false,
 	"actions_essai": false,
 	"vagues": false,
 	"vagues_solides": false,
