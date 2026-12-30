@@ -113,16 +113,24 @@ static func habille(joueur: Node) -> bool:
 
 
 ## La place du bouclier rangé dans le dos, sur l'os « chest » : la même quelle que
-## soit l'arme. [param du_chevalier] avec lui.
-static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D) -> Transform3D:
+## soit l'arme. [param du_chevalier] avec lui. [param modele] : son fichier ; un grand
+## bouclier s'y range plus bas (« dos » d'une prise, un écart), aussi près du corps.
+static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D, modele := "") -> Transform3D:
 	var heros := joueur.find_child("HerosVisible", true, false) as HerosVisible
 	if heros == null:
 		return du_chevalier
 	var fiche: Dictionary = heros._fiche["bouclier_au_dos"]
 	var place: Array = fiche["place"]
+	var prise: Dictionary = heros._prises.get(modele.get_file().get_basename(), {})
+	var ecart: Array = prise.get("dos", [0.0, 0.0, 0.0])
+	# Une arme le fait se cambrer en visant : le bas d'un grand bouclier le toucherait.
+	var arme := heros.get_parent().get_node_or_null("Equipement_arme") as BoneAttachment3D
+	if arme != null and arme.get_child_count() > 0 and prise.has("dos_avec"):
+		var nom := arme.get_child(0).scene_file_path.get_file().get_basename().trim_suffix("_neant")
+		ecart = prise["dos_avec"].get(nom, ecart)
 	var degres: Array = fiche["degres"]
 	return Transform3D(Basis.from_euler(Vector3(degres[0], degres[1], degres[2]) * PI / 180.0),
-		Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"]))
+		(_vecteur(place) + _vecteur(ecart)) / float(heros._fiche["echelle_objets"]))
 
 
 ## Où toucher le dos avec une arme rangée, sur l'os « chest ». [param du_chevalier] pour
@@ -362,7 +370,11 @@ func _placer_la_main(pilote: Skeleton3D, cote: String, serree := false) -> void:
 	var objet := _tenu(pilote, "handslot." + cote)
 	var place := _dans_la_paume(pilote, cote)
 	if objet != null and String(objet.name).containsn("bouclier"):
-		place.basis = _redresser(place.basis, _prise(objet))
+		var prise := _prise(objet)
+		place.basis = _redresser(place.basis, prise)
+		# En garde, un grand bouclier glisse vers le bas : on voit par-dessus.
+		place.origin -= place.basis.y.normalized() * float(prise.get("garde", {}).get("baisse", 0.0)) \
+			* smoothstep(0.0, 1.0, _etats["garde"])
 		# Le bras derrière lui, au lieu de le traverser.
 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
