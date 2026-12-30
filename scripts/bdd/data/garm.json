@@ -57,6 +57,8 @@
 	"fauche": {"annonce_s": 0.9, "vite_m_s": 15.0, "depasse_deg": 28, "ecart_deg": [16, 75], "bras_m": [6.0, 24.0], "dure_max_s": 1.5, "a_sauter_m": 0.5, "faute": "mineure", "recul_m": 3.0},
 	"_hurle": "Le héros se tient « au_dela_m » plus loin que sa chaîne depuis « apres_s » : il hurle, et des blocs de glace tombent un par un là où se tient le héros. Plus loin que « loin_m » de lui, il peut aussi le choisir. « blocs » : combien, à chaque tiers de sa vie.",
 	"hurle": {"au_dela_m": 1.5, "loin_m": 13.0, "apres_s": 0.8, "tous_les_s": 5.0, "annonce_s": 1.0, "blocs": [4, 5, 6], "entre_s": 0.45, "chute_s": 1.0, "rayon_m": 1.7, "faute": "mineure", "recul_m": 1.0},
+	"_cede": "Pris derrière une pierre, le héros hors d'atteinte depuis « apres_s » : il tire dessus. « secousses » secousses, une toutes les « entre_s » ; elle penche de « penche_deg » de plus à chacune, et la glace des ruines tombe sur le héros « glace_apres_s » après la première. Puis il l'arrache (« pierre ») et repart à la charge. Un éclat de la pierre part sur le héros. Le héros revient à sa portée : il lâche, la pierre garde ses fentes. Choix provisoire (issue #956).",
+	"cede": {"apres_s": 0.7, "secousses": 3, "entre_s": 0.9, "penche_deg": 3.0, "glace_apres_s": 0.3},
 	"_glace": "Sur une plaque de glace (sol_glissant.gd), un bond manqué l'emporte « emporte_m » fois ce que la glace multiplie. Contre une pierre, à plus de « choc_m_s », il reste assommé.",
 	"glace": {"emporte_m": 2.5, "dure_s": 0.8, "choc_m_s": 4.0, "assomme_s": 2.5},
 	"_abandon": "Le héros s'en va plus loin que ça de l'anneau : il se recouche et reprend sa vie.",

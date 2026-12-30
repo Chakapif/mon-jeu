@@ -14,7 +14,7 @@ const Butin := preload("res://scripts/butin.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
-const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "griffe", "charge", "jet", "archer", "bord", "annonces", "corps", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
+const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "griffe", "charge", "jet", "archer", "bord", "annonces", "corps", "fauche", "etrangle", "cede", "enroule", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -446,6 +446,39 @@ func _etrangle() -> void:
 	_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "ses coups ne passent presque plus")
 
 
+# Pris derrière une pierre, le héros hors d'atteinte : en cinq secondes au plus, elle cède.
+func _cede() -> void:
+	await _reveille()
+	_lui.enrouler_autour(0, 1.5)
+	_heros.global_position = Vector3(-15.0, 0.2, 6.0)
+	_verifier(_lui.ficelle.derniere() == 0, "sa chaîne est prise autour de la pierre 0, %.1f m libres" % _lui.ficelle.libre())
+	await _jusqu_a(func() -> bool: return _lui._elle_le_retient(), 4.0)
+	_verifier(_lui._elle_le_retient(), "il est au bout, le héros hors d'atteinte")
+	var temps := await _jusqu_a(func() -> bool: return "arrache 0" in _faits, 8.0)
+	_verifier("arrache 0" in _faits and temps <= 5.0, "il arrache la pierre en %.1f s" % temps)
+	_verifier(_faits.count("fend 0") == 3, "trois secousses avant (%d)" % _faits.count("fend 0"))
+	_verifier(_lui.debout() == 5 and not 0 in _lui.ficelle.pierres, "la pierre est à terre, la chaîne libérée")
+	await _attendre(1.2)
+	_verifier(_lui.menace() and _lui.historique.back() in ["charge", "bond"], "il repart aussitôt à la charge (%s)" % _lui.historique.back())
+	# Revenu à sa portée pendant qu'il tire : il lâche, la pierre garde ses fentes.
+	await _reveille()
+	_lui.enrouler_autour(1, 1.5)
+	_heros.global_position = Vector3(-15.0, 0.2, -6.0)
+	await _jusqu_a(func() -> bool: return "fend 1" in _faits, 6.0)
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 3.0)
+	await _attendre(0.3)
+	_verifier(_faits.count("fend 1") >= 1 and _lui.fait_quoi != _lui.Garm.SECOUE and _lui.debout() == 6, "le héros revient : il lâche la pierre")
+
+
+# Bien enroulé à temps, il s'étrangle avant que la pierre cède.
+func _enroule() -> void:
+	await _reveille()
+	_heros.global_position = Vector3(-15.0, 0.2, 6.0)
+	_lui.enrouler_autour(0, 3.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.ETRANGLE, 1.0)
+	_verifier(_lui.fait_quoi == _lui.Garm.ETRANGLE and not "fend 0" in _faits, "trois tours serrés : étranglé (%.1f m libres)" % _lui.ficelle.libre())
+
+
 # La pierre arrachée tombe vers le héros : dans la bande dessinée, et là seulement.
 func _pierre() -> void:
 	for bouge: bool in [false, true]:
@@ -630,6 +663,11 @@ func _commande() -> void:
 	await _attendre(0.2)
 	_verifier(passage.nom == "cour_de_garm" and cour.combat.garm.fait_quoi == cour.combat.garm.Garm.DORT and cour.combat.garm.debout() == 6
 		and cour.retour_permis(), "/garm sur place : tout est à neuf, il reste chez Garm")
+	Commandes.executer("/garm pierre")
+	await _attendre(0.2)
+	_verifier(cour.combat.garm.en_combat() and cour.combat.garm.ficelle.derniere() == 0, "/garm pierre : réveillé, la chaîne prise autour d'une pierre")
+	Commandes.executer("/garm")
+	await _attendre(0.2)
 	passage.revenir(_heros)
 	await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0)
 	_verifier(_heros.global_position.distance_to(depart) < 1.5, "le retour ramène d'où il venait (à %.1f m)" % _heros.global_position.distance_to(depart))

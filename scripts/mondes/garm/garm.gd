@@ -12,6 +12,8 @@ extends "res://scripts/ennemi.gd"
 ##                      COURT -> TIRE (la chaîne se tend) -> FAUCHE -> SOUFFLE
 ##                      COURT, le héros hors de portée -> HURLE -> SOUFFLE, et la glace tombe
 ##                      à bout de chaîne -> ETRANGLE -> ARRACHE -> CHUTE -> SOUFFLE
+##                      pris derrière une pierre, le héros hors d'atteinte -> SECOUE (trois
+##                      secousses : elle se fend, la glace tombe) -> ARRACHE -> CHUTE -> à la charge
 ##                      COURT, près -> GRIFFE -> SOUFFLE
 ##                      COURT, loin -> RAMASSE -> BOND (la charge, plus longue) -> SOUFFLE
 ##                      COURT, loin -> JETTE -> SOUFFLE, et les morceaux de ruine volent
@@ -23,15 +25,16 @@ extends "res://scripts/ennemi.gd"
 ## pas rester là). Ses nombres : data/garm.json. Sa vie : pnjs.json, « garm ».
 
 ## « evite », « touche », « pare », « saute », « etrangle », « arrache », « deroule », « glisse », « heurte »,
-## « hurle », « griffe », « charge », « jet » : pour le journal et les tests.
+## « hurle », « griffe », « charge », « jet », « fend » (une secousse sur la pierre qui le
+## retient) : pour le journal et les tests.
 signal fait(quoi: String, coup: String)
 signal vaincu
 ## Le héros s'est enfui : il se recouche, sa vie revenue.
 signal recouche
 
-enum Garm { DORT, SE_LEVE, COURT, RAMASSE, BOND, GRONDE, MORD, GLISSE, TIRE, FAUCHE, HURLE, ETRANGLE, ARRACHE, CHUTE, SOUFFLE, TOMBE, GRIFFE, JETTE }
+enum Garm { DORT, SE_LEVE, COURT, RAMASSE, BOND, GRONDE, MORD, GLISSE, TIRE, FAUCHE, HURLE, ETRANGLE, ARRACHE, CHUTE, SOUFFLE, TOMBE, GRIFFE, JETTE, SECOUE }
 ## Ce qu'on voit venir : une annonce, un coup qui part.
-const MENACES := [Garm.RAMASSE, Garm.BOND, Garm.GRONDE, Garm.MORD, Garm.TIRE, Garm.FAUCHE, Garm.HURLE, Garm.ARRACHE, Garm.CHUTE, Garm.GRIFFE, Garm.JETTE]
+const MENACES := [Garm.RAMASSE, Garm.BOND, Garm.GRONDE, Garm.MORD, Garm.TIRE, Garm.FAUCHE, Garm.HURLE, Garm.ARRACHE, Garm.CHUTE, Garm.GRIFFE, Garm.JETTE, Garm.SECOUE]
 
 const Ficelle := preload("res://scripts/mondes/garm/ficelle.gd")
 const Chaine := preload("res://scripts/mondes/garm/chaine.gd")
@@ -81,6 +84,9 @@ var _vole := 0.0             # s : la durée de ce bond-là
 var _jets := 0               # morceaux de ruine encore à lancer
 var _avant_jet := 0.0
 var _calme := 0.0            # s sans rien d'annoncé ni rien en vol
+var _fentes := {}            # rang -> secousses déjà reçues par cette pierre
+var _cede := false           # la pierre qu'il arrache le retenait : il repart à la charge
+var _enroulement := ""       # ce que le journal sait déjà de sa chaîne
 ## Pour les tests et le journal : chaque coup choisi, les secondes sans menace, la plus longue.
 var historique: Array[String] = []
 var secondes_vides := 0
@@ -178,6 +184,8 @@ func _physics_process(delta: float) -> void:
 			_griffer(delta)
 		Garm.JETTE:
 			_jeter(delta)
+		Garm.SECOUE:
+			_secouer(delta)
 		Garm.ETRANGLE:
 			if _reste <= 0.0:
 				_tirer_sur_la_pierre()
@@ -194,6 +202,7 @@ func _physics_process(delta: float) -> void:
 	if fait_quoi == Garm.GLISSE:
 		_voir_le_choc()
 	_tenir_a_la_chaine()
+	_noter_l_enroulement()
 	chaine.suivre(ficelle, delta, corps.collier())
 
 
@@ -247,6 +256,9 @@ func _poursuivre(delta: float) -> void:
 	var loin := vers.length()
 	_prochain -= delta
 	_hors_portee = _hors_portee + delta if _elle_le_retient() else 0.0
+	if _hors_portee > float(regles["cede"]["apres_s"]) and not ficelle.contacts.is_empty():
+		_secouer_la_pierre()
+		return
 	var presse := _calme > float(regles["calme"]["max_s"])
 	if (_prochain <= 0.0 or presse) and _choisir(vers, loin, presse):
 		return
@@ -736,6 +748,7 @@ func _se_recoucher() -> void:
 	_blocs = 0
 	_jets = 0
 	_calme = 0.0
+	_cede = false
 	_enfui = 0.0
 	_phase = 0
 	chaine.tendre(false)
@@ -837,6 +850,91 @@ func _passer_sur_le_heros() -> void:
 		_blesser("fauche", _travers())
 
 
+# --- La pierre qui le retient cède ---------------------------------------------------
+
+# Pris derrière une pierre, le héros hors d'atteinte : il tire dessus. Trois secousses, qu'on
+# voit et qu'on entend ; la glace des ruines tombe sur le héros ; puis il l'arrache.
+func _secouer_la_pierre() -> void:
+	var rang := ficelle.derniere()
+	_droite = _pierres[rang].basis
+	_fentes[rang] = _fentes.get(rang, 0)
+	var fiche: Dictionary = regles["cede"]
+	_hors_portee = 0.0
+	chaine.tendre(true)
+	corps.tenir("tire")
+	get_node("/root/Sons").jouer("garm_chaine", global_position)
+	_hurle_a = _temps
+	_blocs = int(regles["hurle"]["blocs"][_phase])
+	_avant_bloc = float(fiche["glace_apres_s"])
+	_annoncer("secoue", float(fiche["entre_s"]) * (int(fiche["secousses"]) - _fentes[rang]) + float(regles["pierre"]["annonce_s"]))
+	_noter("tire sur la pierre %d : pris derrière, le héros à %.1f m, %.1f m de chaîne libre, déjà %d secousse(s)" % [rang,
+		_vers_le_heros().length(), ficelle.libre(), _fentes[rang]])
+	_changer(Garm.SECOUE, float(fiche["entre_s"]))
+
+
+func _secouer(delta: float) -> void:
+	var rang := ficelle.derniere()
+	if rang < 0:
+		_courir()
+		return
+	var fiche: Dictionary = regles["cede"]
+	var de := _plat(global_position) - ficelle.depart()
+	_tourner_vers(Vector3(de.x, 0.0, de.y), delta, 300.0)
+	# Elle penche vers lui un peu plus à chaque secousse, et tremble entre deux.
+	var pierre: Node3D = _pierres[rang]
+	var vers := ((global_position - pierre.global_position) * Vector3(1, 0, 1)).normalized()
+	var axe: Vector3 = (pierre.get_parent() as Node3D).global_basis.inverse() * Vector3.UP.cross(vers)
+	var coup_ := clampf(1.0 - _depuis / 0.25, 0.0, 1.0)
+	if axe.length() > 0.5:
+		pierre.basis = Basis(axe.normalized(), deg_to_rad(float(fiche["penche_deg"]) * _fentes[rang]) + sin(_temps * 70.0) * 0.012 * (0.4 + coup_)) * _droite
+	# Le héros est revenu à sa portée : il lâche, la pierre garde ses fentes.
+	if not _elle_le_retient():
+		chaine.tendre(false)
+		_noter("lâche la pierre %d : le héros revient à %.1f m" % [rang, _vers_le_heros().length()])
+		_courir()
+		_prochain = 0.0
+		return
+	if _reste > 0.0:
+		return
+	_fentes[rang] += 1
+	get_node("/root/Sons").jouer("rocher_casse", pierre.global_position)
+	get_node("/root/Sons").jouer("garm_chaine", global_position)
+	fait.emit("fend", str(rang))
+	_noter("la pierre %d se fend : secousse %d sur %d" % [rang, _fentes[rang], int(fiche["secousses"])])
+	if _fentes[rang] < int(fiche["secousses"]):
+		_changer(Garm.SECOUE, float(fiche["entre_s"]))
+		return
+	_cede = true
+	_droite = pierre.basis
+	_changer(Garm.ARRACHE, float(regles["pierre"]["annonce_s"]))
+
+
+## Pour l'essai : sa chaîne déjà prise [param tours] fois autour de la pierre [param rang],
+## lui derrière elle.
+func enrouler_autour(rang: int, tours: float) -> void:
+	var centre: Vector2 = ficelle.pierres[rang]
+	var base := (_plat(_attache) - centre).angle()
+	ficelle.tirer(centre + Vector2.from_angle(base - 0.17) * 3.0)
+	for i in ceili(tours * TAU / 0.01):
+		ficelle.tirer(centre + Vector2.from_angle(base + i * 0.01) * 3.0)
+	global_position = Vector3(ficelle.bout.x, global_position.y, ficelle.bout.y)
+	reset_physics_interpolation()
+
+
+# Au journal : chaque pierre prise ou lâchée, chaque quart de tour, ce qui reste de chaîne.
+func _noter_l_enroulement() -> void:
+	var cle := PackedStringArray()
+	var mots := PackedStringArray()
+	for contact in ficelle.contacts:
+		cle.append("%d:%d" % [contact.pierre, floori(contact.angle / (PI / 2.0))])
+		mots.append("pierre %d, %.2f tour" % [contact.pierre, maxf(contact.angle, 0.0) / TAU])
+	var ici := " ".join(cle)
+	if ici == _enroulement:
+		return
+	_enroulement = ici
+	_noter("chaîne : %s ; %.1f m libres" % ["droite" if mots.is_empty() else ", puis ".join(mots), ficelle.libre()])
+
+
 # --- Étranglé -------------------------------------------------------------------------
 
 func _s_etrangler() -> void:
@@ -883,6 +981,16 @@ func _arracher() -> void:
 	ficelle.oter(rang)
 	chaine.tendre(false)
 	fait.emit("arrache", str(rang))
+	_noter("arrache la pierre %d (%s) : %d encore debout, %.1f m de chaîne libre" % [rang, "elle le retenait" if _cede else "étranglé",
+		debout(), ficelle.libre()])
+	if _cede and _joueur != null:
+		# Un éclat de la pierre part sur le héros.
+		var eclat := Bloc.new()
+		var jet: Dictionary = regles["jet"]
+		eclat.preparer({"chute_s": jet["vol_s"], "rayon_m": jet["rayon_m"], "haut_m": jet["haut_m"],
+			"depuis": pierre.global_position + Vector3.UP * 3.0, "glace": false, "nom": "jet"}, self)
+		get_parent().add_child(eclat)
+		eclat.global_position = Bloc.sol_sous(_joueur)
 	_annonce = float(fiche["tombe_s"])
 	_annoncer("pierre", _annonce)
 	_changer(Garm.CHUTE, _annonce)
@@ -897,7 +1005,19 @@ func _suivre_la_chute() -> void:
 	else:
 		fait.emit("evite", "pierre")
 	_lacher_le_signe(true)
-	_souffler(float(regles["souffle_s"]))
+	if not _cede:
+		_souffler(float(regles["souffle_s"]))
+		return
+	# Libéré de cette pierre : aussitôt à la charge.
+	_cede = false
+	_courir()
+	var vers := _vers_le_heros()
+	if vers.length() > float(regles["charge"]["a_plus_de_m"]) and _place_devant(vers.normalized()) > float(regles["charge"]["long_m"][0]):
+		_decider("charge", "la pierre a cédé, héros à %.1f m" % vers.length())
+	elif vers.length() < float(regles["bond"]["a_moins_de_m"]):
+		_decider("bond", "la pierre a cédé, héros à %.1f m" % vers.length())
+	else:
+		_prochain = 0.0
 
 
 func _souffler(secondes: float, a_decouvert := false) -> void:
