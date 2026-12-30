@@ -7,7 +7,9 @@ uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 encre : source_color = vec3(0.0, 0.0, 0.02);
 uniform vec3 clair : source_color = vec3(0.07, 0.08, 0.15);  // là où le jour prend une volute
 varying vec3 sens;
-varying float dedans;  // la caméra est avalée : de 0 à 1, à la vraie taille de la boule, sans ses creux
+// De 0 à 1 : la caméra va être avalée. C'est fini juste avant la vraie taille de la boule, pour
+// ne jamais cacher plus longtemps qu'elle.
+varying float dedans;
 
 // Le même bruit vu de trois côtés : ni couture ni pôle.
 float volutes(vec3 p, float serre, float va, float flou) {
@@ -19,7 +21,7 @@ float volutes(vec3 p, float serre, float va, float flou) {
 
 void vertex() {
 	sens = normalize(VERTEX);
-	dedans = 1.0 - smoothstep(0.94, 1.0, distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD) / length(MODEL_MATRIX[0].xyz));
+	dedans = 1.0 - smoothstep(1.01, 1.08, distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD) / length(MODEL_MATRIX[0].xyz));
 	// De larges bosses, douces : plus serrées, la peau se plierait en éclats.
 	VERTEX *= 1.0 - 0.22 * (1.0 - smoothstep(0.35, 0.65, volutes(sens, 0.3, 0.04, 5.0)));
 }
