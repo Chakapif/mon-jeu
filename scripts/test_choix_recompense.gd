@@ -305,14 +305,15 @@ func _tester_fenetres() -> void:
 		await process_frame
 		_verifier(_dialogue.est_ouvert() and not panneau.est_ouvert(), "%s ouvert : parler le ferme" % nom)
 		_dialogue.fermer()
-	# De vrais boutons : un fond et un bord, sur cette carte seulement.
+	# De vrais boutons : un fond et un bord, sur cette carte seulement. Le menu d'Échap grandit
+	# avec ses options (qualité de l'image, rendu) : au moins les seize d'avant.
 	var boutons: Array = [coffre.bouton_fermer]
 	boutons.append_array(_dialogue.get_node("Panneau/Marge/Contenu/Boutons").get_children())
 	boutons.append_array(_scene.get_node("MenuPause/Fond").find_children("*", "Button", true, false))
 	var sans_bord: Array = boutons.filter(func(b: Button) -> bool:
 		var style := b.get_theme_stylebox("normal")
 		return style is StyleBoxFlat and style.border_width_top == 0)
-	_verifier(boutons.size() == 16 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons %s, sans bord : %s" % [boutons.size(), boutons.map(func(b: Button) -> String: return b.text), sans_bord])
+	_verifier(boutons.size() >= 16 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons %s, sans bord : %s" % [boutons.size(), boutons.map(func(b: Button) -> String: return b.text), sans_bord])
 	var ordinaire := Button.new()
 	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, false)
 	BoutonCadre.habiller([ordinaire])

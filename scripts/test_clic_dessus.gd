@@ -24,6 +24,11 @@ var _reserve: Array[Node3D] = []
 func _lancer() -> void:
 	root.size = Vector2i(1280, 720)
 	_donnees = root.get_node("Joueur")
+	# Maëlle suit le héros par son ancienne quête (quete_squelettes), que l'histoire fait taire
+	# sur la carte d'essai : comme test_maelle_rejoint.gd, on la joue l'histoire éteinte.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("histoire", false)
+	_donnees.relire_donnees()
 	_debut = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	await _ouvrir("res://scenes/essai.tscn")
 	_butin = _scene.get_node("ButinJoueur")
