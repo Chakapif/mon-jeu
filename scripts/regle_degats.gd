@@ -7,7 +7,7 @@ extends RefCounted
 ## attaque : cette règle dit ce qu'ils doivent valoir.
 ##
 ##   base, par cible = budget par seconde × (incantation + recharge) × coefficients
-##   (« cycle_max_s » au plus : un coup ultime n'est pas payé pour ses 90 s d'attente)
+##   (« cycle_max_s » pour un coup ultime : il n'est pas payé pour ses 90 s d'attente)
 ##   dégâts réels    = base × (niveau + arme ÷ budget par seconde)
 ##
 ## L'arme ajoute ses dégâts au budget de chaque seconde : elle compte autant pour
@@ -25,6 +25,8 @@ const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
 const SYSTEME := "regle_degats"
 const SYSTEME_VIE := "vie_en_secondes"
 const SYSTEME_REFERENCE := "equipement_de_reference"
+## À partir de cette attente, un coup ultime : il ne compte que « cycle_max_s ».
+const ULTIME_S := 60.0
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -70,7 +72,10 @@ static func cycle(attaque: Dictionary) -> float:
 
 ## La base que la règle donne à une attaque, par cible touchée.
 static func attendu(attaque: Dictionary) -> float:
-	var base := reglage("budget_par_seconde") * minf(cycle(attaque), reglage("cycle_max_s"))
+	var compte := cycle(attaque)
+	if compte >= ULTIME_S:
+		compte = reglage("cycle_max_s")
+	var base := reglage("budget_par_seconde") * compte
 	if attaque["effet"] == "frappe":
 		base *= reglage("contact")
 	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
@@ -86,6 +91,8 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("automatique")
 	if attaque["effet"] == "charge":  # il heurte tout sur son passage, et s'éloigne
 		base *= reglage("contact") * reglage("zone") * reglage("mouvement")
+	if attaque["effet"] == "tourbillon_lames":  # il ne peut ni se protéger ni esquiver
+		base *= reglage("tourbillon")
 	return base
 
 

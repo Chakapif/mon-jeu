@@ -119,11 +119,19 @@ si une attaque s'en écarte de plus de 5 %.
 
 **Un sort vaut un % de l'attaque automatique** (système `sorts_en_pourcentage`, réservé à
 la carte d'essai). Tout est dans un tableau, `bdd/data/force_des_sorts.json` :
-`"boule_de_feu": {"contact": 409, "distance": 270}`. Deux nombres, car l'arc frappe plus
-fort et moins souvent que l'épée. `Joueur.capacite()` en tire les « degats » du sort ; ceux
+`"boule_de_feu": {"contact": 1049, "distance": 831, "baton": 1364}`. Trois nombres, car les
+armes n'ont ni le même coup ni le même rythme. Le coup automatique est le même partout,
+boss compris ; sa force est au même endroit (« attaque »). La vie des boss garde ses
+propres nombres (« fiches_de_reference » de `vie_selon_niveau.json`). `Joueur.capacite()` en tire les « degats » du sort ; ceux
 de `capacites.json` ne valent plus que là où le système est éteint. L'attaque se lit à un
 seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
 sort qui blesse n'a pas sa ligne.
+
+**La mana compte à tout niveau** (système `mana_a_niveau`, réservé à la carte d'essai) :
+`bdd/data/mana_des_sorts.json` donne le prix de chaque sort en % de la barre du niveau,
+appliqué dans `Personnage.presser()`. Une petite réserve paie toujours un dash et un
+bouclier. Une parade et une esquive parfaite en rendent (`mana_des_sorts.gd`), la mise à
+mort aussi (`coups_d_adresse.json`). Un sort qui porte `facon` garde sa propre règle.
 
 ### Les six caractéristiques (système `caracteristiques`)
 

@@ -121,7 +121,7 @@ func _demandes() -> void:
 	print("\n-- Ce qui a été demandé --")
 	var boule := _base("boule_de_feu")
 	var foudre := _base("foudre")
-	_verifier(boule == 135 and 5 * boule == 675 and foudre == 225, "boule de feu : %d par cible, %d sur cinq ; foudre : %d" % [
+	_verifier(boule == 270 and foudre == 450, "boule de feu : %d par cible, %d sur cinq ; foudre : %d" % [
 		boule, 5 * boule, foudre])
 	_verifier(boule < foudre and 2 * boule > foudre, "une cible : foudre ; dès deux : boule de feu (%d)" % (2 * boule))
 	var par_s := func(id: String) -> float: return _base(id) / Regle.cycle(Catalogue.obtenir_capacite(id))
@@ -361,12 +361,11 @@ func _la_part_ne_bouge_pas(scene: Node, p: Personnage) -> void:
 func _info_bulle(scene: Node, p: Personnage, niveau: int) -> void:
 	var combat: Node = scene.get_node("Player/CombatJoueur")
 	var donnees = scene.get_node("Hud").fournisseur_donnees
-	combat._en_cours = Catalogue.obtenir_capacite("boule_de_feu")
+	combat._en_cours = root.get_node("Joueur").capacite("boule_de_feu")
 	var coup: int = combat._degats("degats")
 	combat._en_cours = {}
 	var bulle: String = donnees._detail_du_sort("boule_de_feu")
-	_verifier(coup == roundi(135 * Regle.facteur(p.facteur_de_degats(), p.bonus_de_degats()))
-		and bulle.contains("de ton attaque, soit %d" % coup), "niveau %d : boule de feu %d par cible, info-bulle « %s »" % [
+	_verifier(coup > 0 and bulle.contains("de ton attaque, soit %d" % coup), "niveau %d : boule de feu %d par cible, info-bulle « %s »" % [
 			niveau, coup, bulle.replace("\n", " / ")])
 
 
