@@ -198,7 +198,8 @@ func _tester_fouille() -> void:
 	var place := int(Catalogue.reglages_butin()["cases_sac"]) - _sac.places_prises()
 	_sac.ajouter("dague", place)
 	var pris: bool = prendre.call("casque", "commun", 1)
-	_attendre([], "sac plein : rien n'est noté comme ramassé")
+	_attendre(["[butin] sac plein (%d cases) : casque reste, sur %s" % [_sac.nombre_de_cases(), ou.call()]],
+		"sac plein : rien n'est noté comme ramassé, le sac plein l'est")
 	_verifier(not pris and not _sac.possede("casque"), "sac plein : l'objet est bien refusé")
 	_sac.retirer("dague", place)
 
