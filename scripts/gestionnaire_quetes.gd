@@ -33,6 +33,9 @@ signal ennemi_tue(famille: String)
 var _quetes: Dictionary = {}
 ## Ce que dit le donneur à la place des textes de la quête : id -> phrase.
 var textes_en_plus := {}
+## Ceux qui ne donnent plus leurs quêtes (id_pnj -> true) : l'histoire parle à leur place
+## (histoire.gd, « taire_ses_quetes » dans personnages.json). Pas écrit dans la partie.
+var donneurs_muets := {}
 
 
 ## Crée et enregistre une nouvelle quête. Si une quête avec cet id existait
@@ -180,6 +183,8 @@ func refuser(id_quete: String) -> void:
 ## Vrai si [param id_pnj] attend le joueur : une quête à rendre, ou qu'on vient de
 ## lui rendre et qu'il propose de refaire.
 func donneur_attend(id_pnj: String) -> bool:
+	if donneurs_muets.has(id_pnj):
+		return false
 	for definition in Catalogue.lister_quetes():
 		if definition["donneur"] == id_pnj:
 			var quete := obtenir_quete(definition["id"])
@@ -266,6 +271,8 @@ func rendre(id_quete: String, personnage: Personnage, inventaire: Inventaire = n
 ## cours (il n'en donne pas deux à la fois), puis une à donner, puis une terminée.
 ## "" s'il n'en a aucune.
 func quete_du_donneur(id_pnj: String) -> String:
+	if donneurs_muets.has(id_pnj):
+		return ""
 	for voulue in ["a_rendre", "en_cours", "a_donner", "terminee"]:
 		for definition in Catalogue.lister_quetes():
 			if definition["donneur"] == id_pnj and situation(definition["id"]) == voulue:

@@ -106,6 +106,7 @@ func _exit_tree() -> void:
 ## est peut-être un autre héros.
 func carte_ouverte() -> void:
 	_ajouter_les_commandes()
+	deroulement.faire_taire()
 	deroulement.avancer()
 	deroulement.relancer()
 	_lancer_l_ouverture()
@@ -136,6 +137,47 @@ func _process(delta: float) -> void:
 		deroulement.sur_position(heros.global_position, str(get_node("/root/Sauvegarde").carte))
 	if heros != null:
 		_verifier_le_secours(heros)
+	_provoquer(INTERVALLE_S)
+
+
+# --- L'histoire provoque ce qu'elle attend --------------------------------------
+# Une étape « provoque »: "vague_seule" appelle la vraie vague (horloge du monde, celle de
+# /vague seule : elle s'annonce à l'horizon, marche sur le château et frappe la porte), à son
+# début et après chaque vague comptée. Rien venu en RELANCE_S : elle est rappelée.
+
+const RELANCE_S := 90.0
+var _provoque_cle := ""
+var _provoque_depuis := 0.0
+
+
+func _provoquer(pas: float) -> void:
+	var etape := deroulement.etape_en_cours()
+	if str(etape.get("provoque", "")) != "vague_seule":
+		_provoque_cle = ""
+		return
+	var cle := "%s#%d" % [deroulement.cle_de_l_etape(), deroulement.compte_de_l_etape()]
+	if cle != _provoque_cle:
+		_provoque_cle = cle
+		_provoque_depuis = 0.0
+		if deroulement.vague_venue() == 0:
+			_appeler_la_vague("l'étape l'attend")
+		return
+	_provoque_depuis += pas
+	if deroulement.vague_venue() == 0 and _provoque_depuis >= RELANCE_S:
+		_provoque_depuis = 0.0
+		_appeler_la_vague("rien n'est venu en %d s" % roundi(RELANCE_S))
+
+
+func _appeler_la_vague(pourquoi: String) -> void:
+	var horloge := get_tree().get_first_node_in_group("horloge_du_monde")
+	if horloge == null:
+		get_node("/root/Debug").noter("histoire", "vague appelée (%s) : pas d'horloge du monde sur cette carte" % pourquoi)
+		return
+	var refus: String = horloge.appeler("vagues")
+	get_node("/root/Debug").noter("histoire", "vague appelée (%s) : %s" % [pourquoi,
+		refus if refus != "" else "elle s'annonce, là dans %d s" % roundi(horloge.dans("vagues"))])
+	if refus == "":
+		_montrer_phrase("", "Un cor, au loin. Quelque chose marche sur le château.", "")
 
 
 # --- Le secours : une étape que rien du jeu ne termine encore -----------------

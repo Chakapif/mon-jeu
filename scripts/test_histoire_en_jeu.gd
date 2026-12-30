@@ -11,6 +11,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const DOSSIER := "user://test_histoire_en_jeu"
 const SCRIPT_DECOR := "user://test_histoire_en_jeu/decor.gd"
 const SCRIPT_ETAPE := "user://test_histoire_en_jeu/etape.gd"
+const HORLOGE := "user://test_histoire_en_jeu/horloge.gd"
 
 var _nb := 0
 var _echecs := 0
@@ -37,6 +38,7 @@ func _lancer() -> void:
 	await _tester_les_phrases(histoire)
 	await _tester_le_decor_et_la_relance(histoire, carte)
 	await _tester_le_secours(histoire)
+	_tester_la_vague(histoire)
 	_tester_le_bouton(histoire)
 	Recit.oublier()
 	Catalogue.choisir_reglages("")
@@ -74,6 +76,11 @@ func _ecrire_les_fichiers() -> void:
 			{"id": "emmene", "trace": "\\[histoire\\] passage : enfant emmené", "exemple": "[histoire] passage : enfant emmené"},
 			{"id": "laisse", "trace": "\\[histoire\\] passage : enfant laissé", "exemple": "[histoire] passage : enfant laissé"}]}]}
 	_ecrire(DOSSIER.path_join("02_cale.json"), JSON.stringify(sans_jeu))
+	var porte := {"titre": "La porte", "lieu": "le château", "niveau": 1, "passe": "Tenue.", "etapes": [
+		{"id": "vague", "type": "tenir", "provoque": "vague_seule", "trace": "\\[vagues\\] vague \\d+ finie",
+			"journal": "Tiens la porte.", "exemple": "[vagues] vague 2 finie en 40 s : 9 ennemis"}]}
+	_ecrire(DOSSIER.path_join("03_porte.json"), JSON.stringify(porte))
+	_ecrire(HORLOGE, "extends Node\nvar appels := 0\nfunc appeler(_id: String) -> String:\n\tappels += 1\n\treturn \"\"\nfunc dans(_id: String) -> float:\n\treturn 60.0\n")
 
 
 func _ouvrir_une_carte() -> Node3D:
@@ -193,3 +200,26 @@ func _tester_le_secours(histoire: Node) -> void:
 	_verifier(root.get_node("Joueur").histoire.faits.get("choix:enfant") == "laisse" and histoire.deroulement.quete_en_cours().is_empty()
 		and histoire.reperes_de_secours().is_empty(), "le repère choisi fait le choix ; la quête est finie, plus de repère")
 	heros.free()
+
+
+# L'histoire provoque ce qu'elle attend : la vague est appelée, rappelée si rien ne vient.
+func _tester_la_vague(histoire: Node) -> void:
+	print("\n-- La quête appelle sa vague --")
+	var horloge: Node = load(HORLOGE).new()
+	horloge.add_to_group("horloge_du_monde")
+	current_scene.add_child(horloge)
+	_notes.clear()
+	histoire.deroulement.avancer()
+	histoire._provoquer(0.5)
+	_verifier(histoire.deroulement.etape_en_cours().get("id") == "vague" and horloge.appels == 1,
+		"l'étape commence : la vraie vague est appelée (%d)" % horloge.appels)
+	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] vague appelée (l'étape l'attend)")), "au journal")
+	histoire._provoquer(100.0)
+	_verifier(horloge.appels == 2 and _notes.any(func(t: String) -> bool: return "rien n'est venu" in t),
+		"rien n'est venu : elle est rappelée, et c'est au journal")
+	root.get_node("Debug").noter("vagues", "vague 2 venue seule : 9 ennemis")
+	histoire._provoquer(100.0)
+	_verifier(horloge.appels == 2, "venue : on ne la rappelle plus")
+	root.get_node("Debug").noter("vagues", "vague 2 finie en 80 s : 9 ennemis")
+	_verifier(histoire.deroulement.quete_en_cours().is_empty(), "repoussée : la quête est finie")
+	horloge.free()

@@ -127,9 +127,6 @@ func _entrer_etape() -> void:
 		_dire(etape.get("phrases", []))
 	change.emit()
 	match etape["type"]:
-		"quete":  # déjà rendue avant que l'histoire la demande : elle compte
-			if joueur.quetes.nombre_rendues(etape["quete"]) > 0 or joueur.quetes.situation(etape["quete"]) == "terminee":
-				finir_etape(etape.get("id", ""))
 		"script":
 			script_demande.emit(etape)
 
@@ -217,9 +214,34 @@ func sur_trace(texte: String) -> void:
 				_choisir(etape, option)
 				return
 		return
+	if str(etape.get("provoque", "")) == "vague_seule" and not _vague_venue_finie(texte):
+		return
 	if etape.has("trace") and _cherche(str(etape["trace"]), texte) \
 			or etape.has("cible") and _mort_de(etape["cible"], texte):
 		_compter(etape)
+
+
+## La vague qu'attend une étape « provoque »: "vague_seule" : celle qui s'annonce et marche sur le
+## château (vague_seule.gd, « venue seule »). Une vague d'essai qui finit ne compte pas.
+func vague_venue() -> int:
+	return int(memoire().compteurs.get(_cle_compteur() + ":venue", 0))
+
+
+func _vague_venue_finie(texte: String) -> bool:
+	var venue := RegEx.create_from_string("^\\[vagues\\] vague (\\d+) (venue seule|reprise)").search(texte)
+	if venue != null:
+		memoire().compteurs[_cle_compteur() + ":venue"] = int(venue.get_string(1))
+		_noter("vague %s venue sur le château (%s)" % [venue.get_string(1), cle_de_l_etape()])
+		return false
+	var finie := RegEx.create_from_string("^\\[vagues\\] vague (\\d+) finie").search(texte)
+	if finie == null:
+		return false
+	if vague_venue() != int(finie.get_string(1)):
+		_noter("vague %s finie, mais pas venue sur le château : elle ne compte pas (%s)" % [
+			finie.get_string(1), cle_de_l_etape()])
+		return false
+	memoire().compteurs.erase(_cle_compteur() + ":venue")
+	return true
 
 
 func sur_quete_rendue(id_quete: String) -> void:
@@ -315,6 +337,17 @@ func secours_atteint(option := "") -> void:
 		finir_etape(str(etape.get("id", "")))
 
 
+## Ceux dont les quêtes d'avant l'histoire se taisent (« taire_ses_quetes ») : ils ne parlent
+## plus que de l'histoire. Appelé à chaque ouverture de carte (histoire.gd).
+func faire_taire() -> void:
+	if joueur.get("quetes") == null:
+		return
+	for qui: String in Recit.personnages(dossier):
+		var fiche: Dictionary = Recit.personnages(dossier)[qui]
+		if fiche.get("taire_ses_quetes", false) and str(fiche.get("pnj", "")) != "":
+			joueur.quetes.donneurs_muets[str(fiche["pnj"])] = true
+
+
 ## Vrai si l'étape en cours attend qu'on parle à [param id_pnj].
 func attend(id_pnj: String) -> bool:
 	var qui := Recit.qui_est(id_pnj, dossier)
@@ -365,6 +398,8 @@ func _replique(qui: String, etape_seulement: bool) -> String:
 						return dite
 	if etape_seulement:
 		return ""
+	if not etape.is_empty() and Recit.personnages(dossier).get(qui, {}).get("guide", false):
+		return _remplir(str(etape["journal"]))  # il redit où aller
 	var fiche := quete_en_cours()
 	var propres: Array = fiche.get("repliques", {}).get(qui, []) if not fiche.is_empty() else []
 	for ligne: Dictionary in propres + Recit.personnages(dossier).get(qui, {}).get("repliques", []):

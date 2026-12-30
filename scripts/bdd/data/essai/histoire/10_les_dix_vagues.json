@@ -8,10 +8,11 @@
 		{
 			"id": "vagues",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"trace": "\\[vagues\\] vague \\d+ finie",
 			"quantite": 10,
 			"journal": "L'armée marche. Tiens.",
-			"exemple": "[vagues] vague 3 repoussée en 40 s, château 100 %, sans perte, niveau 3"
+			"exemple": "[vagues] vague 3 finie en 40 s : 12 ennemis",
+			"provoque": "vague_seule"
 		},
 		{
 			"id": "repli",
