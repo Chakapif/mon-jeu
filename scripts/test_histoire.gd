@@ -486,6 +486,10 @@ func _tester_a_tester() -> void:
 		for avant in range(1, numero):
 			ok = ok and joueur.histoire.sait("fait:" + Recit.par_numero(avant)["id"])
 		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %d" % numero)
+		if fiche.get("a_venir", false):
+			_verifier(ok and ligne.is_empty(), "quête %d : à venir, pas de bouton dans la liste" % numero)
+			joueur.free()
+			continue
 		_verifier(ok and ligne.size() == 1, "quête %d : son bouton mène à son début, niveau %d, mémoire d'avant" % [numero, fiche.get("niveau", 1)])
 		joueur.free()
 	var fort = Joueur.new()
