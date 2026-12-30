@@ -23,7 +23,7 @@ const TAILLE := Vector2i(1280, 720)
 const RECUL := 12.0      # mètres entre le héros et l'endroit, à l'arrivée
 const PRES := 7.0        # mètres entre la caméra « chose » et l'endroit
 const POSEES := 20       # images laissées au monde après avoir posé le héros
-const DESSINEES := 4     # images avant chaque photo
+const DESSINEES := 3     # images avant chaque photo
 
 var _dossier := "pilotes"
 var _histoire: Node
@@ -47,6 +47,8 @@ func _lancer() -> void:
 	_legendes = FileAccess.open(_dossier.path_join("legendes.txt"), FileAccess.READ_WRITE if FileAccess.file_exists(_dossier.path_join("legendes.txt")) else FileAccess.WRITE)
 	_legendes.seek_end()
 	root.size = TAILLE
+	# Le plus rapide : rien n'est dessiné entre deux photos (le monde, lui, avance).
+	RenderingServer.render_loop_enabled = false
 	Catalogue.choisir_reglages("essai")
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 1800:
@@ -186,12 +188,15 @@ func _attendre(secondes: float) -> void:
 
 
 func _photo(nom: String, legende: String) -> int:
+	var t0 := Time.get_ticks_msec()
+	RenderingServer.render_loop_enabled = true
 	for i in DESSINEES:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var chemin := _dossier.path_join(nom + ".jpg")
 	var e := root.get_texture().get_image().save_jpg(chemin, 0.88)
-	print("@@PHOTO VUE %s" % chemin)
+	RenderingServer.render_loop_enabled = false
+	print("@@PHOTO VUE %s (%d ms)" % [chemin, Time.get_ticks_msec() - t0])
 	_legendes.store_line("%s.jpg : %s" % [nom, legende])
 	_legendes.flush()
 	return 0 if e == OK else 1
