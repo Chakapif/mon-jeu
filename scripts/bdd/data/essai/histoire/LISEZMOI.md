@@ -25,6 +25,8 @@ Les quêtes se suivent dans l'ordre des numéros : une seule est en cours à la 
 }
 ```
 
+- `decor` (facultatif) : `[{"scene": "res://…tscn" ou "script": "res://…gd", "lieu": [x, y, z], "si": {…}}]`,
+  ce qui reste dans le monde après la quête (les portails, le mur, la porte des morts). Voir « Décor qui dure ».
 - `conditions` (facultatif) : `apres` vaut par défaut la quête du numéro d'avant.
 - `niveau` : celui du héros que donne le bouton « À tester ».
 - `donne` : `{"emplacement", "rarete"}` attend le butin sans hasard (chantier-butin) ; noté au journal de partie.
@@ -92,6 +94,18 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
   `carte_rouverte(carte)` de `/root/Histoire`.
 - Elle est sauvée avec la partie, et se perd avec le héros. Ce qui survit est dans le compte, avec le
   coffre : le mur des noms (`histoire_du_compte.gd`). Le héros qui tombe y est gravé.
+
+## Relance, décor qui dure, file de phrases
+
+- **Relance** : à chaque ouverture de carte, le script de l'étape « script » en cours est relancé
+  (`commencer()` rappelé). Il accepte d'être relancé et retrouve son état dans la mémoire du monde.
+- **Décor qui dure** : le champ `decor` d'une fiche. À chaque ouverture de carte, et dès que la mémoire
+  change, chaque décor dont `si` est vrai (par défaut `{"fait:<id de la quête>": true}`) est posé sur la
+  carte, à `lieu` ; `poser(deroulement, decor)` est appelé s'il existe. `si` devenu faux : il est retiré.
+- **File de phrases** : les phrases dites d'un coup passent l'une après l'autre en bas de l'écran (de 3 à
+  8 s selon leur longueur, 0,6 s d'écart), chacune au journal (`dit : …` quand elle est dite,
+  `à l'écran : …` quand elle s'affiche).
+- **Crochet d'ouverture** : `a_l_ouverture.json`, et le signal `carte_rouverte(carte)`.
 
 ## Essayer
 
