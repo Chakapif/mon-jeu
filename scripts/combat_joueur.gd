@@ -82,6 +82,7 @@ signal mana_insuffisant(capacite: Dictionary)
 ## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
 signal coup_porte(cible: Node3D, degats: int)
 
+const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -113,6 +114,10 @@ const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbi
 const CASE_DE_SURVIE := 4
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+## Contre un créneau ou un parapet, le héros se penche : il regarde de ses yeux, la tête
+## passée au-dessus (choix d'essai, à revoir).
+const HAUTEUR_OEIL := 1.6
+const PENCHE_M := 0.9
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
 const HAUTEUR_MELEE := 2.0
 
@@ -1313,7 +1318,23 @@ func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
 	# Au millimètre près : la limite de portée reste à portée.
 	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0) + 0.01):
 		return "Trop loin"
-	return "" if _en_vue(ennemi) else "Pas de vue"
+	if _en_vue(ennemi):
+		return ""
+	_noter_ce_qui_bouche(ennemi)
+	return "Pas de vue"
+
+
+# Chaque « Pas de vue » dit au journal ce qui bouche, et où.
+func _noter_ce_qui_bouche(ennemi: Node3D) -> void:
+	var debug := get_node("/root/Debug")
+	var depart := _oeil(ennemi.global_position)
+	var bouche := Explosion.obstacle(_joueur.get_parent(), depart, ennemi.global_position + HAUTEUR_TIR, ennemi)
+	var quoi := "rien"
+	if not bouche.is_empty():
+		var corps: Object = bouche["collider"]
+		var forme: Node = corps.shape_owner_get_owner(corps.shape_find_owner(bouche["shape"])) if corps is CollisionObject3D else null
+		quoi = "%s (%s) en (%.1f, %.1f, %.1f)" % [corps.get("name"), forme.name if forme != null else "?", bouche["position"].x, bouche["position"].y, bouche["position"].z]
+	debug.noter("combat", "pas de vue sur %s depuis (%.1f, %.1f, %.1f) : %s bouche" % [debug.id_de(ennemi), depart.x, depart.y, depart.z, quoi])
 
 
 # Pour un sort à distance, depuis les pieds du tireur. Pour le dragon toujours
@@ -1325,8 +1346,23 @@ func _trop_loin(ennemi: Node3D, depuis: Vector3, portee: float) -> bool:
 
 
 func _en_vue(ennemi: Node3D) -> bool:
-	return Explosion.voit(_joueur.get_parent(), _joueur.global_position + HAUTEUR_TIR,
+	return Explosion.voit(_joueur.get_parent(), _oeil(ennemi.global_position),
 		ennemi.global_position + HAUTEUR_TIR, ennemi)
+
+
+## D'où le héros regarde vers [param vers] : à hauteur de tir, ou penché par-dessus le
+## créneau qu'il a juste devant lui, à la ceinture (Calques.CRENEAUX).
+func _oeil(vers: Vector3) -> Vector3:
+	var tir := _joueur.global_position + HAUTEUR_TIR
+	var plat := Vector3(vers.x - tir.x, 0.0, vers.z - tir.z)
+	if plat.length() < 0.01 or not _joueur.is_inside_tree():
+		return tir
+	plat = plat.normalized()
+	var ceinture := _joueur.global_position + Vector3.UP * 0.6
+	var requete := PhysicsRayQueryParameters3D.create(ceinture, ceinture + plat * PENCHE_M, Calques.CRENEAUX)
+	if _joueur.get_world_3d().direct_space_state.intersect_ray(requete).is_empty():
+		return tir
+	return _joueur.global_position + Vector3.UP * HAUTEUR_OEIL + plat * PENCHE_M
 
 
 # Un sort à distance monte et descend, mais ne traverse pas le décor ; la mêlée,
