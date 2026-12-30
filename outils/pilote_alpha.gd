@@ -9,6 +9,9 @@ extends SceneTree
 ##     par quête finie) ; jusqu_a=11 : s'arrête une fois la quête 11 finie (un morceau de la chaîne)
 ##   photos=res://photos quetes=2,3 : la même partie, rien n'y change ; au début et à la fin de
 ##     chaque étape de ces quêtes, l'écran (qNN-etape[-fait].jpg) et ses textes (sans --headless)
+##   passer=5 : pas une preuve de jeu : /histoire 5, puis /histoire_passer étape après étape jusqu'à
+##     la fin de la quête 18 (ou jusqu_a=) ; vérifie que rien ne plante et qu'aucune erreur de script
+##     ne sort, quête par quête (cartes qui changent, combats lancés, scènes)
 ##   depuis=N : exploration seulement, commence à la quête N par /histoire N (pas une preuve)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
@@ -93,6 +96,7 @@ var _photos := 0
 var _images := true               # planche : faux, les textes seulement (sans rendu)
 var _dague := false
 var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le pilote ne sait pas jouer
+var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire_passer jusqu'au bout
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
 var _partie_de_depart := ""       # une vraie sauvegarde, copiée dans PARTIE avant d'ouvrir la carte
@@ -145,6 +149,8 @@ func _lancer() -> void:
 			_dossier_images = _planche
 		elif mot.begins_with("photos="):
 			_dossier_images = mot.substr(7)
+		elif mot.begins_with("passer="):
+			_passer = int(mot.substr(7))
 		elif mot.begins_with("jusqu_a="):
 			_jusqu_a = int(mot.substr(8))
 		elif mot.begins_with("depuis="):
@@ -198,6 +204,14 @@ func _lancer() -> void:
 	if _histoire != null and _histoire.get("deroulement") != null:
 		_noter("système « histoire » présent : le pilote suit son fil")
 		await _jouer_etape(plan["etapes"][0])  # le réveil
+		if _passer > 0:
+			await _passer_de_quete_en_quete()
+			_noter(_chaine)
+			_ecrire_la_table()
+			_noter("fin du tour : table écrite dans %s" % _chemin_table)
+			print("=== fini ===")
+			quit(0)
+			return
 		if _depuis > 1:
 			var dit := Commandes.executer("/histoire %d" % _depuis)
 			_origine = "/histoire %d, exploration, pas une preuve" % _depuis
@@ -1023,6 +1037,57 @@ func _finir_la_ligne(ligne: Dictionary, debut: float) -> void:
 		_etat(ligne), ligne["bloque"], ligne["ecran"], ligne["minimap"], ligne["niveau"], ligne["equipement"], ligne["erreurs"],
 		" ; ".join(PackedStringArray(ligne["notes"]))])
 	_ecrire_la_table()
+
+
+## Le bloc sauté (passer=N) : de quête en quête par les commandes d'essai, sans jouer. Ce qui
+## compte : pas de plantage, pas d'erreur de script, chaque quête commence et finit.
+func _passer_de_quete_en_quete() -> void:
+	var der = _histoire.deroulement
+	var Recit = load("res://scripts/histoire/recit.gd")
+	var fin := _jusqu_a if _jusqu_a > 0 else 18
+	_origine = "/histoire %d puis /histoire_passer, pas une preuve de jeu" % _passer
+	_tricher("bloc sauté : /histoire %d puis /histoire_passer à chaque étape" % _passer)
+	_noter("bloc sauté : /histoire %d -> %s" % [_passer, Commandes.executer("/histoire %d" % _passer)])
+	await _attendre(3.0)
+	var ligne := {}
+	var numero := 0
+	var debut := _temps
+	var vues: Array[int] = []
+	for garde in 600:
+		if not is_instance_valid(_histoire):
+			_histoire = root.get_node_or_null("Histoire")
+		der = _histoire.deroulement
+		var fiche: Dictionary = der.quete_en_cours()
+		var n := int(fiche.get("numero", 0)) if not fiche.is_empty() else 0
+		if n != numero:
+			if not ligne.is_empty():
+				ligne["finie"] = _heure(_temps)
+				_finir_la_ligne(ligne, debut)
+			if n == 0 or n > fin:
+				break
+			numero = n
+			vues.append(n)
+			debut = _temps
+			ligne = _ligne_vide(n, str(fiche.get("titre", "")), "histoire_" + str(fiche.get("id", "")), "")
+			ligne["commencee"] = _heure(_temps)
+			_noter("bloc sauté : quête %d, %s" % [n, fiche.get("titre", "")])
+		var cle: String = der.cle_de_l_etape()
+		var dit := Commandes.executer("/histoire_passer")
+		_noter("bloc sauté : %s -> %s" % [cle, dit])
+		var avant := current_scene
+		await _attendre(1.5)
+		if current_scene != avant:
+			await _attendre_la_carte()
+			_noter("bloc sauté : la carte a changé (%s)" % (current_scene.scene_file_path if current_scene != null else "aucune"))
+			await _attendre(1.0)
+	if not ligne.is_empty() and not _lignes.has(ligne):
+		ligne["bloque"] = "pas finie après 600 passages"
+		_finir_la_ligne(ligne, debut)
+	var avec_erreurs := _lignes.filter(func(l: Dictionary) -> bool: return str(l.get("erreurs", "0")) not in ["", "0"])
+	_chaine = "CHAÎNE (bloc sauté, pas une preuve de jeu) : quêtes %s passées ; %s ; %s" % [
+		", ".join(PackedStringArray(vues.map(func(v: int) -> String: return str(v)))),
+		"aucune erreur de script" if avec_erreurs.is_empty() else "erreurs dans %d quête(s)" % avec_erreurs.size(),
+		"fini à la quête %d" % fin if der.situation(Recit.par_numero(fin)) == "finie" else "la quête %d n'est pas finie" % fin]
 
 
 ## Ce que ferait un joueur qui suit ce qui est écrit. Renvoie ce qui a été fait, pour la
