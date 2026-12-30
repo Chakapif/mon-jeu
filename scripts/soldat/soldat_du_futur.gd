@@ -50,6 +50,10 @@ const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
+const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
+## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
+const CAPSULES_MAX := 24
+const LIRE_UN_CORPS_S := 0.1
 ## Une vraie explosion, celle de la boule de feu et des bombes du jeu (beaux_sorts.gd).
 const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
@@ -69,6 +73,7 @@ var accroupi := false
 var vue: Camera3D
 var fusil: Node3D
 var avion: Node             ## son coup ultime (avion.gd)
+var corps_vise: CorpsVise   ## le corps que ses balles touchent (corps_vise.gd)
 
 var _facons: Node
 var _carte: Node
@@ -100,6 +105,7 @@ var _sursauts := {}         # ennemi (numéro) -> heure de son dernier sursaut
 var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
+var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
 var _secondes := -1         # celles de l'avion, déjà écrites
 
 
@@ -108,6 +114,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	corps_vise = CorpsVise.new(reglages["fusil"])
 	_facons = get_parent()
 	_carte = _facons.get_parent()
 	_joueur = _carte.get_node("Player")
@@ -259,6 +266,7 @@ func _baisser(raison: String) -> void:
 	en_main = false
 	_tout_relacher()
 	accroupi = false
+	corps_vise.oublier()
 	_ecrire_le_chargeur()
 	# Reposer le fusil juste avant un coup ne l'évite pas : il reste fragile un moment.
 	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison == "reposé" else 0.0
@@ -401,6 +409,10 @@ func _physics_process(delta: float) -> void:
 			_combat.facon = null
 	if not en_main or avion.en_vol:
 		return
+	_avant_corps -= delta
+	if _avant_corps <= 0.0:
+		_avant_corps = LIRE_UN_CORPS_S
+		corps_vise.preparer(get_tree().get_nodes_in_group("ennemis"), vue.global_position, reglages["fusil"]["portee_m"])
 	if recharge > 0.0:
 		recharge -= delta
 		_jouer_les_temps()
@@ -511,21 +523,45 @@ func _tirer() -> void:
 		recharger()
 
 
-# La balle arrive tout de suite : un seul rayon, contre le décor et les corps.
+# La balle arrive tout de suite : le décor l'arrête, et elle touche le corps que l'on voit.
 func _envoyer(depart: Vector3, direction: Vector3, net: bool) -> void:
-	var fin := depart + direction * float(reglages["fusil"]["portee_m"])
-	var rayon := PhysicsRayQueryParameters3D.create(depart, fin, Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
-	var coup := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
-	if coup.is_empty():
-		tire.emit(fin, Vector3.ZERO, null, false)
-		return
-	var ennemi := _ennemi_de(coup["collider"])
-	var tete := ennemi != null and _est_la_tete(ennemi, coup["position"])
+	var coup := _suivre_la_balle(depart, direction)
+	var ennemi: Node3D = coup["ennemi"]
 	if ennemi != null:
-		_blesser(ennemi, coup["position"], tete, net)
-	else:
+		_blesser(ennemi, coup["position"], coup["tete"], net)
+	elif coup["normal"] != Vector3.ZERO:
 		_son("soldat_impact_decor", coup["position"])
-	tire.emit(coup["position"], coup["normal"], ennemi, tete)
+	tire.emit(coup["position"], coup["normal"], ennemi, coup["tete"])
+
+
+# {"position", "normal", "ennemi" (ou null), "tete"}. La capsule d'un ennemi dont le modèle est
+# connu n'arrête rien : une balle qui passe à côté de ce qu'on voit continue.
+func _suivre_la_balle(depart: Vector3, direction: Vector3) -> Dictionary:
+	var portee: float = reglages["fusil"]["portee_m"]
+	var rayon := PhysicsRayQueryParameters3D.create(depart, depart + direction * portee,
+		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
+	var espace := _joueur.get_world_3d().direct_space_state
+	var fin := {"position": rayon.to, "normal": Vector3.ZERO, "ennemi": null, "tete": false}
+	for i in CAPSULES_MAX:
+		var coup := espace.intersect_ray(rayon)
+		if coup.is_empty():
+			break
+		var qui := _ennemi_de(coup["collider"])
+		if qui != null and corps_vise.connait(qui):
+			rayon.exclude += [coup["rid"]]
+			continue
+		fin = {"position": coup["position"], "normal": coup["normal"], "ennemi": qui,
+			"tete": qui != null and _est_la_tete(qui, coup["position"])}
+		portee = depart.distance_to(coup["position"])
+		break
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		if _ennemi_de(ennemi) != ennemi:
+			continue
+		var entree := corps_vise.toucher(ennemi, depart, direction, portee)
+		if not entree.is_empty():
+			portee = depart.distance_to(entree["position"])
+			fin = {"position": entree["position"], "normal": -direction, "ennemi": ennemi, "tete": entree["tete"]}
+	return fin
 
 
 func _ennemi_de(corps: Node) -> Node3D:
@@ -536,6 +572,7 @@ func _ennemi_de(corps: Node) -> Node3D:
 	return corps as Node3D
 
 
+# Sans modèle connu, le haut de sa capsule.
 func _est_la_tete(ennemi: Node3D, point: Vector3) -> bool:
 	var collision := ennemi.get("collision") as Node3D
 	return collision != null and point.y - ennemi.global_position.y \
@@ -559,18 +596,18 @@ func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
 	if "encaisse_debout" in ennemi:
 		ennemi.encaisse_debout = false
 	_combat.coup_porte.emit(ennemi, donnes)
-	_montrer_l_impact(ennemi, point)
+	_montrer_l_impact(ennemi, point, tete)
 	_compter("touchees")
 	_compter("tete", int(tete))
 	_compter("degats", donnes)
 	_son("soldat_tete" if tete else "soldat_impact_corps", point)
 
 
-# Un éclat au point touché, et le corps qui accuse le coup.
-func _montrer_l_impact(ennemi: Node3D, point: Vector3) -> void:
+# Un éclat au point touché, plus gros à la tête, et le corps qui accuse le coup.
+func _montrer_l_impact(ennemi: Node3D, point: Vector3, tete: bool) -> void:
 	var sens := (point - vue.global_position).normalized()
 	if EffetsHeros.actifs():
-		EffetsHeros.impact(_carte, ennemi, point, sens, false)
+		EffetsHeros.impact(_carte, ennemi, point, sens, tete)
 	var impact: Node = _joueur.get_node_or_null("Impact/ImpactDynamique")
 	if impact != null and ennemi.est_vivant():
 		impact.fremir(ennemi, sens)
