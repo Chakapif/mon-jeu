@@ -316,4 +316,8 @@ func _rend_tout() -> void:
 	await _images(30)
 	_verifier(_joueur.is_on_floor() and _joueur.global_position.distance_to(DEPART) < 3.0,
 		"le joueur reprend pied et marche comme avant")
+	for i in 20:  # la poussière et les braises du dernier choc finissent de s'effacer
+		if _monde.get_child_count() == 2:
+			break
+		await _images(30)
 	_verifier(_monde.get_child_count() == 2, "rien ne reste de l'essai dans la scène : %s" % [_monde.get_children()])
