@@ -224,7 +224,7 @@ func _tester_version_d_avant() -> void:
 
 func _tester_les_autres_cartes() -> void:
 	for carte: String in ["jeu", "jeanzantest"]:
-		print("\n-- %s : pareil --" % Cartes.CARTES[carte]["nom"])
+		print("\n-- %s --" % Cartes.CARTES[carte]["nom"])
 		var partie := _partie({VUE: 1, "epee:rare": 1})
 		partie["partie"]["joueur"]["longue_vue_a_sa_place"] = true
 		await _rouvrir(partie, carte)

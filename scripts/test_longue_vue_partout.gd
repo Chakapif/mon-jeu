@@ -7,8 +7,6 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
 ## seule. Pour chacune, une partie neuve, puis après la mort : elle est là, et elle s'ouvre.
 
 const VUE := "longue_vue"
-## Une carte où le game designer l'éteint : son nom ici, et « longue_vue » à false dans ses systèmes (#243).
-const SANS_ELLE := []
 
 
 func _lancer() -> void:
@@ -20,34 +18,32 @@ func _lancer() -> void:
 	root.size = Vector2i(1280, 720)
 	_une_carte_neuve()
 	for carte: String in Cartes.CARTES:
-		if carte in SANS_ELLE:
-			Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte, comme le veut le game designer" % carte)
-		else:
-			await _sur_la_carte(carte)
+		await _sur_la_carte(carte)
 	_nettoyer()
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
 
-## Un monde inventé, qui ne dit rien, puis un autre qui essaie de l'éteindre.
+## Un monde inventé, qui ne dit rien ; puis chaque carte essaie de l'éteindre dans son dossier.
 func _une_carte_neuve() -> void:
 	print("\n-- Une carte neuve --")
-	for couches: String in ["essai+mondes/carte_neuve", "mondes/carte_neuve"]:
+	for couches: String in ["essai+mondes/carte_neuve", "mondes/carte_neuve", "essai+jeanzantest+mondes/carte_neuve"]:
 		Catalogue.choisir_reglages(couches)
 		_verifier(Catalogue.systeme_actif(VUE), "%s : allumée sans rien écrire" % couches)
 	var copie := "user://test_partout/"
-	for dossier: String in ["", "essai/"]:
+	for dossier: String in ["", "essai/", "jeanzantest/"]:
 		DirAccess.make_dir_recursive_absolute(copie + dossier)
 		for fichier in DirAccess.get_files_at("res://scripts/bdd/data/" + dossier):
 			DirAccess.copy_absolute("res://scripts/bdd/data/" + dossier + fichier, copie + dossier + fichier)
-	DirAccess.make_dir_recursive_absolute(copie + "mondes/carte_neuve")
-	var ecrit := FileAccess.open(copie + "mondes/carte_neuve/systemes.json", FileAccess.WRITE)
-	ecrit.store_string(JSON.stringify({VUE: false}))
-	ecrit.close()
+	for dossier: String in ["essai", "jeanzantest", "autre_carte", "mondes/carte_neuve"]:
+		DirAccess.make_dir_recursive_absolute(copie + dossier)
+		var ecrit := FileAccess.open(copie + dossier + "/systemes.json", FileAccess.WRITE)
+		ecrit.store_string(JSON.stringify({VUE: false}))
+		ecrit.close()
 	Catalogue.dossier = copie
-	Catalogue.recharger()
-	_verifier(Catalogue.systeme_actif(VUE), "éteinte dans son dossier : allumée quand même")
+	for couches: String in ["", "essai", "essai+jeanzantest", "essai+autre_carte", "essai+mondes/carte_neuve", "essai+jeanzantest+mondes/carte_neuve"]:
+		Catalogue.choisir_reglages(couches)
+		_verifier(Catalogue.systeme_actif(VUE), "%s : éteinte dans son dossier, allumée quand même" % couches)
 	Catalogue.dossier = ""
 	Catalogue.recharger()
 

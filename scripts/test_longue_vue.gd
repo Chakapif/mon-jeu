@@ -323,7 +323,7 @@ func _tester_objet() -> void:
 		"ni chez les marchands, ni en récompense de quête : absente de la liste de tout ce qui s'équipe (%d)" % equipements.size())
 	var etal := Marchand.new()
 	etal.renouveler_si_besoin(_donnees.quetes, rng)
-	_verifier(etal.stock.size() > 10 and not str(etal.stock).contains(OBJET), "et de l'étal du jour (%d lignes)" % etal.stock.size())
+	_verifier(etal.stock.size() > 10 and not etal.stock.keys().any(func(c: String) -> bool: return c.get_slice(":", 0) == OBJET), "et de l'étal du jour (%d lignes)" % etal.stock.size())
 
 
 # Elle a sa place : l'arme reste équipée, avec tout ce qu'elle donne.

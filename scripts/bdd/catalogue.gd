@@ -84,8 +84,8 @@ const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
-## Allumés sur toute carte faite avec des données (mondes/) sans qu'elle ait à l'écrire, et même si
-## elle les éteint : une carte neuve les a toujours.
+## Allumés sur toutes les cartes sans qu'elles aient à l'écrire, et même si l'une les éteint : une
+## carte neuve les a toujours.
 const PARTOUT := ["longue_vue"]
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_COMBATS := "res://scripts/bdd/data/combats_dynamiques.json"
@@ -202,9 +202,8 @@ static func _assurer_chargement() -> void:
 	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
-	if _derniere_couche().begins_with(Monde.PREFIXE):
-		for nom: String in PARTOUT:
-			_systemes[nom] = true
+	for nom: String in PARTOUT:
+		_systemes[nom] = true
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
 	if _systemes.get("objets_realistes", false):
