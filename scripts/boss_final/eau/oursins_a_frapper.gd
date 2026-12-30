@@ -193,14 +193,14 @@ func frapper(rang: int, conduite: Node3D, attaque: Dictionary) -> void:
 
 
 ## Un coup automatique sur l'oursin qui file : un peu plus de temps avant d'être rejoint.
-## [param intervalle] : secondes jusqu'au coup automatique suivant.
-func soutenir(rang: int, conduite: Node3D, intervalle: float) -> void:
+## [param intervalle] : secondes jusqu'au coup automatique suivant. Faux s'il n'y peut rien.
+func soutenir(rang: int, conduite: Node3D, intervalle: float) -> bool:
 	var o := liste[rang]
 	var e := elans[rang]
 	var avance := ecart(rang, conduite)
 	# Déjà rejoint, il est trop tard : il faut un vrai coup.
 	if e.etat != Etat.LANCE or e.seul or e.conduite != conduite or avance == INF or e.ecoule >= e.duree:
-		return
+		return false
 	var reglage: Dictionary = reglages["elan"]
 	e.bond = maxf(e.pente(e.ecoule), float(reglage["bond_min_m_s"]))
 	e.duree += intervalle * float(reglage["auto_prolonge"]) - e.ecoule
@@ -210,6 +210,7 @@ func soutenir(rang: int, conduite: Node3D, intervalle: float) -> void:
 	e.reprise = REPRISE_S + maxf(-avance, 0.0) / e.bond
 	o.elan_restant = e.duree
 	_eclabousser(o.noeud.position, 12)
+	return true
 
 
 # Il atteindra le prochain carrefour avant d'être rejoint, et de là, la gueule.

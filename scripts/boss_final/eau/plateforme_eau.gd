@@ -705,11 +705,14 @@ func _sur_oursin_touche(rang: int, sort: String) -> void:
 		return
 	if attaque.is_empty():  # le coup automatique n'a pas de fiche : il soutient, sans lancer
 		var seul: Node = frappeur.joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
-		if seul != null:
-			oursins.soutenir(rang, frappeur, seul.attente())
+		if seul != null and oursins.soutenir(rang, frappeur, seul.attente()):
+			_noter("oursin soutenu au coup automatique : rejoint dans %.1f s, à %.1f m devant" % [
+				oursins.elans[rang].duree, oursins.ecart(rang, frappeur)])
 		return
 	if oursins.attend(rang):
 		_noter("oursin lancé, à %s" % attaque["nom"].to_lower())
+	else:
+		_noter("oursin relancé, à %s, à %.1f m devant" % [attaque["nom"].to_lower(), oursins.ecart(rang, frappeur)])
 	oursins.frapper(rang, frappeur, attaque)
 
 
