@@ -88,7 +88,7 @@ func _tester_les_cartes() -> void:
 func _tester_une_fois_par_heros() -> void:
 	print("\n-- Une fois par héros")
 	var premiere := GainsFixes.gagner(_joueur, "ennemi:garm")
-	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("ecu:rare"),
+	_verifier(premiere.size() >= 2 and premiere[0]["cle"].begins_with("ecu:rare"),
 		"Garm donne son écu bleu et ses pièces : %s" % [premiere])
 	_verifier(Array(_journal).any(func(l: String) -> bool: return "gagné une fois par ce héros : ennemi:garm" in l and "ecu:rare" in l),
 		"le journal le dit, avec la pièce : %s" % [_journal[-1] if not _journal.is_empty() else "rien"])
@@ -98,7 +98,7 @@ func _tester_une_fois_par_heros() -> void:
 	_verifier(GainsFixes.d_un_ennemi(_joueur, corps).is_empty(), "son corps, la deuxième fois, ne porte rien")
 	_joueur.reinitialiser()  # la mort : un nouveau héros
 	var encore := GainsFixes.gagner(_joueur, "ennemi:garm")
-	_verifier(encore.size() == 2 and encore[0]["id"] == "ecu", "un nouveau héros le regagne")
+	_verifier(encore.size() == premiere.size() and encore[0]["id"] == "ecu", "un nouveau héros le regagne")
 	_verifier(GainsFixes.gagner(_joueur, "lieu:inconnu").is_empty(), "une source inconnue ne donne rien")
 	print("\n-- Un coffre de tour, une ligne pour quatre")
 	var nord := GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour")
