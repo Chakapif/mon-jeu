@@ -58,9 +58,6 @@ func _ready() -> void:
 	_durcir(modele)
 	_poser_les_fumees(modele)
 	_poser_le_fusil(modele.find_child("PlaceDuFusil", true, false) as Node3D)
-	var facons := _facons()
-	if facons != null:
-		facons.change.connect(_sur_la_facon)
 
 
 func _habiller(modele: Node3D) -> void:
@@ -159,6 +156,9 @@ func prendre() -> bool:
 		get_node("/root/Debug").noter("epave", "fusil refusé : " + refus)
 		return false
 	fusil.visible = false
+	# Écouté ici, pas à l'ouverture : la carte n'est pas encore « current_scene » quand l'épave naît.
+	if not facons.change.is_connected(_sur_la_facon):
+		facons.change.connect(_sur_la_facon)
 	get_node("/root/Debug").noter("epave", "fusil pris")
 	return true
 
