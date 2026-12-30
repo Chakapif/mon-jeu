@@ -10,7 +10,6 @@ extends Node
 ## et c'est premier_sous() qui dit laquelle : ce qui est sous le curseur d'abord, le
 ## corps à fouiller en dernier. Le ciblage, les métiers et le curseur suivent sa réponse.
 
-const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PierresExperience := preload("res://scripts/pierres_experience.gd")
