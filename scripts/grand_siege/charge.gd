@@ -15,6 +15,7 @@ extends Node3D
 
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
+const Mission := preload("res://scripts/mission.gd")
 const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
 ## Les feux d'alarme. Chargé à la demande : tant qu'ils ne sont pas dans le jeu, personne ne les allume.
 const FEUX := "res://scripts/lieux/feux/feux.gd"
@@ -429,7 +430,7 @@ func _renverser(delta: float) -> void:
 
 func _bousculer(ennemi: CharacterBody3D) -> void:
 	if ennemi != nuit.suite.seigneur or finit_la_bataille():
-		ennemi.subir_degats(100000000)
+		Mission.blesser(ennemi, 100000000, "cavaliers", "la charge")
 		return
 	if ennemi.has_meta("bouscule"):
 		return
