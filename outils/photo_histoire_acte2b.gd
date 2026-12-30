@@ -6,6 +6,8 @@ extends SceneTree
 ## Le grand siège seul (banc.gd), au moment du bélier, avec le script de la quête 11
 ## (nuit_de_la_gorge.gd) : la poterne ouverte de l'intérieur, Gaspard dehors, son fils
 ## couché devant l'armée (gaspard.jpg). Puis la pierre de Roland, son nom gravé (pierre.jpg).
+## Enfin la carte d'essai : la dernière des dix vagues devant le château, Thibault seul dans
+## la brèche (chateau.jpg).
 ## N'écrit que ces images ; ce qui se passe est au journal.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
@@ -14,6 +16,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const NuitDeLaGorge := preload("res://scripts/histoire_acte2b/nuit_de_la_gorge.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const TAILLE := Vector2i(1920, 1017)
+const CARTE := "res://scenes/essai.tscn"
 
 var _dossier := "photos"
 
@@ -75,7 +78,54 @@ func _lancer() -> void:
 	oeil.global_position = lieu + Vector3(-1.5, 1.6, 1.5)
 	oeil.look_at(pierre.global_position + Vector3(0.0, 1.0, 0.0))
 	await _photo("pierre")
+	banc.queue_free()
+	await _le_chateau()
 	quit(0)
+
+
+# Quête 10 : la dixième vague devant le château, Thibault seul dans la brèche.
+func _le_chateau() -> void:
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	change_scene_to_file(CARTE)
+	while current_scene == null or current_scene.scene_file_path != CARTE:
+		await process_frame
+	var scene := current_scene
+	for i in 60 * 4:
+		await physics_frame
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	personnage.gagner_niveaux(24)
+	personnage.immortel = true
+	var heros := get_first_node_in_group("joueur") as Node3D
+	var vagues := get_first_node_in_group("vagues")
+	if heros == null or vagues == null:
+		print("chateau : ni héros ni vagues, pas de photo")
+		return
+	vagues.lancer(13)
+	for i in 60 * 25:
+		await physics_frame
+		personnage.restaurer_tout()
+	var ennemis := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e is Node3D and e.is_inside_tree())
+	var centre := heros.global_position + Vector3(0, 0, -10)
+	if not ennemis.is_empty():
+		centre = Vector3.ZERO
+		for e: Node3D in ennemis:
+			centre += e.global_position
+		centre /= ennemis.size()
+	var vers := (centre - heros.global_position)
+	vers.y = 0.0
+	vers = vers.normalized() if vers.length() > 0.1 else Vector3.FORWARD
+	var script: Node = NuitDeLaGorge.new()
+	root.add_child(script)
+	script.figurant("pnj_marchand_armures", heros.global_position + vers * 3.0)
+	var oeil := Camera3D.new()
+	scene.add_child(oeil)
+	oeil.global_position = heros.global_position - vers * 5.0 + Vector3(0.0, 3.0, 0.0)
+	oeil.look_at(heros.global_position + vers * 8.0)
+	oeil.fov = 65.0
+	oeil.make_current()
+	root.get_node("Debug").noter("histoire", "photo du château : %d ennemis, centre à %.0f m" % [ennemis.size(), centre.distance_to(heros.global_position)])
+	await _photo("chateau")
 
 
 func _pierre(ou: Node3D, lieu: Vector3) -> Node3D:
