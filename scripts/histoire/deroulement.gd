@@ -28,6 +28,18 @@ signal dit(qui: String, texte: String, voix: String)
 signal note(message: String)
 ## Une étape « script » commence : histoire.gd crée son nœud.
 signal script_demande(etape: Dictionary)
+## Pour l'écran (histoire-ecran) : ce qui commence et ce qui finit. [param etape] a « journal »
+## (le texte) et, s'il est connu, « lieu » ; la fiche a « titre », « lieu » et « passe ».
+signal quete_commencee(fiche: Dictionary)
+signal etape_commencee(etape: Dictionary)
+signal etape_finie(etape: Dictionary)
+signal quete_finie(fiche: Dictionary)
+## Une quête « a_venir » : pas encore de vrai lieu ni de vrai combat. Sa page (titre, « passe »),
+## puis la suivante ; sa mémoire est posée comme si elle était faite (première option des choix).
+signal quete_a_venir(fiche: Dictionary)
+
+## Vrai : les quêtes « a_venir » se jouent quand même, étape par étape (tests de l'ossature).
+var tout_jouer := false
 
 var joueur  # joueur.gd (l'autoload, ou un Joueur.new() des tests)
 var dossier := Recit.DOSSIER
@@ -112,10 +124,34 @@ func avancer() -> void:
 
 
 func _commencer(fiche: Dictionary) -> void:
-	joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size()).commencer()
+	var etat: EtatQuete = joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size())
+	etat.commencer()
+	if fiche.get("a_venir", false) and not tout_jouer:
+		while not etat.est_terminee():
+			etat.avancer_etape()
+		etat.donner_recompense()
+		_poser_la_memoire_de(fiche)
+		_noter("quête %d à venir : %s (sa page, puis la suivante)" % [fiche["numero"], fiche["titre"]])
+		quete_a_venir.emit(fiche)
+		change.emit()
+		return
 	_noter("quête %d commencée : %s" % [fiche["numero"], fiche["titre"]])
+	quete_commencee.emit(fiche)
 	_dire(fiche.get("phrases", []))
 	_entrer_etape()
+
+
+# Ce qu'une quête faite laisse dans la mémoire du monde, sans le compte : la première option
+# de chaque choix. Pour une quête « à venir » et pour le bouton d'essai.
+func _poser_la_memoire_de(fiche: Dictionary) -> void:
+	for etape: Dictionary in fiche["etapes"]:
+		_appliquer(etape.get("memoire", {}), false)
+		if etape["type"] == "choisir":
+			var option: Dictionary = etape["options"][0]
+			memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
+			_appliquer(option.get("memoire", {}), false)
+	_appliquer(fiche.get("memoire", {}), false)
+	memoire().noter("fait:" + str(fiche["id"]))
 
 
 func _entrer_etape() -> void:
@@ -123,6 +159,10 @@ func _entrer_etape() -> void:
 	if etape.is_empty():
 		return
 	_noter("étape %s : %s" % [etape.get("id", "?"), etape["journal"]])
+	var annoncee := etape.duplicate()
+	if not annoncee.has("lieu"):
+		annoncee["lieu"] = quete_en_cours().get("lieu", "")
+	etape_commencee.emit(annoncee)
 	if not etape["type"] in ["parler", "porter"]:
 		_dire(etape.get("phrases", []))
 	change.emit()
@@ -158,6 +198,7 @@ func finir_etape(id_etape := "") -> void:
 	for qui: String in etape.get("revient", []):
 		memoire().ressusciter(qui)
 	_dire(etape.get("phrases_fin", []))
+	etape_finie.emit(etape)
 	var etat: EtatQuete = joueur.quetes.obtenir_quete(id_etat(fiche))
 	etat.avancer_etape()
 	if etat.est_terminee():
@@ -180,6 +221,7 @@ func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
 			elif don is Dictionary:
 				_noter("pièce non donnée : %s %s (si %s)" % [don.get("objet", don.get("emplacement", "")), don.get("rarete", ""), JSON.stringify(don["si"])])
 	_noter("quête %d finie : %s" % [fiche["numero"], fiche["titre"]])
+	quete_finie.emit(fiche)
 
 
 # La pièce fixe de la quête (docs/conception/2026-12-30-butin-sans-hasard.md) :
@@ -469,14 +511,7 @@ func preparer(numero: int) -> Dictionary:
 		while not etat.est_terminee():
 			etat.avancer_etape()
 		etat.donner_recompense()
-		for etape: Dictionary in fiche["etapes"]:
-			_appliquer(etape.get("memoire", {}), false)
-			if etape["type"] == "choisir":
-				var option: Dictionary = etape["options"][0]
-				memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
-				_appliquer(option.get("memoire", {}), false)
-		_appliquer(fiche.get("memoire", {}), false)
-		memoire().noter("fait:" + str(fiche["id"]))
+		_poser_la_memoire_de(fiche)
 	_appliquer(voulue.get("a_tester", {}).get("memoire", {}), false)
 	var niveau := int(voulue.get("niveau", 1))
 	var personnage: Personnage = joueur.personnage
