@@ -47,6 +47,8 @@ func suivre(etape: String, heros: Node3D) -> void:
 		return
 	var memoire = get_node("/root/Joueur").histoire
 	var loin := heros.global_position.distance_to(global_position)
+	if _dite and etape in ["eglise", "messe"] and not is_instance_valid(pretre) and not memoire.est_mort("pretre"):
+		_oublier()  # la quête reprise du début (un essai) : une autre messe
 	if etape in ["eglise", "messe"] and not _dite and loin < float(reglages["eglise"]["vient_m"]) * 3.0:
 		_dire_la_messe()
 	if etape == "messe" and memoire.est_mort("pretre"):
@@ -78,6 +80,22 @@ func _dire_la_messe() -> void:
 		fideles.append(soeur)
 	_noter("messe : le prêtre %s, %d fidèles%s, en %s" % ["est là" if pretre != null else "est déjà mort",
 		fideles.size(), ", la sœur d'Isaure au premier rang" if emportee else "", get_node("/root/Debug").lieu(global_position)])
+
+
+func _oublier() -> void:
+	if is_instance_valid(pretre):
+		pretre.queue_free()
+	pretre = null
+	for fidele in fideles:
+		if is_instance_valid(fidele):
+			fidele.queue_free()
+	fideles.clear()
+	if is_instance_valid(registre):
+		registre.get_parent().queue_free()
+	registre = null
+	_dite = false
+	_passages.clear()
+	_noter("messe : reprise du début")
 
 
 func _lever(fiche: Dictionary, place: Vector3) -> CharacterBody3D:

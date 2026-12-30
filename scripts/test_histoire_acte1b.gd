@@ -50,6 +50,7 @@ func _lancer() -> void:
 		await _tester_le_phare()
 		await _tester_la_cale()
 		await _tester_la_messe()
+		await _tester_la_soeur_emportee()
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] quête 6 finie")), "le journal : la quête 6 est finie")
 	print("-- le journal de l'histoire --")
 	for ligne in _lignes:
@@ -211,3 +212,33 @@ func _tester_la_messe() -> void:
 			"au journal : %s" % ligne)
 	_verifier(root.get_node("Joueur").histoire.sait("vu:registre"), "la mémoire : le registre est vu")
 	_verifier(_a_dit("[histoire] quête 7 commencée"), "la quête 7 suit")
+
+
+# --- L'autre chemin : la sœur emportée par le navire, retrouvée à la messe ------------------------
+
+func _tester_la_soeur_emportee() -> void:
+	print("-- quête 5, la sœur emportée ; quête 6, au premier rang --")
+	await _commencer(5)
+	_histoire._commande_passer({})
+	_histoire._commande_passer({})
+	await _images(5)
+	_histoire._commande_choix({"option": "emportee"})
+	_verifier(await _jusqu_a("anneau"), "emportée : retourner voir Isaure")
+	var dite: String = _histoire.replique("pnj_marchande_armes")
+	_verifier("Ramène-la" in dite and not "meilleure" in dite, "Isaure, les mains vides (%s)" % dite.replace("\n", " / "))
+	await _commencer(6)
+	var memoire = root.get_node("Joueur").histoire
+	memoire.noter("choix:soeur", "emportee")  # /histoire 6 prend le premier chemin : on change de chemin
+	memoire.ressusciter("soeur_isaure")
+	var messe: Node3D = _acte.messe
+	messe._oublier()
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 30.0))
+	_verifier(await _attendre(func() -> bool: return is_instance_valid(messe.pretre), 3.0), "une autre messe")
+	_verifier(messe.fideles.size() == 5, "la sœur d'Isaure au premier rang (%d fidèles)" % messe.fideles.size())
+	_verifier(_a_dit("[histoire] messe : le prêtre est là, 5 fidèles, la sœur d'Isaure au premier rang"), "au journal : la sœur au premier rang")
+	var soeur: Node = messe.fideles[-1] if not messe.fideles.is_empty() else null
+	if soeur != null:
+		soeur.subir_degats(999999)
+	_verifier(await _attendre(func() -> bool: return root.get_node("Joueur").histoire.est_mort("soeur_isaure"), 3.0),
+		"abattue à l'église : sa place reste vide")
+	_verifier(_a_dit("[histoire] messe : la sœur d'Isaure est à terre"), "au journal : la sœur à terre")
