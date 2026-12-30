@@ -1429,10 +1429,16 @@ func _ennemi_parmi(ids: Array) -> Node3D:
 	return null
 
 
+## Un mannequin d'entraînement (mannequin.gd) : il ne meurt pas et n'attaque pas, on ne le frappe pas.
+func _mannequin(e: Node) -> bool:
+	var script: Script = e.get_script()
+	return script != null and script.resource_path.ends_with("/mannequin.gd")
+
+
 func _ennemi_proche(rayon: float, ids: Array = []) -> Node3D:
 	var meilleur: Node3D = null
 	for e in get_nodes_in_group("ennemis"):
-		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon \
+		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon and not _mannequin(e) \
 				and (ids.is_empty() or str(e.get("id_pnj")) in ids) \
 				and (meilleur == null or _distance(e) < _distance(meilleur)):
 			meilleur = e
