@@ -249,9 +249,12 @@ func _personnage_touche(touche: Dictionary) -> Node3D:
 
 func _ouvrir(pnj: Node3D) -> void:
 	var joueur := _joueur()
+	# Une étape de l'histoire attend ce marchand : il parle d'abord (histoire.gd).
+	var histoire: Node = get_node_or_null("/root/Histoire")
+	var attendu: bool = histoire != null and histoire.attend(pnj.id_pnj)
 	for metier: Array in [["marchand", commerce_demande], ["maitre_d_armes", maitre_demande],
 			["enchanteur", enchanteur_demande], ["montreur", montreur_demande]]:
-		if _donnees(pnj).get(metier[0], false):
+		if _donnees(pnj).get(metier[0], false) and not attendu:
 			fermer()
 			if joueur != null:
 				pnj.tourner_vers(joueur.global_position)
@@ -279,6 +282,13 @@ func _afficher() -> void:
 	else:
 		situation = quetes.situation(_quete)
 		texte.text = quetes.texte_de(_quete)
+	# L'histoire (histoire.gd) : une étape qui attend ce personnage, ou, s'il n'a rien
+	# d'autre à dire, ce qu'il dit selon la mémoire du monde.
+	var histoire: Node = get_node_or_null("/root/Histoire")
+	if histoire != null:
+		var dite: String = histoire.replique(_interlocuteur.id_pnj, _quete == "")
+		if dite != "":
+			texte.text = dite
 	var une_vague: bool = _quete != "" and Catalogue.obtenir_quete(_quete)["objectif"]["type"] == "vague"
 	bouton_accepter.text = "Qu'ils viennent" if une_vague else _libelles[0]
 	bouton_refuser.text = "Plus tard" if une_vague else _libelles[1]

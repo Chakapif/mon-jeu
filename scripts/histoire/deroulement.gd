@@ -1,0 +1,444 @@
+extends RefCounted
+## =============================================================================
+## deroulement.gd — Le fil de l'histoire : quelle quête, quelle étape, et la suite
+## =============================================================================
+## Système « histoire ». Sans scène : il reçoit des évènements (une ligne du journal
+## de partie, une quête rendue, une position, une conversation) et fait avancer
+## l'histoire. histoire.gd les lui passe en jeu ; les tests les lui passent à la main.
+##
+## L'avancement est rangé dans les quêtes du joueur (GestionnaireQuetes), sous
+## « histoire_<id> » : une étape de la fiche = une étape de l'EtatQuete. La mémoire
+## du monde est Joueur.histoire (memoire_du_monde.gd). Les fiches : recit.gd.
+## Mode d'emploi : scripts/bdd/data/essai/histoire/LISEZMOI.md.
+
+const Recit := preload("res://scripts/histoire/recit.gd")
+const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
+const Butin := preload("res://scripts/butin.gd")
+
+const PREFIXE := "histoire_"
+const RAYON_M := 10.0
+
+## Le journal, la suite ou la mémoire ont changé.
+signal change
+## Une phrase à dire à l'écran : [param qui] (personnages.json), son texte, sa voix ("" : pas encore).
+signal dit(qui: String, texte: String, voix: String)
+## Une ligne pour le journal de partie (sans la catégorie, qui est « histoire »).
+signal note(message: String)
+## Une étape « script » commence : histoire.gd crée son nœud.
+signal script_demande(etape: Dictionary)
+
+var joueur: Object
+var dossier := Recit.DOSSIER
+## Le compte de la sauvegarde (le mur des noms) ; une fonction, car il est relu.
+var lire_compte := func() -> Dictionary: return {}
+var _regex := {}
+var _note_en_cours := false
+
+
+func _init(le_joueur: Object = null) -> void:
+	joueur = le_joueur
+
+
+func memoire() -> RefCounted:
+	return joueur.histoire
+
+
+func id_etat(fiche: Dictionary) -> String:
+	return PREFIXE + str(fiche["id"])
+
+
+## "a_venir", "en_cours" ou "finie".
+func situation(fiche: Dictionary) -> String:
+	var etat: EtatQuete = joueur.quetes.obtenir_quete(id_etat(fiche))
+	if etat == null or etat.statut == EtatQuete.Statut.NON_COMMENCEE:
+		return "a_venir"
+	return "en_cours" if etat.statut == EtatQuete.Statut.EN_COURS else "finie"
+
+
+func quete_en_cours() -> Dictionary:
+	for fiche: Dictionary in Recit.quetes(dossier):
+		if situation(fiche) == "en_cours":
+			return fiche
+	return {}
+
+
+func numero_etape() -> int:
+	var fiche := quete_en_cours()
+	return -1 if fiche.is_empty() else joueur.quetes.obtenir_quete(id_etat(fiche)).etape_actuelle
+
+
+func etape_en_cours() -> Dictionary:
+	var fiche := quete_en_cours()
+	if fiche.is_empty():
+		return {}
+	var n := numero_etape()
+	return fiche["etapes"][n] if n >= 0 and n < fiche["etapes"].size() else {}
+
+
+## Ce qu'a déjà compté l'étape en cours (squelettes abattus…).
+func compte_de_l_etape() -> int:
+	return int(memoire().compteurs.get(_cle_compteur(), 0))
+
+
+func peut_commencer(fiche: Dictionary) -> bool:
+	if situation(fiche) != "a_venir":
+		return false
+	var conditions: Dictionary = fiche.get("conditions", {})
+	var apres: Array = conditions.get("apres", _precedente(fiche))
+	for autre: String in apres:
+		var avant := Recit.quete(autre, dossier)
+		if avant.is_empty() or situation(avant) != "finie":
+			return false
+	if joueur.personnage.obtenir_niveau() < int(conditions.get("niveau_min", 0)):
+		return false
+	return _verifie(conditions.get("si", {}))
+
+
+## Commence ce qui peut l'être, tant qu'aucune quête n'est en cours.
+func avancer() -> void:
+	for garde in 40:
+		if not quete_en_cours().is_empty():
+			return
+		var suivante := {}
+		for fiche: Dictionary in Recit.quetes(dossier):
+			if peut_commencer(fiche):
+				suivante = fiche
+				break
+		if suivante.is_empty():
+			return
+		_commencer(suivante)
+
+
+func _commencer(fiche: Dictionary) -> void:
+	joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size()).commencer()
+	_noter("quête %d commencée : %s" % [fiche["numero"], fiche["titre"]])
+	_dire(fiche.get("phrases", []))
+	_entrer_etape()
+
+
+func _entrer_etape() -> void:
+	var etape := etape_en_cours()
+	if etape.is_empty():
+		return
+	_noter("étape %s : %s" % [etape.get("id", "?"), etape["journal"]])
+	if not etape["type"] in ["parler", "porter"]:
+		_dire(etape.get("phrases", []))
+	change.emit()
+	match etape["type"]:
+		"quete":  # déjà rendue avant que l'histoire la demande : elle compte
+			if joueur.quetes.nombre_rendues(etape["quete"]) > 0 or joueur.quetes.situation(etape["quete"]) == "terminee":
+				finir_etape(etape.get("id", ""))
+		"script":
+			script_demande.emit(etape)
+
+
+## L'étape en cours est faite. [param id_etape] : rien ne se passe si ce n'est plus elle.
+func finir_etape(id_etape := "") -> void:
+	var fiche := quete_en_cours()
+	var etape := etape_en_cours()
+	if etape.is_empty() or id_etape != "" and str(etape.get("id", "")) != id_etape:
+		return
+	memoire().compteurs.erase(_cle_compteur())
+	memoire().appliquer(etape.get("memoire", {}))
+	for qui: String in etape.get("revient", []):
+		memoire().ressusciter(qui)
+	_dire(etape.get("phrases_fin", []))
+	var etat: EtatQuete = joueur.quetes.obtenir_quete(id_etat(fiche))
+	etat.avancer_etape()
+	if etat.est_terminee():
+		_finir_quete(fiche, etat)
+	else:
+		_entrer_etape()
+	avancer()
+	change.emit()
+
+
+func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
+	memoire().appliquer(fiche.get("memoire", {}))
+	memoire().noter("fait:" + str(fiche["id"]))
+	_dire(fiche.get("phrases_fin", []))
+	if etat.donner_recompense():
+		_donner(fiche.get("donne", {}))
+	_noter("quête %d finie : %s" % [fiche["numero"], fiche["titre"]])
+
+
+# La pièce fixe de la quête (docs/conception/2026-12-30-butin-sans-hasard.md) :
+# {"objet": id, "rarete": "rare"} entre dans le sac ; {"emplacement", "rarete"} seul
+# attend que le butin sans hasard la fabrique (noté au journal).
+func _donner(donne: Dictionary) -> void:
+	if donne.is_empty():
+		return
+	var id := str(donne.get("objet", ""))
+	if id != "" and not Catalogue.obtenir_objet(id).is_empty() and joueur.get("inventaire") != null:
+		var cle := Butin.cle(id, str(donne.get("rarete", Butin.RARETE_COMMUNE)))
+		if joueur.inventaire.ramasser(cle):
+			_noter("pièce donnée : %s" % cle)
+			return
+	_noter("pièce à fabriquer : %s %s" % [donne.get("emplacement", id), donne.get("rarete", "")])
+
+
+# --- Évènements ---------------------------------------------------------------
+
+## Une ligne du journal de partie ("[ennemi] mort : garm#12 …").
+func sur_trace(texte: String) -> void:
+	if _note_en_cours:
+		return  # ce qu'il vient de noter lui-même
+	var etape := etape_en_cours()
+	if etape.is_empty():
+		return
+	if etape["type"] == "choisir":
+		for option: Dictionary in etape["options"]:
+			if option.has("trace") and _cherche(str(option["trace"]), texte) \
+					or option.has("cible") and _mort_de(option["cible"], texte):
+				_choisir(etape, option)
+				return
+		return
+	if etape.has("trace") and _cherche(str(etape["trace"]), texte) \
+			or etape.has("cible") and _mort_de(etape["cible"], texte):
+		_compter(etape)
+
+
+func sur_quete_rendue(id_quete: String) -> void:
+	var etape := etape_en_cours()
+	if not etape.is_empty() and etape["type"] == "quete" and etape["quete"] == id_quete:
+		finir_etape(str(etape.get("id", "")))
+
+
+## [param carte] : la carte ouverte (cartes.gd : « essai », « grand_siege »…).
+func sur_position(position: Vector3, carte := "") -> void:
+	var etape := etape_en_cours()
+	if etape.is_empty() or etape["type"] != "aller":
+		return
+	if etape.has("carte"):
+		if carte == str(etape["carte"]):
+			finir_etape(str(etape.get("id", "")))
+		return
+	if not etape.get("lieu") is Array:
+		return  # une trace la finira
+	var lieu: Array = etape["lieu"]
+	var ecart := Vector2(position.x - float(lieu[0]), position.z - float(lieu[2]))
+	if ecart.length() <= float(etape.get("rayon_m", RAYON_M)):
+		finir_etape(str(etape.get("id", "")))
+
+
+## Vrai si l'étape en cours attend qu'on parle à [param id_pnj].
+func attend(id_pnj: String) -> bool:
+	var qui := Recit.qui_est(id_pnj, dossier)
+	var etape := etape_en_cours()
+	if qui == "" or etape.is_empty() or memoire().est_mort(qui):
+		return false
+	if etape["type"] in ["parler", "porter"]:
+		return etape["qui"] == qui
+	if etape["type"] == "choisir":
+		return etape["options"].any(func(option: Dictionary) -> bool: return option.get("qui", "") == qui)
+	return false
+
+
+## Ce que dit [param id_pnj] quand on lui parle ; "" : son texte habituel.
+## Une étape « parler » ou « porter » qui l'attend est faite en même temps.
+## [param etape_seulement] : rien d'autre que l'étape (il a une quête du catalogue à dire).
+func replique(id_pnj: String, etape_seulement := false) -> String:
+	var qui := Recit.qui_est(id_pnj, dossier)
+	if qui == "":
+		qui = id_pnj
+	if memoire().est_mort(qui):
+		return ""
+	var etape := etape_en_cours()
+	if not etape.is_empty():
+		match etape["type"]:
+			"parler", "porter":
+				if etape["qui"] == qui:
+					if etape["type"] == "porter":
+						var porte := _objet_porte(str(etape.get("objet", "")))
+						if porte == "":
+							return _texte(etape.get("pas_encore", []))
+						joueur.inventaire.retirer(porte, 1)
+					var dite := _texte(etape.get("phrases", []))
+					finir_etape(str(etape.get("id", "")))
+					return dite
+			"choisir":
+				for option: Dictionary in etape["options"]:
+					if option.get("qui", "") == qui:
+						var dite := _texte(option.get("phrases", []))
+						_choisir(etape, option)
+						return dite
+	if etape_seulement:
+		return ""
+	var fiche := quete_en_cours()
+	var propres: Array = fiche.get("repliques", {}).get(qui, []) if not fiche.is_empty() else []
+	for ligne: Dictionary in propres + Recit.personnages(dossier).get(qui, {}).get("repliques", []):
+		if _verifie(ligne.get("si", {})):
+			return _remplir(str(ligne["texte"]))
+	return ""
+
+
+## Choisir sans passer par une action (commande d'essai, script d'étape).
+func choisir(id_option: String) -> bool:
+	var etape := etape_en_cours()
+	if etape.is_empty() or etape["type"] != "choisir":
+		return false
+	for option: Dictionary in etape["options"]:
+		if option["id"] == id_option:
+			_choisir(etape, option)
+			return true
+	return false
+
+
+func _choisir(etape: Dictionary, option: Dictionary) -> void:
+	memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
+	memoire().appliquer(option.get("memoire", {}))
+	_noter("choix %s : %s" % [etape.get("choix", etape.get("id", "")), option["id"]])
+	finir_etape(str(etape.get("id", "")))
+
+
+func _compter(etape: Dictionary) -> void:
+	var total := int(etape.get("quantite", 1))
+	var fait := compte_de_l_etape() + 1
+	if fait >= total:
+		finir_etape(str(etape.get("id", "")))
+		return
+	memoire().compteurs[_cle_compteur()] = fait
+	change.emit()
+
+
+# --- Le journal ---------------------------------------------------------------
+
+## Pour hud.gd (fournisseur_donnees_personnage_joueur.gd) : la quête en cours, son
+## étape en une phrase, puis le passé. Rien sur la suite.
+func lignes_du_journal() -> Array[Dictionary]:
+	var lignes: Array[Dictionary] = []
+	for fiche: Dictionary in Recit.quetes(dossier):
+		match situation(fiche):
+			"en_cours":
+				var etape := etape_en_cours()
+				var texte := str(etape.get("journal", ""))
+				if int(etape.get("quantite", 1)) > 1:
+					texte += " (%d / %d)" % [compte_de_l_etape(), int(etape["quantite"])]
+				lignes.push_front({"titre": fiche["titre"], "etat": "en cours", "consigne": _remplir(texte)})
+			"finie":
+				lignes.append({"titre": "%s. %s" % [fiche["titre"], _remplir(str(fiche["passe"]))], "etat": "terminée"})
+	return lignes
+
+
+# --- Essais -------------------------------------------------------------------
+
+## Le début de la quête [param numero] : tout ce qui la précède est fait, par le
+## chemin le plus ordinaire (la première option de chaque choix), la mémoire avec,
+## et le héros au niveau de la fiche. Ce qui suit est remis à zéro.
+## Renvoie la fiche, {} si ce numéro n'existe pas.
+func preparer(numero: int) -> Dictionary:
+	var voulue := Recit.par_numero(numero, dossier)
+	if voulue.is_empty():
+		return {}
+	memoire().charger_dictionnaire({})
+	for fiche: Dictionary in Recit.quetes(dossier):
+		var faite: bool = fiche["numero"] < numero
+		var etat: EtatQuete = joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size())
+		for etape: Dictionary in fiche["etapes"]:
+			if etape["type"] == "quete":
+				if faite:
+					joueur.quetes.passer(etape["quete"])
+				else:
+					joueur.quetes.abandonner(etape["quete"])
+		if not faite:
+			continue
+		etat.commencer()
+		while not etat.est_terminee():
+			etat.avancer_etape()
+		etat.donner_recompense()
+		for etape: Dictionary in fiche["etapes"]:
+			memoire().appliquer(etape.get("memoire", {}))
+			if etape["type"] == "choisir":
+				var option: Dictionary = etape["options"][0]
+				memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
+				memoire().appliquer(option.get("memoire", {}))
+		memoire().appliquer(fiche.get("memoire", {}))
+		memoire().noter("fait:" + str(fiche["id"]))
+	memoire().appliquer(voulue.get("a_tester", {}).get("memoire", {}))
+	var niveau := int(voulue.get("niveau", 1))
+	var personnage: Personnage = joueur.personnage
+	if personnage.obtenir_niveau() < niveau:
+		personnage.gagner_niveaux(niveau - personnage.obtenir_niveau())
+	elif personnage.obtenir_niveau() > niveau:
+		personnage.definir_niveau(niveau)
+	_noter("à tester : quête %d, niveau %d" % [numero, niveau])
+	avancer()
+	change.emit()
+	return voulue
+
+
+# --- Outils -------------------------------------------------------------------
+
+func _noter(message: String) -> void:
+	_note_en_cours = true
+	note.emit(message)
+	_note_en_cours = false
+
+
+func _precedente(fiche: Dictionary) -> Array:
+	var avant := Recit.par_numero(int(fiche["numero"]) - 1, dossier)
+	return [] if avant.is_empty() else [avant["id"]]
+
+
+func _cle_compteur() -> String:
+	var fiche := quete_en_cours()
+	if fiche.is_empty():
+		return ""
+	return "%s/%d" % [fiche["id"], numero_etape()]
+
+
+## Les conditions de la mémoire, plus « compte:precedent » (un héros est déjà tombé).
+func _verifie(si: Dictionary) -> bool:
+	var de_la_memoire := {}
+	for cle: String in si:
+		if cle.trim_prefix("non:") == "compte:precedent":
+			var tombe := Compte.heros_tombes(lire_compte.call()) > 0
+			if tombe != (bool(si[cle]) != cle.begins_with("non:")):
+				return false
+		else:
+			de_la_memoire[cle] = si[cle]
+	return memoire().verifie(de_la_memoire)
+
+
+func _dire(phrases: Array) -> void:
+	for phrase: Dictionary in phrases:
+		if _verifie(phrase.get("si", {})):
+			var texte := _remplir(str(phrase["texte"]))
+			_noter("dit : %s : %s" % [phrase.get("qui", ""), texte])
+			dit.emit(str(phrase.get("qui", "")), texte, str(phrase.get("voix", "")))
+
+
+func _texte(phrases: Array) -> String:
+	var dites: PackedStringArray = []
+	for phrase: Dictionary in phrases:
+		if _verifie(phrase.get("si", {})):
+			dites.append(_remplir(str(phrase["texte"])))
+	return "\n".join(dites)
+
+
+func _remplir(texte: String) -> String:
+	var precedent := Compte.precedent(lire_compte.call())
+	return texte.format({"heros": joueur.personnage.obtenir_nom(), "precedent": precedent if precedent != "" else "Celui d'avant"})
+
+
+func _cherche(motif: String, texte: String) -> bool:
+	if not _regex.has(motif):
+		_regex[motif] = RegEx.create_from_string(motif, false)
+	return _regex[motif].is_valid() and _regex[motif].search(texte) != null
+
+
+func _mort_de(cible: Variant, texte: String) -> bool:
+	if not texte.begins_with("[ennemi] mort : "):
+		return false
+	for une in (cible if cible is Array else [cible]):
+		if texte.begins_with("[ennemi] mort : %s#" % une):
+			return true
+	return false
+
+
+# La clé du sac qui est cet objet (toutes raretés), "" s'il n'y est pas.
+func _objet_porte(id: String) -> String:
+	for cle: String in joueur.inventaire.vers_dictionnaire():
+		if cle == id or cle.begins_with(id + ":"):
+			return cle
+	return ""

@@ -1,0 +1,22 @@
+{
+	"_etat": "branché : le combat final (les cinq plateformes)",
+	"titre": "Les cinq prisonniers",
+	"acte": 4,
+	"lieu": "cinq plateformes",
+	"niveau": 60,
+	"etapes": [
+		{
+			"id": "cinq",
+			"type": "tenir",
+			"trace": "\\[boss final\\] étape (A_TERRE|DERNIER_DUEL)",
+			"journal": "Cinq prisonniers veulent que ça finisse.",
+			"exemple": "[boss final] étape A_TERRE, posés : rien"
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Le Griffon, le Kraken, le Phénix, le Ver, le chevalier de la foudre. Chacun a montré un morceau de la nuit.",
+	"a_tester": {
+		"commande": "/phase 1"
+	}
+}

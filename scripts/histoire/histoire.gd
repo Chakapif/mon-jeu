@@ -1,0 +1,195 @@
+extends Node
+## =============================================================================
+## histoire.gd — L'histoire en jeu : « Là où rien ne meurt »
+## =============================================================================
+## Système « histoire » (carte d'essai et grand siège ; éteint sur la carte de jeu
+## et sur Jeanzantest). main.gd appelle demarrer() : un seul nœud, /root/Histoire,
+## qui reste d'une carte à l'autre (le grand siège est une visite).
+## Il passe à deroulement.gd ce qui se passe : les lignes du journal de partie, les
+## quêtes rendues, la place du héros. Il cache les morts, montre les phrases dites
+## en bas de l'écran, et ajoute la commande d'essai « /histoire N ».
+## Mode d'emploi : scripts/bdd/data/essai/histoire/LISEZMOI.md.
+
+const Deroulement := preload("res://scripts/histoire/deroulement.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+
+const SYSTEME := "histoire"
+const NOM := "Histoire"
+const INTERVALLE_S := 0.5
+const DUREE_PHRASE_S := 5.0
+
+var deroulement: Deroulement
+var _attente := 0.0
+var _sous_titre: Label
+var _calque: CanvasLayer
+var _reste_phrase := 0.0
+var _scripts := {}  # id d'étape -> nœud de son script
+
+
+static func actif() -> bool:
+	return Catalogue.a_un_systeme(SYSTEME) and Catalogue.systeme_actif(SYSTEME)
+
+
+## À l'ouverture d'une carte. Sur une carte sans l'histoire, le nœud s'en va.
+static func demarrer(scene: Node) -> void:
+	var racine := scene.get_tree().root
+	var ancien := racine.get_node_or_null(NOM)
+	if not actif():
+		if ancien != null:
+			ancien.queue_free()
+		return
+	if ancien == null:
+		ancien = (load("res://scripts/histoire/histoire.gd") as GDScript).new()
+		ancien.name = NOM
+		racine.add_child.call_deferred(ancien)
+	ancien.carte_ouverte.call_deferred()
+
+
+## Le nœud de l'histoire, null hors de la carte d'essai.
+static func ici(noeud: Node) -> Node:
+	return noeud.get_tree().root.get_node_or_null(NOM) if noeud.is_inside_tree() else null
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var joueur := get_node("/root/Joueur")
+	deroulement = Deroulement.new(joueur)
+	deroulement.lire_compte = func() -> Dictionary: return get_node("/root/Sauvegarde").compte
+	deroulement.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
+	deroulement.dit.connect(_montrer_phrase)
+	deroulement.script_demande.connect(_lancer_script)
+	deroulement.change.connect(_rafraichir)
+	get_node("/root/Debug").ligne_notee.connect(deroulement.sur_trace)
+	joueur.quetes.quete_rendue.connect(func(id: String, _n: int) -> void: deroulement.sur_quete_rendue(id))
+	joueur.histoire.change.connect(func(_cle: String, _v: Variant) -> void: _cacher_les_morts())
+	_calque = CanvasLayer.new()
+	_calque.layer = 5
+	add_child(_calque)
+	_sous_titre = Label.new()
+	_sous_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sous_titre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sous_titre.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_sous_titre.offset_left = -420.0
+	_sous_titre.offset_right = 420.0
+	_sous_titre.offset_top = -170.0
+	_sous_titre.offset_bottom = -120.0
+	_sous_titre.add_theme_font_size_override("font_size", 20)
+	_sous_titre.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_sous_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sous_titre.visible = false
+	_calque.add_child(_sous_titre)
+	Commandes.ajouter("histoire", "va au début d'une quête de l'histoire (1 à 18), avec le héros et la mémoire qui vont avec",
+		_commande, {"parametres": {"numero": {"type": "entier", "min": 1, "max": 99,
+			"description": "le numéro de la quête"}}})
+	Commandes.ajouter("histoire_choix", "choisit une option de l'étape en cours de l'histoire",
+		func(recus: Dictionary) -> Dictionary:
+			var ok := deroulement.choisir(str(recus["option"]))
+			return Commandes.reponse(ok, "choisi : %s" % recus["option"] if ok else "aucun choix de ce nom en ce moment"),
+		{"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
+	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
+		func(_recus: Dictionary) -> Dictionary:
+			var etape := deroulement.etape_en_cours()
+			if etape.is_empty():
+				return Commandes.reponse(false, "aucune étape en cours")
+			deroulement.finir_etape(str(etape.get("id", "")))
+			return Commandes.reponse(true, "étape passée : %s" % etape["journal"]), {})
+
+
+func _exit_tree() -> void:
+	Commandes.oublier("histoire")
+	Commandes.oublier("histoire_choix")
+	Commandes.oublier("histoire_passer")
+
+
+## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue
+## est peut-être un autre héros.
+func carte_ouverte() -> void:
+	deroulement.avancer()
+	_cacher_les_morts()
+	_rafraichir()
+
+
+func _process(delta: float) -> void:
+	if _reste_phrase > 0.0:
+		_reste_phrase -= delta
+		_sous_titre.visible = _reste_phrase > 0.0
+	_attente -= delta
+	if _attente > 0.0:
+		return
+	_attente = INTERVALLE_S
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if heros != null:
+		deroulement.sur_position(heros.global_position, str(get_node("/root/Sauvegarde").carte))
+
+
+## Ce que dit un PNJ quand on lui parle (dialogue.gd) ; "" : son texte habituel.
+## Vrai si l'étape en cours attend [param id_pnj] : il parle avant son métier.
+func attend(id_pnj: String) -> bool:
+	return deroulement.attend(id_pnj)
+
+
+## [param libre] : il n'a pas de quête du catalogue à proposer ou à reprendre.
+func replique(id_pnj: String, libre := true) -> String:
+	return deroulement.replique(id_pnj, not libre)
+
+
+func _commande(recus: Dictionary) -> Dictionary:
+	var numero := int(recus["numero"])
+	var fiche := deroulement.preparer(numero)
+	if fiche.is_empty():
+		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
+	var essai: Dictionary = fiche.get("a_tester", {})
+	var lieu: Variant = essai.get("lieu")
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if lieu is Array and lieu.size() == 3 and heros != null:
+		heros.global_position = Vector3(lieu[0], lieu[1], lieu[2])
+		if heros is CharacterBody3D:
+			heros.velocity = Vector3.ZERO
+	var suite := str(essai.get("commande", ""))
+	if suite != "":
+		Commandes.executer(suite)
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
+
+
+func _montrer_phrase(qui: String, texte: String, _voix: String) -> void:
+	var nom := Recit.nom_de(qui) if qui != "" else ""
+	_sous_titre.text = texte if nom == "" else "%s — %s" % [nom, texte]
+	_sous_titre.visible = true
+	_reste_phrase = DUREE_PHRASE_S
+
+
+func _rafraichir() -> void:
+	var hud := get_tree().current_scene.get_node_or_null("Hud") if get_tree().current_scene != null else null
+	if hud != null and hud.has_method("rafraichir_journal"):
+		hud.rafraichir_journal()
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+## Un mort ne revient pas : sa place reste vide.
+func _cacher_les_morts() -> void:
+	var memoire: RefCounted = get_node("/root/Joueur").histoire
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		var qui := Recit.qui_est(str(pnj.get("id_pnj")))
+		if qui != "" and memoire.est_mort(qui) and pnj is Node3D:
+			pnj.visible = false
+			pnj.process_mode = Node.PROCESS_MODE_DISABLED
+			pnj.remove_from_group("pnj_amicaux")
+			get_node("/root/Debug").noter("histoire", "place vide : %s" % qui)
+
+
+func _lancer_script(etape: Dictionary) -> void:
+	var cle := str(etape.get("id", ""))
+	if _scripts.has(cle) and is_instance_valid(_scripts[cle]):
+		return
+	var modele: Variant = load(str(etape["script"]))
+	if not modele is GDScript:
+		push_warning("histoire.gd : script d'étape introuvable : %s" % etape.get("script", ""))
+		return
+	var fait: Object = modele.new()
+	if fait is Node:
+		_scripts[cle] = fait
+		add_child(fait)
+	if fait.has_method("commencer"):
+		fait.commencer(deroulement, etape)

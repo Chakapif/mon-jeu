@@ -99,6 +99,7 @@
 	"etoiles_rondes": false,
 	"reflets_du_ciel": false,
 	"ombres_legeres": false,
+	"histoire": false,
 	"limite_rattrapage": false,
 	"lecture_d_avance": false,
 	"orage_electrique": false,

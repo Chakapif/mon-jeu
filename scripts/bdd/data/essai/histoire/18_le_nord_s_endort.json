@@ -1,0 +1,63 @@
+{
+	"_etat": "passage : à faire",
+	"titre": "Le Nord s'endort",
+	"acte": 4,
+	"lieu": "le lac, à l'aube",
+	"niveau": 60,
+	"etapes": [
+		{
+			"id": "eau_noire",
+			"type": "parler",
+			"qui": "maelle",
+			"journal": "Maëlle attend au bord de l'eau noire.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Il faut que ce soit toi. Fais vite, tant que c'est encore moi.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "geste",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : dernier geste",
+			"journal": "Le ciel descend.",
+			"phrases_fin": [
+				{
+					"qui": "maelle",
+					"texte": "Merci. Les autres n'ont jamais pu.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"mort:maelle": true
+			},
+			"exemple": "[histoire] passage : dernier geste"
+		},
+		{
+			"id": "dernier_nom",
+			"type": "choisir",
+			"choix": "dernier_nom",
+			"journal": "Il reste une place sur le mur.",
+			"options": [
+				{
+					"id": "le_sien",
+					"trace": "\\[histoire\\] passage : nom du héros",
+					"exemple": "[histoire] passage : nom du héros"
+				},
+				{
+					"id": "maelle",
+					"trace": "\\[histoire\\] passage : nom de Maëlle",
+					"exemple": "[histoire] passage : nom de Maëlle"
+				}
+			]
+		}
+	],
+	"memoire": {
+		"fait:fin": true
+	},
+	"donne": {},
+	"passe": "Le Néant s'est refermé. Les morts se reposent, et Maëlle aussi.",
+	"a_tester": {}
+}

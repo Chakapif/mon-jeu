@@ -415,6 +415,9 @@ func _nom_objet(id_objet: String) -> String:
 ## "objectif", "recompense", "consigne".
 func obtenir_quetes() -> Array[Dictionary]:
 	var quetes: Array[Dictionary] = []
+	var histoire: Node = _joueur.get_node_or_null("/root/Histoire") if _joueur.is_inside_tree() else null
+	if histoire != null:  # l'histoire d'abord : l'étape en cours, puis le passé
+		quetes.append_array(histoire.deroulement.lignes_du_journal())
 	for definition in Catalogue.lister_quetes():
 		var situation: String = _joueur.quetes.situation(definition["id"])
 		var rendues: int = _joueur.quetes.nombre_rendues(definition["id"])

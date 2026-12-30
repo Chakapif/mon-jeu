@@ -1,0 +1,33 @@
+{
+	"_etat": "branché : le cercle des orages",
+	"titre": "Le cercle des orages",
+	"acte": 2,
+	"lieu": "le nuage qui ne bouge pas",
+	"niveau": 15,
+	"etapes": [
+		{
+			"id": "gardien",
+			"type": "battre",
+			"cible": "gardien_orages",
+			"journal": "Un gardien de pierre. Seule la foudre le fend."
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "",
+			"texte": "Tue-nous. Nous sommes cinq.",
+			"voix": ""
+		}
+	],
+	"memoire": {
+		"vu:cinq": true
+	},
+	"donne": {
+		"emplacement": "torse",
+		"rarete": "epique"
+	},
+	"passe": "Le gardien de pierre est tombé. Une voix, dans l'orage : « Nous sommes cinq. »",
+	"a_tester": {
+		"commande": "/lieu orages"
+	}
+}

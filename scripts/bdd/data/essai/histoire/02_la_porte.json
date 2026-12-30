@@ -1,0 +1,48 @@
+{
+	"_etat": "branché : les vagues du château",
+	"titre": "La porte",
+	"acte": 1,
+	"lieu": "la forteresse",
+	"niveau": 3,
+	"etapes": [
+		{
+			"id": "vague",
+			"type": "tenir",
+			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"journal": "Tiens la porte jusqu'au matin.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Ils frappent à la porte. Tiens-la.",
+					"voix": ""
+				}
+			],
+			"exemple": "[vagues] vague 3 repoussée en 40 s, château 100 %, sans perte, niveau 3"
+		},
+		{
+			"id": "mur",
+			"type": "parler",
+			"qui": "roland",
+			"journal": "Roland attend devant le mur des héros.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Je grave ton nom sous les autres. Je préfère le faire tant que tu peux le lire.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:nom_grave": true
+			}
+		}
+	],
+	"memoire": {},
+	"donne": {
+		"emplacement": "bouclier",
+		"rarete": "peu_commun"
+	},
+	"passe": "La porte a tenu. Roland a gravé ton nom sur le mur.",
+	"a_tester": {
+		"commande": "/lieu porte"
+	}
+}

@@ -1,0 +1,58 @@
+{
+	"_etat": "passage : le navire est en chantier",
+	"titre": "Trois coups de cloche",
+	"acte": 1,
+	"lieu": "le navire fantôme",
+	"niveau": 9,
+	"etapes": [
+		{
+			"id": "navire",
+			"type": "aller",
+			"trace": "\\[histoire\\] passage : navire",
+			"journal": "La cloche a sonné trois fois. Le navire vient.",
+			"exemple": "[histoire] passage : navire"
+		},
+		{
+			"id": "cale",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : cale ouverte",
+			"journal": "Arrache la trappe de la cale.",
+			"exemple": "[histoire] passage : cale ouverte"
+		},
+		{
+			"id": "soeur",
+			"type": "battre",
+			"trace": "\\[histoire\\] passage : sœur abattue",
+			"journal": "Au fond de la cale, la sœur d'Isaure se relève.",
+			"memoire": {
+				"mort:soeur_isaure": true
+			},
+			"exemple": "[histoire] passage : sœur abattue"
+		},
+		{
+			"id": "anneau",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Rapporte l'anneau à Isaure.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "…",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Prends celle-ci. C'est ma meilleure.",
+					"voix": ""
+				}
+			]
+		}
+	],
+	"memoire": {},
+	"donne": {
+		"emplacement": "arme",
+		"rarete": "rare"
+	},
+	"passe": "La sœur d'Isaure était dans la cale. Il était trop tard. Isaure ne pleure pas.",
+	"a_tester": {}
+}
