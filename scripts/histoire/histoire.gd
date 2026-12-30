@@ -38,6 +38,7 @@ var _ecart := 0.0
 var _file_phrases: Array = []  # [qui, texte, voix], dans l'ordre où elles sont dites
 var _decors := {}  # "id de la quête/numéro" -> le nœud posé
 var _scripts := {}  # id d'étape -> nœud de son script
+var _caches := {}  # qui -> le nœud du mort, caché : son métier peut être repris
 
 
 static func actif() -> bool:
@@ -137,6 +138,42 @@ func _process(delta: float) -> void:
 ## Vrai si l'étape en cours attend [param id_pnj] : il parle avant son métier.
 func attend(id_pnj: String) -> bool:
 	return deroulement.attend(id_pnj)
+
+
+## Les métiers que fait [param pnj] : le sien et ceux des morts qu'il reprend (dialogue.gd).
+## {} s'il ne reprend rien ; sinon {"texte", "metiers": [[libellé, métier, nœud], …]}.
+func reprise(pnj: Node) -> Dictionary:
+	var morts := deroulement.reprises(str(pnj.get("id_pnj")))
+	if morts.is_empty():
+		return {}
+	var metiers: Array = []
+	var sien := _metier_de(pnj)
+	if sien != "":
+		metiers.append([LIBELLES[sien] % "", sien, pnj])
+	for mort: String in morts:
+		var noeud: Variant = _caches.get(mort)
+		if not is_instance_valid(noeud):
+			continue
+		var le_sien := _metier_de(noeud)
+		if le_sien != "":
+			metiers.append([LIBELLES[le_sien] % (" de " + Recit.nom_de(mort, deroulement.dossier)), le_sien, noeud])
+	if metiers.size() < (2 if sien != "" else 1):
+		return {}
+	var qui := Recit.qui_est(str(pnj.get("id_pnj")), deroulement.dossier)
+	var phrase := str(Recit.personnages(deroulement.dossier).get(qui, {}).get("phrase_reprise", "…"))
+	return {"texte": phrase, "metiers": metiers}
+
+
+const LIBELLES := {"marchand": "L'étal%s", "maitre_d_armes": "L'entraînement%s",
+	"enchanteur": "Les enchantements%s", "montreur": "Les bêtes%s"}
+
+
+func _metier_de(pnj: Node) -> String:
+	var donnees: Dictionary = Catalogue.obtenir_pnj(str(pnj.get("id_pnj")))
+	for metier: String in LIBELLES:
+		if donnees.get(metier, false):
+			return metier
+	return ""
 
 
 ## Ce que dit un PNJ quand on lui parle (dialogue.gd) ; "" : son texte habituel.
@@ -256,8 +293,9 @@ func _rafraichir() -> void:
 func _cacher_les_morts() -> void:
 	var memoire = get_node("/root/Joueur").histoire
 	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
-		var qui := Recit.qui_est(str(pnj.get("id_pnj")))
+		var qui := Recit.qui_est(str(pnj.get("id_pnj")), deroulement.dossier)
 		if qui != "" and memoire.est_mort(qui) and pnj is Node3D:
+			_caches[qui] = pnj
 			(pnj as Node3D).visible = false
 			pnj.process_mode = Node.PROCESS_MODE_DISABLED
 			pnj.remove_from_group("pnj_amicaux")
