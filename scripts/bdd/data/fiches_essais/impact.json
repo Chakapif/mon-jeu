@@ -9,6 +9,11 @@
 	"trace": "\\[combat\\] sort (coup_|auto_attaque)",
 	"reglages": [
 		{
+			"nom": "Bruits situés joués dans une même image, au plus (0 : sans limite)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "sons_par_image"
+		},
+		{
 			"nom": "Arrêt sur image (ms)",
 			"fichier": "scripts/bdd/data/animations.json",
 			"cle": "impact.arret.ms"
