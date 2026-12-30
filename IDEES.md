@@ -361,7 +361,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 | **La plaine des mille sabres** (Japon) | chaque lame plantée sert une seule fois | **Benkei**, le moine aux mille sabres | il ramasse l'arme la plus proche : on choisit laquelle |
 | **La tombe du Livre** (Égypte) | un mort ne se blesse que dans la lumière | **Naneferkaptah**, le prince au Livre | courir avec le rayon et le forcer à y entrer |
 | **La forêt de cèdres** (Mésopotamie) | un arbre abattu fait un pont et change le combat | **Humbaba**, le gardien | se placer devant l'arbre qu'on veut lui faire abattre : il y perd une attaque |
-| **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | **le Passeur** du bateau de nuit | son pont penche vers lui : détacher une charge, elle roule sur lui |
+| **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | à trouver : le Passeur est maintenant à bord du navire fantôme ([#1122](https://github.com/Chakapif/mon-jeu/issues/1122)) | à trouver |
 | **Le Labyrinthe** (Grèce) | les murs bougent, sauf là où passe le fil | **Talos**, le géant de bronze | rester sous lui : son talon se découvre quand il lève l'autre pied |
 | **La Terre Gaste** (légende arthurienne), essai en cours | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
 | **L'île de l'Immortel** (contes slaves), en réserve | personne ne meurt tant qu'on n'a pas trouvé où est cachée sa mort | **Popiel**, le roi dévoré par les rats | traverser la marée de rats : quand elle frappe, le roi est à découvert |
@@ -374,7 +374,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
   - **Talos** (Grèce) : le géant de bronze qui gardait la Crète. Sa seule faiblesse est à la cheville : elle se découvre quand il lève l'autre pied.
   - **Humbaba** (Mésopotamie, épopée de Gilgamesh) : le gardien de la forêt de cèdres. Chaque arbre qu'il abat en visant le joueur lui retire une attaque.
   - **Popiel** (légende polonaise) : le roi dévoré par les rats. Quand sa marée de rats attaque, il reste à découvert.
-  - **Le Passeur du Bag-Noz** (Bretagne) : l'homme de barre du bateau des morts. Son pont penche vers lui ; une charge détachée lui roule dessus.
+  - **Le Passeur du Bag-Noz** (Bretagne) : l'homme de barre du bateau des morts. Son pont penche vers lui ; une charge détachée lui roule dessus. Il devient le dernier combat du navire fantôme ([#1122](https://github.com/Chakapif/mon-jeu/issues/1122)).
 - **Encore en réserve** : Arachné, l'Hydre, le Premier Empereur.
 - **Règle suivie** : des créatures, des héros et des rois de légende, jamais un dieu encore prié.
 - **On réutilise** : les draugrs, le recul contre un mur, la coupe des arbres, l'arche du retour du combat final.

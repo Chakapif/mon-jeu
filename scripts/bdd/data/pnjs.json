@@ -255,6 +255,94 @@
 		]
 	},
 	{
+		"id": "captif_du_nord",
+		"nom": "Habitant du Nord",
+		"attitude": "amical",
+		"description": "Pris sur la côte par le navire fantôme. Corps provisoire.",
+		"modele": "res://assets/habitants/thibault.glb",
+		"animations": {
+			"repos": "Idle"
+		}
+	},
+	{
+		"id": "noye_gabier",
+		"nom": "Gabier noyé",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Un marin mort. Il tombe des cordages sur qui passe dessous, puis se bat au sabre.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Rogue.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "1H_Melee_Attack_Slice_Diagonal",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 80,
+		"degats": 8,
+		"cadence_attaque": 1.8,
+		"delai_impact": 0.6,
+		"portee_attaque": 1.7,
+		"distance_detection": 30.0,
+		"distance_abandon": 0.0,
+		"vitesse": 3.5,
+		"duree_reaction": 0.25,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 8.0,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"objet": "epee",
+				"os": "handslot.r"
+			}
+		]
+	},
+	{
+		"id": "noye_harponneur",
+		"nom": "Harponneur noyé",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Un marin mort. Il lance un fer au bout d'un cordage : paré, le fer se plante et le retient.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "1H_Melee_Attack_Slice_Diagonal",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 110,
+		"degats": 8,
+		"cadence_attaque": 1.8,
+		"delai_impact": 0.6,
+		"portee_attaque": 1.7,
+		"distance_detection": 30.0,
+		"distance_abandon": 0.0,
+		"vitesse": 2.0,
+		"duree_reaction": 0.25,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 8.0,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"objet": "epee",
+				"os": "handslot.r"
+			}
+		]
+	},
+	{
 		"id": "infernal",
 		"nom": "Infernal",
 		"famille": "infernal",

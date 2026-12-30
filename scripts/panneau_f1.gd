@@ -55,6 +55,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
 	"horloge_du_monde": "Vagues et dragons viennent tout seuls", "etals_pilles": "Les vagues pillent et brûlent les étals",
+	"navire_fantome": "Le navire fantôme, les nuits de brume",
 	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",

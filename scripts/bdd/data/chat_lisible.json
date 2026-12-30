@@ -75,6 +75,7 @@
 		"porte": {"famille": "lieux", "exemple": "/porte reparer", "systeme": "chateau_cassable", "phrase": "frappe la porte du château la plus proche (reparer : les relève toutes)"},
 		"chateau": {"famille": "lieux", "exemple": "/chateau 10", "systeme": "assauts"},
 		"rocher": {"famille": "lieux", "hors_essai": true, "au_sol": true, "exemple": "/rocher", "systeme": "rochers_roulants"},
+		"navire": {"famille": "lieux", "hors_essai": true, "au_sol": true, "depuis_un_monde": true, "exemple": "/navire", "systeme": "navire_fantome"},
 		"meteorite": {"famille": "lieux", "exemple": "/meteorite ici", "systeme": "meteorites"},
 
 		"etat": {"famille": "personnage", "exemple": "/etat", "systeme": "actions_essai"},
@@ -139,6 +140,7 @@
 			"necromancien": ["/necromancien", "un nécromancien et trois squelettes"],
 			"loup": ["/loup", "un loup à tes côtés"],
 			"fantome": ["/fantome", "ton fantôme"],
+			"navire": ["/navire", "le navire fantôme, vu de la grève"],
 			"meteorite": ["/meteorite {suite}", "une météorite près de toi"],
 			"rocher": ["/rocher {suite}", "un rocher à pousser ; ici : devant toi"],
 			"plongeon": ["/plongeon", "t'envoie au-dessus d'un groupe d'ennemis"]}, "listes": [["ennemis", "/ennemis_appeler"]], "anciens": ["ennemis_retirer"]},
