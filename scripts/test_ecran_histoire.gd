@@ -82,7 +82,7 @@ func _ecrire_les_fiches() -> void:
 	var une := {"titre": "La route", "lieu": "la route", "niveau": 1, "passe": "La route est faite.",
 		"phrases": [{"qui": "", "texte": "La pluie tombe sur la route.", "voix": ""}],
 		"etapes": [
-			{"id": "aller", "type": "aller", "lieu": [40.0, 0.0, 30.0], "rayon_m": 5, "journal": "Va au château et repousse la vague."},
+			{"id": "aller", "type": "aller", "lieu": [80.0, 0.0, 60.0], "rayon_m": 5, "journal": "Va au château et repousse la vague."},
 			{"id": "tenir", "type": "tenir", "trace": "passage : tenu", "exemple": "passage : tenu", "journal": "Tiens la porte."}]}
 	var deux := {"titre": "Le village vide", "lieu": "le village", "niveau": 1, "passe": "Vide.",
 		"phrases": [{"qui": "", "texte": "Les tables sont mises.", "voix": ""},
@@ -155,7 +155,7 @@ func _tester_le_repere(ecran: Node, carte: Node3D) -> void:
 	print("\n-- Le repère du but --")
 	ecran._poser_le_but()
 	var buts: Array = get_nodes_in_group(EcranHistoire.GROUPE_BUT)
-	_verifier(buts.size() == 1 and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(40, 0, 30)),
+	_verifier(buts.size() == 1 and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(80, 0, 60)),
 		"un but, au lieu de l'étape")
 	var vue: Control = carte.get_node("Minimap/ZoneMinimap/Cadre/Vue")
 	vue.size = Vector2(180, 180)
@@ -180,7 +180,7 @@ func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
 	ecran._annonces.clear()
 	ecran._annonce_suivante()
 	_notes.clear()
-	histoire.deroulement.sur_position(Vector3(40, 0, 30))
+	histoire.deroulement.sur_position(Vector3(80, 0, 60))
 	await process_frame
 	_verifier(ecran.annonce_montree() == "Nouvel objectif" and ecran._petit.text == "Tiens la porte.",
 		"« Nouvel objectif » : %s — %s" % [ecran.annonce_montree(), ecran._petit.text])
