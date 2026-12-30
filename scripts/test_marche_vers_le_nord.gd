@@ -7,7 +7,7 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
-const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
+const ENCEINTE := Rect2(59, -31, 62, 62)  # la cour et le haut de ses murs : s'y poser compte
 const SORCIER := Vector2(-8, 118)
 const PORTE := Vector3(54, 0, -10)  # juste devant la porte ouest du château
 const AXE := Vector3(68, 0, -10)    # dans la cour, en face d'elle
@@ -265,7 +265,7 @@ func _tester_le_tremplin() -> void:
 		if VOLS[nom][3]:
 			var bloque := await _sortir_a_pied(nav)
 			_verifier(bloque == "", "%s : de là, on marche jusqu'à la porte du château %s" % [nom, bloque])
-			_verifier(haut > 30.0 and COUR.has_point(_plat(pose)), "%s : arrive dans l'enceinte du château" % nom)
+			_verifier(haut > 30.0 and ENCEINTE.has_point(_plat(pose)), "%s : arrive dans l'enceinte du château, murs compris (%s)" % [nom, pose.snappedf(0.1)])
 	await _tester_le_recoin(nav)
 
 
