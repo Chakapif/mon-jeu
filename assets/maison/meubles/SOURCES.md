@@ -7,4 +7,4 @@
 | `brasero.glb` | https://www.thebasemesh.com/asset/iron-brazier-01 | The Base Mesh | CC0 pour tout le site, même page |
 
 L'armoire : 12 170 triangles ramenés à 5 000, images éclaircies pour le jeu. Le lustre : 20 120 triangles
-ramenés à 7 022 avec gltfpack. Le fer du lustre et du brasero : images faites avec des matières de Poly Haven.
+ramenés à 7 022 avec gltfpack. Les bûches du brasero sont celles de la maison (`eclat.glb`), noircies. Le fer du lustre et du brasero : images faites avec des matières de Poly Haven.
