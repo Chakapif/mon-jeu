@@ -442,6 +442,11 @@ func _tester_les_touches() -> void:
 	_verifier(not rig.a_d_de_cote, "le héros rendu : A et D tournent de nouveau")
 	_facons.prendre("soldat")
 	await _images()
+	# Tourné par E, il regarde peut-être un mur : la suite veut la vue dégagée.
+	_joueur.global_position = ICI
+	await _physique(10)
+	_regarder_au_large()
+	await _physique(5)
 
 
 func _tester_la_fragilite() -> void:
