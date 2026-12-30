@@ -43,6 +43,7 @@ const Compagnie := preload("res://scripts/siege_deux_temps/compagnie.gd")
 const ArriveeGorge := "res://scripts/siege_deux_temps/arrivee_gorge.gd"
 const Assaut := preload("res://scripts/assaut.gd")
 const FEUX := "res://scripts/lieux/feux/feux.gd"
+const Commandes := "res://scripts/commandes_terminal.gd"
 const SYSTEME := "siege_deux_temps"
 const GROUPE := &"siege_deux_temps"
 const DONNEES := "res://scripts/bdd/data/siege_deux_temps.json"
@@ -117,6 +118,8 @@ func _ready() -> void:
 		compagnie.remettre(_fiche["memoire"].get("mercenaires", []), vague())
 	if etape() == REPLI:
 		_allumer_le_repli()
+	if ResourceLoader.exists(Commandes):
+		load(Commandes).ajouter("siege", "le siège en deux temps, pour essayer (mercenaires, vague N, repli, gorge)", commande)
 	_noter("%s, vague %d sur %d" % [etape(), vague(), nombre_de_vagues()])
 
 
@@ -315,6 +318,77 @@ static func vers_la_gorge(noeud: Node) -> Dictionary:
 	if not _lisible(la) or la["etape"] != GORGE or not la["memoire"].get("emporte") is Dictionary:
 		return {}
 	return la["memoire"]["emporte"]
+
+
+# --- Pour essayer : /siege ------------------------------------------------------------------
+
+## /siege : où il en est ; mercenaires : cinq sans payer ; vague N : la vague N du siège tout
+## de suite ; repli : la porte cède ; gorge : la porte cède et l'on part.
+func commande(arguments: PackedStringArray) -> String:
+	var mot := arguments[0].to_lower() if not arguments.is_empty() else ""
+	match mot:
+		"":
+			return _ou_il_en_est()
+		"mercenaires":
+			if etape() == GORGE:
+				return "Le siège est déjà parti vers la gorge."
+			compagnie.offrir()
+			return "Cinq mercenaires, sans payer : ils tiennent la grande porte."
+		"vague":
+			var n := int(arguments[1]) if arguments.size() > 1 and arguments[1].is_valid_int() else 0
+			if n < 1 or n > nombre_de_vagues():
+				return "Usage : /siege vague 1 à %d" % nombre_de_vagues()
+			return _appeler_la_vague(n)
+		"repli", "gorge":
+			if etape() == VAGUES:
+				_noter("pour essayer : la porte cède sans attendre la dixième (/siege %s)" % mot)
+				_fiche["memoire"]["vague"] = nombre_de_vagues()
+				_ceder()
+			if mot == "repli" or etape() == GORGE:
+				return "La porte a cédé : le feu du repli brûle au fond de la cour." if etape() == REPLI \
+					else "Le siège est déjà parti vers la gorge."
+			if not partir():
+				return "Pas de départ maintenant : %s" % (", ".join(_retenues.values()) if not _retenues.is_empty() else "mort, ou combat qu'on ne quitte pas")
+			return "En route vers la gorge."
+	return "Usage : /siege, /siege mercenaires, /siege vague 1 à %d, /siege repli, /siege gorge" % nombre_de_vagues()
+
+
+func _ou_il_en_est() -> String:
+	var debout := compagnie.debout().size()
+	match etape():
+		REPLI:
+			return "La porte a cédé : repli vers la gorge, %d mercenaires debout." % debout
+		GORGE:
+			return "Le siège est parti vers la gorge."
+	if not entre_deux_vagues():
+		return "Vague %d sur %d en cours, %d mercenaires debout." % [vague(), nombre_de_vagues(), debout]
+	return "Vague %d sur %d passée, la suivante s'annonce dans %d s, %d mercenaires debout." % [
+		vague(), nombre_de_vagues(), roundi(prochaine_dans_s()), debout]
+
+
+# La vague [param n] du siège s'annonce maintenant, aussi forte qu'à son tour : celles d'avant
+# comptent pour passées, ce qui est cassé le reste.
+func _appeler_la_vague(n: int) -> String:
+	if _horloge.etat(EVENEMENT) != Horloge.ATTENTE:
+		return "Une vague est déjà en route : attends qu'elle finisse."
+	if is_instance_valid(_repli):
+		_repli.queue_free()
+	var numero := int(_seule.numero())
+	var memoire: Dictionary = _fiche["memoire"]
+	_fiche["etape"] = VAGUES
+	memoire["avant"] = maxi(numero - (n - 1), 0)
+	memoire["vague"] = n - 1
+	memoire.erase("emporte")
+	memoire.erase("vague_en_cours")
+	if numero - int(memoire["avant"]) < n - 1:  # sa force suit le numéro de vague_seule.gd
+		_seule._garde["numero"] = int(memoire["avant"]) + n - 1
+	_regler()
+	var refus: String = _horloge.appeler(EVENEMENT)
+	if refus != "":
+		return refus
+	_noter("pour essayer : la vague %d sur %d vient tout de suite (/siege vague %d)" % [n, nombre_de_vagues(), n])
+	enregistrer()
+	return "La vague %d sur %d s'annonce : elle est là dans %d s." % [n, nombre_de_vagues(), roundi(_horloge.dans(EVENEMENT))]
 
 
 # --- La partie -------------------------------------------------------------------------------

@@ -124,14 +124,24 @@ func recruter() -> bool:
 		_noter("pas assez d'or pour les mercenaires : %s demandés, %s dans la bourse" % [
 			Butin.texte_monnaie(int(reglages["prix"])), Butin.texte_monnaie(sac.pieces)])
 		return false
+	_venir("cinq mercenaires recrutés pour %s" % Butin.texte_monnaie(int(reglages["prix"])))
+	return true
+
+
+## Pour essayer (/siege mercenaires) : un groupe neuf tout de suite, sans payer, même pendant
+## une vague ; celui d'avant s'en va.
+func offrir() -> void:
+	_venir("cinq mercenaires recrutés sans payer, pour essayer (/siege mercenaires)")
+
+
+func _venir(pourquoi: String) -> void:
 	_vider()
 	_bilan = _bilan_neuf()
 	for fiche: Dictionary in reglages["membres"]:
 		_faire_venir(fiche, siege.vague() + 1)
-	_noter("cinq mercenaires recrutés pour %s" % Butin.texte_monnaie(int(reglages["prix"])))
+	_noter(pourquoi)
 	recrutes.emit()
 	siege.enregistrer()
-	return true
 
 
 func _faire_venir(fiche: Dictionary, vague: int, part := 1.0) -> Mercenaire:
