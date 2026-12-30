@@ -26,6 +26,27 @@ static func souffler(parent: Node3D, place: Vector3, demi: Vector3, grains: int,
 	return nuage
 
 
+## Système « vraie_poussiere » : les taches plates de ces vieilles gerbes deviennent de vraies
+## bouffées. Même nombre, même élan, même taille ; sans lui, rien ne change.
+static func au_lieu_des_taches(gerbes: Array, couleur := TERRE) -> void:
+	if not Catalogue.systeme_actif("vraie_poussiere"):
+		return
+	for gerbe: CPUParticles3D in gerbes:
+		var image := QuadMesh.new()
+		image.size = (gerbe.mesh as QuadMesh).size
+		image.material = _matiere(couleur)
+		gerbe.mesh = image
+		gerbe.anim_offset_max = 1.0
+		gerbe.anim_speed_min = 0.35
+		gerbe.anim_speed_max = 0.6
+		gerbe.angular_velocity_min = -14.0
+		gerbe.angular_velocity_max = 14.0
+		var fondu: Gradient = gerbe.color_ramp.duplicate()
+		for k in fondu.get_point_count():  # la planche a déjà sa teinte : ne garder que le fondu
+			fondu.set_color(k, Color(1.0, 1.0, 1.0, minf(fondu.get_color(k).a * 1.3, 0.9)))
+		gerbe.color_ramp = fondu
+
+
 ## Le même nuage, prêt mais pas parti : mettre « emitting » à vrai quand il faut.
 static func preparer(demi: Vector3, grains: int, taille: float, elan := Vector3.ZERO, duree := 2.4,
 		couleur := PIERRE) -> CPUParticles3D:
