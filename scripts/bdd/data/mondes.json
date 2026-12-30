@@ -13,5 +13,12 @@
 		"place": [-2000, 0, 1000],
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
 		"portail": { "couleur": "#8c4dff" }
+	},
+	"gnipa": {
+		"nom": "Gnipa",
+		"scene": "res://scenes/mondes/gnipa.tscn",
+		"place": [2000, 0, 0],
+		"ambiance": "res://assets/lieux/gnipa/ambiance.tres",
+		"portail": { "couleur": "#9fd4ff" }
 	}
 }

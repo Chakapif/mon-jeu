@@ -102,7 +102,7 @@ func _lancer() -> void:
 	var chat: Node = get_first_node_in_group("terminal")
 	var depart := heros.global_position
 	for ligne: Dictionary in _panneau.liste.lignes.duplicate():
-		if ligne["commande"] in ["/lieu siege", "/garm"]:
+		if ligne["commande"] in ["/lieu siege", "/garm", "/monde gnipa"]:
 			continue  # une autre carte, un autre monde : essayés à la fin
 		var bouton := _panneau._contenu.get_node(ligne["id"]).get_node_or_null("Aller") as Button
 		if bouton == null:
@@ -165,6 +165,16 @@ func _lancer() -> void:
 	await _images(240)
 	var ailleurs := preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
 	_verifier(ailleurs != null and ailleurs.ailleurs(), "« Y aller » mène dans sa cour : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
+
+	print("\n-- Gnipa, un autre monde aussi --")
+	_effacer()
+	await _ouvrir("essai")
+	joueur.personnage.immortel = true
+	chat = get_first_node_in_group("terminal")
+	_panneau._contenu.get_node("gnipa/Aller").pressed.emit()
+	await _images(240)
+	ailleurs = preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
+	_verifier(ailleurs != null and ailleurs.ailleurs(), "« Y aller » mène sur la glace : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
 
 	print("\n-- Jeanzantest --")
 	_effacer()
