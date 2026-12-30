@@ -100,6 +100,7 @@ func _lancer() -> void:
 	var heros: Node3D = get_first_node_in_group("joueur")
 	var joueur := root.get_node("Joueur")
 	var chat: Node = get_first_node_in_group("terminal")
+	var depart := heros.global_position
 	for ligne: Dictionary in _panneau.liste.lignes.duplicate():
 		if ligne["commande"] == "/lieu siege":
 			continue  # elle change de carte : essayée à la fin
@@ -107,6 +108,7 @@ func _lancer() -> void:
 		if bouton == null:
 			_verifier(essai.any(func(l: Dictionary) -> bool: return l["id"] == ligne["id"] and (l.get("sans_bouton", false) or fiches.get(l.get("fiche", ""), {}).has("sans_bouton"))), "%s : pas de bouton, et c'est voulu" % ligne["id"])
 			continue
+		heros.global_position = depart  # comme en ouvrant la carte : une ligne ne compte pas sur la précédente
 		joueur.personnage.immortel = true  # l'essai porte sur le bouton, pas sur le combat
 		var messages: Array = chat._conversations.onglets[0]["messages"]
 		var avant := messages.size()
@@ -131,11 +133,11 @@ func _lancer() -> void:
 	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
 	var liste: Node = _panneau.liste
 	_panneau.remove_child(liste)
-	root.get_node("Debug").noter("combat", "projeté en l'air")
-	_verifier(not liste.est_cochee("bombe_de_choc"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
+	root.get_node("Debug").noter("combat", "pluie de flèches : 3 s")
+	_verifier(not liste.est_cochee("pluie"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
 	_panneau.add_child(liste)
-	root.get_node("Debug").noter("combat", "projeté en l'air")
-	_verifier(liste.est_cochee("bombe_de_choc"), "en jeu, la même ligne du journal la coche")
+	root.get_node("Debug").noter("combat", "pluie de flèches : 3 s")
+	_verifier(liste.est_cochee("pluie"), "en jeu, la même ligne du journal la coche")
 
 	print("\n-- Le fichier local passe avant --")
 	Liste.par_le_fichier = true
