@@ -67,6 +67,7 @@ func _lancer() -> void:
 	_joueur.ameliorations.charger_dictionnaire({"paliers_choisis": 12})  # aucune carte à choisir
 	await _le_coup()
 	await _la_zone()
+	await _le_cri()
 	await _s_en_proteger()
 	await _rien_ne_l_arrete()
 	await _deux_brutes()
@@ -197,6 +198,67 @@ func _la_zone() -> void:
 		_verifier(sorti > 0.0 and sorti < 0.6 and coup.y == 0.0, "à pied, touche « %s », %s : dehors en %.2f s, %.0f %% de la vie perdus en tout" % [touche, cas[1], sorti, coup.y])
 
 
+func _le_cri() -> void:
+	print("\n-- Elle crie en levant sa hache --")
+	var sons: Node = root.get_node("Sons")
+	var fiche: Dictionary = sons.evenements.get("cri_de_brute", {})
+	_verifier(not fiche.is_empty(), "elle a un cri dans sons.json")
+	if fiche.is_empty():
+		return
+	var partages := []
+	for autre: String in sons.evenements:
+		if autre != "cri_de_brute" and sons.evenements[autre]["fichiers"].any(func(f: String) -> bool: return f in fiche["fichiers"]):
+			partages.append(autre)
+	_verifier(partages.is_empty(), "aucun autre bruit de sons.json n'a ce son %s" % [partages])
+	for chemin: String in fiche["fichiers"]:
+		var mesure := _mesurer(load(chemin))
+		var duree: float = mesure["duree_s"] / (float(fiche["ton"]) * (1.0 - float(fiche["hauteur"])))
+		_verifier(duree < float(Assaut.reglages()["speciaux"]["brute"]["coup"]["leve_s"]), "fini avant que la hache retombe : %.2f s au plus" % duree)
+		_verifier(mesure["attaque_s"] <= 0.1, "on l'entend aussitôt : à moitié de sa force en %.2f s" % mesure["attaque_s"])
+		var crete: float = mesure["crete_db"] + float(fiche["max_db"]) + linear_to_db(float(sons.reglages["volumes"]["bruitages"]))
+		_verifier(crete <= 0.0, "même tout près, il ne sature pas : crête à %.2f dB" % crete)
+	var brute: Node3D = (await _poser({"brute": 1}))[0]
+	var coup: Node = brute.coup_leve
+	_verifier(not coup.crie(), "hache baissée, elle se tait")
+	await _attendre_la_zone()
+	for i in 40:  # la foule prend toutes les voix du jeu
+		sons.jouer("impact", _corps.global_position + Vector3.UP)
+	var voix: AudioStreamPlayer3D = coup.voix()
+	_verifier(coup.crie() and voix.playing and voix.stream.resource_path in fiche["fichiers"] and voix not in sons._lecteurs_3d,
+		"le cri part avec la zone rouge, et la foule ne le coupe pas")
+	_verifier(((voix.global_position - brute.global_position) * Vector3(1, 0, 1)).length() < 0.1 and voix.max_distance >= 30.0 and voix.bus == &"Bruitages",
+		"il vient d'elle, jusqu'à %.0f m, réglé avec les bruitages" % voix.max_distance)
+	# Devant la herse, deux Brutes peuvent lever leur hache ensemble.
+	for premiere in 2:
+		var brutes := await _poser({"brute": 2}, 12.0)
+		brutes[1].global_position = _corps.global_position + Vector3(-25.0, 0.0, 0.0)
+		for rang in [premiere, 1 - premiere]:
+			brutes[rang].coup_leve.lever(_corps.global_position - brutes[rang].global_position)
+		_verifier(brutes[0].coup_leve.crie() and not brutes[1].coup_leve.crie() and not brutes[1].coup_leve.voix().playing,
+			"deux haches levées ensemble, %s d'abord : on n'entend que la plus proche du héros" % ["la proche", "la lointaine"][premiere])
+
+
+# La durée d'un son, sa crête, et le temps qu'il met à atteindre la moitié de sa force.
+func _mesurer(flux: AudioStream) -> Dictionary:
+	var lecture := flux.instantiate_playback()
+	lecture.start()
+	var taux := AudioServer.get_mix_rate()
+	var echantillons: PackedVector2Array = lecture.mix_audio(1.0, int(flux.get_length() * taux))
+	var crete := 0.0
+	var forces: Array[float] = []  # une toutes les 10 ms
+	var pas := int(taux / 100.0)
+	for debut in range(0, echantillons.size() - pas, pas):
+		var somme := 0.0
+		for i in pas:
+			var valeur := echantillons[debut + i]
+			crete = maxf(crete, maxf(absf(valeur.x), absf(valeur.y)))
+			somme += valeur.length_squared()
+		forces.append(sqrt(somme / pas))
+	var moitie: float = forces.max() / 2.0
+	return {"duree_s": flux.get_length(), "crete_db": linear_to_db(crete),
+		"attaque_s": forces.find_custom(func(force: float) -> bool: return force >= moitie) / 100.0}
+
+
 func _s_en_proteger() -> void:
 	print("\n-- Bouclier, parade, esquive et bulle --")
 	var journal := Journal.new()
@@ -236,7 +298,9 @@ func _rien_ne_l_arrete() -> void:
 	await _attendre_la_zone()
 	_heros.definir_pv(_heros.obtenir_pv_max())
 	await _images(30)
+	var criait: bool = brute.coup_leve.crie()
 	brute.subir_degats(99999999)
+	_verifier(criait and not brute.coup_leve.crie() and not brute.coup_leve.voix().playing, "tuée : son cri s'arrête net")
 	await _images(3)
 	_verifier(_zones().is_empty(), "tuée : la zone disparaît")
 	await _images(90)
@@ -251,16 +315,25 @@ func _deux_brutes() -> void:
 	for brute in brutes:
 		brute.coup_donne.connect(func() -> void: coups.append(snappedf(temps[0], 0.01)))
 	var ensemble := 0
+	var cris := 0
+	var muettes := 0  # une hache se lève sans cri
+	var levees := [false, false]
 	for i in 1500:
 		_heros.definir_pv(_heros.obtenir_pv_max())
 		_joueur.assaut.vie = 1.0
 		await physics_frame
 		temps[0] += 1.0 / 60.0
 		ensemble = maxi(ensemble, _zones().size())
+		cris = maxi(cris, brutes.filter(func(b: Node3D) -> bool: return b.coup_leve.crie()).size())
+		for rang in 2:
+			var leve: bool = brutes[rang].coup_leve.leve()
+			muettes += int(leve and not levees[rang] and not brutes[rang].coup_leve.crie())
+			levees[rang] = leve
 	var ecart := INF
 	for i in range(1, coups.size()):
 		ecart = minf(ecart, coups[i] - coups[i - 1])
 	_verifier(coups.size() >= 8 and ecart > 1.4 and ensemble == 1, "%d coups en 25 s, jamais à moins de %.1f s, une seule hache levée à la fois %s" % [coups.size(), ecart, coups])
+	_verifier(cris == 1 and muettes == 0, "chacune crie à chaque fois, jamais deux cris ensemble")
 
 
 func _en_pleine_foule() -> void:
