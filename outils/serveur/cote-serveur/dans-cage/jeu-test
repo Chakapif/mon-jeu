@@ -1,7 +1,10 @@
 #!/bin/bash
 # jeu-test scripts/test_x.gd : un test comme outils/verifier.sh (options de l'en-tête). 99 = fini en succès mais avec des erreurs de script.
+# Ce que le test ouvre dans le projet est noté dans /tmp/lus.json (lectures.py) : jeu.py s'en sert pour ne pas rejouer un vert
+# quand rien de cela n'a changé (empreintes.py).
 f=${1#./}; [ -f "$f" ] || { echo "test introuvable : $f"; exit 2; }
 images="$(sed -nE 's/^##.*godot .*--fixed-fps +([0-9]+).*/\1/p' "$f" | head -n 1)"
-godot-tour --headless ${images:+--fixed-fps $images} --path . --script "res://$f" 2>&1 | tee /tmp/sortie-test; c=${PIPESTATUS[0]}
+l="$(dirname "$(readlink -f "$0")")/lectures.py"; lire=(); [ -f "$l" ] && lire=(python3 -I "$l" --sortie /tmp/lus.json --)
+"${lire[@]}" godot-tour --headless ${images:+--fixed-fps $images} --path . --script "res://$f" 2>&1 | tee /tmp/sortie-test; c=${PIPESTATUS[0]}
 e=$(grep -cE 'SCRIPT ERROR:|Invalid call' /tmp/sortie-test); [ $c = 0 ] && [ "$e" != 0 ] && { echo "jeu-test : $e erreur(s) de script"; c=99; }
 exit $c
