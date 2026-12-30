@@ -2,12 +2,12 @@
 
 Jeanzantest seulement (système `dragon_sur_l_ile`). Cethiel se bat une fois, puis le dragon vert se pose sur la dernière île.
 Il se tourne vers le héros et attaque toujours dans le même ordre : mâchoire, souffle, boules de feu.
-Déjà passés : `test_dragon_feu`, `test_dragon_machoire`, `test_dragon_ile`, `test_combat_du_lac`, `test_coups_nommes`, `test_dragon_camera`, `test_dragon_combat`, `test_grande_ile`, `test_reglages_cartes`, `test_kill`, `test_evenement_manche`, `test_pierre_des_iles`, `test_dragon_couleur`, `test_vagues_chateau`.
+Déjà passés : `test_dragon_feu`, `test_dragon_machoire`, `test_dragon_ile`, `test_combat_du_lac`, `test_coups_nommes`, `test_dragon_camera`, `test_dragon_combat`, `test_grande_ile`, `test_reglages_cartes`, `test_kill`, `test_evenement_manche`, `test_pierre_des_iles`, `test_dragon_couleur`, `test_vagues_chateau`, `test_jeanzantest`.
 
 ## Tests à passer
 
 - [ ] La liste complète (`outils/verifier.sh`).
-- [ ] En premier, les voisins pas encore relancés : `duel_dragons`, `corps_vorndrak`, `dragon_attaques`, `partie_neuve`, `quitter_la_vague`, `jeanzantest`, `iles`, `butin_boss`, `restart`.
+- [ ] En premier, les voisins pas encore relancés : `duel_dragons`, `corps_vorndrak`, `dragon_attaques`, `partie_neuve`, `quitter_la_vague`, `iles`, `butin_boss`, `restart`.
 
 ## À décider
 
@@ -21,3 +21,4 @@ Déjà passés : `test_dragon_feu`, `test_dragon_machoire`, `test_dragon_ile`, `
 - [ ] Les boules de feu : les voit-on monter, puis tomber ? Quand on est sous son ventre, elles passent à travers son corps.
 - [ ] Ses gestes : ses pas sur place, sa tête qui tombe, qui recule avant le souffle, et qui se lève vers le ciel pour les boules. Vus seulement en dessin, pas dans le jeu.
 - [ ] `/niveau 14`, puis `/dragon` : le combat, sa mort, la fouille sur l'île, le tremplin pour redescendre, puis Luthien.
+- [ ] Pendant ce combat, tomber exprès de l'île et remonter en courant : les ponts sont ouverts, et il garde ses blessures. Ne pas retaper `/dragon`, qui lui rend toute sa vie.
