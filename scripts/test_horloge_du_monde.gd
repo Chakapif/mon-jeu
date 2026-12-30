@@ -240,6 +240,7 @@ func _au_loin() -> void:
 		"aucun ennemi en scène, %d dans la liste" % _seule.restants())
 	var portes: Dictionary = root.get_node("Sauvegarde").chateau.get("portes", {})
 	_verifier(portes.values().any(func(p: Dictionary) -> bool: return p["coups"] > 0), "les portes fermées à l'alerte, elle en frappe une")
+	await _le_heros_peut_rentrer()
 	var reste: int = _seule.restants()
 	_placer(DEVANT)
 	_horloge.avancer(0.5)
@@ -254,6 +255,20 @@ func _au_loin() -> void:
 	await _quitter()
 	await _rouvrir()
 	_verifier(root.get_node("Sauvegarde").chateau == casse and not casse.is_empty(), "ce qu'elle a cassé reste cassé")
+
+
+func _le_heros_peut_rentrer() -> void:
+	var grande: Node3D = get_first_node_in_group("chateau_cassable").portes["GrandePorte"]
+	await _secondes(1.0)  # les battants finissent de bouger
+	_verifier(not grande.ouverte and not grande.est_perce(), "la grande porte est fermée")
+	_placer(grande.to_global(Vector3(0.0, 0.3, 2.0)))  # +Z : la rue
+	await _secondes(0.3)
+	_verifier(grande.a_portee() and grande.clic_droit() and grande.ouverte, "resté dehors, le héros la rouvre")
+	await _secondes(1.0)
+	_verifier(grande._forme.disabled, "et passe")
+	grande.basculer()
+	_placer(LOIN)
+	await _secondes(1.0)
 
 
 func _arret_demande() -> void:

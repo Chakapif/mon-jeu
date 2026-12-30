@@ -185,9 +185,10 @@ func _sonner_l_alerte() -> void:
 	if chateau == null:
 		return
 	chateau.cloche.sonner()
-	# Ouvertes, elles ne se frapperaient pas : on les ferme, sauf sur quelqu'un.
+	# Ouvertes, elles ne se frapperaient pas : on les ferme, jamais sur quelqu'un. Le héros
+	# resté dehors les rouvre comme d'habitude.
 	for porte: Node in chateau.portes.values():
-		if porte.ouverte and not porte.est_perce() and porte.basculer():
+		if porte.ouverte and not porte.est_perce() and not porte._sur_le_seuil() and porte.basculer():
 			_noter("on ferme %s" % porte.reglages["nom"])
 
 
