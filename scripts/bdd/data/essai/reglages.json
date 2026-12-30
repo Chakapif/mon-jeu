@@ -21,6 +21,5 @@
 	"chute_pv_part_par_m": 0.08,
 	"chute_sans_danger_m": 10.0,
 	"chute_sans_danger_comptee": 0.0,
-	"_niveaux_par_ennemi": "PROVISOIRE (sujet butin) : plus aucun niveau donné par un ennemi (niveaux_donnes de pnjs.json, multiplié par ce nombre). L'expérience vient des quêtes, de la première victoire sur chaque boss (sans_hasard de butin.json) et un peu des ennemis (experience_donnee).",
 	"niveaux_par_ennemi": 0.0
 }
