@@ -1,6 +1,7 @@
 // Un fil d'ombre du Tisseombre (fil_ombre.gd) : un cœur presque noir et deux bords pâles,
-// qui s'effiloche. Rien ne brille : une attaque ennemie, elle, éclaire.
-// UV.x : en travers ; UV.y : le long du fil, en mètres.
+// qui s'effiloche. Une lueur sourde y court vers le héros : il aspire. Elle n'éclaire rien
+// autour ; une attaque ennemie, elle, brille et porte la braise.
+// UV.x : en travers ; UV.y : le long du fil depuis le héros, en mètres.
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled;
 
@@ -24,6 +25,7 @@ void fragment() {
 	float usure = bruit(vec2(UV.x * 5.0, UV.y * 3.0 - TIME * 5.0));
 	float largeur = mix(0.25, 0.95, usure) * vie + 0.001;
 	float pale = smoothstep(largeur - 0.28, largeur - 0.05, travers);
-	ALBEDO = mix(coeur, bord, pale * 0.8);
+	float gorgee = pow(0.5 + 0.5 * sin(UV.y * 3.2 + TIME * 22.0), 6.0) * smoothstep(0.7, 0.0, travers);
+	ALBEDO = mix(coeur, bord, clamp(pale * 0.8 + gorgee * 0.55, 0.0, 1.0));
 	ALPHA = (1.0 - smoothstep(largeur - 0.06, largeur, travers)) * smoothstep(0.0, 0.25, vie);
 }

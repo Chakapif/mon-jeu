@@ -59,9 +59,9 @@
 	"robe": {
 		"choisie": "lanieres",
 		"modeles": {
-			"lanieres": {"lanieres": 18, "longueur": [0.3, 0.75], "trous": 0.12, "noircie": 0.45, "repos": 0.75},
-			"rongee": {"lanieres": 9, "longueur": [0.1, 0.35], "trous": 0.5, "noircie": 0.35, "repos": 0.7},
-			"linceul": {"lanieres": 32, "longueur": [0.55, 0.95], "trous": 0.3, "noircie": 0.8, "repos": 0.85}
+			"lanieres": {"lanieres": 9, "longueur": [0.4, 0.8], "trous": 0.08, "noircie": 0.22, "repos": 0.85},
+			"rongee": {"lanieres": 6, "longueur": [0.05, 0.25], "trous": 0.62, "noircie": 0.45, "repos": 0.75},
+			"linceul": {"lanieres": 40, "longueur": [0.75, 1.0], "trous": 0.3, "noircie": 0.95, "repos": 0.9}
 		}
 	},
 	"_sons": "Emplacements vides : les sons viendront plus tard. Noms demandés au jeu : trait_du_vide, trait_du_vide_impact, malediction, dernier_mot, forme_du_vide, tisseombre_abandon, tisseombre_alerte, tisseombre_coupe, tisseombre_gagne, tisseombre_epuise. Les ajouter dans sons.json suffit.",

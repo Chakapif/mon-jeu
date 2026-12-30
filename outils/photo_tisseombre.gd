@@ -41,6 +41,8 @@ func _lancer() -> void:
 	_scene = current_scene
 	_joueur = _scene.get_node("Player")
 	await _attendre(3.0)
+	for e in get_nodes_in_group("ennemis"):
+		e.queue_free()
 	var p: Personnage = root.get_node("Joueur").personnage
 	p.gagner_niveaux(29)
 	p.immortel = true
@@ -143,22 +145,28 @@ func _les_robes() -> void:
 				_joueur.global_position + Vector3.UP * 0.95)
 			camera.current = true
 			await _prendre("robe-%s-%s" % [nom if nom != "" else "avant", angle])
+		await _en_courant(camera, 180.0, "robe-%s-course" % (nom if nom != "" else "avant"))
 		if nom == "":
 			continue
+		_joueur.global_position = ici
 		_t._entrer()
 		_t._temps = 25.0
 		_t.reste = 1.0
-		Input.action_press("avancer")
-		await _attendre(0.6)
-		_t._temps = 25.0
-		var suivi: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(150.0))
-		camera.look_at_from_position(_joueur.global_position + suivi * 3.8 + Vector3.UP * 1.6,
-			_joueur.global_position + Vector3.UP * 0.95)
-		await _prendre("robe-%s-forme" % nom)
-		Input.action_release("avancer")
+		await _en_courant(camera, 150.0, "robe-%s-forme" % nom)
 		_t.couper_sans_mal("photo")
 		_t._epuise = 0.0
 		await _attendre(0.5)
+
+
+# En pleine course, la cape dans le vent.
+func _en_courant(camera: Camera3D, degres: float, nom: String) -> void:
+	Input.action_press("avancer")
+	await _attendre(0.7)
+	var suivi: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(degres))
+	camera.look_at_from_position(_joueur.global_position + suivi * 3.8 + Vector3.UP * 1.6,
+		_joueur.global_position + Vector3.UP * 0.95)
+	await _prendre(nom)
+	Input.action_release("avancer")
 
 
 func _cacher_l_interface() -> void:
@@ -166,16 +174,11 @@ func _cacher_l_interface() -> void:
 		calque.visible = false
 
 
+# Un mannequin de paille : il ne meurt pas et ne bouge pas.
 func _poser(ecart: Vector3) -> void:
-	var e: Node3D = load("res://scenes/ennemi.tscn").instantiate()
-	e.id_pnj = "squelette_guerrier"
-	e.position = _joueur.global_position + ecart + Vector3.UP * 0.5
+	var e: Node3D = load("res://scenes/mannequin.tscn").instantiate()
+	e.position = _joueur.global_position + ecart
 	_scene.add_child(e)
-	e.reapparition = 0.0
-	e.personnage.definir_pv_max(100000000)
-	e.personnage.definir_pv(100000000)
-	e.vitesse = 0.001
-	e.portee_attaque = 0.0
 	_ennemis.append(e)
 
 

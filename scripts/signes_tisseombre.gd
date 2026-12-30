@@ -52,7 +52,7 @@ func _ready() -> void:
 		_fumees.append(_fumee(_joueur, FUMEES))
 	_regles.etat_change.connect(_sur_etat)
 	_regles.maudit.connect(_sur_maudit)
-	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.55, 0.26))
+	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.38))
 
 
 func _exit_tree() -> void:
@@ -137,7 +137,7 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 
 
 func _sur_maudit(cible: Node3D) -> void:
-	_tendre(cible, 0.45, 0.12)
+	_tendre(cible, 0.5, 0.19)
 	var fumee := _fumee(cible, FUMEES_MAUDIT)
 	fumee.emitting = true
 	_rongeurs.append([fumee, cible])
