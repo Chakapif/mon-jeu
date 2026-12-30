@@ -6,7 +6,7 @@
 	"ou": "Au milieu du pont des mille sabres : loin de la carte, on n'y va pas à pied.",
 	"lieu": null,
 	"commande": "/benkei",
-	"comment": "Entrée, puis /benkei ; la même commande, une fois là-bas, recommence le combat. Un moment seul : /benkei lance, sabre, masse, hache, sans_defense ou mains_nues. Braise : sortir de la zone. Or : lever le bouclier. Sous le cercle de la lance, entrer contre lui. Après la masse, sauter les planches. Clic droit ou F sur un sabre planté : un coup trois fois plus fort, contre lui aussi. Rien n'est perdu ni gagné : à bout de vie, le combat recommence. Retour : /monde seul.",
+	"comment": "Entrée, puis /benkei ; la même commande, une fois là-bas, recommence le combat. Un moment seul : /benkei lance, sabre, masse, hache, sans_defense ou mains_nues. Braise : sortir de la zone. Or : lever le bouclier. Sous le cercle de la lance, entrer contre lui. Après la masse, sauter les planches. Clic droit sur un sabre planté : un coup trois fois plus fort, contre lui aussi. Rien n'est perdu ni gagné : à bout de vie, le combat recommence. Retour : /monde seul.",
 	"trace": "\\[benkei\\] le combat commence",
 	"reglages": [
 		{ "nom": "Sa vie, en secondes de coups d'un joueur moyen", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/benkei.json", "cle": "benkei.vie_s" },

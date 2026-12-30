@@ -6,7 +6,7 @@
 	"ou": "Loin de la carte : on n'y va pas à pied.",
 	"lieu": null,
 	"commande": "/monde pont_des_sabres",
-	"comment": "Entrée, puis /monde pont_des_sabres. Clic droit sur un sabre planté tout proche, ou F, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.",
+	"comment": "Entrée, puis /monde pont_des_sabres. Clic droit sur un sabre planté tout proche, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.",
 	"trace": "\\[pont_des_sabres\\] le héros arrache un sabre",
 	"reglages": [
 		{ "nom": "Combien de fois plus fort avec un sabre arraché", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame.fois" },
