@@ -52,6 +52,7 @@
 	"metiers": ["essai"],
 	"nature_lande": ["essai"],
 	"sol_lande": ["essai"],
+	"muraille": ["essai"],
 	"traverser_personnages": ["essai"],
 	"nage": ["essai"],
 	"soldat_du_futur": ["essai"],

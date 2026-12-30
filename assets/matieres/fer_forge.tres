@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/fer_forge.gdshader" id="forge"]
+[ext_resource type="Texture2D" path="res://assets/objets/matieres/fer_noir_c.jpg" id="fer"]
+[ext_resource type="Texture2D" path="res://assets/objets/matieres/fer_rouille_c.jpg" id="rouille"]
+[ext_resource type="Texture2D" path="res://assets/matieres/marteau.tres" id="marteau"]
+
+[resource]
+resource_name = "fer_forge"
+shader = ExtResource("forge")
+shader_parameter/fer = ExtResource("fer")
+shader_parameter/rouille = ExtResource("rouille")
+shader_parameter/marteau = ExtResource("marteau")
+shader_parameter/couleurs = 1
