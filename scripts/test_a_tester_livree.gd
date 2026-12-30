@@ -136,11 +136,11 @@ func _lancer() -> void:
 	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
 	var liste: Node = _panneau.liste
 	_panneau.remove_child(liste)
-	root.get_node("Debug").noter("heros", "pierre du bâton : allumée (baton)")
-	_verifier(not liste.est_cochee("baton"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
+	root.get_node("Debug").noter("carte", "/lieu siege")  # le siège n'est essayé qu'à la fin : pas encore cochée
+	_verifier(not liste.est_cochee("siege"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
 	_panneau.add_child(liste)
-	root.get_node("Debug").noter("heros", "pierre du bâton : allumée (baton)")
-	_verifier(liste.est_cochee("baton"), "en jeu, la même ligne du journal la coche")
+	root.get_node("Debug").noter("carte", "/lieu siege")
+	_verifier(liste.est_cochee("siege"), "en jeu, la même ligne du journal la coche")
 
 	print("\n-- Le fichier local passe avant --")
 	Liste.par_le_fichier = true
