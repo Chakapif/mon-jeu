@@ -23,6 +23,8 @@ extends Node
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
 ##              perdre : le coffre personnel, les arbres de talents, les fantômes
 ##              (registre_fantomes.gd). Le reste est recopié tel quel à chaque écriture.
+## Un système qui a quelque chose à garder n'écrit rien ici : il range son morceau
+## avec ranger() (voir « Les morceaux des systèmes », plus bas).
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
 ##
@@ -135,6 +137,10 @@ signal bientot_fermee
 
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
+
+## Émis à la mort qui fait tout perdre, avant d'écrire la partie neuve : un morceau
+## du compte peut encore retenir ce héros (son nom sur un mur…). [param joueur] : intact.
+signal heros_tombe(joueur: Node)
 
 ## La carte ouverte (clé de cartes.gd), "" sur l'accueil.
 var carte := ""
@@ -305,6 +311,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	var voyage := _voyage()
 	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu if voyage == null else voyage.place_de_depart(),
 		"" if voyage == null else voyage.nom)  # s'écrit avec la partie neuve
+	heros_tombe.emit(get_node("/root/Joueur"))
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
@@ -363,6 +370,7 @@ func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	garder_une_copie("mort")
 	get_node("/root/Debug").noter("carte", "combat quitté en route : c'est une mort")
 	Fantomes.retenir(compte, joueur, lieu)
+	heros_tombe.emit(joueur)
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
 	_vider_la_carte()
@@ -727,12 +735,20 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		var garde: Variant = _de_sa_carte(quoi)
 		if not garde.is_empty():
 			partie[quoi] = garde
+	# Un autre Joueur que celui du jeu : la partie neuve d'un héros mort, sans rien à lui.
+	var neuf := is_inside_tree() and joueur != get_node_or_null("/root/Joueur")
+	var morceaux := _morceaux_a_ecrire(PARTIE, neuf)
+	if not morceaux.is_empty():
+		partie[MORCEAUX] = morceaux
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
 
 func _compte_a_ecrire() -> Dictionary:
 	var tout := compte.duplicate()
+	var morceaux := _morceaux_a_ecrire(COMPTE)
+	if not morceaux.is_empty():
+		tout[MORCEAUX] = morceaux
 	var cases := coffre.cases()
 	if not cases.is_empty():
 		tout["coffre"] = cases
@@ -753,11 +769,13 @@ func _lire_compte(lu) -> bool:
 	compte = lu.duplicate() if lu is Dictionary else {}
 	var cases = compte.get("coffre", [])
 	compte.erase("coffre")
+	var morceaux_lisibles := _lire_morceaux(COMPTE, compte.get(MORCEAUX))
+	compte.erase(MORCEAUX)
 	var arbres = compte.get("talents", {})
 	if is_inside_tree():
 		get_node("/root/Joueur").talents.relire_les_arbres(arbres if arbres is Dictionary else {})
 	return coffre.charger_cases(cases if cases is Array else []) \
-		and lu is Dictionary and cases is Array and arbres is Dictionary
+		and lu is Dictionary and cases is Array and arbres is Dictionary and morceaux_lisibles
 
 
 ## Écrit d'abord dans un fichier temporaire, puis le renomme en fichier final :
@@ -875,6 +893,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	if version >= 5 and donnees.has("compte") and not donnees.has("partie"):
 		resultat["existe"] = false
 		resultat["raison"] = "aucune_partie"
+		_lire_morceaux(PARTIE, null)  # un héros neuf
 		_garder_une_copie(abimes)
 		return resultat
 
@@ -897,6 +916,8 @@ func charger(joueur: Joueur) -> Dictionary:
 
 	var lu: Dictionary = _filtrer(partie["joueur"], FORME_JOUEUR, "joueur", abimes)
 	joueur.charger_dictionnaire(_convertir(lu, version))
+	if not _lire_morceaux(PARTIE, partie.get(MORCEAUX)):
+		abimes.append(MORCEAUX)
 	_retirer_objets_inconnus(joueur)
 	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
 		joueur.inventaire.ranger_comme(partie["places_sac"])
@@ -943,6 +964,76 @@ func _borner(contenu: Dictionary, champ, cle, lieu: String, abimes: Array) -> vo
 
 
 # Les tests en créent qui ne sont pas dans l'arbre.
+# --- Les morceaux des systèmes ------------------------------------------------
+# Un système range son morceau lui-même, sans toucher à ce fichier :
+#     Sauvegarde.ranger("histoire", ecrire, lire)                       avec la partie : perdu à la mort
+#     Sauvegarde.ranger("mur_des_noms", ecrire, lire, Sauvegarde.COMPTE)  avec le coffre : gardé
+#   ecrire() -> Variant : ce qui s'écrit en JSON (Dictionary, Array, String, nombre, bool) ; null : rien.
+#   lire(valeur) : à chaque partie relue, et tout de suite si elle l'est déjà. [param valeur] :
+#     ce qu'ecrire() a rendu, relu en JSON (les entiers deviennent des flottants), ou null
+#     (absent, abîmé, héros neuf). Elle vérifie tout : un fichier abîmé ne doit rien casser.
+# Écrit sous « morceaux », dans la partie ou dans le compte. Le morceau d'un système absent de
+# cette version (ou pas encore rangé) est gardé tel quel. Mode d'emploi : scripts/README_donnees.md.
+
+const PARTIE := "partie"
+const COMPTE := "compte"
+const MORCEAUX := "morceaux"
+
+var _morceaux := {}                              # nom -> {"ecrire", "lire", "ou"}
+var _morceaux_lus := {PARTIE: {}, COMPTE: {}}    # ce qui a été lu, par nom
+
+
+## [param ou] : PARTIE (perdu avec le héros) ou COMPTE (gardé d'un héros à l'autre).
+func ranger(nom: String, ecrire: Callable, lire: Callable, ou := PARTIE) -> void:
+	if nom == "" or not ou in [PARTIE, COMPTE]:
+		push_warning("sauvegarde.gd : morceau refusé : « %s » (%s)" % [nom, ou])
+		return
+	_morceaux[nom] = {"ecrire": ecrire, "lire": lire, "ou": ou}
+	_journal("morceau rangé : %s, avec %s" % [nom, "la partie" if ou == PARTIE else "le compte"])
+	lire.call(_morceaux_lus[ou].get(nom))
+
+
+## Le système s'en va : ce qu'il avait écrit reste dans le fichier, tel quel.
+func oublier_morceau(nom: String) -> void:
+	_morceaux.erase(nom)
+
+
+func a_un_morceau(nom: String) -> bool:
+	return _morceaux.has(nom)
+
+
+# [param neuf] : la partie d'un héros neuf, où ne passe aucun morceau de la partie.
+func _morceaux_a_ecrire(ou: String, neuf := false) -> Dictionary:
+	if neuf and ou == PARTIE:
+		return {}
+	var tout: Dictionary = _morceaux_lus[ou].duplicate(true)
+	for nom: String in _morceaux:
+		var morceau: Dictionary = _morceaux[nom]
+		if morceau["ou"] != ou or not morceau["ecrire"].is_valid():
+			continue
+		var valeur: Variant = morceau["ecrire"].call()
+		if valeur == null:
+			tout.erase(nom)
+		else:
+			tout[nom] = valeur
+	_morceaux_lus[ou] = tout.duplicate(true)  # relu tel qu'écrit, même par un système rangé plus tard
+	return tout
+
+
+# Faux si ce qui est lu n'est pas un dictionnaire (absent : vrai). Chaque système rangé lit le sien.
+func _lire_morceaux(ou: String, lus: Variant) -> bool:
+	var propres: Dictionary = lus.duplicate(true) if lus is Dictionary else {}
+	_morceaux_lus[ou] = propres
+	for nom: String in _morceaux:
+		var morceau: Dictionary = _morceaux[nom]
+		if morceau["ou"] == ou and morceau["lire"].is_valid():
+			morceau["lire"].call(propres.get(nom))
+	if lus != null and not lus is Dictionary:
+		_journal("morceaux abîmés (%s) : oubliés" % ou)
+		return false
+	return true
+
+
 func _journal(message: String) -> void:
 	if is_inside_tree():
 		get_node("/root/Debug").noter("sauvegarde", message)
