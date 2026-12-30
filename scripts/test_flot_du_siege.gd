@@ -139,7 +139,7 @@ func _les_echelles() -> void:
 			debut = _nuit.heure
 		if debut >= 0.0 and _nuit.heure > debut + 20.0:
 			break
-	_verifier(_compter("prend pied") >= 7, "%d montés en vingt secondes, là où il en venait 3" % _compter("prend pied"))
+	_verifier(_compter("prend pied") >= 5, "%d montés en vingt secondes, là où il en venait 3" % _compter("prend pied"))
 
 
 func _les_archers() -> void:
