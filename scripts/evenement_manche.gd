@@ -173,7 +173,9 @@ func numero_de_manche() -> int:
 	var source := get_tree().get_first_node_in_group("vagues")
 	if source != null and int(source.get("numero")) > 0:
 		return source.numero
-	return memoire.manche
+	# Vagues de Luthien : la partie sait si une vague est en cours. Sans elle, le combat
+	# en mémoire est celui d'une partie perdue.
+	return 0 if Assaut.actif() else memoire.manche
 
 
 ## Vrai depuis la victoire sur le dragon volant, jusqu'à la prochaine mort.
