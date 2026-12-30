@@ -250,7 +250,8 @@ func _controler_le_depart(carte: Node) -> void:
 	_verifier(Styles.rythme("dague") < Styles.rythme("epee") and Styles.rythme("epee") < Styles.rythme("hache"),
 		"la dague est rapide, la hache lente")
 	_verifier(Styles.force("epee:legendaire") >= 2.9 * Styles.force("epee"), "une arme légendaire frappe trois fois plus fort")
-	_verifier(not carte.get_node("Hud/Racine/JaugeUltime").visible, "pas de jauge au premier niveau")
+	var jauge := carte.get_node("Hud/Racine/JaugeUltime")
+	_verifier(jauge.visible and jauge._brutal.visible and not jauge._barre.visible, "les points du coup brutal, pas encore la jauge du coup ultime")
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
@@ -1206,12 +1207,13 @@ func _controler_la_recompense_due() -> void:
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	var id := quetes.quete_du_donneur("pnj_villageoise")
 	quetes.accepter(id)
-	for i in Catalogue.obtenir_quete(id)["objectif"]["quantite"]:
-		quetes.noter_mort("squelette")
+	quetes.avancer(id)  # la vague est lancée : la dire repoussée, puis la retirer
+	carte.get_node("Vagues").arreter()
 	quetes.rendre(id, _joueur.personnage)
 	await _images(2)
 	_verifier(carte.get_node("EcranChoix").est_ouvert(), "la question est posée")
 	var sac: Dictionary = _joueur.inventaire.vers_dictionnaire()
+	_verifier(sac.size() == 1, "l'arme est déjà dans le sac %s" % [sac])
 	carte = await _fermer_et_reprendre()
 	var ecran: Node = carte.get_node("EcranChoix")
 	_verifier(ecran.est_ouvert() and ecran.cartes_affichees().size() == 3 and str(ecran._question.get("titre", "")).begins_with("Luthien"),
