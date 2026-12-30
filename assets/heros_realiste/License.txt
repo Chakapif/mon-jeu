@@ -6,6 +6,14 @@ Controle du 2026-12-29 : pas d'etiquette NoAI.
 
 Credit obligatoire.
 
-Modifications : allege de 388 670 a 46 000 triangles, couleur, matiere et relief
+Modifications du corps : allege de 388 670 a 46 000 triangles, couleur, matiere et relief
 recuits sur un nouveau depliage, traits blancs eteints, couleurs eclaircies, peau
 halee, mis bras en croix, squelette au nom des os KayKit et os de la cape ajoutes.
+Le visage d'origine est recule et assombri sous la nouvelle tete.
+
+Tete : « Microsoft Rocketbox Avatar Library », Delivery_Male_01, (c) 2020 Microsoft
+https://github.com/microsoft/Microsoft-Rocketbox
+(commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9)
+Licence : MIT, texte complet dans LICENCE_ROCKETBOX_MIT.txt.
+Modifications : tete detachee de son corps et posee sous la capuche, bonnet assombri,
+rides reprises de Gardener_Male_01 (meme bibliotheque), barbe grisonnante, peau salie.
