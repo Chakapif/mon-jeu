@@ -300,6 +300,10 @@ func fermer() -> void:
 			_tangage - _regard_ouvert.y, true)
 		_lever_la_pause()
 		joueur.camera_rig.vue_libre = false  # le curseur revient où il était
+		# Une autre fenêtre passée devant pendant une remarque : la caméra a déjà lâché la
+		# souris, et la visée l'a reprise ensuite. Elle la rend elle-même.
+		if not joueur.camera_rig.en_rotation():
+			joueur.camera_rig.souris.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_noter("visée fermée : %s" % ("la pause reste" if get_tree().paused else "le jeu reprend"))
 	_avant = {}
 
