@@ -11,6 +11,8 @@ const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const ArretGeneral := preload("res://scripts/arret_general.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const LIEU := "res://scenes/essais/retour_du_sorcier.tscn"
 const PARTIES := ["cartes", "donnees", "deroulement", "commande", "voyage", "mort", "retenu", "lueur", "combat"]
 const PAS := 1.0 / 60.0
@@ -330,6 +332,9 @@ func _combat_derriere(allume: bool) -> void:
 	for ligne: String in ["/phase 1", "/phase 0", "/plateforme feu", "/element eau", "/chrono"]:
 		var dit := Commandes.executer(ligne)
 		_verifier(_au_combat() and not combat.essai.en_essai and not combat.chrono_arrete and combat.regles.poses.is_empty(), "%s n'y change rien : %s" % [ligne, dit])
+	for commande: String in ["/stop", "/lieu"]:
+		var dit := _par_commande(commande)
+		_verifier(_au_combat() and "Sauron" in dit, "sans /immortel, %s n'en fait pas sortir : %s" % [commande, dit])
 	_verifier(perso.plancher_pv == 0, "aucun plancher de vie : on peut y mourir")
 	_combat.tuer(true)
 	await _jusqu_a(func() -> bool: return _combat.est_vivant() and not _au_combat(), 20.0)
@@ -340,6 +345,9 @@ func _combat_derriere(allume: bool) -> void:
 	await _attendre(4.0)
 	_verifier(_lieu.etape == "absent" and _lieu._os == null, "il attend que le sorcier revienne, et la terre a repris les os")
 
+	Commandes.executer("/lieu sorcier ouvert")
+	await _attendre(1.5)
+	await _sortir_immortel("/stop" if allume else "/lieu", perso)
 	Commandes.executer("/lieu sorcier ouvert")
 	await _attendre(1.5)
 	_verifier(await _entrer_au_combat(), "ouvert par la commande d'essai, on y entre de nouveau")
@@ -359,6 +367,36 @@ func _combat_derriere(allume: bool) -> void:
 		await _attendre(0.2)
 	_verifier(_combat_final() == null, "l'arme prise, il est rangé")
 	perso.perdre_les_niveaux()
+
+
+# Ce que fait une commande avant de partir, comme dans le chat.
+func _par_commande(nom: String) -> String:
+	if nom == "/stop":
+		return ArretGeneral.tout(self)
+	return EmmeneMoi.avant(self, {"hors_essai": true, "au_sol": true, "depuis_un_monde": true})
+
+
+# Avec /immortel, on ne risque rien : une commande en fait sortir, et rien n'est perdu.
+func _sortir_immortel(commande: String, perso: Personnage) -> void:
+	_verifier(await _entrer_au_combat(), "avec /immortel : on entre dans le vrai combat")
+	if not _au_combat():
+		return
+	perso.immortel = true
+	perso.modifier_pv(-10)
+	await _attendre(1.0)
+	var avant: Dictionary = root.get_node("Joueur").vers_dictionnaire().duplicate(true)
+	var niveau := perso.obtenir_niveau()
+	var dit := _par_commande(commande)
+	await _attendre(0.5)
+	_verifier(not _au_combat(), "%s en fait sortir (« %s »)" % [commande, dit])
+	_verifier(perso.est_vivant() and _heros.global_position.y < 200.0, "vivant, de retour sur la carte")
+	var apres: Dictionary = root.get_node("Joueur").vers_dictionnaire()
+	var change := avant.keys().filter(func(cle: String) -> bool: return cle != "personnage" and str(avant[cle]) != str(apres[cle]))
+	_verifier(change.is_empty() and str(avant["personnage"]["equipement"]) == str(apres["personnage"]["equipement"])
+		and perso.obtenir_niveau() == niveau, "même niveau, même sac, même équipement %s" % [change])
+	_verifier(not root.get_node("Sauvegarde").quitter_tue, "quitter le jeu ne tue plus")
+	perso.immortel = false
+	await _attendre(5.0)
 
 
 # Il se voit partir : sa lueur baisse avant qu'il se ferme.

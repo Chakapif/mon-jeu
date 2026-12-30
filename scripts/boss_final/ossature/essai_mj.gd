@@ -50,6 +50,19 @@ func vrai_combat() -> bool:
 	return _combat.en_cours() and not en_essai
 
 
+## Vrai si une commande peut finir ce combat sans rien changer d'autre : un essai, ou
+## /immortel allumé, qui empêche déjà de mourir. Sinon on en sort en gagnant ou en mourant.
+func peut_sortir() -> bool:
+	return en_essai or get_node("/root/Joueur").personnage.immortel
+
+
+## Fini par une commande, sans gagner ni perdre : le héros revient devant le portail.
+func sortir() -> void:
+	if not en_essai:
+		get_node("/root/Debug").noter("boss final", "sorti du vrai combat par une commande, /immortel allumé")
+	_combat.arreter()
+
+
 ## Le même, de n'importe où dans le jeu.
 static func en_vrai_combat(arbre: SceneTree) -> bool:
 	var combat := arbre.get_first_node_in_group("boss_final")
