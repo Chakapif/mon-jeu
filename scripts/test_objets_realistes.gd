@@ -97,7 +97,7 @@ func _tester_les_fichiers() -> void:
 	var fiche := ObjetsRealistes.fiche()
 	var chemins: Array = fiche["modeles"].values() + fiche["decors"].values() + fiche["projectiles"].values() \
 		+ fiche["projectiles"].keys() + fiche["au_sol"].values().map(func(p: Dictionary) -> String: return p["modele"])
-	chemins += fiche["portes"].values()
+	chemins += fiche["portes"].values() + fiche["portes_ternis"].keys()
 	var absents := chemins.filter(func(c: String) -> bool: return not ResourceLoader.exists(c))
 	_verifier(absents.is_empty(), "%d modèles, tous là %s" % [chemins.size(), absents])
 	var inconnus: Array = (fiche["modeles"].keys() + fiche["au_sol"].keys()).filter(
