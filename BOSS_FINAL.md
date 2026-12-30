@@ -321,7 +321,7 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 
 ### Ton ombre
 Son grand sort d'ombre. Elle se détache de nous et **se bat comme nous** : notre arme, nos sorts, notre vitesse, notre dash et notre bouclier au moment où elle naît. Si l'on change d'arme, la suivante a la nouvelle. **Elle ne part que quand on la tue**, et plusieurs peuvent être là ensemble.
-- Noire, bordée de violet, elle fume : on ne la confond pas avec son héros. Le doré au sol n'apparaît que pour son gros coup, à parer.
+- Un corps de noir qui s'effiloche, pâle de loin, et qui fume : on ne la confond ni avec nous ni avec le violet de Sauron. Le doré au sol n'apparaît que pour son gros coup, à parer.
 - 💡 Trois au plus. Une ombre demande environ 7 s de coups. Le duel dure toujours deux minutes : les tuer prend sur ce temps.
 - 💡 Ses coups touchent aussi le Sorcier s'il est sur leur chemin. Elle évite ses zones ; si elle tombe quand même, elle perd un quart de sa vie et remonte.
 - 💡 Quand il est à terre, ou quand un sceau paré lui retire l'ombre, elle se fige : elle ne frappe plus, mais reste là.
