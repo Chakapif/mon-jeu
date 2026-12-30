@@ -12,6 +12,7 @@
 	"butin_a_niveau": true,
 	"equipement_16": true,
 	"clic_gauche_cible": true,
+	"barre_au_centre": true,
 	"tout_perdu_a_la_mort": true,
 	"terminal": true,
 	"chat_lisible": true,

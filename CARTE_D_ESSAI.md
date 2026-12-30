@@ -12,6 +12,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Arc et arbalète | jouable |
 | Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
+| Barre des sorts au centre | jouable |
 | Barre d'objets | jouable |
 | Sorts du héros, réalistes | jouable |
 | Couper du bois à la hache | jouable |
@@ -265,6 +266,16 @@ Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et
 | Dégâts du tir au niveau 1, à l'arc ou à l'arbalète | 50 | 50 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
+
+## Barre des sorts au centre
+
+**État** : jouable (suivi : [#920](https://github.com/Chakapif/mon-jeu/issues/920))
+
+La barre des sorts, la barre d'objets et celle d'expérience sont au centre exact de l'écran. Les boutons sont répartis : Journal, Sac et Profil en bas à gauche, sous le chat ; Carte et Talents en bas à droite. Avant, cinq boutons à droite poussaient les sorts vers la gauche.
+
+- **Où** : En bas de l'écran.
+- **Comment l'essayer** : Agrandir et rétrécir la fenêtre, ouvrir le chat (Entrée) : les sorts restent au milieu, et rien ne se couvre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "barre_au_centre" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Barre d'objets
 
