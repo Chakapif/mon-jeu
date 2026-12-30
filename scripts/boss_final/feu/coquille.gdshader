@@ -28,20 +28,20 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(cote);
-	vec4 large = autour(place, n, 0.20);
-	vec4 serre = autour(place + (large.r - 0.5) * 0.3, n, 0.55);
+	vec4 large = autour(place, n, 0.27);
+	vec4 serre = autour(place + (large.r - 0.5) * 0.3, n, 0.62);
 	float grain = autour(place, n, 1.9).r;
 	float ouvre = clamp((force - 1.0) * 0.35, 0.0, 1.0);
-	float fente = pow(clamp(large.b * 1.08, 0.0, 1.0), mix(9.0, 4.0, ouvre)) + 0.5 * pow(clamp(serre.b * 1.05, 0.0, 1.0), mix(12.0, 6.0, ouvre));
+	float fente = pow(clamp(large.b * 1.08, 0.0, 1.0), mix(16.0, 10.0, ouvre)) + 0.7 * pow(clamp(serre.b * 1.05, 0.0, 1.0), mix(16.0, 9.0, ouvre));
 	fente = clamp(fente * (0.8 + 0.5 * grain), 0.0, 1.0);
 	float bat = 0.8 + 0.2 * sin(TIME * 2.4 + large.r * 9.0);
 	float croute = 1.0 - smoothstep(0.08, 0.35, fente);
-	ALBEDO = vec3(0.05, 0.042, 0.038) * (0.4 + 1.3 * grain) * croute;
+	ALBEDO = vec3(0.13, 0.108, 0.095) * (0.35 + 1.3 * grain) * croute;
 	ROUGHNESS = mix(0.4, 0.95, croute);
 	SPECULAR = 0.35;
 	// Sombre au bord de la fente, puis la couleur de cette vie, presque blanche au fond.
 	vec3 braise = couleur * vec3(0.55, 0.22, 0.16);
-	EMISSION = mix(mix(braise, couleur, smoothstep(0.1, 0.45, fente)), vec3(1.0, 0.95, 0.85), smoothstep(0.6, 1.0, fente) * 0.6)
-		* smoothstep(0.03, 0.3, fente) * bat * (0.8 + 0.5 * force);
+	EMISSION = mix(mix(braise, couleur, smoothstep(0.2, 0.7, fente)), vec3(1.0, 0.95, 0.85), smoothstep(0.75, 1.0, fente) * 0.45)
+		* smoothstep(0.03, 0.3, fente) * bat * (0.75 + 0.35 * force);
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(large.r - 0.5, grain - 0.5, serre.r - 0.5, 0.0)).xyz * 1.3 * croute);
 }

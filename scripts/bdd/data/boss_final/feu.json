@@ -24,7 +24,7 @@
 	"piege": {"duree_s": 8, "premiere_aile_s": 0.5},
 	"oeuf": {
 		"duree_s": 8, "coups": 3, "renait_avec": 0.34, "rayon_m": 1.2,
-		"flammes": {"couleur": "ffe2a0", "de_m": 1.8, "a_m": 9, "hauteur_m": 2.2, "epaisseur_m": 1.2, "rad_par_s": 1.8, "pousse_s": 1.0}
+		"flammes": {"couleur": "ffc35a", "de_m": 1.8, "a_m": 9, "hauteur_m": 2.2, "epaisseur_m": 1.2, "rad_par_s": 1.8, "pousse_s": 1.0}
 	},
 	"vies": [
 		{
