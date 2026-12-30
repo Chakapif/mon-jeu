@@ -13,6 +13,8 @@ uniform float relief = 0.0;
 // 0 : lumière pure, qui s'ajoute ; 1 : matière, qui cache ce qui est derrière.
 uniform float opacite = 1.0;
 uniform float energie = 1.0;
+// Tout contre la caméra elle s'efface : invisible en deçà du premier (m), entière au-delà du second.
+uniform vec2 efface_pres = vec2(0.7, 2.5);
 // 1 : planche sur fond noir, sans transparence. Sa clarté en tient lieu.
 uniform float fond_noir = 0.0;
 // Part gardée de la fumée noire d'une explosion, une fois le feu passé (1 : telle
@@ -41,7 +43,7 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * pres, 1.0);
 	v_image = INSTANCE_CUSTOM.z * cases.x * cases.y;
 	// Tout contre la caméra, elle s'efface : jamais l'écran entier.
-	v_pres = smoothstep(0.7, 2.5, -(MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z);
+	v_pres = smoothstep(efface_pres.x, efface_pres.y, -(MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z);
 }
 
 vec4 image(float n, vec2 uv) {
