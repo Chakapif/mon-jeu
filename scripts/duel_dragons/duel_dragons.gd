@@ -445,7 +445,7 @@ func _ciel_degage(en_partant := false) -> Vector3:
 	var fiche: Dictionary = reglages["retrait"]
 	var dragon: Node3D = attaques._dragon
 	var depuis: Vector3 = dragon.place_sur_le_cercle() + Vector3.UP * float(dragon.hauteur)
-	var la: Vector3 = (dragon.corps().global_position - joueur.global_position) * Vector3(1, 0, 1)
+	var la := depuis * Vector3(1, 0, 1)
 	var choisi := Vector3.ZERO
 	var meilleur := -INF
 	for i in 24:
