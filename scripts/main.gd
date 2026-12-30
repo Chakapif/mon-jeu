@@ -84,6 +84,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.habiller(self)  # la nature est prête : elle est dans la carte
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
