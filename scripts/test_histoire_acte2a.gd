@@ -152,6 +152,10 @@ func _quete_8() -> void:
 	if ruines == null:
 		return
 	_verifier(ruines.find_children("*", "Decal", true, false).size() == 1 and ruines.find_children("*", "CPUParticles3D", true, false).size() == 1, "la neige : au sol et qui tombe")
+	var grattent := current_scene.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("GratteLaPorte"))
+	_verifier(grattent.size() == 3 and _journal.filter(func(t: String) -> bool: return t.contains("gratte la porte")).size() == 3, "trois morts grattent la porte, chacun au journal")
+	for mort: Node in grattent:
+		mort.queue_free()  # leur combat est celui de tous les squelettes : ici, on regarde la suite
 	_poser_le_heros(ruines.global_position.x, ruines.global_position.z + 18.0)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "garm", 5.0), "aux ruines, Garm attend")
 	await _attendre(0.5)

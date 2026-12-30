@@ -4,7 +4,9 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## =============================================================================
 ## Les ruines (ruines_sous_la_neige.gd) sont décrites dans la fiche de la quête,
 ## « ruines ». Chaque étape a son « mode » :
-##   "arriver" : fait à « rayon_m » du milieu des ruines.
+##   "arriver" : fait à « rayon_m » du milieu des ruines. « devant_la_porte » : [{"pnj",
+##               "place": [x, z]}], des morts qui grattent la porte (repère des ruines) ; ils
+##               se retournent quand le héros approche, comme tous les ennemis.
 ##   "garm"    : une arche s'ouvre devant les ruines (« arche » : place, couleur) et mène
 ##               au monde « monde » (mondes.json). La fiche finit l'étape par « trace ».
 ##   "nuit"    : à « approche_m » des ruines, la nuit tombe, la porte s'entrouvre, des
@@ -18,6 +20,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const OMBRE := preload("res://scripts/histoire/acte2a/ombre.gdshader")
+const Apparition := preload("res://scripts/apparition.gd")
 
 var ruines: Ruines
 var _arche: Node3D
@@ -52,6 +55,21 @@ func _poser(carte: Node) -> void:
 	_moments = {}
 	if str(etape.get("mode", "")) == "garm":
 		_ouvrir_l_arche()
+	if str(etape.get("mode", "")) == "arriver":
+		_faire_gratter_la_porte(carte as Node3D)
+
+
+func _faire_gratter_la_porte(carte: Node3D) -> void:
+	var porte := ruines.to_global(Vector3(0.0, 0.0, 0.0))
+	for quoi: Dictionary in etape.get("devant_la_porte", []):
+		var ici := vecteur(quoi.get("place", [0, 2]))
+		var monde := ruines.to_global(Vector3(ici.x, 0.0, ici.z))
+		var mort := Apparition.creer(str(quoi.get("pnj", "squelette_guerrier")))
+		mort.name = "GratteLaPorte%d" % etape.get("devant_la_porte", []).find(quoi)
+		carte.add_child(mort)
+		mort.global_position = Vector3(monde.x, _au_sol(monde) + 0.1, monde.z)
+		mort.look_at(Vector3(porte.x, mort.global_position.y, porte.z), Vector3.UP, true)
+		noter("un mort gratte la porte des ruines : %s en (%.0f, %.0f)" % [quoi.get("pnj", ""), monde.x, monde.z])
 
 
 func _vivre(delta: float) -> void:

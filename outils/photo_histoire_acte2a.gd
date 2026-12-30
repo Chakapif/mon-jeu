@@ -144,6 +144,8 @@ func _nuit_des_ombres() -> void:
 	if ruines == null:
 		print("ECHEC : pas de ruines")
 		return
+	for mort: Node in current_scene.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("GratteLaPorte")):
+		mort.queue_free()
 	var devant := ruines.global_transform * Vector3(0.0, 0.0, 9.0)
 	var porte := ruines.global_transform * Vector3(0.0, 2.5, 0.0)
 	_poser_le_heros(devant.x, devant.z, porte)
