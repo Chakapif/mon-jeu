@@ -3,8 +3,8 @@ extends "res://scripts/test_longue_vue_a_sa_place.gd"
 ## test_longue_vue_relecture.gd — Une partie d'avant, longue-vue en main : rien de perdu
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_longue_vue_relecture.gd
-## Avant, elle prenait la place de l'arme, et l'arme attendait dans le sac. On part de vraies
-## parties écrites par ce jeu-là (parties_d_essai/). Tous les objets sont comptés dans le
+## Avant, elle prenait la place de l'arme, et l'arme attendait dans le sac. On part de
+## héros inventés, enregistrés par ce jeu-là (parties_d_essai/). Tous les objets sont comptés dans le
 ## fichier de départ, puis après chaque relecture et dans chaque fichier réécrit : portés, sac,
 ## coffre, au sol, à racheter. Le compte ne passe pas par le jeu.
 
@@ -12,6 +12,12 @@ const PartieDeMain := preload("res://scripts/partie_de_main.gd")
 const COMMUNE := "longue_vue_commune"
 ## Ce que le rangement a le droit de changer dans une partie relue. Tout le reste est comparé.
 const RANGEMENT := ["equipement", "arme_rangee", "sac", "quantites"]
+## Écrites longue-vue en main par les deux dernières versions où elle prenait la place de l'arme
+## (outils/ecrire_parties_a_la_longue_vue.gd). Elles donnaient déjà une tendance aux objets :
+## leurs parties se comparent avec.
+const VERSIONS := ["408477b17", "3a94bfc4f"]
+
+var _avec_tendance := false
 
 
 func _lancer() -> void:
@@ -31,6 +37,7 @@ func _lancer() -> void:
 		_relire_trois_fois(partie, nom, _perso_ecrit(partie).get("arme_rangee", "") if tenue == VUE else tenue, VUE if tenue == VUE else "")
 	for nom: String in ["bretteur", "archer"]:
 		_tester_les_cas(nom)
+	_tester_la_version_d_avant()
 	_tester_ailleurs()
 	_tester_a_sa_place()
 	_tester_carte_sans_elle()
@@ -41,8 +48,16 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+func _fichier(nom: String) -> String:
+	return PartieDeMain.DOSSIER + nom + ".json" if nom.begins_with("vue_") else PartieDeMain.fichier(nom)
+
+
 func _lire_la_partie(nom: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(PartieDeMain.fichier(nom)))
+	return JSON.parse_string(FileAccess.get_file_as_string(_fichier(nom)))
+
+
+func _cle(valeur):
+	return valeur if _avec_tendance else PartieDeMain.sans_tendance(valeur)
 
 
 func _perso_ecrit(partie: Dictionary) -> Dictionary:
@@ -62,7 +77,7 @@ func _compter(portes: Array, sac: Dictionary, piles: Array) -> Dictionary:
 		piles = piles + [{"cle": cle, "quantite": sac[cle]}]
 	for pile: Dictionary in piles:
 		if not pile.is_empty():
-			var cle: String = PartieDeMain.sans_tendance(pile["cle"])
+			var cle: String = _cle(pile["cle"])
 			total[cle] = int(total.get(cle, 0)) + int(pile["quantite"])
 	return total
 
@@ -107,7 +122,7 @@ func _relire() -> Dictionary:
 func _relire_trois_fois(partie: Dictionary, nom: String, arme: String, vue: String, coffre_change := false) -> void:
 	_ecrire(partie)
 	var depart := _du_fichier(partie)
-	var temoin: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PartieDeMain.fichier(nom).replace(".json", ".etat.json")))["etat"]
+	var temoin: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_fichier(nom).replace(".json", ".etat.json")))["etat"]
 	var etat_d_avant := {}
 	var fichier_d_avant := ""
 	for tour in 3:
@@ -116,7 +131,7 @@ func _relire_trois_fois(partie: Dictionary, nom: String, arme: String, vue: Stri
 		var ecarts := PartieDeMain.ecarts(depart, _de_la_memoire(etat))
 		_verifier(lu["reussite"] and ecarts.is_empty(), "relecture %d : %d objets de %d sortes, rien de perdu, rien en double %s" % [
 			tour + 1, depart.values().reduce(func(a: int, b: int) -> int: return a + b, 0), depart.size(), ecarts])
-		_verifier(PartieDeMain.sans_tendance(_porte("arme")) == arme and _porte(VUE) == vue and _perso().arme_rangee == "",
+		_verifier(_cle(_porte("arme")) == arme and _porte(VUE) == vue and _perso().arme_rangee == "",
 			"  à l'arme : « %s », à la place de la longue-vue : « %s »" % [_porte("arme"), _porte(VUE)])
 		var au_sac := {}
 		for pile: Dictionary in etat["sac"]:
@@ -125,7 +140,7 @@ func _relire_trois_fois(partie: Dictionary, nom: String, arme: String, vue: Stri
 		_verifier(PartieDeMain.ecarts(JSON.parse_string(JSON.stringify(au_sac)), etat["quantites"]).is_empty(), "  les cases du sac montrent tout ce qu'il contient")
 		if tour == 0:
 			var a_part := RANGEMENT + (["coffre", "compte"] if coffre_change else [])
-			var reste := PartieDeMain.ecarts(temoin, PartieDeMain.sans_tendance(etat)).filter(
+			var reste := PartieDeMain.ecarts(temoin, _cle(etat)).filter(
 				func(ligne: String) -> bool: return ligne.get_slice(" : ", 0).get_slice("/", 1) not in a_part)
 			_verifier(reste.is_empty(), "  coffre, sol, argent, niveau, points, sorts, quêtes, marchand, barre : pareils %s" % [reste])
 		else:
@@ -200,6 +215,21 @@ func _tester_les_cas(nom: String) -> void:
 	_sac_ecrit(deux)[COMMUNE] = 1
 	_relire_trois_fois(deux, nom, la_sienne, VUE)
 	_verifier(_joueur.inventaire.compter(COMMUNE) == 1, "l'autre est restée au sac")
+
+
+func _tester_la_version_d_avant() -> void:
+	_avec_tendance = true
+	for version: String in VERSIONS:
+		for heros: String in ["bretteur", "archer"]:
+			for cas: String in ["simple", "sac_plein", "arme_partie"]:
+				var nom := "vue_%s_%s_%s" % [version, heros, cas]
+				print("\n-- %s --" % nom)
+				var partie := _lire_la_partie(nom)
+				var arme: String = _perso_ecrit(partie)["arme_rangee"]
+				_verifier(_perso_ecrit(partie)["equipement"]["arme"] == VUE and arme != "" and _sac_ecrit(partie).has(arme) == (cas != "arme_partie"),
+					"longue-vue en main, « %s » rangée%s" % [arme, "" if cas != "arme_partie" else ", partie du sac depuis"])
+				_relire_trois_fois(partie, nom, arme if cas != "arme_partie" else "", VUE)
+	_avec_tendance = false
 
 
 ## Au sac, au coffre, en double : elle reste où elle est, autant de fois.

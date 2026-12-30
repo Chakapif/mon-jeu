@@ -2,9 +2,9 @@ extends SceneTree
 ## =============================================================================
 ## ecrire_parties_a_la_longue_vue.gd — Des parties enregistrées longue-vue en main
 ## =============================================================================
-## Déjà fait, à ne pas rejouer sur le jeu d'aujourd'hui : joué sur la version 408477b17, où
-## la longue-vue prenait la place de l'arme, avec ce fichier ajouté :
-##   godot --headless --path . -s res://outils/ecrire_parties_a_la_longue_vue.gd
+## Déjà fait, à ne pas rejouer sur le jeu d'aujourd'hui : joué sur les versions 408477b17 et
+## 3a94bfc4f, où la longue-vue prenait la place de l'arme, avec ce fichier ajouté :
+##   godot --headless --path . -s res://outils/ecrire_parties_a_la_longue_vue.gd -- <version>
 ## Les héros inventés de parties_d_essai/, relus, équipés puis enregistrés par les fonctions
 ## de ce jeu-là. « .etat.json » dit ce qu'il en a relu. Voir test_longue_vue_relecture.gd.
 
@@ -57,7 +57,7 @@ func _ecrire() -> void:
 
 
 func _un(heros: String, cas: String) -> void:
-	var nom := "vue_408477b17_%s_%s" % [heros, cas]
+	var nom := "vue_%s_%s_%s" % [OS.get_cmdline_user_args()[0], heros, cas]
 	_copier(PartieDeMain.fichier(heros))
 	var lu := _relire()
 	var arme: String = _joueur.personnage.equipement.obtenir("arme")
