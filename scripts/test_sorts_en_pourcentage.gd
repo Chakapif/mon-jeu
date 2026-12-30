@@ -3,14 +3,19 @@ extends SceneTree
 ## test_sorts_en_pourcentage.gd — Un sort vaut un % de l'attaque automatique
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_sorts_en_pourcentage.gd
-## Carte d'essai : chaque sort qui blesse a son pourcentage, il rend la force d'avant au
-## point près, doubler l'attaque les double tous, et l'info-bulle dit ce que le coup fait.
+## Carte d'essai : l'attaque a les nombres choisis, chaque sort qui blesse a son pourcentage,
+## doubler l'attaque les double tous, et l'info-bulle dit ce que le coup fait.
 ## Carte de jeu et Jeanzantest : rien ne change.
 
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Fournisseur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+## Un coup automatique au niveau 60, arme légendaire, sans talent et sans les six
+## caractéristiques (elles comptent la qualité autrement).
+const ATTAQUES := {"epee": 309, "baton": 273, "arc": 390, "arbalete": 390}
+## Écart permis : les bases des sorts sont des nombres entiers.
+const MARGE := 0.015
 
 var _echecs := 0
 var _joueur: Node
@@ -31,12 +36,14 @@ func _lancer() -> void:
 	for carte: String in ["", "essai+jeanzantest"]:
 		_ailleurs(carte)
 	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("caracteristiques", false)
 	_joueur.reinitialiser()
 	for arme: String in ["epee", "baton", "arc", "arbalete"]:
-		_comme_avant(arme)
+		_les_nombres_choisis(arme)
 		_doubler(arme)
 	_au_rythme_de_l_arme()
 	_info_bulle()
+	_meme_dans_un_combat_de_boss()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -72,15 +79,16 @@ func _ailleurs(carte: String) -> void:
 	_verifier(changes.is_empty(), "%d sorts, tous comme dans les données %s" % [Catalogue.lister_capacites().size(), changes])
 
 
-func _comme_avant(arme: String) -> void:
-	print("\n-- %s : la même force qu'avant --" % arme)
+func _les_nombres_choisis(arme: String) -> void:
+	print("\n-- %s : les nombres choisis --" % arme)
 	_tenir(arme, 60, "legendaire")
+	var attaque: int = _joueur.attaque_automatique()
+	_verifier(absf(attaque - ATTAQUES[arme]) <= ATTAQUES[arme] * MARGE, "un coup de %d, sans talent (voulu : %d)" % [attaque, ATTAQUES[arme]])
 	for id: String in _sorts():
 		var fiche := Catalogue.capacite_selon_arme(id, _joueur.personnage.equipement.obtenir("arme"))
-		var c: Dictionary = _joueur.capacite(id)
-		var part := ForceDesSorts.pour_cent(fiche["id"], _joueur.tire())
-		_verifier(part > 0.0 and c["degats"] == fiche["degats"] and c.get("degats_explosion") == fiche.get("degats_explosion"),
-			"%s : %d %% de l'attaque, base %d (avant : %d)" % [fiche["nom"], part, c["degats"], fiche["degats"]])
+		var part := ForceDesSorts.pour_cent(fiche["id"], _joueur.colonne_de_l_arme())
+		_verifier(part > 0.0 and absf(_force(id) - attaque * part / 100.0) <= maxf(attaque * part / 100.0 * MARGE, 1.0),
+			"%s : %d %% de l'attaque, soit %d" % [fiche["nom"], part, _force(id)])
 
 
 # Un héros de niveau 11 et son arme à niveau frappent deux fois plus fort qu'au niveau 1.
@@ -115,10 +123,10 @@ func _au_rythme_de_l_arme() -> void:
 		parts[arme] = 100.0 * _force("coup_puissant") / attaques[arme]
 		foudres[arme] = _force("foudre")
 		_joueur.attaque_fixee = 1000
-		_verifier(absf(_force("coup_puissant") - 10.0 * ForceDesSorts.pour_cent("coup_puissant", false)) < 60.0, "%s, attaque fixée à 1000 : coup puissant %d" % [arme, _force("coup_puissant")])
+		_verifier(absf(_force("coup_puissant") - 10.0 * ForceDesSorts.pour_cent("coup_puissant", "contact")) < 60.0, "%s, attaque fixée à 1000 : coup puissant %d" % [arme, _force("coup_puissant")])
 		_joueur.attaque_fixee = 0
 	_verifier(attaques["dague"] < attaques["epee"] and attaques["epee"] < attaques["hache"], "la dague frappe moins fort, la hache plus : %s" % attaques)
-	_verifier(parts.values().all(func(p: float) -> bool: return absf(p - ForceDesSorts.pour_cent("coup_puissant", false)) < 6.0), "coup puissant, en pour cent de l'attaque : %s" % parts)
+	_verifier(parts.values().all(func(p: float) -> bool: return absf(p - ForceDesSorts.pour_cent("coup_puissant", "contact")) < 6.0), "coup puissant, en pour cent de l'attaque : %s" % parts)
 	_verifier(foudres["dague"] == foudres["epee"] and foudres["epee"] == foudres["hache"], "la foudre ne dépend pas de l'arme : %s" % foudres)
 
 
@@ -131,3 +139,15 @@ func _info_bulle() -> void:
 		var voulu := "%d %% de ton attaque, soit %d" % [roundi(100.0 * _force(id) / _joueur.attaque_automatique()), _force(id)]
 		_verifier(voulu in texte, "%s : « %s »" % [id, texte.replace("\n", " / ")])
 	_verifier("× 3" in donnees._detail_du_sort("tir_en_eventail"), "l'éventail dit ses trois flèches")
+
+
+# L'attaque ne dépend pas du combat.
+func _meme_dans_un_combat_de_boss() -> void:
+	print("\n-- Contre un boss --")
+	_tenir("arc", 60, "legendaire")
+	var attaque: int = _joueur.attaque_automatique()
+	var barre: CanvasLayer = load("res://scripts/barre_boss.gd").new()
+	root.add_child(barre)
+	barre.visible = true
+	_verifier(_joueur.attaque_automatique() == attaque, "le même coup : %d" % attaque)
+	barre.free()

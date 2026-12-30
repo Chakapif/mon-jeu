@@ -244,12 +244,13 @@ func _examens() -> void:
 	await _images(2)
 	var oeuf = _p.oeufs[0]
 	oeuf.cible.subir_degats(500)
-	oeuf.cible.subir_degats(1)
-	_verifier(_p.etat == _p.Etat.OEUF, "deux coups ne suffisent pas, même très forts")
+	for i in 3:
+		oeuf.cible.subir_degats(1)
+	_verifier(_p.etat == _p.Etat.OEUF, "quatre coups ne suffisent pas, même très forts")
 	oeuf.cible.subir_degats(1)
 	await _images(2)
 	_verifier(_p.vie == 1 and _p.etat == _p.Etat.VOL and _pv() == _p.cible.personnage.obtenir_pv_max(),
-		"au troisième il se brise : vie suivante, barre pleine (vie %d, état %d, %d sur %d)" % [
+		"au cinquième il se brise : vie suivante, barre pleine (vie %d, état %d, %d sur %d)" % [
 			_p.vie + 1, _p.etat, _pv(), _p.cible.personnage.obtenir_pv_max()])
 	_verifier(_p.lac.dalles.size() == 2, "il reste moins de dalles")
 	# Vie 2 : l'œuf dérive, une boucle l'arrête.
@@ -718,7 +719,7 @@ func _vies() -> void:
 			_verifier(_p.oeufs.size() == 2 and _p.etat == _p.Etat.OEUF, "un faux éclate au premier coup")
 		for oeuf in _p.oeufs.duplicate():
 			if oeuf.vrai:
-				for n in 3:
+				for n in 5:
 					oeuf.cible.subir_degats(10)
 		await _images(3)
 	_verifier(_vaincu == 1 and _p.etat == _p.Etat.VAINCU and is_instance_valid(_p.autel),

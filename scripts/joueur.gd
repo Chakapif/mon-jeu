@@ -218,26 +218,37 @@ func perdre_le_style() -> void:
 ## pourcentage (force_des_sorts.gd).
 func capacite(id: String) -> Dictionary:
 	var fiche := Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme"))
-	return talents.capacite(ForceDesSorts.appliquer(fiche, base_automatique(false), tire()))
+	return talents.capacite(ForceDesSorts.appliquer(fiche, base_automatique(), colonne_de_l_arme()))
 
 
 ## L'attaque automatique du héros : ce que retire un coup entier de l'arme en main, avec
 ## équipement, niveau, talents et potion, avant le critique. LE seul endroit où elle se
 ## lit : la force des sorts, leur info-bulle et les outils d'essai partent d'ici.
-## Hors combat de boss, les coups sont plus serrés et chacun n'en fait qu'une part
-## (combats_dynamiques.json) : c'est le coup entier qui compte ici.
+## Un seul coup partout, tel qu'il s'affiche : boss ou squelette (force_des_sorts.json).
 func attaque_automatique() -> int:
 	if attaque_fixee > 0:
 		return attaque_fixee
 	var part := 1.0 if tire() else Catalogue.part_de_l_arme(personnage.equipement.obtenir("arme"))
-	return personnage.degats_portes(roundi(base_automatique() * part), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
+	var bonus := personnage.bonus_de_degats()
+	var id := personnage.caracteristique_de({})
+	if not ForceDesSorts.actif():
+		return personnage.degats_portes(roundi(base_automatique() * part), bonus, id)
+	# Sa base n'est pas un nombre entier : comptée sur 1000, elle ne perd rien à l'arrondi.
+	return roundi(personnage.degats_portes(1000, bonus, id) / 1000.0 * base_automatique() * part \
+		* ForceDesSorts.coup_entier(colonne_de_l_arme()))
 
 
 ## Sa base, avant le niveau et l'arme. [param avec_talents] : Œil d'aigle ou Bras sûr compris.
-func base_automatique(avec_talents := true) -> int:
+func base_automatique(avec_talents := true) -> float:
 	var qui_tire := tire()
-	var base := Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
-	return roundi(talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base)
+	var base := ForceDesSorts.attaque(colonne_de_l_arme()) if ForceDesSorts.actif() \
+		else Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
+	return talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base
+
+
+## Sa colonne dans force_des_sorts.json.
+func colonne_de_l_arme() -> String:
+	return ForceDesSorts.colonne(personnage.equipement.obtenir("arme"), tire())
 
 
 ## Vrai si l'arme en main tire. Le bâton, lui, frappe.
@@ -250,7 +261,8 @@ func tire() -> bool:
 func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
 	if attaque_fixee > 0:
 		return roundi(float(base) * attaque_fixee / (base_automatique() * float(capacite.get("part_arme", 1.0))))
-	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
+	# Un sort est une part de l'attaque : la même caractéristique compte pour les deux.
+	return personnage.degats_portes(base, bonus, personnage.caracteristique_de({} if ForceDesSorts.actif() else capacite))
 
 
 func _process(delta: float) -> void:

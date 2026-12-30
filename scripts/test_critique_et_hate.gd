@@ -84,10 +84,16 @@ func _donner(critique: float, hate: float) -> void:
 	_heros.caracteristiques.ajouter("essai", {}, {"critique": critique, "hate": hate})
 
 
+## Le sort tel que le héros le lance, avant sa hâte et son critique.
+func _fiche(id: String) -> Dictionary:
+	return root.get_node("Joueur").capacite(id)
+
+
 func _tester_eteint() -> void:
+	Catalogue.forcer_systeme("mana_a_niveau", false)  # les prix ont leur test
 	Catalogue.forcer_systeme("caracteristiques", false)
 	_donner(1.0, 1.0)
-	var fiche := Catalogue.obtenir_capacite("coup_puissant")
+	var fiche := _fiche("coup_puissant")
 	_verifier(_heros.hate() == 0.0 and _heros.presser(fiche) == fiche
 		and range(200).all(func(_i: int) -> bool: return not _heros.reussit_un_critique()), "éteint : ni hâte ni critique")
 	var degats := await _lancer_et_attendre("coup_puissant")
@@ -164,14 +170,14 @@ func _tester_une_bombe() -> void:
 
 func _tester_les_durees() -> void:
 	_donner(0.0, 0.25)
-	var coup := Catalogue.obtenir_capacite("coup_puissant")
+	var coup := _fiche("coup_puissant")
 	var presse := _heros.presser(coup)
 	_verifier(is_equal_approx(presse["delai_recharge"], coup["delai_recharge"] / 1.25) and is_equal_approx(presse["duree_action"], coup["duree_action"] / 1.25)
 		and is_equal_approx(presse["allure"], 1.25) and presse["degats"] == coup["degats"] and presse["cout_mana"] == coup["cout_mana"],
 		"25 %% de hâte : recharge de %.2f à %.2f s, le geste avec ; ni les dégâts ni la mana" % [coup["delai_recharge"], presse["delai_recharge"]])
-	_verifier(Catalogue.obtenir_capacite("coup_puissant") == coup, "la fiche du catalogue ne bouge pas")
+	_verifier(_fiche("coup_puissant") == coup, "la fiche du catalogue ne bouge pas")
 	for id: String in ["dash", "blocage"]:
-		_verifier(_heros.presser(Catalogue.obtenir_capacite(id)) == Catalogue.obtenir_capacite(id), "%s : inchangé" % id)
+		_verifier(_heros.presser(_fiche(id)) == _fiche(id), "%s : inchangé" % id)
 	var lues := [2.0, 1.1, 1.0, 0.6].map(func(s: float) -> float: return snappedf(_heros.presser({"incantation_s": s})["incantation_s"], 0.01))
 	_verifier(lues == [1.6, 1.0, 1.0, 0.6], "une incantation ne descend pas sous 1 s : %s" % [lues])
 	_verifier(_heros.presser({}).is_empty(), "une capacité inconnue reste vide")
@@ -181,7 +187,7 @@ func _tester_les_durees() -> void:
 
 
 func _attendu(id: String) -> int:
-	var fiche := Catalogue.obtenir_capacite(id)
+	var fiche := _fiche(id)
 	return _heros.degats_de(int(fiche["degats"]), _combat.bonus_degats, _heros.caracteristique_de(fiche))
 
 
@@ -210,7 +216,7 @@ func _lancer_et_attendre(id: String) -> Array:
 func _tester_en_combat() -> void:
 	_donner(0.35, 0.25)
 	for id: String in ["coup_puissant", "lancer_poignards", "boule_de_feu", "foudre"]:
-		var fiche := Catalogue.obtenir_capacite(id)
+		var fiche := _fiche(id)
 		var attendu := _attendu(id)
 		var normal := false
 		var critique := false
@@ -228,7 +234,7 @@ func _tester_en_combat() -> void:
 		_verifier(juste and normal and critique, "%s : %d, ou %d critique" % [id, attendu, attendu * 2])
 		_verifier(absf(_recharge - fiche["delai_recharge"] / 1.25) < 0.05, "%s : la recharge suit la hâte (%.2f s)" % [id, _recharge])
 	# Le temps d'incantation, mesuré.
-	var fiche := Catalogue.obtenir_capacite("foudre")
+	var fiche := _fiche("foudre")
 	_combat._recharges.clear()
 	while _combat.en_action():
 		await physics_frame

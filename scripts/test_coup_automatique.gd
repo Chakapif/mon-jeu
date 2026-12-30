@@ -28,7 +28,7 @@ func _lancer() -> void:
 	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	await _charger(ESSAI)
 	var auto: Node = _combat.get_node("CoupAutomatique")
-	var coup := _coup("auto_attaque_degats")
+	var coup := _coup()
 
 	print("-- 20 s --")
 	await _face(1.8)
@@ -90,7 +90,7 @@ func _lancer() -> void:
 	var arme_avant: String = joueur.personnage.equipement.obtenir("arme")
 	joueur.inventaire.ajouter("arc", 1)
 	joueur.equiper("arme", "arc")
-	coup = _coup("auto_attaque_degats_distance")
+	coup = _coup()
 	await _a_vue(8.0)
 	pv = _pv()
 	await _images(600)
@@ -108,7 +108,7 @@ func _lancer() -> void:
 	_verifier(_combat.lancer("coup_puissant"), "la touche 1 donne le tir puissant")
 	await _images(90)
 	_verifier(pv - _pv() == coup + joueur.personnage.degats_de(
-		Catalogue.obtenir_capacite("tir_puissant")["degats"], _combat.bonus_degats),
+		joueur.capacite("coup_puissant")["degats"], _combat.bonus_degats),
 		"tir puissant et la flèche partie avant lui : %d" % (pv - _pv()))
 	await _a_vue(8.0)
 	_auto()._attente = 30.0
@@ -130,7 +130,7 @@ func _lancer() -> void:
 	_coups = 0
 	pv = _pv()
 	await _images(30)
-	_verifier(pv - _pv() == 63 + roundi(33 * _combat.bonus_degats / 30.0), "niveau 10 : %d" % (pv - _pv()))
+	_verifier(pv - _pv() == _coup(), "niveau 10 : %d" % (pv - _pv()))
 	await _tester_rythme()
 	await _tester_cible_retiree()
 	_combat.tuer()
@@ -140,8 +140,8 @@ func _lancer() -> void:
 
 
 # Ce que l'arme retire seule, au niveau du moment.
-func _coup(reglage: String) -> int:
-	return root.get_node("Joueur").personnage.degats_de(int(Catalogue.reglage(reglage)), _combat.bonus_degats)
+func _coup() -> int:
+	return root.get_node("Joueur").attaque_automatique()
 
 
 # Le rythme dépend de l'arme en main (reglages.json).
@@ -182,7 +182,7 @@ func _tester_cible_retiree() -> void:
 	_auto()._attente = 0.0
 	var pv := _pv()
 	await _images(330)
-	var fleche := _coup("auto_attaque_degats_distance")
+	var fleche := _coup()
 	_verifier(pv - _pv() == 3 * fleche, "la suivante reçoit 3 flèches en 5,5 s : %d dégâts" % (pv - _pv()))
 
 	# Même défaut pendant une incantation : la boule partait tout droit.

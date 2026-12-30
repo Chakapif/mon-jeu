@@ -12,6 +12,7 @@ extends Node
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
 ## Système « combats_dynamiques » : les coups sont plus serrés et le geste remplit
 ## l'intervalle. Chacun fait d'autant moins de dégâts : le total ne change pas.
+## Système « sorts_en_pourcentage » : ce coup serré est le même partout, boss compris.
 ##
 ## Choisir une cible n'engage pas l'attaque. Ce qui l'engage : le clic droit sur
 ## elle, ou une attaque physique (coup, tir, poignards) lancée sur elle ; pas un
@@ -27,6 +28,7 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
 const GESTE_DE := "coup_rapide"
@@ -52,6 +54,7 @@ var _joueur: CharacterBody3D
 var _attente := 0.0   # secondes avant le prochain coup
 var _impact := -1.0   # secondes avant que le coup parti porte
 var _part := 1.0      # celle du coup parti (combats_dynamiques.gd)
+var _serre := 1.0     # part de l'intervalle normal : un coup plus serré pousse moins loin
 var _cible: Node3D
 var _arme_notee := ""
 
@@ -117,8 +120,15 @@ func _physics_process(delta: float) -> void:
 		_attente = Styles.valeur(joueur, "cadence_arc", rythme["delai_recharge"])
 	var duree := DUREE_GESTE
 	_part = 1.0
-	if CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
+	_serre = 1.0
+	if ForceDesSorts.actif():  # un seul coup partout, boss compris : sa force est dans son tableau
+		if CombatsDynamiques.actifs() and not _combat.sans_recharge:
+			_serre = ForceDesSorts.serre("contact" if tir.is_empty() else "distance")
+			_attente *= _serre
+			duree = _attente
+	elif CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
+		_serre = _part
 		_attente *= _part
 		duree = _attente
 	if joueur.attaque_fixee > 0:
@@ -156,7 +166,7 @@ func _tir() -> Dictionary:
 	if fiche.get("id") != TIR_DE:
 		return {}
 	return _talents().capacite(fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true), "tir_auto")
+		"degats": roundi(get_node("/root/Joueur").base_automatique(false))}, true), "tir_auto")
 
 
 func _talents() -> RefCounted:
@@ -218,10 +228,10 @@ func _porter() -> void:
 	var coup := _coup()
 	_noter_le_rythme(coup)
 	if coup.has("recul"):  # des coups plus serrés poussent chacun moins loin
-		coup["recul"] *= _part
+		coup["recul"] *= _serre
 	# L'arme répartit l'attaque du héros : un coup plus lent frappe plus fort. Fixée par
 	# /degats, chaque coup la fait entière, quelle que soit l'arme.
-	var entiers: int = joueur.attaque_automatique() if joueur.attaque_fixee > 0 \
+	var entiers: int = joueur.attaque_automatique() if joueur.attaque_fixee > 0 or ForceDesSorts.actif() \
 		else heros.degats_portes(coup["degats"], heros.bonus_de_degats(), heros.caracteristique_de({}))
 	var facteur := float(_combat._demander(&"facteur", ["auto_attaque"], 1.0))
 	var degats := CombatsDynamiques.part(roundi(entiers * facteur), _part)

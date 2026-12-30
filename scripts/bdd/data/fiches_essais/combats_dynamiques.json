@@ -1,7 +1,7 @@
 {
 	"id": "combats_dynamiques",
 	"nom": "Combats dynamiques : impact et vitesse",
-	"description": "Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, le rythme d'avant, sans arrêt ni secousse en plus, et le dash attend la fin du geste : seule reste la touche retenue.",
+	"description": "Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, les coups simples gardent ce rythme et la touche reste retenue ; mais ni arrêt ni secousse en plus, les gestes des sorts sont ceux d'avant, et le dash attend leur fin.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"commande": "/lieu mannequins",

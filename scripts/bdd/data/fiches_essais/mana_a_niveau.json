@@ -1,0 +1,16 @@
+{
+	"id": "mana_a_niveau",
+	"nom": "La mana compte à tout niveau",
+	"description": "Un sort prend la même part de la barre au niveau 60 qu'au niveau 1. Tout lancer sans réfléchir la vide en une quarantaine de secondes ; choisir ses sorts la garde. Barre vide, il reste l'attaque automatique, le dash, le bouclier et un sort rapide. Une garde qui arrête un coup en rend 2 %, une esquive parfaite 2 %, une mise à mort 6 %. En combat, elle remonte plus vite avec un bâton.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"sans_bouton": "Se joue partout : il suffit d'un ennemi solide et de ses propres sorts.",
+	"comment": "Contre un boss, lancer tous ses sorts dès qu'ils sont prêts et regarder la barre. Puis recommencer en gardant les gros sorts pour ses ouvertures, et parer ses coups : la mana remonte.",
+	"trace": "\\[combat\\] mana rendue : \\d+",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 1011,
+	"passer_au_jeu": "Demande les niveaux et l'arbre de talents de la carte d'essai. Mettre \"mana_a_niveau\": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les prix sont dans scripts/bdd/data/mana_des_sorts.json.",
+	"noeud": "",
+	"systeme": "mana_a_niveau"
+}
