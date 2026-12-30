@@ -25,8 +25,8 @@ C'est le combat le plus long et le plus technique du jeu.
 ### On entre
 Un **portail noir** attend au sommet de l'île volante la plus haute, à côté du tremplin. On le voit de partout. Là-haut, il y a donc deux sorties côte à côte : le tremplin pour repartir, le portail pour affronter le Sorcier.
 
-- **Il faut être au niveau 60.** En dessous, le portail se voit mais il est éteint et fermé, et un court message le dit quand on s'approche.
-- **Quitter le jeu en plein combat compte comme une mort**, même après une coupure de courant. Le portail prévient avant qu'on entre. Une fois le Sorcier vaincu, on ne risque plus rien.
+- **On entre à tout niveau**, et rien ne prévient : on assume. (Choix provisoire : `portail.niveau_min`, dans `boss_final/ossature.json`.)
+- **Quitter le jeu en plein combat compte comme une mort.** Une coupure de courant ou un plantage, non. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
 - 💡 Une colonne noire bordée de violet monte jusqu'au ciel, pour le repérer sans texte ni flèche.
@@ -351,7 +351,7 @@ La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dern
 Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes se retournent contre le Sorcier et l'emportent.
 
 **Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
-- **Aucun niveau gagné** : on entre déjà au niveau 60, le plus haut.
+- **Aucun niveau gagné**, quel que soit celui du héros.
 - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
 
 ---
@@ -395,8 +395,14 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Personnage | Où on en est |
 |---|---|
 | Sorcier | aux portails du lac et des îles, sur la carte d'essai : le roi déchu (système « roi_dechu ») ; ailleurs, l'ancien : `assets/quaternius/sorcier/sorcier.glb` |
-| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet |
+| Élémentaire | en place : `assets/boss_final/foudre/chevalier.glb`, un chevalier de pierre sans tête, avec une foudre bleue et violette (« Stone Knight » de MZAK3D, CC-BY 4.0) |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
 | Griffon | en place : un grand gypaète réaliste, dix gestes, dans `assets/boss_final/griffon/` (« modele » de `air.json`) ; l'ancien, `griffon.glb`, reste à côté |
 | Ver | en place, réaliste : écailles, chair et os, dans `assets/boss_final/ver/` ; les colonnes et les rochers de son île aussi. Matières : « matieres » de `terre.json`. Ce qu'on voit de son dos et de son ventre est posé sur les obstacles d'avant, qui n'ont pas changé. L'ancien est dans `banque/boss/ver_dessine/` |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
+
+**Les mondes autour des combats** (ce qu'on voit seulement ; aucune règle n'en dépend)
+
+| Plateforme | Où on en est |
+|---|---|
+| Foudre | les sept plateformes et le sanctuaire sont les sommets de pics de roche noire, qui sortent d'une mer de nuages. Au-dessus, l'orage tourne autour du sanctuaire et un jour pâle tombe par son œil ; il pleut sur la vieille pierre. Des éclairs tombent très loin, derrière les montagnes : jamais une attaque. À sa mort, le tonnerre ouvre le ciel. Réglages : `monde_foudre.json`. Code : `scripts/boss_final/foudre/monde/` et `nuages.gd` |

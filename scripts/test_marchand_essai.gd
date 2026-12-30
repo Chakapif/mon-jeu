@@ -36,7 +36,10 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_tester_reputation()
+	_verifier(not Catalogue.systeme_actif("deux_qualites"), "Isaure a de nouveaux types d'armes, plus deux qualités de chacune")
+	Catalogue.forcer_systeme("deux_qualites", true)  # éteint, mais gardé
 	_tester_deux_qualites()
+	Catalogue.forcer_systeme("deux_qualites", false)
 	_tester_carte_heritiere()
 	_tester_ancien_stock()
 	_tester_niveau()
@@ -50,27 +53,32 @@ func _lancer() -> void:
 # --- Outils -------------------------------------------------------------------
 
 ## Tout ce qui se vend : ni outil (la longue-vue), ni objet d'un système éteint.
+## Tout ce qui s'équipe, sauf les armes du Néant : elles ne sortent que du coffre de Sauron.
 func _equipements() -> Array:
 	return Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
-		return str(o["emplacement"]) != "" and o["type"] != "outil" and Butin._existe({"objet": o["id"]})
+		return str(o["emplacement"]) != "" and o["type"] != "outil" and not "neant" in o["tags"] and Butin._existe({"objet": o["id"]})
 		).map(func(o: Dictionary) -> String: return o["id"])
 
 
-## Les clés de [param stock] qui s'équipent.
+## Les clés de [param stock] qui s'équipent, outils à part (la longue-vue du marchand).
 func _pieces(stock: Dictionary) -> Array:
-	return stock.keys().filter(func(cle: String) -> bool:
-		return str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != "")
+	return stock.keys().filter(Butin.a_un_niveau)
 
 
 ## Celles qui ne sont tirées qu'en une seule qualité ("qualites_par_piece").
 func _en_une_qualite(cles: Array) -> Array:
 	return cles.filter(func(cle: String) -> bool:
-		return not Catalogue.reglages_marchand()["qualites_par_piece"].has(Catalogue.obtenir_objet(cle)["emplacement"]))
+		return not _qualites_par_piece().has(Catalogue.obtenir_objet(cle)["emplacement"]))
+
+
+## Une seule de chaque quand le système est éteint, comme aujourd'hui.
+func _qualites_par_piece() -> Dictionary:
+	return Catalogue.reglages_marchand()["qualites_par_piece"] if Catalogue.systeme_actif("deux_qualites") else {}
 
 
 ## Combien de lignes le stock doit avoir pour tout l'équipement.
 func _lignes_voulues() -> int:
-	var par_piece: Dictionary = Catalogue.reglages_marchand()["qualites_par_piece"]
+	var par_piece: Dictionary = _qualites_par_piece()
 	return _equipements().reduce(func(somme: int, id: String) -> int:
 		return somme + int(par_piece.get(Catalogue.obtenir_objet(id)["emplacement"], 1)), 0)
 

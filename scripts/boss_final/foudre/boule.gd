@@ -49,10 +49,9 @@ func _ready() -> void:
 		forme.rings = 10
 		_corps.add_child(Formes.maille(forme, Formes.lumineuse(couche[1])))
 	var trainee := CPUParticles3D.new()
-	var grain := BoxMesh.new()
-	grain.size = Vector3.ONE * 0.16
-	grain.material = Formes.lumineuse(jaune)
-	trainee.mesh = grain
+	trainee.mesh = Formes.grain(jaune, 0.4)
+	trainee.color_ramp = Gradient.new()
+	trainee.color_ramp.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
 	trainee.amount = GRAINS
 	trainee.lifetime = 0.5
 	trainee.local_coords = false
@@ -75,6 +74,11 @@ func lancer(depuis: Vector3, la_cible: Node3D, annonce_s: float) -> void:
 	var trajet := depuis.distance_to(_poitrine(cible)) / float(_r["vitesse_ms"])
 	_duree_charge = maxf(annonce_s - trajet, float(_r["charge_min_s"]))
 	Formes.son(self, "boule", depuis)
+
+
+## Dans combien de secondes elle quitte celui qui la lance.
+func part_dans() -> float:
+	return maxf(_duree_charge - _charge, 0.0)
 
 
 func _physics_process(delta: float) -> void:

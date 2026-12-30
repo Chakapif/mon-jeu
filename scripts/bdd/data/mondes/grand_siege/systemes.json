@@ -31,5 +31,7 @@
 	"rochers_roulants": false,
 	"lieu_sorcier": false,
 	"bois": false,
-	"pierre": false
+	"pierre": false,
+	"galerie": false,
+	"boss_final": false
 }

@@ -56,8 +56,9 @@ func _physics_process(delta: float) -> void:
 func _frapper(joueur: Node3D) -> void:
 	if is_instance_valid(_lumiere):
 		_lumiere.frapper()
-	if not joueur.get_node("CombatJoueur").bloque_le_coup() \
-			and Punitions.pour(self).appliquer(joueur, "eau", "fantome_phenix"):
+	if joueur.get_node("CombatJoueur").bloque_le_coup():
+		Punitions.pour(self).payer_la_parade(joueur, "eau", "fantome_phenix", self)
+	elif Punitions.pour(self).appliquer(joueur, "eau", "fantome_phenix"):
 		Attaques.projeter(joueur, float(_reglages["fantome"]["projette"]))
 	# Il repart vers le ciel.
 	_oiseau.pose = Phenix.Pose.PLANE

@@ -37,6 +37,7 @@
 	},
 	"armes": {
 		"epee": "force", "hache": "force", "hache_bucheron": "force",
+		"epee_deux_mains": "force", "marteau": "force", "lance": "force",
 		"arc": "agilite", "arbalete": "agilite", "dague": "agilite",
 		"baton": "intelligence",
 		"epee_neant": "force", "hache_neant": "force",

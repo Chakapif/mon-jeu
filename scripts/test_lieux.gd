@@ -61,7 +61,8 @@ func _poser(point: Vector3) -> void:
 
 
 func _voler(point: Vector3) -> void:
-	_perso().equipement.equiper_objet("arme", "longue_vue")
+	_perso().equipement.equiper_objet("longue_vue", "longue_vue")
+	root.get_node("Joueur").tenir_la_longue_vue(true)
 	await _images(3)
 	_heros().get_node("VolMJ").allumer()
 	_poser(point)
@@ -128,7 +129,7 @@ func _revenir_au_chateau() -> void:
 		var ici := _heros().global_position
 		await _images(3)
 		_verifier(dedans and dit.begins_with("Tu es au château") and not _combat().en_cours() and _perso().repit
-			and not _perso().equipement.obtenir("arme").begins_with("longue_vue") and not _heros().get_node("VolMJ").actif(), "%s : %s" % [ligne, dit])
+			and not root.get_node("Joueur").longue_vue_en_main and not _heros().get_node("VolMJ").actif(), "%s : %s" % [ligne, dit])
 		await _secondes(6.0)
 		_verifier(Vector2(ici.x - 66.5, ici.z + 8.0).length() < 8.0 and _heros().global_position.distance_to(ici) < 1.0 and _heros().is_on_floor()
 			and _perso().est_vivant() and _perso().immortel and _perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().obtenir_niveau() == 21
@@ -189,7 +190,7 @@ func _une_commande_attend() -> void:
 func _chaque_lieu() -> void:
 	print("\n-- Chaque lieu --")
 	for lieu: Dictionary in EmmeneMoi.lieux(self):
-		if lieu.has("commande") or lieu.has("puis"):
+		if lieu.has("commande") or lieu.has("puis") or lieu.has("carte"):  # une autre carte : test_quitter_le_siege.gd
 			continue
 		_poser(Vector3(-20.0, 0.5, -45.0))
 		await _images(3)
@@ -278,7 +279,7 @@ func _en_volant() -> void:
 		var dit := _taper(ligne)
 		await _images(5)
 		var combat: bool = ligne in ["/phase 1", "/plateforme feu"]
-		_verifier(volait and not _heros().get_node("VolMJ").actif() and not _perso().equipement.obtenir("arme").begins_with("longue_vue")
+		_verifier(volait and not _heros().get_node("VolMJ").actif() and not root.get_node("Joueur").longue_vue_en_main
 			and _combat().en_cours() == combat and _heros().get_node("CombatJoueur").est_vivant(), "%s : %s" % [ligne, dit.get_slice("\n", 0)])
 		var pv := _perso().obtenir_pv()
 		await _secondes(2.0)

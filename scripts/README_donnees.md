@@ -113,6 +113,30 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   ennemi des `resistances` (`{"feu": 0.5}` : la moitié du feu est retirée). Sans l'un
   ou sans l'autre, rien ne change. Jamais de soin, et 1 de dégât au moins.
 
+**Rythme des armes** (système `rythme_des_armes`, réservé à la carte d'essai, champs `rythme` et `balayage` de
+`objets.json`, calcul dans `Catalogue.au_rythme_de_l_arme()`). `rythme` multiplie les
+dégâts, la recharge, la mana et le recul des coups au contact : dague 0,6, épée 1,
+hache 1,5.
+Les dégâts par seconde sont donc les mêmes, et chaque arme reste dans la règle.
+Sous 1, le geste est plus vif ; au-dessus, il ne ralentit pas. `balayage` : part du
+coup que prennent les autres ennemis à portée, devant le héros (hache 0,3, épée
+0,15, dague rien). `test_rythme_armes.gd` mesure de vrais combats.
+Autres champs d'une arme, tous facultatifs : `force` (× les seuls dégâts, 5 % d'écart
+au plus), `portee_coup` (m), `zone` (`devant`, `onde` autour de la cible, `ligne`
+derrière elle) et sa taille `zone_m`, `recul_coup` (m, à chaque coup automatique ;
+2 au plus, sinon ce serait un contrôle), `recul_voisins`. Le recul de la touche 1 suit
+le rythme sans dépasser `rythme_recul_max` fois celui de l'épée (`reglages.json`).
+Ses gestes sont dans `tenue` : `frappe`, `puissant` et `garde`.
+
+**Armes à deux mains** (système `armes_a_deux_mains`, réservé à la carte d'essai) :
+`sans_bouclier: true` sur l'objet verrouille l'emplacement du bouclier
+(`Joueur.refus_d_equiper()`, `bouclier_verrouille()`), et la touche de parade lève
+l'arme. `part_deux_mains`, sur la capacité `blocage`, dit ce qui passe d'un coup paré,
+et `plafond_deux_mains` le plus qu'une parade puisse coûter (en % de la vie maximale) :
+sinon les gros coups des boss tueraient en deux minutes un joueur sans faute.
+À ne pas confondre avec `tenue.deux_mains` (arc, arbalète) : là, le bouclier reste
+porté, dans le dos. `test_armes_deux_mains.gd` vérifie le tout.
+
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
@@ -843,7 +867,10 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
   `scripts/coup_annonce.gd`). `parable` : cercle jaune (lumière or pâle avec `effets_heros`), le bouclier l'arrête ;
-  sinon rouge, il faut s'écarter.
+  sinon rouge, il faut s'écarter. `suite` : les coups d'un chef, joués l'un après
+  l'autre ; chacun ne donne que les clés qui changent. `puis_s` : secondes avant le
+  suivant (sinon `cadence_attaque`). `geste` : son animation, dont l'instant de frappe est
+  dans `frappes` (`animations.json`). `nom` : son nom au journal de partie.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
 - **Deux clés de plus dans `geste_annonce`** : `debut_m`, il peut partir de cette
@@ -1155,7 +1182,7 @@ lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_li
   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
-- `qualites_par_piece` (système `deux_qualites`) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+- `qualites_par_piece` (système `deux_qualites`, éteint partout) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
   qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron ou une pioche perdue.

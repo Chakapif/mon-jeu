@@ -7,10 +7,14 @@ extends RefCounted
 ## (retour_sur.gd). S'il n'y a pas de telle place, on ne bouge pas, et on dit pourquoi.
 ## Un nom de boss ou de plateforme se traduit en commande (traduire()).
 ##
+## Un lieu qui a une « carte » est sur une autre : on y va comme par le menu, chacune gardant sa
+## propre partie. Il n'est proposé que « depuis » la carte dite ; de là-bas, seulement le retour.
+##
 ## avant() prépare aussi les autres commandes qui déplacent : elle finit l'essai en cours
 ## et pose le héros qui vole (fiches « hors_essai » et « au_sol » de chat_lisible.json).
 
 const Mots := preload("res://scripts/mots_proches.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
@@ -48,7 +52,11 @@ static func trouver(arbre: SceneTree, nom: String) -> Dictionary:
 
 ## Ceux du fichier, puis les lieux vivants de la carte qui n'y sont pas.
 static func lieux(arbre: SceneTree) -> Array:
-	var tous: Array = donnees()["lieux"].duplicate()
+	var ici: String = arbre.root.get_node("Sauvegarde").carte
+	var ailleurs: Array = donnees()["lieux"].filter(func(l: Dictionary) -> bool: return l.get("depuis", "") == ici)
+	if String(Cartes.CARTES[ici]["scene"]).contains("/mondes/"):
+		return ailleurs  # une carte à part : les lieux de l'autre n'y sont pas
+	var tous: Array = donnees()["lieux"].filter(func(l: Dictionary) -> bool: return not l.has("carte")) + ailleurs
 	for vivant: Node3D in arbre.get_nodes_in_group(LieuVivant.GROUPE):
 		if not tous.any(func(l: Dictionary) -> bool: return l.get("vivant") == vivant.id):
 			tous.append({"id": vivant.id, "nom": "devant : " + vivant.fiche["nom"], "vivant": vivant.id})
@@ -81,6 +89,8 @@ static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
 	if _est_une_etape(arbre, nom):
 		return LieuVivant.commande(mots, arbre)
 	var lieu := trouver(arbre, nom)
+	if lieu.has("carte"):
+		return _changer_de_carte(arbre, lieu)
 	if not lieu.is_empty():
 		var passage := PassageMonde.de(arbre.get_first_node_in_group("joueur"))
 		if passage.ailleurs():
@@ -93,6 +103,26 @@ static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
 	var tries := lieux(arbre)
 	tries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _ressemblance(a, voulu) > _ressemblance(b, voulu))
 	return _liste("Je ne connais pas « %s ». Le plus proche d'abord :" % nom, tries)
+
+
+# Comme « Changer de carte » dans le menu, sans y passer. Jamais en pleine mort ni pendant un combat
+# qu'on ne peut pas fuir : partir y coûterait la partie.
+static func _changer_de_carte(arbre: SceneTree, lieu: Dictionary) -> String:
+	var heros := arbre.get_first_node_in_group("joueur")
+	if heros == null or heros.get_node("RetourAuSpawn").en_cours() or arbre.root.get_node("Sauvegarde").quitter_tue:
+		return "Pas maintenant : partir te coûterait ta partie."
+	arbre.root.get_node("Debug").noter("carte", "/lieu %s : la partie est gardée, on change de carte" % lieu["id"])
+	_partir.call_deferred(arbre, Cartes.CARTES[lieu["carte"]]["scene"])
+	return "Ta partie est gardée. En route : %s." % lieu["nom"]
+
+
+static func _partir(arbre: SceneTree, scene: String) -> void:
+	var chat := arbre.get_first_node_in_group("terminal")
+	if chat != null and chat.est_ouvert():
+		chat.fermer()
+	arbre.root.get_node("Sauvegarde").conclure()
+	arbre.paused = false
+	arbre.change_scene_to_file(scene)
 
 
 static func _liste(titre: String, tous: Array) -> String:
@@ -274,7 +304,7 @@ static func _poser_les_pieds(arbre: SceneTree, heros: CharacterBody3D) -> void:
 		return
 	if volait:
 		mj.eteindre()
-		arbre.root.get_node("Joueur").reprendre_l_arme()
+		arbre.root.get_node("Joueur").tenir_la_longue_vue(false)
 		var combat := heros.get_node("CombatJoueur")
 		mj.etat = mj.Etat.SOL  # sans attendre la chute
 		combat.intouchable = false

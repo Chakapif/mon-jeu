@@ -231,7 +231,7 @@ func _tester_donnees() -> void:
 	_verifier(_p is PlateformeElement and _p.element == "foudre", "la racine est une PlateformeElement « foudre »")
 	_verifier(_joueur.is_on_floor() and Formes.a_plat(_joueur.global_position, _p.chemin.centre(0)) < _p.chemin.rayon(),
 		"on arrive debout sur la première plateforme")
-	_verifier(_p.elementaire._animations != null, "le modèle Hywirl est là, avec ses animations")
+	_verifier(_p.elementaire._animations != null, "le chevalier sans tête est là, avec ses gestes")
 	var avant: int = _p.elementaire.personnage.obtenir_pv()
 	_p.elementaire.subir_degats(500)
 	_verifier(_p.elementaire.personnage.obtenir_pv() == avant, "debout, il est intouchable")
@@ -340,7 +340,13 @@ func _tester_ciel() -> void:
 	var ici := _joueur.global_position
 	_p.ciel.annoncer(_en(0, 8, 0.0))
 	await _secondes(2.3)
-	_verifier(chutes.is_empty() and _p.ciel.menace(ici) < 0.3, "un cercle rouge prévient : rien pendant 2,3 s")
+	_verifier(chutes.is_empty() and _p.ciel.menace(ici) < 0.3, "la pierre se fend et prévient : rien pendant 2,3 s")
+	var annonce: Node3D = _p.ciel._annonces[0]["dessin"]
+	var bord: PackedVector2Array = annonce._sol._contours[0]
+	var ecart := Array(bord).map(func(point: Vector2) -> float: return absf(point.length() - float(_p.ciel._r["rayon_m"]))).max() as float
+	_verifier(annonce._sol.boss == "foudre" and annonce._sol.geste == "esquiver" and annonce._sol.pieces.size() > 0 \
+		and annonce._sol.global_position.distance_to(_en(0, 8, 0.0)) < 0.01 and ecart < 0.05,
+		"l'annonce est en relief, en braise, sur la zone exacte qui blesse (%.2f m d'écart au pire)" % ecart)
 	_combat.lancer("blocage")
 	await _secondes(0.3)
 	_verifier(chutes == [1] and absi(_vie() - (pv_max - prix)) <= 2,
@@ -355,6 +361,8 @@ func _tester_ciel() -> void:
 	await _secondes(1.0)
 	_lacher_tout()
 	_verifier(chutes[-1] == 0 and _vie() == pv_max, "partir 0,7 s avant suffit pour l'éviter, sans dash")
+	await _secondes(1.5)
+	_verifier(not is_instance_valid(annonce) and get_nodes_in_group("annonces_de_la_foudre").is_empty(), "le sol fendu se referme, il n'en reste rien")
 
 	# Celui qui ne peut pas bouger est épargné.
 	_neuf()
@@ -727,6 +735,27 @@ func _tester_obstacles() -> void:
 				trop_tot.append([sorte, temps - derniers[sorte]])
 			derniers[sorte] = temps
 	_verifier(vus.size() > 20 and trop_tot.is_empty(), "%d obstacles : jamais deux rouges ni deux jaunes avant la fin de la recharge %s" % [vus.size(), trop_tot])
+	# Une arme à deux mains pare aussi un jaune, contre une petite part du prix de l'erreur.
+	passage = await _ouvrir("obstacles")
+	var heros: Personnage = root.get_node("Joueur").personnage
+	var arme: String = heros.equipement.obtenir("arme")
+	var bouclier: String = heros.equipement.retirer_objet("bouclier")
+	heros.equipement.equiper_objet("arme", "epee_deux_mains")
+	for obstacle: Dictionary in passage.obstacles.duplicate():
+		passage._retirer(obstacle)
+	_poser(passage.en(0.0, passage.debut + 3.0) + Vector3.UP * 0.05)
+	await _pas()
+	_punitions.clear()
+	var garde: bool = _joueur.get_node("CombatJoueur").lancer("blocage")
+	passage._ajouter(passage.ou(_joueur.global_position).y)
+	passage.obstacles[-1]["sorte"] = "jaune"
+	var avant: int = _joueur.get_node("StatsVitales").pv_courants
+	passage._croiser(passage.obstacles[-1], _joueur)
+	var paye := float(avant - _joueur.get_node("StatsVitales").pv_courants) / heros.pv_max_sans_equipement()
+	_verifier(garde and _punitions.is_empty() and paye > 0.0 and paye < 0.03, "l'épée à deux mains pare un jaune, pour %.1f %% de vie" % (100.0 * paye))
+	heros.equipement.equiper_objet("arme", arme)
+	if bouclier != "":
+		heros.equipement.equiper_objet("bouclier", bouclier)
 
 
 func _tester_memoire() -> void:

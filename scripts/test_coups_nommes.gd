@@ -35,6 +35,7 @@ const TRANSMET := {
 	"explosion.gd:blesser": "ses appelants sont contrôlés",
 	"stats_vitales_joueur.gd:blesser": "ses appelants sont contrôlés",
 	"punitions.gd:appliquer": "elle appelle sa propre fonction annoncer(), juste avant",
+	"punitions.gd:payer_une_part": "elle appelle sa propre fonction annoncer(), juste avant",
 	"effet_objet.gd:appliquer": "un objet lancé par le héros : il ne vise que les ennemis",
 	"effet_objet.gd:_projeter_autour": "appelée par appliquer() : elle ne vise que les ennemis",
 	"projectile.gd:autour": "l'attaque du héros en zone : elle ne vise que les ennemis",

@@ -8,12 +8,9 @@
 		"nuit_rayon": 260.0
 	},
 	"portail": {
-		"_": "Le portail noir, au sommet de l'île la plus haute. « du_tremplin » : distance au tremplin, au moins 7 m ; « degage » : rien à moins de. Sous « niveau_min », il reste visible mais fermé. Les textes s'affichent à moins de « prevenir_a_m », pendant « message_s ».",
-		"niveau_min": 60,
-		"prevenir_a_m": 12.0,
+		"_": "Le portail noir, au sommet de l'île la plus haute. « du_tremplin » : distance au tremplin, au moins 7 m ; « degage » : rien à moins de. « niveau_min » : 1, entre qui veut, et rien ne le prévient (choix provisoire). Plus haut, ce portail reste éteint en dessous de ce niveau, et celui du sorcier rend le héros devant lui. « texte_quitte » s'affiche pendant « message_s ».",
+		"niveau_min": 1,
 		"message_s": 4.0,
-		"texte_ferme": "Portail fermé : il s'ouvre au niveau %d",
-		"texte_risque": "Quitter le jeu pendant ce combat, c'est mourir",
 		"texte_quitte": "Tu as quitté le combat final : tu es mort",
 		"du_tremplin": [8.0, 12.0],
 		"du_bord": 2.5,

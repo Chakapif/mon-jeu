@@ -179,9 +179,11 @@ func _ou_est_il() -> String:
 	if _plateforme == null or not is_instance_valid(_plateforme) or _plateforme.rang != 1:
 		return ""
 	var dos: Node3D = _plateforme.phase
-	return "à %.1f m de la queue, %.1f du milieu, à %.1f m/s, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe%s" % [
+	return "à %.1f m de la queue, %.1f du milieu, à %.1f m/s, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe, %.2f m au-dessus du dos%s%s%s" % [
 		dos.distance_de(_joueur.global_position), dos.travers_de(_joueur.global_position), _joueur.velocity.length(),
-		dos.rodeo.penche, dos.rodeo.ruade, dos.rodeo.reste(), ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
+		dos.rodeo.penche, dos.rodeo.ruade, dos.rodeo.reste(),
+		dos.hauteur_au_dessus(_joueur), "" if _joueur.is_on_floor() else ", en l'air",
+		", saut appuyé" if Input.is_action_pressed("sauter") else "", ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
 
 
 func _images(n: int) -> void:
@@ -398,6 +400,28 @@ func _tester_la_vue() -> void:
 	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
 	_verifier([_sol().corps, _sol().sillon._bosse, _sol()._queue].all(_s_efface.bind(true)), "le Ver, sa bosse et sa queue aussi, mais il en reste une trace")
 	_verifier(not _s_efface(_sol()._ile), "pas le sol")
+	# Couché entre la caméra et le héros, il s'efface d'un seul tenant : dedans, on ne verrait
+	# que ses anneaux. Sur le côté, il reste entier.
+	var corps: Node3D = _sol().corps
+	_sol().set_physics_process(false)
+	var ici: Vector3 = _joueur.global_position
+	var derriere: Vector3 = ((root.get_camera_3d().global_position - ici) * Vector3(1, 0, 1)).normalized()
+	var cote := derriere.cross(Vector3.UP)
+	corps.se_coucher(ici - derriere * 7.0, ici, 5.0)
+	await _images(60)
+	var dedans: float = corps._efface
+	corps.se_coucher(ici - derriere * 5.0 + cote * 5.0, ici - derriere * 5.0 - cote * 20.0, 5.0)
+	await _images(90)
+	_verifier(dedans == 1.0 and corps._efface == 0.0, "le Ver devant la caméra s'efface en entier (%.1f), puis revient (%.1f)" % [dedans, corps._efface])
+	var decousus := range(corps.ANNEAUX).filter(func(i: int) -> bool:
+		var os: Vector3 = corps._fourreau.to_global(corps._fourreau.get_bone_global_pose(i).origin)
+		return os.distance_to(corps._anneaux[i].global_position) > 0.05)
+	_verifier(decousus.is_empty(), "sous chaque anneau, la peau qui bouche les trous (%s)" % [decousus])
+	# À le toucher, la tête devant le héros : elle ne coupe rien, il ne s'efface pas.
+	corps.se_coucher(ici - derriere * (corps._rayon + 0.6), ici - derriere * 20.0, 5.0)
+	await _images(60)
+	_verifier(corps._efface == 0.0, "au contact, il reste entier (%.1f)" % corps._efface)
+	corps.cacher()
 
 	var ventre := await _sur_la_pente(30.0, 0.0)
 	var chutes: Node3D = ventre.chutes
@@ -428,9 +452,12 @@ func _s_efface(objet: Node3D, danger := false) -> bool:
 	if objet is MeshInstance3D:
 		mailles.append(objet)
 	return not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool:
+		if m.get_active_material(0) is ShaderMaterial:
+			var habit: ShaderMaterial = m.get_active_material(0)
+			var trace = habit.get_shader_parameter("distance_fade_reste")
+			return trace != null and (float(trace) >= 0.25) == danger \
+				and absf(float(habit.get_shader_parameter("distance_fade_max_distance")) - (bras.get_hit_length() - 0.3)) < 0.1
 		var matiere := m.get_active_material(0) as BaseMaterial3D
-		if matiere == null:  # un shader : il ne s'efface pas
-			return false
 		var reste := matiere.next_pass as BaseMaterial3D
 		return matiere.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER \
 			and (reste != null and reste.albedo_color.a >= 0.25 and reste.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_DISABLED) == danger \
@@ -575,18 +602,23 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner), "bouger pendant l'écoute : il entend")
 	_verifier(_sol().etape == E.TRAQUE and sillon.tete.distance_to(ou) < 0.5, "la ligne part de l'endroit où il s'enfonce")
 	_verifier(_sol()._rond == null, "aucun rond ne suit le héros")
-	var suivi := {"cap": sillon.cap, "vire": 0.0, "total": 0.0, "rapide": 0.0}
+	var suivi := {"cap": sillon.cap, "vire": 0.0, "total": 0.0, "rapide": 0.0, "tete": sillon.tete, "chemin": 0.0}
 	await _attendre(func() -> bool: return _sol()._fige or _sol()._temps > 2.8, 5.0, func() -> void:
 		_tourner_autour_du_milieu()
 		var pas: float = absf(angle_difference(suivi["cap"], sillon.cap))
 		suivi["vire"] = maxf(suivi["vire"], rad_to_deg(pas) / IMAGE)
 		suivi["total"] += rad_to_deg(pas)
 		suivi["rapide"] = maxf(suivi["rapide"], sillon.allure)
-		suivi["cap"] = sillon.cap)
+		suivi["cap"] = sillon.cap
+		suivi["chemin"] += sillon.tete.distance_to(suivi["tete"])
+		suivi["tete"] = sillon.tete)
 	_verifier(suivi["total"] > 25.0, "elle suit celui qui court : elle a tourné de %.0f°" % suivi["total"])
 	_verifier(suivi["vire"] <= float(fiche["virage_deg_s"]) + 0.5, "mais jamais plus vite que %.0f° par seconde" % suivi["vire"])
 	_verifier(suivi["rapide"] < 10.0, "elle avance moins vite que nous (%.1f m/s)" % suivi["rapide"])
-	_verifier(sillon._trace.size() > 20, "sa trace reste derrière elle (%d points)" % sillon._trace.size())
+	# Plus il part près de nous, plus elle nous rejoint vite : la trace se juge sur le chemin fait.
+	var attendus: float = suivi["chemin"] / sillon.PAS_M
+	_verifier(sillon._trace.size() >= 5 and sillon._trace.size() > attendus * 0.7,
+		"sa trace reste derrière elle (%d points pour %.0f m)" % [sillon._trace.size(), suivi["chemin"]])
 	# Il s'arrête : tout droit.
 	_lacher()
 	await _images(12)
@@ -962,6 +994,21 @@ func _tester_les_petits_vers() -> void:
 			_combat.lancer("blocage")
 		parees[0] = _notes.filter(func(l: String) -> bool: return "morsure parée" in l).size())
 	_verifier(parees[0] > 0 and _coups.is_empty() and not _plateforme.gestes.etourdi(_joueur), "bouclier levé : ni blessé, ni étourdi (%s)" % [_coups])
+	# Une arme à deux mains la pare aussi, contre une petite part de la morsure.
+	dos = await _avec_des_petits_vers()
+	var heros: Personnage = root.get_node("Joueur").personnage
+	var arme: String = heros.equipement.obtenir("arme")
+	var bouclier: String = heros.equipement.retirer_objet("bouclier")
+	heros.equipement.equiper_objet("arme", "epee_deux_mains")
+	var garde: bool = _combat.lancer("blocage")
+	var vie_avant := _vie()
+	dos.petits_vers._mordre(_joueur)
+	_verifier(garde and _vie() < vie_avant and vie_avant - _vie() < 0.02 and not _plateforme.gestes.etourdi(_joueur),
+		"l'épée à deux mains pare la morsure, pour %.1f %% de vie" % (100.0 * (vie_avant - _vie())))
+	_combat.interrompre()
+	heros.equipement.equiper_objet("arme", arme)
+	if bouclier != "":
+		heros.equipement.equiper_objet("bouclier", bouclier)
 	# Distancé, il plonge et ressort devant.
 	dos = await _avec_des_petits_vers()
 	ver = dos.petits_vers.vivants()[0]
@@ -1684,12 +1731,13 @@ func _un_combat() -> void:
 ## Le repère de difficulté : il réagit en 0,4 s et rate un geste sur cinq. Il perd s'il n'a
 ## plus de vie, rendue ici à mesure pour finir le combat, ou plus de temps.
 func _tester_un_combat_maladroit() -> void:
-	const ESSAIS := 5
+	const ESSAIS := 10
 	var perdus := 0
 	_arme = "arc"
 	_niveau = 60
 	_complet = true
-	for graine in ESSAIS:
+	for essai in ESSAIS:
+		var graine := _graine() - 1 + essai  # « graine=11 » joue les dix suivants
 		seed(graine)
 		await _monter()
 		var pilote := _pilote
@@ -1718,8 +1766,9 @@ func _tester_un_combat_maladroit() -> void:
 	_arme = "epee"
 	_niveau = 1
 	_complet = false
-	# Le but : perdre à peu près une fois sur deux. Sur cinq essais, deux ou plus.
-	_verifier(perdus >= ESSAIS / 2, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
+	# Le but : perdre une fois sur deux (15 fois sur 30, graines 100 à 129, le 29/12). Entre 2 et 8
+	# sur 10, le hasard seul ne fait rougir que deux fois sur cent ; trop facile ou trop dur se voit.
+	_verifier(perdus >= 2 and perdus <= 8, "un geste sur cinq raté : perdu %d fois sur %d (de 2 à 8)" % [perdus, ESSAIS])
 
 
 # --- Dans le vrai combat final --------------------------------------------------------------------------

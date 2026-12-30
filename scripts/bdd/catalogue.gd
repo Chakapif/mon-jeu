@@ -85,6 +85,12 @@ const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
+## Allumés sur toutes les cartes sans qu'elles aient à l'écrire, et même si l'une les éteint : une
+## carte neuve les a toujours. La carte de jeu garde pour l'instant ce que dit systemes.json.
+const PARTOUT := ["longue_vue"]
+## La seule exception : Jeanzantest, en attente de la décision du game designer (#243). Elle suit
+## son propre systemes.json. Aucune autre carte ne s'ajoute ici : test_longue_vue_partout.gd le refuse.
+const EN_ATTENTE_DE_DECISION := {"jeanzantest": ["longue_vue"]}
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_COMBATS := "res://scripts/bdd/data/combats_dynamiques.json"
 const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
@@ -103,6 +109,7 @@ static var _objets: Dictionary = {}
 static var _objets_composes: Dictionary = {}  # "epee:rare:25" -> son objet, déjà calculé
 static var _emplacements: Array = []  # tous, dans l'ordre du fichier
 static var _emplacements_actifs: Array = []  # ceux de cette carte
+static var _emplacements_a_part: Array = []  # et ceux qui ne sont pas une pièce d'équipement
 static var _sorts: Dictionary = {}
 static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
@@ -203,6 +210,10 @@ static func _assurer_chargement() -> void:
 	_chiffres = _lire_reglages(CHEMIN_CHIFFRES, "chiffres_degats")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
+	if _derniere_couche() != "":
+		for nom: String in PARTOUT:
+			if not nom in EN_ATTENTE_DE_DECISION.get(_derniere_couche(), []):
+				_systemes[nom] = true
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
 	if _systemes.get("objets_realistes", false):
@@ -217,8 +228,10 @@ static func _assurer_chargement() -> void:
 		for fiche: Dictionary in _objets.values() + _capacites.values():
 			if fiche.get("modele_realiste", "") != "":
 				fiche["modele"] = fiche["modele_realiste"]
-	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+	var allumes := _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+	_emplacements_actifs = allumes.filter(func(e: Dictionary) -> bool: return not e.get("a_part", false))
+	_emplacements_a_part = allumes.filter(func(e: Dictionary) -> bool: return e.get("a_part", false))
 	_habiller_les_habitants()
 	_changer_les_apparences()
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
@@ -528,7 +541,8 @@ static func obtenir_objet(id: String) -> Dictionary:
 	var morceaux := id.split(":")
 	if morceaux.size() == 2 and _objets.has(morceaux[0]) and _objets[morceaux[0]]["type"] == "outil":
 		return _outil_de_qualite(id, morceaux[0], morceaux[1])
-	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]) \
+			or rarete_a_part(morceaux[1]):
 		return {}
 	var niveau := morceaux[2].to_int() if morceaux.size() > 2 else 1
 	if morceaux.size() > 2 and (niveau < (2 if morceaux.size() == 3 else 1) or morceaux[2] != str(niveau)):
@@ -615,9 +629,16 @@ static func facteur_de_niveau(niveau: int) -> float:
 ## Les emplacements d'équipement de cette carte, dans l'ordre du profil
 ## (data/emplacements.json) : {id, nom, accepte, colonne}, et au besoin
 ## "pieces_du_modele" (parties du chevalier à montrer quand il est occupé).
+## Sans ceux « à part » (la longue-vue), qui ne sont pas une pièce d'équipement :
+## lister_emplacements_a_part().
 static func lister_emplacements() -> Array:
 	_assurer_chargement()
 	return _emplacements_actifs
+
+
+static func lister_emplacements_a_part() -> Array:
+	_assurer_chargement()
+	return _emplacements_a_part
 
 
 ## Vrai aussi pour un emplacement éteint sur cette carte. Table abîmée : tout est
@@ -647,9 +668,11 @@ static func lister_equipements() -> Array:
 ## geste de l'arme : un arc ne se tient pas comme une arbalète.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	var capacite := obtenir_capacite(id)
+	if capacite.get("effet", "") == "blocage" and a_deux_mains(cle_arme):
+		return _parade_a_deux_mains(capacite, cle_arme)
 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
 			or not systeme_actif("armes_a_distance"):
-		return capacite
+		return au_rythme_de_l_arme(capacite, cle_arme)
 	var tir := capacite if capacite.get("demande_arme", "") == "distance" else {}
 	for autre in lister_capacites():
 		if autre.get("remplace", "") == id:
@@ -661,13 +684,84 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	return tir if geste == "" else tir.merged({"animation": geste}, true)
 
 
-## Les clips de tir propres à une arme : à charger avec ceux des capacités.
-static func clips_de_tir() -> Array:
+## Un coup au contact, au rythme de l'arme en main (objets.json, système
+## « rythme_des_armes »). « rythme » multiplie les dégâts comme l'attente : une arme
+## lente frappe plus fort et moins souvent, et toutes se valent sur une cible.
+## Aucun geste n'est ralenti. « force » : un écart de quelques pour cent, sur les seuls
+## dégâts. « balayage » : la part du coup que prennent les autres ennemis de la
+## « zone » : devant le héros, dans une « onde » de zone_m autour de la cible, ou en
+## « ligne » large de deux fois zone_m. « portee_coup » : jusqu'où l'arme touche.
+## « recul_coup » : le petit recul de chaque coup automatique.
+## « rythme_fixe » (capacites.json) : le coup est le même avec toutes les armes, et ne
+## balaie pas. C'est une mise à mort, qui n'a qu'une proie, ou un gros coup de talent.
+## « part_arme », dans le coup rendu : par quoi ses dégâts sont multipliés, pour qui les
+## recalcule ensuite (force_des_sorts.gd).
+static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dictionary:
+	if capacite.get("effet", "") != "frappe" or capacite.get("rythme_fixe", false) \
+			or not systeme_actif("rythme_des_armes"):
+		return capacite
+	var arme := obtenir_objet(cle_arme)
+	var rythme: float = arme.get("rythme", 1.0)
+	var coup := capacite.merged({"balayage": arme.get("balayage", 0.0), "zone": arme.get("zone", "devant"),
+		"zone_m": arme.get("zone_m", 0.0), "recul_voisins": arme.get("recul_voisins", false)}, true)
+	if capacite.has("degats"):
+		coup["part_arme"] = part_de_l_arme(cle_arme)
+		coup["degats"] = roundi(capacite["degats"] * coup["part_arme"])
+	if capacite.has("cout_mana"):
+		coup["cout_mana"] = roundi(capacite["cout_mana"] * rythme)
+	if arme.get("portee_coup", 0.0) > 0.0 and capacite.has("portee"):
+		coup["portee"] = arme["portee_coup"]
+	var geste: String = arme.get("tenue", {}).get("frappe" if capacite.get("automatique", false) else "puissant", "")
+	if geste != "":
+		coup["animation"] = geste
+	coup["delai_recharge"] = capacite["delai_recharge"] * rythme
+	if capacite.get("automatique", false):
+		coup["recul"] = arme.get("recul_coup", 0.0)
+	elif capacite.has("recul"):  # autant de recul par seconde, sans envoyer trop loin
+		coup["recul"] = capacite["recul"] * minf(rythme, reglage("rythme_recul_max"))
+	if rythme < 1.0:
+		coup["allure"] = 1.0 / rythme
+		for champ: String in ["delai_impact", "duree_action"]:
+			coup[champ] = capacite.get(champ, 0.0) * rythme
+	return coup
+
+
+## Ce que frappe un coup de cette arme, par rapport à un coup par seconde : 0,6 pour une
+## dague, 1,5 pour une hache. 1 sans le système « rythme_des_armes ».
+static func part_de_l_arme(cle_arme: String) -> float:
+	if not systeme_actif("rythme_des_armes"):
+		return 1.0
+	var arme := obtenir_objet(cle_arme)
+	return float(arme.get("rythme", 1.0)) * float(arme.get("force", 1.0))
+
+
+## Vrai si [param cle_arme] se tient à deux mains sans laisser de place au bouclier :
+## son emplacement est alors verrouillé (joueur.gd) et on pare avec l'arme. L'arc et
+## l'arbalète n'en sont pas : leur bouclier va dans le dos.
+static func a_deux_mains(cle_arme: String) -> bool:
+	return systeme_actif("armes_a_deux_mains") and obtenir_objet(cle_arme).get("sans_bouclier", false)
+
+
+# Lever sa garde avec une arme à deux mains : même touche, même attente, mais une part
+# du coup passe (capacites.json, « part_deux_mains »).
+static func _parade_a_deux_mains(capacite: Dictionary, cle_arme: String) -> Dictionary:
+	var geste: String = obtenir_objet(cle_arme)["tenue"].get("garde", "")
+	var parade := capacite.merged({"nom": "Parer avec l'arme", "part_subie": capacite.get("part_deux_mains", 0.0),
+		"plafond_subi": capacite.get("plafond_deux_mains", 100.0),
+		"explication": capacite.get("explication_deux_mains", ""),
+		"animation": geste if geste != "" else capacite["animation"]}, true)
+	parade.erase("modele")  # aucun bouclier ne se montre
+	return parade
+
+
+## Les clips propres à une arme (tir, coups, garde) : à charger avec ceux des capacités.
+static func clips_des_armes(gestes := ["tir", "frappe", "puissant", "garde"]) -> Array:
 	var clips: Array = []
 	for objet in lister_objets():
-		var clip: String = objet["tenue"].get("tir", "")
-		if clip != "" and not clip in clips:
-			clips.append(clip)
+		for quoi: String in gestes:
+			var clip: String = objet["tenue"].get(quoi, "")
+			if clip != "" and not clip in clips:
+				clips.append(clip)
 	return clips
 
 
@@ -754,16 +848,27 @@ static func filtrer_objets(predicat: Callable) -> Array:
 
 
 ## {id, nom, chance (en %), multiplicateur (des dégâts et de l'armure), couleur}.
+## « Divin » a en plus « cadre » (une seconde couleur) et « hors_tirage » : rarete_a_part().
 ## Pour la qualité d'un outil : {id, nom, vitesse, prix, couleur}.
 static func obtenir_rarete(id: String) -> Dictionary:
 	_assurer_chargement()
 	return _raretes.get(id, _qualites.get(id, {}))
 
 
-## Celles de l'équipement seulement ; celles des outils : reglages_outils().
+## Celles de l'équipement, de la plus courante à la plus rare ; celles des outils :
+## reglages_outils(). Sans celles « à part » : tout ce qui tire, compte ou monte les
+## raretés passe par ici.
 static func lister_raretes() -> Array:
 	_assurer_chargement()
-	return _raretes.values()
+	return _raretes.values().filter(func(r: Dictionary) -> bool: return not rarete_a_part(r["id"]))
+
+
+## Au-dessus de toutes (« divin »), et jamais au hasard : ni butin, ni coffre, ni marchand,
+## ni amélioration. Seul un objet dont c'est la rareté dans objets.json l'a, et sa clé reste
+## son identifiant : « epee:divin » n'existe pas.
+static func rarete_a_part(id: String) -> bool:
+	_assurer_chargement()
+	return _raretes.get(id, {}).get("hors_tirage", false)
 
 
 # ---------------------------------------------------------------------------
@@ -834,6 +939,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"marchand": bool(p.get("marchand", false)),
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
 		"enchanteur": bool(p.get("enchanteur", false)),
+		"montreur": bool(p.get("montreur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
@@ -1231,6 +1337,15 @@ static func _charger_objets() -> Dictionary:
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
 			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
 			"tenue": o.get("tenue", {}),
+			"rythme": float(o.get("rythme", 1.0)),  # voir au_rythme_de_l_arme()
+			"balayage": float(o.get("balayage", 0.0)),
+			"force": float(o.get("force", 1.0)),
+			"portee_coup": float(o.get("portee_coup", 0.0)),  # 0 : celle de l'attaque
+			"zone": o.get("zone", "devant"),
+			"zone_m": float(o.get("zone_m", 0.0)),
+			"recul_coup": float(o.get("recul_coup", 0.0)),
+			"recul_voisins": bool(o.get("recul_voisins", false)),
+			"sans_bouclier": bool(o.get("sans_bouclier", false)),  # voir a_deux_mains()
 			"rotation_degres": o.get("rotation_degres", []),
 			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
 		}

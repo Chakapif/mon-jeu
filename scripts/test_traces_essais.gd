@@ -16,7 +16,7 @@ const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
 const SANS_TRACE := ["a_d_tournent", "animations_vivantes", "armes_heros", "barre_au_centre", "boutons_cadres", "cascades", "cethiel_resculpte", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "elephant_chemin_commun", "ennemis_debout",
-	"etoiles_rondes", "gestes_boss", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
+	"etoiles_rondes", "foule_legere", "gestes_boss", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "orage_electrique", "particules_hors_de_vue",
 	"porte_chateau", "reflets_du_ciel", "signes_realistes", "squelette_perche", "statue_cavalier", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx
@@ -303,6 +303,8 @@ func _tester_fenetres() -> void:
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
 		if fiche["enchanteur"]:
 			genre = "enchantements"
+		if fiche["montreur"]:
+			genre = "montreur"
 		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
@@ -360,6 +362,7 @@ func _tester_longue_vue() -> void:
 	await _images(60)
 	_sac.ajouter("longue_vue")
 	_joueur.equiper("arme", "longue_vue")
+	_joueur.tenir_la_longue_vue(true)
 	await _images(3)
 	_recues.clear()
 	var vue: CanvasLayer = current_scene.get_node("LongueVue")
@@ -380,7 +383,7 @@ func _tester_longue_vue() -> void:
 		and lignes[3].begins_with("[longue_vue] envol en ") and lignes[4].begins_with("[longue_vue] posé en "),
 		"visée, remarque, retour au jeu, envol, posé : %s" % [lignes])
 	_prouver(["longue_vue"])
-	_joueur.desequiper("arme")
+	_joueur.desequiper("longue_vue")
 
 
 # Les lignes de la vague [param numero], sans celle qui dit de quoi une vague solide est
@@ -601,6 +604,16 @@ func _tester_combat() -> void:
 	automatique._cible = cible
 	automatique._porter()
 	_prouver(["auto_attaque"])
+	for cas: Array in [["hache", "rythme_des_armes"], ["lance", "armes_a_deux_mains"]]:
+		_recues.clear()
+		_joueur.personnage.equipement.equiper_objet("arme", cas[0])
+		automatique._cible = cible
+		automatique._porter()
+		_prouver([cas[1]])
+	_joueur.personnage.equipement.equiper_objet("arme", "epee")
+	_recues.clear()
+	automatique._cible = cible
+	automatique._porter()
 	await _attendre_que(func() -> bool: return not _lignes("[chiffres] ").is_empty(), 15.0)
 	_prouver(["chiffres_degats"])
 	cible.free()

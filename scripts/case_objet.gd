@@ -14,6 +14,7 @@ const PALE := 0.35  # la case dont l'objet est au bout de la souris
 
 var cle := ""
 var couleur := Color.WHITE  # teinte l'icône et le bord (self_modulate)
+var dore := ""  # la couleur d'un second cadre, autour du premier (objet divin)
 var grille: GridContainer  # grille_sac.gd, null pour une icône seule (profil)
 var rang := -1             # sa place dans la grille
 ## Renvoie (secondes restantes, durée) avant de resservir ; vide : toujours prêt.
@@ -25,6 +26,8 @@ func _ready() -> void:
 	set_process(recharge.is_valid())
 	if ThemeInterface.actif():
 		_poser_le_fond()
+	if dore != "":
+		_poser_le_cadre()
 
 
 # À part et non dans _draw : la couleur de rareté teinterait aussi le fond. Enfant
@@ -36,6 +39,26 @@ func _poser_le_fond() -> void:
 	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fond, false, Node.INTERNAL_MODE_FRONT)
 	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+# Un liseré et sa lueur, hors de la case : l'icône n'est pas recouverte. À part aussi, pour
+# garder sa vraie couleur.
+func _poser_le_cadre() -> void:
+	var aspect := StyleBoxFlat.new()
+	aspect.draw_center = false
+	aspect.border_color = Color(dore)
+	aspect.set_border_width_all(2)
+	aspect.set_corner_radius_all(3)
+	aspect.set_expand_margin_all(2.0)
+	aspect.shadow_color = Color(Color(dore), 0.45)
+	aspect.shadow_size = 5
+	var cadre := Panel.new()
+	cadre.name = "CadreDivin"
+	cadre.add_theme_stylebox_override("panel", aspect)
+	cadre.show_behind_parent = true
+	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cadre, false, Node.INTERNAL_MODE_FRONT)
+	cadre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 # Lue ici : la case suit son objet, même refaite pendant l'attente.

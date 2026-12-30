@@ -27,6 +27,7 @@ var _rayon := 0.0
 func _ready() -> void:
 	name = "ApercuLancer"
 	top_level = true
+	global_transform = Transform3D.IDENTITY  # ses points sont ceux du monde, où qu'on le pose
 	# Recalculé à chaque image : l'interpolation le ferait traîner.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_matiere_fil.set_shader_parameter("fil", true)
@@ -53,6 +54,12 @@ func montrer(chemin: PackedVector3Array, rayon: float) -> void:
 		_rayon = rayon
 		_tracer_le_rond()
 	visible = true
+
+
+## Ce tir ne partira pas : le fil et le rond se brisent, couleur de braise sombre, à la même place.
+func refuser(refuse: bool) -> void:
+	_matiere_fil.set_shader_parameter("refuse", refuse)
+	_matiere_rond.set_shader_parameter("refuse", refuse)
 
 
 func cacher() -> void:

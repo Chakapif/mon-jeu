@@ -154,6 +154,8 @@ func courir(oui: bool, vitesse := 0.0) -> void:
 
 
 func _actualiser_marque() -> void:
+	if not is_inside_tree():
+		return  # la carte se ferme
 	var voulue: String = MARQUES[etat_quete()]
 	if voulue == marque.text and marque.has_node(Signes.NOM):
 		return

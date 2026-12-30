@@ -197,7 +197,7 @@ func _tester_un_objet_deja_utile() -> void:
 
 func _tester_les_armes() -> void:
 	print("\n-- Les armes : du même style, pas toujours la même --")
-	for cas in [["arc", ["arbalete", "arc"]], ["epee", ["baton", "dague", "epee", "hache"]]]:
+	for cas in [["arc", ["arbalete", "arc"]], ["epee", ["baton", "dague", "epee", "epee_deux_mains", "hache", "lance", "marteau"]]]:
 		var joueur := _joueur("legendaire", {cas[0]: "rare"}, cas[0])
 		var recus := _fouilles(joueur, "casque")
 		_verifier(_ids(recus) == cas[1], "%s en main, tout le reste légendaire : %s" % [cas[0], recus])

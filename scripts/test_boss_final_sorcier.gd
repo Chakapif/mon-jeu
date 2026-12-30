@@ -448,6 +448,8 @@ func _tester_l_ombre() -> void:
 	await _secondes(0.7)
 	_verifier(_erreurs.is_empty(), "griffe parée : rien")
 	_combat.interrompre()
+	await _parer_a_deux_mains("griffe", "eau", 2.0, 0.7)
+	await _parer_a_deux_mains("orbe", "terre", -1.0, 0.0)
 	_sorcier._annoncer("griffe")
 	await _secondes(2.7)
 	_verifier(_erreurs == ["eau.griffe"], "griffe sans parer : touché %s" % [_erreurs])
@@ -460,6 +462,38 @@ func _tester_l_ombre() -> void:
 			bas.effacer(zone)
 		var part := 1.0 - bas.surface() / pleine
 		_verifier(part > 0.01 and part < 0.2, "%s, le joueur juste sous lui : %.0f %% du sol part, pas tout, et rien ne revient" % [attaque[1], part * 100.0])
+
+
+# Avec l'épée à deux mains, la parade arrête le coup, mais se paie : une petite part du prix.
+func _parer_a_deux_mains(attaque: String, esprit: String, avant: float, apres: float) -> void:
+	var joueur := root.get_node("Joueur")
+	var arme: String = joueur.personnage.equipement.obtenir("arme")
+	var bouclier: String = joueur.personnage.equipement.obtenir("bouclier")
+	joueur.inventaire.ajouter("epee_deux_mains", 1)
+	joueur.equiper("arme", "epee_deux_mains")
+	_oublier()
+	_combat._recharges.clear()
+	if avant > 0.0:
+		_sorcier._annoncer(attaque)
+		await _secondes(avant)
+	_parer()
+	await _secondes(0.1)
+	var vie: int = _personnage.obtenir_pv()
+	if avant > 0.0:
+		await _secondes(apres)
+	else:  # l'orbe : son temps dépend de la distance, on le frappe tout de suite
+		_verifier(_sorcier.magies["vide"].pare(_joueur, _sorcier.magies["vide"].reglages[attaque]["erreur"]), attaque + " : arrêté")
+	var paye: int = vie - _personnage.obtenir_pv()
+	var prix: float = _personnage.pv_max_sans_equipement() * float(_punitions._fiche(esprit, attaque, not esprit in _punitions.acquis)["part_vie"])
+	_verifier(_erreurs.is_empty() and paye > 0 and paye <= prix * 0.15 + 1.0,
+		"%s parée à deux mains : %d PV, l'erreur en coûte %d" % [attaque, paye, prix])
+	_combat.interrompre()
+	if arme != "":
+		joueur.equiper("arme", arme)
+	else:
+		joueur.desequiper("arme")
+	if bouclier != "":
+		joueur.equiper("bouclier", bouclier)
 
 
 func _attaques_possibles() -> Array:
@@ -1703,6 +1737,9 @@ func _tour_avant_un_demi_tour(element: String, attendent: bool, manque: float) -
 
 
 func _ajouter_des_fantomes(elements: Array, mannequins := true) -> FauxCombat:
+	# Dans le jeu, il n'y a qu'un combat sur la carte : celui-ci prend la place du sien.
+	for autre in get_nodes_in_group("boss_final"):
+		autre.remove_from_group("boss_final")
 	var combat := FauxCombat.new()
 	combat.add_to_group("boss_final")
 	combat.fantomes = Fantomes.new()

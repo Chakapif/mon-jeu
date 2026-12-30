@@ -2,8 +2,8 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## =============================================================================
 ## mur.gd — Gestion du boss (thème du Ver) : le faire casser le mur à notre place
 ## =============================================================================
-## Des murs de foudre barrent le pont. L'Élémentaire plonge sur le joueur : un cercle
-## rouge le suit, puis se fige, puis il s'y écrase. Si le cercle touche un mur, le mur
+## Des murs de foudre barrent le pont. L'Élémentaire plonge sur le joueur : un cercle de
+## pierre fendue le suit, puis se fige, puis il s'y écrase. Si le cercle touche un mur, le mur
 ## casse ; mais s'il touche quelqu'un, le choc est pour lui et le mur tient. Il faut donc
 ## l'attendre au pied du mur, et partir au dernier moment.
 ## Réglages : « mur » dans foudre.json.
@@ -49,6 +49,7 @@ func _jouer(delta: float) -> void:
 			_viser()
 		return
 	if not is_instance_valid(_proie) or not Conduite.vivant(_proie):
+		_ombre.annuler()
 		_remonter()
 		return
 	reste -= delta
@@ -69,12 +70,15 @@ func _viser() -> void:
 	if _proie == null or p.a_l_abri(_proie):
 		return
 	reste = float(_r["annonce_s"])
+	p.elementaire.geste(p.elementaire.PLONGEON, reste)
+	p.annoncer_attaque("terre/plongeon", reste)
 	Formes.son(self, "plongeon", _proie.global_position)
 	_ombre = Annonce.new(_rayon)
 	add_child(_ombre)
 
 
 func _s_ecraser() -> void:
+	_ombre.tomber()
 	Formes.eclair(self, cercle + Vector3.UP * 20.0, cercle)
 	Formes.EffetsSorts.explosion(p, cercle + Vector3.UP, _rayon)
 	Formes.son(self, "choc", cercle)
@@ -94,7 +98,6 @@ func _s_ecraser() -> void:
 func _remonter() -> void:
 	reste = -1.0
 	_attente = float(_r["encore_s"])
-	_ombre.queue_free()
 	p.elementaire.bondir(cercle + Vector3.UP * float(_r["hauteur_m"]))
 
 

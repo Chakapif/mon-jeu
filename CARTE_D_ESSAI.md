@@ -11,6 +11,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Images par seconde à l'écran | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
+| Isaure : épée à deux mains, marteau et lance | jouable |
 | Arc et arbalète | jouable |
 | De vraies armes pour le héros | jouable |
 | Attaque 1 en zone (test) | jouable |
@@ -63,7 +64,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dégâts reçus, sur la barre de vie | pris dans le jeu |
 | Déplacements fins | jouable |
 | Ranger sa barre de sorts | jouable |
-| Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
+| Isaure : chaque arme et chaque bouclier en deux qualités | écarté |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Le dragon volant s'appelle Vorndrak | jouable |
@@ -90,7 +91,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
+| Une foule plus légère à calculer | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
+| L'arène du montreur de bêtes | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
@@ -114,9 +117,11 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Infernal : le sol se fend sous ses poings | jouable |
 | /kill tue vraiment, boss compris | jouable |
 | Les squelettes fuient le lac des dragons | jouable |
+| Rien à lire en plein combat | jouable |
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
-| Longue-vue : voler et viser | jouable |
+| Longue-vue divine : voler et viser | jouable |
+| Longue-vue du marchand : regarder sans voler | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
 | La maison attaquée | jouable |
@@ -141,7 +146,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Jeter un objet | jouable |
 | Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Ombres du soleil allégées au loin | jouable |
 | Ombres du soleil plus légères | jouable |
+| L'électricité du monde de la foudre | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Passer une scène : maintenir Espace | jouable |
@@ -170,6 +177,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le sorcier des portails est le roi déchu | jouable |
 | La salve de runes dorée | jouable |
 | Runes des boss | jouable |
+| Dague rapide, épée moyenne, hache lente | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
 | Le Soldat du futur | jouable |
@@ -268,6 +276,24 @@ Un point par niveau, à dépenser dans trois branches et une partie commune. Les
 | Tous les talents agissent, quelle que soit la tenue | true | true | `scripts/bdd/data/talents.json` |
 | Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
 | Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
+
+## Isaure : épée à deux mains, marteau et lance
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Trois nouvelles armes à deux mains. L'épée fauche large devant toi, le marteau écrase et fait reculer tout autour de sa cible, la lance touche de loin et traverse. Avec elles, pas de bouclier : sa case est verrouillée et il part dans le sac. La même touche fait parer avec l'arme : la moitié des dégâts passe, jamais plus de 2 % de ta vie par parade, et ni étourdissement ni recul. L'arc et l'arbalète ne changent pas.
+
+- **Où** : Chez Isaure, dans la cour du château, et dans le butin.
+- **Comment l'essayer** : Acheter l'une des trois à Isaure et l'équiper d'un clic droit : le bouclier va dans le sac, sa case montre un cadenas. Frapper un groupe de squelettes, puis parer un gros coup.
+- **Pour le mettre dans le jeu** : Mettre "armes_a_deux_mains": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Demande « rythme_des_armes » pour que chaque arme se joue autrement.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rythme, force, portée, zone et recul de chaque arme | 1.4 | 1.4 | `scripts/bdd/data/objets.json` |
+| Marteau : part du coup dans l'onde de choc | 0.4 | 0.4 | `scripts/bdd/data/objets.json` |
+| Lance : portée (m) | 4 | 4 | `scripts/bdd/data/objets.json` |
+| Part des dégâts qui passe quand on pare avec l'arme | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Une parade avec l'arme ne coûte jamais plus que cette part de la vie | 2 | 2 | `scripts/bdd/data/capacites.json` |
 
 ## Arc et arbalète
 
@@ -444,13 +470,13 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 
 Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq arches de pierre à traverser, cinq éléments à rapporter, une explosion à parer, un sol qui part en morceaux, un dernier assaut, le Sorcier que les cinq esprits font exploser, puis un coffre avec une arme légendaire au choix.
 
-- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
+- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. On y entre à tout niveau.
 - **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
 - **Pour le mettre dans le jeu** : Pas prévu pour la carte de jeu. Sur Jeanzantest, une fois fini : ajouter "jeanzantest" à "boss_final" dans scripts/bdd/data/systemes_reserves.json, puis le mettre à true dans scripts/bdd/data/jeanzantest/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Niveau pour entrer (1 : entre qui veut) | 1 | 1 | `scripts/bdd/data/boss_final/ossature.json` |
 | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
 | Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
@@ -1105,9 +1131,9 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 
 ## Isaure : chaque arme et chaque bouclier en deux qualités
 
-**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+**État** : écarté (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.
+Éteint : de nouveaux types d'armes à la place. Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.
 
 - **Où** : Chez Isaure, dans la cour du château.
 - **Comment l'essayer** : Clic droit sur Isaure, onglet « Acheter » : chaque arme y est deux fois.
@@ -1532,6 +1558,21 @@ Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un l
 - **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
 - **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
 
+## Une foule plus légère à calculer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Contre 8 squelettes ou plus, chacun réfléchit un peu moins souvent, à tour de rôle, et continue sur sa lancée entre deux. Leurs coups partent et touchent au même moment qu'avant. Les boss, les gardiens et les gros décident toujours à chaque instant.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : une vague ou une foule de mages.
+- **Comment l'essayer** : « Y aller » appelle dix mages ; recommencer deux fois ou plus. Rien ne doit se voir, sauf un jeu plus fluide. F1 l'éteint pour les ennemis qui apparaissent ensuite.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "foule_legere" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis éveillés à partir desquels ils décident une fois sur deux | 8 | 8 | `scripts/bdd/data/reglages.json` |
+| … une fois sur trois | 20 | 20 | `scripts/bdd/data/reglages.json` |
+
 ## Sorts de l'arbre : frapper au bon moment
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -1556,6 +1597,23 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 | Mèche de la flèche explosive (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 | Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
 | Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+
+## L'arène du montreur de bêtes
+
+**État** : jouable (suivi : [#937](https://github.com/Chakapif/mon-jeu/issues/937))
+
+Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.
+
+- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied, par l'ouest.
+- **Comment l'essayer** : Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.
+- **Pour le mettre dans le jeu** : Elle n'y passe pas : c'est un outil pour choisir les modèles pendant le développement.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place et mesures de l'arène (m) | { "x": 158.0, "z": 108.0, "sol_y": 1.0, "entree_deg": -90.0, "rayon_m": 30.0, "mur_m": 3.0, "mur_haut_m": 3.0, "entree_m": 8.0, "rampe_m": 7.0 } | { "x": 158.0, "z": 108.0, "sol_y": 1.0, "entree_deg": -90.0, "rayon_m": 30.0, "mur_m": 3.0, "mur_haut_m": 3.0, "entree_m": 8.0, "rampe_m": 7.0 } | `scripts/bdd/data/galerie.json` |
+| Vide entre deux modèles (m) | 1.4 | 1.4 | `scripts/bdd/data/galerie.json` |
+| Pas en avant de celui qu'on examine (m) | 1.2 | 1.2 | `scripts/bdd/data/galerie.json` |
+| Côté des images, au plus (pixels) | 2048 | 2048 | `scripts/bdd/data/galerie.json` |
 
 ## Gardiens des îles : le portail s'ouvre dès le pont
 
@@ -1738,7 +1796,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 
 Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.
 
-- **Où** : Sa propre carte, dans le menu du jeu : « Le grand siège ».
+- **Où** : Sa propre carte : « Y aller » y mène, le menu du jeu aussi. Là-bas, « Revenir » ramène ici, la partie comme on l'a laissée.
 - **Comment l'essayer** : Ouvrir la carte, préparer ce qu'on a le temps de préparer, puis tenir douze minutes.
 - **Pour le mettre dans le jeu** : Rien à faire : la carte est déjà à part, dans le menu.
 
@@ -1940,6 +1998,16 @@ Quand Cethiel et Vorndrak commencent à se battre, les squelettes postés autour
 |---|---|---|---|
 | Centre, rayon et distance aux yeux du joueur (m) | { "centre": [100.0, -105.0], "rayon_m": 75.0, "loin_des_yeux_m": 25.0 } | { "centre": [100.0, -105.0], "rayon_m": 75.0, "loin_des_yeux_m": 25.0 } | `scripts/bdd/data/duel_dragons.json` |
 
+## Rien à lire en plein combat
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Les sons et les effets du combat sont lus sur le disque juste après l'ouverture de la carte, sans arrêter le jeu. Avant, il se figeait au premier coup porté et à la première mort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "lecture_d_avance" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
 ## Au ralenti plutôt que saccadé
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1971,18 +2039,19 @@ Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa ma
 | temps au calme avant de pouvoir dormir (s) | 10 | 10 | `scripts/bdd/data/lit.json` |
 | un ennemi à moins que ça empêche de dormir (m) | 10 | 10 | `scripts/bdd/data/lit.json` |
 
-## Longue-vue : voler et viser
+## Longue-vue divine : voler et viser
 
 **État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
-Un outil de MJ, donné au début de chaque partie, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
+Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
+- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B) : elle va à sa place. V maintenu la prend en main ; un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets, aussi. Un coup reçu ou une attaque la fait lâcher. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Relâcher V, ou cliquer de nouveau, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
 - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| V : 1, à maintenir ; 0, un appui la prend, un autre la range | 0 | 1 | `scripts/bdd/data/reglages.json` |
 | vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
 | vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
 | effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
@@ -1992,6 +2061,22 @@ Un outil de MJ, donné au début de chaque partie, qui se prend en main à la pl
 | zoom de la première visée (crans de molette) | 4 | 4 | `scripts/bdd/data/longue_vue.json` |
 | effet d'un cran de molette sur le zoom | 1.2 | 1.2 | `scripts/bdd/data/longue_vue.json` |
 | inclinaison de la vue reculée (degrés) | 60 | 60 | `scripts/bdd/data/longue_vue.json` |
+
+## Longue-vue du marchand : regarder sans voler
+
+**État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
+
+Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
+
+- **Où** : Dans la cour du château, chez Gaspard, près de la porte.
+- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place. V maintenu la prend en main, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
+- **Pour le mettre dans le jeu** : Il faut d'abord y allumer "longue_vue", qui donne aussi la divine : retirer celle-ci de "fournis" (scripts/bdd/data/butin.json). Puis mettre "longue_vue_commune": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Zoom le plus fort de celle du marchand | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
+| Zoom le plus faible (0,05 : vingt fois plus loin) | 0.05 | 0.05 | `scripts/bdd/data/longue_vue.json` |
+| Ce qui ne s'épuise jamais chez les marchands | ["longue_vue_commune"] | ["longue_vue_commune"] | `scripts/bdd/data/marchand.json` |
 
 ## Un loup à sauver
 
@@ -2294,7 +2379,7 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 **État** : jouable (suivi : [#719](https://github.com/Chakapif/mon-jeu/issues/719))
 
-Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse.
+Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse. Les ennemis à pied font le tour du lac quand c'est plus rapide que de le traverser.
 
 - **Où** : Le lac des îles, et toute eau profonde de la carte d'essai.
 - **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir. Recommencer avec des squelettes à ses trousses : ils ralentissent aussi.
@@ -2410,6 +2495,21 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
 
+## Ombres du soleil allégées au loin
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Au départ, rien ne change. « Allégées au loin » soulage la carte graphique : l'image où le soleil dessine ses ombres est deux fois plus petite, et sa moitié la plus fine ne couvre plus que les 10 premiers mètres au lieu de 21. L'ombre du héros garde sa finesse ; plus loin, les bords sont plus flous.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1, « Ombres du soleil » : passer de « D'avant » à « Allégées au loin » sans bouger, et regarder l'ombre du héros, puis celles des arbres entre 10 et 30 m.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ombres_au_loin" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Choix du départ | avant | avant | `scripts/bdd/data/ambiance.json` |
+| Les choix proposés dans F1 | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | `scripts/bdd/data/ambiance.json` |
+
 ## Ombres du soleil plus légères
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -2423,6 +2523,23 @@ Pour gagner des images par seconde : le soleil dessine ses ombres dans une image
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Côté de l'image des ombres, en pixels (4096 ailleurs) | 2048 | 2048 | `scripts/bdd/data/ambiance.json` |
+
+## L'électricité du monde de la foudre
+
+**État** : jouable (suivi : [#713](https://github.com/Chakapif/mon-jeu/issues/713))
+
+Chez l'esprit de la foudre : de grands éclairs dans le ciel, du courant dans les fissures des dalles, des arcs et des étincelles aux pointes de fer. C'est du décor : aucun ne blesse, et le courant s'éteint autour d'une attaque annoncée.
+
+- **Où** : Le combat final, plateforme de la foudre.
+- **Comment l'essayer** : Entrée, puis /plateforme foudre. Pour comparer, l'éteindre dans F1 et refaire /plateforme foudre. À éteindre si l'image ralentit.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Un grand éclair toutes les (s, de - à) | [2.6, 5.5] | [2.6, 5.5] | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Lumière d'un grand éclair, sans ombres | 2 | 2 | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Ombres des grands éclairs | false | false | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Force des arcs | 0.9 | 0.9 | `scripts/bdd/data/boss_final/monde_foudre.json` |
 
 ## Pioches et haches de bûcheron de cinq qualités
 
@@ -2835,17 +2952,16 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 **État** : jouable (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
 
-La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. Avant le niveau 60, le portail brûle, des os gisent devant et le héros recule de lui-même. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.
+La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. On y entre à tout niveau, et des os d'anciens héros gisent devant. Mort là-bas, le portail est refermé : le héros suivant attend que le sorcier revienne. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.
 
 - **Où** : Au sud du château, dans la plaine vide : la foudre violette se voit de loin.
-- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
+- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : les os d'anciens héros devant le portail, te plaisent-ils ou faut-il les retirer ; ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_sorcier" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_sorcier": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/retour_du_sorcier.tscn dans la carte (sa place : data/lieux_vivants/sorcier.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Où mène le portail (combat_final ou mondes) | combat_final | combat_final | `scripts/bdd/data/lieux_vivants/sorcier.json` |
-| Combat derrière le portail : annonce, vue qui se ferme, retour | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "attend_encore_s": 120.0 } | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "attend_encore_s": 120.0 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
-| Avant le niveau demandé : portail qui brûle et recul | { "matiere": "braise", "recule_a_m": 3.2, "recule_s": 0.7, "jamais_plus_pres_m": 1.4 } | { "matiere": "braise", "recule_a_m": 3.2, "recule_s": 0.7, "jamais_plus_pres_m": 1.4 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Combat derrière le portail : annonce, vue qui se ferme, retour, portail refermé par la mort | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Mondes derrière le portail (noms de mondes.json) | ["arene_vide"] | ["arene_vide"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps avant qu'il revienne (s) | [300.0, 480.0] | [300.0, 480.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps où le portail reste ouvert (s) | [180.0, 240.0] | [180.0, 240.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
@@ -2937,6 +3053,28 @@ Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de l
 | Temps pour s'écarter (s) | 1 | 1 | `scripts/bdd/data/runes_boss.json` |
 | Dégâts de la salve (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/runes_boss.json` |
 | Extinction de près : une rune toutes les (s) | 0.5 | 0.5 | `scripts/bdd/data/runes_boss.json` |
+
+## Dague rapide, épée moyenne, hache lente
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux. Sur un seul ennemi, elles se valent. La hache touche aussi les ennemis voisins, pour une part du coup seulement ; l'épée un peu, la dague jamais. Une arme lente attend plus longtemps entre deux coups, mais ne ralentit ni le héros ni ses gestes.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Équiper une dague puis une hache, et frapper un mannequin du coin d'essai ; puis un groupe de squelettes. L'info-bulle de l'arme dit son rythme.
+- **Pour le mettre dans le jeu** : Mettre "rythme_des_armes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter « rythme » et « balayage » de scripts/bdd/data/essai/objets.json dans scripts/bdd/data/objets.json. Demande « regle_degats » pour que les trois armes se valent.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dague : rythme (×) | — | 0.6 | `scripts/bdd/data/objets.json` |
+| Épée : rythme (×) | — | 1 | `scripts/bdd/data/objets.json` |
+| Hache : rythme (×) | — | 1.5 | `scripts/bdd/data/objets.json` |
+| Dague : force de chaque coup (×) | — | 1.03 | `scripts/bdd/data/objets.json` |
+| Épée : part du coup aux voisins | — | 0.15 | `scripts/bdd/data/objets.json` |
+| Hache : part du coup aux voisins | — | 0.3 | `scripts/bdd/data/objets.json` |
+| Dague : portée du coup (m) | — | 2 | `scripts/bdd/data/objets.json` |
+| Hache : recul de chaque coup (m) | — | 0.5 | `scripts/bdd/data/objets.json` |
+| Recul de la touche 1 : au plus tant de fois celui de l'épée | 1.5 | 1.5 | `scripts/bdd/data/reglages.json` |
 
 ## Signes en fer forgé
 

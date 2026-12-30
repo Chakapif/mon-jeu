@@ -1,17 +1,23 @@
 extends HBoxContainer
-## =============================================================================
+## ======================================================================
+
 ## panneau_equipement.gd — Les 16 emplacements d'équipement, en deux colonnes
-## =============================================================================
+## ======================================================================
+
 ## Posé dans le profil par hud.gd quand le système "equipement_16" est allumé.
 ## Les emplacements, leur ordre et leur colonne viennent de
 ## data/emplacements.json. Au milieu : les textes que hud.gd range dans `textes`
 ## (nom, niveau, totaux), avec l'arme et le bouclier dessous.
-## Clic droit sur une case occupée : enlever l'objet.
+## Clic droit sur une case occupée : enlever l'objet. Une case « verrou » (le bouclier,
+## avec une arme à deux mains) est grisée, sous un cadenas, et ne répond pas.
 
 signal retire(emplacement: String)
+## Clic gauche sur un objet à part (la longue-vue) : s'en servir.
+signal pris(cle: String)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const LARGEUR_NOM := 148.0
+const CADENAS := "res://assets/icones/interface/cadenas.svg"
 const GRIS := Color(0.72, 0.72, 0.76)  # le nom d'un emplacement vide
 
 var textes := VBoxContainer.new()
@@ -44,6 +50,8 @@ func afficher(equipement: Dictionary) -> void:
 	for emplacement in Catalogue.lister_emplacements():
 		_colonnes[emplacement["colonne"]].add_child(
 			_ligne(emplacement, equipement.get(emplacement["id"], {})))
+	for emplacement in Catalogue.lister_emplacements_a_part():
+		_colonnes[emplacement["colonne"]].add_child(_ligne_a_part(emplacement, equipement.get(emplacement["id"], {})))
 
 
 # L'icône encadrée et le nom à côté. À droite, l'icône est au bord, comme à gauche.
@@ -65,6 +73,11 @@ func _ligne(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 	if objet.is_empty():
 		icone.tooltip_text = "%s : rien" % emplacement["nom"]
 		nom.add_theme_color_override("font_color", GRIS)
+	elif objet.get("verrou", false):
+		icone.tooltip_text = "%s\n%s" % [objet["nom"], objet["detail"]]
+		icone.self_modulate = Color(1.0, 1.0, 1.0, 0.3)
+		icone.add_child(_cadenas())
+		nom.add_theme_color_override("font_color", GRIS)
 	else:
 		icone.cle = String(objet.get("cle", ""))
 		icone.tooltip_text = "%s\nClic droit : enlever" % GrilleSac.infobulle(
@@ -79,3 +92,29 @@ func _ligne(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ligne.move_child(icone, 1)
 	return ligne
+
+
+# La même ligne, et un clic gauche pour s'en servir.
+func _ligne_a_part(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
+	var ligne := _ligne(emplacement, objet)
+	var icone: Control = ligne.get_child(0)
+	if objet.is_empty():
+		icone.tooltip_text += "\nClic droit dessus dans le sac pour la mettre ici"
+		return ligne
+	icone.tooltip_text += "\nClic gauche : la prendre en main, ou la ranger"
+	icone.gui_input.connect(func(evenement: InputEvent) -> void:
+		var clic := evenement as InputEventMouseButton
+		if clic != null and clic.button_index == MOUSE_BUTTON_LEFT and not clic.pressed and not icone.get_viewport().gui_is_dragging():
+			pris.emit(String(objet.get("cle", ""))))
+	return ligne
+
+
+func _cadenas() -> TextureRect:
+	var cadenas := TextureRect.new()
+	cadenas.name = "Cadenas"
+	cadenas.texture = load(CADENAS)
+	cadenas.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cadenas.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cadenas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cadenas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	return cadenas

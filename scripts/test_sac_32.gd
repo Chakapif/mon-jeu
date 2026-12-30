@@ -82,6 +82,13 @@ func _tester_la_grille(carte: String) -> void:
 	var grille: GridContainer = _hud.grille_objets
 	_verifier(_joueur.inventaire.nombre_de_cases() == places and grille.get_child_count() == places and grille.columns * 4 == places,
 		"%d cases, en %d colonnes sur 4 lignes" % [places, grille.columns])
+	# Un seul exemplaire : pas de « x1 » dans le grand sac, toujours là dans un petit.
+	for combien: int in [1, 3]:
+		var case := grille._case({"nom": "Potion", "quantite": combien, "icone": "res://assets/icones/interface/sac.svg"}) as Control
+		var ecrit: String = case.find_children("*", "Label", true, false)[0].text
+		var attendu := "" if combien == 1 and places > 24 else "x%d" % combien
+		_verifier(ecrit == attendu and ("x%d" % combien in case.tooltip_text) == (attendu != ""), "%d potion(s) : la case écrit « %s »" % [combien, ecrit])
+		case.free()
 	_hud.bouton_sac.pressed.emit()
 
 

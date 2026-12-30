@@ -262,7 +262,7 @@ func manche() -> int:
 ## [param depart], si le réglage le demande, et le dit. Fermer le jeu ensuite n'y
 ## change rien. Rien n'est plus écrit jusqu'à recommencer(). Le Joueur en mémoire
 ## garde ses valeurs : l'écran de fin les montre. [param lieu] : là où il est tombé,
-## son fantôme y attendra.
+## son fantôme y attendra. Tombé dans un autre monde, il attendra là d'où il y est parti.
 func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	if not tout_perdu():
 		return false
@@ -277,7 +277,9 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	var au_coffre := coffre.vers_dictionnaire()
 	if coffre_perdu:
 		_vider_le_compte()
-	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu)  # s'écrit avec la partie neuve
+	var voyage := _voyage()
+	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu if voyage == null else voyage.place_de_depart(),
+		"" if voyage == null else voyage.nom)  # s'écrit avec la partie neuve
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
@@ -617,11 +619,17 @@ func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
 # Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
 # ni hors de la carte, ni en plein ciel.
 func _ou_reprendre() -> Vector3:
-	var passage := _corps.get_parent().get_node_or_null("PassageMonde")
-	if passage != null and passage.ailleurs():
-		return passage.place_de_depart()
+	var voyage := _voyage()
+	if voyage != null:
+		return voyage.place_de_depart()
 	var vol := _vol_en_cours()
 	return _corps.global_position if vol == null else vol.point_de_depart
+
+
+# Le passage qui l'a emmené dans un autre monde, tant qu'il y est ; null sur la carte.
+func _voyage() -> Node:
+	var passage := _corps.get_parent().get_node_or_null("PassageMonde") if is_instance_valid(_corps) else null
+	return passage if passage != null and passage.ailleurs() else null
 
 
 func _vol_en_cours() -> Node:

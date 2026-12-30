@@ -126,7 +126,11 @@ func _tester_entrer_sortir() -> void:
 	_verifier(not _canon.occupe, "de loin, F ne fait rien")
 	await _entrer()
 	_verifier(_canon.occupe and not _joueur.knight.visible, "F à côté : le héros est dans le canon")
-	_verifier(_canon.get_node("Courbe").visible and _canon.courbe.size() > 10, "la courbe se voit (%d points)" % _canon.courbe.size())
+	var visee: Node3D = _canon._apercu if _canon._apercu != null else _canon.get_node("Courbe")
+	_verifier(visee.visible and _canon.courbe.size() > 10, "la courbe se voit (%d points)" % _canon.courbe.size())
+	if _canon._apercu != null:  # visible ne suffit pas : décalée, elle se dessinerait ailleurs
+		_verifier(visee.global_transform.is_equal_approx(Transform3D.IDENTITY)
+			and visee.arrivee().is_equal_approx(_canon.courbe[-1]), "la visée est dessinée sur la courbe")
 	var lacet: float = _canon.lacet
 	var angle: float = _canon.angle
 	var geste := InputEventMouseMotion.new()

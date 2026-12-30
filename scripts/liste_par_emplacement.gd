@@ -31,6 +31,8 @@ var hauteur_max := 440.0
 ## 0 : comme hauteur_max.
 var hauteur_colonne := 0.0
 var largeur_colonne := 392.0
+## Pixels entre deux lignes d'une colonne.
+var entre_lignes := 2
 ## Le nom de la rubrique de ce qui ne s'équipe pas.
 var titre_autres := "Potions et divers"
 var boutons: Array[Button] = []
@@ -61,11 +63,13 @@ func montrer(cles: Array) -> bool:
 	boutons.clear()
 	var par_sorte := {}
 	for cle: String in cles:
-		par_sorte.get_or_add(str(Catalogue.obtenir_objet(cle).get("emplacement", "")), []).append(cle)
+		# La longue-vue a sa place à part : elle va avec les autres objets, sinon on ne la verrait pas.
+		var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+		par_sorte.get_or_add("" if Equipement.emplacements_pour(sorte).is_empty() else sorte, []).append(cle)
 	for cote: String in COLONNES:
 		var colonne := VBoxContainer.new()
 		colonne.custom_minimum_size.x = largeur_colonne
-		colonne.add_theme_constant_override("separation", 2)
+		colonne.add_theme_constant_override("separation", entre_lignes)
 		_colonnes.add_child(colonne)
 		var faites: Array = []
 		for emplacement in Catalogue.lister_emplacements():

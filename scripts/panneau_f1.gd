@@ -28,6 +28,7 @@ const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const SOURCE := "panneau d'essai F1"
+const Ambiance := preload("res://scripts/ambiance.gd")
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 ## Degrés par seconde. 180 : la valeur de reglages.json (fins_rotation_clavier).
 const ROTATIONS := {"Lente : 120° par seconde": 120.0, "Normale : 180°": 180.0, "Vive : 240°": 240.0,
@@ -65,7 +66,8 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"ton_fantome": "Ton fantôme",
 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
 	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
-	"maison_attaquee": "Maison attaquée par les ennemis"}
+	"maison_attaquee": "Maison attaquée par les ennemis",
+	"ombres_au_loin": "Ombres du soleil allégées au loin"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -126,6 +128,8 @@ func _ready() -> void:
 	if _choix != null:
 		_montrer_les_aides(perso)
 	_remettre_les_aides.call_deferred()
+	if Catalogue.systeme_actif("ombres_au_loin"):
+		_ombres()
 	if Catalogue.systeme_actif("chiffres_degats"):
 		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
 		for nom: String in TAILLES_DES_CHIFFRES:
@@ -368,6 +372,18 @@ func pieces() -> void:
 	JournalObjets.noter({Butin.MONNAIE: PIECES}, SOURCE)
 
 
+# Les ombres du soleil : ambiance.gd.
+func _ombres() -> void:
+	var rangee := _rangee("Ombres du soleil (tout de suite)")
+	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Ambiance.CHEMIN_REGLAGES))
+	for choix: Dictionary in reglages["ombres_au_loin"]["choix"]:
+		_bouton(rangee, "Ombres_" + choix["id"], choix["nom"], func() -> void:
+			get_tree().call_group(Ambiance.GROUPE_OMBRES, "choisir_les_ombres", choix["id"]))
+	var depart: String = reglages["ombres_au_loin"]["depart"]
+	_un_seul_choix(rangee, func() -> String:
+		return "Ombres_" + (Ambiance.ombres_choisies if Ambiance.ombres_choisies != "" else depart), "Ombres_" + depart)
+
+
 func taille_des_chiffres(taille: float) -> void:
 	ChiffresDegats.taille_choisie = taille
 	get_node("/root/Debug").noter("chiffres", "taille : %.1f, panneau F1" % taille)
@@ -451,7 +467,7 @@ func _remettre_les_aides() -> void:
 		invincible(true)
 	if _sans_attente:
 		sans_attente(true)
-	if Immortel.voulu and not Catalogue.systeme_actif("retour_sur"):  # sinon retour_sur.gd le remet
+	if Immortel.voulu and not Immortel.reste():  # sinon retour_sur.gd le remet
 		Immortel.voulu = false
 		_corps().get_node("Ciblage").message("/immortel s'est éteint : écris-le de nouveau", DUREE_ANNONCE)
 

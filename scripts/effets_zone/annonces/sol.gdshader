@@ -123,7 +123,8 @@ void fragment() {
 	// Au fond des fentes, et sous les morceaux qui se lèvent : le vide de ce boss.
 	float trou = max(fente, 0.94 * libre);
 	float filets = motif(fil_motif, place + vec2(0.0, 0.35), le_long, dedans, 1.0, pixel) * fil_force * (0.35 + 0.65 * w);
-	lumiere = mix(lumiere, fond * 0.5 + fil * filets, trou) + vec3(0.10, 0.10, 0.11) * ebreche * w * (1.0 - trou);
+	vec3 creux = fond * (0.1 + 1.1 * fin.r * (0.4 + gros.r));  // de la terre remuée, pas un aplat
+	lumiere = mix(lumiere, creux + fil * filets, trou) + vec3(0.10, 0.10, 0.11) * ebreche * w * (1.0 - trou);
 	voile = mix(voile, 0.97, trou);
 
 	// La lumière du boss : vive au bord des fentes, elle s'étale sur la pierre autour. Le fond

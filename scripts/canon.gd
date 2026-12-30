@@ -13,6 +13,7 @@ extends Node3D
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/canon.json"
+const VISEE := "res://scripts/apercu_lancer.gd"  # chargé seulement avec « canon_realiste »
 ## Le modèle réaliste (habits_canon.gd), posé si son système est allumé.
 const HABITS := "res://scenes/canon_realiste.tscn"
 ## Le dessus du canon (m), où le héros caché reste assis.
@@ -46,6 +47,7 @@ var _joueur: CharacterBody3D
 var _zoom := 0.0
 var _f_a_servi := false
 var _habits: Node3D  # null : le modèle d'origine
+var _apercu: Node3D  # la visée sobre des objets à lancer ; null : points et rond de couleur
 
 @onready var _tourelle: Node3D = $Tourelle
 @onready var _fut: Node3D = $Tourelle/Fut
@@ -68,6 +70,8 @@ func _ready() -> void:
 	_points.multimesh.instance_count = int(reglages["points_max"])
 	_montrer(false)
 	if Catalogue.systeme_actif("canon_realiste"):
+		_apercu = (load(VISEE) as GDScript).new()
+		add_child(_apercu)
 		_habits = (load(HABITS) as PackedScene).instantiate()
 		_tourelle.add_child(_habits)
 		_habits.position.y = -_tourelle.position.y
@@ -76,6 +80,9 @@ func _ready() -> void:
 
 
 func _montrer(visee: bool) -> void:
+	if _apercu != null:  # montré par _prevoir(), avec la courbe
+		_apercu.cacher()
+		return
 	_points.visible = visee
 	_arrivee.visible = visee
 
@@ -251,6 +258,13 @@ func _prevoir() -> void:
 	var mur := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.0, depart + direction() * 1.0, 1, exclus)
 	permis = courbe.size() > 1 and get_world_3d().direct_space_state.intersect_ray(mur).is_empty() \
 		and not vol.trop_pres_des_iles(courbe)
+	if _apercu != null:
+		if courbe.size() > 1:
+			_apercu.refuser(not permis)
+			_apercu.montrer(courbe, clampf(courbe[-1].distance_to(get_viewport().get_camera_3d().global_position) * 0.03, 1.0, 8.0))
+		else:
+			_apercu.cacher()
+		return
 	var nombre := mini(courbe.size() - 1, _points.multimesh.instance_count)
 	_points.global_transform = Transform3D.IDENTITY
 	_points.multimesh.visible_instance_count = nombre

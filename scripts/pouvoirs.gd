@@ -937,7 +937,8 @@ func _verser_le_retard(delta: float) -> void:
 		_en_retard = 0.0
 		return
 	var couleur: String = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))["rarete"]
-	var part := minf(_en_retard, delta / float(Styles.reglages()["jauge"]["secondes_min"][couleur]))
+	var delais: Dictionary = Styles.reglages()["jauge"]["secondes_min"]
+	var part := minf(_en_retard, delta / float(delais.get(couleur, delais["commun"])))
 	_en_retard -= part
 	_remplir(part)
 

@@ -137,6 +137,44 @@ func _objets() -> Dictionary:
 	return tout
 
 
+# Ce qui change d'un relevé de _objets() à l'autre, une ligne par lieu et par objet.
+func _ecarts(avant: Dictionary, apres: Dictionary) -> Array:
+	var lignes := []
+	for lieu: String in avant:
+		for cle: String in avant[lieu].merged(apres[lieu]):
+			if avant[lieu].get(cle) != apres[lieu].get(cle):
+				lignes.append("%s, %s : %s devient %s" % [lieu, cle, avant[lieu].get(cle, "rien"), apres[lieu].get(cle, "rien")])
+	return lignes
+
+
+func _tries(numeros: Array) -> Array:
+	var copie := numeros.duplicate()
+	copie.sort()
+	return copie
+
+
+# Ferme et rouvre la partie. _vider_tout() a aussi fait disparaître la longue-vue : objet divin,
+# elle revient au sac à l'ouverture (#1060), avec un numéro neuf. Elle et rien d'autre ; la fois
+# d'après, plus rien ne change. Renvoie son numéro.
+func _rouvrir_et_comparer(quand: String) -> int:
+	var objets := _objets()
+	var numeros: Array = _registre.numeros()
+	_verifier(not objets["sac"].has("longue_vue") and not objets["porté"].has("longue_vue"), "témoin : la longue-vue a disparu avec le reste")
+	await _rouvrir()
+	var ecarts := _ecarts(objets, _objets())
+	_verifier(ecarts == ["sac, longue_vue : rien devient 1"], "%s : mêmes objets, la longue-vue en plus %s" % [quand, ecarts])
+	var neufs: Array = _registre.numeros().filter(func(n: int) -> bool: return not n in numeros)
+	_verifier(numeros.all(func(n: int) -> bool: return n in _registre.numeros()) and neufs.size() == 1
+		and neufs == _registre.numeros("longue_vue", "sac") and neufs[0] > numeros.max(),
+		"%s : mêmes numéros, un seul neuf, le sien %s" % [quand, neufs])
+	objets = _objets()
+	numeros = _registre.numeros()
+	await _rouvrir()
+	_verifier(_ecarts(objets, _objets()).is_empty() and _tries(_registre.numeros()) == _tries(numeros),
+		"%s encore une fois : plus rien ne change %s" % [quand, _ecarts(objets, _objets())])
+	return neufs[0] if neufs.size() == 1 else 0
+
+
 # "" ou la première différence entre les numéros et ce que le jeu compte.
 func _faute() -> String:
 	var objets := _objets()
@@ -277,9 +315,7 @@ func _tester_les_mouvements() -> void:
 	_verifier(_etapes(n) == attendues, "son histoire : %s" % [_etapes(n)])
 
 	_joueur.equiper(place, cle)
-	var avant := _objets()
-	await _rouvrir()
-	_verifier(_objets() == avant, "partie fermée puis rouverte : mêmes objets")
+	await _rouvrir_et_comparer("partie fermée puis rouverte")
 	_verifier(_registre.numero_porte(place) == n and _etapes(n) == attendues + ["équipé"],
 		"toujours #%d, même histoire" % n)
 	_verifier(_ou(ancienne) == "sac", "et l'autre toujours #%d" % ancienne)
@@ -328,17 +364,16 @@ func _tester_les_emplacements() -> void:
 	_verifier(emplacements.size() == 16 and differents.size() == 16 and not differents.has(0),
 		"16 emplacements remplis, 16 numéros : %s" % [portes.values()])
 	_d_accord("tout porté")
-	var avant := _objets()
-	await _rouvrir()
-	_verifier(_objets() == avant and emplacements.all(
+	var longue_vue: int = await _rouvrir_et_comparer("rouverte")
+	_verifier(emplacements.all(
 		func(e: String) -> bool: return _registre.numero_porte(e) == portes[e]), "rouverte : les mêmes, à la même place")
 	for emplacement: String in emplacements:
 		_joueur.desequiper(emplacement)
 	var au_sac: Array = _registre.numeros("", "sac")
 	au_sac.sort()
-	var tous: Array = portes.values()
+	var tous: Array = portes.values() + [longue_vue]
 	tous.sort()
-	_verifier(au_sac == tous, "tout retiré : les mêmes, dans le sac")
+	_verifier(au_sac == tous, "tout retiré : les mêmes, dans le sac, avec la longue-vue")
 	_d_accord("tout retiré")
 
 

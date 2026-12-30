@@ -46,8 +46,9 @@ func _lancer() -> void:
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
 			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
-			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["parade", _parades],
-			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol]]:
+			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["suite", _suite_de_coups], ["seigneur", _seigneur], ["parade", _parades],
+			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol],
+			["hache", _sol_a_la_hache]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte := "jeu" if partie[0] == "jeu" else "essai"
@@ -670,6 +671,60 @@ func _couleur(zone: Node3D) -> Color:
 	return matiere.get_shader_parameter("couleur") if matiere is ShaderMaterial else matiere.albedo_color
 
 
+# Un chef : deux coups qui se parent, un large qui s'évite, puis il souffle.
+func _suite_de_coups() -> void:
+	print("-- Une suite de gros coups --")
+	await _vider()
+	var chef := _poser(Vector3(0.0, 0.0, 2.0), "squelette_hache", true)
+	chef.inebranlable = true
+	chef.donnees = chef.donnees.duplicate(true)
+	chef.donnees["geste_annonce"].merge({"degats_part": 0.001, "etourdi_s": 0.0, "repos_s": 0.0, "recharge_s": 0.0}, true)
+	# Un squelette ordinaire tient le rôle : sans ses habitudes, qu'un chef n'a pas. Son repos dépend
+	# de l'issue du coup, et il enchaîne parfois un second coup, au hasard (conduite_vive.gd).
+	chef.donnees["geste_annonce"].erase("repos_selon")
+	if chef._vif != null:
+		chef.coup_donne.disconnect(chef._vif._apres_un_coup)
+		chef._vif._attente_bond = INF
+		chef._vif._attente_esquive = INF
+	var coup: Node = chef.get_node("CoupAnnonce")
+	coup._suite = [{"annonce_s": 0.5, "puis_s": 0.2}, {"annonce_s": 0.4, "puis_s": 0.2},
+		{"annonce_s": 0.9, "rayon_m": 4.0, "parable": false, "repos_s": 1.5}]
+	var instants := []
+	coup.commence.connect(func() -> void: instants.append([Engine.get_physics_frames() / 60.0, coup.fiche["parable"], coup.fiche["rayon_m"]]))
+	await _secondes(1.6)
+	_verifier(ControlesEnnemi.de(chef).resiste(), "un chef ne se laisse ni repousser ni étourdir")
+	await _secondes(5.0)
+	_verifier(instants.size() >= 5 and instants.slice(0, 5).map(func(i: Array) -> bool: return i[1]) == [true, true, false, true, true],
+		"deux à parer, un à éviter, et il recommence : %s" % [instants])
+	if instants.size() < 4:
+		return
+	_verifier(instants[2][2] == 4.0 and instants[0][2] == chef.donnees["geste_annonce"]["rayon_m"], "chacun à sa taille")
+	var ecarts := range(3).map(func(i: int) -> float: return instants[i + 1][0] - instants[i][0])
+	_verifier(ecarts[0] < 1.0 and ecarts[1] < 1.0 and ecarts[2] > 2.3, "serrés, puis il souffle : %s s" % [ecarts])
+
+
+# Le seigneur draugr, avec sa vraie fiche : trois coups, trois gestes, et le prix d'une erreur.
+func _seigneur() -> void:
+	print("-- Les trois coups du seigneur draugr --")
+	await _vider()
+	var chef := _poser(Vector3(0.0, 0.0, 2.0), "seigneur_draugr", true)
+	var coup: Node = chef.get_node("CoupAnnonce")
+	var vus := []
+	coup.commence.connect(func() -> void: vus.append([coup.fiche["nom"], str(chef.lecteur.current_animation).get_file(),
+		coup.fiche["parable"], coup.fiche["degats_part"]]))
+	for i in 12:
+		await _secondes(0.5)
+		_combat.stats.pv_courants = _combat.stats.pv_max  # il encaisse tout : ici, on regarde les gestes
+		if vus.size() >= 3:
+			break
+	_verifier(vus.size() >= 3 and vus.slice(0, 3).map(func(v: Array) -> String: return v[1])
+		== ["2H_Melee_Attack_Slice", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Spin"], "chaque coup a son geste : %s" % [vus])
+	if vus.size() < 3:
+		return
+	_verifier(vus.slice(0, 3).map(func(v: Array) -> bool: return v[2]) == [true, true, false], "deux se parent, le troisième s'évite")
+	_verifier(vus[0][3] <= 0.15 and vus[1][3] <= 0.15 and vus[2][3] <= 0.25, "15 %% de la vie au plus pour les deux premiers, 25 %% pour le grand")
+
+
 func _parades() -> void:
 	print("-- Le bouclier contre le gros coup --")
 	for parable in [true, false]:
@@ -880,18 +935,36 @@ func _mort() -> void:
 ## des rochers et des ravins (les sommets de la carte des chemins).
 func _vrai_sol() -> void:
 	print("-- Sur la vraie carte, il retombe toujours sur un sol praticable --")
+	var navigation := await _vraie_navigation()
+	var postes: Array = _scene.get_node("BulleEnnemis").obtenir_postes().map(func(p): return p["position"])
+	var bords := _bords(navigation)
+	await _projeter_depuis("postes", postes + postes, navigation)
+	await _projeter_depuis("bords", bords.slice(0, 480), navigation)
+	await _dans_le_vide(bords, navigation)
+
+
+## Le plus long recul du héros : le coup puissant à la hache.
+func _sol_a_la_hache() -> void:
+	var metres: float = Catalogue.capacite_selon_arme("coup_puissant", "hache")["recul"]
+	print("-- Sur la vraie carte, poussé de %.1f m par la hache --" % metres)
+	var navigation := await _vraie_navigation()
+	await _projeter_depuis("bords", _bords(navigation).slice(0, 240), navigation, metres)
+
+
+func _vraie_navigation() -> Node:
 	await _vider()
 	var temoin := _poser(Vector3.ZERO)
 	var navigation: Node = load("res://scripts/navigation_ennemis.gd").pour(temoin)
 	while not navigation.est_prete():
 		await process_frame
+	return navigation
+
+
+func _bords(navigation: Node) -> Array:
 	seed(27)
-	var postes: Array = _scene.get_node("BulleEnnemis").obtenir_postes().map(func(p): return p["position"])
 	var bords := Array(navigation._maillage.get_vertices())
 	bords.shuffle()
-	await _projeter_depuis("postes", postes + postes, navigation)
-	await _projeter_depuis("bords", bords.slice(0, 480), navigation)
-	await _dans_le_vide(bords, navigation)
+	return bords
 
 
 ## Poussé dans le vide : il continue en bas si le héros y est. Le héros resté en
@@ -971,7 +1044,7 @@ func _connu(point: Vector3, navigation: Node) -> bool:
 	return _a_plat(proche, point) < 1.0 and absf(proche.y - point.y) < 1.5
 
 
-func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
+func _projeter_depuis(nom: String, points: Array, navigation: Node, metres := 5.0) -> void:
 	var essais := 0
 	var ont_vole := 0
 	var chocs := 0
@@ -998,7 +1071,7 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 				ecartes += 1
 				lot.erase(e)
 		for e in lot:
-			ControlesEnnemi.de(e).repousser(AVANT.rotated(Vector3.UP, randf() * TAU), 5.0)
+			ControlesEnnemi.de(e).repousser(AVANT.rotated(Vector3.UP, randf() * TAU), metres)
 			lot[e] = ControlesEnnemi.de(e)._dernier_sur
 		var au_loin := {}
 		for i in 480:

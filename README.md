@@ -39,7 +39,7 @@ La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu 
 - **Les ennemis** : des gardiens sur les îles, un dragon dans le ciel, le boss Cethiel au bord du lac, un éléphant de guerre qui charge derrière le château, et des vagues de squelettes de plus en plus fortes (`/vague`). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
 - **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule, bombes et fioles à lancer. Les coups forts repoussent ou étourdissent, et un squelette à la hache annonce son gros coup par un cercle jaune. Des météorites tombent de temps en temps : une zone rouge prévient. La vie perdue reste grise un instant sur la barre du héros. Chaque niveau rend plus fort.
 - **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, tout est perdu, sauf la maison et ce qui est dans le coffre personnel du donjon.
-- **Les marchands** : trois, dans la cour du château (armes, armures, potions et outils). Chaque arme et chaque bouclier y est en deux qualités, et quatre potions donnent un effet pendant 20 secondes : vitesse, résistance, force, régénération. La boutique a deux onglets, un bouton « Tout vendre » et un cadenas pour protéger un objet de la vente.
+- **Les marchands** : trois, dans la cour du château (armes, armures, potions et outils). La marchande d'armes a aussi une épée à deux mains, un marteau et une lance, qui se jouent chacun autrement. Quatre potions donnent un effet pendant 20 secondes : vitesse, résistance, force, régénération. La boutique a deux onglets, un bouton « Tout vendre » et un cadenas pour protéger un objet de la vente.
 - **Bois, pierre et maison** : couper les arbres, miner de gros rochers qui servent aussi d'abris, avec des outils de cinq qualités, puis bâtir une maison (`H`).
 - **Et aussi** : des coffres à ouvrir, des chutes qui blessent un peu, une longue-vue pour voler partout et envoyer une remarque, et, avec `--terminal`, un assistant qui peut agir dans la partie ouverte ([mode d'emploi](./outils/porte_mcp/LISEZMOI.md)).
 
@@ -64,7 +64,9 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |
+| V maintenu, ou un clic sur la longue-vue dans le profil | la prendre en main, l'arme au dos ; un coup reçu ou une attaque la fait lâcher (carte d'essai) |
 | (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, maintenir clic gauche : tourner la vue, et le vol avec ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
+| (longue-vue du marchand en main) | la même chose, sans voler, et le zoom s'arrête à vingt fois plus près et vingt fois plus loin ; en vente chez Gaspard (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
 | Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible sans l'attaquer, ou lâcher la cible (carte d'essai) |

@@ -136,6 +136,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
 	if Catalogue.systeme_actif("ton_fantome"):
 		add_child(load("res://scripts/fantomes_de_la_carte.gd").new())
+	if Catalogue.systeme_actif("galerie"):
+		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
@@ -299,6 +301,7 @@ func _une_seule_fenetre() -> void:
 	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
 	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
 	$Dialogue.enchanteur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
+	$Dialogue.montreur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
 	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:
