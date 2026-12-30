@@ -9,6 +9,8 @@ extends SceneTree
 ## Puis, de jour et de nuit, à trente mètres et dans la même image, ce qu'il ne faut pas confondre
 ## avec lui : un ennemi ralenti par le givre, un éclair du cercle, le signe « parer »
 ## (dossier/comparer.jpg).
+##   ... -- dossier temps     son corps fendu : il chancelle, à genou, il se relève ; de près et à
+##                            trente mètres, de jour et de nuit (dossier/temps.jpg)
 
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
@@ -74,6 +76,10 @@ func _lancer() -> void:
 			break
 		await physics_frame
 	await _attendre(0.5)
+	if mots.size() > 1 and mots[1] == "temps":
+		await _les_temps()
+		quit()
+		return
 	_tenir()
 	await _prendre("1-roche-de-pres-jour", 6.0)
 	await _fendre()
@@ -95,6 +101,53 @@ func _lancer() -> void:
 	_planche()
 	_planche_comparee()
 	quit()
+
+
+# Chaque temps de son corps fendu, de près puis à trente mètres ; le jour, puis la nuit.
+func _les_temps() -> void:
+	var r: Dictionary = _gardien.regles["a_genou"]
+	for heure: String in ["jour", "nuit"]:
+		if heure == "nuit":
+			_nuit()
+		_tenir()
+		await _attendre(0.5)
+		_gardien.foudroyer(float(_lieu.fiche["foudre"]["fend_s"]))
+		await _attendre(float(r["chancelle_s"]) * 0.5)
+		await _deux_vues("chancelle", heure)
+		for i in 300:
+			if _gardien.genou == _gardien.Genou.A_GENOU:
+				break
+			await physics_frame
+		await _attendre(0.6)
+		await _deux_vues("a-genou", heure)
+		for i in 600:
+			if _gardien.genou == _gardien.Genou.RELEVE:
+				break
+			await physics_frame
+		await _attendre(float(r["releve_s"]) * 0.5)
+		await _deux_vues("se-releve", heure)
+		await _attendre_la_fin()
+	_planche_des_temps()
+
+
+func _deux_vues(temps: String, heure: String) -> void:
+	await _prendre("%s-de-pres-%s" % [temps, heure], 6.0)
+	await _prendre("%s-a-30-m-%s" % [temps, heure], 30.0)
+
+
+# Trois colonnes (chancelle, à genou, se relève), quatre rangées (de près et loin, jour puis nuit).
+func _planche_des_temps() -> void:
+	var moitie := TAILLE / 2
+	var planche := Image.create(moitie.x * 3, moitie.y * 4, false, Image.FORMAT_RGB8)
+	for i in _photos.size():
+		var photo := Image.load_from_file(_photos[i])
+		photo.convert(Image.FORMAT_RGB8)
+		photo.resize(moitie.x, moitie.y, Image.INTERPOLATE_LANCZOS)
+		var colonne := (i / 2) % 3
+		var rangee := (i % 2) + (i / 6) * 2
+		planche.blit_rect(photo, Rect2i(Vector2i.ZERO, moitie), Vector2i(colonne * moitie.x, rangee * moitie.y))
+	var chemin := _dossier.path_join("temps.jpg")
+	print("%s : %s" % [chemin, "ok" if planche.save_jpg(chemin, 0.88) == OK else "erreur"])
 
 
 # Il reste au milieu, face au héros, sans frapper.

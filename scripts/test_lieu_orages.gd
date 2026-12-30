@@ -13,7 +13,7 @@ const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
-const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
+const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "genou", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -275,6 +275,34 @@ func _signe() -> void:
 	_lui.subir_degats(_lui.personnage.obtenir_pv())
 	_verifier(not signe.allume and lignes.size() == 2 and "il tombe" in lignes[1], "il tombe pendant la fenêtre : le signe s'éteint %s" % [lignes])
 	root.get_node("Debug").ligne_notee.disconnect(noter)
+
+
+# Fendu, il chancelle, tombe sur un genou, y reste, et se relève une seconde avant la fin.
+func _genou() -> void:
+	await _engage()
+	var r: Dictionary = _lui.regles["a_genou"]
+	var fend := float(LieuVivant.lire("orages")["foudre"]["fend_s"])
+	var vus: Array[int] = []
+	var releve_a := [-1.0]
+	var suivre := func() -> void:
+		if _lui.fait_quoi == _lui.Gardien.FENDU:
+			if vus.is_empty() or vus[-1] != _lui.genou:
+				vus.append(_lui.genou)
+				if _lui.genou == _lui.Genou.RELEVE:
+					releve_a[0] = _lui._reste
+	physics_frame.connect(suivre)
+	_lui.foudroyer(fend)
+	await _attendre(float(r["chancelle_s"]) + float(r["descend_s"]) + 0.3)
+	_verifier(_lui.genou == _lui.Genou.A_GENOU and not _lui.lecteur.is_playing(), "il chancelle, puis tombe sur un genou et y reste")
+	var tete: int = _lui._os.find_bone("head")
+	var avant: Quaternion = _lui._os.get_bone_pose_rotation(tete) if tete >= 0 else Quaternion.IDENTITY
+	await _attendre(float(r["souffle_s"]) * 0.25)
+	_verifier(tete < 0 or not _lui._os.get_bone_pose_rotation(tete).is_equal_approx(_lui._pose_a_genou.get(tete, avant)), "tête basse, il respire")
+	var duree := await _jusqu_a(func() -> bool: return _lui.fait_quoi != _lui.Gardien.FENDU, fend + 2.0)
+	physics_frame.disconnect(suivre)
+	_verifier(vus == [_lui.Genou.CHANCELLE, _lui.Genou.DESCEND, _lui.Genou.A_GENOU, _lui.Genou.RELEVE], "dans l'ordre : chancelle, descend, à genou, se relève %s" % [vus])
+	_verifier(absf(releve_a[0] - float(r["releve_avant_s"])) < 0.05, "il se relève %.2f s avant la fin" % releve_a[0])
+	_verifier(_lui.fait_quoi == _lui.Gardien.MARCHE and is_equal_approx(_lui.lecteur.speed_scale, 1.0), "la fenêtre a sa durée, puis il repart (%.1f s de plus)" % duree)
 
 
 func _matiere_du_gardien() -> ShaderMaterial:
