@@ -4,6 +4,7 @@
 	"description": "Son nom s'affiche partout : sur sa barre de vie, dans la cible, et quand il te tue. Sur les autres cartes, il reste « Dragon vert ».",
 	"ou": "Dans les airs, au-dessus des îles.",
 	"lieu": null,
+	"commande": "/vorndrak",
 	"comment": "Prendre un vol de combat, viser le dragon et lire sa barre de vie.",
 	"trace": "\\[combat\\] .*(Vorndrak|dragon volant)",
 	"reglages": [
