@@ -7,5 +7,38 @@
 		{"id": "oublie_de_la_mort", "nom": "Celui que la mort a oublié", "rang": 2, "couleur": "ff9a1f", "quand": "sauron_sans_violet", "statue": true}
 	],
 	"_raretes_interdites": "Violet (épique), légendaire, et divin, plus haut encore. Ce qui est vu sur le héros compte, un objet prêté par une façon de jouer aussi.",
-	"raretes_interdites": ["epique", "legendaire", "divin"]
+	"raretes_interdites": ["epique", "legendaire", "divin"],
+	"_statue": "La statue du vainqueur (scripts/titres/statue_du_vainqueur.gd), pour un titre marqué « statue » : le héros du jour de la victoire, avec ce qu'il portait, dans la pierre, pour toujours. La première reste. Mètres, degrés, secondes. « lieu » : au milieu de la cour du château, PROVISOIRE ; « regarde_degres » : -90, vers la porte du château. « echelle » : plus grand que nature. « pose » et « instant_s » : le geste figé. « pierre » : [texture d'assets/matieres, répétitions par mètre, teinte]. « marge_chemins_m » : ce que les ennemis laissent en plus autour de la marche. « gravure » : tailles des lettres en pixels d'une plaque de 1024 de large, « creux » la teinte du fond des lettres, « usure » de 0 (net) à 1.",
+	"statue": {
+		"lieu": [90.0, 0.0, 0.0],
+		"regarde_degres": -90.0,
+		"echelle": 1.45,
+		"pose": "Idle_A",
+		"instant_s": 0.4,
+		"marche_m": [3.4, 0.28, 3.4],
+		"socle_m": [2.3, 1.1, 2.3],
+		"plaque_m": [1.9, 0.62, 0.06],
+		"marge_chemins_m": 0.3,
+		"pierre": {
+			"figure": ["roche", 0.9, "a39b8e"],
+			"socle": ["roche", 0.5, "948d82"],
+			"marche": ["mur", 0.45, "857f75"],
+			"plaque": ["roche", 0.7, "aaa396"]
+		},
+		"gravure": {"taille_nom": 112, "taille_titre": 64, "entre_lignes": 6, "creux": "4a453e", "profondeur": 2.5, "usure": 0.35},
+		"_visites": "Les habitants s'arrêtent parfois devant elle (visites_a_la_statue.gd). PROVISOIRE. « habitants » : leurs id_pnj. Un seul à la fois : la première fois entre « premiere_s », puis entre « entre_s ». Il se tient à « distance_m » du milieu, jusqu'à « ecart_m » de côté, « reste_s », puis rentre. Il ne part pas, et rentre aussitôt, si le héros est à moins de « heros_pres_m » de sa place ou des ennemis à moins de « ennemis_m » de la statue. « portee_m » : seuls viennent ceux qui vivent aussi près. « bloque_s » : coincé ce temps hors de vue, il est remis à sa place.",
+		"visites": {
+			"habitants": ["pnj_maitre_d_armes", "pnj_marchand", "pnj_marchande_armes", "pnj_marchand_armures", "pnj_enchanteresse"],
+			"premiere_s": [40, 120],
+			"entre_s": [90, 240],
+			"reste_s": [6, 12],
+			"distance_m": 4.2,
+			"ecart_m": 1.4,
+			"vitesse": 1.3,
+			"portee_m": 40,
+			"heros_pres_m": 9,
+			"ennemis_m": 45,
+			"bloque_s": 4
+		}
+	}
 }
