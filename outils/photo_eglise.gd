@@ -12,8 +12,8 @@ const Veille := preload("res://scripts/lieux/eglise/veille.gd")
 ## Héros (x, z), œil (x, y, z), visé (x, y, z), dans le repère du lieu.
 const VUES := [
 	[Vector2(3.0, 14.0), Vector3(5.0, 4.5, 38.0), Vector3(0.0, 7.0, 0.0)],
-	[Vector2(-0.1, 4.0), Vector3(-6.0, 2.4, 3.5), Vector3(5.7, 1.4, -0.5)],
-	[Vector2(-0.1, 4.0), Vector3(5.6, 2.6, -1.0), Vector3(-5.0, 1.0, 2.0)],
+	[Vector2(-0.1, 4.8), Vector3(-6.0, 2.6, 0.0), Vector3(5.7, 1.4, 0.0)],
+	[Vector2(-0.1, 4.8), Vector3(5.4, 2.6, -1.2), Vector3(-5.0, 1.0, 1.0)],
 ]
 const LARGE := 800
 const HAUT := 450
@@ -82,6 +82,6 @@ func _lever_un_veille(lieu: Node3D) -> void:
 	if lieu.veilles.is_empty():
 		return
 	var v: Node = lieu.veilles[0]
-	v._corps.global_position = lieu.to_global(Vector3(-1.0, 0.05, 1.0))
+	v._corps.global_position = lieu.to_global(Vector3(-2.0, 0.05, 0.5))
 	if v.temps == Veille.Temps.ASSIS:
 		v._se_lever()
