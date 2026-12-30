@@ -83,6 +83,9 @@ func _une(attaque: String) -> void:
 	_verifier(sorcier.terrain.fois == 0, "pas de bascule")
 	var parts: Array = sorcier.terrain.parts()
 	_verifier(parts[0] >= 0.999 and parts[1] >= 0.999, "le sol ne tombe pas : %s" % [parts])
+	var annoncees := _journal.filter(func(ligne: String) -> bool: return "Sorcier, phase 1 : " in ligne and "%s, " % sorcier._magie_de[attaque] in ligne)
+	_verifier(_journal.any(func(ligne: String) -> bool: return "entraînement : %s en boucle" % attaque in ligne) and annoncees.size() >= 2,
+		"au journal : le bouton, et chaque attaque lancée (%d)" % annoncees.size())
 	var autres := _journal.filter(func(ligne: String) -> bool: return "grand sort" in ligne or "s'effondre" in ligne)
 	_verifier(autres.is_empty(), "aucun grand sort, rien d'effondré %s" % [autres])
 	# Assez de coups pour passer son plancher : il reprend sa vie, la phase ne change pas.
@@ -93,6 +96,7 @@ func _une(attaque: String) -> void:
 	await physics_frame
 	_verifier(_final.etape == CombatFinal.Etape.DUEL and sorcier.personnage.obtenir_pv() == p.obtenir_pv_max(),
 		"à son plancher, il reprend sa vie au lieu de changer de phase")
+	_verifier(_journal.any(func(ligne: String) -> bool: return "reprend sa vie" in ligne), "et le journal le dit")
 
 
 # À 1 point de vie, l'essai recommence : avec la même attaque.

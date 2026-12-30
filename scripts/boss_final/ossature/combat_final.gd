@@ -294,6 +294,7 @@ func _duel() -> void:
 
 func _sur_plancher() -> void:
 	if entrainement != "" and etape == Etape.DUEL:
+		Punitions.noter("entraînement « %s » : le Sorcier à son plancher reprend sa vie, la phase ne change pas" % entrainement)
 		get_node("/root/Debug").annoncer_soin(sorcier.personnage, "entraînement")
 		sorcier.personnage.restaurer_tout()
 		return
