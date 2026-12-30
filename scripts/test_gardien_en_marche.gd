@@ -27,7 +27,7 @@ func _lancer() -> void:
 		"foule": [_son_astuce_en_chemin, _son_saut_en_chemin, _a_l_abri_en_plein_saut],
 		"attente": [_sans_vague, _lancee_aupres_de_luthien, _battu_dans_son_coin, _la_vague_de_cethiel],
 		"quitter": [_quitte_en_chemin, _quitte_tous_abattus, _sans_vague_dans_le_fichier],
-		"fin": [_la_commande, _les_arrets, _le_heros_meurt],
+		"fin": [_la_commande_d_un_seul_coup, _la_commande, _les_arrets, _le_heros_meurt],
 	}
 	var voulus := OS.get_cmdline_user_args()
 	for nom: String in groupes:
@@ -378,6 +378,28 @@ func _la_commande() -> void:
 	dit = Commandes.executer("/epreuve depart")
 	await _secondes(0.2)
 	_verifier(_en_route(), "la vague déjà partie : lui seul part, sans attendre : %s" % dit)
+
+
+# Un bouton de la liste F2 ne lance qu'une commande, et l'Ogre d'avant est peut-être battu.
+func _la_commande_d_un_seul_coup() -> void:
+	print("\n-- /epreuve 1 moitie, /epreuve 1 depart --")
+	await _coin_ouvert(2, 10.0)
+	_ogre().personnage.definir_pv(1)
+	_ogre().subir_degats(10)
+	await _secondes(0.5)
+	_verifier(_epreuve()["etat"] == Assaut.VAINCU and "Aucun" not in Commandes.executer("/epreuve 1 moitie"), "l'Ogre vient d'être battu : un autre est là")
+	await _secondes(0.5)
+	_verifier(_epreuves.garde_son_coin() and _ogre().sous_la_moitie() and _part_de_vie() > 0.45, "juste sous la moitié de sa vie : %.2f" % _part_de_vie())
+	_epreuves.fermer()
+	await _secondes(0.2)
+	var dit := Commandes.executer("/epreuve 1 depart")
+	await _secondes(1.0)
+	_verifier(_vagues.numero == 2 and _en_route() and _gardiens() == 1 and _part_de_vie() > 0.99, "coin fermé, /epreuve 1 depart : la vague part, et un Ogre neuf avec elle : %s" % dit)
+	dit = Commandes.executer("/epreuve 1 depart")
+	await _secondes(1.0)
+	_verifier(_vagues.numero == 2 and _en_route() and _gardiens() == 1, "une seconde fois : un seul Ogre, reparti de loin : %s" % dit)
+	_epreuves.fermer()
+	_verifier(Commandes.executer("/epreuve 1 ogre").begins_with("Usage") and not _epreuves.ouverte(), "un mot inconnu : dit comment faire, n'ouvre rien")
 
 
 func _les_arrets() -> void:

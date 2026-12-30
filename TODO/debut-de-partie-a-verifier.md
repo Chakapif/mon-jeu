@@ -29,7 +29,7 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
 - [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
 
-### Le saut de l'Ogre, dans son coin
+### Le saut de l'Ogre, dans son coin (`/epreuve 1 moitie` : déjà sous la moitié de sa vie)
 
 - [ ] Le signal, une demi-seconde : un « ! » sur l'Ogre, un sur le héros, tout son corps qui s'éclaire, un cri. Le voit-on en pleine foule ?
 - [ ] « ! » doré au-dessus de la moitié de sa vie, rouge en dessous : comprend-on que le rouge prend la moitié de la vie ?
@@ -73,7 +73,7 @@ avec 0 à 50 % de vie au plus bas. Avant, l'elfe y gagnait sans danger (91 à 10
 - [ ] Une arme violette rend l'Ogre bien plus facile : l'elfe et le magicien gagnent alors sans répondre (mesuré avant ces corrections).
   Sa vie suit le niveau, jamais l'arme : c'est dans la fiche validée.
 
-### L'Ogre pas battu à temps (`/epreuve 1`, puis `/epreuve depart`, y mène tout de suite)
+### L'Ogre pas battu à temps (`/epreuve 1 depart` y mène tout de suite)
 
 - [ ] 30 s après la vague 2, il disparaît de son coin dans la poussière, même en plein combat, et les siens tombent. Seule la phrase
   « L'Ogre des cimes perd patience : il marche sur le château ! » le dit. Rien ne prévient avant : est-ce injuste quand il était presque mort ?
