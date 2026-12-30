@@ -5,6 +5,8 @@ Les portails du Néant (l'arche, sa pierre et les lieux qu'on devine au travers)
 | Fichier | D'où il vient | Licence |
 |---|---|---|
 | `portail.glb`, `portail_loin.glb` | taillés par `outils/neant/portail.py` | celle du projet |
+| `coffre_du_neant.glb`, `matieres/bois_neant_*`, `fer_neant_*` | forme du projet, par `coffre_du_neant` dans `outils/objets/meubles.py` ; bois « Old Planks 02 » (https://polyhaven.com/a/old_planks_02) et fer « Rust Coarse 01 » (https://polyhaven.com/a/rust_coarse_01), assombris | CC0 pour les matières |
+| `matieres/lueur_neant_c.jpg` | les volutes du fond, calculées par `outils/objets/forge.py` | celle du projet |
 | `depot_*.glb` | plumes, glaçons, braises, sable et éclats, par `outils/neant/depots.py` | celle du projet |
 | `emblemes.png` | dessiné par `outils/neant/emblemes.py` | celle du projet |
 | `bruit.png`, `gravure.png` | dessinés par `outils/neant/images_portail.py` ; les signes sont inventés | celle du projet |

@@ -13,7 +13,9 @@ const ChoixArme := preload("res://scripts/boss_final/ossature/choix_arme.gd")
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
-const MODELE := "res://assets/kaykit/dungeon/Assets/gltf/chest.glb"
+const Lueur := preload("res://scripts/boss_final/ossature/lueur_du_coffre.gd")
+const MODELE := "res://assets/boss_final/neant/coffre_du_neant.glb"  # couvercle entrouvert
+const GRAND_OUVERT_DEG := -105.0
 
 ## Vrai après un essai (/phase) : il se montre, mais ne donne rien.
 var factice := false
@@ -21,6 +23,8 @@ var factice := false
 var armes: Array = []
 
 var _recompense: Dictionary = ReglagesBossFinal.lire("ossature")["recompense"]
+var _couvercle: Node3D
+var _lueur: Lueur
 
 
 func _ready() -> void:
@@ -38,6 +42,9 @@ func _creer_pierre() -> void:
 	var modele: Node3D = (load(MODELE) as PackedScene).instantiate()
 	modele.scale = Vector3.ONE * 1.5
 	add_child(modele)
+	_couvercle = modele.find_child("couvercle", true, false)
+	_lueur = Lueur.new()
+	modele.add_child(_lueur)  # dans le modèle : ses places suivent son échelle
 
 
 func _physics_process(_delta: float) -> void:
@@ -49,6 +56,9 @@ func _ouvrir_le_couvercle() -> void:
 	SigneButin.retirer(self)
 	Punitions.noter("coffre du Néant ouvert")
 	get_node("/root/Sons").jouer("portail_grave_ouverture", global_position)
+	create_tween().tween_property(_couvercle, "rotation:x", deg_to_rad(GRAND_OUVERT_DEG), float(_recompense["sortie_s"])) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_lueur.s_ouvrir(float(_recompense["sortie_s"]))
 	var ids: Array = _recompense["armes"]
 	for i in ids.size():
 		var arme := ChoixArme.new()

@@ -422,9 +422,12 @@ func _le_coffre() -> void:
 	_verifier(coffre.global_position.distance_to(_joueur.global_position) < 5.0 and absf(coffre.global_position.y) < 0.1,
 		"il est posé au sol, à quelques pas (%.1f m)" % coffre.global_position.distance_to(_joueur.global_position))
 	_boss.set_physics_process(false)  # sans les îles, il serait retiré
+	var couvercle: Node3D = coffre._couvercle
+	var entrouvert := couvercle.rotation_degrees.x
 	_verifier(coffre.toucher(_joueur) and coffre.armes.size() == 6, "ouvert, six armes en sortent")
 	_verifier(not coffre.armes[1].toucher(_joueur), "on attend qu'elles soient sorties")
 	await _secondes(0.9)
+	_verifier(couvercle.rotation_degrees.x < entrouvert - 60.0, "son couvercle se lève (de %.0f à %.0f degrés)" % [entrouvert, couvercle.rotation_degrees.x])
 	# Le sac plein : elle attend une place.
 	var bourrage := []
 	for objet: String in Catalogue._objets:
