@@ -17,5 +17,6 @@
 	"mort_chute_max_s": 5.0,
 	"mort_fondu_s": 0.4,
 	"mort_noir_s": 0.0,
-	"mort_ouverture_s": 0.4
+	"mort_ouverture_s": 0.4,
+	"niveaux_par_ennemi": 1.0
 }

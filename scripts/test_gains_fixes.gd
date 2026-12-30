@@ -48,6 +48,7 @@ func _lancer() -> void:
 	_tester_l_ennemi_ordinaire()
 	_tester_sans_hasard()
 	_tester_la_sauvegarde()
+	_tester_l_experience()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -205,3 +206,33 @@ func _retirer_les_gains(valeur) -> void:
 		valeur.erase("gains_fixes")
 		for cle in valeur:
 			_retirer_les_gains(valeur[cle])
+
+
+func _tester_l_experience() -> void:
+	print("\n-- L'expérience")
+	Catalogue.choisir_reglages("")
+	_verifier(Catalogue.reglage("niveaux_par_ennemi") == 1.0, "carte de jeu : un ennemi donne encore ses niveaux")
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(Catalogue.reglage("niveaux_par_ennemi") == 1.0, "Jeanzantest aussi")
+	_verifier(int(Catalogue.obtenir_pnj("squelette_golem")["experience_donnee"]) == 0, "et Jeanzantest garde son expérience d'avant")
+	Catalogue.choisir_reglages("essai")
+	_verifier(Catalogue.reglage("niveaux_par_ennemi") == 0.0, "carte d'essai : plus aucun niveau donné par un ennemi")
+	_verifier(int(Catalogue.obtenir_pnj("squelette_guerrier")["experience_donnee"]) > 0, "un squelette rapporte un peu d'expérience")
+	_joueur.reinitialiser()
+	var avant := _total_d_experience()
+	GainsFixes.gagner(_joueur, "ennemi:garm")
+	var gagne := _total_d_experience() - avant
+	_verifier(gagne == int(GainsFixes.reglages()["sources"]["ennemi:garm"]["experience"]), "la première victoire sur Garm rapporte son expérience : %d" % gagne)
+	avant = _total_d_experience()
+	GainsFixes.gagner(_joueur, "ennemi:garm")
+	_verifier(_total_d_experience() == avant, "la deuxième, rien")
+
+
+# Toute l'expérience du héros, niveaux compris.
+func _total_d_experience() -> int:
+	var perso = _joueur.personnage
+	var total: int = perso.obtenir_experience()
+	for niveau in range(1, perso.obtenir_niveau()):
+		total += Catalogue.experience_requise(niveau)
+	return total
+

@@ -70,6 +70,7 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 	_ennemis_comptes[id_ennemi] = true
 	if ennemi != null and ennemi.get("sans_recompense") == true:
 		return
+	niveaux = roundi(niveaux * Catalogue.reglage("niveaux_par_ennemi"))  # 0 sur la carte d'essai
 	_personnage.gagner_niveaux(niveaux)
 	# Un squelette donne un niveau entier : la part en plus se compte sur le suivant.
 	var en_plus: float = ennemi.gain_en_plus if ennemi != null and "gain_en_plus" in ennemi else 0.0

@@ -98,5 +98,11 @@
 	{
 		"id": "gardien_geant",
 		"experience_donnee": 60
-	}
+	},
+	{"id": "squelette_chevalier", "experience_donnee": 0},
+	{"id": "squelette_golem", "experience_donnee": 0},
+	{"id": "infernal", "experience_donnee": 0},
+	{"id": "necromancien", "experience_donnee": 0},
+	{"id": "elephant_guerre", "experience_donnee": 0},
+	{"id": "gobelin_voleur", "experience_donnee": 0}
 ]
