@@ -203,6 +203,7 @@ func _tester_le_maitre() -> void:
 func _tester_les_restes() -> void:
 	print("-- Rien ne reste --")
 	Catalogue.forcer_systeme("maitre_d_armes", false)
+	_talents.vider()
 	await _ouvrir()
 	await _images(10)
 	var avant := _panneau.find_children("*", "", true, false).size()
