@@ -557,7 +557,8 @@ func temps_libre() -> float:
 # Un seul danger à la fois : rien ne part si ça doit finir pendant l'annonce d'une
 # bascule. Un grand sort la fait attendre.
 func _choisir() -> void:
-	if terrain.eclaire() or _avant_grand <= 0.0 and _lancer_un_grand():
+	# Juste après une bascule, la jaune passe avant un grand sort : il attend la suite du passage.
+	if terrain.eclaire() or not _doree_due and _avant_grand <= 0.0 and _lancer_un_grand():
 		return
 	_lente = {}
 	if _doree_due and not _doit_casser():
@@ -781,6 +782,9 @@ func _fantome_permis(element: String) -> bool:
 
 func _possible(attaque: String) -> bool:
 	var nom: String = _magie_de[attaque]
+	# Une zone en deux coups (la croix) ne laisse pas de place à la jaune d'après la bascule.
+	if _doree_due and sorte_de(attaque) == "zone" and _temps_de(attaque).size() > 1:
+		return false
 	return not _scelles.has(nom) and temps_libre() + float(reglages["bascule"]["retard_max_s"]) >= duree_de(attaque) \
 		and (not _fiche_de(attaque).get("sans_le_ver", false) or _ver_loin(duree_de(attaque))) \
 		and magies[nom].prete(attaque) and _laisse_une_issue(attaque)
