@@ -129,7 +129,7 @@ func _rattraper(h: float) -> void:
 		_montrer_la_breche()
 		nuit.noter("mine : l'heure a sauté, %d charge(s) posée(s) entre-temps, %d sur %d" % [charges - avant, charges, int(_p["charges"])])
 		if prete_a >= 0.0:
-			nuit.noter("mine : la mèche est allumée, le mur tombe à %s" % _en_clair(chute_s()))
+			nuit.noter("mine : la mèche est allumée, brèche prévue à %s" % _en_clair(chute_s()))
 
 
 func _taille(rang: int) -> int:
@@ -292,7 +292,7 @@ func _poser(c: Dictionary) -> void:
 	_montrer_la_breche()
 	if prete_a < 0.0 and charges >= int(_p["charges"]):
 		prete_a = nuit.heure
-		nuit.noter("mine : la mèche est allumée, le mur tombe à %s" % _en_clair(chute_s()))
+		nuit.noter("mine : la mèche est allumée, brèche prévue à %s" % _en_clair(chute_s()))
 	c["rentre"] = true
 	c["de"] = c["vers"]
 	c["vers"] = Vector3(c["vers"].x, 0.0, -float(_p["depart_m"]))
@@ -412,7 +412,7 @@ func _montrer_la_breche() -> void:
 			f.visible = true
 			create_tween().tween_property(f, "modulate:a", 1.0, 1.2)
 			_pierres(k)
-	nuit.noter("mine : la brèche avance, %d %% ; le mur tombe au plus tard à %s" % [roundi(100.0 * part()), _en_clair(chute_s())])
+	nuit.noter("mine : la brèche avance, %d %% ; brèche prévue au plus tard à %s" % [roundi(100.0 * part()), _en_clair(chute_s())])
 
 
 # Des pierres se détachent du haut du pan, et un peu de poussière.
