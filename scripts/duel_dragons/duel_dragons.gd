@@ -107,6 +107,7 @@ var _brises: Array[StaticBody3D] = []  # les rochers qu'elle a brisés : ils rev
 var _retire := false          # Vorndrak s'est retiré au loin
 var _retire_s := 0.0          # depuis combien de temps
 var _au_large := Vector3.ZERO  # où il se tient alors, depuis le joueur
+var _passage := {}            # son vol au-dessus du héros, en partant
 var _cache_s := 0.0           # depuis combien de temps le décor le cache
 var _avant_l_essai := {}      # ce qu'il faut rendre : {"acquis" : de l'évènement, "place" : du héros}
 
@@ -439,12 +440,58 @@ func mene_cethiel() -> bool:
 	return _a_deux or seule()
 
 
+# En partant, il rase la tête du héros, puis remonte. Le chemin est cherché libre d'îles et de
+# ponts ; s'il n'y en a pas, il part tout droit, comme avant.
+func _preparer_le_passage() -> void:
+	_passage = {}
+	var fiche: Dictionary = reglages["retrait"]["passage"]
+	var corps: Node3D = attaques._dragon.corps()
+	var ici := corps.global_position
+	var dessus := joueur.global_position + Vector3.UP * float(fiche["au_dessus_m"])
+	var fuite := (dessus - ici) * Vector3(1, 0, 1)
+	fuite = fuite.normalized() if fuite.length() > 0.5 else corps.global_basis.z.slide(Vector3.UP).normalized()
+	var la_bas: Vector3 = joueur.global_position + attaques._dragon.place_sur_le_cercle() + Vector3.UP * float(attaques._dragon.hauteur) + _au_large
+	for angle: float in fiche["angles_deg"]:
+		var fin := dessus + fuite.rotated(Vector3.UP, deg_to_rad(angle)) * float(fiche["loin_m"]) + Vector3.UP * float(fiche["remonte_m"])
+		if _ciel_libre(ici + Vector3.UP * 2.0, dessus) and _ciel_libre(dessus, fin) and _ciel_libre(fin, la_bas):
+			_passage = {"de": ici, "par": dessus * 2.0 - (ici + fin) / 2.0, "a": fin, "pose": corps.global_transform.orthonormalized(), "t": 0.0,
+				"duree": (ici.distance_to(dessus) + dessus.distance_to(fin)) / float(fiche["vitesse_m_s"])}
+			noter("il passe au-dessus du héros")
+			return
+
+
+# Sur toute la largeur de ses ailes : il ne traverse ni île, ni pont.
+func _ciel_libre(depuis: Vector3, vers: Vector3) -> bool:
+	var travers := (vers - depuis).cross(Vector3.UP).normalized() * float(reglages["retrait"]["passage"]["aile_m"])
+	return [Vector3.ZERO, travers, -travers, travers * 0.5, travers * -0.5].all(func(ecart: Vector3) -> bool:
+		return joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				depuis + ecart, vers + ecart, Calques.OBSTACLES, [joueur.get_rid()])).is_empty())
+
+
+# Une courbe qui passe par le point au-dessus du héros. La remontée d'ordinaire
+# (dragon_attaques.gd) attend : elle le mènera ensuite, en douceur, là où il se tient.
+func _passer_au_dessus(delta: float) -> void:
+	if _passage.is_empty():
+		return
+	_passage["t"] += delta
+	var part: float = minf(_passage["t"] / _passage["duree"], 1.0)
+	var ou: Vector3 = _passage["de"].lerp(_passage["par"], part).lerp(_passage["par"].lerp(_passage["a"], part), part)
+	var sens: Vector3 = _passage["par"].lerp(_passage["a"], part) - _passage["de"].lerp(_passage["par"], part)
+	var cap := Basis.looking_at(sens.normalized(), Vector3.UP, true)
+	attaques._pose = Transform3D(_passage["pose"].basis.slerp(cap, smoothstep(0.0, 0.5, _passage["t"])), ou)
+	attaques._temps = 0.0
+	if part >= 1.0 or attaques.phase != attaques.Phase.REMONTEE:
+		_passage = {}
+
+
 # Où il se tient, retiré : là où rien, ni île, ni pont, ni tour, ne le cache au joueur. Un peu
-# de marge autour de lui ; à égalité, le plus près de là où il est déjà.
-func _ciel_degage() -> Vector3:
+# de marge autour de lui ; à égalité, le plus près de là où il est déjà. [param en_partant] : à
+# l'opposé, il passe au-dessus du joueur pour y aller.
+func _ciel_degage(en_partant := false) -> Vector3:
 	var fiche: Dictionary = reglages["retrait"]
 	var dragon: Node3D = attaques._dragon
 	var depuis: Vector3 = dragon.place_sur_le_cercle() + Vector3.UP * float(dragon.hauteur)
+	var la: Vector3 = (dragon.corps().global_position - joueur.global_position) * Vector3(1, 0, 1)
 	var choisi := Vector3.ZERO
 	var meilleur := -INF
 	for i in 24:
@@ -453,7 +500,7 @@ func _ciel_degage() -> Vector3:
 		var vus := 0
 		for autour: Vector3 in [Vector3.ZERO, Vector3.UP * 6.0, sens.cross(Vector3.UP) * 12.0, sens.cross(Vector3.UP) * -12.0]:
 			vus += int(_se_voit(joueur.global_position + depuis + ecart + autour))
-		var note := vus - ecart.distance_to(_au_large) / 1000.0
+		var note: float = vus - (((depuis + ecart) * Vector3(1, 0, 1)).normalized().dot(la.normalized()) if en_partant else ecart.distance_to(_au_large) / 1000.0)
 		if note > meilleur:
 			meilleur = note
 			choisi = ecart
@@ -478,7 +525,8 @@ func _se_retirer(delta: float) -> void:
 				attaques._entrer(attaques.Phase.REMONTEE)
 			_retire = true
 			_retire_s = 0.0
-			_au_large = _ciel_degage()
+			_au_large = _ciel_degage(true)
+			_preparer_le_passage()
 			attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
 			noter("Vorndrak se retire, blessé : Cethiel est seule")
 			if est_la("cethiel"):
@@ -486,11 +534,13 @@ func _se_retirer(delta: float) -> void:
 				_regler_les_runes()
 	elif not la or not _a_bout() or _cethiel_vaincue():
 		_retire = false
+		_passage = {}
 		_au_large = Vector3.ZERO
 		if la:
 			combat.cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 			attaques._attendre_le_depart()
 			noter("Vorndrak revient")
+	_passer_au_dessus(delta)
 	var dragon: Node3D = attaques._dragon
 	dragon.sur_place = _retire
 	dragon.ecart = dragon.ecart.move_toward(_au_large, float(fiche["vitesse_m_s"]) * delta)
