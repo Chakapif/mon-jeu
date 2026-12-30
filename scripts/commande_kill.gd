@@ -30,7 +30,7 @@ static func executer(arbre: SceneTree) -> String:
 	if cible == null:  # la foule du grand siège n'est pas faite de nœuds (flot.gd)
 		for foule in arbre.get_nodes_in_group("foule_simple"):
 			var ici: Vector3 = arbre.get_first_node_in_group("joueur").global_position
-			tues += foule.faucher(func(ou: Vector3) -> bool: return ou.distance_to(ici) <= Catalogue.reglage("kill_rayon_m"))
+			tues += foule.faucher(func(ou: Vector3) -> bool: return ou.distance_to(ici) <= Catalogue.reglage("kill_rayon_m"), "/kill")
 	# Un combat final à portée : le gagner emporte tout ce qu'il a posé autour (œufs, oursins).
 	var gagne := vises.filter(func(e: Node) -> bool: return "fin_gagnee" in e and e.fin_gagnee.is_valid())
 	if not gagne.is_empty():

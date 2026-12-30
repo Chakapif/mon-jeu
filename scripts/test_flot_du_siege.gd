@@ -112,6 +112,9 @@ func _la_breche() -> void:
 		if not _nuit.en_cours():
 			break
 	_verifier(not _nuit.en_cours(), "personne ne se bat : la grande salle tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	# La foule simple n'a pas de nœud : chacun de ses gestes a quand même sa ligne au journal.
+	for morceau in ["entre par la brèche", "devient un vrai ennemi", "frappe la porte de la grande salle", "blesse le soldat", "tombe sous", "tire sur"]:
+		_verifier(_compter(morceau) > 0, "au journal : « %s » (%d lignes)" % [morceau, _compter(morceau)])
 
 
 func _la_porte() -> void:

@@ -429,11 +429,12 @@ func _renverser(delta: float) -> void:
 	_choc_m += float(_regles["vitesse_m_s"]) * delta
 	_deroute = minf(_deroute + delta / float(_regles["deroute_s"]), 1.0)
 	nuit.armee.renverser(_choc_m, _deroute)
-	nuit.flot.faucher(func(ou: Vector3) -> bool:
+	var sous_un_cheval := func(ou: Vector3) -> bool:
 		for i in _nombre:
 			if _vitesses[i] > 4.0 and _point(_chemins[i], _ou[i]).distance_squared_to(ou) < TOUCHE_M * TOUCHE_M:
 				return true
-		return false)
+		return false
+	nuit.flot.faucher(sous_un_cheval, "la charge des cavaliers")
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		for i in _nombre:
 			if _vitesses[i] > 4.0 and _point(_chemins[i], _ou[i]).distance_to(ennemi.global_position) < TOUCHE_M:

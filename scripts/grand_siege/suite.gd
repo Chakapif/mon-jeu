@@ -335,4 +335,4 @@ func faire_lever_le_jour(delta: float) -> void:
 		for i in 3:
 			var simple: Variant = nuit.flot.le_plus_pres(nuit.heros().global_position, INF)
 			if simple != null:
-				nuit.flot.blesser(simple, 10.0)
+				nuit.flot.blesser(simple, 10.0, "l'aube", "la lumière du jour")
