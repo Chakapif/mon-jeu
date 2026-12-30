@@ -47,6 +47,7 @@
 			},
 			"repliques_du_lieu": [
 				{"trace": "\\[lieu\\] tumulus : étape « eveille »", "qui": "roi", "texte": "Non. Pas elle.", "voix": ""},
+				{"trace": "\\[lieu\\] tumulus : étape « eveille »", "qui": "", "texte": "La dalle est retombée. Elle se lèvera quand le roi tombera.", "voix": ""},
 				{"trace": "roi du tumulus : temps 2", "qui": "roi", "texte": "Laisse-la-moi. Je t'en prie.", "voix": ""},
 				{"trace": "roi du tumulus : sa couronne tombe", "qui": "roi", "texte": "Tant que je la tiens, ils dorment.", "voix": ""},
 				{"trace": "roi du tumulus : s'écroule", "qui": "roi", "texte": "Tu ne sais pas ce qu'elle retient.", "voix": ""},
