@@ -8,13 +8,8 @@ extends RefCounted
 ## dedans. Aucun squelette dessous : la massue rebondit, il recommence.
 ## Réglages : epreuves.json, son coin, « astuce ».
 
-const FouleDeCoin := preload("res://scripts/foule_de_coin.gd")
-
-
 static func sur_impact(gardien: CharacterBody3D, pris: Array) -> void:
 	if pris.is_empty():
 		return
-	for ennemi: Node in pris:
-		FouleDeCoin.faire_tomber(ennemi)
-	gardien.payer(pris.size())
+	gardien.ecraser(pris)
 	gardien.rester_coince(float(gardien.astuce["coince_s"]))

@@ -961,7 +961,7 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
 
 
-## « chateau », « mur », « dragon », « gardien », « chute », « foule », « seul » ou "".
+## « chateau », « mur », « saut », « dragon », « gardien », « chute », « foule », « seul » ou "".
 static func genre_de_la_cause(cause: String, autour: int) -> String:
 	if cause == "":
 		return ""
@@ -971,6 +971,8 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 		return "chute"
 	if "mur de feu" in cause:
 		return "mur"
+	if cause.begins_with("le saut de"):
+		return "saut"
 	if "dragon" in cause.to_lower() or "Cethiel" in cause:
 		return "dragon"
 	if cause in GardiensRealistes.noms(["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]):
