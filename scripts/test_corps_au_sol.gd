@@ -53,6 +53,7 @@ func _lancer() -> void:
 	await _tester_la_bulle()
 	await _tester_le_vide()
 	_tester_les_boss()
+	await _tester_la_carte_quittee()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -232,6 +233,16 @@ func _tester_le_vide() -> void:
 		var ou := corps.global_position
 		_verifier(ou.distance_to(navigation.point_praticable(ou)) < 3.0, "%s : ramené en %s, là où l'on marche" % [cas[0], ou.round()])
 	_tout_retirer()
+
+
+func _tester_la_carte_quittee() -> void:
+	print("-- Carte quittée --")
+	_tout_retirer()
+	_mort(Vector3(3, 0, 0), true)
+	_mort(Vector3(4, 0, 0), false)
+	await _images(20)
+	await _ouvrir("jeu")
+	_verifier(_lignes.size() == 1 and "epee commun ×1" in _lignes[0], "le butin laissé au sol a sa ligne, et lui seul : %s" % [_lignes])
 
 
 func _tester_les_boss() -> void:
