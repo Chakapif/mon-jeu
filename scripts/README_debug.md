@@ -108,6 +108,10 @@ func erreur(categorie: String, message: String) -> void     # journal("erreur", 
 - Écrit chaque entrée à la fois sur `stdout` (`print`) et dans un fichier
   sous `user://logs/` (un fichier par session est raisonnable, le format
   exact est laissé à l'agent qui l'écrit).
+- Les lignes d'une image partent ensemble à la fin de l'image : un seul `print`, une
+  seule écriture dans le fichier. Une alerte (`ATTENTION`, `ERREUR`) part aussitôt,
+  après celles qui attendaient. Un test qui relit le fichier passe par
+  `_chemin_fichier` : le lire écrit d'abord ce qui attend (`test_journal_groupe.gd`).
 - Doit tolérer d'être appelé avant que `user://logs/` existe (le créer si
   besoin, via `DirAccess`).
 - `debug.gd` l'appelle uniquement via `attention()` / `info()` avec la
