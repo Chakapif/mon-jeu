@@ -12,6 +12,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
 
 
 ## Les erreurs du moteur et des scripts, pendant le test.
@@ -28,6 +29,7 @@ var _lignes: Array[String] = []
 var _echecs := 0
 var _oreille := Oreille.new()
 var _histoire: Node
+var _ecran: Node
 var _acte: Node
 
 
@@ -59,6 +61,7 @@ func _lancer() -> void:
 			noeud.set_physics_process(false)
 	_histoire = root.get_node_or_null("Histoire")
 	_acte = current_scene.get_node_or_null("LieuxActe1b")
+	_ecran = EcranHistoire.ici(current_scene)
 	_verifier(_histoire != null, "l'histoire est là")
 	_verifier(_acte != null and await _attendre(func() -> bool: return _acte.pret, 5.0), "les lieux des quêtes 4 à 6 sont posés")
 	if _histoire != null and _acte != null and _acte.pret:
@@ -123,6 +126,55 @@ func _poser(ou: Vector3) -> void:
 	_joueur.velocity = Vector3.ZERO
 	_joueur.global_position = ou
 	_joueur.reset_physics_interpolation()
+
+
+# Le vrai contrôleur : « avancer » tenu, le héros tourné vers chaque point l'un après l'autre
+# (dans le repère de [param lieu], ou du monde sans lui), jusqu'à [param arrive_m] de lui. Faux
+# s'il reste une seconde sans bouger, ou n'arrive pas en [param max_s] secondes.
+func _marcher(lieu: Node3D, points: Array, nom: String, arrive_m: float, max_s: float) -> bool:
+	Input.action_press("avancer")
+	var ok := true
+	for point: Vector3 in points:
+		var but: Vector3 = lieu.to_global(point) if lieu != null else point
+		var immobile := 0
+		var avant := _joueur.global_position
+		var images := 0
+		while Vector2(_joueur.global_position.x - but.x, _joueur.global_position.z - but.z).length() > arrive_m:
+			var vers := but - _joueur.global_position
+			_joueur.tourner(angle_difference(_joueur.cap, atan2(vers.x, vers.z)))
+			await physics_frame
+			immobile = immobile + 1 if _joueur.global_position.distance_to(avant) < 0.01 else 0
+			avant = _joueur.global_position
+			images += 1
+			if immobile > 60 or images > max_s * 60.0:
+				print("    %s : arrêté en %s, à %.1f m de %s, %s" % [nom, _joueur.global_position.snappedf(0.01),
+					Vector2(vers.x, vers.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long"])
+				ok = false
+				break
+		if not ok:
+			break
+	Input.action_release("avancer")
+	await _images(3)
+	if ok:
+		print("    %s : arrivé en %s" % [nom, _joueur.global_position.snappedf(0.01)])
+	return ok
+
+
+# F, la vraie touche du clavier, entrée par la fenêtre (une action fabriquée n'atteint pas
+# _shortcut_input).
+func _f_au_clavier() -> void:
+	for appuye in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = appuye
+		root.push_input(touche)
+		await _images(3)
+
+
+func _l_eglise() -> Node3D:
+	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
+		if str(lieu.get("id")) == "eglise_noire":
+			return lieu as Node3D
+	return null
 
 
 func _etape() -> String:
@@ -336,11 +388,29 @@ func _tester_le_navire(cale: Node3D) -> void:
 
 # --- Quête 6 ----------------------------------------------------------------------------------
 
+# Tout le trajet à pied, le vrai contrôleur et les vraies touches : de chez Isaure (la fin de la
+# quête 5) vers le repère de l'écran, jusqu'au parvis ; puis autour de l'autel, par le perron,
+# le porche et la porte, jusqu'au registre sous la lampe, et F. Les coups ne sont pas l'essai :
+# le héros est intouchable, les morts sont couchés d'un coup.
 func _tester_la_messe() -> void:
 	print("-- quête 6, l'église noire --")
 	await _commencer(6)
 	var messe: Node3D = _acte.messe
-	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 12.0))
+	var combat := _joueur.get_node("CombatJoueur")
+	combat.intouchable = true
+	_poser_au_sol(Vector3(79.0, 0.0, -11.0))  # près d'Isaure, là où finit la quête 5
+	await _images(10)
+	var repere: Variant = _ecran.ou_aller() if _ecran != null else null
+	_verifier(repere is Vector3, "l'écran montre où aller : %s" % [repere])
+	var eglise := _l_eglise()
+	_verifier(eglise != null, "l'église noire est sur la carte")
+	if not (repere is Vector3) or eglise == null:
+		combat.intouchable = false
+		return
+	# Le repère, jusqu'au bout de l'allée ; puis l'allée, à 8 m du parvis : la messe, pas encore troublée.
+	_verifier(await _marcher(null, [Vector3(repere.x, 0.0, repere.z)], "vers le repère", 26.0, 90.0),
+		"à pied, de chez Isaure jusqu'à l'église, en suivant le repère")
+	_verifier(await _marcher(eglise, [Vector3(-0.1, 0.0, 45.0), Vector3(-0.1, 0.0, 23.5)], "l'allée", 0.7, 40.0), "puis l'allée des braseros")
 	_verifier(await _jusqu_a("messe"), "à l'église : la messe")
 	_verifier(await _attendre(func() -> bool: return messe.pretre != null, 3.0), "le prêtre est là")
 	_verifier(messe.fideles.size() >= 4, "ses fidèles aussi (%d)" % messe.fideles.size())
@@ -354,11 +424,10 @@ func _tester_la_messe() -> void:
 		"pendant la messe : recueillis, la tête baissée")
 	_verifier(messe.get_node_or_null("Autel") != null and messe.get_node("Autel").find_children("*", "OmniLight3D", true, false).size() >= 2,
 		"l'autel et ses cierges allumés")
-	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 9.5))
+	await _marcher(null, [messe.global_position + (eglise.global_basis.z * 4.5)], "vers les rangs", 0.7, 10.0)
 	_verifier(await _attendre(func() -> bool: return not messe.en_messe and _a_dit("[histoire] messe : rompue, le héros s'approche"), 3.0),
 		"le héros approche : la messe est rompue")
 	_verifier(messe.fideles.all(func(m: Node) -> bool: return not Coulisses.y_est(m)), "rompue : ils redeviennent des cibles")
-	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 12.0))
 	if messe.pretre != null:
 		messe.pretre.subir_degats(999999)
 	_verifier(await _jusqu_a("registre"), "le prêtre à terre : le registre")
@@ -366,9 +435,16 @@ func _tester_la_messe() -> void:
 		if is_instance_valid(fidele) and fidele.est_vivant():
 			fidele.subir_degats(999999)
 	_verifier(await _attendre(func() -> bool: return messe.registre != null, 3.0), "le registre est posé")
-	_poser_au_sol(messe.registre.global_position + Vector3(1.0, 0.0, 0.0), 1.5)  # dans l'église, sous son toit
-	await _images(5)
-	_verifier(messe.registre.clic_droit(), "on lit")
+	await _images(60)  # les corps tombent
+	# Autour de l'autel par la droite, le perron, le porche, la porte ; entre les poteaux, vers la lampe.
+	var dedans := [Vector3(4.8, 0.0, 19.0), Vector3(4.8, 0.0, 12.5), Vector3(-0.1, 0.0, 11.0), Vector3(-0.1, 0.0, 7.0),
+		Vector3(-0.1, 0.0, 4.4), Vector3(-0.1, 0.0, 0.0)]
+	_verifier(await _marcher(eglise, dedans, "jusque dans l'église", 0.5, 30.0), "à pied, par le perron, le porche et la porte, dans l'église")
+	var lu := messe.registre.global_position
+	_verifier(await _marcher(null, [lu + (eglise.global_basis.x * -1.2)], "jusqu'au registre", 0.5, 15.0), "jusqu'au registre, sous la lampe")
+	_verifier(await _attendre(func() -> bool: return messe.registre.a_portee(), 1.0), "le registre est à portée")
+	await _f_au_clavier()
+	_verifier(messe.registre.en_cours or messe.registre.fini, "F : on lit")
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(6)) == "finie", 10.0), "quête 6 finie")
 	for ligne in ["[histoire] messe : le prêtre est là", "[histoire] passage : prêtre abattu", "[histoire] messe : le registre est posé",
 			"[histoire] geste : le registre, fait", "[histoire] passage : registre lu", "À la première page"]:
