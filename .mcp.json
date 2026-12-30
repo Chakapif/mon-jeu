@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mon-jeu": {
+      "command": "bash",
+      "args": ["-c", "exec bash \"$(git rev-parse --show-toplevel)/outils/porte_mcp/lancer.sh\""]
+    }
+  }
+}
