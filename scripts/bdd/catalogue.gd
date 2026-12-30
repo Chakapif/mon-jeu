@@ -670,6 +670,8 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 ## « recul_coup » : le petit recul de chaque coup automatique.
 ## « rythme_fixe » (capacites.json) : le coup est le même avec toutes les armes, et ne
 ## balaie pas. C'est une mise à mort, qui n'a qu'une proie, ou un gros coup de talent.
+## « part_arme », dans le coup rendu : par quoi ses dégâts sont multipliés, pour qui les
+## recalcule ensuite (force_des_sorts.gd).
 static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dictionary:
 	if capacite.get("effet", "") != "frappe" or capacite.get("rythme_fixe", false) \
 			or not systeme_actif("rythme_des_armes"):
@@ -679,7 +681,8 @@ static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dicti
 	var coup := capacite.merged({"balayage": arme.get("balayage", 0.0), "zone": arme.get("zone", "devant"),
 		"zone_m": arme.get("zone_m", 0.0), "recul_voisins": arme.get("recul_voisins", false)}, true)
 	if capacite.has("degats"):
-		coup["degats"] = roundi(capacite["degats"] * rythme * float(arme.get("force", 1.0)))
+		coup["part_arme"] = part_de_l_arme(cle_arme)
+		coup["degats"] = roundi(capacite["degats"] * coup["part_arme"])
 	if capacite.has("cout_mana"):
 		coup["cout_mana"] = roundi(capacite["cout_mana"] * rythme)
 	if arme.get("portee_coup", 0.0) > 0.0 and capacite.has("portee"):
@@ -697,6 +700,15 @@ static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dicti
 		for champ: String in ["delai_impact", "duree_action"]:
 			coup[champ] = capacite.get(champ, 0.0) * rythme
 	return coup
+
+
+## Ce que frappe un coup de cette arme, par rapport à un coup par seconde : 0,6 pour une
+## dague, 1,5 pour une hache. 1 sans le système « rythme_des_armes ».
+static func part_de_l_arme(cle_arme: String) -> float:
+	if not systeme_actif("rythme_des_armes"):
+		return 1.0
+	var arme := obtenir_objet(cle_arme)
+	return float(arme.get("rythme", 1.0)) * float(arme.get("force", 1.0))
 
 
 ## Vrai si [param cle_arme] se tient à deux mains sans laisser de place au bouclier :
