@@ -92,6 +92,15 @@
 			"type": "number",
 			"minimum": 2
 		},
+		"_enceinte": {
+			"type": "string"
+		},
+		"enceinte": {
+			"type": "array",
+			"items": {
+				"type": "number"
+			}
+		},
 		"distance_semee": {
 			"type": "number",
 			"minimum": 5

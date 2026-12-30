@@ -87,6 +87,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les ennemis entrent te chercher | jouable |
 | Ennemis debout : moins de calculs | jouable |
 | Ennemis qui s'entraident | jouable |
+| L'épave | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
@@ -101,6 +102,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
+| Garlon, le chevalier qu'on ne voit pas | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -113,6 +115,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
+| L'histoire : Là où rien ne meurt | jouable |
 | Vagues et dragons viennent tout seuls | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles arrachées à la terre | jouable |
@@ -335,7 +338,7 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
+L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Sa pierre luit, bat lentement, et brille plus fort pendant un sort. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
 
 - **Où** : Partout sur la carte d'essai : en main, dans le dos et au sol.
 - **Comment l'essayer** : Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».
@@ -351,7 +354,7 @@ L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les a
 | Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
 | Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
 | Modèle du bouclier rond | res://assets/armes_heros/bouclier_rond.glb | res://assets/armes_heros/bouclier_rond.glb | `scripts/bdd/data/objets.json` |
-| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
+| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "livre_magicien": { "au_creux": { "place": [0.13, 0.03, -0.075], "degres": [0.0, 90.0, 0.0] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "livre_magicien": { "au_creux": { "place": [0.13, 0.03, -0.075], "degres": [0.0, 90.0, 0.0] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
 
 ## Attaque 1 en zone (test)
 
@@ -1515,6 +1518,22 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 | Il appelle jusqu'à (m, 0 = jamais) | 0 | 8 | `scripts/bdd/data/reglages.json` |
 | Différence de hauteur au plus (m) | 4 | 4 | `scripts/bdd/data/reglages.json` |
 
+## L'épave
+
+**État** : jouable (suivi : [#1008](https://github.com/Chakapif/mon-jeu/issues/1008))
+
+Un engin venu d'ailleurs s'est écrasé dans la lande du nord-ouest. Il a labouré la terre sur trente mètres avant de s'y planter, le nez enfoui, la coupole brisée ; deux feux grésillent encore et la fumée monte de la brèche. Dessous, sur le plancher, un fusil. Le prendre change ta façon de jouer ; le reposer te rend ton héros, et le fusil reparaît dans l'épave. Tout est provisoire : la place, l'allure, les fumées, la portée.
+
+- **Où** : Au nord-ouest de la carte d'essai, dans la plaine entre la mare et le bord.
+- **Comment l'essayer** : Approche de la brèche, sur le flanc de la coupole. F ou un clic droit : prendre le fusil. T le repose : ton héros revient et le fusil est de nouveau là. À regarder : la terre repoussée devant, le sillon et les débris derrière, les feux qui s'éteignent un instant.
+- **Pour le mettre dans le jeu** : Mettre "epave": true dans scripts/bdd/data/systemes.json, ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json et poser scenes/essais/epave.tscn sur cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| orientation (degrés) | 35 | 35 | `scripts/bdd/data/epave.json` |
+| portée pour prendre le fusil (m) | 5 | 5 | `scripts/bdd/data/epave.json` |
+| terre brûlée : chaleur (0 à 1) | 0.18 | 0.18 | `scripts/bdd/data/epave.json` |
+
 ## Seize emplacements d'équipement
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
@@ -1764,6 +1783,25 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 | Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
 | Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
 
+## Garlon, le chevalier qu'on ne voit pas
+
+**État** : jouable (suivi : [#841](https://github.com/Chakapif/mon-jeu/issues/841))
+
+Un duel dans une clairière enneigée, contre un chevalier invisible. On ne voit que ses pas dans la neige, son souffle et son ombre. Il tourne autour du héros et frappe, ou prend du champ et se rue. Passé trop près d'un sapin chargé, il est enseveli : on le voit, et les coups comptent en entier. Parer son coup doré le découvre aussi. À 40 % de sa vie, la tempête se lève : plus d'ombre, des traces qui s'effacent en deux secondes, mais il saigne. Sa phase à cheval est écrite et débranchée, en attendant son cheval.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /garlon ; la même commande, une fois là-bas, recommence le duel. Se tenir près d'un sapin chargé pour l'y attirer, dasher quand la neige se fend, lever le bouclier quand sa pointe s'allume en or. Rien n'est perdu ni gagné : à bout de vie, le duel recommence. Retour : /monde seul.
+- **Pour le mettre dans le jeu** : Le duel s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Sa vie, en secondes de coups d'un joueur moyen | 52 | 52 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Commencer à cheval | false | false | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Part de sa vie où la tempête se lève | 0.4 | 0.4 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Combien de temps un sapin l'ensevelit (s) | 4.5 | 4.5 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Au bout de combien de temps un sapin se recharge (s) | 40 | 40 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Part de vie que coûte sa ruée | 0.25 | 0.25 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+
 ## Un géant au hasard dans les vagues
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -1962,6 +2000,20 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 |---|---|---|---|
 | Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 | Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
+
+## L'histoire : Là où rien ne meurt
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Dix-huit quêtes, une seule fin. Maëlle attend au bord de la route. Chaque quête a ses étapes, et le monde se souvient : qui est mort, qui a été sauvé, ce qu'on a choisi. Un mort ne revient pas, sa place reste vide. Le héros qui tombe perd sa mémoire du monde, mais son nom reste gravé sur le mur.
+
+- **Où** : Partout sur la carte d'essai, et au grand siège. La première quête commence près de Maëlle.
+- **Comment l'essayer** : Le journal (J) dit l'étape en cours en une phrase, puis le passé. Terminal : /histoire 5 mène au début de la cinquième quête, avec le niveau et la mémoire qui vont avec. /histoire_choix <option> choisit à la place du joueur. Les fiches : scripts/bdd/data/essai/histoire/ (mode d'emploi : LISEZMOI.md).
+- **Pour le mettre dans le jeu** : Non : l'histoire est celle de la carte d'essai. La carte de jeu garde ses quêtes.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| ce que dit Maëlle à la première quête | { "proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?", "en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.", "a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.", "terminee": "Merci encore pour ton aide.", "proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?" } | { "proposition": "Ils sont trois, à l\'ouest, dos au château. Couche-les.", "en_cours": "Ils sont trois, à l\'ouest, dos au château. Frappe jusqu\'à ce qu\'ils restent à terre.", "a_rendre": "Tu es encore debout. Celui d\'avant n\'a pas eu le temps de choisir. Toi, choisis.", "terminee": "La pluie ne s\'arrête pas.", "proposition_suivante": "Ils se sont relevés. Ils sont trois, à l\'ouest. Gaspard vend de quoi durer, près de la porte du château." } | `scripts/bdd/data/quetes.json` |
 
 ## Vagues et dragons viennent tout seuls
 
@@ -2223,12 +2275,11 @@ Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu rep
 Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B) : elle va à sa place. V maintenu la prend en main ; un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets, aussi. Un coup reçu ou une attaque la fait lâcher. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Relâcher V, ou cliquer de nouveau, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
+- **Comment l'essayer** : Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Une attaque la range ; un coup reçu fait mal, mais elle reste en main. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
 - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| V : 1, à maintenir ; 0, un appui la prend, un autre la range | 0 | 1 | `scripts/bdd/data/reglages.json` |
 | vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
 | vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
 | effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
@@ -2243,10 +2294,10 @@ Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est 
 
 **État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
-Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
+Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Quatre différences : elle ne fait pas voler, un coup reçu la fait lâcher, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
 
 - **Où** : Dans la cour du château, chez Gaspard, près de la porte.
-- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place. V maintenu la prend en main, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
+- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place, et en main. V la range ou la reprend, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
 - **Pour le mettre dans le jeu** : Il faut d'abord y allumer "longue_vue", qui donne aussi la divine : retirer celle-ci de "fournis" (scripts/bdd/data/butin.json). Puis mettre "longue_vue_commune": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2566,7 +2617,7 @@ Un ennemi qui frappe de près ne touche plus à travers une porte fermée, un mu
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
+Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. La tour du milieu en tient cinq, ou deux quand les deux moitiés sont déjà percées : des fentes y montent, puis elle s'écroule en blocs. Ce qui reste debout de chaque côté d'une brèche se casse aussi. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
 
 - **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.
 - **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
@@ -2576,6 +2627,9 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 |---|---|---|---|
 | où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 59.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
 | coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+| coups pour abattre la tour du milieu | 5 | 5 | `scripts/bdd/data/murs_cassables.json` |
+| coups quand elle est seule entre deux brèches | 2 | 2 | `scripts/bdd/data/murs_cassables.json` |
+| coups pour abattre un reste de mur | 1 | 1 | `scripts/bdd/data/murs_cassables.json` |
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
@@ -2976,9 +3030,9 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
-| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en trois. | `scripts/bdd/data/quetes.json` |
-| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre trois ? | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu trois, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Ils sont trois, à l'ouest, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Ils sont trois, à l'ouest, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Ils sont trois, à l'ouest, dos au château. Frappe jusqu'à ce qu'ils restent à terre. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -3100,8 +3154,8 @@ Une fois les 3 squelettes abattus, Maëlle rejoint le joueur et le suit. En rend
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Squelettes à abattre, à chaque quête (quantite) | { "type": "tuer", "cible": "squelette", "quantite": 10.0, "libelle": "Squelettes tués" } | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | `scripts/bdd/data/quetes.json` |
-| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
+| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Prends. Il n\'en aura plus besoin.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu es encore debout. Celui d'avant n'a pas eu le temps de choisir. Toi, choisis. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
 ## Les vagues dures rapportent plus
@@ -3372,13 +3426,15 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades, une roulade, et un avion pour trente secondes. Il fait mal, mais il subit 1,75 fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.
 
 - **Où** : Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.
-- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. Q et E : pas de côté ; A et D tournent, comme avec le héros. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
+- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Au-delà de 50 m, la balle ne fait rien : le viseur pâlit et dit la distance. Clic droit tenu : l'œil dans la lunette, tout est 4 fois plus près, et la balle part au point rouge. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. A et D : pas de côté ; Q et E tournent. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
 - **Pour le mettre dans le jeu** : Mettre "soldat_du_futur": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | force d'une balle (part de l'attaque) | 0.32 | 0.32 | `scripts/bdd/data/soldat_du_futur.json` |
 | balle à la tête (multiplie) | 1.5 | 1.5 | `scripts/bdd/data/soldat_du_futur.json` |
+| lunette (grossit) | 4 | 4 | `scripts/bdd/data/soldat_du_futur.json` |
+| portée d'une balle (m) | 50 | 50 | `scripts/bdd/data/soldat_du_futur.json` |
 | recharge (s) | 2 | 2 | `scripts/bdd/data/soldat_du_futur.json` |
 | écart de plus à chaque balle (degrés) | 0.42 | 0.42 | `scripts/bdd/data/soldat_du_futur.json` |
 | force d'une grenade (part de l'attaque) | 3 | 3 | `scripts/bdd/data/soldat_du_futur.json` |
@@ -3553,7 +3609,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
+- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. 6 : Dispersion, à la place du bouclier : 6 s sans rien faire d'autre que marcher, avec 60 % de dégâts en moins, la barre arrêtée. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : le Tisseombre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3564,6 +3620,8 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
+| Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
+| Dégâts en moins pendant Dispersion (part) | 0.6 | 0.6 | `scripts/bdd/data/facons/tisseombre.json` |
 
 ## Ton fantôme
 

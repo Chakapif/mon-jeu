@@ -36,13 +36,15 @@ const FICHIER := DOSSIER + "/a_tester.jsonl"
 const ETAT := DOSSIER + "/a_tester_etat.json"
 const ETAT_FICHES := DOSSIER + "/fiches_essais_etat.json"
 const ETAT_LIVREE := DOSSIER + "/a_tester_livree_etat.json"
+const ETAT_PREMIERS_PAS := DOSSIER + "/premiers_pas_etat.json"
 const CLES_LIVREES := ["id", "texte", "fiche", "trace", "commande", "lieu", "retour", "au_clic", "sans_bouton"]
 const TEXTE_MAX := 60       # deux lignes à l'écran
 const CARTE_D_OFFICE := "essai"  # celle d'une ligne locale qui n'en nomme pas
 const LOCALE := "locale"    # messages/a_tester.jsonl
 const LIVREE := "livrée"    # data/a_tester.json
 const FICHES := "fiches"    # le catalogue des fiches d'essai
-const ETATS := {LOCALE: ETAT, LIVREE: ETAT_LIVREE, FICHES: ETAT_FICHES}
+const PREMIERS_PAS := "premiers pas"  # data/premiers_pas.json (premiers_pas.gd)
+const ETATS := {LOCALE: ETAT, LIVREE: ETAT_LIVREE, FICHES: ETAT_FICHES, PREMIERS_PAS: ETAT_PREMIERS_PAS}
 const INTERVALLE := 1.0  # s entre deux lectures
 const BORD := 2000.0     # m : au-delà, ce n'est pas un lieu
 const GARDES := 200      # états retenus pour des lignes qui ne sont plus dans la liste
@@ -50,6 +52,10 @@ const GARDES := 200      # états retenus pour des lignes qui ne sont plus dans 
 const PAR_LE_JOURNAL := "par le journal"
 const AU_CLIC := "au clic"
 const PAR_L_ASSISTANT := "par l'assistant"
+## L'avis du joueur sur une ligne (panneau_essais.gd, ✓ et ✗). Une ligne cochée sans avis, d'avant
+## les deux boutons ou cochée par le journal, compte comme ✓.
+const VA := "ok"
+const VA_PAS := "non"
 
 ## Vrai : le fichier local compte, et la porte peut le changer. Un test le change.
 static var par_le_fichier := OS.get_cmdline_user_args().has("--terminal")
@@ -87,11 +93,8 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS  # le chat ouvert met le jeu en pause
 	add_to_group("liste_a_tester")
 	_carte = get_node("/root/Sauvegarde").carte
-	_allumes = Fiches.systemes_allumes(_carte)
-	for fiche in Fiches.lire(_carte):
-		_fiches[fiche["id"]] = fiche
-	if est_allumee(_carte):
-		_livrees = lire_la_livree()["listes"][_carte]["lignes"]
+	_lire_les_fiches()
+	_livrees = _lignes_livrees()
 	relire()
 	get_node("/root/Debug").ligne_notee.connect(_sur_ligne_notee)
 	var minuterie := Timer.new()
@@ -99,6 +102,16 @@ func _ready() -> void:
 	minuterie.autostart = true
 	minuterie.timeout.connect(relire)
 	add_child(minuterie)
+
+
+func _lire_les_fiches() -> void:
+	_allumes = Fiches.systemes_allumes(_carte)
+	for fiche in Fiches.lire(_carte):
+		_fiches[fiche["id"]] = fiche
+
+
+func _lignes_livrees() -> Array:
+	return lire_la_livree()["listes"][_carte]["lignes"] if est_allumee(_carte) else []
 
 
 ## La fiche d'essai d'une ligne, {} si elle n'en a pas.
@@ -114,6 +127,35 @@ func est_cochee(id: String) -> bool:
 func cliquer(id: String) -> void:
 	_marquer(id, not est_cochee(id), AU_CLIC)
 	_enregistrer()
+
+
+## VA, VA_PAS, ou "" : rien de dit.
+func avis_de(id: String) -> String:
+	var etat: Dictionary = _etats.get(id, {})
+	return etat.get("avis", VA if etat.get("coche", false) else "")
+
+
+## Le joueur dit que [param id] va (VA), ne va pas (VA_PAS), ou retire son avis (""). La ligne est
+## cochée dans les deux premiers cas : elle a été essayée, et le journal ne la change plus.
+func donner_avis(id: String, avis: String) -> void:
+	_marquer(id, avis != "", AU_CLIC)
+	if avis != "":
+		_etats[id]["avis"] = avis
+	var ligne: Dictionary = {}
+	for l in lignes:
+		if l["id"] == id:
+			ligne = l
+	get_node("/root/Debug").noter("avis", "%s, %s, « %s », carte %s%s" % [
+		{VA: "✓ ça va", VA_PAS: "✗ ça ne va pas"}.get(avis, "retiré"), id, ligne.get("texte", ""), _carte, _ou_est_le_heros()])
+	_enregistrer()
+
+
+func _ou_est_le_heros() -> String:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if heros == null:
+		return ""
+	var p := heros.global_position
+	return ", en (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
 
 
 ## Ce que le jeu apporte lui-même, {} s'il n'y a rien ou si c'est illisible.
@@ -265,7 +307,7 @@ func _lire_la_source() -> String:
 	if sorte == LOCALE:
 		return "\n".join(_d_ici)
 	var jouables := _fiches.values().filter(func(f: Dictionary) -> bool:
-		return f["etat"] == "jouable" and _est_la(f["systeme"]))
+		return f["etat"] == "jouable" and _est_la(f["systeme"]) and (par_le_fichier or not f.get("surprise", false)))
 	return "\n".join(jouables.map(func(f: Dictionary) -> String: return JSON.stringify({"fiche": f["id"]})))
 
 
@@ -374,7 +416,7 @@ func _suivre_la_demande(id: String, demande) -> void:
 # --- Cocher ------------------------------------------------------------------
 
 func _sur_ligne_notee(texte: String) -> void:
-	if texte.begins_with("[essai]") or not is_inside_tree():
+	if texte.begins_with("[essai]") or texte.begins_with("[avis]") or not is_inside_tree():
 		return  # les nôtres, ou la carte qui se ferme
 	var cochees := false
 	for id: String in _traces:
@@ -428,6 +470,8 @@ func _lire_etats() -> void:
 		for cle in ["heure", "facon", "preuve"]:
 			if vus[id].get(cle) is String:
 				_etats[id][cle] = vus[id][cle]
+		if vus[id]["coche"] and vus[id].get("avis") in [VA, VA_PAS]:
+			_etats[id]["avis"] = vus[id]["avis"]
 		if vus[id].get("demande") is bool:
 			_etats[id]["demande"] = vus[id]["demande"]
 

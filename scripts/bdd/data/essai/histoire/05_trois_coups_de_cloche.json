@@ -1,0 +1,212 @@
+{
+	"a_venir": true,
+	"_etat": "à venir tant que le navire fantôme (navire-eglise) n'est pas dans main ; prête par ailleurs : essayée sur chantier-navire-fantome-2 (le feu l'appelle, la trappe, la sœur, l'anneau), et sans lui une épave échouée. Ôter « a_venir » quand le navire entre. Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
+	"titre": "Trois coups de cloche",
+	"acte": 1,
+	"lieu": "le navire fantôme",
+	"niveau": 9,
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La brume vient de la mer. Elle ne s'arrête pas à la grève.",
+			"voix": ""
+		}
+	],
+	"etapes": [
+		{
+			"id": "cloche",
+			"secours": false,
+			"type": "aller",
+			"trace": "\\[navire\\] le héros est à bord|\\[histoire\\] passage : navire",
+			"exemple": "[navire] le héros est à bord, à 40 s du passage",
+			"journal": "Le feu l'a appelé. Le navire longe la côte. Monte à bord.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le pont est mouillé. Personne ne tient la barre.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "sur la grève au pied du phare, là où le navire longe la côte",
+			"ici": true
+		},
+		{
+			"id": "cale",
+			"secours": false,
+			"type": "attendre",
+			"trace": "\\[navire\\] la trappe est ouverte|\\[histoire\\] passage : cale ouverte",
+			"exemple": "[navire] la trappe est ouverte, ils sont 3",
+			"journal": "On frappe sous le pont. Arrache la trappe.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des mains. Des visages. Ils ne disent rien, ils sortent.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "sous le pont du navire, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "soeur",
+			"secours": false,
+			"type": "choisir",
+			"choix": "soeur",
+			"journal": "Au fond de la cale, quelqu'un se relève.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "La dernière ne sort pas comme les autres. Elle porte le même anneau qu'Isaure.",
+					"voix": ""
+				}
+			],
+			"options": [
+				{
+					"id": "abattue",
+					"trace": "\\[histoire\\] passage : sœur abattue",
+					"exemple": "[histoire] passage : sœur abattue",
+					"memoire": {
+						"mort:soeur_isaure": true,
+						"porte:anneau": true
+					}
+				},
+				{
+					"id": "emportee",
+					"trace": "\\[navire\\] reparti au large|\\[histoire\\] passage : sœur emportée",
+					"exemple": "[navire] reparti au large, sans le héros, 0 captifs emportés",
+					"memoire": {
+						"perdu:anneau": true
+					}
+				}
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "au fond de la cale, là où tu es",
+			"ici": true,
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Isaure doit voir cet anneau. Sa forge est au sud-est, à la forteresse.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "anneau",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Retourne voir Isaure, à sa forge, au sud-est du phare.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Tu poses l'anneau sur l'enclume.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue"
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "…",
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue"
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "Prends celle-ci. C'est ma meilleure.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue"
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Tu n'as rien rapporté. Elle le voit à tes mains.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "Ils l'ont emmenée où ?",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "Prends celle-ci. Ramène-la.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
+				}
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à la forge d'Isaure, à la forteresse, au sud-est du phare"
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "",
+			"texte": "Isaure retourne à la forge. Elle ne pleure pas.",
+			"voix": ""
+		}
+	],
+	"memoire": {},
+	"donne": {
+		"emplacement": "arme",
+		"rarete": "rare"
+	},
+	"passe": "La sœur d'Isaure était dans la cale. Il était trop tard. Isaure ne pleure pas.",
+	"a_tester": {
+		"commande": "/lieu phare"
+	},
+	"repliques": {
+		"isaure": [
+			{
+				"qui": "isaure",
+				"texte": "La cloche. Tu l'as entendue toi aussi.",
+				"voix": ""
+			}
+		],
+		"maelle": [
+			{
+				"qui": "maelle",
+				"texte": "Ils prennent ceux qui sont seuls. Toujours.",
+				"voix": ""
+			}
+		],
+		"roland": [
+			{
+				"qui": "roland",
+				"texte": "Le gardien gardait la lumière éteinte. Il avait ses raisons.",
+				"voix": "",
+				"si": {
+					"choix:gardien": "de_dos"
+				}
+			}
+		]
+	}
+}

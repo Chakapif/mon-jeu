@@ -69,6 +69,7 @@ func _maillage(nom: String) -> Mesh:
 
 ## Les pierres montent du sol et s'assemblent, puis le passage s'ouvre du milieu vers le bord.
 func ouvrir() -> void:
+	get_node("/root/Debug").noter("portail", "s'ouvre : " + _pour_le_journal())
 	visible = true
 	set_process(true)
 	_jouer(sons_ouverture)
@@ -78,6 +79,7 @@ func ouvrir() -> void:
 
 
 func fermer() -> void:
+	get_node("/root/Debug").noter("portail", "se ferme : " + _pour_le_journal())
 	var animation := create_tween()
 	animation.tween_method(_montrer, 1.0, 0.0, duree_fermeture)
 	animation.tween_callback(_eteindre)

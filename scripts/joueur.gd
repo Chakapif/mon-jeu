@@ -28,6 +28,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
+const MemoireDuMonde := preload("res://scripts/histoire/memoire_du_monde.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -39,6 +40,8 @@ var ameliorations: Ameliorations
 var assaut: Assaut
 ## Ce qu'un voleur emporte en ce moment (système « gobelin_voleur »).
 var larcin := Larcin.new()
+## Ce dont le monde se souvient pour ce héros (système « histoire ») : il la perd avec lui.
+var histoire := MemoireDuMonde.new()
 ## Les rangements de la barre faits par une commande, du plus ancien au dernier : ce qu'il
 ## faut pour les défaire (rangement_sorts.gd).
 var rangements: Array = []
@@ -93,6 +96,8 @@ const PLACE_LONGUE_VUE := "longue_vue"  # emplacements.json, « a_part »
 ## Le héros la tient, ou l'a rangée. Jamais enregistré : une partie se reprend l'arme en main.
 signal longue_vue_change
 var longue_vue_en_main := false
+var longue_vue_raison := ""  # pourquoi elle vient d'être rangée sans son geste ; "" : c'est lui
+var _longue_vue_retenue := {}  # voir retenir_la_longue_vue()
 ## La partie relue la tenait à la place de l'arme : butin_joueur.gd le dit une fois.
 var longue_vue_deplacee := false
 signal barre_change
@@ -427,14 +432,59 @@ func equipements() -> Dictionary:
 
 ## Prend la longue-vue en main, l'arme au dos, ou la range. L'arme reste équipée, avec tout
 ## ce qu'elle donne. Faux si rien ne change : pas de longue-vue à sa place, héros mort.
-func tenir_la_longue_vue(oui: bool) -> bool:
+## [param raison] : ce qui la range à sa place à lui (« Tu attaques ») ; longue_vue.gd le lui dit.
+func tenir_la_longue_vue(oui: bool, raison := "") -> bool:
 	oui = oui and personnage.est_vivant() and Equipement.a_part(PLACE_LONGUE_VUE) \
 		and personnage.equipement.obtenir(PLACE_LONGUE_VUE) != ""
 	if oui == longue_vue_en_main:
 		return false
 	longue_vue_en_main = oui
+	longue_vue_raison = raison
 	longue_vue_change.emit()
 	return true
+
+
+## La prend en main, où qu'elle soit : à sa place, ou dans le sac, d'où elle va d'abord à sa
+## place. [param cle] : laquelle des deux ; "" : celle qui est à sa place, sinon celle du sac.
+## Faux s'il ne l'a pas, ou s'il ne peut rien tenir.
+func prendre_la_longue_vue(cle := "") -> bool:
+	if cle == "":
+		cle = longue_vue_portee() if longue_vue_portee() != "" else longue_vue_du_sac()
+	return cle != "" and personnage.est_vivant() and equiper(PLACE_LONGUE_VUE, cle) and tenir_la_longue_vue(true)
+
+
+## Le geste de tout le monde (V, sa case de la barre, un clic sur elle, /longue_vue) : en main,
+## elle se range ; sinon, il la prend. Faux si rien ne change.
+func basculer_la_longue_vue(cle := "") -> bool:
+	if longue_vue_en_main and cle in ["", longue_vue_portee()]:
+		return tenir_la_longue_vue(false)
+	return prendre_la_longue_vue(cle)
+
+
+# Le sac et la barre s'en vont : une autre partie se lit, ou la carte se ferme. Ce qui est déjà
+# retenu reste : on passe ici plusieurs fois avant de lire la partie suivante (accueil.gd), le sac
+# déjà vide ou les objets de la carte déjà oubliés.
+func retenir_la_longue_vue() -> void:
+	var case := barre_objets.find_custom(func(cle: String) -> bool: return cle != "" and est_une_longue_vue(cle))
+	if longue_vue_en_main:
+		_longue_vue_retenue["en_main"] = true
+	if case >= 0:
+		_longue_vue_retenue["case"] = case
+
+
+## Dans la partie qu'on vient de lire (une autre carte, un essai de combat fini, la partie rouverte),
+## la longue-vue retrouve sa case, si elle est libre, et la main si elle y était. Sans longue-vue dans
+## cette partie, ou sur une carte qui n'en a pas, ce sera pour la suivante. Vrai si elle est en main.
+func reprendre_la_longue_vue() -> bool:
+	var avant := _longue_vue_retenue
+	var sienne := longue_vue_portee() if longue_vue_portee() != "" else longue_vue_du_sac()
+	if avant.is_empty() or sienne == "" or not Equipement.a_part(PLACE_LONGUE_VUE):
+		return false
+	_longue_vue_retenue = {}
+	var case: int = avant.get("case", -1)
+	if case >= 0 and barre_objets[case] == "" and not barre_objets.has(sienne):
+		poser_dans_barre(case, sienne)
+	return avant.get("en_main", false) and prendre_la_longue_vue()
 
 
 # Elle a sa place depuis le 29/12. Avant, elle prenait celle de l'arme, et l'arme attendait
@@ -455,8 +505,6 @@ func _placer_la_longue_vue(a_sa_place: String) -> void:
 	personnage.arme_rangee = ""
 	if est_une_longue_vue(a_sa_place) and Equipement.a_part(PLACE_LONGUE_VUE) and inventaire.retirer(a_sa_place, 1):
 		portes.equiper_objet(PLACE_LONGUE_VUE, a_sa_place)
-	if longue_vue_en_main:
-		tenir_la_longue_vue(false)
 
 
 ## La divine ("longue_vue") ou celle du marchand ("longue_vue_commune") : même place, une à la fois.
@@ -518,6 +566,7 @@ func perdre_l_equipement() -> void:
 			if not marchand.rachats.has(vente):
 				_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
 	if personnage.equipement.obtenir(PLACE_LONGUE_VUE) != "":
+		tenir_la_longue_vue(false, "Équipement perdu")
 		desequiper(PLACE_LONGUE_VUE)
 	for emplacement in personnage.equipement.vers_dictionnaire():
 		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
@@ -675,10 +724,14 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["proteges"] = inventaire.proteges.duplicate()
 	if not attentes.is_empty():
 		donnees["attentes"] = attentes.duplicate()
+	if not histoire.faits.is_empty() or not histoire.compteurs.is_empty():
+		donnees["histoire"] = histoire.vers_dictionnaire()
 	return donnees
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	retenir_la_longue_vue()
+	tenir_la_longue_vue(false)  # avant sa vie : une partie moins en forme passerait pour un coup reçu
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	compagnon = _compagnon_lu(donnees.get("compagnon"))
 	var donnees_personnage = donnees.get("personnage", {})
@@ -731,6 +784,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
 		quetes.charger_dictionnaire(donnees_quetes)
+	histoire.charger_dictionnaire(donnees.get("histoire"))  # absente : un héros neuf
 
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
@@ -760,3 +814,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# Tout de suite : la vie et la mana relues dépendent de la tenue, des cartes et
 	# des bisous, connus seulement maintenant.
 	actualiser_le_style()
+	reprendre_la_longue_vue()

@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="1_ennemi"]
+[ext_resource type="Script" path="res://scripts/mondes/mort_des_sabres.gd" id="2_mort"]
+
+[node name="MortDesSabres" instance=ExtResource("1_ennemi")]
+script = ExtResource("2_mort")

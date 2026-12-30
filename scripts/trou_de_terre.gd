@@ -14,14 +14,15 @@ const PROFIL := [[0.0, 0.015, 0.65, 1.0], [0.4, 0.02, 0.7, 1.0], [0.62, 0.05, 0.
 	[0.98, 0.1, 1.0, 0.85], [1.28, 0.01, 1.0, 0.0]]
 
 
-static func poser(monde: Node3D, centre: Vector3, rayon: float, duree: float) -> MeshInstance3D:
+## [param relief] : hauteur du bourrelet, plus basse pour un grand trou qui cacherait le butin.
+static func poser(monde: Node3D, centre: Vector3, rayon: float, duree: float, relief := 1.0) -> MeshInstance3D:
 	var trou: MeshInstance3D = (load("res://scripts/trou_de_terre.gd") as GDScript).new()
 	trou.name = "TrouDeTerre"
 	trou.top_level = true
 	trou.position = centre
 	trou.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	monde.add_child(trou, true)
-	trou._creuser(rayon)
+	trou._creuser(rayon, relief)
 	var fin := trou.create_tween()
 	fin.tween_interval(duree * 0.7)
 	fin.tween_property(trou.material_override, "albedo_color:a", 0.0, duree * 0.3)
@@ -29,12 +30,12 @@ static func poser(monde: Node3D, centre: Vector3, rayon: float, duree: float) ->
 	return trou
 
 
-func _creuser(rayon: float) -> void:
+func _creuser(rayon: float, relief: float) -> void:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for cran: Array in PROFIL:
 		for i in TRANCHES:
-			var bosse: float = cran[1] * rayon * (0.6 + 0.8 * absf(sin(i * 2.7 + cran[0] * 5.0)))
+			var bosse: float = cran[1] * rayon * relief * (0.6 + 0.8 * absf(sin(i * 2.7 + cran[0] * 5.0)))
 			var large: float = cran[0] * rayon * (0.9 + 0.2 * absf(sin(i * 1.9)))
 			var ici := _au_sol(Vector3.FORWARD.rotated(Vector3.UP, i * TAU / TRANCHES) * large) + Vector3.UP * bosse
 			outil.set_uv(Vector2(ici.x + position.x, ici.z + position.z) * 0.45)

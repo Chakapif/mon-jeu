@@ -3,6 +3,7 @@
 	"bois": false,
 	"galerie": false,
 	"pierre": false,
+	"metiers": false,
 	"outils_qualite": false,
 	"auto_attaque_joueur": false,
 	"coffres": false,
@@ -100,6 +101,7 @@
 	"etoiles_rondes": false,
 	"reflets_du_ciel": false,
 	"ombres_legeres": false,
+	"histoire": false,
 	"limite_rattrapage": false,
 	"lecture_d_avance": false,
 	"orage_electrique": false,
@@ -156,10 +158,12 @@
 	"plongeon": false,
 	"loup_compagnon": false,
 	"necromancien": false,
+	"pont_des_sabres": false,
 	"elephants_guerre": false,
 	"gobelin_voleur": false,
 	"lieu_feux": false,
 	"lieu_tumulus": false,
+	"lieu_village_abandonne": false,
 	"camera_dos_au_mur": false,
 	"choix_allumes": false,
 	"commandes_groupees": false,
@@ -196,5 +200,6 @@
 	"canon_realiste": false,
 	"lit_de_repos": false,
 	"petites_barres": false,
-	"cethiel_resculpte": false
+	"cethiel_resculpte": false,
+	"epave": false
 }

@@ -1,7 +1,8 @@
 # Les outils de développement
 
 Ils servent à fabriquer et à vérifier le jeu. Aucun n'est dans une version exportée. Chacun dit son usage complet en tête
-de fichier, ou dans le `LISEZMOI.md` de son dossier.
+de fichier, ou dans le `LISEZMOI.md` de son dossier. Comment on travaille : [`REGLES_DE_TRAVAIL.md`](./REGLES_DE_TRAVAIL.md).
+Tous les outils, un par ligne : [`TOUS_LES_OUTILS.md`](./TOUS_LES_OUTILS.md). Ce qu'il y a dans la banque : [`banque/LISTE.md`](./banque/LISTE.md).
 
 | Outil | À quoi il sert |
 |---|---|
@@ -24,6 +25,14 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier.
 | `poste/noter` | une ligne par essai, décision ou travail, dans un historique qui reste sur le poste |
 | `poste/degager-liaison` | répare WSL quand les programmes de Windows ne répondent plus |
 | `depot/verifier_prive.py` | cherche clés, adresses et noms privés avant un enregistrement : ce dépôt est public |
+| `depot/lister_outils.py` | réécrit le tableau de tous les outils d'après leurs en-têtes ; `--verifier` signale un en-tête manquant |
+| `banque/lister.py` | réécrit la liste de la banque (nom, auteur, licence, lien) d'après ses `SOURCES.md` |
+| `depot/controler_branche.py` | ce qu'une branche change, et ce qu'il faut regarder avant de la fusionner |
+| `depot/perdu_entre.py` | ce qu'une version a perdu ou gagné par rapport à une autre : systèmes, commandes, valeurs |
+| `depot/reunir` | réunit plusieurs branches en une nouvelle, sans toucher à la copie de travail |
+| [`serveur/calcul`](./serveur/CALCUL.md) | joue tests, imports et photos sur un serveur, chacun à son tour |
+| [`serveur/agents`](./serveur/CLAUDE_SUR_LE_SERVEUR.md) | fait travailler des agents Claude sur le serveur |
+| `poste/regles` | montre à chacun, deux fois, les règles du moment qu'il n'a pas vues |
 
 Chaque poste a ses propres dossiers et ses propres noms : copier [`reglages.exemple`](./reglages.exemple) dans
 `~/.config/mon-jeu/outils.conf` et le changer là. Sans ce fichier, les outils prennent les valeurs de l'exemple.

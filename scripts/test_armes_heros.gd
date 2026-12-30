@@ -27,6 +27,8 @@ const ARMES := {
 }
 ## Une prise vaut pour un outil (le nom de son nœud) ou pour un modèle (le nom de son fichier).
 const OUTILS := ["Pioche", "HacheBucheron"]
+## Tenu dans la main gauche, sans poignée : sa place est dans « au_creux » de sa prise.
+const LIVRE := "livre_magicien"
 ## Les armes à deux mains d'Isaure : leur seul modèle est le réaliste, sur toutes les cartes.
 const A_DEUX_MAINS := ["epee_deux_mains", "lance", "marteau"]
 ## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
@@ -66,8 +68,10 @@ func _lancer() -> void:
 		await _tester_la_lame("dague" + suffixe)
 		await _tester_l_arbalete("arbalete" + suffixe)
 		await _tester_le_baton("baton" + suffixe)
+	await _tester_la_pierre()
 	for id: String in ["ecu", "bouclier_rond"]:
 		await _tester_le_bouclier(id)
+	await _tester_le_livre()
 	await _ouvrir("jeu")
 	await _garder_les_anciennes("carte de jeu")
 	CarteHeritiere.preparer()
@@ -198,7 +202,7 @@ func _verifier_les_lignes() -> void:
 # Une faute dans un nom de prise ne se verrait pas : l'arme se tiendrait comme avant.
 func _verifier_les_prises() -> void:
 	for nom: String in JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["prises"]:
-		_verifier(nom in OUTILS or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
+		_verifier(nom in OUTILS or nom == LIVRE or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
 			"prise « %s » : un outil, un modèle, ou une arme attendue" % nom)
 
 
@@ -213,10 +217,13 @@ func _garder_les_anciennes(carte: String) -> void:
 	_verifier(Catalogue.lister_capacites().all(func(c: Dictionary) -> bool: return not String(c.get("modele", "")).begins_with(NOUVELLES)),
 		"%s : aucune capacité non plus" % carte)
 	_donnees.inventaire.ajouter("epee")
+	_donnees.inventaire.ajouter("baton")
 	_donnees.equiper("arme", "epee")
 	await _images(5)
 	var attache := _pilote.get_node("Equipement_arme")
 	_verifier(attache.get_child(0).scene_file_path == KAYKIT + "sword_1handed.gltf", "%s : son épée en main" % carte)
+	var ancien := await _prendre("baton")
+	_verifier(ancien.get_node_or_null("PierreDuBaton") == null, "%s : l'ancien bâton, sans lueur" % carte)
 
 
 func _tenir(id: String, emplacement: String) -> void:
@@ -272,6 +279,25 @@ func _tester_le_baton(id: String) -> void:
 	_verifier(bois.y > 0.9, "%s : debout au repos, la tête en haut %s" % [id, bois.snappedf(0.01)])
 
 
+# La pierre bleue luit, et plus fort pendant un sort. Une seule petite lampe, sans ombre.
+func _tester_la_pierre() -> void:
+	var baton := await _prendre("baton")
+	var pierre := baton.get_node_or_null("PierreDuBaton")
+	_verifier(pierre != null and not pierre._matieres.is_empty(), "la pierre du bâton luit")
+	if pierre == null:
+		return
+	var lampes := baton.find_children("*", "Light3D", true, false)
+	_verifier(lampes.size() == 1 and not lampes[0].shadow_enabled and lampes[0].distance_fade_enabled,
+		"une seule lampe, sans ombre, éteinte au loin")
+	var calme: float = lampes[0].light_energy
+	_joueur.get_node("CombatJoueur").geste_joue.emit("Spellcast_Raise", 1.2)
+	await _images(35)
+	_verifier(pierre.eveil() > 0.8 and lampes[0].light_energy > 1.5 * calme,
+		"elle s'éveille au sort (%.2f, puis %.2f)" % [calme, lampes[0].light_energy])
+	await _images(150)
+	_verifier(pierre.eveil() == 0.0, "puis se calme")
+
+
 # Droit au bras, pointe en bas ; en garde, devant le buste et tourné vers l'ennemi.
 func _tester_le_bouclier(id: String) -> void:
 	_donnees.equiper("arme", "epee")
@@ -287,6 +313,20 @@ func _tester_le_bouclier(id: String) -> void:
 	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9 and face.z > 0.9, "%s : en garde, droit et de face %s" % [id, face.snappedf(0.01)])
 	_verifier(place.z > 0.3 and absf(place.x) < 0.3, "%s : en garde, devant le buste %s" % [id, place.snappedf(0.01)])
 	await _images(150)
+
+
+# Le livre est contre sa cuisse, la paume sur la couverture, et non la main au travers.
+func _tester_le_livre() -> void:
+	_donnees.equiper("arme", "baton")
+	_donnees.inventaire.ajouter(LIVRE)
+	_donnees.equiper("bouclier", LIVRE)
+	await _images(40)
+	var livre: Node3D = _pilote.get_node("Equipement_bouclier").get_child(0)
+	_verifier(livre.scene_file_path.get_file() == LIVRE + ".glb", "le livre : %s" % livre.scene_file_path.get_file())
+	var boite := _boite(_points(livre.scene_file_path))
+	var paume := livre.global_transform.affine_inverse() * _os("hand.l").lerp(_os("middle_01_l"), 0.8)
+	_verifier(absf(paume.x) > boite.end.x * 0.7, "le livre : la paume sur la couverture, pas dans les pages %s" % paume.snappedf(0.01))
+	_donnees.desequiper("bouclier")
 
 
 func _tester_l_arbalete(id: String) -> void:

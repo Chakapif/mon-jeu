@@ -3,6 +3,7 @@
 	"bois": true,
 	"galerie": true,
 	"pierre": true,
+	"metiers": true,
 	"outils_qualite": true,
 	"armes_a_distance": true,
 	"auto_attaque_joueur": true,
@@ -92,6 +93,7 @@
 	"limite_rattrapage": true,
 	"lecture_d_avance": true,
 	"orage_electrique": true,
+	"histoire": true,
 	"ombres_au_loin": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
@@ -155,6 +157,7 @@
 	"gobelin_voleur": true,
 	"lieu_feux": true,
 	"lieu_tumulus": true,
+	"lieu_village_abandonne": true,
 	"camera_dos_au_mur": true,
 	"choix_allumes": true,
 	"commandes_groupees": true,
@@ -165,6 +168,7 @@
 	"chateau_cassable": true,
 	"objets_realistes": true,
 	"gestes_realistes": true,
+	"pont_des_sabres": true,
 	"themes_interface": true,
 	"affiche_fps": true,
 	"planeur": true,
@@ -183,5 +187,6 @@
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,
-	"meubles_maison": true
+	"meubles_maison": true,
+	"epave": true
 }

@@ -66,6 +66,7 @@ func _ready() -> void:
 
 
 func ouvrir() -> void:
+	get_node("/root/Debug").noter("portail", "s'ouvre : " + _pour_le_journal())
 	visible = true
 	set_process(true)
 	_eclair(sons_ouverture)
@@ -79,10 +80,17 @@ func ouvrir() -> void:
 
 
 func fermer() -> void:
+	get_node("/root/Debug").noter("portail", "se ferme : " + _pour_le_journal())
 	var animation := create_tween().set_parallel()
 	animation.tween_property(_corps, "scale", Vector3(0.02, 0.02, 1.0), duree_fermeture)
 	animation.tween_property(_lumiere, "light_energy", 0.0, duree_fermeture)
 	animation.chain().tween_callback(_eteindre)
+
+
+## Lequel, et où s'il est déjà posé.
+func _pour_le_journal() -> String:
+	var debug := get_node("/root/Debug")
+	return debug.id_et_lieu(self) if is_inside_tree() else debug.id_de(self)
 
 
 func _eteindre() -> void:

@@ -1,13 +1,12 @@
 {
-	"_": "Finesse et rythme de l'image (scripts/reglages_image.gd, système reglages_image) : ce que le panneau F1 propose. Le premier choix de chaque liste ne change rien à l'image.",
-	"_depart": "Le choix de qui n'a encore rien choisi dans F1. L'image entière. « legere » a été essayée le 29/12, puis retirée.",
+	"_": "Qualité et rythme de l'image (scripts/reglages_image.gd, système reglages_image) : ce que proposent Échap > Options et F1. Le premier choix de chaque liste ne change rien à l'image.",
+	"_depart": "Le choix de qui n'a encore rien choisi. La plus nette. « legere » a été essayée le 29/12, puis retirée.",
 	"depart": { "finesses": "entiere", "rythmes": "ecran" },
-	"_finesses": "« largeur » : le décor se dessine au plus sur tant de pixels de large, puis s'agrandit à la fenêtre ; 0 : autant que la fenêtre. Une fenêtre plus étroite ne change pas. Textes, icônes et barres restent toujours à la taille de la fenêtre.",
+	"_finesses": "Les niveaux de « Qualité de l'image ». Chacun porte toutes ses valeurs : un gain de plus est une clé de plus dans chaque niveau. « id » est gardé dans le fichier du joueur : ne pas le changer ; « anciens » : les niveaux retirés que celui-ci remplace. « largeur » : le décor se dessine au plus sur tant de pixels de large, puis s'agrandit à la fenêtre ; 0 : autant que la fenêtre. Une fenêtre plus étroite ne change pas. Textes, icônes et barres restent toujours à la taille de la fenêtre.",
 	"finesses": [
-		{ "id": "entiere", "nom": "Entière", "largeur": 0 },
-		{ "id": "fine", "nom": "Fine", "largeur": 1680 },
-		{ "id": "moyenne", "nom": "Moyenne", "largeur": 1480 },
-		{ "id": "legere", "nom": "Légère", "largeur": 1280 }
+		{ "id": "entiere", "nom": "Haute (high)", "aide": "la plus nette", "largeur": 0 },
+		{ "id": "moyenne", "nom": "Moyenne (middle)", "aide": "équilibrée", "largeur": 1480, "anciens": ["fine"] },
+		{ "id": "legere", "nom": "Basse (low)", "aide": "la plus fluide", "largeur": 1280 }
 	],
 	"_rythmes": "« synchro » : chaque image attend l'écran ; en retard d'un rien, elle attend le tour suivant. Sans elle, l'image sort dès qu'elle est prête, au plus « au_plus » fois par seconde (0 : sans limite) ; elle peut se couper en deux quand on tourne vite.",
 	"rythmes": [

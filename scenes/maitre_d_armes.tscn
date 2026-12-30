@@ -16,30 +16,32 @@ systeme = "maitre_d_armes"
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 88, 0, 6)
 id_pnj = "pnj_maitre_d_armes"
 
-[node name="MannequinGauche" parent="." instance=ExtResource("mannequin")]
+[node name="MannequinGauche" parent="." node_paths=PackedStringArray("socle") instance=ExtResource("mannequin")]
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 85.6, 0, 8.6)
 echelle = 0.9
 sur_la_carte = false
+socle = NodePath("../PassageGauche")
 
 [node name="PassageGauche" type="StaticBody3D" parent="."]
 editor_description = "Au pied du mannequin : les chemins des ennemis ignorent les corps qui vivent, sans lui ils buteraient dessus."
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 85.6, 0, 8.6)
-collision_layer = 4
+collision_layer = 512
 collision_mask = 0
 
 [node name="Forme" type="CollisionShape3D" parent="PassageGauche"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("Mannequin")
 
-[node name="MannequinDroit" parent="." instance=ExtResource("mannequin")]
+[node name="MannequinDroit" parent="." node_paths=PackedStringArray("socle") instance=ExtResource("mannequin")]
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 90.8, 0, 6.6)
 echelle = 0.9
 sur_la_carte = false
+socle = NodePath("../PassageDroit")
 
 [node name="PassageDroit" type="StaticBody3D" parent="."]
 editor_description = "Au pied du mannequin : les chemins des ennemis ignorent les corps qui vivent, sans lui ils buteraient dessus."
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 90.8, 0, 6.6)
-collision_layer = 4
+collision_layer = 512
 collision_mask = 0
 
 [node name="Forme" type="CollisionShape3D" parent="PassageDroit"]

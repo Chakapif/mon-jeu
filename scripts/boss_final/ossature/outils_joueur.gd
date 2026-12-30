@@ -40,6 +40,15 @@ static func elan_du_dash(joueur: Node, secondes: float) -> float:
 	return maxf(0.0, float(fiche["distance"]) - joueur.vitesse * float(fiche["duree"]))
 
 
+## Le plus large trou que ce joueur peut passer, au mieux : un saut plein élan, un double saut s'il
+## l'a, son dash dépensé en l'air. Qu'il soit prêt ou non : il a le temps de l'attendre.
+static func plus_long_saut(joueur: Node) -> float:
+	var fiche: Dictionary = joueur.get_node("/root/Joueur").capacite("dash")
+	var sauts := maxf(1.0, Styles.valeur(joueur.get_node("/root/Joueur"), "nombre_sauts", 1.0))
+	var en_l_air: float = sauts * 2.0 * joueur._vitesse_de_saut() / joueur.gravite
+	return joueur.vitesse * en_l_air + maxf(0.0, float(fiche["distance"]) - joueur.vitesse * float(fiche["duree"]))
+
+
 static func vivant(joueur) -> bool:
 	return is_instance_valid(joueur) and joueur.is_inside_tree() and combat(joueur).est_vivant()
 

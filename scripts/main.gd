@@ -11,6 +11,7 @@ const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const Curseur := preload("res://scripts/curseur.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
@@ -145,10 +146,15 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_tumulus"):
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
+	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
+		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
+	if Catalogue.systeme_actif("lieu_village_abandonne"):
+		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
 		add_child(BeauxSorts.new())
+	load("res://scripts/histoire/histoire.gd").demarrer(self)  # s'en va seul là où elle est éteinte
 	if Catalogue.systeme_actif("signes_realistes"):
 		add_child(load("res://scripts/signes/premier_dessin.gd").new())
 	var butin := ButinJoueur.new()
@@ -167,6 +173,7 @@ func _ready() -> void:
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	Metiers.installer(self, $Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats") or Styles.actif():
 		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("construction"):

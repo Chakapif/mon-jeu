@@ -108,6 +108,11 @@ func erreur(categorie: String, message: String) -> void     # journal("erreur", 
 - Écrit chaque entrée à la fois sur `stdout` (`print`) et dans un fichier
   sous `user://logs/` (un fichier par session est raisonnable, le format
   exact est laissé à l'agent qui l'écrit).
+- Le fichier reçoit chaque ligne aussitôt, flushée : tout y est, même si le jeu plante
+  ou s'il est tué. `stdout` reçoit les lignes d'une image ensemble, en un seul `print` à
+  sa fin (chaque `print` écrit aussi `godot.log`) ; une alerte (`ATTENTION`, `ERREUR`)
+  ou un plantage les envoie aussitôt. Mêmes lignes, même ordre, partout :
+  `test_journal_groupe.gd`, qui fait aussi planter et tuer un jeu pour le vérifier.
 - Doit tolérer d'être appelé avant que `user://logs/` existe (le créer si
   besoin, via `DirAccess`).
 - `debug.gd` l'appelle uniquement via `attention()` / `info()` avec la
@@ -232,7 +237,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
-| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
+| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée ; dépecé (qui, où, comment il est mort, la part gardée et les autres) ; choix des os laissé ; forgé (la pièce avant et après, la matière) ; dépeçage ou forge arrêtés, et pourquoi ; rang atteint |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
 | `[quete]` | prise, à rendre (objectif atteint), abandonnée ou oubliée, rendue |
 | `[amelioration]` | carte prise, ou retrouvée à l'ouverture de la partie ; toutes perdues |
@@ -631,7 +636,7 @@ fermé, les enlève toutes. Au journal : `[fenetres]`. Test : `scripts/test_peti
 au plus près, là où le sol est plat et sec, sans toit ni ennemi à moins de 25 m ; sinon il
 ne bouge pas, et le chat dit pourquoi. `/lieu` seul donne la liste. Un nom de boss lance son
 combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une commande qui
-déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
+déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue toujours en main : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
 
 `/souris` prend, déplace et tourne (molette) ce qui est posé, avec un aperçu vert ou rouge (`scripts/souris_maquette.gd`,
@@ -690,10 +695,13 @@ Elle est à droite, sous la minimap. Rien à installer : sur la carte d'essai et
 siège, elle s'ouvre avec la carte.
 
 - **Essayer** : « Y aller » emmène le héros sur place, ou lance ce qu'il faut.
-- **Ça marche** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
-  clic sur sa case. Ce qui est coché reste sur l'ordinateur de chacun.
-- **Ça ne va pas** : F3 prend une image (dossier `messages`, plus bas), à joindre à une issue avec ce qui ne va pas. Rien
-  ne part tout seul.
+- **✓ ça va** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
+  clic sur son ✓ vert. Une ligne cochée avant les deux boutons compte comme ✓.
+- **✗ ça ne va pas** : la croix rouge prend une photo de l'écran et ouvre le chat pour dire
+  quoi, si on veut (Entrée envoie, Échap envoie la photo seule). La ligne, le choix, la phrase,
+  le lieu et la photo vont dans le chat (dossier `messages`, plus bas) et au journal de partie
+  (`[avis]`, `[terminal] remarque`). Rien ne part de l'ordinateur tout seul.
+- Le même bouton une seconde fois retire l'avis. L'avis reste sur l'ordinateur de chacun.
 - **F2** passe à toutes les fiches d'essai, puis cache tout, puis revient à la liste.
 
 Elle vient du premier de ces trois endroits qui existe :

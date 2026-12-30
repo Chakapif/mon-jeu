@@ -78,7 +78,7 @@ func peut_partir(joueur: CharacterBody3D) -> bool:
 	# Prêts au début de l'or plein, mana comprise : la vraie recharge du héros, en ce moment.
 	var dash := _sera_pret(combat, "dash", dans) and _dash_permis(joueur)
 	var bouclier: bool = _sera_pret(combat, "blocage", dans)  # la parade sans bouclier a la même recharge
-	bouclier = bouclier and not combat.bouclier_leve()
+	bouclier = bouclier and not combat.bouclier_leve() and not _sans_bouclier(combat)
 	if not dash and not bouclier:
 		return false
 	# Le dash seul : il lui faut une direction sans feu sur toute sa longueur.
@@ -96,6 +96,12 @@ func peut_partir(joueur: CharacterBody3D) -> bool:
 		if not couvre and not (dash and bouclier):
 			return false
 	return true
+
+
+# Une façon de jouer qui n'en a pas (le Tisseombre) : seul le dash lui répond.
+func _sans_bouclier(combat: Node) -> bool:
+	var facon: Node = combat.get("facon")
+	return facon != null and facon.has_method("sans_bouclier") and facon.sans_bouclier()
 
 
 func _de_la_place_pour_dasher() -> bool:

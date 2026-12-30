@@ -871,8 +871,8 @@ func _noter(texte: String) -> void:
 	journal.append(texte)
 	print("[partie] ", texte)
 	var debug := get_node_or_null("/root/Debug")
-	if debug != null and debug.module("log") != null:
-		debug.module("log").info("combat", "Évènement : " + texte)
+	if debug != null:
+		debug.noter("combat", "Évènement : " + texte)  # même sans --debug : l'histoire écoute (deroulement.gd)
 
 
 func _entrer_en_scene(nom: String, noeud: Node) -> void:

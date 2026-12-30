@@ -1,0 +1,202 @@
+{
+	"_etat": "branché : scripts/histoire/acte1a/village_vide.gd écrit « [histoire] village vide : … » (tables, portes, trappe, enfant emmené ou laissé) ; le décor est celui de chantier-village-abandonne, à défaut sa place seule. Choix provisoires.",
+	"titre": "Le village vide",
+	"acte": 1,
+	"lieu": "le village abandonné",
+	"niveau": 5,
+	"etapes": [
+		{
+			"id": "isaure",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Isaure n'a plus de nouvelles de sa sœur. Sa forge est au nord de la cour.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "Ma sœur ne répond plus. Le village est à une heure. Va voir.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Le village est au sud. Une heure de marche.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à sa forge, au marché de la forteresse, au nord de la cour"
+		},
+		{
+			"id": "route",
+			"type": "aller",
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"rayon_m": 30,
+			"journal": "Le village est au sud. Une heure de marche.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Pas un chien. Pas une fumée.",
+					"voix": ""
+				}
+			],
+			"ou": "au village vide, au sud de la forteresse"
+		},
+		{
+			"id": "tables",
+			"type": "attendre",
+			"trace": "\\[histoire\\] village vide : les tables",
+			"exemple": "[histoire] village vide : les tables, à 3 m",
+			"journal": "Personne ne répond.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les tables sont mises. Les chaises sont repoussées.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"ou": "au village, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "portes",
+			"type": "attendre",
+			"trace": "\\[histoire\\] village vide : les portes",
+			"exemple": "[histoire] village vide : les portes, à 2 m",
+			"journal": "Les maisons sont fermées.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les portes ont été griffées. De l'intérieur.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"ou": "au village, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "plancher",
+			"type": "choisir",
+			"choix": "enfant",
+			"journal": "Quelque chose respire sous le plancher.",
+			"options": [
+				{
+					"id": "emmene",
+					"trace": "\\[histoire\\] village vide : enfant emmené",
+					"exemple": "[histoire] village vide : enfant emmené, à 4 m du héros",
+					"memoire": {
+						"sauve:enfant": true
+					}
+				},
+				{
+					"id": "laisse",
+					"trace": "\\[histoire\\] village vide : enfant laissé",
+					"exemple": "[histoire] village vide : enfant laissé, à 120 m du héros",
+					"memoire": {
+						"perdu:enfant": true
+					}
+				}
+			],
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"ou": "au village, là où tu es",
+			"ici": true,
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Isaure attend. Sa forge est au nord, à la forteresse.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "retour",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Isaure attend à la forge, à la forteresse, au nord du village.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "Elle n'y était pas.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"si": {
+						"sauve:enfant": true
+					},
+					"texte": "Ce n'est pas le sien. Elle n'en avait pas.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"si": {
+						"sauve:enfant": true
+					},
+					"texte": "Il dormira près de la forge. Il y fait chaud.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"si": {
+						"perdu:enfant": true
+					},
+					"texte": "Personne d'autre. Tu en es sûr.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à la forge d'Isaure, à la forteresse, au nord du village"
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Le village était vide. Sous un plancher, un enfant, vivant.",
+	"a_tester": {
+		"commande": "/lieu marche"
+	},
+	"phrases_fin": [
+		{
+			"qui": "",
+			"si": {
+				"sauve:enfant": true
+			},
+			"texte": "L'enfant ne quitte pas le feu des yeux.",
+			"voix": ""
+		}
+	],
+	"repliques": {
+		"isaure": [
+			{
+				"si": {
+					"sauve:enfant": true
+				},
+				"texte": "Il ne dit rien. Moi non plus.",
+				"voix": ""
+			}
+		]
+	}
+}

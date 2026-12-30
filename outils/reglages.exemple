@@ -6,3 +6,8 @@
 MON_JEU_CACHE=~/.cache/mon-jeu-tests
 # Où ils gardent ce qui dure : traces, règles du moment, fiches.
 MON_JEU_DONNEES=~/.local/share/mon-jeu-tools
+
+# Le serveur de calcul (serveur/calcul) : son nom dans ~/.ssh/config, et notre dossier là-bas, depuis le dossier personnel.
+# Sans valeur ici : elles sont propres à chaque poste.
+SERVEUR=
+SERVEUR_DOSSIER=

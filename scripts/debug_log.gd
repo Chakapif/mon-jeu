@@ -9,8 +9,10 @@ extends Node
 ##
 ## Sortie double : chaque ligne part à la fois sur stdout et dans un fichier
 ## sous user://logs/ (les parties les plus anciennes s'effacent au-delà d'une taille
-## totale, ET bascule automatique par taille de fichier). Le fichier est flushé à
-## chaque ligne pour permettre un `tail -f` en direct pendant une partie headless.
+## totale, ET bascule automatique par taille de fichier). Le fichier reçoit chaque ligne
+## aussitôt, flushée : rien n'est perdu si le jeu plante ou s'il est tué. stdout (et
+## godot.log, que le moteur écrit à chaque print) les reçoit ensemble, en un seul print à
+## la fin de l'image ; une alerte (ATTENTION, ERREUR) et un plantage les envoient aussitôt.
 ##
 ## API publique pour les autres modules (jamais filtrée par la verbosité) :
 ##   journal(niveau, categorie, message)  -> écrit une ligne de log
@@ -113,6 +115,8 @@ var _chemin_fichier: String = ""
 var _premier_fichier := ""  # celui du début de la partie, avant toute bascule
 var _octets_fichier_courant: int = 0
 var _rang := 1  # du fichier courant, dans une longue partie
+## Les lignes de l'image, déjà dans le fichier, pas encore sur stdout.
+var _a_afficher := PackedStringArray()
 
 # --- Verbosité / catégories, résolues une fois au démarrage -------------------
 var _niveau_verbosite_int: int = 1
@@ -175,6 +179,8 @@ func _ready() -> void:
 	# Le journal doit survivre même en pause et continuer à tourner pendant
 	# que le reste du jeu est figé (utile pour déboguer une pause).
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Passe après les autres : les lignes de leur _process s'affichent dans la même image.
+	process_priority = 1000
 
 	_configurer_depuis_cmdline()
 	_niveau_verbosite_int = NIVEAUX_VERBOSITE.get(verbosite.to_lower(), 1)
@@ -215,6 +221,7 @@ func _process(_delta: float) -> void:
 	if _accum_instantane >= intervalle_instantane:
 		_accum_instantane = 0.0
 		_sur_tic_periodique()
+	_afficher()
 
 
 func _input(event: InputEvent) -> void:
@@ -231,6 +238,7 @@ func _exit_tree() -> void:
 	OS.remove_logger(_erreurs)
 	_noter_les_erreurs()
 	_ecrire_bilan()
+	_afficher()
 	# Libère la dernière référence : le fichier se ferme de lui-même.
 	_fichier_log = null
 
@@ -249,6 +257,8 @@ func journal(niveau: String, categorie: String, message: String) -> void:
 		PREFIXE_LOG, _horodatage(), niveau, categorie, message
 	]
 	_ecrire_ligne(ligne)
+	if niveau == "ATTENTION" or niveau == "ERREUR":
+		_afficher()
 
 
 ## Raccourci pour journal("INFO", ...).
@@ -332,6 +342,7 @@ func _preparer_fichier_log() -> void:
 	_octets_fichier_courant = 0
 	if _fichier_log == null:
 		# Pas de plantage : on continue en stdout seul.
+		_afficher()  # après celles qui attendent
 		print("%s [ERREUR] [JOURNAL] Impossible d'ouvrir %s (erreur %d), log fichier désactivé." % [
 			PREFIXE_LOG, _chemin_fichier, FileAccess.get_open_error()
 		])
@@ -408,17 +419,34 @@ func temps() -> float:
 	return _temps_ecoule
 
 
-## Écrit une ligne déjà formatée à la fois sur stdout et dans le fichier,
-## avec un flush immédiat (quelqu'un peut faire un tail -f dessus). Bascule
-## automatiquement vers un nouveau fichier si la taille max est dépassée.
+## Écrit une ligne déjà formatée dans le fichier, avec un flush immédiat : elle y est
+## même si le jeu plante juste après (et quelqu'un peut faire un tail -f dessus). stdout
+## l'aura avec celles de l'image, par _afficher(). Bascule automatiquement vers un nouveau
+## fichier si la taille max est dépassée.
 func _ecrire_ligne(ligne: String) -> void:
-	print(ligne)
+	_a_afficher.append(ligne)
 	if _fichier_log != null:
 		_fichier_log.store_line(ligne)
 		_fichier_log.flush()
 		_octets_fichier_courant += ligne.to_utf8_buffer().size() + 1
 		if taille_max_octets_par_fichier > 0 and _octets_fichier_courant >= taille_max_octets_par_fichier:
 			_basculer_fichier()
+
+
+## Les lignes pas encore sur stdout, en un seul print : chaque print coûte une écriture sur
+## stdout et une dans godot.log, flushées.
+func _afficher() -> void:
+	if _a_afficher.is_empty():
+		return
+	var texte := "\n".join(_a_afficher)
+	_a_afficher.clear()
+	print(texte)
+
+
+## Le moteur prévient avant de s'arrêter sur un plantage : stdout reçoit ce qui attend.
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_CRASH:
+		_afficher()
 
 
 ## Ferme le fichier courant (avec une dernière ligne explicative) et en
@@ -447,6 +475,7 @@ func _basculer_fichier() -> void:
 func _ecrire_entete() -> void:
 	info("SESSION", "========== Début de partie ==========")
 	info("SESSION", "Fichier de log : %s" % _chemin_fichier)
+	info("SESSION", "Écriture : le fichier ligne à ligne ; stdout une fois par image, les alertes aussitôt")
 	_dire_les_effacees()
 	info("SESSION", "Verbosité : %s | catégories actives : %s" % [verbosite, ", ".join(categories_actives)])
 

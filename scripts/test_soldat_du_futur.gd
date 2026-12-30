@@ -159,6 +159,8 @@ func _lancer() -> void:
 		await _tester_le_chargeur()
 		await _tester_un_vrai_combat()
 		await _tester_les_degats()
+		await _tester_la_portee()
+		await _tester_les_touches()
 		await _tester_la_fragilite()
 		await _tester_l_or()
 		await _tester_la_roulade()
@@ -166,7 +168,6 @@ func _lancer() -> void:
 		await _tester_la_souris()
 		await _tester_f()
 		await _tester_ce_qui_le_baisse()
-		await _tester_l_avion()
 		await _tester_la_partie()
 		await _tester_la_mort()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
@@ -262,6 +263,22 @@ func _viser_a_la_souris(point: Vector3) -> void:
 	root.push_input(e)
 
 
+# Le clic droit est tenu : quatre fois plus près, l'arme hors de vue, et la balle au milieu.
+func _tester_la_lunette() -> void:
+	await _physique(20)
+	var vue: Camera3D = _soldat.vue
+	var fois := tan(deg_to_rad(float(_soldat.reglages["vue"]["champ"])) / 2.0) / tan(deg_to_rad(vue.fov) / 2.0)
+	_verifier(absf(fois - 4.0) < 0.05, "la lunette grossit %.2f fois" % fois)
+	var ecran: Control = _soldat._interface
+	_verifier(ecran._lunette.visible and not _soldat.fusil._arme.visible, "le rond de la lunette se voit, plus l'arme")
+	_verifier(_soldat._a_la_lunette, "le journal sait que l'œil y est")
+	_verifier(ecran._lunette.get_global_rect().get_center().distance_to(ecran.get_global_rect().get_center()) < 0.6
+		and ecran._lunette.get_index() < _carte.get_node("Hud").barre_sorts.get_index(), "elle est au milieu de l'écran, sous la vie et le chargeur")
+	var au_bout: Vector3 = vue.global_position - vue.global_basis.z * 40.0
+	_verifier(vue.unproject_position(au_bout).distance_to(ecran.get_global_rect().get_center()) < 1.0 and _soldat.ecart_total() < 0.06,
+		"la balle part au milieu du réticule, à %.2f degré près" % _soldat.ecart_total())
+
+
 # Il lève vraiment son arme, cercle compris ; il frapperait dans [param reste] secondes.
 func _lever_son_arme(ennemi: Node3D, reste: float) -> Node:
 	var coup: Node = ennemi.get_node("CoupAnnonce")
@@ -283,6 +300,7 @@ func _tester_un_vrai_combat() -> void:
 	_clic(MOUSE_BUTTON_RIGHT, true)
 	await _images(20)
 	_verifier(_soldat.part_visee == 1.0 or _soldat.part_visee > 0.5, "clic droit tenu : il vise (%.2f)" % _soldat.part_visee)
+	await _tester_la_lunette()
 	_clic(MOUSE_BUTTON_LEFT, true)
 	await _physique(8)
 	_clic(MOUSE_BUTTON_LEFT, false)
@@ -343,6 +361,91 @@ func _tester_les_degats() -> void:
 	_donnees.coup_donne.disconnect(noter)
 	ennemi.queue_free()
 	await _physique(2)
+
+
+# Au-delà de la portée, la balle ne fait rien, et le viseur le montre. La portée est
+# raccourcie le temps du test : un vrai champ de 50 m dégagé n'est pas sûr sur la carte.
+func _tester_la_portee() -> void:
+	print("-- Portée --")
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	_verifier(is_equal_approx(_soldat.portee_du_tir(), 50.0), "portée : %.0f m" % _soldat.portee_du_tir())
+	var ennemi := await _poser_un_ennemi()
+	ennemi.set_physics_process(false)
+	_viser(ennemi.global_position + Vector3.UP * 0.9)
+	await _physique(2)
+	var ecran: Control = _soldat._interface
+	_verifier(_soldat.au_viseur < 6.5 and _soldat.au_viseur <= _soldat.portee_du_tir(), "le viseur mesure %.1f m jusqu'à lui" % _soldat.au_viseur)
+	var vie: int = ennemi.personnage.obtenir_pv()
+	var fiche: Dictionary = _soldat.reglages["fusil"]
+	var garde: float = fiche["portee_m"]
+	fiche["portee_m"] = 4.0
+	_viser(ennemi.global_position + Vector3.UP * 0.9)
+	var coup: Dictionary = _soldat._suivre_la_balle(_soldat.vue.global_position, -_soldat.vue.global_basis.z)
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
+	_verifier(coup["ennemi"] == null and ennemi.personnage.obtenir_pv() == vie, "portée de 4 m, ennemi à 6 : rien")
+	await _physique(2)
+	_verifier(_soldat.au_viseur > _soldat.portee_du_tir() and ecran.visible, "et le viseur dit trop loin")
+	fiche["portee_m"] = 8.0
+	_viser(ennemi.global_position + Vector3.UP * 0.9)
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
+	_verifier(ennemi.personnage.obtenir_pv() < vie, "portée de 8 m : touché")
+	fiche["portee_m"] = garde
+	await _physique(2)
+	_viser(ennemi.global_position + Vector3.UP * 30.0)
+	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(80.0)
+	_soldat._placer_la_vue()
+	await _physique(2)
+	_verifier(_soldat.au_viseur == INF, "vers le ciel : rien à mesurer")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] viseur : trop loin"))
+		and lignes.any(func(l: String) -> bool: return l == "[soldat] viseur : le ciel"), "le journal le dit : %s" % [lignes.filter(func(l: String) -> bool: return "viseur" in l)])
+	ennemi.queue_free()
+	await _physique(2)
+
+
+# À la première personne : A et D font les pas de côté, Q et E tournent. Pour lui seul.
+func _tester_les_touches() -> void:
+	print("-- A, D, Q, E --")
+	var rig: Node3D = _joueur.camera_rig
+	_joueur.global_position = ICI
+	await _physique(10)
+	_regarder_au_large()
+	rig.pitch_pivot.rotation.x = 0.0
+	await _physique(5)
+	_verifier(rig.a_d_de_cote, "fusil en main : A et D sont à lui")
+	var cap: float = _joueur.cap
+	var depart := _joueur.global_position
+	Input.action_press("pivoter_droite")
+	await _physique(20)
+	Input.action_release("pivoter_droite")
+	await _physique(4)
+	var pas := _joueur.global_position - depart
+	pas.y = 0.0
+	var cote: Vector3 = _joueur.devant().cross(Vector3.UP)
+	_verifier(pas.length() > 0.8 and pas.normalized().dot(cote) > 0.8 and absf(angle_difference(_joueur.cap, cap)) < 0.01,
+		"D : un pas de côté de %.1f m, sans tourner" % pas.length())
+	var tour: float = rig.rotation.y
+	depart = _joueur.global_position
+	Input.action_press("pas_droite")
+	await _physique(20)
+	Input.action_release("pas_droite")
+	await _physique(4)
+	pas = _joueur.global_position - depart
+	pas.y = 0.0
+	_verifier(absf(angle_difference(rig.rotation.y, tour)) > 0.3 and pas.length() < 0.2,
+		"E : il tourne de %.0f degrés sans bouger" % rad_to_deg(absf(angle_difference(rig.rotation.y, tour))))
+	_facons.rendre()
+	await _images()
+	_verifier(not rig.a_d_de_cote, "le héros rendu : A et D tournent de nouveau")
+	_facons.prendre("soldat")
+	await _images()
+	# Tourné par E, il regarde peut-être un mur : la suite veut la vue dégagée.
+	_joueur.global_position = ICI
+	await _physique(10)
+	_regarder_au_large()
+	await _physique(5)
 
 
 func _tester_la_fragilite() -> void:
@@ -427,10 +530,10 @@ func _tester_la_roulade() -> void:
 	_joueur.global_position = ICI
 	await _physique(20)
 	var depart := _joueur.global_position
-	Input.action_press("pas_droite")
+	Input.action_press("pivoter_droite")
 	_touche(KEY_1)
 	await _physique(4)
-	Input.action_release("pas_droite")
+	Input.action_release("pivoter_droite")
 	await _physique(24)
 	var pas := _joueur.global_position - depart
 	pas.y = 0.0
@@ -554,129 +657,6 @@ func _tester_ce_qui_le_baisse() -> void:
 	final.free()
 	await _images()
 	_verifier(_soldat.en_main, "et relevé en sortant")
-
-
-func _tester_l_avion() -> void:
-	print("-- L'avion --")
-	var avion: Node = _soldat.avion
-	_joueur.global_position = ICI
-	_guerir()
-	await _physique(20)
-	var place := _joueur.global_position
-	var refus: String = avion.refus()
-	_verifier(refus == "" or refus.begins_with("Il faut le ciel"), "à découvert, il peut venir : « %s »" % refus)
-	if refus != "":
-		return
-	var toit := StaticBody3D.new()
-	var forme := CollisionShape3D.new()
-	forme.shape = BoxShape3D.new()
-	forme.shape.size = Vector3(6, 1, 6)
-	toit.add_child(forme)
-	toit.position = place + Vector3.UP * 8.0
-	_carte.add_child(toit)
-	await _physique(3)
-	_touche(KEY_3)
-	_verifier(not avion.en_vol and avion.attente == 0.0, "sous un toit : refusé, l'attente n'est pas dépensée")
-	toit.free()
-	var ennemi := await _poser_un_ennemi("squelette_guerrier", 8.0)
-	ennemi.set_physics_process(false)
-	await _physique(3)
-	_touche(KEY_3)
-	await _images()
-	_verifier(avion.en_vol and _soldat.vue.global_position.y > place.y + 40.0 and _soldat.vue.current, "touche 3 : à bord, la vue est en haut")
-	_verifier(_joueur.global_position.distance_to(place) < 0.5 and not _joueur.knight.visible and _combat.intouchable, "le corps reste à sa place, caché et intouchable")
-	var pv: int = _donnees.personnage.obtenir_pv()
-	_combat.recevoir_degats(500)
-	_verifier(_donnees.personnage.obtenir_pv() == pv, "aucun coup ne le touche")
-	_verifier(not _combat.lancer(_soldat.ROULADE), "ni roulade à bord")
-	_viser_de_l_avion(ennemi.global_position)
-	await _images()
-	var large: float = avion._pilote._rayon
-	Input.action_press("pivoter_droite")
-	await _physique(30)
-	Input.action_release("pivoter_droite")
-	await _images()
-	# L'angle, et non le point touché : un arbre peut passer entre les deux.
-	var ecart := rad_to_deg((-avion._regard().z).angle_to(ennemi.global_position - avion._pilote.place))
-	_verifier(absf(avion._pilote._rayon - large) > 0.5 and ecart < 1.0, "A et D changent le cercle sans bouger le viseur (%.2f°)" % ecart)
-	var vie: int = ennemi.personnage.obtenir_pv()
-	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
-	await _physique(25)
-	_voir_l_ennemi(avion, ennemi)
-	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
-	var avant: Vector3 = avion._pilote.place
-	_clic(MOUSE_BUTTON_LEFT, true)
-	await _physique(6)
-	_clic(MOUSE_BUTTON_LEFT, false)
-	_verifier(avion._bilan.get("obus", 0) == 1 and avion._pilote.place.distance_to(avant) > 0.5, "un clic, un obus ; l'avion tourne")
-	await _physique(70)
-	_verifier(not is_instance_valid(ennemi) or ennemi.personnage.obtenir_pv() < vie, "l'obus blesse l'ennemi visé")
-	_touche(KEY_G)
-	_touche(KEY_G)
-	_verifier(avion._bilan.get("bombe", 0) == 1 and avion.bombes == 0, "une seule bombe par vol")
-	await _physique(150)
-	var partie := JSON.stringify(_donnees.vers_dictionnaire())
-	_verifier("avion" not in partie, "rien de l'avion dans la partie")
-	for essai: Node in get_nodes_in_group("essai_en_cours"):
-		essai.arreter("test")
-	await _physique(5)
-	_verifier(not avion.en_vol and _joueur.global_position.distance_to(place) < 1.0 and _joueur.knight.visible and not _combat.intouchable
-		and _joueur.is_physics_processing(), "/stop : au sol, à sa place, visible et vulnérable")
-	_verifier(not _soldat._rig.a_d_prises, "et A et D tournent de nouveau")
-	_verifier(_soldat.en_main and avion.attente > 60.0 and not avion.appeler(), "le fusil revient ; l'avion se fait attendre")
-	avion.attente = 0.0
-	avion.appeler()
-	await _images()
-	avion.reste = 0.02
-	await _physique(5)
-	_verifier(not avion.en_vol and _joueur.get_node("VolPlane").actif() and _joueur.global_position.y > place.y + 30.0, "le temps écoulé : il saute en vol plané")
-	_verifier(Vector2(_joueur.global_position.x - place.x, _joueur.global_position.z - place.z).length() <= 62.0, "et pas loin du combat")
-	_verifier(not _soldat.en_main and not _donnees.personnage.sorts.est_pretee(), "en l'air, sa barre normale")
-	_joueur.get_node("VolPlane").arreter()
-	_joueur.global_position = ICI
-	_joueur.velocity = Vector3.ZERO
-	_guerir()
-	await _physique(20)
-	_verifier(_soldat.en_main, "au sol, le fusil revient")
-	avion.attente = 0.0
-	avion.appeler()
-	avion.vie = 0.0
-	await _physique(3)
-	_verifier(not avion.en_vol and _joueur.get_node("VolPlane").actif(), "abattu : il saute plus tôt")
-	_joueur.get_node("VolPlane").arreter()
-	_joueur.global_position = ICI
-	_joueur.velocity = Vector3.ZERO
-	await _physique(20)
-	avion.attente = 0.0
-	avion.appeler()
-	_facons.rendre()
-	await _physique(3)
-	_verifier(not avion.en_vol and _joueur.global_position.distance_to(ICI) < 2.0 and _joueur.knight.visible and not _combat.intouchable, "façon rendue en plein vol : le héros est au sol, entier")
-	_facons.prendre("soldat")
-	avion.attente = 0.0
-	if is_instance_valid(ennemi):
-		ennemi.queue_free()
-	await _images()
-
-
-# L'avion arrive d'un côté tiré au sort : le remettre là où aucun arbre ne cache l'ennemi, ni un
-# peu plus loin sur son cercle.
-func _voir_l_ennemi(avion: Node, ennemi: Node3D) -> void:
-	var pilote: RefCounted = avion._pilote
-	for cote in 48:
-		pilote._angle = TAU * cote / 48.0
-		var libre := true
-		for avance: float in [0.0, 0.1, 0.2]:
-			var ici: Vector3 = pilote.centre + Vector3(sin(pilote._angle + avance) * pilote._rayon, pilote._hauteur, cos(pilote._angle + avance) * pilote._rayon)
-			var rayon := PhysicsRayQueryParameters3D.create(ici, ennemi.global_position + Vector3.UP * 0.5, Calques.OBSTACLES, [_joueur.get_rid(), ennemi.get_rid()])
-			libre = libre and avion._espace().intersect_ray(rayon).is_empty()
-		if libre:
-			break
-	pilote.place = pilote._sur_le_cercle()
-
-
-func _viser_de_l_avion(point: Vector3) -> void:
-	_soldat.avion._regarder(point)
 
 
 func _tester_la_partie() -> void:

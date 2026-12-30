@@ -36,6 +36,7 @@
 	"lieu_sorcier": false,
 	"lieu_feux": false,
 	"lieu_tumulus": false,
+	"lieu_village_abandonne": false,
 	"lieu_orages": false,
 	"necromancien": false,
 	"bois": false,

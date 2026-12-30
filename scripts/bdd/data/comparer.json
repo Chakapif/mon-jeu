@@ -1,0 +1,12 @@
+{
+	"_lisez_moi": "L'avant/après de l'arène du montreur (scripts/galerie/comparer.gd), carte d'essai. Un sujet par ligne de « sujets » : à gauche ce qui est dans le jeu (« avant »), à droite le nouveau (« apres »), à leur vraie taille, avec les mêmes gestes, le héros entre les deux. Aucun modèle n'est copié ici : chaque côté dit où le prendre. Les réponses vont à la galerie locale (liaison.gd), jamais dans le dépôt. Choix provisoire : le jeu garde dans user:// ce qu'il a envoyé, pour savoir ce qui est déjà répondu, et ce qui n'a pas pu partir, pour le renvoyer.",
+	"_sujets": "« id » : minuscules, chiffres et tirets, un nom que la galerie n'a pas. « titre », « question » : ce qu'on lit. « groupe » : son thème chez le montreur. « image » : sa petite image dans la liste, facultative. « avant », « apres » : un côté chacun.",
+	"_un_cote": "Un côté : « nom », « explication », « auteur », « licence » (facultatifs), puis où le prendre, comme dans montrer.json : « montrer » (un nom de montrer.json), « pnj », « objet », « decor », « scene », « boss »… Ou « glb » : un fichier .glb ou .gltf (res://, user:// ou un chemin de cette machine), avec « echelle », « tourne_deg », « monte_m » facultatifs, et « gestes » : nom à montrer -> animation. « tenu » : vrai pour un objet que le porteur tient en main ; « comme » : l'objet d'objets.json dont il prend la tenue (« rotation_degres »).",
+	"porteur": {"pnj": "fantome_heros", "os": ["handslot.r", "hand.r", "hand_r"]},
+	"_porteur": "Choix provisoire : le chevalier, le corps du héros de la carte de jeu, avec ses gestes. Celui qui tient un objet « tenu », le même des deux côtés : un personnage de pnjs.json sans armes sculptées, à qui l'on retire les siennes. « os » : où il le tient, le premier qui existe.",
+	"ecart_m": 2.4,
+	"_ecart_m": "Vide entre les deux : le héros s'y tient.",
+	"image_max_px": 0,
+	"_image_max_px": "Côté des images d'un GLB jamais importé, au plus. 0 : telles quelles ; deux modèles seulement sont chargés à la fois.",
+	"sujets": []
+}

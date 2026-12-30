@@ -12,9 +12,9 @@
  "vif": "#B36BFF",
  "autour": "#61389E",
 
- "_allure": "Comment on voit sa silhouette. « violet » : un filet violet autour de lui, l'allure validée. « froid » : une lumière bleu-gris d'en haut et d'un côté, et du violet qui sort de ses fentes ; proposée, pas choisie.",
- "allure": "violet",
- "_allures": "Ce qui change d'une allure à l'autre. Une liste : une valeur par duel. « contour_force » : 1, le contour cache ce qui est derrière. « contour_px » : son épaisseur à l'écran, pour une image de 720 lignes, la même à toute distance. « contour_d_un_cote » : 1, il ne vient que d'en haut et d'un côté, et s'efface de près. « reflet » : la lumière sur les bords de son armure ; « reflet_froid » : 1, de la couleur « reflet_teinte », sinon de « vif ». « fuite » : la lumière qui déborde des fentes, sur « fuite_large » m. « dedans » : celle qu'il a sous l'armure. « vapeur » : elle monte de son armure (« teintes » : sombre, milieu, clair ; « clarte » : moins de 1, elle s'efface sans noircir ; « nombre » : 0, il n'y en a pas). « matieres » : s'ajoute à « matieres », plus bas.",
+ "_allure": "Comment on voit sa silhouette. « neant » : plus de contour ; une fumée noire suinte de lui et monte, avec quelques filaments violets. « chaos » : la même énergie, plus violette, plus de filaments. « entre_deux » : à mi-chemin, l'allure du jeu (choix provisoire) : la fumée noire du néant, avec une part du violet et de l'agitation du chaos. « violet » : l'ancien filet violet autour de lui. « froid » : une lumière bleu-gris d'en haut et d'un côté, et du violet qui sort de ses fentes ; proposée, pas choisie.",
+ "allure": "entre_deux",
+ "_allures": "Ce qui change d'une allure à l'autre. Une liste : une valeur par duel. « contour_force » : 1, le contour cache ce qui est derrière. « contour_px » : son épaisseur à l'écran, pour une image de 720 lignes, la même à toute distance. « contour_d_un_cote » : 1, il ne vient que d'en haut et d'un côté, et s'efface de près. « reflet » : la lumière sur les bords de son armure ; « reflet_froid » : 1, de la couleur « reflet_teinte », sinon de « vif ». « fuite » : la lumière qui déborde des fentes, sur « fuite_large » m. « dedans » : celle qu'il a sous l'armure. « vapeur » : elle monte de son armure (« teintes » : sombre, milieu, clair ; « clarte » : moins de 1, elle s'efface sans noircir ; « nombre » : 0, il n'y en a pas). « volutes » : la fumée noire qui suinte de lui, à la place du contour (« long_m » : leur taille ; « force » : ce qu'elles cachent ; « violet » : la braise en leur coeur ; « monte », en mètres). « filaments » : combien, leur durée, leur longueur, leur largeur, leur lumière, et de combien ils se tordent (« chaos », en mètres). « matieres » : s'ajoute à « matieres », plus bas.",
  "allures": {
   "violet": {
    "contour_teinte": "#B36BFF",
@@ -43,6 +43,57 @@
    "dedans": 1.3,
    "vapeur": {"nombre": 16, "vie_s": 2.4, "tailles_m": [0.35, 0.85], "monte": 0.32, "teintes": ["#06040C", "#22143C", "#6E48B4"], "opacite": 0.55, "clarte": 0.7},
    "matieres": {"cape": {"reflet_part": 0.45}, "tissu": {"dedans": 0.0}, "noir": {"dedans": 0.0}}
+  },
+  "neant": {
+   "contour_teinte": "#B36BFF",
+   "contour_force": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_px": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_d_un_cote": 0.0,
+   "reflet": [1.5, 1.4, 1.3, 1.2, 1.1, 0.9],
+   "reflet_froid": 1.0,
+   "reflet_teinte": "#7F88AD",
+   "fuite": 1.6,
+   "fuite_large": 0.07,
+   "dedans": 1.3,
+   "lampe_force": 1.6,
+   "volutes": {"nombre": 36, "vie_s": 2.8, "long_m": 0.5, "force": 0.9, "violet": 0.45, "monte": 0.5},
+   "filaments": {"nombre": 14, "vie_s": 3.4, "long_m": 0.6, "large": 0.04, "violet": 0.9, "chaos": 0.42},
+   "vapeur": {"nombre": 0},
+   "matieres": {"cape": {"reflet_part": 0.45}, "tissu": {"dedans": 0.0}, "noir": {"dedans": 0.0}, "lame": {"contour": 0.0}}
+  },
+  "chaos": {
+   "contour_teinte": "#B36BFF",
+   "contour_force": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_px": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_d_un_cote": 0.0,
+   "reflet": [1.5, 1.4, 1.3, 1.2, 1.1, 0.9],
+   "reflet_froid": 1.0,
+   "reflet_teinte": "#7F88AD",
+   "fuite": 1.6,
+   "fuite_large": 0.07,
+   "dedans": 1.3,
+   "lampe_force": 2.4,
+   "volutes": {"nombre": 36, "vie_s": 2.3, "long_m": 0.54, "force": 0.82, "violet": 1.1, "monte": 0.7},
+   "filaments": {"nombre": 28, "vie_s": 2.4, "long_m": 0.75, "large": 0.038, "violet": 1.2, "chaos": 0.55},
+   "vapeur": {"nombre": 0},
+   "matieres": {"cape": {"reflet_part": 0.45}, "tissu": {"dedans": 0.0}, "noir": {"dedans": 0.0}, "lame": {"contour": 0.0}}
+  },
+  "entre_deux": {
+   "contour_teinte": "#B36BFF",
+   "contour_force": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_px": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "contour_d_un_cote": 0.0,
+   "reflet": [1.5, 1.4, 1.3, 1.2, 1.1, 0.9],
+   "reflet_froid": 1.0,
+   "reflet_teinte": "#7F88AD",
+   "fuite": 1.6,
+   "fuite_large": 0.07,
+   "dedans": 1.3,
+   "lampe_force": 2.0,
+   "volutes": {"nombre": 36, "vie_s": 2.6, "long_m": 0.52, "force": 0.9, "violet": 0.75, "monte": 0.6},
+   "filaments": {"nombre": 20, "vie_s": 2.9, "long_m": 0.68, "large": 0.04, "violet": 1.05, "chaos": 0.48},
+   "vapeur": {"nombre": 0},
+   "matieres": {"cape": {"reflet_part": 0.45}, "tissu": {"dedans": 0.0}, "noir": {"dedans": 0.0}, "lame": {"contour": 0.0}}
   }
  },
  "lampe_force": 4.5,
@@ -50,7 +101,11 @@
 
  "_gestes": "Ce que le code demande -> le geste de KayKit (fichier/nom). Après un changement ici : relancer outils/gestes_roi_dechu.gd. « leve » et « impact » : les parts du geste où l'arme est levée, puis où elle frappe ; il la garde levée jusqu'au moment du coup. « tenue » : il s'arrête à cette part. « jambes » : faux, il peut marcher en le faisant. « couche_deg » : il tombe en avant ; de combien le pencher en plus pour que son buste touche le sol, et tout son corps y est alors posé. « cape » : ce que pèse sa cape pendant ce geste ; 1, comme d'habitude ; moins de 0, elle se soulève.",
  "gestes": {
-  "attente": {"clip": "General/Idle_B", "boucle": true},
+  "attente": {"clip": "prises/garde", "boucle": true, "bras_libres": true},
+  "attente_regard": {"clip": "prises/garde_regard", "bras_libres": true},
+  "attente_epee": {"clip": "prises/garde_epee", "bras_libres": true},
+  "attente_plantee": {"clip": "prises/plantee", "boucle": true, "bras_libres": true},
+  "attente_plantee_regard": {"clip": "prises/plantee_regard", "bras_libres": true},
   "marche": {"clip": "MovementBasic/Walking_C", "boucle": true},
   "frappe": {"clip": "CombatMelee/Melee_1H_Attack_Chop", "leve": 0.4, "impact": 0.6},
   "sort": {"clip": "CombatRanged/Ranged_Magic_Spellcasting_Long", "leve": 0.4, "impact": 0.85},
@@ -62,9 +117,17 @@
   "saut": {"clip": "MovementBasic/Jump_Start", "leve": 0.44, "impact": 0.58, "tenue": 1.0, "jambes": true, "cape": -0.4},
   "en_l_air": {"clip": "MovementBasic/Jump_Idle", "boucle": true, "jambes": true, "cape": 0.1},
   "reception": {"clip": "MovementBasic/Jump_Land", "vitesse": 0.8, "jambes": true},
-  "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true},
-  "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true}
+  "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true, "cape": 0.2},
+  "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true, "cape": 0.2}
  },
+ "_attentes": "Quand il ne fait rien. « choix » : la famille en service ; « plantee », choisie. « garde » : debout, l'épée basse ; de temps en temps il balaie du regard, ou relève sa lame. « plantee » : les deux mains sur l'épée plantée au sol. « base » : celle qui tourne ; « autres » : celles qui s'y glissent, au hasard, toutes les « toutes_les_s » secondes.",
+ "attentes": {
+  "choix": "plantee",
+  "garde": {"base": "attente", "autres": ["attente_regard", "attente_epee"], "toutes_les_s": [6, 13]},
+  "plantee": {"base": "attente_plantee", "autres": ["attente_plantee_regard"], "toutes_les_s": [8, 16]}
+ },
+ "_prises": "D'où viennent les gestes « prises/… » : outils/attentes_roi_dechu.py. « bras_libres » : ses bras ne sont pas ramenés vers lui.",
+ "prises": "res://assets/boss_final/roi_dechu/attentes.glb",
  "_bras": "Les gestes viennent d'un corps plus large : ses bras pendants sont ramenés vers lui de cet angle.",
  "bras_serres_deg": 16.0,
 
@@ -98,5 +161,22 @@
  "yeux": [[-0.045, 1.828, 0.12], [0.045, 1.828, 0.12]],
  "oeil_m": 0.17,
  "fumee": 14,
- "eclats": 16
+ "eclats": 16,
+
+ "_mort": "Son armure vole en morceaux (armure_brisee.gd). « regions » : les esprits, dans l'ordre où ils sortent de lui, et les os dont chacun emporte l'armure. « morceaux » : en combien casse chaque pièce du modèle. « dessous » : la pièce qui montre ensuite le vide qu'il y avait dedans ; « caches » : celles qui disparaissent. « vol_m » : jusqu'où ils partent, quand il mesure 2 m. « couleur_s » : le temps que ses fissures gardent la couleur de l'esprit. « cape » : le bas rongé de sa cape, avant, puis quand le vent l'a emportée.",
+ "mort": {
+  "regions": {
+   "foudre": ["clavicle.r", "upperarm.r", "lowerarm.r", "hand.r"],
+   "air": ["neck", "head"],
+   "terre": ["upperleg.l", "lowerleg.l", "foot.l", "upperleg.r", "lowerleg.r", "foot.r"],
+   "eau": ["clavicle.l", "upperarm.l", "lowerarm.l", "hand.l"],
+   "feu": ["chest", "spine", "hips"]
+  },
+  "morceaux": {"armure": 78, "tissu": 9, "lame": 3, "poignee": 1},
+  "dessous": "armure",
+  "caches": ["noir"],
+  "vol_m": 1.05,
+  "couleur_s": 0.7,
+  "cape": [0.10, 3.0]
+ }
 }

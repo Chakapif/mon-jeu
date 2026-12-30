@@ -1,3 +1,4 @@
+# glb.py : lit un .glb en tableaux numpy pour les outils du poulpe ; une bibliothèque, pas une commande.
 import json,numpy as np
 T={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}; N={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 class Glb:

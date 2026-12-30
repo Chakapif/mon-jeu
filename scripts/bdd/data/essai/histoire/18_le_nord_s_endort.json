@@ -1,0 +1,200 @@
+{
+	"_etat": "branché : deux « decor » (scripts/histoire/acte4/) : le_nord_s_endort.gd de la fin de Morvan jusqu'au retour de l'image (fait:fin_eteinte), puis apres_la_fin.gd pour toujours (l'eau claire, les squelettes assis, la forteresse presque vide, le mur). Choix provisoires : places et durées (« reglages »), le vide qui tue en « vide_s », la lueur de Maëlle qui décide du dernier nom, « restent », l'image qui revient après « noir_s ».",
+	"titre": "Le Nord s'endort",
+	"acte": 4,
+	"lieu": "le lac, à l'aube",
+	"niveau": 60,
+	"reglages": {
+		"lac": [
+			100.0,
+			-0.5,
+			-105.0
+		],
+		"lac_demi_axes_m": [
+			30.0,
+			25.0
+		],
+		"place_maelle": [
+			67.0,
+			0.0,
+			-104.0
+		],
+		"arrivee_m": 12.0,
+		"vide_s": 300.0,
+		"vide_depart_m": 140.0,
+		"vide_fin_m": 3.0,
+		"vide_haut_m": 80.0,
+		"ciel_haut_m": 160.0,
+		"ciel_bas_m": 6.0,
+		"silence_s": 3.0,
+		"referme_s": 4.0,
+		"restent": [
+			"isaure"
+		],
+		"lueur_m": 2.0,
+		"mur": [
+			6.0,
+			0.0,
+			-14.0
+		],
+		"mur_m": 3.0,
+		"eteint_s": 0.6,
+		"noir_s": 10.0,
+		"efface_s": 5.0,
+		"geste_s": 1.6,
+		"retour_s": 3.0,
+		"neant": [
+			40.0,
+			120.0,
+			-160.0
+		],
+		"partie_suivante": {
+			"maelle_recule": [
+				3.0,
+				0.0,
+				-2.0
+			],
+			"cap_deg": 200.0,
+			"taille": 0.92
+		}
+	},
+	"etapes": [
+		{
+			"id": "aube",
+			"type": "aller",
+			"lieu": [
+				67.0,
+				0.0,
+				-104.0
+			],
+			"rayon_m": 12.0,
+			"journal": "Le lac, à l'aube, au nord de la forteresse.",
+			"ou": "au bord du lac, au nord de la forteresse"
+		},
+		{
+			"id": "eau_noire",
+			"type": "parler",
+			"qui": "maelle",
+			"journal": "Maëlle attend au bord de l'eau noire.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Il faut que ce soit toi. Fais vite, tant que c'est encore moi.",
+					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"si": {
+						"choix:morvan": "frappe"
+					},
+					"texte": "Il s'est relevé devant toi. Avant, c'était devant moi.",
+					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"si": {
+						"choix:morvan": "laisse"
+					},
+					"texte": "Tu l'as laissé tomber seul. C'était mieux.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord de l'eau noire, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "geste",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : dernier geste",
+			"exemple": "[histoire] passage : dernier geste",
+			"journal": "Le ciel descend.",
+			"derniers_mots": [
+				{
+					"qui": "maelle",
+					"texte": "Merci. Les autres n'ont jamais pu.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"mort:maelle": true
+			},
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord du lac, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "dernier_nom",
+			"type": "choisir",
+			"choix": "dernier_nom",
+			"journal": "Il reste une place sur le mur.",
+			"options": [
+				{
+					"id": "le_sien",
+					"trace": "\\[histoire\\] passage : nom du héros",
+					"exemple": "[histoire] passage : nom du héros"
+				},
+				{
+					"id": "maelle",
+					"trace": "\\[histoire\\] passage : nom de Maëlle",
+					"exemple": "[histoire] passage : nom de Maëlle"
+				}
+			],
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord du lac, là où tu es",
+			"ici": true
+		}
+	],
+	"memoire": {
+		"fait:fin": true,
+		"compte:fin_vue": true
+	},
+	"donne": {},
+	"passe": "Le Néant s'est refermé. Les morts se reposent, et Maëlle aussi.",
+	"a_tester": {
+		"commande": "/lieu lac"
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"si": {},
+				"texte": "Fais vite.",
+				"voix": ""
+			}
+		]
+	},
+	"decor": [
+		{
+			"script": "res://scripts/histoire/acte4/le_nord_s_endort.gd",
+			"si": {
+				"fait:17_morvan": true,
+				"non:fait:fin_eteinte": true
+			}
+		},
+		{
+			"script": "res://scripts/histoire/acte4/apres_la_fin.gd",
+			"si": {
+				"fait:fin_eteinte": true
+			}
+		}
+	],
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Le lac est au nord de la forteresse. L'eau y est devenue noire.",
+			"voix": ""
+		}
+	]
+}

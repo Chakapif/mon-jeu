@@ -1,23 +1,23 @@
 [
 	{
 		"id": "quete_squelettes",
-		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en trois.",
+		"description": "Ils sont trois, à l'ouest, dos au château. Couche-les.",
 		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 3, "libelle": "Squelettes tués"},
 		"recompense": {
 			"niveaux": 1,
 			"choix": {
-				"phrase": "Choisis une pièce de mon trésor : elle est à toi.",
+				"phrase": "Prends. Il n'en aura plus besoin.",
 				"rarete": "legendaire",
 				"liste": "equipements",
 				"argent": 1.0
 			}
 		},
 		"textes": {
-			"proposition": "Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre trois ?",
-			"en_cours": "Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu trois, je te rejoindrai.",
-			"a_rendre": "Tu as réussi ! J'ai de quoi te remercier.",
-			"terminee": "Merci encore pour ton aide.",
-			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre trois autres ?"
+			"proposition": "Ils sont trois, à l'ouest, dos au château. Couche-les.",
+			"en_cours": "Ils sont trois, à l'ouest, dos au château. Frappe jusqu'à ce qu'ils restent à terre.",
+			"a_rendre": "Tu es encore debout. Celui d'avant n'a pas eu le temps de choisir. Toi, choisis.",
+			"terminee": "La pluie ne s'arrête pas.",
+			"proposition_suivante": "Ils se sont relevés. Ils sont trois, à l'ouest. Gaspard vend de quoi durer, près de la porte du château."
 		}
 	}
 ]

@@ -47,6 +47,12 @@ function clesGardees() {
   return cles;
 }
 
+// Une ancienne page gardait un texte vide quand aucun sujet n'était affiché, sous le nom « null » : la galerie
+// le refuse toujours, il repartait donc sans fin. Un texte écrit, lui, n'est jamais effacé ici.
+function oublierSansSujet() {
+  for (const cle of clesGardees()) if (cle.startsWith("null/") && !brouillon(cle)?.texte.trim()) oublier(cle);
+}
+
 const cleTexte = (sujet, numero) => sujet + "/" + (numero ?? "");
 const texteDe = (s, c) => brouillon(cleTexte(s.id, c?.numero))?.texte ?? (c ? c.commentaire : s.remarque);
 
@@ -147,8 +153,10 @@ function zone(champ, etat, qui) {
   champ.addEventListener("focus", annulerSuite);
   champ.addEventListener("input", () => {
     annulerSuite();
-    const c = qui(), cle = cleTexte(courant, c?.numero);
-    garder(cle, { texte: champ.value, image: c ? c.images[rang(c)].fichier : null, envoi: numeroEnvoi(), vu: vuDe(sujetCourant()) });
+    const s = sujetCourant();
+    if (!s) return; // aucun sujet affiché : ce texte n'appartient à rien
+    const c = qui(), cle = cleTexte(s.id, c?.numero);
+    garder(cle, { texte: champ.value, image: c ? c.images[rang(c)].fichier : null, envoi: numeroEnvoi(), vu: vuDe(s) });
     noter(cle, "…");
     for (const autre of document.querySelectorAll("textarea")) {
       if (autre !== champ && autre.dataset.cle === cle) autre.value = champ.value;
@@ -507,5 +515,6 @@ async function relever() {
   for (const cle of clesGardees()) if (!attentes.has(cle)) await envoyer(cle);
 }
 for (const e of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(e, () => { geste = Date.now(); }, { passive: true });
+oublierSansSujet();
 relever();
 setInterval(relever, 2000);

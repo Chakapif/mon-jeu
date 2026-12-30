@@ -10,6 +10,9 @@
 		"repose_s": 1.5,
 		"depart": "ruines",
 		"teinte_ilots": "b8b8a8",
+		"_murs": "Les murs des Ruines cachaient le Griffon. « hauteur_murs » : la part de leur hauteur qu'ils gardent (le plus bas fait encore 1,9 m, l'abri ne change pas). « murs_transparents » : un pan entre la caméra et le Griffon pâlit à 1 - « transparence » ; « marge_m » autour de la ligne de vue ; « hauteur_visee_m » : le milieu de son corps, au-dessus de son origine. Choix provisoires.",
+		"hauteur_murs": 0.6,
+		"murs_transparents": { "transparence": 0.7, "marge_m": 1.5, "hauteur_visee_m": 1.0 },
 		"ilots": {
 			"roc": { "rayon_m": 10.0, "angle_deg": -90.0 },
 			"ruines": { "rayon_m": 11.0, "angle_deg": 30.0 },

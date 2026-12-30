@@ -1,0 +1,4 @@
+#!/bin/bash
+# jeu-image <scène> <sortie.jpg> [images à laisser passer : 60] [options de Godot…] : une vue du jeu, 1280×720, dessinée par le processeur
+s=$1 o=$2 n=${3:-60}; shift $(($# > 3 ? 3 : $#)); case "$s" in res://*|/*) ;; *) s="res://$s";; esac; case "$o" in /*) ;; *) o="$PWD/$o";; esac
+exec godot --path . --resolution 1280x720 --fixed-fps 30 --script "$JEU/bin/dans-cage/image.gd" "$@" -- "$s" "$o" "$n"

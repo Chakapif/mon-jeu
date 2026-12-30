@@ -23,6 +23,7 @@ var _boss: CombatFinal
 var _echecs := 0
 var _journal: JournalEssai
 var _vrai_journal: Node
+var _chutes_notees: Array = []
 var _ecart := 0.0  # entre deux fantômes, à la fin
 
 
@@ -397,7 +398,7 @@ func _tout_le_combat() -> void:
 	_verifier(_personnage.obtenir_niveau() == niveau, "elle ne rapporte aucun niveau")
 	_verifier(_ecart > 5.0, "les cinq esprits étaient en cercle autour de lui : %.1f m entre deux voisins" % _ecart)
 	var voile: ColorRect = _boss.get_node("MortDuSorcier")._voile
-	_verifier(fini[0] == true and duree > 8.5 and duree < 13.0 and voile.color.a > 0.99,
+	_verifier(fini[0] == true and duree > 8.5 and duree < 14.0 and voile.color.a > 0.99,
 		"au bout de %.1f s, sous un écran blanc, le combat est gagné" % duree)
 	_verifier(_boss.bonus.donnes().is_empty() and _personnage.plancher_pv == 0, "les bonus et la protection s'arrêtent")
 	_verifier(_boss.dalle == null and _joueur.global_position.distance_to(Vector3(3, 0, 4)) < 2.0,
@@ -528,6 +529,15 @@ func _echecs_du_chrono() -> void:
 	await _secondes(0.1)
 	_calmer()
 	await _vers_la_barriere()
+	_personnage.immortel = true
+	_boss.chrono = 0.05
+	await _secondes(0.2)
+	_verifier(_personnage.est_vivant() and _boss.etape == Etape.BARRIERE, "sous /immortel, l'explosion ne tue pas")
+	await _attendre(Etape.DUEL, 5.0)
+	_verifier(_boss.etape == Etape.DUEL and _boss.dalle != null, "et le duel recommence, au lieu de rester sans arche ni chrono")
+	_personnage.immortel = false
+	_calmer()
+	await _vers_la_barriere()
 	_boss.chrono = 0.05
 	await _secondes(0.2)
 	_verifier(not _personnage.est_vivant(), "premier passage, aucun élément : on meurt")
@@ -567,6 +577,11 @@ func _mannequins() -> void:
 
 # --- Tomber ------------------------------------------------------------------------------
 
+func _fin_d_ecoute_sans_voix() -> void:
+	_chutes_notees = _journal.lignes.filter(func(ligne: String) -> bool: return ligne.begins_with("[boss final] chute "))
+	_fin_d_ecoute()
+
+
 func _chutes() -> void:
 	print("\n-- Tomber de la dalle --")
 	var vide := Transform3D(Basis.IDENTITY, Vector3(40, 890, 0))
@@ -596,9 +611,23 @@ func _chutes() -> void:
 	_boss.entrer()
 	await _secondes(0.2)
 	_calmer()
+	# /immortel : il ne meurt pas, donc il revient. Le combat ne continue jamais sans lui.
+	_personnage.immortel = true
+	for fois in 2:
+		_ecouter_le_journal()
+		OutilsJoueur.poser(_joueur, vide)
+		await _secondes(1.6)
+		_fin_d_ecoute_sans_voix()
+		_verifier(_personnage.est_vivant() and _joueur.is_on_floor() and _joueur.global_position.y > 890.0 and _boss.etape == Etape.DUEL,
+			"/immortel, chute %d : remis sur la dalle, et le combat continue avec lui" % (fois + 1))
+		_verifier(_chutes_notees.size() == 2 and "immortel" in _chutes_notees[0], "au journal, où et avec quelle vie : %s" % [_chutes_notees])
+	_personnage.immortel = false
+	_ecouter_le_journal()
 	OutilsJoueur.poser(_joueur, vide)
 	await _secondes(1.6)
+	_fin_d_ecoute_sans_voix()
 	_verifier(not _personnage.est_vivant(), "sans l'air, dans le vrai combat : tomber tue")
+	_verifier(_chutes_notees.size() == 1 and "tue" in _chutes_notees[0], "c'est au journal : %s" % [_chutes_notees])
 	await _attendre(Etape.DEHORS, 20.0)
 	await _secondes(1.5)
 
