@@ -19,7 +19,8 @@ class TestEmpreintes(unittest.TestCase):
         for p, t in {"scripts/test_a.gd": 'if FileAccess.file_exists("res://autres/plus_tard.json"): pass\nconst D := "res://donnees/vues/"\n',
                      "scripts/lu.gd": "1", "scripts/autre.gd": "x", "donnees/x.json": "{}", "donnees/vues/a.json": "{}",
                      "assets/mur.glb": "mur 1", "assets/mur.glb.import": "[remap]", "bin/dans-cage/jeu-test": "grep 1",
-                     "outils/erreurs_permises.txt": "rien"}.items(): self.ecrire(p, t)
+                     "outils/erreurs_permises.txt": "rien",
+                     ".gitignore": "/tache/\n/file/\n"}.items(): self.ecrire(p, t)   # ce que la file écrit n'est pas du dépôt
         self.ecrire("outils/godot/Godot_v4.8-stable_linux.x86_64", "godot")
         self.c1 = self.commit()
         self.G = ["git", "--git-dir", str(self.d / ".git")]
