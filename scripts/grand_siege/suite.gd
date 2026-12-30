@@ -22,6 +22,8 @@ var cible_herse: Node3D
 var cible_salle: Node3D
 var cible_barricade: Node3D
 var seigneur: CharacterBody3D
+## Pour un essai : la part de vie qu'il a encore en arrivant.
+var chef_entame := 1.0
 
 var _regles: Dictionary
 var _herse: Node3D
@@ -166,7 +168,7 @@ func _poussiere(ou: Vector3) -> void:
 func _prevenir_de_la_chute(delta: float) -> void:
 	var mine: Dictionary = _regles["mine"]
 	var reste: float = chute_s() - nuit.heure
-	if mur_tombe or reste > float(mine["annonce_s"]):
+	if mur_tombe or reste > float(mine["annonce_s"]) or reste <= 0.0:
 		return
 	if not _previent:
 		_previent = true
@@ -252,6 +254,8 @@ func _envoyer_le_seigneur() -> void:
 	_seigneur_venu = true
 	seigneur = nuit.creer(s["pnj"], Vector3(_pan().global_position.x, 0.2, 3.6), "le seigneur des morts")
 	seigneur.renforcer(float(s["vie"]), float(s["degats"]))
+	if chef_entame < 1.0:
+		seigneur.personnage.definir_pv(maxi(roundi(seigneur.pv_max * chef_entame), 1))
 	seigneur.modele_racine.scale *= float(s["echelle"])
 	seigneur.inebranlable = true
 	seigneur.distance_abandon = 0.0
