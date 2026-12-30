@@ -56,6 +56,7 @@ func _nouveau(joueur) -> Deroulement:
 	var d := Deroulement.new(joueur)
 	d.lire_compte = func() -> Dictionary: return _compte
 	d.tout_jouer = true  # l'ossature entière ; _tester_sans_commande() suit les pages « à venir »
+	d.signaux = true  # comme en jeu : les morts et les lieux gagnés viennent des vrais signaux
 	return d
 
 
@@ -106,6 +107,21 @@ func _tester_la_memoire() -> void:
 
 
 # Fait l'étape en cours comme le ferait le joueur.
+# Ce qui finit [param quoi] dans le jeu : son vrai signal (ecoute_du_jeu.gd), sinon la ligne que
+# le jeu écrit (son « exemple »), le temps que tout passe aux signaux.
+func _signal_ou_ligne(d: Deroulement, quoi: Dictionary, i := 0) -> void:
+	if quoi.has("quand"):
+		var quand: Variant = quoi["quand"]
+		var mots := str(quand[0] if quand is Array else quand).split(":", true, 1)
+		d.sur_evenement(mots[0], mots[1] if mots.size() > 1 else "")
+	elif quoi.has("cible"):
+		d.sur_evenement("ennemi_mort", str(quoi["cible"][i % quoi["cible"].size()] if quoi["cible"] is Array else quoi["cible"]))
+	else:
+		if quoi.get("provoque", "") == "vague_seule":
+			d.sur_trace("[vagues] vague 3 venue seule : 12 ennemis")
+		d.sur_trace(str(quoi["exemple"]))
+
+
 func _faire(d: Deroulement, etape: Dictionary) -> String:
 	var joueur = d.joueur
 	match etape["type"]:
@@ -116,27 +132,21 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 				var l: Array = etape["lieu"]
 				d.sur_position(Vector3(l[0], l[1], l[2]), "essai")
 			else:
-				d.sur_trace(str(etape["exemple"]))
+				_signal_ou_ligne(d, etape)
 		"parler", "porter":
 			if etape["type"] == "porter":
 				joueur.inventaire.ramasser(str(etape["objet"]))
 			return d.replique(Recit.pnj_de(str(etape["qui"])))
 		"battre", "tenir", "attendre":
 			for i in int(etape.get("quantite", 1)):
-				if etape.has("cible"):
-					var cible: Variant = etape["cible"]
-					d.sur_trace("[ennemi] mort : %s#%d (0, 0, 0), par dague" % [cible[0] if cible is Array else cible, 10 + i])
-				else:
-					if etape.get("provoque", "") == "vague_seule":
-						d.sur_trace("[vagues] vague 3 venue seule : 12 ennemis")
-					d.sur_trace(str(etape["exemple"]))
+				_signal_ou_ligne(d, etape, i)
 		"quete":
 			joueur.quetes.passer(str(etape["quete"]))
 			d.sur_quete_rendue(str(etape["quete"]))
 		"choisir":
 			var option: Dictionary = etape["options"][0]
-			if option.has("exemple"):
-				d.sur_trace(str(option["exemple"]))
+			if option.has("exemple") or option.has("quand") or option.has("cible"):
+				_signal_ou_ligne(d, option)
 			else:
 				d.choisir(str(option["id"]))
 		"script":
@@ -164,9 +174,12 @@ func _tester_maelle_et_la_vague() -> void:
 		"anciennes quêtes déjà rendues : la quête 1 continue, rien ne se finit seul")
 	_verifier(d.replique("pnj_villageoise") == str(d.etape_en_cours()["journal"]), "lui reparler : elle redit où aller")
 	d.sur_trace("[ennemi] mort : squelette_hache#1 (0, 0, 0), par dague")
-	d.sur_trace("[ennemi] mort : squelette_guerrier#2 (0, 0, 0), par dague")
-	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés : pas encore")
-	d.sur_trace("[ennemi] mort : squelette_bretteur#3 (0, 0, 0), par dague")
+	_verifier(d.compte_de_l_etape() == 0, "la ligne du journal ne compte plus : sans --debug, elle n'est pas écrite")
+	d.sur_evenement("ennemi_mort", "squelette_hache")
+	d.sur_evenement("ennemi_mort", "squelette_guerrier")
+	d.sur_evenement("ennemi_mort", "loup")
+	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés (et un loup) : pas encore")
+	d.sur_evenement("ennemi_mort", "squelette_bretteur")
 	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route",
 		"le troisième : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
 	d.finir_etape("route")
@@ -260,9 +273,22 @@ func _tester_les_boutons() -> void:
 		", ".join(pages), nulle_part])
 
 
-# Les catégories du journal qu'un script du jeu écrit vraiment : noter("vagues", …).
+# Les modules que debug.gd ne charge qu'avec --debug : ce qu'ils écrivent, un joueur ne l'a pas.
+func _modules_de_debug() -> Array[String]:
+	var source := FileAccess.get_file_as_string("res://scripts/debug.gd")
+	var chemins := {}
+	for trouve in RegEx.create_from_string("const (CHEMIN_\\w+) := \"(res://[^\"]+)\"").search_all(source):
+		chemins[trouve.get_string(1)] = trouve.get_string(2)
+	var charges: Array[String] = []
+	for trouve in RegEx.create_from_string("_charger_module\\((CHEMIN_\\w+)").search_all(source):
+		charges.append(str(chemins.get(trouve.get_string(1), "")))
+	return charges
+
+
+# Les catégories du journal qu'un script du jeu écrit vraiment, sans --debug : noter("vagues", …).
 func _ecrites_par_le_jeu() -> Dictionary:
 	var trouvees := {}
+	var de_debug := _modules_de_debug()
 	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"")
 	var textes := RegEx.create_from_string("\"([^\"\n]+)\"")
 	var dossiers: Array[String] = ["res://scripts"]
@@ -271,7 +297,7 @@ func _ecrites_par_le_jeu() -> Dictionary:
 		for sous in DirAccess.get_directories_at(dossier):
 			dossiers.append(dossier.path_join(sous))
 		for fichier in DirAccess.get_files_at(dossier):
-			if fichier.ends_with(".gd") and not fichier.begins_with("test_"):
+			if fichier.ends_with(".gd") and not fichier.begins_with("test_") and not dossier.path_join(fichier) in de_debug:
 				for trouve in lecteur.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 					trouvees[trouve.get_string(1)] = true
 				if "/histoire_" in dossier:  # ce que les lieux d'un acte notent en « [histoire] passage : … »
@@ -287,6 +313,8 @@ func _ce_qui_finit(d: Deroulement, quoi: Dictionary, ecrites: Dictionary) -> Str
 		var pnj := Recit.pnj_de(str(quoi["qui"]))
 		return "parler à %s" % pnj if pnj != "" and not Catalogue.obtenir_pnj(pnj).is_empty() \
 			and not d.memoire().est_mort(str(quoi["qui"])) else ""
+	if quoi.has("quand"):
+		return "le signal %s" % [quoi["quand"]]
 	if quoi.has("cible"):
 		return "" if d.sans_emetteur(quoi) else "abattre %s" % [quoi["cible"]]
 	if quoi.has("trace"):
@@ -354,14 +382,14 @@ func _tester_sans_commande() -> void:
 						else:
 							comment = _ce_qui_finit(d, etape, ecrites)
 							if comment != "":
-								d.sur_trace(str(etape["exemple"]))
+								_signal_ou_ligne(d, etape)
 					"choisir":
 						var option: Dictionary = etape["options"][0]
 						comment = _ce_qui_finit(d, option, ecrites)
 						if comment != "" and option.has("qui"):
 							d.replique(Recit.pnj_de(str(option["qui"])))
 						elif comment != "":
-							d.sur_trace(str(option["exemple"]))
+							_signal_ou_ligne(d, option)
 					_:
 						comment = _ce_qui_finit(d, etape, ecrites)
 						if comment != "":

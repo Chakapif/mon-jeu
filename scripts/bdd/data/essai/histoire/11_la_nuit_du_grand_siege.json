@@ -27,6 +27,7 @@
 			"id": "nuit",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/nuit_de_la_gorge.gd",
+			"quand": "siege_tenu",
 			"trace": "\\[siege\\] .*la nuit est tenue",
 			"exemple": "[siege] 6:00 l'aube : la nuit est tenue",
 			"journal": "Tiens jusqu'à l'aube.",
