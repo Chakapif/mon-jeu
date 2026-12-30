@@ -2,7 +2,9 @@ extends Node3D
 ## =============================================================================
 ## bloc_qui_tombe.gd — Un bloc de glace, décroché des hauteurs par le hurlement de Garm
 ## =============================================================================
-## D'abord un filet de neige, et le sol qui se soulève, bordé de braise. Puis le bloc, qui éclate au sol. « qui » apprend où il est tombé : bloc_tombe(ou, sur_le_heros).
+## D'abord un filet de neige, et le sol qui se soulève, bordé de braise. Puis le bloc, qui éclate au sol. « qui » apprend où il est tombé : bloc_tombe(ou, sur_le_heros, nom).
+## Avec « depuis » (un point du monde) dans la fiche, c'est un morceau de ruine qu'il lance : il
+## vole de là, en cloche (« haut_m »), sans filet de neige ; « glace » : false, il reste de pierre.
 
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -51,6 +53,8 @@ func _ready() -> void:
 	_bloc.visible = false
 	add_child(_bloc)
 	for maille: MeshInstance3D in _bloc.find_children("*", "MeshInstance3D", true, false):
+		if not _fiche.get("glace", true):
+			break
 		var glace := StandardMaterial3D.new()
 		glace.albedo_color = GLACE
 		glace.albedo_texture = (maille.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
@@ -66,7 +70,7 @@ func _ready() -> void:
 	_filet.initial_velocity_min = 4.0
 	_filet.initial_velocity_max = 7.0
 	_filet.gravity = Vector3(0.0, -14.0, 0.0)
-	_filet.emitting = true
+	_filet.emitting = not _fiche.has("depuis")
 
 
 func _physics_process(delta: float) -> void:
@@ -75,8 +79,14 @@ func _physics_process(delta: float) -> void:
 	_temps += delta
 	var part := clampf(_temps / float(_fiche["chute_s"]), 0.0, 1.0)
 	_signe.suivre(part)
-	_bloc.visible = restant() < CHUTE_S
-	_bloc.position.y = DE_HAUT_M * pow(clampf(restant() / CHUTE_S, 0.0, 1.0), 0.8)
+	if _fiche.has("depuis"):
+		# Lancé : de sa gueule jusqu'ici, en cloche.
+		var de: Vector3 = to_local(_fiche["depuis"])
+		_bloc.visible = true
+		_bloc.position = de.lerp(Vector3.ZERO, part) + Vector3.UP * float(_fiche.get("haut_m", 4.0)) * 4.0 * part * (1.0 - part)
+	else:
+		_bloc.visible = restant() < CHUTE_S
+		_bloc.position.y = DE_HAUT_M * pow(clampf(restant() / CHUTE_S, 0.0, 1.0), 0.8)
 	_bloc.rotation = Vector3(_temps * 2.0, _temps, 0.0)
 	if restant() > 0.0:
 		return
@@ -87,7 +97,7 @@ func _physics_process(delta: float) -> void:
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var ecart := (heros.global_position - global_position)
 		dessous = dessous or Vector2(ecart.x, ecart.z).length() < rayon() and absf(ecart.y) < 2.5
-	_qui.bloc_tombe(global_position, dessous)
+	_qui.bloc_tombe(global_position, dessous, String(_fiche.get("nom", "hurle")))
 	_eclater()
 
 
