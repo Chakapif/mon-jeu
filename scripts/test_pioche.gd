@@ -394,7 +394,9 @@ func _tester_eteindre_et_rallumer() -> void:
 			["des outils en plus", en_plus, [], tous, 3]]:
 		await _ouvrir_une_partie(cas[1], cas[2], cas[3])
 		var avant := _possessions()
-		_verifier(_sac.vers_dictionnaire() == cas[1], "%s : %s" % [cas[0], _sac.vers_dictionnaire()])
+		# Déjà reçue mais nulle part : la longue-vue, objet divin, revient (#1060). Les outils, non.
+		var voulu: Dictionary = cas[1].merged({"longue_vue": 1}) if cas[3] == tous else cas[1]
+		_verifier(_sac.vers_dictionnaire() == voulu, "%s : %s" % [cas[0], _sac.vers_dictionnaire()])
 		for fois in cas[4]:
 			for allume: bool in [false, true]:
 				await _regler_les_metiers(allume)
