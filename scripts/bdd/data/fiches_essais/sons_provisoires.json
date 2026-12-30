@@ -1,0 +1,17 @@
+{
+	"id": "sons_provisoires",
+	"nom": "Sons provisoires",
+	"f1": "essais/outils",
+	"description": "Des sons provisoires bouchent les trous en attendant les vrais : la cloche du château, les moments du grand siège (cors, bélier, herse, mur, pluie, tonnerre), le Soldat, Tisseombre, les cris des ennemis qui voient le héros ou lèvent leur arme, et trois phrases du Vent en voix de synthèse. Échap > Options règle à part les voix, les effets, l'ambiance et la musique. Un vrai son se dépose sous le même nom (docs/sons_provisoires.md). Choix provisoire : personne ne les a écoutés, ils sont seulement mesurés.",
+	"ou": "Partout sur la carte d'essai et ses mondes, dont le grand siège.",
+	"lieu": null,
+	"commande": "/son cloche_du_chateau",
+	"comment": "Écouter un son tel quel : /son cloche_du_chateau, /son siege_belier, ou /son air/chute pour une voix d'esprit ; /son seul donne la liste. En jeu : sonner la cloche du château, tenir une nuit du siège, se faire voir d'un ennemi.",
+	"trace": "\\[sons\\] son provisoire",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"sons_provisoires\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "sons_provisoires"
+}
