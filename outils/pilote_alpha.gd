@@ -1268,6 +1268,9 @@ func _reparler_a_maelle(ligne: Dictionary) -> void:
 			break
 		await _aller_vers(maelle, 2.5)
 		await _parler(maelle, ligne)
+		if not is_instance_valid(_dialogue) or not is_instance_valid(maelle):
+			ligne["notes"].append("la carte a changé pendant qu'il reparlait à Maëlle (fois %d)" % (fois + 1))
+			break
 		var quete: String = _dialogue._quete if _dialogue.est_ouvert() else ""
 		var texte: String = _dialogue.texte.text if _dialogue.est_ouvert() else ""
 		dits.append(texte.left(50))
