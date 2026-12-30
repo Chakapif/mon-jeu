@@ -84,7 +84,7 @@ func _preparer() -> void:
 
 # Rien n'est retiré de la carte : ils ne se voient plus et ne gênent plus.
 func _ecarter_les_arbres() -> void:
-	var loin := float(fiche["butte"]["rayon_m"]) + 1.0
+	var loin := float(fiche["butte"]["rayon_m"]) + float(fiche["butte"]["evase_m"]) + 1.0
 	for decor: String in ["DecorsForest", "ForestFar"]:
 		var foret := get_parent().find_child(decor, true, false)
 		if foret == null:
