@@ -7,3 +7,7 @@ Archive : dragon_oga.zip
 `boss.glb` est fabrique a partir des fichiers Collada de l'archive par
 outils/dragons/convertir_boss.py : animations reunies et renommees, modele
 tourne et mis a l'echelle, attaques du boss ajoutees.
+
+`boss_resculpte.glb` : nouvelle peau sculptee pour le jeu par outils/dragons/sculpture/,
+d'apres le modele ci-dessus, posee sur son squelette et ses gestes par
+outils/dragons/resculpter.py. Aucun autre modele n'est utilise. CC0 aussi.
