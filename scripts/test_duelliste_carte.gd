@@ -95,13 +95,20 @@ func _tomber_et_remonter(x: float, cote: float, rive: float) -> void:
 	var dites: Array[String] = []
 	var ecouter := func(ligne: String) -> void: dites.append(ligne.strip_edges())
 	root.get_node("Debug").ligne_notee.connect(ecouter)
+	# Ce qui compte ici : la chute ne blesse pas. Un coup du chevalier, lancé avant qu'on tombe, le peut.
+	var coups := [0]
+	var touche := func(quoi: String, _nom: String) -> void: coups[0] += int(quoi == "touche")
+	_lieu.chevalier.fait.connect(touche)
 	_poser(Vector3(x, 2.6, 0.0))
 	await _jusqu_a(func() -> bool: return not _lieu.engage, 8.0)
 	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+	if is_instance_valid(_lieu.chevalier) and _lieu.chevalier.fait.is_connected(touche):
+		_lieu.chevalier.fait.disconnect(touche)
 	var fond := _ici()
-	_verifier(not _lieu.engage and _lieu.etape == "garde" and personnage.obtenir_pv() >= pv and fond.y < -0.4,
+	var sans_chute := not dites.any(func(ligne: String) -> bool: return ligne.begins_with("[chute]"))
+	_verifier(not _lieu.engage and _lieu.etape == "garde" and (personnage.obtenir_pv() >= pv or coups[0] > 0 and sans_chute) and fond.y < -0.4,
 		"%s : au fond en %s, duel arrêté, %d de vie sur %d%s" % [nom, fond, personnage.obtenir_pv(), pv,
-		"" if personnage.obtenir_pv() >= pv else " — au journal : " + " | ".join(dites.slice(-6))])
+		"" if personnage.obtenir_pv() >= pv else " (%d coup(s) du chevalier, aucun dégât de chute) — au journal : %s" % [coups[0], " | ".join(dites.slice(-6))]])
 	var temps := await _marcher(Vector3(x, 0.0, cote * A_COTE_M))
 	temps += await _marcher(Vector3(rive * RIVE_M, 0.0, cote * A_COTE_M))
 	var sorti := _ici()
