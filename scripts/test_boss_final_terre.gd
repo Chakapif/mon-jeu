@@ -586,7 +586,12 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(suivi["total"] > 25.0, "elle suit celui qui court : elle a tourné de %.0f°" % suivi["total"])
 	_verifier(suivi["vire"] <= float(fiche["virage_deg_s"]) + 0.5, "mais jamais plus vite que %.0f° par seconde" % suivi["vire"])
 	_verifier(suivi["rapide"] < 10.0, "elle avance moins vite que nous (%.1f m/s)" % suivi["rapide"])
-	_verifier(sillon._trace.size() > 20, "sa trace reste derrière elle (%d points)" % sillon._trace.size())
+	# De là où il s'est enfoncé jusqu'à elle, sans trou : le nombre de points dépend du temps
+	# qu'elle a mis à nous rejoindre.
+	var trace: Array = sillon._trace.map(func(p: Dictionary) -> Vector3: return p["point"])
+	var trous := range(1, trace.size()).filter(func(i: int) -> bool: return trace[i].distance_to(trace[i - 1]) > sillon.PAS_M + 0.25)
+	_verifier(trace.size() > 5 and trace[0].distance_to(ou) < 0.5 and trace[-1].distance_to(sillon.tete) < sillon.PAS_M + 0.25
+		and trous.is_empty(), "sa trace reste derrière elle, entière (%d points)" % trace.size())
 	# Il s'arrête : tout droit.
 	_lacher()
 	await _images(12)
@@ -1684,7 +1689,7 @@ func _un_combat() -> void:
 ## Le repère de difficulté : il réagit en 0,4 s et rate un geste sur cinq. Il perd s'il n'a
 ## plus de vie, rendue ici à mesure pour finir le combat, ou plus de temps.
 func _tester_un_combat_maladroit() -> void:
-	const ESSAIS := 5
+	const ESSAIS := 10
 	var perdus := 0
 	_arme = "arc"
 	_niveau = 60
@@ -1695,6 +1700,9 @@ func _tester_un_combat_maladroit() -> void:
 		var pilote := _pilote
 		_pilote = null
 		pilote.hasard.seed = graine
+		# Le dos a ses propres tirages : sans eux, le même essai change d'une fois à l'autre.
+		_plateforme._phases[1].rodeo.tirage.seed = graine
+		_plateforme._phases[1].petits_vers.tirage.seed = graine
 		pilote.reaction = 0.4
 		pilote.rate = 0.2
 		var fini := [false]
@@ -1718,8 +1726,8 @@ func _tester_un_combat_maladroit() -> void:
 	_arme = "epee"
 	_niveau = 1
 	_complet = false
-	# Le but : perdre à peu près une fois sur deux. Sur cinq essais, deux ou plus.
-	_verifier(perdus >= ESSAIS / 2, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
+	# Le but : perdre à peu près une fois sur deux. Deux sur cinq ou plus.
+	_verifier(perdus * 5 >= ESSAIS * 2, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
 
 
 # --- Dans le vrai combat final --------------------------------------------------------------------------
