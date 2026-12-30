@@ -66,6 +66,7 @@ func _lancer() -> void:
 		await _tester_la_lame("dague" + suffixe)
 		await _tester_l_arbalete("arbalete" + suffixe)
 		await _tester_le_baton("baton" + suffixe)
+	await _tester_la_pierre()
 	for id: String in ["ecu", "bouclier_rond"]:
 		await _tester_le_bouclier(id)
 	await _ouvrir("jeu")
@@ -213,10 +214,13 @@ func _garder_les_anciennes(carte: String) -> void:
 	_verifier(Catalogue.lister_capacites().all(func(c: Dictionary) -> bool: return not String(c.get("modele", "")).begins_with(NOUVELLES)),
 		"%s : aucune capacité non plus" % carte)
 	_donnees.inventaire.ajouter("epee")
+	_donnees.inventaire.ajouter("baton")
 	_donnees.equiper("arme", "epee")
 	await _images(5)
 	var attache := _pilote.get_node("Equipement_arme")
 	_verifier(attache.get_child(0).scene_file_path == KAYKIT + "sword_1handed.gltf", "%s : son épée en main" % carte)
+	var ancien := await _prendre("baton")
+	_verifier(ancien.get_node_or_null("PierreDuBaton") == null, "%s : l'ancien bâton, sans lueur" % carte)
 
 
 func _tenir(id: String, emplacement: String) -> void:
@@ -270,6 +274,25 @@ func _tester_le_baton(id: String) -> void:
 	var baton := await _prendre(id)
 	var bois := _vu_de_lui(baton.global_basis.y)
 	_verifier(bois.y > 0.9, "%s : debout au repos, la tête en haut %s" % [id, bois.snappedf(0.01)])
+
+
+# La pierre bleue luit, et plus fort pendant un sort. Une seule petite lampe, sans ombre.
+func _tester_la_pierre() -> void:
+	var baton := await _prendre("baton")
+	var pierre := baton.get_node_or_null("PierreDuBaton")
+	_verifier(pierre != null and not pierre._matieres.is_empty(), "la pierre du bâton luit")
+	if pierre == null:
+		return
+	var lampes := baton.find_children("*", "Light3D", true, false)
+	_verifier(lampes.size() == 1 and not lampes[0].shadow_enabled and lampes[0].distance_fade_enabled,
+		"une seule lampe, sans ombre, éteinte au loin")
+	var calme: float = lampes[0].light_energy
+	_joueur.get_node("CombatJoueur").geste_joue.emit("Spellcast_Raise", 1.2)
+	await _images(35)
+	_verifier(pierre.eveil() > 0.8 and lampes[0].light_energy > 1.5 * calme,
+		"elle s'éveille au sort (%.2f, puis %.2f)" % [calme, lampes[0].light_energy])
+	await _images(150)
+	_verifier(pierre.eveil() == 0.0, "puis se calme")
 
 
 # Droit au bras, pointe en bas ; en garde, devant le buste et tourné vers l'ennemi.
