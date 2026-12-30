@@ -8,16 +8,16 @@ uniform sampler2D fer : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D rouille : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D marteau : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform int couleurs = 0;
-uniform vec3 teinte : source_color = vec3(0.93, 0.91, 0.87);
-uniform float clarte : hint_range(0.0, 4.0) = 0.55;   // à 1, beige clair en plein jour : trop clair
-uniform vec3 nu : source_color = vec3(0.38, 0.37, 0.35);         // le métal frotté
-uniform float usure : hint_range(0.0, 2.0) = 0.75;
+uniform vec3 teinte : source_color = vec3(1.0, 0.95, 0.86);
+uniform float clarte : hint_range(0.0, 4.0) = 1.0;
+uniform vec3 nu : source_color = vec3(0.56, 0.54, 0.50);         // le métal frotté
+uniform float usure : hint_range(0.0, 2.0) = 1.0;
 uniform float part_rouille : hint_range(0.0, 1.0) = 0.45;
 uniform float coups : hint_range(0.0, 2.0) = 1.0;                  // le relief du marteau
 uniform float metres = 1.1;                                        // ce que couvre l'image de fer
 uniform float metres_marteau = 0.55;
 uniform float neutre : hint_range(0.0, 1.0) = 0.45;                // le feu réchauffe le fer, sans le rendre brun
-uniform float metal : hint_range(0.0, 1.0) = 0.28;
+uniform float metal : hint_range(0.0, 1.0) = 0.35;
 varying vec3 ici;
 varying vec3 sens;
 varying float taille;
