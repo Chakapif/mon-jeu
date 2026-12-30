@@ -87,6 +87,8 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
   `{"compte:precedent": true}` (un héros est déjà tombé).
 - Lire, dans le code : `get_node("/root/Joueur").histoire.sait("mort:roland")`, `.valeur("choix:enfant")`, `.est_mort("roland")`.
 - Écrire, dans le code : `.noter("sauve:enfant")`, `.noter("paye:mercenaires", 3)`.
+- **Reprendre un métier** : `"reprend": ["gaspard"]` dans `personnages.json` : Gaspard mort, Isaure fait
+  aussi son métier (à son clic, sa `phrase_reprise`, un bouton pour son étal, un pour celui de Gaspard).
 - **Un mort ne revient jamais** : `noter("mort:x", false)` est refusé. Mort, un personnage de
   `personnages.json` qui a un `pnj` disparaît de sa place et ne parle plus.
 - **Ce qui survit au héros** : une clé `compte:<fait>` (dans `memoire`, ou en condition `si`) va au

@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). Choix provisoires.",
+	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). « reprend » : les morts dont il fait aussi le métier (un bouton pour le sien, un pour celui du mort) ; « phrase_reprise » : ce qu'il dit alors. Choix provisoires.",
 	"maelle": {"pnj": "pnj_villageoise", "nom": "Maëlle", "repliques": [
 		{"si": {"mort:roland": true}, "texte": "Roland gravait les noms. Maintenant, c'est toi.", "voix": ""},
 		{"si": {"compte:precedent": true, "non:fait:reveil": true}, "texte": "Je me souviens de lui. Je me souviens de tous.", "voix": ""},
@@ -9,11 +9,13 @@
 		{"si": {"vu:registre": true}, "texte": "Tu me regardes comme les autres. Achète, ou va-t'en.", "voix": ""},
 		{"si": {}, "texte": "Des potions. Pour ceux qui veulent durer.", "voix": ""}
 	]},
-	"isaure": {"pnj": "pnj_marchande_armes", "nom": "Isaure", "repliques": [
+	"isaure": {"pnj": "pnj_marchande_armes", "nom": "Isaure",
+		"reprend": ["gaspard"], "phrase_reprise": "Gaspard n'est plus là. Ses potions sont chez moi.", "repliques": [
 		{"si": {"mort:soeur_isaure": true}, "texte": "Je forge. Ne me parle pas d'elle.", "voix": ""},
 		{"si": {}, "texte": "Ma sœur est au village. Elle va venir.", "voix": ""}
 	]},
-	"thibault": {"pnj": "pnj_marchand_armures", "nom": "Thibault", "repliques": [
+	"thibault": {"pnj": "pnj_marchand_armures", "nom": "Thibault",
+		"reprend": ["roland"], "phrase_reprise": "Roland n'est plus là. Je t'entraînerai. Mal, mais je le ferai.", "repliques": [
 		{"si": {"fait:armee_reveillee": true}, "texte": "J'avais tort. Ça ne change rien. On se bat.", "voix": ""},
 		{"si": {}, "texte": "Un jour, on se battra pour de bon.", "voix": ""}
 	]},

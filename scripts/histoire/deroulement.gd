@@ -244,6 +244,19 @@ func sur_position(position: Vector3, carte := "") -> void:
 		finir_etape(str(etape.get("id", "")))
 
 
+## Les morts dont [param id_pnj] fait le métier (« reprend » dans personnages.json) :
+## seulement ceux qui sont morts pour de bon.
+func reprises(id_pnj: String) -> Array[String]:
+	var qui := Recit.qui_est(id_pnj, dossier)
+	var morts: Array[String] = []
+	if qui == "" or memoire().est_mort(qui):
+		return morts
+	for mort: Variant in Recit.personnages(dossier).get(qui, {}).get("reprend", []):
+		if memoire().est_mort(str(mort)):
+			morts.append(str(mort))
+	return morts
+
+
 ## Vrai si l'étape en cours attend qu'on parle à [param id_pnj].
 func attend(id_pnj: String) -> bool:
 	var qui := Recit.qui_est(id_pnj, dossier)
