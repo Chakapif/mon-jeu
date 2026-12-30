@@ -2,7 +2,7 @@
 	"_lisez_moi": "Le combat de Cethiel et Vorndrak ensemble (système « duel_dragons », carte d'essai seulement). Vorndrak réduit la place, Cethiel tue. Secondes, mètres, degrés ; une « part » est une part de 1. Ce qui est sous « cethiel », « vorndrak », « vol » et « meteorites » remplace, pendant ce combat, les valeurs de pnjs.json, dragon_attaques.json, dragon_combat.json et boss_meteores.json. Réglages provisoires : issue 131.",
 
 	"_vie_part": "Multiplie la vie de Cethiel calculée par vie_selon_niveau.json : sa roche arrête une partie des coups. Réglé pour que le pilote, à l'épée, la fasse tomber en « duree_s ». « arc_max » : à l'arc, au plus tant de fois cette durée.",
-	"vie_part": 4.2,
+	"vie_part": 3.86,
 	"duree_s": 300.0,
 	"arc_max": 1.25,
 
