@@ -4,6 +4,7 @@
 	"description": "Un sort prend la même part de la barre au niveau 60 qu'au niveau 1. Tout lancer sans réfléchir la vide en une quarantaine de secondes ; choisir ses sorts la garde. Barre vide, il reste l'attaque automatique, le dash, le bouclier et un sort rapide. Un coup paré en rend 3 %, une esquive parfaite 4 %, une mise à mort 6 %.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"sans_bouton": "Se joue partout : il suffit d'un ennemi solide et de ses propres sorts.",
 	"comment": "Contre un boss, lancer tous ses sorts dès qu'ils sont prêts et regarder la barre. Puis recommencer en gardant les gros sorts pour ses ouvertures, et parer ses coups : la mana remonte.",
 	"trace": "\\[combat\\] mana rendue : \\d+",
 	"reglages": [],
