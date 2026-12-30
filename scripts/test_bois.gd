@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests headless de la coupe du bois :
-##   godot --headless --path . --script res://scripts/test_bois.gd
+##   godot --headless --fixed-fps 60 --path . --script res://scripts/test_bois.gd
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")

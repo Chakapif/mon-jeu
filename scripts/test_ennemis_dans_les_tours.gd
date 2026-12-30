@@ -2,7 +2,7 @@ extends "res://scripts/test_tour_du_dome.gd"
 ## Les ennemis entrent chercher le héros (carte d'essai) : dans une tour du dôme, la tour
 ## de guet et le donjon, de la salle au toit. Ils forcent la porte, montent à plusieurs,
 ## et rentrent chez eux. Rien ne change sur les autres cartes.
-##   godot --headless --path . -s res://scripts/test_ennemis_dans_les_tours.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ennemis_dans_les_tours.gd
 ## Code de sortie 1 si un test échoue.
 
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")

@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_camera_wow.gd — Caméra, souris et déplacement comme dans WoW (#95)
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_camera_wow.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_camera_wow.gd
 ##
 ## La souris et le clavier sont de vrais évènements injectés dans le moteur.
 ## Sans fenêtre, la capture de la souris n'existe pas : on vérifie ici le cap,
