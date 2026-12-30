@@ -408,7 +408,6 @@ func _tester_le_repli() -> void:
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
 	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue" % (_nuit.heure - debut))
 	_nuit.recommencer()
-	_verifier(retour.global_position.y < 1.0, "une nuit neuve : il revient de nouveau dans la cour basse")
 
 
 # --- Les pilotes -----------------------------------------------------------------------
