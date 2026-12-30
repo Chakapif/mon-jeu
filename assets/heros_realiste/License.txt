@@ -9,3 +9,5 @@ Credit obligatoire.
 Modifications : allege de 388 670 a 46 000 triangles, couleur, matiere et relief
 recuits sur un nouveau depliage, traits blancs eteints, couleurs eclaircies, peau
 halee, mis bras en croix, squelette au nom des os KayKit et os de la cape ajoutes.
+30/12/2026 : le visage et le cou reprennent les couleurs du modele d'origine, halees,
+a la place d'une retouche qui laissait une plaque claire.
