@@ -1,32 +1,75 @@
 {
-	"_etat": "branché en partie : le nécromancien existe",
+	"_etat": "jouable (histoire-acte1b) : le prêtre (nécromancien), ses fidèles et le registre devant l'église (scripts/histoire_acte1b/messe.gd) ; l'église elle-même : chantier-eglise-noire. Choix provisoires.",
 	"titre": "L'église noire",
 	"acte": 1,
 	"lieu": "l'église",
 	"niveau": 11,
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Ceux du navire allaient quelque part. La trace mène à l'église du village.",
+			"voix": ""
+		}
+	],
 	"etapes": [
+		{
+			"id": "eglise",
+			"type": "aller",
+			"lieu": [
+				50.0,
+				0.0,
+				-150.0
+			],
+			"rayon_m": 25.0,
+			"journal": "Quelqu'un dit encore la messe, à l'église du village.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Ils sont à genoux. Ils n'ont plus de genoux.",
+					"voix": ""
+				}
+			]
+		},
 		{
 			"id": "messe",
 			"type": "battre",
-			"cible": "necromancien",
+			"trace": "\\[histoire\\] passage : prêtre abattu",
+			"exemple": "[histoire] passage : prêtre abattu",
 			"journal": "Le prêtre relève ses fidèles. Mets fin à la messe.",
 			"phrases": [
 				{
 					"qui": "",
 					"texte": "« Pour qu'ils ne me quittent pas. »",
 					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Au premier rang, une femme. L'anneau d'Isaure à son doigt.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "emportee"
+					}
 				}
-			]
+			],
+			"memoire": {
+				"mort:pretre": true
+			}
 		},
 		{
 			"id": "registre",
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : registre lu",
+			"exemple": "[histoire] passage : registre lu",
 			"journal": "Le prêtre tenait un registre.",
-			"phrases": [
+			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Des noms, leur maison, l'heure où ils sont seuls. L'écriture des étiquettes de Gaspard.",
+					"texte": "Des noms. Leur maison. L'heure où ils sont seuls.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "L'écriture des étiquettes de Gaspard.",
 					"voix": ""
 				},
 				{
@@ -37,14 +80,43 @@
 			],
 			"memoire": {
 				"vu:registre": true
-			},
-			"exemple": "[histoire] passage : registre lu"
+			}
 		}
 	],
 	"memoire": {},
-	"donne": {},
+	"donne": {
+		"emplacement": "casque",
+		"rarete": "peu_commun"
+	},
 	"passe": "Le nécromancien était le prêtre. Son registre a l'écriture de Gaspard. Le premier nom : Maëlle.",
 	"a_tester": {
-		"commande": "/necromancien"
+		"commande": "/lieu parvis"
+	},
+	"repliques": {
+		"gaspard": [
+			{
+				"qui": "gaspard",
+				"texte": "L'église ? Personne n'y va plus.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"qui": "isaure",
+				"texte": "Je forge. Ne me parle pas d'elle.",
+				"voix": "",
+				"si": {
+					"mort:soeur_isaure": true
+				}
+			},
+			{
+				"qui": "isaure",
+				"texte": "Elle est quelque part. Trouve-la.",
+				"voix": "",
+				"si": {
+					"choix:soeur": "emportee"
+				}
+			}
+		]
 	}
 }
