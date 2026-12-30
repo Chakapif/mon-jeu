@@ -273,21 +273,26 @@ func _chaque_ligne() -> void:
 	_expo.vider()
 
 
-# Ce qui, dans l'arène, montre une image à plat : un sprite, un décalque, un panneau texturé.
+# Ce qui, dans l'arène, montre une image à plat : un sprite, un décalque ou un panneau qui
+# porte une image (une capture, un fichier). Une lueur calculée (un dégradé) n'en est pas une.
 func _images_posees() -> Array:
 	var trouvees := []
 	for noeud: Node in _arene.find_children("*", "", true, false):
-		var plat := noeud is MeshInstance3D and (noeud.mesh is QuadMesh or noeud.mesh is PlaneMesh)
-		if noeud is Sprite3D or noeud is Decal or plat and _texturee(noeud):
+		var images: Array = []
+		if noeud is Sprite3D:
+			images = [noeud.texture]
+		elif noeud is Decal:
+			images = [noeud.texture_albedo]
+		elif noeud is MeshInstance3D and (noeud.mesh is QuadMesh or noeud.mesh is PlaneMesh):
+			images = [noeud.material_override, noeud.mesh.surface_get_material(0)].map(func(m: Variant) -> Variant:
+				return m.albedo_texture if m is BaseMaterial3D else null)
+		if images.any(_est_une_image):
 			trouvees.append(str(_arene.get_path_to(noeud)))
 	return trouvees
 
 
-static func _texturee(maille: MeshInstance3D) -> bool:
-	for matiere: Material in [maille.material_override, maille.mesh.surface_get_material(0)]:
-		if matiere is BaseMaterial3D and matiere.albedo_texture != null:
-			return true
-	return false
+static func _est_une_image(texture: Variant) -> bool:
+	return texture is ImageTexture or texture is Texture2D and texture.resource_path.get_extension() in ["jpg", "jpeg", "png", "webp"]
 
 
 func _les_dragons() -> void:
