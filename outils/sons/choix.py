@@ -28,6 +28,7 @@ C = {
  "siege_defenseur_tombe": (["85554", "198121"], {"filtre": G(.88), "duree_s": 2}, {"volume_db": -2, "portee": 50, "hauteur": .08}),
  "siege_herse_soulevee": (["171510"], {"filtre": G(.6) + "," + PIERRE, "duree_s": 4}, {"volume_db": 2, "portee": 70}),
  "siege_herse_retombe": (["336888"], {"filtre": G(.7) + "," + PIERRE, "duree_s": 3}, {"volume_db": 4, "portee": 90}),
+ "siege_tonnerre": (["434352", "155833"], {"filtre": LOIN, "duree_s": 6}, {"volume_db": -4, "bus": "Ambiance"}),
  # --- le Soldat du futur
  "soldat_tir": (["391180", "371041", "388054"], {"duree_s": .9}, {"volume_db": -4, "hauteur": .04}),
  "soldat_douille": (["158993", "158997", "158991"], {"duree_s": 1.2, "niveau_db": -26}, {"volume_db": -8, "portee": 15, "hauteur": .1}),

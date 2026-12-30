@@ -23,6 +23,8 @@ func _lancer() -> void:
 		for chemin: String in fiche.get("fichiers", []):
 			_verifier(ResourceLoader.exists(chemin), "%s existe" % chemin)
 
+	_verifier_les_emplacements(table)
+
 	table["evenements"] = {"connu": {"fichiers": []}}
 	table["provisoires"] = {"connu": {"fichiers": [], "provisoire": true},
 		"neuf": {"fichiers": ["res://assets/sons/os/os_0.ogg"], "provisoire": true}}
@@ -37,12 +39,36 @@ func _lancer() -> void:
 	_verifier(sons.evenements.has("neuf"), "la carte d'essai reçoit l'évènement vide")
 	_verifier(not sons.evenements["connu"].has("provisoire"), "un évènement de sons.json ne change pas")
 	_verifier(sons.jouer("neuf") != null, "il se joue")
+	sons.regler_boucle("neuf", 1.0)
+	await process_frame
+	_verifier(sons.lecteur_boucle("neuf") != null, "un son provisoire peut tourner en boucle (la pluie)")
 	Catalogue.choisir_reglages("")
 	await process_frame
 	await process_frame
 	_verifier(sons.evenements.keys() == ["connu"], "retirés en quittant la carte")
+	_verifier(sons.lecteur_boucle("neuf") == null, "sa boucle s'en va avec lui")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Chaque nom demandé par le siège et la cloche existe ; le Soldat et le Tisseombre sont comptés.
+func _verifier_les_emplacements(table: Dictionary) -> void:
+	var connus: Array = table["evenements"].keys() + table["provisoires"].keys()
+	var siege: Dictionary = _lire("res://scripts/bdd/data/mondes/grand_siege/nuit.json")["sons"]
+	for cle: String in siege:
+		if siege[cle] != "":
+			_verifier(siege[cle] in connus, "le siège, « %s » : %s existe" % [cle, siege[cle]])
+	var cloche: String = _lire("res://scripts/bdd/data/chateau_cassable.json")["cloche"]["son"]
+	_verifier(cloche == "" or cloche in connus, "la cloche : %s existe" % cloche)
+	var demandes: Array = _lire("res://scripts/bdd/data/soldat_du_futur.json")["sons"].keys()
+	demandes += ["trait_du_vide", "trait_du_vide_impact", "malediction", "dernier_mot", "forme_du_vide",
+		"tisseombre_abandon", "tisseombre_alerte", "tisseombre_coupe", "tisseombre_gagne", "tisseombre_epuise"]
+	var remplis := demandes.filter(func(n: String) -> bool: return n in connus).size()
+	print("Soldat et Tisseombre : %d emplacements remplis sur %d" % [remplis, demandes.size()])
+
+
+func _lire(chemin: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(chemin))
 
 
 func _verifier(ok: bool, texte: String) -> void:

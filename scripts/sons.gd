@@ -173,6 +173,12 @@ func _suivre_les_provisoires() -> void:
 		for evenement in _provisoires:
 			if is_same(evenements.get(evenement), _provisoires[evenement]):
 				evenements.erase(evenement)
+				# Une boucle provisoire (la pluie du siège) s'en va avec sa fiche.
+				_cibles.erase(evenement)
+				_gains.erase(evenement)
+				if _boucles.has(evenement):
+					_boucles[evenement].queue_free()
+					_boucles.erase(evenement)
 		return
 	for evenement in _provisoires:
 		if evenements.has(evenement):

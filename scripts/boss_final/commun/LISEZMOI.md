@@ -35,7 +35,7 @@ func _sur_chute(joueur: Node3D) -> void:
 - **Quitter le jeu** : la marque « quitter, c'est mourir » est tenue par l'ossature. Ne pas y toucher.
 
 ## Les voix : un emplacement vide, des noms fixes
-L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni voix de synthèse, ni texte à l'écran à la place, ni réglage pour en afficher.
+L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni texte à l'écran à la place, ni réglage pour en afficher. Depuis le 30/12, une voix de synthèse peut servir en provisoire (Supertonic 3 ou Pocket TTS, dite comme telle dans les crédits), en attendant les vraies.
 
 Un fichier par phrase : `assets/voix/boss_final/<esprit>/<nom>_<n>.ogg` (ou `.wav`, `.mp3`). Il suffit de le déposer là. `<n>` va de 1 à 3, du premier indice au plus clair ; s'il manque un indice, le précédent est rejoué.
 

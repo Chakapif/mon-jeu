@@ -306,6 +306,8 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 
 L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scripts/bdd/data/sons.json` : changer un son, c'est changer une ligne. F9 coupe le son ; les réglages vont dans `user://reglages.cfg`.
 
+Sons provisoires (système `sons_provisoires`, carte d'essai et ses mondes) : `sons_provisoires.json` remplit les emplacements vides (cloche, grand siège, Soldat, Tisseombre), sans jamais remplacer un évènement de `sons.json` ; chaque fiche porte `"provisoire": true`, ses fichiers sont lus d'avance sur un autre fil. Pour mettre le vrai son, on dépose un fichier du même nom dans `assets/sons/provisoires/` ([où déposer quoi](./docs/sons_provisoires.md)). Un appel à un son provisoire regarde d'abord s'il existe (`Sons.evenements.has`) : ailleurs, rien ne joue. Quatre volumes dans Échap > Options (voix, effets, ambiance, musique), là où le système est allumé. Journal : `[sons] sons provisoires posés`. Test : `test_sons_provisoires.gd`.
+
 ### Données et interface
 
 Suivi des quêtes (système `suivi_quetes`, carte d'essai) : à gauche, sous la mana, trois au plus, avec le compte de chaque objectif (`suivi_quetes.gd`).

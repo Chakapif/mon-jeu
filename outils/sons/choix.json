@@ -302,6 +302,24 @@
    "portee": 90
   }
  },
+ "siege_tonnerre": {
+  "clips": [
+   [
+    "dev",
+    "434352"
+   ],
+   [
+    "dev",
+    "155833"
+   ]
+  ],
+  "filtre": "lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": -4,
+   "bus": "Ambiance"
+  }
+ },
  "soldat_tir": {
   "clips": [
    [
