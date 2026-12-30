@@ -45,6 +45,7 @@ var _joueur: Node3D
 var _a_suivre: Array[Poste] = []  # ennemi présent, ou mort qui attend son retour
 var _marge := 0.0                 # mètres avant d'atteindre le plus proche poste vide
 var _ici_du_tour := Vector3.ZERO  # où était le héros au dernier tour complet
+var _entree_du_tour := 0.0       # le rayon d'entrée de ce tour : s'il change, tout est à revoir
 var _loin_des_yeux := 0.0      # m du joueur : plus près, on ne disparaît ni ne revient
 
 
@@ -149,12 +150,13 @@ func montrer_autour(point: Vector3) -> void:
 # [param points] : là où les ennemis existent, le joueur d'abord. [param delta] nul : le
 # jeu est en pause, aucun délai n'avance.
 func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
-	var complet := Bulle.distance_a_plat(points[0], _ici_du_tour) >= _marge
+	var complet := Bulle.distance_a_plat(points[0], _ici_du_tour) >= _marge or Bulle.entree_ennemis() != _entree_du_tour
 	var postes := _postes if complet else _a_suivre
 	if complet:
 		_a_suivre = []
 		_marge = INF
 		_ici_du_tour = points[0]
+		_entree_du_tour = Bulle.entree_ennemis()
 	var a_creer: Poste = null
 	var plus_proche := INF
 	for poste in postes:
@@ -183,7 +185,7 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 				_marge = 0.0
 			continue
 		# Vidé depuis le dernier tour complet : il en faut un autre.
-		_marge = minf(_marge, maxf(distance - Bulle.RAYON_ENTREE_ENNEMIS, 0.0)) if complet else 0.0
+		_marge = minf(_marge, maxf(distance - Bulle.entree_ennemis(), 0.0)) if complet else 0.0
 		if Bulle.doit_charger(distance, false) and distance < plus_proche:
 			plus_proche = distance
 			a_creer = poste

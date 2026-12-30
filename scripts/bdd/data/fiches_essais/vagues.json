@@ -9,6 +9,11 @@
 	"trace": "\\[vagues\\] vague \\d+ lancée",
 	"reglages": [
 		{
+			"nom": "l'enceinte du château où aucun ennemi ne naît (x, z des deux coins, m)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "enceinte"
+		},
+		{
 			"nom": "Squelettes de la première vague",
 			"fichier": "scripts/bdd/data/vagues.json",
 			"cle": "premiere_vague"
