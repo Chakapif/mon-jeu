@@ -373,7 +373,7 @@ func _la_relance() -> void:
 	print("\n-- D'autres cartes, contre de l'or --")
 	_neuf()
 	_porter("epee", "cuirasse")
-	_joueur.inventaire.pieces = 3999
+	_joueur.inventaire.pieces = 159999
 	_joueur.personnage.gagner_niveaux(2)
 	var prix := []
 	var pareilles := 0
@@ -382,17 +382,17 @@ func _la_relance() -> void:
 		prix.append(_cartes.prix_relance())
 		_cartes.relancer()
 		pareilles += _noms(_cartes.tirage_en_cours(3)).filter(func(nom: String) -> bool: return nom.get_slice(":", 0) in avant.map(func(a: String) -> String: return a.get_slice(":", 0))).size()
-	_verifier(prix == [500, 1000, 2000] and _joueur.inventaire.pieces == 499, "5, 10, 20 argent %s, reste %d" % [prix, _joueur.inventaire.pieces])
+	_verifier(prix == [20000, 40000, 80000] and _joueur.inventaire.pieces == 19999, "2, 4, 8 or %s, reste %d" % [prix, _joueur.inventaire.pieces])
 	_verifier(pareilles == 0, "trois cartes différentes à chaque fois")
 	var tirage := _noms(_cartes.tirage_en_cours(3))
-	_verifier(_cartes.prix_relance() == 4000 and not _cartes.relancer() and _joueur.inventaire.pieces == 499 and _noms(_cartes.tirage_en_cours(3)) == tirage,
+	_verifier(_cartes.prix_relance() == 160000 and not _cartes.relancer() and _joueur.inventaire.pieces == 19999 and _noms(_cartes.tirage_en_cours(3)) == tirage,
 		"trop cher : rien ne change, rien n'est pris")
 	var ecrit: Dictionary = JSON.parse_string(JSON.stringify(_joueur.vers_dictionnaire()))
 	_joueur.reinitialiser()
 	_joueur.charger_dictionnaire(ecrit)
-	_verifier(_cartes.prix_relance() == 4000 and _noms(_cartes.tirage_en_cours(3)) == tirage, "jeu fermé puis rouvert : même prix, mêmes cartes")
+	_verifier(_cartes.prix_relance() == 160000 and _noms(_cartes.tirage_en_cours(3)) == tirage, "jeu fermé puis rouvert : même prix, mêmes cartes")
 	_cartes.choisir(tirage[0].get_slice(":", 0), tirage[0].get_slice(":", 1))
-	_verifier(_cartes.choix_dus() == 1 and _cartes.prix_relance() == 500, "au choix suivant, le prix repart à 5 argent")
+	_verifier(_cartes.choix_dus() == 1 and _cartes.prix_relance() == 20000, "au choix suivant, le prix repart à 2 or")
 
 
 func _la_commande() -> void:
