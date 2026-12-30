@@ -194,12 +194,13 @@ func _il_rentre_blesse() -> void:
 	_ogre().subir_degats(10)
 	await _secondes(1.0)
 	_verifier(_ogre().marche.en_poursuite(), "frappé de loin : il se retourne")
+	_ogre().get_node("Saut")._avant = INF
 	var loin := 0.0
 	for i in 60:
 		_ogre().subir_degats(1)
 		await _secondes(0.25)
 		loin = maxf(loin, Bulle.distance_a_plat(_ogre().global_position, _centre()))
-	_verifier(loin > 15.0 and loin < 23.0, "sans jamais quitter son coin (%.1f m au plus)" % loin)
+	_verifier(loin > 15.0 and loin < 23.0, "à pied, il ne quitte jamais son coin (%.1f m au plus)" % loin)
 
 
 func _tuer_a_moitie(part: float) -> void:
@@ -247,6 +248,7 @@ func _il_s_enerve() -> void:
 	print("\n-- Sous la moitié de sa vie --")
 	var rythmes := []
 	for part in [1.0, 0.45]:
+		_ogre().get_node("Saut")._avant = INF  # son saut a son test à lui
 		_tuer_a_moitie(part)
 		await _attendre_un_coup()
 		await _attendre_l_impact()
