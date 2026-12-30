@@ -354,6 +354,28 @@ func _seuils() -> void:
 		gros.free()
 
 
+# Couché par une bombe de choc (mise_a_terre.gd) : achevé là où il est, sans se redresser.
+func _mise_a_mort_a_terre() -> void:
+	var e := await _face(0.15, 2.0)
+	_banc.choisir(e, true)
+	await _banc.images(2)
+	e.personnage.definir_pv(ceili(e.pv_max * 0.15))
+	var controles: Node = load("res://scripts/controles_ennemi.gd").de(e)
+	controles.projeter(Vector3.UP, 0.01, 0.0)  # sur place
+	var terre: Node = controles.get_node("MiseATerre")
+	for i in 120:
+		if terre.etape == terre.Etape.AU_SOL:
+			break
+		await _banc.images(1)
+	await _banc.images(12)
+	var clip: String = e.lecteur.current_animation
+	_verifier(terre.etape == terre.Etape.AU_SOL and _banc.appuyer("coup_puissant") and _banc.combat.met_a_mort(), "à terre : la touche 1 est la mise à mort")
+	await _banc.images(10)
+	_verifier(e.est_vivant() and controles.a_terre() and e.lecteur.current_animation == clip, "il reste couché pendant le geste")
+	await _banc.secondes(0.6)
+	_verifier(not e.est_vivant(), "et meurt au bout")
+
+
 func _mise_a_mort() -> void:
 	print("-- La mise à mort --")
 	var combat := _banc.combat
@@ -387,6 +409,7 @@ func _mise_a_mort() -> void:
 		_verifier(not e.est_vivant() and recus.size() >= 1 and recus[0][1] == "mise_a_mort", "%s : il meurt au bout du geste" % id)
 		_verifier(personnage.obtenir_pv() - vie >= ceili(combat.stats.pv_max * 0.03) and personnage.obtenir_mana() - mana >= ceili(combat.stats.mana_max * 0.06),
 			"%s : elle rend %d de vie et %d de mana" % [id, personnage.obtenir_pv() - vie, personnage.obtenir_mana() - mana])
+	await _mise_a_mort_a_terre()
 	print("-- Pas deux d'affilée --")
 	var e := await _face(0.15)
 	combat._recharges["mise_a_mort"] = 1.0
