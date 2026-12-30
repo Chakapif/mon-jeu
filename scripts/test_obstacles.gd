@@ -251,6 +251,8 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	for construction: Node in get_nodes_in_group("constructions"):
 		if construction.has_method("enfoui") and construction.is_ancestor_of(contre):
 			return "grand obstacle"
+	if contre.name == "PerronChoc":
+		return "grand obstacle"  # la pente de planches de l'église, prise par le côté : elle se voit, et on la monte de face
 	# Libre 0,6 m plus haut : ce qui arrête est un petit objet ou un rebord.
 	var plus_haut := m.global_transform.translated(Vector3.UP * Obstacles.HAUTEUR_FRANCHIE)
 	if not m.test_move(plus_haut, d * 0.5):

@@ -17,6 +17,7 @@ const SYSTEME := "paysage"
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Obstacles := preload("res://scripts/obstacles_visibles.gd")
 const DECORS := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
 const PAS := 2.5       # m entre deux points du terrain
 const CARRE := 60.0
@@ -189,8 +190,8 @@ func _poser(modele: Dictionary, o: Array, milieu: Vector3, par_matiere: Dictiona
 		par_matiere[matiere].append_from(dessin, i, Transform3D(place.basis, ici - milieu))
 	if modele.has("bloc"):
 		_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
-	elif modele.has("roche"):
-		_arreter(dessin, place)
+	elif modele.has("roche") and (place * dessin.get_aabb()).end.y - nature.hauteur_du_sol(o[1], o[2]) > Obstacles.HAUTEUR_FRANCHIE:
+		_arreter(dessin, place)  # plus bas qu'une marche, il n'arrête personne
 
 
 func _dessin(chemin: String) -> Mesh:
