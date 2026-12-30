@@ -238,7 +238,10 @@
 		"fait:couronne_prise": true,
 		"fait:armee_reveillee": true
 	},
-	"donne": {},
+	"donne": {
+		"emplacement": "casque",
+		"rarete": "rare"
+	},
 	"passe": "Le roi suppliait qu'on lui laisse sa couronne. Tant qu'il la gardait, son armée dormait.",
 	"repliques": {
 		"thibault": [

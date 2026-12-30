@@ -173,7 +173,10 @@
 		}
 	],
 	"memoire": {},
-	"donne": {},
+	"donne": {
+		"emplacement": "pieds",
+		"rarete": "peu_commun"
+	},
 	"passe": "Le village était vide. Sous un plancher, un enfant, vivant.",
 	"a_tester": {
 		"commande": "/lieu marche"

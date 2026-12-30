@@ -12,6 +12,7 @@ extends Node
 
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 const SYSTEME := "histoire"
@@ -95,6 +96,7 @@ func _ready() -> void:
 	add_child(_ecoute)
 	deroulement.lire_compte = func() -> Dictionary: return get_node("/root/Sauvegarde").compte
 	deroulement.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
+	PiecesDesQuetes.ranger(joueur)
 	deroulement.dit.connect(_montrer_phrase)
 	deroulement.script_demande.connect(_lancer_script)
 	deroulement.change.connect(_rafraichir)
@@ -140,6 +142,8 @@ func carte_ouverte() -> void:
 	deroulement.faire_taire()
 	deroulement.avancer()
 	deroulement.relancer()
+	# Les pièces des quêtes finies qui manquent : sac plein alors, ou une partie d'avant.
+	PiecesDesQuetes.rattraper(deroulement.joueur, deroulement, deroulement._noter)
 	_lancer_l_ouverture()
 	_cacher_les_morts()
 	_rafraichir()
