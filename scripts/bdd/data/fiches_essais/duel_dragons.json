@@ -6,14 +6,9 @@
 	"ou": "Autour du lac. Tout de suite, au terminal (Entrée) : /dragons 1 à 6 pour un moment, /dragons montee, /dragons vol. Sinon /vague 10.",
 	"lieu": null,
 	"commande": "/dragons",
-	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol : une ligne de braises, s'écarter de côté, puis le frapper quand il revient ; un arc de braises, monter ou descendre ; des boules, changer de direction. Le combat engagé, le vol dure jusqu'à sa mort, mais Vorndrak frappe de plus en plus fort. Sa charge, ou le troisième coup reçu, te fait tomber : un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
+	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol : une ligne de braises, s'écarter de côté, puis le frapper quand il revient ; un arc de braises, monter ou descendre ; des boules, changer de direction. Le combat engagé, le vol dure jusqu'à sa mort, mais Vorndrak attaque de plus en plus souvent. Si tu touches le sol ou l'eau, tu te poses : un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
 	"trace": "\\[duel\\] ",
 	"reglages": [
-		{
-			"nom": "Morsure d'un petit dragon",
-			"fichier": "scripts/bdd/data/pnjs.json",
-			"cle": "dragonnet.degats"
-		},
 		{
 			"nom": "Vie de Cethiel (multiplie)",
 			"fichier": "scripts/bdd/data/duel_dragons.json",

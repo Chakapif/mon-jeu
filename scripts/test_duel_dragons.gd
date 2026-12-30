@@ -1256,29 +1256,36 @@ func _vol() -> void:
 		tenu += PAS if vol.en_vol_de_combat() else 0.0
 		paliers = maxi(paliers, _duel.vol.palier())
 	_verifier(tenu > 80.0 and vol.en_vol_de_combat() and vol.sans_fin, "le combat engagé, rien ne coupe le vol : %.0f s, il dure encore" % tenu)
-	_verifier(paliers >= 2 and _duel.vol.force() > 1.3, "et Vorndrak s'enrage : palier %d, coups × %.2f" % [paliers, _duel.vol.force()])
-	# Touchable : sa charge, ou le troisième coup, le fait tomber.
+	_verifier(paliers >= 2 and _duel.vol._presse() < 0.9, "et Vorndrak s'enrage : palier %d, attentes × %.2f" % [paliers, _duel.vol._presse()])
+	# Touchable, et Vorndrak presque mort : ses coups font mal, le vol continue quand même.
 	_heros.get_node("CombatJoueur").intouchable = false
 	_personnage().restaurer_tout()
+	volant.cible.personnage.definir_pv(roundi(pv_max * 0.03))
 	var recus := []
 	var compter := func(_qui: String, attaque: String) -> void: recus.append(attaque)
 	_duel.coups.joueur_touche.connect(compter)
+	var coupe := 0
 	for i in 60 * 60:
 		await physics_frame
-		if _personnage().obtenir_pv() < _personnage().obtenir_pv_max() / 2:
+		if _personnage().obtenir_pv() < _personnage().obtenir_pv_max() * 0.7:
 			_personnage().restaurer_tout()
-		if not vol.en_vol_de_combat():
-			break
+		coupe += int(not vol.en_vol_de_combat())
 	_duel.coups.joueur_touche.disconnect(compter)
-	_verifier(not vol.en_vol_de_combat() and not recus.is_empty() and recus.size() <= int(_duel.vol.reglage("tombe_apres_coups"))
-		and (recus.back() == "charge en vol" or recus.size() == int(_duel.vol.reglage("tombe_apres_coups"))), "touché, il tombe : %s" % [recus])
+	_verifier(recus.size() >= 4 and coupe == 0 and vol.sans_fin, "à 3 %% de sa vie, %d coups reçus en une minute : le vol continue" % recus.size())
+	# Il touche le sol : là seulement, il se pose.
+	_heros.get_node("CombatJoueur").intouchable = true
+	_heros.global_position = _attaques._sol(Vector3(128.0, 5.0, -78.0)) + Vector3.UP * 0.3
+	_heros.velocity = Vector3.DOWN * 2.0
+	_heros.reset_physics_interpolation()
+	Input.action_press("descendre")
 	for i in 60 * 40:
 		await physics_frame
 		if not vol.actif():
 			break
+	Input.action_release("descendre")
 	await _images(30)
 	var second: Node3D = _duel.vol._tremplin
-	_verifier(is_instance_valid(second), "retombé sans l'avoir tué : un tremplin s'allume au bord du lac")
+	_verifier(is_instance_valid(second), "posé sans l'avoir tué : un tremplin s'allume au bord du lac")
 	_verifier(volant.cible.est_vivant() and not _boss.est_vivant(), "Vorndrak vit encore, Cethiel ne se relève pas")
 	_verifier(get_first_node_in_group("gardiens_iles").gagnees.size() == gagnees and gagnees >= 6, "les %d gardiens vaincus ne reviennent pas" % gagnees)
 	_heros.get_node("CombatJoueur").intouchable = false
@@ -1337,7 +1344,7 @@ func _fuite() -> void:
 	_verifier(du_lac.all(func(p) -> bool: return p.vivant), "aucun n'est compté comme mort")
 	_verifier(experience == [joueur.personnage.obtenir_niveau(), joueur.personnage.obtenir_experience(), joueur.inventaire.pieces], "ils ne laissent ni expérience ni argent")
 	# Le combat s'arrête : ils reviennent, mais pas sur le joueur.
-	_duel.moments.rang = 4  # au dernier moment, elle peut mourir
+	_duel.moments.rang = _duel.moments.tous().size() - 1  # au dernier moment, elle peut mourir
 	_duel._ouverte = 10.0
 	_boss.subir_degats(100000000)
 	_heros.global_position = la[0].transforme.origin + Vector3.UP * 0.2

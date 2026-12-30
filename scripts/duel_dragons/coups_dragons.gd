@@ -88,15 +88,13 @@ func toucher_le_joueur(auteur: String, attaque: String) -> bool:
 	get_node("/root/Debug").annoncer_attaque(duel.corps(auteur), attaque)
 	var avant: int = stats.pv_courants
 	var nom := "%s de %s" % [attaque, NOMS[auteur]]
-	# En vol, il frappe de plus en plus fort (vol_vorndrak.gd).
-	var part: float = prix(attaque) * (duel.vol.force() if auteur == "vorndrak" else 1.0)
 	if fiche(attaque).get("imparable", false):
 		if combat.intouchable:
 			return false
 		combat.derniere_attaque = nom
-		stats.blesser(roundi(stats.pv_max * part))
+		stats.blesser(roundi(stats.pv_max * prix(attaque)))
 	else:
-		combat.recevoir_part_de_vie(part, nom)
+		combat.recevoir_part_de_vie(prix(attaque), nom)
 	if stats.pv_courants >= avant:
 		return false  # bouclier, esquive ou /immortel
 	_retenir(attaque, "joueur")

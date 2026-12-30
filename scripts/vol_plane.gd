@@ -212,12 +212,6 @@ func temps_restant() -> float:
 	return _restant
 
 
-## Touché de trop : le vol de combat s'arrête là, il redescend.
-func perdre_le_vol() -> void:
-	sans_fin = false
-	_restant = 0.0
-
-
 ## Vrai pendant le vol de combat et la descente qui le suit.
 func attaques_permises() -> bool:
 	return etat == Etat.COMBAT or etat == Etat.RETOUR

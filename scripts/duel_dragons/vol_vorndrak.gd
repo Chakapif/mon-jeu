@@ -18,10 +18,9 @@ extends Node
 ## Ses points de vie : chaque coup du joueur compte, partout. Quand le joueur vole lui aussi,
 ## il vaut « en_vol_fois » fois plus (dragon_cible.gd, degats_encaisses()).
 ## Le combat engagé, plus rien ne coupe le vol : il dure jusqu'à sa mort. Mais Vorndrak
-## s'enrage, il frappe plus fort et plus souvent à chaque palier ; et sa charge, ou le
-## troisième coup reçu, fait tomber le héros. Sa vie reste alors où elle en est, et un
-## tremplin s'allume au bord du lac pour repartir. Réglages : « duel_en_vol » de
-## duel_dragons.json.
+## s'enrage, il attaque plus souvent à chaque palier. Seul un héros qui touche
+## le sol ou l'eau se pose : la vie de Vorndrak reste où elle en est, et un tremplin s'allume
+## au bord du lac pour repartir. Réglages : « duel_en_vol » de duel_dragons.json.
 
 enum Pas { RIEN, RECULE, ANNONCE, FONCE, SE_RAMASSE, BALAIE, CRACHE }
 
@@ -64,13 +63,11 @@ var _vivait := false
 # Le vol en cours.
 var _dure := 0.0                # secondes face à face
 var _loin_de_lui := INF         # secondes depuis la dernière image face à face
-var _recus := 0                 # coups qu'il a portés
 
 
 func _ready() -> void:
 	name = "Vol"
 	tirage.randomize()
-	duel.coups.joueur_touche.connect(_a_touche)
 
 
 func reglage(nom: String) -> float:
@@ -181,11 +178,6 @@ func palier() -> int:
 	return mini(int(_dure / _fureur("palier_s")), int(_fureur("paliers")))
 
 
-## Ce que vaut un de ses coups : de plus en plus, tant que le vol dure.
-func force() -> float:
-	return 1.0 + _fureur("degats") * palier()
-
-
 # Ses attaques se rapprochent, leurs annonces ne raccourcissent pas : elles restent lisibles.
 func _presse() -> float:
 	return 1.0 - _fureur("presse") * palier()
@@ -198,26 +190,15 @@ func _s_enrager(delta: float) -> void:
 	_loin_de_lui = 0.0
 	if palier() > avant:
 		duel.attaques._jouer_son("rugissement", duel.combat._tete)
-		duel.noter("Vorndrak s'enrage, palier %d : coups × %.2f" % [palier(), force()])
+		duel.noter("Vorndrak s'enrage, palier %d : ses attaques reviennent %d %% plus vite" % [palier(), roundi(100.0 * (1.0 - _presse()))])
 
 
-func _a_touche(qui: String, attaque: String) -> void:
-	var vol: Node = duel.combat._vol()
-	if qui != "vorndrak" or vol == null or not vol.en_vol_de_combat() or _dure <= 0.0:
-		return
-	_recus += 1
-	if attaque in duel.reglages["duel_en_vol"]["fait_tomber"] or _recus >= int(reglage("tombe_apres_coups")):
-		duel.noter("touché par « %s », coup %d : le héros tombe" % [attaque, _recus])
-		vol.perdre_le_vol()
-
-
-# Trop loin de Vorndrak, le temps se remet à compter : on ne se promène pas dans le ciel.
+# Il ne vient plus (« lache_apres_s ») : le temps du vol se remet à compter.
 func _tenir_le_vol(delta: float, vif: bool) -> void:
 	_loin_de_lui += delta
 	var vol: Node = duel.combat._vol()
 	if vol == null or not vol.en_vol_de_combat():
 		_dure = 0.0
-		_recus = 0
 		return
 	var tient := vif and _loin_de_lui <= reglage("lache_apres_s")
 	if vol.sans_fin != tient:

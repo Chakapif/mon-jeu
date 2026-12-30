@@ -57,9 +57,12 @@ func _sur_un_moment(_rang: int, _nom: String) -> void:
 
 func _renvoyer() -> void:
 	_dans = -1.0
-	for petit: Node3D in vivants():
-		petit.partir()
+	var partants := vivants()
 	_petits.clear()
+	for petit: Node3D in partants:
+		petit.partir()
+	if not partants.is_empty():
+		duel.noter("les petits s'en vont (%d)" % partants.size())
 
 
 func _physics_process(delta: float) -> void:
@@ -77,7 +80,7 @@ func _physics_process(delta: float) -> void:
 func _appeler() -> void:
 	var mere: Node3D = duel.cethiel
 	for role: int in [Dragonnet.Role.GARDIEN, Dragonnet.Role.VOLEUR]:
-		var cote := mere.avant().cross(Vector3.UP) * (float(mere.rayon_corps) + 2.0) * (1.0 if role == Dragonnet.Role.GARDIEN else -1.0)
+		var cote: Vector3 = mere.avant().cross(Vector3.UP) * (float(mere.rayon_corps) + 2.0) * (1.0 if role == Dragonnet.Role.GARDIEN else -1.0)
 		var ou: Vector3 = duel.attaques._sol(mere.global_position + cote + Vector3.UP * 4.0) + Vector3.UP
 		_petits.append(Dragonnet.faire_surgir(duel, role, ou))
 	duel.attaques._jouer_son("rugissement", mere.global_position)
