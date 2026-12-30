@@ -616,6 +616,7 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if sol.shader != null:
 		sol.set_shader_parameter("horloge", armee.horloge())
+		sol.set_shader_parameter("tombe", ciel.pluie_qui_tombe() if ciel != null else 1.0)
 		sol.set_shader_parameter("coup_age", _coup_age)
 		sol.set_shader_parameter("coup_force", clampf(1.35 - armee.front / 140.0, 0.25, 1.0))
 		sol.set_shader_parameter("front", armee.front)

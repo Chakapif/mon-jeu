@@ -194,6 +194,8 @@ func _ready() -> void:
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
 	if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME):  # avant ceux qui l'écoutent
 		add_child(HorlogeDuMonde.new())
+		if Catalogue.systeme_actif("siege_du_monde"):
+			add_child(load("res://scripts/siege_du_monde.gd").new())
 	if Catalogue.systeme_actif("vagues"):
 		var vagues: Node3D = VaguesChateau.new() if Assaut.actif() else Vagues.new()
 		vagues.name = "Vagues"

@@ -13,7 +13,8 @@ uniform sampler2D dalles_relief : hint_normal, filter_linear_mipmap;
 uniform sampler2D bruit : filter_linear_mipmap;
 uniform float cote = 320.0;
 uniform float horloge = 0.0;
-uniform float pluie = 1.0;
+uniform float pluie = 1.0;      // le sol est mouillé
+uniform float tombe = 1.0;      // elle tombe encore : des ronds sur les flaques
 uniform float coup_age = 99.0;    // s depuis que l'armée a frappé le sol
 uniform float coup_force = 0.0;
 uniform float mine = 0.0;         // 0 à 1 : on creuse
@@ -121,7 +122,7 @@ void fragment() {
 	float loin = smoothstep(26.0, 60.0, length(VERTEX));
 	vec2 eau = vec2(0.0);
 	if (flaque > 0.01 && loin < 0.99) {
-		eau = ronds(monde.xz * 2.3, horloge) * 0.34 * pluie;
+		eau = ronds(monde.xz * 2.3, horloge) * 0.34 * pluie * tombe;
 	}
 	// L'armée frappe : une onde brève, partout à la fois, plus forte près du front.
 	float saut = coup_force * exp(-coup_age * 5.0) * sin(coup_age * 46.0);

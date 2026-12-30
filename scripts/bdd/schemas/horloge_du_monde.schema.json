@@ -6,7 +6,8 @@
 		"repit_s",
 		"evenements",
 		"vague",
-		"dragons"
+		"dragons",
+		"siege"
 	],
 	"properties": {
 		"repit_s": {
@@ -84,6 +85,42 @@
 				"murs": {
 					"type": "number",
 					"minimum": 0
+				}
+			}
+		},
+		"siege": {
+			"type": "object",
+			"required": [
+				"attente_s",
+				"messager",
+				"lueur",
+				"sans_lui"
+			],
+			"properties": {
+				"attente_s": {
+					"type": "number",
+					"minimum": 0
+				},
+				"sans_lui": {
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "object",
+						"required": [
+							"feux_au_moins",
+							"coups"
+						],
+						"properties": {
+							"feux_au_moins": {
+								"type": "number",
+								"minimum": 0
+							},
+							"coups": {
+								"type": "number",
+								"minimum": 0
+							}
+						}
+					}
 				}
 			}
 		}
