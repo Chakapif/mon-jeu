@@ -42,8 +42,8 @@
 	"siege": {
 		"attente_s": 90,
 		"messager": {"noeud": "Chateau/Porte_Ouest", "decale": [-9.0, 5.0], "angle": -90},
-		"cendre": {"grains": 420, "au_debut": 0.12, "grain_m": 0.05, "couleur": "bfe0ffd0"},
-		"lueur": {"ou": [40, 0, -250], "large_m": 300, "haut_m": 90, "teinte": "2f6cff", "coeur": "9fd0ff"},
+		"cendre": {"grains": 1100, "au_debut": 0.2, "grain_m": 0.11, "couleur": "d4f4ffe0"},
+		"lueur": {"ou": [40, 10, -250], "large_m": 520, "haut_m": 230, "teinte": "3fc6ff", "coeur": "d8fbff"},
 		"sans_lui": [
 			{"feux_au_moins": 0, "coups": 12},
 			{"feux_au_moins": 1, "coups": 6},

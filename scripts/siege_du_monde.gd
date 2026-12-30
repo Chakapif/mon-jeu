@@ -133,15 +133,16 @@ func _une_cendre() -> GPUParticles3D:
 	var c: Dictionary = reglages["cendre"]
 	var chute := ParticleProcessMaterial.new()
 	chute.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	chute.emission_box_extents = Vector3(18.0, 1.0, 18.0)
+	chute.emission_box_extents = Vector3(11.0, 1.0, 11.0)
 	chute.direction = Vector3(0.35, -1.0, 0.15)
 	chute.spread = 14.0
 	chute.initial_velocity_min = 0.9
 	chute.initial_velocity_max = 1.7
 	chute.gravity = Vector3.ZERO
 	chute.turbulence_enabled = false
-	chute.scale_min = 0.6
-	chute.scale_max = 1.5
+	chute.scale_min = 0.5
+	chute.scale_max = 1.6
+	chute.angle_max = 360.0
 	var grain := QuadMesh.new()
 	grain.size = Vector2.ONE * float(c["grain_m"])
 	var matiere := StandardMaterial3D.new()
@@ -149,6 +150,7 @@ func _une_cendre() -> GPUParticles3D:
 	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	matiere.albedo_color = Color(c["couleur"])
+	matiere.albedo_texture = _un_flocon()
 	grain.material = matiere
 	var vue := GPUParticles3D.new()
 	vue.name = "CendreFroide"
@@ -162,6 +164,21 @@ func _une_cendre() -> GPUParticles3D:
 	vue.visibility_aabb = AABB(Vector3(-24, -16, -24), Vector3(48, 20, 48))
 	add_child(vue)
 	return vue
+
+
+# Rond et fondu sur ses bords : un grain carré passerait pour une étoile.
+static func _un_flocon() -> GradientTexture2D:
+	var fondu := Gradient.new()
+	fondu.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	fondu.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
+	var image := GradientTexture2D.new()
+	image.gradient = fondu
+	image.width = 32
+	image.height = 32
+	image.fill = GradientTexture2D.FILL_RADIAL
+	image.fill_from = Vector2(0.5, 0.5)
+	image.fill_to = Vector2(1.0, 0.5)
+	return image
 
 
 func _process(_delta: float) -> void:
