@@ -15,9 +15,11 @@ extends Node3D
 
 const MODELE := preload("res://assets/portes/porte_de_guerre.glb")
 const BOIS := preload("res://assets/portes/bois.tres")
-## Deux fers : la herse, plus claire, se détache des ferrures des battants derrière elle.
-const FER_HERSE := preload("res://assets/portes/fer_herse.tres")
-const FER_BATTANTS := preload("res://assets/portes/fer_battants.tres")
+## Sa ferronnerie, battue barre par barre (outils/ferronnerie/forger.py) : elle prend, de près, la place de
+## celle du modèle. De loin, les boîtes du modèle suffisent.
+const FORGEE := preload("res://assets/portes/porte_de_guerre_fer.glb")
+const FER := preload("res://assets/matieres/fer_forge.tres")
+const FER_AU_LOIN := preload("res://assets/matieres/fer_forge_uni.tres")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Brasero := preload("res://scenes/chateau_nord/brasero.tscn")
 const Torche := preload("res://scenes/chateau_nord/torche.tscn")
@@ -100,11 +102,16 @@ func _ready() -> void:
 
 func _habiller(modele: Node) -> void:
 	var limite := float(reglages["detail_m"])
+	var forgee := FORGEE.instantiate()
 	for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		match String(vue.name).trim_suffix(LOIN).rsplit("_", true, 1)[-1]:
 			"pierre": vue.material_override = pierre
 			"bois": vue.material_override = BOIS
-			"acier": vue.material_override = FER_HERSE if String(vue.name).begins_with("herse") else FER_BATTANTS
+			"acier":
+				var forge := forgee.find_child(vue.name, true, false) as MeshInstance3D
+				if forge != null:
+					vue.mesh = forge.mesh
+				vue.material_override = FER if forge != null else FER_AU_LOIN
 		if not String(vue.name).ends_with(LOIN):
 			vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			vue.visibility_range_end = limite
@@ -115,6 +122,7 @@ func _habiller(modele: Node) -> void:
 		ombre.visibility_range_end = limite
 		vue.add_sibling(ombre)
 		vue.visibility_range_begin = limite - ENSEMBLE
+	forgee.free()
 
 
 func _doublure(sens: float) -> MeshInstance3D:
