@@ -229,6 +229,10 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 		return "bord"
 	if _scene.get_node("Chateau").is_ancestor_of(contre):
 		return "château"
+	# Les gradins de l'arène et les flancs de sa rampe se voient, mais leur modèle est à côté
+	# du corps (galerie/arene.gd).
+	if _dans_l_arene(contre):
+		return "grand obstacle"
 	# Libre 0,6 m plus haut : ce qui arrête est un petit objet ou un rebord.
 	var plus_haut := m.global_transform.translated(Vector3.UP * Obstacles.HAUTEUR_FRANCHIE)
 	if not m.test_move(plus_haut, d * 0.5):
@@ -241,9 +245,6 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	for connu: Node in [iles, _scene.get_node("Terrain"), _scene.get_node("Decors")]:
 		if connu.is_ancestor_of(contre):
 			return "grand obstacle"
-	# Les gradins de l'arène se voient, mais leur modèle est à côté du corps (galerie/arene.gd).
-	if _dans_l_arene(contre):
-		return "grand obstacle"
 	# Une maison posée par /poser : ses murs se voient, mais leur modèle est à part (maison.gd).
 	var posees := _scene.get_node_or_null("Maquette")
 	if posees != null and posees.is_ancestor_of(contre):
