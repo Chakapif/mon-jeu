@@ -1,15 +1,14 @@
 {
 	"id": "retour_du_sorcier",
 	"nom": "Le retour du sorcier",
-	"description": "La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. Avant le niveau 60, le portail brûle, des os gisent devant et le héros recule de lui-même. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.",
+	"description": "La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. On y entre à tout niveau, et des os d'anciens héros gisent devant. Mort là-bas, le portail est refermé : le héros suivant attend que le sorcier revienne. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.",
 	"ou": "Au sud du château, dans la plaine vide : la foudre violette se voit de loin.",
 	"lieu": [-8, 2.0, 98],
 	"comment": "Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).",
 	"trace": "\\[lieu\\] sorcier : parti (vers|au combat)",
 	"reglages": [
 		{"nom": "Où mène le portail (combat_final ou mondes)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "destination"},
-		{"nom": "Combat derrière le portail : annonce, vue qui se ferme, retour", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "combat_final"},
-		{"nom": "Avant le niveau demandé : portail qui brûle et recul", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "trop_faible"},
+		{"nom": "Combat derrière le portail : annonce, vue qui se ferme, retour, portail refermé par la mort", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "combat_final"},
 		{"nom": "Mondes derrière le portail (noms de mondes.json)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "mondes"},
 		{"nom": "Temps avant qu'il revienne (s)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "etapes.absent.dure_s"},
 		{"nom": "Temps où le portail reste ouvert (s)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "etapes.ouvert.dure_s"},

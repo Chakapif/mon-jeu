@@ -2,13 +2,13 @@
 	"id": "boss_final",
 	"nom": "Boss final : le Sorcier dans le Néant",
 	"description": "Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq arches de pierre à traverser, cinq éléments à rapporter, une explosion à parer, un sol qui part en morceaux, un dernier assaut, le Sorcier que les cinq esprits font exploser, puis un coffre avec une arme légendaire au choix.",
-	"ou": "Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.",
+	"ou": "Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. On y entre à tout niveau.",
 	"lieu": null,
 	"comment": "L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.",
 	"trace": "\\[boss final\\] étape",
 	"reglages": [
 		{
-			"nom": "Niveau pour entrer",
+			"nom": "Niveau pour entrer (1 : entre qui veut)",
 			"fichier": "scripts/bdd/data/boss_final/ossature.json",
 			"cle": "portail.niveau_min"
 		},
