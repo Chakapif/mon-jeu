@@ -16,7 +16,7 @@ const YEUX := 1.5
 ## Sa place derrière le second rempart.
 var au_second_mur := Vector3.ZERO
 
-var _pose: SkeletonModifier3D
+var _pose: Pose
 var _arc: Node3D
 var _fleche: Node3D
 var _recharge := 0.0
@@ -78,9 +78,11 @@ func _se_tourner_vers(la: Vector3, delta: float) -> void:
 func _point_vise() -> Variant:
 	if _cible is Vector3:
 		return _cible
+	if not is_instance_valid(_cible):
+		return null
 	if _cible is Node3D:
-		return _cible.global_position + Vector3.UP * 1.1 if is_instance_valid(_cible) and _cible.est_vivant() else null
-	return _cible.ou + Vector3.UP * 1.1 if _cible != null and _cible.mort < 0.0 else null
+		return _cible.global_position + Vector3.UP * 1.1 if _cible.est_vivant() else null
+	return _cible.ou + Vector3.UP * 1.1 if _cible.mort < 0.0 else null
 
 
 # Le plus proche qu'il voit ; un vrai d'abord, le héros l'a sur les bras. Personne : l'armée.
@@ -132,11 +134,11 @@ func _toucher(visee: Variant, part: float) -> void:
 func _process(delta: float) -> void:
 	var tend := _vise > 0.0 and etat != Etat.A_TERRE and etat != Etat.COURT
 	_pose.tension = move_toward(_pose.tension, 1.0 if tend else 0.0, delta * 3.5)
-	var main := _pose.main_gauche.origin
-	var vers := _pose.vers if _pose.tension > 0.5 else global_basis.z
+	var main: Vector3 = _pose.main_gauche.origin
+	var vers: Vector3 = _pose.vers if _pose.tension > 0.5 else global_basis.z
 	# L'arc est debout dans sa main ; il pend le long du corps quand il ne tire pas.
 	var haut := Vector3.UP.slerp((-global_basis.z + Vector3.UP * 0.4).normalized(), 0.45 * (1.0 - _pose.tension))
-	var devant := (vers - haut * vers.dot(haut)).normalized()
+	var devant: Vector3 = (vers - haut * vers.dot(haut)).normalized()
 	_arc.visible = etat != Etat.A_TERRE
 	_arc.global_transform = Transform3D(Basis(-devant, haut.cross(-devant), haut).orthonormalized().scaled(Vector3.ONE * TAILLE_ARC), main + devant * 0.10)
 	_fleche.visible = _pose.tension > 0.8 and _vise > 0.0
