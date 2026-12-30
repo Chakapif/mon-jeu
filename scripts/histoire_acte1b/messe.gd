@@ -196,7 +196,7 @@ func _prier(mort: CharacterBody3D) -> void:
 		return
 	if not mort.has_meta("messe_geste"):
 		mort.set_meta("messe_geste", "")
-		var squelettes := mort.modele_racine.find_children("*", "Skeleton3D", true, false)
+		var squelettes: Array[Node] = mort.modele_racine.find_children("*", "Skeleton3D", true, false)
 		if not squelettes.is_empty():
 			var recueilli := Recueilli.new()
 			recueilli.name = "Recueilli"
