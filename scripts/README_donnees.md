@@ -879,8 +879,10 @@ La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gard
   (`poursuite_gardien.gd`, `test_gardien_qui_suit.gd`).
 - `degats_part` : ce que retire le coup de chaque combat, armure comptée
   (`test_coups_des_gardiens.gd`). Une créature a celui de son ancien monstre.
+- `vie_part` : par combien se multiplie la vie calculée pour `combat_s`, combat par combat.
+  Réglé pour qu'un gardien tienne 8 à 13 s, à l'épée comme au bâton (`test_gardiens.gd`).
 
-Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et `pnjs.json`. **En ajouter
+Attaques, durées et vitesse restent dans `gardiens_iles.json` et `pnjs.json`. **En ajouter
 une** : une entrée, un emplacement, et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
 
 - `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
