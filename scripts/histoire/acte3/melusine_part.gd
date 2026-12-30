@@ -90,6 +90,7 @@ func _vivre(delta: float) -> void:
 			elif _au_lutrin() <= parle_m:
 				pourquoi = "héros à %.0f m de son lutrin (elle à %.0f m)" % [_au_lutrin(), _distance()]
 			if pourquoi != "":
+				_chercher()  # celle qui parle et s'en va : la plus proche, à cet instant
 				noter("Mélusine parle : %s" % pourquoi)
 				dire(reglages.get("phrases", []), float(reglages.get("entre_phrases_s", 4.5)))
 				_passer(Temps.PARLE)

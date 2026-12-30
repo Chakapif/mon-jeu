@@ -264,6 +264,16 @@ func _tester_le_rechargement() -> void:
 			else:
 				d.sur_trace(str(e["exemple"]))
 		var avant: Dictionary = d.etape_en_cours()
+		if not avant.has("trace"):
+			# Sans trace, la carte rouverte la relance (deroulement.relancer()) : elle se rejoue.
+			var relancees: Array[String] = []
+			d.script_demande.connect(func(e: Dictionary) -> void: relancees.append(str(e.get("id", ""))))
+			d.relancer()
+			_verifier(not avant.is_empty() and relancees == [str(avant.get("id", ""))],
+				"quête %d : la scène « %s » sans son nœud est relancée à la carte rouverte" % [numero, avant.get("id", "?")])
+			_oublier(d)
+			joueur.free()
+			continue
 		d.sur_trace("[carte] ouverte : essai")
 		if d.etape_en_cours() == avant:  # celle-là, c'est son combat qui la finit
 			d.sur_trace(str(avant.get("exemple", "")))
