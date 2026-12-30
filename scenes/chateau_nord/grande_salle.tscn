@@ -3,6 +3,27 @@
 [ext_resource type="PackedScene" path="res://assets/chateau_nord/grande_salle.glb" id="salle"]
 [ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/crane.glb" id="crane"]
 [ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/tete_de_cerf.glb" id="cerf"]
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/trone.glb" id="trone"]
+[ext_resource type="Material" path="res://assets/chateau_nord/pierre_sans_uv.tres" id="pierre"]
+[ext_resource type="Script" path="res://scripts/trone_grande_salle.gd" id="script_trone"]
+
+[sub_resource type="BoxMesh" id="Marche"]
+size = Vector3(3.0, 0.2, 2.7)
+
+[sub_resource type="BoxMesh" id="Estrade"]
+size = Vector3(2.3, 0.22, 2.2)
+
+[sub_resource type="BoxShape3D" id="FormeMarche"]
+size = Vector3(3.0, 0.2, 2.7)
+
+[sub_resource type="BoxShape3D" id="FormeEstrade"]
+size = Vector3(2.3, 0.22, 2.2)
+
+[sub_resource type="BoxShape3D" id="FormeTrone"]
+size = Vector3(1.5, 1.85, 1.6)
+
+[sub_resource type="BoxShape3D" id="FormeDevant"]
+size = Vector3(3.0, 2.0, 2.0)
 
 [node name="GrandeSalle" type="Node3D"]
 
@@ -17,3 +38,38 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.7, 5.45, 0.7)
 
 [node name="Cerf2" parent="." instance=ExtResource("cerf")]
 transform = Transform3D(0, 0, 0.9, 0, 0.9, 0, -0.9, 0, 0, -5.7, 5.4, 3.7)
+
+[node name="Trone" type="StaticBody3D" parent="."]
+script = ExtResource("script_trone")
+
+[node name="Marche" type="MeshInstance3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, -4.54)
+mesh = SubResource("Marche")
+surface_material_override/0 = ExtResource("pierre")
+
+[node name="Estrade" type="MeshInstance3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, -4.79)
+mesh = SubResource("Estrade")
+surface_material_override/0 = ExtResource("pierre")
+
+[node name="Siege" parent="Trone" instance=ExtResource("trone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -4.95)
+
+[node name="FormeMarche" type="CollisionShape3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, -4.54)
+shape = SubResource("FormeMarche")
+
+[node name="FormeEstrade" type="CollisionShape3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, -4.79)
+shape = SubResource("FormeEstrade")
+
+[node name="FormeTrone" type="CollisionShape3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.305, -4.95)
+shape = SubResource("FormeTrone")
+
+[node name="Devant" type="Area3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.96, -2.2)
+monitorable = false
+
+[node name="Forme" type="CollisionShape3D" parent="Trone/Devant"]
+shape = SubResource("FormeDevant")

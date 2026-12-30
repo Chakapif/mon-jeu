@@ -13,6 +13,12 @@ En CC0 1.0 (domaine public, crédit non obligatoire), de [Poly Haven](https://po
 | `marteau.glb` | https://polyhaven.com/a/ornate_war_hammer |
 | `ecu.glb` | https://polyhaven.com/a/kite_shield |
 
+## Le trône de la grande salle
+
+| Fichier | Source | Auteur | Licence |
+|---|---|---|---|
+| `trone.glb` | « Simple Scratched Throne », https://sketchfab.com/3d-models/simple-scratched-throne-e1658823af9a4befbcca37e01f18ff0d (pris dans le jeu de données TexVerse-1K ; licence vérifiée le 30/12/2026, sans mention « NoAI ») | Cry11y | CC-BY 4.0 : allégé de 15 000 à 8 000 triangles, images 1024 px, un peu assombri (`outils/chateau_nord/objets.py`) |
+
 ## Les autres objets
 
 Tous sont en [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) : **l'auteur doit être crédité**
