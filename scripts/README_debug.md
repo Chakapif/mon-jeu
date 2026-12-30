@@ -511,6 +511,26 @@ Une fois par seconde, une deuxième ligne `[PERF]` sépare les temps (`temps_ima
 - `carte` au-dessus de 16 : trop de choses à dessiner. Les trois autres ensemble au-dessus de 16 : trop de calculs.
 - `t_process`, sur la première ligne, contient l'attente de l'écran : il ne dit pas qui est lent.
 
+Quand une image dépasse 50 ms, une ligne `[lenteur]`, une par seconde au plus (`lenteur.gd`), dit
+ce qu'il y avait à ce moment-là :
+
+```
+[lenteur] image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas ; 6 image(s) lente(s) en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds, 55 paires ; calcul témoin 0.21 à 0.50 ms, d'habitude 0.06 ; mémoire libre du PC 900 Mo
+```
+
+- `calcul témoin` : toujours le même petit calcul, le plus court et le plus long de cinq essais. Aussi
+  rapide que d'habitude, c'est le jeu qui a trop à faire. Plus lent dans la même proportion que le
+  reste, c'est le PC qui a ralenti. Rapide au mieux et lent au pire, un autre programme prend le
+  processeur par moments.
+- `en 8 pas` : la physique rattrape son retard, et rallonge encore l'image.
+
+Un fichier lu pour la première fois en plein jeu a sa ligne (`lectures_disque.gd`), si l'image a
+attendu plus de 50 ms ; la durée de chacun est un maximum :
+
+```
+[disque] 8 fichier(s) lu(s) en 2960 ms au plus, tout le jeu a attendu : os_0.ogg 820, chop.ogg 640, …
+```
+
 ## Ce qui change
 
 `debug_evenements.gd` regarde quatre fois par seconde et n'écrit que les changements :
