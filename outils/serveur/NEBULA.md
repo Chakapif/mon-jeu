@@ -4,6 +4,8 @@ Tests, imports, Blender, photos du jeu : le poste dépose une demande, le serveu
 La commande joue sur une copie de ton dossier, aux mêmes chemins que sur le poste, et rend le même code. Toujours par
 `outils/serveur/nebula` (« nebula » dans la suite), jamais par `ssh` : la file, la mémoire et la cage passent par lui.
 
+Pour faire travailler un agent entier là-bas : [Claude sur le serveur](./CLAUDE_SUR_LE_SERVEUR.md).
+
 ## Préparer
 
 - **Le poste** : un accès `ssh` par clé au serveur, dans `~/.ssh/config`. Son nom là-dedans et notre dossier là-bas vont dans
