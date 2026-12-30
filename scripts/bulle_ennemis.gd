@@ -11,13 +11,13 @@ extends Node3D
 ## La grande carte lit obtenir_postes() (nœud du groupe "postes_ennemis").
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
-const Paysage := preload("res://scripts/lieux/paysage.gd")
-const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
 const DISTANCE_RETOUR := 10.0
 const DUREE_FONDU := 0.6  # secondes
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 
 
 class Poste:
