@@ -18,8 +18,8 @@ const SORTES := [
 	{"brute": 1, "elephant_guerre": 1, "squelette_hache_bouclier": 4, "squelette_hache": 10, "squelette_bretteur": 9, "squelette_arbaletrier": 6, "squelette_mage_foudre": 4, "squelette_guerrier": 40},
 	{"brute": 2, "squelette_hache_bouclier": 22, "squelette_hache": 10, "squelette_arbaletrier": 10, "squelette_mage_foudre": 4, "squelette_guerrier": 42},
 	{"brute": 3, "squelette_hache_bouclier": 4, "squelette_hache": 18, "squelette_bretteur": 14, "squelette_arbaletrier": 4, "squelette_mage_foudre": 4, "squelette_guerrier": 60},
-	{"brute": 1, "squelette_hache_bouclier": 6, "squelette_hache": 18, "squelette_bretteur": 12, "squelette_arbaletrier": 4, "squelette_mage_feu": 14, "squelette_guerrier": 74},
-	{"brute": 3, "elephant_guerre": 1, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 85},
+	{"brute": 1, "infernal": 1, "squelette_hache_bouclier": 6, "squelette_hache": 18, "squelette_bretteur": 12, "squelette_arbaletrier": 4, "squelette_mage_feu": 14, "squelette_guerrier": 73},
+	{"brute": 3, "elephant_guerre": 1, "infernal": 1, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 84},
 ]
 # Vagues 11 à 19 : guerriers, rapides, haches, briseurs, arbalétriers, mages, Brutes, éléphant.
 const APRES_CETHIEL := [
