@@ -1923,7 +1923,7 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.
 
 - **Où** : Première vague vers 480 secondes de jeu, dragons vers 3600.
-- **Comment l'essayer** : Joue, et regarde le ciel et l'horizon. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
+- **Comment l'essayer** : Le bouton en annonce une tout de suite ; sinon, elle vient à son heure. Regarde le ciel et l'horizon autour du château. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « horloge_du_monde » de scripts/bdd/data/systemes_reserves.json, mettre le système et « vagues » à true dans systemes.json, et écrire les côtés dans scripts/bdd/data/horloge_du_monde.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

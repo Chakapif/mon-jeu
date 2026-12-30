@@ -12,7 +12,7 @@ extends Node3D
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Torche := preload("res://scripts/lieux/feux/torche.gd")
 const OISEAUX := 34
-const ENVERGURE_M := 1.7
+const ENVERGURE_M := 2.2
 const ENVOL_S := 5.0
 const BRAISE := Color(1.0, 0.36, 0.08)
 const GRAINS := 120
@@ -102,7 +102,7 @@ func _lacher_les_oiseaux() -> void:
 	_volee.name = "Oiseaux"
 	_volee.multimesh = volee
 	_volee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_volee.custom_aabb = AABB(Vector3(-20.0, -1.0, -20.0), Vector3(40.0, 30.0, 40.0))
+	_volee.custom_aabb = AABB(Vector3(-24.0, -1.0, -24.0), Vector3(48.0, 44.0, 48.0))
 	var matiere := ShaderMaterial.new()
 	matiere.shader = preload("res://scripts/oiseaux.gdshader")
 	_volee.material_override = matiere

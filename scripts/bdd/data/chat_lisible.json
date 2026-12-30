@@ -175,7 +175,7 @@
 		"plateforme": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
 		"phase": [{"suite": "1", "nom": "Phase 1"}, {"suite": "2", "nom": "Phase 2"}, {"suite": "3", "nom": "Phase 3"}, {"suite": "4", "nom": "Phase 4"}, {"suite": "5", "nom": "Phase 5"}, {"suite": "6", "nom": "Dernier duel"}],
 		"element": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
-		"vague": [{"suite": "", "nom": "Depuis le début"}, {"suite": "3", "nom": "Vague 3"}, {"suite": "5", "nom": "Vague 5"}, {"suite": "9", "nom": "Vague 9"}, {"suite": "10", "nom": "Vague 10 : les dragons"}, {"suite": "15", "nom": "Vague 15"}, {"suite": "20", "nom": "Vague 20"}, {"suite": "stop", "nom": "Arrêter"}],
+		"vague": [{"suite": "", "nom": "Depuis le début"}, {"suite": "seule", "nom": "Une vague qui vient seule"}, {"suite": "3", "nom": "Vague 3"}, {"suite": "5", "nom": "Vague 5"}, {"suite": "9", "nom": "Vague 9"}, {"suite": "10", "nom": "Vague 10 : les dragons"}, {"suite": "15", "nom": "Vague 15"}, {"suite": "20", "nom": "Vague 20"}, {"suite": "stop", "nom": "Arrêter"}],
 		"geant": [{"suite": "", "nom": "Au hasard"}, {"suite": "elephant", "nom": "Éléphant de guerre"}, {"suite": "infernal", "nom": "Infernal"}],
 		"ennemis_appeler": {"liste": "ennemis"},
 		"geste": {"liste": "gestes"},

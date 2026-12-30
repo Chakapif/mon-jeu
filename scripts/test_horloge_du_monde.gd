@@ -338,6 +338,13 @@ func _appeler_pour_un_essai() -> void:
 	var dit: String = _vagues.commande(PackedStringArray(["stop"]))
 	_verifier(_horloge.etat("dragons") == Horloge.ATTENTE and dit.begins_with("Arrêté : "), "/stop l'arrête : « %s »" % dit)
 	_verifier(is_equal_approx(_horloge.memoire["evenements"]["dragons"]["quand_s"], prevu), "sa vraie venue garde son heure")
+	_seule._garde["intention"] = "porte"  # « éprouver » ou « passer » : un essai choisit celle qui vient
+	_horloge.memoire["evenements"]["vagues"]["rang"] = 5
+	dit = _vagues.commande(PackedStringArray(["seule"]))
+	_verifier(_horloge.etat("vagues") == Horloge.SIGNES and _seule.intention() == "eprouver" and _seule.restants() > 0,
+		"/vague seule en annonce une, avec sa troupe : « %s »" % dit)
+	_vagues.commande(PackedStringArray(["stop"]))
+	_verifier(_horloge.etat("vagues") == Horloge.ATTENTE and _seule._signes == null, "et /vague stop la retire")
 	Horloge.imposee = -1
 	await _secondes(5.0)
 	_verifier(get_first_node_in_group("evenement_manche")._ciel._part < 0.1, "le ciel s'éclaircit")
