@@ -5,6 +5,8 @@
 	"pierre": false,
 	"metiers": false,
 	"outils_qualite": false,
+	"marche_vers_le_nord": false,
+	"paysage": false,
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
@@ -154,6 +156,7 @@
 	"lieu_orages": false,
 	"lieu_sorcier": false,
 	"essai_garm": false,
+	"lieu_eglise_noire": false,
 	"plongeon": false,
 	"loup_compagnon": false,
 	"necromancien": false,
@@ -204,5 +207,6 @@
 	"barres_en_haut": false,
 	"cethiel_resculpte": false,
 	"epave": false,
+	"orage_des_iles": false,
 	"sons_provisoires": false
 }

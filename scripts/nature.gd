@@ -18,6 +18,8 @@ const SYSTEME := "nature_lande"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/nature.json"
 const Arbres := preload("res://scripts/arbres.gd")
 const HorsDesRoutes := preload("res://scripts/hors_des_routes.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const PlanMaison := preload("res://scripts/plan_maison.gd")
 ## Le relief de la carte : une grille de points, un tous les PAS_RELIEF mètres.
 const PAS_RELIEF := 2.5
@@ -73,6 +75,8 @@ func _ready() -> void:
 		var decor := racine.get_node_or_null(nom)
 		if decor != null:
 			_reprendre(decor)
+	if _terrain == null:
+		_planter(racine)
 	_degager_les_routes(racine)
 	_semer_au_pied()
 	for modele: String in groupes:
@@ -189,7 +193,7 @@ func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null, haut :
 # Il garde son nom, son rang et son bois : seule sa place change, et toujours de la même façon.
 func _degager_les_routes(racine: Node) -> void:
 	var r: Dictionary = reglages["routes"]
-	var image: Texture2D = load(reglages["dossier"] + r["masque"])
+	var image: Texture2D = load(reglages["dossier"] + MarcheVersLeNord.image(r["masque"]))
 	if _terrain != null or image == null or image.get_image() == null:
 		return  # une carte décrite par des données a ses propres routes
 	var z: Array = r["zone"]
@@ -258,6 +262,11 @@ func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Arra
 ## Le rayon au sol d'un arbre (tronc et racines) ou d'un rocher, dessin et collision compris.
 func rayon_au_sol(modele: String, rang: int) -> float:
 	var groupe: Groupe = groupes[modele]
+	return maxf(_pied(modele) * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
+
+
+# Le rayon de son pied (m), à l'échelle 1.
+func _pied(modele: String) -> float:
 	if not _pieds.has(modele):
 		var bas: float = reglages["routes"]["pied"] if _est_un_arbre(modele) else INF
 		var large := 0.0
@@ -265,7 +274,7 @@ func rayon_au_sol(modele: String, rang: int) -> float:
 			if p.y < bas:
 				large = maxf(large, Vector2(p.x, p.z).length())
 		_pieds[modele] = large
-	return maxf(_pieds[modele] * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
+	return _pieds[modele]
 
 
 # Le rayon de ce qu'on heurte. Des racines voisines peuvent se mêler, pas des troncs.
@@ -285,6 +294,34 @@ func _cases_de_la_maison() -> Array[Vector2i]:
 		if ou.z == PlanMaison.SOL:
 			cases.append(Vector2i(ou.x, ou.y))
 	return cases
+
+
+# Les arbres et les buissons de paysage.gd. Un arbre a un tronc qui arrête, comme les nôtres : on
+# le coupe, et il s'écarte des routes.
+func _planter(racine: Node) -> void:
+	var rang := 0
+	for p: Array in Paysage.a_planter():
+		var modele: String = p[0]
+		var taille := float(p[4])
+		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])), Vector3(p[1], hauteur_du_sol(p[1], p[2]), p[2]))
+		if not _est_un_arbre(modele):
+			_ajouter(modele, place.scaled_local(Vector3.ONE * taille))
+			continue
+		var tronc := CapsuleShape3D.new()  # arbres.gd (rayon_tronc) attend cette forme
+		tronc.radius = 0.17 * taille
+		tronc.height = 3.5
+		var forme := CollisionShape3D.new()
+		forme.name = "Collision"
+		forme.shape = tronc
+		forme.position.y = 1.75
+		var corps := StaticBody3D.new()
+		corps.name = "TreePaysage_%03d" % rang
+		corps.collision_layer = 4
+		corps.transform = place
+		corps.add_child(forme)
+		racine.get_node("ForestFar").add_child(corps)
+		_ajouter(modele, place.scaled_local(Vector3.ONE * taille), corps, maillage(modele).get_aabb().end.y * taille)
+		rang += 1
 
 
 # Une place dans un paquet : douze nombres, les trois lignes du repère.
@@ -313,10 +350,12 @@ func _semer_au_pied() -> void:
 				for chose: Dictionary in r["choses"]:
 					tirage -= float(chose["chance"])
 					if tirage < 0.0:
-						if routes != null and routes.deborde(Vector2(x, z), float(reglages["routes"]["semis"])):
+						var forme := base.scaled(Vector3.ONE * float(chose["taille"]))
+						# Un tronc couché est plus long que la marge : c'est sa longueur qui compte.
+						if routes != null and routes.deborde(Vector2(x, z), maxf(float(reglages["routes"]["semis"]),
+								_pied(chose["genre"]) * forme.x.length())):
 							break
-						_ajouter(chose["genre"], Transform3D(base.scaled(Vector3.ONE * float(chose["taille"])),
-							Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
+						_ajouter(chose["genre"], Transform3D(forme, Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
 						break
 
 

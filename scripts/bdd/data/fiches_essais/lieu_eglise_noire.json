@@ -1,0 +1,27 @@
+{
+	"id": "lieu_eglise_noire",
+	"nom": "L'église noire",
+	"description": "Une vieille église de bois sur sa butte, dix feux devant, une seule lampe dedans. Des gens de bois sont assis sur les bancs. Va au fond.",
+	"ou": "Au nord-est du grand chemin, après le lac : l'allée de feux.",
+	"lieu": [34.7, 2.0, -125.8],
+	"comment": "Remonter l'allée, entrer, aller vers la lampe. La porte reste ouverte. Terminal : /lieu eglise_noire pour y aller, /lieu eglise_noire veille pour recommencer, /lieu eglise_noire ouverte pour voir la fin.",
+	"trace": "\\[lieu\\] eglise_noire : (gagné|perdu|quitté) en \\d+ s",
+	"reglages": [
+		{"nom": "où elle est (m)", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "x"},
+		{"nom": "secondes de coups pour en briser un", "fichier": "pnjs.json", "cle": "veille_de_l_eglise.tient_s"},
+		{"nom": "leur vitesse (m/s)", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "veille.vitesse"},
+		{"nom": "temps pour sortir de l'ombre (s)", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "veille.annonce_s"},
+		{"nom": "largeur de l'ombre qui frappe (m)", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "veille.ombre_large_m"},
+		{"nom": "dégâts de l'ombre, en part de la vie", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "veille.degats_part"},
+		{"nom": "temps où il est fendu (s)", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "veille.fendu_s"},
+		{"nom": "temps sans rien avant que la lampe baisse (s)", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "vacille.apres_s"},
+		{"nom": "lumière qui reste dans le noir", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "ambiante"},
+		{"nom": "récompense, une parmi trois", "fichier": "scripts/bdd/data/lieux_vivants/eglise_noire.json", "cle": "recompense.choix"}
+	],
+	"etat": "jouable",
+	"issue": 1124,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_eglise_noire » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/eglise_noire.json.",
+	"noeud": "",
+	"systeme": "lieu_eglise_noire",
+	"f1": "decor/aller"
+}

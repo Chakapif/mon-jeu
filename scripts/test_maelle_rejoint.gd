@@ -247,9 +247,11 @@ func _elle_rentre() -> void:
 	await _rentree()
 
 
+# Sa place est à près de 200 m de CHAMP depuis que l'on part du sud.
 func _rentree() -> void:
-	_verifier(await _jusqu_a(func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE, 25.0)
-		and _ecart(_maelle.global_position, _place) < 0.1, "revenue à sa place")
+	_verifier(await _jusqu_a(func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE, 60.0)
+		and _ecart(_maelle.global_position, _place) < 0.1, "revenue à sa place (%s, à %.1f m, en %s)"
+		% [_suite.Etat.keys()[_suite.etat], _ecart(_maelle.global_position, _place), _maelle.global_position.snappedf(0.1)])
 	_verifier(_maelle.collision_layer != 0 and _maelle.lecteur.current_animation == "pnj/" + _maelle.donnees["animations"]["repos"],
 		"elle y reprend corps et son repos")
 
