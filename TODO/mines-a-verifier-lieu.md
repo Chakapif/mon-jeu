@@ -19,5 +19,6 @@ Contrôle léger déjà fait : `test_mines_lieu`, `test_mines`, `test_reglages_c
 
 ## Pour plus tard
 
-- [ ] De vrais modèles pour les statues de nains, la tombe et les colonnes. Tout est en blocs pour l'instant.
-- [ ] Le bruit du vide, des torches qui s'éteignent, de l'eau qui goutte.
+- [x] De vrais modèles pour les statues de nains, la tombe, les colonnes, les arches, le pont et la porte.
+- [x] Le bruit de la caverne, des torches qui s'éteignent, de l'eau qui goutte.
+- [ ] Les balcons, les tribunes et le grand escalier sont encore en blocs.

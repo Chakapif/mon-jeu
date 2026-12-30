@@ -23,7 +23,7 @@ Le point zéro est la porte. **Dehors est au nord (z négatif), le tombeau au su
 | Nain, et but des ennemis | 0, 21 | `nain` |
 | Marchand | -18, 40 | `marchand` |
 | Coffre personnel | 18, 42 | `coffre` |
-| Porte et herse : 4 m de large, 5 m de haut | 0, 0 | `porte` |
+| Porte, avec les règles de la herse : 4 m de large, 5 m de haut | 0, 0 | `porte` |
 | Trois premiers gobelins | -2.5, -9 ; 0, -11 ; 2.5, -9 | `gobelin_1` à `gobelin_3` |
 | Centre de la salle, arène du démon | 0, -35 | `salle` |
 | Sortie du démon | 0, -52 | `demon` |
