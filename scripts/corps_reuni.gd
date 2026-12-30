@@ -8,9 +8,15 @@ extends RefCounted
 ## Les morceaux d'origine restent là, cachés : ils volent à sa mort (effets_os.gd).
 ## Un modèle peut apporter une version simple pour l'ombre et le lointain
 ## (outils/squelettes/loin.py) : on ne réunit que des morceaux vus à la même distance.
+## Les réunir demande de relire chaque morceau à la carte graphique, à chaque ouverture d'une
+## carte. C'est donc fait d'avance (assets/corps_reunis/, écrit par outils/reunir_les_corps.gd) ;
+## un corps qui n'y est pas, ou dont les morceaux ont changé, se réunit ici comme avant.
 
 const NOM := "CorpsReuni"
 const MARQUE := "morceau_reuni"  # sur chaque morceau caché
+const DOSSIER := "res://assets/corps_reunis/"
+const TAILLES := &"tailles"  # du corps d'avance : ce que mesuraient ses morceaux
+const LIENS := &"liens"      # du corps : les os de sa peau qui portent un sommet
 
 static var _corps := {}  # premier maillage du modèle -> le corps réuni, null s'il ne se réunit pas
 
@@ -25,12 +31,22 @@ static func reunir(modele: Node3D) -> void:
 			_reunir(os, morceaux)
 
 
+## Les morceaux déjà réunis de ce squelette : un tableau par corps, dans le même ordre.
+static func morceaux_reunis(os: Skeleton3D) -> Array:
+	var groupes := {}
+	for n: Node in os.get_children():
+		if n is MeshInstance3D and n.has_meta(MARQUE):
+			groupes.get_or_add([n.visibility_range_begin, n.visibility_range_end, n.cast_shadow], []).append(n)
+	return groupes.values()
+
+
 static func _reunir(os: Skeleton3D, morceaux: Array) -> void:
 	if morceaux.size() < 2 or not morceaux.all(_se_reunit.bind(morceaux[0])):
 		return
 	var cle: Mesh = morceaux[0].mesh
 	if not _corps.has(cle):
-		_corps[cle] = _maillage(morceaux)
+		var d_avance := _lire(morceaux)
+		_corps[cle] = d_avance if d_avance != null else assembler(morceaux)
 	if _corps[cle] == null:
 		return
 	var corps := MeshInstance3D.new()
@@ -44,7 +60,7 @@ static func _reunir(os: Skeleton3D, morceaux: Array) -> void:
 	corps.skeleton = NodePath("..")
 	for morceau: MeshInstance3D in morceaux:
 		morceau.visible = false
-		morceau.set_meta(MARQUE, true)
+		morceau.set_meta(MARQUE, corps.mesh.has_meta(LIENS))  # vrai : ses os sont déjà connus
 
 
 ## Vrai pour la version simple d'un corps, celle du lointain ou celle qui ne fait que l'ombre.
@@ -59,8 +75,65 @@ static func _se_reunit(morceau: MeshInstance3D, premier: MeshInstance3D) -> bool
 		and morceau.cast_shadow == premier.cast_shadow
 
 
-# Une surface par matière. Null si deux morceaux ne sont pas faits des mêmes données.
-static func _maillage(morceaux: Array) -> ArrayMesh:
+## Où se range le corps d'avance de ces morceaux : leur modèle, et leurs noms.
+static func chemin(morceaux: Array) -> String:
+	var noms := "+".join(morceaux.map(func(m: MeshInstance3D) -> String: return String(m.name)))
+	return DOSSIER + "%s-%s.res" % [
+		(morceaux[0].mesh.resource_path as String).get_slice("::", 0).get_file().get_basename(), noms.md5_text().left(8)]
+
+
+## Sommets et indices de chaque surface de chaque morceau : Godot les sait sans rien relire.
+static func tailles(morceaux: Array) -> PackedInt32Array:
+	var compte := PackedInt32Array()
+	for morceau: MeshInstance3D in morceaux:
+		for surface in morceau.mesh.get_surface_count():
+			compte.append(morceau.mesh.surface_get_array_len(surface))
+			compte.append(morceau.mesh.surface_get_array_index_len(surface))
+	return compte
+
+
+## Les liens de leur peau qui portent au moins un sommet.
+static func liens(morceaux: Array) -> PackedInt32Array:
+	var vus := {}
+	for morceau: MeshInstance3D in morceaux:
+		for surface in morceau.mesh.get_surface_count():
+			var tableaux := morceau.mesh.surface_get_arrays(surface)
+			for i in tableaux[Mesh.ARRAY_WEIGHTS].size():
+				if tableaux[Mesh.ARRAY_WEIGHTS][i] > 0.0:
+					vus[tableaux[Mesh.ARRAY_BONES][i]] = true
+	var tous := PackedInt32Array(vus.keys())
+	tous.sort()
+	return tous
+
+
+# Dans l'ordre des surfaces du corps.
+static func _matieres(morceaux: Array) -> Array[Material]:
+	var matieres: Array[Material] = []
+	for morceau: MeshInstance3D in morceaux:
+		for surface in morceau.mesh.get_surface_count():
+			if not morceau.get_active_material(surface) in matieres:
+				matieres.append(morceau.get_active_material(surface))
+	return matieres
+
+
+# Le corps fait d'avance, avec les matières du modèle. Null s'il manque ou ne correspond plus.
+static func _lire(morceaux: Array) -> ArrayMesh:
+	var ou := chemin(morceaux)
+	if not morceaux.all(func(m: MeshInstance3D) -> bool: return m.mesh is ArrayMesh) or not ResourceLoader.exists(ou):
+		return null
+	var corps := load(ou) as ArrayMesh
+	var matieres := _matieres(morceaux)
+	if corps == null or corps.get_meta(TAILLES, PackedInt32Array()) != tailles(morceaux) \
+			or corps.get_surface_count() != matieres.size():
+		push_warning("corps_reuni.gd : %s n'est plus à jour, relancer outils/reunir_les_corps.gd" % ou)
+		return null
+	for i in matieres.size():
+		corps.surface_set_material(i, matieres[i])
+	return corps
+
+
+## Une surface par matière. Null si deux morceaux ne sont pas faits des mêmes données.
+static func assembler(morceaux: Array) -> ArrayMesh:
 	var par_matiere := {}
 	for morceau: MeshInstance3D in morceaux:
 		for surface in morceau.mesh.get_surface_count():
@@ -101,7 +174,14 @@ static func os_utiles(modele: Node3D, os: Skeleton3D) -> Dictionary:
 	for attache: BoneAttachment3D in os.find_children("*", "BoneAttachment3D", true, false):
 		utiles[os.find_bone(attache.bone_name)] = true
 	for morceau: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
-		if morceau.skin == null or morceau.name == NOM:
+		if morceau.skin == null or morceau.mesh == null:
+			continue
+		# Un corps d'avance sait quels os le portent : ses morceaux n'ont pas à être relus.
+		if morceau.mesh.has_meta(LIENS):
+			for lien: int in morceau.mesh.get_meta(LIENS):
+				utiles[_os_du_lien(morceau.skin, lien, os)] = true
+			continue
+		if morceau.name == NOM or morceau.get_meta(MARQUE, false):
 			continue
 		for surface in morceau.mesh.get_surface_count():
 			var tableaux := morceau.mesh.surface_get_arrays(surface)
@@ -109,13 +189,17 @@ static func os_utiles(modele: Node3D, os: Skeleton3D) -> Dictionary:
 			for i in poids.size():
 				if poids[i] > 0.0:
 					var lien: int = tableaux[Mesh.ARRAY_BONES][i]
-					var nom := morceau.skin.get_bind_name(lien)
-					utiles[os.find_bone(nom) if nom != "" else morceau.skin.get_bind_bone(lien)] = true
+					utiles[_os_du_lien(morceau.skin, lien, os)] = true
 	for rang: int in utiles.keys():
 		while rang >= 0:
 			utiles[rang] = true
 			rang = os.get_bone_parent(rang)
 	return utiles
+
+
+static func _os_du_lien(peau: Skin, lien: int, os: Skeleton3D) -> int:
+	var nom := peau.get_bind_name(lien)
+	return os.find_bone(nom) if nom != "" else peau.get_bind_bone(lien)
 
 
 ## Retire des gestes ce qui ne se voit pas : les os inutiles, et ce qui reste au repos
