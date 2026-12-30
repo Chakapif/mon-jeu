@@ -528,6 +528,8 @@ func _la_liste() -> void:
 				var visible := root.get_visible_rect()
 				var ok := objectif.visible and touches.visible and visible.encloses(objectif.get_global_rect()) \
 					and visible.encloses(touches.get_global_rect()) and not objectif.get_global_rect().intersects(touches.get_global_rect())
+				var milieu: Rect2 = petites._milieu(visible.size)
+				ok = ok and not milieu.intersects(objectif.get_global_rect()) and not milieu.intersects(touches.get_global_rect())
 				for nom: String in petites._occupes(visible.size):
 					var pris: Rect2 = petites._occupes(visible.size)[nom]
 					ok = ok and not pris.intersects(objectif.get_global_rect()) and not pris.intersects(touches.get_global_rect())

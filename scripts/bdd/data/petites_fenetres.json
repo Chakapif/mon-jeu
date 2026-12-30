@@ -34,6 +34,8 @@
 		"bas_gauche": {"nom": "en bas à gauche", "noms": ["bas gauche", "sous chat"], "contre": "boutons_gauche", "cote": "dessus", "part": [0.0, 0.96]},
 		"bas_droite": {"nom": "en bas à droite", "noms": ["bas droite", "dessus boutons"], "contre": "boutons", "cote": "dessus", "part": [1.0, 0.85]}
 	},
+	"_milieu": "Là où l'on se bat, en parts de l'écran : x, y, largeur, hauteur. Les fenêtres de la découverte guidée n'y vont jamais d'elles-mêmes.",
+	"milieu": [0.28, 0.2, 0.44, 0.6],
 	"_reserves": "Des endroits à laisser libres même quand il n'y a rien : [part de l'écran en x et en y, décalage en x et en y, largeur, hauteur]. La cible et les boss ; les potions en cours et « Immortel ».",
 	"reserves": {
 		"cible": [0.5, 0.0, -320, 0, 640, 200],

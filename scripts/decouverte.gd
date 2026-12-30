@@ -26,6 +26,9 @@ const Fenetres := preload("res://scripts/decouverte_fenetres.gd")
 const Avis := preload("res://scripts/decouverte_avis.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Aide := preload("res://scripts/aide_commandes.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
 const ArretGeneral := preload("res://scripts/arret_general.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
@@ -255,12 +258,16 @@ func _donner(objets: Dictionary) -> void:
 			get_node("/root/Debug").noter_objet("reçu", id, manque, "découverte guidée")
 
 
+# Comme le chat (terminal_test.gd), sans rien y écrire : ce n'est pas le joueur qui parle.
 func _executer(ligne: String) -> void:
-	var chat := get_tree().get_first_node_in_group("terminal")
-	if chat != null:
-		chat.lancer(ligne, "découverte guidée")
-	else:
-		noter("%s -> %s" % [ligne, Commandes.executer(ligne).get_slice("\n", 0)])
+	var avant := _heros.global_position
+	var refus := EmmeneMoi.avant(get_tree(), Aide.fiche_de(ligne))
+	noter("%s -> %s" % [ligne, (refus if refus != "" else Commandes.executer(ligne)).get_slice("\n", 0)])
+	if refus != "":
+		_heros.get_node("Ciblage").message(refus)
+	var abri := RetourSur.de(self)
+	if abri != null and _heros.global_position.distance_to(avant) > 3.0:
+		abri.proteger("déplacé par la découverte guidée")
 
 
 # L'écran est noir, il est de nouveau debout.

@@ -526,7 +526,9 @@ func _placer() -> Dictionary:
 			continue
 		var taille := panneau.get_combined_minimum_size()
 		var voulu := _voulu(fenetre, taille, ecran, occupes)
-		var point: Variant = _au_plus_pres(voulu, taille, ecran, pris)
+		# Celles d'un autre système restent là pendant un combat : jamais au milieu, sauf tirées là.
+		var gene := pris + [_milieu(ecran)] if fenetre["id"] < 0 and fenetre["place"] != SOURIS else pris
+		var point: Variant = _au_plus_pres(voulu, taille, ecran, gene)
 		if point == null and fenetre["id"] < 0:  # elle dit quoi faire : elle reste, quitte à couvrir
 			point = voulu.clamp(Vector2.ZERO, (ecran - taille).max(Vector2.ZERO))
 		if (point != null) != panneau.visible:
@@ -541,6 +543,12 @@ func _placer() -> Dictionary:
 		places[fenetre["id"]] = Rect2(point, taille)
 		pris.append(places[fenetre["id"]])
 	return places
+
+
+## Là où l'on se bat : autour du héros et de sa cible.
+func _milieu(ecran: Vector2) -> Rect2:
+	var part: Array = reglages["milieu"]
+	return Rect2(ecran * Vector2(part[0], part[1]), ecran * Vector2(part[2], part[3]))
 
 
 func _voulu(fenetre: Dictionary, taille: Vector2, ecran: Vector2, occupes: Dictionary) -> Vector2:
