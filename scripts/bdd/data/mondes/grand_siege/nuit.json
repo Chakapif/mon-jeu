@@ -79,10 +79,10 @@
 		"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8], [1.9, 0, -0.6]], "archers": [[-2.6, 0, -0.9], [3.6, 0, -0.9], [-4.0, 0, -0.9]],
 		"reserve": [[-6.0, 7.05, 70.0], [-3.0, 7.05, 69.0], [0.0, 7.05, 68.6], [3.0, 7.05, 69.0], [6.0, 7.05, 70.0], [9.0, 7.05, 71.5]],
 		"second_mur": {"x": [-30, -24, -20, -4, 0, 5, 10, 16, 22], "y": 7.05, "z": 45.9},
-		"arc": {"portee_m": 44, "bander_s": 1.0, "recharge_s": 2.6, "part": 0.16},
-		"frappe_s": 1.6, "frappe_part": 0.10, "salle_de_front": 8, "vie": 110, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 125
+		"arc": {"portee_m": 44, "bander_s": 1.0, "recharge_s": 2.6, "part": 0.08},
+		"frappe_s": 1.6, "frappe_part": 0.06, "salle_de_front": 8, "vie": 110, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 125
 	},
-	"_defenseurs": "Par poste, trois hommes à la lance et trois archers ; six de plus tiennent le parvis (reserve). Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
+	"_defenseurs": "Par poste, trois hommes à la lance et trois archers ; six de plus tiennent le parvis (reserve). Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. Choix provisoire : 0.08 et 0.06, pour qu'un poste laissé seul finisse par tomber (à 0.16 et 0.10, les neuf archers abattaient chaque grimpeur à mesure). vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
 	"grimpeurs": [
 		{"des_s": 0, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
 		{"des_s": 150, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
