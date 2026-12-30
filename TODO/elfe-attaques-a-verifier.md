@@ -45,3 +45,12 @@ Mesuré avec un robot, sur 60 ennemis serrés de la vague 8, au niveau 10, en te
 - [ ] Le piqué lancé en gardant la direction appuyée part jusqu'à 7 m devant, et peut dépasser la foule qu'on survole. Sans direction, il tombe sur le plus proche. À essayer à la manette, où le pouce reste sur le stick.
 - [ ] À décider : `test_six_sorts.gd` a une ligne rouge. À l'arbalète blanche, le coup ultime vient en 15 s contre un dragon blanc. Le test attend 19 s, à 15 % près, et l'arc met 17 s, le magicien 16 s.
 - [ ] À décider : l'arc avec la robe de magicien vide cette foule en 15 s en blanc, trois fois plus lentement que les classes complètes. Il n'a qu'une seule attaque de zone, la flèche explosive.
+
+## Le bouclier levé qui prévient
+
+Chevalier de niveau 8 et plus, touche 5. Pendant la dernière seconde, le héros s'éclaire en bleu cinq fois par seconde.
+
+- [ ] Au milieu d'une foule, on voit qu'il va finir, sans le chercher des yeux.
+- [ ] Le bleu (`OPACITE_REFLET` dans `scripts/pouvoirs.gd`) : ni trop fort, ni trop pâle, de jour comme de nuit.
+- [ ] La parade, sans bouclier, prévient pareil. Elle ne dure que 2 s : le clignotement en prend la moitié.
+- [ ] Il n'y a pas de bruit, parce que la bulle n'en a pas : en faudrait-il un pour les deux ?
