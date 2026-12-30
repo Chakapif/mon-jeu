@@ -97,7 +97,7 @@ func _ready() -> void:
 	add_child(monde)
 	attaques = Attaques.new()
 	lac.add_child(attaques)
-	attaques.preparer(fiche["attaques"], rayon())
+	attaques.preparer(fiche["attaques"], rayon(), float(lac.reglages["rive_m"]))
 	attaques.touchables = _touchables
 	attaques.touche.connect(_sur_touche)
 	attaques.evite.connect(func(_joueur: Node3D, quoi: String) -> void:
