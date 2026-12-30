@@ -144,7 +144,13 @@ func _regler() -> void:
 	var f: Dictionary = _fiche["fumee"]
 	_voile.set_shader_parameter("opacite", _force(f["opacite"], coeur))
 	_voile.set_shader_parameter("energie", _force(f["energie"], coeur))
-	_fumee.speed_scale = 1.0 + 0.8 * _eveil
+	# Pendant un sort, ce qui se voit : sa lumière porte plus loin sur lui et autour, et la
+	# fumée sort plus vite, plus grosse et plus claire (la pierre, elle, est déjà au plus vif).
+	var sort := smoothstep(0.0, 1.0, _eveil)
+	_lampe.omni_range = lerpf(_fiche["portee_m"], _fiche["portee_sort_m"], sort)
+	_fumee.speed_scale = lerpf(1.0, f["vitesse_au_sort"], sort)
+	_fumee.scale_amount_min = f["taille_m"][0] * lerpf(1.0, f["grossit_au_sort"], sort)
+	_fumee.scale_amount_max = f["taille_m"][1] * lerpf(1.0, f["grossit_au_sort"], sort)
 	if is_inside_tree():  # droite, quoi que fasse le bâton : la fumée monte toujours
 		_fumee.global_basis = Basis()
 
