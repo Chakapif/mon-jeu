@@ -25,6 +25,7 @@ const E := PhaseSol.Etape
 var _monde: Node3D
 var _joueur: CharacterBody3D
 var _accroche := 0.0  # celle du héros avant le combat (déplacements fins)
+var _masque := 0      # ses couches avant le combat
 var _combat: Node
 var _plateforme: Node3D
 var _pilote: RefCounted     # qui sait bien jouer (pilote_ver.gd)
@@ -127,6 +128,7 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	_joueur = load("res://scenes/player.tscn").instantiate()
 	_monde.add_child(_joueur)
 	_accroche = _joueur.floor_snap_length
+	_masque = _joueur.collision_mask
 	_combat = _joueur.get_node("CombatJoueur")
 	# La vraie fouille du jeu : à chaque image, elle lit tous les ennemis morts.
 	var fouille := ButinJoueur.new()
@@ -600,7 +602,7 @@ func _tester_le_sol() -> void:
 
 	# Tout est rendu en partant.
 	_plateforme.arreter()
-	_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, _accroche) \
+	_verifier(_joueur.collision_mask == _masque and is_equal_approx(_joueur.floor_snap_length, _accroche) \
 		and _joueur.is_physics_processing(), "arreter() : le héros est rendu comme il est venu")
 
 
@@ -1823,7 +1825,7 @@ func _tester_le_renvoi(boss: Node, ou: int) -> void:
 	_verifier(vus["zero"] and vus["phrase"], "le temps reste à 0:00, et la phrase dit qu'il l'a recraché %s" % [vus])
 	_verifier(vus["dehors"] and vus["haut"] > 8.0 and vus["loin"] > 8.0, "vu du dehors, il le crache à %.0f m, et %.0f m de haut" % [vus["loin"], vus["haut"]])
 	await _images(3)
-	_verifier(_joueur.collision_mask == 7 and _joueur.is_physics_processing() and _joueur.visible and root.get_camera_3d() == camera
+	_verifier(_joueur.collision_mask == _masque and _joueur.is_physics_processing() and _joueur.visible and root.get_camera_3d() == camera
 		and _joueur.knight.position.is_equal_approx(debout.origin) and absf(_joueur.knight.rotation.x) + absf(_joueur.knight.rotation.z) < 0.01 and _vie() >= vie, "puis le héros est rendu intact, avec sa vue")
 	_verifier(boss.dalle != null and _joueur.global_position.distance_to(boss.dalle.global_position) < 40.0, "dans le Néant")
 
@@ -1866,5 +1868,5 @@ func _tester_le_branchement() -> void:
 		_appuyer_sur_f()
 		await _attendre(func() -> bool: return "terre" in boss.regles.poses, 30.0, _soigner)
 		_verifier("terre" in boss.regles.poses, "l'autel touché : la terre est posée dans le Néant (%s)" % [boss.regles.poses])
-		_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, _accroche), "et le héros est rendu intact")
+		_verifier(_joueur.collision_mask == _masque and is_equal_approx(_joueur.floor_snap_length, _accroche), "et le héros est rendu intact")
 	Catalogue.forcer_systeme("boss_final", false)
