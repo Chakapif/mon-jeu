@@ -89,7 +89,7 @@ func _coucher_les_arbres(devant: float) -> void:
 		var ecart: Vector3 = arbre.global_position - _geant.global_position
 		var cote := 1.0 if ecart.dot(travers) >= 0.0 else -1.0
 		for metier in get_tree().get_nodes_in_group("metiers"):
-			if metier.systeme == "bois" and metier.renverser(arbre, avant + travers * cote * float(fiche["de_cote"]), true, false):
+			if metier.get("systeme") == "bois" and metier.renverser(arbre, avant + travers * cote * float(fiche["de_cote"]), true, false):
 				_couches.append(arbre)
 				_depuis = 0.0
 				_soulever_la_terre(arbre.global_position, avant)

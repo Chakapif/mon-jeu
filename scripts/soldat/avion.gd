@@ -469,7 +469,7 @@ func _casser_autour(point: Vector3) -> void:
 
 func _coucher(arbre: StaticBody3D, sens: Vector3) -> bool:
 	for metier in get_tree().get_nodes_in_group("metiers"):
-		if metier.systeme == "bois":
+		if metier.get("systeme") == "bois":
 			return metier.renverser(arbre, sens if sens.length() > 0.1 else Vector3.FORWARD)
 	return false
 

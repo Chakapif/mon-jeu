@@ -91,7 +91,7 @@ func _ouvrir() -> void:
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	for metier in get_nodes_in_group("metiers"):
-		if metier.systeme == "bois":
+		if metier.get("systeme") == "bois":
 			_bucheron = metier
 
 
