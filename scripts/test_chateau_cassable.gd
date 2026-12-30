@@ -350,6 +350,10 @@ func _tester_enfoncer() -> void:
 	_porte.reglages = _chateau.reglages["portes"][String(_porte.name)]
 	_verifier("Usage" in _chateau.commande(PackedStringArray(["?"])) and "Abîmée : %s." % _porte.reglages["nom"] == _chateau.commande(PackedStringArray()),
 		"/porte frappe la plus proche")
+	var modeles: Array = _chateau.cloche.find_children("*", "", true, false).map(func(n: Node) -> String: return n.scene_file_path.get_file())
+	_verifier("cloche_de_bronze.glb" in modeles and "portique_de_cloche.glb" in modeles
+		and _chateau.cloche.get_node("Portique").find_children("*", "CollisionShape3D", false, false).size() == 2,
+		"la cloche est en bronze, sous un portique de poutres brutes ; deux poteaux à contourner, comme avant")
 	_verifier(not _chateau.cloche.sonne(), "la cloche se tait encore")
 	for i in int(_porte.reglages["coups"]) - 1:
 		_porte.encaisser(1, _porte.global_position, Vector3.RIGHT)
