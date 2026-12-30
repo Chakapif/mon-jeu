@@ -389,6 +389,7 @@ func _commande(recus: Dictionary) -> Dictionary:
 	_montrer_phrase("", "Ta partie est copiée." if _copie != "" else "Ta partie n'est pas encore écrite : rien à copier.", "")
 	# Une quête « à venir » : sa page, puis la suivante ; rien ne bouge, rien n'est appelé.
 	var essai: Dictionary = {} if fiche.get("a_venir", false) else fiche.get("a_tester", {})
+	_remettre_a_neuf(essai.get("remettre", []))
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	if lieu is Array and lieu.size() == 3 and heros != null:
@@ -437,6 +438,16 @@ func _noter_ce_qui_change(numero: int, avant: Dictionary, apres: Dictionary, cop
 			", ".join(changes.slice(0, 8)) + (" …" if changes.size() > 8 else "") if not changes.is_empty() else "aucun"])
 	get_node("/root/Debug").noter("histoire", "/histoire %d : %s ; copie : %s" % [numero, " ; ".join(parties),
 		copie.get_file() if copie != "" else "aucune"])
+
+
+# Le bouton d'une quête : « a_tester.remettre », les commandes qui remettent son boss à neuf
+# (« /lieu orages orage », « /stop »), même s'il a déjà été battu dans cette partie.
+func _remettre_a_neuf(commandes: Variant) -> void:
+	if not commandes is Array:
+		return
+	for commande: String in commandes:
+		var dit: String = Commandes.executer(commande)
+		get_node("/root/Debug").noter("histoire", "bouton : %s, remis à neuf (%s)" % [commande, dit])
 
 
 func _commande_choix(recus: Dictionary) -> Dictionary:

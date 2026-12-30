@@ -76,7 +76,8 @@ func _ecrire_les_fichiers() -> void:
 			{"id": "emmene", "trace": "\\[histoire\\] passage : enfant emmené", "exemple": "[histoire] passage : enfant emmené"},
 			{"id": "laisse", "trace": "\\[histoire\\] passage : enfant laissé", "exemple": "[histoire] passage : enfant laissé"}]}]}
 	_ecrire(DOSSIER.path_join("02_cale.json"), JSON.stringify(sans_jeu))
-	var porte := {"titre": "La porte", "lieu": "le château", "niveau": 1, "passe": "Tenue.", "etapes": [
+	var porte := {"titre": "La porte", "lieu": "le château", "niveau": 1, "passe": "Tenue.",
+		"a_tester": {"remettre": ["/lieu orages orage"]}, "etapes": [
 		{"id": "vague", "type": "tenir", "provoque": "vague_seule", "trace": "\\[vagues\\] vague \\d+ finie",
 			"journal": "Tiens la porte.", "exemple": "[vagues] vague 2 finie en 40 s : 9 ennemis"}]}
 	_ecrire(DOSSIER.path_join("03_porte.json"), JSON.stringify(porte))
@@ -172,6 +173,10 @@ func _tester_le_bouton(histoire: Node) -> void:
 	var lignes := _notes.filter(func(t: String) -> bool: return t.begins_with("[histoire] /histoire 1 : niveau 1 → "))
 	_verifier(lignes.size() == 1 and "quêtes " in lignes[0] and "mémoire du monde" in lignes[0] and "copie : " in lignes[0],
 		"au journal, une ligne : avant et après, et la copie (%s)" % [lignes])
+	_notes.clear()
+	histoire._commande({"numero": 3})
+	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] bouton : /lieu orages orage, remis à neuf")),
+		"un bouton remet son boss à neuf (« remettre » de la fiche), au journal")
 	joueur.reinitialiser()
 
 
