@@ -15,6 +15,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
 const ACCELERE := 6.0
 
 var _nb := 0
@@ -174,8 +175,15 @@ func _quete_8() -> void:
 	if arches.is_empty():
 		return
 	var arche: Node3D = arches[0]
-	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, arche.global_position + Vector3.UP * 0.3))
 	var passage := PassageMonde.de(_heros)
+	# À pied, avec la touche avancer : par les chemins jusque devant l'arche, du côté du héros,
+	# puis droit au travers.
+	var cote := signf(arche.to_local(_heros.global_position).z) if absf(arche.to_local(_heros.global_position).z) > 0.01 else 1.0
+	var pris := func() -> bool: return passage._en_route or passage.nom == "cour_de_garm"
+	var devant := arche.to_global(Vector3(0.0, 0.0, 4.0 * cote))
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, devant, "devant l'arche", 60.0, pris)
+		and await MarcheAuClavier.vers(_heros, [arche.to_global(Vector3(0.0, 0.0, -3.0 * cote))], "sous l'arche", 0.6, 10.0, pris),
+		"à pied, jusque sous l'arche")
 	_verifier(await _jusqu_a(func() -> bool: return passage.nom == "cour_de_garm" and not passage._en_route, 10.0), "l'arche mène à la cour de Garm")
 	# Le vrai signal de Garm (ecoute_du_jeu.gd), sans le combat.
 	for garm: Node in root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_signal("vaincu") and n.has_signal("recouche")):
