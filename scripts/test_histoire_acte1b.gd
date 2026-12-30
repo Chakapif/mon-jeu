@@ -34,6 +34,8 @@ func _lancer() -> void:
 	_tester_les_fiches()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	if Catalogue.a_un_systeme("navire_fantome"):
+		Catalogue.forcer_systeme("navire_fantome", true)  # la quête 5 sur le vrai navire, quand il existe
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _images(90)
 	_joueur = current_scene.get_node("Player")
@@ -277,6 +279,9 @@ func _tester_le_gardien_de_dos() -> void:
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] phare : rebâti"), 3.0), "le phare est rebâti pour la quête reprise")
 	var phare: Node3D = _acte.phare
 	_verifier(not phare.allume and not phare.porte_ouverte, "éteint et muré")
+	_verifier(_a_dit("[histoire] phare : bâti en") and _lignes.filter(func(l: String) -> bool: return l.begins_with("[histoire] phare : bâti en")) \
+		.all(func(l: String) -> bool: return l == _lignes.filter(func(m: String) -> bool: return m.begins_with("[histoire] phare : bâti en"))[0]),
+		"rebâti à la même place")
 	_verifier(is_instance_valid(phare.gardien) and phare.gardien.distance_detection == 0.0, "le gardien est contre son mur, il ne voit personne")
 	if is_instance_valid(phare.gardien):
 		phare.gardien.subir_degats(999999)
