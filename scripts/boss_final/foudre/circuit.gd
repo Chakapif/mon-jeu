@@ -174,11 +174,11 @@ func _sur_changement() -> void:
 		fige = true
 		_noter("choix %s : juste, ouvert, il ne change plus" % [charges().map(_mot)])
 		# À l'instant du choix, l'écran dit qu'il est fait.
+		var vu := false
 		for joueur: Node3D in joueurs:
-			var ecran: Node = joueur.get_node_or_null("ButinJoueur")
-			if ecran != null and Conduite.vivant(joueur):
-				ecran.message(Aide.phrase("foudre/ouverte"), Aide.COULEUR)
-		_noter("montré à l'écran : « %s »" % Aide.phrase("foudre/ouverte"))
+			if Conduite.vivant(joueur):
+				vu = Aide.montrer(joueur, Aide.phrase("foudre/ouverte")) != null or vu
+		_noter("%s : « %s »" % ["montré à l'écran" if vu else "rien à l'écran (pas d'écran de messages)", Aide.phrase("foudre/ouverte")])
 		Formes.son(self, "juste", global_position)
 		_s_ouvrir()
 		reussie.emit()

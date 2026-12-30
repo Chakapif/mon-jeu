@@ -55,7 +55,6 @@ func lever_le_rideau() -> void:
 	lever.tween_property(voile, "scale:y", 0.01, 0.35)
 	lever.tween_callback(voile.hide)
 	Formes.son(self, "ouverture", _rideau.global_position)
-	_montrer_ouverte()
 
 
 # La stèle s'éteint : son signe n'est plus qu'un sillon. Derrière l'arche, le passage
@@ -92,6 +91,7 @@ func eclairee() -> bool:
 
 func _s_ouvrir() -> void:
 	Formes.eclair(self, devant_les_entrees() + Vector3.UP, symbole.global_position)
+	_montrer_ouverte()  # dès le bon choix, même si le passage se prépare encore
 
 
 # Le fil de chaque entrée prend la couleur de la charge posée.

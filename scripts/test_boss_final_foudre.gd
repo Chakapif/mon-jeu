@@ -612,7 +612,7 @@ func _tester_portes() -> void:
 		await _secondes(1.0)
 		var forces: Array = porte.symbole.find_children("*", "MeshInstance3D", true, false).map(
 			func(m: MeshInstance3D) -> float: return float(m.material_override.get_shader_parameter("force")))
-		_verifier(porte.franchissable and porte.eclairee() and not forces.is_empty() and forces.max() <= 0.2,
+		_verifier(porte.eclairee() and not forces.is_empty() and forces.max() <= 0.2,
 			"        ouverte, elle se voit : stèle éteinte (force %s), passage éclairé" % [forces.max() if not forces.is_empty() else -1.0])
 		# Revenir sur son choix : refusé, et dit (à l'écran une fois, au journal chaque fois).
 		var lignes: Array = []

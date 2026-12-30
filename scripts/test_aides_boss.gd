@@ -58,13 +58,14 @@ func _une_fois() -> void:
 	print("\n-- Une fois par combat et par mécanisme --")
 	var combat := Node.new()
 	_monde.add_child(combat)
-	var messages: Node = _joueur.get_node("ButinJoueur")._messages
-	var avant := messages.get_child_count()
+	var ecran := Ecran.new()
+	ecran.name = "ButinJoueur"
+	_monde.add_child(ecran)  # à côté du héros, comme dans main.tscn
 	_verifier(Aide.dire(combat, _joueur, "foudre/mur"), "la première fois, elle est dite")
-	_verifier(messages.get_child_count() == avant + 1 and messages.get_child(messages.get_child_count() - 1).text == "Attire-le sur le mur.",
-		"à l'écran : « Attire-le sur le mur. »")
+	_verifier(ecran.lignes == ["Attire-le sur le mur."], "à l'écran : %s" % [ecran.lignes])
 	_verifier(not Aide.dire(combat, _joueur, "foudre/mur"), "la deuxième fois, non")
-	_verifier(_combien("montrée (foudre/mur)") == 1 and _combien("déjà dite dans ce combat (foudre/mur)") == 1,
+	_verifier(_combien("montrée (foudre/mur)") == 1 and _combien("déjà dite dans ce combat (foudre/mur)") == 1
+		and _combien("sans écran") == 0,
 		"le journal dit les deux : montrée, puis déjà dite")
 	_verifier(Aide.dire(combat, _joueur, "eau/tentacule"), "un autre mécanisme a sa propre phrase")
 	_verifier(not Aide.dire(combat, _joueur, "rien/du_tout"), "un mécanisme sans phrase ne dit rien")
@@ -76,6 +77,14 @@ func _une_fois() -> void:
 	_verifier(longues.is_empty(), "toutes courtes (70 lettres au plus) %s" % [longues])
 	combat.free()
 	autre.free()
+
+
+# À la place de butin_joueur.gd : ses messages, sans le reste.
+class Ecran extends Node:
+	var lignes: Array = []
+
+	func message(texte: String, _couleur := Color.WHITE) -> void:
+		lignes.append(texte)
 
 
 # Ni coup, ni courant qui change, ni obstacle, ni gueule qui s'ouvre.
