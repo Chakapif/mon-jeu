@@ -3,6 +3,7 @@ extends MeshInstance3D
 ## foudre_du_ciel.gd — La vraie foudre : un tronc brisé, des branches, le sol qui fume
 ## =============================================================================
 ##     FoudreDuCiel.tomber(carte, haut, bas, couleur)
+##     FoudreDuCiel.arc(carte, de, a, couleur)     un petit arc, sur un corps
 ## L'éclair des sorts (effets_sorts.gd) est fait pour partir d'une main ; celui-ci tombe d'un
 ## nuage et se voit de cent mètres. Il clignote, s'éteint en une demi-seconde, et laisse au
 ## sol une brûlure qui fume. Commun à tous les lieux.
@@ -25,6 +26,26 @@ static func tomber(carte: Node3D, haut: Vector3, bas: Vector3, couleur := Color(
 	foudre._tracer(haut - bas, couleur)
 	if marque_le_sol:
 		_bruler(carte, bas, couleur)
+
+
+## Un petit arc entre deux points, le temps d'un battement : la foudre qui court sur un corps.
+static func arc(carte: Node3D, de: Vector3, a: Vector3, couleur: Color, large_m := 0.14) -> void:
+	var trait_ := MeshInstance3D.new()
+	trait_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var forme := SurfaceTool.new()
+	forme.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ruban(forme, _briser(Vector3.ZERO, a - de, 0.16, 4), large_m, 1.0, 0.5)
+	var matiere := ShaderMaterial.new()
+	matiere.shader = TRAIT
+	matiere.set_shader_parameter("teinte", couleur)
+	forme.set_material(matiere)
+	trait_.mesh = forme.commit()
+	trait_.top_level = true
+	carte.add_child(trait_)
+	trait_.global_position = de
+	var vie := trait_.create_tween()
+	vie.tween_method(func(force: float) -> void: matiere.set_shader_parameter("force", force), 1.0, 0.0, 0.16)
+	vie.tween_callback(trait_.queue_free)
 
 
 func _tracer(haut: Vector3, couleur: Color) -> void:
