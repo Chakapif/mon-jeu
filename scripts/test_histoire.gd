@@ -208,7 +208,7 @@ func _tester_ou_aller() -> void:
 				continue
 			elif cotes.search(str(etape["ou"])) == null:
 				sans.append(la + " : « %s » ne dit pas de quel côté" % etape["ou"])
-			elif cotes.search(str(etape["journal"])) == null and not "marché" in str(etape["journal"]):
+			elif cotes.search(str(etape["journal"])) == null:
 				sans.append(la + " : l'objectif « %s » ne dit pas où" % etape["journal"])
 		if cotes.search(phrases) == null:
 			sans.append("%d : aucune phrase ne dit où aller" % numero)

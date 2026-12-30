@@ -190,7 +190,7 @@
 			"id": "melusine",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Mélusine a lu quelque chose sur les cinq. Elle est au marché de la forteresse.",
+			"journal": "Mélusine a lu quelque chose sur les cinq. Va au marché, au nord-est.",
 			"phrases": [
 				{
 					"qui": "melusine",
@@ -213,7 +213,7 @@
 				0,
 				-12
 			],
-			"ou": "au marché de la forteresse, près de la forge d'Isaure"
+			"ou": "au marché de la forteresse, près de la forge d'Isaure, au nord-est des orages"
 		},
 		{
 			"id": "ruines",

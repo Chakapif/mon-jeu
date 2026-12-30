@@ -37,7 +37,8 @@
 				0,
 				-13
 			],
-			"ou": "au marché de la forteresse, à côté de la forge d'Isaure"
+			"ou": "au marché, à côté de la forge d'Isaure, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "tumulus",
