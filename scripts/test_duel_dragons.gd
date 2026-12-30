@@ -1041,7 +1041,7 @@ func _immortel() -> void:
 	_heros.get_node("VolPlane").decoller(_duel.vol.reglages_du_vol(), true, "test")
 	await _encaisser(40.0, releve["arretes"])
 	_verifier(releve["morts"] == 0 and releve["arretes"].size() >= 3,
-		"aux cinq moments et en vol : aucune mort, coups arrêtés à 1 point de vie : %s" % releve["arretes"])
+		"à chaque moment et en vol : aucune mort, coups arrêtés à 1 point de vie : %s" % releve["arretes"])
 	for attaque: String in _duel.reglages["attaques"]:
 		_duel.coups.tout_oublier()
 		_personnage().definir_pv(2)
@@ -1112,7 +1112,7 @@ func _journal() -> void:
 		DirAccess.remove_absolute(fichier)
 
 
-## Vorndrak posé, à chacun des cinq moments : chaque coup du joueur lui retire de la vie. À
+## Vorndrak posé, à chaque moment : chaque coup du joueur lui retire de la vie. À
 ## « envol_part », il s'arrache du sol ; il n'y meurt jamais, et meurt en l'air.
 func _pose() -> void:
 	await _ouvrir()

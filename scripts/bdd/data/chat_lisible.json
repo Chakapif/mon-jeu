@@ -106,7 +106,7 @@
 		{"id": "lieu", "nom": "aller à un lieu ou dans un autre monde", "mots": {"retour": ["/monde", "revenir d'un autre monde"]}, "listes": [["mondes", "/monde"], ["lieux", "/lieu"]], "libre": "/lieu {suite}", "anciens": ["teleporter"]},
 		{"id": "boss", "nom": "combattre un boss, ou un moment de son combat", "mots": {
 			"sauron": ["/phase {suite|1}", "Sauron ; de 1 à 6 : la phase (/boss sauron 3)"],
-			"dragons": ["/dragons {suite|1}", "Cethiel et Vorndrak ; 1 à 5, montee ou vol : le moment"],
+			"dragons": ["/dragons {suite|1}", "Cethiel et Vorndrak ; 1 à 6, montee ou vol : le moment"],
 			"cethiel": ["/cethiel", "au bord du lac, Vorndrak puis Cethiel"],
 			"vorndrak": ["/vorndrak", "au bord du lac : il arrive le premier"],
 			"air": ["/plateforme air", "la plateforme de l'air et son gardien"],
