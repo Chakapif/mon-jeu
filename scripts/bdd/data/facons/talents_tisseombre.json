@@ -1,6 +1,7 @@
 {
-	"_lisez_moi": "L'arbre du Tisseombre (talents_tisseombre.gd), carte d'essai seulement. Dix points, dans l'ordre où on les prend ; à chaque point, UN choix. Un choix est pris si le talent « tisseombre_<point>_<choix> » de talents.json a un point (talents.gd), ou s'il est forcé (talents_tisseombre.gd, forcer : les essais). Aucun choix n'adoucit la mort par ses propres sorts, et Dispersion reste une immunité totale. Les durées en secondes de jeu, les distances en mètres, les parts de 0 à 1. Tout est provisoire.",
-	"_donne": "Le sort que le premier point du palier apprend avec son choix (« abandon » : tenir la touche de la forme). Tant que talents.json n'a pas la branche « tisseombre », il les sait tous, comme avant l'arbre ; ensuite, seulement ceux de ses paliers pris. Les autres cases de sa barre restent vides.",
+	"_lisez_moi": "L'arbre du Tisseombre (talents_tisseombre.gd), carte d'essai seulement. Dix points, dans l'ordre où on les prend ; à chaque point, UN choix. Un choix est pris si le talent « tisseombre_<point>_<choix> » de talents.json (branche tisseombre, « choix » tisseombre_<point>) a un point (talents.gd), ou s'il est forcé (talents_tisseombre.gd, forcer : les essais). Aucun choix n'adoucit la mort par ses propres sorts, et Dispersion reste une immunité totale. Les durées en secondes de jeu, les distances en mètres, les parts de 0 à 1. Tout est provisoire.",
+	"_donne": "Le sort que le premier point du palier apprend avec son choix (« abandon » : tenir la touche de la forme). Arbre éteint (carte de jeu) ou talents.json sans ses talents : il les sait tous, comme avant l'arbre ; sinon, seulement ceux de ses paliers pris. Les autres cases de sa barre restent vides.",
+	"_demande": "Un point qui transforme un sort : il ne joue qu'une fois l'un de ces sorts appris. Le point reste pris, il attend.",
 	"branche": "tisseombre",
 	"prefixe": "tisseombre_",
 	"points": [
@@ -14,12 +15,12 @@
 			"double": { "nom": "Double", "effet": "Chaque malédiction prend aussi l'ennemi le plus proche de la cible, chacune moitié moins longue.", "rayon_m": 8.0, "duree_fois": 0.5 },
 			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses dernières secondes.", "dernieres_s": 4.0, "morsure_fois": 0.5 }
 		} },
-		{ "id": "eclater", "nom": "La malédiction éclate", "choix": {
+		{ "id": "eclater", "demande": ["malediction"], "nom": "La malédiction éclate", "choix": {
 			"eclatement": { "nom": "Éclatement", "effet": "L'ennemi maudit qui meurt éclate et maudit tous ceux qui sont près de lui.", "rayon_m": 5.0 },
 			"arrachee": { "nom": "Arrachée", "effet": "Dernier mot sur un maudit consume la malédiction : toutes ses morsures restantes frappent d'un coup." },
 			"echo": { "nom": "Écho", "effet": "Chaque trait qui touche un maudit fait partir une onde qui blesse ses voisins.", "rayon_m": 4.0, "part": 0.5 }
 		} },
-		{ "id": "nourrir", "nom": "La malédiction nourrit", "choix": {
+		{ "id": "nourrir", "demande": ["malediction"], "nom": "La malédiction nourrit", "choix": {
 			"barre": { "nom": "La barre", "effet": "Tant qu'un ennemi est maudit, la barre du Vide descend moins vite.", "vide_fois": 0.6 },
 			"puissance": { "nom": "La puissance", "effet": "Chaque morsure fait monter la forme du Vide comme une seconde de plus : plus forte, plus vite vide.", "secondes_par_morsure": 1.0 },
 			"mot": { "nom": "Le mot", "effet": "Chaque maudit qui tombe raccourcit la recharge de Dernier mot.", "secondes": 3.0 }
@@ -29,7 +30,7 @@
 			"bruler": { "nom": "Brûler", "effet": "On entre tout de suite à la plus grande puissance, et la barre fond deux fois plus vite.", "vide_fois": 2.0 },
 			"respirer": { "nom": "Respirer", "effet": "Un appui bref sur sa touche quitte la forme, et ce qui reste de la barre redevient de la mana." }
 		} },
-		{ "id": "incantation", "nom": "Les incantations", "choix": {
+		{ "id": "incantation", "demande": ["trait_du_vide", "dernier_mot"], "nom": "Les incantations", "choix": {
 			"immobile": { "nom": "Immobile", "effet": "Rester sur place sans rien lancer prépare le sort suivant, qui part aussitôt.", "pret_s": 1.5 },
 			"en_marche": { "nom": "En marche", "effet": "Bouger ne coupe plus une incantation, mais elle dure moitié plus longtemps.", "fois": 1.5 },
 			"rompue": { "nom": "Rompue", "effet": "Une incantation coupée en bougeant maudit quand même sa cible." }
@@ -44,12 +45,12 @@
 			"retour": { "nom": "Retour", "effet": "À la fin, tu reviens là où tu t'es dispersé." },
 			"brume_qui_ronge": { "nom": "Brume qui ronge", "effet": "Un ennemi qui entre dans ta brume est maudit.", "rayon_m": 2.5, "toutes_les_s": 0.25 }
 		} },
-		{ "id": "couper", "donne": "abandon", "nom": "L'Abandon : couper le fil", "choix": {
+		{ "id": "couper", "demande": ["forme_du_vide"], "donne": "abandon", "nom": "L'Abandon : couper le fil", "choix": {
 			"coupure_qui_frappe": { "nom": "Coupure qui frappe", "effet": "Couper le fil lâche ce qui reste de la barre en dégâts tout autour.", "rayon_m": 6.0, "traits_par_barre": 10.0 },
 			"coupure_nette": { "nom": "Coupure nette", "effet": "Couper ne laisse pas épuisé, et la mana garde ce qui restait de la barre." },
 			"fil_tendu": { "nom": "Fil tendu", "effet": "On ne peut couper qu'une fois la barre sous la moitié, mais couper rend toute la mana.", "sous": 0.5 }
 		} },
-		{ "id": "gagner", "nom": "L'Abandon : gagner", "choix": {
+		{ "id": "gagner", "demande": ["abandon"], "nom": "L'Abandon : gagner", "choix": {
 			"festin": { "nom": "Festin", "effet": "La cible marquée qui meurt passe sa marque au plus proche, et L'Abandon continue.", "rayon_m": 15.0 },
 			"victoire_froide": { "nom": "Victoire froide", "effet": "Gagner rend Dispersion prête aussitôt." },
 			"trophee": { "nom": "Trophée", "effet": "Gagner garde la puissance de la forme pour la prochaine entrée." }

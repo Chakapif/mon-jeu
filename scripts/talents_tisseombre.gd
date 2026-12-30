@@ -27,8 +27,8 @@ var _trophee := 0.0           # secondes de forme gardées pour la prochaine ent
 var _depart := Vector3.ZERO   # où Dispersion a commencé
 var _brume := 0.0             # temps avant que la brume ronge encore
 var _barre_nourrie := false   # « La barre » ralentit en ce moment
-## Vrai : l'arbre décide de ses sorts même sans la branche dans talents.json (essais).
-var arbre_decide := false
+## Vrai : il sait tous ses sorts, quels que soient ses points (essais, outils de mesure).
+var tout_su := false
 
 
 static func reglages() -> Dictionary:
@@ -62,12 +62,13 @@ func _ready() -> void:
 		arbre.change.connect(_sorts_changes)
 
 
-## Vrai si ses sorts viennent de l'arbre : la branche est dans talents.json et l'arbre actif.
+## Vrai si ses sorts viennent de l'arbre : sa branche a ses talents dans talents.json et l'arbre
+## est actif. Sinon (arbre éteint, carte de jeu), il les sait tous, comme avant l'arbre.
 func decide() -> bool:
-	if arbre_decide:
-		return true
+	if tout_su:
+		return false
 	var arbre = get_node("/root/Joueur").get("talents") if is_inside_tree() else null
-	return arbre != null and Talents.actif() and not arbre.branche(str(reglages()["branche"])).is_empty()
+	return arbre != null and Talents.actif() and not arbre.talents(str(reglages()["branche"])).is_empty()
 
 
 ## Vrai s'il sait [param sort] (« abandon » compris) : sans arbre qui décide, toujours.
@@ -101,8 +102,14 @@ func choix(id: String) -> String:
 		return ""
 	for c: String in point(id)["choix"]:
 		if arbre.rang(id_du_talent(id, c)) > 0:
-			return c
+			return c if _demande_sue(id) else ""
 	return ""
+
+
+# Un point qui transforme un sort ne joue qu'une fois ce sort appris (« demande »).
+func _demande_sue(id: String) -> bool:
+	var demande: Array = point(id).get("demande", [])
+	return demande.is_empty() or demande.any(func(sort: String) -> bool: return sait(sort))
 
 
 func a(id: String, c: String) -> bool:
@@ -128,7 +135,6 @@ func forcer(id: String, c: String) -> bool:
 
 func oublier_les_forces() -> void:
 	_forces.clear()
-	arbre_decide = false
 
 
 func _joue(id: String, texte: String) -> void:

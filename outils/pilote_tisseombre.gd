@@ -57,6 +57,7 @@ func _lancer() -> void:
 	_donnees = _banc.donnees
 	_t = _banc.scene.get_node("FaconsDeJouer/Tisseombre")
 	_t.explique = true
+	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
 	_donnees.personnage.gagner_niveaux(NIVEAU - 1)
 	_donnees.coup_donne.connect(func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, _cr: bool) -> void:
 		_faits[sort] = _faits.get(sort, 0) + voulu)

@@ -50,6 +50,7 @@ func _lancer() -> void:
 	_facons = _banc.scene.get_node("FaconsDeJouer")
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
+	_t.talents.tout_su = true  # chaque partie prend son choix ; les sorts, tous
 	_donnees_justes()
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["sorts", _sorts_de_l_arbre], ["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
@@ -186,8 +187,12 @@ func _donnees_justes() -> void:
 func _sorts_de_l_arbre() -> void:
 	await _nouveau("trait", "percant")
 	var lignes := _traces.size()
-	_verifier(_p.sorts.obtenir_barre() == Tisseombre.reglages()["barre"], "sans sa branche dans talents.json : tous ses sorts, comme avant")
-	_t.talents.arbre_decide = true
+	_verifier(_p.sorts.obtenir_barre() == Tisseombre.reglages()["barre"], "« tout su » (les essais) : tous ses sorts")
+	_verifier(not _donnees.talents.talent("tisseombre_dispersion_retour").is_empty()
+		and _donnees.talents.talent("tisseombre_dispersion_retour")["choix"] == "tisseombre_dispersion", "ses trente choix sont dans talents.json, un « choix » par point")
+	_t.talents.tout_su = false
+	_verifier(_t.talents.decide(), "l'arbre est actif ici : ses sorts viennent de ses points")
+	_verifier(not _t.talents._demande_sue("eclater"), "sans la malédiction, « la malédiction éclate » attend")
 	_t.relire_la_barre()
 	_verifier(_p.sorts.obtenir_barre() == ["trait_du_vide", "", "", "", "dash", ""], "l'arbre décide, un point : le trait seul (et le dash commun)")
 	_t.talents.forcer("dispersion", "retour")
@@ -208,6 +213,7 @@ func _sorts_de_l_arbre() -> void:
 	_t.couper()
 	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] barre selon l'arbre")), "le journal dit la barre")
 	_t.talents.oublier_les_forces()
+	_t.talents.tout_su = true
 
 
 # --- 1. Le trait ----------------------------------------------------------------------
