@@ -1,0 +1,130 @@
+extends SceneTree
+## =============================================================================
+## photos_garm.gd — Garm dans sa ville : de profil avec le héros, puis par la caméra du joueur
+## =============================================================================
+##   godot --path . -s res://scripts/mondes/garm/photos_garm.gd [-- dossier=/tmp/garm]
+## Écrit profil.jpg (le cadrage de la vue 2 de la maquette), combat.jpg (la caméra du héros, en
+## plein combat), et les images par seconde : dans la vieille arène avec un Garm de 1,75 m (avant),
+## puis dans sa ville à 17,5 m (après). Rien n'est joué pour de vrai : c'est une preuve à montrer.
+
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const Pilote := preload("res://scripts/mondes/garm/pilote_garm.gd")
+const GarmScene := preload("res://scenes/mondes/garm.tscn")
+
+var _dossier := ProjectSettings.globalize_path("res://photos_garm")
+var _carte: Node
+var _heros: CharacterBody3D
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("dossier="):
+			_dossier = argument.trim_prefix("dossier=")
+	DirAccess.make_dir_recursive_absolute(_dossier)
+	seed(5)
+	Catalogue.choisir_reglages("essai")
+	for nom in ["vagues", "terminal", "gobelin_voleur", "horloge_du_monde"]:
+		Catalogue.forcer_systeme(nom, false)
+	change_scene_to_file(load("res://scripts/cartes.gd").CARTES["essai"]["scene"])
+	for i in 900:
+		await process_frame
+		if i > 10 and current_scene != null and current_scene.is_node_ready():
+			break
+	_carte = current_scene
+	root.get_node("Sauvegarde").actif = false
+	_heros = _carte.get_node("Player")
+	_heros.get_node("StatsVitales").invincible = true
+	for i in 40:
+		await physics_frame
+	for e in get_nodes_in_group("ennemis"):
+		e.queue_free()
+	# Avant : la vieille arène, un Garm de 1,75 m.
+	var passage := PassageMonde.de(_heros)
+	passage.partir(_heros, "arene_vide")
+	await _arrive(passage, "arene_vide")
+	var petit: Node3D = GarmScene.instantiate()
+	petit.regles["garrot_m"] = 1.75
+	passage.monde.add_child(petit)
+	petit.global_position = passage.monde.to_global(Vector3(0, 0, -6))
+	petit.get_node("Collision").disabled = true
+	_heros.global_position = passage.monde.to_global(Vector3(0, 0.2, 6))
+	print("IPS AVANT (vieille arène, Garm de 1,75 m) : ", await _images_par_seconde())
+	passage.revenir(_heros)
+	await _attendre_que(func() -> bool: return not passage.ailleurs() and not passage._en_route)
+	# Après : sa ville.
+	passage.partir(_heros, "cour_de_garm")
+	await _arrive(passage, "cour_de_garm")
+	var cour: Node3D = passage.monde
+	var garm: Node3D = cour.combat.garm
+	garm.corps.tenir("debout")
+	print("[OK] garrot ", garm.regles["garrot_m"], ", collier à ", garm.corps.collier() - garm.global_position)
+	# De profil : le cadrage de la vue 2 de la maquette, le héros à sa patte.
+	var o := garm.global_position
+	_heros.global_position = o + garm.avant() * 9.0 + garm.avant().cross(Vector3.UP) * 4.0 + Vector3.UP * 0.2
+	for i in 30:
+		await physics_frame
+	var cam := Camera3D.new()
+	cam.far = 700.0
+	cam.environment = _heros.camera_rig.spring_arm.get_node("Camera3D").environment
+	cour.add_child(cam)
+	cam.fov = 58.0
+	cam.look_at_from_position(o + Vector3(40, 4.0, 21), o + Vector3(-2, 8.0, 12))
+	cam.make_current()
+	await _photo("profil")
+	cam.queue_free()
+	_heros.camera_rig.spring_arm.get_node("Camera3D").make_current()
+	# En plein combat, par la caméra du joueur.
+	_heros.global_position = cour.to_global(Vector3(-8, 0.2, 14))
+	var pilote := Pilote.new(_heros, cour, garm)
+	var temps := 0.0
+	while temps < 9.0:
+		pilote.jouer(1.0 / 60.0)
+		await physics_frame
+		temps += 1.0 / 60.0
+	print("IPS APRÈS (sa ville, Garm de 17,5 m, en combat) : ", await _images_par_seconde(pilote))
+	await _photo("combat")
+	Pilote.tout_relacher()
+	print("[OK] photos finies")
+	quit()
+
+
+func _arrive(passage: Node, nom: String) -> void:
+	await _attendre_que(func() -> bool: return passage.nom == nom and not passage._en_route)
+	for i in 60:
+		await process_frame
+
+
+func _attendre_que(condition: Callable) -> void:
+	for i in 1200:
+		if condition.call():
+			return
+		await process_frame
+
+
+# Trois secondes à compter les images.
+func _images_par_seconde(pilote: RefCounted = null) -> float:
+	var debut := Time.get_ticks_msec()
+	var images := 0
+	while Time.get_ticks_msec() - debut < 3000:
+		if pilote != null:
+			pilote.jouer(1.0 / 60.0)
+		await process_frame
+		images += 1
+	return images * 1000.0 / (Time.get_ticks_msec() - debut)
+
+
+func _photo(nom: String) -> void:
+	for calque: CanvasLayer in _carte.find_children("*", "CanvasLayer", true, false):
+		calque.visible = false
+	for i in 8:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var chemin := _dossier.path_join(nom + ".jpg")
+	root.get_texture().get_image().save_jpg(chemin, 0.92)
+	print("[OK] ", chemin)
+	for calque: CanvasLayer in _carte.find_children("*", "CanvasLayer", true, false):
+		calque.visible = true
