@@ -53,6 +53,13 @@ var _rappel: Label
 var _rappels := {}    # geste -> son texte, tant qu'il n'a pas servi
 var _rappel_reste := 0.0
 var _expliques := 0    # fois, pendant ce vol
+# Le planeur :
+var _ordinaire := 0.0        # sa chute ordinaire (m/s)
+var _normale_planeur := 0.0  # sa vitesse ordinaire, le long de la trajectoire (m/s)
+var _vitesse_planeur := 0.0  # celle du moment : elle garde ce que donne un piqué
+var _pente := 0.0            # degrés de la trajectoire sous l'horizon ; négatif, il monte
+var _piquant := false        # à cette image, il pique : la descente donne de la vitesse
+var _pique_planeur := {}     # le piqué en cours, pour le journal ; vide sinon
 
 
 static func actif() -> bool:
@@ -141,10 +148,17 @@ func _demande_du_regard(angles: Dictionary) -> float:
 
 # --- Le planeur ordinaire ---------------------------------------------------------
 
-func commencer_le_planeur() -> void:
+## [param reglages] : ceux du vol en cours (vol.json et ce qu'y change ce qui le lance).
+func commencer_le_planeur(reglages: Dictionary) -> void:
 	_expliques = 0
 	_appuis = -1
 	_calme = 0.0
+	_ordinaire = float(reglages["chute_par_seconde"])
+	_normale_planeur = Vector2(float(reglages["vitesse_plane"]), _ordinaire).length()
+	_vitesse_planeur = _normale_planeur
+	_pente = _pente_ordinaire()
+	_pique_planeur = {}
+	_piquant = false
 	var gestes := [PIQUER, MONTER].filter(func(geste: String) -> bool: return not _appris.has(geste))
 	if not gestes.is_empty():
 		gestes.append(FERMER)
@@ -152,7 +166,119 @@ func commencer_le_planeur() -> void:
 
 
 func finir_le_planeur() -> void:
+	_finir_le_pique("vol fini")
 	_oublier_le_rappel()
+
+
+# --- Le piqué du planeur ----------------------------------------------------------
+# La trajectoire suit la pente demandée ; la vitesse le long d'elle s'échange contre la
+# hauteur. Valeurs : « pique_planeur » dans le bloc « vif » de vol.json.
+
+## La vitesse voulue à cette image. [param devant] : le cap, à plat ; [param chute] : la
+## descente ordinaire, négative, « avancer » compris ; [param actuelle] : celle d'avant.
+func vitesse_du_planeur(devant: Vector3, chute: float, actuelle: Vector3, delta: float, a_plat_avant: float,
+		acceleration: float) -> Vector3:
+	var fiche: Dictionary = _fiche["pique_planeur"]
+	var part := demande("zone_planeur")
+	var ordinaire := _pente_ordinaire()
+	var voulue := ordinaire
+	if part < 0.0:
+		voulue = lerpf(ordinaire, float(fiche["angle_plein_degres"]), -part)
+	elif part > 0.0:
+		# Il ne monte qu'avec son élan, de moins en moins raide quand il s'épuise.
+		voulue = lerpf(ordinaire, -float(fiche["angle_montee_degres"]),
+			part * clampf(reserve_du_planeur() / float(fiche["reserve_douce_m"]), 0.0, 1.0))
+	_pente = move_toward(_pente, voulue, float(fiche["bascule_degres_par_s"]) * delta)
+	_piquant = _pente > ordinaire + 0.5 and part < 0.0
+	var pente := deg_to_rad(_pente)
+	# À plat, il descend juste de sa chute ordinaire : « avancer » y ajoute la sienne.
+	var verticale := -_vitesse_planeur * sin(pente) + (chute + _ordinaire)
+	var bascule := not is_equal_approx(_pente, ordinaire)
+	var a_plat := move_toward(a_plat_avant, _vitesse_planeur * cos(pente) * facteur_des_touches(),
+		maxf(acceleration, float(fiche["reactivite"]) if bascule else 0.0) * delta)
+	var souplesse: float = _joueur.gravite
+	if bascule or actuelle.y < verticale:
+		souplesse = float(fiche["reactivite"])
+	return Vector3(devant.x * a_plat, move_toward(actuelle.y, verticale, souplesse * delta), devant.z * a_plat)
+
+
+# La pente de la descente ordinaire à la vitesse du moment (degrés sous l'horizon).
+func _pente_ordinaire() -> float:
+	return rad_to_deg(asin(clampf(_ordinaire / maxf(_vitesse_planeur, 0.01), 0.0, 1.0)))
+
+
+## Après le déplacement : piquer donne de la vitesse, remonter en coûte. [param montee] :
+## mètres gagnés à cette image ; [param chute] : ceux qu'il aurait perdus en planant
+## (positif) ; [param bilan] : celui du vol, pour le journal.
+func echanger_en_planant(montee: float, chute: float, delta: float, bilan: Dictionary, reglages: Dictionary) -> void:
+	var fiche: Dictionary = _fiche["pique_planeur"]
+	var poids := 2.0 * _joueur.gravite * float(fiche["gain"])
+	var carre := _vitesse_planeur * _vitesse_planeur
+	var en_plus := -montee - chute
+	if montee > 0.001:
+		carre -= poids * montee / float(reglages["part_regagnee"])
+		bilan["remonte"] += montee
+	elif _piquant and en_plus > 0.0:
+		carre += poids * en_plus
+		bilan["pique"] += en_plus
+	_vitesse_planeur = clampf(sqrt(maxf(carre, 0.0)), _normale_planeur, maxf(_normale_planeur, float(fiche["vitesse_max"])))
+	if not _piquant:
+		_vitesse_planeur = move_toward(_vitesse_planeur, _normale_planeur, float(reglages["ralentissement_plane"]) * delta)
+	if freine():
+		_vitesse_planeur = move_toward(_vitesse_planeur, _normale_planeur, float(_fiche["frein"]) * delta)
+	suivre_le_planeur(montee, chute)
+	_noter_le_pique(delta)
+
+
+## Les mètres que la vitesse gagnée permet encore de remonter.
+func reserve_du_planeur() -> float:
+	return float(_fiche["part_regagnee"]) * maxf(_vitesse_planeur * _vitesse_planeur - _normale_planeur * _normale_planeur, 0.0) \
+		/ (2.0 * _joueur.gravite * float(_fiche["pique_planeur"]["gain"]))
+
+
+## La jauge du planeur : 0 à la vitesse ordinaire, 1 au plus vite d'un piqué.
+func jauge_du_planeur() -> float:
+	return clampf(inverse_lerp(_normale_planeur, float(_fiche["pique_planeur"]["vitesse_max"]), _vitesse_planeur), 0.0, 1.0)
+
+
+## De -1 (pleine remontée) à 1 (plein piqué) : où en est la pente, pour pencher le corps.
+func pente_du_planeur() -> float:
+	var fiche: Dictionary = _fiche["pique_planeur"]
+	var ordinaire := _pente_ordinaire()
+	if _pente >= ordinaire:
+		return clampf(inverse_lerp(ordinaire, float(fiche["angle_plein_degres"]), _pente), 0.0, 1.0)
+	return -clampf(inverse_lerp(ordinaire, -float(fiche["angle_montee_degres"]), _pente), 0.0, 1.0)
+
+
+# Une ligne au début et à la fin de chaque piqué, et une par seconde entre les deux.
+func _noter_le_pique(delta: float) -> void:
+	if not _piquant:
+		_finir_le_pique("redressé")
+		return
+	var touche := "descendre" if Input.is_action_pressed("descendre") else "aucune"
+	if _pique_planeur.is_empty():
+		_pique_planeur = {"temps": 0.0, "ligne": 0.0, "haut": _joueur.global_position.y, "vite": _vitesse_planeur}
+		_noter("piqué commencé en %s : regard %.0f°, touche %s, %.0f m/s, hauteur %.1f m, jauge %.0f %%" % [
+			_lieu(), _regard, touche, _vitesse_planeur, _joueur.global_position.y, jauge_du_planeur() * 100.0])
+	_pique_planeur["temps"] += delta
+	_pique_planeur["vite"] = maxf(_pique_planeur["vite"], _vitesse_planeur)
+	if _pique_planeur["temps"] - _pique_planeur["ligne"] >= float(_fiche["pique_planeur"]["journal_s"]):
+		_pique_planeur["ligne"] = _pique_planeur["temps"]
+		_noter("piqué, %.0f s : regard %.0f°, pente %.0f°, touche %s, %.0f m/s, hauteur %.1f m, jauge %.0f %%" % [
+			_pique_planeur["temps"], _regard, _pente, touche, _vitesse_planeur, _joueur.global_position.y, jauge_du_planeur() * 100.0])
+
+
+func _finir_le_pique(pourquoi: String) -> void:
+	if _pique_planeur.is_empty():
+		return
+	_noter("piqué fini (%s) en %s : %.1f s, %.1f m descendus, jusqu'à %.0f m/s, hauteur %.1f m, jauge %.0f %%" % [
+		pourquoi, _lieu(), _pique_planeur["temps"], _pique_planeur["haut"] - _joueur.global_position.y,
+		_pique_planeur["vite"], _joueur.global_position.y, jauge_du_planeur() * 100.0])
+	_pique_planeur = {}
+
+
+func _lieu() -> String:
+	return get_node("/root/Debug").lieu(_joueur.global_position)
 
 
 ## Après chaque image de planeur. [param montee] : mètres gagnés ; [param chute] : ceux

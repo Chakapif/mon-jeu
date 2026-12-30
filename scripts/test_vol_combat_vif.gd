@@ -224,7 +224,7 @@ func _tester_le_planeur() -> void:
 	var vue := camera.fov
 	_regarder(EN_BAS)
 	await _images(75)
-	_verifier(_joueur.velocity.y < -24.0 and _a_plat() > 30.0, "regard en bas, sans aucune touche : %.0f m/s vers le bas, %.0f à plat" % [
+	_verifier(_joueur.velocity.y < -35.0 and _joueur.velocity.length() > 40.0, "regard en bas, sans aucune touche : %.0f m/s vers le bas, %.0f à plat" % [
 		-_joueur.velocity.y, _a_plat()])
 	_verifier(camera.fov > vue + 10.0 and _vol._planeur._aile.scale.x < 0.95 and _vol._vent.speed_scale > 1.7,
 		"la vue s'ouvre de %.0f°, la toile se tend, l'air file" % (camera.fov - vue))

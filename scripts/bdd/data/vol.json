@@ -63,6 +63,17 @@
 		"sans_elan": "Pique d'abord pour prendre de l'élan",
 		"plus_de_montee": "Le vol de combat est fini : on ne remonte plus",
 		"explications_par_vol": 2,
-		"double_appui": {"bref_s": 0.2, "entre_s": 0.25, "calme_s": 0.6}
+		"double_appui": {"bref_s": 0.2, "entre_s": 0.25, "calme_s": 0.6},
+		"pique_planeur": {
+			"_": "Le piqué du planeur (choix provisoires, #123) : la trajectoire prend la pente du regard, de la descente ordinaire à angle_plein_degres sous l'horizon (plein piqué, presque à la verticale), en basculant de bascule_degres_par_s. La vitesse le long de la trajectoire monte comme dans une vraie chute, multipliée par gain, jusqu'à vitesse_max (m/s). En remontant, jusqu'à angle_montee_degres, chaque mètre coûte la même vitesse divisée par part_regagnee : jamais de hauteur gratuite. Moins de reserve_douce_m mètres en réserve, la remontée s'adoucit. reactivite : m/s par seconde de la vitesse verticale. journal_s : une ligne au journal toutes les tant de secondes de piqué.",
+			"angle_plein_degres": 78.0,
+			"angle_montee_degres": 35.0,
+			"bascule_degres_par_s": 160.0,
+			"gain": 2.0,
+			"vitesse_max": 46.0,
+			"reserve_douce_m": 4.0,
+			"reactivite": 90.0,
+			"journal_s": 1.0
+		}
 	}
 }
