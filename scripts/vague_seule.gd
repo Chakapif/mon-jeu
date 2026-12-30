@@ -58,6 +58,7 @@ func _ready() -> void:
 	_horloge.signes_commencent.connect(_sur_signes)
 	_horloge.arrive.connect(_sur_arrivee)
 	_horloge.pas.connect(_sur_pas)
+	_horloge.fini.connect(_sur_horloge_finie)
 	_vagues.ennemi_venu.connect(_mettre_en_route)
 	_vagues.vague_finie.connect(_sur_fin)
 	_vagues.serie_arretee.connect(_sur_fin)
@@ -331,6 +332,15 @@ func _sur_fin(_numero: int) -> void:
 	set_physics_process(false)
 	_garde["fiches"] = []
 	_horloge.finir(ID)
+
+
+# Arrêtée par /stop avant d'être en scène : ni signes, ni éclaireurs, ni liste.
+func _sur_horloge_finie(id: String, _rang: int) -> void:
+	if id != ID:
+		return
+	_retirer_les_signes()
+	_rentrer_les_eclaireurs()
+	_garde["fiches"] = []
 
 
 # --- La partie rouverte -----------------------------------------------------------------
