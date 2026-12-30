@@ -19,6 +19,10 @@ const VOLS := {"sans piquer": [0.0, -20.0, 0.0, true], "en piquant un peu": [0.3
 	"droit sur le donjon": [0.0, -20.0, 0.0, true],
 	"en piquant franchement": [0.6, 8.7, 80.0, false]}
 
+const PARTIE := "user://test_marche_vers_le_nord.json"  # une fausse partie, jamais la vraie
+## Où l'on avait quitté le jeu, sur la carte d'avant.
+const QUITTE_ICI := {"la cour du château": Vector2(90, 10), "l'ancien départ": Vector2(0, 0)}
+
 const LIMITE_S := 420  # secondes de vraie horloge
 
 var _etape := "l'ouverture"
@@ -44,6 +48,7 @@ func _lancer() -> void:
 	await _tester_les_routes()
 	await _tester_la_mort()
 	await _tester_le_tremplin()
+	await _tester_une_partie_commencee()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
@@ -190,6 +195,45 @@ func _tester_la_mort() -> void:
 	await _images(10)
 	var retour := _joueur.get_node("RetourAuSpawn")
 	_verifier(_plat(retour._point_de_depart()).distance_to(Vector2(-20, 184)) < 1.0, "après une mort, on repart du sud")
+
+
+# Enregistrée sur la carte d'avant, rouverte sur celle-ci : le héros est là où on l'a quitté,
+# pas au nouveau départ, avec ce qu'il portait.
+func _tester_une_partie_commencee() -> void:
+	_titre("Une partie déjà commencée")
+	var auto := root.get_node("Sauvegarde")
+	var donnees: Joueur = root.get_node("Joueur")
+	auto.chemin = PARTIE
+	for nom: String in QUITTE_ICI:
+		_jeter_la_partie()
+		Catalogue.forcer_systeme(MarcheVersLeNord.SYSTEME, false)
+		auto._corps = null
+		await _ouvrir("res://scenes/essai.tscn")
+		var ici := Vector3(QUITTE_ICI[nom].x, 0.0, QUITTE_ICI[nom].y)
+		ici.y = _sol(ici, _joueur) + 0.05
+		donnees.inventaire.vider()
+		donnees.inventaire.ajouter("buche", 7)
+		_verifier(auto.sauvegarder(ici, donnees), "%s : partie enregistrée sur la carte d'avant" % nom)
+		donnees.inventaire.vider()
+		auto._corps = null  # la carte qui se ferme n'écrit pas par-dessus
+		Catalogue.forcer_systeme(MarcheVersLeNord.SYSTEME, true)
+		_carte.free()
+		_carte = null
+		await process_frame
+		auto.demarrer()
+		await _ouvrir("res://scenes/essai.tscn")
+		var ecart := _plat(_joueur.global_position).distance_to(_plat(ici))
+		_verifier(_lieu("depart").distance_to(Vector2(-20, 184)) < 0.1 and ecart < 1.0 and _joueur.is_on_floor(),
+			"%s : rouverte au même endroit, à %.1f m, sur le sol" % [nom, ecart])
+		_verifier(donnees.inventaire.compter("buche") == 7, "%s : son sac est entier" % nom)
+	auto.actif = false
+	_jeter_la_partie()
+
+
+func _jeter_la_partie() -> void:
+	for fichier in DirAccess.get_files_at("user://"):
+		if fichier.begins_with(PARTIE.get_file()):
+			DirAccess.remove_absolute("user://" + fichier)
 
 
 func _tester_le_tremplin() -> void:
