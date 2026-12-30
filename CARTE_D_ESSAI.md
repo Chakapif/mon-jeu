@@ -82,6 +82,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Gestes du boss final | jouable |
 | Gestes lointains moins souvent | jouable |
+| De vrais gestes pour le héros | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Habitants réalistes | jouable |
@@ -1410,6 +1411,21 @@ Pour gagner des images par seconde : loin de la caméra, un personnage qui atten
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Regarder un groupe de squelettes à plus de 30 m, puis s'en approcher. Tourner la caméra d'un coup : personne ne doit être figé. F1 l'éteint et le rallume.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_lointains" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## De vrais gestes pour le héros
+
+**État** : jouable (suivi : [#568](https://github.com/Chakapif/mon-jeu/issues/568))
+
+Le héros court, attend, esquive, se protège et frappe comme une vraie personne : les coups partent des hanches, les pieds ne glissent plus. Trois coups d'épée différents se suivent. Vitesses, durées, portées et instants des coups ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir, reculer, esquiver, lever le bouclier, puis choisir un ennemi au clic droit et laisser l'épée frapper trois fois. Pour comparer avec les anciens gestes : F1, décocher « Gestes réalistes ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Suite des coups d'épée | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | `scripts/bdd/data/animations.json` |
+| Pose de la parade | { "parade": "Parade_Haute" } | { "parade": "Parade_Haute" } | `scripts/bdd/data/animations.json` |
 
 ## Gobelin voleur
 
