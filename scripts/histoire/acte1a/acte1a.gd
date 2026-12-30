@@ -6,29 +6,26 @@ extends Node3D
 ## Les fiches (data/essai/histoire/01 à 03) attendent des passages ; ce nœud les écrit
 ## au journal de partie quand ils arrivent pour de bon :
 ##   quête 1 : la pluie, sur la route (pluie.gd) ;
-##   quête 2 : le héros à la forteresse, la vague de l'horloge du monde est appelée ;
+##   quête 2 : la cloche, la nuit, la vague, l'aube, Roland qui vient (porte.gd, nuit.gd) ;
 ##             le mur des noms, dans la cour (mur_des_noms.gd) ;
 ##   quête 3 : les tables, les portes griffées, l'enfant sous le plancher (village_vide.gd).
 ## Il lit l'histoire (/root/Histoire), il ne la change pas : il ne fait que noter
 ## « [histoire] passage : … », que deroulement.gd reconnaît.
 ## Réglages : data/essai/histoire/acte1a.json. Tout est provisoire.
 
-const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const MurDesNoms := preload("res://scripts/histoire/acte1a/mur_des_noms.gd")
 const VillageVide := preload("res://scripts/histoire/acte1a/village_vide.gd")
 const Pluie := preload("res://scripts/histoire/acte1a/pluie.gd")
+const Porte := preload("res://scripts/histoire/acte1a/porte.gd")
+const Nuit := preload("res://scripts/histoire/acte1a/nuit.gd")
 const DONNEES := "res://scripts/bdd/data/essai/histoire/acte1a.json"
-const VEILLE_S := 0.5
 
 var reglages: Dictionary
 var mur: MurDesNoms
 var village: VillageVide
 var pluie: Pluie
-var _veille := 0.0
-var _reessai := 0.0
-var _refus := ""
-var _attente := 0.0  # secondes à la porte sans vague
-var _serie := false  # une vague simple lancée par nous
+var porte: Porte
+var nuit: Nuit
 
 
 static func lire() -> Dictionary:
@@ -69,6 +66,16 @@ func _ready() -> void:
 	pluie.acte = self
 	pluie.reglages = reglages["pluie"]
 	add_child(pluie)
+	porte = Porte.new()
+	porte.name = "Porte"
+	porte.acte = self
+	porte.reglages = reglages["vague"]
+	add_child(porte)
+	nuit = Nuit.new()
+	nuit.name = "Nuit"
+	nuit.acte = self
+	nuit.reglages = reglages["nuit"]
+	add_child(nuit)
 
 
 # --- Ce que lisent mur_des_noms.gd et village_vide.gd -------------------------------
@@ -111,66 +118,3 @@ func dire(phrases: Array) -> void:
 
 static func a_plat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
-
-
-# --- La vague de la quête 2 ---------------------------------------------------------
-
-func _process(delta: float) -> void:
-	_veille -= delta
-	if _veille > 0.0 or reglages.is_empty():
-		return
-	_veille = VEILLE_S
-	_veiller_la_vague()
-
-
-# La fiche attend « vague N finie » : l'histoire la provoque. Le héros à la forteresse, on
-# appelle celle de l'horloge du monde ; refusée (autre événement, outil), ou sans horloge,
-# une vague simple (vagues.gd, lancer) part au bout de « secours_s ». Tenue, la série
-# qu'on a lancée s'arrête là.
-func _veiller_la_vague() -> void:
-	var r: Dictionary = reglages["vague"]
-	var vagues := get_tree().get_first_node_in_group("vagues")
-	if not en_cours(str(r["quete"]), str(r["etape"])):
-		if _serie and vagues != null and vagues.en_cours():
-			vagues.arreter()
-			noter("passage : la porte tenue, la série de vagues s'arrête")
-		_serie = false
-		_refus = ""
-		_attente = 0.0
-		_reessai = 0.0
-		return
-	var lui := heros()
-	if lui == null:
-		return
-	var centre := Vector3(float(r["centre"][0]), 0.0, float(r["centre"][1]))
-	if a_plat(lui.global_position, centre) > float(r["pres_m"]):
-		return
-	var horloge := Horloge.de(self)
-	if horloge != null and horloge.en_cours() == "vagues" or vagues != null and vagues.en_cours():
-		return  # elle vient
-	_attente += VEILLE_S
-	_reessai -= VEILLE_S
-	if horloge != null and _reessai <= 0.0:
-		_reessai = float(r["reessai_s"])
-		var raison: String = horloge.appeler("vagues")
-		if raison == "":
-			_refus = ""
-			noter("passage : la porte, la nuit tombe, la vague est appelée, héros à %d m" % roundi(a_plat(lui.global_position, centre)))
-			return
-		_refuser(raison)
-	elif horloge == null:
-		_refuser("pas d'horloge du monde sur cette carte")
-	if _attente < float(r["secours_s"]) or _serie:
-		return
-	if vagues == null:
-		_refuser("pas de vagues sur cette carte")
-		return
-	vagues.lancer(1)
-	_serie = true
-	noter("passage : la porte, la nuit tombe, une vague simple est lancée après %d s (%s)" % [roundi(_attente), _refus])
-
-
-func _refuser(raison: String) -> void:
-	if raison != _refus:
-		_refus = raison
-		noter("passage : la porte, la vague attend : %s" % raison)

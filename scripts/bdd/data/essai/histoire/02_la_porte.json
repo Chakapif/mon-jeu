@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : la vague appelée par scripts/histoire/acte1a/acte1a.gd quand le héros est à la forteresse ; le mur des noms dans la cour (acte1a.json). Choix provisoires.",
+	"_etat": "branché : scripts/histoire/acte1a/porte.gd provoque tout (cloche, nuit, vague de l'horloge, vague simple sinon, Roland qui vient à l'aube) ; le mur des noms dans la cour (acte1a.json). Choix provisoires.",
 	"titre": "La porte",
 	"acte": 1,
 	"lieu": "la forteresse",
@@ -24,14 +24,28 @@
 			]
 		},
 		{
+			"id": "portes",
+			"type": "attendre",
+			"trace": "\\[porte\\] refermée : |\\[histoire\\] passage : la porte, la nuit est là",
+			"exemple": "[porte] refermée : GrandePorte en la cour",
+			"journal": "Ferme les portes.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Ferme les portes.",
+					"voix": ""
+				}
+			]
+		},
+		{
 			"id": "vague",
 			"type": "tenir",
 			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
 			"journal": "Tiens la porte jusqu'au matin.",
 			"phrases": [
 				{
-					"qui": "roland",
-					"texte": "Ils frappent à la porte. Tiens-la.",
+					"qui": "",
+					"texte": "Ils frappent.",
 					"voix": ""
 				}
 			],
@@ -48,7 +62,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend devant le mur des noms.",
+			"journal": "Roland vient vers toi.",
 			"phrases": [
 				{
 					"qui": "roland",

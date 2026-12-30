@@ -1,0 +1,214 @@
+extends Node
+## =============================================================================
+## porte.gd — Quête 2 : la nuit tombe, la cloche, « Ferme les portes », la vague, l'aube
+## =============================================================================
+## Enfant de acte1a.gd. L'histoire provoque ce qu'elle attend, toujours avec un signe :
+##   portes   le héros à la forteresse : la cloche sonne, la nuit tombe (nuit.gd), la vague
+##            de l'horloge du monde s'annonce. Une porte refermée, ou une minute sans rien,
+##            et l'étape est faite (« la nuit est là ») ;
+##   vague    elle arrive tout de suite. L'horloge refuse, ou n'est pas là : une vague
+##            simple (vagues.gd) part au bout de quelques secondes. Tenue, la série qu'on a
+##            lancée s'arrête ;
+##   mur      le jour se lève ; Roland vient vers le héros. Son nom gravé, il retourne à sa
+##            place.
+## Réglages : data/essai/histoire/acte1a.json, clé « vague ». Tout au journal.
+
+const Horloge := preload("res://scripts/horloge_du_monde.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const VEILLE_S := 0.5
+const ROLAND := "pnj_maitre_d_armes"
+
+var acte: Node  # acte1a.gd
+var reglages: Dictionary
+var _veille := 0.0
+var _etape := ""
+var _depuis := 0.0       # secondes dans l'étape, le héros à la forteresse
+var _annoncee := false   # la cloche, l'appel : une fois par étape « portes »
+var _avancee := false    # la vague de l'horloge, amenée tout de suite
+var _reessai := 0.0
+var _refus := ""
+var _serie := false      # une vague simple lancée par nous
+var _roland_vient := false
+var _place_de_roland := Transform3D()
+var _roland_loin := false
+
+
+func _process(delta: float) -> void:
+	_veille -= delta
+	if _veille > 0.0:
+		return
+	_veille = VEILLE_S
+	var d = acte.deroulement()
+	var cle := ""
+	if d != null and str(d.quete_en_cours().get("id", "")) == str(reglages["quete"]):
+		cle = str(d.etape_en_cours().get("id", ""))
+	if cle != _etape:
+		_quitter(_etape)
+		_etape = cle
+		_depuis = 0.0
+		_annoncee = false
+		_avancee = false
+		_reessai = 0.0
+		_refus = ""
+	match cle:
+		"portes":
+			_veiller_les_portes()
+		"vague":
+			_veiller_la_vague()
+		"mur":
+			_faire_venir_roland()
+	if _roland_loin and cle != "mur":
+		_ramener_roland()
+
+
+func _quitter(etape: String) -> void:
+	if etape != "vague":
+		return
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	if _serie and vagues != null and vagues.en_cours():
+		vagues.arreter()
+		acte.noter("passage : la porte tenue, la série de vagues s'arrête")
+	_serie = false
+
+
+func _a_la_forteresse() -> bool:
+	var lui: Node3D = acte.heros()
+	var centre := Vector3(float(reglages["centre"][0]), 0.0, float(reglages["centre"][1]))
+	return lui != null and acte.a_plat(lui.global_position, centre) <= float(reglages["pres_m"])
+
+
+# --- Les portes -------------------------------------------------------------------------
+
+func _veiller_les_portes() -> void:
+	if not _a_la_forteresse():
+		return
+	if not _annoncee:
+		_annoncee = true
+		var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+		if chateau != null and chateau.get("cloche") != null:
+			chateau.cloche.sonner()
+		acte.noter("passage : la porte, la nuit tombe, la cloche sonne")
+		_appeler()
+	_depuis += VEILLE_S
+	if _depuis >= float(reglages["minute_s"]):
+		_depuis = -INF  # une seule fois
+		acte.noter("passage : la porte, la nuit est là, aucune porte refermée en %d s" % roundi(float(reglages["minute_s"])))
+
+
+# L'horloge du monde : ses signes commencent. "" si c'est fait.
+func _appeler() -> String:
+	var horloge := Horloge.de(self)
+	if horloge == null:
+		_refuser("pas d'horloge du monde sur cette carte")
+		return _refus
+	if horloge.en_cours() == "vagues":
+		return ""
+	var raison: String = horloge.appeler("vagues")
+	if raison == "":
+		_refus = ""
+		acte.noter("passage : la porte, la vague est appelée, elle s'annonce")
+	else:
+		_refuser(raison)
+	return raison
+
+
+# --- La vague ---------------------------------------------------------------------------
+
+func _veiller_la_vague() -> void:
+	var horloge := Horloge.de(self)
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	if horloge != null and horloge.en_cours() == "vagues" and horloge.etat("vagues") == Horloge.SIGNES:
+		if not _avancee:
+			# Elle s'annonçait : elle est là maintenant. L'horloge la fait venir elle-même.
+			_avancee = true
+			horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.memoire["temps_s"]
+			acte.noter("passage : la porte, la vague arrive maintenant")
+		return
+	if horloge != null and horloge.en_cours() == "vagues" or vagues != null and vagues.en_cours():
+		return  # elle est là
+	if not _a_la_forteresse():
+		return
+	_depuis += VEILLE_S
+	_reessai -= VEILLE_S
+	if _reessai <= 0.0:
+		_reessai = float(reglages["reessai_s"])
+		_avancee = false
+		if _appeler() == "":
+			return
+	if _depuis < float(reglages["secours_s"]) or _serie:
+		return
+	if vagues == null:
+		_refuser("pas de vagues sur cette carte")
+		return
+	vagues.lancer(1)
+	_serie = true
+	acte.noter("passage : la porte, une vague simple est lancée après %d s (%s)" % [roundi(_depuis), _refus])
+
+
+func _refuser(raison: String) -> void:
+	if raison != _refus:
+		_refus = raison
+		acte.noter("passage : la porte, la vague attend : %s" % raison)
+
+
+# --- L'aube : Roland vient --------------------------------------------------------------
+
+func roland() -> Node3D:
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		if str(pnj.get("id_pnj")) == ROLAND and pnj is Node3D:
+			return pnj as Node3D
+	return null
+
+
+func _faire_venir_roland() -> void:
+	if _roland_vient:
+		return
+	var lui: Node3D = acte.heros()
+	var r := roland()
+	if lui == null or r == null or not _a_la_forteresse():
+		return  # loin de la cour, il l'attend à sa place
+	_roland_vient = true
+	if not _roland_loin:
+		_place_de_roland = r.global_transform
+	var vers := Vector3(lui.global_position.x - r.global_position.x, 0.0, lui.global_position.z - r.global_position.z)
+	var loin := vers.length()
+	if loin < 3.0:
+		return
+	var but := r.global_position + vers.normalized() * (loin - 2.2)
+	but.y = _sol(but, r.global_position.y)
+	_roland_loin = true
+	_marcher(r, but, lui.global_position)
+	acte.noter("passage : l'aube, Roland vient vers le héros, %d m" % roundi(loin))
+
+
+func _ramener_roland() -> void:
+	var r := roland()
+	_roland_loin = false
+	_roland_vient = false
+	if r == null:
+		return
+	_marcher(r, _place_de_roland.origin, _place_de_roland.origin - _place_de_roland.basis.z, _place_de_roland)
+	acte.noter("passage : Roland retourne à sa place")
+
+
+func _marcher(r: Node3D, but: Vector3, regard: Vector3, fin := Transform3D()) -> void:
+	var vitesse := float(reglages["roland_vitesse"])
+	var duree := maxf(r.global_position.distance_to(but) / vitesse, 0.2)
+	if r.global_position.distance_to(Vector3(but.x, r.global_position.y, but.z)) > 0.1:
+		r.look_at(Vector3(but.x, r.global_position.y, but.z), Vector3.UP, true)
+	if r.has_method("courir"):
+		r.courir(true, vitesse)
+	var tween := r.create_tween()
+	tween.tween_property(r, "global_position", but, duree)
+	tween.tween_callback(func() -> void:
+		if r.has_method("courir"):
+			r.courir(false)
+		if fin != Transform3D():
+			r.global_transform = fin
+		elif r.global_position.distance_to(Vector3(regard.x, r.global_position.y, regard.z)) > 0.1:
+			r.look_at(Vector3(regard.x, r.global_position.y, regard.z), Vector3.UP, true))
+
+
+func _sol(point: Vector3, depuis_y: float) -> float:
+	var y: Variant = PlaceDeCombat.terrain(self, Vector3(point.x, depuis_y + 2.0, point.z))
+	return y if y != null else depuis_y

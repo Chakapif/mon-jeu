@@ -75,43 +75,73 @@ func _le_mur() -> void:
 func _la_porte() -> void:
 	print("\n-- La porte --")
 	var d = _histoire.deroulement
-	# Sans l'horloge (un test l'arrête) : une vague simple part au bout de quelques secondes.
-	d.preparer(2)
-	_aller(Vector3(62, 0, -10))
-	await _secondes(1.2)
-	_verifier(_etape() == "02_la_porte/vague", "à la porte : la vague (%s)" % _etape())
-	await _secondes(float(_acte.reglages["vague"]["secours_s"]) + 1.5)
+	var r: Dictionary = _acte.reglages["vague"]
 	var vagues := get_first_node_in_group("vagues")
+	var horloge := Horloge.de(_acte)
+	# Sans l'horloge (un test l'arrête) : la cloche, la nuit, une porte qu'on ferme, puis une
+	# vague simple au bout de quelques secondes.
+	d.preparer(2)
+	_verifier(_etape() == "02_la_porte/route", "quête 2 : la route (%s)" % _etape())
+	r["roland_vitesse"] = 8.0  # le test ne marche pas au pas de Roland
+	_aller(Vector3(68, 0, -2))
+	await _secondes(1.5)
+	_verifier(_etape() == "02_la_porte/portes" and _vu("[histoire] passage : la porte, la nuit tombe, la cloche sonne")
+		and _vu("[château] la cloche sonne"), "à la porte : la cloche, « Ferme les portes » (%s)" % _etape())
+	await _secondes(1.0)
+	_verifier(_acte.nuit.tombee and not _acte.pluie.tombe, "la nuit tombe, la pluie a cessé")
+	var chateau := get_first_node_in_group("chateau_cassable")
+	var ouvertes: Array = chateau.portes.values().filter(func(p: Node) -> bool: return p.ouverte) if chateau != null else []
+	ouvertes.sort_custom(func(a: Node3D, b: Node3D) -> bool:  # la plus loin : personne sur son seuil
+		return a.global_position.distance_to(_heros.global_position) > b.global_position.distance_to(_heros.global_position))
+	_verifier(not ouvertes.is_empty() and ouvertes[0].basculer(), "le héros ferme une porte (%d ouvertes)" % ouvertes.size())
+	await _secondes(1.0)
+	_verifier(_etape() == "02_la_porte/vague", "une porte fermée : la vague (%s)" % _etape())
+	await _secondes(float(r["secours_s"]) + 1.5)
 	_verifier(_vu("[histoire] passage : la porte, la vague attend : ") and _vu("une vague simple est lancée")
 		and vagues != null and vagues.en_cours(), "l'horloge refuse : une vague simple part")
 	root.get_node("Debug").noter("vagues", "vague 1 finie en 40 s : 6 ennemis")
 	await _secondes(1.0)
 	_verifier(_etape() == "02_la_porte/mur" and not vagues.en_cours() and _vu("la série de vagues s'arrête"),
-		"tenue : la série s'arrête, Roland attend (%s)" % _etape())
-	# Avec l'horloge du monde : c'est sa vague qu'on appelle.
-	d.preparer(2)
-	_verifier(_etape() == "02_la_porte/route", "quête 2 : la route (%s)" % _etape())
-	_aller(Vector3(0, 0, 0))
-	await _secondes(1.0)
-	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
-	_aller(Vector3(62, 0, -10))
-	await _secondes(1.2)
-	_verifier(_etape() == "02_la_porte/vague", "à la porte : la vague (%s)" % _etape())
-	await _secondes(1.5)
-	_verifier(not _acte.pluie.tombe, "à la porte, la pluie a cessé")
-	var horloge := Horloge.de(_acte)
-	_verifier(_vu("[histoire] passage : la porte, la nuit tombe, la vague est appelée") and horloge.en_cours() == "vagues",
-		"le héros à la porte : la vague est appelée (%s)" % (horloge.en_cours() if horloge != null else "pas d'horloge"))
-	horloge.arreter()
-	Horloge.imposee = 0
-	root.get_node("Debug").noter("vagues", "vague 1 finie en 120 s : 10 ennemis")
-	_verifier(_etape() == "02_la_porte/mur", "la vague tenue : Roland attend (%s)" % _etape())
+		"tenue : la série s'arrête (%s)" % _etape())
+	var roland: Node3D = _acte.porte.roland()
+	var sa_place := roland.global_position
+	await _secondes(8.0)
+	_verifier(not _acte.nuit.tombee and _vu("[histoire] nuit : le jour se lève"), "le jour se lève")
+	_verifier(_vu("[histoire] passage : l'aube, Roland vient vers le héros") and roland.global_position.distance_to(_heros.global_position) < 4.0,
+		"Roland vient vers le héros (à %.1f m)" % roland.global_position.distance_to(_heros.global_position))
 	var dite: String = _histoire.replique("pnj_maitre_d_armes")
 	_verifier("Je grave ton nom" in dite, "Roland : « %s »" % dite)
 	await _secondes(2.5)
 	var nom: String = root.get_node("Joueur").personnage.obtenir_nom().to_upper()
 	_verifier(nom in _acte.mur.textes(), "le nom du héros est sur le mur (%s)" % nom)
 	_verifier(_vu("[histoire] mur des noms : ") and _vu(" gravé maintenant"), "au journal : le mur, le nom gravé")
+	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
+	await _secondes(12.0)
+	_verifier(_vu("[histoire] passage : Roland retourne à sa place") and roland.global_position.distance_to(sa_place) < 0.5,
+		"Roland retourne à sa place")
+	# Avec l'horloge du monde : sa vague s'annonce, une minute sans porte fermée, elle arrive.
+	d.preparer(2)
+	_aller(Vector3(0, 0, 0))
+	await _secondes(1.0)
+	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
+	r["minute_s"] = 3.0  # le test n'attend pas une minute
+	_aller(Vector3(68, 0, -2))
+	await _secondes(2.0)
+	_verifier(_etape() == "02_la_porte/portes" and horloge != null and horloge.en_cours() == "vagues"
+		and horloge.etat("vagues") == Horloge.SIGNES and _vu("la vague est appelée, elle s'annonce"),
+		"la vague de l'horloge s'annonce (%s)" % (horloge.etat("vagues") if horloge != null else "pas d'horloge"))
+	await _secondes(3.5)
+	_verifier(_etape() == "02_la_porte/vague" and _vu("la nuit est là, aucune porte refermée"), "une minute sans porte fermée : la vague (%s)" % _etape())
+	await _secondes(1.5)
+	_verifier(horloge.etat("vagues") == Horloge.LA and _vu("[histoire] passage : la porte, la vague arrive maintenant"),
+		"elle arrive tout de suite (%s)" % horloge.etat("vagues"))
+	horloge.arreter()
+	Horloge.imposee = 0
+	r["minute_s"] = 60.0
+	r["roland_vitesse"] = 2.4
+	root.get_node("Debug").noter("vagues", "vague 2 finie en 120 s : 10 ennemis")
+	_verifier(_etape() == "02_la_porte/mur", "tenue (%s)" % _etape())
+	_histoire.replique("pnj_maitre_d_armes")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
 
 
@@ -175,7 +205,8 @@ func _le_journal() -> void:
 			"[histoire] passage : village, ils sortent des maisons, 3", "[histoire] choix enfant : emmene",
 			"[histoire] choix enfant : laisse", "[histoire] dit :  : Un enfant. Vivant.",
 			"[histoire] dit : roland : Je grave ton nom", "[histoire] village vide : ", "[histoire] place : l'enfant",
-			"[histoire] pluie : elle tombe", "[histoire] pluie : elle cesse"]:
+			"[histoire] pluie : elle tombe", "[histoire] pluie : elle cesse",
+			"[histoire] nuit : elle tombe sur la forteresse", "[porte] refermée : ", "[histoire] dit : roland : Ferme les portes."]:
 		_verifier(_vu(attendue), "au journal : %s" % attendue)
 
 
