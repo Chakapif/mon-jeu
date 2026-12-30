@@ -1,0 +1,13 @@
+{
+	"_lisez_moi": "L'épave du nord-ouest (scripts/epave/epave.gd), système « epave », carte d'essai seulement. Modèle : assets/epave/epave.glb, fait par outils/epave/fabriquer.py. Tout est provisoire : la place, l'allure, la portée.",
+	"place": [-100.0, 0.0, -105.0],
+	"cap_deg": 35.0,
+	"_fusil": "portee_m : du héros au fusil, pour le prendre (F ou clic droit). Il reparaît dans l'épave quand le héros revient.",
+	"fusil": { "portee_m": 4.2 },
+	"_feux": "Les feux qui restent : couleur, force, et combien de temps ils s'éteignent quand ils grésillent.",
+	"feux": { "couleur": "3dff6a", "force": 1.4, "coupure_s": 0.12, "entre_coupures_s": [0.6, 3.5] },
+	"_lueur": "La lueur sous la coupole.",
+	"lueur": { "couleur": "5cff8a", "force": 0.9, "portee_m": 5.0 },
+	"_sol": "chaleur : de 0 (terre froide) à 1 (braise vive) ; voir scripts/signes/cratere_brule.gdshader.",
+	"sol": { "chaleur": 0.18 }
+}
