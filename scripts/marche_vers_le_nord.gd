@@ -68,8 +68,8 @@ static func habiller(carte: Node3D) -> void:
 	var nature := carte.get_node_or_null("Essais/Nature")
 	if nature == null or not carte.has_node("Reperes"):
 		return
-	if carte.has_node("Paysage"):
-		carte.get_node("Paysage").semer(nature)
+	if carte.has_node("Paysage") and Catalogue.systeme_actif(nature.SYSTEME):
+		carte.get_node("Paysage").semer(nature)  # sans la lande, nature.gd ne connaît pas le relief
 	var roche: Material = nature.maillage("bloc_a").surface_get_material(0)
 	if not roche is ShaderMaterial:
 		return
