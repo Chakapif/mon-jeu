@@ -44,7 +44,8 @@ static func _peut_partir(cible: Node3D) -> bool:
 			or "rayon_corps" in cible and cible.rayon_corps > 0.0:
 		return false
 	var combat := cible.get_node_or_null("CombatJoueur")
-	if combat != null and (not combat.est_vivant() or combat.bouclier_leve() or combat.inebranlable()):
+	if combat != null and (not combat.est_vivant() or combat.bouclier_leve() or combat.inebranlable() \
+			or combat.has_method("insaisissable") and combat.insaisissable()):
 		return false
 	var vol := cible.get_node_or_null("VolPlane")
 	return vol == null or not vol.actif()

@@ -3,10 +3,10 @@
 	"_tenue": "Emplacement, puis objet prêté tant qu'il est Tisseombre, avec la rareté et le niveau de ce qu'il porte à cet endroit. Les siens ne bougent pas et reviennent avec son héros.",
 	"tenue": {"arme": "baton", "torse": "robe_magicien", "casque": "chapeau_magicien", "bouclier": "livre_magicien"},
 	"barre": ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dash", "dispersion"],
-	"_dispersion": "À la place du bouclier : il n'en a pas, et n'en lève aucun. Pendant « duree_s », chaque coup lui prend « reduction » de moins, les dorés compris ; il marche, mais n'attaque pas et ne lance rien, pas même l'esquive. La barre du Vide et la montée de la puissance s'arrêtent, puis reprennent où elles en étaient. Sa recharge est « delai_recharge » de son sort. Provisoire.",
+	"_dispersion": "À la place du bouclier : il n'en a pas, et n'en lève aucun. Pendant « duree_s », chaque coup lui prend « reduction » de moins : à 1, rien ne l'atteint, ni coup, ni zone, ni brûlure, ni poison, ni coup doré, ni étourdissement, ni recul. Seule une mort imposée, le vide sous ses pieds, passe encore (provisoire). Il marche, mais n'attaque pas et ne lance rien, pas même l'esquive. La barre du Vide et la montée de la puissance s'arrêtent, puis reprennent où elles en étaient. Sa recharge est « delai_recharge » de son sort. Provisoire.",
 	"dispersion": {
 		"duree_s": 6.0,
-		"reduction": 0.6
+		"reduction": 1.0
 	},
 	"_forme": "mana_min : ce qu'il faut de mana pour y entrer. Elle se vide de « vide_par_s », plus « vide_de_plus » pour chaque seconde passée dedans. puissance_entree, puis puissance_par_s à chaque seconde, et puissance_de_plus multiplié par le carré des secondes : tenir longtemps paie bien plus, coup automatique compris ; puissance_max ne vaut pas pendant L'Abandon. allure_par_s : les sorts de la branche partent et se rechargent plus vite, jusqu'à allure_max. epuise_s : ensuite, plus aucun sort de la branche. mana_apres : ce qu'il reste, de quoi esquiver et parer.",
 	"forme": {
@@ -153,7 +153,7 @@
 		{
 			"id": "dispersion",
 			"nom": "Dispersion",
-			"explication": "Tu te fonds dans l'ombre pendant 6 s : 60 % de dégâts en moins, même contre les coups dorés. Tu peux marcher, mais ni attaquer ni lancer de sort. La barre du Vide et ta puissance s'arrêtent, puis reprennent où elles en étaient. Recharge : 2 min.",
+			"explication": "Tu te fonds dans l'ombre pendant 6 s : plus rien ne t'atteint, ni coup, ni zone, ni étourdissement, ni recul. Seul le vide peut encore te tuer. Tu peux marcher, mais ni attaquer ni lancer de sort. La barre du Vide et ta puissance s'arrêtent, puis reprennent où elles en étaient. Recharge : 2 min.",
 			"icone": "res://assets/icones/objets/bombe_fumigene.svg",
 			"type": "magique",
 			"cout_mana": 0,

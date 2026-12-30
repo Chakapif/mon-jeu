@@ -1,0 +1,95 @@
+extends SceneTree
+## =============================================================================
+## test_lieu_village_abandonne.gd — Le village abandonné : sa place, ses maisons, sa lueur
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lieu_village_abandonne.gd
+## Sur la vraie carte d'essai. Code 1 si échec.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
+const SYSTEME := "lieu_village_abandonne"
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK]    " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	for carte: String in ["", "essai+jeanzantest"]:
+		Catalogue.choisir_reglages(carte)
+		_verifier(not Catalogue.systeme_actif(SYSTEME), "réglages « %s » : éteint" % carte)
+	Catalogue.choisir_reglages("essai")
+	for nom: String in ["vagues", "horloge_du_monde"]:
+		Catalogue.forcer_systeme(nom, false)
+	var carte: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
+	root.add_child(carte)
+	current_scene = carte
+	for i in 90:
+		await physics_frame
+	var lieu: Node3D = Lieu.trouver(self, "village_abandonne")
+	_verifier(lieu != null, "le lieu est sur la carte d'essai")
+	if lieu != null:
+		await _la_place(lieu)
+		await _le_passage(lieu)
+		await _la_lueur(lieu)
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _la_place(lieu: Node3D) -> void:
+	var pieces: Array = lieu.decor.pieces
+	_verifier(pieces.size() == lieu.fiche["pieces"].size(), "%d pièces posées" % pieces.size())
+	var ailleurs: Array = get_nodes_in_group("lieux_vivants").filter(func(l: Node3D) -> bool:
+		return l != lieu and l.fiche["rayon_m"] < 200.0 and l.global_position.distance_to(lieu.global_position) < l.fiche["rayon_m"] + lieu.fiche["rayon_m"])
+	_verifier(ailleurs.is_empty(), "aucun autre lieu dessus")
+	var arene: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/galerie.json"))["arene"]
+	_verifier(Vector2(arene["x"] - lieu.global_position.x, arene["z"] - lieu.global_position.z).length() > arene["rayon_m"] + lieu.fiche["rayon_m"], "loin de l'arène du montreur")
+	_verifier(pieces.all(func(p: Node3D) -> bool: return absf(p.global_position.x) < 195.0 and absf(p.global_position.z) < 195.0), "tout est sur la carte")
+	_verifier(lieu.find_children("*", "Label3D", true, false).is_empty(), "aucun nom flottant")
+
+
+# De l'entrée au puits, puis au seuil de chaque maison qui a son feu.
+func _le_passage(lieu: Node3D) -> void:
+	var espace := lieu.get_world_3d().direct_space_state
+	var forme := PhysicsShapeQueryParameters3D.new()
+	forme.shape = SphereShape3D.new()
+	forme.shape.radius = 0.5
+	forme.collision_mask = 1 | 4
+	var pris := []
+	for foyer: Node3D in lieu.foyers:
+		forme.transform = Transform3D(Basis.IDENTITY, foyer.global_position + Vector3.UP * 1.1)
+		if not espace.intersect_shape(forme, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
+			pris.append(lieu.foyers.find(foyer))
+	_verifier(pris.is_empty(), "aucun feu dans un mur %s" % [pris])
+	await physics_frame
+
+
+func _la_lueur(lieu: Node3D) -> void:
+	var heros: CharacterBody3D = get_first_node_in_group("joueur")
+	heros.get_node("CombatJoueur").intouchable = true
+	lieu.passer_a("lueur")
+	lieu.amener_le_heros()
+	await _images(30)
+	var premier: Node3D = lieu.foyer()
+	_verifier(lieu.etape == "lueur" and premier != null, "de l'entrée, un feu brûle")
+	_verifier(lieu.foyers.filter(func(f: Node3D) -> bool: return f.allumee).size() == 1, "un seul")
+	heros.global_position = premier.global_position + (lieu.global_position - premier.global_position).normalized() * 7.0 + Vector3.UP * 0.4
+	await _images(30)
+	_verifier(lieu.etape == "noir" and lieu.foyer() == null, "le héros s'approche : il fait noir")
+	lieu.passer_a("lueur")
+	await _images(5)
+	_verifier(lieu.foyer() != null and lieu.foyer() != premier, "le feu reprend devant une autre maison")
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame

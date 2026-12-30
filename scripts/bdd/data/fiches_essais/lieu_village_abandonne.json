@@ -1,0 +1,51 @@
+{
+	"id": "lieu_village_abandonne",
+	"nom": "Le village abandonné",
+	"description": "Cinq maisons vides derrière une palissade. Un feu brûle pourtant au seuil de l'une d'elles. Qui s'en approche le voit s'éteindre ; plus tard, il reprend devant une autre maison.",
+	"ou": "Au sud de la carte, au bord de la route du sud.",
+	"lieu": [
+		40,
+		0.5,
+		119
+	],
+	"comment": "Marcher vers le feu. Il s'éteint à {scripts/bdd/data/lieux_vivants/village_abandonne.json:effraye_m} m. Attendre une minute, ou s'éloigner, et regarder où il reprend.",
+	"trace": "\\[lieu\\] village_abandonne : étape « noir »",
+	"reglages": [
+		{
+			"nom": "où il est (m)",
+			"fichier": "scripts/bdd/data/lieux_vivants/village_abandonne.json",
+			"cle": "x"
+		},
+		{
+			"nom": "à quelle distance on souffle le feu (m)",
+			"fichier": "scripts/bdd/data/lieux_vivants/village_abandonne.json",
+			"cle": "effraye_m"
+		},
+		{
+			"nom": "où les feux prennent",
+			"fichier": "scripts/bdd/data/lieux_vivants/village_abandonne.json",
+			"cle": "foyers"
+		},
+		{
+			"nom": "combien de temps il fait noir (s)",
+			"fichier": "scripts/bdd/data/lieux_vivants/village_abandonne.json",
+			"cle": "etapes.noir.dure_s"
+		},
+		{
+			"nom": "la neige autour : largeur et quantité",
+			"fichier": "scripts/bdd/data/lieux_vivants/village_abandonne.json",
+			"cle": "neige"
+		},
+		{
+			"nom": "les maisons et leur place",
+			"fichier": "scripts/bdd/data/lieux_vivants/village_abandonne.json",
+			"cle": "pieces"
+		}
+	],
+	"etat": "jouable",
+	"issue": 539,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_village_abandonne » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/village_abandonne.json.",
+	"noeud": "",
+	"systeme": "lieu_village_abandonne",
+	"f1": "decor/aller"
+}

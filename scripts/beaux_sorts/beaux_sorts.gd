@@ -338,9 +338,12 @@ func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
 		var arcs := ArcsCorps.new()
 		arcs.preparer(cible, palette_arcs(camp), r["arcs_s"])
 		racine.add_child(arcs)
+	var graine := randf() * 50.0  # jamais deux fois la même étoile
 	marquer(racine, monde, arrivee, r["marque"], "marque_foudre", "foudre", camp,
 		{"rayon_marque": r["marque"], "duree_marque": r["marque_s"], "noirceur": 0.85,
-		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2}, false)
+		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2,
+		"tord": 1.0, "graine": graine}, false)
+	noter("foudre (%s, %s) : marque au sol de %.1f m, tirage %.2f, %.1f s" % [fiche, camp, r["marque"], graine, r["marque_s"]])
 
 
 ## La foudre tombe du ciel sur [param cible] : un gros éclair, et un éclat bref à l'écran.

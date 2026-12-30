@@ -12,6 +12,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
 
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!"]
 
@@ -31,9 +32,11 @@ func _lancer() -> void:
 	_tester_la_memoire()
 	_tester_le_parcours()
 	_tester_sans_commande()
+	_tester_sans_debug()
 	_tester_maelle_et_la_vague()
 	_tester_les_boutons()
 	_tester_ou_aller()
+	_tester_aucun_cote_ecrit()
 	_tester_la_mort()
 	_tester_une_ancienne_partie()
 	_tester_a_tester()
@@ -56,6 +59,7 @@ func _nouveau(joueur) -> Deroulement:
 	var d := Deroulement.new(joueur)
 	d.lire_compte = func() -> Dictionary: return _compte
 	d.tout_jouer = true  # l'ossature entière ; _tester_sans_commande() suit les pages « à venir »
+	d.signaux = true  # comme en jeu : les morts et les lieux gagnés viennent des vrais signaux
 	return d
 
 
@@ -106,6 +110,21 @@ func _tester_la_memoire() -> void:
 
 
 # Fait l'étape en cours comme le ferait le joueur.
+# Ce qui finit [param quoi] dans le jeu : son vrai signal (ecoute_du_jeu.gd), sinon la ligne que
+# le jeu écrit (son « exemple »), le temps que tout passe aux signaux.
+func _signal_ou_ligne(d: Deroulement, quoi: Dictionary, i := 0) -> void:
+	if quoi.has("quand"):
+		var quand: Variant = quoi["quand"]
+		var mots := str(quand[0] if quand is Array else quand).split(":", true, 1)
+		d.sur_evenement(mots[0], mots[1] if mots.size() > 1 else "")
+	elif quoi.has("cible"):
+		d.sur_evenement("ennemi_mort", str(quoi["cible"][i % quoi["cible"].size()] if quoi["cible"] is Array else quoi["cible"]))
+	else:
+		if quoi.get("provoque", "") == "vague_seule":
+			d.sur_trace("[vagues] vague 3 venue seule : 12 ennemis")
+		d.sur_trace(str(quoi["exemple"]))
+
+
 func _faire(d: Deroulement, etape: Dictionary) -> String:
 	var joueur = d.joueur
 	match etape["type"]:
@@ -116,27 +135,21 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 				var l: Array = etape["lieu"]
 				d.sur_position(Vector3(l[0], l[1], l[2]), "essai")
 			else:
-				d.sur_trace(str(etape["exemple"]))
+				_signal_ou_ligne(d, etape)
 		"parler", "porter":
 			if etape["type"] == "porter":
 				joueur.inventaire.ramasser(str(etape["objet"]))
 			return d.replique(Recit.pnj_de(str(etape["qui"])))
 		"battre", "tenir", "attendre":
 			for i in int(etape.get("quantite", 1)):
-				if etape.has("cible"):
-					var cible: Variant = etape["cible"]
-					d.sur_trace("[ennemi] mort : %s#%d (0, 0, 0), par dague" % [cible[0] if cible is Array else cible, 10 + i])
-				else:
-					if etape.get("provoque", "") == "vague_seule":
-						d.sur_trace("[vagues] vague 3 venue seule : 12 ennemis")
-					d.sur_trace(str(etape["exemple"]))
+				_signal_ou_ligne(d, etape, i)
 		"quete":
 			joueur.quetes.passer(str(etape["quete"]))
 			d.sur_quete_rendue(str(etape["quete"]))
 		"choisir":
 			var option: Dictionary = etape["options"][0]
-			if option.has("exemple"):
-				d.sur_trace(str(option["exemple"]))
+			if option.has("exemple") or option.has("quand") or option.has("cible"):
+				_signal_ou_ligne(d, option)
 			else:
 				d.choisir(str(option["id"]))
 		"script":
@@ -164,9 +177,12 @@ func _tester_maelle_et_la_vague() -> void:
 		"anciennes quêtes déjà rendues : la quête 1 continue, rien ne se finit seul")
 	_verifier(d.replique("pnj_villageoise") == str(d.etape_en_cours()["journal"]), "lui reparler : elle redit où aller")
 	d.sur_trace("[ennemi] mort : squelette_hache#1 (0, 0, 0), par dague")
-	d.sur_trace("[ennemi] mort : squelette_guerrier#2 (0, 0, 0), par dague")
-	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés : pas encore")
-	d.sur_trace("[ennemi] mort : squelette_bretteur#3 (0, 0, 0), par dague")
+	_verifier(d.compte_de_l_etape() == 0, "la ligne du journal ne compte plus : sans --debug, elle n'est pas écrite")
+	d.sur_evenement("ennemi_mort", "squelette_hache")
+	d.sur_evenement("ennemi_mort", "squelette_guerrier")
+	d.sur_evenement("ennemi_mort", "loup")
+	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés (et un loup) : pas encore")
+	d.sur_evenement("ennemi_mort", "squelette_bretteur")
 	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route",
 		"le troisième : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
 	d.finir_etape("route")
@@ -184,42 +200,103 @@ func _tester_maelle_et_la_vague() -> void:
 	joueur.free()
 
 
-# Chacun des dix-huit boutons emmène le héros quelque part, ou ouvre la page « à venir ».
-# Chaque étape dit où aller : son « lieu » [x, y, z] pour le repère de l'écran, et « ou », l'endroit
-# en clair, avec un côté. « ici » : elle se passe là où l'on est. Les quêtes 1, 2, 7, 8 et 9 d'abord :
-# leur objectif et une phrase disent aussi de quel côté aller.
-const OU_D_ABORD := [1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 15, 16, 18]  # les autres se passent là où l'on est
-
-
+# Chaque étape dit où aller : son « lieu » [x, y, z] pour le repère de l'écran, et « ou »,
+# l'endroit en clair, par un repère qu'on voit (« à la grande porte de la forteresse »).
+# Aucun côté écrit : le seul côté affiché est celui que l'écran calcule depuis le héros.
 func _tester_ou_aller() -> void:
 	print("\n-- Chaque étape dit où aller --")
 	var sans: Array[String] = []
-	var cotes := RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b")
-	for numero: int in OU_D_ABORD:
-		var fiche := Recit.par_numero(numero)
-		var phrases := JSON.stringify([fiche.get("phrases", [])] + fiche["etapes"].map(func(e: Dictionary) -> Array:
-			return e.get("phrases", []) + e.get("phrases_fin", [])))
-		for etape: Dictionary in fiche["etapes"]:
-			var la := "%d/%s" % [numero, etape["id"]]
-			var lieu: Variant = etape.get("lieu")
-			if not (lieu is Array and lieu.size() == 3) or str(etape.get("ou", "")) == "":
-				sans.append(la + " : sans lieu ou sans endroit")
-			elif etape.get("ici", false):
-				continue
-			elif cotes.search(str(etape["ou"])) == null:
-				sans.append(la + " : « %s » ne dit pas de quel côté" % etape["ou"])
-			elif cotes.search(str(etape["journal"])) == null:
-				sans.append(la + " : l'objectif « %s » ne dit pas où" % etape["journal"])
-		if cotes.search(phrases) == null:
-			sans.append("%d : aucune phrase ne dit où aller" % numero)
 	for fiche: Dictionary in Recit.quetes():
 		for etape: Dictionary in fiche["etapes"]:
-			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "" \
-					or not etape.get("ici", false) and RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b").search(str(etape["ou"])) == null:
-				sans.append("%d/%s : sans lieu, sans endroit, ou sans côté" % [fiche["numero"], etape["id"]])
-	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit ; %s disent aussi le côté dans l'objectif et une phrase : %s" % [OU_D_ABORD, sans])
+			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "":
+				sans.append("%d/%s" % [fiche["numero"], etape["id"]])
+	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit : %s" % [sans])
+	var attendues := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
+	_verifier(EcranHistoire.DIRECTIONS == attendues,
+		"l'écran compte le côté depuis le héros : angle 0 = +x = est, +90° = +z = sud (le nord est -z)")
 
 
+## Un côté écrit n'est vrai que d'un endroit : « à l'est » depuis le départ devient faux
+## au nord de la forteresse. Les phrases, objectifs, « ou », le journal, quetes.json, les
+## paroles, la note « À tester » et les textes des scripts de l'histoire n'en ont aucun.
+## Les noms propres restent (« Le Nord s'endort »), le verbe « est » aussi.
+const NOMS_AVEC_UN_COTE := ["Le Nord s'endort", "le Nord dort"]
+const CLES_SANS_TEXTE := ["id", "trace", "exemple", "quand", "qui", "voix", "commande", "cle", "choix", "script", "scene", "modele", "noeud"]
+const COTES_ECRITS := "(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b|\\b(nord|sud)-est\\b"
+
+
+func _tester_aucun_cote_ecrit() -> void:
+	print("\n-- Aucun côté écrit --")
+	var cotes := RegEx.create_from_string(COTES_ECRITS)
+	var textes: Array[Array] = []  # [d'où, texte]
+	var data := "res://scripts/bdd/data/"
+	var fichiers: Array[String] = [data + "essai/quetes.json", data + "a_tester.json"]
+	for dossier: String in [Recit.DOSSIER, Recit.DOSSIER.path_join("acte1b"), Recit.DOSSIER.path_join("acte3")]:
+		for nom: String in DirAccess.get_files_at(dossier):
+			if nom.ends_with(".json"):
+				fichiers.append(dossier.path_join(nom))
+	for chemin: String in fichiers:
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+		if chemin.ends_with("a_tester.json"):
+			lu = [lu["listes"]["essai"], lu["listes"]["grand_siege"]]
+		_relever_les_textes(lu, chemin.get_file(), textes)
+	for chemin: String in _scripts_de_l_histoire("res://scripts/histoire"):
+		var n := 0
+		for ligne: String in FileAccess.get_file_as_string(chemin).split("\n"):
+			n += 1
+			var code := ligne.strip_edges()
+			if code.begins_with("#") or code.begins_with("const DIRECTIONS"):
+				continue  # const DIRECTIONS : le côté que l'écran calcule depuis le héros
+			for morceau: RegExMatch in RegEx.create_from_string("\"([^\"\\\\]|\\\\.)*\"").search_all(code):
+				textes.append(["%s:%d" % [chemin.get_file(), n], morceau.get_string()])
+	var fautes: Array[String] = []
+	for t: Array in textes:
+		var vu := _cote_ecrit(str(t[1]), cotes)
+		if vu != "":
+			fautes.append("%s « %s » : « %s »" % [t[0], vu, str(t[1]).left(90)])
+	print("        %d textes lus, %d avec un côté écrit" % [textes.size(), fautes.size()])
+	for faute: String in fautes:
+		print("        " + faute)
+	_verifier(textes.size() > 500 and fautes.is_empty(), "aucun côté écrit dans les textes de l'histoire ni dans la note « À tester » (%d lus) : %s" % [textes.size(), fautes])
+	# Le garde lui-même : il voit un côté, et laisse le verbe et les noms propres.
+	var garde := ["Va à la forteresse, à l'est.", "au nord-ouest", "Sa porte ouest d'abord.", "vers le Sud", "la colline du sud-est"].all(
+		func(x: String) -> bool: return _cote_ecrit(x, cotes) != "")
+	var laisse := ["La forteresse est au bout du chemin.", "Est-ce loin ?", "Quête 18 : Le Nord s'endort, le lac"].all(
+		func(x: String) -> bool: return _cote_ecrit(x, cotes) == "")
+	_verifier(garde and laisse, "le garde voit « à l'est », « au nord-ouest », « porte ouest », et laisse le verbe « est » et « Le Nord s'endort »")
+
+
+## Le côté écrit dans le texte, "" s'il n'y en a pas (les noms propres ôtés d'abord).
+func _cote_ecrit(texte: String, cotes: RegEx) -> String:
+	for nom: String in NOMS_AVEC_UN_COTE:
+		texte = texte.replace(nom, "")
+	var vu := cotes.search(texte)
+	return vu.get_string() if vu != null else ""
+
+
+func _relever_les_textes(x: Variant, ou: String, textes: Array[Array]) -> void:
+	if x is Dictionary:
+		for cle: String in x:
+			if not cle.begins_with("_") and not cle in CLES_SANS_TEXTE:
+				_relever_les_textes(x[cle], ou, textes)
+	elif x is Array:
+		for y: Variant in x:
+			_relever_les_textes(y, ou, textes)
+	elif x is String:
+		textes.append([ou, x])
+
+
+func _scripts_de_l_histoire(dossier: String) -> Array[String]:
+	var liste: Array[String] = []
+	for nom: String in DirAccess.get_files_at(dossier):
+		if nom.ends_with(".gd"):
+			liste.append(dossier.path_join(nom))
+	for sous: String in DirAccess.get_directories_at(dossier):
+		liste.append_array(_scripts_de_l_histoire(dossier.path_join(sous)))
+	return liste
+
+
+# Chacun des dix-huit boutons emmène le héros quelque part, ou ouvre la page « à venir ».
 func _tester_les_boutons() -> void:
 	print("\n-- Les dix-huit boutons --")
 	var lieux := {}
@@ -260,10 +337,23 @@ func _tester_les_boutons() -> void:
 		", ".join(pages), nulle_part])
 
 
-# Les catégories du journal qu'un script du jeu écrit vraiment : noter("vagues", …).
+# Les modules que debug.gd ne charge qu'avec --debug : ce qu'ils écrivent, un joueur ne l'a pas.
+func _modules_de_debug() -> Array[String]:
+	var source := FileAccess.get_file_as_string("res://scripts/debug.gd")
+	var chemins := {}
+	for trouve in RegEx.create_from_string("const (CHEMIN_\\w+) := \"(res://[^\"]+)\"").search_all(source):
+		chemins[trouve.get_string(1)] = trouve.get_string(2)
+	var charges: Array[String] = []
+	for trouve in RegEx.create_from_string("_charger_module\\((CHEMIN_\\w+)").search_all(source):
+		charges.append(str(chemins.get(trouve.get_string(1), "")))
+	return charges
+
+
+# Les catégories du journal qu'un script du jeu écrit vraiment, sans --debug : noter("vagues", …).
 func _ecrites_par_le_jeu() -> Dictionary:
 	var trouvees := {}
-	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"")
+	var de_debug := _modules_de_debug()
+	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"\\s*(?:,\\s*(\"([^\"]*)\"|[^\\s\"])?)?")
 	var textes := RegEx.create_from_string("\"([^\"\n]+)\"")
 	var dossiers: Array[String] = ["res://scripts"]
 	while not dossiers.is_empty():
@@ -271,9 +361,14 @@ func _ecrites_par_le_jeu() -> Dictionary:
 		for sous in DirAccess.get_directories_at(dossier):
 			dossiers.append(dossier.path_join(sous))
 		for fichier in DirAccess.get_files_at(dossier):
-			if fichier.ends_with(".gd") and not fichier.begins_with("test_"):
+			if fichier.ends_with(".gd") and not fichier.begins_with("test_") and not dossier.path_join(fichier) in de_debug:
 				for trouve in lecteur.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 					trouvees[trouve.get_string(1)] = true
+					# Et son premier mot : « vagues|vague » ; « lieu|* » quand le message est composé ailleurs.
+					var message := trouve.get_string(3)
+					var mot := "*" if trouve.get_string(2).begins_with("\"") == false or message.begins_with("%") \
+						else message.get_slice(" ", 0).get_slice(":", 0)
+					trouvees[trouve.get_string(1) + "|" + mot] = true
 				if "/histoire_" in dossier:  # ce que les lieux d'un acte notent en « [histoire] passage : … »
 					for trouve in textes.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 						trouvees["passage : " + trouve.get_string(1)] = true
@@ -287,6 +382,8 @@ func _ce_qui_finit(d: Deroulement, quoi: Dictionary, ecrites: Dictionary) -> Str
 		var pnj := Recit.pnj_de(str(quoi["qui"]))
 		return "parler à %s" % pnj if pnj != "" and not Catalogue.obtenir_pnj(pnj).is_empty() \
 			and not d.memoire().est_mort(str(quoi["qui"])) else ""
+	if quoi.has("quand"):
+		return "le signal %s" % [quoi["quand"]]
 	if quoi.has("cible"):
 		return "" if d.sans_emetteur(quoi) else "abattre %s" % [quoi["cible"]]
 	if quoi.has("trace"):
@@ -354,14 +451,14 @@ func _tester_sans_commande() -> void:
 						else:
 							comment = _ce_qui_finit(d, etape, ecrites)
 							if comment != "":
-								d.sur_trace(str(etape["exemple"]))
+								_signal_ou_ligne(d, etape)
 					"choisir":
 						var option: Dictionary = etape["options"][0]
 						comment = _ce_qui_finit(d, option, ecrites)
 						if comment != "" and option.has("qui"):
 							d.replique(Recit.pnj_de(str(option["qui"])))
 						elif comment != "":
-							d.sur_trace(str(option["exemple"]))
+							_signal_ou_ligne(d, option)
 					_:
 						comment = _ce_qui_finit(d, etape, ecrites)
 						if comment != "":
@@ -377,6 +474,35 @@ func _tester_sans_commande() -> void:
 	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
 	_verifier(pages.size() > 0 and pages.size() < 18, "des quêtes jouées, et des pages « à venir » entre elles")
 	joueur.free()
+
+
+# Le garde : une étape qui attend encore une ligne du journal (ni « quand » ni « cible ») doit
+# l'attendre d'un code chargé sans option. Ce que seuls les modules de --debug écrivent
+# (debug_ennemis.gd : « [ennemi] mort », debug_combat.gd…) bloquerait un joueur.
+func _tester_sans_debug() -> void:
+	print("\n-- Aucune étape n'attend une ligne de --debug --")
+	var ecrites := _ecrites_par_le_jeu()
+	var de_debug: Array[String] = []
+	var encore: Array[String] = []
+	for fiche: Dictionary in Recit.quetes():
+		for etape: Dictionary in fiche["etapes"]:
+			for quoi: Dictionary in [etape] + etape.get("options", []):
+				if not quoi.has("trace") or quoi.has("quand") or quoi.has("cible") or quoi.has("qui"):  # « qui » : lui parler suffit
+					continue
+				var la := "%d/%s" % [fiche["numero"], etape["id"]]
+				encore.append(la)
+				var ecrite := false
+				for une in str(quoi["trace"]).split("|"):
+					une = une.trim_prefix("^")
+					var categorie := une.trim_prefix("\\[").get_slice("\\]", 0)
+					var mot := une.get_slice("\\] ", 1).get_slice(" ", 0).get_slice(":", 0)
+					var par_mot := mot == "" or not RegEx.create_from_string("^[\\wàâçéèêëîïôûùüÿœ']+$").search(mot) \
+						or ecrites.has(categorie + "|*") or ecrites.has(categorie + "|" + mot)
+					ecrite = ecrite or ecrites.has(categorie) and par_mot or ecrites.has(une.trim_prefix("\\[histoire\\] "))
+				if not ecrite:
+					de_debug.append("%s (%s)" % [la, quoi["trace"]])
+	_verifier(de_debug.is_empty(), "chaque ligne encore attendue est écrite sans --debug ; sinon : %s" % [de_debug])
+	print("        encore au journal, le temps de passer aux signaux (%d) : %s" % [encore.size(), ", ".join(encore)])
 
 
 # Sauvé puis relu, comme le fait sauvegarde.gd (JSON, nombres en flottants).

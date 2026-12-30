@@ -10,6 +10,9 @@ extends RefCounted
 const DOSSIER := "res://scripts/bdd/data/essai/histoire"
 const PERSONNAGES := "personnages.json"
 const OUVERTURE := "a_l_ouverture.json"
+## Les vrais signaux du jeu (ecoute_du_jeu.gd) qu'attend « quand » : "nom" ou "nom:sujet".
+const EVENEMENTS := ["ennemi_mort", "lieu_gagne", "garm_vaincu", "dragon_tue", "vague_finie",
+	"carte_ouverte", "siege_tenu"]
 const TYPES := ["aller", "parler", "tenir", "battre", "porter", "choisir", "quete", "script", "attendre"]
 
 static var _quetes: Array = []
@@ -126,8 +129,8 @@ static func fautes(dossier := DOSSIER) -> Array[String]:
 					if str(etape.get("qui", "")) == "":
 						resultat.append("%s : à qui parler (« qui »)" % la)
 				"tenir", "battre", "attendre":
-					if not etape.has("trace") and not etape.has("cible"):
-						resultat.append("%s : « trace » ou « cible »" % la)
+					if not etape.has("trace") and not etape.has("cible") and not etape.has("quand"):
+						resultat.append("%s : « quand », « cible » ou « trace »" % la)
 				"quete":
 					if str(etape.get("quete", "")) == "":
 						resultat.append("%s : quelle quête (« quete »)" % la)
@@ -137,6 +140,11 @@ static func fautes(dossier := DOSSIER) -> Array[String]:
 				"script":
 					if not ResourceLoader.exists(str(etape.get("script", ""))):
 						resultat.append("%s : script introuvable" % la)
+			for avec_quand: Dictionary in [etape] + etape.get("options", []):
+				var quand: Variant = avec_quand.get("quand", [])
+				for voulu: Variant in (quand if quand is Array else [quand]):
+					if not str(voulu).get_slice(":", 0) in EVENEMENTS:
+						resultat.append("%s : « quand » inconnu, « %s »" % [la, voulu])
 			for avec_trace: Dictionary in [etape] + etape.get("options", []):
 				if not avec_trace.has("trace"):
 					continue

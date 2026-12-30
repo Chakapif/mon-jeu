@@ -11,6 +11,7 @@ const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const Curseur := preload("res://scripts/curseur.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
@@ -147,6 +148,8 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
 	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
 		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
+	if Catalogue.systeme_actif("lieu_village_abandonne"):
+		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
@@ -170,6 +173,7 @@ func _ready() -> void:
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	Metiers.installer(self, $Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats") or Styles.actif():
 		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("construction"):
@@ -269,6 +273,7 @@ func _changer_de_chateau() -> void:
 			etal.owner = null
 			etal.reparent(marche, false)
 		etals.free()
+	add_child(load("res://scripts/tour_des_remparts.gd").new())  # le tour par le chemin de ronde, au journal
 	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 

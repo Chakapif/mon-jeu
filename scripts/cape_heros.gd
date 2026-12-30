@@ -66,6 +66,7 @@ func _regler(corps: Skeleton3D, pilote: Skeleton3D, fiche: Dictionary) -> void:
 			place.affine_inverse() * (bout + cote), membre["rayon"])
 	pilote.child_entered_tree.connect(_sur_un_objet)
 	pilote.child_exiting_tree.connect(_sur_un_objet)
+	tree_entered.connect(_bientot)
 	_bientot()
 
 
@@ -103,9 +104,18 @@ func _capsule(os: String, debut: Vector3, fin: Vector3, rayon: float) -> SpringB
 	capsule.bone_name = os
 	capsule.radius = rayon
 	capsule.height = debut.distance_to(fin) + rayon * 2.0
+	# Hors de l'arbre (le héros d'une carte qui s'ouvre), Godot refuse de la placer sur l'os :
+	# elle se place en y entrant.
+	if capsule.is_inside_tree():
+		_placer(capsule, debut, fin)
+	else:
+		capsule.tree_entered.connect(_placer.bind(capsule, debut, fin), CONNECT_ONE_SHOT)
+	return capsule
+
+
+func _placer(capsule: SpringBoneCollisionCapsule3D, debut: Vector3, fin: Vector3) -> void:
 	capsule.position_offset = (debut + fin) / 2.0
 	capsule.rotation_offset = Quaternion(Vector3.UP, debut.direction_to(fin))
-	return capsule
 
 
 # --- Ce qui est rangé dans le dos ----------------------------------------------
@@ -127,6 +137,10 @@ func _bientot() -> void:
 
 func _retenir_ce_qui_est_au_dos() -> void:
 	_a_refaire = false
+	# Carte quittée : le héros sort de l'arbre, ses objets aussi. Rien à poser sur des os
+	# qui ne sont plus là ; à son retour dans l'arbre, tout est refait (_regler()).
+	if not is_inside_tree() or not is_instance_valid(_pilote) or not _pilote.is_inside_tree():
+		return
 	for retenue in _retenues:
 		retenue.free()
 	_retenues.clear()

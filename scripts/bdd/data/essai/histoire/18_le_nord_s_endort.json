@@ -68,8 +68,8 @@
 				-104.0
 			],
 			"rayon_m": 12.0,
-			"journal": "Le lac, à l'aube, au nord de la forteresse.",
-			"ou": "au bord du lac, au nord de la forteresse"
+			"journal": "Le lac, à l'aube. L'eau y est noire.",
+			"ou": "au bord du lac"
 		},
 		{
 			"id": "eau_noire",
@@ -193,7 +193,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Le lac est au nord de la forteresse. L'eau y est devenue noire.",
+			"texte": "Au lac, l'eau est devenue noire.",
 			"voix": ""
 		}
 	]

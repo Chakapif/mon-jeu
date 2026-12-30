@@ -10,6 +10,7 @@ extends "res://scripts/test_fichier_de_partie.gd"
 
 const Emergence := preload("res://scripts/emergence.gd")
 const Enchantements := preload("res://scripts/enchantements.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
@@ -389,7 +390,8 @@ func _tester_longue_vue() -> void:
 # Les lignes de la vague [param numero], sans celle qui dit de quoi une vague solide est
 # faite : celle-là est vérifiée ici, une seule, et le compte y est.
 func _lignes_de_la_vague(numero: int, nombre: int) -> Array:
-	var lignes := _lignes("[vagues] ")
+	var naissance := RegEx.create_from_string("^\\[vagues\\] vague \\d+ : \\w+ naît en ")
+	var lignes := _lignes("[vagues] ").filter(func(ligne: String) -> bool: return naissance.search(ligne) == null)
 	if not Catalogue.systeme_actif("vagues_solides"):
 		return lignes
 	var debut := "[vagues] vague %d solide : " % numero
@@ -514,6 +516,18 @@ func _tester_metiers() -> void:
 	_verifier(mineur.couper(rocher), "il mine %s" % rocher.name)
 	await _attendre_que(func() -> bool: return not mineur.coupe_en_cours(), 30.0)
 	_prouver(["pierre", "outils_qualite"])
+	var equarrisseur: Node = current_scene.get_node("Equarrisseur")
+	var corps := _faire_venir("squelette_guerrier", "")
+	corps.global_position = _moi.global_position + Vector3(0.0, 0.0, 1.5)
+	await _images(2)
+	CoupDonne.porter(corps, 10000000)
+	corps.butin = {}
+	_recues.clear()
+	_verifier(equarrisseur.depecer(corps), "il dépèce %s" % corps.name)
+	await _attendre_que(func() -> bool: return not equarrisseur.au_travail(), 15.0)
+	if equarrisseur._choix != null:
+		equarrisseur._garder(equarrisseur._options[0])
+	_prouver(["metiers"])
 	var chantier: Node = current_scene.get_node("Construction")
 	var ou := _case_a_batir(chantier)
 	_poser(Plan.centre(ou) + Vector3(Plan.CASE * 1.5, chantier._mesurer(ou)["y"] + 0.3, 0.0))
@@ -693,6 +707,7 @@ func _tester_quetes_et_terminal() -> void:
 	var hud: Node = current_scene.get_node("Hud")
 	hud._sur_sort_pose(_joueur.personnage.sorts.obtenir_barre()[0], hud.emplacements_sorts[2])
 	var dialogue: Node = current_scene.get_node("Dialogue")
+	_joueur.quetes.donneurs_muets.clear()  # l'histoire fait taire les anciennes quêtes de Maëlle : on en prend une quand même
 	dialogue._ouvrir(_pnj("pnj_villageoise"))
 	var id: String = dialogue._quete
 	dialogue.bouton_accepter.pressed.emit()

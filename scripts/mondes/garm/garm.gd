@@ -97,6 +97,8 @@ var plus_long_calme := 0.0
 func _ready() -> void:
 	super()
 	ecart_heros = 0.0
+	if fait_quoi == Garm.DORT:
+		epargner("couché, il dort")
 
 
 func _installer_modele() -> void:
@@ -209,6 +211,7 @@ func _physics_process(delta: float) -> void:
 
 func _changer(nouveau: Garm, secondes := 0.0) -> void:
 	fait_quoi = nouveau
+	epargner("couché, il dort" if nouveau == Garm.DORT else "")  # ennemi.gd : ni ciblé, ni blessé, sans barre
 	_reste = secondes
 	_depuis = 0.0
 

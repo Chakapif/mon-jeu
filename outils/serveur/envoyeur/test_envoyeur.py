@@ -182,6 +182,13 @@ class TestEnvoyeur(unittest.TestCase):
                     self.assertNotIn(texte, erreur + "\n".join(self.journal()))
         self.assertEqual("", self.en_ligne())
 
+    def test_trace_d_une_icone_part_adresse_ailleurs_non(self):
+        trace = "25.875 3.25." + "5.5-108.938 108.938"   # le bélier de l'arbre de talents, coupé en deux pour ce fichier
+        self.commit("belier.svg", f'<svg viewBox="0 0 512 512"><path fill="#fff" d="M10 10l{trace}z"/></svg>\n')
+        self.assertEqual(1, self.accepte(quoi="branche")["commits"])
+        self.commit("lien.svg", '<svg><text>10.20.' + '30.40</text><path d="M1 1"/></svg>\n')
+        self.refuse("lien.svg, ligne 1 : adresse de machine", quoi="branche")
+
     def test_efface_ensuite_reste_refuse(self):
         self.commit("lac.gd", PRIVES["dossier personnel"] + "\n")
         self.commit("lac.gd", "extends Node\n")

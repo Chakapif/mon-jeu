@@ -17,7 +17,7 @@
 		"couleur": "b8c4d066"
 	},
 	"nuit": {
-		"_": "Quête 2 (nuit.gd) : la carte n'a pas d'heure, on baisse le soleil, la lumière ambiante et la luminosité. « part » : ce qu'il en reste la nuit.",
+		"_": "Quête 2 (nuit.gd) : la carte n'a pas d'heure, on baisse le soleil, la lumière ambiante et la luminosité. « part » : ce qu'il en reste la nuit. Avant les torches : 0.12, 0.35, 0.7 (trop sombre, on ne voyait rien).",
 		"quand": {
 			"02_la_porte": [
 				"portes",
@@ -25,12 +25,72 @@
 			]
 		},
 		"part": {
-			"light_energy": 0.12,
-			"ambient_light_energy": 0.35,
-			"adjustment_brightness": 0.7
+			"light_energy": 0.2,
+			"ambient_light_energy": 0.5,
+			"adjustment_brightness": 0.82
 		},
 		"tombe_s": 8.0,
 		"leve_s": 12.0
+	},
+	"torches": {
+		"_": "Quête 2 (torches.gd) : allumées la nuit, dans la cour (x, z) et de part et d'autre de chaque porte, dedans et dehors (écart au bord du passage, recul devant et derrière). énergie, portée, couleur : leur lumière. allume_s : le temps de s'allumer ou de s'éteindre.",
+		"cour": [
+			[
+				72,
+				-20
+			],
+			[
+				86,
+				-20
+			],
+			[
+				100,
+				-20
+			],
+			[
+				112,
+				-20
+			],
+			[
+				72,
+				0
+			],
+			[
+				86,
+				0
+			],
+			[
+				100,
+				0
+			],
+			[
+				112,
+				0
+			],
+			[
+				76,
+				20
+			],
+			[
+				88,
+				20
+			],
+			[
+				100,
+				20
+			],
+			[
+				112,
+				20
+			]
+		],
+		"porte_ecart_m": 1.0,
+		"porte_recul_m": 2.0,
+		"hauteur_m": 2.3,
+		"energie": 3.0,
+		"portee_m": 11.0,
+		"couleur": "ffa04a",
+		"allume_s": 3.0
 	},
 	"vague": {
 		"_": "Quête 2 (porte.gd). « portes » : le héros à moins de « pres_m » du château, la cloche sonne, la nuit tombe et on appelle la vague de l'horloge du monde ; une porte refermée, ou « minute_s » sans rien, et elle arrive. Elle a toujours « ennemis » ennemis et vient pour la porte (intention « porte »). « vague » : refusée, on réessaie toutes les « reessai_s », et au bout de « secours_s » une vague simple part (vagues.gd). « mur » : Roland vient vers le héros à « roland_vitesse ».",
@@ -144,8 +204,8 @@
 		"tables_vues_m": 4.0,
 		"portes": [
 			{
-				"x": -10.4,
-				"z": 2.4,
+				"x": -6.0,
+				"z": 12.0,
 				"tour_deg": 110.0,
 				"couchee": true
 			},
@@ -173,11 +233,16 @@
 			"haut_m": 0.55
 		},
 		"trappe_m": 1.8,
-		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ».",
+		"_consignes": "Ce que dit l'objectif une fois la trappe ouverte, à la place de la fiche : « suit », le repère est sur Isaure ; « attend », sur l'enfant.",
+		"consignes": {
+			"suit": {"journal": "Emmène l'enfant chez Isaure, au marché. Ne le distance pas.", "ou": "chez Isaure, au marché de la forteresse"},
+			"attend": {"journal": "L'enfant s'est arrêté. Va le chercher, ou pars sans lui.", "ou": "l'enfant, derrière toi"}
+		},
+		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ». « vitesse » : un peu moins que le héros (10 m/s) ; à courir tout droit, on le perd.",
 		"enfant": {
 			"modele": "res://assets/habitants/thibault.glb",
 			"echelle": 0.58,
-			"vitesse": 3.2,
+			"vitesse": 8.6,
 			"suit_m": 24.0,
 			"pres_m": 1.8,
 			"avec_m": 14.0,
@@ -234,6 +299,7 @@
 					"voix": ""
 				}
 			]
-		}
+		},
+		"_portes_places": "La première, couchée dans l'herbe à plus de 6 m de la trappe et loin du feu de la maison : la regarder n'ouvre pas aussi la trappe."
 	}
 }

@@ -123,7 +123,7 @@
 	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine. Règle : ce qu'il y a à voir (« voir », cherché au journal par test_moments_du_siege.gd) arrive en moins de trente secondes. belier_avance_s : le bélier a déjà monté tant de secondes. chef_part : la vie qui reste au chef. armee_m : l'armée est déjà là. herse_baissee : la herse est tombée, des ennemis sont devant et la brute arrive. « /nuit 11 » : à la onzième minute.",
 	"heure": {
 		"annonces": [
-			{"avant_l_aube_s": 180, "phrase": "Le ciel pâlit à l'est.\nEncore trois minutes."},
+			{"avant_l_aube_s": 180, "phrase": "Le ciel pâlit.\nEncore trois minutes."},
 			{"avant_l_aube_s": 60, "phrase": "L'aube est toute proche.\nEncore une minute."},
 			{"avant_l_aube_s": 0, "phrase": "Le jour se lève.\nLeur chef tient encore : abats-le."}
 		]

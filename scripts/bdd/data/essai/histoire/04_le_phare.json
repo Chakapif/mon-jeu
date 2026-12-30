@@ -12,7 +12,7 @@
 		},
 		{
 			"qui": "",
-			"texte": "Il est au nord-ouest de la forteresse, au bout de la côte aux épaves.",
+			"texte": "Il est au bout de la côte aux épaves.",
 			"voix": ""
 		}
 	],
@@ -23,7 +23,7 @@
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : phare",
 			"exemple": "[histoire] passage : phare",
-			"journal": "Le phare de la côte s'est éteint. Va voir, au nord-ouest de la forteresse.",
+			"journal": "Le phare de la côte aux épaves s'est éteint. Va voir.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -36,7 +36,7 @@
 				0,
 				-168
 			],
-			"ou": "au pied du phare, sur la côte aux épaves, au nord-ouest de la forteresse"
+			"ou": "au pied du phare, sur la côte aux épaves"
 		},
 		{
 			"id": "porte",
@@ -98,7 +98,7 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : phare allumé",
 			"exemple": "[histoire] passage : phare allumé",
-			"journal": "Allume le feu.",
+			"journal": "Le foyer est au milieu. Allume le feu.",
 			"memoire": {
 				"fait:phare_allume": true
 			},

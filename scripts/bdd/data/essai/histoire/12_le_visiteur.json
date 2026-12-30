@@ -14,13 +14,14 @@
 				-8.0
 			],
 			"rayon_m": 18,
-			"journal": "Rentre à la forteresse, au sud-est de la porte de guerre.",
-			"ou": "dans la cour de la forteresse, au sud-est de la porte de guerre"
+			"journal": "Rentre à la forteresse, dans sa cour.",
+			"ou": "dans la cour de la forteresse"
 		},
 		{
 			"id": "visiteur",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/visiteur.gd",
+			"quand": "carte_ouverte:essai",
 			"trace": "\\[carte\\] ouverte : essai",
 			"exemple": "[carte] ouverte : essai",
 			"journal": "Un vieil homme attend dans la cour vide.",
@@ -85,7 +86,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "La forteresse est au sud-est de la porte de guerre. Ceux qui restent y rentrent.",
+			"texte": "Ceux qui restent rentrent à la forteresse.",
 			"voix": ""
 		}
 	]

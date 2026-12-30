@@ -8,6 +8,7 @@
 		{
 			"id": "vorndrak",
 			"type": "battre",
+			"quand": "dragon_tue",
 			"trace": "\\[combat\\] mort du dragon volant",
 			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
 			"journal": "Il tourne au-dessus d'elle. Il crie.",
@@ -30,6 +31,7 @@
 			"id": "ciel",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/melusine_part.gd",
+			"quand": "carte_ouverte:essai",
 			"trace": "\\[carte\\] ouverte : essai",
 			"exemple": "[carte] ouverte : essai",
 			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre.",

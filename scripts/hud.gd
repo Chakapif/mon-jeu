@@ -713,6 +713,9 @@ func _sur_glissement_rate(id_sort: String, raison := "lâché hors de la barre")
 func _sur_vidage_demande(emplacement: EmplacementSort) -> void:
 	if panneau_talents != null and panneau_talents.is_visible_in_tree():
 		panneau_talents.pose.vider(emplacement.index_emplacement)
+	else:
+		get_node("/root/Debug").noter("sorts", "clic droit sur la case %d : rien, la fenêtre des talents est fermée" % [
+			emplacement.index_emplacement + 1])
 
 
 func _declencher_emplacement_sort(index: int) -> void:
