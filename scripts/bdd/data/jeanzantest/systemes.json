@@ -41,5 +41,7 @@
 	"touche_5_etourdi": true,
 	"alerte_de_vie": true,
 	"herse": true,
-	"commande_restart": true
+	"commande_restart": true,
+	"reveil_blanc": true,
+	"epreuves": true
 }
