@@ -52,7 +52,7 @@ func _ready() -> void:
 	barre = BarreBoss.new()
 	add_child(barre)
 	personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: barre.actualiser(pv))
-	get_node("BarreVie").visible = false  # la grande suffit
+	get_node("BarreVie").queue_free()  # la grande suffit
 	butin_pris.connect(_partir)
 
 

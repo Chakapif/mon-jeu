@@ -89,6 +89,7 @@ func _sa_venue() -> void:
 	_verifier(corps.global_position.distance_to(Lieu.place("demon")) < 3.0, "il entre dans la salle sans attaquer en chemin")
 	_verifier(corps.pv_max == _perso.degats_au_niveau(int(Assaut.reglages()["demon"]["vie"])) and corps.barre.visible and corps.barre.valeur() == corps.pv_max,
 		"%d points de vie, sur sa grande barre" % corps.pv_max)
+	_verifier(not corps.has_node("BarreVie"), "et pas de petite barre au-dessus de lui")
 	var os: Skeleton3D = corps.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
 	var taille := (os.global_transform * os.get_bone_global_rest(os.find_bone("Head_end"))).origin.y - corps.global_position.y
 	_verifier(taille >= HEROS_M * 4.0 - 0.02, "%.2f m au crâne, quatre fois le héros" % taille)
