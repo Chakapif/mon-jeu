@@ -223,12 +223,52 @@ func chemin_de(carte: String) -> String:
 ## sauvegarde automatique (tests, --headless), ne fait rien.
 func ouvrir_carte(nom: String) -> void:
 	carte = nom
+	if not en_visite():
+		visite = {}
 	rechargement = false
 	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
 	if not _automatique:
 		return
-	chemin = chemin_de(nom)
+	chemin = chemin_de(visite.get("de", nom))
 	demarrer()
+	if en_visite():
+		_position_relue = null  # sa place est sur l'autre carte
+		visite["garde"] = {"au_sol": au_sol, "chateau": chateau, "lieux": lieux, "coffres": coffres}
+		_vider_la_carte()
+
+
+# --- Le même héros sur une autre carte ----------------------------------------
+# Le vrai siège : le héros quitte sa carte pour une autre, et sa partie le suit. Tout s'écrit
+# dans le même fichier : ce qu'il gagne, et sa mort. Sa carte l'attend telle quelle (objets au
+# sol, château, lieux, coffres), et il y revient là où il l'a quittée. Ce qu'il jette là-bas y reste.
+
+## {"de", "vers" : les cartes ; "position", "depart" : où il était, où l'on commence ;
+## "garde" : ce qui attend sur sa carte}. Vide : il est chez lui.
+var visite := {}
+
+
+func en_visite() -> bool:
+	return visite.get("vers", "") == carte and carte != ""
+
+
+## Faux, sans rien faire : en pleine mort, ou pendant un combat qu'on ne quitte pas.
+func partir_en_visite(vers: String) -> bool:
+	var heros := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
+	if heros == null or quitter_tue or en_visite() or heros.get_node("RetourAuSpawn").en_cours():
+		return false
+	var ici := _ou_reprendre() if actif else heros.global_position
+	var point := heros.get_parent().get_node_or_null("SpawnPoint") as Node3D
+	conclure()
+	visite = {"de": carte, "vers": vers, "position": ici, "depart": point.global_position if point != null else ici, "garde": {}}
+	get_node("/root/Debug").noter("carte", "il part de %s pour %s, avec sa partie" % [carte, vers])
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Cartes.CARTES[vers]["scene"])
+	return true
+
+
+# Ce que la carte garde : pendant une visite, celui de sa carte à lui.
+func _de_sa_carte(quoi: String) -> Variant:
+	return visite["garde"][quoi] if visite.get("garde", {}).has(quoi) else get(quoi)
 
 
 ## --- Tout perdre à la mort -------------------------------------------------
@@ -242,7 +282,7 @@ func tout_perdu() -> bool:
 ## Numéro de la manche en cours : 1 au départ, un de plus après chaque partie
 ## perdue. Une valeur par carte.
 func manche() -> int:
-	return int(_carnet().get_value("manches", carte, 1))
+	return int(_carnet().get_value("manches", visite.get("de", carte), 1))
 
 
 ## À la mort : remplace la partie écrite par une partie neuve, au point
@@ -257,6 +297,9 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	if get_tree().get_first_node_in_group("mort_gratuite") != null or abri != null and abri.mort_gratuite():
 		get_node("/root/Debug").noter("sécurité", "mort pendant un essai ou juste après : rien n'est perdu")
 		return false
+	if en_visite():
+		depart = visite["depart"]
+		lieu = visite["position"]
 	garder_une_copie("mort")
 	var compte_d_avant := compte.duplicate()
 	var voyage := _voyage()
@@ -268,7 +311,10 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 		var degats := chateau
 		var visites := lieux
 		var vides := coffres
+		var garde: Dictionary = visite.get("garde", {})
 		_vider_la_carte()
+		if en_visite():
+			visite["garde"] = {}
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
 		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
@@ -284,6 +330,8 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 			chateau = degats
 			lieux = visites
 			coffres = vides
+			if en_visite():
+				visite["garde"] = garde
 			compte = compte_d_avant
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
@@ -329,7 +377,7 @@ func recommencer() -> void:
 	_noter_au_carnet("manches", suivante)
 	_corps = null
 	manche_commencee.emit(suivante)
-	_recharger()
+	_recharger(true, true)
 
 
 ## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
@@ -352,15 +400,18 @@ func recharger_carte() -> bool:
 	return true
 
 
-func _recharger(joueur_neuf := true) -> void:
+func _recharger(joueur_neuf := true, chez_lui := false) -> void:
 	if joueur_neuf:
 		get_node("/root/Joueur").reinitialiser()
 		_vider_la_carte()
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		rechargement = true
-		FormesGardees.garder(get_tree().current_scene)
-		get_tree().reload_current_scene.call_deferred()
+		if chez_lui and en_visite():
+			get_tree().change_scene_to_file.call_deferred(Cartes.CARTES[visite["de"]]["scene"])
+		else:
+			FormesGardees.garder(get_tree().current_scene)
+			get_tree().reload_current_scene.call_deferred()
 
 
 # Ni test ni vérification ne touche à la partie du joueur.
@@ -380,7 +431,7 @@ func _noter_au_carnet(section: String, valeur) -> bool:
 	if chemin_carnet == "":
 		return false
 	var fichier := _carnet()
-	fichier.set_value(section, carte, valeur)
+	fichier.set_value(section, visite.get("de", carte), valeur)
 	if fichier.save(chemin_carnet) != OK:
 		push_warning("sauvegarde.gd : %s non écrit" % chemin_carnet)
 		return false
@@ -392,6 +443,7 @@ func _noter_au_carnet(section: String, valeur) -> bool:
 func fermer_carte() -> void:
 	carte = ""
 	FormesGardees.lacher()
+	visite = {}
 	actif = false
 	_demandee = false
 	_position_relue = null
@@ -591,6 +643,8 @@ func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
 # Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
 # ni hors de la carte, ni en plein ciel.
 func _ou_reprendre() -> Vector3:
+	if not visite.is_empty():
+		return visite["position"]
 	var voyage := _voyage()
 	if voyage != null:
 		return voyage.place_de_depart()
@@ -669,14 +723,10 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 			partie["quitte_expres"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
-	if not au_sol.is_empty():
-		partie["au_sol"] = au_sol
-	if not chateau.is_empty():
-		partie["chateau"] = chateau
-	if not lieux.is_empty():
-		partie["lieux"] = lieux
-	if not coffres.is_empty():
-		partie["coffres"] = coffres
+	for quoi: String in ["au_sol", "chateau", "lieux", "coffres"]:
+		var garde: Variant = _de_sa_carte(quoi)
+		if not garde.is_empty():
+			partie[quoi] = garde
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
