@@ -73,15 +73,21 @@ static func _donnees() -> Dictionary:
 	return _lus
 
 
-## Un coup donné par un autre que le héros : l'ennemi ne se retourne pas contre lui.
-static func blesser(ennemi: CharacterBody3D, montant: int) -> void:
+## La seule porte pour un coup donné par un autre que le héros : l'ennemi ne se retourne pas
+## contre lui, ni critique ni chiffre à l'écran (coup_donne.gd est pour le héros), et une ligne
+## au journal. [param de] : qui frappe ; [param avec] : avec quoi.
+static func blesser(ennemi: CharacterBody3D, montant: int, de: String, avec: String) -> void:
+	var debug := ennemi.get_node("/root/Debug")
+	var avant: int = ennemi.personnage.obtenir_pv()
 	var mission: RefCounted = ennemi.marche
-	if mission == null or not "_par_un_autre" in mission:
-		ennemi.subir_degats(montant)
-		return
-	mission._par_un_autre = true
+	var en_mission := mission != null and "_par_un_autre" in mission
+	if en_mission:
+		mission._par_un_autre = true
 	ennemi.subir_degats(montant)
-	mission._par_un_autre = false
+	if en_mission:
+		mission._par_un_autre = false
+	debug.noter("combat", "%s blesse %s : %s, %d de vie en moins" % [
+		de, debug.id_de(ennemi), avec, avant - ennemi.personnage.obtenir_pv()])
 
 
 func viser(autre: Node3D) -> void:

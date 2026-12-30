@@ -11,6 +11,7 @@ extends Node3D
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const Mission := preload("res://scripts/mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 
@@ -360,4 +361,4 @@ func faire_lever_le_jour(delta: float) -> void:
 		nuit.sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52).lerp(Color(0.85, 0.62, 0.45), part))
 	var restent: Array[CharacterBody3D] = nuit.vivants()
 	if not restent.is_empty() and _aube > 2.0 and fmod(_aube, 0.7) < delta:
-		restent[0].subir_degats(100000000)
+		Mission.blesser(restent[0], 100000000, "aube", "la lumière du jour")

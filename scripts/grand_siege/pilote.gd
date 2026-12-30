@@ -10,6 +10,7 @@ extends RefCounted
 ##               Ce qui sépare un habile d'un maladroit : reaction_s, esquive, pause_s, hesite_s,
 ##               prudence, tire.
 
+const Mission := preload("res://scripts/mission.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const VITESSE := 10.0
 const CONTACT := 2.6         # m : à portée d'épée
@@ -253,7 +254,7 @@ func _abattre(delta: float) -> bool:
 	var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
 	_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
 	if _coups[ennemi] >= tient * gros:
-		ennemi.subir_degats(100000000)
+		Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
 	return true
 
 
