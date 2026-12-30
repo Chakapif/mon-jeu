@@ -49,11 +49,13 @@ func _tester_l_elephant_abat_la_tour(nom: String) -> void:
 		print("   il est en %s (repère du mur), état %d, charge %d" % [_mur.pan.to_local(_elephant.global_position).snappedf(0.1),
 			_elephant.etat, _elephant.charge])
 		print("   journal : %s" % [_lignes.slice(avant).filter(func(l: String) -> bool: return nom in l or "elephant" in l).slice(-12)])
-	else:
-		var notees := _lignes.slice(avant).filter(func(l: String) -> bool: return l.begins_with("[combat] %s, la tour : " % nom))
-		_verifier(notees.size() == int(_mur.reglages["tour"]["coups"]) and "fissurée, encore" in notees[0]
-			and notees[-1].begins_with("[combat] %s, la tour : écroulée, en (" % nom),
-			"%s : chaque charge dans la tour a sa ligne au journal, avec l'endroit : %s" % [nom, notees.slice(-2)])
+		_elephant.free()
+		_mur.reparer()
+		return
+	var notees := _lignes.slice(avant).filter(func(l: String) -> bool: return l.begins_with("[combat] %s, la tour : " % nom))
+	_verifier(notees.size() == int(_mur.reglages["tour"]["coups"]) and "fissurée, encore" in notees[0]
+		and notees[-1].begins_with("[combat] %s, la tour : écroulée, en (" % nom),
+		"%s : chaque charge dans la tour a sa ligne au journal, avec l'endroit : %s" % [nom, notees.slice(-2)])
 	_elephant.free()
 	await _images(400)  # les blocs ont fini de tomber
 	_verifier(_restes_a_la_place().is_empty(), "%s : plus rien à la place de la tour : %s" % [nom, _restes_a_la_place().slice(0, 8)])
@@ -77,17 +79,18 @@ func _restes_a_la_place() -> Array:
 	for maille: MeshInstance3D in _mur._morceaux:
 		var vers: Transform3D = _mur.pan.global_transform.affine_inverse() * maille.global_transform
 		var points := 0
-		for point in maille.mesh.get_faces():
+		for point: Vector3 in maille.mesh.get_faces():
 			var ici := vers * point
 			if absf(ici.x) < pied.x - 0.1 and absf(ici.z) < pied.y + 1.0 and ici.y > 1.6:
 				points += 1
 		if points > 0:
 			restes.append("%d points de %s" % [points, maille.name])
 	for objet: VisualInstance3D in current_scene.find_children("*", "VisualInstance3D", true, false):
-		if not objet.is_visible_in_tree() or objet is GPUParticles3D or objet is CPUParticles3D or _mur._morceaux.has(objet):
+		if not objet.is_visible_in_tree() or objet is GPUParticles3D or objet is CPUParticles3D or _mur._morceaux.has(objet) \
+				or objet in _mur._eboulis.values():  # ses blocs : plus bas
 			continue
 		var boite: AABB = objet.global_transform * objet.get_aabb()
-		var ici := _mur.pan.to_local(boite.get_center())
+		var ici: Vector3 = _mur.pan.to_local(boite.get_center())
 		if absf(ici.x) < pied.x and absf(ici.z) < pied.y + 1.0 and ici.y > 1.6 and boite.size.length() < 30.0:
 			restes.append("%s en %s" % [_mur.pan.get_path_to(objet) if _mur.pan.is_ancestor_of(objet) else objet.get_path(), ici.snappedf(0.1)])
 	var blocs: MultiMeshInstance3D = _mur._eboulis.get(MurCassable.MILIEU)
