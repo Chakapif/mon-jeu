@@ -160,6 +160,7 @@ func _lancer() -> void:
 		await _tester_la_grenade()
 		await _tester_la_souris()
 		await _tester_ce_qui_le_baisse()
+		await _tester_l_avion()
 		await _tester_la_partie()
 		await _tester_la_mort()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
@@ -474,6 +475,101 @@ func _tester_ce_qui_le_baisse() -> void:
 	final.free()
 	await _images()
 	_verifier(_soldat.en_main, "et relevé en sortant")
+
+
+func _tester_l_avion() -> void:
+	print("-- L'avion --")
+	var avion: Node = _soldat.avion
+	_joueur.global_position = ICI
+	_guerir()
+	await _physique(20)
+	var place := _joueur.global_position
+	var refus: String = avion.refus()
+	_verifier(refus == "" or refus.begins_with("Il faut le ciel"), "à découvert, il peut venir : « %s »" % refus)
+	if refus != "":
+		return
+	var toit := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(6, 1, 6)
+	toit.add_child(forme)
+	toit.position = place + Vector3.UP * 8.0
+	_carte.add_child(toit)
+	await _physique(3)
+	_touche(KEY_3)
+	_verifier(not avion.en_vol and avion.attente == 0.0, "sous un toit : refusé, l'attente n'est pas dépensée")
+	toit.free()
+	var ennemi := await _poser_un_ennemi("squelette_guerrier", 8.0)
+	ennemi.set_physics_process(false)
+	await _physique(3)
+	_touche(KEY_3)
+	await _images()
+	_verifier(avion.en_vol and _soldat.vue.global_position.y > place.y + 40.0 and _soldat.vue.current, "touche 3 : à bord, la vue est en haut")
+	_verifier(_joueur.global_position.distance_to(place) < 0.5 and not _joueur.knight.visible and _combat.intouchable, "le corps reste à sa place, caché et intouchable")
+	var pv: int = _donnees.personnage.obtenir_pv()
+	_combat.recevoir_degats(500)
+	_verifier(_donnees.personnage.obtenir_pv() == pv, "aucun coup ne le touche")
+	_verifier(not _combat.lancer(_soldat.ROULADE), "ni roulade à bord")
+	var vie: int = ennemi.personnage.obtenir_pv()
+	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
+	await _physique(25)
+	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
+	var avant: Vector3 = avion._pilote.place
+	_clic(MOUSE_BUTTON_LEFT, true)
+	await _physique(6)
+	_clic(MOUSE_BUTTON_LEFT, false)
+	_verifier(avion._bilan.get("obus", 0) == 1 and avion._pilote.place.distance_to(avant) > 0.5, "un clic, un obus ; l'avion tourne")
+	await _physique(70)
+	_verifier(not is_instance_valid(ennemi) or ennemi.personnage.obtenir_pv() < vie, "l'obus blesse l'ennemi visé")
+	_touche(KEY_G)
+	_touche(KEY_G)
+	_verifier(avion._bilan.get("bombe", 0) == 1 and avion.bombes == 0, "une seule bombe par vol")
+	await _physique(150)
+	var partie := JSON.stringify(_donnees.vers_dictionnaire())
+	_verifier("avion" not in partie, "rien de l'avion dans la partie")
+	for essai: Node in get_nodes_in_group("essai_en_cours"):
+		essai.arreter("test")
+	await _physique(5)
+	_verifier(not avion.en_vol and _joueur.global_position.distance_to(place) < 1.0 and _joueur.knight.visible and not _combat.intouchable
+		and _joueur.is_physics_processing(), "/stop : au sol, à sa place, visible et vulnérable")
+	_verifier(_soldat.en_main and avion.attente > 60.0 and not avion.appeler(), "le fusil revient ; l'avion se fait attendre")
+	avion.attente = 0.0
+	avion.appeler()
+	await _images()
+	avion.reste = 0.02
+	await _physique(5)
+	_verifier(not avion.en_vol and _joueur.get_node("VolPlane").actif() and _joueur.global_position.y > place.y + 30.0, "le temps écoulé : il saute en vol plané")
+	_verifier(Vector2(_joueur.global_position.x - place.x, _joueur.global_position.z - place.z).length() <= 62.0, "et pas loin du combat")
+	_verifier(not _soldat.en_main and not _donnees.personnage.sorts.est_pretee(), "en l'air, sa barre normale")
+	_joueur.get_node("VolPlane").arreter()
+	_joueur.global_position = ICI
+	_joueur.velocity = Vector3.ZERO
+	_guerir()
+	await _physique(20)
+	_verifier(_soldat.en_main, "au sol, le fusil revient")
+	avion.attente = 0.0
+	avion.appeler()
+	avion.vie = 0.0
+	await _physique(3)
+	_verifier(not avion.en_vol and _joueur.get_node("VolPlane").actif(), "abattu : il saute plus tôt")
+	_joueur.get_node("VolPlane").arreter()
+	_joueur.global_position = ICI
+	_joueur.velocity = Vector3.ZERO
+	await _physique(20)
+	avion.attente = 0.0
+	avion.appeler()
+	_facons.rendre()
+	await _physique(3)
+	_verifier(not avion.en_vol and _joueur.global_position.distance_to(ICI) < 2.0 and _joueur.knight.visible and not _combat.intouchable, "façon rendue en plein vol : le héros est au sol, entier")
+	_facons.prendre("soldat")
+	avion.attente = 0.0
+	if is_instance_valid(ennemi):
+		ennemi.queue_free()
+	await _images()
+
+
+func _viser_de_l_avion(point: Vector3) -> void:
+	_soldat.avion._regarder(point)
 
 
 func _tester_la_partie() -> void:

@@ -16,7 +16,7 @@ extends Node
 ##
 ## Touches, fusil en main : clic gauche tirer, clic droit viser, R recharger, G ou 2 la
 ## grenade (tenir : voir l'arc), 1 la roulade, C s'accroupir, Maj courir, F parler et
-## fouiller, T reposer ou reprendre le fusil.
+## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd).
 
 signal leve
 signal baisse
@@ -48,6 +48,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
+const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
 const COMBAT_FINAL := &"punitions_boss_final"
 ## Calque d'affichage du corps du héros : sa caméra ne le dessine pas, son ombre reste.
@@ -65,6 +66,7 @@ var ecart := 0.0       ## degrés de plus, après une rafale
 var accroupi := false
 var vue: Camera3D
 var fusil: Node3D
+var avion: Node             ## son coup ultime (avion.gd)
 
 var _facons: Node
 var _carte: Node
@@ -95,7 +97,7 @@ var _plancher := 0
 var _sursauts := {}         # ennemi (numéro) -> heure de son dernier sursaut
 var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
-var _raison := ""
+var _secondes := -1         # celles de l'avion, déjà écrites
 
 
 func _init() -> void:
@@ -117,6 +119,10 @@ func _ready() -> void:
 	add_child(vue)
 	fusil = FusilVue.new(self)
 	vue.add_child(fusil)
+	avion = Avion.new(self)
+	add_child(avion)
+	avion.embarque.connect(_sur_l_avion.bind(true))
+	avion.debarque.connect(_sur_l_avion.bind(false))
 	_apercu = ApercuLancer.new()
 	add_child(_apercu)
 	_interface = Interface.new(self, _hud)
@@ -173,12 +179,16 @@ func prendre() -> String:
 ## Le héros d'avant revient tel quel. Peut être appelée deux fois.
 func rendre() -> void:
 	voulu = false
+	if avion != null:
+		avion.couper("rendu")
 	_baisser("rendu")
 	_activer(false)
 
 
 ## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
 func _empeche() -> String:
+	if avion.en_vol:
+		return ""
 	if repose:
 		return "reposé"
 	if _combat.longue_vue_en_main or VolMJ.en_vol(_joueur):
@@ -267,6 +277,8 @@ func _tout_relacher() -> void:
 	_nouvel_appui = false
 	_vise = false
 	_grenade_tenue = false
+	if avion != null:
+		avion.relacher()
 	if _apercu != null:
 		_apercu.cacher()
 
@@ -327,6 +339,10 @@ func _process(delta: float) -> void:
 	_rig.vue_libre = _souris_a_la_vue()
 	if not _rig.vue_libre:
 		_tout_relacher()
+	if avion.en_vol:
+		avion.mener(delta)
+		_montrer_l_avion()
+		return
 	var fiche: Dictionary = reglages["vue"]
 	part_visee = move_toward(part_visee, float(_vise and recharge <= 0.0), delta / float(fiche["passage_s"]))
 	_hauteur = move_toward(_hauteur, fiche["hauteur_accroupi_m" if accroupi else "hauteur_debout_m"], 5.0 * delta)
@@ -361,7 +377,7 @@ func _physics_process(delta: float) -> void:
 	if _depuis_balle > float(reglages["ecart_deg"]["retombe_apres_s"]):
 		ecart = maxf(ecart - float(reglages["ecart_deg"]["retombe_par_s"]) * delta, 0.0)
 	_faire_revenir_les_grenades(delta)
-	if not en_main:
+	if not en_main or avion.en_vol:
 		return
 	if recharge > 0.0:
 		recharge -= delta
@@ -648,6 +664,10 @@ func _eclater(point: Vector3) -> void:
 # l'écran, un cadre y avalerait le clic. Un relâchement passe toujours : une fenêtre qui
 # s'ouvre l'attend peut-être aussi.
 func _input(evenement: InputEvent) -> void:
+	if avion.en_vol:
+		if evenement is InputEventMouseButton and avion.evenement(evenement, _souris_a_la_vue()):
+			get_viewport().set_input_as_handled()
+		return
 	if evenement is InputEventMouseButton:
 		if evenement.pressed and not _souris_a_la_vue():
 			return
@@ -666,6 +686,10 @@ func _shortcut_input(evenement: InputEvent) -> void:
 	# Alt + chiffre reste à la barre d'objets.
 	if touche == null or not touche.pressed or touche.echo or touche.alt_pressed or touche.ctrl_pressed:
 		return
+	if avion.en_vol:
+		if avion.evenement(touche, _souris_a_la_vue()):
+			get_viewport().set_input_as_handled()
+		return
 	if touche.physical_keycode == KEY_T:
 		basculer()
 	elif not _souris_a_la_vue():
@@ -682,7 +706,7 @@ func _shortcut_input(evenement: InputEvent) -> void:
 			KEY_1:
 				_combat.lancer(ROULADE)
 			KEY_3:
-				_dire("L'avion n'est pas encore là")
+				avion.appeler()
 			KEY_C:
 				accroupi = not accroupi
 				_son("soldat_accroupi")
@@ -730,6 +754,26 @@ func _faire_parler(delta: float) -> void:
 			_dire("%s : « %s »" % [dialogue._donnees(habitant).get("nom", "Un habitant"), fiche["textes"].pick_random()])
 			_avant_replique = fiche["entre_s"]
 			return
+
+
+# À bord, l'arme et la grenade tenue disparaissent ; la barre dit le temps qui reste.
+func _sur_l_avion(oui: bool) -> void:
+	_tout_relacher()
+	part_visee = 0.0
+	_recul = Vector2.ZERO
+	accroupi = false
+	fusil.visible = en_main and not oui
+	_secondes = -1
+	if not oui and en_main:
+		_montrer_le_chargeur()
+
+
+func _montrer_l_avion() -> void:
+	var secondes := ceili(avion.reste)
+	if secondes != _secondes:
+		_secondes = secondes
+		_hud.montrer_ressource(maxf(avion.vie, 0.0), avion.fiche["riposte"]["vie"], "Avion : %d s" % secondes,
+			Color(str(reglages["couleur_du_chargeur"])))
 
 
 func _montrer_le_chargeur() -> void:

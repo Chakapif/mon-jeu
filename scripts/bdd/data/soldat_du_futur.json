@@ -25,6 +25,22 @@
 	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3 },
 	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
 	"tir_sur_l_or": { "fenetre_s": 0.5 },
+	"_avion": "Le coup ultime. pilotage : « cercle », il tourne seul et on vise ; « libre », on le pilote (A et D tournent, W et S changent la vitesse). Rien d'autre ne change entre les deux. attente_s part à l'appel.",
+	"avion": {
+		"duree_s": 30.0, "attente_s": 90.0, "pilotage": "cercle", "retour_max_m": 60.0,
+		"cercle": { "hauteur_m": 60.0, "rayon_m": 65.0, "rayon_min_m": 40.0, "rayon_max_m": 105.0, "vitesse": 32.0, "resserre_par_s": 18.0 },
+		"libre": { "vitesse": 34.0, "vitesse_min": 22.0, "vitesse_max": 55.0, "accelere": 12.0, "tourne_deg_s": 38.0, "loin_max_m": 150.0 },
+		"vue": { "champ": 55.0, "champ_min": 16.0, "pas": 0.85, "regard_bas": -88.0, "regard_haut": -12.0 },
+		"_force": "En tout, 42 s d'attaques bien visées au fusil (environ 167 % de l'attaque par seconde) : deux tiers au canon, un tiers à la bombe.",
+		"canon": { "entre_s": 0.9, "vitesse": 150.0, "rayon_m": 4.5, "part_de_l_attaque": 1.45, "effet": { "recul": 1.5, "interrompt": true } },
+		"bombe": {
+			"nombre": 1, "chute_s": 2.2, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"_casse": "Ce qui se casse déjà dans le jeu, et rien d'autre : jamais une maison, un marchand, un coffre ni un objet posé.",
+			"casse": { "rayon_m": 11.0, "arbres_max": 12, "coups_au_mur": 2, "vitesse_du_rocher": 12.0 }
+		},
+		"_riposte": "Les ennemis qui tirent visent l'avion. vie à 0 : le héros saute plus tôt.",
+		"riposte": { "vie": 100.0, "par_tir": 9.0, "chance": 0.4, "entre_tirs_s": 1.4, "portee_m": 110.0 }
+	},
 	"_allure": "En part de la vitesse du héros.",
 	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
 	"vue": {
@@ -57,6 +73,12 @@
 		"soldat_fusil_leve": "le fusil qu'on épaule",
 		"soldat_fusil_baisse": "le fusil qu'on range",
 		"soldat_roulade": "un corps équipé qui roule au sol",
+		"soldat_avion_arrive": "l'avion qui arrive et l'emporte, 1 s",
+		"soldat_avion_canon": "un tir de gros canon, entendu de l'intérieur",
+		"soldat_avion_obus_impact": "l'obus qui explose au sol, de loin",
+		"soldat_avion_bombe": "la bombe qui se décroche",
+		"soldat_avion_bombe_impact": "la grande explosion de la bombe, 3 s",
+		"soldat_avion_touche": "un tir qui frappe la carlingue",
 		"soldat_accroupi": "le bruit de l'équipement quand il s'accroupit"
 	}
 }

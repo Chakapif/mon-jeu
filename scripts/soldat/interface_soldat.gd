@@ -80,6 +80,13 @@ func _process(delta: float) -> void:
 
 
 func _remplir_les_cases() -> void:
+	var avion: Node = _soldat.avion
+	if avion.en_vol:
+		_dire(0, 0.0, 1.0, "", true)
+		_dire(1, avion.avant_obus, avion.fiche["canon"]["entre_s"], "canon")
+		_dire(2, 0.0, 1.0, "bombe" if avion.bombes > 0 else "larguée", avion.bombes == 0)
+		_dire(3, 0.0, 1.0, "%d s" % ceili(avion.reste))
+		return
 	var fusil: Dictionary = _soldat.reglages["fusil"]
 	var grenade: Dictionary = _soldat.reglages["grenade"]
 	_dire(0, _soldat._combat.recharge_restante(_soldat.ROULADE), Catalogue.obtenir_capacite(_soldat.ROULADE)["delai_recharge"], "")
@@ -87,7 +94,7 @@ func _remplir_les_cases() -> void:
 	# Le voile de la grenade ne tombe que s'il n'en reste aucune.
 	_dire(2, _soldat.attente_de_grenade() * float(grenade["une_toutes_les_s"]) if _soldat.grenades == 0 else 0.0,
 		grenade["une_toutes_les_s"], "× %d" % _soldat.grenades)
-	_dire(3, 0.0, 1.0, "à venir", true)
+	_dire(3, avion.attente, avion.fiche["attente_s"], "" if avion.attente > 0.0 else "prêt")
 
 
 # Une case n'est redite que si son texte ou son dixième de seconde a changé.
@@ -113,6 +120,13 @@ func _placer_la_barre() -> void:
 
 func _draw() -> void:
 	var centre := size / 2.0
+	if _soldat.avion.en_vol:
+		draw_arc(centre, 34.0, 0.0, TAU, 64, Color(0, 0, 0, 0.6), 4.0, true)
+		draw_arc(centre, 34.0, 0.0, TAU, 64, CLAIR, 1.6, true)
+		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			_trait(centre + sens * 34.0, centre + sens * 58.0, CLAIR, 1.6)
+			_trait(centre + sens * 5.0, centre + sens * 12.0, CLAIR, 1.6)
+		return
 	var a_l_oeil: float = _soldat.part_visee
 	if a_l_oeil > 0.9:
 		draw_circle(centre, 2.6, Color(1.0, 0.12, 0.08), true, -1.0, true)

@@ -38,7 +38,7 @@ const TROP_LOIN := 450.0      # m : le héros n'est plus dans ce monde
 const SOUS_LE_MONDE := 20.0   # m sous l'origine du monde : il est tombé (avant hors_carte.gd)
 ## Ceux-là servent partout : ils restent allumés pendant la visite. Pas la bulle des
 ## ennemis : elle porte ceux de la carte, qui tomberaient à travers un sol arrêté.
-const SERVICES := ["res://scripts/lancer_objets.gd"]
+const SERVICES := ["res://scripts/lancer_objets.gd", "res://scripts/facons_de_jouer.gd"]
 
 ## Le nom du monde où est le héros, "" sur la carte de départ.
 var nom := ""
