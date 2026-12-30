@@ -70,7 +70,7 @@ func _tester_les_cartes() -> void:
 			emplacements[GainsFixes.ARME if id == GainsFixes.ARME else Catalogue.obtenir_objet(id)["emplacement"]] = true
 	_verifier(emplacements.size() == violets.size(), "chaque violet a son emplacement : %d violets, %d emplacements" % [violets.size(), emplacements.size()])
 	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
-		return ligne["objets"].all(func(o: Dictionary) -> bool: return o["rarete"] != Butin.LEGENDAIRE)),
+		return ligne["objets"].all(func(o: Dictionary) -> bool: return o.get("rarete", "") != Butin.LEGENDAIRE)),
 		"aucune source ne donne de légendaire")
 	_verifier(sources.keys().all(func(source: String) -> bool:
 		return (not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
