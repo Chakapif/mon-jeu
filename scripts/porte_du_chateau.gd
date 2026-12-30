@@ -26,6 +26,7 @@ const A_TERRE := 87.0         # degrés : couché dans la cour
 const DUREE_CHUTE := 0.7
 const DEVANT := 0.7           # m : collé au bois, un ennemi passerait la tête à travers en frappant
 const GROUPE_PORTES := &"portes_du_chateau"
+const BarreDeSolidite := preload("res://scripts/barre_de_solidite.gd")
 
 ## Sa ligne dans "portes". "ouverture_m" : largeur et hauteur du passage ; "gond_m" : du
 ## milieu à un gond ; "battant_m" : hauteur d'un battant ; "recul_m" : du milieu du mur
@@ -59,6 +60,7 @@ func _ready() -> void:
 	(_forme.shape as BoxShape3D).size.z += DEVANT
 	_forme.position.z = -_recul() + DEVANT / 2.0
 	add_to_group(GROUPE_PORTES)
+	add_to_group(BarreDeSolidite.GROUPE)
 	add_to_group(Navigation.OUVERTURES)
 	_boucher_la_carte_des_chemins()
 	ouvrir_les_chemins()
@@ -197,6 +199,25 @@ func forcer(delta: float, ennemi: Node3D) -> bool:
 		_pousse -= par_coup
 		encaisser(1, global_position, global_position - ennemi.global_position)
 	return true
+
+
+## Ce que montre sa barre (barre_de_solidite.gd), lu dans ses coups.
+func solidite(_point: Vector3) -> Dictionary:
+	var maximum := int(reglages["coups"])
+	return {"nom": String(reglages["nom"]), "vie": maximum - _coups, "max": maximum,
+		"etat": BarreDeSolidite.etat(maximum - _coups, maximum),
+		"solidite": "un ennemi seul l'enfonce en %d s" % roundi(float(reglages["tient_s"])),
+		"texte": _invite.text if _invite.visible else ""}
+
+
+## Secondes depuis le dernier coup ou la dernière poussée d'un ennemi ; INF sinon.
+func frappee_il_y_a() -> float:
+	return _depuis_le_coup if (_coups > 0 or _pousse > 0.0) and not est_perce() else INF
+
+
+## Où sa barre se tient quand on la frappe : au-dessus du passage.
+func milieu_de_la_vie() -> Vector3:
+	return global_position + Vector3.UP * ouverture.y
 
 
 ## Elle se relève, ouverte : personne ne se retrouve pris dedans.

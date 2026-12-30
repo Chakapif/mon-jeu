@@ -7,8 +7,8 @@ extends Node3D
 ##   cabre     une bosse descend le dos depuis la tête : sauter quand elle passe
 ##   fouette   sa queue se dresse à côté de nous, bordée de braise, et cingle : dasher
 ## D'abord une de chaque, puis par séries de deux ou trois : la suivante s'annonce avant
-## qu'il se soit remis de la précédente. Plus on approche de la tête, moins il prévient et
-## plus il enchaîne. Brûler ses racines le calme un instant. Le mauvais geste : « ejecte »,
+## qu'il se soit remis de la précédente. Plus on approche de la tête, moins il prévient
+## (sauf quand il penche : il faut courir) et plus il enchaîne. Brûler ses racines le calme un instant. Le mauvais geste : « ejecte »,
 ## et phase_dos.gd s'occupe de la suite. Réglages : terre.json, « dos », « rodeo ».
 
 signal annoncee(ruade: String)
@@ -269,11 +269,13 @@ func _annoncer(laquelle: String) -> void:
 	historique.append(laquelle)
 	etape = Etape.ANNONCE
 	_temps = 0.0
-	_duree = _selon("annonce_s") * float(_reglages[laquelle].get("annonce_fois", 1.0))
+	_duree = float(_reglages[laquelle].get("annonce_s", _selon("annonce_s")))
 	cote = -1.0 if tirage.randf() < 0.5 else 1.0
 	if laquelle == "fouette":
 		_duree = maxf(_duree, float(_reglages["fouette"]["entre_deux_s"]) - _depuis_la_queue)
 	elif laquelle == "cabre":
+		# Juste après une penchée, la bosse attend qu'il soit redressé : on saute d'un dos à plat.
+		_duree = maxf(_duree, _avant_d_etre_droit() + float(_reglages["cabre"]["apres_penche_s"]))
 		_passes.clear()
 		_bosse = 0.0
 		_allure_crete = float(_reglages["cabre"]["depart_m"]) / _duree
@@ -305,8 +307,18 @@ func _finir_le_mouvement(delta: float) -> void:
 
 # --- Il penche --------------------------------------------------------------------------
 
-func _annonce_penche(part: float) -> void:
-	penche = cote * float(_reglages["penche"]["annonce_part"]) * smoothstep(0.0, 1.0, part)
+# Secondes avant que son dos soit de nouveau à plat (0 s'il l'est).
+func _avant_d_etre_droit() -> float:
+	var revient := float(_reglages["penche"]["revient_s"])
+	if _couche > 0.0:
+		return _couche + revient
+	return absf(penche) * revient
+
+
+# Il s'incline tout de suite, puis tient ainsi : on sait où courir dès le début.
+func _annonce_penche(_part: float) -> void:
+	var fiche: Dictionary = _reglages["penche"]
+	penche = cote * float(fiche["annonce_part"]) * smoothstep(0.0, float(fiche["incline_s"]), _temps)
 
 
 # --- Il se cabre ------------------------------------------------------------------------
