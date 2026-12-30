@@ -9,7 +9,9 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
 const SORCIER := Vector2(-8, 118)
-const PORTE := Vector3(55, 0, -10)  # juste devant la porte ouest du château
+const PORTE := Vector3(54, 0, -10)  # juste devant la porte ouest du château
+const AXE := Vector3(68, 0, -10)    # dans la cour, en face d'elle
+const RECOIN := Vector3(107.9, 7.0, -7.0)  # entre une poutre du donjon et le mur : un vol y a fini
 ## Des façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite, distance de
 ## la cour où l'on commence à piquer, vrai si l'on doit arriver dans la cour]. Piquer franchement coûte
 ## trop de hauteur, et c'est voulu : on finit devant le château, vivant.
@@ -234,6 +236,18 @@ func _ennemis_pres(point: Vector3) -> Array:
 			if poste["position"].distance_to(point) < LIBRE_M:
 				tous.append("un poste à %.0f m" % poste["position"].distance_to(point))
 	return tous
+	await _tester_le_recoin(nav)
+
+
+# Perché là où un vol a fini, il doit pouvoir repartir à pied.
+func _tester_le_recoin(nav: Node) -> void:
+	_joueur.get_node("VolPlane").arreter()
+	_joueur.velocity = Vector3.ZERO
+	_joueur.global_position = RECOIN
+	await _images(40)
+	var ici := _joueur.global_position
+	var bloque := await _sortir_a_pied(nav)
+	_verifier(bloque == "", "posé dans le recoin du donjon, en %s : on en repart à pied %s" % [ici.snappedf(0.1), bloque])
 
 
 # Descend dans la cour s'il s'est posé en hauteur, puis sort par la porte ouest, à pied, sans
@@ -249,8 +263,9 @@ func _sortir_a_pied(nav: Node) -> String:
 	if _joueur.global_position.y > 1.0:
 		return "(resté perché en %s)" % perche.snappedf(0.1)
 	for i in 6:  # le chemin est refait d'où il est, comme un joueur qui se corrige
-		for point: Vector3 in nav.chemin(_joueur.global_position, PORTE):
+		for point: Vector3 in nav.chemin(_joueur.global_position, AXE):
 			await _marcher(point, 240)
+		await _marcher(PORTE, 240)
 		if _plat(_joueur.global_position).distance_to(_plat(PORTE)) < 3.0:
 			return ""
 	return "(arrêté en %s, posé en %s)" % [_joueur.global_position.snappedf(0.1), perche.snappedf(0.1)]
