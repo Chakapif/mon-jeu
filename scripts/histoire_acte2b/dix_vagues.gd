@@ -72,6 +72,10 @@ func _sur_vague_finie(numero: int) -> void:
 		return
 	_pause = float(reglages.get("pause_s", 90.0))
 	noter("pause entre deux vagues : %d s avant la vague %d sur %d" % [roundi(_pause), _tenues + 1, total])
+	# Ce qu'on voit pendant la pause : une scène muette, jamais la même.
+	var muettes: Array = reglages.get("pauses", [])
+	if _tenues - 1 < muettes.size() and muettes[_tenues - 1] is Dictionary:
+		dire_peu_a_peu([muettes[_tenues - 1]])
 
 
 # Certaines des dix ont quelqu'un en plus (« en_plus » : {"5": ["necromancien"]}, rang dans les dix).

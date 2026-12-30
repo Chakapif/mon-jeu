@@ -38,7 +38,7 @@
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
 			"reglages": {
-				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues. part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague).",
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues. part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
 				"vagues": 10,
 				"premiere": 4,
 				"premiere_pause_s": 6.0,
@@ -53,8 +53,58 @@
 						"necromancien",
 						"necromancien"
 					]
+				},
+				"pauses": [
+					{
+						"qui": "",
+						"texte": "On ramasse les flèches. Personne ne parle.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Un défenseur grave une marque sur la porte. Une de plus.",
+						"voix": ""
+					},
+					{},
+					{
+						"qui": "",
+						"texte": "La pluie éteint les torches du mur. On les rallume.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Quelqu'un chante, très bas. Il s'arrête.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Le mur de l'est se fend un peu plus.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Roland compte ceux qui restent. Il ne dit pas le nombre.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Dans le fossé, les morts de la veille se relèvent.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Plus personne ne ramasse les flèches.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Au nord, un cor. Puis un autre, plus près.",
+					"voix": ""
 				}
-			}
+			]
 		},
 		{
 			"id": "premieres",

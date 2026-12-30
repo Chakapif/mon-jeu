@@ -207,6 +207,7 @@ func _tester_les_vagues() -> void:
 	var reglages: Dictionary = etape["reglages"].duplicate()
 	reglages["premiere_pause_s"] = 0.05
 	reglages["pause_s"] = 0.05
+	reglages["entre_deux_phrases_s"] = 0.01
 	var court := etape.duplicate()
 	court["reglages"] = reglages
 	root.add_child(script)
@@ -230,7 +231,8 @@ func _tester_les_vagues() -> void:
 	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "noms", "payés, Thibault revient de la brèche")
 	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 10", "\\[histoire\\] pause entre deux vagues",
 			"\\[histoire\\] mercenaires payés : 500 pièces sur 1000", "\\[histoire\\] les dix vagues sont tenues", "\\[histoire\\] passage : Thibault vient",
-			"\\[histoire\\] choix mercenaires : payes", "\\[histoire\\] choix thibault : vient"]:
+			"\\[histoire\\] choix mercenaires : payes", "\\[histoire\\] choix thibault : vient",
+			"\\[histoire\\] dit :  : Au nord, un cor", "\\[histoire\\] dit :  : On ramasse les flèches", "\\[histoire\\] dit :  : Plus personne ne ramasse"]:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	d.replique(Recit.pnj_de("roland"))
 	_verifier(str(d.etape_en_cours().get("id", "")) == "repli", "Roland laisse le mur, on se replie")
