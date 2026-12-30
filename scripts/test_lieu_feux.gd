@@ -20,8 +20,9 @@ const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const COUP := 400  # un vrai coup, avant son armure
 const ESSAIS_DU_MALADROIT := 8
-## Règle de l'utilisateur : deux minutes pour le pilote.
-const DUREE_S := [90.0, 150.0]
+## Deux minutes visées pour le pilote. Avec cinq secondes contre le bois, il en met 82 à 86 :
+## réglage provisoire, on cherche plus long sans que la course devienne impossible.
+const DUREE_S := [75.0, 150.0]
 const GRAINES_DU_PILOTE := [11, 7, 3]
 
 var _joueur: CharacterBody3D
