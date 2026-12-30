@@ -10,7 +10,14 @@ extends "res://scripts/boss_final/sorcier/magie.gd"
 
 const TonOmbre := preload("res://scripts/boss_final/sorcier/ton_ombre.gd")
 
-var ombres: Array[TonOmbre] = []  ## celles qui sont en vie, la plus ancienne d'abord
+## Celles qui sont en vie, la plus ancienne d'abord. Une dalle refaite emporte celles
+## qu'elle portait sans qu'elles meurent : la liste les oublie d'elle-même.
+var ombres: Array[TonOmbre] = []:
+	get:
+		for i in range(ombres.size() - 1, -1, -1):
+			if not is_instance_valid(ombres[i]) or ombres[i].is_queued_for_deletion():
+				ombres.remove_at(i)
+		return ombres
 var _nees := 0
 
 var _lignes: Array = []    # celles des lances : [d'où elle part, son sens, sa longueur]

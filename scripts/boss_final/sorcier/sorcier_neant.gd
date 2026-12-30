@@ -662,7 +662,6 @@ func _annoncer(attaque: String) -> void:
 
 
 # Au journal de partie : lancée, puis touchée ou évitée. Le même nom que la punition (punitions.gd).
-# Ton ombre, qui reste jusqu'à sa mort, y écrit elle-même chacun de ses coups dorés.
 func _suivre_au_journal(erreur: Array, dans_s: float) -> void:
 	var debug := get_node("/root/Debug")
 	if debug.has_method("noter_attaque"):  # sur main depuis #665
