@@ -85,16 +85,21 @@ func montrer(sujet: Dictionary, examine: int, etals: Array) -> void:
 		partie.visible = not sujet.has("vitrine")
 	_titre.text = sujet["titre"]
 	_question.text = sujet["question"] + (" Tu as répondu : aucun, cherche encore." if sujet["aucun"] else "")
-	for ancien in _candidats.get_children():
-		ancien.free()
-	for i in etals.size():
+	# Les mêmes lignes servent toujours : c'est souvent le clic sur l'une d'elles qui
+	# amène ici, et un bouton ne peut pas être détruit pendant son propre clic.
+	while _candidats.get_child_count() < etals.size():
+		var neuve := _bouton(_candidats, "", candidat_demande.emit.bind(_candidats.get_child_count()))
+		neuve.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		neuve.clip_text = true
+		neuve.toggle_mode = true
+	for i in _candidats.get_child_count():
+		var ligne: Button = _candidats.get_child(i)
+		ligne.visible = i < etals.size()
+		if not ligne.visible:
+			continue
 		var fiche: Dictionary = etals[i].candidat
-		var ligne := _bouton(_candidats, "%s. %s%s" % [fiche["numero"], fiche["nom"],
-			"  (%s)" % REPONSES[fiche["reponse"]] if REPONSES.has(fiche["reponse"]) else ""],
-			candidat_demande.emit.bind(i))
-		ligne.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		ligne.clip_text = true
-		ligne.toggle_mode = true
+		ligne.text = "%s. %s%s" % [fiche["numero"], fiche["nom"],
+			"  (%s)" % REPONSES[fiche["reponse"]] if REPONSES.has(fiche["reponse"]) else ""]
 		ligne.set_pressed_no_signal(i == examine)
 	for bouton in _choix:
 		bouton.disabled = examine < 0
@@ -108,7 +113,7 @@ func _montrer_le_candidat(sujet: String, etal: Node3D) -> void:
 	_details.add_text(fiche["explication"])
 	for paire: Array in fiche["fiche"]:
 		_details.add_text("\n%s : %s" % paire)
-	if etal.lecteur != null or etal.candidat.get("modele") is Dictionary:
+	if etal.est_un_corps() or etal.candidat.get("modele") is Dictionary:
 		_details.add_text("\nTaille : %s m" % str(snappedf(etal.taille, 0.01)).replace(".", ","))
 	_details.add_text("\nAuteur : %s\nLicence : %s" % [fiche["auteur"], fiche["licence"]])
 	var montre := "%s %s %d" % [sujet, fiche["numero"], etal.gestes().size()]
@@ -119,10 +124,16 @@ func _montrer_le_candidat(sujet: String, etal: Node3D) -> void:
 	_commentaire.text = _enregistre
 	_gestes.clear()
 	for geste: String in etal.gestes():
-		_gestes.add_item(_reglages["gestes"].get(geste, geste))
+		var nom := nom_du_geste(geste, _reglages)
+		_gestes.add_item(nom if nom != "" else geste.get_file())
 		_gestes.set_item_metadata(-1, geste)
 	if _gestes.item_count == 0:
 		_gestes.add_item("Aucun geste", null, false)
+
+
+## En français, sans le nom de sa bibliothèque ; "" s'il n'est pas dans les réglages.
+static func nom_du_geste(geste: String, reglages: Dictionary) -> String:
+	return reglages["gestes"].get(geste.get_file(), "")
 
 
 func dire(texte: String) -> void:

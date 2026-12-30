@@ -22,6 +22,8 @@ const ETEINTE := "La galerie ne répond pas : les modèles à choisir ne sont pa
 const REPONSES := {"prends": "je prends", "peut-etre": "peut-être", "aucun": "aucun, cherche encore"}
 const VIGNETTES := "res://assets/interface/montreur/%s.webp"
 const DU_JEU := "jeu"        # la lumière de la carte, sans rien y changer
+const DU_HEROS := "heros"    # la vue du jeu
+const A_COTE := "cote"       # le modèle, et le héros debout à côté
 
 var reglages: Dictionary
 var sujets: Array = []       # ceux du jeu (« vitrines », montrer.json), puis ceux de la galerie
@@ -30,6 +32,7 @@ var etals: Array = []
 var examine := -1            # rang de celui qu'on regarde
 var tourne := false
 var lumiere := DU_JEU
+var vue := DU_HEROS          # celle qu'il a choisie : elle reste quand on change de sujet
 var manque := ""             # pourquoi les sujets de la galerie ne sont pas là
 var liaison: Liaison
 
@@ -72,7 +75,7 @@ func _brancher() -> void:
 	_panneau.reponse_donnee.connect(repondre)
 	_panneau.commentaire_donne.connect(commenter)
 	_panneau.vue_demandee.connect(voir)
-	_panneau.place_demandee.connect(mettre_le_heros_a_cote)
+	_panneau.place_demandee.connect(voir.bind(A_COTE))
 	_panneau.tour_demande.connect(func(oui: bool) -> void: tourne = oui)
 	_panneau.quart_demande.connect(func() -> void:
 		for etal: Etal in etals:
@@ -92,7 +95,7 @@ func sortir() -> void:
 
 
 func fermer_le_panneau() -> void:
-	voir("heros")
+	voir(DU_HEROS)
 	_panneau.fermer()
 
 
@@ -102,6 +105,7 @@ func occupee() -> bool:
 
 func vider() -> void:
 	_vider()
+	voir(DU_HEROS)
 	rang = -1
 	_panneau.fermer()
 
@@ -259,9 +263,9 @@ func _charger(octets: PackedByteArray) -> Node3D:
 	return fil.wait_to_finish()
 
 
+# La vue ne bouge pas : le sujet suivant se pose devant elle.
 func _vider() -> void:
 	_tour += 1
-	voir("heros")
 	for etal: Etal in etals:
 		etal.free()
 	etals.clear()
@@ -299,41 +303,48 @@ func examiner(lequel: int) -> void:
 		return
 	examine = lequel
 	_aligner()
-	voir("heros")
+	_cadrer()
 	_montrer_au_panneau()
 
 
 ## « heros » : la vue du jeu ; « entier » : de face, en pied ; « pres » : le visage, ou le
-## milieu d'une chose.
-func voir(vue: String) -> void:
-	if vue == "heros" or examine < 0:
+## milieu d'une chose ; « cote » : en pied, le héros debout à côté. Elle vaut pour les sujets
+## suivants, jusqu'à ce qu'il en choisisse une autre, marche ou ferme le panneau.
+func voir(voulue: String) -> void:
+	vue = voulue
+	_cadrer()
+
+
+func _cadrer() -> void:
+	if vue == DU_HEROS:
 		if _camera != null and _camera.current and _camera_du_heros() != null:
 			_camera_du_heros().make_current()
 		return
+	if examine < 0 or _heros() == null:
+		return
+	if vue == A_COTE:
+		_poser_le_heros_a_cote()
 	var etal: Etal = etals[examine]
 	var vise := 0.5
 	var recul := 1.75
 	if vue == "pres":
-		vise = 0.9 if etal.lecteur != null and not etal.s_ouvre else 0.4
+		vise = 0.9 if etal.est_un_corps() else 0.4
 		recul = 0.55
 	var point := etal.position + Vector3.UP * etal.taille * vise
 	# Un dragon est plus long que haut : on part de devant son museau.
 	var long := etal.largeur / 2.0 if etal.largeur > etal.taille else 0.0
 	_camera.position = point + Vector3(0.0, 0.0, etal.taille * recul + long)
+	if vue == A_COTE:  # un peu de côté et de plus loin : les deux tiennent entre les panneaux
+		_camera.position += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
 	_camera.environment = _camera_du_heros().environment
 	_camera.make_current()
 
 
-## Le héros debout à droite de celui qu'on examine, tourné comme lui : on compare.
-func mettre_le_heros_a_cote() -> void:
-	if examine < 0:
-		return
+# Debout à droite de celui qu'on examine, tourné comme lui : on compare.
+func _poser_le_heros_a_cote() -> void:
 	var etal: Etal = etals[examine]
 	OutilsJoueur.poser(_heros(), global_transform * Transform3D(Basis(Vector3.UP, PI),
 		etal.position + Vector3(etal.largeur / 2.0 + 0.7, 0.05, 0.0)))
-	voir("entier")
-	# Un peu de côté et de plus loin : les deux tiennent entre les panneaux.
-	_camera.position += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
 
 
 ## « jeu » : la lumière de la carte. Les autres ne touchent qu'au soleil de la carte et au
@@ -390,7 +401,7 @@ func _process(delta: float) -> void:
 			etal.pivot.rotate_y(delta * TAU / float(reglages["tour_s"]))
 	# Marcher rend la vue du jeu.
 	if _camera.current and _heros() != null and Vector2(_heros().velocity.x, _heros().velocity.z).length() > 0.5:
-		voir("heros")
+		voir(DU_HEROS)
 
 
 func _heros() -> CharacterBody3D:
