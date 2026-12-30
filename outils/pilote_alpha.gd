@@ -1724,7 +1724,13 @@ func _quitter_et_revenir(ligne: Dictionary) -> void:
 		ligne["notes"].append("rechargée : remonté en se reposant : " + ", ".join(remonte))
 	_noter("rechargée : %s%s" % ["identique" if ecarts.is_empty() else "différente : " + " ; ".join(ecarts),
 		(" (remonté : %s)" % ", ".join(remonte)) if not remonte.is_empty() else ""])
-	if ecarts.is_empty():
+	var gains := Array(ecarts).filter(func(e: String) -> bool: return e.begins_with("inventaire.") and e.contains(": (rien) → "))
+	if not ecarts.is_empty() and gains.size() == ecarts.size():
+		# Des objets en plus, rien de perdu : pas un blocage, une chose à revoir.
+		ligne["a_revoir"] = (str(ligne.get("a_revoir", "")) + " ; " if str(ligne.get("a_revoir", "")) != "" else "") \
+			+ "rouverte avec des objets en plus : " + " ; ".join(ecarts)
+		ligne["notes"].append(ligne["a_revoir"])
+	elif ecarts.is_empty():
 		ligne["notes"].append("sauvée, quittée, rechargée : identique")
 	else:
 		ligne["bloque"] = (ligne["bloque"] + " ; " if ligne["bloque"] != "" else "") + "rechargée différente : " + " ; ".join(ecarts)
