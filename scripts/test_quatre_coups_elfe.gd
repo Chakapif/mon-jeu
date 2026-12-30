@@ -7,6 +7,7 @@ extends "res://scripts/test_elfe.gd"
 ## la carte « Trois plongeons ». La règle commune est dans test_quatre_coups.gd.
 
 const QuatreCoups := preload("res://scripts/quatre_coups.gd")
+const PIQUE := "pique"
 
 var _coups_recus := {}  # identifiant de l'ennemi -> les dégâts de chaque coup, dans l'ordre
 var _quatre: Node:
@@ -22,6 +23,7 @@ func _lancer() -> void:
 	await _trois_en_eventail()
 	await _une_vieille_fleche_plantee()
 	await _les_tirs_ne_rapprochent_plus()
+	await _comme_du_haut_du_bond()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -123,3 +125,35 @@ func _les_tirs_ne_rapprochent_plus() -> void:
 		_verifier(_perdu(_ennemis[0]) > 0 and is_equal_approx(_reste(EXPLOSIVE), _reste("bond")), "%s : il touche, et elle attend toujours %.1f s" % [arme, _reste(EXPLOSIVE)])
 		var phrase := Styles.explication(Catalogue.obtenir_capacite(TIRS[arme]))
 		_verifier(phrase.ends_with(" ennemis.") and not "{" in phrase, "%s : « %s »" % [arme, phrase])
+
+
+# --- Piqué ----------------------------------------------------------------------------
+
+func _comme_du_haut_du_bond() -> void:
+	print("\n-- Piqué allumé : du sol, aussi fort que du haut du bond --")
+	var pertes := {}
+	for cas: Array in [["éteint", "sol"], ["éteint", "bond"], ["éteint", "double saut"], ["allumé", "sol"], ["allumé", "bond"], ["allumé", "double saut"]]:
+		await _se_preparer()
+		var pres := await _poser(Vector3(0.0, 0.0, 1.8), 900000)
+		var plus_loin := await _poser(Vector3(-3.9, 0.0, 0.8), 900000)
+		await _temps(0.1)
+		if cas[0] == "allumé":
+			_quatre.allumer()
+		var vu := await _piquer(cas[1])
+		pertes["%s %s" % cas] = [_perdu(pres), _perdu(plus_loin)]
+		if cas == ["allumé", "sol"]:
+			var choc := _joueur.global_position.y
+			var haut := 0.0
+			for i in 60:
+				await physics_frame
+				haut = maxf(haut, _joueur.global_position.y - choc)
+			_verifier(vu["parti"] and vu["haut"] < 3.2 and absf(haut - 4.0) < 0.3, "il part du sol, un élan de %.1f m, puis rebondit à %.1f m" % [vu["haut"], haut])
+	var du_bond: int = pertes["éteint bond"][0]
+	var ecart := du_bond / 50  # le sommet du bond, à quelques centimètres près
+	_verifier(pertes["éteint sol"][0] * 2 < du_bond and pertes["éteint sol"][1] == 0, "éteint, il frappe toujours selon la hauteur %s" % [pertes])
+	for depuis in ["sol", "bond"]:
+		var perdu: Array = pertes["allumé " + depuis]
+		_verifier(absi(perdu[0] - 2 * du_bond) <= 2 * ecart and perdu[1] == perdu[0], "allumé, du %s : %d, deux fois le piqué du bond (%d), et aussi loin" % [depuis, perdu[0], du_bond])
+	_verifier(absi(pertes["allumé double saut"][0] - 2 * pertes["éteint double saut"][0]) <= 2, "encore plus fort de plus haut (%d)" % pertes["allumé double saut"][0])
+	var bulle: String = QuatreCoups.explication(_donnees, Catalogue.obtenir_capacite(PIQUE))
+	_verifier("même depuis le sol" in bulle and not "{" in bulle, "au survol : « %s »" % bulle)

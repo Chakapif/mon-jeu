@@ -101,5 +101,11 @@
 		"_allumee": "15 degrés : à 15 m, les trois explosions sont à 4 m l'une de l'autre et couvrent 16 m de large au lieu de 8",
 		"allumee": {"nombre": 3, "ecart_degres": 15.0},
 		"explication_allumee": "{nombre} flèches en éventail, deux fois plus fort. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."
+	},
+	{
+		"_allumee": "comme_de_m : la hauteur du bond de géant (« hauteur » de sa fiche). Tombé de plus haut, il frappe plus fort encore",
+		"id": "pique",
+		"allumee": {"comme_de_m": 10.0},
+		"explication_allumee": "frappe comme du haut du bond de géant, même depuis le sol, et deux fois plus fort."
 	}
 ]

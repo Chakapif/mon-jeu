@@ -7,7 +7,8 @@ extends Node
 ## Il monte d'abord s'il est à moins de « elan_m » du sol : le piqué sert donc aussi depuis
 ## la terre ferme. Puis il fond en ligne droite, à travers la foule, et le choc blesse tous
 ## ceux qui l'entourent. La hauteur tombée fait la force : « degats » et « rayon » tombé de
-## « elan_m », « degats_max » et « rayon_max » de « hauteur_pleine_m » et plus.
+## « elan_m », « degats_max » et « rayon_max » de « hauteur_pleine_m » et plus. Allumé
+## (quatre_coups.gd), il frappe comme tombé de « comme_de_m » au moins, même parti du sol.
 ##
 ## Il blesse « touches_max » ennemis au plus, les plus proches d'abord.
 ##
@@ -181,7 +182,7 @@ func _rebondir() -> void:
 
 
 func _planter() -> void:
-	var tombe := _haut - _joueur.global_position.y
+	var tombe := maxf(_haut - _joueur.global_position.y, float(_fiche.get("comme_de_m", 0.0)))
 	var force := clampf(inverse_lerp(float(_fiche["elan_m"]), float(_fiche["hauteur_pleine_m"]), tombe), 0.0, 1.0)
 	var rayon := lerpf(_fiche["rayon"], _fiche["rayon_max"], force)
 	var coup: int = _pouvoirs.degats(roundi(lerpf(_fiche["degats"], _fiche["degats_max"], force)), _fiche)

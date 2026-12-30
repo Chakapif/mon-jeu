@@ -538,7 +538,7 @@ func _ce_que_la_touche_4_dit(fiche: Dictionary) -> void:
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[3]
 	var lignes: PackedStringArray = case._get_tooltip(Vector2.ZERO).split("\n")
 	_verifier(lignes[0] == "Piqué" and not "{" in lignes[1] and lignes.slice(2) == PackedStringArray(["Dégâts : %d à %d" % [_pouvoirs.degats(int(fiche["degats"]), fiche), _pouvoirs.degats(int(fiche["degats_max"]), fiche)],
-		"Coût : gratuit", "Recharge : 8 s", "Allumée (4 coups de la touche 1 qui touchent) : deux fois plus de dégâts."]), "son info-bulle %s" % [lignes])
+		"Coût : gratuit", "Recharge : 8 s", "Allumée (4 coups de la touche 1 qui touchent) : frappe comme du haut du bond de géant, même depuis le sol, et deux fois plus fort."]), "son info-bulle %s" % [lignes])
 	_verifier(ResourceLoader.exists(fiche["icone"]) and load(fiche["icone"]) is Texture2D, "son icône existe")
 
 
