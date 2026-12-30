@@ -1,0 +1,19 @@
+{
+ "uid": "4e37c303f8a241aaa2511bd9f3019273",
+ "nom": "Fox",
+ "auteur": "Alexei Ostapenko",
+ "compte": "alexanders823",
+ "licence": "CC-BY 4.0",
+ "triangles": 9274,
+ "gestes": 1,
+ "likes": 233,
+ "vues_sketchfab": 12906,
+ "adresse": "https://sketchfab.com/3d-models/4e37c303f8a241aaa2511bd9f3019273",
+ "tags": [
+  "fox",
+  "animated"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 029)",
+ "sujet": "renard",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

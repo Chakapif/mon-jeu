@@ -1,0 +1,32 @@
+{
+ "uid": "93b53ddcec414592842753d1819f3133",
+ "nom": "Horse Walk",
+ "auteur": "Amitesh Nandan",
+ "compte": "creatureanimator",
+ "licence": "CC-BY 4.0",
+ "triangles": 20776,
+ "gestes": 1,
+ "likes": 213,
+ "vues_sketchfab": 12731,
+ "adresse": "https://sketchfab.com/3d-models/93b53ddcec414592842753d1819f3133",
+ "tags": [
+  "cycle",
+  "alembic",
+  "trials",
+  "realistic",
+  "walkcycle",
+  "animation-maya",
+  "freemodel",
+  "amitesh",
+  "maya",
+  "horse",
+  "walk",
+  "animation",
+  "free",
+  "horse-walkcycle",
+  "amiteshnandan"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 003)",
+ "sujet": "cheval",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

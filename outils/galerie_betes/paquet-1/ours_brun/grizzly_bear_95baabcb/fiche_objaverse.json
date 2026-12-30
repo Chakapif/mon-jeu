@@ -1,0 +1,21 @@
+{
+ "uid": "95baabcbc8634f6dace4376767a6024e",
+ "nom": "Grizzly Bear",
+ "auteur": "freddy1231",
+ "compte": "freddy1231",
+ "licence": "CC-BY 4.0",
+ "triangles": 34060,
+ "gestes": 0,
+ "likes": 242,
+ "vues_sketchfab": 11034,
+ "adresse": "https://sketchfab.com/3d-models/95baabcbc8634f6dace4376767a6024e",
+ "tags": [
+  "bear",
+  "free3dmodel",
+  "grizzly-bear",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 042)",
+ "sujet": "ours_brun",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

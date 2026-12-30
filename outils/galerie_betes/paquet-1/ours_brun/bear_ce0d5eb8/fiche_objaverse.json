@@ -1,0 +1,20 @@
+{
+ "uid": "ce0d5eb86cf5459bb6bd20244cb44b27",
+ "nom": "Bear",
+ "auteur": "Nyilonelycompany",
+ "compte": "Nyilonelycompany",
+ "licence": "CC-BY 4.0",
+ "triangles": 12126,
+ "gestes": 1,
+ "likes": 115,
+ "vues_sketchfab": 8346,
+ "adresse": "https://sketchfab.com/3d-models/ce0d5eb86cf5459bb6bd20244cb44b27",
+ "tags": [
+  "bear",
+  "myanmar",
+  "nyi"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 002)",
+ "sujet": "ours_brun",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

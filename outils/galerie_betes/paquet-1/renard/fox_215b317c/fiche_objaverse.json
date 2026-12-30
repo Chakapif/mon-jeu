@@ -1,0 +1,18 @@
+{
+ "uid": "215b317cabfa42c48fad08d8b9a8fb8d",
+ "nom": "Fox",
+ "auteur": "AIUM2",
+ "compte": "Yapoco",
+ "licence": "CC-BY 4.0",
+ "triangles": 31149,
+ "gestes": 0,
+ "likes": 50,
+ "vues_sketchfab": 2781,
+ "adresse": "https://sketchfab.com/3d-models/215b317cabfa42c48fad08d8b9a8fb8d",
+ "tags": [
+  "fox"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 038)",
+ "sujet": "renard",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}
