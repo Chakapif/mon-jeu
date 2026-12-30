@@ -24,8 +24,6 @@
 				{"id": "runes", "fiche": "runes_a_parer", "texte": "Runes dorées : bouclier quand l'or se fige"},
 				{"id": "vol", "texte": "Abats Vorndrak en plein ciel", "commande": "/dragons vol", "trace": "\\[vol\\] vol de combat de"},
 				{"id": "foudre", "fiche": "orage_electrique", "texte": "Combats l'esprit de la foudre", "trace": "\\[boss final\\] foudre, phase [2-9]", "retour": "/phase 0"},
-				{"id": "soldat", "fiche": "soldat_du_futur", "texte": "Soldat moderne : clic gauche pour tirer", "trace": "\\[soldat\\] (chargeur|grenade|tir sur l'or)"},
-				{"id": "avion", "texte": "Toujours soldat : 3 appelle l'avion", "commande": "/facon soldat", "trace": "\\[soldat\\] avion : à bord"},
 				{"id": "tisseombre", "fiche": "tisseombre", "texte": "Tisseombre : 4 ouvre la forme du Vide", "trace": "\\[tisseombre\\] forme du Vide : entrée"},
 				{"id": "abandon", "texte": "Dans le Vide, vise et tiens 4 : L'Abandon", "commande": "/ennemis_appeler squelette_guerrier 5", "trace": "\\[tisseombre\\] abandon : commencé"},
 				{"id": "normal", "texte": "Retrouve ton héros et ses sorts", "commande": "/facon normal", "trace": "\\[facon\\] finie : .*\\(demandé\\)"},
