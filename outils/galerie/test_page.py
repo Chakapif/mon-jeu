@@ -34,7 +34,7 @@ const dire = (nom) => fetch("/dire", { method: "POST", body: JSON.stringify({ no
 const rater = (e) => fetch("/dire", { method: "POST", body: JSON.stringify({ nom: "erreur " + (e.message ?? e.reason) }) });
 addEventListener("error", rater);
 addEventListener("unhandledrejection", rater);
-quand(() => carte(1)).then(async () => { %s });
+quand(() => %s).then(async () => { %s });
 """
 
 
@@ -59,7 +59,7 @@ class Relais(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/essai.js":
-            return self.envoyer(200, (AIDES % self.server.essai).encode(), "text/javascript")
+            return self.envoyer(200, (AIDES % (self.server.depart, self.server.essai)).encode(), "text/javascript")
         code, corps, genre = self.transmettre()
         if self.path == "/":
             corps = corps.replace(b"</head>", b'<script src="/essai.js" defer></script></head>')
@@ -103,8 +103,8 @@ class Page(unittest.TestCase):
         self.firefox = None
         self.addCleanup(self.fermer)
 
-    def ouvrir(self, essai):
-        self.relais.essai = essai
+    def ouvrir(self, essai, depart="carte(1)"):
+        self.relais.depart, self.relais.essai = depart, essai
         profil = self.dossier / "profil"
         profil.mkdir(exist_ok=True)
         self.commandes = port_libre()
@@ -205,6 +205,30 @@ class Page(unittest.TestCase):
         self.assertEqual((d["titre"], d["change"], d["textes"][0]), (titre, True, "j'écris"))
         prise = self.lignes(2)[-1]
         self.assertEqual((prise["reponse"], prise["vu"]["titre"]), ("prends", titre))
+
+    def test_brouillon_sans_sujet(self):
+        """Un brouillon vide « null », laissé par une ancienne page, est oublié ; celui d'un vrai sujet part."""
+        self.ouvrir("""if (!sessionStorage.essai) {
+                         sessionStorage.essai = 1;
+                         localStorage.setItem("galerie:brouillon:null/", JSON.stringify({ texte: "", image: null }));
+                         localStorage.setItem("galerie:brouillon:%s/2", JSON.stringify({ texte: "gardé", image: null }));
+                         location.reload();
+                       } else { await dire("rechargé"); await dors(5000); await dire("après"); }""" % SUJET)
+        self.dit("rechargé")
+        self.relais.envois.clear()  # la première page, elle, a pu envoyer le brouillon en se fermant
+        d = self.dit("après")
+        self.assertEqual((d["gardes"], d["panne"]), (0, ""))
+        self.assertNotIn("null", {e["sujet"] for e in self.relais.envois})
+        self.assertEqual([(l["candidat"], l["texte"]) for l in self.lignes(1)], [("2", "gardé")])
+
+    def test_rien_sans_sujet_affiche(self):
+        """Sans sujet affiché, une zone de texte ne garde rien et n'envoie rien."""
+        shutil.rmtree(self.dossier / "donnees" / "sujets" / SUJET)
+        self.ouvrir("""const t = document.getElementById("remarque"); t.value = ""; t.dispatchEvent(new Event("input"));
+                       await dors(4000); await dire("vide");""",
+                    depart='document.getElementById("compte").textContent.startsWith("Aucun")')
+        self.assertEqual(self.dit("vide")["gardes"], 0)
+        self.assertEqual(self.relais.envois, [])
 
 
 if __name__ == "__main__":
