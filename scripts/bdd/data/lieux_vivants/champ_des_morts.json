@@ -13,7 +13,11 @@
 		0.0
 	],
 	"autres": [
-		"champ_de_l_oree"
+		"champ_de_l_oree",
+		"champ_des_epees",
+		"champ_des_lances",
+		"fosse_aux_os",
+		"mur_de_boucliers"
 	],
 	"depart": "dort",
 	"etapes": {

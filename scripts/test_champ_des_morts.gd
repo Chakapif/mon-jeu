@@ -50,7 +50,8 @@ func _lancer() -> void:
 	current_scene = carte
 	for i in 90:
 		await physics_frame
-	for id: String in ["champ_des_morts", "champ_de_l_oree"]:
+	var ids: Array = ["champ_des_morts"] + Lieu.lire("champ_des_morts")["autres"]
+	for id: String in ids:
 		var champ: Node3D = Lieu.trouver(self, id)
 		_verifier(champ != null, "%s est sur la carte d'essai" % id)
 		if champ != null:
