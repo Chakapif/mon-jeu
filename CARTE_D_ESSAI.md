@@ -3362,13 +3362,15 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades, une roulade, et un avion pour trente secondes. Il fait mal, mais il subit 1,75 fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.
 
 - **Où** : Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.
-- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. Q et E : pas de côté ; A et D tournent, comme avec le héros. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
+- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Au-delà de 50 m, la balle ne fait rien : le viseur pâlit et dit la distance. Clic droit tenu : l'œil dans la lunette, tout est 4 fois plus près, et la balle part au point rouge. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. A et D : pas de côté ; Q et E tournent. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
 - **Pour le mettre dans le jeu** : Mettre "soldat_du_futur": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | force d'une balle (part de l'attaque) | 0.32 | 0.32 | `scripts/bdd/data/soldat_du_futur.json` |
 | balle à la tête (multiplie) | 1.5 | 1.5 | `scripts/bdd/data/soldat_du_futur.json` |
+| lunette (grossit) | 4 | 4 | `scripts/bdd/data/soldat_du_futur.json` |
+| portée d'une balle (m) | 50 | 50 | `scripts/bdd/data/soldat_du_futur.json` |
 | recharge (s) | 2 | 2 | `scripts/bdd/data/soldat_du_futur.json` |
 | écart de plus à chaque balle (degrés) | 0.42 | 0.42 | `scripts/bdd/data/soldat_du_futur.json` |
 | force d'une grenade (part de l'attaque) | 3 | 3 | `scripts/bdd/data/soldat_du_futur.json` |
