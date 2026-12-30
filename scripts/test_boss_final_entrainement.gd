@@ -11,6 +11,7 @@ extends SceneTree
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const DUREE_S := 16.0  # deux fois au moins chacune, même une jaune (7,5 s entre deux)
 
 var _echecs := 0
