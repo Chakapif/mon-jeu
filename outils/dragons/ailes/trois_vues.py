@@ -3,7 +3,7 @@ Cethiel du jeu (collection « reference »), même lumière, même caméra.
 
     [OEIL=1.7] [DIST=19] [GRIS=1] [LUMIERE=1.0] python3 trois_vues.py <assemble.blend> <sortie.jpg>
 
-GRIS=1 : tout en gris mat, pour lire la forme et le relief ; LUMIERE règle le ciel et le soleil (plus bas = plus sombre).
+GRIS=1 : tout en gris mat (cartes de normales gardées), pour lire la forme et le relief ; LUMIERE règle le ciel et le soleil (plus bas = plus sombre).
 """
 import bpy, sys, math, os, tempfile, mathutils
 from PIL import Image
@@ -18,17 +18,22 @@ bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.55, 0.62, 
 sun = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", 'SUN')); sc.collection.objects.link(sun)
 sun.data.energy = 3.5 * lum; sun.rotation_euler = (math.radians(50), 0, math.radians(-35))
 if os.environ.get("GRIS") == "1":
-    gris = bpy.data.materials.new("gris"); gris.use_nodes = True
-    pb = gris.node_tree.nodes["Principled BSDF"]; pb.inputs[0].default_value = (0.42, 0.42, 0.44, 1); pb.inputs["Roughness"].default_value = 0.65
+    # gris mat, mais les cartes de normales restent branchées : le relief cuit se lit
+    for m in bpy.data.materials:
+        if not m.node_tree: continue
+        for pb in [n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]:
+            for nom, val in (("Base Color", (0.42, 0.42, 0.44, 1)), ("Roughness", 0.65), ("Metallic", 0.0)):
+                for l in list(pb.inputs[nom].links): m.node_tree.links.remove(l)
+                pb.inputs[nom].default_value = val
     for o in sc.objects:
-        if o.type == 'MESH':
-            o.data.materials.clear(); o.data.materials.append(gris)
+        if o.type == 'MESH' and not o.data.materials:
+            gris = bpy.data.materials.get("gris") or bpy.data.materials.new("gris"); o.data.materials.append(gris)
 bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0)); sol = bpy.context.object
 ms = bpy.data.materials.new("sol"); ms.use_nodes = True; ms.node_tree.nodes["Principled BSDF"].inputs[0].default_value = (0.28, 0.3, 0.22, 1)
 sol.data.materials.append(ms)
 # pose au sol : le plus bas des pieds de chaque bête sur z = 0
-neuf = [o for o in sc.objects if o.name in ("bete", "tete")]
 ref = list(bpy.data.collections["reference"].all_objects)
+neuf = [o for o in sc.objects if o.type == "MESH" and o not in ref and o is not sol and not o.hide_render and not o.name.startswith("Icosphere")]   # bete + tete, ou la peau close
 def bas(obs):
     dg = bpy.context.evaluated_depsgraph_get(); z = 1e9
     for o in obs:

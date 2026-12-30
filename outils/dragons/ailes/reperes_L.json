@@ -1,11 +1,11 @@
 {
- "note": "Dragon (lantra) : repères relevés sur les vues quadrillées, déjà dans le repère de Cethiel (tête vers -y, gauche = +x, z haut). Côté gauche ; le droit en miroir. Os : [début, fin, épaisseur, rayon d'influence]. Le cou, trop court, est remplacé par une copie de la queue (même relief, même épines), posée sur les os du cou ; les pieds avant, levés et crispés, sont remplacés par une copie des pieds arrière, posés au sol.",
+ "note": "Dragon (lantra) : repères relevés sur les vues quadrillées, déjà dans le repère de Cethiel (tête vers -y, gauche = +x, z haut). Côté gauche ; le droit en miroir. Os : [début, fin, épaisseur, rayon d'influence]. Le cou, trop court, est une copie de la queue (retournée : épines dessus). Avant-bras et pieds avant (étirés comme des échasses, pieds crispés) : copie des jambes et pieds arrière, posés au sol.",
  "repere": "blender",
  "points": {
   "poitrail": [
    0.0,
-   -0.64,
-   0.0
+   -0.62,
+   0.08
   ],
   "epaule": [
    0.0,
@@ -168,7 +168,7 @@
   "leg_front_upper": [
    "garrot",
    "coude",
-   1.0,
+   1.3,
    0.08
   ],
   "leg_front_lower": [
@@ -217,6 +217,7 @@
   "neck1",
   "neck2",
   "neck3",
+  "leg_front_lower",
   "leg_front_foot"
  ],
  "copies": [
@@ -235,9 +236,10 @@
   },
   {
    "os": {
+    "leg_back_lower": "leg_front_lower",
     "leg_back_foot": "leg_front_foot"
    },
-   "epaisseur": 1.0,
+   "epaisseur": 1.1,
    "retourne": false
   }
  ],

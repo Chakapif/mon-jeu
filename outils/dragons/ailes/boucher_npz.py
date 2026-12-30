@@ -47,6 +47,9 @@ for nf, bordp in neuves:
         for v, p in nouv.items(): v.co = v.co * 0.3 + p * 0.7
     bm.normal_update()
     n = sum((f.normal for f in nf), Vector()); n.normalize()
+    # bombé vers le dehors : à l'opposé du centre local de la bête
+    cb = Vector(bordp.mean(0)); proche = V[np.linalg.norm(V - np.array(cb), axis=1) < 1.5]
+    if len(proche) and n.dot(cb - Vector(proche.mean(0))) < 0: n = -n
     for v in nv:
         dd = np.min(np.linalg.norm(bordp - np.array(tuple(v.co)), axis=1))
         v.co += n * dd * float(os.environ.get("BOMBE", "0.35"))

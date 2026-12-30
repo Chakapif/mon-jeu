@@ -42,7 +42,11 @@ R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après 
     ZONE="lambda c: c.z > 4.8 and abs(c.y) < 0.8" LMIN=0.5 python3 boucher_npz.py pose.npz bouche.npz   # attache d'aile, pied du cou
     RECOUVRE=0.3 TROUS=1 TROUS_OS=neck1,neck3,base TROU=0.12 HMIN=0.45 NMIN=40 DEPASSE=0.2 DESSUS=-2 \
         python3 assembler.py bouche.npz cethiel_repos.npz os_cethiel.json boss_resculpte.glb bete.blend
-    GRIS=1 LUMIERE=0.5 python3 trois_vues.py bete.blend vues.jpg
+    GARDER="tete:(M == 0) | ((M == 1) & ((Y < -1.9) | (Z > 8.1)))" FERME2=0.5 RETRAIT=0.08 \
+        python3 peau_close.py bete.blend peau.blend
+    GAIN=2 EFFACE=0.85 DMAX=1.2 FIN=2 HMAX=0.25 HMIN=-0.2 python3 plaques.py peau.blend cethiel_repos.npz plaques.blend
+    python3 cuire.py plaques.blend cuit.blend <dossier des textures>
+    GRIS=1 LUMIERE=0.5 python3 trois_vues.py cuit.blend vues.jpg
 
   (`recaler.py` avec `ESPACE=1` pose en plus la forme sur la peau de Cethiel ; essayé, mais la masse de lantra, que le
   juge a retenue, s'y perd : la planche du 30/12 au soir est sans recalage.)
@@ -58,7 +62,17 @@ R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après 
 - `assembler.py` : les pointes de Cethiel sont prises par leur hauteur au-dessus de sa propre peau lissée (soudée aux
   coutures d'UV), la nuque suit la tête (`NUQUE`).
 - `planche_silhouettes.py` : les bases en gris, même longueur, de profil et de trois quarts, pour choisir.
-- `refondre.py` : une seule peau close par voxels, avant décimation et cuisson (à venir).
+- `refondre.py` : essai de peau close par le remaillage en voxels de Blender, remplacé par `peau_close.py`.
+- `peau_close.py` : une seule peau close autour du corps : surfaces posées dans une grille, deux fermetures par
+  distances (fentes fines ; trous des pièces ouvertes, enfoncés de `RETRAIT`), marching cubes, lissage de Taubin. La
+  tête, les cornes et les pointes de Cethiel (`GARDER`) restent hors de la grille, nettes, dans l'objet « garde ».
+- `plaques.py` : le relief moyen de la peau de Cethiel (écailles des flancs, plaques du ventre et du cou), pris entre
+  deux lissages, reporté sur la peau close au plus proche point ; pieds, griffes et bout de queue ne sont pas touchés.
+- `cuire.py` : la peau close réduite à 36 000 faces, dépliée ; relief (avec un grain d'écailles) et couleurs cuits
+  depuis la peau fine en deux textures 2048. Les couleurs des pointes sont lues dans les textures de Cethiel (sRGB vers
+  linéaire).
+- `trois_vues.py` : `GRIS=1` garde les cartes de normales, pour juger le relief cuit ; la bête neuve est tout objet
+  visible hors de la référence (la sphère cachée de la référence n'entre plus dans le calage au sol).
 
 ## La chaîne sur B et C (première piste)
 
