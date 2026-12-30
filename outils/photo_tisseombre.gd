@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_tisseombre.gd -- dossier
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier robe  : les modèles de robe, chacun de dos, de côté, de face et en jeu.
+##   ... -- dossier robe forme : seulement en courant, dans la forme du Vide.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -140,14 +141,16 @@ func _les_robes() -> void:
 			signes._robe.choisir(modeles[nom])
 		_joueur.global_position = ici
 		_joueur.cap = cap
-		for angle: String in angles:
+		var tout := not "forme" in OS.get_cmdline_user_args()
+		camera.current = true
+		for angle: String in angles if tout else {}:
 			await _attendre(0.8)
 			var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
 			camera.look_at_from_position(_joueur.global_position + vers * 3.4 + Vector3.UP * 1.5,
 				_joueur.global_position + Vector3.UP * 0.95)
-			camera.current = true
 			await _prendre("robe-%s-%s" % [nom if nom != "" else "avant", angle])
-		await _en_courant(camera, 180.0, "robe-%s-course" % (nom if nom != "" else "avant"))
+		if tout:
+			await _en_courant(camera, 180.0, "robe-%s-course" % (nom if nom != "" else "avant"))
 		if nom == "":
 			continue
 		_joueur.global_position = ici

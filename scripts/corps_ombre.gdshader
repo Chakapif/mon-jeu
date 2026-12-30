@@ -29,6 +29,8 @@ float bruit(vec3 p) {
 void vertex() {
 	// Dans le repère du héros : les lambeaux le suivent quand il court.
 	ici = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MODEL_MATRIX[3].xyz;
+	// Juste au-dessus de la peau : à la même place, les deux se mélangent en pointillés.
+	VERTEX += NORMAL * 0.005;
 }
 
 void fragment() {
