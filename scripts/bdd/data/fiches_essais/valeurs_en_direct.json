@@ -4,7 +4,8 @@
 	"description": "/ennemi vie 2 double la vie de l'ennemi que tu as choisi ; /ennemi vitesse 0.5 squelettes ralentit tous les squelettes, et ceux qui viendront. On change la vie, la vitesse et les dégâts. /lumiere 0.5 assombrit la carte. Rien n'est gardé après la partie. L'assistant peut faire la même chose pendant que tu joues.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Clique sur un ennemi, puis Entrée, /ennemi vie 2. /ennemi seul dit ce qui est changé, /ennemi normal remet tout comme avant, /lumiere 1 aussi.",
+	"commande": "/ennemi vitesse 0.5 squelettes",
+	"comment": "Le bouton ralentit tous les squelettes de moitié. Pour un seul : clique dessus, puis Entrée, /ennemi vie 2. /ennemi seul dit ce qui est changé, /ennemi normal remet tout comme avant, /lumiere 1 aussi.",
 	"trace": "\\[valeurs\\] ",
 	"reglages": [
 		{"nom": "Vie : combien de fois au plus", "fichier": "scripts/bdd/data/valeurs_en_direct.json", "cle": "ennemi.vie.max"},
