@@ -140,11 +140,29 @@ func arene() -> Array:
 # decor.json : « modele », « x », « z », puis « cap », « taille », « enfonce » (m sous
 # le sol), « penche » [x, z], « matiere » (pierre, bois, fer, glace, scan, grotte) et
 # « bloque » (cylindre [rayon, hauteur], ou « forme » : le maillage lui-même).
+# « redresse » [x, z] : tourne les maillages dans leur racine (un scan couché qu'on lève),
+# la racine reste droite pour pierre_de_la_cour.gd ; « seul » : le maillage gardé quand le
+# fichier en a plusieurs à la même place (les niveaux de détail d'un scan).
 func _poser_le_decor(lieux: Array) -> void:
 	for fiche: Dictionary in lieux:
 		var parent := get_node(str(fiche.get("dans", "Decor"))) as Node3D
 		var modele := (load(str(fiche["modele"])) as PackedScene).instantiate() as Node3D
 		modele.name = fiche.get("nom", "Rocher")
+		if fiche.has("seul"):
+			for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+				if maille.name != str(fiche["seul"]):
+					maille.free()
+		if fiche.has("redresse"):
+			var leve := Basis.from_euler(Vector3(deg_to_rad(fiche["redresse"][0]), 0.0, deg_to_rad(fiche["redresse"][1])))
+			var bas := INF
+			for enfant in modele.get_children():
+				if enfant is Node3D:
+					enfant.transform = Transform3D(leve, Vector3.ZERO) * enfant.transform
+					if enfant is MeshInstance3D:
+						bas = minf(bas, (enfant.transform * enfant.mesh.get_aabb()).position.y)
+			for enfant in modele.get_children():  # son pied revient au sol
+				if enfant is Node3D and bas < INF:
+					enfant.position.y -= bas
 		var x: float = fiche["x"]
 		var z: float = fiche["z"]
 		var penche: Array = fiche.get("penche", [0, 0])
