@@ -7,7 +7,7 @@ extends SceneTree
 
 const Porte := preload("res://scripts/porte_de_guerre.gd")
 const PAYS := "un_pays_d_essai"
-const TRIANGLES_MAX := 31000
+const TRIANGLES_MAX := 90000
 const LOIN_MAX := 6500
 ## Un héros à pied, et un cavalier : largeur, hauteur, longueur (m).
 const A_PIED := Vector3(0.9, 1.9, 0.9)

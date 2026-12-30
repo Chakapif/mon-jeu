@@ -15,6 +15,11 @@ extends Node3D
 
 const MODELE := preload("res://assets/portes/porte_de_guerre.glb")
 const BOIS := preload("res://assets/portes/bois.tres")
+## Sa ferronnerie, battue barre par barre (outils/ferronnerie/forger.py) : elle prend, de près, la place de
+## celle du modèle. De loin, les boîtes du modèle suffisent.
+const FORGEE := preload("res://assets/portes/porte_de_guerre_fer.glb")
+const FER := preload("res://assets/matieres/fer_forge.tres")
+const FER_AU_LOIN := preload("res://assets/matieres/fer_forge_uni.tres")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Brasero := preload("res://scenes/chateau_nord/brasero.tscn")
 const Torche := preload("res://scenes/chateau_nord/torche.tscn")
@@ -29,6 +34,8 @@ const CADRE := [
 	[Vector3(-7.0, 3.9, 2.4), Vector3(1.9, 9.0, 1.8)], [Vector3(7.0, 3.9, 2.4), Vector3(1.9, 9.0, 1.8)],
 	[Vector3(0.0, 12.1, -0.15), Vector3(7.8, 5.2, 4.1)],
 ]
+## Son seuil, sous les battants : le terrain de la carte peut s'arrêter là, et le héros tomberait dessous.
+const SEUIL := [Vector3(0.0, -0.5, -1.2), Vector3(9.0, 1.0, 6.4)]
 ## Deux feux devant elle, au pied des tours, et deux derrière si l'on y va : place, et taille par rapport à ceux de la cour.
 const FEUX := [Vector3(-6.8, 0.05, 6.3), Vector3(6.8, 0.05, 6.3)]
 const FEUX_DEHORS := [Vector3(-6.8, 0.0, -6.3), Vector3(6.8, 0.0, -6.3)]
@@ -68,6 +75,7 @@ func _ready() -> void:
 	var cadre := _corps(modele.find_child("cadre", true, false), StaticBody3D.new())
 	for bloc: Array in CADRE:
 		_bloquer(cadre, bloc[0], bloc[1])
+	_bloquer(cadre, SEUIL[0], SEUIL[1])
 	for nom: String in ["battant_gauche", "battant_droit"]:
 		var battant := _corps(modele.find_child(nom, true, false), AnimatableBody3D.new())
 		var sens := -signf(battant.position.x)  # du gond vers le milieu
@@ -97,10 +105,16 @@ func _ready() -> void:
 
 func _habiller(modele: Node) -> void:
 	var limite := float(reglages["detail_m"])
+	var forgee := FORGEE.instantiate()
 	for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		match String(vue.name).trim_suffix(LOIN).rsplit("_", true, 1)[-1]:
 			"pierre": vue.material_override = pierre
 			"bois": vue.material_override = BOIS
+			"acier":
+				var forge := forgee.find_child(vue.name, true, false) as MeshInstance3D
+				if forge != null:
+					vue.mesh = forge.mesh
+				vue.material_override = FER if forge != null else FER_AU_LOIN
 		if not String(vue.name).ends_with(LOIN):
 			vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			vue.visibility_range_end = limite
@@ -111,6 +125,7 @@ func _habiller(modele: Node) -> void:
 		ombre.visibility_range_end = limite
 		vue.add_sibling(ombre)
 		vue.visibility_range_begin = limite - ENSEMBLE
+	forgee.free()
 
 
 func _doublure(sens: float) -> MeshInstance3D:

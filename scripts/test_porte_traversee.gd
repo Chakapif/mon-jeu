@@ -213,10 +213,15 @@ func _tester_ouverte(porte: Node3D) -> void:
 	var libre := await _tirer(porte, Vector3(0.0, 1.5, PRES), Vector3(0.0, 1.5, -PRES), Projectile.MASQUE_JOUEUR)
 	_verifier(libre == Vector3.INF or libre.z < -PRES, "un tir passe au milieu")
 	for cote: float in [1.0, -1.0]:
+		# Le battant est en biais : on glisse le long de lui jusqu'au gond. Ce qui compte, c'est
+		# de rester du côté du passage (dans son repère, z > 0 ; porte_de_guerre.gd, _angle()).
+		var battant: Node3D = porte._battants.filter(func(b: Node3D) -> bool: return signf(b.position.x) == cote)[0]
 		var contre := await _courir(porte, Vector3(0.0, 0.0, -2.6), Vector3(cote * 9.0, 0.0, -2.6))
-		_verifier(contre.x * cote < 3.4, "mais pas à travers le battant : le héros s'arrête à %.1f m du milieu" % (contre.x * cote))
+		var dedans := battant.to_local(porte.to_global(contre)).z
+		_verifier(dedans > 0.0, "mais pas à travers le battant : le héros s'arrête à %.1f m du milieu, %.2f m devant lui" % [contre.x * cote, dedans])
 		var pousse := await _pousser_un_ennemi(porte, Vector3(0.0, 0.0, -2.6), Vector3(cote * 9.0, 0.0, -2.6))
-		_verifier(pousse.x * cote < 3.4, "l'ennemi non plus, %.1f m" % (pousse.x * cote))
+		dedans = battant.to_local(porte.to_global(pousse)).z
+		_verifier(dedans > 0.0, "l'ennemi non plus, %.1f m, %.2f m devant lui" % [pousse.x * cote, dedans])
 		_heros.global_position = porte.to_global(Vector3(20.0, 0.5, 25.0))
 		var tir := await _tirer(porte, Vector3(0.0, 1.5, -2.6), Vector3(cote * 9.0, 1.5, -2.6), Projectile.MASQUE_ENNEMI)
 		_verifier(tir != Vector3.INF and tir.x * cote < 3.8, "un tir s'arrête sur le battant (%s)" % tir)

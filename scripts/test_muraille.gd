@@ -96,7 +96,10 @@ func _lancer() -> void:
 	var mal_poses: Array = r["postes"].keys().filter(func(nom: String) -> bool:
 		var ou: Array = r["postes"][nom]
 		return not absf(_hauteur(carte, ou[0], ou[2]) - ou[1]) < 0.5)
-	_verifier(mal_poses.is_empty(), "les %d ramenés sont posés sur le sol %s" % [r["postes"].size(), mal_poses])
+	var sols := mal_poses.map(func(nom: String) -> String:
+		var ou: Array = r["postes"][nom]
+		return "%s : sol à %.2f m, écrit %.2f" % [nom, _hauteur(carte, ou[0], ou[2]), ou[1]])
+	_verifier(mal_poses.is_empty(), "les %d ramenés sont posés sur le sol %s" % [r["postes"].size(), sols])
 
 	print("\n-- Les ennemis passent --")
 	var nav := Navigation.pour(carte)
