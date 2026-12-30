@@ -90,6 +90,9 @@ var souris_gardee := false
 var gauche_tourne_le_heros := false
 ## A et D servent à autre chose : ils ne tournent rien. Demandé par soldat/avion.gd.
 var a_d_prises := false
+## Vue à la première personne : A et D font les pas de côté, Q et E tournent. Demandé par
+## soldat/soldat_du_futur.gd, tant que son fusil est levé.
+var a_d_de_cote := false
 ## Vrai pendant la rotation à la souris.
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
@@ -142,7 +145,7 @@ func _process(delta: float) -> void:
 
 	# A/D tournent le héros, en plus de la souris. Sans « a_d_tournent », ce sont des pas
 	# de côté quand elle le tourne.
-	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
+	var pivot := axe_qui_tourne()
 	if pivot != 0.0 and clavier_tourne():
 		tourner(-pivot * vitesse_pivot_clavier * delta, 0.0, true)
 
@@ -240,6 +243,14 @@ func tourne_le_heros() -> bool:
 ## système « a_d_tournent » (carte d'essai), toujours vrai.
 func clavier_tourne() -> bool:
 	return not a_d_prises and (not tourne_le_heros() or Catalogue.systeme_actif("a_d_tournent"))
+
+## Les touches qui tournent le héros, de -1 (gauche) à 1 : A et D, ou Q et E (a_d_de_cote).
+func axe_qui_tourne() -> float:
+	return Input.get_axis("pas_gauche", "pas_droite") if a_d_de_cote else Input.get_axis("pivoter_gauche", "pivoter_droite")
+
+## Celles des pas de côté : Q et E, ou A et D (a_d_de_cote).
+func axe_de_cote() -> float:
+	return Input.get_axis("pivoter_gauche", "pivoter_droite") if a_d_de_cote else Input.get_axis("pas_gauche", "pas_droite")
 
 # Seul ce qui dépasse le seuil tourne la vue : elle part de zéro, sans saut.
 func _suivre(mouvement: Vector2) -> void:

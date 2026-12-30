@@ -142,11 +142,11 @@ func devant() -> Vector3:
 ## cap ; nulle si rien n'est tenu. Sert à la marche et au vol (vol_plane.gd).
 func direction_demandee() -> Vector3:
 	var avance := Input.get_axis("reculer", "avancer")
-	var lateral := Input.get_axis("pas_gauche", "pas_droite")
+	var lateral: float = camera_rig.axe_de_cote()
 	if camera_rig.clic_gauche and camera_rig.clic_droit:
 		avance += 1.0
 	if not camera_rig.clavier_tourne():
-		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
+		lateral += camera_rig.axe_qui_tourne()
 	# Normalisée pour ne pas aller plus vite en diagonale.
 	return (devant() * clampf(avance, -1.0, 1.0)
 		+ devant().cross(Vector3.UP) * clampf(lateral, -1.0, 1.0)).normalized()

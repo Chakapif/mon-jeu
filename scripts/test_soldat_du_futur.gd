@@ -159,6 +159,8 @@ func _lancer() -> void:
 		await _tester_le_chargeur()
 		await _tester_un_vrai_combat()
 		await _tester_les_degats()
+		await _tester_la_portee()
+		await _tester_les_pas()
 		await _tester_la_fragilite()
 		await _tester_l_or()
 		await _tester_la_roulade()
@@ -262,6 +264,21 @@ func _viser_a_la_souris(point: Vector3) -> void:
 	root.push_input(e)
 
 
+# Le clic droit est tenu : quatre fois plus près, l'arme hors de vue, et la balle au milieu.
+func _tester_la_lunette() -> void:
+	await _physique(20)
+	var vue: Camera3D = _soldat.vue
+	var fois := tan(deg_to_rad(float(_soldat.reglages["vue"]["champ"])) / 2.0) / tan(deg_to_rad(vue.fov) / 2.0)
+	_verifier(absf(fois - 4.0) < 0.05, "la lunette grossit %.2f fois" % fois)
+	var ecran: Control = _soldat._interface
+	_verifier(ecran._lunette.visible and not _soldat.fusil._arme.visible, "le rond de la lunette se voit, plus l'arme")
+	_verifier(ecran._lunette.get_global_rect().get_center().distance_to(ecran.get_global_rect().get_center()) < 0.6
+		and ecran._lunette.get_index() < _carte.get_node("Hud").barre_sorts.get_index(), "elle est au milieu de l'écran, sous la vie et le chargeur")
+	var au_bout: Vector3 = vue.global_position - vue.global_basis.z * 40.0
+	_verifier(vue.unproject_position(au_bout).distance_to(ecran.get_global_rect().get_center()) < 1.0 and _soldat.ecart_total() < 0.06,
+		"la balle part au milieu du réticule, à %.2f degré près" % _soldat.ecart_total())
+
+
 # Il lève vraiment son arme, cercle compris ; il frapperait dans [param reste] secondes.
 func _lever_son_arme(ennemi: Node3D, reste: float) -> Node:
 	var coup: Node = ennemi.get_node("CoupAnnonce")
@@ -283,6 +300,7 @@ func _tester_un_vrai_combat() -> void:
 	_clic(MOUSE_BUTTON_RIGHT, true)
 	await _images(20)
 	_verifier(_soldat.part_visee == 1.0 or _soldat.part_visee > 0.5, "clic droit tenu : il vise (%.2f)" % _soldat.part_visee)
+	await _tester_la_lunette()
 	_clic(MOUSE_BUTTON_LEFT, true)
 	await _physique(8)
 	_clic(MOUSE_BUTTON_LEFT, false)
@@ -343,6 +361,59 @@ func _tester_les_degats() -> void:
 	_donnees.coup_donne.disconnect(noter)
 	ennemi.queue_free()
 	await _physique(2)
+
+
+# En l'air, pour qu'aucun arbre ne soit entre la balle et lui.
+func _tester_la_portee() -> void:
+	print("-- Portée --")
+	var portee: float = _soldat.reglages["fusil"]["portee_m"]
+	var oeil := Vector3(0.0, 90.0, 0.0)
+	_verifier(portee == 50.0, "50 m")
+	for cas: Array in [[portee - 4.0, true], [portee + 4.0, false]]:
+		var ennemi := await _poser_un_ennemi()
+		ennemi.set_physics_process(false)
+		ennemi.global_position = oeil + Vector3(0.0, -1.0, -cas[0])
+		await _physique(2)
+		var avant: int = ennemi.personnage.obtenir_pv()
+		_soldat.vue.global_transform = Transform3D(Basis(), oeil)
+		_soldat._mesurer_la_visee()
+		_soldat._envoyer(oeil, Vector3.FORWARD, false)
+		var perdu: int = avant - ennemi.personnage.obtenir_pv()
+		_verifier((perdu > 0) == cas[1] and _soldat.a_portee() == cas[1] and absf(_soldat.distance_visee() - cas[0]) < 1.5,
+			"à %d m : %d dégâts, viseur %s, il lit %.0f m" % [cas[0], perdu, "allumé" if _soldat.a_portee() else "éteint", _soldat.distance_visee()])
+		ennemi.free()
+	_soldat.vue.global_transform = Transform3D(Basis(Vector3.RIGHT, 1.2), oeil)
+	_soldat._mesurer_la_visee()
+	_verifier(not _soldat.a_portee() and _soldat.distance_visee() == INF, "vers le ciel : éteint, sans distance")
+	await _images()
+
+
+# Ses yeux : A et D de côté, Q et E tournent. Le héros rendu, c'est l'inverse, comme avant.
+func _tester_les_pas() -> void:
+	print("-- A, D, Q, E --")
+	for soldat: bool in [true, false]:
+		if not soldat:
+			Commandes.executer("/facon normal")
+			await _images()
+		for cas: Array in [["pivoter_gauche", soldat], ["pivoter_droite", soldat], ["pas_gauche", not soldat], ["pas_droite", not soldat]]:
+			_joueur.global_position = ICI
+			_joueur.velocity = Vector3.ZERO
+			await _physique(20)
+			_regarder_au_large()
+			var ici := _joueur.global_position
+			var cap: float = _joueur.cap
+			Input.action_press(cas[0])
+			await _physique(12)
+			Input.action_release(cas[0])
+			var pas := Vector2(_joueur.global_position.x - ici.x, _joueur.global_position.z - ici.z).length()
+			var tourne := absf(angle_difference(cap, _joueur.cap))
+			_verifier((pas > 0.5 and tourne < 0.01) if cas[1] else (pas < 0.1 and tourne > 0.1),
+				"%s, « %s » : %s (%.1f m, %.0f°)" % ["soldat" if soldat else "héros", cas[0], "de côté" if cas[1] else "tourne", pas, rad_to_deg(tourne)])
+	Commandes.executer("/facon soldat")
+	await _images()
+	_joueur.global_position = ICI
+	await _physique(20)
+	_regarder_au_large()
 
 
 func _tester_la_fragilite() -> void:
@@ -427,10 +498,10 @@ func _tester_la_roulade() -> void:
 	_joueur.global_position = ICI
 	await _physique(20)
 	var depart := _joueur.global_position
-	Input.action_press("pas_droite")
+	Input.action_press("pivoter_droite")
 	_touche(KEY_1)
 	await _physique(4)
-	Input.action_release("pas_droite")
+	Input.action_release("pivoter_droite")
 	await _physique(24)
 	var pas := _joueur.global_position - depart
 	pas.y = 0.0

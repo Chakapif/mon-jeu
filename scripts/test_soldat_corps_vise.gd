@@ -71,7 +71,7 @@ func _poser(scene: String, id: String) -> Node3D:
 
 
 func _balle(depart: Vector3, but: Vector3) -> Dictionary:
-	return _soldat._suivre_la_balle(depart, (but - depart).normalized())
+	return _soldat._suivre_la_balle(depart, (but - depart).normalized(), 50.0)
 
 
 # Ce que faisait la capsule seule, pour comparer.

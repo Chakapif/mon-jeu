@@ -16,7 +16,7 @@ extends Node
 ##
 ## Touches, fusil en main : clic gauche tirer, clic droit viser, R recharger, G ou 2 la
 ## grenade (tenir : voir l'arc), 1 la roulade, C s'accroupir, Maj courir, F parler et
-## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd).
+## fouiller, A et D les pas de côté, Q et E tourner, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd).
 
 signal leve
 signal baisse
@@ -54,6 +54,8 @@ const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
 const LIRE_UN_CORPS_S := 0.1
+## Jusqu'où il regarde ce qu'il a au bout du viseur, pour dire si c'est à portée.
+const VUE_M := 400.0
 ## Une vraie explosion, celle de la boule de feu et des bombes du jeu (beaux_sorts.gd).
 const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
@@ -81,6 +83,7 @@ var _joueur: CharacterBody3D
 var _combat: Node
 var _rig: Node3D
 var _hud: CanvasLayer
+var _champ_vise := 50.0     # degrés, pour le grossissement de la lunette
 var _interface: Control
 var _apercu: Node3D
 var _camera_du_jeu: Camera3D
@@ -106,6 +109,7 @@ var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
+var _au_bout := 0.0         # mètres jusqu'à ce qu'il vise, INF : rien
 var _secondes := -1         # celles de l'avion, déjà écrites
 
 
@@ -115,6 +119,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	corps_vise = CorpsVise.new(reglages["fusil"])
+	# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
+	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / float(reglages["vue"]["lunette_grossit"])))
 	_facons = get_parent()
 	_carte = _facons.get_parent()
 	_joueur = _carte.get_node("Player")
@@ -244,6 +250,7 @@ func _lever() -> void:
 	_avant = {"bas": _rig.pitch_min_deg, "haut": _rig.pitch_max_deg, "sensibilite": _rig.sensibilite}
 	_rig.pitch_min_deg = reglages["vue"]["regard_bas"]
 	_rig.pitch_max_deg = reglages["vue"]["regard_haut"]
+	_rig.a_d_de_cote = true
 	_camera_du_jeu = _rig.get_node("PitchPivot/SpringArm3D/Camera3D")
 	vue.far = _camera_du_jeu.far
 	vue.environment = _camera_du_jeu.environment
@@ -280,6 +287,7 @@ func _baisser(raison: String) -> void:
 	_joueur.part_d_allure = 0.0
 	_rendre_le_corps()
 	_rig.vue_libre = false
+	_rig.a_d_de_cote = false
 	_rig.pitch_min_deg = _avant["bas"]
 	_rig.pitch_max_deg = _avant["haut"]
 	_rig.sensibilite = _avant["sensibilite"]
@@ -382,7 +390,8 @@ func _process(delta: float) -> void:
 
 func _placer_la_vue() -> void:
 	var fiche: Dictionary = reglages["vue"]
-	vue.fov = lerpf(fiche["champ"], fiche["champ_vise"], smoothstep(0.0, 1.0, part_visee)) + float(fiche["choc_champ"]) * _choc
+	var champ := lerpf(fiche["champ"], _champ_vise, smoothstep(0.0, 1.0, part_visee))
+	vue.fov = champ * (1.0 + float(fiche["choc_champ"]) * _choc / float(fiche["champ"]))
 	var tangage: float = _rig.pitch_pivot.rotation.x + deg_to_rad(_recul.y)
 	vue.global_transform = Transform3D(
 		Basis.from_euler(Vector3(clampf(tangage, -1.55, 1.55), _rig.rotation.y + deg_to_rad(_recul.x), 0.0)),
@@ -413,6 +422,7 @@ func _physics_process(delta: float) -> void:
 	if _avant_corps <= 0.0:
 		_avant_corps = LIRE_UN_CORPS_S
 		corps_vise.preparer(get_tree().get_nodes_in_group("ennemis"), vue.global_position, reglages["fusil"]["portee_m"])
+		_mesurer_la_visee()
 	if recharge > 0.0:
 		recharge -= delta
 		_jouer_les_temps()
@@ -488,6 +498,11 @@ func _remplir() -> void:
 	recharge_finie.emit()
 
 
+## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.
+func dans_la_lunette() -> bool:
+	return part_visee > 0.8 and en_main and not avion.en_vol
+
+
 ## Écart d'une balle tirée maintenant, en degrés.
 func ecart_total() -> float:
 	var fiche: Dictionary = reglages["ecart_deg"]
@@ -505,6 +520,7 @@ func _tirer() -> void:
 	_depuis_balle = 0.0
 	balles -= 1
 	_compter("tirees")
+	_compter("lunette", int(dans_la_lunette()))
 	var ouverture := deg_to_rad(ecart_total()) * sqrt(randf())
 	var tour := randf() * TAU
 	var direction := (vue.global_basis * Vector3(sin(ouverture) * cos(tour), sin(ouverture) * sin(tour), -cos(ouverture))).normalized()
@@ -525,7 +541,7 @@ func _tirer() -> void:
 
 # La balle arrive tout de suite : le décor l'arrête, et elle touche le corps que l'on voit.
 func _envoyer(depart: Vector3, direction: Vector3, net: bool) -> void:
-	var coup := _suivre_la_balle(depart, direction)
+	var coup := _suivre_la_balle(depart, direction, reglages["fusil"]["portee_m"])
 	var ennemi: Node3D = coup["ennemi"]
 	if ennemi != null:
 		_blesser(ennemi, coup["position"], coup["tete"], net)
@@ -534,10 +550,26 @@ func _envoyer(depart: Vector3, direction: Vector3, net: bool) -> void:
 	tire.emit(coup["position"], coup["normal"], ennemi, coup["tete"])
 
 
+## Ce qu'il a au milieu du viseur est assez près pour ses balles.
+func a_portee() -> bool:
+	return _au_bout <= float(reglages["fusil"]["portee_m"])
+
+
+## Mètres jusqu'à ce qu'il vise, INF s'il vise le ciel.
+func distance_visee() -> float:
+	return _au_bout
+
+
+func _mesurer_la_visee() -> void:
+	var depart := vue.global_position
+	var coup := _suivre_la_balle(depart, -vue.global_basis.z, VUE_M)
+	_au_bout = INF if coup["normal"] == Vector3.ZERO else depart.distance_to(coup["position"])
+
+
 # {"position", "normal", "ennemi" (ou null), "tete"}. La capsule d'un ennemi dont le modèle est
-# connu n'arrête rien : une balle qui passe à côté de ce qu'on voit continue.
-func _suivre_la_balle(depart: Vector3, direction: Vector3) -> Dictionary:
-	var portee: float = reglages["fusil"]["portee_m"]
+# connu n'arrête rien : une balle qui passe à côté de ce qu'on voit continue. Après
+# [param portee] mètres, elle ne touche plus rien.
+func _suivre_la_balle(depart: Vector3, direction: Vector3, portee: float) -> Dictionary:
 	var rayon := PhysicsRayQueryParameters3D.create(depart, depart + direction * portee,
 		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
 	var espace := _joueur.get_world_3d().direct_space_state
@@ -870,8 +902,8 @@ func _compter(quoi: String, combien := 1) -> void:
 func _ecrire_le_chargeur() -> void:
 	if _chargeur.is_empty():
 		return
-	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts" % [_chargeur.get("tirees", 0),
-		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0)])
+	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts, %d à la lunette" % [_chargeur.get("tirees", 0),
+		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0), _chargeur.get("lunette", 0)])
 	_chargeur = {}
 	_sursauts = {}
 
