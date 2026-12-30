@@ -738,8 +738,8 @@ func _faire_les_gestes(der, cle: String) -> String:
 		await _aller_vers(geste, maxf(float(geste.portee_m) - 0.8, 0.8))
 		for i in 8:
 			var ennemi := _ennemi_proche(12.0)
-			if ennemi == null:
-				break
+			if ennemi == null or float(ennemi.get("distance_detection") if ennemi.get("distance_detection") != null else 1.0) <= 0.0:
+				break  # qui ne voit personne (le gardien contre son mur) n'attaque pas : on le laisse
 			await _tuer(ennemi)
 		if not is_instance_valid(geste) or not geste.is_inside_tree():
 			continue
