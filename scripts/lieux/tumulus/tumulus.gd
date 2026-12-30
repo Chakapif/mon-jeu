@@ -86,7 +86,7 @@ func _preparer() -> void:
 func _ecarter_les_arbres() -> void:
 	var loin := float(fiche["butte"]["rayon_m"]) + 1.0
 	for decor: String in ["DecorsForest", "ForestFar"]:
-		var foret := get_tree().current_scene.find_child(decor, true, false)
+		var foret := get_parent().find_child(decor, true, false)
 		if foret == null:
 			continue
 		for arbre: Node in foret.get_children():

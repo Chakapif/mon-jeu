@@ -49,9 +49,9 @@ func batir(la_fiche: Dictionary) -> void:
 	add_to_group(CONSTRUCTIONS)
 
 
-## Le maillage du sol de la carte, pour porter la même herbe que lui.
+## Le sol de la carte où le lieu est posé, pour porter la même herbe que lui.
 func matiere_du_sol() -> Material:
-	var sol := get_tree().current_scene.get_node_or_null("Terrain/Sol/Mesh") as MeshInstance3D
+	var sol := get_parent().get_parent().get_node_or_null("Terrain/Sol/Mesh") as MeshInstance3D
 	return sol.get_active_material(0) if sol != null else null
 
 
