@@ -612,6 +612,8 @@ func _fouiller_le_village(der, cle: String) -> String:
 	if village == null or not cle.begins_with("03_"):
 		return ""
 	var etape := cle.get_slice("/", 1)
+	if etape == "plancher" and is_instance_valid(village.enfant) and village.etat != 0:
+		return await _ramener_l_enfant(village)  # la trappe est déjà ouverte : l'enfant est dehors
 	var choses: Array = []
 	match etape:
 		"tables":
@@ -638,20 +640,28 @@ func _fouiller_le_village(der, cle: String) -> String:
 	return dit
 
 
+## L'enfant du village vide est sorti de sous la trappe : on ne retourne pas au village sans lui.
+func _enfant_dehors(cle: String) -> bool:
+	if not cle.begins_with("03_"):
+		return false
+	var village := _noeud_au_script("acte1a/village_vide.gd")
+	return village != null and is_instance_valid(village.enfant) and village.etat != 0
+
+
 func _ramener_l_enfant(village: Node3D) -> String:
 	var isaure := _pnj("pnj_marchande_armes")
 	if isaure == null:
 		return "Isaure introuvable"
 	var debut := _temps
-	while _distance(isaure) > 6.0 and _temps - debut < 240.0:
+	while _distance(isaure) > 6.0 and _temps - debut < 600.0:
 		var ennemi := _ennemi_proche(10.0)
 		if ennemi != null:
 			await _tuer(ennemi)
 			continue
 		if is_instance_valid(village.enfant) and village.enfant.global_position.distance_to(_joueur.global_position) > 12.0:
-			await _attendre(1.0)  # il traîne : on l'attend
-			if _temps - debut > 200.0:
-				break
+			# Trop loin, il s'arrête et attend : on revient vers lui, à pied.
+			await _aller_vers(village.enfant, 4.0, 3.0, true)
+			await _attendre(0.5)
 			continue
 		await _aller_vers(isaure, 6.0, 1.5, true)
 	var loin: float = village.enfant.global_position.distance_to(_joueur.global_position) if is_instance_valid(village.enfant) else -1.0
@@ -949,7 +959,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		fait = "marché au repère de secours"
 	# Le repère du but (ecran_histoire.gd, groupe « but_histoire ») : là où la minimap envoie.
 	var but := get_first_node_in_group("but_histoire") as Node3D
-	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"]:
+	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle):
 		_noter("repère du but en %s, %s : il y va" % [_arrondi(but.global_position), _cote_et_distance(but.global_position)])
 		await _aller_au_point(but.global_position, 3.0)
 	match type:
