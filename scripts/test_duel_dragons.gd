@@ -376,7 +376,7 @@ func _parade() -> void:
 	_boss.traquer()
 	await _images(10)
 	_verifier(_duel.mene(), "à deux")
-	for noeud: Node in [_boss, _duel, _attaques, _duel.combat]:
+	for noeud: Node in [_boss, _boss.get_node("Griffes"), _duel, _attaques, _duel.combat]:
 		noeud.set_physics_process(false)
 	for feu in _duel._feux():
 		feu.retirer()
@@ -399,6 +399,15 @@ func _parade() -> void:
 	await _regles_de_la_salve(runes, combat)
 
 
+# À [param metres] du bord de son corps, dans la direction [param vers], où qu'elle regarde : son
+# corps est long, compter depuis son milieu mettait le héros trop près quand elle lui fait face.
+func _a_distance(vers: Vector3, metres: float) -> Vector3:
+	var loin: float = _boss.rayon_corps
+	while _boss.distance_bord(_boss.global_position + vers * loin) < metres and loin < 80.0:
+		loin += 0.1
+	return _boss.global_position + vers * loin
+
+
 # Une salve, et ce que le héros y répond. Le temps est compté sur le vrai décompte.
 func _une_salve(runes: Node, cas: Array) -> Dictionary:
 	var combat: Node = _heros.get_node("CombatJoueur")
@@ -412,7 +421,7 @@ func _une_salve(runes: Node, cas: Array) -> Dictionary:
 	_duel.coups.compte = 0
 	_duel.coups.tout_oublier()
 	var vers := Vector3.BACK.rotated(Vector3.UP, 0.6)
-	var ou: Vector3 = _boss.global_position + vers * (_boss.rayon_corps + float(cas[1]))
+	var ou := _a_distance(vers, cas[1])
 	if cas[2] == "rocher":
 		var rocher: Node3D = _scene.find_child("RocherAbri05", true, false)
 		_boss.global_position = _attaques._sol(rocher.global_position + Vector3(9.0, 12.0, 0.0))
@@ -458,23 +467,26 @@ func _une_salve(runes: Node, cas: Array) -> Dictionary:
 	return {"perte": float(avant - int(stats.pv_courants)) / float(stats.pv_max), "renvoyee": recu[0], "loin": loin}
 
 
-# À 2 m d'elle, face à elle ou dos à elle : les runes attendent hors de son corps, à l'écran.
+# À 2 m d'elle, face à elle ou dos à elle, qu'elle lui montre la tête ou le flanc : les runes
+# attendent hors de son corps, à l'écran.
 func _eventail_au_contact(runes: Node) -> void:
-	for de_dos in [false, true]:
-		for loin: float in [2.0, 14.0]:
-			var vers := Vector3.BACK.rotated(Vector3.UP, 0.6)
-			_heros.global_position = _attaques._sol(_boss.global_position + vers * (_boss.rayon_corps + loin) + Vector3.UP * 12.0) + Vector3.UP * 0.05
-			_heros.velocity = Vector3.ZERO
-			_heros.reset_physics_interpolation()
-			var regard := vers if de_dos else -vers
-			_heros.camera_rig.rotation.y = atan2(-regard.x, -regard.z)
-			await _images(40)
-			var camera := root.get_camera_3d()
-			var postes: Array = runes.doree.eventail(_heros)
-			var dedans := postes.filter(func(p: Vector3) -> bool: return _boss.distance_bord(p) < 0.3)
-			var hors_champ := postes.filter(func(p: Vector3) -> bool: return not camera.is_position_in_frustum(p))
-			_verifier(dedans.is_empty() and hors_champ.is_empty(), "à %.0f m, %s : les runes hors de son corps (%d dedans) et à l'écran (%d hors champ)" % [
-				runes.distance(_heros), "dos à elle" if de_dos else "face à elle", dedans.size(), hors_champ.size()])
+	var vers := Vector3.BACK.rotated(Vector3.UP, 0.6)
+	for de_flanc in [false, true]:
+		_boss._tourner_vers(vers.cross(Vector3.UP) if de_flanc else vers)
+		for de_dos in [false, true]:
+			for loin: float in [2.0, 14.0]:
+				_heros.global_position = _attaques._sol(_a_distance(vers, loin) + Vector3.UP * 12.0) + Vector3.UP * 0.05
+				_heros.velocity = Vector3.ZERO
+				_heros.reset_physics_interpolation()
+				var regard := vers if de_dos else -vers
+				_heros.camera_rig.rotation.y = atan2(-regard.x, -regard.z)
+				await _images(40)
+				var camera := root.get_camera_3d()
+				var postes: Array = runes.doree.eventail(_heros)
+				var dedans := postes.filter(func(p: Vector3) -> bool: return _boss.distance_bord(p) < 0.3)
+				var hors_champ := postes.filter(func(p: Vector3) -> bool: return not camera.is_position_in_frustum(p))
+				_verifier(dedans.is_empty() and hors_champ.is_empty(), "à %.0f m de %s, %s : les runes hors de son corps (%d dedans) et à l'écran (%d hors champ)" % [
+					runes.distance(_heros), "son flanc" if de_flanc else "sa tête", "dos à elle" if de_dos else "face à elle", dedans.size(), hors_champ.size()])
 
 
 # Elle ne part que si on peut y répondre.
