@@ -21,7 +21,7 @@ const ECART := 12
 const TAILLE_ICONE := 22
 const TAILLE_TITRE := 14
 const TAILLE_OBJET := 13
-const TAILLE_PORTE := 13
+const TAILLE_PORTE := 12
 const COULEURS_DU_TEXTE := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]
 
 ## Au-delà, la liste défile. Par défaut, le panneau s'arrête au-dessus de la barre de
@@ -151,7 +151,7 @@ func _entete(nom: String, sorte: String) -> HBoxContainer:
 		etiquette.text = "rien de porté" if porte.is_empty() \
 			else "porté : %s, %s" % [porte["nom"], porte["detail"].replace("\n", ", ")]
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # à la ligne, jamais coupé
+		etiquette.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		etiquette.tooltip_text = etiquette.text
 		etiquette.mouse_filter = Control.MOUSE_FILTER_PASS
 		etiquette.add_theme_font_size_override("font_size", TAILLE_PORTE)
