@@ -26,6 +26,7 @@ const REPONDENT_A_F := {
 	"coffre_de_l_aube.gd": "le coffre du grand siège, sur l'autre carte : essayé dans test_grand_siege.gd",
 	"porteur.gd": "ce qui se porte, une torche ou une couronne : essayé dans test_porter_un_objet.gd, test_lieu_feux.gd et test_lieu_tumulus.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
+	"coffre_de_camp.gd": "le coffre du camp de l'ouest : essayé dans test_points_tenus.gd",
 }
 ## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit, et une
 ## lance du cercle des orages ne se plante qu'avec F.
