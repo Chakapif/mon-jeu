@@ -126,6 +126,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.systeme_actif("gare"):
 		Gare.poser(self)  # elle perce un mur : avant ce qui les lit
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		add_child(load("res://scripts/oeuf_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
