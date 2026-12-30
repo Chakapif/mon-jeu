@@ -224,9 +224,8 @@ func _tester_version_d_avant() -> void:
 
 func _tester_les_autres_cartes() -> void:
 	for carte: String in ["jeu", "jeanzantest"]:
-		print("\n-- %s : rien ne change --" % Cartes.CARTES[carte]["nom"])
+		print("\n-- %s : pareil --" % Cartes.CARTES[carte]["nom"])
 		var partie := _partie({VUE: 1, "epee:rare": 1})
 		partie["partie"]["joueur"]["longue_vue_a_sa_place"] = true
 		await _rouvrir(partie, carte)
-		_verifier(Catalogue.lister_emplacements_a_part().is_empty() and _joueur.inventaire.compter(VUE) == 1 and not _joueur.equiper(VUE, VUE),
-			"pas d'emplacement, elle reste dans le sac")
+		_verifier(Catalogue.lister_emplacements_a_part().size() == 1 and _porte(VUE) == VUE and _combien() == 1, "elle est à sa place, une seule")

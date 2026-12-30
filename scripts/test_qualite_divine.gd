@@ -170,13 +170,14 @@ func _tester_les_autres_cartes() -> void:
 		print("\n-- %s : un objet divin au sac --" % Cartes.CARTES[carte]["nom"])
 		await _rouvrir(_ancienne({VUE: 1, "epee:rare": 1}), carte)
 		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "la partie s'ouvre, rien ne manque")
-		_verifier(not _joueur.equiper("longue_vue", VUE) and not _joueur.tenir_la_longue_vue(true), "ni emplacement, ni longue-vue en main")
+		_verifier(_joueur.equiper("longue_vue", VUE) and _joueur.tenir_la_longue_vue(true), "son emplacement est là, elle se prend en main")
+		_joueur.desequiper("longue_vue")
 		for i in 60:
 			await process_frame
 		await _rouvrir({}, carte)
 		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "enregistrée et rouverte : toujours là")
 	await _rouvrir(_nouvelle(), "jeu")
-	_verifier(_joueur.inventaire.compter(VUE) == 0, "la carte de jeu n'en donne pas")
+	_verifier(_joueur.inventaire.compter(VUE) == 1, "la carte de jeu en donne une")
 
 
 func _nouvelle() -> Dictionary:

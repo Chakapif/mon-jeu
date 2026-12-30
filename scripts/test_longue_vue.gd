@@ -56,8 +56,8 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").chemin_carnet = CARNET
 	print("=== Longue-vue de MJ ===")
 	await _ouvrir("jeu")
-	_verifier(_exemplaires() == 0 and _vol == null and _vue == null
-		and not _combat.longue_vue_en_main, "carte de jeu : pas de longue-vue, ni vol ni visée")
+	_verifier(_exemplaires() == 1 and _vol != null and _vue != null
+		and not _combat.longue_vue_en_main, "carte de jeu : elle est là, l'arme en main")
 	_donnees.reinitialiser()
 
 	await _ouvrir("essai")

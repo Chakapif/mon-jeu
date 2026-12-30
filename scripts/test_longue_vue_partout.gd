@@ -7,8 +7,8 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
 ## seule. Pour chacune, une partie neuve, puis après la mort : elle est là, et elle s'ouvre.
 
 const VUE := "longue_vue"
-## Les deux cartes du game designer, qui décide (#243).
-const SANS_ELLE := ["jeu", "jeanzantest"]
+## Une carte où le game designer l'éteint : son nom ici, et « longue_vue » à false dans ses systèmes (#243).
+const SANS_ELLE := []
 
 
 func _lancer() -> void:
@@ -22,7 +22,7 @@ func _lancer() -> void:
 	for carte: String in Cartes.CARTES:
 		if carte in SANS_ELLE:
 			Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte, en attendant la réponse du game designer" % carte)
+			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte, comme le veut le game designer" % carte)
 		else:
 			await _sur_la_carte(carte)
 	_nettoyer()
