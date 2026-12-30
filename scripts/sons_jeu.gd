@@ -276,9 +276,11 @@ func _suivre_les_pas_ennemis(delta: float) -> void:
 	for marcheur in marcheurs.slice(0, int(_sons.reglages.get("pas_ennemis_max", 4))):
 		var ennemi: CharacterBody3D = marcheur[1]
 		var id := ennemi.get_instance_id()
-		var reste: float = _pas_ennemis.get(id, intervalle * 0.5) - delta
+		# Un ennemi qui accélère (voleur.gd) a ses pas à lui.
+		var le_sien: float = ennemi.intervalle_des_pas() if ennemi.has_method("intervalle_des_pas") else intervalle
+		var reste: float = minf(_pas_ennemis.get(id, le_sien * 0.5), le_sien) - delta
 		if reste <= 0.0:
-			reste = intervalle
+			reste = le_sien
 			_sons.jouer("ennemi_pas", ennemi.global_position)
 		_pas_ennemis[id] = reste
 
