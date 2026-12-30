@@ -133,6 +133,22 @@ func _entrer_etape() -> void:
 			script_demande.emit(etape)
 
 
+## La carte vient de s'ouvrir : une étape « script » en cours redemande son script
+## (le sien est parti avec l'ancienne carte). Ses scripts acceptent d'être relancés.
+func relancer() -> void:
+	var etape := etape_en_cours()
+	if not etape.is_empty() and etape["type"] == "script":
+		_noter("étape %s : script relancé à l'ouverture de la carte" % etape.get("id", "?"))
+		script_demande.emit(etape)
+
+
+## La clé de l'étape en cours ("01_trois_tas_d_os/reveil"), "" sans quête en cours.
+func cle_de_l_etape() -> String:
+	var fiche := quete_en_cours()
+	var etape := etape_en_cours()
+	return "" if etape.is_empty() else "%s/%s" % [fiche["id"], etape.get("id", "")]
+
+
 ## L'étape en cours est faite. [param id_etape] : rien ne se passe si ce n'est plus elle.
 func finir_etape(id_etape := "") -> void:
 	var fiche := quete_en_cours()

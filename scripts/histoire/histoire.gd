@@ -92,6 +92,7 @@ func _exit_tree() -> void:
 func carte_ouverte() -> void:
 	_ajouter_les_commandes()
 	deroulement.avancer()
+	deroulement.relancer()
 	_cacher_les_morts()
 	_rafraichir()
 
@@ -175,6 +176,7 @@ func _montrer_phrase(qui: String, texte: String, _voix: String) -> void:
 
 
 func _rafraichir() -> void:
+	_lacher_les_scripts_finis()
 	var hud := get_tree().current_scene.get_node_or_null("Hud") if get_tree().current_scene != null else null
 	if hud != null and hud.has_method("rafraichir_journal"):
 		hud.rafraichir_journal()
@@ -193,17 +195,36 @@ func _cacher_les_morts() -> void:
 			get_node("/root/Debug").noter("histoire", "place vide : %s" % qui)
 
 
+## Le script d'une étape « script » : un nœud posé sur la carte (il part avec elle), ou un
+## objet gardé ici. commencer(deroulement, etape) est appelé à chaque lancement, et de nouveau
+## à chaque ouverture de carte : un script doit accepter d'être relancé.
 func _lancer_script(etape: Dictionary) -> void:
-	var cle := str(etape.get("id", ""))
-	if _scripts.has(cle) and is_instance_valid(_scripts[cle]):
-		return
+	var cle := deroulement.cle_de_l_etape()
+	_lacher_script(cle)
 	var modele: Variant = load(str(etape["script"]))
 	if not modele is GDScript:
 		push_warning("histoire.gd : script d'étape introuvable : %s" % etape.get("script", ""))
+		get_node("/root/Debug").noter("histoire", "script d'étape introuvable : %s" % etape.get("script", ""))
 		return
 	var fait = modele.new()
+	_scripts[cle] = fait
 	if fait is Node:
-		_scripts[cle] = fait
-		add_child(fait)
+		var carte := get_tree().current_scene
+		(carte if carte != null else self).add_child(fait)
 	if fait.has_method("commencer"):
 		fait.commencer(deroulement, etape)
+	get_node("/root/Debug").noter("histoire", "script d'étape lancé : %s (%s)" % [etape["script"], cle])
+
+
+# Les scripts des étapes finies s'en vont.
+func _lacher_les_scripts_finis() -> void:
+	for cle: String in _scripts.keys():
+		if cle != deroulement.cle_de_l_etape():
+			_lacher_script(cle)
+
+
+func _lacher_script(cle: String) -> void:
+	var ancien: Variant = _scripts.get(cle)
+	_scripts.erase(cle)
+	if ancien is Node and is_instance_valid(ancien):
+		(ancien as Node).queue_free()

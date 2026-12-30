@@ -57,7 +57,13 @@ qui revient, seulement si l'histoire le dit).
 | `tenir`, `attendre` | `trace` vue `quantite` fois (1 par défaut) |
 | `quete` | la quête du catalogue `quete` (quetes.json) rendue ; déjà rendue, elle compte |
 | `choisir` | `options` : `[{"id", "trace" ou "cible" ou "qui", "phrases", "memoire"}]` ; la première qui arrive gagne, notée `choix:<choix>` |
-| `script` | `script` : un .gd ; `commencer(deroulement, etape)` est appelé, il appelle `deroulement.finir_etape("id")` |
+| `script` | `script` : un .gd ; `commencer(deroulement, etape)` est appelé, il appelle `deroulement.finir_etape("id")` (voir la règle plus bas) |
+
+**Règle des scripts d'étape** : un script `extends Node` est posé sur la carte ouverte et part avec
+elle ; un autre est gardé par l'histoire. `commencer()` est rappelé **à chaque ouverture de carte**
+(rechargement, mort, retour d'un autre monde) tant que l'étape dure : il doit accepter d'être relancé,
+et retrouver son état dans la mémoire du monde, jamais dans ses variables. L'étape finie, son nœud
+s'en va.
 
 `trace` : une expression cherchée dans le journal de partie, toujours avec `exemple`, une ligne qu'elle
 reconnaît (les tests la jouent) (`[ennemi] mort : garm#12 …`,
