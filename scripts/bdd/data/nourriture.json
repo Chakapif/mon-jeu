@@ -8,6 +8,8 @@
 	"son": "manger",
 	"barre": {"largeur_px": 150.0, "hauteur_px": 5.0, "au_dessus_px": 6.0, "couleur": "c9a86a", "fond": "2a2218"},
 	"main": {"position": [0.0, 0.06, 0.04], "rotation": [0.0, 0.0, 90.0]},
+	"_de_la_chasse": "Pour plus tard, rien ne le lit encore : la viande d'une bête chassée (« prise ») devient une portion (« devient »), une fois cuisinée.",
+	"de_la_chasse": [{"prise": "viande_crue", "devient": "viande_sechee"}],
 	"posees": [
 		{"id": "pain_du_reveil", "objet": "pain", "quantite": 2, "xz": [4.0, -3.0], "ou": "au bord du chemin, là où l'on se réveille"},
 		{"id": "viande_de_l_oree", "objet": "viande_sechee", "quantite": 1, "xz": [-30.0, -22.0], "ou": "à l'orée du bois des squelettes"},
