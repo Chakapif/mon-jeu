@@ -246,6 +246,11 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	var feux := _scene.get_node_or_null("Feux")
 	if feux != null and feux.is_ancestor_of(contre):
 		return "grand obstacle"
+	# La butte du tumulus et ses pierres debout non plus : leurs dessins sont à côté de leur corps
+	# (lieux/tumulus/butte.gd).
+	for construction: Node in get_nodes_in_group("constructions"):
+		if construction.has_method("enfoui") and construction.is_ancestor_of(contre):
+			return "grand obstacle"
 	# Libre 0,6 m plus haut : ce qui arrête est un petit objet ou un rebord.
 	var plus_haut := m.global_transform.translated(Vector3.UP * Obstacles.HAUTEUR_FRANCHIE)
 	if not m.test_move(plus_haut, d * 0.5):
