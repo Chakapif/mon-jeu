@@ -19,9 +19,9 @@ extends Node3D
 ## dans ossature.json. La plateforme et le fantôme d'un module sont chargés dès que
 ## leur scène existe.
 ##
-## On entre à tout niveau (« portail.niveau_min » : 1), rien ne prévient, et quitter le jeu avant la fin
-## compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai par commande,
-## « Invincible » (F1) et /immortel n'y risquent rien.
+## On entre à tout niveau (« portail.niveau_min » : 1), et rien ne prévient. Quitter le
+## jeu avant la fin compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai
+## par commande, « Invincible » (F1) et /immortel n'y risquent rien.
 
 signal etape_changee(etape: Etape)
 signal element_pose(element: String)

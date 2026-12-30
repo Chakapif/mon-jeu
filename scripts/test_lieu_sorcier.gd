@@ -309,6 +309,14 @@ func _combat_derriere(allume: bool) -> void:
 	_verifier(loin < 0.2 and _lieu._menace.force() > 0.6, "la vue se ferme en approchant : %.2f à 12 m, %.2f à 4 m" % [loin, _lieu._menace.force()])
 	_verifier(_lieu._os != null and _lieu._os.is_visible_in_tree() and _lieu._os.mesh.get_surface_count() == 1, "des os gisent devant, un seul dessin")
 
+	# Si le game designer remet un niveau minimum : pas de combat, le héros est rendu devant.
+	var portail_noir: Dictionary = ReglagesBossFinal.lire("ossature")["portail"]
+	var minimum: int = portail_noir["niveau_min"]
+	portail_noir["niveau_min"] = 60
+	_verifier(not await _entrer_au_combat() and not _lieu.engage and _lieu.etape == "ouvert", "« niveau_min » remonté à 60 : on n'entre pas")
+	_verifier(perso.est_vivant() and _heros.global_position.distance_to(_lieu.portail.global_position) < 8.0, "il est rendu devant le portail, vivant")
+	portail_noir["niveau_min"] = minimum
+
 	_verifier(await _entrer_au_combat(), "niveau 1 : marcher dans le portail lance le combat")
 	_verifier(lecture != null and lecture.finie(), "tout était lu en entrant")
 	if not _au_combat():
