@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Nature := preload("res://scripts/nature.gd")
 const FonduArbres := preload("res://scripts/fondu_arbres.gd")
+const PAYSAGE := "TreePaysage"  # les arbres de paysage.gd, plantés par la lande seule
 
 var _echecs := 0
 
@@ -51,6 +52,8 @@ func _etat(carte: Node) -> Dictionary:
 	var etat := {}
 	for debut: String in [Arbres.ARBRE, Arbres.ROCHER]:
 		for c: StaticBody3D in _corps(carte, debut):
+			if String(c.name).begins_with(PAYSAGE):
+				continue  # plantés par la lande seule : la carte sans elle ne les a pas
 			var forme: CollisionShape3D = c.get_node("Collision")
 			etat[carte.get_path_to(c)] = [c.global_transform, c.collision_layer, forme.global_transform,
 				forme.disabled, forme.shape.get_class(), snappedf(Arbres.hauteur(c), 0.001),
@@ -87,6 +90,7 @@ func _lancer() -> void:
 			and apres[c].slice(3) == avant[c].slice(3))), "même blocage, même bois et même pierre qu'avant ; même place, sauf %d ôtés des routes" % bouges.size())
 	_tester_les_routes(carte, nature, bouges)
 	var arbres := _corps(carte, Arbres.ARBRE)
+	var nombre_d_avant := arbres.filter(func(c: Node) -> bool: return not String(c.name).begins_with(PAYSAGE)).size()
 	var rochers := _corps(carte, Arbres.ROCHER)
 	_verifier((arbres + rochers).all(func(c: Node) -> bool: return c.has_meta(Arbres.DESSIN)),
 		"%d arbres et %d rochers redessinés, aucun oublié" % [arbres.size(), rochers.size()])
@@ -154,8 +158,8 @@ func _lancer() -> void:
 		_verifier(not Catalogue.systeme_actif(Nature.SYSTEME) and (absente == null or absente.groupes.is_empty()),
 			"pas de lande")
 		var tous := _corps(carte, Arbres.ARBRE)
-		_verifier(tous.size() == arbres.size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
-			"les %d arbres d'avant" % tous.size())
+		_verifier(tous.size() == nombre_d_avant and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
+			"les %d arbres d'avant (%d sur la carte d'essai, sans ceux du paysage)" % [tous.size(), nombre_d_avant])
 		_verifier(carte.get_node("ForestFar/Arbres_Tree1").visible and carte.get_node("DecorsForest/Tree_01/Mesh").visible,
 			"dessinés comme avant")
 		fondu = carte.get_node("Player/FonduArbres")

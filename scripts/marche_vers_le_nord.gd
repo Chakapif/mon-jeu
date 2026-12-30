@@ -10,6 +10,7 @@ const SYSTEME := "marche_vers_le_nord"
 const CHEMIN := "res://scripts/bdd/data/marche_vers_le_nord.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const ChosePosee := preload("res://scripts/chose_posee.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 const Tertre := preload("res://scripts/lieux/tertre.gd")
 
 
@@ -49,7 +50,7 @@ static func _poser_les_reperes(carte: Node3D) -> void:
 			repere = load(fiche["modele"]).instantiate()
 		else:
 			repere = ChosePosee.new(fiche)
-		repere.position = Vector3(fiche["place"][0], fiche["place"][1], fiche["place"][2])
+		repere.position = Vector3(fiche["place"][0], fiche["place"][1] + Paysage.bosse(fiche["place"][0], fiche["place"][2]), fiche["place"][2])
 		repere.rotation_degrees.y = fiche["angle"]
 		repere.scale = Vector3.ONE * float(fiche["taille"])
 		tous.add_child(repere)
@@ -59,6 +60,8 @@ static func _poser_les_reperes(carte: Node3D) -> void:
 	var r := reglages()
 	carte.get_node("/root/Debug").noter("carte", "grand chemin : %d repères posés, %d pierres au bord des routes" % [
 		r["reperes"].size(), r["pierres"].size()])
+	if Paysage.actif():
+		carte.add_child(Paysage.new())
 
 
 ## Les petites pierres n'ont pas d'image à elles : nature.gd leur prête la matière de ses
@@ -68,6 +71,8 @@ static func habiller(carte: Node3D) -> void:
 	var nature := carte.get_node_or_null("Essais/Nature")
 	if nature == null or not carte.has_node("Reperes"):
 		return
+	if carte.has_node("Paysage") and Catalogue.systeme_actif(nature.SYSTEME):
+		carte.get_node("Paysage").semer(nature)  # sans la lande, nature.gd ne connaît pas le relief
 	var roche: Material = nature.maillage("bloc_a").surface_get_material(0)
 	if not roche is ShaderMaterial:
 		return
@@ -111,7 +116,7 @@ static func _poser_les_pierres(parent: Node3D) -> void:
 		for i in paquets[cle].size():
 			var p: Array = paquets[cle][i]
 			paquet.multimesh.set_instance_transform(i, Transform3D(
-				Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3.ONE * float(p[4])), Vector3(p[0], p[1], p[2]) - milieu))
+				Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3.ONE * float(p[4])), Vector3(p[0], p[1] + Paysage.bosse(p[0], p[2]), p[2]) - milieu))
 		parent.add_child(paquet)
 		scene.free()
 

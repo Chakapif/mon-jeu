@@ -82,6 +82,7 @@
 | `armes_heros/lance` — « Medieval Spear » (https://sketchfab.com/3d-models/f61070945153418fa11c4abae286b292), mise à la taille, images réduites | iedalton | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `armes_heros/marteau` — « War hammer » (https://sketchfab.com/3d-models/a93db43f956f440b840b5c93708f0281), mis à la taille, images réduites, manche aminci, acier refait (martelé, sombre) avec une matière de Poly Haven (CC0) par `outils/armes/marteler.py` | Danila (danila_) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `lieux/village_abandonne/duppel_06`, `_10`, `_12`, `_17`, `_palissade` — « Museum Village Düppel », House 6, 10, 12, 17 et House 1 Palisade (pages dans `lieux/village_abandonne/SOURCES.md`), allégées, images réduites | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+| `bris/mur_cyclopeen.glb` — « Cyclopean masonry » (https://sketchfab.com/3d-models/60646e866cfb448c96cfb5a516a89c34), allégé | Simurghson | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.

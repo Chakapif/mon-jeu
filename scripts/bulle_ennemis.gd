@@ -18,6 +18,7 @@ const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 const DISTANCE_RETOUR := 10.0
 const DUREE_FONDU := 0.6  # secondes
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 
 
 class Poste:
@@ -78,6 +79,7 @@ func _charger_postes() -> void:
 		var ici := _position_voulue(ailleurs, nom)
 		if ici == Vector3.INF:
 			ici = Vector3(p["x"], p["y"] + 0.05, p["z"])
+		ici.y += Paysage.bosse(ici.x, ici.z)
 		_nouveau_poste(p["pnj"], nom, Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
 	var renforts := Catalogue.renforts_ennemis()
 	for i in renforts.size():
