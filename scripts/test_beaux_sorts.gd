@@ -234,9 +234,8 @@ func _tester_eclatement() -> void:
 		Effets.explosion(_scene, ou, 3.0)
 		await _images(2)
 		var eclats := get_nodes_in_group("effets_heros").filter(func(n: Node) -> bool: return String(n.name).begins_with("Effet_eclatement"))
-		_verifier((eclats.size() == 1 and is_equal_approx(eclats[0].scale.x, 1.5) and _compter("Explosion") == 0) if allume
-			else (eclats.is_empty() and _compter("Explosion") == 1),
-			"une flèche éclate : %s" % ("des éclats et de la poussière, à la taille de la zone" if allume else "sans « effets_heros », l'ancienne boule"))
+		_verifier(eclats.size() == 1 and is_equal_approx(eclats[0].scale.x, 1.5) and _compter("Explosion") == 0,
+			"une flèche éclate, « effets_heros » %s : des éclats et de la poussière, à la taille de la zone" % ("allumé" if allume else "éteint"))
 		await _attendre(1.6)
 	Catalogue.forcer_systeme("effets_heros", true)
 
