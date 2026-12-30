@@ -300,6 +300,7 @@ func _derouler(delta: float) -> void:
 		nuit.ciel.percer(smoothstep(LUEUR, LIGNE, _temps))
 		nuit.ciel.aube(jour())
 		nuit.armee.eclairer(jour())
+		nuit.flot.eclairer(jour())
 	if avant < CABRE and _temps >= CABRE:
 		nuit.noter("un cavalier seul se cabre sur la crête")
 		_se_retourner()
@@ -422,6 +423,11 @@ func _renverser(delta: float) -> void:
 	_fuite_m += float(_regles["fuite_m_s"]) * delta
 	nuit.armee.renverser(_choc_m, _fuite_m)
 	_dire_la_fuite()
+	nuit.flot.faucher(func(ou: Vector3) -> bool:
+		for i in _nombre:
+			if _vitesses[i] > 4.0 and _point(_chemins[i], _ou[i]).distance_squared_to(ou) < TOUCHE_M * TOUCHE_M:
+				return true
+		return false)
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		var touche := false
 		for i in _nombre:
