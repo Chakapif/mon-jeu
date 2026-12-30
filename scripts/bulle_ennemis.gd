@@ -183,7 +183,7 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 				_marge = 0.0
 			continue
 		# Vidé depuis le dernier tour complet : il en faut un autre.
-		_marge = minf(_marge, maxf(distance - Bulle.RAYON_ENTREE_ENNEMIS, 0.0)) if complet else 0.0
+		_marge = minf(_marge, maxf(distance - Bulle.entree_ennemis(), 0.0)) if complet else 0.0
 		if Bulle.doit_charger(distance, false) and distance < plus_proche:
 			plus_proche = distance
 			a_creer = poste
