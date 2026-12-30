@@ -202,7 +202,7 @@ func _peut_marcher(pnj: CharacterBody3D) -> bool:
 		return false
 	if pnj.lecteur.has_animation_library(BIBLIOTHEQUE):
 		return not pnj.lecteur.get_animation_library(BIBLIOTHEQUE).get_animation_list().is_empty()
-	var modele := pnj.modele_racine.get_child(0)
+	var modele: Node = pnj.modele_racine.get_child(0)
 	var bibliotheque := AnimationLibrary.new()
 	for sien: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
 		for nom: String in MARCHES:
@@ -216,7 +216,7 @@ func _peut_marcher(pnj: CharacterBody3D) -> bool:
 	elif not AnimationsKayKit.charger(pnj.lecteur, modele, BIBLIOTHEQUE, [MARCHES[0]], [MARCHES[0]],
 			AnimationsKayKit.FICHIERS_ANIMATIONS, false):
 		pnj.lecteur.add_animation_library(BIBLIOTHEQUE, bibliotheque)  # vide : il ne viendra pas
-	var lue := pnj.lecteur.get_animation_library(BIBLIOTHEQUE) if pnj.lecteur.has_animation_library(BIBLIOTHEQUE) else null
+	var lue: AnimationLibrary = pnj.lecteur.get_animation_library(BIBLIOTHEQUE) if pnj.lecteur.has_animation_library(BIBLIOTHEQUE) else null
 	return lue != null and not lue.get_animation_list().is_empty()
 
 
