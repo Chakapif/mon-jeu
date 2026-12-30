@@ -41,7 +41,6 @@ enum Humeur { CALME, RAIDIE, SECOUE, FUIT, AMIE, MORTE }
 
 ## Les quatre jambes : l'os du pied, l'os du genou.
 const JAMBES := {"ArPiedD": "ArBasD", "ArPiedG": "ArBasG", "AvPiedD": "AvBasD", "AvPiedG": "AvBasG"}
-const TOUS_LES_CALQUES := 0xFFFFFFFF  # platform_floor_layers par défaut : tout sol est une plateforme
 const TRONC := "Corps"
 ## Le dos, à l'échelle 1 : le long du corps, hauteur de la crête et demi-largeur, puis ce
 ## qu'on perd en s'éloignant d'elle vers le flanc. Mesuré sur le modèle.
@@ -402,16 +401,11 @@ func _suivre_les_os() -> void:
 		return
 	var avant_lui := dos.global_transform
 	dos.global_transform = (_os(TRONC) * _repos_du_tronc.affine_inverse()).orthonormalized()
-	# Elle porte elle-même qui est sur son dos, au sol comme en plein saut, du même mouvement
-	# que lui, pas et roulis compris. Laissé à Godot (la vitesse du dos comme plateforme), le
-	# dos qui monte et descend à chaque pas finissait par passer sous le héros, en cinq
-	# secondes ; et en plein saut, player.gd oubliait cette vitesse.
+	# Au sol, Godot porte le héros. En plein saut, player.gd oublie la vitesse du dos : sans
+	# ceci, chaque saut le laisserait trois mètres en arrière.
 	for heros: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
-		if porte(heros):
-			heros.platform_floor_layers = TOUS_LES_CALQUES & ~Calques.ARBRES
+		if not heros.is_on_floor() and porte(heros):
 			heros.global_position = dos.global_transform * (avant_lui.affine_inverse() * heros.global_position)
-		elif heros.platform_floor_layers != TOUS_LES_CALQUES:
-			heros.platform_floor_layers = TOUS_LES_CALQUES
 
 
 # Le repère d'un os, dans le monde.
@@ -555,6 +549,10 @@ func deposer(heros: CharacterBody3D, local := NUQUE) -> void:
 	var vol := heros.get_node_or_null("VolPlane")
 	if vol != null:
 		vol.arreter("sur la vieille bête")
+	# Une poussée en cours (un pied qui vient de l'écraser) le ferait glisser jusqu'au bord.
+	var pousse := heros.get_node_or_null(Bousculade.NOM)
+	if pousse != null:
+		pousse.set_physics_process(false)
 	heros.global_position = point_du_corps(local)
 	heros.velocity = Vector3.ZERO
 	heros.cap = cap
