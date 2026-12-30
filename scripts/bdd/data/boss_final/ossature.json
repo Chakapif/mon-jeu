@@ -164,6 +164,8 @@
 		"arche": 0.3, "leve_m": 9, "ondule_m": 0.9, "depasse_m": 5,
 		"halo_m": 11, "halo_force": 0.3, "lampe_m": 22, "lampe_force": 6
 	},
+	"_entrainement": "/boucle (essai_mj.gd) : une attaque qui efface le sol le détruit comme en vrai ; « dalle_refaite_s » après, tout repart d'une dalle entière, le joueur dessus. Choix provisoire du 30 décembre.",
+	"entrainement": {"dalle_refaite_s": 3.0},
 	"filet": 200.0,
 	"recompense": {
 		"_": "Le coffre du Néant (coffre_du_neant.gd) : au sommet de l'île la plus haute, « du_portail_m » mètres devant le portail noir. Le combat gagné, on apparaît « du_joueur_m » mètres devant lui. Après un essai, il ne donne rien ; et sans les îles, il est devant le joueur. Ouvert, ses armes en sortent en « sortie_s » et se posent en cercle, à « rayon » mètres. « niveau » : celui de l'arme gagnée, le même pour tous les héros ; 0, celui du héros (choix provisoire).",
