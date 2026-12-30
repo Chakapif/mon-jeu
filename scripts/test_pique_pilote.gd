@@ -13,6 +13,8 @@ const NOM_DU_TREMPLIN := "grand tremplin près du départ"
 const PIXELS_PAR_PAS := 12.0
 const REGARD := -45.0      # degrés : 45° vers le bas
 const AU_REPOS := -20.0    # la vue de départ
+## Assez haut pour deux secondes de plein piqué, sous le plafond du monde (vers 198 m).
+const CIEL := Vector3(-60.0, 185.0, 40.0)
 
 var _tremplin: Area3D
 
@@ -27,6 +29,7 @@ func _lancer() -> void:
 	_verifier(_tremplin.nom == NOM_DU_TREMPLIN and _vol._vif != null, "carte d'essai : le grand tremplin et le pilotage au regard")
 	for boutons in [[MOUSE_BUTTON_RIGHT], [MOUSE_BUTTON_LEFT], [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]]:
 		await _vol_du_joueur(boutons)
+	await _sans_bouton()
 	await _tester_en_plein_ciel()
 	await _tester_partout()
 	var fichier: String = _journal._chemin_fichier
@@ -140,12 +143,32 @@ func _vol_du_joueur(boutons: Array) -> void:
 	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(AU_REPOS)
 
 
-# Assez haut pour deux secondes de plein piqué.
+# La souris glisse vers le bas sans bouton : dans ce jeu, le curseur bouge, pas la vue.
+func _sans_bouton() -> void:
+	print("\n-- Grand tremplin, la souris glisse vers le bas sans aucun bouton --")
+	_vol.arreter()
+	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(AU_REPOS)
+	_poser(_tremplin.global_position + Vector3(0.0, 0.3, 0.0))
+	_verifier(await _attendre_le_plane(), "décollé, monté, il plane")
+	await _images(20)
+	for i in 20:
+		var mouvement := InputEventMouseMotion.new()
+		mouvement.position = root.get_final_transform() * Vector2(640, 300 + 10 * i)
+		mouvement.relative = root.get_final_transform().basis_xform(Vector2(0.0, 10.0))
+		Input.parse_input_event(mouvement)
+		await process_frame
+	await _images(15)
+	print("  ", _etat())
+	_verifier(absf(_regard() - AU_REPOS) < 0.5 and _vol.jauge() == 0.0,
+		"sans bouton, la vue ne bouge pas, il plane : on pique au clic gauche ou droit maintenu, ou avec X")
+	await _au_sol()
+
+
 func _haut_dans_le_ciel() -> void:
 	_vol.arreter()
 	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(AU_REPOS)
 	_vol.decoller()
-	var ou: Vector3 = _scene.get_node("SpawnPoint").global_position + Vector3.UP * 260.0
+	var ou := CIEL
 	_poser(ou)
 	_vol._derniere_position = ou
 	_vol._planer()

@@ -178,7 +178,7 @@ func vitesse_du_planeur(devant: Vector3, chute: float, actuelle: Vector3, delta:
 		# Il ne monte qu'avec son élan, de moins en moins raide quand il s'épuise.
 		voulue = lerpf(ordinaire, -float(fiche["angle_montee_degres"]),
 			part * clampf(reserve_du_planeur() / float(fiche["reserve_douce_m"]), 0.0, 1.0))
-	_pente = move_toward(_pente, voulue, float(fiche["bascule_degres_par_s"]) * delta)
+	_pente = move_toward(_pente, voulue, float(fiche["bascule_degres_par_s" if voulue > _pente else "redresse_degres_par_s"]) * delta)
 	_piquant = _pente > ordinaire + 0.5 and part < 0.0
 	var pente := deg_to_rad(_pente)
 	# À plat, il descend juste de sa chute ordinaire : « avancer » y ajoute la sienne.
