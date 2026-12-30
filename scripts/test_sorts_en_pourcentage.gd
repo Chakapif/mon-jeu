@@ -140,6 +140,9 @@ func _info_bulle() -> void:
 		var voulu := "%d %% de ton attaque, soit %d" % [roundi(100.0 * _force(id) / _joueur.attaque_automatique()), _force(id)]
 		_verifier(voulu in texte, "%s : « %s »" % [id, texte.replace("\n", " / ")])
 	_verifier("× 3" in donnees._detail_du_sort("tir_en_eventail"), "l'éventail dit ses trois flèches")
+	var pluie: String = donnees._detail_du_sort("pluie_fleches_elfe")
+	var tout := 10 * _force("pluie_fleches_elfe")
+	_verifier("soit %d (10 coups à" % tout in pluie, "pluie de flèches : le total, puis la part d'une flèche : « %s »" % pluie.replace("\n", " / "))
 
 
 # L'attaque ne dépend pas du combat.
