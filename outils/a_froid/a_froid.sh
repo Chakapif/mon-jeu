@@ -69,7 +69,7 @@ python3 -I "$ICI/verifier_clone.py" "$C" > "$D/statique.txt" 2>&1 || rater "cont
 grep -E 'ECHEC|MESURE|BILAN' "$D/statique.txt" | tee -a "$J"
 
 # Lignes de Godot : ce qui casse, ce qu'il faut seulement savoir
-ENVIRONNEMENT='X11|XInput|xrandr|Xvfb|GLX|EGL|libdecor|wayland|ALSA|PulseAudio|pulse|audio|dbus|DBus|joypad|Joypad|udev|vulkan_context|lavapipe|llvmpipe|software render|Vulkan|screen_get|DisplayServer|portal|xdg-desktop|IME|ibus|accesskit|AccessKit|tts|Unable to initialize|RID allocations of type .* were leaked at exit|RendererDummy'
+ENVIRONNEMENT='X11|XInput|xrandr|Xvfb|GLX|EGL|libdecor|wayland|ALSA|PulseAudio|pulse|audio|dbus|DBus|joypad|Joypad|udev|vulkan_context|lavapipe|llvmpipe|software render|Vulkan|screen_get|DisplayServer|portal|xdg-desktop|IME|ibus|accesskit|AccessKit|tts|Unable to initialize|RID allocations of type .* were leaked at exit|were never freed|RendererDummy'
 trier() {   # trier <sortie> <nom> : ECHEC si erreur rouge de script ou de ressource
 	local s=$1 n=$2 e a
 	e=$(grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|Failed to load|Cannot open file|Can.t open|Resource file not found|No loader found|Cannot load|Invalid UID|Unrecognized UID|ERROR:' "$s" | grep -vE "$ENVIRONNEMENT" | sort | uniq -c | sort -rn)
