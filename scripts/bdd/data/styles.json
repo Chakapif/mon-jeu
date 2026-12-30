@@ -1,8 +1,27 @@
 {
 	"_lisez_moi": "Les trois styles du game designer (#239), système « styles ». Tous les chiffres sont provisoires.",
-	"_cartes": "battre_apres_s : après combien de secondes le compteur de cartes en attente se met à battre.",
+	"_cartes": "Provisoire. par_vague : les chances de blanc, vert, bleu, violet et orange, une ligne par vague, la dernière au-delà. part_deux_personnage : deux cartes de personnage et une de classe, sinon l'inverse. prix_relance_cuivre : doublé à chaque relance du même choix. battre_apres_s : quand le compteur se met à battre.",
 	"cartes": {
-		"battre_apres_s": 20
+		"battre_apres_s": 20,
+		"couleurs_des_sortes": {
+			"": "#ffd159",
+			"guerrier": "#e8604c",
+			"elfe": "#6fd07a",
+			"mage": "#b48cf5"
+		},
+		"part_deux_personnage": 0.65,
+		"prix_relance_cuivre": 500,
+		"par_vague": [
+			[25, 25, 20, 15, 15],
+			[24, 24, 20, 16, 16],
+			[23, 23, 20, 16, 18],
+			[22, 22, 20, 16, 20],
+			[20, 20, 20, 18, 22],
+			[19, 19, 20, 18, 24],
+			[18, 18, 20, 18, 26],
+			[17, 17, 20, 18, 28],
+			[15, 15, 20, 20, 30]
+		]
 	},
 	"tenues": {
 		"cuirasse": "guerrier",

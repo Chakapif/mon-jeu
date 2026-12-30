@@ -1504,9 +1504,15 @@ static func _charger_ameliorations() -> Dictionary:
 			"effet": a.effet,  # {n} : le chiffre, voir ameliorations.gd
 			"icone": a.icone,
 			"agit_sur": a.agit_sur,
-			"multiplie": float(a.get("multiplie", 1.0)),
-			"ajoute": float(a.get("ajoute", 0.0)),
-			"maximum": int(a.maximum),
+			"multiplie": float(a.get("multiplie", 1.0)),  # en blanc
+			"ajoute": float(a.get("ajoute", a.get("valeurs", [0.0])[0])),
+			"valeurs": a.get("valeurs", []),  # ce qu'elle ajoute, de blanc à orange
+			"limite": float(a.get("limite", 0.0)),  # toutes ses prises réunies, 0 : aucune
+			"maximum": int(a.get("maximum", 0)),  # nombre de prises, 0 : autant qu'on veut
+			"par_partie": int(a.get("par_partie", 0)),  # combien de fois elle peut servir, 0 : toujours
+			"poids": float(a.get("poids", 1.0)),
+			"rarete_fixe": a.get("rarete_fixe", ""),
+			"chance": a.get("chance"),  # sa propre chance de sortir : un nombre, ou "orange"
 			"style": a.get("style", ""),  # sa classe, "" pour tous
 			"sorts": a.get("sorts", []),  # ne sert qu'avec l'arme ou la tenue qui en donne un
 		}

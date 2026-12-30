@@ -1325,6 +1325,22 @@ l'horizon. Le planeur garde ses vitesses, au début de `vol.json`.
 | `sans_elan`, `plus_de_montee`, `explications_par_vol` | ce qu'on dit quand « sauter » ne peut pas faire monter, et combien de fois par vol |
 | `double_appui` | fermer la voile du planeur : durée d'un appui bref, délai du second, calme demandé avant |
 
+## Les cartes du héros (`ameliorations.json`, système `ameliorations`)
+
+Une ligne par carte. `agit_sur` dit ce qu'elle change (les noms sont en tête de `styles.gd`).
+
+- `multiplie` : l'effet en blanc, 1.12 pour +12 %. Les autres couleurs multiplient l'écart
+  par le `multiplicateur` de `raretes.json`, au pour cent près.
+- `valeurs` : pour une carte qui ajoute, ses cinq effets, de commun à légendaire.
+- `limite` : ce que toutes ses prises réunies ne dépassent jamais. Une seule prise
+  légendaire doit rester en dessous (`test_cartes_couleurs.gd`).
+- `maximum` : nombre de prises à la fois ; `par_partie` : combien de fois elle peut servir.
+- `rarete_fixe` : toujours cette couleur, avec l'effet de base. `poids` : 1 par défaut.
+- `chance` : sa propre chance de sortir, un nombre ou `"orange"`.
+- `style` et `sorts` : sa classe, et les sorts sans lesquels elle dort.
+
+Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes`).
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,

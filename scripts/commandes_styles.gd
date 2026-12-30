@@ -1,11 +1,12 @@
 extends Node
 ## Commandes du terminal pour essayer les styles sans jouer des heures :
-## /style guerrier | elfe | mage | rien, /niveau 10 et /ulti (jauge pleine). Créé par
-## main.gd avec le système « styles ».
+## /style guerrier | elfe | mage | rien, /niveau 10, /carte armure orange et /ulti (jauge
+## pleine). Créé par main.gd avec le système « styles ».
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const COULEURS := {"blanc": "commun", "vert": "peu_commun", "bleu": "rare", "violet": "epique", "orange": "legendaire"}
 const AUTRES_NOMS := {"chevalier": "guerrier", "magicien": "mage"}
 
 var _combat: Node
@@ -21,6 +22,7 @@ func _init(combat: Node) -> void:
 func _ready() -> void:
 	Commandes.ajouter("style", "enfiler un style : guerrier, elfe, mage ou rien (ajoute une rareté : /style elfe legendaire)", style)
 	Commandes.ajouter("niveau", "changer de niveau et revoir l'arrivée des sorts : /niveau 10", niveau)
+	Commandes.ajouter("carte", "recevoir une carte, d'une couleur ou en blanc : /carte armure orange", carte)
 	Commandes.ajouter("ulti", "remplir la jauge de coup ultime", ulti)
 
 
@@ -56,9 +58,22 @@ func niveau(arguments: PackedStringArray) -> String:
 	var personnage: Personnage = _joueur.personnage
 	personnage.perdre_les_niveaux()
 	_joueur.oublier_les_sorts_vus()
+	_joueur.ameliorations.oublier_les_choix()
 	personnage.gagner_niveaux(voulu - 1)
 	_joueur.assaut.essai = true
 	return "Te voilà au niveau %d." % voulu
+
+
+func carte(arguments: PackedStringArray) -> String:
+	var definition := Catalogue.obtenir_amelioration(arguments[0].to_lower()) if not arguments.is_empty() else {}
+	var couleur := arguments[1].to_lower() if arguments.size() > 1 else "blanc"
+	if definition.is_empty() or not COULEURS.has(couleur):
+		return "Usage : /carte puis un nom, et une couleur si tu veux (blanc, vert, bleu, violet, orange). Les noms : %s" % \
+			", ".join(PackedStringArray(Catalogue.lister_ameliorations().map(func(a: Dictionary) -> String: return a["id"])))
+	if not _joueur.ameliorations.donner(definition["id"], COULEURS[couleur]):
+		return "%s : tu l'as déjà au plus haut." % definition["nom"]
+	_joueur.assaut.essai = true
+	return "%s. %s" % [definition["nom"], Ameliorations.texte_effet(Ameliorations.a_la_rarete(definition, COULEURS[couleur]))]
 
 
 func ulti(_arguments: PackedStringArray) -> String:

@@ -17,6 +17,7 @@ extends Node
 ## appelle signaler_combat().
 
 const DELAI_SANS_COMBAT := 5.0  # secondes
+const DELAI_AU_PLUS_COURT := 1.5  # avant que la vie remonte, cartes comprises
 
 ## Le personnage à soigner. S'il n'est pas fourni avant _ready(), c'est le
 ## joueur : l'autoload "Joueur" s'il existe, sinon un personnage local.
@@ -64,6 +65,13 @@ func en_combat() -> bool:
 	return _temps_calme < DELAI_SANS_COMBAT
 
 
+func _facteur_de_vie() -> float:
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur == null or joueur.personnage != personnage or not Styles.actif():
+		return 1.0
+	return Styles.valeur(joueur, "regeneration", 1.0)
+
+
 ## Fait passer [param duree] secondes (appelé à chaque image physique ; les
 ## tests l'appellent directement pour ne pas attendre).
 func avancer_temps(duree: float) -> void:
@@ -73,10 +81,13 @@ func avancer_temps(duree: float) -> void:
 		return
 	# Seule la partie située après le délai est hors combat.
 	var hors_combat := maxf(_temps_calme - maxf(avant, DELAI_SANS_COMBAT), 0.0)
+	# La carte « Régénération » : plus de vie, et plus tôt. La mana n'y gagne rien.
+	var facteur := _facteur_de_vie()
+	var calme := maxf(_temps_calme - maxf(avant, maxf(DELAI_SANS_COMBAT / facteur, DELAI_AU_PLUS_COURT)), 0.0)
 
 	_cumul_mana += hors_combat * _vitesse_mana("") \
 		+ (duree - hors_combat) * _vitesse_mana("_en_combat")
-	_cumul_pv += hors_combat * Catalogue.reglage("vie_par_seconde")
+	_cumul_pv += calme * Catalogue.reglage("vie_par_seconde") * facteur
 
 	# La petite marge évite qu'une erreur d'arrondi (0.9999999) retarde un point.
 	var pv := int(_cumul_pv + 0.0001)

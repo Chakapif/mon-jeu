@@ -522,7 +522,8 @@ func _physics_process(delta: float) -> void:
 	if _perdu_de_vue > 0.0:
 		_chercher_dans_la_fumee(delta, du_poste)
 		return
-	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
+	var vue := Styles.vue_des_ennemis()
+	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon * vue:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
@@ -539,7 +540,7 @@ func _physics_process(delta: float) -> void:
 	elif etat == Etat.RETOUR:
 		var ecart := _joueur.global_position - global_position
 		if (du_poste <= RAYON_REPRISE or _renonce and not _abandon) \
-				and Vector2(ecart.x, ecart.z).length() <= distance_detection \
+				and Vector2(ecart.x, ecart.z).length() <= distance_detection * vue \
 				and donnees["attitude"] == "hostile":
 			if du_poste <= RAYON_REPRISE:
 				_soigner()
@@ -557,7 +558,7 @@ func _physics_process(delta: float) -> void:
 		match etat:
 			Etat.REPOS:
 				# Un neutre ne se bat que si on le blesse.
-				if distance <= distance_detection and donnees["attitude"] == "hostile":
+				if distance <= distance_detection * vue and donnees["attitude"] == "hostile":
 					_changer_etat(Etat.POURSUITE)
 			Etat.POURSUITE:
 				if a_portee:
@@ -910,6 +911,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
+				combat.frappe_par.emit(self)
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
@@ -1294,10 +1296,11 @@ func _laisser_butin() -> void:
 	if joueur != null and not _tenue_deja_par_terre():
 		objets.append(Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense))
 	if (objets.is_empty() or objets[0].is_empty()) and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
+		var raretes := Butin.avec_de_la_chance(raretes_du_butin)
 		for i in int(donnees["tirages_butin"]):
-			objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))  # tirer() remplit ce qu'il reçoit
+			objets.append(Butin.butin_de(donnees, tirage, raretes.duplicate()))  # tirer() remplit ce qu'il reçoit
 			if gain_en_plus > 0.0 and not objets[-1].is_empty() and tirage.randf() < gain_en_plus:
-				objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))
+				objets.append(Butin.butin_de(donnees, tirage, raretes.duplicate()))
 	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
 	if objets.is_empty():
 		return

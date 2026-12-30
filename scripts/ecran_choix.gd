@@ -19,6 +19,7 @@ extends CanvasLayer
 ## La pause fait lâcher la souris à la caméra (camera_rig.gd) : le curseur est
 ## libre ici, et le reste ensuite, même si un bouton était tenu.
 
+const Butin := preload("res://scripts/butin.gd")
 const GROUPE := &"ecran_choix"
 const NOMBRE_CARTES := 3
 const ATTENTE_S := 1.0
@@ -27,7 +28,10 @@ const TOUCHES := [KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3]
 const PALEUR := 0.45
 const FONDU_S := 0.2
 const TOUCHE_SUIVANTE := "choisir_carte"
-const TAILLE_CARTE := Vector2(270, 350)
+const TAILLE_CARTE := Vector2(270, 430)
+const PALEUR_ENDORMIE := 0.7
+const ROUGE_SANG := Color("8e0b16")
+const ROUGE_LISIBLE := Color("e8505c")  # le même, pour du texte sur fond noir
 const OR := Color(1.0, 0.82, 0.35)
 const GRIS := Color(0.75, 0.75, 0.75)
 const VERT := Color(0.6, 0.9, 0.55)
@@ -45,6 +49,7 @@ var _titre: Label
 var _sous_titre: Label
 var _aide: Label
 var _cartes: HBoxContainer
+var _relance: Button        # « D'autres cartes », seulement pour une amélioration
 
 
 func _ready() -> void:
@@ -109,7 +114,17 @@ func _process(delta: float) -> void:
 	# relâchement d'un clic commencé trop tôt.
 	for carte: Button in _cartes.get_children():
 		carte.mouse_filter = Control.MOUSE_FILTER_IGNORE if _ouvert_depuis < ATTENTE_S else Control.MOUSE_FILTER_STOP
+		if carte.has_meta("bat"):
+			carte.pivot_offset = carte.size / 2.0
+			carte.scale = Vector2.ONE * (1.0 + 0.03 * _battement(_ouvert_depuis))
+	_relance.mouse_filter = Control.MOUSE_FILTER_IGNORE if _ouvert_depuis < ATTENTE_S else Control.MOUSE_FILTER_STOP
 	_cartes.modulate.a = move_toward(_cartes.modulate.a, 1.0 if _touches_pretes() else PALEUR, delta / FONDU_S)
+
+
+# Deux coups puis un repos, une fois par seconde, comme un cœur.
+static func _battement(temps: float) -> float:
+	var instant := fmod(temps, 1.0)
+	return exp(-pow((instant - 0.1) * 14.0, 2.0)) + 0.7 * exp(-pow((instant - 0.35) * 14.0, 2.0))
 
 
 func _touches_pretes() -> bool:
@@ -143,7 +158,7 @@ func _actualiser() -> void:
 	_cadeaux = mini(_cadeaux, _ameliorations.choix_dus())
 	if _cadeaux > 0 and _joueur_debout():
 		_cadeaux -= 1  # refermée, elle attend avec les autres
-		_ouvrir(_question_d_amelioration(true))
+		_ouvrir(_question_d_amelioration("Un cadeau. Choisis une amélioration"))
 
 
 # Pas de carte pendant la scène de la mort : tout y est remis à zéro.
@@ -158,29 +173,25 @@ func _autre_ecran_ouvert() -> bool:
 		or voisins.has_node("Dialogue") and voisins.get_node("Dialogue").est_ouvert()
 
 
-func _question_d_amelioration(offerte := false) -> Dictionary:
+func _question_d_amelioration(titre_voulu := "Choisis une amélioration") -> Dictionary:
 	var tirage := _ameliorations.tirage_en_cours(NOMBRE_CARTES)
-	var palier := 0 if offerte else _ameliorations.palier_du_choix()
 	var cartes := tirage.map(func(a: Dictionary) -> Dictionary:
-		var notes: PackedStringArray = []
-		var style := Ameliorations.texte_style(a)
-		if style != "":
-			notes.append(style)
-		if a["maximum"] > 1:
-			notes.append("%d / %d" % [_ameliorations.nombre(a["id"]), a["maximum"]])
-		return {"nom": a["nom"], "effet": Ameliorations.texte_effet(a), "phrase": a["phrase"],
-			"icone": a["icone"], "note": "   ".join(notes)})
+		var rarete := Catalogue.obtenir_rarete(a["rarete"])
+		return {"nom": a["nom"], "effet": _ameliorations.texte_effet_pour_lui(a), "phrase": a["phrase"], "icone": a["icone"],
+			"note": _ameliorations.texte_etat(a), "endormie": a["endormie"], "bat": a["chance"] != null,
+			"sorte": Ameliorations.texte_sorte(a), "teinte": Ameliorations.couleur_de_la_sorte(a),
+			"couleur": rarete["nom"], "cadre": ROUGE_SANG if a["chance"] != null else Color(rarete["couleur"])})
 	return {
-		"titre": "Niveau %d ! Choisis une amélioration" % palier if palier > 0 else "Un cadeau. Choisis une amélioration",
+		"titre": titre_voulu,
 		"cartes": cartes,
-		"choisir": func(i: int) -> void: _prendre(tirage[i]["id"]),
-		"refermable": true,
+		"choisir": func(i: int) -> void: _prendre(tirage[i]),
+		"refermable": true, "relance": true,
 		"aide": "Clique sur une carte, ou touche 1, 2, 3. Échap : plus tard",
 	}
 
 
-func _prendre(id: String) -> void:
-	_ameliorations.choisir(id)
+func _prendre(carte: Dictionary) -> void:
+	_ameliorations.choisir(carte["id"], carte["rarete"])
 	var restent := _ameliorations.choix_dus()
 	if restent > 0 and _cadeaux == 0 and _file.is_empty():
 		_ouvrir({
@@ -194,6 +205,17 @@ func _prendre(id: String) -> void:
 		})
 
 
+# Trois autres cartes contre de l'or. L'attente repart : on tape encore pour se battre.
+func _relancer() -> void:
+	if not est_ouvert() or _ouvert_depuis < ATTENTE_S or not _ameliorations.relancer(NOMBRE_CARTES):
+		return
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("butin")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	_ouvrir(_question_d_amelioration(_question["titre"]))
+
+
 func _ouvrir_la_suivante() -> void:
 	if est_ouvert():
 		_fermer()
@@ -201,6 +223,8 @@ func _ouvrir_la_suivante() -> void:
 
 
 func _ouvrir(question: Dictionary) -> void:
+	if not est_ouvert():
+		_pause_mise = not get_tree().paused
 	_question = question
 	_ouvert_depuis = 0.0
 	_calme = 0.0
@@ -216,11 +240,21 @@ func _ouvrir(question: Dictionary) -> void:
 		_cartes.add_child(_creer_carte(i, cartes_affichees()[i]))
 	for i in question.get("boutons", []).size():
 		_cartes.add_child(_creer_bouton(i, question["boutons"][i]))
+	_montrer_la_relance()
 	_fond.visible = true
-	_pause_mise = not get_tree().paused
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_cartes.modulate.a = 0.0
+
+
+func _montrer_la_relance() -> void:
+	_relance.visible = _question.get("relance", false)
+	if not _relance.visible:
+		return
+	var prix := _ameliorations.prix_relance()
+	var bourse: int = _ameliorations.get_parent().inventaire.pieces
+	_relance.text = "D'autres cartes : %s     (tu as %s)" % [Butin.texte_monnaie(prix), Butin.texte_monnaie(bourse)]
+	_relance.disabled = bourse < prix
 
 
 func _fermer() -> void:
@@ -267,6 +301,16 @@ func _construire() -> void:
 	_cartes.alignment = BoxContainer.ALIGNMENT_CENTER
 	_cartes.add_theme_constant_override("separation", 24)
 	colonne.add_child(_cartes)
+	_relance = Button.new()
+	_relance.focus_mode = Control.FOCUS_NONE
+	_relance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_relance.add_theme_font_size_override("font_size", 18)
+	for etat: Array in [["normal", _cadre(Color(0.45, 0.4, 0.3), 2)], ["hover", _cadre(OR, 3)], ["pressed", _cadre(Color.WHITE, 3)],
+			["disabled", _cadre(Color(0.3, 0.3, 0.3), 2)]]:
+		etat[1].set_content_margin_all(10)
+		_relance.add_theme_stylebox_override(etat[0], etat[1])
+	_relance.pressed.connect(_relancer)
+	colonne.add_child(_relance)
 	_aide = _texte(colonne, "", 18, Color.WHITE)
 
 
@@ -292,6 +336,12 @@ func _creer_cadre(index: int, taille: Vector2) -> Button:
 
 func _creer_carte(index: int, contenu: Dictionary) -> Button:
 	var carte := _creer_cadre(index, TAILLE_CARTE)
+	if contenu.has("cadre"):
+		carte.add_theme_stylebox_override("normal", _cadre(contenu["cadre"], 4))
+	if contenu.get("endormie", false):
+		carte.modulate.a = PALEUR_ENDORMIE
+	if contenu.get("bat", false):
+		carte.set_meta("bat", true)
 	var marge := MarginContainer.new()
 	marge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	marge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -303,7 +353,10 @@ func _creer_carte(index: int, contenu: Dictionary) -> Button:
 	colonne.add_theme_constant_override("separation", 8)
 	marge.add_child(colonne)
 
-	_texte(colonne, str(index + 1), 20, GRIS)
+	if contenu.has("sorte"):
+		_texte(colonne, "%d   %s" % [index + 1, contenu["sorte"]], 17, contenu["teinte"])
+	else:
+		_texte(colonne, str(index + 1), 20, GRIS)
 	var icone := TextureRect.new()
 	icone.texture = load(contenu["icone"])
 	icone.custom_minimum_size.y = 84
@@ -312,6 +365,8 @@ func _creer_carte(index: int, contenu: Dictionary) -> Button:
 	icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	colonne.add_child(icone)
 	_texte(colonne, contenu["nom"], 22, Color.WHITE)
+	if contenu.has("couleur") and contenu.has("cadre"):
+		_texte(colonne, contenu["couleur"], 15, contenu["cadre"] if contenu["cadre"] != ROUGE_SANG else ROUGE_LISIBLE)
 	_texte(colonne, contenu["effet"], 20, OR)
 	_texte(colonne, contenu["phrase"], 15, GRIS).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if str(contenu.get("note", "")) != "":
