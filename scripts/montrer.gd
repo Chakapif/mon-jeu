@@ -148,7 +148,8 @@ static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 # Le fichier et la taille, lus là où le jeu les lit pour lui.
 static func _modele_du_jeu(fiche: Dictionary) -> Dictionary:
 	if fiche.has("boss"):
-		return {"fichier": load(BOSS).fichier_du_corps(Catalogue.obtenir_pnj(fiche["boss"]))}
+		var boss := Catalogue.obtenir_pnj(fiche["boss"])
+		return {"fichier": load(BOSS).fichier_du_corps(boss, boss["modele"])}
 	if fiche.has("dragon"):
 		var dragon: GDScript = load(DRAGON)
 		var sien: String = dragon.corps_du_jeu(dragon.get_property_default_value(&"modele"))

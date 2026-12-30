@@ -31,8 +31,13 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Les modèles du montreur ===")
 	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
 	root.add_child(_monde)
+	var heros: Node3D = load("res://scenes/player.tscn").instantiate()  # le loup le cherche
+	heros.position.x = 500.0
+	heros.process_mode = Node.PROCESS_MODE_DISABLED
+	_monde.add_child(heros)
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
 		_verifier(_dit_ou_le_prendre(fiche), "%s : la ligne dit où le jeu le prend, sans écrire de fichier" % fiche["id"])
 		await _un_modele(fiche)
@@ -107,6 +112,9 @@ func _dit_ou_le_prendre(fiche: Dictionary) -> bool:
 
 # Le premier morceau venu d'un fichier de modèle.
 func _corps(ou: Node) -> Node3D:
+	for porteur: Node in [ou] + ou.find_children("*", "CharacterBody3D", true, false):
+		if "modele_racine" in porteur:
+			return porteur.modele_racine.get_child(0)
 	for noeud: Node3D in ou.find_children("*", "Node3D", true, false):
 		if noeud.scene_file_path.get_extension() == "glb" or not noeud.scene_file_path.is_empty() \
 				and not noeud.find_children("*", "Skeleton3D", true, false).is_empty():
