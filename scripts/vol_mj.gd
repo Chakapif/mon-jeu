@@ -7,7 +7,7 @@ extends Node
 ## « marcher » (Maj) ou « descendre » descend, et le premier sol sous les pieds finit le
 ## vol : terrain, île, pont, toit. Touches de course pour avancer, 1 et 2 pour la
 ## vitesse. Sans limite de temps ni de hauteur. La molette garde son zoom.
-## Changer d'arme arrête le vol : le joueur retombe, protégé jusqu'au sol.
+## La ranger arrête le vol : le joueur retombe, protégé jusqu'au sol.
 ##
 ## À l'horizontale et en montant, on traverse tout sauf le terrain : murs, arbres, îles
 ## et barrière de foudre ne gênent pas pour observer. Les ennemis croient le joueur
@@ -33,6 +33,7 @@ const MARGE_DU_SOL := 0.3
 var reglages: Dictionary  # longue_vue.json
 var etat := Etat.SOL
 var tenue := false        # la longue-vue est en main
+var permis := true         # et elle permet de voler
 var vitesse := 0.0        # gardée d'un vol à l'autre
 ## Où le vol a commencé : c'est ce point que la sauvegarde garde en vol.
 var point_de_depart: Vector3
@@ -72,13 +73,14 @@ func actif() -> bool:
 	return etat != Etat.SOL
 
 
-## La longue-vue est prise en main, ou quittée.
-func tenir(en_main: bool) -> void:
+## La longue-vue est prise en main, ou quittée. [param vole] : celle-ci permet de voler.
+func tenir(en_main: bool, vole := true) -> void:
 	tenue = en_main
+	permis = vole
 	_appui = -1.0
 	if not tenue:
 		eteindre()
-	set_process_input(tenue)
+	set_process_input(tenue and permis)
 	_montrer_les_touches()
 
 
@@ -195,6 +197,8 @@ func _input(evenement: InputEvent) -> void:
 		_appui = 0.0
 		_lieu_appui = _joueur.global_position
 		return  # player.gd le lit aussi : c'est peut-être un saut
+	elif etat != Etat.VOL:
+		return  # au sol, 1 et 2 sont une attaque : elle fait lâcher la longue-vue
 	elif touche.physical_keycode == KEY_1:
 		changer_la_vitesse(-1.0)
 	elif touche.physical_keycode == KEY_2:
@@ -213,15 +217,19 @@ func changer_la_vitesse(crans: float) -> void:
 
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
-	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nClic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % [
-		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
-		roundi(vitesse), _touche_pour_ranger()]
+	_touches.text = "Clic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % _pour_ranger()
+	if permis:
+		_touches.text = "%s   ·   En vol, 1 / 2 : moins vite / plus vite (%d m/s)\n" % [
+			"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
+			roundi(vitesse)] + _touches.text
 
 
-# La case de la barre d'objets où elle se trouve, sinon une arme du sac.
-func _touche_pour_ranger() -> String:
-	var case: int = get_node("/root/Joueur").barre_objets.find("longue_vue")
-	return "Alt + %d" % (case + 1) if case >= 0 else "clic droit sur une arme du sac (B)"
+# Selon la façon de la tenir : la touche se relâche, ou s'appuie de nouveau.
+func _pour_ranger() -> String:
+	var touche: String = load("res://scripts/longue_vue.gd").touche()
+	if touche.ends_with(" maintenu"):
+		return "Relâcher " + touche.trim_suffix(" maintenu")
+	return touche + ", ou un clic sur elle"
 
 
 # Éteint dans un mur : on ressort par le haut. Hors de la carte : retour au départ.

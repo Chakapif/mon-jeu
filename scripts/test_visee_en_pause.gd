@@ -117,6 +117,7 @@ func _tester_monde_fige() -> void:
 	await _physique(10)
 	_combat.intouchable = false
 	_compter()
+	_notees.clear()  # « en main », noté en la prenant
 	await _tenir_le_droit()
 	var avant := _releve(ennemi, fleche, vagues)
 	_verifier(paused and _vue.est_ouverte(), "clic droit : la visée s'ouvre et le jeu est en pause")

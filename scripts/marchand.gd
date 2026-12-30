@@ -8,6 +8,7 @@ extends RefCounted
 ## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
+## "toujours" : {système: [objets]}, là à chaque visite. "sans_fin" : ne s'épuisent pas.
 ## "qualites_par_piece" : {"arme": 2} vend chaque arme toujours en vente en deux
 ## qualités voisines au lieu d'une (système « deux_qualites »).
 ## Système "trois_marchands" : le stock reste un seul, et "rayons" dit quel
@@ -46,6 +47,10 @@ func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator
 	_tirer_le_stock(quetes, rng, arme)
 	if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU):
 		_mettre_au_niveau(niveau)
+	# Un article d'un système éteint ici : la partie vient d'une autre carte.
+	for cle: String in stock.keys():
+		if not Butin._existe({"objet": cle}):
+			stock.erase(cle)
 	# Ce qu'il a toujours : un outil perdu ne doit pas bloquer son système.
 	var toujours: Dictionary = Catalogue.reglages_marchand().get("toujours", {})
 	for systeme in toujours:
@@ -163,7 +168,7 @@ func _mettre_au_niveau(niveau: int) -> void:
 	for cle: String in stock:
 		var objet := Butin.objet_possede(cle)
 		var voulue := cle
-		if _s_equipe(cle):
+		if Butin.a_un_niveau(cle):
 			voulue = Butin.cle(objet["id"], objet["rarete"], niveau, objet.get("tendance", ""))
 		au_niveau[voulue] = int(au_niveau.get(voulue, 0)) + int(stock[cle])
 	stock = au_niveau
@@ -213,7 +218,8 @@ func acheter(cle: String, inventaire: Inventaire) -> String:
 		return "Sac plein."
 	inventaire.payer(prix_achat(cle))
 	inventaire.ramasser(cle)
-	stock[cle] -= 1
+	if cle not in Catalogue.reglages_marchand().get("sans_fin", []):
+		stock[cle] -= 1
 	return ""
 
 

@@ -10,6 +10,7 @@ const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Outils := preload("res://scripts/outils.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -198,6 +199,7 @@ func _apparence(cle: String) -> Dictionary:
 	var apparence := {
 		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
 		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+		"cadre": rarete.get("cadre", ""),
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		apparence["recharge"] = _joueur.attente_de.bind(objet)
@@ -301,6 +303,8 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Arrête %s %% des coups" % Styles.nombre(Styles.armure_de(objet["id"]) * 100.0))
 	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if _joueur.est_une_longue_vue(objet.get("id", "")) and Equipement.a_part(_joueur.PLACE_LONGUE_VUE):
+		lignes.append("%s : regarder%s" % [LongueVue.touche(), ", voler" if LongueVue.sorte(objet["id"])["vol"] else ""])
 	if Styles.precision(objet) != "":
 		lignes.append(Styles.precision(objet))
 	if int(objet.get("pv_max", 0)) > 0:

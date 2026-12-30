@@ -32,7 +32,7 @@ var _sauvegarde: Node
 var _affichage: FournisseurJoueur
 var _zone: Control
 var _question: ConfirmationDialog
-var _a_confirmer: Array = []  # case et clé de l'objet légendaire
+var _a_confirmer: Array = []  # case et clé de l'objet légendaire ou divin
 var _dernier_sol = null  # Vector3 : là où le héros a marché au sec
 var _a_montrer: Array = []  # relus dans la sauvegarde, pas encore posés
 var _images := 0
@@ -50,7 +50,6 @@ func _ready() -> void:
 	_a_montrer = _sauvegarde.au_sol.duplicate()
 	_creer_zone()
 	_question = ConfirmationDialog.new()
-	_question.title = "Jeter un objet légendaire"
 	_question.ok_button_text = "Jeter"
 	_question.cancel_button_text = "Garder"
 	_question.confirmed.connect(func() -> void: jeter(_a_confirmer[0], _a_confirmer[1]))
@@ -87,11 +86,14 @@ func _peut_jeter(_point: Vector2, donnees: Variant) -> bool:
 func _lacher(_point: Vector2, donnees: Variant) -> void:
 	var rang: int = donnees["rang"]
 	var cle: String = donnees["cle"]
-	if Catalogue.obtenir_objet(cle).get("rarete", "") != Butin.LEGENDAIRE:
+	var rarete: String = Catalogue.obtenir_objet(cle).get("rarete", "")
+	if rarete != Butin.LEGENDAIRE and not Catalogue.rarete_a_part(rarete):
 		jeter(rang, cle)
 		return
 	_a_confirmer = [rang, cle]
-	_question.dialog_text = "Jeter %s ?\nCet objet est légendaire." % _affichage.montrer_objet(cle)["nom"]
+	var dite: String = Catalogue.obtenir_rarete(rarete)["nom"].to_lower()
+	_question.title = "Jeter un objet " + dite
+	_question.dialog_text = "Jeter %s ?\nCet objet est %s." % [_affichage.montrer_objet(cle)["nom"], dite]
 	_question.popup_centered.call_deferred()  # le glissement se termine d'abord
 
 

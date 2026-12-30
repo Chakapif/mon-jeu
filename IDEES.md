@@ -449,6 +449,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 | **L'arbre-catapulte** | plier un jeune arbre, s'y accrocher, et partir en vol |
 | **Le lac gelé** | la glace se fend sous les plus lourds : on y attire les gros ennemis |
 | **Le squelette sans tête** | sa tête roule, et le corps frappe à l'aveugle tant qu'on ne l'a pas écrasée |
+| **La longue-vue à l'œil** | quand on regarde dedans, le héros la lève à son œil au lieu de la garder au bout du bras |
 | **Renvoyer la météorite**, en réserve | la frapper juste avant l'impact l'envoie sur l'ennemi choisi |
 
 - **On réutilise** : le vol plané, les météorites, les gros rochers, les collines de la carte.
