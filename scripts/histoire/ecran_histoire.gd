@@ -445,8 +445,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if Time.get_ticks_msec() / 1000.0 - _page_ouverte_depuis < PAGE_DELAI_S:
 		return
-	var clic := event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	var touche := event is InputEventKey and event.pressed and not event.echo \
+	var clic: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	var touche: bool = event is InputEventKey and event.pressed and not event.echo \
 		and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]
 	if clic or touche:
 		_noter("bouton cliqué : page à venir, continuer")
