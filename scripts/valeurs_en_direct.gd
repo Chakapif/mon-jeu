@@ -126,7 +126,8 @@ func sortes(mot: String) -> Array:
 		return hostiles.map(func(p: Dictionary) -> String: return p["id"])
 	for juge: Callable in [
 			func(p: Dictionary) -> bool: return cherche in [Mots.simple(p["id"]), _singulier(p["nom"]), _singulier(p["famille"])],
-			func(p: Dictionary) -> bool: return cherche.length() >= 3 and _singulier(p["nom"]).contains(cherche),
+			# L'identifiant aussi : le golem s'affiche « Brute draugr » (apparences_ennemis.json).
+			func(p: Dictionary) -> bool: return cherche.length() >= 3 and (_singulier(p["nom"]).contains(cherche) or _singulier(p["id"]).contains(cherche)),
 			func(p: Dictionary) -> bool: return maxf(Mots.ressemblance(cherche, _singulier(p["nom"])), Mots.ressemblance(cherche, _singulier(p["famille"]))) >= Mots.PRESQUE_PAREIL]:
 		var trouves := hostiles.filter(juge)
 		if not trouves.is_empty():
