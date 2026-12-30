@@ -93,7 +93,7 @@ func _ecouter_l_horloge() -> void:
 		return
 	var horloge := Horloge.de(self)
 	# Sous un outil (test, film, photo), l'horloge ne tourne pas : sa propre minuterie.
-	var tourne := Horloge.imposee > 0 or Horloge.imposee == 0 and horloge != null and not horloge._sous_un_outil()
+	var tourne: bool = Horloge.imposee > 0 or Horloge.imposee == 0 and horloge != null and not horloge._sous_un_outil()
 	if horloge != null and tourne and horloge.reglages["evenements"].has(A_L_HORLOGE) \
 			and Catalogue.systeme_actif(Horloge.SYSTEME):
 		_horloge = horloge
