@@ -31,7 +31,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 
 ### En plus, sur la carte d'essai
 
-La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu avec `F2`. Pour choisir ce qui ira sur la carte de jeu : [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu avec `F2`. La liste « À tester » de la version s'ouvre toute seule sur la carte d'essai ([s'en servir, y ajouter ses lignes](./scripts/README_debug.md#la-liste-à-tester)). Pour choisir ce qui ira sur la carte de jeu : [#130](https://github.com/Chakapif/mon-jeu/issues/130).
 
 - **Le décor** : un ciel de l'espace, un dôme violet porté par quatre tours, des îles volantes et leurs cascades. On entre dans le donjon, dans la tour de guet et dans les quatre tours du dôme, jusqu'en haut.
 - **Voler** : des tremplins, un canon au sommet de la tour de guet, et un vol plané où l'on pique pour prendre de la vitesse. Quand la foudre ferme l'escalier des îles, s'y poser en volant tue.
@@ -96,7 +96,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
-| F2 | montrer ou cacher la petite liste des essais à cocher, avec un bouton « Y aller » (carte d'essai) |
+| F2 | passer de la liste « À tester » à la liste complète des essais, puis tout cacher (carte d'essai) |
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
