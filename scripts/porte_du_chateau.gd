@@ -20,7 +20,9 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const MODELE_BATTANTS := preload("res://assets/quaternius/chateau/grande_porte.glb")
 const BOIS := preload("res://assets/quaternius/chateau/bois_sombre.webp")
 const TAILLE_DU_MODELE := Vector2(0.99, 2.96)  # m : un battant, ses gonds à l'origine
-const FER := Color(0.12, 0.12, 0.13)
+## Le fer forgé validé en galerie (#1551) ; les pièces qui ne sont pas « Metal », un peu plus claires.
+const FER := preload("res://assets/matieres/fer_forge_uni.tres")
+const FER_CLAIR := 1.25
 const PENCHE := 2.5           # degrés de travers par coup reçu
 const A_TERRE := 87.0         # degrés : couché dans la cour
 const DUREE_CHUTE := 0.7
@@ -114,16 +116,18 @@ func _accrocher(gond: Node3D, vue: MeshInstance3D) -> void:
 func _vieillir(vue: MeshInstance3D) -> void:
 	for i in vue.mesh.get_surface_count():
 		var modele := vue.mesh.surface_get_material(i)
+		if not modele.resource_name.contains("Wood"):
+			var fer: ShaderMaterial = FER
+			if modele.resource_name != "Metal":
+				fer = FER.duplicate()
+				fer.set_shader_parameter("clarte", FER_CLAIR)
+			vue.set_surface_override_material(i, fer)
+			continue
 		var matiere := StandardMaterial3D.new()
-		if modele.resource_name.contains("Wood"):
-			matiere.albedo_texture = BOIS
-			matiere.uv1_triplanar = true
-			matiere.uv1_scale = Vector3(0.9, 0.45, 0.9)
-			matiere.roughness = 0.9
-		else:
-			matiere.albedo_color = FER if modele.resource_name == "Metal" else FER.lightened(0.12)
-			matiere.metallic = 0.5
-			matiere.roughness = 0.6
+		matiere.albedo_texture = BOIS
+		matiere.uv1_triplanar = true
+		matiere.uv1_scale = Vector3(0.9, 0.45, 0.9)
+		matiere.roughness = 0.9
 		vue.set_surface_override_material(i, matiere)
 
 

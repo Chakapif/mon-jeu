@@ -14,6 +14,7 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
+const FER := preload("res://assets/matieres/fer_forge_uni.tres")  # le fer forgé validé en galerie
 const RELEVEE_M := 4.4      # m au-dessus du seuil, quand elle est ouverte
 const PAS_DU_PLI := 0.08    # la part de vie perdue entre deux formes
 const DEMI_LARGE := 2.0     # m : le passage
@@ -259,9 +260,7 @@ func _preparer_le_metal() -> void:
 	_tableaux[Mesh.ARRAY_VERTEX] = _droite
 	_tableaux[Mesh.ARRAY_NORMAL] = sorties[1]
 	_tableaux[Mesh.ARRAY_TEX_UV] = sorties[2]
-	var matiere := _maille.get_active_material(0).duplicate() as BaseMaterial3D
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED  # une barre tordue montre l'autre face
-	_maille.material_override = matiere
+	_maille.material_override = FER  # une barre tordue montre l'autre face : _forger() la double
 	_forger(0.0)
 
 
@@ -288,7 +287,25 @@ func _forger(part: float) -> void:
 	_tableaux[Mesh.ARRAY_VERTEX] = tordus
 	var forme := ArrayMesh.new()
 	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _tableaux)
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _envers(_tableaux))
 	_maille.mesh = forme
+
+
+# Les mêmes triangles, tournés vers l'autre côté : le fer se voit des deux faces.
+func _envers(tableaux: Array) -> Array:
+	var envers := tableaux.duplicate()
+	for n in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV]:
+		var source = tableaux[n]
+		var tourne = source.duplicate()
+		for i in range(0, source.size() - 2, 3):
+			tourne[i + 1] = source[i + 2]
+			tourne[i + 2] = source[i + 1]
+		envers[n] = tourne
+	var normales: PackedVector3Array = envers[Mesh.ARRAY_NORMAL]
+	for i in normales.size():
+		normales[i] = -normales[i]
+	envers[Mesh.ARRAY_NORMAL] = normales
+	return envers
 
 
 func _ceder() -> void:

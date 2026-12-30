@@ -11,6 +11,7 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FER := preload("res://assets/matieres/fer_forge_uni.tres")  # le fer forgé validé en galerie
 const LARGEUR := 4.0
 const HAUTEUR := 5.0
 ## L'ordre où cèdent les planches : le milieu d'abord, là où frappe le tronc.
@@ -48,6 +49,8 @@ func _ready() -> void:
 	for y: float in [0.8, 2.3, 3.7]:
 		var bande := Forteresse.vue("ferrure")
 		bande.position = Vector3(0, y, -0.11)
+		for vue: MeshInstance3D in bande.find_children("*", "MeshInstance3D", true, false):
+			vue.material_override = FER
 		_battant.add_child(bande)
 		_ferrures.append(bande)
 	for x: float in PLACES_ETAIS:
