@@ -166,7 +166,7 @@ func _suite_juste(depart: int, premier: int, second: int) -> bool:
 		var perdu: String = regles.poses[rang]
 		regles.retirer(perdu)
 		# Il regagne un cinquième et se retrouve pile à une barrière, un cran plus petit.
-		if not _presque(regles.fin(), barriere + 0.2, 0.0001) or not _presque(regles.taille() * 1.3797, avant, 0.0001):
+		if not _presque(regles.fin(), barriere + 0.2, 0.0001) or not _presque(regles.taille() * float(ReglagesBossFinal.lire("ossature")["sorcier"]["grandit"]), avant, 0.0001):
 			return false
 		barriere = regles.fin()
 	if second < 0 and regles.suivant() != TOUS[premier]:
@@ -344,7 +344,7 @@ func _tout_le_combat() -> void:
 			_verifier(_boss.etape == Etape.A_TERRE, "encore à terre à 9,8 s")
 			await _secondes(0.6)
 			_verifier(_boss.etape == Etape.DUEL and _boss.sorcier.se_bat, "puis il se relève")
-	_verifier(str(tailles) == str([2.8, 3.8, 5.3, 7.2, 10.0]), "il grandit de 38 %% à chaque fois : %s m" % [tailles])
+	_verifier(str(tailles) == str([3.8, 4.9, 6.2, 7.9, 10.0]), "il grandit de 27 %% à chaque fois : %s m" % [tailles])
 	_verifier(_presque(_boss.fantomes.intervalle(), 4.0), "cinq fantômes : une attaque toutes les 4 s, 20 s chacun")
 
 	print("\n-- Le dernier assaut --")

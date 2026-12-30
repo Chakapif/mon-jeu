@@ -8,8 +8,8 @@ const Corps := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const SorcierSimple := preload("res://scripts/boss_final/ossature/sorcier_simple.gd")
 ## Par duel : sa taille, la grosseur de ce qu'on touche, la hauteur que l'on vise. Le corps que
 ## l'on voit ne les change pas : elles ne viennent que de « sorcier », dans ossature.json.
-const ZONES := [[2.00, 0.440, 1.70], [2.76, 0.607, 2.35], [3.81, 0.838, 3.24],
-	[5.25, 1.156, 4.46], [7.25, 1.594, 6.16], [10.00, 2.200, 8.50]]
+const ZONES := [[3.00, 0.660, 2.55], [3.82, 0.840, 3.24], [4.86, 1.068, 4.13],
+	[6.18, 1.359, 5.25], [7.86, 1.729, 6.68], [10.00, 2.200, 8.50]]
 
 var _erreurs := 0
 var _sorcier: SorcierCombat

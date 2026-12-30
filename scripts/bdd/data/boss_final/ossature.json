@@ -73,11 +73,11 @@
 		"repit_s": 3.0
 	},
 	"sorcier": {
-		"_": "« nom » : celui que voit le joueur, écrit seulement ici. « morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau. « taille » : au premier duel ; elle est multipliée par « grandit » à chaque élément posé, soit 10 m au dernier assaut. Ses zones ne la suivent pas : « ampleur », dans sorcier.json.",
+		"_": "« nom » : celui que voit le joueur, écrit seulement ici. « morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau. « taille » : au premier duel, 3 m pour paraître plus grand que le héros ; elle est multipliée par « grandit » à chaque élément posé, soit 10 m au dernier assaut, comme avant (choix provisoire). Ses zones ne la suivent pas : « ampleur », dans sorcier.json.",
 		"nom": "Sauron",
 		"morceau_s": 165.0,
-		"taille": 2.0,
-		"grandit": 1.3797,
+		"taille": 3.0,
+		"grandit": 1.27226,
 		"grandit_en_s": 1.5,
 		"rayon_par_metre": 0.22,
 		"niveaux_donnes": 0
