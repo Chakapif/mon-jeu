@@ -37,12 +37,22 @@ static func du_heros() -> RefCounted:
 static func d_un_ennemi(fiche: Dictionary) -> RefCounted:
 	if not Catalogue.systeme_actif(SYSTEME):
 		return null
-	if _ennemis.is_empty():
-		_ennemis = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_ENNEMIS))
-	var exceptions: Dictionary = _ennemis["ennemis_pas_ralentis"]
+	var exceptions: Dictionary = _reglages_ennemis()["ennemis_pas_ralentis"]
 	if fiche.get("famille", "") in exceptions["familles"] or fiche.get("id", "") in exceptions["fiches"]:
 		return null
 	return _creer(_ennemis["ennemis_part_vitesse"])
+
+
+## Ce qu'un mètre d'eau profonde coûte à un ennemi à pied, en mètres de terre ferme ; 1 :
+## l'eau ne compte pas. Pour le calcul des chemins (navigation_ennemis.gd).
+static func cout_pour_un_ennemi() -> float:
+	return 1.0 / float(_reglages_ennemis()["ennemis_part_vitesse"]) if Catalogue.systeme_actif(SYSTEME) else 1.0
+
+
+static func _reglages_ennemis() -> Dictionary:
+	if _ennemis.is_empty():
+		_ennemis = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_ENNEMIS))
+	return _ennemis
 
 
 static func _creer(part: float) -> RefCounted:
