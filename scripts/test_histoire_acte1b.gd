@@ -238,21 +238,23 @@ func _ecrit_a_plat(phare: Node3D) -> bool:
 	return true
 
 
-# Le vrai corps du héros, poussé comme le ferait le joueur : le long de la rampe, à
-# [param ecart] de son milieu (+ : vers le vide), puis droit vers le foyer dès qu'il est à
-# [param tourne_m] sous la dalle. Il doit y arriver sans buter ni tomber.
+# Le vrai contrôleur du héros et la vraie touche : « avancer » tenu, le héros tourné vers où
+# il va comme à la souris. Le long de la rampe, à [param ecart] de son milieu (+ : vers le
+# vide), puis droit vers le foyer dès qu'il est à [param tourne_m] sous la dalle. Il doit y
+# arriver sans buter ni tomber.
 func _monter_la_rampe(phare: Node3D, ecart: float, tourne_m: float) -> bool:
 	var rampe: Dictionary = phare.reglages["rampe"]
 	var R := float(rampe["rayon_m"]) + ecart
 	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
 	_poser_au_sol(phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R)))
 	await _images(10)
-	_joueur.set_physics_process(false)
 	var plus_haut := 0.0
-	var vitesse := Vector3.ZERO
 	var en_haut := false
 	var arrive := false
-	for i in 60 * 45:
+	var immobile := 0
+	var avant := _joueur.global_position
+	Input.action_press("avancer")
+	for i in 60 * 50:
 		var ici := phare.to_local(_joueur.global_position)
 		plus_haut = maxf(plus_haut, ici.y)
 		var angle := atan2(ici.z, ici.x)
@@ -264,20 +266,20 @@ func _monter_la_rampe(phare: Node3D, ecart: float, tourne_m: float) -> bool:
 		if en_haut and a_plat < 2.45:
 			arrive = _joueur.is_on_floor()
 			break
-		var devant := -radial * 4.0 if en_haut else \
-			Vector3(-sin(angle), 0.0, cos(angle)) * 4.0 + radial * (R - a_plat) * 3.0
-		var dir := phare.global_transform.basis * devant
-		vitesse.x = dir.x
-		vitesse.z = dir.z
-		vitesse.y = 0.0 if _joueur.is_on_floor() else vitesse.y - 18.0 / 60.0
-		_joueur.velocity = vitesse
-		_joueur.move_and_slide()
+		immobile = immobile + 1 if _joueur.global_position.distance_to(avant) < 0.01 else 0
+		avant = _joueur.global_position
+		if immobile > 60:
+			break  # une seconde sans bouger, la touche tenue : il bute
+		var vers := -radial if en_haut else \
+			Vector3(-sin(angle), 0.0, cos(angle)) + radial * (R - a_plat) * 0.8
+		var g := phare.global_transform.basis * vers
+		_joueur.tourner(angle_difference(_joueur.cap, atan2(g.x, g.z)))
 		await physics_frame
-	_joueur.velocity = Vector3.ZERO
-	_joueur.set_physics_process(true)
+	Input.action_release("avancer")
+	await _images(5)
 	var ici := phare.to_local(_joueur.global_position)
-	print("    rampe (à %+.2f m du milieu, tourné à %.1f m sous la dalle) : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut" % [
-		ecart, tourne_m, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y])
+	print("    rampe (à %+.2f m du milieu, tourné à %.1f m sous la dalle) : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut%s" % [
+		ecart, tourne_m, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y, ", BUTE" if immobile > 60 else ""])
 	return arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
 
 
