@@ -99,7 +99,7 @@ func _eteindre_la_roche() -> void:
 			signe_vulnerable.brancher(roche)
 
 
-# Fendu, la foudre court sur lui et il fume. Rien ne luit dans sa pierre.
+# Fendu, il fume. Sa roche refermée, la foudre court sur lui un instant (_crepiter).
 func _preparer_la_fumee() -> void:
 	_lueur = OmniLight3D.new()
 	_lueur.light_color = BLEU.lerp(Color.WHITE, 0.3)
