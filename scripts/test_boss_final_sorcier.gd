@@ -26,7 +26,6 @@ var _neant: Node3D
 var _sorcier: Node3D
 var _punitions: Punitions
 var _erreurs: Array = []
-var _tout_le_journal := false  # DIAG, à retirer
 
 
 func _initialize() -> void:
@@ -58,7 +57,7 @@ func _lancer() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	# Ce que ton ombre écrit au journal de partie, pour suivre son histoire dans la sortie.
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
-		if "ton ombre" in ligne or _tout_le_journal:  # DIAG : _tout_le_journal, à retirer
+		if "ton ombre" in ligne:
 			print("        journal : " + ligne))
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
@@ -644,23 +643,6 @@ func _tester_ton_ombre() -> void:
 	var fiche: Dictionary = magie.reglages["ton_ombre"]
 	_verifier(magie.lancer_le_grand() and magie.ombres.size() == 1, "elle se détache du joueur")
 	var ombre: CharacterBody3D = magie.ombres[0]
-	var nee := Engine.get_physics_frames()
-	_tout_le_journal = true
-	ombre.tree_exiting.connect(func() -> void:  # DIAG, à retirer
-		_tout_le_journal = false
-		var chaine := []
-		var n: Node = ombre
-		while n != null:
-			chaine.append("%s%s" % [n.name, "(libéré)" if n.is_queued_for_deletion() else ""])
-			n = n.get_parent()
-		print("        [diag] ombre retirée de l'arbre après %d images, pv %d, en %s, état %d, geste %d" % [Engine.get_physics_frames() - nee,
-			ombre.personnage.obtenir_pv(), ombre.global_position - HAUT, ombre.etat, ombre.geste])
-		print("        [diag] parents : %s" % " < ".join(chaine))
-		print("        [diag] sorcier se_bat %s, moment %d, ombres %d, sorcier libéré %s" % [_sorcier.se_bat, _sorcier.moment,
-			magie.ombres.size(), _sorcier.is_queued_for_deletion()]))
-	ombre.mort.connect(func() -> void:  # DIAG, à retirer
-		print("        [diag] ombre morte, pv %d, en %s" % [ombre.personnage.obtenir_pv(), ombre.global_position - HAUT])
-		print_stack())
 	var porte: Dictionary = _personnage.equipement.vers_dictionnaire()
 	_verifier(ombre.fantome["equipement"] == porte and str(ombre.arme.get("id", "")) == str(Catalogue.obtenir_objet(porte.get("arme", "")).get("id", "")),
 		"elle tient l'arme du joueur")

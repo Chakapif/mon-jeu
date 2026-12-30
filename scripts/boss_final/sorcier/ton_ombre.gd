@@ -432,10 +432,10 @@ func _mourir() -> void:
 	_noter("tuée")
 	var restent: int = _magie.ombres.filter(func(autre: Node3D) -> bool: return autre != self).size()
 	_magie.sorcier.noter("ton ombre n° %d tuée, %d encore là" % [fantome["id"], restent])
+	get_tree().create_timer(float(_regles["allure"]["disparition_s"])).timeout.connect(queue_free)
 
 
 # Au journal de partie, « [boss final] », avec l'endroit : on la distingue du fantôme du héros.
 func _noter(message: String) -> void:
 	var ici := global_position - _terrain().global_position if is_inside_tree() else Vector3.ZERO
 	get_node("/root/Debug").noter("boss final", "ton ombre n° %d : %s (à %.1f, %.1f, %.1f)" % [fantome["id"], message, ici.x, ici.y, ici.z])
-	get_tree().create_timer(float(_regles["allure"]["disparition_s"])).timeout.connect(queue_free)
