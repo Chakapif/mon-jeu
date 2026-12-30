@@ -20,6 +20,8 @@ var _monde: Node3D
 var _joueur: CharacterBody3D
 var _p: PlateformeElement
 var _echecs := 0
+var _base := 1   # la graine de l'essai en cours, et ses images depuis
+var _image := 0
 var _punitions: Array = []   # [esprit, erreur, majeure]
 var _vaincu := 0
 var _autels: Array = []
@@ -68,29 +70,36 @@ func _parties() -> Array:
 		_lave, _vies, _rythme, _combats, _rend_tout, _fantome]
 
 
+# Le tirage commun repart d'une graine à chaque image : un effet chargé un peu plus tôt ou plus
+# tard ne change plus l'essai, qui se rejoue à l'identique.
+func _image_suivante() -> void:
+	_image += 1
+	seed(_base * 100000 + _image)
+	await physics_frame
+
+
 func _images(n: int) -> void:
 	for i in n:
-		await physics_frame
+		await _image_suivante()
 
 
 func _jusqu_a(condition: Callable, secondes: float) -> float:
 	var images := 0
 	while not condition.call() and images < secondes * 60.0:
-		await physics_frame
+		await _image_suivante()
 		images += 1
 	return images / 60.0
 
 
 ## [param calme] : aucune attaque. [param vie] : 0, 1 ou 2.
-func _ouvrir(calme := true, vie := 0, graine := -1) -> void:
+func _ouvrir(calme := true, vie := 0) -> void:
 	_fermer()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	OutilsJoueur.relever(_joueur)
 	_p = load(SCENE).instantiate()
 	_p.position = LIEU
 	_monde.add_child(_p)
-	if graine >= 0:
-		_p.hasard.seed = graine  # avant qu'il choisisse sa première place
+	_p.hasard.seed = _base  # avant qu'il choisisse sa première place
 	if calme:
 		_p.fiche = _p.fiche.duplicate(true)
 		_p.fiche["phenix"]["repit_s"] = 100000.0
@@ -799,11 +808,11 @@ func _combats() -> void:
 	var force := personnage.bonus_de_degats()
 	var durees := []
 	for graine: int in GRAINES:
-		seed(graine)
+		_base = graine
+		_image = 0
 		personnage.restaurer_tout()
 		_joueur.get_node("CombatJoueur")._recharges.clear()
-		await _ouvrir(false, 0, graine)
-		var image := [0]
+		await _ouvrir(false)
 		var pieges := [0]
 		_p.phenix_piege.connect(func() -> void: pieges[0] += 1)
 		# La mort relève le héros et peut lui prendre ses affaires : une victoire ne compte que sans elle.
@@ -812,9 +821,6 @@ func _combats() -> void:
 		personnage.pv_change.connect(suivre)
 		var pilote := Pilote.new(_joueur, _p)
 		var duree := await _jusqu_a(func() -> bool:
-			# À chaque image : un effet chargé plus tôt ou plus tard ne change plus le combat.
-			image[0] += 1
-			seed(graine * 100000 + image[0])
 			pilote.jouer(1.0 / 60.0)
 			return not _autels.is_empty() or not _joueur.get_node("CombatJoueur").est_vivant(), 300.0)
 		Pilote.tout_relacher()
