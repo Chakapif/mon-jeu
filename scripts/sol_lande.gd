@@ -200,13 +200,17 @@ func _lire_un_monde(terrain: Node3D, matiere_sol: ShaderMaterial) -> void:
 	if terrain.has_node("Eau"):
 		var eau: MeshInstance3D = terrain.get_node("Eau")
 		niveau_eau = eau.position.y + eau.mesh.get_aabb().position.y
-	_etendue = AABB(Vector3(relief.coin.x, -20.0, relief.coin.y), Vector3(largeur, 270.0, largeur))
+	# Le sol et l'herbe lisent leurs images aux places de la carte : un pays voisin est décalé.
+	var ici := terrain.global_position
+	var coin: Vector2 = relief.coin + Vector2(ici.x, ici.z)
+	_etendue = AABB(Vector3(coin.x, -20.0, coin.y), Vector3(largeur, 270.0, largeur))
 	for matiere: ShaderMaterial in [matiere_sol, _matiere_herbe]:
 		matiere.set_shader_parameter("monde_de_donnees", true)
 		matiere.set_shader_parameter("niveau_eau", niveau_eau)
-		matiere.set_shader_parameter("zone", Vector4(relief.coin.x, relief.coin.y, largeur, largeur))
-		_reprendre(terrain.matiere, matiere, ["masque", "teintes", "force_teintes"])
-	_reprendre(terrain.matiere, matiere_sol, ["speciale", "speciale_taille", "speciale_teinte"])
+		matiere.set_shader_parameter("zone", Vector4(coin.x, coin.y, largeur, largeur))
+		_reprendre(terrain.matiere, matiere, ["masque", "teintes", "force_teintes", "chemins"])
+		matiere.set_shader_parameter("chemins_zone", Vector4(coin.x, coin.y, largeur, largeur))
+	_reprendre(terrain.matiere, matiere_sol, ["speciale", "speciale_taille", "speciale_teinte", "brume", "brume_ou", "contraste_r"])
 	_reprendre_la_roche(terrain.matiere, matiere_sol)
 	_donner_les_hauteurs(relief.hauteurs)
 	terrain.habiller(matiere_sol)
@@ -257,7 +261,20 @@ func _habiller_l_eau(eau: MeshInstance3D, par_couleur: bool) -> void:
 	_habilles.append(eau)
 
 
+# Un second pays reprend le tapis du premier : seule sa matière change.
 func _semer() -> void:
+	herbe = MultiMeshInstance3D.new()
+	herbe.name = "Herbe"
+	var voisin := get_tree().get_first_node_in_group(GROUPE)
+	herbe.multimesh = voisin.herbe.multimesh if voisin != null else _tapis()
+	herbe.custom_aabb = _etendue.grow(20.0)  # la vraie place de chaque touffe est dans le shader
+	herbe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	herbe.material_override = _matiere_herbe
+	herbe.add_to_group(Dome.PAS_UN_OBSTACLE)  # la longue-vue regarde à travers
+	add_child(herbe)
+
+
+func _tapis() -> MultiMesh:
 	var r: Dictionary = reglages["herbe"]
 	var nombre := int(float(r["cote"]) / float(r["pas"]))
 	var pas := float(r["cote"]) / nombre
@@ -268,18 +285,12 @@ func _semer() -> void:
 		for z in nombre:
 			places.append_array(PackedFloat32Array([1, 0, 0, (x + hasard.randf()) * pas,
 				0, 1, 0, 0, 0, 0, 1, (z + hasard.randf()) * pas]))
-	herbe = MultiMeshInstance3D.new()
-	herbe.name = "Herbe"
-	herbe.multimesh = MultiMesh.new()
-	herbe.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	herbe.multimesh.mesh = _touffe()
-	herbe.multimesh.instance_count = nombre * nombre
-	herbe.multimesh.buffer = places
-	herbe.custom_aabb = _etendue.grow(20.0)  # la vraie place de chaque touffe est dans le shader
-	herbe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	herbe.material_override = _matiere_herbe
-	herbe.add_to_group(Dome.PAS_UN_OBSTACLE)  # la longue-vue regarde à travers
-	add_child(herbe)
+	var tapis := MultiMesh.new()
+	tapis.transform_format = MultiMesh.TRANSFORM_3D
+	tapis.mesh = _touffe()
+	tapis.instance_count = nombre * nombre
+	tapis.buffer = places
+	return tapis
 
 
 # Trois rectangles croisés, un peu penchés vers l'extérieur : six triangles. Leur rang (UV2)

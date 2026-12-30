@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/bois.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/bois_relief.webp" id="relief"]
+
+[resource]
+resource_name = "bois_de_la_porte"
+albedo_color = Color(0.8, 0.72, 0.62, 1)
+albedo_texture = ExtResource("image")
+metallic_specular = 0.25
+roughness = 0.85
+normal_enabled = true
+normal_texture = ExtResource("relief")
+texture_filter = 5
