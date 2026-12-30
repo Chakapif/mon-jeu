@@ -17,6 +17,7 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const RELEVEE_M := 4.4      # m au-dessus du seuil, quand elle est ouverte
 const PAS_DU_PLI := 0.08    # la part de vie perdue entre deux formes
 const DEMI_LARGE := 2.0     # m : le passage
+const APPROCHE_S := 0.7
 
 enum Etat { HAUTE, BASSE, SOULEVEE, ENFONCEE }
 
@@ -90,7 +91,7 @@ func _la_brute_vit() -> bool:
 
 func _faire_venir_la_brute(delta: float) -> void:
 	if _la_brute_vit():
-		if brute.global_position.distance_to(_prise()) < 1.6:
+		if brute.marche != null and brute.marche.arrive():
 			_empoigner()
 		return
 	if _devant() == 0:
@@ -121,18 +122,22 @@ func _empoigner() -> void:
 	etat = Etat.SOULEVEE
 	_porte_depuis = 0.0
 	brute.set_physics_process(false)  # elle ne fait plus que porter
-	brute.global_position = _prise()
-	brute.reset_physics_interpolation()
 	brute.modele_racine.global_rotation.y = 0.0
-	brute._jouer(brute.anim_attaque, true)
-	_glisser(float(_regles["brute"]["hauteur_m"]), float(_regles["brute"]["lever_s"]), Tween.EASE_IN_OUT)
+	brute._jouer(brute.anim_poursuite)
+	var pas := brute.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)  # ses derniers mètres
+	pas.tween_property(brute, "global_position", _prise(), APPROCHE_S)
+	pas.tween_callback(func() -> void:
+		brute._jouer(brute.anim_attaque, true)
+		_glisser(float(_regles["brute"]["hauteur_m"]), float(_regles["brute"]["lever_s"]), Tween.EASE_IN_OUT)
+		bougee.emit())
 	nuit.noter("la brute soulève la herse, les autres passent dessous")
 	nuit.son("herse_soulevee", _seuil)
-	bougee.emit()
 
 
 func _tenir_en_l_air(delta: float) -> void:
 	_porte_depuis += delta
+	if _porte_depuis < APPROCHE_S:
+		return
 	# Les bras en l'air : le geste s'arrête au plus haut.
 	var lecteur: AnimationPlayer = brute.lecteur
 	if lecteur.is_playing() and lecteur.current_animation_position >= float(_regles["brute"]["bras_en_l_air_s"]):
