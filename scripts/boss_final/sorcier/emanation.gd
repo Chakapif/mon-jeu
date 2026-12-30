@@ -7,7 +7,7 @@ extends MultiMeshInstance3D
 ## pour qu'ils suivent ses gestes. Réglages : « volutes » et « filaments » d'une allure, corps_sorcier.json.
 
 const Bouffees := preload("res://scripts/boss_final/ossature/bouffees.gd")
-const PLIS := 22  # points le long d'un filament : il se tord sans faire de coins
+const PLIS := 40  # points le long d'un filament : il se tord sans faire de coins
 ## [os, vers où il part, en tours : 0 sa gauche, 0,25 devant, 0,5 sa droite, 0,75 derrière]
 const PIEDS := [["upperarm.l", 0.95], ["upperarm.r", 0.55], ["chest", 0.75], ["lowerarm.l", 0.02], ["lowerarm.r", 0.48],
 	["head", 0.75], ["hips", 0.86], ["hips", 0.64], ["chest", 0.90], ["chest", 0.60], ["upperleg.l", 0.97],

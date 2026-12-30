@@ -25,9 +25,9 @@ vec3 chemin(float t, float g, float tour) {
 	float u = TIME * 0.9 + g * 40.0;
 	// Il sort de côté, puis la montée l'emporte.
 	vec3 p = dehors * (0.34 * t - 0.12 * t * t) + vec3(0.0, 1.0, 0.0) * (0.12 * t + 0.88 * t * t);
-	p += travers * chaos * t * (sin(t * 5.0 - u) * 0.6 + sin(t * 11.0 - u * 1.7 + g * 6.0) * 0.32);
-	p += dehors * chaos * t * (sin(t * 6.3 - u * 1.2 + 2.0) * 0.5 + sin(t * 13.0 - u * 2.1) * 0.22);
-	p.y += chaos * 0.35 * t * sin(t * 8.0 - u * 1.3 + g * 3.0);
+	p += travers * chaos * t * (sin(t * 4.2 - u) * 0.62 + sin(t * 8.5 - u * 1.7 + g * 6.0) * 0.20);
+	p += dehors * chaos * t * (sin(t * 5.1 - u * 1.2 + 2.0) * 0.5 + sin(t * 9.5 - u * 2.1) * 0.14);
+	p.y += chaos * 0.35 * t * sin(t * 6.0 - u * 1.3 + g * 3.0);
 	return p;
 }
 

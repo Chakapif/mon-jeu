@@ -51,7 +51,8 @@ void fragment() {
 	vec4 t = mix(image(n, UV), image(n + 1.0, UV), fract(n));
 	float a = t.a * smoothstep(0.0, 0.18, vie) * smoothstep(1.0, 0.45, vie) * pres;
 	float clair = max(t.r, max(t.g, t.b));
-	float braise = smoothstep(0.45, 0.95, clair) * pow(1.0 - vie, 1.5) * step(0.35, hasard);
-	ALBEDO = (noir * force + vif * violet * braise) * a;
+	// Violette au ras du corps et sur les bords éclairés, puis elle noircit en s'éloignant.
+	float braise = smoothstep(0.18, 0.75, clair) * pow(1.0 - vie, 1.4) * smoothstep(0.15, 0.6, hasard);
+	ALBEDO = (noir * force + vif * violet * (0.03 + braise)) * a;
 	ALPHA = a * force;
 }
