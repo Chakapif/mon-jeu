@@ -15,10 +15,14 @@ extends CanvasLayer
 ## Son texte, son icône et sa priorité sont dans data/actions_speciales.json : un id qui
 ## n'y est pas ne se montre pas. La plus urgente gagne, puis la plus proche.
 ##
+## Les zones à cliquer (zone_a_cliquer.gd) n'ont rien à faire : une action des données qui a
+## une « zone » s'allume quand le texte de la zone commence ainsi, et son clic droit se fait.
+##
 ## Tant qu'il est allumé, F est à lui : porteur.gd et les autres demandent prend_f().
 ## Au journal (« bouton ») : montré, utilisé, ignoré (éteint sans servir), refusé et pourquoi.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const CHEMIN := "res://scripts/bdd/data/actions_speciales.json"
 const FOURNISSEURS := &"actions_speciales"
@@ -196,19 +200,21 @@ func _choisir() -> Dictionary:
 		return {}
 	var meilleure := {}
 	var actions: Dictionary = donnees()["actions"]
+	var candidats := _zones()
 	for fournisseur: Node in get_tree().get_nodes_in_group(FOURNISSEURS):
-		for candidat: Dictionary in fournisseur.actions_speciales():
-			var fiche: Dictionary = actions.get(candidat["id"], {})
-			if fiche.is_empty():
-				continue
-			var loin := _loin(candidat, fiche)
-			if loin < 0.0:
-				continue
-			candidat["loin"] = loin
-			candidat["priorite"] = float(fiche.get("priorite", 0.0))
-			if meilleure.is_empty() or candidat["priorite"] > meilleure["priorite"] \
-					or (candidat["priorite"] == meilleure["priorite"] and loin < meilleure["loin"]):
-				meilleure = candidat
+		candidats += fournisseur.actions_speciales()
+	for candidat: Dictionary in candidats:
+		var fiche: Dictionary = actions.get(candidat["id"], {})
+		if fiche.is_empty():
+			continue
+		var loin := _loin(candidat, fiche)
+		if loin < 0.0:
+			continue
+		candidat["loin"] = loin
+		candidat["priorite"] = float(fiche.get("priorite", 0.0))
+		if meilleure.is_empty() or candidat["priorite"] > meilleure["priorite"] \
+				or (candidat["priorite"] == meilleure["priorite"] and loin < meilleure["loin"]):
+			meilleure = candidat
 	return meilleure
 
 
@@ -222,7 +228,8 @@ func _loin(candidat: Dictionary, fiche: Dictionary) -> float:
 	var ecart: Vector3 = candidat["point"] - _heros.global_position
 	ecart.y = 0.0
 	var loin := ecart.length()
-	if loin > float(fiche.get("portee_m", regles["portee_m"])) + (float(regles["marge_m"]) if deja else 0.0):
+	var portee := float(fiche.get("portee_m", maxf(float(regles["portee_m"]), candidat.get("portee_m", 0.0))))
+	if loin > portee + (float(regles["marge_m"]) if deja else 0.0):
 		return -1.0
 	if loin <= float(regles["colle_m"]):
 		return loin
@@ -230,6 +237,43 @@ func _loin(candidat: Dictionary, fiche: Dictionary) -> float:
 	if angle > float(fiche.get("angle_deg", regles["angle_deg"])) + (float(regles["marge_deg"]) if deja else 0.0):
 		return -1.0
 	return loin
+
+
+# Les zones à cliquer (zone_a_cliquer.gd) dont le texte du moment commence comme la
+# « zone » d'une action des données : la cloche, la herse, le feu... Rien à changer chez
+# elles : leur clic droit se fait. Celles qui sont plus loin que de quoi les voir ne se lisent pas.
+func _zones() -> Array:
+	var trouvees := []
+	var par_zone := _actions_de_zone()
+	if par_zone.is_empty():
+		return trouvees
+	var loin_max := float(_commun()["portee_m"]) + float(_commun()["marge_m"]) + 3.0
+	for zone: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
+		if not zone is ZoneACliquer or not zone.is_inside_tree() \
+				or zone.global_position.distance_to(_heros.global_position) > maxf(loin_max, zone.portee + 1.0):
+			continue
+		var lu: String = zone.texte.call()
+		if lu == "":
+			continue
+		for debut: String in par_zone:
+			if lu.begins_with(debut):
+				var la_zone: ZoneACliquer = zone
+				trouvees.append({"id": par_zone[debut], "point": zone.global_position, "objet": zone, "portee_m": zone.portee, "texte": lu,
+					"faire": func() -> String: return "" if la_zone.clic_droit() else "rien ne se passe"})
+				break
+	return trouvees
+
+
+# { début du texte de la zone : id }, relu avec les données.
+func _actions_de_zone() -> Dictionary:
+	if not donnees().has("_par_zone"):
+		var par_zone := {}
+		for id: String in donnees()["actions"]:
+			var debut: String = donnees()["actions"][id].get("zone", "")
+			if debut != "":
+				par_zone[debut] = id
+		donnees()["_par_zone"] = par_zone
+	return donnees()["_par_zone"]
 
 
 func _cle(candidat: Dictionary) -> String:
@@ -269,8 +313,12 @@ func _eteindre() -> void:
 	_racine.visible = false
 
 
+# Le texte des données ; vide, celui de la zone (« prendre : la coupe »).
 func _ecrire_le_verbe() -> void:
-	_verbe.text = String(_fiche().get("texte", _actuelle["id"]))
+	var dit := String(_fiche().get("texte", ""))
+	if dit == "":
+		dit = String(_actuelle.get("texte", _actuelle["id"]))
+	_verbe.text = dit[0].to_upper() + dit.substr(1) if dit != "" else ""
 	_verbe.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84))
 
 
@@ -324,5 +372,8 @@ func _lueur(alpha: float) -> Color:
 
 func _noter(quoi: String, candidat: Dictionary) -> void:
 	var ici := _heros.global_position
+	var dit: String = donnees()["actions"].get(candidat["id"], {}).get("texte", "")
+	if dit == "":
+		dit = candidat.get("texte", "")
 	get_node("/root/Debug").noter("bouton", "%s : « %s » (%s), à %.1f m, héros en (%.1f, %.1f, %.1f)" % [quoi,
-		donnees()["actions"].get(candidat["id"], {}).get("texte", ""), candidat["id"], candidat.get("loin", 0.0), ici.x, ici.y, ici.z])
+		dit, candidat["id"], candidat.get("loin", 0.0), ici.x, ici.y, ici.z])

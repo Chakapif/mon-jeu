@@ -11,6 +11,8 @@ const Pilote := preload("res://scripts/lieux/orages/pilote_orages.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
 const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+const ObjetPorte := preload("res://scripts/lieux/objet_porte.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
 const PAS := 1.0 / 60.0
 
@@ -44,7 +46,7 @@ func _lancer() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	root.get_node("Joueur").personnage.gagner_niveaux(4)
 	await _attendre(0.2)
-	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "au_journal"]:
+	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "zone", "couronne", "au_journal"]:
 		print("--- ", partie)
 		await call("_" + partie)
 	Pilote.tout_relacher()
@@ -259,6 +261,58 @@ func _place() -> void:
 			"%s : %s, centré sur la barre d'objets (%.1f px), ne couvre rien %s" % [taille, lui, ecart, dessus])
 	root.size = Vector2i(1280, 720)
 	hud.free()
+
+
+# Une zone à cliquer comme celles du grand siège : rien chez elle ne parle du bouton.
+func _zone() -> void:
+	await _neuf()
+	_lieu.free()
+	var poteau := Node3D.new()
+	_monde.add_child(poteau)
+	poteau.global_position = _heros.global_position + Vector3(0.0, 0.0, 2.5)
+	var faits := [0]
+	var permis := [true]
+	ZoneACliquer.poser(poteau, Vector3(1.0, 2.0, 1.0), 3.0,
+		func() -> String: return "remettre un étai" if permis[0] else "",
+		func() -> bool:
+			faits[0] += 1
+			return true)
+	_heros.cap = 0.0  # vers +z
+	await _attendre(0.2)
+	_verifier(_bouton().action() == "remettre_etai" and _bouton().texte() == "Remettre un étai", "une zone du siège : « %s »" % _bouton().texte())
+	await _appuyer_sur_f()
+	_verifier(faits[0] == 1, "F fait son clic droit, une fois (%d)" % faits[0])
+	permis[0] = false
+	await _attendre(0.2)
+	_verifier(not _bouton().allume(), "plus rien à faire : éteint")
+	poteau.free()
+
+
+# Une couronne : prise, posée ; sur un tombeau qui l'attend, c'est lui qui gagne.
+func _couronne() -> void:
+	var maille := MeshInstance3D.new()
+	maille.mesh = TorusMesh.new()
+	var couronne := ObjetPorte.creer("couronne", maille)
+	_monde.add_child(couronne)
+	couronne.se_poser(_heros.global_position + Vector3(0.0, -0.4, 2.0), 0.0)
+	_heros.cap = 0.0
+	await _attendre(0.2)
+	_verifier(_bouton().action() == "prendre_couronne", "devant la couronne : « %s »" % _bouton().texte())
+	await _appuyer_sur_f()
+	_verifier(_en_main() == couronne, "F la prend")
+	_verifier(_bouton().action() == "poser_couronne", "en main : « %s »" % _bouton().texte())
+	var tombeau := Node3D.new()
+	_monde.add_child(tombeau)
+	tombeau.global_position = _heros.global_position + Vector3(0.0, 0.0, 2.0)
+	ZoneACliquer.poser(tombeau, Vector3(1.5, 1.3, 2.7), 3.4,
+		func() -> String: return "poser la couronne" if _en_main() == couronne else "", func() -> bool: return true)
+	await _attendre(0.2)
+	_verifier(_bouton().action() == "couronne_sur_tombeau", "devant un tombeau : « %s »" % _bouton().texte())
+	tombeau.free()
+	await _attendre(0.2)
+	await _appuyer_sur_f()
+	_verifier(_en_main() == null and couronne.libre(), "F la pose")
+	couronne.free()
 
 
 func _au_journal() -> void:
