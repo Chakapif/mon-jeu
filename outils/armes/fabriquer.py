@@ -234,10 +234,9 @@ def patiner(arme, ligne):
 
 def forger(arme, ligne):
     """Du fer forgé sombre à la place d'un métal clair et poli : seules les parties grises
-    (peu de couleur, assez claires) foncent et deviennent mates ; le bois et la pierre
-    restent tels quels. « forge » : [clarté gardée, rugosité au moins]."""
+    (peu de couleur, assez claires) foncent, se salissent et deviennent mates ; le bois et la
+    pierre restent tels quels. « forge » : [clarté gardée, rugosité au moins]."""
     clair, mat = ligne["forge"]
-    fer = np.array([.20, .19, .18])
     vues = set()
     for _, p in matieres(arme):
         fond, carte = image_de(p.inputs["Base Color"]), image_de(p.inputs["Roughness"])
@@ -246,11 +245,13 @@ def forger(arme, ligne):
         vues.add(fond.name)
         c = lire(fond)[:, :3]
         gris = np.clip((.14 - (c.max(1) - c.min(1))) / .08, 0, 1) * np.clip((c.mean(1) - .18) / .15, 0, 1)
-        ecrire(fond, c * (1 - gris[:, None]) + (c * clair + fer * (1 - clair) * .5) * gris[:, None])
+        crasse = np.array([.15, .14, .12])
+        ecrire(fond, c + (c * clair + crasse * (1 - clair) * .5 - c) * gris[:, None])
         if carte is not None and carte.name not in vues and tuple(carte.size) == tuple(fond.size):
             vues.add(carte.name)
             a = lire(carte)[:, :3]
-            a[:, 1] = a[:, 1] * (1 - gris) + np.maximum(a[:, 1], mat) * gris
+            a[:, 1] = a[:, 1] + (np.maximum(a[:, 1], mat) - a[:, 1]) * gris
+            a[:, 2] *= 1 - .45 * gris  # moins de reflet de miroir
             ecrire(carte, a)
 
 
