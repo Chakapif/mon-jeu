@@ -235,8 +235,16 @@ func _process(delta: float) -> void:
 	var quete := str(reglages.get("commence_avec_la_quete", ""))
 	var histoire := get_node_or_null("/root/Histoire")
 	var deroulement: Variant = histoire.get("deroulement") if histoire != null else null
-	if quete != "" and deroulement != null and str(deroulement.quete_en_cours().get("id", "")) == quete:
-		commencer("la quête « %s »" % quete)
+	if quete == "" or deroulement == null:
+		return
+	var fiche: Dictionary = deroulement.quete_en_cours()
+	if str(fiche.get("id", "")) != quete:
+		return
+	# À partir de son étape « commence_a_l_etape » : avant, on parle encore.
+	var ids: Array = fiche.get("etapes", []).map(func(e: Dictionary) -> String: return str(e.get("id", "")))
+	var depuis := ids.find(str(reglages.get("commence_a_l_etape", "")))
+	if int(deroulement.numero_etape()) >= maxi(depuis, 0):
+		commencer("la quête « %s », étape « %s »" % [quete, str(deroulement.etape_en_cours().get("id", ""))])
 
 
 # Pendant le premier temps, l'horloge les fait venir plus souvent, et toujours pour de bon.

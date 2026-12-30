@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_siege_quete10.gd
 ## Une partie neuve, le héros loin, le temps accéléré : 75 minutes passent sans que le joueur
 ## fasse rien. Les vagues qui viennent restent ordinaires, la grande porte tient, rien n'est
-## compté. Puis /histoire 10 : le siège commence, et sa première vague est la vague 1.
+## compté. Puis /histoire 10 : le siège attend la fin de l'étape où l'on parle à Roland, puis
+## commence, et sa première vague est la vague 1. Ce qui se passait avant : test_siege_quete10_avant.gd.
 ## N'écrit que dans un fichier à lui, effacé à la fin. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -86,6 +87,10 @@ func _lancer() -> void:
 	var histoire := root.get_node_or_null("Histoire")
 	var quete: String = str(histoire.deroulement.quete_en_cours().get("id", "")) if histoire != null else ""
 	_verifier(quete == "10_les_dix_vagues", "la quête 10 est en cours (%s)" % quete)
+	_verifier(_siege.etape() == Siege.ATTENTE, "on parle encore à Roland : le siège attend (%s)" % str(histoire.deroulement.etape_en_cours().get("id", "")))
+	print("  /histoire_passer -> %s" % Commandes.executer("/histoire_passer"))
+	for i in 120:
+		await physics_frame
 	_verifier(_siege.premier_temps() and _siege.vague() == 0, "le siège commence avec elle, à zéro (%s, %d)" % [_siege.etape(), _siege.vague()])
 	_verifier(_horloge.rythmes.get("vagues") == _siege.reglages["entre_s"], "au rythme du siège")
 	_horloge.finir("vagues")

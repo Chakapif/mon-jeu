@@ -16,7 +16,7 @@ Le nœud est posé au chargement de la carte, puis il attend trois images de phy
 
 ## Quand il commence
 
-Le siège attend (étape `"attente"`). Il commence tout seul quand la quête 10 (`10_les_dix_vagues`, réglage `commence_avec_la_quete`) est en cours, au plus une seconde après ; ou par `/siege mercenaires`, `vague N`, `repli`, `gorge`. Avant, les vagues venues seules restent ordinaires, rien n'est compté, et le recruteur n'est pas là. Une quête peut aussi le commencer elle-même : `siege.commencer("pourquoi")` (faux s'il a déjà commencé).
+Le siège attend (étape `"attente"`). Il commence tout seul quand la quête 10 (`10_les_dix_vagues`, réglage `commence_avec_la_quete`) arrive à son étape « armee » (`commence_a_l_etape`), au plus une seconde après ; ou par `/siege mercenaires`, `vague N`, `repli`, `gorge`. Avant, les vagues venues seules restent ordinaires, rien n'est compté, et le recruteur n'est pas là. Une quête peut aussi le commencer elle-même : `siege.commencer("pourquoi")` (faux s'il a déjà commencé).
 
 ## Les signaux (sur la carte d'essai)
 

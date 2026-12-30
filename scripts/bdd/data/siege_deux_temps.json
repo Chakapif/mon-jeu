@@ -1,8 +1,9 @@
 {
 	"_": "Le siège en deux temps (scripts/siege_deux_temps/, mode d'emploi LISEZMOI.md), carte d'essai seulement. CHOIX PROVISOIRES. Premier temps : les vagues venues seules (vague_seule.gd, horloge_du_monde.json) deviennent les vagues du siège, jusqu'à la dixième. Leur force suit leur numéro, comme avant (vagues.json). Murs, portes enfoncées et étals pillés gardent déjà leur état dans la partie (chateau_cassable.gd, etals_pilles.gd) : le siège n'en répare rien, on les répare soi-même (a_reparer.gd). vagues : combien en compte le premier temps. entre_s : d'une venue à la suivante, au hasard entre les deux, à la place de « entre_s » de horloge_du_monde.json ; la première garde son heure. intentions_ecartees : celles qu'une vague du siège ne prend pas (passer : elle ne vient pas ; eprouver : la moitié de la troupe), pour que chacune soit plus forte que la précédente. Une porte seulement abîmée se remet encore seule (se_refait_s de chateau_cassable.json) : seule une porte enfoncée reste à terre.",
 	"vagues": 10,
-	"_commence_avec_la_quete": "Le siège attend : il commence quand cette quête de l'histoire est en cours, ou par /siege. Avant, les vagues venues seules restent ordinaires et rien n'est compté. Choix provisoire.",
+	"_commence_avec_la_quete": "Le siège attend : il commence quand cette quête de l'histoire en est à l'étape commence_a_l_etape (ou plus loin), ou par /siege. Avant, les vagues venues seules restent ordinaires et rien n'est compté. Choix provisoire.",
 	"commence_avec_la_quete": "10_les_dix_vagues",
+	"commence_a_l_etape": "armee",
 	"entre_s": [300, 420],
 	"intentions_ecartees": ["passer", "eprouver"],
 	"_cede": "À l'arrivée de la dixième, cette porte (chateau_cassable.json) tombe, quoi qu'on ait fait.",
