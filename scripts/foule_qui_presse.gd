@@ -344,8 +344,8 @@ func _desserrer() -> void:
 	_encercle_depuis = 0.0
 
 
-# Son coup parti est perdu, pas son tour : il revient frapper aussitôt. Sans type, car une
-# vague relancée a pu retirer cet ennemi depuis le dernier compte.
+# Son coup parti est perdu, pas son tour : il revient frapper aussitôt, et ne l'oublie pas en
+# chemin. Sans type, car une vague relancée a pu retirer cet ennemi depuis le dernier compte.
 func _faire_reculer(ennemi: Variant, distance: float) -> void:
 	if not is_instance_valid(ennemi) or not ennemi.est_vivant():
 		return
@@ -354,6 +354,8 @@ func _faire_reculer(ennemi: Variant, distance: float) -> void:
 	if ennemi._impact_dans >= 0.0:
 		ennemi._impact_dans = -1.0
 		ennemi._recharge = 0.0
+	if _en_veut_au_heros(ennemi):
+		ennemi.marche.frappe()
 
 
 # --- Encerclé, renversé --------------------------------------------------------------------

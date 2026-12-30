@@ -478,6 +478,8 @@ func _au_sol() -> void:
 	_verifier(absf(debout - chute - 1.8) <= 0.04 and not Etourdissement.est_etourdi(_heros), "relevé après %.2f s" % (debout - chute))
 	_verifier(gobelins.all(func(e: Node3D) -> bool: return e._impact_dans < 0.0 and absf(e._poussee.length() * e.DUREE_POUSSEE - 2.5) < 0.01),
 		"la foule recule de 2,5 m, ses coups partis sont annulés")
+	_verifier(gobelins.all(func(e: Node3D) -> bool: return e.marche.en_poursuite() and e.marche._rancune > 5.0),
+		"elle lui en veut encore : dans le tombeau, un têtu ne voit qu'à 2,5 m et l'oublierait")
 	var libre := -1.0
 	while _temps < debout + 2.0 and libre < 0.0:
 		_vagues._avant_le_suivant = 0.0
