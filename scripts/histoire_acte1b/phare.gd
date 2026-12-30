@@ -43,6 +43,7 @@ var _feu: Node3D
 var _faisceau: Node3D
 var _silhouette: Node3D
 var _passages := {}                 # étape -> déjà noté
+var _rivage_leve := false
 var _proche := false
 
 
@@ -99,6 +100,8 @@ func suivre(etape: String, heros: Node3D) -> void:
 	if proche != _proche:
 		_proche = proche
 		_noter("phare : le héros %s" % ("arrive" if proche else "s'en va"))
+	if etape in ["cote", "porte"] and not _rivage_leve and Vector2(local.x, local.z).length() < float(reglages["rivage"]["vient_m"]):
+		_lever_le_rivage()
 	match etape:
 		"cote":
 			if proche:
@@ -405,6 +408,28 @@ func _lever_le_gardien() -> void:
 	gardien.mort.connect(_sur_mort_du_gardien)
 	_noter("phare : le gardien se retourne, %s, en %s" % [get_node("/root/Debug").id_de(gardien),
 		get_node("/root/Debug").lieu(gardien.global_position)])
+
+
+# Entre les épaves, des morts debout qui regardent la mer. Ils ne voient le héros que de près.
+func _lever_le_rivage() -> void:
+	_rivage_leve = true
+	var fiche: Dictionary = reglages["rivage"]
+	var debout := 0
+	for un: Dictionary in fiche["morts"]:
+		var ou := to_global(Vector3(float(un["x"]), 0.0, float(un["z"])))
+		var sol: Variant = PlaceDeCombat.terrain(self, ou + Vector3.UP * 60.0)
+		if sol == null or float(sol) < float(reglages["eau_y"]) + 0.2:
+			continue
+		var mort := Apparition.creer(str(un["pnj"]))
+		mort.set_meta("origine", "la côte aux épaves")
+		mort.position = Vector3(ou.x, float(sol) + 0.1, ou.z)
+		get_parent().add_child(mort, true)
+		mort.reapparition = 0.0
+		mort.distance_detection = float(fiche["voit_m"])
+		if mort.get("modele_racine") != null:
+			mort.modele_racine.global_rotation.y = -PI / 2.0 + float(mort.get("decalage_orientation"))
+		debout += 1
+	_noter("phare : %d morts debout sur la grève, tournés vers la mer" % debout)
 
 
 func _sur_mort_du_gardien() -> void:

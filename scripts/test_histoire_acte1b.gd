@@ -147,7 +147,7 @@ func _tester_le_phare() -> void:
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(4)) == "finie", 6.0), "quête 4 finie")
 	for ligne in ["[histoire] passage : phare", "[histoire] passage : porte murée ouverte", "[histoire] geste : la porte murée, fait",
 			"[histoire] passage : sommet du phare", "[histoire] passage : phare allumé", "[histoire] phare : le gardien se retourne",
-			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie"]:
+			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie", "[histoire] phare : 3 morts debout sur la grève"]:
 		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
 	var memoire = root.get_node("Joueur").histoire
 	_verifier(memoire.sait("fait:phare_allume") and memoire.est_mort("gardien_phare"), "la mémoire : phare allumé, gardien mort")

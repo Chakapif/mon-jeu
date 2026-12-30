@@ -21,7 +21,13 @@
 			{"modele": "res://assets/quaternius/epaves/barque.glb", "x": -4.0, "z": 30.0, "cap_deg": 250.0, "long_m": 8.0, "penche_deg": 40.0, "enfonce_m": 0.9},
 			{"modele": "res://assets/quaternius/epaves/grand_navire.glb", "x": -18.0, "z": -30.0, "cap_deg": 200.0, "long_m": 14.0, "penche_deg": -22.0, "enfonce_m": 1.8}
 		],
-		"bois": [0.09, 0.08, 0.07]
+		"bois": [0.09, 0.08, 0.07],
+		"_rivage": "Quête 4 : des morts debout entre les épaves, tournés vers la mer. Ils ne voient le héros qu'à voit_m. Ils se lèvent quand il est à vient_m du phare. x, z : autour du phare.",
+		"rivage": {"vient_m": 45.0, "voit_m": 7.0, "morts": [
+			{"pnj": "squelette_guerrier", "x": -10.0, "z": 4.0},
+			{"pnj": "squelette_hache", "x": -16.0, "z": 18.0},
+			{"pnj": "squelette_arbaletrier", "x": -6.0, "z": -22.0}
+		]}
 	},
 	"_navire": "Quête 5. Le feu allumé appelle le navire (horloge du monde, « navire »). S'il repart sans qu'on ait ouvert la cale, il revient rappel_s plus tard. Sans le système du navire, une épave échouée sur la grève le remplace (place : près du phare).",
 	"navire": {"rappel_s": 90.0, "appel_apres_s": 6.0},
