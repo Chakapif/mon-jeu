@@ -1,6 +1,7 @@
 {
 	"id": "limite_rattrapage",
 	"nom": "Au ralenti plutôt que saccadé",
+	"f1": "image/vitesse",
 	"description": "Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu de tomber à quelques images par seconde. Quand tout va bien, rien ne change.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,

@@ -4,6 +4,7 @@
 	"description": "Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent la façon de s'en servir. Pour tous : le soin. Chevalier : la charge, qui étourdit un ennemi envoyé contre un mur ; avec Fonceur, elle est alors prête tout de suite. Elfe : la roulade arrière, qui ralentit ceux qui étaient contre toi ; avec Souplesse, elle est prête tout de suite si elle évite un gros coup de justesse. Magicien : la téléportation et le bouclier magique ; avec Pas de côté, rappuyer avant 3 s ramène au départ. La charge et la téléportation s'arrêtent devant un mur ou un vide.",
 	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
 	"lieu": null,
+	"sans_bouton": "On l'ouvre avec la touche N.",
 	"comment": "Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Charge : viser un ennemi qui a un mur derrière lui. Roulade : attendre que le cercle du gros coup soit presque fini. Soin : rester une seconde sans bouger.",
 	"trace": "\\[combat\\] (charge : \\d+ touché|téléportation de |pas de côté : |bouclier magique levé|roulade : |soin : \\d+ de vie|Fonceur : |Souplesse : )",
 	"reglages": [

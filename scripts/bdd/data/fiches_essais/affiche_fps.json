@@ -1,6 +1,7 @@
 {
 	"id": "affiche_fps",
 	"nom": "Images par seconde à l'écran",
+	"f1": "image/choix",
 	"description": "Une petite ligne au-dessus de la minimap dit combien d'images le jeu dessine par seconde, et à côté, plus petit, combien de temps a duré la pire image de la dernière seconde. Au-dessus de 17 ms, un à-coup peut se voir. Allumée au départ ; le choix reste d'une partie à l'autre.",
 	"ou": "En haut à droite, partout sur la carte d'essai.",
 	"lieu": null,

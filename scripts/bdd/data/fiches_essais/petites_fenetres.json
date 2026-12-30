@@ -1,6 +1,7 @@
 {
 	"id": "petites_fenetres",
 	"nom": "Petites fenêtres à l'écran",
+	"f1": "interface/ecran",
 	"description": "/fenetre ajoute une petite fenêtre à l'écran pendant la partie : images par seconde, tes dégâts par seconde, vie et distance de la cible, temps restant des sorts, ennemis autour, position, heure, durée du combat, ou une note. Elles ne couvrent ni les sorts, ni le chat, ni la minimap, et laissent passer les clics. Elles reviennent la prochaine fois. L'assistant peut en ajouter pendant que tu joues.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
