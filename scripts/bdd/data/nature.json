@@ -22,6 +22,27 @@
 		"Rock_2_A": "caillou_b",
 		"Rock_3_A": "caillou_c"
 	},
+	"_formes": "Chaque arbre et chaque rocher qui revient a plusieurs formes : « listes » donne, pour le modèle choisi plus haut, toutes ses formes (une forme en plus = un nom en plus). La place de la chose fixe sa forme (toujours la même quand on revient) ; deux voisines de même sorte à moins de « voisins_m » ne sont jamais pareilles, tant qu'il y a assez de formes. Seulement dans les « zones » (x, z, largeur, longueur en m) : le départ au sud et le grand chemin, pour commencer ; ailleurs, la première forme. Les troncs et les rochers qui bloquent ne changent pas. Choix provisoire (poseur, 31/12).",
+	"formes": {
+		"voisins_m": 8.0,
+		"zones": [[-90.0, 20.0, 210.0, 240.0]],
+		"listes": {
+			"pin_vieux": ["pin_vieux", "sapin_fin", "pin_fin"],
+			"pin_fin": ["pin_fin", "pin_vieux", "sapin_fin"],
+			"sapin_fin": ["sapin_fin", "pin_fin", "pin_vieux"],
+			"mort_vieux": ["mort_vieux", "mort_fin"],
+			"mort_fin": ["mort_fin", "mort_vieux"],
+			"menhir_a": ["menhir_a", "menhir_b", "menhir_c"],
+			"menhir_b": ["menhir_b", "menhir_c", "menhir_a"],
+			"menhir_c": ["menhir_c", "menhir_a", "menhir_b"],
+			"bloc_a": ["bloc_a", "bloc_b", "bloc_c"],
+			"bloc_b": ["bloc_b", "bloc_c", "bloc_a"],
+			"bloc_c": ["bloc_c", "bloc_a", "bloc_b"],
+			"caillou_a": ["caillou_a", "caillou_b", "caillou_c"],
+			"caillou_b": ["caillou_b", "caillou_c", "caillou_a"],
+			"caillou_c": ["caillou_c", "caillou_a", "caillou_b"]
+		}
+	},
 	"_distances": "En mètres, depuis la caméra. Un arbre est complet jusqu'à « pres », allégé jusqu'à « moyen », puis fait de deux panneaux croisés jusqu'au bout de la carte : l'horizon ne se vide jamais. Les petites choses (buissons, cailloux, bois tombé) s'arrêtent à « petits ». « ombres » : jusqu'où un arbre ou un gros rocher fait de l'ombre ; celle d'un arbre vient d'une silhouette sans feuilles transparentes (_ombre). « pas » : la caméra doit bouger d'autant avant de refaire le tri. Un gros rocher est complet jusqu'à « rochers », puis allégé.",
 	"distances": { "pres": 28.0, "moyen": 70.0, "rochers": 45.0, "petits": 45.0, "ombres": 40.0, "pas": 1.5 },
 	"matieres": {

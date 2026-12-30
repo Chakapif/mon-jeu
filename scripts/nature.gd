@@ -59,6 +59,9 @@ var routes: HorsDesRoutes
 ## Ce que les routes ont fait bouger : {modele, rang, de, vers, corps}. « vers » INF : pas de place libre.
 var ecartes: Array[Dictionary] = []
 var _pieds := {}  # modèle -> le rayon de son pied (m), à l'échelle 1
+var _formes_posees := {}  # case de « voisins_m » -> [[modèle d'avant, lieu, forme choisie]]
+var _bases := {}  # « forme/rang » -> le modèle d'avant, pour garder ses mesures
+var _formes_comptees := {}  # forme -> combien en ont été posées dans les zones
 
 
 func _ready() -> void:
@@ -75,6 +78,9 @@ func _ready() -> void:
 		var decor := racine.get_node_or_null(nom)
 		if decor != null:
 			_reprendre(decor)
+	if not _formes_comptees.is_empty():
+		get_node("/root/Debug").noter("carte", "formes du décor (départ et grand chemin) : %s" % ", ".join(
+			_formes_comptees.keys().map(func(f: String) -> String: return "%s ×%d" % [f, _formes_comptees[f]])))
 	if _terrain == null:
 		_planter(racine)
 	_degager_les_routes(racine)
@@ -144,16 +150,55 @@ func _reprendre(decor: Node) -> void:
 			var haut := 0.0
 			if des_arbres and bloc != null and not bloc.has_node("Mesh") and not bloc.has_meta(Arbres.DESSIN):
 				haut = (t * paquet.multimesh.mesh.get_aabb()).end.y - bloc.global_position.y
-			_ajouter(modele, t, bloc, haut)
+			_ajouter(_forme(modele, t.origin), t, bloc, haut)
 			_anciens[_case(t.origin)] = [paquet, i]
 		paquet.visible = false
 	for dessin: Node3D in decor.find_children("Mesh", "Node3D", true, false):
 		var modele := _modele(dessin.scene_file_path.get_file())
 		if modele == "":
 			continue
-		_ajouter(modele, dessin.global_transform, dessin.get_parent() as StaticBody3D)
+		_ajouter(_forme(modele, dessin.global_position), dessin.global_transform, dessin.get_parent() as StaticBody3D)
 		_anciens[_case(dessin.global_position)] = [dessin.get_parent(), -1]
 		dessin.visible = false
+
+
+# Une chose qui revient a plusieurs formes (« formes » de nature.json) : sa place donne la sienne,
+# toujours la même, et jamais celle d'une voisine de même sorte, à moins de « voisins_m ».
+# Hors des « zones », la première forme seule, comme avant.
+func _forme(modele: String, ou: Vector3) -> String:
+	var r: Dictionary = reglages.get("formes", {})
+	var liste: Array = r.get("listes", {}).get(modele, [])
+	if liste.size() < 2 or not _dans_les_zones(r, ou):
+		return modele
+	var pres := float(r.get("voisins_m", 8.0))
+	var case := Vector2i(floori(ou.x / pres), floori(ou.z / pres))
+	var proches: Array = []
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for vu: Array in _formes_posees.get(case + Vector2i(dx, dz), []):
+				if Vector2(ou.x, ou.z).distance_to(vu[1]) < pres:
+					proches.append(vu[2])
+	var debut := absi(hash(_case(ou))) % liste.size()
+	var choisie: String = liste[debut]
+	for k in liste.size():
+		var essai: String = liste[(debut + k) % liste.size()]
+		if not essai in proches:
+			choisie = essai
+			break
+	if not _formes_posees.has(case):
+		_formes_posees[case] = []
+	_formes_posees[case].append([modele, Vector2(ou.x, ou.z), choisie])
+	_formes_comptees[choisie] = int(_formes_comptees.get(choisie, 0)) + 1
+	# Écarté d'une route, il garde la place que lui aurait donnée sa première forme : ses collisions ne bougent pas.
+	_bases["%s/%d" % [choisie, groupes[choisie].reperes.size() if groupes.has(choisie) else 0]] = modele
+	return choisie
+
+
+static func _dans_les_zones(r: Dictionary, ou: Vector3) -> bool:
+	for z: Array in r.get("zones", []):
+		if Rect2(z[0], z[1], z[2], z[3]).has_point(Vector2(ou.x, ou.z)):
+			return true
+	return false
 
 
 static func _case(p: Vector3) -> Vector2i:
@@ -262,7 +307,8 @@ func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Arra
 ## Le rayon au sol d'un arbre (tronc et racines) ou d'un rocher, dessin et collision compris.
 func rayon_au_sol(modele: String, rang: int) -> float:
 	var groupe: Groupe = groupes[modele]
-	return maxf(_pied(modele) * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
+	var base: String = _bases.get("%s/%d" % [modele, rang], modele)
+	return maxf(_pied(base) * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
 
 
 # Le rayon de son pied (m), à l'échelle 1.
@@ -355,7 +401,8 @@ func _semer_au_pied() -> void:
 						if routes != null and routes.deborde(Vector2(x, z), maxf(float(reglages["routes"]["semis"]),
 								_pied(chose["genre"]) * forme.x.length())):
 							break
-						_ajouter(chose["genre"], Transform3D(forme, Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
+						var pied := Vector3(x, hauteur_du_sol(x, z) - 0.03, z)
+						_ajouter(_forme(chose["genre"], pied), Transform3D(forme, pied))
 						break
 
 
@@ -381,7 +428,8 @@ func hauteur_du_sol(x: float, z: float) -> float:
 # --- Dessiner ------------------------------------------------------------------
 
 func _est_un_arbre(modele: String) -> bool:
-	return modele in reglages["arbres"].values()
+	var listes: Dictionary = reglages.get("formes", {}).get("listes", {})
+	return reglages["arbres"].values().any(func(m: String) -> bool: return m == modele or modele in listes.get(m, []))
 
 
 func _nom_de_matiere(modele: String) -> String:
