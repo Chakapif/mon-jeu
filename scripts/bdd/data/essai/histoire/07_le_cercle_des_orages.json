@@ -9,6 +9,11 @@
 			"qui": "",
 			"texte": "À l'ouest, un nuage noir. Le vent passe. Il ne bouge pas.",
 			"voix": ""
+		},
+		{
+			"qui": "",
+			"texte": "Aldric, le montreur de bêtes, est à l'entrée de l'arène, au sud-est de la forteresse.",
+			"voix": ""
 		}
 	],
 	"etapes": [
@@ -16,7 +21,7 @@
 			"id": "aldric",
 			"type": "parler",
 			"qui": "aldric",
-			"journal": "Aldric regarde vers l'ouest. Personne ne l'écoute.",
+			"journal": "Aldric regarde vers l'ouest, à l'entrée de l'arène, au sud-est.",
 			"phrases": [
 				{
 					"qui": "aldric",
@@ -33,19 +38,43 @@
 					"texte": "Ce qui l'attache n'est pas dans le ciel.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				128,
+				0,
+				108
+			],
+			"ou": "à l'entrée de l'arène, au sud-est de la forteresse"
 		},
 		{
 			"id": "nuage",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
-			"journal": "Va sous le nuage qui ne bouge pas, à l'ouest.",
+			"journal": "Va sous le nuage qui ne bouge pas, loin à l'ouest, au sud-ouest du départ.",
 			"lieu_vivant": "orages",
 			"rayon_m": 45,
 			"en_chemin": [
-				{"pnj": "squelette_mage_foudre", "place": [6.0, 42.0]},
-				{"pnj": "squelette_mage_foudre", "place": [-7.0, 40.0]},
-				{"pnj": "squelette_chevalier", "place": [0.0, 37.0]}
+				{
+					"pnj": "squelette_mage_foudre",
+					"place": [
+						6.0,
+						42.0
+					]
+				},
+				{
+					"pnj": "squelette_mage_foudre",
+					"place": [
+						-7.0,
+						40.0
+					]
+				},
+				{
+					"pnj": "squelette_chevalier",
+					"place": [
+						0.0,
+						37.0
+					]
+				}
 			],
 			"deja_fait": {
 				"etape_du_lieu": "calme",
@@ -62,7 +91,13 @@
 					"texte": "Des morts à genoux sous la pluie. Ils prient le nuage. Ils se relèvent.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-108,
+				0,
+				75
+			],
+			"ou": "sous le nuage noir qui ne bouge pas, loin à l'ouest, au sud-ouest du départ"
 		},
 		{
 			"id": "gardien",
@@ -70,7 +105,14 @@
 			"cible": "gardien_orages",
 			"trace": "\\[lieu\\] orages : gagné",
 			"exemple": "[lieu] orages : gagné en 214 s (lance 6)",
-			"journal": "Un gardien de pierre. Seule la foudre le fend."
+			"journal": "Un gardien de pierre. Seule la foudre le fend.",
+			"lieu": [
+				-108,
+				0,
+				75
+			],
+			"ou": "sous le nuage noir, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "voix",
@@ -134,7 +176,14 @@
 					"texte": "Le tonnerre roule, loin. Puis plus rien.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-108,
+				0,
+				75
+			],
+			"ou": "sous le nuage noir, là où tu es",
+			"ici": true
 		}
 	],
 	"phrases_fin": [],

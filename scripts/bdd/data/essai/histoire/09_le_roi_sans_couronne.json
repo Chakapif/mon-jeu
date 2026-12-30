@@ -9,7 +9,7 @@
 			"id": "thibault",
 			"type": "parler",
 			"qui": "thibault",
-			"journal": "Thibault parle d'une couronne.",
+			"journal": "Thibault parle d'une couronne. Il est au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "thibault",
@@ -23,10 +23,22 @@
 				},
 				{
 					"qui": "thibault",
+					"texte": "Le tumulus est au nord-ouest de la forteresse. Une butte trop ronde, trois pierres debout.",
+					"voix": ""
+				},
+				{
+					"qui": "thibault",
 					"texte": "Va la prendre. Avec elle, on ne tiendra plus les murs. On ira les chercher.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				84,
+				0,
+				-13
+			],
+			"ou": "au marché, à côté de la forge d'Isaure, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "tumulus",
@@ -35,7 +47,9 @@
 			"journal": "Le tumulus, au nord-ouest. Une butte trop ronde.",
 			"lieu_vivant": "tumulus",
 			"rayon_m": 34,
-			"vit_aussi_pendant": ["roi"],
+			"vit_aussi_pendant": [
+				"roi"
+			],
 			"deja_fait": {
 				"etape_du_lieu": "ouvert",
 				"etape": "roi",
@@ -46,11 +60,36 @@
 				"passage": "couronne rendue"
 			},
 			"repliques_du_lieu": [
-				{"trace": "\\[lieu\\] tumulus : étape « eveille »", "qui": "roi", "texte": "Non. Pas elle.", "voix": ""},
-				{"trace": "roi du tumulus : temps 2", "qui": "roi", "texte": "Laisse-la-moi. Je t'en prie.", "voix": ""},
-				{"trace": "roi du tumulus : sa couronne tombe", "qui": "roi", "texte": "Tant que je la tiens, ils dorment.", "voix": ""},
-				{"trace": "roi du tumulus : s'écroule", "qui": "roi", "texte": "Tu ne sais pas ce qu'elle retient.", "voix": ""},
-				{"trace": "roi du tumulus : se relève", "qui": "roi", "texte": "Rends-la-moi. Pas pour moi.", "voix": ""}
+				{
+					"trace": "\\[lieu\\] tumulus : étape « eveille »",
+					"qui": "roi",
+					"texte": "Non. Pas elle.",
+					"voix": ""
+				},
+				{
+					"trace": "roi du tumulus : temps 2",
+					"qui": "roi",
+					"texte": "Laisse-la-moi. Je t'en prie.",
+					"voix": ""
+				},
+				{
+					"trace": "roi du tumulus : sa couronne tombe",
+					"qui": "roi",
+					"texte": "Tant que je la tiens, ils dorment.",
+					"voix": ""
+				},
+				{
+					"trace": "roi du tumulus : s'écroule",
+					"qui": "roi",
+					"texte": "Tu ne sais pas ce qu'elle retient.",
+					"voix": ""
+				},
+				{
+					"trace": "roi du tumulus : se relève",
+					"qui": "roi",
+					"texte": "Rends-la-moi. Pas pour moi.",
+					"voix": ""
+				}
 			],
 			"phrases_fin": [
 				{
@@ -58,7 +97,13 @@
 					"texte": "Trois pierres debout. Une lueur bleue qui respire, au fond.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-88,
+				0.5,
+				-65
+			],
+			"ou": "une butte trop ronde aux trois pierres debout, au nord-ouest de la forteresse"
 		},
 		{
 			"id": "roi",
@@ -85,18 +130,29 @@
 			],
 			"phrases_fin": [
 				{
-					"si": {"choix:couronne": "prise"},
+					"si": {
+						"choix:couronne": "prise"
+					},
 					"qui": "roi",
 					"texte": "Ils vont se lever. Tous.",
 					"voix": ""
 				},
 				{
-					"si": {"choix:couronne": "rendue"},
+					"si": {
+						"choix:couronne": "rendue"
+					},
 					"qui": "",
 					"texte": "Il se rassoit. Ses mains se referment sur elle.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-88,
+				0.5,
+				-65
+			],
+			"ou": "au fond du tumulus, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "armee",
@@ -110,55 +166,156 @@
 			"fuite_m": 95,
 			"son": "foudre_echo",
 			"memoire_si": [
-				{"si": {"choix:couronne": "rendue"}, "memoire": {"mort:thibault": true}}
+				{
+					"si": {
+						"choix:couronne": "rendue"
+					},
+					"memoire": {
+						"mort:thibault": true
+					}
+				}
 			],
 			"leves": [
-				{"pnj": "garde_du_tumulus", "place": [-17.0, 15.0]},
-				{"pnj": "garde_du_tumulus_hache", "place": [18.0, 13.0]},
-				{"pnj": "garde_du_tumulus", "place": [-24.0, -2.0]},
-				{"pnj": "garde_du_tumulus_hache", "place": [24.0, 3.0]},
-				{"pnj": "garde_du_tumulus", "place": [-14.0, -21.0]},
-				{"pnj": "garde_du_tumulus", "place": [15.0, -21.0]},
-				{"pnj": "garde_du_tumulus_hache", "place": [-5.0, 27.0]}
+				{
+					"pnj": "garde_du_tumulus",
+					"place": [
+						-17.0,
+						15.0
+					]
+				},
+				{
+					"pnj": "garde_du_tumulus_hache",
+					"place": [
+						18.0,
+						13.0
+					]
+				},
+				{
+					"pnj": "garde_du_tumulus",
+					"place": [
+						-24.0,
+						-2.0
+					]
+				},
+				{
+					"pnj": "garde_du_tumulus_hache",
+					"place": [
+						24.0,
+						3.0
+					]
+				},
+				{
+					"pnj": "garde_du_tumulus",
+					"place": [
+						-14.0,
+						-21.0
+					]
+				},
+				{
+					"pnj": "garde_du_tumulus",
+					"place": [
+						15.0,
+						-21.0
+					]
+				},
+				{
+					"pnj": "garde_du_tumulus_hache",
+					"place": [
+						-5.0,
+						27.0
+					]
+				}
 			],
 			"suite": [
-				{"si": {"choix:couronne": "rendue"}, "apres_s": 0.5, "qui": "", "texte": "Quelqu'un te dépasse sur la pente, sans torche. Thibault.", "voix": ""},
-				{"si": {"choix:couronne": "rendue"}, "apres_s": 4.0, "qui": "thibault", "texte": "Si tu ne la prends pas, moi je la prends.", "voix": ""},
-				{"si": {"choix:couronne": "rendue"}, "apres_s": 6.0, "qui": "", "texte": "Un cri, en bas. Puis plus rien.", "voix": ""},
-				{"apres_s": 3.0, "qui": "", "texte": "Le sol tremble. Derrière toi, l'herbe se soulève.", "voix": ""},
-				{"apres_s": 5.0, "qui": "", "texte": "Ils se lèvent tout autour de la butte. Ils ne dormaient pas. Ils attendaient.", "voix": ""}
+				{
+					"si": {
+						"choix:couronne": "rendue"
+					},
+					"apres_s": 0.5,
+					"qui": "",
+					"texte": "Quelqu'un te dépasse sur la pente, sans torche. Thibault.",
+					"voix": ""
+				},
+				{
+					"si": {
+						"choix:couronne": "rendue"
+					},
+					"apres_s": 4.0,
+					"qui": "thibault",
+					"texte": "Si tu ne la prends pas, moi je la prends.",
+					"voix": ""
+				},
+				{
+					"si": {
+						"choix:couronne": "rendue"
+					},
+					"apres_s": 6.0,
+					"qui": "",
+					"texte": "Un cri, en bas. Puis plus rien.",
+					"voix": ""
+				},
+				{
+					"apres_s": 3.0,
+					"qui": "",
+					"texte": "Le sol tremble. Derrière toi, l'herbe se soulève.",
+					"voix": ""
+				},
+				{
+					"apres_s": 5.0,
+					"qui": "",
+					"texte": "Ils se lèvent tout autour de la butte. Ils ne dormaient pas. Ils attendaient.",
+					"voix": ""
+				}
 			],
 			"phrases_fin": [
 				{
-					"si": {"choix:couronne": "rendue"},
+					"si": {
+						"choix:couronne": "rendue"
+					},
 					"qui": "",
 					"texte": "Thibault ne remonte pas.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-88,
+				0.5,
+				-65
+			],
+			"ou": "au tumulus, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "retour",
 			"type": "aller",
-			"lieu": [66.5, 0.0, -8.0],
+			"lieu": [
+				66.5,
+				0.0,
+				-8.0
+			],
 			"rayon_m": 22,
-			"journal": "Rentre à la forteresse.",
+			"journal": "Rentre à la forteresse, à l'est du tumulus.",
 			"phrases_fin": [
 				{
-					"si": {"choix:couronne": "prise"},
+					"si": {
+						"choix:couronne": "prise"
+					},
 					"qui": "thibault",
 					"texte": "Tu l'as. Alors pourquoi ils marchent vers nous ?",
 					"voix": ""
 				},
 				{
-					"si": {"choix:couronne": "rendue"},
+					"si": {
+						"choix:couronne": "rendue"
+					},
 					"qui": "",
 					"texte": "Au marché, l'étal de Thibault est vide.",
 					"voix": ""
 				}
 			],
 			"trace": "\\[lieu\\] tumulus : gagné",
-			"exemple": "[lieu] tumulus : gagné en 95 s"
+			"exemple": "[lieu] tumulus : gagné en 95 s",
+			"ou": "à la forteresse, à l'est du tumulus"
 		}
 	],
 	"memoire": {
@@ -178,5 +335,12 @@
 	},
 	"a_tester": {
 		"commande": "/lieu marche"
-	}
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Thibault te cherche. Il est au marché de la forteresse, à côté de la forge d'Isaure.",
+			"voix": ""
+		}
+	]
 }
