@@ -22,6 +22,25 @@ const Calques := preload("res://scripts/calques.gd")
 const QUETE := "04_le_phare"
 
 
+# Le faisceau dans la nuit : fort au feu, qui s'efface au loin ; plus net vu de côté.
+const RAYON := """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec3 couleur : source_color;
+uniform float longueur = 70.0;
+uniform float force = 0.5;
+varying float loin;
+void vertex() {
+	loin = clamp(VERTEX.y / longueur + 0.5, 0.0, 1.0);
+}
+void fragment() {
+	float cote = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	ALBEDO = couleur;
+	ALPHA = force * pow(1.0 - loin, 1.4) * cote;
+}
+"""
+
+
 ## À la place de navigation_ennemis.gd : la tour n'est pas dans la carte des chemins. Elle
 ## répond comme une carte des chemins pas encore prête : tout point est praticable.
 class SansChemins extends Node:
@@ -184,11 +203,12 @@ func _batir_la_tour() -> void:
 	sol.material_override = _pierre
 	sol.position.y = 0.05
 	add_child(sol)
+	# Sur le côté, entre la porte et le gardien : rien ne passe entre lui et qui entre.
 	for i in 5:
-		var a := PI * 0.8 + i * 0.32
+		var a := 0.75 + i * 0.3
 		var marche := Vector3(cos(a), 0.0, sin(a)) * (r - 0.9) + Vector3.UP * (0.25 + i * 0.32)
 		_bloc(corps, Vector3(1.1, 0.25, 0.7), marche, -a)
-	var debris := [Vector3(-0.6, 0.12, 0.9), Vector3(0.3, 0.1, 1.4), Vector3(-1.2, 0.1, -0.2)]
+	var debris := [Vector3(0.3, 0.1, 1.4), Vector3(-0.4, 0.1, -1.6)]
 	for d: Vector3 in debris:
 		_bloc(corps, Vector3(0.7, 0.22, 0.45), d, d.x * 2.0)
 
@@ -350,34 +370,106 @@ func _batir_le_sommet() -> void:
 
 func _ecrire_sur_le_mur() -> void:
 	var fiche: Dictionary = reglages["ecrit"]
-	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.02
-	var n := int(reglages["tour"]["pans"])
+	var tour: Dictionary = reglages["tour"]
+	var n := int(tour["pans"])
+	var dedans := float(tour["rayon_m"]) - float(tour["epaisseur_m"]) / 2.0  # la face du dedans, plate
+	var large := 2.0 * dedans * tan(PI / n) * 0.84  # un pan, sans ses coins : rien n'y est coupé
+	var texte := str(fiche["texte"])
+	var mains: Array[Font] = []
+	for chemin in fiche.get("mains", []):
+		if ResourceLoader.exists(str(chemin)):
+			mains.append(load(str(chemin)))
+	if mains.is_empty():
+		mains.append(ThemeDB.fallback_font)
+	var pixel := float(fiche.get("pixel_m", 0.0035))
+	var tailles: Array = fiche.get("tailles", [22, 50])
+	var encres: Array = fiche.get("encres", [[0.78, 0.76, 0.7]])
+	var du_gardien := n / 2  # le pan du fond, en face de la porte : le gardien y a le front
 	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 4  # la même main, le même mur, à chaque partie
-	for i in int(fiche["fois"]):
-		var a := hasard.randf_range(TAU / n * 0.7, TAU - TAU / n * 0.7)  # pas sur la porte
-		var y := hasard.randf_range(float(fiche["de_y"]), float(fiche["a_y"]))
-		var place := Vector3(cos(a) * r, y, sin(a) * r)
+	hasard.seed = 4  # le même mur, à chaque partie
+	var pris := {}  # pan -> les places déjà écrites
+	var ecrits := 0
+	for _essai in int(fiche["fois"]) * 40:
+		if ecrits >= int(fiche["fois"]):
+			break
+		var pan := hasard.randi_range(1, n - 1)  # pas sur la porte
+		var police: Font = mains[hasard.randi_range(0, mains.size() - 1)]
+		var taille := hasard.randi_range(int(tailles[0]), int(tailles[1]))
+		var mesure := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille) * pixel
+		if mesure.x > large:
+			taille = int(taille * large / mesure.x)
+			mesure = police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille) * pixel
+		var penche := hasard.randf_range(-0.06, 0.06)
+		var l := mesure.x * cos(penche) + mesure.y * absf(sin(penche))
+		var h := mesure.x * absf(sin(penche)) + mesure.y * cos(penche)
+		if l > large:
+			continue
+		var u := hasard.randf_range(-(large - l) / 2.0, (large - l) / 2.0)
+		var y := hasard.randf_range(float(fiche["de_y"]) + h / 2.0, float(fiche["a_y"]) - h / 2.0)
+		var place := Rect2(u - l / 2.0, y - h / 2.0, l, h)
+		if pan == du_gardien and place.position.y < float(fiche.get("libre_sous_m", 2.2)):
+			continue  # derrière lui, rien : son front touche la pierre nue
+		var libre := true
+		for autre: Rect2 in pris.get(pan, []):
+			if autre.grow(0.025).intersects(place):
+				libre = false
+				break
+		if not libre:
+			continue
+		pris[pan] = pris.get(pan, []) + [place]
+		var a := TAU * pan / n
+		var radial := Vector3(cos(a), 0.0, sin(a))
 		var ecrit := Label3D.new()
-		ecrit.text = str(fiche["texte"])
-		ecrit.font_size = hasard.randi_range(26, 52)
-		ecrit.pixel_size = 0.004
-		ecrit.modulate = Color(0.78, 0.76, 0.7, hasard.randf_range(0.45, 0.85))
+		ecrit.text = texte
+		ecrit.font = police
+		ecrit.font_size = taille
+		ecrit.pixel_size = pixel
 		ecrit.outline_size = 0
+		var encre: Array = encres[hasard.randi_range(0, encres.size() - 1)]
+		var use := hasard.randf_range(0.55, 1.0)  # usé : la pierre reprend le dessus
+		ecrit.modulate = Color(encre[0], encre[1], encre[2]).lerp(Color(tour["pierre"][0], tour["pierre"][1], tour["pierre"][2]), 1.0 - use)
 		ecrit.double_sided = false
 		ecrit.shaded = true
+		ecrit.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS  # dans la pierre : rien ne passe devant ce qui est devant
 		add_child(ecrit)
-		ecrit.position = place
-		ecrit.look_at(to_global(place * 2.0 - Vector3(0.0, y, 0.0)), Vector3.UP)
-		ecrit.rotate_object_local(Vector3.FORWARD, hasard.randf_range(-0.12, 0.12))
-	# Une bougie, presque finie, au pied du mur.
+		ecrit.basis = Basis.looking_at(radial, Vector3.UP)  # lisible du dedans
+		ecrit.position = radial * (dedans - 0.006) + Vector3(-radial.z, 0.0, radial.x) * u + Vector3.UP * y
+		ecrit.rotate_object_local(Vector3.FORWARD, penche)
+		ecrits += 1
+	# Une bougie, presque finie, à ses pieds. C'est la seule lumière.
+	var fiche_bougie: Dictionary = fiche.get("bougie", {})
+	var cire := MeshInstance3D.new()
+	var bout := CylinderMesh.new()
+	bout.top_radius = 0.03
+	bout.bottom_radius = 0.035
+	bout.height = 0.12
+	cire.mesh = bout
+	cire.material_override = _matiere([0.82, 0.78, 0.66])
+	cire.position = Vector3(-dedans + 0.6, 0.16, 0.45)
+	add_child(cire)
+	var flamme := MeshInstance3D.new()
+	var goutte := SphereMesh.new()
+	goutte.radius = 0.018
+	goutte.height = 0.06
+	flamme.mesh = goutte
+	var feu := StandardMaterial3D.new()
+	feu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	feu.albedo_color = Color(1.0, 0.8, 0.45)
+	feu.emission_enabled = true
+	feu.emission = Color(1.0, 0.7, 0.35)
+	feu.emission_energy_multiplier = 6.0
+	flamme.material_override = feu
+	flamme.position = cire.position + Vector3.UP * 0.1
+	add_child(flamme)
 	var bougie := OmniLight3D.new()
-	bougie.light_color = Color(1.0, 0.7, 0.4)
-	bougie.light_energy = 0.9
-	bougie.omni_range = 5.0
-	bougie.position = Vector3(-r + 0.5, 0.3, 0.4)
+	bougie.light_color = Color(1.0, 0.68, 0.38)
+	bougie.light_energy = float(fiche_bougie.get("energie", 1.8))
+	bougie.omni_range = float(fiche_bougie.get("portee_m", 6.0))
+	bougie.shadow_enabled = true  # le gardien, grand sur le mur
+	bougie.position = flamme.position + Vector3.UP * 0.05
 	add_child(bougie)
 	_bougie = bougie
+	_noter("phare : « %s » écrit %d fois sur %d" % [texte, ecrits, int(fiche["fois"])])
 
 
 # --- Le gardien ----------------------------------------------------------------------
@@ -386,7 +478,7 @@ func _ecrire_sur_le_mur() -> void:
 func _poser_le_gardien() -> void:
 	if allume or _memoire().est_mort("gardien_phare"):
 		return
-	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.45
+	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.32
 	_creer_le_gardien(Vector3(-r, 0.1, 0.0))
 	gardien.distance_detection = 0.0
 	if gardien.get("modele_racine") != null:
@@ -489,17 +581,45 @@ func _allumer(maintenant: bool) -> void:
 	lumiere.light_color = couleur
 	lumiere.light_energy = float(fiche["energie"])
 	lumiere.omni_range = float(fiche["portee_m"])
-	lumiere.shadow_enabled = true
+	lumiere.shadow_enabled = false  # la dalle du sommet n'arrête pas la lueur : la côte la voit
 	_feu.add_child(lumiere)
+	# Deux faisceaux, dos à dos, qui tournent : on les voit dans la nuit, et leur lumière
+	# passe sur la côte et sur les épaves.
 	_faisceau = Node3D.new()
 	_faisceau.name = "Faisceau"
 	_feu.add_child(_faisceau)
-	var spot := SpotLight3D.new()
-	spot.light_color = couleur
-	spot.light_energy = float(fiche["energie"]) * 2.0
-	spot.spot_range = float(fiche["faisceau_m"])
-	spot.spot_angle = 9.0
-	_faisceau.add_child(spot)
+	var long := float(fiche.get("faisceau_vu_m", 70.0))
+	var rayon := ShaderMaterial.new()
+	rayon.shader = Shader.new()
+	rayon.shader.code = RAYON
+	rayon.set_shader_parameter("couleur", couleur)
+	rayon.set_shader_parameter("longueur", long)
+	rayon.set_shader_parameter("force", float(fiche.get("faisceau_force", 0.5)))
+	for cote in 2:
+		var axe := Node3D.new()
+		axe.rotation = Vector3(-deg_to_rad(float(fiche.get("faisceau_penche_deg", 9.0))), PI * cote, 0.0)
+		_faisceau.add_child(axe)
+		var spot := SpotLight3D.new()
+		spot.light_color = couleur
+		spot.light_energy = float(fiche["energie"]) * 2.5
+		spot.spot_range = float(fiche["faisceau_m"])
+		spot.spot_angle = float(fiche.get("faisceau_angle_deg", 7.0))
+		spot.spot_attenuation = 0.6
+		axe.add_child(spot)
+		var cone := MeshInstance3D.new()
+		var tube := CylinderMesh.new()
+		tube.bottom_radius = 0.45
+		tube.top_radius = long * tan(deg_to_rad(spot.spot_angle))
+		tube.height = long
+		tube.cap_top = false
+		tube.cap_bottom = false
+		tube.radial_segments = 24
+		cone.mesh = tube
+		cone.material_override = rayon
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cone.rotation.x = -PI / 2.0  # son axe le long du faisceau, l'étroit au feu
+		cone.position.z = -long / 2.0
+		axe.add_child(cone)
 	if maintenant:
 		var son := str(fiche.get("son", ""))
 		if son != "" and has_node("/root/Sons"):
@@ -510,7 +630,12 @@ func _allumer(maintenant: bool) -> void:
 func _process(delta: float) -> void:
 	_temps += delta
 	if _bougie != null:  # elle tremble, presque finie
-		_bougie.light_energy = 0.9 * (0.75 + 0.15 * sin(_temps * 7.3) + 0.1 * sin(_temps * 17.9 + 1.3))
+		_bougie.light_energy = float(reglages["ecrit"].get("bougie", {}).get("energie", 1.8)) * (0.75 + 0.15 * sin(_temps * 7.3) + 0.1 * sin(_temps * 17.9 + 1.3))
+	if is_instance_valid(gardien) and not allume and gardien.est_vivant() \
+			and gardien.personnage.obtenir_pv() >= gardien.personnage.obtenir_pv_max():
+		var barre := gardien.get_node_or_null("BarreVie") as Node3D  # rien ne dit qu'il se battra
+		if barre != null:
+			barre.visible = false
 	if _faisceau != null:
 		_faisceau.rotate_y(TAU * delta / float(reglages["feu"]["tour_s"]))
 

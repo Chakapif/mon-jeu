@@ -75,9 +75,15 @@ func _lancer() -> void:
 	await _photo("phare-mur", phare.to_global(Vector3(-r, 1.3, 0.0)), phare.to_global(Vector3(r - 1.0, 1.7, 0.6)), 72.0)
 	lune.queue_free()
 	# Le feu.
+	# Le feu, vu de la mer : l'épave devant, un faisceau en travers de l'image.
 	phare._allumer(true)
 	await _attendre(30)
-	await _photo("phare-feu", phare.to_global(Vector3(0.0, phare.hauteur * 0.6, 0.0)), phare.to_global(Vector3(34.0, 3.0, 22.0)), 55.0)
+	var depuis := Vector3(-38.0, 4.0, 30.0)
+	var faisceau := Vector3(depuis.x, 0.0, depuis.z).normalized().rotated(Vector3.UP, deg_to_rad(50.0))
+	phare.set_process(false)
+	phare.get_node("Feu/Faisceau").rotation.y = atan2(-faisceau.x, -faisceau.z)
+	await _photo("phare-feu", phare.to_global(Vector3(0.0, phare.hauteur * 0.5, 0.0)), phare.to_global(depuis), 58.0)
+	phare.set_process(true)
 	# Quête 6 : la messe.
 	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
 	_histoire._commande({"numero": 6})
@@ -88,7 +94,8 @@ func _lancer() -> void:
 	for e in get_nodes_in_group("ennemis"):
 		e.set_physics_process(false)
 		e.set_process(false)
-	await _photo("messe", messe.global_position + Vector3(0.0, 1.0, 2.0), messe.global_position + Vector3(4.0, 2.2, 10.0), 55.0)
+	# Derrière les rangs : leurs dos, l'autel et ses cierges, le prêtre en face.
+	await _photo("messe", messe.global_position + Vector3(0.0, 0.8, 1.2), messe.global_position + Vector3(3.6, 3.0, 9.5), 52.0)
 	print("=== photos faites ===")
 	quit(0)
 

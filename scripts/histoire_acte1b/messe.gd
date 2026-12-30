@@ -5,8 +5,10 @@ extends Node3D
 ## Histoire de la carte d'essai (scripts/histoire_acte1b/). Réglages : « eglise » de
 ## data/essai/histoire/acte1b/lieux.json. L'église elle-même est un lieu (chantier-eglise-noire) ;
 ## ici, devant sa porte, ce que la quête y ajoute :
-##   - le prêtre (un nécromancien) dit sa messe à ses fidèles. Il les relève quand ils
-##     tombent, « pour qu'ils ne le quittent pas » ;
+##   - le prêtre (un nécromancien) dit sa messe à ses fidèles, devant un autel et ses
+##     cierges. Pendant la messe, personne n'est un ennemi : ni cible, ni barre de vie, ni
+##     arme ; ils sont en rangs, tournés vers l'autel. Le héros trop près, ou l'un d'eux
+##     frappé : la messe est rompue, ils se lèvent ;
 ##   - si le navire a emporté la sœur d'Isaure, elle est au premier rang ;
 ##   - le prêtre à terre, son registre reste là : des noms, des maisons, des heures.
 ## Au journal, « [histoire] » : passage : prêtre abattu, registre lu ; messe : …
@@ -15,6 +17,7 @@ const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
 const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 
 const QUETE := "06_l_eglise_noire"
 const LIEU := "eglise_noire"  # le lieu de l'église (scripts/lieux/eglise/), s'il est sur la carte
@@ -27,6 +30,9 @@ var _dite := false
 var _passages := {}
 var _placee := false
 var _registre_ici := Vector3.INF   # sous la lampe de l'église, si elle est là
+var en_messe := false               # ils prient : personne n'est un ennemi
+var _en_rangs := 0                  # combien prient, prêtre compris
+var _autel: Node3D
 
 
 func _init(les_reglages: Dictionary) -> void:
@@ -54,6 +60,8 @@ func suivre(etape: String, heros: Node3D) -> void:
 		_oublier()  # la quête reprise du début (un essai) : une autre messe
 	if etape in ["eglise", "messe"] and not _dite and loin < float(reglages["eglise"]["vient_m"]) * 3.0:
 		_dire_la_messe()
+	if en_messe:
+		_troubler(heros)
 	if etape == "messe" and memoire.est_mort("pretre"):
 		_passage("pretre", "prêtre abattu")
 	if etape == "registre":
@@ -105,8 +113,159 @@ func _dire_la_messe() -> void:
 			memoire.noter("porte:anneau")
 			_noter("messe : la sœur d'Isaure est à terre, l'anneau à son doigt"))
 		fideles.append(soeur)
+	_batir_l_autel()
+	en_messe = true
+	if pretre != null:
+		_recueillir(pretre, global_position + Vector3(0.0, 0.0, 1.0), false)
+	for fidele in fideles:
+		_recueillir(fidele, global_position, true)
+	_en_rangs = _ceux_de_la_messe().size()
 	_noter("messe : le prêtre %s, %d fidèles%s, en %s" % ["est là" if pretre != null else "est déjà mort",
 		fideles.size(), ", la sœur d'Isaure au premier rang" if emportee else "", get_node("/root/Debug").lieu(global_position)])
+
+
+# Pendant la messe : en coulisses (ni visé, ni montré), il ne voit personne, tourné vers
+# [param vers] ; un fidèle n'a pas d'arme en main.
+func _recueillir(mort: CharacterBody3D, vers: Vector3, sans_arme: bool) -> void:
+	mort.set_meta("messe_voit_m", mort.distance_detection)
+	mort.set_meta("messe_sans_arme", sans_arme)
+	mort.distance_detection = 0.0
+	mort.add_to_group(Coulisses.GROUPE)
+	var d := vers - mort.global_position
+	mort.set_meta("messe_cap", atan2(d.x, d.z))
+
+
+# Chaque image, tant qu'ils prient : tournés vers l'autel, la barre et l'arme cachées (le
+# modèle et la barre s'installent après leur arrivée).
+func _process(_delta: float) -> void:
+	if not en_messe:
+		return
+	for mort in _ceux_de_la_messe():
+		var barre := mort.get_node_or_null("BarreVie") as Node3D
+		if barre != null:
+			barre.visible = false
+		if mort.get("modele_racine") != null:
+			mort.modele_racine.global_rotation.y = float(mort.get_meta("messe_cap", 0.0)) + float(mort.get("decalage_orientation"))
+			if mort.get_meta("messe_sans_arme", false):
+				for attache: Node3D in mort.modele_racine.find_children("*", "BoneAttachment3D", true, false):
+					attache.visible = false
+
+
+func _ceux_de_la_messe() -> Array[CharacterBody3D]:
+	var tous: Array[CharacterBody3D] = []
+	for mort in fideles + [pretre]:
+		if is_instance_valid(mort) and mort.est_vivant():
+			tous.append(mort)
+	return tous
+
+
+# Le héros trop près, ou l'un d'eux frappé : la messe est rompue.
+func _troubler(heros: Node3D) -> void:
+	var trouble := float(reglages["eglise"].get("trouble_m", 6.0))
+	for mort in _ceux_de_la_messe():
+		if mort.global_position.distance_to(heros.global_position) < trouble:
+			_rompre("le héros s'approche")
+			return
+		if mort.personnage.obtenir_pv() < mort.personnage.obtenir_pv_max():
+			_rompre("%s est frappé" % get_node("/root/Debug").id_de(mort))
+			return
+	if _ceux_de_la_messe().size() < _en_rangs:
+		_rompre("l'un d'eux est tombé")
+
+
+func _rompre(pourquoi: String) -> void:
+	en_messe = false
+	for mort in _ceux_de_la_messe():
+		mort.remove_from_group(Coulisses.GROUPE)
+		mort.distance_detection = float(mort.get_meta("messe_voit_m", 20.0))
+		var barre := mort.get_node_or_null("BarreVie") as Node3D
+		if barre != null:
+			barre.visible = true
+		if mort.get("modele_racine") != null:
+			for attache: Node3D in mort.modele_racine.find_children("*", "BoneAttachment3D", true, false):
+				attache.visible = true
+	_noter("messe : rompue, %s ; ils se lèvent" % pourquoi)
+
+
+# L'autel devant le prêtre, ses cierges, et deux grands cierges de chaque côté des rangs.
+func _batir_l_autel() -> void:
+	if _autel != null:
+		return
+	_autel = Node3D.new()
+	_autel.name = "Autel"
+	add_child(_autel)
+	var pierre := StandardMaterial3D.new()
+	pierre.albedo_color = Color(0.16, 0.15, 0.15)
+	pierre.roughness = 0.95
+	var drap := StandardMaterial3D.new()
+	drap.albedo_color = Color(0.05, 0.045, 0.05)
+	drap.roughness = 1.0
+	var table := MeshInstance3D.new()
+	var bloc := BoxMesh.new()
+	bloc.size = Vector3(1.8, 1.0, 0.7)
+	table.mesh = bloc
+	table.material_override = pierre
+	table.position = Vector3(0.0, 0.5, 1.0)
+	_autel.add_child(table)
+	var nappe := MeshInstance3D.new()
+	var tissu := BoxMesh.new()
+	tissu.size = Vector3(1.9, 0.04, 0.75)
+	nappe.mesh = tissu
+	nappe.material_override = drap
+	nappe.position = Vector3(0.0, 1.02, 1.0)
+	_autel.add_child(nappe)
+	for x in [-0.7, -0.35, 0.35, 0.7]:
+		_cierge(Vector3(x, 1.04, 1.0 + (0.12 if absf(x) < 0.5 else 0.0)), 0.22, 0.0)
+	var cierges: Array = reglages["eglise"].get("cierges", [[-3.2, 1.2], [3.2, 1.2], [-3.2, 6.0], [3.2, 6.0]])
+	for i in cierges.size():
+		_cierge(Vector3(float(cierges[i][0]), 0.0, float(cierges[i][1])), 1.5, 1.4 if i < 2 else 0.0)
+	var lueur := OmniLight3D.new()  # tous les cierges de l'autel
+	lueur.light_color = Color(1.0, 0.7, 0.42)
+	lueur.light_energy = float(reglages["eglise"].get("autel_lumiere", 2.6))
+	lueur.omni_range = 10.0
+	lueur.shadow_enabled = true
+	lueur.position = Vector3(0.0, 1.5, 1.2)
+	_autel.add_child(lueur)
+	for coin in _autel.find_children("*", "MeshInstance3D", true, false):
+		var bas: Variant = PlaceDeCombat.terrain(self, to_global(Vector3(coin.position.x, 30.0, coin.position.z)))
+		if bas != null and coin.position.y < 1.6:  # chaque pied sur la pente
+			coin.position.y += float(bas) - global_position.y
+	_noter("messe : l'autel et %d cierges, en %s" % [4 + cierges.size(), get_node("/root/Debug").lieu(global_position)])
+
+
+func _cierge(pied: Vector3, haut: float, lumiere: float) -> void:
+	var cire := StandardMaterial3D.new()
+	cire.albedo_color = Color(0.85, 0.8, 0.68)
+	var corps := MeshInstance3D.new()
+	var bout := CylinderMesh.new()
+	bout.top_radius = 0.035 if haut < 1.0 else 0.05
+	bout.bottom_radius = bout.top_radius * 1.1
+	bout.height = haut
+	corps.mesh = bout
+	corps.material_override = cire
+	corps.position = pied + Vector3.UP * haut / 2.0
+	_autel.add_child(corps)
+	var flamme := MeshInstance3D.new()
+	var goutte := SphereMesh.new()
+	goutte.radius = 0.022
+	goutte.height = 0.07
+	flamme.mesh = goutte
+	var feu := StandardMaterial3D.new()
+	feu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	feu.albedo_color = Color(1.0, 0.82, 0.5)
+	feu.emission_enabled = true
+	feu.emission = Color(1.0, 0.7, 0.35)
+	feu.emission_energy_multiplier = 6.0
+	flamme.material_override = feu
+	flamme.position = pied + Vector3.UP * (haut + 0.04)
+	_autel.add_child(flamme)
+	if lumiere > 0.0:
+		var lueur := OmniLight3D.new()
+		lueur.light_color = Color(1.0, 0.68, 0.4)
+		lueur.light_energy = lumiere
+		lueur.omni_range = 6.0
+		lueur.position = flamme.position + Vector3.UP * 0.1
+		_autel.add_child(lueur)
 
 
 func _oublier() -> void:
@@ -121,6 +280,7 @@ func _oublier() -> void:
 		registre.get_parent().queue_free()
 	registre = null
 	_dite = false
+	en_messe = false
 	_passages.clear()
 	_noter("messe : reprise du début")
 

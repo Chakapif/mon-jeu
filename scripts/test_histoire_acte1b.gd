@@ -8,6 +8,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
@@ -150,6 +151,8 @@ func _tester_le_phare() -> void:
 	var phare: Node3D = _acte.phare
 	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
 	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
+	_verifier(_ecrit_a_plat(phare), "elle est dans la pierre : à plat sur un pan, jamais coupée, rien derrière le gardien")
+	_verifier(phare.find_children("*", "SpotLight3D", true, false).is_empty(), "éteint : pas de faisceau")
 	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() == phare.reglages["epaves"].size(), "les épaves des réglages sont sur la côte")
 	for fiche: Dictionary in phare.reglages["epaves"]:
 		_verifier(ResourceLoader.exists(str(fiche["modele"])), "épave : son modèle existe (%s)" % str(fiche["modele"]).get_file())
@@ -171,6 +174,10 @@ func _tester_le_phare() -> void:
 	await _images(40)
 	_verifier(phare.foyer.clic_droit(), "on allume")
 	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
+	var tourne: float = phare.get_node("Feu/Faisceau").rotation.y
+	await _images(20)
+	_verifier(phare.find_children("*", "SpotLight3D", true, false).size() == 2 and not is_equal_approx(tourne, phare.get_node("Feu/Faisceau").rotation.y),
+		"deux faisceaux, et ils tournent")
 	_verifier(await _jusqu_a("gardien"), "le gardien remonte")
 	_verifier(await _attendre(func() -> bool: return phare.gardien != null and _a_dit("[histoire] phare : le gardien se retourne"), 3.0),
 		"le gardien se retourne, il est remonté")
@@ -181,7 +188,7 @@ func _tester_le_phare() -> void:
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(4)) == "finie", 6.0), "quête 4 finie")
 	for ligne in ["[histoire] passage : phare", "[histoire] passage : porte murée ouverte", "[histoire] geste : la porte murée, fait",
 			"[histoire] passage : sommet du phare", "[histoire] passage : phare allumé", "[histoire] phare : le gardien se retourne",
-			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie", "[histoire] phare : 3 morts debout sur la grève"]:
+			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie", "[histoire] phare : 3 morts debout sur la grève", "[histoire] phare : « Ne pas allumer. » écrit"]:
 		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
 	var memoire = root.get_node("Joueur").histoire
 	_verifier(memoire.sait("fait:phare_allume") and memoire.est_mort("gardien_phare"), "la mémoire : phare allumé, gardien mort")
@@ -202,6 +209,30 @@ func _quitter_le_sol(mort: CharacterBody3D) -> bool:
 	for erreur in _oreille.erreurs.slice(avant):
 		print("    erreur : ", erreur)
 	return retombe and _oreille.erreurs.size() == avant
+
+
+# Chaque phrase sur la face plate d'un pan, toute entière dans le pan ; sous libre_sous_m,
+# aucune sur le pan du gardien.
+func _ecrit_a_plat(phare: Node3D) -> bool:
+	var tour: Dictionary = phare.reglages["tour"]
+	var n := int(tour["pans"])
+	var dedans := float(tour["rayon_m"]) - float(tour["epaisseur_m"]) / 2.0
+	var demi := dedans * tan(PI / n)
+	for ecrit: Label3D in phare.find_children("*", "Label3D", true, false):
+		var pan := wrapi(roundi(atan2(ecrit.position.z, ecrit.position.x) / (TAU / n)), 0, n)
+		var radial := Vector3(cos(TAU * pan / n), 0.0, sin(TAU * pan / n))
+		var tangente := Vector3(-radial.z, 0.0, radial.x)
+		var demi_long := ecrit.font.get_string_size(ecrit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ecrit.font_size).x * ecrit.pixel_size / 2.0
+		if absf(ecrit.position.dot(radial) - dedans) > 0.02 or ecrit.basis.z.dot(-radial) < 0.99:
+			print("    écrit décollé du mur, pan %d" % pan)
+			return false
+		if absf(ecrit.position.dot(tangente)) + demi_long > demi:
+			print("    écrit coupé, pan %d" % pan)
+			return false
+		if pan == n / 2 and ecrit.position.y < float(phare.reglages["ecrit"]["libre_sous_m"]):
+			print("    écrit derrière le gardien")
+			return false
+	return true
 
 
 # Le vrai corps du héros, poussé le long de la rampe comme le ferait le joueur : il doit
@@ -300,6 +331,19 @@ func _tester_la_messe() -> void:
 	_verifier(await _jusqu_a("messe"), "à l'église : la messe")
 	_verifier(await _attendre(func() -> bool: return messe.pretre != null, 3.0), "le prêtre est là")
 	_verifier(messe.fideles.size() >= 4, "ses fidèles aussi (%d)" % messe.fideles.size())
+	await _images(20)
+	var en_rangs: Array = messe.fideles + [messe.pretre]
+	_verifier(messe.en_messe and en_rangs.all(func(m: Node) -> bool: return is_instance_valid(m) and Coulisses.y_est(m)),
+		"pendant la messe : personne n'est une cible")
+	_verifier(en_rangs.all(func(m: Node) -> bool: return m.get_node_or_null("BarreVie") == null or not m.get_node("BarreVie").visible),
+		"pendant la messe : ni barre de vie")
+	_verifier(messe.get_node_or_null("Autel") != null and messe.get_node("Autel").find_children("*", "OmniLight3D", true, false).size() >= 2,
+		"l'autel et ses cierges allumés")
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 9.5))
+	_verifier(await _attendre(func() -> bool: return not messe.en_messe and _a_dit("[histoire] messe : rompue, le héros s'approche"), 3.0),
+		"le héros approche : la messe est rompue")
+	_verifier(messe.fideles.all(func(m: Node) -> bool: return not Coulisses.y_est(m)), "rompue : ils redeviennent des cibles")
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 12.0))
 	if messe.pretre != null:
 		messe.pretre.subir_degats(999999)
 	_verifier(await _jusqu_a("registre"), "le prêtre à terre : le registre")
