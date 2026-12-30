@@ -256,7 +256,7 @@ func _controler_le_depart(carte: Node) -> void:
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
-	_verifier(is_equal_approx(Catalogue.reglage("auto_attaque_intervalle_distance_s"), 1.0), "l'arc tire chaque seconde, comme à l'essai du 27/12")
+	_verifier(is_equal_approx(Catalogue.obtenir_capacite("tir_puissant")["delai_recharge"], 1.0), "l'arc tire chaque seconde, comme à l'essai du 27/12")
 	_verifier(quete["id"] == "quete_vagues" and Catalogue.obtenir_quete("quete_premiers_os").is_empty(), "Luthien propose tout de suite la vague 1, plus de trois squelettes")
 
 
@@ -602,8 +602,8 @@ func _controler_les_infobulles(carte: Node) -> void:
 		return not lus.has(id) or lus[id][0] != Catalogue.obtenir_capacite(id)["nom"] or not lus[id][1].ends_with(".") or "{" in "".join(lus[id]))
 	_verifier(muets.is_empty(), "un nom, puis une phrase pour chacun ; muets : %s" % [muets])
 	var tir: PackedStringArray = lus["tir_puissant"]
-	_verifier(tir[1] == "Une flèche qui traverse toute la file. Chaque tir qui touche enlève 1 s d'attente à la flèche explosive." and tir[2].begins_with("Dégâts : ")
-		and tir[3] == "Coût : 10 mana" and tir[4] == "Recharge : 2,5 s", "tir puissant : %s" % [tir])
+	_verifier(tir[1] == "Garde la touche enfoncée pour tirer sans arrêt. Une flèche qui traverse 4 ennemis. Chaque tir qui touche enlève 0,4 s d'attente à la flèche explosive." and tir[2].begins_with("Dégâts : ")
+		and tir[3] == "Coût : 4 mana" and tir[4] == "Recharge : 1 s", "tir puissant : %s" % [tir])
 	_verifier("Coût : gratuit" in lus["tir_rapide"] and lus["tir_rapide"][1] != tir[1], "tir rapide : %s" % [lus["tir_rapide"]])
 	_verifier("Recharge : 40 s" in lus["blocage"] and "4 s" in lus["blocage"][1], "bouclier : %s" % [lus["blocage"]])
 	_verifier("14 m" in lus["charge"][1] and "15 m" in lus["teleportation"][1] and "4 m" in lus["fleche_explosive"][1] and "10 m" in lus["bond"][1], "les distances sont dites")

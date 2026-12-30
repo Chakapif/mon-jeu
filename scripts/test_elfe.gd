@@ -3,7 +3,7 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse la file, la flèche explosive qu'elle fait revenir, le piqué sur la
+## La flèche qui traverse les premiers de la file, la flèche explosive qu'elle fait revenir, le piqué sur la
 ## foule, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
 
 const Projectile := preload("res://scripts/projectile.gd")
@@ -21,6 +21,7 @@ func _lancer() -> void:
 	await _elle_fait_revenir_la_fleche_explosive()
 	await _la_fleche_explosive()
 	await _le_pique()
+	await _ses_gros_coups_dans_la_foule()
 	await _le_premier_sort_en_plein_bond()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
@@ -57,46 +58,61 @@ func _tirer_le_premier_sort() -> void:
 	await _temps(2.0)
 
 
+# Combien d'ennemis perce d'un tir le premier sort de cette arme.
+const PERCES := {"arc": 4, "arbalete": 3}
+
+
 func _la_fleche_traverse() -> void:
-	print("\n-- La flèche du premier sort traverse la file --")
+	print("\n-- La flèche du premier sort traverse les premiers de la file --")
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
 		await _preparer()
-		_verifier(_barre()[0] == TIRS[arme], "%s : le premier sort est %s" % [arme, _barre()[0]])
+		var fiche := Catalogue.obtenir_capacite(TIRS[arme])
+		_verifier(_barre()[0] == TIRS[arme] and int(fiche.get("touches_max", 0)) == PERCES[arme], "%s : le premier sort est %s, %d ennemis au plus" % [arme, _barre()[0], PERCES[arme]])
+		# Le deuxième et le cinquième sont mal alignés, à 1 m de la ligne.
 		var file := []
-		for ecart: float in [5.0, 7.0, 9.0, 11.0]:
-			file.append(await _poser(Vector3(0.0, 0.0, ecart)))
-		var presque := [await _poser(Vector3(1.0, 0.0, 6.0)), await _poser(Vector3(-1.0, 0.0, 10.0))]
+		for place: Vector2 in [Vector2(0.0, 5.0), Vector2(1.0, 6.0), Vector2(0.0, 7.0), Vector2(0.0, 9.0), Vector2(-1.0, 10.0), Vector2(0.0, 11.0)]:
+			file.append(await _poser(Vector3(place.x, 0.0, place.y)))
 		var dans_le_dos := await _poser(Vector3(0.0, 0.0, -1.3))
-		var a_cote := await _poser(Vector3(4.0, 0.0, 9.0))
-		var abrite := await _poser(Vector3(0.0, 0.0, 17.0))
-		var neutre := await _poser(Vector3(0.0, 0.0, 12.5))
-		neutre.donnees = neutre.donnees.merged({"attitude": "neutre"}, true)
-		var mur := _dresser_un_mur(14.0)
+		var a_cote := await _poser(Vector3(4.0, 0.0, 6.0))
 		await _temps(0.1)
 		await _tirer_le_premier_sort()
 		var pris := file.map(_perdu)
-		_verifier(pris.min() > 0, "%s : les quatre de la file sont touchés %s" % [arme, pris])
-		var fiche := Catalogue.obtenir_capacite(TIRS[arme])
-		var au_plus: float = _pouvoirs.degats(int(fiche["degats"]), fiche) * 3.0
-		_verifier(pris.max() < au_plus, "%s : une seule fois chacun %s" % [arme, pris])
-		_verifier(presque.map(_perdu).min() > 0 and presque.map(_perdu).max() < au_plus,
-			"%s : deux ennemis mal alignés, à 1 m de la ligne, sont touchés %s" % [arme, presque.map(_perdu)])
+		var force: int = _pouvoirs.degats(int(fiche["degats"]), fiche)
+		_verifier(pris.slice(0, PERCES[arme]).all(func(p: int) -> bool: return p == force) and pris.slice(PERCES[arme]).max() == 0,
+			"%s : les %d premiers, une fois chacun et à pleine force, puis plus personne %s" % [arme, PERCES[arme], pris])
 		_verifier(_perdu(a_cote) == 0 and _perdu(dans_le_dos) == 0, "%s : ni celui d'à côté, ni celui dans le dos" % arme)
-		_verifier(neutre.est_neutre() and _perdu(neutre) == 0, "%s : une créature neutre n'est pas dérangée" % arme)
-		_verifier(_perdu(abrite) == 0, "%s : le mur arrête la flèche" % arme)
 		_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "%s : il ne reste aucune flèche" % arme)
-		mur.free()
-		# Il vise le dernier de la file : ceux de devant la prennent aussi.
-		await _preparer()
-		file.clear()
-		for ecart: float in [5.0, 7.0, 9.0]:
-			file.append(await _poser(Vector3(0.0, 0.0, ecart)))
-		_joueur.get_node("Ciblage").choisir(file[2])
-		await _temps(0.1)
-		await _tirer_le_premier_sort()
-		pris = file.map(_perdu)
-		_verifier(pris.min() > 0, "%s : en visant le dernier, ceux de devant sont touchés %s" % [arme, pris])
+		await _un_mur_dans_la_file(arme)
+		await _il_vise_le_dernier(arme)
+
+
+func _un_mur_dans_la_file(arme: String) -> void:
+	await _preparer()
+	var devant := await _poser(Vector3(0.0, 0.0, 5.0))
+	var neutre := await _poser(Vector3(0.0, 0.0, 7.0))
+	neutre.donnees = neutre.donnees.merged({"attitude": "neutre"}, true)
+	var abrite := await _poser(Vector3(0.0, 0.0, 12.0))
+	var mur := _dresser_un_mur(9.0)
+	await _temps(0.1)
+	await _tirer_le_premier_sort()
+	_verifier(_perdu(devant) > 0 and neutre.est_neutre() and _perdu(neutre) == 0, "%s : une créature neutre n'est pas dérangée" % arme)
+	_verifier(_perdu(abrite) == 0, "%s : le mur arrête la flèche" % arme)
+	mur.free()
+
+
+# Celui qu'il a désigné garde sa place : la foule devant lui ne le protège pas.
+func _il_vise_le_dernier(arme: String) -> void:
+	await _preparer()
+	var file := []
+	for i in 7:
+		file.append(await _poser(Vector3(0.0, 0.0, 5.0 + 1.5 * i)))
+	_joueur.get_node("Ciblage").choisir(file[6])
+	await _temps(0.1)
+	await _tirer_le_premier_sort()
+	var touches := file.map(func(e: Node3D) -> bool: return _perdu(e) > 0)
+	_verifier(touches == range(7).map(func(i: int) -> bool: return i < PERCES[arme] - 1 or i == 6),
+		"%s : en visant le dernier de sept, lui et les %d premiers %s" % [arme, PERCES[arme] - 1, file.map(_perdu)])
 
 
 func _elle_compte_un_seul_tir() -> void:
@@ -124,7 +140,7 @@ func _elle_compte_un_seul_tir() -> void:
 
 
 func _elle_fait_revenir_la_fleche_explosive() -> void:
-	print("\n-- Chaque tir qui touche rapproche la flèche explosive d'une seconde --")
+	print("\n-- Chaque tir qui touche rapproche la flèche explosive --")
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
@@ -140,7 +156,7 @@ func _elle_fait_revenir_la_fleche_explosive() -> void:
 			await physics_frame
 			a_brille = a_brille or case._motifs.has("avance") and case.get_node("Lisere").visible
 		var gagne: float = _combat.recharge_restante("bond") - _combat.recharge_restante(EXPLOSIVE)
-		_verifier(_ennemis.map(_perdu).min() > 0 and is_equal_approx(gagne, 1.0), "%s : trois traversés d'un tir, %.2f s de moins pour la flèche explosive" % [arme, gagne])
+		_verifier(_ennemis.map(_perdu).min() > 0 and is_equal_approx(gagne, Catalogue.obtenir_capacite(TIRS[arme])["rapproche_s"]), "%s : trois traversés d'un tir, %.2f s de moins pour la flèche explosive" % [arme, gagne])
 		_verifier(is_equal_approx(case.sort_actuel["temps_recharge_restant"], _combat.recharge_restante(EXPLOSIVE))
 			and case.etiquette_recharge.text == "%ds" % ceili(_combat.recharge_restante(EXPLOSIVE)), "%s : sa case affiche %s" % [arme, case.etiquette_recharge.text])
 		_verifier(a_brille and not case._motifs.has("avance"), "%s : la case brille un instant (reste %s)" % [arme, case._motifs.keys()])
@@ -178,28 +194,25 @@ func _planter() -> Node3D:
 
 func _la_fleche_explosive() -> void:
 	print("\n-- Touche 2 : la flèche explosive --")
-	var tout_seul: Node = _combat.get_node("CoupAutomatique")
-	tout_seul.set_physics_process(false)  # l'arc blesserait la cible entre-temps
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
 		await _preparer()
 		var fiche: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite(EXPLOSIVE))
 		_verifier(_barre()[1] == EXPLOSIVE and [fiche.get("degats_explosion"), fiche.get("rayon_explosion"), fiche.get("delai_recharge"), fiche.get("cout_mana"), fiche.get("touches_max")].map(func(n: Variant) -> float: return float(n if n != null else -1))
-			== [80.0, 4.0, 15.0, 0.0, 20.0], "%s : %s sur la touche 2, 80 de dégâts, 4 m, toutes les 15 s, 20 ennemis au plus" % [arme, _barre()[1]])
+			== [200.0, 4.0, 15.0, 0.0, 50.0], "%s : %s sur la touche 2, 200 de dégâts, 4 m, toutes les 15 s, 50 ennemis au plus" % [arme, _barre()[1]])
 		if _barre()[1] != EXPLOSIVE:
 			continue
-		await _vingt_au_plus(arme, fiche)
+		await _cinquante_au_plus(arme, fiche)
 		await _elle_saute_seule(arme)
 	await _un_mur_et_un_dormeur()
 	await _ce_que_la_touche_2_dit()
-	tout_seul.set_physics_process(true)
 
 
-func _vingt_au_plus(arme: String, fiche: Dictionary) -> void:
+func _cinquante_au_plus(arme: String, fiche: Dictionary) -> void:
 	var centre := Vector3(0.0, 0.0, 12.0)
 	var foule := [await _poser(centre)]
-	for i in 34:
-		foule.append(await _poser(centre + Vector3(0.7 + i * 0.08, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)))
+	for i in 64:
+		foule.append(await _poser(centre + Vector3(0.7 + i * 0.045, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)))
 	var loin := await _poser(centre + Vector3(9.0, 0.0, 0.0))
 	_joueur.get_node("Ciblage").choisir(foule[0])
 	await _temps(0.1)
@@ -222,7 +235,7 @@ func _vingt_au_plus(arme: String, fiche: Dictionary) -> void:
 	await physics_frame
 	var touches := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) > 0)
 	var epargnes := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) == 0)
-	_verifier(sautee and touches.size() == 20 and epargnes.size() == 12, "%s : la touche 2 la fait sauter, 20 vivants touchés sur %d (%d)" % [arme, vivants.size(), touches.size()])
+	_verifier(sautee and touches.size() == 50 and epargnes.size() == 12, "%s : la touche 2 la fait sauter, 50 vivants touchés sur %d (%d)" % [arme, vivants.size(), touches.size()])
 	_verifier(entendue, "%s : son explosion s'entend au milieu d'eux" % arme)
 	_verifier(touches.map(eloignes).max() <= epargnes.map(eloignes).min() + 0.01, "%s : les plus proches d'abord (%.1f m au plus, les autres à %.1f m au moins)" % [arme, touches.map(eloignes).max(), epargnes.map(eloignes).min()])
 	var force: int = _pouvoirs.degats(int(fiche["degats_explosion"]), fiche)
@@ -262,8 +275,8 @@ func _un_mur_et_un_dormeur() -> void:
 func _ce_que_la_touche_2_dit() -> void:
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	var lignes: PackedStringArray = case._get_tooltip(Vector2.ZERO).split("\n")
-	_verifier(lignes[0] == "Flèche explosive" and "20 ennemis au plus" in lignes[1] and "4 m" in lignes[1] and "3 s" in lignes[1] and not "repousse" in lignes[1] and not "renverse" in lignes[1]
-		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(80, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s"]), "son info-bulle %s" % [lignes])
+	_verifier(lignes[0] == "Flèche explosive" and "50 ennemis au plus" in lignes[1] and "4 m" in lignes[1] and "3 s" in lignes[1] and not "repousse" in lignes[1] and not "renverse" in lignes[1]
+		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(200, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s"]), "son info-bulle %s" % [lignes])
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 2}, "paliers_choisis": 2})
 	var tir: String = _barre()[0]
 	var presse := Styles.recharge(_donnees, Catalogue.obtenir_capacite(tir))
@@ -272,8 +285,43 @@ func _ce_que_la_touche_2_dit() -> void:
 	await _au_niveau(10)
 
 
+# Soixante ennemis serrés : ce que fait un seul lancer de chacun, tous ennemis réunis.
+func _ses_gros_coups_dans_la_foule() -> void:
+	print("\n-- Dans la foule, l'explosion et le piqué sont ses gros coups --")
+	for arme: String in TIRS:
+		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
+		var total := {}
+		for touche in ["tir", "explosion", "pique"]:
+			await _preparer()
+			var centre := Vector3(0.0, 0.0, 1.8 if touche == "pique" else 12.0)
+			for i in 60:
+				await _poser(centre + Vector3(0.7 + i * 0.045, 0.0, 0.0).rotated(Vector3.UP, i * 2.4))
+			await _temps(0.1)
+			match touche:
+				"tir":
+					await _tirer_le_premier_sort()
+				"explosion":
+					_joueur.get_node("Ciblage").choisir(_ennemis[0])
+					await _temps(0.1)
+					await _planter()
+					_combat.lancer_case(1)
+					await _temps(0.2)
+				"pique":
+					await _piquer("bond")
+			total[touche] = _ennemis.map(_perdu).reduce(func(somme: int, p: int) -> int: return somme + p, 0)
+		_verifier(total["explosion"] >= total["tir"] * 20, "%s : une explosion vaut vingt tirs ou plus (%d contre %d)" % [arme, total["explosion"], total["tir"]])
+		_verifier(total["pique"] >= total["tir"] * 10, "%s : un piqué du haut du bond en vaut dix ou plus (%d contre %d)" % [arme, total["pique"], total["tir"]])
+		_verifier(total["explosion"] > total["pique"], "%s : l'explosion, plus rare, frappe plus que le piqué" % arme)
+
+
+# Un rebond qui part à cette image ne soulève pas le héros du contrôle suivant.
+func _preparer() -> void:
+	_joueur.s_elancer(0.0)
+	await super()
+
+
 # Lance le piqué depuis le sol, au sommet d'un bond, ou d'un bond et d'un double saut, puis
-# attend qu'il se plante. Ce qu'on en a vu : « force », « trajet » à plat, « haut » (le plus
+# attend qu'il se plante : il rebondit aussitôt (test_rebond_du_pique.gd). Ce qu'on en a vu : « force », « trajet » à plat, « haut » (le plus
 # haut au-dessus du départ), « protege » s'il l'était, « secondes » depuis la touche,
 # « entendu » si le bruit du choc est parti.
 func _piquer(depuis := "sol") -> Dictionary:
@@ -304,6 +352,14 @@ func _piquer(depuis := "sol") -> Dictionary:
 	return vu
 
 
+# Jusqu'au bout de son rebond.
+func _retomber() -> void:
+	for i in 240:
+		await physics_frame
+		if i > 5 and _joueur.is_on_floor():
+			break
+
+
 func _au_sommet() -> void:
 	for i in 120:
 		if _joueur.velocity.y <= 0.0:
@@ -313,7 +369,6 @@ func _au_sommet() -> void:
 
 func _le_pique() -> void:
 	print("\n-- Touche 4 : le piqué --")
-	_combat.get_node("CoupAutomatique").set_physics_process(false)
 	var fiche := Catalogue.obtenir_capacite("pique")
 	_s_equiper({"arme": "arc", "torse": "cape_elfe", "bouclier": "", "casque": ""})
 	_verifier(_barre()[3] == "pique" and not fiche.is_empty(), "il est sur la touche 4 : %s" % _barre()[3])
@@ -328,7 +383,6 @@ func _le_pique() -> void:
 	await _ce_que_la_touche_4_dit(fiche)
 	await _puis_l_arc_tire_a_bout_portant()
 	await _cethiel_l_arrete()
-	_combat.get_node("CoupAutomatique").set_physics_process(true)
 
 
 func _de_plus_en_plus_haut(fiche: Dictionary) -> void:
@@ -342,7 +396,7 @@ func _de_plus_en_plus_haut(fiche: Dictionary) -> void:
 		await _temps(0.1)
 		vus[depuis] = await _piquer(depuis)
 		pertes[depuis] = [_perdu(pres), _perdu(plus_loin), _perdu(dehors)]
-		_verifier(vus[depuis]["parti"] and _joueur.is_on_floor() and _joueur.is_physics_processing(), "%s : parti, puis les pieds au sol en %.2f s" % [depuis, vus[depuis]["secondes"]])
+		_verifier(vus[depuis]["parti"] and _joueur.is_on_floor() and _joueur.is_physics_processing(), "%s : parti, puis planté au sol en %.2f s" % [depuis, vus[depuis]["secondes"]])
 		_verifier(not vus[depuis]["protege"], "%s : aucune protection pendant" % depuis)
 	var au_moins: int = _pouvoirs.degats(int(fiche["degats"]), fiche)
 	var au_plus: int = _pouvoirs.degats(int(fiche["degats_max"]), fiche)
@@ -389,7 +443,7 @@ func _il_va_ou_on_veut() -> void:
 	await _temps(0.1)
 	vu = await _piquer()
 	Input.action_release("avancer")
-	_verifier(vu["trajet"].normalized().x > 0.98 and vu["trajet"].length() > 3.0, "en courant, il pique là où il court %s" % vu["trajet"])
+	_verifier(vu["trajet"].normalized().x > 0.98 and vu["trajet"].length() > 2.5, "en courant, il pique là où il court %s" % vu["trajet"])
 	await _preparer()
 	_joueur.cap = PI / 2.0
 	vu = await _piquer()
@@ -413,11 +467,12 @@ func _au_milieu_de_la_foule() -> void:
 		"40 touchés sur 44, les plus proches de lui, une seule fois chacun (%d)" % touches.size())
 	_verifier(vu["entendu"], "le bruit du choc s'entend au milieu d'eux")
 	_verifier(dormeur.est_neutre() and _perdu(dormeur) == 0, "sauf la créature neutre")
-	await _temps(0.2)
-	_verifier(_pouvoirs._hauteur_sous_les_pieds() < 0.6 and _pouvoirs._traverses.is_empty() and vu["secondes"] < 1.0, "les pieds au sol, au milieu d'elle, et elle est solide")
+	await _retomber()
+	await _temps(0.1)
+	_verifier(_pouvoirs._hauteur_sous_les_pieds() < 0.6 and _pouvoirs._traverses.is_empty() and vu["secondes"] < 1.0, "retombé de son rebond, les pieds au sol, au milieu d'elle, et elle est solide")
 	var avant := _pv()
 	_combat.recevoir_degats(100)
-	_verifier(_pv() < avant, "à l'arrivée, rien ne le protège (%d de vie perdue)" % (avant - _pv()))
+	_verifier(_pv() < avant, "puis rien ne le protège (%d de vie perdue)" % (avant - _pv()))
 
 
 func _un_mur_protege_du_pique() -> void:
@@ -498,7 +553,8 @@ func _cethiel_l_arrete() -> void:
 		_combat._recharges.clear()
 		var avant: int = boss.personnage.obtenir_pv()
 		await _piquer(depuis)
-		await _temps(0.5)
+		await _retomber()
+		await _temps(0.1)
 		var ecart: float = boss.distance_bord(_joueur.global_position)
 		_verifier(boss.personnage.obtenir_pv() < avant and ecart > 0.2 and _joueur.is_physics_processing(), "%s : Cethiel est blessée (%d), il n'est pas dans son corps (à %.1f m de son flanc)" % [depuis, avant - boss.personnage.obtenir_pv(), ecart])
 	boss.personnage.definir_pv(boss.pv_max)
