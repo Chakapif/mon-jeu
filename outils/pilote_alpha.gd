@@ -737,10 +737,17 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		var R := float(rampe["rayon_m"])
 		var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
 		var pied := phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R))
+		# Au pied de la rampe par le dehors : en arc autour de la tour, jamais par la porte ouverte.
 		var repere := Marker3D.new()
 		_scene.add_child(repere)
+		var ici0 := phare.to_local(_joueur.global_position)
+		var depuis := atan2(ici0.z, ici0.x)
+		for i in 7:
+			var b := lerp_angle(depuis, a, (i + 1) / 7.0)
+			repere.global_position = phare.to_global(Vector3(cos(b), 0.0, sin(b)) * (R + 2.0))
+			await _aller_vers(repere, 1.2, 5.0, true)
 		repere.global_position = pied
-		await _aller_vers(repere, 1.0, 20.0)
+		await _aller_vers(repere, 1.0, 8.0, true)
 		repere.queue_free()
 		var plus_haut := 0.0
 		_touche(KEY_W, true)
@@ -766,11 +773,25 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		_scene.add_child(milieu)
 		milieu.global_position = phare.to_global(Vector3(0.0, float(phare.hauteur), 0.0))
 		await _aller_vers(milieu, 1.0, 8.0, true)
+		var bord := _obstacle_vers(milieu.global_position)
+		for saut in 3:
+			# Une marche trop haute entre le palier et la dalle : il saute, comme un joueur.
+			var la := phare.to_local(_joueur.global_position)
+			if Vector2(la.x, la.z).length() < float(phare.reglages["tour"]["rayon_m"]) - 0.5:
+				break
+			_noter("pas sur la dalle (%.1f m de haut, %.1f m du centre), devant : %s ; il saute vers le foyer" % [la.y,
+				Vector2(la.x, la.z).length(), _obstacle_vers(milieu.global_position)])
+			_touche(KEY_W, true)
+			await _attendre(0.1)
+			await _appuyer(KEY_SPACE)
+			await _attendre(0.8)
+			_touche(KEY_W, false)
+			await _aller_vers(milieu, 1.0, 3.0, true)
 		milieu.queue_free()
 		var ici := phare.to_local(_joueur.global_position)
 		var du_centre := Vector2(ici.x, ici.z).length()
-		_noter("sur la dalle du phare : %.1f m de haut, %.1f m du centre (il faut moins de %.1f) ; héros en %s" % [ici.y, du_centre, rayon,
-			_arrondi(_joueur.global_position)])
+		_noter("sur la dalle du phare : %.1f m de haut, %.1f m du centre (il faut moins de %.1f) ; héros en %s ; d'abord devant lui : %s" % [ici.y,
+			du_centre, rayon, _joueur.global_position, bord])
 		return "rampe montée à pied jusqu'à %.0f m, puis %.1f m du centre de la dalle (héros en %.1f, %.1f, %.1f)" % [plus_haut, du_centre,
 			_joueur.global_position.x, _joueur.global_position.y, _joueur.global_position.z]
 	var cale := _noeud_au_script("histoire_acte1b/cale.gd")
