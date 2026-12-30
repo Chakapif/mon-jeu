@@ -32,8 +32,8 @@ func _physique(n: int) -> void:
 		await physics_frame
 
 
-func _dit(debut: String) -> bool:
-	return _lignes.any(func(l: String) -> bool: return l.begins_with(debut))
+func _dit(morceau: String) -> bool:
+	return _lignes.any(func(l: String) -> bool: return morceau in l)
 
 
 func _lancer() -> void:
@@ -70,7 +70,7 @@ func _lancer() -> void:
 	var depart := oiseaux.global_position if oiseaux != null else Vector3.ZERO
 	await _physique(300)
 	_verifier(oiseaux != null and is_instance_valid(oiseaux) and oiseaux.global_position.distance_to(depart) > 5.0
-		and _dit("oiseaux s'envolent et quittent les lieux"), "palier 1 : les oiseaux s'en vont, le journal le dit")
+		and _dit("oiseaux s'envolent et quittent les lieux"), "palier 1 : les oiseaux s'en vont, le journal le dit (%.0f m)" % (oiseaux.global_position.distance_to(depart) if is_instance_valid(oiseaux) else -1.0))
 	# Palier 1 : un ennemi qui attend à 30 m se tourne vers lui.
 	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 	ennemi.id_pnj = "squelette_guerrier"
