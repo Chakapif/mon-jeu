@@ -60,7 +60,7 @@ func _lancer() -> void:
 	brute.global_position = Vector3(12.4, 0.1, -5.6)
 	_oeil.global_position = Vector3(15.2, 2.2, 0.6)
 	_oeil.look_at(Vector3(12.2, 1.9, -4.5))
-	await _le_pire("porte", brute, _nuit.porte._forme.global_position.z + 0.15, 16.0)
+	await _le_pire("porte", brute, _face_du_dedans(_nuit.porte), 16.0)
 	brute.queue_free()
 	# La herse : la brute qui vient la soulever, et les soldats qui la frappent.
 	var herse: Node3D = _nuit.suite.herse
@@ -74,7 +74,7 @@ func _lancer() -> void:
 	_nuit.envoyer(golem, null)
 	_oeil.global_position = Vector3(-9.6, 2.3, 50.6)
 	_oeil.look_at(Vector3(-12.0, 1.6, 45.6))
-	await _le_pire("herse", golem, herse._seuil.z + 0.15, 14.0, herse)
+	await _le_pire("herse", golem, _face_du_dedans(herse._grille), 14.0, herse)
 	var texte := FileAccess.open(_dossier.path_join("mesures.txt"), FileAccess.WRITE)
 	texte.store_string("\n".join(_mesures) + "\n")
 	texte.close()
@@ -104,3 +104,12 @@ func _le_pire(nom: String, qui: CharacterBody3D, face: float, duree_s: float, he
 	_mesures.append(ligne)
 	print(ligne)
 	root.get_node("Debug").noter("siege", "photo " + ligne)
+
+
+# La face de ses boîtes tournée vers la cour (+z).
+func _face_du_dedans(corps: Node) -> float:
+	var face := -INF
+	for forme: CollisionShape3D in corps.find_children("*", "CollisionShape3D", true, false):
+		if not forme.disabled and forme.shape != null and forme.get_parent() is PhysicsBody3D:
+			face = maxf(face, (forme.global_transform * forme.shape.get_debug_mesh().get_aabb()).end.z)
+	return face
