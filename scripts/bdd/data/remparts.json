@@ -1,0 +1,10 @@
+{
+	"_": "Réglages de tour_des_remparts.gd (Forteresse du Nord, carte d'essai). PROVISOIRE. axes_m : x des murs ouest et est, z des murs nord et sud (l'axe du mur). large_m : de l'axe vers la cour, on est encore sur le chemin de ronde (les coursives de bois des angles comprises). bas_m : au-dessous, on est redescendu. pas_s : on regarde où est le héros toutes les pas_s secondes. depart : où le bouton « Rempart ouest » et /rempart posent le héros (x, y, z).",
+	"depart": [60.3, 6.25, 16.0],
+	"axes_m": {"ouest": 60.0, "est": 120.0, "nord": -30.0, "sud": 30.0},
+	"large_m": 3.4,
+	"dehors_m": 1.2,
+	"bas_m": 5.6,
+	"haut_m": 8.0,
+	"pas_s": 0.2
+}

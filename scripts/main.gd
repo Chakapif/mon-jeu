@@ -267,6 +267,7 @@ func _changer_de_chateau() -> void:
 			etal.owner = null
 			etal.reparent(marche, false)
 		etals.free()
+	add_child(load("res://scripts/tour_des_remparts.gd").new())  # le tour par le chemin de ronde, au journal
 	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 
