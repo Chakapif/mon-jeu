@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-313 outils, 0 sans en-tête.
+324 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -65,6 +65,17 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/test_listes.py` | Vérifie les deux listes écrites d'après le dépôt (outils et banque) : python3 outils/depot/test_listes.py |
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
+| `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
+| `dragons/ailes/comparer.py` | Photographie une base de dragon à la même échelle et dans les mêmes vues que Cethiel, pour les comparer. |
+| `dragons/ailes/conformer.py` | Pose une bête sur le squelette de Cethiel : chaque os de la base est mené sur l'os de même nom (direction, longueur, épaisseur). |
+| `dragons/ailes/lisser_dos.py` | Lisse fortement le solide près des coupes des ailes (dos, épaules), sans toucher aux pattes ni au ventre. |
+| `dragons/ailes/npz_blend.py` | Range un maillage d'un fichier .npz (sommets, triangles) dans un .blend, pour le regarder. |
+| `dragons/ailes/ortho.py` | Vues orthographiques (dessus, côté, face, dos) d'un modèle, pour relever des repères au quadrillage. |
+| `dragons/ailes/os_cethiel.py` | Écrit la place des os de Cethiel au repos (début, fin, parent), d'après boss.glb. |
+| `dragons/ailes/sans_ailes.py` | Retire les ailes d'un dragon : réunit ses morceaux et efface les faces que désigne la règle AILE. |
+| `dragons/ailes/solide.py` | Ferme une bête sans ailes par voxels : surface d'origine, solide sans trous, bouchons aux coupes. |
+| `dragons/ailes/voiles.py` | Retire les restes de membrane : les nappes minces (une face qui en voit une autre, de dos, à moins de EPAIS). |
+| `dragons/ailes/voir.py` | Quatre vues en perspective d'un objet d'un fichier .blend, en gris (ou avec ses couleurs, GRIS=0). |
 | `dragons/alleger_vorndrak.py` | Allège la peau de Vorndrak sans la trouer, et la remet sur ses os. |
 | `dragons/animer_volant.py` | Fabrique assets/dragons/na3ee1/dragon.glb : le modele d'origine plus son vol. |
 | `dragons/animer_vorndrak.py` | Fabrique assets/dragons/vorndrak/dragon.glb : le modèle choisi, plus un squelette et ses gestes. |
