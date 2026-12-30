@@ -110,7 +110,7 @@ func _lancer() -> void:
 	_verifier(not f1.est_ouvert(), "et se ferme")
 	var hud: Node = current_scene.get_node("Hud")
 	for nom: String in ["BoutonSac", "BoutonProfil", "BoutonJournal"]:
-		hud.barre_actions.get_node(nom).pressed.emit()
+		hud.find_child(nom, true, false).pressed.emit()
 		await process_frame
 		_verifier(hud.panneau_ouvert != null and hud.panneau_ouvert.is_visible_in_tree(), "%s ouvre sa fenêtre" % nom)
 		hud._fermer_tous_les_panneaux()
