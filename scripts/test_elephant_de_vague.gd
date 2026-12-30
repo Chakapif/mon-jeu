@@ -4,9 +4,8 @@ extends "res://scripts/test_tireurs_de_vague.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elephant_de_vague.gd
 ## Il cherche le héros partout dehors, charge à travers la foule, et laisse le château
-## tranquille. Code de sortie 1 si un test échoue.
+## tranquille. Ses deux archers font partie de la vague. Code de sortie 1 si un test échoue.
 
-const Apparition := preload("res://scripts/apparition.gd")
 const ELEPHANT := "elephant_guerre"
 
 
@@ -26,7 +25,7 @@ func _tester() -> void:
 	await _le_heros_dans_la_cour()
 	await _il_charge_dans_la_foule()
 	await _un_corps_eteint()
-	await _un_archer_descendu()
+	await _ses_archers()
 
 
 func _l_elephant(foule: Array) -> Node3D:
@@ -148,29 +147,38 @@ func _un_corps_eteint() -> void:
 	eteint.process_mode = Node.PROCESS_MODE_INHERIT
 
 
-# Ses archers arrivent avec la PR de l'éléphant : ici, un arbalétrier créé à la main.
-func _un_archer_descendu() -> void:
-	print("\n-- Un archer descendu de son éléphant mort --")
-	var foule := await _poser({ELEPHANT: 1, "squelette_arbaletrier": 1}, 20.0)
+func _ses_archers() -> void:
+	print("\n-- Ses deux archers, dans la nacelle puis à terre --")
+	var foule := await _poser({ELEPHANT: 1, "squelette_arbaletrier": 1}, 12.0)
 	var elephant := _l_elephant(foule)
 	var autre: Node3D = _tireurs(foule)[0]
-	var archer := Apparition.creer("squelette_arbaletrier")
-	archer.position = elephant.global_position + Vector3.UP * 0.1
-	archer.set_meta("poste_bulle", true)
-	_vagues.add_child(archer)
+	var archers: Array = elephant.equipage.duplicate()
+	var part := roundi(50.0 * Assaut.part_de_recompense(9))
+	_verifier(archers.size() == 2 and archers.all(func(a: Node3D) -> bool:
+		return _vagues._coup_final(a) == _vagues._coup_final(autre) and a.experience_donnee == part),
+		"à bord, ils font aussi mal et rapportent autant que les autres tireurs de la vague")
+	_verifier(_vagues.restants() == 2, "tant qu'ils sont là-haut, la vague ne compte que leur éléphant")
+	var tirs := [0]
+	for archer: Node3D in archers:
+		archer.coup_donne.connect(func() -> void: tirs[0] += 1)
+	var ensemble := 0
+	for i in 600:
+		await _tenir(1)
+		ensemble = maxi(ensemble, _vagues._tirs.size())
+	_verifier(tirs[0] >= 2 and ensemble <= A_LA_FOIS, "ils tirent (%d fois en 10 s), et leurs tirs prennent les places des autres (%d au plus)" % [tirs[0], ensemble])
 	await _tuer(elephant)
-	_vagues.adopter(archer, elephant)
-	_verifier(archer.has_node("TirDeVague") and archer.approche > 0.0
-		and archer.experience_donnee == roundi(50.0 * Assaut.part_de_recompense(9)), "il vise et rapporte comme les autres tireurs de la vague")
+	_verifier(archers.all(func(a: Node3D) -> bool: return a.has_node("TirDeVague") and a.approche > 0.0 and a.experience_donnee == part),
+		"lui mort, ils descendent et visent comme les autres")
 	await _tenir(30)
 	var ecrits: Array = _joueur.assaut.foule.get("vivants", []).filter(func(v: Array) -> bool: return v[0] == "squelette_arbaletrier")
-	_verifier(ecrits.size() == 2, "une partie quittée le garde (%d arbalétriers écrits)" % ecrits.size())
+	_verifier(ecrits.size() == 3, "une partie quittée les garde (%d arbalétriers écrits)" % ecrits.size())
 	await _tuer(autre)
 	await _tenir(60)
-	_verifier(_vagues.numero == 9 and _vagues.restants() == 1, "la vague l'attend")
-	await _tuer(archer)
+	_verifier(_vagues.numero == 9 and _vagues.restants() == 2, "la vague les attend")
+	for archer: Node3D in archers:
+		await _tuer(archer)
 	await _tenir(60)
-	_verifier(_vagues.numero != 9, "lui mort, elle finit")
+	_verifier(_vagues.numero != 9, "eux morts, elle finit")
 
 
 # Un gros coup ne suffit pas toujours (assauts.json, « os_ensorceles »).

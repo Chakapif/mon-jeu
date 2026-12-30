@@ -419,6 +419,8 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	else:
 		_rendre_special(ennemi, special)
 	_enroler(ennemi, id)
+	if _est_chasseur(id):
+		ennemi.equipage.map(_regler_a_bord)
 	paquet["membres"].append(ennemi)
 	if not garde.is_empty():
 		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
@@ -444,6 +446,15 @@ func _mettre_en_marche(ennemi: CharacterBody3D, id: String, points: PackedVector
 
 # Il fait partie de la vague : ses coups, son butin, et elle ne finit pas sans lui.
 func _enroler(ennemi: CharacterBody3D, id: String) -> void:
+	_regler_ses_coups(ennemi, id)
+	if ennemi.attaque.get("effet") == "projectile":
+		_meler_a_la_foule(ennemi)
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+
+
+func _regler_ses_coups(ennemi: CharacterBody3D, id: String) -> void:
 	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
 	var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
 	ennemi.set_meta("coup", Danger.coup(numero, niveau, ennemi.donnees["degats"]) * float(special.get("degats", 1.0)))
@@ -451,13 +462,24 @@ func _enroler(ennemi: CharacterBody3D, id: String) -> void:
 	ennemi.set_meta("special", not special.is_empty())
 	ennemi.set_meta("sorte", id)
 	ennemi.peut_frapper = _prendre_une_place
-	if ennemi.attaque.get("effet") == "projectile":
-		_meler_a_la_foule(ennemi)
 	ennemi.coup_final = _coup_final
 	ennemi.coup_subi = _coup_subi
-	ennemi.mort.connect(_sur_mort.bind(ennemi))
-	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
-	_vivants.append(ennemi)
+
+
+# Un archer dans la nacelle de son éléphant : la force, la part de récompense et les places
+# de tir des autres tireurs. Sa monture bouge sans cesse : là-haut, pas de ligne jaune. La
+# vague ne le compte qu'une fois à terre.
+func _regler_a_bord(archer: CharacterBody3D) -> void:
+	_regler_sa_recompense(archer)
+	_regler_ses_coups(archer, archer.id_pnj)
+	archer.peut_frapper = _prendre_un_tir
+	archer.mort.connect(func() -> void: _cadavres[archer] = archer.duree_cadavre)  # abattu là-haut
+
+
+func _regler_sa_recompense(archer: CharacterBody3D) -> void:
+	archer.set_meta("origine", "vague %d" % numero)
+	archer.part_de_recompense = Assaut.part_de_recompense(numero)
+	archer.experience_donnee = roundi(archer.donnees["experience_donnee"] * archer.part_de_recompense)
 
 
 ## Un ennemi venu avec un autre : un archer descendu de son éléphant mort. Il se bat comme
@@ -465,9 +487,7 @@ func _enroler(ennemi: CharacterBody3D, id: String) -> void:
 ## porte : il prend celle d'un paquet.
 func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 	var id: String = ennemi.id_pnj
-	ennemi.set_meta("origine", "vague %d" % numero)
-	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
-	ennemi.experience_donnee = roundi(ennemi.donnees["experience_donnee"] * ennemi.part_de_recompense)
+	_regler_sa_recompense(ennemi)
 	# Un paquet de sa sorte, pour qu'il soit écrit avec la foule d'une partie quittée.
 	var siens := _paquets.filter(func(p: Dictionary) -> bool: return id in p["sortes"])
 	var paquet: Dictionary = siens[0] if not siens.is_empty() else _paquets[0]
@@ -592,9 +612,12 @@ func _prendre_une_place(ennemi: Node3D) -> bool:
 ## aucun tir n'arrive avec la hache d'une Brute.
 func _prendre_un_tir(tireur: Node3D) -> bool:
 	var a_la_fois := Danger.tirs_a_la_fois()
+	var vise: Node = tireur.coup_leve  # null dans une nacelle : il tire sans viser
+	var touche_dans: float = vise.touche_dans() if vise != null else tireur.delai_impact \
+		+ tireur.global_position.distance_to(_joueur.global_position) / float(tireur.attaque["vitesse_projectile"])
 	if _avant_le_tir > 0.0 or _tirs.size() >= a_la_fois \
-			or absf(_hache_retombe_dans() - tireur.coup_leve.touche_dans()) < Danger.CADENCE / Danger.attaquants(numero) \
-			or not tireur.coup_leve.degage():
+			or absf(_hache_retombe_dans() - touche_dans) < Danger.CADENCE / Danger.attaquants(numero) \
+			or vise != null and not vise.degage():
 		return false
 	_tirs[tireur] = tireur.cadence_attaque
 	_places[tireur] = Danger.CADENCE  # un tir compte comme un coup : la foule ne fait pas plus mal
