@@ -47,10 +47,10 @@
 		"fin": {"famille": "combats", "exemple": "/fin victoire", "systeme": "assauts"},
 
 		"poser": {"famille": "decor", "exemple": "/poser maison", "systeme": "actions_essai"},
-		"retirer": {"famille": "decor", "exemple": "/retirer", "systeme": "actions_essai"},
-		"deplacer": {"famille": "decor", "exemple": "/deplacer", "systeme": "actions_essai"},
-		"tourner": {"famille": "decor", "exemple": "/tourner 45", "systeme": "actions_essai"},
-		"agrandir": {"famille": "decor", "exemple": "/agrandir 1.5", "systeme": "actions_essai"},
+		"retirer": {"famille": "decor", "exemple": "/retirer", "systeme": "actions_essai", "groupe": "poser", "mots": {"retirer": "/retirer {suite}"}},
+		"deplacer": {"famille": "decor", "exemple": "/deplacer", "systeme": "actions_essai", "groupe": "poser", "mots": {"deplacer": "/deplacer {suite}"}},
+		"tourner": {"famille": "decor", "exemple": "/tourner 45", "systeme": "actions_essai", "groupe": "poser", "mots": {"tourner": "/tourner {suite|45}"}},
+		"agrandir": {"famille": "decor", "exemple": "/agrandir 1.5", "systeme": "actions_essai", "groupe": "poser", "mots": {"agrandir": "/agrandir {suite|1.5}"}},
 
 		"mur": {"famille": "lieux", "exemple": "/mur reparer", "systeme": "murs_cassables"},
 		"porte": {"famille": "lieux", "exemple": "/porte reparer", "systeme": "chateau_cassable", "phrase": "frappe la porte du château la plus proche (reparer : les relève toutes)"},
