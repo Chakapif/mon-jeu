@@ -1,13 +1,6 @@
 {
 	"_lisez_moi": "Vie des monstres selon ce que peut faire un joueur de ce niveau, avec l'équipement de référence du monstre (système « equipement_de_reference », regle_degats.json) ; sans ce système, avec l'arme que porte le joueur. part_reelle : mesurée sur Cethiel (1500 PV retirés en 66 s, pour 43 par seconde possibles). Dragon vert : trois vols à 70 % du maximum possible en vol (dragon_part_du_vol, sans part_reelle) ; les coups pendant les piqués sont un bonus qui rattrape les ratés. part_contact : part du temps à portée d'épée contre Cethiel (480 relevés de six parties : 0,26). part_contact_en_vol : en vol le dragon suit le joueur à portée d'épée. barre_de_reference : les sorts du joueur moyen, les mêmes pour tous, quoi que le joueur pose dans sa barre ou apprenne dans l'arbre. Valeurs provisoires : le game designer tranche.",
 	"barre_de_reference": ["coup_puissant", "lancer_poignards", "boule_de_feu", "foudre"],
-	"_fiches_de_reference": "La force et le rythme de ces sorts pour ce calcul seulement, là où les sorts sont en % de l'attaque (force_des_sorts.json) : régler un sort ne change donc jamais la vie d'un boss. Ce sont leurs nombres du 29/12/2026.",
-	"fiches_de_reference": {
-		"coup_puissant": {"degats": 80, "delai_recharge": 2.0},
-		"lancer_poignards": {"degats": 30, "delai_recharge": 1.0},
-		"boule_de_feu": {"degats": 135, "delai_recharge": 3.0},
-		"foudre": {"degats": 225, "delai_recharge": 3.0}
-	},
 	"part_reelle": 0.53,
 	"part_contact": 0.26,
 	"part_contact_en_vol": 1.0,

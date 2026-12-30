@@ -714,7 +714,7 @@ func _vies() -> void:
 			_verifier(_p.oeufs.size() == 2 and _p.etat == _p.Etat.OEUF, "un faux éclate au premier coup")
 		for oeuf in _p.oeufs.duplicate():
 			if oeuf.vrai:
-				for n in 3:
+				for n in 5:
 					oeuf.cible.subir_degats(10)
 		await _images(3)
 	_verifier(_vaincu == 1 and _p.etat == _p.Etat.VAINCU and is_instance_valid(_p.autel),

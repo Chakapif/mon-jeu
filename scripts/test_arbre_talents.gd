@@ -408,7 +408,9 @@ func _tester_tenues() -> void:
 	await _images()
 	_verifier(_barre()[0] == "foudre" and _barre()[3] == mage[3] and "lancer_poignards" in _barre(),
 		"robe remise : chaque sort à sa place, et les poignards appris depuis %s" % [_barre()])
-	_verifier(_joueur.capacite("coup_puissant")["degats"] == Catalogue.obtenir_capacite("coup_puissant")["degats"],
+	var sans_talent: Dictionary = load("res://scripts/force_des_sorts.gd").appliquer(Catalogue.obtenir_capacite("coup_puissant"),
+		_joueur.base_automatique(false), _joueur.colonne_de_l_arme())
+	_verifier(_joueur.capacite("coup_puissant")["degats"] == sans_talent["degats"],
 		"Lame lourde (guerrier) ne compte pas en robe")
 	_joueur.reinitialiser()
 

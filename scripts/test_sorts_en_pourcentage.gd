@@ -120,7 +120,7 @@ func _info_bulle() -> void:
 	_verifier("× 3" in donnees._detail_du_sort("tir_en_eventail"), "l'éventail dit ses trois flèches")
 
 
-# La vie d'un boss et l'attaque ne dépendent pas du réglage des sorts ni du rythme.
+# L'attaque ne dépend pas du combat.
 func _meme_dans_un_combat_de_boss() -> void:
 	print("\n-- Contre un boss --")
 	_tenir("arc", 60, "legendaire")
@@ -130,6 +130,3 @@ func _meme_dans_un_combat_de_boss() -> void:
 	barre.visible = true
 	_verifier(_joueur.attaque_automatique() == attaque, "le même coup : %d" % attaque)
 	barre.free()
-	var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/vie_selon_niveau.json"))
-	_verifier(reference["barre_de_reference"].all(func(id: String) -> bool: return reference["fiches_de_reference"].has(id)),
-		"la vie des boss a ses propres nombres pour chacun de ses sorts")

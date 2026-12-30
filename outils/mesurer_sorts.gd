@@ -198,7 +198,7 @@ func _mesurer(nom: String, niveau: int) -> void:
 	print("| Attaques normales | | | | | 0 | | %d | 1,00 | %d | 1,00 | |" % [repere, repere])
 	var valeurs := {}
 	for id: String in _sorts(arme):
-		var essais := [0.0, 1.3] if id == "tir_en_eventail" else [6.0] if arme == "baton" and Catalogue.obtenir_capacite(id)["effet"] in ["projectile", "eclair"] else [0.0]
+		var essais := [0.0, 1.3, 3.5] if id == "tir_en_eventail" else [6.0] if arme == "baton" and Catalogue.obtenir_capacite(id)["effet"] in ["projectile", "eclair"] else [0.0]
 		for loin: float in essais:
 			var un := await _jouer(arme, 1, [id], false, DUREE, loin)
 			if un["n"] == 0:
@@ -212,7 +212,7 @@ func _mesurer(nom: String, niveau: int) -> void:
 			valeurs[id] = coup / maxf(un["occupe"] / un["n"], 0.1)
 			var su: bool = p.sorts.connait(id)
 			print("| %s%s%s | %d | %d | %.2f | %.2f | %d | %s | %d | %.2f | %d | %.2f | %.2f |" % [_banc.donnees.capacite(id)["nom"],
-				" (de près)" if loin == 1.3 else "", "" if su else " (pas appris)", coup, groupe, un["cycle"], un["occupe"] / un["n"],
+				" (à %.1f m)" % loin if id == "tir_en_eventail" and loin > 0.0 else "", "" if su else " (pas appris)", coup, groupe, un["cycle"], un["occupe"] / un["n"],
 				un["mana"] / un["n"], _banc.donnees.capacite(id).get("portee", _banc.donnees.capacite(id).get("rayon", 0)), par_s, par_s / repere,
 				avec["total"] / DUREE, avec["total"] / DUREE / repere, groupe / maxf(cinq["cycle"], 0.1) / repere])
 	var ids := valeurs.keys().filter(func(id: String) -> bool: return p.sorts.connait(id))
