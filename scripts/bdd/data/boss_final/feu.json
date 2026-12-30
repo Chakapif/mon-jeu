@@ -2,7 +2,7 @@
 	"_": "Le Phénix (boss final, troisième passage). La lave, les pierres et la boucle se règlent dans data/gestes/lave.json, le geste d'essai : ici, seulement ce qui change pendant le combat. Mètres, secondes, mètres par seconde ; une « part » est une part de 1.",
 	"camera": {"recul_m": 5, "plongee_deg": -34},
 	"phenix": {
-		"_": "« repit_s » : avant sa première attaque (0,5 : choix provisoire, pour qu'il n'y ait pas de pause, et que la ligne de feu plus longue ne rallonge pas le combat). « entre_deux_s » : entre la fin d'une attaque et l'annonce de la suivante. « jaune_entre_s » : au moins autant entre deux attaques à parer (le bouclier dure 2 s et revient en 5). « desequilibre_s » : le temps pour l'enfermer, une fois paré ; pas enfermé, il refait les « reprend » premières attaques de son ouverture avant son enchaînement. « retour_m_s » : il file vers sa place après une attaque ou une parade ; « monte_m_s » : il monte et plonge ; « vire_deg_s » : ses virages. Dans chaque vie, « vitesse » en vol, « vitesse_sonne » quand il tangue et qu'on en fait le tour (un tiers de moins le 30/12 au soir, choix provisoire : un joueur à sa vitesse ne l'encerclait que trois fois sur cinq).",
+		"_": "« repit_s » : avant sa première attaque (0,5 : choix provisoire, pour qu'il n'y ait pas de pause, et que la ligne de feu plus longue ne rallonge pas le combat). « entre_deux_s » : entre la fin d'une attaque et l'annonce de la suivante. « jaune_entre_s » : au moins autant entre deux attaques à parer (le bouclier dure 2 s et revient en 5). « desequilibre_s » : le temps pour l'enfermer, une fois paré ; pas enfermé, il refait les « reprend » premières attaques de son ouverture avant son enchaînement. « retour_m_s » : il file vers sa place après une attaque ou une parade ; « monte_m_s » : il monte et plonge ; « vire_deg_s » : ses virages. Dans chaque vie, « vitesse » en vol, « libre_des_dalles_m » : quand il tangue, il reste à cette distance du bord des dalles, qui coupent la trace des pas (choix provisoire du 30/12 au soir : près d'une dalle, un joueur à sa vitesse ne pouvait pas en faire le tour). « vitesse_sonne » quand il tangue et qu'on en fait le tour (un tiers de moins le 30/12 au soir, choix provisoire : un joueur à sa vitesse ne l'encerclait que trois fois sur cinq).",
 		"nom": "Phénix",
 		"rayon_m": 2.2,
 		"envergure_m": 9,
@@ -19,7 +19,7 @@
 		"retour_m_s": 24,
 		"monte_m_s": 20,
 		"vire_deg_s": 170,
-		"recul_pare_m": 10
+		"recul_pare_m": 10, "libre_des_dalles_m": 5
 	},
 	"piege": {"duree_s": 8, "premiere_aile_s": 0.5},
 	"oeuf": {

@@ -460,7 +460,7 @@ func _encercler_au_pilote() -> void:
 					var o: Node3D = _p.oiseaux[0].corps
 					suivi.append("%.1f:%s d%.1f c%.1f %s v%.1f" % [_p.lac.temps - debut, o.Pose.keys()[o.pose],
 						_p.lac.a_plat(_joueur).distance_to(_p.lac.a_plat(_boss())), _p.lac.a_plat(_joueur).length(),
-						"T" if pilote._tour else "-", pilote._allure.length()])
+						("T" if pilote._tour else "-") + ("S" if _p.lac.est_solide(_p.lac.a_plat(_joueur)) else ""), pilote._allure.length()])
 				bas[0] = bas[0] or _p._bas > 0.0
 				return _p.etat == _p.Etat.PIEGE or bas[0] and _p._bas <= 0.0, 12.0)
 			Pilote.tout_relacher()

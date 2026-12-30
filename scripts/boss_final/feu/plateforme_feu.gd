@@ -388,6 +388,23 @@ func _place_au_hasard() -> Vector2:
 		* (rayon() - float(fiche["phenix"]["loin_du_bord_m"])) * sqrt(hasard.randf())
 
 
+# Paré, il tangue loin des dalles : une dalle coupe la trace des pas, on ne pourrait
+# pas en faire le tour. Poussé hors d'une dalle, vers le lac si le bord est trop près.
+func _loin_des_dalles(ici: Vector2) -> Vector2:
+	var libre := float(fiche["phenix"]["libre_des_dalles_m"])
+	var bord := rayon() - float(fiche["phenix"]["loin_du_bord_m"])
+	for d: Array in lac.dalles:
+		var centre: Vector2 = d[0]
+		var loin: float = float(d[1]) + libre
+		var ecart := ici - centre
+		if ecart.length() >= loin:
+			continue
+		ici = centre + (ecart.normalized() if ecart.length() > 0.01 else -centre.normalized()) * loin
+		if ici.length() > bord:
+			ici = centre - centre.normalized() * loin
+	return ici
+
+
 func _a_plat(noeud: Node3D) -> Vector2:
 	return Vector2(noeud.position.x, noeud.position.z)
 
@@ -439,9 +456,11 @@ func _planer(o: Oiseau, delta: float) -> void:
 	var suite := ici
 	if o.corps.pose == Phenix.Pose.SONNE:
 		if ici.distance_to(o.but) < 0.5:
-			o.but = _place_au_hasard()
+			o.but = _loin_des_dalles(_place_au_hasard())
 			o.presse = false
 		suite = ici.move_toward(o.but, delta * float(reglages["retour_m_s"] if o.presse else reglage()["vitesse_sonne"]))
+		if not o.presse:
+			suite = _loin_des_dalles(suite)
 	else:
 		var loin := ici.length() > rayon() - float(reglages["loin_du_bord_m"]) + 1.0
 		var allure := float(reglages["retour_m_s"] if loin else reglage()["vitesse"])
@@ -529,8 +548,11 @@ func _sur_parade(joueur: Node3D, depuis: Vector2) -> void:
 	var lui := oiseaux[0]
 	var ici := lac.a_plat(joueur)
 	var vers := depuis - ici if depuis.distance_to(ici) > 1.0 else -ici
-	lui.but = (ici + vers.normalized() * float(fiche["phenix"]["recul_pare_m"])).limit_length(
+	var recul := (ici + vers.normalized() * float(fiche["phenix"]["recul_pare_m"])).limit_length(
 		rayon() - float(fiche["phenix"]["loin_du_bord_m"]))
+	lui.but = _loin_des_dalles(recul)
+	if lui.but != recul:
+		_noter("paré près d'une dalle : il tangue %.1f m plus loin, pour qu'on puisse en faire le tour" % recul.distance_to(lui.but))
 	lui.presse = true
 	lui.corps.pose = Phenix.Pose.SONNE
 
