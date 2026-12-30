@@ -41,6 +41,17 @@
 			"debris": { "nombre": 20, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 60.0, "vie_s": [0.6, 1.2], "taille_m": [0.04, 0.12], "couleur": "c9bfa6", "vers_haut": 0.8 },
 			"poussiere": { "nombre": 9, "vitesse_m_s": [1.0, 4.0], "ouverture_degres": 75.0, "vie_s": [0.4, 0.8], "taille_m": [0.7, 1.4], "couleur": "b3a88f", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
 		},
+		"_impact_os_piqure": "Les deux coups du Sicaire : pas de débris ici, les os cassés viennent de esquilles_os.gd.",
+		"impact_os_piqure": {
+			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.55 },
+			"etincelles": { "nombre": 4, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 70.0, "vie_s": [0.12, 0.28], "taille_m": [0.012, 0.024], "couleur": "ffb060", "couleur_fin": "8a2c0a", "vers_haut": 0.3, "pose_s": 0.03, "frein": 5.0, "gravite": 9.0 },
+			"poussiere": { "nombre": 4, "vitesse_m_s": [0.6, 2.2], "ouverture_degres": 60.0, "vie_s": [0.3, 0.55], "taille_m": [0.5, 0.9], "couleur": "b3a88f", "opacite": 0.4, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
+		},
+		"impact_os_rouvrir_plaies": {
+			"eclat": { "duree_s": 0.09, "taille_m": 0.8, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.7 },
+			"etincelles": { "nombre": 11, "vitesse_m_s": [4.0, 14.0], "ouverture_degres": 75.0, "vie_s": [0.18, 0.42], "taille_m": [0.014, 0.03], "couleur": "ffa84e", "couleur_fin": "8a2c0a", "vers_haut": 0.35, "pose_s": 0.032, "frein": 4.5, "gravite": 9.0 },
+			"poussiere": { "nombre": 9, "vitesse_m_s": [1.0, 4.0], "ouverture_degres": 75.0, "vie_s": [0.4, 0.8], "taille_m": [0.7, 1.4], "couleur": "b3a88f", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
+		},
 		"impact_corps": {
 			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.5 },
 			"etincelles": { "nombre": 8, "vitesse_m_s": [3.0, 10.0], "ouverture_degres": 70.0, "vie_s": [0.14, 0.32], "taille_m": [0.012, 0.026], "couleur": "ffa050", "couleur_fin": "7a2208", "rebours": true, "vers_haut": 0.4, "pose_s": 0.03, "frein": 5.0, "gravite": 9.0 },

@@ -77,11 +77,14 @@ static func _tourner(sens: Vector3, fiche: Dictionary) -> Vector3:
 	return (vers + Vector3.UP * float(fiche.get("vers_haut", 0.0))).normalized()
 
 
-## La gerbe du coup reçu par [param cible] : os, corps ou décor.
-static func impact(monde: Node, cible: Node, point: Vector3, sens: Vector3, fort: bool) -> Node3D:
+## La gerbe du coup reçu par [param cible] : os, corps ou décor. [param sort] : il peut avoir
+## la sienne (« impact_os_piqure »).
+static func impact(monde: Node, cible: Node, point: Vector3, sens: Vector3, fort: bool, sort := "") -> Node3D:
 	var sol := (cible as Node3D).global_position.y if cible is CharacterBody3D else -1000.0
 	var nom := "impact_" + matiere(cible)
-	if fort and reglages()["effets"].has(nom + "_fort"):
+	if sort != "" and reglages()["effets"].has(nom + "_" + sort):
+		nom += "_" + sort
+	elif fort and reglages()["effets"].has(nom + "_fort"):
 		nom += "_fort"
 	return jouer(monde, nom, point, sens, sol)
 

@@ -118,7 +118,7 @@ func _sur_coup_donne(cible: Node3D, sort: String, _voulu: int, _pris: int, evite
 	# Sur le bord du corps, à la hauteur où passe la lame.
 	var loin := clampf(vers.length() - maxf(_combat._epaisseur(cible), 0.3), 0.4, 2.2)
 	var point := _joueur.global_position + sens * loin + Vector3.UP * 1.15
-	EffetsHeros.impact(_joueur.get_parent(), cible, point, sens, sort in CombatsDynamiques.reglages()["forts"])
+	EffetsHeros.impact(_joueur.get_parent(), cible, point, sens, sort in CombatsDynamiques.reglages()["forts"], sort)
 
 
 func _valeur(effet: String, cle: String) -> float:
