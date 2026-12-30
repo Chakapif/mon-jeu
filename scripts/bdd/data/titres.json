@@ -1,0 +1,11 @@
+{
+	"_lisez_moi": "Les titres du joueur (scripts/titres/titres.gd), carte d'essai et ses mondes. Un titre appartient au joueur, pas au héros : il est gardé dans le « compte » de la sauvegarde, avec le coffre ; la mort ne le prend pas et chaque héros suivant le porte. Le joueur porte toujours, sans rien choisir, le titre de plus haut « rang » qu'il a gagné : sous le nom du héros dans le profil, et dans le chat. Rien ne les annonce, ne les liste ni ne les promet. Pour en ajouter un : une ligne ici, avec un « rang » et un « quand » que temoin_du_combat.gd connaît.",
+	"_quand": "« sauron » : toute victoire contre Sauron, quel que soit l'équipement. « sauron_sans_violet » : la même, sans aucune pièce d'une rareté de « raretes_interdites » portée, du début à la fin du combat, changement d'arme compris. Une commande d'essai lancée pendant le combat, /immortel ou « Invincible » (F1) allumé un seul instant, un essai (/phase, /sauron) : ni l'un ni l'autre.",
+	"_couleur": "PROVISOIRE : le game designer tranche.",
+	"titres": [
+		{"id": "fleau_du_neant", "nom": "Fléau du Néant", "rang": 1, "couleur": "b469ff", "quand": "sauron"},
+		{"id": "oublie_de_la_mort", "nom": "Celui que la mort a oublié", "rang": 2, "couleur": "ff9a1f", "quand": "sauron_sans_violet", "statue": true}
+	],
+	"_raretes_interdites": "Violet (épique), légendaire, et divin, plus haut encore. Ce qui est vu sur le héros compte, un objet prêté par une façon de jouer aussi.",
+	"raretes_interdites": ["epique", "legendaire", "divin"]
+}
