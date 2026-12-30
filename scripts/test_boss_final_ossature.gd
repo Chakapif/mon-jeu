@@ -1006,9 +1006,21 @@ func _mourir_par_le_portail_du_sorcier() -> void:
 	await _secondes(0.5)
 	_verifier(_boss.essai.en_essai and not auto.quitter_tue, "/phase : un essai, sans marque")
 	var vie_d_essai: int = _boss.sorcier.personnage.obtenir_pv_max()
+	# Juste après la carte ouverte, un répit : aucun coup ne porte encore.
+	for i in 300:
+		if not _personnage.repit:
+			break
+		await _secondes(1.0 / 60.0)
+	_ecouter_le_journal()
 	_combat.tuer(true)
 	await _secondes(1.0)
 	_verifier(_personnage.est_vivant() and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
+	_verifier("Tombé" in _boss.ecran.phrase_affichee(), "et l'écran le dit : « %s »" % _boss.ecran.phrase_affichee())
+	_verifier(_au_journal("le duel recommence"), "et le journal aussi")
+	if not _au_journal("le duel recommence"):
+		for ligne: String in _journal.lignes.slice(-15):
+			print("    journal : ", ligne)
+	_fin_d_ecoute()
 	Commandes.executer("/phase 0")
 	await _secondes(1.0)
 	_verifier(root.get_node("Joueur").inventaire.pieces >= 5000, "/phase 0 : tout est là")

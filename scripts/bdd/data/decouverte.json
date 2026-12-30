@@ -91,7 +91,7 @@
 			"etapes": [
 				{"id": "visite", "texte": "Entre et fais le tour de la cour.", "lieu": "/lieu chateau", "fait": {"bouton": "J'ai vu"},
 					"touches": []},
-				{"id": "elephant", "texte": "Abats l'éléphant de guerre.", "aide": "Il annonce sa charge : la terre se fend devant lui. Fais-le taper dans un mur.", "lieu": "/teleporter x=88 z=55", "fait": {"tues": 1, "sorte": "elephant_guerre"},
+				{"id": "elephant", "texte": "Abats l'éléphant de guerre.", "aide": "Il annonce sa charge : la terre se fend devant lui. Fais-le taper dans un mur.", "lieu": "/teleporter x=151 z=40", "fait": {"tues": 1, "sorte": "elephant_guerre"},
 					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]}
 			]
 		},

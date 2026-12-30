@@ -1,0 +1,20 @@
+{
+	"id": "sons_provisoires",
+	"nom": "Sons provisoires, en attendant les vrais",
+	"f1": "essais/outils",
+	"description": "La cloche du château sonne, le grand siège a ses cors, son bélier, sa herse, sa pluie et son tonnerre, les ennemis crient quand ils voient le héros puis quand ils lèvent leur arme, et les esprits du combat final disent leurs indices avec une voix faite par une machine. Tout est provisoire : un vrai son se dépose sous le même nom. Aucun son d'avant n'est remplacé.",
+	"ou": "Partout sur la carte d'essai et dans ses mondes.",
+	"lieu": null,
+	"commande": "/son cloche_du_chateau",
+	"comment": "Les lignes « Écoute » de la liste « À tester », ou /son suivi d'un nom (/son air/chute pour une voix). Échap, « Options » : un volume pour les voix, les effets, l'ambiance et la musique.",
+	"trace": "\\[sons\\] son provisoire",
+	"reglages": [
+		{"nom": "Chaque son : fichiers, volume, portée", "fichier": "scripts/bdd/data/sons_provisoires.json"},
+		{"nom": "Les voix provisoires des esprits", "fichier": "scripts/bdd/data/boss_final/commun.json", "cle": "voix"}
+	],
+	"etat": "jouable",
+	"issue": 251,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « sons_provisoires » de scripts/bdd/data/systemes_reserves.json, puis mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "sons_provisoires"
+}

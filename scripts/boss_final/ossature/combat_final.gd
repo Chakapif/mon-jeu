@@ -887,8 +887,13 @@ func _recommencer_la_phase() -> void:
 	# Plusieurs coups dans la même image : une seule reprise.
 	if en_cours() and essai.en_essai and etape != Etape.FIN \
 			and get_node("/root/Joueur").personnage.obtenir_pv() <= EssaiMJ.PLANCHER:
+		# Dans un essai, c'est une mort : on le dit, partout où elle arrive.
 		if entrainement != "":
 			Punitions.noter("entraînement « %s » : le joueur est tombé ou à 1 point de vie, l'essai repart, la dalle est refaite entière" % entrainement)
+		else:
+			Punitions.noter("essai : plus qu'un point de vie %s, le duel recommence" % (
+				"sur la plateforme « %s »" % plateforme.element if plateforme != null else "pendant l'étape %s" % Etape.keys()[etape]))
+		ecran.dire(_reglages["ecran"]["phrases"]["tombe"])
 		_recommencer(regles.poses.duplicate())
 
 

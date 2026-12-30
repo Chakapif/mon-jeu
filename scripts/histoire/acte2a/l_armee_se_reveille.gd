@@ -9,19 +9,22 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   "fuite_m" : le héros à cette distance du tumulus, l'étape est faite aussi (il a fui).
 ##   "suite" : ce qui est dit, une phrase après l'autre, dès que ça commence.
 ## Fait quand tous ceux qui se sont levés sont morts, ou quand le héros a fui.
+## Un mort dont le corps est déjà parti compte comme tombé : rien de typé ne le touche ici (un
+## paramètre « Node » refuse un objet effacé, l'erreur revenait à chaque image et l'étape
+## ne finissait plus, même par la fuite).
 
 const Apparition := preload("res://scripts/apparition.gd")
 
 var _commence := false
 var _a_lever: Array = []
 var _avant_le_suivant := 0.0
-var _leves: Array[Node] = []
+var _leves: Array = []  # sans type : un corps effacé y reste, is_instance_valid() le voit parti
 var _morts := 0
 
 
 func _poser(_la_carte: Node) -> void:
 	if _commence:
-		noter("l'armée du tumulus : la carte a été rouverte, ceux qui restaient sont encore là-bas")
+		noter("l'armée du tumulus : la carte a été rouverte, ceux qui restaient sont encore là-bas ; elle se relèvera, %d tombés oubliés" % _morts)
 		_commence = false  # elle se relève quand il ressort, ceux d'avant sont partis avec la carte
 		_leves.clear()
 
@@ -39,7 +42,7 @@ func _vivre(delta: float) -> void:
 	if not _a_lever.is_empty() and _avant_le_suivant <= 0.0:
 		_lever(lieu, _a_lever.pop_front())
 		_avant_le_suivant = float(etape.get("entre_s", 1.4))
-	if _a_lever.is_empty() and _leves.all(func(e: Node) -> bool: return not is_instance_valid(e) or not _vivant(e)):
+	if _a_lever.is_empty() and _leves.all(func(e: Variant) -> bool: return not is_instance_valid(e) or not _vivant(e)):
 		finir("armée réveillée, %d abattus" % _morts)
 	elif loin >= float(etape.get("fuite_m", 95.0)):
 		finir("armée réveillée, le héros a fui (%d abattus sur %d)" % [_morts, _leves.size()])
@@ -74,9 +77,11 @@ func _lever(lieu: Node3D, quoi: Dictionary) -> void:
 
 func _sur_une_mort(_a = null, _b = null) -> void:
 	_morts += 1
+	noter("un mort du tumulus retombe : %d abattus, %d encore debout, %d encore sous terre" % [_morts,
+		_leves.filter(func(e: Variant) -> bool: return is_instance_valid(e) and _vivant(e)).size(), _a_lever.size()])
 
 
-func _vivant(ennemi: Node) -> bool:
+func _vivant(ennemi: Variant) -> bool:
 	if ennemi.has_method("est_vivant"):
 		return ennemi.est_vivant()
 	var p: Variant = ennemi.get("personnage")

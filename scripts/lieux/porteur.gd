@@ -90,13 +90,15 @@ func porte() -> Node3D:
 func prendre(objet: Node3D) -> bool:
 	refus = "déjà %s en main" % _objet.fiche["nom"] if _objet != null \
 		else "occupé : déjà pris ou en vol" if not objet.libre() \
-		else "occupé : pas pour l'instant" if not objet.prenable \
+		else "occupé : %s" % (objet.pourquoi_pas if objet.pourquoi_pas != "" else "pas pour l'instant") if not objet.prenable \
 		else "occupé : les mains prises" if not _combat.mains_libres() else ""
 	var squelettes := _heros.get_node("Knight").find_children("*", "Skeleton3D", true, false)
 	if refus == "" and squelettes.is_empty():
 		refus = "pas de main pour le tenir"
 	if refus != "":
 		_noter("pas pris, %s" % refus, objet)
+		if not objet.prenable and objet.pourquoi_pas != "" and _heros.has_node("Ciblage"):
+			_heros.get_node("Ciblage").message(objet.pourquoi_pas)  # à l'écran aussi : sinon F ne fait rien, sans un mot
 		return false
 	_objet = objet
 	_attache = BoneAttachment3D.new()
@@ -252,6 +254,8 @@ func actions_speciales() -> Array:
 
 
 func _pourquoi_pas(objet: Node3D) -> String:
+	if objet.libre() and not objet.prenable and objet.pourquoi_pas != "":
+		return objet.pourquoi_pas
 	if not objet.libre() or not objet.prenable:
 		return "%s ne se prend pas" % objet.fiche["nom"]
 	if _objet != null and _objet != objet:
@@ -421,12 +425,16 @@ func _montrer_la_consigne() -> void:
 	consigne.visible = voulu != ""
 
 
-# F sans rien à portée : celui qui s'affichait presque, et à combien il était.
+# F sans rien à prendre : pour ceux qui s'affichaient presque, la vraie raison (zone_a_cliquer.gd,
+# pourquoi_pas()) ; « trop loin » seulement s'il l'est. Assez près, elle se dit aussi à l'écran.
 func _noter_trop_loin() -> void:
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
 		var loin := _heros.global_position.distance_to(objet.zone.global_position)
 		if objet.libre() and loin <= objet.zone.portee * 2.0:
-			_noter("touche F sans effet : trop loin, à %.1f m (%.1f au plus)" % [loin, objet.zone.portee], objet)
+			var raison: String = objet.zone.pourquoi_pas()
+			_noter("touche F sans effet : %s" % raison, objet)
+			if loin <= objet.zone.portee and raison != "" and _heros.has_node("Ciblage"):
+				_heros.get_node("Ciblage").message(raison.substr(0, 1).to_upper() + raison.substr(1))
 
 
 func _noter(quoi: String, objet := _objet) -> void:
