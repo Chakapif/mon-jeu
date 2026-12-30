@@ -493,7 +493,7 @@ func meilleures_forces() -> Dictionary:
 	for emplacement: Dictionary in Catalogue.lister_emplacements():
 		var sorte: String = emplacement["accepte"]
 		places[sorte] = places.get(sorte, 0) + 1
-		forces.get_or_add(sorte, []).append(Butin.cote(self, personnage.equipement.obtenir(emplacement["id"])))
+		forces.get_or_add(sorte, []).append(Butin.cote(self, personnage.equipement.a_lui(emplacement["id"])))
 	var ranges := [inventaire.vers_dictionnaire()]
 	if is_inside_tree() and has_node("/root/Sauvegarde"):
 		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())
