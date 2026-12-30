@@ -102,6 +102,7 @@ func _ready() -> void:
 	add_child(serres)
 	serres.tombees.connect(griffon.sur_serres)
 	serres.retirees.connect(griffon.sur_serres_retirees)
+	# Coups dorés des serres : ils étourdissent dans Coups.jaune (CoupDore).
 	serres.tombees.connect(func(joueur: Node3D, _jaune: bool, touche: bool, paree: bool) -> void:
 		if touche and not paree:
 			_dire("nid" if au_nid(joueur) else "serres"))

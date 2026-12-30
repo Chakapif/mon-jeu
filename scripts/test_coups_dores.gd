@@ -89,6 +89,8 @@ func _la_liste() -> void:
 			resultat = "toute zone dorée étourdit qui est dedans"
 		elif "CoupDore." in texte:
 			resultat = "étourdit (coup_dore.gd)"
+		elif "CoupDore" in texte:
+			resultat = "étourdit ailleurs, comme il le dit (CoupDore)"
 		elif not blesse:
 			resultat = "dessine l'or seulement, ne blesse pas ici"
 		else:
