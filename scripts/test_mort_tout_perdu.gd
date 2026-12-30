@@ -133,8 +133,7 @@ func _lire(chemin: String) -> Dictionary:
 
 
 # Le fichier : une partie neuve au départ, et le compte tel quel, secours compris.
-func _fichier_neuf(chemin: String) -> bool:
-	var depart := DEPART
+func _fichier_neuf(chemin: String, depart := DEPART) -> bool:
 	for fichier in [chemin, chemin + ".precedent"]:
 		var lu := _lire(fichier)
 		var joueur = lu.get("partie", {}).get("joueur")
@@ -294,7 +293,7 @@ func _lancer() -> void:
 	_auto.demander_sauvegarde()
 	await _images(3)
 	await _mourir()
-	_verifier(_ecran() != null and paused and _fichier_neuf(jeu), "allumé : écran de fin, partie neuve écrite")
+	_verifier(_ecran() != null and paused and _fichier_neuf(jeu, Vector3(0, 1, 0)), "allumé : écran de fin, partie neuve écrite")
 	_verifier(_ecran().bilan()[3] != "" and _joueur.inventaire.pieces == 1234, "l'écran montre encore l'ancienne partie")
 	await _recommencer()
 	_verifier(_neuf() and not paused and _auto.manche() == 2, "Recommencer : joueur neuf, manche 2")

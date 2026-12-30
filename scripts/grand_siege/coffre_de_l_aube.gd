@@ -4,7 +4,8 @@ extends StaticBody3D
 ## =============================================================================
 ## Posé par nuit.gd, à l'aube, près des défenseurs. Clic droit ou F : plusieurs pièces
 ## d'équipement au niveau du héros, il en garde une. Leur rareté vient de ce qu'il a fait : les
-## défenseurs encore debout et les feux d'alarme allumés avant la nuit, à parts égales.
+## défenseurs encore debout, pour moitié ; l'autre moitié est acquise, la grande charge venant à
+## chaque aube (elle valait les sept feux d'alarme d'avant, qui ne comptent plus au siège).
 ## Réglages : « recompense » dans nuit.json.
 
 const Butin := preload("res://scripts/butin.gd")
@@ -28,8 +29,8 @@ var _f_a_servi := false
 
 
 ## Ce que vaut la nuit, de 0 à 1.
-static func merite(debout: int, defenseurs: int, feux: int, feux_en_tout: int) -> float:
-	return (float(debout) / maxi(defenseurs, 1) + float(feux) / maxi(feux_en_tout, 1)) / 2.0
+static func merite(debout: int, defenseurs: int) -> float:
+	return (float(debout) / maxi(defenseurs, 1) + 1.0) / 2.0
 
 
 ## Les chances de chaque rareté pour une nuit qui vaut [param part].

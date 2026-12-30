@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_voyage.gd — Le train de la carte d'essai à la carte de jeu : deux parties, jamais mélangées
+## test_voyage.gd — Le train d'une carte à l'autre : deux parties, jamais mélangées
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_voyage.gd
 ## La gare elle-même : test_gare.gd.
@@ -70,51 +70,34 @@ func _lancer() -> void:
 	_sauvegarde._autre_chemin = CHEMIN
 	Accueil.chemin_choix = CHOIX
 
-	print("\n-- La partie de la carte de jeu --")
+	print("\n-- De la carte de jeu à la carte d'essai --")
 	change_scene_to_file(Cartes.CARTES["jeu"]["scene"])
 	await scene_changed
 	await _images(20)
-	_verifier(_gare() == null, "la carte de jeu n'a pas de gare")
-	var racine := root.get_children().map(func(n: Node) -> String: return n.name)  # sur la carte de jeu, où l'on finit
 	_joueur.inventaire.gagner_pieces(7)
-	var ici := Vector3(80.0, 0.5, 0.0)
-	current_scene.get_node("Player").global_position = ici
+	current_scene.get_node("Player").global_position = Vector3(80.0, 0.5, 0.0)
 	await _images()
-	_verifier(_sauvegarde.ecrire_maintenant(), "elle s'écrit")
-	unload_current_scene()
-	await process_frame
-	Cartes.quitter(self)
-	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	await scene_changed
-	await _images(20)
-
-	print("\n-- De la carte d'essai à la carte de jeu --")
-	_verifier(_joueur.inventaire.pieces == 0, "la carte d'essai a sa partie à elle")
-	_joueur.inventaire.gagner_pieces(500)
+	var racine := root.get_children().map(func(n: Node) -> String: return n.name)  # sur la carte de jeu, où l'on finit
 	var quai: Vector3 = _gare().descente
-	await _voyager("essai", "jeu", CHEMIN)
-	_verifier(int(_partie(CHEMIN)["joueur"]["pieces"]) == 500, "la partie de la carte d'essai est écrite")
-	_verifier(_ou(CHEMIN).distance_to(quai) < 0.1, "elle reprendra au quai %s" % _ou(CHEMIN))
-	_verifier(_joueur.inventaire.pieces == 7, "la carte de jeu a retrouvé sa partie")
-	var heros: Node3D = current_scene.get_node("Player")
-	_verifier(Vector2(heros.global_position.x, heros.global_position.z).distance_to(Vector2(ici.x, ici.z)) < 1.0,
-		"le héros est là où il l'avait laissée %s" % heros.global_position)
-	_verifier(not Catalogue.systeme_actif("terminal"), "les réglages sont ceux de la carte de jeu")
+	await _voyager("jeu", "essai", CHEMIN_JEU)
+	_verifier(int(_partie(CHEMIN_JEU)["joueur"]["pieces"]) == 7, "la partie de la carte de jeu est écrite")
+	_verifier(_ou(CHEMIN_JEU).distance_to(quai) < 0.1, "elle reprendra au quai %s" % _ou(CHEMIN_JEU))
+	_verifier(_joueur.inventaire.pieces == 0, "aucune pièce n'est passée d'une carte à l'autre")
 	var choix := ConfigFile.new()
 	choix.load(CHOIX)
-	_verifier(choix.get_value("accueil", "carte", "") == "jeu", "l'accueil proposera la carte de jeu")
+	_verifier(choix.get_value("accueil", "carte", "") == "essai", "l'accueil proposera la carte d'essai")
+
+	print("\n-- Et retour --")
+	_joueur.inventaire.gagner_pieces(500)
+	await _voyager("essai", "jeu", CHEMIN)
+	_verifier(_joueur.inventaire.pieces == 7, "la carte de jeu a retrouvé sa partie")
+	_verifier(int(_partie(CHEMIN)["joueur"]["pieces"]) == 500, "celle de la carte d'essai est écrite")
+	_verifier(not Catalogue.systeme_actif("terminal"), "les réglages sont ceux de la carte de jeu")
 	# PasserLaScene (passer_la_scene.gd) : posé par les scènes de la carte d'essai, il reste exprès.
 	var restes := root.get_children().map(func(n: Node) -> String: return n.name).filter(func(n: String) -> bool:
 		return n not in racine and n != "PasserLaScene")
 	_verifier(restes.is_empty(), "rien du train n'est resté à la racine %s" % [restes])
 
-	unload_current_scene()
-	await process_frame
-	Cartes.quitter(self)
-	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	await scene_changed
-	await _images(20)
-	_verifier(_joueur.inventaire.pieces == 500, "de retour par l'accueil, la carte d'essai retrouve la sienne")
 	await _tester_la_voie_bloquee()
 	_effacer()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -140,16 +123,6 @@ func _voyager(de: String, vers: String, chemin: String) -> void:
 		return current_scene != null and current_scene.carte == vers, 90.0)
 	_verifier(change, "la carte a changé : %s" % vers)
 	if not change:
-		return
-	if _gare() == null:  # la carte de jeu : il reprend là où il était
-		var fini := await _jusqu_a(func() -> bool: return get_nodes_in_group("voyage").is_empty(), 40.0)
-		process_frame.disconnect(compter)
-		await _images(60)
-		var arrive: CharacterBody3D = current_scene.get_node("Player")
-		_verifier(fini and not paused and arrive.is_physics_processing() and not arrive.get_node("CombatJoueur").intouchable,
-			"pas de gare ici : le tunnel disparaît, le héros a la main")
-		_verifier(not plus_d_une[0], "jamais deux cartes à la fois")
-		_verifier(FileAccess.file_exists(chemin), "partie écrite : %s" % chemin.get_file())
 		return
 	var vu := await _jusqu_a(func() -> bool:
 		return _gare() != null and _gare().etat == Gare.Etat.ARRIVEE, 40.0)
@@ -185,4 +158,4 @@ func _tester_la_voie_bloquee() -> void:
 	_verifier("La voie est bloquée, retour à la gare." in messages, "et le dit")
 	_verifier(heros.global_position.distance_to(gare.descente) < 0.5 and not heros.get_node("CombatJoueur").intouchable,
 		"le héros est sur le quai, comme avant")
-	_verifier(_joueur.inventaire.pieces == 500 and _sauvegarde.actif, "sa partie continue")
+	_verifier(_joueur.inventaire.pieces == 7 and _sauvegarde.actif, "sa partie continue")

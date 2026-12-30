@@ -78,10 +78,34 @@ func _lancer() -> void:
 	await _physique(10)
 	await _tester_l_autre_arme()
 	await _tester_les_fenetres()
-	_facons.rendre()
-	await _physique(3)
+	await _tester_la_mort()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
+
+
+# La mort fait perdre le fusil partout : en main, au sac, au coffre du compte.
+func _tester_la_mort() -> void:
+	print("-- La mort --")
+	var donnees := root.get_node("Joueur")
+	var fusil: String = _soldat.FUSIL
+	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
+	coffre.ajouter(fusil, 1)
+	donnees.inventaire.ajouter(fusil, 1)
+	_verifier(_soldat.en_main and _soldat.possede_un_fusil(), "fusil en main, un autre au sac, un au coffre")
+	_lignes.clear()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	donnees.personnage.immortel = false
+	_combat.tuer(true, "essai")
+	await _images(3)
+	_verifier(not _soldat.possede_un_fusil() and donnees.personnage.equipement.a_lui("arme") != fusil
+		and not donnees.inventaire.possede(fusil, 1) and not coffre.possede(fusil, 1), "mort : plus aucun fusil, ni en main, ni au sac, ni au coffre")
+	_verifier(_facons.en_cours == "" and not _soldat.en_main, "et le Soldat est rendu")
+	_verifier(_dit("[soldat] fusil perdu (mort) : en main, au sac, au coffre"), "le journal le dit : %s" % _lignes.filter(func(l: String) -> bool: return "perdu" in l))
+	var epave := _carte.find_child("Epave", true, false)
+	if epave != null:
+		await _images(3)
+		_verifier(epave.fusil.visible, "le fusil attend de nouveau dans l'épave")
+	await _physique(3)
 
 
 func _tester_l_autre_arme() -> void:

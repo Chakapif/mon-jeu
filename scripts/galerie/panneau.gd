@@ -18,6 +18,7 @@ signal place_demandee
 signal tour_demande(oui: bool)
 signal quart_demande
 signal geste_demande(geste: String, en_boucle: bool)
+signal attaque_demandee(commande: String)
 signal lumiere_demandee(nom: String)
 signal fermeture_demandee
 
@@ -39,6 +40,7 @@ var _etat: Label
 var _commentaire: LineEdit
 var _gestes: ItemList
 var _boucle: CheckBox
+var _attaques: VBoxContainer     # ses attaques en boucle, s'il en a (exposition.gd)
 var _lumieres := {}
 var _choix: Array[Button] = []
 var _gauche: PanelContainer
@@ -213,6 +215,25 @@ func _faire_la_gauche() -> void:
 	_boucle.focus_mode = Control.FOCUS_NONE
 	_boucle.pressed.connect(_jouer)
 	colonne.add_child(_boucle)
+	_attaques = VBoxContainer.new()
+	_attaques.add_theme_constant_override("separation", 2)
+	_attaques.visible = false
+	colonne.add_child(_attaques)
+
+
+## Un bouton par attaque : [{"texte", "commande"}]. Sans attaque, rien ne se voit.
+func montrer_les_attaques(attaques: Array) -> void:
+	for vieux in _attaques.get_children():
+		vieux.queue_free()
+		_attaques.remove_child(vieux)
+	_attaques.visible = not attaques.is_empty()
+	if attaques.is_empty():
+		return
+	_texte(_attaques, &"Rubrique").text = "Ses attaques, en boucle"
+	for attaque: Dictionary in attaques:
+		var bouton := _bouton(_attaques, attaque["texte"], attaque_demandee.emit.bind(attaque["commande"]))
+		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.tooltip_text = attaque["commande"]
 
 
 func _jouer() -> void:

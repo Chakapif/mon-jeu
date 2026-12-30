@@ -103,7 +103,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
-| La gare et le train vers la carte de jeu | jouable |
+| La gare et le train entre les deux cartes | pris dans le jeu |
 | Garlon, le chevalier qu'on ne voit pas | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
@@ -203,6 +203,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | La salve de runes dorée | jouable |
 | Runes des boss | jouable |
 | Dague rapide, épée moyenne, hache lente | jouable |
+| Des sacs plus grands chez les marchands, jusqu'à 64 cases | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
 | Sons provisoires, en attendant les vrais | jouable |
@@ -1144,11 +1145,6 @@ Un parcours de ce qu'il y a de nouveau, pour quelqu'un qui connaît déjà le je
 - **Comment l'essayer** : Échap, « Changer de carte », puis « Découverte guidée ». Suivre l'objectif. F1 cache les fenêtres, F2 ouvre la liste des chapitres.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "decouverte_guidee" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et changer CARTE dans scripts/partie_decouverte.gd. Ses commandes sont celles de la carte d'essai.
 
-| Réglage | Carte de jeu | Carte d'essai | Fichier |
-|---|---|---|---|
-| Morts dans un chapitre avant de proposer un coup de main | 3 | 3 | `scripts/bdd/data/decouverte.json` |
-| Coup de main : part de chaque coup qui passe encore | 0.5 | 0.5 | `scripts/bdd/data/decouverte.json` |
-
 ## Dégâts de chute
 
 **État** : jouable (suivi : [#347](https://github.com/Chakapif/mon-jeu/issues/347))
@@ -1813,23 +1809,23 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 | Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
 | Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
 
-## La gare et le train vers la carte de jeu
+## La gare et le train entre les deux cartes
 
-**État** : jouable (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
+**État** : pris dans le jeu (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
 
-Une porte dans le mur de droite du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.
+Une porte dans le mur de droite du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. On arrive sur le quai de l'autre carte.
 
-- **Où** : Au château, sortir par la porte de droite : le quai est à gauche.
+- **Où** : Au château, sur les deux cartes : sortir par la porte de droite : le quai est à gauche.
 - **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train finit son tour tout seul. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.
-- **Pour le mettre dans le jeu** : Accord du game designer donné (issue 257), mais pour l'instant la gare n'est que sur la carte d'essai. Pour la carte de jeu : ajouter "jeu" à la ligne « gare » de systemes_reserves.json, mettre "gare": true dans systemes.json, et choisir entre l'impasse de gare.json et la boucle de essai/gare.json. Reste aussi à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde.
+- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 257). Reste à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde. Pour l'éteindre partout : "gare": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| où il mène, et ce que dit le chauffeur | [{ "carte": "essai", "nom": "La carte d\'essai", "texte": "Ce train mène à la carte d\'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d\'ici ne bouge pas, elle t\'attend sur le quai." }] | [{ "carte": "jeu", "nom": "La carte de jeu", "texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Il n\'y a pas de gare là-bas : tu reprendras là où tu l\'avais laissé, et tu reviendras ici par l\'accueil. Celui-ci t\'attend sur le quai, rien n\'est mélangé." }] | `scripts/bdd/data/gare.json` |
-| la voie, le quai et l'endroit où l'on descend | { "boucle": false, "voie": [[104.5, 0.95, 34.0], [104.5, 0.95, 80.0], [104.5, 0.75, 100.0], [104.5, 0.3, 120.0], [104.5, 0.1, 138.0], [104.5, 0.25, 156.0], [104.5, 0.25, 198.0]], "milieu_au_quai_m": 14.0, "quai": { "x": [92.0, 101.9], "z": [36.0, 61.0], "haut_m": 1.5, "marches": "nord" }, "chauffeur": [100.6, 55.0], "chauffeur_cap_deg": -90.0, "descente": [100.0, 42.0] } | { "boucle": true, "voie": [[104.5, 0.35, 197.0], [104.5, 0.35, 145.0], [104.5, 0.55, 120.0], [104.5, 1.0, 100.0], [104.5, 1.1, 80.0], [104.5, 1.35, 57.0, 0.0, 0.0, 5.0, 0.0, -0.1, -7.18], [91.5, 0.45, 44.0, 7.18, 0.1, 0.0, 0.0, 0.0, 0.0], [80.0, 0.45, 44.0, 0.0, 0.0, 0.0, -7.18, 0.0, 0.0], [67.0, 1.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
-| les voitures du train | { "rails": "res://assets/quaternius/train/rail.glb", "attelage_m": 0.0, "voitures": [{ "modele": "res://assets/quaternius/train/locomotive.glb", "echelle": 1.6, "tourne_deg": -90.0, "place_m": 5.8, "corps_m": [4.4, 5.6, 12.9], "roues": "*Wheel*", "cheminee": [0.0, 5.9, -5.2] }, { "modele": "res://assets/quaternius/train/wagon.glb", "echelle": 1.6, "tourne_deg": -90.0, "place_m": -6.6, "corps_m": [3.3, 2.3, 12.9], "roues": "*Wheel*", "plancher_m": 1.15, "coupe": { "piece": "Locomotive_Wagon*", "haut": 1.45 } }] } | { "ecartement_m": 1.3, "attelage_m": -0.1, "voitures": [{ "modele": "res://assets/gare/klamath.glb", "loin": "res://assets/gare/klamath-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "cheminee": [0.0, 3.2, -3.0] }, { "modele": "res://assets/gare/klamath-tender.glb", "loin": "res://assets/gare/klamath-tender-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0 }, { "modele": "res://assets/gare/wagon-1922.glb", "loin": "res://assets/gare/wagon-1922-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "plancher_m": 1.05 }] } | `scripts/bdd/data/gare.json` |
-| les objets du quai | [{ "place": [92.4, 0.0, 37.0] }, { "place": [92.4, 0.0, 60.0] }] | [{ "modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60.0, "place": [110.65, 0.0, 62.1], "cap_deg": 90.0, "lumiere": [2.6, 2.0, 0.0], "butees": [[0.0, 0.8, 2.55, 8.0, 1.6, 0.9], [0.0, 0.8, -2.55, 8.0, 1.6, 0.9], [0.0, 2.3, 1.75, 8.0, 1.4, 0.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
-| vitesse du train (m/s) | 12 | 14 | `scripts/bdd/data/gare.json` |
+| où il mène, et ce que dit le chauffeur | [{ "carte": "essai", "nom": "La carte d\'essai", "texte": "Ce train mène à la carte d\'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d\'ici ne bouge pas, elle t\'attend sur le quai." }] | [{ "carte": "jeu", "nom": "La carte de jeu", "texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Tu arrives sur le quai, et un train te ramène ici. Celui-ci t\'attend sur le quai, rien n\'est mélangé." }] | `scripts/bdd/data/gare.json` |
+| la voie, le quai et l'endroit où l'on descend | { "boucle": true, "voie": [[104.5, 0.35, 197.0], [104.5, 0.35, 145.0], [104.5, 0.55, 120.0], [104.5, 1.0, 100.0], [104.5, 1.1, 80.0], [104.5, 1.35, 57.0, 0.0, 0.0, 5.0, 0.0, -0.1, -7.18], [91.5, 0.45, 44.0, 7.18, 0.1, 0.0, 0.0, 0.0, 0.0], [80.0, 0.45, 44.0, 0.0, 0.0, 0.0, -7.18, 0.0, 0.0], [67.0, 1.… (la suite dans le fichier) | { "boucle": true, "voie": [[104.5, 0.35, 197.0], [104.5, 0.35, 145.0], [104.5, 0.55, 120.0], [104.5, 1.0, 100.0], [104.5, 1.1, 80.0], [104.5, 1.35, 57.0, 0.0, 0.0, 5.0, 0.0, -0.1, -7.18], [91.5, 0.45, 44.0, 7.18, 0.1, 0.0, 0.0, 0.0, 0.0], [80.0, 0.45, 44.0, 0.0, 0.0, 0.0, -7.18, 0.0, 0.0], [67.0, 1.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
+| les voitures du train | { "ecartement_m": 1.3, "attelage_m": -0.1, "voitures": [{ "modele": "res://assets/gare/klamath.glb", "loin": "res://assets/gare/klamath-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "cheminee": [0.0, 3.2, -3.0] }, { "modele": "res://assets/gare/klamath-tender.glb", "loin": "res://assets/gare/klamath-tender-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0 }, { "modele": "res://assets/gare/wagon-1922.glb", "loin": "res://assets/gare/wagon-1922-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "plancher_m": 1.05 }] } | { "ecartement_m": 1.3, "attelage_m": -0.1, "voitures": [{ "modele": "res://assets/gare/klamath.glb", "loin": "res://assets/gare/klamath-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "cheminee": [0.0, 3.2, -3.0] }, { "modele": "res://assets/gare/klamath-tender.glb", "loin": "res://assets/gare/klamath-tender-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0 }, { "modele": "res://assets/gare/wagon-1922.glb", "loin": "res://assets/gare/wagon-1922-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "plancher_m": 1.05 }] } | `scripts/bdd/data/gare.json` |
+| les objets du quai | [{ "modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60.0, "place": [110.65, 0.0, 62.1], "cap_deg": 90.0, "lumiere": [2.6, 2.0, 0.0], "butees": [[0.0, 0.8, 2.55, 8.0, 1.6, 0.9], [0.0, 0.8, -2.55, 8.0, 1.6, 0.9], [0.0, 2.3, 1.75, 8.0, 1.4, 0.… (la suite dans le fichier) | [{ "modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60.0, "place": [110.65, 0.0, 62.1], "cap_deg": 90.0, "lumiere": [2.6, 2.0, 0.0], "butees": [[0.0, 0.8, 2.55, 8.0, 1.6, 0.9], [0.0, 0.8, -2.55, 8.0, 1.6, 0.9], [0.0, 2.3, 1.75, 8.0, 1.4, 0.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
+| vitesse du train (m/s) | 14 | 14 | `scripts/bdd/data/gare.json` |
 | temps passé dans le tunnel, au moins (s) | 6 | 6 | `scripts/bdd/data/gare.json` |
 | pas de départ après un coup reçu (s) | 5 | 5 | `scripts/bdd/data/gare.json` |
 
@@ -2404,7 +2400,7 @@ Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est 
 
 **État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
-Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Quatre différences : elle ne fait pas voler, un coup reçu la fait lâcher, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
+Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
 
 - **Où** : Dans la cour du château, chez Gaspard, près de la porte.
 - **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place, et en main. V la range ou la reprend, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
@@ -2414,7 +2410,7 @@ Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, to
 |---|---|---|---|
 | Zoom le plus fort de celle du marchand | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
 | Zoom le plus faible (0,05 : vingt fois plus loin) | 0.05 | 0.05 | `scripts/bdd/data/longue_vue.json` |
-| Ce qui ne s'épuise jamais chez les marchands | ["longue_vue_commune"] | ["longue_vue_commune"] | `scripts/bdd/data/marchand.json` |
+| Ce qui ne s'épuise jamais chez les marchands | ["longue_vue_commune", "sac_40", "sac_48", "sac_56", "sac_64"] | ["longue_vue_commune", "sac_40", "sac_48", "sac_56", "sac_64"] | `scripts/bdd/data/marchand.json` |
 
 ## Un loup à sauver
 
@@ -3563,6 +3559,21 @@ La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux
 | Dague : portée du coup (m) | — | 2 | `scripts/bdd/data/objets.json` |
 | Hache : recul de chaque coup (m) | — | 0.5 | `scripts/bdd/data/objets.json` |
 | Recul de la touche 1 : au plus tant de fois celui de l'épée | 1.5 | 1.5 | `scripts/bdd/data/reglages.json` |
+
+## Des sacs plus grands chez les marchands, jusqu'à 64 cases
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Le sac du départ a 32 cases. Gaspard vend ceux de 40, 48 et 56 cases ; Thibault seul, celui de 64. Le nombre est la taille du sac, pas un ajout. Acheter un sac remplace l'ancien et garde chaque objet à sa place ; l'ancien ne se revend pas, un sac plus petit ou pareil se refuse. Les prix montent vite, calés sur l'or d'un joueur pendant les 40 heures. La taille reste après une mort ; une partie d'avant reste à 32. Choix provisoires.
+
+- **Où** : Chez Gaspard, au château, et chez Thibault, le marchand d'armures.
+- **Comment l'essayer** : Clic droit sur Gaspard : rubrique « Sacs ». Acheter le sac de 40 cases : le sac (B) a 40 cases, tout reste à sa place. Racheter le même : refusé. Chez Thibault, le sac de 64 : la fenêtre du sac défile. Mourir, rouvrir la partie : toujours 64.
+- **Pour le mettre dans le jeu** : Mettre "sacs_a_vendre" à true dans scripts/bdd/data/systemes.json et ajouter "jeu" à sa ligne de scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| les quatre sacs (sac_40 à sac_64) : leur taille (« cases »), leur prix (« valeur ») et leur marchand (« vendeur ») | voir le fichier | voir le fichier | `scripts/bdd/data/objets.json` |
+| toujours en stock, sans fin | { "bois": ["hache_bucheron"], "pierre": ["pioche"], "longue_vue_commune": ["longue_vue_commune"], "sacs_a_vendre": ["sac_40", "sac_48", "sac_56", "sac_64"] } | { "bois": ["hache_bucheron"], "pierre": ["pioche"], "longue_vue_commune": ["longue_vue_commune"], "sacs_a_vendre": ["sac_40", "sac_48", "sac_56", "sac_64"] } | `scripts/bdd/data/marchand.json` |
 
 ## Signes en fer forgé
 

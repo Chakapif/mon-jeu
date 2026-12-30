@@ -10,6 +10,8 @@ const Arene := preload("res://scripts/galerie/arene.gd")
 const Liaison := preload("res://scripts/galerie/liaison.gd")
 const Comparer := preload("res://scripts/galerie/comparer.gd")
 const Fenetre := preload("res://scripts/galerie/fenetre_montreur.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const PORT := 18737
 const PAS := 1.0 / 60.0
 const DEPART := Vector3(12.0, 0.1, -7.0)
@@ -133,6 +135,7 @@ func _lancer() -> void:
 	await _les_onglets()
 	await _chaque_ligne()
 	await _les_dragons()
+	await _ses_attaques()
 	await _choisir()
 	await _une_porte()
 	await _changer_de_sujet()
@@ -364,6 +367,44 @@ func _les_dragons() -> void:
 	vrai.free()
 
 
+# Ses attaques se lancent aussi depuis l'arène : Sauron, puis l'une d'elles, par le bouton
+# « À tester » qui la joue en boucle.
+func _ses_attaques() -> void:
+	_partie("les attaques de Sauron chez Aldric")
+	var notes: Array[String] = []
+	var noter := func(texte: String) -> void: notes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	_expo.montrer_sujet("jeu-sorcier")
+	_verifier(await _jusqu_a(_pose.bind("jeu-sorcier"), 60.0), "le Sorcier est là")
+	_expo.etals[0].clic_droit()
+	await _attendre(0.2)
+	var boutons: Array = _expo._panneau._attaques.get_children().filter(func(n: Node) -> bool: return n is Button)
+	var textes: Array = boutons.map(func(b: Button) -> String: return b.text)
+	var commandes: Array = _expo.attaques().map(func(a: Dictionary) -> String: return a["commande"])
+	var toutes: Array = EssaiMJ.ATTAQUES.map(func(a: String) -> String: return "/boucle " + a)
+	_verifier(_expo._panneau._attaques.is_visible_in_tree() and boutons.size() == toutes.size() and commandes == toutes
+		and "Esquive ses lances" in textes, "ses attaques, les boutons de « À tester » : %s" % [textes])
+	var recues := []
+	var avant: Variant = Commandes._table.get("boucle")
+	Commandes.ajouter("boucle", "le même registre, pour l'essai", func(mots: PackedStringArray) -> String:
+		recues.append(Array(mots))
+		return "Sauron refait « %s » en boucle." % mots[0])
+	await _cliquer(boutons[0])
+	_verifier(recues == [["lances"]] and not _expo._panneau.visible, "un clic sur « %s » : /boucle lances, par le registre des commandes, et le panneau se ferme" % textes[0])
+	_verifier(notes.any(func(l: String) -> bool: return "attaque en boucle : /boucle lances" in l), "au journal : %s" % [notes.filter(func(l: String) -> bool: return "attaque" in l)])
+	if avant != null:
+		Commandes._table["boucle"] = avant
+	else:
+		Commandes.oublier("boucle")
+	_expo.montrer_sujet("jeu-infernal")
+	await _jusqu_a(_pose.bind("jeu-infernal"), 60.0)
+	_expo.etals[0].clic_droit()
+	await _attendre(0.2)
+	_verifier(not _expo._panneau._attaques.visible and _expo.attaques().is_empty(), "l'infernal n'en a pas : rien ne se montre")
+	_expo.fermer_le_panneau()
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+
+
 func _choisir() -> void:
 	_partie("choisir")
 	_expo.montrer_sujet("deux-modeles")
@@ -382,6 +423,7 @@ func _choisir() -> void:
 	_expo.voir("heros")
 	_verifier(_expo._camera_du_heros().current, "et retour à la vue du jeu")
 	await _les_boutons(etals)
+	await _guider()
 	_expo.repondre("prends")
 	_expo.repondre("prends")
 	await _jusqu_a(func() -> bool: return etals[1].candidat["reponse"] == "prends", 10.0)
@@ -428,6 +470,86 @@ func _les_boutons(etals: Array) -> void:
 	_expo.tourne = false
 	_expo.eclairer("jeu")
 	_expo.examiner(1)
+
+
+# La vue de près se guide à la souris, comme la caméra du jeu. De vrais événements de
+# souris, dans le monde, hors du panneau.
+func _guider() -> void:
+	_partie("guider la vue de près à la souris")
+	var notes: Array[String] = []
+	var noter := func(texte: String) -> void: notes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var rig: Node3D = _heros.camera_rig
+	var camera: Camera3D = _expo._camera
+	var ou := _point_du_monde()
+	for vue: String in ["entier", "pres", "cote"]:
+		_expo.voir(vue)
+		var centre: Vector3 = _expo.to_global(_expo._orbite["centre"])
+		var avant := [camera.global_position, rig.global_rotation, rig.pitch_pivot.rotation.x, rig.spring_arm.spring_length]
+		var loin := camera.global_position.distance_to(centre)
+		_souris(MOUSE_BUTTON_RIGHT, ou, [Vector2(40.0, 0.0), Vector2(40.0, 0.0), Vector2(0.0, -30.0)])
+		var vise := (-camera.global_basis.z).dot((centre - camera.global_position).normalized())
+		_verifier(camera.global_position.distance_to(avant[0]) > 0.2 and absf(camera.global_position.distance_to(centre) - loin) < 0.01
+			and vise > 0.999, "%s : clic droit tenu, elle tourne autour du modèle, à %.2f m de lui, et le regarde" % [vue, loin])
+		_verifier(rig.global_rotation.is_equal_approx(avant[1]) and rig.pitch_pivot.rotation.x == avant[2],
+			"%s : la caméra du héros, elle, n'a pas bougé" % vue)
+		_souris(MOUSE_BUTTON_RIGHT, ou, [Vector2(0.0, -3000.0)])
+		_verifier(camera.global_position.y > _expo.to_global(Vector3.UP * _expo._orbite["sol"]).y + 0.15,
+			"%s : la souris tout en haut, elle ne passe pas sous le sol (%.2f m)" % [vue, camera.global_position.y])
+		_souris(MOUSE_BUTTON_LEFT, ou, [Vector2(0.0, 3000.0)])
+		_verifier((-camera.global_basis.z).y > -0.99, "%s : au clic gauche aussi, jusqu'en haut sans se retourner" % vue)
+		var recul: float = camera.global_position.distance_to(centre)
+		for i in 3:
+			_souris(MOUSE_BUTTON_WHEEL_UP, ou, [])
+		var pres := camera.global_position.distance_to(centre)
+		_verifier(pres < recul * 0.8 and pres >= minf(float(_expo.reglages["orbite_proche_m"]), loin) - 0.01
+			and rig.spring_arm.spring_length == avant[3], "%s : la molette approche, de %.2f à %.2f m" % [vue, recul, pres])
+		for i in 40:
+			_souris(MOUSE_BUTTON_WHEEL_DOWN, ou, [])
+		_verifier(camera.global_position.distance_to(centre) <= loin * float(_expo.reglages["orbite_loin"]) + 0.01,
+			"%s : et éloigne, pas plus loin que prévu" % vue)
+	_expo.voir("heros")
+	var bras: float = rig.spring_arm.spring_length
+	_souris(MOUSE_BUTTON_WHEEL_UP, ou, [])
+	_verifier(rig.spring_arm.spring_length < bras, "dans la vue du jeu, la molette rapproche la caméra du héros, comme avant")
+	rig.spring_arm.spring_length = bras
+	_verifier(notes.any(func(l: String) -> bool: return "vue guidée à la souris" in l) and notes.any(func(l: String) -> bool: return "à la molette" in l),
+		"au journal : %s" % [notes.filter(func(l: String) -> bool: return "vue " in l)])
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_expo.examiner(1)
+
+
+## Un point de l'écran où l'on voit l'arène, pas le panneau.
+func _point_du_monde() -> Vector2:
+	var bords: Array[Rect2] = []
+	for morceau: Control in _expo._panneau.find_children("*", "Control", false, false):
+		if morceau.is_visible_in_tree():
+			bords.append(morceau.get_global_rect())
+	for x in range(640, 1280, 40):
+		for y in range(200, 600, 40):
+			if not bords.any(func(bord: Rect2) -> bool: return bord.has_point(Vector2(x, y))):
+				return Vector2(x, y)
+	return Vector2(640, 360)
+
+
+## Appuyer, glisser de [param pas], lâcher, dans la même image : la caméra (camera_rig.gd) ne
+## vérifie qu'à l'image suivante qu'un bouton est tenu.
+func _souris(bouton: MouseButton, ou: Vector2, pas: Array) -> void:
+	for enfonce: bool in ([true] if bouton in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] else [true, false]):
+		var clic := InputEventMouseButton.new()
+		clic.button_index = bouton
+		clic.pressed = enfonce
+		clic.position = ou
+		clic.global_position = ou
+		root.push_input(clic, true)
+		if enfonce:
+			for glisse: Vector2 in pas:
+				var bouge := InputEventMouseMotion.new()
+				bouge.position = ou
+				bouge.global_position = ou
+				bouge.relative = glisse
+				bouge.button_mask = MOUSE_BUTTON_MASK_RIGHT if bouton == MOUSE_BUTTON_RIGHT else MOUSE_BUTTON_MASK_LEFT
+				root.push_input(bouge, true)
 
 
 func _cliquer(bouton: Button, glisse := Vector2.ZERO) -> void:
@@ -548,6 +670,7 @@ func _sur_la_vraie_carte() -> void:
 	await _attendre(2.0)
 	var arene: Node3D = current_scene.get_node_or_null("Galerie")
 	_verifier(arene != null, "l'arène est posée")
+	_verifier(Commandes.a_une_fonction("boucle"), "et /boucle est là : les attaques de Sauron se lancent d'ici")
 	if arene == null:
 		return
 	var espace: PhysicsDirectSpaceState3D = current_scene.get_world_3d().direct_space_state
