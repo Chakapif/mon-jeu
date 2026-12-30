@@ -116,6 +116,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les squelettes fuient le lac des dragons | jouable |
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
+| Un lit et un coffre chez toi | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -1969,6 +1970,23 @@ Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa ma
 | en combien de parts la vie revient | 5 | 5 | `scripts/bdd/data/lit.json` |
 | temps au calme avant de pouvoir dormir (s) | 10 | 10 | `scripts/bdd/data/lit.json` |
 | un ennemi à moins que ça empêche de dormir (m) | 10 | 10 | `scripts/bdd/data/lit.json` |
+
+## Un lit et un coffre chez toi
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu repars de là et non du départ. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.
+
+- **Où** : Dans la maison que tu construis (touche H).
+- **Comment l'essayer** : H, puis 5 pour le lit et 6 pour le coffre, sur un sol déjà posé. R les tourne. Pour le lit : mourir, puis regarder d'où l'on repart. Pour le coffre : y ranger un objet sans valeur, attirer deux squelettes dans la maison et rester près d'eux.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lit_et_coffre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction », et « maison_attaquee » pour que le coffre puisse être détruit.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| vie du coffre de la maison | 300 | 300 | `scripts/bdd/data/construction.json` |
+| part des ennemis entrés qui frappent le coffre | 0.5 | 0.5 | `scripts/bdd/data/construction.json` |
+| le coffre abîmé se répare seul après (s) | 20 | 20 | `scripts/bdd/data/construction.json` |
+| le héros plus loin que ça, ils laissent le coffre (m) | 15 | 15 | `scripts/bdd/data/construction.json` |
 
 ## Longue-vue : voler et viser
 
