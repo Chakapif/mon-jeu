@@ -199,6 +199,7 @@ func _commande_son(arguments: PackedStringArray) -> String:
 		return _ecouter_la_voix(nom)
 	if not _provisoires.has(nom) or not evenements.has(nom):
 		return "Sons provisoires : " + ", ".join(PackedStringArray(_provisoires.keys()))
+	_dernier.erase(nom)   # un second clic s'entend aussi
 	var lecteur := jouer(nom)   # sans position : entendu tel quel, où qu'on soit
 	if lecteur == null:
 		return "Fichier introuvable pour « %s »" % nom
