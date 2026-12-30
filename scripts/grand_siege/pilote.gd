@@ -94,7 +94,9 @@ func jouer(delta: float) -> void:
 		return
 	if travaille and _menaces(DANGER).is_empty():
 		return  # menacé, il lâche tout et se bat
-	if not _nuit.attente() and (_abattre(delta) if tient > 0.0 else _se_battre(delta)):
+	# Le mur tombé, la cour basse est au flot : il ne s'y laisse pas prendre, il remonte.
+	var recule: bool = _nuit.acte >= _nuit.Acte.MINE and _heros.global_position.z < 44.0
+	if not _nuit.attente() and not recule and (_abattre(delta) if tient > 0.0 else _se_battre(delta)):
 		return
 	_pense -= delta
 	var idee := _choisir()
@@ -131,6 +133,12 @@ func _choisir() -> Array:
 				if not _nuit.preparatifs.fait(nom):
 					return [nom, _cliquer_pour.bind(nom)]
 		return ["attendre", _y_aller.bind(Vector3(4.0, 9.05, 0.8), 0.7)]
+	# Le bélier d'abord : s'il passe, le flot entre par la porte. Puis, la porte ou le mur tombés,
+	# la herse, que la foule ne passe pas d'un coup.
+	if seulement < 0 and _nuit.acte < _nuit.Acte.MINE and _nuit.belier.frappe() and _nuit.preparatifs.pierres() > 0:
+		return ["les pierres", _cliquer.bind(_nuit.preparatifs, 1.2)]
+	if seulement < 0 and (_nuit.porte.est_tombee() or _nuit.suite.mur_tombe) and _nuit.suite.herse.peut_tomber():
+		return ["la herse", _cliquer.bind(_nuit.suite.herse, 2.0)]
 	var but := _le_plus_pres()
 	if but != null:
 		return ["au contact", _y_aller.bind(but.global_position, 2.0)]
