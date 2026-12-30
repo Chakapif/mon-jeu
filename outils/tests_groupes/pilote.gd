@@ -35,7 +35,7 @@ var _autoloads: Array[Dictionary] = []
 var _statiques := PackedStringArray()
 var _liaisons_arbre: Array = []
 var _liaisons_racine: Array = []
-var _meta_moteur := PackedStringArray()
+var _meta_moteur: Array = []
 var _singletons := PackedStringArray()
 var _moniteurs: Array = []
 var _bus: Array = []
@@ -141,7 +141,7 @@ func demarrer(tests: PackedStringArray) -> void:
 		premier = false
 		await _jouer(chemin)
 	print("%s TOUT FINI" % MARQUE)
-	Engine.remove_meta("tests_groupes")
+	arbre.set_script(null)   # le dernier test n'a pas d'image de plus ni de second _finalize
 	arbre.quit(0)
 
 
@@ -283,7 +283,7 @@ func _statiques_a_zero() -> void:
 		reste = encore
 		if reste.is_empty():
 			return
-	print("%s NOTE variables static non remises (des objets de ces scripts vivent encore) : %s" % [MARQUE, ", ".join(reste)])
+	print("%s NOTE variables static non remises (des objets de ces scripts vivent encore) : %s" % [MARQUE, ", ".join(PackedStringArray(reste))])
 
 
 func _remettre_bus() -> void:
