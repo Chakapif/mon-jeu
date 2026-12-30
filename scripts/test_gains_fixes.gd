@@ -138,6 +138,8 @@ func _tester_sans_hasard() -> void:
 	var vus: Array = []
 	for essai in 2:
 		_joueur.reinitialiser()
+		# Au niveau maximum : un niveau gagné joue son son, d'une hauteur au hasard ; ce n'est pas du butin.
+		_joueur.personnage.gagner_niveaux(Catalogue.niveau_max())
 		seed(1234)
 		var temoin := randi()
 		seed(1234)
@@ -160,7 +162,7 @@ func _tester_la_sauvegarde() -> void:
 	_verifier(_joueur.inventaire.vers_dictionnaire().has("hache:legendaire:30"), "et son légendaire du sac")
 	_verifier(_joueur.inventaire.pieces == 1234, "et son argent")
 	_verifier(_joueur.gains_fixes.is_empty(), "elle n'a encore rien gagné sans hasard : tout reste à gagner")
-	GainsFixes.gagner(_joueur, "ennemi:roi_du_tumulus")
+	GainsFixes.noter(_joueur, "ennemi:roi_du_tumulus")  # sans son expérience : le niveau 42 reste à vérifier
 	var relue: Dictionary = _joueur.vers_dictionnaire()
 	_joueur.reinitialiser()
 	_joueur.charger_dictionnaire(relue)
