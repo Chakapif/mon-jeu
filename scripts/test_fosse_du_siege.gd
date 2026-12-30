@@ -75,7 +75,8 @@ func _sur_la_chaussee(p: Vector3) -> bool:
 
 
 func _poser(ou: Vector2) -> bool:
-	_heros.global_position = Vector3(ou.x, _nuit.hauteur(ou.x, ou.y) + 0.05, ou.y)
+	# Un peu au-dessus du sol : sur une pente, son pied rond toucherait déjà le flanc.
+	_heros.global_position = Vector3(ou.x, _nuit.hauteur(ou.x, ou.y) + 0.2, ou.y)
 	_heros.velocity = Vector3.ZERO
 	return not _heros.test_move(_heros.global_transform, Vector3.ZERO, null, 0.001, false)
 
@@ -114,19 +115,24 @@ func _tester_le_pied_du_mur() -> void:
 	print("-- Le pied du mur, tous les %.0f m --" % PAS_M)
 	var ouest: Array[Vector2] = []
 	var est: Array[Vector2] = []
+	var sans_place: Array[float] = []
 	var x := CHAUSSEE_X - 4.0
 	while x >= -40.0:
 		var ici = _au_pied(x)
 		if ici != null:
 			ouest.append(ici)
+		else:
+			sans_place.append(x)
 		x -= PAS_M
 	x = CHAUSSEE_X + 4.0
 	while x <= 40.0:
 		var ici = _au_pied(x)
 		if ici != null:
 			est.append(ici)
+		else:
+			sans_place.append(x)
 		x += PAS_M
-	_verifier(ouest.size() >= 24 and est.size() >= 12, "%d points à l'ouest de la porte, %d à l'est" % [ouest.size(), est.size()])
+	_verifier(sans_place.is_empty(), "%d points à l'ouest de la porte, %d à l'est ; aucune place pour lui en x = %s" % [ouest.size(), est.size(), sans_place])
 	for cote in [ouest, est]:
 		var avant := Vector2.INF  # le point voisin, déjà remonté
 		for ici: Vector2 in cote:
