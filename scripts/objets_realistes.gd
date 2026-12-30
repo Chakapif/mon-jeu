@@ -43,6 +43,11 @@ static func habiller(objets: Dictionary, pnjs: Dictionary, capacites: Dictionary
 	for tir: Dictionary in tirs + capacites.values():
 		if projectiles.has(tir.get("modele", "")):
 			tir["modele"] = projectiles[tir["modele"]]
+	var portes: Dictionary = fiche()["portes"]
+	for pnj: Dictionary in pnjs.values():
+		var voleur: Dictionary = pnj.get("voleur", {})
+		if portes.has(voleur.get("sac", "")):
+			voleur["sac"] = portes[voleur["sac"]]
 
 
 ## Une photo garde ses couleurs : seul son cadre dit la rareté. Un dessin blanc, lui, se teinte.
