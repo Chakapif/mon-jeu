@@ -8,7 +8,8 @@ extends Node
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
 ##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle", "souffle",
 ##     "bond", "pique" (pique_de_l_elfe.gd), "esquive", et les coups ultimes (ultimes.gd) ;
-##   - la jauge de coup ultime se remplit.
+##   - la jauge de coup ultime se remplit ;
+##   - quatre_coups.gd, avec son système, compte les coups de la touche 1.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
 ##
 ## On vise en se tournant, jamais avec un curseur : tout part là où regarde la
@@ -36,6 +37,7 @@ const HacheVolante := preload("res://scripts/hache_volante.gd")
 const PiqueDeLElfe := preload("res://scripts/pique_de_l_elfe.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
+const QuatreCoups := preload("res://scripts/quatre_coups.gd")
 const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
 const ViseeDeZone := preload("res://scripts/visee_de_zone.gd")
@@ -62,6 +64,8 @@ var frappes: Node
 var pique: Node
 var viseur: Node
 var encaisse: Node
+## Ce qui allume les touches 2 et 4, ou null si le système est éteint.
+var quatre_coups: Node
 
 var _combat: Node
 var _joueur: CharacterBody3D
@@ -116,6 +120,9 @@ func _ready() -> void:
 	encaisse = Encaisse.new()
 	add_child(encaisse)
 	add_child(EffetsPersonnage.new())
+	if QuatreCoups.actif():
+		quatre_coups = QuatreCoups.new()
+		add_child(quatre_coups)
 	_reprendre_la_partie()
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	_observer_les_ennemis.call_deferred()
@@ -313,6 +320,8 @@ func tout_arreter() -> void:
 	encaisse.finir()
 	ultimes.arreter()
 	_vider_la_jauge()
+	if quatre_coups != null:
+		quatre_coups.remettre_a_zero()
 
 
 # --- Viser -------------------------------------------------------------------
@@ -359,6 +368,8 @@ func _frapper_en_eventail(capacite: Dictionary) -> void:
 		EffetsDanger.poussiere_ronde(_joueur, 0.8, float(capacite["portee"]), 1.2)
 	elif not touches.is_empty():
 		_combat._charges += 1
+		if quatre_coups != null:
+			quatre_coups.compter(capacite, quatre_coups.serie())
 		if _style_de_jauge == "guerrier":
 			_remplir(float(Styles.reglages()["jauge"]["par_coup"]) * touches.size())
 
@@ -902,6 +913,8 @@ func _physics_process(delta: float) -> void:
 
 func _sur_style_change() -> void:
 	_suivre_l_equipement()
+	if quatre_coups != null:
+		quatre_coups.suivre_l_equipement()
 	var nouveau := Styles.style_de(_donnees.personnage.equipement)
 	if nouveau != _style:
 		_style = nouveau

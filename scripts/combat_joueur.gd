@@ -53,6 +53,7 @@ extends Node
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
+##   compte         ce que vaut ce coup de la touche 1 s'il touche, 1 sinon (quatre_coups.gd)
 ##   tant_que_tenue (projectile) la touche gardée enfoncée le relance (tir_tenu.gd)
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
@@ -1146,6 +1147,11 @@ func _tirer(ecart := 0.0) -> void:
 	projectile.acharnement = _en_cours.get("acharnement", 0.0)
 	if _en_cours.get("charge", false):
 		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
+	var quatre_coups: Node = pouvoirs.quatre_coups if pouvoirs != null else null
+	if quatre_coups != null:  # une boule qui ne blesse que par son explosion compte aussi
+		var serie: int = quatre_coups.serie()
+		var tir := _en_cours
+		projectile.coup_porte.connect(func(_touche: Node3D, _degats: int) -> void: quatre_coups.compter(tir, serie), CONNECT_ONE_SHOT)
 	if _en_cours.has("rapproche"):
 		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]), CONNECT_ONE_SHOT)
 	if pouvoirs != null:

@@ -37,6 +37,7 @@
 	{
 		"_arbalete": "lente et lourde : 85 dégâts par seconde en blanc, comme l'arc. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
+		"compte": 2,
 		"nom": "Tir lourd",
 		"explication": "Garde la touche enfoncée pour tirer sans arrêt. Un carreau énorme qui traverse {touches_max} ennemis. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,

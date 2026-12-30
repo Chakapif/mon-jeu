@@ -53,6 +53,13 @@
 	},
 	"_niveaux_au_reveil": "Avec le système « reveil_blanc » : cinq sorts dès le niveau 1, le coup ultime au niveau 10. À part de « sorts », où toute autre clé est une liste de sorts.",
 	"niveaux_au_reveil": {"arme": [1, 1, 10], "tenue": [1, 1, 1]},
+	"_quatre_coups": "Système « quatre_coups » : tant de « coups » de la touche 1 qui touchent allument les touches de « cases » (à partir de 0) pendant duree_s. compte_instantanee : ce que vaut la boule de feu instantanée de la robe ; ailleurs, c'est « compte » dans capacites.json, 1 sinon.",
+	"quatre_coups": {
+		"cases": [1, 3],
+		"coups": 4,
+		"duree_s": 6.0,
+		"compte_instantanee": 2
+	},
 	"_sans_bouclier": "Sans vrai bouclier en main gauche, un sort devient celui-ci : même touche, même niveau, et une seule recharge pour les deux.",
 	"sans_bouclier": {
 		"blocage": "parade"
