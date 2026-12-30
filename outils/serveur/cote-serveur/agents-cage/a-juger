@@ -1,0 +1,4 @@
+#!/bin/bash
+# a-juger <image> "ce qui a changé" : range l'image là où le juge la trouve, et l'inscrit dans la liste
+[ $# = 2 ] && [ -f "$1" ] || { echo 'a-juger <image> "ce qui a changé"' >&2; exit 2; }
+n="$(date +%d-%Hh%M)-$(basename "$1")"; cp -- "$1" "$IMAGES/$n" && printf '%s | %s | %s | %s\n' "$(date '+%d/%m %H:%M')" "$(git rev-parse --short HEAD 2>/dev/null)" "$IMAGES/$n" "$2" >>"$IMAGES/a-juger.txt" && echo "$IMAGES/$n"
