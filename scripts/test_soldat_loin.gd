@@ -90,6 +90,16 @@ func _sol(lieu: Vector3) -> Vector3:
 	return lieu if touche.is_empty() else touche["position"] + Vector3.UP * 0.1
 
 
+# Un sol à 90 m du poste : dans le vide, le héros tomberait et reviendrait au départ.
+func _a_90_m(poste: Vector3) -> Vector3:
+	for sens: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var lieu := poste + sens * 90.0
+		var sol := _sol(lieu)
+		if sol != lieu:
+			return sol
+	return poste + Vector3.RIGHT * 90.0
+
+
 func _aller_a(ici: Vector3) -> void:
 	_joueur.global_position = ici + Vector3.UP * 3.0
 	_joueur.velocity = Vector3.ZERO
@@ -103,7 +113,7 @@ func _tester_la_bulle() -> void:
 	_verifier(rang >= 0, "un poste d'ennemi sur la carte d'essai")
 	if rang < 0:
 		return
-	var lieu: Vector3 = _bulle.obtenir_postes()[rang]["position"] + Vector3(90.0, 0.0, 0.0)
+	var lieu := _a_90_m(_bulle.obtenir_postes()[rang]["position"])
 	_aller_a(lieu)
 	await _physique(240)
 	var avant := _eveilles()
@@ -114,6 +124,7 @@ func _tester_la_bulle() -> void:
 		"fusil en main : chargés à %.0f m, éveillés à %.0f m" % [Bulle.entree_ennemis(), Bulle.rayon_actif()])
 	_aller_a(lieu)
 	await _physique(240)
+	print("        le soldat est à %.0f m de son point de départ" % Bulle.distance_a_plat(lieu, _joueur.global_position))
 	_verifier(_charge(rang), "le soldat à 90 m : il est là (à %.0f m)" % Bulle.distance_a_plat(_bulle.obtenir_postes()[rang]["position"], _joueur.global_position))
 	var manquants: Array = _bulle.obtenir_postes().filter(func(p: Dictionary) -> bool:
 		return p["vivant"] and not p["charge"] and Bulle.distance_a_plat(p["position"], _joueur.global_position) < 100.0)
