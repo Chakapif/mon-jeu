@@ -31,10 +31,12 @@ const ECART := 4
 const COLONNES := 10
 const LIGNES_VISIBLES := 10
 const HAUT := 62.0
-## Avec les onglets : 5 x 5 cases, plus grandes, et la colonne des noms.
-const TAILLE_CASE_ONGLET := Vector2(48, 48)
+## Avec les onglets : 5 x 5 cases un peu plus grandes, et la colonne des noms. La fenêtre
+## reste entre les barres de vie (à gauche) et la minimap (à droite).
+const TAILLE_CASE_ONGLET := Vector2(44, 44)
 const COLONNES_ONGLET := 5
-const LARGEUR_NOM := 176.0
+const LARGEUR_NOM := 150.0
+const ECART_ONGLETS := 16
 ## Un crayon dessiné ici : aucune image à importer.
 const CRAYON_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
 <path d="M11.2 1.6 14.4 4.8 5.4 13.8 1.6 14.4 2.2 10.6Z" fill="#e8d9b0" stroke="#3a2c14" stroke-width="1"/>
@@ -409,7 +411,7 @@ func _construire() -> void:
 	entete.add_child(bouton_fermer)
 
 	var colonnes := HBoxContainer.new()
-	colonnes.add_theme_constant_override("separation", 24)
+	colonnes.add_theme_constant_override("separation", ECART_ONGLETS if _avec_onglets else 24)
 	contenu.add_child(colonnes)
 	if _avec_onglets:
 		_construire_les_onglets(colonnes)
@@ -455,7 +457,8 @@ func _construire_les_onglets(parent: Control) -> void:
 		ligne.add_child(bouton)
 		boutons_onglets.append(bouton)
 		var nombre := Label.new()
-		nombre.custom_minimum_size.x = 44
+		nombre.custom_minimum_size.x = 34
+		nombre.add_theme_font_size_override("font_size", 13)
 		nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		nombre.add_theme_color_override("font_color", Color(0.8, 0.78, 0.7))
 		ligne.add_child(nombre)
@@ -465,7 +468,7 @@ func _construire_les_onglets(parent: Control) -> void:
 		bouton_crayon.icon = crayon
 		bouton_crayon.tooltip_text = "Changer le nom"
 		bouton_crayon.focus_mode = Control.FOCUS_NONE
-		bouton_crayon.custom_minimum_size = Vector2(36, 36)
+		bouton_crayon.custom_minimum_size = Vector2(30, 36)
 		bouton_crayon.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton_crayon.pressed.connect(renommer.bind(numero))
 		ligne.add_child(bouton_crayon)
