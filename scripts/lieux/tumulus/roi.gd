@@ -80,6 +80,7 @@ var _sens_du_detour := Vector3.BACK
 var _masque := -1        # ce qui l'arrête d'ordinaire, le temps d'un saut ; -1 : il ne saute pas
 var _libre := 0.0        # secondes de marche sans obstacle
 var _detours := 0        # de suite : chacun dure plus longtemps que le précédent
+var _debout: Tween       # son corps qui quitte l'assise : arrêté s'il se rassoit avant la fin
 
 
 func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Transform3D) -> void:
@@ -124,7 +125,10 @@ func se_lever() -> void:
 		return
 	_passer(Temps.SE_LEVE, regles["se_leve_s"])
 	_geste("trone/Sit_Chair_StandUp", 1.0)
-	_roi.create_tween().tween_property(_roi.modele_racine, "position", Vector3.ZERO, 0.45)  # ses pieds restent au sol
+	_roi.epargner("")
+	_debout = _roi.create_tween()
+	_debout.tween_property(_roi.modele_racine, "position", Vector3.ZERO, 0.45)  # ses pieds restent au sol
+	_noter("se lève")
 	_montrer_sa_vie(true)
 	_aviver(1.2)
 
@@ -807,6 +811,11 @@ func _passer(nouveau: Temps, duree := 0.0) -> void:
 
 func _s_asseoir() -> void:
 	_annuler()
+	# Rassis juste après s'être levé (couronne rendue, combat arrêté) : sans cela, la fin du
+	# geste debout le remonterait d'un mètre, assis dans le vide, la tête au plafond.
+	if _debout != null:
+		_debout.kill()
+		_debout = null
 	coiffe = false
 	acte = 1
 	acte_du = 1
@@ -822,6 +831,8 @@ func _s_asseoir() -> void:
 	_roi.lecteur.speed_scale = 1.0
 	_roi.lecteur.play(ASSISE)
 	_passer(Temps.ASSIS)
+	_roi.epargner("endormi sur son trône")
+	_noter("assis sur son trône, à %.2f m de sa place" % _roi.global_position.distance_to(_trone.origin))
 
 
 # Endormi, c'est un mort sur son trône : rien ne dit qu'il se battra.

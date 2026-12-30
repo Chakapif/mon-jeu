@@ -51,6 +51,7 @@ var _leve_dans := 0.0            # secondes avant le prochain garde
 var _feu_bleu: Array[OmniLight3D] = []  # celui de la salle, celui du roi
 var _feu_bleu_bouge: Tween
 var _scene_faite := 0            # où en est la petite scène en cours
+var _rend := -1.0                # secondes de F gardé pour lui rendre sa couronne ; -1 : rien
 
 
 # --- Construire ------------------------------------------------------------------------------
@@ -186,7 +187,16 @@ func _poser_la_couronne() -> void:
 	_dedans.add_child(couronne)
 	couronne.pris.connect(_sur_prise)
 	couronne.pose.connect(_sur_pose)
+	couronne.zone.action = prendre_la_couronne  # le clic droit passe par la même porte que le bouton
 	add_child(_genoux())
+
+
+# Sur ses genoux, elle se prend d'un clic sur tout le roi endormi : son corps ne la cache pas.
+func _zone_de_la_couronne(sur_lui: bool) -> void:
+	var forme := couronne.zone.get_child(0) as CollisionShape3D
+	var taille := Vector3(1.6, 2.2, 1.6) if sur_lui else Vector3(1.1, 1.1, 1.1)
+	(forme.shape as BoxShape3D).size = taille
+	forme.position.y = taille.y / 2.0 - (0.9 if sur_lui else 0.0)
 
 
 # Rendre la couronne : ses genoux sont un support comme un autre.
@@ -287,6 +297,8 @@ func _rendormir() -> void:
 		roi.queue_free()
 	_lever_la_dalle(0.0)
 	_reprendre_la_couronne(_sur_les_genoux())
+	_zone_de_la_couronne(true)
+	_rend = -1.0
 	_image.briller(1.0)
 	_faire_un_roi()
 	for feu in _feux_dedans:
@@ -329,6 +341,7 @@ func _vivre(delta: float) -> void:
 	_dedans.visible = distance_du_heros() < float(fiche["dedans_visible_m"])
 	match etape:
 		"eveille":
+			_tenir_f(delta)
 			if _scene_faite == 0 and depuis >= float(fiche["roi"]["se_leve_apres_s"]):
 				_scene_faite = 1
 				_monter_le_feu_bleu(true)
@@ -369,7 +382,27 @@ func _reprendre_la_couronne(point: Vector3) -> void:
 	couronne.prenable = true
 
 
+## Prendre la couronne : clic droit sur elle ou sur le roi endormi, ou un bouton. F passe par
+## porteur.gd, qui revient au même. Faux, et la raison au journal, si elle ne se prend pas.
+func prendre_la_couronne() -> bool:
+	var raison := ""
+	if heros == null:
+		raison = "aucun héros"
+	elif not couronne.prenable:
+		raison = "elle ne se prend pas maintenant (étape « %s »)" % etape
+	elif not couronne.libre():
+		raison = "déjà en main ou en l'air"
+	elif not Porteur.de(heros).prendre(couronne):
+		raison = "les mains prises"
+	if raison != "":
+		noter("couronne refusée : %s" % raison)
+	return raison == ""
+
+
 func _sur_prise(_porteur: Node) -> void:
+	_zone_de_la_couronne(false)
+	noter("couronne prise, étape « %s », à %.1f m du roi, engagé depuis %.1f s" % [etape,
+		heros.global_position.distance_to(roi.global_position) if heros != null and is_instance_valid(roi) else -1.0, duree if engage else 0.0])
 	if etape == "dort":
 		if s_engager():
 			passer_a("eveille")
@@ -426,12 +459,66 @@ func eteindre_la_couronne(point: Vector3) -> void:
 	_image.briller(0.0)
 
 
-## On la lui rend : il se rassoit, la dalle remonte.
-func rendre_la_couronne() -> void:
+## La lui rendre : il se rassoit, la dalle remonte. Le geste voulu est F gardé près de lui
+## (_tenir_f) ; un bouton peut aussi l'appeler. Faux, et la raison au journal, si c'est refusé.
+func rendre_la_couronne() -> bool:
+	var raison := _refus_de_rendre()
+	if raison != "":
+		noter("couronne pas rendue : %s" % raison)
+		return false
 	regle("rendue")
+	noter("couronne rendue après %.1f s de combat" % duree)
 	_reprendre_la_couronne(_sur_les_genoux())
 	couronne.prenable = false
 	cerveau.rentrer()
+	return true
+
+
+## Pourquoi on ne peut pas la lui rendre en ce moment, "" si on peut.
+func _refus_de_rendre() -> String:
+	var r: Dictionary = fiche["rendre"]
+	if not engage:
+		return "aucun combat"
+	if heros == null or Porteur.de(heros).porte() != couronne:
+		return "le héros ne l'a pas en main"
+	if duree < float(r["pas_avant_s"]):
+		return "trop tôt, %.1f s de combat sur %.0f" % [duree, float(r["pas_avant_s"])]
+	if cerveau.temps == cerveau.Temps.COINCE:
+		return "son arme est prise, il ne la reçoit pas"
+	if heros.global_position.distance_to(get_node("Genoux").place()) > float(r["pres_m"]):
+		return "trop loin de son trône, à %.1f m" % heros.global_position.distance_to(get_node("Genoux").place())
+	return ""
+
+
+# F appuyé près de ses genoux (Genoux.recevoir) : gardé assez longtemps, elle est rendue.
+func _commencer_a_rendre() -> void:
+	var raison := _refus_de_rendre()
+	if raison != "":
+		noter("couronne pas rendue : %s" % raison)
+		_dire("Trop tôt pour la lui rendre" if raison.begins_with("trop tôt") else "Il ne la reprend pas maintenant")
+		return
+	_rend = 0.0
+	noter("couronne : F gardé pour la rendre")
+	_dire("Garde F pour la lui rendre")
+
+
+func _tenir_f(delta: float) -> void:
+	if _rend < 0.0:
+		return
+	if not Input.is_action_pressed("fouiller") or heros == null or Porteur.de(heros).porte() != couronne:
+		noter("couronne pas rendue : F lâché après %.1f s sur %.1f" % [_rend, float(fiche["rendre"]["garder_f_s"])])
+		_rend = -1.0
+		return
+	_rend += delta
+	if _rend >= float(fiche["rendre"]["garder_f_s"]):
+		_rend = -1.0
+		rendre_la_couronne()
+
+
+func _dire(texte: String) -> void:
+	var ciblage := heros.get_node_or_null("Ciblage") if heros != null else null
+	if ciblage != null:
+		ciblage.message(texte)
 
 
 # --- Le combat ------------------------------------------------------------------------------
@@ -740,19 +827,16 @@ func _noir_ici(ici: Vector3) -> float:
 class Genoux extends Node3D:
 	var lieu: Node3D
 
+	# Plus de clic droit pour la rendre : un second clic pour la prendre la rendait aussitôt.
 	func _ready() -> void:
 		add_to_group(Porteur.SUPPORTS)
-		ZoneACliquer.poser(self, Vector3(1.6, 1.8, 1.6), 3.4,
-			func() -> String: return "rendre la couronne" if accepte(lieu.couronne) and lieu.couronne.porteur != null else "",
-			func() -> bool:
-				lieu.rendre_la_couronne()
-				return true)
 
+	# F près de lui ne la pose pas à ses pieds : c'est le début du geste pour la rendre.
 	func accepte(objet: Node3D) -> bool:
-		return lieu.engage and objet == lieu.couronne and lieu.cerveau.temps != lieu.cerveau.Temps.COINCE
+		return lieu.engage and objet == lieu.couronne
 
 	func place() -> Vector3:
 		return global_position + Vector3.UP
 
 	func recevoir(_objet: Node3D) -> void:
-		lieu.rendre_la_couronne()
+		lieu._commencer_a_rendre()
