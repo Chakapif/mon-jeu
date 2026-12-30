@@ -159,7 +159,6 @@ func _une_vague_arretee() -> void:
 	_verifier(_taches().is_empty() and _vagues.ennemis_vivants().is_empty() and _vagues.restants() == 0, "plus de tache, et personne ne sort")
 
 
-# Un gros coup ne suffit pas toujours (assauts.json, « os_ensorceles »).
 func _tuer(ennemi: Node3D) -> void:
 	for i in 10:
 		if not ennemi.est_vivant():

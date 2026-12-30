@@ -732,10 +732,11 @@ func _coup_final(ennemi: CharacterBody3D) -> int:
 	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"))
 
 
-# Os ensorcelés : un gros coup ne suffit plus, sauf pendant un coup ultime.
+# Os ensorcelés, sur une carte qui les a (« os_ensorceles » dans ses assauts) : un gros coup
+# ne suffit plus, sauf pendant un coup ultime.
 func _coup_subi(ennemi: CharacterBody3D, montant: int) -> int:
-	var fiche: Dictionary = Assaut.reglages()["os_ensorceles"]
-	if numero < int(fiche["des_la_vague"]) or ennemi.get_meta("special") or _en_ultime():
+	var fiche: Dictionary = Assaut.reglages().get("os_ensorceles", {})
+	if fiche.is_empty() or numero < int(fiche["des_la_vague"]) or ennemi.get_meta("special") or _en_ultime():
 		return montant
 	return mini(montant, ceili(ennemi.pv_max * float(fiche["part_max_d_un_coup"])))
 
@@ -1166,7 +1167,9 @@ func phrase_pour(situation: String) -> String:
 	if _assaut.gagnee:
 		return Assaut.phrase("nouvelle_partie")
 	if n <= 10:
-		return Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
+		var annonce := Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
+		if annonce != "":
+			return annonce
 	var boss: String = Assaut.boss_de(n).get("genre", "")
 	for cle in ["sans_fin.%d" % n] if boss == "" else ["sans_fin.%s_%d" % [boss, n], "sans_fin." + boss]:
 		var dite := Assaut.phrase(cle, valeurs)
