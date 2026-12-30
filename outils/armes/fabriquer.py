@@ -244,6 +244,8 @@ def luire(arme, ligne):
         facettes = .25 + 1.5 * c.mean(1)
         lueur = bpy.data.images.new("pierre", *fond.size)
         ecrire(lueur, (bleu * facettes)[:, None] * np.array([ligne["pierre"]]))
+        lueur.scale(*(cote // 2 for cote in fond.size))
+        lueur.pack()
         n = m.node_tree.nodes.new("ShaderNodeTexImage")
         n.image = lueur
         m.node_tree.links.new(n.outputs["Color"], p.inputs["Emission Color"])

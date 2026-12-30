@@ -119,6 +119,10 @@ func _declencher(vue: Array, planche: Image, coin: Vector2i) -> void:
 	var corps: Node3D = _joueur.get_node("Knight")
 	var devant := corps.global_basis.z.slide(Vector3.UP).normalized().rotated(Vector3.UP, deg_to_rad(vue[0]))
 	var vise: Vector3 = _joueur.global_position + Vector3.UP * float(vue[2])
+	var pierre := _joueur.find_child("PierreDuBaton", true, false) as Node3D
+	if pierre != null and vue == VUES[-1]:  # sa pierre, de tout près
+		vise = pierre.global_position
+		vue = [vue[0], 0.7, 0.0]
 	RenderingServer.render_loop_enabled = true
 	_oeil.make_current()
 	_oeil.look_at_from_position(vise + devant * float(vue[1]) + Vector3.UP * 0.25, vise)

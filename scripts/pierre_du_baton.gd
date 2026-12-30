@@ -8,6 +8,8 @@ extends Node3D
 ## Bleu : la magie du héros. Une annonce de danger n'est jamais de cette couleur.
 
 const NOM := "PierreDuBaton"
+## Le bâton a sa couche : si près, la lampe blanchirait le fer et cacherait la pierre.
+const COUCHE := 1 << 18
 
 static var _grain: GradientTexture2D
 
@@ -50,9 +52,11 @@ func _preparer(arme: Node3D, fiche: Dictionary, joueur: Node) -> void:
 				var sienne: StandardMaterial3D = matiere.duplicate()  # les autres bâtons gardent la leur
 				maille.set_surface_override_material(i, sienne)
 				_matieres.append(sienne)
+		maille.layers = COUCHE
+	_lampe.light_cull_mask &= ~COUCHE
 	_lampe.light_color = Color(str(fiche["couleur"]))
 	_lampe.omni_range = fiche["portee_m"]
-	_lampe.omni_attenuation = 1.3
+	_lampe.omni_attenuation = 0.9
 	_lampe.light_specular = 0.2
 	_lampe.shadow_enabled = false
 	_lampe.distance_fade_enabled = true
