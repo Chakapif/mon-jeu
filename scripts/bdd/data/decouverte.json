@@ -82,7 +82,7 @@
 		{
 			"id": "dragons", "nom": "Cethiel et Vorndrak ensemble", "court": "Dragons", "minutes": 9, "pret": false, "systeme": "duel_dragons",
 			"differe": "Tu connais Cethiel et le dragon vert, l'un après l'autre. Ici, ils se battent à deux.",
-			"debut": "/lieu lac", "niveau": 60, "rarete": "legendaire", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 10}, "sorts": true,
+			"debut": "/lieu lac", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres", "collier", "cape", "brassards", "ceinturon", "anneau_vie", "anneau_esprit", "gemme"], "objets": {"grande_potion_vie": 10}, "sorts": true,
 			"choix": [{"issue": 131, "quoi": "Ce que deviennent les deux dragons"}, {"issue": 126, "quoi": "À quoi servent les îles"}],
 			"etapes": [
 				{"id": "lac", "texte": "Bats Cethiel, avec Vorndrak au-dessus de toi.", "aide": "Sa roche arrête tes coups. Pour l'ouvrir, attire d'abord sa charge dans un rocher ou dans le feu. L'or se pare, la braise s'esquive.", "commande": "/dragons 1", "bouton": "Lancer le combat", "fait": {"tues": 1, "sorte": "dragon_boss"}, "arreter": true,

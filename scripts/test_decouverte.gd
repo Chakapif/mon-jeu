@@ -676,6 +676,7 @@ func _faire(id: String) -> void:
 			if duel != null and is_instance_valid(duel.cethiel) and root.get_node("Joueur").personnage.est_vivant():
 				if _pilote == null or _pilote._duel != duel:
 					_pilote = load(DRAGONS).new(_heros(), duel)
+					_pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
 				_pilote.jouer(1.0 / Engine.physics_ticks_per_second)
 		_:
 			_se_battre()
