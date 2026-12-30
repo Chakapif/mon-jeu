@@ -22,6 +22,7 @@ const DEJA_MORT := "déjà mort"
 const HORS_D_ATTEINTE := "hors d'atteinte"
 const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon volant, Sorcier)
 const INTOUCHABLE := "intouchable"
+const S_ENVOLE := "s'envole"      # le dragon volant à bout de vie : rien d'écrit
 
 
 ## Renvoie la force du coup, critique et résistance compris : c'est elle qui va au
@@ -58,6 +59,8 @@ static func porter(cible: Node3D, voulu: int, critiquable := true, en_zone := fa
 static func _pourquoi(cible: Node3D, pv: int) -> String:
 	if cible.get("ne_perd_jamais_de_vie") == true:
 		return MANNEQUIN
+	if cible.get("s_envole") == true:
+		return S_ENVOLE
 	if cible.get("touchable") == false:
 		return HORS_D_ATTEINTE
 	if cible.get("plancher") != null and cible.plancher >= pv:

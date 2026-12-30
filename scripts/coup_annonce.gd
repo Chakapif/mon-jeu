@@ -131,13 +131,14 @@ func _annoncer() -> void:
 func _abattre() -> void:
 	remove_from_group(GROUPE)
 	_attente = fiche["recharge_s"]
-	_repos = fiche["repos_s"]
+	_repos = float(fiche.get("repos_s", 0.0))
 	_ennemi._recharge = _ennemi.cadence_attaque
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete: String = _ennemi.rarete_de_reference()
 	var suites := PackedStringArray()
 	var blesse := false
+	var arrete := false  # un bouclier l'a paré
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
@@ -150,11 +151,18 @@ func _abattre() -> void:
 		var pare: bool = fiche["parable"] and combat.bouclier_leve()
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
+		arrete = arrete or pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
+	# « repos_selon » : touché, il enchaîne ; esquivé, il s'ouvre un peu ; paré, longtemps, et
+	# lui seul le rend fragile. Sans cette ligne, « repos_s » pour tous, fragile s'il a manqué.
+	var selon: Dictionary = fiche.get("repos_selon", {})
+	if not selon.is_empty():
+		_repos = float(selon["touche" if blesse else "pare" if arrete else "esquive"])
 	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
-		_ennemi.fragilite = fiche["ouvert_x"]
+		if arrete or selon.is_empty():
+			_ennemi.fragilite = fiche["ouvert_x"]
 		ouvert.emit(_repos)
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
 	CoupEvite.juger(get_tree(), touche, _ennemi, "gros coup")

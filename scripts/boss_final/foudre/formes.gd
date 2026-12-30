@@ -5,6 +5,7 @@ extends RefCounted
 
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Calques := preload("res://scripts/calques.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SYMBOLE := preload("res://scripts/boss_final/foudre/symbole.gdshader")
 const RIDEAU := preload("res://scripts/boss_final/foudre/rideau.gdshader")
 const GRAVURE := preload("res://scripts/boss_final/foudre/gravure.gdshader")
@@ -24,7 +25,10 @@ static func reglages() -> Dictionary:
 	return ReglagesBossFinal.lire("foudre")
 
 
+## « jaune » n'a pas de couleur à lui : c'est l'or de tout ce qui se pare (effets_zone.json).
 static func couleur(nom: String, alpha := 1.0) -> Color:
+	if nom == "jaune":
+		return Color(EffetZone.couleur_du_geste("parer"), alpha)
 	return Color(Color(str(reglages()["couleurs"][nom])), alpha)
 
 

@@ -34,6 +34,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Profil (`C`) : la qualité et les effets de chaque objet, la ligne du total (dégâts, armure) : lisible ? Pareil pour la qualité dans le sac
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
+- [ ] Carte d'essai : effets de Cethiel et de Vorndrak : voit-on assez tôt où ça tombe, même dans l'herbe et à l'ombre ? Le jeu reste-t-il fluide au premier souffle et au mur de feu ?
+- [ ] Carte d'essai : vol de Vorndrak : assez naturel dans les virages ?
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
 - [ ] Souris, sur les deux cartes : fouiller ou cibler ne déplace plus le curseur ; après une rotation, il revient où il était (aussi en plein écran, avec Alt+Tab ou une fenêtre ouverte pendant l'appui)
 - [ ] Squelettes en groupe : allure quand ils se traversent (#146)
@@ -76,7 +78,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : plonger depuis le vol plané (`Entrée`, puis `/plongeon`, puis touche 1) : le rebond est faisable ? on enchaîne combien de plongeons ? trop fort contre un groupe ?
 - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
 - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
-- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
+- [ ] Carte d'essai : Cethiel et Vorndrak à deux (`/dragons`, `/dragons 2`, `/dragons 3`) : les attaques se lisent-elles, la place manque-t-elle, le tour est-il trop long ?
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#7)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
@@ -153,11 +155,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ### Plus tard
 
-- [ ] Dragon volant : rendre ses mouvements plus naturels (`scripts/dragon.gd`)
-  - le corps monte et descend avec les battements
-  - des virages plus penchés, sur un trajet moins régulier que le cercle parfait actuel
-  - le cou et la queue suivent le virage avec un léger retard
-  - le rythme des ailes change selon la montée ou la descente
+- [ ] Dragon volant : un trajet moins régulier que le cercle parfait actuel (`scripts/dragon.gd`)
 
 ## Jeu
 
@@ -168,7 +166,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Limites connues
 
 - Joueur perché sur l'escalier ou les îles : aucune attaque de Cethiel ne l'atteint, il attend au sol (#131).
-- La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique
 

@@ -1,0 +1,22 @@
+{
+	"id": "lac_deserte",
+	"nom": "Les squelettes fuient le lac des dragons",
+	"description": "Quand Cethiel et Vorndrak commencent à se battre, les squelettes postés autour du lac s'enfuient. Aucun ne disparaît sous tes yeux, et ils ne donnent rien. Le combat fini, ils retrouvent leur poste, jamais sur toi.",
+	"ou": "Autour du lac, à moins de 75 m.",
+	"lieu": null,
+	"commande": "/dragons",
+	"comment": "S'approcher du lac pour voir les squelettes, puis taper /dragons.",
+	"trace": "squelettes en vue fuient le lac",
+	"reglages": [
+		{
+			"nom": "Centre, rayon et distance aux yeux du joueur (m)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "alentours"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Avec le combat à deux (fiche « Cethiel et Vorndrak ensemble »), ajouter \"jeu\" à la ligne « lac_deserte » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "lac_deserte"
+}
