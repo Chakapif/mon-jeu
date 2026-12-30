@@ -43,9 +43,7 @@
 				{"id": "siege_herse", "texte": "La herse : abats la brute qui la soulève", "trace": "\\[siege\\] .*(la herse retombe|la herse est enfoncée)", "commande": "/nuit herse"},
 				{"id": "siege_porte", "texte": "La dernière porte, le chef et l'aube", "trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)", "commande": "/nuit porte"},
 				{"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend", "commande": "/longue_vue prendre"},
-				{"id": "siege_charge", "texte": "L'aube, tous les feux allumés : la grande charge", "trace": "\\[siege\\] .*48 cavaliers derrière la crête", "commande": "/nuit charge"},
-				{"id": "siege_petite_charge", "texte": "L'aube, quelques feux : la petite charge, puis le chef", "trace": "\\[siege\\] .*20 cavaliers derrière la crête", "commande": "/nuit petite_charge"},
-				{"id": "siege_crete_vide", "texte": "L'aube, aucun feu : la crête vide, le chef à abattre seul", "trace": "\\[siege\\] .*crête vide", "commande": "/nuit crete_vide"},
+				{"id": "siege_charge", "texte": "L'aube : la grande charge, l'armée brisée au choc puis de proche en proche", "trace": "\\[siege\\] .*48 cavaliers derrière la crête", "commande": "/nuit charge"},
 				{"id": "siege_coffre", "texte": "La nuit tenue : ouvre le coffre de l'aube", "trace": "\\[siege\\] .*un coffre attend", "commande": "/nuit charge"},
 				{"id": "siege_revenir", "texte": "Revenir à la carte d'essai, ta partie intacte", "trace": "\\[carte\\] /lieu essai", "commande": "/lieu essai"}
 			]

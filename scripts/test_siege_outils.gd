@@ -7,7 +7,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
-const MOMENTS := ["attente", "echelles", "belier", "breche", "herse", "porte", "charge", "petite_charge", "crete_vide"]
+const MOMENTS := ["attente", "echelles", "belier", "breche", "herse", "porte", "charge"]
 
 var _echecs := 0
 
