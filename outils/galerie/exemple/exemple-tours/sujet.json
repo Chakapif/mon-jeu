@@ -1,0 +1,33 @@
+{
+  "titre": "Exemple : une tour de guet",
+  "question": "Laquelle garder ? Ce sujet sert à essayer la galerie.",
+  "multiple": false,
+  "candidats": [
+    {
+      "numero": 1,
+      "nom": "La tour ronde",
+      "explication": "Un toit pointu et des murs arrondis.",
+      "auteur": "Dessinée pour cet exemple",
+      "licence": "celle du dépôt",
+      "images": [
+        {"fichier": "1-loin.jpg", "vue": "de loin"},
+        {"fichier": "1-pres.jpg", "vue": "de près"},
+        {"fichier": "1-nuit.jpg", "vue": "la nuit"}
+      ],
+      "fiche": {"Taille": "Trois étages.", "Déjà jouable ?": "Non, c'est un dessin."}
+    },
+    {
+      "numero": 2,
+      "nom": "La tour carrée",
+      "explication": "Des créneaux et des angles droits.",
+      "auteur": "Dessinée pour cet exemple",
+      "licence": "celle du dépôt",
+      "images": [
+        {"fichier": "2-loin.jpg", "vue": "de loin"},
+        {"fichier": "2-pres.jpg", "vue": "de près"},
+        {"fichier": "2-nuit.jpg", "vue": "la nuit"}
+      ],
+      "fiche": {"Taille": "Trois étages.", "Déjà jouable ?": "Non, c'est un dessin."}
+    }
+  ]
+}

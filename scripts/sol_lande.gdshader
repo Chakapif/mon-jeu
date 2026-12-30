@@ -136,7 +136,7 @@ void fragment() {
 		// Au loin, le grain s'efface vers la couleur moyenne, et la même image, sept fois plus grande et
 		// tournée, dessine la montagne : le motif ne se répète pas sur toute une paroi.
 		// Pareil quand on regarde au ras de la pente : écrasé par la perspective, le grain ferait des traînées.
-		float recul = max(smoothstep(25.0, 140.0, length(VERTEX)), 1.0 - smoothstep(0.04, 0.22, abs(dot(normalize(NORMAL), VIEW))));
+		float recul = max(smoothstep(25.0, 140.0, length(VERTEX)), 1.0 - smoothstep(0.08, 0.5, abs(dot(normalize(NORMAL), VIEW))));
 		vec3 moyenne = textureLod(roche, pr, 12.0).rgb; // le dernier niveau de détail
 		float clarte = max(dot(moyenne, vec3(0.3, 0.59, 0.11)), 0.001);
 		float grande = dot(textureGrad(roche, pr.yx * 0.137 + 0.3, dx.yx * 0.137, dy.yx * 0.137).rgb, vec3(0.3, 0.59, 0.11)) / clarte;

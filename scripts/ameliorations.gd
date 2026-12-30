@@ -196,8 +196,11 @@ static func texte_style(definition: Dictionary) -> String:
 # --- Sérialisation -------------------------------------------------------------
 
 func vers_dictionnaire() -> Dictionary:
-	return {"acquises": _acquises.duplicate(), "paliers_choisis": _paliers_choisis, "offerts": _offerts,
-		"tirage": _tirage.duplicate(), "graine": _graine}
+	var ecrites := {"acquises": _acquises.duplicate(), "paliers_choisis": _paliers_choisis, "offerts": _offerts,
+		"tirage": _tirage.duplicate()}
+	if _graine > 0:  # sans choix ouvert, et sur les autres cartes, la partie s'écrit comme avant
+		ecrites["graine"] = _graine
+	return ecrites
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:

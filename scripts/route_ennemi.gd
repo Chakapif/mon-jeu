@@ -99,6 +99,19 @@ func direction(delta: float, vers: Vector3) -> Vector3:
 	return _a_plat(prochain_point(vers) - _ennemi.global_position).normalized()
 
 
+## Sa route est-elle faite pour aller en [param vers], et y arrive-t-elle à [param marge]
+## mètres près ? Le but a pu bouger un peu depuis (voir _tolerance()).
+func mene_a(vers: Vector3, marge: float) -> bool:
+	var route: PackedVector3Array = _ennemi._chemin
+	return not route.is_empty() and vers.distance_to(_but_de_la_route) <= _tolerance(vers) \
+		and _a_plat(route[-1] - _but_de_la_route).length() < marge
+
+
+## Le décor vient de changer (une brèche) : sa route se refait dès son prochain pas.
+func refaire() -> void:
+	_age = INF
+
+
 ## Là où il va maintenant : le prochain tournant, ou le but.
 func prochain_point(vers: Vector3) -> Vector3:
 	var route: PackedVector3Array = _ennemi._chemin

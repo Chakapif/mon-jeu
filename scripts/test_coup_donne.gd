@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coup_donne.gd
 
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+const Mission := preload("res://scripts/mission.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 ## Les seuls à avoir le droit d'appeler subir_degats() : le coup lui-même, et ce qui
 ## ne vient pas d'un coup du héros (/kill, la fin du Sorcier, son orbe qu'on lui renvoie et
@@ -13,7 +14,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 ## test_chute_des_ennemis.gd).
 const PERMIS := ["coup_donne.gd", "commande_kill.gd", "mort_du_sorcier.gd", "vide.gd", "ton_ombre.gd",
 	"plateforme_feu.gd", "hors_carte.gd", "degats_de_chute.gd",
-	"mise_a_terre.gd"]  # celle-ci : un ennemi soufflé hors de la carte
+	"mise_a_terre.gd",  # celle-ci : un ennemi soufflé hors de la carte
+	"mission.gd"]  # Mission.blesser(), un autre que le héros : _tester_un_autre_que_le_heros()
 
 var _echecs := 0
 var _recus: Array = []
@@ -47,6 +49,7 @@ func _lancer() -> void:
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	_tester_les_mesures()
+	_tester_un_autre_que_le_heros()
 	_tester_le_dragon()
 	await _tester_les_sorts()
 	_tester_le_code()
@@ -91,6 +94,25 @@ func _tester_les_mesures() -> void:
 	var avant := _recus.size()
 	Explosion.blesser(get_first_node_in_group("joueur"), 10)
 	_verifier(_recus.size() == avant, "un coup reçu par le héros n'est pas un coup donné")
+
+
+## Un allié, une échelle qui tombe : le coup porte et s'écrit, sans passer pour un coup du héros.
+func _tester_un_autre_que_le_heros() -> void:
+	print("-- Le coup d'un autre --")
+	var cible := _un_squelette()
+	cible.personnage.definir_pv_max(100)
+	cible.personnage.definir_pv(100)
+	var lignes: Array[String] = []
+	var ecoute := func(ligne: String) -> void: lignes.append(ligne)
+	var debug := root.get_node("Debug")
+	debug.ligne_notee.connect(ecoute)
+	var avant := _recus.size()
+	Mission.blesser(cible, 30, "échelle", "chute avec elle")
+	debug.ligne_notee.disconnect(ecoute)
+	_verifier(cible.personnage.obtenir_pv() == 70 and _recus.size() == avant,
+		"exactement 30 de vie en moins, rien au compte du héros")
+	_verifier(lignes.any(func(l: String) -> bool: return "échelle blesse %s : chute avec elle, 30 de vie" % debug.id_de(cible) in l),
+		"le journal dit qui et avec quoi : %s" % [lignes])
 
 
 func _tester_le_dragon() -> void:

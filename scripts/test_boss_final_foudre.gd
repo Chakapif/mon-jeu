@@ -11,7 +11,7 @@ extends SceneTree
 ## vraies attaques. Le jeu tourne quatre fois plus vite, au même pas de calcul.
 ## Code de sortie 1 si un test échoue.
 
-const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
@@ -183,11 +183,11 @@ func _aimant() -> Node3D:
 	return _p.aimants[_joueur]
 
 
-## L'arme attendue contre un miniboss, celle qui sert à calculer l'examen.
+## Ce que porte le héros qui sert à calculer l'examen : son arme et quinze autres pièces rares.
 func _armer(avec := _arme) -> void:
-	var arme := Butin.cle(avec, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1)
-	root.get_node("Joueur").inventaire.ajouter(arme, 1)
-	root.get_node("Joueur").equiper("arme", arme)
+	var pieces := RegleDegats.objets_de_reference(ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1, avec)
+	for place: String in pieces:
+		root.get_node("Joueur").personnage.equipement.equiper_objet(place, pieces[place])
 
 
 # --- La logique -------------------------------------------------------------------
@@ -287,6 +287,8 @@ func _tester_cases() -> void:
 
 
 func _tester_boule() -> void:
+	var formes: GDScript = load("res://scripts/boss_final/foudre/formes.gd")
+	_verifier(formes.couleur("jaune") == load("res://scripts/effets_zone/effet_zone.gd").couleur_du_geste("parer"), "la boule a l'or de tout ce qui se pare")
 	await _preparer()
 	_p.elementaire.placer(_en(0, -6, 9.0))
 	_poser(_en(0, 8))

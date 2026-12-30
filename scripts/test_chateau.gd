@@ -1,6 +1,6 @@
 extends SceneTree
 ## Le château : on s'arrête contre ce que l'on voit, et l'on passe toujours.
-##   godot --headless --path . -s res://scripts/test_chateau.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_chateau.gd
 ## Code de sortie 1 si un test échoue.
 
 const COUCHE_VU := 1 << 19   # couche libre : le château tel qu'on le voit

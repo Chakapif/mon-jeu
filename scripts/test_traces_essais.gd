@@ -15,9 +15,9 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
-const SANS_TRACE := ["animations_vivantes", "armes_heros", "barre_au_centre", "boutons_cadres", "cascades", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "ennemis_debout",
+const SANS_TRACE := ["a_d_tournent", "animations_vivantes", "armes_heros", "barre_au_centre", "boutons_cadres", "cascades", "cethiel_resculpte", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "elephant_chemin_commun", "ennemis_debout",
 	"etoiles_rondes", "gestes_boss", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
-	"porte_chateau", "reflets_du_ciel", "signes_realistes", "squelette_perche", "vitesses"]
+	"porte_chateau", "reflets_du_ciel", "signes_realistes", "squelette_perche", "statue_cavalier", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx
 var _prouvees := {}
@@ -170,8 +170,9 @@ func _tester_canon() -> void:
 	_verifier(_lignes("[canon] tiré, cap ").size() == 1 and ", angle 45°, force %d m/s, arrivée prévue à " % roundi(
 		float(canon.reglages["puissance"])) in _lignes("[canon] tiré")[0], "tiré : %s" % [_lignes("[canon] tiré")])
 	await _attendre_que(func() -> bool: return not _lignes("[vol] posé en ").is_empty(), 60.0)
-	_verifier(_lignes("[vol] ").size() == 5 and _lignes("[vol] posé")[0].ends_with(" : canon"),
-		"un vol, cinq lignes : %s" % [_lignes("[vol] ")])
+	var vol := _lignes("[vol] ").filter(func(l: String) -> bool: return not "touches rappelées" in l)
+	_verifier(vol.size() == 5 and _lignes("[vol] posé")[0].ends_with(" : canon"),
+		"un vol, cinq lignes : %s" % [vol])
 	_prouver(["canon"])
 
 
@@ -231,14 +232,28 @@ func _sauter(tremplin: Area3D, hauteur: float) -> void:
 	var sommet := _lignes("[vol] monté à ")
 	_verifier(sommet.size() == 1 and sommet[0].ends_with(" : tremplin, " + tremplin.nom)
 		and absf(sommet[0].get_slice(" à ", 1).to_float() - hauteur) < 1.5, "à %.0f m : %s" % [hauteur, sommet])
-	Input.action_press("sauter")
-	await _images(2)
-	for touche: String in ["sauter", "avancer"]:
-		Input.action_release(touche)
+	await _fermer_la_voile()
+	Input.action_release("avancer")
 	_verifier(_lignes("[vol] fin du vol en ").size() == 1 and " : voile fermée par le joueur, " in _lignes("[vol] fin")[0],
 		"voile fermée : %s" % [_lignes("[vol] fin")])
 	_verifier(await _attendre_que(func() -> bool: return _lignes("[vol] posé en ").size() == 1, 20.0),
 		"où il se pose : %s" % [_lignes("[vol] posé")])
+
+
+# Deux appuis brefs avec « vol_combat_vif », un seul sans.
+func _fermer_la_voile() -> void:
+	if _vol._vif != null:
+		_vol._vif._appuis = 0
+		_vol._vif._calme = 1.0  # il n'y a pas touché depuis un moment
+	for i in 2 if _vol._vif != null else 1:
+		Input.action_press("sauter")
+		await _images(2)
+		Input.action_release("sauter")
+		await _images(4)
+	for i in 30:
+		if not _vol.actif():
+			break
+		await _images(1)
 
 
 # Les pieds au sol dans la salle, puis en haut, puis dehors.
@@ -429,7 +444,7 @@ func _tester_objets() -> void:
 	var ramasse := _lignes("[butin] ramassé : ")
 	_verifier(ramasse.size() == 1, "un corps, un objet : %s" % [ramasse])
 	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0).get_slice("#", 0))  # sans son numéro
-	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
+	_prouver(["butin_a_niveau", "caracteristiques", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
 	for sorte in ["", "tour"]:
 		var coffre: Node3D = load("res://scripts/coffre.gd").new()

@@ -118,6 +118,7 @@ func _lancer() -> void:
 	if not sans:
 		await _mort_juste_apres()
 		await _place_sure()
+		await _arrivee_choisie()
 		await _carte_quittee()
 		await _ouvrir_pres_d_un_ennemi()
 		await _deplacement()
@@ -233,6 +234,36 @@ func _place_sure() -> void:
 	await _images(3)
 	_verifier(_perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().repit, "victoire : même retour, vie pleine et protégé")
 	_verifier(_heros().global_position.distance_to(cour) < 1.0, "rendu au lieu demandé à commencer()")
+
+
+# Devant le portail du sorcier, un poste de squelettes est à vingt-cinq mètres : le héros partait à
+# l'autre bout de la carte. Une arrivée qu'il a choisie ne se refuse plus.
+func _arrivee_choisie() -> void:
+	print("\n-- Une arrivée choisie --")
+	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
+	var devant: Vector3 = lieu.portail.to_global(Vector3(0.0, 0.0, 5.0))
+	devant.y = lieu.sol(devant) + 0.1
+	var refus: String = _abri().pourquoi_pas_sur(_heros(), devant)
+	_verifier(refus.begins_with("un ennemi à"), "témoin : devant le portail, %s" % refus)
+	_abri().mettre_a_l_abri(_heros(), devant)
+	_verifier(_heros().global_position.distance_to(devant) > 20.0, "témoin : pas choisie, elle est refusée")
+	_poser(_depart())
+	_combat_final().essai.commencer(devant)
+	_combat_final().aller_a_la_phase(1)
+	await _secondes(0.3)
+	_taper("/phase 0")
+	_verifier(_heros().global_position.distance_to(devant) < 1.0 and _perso().repit, "choisie : il y revient, protégé")
+	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	ennemi.id_pnj = "squelette_guerrier"
+	ennemi.position = devant + Vector3(3.0, 0.2, 0.0)
+	current_scene.add_child(ennemi)
+	await _images(5)
+	_abri().mettre_a_l_abri(_heros(), devant, true)
+	var ecart := _heros().global_position.distance_to(devant)
+	_verifier(ecart > 1.0 and ecart < 7.0, "un ennemi à trois mètres : décalé de %.1f m seulement" % ecart)
+	_verifier(_heros().global_position.distance_to(ennemi.global_position) > 7.0, "loin de lui (%.1f m)" % _heros().global_position.distance_to(ennemi.global_position))
+	ennemi.queue_free()
+	await _images(3)
 
 
 func _carte_quittee() -> void:

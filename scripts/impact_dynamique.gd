@@ -39,6 +39,8 @@ func _retenir_le_sort(cible: Node3D, sort: String, _voulu: int, pris: int, _evit
 	if _image != Engine.get_physics_frames():
 		_image = Engine.get_physics_frames()
 		_sorts.clear()
+	if cible.get("encaisse_debout") == true:  # une balle dans une rafale : ni arrêt, ni secousse
+		return
 	_sorts[cible] = sort
 	if pris > 0 and not CombatsDynamiques.combat_de_boss(get_tree()):
 		Arret.retenir(cible)
@@ -81,6 +83,13 @@ func _de_loin(distance: float) -> float:
 func _secouer(metres: float) -> void:
 	if metres > 0.0 and not _impact._attaque_annoncee():
 		SecousseCamera.secouer(get_tree(), metres)
+
+
+## Une balle : le corps touché bascule un peu, sans arrêt sur image ni secousse, qui
+## deviendraient continus dans une rafale.
+func fremir(ennemi: Node3D, sens: Vector3) -> void:
+	if "gestes" in ennemi and ennemi.repoussable():
+		_basculer(ennemi, Vector3(sens.x, 0.0, sens.z).normalized(), "leger", 0.0)
 
 
 # Le modèle seul bascule, le corps ne bouge pas. Projeté ou étourdi, il a déjà son

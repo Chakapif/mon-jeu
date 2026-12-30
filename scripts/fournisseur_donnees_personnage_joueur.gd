@@ -174,6 +174,16 @@ func montrer_objet(cle: String) -> Dictionary:
 func effets_de(cle: String) -> Array:
 	return _effets(Catalogue.obtenir_objet(cle))
 
+## La même chose pour une ligne étroite : de ses caractéristiques, la principale
+## seulement, la première de sa tendance.
+func effets_courts(cle: String) -> Array:
+	var objet := Catalogue.obtenir_objet(cle)
+	var siennes: Dictionary = objet.get("caracteristiques", {})
+	if siennes.size() < 2:
+		return _effets(objet)
+	var principale: String = siennes.keys()[0]
+	return _effets(objet.merged({"caracteristiques": {principale: siennes[principale]}}, true))
+
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
 	for emplacement in noms:
@@ -227,7 +237,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
 				"id": id_sort,
-				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"],
+				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"], "prix": lancee.get("prix", ""),
 				"temps_recharge": Styles.recharge(_joueur, lancee) if Styles.actif() else lancee["delai_recharge"],
 				"temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
@@ -254,6 +264,8 @@ func _detail_du_sort(id: String) -> String:
 		if capacite.get("avec_la_dague", false):
 			var dague := Styles.meilleure_dague(_joueur)
 			lignes.append("Ta dague : %s (%s)" % [_nom_objet(dague), _apparence(dague)["rarete"].to_lower()])
+	elif _joueur.personnage.sorts.est_pretee() and capacite.has("explication"):
+		lignes.append(str(capacite["explication"]))  # une barre prêtée : des sorts inconnus
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)

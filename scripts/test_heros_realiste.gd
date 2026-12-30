@@ -10,6 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CapeHeros := preload("res://scripts/cape_heros.gd")
+const PartieDeMain := preload("res://scripts/partie_de_main.gd")
 ## Ce qui reste léger : l'ancien rôdeur fait 30 000 triangles.
 const TRIANGLES_MAX := 50000
 
@@ -326,7 +327,7 @@ func _tester_une_ancienne_partie() -> void:
 func _ce_qu_il_a() -> Dictionary:
 	var tout: Dictionary = _donnees.vers_dictionnaire()
 	return {"niveau": tout["personnage"]["niveau"], "experience": tout["personnage"]["experience"],
-		"equipement": tout["personnage"]["equipement"].duplicate(), "sac": tout["inventaire"].duplicate(),
+		"equipement": tout["personnage"]["equipement"].duplicate(), "sac": PartieDeMain.sans_tendance(tout["inventaire"]),
 		"pieces": _donnees.inventaire.pieces}
 
 

@@ -18,7 +18,9 @@ const SON := "boule_de_feu_impact"
 
 ## La capacité, telle que le héros l'a lancée, et ses dégâts.
 var fiche := {}
-var force := 0
+var force := 0.0
+## Quelle part de « force » prend cet ennemi (ultimes_talents.gd).
+var part_de := Callable()
 ## Combien chaque ennemi en a déjà pris (identifiant -> nombre) : partagé par la pluie.
 var pris := {}
 ## Ambre, pas le rouge des dangers (lu par meteorite_vue.gd).
@@ -54,7 +56,8 @@ func _frapper() -> void:
 		if ecart > float(reglages["rayon_m"]) or deja >= int(fiche["max_par_ennemi"]) or not _a_decouvert(cible):
 			continue
 		pris[cible.get_instance_id()] = deja + 1
-		var donnes := Explosion.blesser(cible, force)
+		var part: float = part_de.call(cible) if part_de.is_valid() else 1.0
+		var donnes := Explosion.blesser(cible, roundi(force * part))
 		touches.append([cible, donnes, ecart])
 		Controles.appliquer(cible, fiche, _fuite(cible))
 		coup_porte.emit(cible, donnes)

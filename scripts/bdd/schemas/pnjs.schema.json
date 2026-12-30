@@ -270,6 +270,24 @@
      "repos_s": {
       "type": "number"
      },
+     "repos_selon": {
+      "type": "object",
+      "properties": {
+       "touche": {
+        "type": "number",
+        "minimum": 0
+       },
+       "esquive": {
+        "type": "number",
+        "minimum": 0
+       },
+       "pare": {
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "additionalProperties": false
+     },
      "recharge_s": {
       "type": "number"
      },
@@ -292,7 +310,6 @@
      "devant_m",
      "degats_part",
      "etourdi_s",
-     "repos_s",
      "recharge_s",
      "parable"
     ]
@@ -351,6 +368,9 @@
      },
      "pas_marche_m_s": {
       "type": "number"
+     },
+     "modele_resculpte": {
+      "type": "string"
      },
      "pied": {
       "type": "object",

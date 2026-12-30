@@ -18,6 +18,11 @@
 	"hauteur_yeux": 1.6,
 	"plongee_degres": 60.0,
 	"crans_de_plongee": 12.0,
+	"_limites": "Pour une carte à part (data/mondes/<carte>/longue_vue.json les change). vol_min, vol_max : les coins de la boîte où l'on vole, [x, y, z], vides : partout. grossissement_max, recul_max_m : 0, sans limite.",
+	"vol_min": [],
+	"vol_max": [],
+	"grossissement_max": 0.0,
+	"recul_max_m": 0.0,
 	"_noms": "Nom lisible de ce que touche le point rouge : le premier motif trouvé dans le nom du nœud, sinon dans celui de son parent, etc.",
 	"noms": [
 		["Tree", "arbre"],

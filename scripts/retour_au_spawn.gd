@@ -119,6 +119,30 @@ func perdre_comme_a_la_mort() -> bool:
 	return false
 
 
+## Cette mort fait tout perdre, même sur une carte où tomber ne coûte pas la partie. Déjà à
+## terre, le héros ne se relève pas ; debout, il meurt. Faux : pas maintenant (il se relève,
+## ou il est immortel), à redemander.
+func mourir_pour_de_bon() -> bool:
+	if has_node("EcranFin") or _perdue:
+		return true
+	var sauvegarde := get_node("/root/Sauvegarde")
+	sauvegarde.mort_definitive = true
+	if en_cours():
+		if not _revenu:
+			_perdre_la_partie()
+	else:
+		_personnage.modifier_pv(-_personnage.obtenir_pv())
+	if not _perdue and _personnage.est_vivant():
+		sauvegarde.mort_definitive = false
+	return _perdue or not _personnage.est_vivant()
+
+
+func _perdre_la_partie() -> void:
+	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
+	if _perdue:
+		_noter_la_perte("mort, partie perdue")
+
+
 ## La partie se ferme en pleine scène : le retour se fait sur-le-champ.
 func terminer_maintenant() -> void:
 	_retenu = false
@@ -200,9 +224,7 @@ func _tomber() -> void:
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
-	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
-	if _perdue:
-		_noter_la_perte("mort, partie perdue")
+	_perdre_la_partie()
 	_fermer_les_fenetres()
 	# L'élan est coupé : il tombe à la verticale.
 	_corps.velocity = Vector3(0.0, minf(_corps.velocity.y, 0.0), 0.0)

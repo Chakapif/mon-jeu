@@ -12,6 +12,7 @@ extends RefCounted
 ## seulement les champs qui changent ("etat": "écarté" la retire de son panneau).
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 
 const DOSSIER := "res://scripts/bdd/data/fiches_essais/"
 const DONNEES := "res://scripts/bdd/data/"
@@ -57,10 +58,12 @@ static func systemes_allumes(carte: String) -> Array:
 	var chez_elle := {}
 	for couche in _couches(carte):
 		chez_elle = _differences(DONNEES.path_join(couche), "systemes.json")
+	# Un monde reçoit aussi ce qui est réservé à la carte qu'il reprend (monde.json, « comme »).
+	var noms := [carte, Monde.comme(carte)] if String(Cartes.CARTES[carte]["reglages"]).contains(Monde.PREFIXE) else [carte]
 	return systemes.keys().filter(func(nom: String) -> bool:
 		var citees: Array = reserves.get(nom, [carte])
 		return systemes[nom] is bool and systemes[nom] \
-			and (carte in citees or (carte + "?" in citees and chez_elle.get(nom) == true)))
+			and noms.any(func(x: String) -> bool: return x in citees or (x + "?" in citees and chez_elle.get(nom) == true)))
 
 
 # Les sous-dossiers de différences d'une carte, dans l'ordre où ils s'appliquent :

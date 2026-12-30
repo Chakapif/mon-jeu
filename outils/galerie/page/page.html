@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galerie</title>
+<link rel="stylesheet" href="/page.css">
+<script src="/page.js" defer></script>
+</head>
+<body>
+<header>
+  <p id="compte" role="status"></p>
+  <nav id="liste" aria-label="Sujets"></nav>
+</header>
+<p id="panne" role="alert" hidden></p>
+<main id="sujet" hidden>
+  <h1 id="titre"></h1>
+  <p id="question"></p>
+  <p id="consigne"></p>
+  <div id="candidats"></div>
+  <section id="pied">
+    <label for="remarque">Commentaire sur tout le sujet (facultatif). Il s'enregistre tout seul.</label>
+    <textarea id="remarque" rows="3" placeholder="Aucun ne me va, je veux…"></textarea>
+    <span id="note" class="etat-texte" role="status"></span>
+    <div class="rangee">
+      <button id="tout" type="button">Je prends tout</button>
+      <button id="aucun" type="button">Aucun, cherche encore</button>
+    </div>
+  </section>
+</main>
+<p id="fini" hidden>Tout est répondu. Les prochains sujets s'afficheront ici tout seuls.</p>
+<div id="suite" hidden>
+  <span>C'est noté. Sujet suivant…</span>
+  <button id="rester" type="button">Rester ici</button>
+</div>
+<div id="plein" role="dialog" aria-modal="true" aria-label="Image en grand" hidden>
+  <div id="plein-cadre" class="cadre"><img id="plein-image" alt=""></div>
+  <button id="fermer" type="button" aria-label="Fermer">✕</button>
+  <div id="plein-bas">
+    <button id="avant" type="button">↑ Candidat précédent</button>
+    <span id="plein-nom"></span><div id="plein-choix" class="choix"></div>
+    <button id="apres" type="button">↓ Candidat suivant</button>
+    <div class="avis"><textarea id="plein-texte" rows="1" aria-label="Commentaire sur ce candidat"
+      placeholder="Ton commentaire sur celui-ci (facultatif)"></textarea>
+      <span id="plein-etat" class="etat-texte" role="status"></span></div>
+  </div>
+</div>
+</body>
+</html>

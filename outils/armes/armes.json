@@ -8,6 +8,7 @@
 		"creux": "facultatif, bouclier bombé : de combien la main entre dans son creux (m)",
 		"seul, sans": "facultatif : morceaux gardés, morceaux retirés (début ou partie de leur nom, ou de celui de leur matière)",
 		"axes, sens, face, tourne": "facultatif : corrigent la mesure de la forme, si l'arme sort à l'envers",
+		"ensuite": "facultatif : l'outil de ce dossier à lancer à la main juste après fabriquer.py, pour finir l'arme",
 		"grossir": "facultatif : élargit en travers, en long et en épaisseur",
 		"ton": "facultatif : vivacité et clarté des couleurs (1 et 1 : telles quelles)",
 		"mat, metal": "facultatif : rugosité au moins, métal au plus (0.42 et 1)",
@@ -23,7 +24,7 @@
 		{"id": "arbalete", "genre": "tir", "longueur": 0.81, "main": 0.29, "modele": "banque/objaverse/armes/medieval-crossbow_a6f552629f53470f86be97deaddbd129.glb", "sans": ["bolt_texture"], "face": -1},
 		{"id": "arc", "genre": "arc", "longueur": 1.4, "main": 0, "modele": "banque/objaverse/armes/wooden-bow-free_a762abcffc27478caf19dfaac086485d.glb"},
 		{"id": "ecu", "genre": "bouclier", "longueur": 0.91, "main": -0.077, "creux": 0.05, "ton": [1, 0.75], "modele": "banque/polyhaven/armes/kite_shield.glb", "face": -1, "neant": false},
-		{"id": "bouclier_rond", "genre": "bouclier", "longueur": 0.68, "main": 0, "modele": "banque/objaverse/armes/viking-shield_40eb4b81abe94ec7a207ddaa23885731.glb", "neant": false},
+		{"id": "bouclier_rond", "genre": "bouclier", "longueur": 0.68, "main": 0, "modele": "banque/objaverse/armes/viking-shield_40eb4b81abe94ec7a207ddaa23885731.glb", "neant": false, "ensuite": "bandes_bouclier_rond.py"},
 		{"id": "fleche", "genre": "lame", "longueur": 0.525, "main": 0.266, "modele": "banque/objaverse/armes/quiver-and-arrows_c37ece27d1c04aa68f45b813e7a2e04e.glb", "seul": ["^Fleche_LP001"], "decoupe": true, "neant": false}
 	]
 }

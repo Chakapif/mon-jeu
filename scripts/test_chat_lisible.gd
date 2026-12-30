@@ -88,6 +88,10 @@ func _oublier() -> void:
 func _lancer() -> void:
 	Terminal.fichier_chat = ""
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
+	# Le combat final éteint au départ, même dans une version qui l'allume : ce test vérifie qu'une
+	# ligne l'allume. Le cas « déjà allumé » suit, dans _essayer_d_allumer().
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("boss_final", false)
 	await _ouvrir("essai")
 	_terminal.dossier = OS.get_cache_dir().path_join("test_chat_lisible_%d" % OS.get_process_id())
 	for taille: Vector2i in TAILLES:
@@ -256,8 +260,11 @@ func _essayer_l_aide() -> void:
 	var montrees := []
 	for famille: String in familles:
 		montrees.append_array(Aide.commandes_de(famille))
-	_verifier(montrees.size() == Aide.noms().filter(Aide.marche_ici).size() - 1 and "print" in montrees and "heros" in montrees,
-		"rien d'allumé ne manque : %d commandes" % montrees.size())
+	# « cachee » : voulu, une par une. Une de plus se décide, elle ne se glisse pas ici.
+	var hors_aide := Aide.noms().filter(func(nom: String) -> bool: return Aide.marche_ici(nom) and Aide.cachee(nom))
+	_verifier(hors_aide == ["facon"], "cachée exprès, elle s'écrit « /heros style … » : %s" % [hors_aide])
+	_verifier(montrees.size() == Aide.noms().filter(Aide.marche_ici).size() - 1 - hors_aide.size() and "print" in montrees and "heros" in montrees,
+		"rien d'autre d'allumé ne manque : %d commandes" % montrees.size())
 	_verifier(Commandes.executer("/aide se déplacer") == Commandes.executer("/aide deplacer")
 		and "/teleporter" in Commandes.executer("/aide Déplacer") and "Pas de famille" in Commandes.executer("/aide zzz"),
 		"accents et majuscules acceptés, famille inconnue dite")
@@ -312,6 +319,13 @@ func _essayer_d_allumer() -> void:
 	_verifier(combat.en_cours() and "Plateforme : foudre" in _derniere_reponse(), "carte rechargée : le héros est sur la plateforme (%s)" % _derniere_reponse())
 	_verifier(root.get_node("Joueur").personnage.immortel and current_scene.has_node("Player/Immortel"), "il est toujours immortel")
 	_verifier(_journal.any(func(l: String) -> bool: return l == "[terminal] système « boss_final » allumé pour /plateforme foudre"), "au journal de partie")
+	await _demander("/phase 0")
+	var carte := current_scene.get_instance_id()
+	await _demander("/chrono")
+	_verifier("Aucun chrono" in _derniere_reponse(), "déjà allumé : /chrono répond, sans renvoyer à /phase 1 (%s)" % _derniere_reponse())
+	await _demander("/plateforme feu")
+	await _images(5)
+	_verifier(current_scene.get_instance_id() == carte and "Plateforme : feu" in _derniere_reponse(), "déjà allumé : /plateforme feu part sans recharger la carte (%s)" % _derniere_reponse())
 	await _demander("/phase 0")
 	await _demander("/sorcier")  # allumé sur cette carte : rien à recharger
 	_verifier(Catalogue.systeme_actif("lieu_sorcier") and "Tu es devant" in _derniere_reponse(), "/sorcier mène au lieu du sorcier : %s" % _derniere_reponse())

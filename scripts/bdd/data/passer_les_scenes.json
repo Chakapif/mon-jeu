@@ -1,0 +1,16 @@
+{
+	"_lisez_moi": "Passer une scène en maintenant Espace (scripts/passer_la_scene.gd, système « passer_les_scenes »). Durées en secondes réelles.",
+	"_tenir_s": "combien de temps tenir la touche ; le rond se remplit pendant ce temps",
+	"tenir_s": 1.0,
+	"_aide_s": "l'aide se montre au début de la scène pendant ce temps, puis seulement quand la touche est tenue",
+	"aide_s": 5.0,
+	"du_bas_px": 210.0,
+	"_allure": "combien de fois plus vite se joue la fin de la scène, derrière le voile noir",
+	"allure": 25.0,
+	"_filet_s": "au-delà, le jeu reprend de toute façon son allure",
+	"filet_s": 6.0,
+	"voile_vient_s": 0.12,
+	"voile_part_s": 0.4,
+	"bus_muets": ["Bruitages", "Ambiance"],
+	"muet_apres_s": 0.4
+}

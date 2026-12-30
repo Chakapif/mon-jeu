@@ -91,6 +91,12 @@
    "rapproche_s": {
     "type": "number"
    },
+   "vers_le_pas": {
+    "type": "boolean"
+   },
+   "a_distance": {
+    "type": "boolean"
+   },
    "remplace": {
     "type": "string",
     "x-reference": "capacites"

@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_arbres_arretent.gd — Un arbre arrête les tirs et les personnages
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_arbres_arretent.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_arbres_arretent.gd
 ##
 ## Chaque attaque est jouée deux fois sur le même terrain dégagé : sans arbre
 ## (elle doit blesser, sinon le test ne prouve rien), puis avec un arbre de la

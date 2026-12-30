@@ -1,0 +1,23 @@
+{
+	"id": "runes_a_parer",
+	"nom": "La salve de runes dorée",
+	"f1": "boss/dragons",
+	"description": "Les cinq runes d'un dragon, une fois allumées, se changent en or, clignotent de plus en plus vite et suivent le héros : elles le touchent à coup sûr. Deux réponses, quand l'or devient plein (0,35 s avant l'impact) : lever le bouclier, la salve repart et blesse son dragon ; ou dasher, elle passe à côté. Trop tôt, trop tard, ou rien : 25 % de la vie, une seule fois.",
+	"ou": "Contre Cethiel et Vorndrak, au lac et en vol.",
+	"lieu": null,
+	"commande": "/dragons 3",
+	"comment": "/dragons 3 : elles s'allument toutes seules. Lever le bouclier ou dasher quand l'or cesse de clignoter.",
+	"trace": "salve de runes de ",
+	"reglages": [
+		{
+			"nom": "Annonce, or plein, écart entre deux salves, clignotement",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.doree"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Avec le combat à deux (fiche « Cethiel et Vorndrak ensemble »), ajouter \"jeu\" à la ligne « runes_a_parer » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "runes_a_parer"
+}

@@ -1,0 +1,84 @@
+{
+	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,32 = 32 %.",
+	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps.",
+	"fusil": {
+		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 150.0,
+		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82,
+		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
+	},
+	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent.",
+	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.2, "chargeur_mis": 0.62, "culasse": 0.84 },
+	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
+	"ecart_deg": {
+		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,
+		"par_balle": 0.42, "par_balle_vise": 0.22, "maximum": 5.0, "retombe_apres_s": 0.15, "retombe_par_s": 12.0
+	},
+	"_recul": "Ce que chaque balle fait bouger de la vue ; elle revient seule.",
+	"recul_deg": { "haut": 0.38, "cote": 0.16, "vise_part": 0.6, "revient_par_s": 9.0 },
+	"_grenade": "part_de_l_attaque : à chaque ennemi de la zone. gravite, vitesse, duree_min_s : comme objets_a_lancer.json.",
+	"grenade": {
+		"nombre": 3, "une_toutes_les_s": 12.0, "part_de_l_attaque": 3.0, "rayon_m": 5.0,
+		"portee_m": 28.0, "vitesse": 20.0, "gravite": 20.0, "duree_min_s": 0.35,
+		"effet": { "recul": 3.0, "interrompt": true }
+	},
+	"_fragile": "part_recue : multiplie les dégâts des attaques. Un coup reçu à pleine vie en laisse toujours reste_au_pire, ce qui arrive dans les repit_s qui suivent compris (deux coups ensemble, une explosion à plusieurs éclats). Une mort voulue, comme le vide, tue quand même. Reposer le fusil ne protège pas du coup qui arrive : la fragilité dure encore apres_l_avoir_repose_s.",
+	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3, "apres_l_avoir_repose_s": 1.5 },
+	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
+	"tir_sur_l_or": { "fenetre_s": 0.5 },
+	"_avion": "Le coup ultime. pilotage : « cercle », il tourne seul et on vise ; « libre », on le pilote (A et D tournent, W et S changent la vitesse). Rien d'autre ne change entre les deux. attente_s part à l'appel.",
+	"avion": {
+		"duree_s": 30.0, "attente_s": 90.0, "pilotage": "cercle", "retour_max_m": 60.0,
+		"cercle": { "hauteur_m": 60.0, "rayon_m": 65.0, "rayon_min_m": 40.0, "rayon_max_m": 105.0, "vitesse": 32.0, "resserre_par_s": 18.0 },
+		"libre": { "vitesse": 34.0, "vitesse_min": 22.0, "vitesse_max": 55.0, "accelere": 12.0, "tourne_deg_s": 38.0, "loin_max_m": 150.0 },
+		"vue": { "champ": 55.0, "champ_min": 16.0, "pas": 0.85, "regard_bas": -88.0, "regard_haut": -12.0 },
+		"_force": "En tout, 42 s d'attaques bien visées au fusil (environ 167 % de l'attaque par seconde) : deux tiers au canon, un tiers à la bombe.",
+		"canon": { "entre_s": 0.9, "vitesse": 150.0, "rayon_m": 4.5, "part_de_l_attaque": 1.45, "effet": { "recul": 1.5, "interrompt": true } },
+		"bombe": {
+			"nombre": 1, "chute_s": 2.2, "fumee_s": 4.0, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"_casse": "Ce qui se casse déjà dans le jeu, et rien d'autre : jamais une maison, un marchand, un coffre ni un objet posé.",
+			"casse": { "rayon_m": 11.0, "arbres_max": 12, "coups_au_mur": 2, "vitesse_du_rocher": 12.0 }
+		},
+		"_riposte": "Les ennemis qui tirent visent l'avion. vie à 0 : le héros saute plus tôt.",
+		"riposte": { "vie": 100.0, "par_tir": 9.0, "chance": 0.4, "entre_tirs_s": 1.4, "portee_m": 110.0 }
+	},
+	"_allure": "En part de la vitesse du héros.",
+	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
+	"vue": {
+		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0, "champ_vise": 50.0,
+		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0,
+		"_choc": "À chaque balle, la vue recule un instant et s'ouvre d'autant de degrés.",
+		"choc_recul_m": 0.018, "choc_champ": 0.5
+	},
+	"couleur_du_chargeur": "8f9a6b",
+	"_repliques": "Ce que dit un habitant proche, au plus une fois toutes les entre_s.",
+	"repliques": {
+		"distance_m": 5.0, "entre_s": 60.0,
+		"textes": ["C'est quoi, ce bâton ?", "Drôle de casque. Tu viens de loin ?", "Range ça, tu vas blesser quelqu'un.", "Ton arc est cassé, il n'a pas de corde."]
+	},
+	"_sons": "Emplacements vides : rien ne joue tant que l'évènement n'est pas dans sons.json avec ses fichiers. La clé est le nom de l'évènement.",
+	"sons": {
+		"soldat_tir": "un seul tir de fusil, sec, 0,3 s ; trois variantes",
+		"soldat_douille": "une douille qui tombe sur la pierre ; trois variantes",
+		"soldat_vide": "le déclic d'un chargeur vide",
+		"soldat_chargeur_retire": "le chargeur qu'on retire",
+		"soldat_chargeur_mis": "le chargeur neuf qui s'enclenche",
+		"soldat_culasse": "la culasse qui claque, à la fin de la recharge",
+		"soldat_impact_decor": "une balle dans la pierre ou la terre ; trois variantes",
+		"soldat_impact_corps": "une balle qui touche un ennemi ; trois variantes",
+		"soldat_tete": "un petit signal sec pour une balle à la tête",
+		"soldat_goupille": "la goupille de la grenade",
+		"soldat_grenade_rebond": "la grenade qui heurte le sol",
+		"soldat_grenade_explosion": "l'explosion, forte et grave, 2 s",
+		"soldat_or": "un coup doré qui éclate sous une balle",
+		"soldat_fusil_leve": "le fusil qu'on épaule",
+		"soldat_fusil_baisse": "le fusil qu'on range",
+		"soldat_roulade": "un corps équipé qui roule au sol",
+		"soldat_avion_arrive": "l'avion qui arrive et l'emporte, 1 s",
+		"soldat_avion_canon": "un tir de gros canon, entendu de l'intérieur",
+		"soldat_avion_obus_impact": "l'obus qui explose au sol, de loin",
+		"soldat_avion_bombe": "la bombe qui se décroche",
+		"soldat_avion_bombe_impact": "la grande explosion de la bombe, 3 s",
+		"soldat_avion_touche": "un tir qui frappe la carlingue",
+		"soldat_accroupi": "le bruit de l'équipement quand il s'accroupit"
+	}
+}
