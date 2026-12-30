@@ -5,7 +5,7 @@ extends "res://scripts/test_gardiens_des_coins.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_saut_de_l_ogre.gd
 ## La vraie carte. Le saut est avancé quand il faut, jamais changé. Les touches passent par
 ## la barre du héros, avec leur vraie recharge.
-## Un seul groupe : -- regles, -- reponses, -- frappes ou -- rythme. Sans rien, les quatre.
+## Un seul groupe : -- regles, -- reponses, -- frappes, -- rythme ou -- loin. Sans rien, les cinq.
 
 const MarcheFoule := preload("res://scripts/marche_foule.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -24,7 +24,8 @@ func _lancer() -> void:
 		"regles": [_ses_reglages, _il_previent, _a_pied, _sous_la_moitie, _la_mort],
 		"reponses": [_touche_3_trop_tot, _touche_3_en_plein_vol, _les_siens_dessous, _les_neuf_melanges],
 		"frappes": [_en_frappant],
-		"rythme": [_il_alterne, _jamais_pendant, _sur_la_route, _perche, _il_meurt_en_sautant],
+		"rythme": [_il_alterne, _jamais_pendant, _sur_la_route],
+		"loin": [_frappe_de_loin, _perche, _il_meurt_en_sautant],
 	}
 	var voulus := OS.get_cmdline_user_args()
 	for nom: String in groupes:
@@ -414,6 +415,28 @@ func _sur_la_route() -> void:
 	_verifier(await _provoquer(4.0), "le héros est tout près : il saute")
 	await _jusqu_a_l_impact()
 	_verifier(_sonne(), "et l'étourdit")
+
+
+# --- Au bord du coin ----------------------------------------------------------------
+
+func _au_centre() -> float:
+	return Bulle.distance_a_plat(_ogre().global_position, _centre())
+
+
+# Tirer d'au-delà de son coin ne met pas à l'abri.
+func _frappe_de_loin() -> void:
+	print("\n-- Frappé de l'extérieur du coin --")
+	await _seul_a_seul(30.0)
+	_verifier(not await _provoquer(3.0), "à %.0f m du centre, sans le frapper : aucun saut" % Bulle.distance_a_plat(_corps.global_position, _centre()))
+	_ogre().subir_degats(10)
+	_verifier(await _provoquer(1.0), "frappé de là : il saute")
+	await _jusqu_a_l_impact()
+	_verifier(_sonne() and Bulle.distance_a_plat(_ogre().global_position, _corps.global_position) < 2.0, "et retombe sur le héros, à %.0f m du centre" % _au_centre())
+	await _pret()
+	_ogre().subir_degats(10)
+	_verifier(_au_centre() > 22.0 and not await _provoquer(1.0), "hors de son coin, il ne saute pas de plus loin en plus loin")
+	await _secondes(12.0)
+	_verifier(_au_centre() < 3.0, "puis il rentre (%.1f m du centre)" % _au_centre())
 
 
 # Perché, aucun chemin ne mène à lui.

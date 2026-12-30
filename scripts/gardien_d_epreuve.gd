@@ -196,11 +196,12 @@ func payer(pris: int) -> int:
 
 # --- Sauter ---------------------------------------------------------------------------------
 
-## Le héros est là où il se bat : son coin, ou ce qu'il poursuit sur la route du château.
+## Le héros est à sa portée : au coin, ou qui le frappe de plus loin, ou poursuivi sur la route
+## du château.
 func se_bat_ici() -> bool:
 	if _joueur == null or marche == null or not _joueur_vivant():
 		return false
-	return marche.dans_son_coin(_joueur.global_position) if marche is MarcheDeCoin else marche.en_poursuite()
+	return marche.en_veut_a(_joueur) if marche is MarcheDeCoin else marche.en_poursuite()
 
 
 ## À l'image où il lèverait sa massue, les pieds au sol, et jamais par-dessus la herse.

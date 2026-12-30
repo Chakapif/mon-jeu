@@ -3,9 +3,9 @@ extends Node
 ## saut_de_gardien.gd — Il s'arrête net, prévient, et saute sur le héros
 ## =============================================================================
 ## Posé par gardien_d_epreuve.gd sur le gardien dont le coin a une clé « saut » : l'Ogre.
-## Dans le coin, il part de temps en temps à la place de son coup. Le héros peut être
-## n'importe où, courir ne sert à rien. Trois temps : il s'arrête, il prévient (un cri, un
-## signe sur lui, un sur le héros), il saute.
+## Il part de temps en temps à la place de son coup, sur un héros dans son coin, ou qui l'a
+## frappé de plus loin. Courir ne sert à rien. Trois temps : il s'arrête, il prévient (un cri,
+## un signe sur lui, un sur le héros), il saute.
 ##
 ## Ce qui compte, c'est la touche, pas la distance :
 ##   - touche 3 depuis le signal : il s'écrase là où était le héros, sur les siens, sonné ;
