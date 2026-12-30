@@ -6,8 +6,8 @@
 		"apres_la_vague": 10, "fuite_des": 12,
 		"_vie": "Au niveau 1, comme Cethiel à la vague 10 de Jeanzantest (assauts.json, combat_final). Seul le niveau du héros la fait monter : 170 200 au niveau 14.",
 		"vie": 74000,
-		"_venue": "noir_s : les torches s'éteignent une par une. pas_s : quand le sol tremble. arrive_s : il sort de terre.",
-		"noir_s": 5.0, "pas_s": [2.6, 4.2, 5.4, 6.3], "arrive_s": 7.0, "rallume_s": 4.0,
+		"_venue": "noir_s : les torches s'éteignent une par une. pas_s : quand le sol tremble. arrive_s : il surgit. pont : où, en x et z ; de là il marche jusqu'à « place ».",
+		"noir_s": 5.0, "pas_s": [2.6, 4.2, 5.4, 6.3], "arrive_s": 7.0, "rallume_s": 4.0, "pont": [0, -84],
 		"_poids_au_tombeau": "Dans le tombeau, il l'abîme comme tant de gobelins. La herse ne l'arrête pas.",
 		"poids_au_tombeau": 12,
 		"butin": {

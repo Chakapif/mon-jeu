@@ -74,7 +74,12 @@ func _sa_venue() -> void:
 	_verifier(_allumees() == 0, "les torches de la salle sont éteintes")
 	await _secondes(6.0)
 	var corps: Node3D = _demon.corps
-	_verifier(corps != null and corps.est_sorti(), "il est sorti de terre")
+	_verifier(corps != null and corps.est_sorti(), "il a surgi, en %s" % corps.poste)
+	for i in 24:
+		if corps.entree == Vector3.INF:
+			break
+		await _secondes(0.5)
+	_verifier(corps.global_position.distance_to(Lieu.place("demon")) < 3.0, "il entre dans la salle sans attaquer en chemin")
 	_verifier(corps.pv_max == _perso.degats_au_niveau(int(Assaut.reglages()["demon"]["vie"])) and corps.barre.visible and corps.barre.valeur() == corps.pv_max,
 		"%d points de vie, sur sa grande barre" % corps.pv_max)
 
@@ -84,6 +89,7 @@ func _sa_venue() -> void:
 func _essayer(attaque: String, ou: Vector3) -> float:
 	var corps: Node3D = _demon.corps
 	corps._changer_etat(corps.Etat.POURSUITE)
+	corps.entree = Vector3.INF
 	corps.onde = {}
 	corps.braises.clear()
 	corps._a_semer = 0

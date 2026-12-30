@@ -22,6 +22,7 @@ const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Feux := preload("res://scripts/mines/demon_feux.gd")
 const IMPACT_DU_GESTE := 1.3  # s, dans le clip « Ecrase » : ses poings touchent le sol
 const BANDES := 5             # une coulée est faite de bandes, chacune arrêtée par son mur
+const PRES_DU_HEROS := 14.0   # m : plus près, il se bat où il est
 const SOUFFLE := 0.7          # m au-dessus du sol : ce qu'un mur doit couvrir pour abriter
 
 var combat: Dictionary
@@ -30,6 +31,8 @@ var coup := {}                    ## l'attaque en cours : {nom, avant, apres, de
 var onde := {}                    ## le cercle de feu : {centre, rayon, touches}
 var braises: Array[Dictionary] = []  ## ce qui tombe : {centre, dans, noeud}
 var barre: BarreBoss
+## Où il marche d'abord, sans attaquer, sauf si le héros vient à lui. INF : il est entré.
+var entree := Vector3.INF
 
 var _pause := 0.0
 var _derniere := ""
@@ -42,6 +45,7 @@ var _semer_dans := 0.0
 
 func _ready() -> void:
 	super()
+	add_to_group("boss")  # poussé dans le vide, il en revient (hors_carte.gd)
 	combat = Assaut.reglages()["demon"]["combat"]
 	_pause = float(combat["premier_s"])
 	barre = BarreBoss.new()
@@ -66,7 +70,10 @@ func sortir() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if est_sorti() and _joueur != null and _joueur_vivant() and coup.is_empty() \
+	if entree != Vector3.INF and _joueur != null and (Bulle.distance_a_plat(global_position, entree) < 1.5 \
+			or Bulle.distance_a_plat(global_position, _joueur.global_position) < PRES_DU_HEROS):
+		entree = Vector3.INF
+	if entree == Vector3.INF and est_sorti() and _joueur != null and _joueur_vivant() and coup.is_empty() \
 			and etat in [Etat.POURSUITE, Etat.ATTAQUE]:
 		_pause -= delta
 		if _pause <= 0.0:
@@ -75,6 +82,10 @@ func _physics_process(delta: float) -> void:
 	if etat != Etat.MORT:
 		_suivre_l_onde(delta)
 		_suivre_les_braises(delta)
+
+
+func _avancer(delta: float, cible: Vector3) -> void:
+	super(delta, cible if entree == Vector3.INF else entree)
 
 
 # --- Choisir et annoncer ---------------------------------------------------------------

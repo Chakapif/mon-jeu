@@ -3,8 +3,8 @@ extends Node3D
 ## demon.gd — Le démon de feu, après la dixième manche des mines
 ## =============================================================================
 ## La mise en scène : les tambours se taisent, les torches s'éteignent une par une, les
-## derniers gobelins s'enfuient, le sol tremble, il sort de terre. Son combat est dans
-## demon_corps.gd. À sa mort, la manche finit seule, et la suivante attend le nain.
+## derniers gobelins s'enfuient, le sol tremble, il surgit sur le pont et le traverse jusqu'à
+## la salle. Son combat est dans demon_corps.gd. À sa mort, la manche finit seule, et la suivante attend le nain.
 ##
 ## Il retient la fin de sa manche (vagues.gd, retenir_fin) à chaque image, car une partie
 ## rouverte ne redit pas que la manche commence. Quittée pendant le combat, elle reprend
@@ -21,6 +21,7 @@ signal change
 const Assaut := preload("res://scripts/assaut.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Calques := preload("res://scripts/calques.gd")
 const Lieu := preload("res://scripts/mines/lieu.gd")
 const Corps := preload("res://scripts/mines/demon_corps.gd")
 const CLE := &"demon"
@@ -118,7 +119,8 @@ func _approcher(delta: float) -> void:
 func _sortir() -> void:
 	etape = Etape.COMBAT
 	corps = Apparition.creer(reglages()["fiche"])
-	corps.position = Lieu.place(reglages()["place"])
+	corps.position = _d_ou_il_vient()
+	corps.entree = Lieu.place(reglages()["place"])
 	corps.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	corps.set_meta("origine", "démon")
 	add_child(corps)
@@ -134,6 +136,15 @@ func _sortir() -> void:
 	get_node("/root/Sons").jouer("rugissement", corps.global_position + Vector3.UP * 4.0)
 	_annoncer("arrive")
 	change.emit()
+
+
+# Sur le pont. Sans pont, là où il allait.
+func _d_ou_il_vient() -> Vector3:
+	var pont: Array = reglages()["pont"]
+	var haut := Vector3(pont[0], 3.0, pont[1])
+	var sol := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 4.0, Calques.DECOR))
+	return Lieu.place(reglages()["place"]) if sol.is_empty() else sol["position"]
 
 
 # --- Le combat -----------------------------------------------------------------------------
