@@ -4,6 +4,10 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [vieille] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
 ##   vieille : une vieille partie, niveau 60, les anciennes quêtes déjà rendues, au lieu d'une neuve
+##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
+##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
+##     table). Les autres quêtes sont sautées par /histoire N ; ni mort ni rechargement. Avec une fenêtre :
+##     godot --path . --resolution 1280x720 -s res://outils/pilote_alpha.gd -- acc=2 planche=res://planche quetes=1,2,7,8,9
 ##
 ## Une partie neuve, dans son propre fichier (user://pilote_alpha.json) : la vraie partie
 ## n'est jamais touchée.
@@ -72,6 +76,10 @@ var _morts: Array = []            # pilote_alpha.json, « morts »
 var _vieille := false
 var _histoire: Node               # /root/Histoire, null sans le système
 var _chaine := ""                 # « CHAÎNE : quêtes 1 à N, bloque à … »
+var _planche := ""                # dossier des images d'étapes, "" : aucune
+var _planche_quetes: Array[int] = []
+var _photos := 0
+var _reponses: PackedStringArray = []
 
 
 ## Les erreurs et avertissements du moteur et des scripts, comptés par étape.
@@ -114,6 +122,11 @@ func _lancer() -> void:
 			_chemin_journal = mot.substr(8)
 		elif mot == "vieille":
 			_vieille = true
+		elif mot.begins_with("planche="):
+			_planche = mot.substr(8)
+		elif mot.begins_with("quetes="):
+			for n in mot.substr(7).split(",", false):
+				_planche_quetes.append(int(n))
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(_sur_ligne_notee)
@@ -400,6 +413,15 @@ func _jouer_l_histoire() -> void:
 				_lignes.append(_ligne_vide(int(f["numero"]), f["titre"], "histoire_" + str(f["id"]), bloque_a))
 			break
 		var numero := int(fiche["numero"])
+		if _planche != "" and not numero in _planche_quetes:
+			var suivantes := _planche_quetes.filter(func(n: int) -> bool: return n > numero)
+			if suivantes.is_empty():
+				break
+			var dit := Commandes.executer("/histoire %d" % suivantes[0])
+			_noter("planche : quête %d sautée, /histoire %d -> %s" % [numero, suivantes[0], dit])
+			_tricher("planche : quêtes hors planche sautées par /histoire N")
+			await _attendre(4.0)
+			continue
 		var ligne := _ligne_vide(numero, fiche["titre"], "histoire_" + str(fiche["id"]), "")
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
@@ -417,6 +439,8 @@ func _jouer_l_histoire() -> void:
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
 			await _attendre(0.6)  # que l'écran et la minimap suivent
+			if _planche != "":
+				await _photographier(fiche, etape)
 			var ecran := _a_l_ecran(der, etape)
 			var carte := _sur_la_minimap(etape)
 			var ou := _dit_ou(fiche, etape, etapes == 1)
@@ -455,7 +479,7 @@ func _jouer_l_histoire() -> void:
 		ligne["bloque"] = " ; ".join(rouges)
 		if not rouges.is_empty() and bloque_a == "":
 			bloque_a = "quête %d (%s) : %s" % [numero, fiche["titre"], rouges[0]]
-		if der.situation(fiche) == "finie":
+		if der.situation(fiche) == "finie" and _planche == "":
 			if not _mort_faite:
 				await _mourir(ligne)
 				ligne["notes"].append("après la mort, histoire : %s" % ("quête %d en cours" % int(der.quete_en_cours()["numero"])
@@ -669,6 +693,71 @@ func _sur_la_minimap(etape: Dictionary) -> bool:
 		if genre in ["pnj", "marchand"] and str(r.get("symbole", "")) != "" and etape["type"] in ["parler", "porter", "quete", "choisir"]:
 			return true
 	return false
+
+
+## L'écran entier tel que le joueur le voit, et la liste de ses textes ; ce qu'il fallait faire va
+## à part, dans reponses.txt.
+func _photographier(fiche: Dictionary, etape: Dictionary) -> void:
+	var Recit = load("res://scripts/histoire/recit.gd")
+	_photos += 1
+	var nom := "etape-%02d" % _photos
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_planche))
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image != null and not image.is_empty():
+		image.save_jpg(_planche.path_join(nom + ".jpg"), 0.85)
+	var textes: PackedStringArray = []
+	var vue := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	for n: Node in root.find_children("*", "Control", true, false):
+		if not (n as Control).is_visible_in_tree() or not vue.intersects((n as Control).get_global_rect()):
+			continue
+		var texte := ""
+		if n is Label:
+			texte = (n as Label).text
+		elif n is RichTextLabel:
+			texte = (n as RichTextLabel).get_parsed_text()
+		elif n is Button:
+			texte = (n as Button).text
+		elif n is LineEdit:
+			texte = (n as LineEdit).text
+		if texte.strip_edges() != "":
+			textes.append(texte.strip_edges().replace("\n", " / "))
+	for n: Node in root.find_children("*", "Label3D", true, false):
+		var l := n as Label3D
+		if l.is_visible_in_tree() and l.text.strip_edges() != "" and _camera.is_position_in_frustum(l.global_position):
+			textes.append(l.text.strip_edges().replace("\n", " / "))
+	var fichier := FileAccess.open(_planche.path_join(nom + ".txt"), FileAccess.WRITE)
+	if fichier != null:
+		fichier.store_string("\n".join(textes) + "\n")
+		fichier.close()
+	var but := ""
+	match str(etape["type"]):
+		"parler", "porter":
+			var pnj := _pnj(Recit.pnj_de(str(etape["qui"])))
+			but = "parler à %s (clic droit)%s" % [etape["qui"], (", en %s" % _arrondi(pnj.global_position)) if pnj != null else ", absent de la carte"]
+		"aller":
+			but = "aller en %s" % [etape.get("lieu", etape.get("carte", "?"))]
+		"battre":
+			but = "abattre %s × %d" % [etape.get("cible", "?"), int(etape.get("quantite", 1))]
+		"quete":
+			but = "faire la quête %s de %s" % [etape["quete"], Catalogue.obtenir_quete(str(etape["quete"])).get("donneur", "?")]
+		_:
+			but = "%s" % etape["type"]
+	var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
+	if not reperes.is_empty() and is_instance_valid(reperes[0]["noeud"]):
+		but += " ; ou marcher au repère de lumière, en %s" % _arrondi(reperes[0]["noeud"].global_position)
+	_reponses.append("%s : quête %d « %s », étape « %s » (%s) : %s. Le héros est en %s. Le journal dit : « %s »." % [nom,
+		int(fiche["numero"]), fiche["titre"], etape.get("id", "?"), etape["type"], but, _arrondi(_joueur.global_position),
+		etape.get("journal", "")])
+	var r := FileAccess.open(_chemin_table.get_base_dir().path_join("reponses.txt"), FileAccess.WRITE)
+	if r != null:
+		r.store_string("\n".join(_reponses) + "\n")
+		r.close()
+	_noter("planche : %s pris (%d textes)" % [nom, textes.size()])
+
+
+func _arrondi(v: Vector3) -> String:
+	return "(%d, %d, %d)" % [roundi(v.x), roundi(v.y), roundi(v.z)]
 
 
 ## Trois fois de suite : une quête déjà rendue ne doit jamais revenir.
