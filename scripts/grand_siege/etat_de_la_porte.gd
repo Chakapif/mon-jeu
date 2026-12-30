@@ -2,11 +2,15 @@ extends CanvasLayer
 ## =============================================================================
 ## etat_de_la_porte.gd — La dernière porte à l'écran : ce qu'il lui reste, et ce qu'on y joue
 ## =============================================================================
-## Une barre en haut, du premier au dernier moment de la nuit : si cette porte cède, la nuit
-## est perdue, et le héros avec elle. Avant l'assaut, une phrase le dit. Les feux du parvis le
-## montrent aussi, mais on ne les voit pas du mur.
+## Une barre à gauche, sous l'heure de la nuit, du premier au dernier moment : si cette porte cède,
+## la nuit est perdue, et le héros avec elle. Le haut de l'écran, au milieu, reste à la cible et
+## aux boss. Avant l'assaut, une phrase le dit, sous eux. Les feux du parvis le montrent aussi,
+## mais on ne les voit pas du mur.
 
-const LARGEUR := 300.0
+const BarreBoss := preload("res://scripts/barre_boss.gd")
+const PLACE := Vector2(20, 134)  # heure_de_la_nuit.gd finit au-dessus
+const LARGEUR := 236.0
+const PHRASE_HAUT := 122.0       # sous le cadre de la cible et ses messages
 const PLEINE := Color(0.72, 0.68, 0.60)
 const BASSE := Color(0.62, 0.16, 0.10)
 const PHRASE_S := 16.0
@@ -24,16 +28,16 @@ func _init() -> void:
 
 func _ready() -> void:
 	var colonne := VBoxContainer.new()
-	colonne.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	colonne.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	colonne.offset_top = 14.0
+	colonne.position = PLACE
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	colonne.add_theme_constant_override("separation", 2)
 	add_child(colonne)
 	var titre := _ecrire(Label.new(), 15)
+	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	titre.text = "Porte de la grande salle"
 	colonne.add_child(titre)
 	_barre.custom_minimum_size = Vector2(LARGEUR, 12.0)
-	_barre.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_barre.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_barre.show_percentage = false
 	_barre.max_value = 1.0
 	_barre.step = 0.001
@@ -49,7 +53,11 @@ func _ready() -> void:
 	colonne.add_child(_barre)
 	_ecrire(_phrase, 22)
 	_phrase.visible = false
-	colonne.add_child(_phrase)
+	_phrase.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_phrase.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_phrase.offset_top = PHRASE_HAUT
+	_phrase.add_to_group(BarreBoss.GROUPE_DESSOUS)  # une barre de boss la fait descendre
+	add_child(_phrase)
 	set_process(false)
 
 
