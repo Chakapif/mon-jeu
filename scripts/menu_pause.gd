@@ -15,6 +15,7 @@ const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
+const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 ## Une réglette par clé de sons.gd (BUS).
 const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
@@ -88,6 +89,7 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
 		_creer_les_styles()
 	if image != null:
 		_creer_la_qualite(image)
+		_options.add_child(RelanceRendu.creer_le_reglage(get_node("/root/Debug")))
 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
 		_options.add_child(AfficheFps.case())
 	if Catalogue.systeme_actif("sons_provisoires"):
