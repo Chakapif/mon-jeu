@@ -28,6 +28,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
@@ -49,6 +50,7 @@ var tirage := RandomNumberGenerator.new()
 
 var _dragon: Path3D
 var _attaques: Node
+var duel: Node             ## le combat à deux avec Cethiel (duel_dragons.gd), ou null
 var _joueur: CharacterBody3D
 var _barre: CanvasLayer
 var _ancre := Node3D.new()
@@ -150,6 +152,7 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	Runes.poser(cible, "dragon_volant", func() -> bool: return en_vol_de_combat() or _attaques.est_au_sol())
 	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
 		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
 	cible.add_collision_exception_with(_joueur)
@@ -205,6 +208,9 @@ func _combattre(delta: float) -> void:
 	cible.prochaine_etape = "quand il se sera posé" if en_vol else "quand il aura décollé"
 	if not en_vol:
 		cible.plancher = maxi(cible.plancher, 1)
+	if duel != null:
+		cible.plancher = duel.plancher_de_vorndrak()  # aucun palier : chaque coup compte
+		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if en_vol else 1.0
 	var au_palier: bool = en_vol and cible.plancher > 0 \
 			and cible.personnage.obtenir_pv() <= cible.plancher
 	if au_palier and not _palier_note:
@@ -223,7 +229,7 @@ func _combattre(delta: float) -> void:
 	_pv_vus = pv
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_sans_coup += delta
-	if not sans_soin and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
+	if not sans_soin and not (duel != null and duel.retire()) and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
 		get_node("/root/Debug").annoncer_soin(cible.personnage, "retour au calme")
 		cible.personnage.definir_pv(pv_max)
 		_vols = 0
@@ -282,6 +288,9 @@ func _affronter(en_l_air: bool, delta: float) -> void:
 	if _duel:
 		_tete_locale = _tete_locale.lerp(_mesurer_la_tete(fiche), minf(2.0 * delta, 1.0))
 		var but := _but_du_duel(delta, fiche)
+		if duel != null and _transit >= 1.0 and duel.vol.mener(delta):
+			_dragon.imposer(_pose, _poids)  # il charge : vol_vorndrak.gd le conduit
+			return
 		if _transit < 1.0:
 			var vers := _joueur.global_position - but
 			var face := Basis(Vector3.UP, atan2(vers.x, vers.z))
@@ -311,10 +320,10 @@ func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
 	_temps_duel += delta
 	var but := _poste + Vector3.UP.cross(sens) * float(fiche["ecart_lateral_m"]) \
 			* sin(TAU * _temps_duel / float(fiche["periode_ecart_s"]))
-	but.y = joueur.y + 1.0
+	but.y = joueur.y + 1.0 - (duel.vol.plus_bas() if duel != null else 0.0)
 	var sol: Vector3 = _attaques._sol(but)
 	if sol.y < joueur.y + 5.0:
-		but.y = maxf(but.y, sol.y + float(fiche["garde_sol_m"]))
+		but.y = maxf(but.y, sol.y + (duel.vol.reglage("hauteur_min_m") if duel != null else float(fiche["garde_sol_m"])))
 	return but
 
 
@@ -377,10 +386,17 @@ func _attaquer(delta: float) -> void:
 			and vol.en_vol_de_combat()):
 		_arreter_les_attaques()
 		_attente_geste = float(fiches["premiere_s"])
+		if duel != null and (vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()):
+			duel.vol.arreter()
 		return
 	_suivre_les_boules(fiches["crachat"])
+	if duel != null and duel.vol.occupe() and not duel.vol.crache():
+		_geste = ""
+		return
 	var face := Vector3(sin(_cap), 0.0, cos(_cap))
 	if _geste == "":
+		if duel != null:
+			return  # à deux, vol_vorndrak.gd choisit
 		_attente_geste -= delta
 		if _attente_geste > 0.0:
 			return
@@ -401,7 +417,8 @@ func _attaquer(delta: float) -> void:
 	_recul = minf(_geste_temps / annonce, 1.0)
 	if _geste == "crachat":
 		if _visee == null and _geste_temps >= annonce - float(fiche["visee_avant_tir_s"]):
-			_visee = _joueur.global_position + Vector3.UP
+			_visee = _joueur.global_position + Vector3.UP if duel == null \
+					else duel.vol.ou_viser(_tete, float(fiche["visee_avant_tir_s"]), float(fiche["vitesse_m_s"]))
 		_lueur.global_position = _tete
 		_lueur.visible = true
 	if _geste_temps < annonce:
@@ -411,7 +428,10 @@ func _attaquer(delta: float) -> void:
 	else:
 		_cracher(face, fiche)
 	_attente_geste = AutoAttaque.intervalle(fiche) - annonce
+	var fini := _geste
 	_geste = ""
+	if duel != null:
+		duel.vol.geste_fini(fini)
 	_lueur.visible = false
 	_dragon.battre()
 
@@ -462,6 +482,11 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
+	if duel != null:
+		var avant: int = _joueur.get_node("StatsVitales").pv_courants
+		duel.coups.toucher_le_joueur("vorndrak", genre)
+		coup_porte.emit(genre, avant - _joueur.get_node("StatsVitales").pv_courants)
+		return
 	annoncer_attaque(genre)
 	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, _reference(), float(fiche.get("degats_part", -1.0)), force,
 		genre + " " + de_lui))
@@ -562,7 +587,7 @@ func _regler_la_vie() -> void:
 	var base := VieSelonNiveau.vie_dragon(_joueur, _reference()) if Catalogue.systeme_actif("vie_selon_niveau") \
 			else int(reglages["points_de_vie"])
 	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon")
-	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie)
+	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie * (duel.part_de_vie_de_vorndrak() if duel != null else 1.0))
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
 		return
@@ -611,8 +636,8 @@ func _capacite_qui_frappe() -> String:
 
 
 func _dire_qu_il_faut_voler() -> void:
-	# En vol, rien à dire : c'est le palier qui arrête le coup.
-	if en_vol_de_combat():
+	# En vol, rien à dire : c'est le palier qui arrête le coup. À deux, on le blesse aussi du sol.
+	if en_vol_de_combat() or duel != null:
 		return
 	if cible.toujours_ciblable:
 		if not cible.touchable:
