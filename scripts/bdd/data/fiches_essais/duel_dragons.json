@@ -10,6 +10,11 @@
 	"trace": "\\[duel\\] ",
 	"reglages": [
 		{
+			"nom": "Morsure d'un petit dragon",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "dragonnet.degats"
+		},
+		{
 			"nom": "Vie de Cethiel (multiplie)",
 			"fichier": "scripts/bdd/data/duel_dragons.json",
 			"cle": "vie_part"
