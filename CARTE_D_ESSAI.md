@@ -89,6 +89,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
+| Garm, le chien enchaîné | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
@@ -1542,6 +1543,28 @@ Un dash parti au tout dernier moment avant un coup annoncé au sol rend le proch
 | Dernier moment : au plus (s) entre le dash et le choc | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
 | Sort immédiat offert pendant (s) | 4 | 4 | `scripts/bdd/data/coups_d_adresse.json` |
 
+## Garm, le chien enchaîné
+
+**État** : jouable (suivi : [#956](https://github.com/Chakapif/mon-jeu/issues/956))
+
+Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres levées : la chaîne s'enroule, se raccourcit et l'étrangle. C'est là qu'il faut frapper ; après, il arrache la pierre, qui tombe vers toi. Il bondit (s'écarter), il mord (lumière d'or : lever le bouclier) et sa chaîne fauche au genou (sauter). Hors de sa portée, la glace tombe là où tu te tiens. Y mourir coûte autant que partout ailleurs.
+
+- **Où** : Dans un autre monde : le bouton ou la commande y emmène.
+- **Comment l'essayer** : Écrire /garm dans le terminal (Entrée) pour y aller, ou pour tout recommencer si tu y es. S'approcher le réveille. /lieu chateau te ramène ; le portail aussi, hors du combat.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "essai_garm" dans scripts/bdd/data/systemes_reserves.json, mettre "essai_garm": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/essai_garm.tscn dans la carte (où est posée sa cour : data/mondes.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Longueur de la chaîne (m) | 32 | 32 | `scripts/bdd/data/garm.json` |
+| Il s'étrangle sous (m de chaîne libre) | 4 | 4 | `scripts/bdd/data/garm.json` |
+| Temps étranglé (s) | 6 | 6 | `scripts/bdd/data/garm.json` |
+| Sa vitesse (m/s) | 12 | 12 | `scripts/bdd/data/garm.json` |
+| Une action toutes les (s) | 2.2 | 2.2 | `scripts/bdd/data/garm.json` |
+| Annonce de la morsure (s) | 1 | 1 | `scripts/bdd/data/garm.json` |
+| Mourir ne fait rien perdre | false | false | `scripts/bdd/data/garm.json` |
+| Faute lourde (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/garm.json` |
+| Faute légère (part de la vie) | 0.15 | 0.15 | `scripts/bdd/data/garm.json` |
+
 ## Étoiles rondes
 
 **État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
@@ -1813,7 +1836,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
-| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -76.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
+| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -62.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Le grand siège
