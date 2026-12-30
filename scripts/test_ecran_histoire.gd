@@ -249,6 +249,15 @@ func _tester_la_page(ecran: Node, carte: Node3D) -> void:
 	ecran._input(clic)
 	_verifier(not ecran.page_ouverte() and not paused, "un clic la ferme, le jeu reprend")
 	_verifier(fermee[0] == "02_le_village_vide" and appele[0], "page_fermee et la suite sont appelées")
+	# Deux d'un coup (deux quêtes « à venir » de suite) : l'une après l'autre.
+	ecran.montrer_page_a_venir(1)
+	ecran.montrer_page_a_venir(2)
+	_verifier(ecran._page_id == "01_la_route" and ecran._pages_en_attente.size() == 1 and _note("[histoire] page à venir en attente : quête 2"),
+		"deux pages : la seconde attend")
+	ecran.fermer_la_page()
+	_verifier(ecran.page_ouverte() and ecran._page_id == "02_le_village_vide", "la première fermée, la seconde s'ouvre")
+	ecran.fermer_la_page()
+	_verifier(not ecran.page_ouverte() and not paused, "toutes fermées, le jeu reprend")
 	_verifier(_note("[histoire] page à venir fermée : 02_le_village_vide") and _note("[histoire] bouton cliqué : page à venir"),
 		"la fermeture et le clic au journal")
 	await process_frame

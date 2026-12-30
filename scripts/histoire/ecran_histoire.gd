@@ -53,6 +53,7 @@ var _page_id := ""
 var _page_apres := Callable()
 var _page_ouverte_depuis := 0.0
 var _pause_avant := false
+var _pages_en_attente: Array = []  # [fiche, apres]
 var _but: Node3D
 var _but_cle := ""
 var _attente_but := 0.0
@@ -90,7 +91,11 @@ func _ready() -> void:
 	_creer_la_page()
 	var deroulement = _histoire.get("deroulement")
 	if deroulement != null:
-		deroulement.note.connect(_sur_note)
+		# Les signaux de deroulement.gd faits pour l'écran.
+		deroulement.quete_commencee.connect(func(fiche: Dictionary) -> void: _quete_commencee.call_deferred(int(fiche["numero"])))
+		deroulement.etape_commencee.connect(func(_etape: Dictionary) -> void: _etape_changee.call_deferred())
+		deroulement.quete_finie.connect(func(fiche: Dictionary) -> void: _annoncer("Quête terminée", str(fiche["titre"]), ANNONCE_S, false))
+		deroulement.quete_a_venir.connect(func(fiche: Dictionary) -> void: montrer_page_a_venir(fiche))
 		deroulement.change.connect(_rafraichir_objectif)
 	if _histoire.has_signal("carte_rouverte"):
 		_histoire.carte_rouverte.connect(func(_carte: Node) -> void: _carte_ouverte())
@@ -101,15 +106,6 @@ func _noter(message: String) -> void:
 
 
 # --- Ce que dit le déroulement ------------------------------------------------
-
-func _sur_note(message: String) -> void:
-	if message.begins_with("quête ") and " commencée : " in message:
-		_quete_commencee.call_deferred(int(message.get_slice(" ", 1)))
-	elif message.begins_with("quête ") and " finie : " in message:
-		_annoncer("Quête terminée", message.get_slice(" finie : ", 1), ANNONCE_S, false)
-	elif message.begins_with("étape ") and not "relancé" in message:
-		_etape_changee.call_deferred()
-
 
 func _quete_commencee(numero: int) -> void:
 	var fiche := Recit.par_numero(numero, _dossier())
@@ -185,7 +181,7 @@ func _annoncer(gros: String, petit: String, duree: float, vers_sa_place: bool) -
 func _annonce_suivante() -> void:
 	if _effet != null and _effet.is_valid():
 		_effet.kill()
-	if _annonces.is_empty():
+	if _annonces.is_empty() or _page.visible:  # une page « à venir » ouverte : elles attendent
 		_annonce_en_cours = false
 		_centre.visible = false
 		return
@@ -458,6 +454,10 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 		if apres.is_valid():
 			apres.call()
 		return
+	if _page.visible:  # une autre est ouverte : celle-ci attend son tour
+		_pages_en_attente.append([fiche, apres])
+		_noter("page à venir en attente : quête %s, %s" % [fiche.get("numero", "?"), fiche["titre"]])
+		return
 	var colonne := _page.get_child(0).get_child(0)
 	for ancien in colonne.get_children():
 		colonne.remove_child(ancien)
@@ -477,8 +477,7 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 	var clic := Suivi.etiquette("Clique pour continuer", Suivi.TAILLE_LIGNE, Color(0.6, 0.6, 0.6))
 	clic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	colonne.add_child(clic)
-	if not _page.visible:
-		_pause_avant = get_tree().paused
+	_pause_avant = get_tree().paused
 	_page_id = str(fiche.get("id", ""))
 	_page_apres = apres
 	_page_ouverte_depuis = Time.get_ticks_msec() / 1000.0
@@ -498,6 +497,8 @@ static func phrases_de_la_page(fiche: Dictionary) -> Array[String]:
 			var texte := str(phrase.get("texte", "")) if phrase is Dictionary else str(phrase)
 			if texte != "" and not "{" in texte and textes.size() < PHRASES_PAGE:
 				textes.append(texte)
+	if textes.size() < 2 and str(fiche.get("passe", "")) != "" and not "{" in str(fiche["passe"]):
+		textes.append(str(fiche["passe"]))
 	if textes.is_empty() and str(fiche.get("lieu", "")) != "":
 		textes.append(str(fiche["lieu"]))
 	return textes
@@ -518,6 +519,11 @@ func fermer_la_page() -> void:
 	page_fermee.emit(_page_id)
 	if apres.is_valid():
 		apres.call()
+	if not _pages_en_attente.is_empty():
+		var suivante: Array = _pages_en_attente.pop_front()
+		montrer_page_a_venir(suivante[0], suivante[1])
+	elif not _annonce_en_cours:
+		_annonce_suivante()
 
 
 func _input(event: InputEvent) -> void:
