@@ -47,9 +47,7 @@ func _ready() -> void:
 	# Le sol n'a sa collision qu'après une image de physique.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	phare = Phare.new(reglages["phare"])
-	phare.position = Phare.chercher_sa_place(self, reglages["phare"])  # avant _ready, qui pose les épaves
-	add_child(phare)
+	_batir_le_phare()
 	cale = Cale.new(reglages, phare)
 	add_child(cale)
 	messe = Messe.new(reglages)
@@ -67,9 +65,25 @@ func _physics_process(delta: float) -> void:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	var quete := _quete()
 	var etape := _etape()
+	if quete == Phare.QUETE and etape == "cote" and (phare.allume or phare.porte_ouverte) \
+			and not get_node("/root/Joueur").histoire.sait("fait:phare_ouvert"):
+		_batir_le_phare()  # la quête reprise du début (« À tester ») : le phare d'avant elle
 	phare.suivre(etape if quete == Phare.QUETE else "", heros)
 	cale.suivre(etape if quete == Cale.QUETE else "", heros, INTERVALLE_S)
 	messe.suivre(etape if quete == Messe.QUETE else "", heros)
+
+
+func _batir_le_phare() -> void:
+	if phare != null:
+		if is_instance_valid(phare.gardien):
+			phare.gardien.queue_free()
+		phare.queue_free()
+		get_node("/root/Debug").noter("histoire", "phare : rebâti, la quête 4 reprend du début")
+	phare = Phare.new(reglages["phare"])
+	phare.position = Phare.chercher_sa_place(self, reglages["phare"])  # avant _ready, qui pose les épaves
+	add_child(phare)
+	if cale != null:
+		cale.phare = phare
 
 
 func _sur_trace(texte: String) -> void:

@@ -51,6 +51,7 @@ func _lancer() -> void:
 		await _tester_la_cale()
 		await _tester_la_messe()
 		await _tester_la_soeur_emportee()
+		await _tester_le_gardien_de_dos()
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] quête 6 finie")), "le journal : la quête 6 est finie")
 	print("-- le journal de l'histoire --")
 	for ligne in _lignes:
@@ -243,3 +244,19 @@ func _tester_la_soeur_emportee() -> void:
 	_verifier(await _attendre(func() -> bool: return root.get_node("Joueur").histoire.est_mort("soeur_isaure"), 3.0),
 		"abattue à l'église : sa place reste vide")
 	_verifier(_a_dit("[histoire] messe : la sœur d'Isaure est à terre"), "au journal : la sœur à terre")
+
+
+# --- L'autre chemin du phare : le gardien frappé contre son mur, avant le feu -------------------
+
+func _tester_le_gardien_de_dos() -> void:
+	print("-- quête 4, le gardien frappé de dos --")
+	await _commencer(4)
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] phare : rebâti"), 3.0), "le phare est rebâti pour la quête reprise")
+	var phare: Node3D = _acte.phare
+	_verifier(not phare.allume and not phare.porte_ouverte, "éteint et muré")
+	_verifier(is_instance_valid(phare.gardien) and phare.gardien.distance_detection == 0.0, "le gardien est contre son mur, il ne voit personne")
+	if is_instance_valid(phare.gardien):
+		phare.gardien.subir_degats(999999)
+	var memoire = root.get_node("Joueur").histoire
+	_verifier(await _attendre(func() -> bool: return memoire.valeur("choix:gardien", "") == "de_dos", 3.0), "la mémoire : choix:gardien = de_dos")
+	_verifier(_a_dit("[histoire] phare : le gardien est à terre, frappé contre son mur"), "au journal : frappé contre son mur")
