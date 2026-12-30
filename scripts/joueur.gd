@@ -251,9 +251,7 @@ func base_automatique(avec_talents := true) -> float:
 	var qui_tire := tire()
 	var base := ForceDesSorts.attaque(colonne_de_l_arme()) if ForceDesSorts.actif() \
 		else Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
-	if not avec_talents or not qui_tire and colonne_de_l_arme() == "baton":  # Bras sûr : l'épée, pas le bâton
-		return base
-	return talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base)
+	return talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base
 
 
 ## Sa colonne dans force_des_sorts.json.

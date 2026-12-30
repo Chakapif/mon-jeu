@@ -11,7 +11,7 @@
 	"par_arme": {
 		"contact": {"prix": 0.85, "retour": 0.6},
 		"distance": {"prix": 0.9, "retour": 0.7},
-		"baton": {"prix": 1.8, "retour": 2.3}
+		"baton": {"prix": 1.29, "retour": 2.3}
 	},
 	"_prix_fixe": "Les effets qui gardent leur petit « cout_mana » à tout niveau : se sauver ne coûte presque rien.",
 	"prix_fixe": ["dash", "blocage", "bulle", "volte"],
