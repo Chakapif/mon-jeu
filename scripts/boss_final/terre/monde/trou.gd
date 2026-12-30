@@ -9,8 +9,9 @@ const PAROI := preload("res://scripts/boss_final/terre/monde/trou.gdshader")
 const OUVRE_S := 0.28
 const COMBLE_S := 0.7
 const FOND_M := 5.5
-## Le profil, du bord au fond : [part du rayon, part de la profondeur].
-const PROFIL := [[1.16, -0.012], [1.03, 0.0], [0.93, 0.05], [0.8, 0.17], [0.66, 0.38], [0.55, 0.65], [0.46, 1.0]]
+## Le profil, du bord au fond : [part du rayon, part de la profondeur]. Il se ferme au fond, dans
+## le noir : de près comme de biais, on ne voit jamais le vide sous l'île.
+const PROFIL := [[1.16, -0.012], [1.03, 0.0], [0.93, 0.05], [0.8, 0.17], [0.66, 0.38], [0.55, 0.65], [0.46, 1.0], [0.0, 1.0]]
 const COTES := 40
 
 ## De 0, fermé, à 1.
