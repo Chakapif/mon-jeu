@@ -6,11 +6,24 @@
 	"epaisseur": 5.0,
 	"pan": 10.0,
 	"tours": [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0],
-	"_ouvertures": "cote : nord, sud, ouest ou est ; place : x (ou z) sur la carte ; large : ce que la pièce remplace de mur ; passage : la largeur du trou, haut : sa hauteur. Rien ne passe tant que « ouverte » n'est pas vrai ; à n'ouvrir que s'il y a un sol solide derrière.",
+	"_ouvertures": "cote : nord, sud, ouest ou est ; place : x (ou z) sur la carte ; large : ce que la pièce remplace de mur ; passage : la largeur du trou, haut : sa hauteur. Rien ne passe tant que « ouverte » n'est pas vrai. « grande_porte » : une porte de guerre, qui se ferme elle-même (scripts/porte_de_guerre.gd) ; « mene_a », le groupe du pays derrière elle : sans lui, elle reste barrée et dit « phrase ».",
 	"ouvertures": [
+		{ "cote": "nord", "place": -75.0, "large": 17.6, "passage": 7.8, "haut": 8.1, "ouverte": true,
+			"grande_porte": { "nom": "Porte du Nord", "mene_a": "pays_voisins", "phrase": "La porte du Nord est barrée." } },
 		{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" },
 		{ "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }
 	],
+	"_portes": "Les grandes portes. Le héros approche à « ouvre_m » : elle s'ouvre, si le pays est là. Elle se referme quand il est à « ferme_m ». « phrase_m » : d'où elle dit qu'elle est barrée. « detail_m » : au-delà, sa version simple. « barre_m » : la barre glisse d'autant dans le mur.",
+	"portes": {
+		"ouvre_m": 45.0,
+		"ferme_m": 90.0,
+		"phrase_m": 14.0,
+		"detail_m": 45.0,
+		"angle_deg": 72.0,
+		"herse_m": 1.2,
+		"barre_m": 7.8,
+		"duree_s": { "herse": 1.5, "battants": 2.6 }
+	},
 	"_postes": "PROVISOIRE : les squelettes qui se tenaient au-delà du mur, ramenés à l'intérieur, groupe par groupe, au plus près : x, hauteur, z. Le nom vient de l'ordre de postes_ennemis.json.",
 	"postes": {
 		"Poste040": [-176.0, 0.07, -36.0],
