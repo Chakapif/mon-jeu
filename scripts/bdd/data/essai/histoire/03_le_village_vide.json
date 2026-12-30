@@ -1,6 +1,4 @@
 {
-	"a_venir": true,
-	"_a_venir": "En page tant que les maisons du village manquent : sans elles, des tables et une trappe dans l'herbe.",
 	"_etat": "branché : scripts/histoire/acte1a/village_vide.gd écrit « [histoire] village vide : … » (tables, portes, trappe, enfant emmené ou laissé) ; le décor est celui de chantier-village-abandonne, à défaut sa place seule. Choix provisoires.",
 	"titre": "Le village vide",
 	"acte": 1,
