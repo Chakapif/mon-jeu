@@ -10,6 +10,8 @@ dépôt propre à l'envoyeur, contrôlée, puis envoyée telle quelle, sans jama
   journal [n] | etat           ce qui a été accepté ou refusé ; les réglages en service, sans rien de privé
   empreintes <réglages.json>   (sur le PC) transforme les mots privés en empreintes salées, à donner à « regler »
   regler                       lit ces réglages sur l'entrée standard
+  ouvrir tous | <sujet…>       (lanceur) ces agents peuvent envoyer pour de vrai ; les autres, seulement à blanc
+  fermer                       (lanceur) plus aucun envoi
   adopter <branche> <sujet>    (lanceur) confie à un agent une branche à nous, déjà sur GitHub
   accepter <PR> <commit>       (lanceur) les images de cette PR, à ce commit, sont acceptées
   poser-gh <archive> <sha256>  (lanceur) pose le gh de l'envoyeur, si l'archive officielle a bien cette empreinte
@@ -48,6 +50,7 @@ IMAGE_MAX = 10_000_000
 COMMITS_MAX = 300
 CLE = re.compile(r"[0-9a-f]{12}")
 SUJET = re.compile(r"[a-z0-9][a-z0-9-]{1,40}")
+BRANCHE = re.compile(r"chantier-[a-z0-9][a-z0-9-]{1,80}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 VIDE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"   # l'arbre vide de git
 
@@ -362,14 +365,27 @@ class Envoyeur:
         ecrire(ENVOIS / "branches.json", json.dumps(self.branches, indent=1))
 
     def nom_de_branche(self, sujet, demande):
+        """« chantier-<sujet> », « chantier-<sujet>-<suite> », ou une branche que le lanceur lui a confiée."""
         branche = demande.get("branche") or f"chantier-{sujet}"
-        if not isinstance(branche, str) or not (forme := re.fullmatch(rf"chantier-{re.escape(sujet)}(-\d{{1,3}})?", branche)):
-            raise Refus(f"nom de branche refusé : « chantier-{sujet} », ou « chantier-{sujet}-2 » pour repartir au propre")
-        if forme[1] and (JEU / "agents" / (sujet + forme[1])).exists():
-            raise Refus("cette branche est celle d'un autre agent")
+        if not isinstance(branche, str) or not BRANCHE.fullmatch(branche):
+            raise Refus("nom de branche refusé : chantier-, puis des minuscules, des chiffres et des tirets")
+        if self.branches.get(branche, {}).get("sujet") != sujet:
+            if not f"{branche}-".startswith(f"chantier-{sujet}-"):
+                raise Refus(f"nom de branche refusé : « chantier-{sujet} », ou « chantier-{sujet}-2 » pour repartir au propre")
+            autres = [d.name for d in (JEU / "agents").iterdir() if d.name.startswith(f"{sujet}-")]   # l'agent « lac » et l'agent « lac-gele »
+            if any(f"{branche}-".startswith(f"chantier-{autre}-") for autre in autres):
+                raise Refus("cette branche est celle d'un autre agent")
+        self.nom_montrable(branche)
+        return branche
+
+    def nom_montrable(self, branche):
         if self.controle.ligne(branche) or OUTILS.search(branche):
             raise Refus("ce nom de branche contient un mot qui ne doit pas sortir")
-        return branche
+
+    def ouvert(self, sujet):
+        ouverts = lire_json(ENVOIS / "ouverts.json", [])
+        if "tous" not in ouverts and sujet not in ouverts:
+            raise Refus("les envois ne sont pas encore ouverts pour toi : essaie avec --a-blanc, et attends le mot du lanceur")
 
     def a_lui(self, sujet, branche):
         fiche = self.branches.get(branche)
@@ -438,7 +454,7 @@ class Envoyeur:
         if not base:
             raise Refus("cette branche ne part pas de l'histoire du dépôt")
         neufs = controler_branche(self.controle, tete)
-        if not neufs:
+        if not mots_de("rev-list", "-n1", tete, "--not", "refs/remotes/origin/main"):
             raise Refus("rien de neuf dans cette branche : pas de branche vide sur GitHub")
         effaces = git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=D", base[0], tete).count(b"\0")
         reponse = dict(branche=branche, commit=tete, commits=neufs, fichiers_supprimes=effaces)
@@ -533,7 +549,8 @@ class Envoyeur:
 
     def fusionner(self, sujet, demande, cle):
         """Éteinte tant que « fusion » n'est pas à vrai dans les réglages, et réservée aux intégrateurs nommés là."""
-        if self.reglages.get("fusion") is not True:
+        blanc = demande.get("a_blanc") is True
+        if self.reglages.get("fusion") is not True and not blanc:
             raise Refus("la fusion depuis le serveur est éteinte")
         if sujet not in self.reglages.get("integrateurs", []):
             raise Refus("la fusion est réservée aux intégrateurs")
@@ -550,7 +567,7 @@ class Envoyeur:
                    "ses images ne sont pas acceptées à ce commit": lire_json(ENVOIS / "acceptees.json", {}).get(str(numero)) != tete}
         if raisons := [mot for mot, manque in manques.items() if manque] + lots_verts(demande.get("lots"), tete):
             raise Refus(*(f"PR {numero} : {raison}" for raison in raisons))
-        if demande.get("a_blanc") is True:
+        if blanc:
             return dict(pr=numero, mot="à blanc : elle peut entrer, rien n'est fusionné")
         gh("pr", "merge", str(numero), "--merge", "--match-head-commit", tete, fusion=True)
         return dict(pr=numero, commit=tete, mot="fusionnée")
@@ -568,7 +585,9 @@ def lots_verts(lots, tete):
             continue
         dossier = trouves[0].with_suffix("")
         demandes = [lire_json(JEU / "taches" / tache / "demande.json", {}) for tache in json.loads(trouves[0].read_text())["ids"]]
-        if not demandes or any(d.get("commit") != tete or (d.get("cmd") or [""])[0] != "jeu-test" for d in demandes):
+        # déposé par un agent du serveur, le commit est noté « 12 lettres, puis d'où il part »
+        essayes = {str(d.get("commit")).split(",")[0] for d in demandes}
+        if not demandes or not all(len(c) >= 12 and tete.startswith(c) for c in essayes) or any((d.get("cmd") or [""])[0] != "jeu-test" for d in demandes):
             raisons.append(f"lot {lot} : ce ne sont pas les tests de ce commit")
         elif not all(test_vert(dossier, d["nom"]) for d in demandes):
             raisons.append(f"lot {lot} : un test n'est pas vert, ou pas fini")
@@ -600,6 +619,8 @@ def repondre(demande, agents=None, prive=None):
         controle = envoyeur.controle
         if quoi not in VERBES:
             raise Refus("demande inconnue ; possibles : " + ", ".join(VERBES))
+        if quoi in ("branche", "pr", "prete") and corps.get("a_blanc") is not True:
+            envoyeur.ouvert(sujet)
         reponse = VERBES[quoi](envoyeur, sujet, corps, cle)
         noter(sujet, quoi, "ACCEPTÉ", *(f"{nom} {reponse[nom]}" for nom in ("branche", "commit", "commits", "pr", "issue", "images") if nom in reponse),
               *([reponse["mot"]] if "mot" in reponse else []))
@@ -664,7 +685,7 @@ def etat():
     print(f"mots privés : {len(reglages.get('empreintes', []))} ; auteur réglé : {'oui' if reglages.get('auteur') else 'non'} ; "
           f"gh de l'envoyeur : {'posé' if GH.exists() else 'absent'} ; "
           f"fusion : {'ALLUMÉE' if reglages.get('fusion') is True else 'éteinte'} ; intégrateurs : {', '.join(reglages.get('integrateurs', [])) or 'aucun'}")
-    print("demandes en attente :", len(list((ENVOIS / "demandes").glob("*.json"))))
+    print("envois ouverts pour :", ", ".join(lire_json(ENVOIS / "ouverts.json", [])) or "personne", "; demandes en attente :", len(list((ENVOIS / "demandes").glob("*.json"))))
     for branche, fiche in lire_json(ENVOIS / "branches.json", {}).items():
         print(f"  {branche} ({fiche['sujet']}) {fiche['tete'][:9]}, {fiche['heure']}")
 
@@ -688,6 +709,22 @@ def regler():
     etat()
 
 
+def ouvrir(*sujets):
+    if not sujets or not all(SUJET.fullmatch(s) for s in sujets):
+        sys.exit("envoyeur : ouvrir tous, ou des sujets")
+    preparer_depot()
+    ecrire(ENVOIS / "ouverts.json", json.dumps(sujets))
+    noter("lanceur", "ouvrir", "ACCEPTÉ", *sujets)
+    etat()
+
+
+def fermer():
+    preparer_depot()
+    ecrire(ENVOIS / "ouverts.json", "[]")
+    noter("lanceur", "fermer", "ACCEPTÉ")
+    etat()
+
+
 def adopter(branche, sujet):
     preparer_depot()
     with verrou():
@@ -699,9 +736,9 @@ def adopter(branche, sujet):
 
 
 def confier(envoyeur, branche, sujet):
-    if not SUJET.fullmatch(sujet):
-        raise Refus("sujet refusé")
-    envoyeur.nom_de_branche(sujet, dict(branche=branche))
+    if not SUJET.fullmatch(sujet) or not BRANCHE.fullmatch(branche):
+        raise Refus("sujet ou nom de branche refusé")
+    envoyeur.nom_montrable(branche)
     relire_github()
     if not (tete := sur_github(branche)):
         raise Refus(f"{branche} n'est pas sur GitHub")
@@ -733,6 +770,7 @@ def poser_gh(archive, attendue):
 
 
 COMMANDES = {"recevoir": recevoir, "traiter": traiter, "journal": journal, "etat": etat, "empreintes": empreintes, "regler": regler,
+             "ouvrir": ouvrir, "fermer": fermer,
              "adopter": adopter, "accepter": accepter, "poser-gh": poser_gh}
 if __name__ == "__main__":
     os.umask(0o077)

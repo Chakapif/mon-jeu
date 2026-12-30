@@ -115,6 +115,7 @@ class TestEnvoyeur(unittest.TestCase):
             self.addCleanup(remplacant.stop)
         E.preparer_depot()
         self.regler()
+        E.ecrire(E.ENVOIS / "ouverts.json", '["lac"]')
         self.numero = 0
 
     def regler(self, mots=("Zébulon", "Anne Lise"), **plus):
@@ -235,8 +236,22 @@ class TestEnvoyeur(unittest.TestCase):
             with self.subTest(nom):
                 self.refuse("nom de branche refusé", quoi="branche", branche=nom)
         self.refuse("n'existe pas dans ta copie", quoi="branche", branche="chantier-lac-2")
-        (self.jeu / "agents/lac-3").mkdir()
-        self.refuse("autre agent", quoi="branche", branche="chantier-lac-3")
+        (self.jeu / "agents/lac-gele").mkdir()
+        self.refuse("autre agent", quoi="branche", branche="chantier-lac-gele")
+        self.refuse("autre agent", quoi="branche", branche="chantier-lac-gele-2")
+        git(self.copie, "branch", "chantier-lac-rive")
+        self.assertEqual("chantier-lac-rive", self.accepte(quoi="branche", branche="chantier-lac-rive")["branche"])
+
+    def test_ferme(self):
+        self.commit("lac.gd", "extends Node\n")
+        with mock.patch("builtins.print"):
+            E.fermer()
+            for demande in (dict(quoi="branche"), dict(quoi="pr", titre="Le lac", texte="x"), dict(quoi="prete")):
+                self.refuse("pas encore ouverts", **demande)
+            self.accepte(quoi="branche", a_blanc=True)
+            self.accepte(quoi="lire", genre="pr", numero=1038)
+            E.ouvrir("tous")
+        self.accepte(quoi="branche")
 
     def test_branche_vide_et_histoire_reecrite(self):
         self.refuse("rien de neuf", quoi="branche")
@@ -255,12 +270,16 @@ class TestEnvoyeur(unittest.TestCase):
 
     def test_branche_d_un_autre_puis_confiee(self):
         tete = self.commit("lac.gd", "extends Node\n")
-        git(self.copie, "push", "-q", "origin", "chantier-lac")
+        git(self.copie, "push", "-q", "origin", "chantier-lac", "chantier-lac:chantier-rivage")
         self.commit("lac.gd", "extends Node\nvar eau = 1\n")
         self.refuse("pas été envoyée par toi", quoi="branche")
         E.confier(E.Envoyeur(Agents(self.jeu, self.base), VERIFIER), "chantier-lac", "lac")
         self.assertEqual(tete, E.lire_json(E.ENVOIS / "branches.json", {})["chantier-lac"]["tete"])
         self.accepte(quoi="branche")
+        git(self.copie, "branch", "chantier-rivage")
+        self.refuse("nom de branche refusé", quoi="branche", branche="chantier-rivage")
+        E.confier(E.Envoyeur(Agents(self.jeu, self.base), VERIFIER), "chantier-rivage", "lac")
+        self.accepte(quoi="branche", branche="chantier-rivage")
 
     def test_on_n_adopte_pas_la_branche_d_un_autre_auteur(self):
         self.commit("lac.gd", "extends Node\n", GIT_AUTHOR_NAME="Chakapif")
@@ -357,6 +376,9 @@ class TestEnvoyeur(unittest.TestCase):
         self.refuse("éteinte", **demande)
         self.regler(fusion=True, integrateurs=["autre"])
         self.refuse("réservée", **demande)
+        self.regler(integrateurs=["lac"])
+        self.refuse("éteinte", **demande)
+        self.refuse("brouillon", **demande, a_blanc=True)
         self.regler(fusion=True, integrateurs=["lac"])
         erreur = self.refuse("brouillon", **demande)
         self.assertIn("images ne sont pas acceptées", erreur)
@@ -375,6 +397,7 @@ class TestEnvoyeur(unittest.TestCase):
         (lot / "t.log").write_text("ECHEC : x\n")
         self.refuse("pas vert, ou pas fini", **demande)
         (lot / "t.log").write_text("OK\n")
+        (tache / "demande.json").write_text(json.dumps(dict(nom="t", commit=tete[:12] + ", dossier du PC", cmd=["jeu-test", "t"])))
         self.assertIn("rien n'est fusionné", self.accepte(**demande, a_blanc=True)["mot"])
         self.accepte(**demande)
         self.assertEqual("MERGED", json.loads((self.jeu / "prs.json").read_text())[0]["state"])
