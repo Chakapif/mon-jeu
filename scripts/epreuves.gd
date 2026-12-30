@@ -120,6 +120,7 @@ func forcer(rang: int, vie := 1.0) -> bool:
 	_assaut.epreuve = {"rang": rang, "temps_s": 0.0, "etat": Assaut.AU_COIN, "x": float(lieu["x"]), "z": float(lieu["z"]), "vie": vie}
 	get_node("/root/Debug").noter("epreuves", "coin %d ouvert : %s" % [rang, lieu["nom"]])
 	_accorder()
+	_retenir_la_vague()  # celui d'avant en était peut-être le dernier
 	return true
 
 

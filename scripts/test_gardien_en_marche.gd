@@ -398,6 +398,10 @@ func _la_commande_d_un_seul_coup() -> void:
 	dit = Commandes.executer("/epreuve 1 depart")
 	await _secondes(1.0)
 	_verifier(_vagues.numero == 2 and _en_route() and _gardiens() == 1, "une seconde fois : un seul Ogre, reparti de loin : %s" % dit)
+	await _abattre_la_foule()
+	Commandes.executer("/epreuve 1 depart")
+	await _secondes(1.0)
+	_verifier(_vagues.numero == 2 and _vagues.en_cours() and _en_route() and _gardiens() == 1, "quand il ne reste que lui : la vague ne finit pas, il repart de loin")
 	_epreuves.fermer()
 	_verifier(Commandes.executer("/epreuve 1 ogre").begins_with("Usage") and not _epreuves.ouverte(), "un mot inconnu : dit comment faire, n'ouvre rien")
 
