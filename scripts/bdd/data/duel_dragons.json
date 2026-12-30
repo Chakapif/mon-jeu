@@ -167,7 +167,7 @@
 		"morsure": { "degats_part": 0.15, "annonce_s": 0.9, "intervalle_s": 4.0 },
 		"crachat": { "degats_part": 0.15, "intervalle_s": 4.0 }
 	},
-	"_dragonnets": "Système « dragonnets », ÉTEINT : à l'essai (F1). Les « par_salve » dernières météorites d'une salve en laissent un chacune, « vivants_max » à la fois. « vie_s » : secondes qu'un joueur moyen met à en abattre un. « degats_part » : part de la vie du joueur par morsure.",
-	"dragonnets": { "par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.02, "echelle": 0.9, "hauteur_m": 0.4 },
+	"_dragonnets": "Système « dragonnets », ÉTEINT : à l'essai (F1). Les « par_salve » dernières météorites d'une salve en laissent un chacune, « vivants_max » à la fois. « vie_s » : secondes qu'un joueur moyen met à en abattre un. « degats_part » : part de la vie du joueur par morsure, celle de regle_degats.json pour une morsure toutes les 1,6 s.",
+	"dragonnets": { "par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.016, "echelle": 0.9, "hauteur_m": 0.4 },
 	"meteorites": { "crachat": 0.2, "annonce": 2.5, "intervalle": 0.5 }
 }

@@ -19,6 +19,7 @@ const SOLS := [
 	preload("res://scripts/effets_dragons/fentes.gdshader"),
 ]
 const SILLON := preload("res://scripts/effets_dragons/sillon.gdshader")
+const EAU := preload("res://scripts/effets_dragons/eau_qui_bout.gdshader")
 const IMAGES := 12
 const DISTANCE := 30.0
 const SOUS_LE_JOUEUR := 8.0
@@ -67,6 +68,7 @@ func _echantillons() -> void:
 	rayon.tendre(Vector3.ZERO, Vector3(0.3, 0, 0), 0.5)
 	var tuile := PackedFloat32Array([0, 0.2, 0, 0.2, 0, 0, 0, 0, 0, 0, 0.2, 0.2, 0, 0, 0, 0])
 	Nuees.nuee(self, SILLON, QuadMesh.new(), tuile, {"part": 0.5, "terre": Nuees.TERRE, "herbe": Nuees.TERRE})
+	Nuees.nuee(self, EAU, QuadMesh.new(), tuile, {"part": 0.5})
 	var pieces := SolBrise.decouper([PackedVector3Array([Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(0.3, 0, 0.3)])], 1.0)
 	for shader: Shader in SOLS:
 		var maille := MeshInstance3D.new()
