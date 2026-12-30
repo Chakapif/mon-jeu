@@ -7,14 +7,18 @@ extends Node3D
 ## ennemis le contournent : groupe « constructions », comme une maison (navigation_ennemis.gd).
 
 const Calques := preload("res://scripts/calques.gd")
+const NATURE := "res://assets/nature/"
 
 var boite := AABB()  # du dessin, à la taille 1, dans ce repère
 var _faces := PackedVector3Array()
 var _corps := StaticBody3D.new()
+var _nature := ""  # le nom du modèle dans nature.gd, "" pour les autres
 
 
 ## [param fiche] : la ligne du modèle dans maquette.json.
 func _init(fiche: Dictionary) -> void:
+	if fiche["modele"].begins_with(NATURE):
+		_nature = fiche["modele"].get_file().get_basename()
 	var dessin := (load(fiche["modele"]) as PackedScene).instantiate() as Node3D
 	add_child(dessin)
 	for vue: MeshInstance3D in dessin.find_children("*", "MeshInstance3D", true, false):
@@ -50,6 +54,18 @@ func _init(fiche: Dictionary) -> void:
 
 func _ready() -> void:
 	add_to_group("constructions")  # navigation_ennemis.gd
+	_habiller()
+
+
+# Les arbres et les rochers n'ont pas d'image dans leur fichier : sans nature.gd, qui les
+# habille sur la carte, ils seraient blancs.
+func _habiller() -> void:
+	var nature := get_parent().get_node_or_null("../Essais/Nature")
+	if _nature == "" or nature == null:
+		return
+	var matiere: Material = nature.maillage(_nature).surface_get_material(0)
+	for vue: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		vue.material_override = matiere
 
 
 static func _tronc(rayon: float, haut: float) -> PackedVector3Array:

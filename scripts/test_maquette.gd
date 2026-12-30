@@ -263,6 +263,10 @@ func _le_decor() -> void:
 				var vers: Vector3 = de + Vector3.UP * float(h)
 				touches += int(not _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(vers + cote * 25.0, vers, 5)).is_empty())
 		_verifier(haut > 0.4 and haut < 60.0 and chose.boite.position.y > -3.0 and touches > 8, "%s : %.1f m de haut, solide (%d rayons sur 32)" % [nom, haut, touches])
+		var nus := chose.find_children("*", "MeshInstance3D", true, false).filter(func(vue: MeshInstance3D) -> bool:
+			var matiere: Material = vue.get_active_material(0) if vue.mesh != null else null
+			return not matiere is ShaderMaterial and (not matiere is BaseMaterial3D or matiere.albedo_texture == null))
+		_verifier(nus.is_empty(), "    habillé, rien de blanc %s" % [nus.map(func(vue: Node) -> String: return vue.name)])
 		await _contourne(nom, chose)
 		Commandes.executer("/retirer %d" % chose.get_meta("maquette"))
 		await _images(1)
