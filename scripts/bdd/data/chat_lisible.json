@@ -36,7 +36,7 @@
 		"vague": {"famille": "combats", "exemple": "/vague 5", "systeme": "vagues"},
 		"dragons": {"famille": "combats", "exemple": "/dragons 1", "systeme": "duel_dragons", "hors_essai": true, "au_sol": true},
 		"geant": {"famille": "combats", "exemple": "/geant elephant", "systeme": "geants_vague"},
-		"garlon": {"famille": "combats", "au_sol": true, "exemple": "/garlon", "systeme": "actions_essai"},
+		"garlon": {"famille": "combats", "au_sol": true, "exemple": "/garlon", "groupe": "boss", "mots": {"garlon": "/garlon"}, "systeme": "actions_essai"},
 		"infernal": {"famille": "combats", "exemple": "/infernal", "systeme": "meteorites"},
 		"voleur": {"famille": "combats", "exemple": "/voleur", "systeme": "gobelin_voleur"},
 		"necromancien": {"famille": "combats", "exemple": "/necromancien", "systeme": "necromancien"},
@@ -56,7 +56,7 @@
 		"degats_tableau": {"famille": "combats", "exemple": "/degats_tableau 30", "groupe": "technique", "systeme": "regle_degats"},
 		"phase": {"famille": "boss", "au_sol": true, "exemple": "/phase 1", "systeme": "boss_final", "phrase": "boss final : se battre à partir de cette phase (1 à 6) ; 0 arrête l'essai"},
 		"garm": {"famille": "boss", "au_sol": true, "hors_essai": true, "depuis_un_monde": true, "exemple": "/garm", "groupe": "boss", "mots": {"garm": "/garm {suite}"}, "systeme": "essai_garm", "phrase": "va affronter Garm, le chien enchaîné, dans sa cour (/lieu chateau pour rentrer)"},
-		"benkei": {"famille": "boss", "au_sol": true, "hors_essai": true, "depuis_un_monde": true, "exemple": "/benkei", "systeme": "pont_des_sabres", "phrase": "sur le pont des mille sabres : le duel contre Benkei, sans rien risquer"},
+		"benkei": {"famille": "boss", "au_sol": true, "hors_essai": true, "depuis_un_monde": true, "exemple": "/benkei", "groupe": "boss", "mots": {"benkei": "/benkei"}, "systeme": "pont_des_sabres", "phrase": "sur le pont des mille sabres : le duel contre Benkei, sans rien risquer"},
 		"element": {"famille": "boss", "exemple": "/element feu", "systeme": "boss_final", "d_abord": "/phase 1"},
 		"chrono": {"famille": "boss", "exemple": "/chrono", "systeme": "boss_final", "d_abord": "/phase 1"},
 		"boucle": {"famille": "boss", "au_sol": true, "exemple": "/boucle griffe", "groupe": "technique", "systeme": "boss_final", "phrase": "boss final : Sauron seul refait une attaque en boucle (lances, croix, cercle, griffe, deux_griffes, implosion, rayon, orbe, sceau)"},
@@ -91,7 +91,7 @@
 		"gloire": {"famille": "personnage", "exemple": "/gloire", "cachee": true, "groupe": "technique"},
 		"facon": {"famille": "personnage", "exemple": "/facon tisseombre", "systeme": "actions_essai", "cachee": true, "groupe": "heros", "mots": {"style normal": "/facon normal", "style soldat": "/facon soldat", "style tisseombre": "/facon tisseombre"}},
 		"hostile": {"famille": "personnage", "exemple": "/hostile 3", "systeme": "actions_essai", "cachee": true, "groupe": "heros"},
-		"avion": {"famille": "personnage", "exemple": "/avion", "systeme": "actions_essai", "cachee": true},
+		"avion": {"famille": "personnage", "exemple": "/avion", "systeme": "actions_essai", "cachee": true, "groupe": "technique"},
 		"ulti": {"famille": "personnage", "exemple": "/ulti"},
 		"sorts": {"famille": "personnage", "exemple": "/sorts", "systeme": "arbre_talents"},
 		"barre": {"famille": "personnage", "exemple": "/barre meilleurs", "systeme": "arbre_talents"},
@@ -111,7 +111,7 @@
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
 		"essai_cocher": {"famille": "reglages", "exemple": "/essai_cocher longue_vue oui", "systeme": "actions_essai"},
 		"essai_retirer": {"famille": "reglages", "exemple": "/essai_retirer longue_vue", "systeme": "actions_essai"},
-		"son": {"famille": "reglages", "exemple": "/son cloche_du_chateau", "systeme": "sons_provisoires", "cachee": true}
+		"son": {"famille": "reglages", "exemple": "/son cloche_du_chateau", "systeme": "sons_provisoires", "cachee": true, "groupe": "technique"}
 	},
 
 	"_groupes": "Les commandes visibles au chat (commandes_groupees.gd, système commandes_groupees), dans l'ordre de /aide. Douze, pas une de plus sans accord : test_commandes_groupees.gd le contrôle. « nom » : leur phrase. « mots » : ce qu'on tape après -> la ligne d'avant, ou [la ligne, ce que l'aide en dit] ; {suite} : le reste, {suite|1} : ou 1 si rien n'est tapé ; « a ; b » : les deux. « listes » : des valeurs que la carte connaît (comme dans « boutons »), et leur commande. « libre » : la ligne quand rien n'est reconnu. « seul » : la ligne quand rien n'est tapé ; sans elle, on montre les choix. « exemples » : des choix de plus à montrer. « anciens » : des noms d'avant, cachés. Un essai se range sans rien écrire ici : « groupe » et « mots » sur la ligne de sa commande.",

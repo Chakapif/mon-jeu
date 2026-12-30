@@ -11,5 +11,6 @@
 	"issue": 539,
 	"passer_au_jeu": "Rien à reprendre : la carte de jeu garde son départ.",
 	"noeud": "",
-	"systeme": "marche_vers_le_nord"
+	"systeme": "marche_vers_le_nord",
+	"f1": "decor/aller"
 }

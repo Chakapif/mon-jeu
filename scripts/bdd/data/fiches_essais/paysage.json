@@ -15,5 +15,6 @@
 	"issue": 539,
 	"passer_au_jeu": "Rien à reprendre : la carte de jeu garde son relief.",
 	"noeud": "",
-	"systeme": "paysage"
+	"systeme": "paysage",
+	"f1": "decor/nature"
 }

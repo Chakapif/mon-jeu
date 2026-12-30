@@ -27,5 +27,6 @@
 	"issue": 126,
 	"passer_au_jeu": "Mettre \"orage_des_iles\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de systemes_reserves.json.",
 	"noeud": "",
-	"systeme": "orage_des_iles"
+	"systeme": "orage_des_iles",
+	"f1": "boss/iles"
 }

@@ -103,5 +103,5 @@ script = ExtResource("histoire_acte1a")
 
 [node name="Epave" parent="Essais" instance=ExtResource("essai_epave")]
 
-[node name="Exploits" type="Node3D" parent="."]
+[node name="Exploits" type="Node3D" parent="Essais"]
 script = ExtResource("exploits")
