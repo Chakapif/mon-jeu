@@ -92,11 +92,16 @@ func _tomber_et_remonter(x: float, cote: float, rive: float) -> void:
 	_lieu.pont.casser(_lieu.to_global(Vector3(x, 2.2, 0.0)), 0.0)
 	await _jusqu_a(func() -> bool: return false, 0.3)
 	var pv := personnage.obtenir_pv()
+	var dites: Array[String] = []
+	var ecouter := func(ligne: String) -> void: dites.append(ligne.strip_edges())
+	root.get_node("Debug").ligne_notee.connect(ecouter)
 	_poser(Vector3(x, 2.6, 0.0))
 	await _jusqu_a(func() -> bool: return not _lieu.engage, 8.0)
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 	var fond := _ici()
 	_verifier(not _lieu.engage and _lieu.etape == "garde" and personnage.obtenir_pv() >= pv and fond.y < -0.4,
-		"%s : au fond en %s, duel arrêté, %d de vie sur %d" % [nom, fond, personnage.obtenir_pv(), pv])
+		"%s : au fond en %s, duel arrêté, %d de vie sur %d%s" % [nom, fond, personnage.obtenir_pv(), pv,
+		"" if personnage.obtenir_pv() >= pv else " — au journal : " + " | ".join(dites.slice(-6))])
 	var temps := await _marcher(Vector3(x, 0.0, cote * A_COTE_M))
 	temps += await _marcher(Vector3(rive * RIVE_M, 0.0, cote * A_COTE_M))
 	var sorti := _ici()
