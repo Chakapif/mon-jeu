@@ -57,6 +57,11 @@ func _lancer() -> void:
 		await _tester_la_soeur_emportee()
 		await _tester_le_gardien_de_dos()
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] quête 6 finie")), "le journal : la quête 6 est finie")
+	if _acte != null:
+		var anciens := {}
+		for decor: Node in [_acte.phare, _acte.cale, _acte.messe]:  # le décor, pas les morts qu'ils lèvent
+			anciens.merge(load("res://scripts/anciens_affiches.gd").chercher(decor))
+		_verifier(anciens.is_empty(), "phare, épaves, registre : rien d'ancien à l'écran %s" % [anciens.keys()])
 	print("-- le journal de l'histoire --")
 	for ligne in _lignes:
 		if ligne.begins_with("[histoire]"):
@@ -133,6 +138,8 @@ func _tester_le_phare() -> void:
 	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
 	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
 	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() == phare.reglages["epaves"].size(), "les épaves des réglages sont sur la côte")
+	for fiche: Dictionary in phare.reglages["epaves"]:
+		_verifier(ResourceLoader.exists(str(fiche["modele"])), "épave : son modèle existe (%s)" % str(fiche["modele"]).get_file())
 	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
 	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
