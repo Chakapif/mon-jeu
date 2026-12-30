@@ -36,6 +36,8 @@ var vigueur := 1.0:
 		valeur = clampf(valeur, 0.0, 1.0)
 		if absf(valeur - vigueur) < 0.01 and valeur != 1.0:
 			return
+		if is_inside_tree() and (valeur < 1.0) != (vigueur < 1.0):
+			noter("sa lueur baisse" if valeur < 1.0 else "sa lueur revient")
 		vigueur = valeur
 		if _bouche != null:
 			_eclairer()
@@ -100,6 +102,7 @@ func poser() -> void:
 
 
 func fermer() -> void:
+	noter("éteint")
 	_jouer(sons_fermeture)
 	_animer(0.0, float(reglages()["fermeture_s"]))
 	_animation.tween_callback(_eteindre)
