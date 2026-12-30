@@ -3,9 +3,11 @@ extends RefCounted
 ## gains_fixes.gd — Le butin sans hasard (carte d'essai et grand siège)
 ## =============================================================================
 ## Chaque source (un boss, un lieu, une quête, un coffre) donne toujours la même
-## chose, la première fois que CE héros la réussit : un nouveau héros, après une
-## mort, peut la regagner ; le même, jamais deux fois. Ce qui est déjà gagné est
-## noté dans Joueur.gains_fixes (sauvegardé avec la partie).
+## chose, tant que CE héros ne l'a pas ramassée : chaque objet est gagné quand il est
+## pris, pas quand le boss meurt (un objet laissé sur le corps revient au combat
+## suivant). Un nouveau héros, après une mort, peut tout regagner ; le même, jamais
+## deux fois. Ce qui est déjà gagné est noté dans Joueur.gains_fixes (sauvegardé avec
+## la partie) : « ennemi:garm#0 », un objet ; « ennemi:garm », la source entière.
 ## Un ennemi ordinaire laisse toujours autant de pièces, une potion toutes les N
 ## victoires, et son arme blanche tant que le héros n'en a pas.
 ##
@@ -22,6 +24,10 @@ extends RefCounted
 
 const Butin := preload("res://scripts/butin.gd")
 const ARME := "arme"
+## La clé, dans un butin, de ce qu'il note en gagné une fois ramassé (pris()).
+const GAIN := "gain"
+## Noté à la première victoire (« ennemi:garm#vaincu ») : son expérience, une fois.
+const VAINCU := "#vaincu"
 
 
 ## Ce que ce héros a gagné, dans [param donnees] (Joueur.vers_dictionnaire()). Rien
@@ -63,9 +69,31 @@ static func connue(source: String) -> bool:
 	return reglages().get("sources", {}).has(source)
 
 
-## Vrai si ce héros a déjà gagné [param source].
-static func deja(joueur: Node, source: String) -> bool:
-	return joueur.gains_fixes.has(source)
+## Vrai si ce héros a déjà gagné [param source] : tout ce qu'elle donne est ramassé (ou
+## elle est notée d'un bloc, noter()).
+static func deja(joueur: Node, source: String, modele := "") -> bool:
+	if joueur.gains_fixes.has(source):
+		return true
+	var ecrite := modele if modele != "" else source
+	if modele == "" and not connue(source) and source.get_slice_count(":") == 3:
+		ecrite = source.get_slice(":", 0) + ":" + source.get_slice(":", 1)  # « coffre:tour:Nord » : la ligne « coffre:tour »
+	if not connue(ecrite):
+		return false
+	var nombre := _nombre_de_butins(reglages()["sources"][ecrite])
+	for i in nombre:
+		if not joueur.gains_fixes.has(_cle_du_butin(source, i)):
+			return false
+	return nombre > 0
+
+
+## [param butin] (un de ceux de contenu()) vient d'être ramassé : noté comme gagné, lui
+## seul. Ce qui reste sur le corps ou dans le coffre se regagne.
+static func pris(joueur: Node, butin: Dictionary) -> void:
+	var cle := str(butin.get(GAIN, ""))
+	if cle == "" or joueur.gains_fixes.has(cle):
+		return
+	joueur.gains_fixes.append(cle)
+	_noter(joueur, "ramassé, gagné une fois par ce héros : %s (%s)" % [cle, decrire([butin])])
 
 
 ## Note [param source] comme gagnée par ce héros.
@@ -75,19 +103,22 @@ static func noter(joueur: Node, source: String) -> void:
 		_noter(joueur, "gagné une fois par ce héros : %s" % source)
 
 
-## Ce que donne [param source] à [param joueur], la première fois : des butins
-## {"id", "rarete", "quantite", "cle"} (la clé est l'objet exact, à ramasser tel quel ;
-## les pièces de monnaie n'en ont pas). La source est alors notée comme gagnée.
-## Déjà gagnée, ou inconnue : [].
+## Ce que donne [param source] à [param joueur] (un boss vaincu) : des butins
+## {"id", "rarete", "quantite", "cle", "gain"} (la clé est l'objet exact, à ramasser tel
+## quel ; les pièces de monnaie n'en ont pas). Rien n'est noté ici : chacun l'est quand il
+## est ramassé (pris()). Déjà tout ramassé, ou inconnue : [].
 static func gagner(joueur: Node, source: String, modele := "") -> Array:
 	var butins := contenu(joueur, source, modele)
 	var ecrite := modele if modele != "" else source
-	if connue(ecrite) and not deja(joueur, source):
-		joueur.gains_fixes.append(source)
+	var vaincu := source + VAINCU
+	if connue(ecrite) and not joueur.gains_fixes.has(source) and not joueur.gains_fixes.has(vaincu):
+		joueur.gains_fixes.append(vaincu)
 		var experience := int(reglages()["sources"][ecrite].get("experience", 0))
-		_noter(joueur, "gagné une fois par ce héros : %s → %s, + %d expérience" % [source, decrire(butins), experience])
+		_noter(joueur, "laissé pour ce héros : %s → %s, + %d expérience (première victoire)" % [source, decrire(butins), experience])
 		if experience > 0:  # la première victoire : l'essentiel de ce que rapporte un boss
 			joueur.personnage.ajouter_experience(experience)
+	elif not butins.is_empty():
+		_noter(joueur, "laissé pour ce héros : %s → %s" % [source, decrire(butins)])
 	elif connue(ecrite):
 		_noter(joueur, "déjà gagné par ce héros : %s, rien de plus" % source)
 	return butins
@@ -97,7 +128,7 @@ static func gagner(joueur: Node, source: String, modele := "") -> Array:
 ## réglages sont ceux de [param modele] s'il est donné : quatre coffres de tour, une ligne.
 static func contenu(joueur: Node, source: String, modele := "") -> Array:
 	var ecrite := modele if modele != "" else source
-	if not connue(ecrite) or deja(joueur, source):
+	if not connue(ecrite) or joueur.gains_fixes.has(source):
 		return []
 	var ligne: Dictionary = reglages()["sources"][ecrite]
 	var butins: Array = []
@@ -106,7 +137,22 @@ static func contenu(joueur: Node, source: String, modele := "") -> Array:
 			int(ecrit.get("quantite", 1))))
 	if int(ligne.get("pieces", 0)) > 0:
 		butins.append(_pieces(int(ligne["pieces"])))
-	return butins
+	var restent: Array = []
+	for i in butins.size():
+		var cle := _cle_du_butin(source, i)
+		if not joueur.gains_fixes.has(cle):
+			butins[i][GAIN] = cle
+			restent.append(butins[i])
+	return restent
+
+
+static func _nombre_de_butins(ligne: Dictionary) -> int:
+	return ligne.get("objets", []).size() + (1 if int(ligne.get("pieces", 0)) > 0 else 0)
+
+
+# « ennemi:garm#0 » : le premier butin de la source, noté quand il est ramassé.
+static func _cle_du_butin(source: String, rang: int) -> String:
+	return "%s#%d" % [source, rang]
 
 
 ## Ce que laisse l'ennemi [param pnj] (entrée de pnjs.json) : sa source s'il en a une
