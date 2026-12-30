@@ -166,9 +166,9 @@ func eventail(joueur: Node3D) -> Array[Vector3]:
 		if devant:
 			postes.append(but + vers * reglage("approche_m") + cote * rang * 1.5 + Vector3.UP * (1.6 - absf(rang) * 0.35))
 		else:
-			# Écartées sur les côtés : entre elles, on voit la tête et les pattes du dragon.
+			# Écartées sur les côtés, celle du milieu basse : on voit la gueule du dragon et ce qu'il annonce.
 			var large := rang * 0.7 + signf(rang) * 1.7
-			postes.append(_hors_du_corps(but + cote * large + Vector3.UP * (3.0 if rang == 0.0 else 2.3 - absf(rang) * 0.5), camera))
+			postes.append(_hors_du_corps(but + cote * large + Vector3.UP * (1.4 if rang == 0.0 else 2.3 - absf(rang) * 0.5), camera))
 	_de_pres = not devant
 	return postes
 

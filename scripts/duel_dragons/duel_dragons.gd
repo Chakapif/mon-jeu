@@ -458,9 +458,12 @@ func _preparer_le_passage() -> void:
 			return
 
 
+# Sur toute la largeur de ses ailes : il ne traverse ni île, ni pont.
 func _ciel_libre(depuis: Vector3, vers: Vector3) -> bool:
-	return joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-			depuis, vers, Calques.OBSTACLES, [joueur.get_rid()])).is_empty()
+	var travers := (vers - depuis).cross(Vector3.UP).normalized() * float(reglages["retrait"]["passage"]["aile_m"])
+	return [Vector3.ZERO, travers, -travers, travers * 0.5, travers * -0.5].all(func(ecart: Vector3) -> bool:
+		return joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				depuis + ecart, vers + ecart, Calques.OBSTACLES, [joueur.get_rid()])).is_empty())
 
 
 # Une courbe qui passe par le point au-dessus du héros. La remontée d'ordinaire
