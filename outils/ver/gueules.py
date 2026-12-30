@@ -22,7 +22,7 @@ TOUR = 128
 
 def profil(points, n):
     """Une courbe (z, r) lissée, en [param n] pas réguliers le long de son tracé."""
-    p = np.asarray(points, float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    p = np.asarray([(points[0][0] - .08, points[0][1])] + list(points), float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     s = np.linspace(0, l[-1], n); z, r = np.interp(s, l, p[:, 0]), np.interp(s, l, p[:, 1])
     z, r = lisser(z, n / 70, mode="nearest"), lisser(r, n / 70, mode="nearest"); return z, r, s / l[-1]
 
@@ -63,7 +63,8 @@ def tete(nom, P):
     fond = doux(q[gorge], 1.0, Q) * dedans
     r = r - fond * .025 * plis(Q * P["anneaux"] + .3 * b(c * 2 + 90, 1, 2), .8) + .02 * b(c * 2.4 + 60, 1, 3) * dedans
     r[-1] = 0
-    p = np.stack([np.cos(A) * r, np.sin(A) * r, z], -1)
+    # Allongée vers l'avant : la gueule dépasse plus loin devant que le cou derrière (test du Ver).
+    p = np.stack([np.cos(A) * r, np.sin(A) * r, -1 + (z + 1) * P.get("long", 1.22)], -1)
     # Les couleurs : la teinte multiplie les images. Sombre dans les sillons, pâle là où c'est usé.
     o = .42 + .45 * travers + .13 * long; o = o * (1 - .18 * (1 - rides)) * (1 + .25 * usure) + .35 * griffe; o = o * (.55 + .45 * doux(-1, -.8, z))
     o = np.where(dehors, o, 1.0); o = o * (1 - .97 * doux(.12, .85, fond)) * (.75 + .25 * etoile * levre + .25 * (1 - levre))
