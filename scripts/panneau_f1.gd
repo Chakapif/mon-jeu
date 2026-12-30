@@ -39,7 +39,7 @@ const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"lieu_feux": "Feux d'alarme",
+	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "lit_et_coffre": "Un lit et un coffre dans la maison", "meubles_maison": "Armoire, brasero et lustre dans la maison", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
@@ -53,7 +53,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
-	"horloge_du_monde": "Vagues et dragons viennent tout seuls",
+	"horloge_du_monde": "Vagues et dragons viennent tout seuls", "etals_pilles": "Les vagues pillent et brûlent les étals",
 	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",

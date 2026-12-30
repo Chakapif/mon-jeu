@@ -1,0 +1,310 @@
+extends Node3D
+## =============================================================================
+## herse.gd — La herse du second mur : on la lâche, ils la tordent, une brute la soulève
+## =============================================================================
+## Elle ne tombe que si le héros coupe sa corde : trop tôt, il donne la cour ; trop tard, ils
+## sont déjà passés. Baissée, elle arrête l'armée, pas pour toujours : leurs coups la tordent à
+## vue d'œil, et une brute vient la soulever. Tant que la brute la porte, les autres passent
+## dessous, et le métal plie. La brute abattue, la herse retombe sur ceux qui sont dessous, le
+## héros compris. Pliée jusqu'au bout, elle est enfoncée.
+## Réglages : « herse » dans nuit.json.
+
+const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
+const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const Mission := preload("res://scripts/mission.gd")
+const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
+const RELEVEE_M := 4.4      # m au-dessus du seuil, quand elle est ouverte
+const PAS_DU_PLI := 0.08    # la part de vie perdue entre deux formes
+const DEMI_LARGE := 2.0     # m : le passage
+const APPROCHE_S := 0.7
+
+enum Etat { HAUTE, BASSE, SOULEVEE, ENFONCEE }
+
+## Le chemin s'est ouvert ou fermé : chacun revoit où il va.
+signal bougee
+
+var nuit: Node3D
+var etat := Etat.HAUTE
+var cible: Node3D
+var brute: CharacterBody3D
+
+var _regles: Dictionary
+var _grille: Node3D
+var _seuil := Vector3.ZERO
+var _maille: MeshInstance3D
+var _droite := PackedVector3Array()   # ses points, quand elle n'est pas tordue
+var _tableaux: Array = []
+var _pli := 0.0
+var _brute_dans := 0.0
+var _porte_depuis := 0.0
+var _use := 0.0
+var _mouvement: Tween
+
+
+func _ready() -> void:
+	name = "Herse"
+	_regles = nuit.reglages["herse"]
+	_seuil = Vector3(_regles["ou"][0], _regles["ou"][1], _regles["ou"][2])
+	_grille = Forteresse.poser(self, "herse", _seuil + Vector3.UP * RELEVEE_M)
+	_preparer_le_metal()
+	var repere := Node3D.new()
+	repere.position = _seuil
+	add_child(repere)
+	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
+	cible.touchee.connect(func(_pv: int, _de: Node3D) -> void: _plier())
+	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
+	var t: Array = _regles["treuil"]
+	var treuil := Forteresse.poser(self, "etai", Vector3(t[0], t[1], t[2]))
+	ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte, _treuil)
+
+
+## Vrai si elle barre le passage.
+func barre() -> bool:
+	return etat == Etat.BASSE
+
+
+## Vrai pendant qu'une brute la tient en l'air.
+func soulevee() -> bool:
+	return etat == Etat.SOULEVEE
+
+
+## À chaque pas de la nuit, une fois le mur du bas perdu.
+func pas(delta: float) -> void:
+	match etat:
+		Etat.BASSE:
+			_faire_venir_la_brute(delta)
+		Etat.SOULEVEE:
+			_tenir_en_l_air(delta)
+
+
+# --- La brute --------------------------------------------------------------------------
+
+func _devant() -> int:
+	return nuit.vivants().filter(func(e: Node3D) -> bool:
+		return e.global_position.z < _seuil.z and e.global_position.distance_to(_seuil) < 6.0).size()
+
+
+func _la_brute_vit() -> bool:
+	return is_instance_valid(brute) and brute.est_vivant()
+
+
+func _faire_venir_la_brute(delta: float) -> void:
+	if _la_brute_vit():
+		if brute.marche != null and brute.marche.arrive():
+			_empoigner()
+		return
+	if _devant() == 0:
+		return
+	_brute_dans -= delta
+	if _brute_dans > 0.0:
+		return
+	_brute_dans = float(_regles["brute"]["encore_s"])
+	appeler_la_brute(nuit.suite.entree())
+
+
+## Elle entre par [param ou] et va droit à la herse : le héros ne la détourne pas.
+func appeler_la_brute(ou: Vector3) -> void:
+	var garde: Dictionary = _regles["brute"]
+	brute = nuit.creer(garde["pnj"], ou, "la brute de la herse")
+	brute.renforcer(float(garde["vie"]), float(garde["degats"]))
+	brute.inebranlable = true
+	Mission.donner(brute, cible, {"repere_m": 0.0, "rancune_s": 0.0})
+	brute.mort.connect(_retomber)
+	nuit.noter("une brute vient soulever la herse")
+
+
+func _prise() -> Vector3:
+	return _seuil + Vector3(0, 0.05, -0.9)
+
+
+func _empoigner() -> void:
+	etat = Etat.SOULEVEE
+	_porte_depuis = 0.0
+	brute.set_physics_process(false)  # elle ne fait plus que porter
+	brute.modele_racine.global_rotation.y = 0.0
+	brute._jouer(brute.anim_poursuite)
+	var pas := brute.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)  # ses derniers mètres
+	pas.tween_property(brute, "global_position", _prise(), APPROCHE_S)
+	pas.tween_callback(func() -> void:
+		brute._jouer(brute.anim_attaque, true)
+		_glisser(float(_regles["brute"]["hauteur_m"]), float(_regles["brute"]["lever_s"]), Tween.EASE_IN_OUT)
+		bougee.emit())
+	nuit.noter("la brute soulève la herse, les autres passent dessous")
+	nuit.son("herse_soulevee", _seuil)
+
+
+func _tenir_en_l_air(delta: float) -> void:
+	_porte_depuis += delta
+	if _porte_depuis < APPROCHE_S:
+		return
+	# Les bras en l'air : le geste s'arrête au plus haut.
+	var lecteur: AnimationPlayer = brute.lecteur
+	if lecteur.is_playing() and lecteur.current_animation_position >= float(_regles["brute"]["bras_en_l_air_s"]):
+		lecteur.pause()
+	_use += float(_regles["brute"]["plie_par_s"]) * delta
+	if _use >= 30.0:
+		cible.recevoir(int(_use), brute)
+		_use -= int(_use)
+
+
+# Elle est morte : tout le poids retombe, sur qui se trouve dessous.
+func _retomber() -> void:
+	if etat != Etat.SOULEVEE:
+		return
+	etat = Etat.BASSE
+	_brute_dans = float(_regles["brute"]["encore_s"])
+	_glisser(0.0, 0.22, Tween.EASE_IN)
+	var ecrases := 0
+	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
+		if _dessous(ennemi.global_position):
+			ecrases += 1
+			Mission.blesser(ennemi, 100000000, "la herse", "elle retombe")
+	var heros: CharacterBody3D = nuit.heros()
+	if heros != null and _dessous(heros.global_position):
+		get_node("/root/Debug").annoncer_attaque("herse", "retombe")
+		heros.get_node("CombatJoueur").recevoir_part_de_vie(float(_regles["ecrase_part"]), "la herse, en retombant")
+	Poussiere.souffler(self, _seuil + Vector3(0, 0.3, 0), Vector3(1.9, 0.2, 0.6), 18, 1.8, Vector3.UP * 0.6, 2.2)
+	nuit.noter("la brute lâche, la herse retombe : %d ennemi(s) dessous" % ecrases)
+	nuit.son("herse_retombe", _seuil)
+	bougee.emit()
+
+
+func _dessous(ou: Vector3) -> bool:
+	return absf(ou.x - _seuil.x) < DEMI_LARGE and absf(ou.z - _seuil.z) < 0.9 and ou.y < _seuil.y + 3.0
+
+
+# --- Le treuil -------------------------------------------------------------------------
+
+func peut_tomber() -> bool:
+	return not nuit.attente() and nuit.en_cours() and etat == Etat.HAUTE
+
+
+func peut_remonter() -> bool:
+	return nuit.en_cours() and etat == Etat.BASSE
+
+
+func _texte() -> String:
+	if nuit.effort.occupe():
+		return ""
+	return "lâcher la herse" if peut_tomber() else ("relever la herse" if peut_remonter() else "")
+
+
+func _treuil() -> bool:
+	if etat == Etat.BASSE:
+		return nuit.effort.commencer("relever la herse", float(_regles["relever_s"]), peut_remonter, remonter)
+	return nuit.effort.commencer("lâcher la herse", float(_regles["lacher_s"]), peut_tomber, lacher)
+
+
+func lacher() -> void:
+	etat = Etat.BASSE
+	_brute_dans = float(_regles["brute"]["apres_s"])
+	_glisser(0.0, 0.6, Tween.EASE_IN)
+	var dedans: int = nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > _seuil.z).size()
+	nuit.noter("la herse tombe ; %d ennemi(s) déjà de l'autre côté" % dedans)
+	bougee.emit()
+
+
+func remonter() -> void:
+	etat = Etat.HAUTE
+	_glisser(RELEVEE_M, 1.6, Tween.EASE_IN_OUT)
+	nuit.noter("la herse remonte")
+	bougee.emit()
+
+
+func _glisser(hauteur: float, duree: float, comment: Tween.EaseType) -> void:
+	if _mouvement != null:
+		_mouvement.kill()
+	_mouvement = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_mouvement.tween_property(_grille, "position:y", _seuil.y + hauteur, duree).set_ease(comment).set_trans(Tween.TRANS_QUAD)
+
+
+# --- Le métal --------------------------------------------------------------------------
+
+# Des barreaux droits n'ont de points qu'à leurs bouts : on les coupe, pour qu'ils puissent plier.
+func _preparer_le_metal() -> void:
+	_maille = _grille.find_children("*", "MeshInstance3D", true, false)[0]
+	var sources := _maille.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = sources[Mesh.ARRAY_VERTEX]
+	var ordre: PackedInt32Array = sources[Mesh.ARRAY_INDEX]
+	var normales: PackedVector3Array = sources[Mesh.ARRAY_NORMAL]
+	var images: PackedVector2Array = sources[Mesh.ARRAY_TEX_UV] if sources[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var sorties := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array()]
+	var reste: Array = []
+	for i in range(0, ordre.size(), 3):
+		var coins := []
+		for k in 3:
+			var s := ordre[i + k]
+			coins.append([points[s], normales[s], images[s] if s < images.size() else Vector2.ZERO])
+		reste.append(coins)
+	while not reste.is_empty():
+		var t: Array = reste.pop_back()
+		var k := 0  # le plus long côté va de k à k + 1
+		for j in range(1, 3):
+			if t[j][0].distance_to(t[(j + 1) % 3][0]) > t[k][0].distance_to(t[(k + 1) % 3][0]):
+				k = j
+		var a: Array = t[k]
+		var b: Array = t[(k + 1) % 3]
+		var c: Array = t[(k + 2) % 3]
+		if a[0].distance_to(b[0]) > 0.45:
+			var m := [(a[0] + b[0]) / 2.0, (a[1] + b[1]).normalized(), (a[2] + b[2]) / 2.0]
+			reste.append([a, m, c])
+			reste.append([m, b, c])
+			continue
+		for coin: Array in [a, b, c]:
+			for n in 3:
+				sorties[n].append(coin[n])
+	_droite = sorties[0]
+	_tableaux.resize(Mesh.ARRAY_MAX)
+	_tableaux[Mesh.ARRAY_VERTEX] = _droite
+	_tableaux[Mesh.ARRAY_NORMAL] = sorties[1]
+	_tableaux[Mesh.ARRAY_TEX_UV] = sorties[2]
+	var matiere := _maille.get_active_material(0).duplicate() as BaseMaterial3D
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED  # une barre tordue montre l'autre face
+	_maille.material_override = matiere
+	_forger(0.0)
+
+
+func _plier() -> void:
+	var part: float = 1.0 - float(cible.pv) / cible.pv_max
+	if part - _pli >= PAS_DU_PLI:
+		_forger(part)
+		nuit.noter("la herse plie : il lui reste %d %%" % roundi(100.0 * (1.0 - part)))
+
+
+# Poussée vers la cour haute, un creux là où ils frappent, les barreaux qui s'écartent, le bas qui remonte.
+func _forger(part: float) -> void:
+	_pli = part
+	var tordus := PackedVector3Array()
+	tordus.resize(_droite.size())
+	for i in _droite.size():
+		var p := _droite[i]
+		var creux := exp(-(pow((p.x + 0.35) / 1.15, 2.0) + pow((p.y - 1.35) / 1.25, 2.0)))
+		var bord := exp(-(pow((p.x - 1.1) / 0.7, 2.0) + pow((p.y - 0.4) / 0.8, 2.0)))
+		p.z += part * (0.85 * creux + 0.45 * bord)
+		p.x += part * 0.42 * creux * signf(p.x + 0.35) * minf(absf(p.x + 0.35) * 3.0, 1.0)
+		p.y += part * (0.35 * bord + 0.25 * creux) * clampf(1.0 - p.y / 2.5, 0.0, 1.0)
+		tordus[i] = p
+	_tableaux[Mesh.ARRAY_VERTEX] = tordus
+	var forme := ArrayMesh.new()
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _tableaux)
+	_maille.mesh = forme
+
+
+func _ceder() -> void:
+	var tenait := etat == Etat.SOULEVEE
+	etat = Etat.ENFONCEE
+	_forger(1.0)
+	for forme: CollisionShape3D in _grille.find_children("*", "CollisionShape3D", true, false):
+		forme.set_deferred("disabled", true)
+	if _mouvement != null:
+		_mouvement.kill()
+	var chute := create_tween().set_parallel()
+	chute.tween_property(_grille, "rotation:x", deg_to_rad(84.0), 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	chute.tween_property(_grille, "position:y", _seuil.y + 0.1, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if tenait and _la_brute_vit():  # les bras libres, elle entre avec les autres
+		brute.set_physics_process(true)
+		brute.marche.viser(nuit.suite.but(brute))
+	nuit.noter("la herse est enfoncée")
+	nuit.son("porte_tombe", _seuil)
+	bougee.emit()

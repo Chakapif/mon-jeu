@@ -27,9 +27,9 @@ const MODELES := {
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
 	## Le corps réaliste de Vorndrak (système « corps_vorndrak »). Fait par
-	## outils/dragons/animer_vorndrak.py.
+	## outils/dragons/animer_vorndrak.py, puis sa peau refermée par alleger_vorndrak.py.
 	"vorndrak": {
-		"scene": "res://assets/dragons/vorndrak/dragon.glb",
+		"scene": "res://assets/dragons/vorndrak/dragon_ferme.glb",
 		"battement": "vol",
 		"plane": "pique",       ## il fond ailes en arrière
 		"sol": "sol",           ## debout, après le piqué
@@ -133,16 +133,25 @@ func _construire_cercle() -> void:
 	add_child(_suiveur)
 
 
+## Le corps de ce dragon sur cette carte : le nom d'une entrée de MODELES. L'arène du
+## montreur prend le même (montrer.gd).
+static func corps_du_jeu(voulu: String) -> String:
+	return "vorndrak" if Catalogue.systeme_actif(SYSTEME_CORPS) else voulu
+
+
+static func echelle_du_corps(corps: String, large: float) -> float:
+	return large / float(MODELES[corps]["envergure"])
+
+
 func _construire_dragon() -> void:
 	# Le virage va vers la droite du dragon : il penche de ce côté.
 	_penche.name = "Inclinaison"
 	_penche.rotation.z = deg_to_rad(inclinaison_deg)
 	_suiveur.add_child(_penche)
-	if Catalogue.systeme_actif(SYSTEME_CORPS):
-		modele = "vorndrak"
+	modele = corps_du_jeu(modele)
 	_fiche = MODELES[modele]
 	var dragon: Node3D = load(_fiche["scene"]).instantiate()
-	var echelle: float = envergure / _fiche["envergure"]
+	var echelle := echelle_du_corps(modele, envergure)
 	dragon.scale = Vector3.ONE * echelle
 	dragon.position.y = -_fiche["centre"] * echelle
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])

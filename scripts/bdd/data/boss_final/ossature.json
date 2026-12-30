@@ -11,7 +11,7 @@
 		"_": "Le portail noir, au sommet de l'île la plus haute. « du_tremplin » : distance au tremplin, au moins 7 m ; « degage » : rien à moins de. « niveau_min » : 1, entre qui veut, et rien ne le prévient (choix provisoire). Plus haut, ce portail reste éteint en dessous de ce niveau, et celui du sorcier rend le héros devant lui. « texte_quitte » s'affiche pendant « message_s ».",
 		"niveau_min": 1,
 		"message_s": 4.0,
-		"texte_quitte": "Tu as quitté le combat final : tu es mort",
+		"texte_quitte": "Tu as quitté le combat : tu es mort",
 		"du_tremplin": [8.0, 12.0],
 		"du_bord": 2.5,
 		"degage": 2.2,
@@ -48,6 +48,12 @@
 		"cercle_penche_deg": 55.0,
 		"_fissures": "Blanches : l'explosion qui tue, celle du dernier assaut perdu, est rouge.",
 		"fissures": { "couleur": "#fff6d8", "gonfle": 0.45 }
+	},
+	"ecran": {
+		"_": "Ce qui s'écrit pendant le combat (ecran_combat.gd). « temps » : devant chaque décompte. « bat_a_s » : il rougeoie et bat dans ces dernières secondes ; « battement » : de combien il grossit. « phrases » : dites en grand quand le temps a décidé, pendant « phrase_s ».",
+		"bat_a_s": 10, "battement": 0.3, "phrase_s": 3.5,
+		"temps": {"chrono": "Temps restant", "a_terre": "Il se relève dans", "assaut": "Ne le laisse pas guérir"},
+		"phrases": {"chrono": "Trop lent : Sauron a fini son sort.", "assaut": "Trop lent : Sauron s'est soigné."}
 	},
 	"assaut": {
 		"_": "Le dernier assaut : « duree_s » à garder le Sorcier à « garde_a » de sa vie. Il se soigne sans arrêt ; « soin » : part du seuil d'un examen de la même durée (80 % d'un joueur parfait, commun.json). Il explose et tue s'il remonte à « explose_a », ou si, à la fin, il a repris plus de « tenu_a » de cet écart. Sa barre, pleine, montre « explose_a ». Il gonfle de « gonfle » et se fend en « couleur ». « repit_s » : avant de recommencer, pour qui ne peut pas mourir.",
@@ -118,12 +124,13 @@
 	},
 	"filet": 200.0,
 	"recompense": {
-		"_": "Le coffre du Néant (coffre_du_neant.gd) : au sommet de l'île la plus haute, « du_portail_m » mètres devant le portail noir. Le combat gagné, on apparaît « du_joueur_m » mètres devant lui. Après un essai, il ne donne rien ; et sans les îles, il est devant le joueur. Ouvert, ses armes en sortent en « sortie_s » et se posent en cercle, à « rayon » mètres.",
+		"_": "Le coffre du Néant (coffre_du_neant.gd) : au sommet de l'île la plus haute, « du_portail_m » mètres devant le portail noir. Le combat gagné, on apparaît « du_joueur_m » mètres devant lui. Après un essai, il ne donne rien ; et sans les îles, il est devant le joueur. Ouvert, ses armes en sortent en « sortie_s » et se posent en cercle, à « rayon » mètres. « niveau » : celui de l'arme gagnée, le même pour tous les héros ; 0, celui du héros (choix provisoire).",
 		"du_portail_m": 6.5,
 		"du_joueur_m": 2.5,
 		"sortie_s": 0.7,
 		"armes": ["epee_neant", "hache_neant", "dague_neant", "baton_neant", "arc_neant", "arbalete_neant"],
 		"rarete": "legendaire",
+		"niveau": 60,
 		"rayon": 2.4,
 		"ombre_delai_s": 2.5,
 		"ombre_part": 0.5,

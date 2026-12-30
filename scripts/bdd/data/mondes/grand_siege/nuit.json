@@ -93,8 +93,10 @@
 	},
 	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq.",
 	"jeter_s": 0.9,
-	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0},
-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche.",
+	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
+		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70}
+	},
+	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder.",
 	"suite": {
 		"aube_s": 720,
 		"palit_avant_s": 180,
@@ -108,16 +110,25 @@
 	},
 	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"moments": {
-		"attente": {"acte": 0, "heure": 0, "ou": [0, 0.2, 24]},
-		"echelles": {"acte": 0, "heure": 84, "ou": [2.0, 9.1, 0.6]},
-		"belier": {"acte": 1, "heure": 236, "ou": [12.0, 9.1, 0.2]},
-		"breche": {"acte": 3, "heure": 392, "ou": [4.0, 0.2, 26]},
-		"porte": {"acte": 3, "heure": 605, "ou": [0, 7.1, 66]},
-		"charge": {"acte": 3, "heure": 640, "ou": [7.0, 7.1, 50.5], "feux": 7},
-		"petite_charge": {"acte": 3, "heure": 650, "ou": [7.0, 7.1, 50.5], "feux": 3},
-		"crete_vide": {"acte": 3, "heure": 690, "ou": [7.0, 7.1, 50.5], "feux": 0}
+		"attente": {"acte": 0, "heure": 0, "voir": "la nuit commence", "ou": [0, 0.2, 24]},
+		"echelles": {"acte": 0, "heure": 84, "voir": "échelle posée", "ou": [2.0, 9.1, 0.6]},
+		"belier": {"acte": 1, "heure": 258, "voir": "la porte prend un coup", "ou": [12.0, 9.1, 0.2], "belier_avance_s": 18},
+		"breche": {"acte": 3, "heure": 392, "voir": "le mur tombe", "ou": [4.0, 0.2, 26]},
+		"herse": {"acte": 3, "heure": 430, "voir": "la brute soulève la herse", "ou": [-9.0, 7.1, 52.5], "herse_baissee": true},
+		"porte": {"acte": 3, "heure": 605, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
+		"charge": {"acte": 3, "heure": 690, "voir": "la charge descend", "ou": [7.0, 7.1, 50.5], "feux": 7, "armee_m": -38},
+		"petite_charge": {"acte": 3, "heure": 706, "voir": "la charge descend", "ou": [7.0, 7.1, 50.5], "feux": 3, "armee_m": -38, "chef_part": 0.25},
+		"crete_vide": {"acte": 3, "heure": 700, "voir": "le soleil se lève sur une crête vide", "ou": [7.0, 7.1, 50.5], "feux": 0, "chef_part": 0.25}
 	},
-	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine.",
+	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine. Règle : ce qu'il y a à voir (« voir », cherché au journal par test_moments_du_siege.gd) arrive en moins de trente secondes. belier_avance_s : le bélier a déjà monté tant de secondes. chef_part : la vie qui reste au chef. armee_m : l'armée est déjà là. herse_baissee : la herse est tombée, des ennemis sont devant et la brute arrive. « /nuit 11 » : à la onzième minute.",
+	"heure": {
+		"annonces": [
+			{"avant_l_aube_s": 180, "phrase": "Le ciel pâlit à l'est.\nEncore trois minutes."},
+			{"avant_l_aube_s": 60, "phrase": "L'aube est toute proche.\nEncore une minute."},
+			{"avant_l_aube_s": 0, "phrase": "Le jour se lève.\nLeur chef tient encore : abats-le."}
+		]
+	},
+	"_heure": "Ce que la nuit dit de l'aube, dans l'ordre, une fois chacune (heure_de_la_nuit.gd montre le reste). La dernière : l'aube est là et le chef est debout.",
 	"charge": {
 		"feux_en_tout": 7, "feux_au_moins": 1,
 		"complete": {"cavaliers": 48, "avant_l_aube_s": 23, "finit": true},
@@ -127,6 +138,15 @@
 		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-14.0, 4.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
 	},
 	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
+	"recompense": {
+		"ou": [-1.5, 7.05, 54.0], "apres_s": 14, "choix": 3,
+		"paliers": [
+			{"au_moins": 0.0, "raretes": {"rare": 80, "epique": 20}},
+			{"au_moins": 0.5, "raretes": {"rare": 30, "epique": 70}},
+			{"au_moins": 0.9, "raretes": {"epique": 90, "legendaire": 10}}
+		]
+	},
+	"_recompense": "PROVISOIRE. Un coffre, seulement si la nuit est tenue, apres_s secondes après l'aube. Il propose « choix » pièces au niveau du héros, une seule à prendre. La nuit vaut la moyenne de deux parts : défenseurs debout à l'aube, et feux d'alarme allumés. Le dernier palier atteint donne les chances de chaque rareté.",
 	"la_mort": {
 		"phrase": "Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube.\nEssai : ta partie ne risque rien.",
@@ -135,6 +155,6 @@
 	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« tout_perdu_a_la_mort »). Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
-	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": ""},
+	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cloche_de_l_aube": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": "", "herse_soulevee": "", "herse_retombe": ""},
 	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
 }

@@ -1563,7 +1563,7 @@ func _tester_l_ordre() -> void:
 	_verifier(_coups.is_empty(), "90 s devant le cœur : tout s'évite (%s)" % [_coups])
 	_verifier(compte.values().min() >= 5 and sens.size() == 2, "les trois attaques reviennent, la griffe dans les deux sens")
 	_verifier(ecarts["onde"] >= 7.0 and ecarts["jet"] >= 3.3, "jamais plus vite que le bouclier (7 s) et le dash (3,3 s)")
-	_verifier(attente <= 2.1, "une attaque toutes les 2 s, sans trou (au pire %.1f s)" % attente)
+	_verifier(attente <= 2.1, "une attaque au moins toutes les 2 s, sans trou (au pire %.1f s)" % attente)
 	var serre := INF
 	for i in range(1, juges.size()):
 		if juges[i][0] != juges[i - 1][0]:

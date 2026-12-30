@@ -2,7 +2,7 @@
 # La carte d'essai
 
 Tout ce qui est essayé sur la carte d'essai, pour choisir ce qui ira dans la carte de jeu.
-En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton « Y aller ».
+En jeu, sur la carte d'essai, la liste « À tester » de la version est à droite ; **F2** la change en cette liste complète, puis cache tout. Chaque ligne a son bouton « Y aller ». [Mode d'emploi, et comment ajouter ses propres lignes](./scripts/README_debug.md#la-liste-à-tester).
 
 | Essai | État |
 |---|---|
@@ -91,6 +91,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
 | Garm, le chien enchaîné | jouable |
+| Le marché pillé | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
@@ -123,6 +124,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
 | Les feux d'alarme | jouable |
+| Le tumulus : le roi sans couronne | jouable |
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Un lit et un coffre chez toi | jouable |
@@ -145,6 +147,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
+| Aucun coup à travers un mur | jouable |
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
 | Haute lande froide | jouable |
@@ -331,7 +334,7 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton garde l'ancien : on en cherche un autre. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
+L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
 
 - **Où** : Partout sur la carte d'essai : en main, dans le dos et au sol.
 - **Comment l'essayer** : Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».
@@ -342,6 +345,7 @@ L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les a
 | Modèle de l'épée | res://assets/armes_heros/epee.glb | res://assets/armes_heros/epee.glb | `scripts/bdd/data/objets.json` |
 | Modèle de la hache | res://assets/armes_heros/hache.glb | res://assets/armes_heros/hache.glb | `scripts/bdd/data/objets.json` |
 | Modèle de la dague | res://assets/armes_heros/dague.glb | res://assets/armes_heros/dague.glb | `scripts/bdd/data/objets.json` |
+| Modèle du bâton | res://assets/armes_heros/baton.glb | res://assets/armes_heros/baton.glb | `scripts/bdd/data/objets.json` |
 | Modèle de l'arc | res://assets/armes_heros/arc.glb | res://assets/armes_heros/arc.glb | `scripts/bdd/data/objets.json` |
 | Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
 | Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
@@ -486,6 +490,8 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Niveau pour entrer (1 : entre qui veut) | 1 | 1 | `scripts/bdd/data/boss_final/ossature.json` |
+| Niveau du vrai combat, quel que soit celui du héros (0 : le sien) | 60 | 60 | `scripts/bdd/data/boss_final/commun.json` |
+| Niveau de l'arme gagnée (0 : celui du héros) | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
 | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
 | Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
@@ -663,7 +669,7 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre lances de fer : la foudre tombe sur l'une, puis sur l'autre. Au milieu, un gardien de pierre. Tes coups ricochent sur lui ; seule la foudre le fend, et là il faut frapper. Arrache une lance (plus de bouclier), plante-la près de lui, écarte-toi. Les mains libres, son revers se pare (lumière d'or) et le fait tituber. À la moitié, il jette les lances. À la fin, la foudre tombe sur celui qui porte la lance : lance-la sur lui. Y mourir coûte autant que partout ailleurs.
 
 - **Où** : Au sud-ouest du départ : le nuage noir et ses éclairs se voient de loin.
-- **Comment l'essayer** : Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit ou F sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.
+- **Comment l'essayer** : Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_orages" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_orages": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/cercle_des_orages.tscn dans la carte (sa place : data/lieux_vivants/orages.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1261,7 +1267,7 @@ Au quatrième moment du combat des dragons, Cethiel appelle deux petits, une seu
 | Les deux petits : vie, runes, morsure, distances | { "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echelle": 1.6, "teinte": [1.3, 1.25, 1.8], "hauteur_m": 1.4, "vitesse_m_s": 11.0, "bord": 0.4, "devant_m": 5.0, "fond_a_m": 12.0, "annonce_s": 1.5, "rayon_m": 2.6, "monte_m": 3.7, "recule_m": 7.0, "de_cote_deg": 42.0, "monte_m_s": 14.0, "fond_m_s": 24.0, "morsure_part": 0.15, "repos_s": 5.0, "tourne_m": 4.0, "tourne": 0.9, "vole_tous_les_s": 6.0, "prend_s": 1.2, "runes_max": 5.0, "runes_haut_m": 0.9, "runes_loin_m": 0.95, "runes_taille": 0.38, "eclate_a_m": 14.0, "ouvre_s_par_rune": 3.0, "blesse_part_par_rune": 0.012, "fauche_part": 0.5 } | { "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echelle": 1.6, "teinte": [1.3, 1.25, 1.8], "hauteur_m": 1.4, "vitesse_m_s": 11.0, "bord": 0.4, "devant_m": 5.0, "fond_a_m": 12.0, "annonce_s": 1.5, "rayon_m": 2.6, "monte_m": 3.7, "recule_m": 7.0, "de_cote_deg": 42.0, "monte_m_s": 14.0, "fond_m_s": 24.0, "morsure_part": 0.15, "repos_s": 5.0, "tourne_m": 4.0, "tourne": 0.9, "vole_tous_les_s": 6.0, "prend_s": 1.2, "runes_max": 5.0, "runes_haut_m": 0.9, "runes_loin_m": 0.95, "runes_taille": 0.38, "eclate_a_m": 14.0, "ouvre_s_par_rune": 3.0, "blesse_part_par_rune": 0.012, "fauche_part": 0.5 } | `scripts/bdd/data/duel_dragons.json` |
 | Nom affiché | Dragonnet | Petit de Cethiel | `scripts/bdd/data/pnjs.json` |
 | Description | Petit dragon sorti d'une météorite de Cethiel. | Un petit de Cethiel : il garde sa mère, ou lui prend ses runes. | `scripts/bdd/data/pnjs.json` |
-| Corps | res://assets/quaternius/creatures/dragon.glb | res://assets/dragons/vorndrak/dragon.glb | `scripts/bdd/data/pnjs.json` |
+| Corps | res://assets/quaternius/creatures/dragon.glb | res://assets/dragons/vorndrak/dragon_ferme.glb | `scripts/bdd/data/pnjs.json` |
 | Temps de réaction (s) | 0.25 | 0 | `scripts/bdd/data/pnjs.json` |
 | Gestes | { "repos": "CharacterArmature|Flying_Idle", "poursuite": "CharacterArmature|Fast_Flying", "attaque": "CharacterArmature|Headbutt", "touche": "CharacterArmature|HitReact", "mort": "CharacterArmature|Death" } | { "repos": "vol", "poursuite": "vol", "attaque": "pique", "touche": "vol", "mort": "mort" } | `scripts/bdd/data/pnjs.json` |
 | Dégâts de base ; la morsure annoncée se règle ci-dessus | 6 | 16 | `scripts/bdd/data/pnjs.json` |
@@ -1584,6 +1590,24 @@ Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres 
 | Mourir ne fait rien perdre | false | false | `scripts/bdd/data/garm.json` |
 | Faute lourde (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/garm.json` |
 | Faute légère (part de la vie) | 0.15 | 0.15 | `scripts/bdd/data/garm.json` |
+
+## Le marché pillé
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Une vague trouve une porte ou un mur ouvert, et personne pour l'arrêter : elle entre, vide les étals du marché l'un après l'autre et y met le feu. Un étal brûlé reste noir. Son marchand achète toujours, mais ne vend plus que les 2 articles qu'il a sauvés. Ton sac et ton coffre ne risquent rien.
+
+- **Où** : Dans la cour du château, au marché. En vrai, à partir de la vague n° 2 venue seule.
+- **Comment l'essayer** : Le bouton t'amène au marché et brûle l'étal le plus proche. Parle à son marchand, puis rebâtis l'étal d'un clic droit : 6 bûches (/objet_donner buche 6). Ce qui a brûlé ne revient qu'avec le prochain stock, après une quête rendue.
+- **Pour le mettre dans le jeu** : Avec les vagues qui viennent seules (fiche « Vagues et dragons viennent tout seuls ») et les trois marchands, ajouter "jeu" à la ligne « etals_pilles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Coups qu'un étal supporte | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
+| Articles que le marchand sauve | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
+| Bûches pour rebâtir un étal | 6 | 6 | `scripts/bdd/data/horloge_du_monde.json` |
+| Durée du feu (s) | 60 | 60 | `scripts/bdd/data/horloge_du_monde.json` |
+| À partir de quelle venue | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
 
 ## Étoiles rondes
 
@@ -1952,7 +1976,7 @@ Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte
 | Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | `scripts/bdd/data/horloge_du_monde.json` |
 | Répit après un grand événement (s) | 90 | 90 | `scripts/bdd/data/horloge_du_monde.json` |
 | Secondes entre deux coups au château | 15 | 15 | `scripts/bdd/data/horloge_du_monde.json` |
-| Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
+| Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
 | D'où elle peut venir | [{ "nom": "l\'est", "x": 151.0, "z": -51.0 }, { "nom": "le sud", "x": 82.0, "z": 86.0 }, { "nom": "le nord", "x": 96.0, "z": -70.0 }, { "nom": "le sud-est", "x": 151.0, "z": 51.0 }] | [{ "nom": "l\'est", "x": 151.0, "z": -51.0 }, { "nom": "le sud", "x": 82.0, "z": 86.0 }, { "nom": "le nord", "x": 96.0, "z": -70.0 }, { "nom": "le sud-est", "x": 151.0, "z": 51.0 }] | `scripts/bdd/data/horloge_du_monde.json` |
 | Son du cor (vide : pas encore fourni) |  |  | `scripts/bdd/data/horloge_du_monde.json` |
 | Murs ouverts si personne ne combat les dragons | 1 | 1 | `scripts/bdd/data/horloge_du_monde.json` |
@@ -2114,6 +2138,32 @@ Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et 
 | secondes avant que le feu suivant réponde | 7 | 7 | `scripts/bdd/data/lieux_vivants/feux.json` |
 | place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
 | coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
+
+## Le tumulus : le roi sans couronne
+
+**État** : jouable (suivi : [#849](https://github.com/Chakapif/mon-jeu/issues/849))
+
+Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.
+
+- **Où** : Sous la grande butte aux pierres debout, à l'ouest.
+- **Comment l'essayer** : Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance. Posée sur un tombeau, le roi l'écrase et son arme y reste prise 3,2 s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est (m) | -108 | -108 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| secondes de coups pour l'abattre | 40 | 40 | `scripts/bdd/data/pnjs.json` |
+| vitesse du roi (m/s) | 5.2 | 5.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| temps pour sortir du grand coup (s) | 1.05 | 1.05 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| dégâts du grand coup, en part de la vie | 0.45 | 0.45 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| dégâts du balayage, en part de la vie | 0.27 | 0.27 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| arme prise dans un tombeau (s) | 3.2 | 3.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| ce qu'il encaisse de face, en part du coup | 0.2 | 0.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| vie du roi où il appelle sa garde | 0.5 | 0.5 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| secondes avant qu'un garde tombé se relève | 11 | 11 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| pierres qui tombent de la voûte | 6 | 6 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| lumière qui reste dans le noir | 0.12 | 0.12 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| récompense, une parmi trois | ["epee", "ecu", "cuirasse"] | ["epee", "ecu", "cuirasse"] | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 
 ## Au ralenti plutôt que saccadé
 
@@ -2498,6 +2548,16 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## Aucun coup à travers un mur
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Un ennemi qui frappe de près ne touche plus à travers une porte fermée, un mur ou une herse baissée : coup simple, grand coup annoncé, bond, poings et chaleur de l'infernal. Un muret, une marche ou un arbre ne protègent pas.
+
+- **Où** : Partout sur la carte d'essai, dans ses mondes et au grand siège.
+- **Comment l'essayer** : Au grand siège, moment du bélier : rester derrière la grande porte fermée, la brute ne touche plus. Dans le journal de partie : « arrêté par un mur ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « murs_arretent_les_coups » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
 
 ## Murs qui se cassent
 
@@ -3286,7 +3346,7 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades, une roulade, et un avion pour trente secondes. Il fait mal, mais il subit 1,75 fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.
 
 - **Où** : Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.
-- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. Q et E : pas de côté ; A et D tournent, comme avec le héros. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
+- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. Q et E : pas de côté ; A et D tournent, comme avec le héros. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
 - **Pour le mettre dans le jeu** : Mettre "soldat_du_futur": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3464,7 +3524,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
 
-Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Ta barre de sorts habituelle revient quand tu veux, avec tes points et tes cases.
+Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.

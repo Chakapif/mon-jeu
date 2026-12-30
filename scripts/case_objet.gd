@@ -14,6 +14,7 @@ const PALE := 0.35  # la case dont l'objet est au bout de la souris
 
 var cle := ""
 var couleur := Color.WHITE  # teinte l'icône et le bord (self_modulate)
+var photo := false  # une vraie photo de l'objet : seul le bord prend la couleur
 var dore := ""  # la couleur d'un second cadre, autour du premier (objet divin)
 var grille: GridContainer  # grille_sac.gd, null pour une icône seule (profil)
 var rang := -1             # sa place dans la grille
@@ -76,7 +77,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var cadre := Rect2(Vector2.ZERO, size)
 	draw_rect(cadre, get_theme_color(&"fond", ASPECT))
-	draw_rect(cadre.grow(-1.0), get_theme_color(&"bord_vide", ASPECT) if texture == null else Color.WHITE, false, 2.0)
+	draw_rect(cadre.grow(-1.0), get_theme_color(&"bord_vide", ASPECT) if texture == null else couleur if photo else Color.WHITE, false, 2.0)
 
 
 func _gui_input(evenement: InputEvent) -> void:
@@ -96,7 +97,7 @@ func _get_drag_data(_position: Vector2) -> Variant:
 	apercu.texture = texture
 	apercu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	apercu.size = size
-	apercu.modulate = couleur
+	apercu.modulate = Color.WHITE if photo else couleur
 	set_drag_preview(apercu)
 	modulate.a = PALE
 	return grille.prise(rang, cle) if grille != null else {"objet": cle}

@@ -166,11 +166,11 @@ func confirmer() -> void:
 	if not _a_confirmer:
 		return
 	_a_confirmer = false
-	var cle: String = _joueur.personnage.equipement.obtenir(emplacement)
+	var cle: String = _joueur.personnage.equipement.a_lui(emplacement)
 	var raison := Enchantements.enchanter(_joueur, emplacement, enchantement, sacrifice)
 	_reussite = raison
 	if raison == "":
-		_reussite = "%s est enchantée : %s." % [_nom(cle), Enchantements.nom_sur(_joueur.personnage.equipement.obtenir(emplacement))]
+		_reussite = "%s est enchantée : %s." % [_nom(cle), Enchantements.nom_sur(_joueur.personnage.equipement.a_lui(emplacement))]
 		enchantement = ""
 		sacrifice = ""
 		if is_instance_valid(_pnj):
@@ -204,7 +204,7 @@ func _rafraichir() -> void:
 
 func _montrer_les_pieces() -> void:
 	for place: Dictionary in Catalogue.lister_emplacements():
-		var cle: String = _joueur.personnage.equipement.obtenir(place["id"])
+		var cle: String = _joueur.personnage.equipement.a_lui(place["id"])
 		if Enchantements.choix(cle, 1).is_empty():
 			continue
 		var pose := Enchantements.nom_sur(cle)
@@ -218,7 +218,7 @@ func _montrer_les_choix() -> void:
 	if emplacement == "":
 		_mot(liste_choix, "Choisis d'abord une pièce.")
 		return
-	var cle: String = _joueur.personnage.equipement.obtenir(emplacement)
+	var cle: String = _joueur.personnage.equipement.a_lui(emplacement)
 	for un: Dictionary in Enchantements.choix(cle, _joueur.personnage.obtenir_niveau()):
 		var bouton := _ligne(liste_choix, "", un["nom"], un["effet"], un["id"] == enchantement,
 			choisir_enchantement.bind(un["id"]), Color("#c9c9c9"))
@@ -242,7 +242,7 @@ func _montrer_le_sac() -> void:
 
 func _montrer_le_bilan() -> void:
 	var raison := Enchantements.refus(_joueur, emplacement, enchantement, sacrifice)
-	var cle: String = _joueur.personnage.equipement.obtenir(emplacement)
+	var cle: String = _joueur.personnage.equipement.a_lui(emplacement)
 	prix.visible = cle != "" and enchantement != ""
 	if prix.visible:
 		prix.afficher(Enchantements.prix(cle))
@@ -280,6 +280,7 @@ func _ligne(liste: Container, cle: String, texte: String, dessous: String, chois
 		Liste.teinter(bouton, Color(apparence["couleur"]))
 		if apparence["icone"] != "" and ResourceLoader.exists(apparence["icone"]):
 			bouton.icon = load(apparence["icone"])
+			bouton.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		bouton.tooltip_text = "\n".join([apparence["rarete"]] + _donnees.effets_de(cle))
 	if choisi:
 		var fond := StyleBoxFlat.new()

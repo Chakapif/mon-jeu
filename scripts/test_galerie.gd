@@ -102,6 +102,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== L'arène et sa galerie ===")
+	root.size = Vector2i(1280, 720)  # sans fenêtre, les panneaux seraient hors de l'écran
 	for carte: String in ["", "essai", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
 		_verifier(Catalogue.systeme_actif("galerie") == (carte == "essai"),
@@ -278,6 +279,7 @@ func _choisir() -> void:
 	_verifier(_expo._camera.current, "vue de près")
 	_expo.voir("heros")
 	_verifier(_expo._camera_du_heros().current, "et retour à la vue du jeu")
+	await _les_boutons(etals)
 	_expo.repondre("prends")
 	_expo.repondre("prends")
 	await _jusqu_a(func() -> bool: return etals[1].candidat["reponse"] == "prends", 10.0)
@@ -287,6 +289,67 @@ func _choisir() -> void:
 	_verifier(etals[1].candidat["reponse"] == "peut-etre" and _faux.recus.size() == 2, "il change d'avis")
 	await _expo.commenter("La barbe est trop nette.")
 	_verifier(etals[1].candidat["commentaire"] == "La barbe est trop nette." and etals[1].candidat["reponse"] == "peut-etre", "un commentaire ne change pas le choix")
+
+
+# De vrais clics, au milieu de chaque bouton : aucun ne doit tourner la caméra du héros, ni
+# rendre la vue du jeu à celui qui en a choisi une autre.
+func _les_boutons(etals: Array) -> void:
+	_partie("les boutons de « Regarder »")
+	var panneau: Node = _expo._panneau
+	var rig: Node3D = _heros.camera_rig
+	var ligne: Button = panneau._candidats.get_child(0)
+	_expo.voir("entier")
+	await _cliquer(ligne)
+	_verifier(_expo.examine == 0 and is_instance_valid(ligne) and panneau._candidats.get_child(0) == ligne and ligne.button_pressed,
+		"clic sur l'autre candidat : son bouton n'est pas détruit")
+	_verifier(_expo._camera.current and _expo.vue == "entier", "et la vue choisie reste")
+	_expo.voir("cote")
+	var ici := _heros.global_position
+	_verifier(ici.distance_to(etals[0].global_position) < 2.5, "mon héros à côté")
+	await _cliquer(panneau._candidats.get_child(1))
+	_verifier(_expo._camera.current and _expo.vue == "cote" and _heros.global_position.distance_to(etals[1].global_position) < 2.5,
+		"il suit le candidat choisi, la vue reste")
+	_expo.voir("heros")
+	var bougent := []
+	var servis := [0]
+	for bouton: Button in panneau.find_children("*", "Button", true, false):
+		if not bouton.is_visible_in_tree() or bouton.disabled or bouton.text in ["Mon héros à côté", "Fermer", "Sujet d'avant", "Sujet suivant", "Je prends", "Peut-être", "Aucun"]:
+			continue
+		bouton.pressed.connect(func() -> void: servis[0] += 1, CONNECT_ONE_SHOT)
+		var avant := [rig.global_rotation, rig.pitch_pivot.rotation.x, _heros.global_position.snappedf(0.05)]
+		await _cliquer(bouton, Vector2(14.0, 6.0))
+		if rig.en_rotation() or avant != [rig.global_rotation, rig.pitch_pivot.rotation.x, _heros.global_position.snappedf(0.05)]:
+			bougent.append(bouton.text)
+	_verifier(bougent.is_empty(), "aucun bouton ne tourne la vue du jeu %s" % [bougent])
+	_verifier(servis[0] >= 10, "et tous ont répondu au clic (%d)" % servis[0])
+	_expo.voir("heros")
+	_expo.tourne = false
+	_expo.eclairer("jeu")
+	_expo.examiner(1)
+
+
+func _cliquer(bouton: Button, glisse := Vector2.ZERO) -> void:
+	await _attendre(0.1)  # que les colonnes se rangent
+	var ou := bouton.get_global_rect().get_center()
+	var arrive := InputEventMouseMotion.new()  # un bouton n'écoute que la souris qui le survole
+	arrive.position = ou
+	arrive.global_position = ou
+	root.push_input(arrive, true)
+	for enfonce: bool in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_LEFT
+		clic.pressed = enfonce
+		clic.position = ou
+		clic.global_position = ou
+		root.push_input(clic, true)
+		if enfonce and glisse != Vector2.ZERO:
+			var pas := InputEventMouseMotion.new()
+			pas.position = ou + glisse
+			pas.global_position = pas.position
+			pas.relative = glisse
+			pas.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(pas, true)
+	await _attendre(0.1)
 
 
 # Un cadre et deux battants, comme les portes de la galerie.
@@ -321,8 +384,13 @@ func _changer_de_sujet() -> void:
 	var image: WeakRef = weakref((maille.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
 	_verifier(image.get_ref() == null or image.get_ref().get_image().is_compressed(), "ses images sont compressées")
 	maille = null
+	_expo.voir("cote")
 	_expo.montrer_sujet("un-abime")
+	_verifier(_expo._camera.current, "la vue choisie reste pendant qu'il se charge")
 	_verifier(await _jusqu_a(_pose.bind("un-abime")), "le sujet suivant est posé")
+	_verifier(_expo._camera.current and _expo.vue == "cote" and _heros.global_position.distance_to(_expo.etals[0].global_position) < 2.5,
+		"et la même vue, le héros à côté de lui")
+	_expo.voir("heros")
 	_verifier(modele.get_ref() == null and image.get_ref() == null, "le précédent n'est plus en mémoire, ses images non plus")
 	_verifier(_expo.etals[0].lecteur != null and _expo.etals[1].rempli() and _expo.etals[1].lecteur == null and _expo.etals[2].rempli(),
 		"le modèle sain est montré ; l'abîmé et l'absent sont remplacés par leur image")

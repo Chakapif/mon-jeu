@@ -161,6 +161,15 @@ func _tester_sa_place() -> void:
 	var proches := get_nodes_in_group("pnj_amicaux").filter(func(p: Node3D) -> bool:
 		return p != _melusine and p.global_position.distance_to(_melusine.global_position) < 4.0)
 	_verifier(proches.is_empty(), "personne à moins de 4 m d'elle")
+	# Le bas des pages est vers le -z du lutrin (outils/objets/meubles.py) : là se tient celle qui lit.
+	var pupitre: Node3D = _melusine.get_parent().get_node("Pupitre")
+	var vers_elle := (_melusine.global_position - pupitre.global_position) * Vector3(1, 0, 1)
+	_verifier(vers_elle.length() < 1.3 and (-pupitre.global_basis.z).dot(vers_elle.normalized()) > 0.95,
+		"son livre est ouvert devant elle, tourné vers elle")
+	_verifier(_melusine.global_basis.z.dot(-vers_elle.normalized()) > 0.95, "elle regarde son livre")
+	var client := pupitre.global_position - vers_elle.normalized() * 1.2
+	_verifier(client.distance_to(_melusine.global_position) < current_scene.get_node("Dialogue").PORTEE,
+		"de l'autre côté du livre, elle est à portée de voix")
 
 
 func _tester_les_refus() -> void:

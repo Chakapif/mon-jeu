@@ -560,7 +560,8 @@ func _signes() -> void:
 	for nom: String in fiches:
 		if nom in ["esquive_parfaite", "main_vive", "mise_a_mort"] or nom.begins_with("a_bout"):
 			for morceau: String in fiches[nom]:
-				couleurs[nom + "." + morceau] = fiches[nom][morceau]["couleur"]
+				if fiches[nom][morceau].has("couleur"):  # les éclats d'os ont la leur dans fragments_os.gdshader
+					couleurs[nom + "." + morceau] = fiches[nom][morceau]["couleur"]
 	for nom: String in ["sort_immediat", "vie_reprise", "mana_repris"]:
 		couleurs[nom] = EffetsHeros.reglages()["trainees"][nom]["couleur"]
 	for ou: String in couleurs:

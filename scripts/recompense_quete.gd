@@ -9,6 +9,7 @@ extends Node
 ## entre-temps, elle revient à l'ouverture de la carte. L'arme, elle, est déjà donnée.
 
 const Butin := preload("res://scripts/butin.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -75,7 +76,7 @@ func proposer(arme := "") -> void:
 	var question := {
 		"titre": "%s : « Et choisis ta récompense »" % _son_nom(),
 		"cartes": [
-			{"nom": "Une bourse d'or", "effet": Butin.texte_monnaie(or_donne), "icone": "res://assets/icones/objets/piece.svg",
+			{"nom": "Une bourse d'or", "effet": Butin.texte_monnaie(or_donne), "icone": ObjetsRealistes.image("piece_or", "res://assets/icones/objets/piece.svg"),
 				"phrase": "De quoi rendre Gaspard aimable. Il ne demande pas d'où vient l'argent."},
 			{"nom": "Une amélioration", "effet": "Trois cartes, tout de suite", "icone": "res://assets/icones/ameliorations/charge_ulti.svg",
 				"phrase": "Sans attendre le prochain niveau. C'est de la triche, mais elle ne dira rien."},

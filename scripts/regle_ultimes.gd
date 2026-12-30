@@ -31,7 +31,7 @@ static func concerne(capacite: Dictionary) -> bool:
 
 ## Dégâts d'un coup ultime sur la cible principale, pour ce héros, maintenant.
 static func total(combat: Node) -> float:
-	return float(nombres()["secondes"]) * par_seconde(combat)
+	return combat.get_node("/root/Joueur").suivre_l_attaque(float(nombres()["secondes"]) * par_seconde(combat))
 
 
 ## Dégâts par seconde de ses attaques normales sur une cible, sans critique.

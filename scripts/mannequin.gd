@@ -15,6 +15,11 @@ const DUREE_CHIFFRE := 1.0
 const PENCHE := 9.0
 const DUREE_SECOUSSE := 0.7
 
+## La taille du mannequin de paille : 1, un homme de deux mètres.
+@export var echelle := 1.0
+## Faux : ni la carte ni la minimap n'en font un ennemi (vue_carte.gd).
+@export var sur_la_carte := true
+
 var ne_perd_jamais_de_vie := true  # lu par coup_donne.gd
 
 var _paille: Node3D
@@ -30,6 +35,7 @@ func _ready() -> void:
 	for ancien: Node3D in modele_racine.find_children("*", "VisualInstance3D", true, false):
 		ancien.visible = false
 	_paille = ObjetsRealistes.decor("mannequin")
+	_paille.scale = Vector3.ONE * echelle
 	modele_racine.add_child(_paille)
 	get_node("/root/Debug").noter("objets", "%s : modèle %s" % [name, _paille.scene_file_path.get_file()])
 
@@ -47,7 +53,7 @@ func _secouer() -> void:
 
 func _pencher(t: float, axe: Vector3) -> void:
 	var angle := deg_to_rad(PENCHE) * exp(-4.0 * t) * (1.0 - t) * sin(t * TAU * 2.0)
-	_paille.basis = Basis(axe, angle) if axe != Vector3.ZERO else Basis()
+	_paille.basis = (Basis(axe, angle) if axe != Vector3.ZERO else Basis()).scaled_local(Vector3.ONE * echelle)
 
 
 func repoussable() -> bool:

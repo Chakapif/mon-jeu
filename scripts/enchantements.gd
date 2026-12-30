@@ -90,7 +90,7 @@ static func a_sacrifier(joueur: Node) -> Array:
 
 ## Pourquoi ce n'est pas possible ; "" : tout est prêt.
 static func refus(joueur: Node, emplacement: String, id: String, sacrifice: String) -> String:
-	var cle: String = joueur.personnage.equipement.obtenir(emplacement)
+	var cle: String = joueur.personnage.equipement.a_lui(emplacement)
 	if cle == "" or not Butin.a_un_niveau(cle):
 		return "Choisis une pièce que tu portes."
 	if not choix(cle, 1).any(func(un: Dictionary) -> bool: return un["id"] == id):
@@ -112,7 +112,7 @@ static func enchanter(joueur: Node, emplacement: String, id: String, sacrifice: 
 	var raison := refus(joueur, emplacement, id, sacrifice)
 	if raison != "":
 		return raison
-	var avant: String = joueur.personnage.equipement.obtenir(emplacement)
+	var avant: String = joueur.personnage.equipement.a_lui(emplacement)
 	var apres := cle_enchantee(avant, id)
 	var cout := prix(avant)
 	var debug := joueur.get_node("/root/Debug")

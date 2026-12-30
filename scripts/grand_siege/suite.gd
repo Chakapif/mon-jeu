@@ -3,28 +3,27 @@ extends Node3D
 ## suite.gd — Quand le mur ne suffit plus : la mine, le repli, le parvis, l'aube (actes 4 à 7)
 ## =============================================================================
 ## Tenir le mur ne gagne pas la nuit : une mine le fait tomber. Ensuite, on recule. Trois arrêts :
-## la barricade (si elle est dressée), la herse, la porte de la grande salle. La herse ne tombe que
-## si le héros coupe sa corde : trop tôt, il donne la cour ; trop tard, ils sont déjà passés.
+## la barricade (si elle est dressée), la herse (herse.gd), la porte de la grande salle.
 ## La porte de la salle enfoncée, tout est perdu. L'aube arrive à heure fixe, plus tôt si le feu
 ## du signal brûle : c'est elle qu'on attend.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
+const Herse := preload("res://scripts/grand_siege/herse.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
-const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 
 var nuit: Node3D
 var mur_tombe := false
-var herse_basse := false
-var cible_herse: Node3D
+var herse: Node3D
 var cible_salle: Node3D
 var cible_barricade: Node3D
 var seigneur: CharacterBody3D
+## Pour un essai : la part de vie qu'il a encore en arrivant.
+var chef_entame := 1.0
 
 var _regles: Dictionary
-var _herse: Node3D
 var _feux: Array[Node3D] = []       # devant la grande salle : ce qu'il reste à sa porte
 var _entree_dans := 0.0
 var _montent: Array[Dictionary] = []  # {ennemi, de, par, vers, t} : ils passent les gravats
@@ -37,13 +36,10 @@ var _grain_dans := 0.0
 func _ready() -> void:
 	name = "Suite"
 	_regles = nuit.reglages["suite"]
-	var h: Dictionary = nuit.reglages["herse"]
-	var ou := _point(h["ou"])
-	_herse = Forteresse.poser(self, "herse", ou + Vector3(0, 4.4, 0))
-	cible_herse = CibleDeMission.poser(_repere(ou), "la herse du second mur", int(h["vie"]), 1.4)
-	cible_herse.detruite.connect(func(_de: Node3D) -> void: _herse_enfoncee())
-	var treuil := Forteresse.poser(self, "etai", _point(h["treuil"]))
-	ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte_du_treuil, _treuil)
+	herse = Herse.new()
+	herse.nuit = nuit
+	herse.bougee.connect(_revoir_les_buts)
+	add_child(herse)
 	var salle: Dictionary = _regles["salle"]
 	cible_salle = CibleDeMission.poser(_repere(_point(salle["ou"])), "la porte de la grande salle", int(salle["vie"]), 1.0)
 	cible_salle.touchee.connect(func(_pv: int, _de: Node3D) -> void: _montrer_la_salle())
@@ -68,6 +64,7 @@ func _repere(ou: Vector3) -> Node3D:
 ## À appeler à chaque image des actes 4 à 7.
 func pas(delta: float) -> void:
 	_faire_monter(delta)
+	herse.pas(delta)
 	var mine: Dictionary = _regles["mine"]
 	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else clampf(
 		(nuit.heure - float(mine["tremble_s"])) / 25.0, 0.0, 1.0))
@@ -78,7 +75,7 @@ func pas(delta: float) -> void:
 	if _entree_dans <= 0.0 and nuit.place_libre() and _ouvert() and not est_l_aube() and not nuit.charge.a_choque:
 		_entree_dans = float(_regles["entrent_s"])
 		_faire_entrer()
-	if attend_le_seigneur() and nuit.vivants().size() < int(nuit.reglages["debout_max"]):
+	if attend_le_seigneur():  # il n'attend pas qu'une place se libère : sans lui, l'aube ne finirait rien
 		_envoyer_le_seigneur()
 	if nuit.ciel != null:
 		nuit.ciel.palir(clampf(1.0 - (aube_s() - nuit.heure) / float(_regles["palit_avant_s"]), 0.0, 1.0))
@@ -166,7 +163,7 @@ func _poussiere(ou: Vector3) -> void:
 func _prevenir_de_la_chute(delta: float) -> void:
 	var mine: Dictionary = _regles["mine"]
 	var reste: float = chute_s() - nuit.heure
-	if mur_tombe or reste > float(mine["annonce_s"]):
+	if mur_tombe or reste > float(mine["annonce_s"]) or reste <= 0.0:
 		return
 	if not _previent:
 		_previent = true
@@ -224,20 +221,36 @@ func _faire_monter(delta: float) -> void:
 		nuit.noter("un ennemi passe la brèche")
 
 
+## Pour un essai : le mur est tombé, la herse aussi, ils sont devant et leur brute arrive.
+func ouvrir_sur_la_herse() -> void:
+	_faire_tomber_le_mur()
+	herse.lacher()
+	for i in 4:
+		nuit.envoyer(nuit.creer_un_soldat(Vector3(-14.0 + i * 1.3, 0.1, 41.5), "devant la herse"), null)
+	herse.appeler_la_brute(Vector3(-12.0, 0.1, 22.0))
+
+
+## Où arrivent ceux qui n'ont pas à grimper : juste derrière la brèche, ou la porte tombée.
+func entree() -> Vector3:
+	if mur_tombe:
+		return Vector3(_pan().global_position.x, 0.2, 3.6)
+	return Vector3(nuit.porte.position.x, 0.2, -3.0)
+
+
 ## Ce qu'il lui reste à prendre, de l'endroit où il est.
 func but(ennemi: Node3D) -> Node3D:
 	if ennemi.global_position.z < 46.0:
 		if is_instance_valid(cible_barricade) and cible_barricade.est_debout():
 			return cible_barricade
-		if herse_basse and cible_herse.est_debout():
-			return cible_herse
+		if herse.barre():
+			return herse.cible
 	return cible_salle
 
 
 # La herse a bougé : chacun revoit où il va.
 func _revoir_les_buts() -> void:
 	for ennemi: CharacterBody3D in nuit.vivants():
-		if ennemi.marche != null and ennemi.is_physics_processing():
+		if ennemi.marche != null and ennemi.is_physics_processing() and ennemi != herse.brute:
 			ennemi.marche.viser(but(ennemi))
 
 
@@ -250,8 +263,10 @@ func fiche_du_seigneur() -> Dictionary:
 func _envoyer_le_seigneur() -> void:
 	var s := fiche_du_seigneur()
 	_seigneur_venu = true
-	seigneur = nuit.creer(s["pnj"], Vector3(_pan().global_position.x, 0.2, 3.6), "le seigneur des morts")
+	seigneur = nuit.creer(s["pnj"], entree(), "le seigneur des morts")
 	seigneur.renforcer(float(s["vie"]), float(s["degats"]))
+	if chef_entame < 1.0:
+		seigneur.personnage.definir_pv(maxi(roundi(seigneur.pv_max * chef_entame), 1))
 	seigneur.modele_racine.scale *= float(s["echelle"])
 	seigneur.inebranlable = true
 	seigneur.distance_abandon = 0.0
@@ -259,50 +274,6 @@ func _envoyer_le_seigneur() -> void:
 	seigneur.mort.connect(func() -> void: nuit.noter("le seigneur des morts est tombé"))
 	nuit.noter("le seigneur des morts entre")
 	nuit.son("cor_des_morts")
-
-
-# --- La herse --------------------------------------------------------------------------
-
-func _peut_couper() -> bool:
-	return not nuit.attente() and nuit.en_cours() and not herse_basse and cible_herse.est_debout()
-
-
-func _peut_relever() -> bool:
-	return nuit.en_cours() and herse_basse and cible_herse.est_debout()
-
-
-func _texte_du_treuil() -> String:
-	if nuit.effort.occupe():
-		return ""
-	return "lâcher la herse" if _peut_couper() else ("relever la herse" if _peut_relever() else "")
-
-
-func _treuil() -> bool:
-	if herse_basse:
-		return nuit.effort.commencer("relever la herse", float(nuit.reglages["herse"]["relever_s"]), _peut_relever, _bouger_la_herse.bind(false))
-	return nuit.effort.commencer("lâcher la herse", float(nuit.reglages["herse"]["lacher_s"]), _peut_couper, _bouger_la_herse.bind(true))
-
-
-func _bouger_la_herse(basse: bool) -> void:
-	herse_basse = basse
-	var bas: float = nuit.reglages["herse"]["ou"][1]
-	var tombe := create_tween()
-	if basse:
-		tombe.tween_property(_herse, "position:y", bas, 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	else:
-		tombe.tween_property(_herse, "position:y", bas + 4.4, 1.6)
-	var dedans: int = nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 46.0).size()
-	nuit.noter("la herse %s ; %d ennemi(s) déjà de l'autre côté" % ["tombe" if basse else "remonte", dedans])
-	_revoir_les_buts()
-
-
-func _herse_enfoncee() -> void:
-	herse_basse = false
-	for forme: CollisionShape3D in _herse.find_children("*", "CollisionShape3D", true, false):
-		forme.set_deferred("disabled", true)
-	create_tween().tween_property(_herse, "rotation:x", deg_to_rad(-88.0), 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	nuit.noter("la herse est enfoncée")
-	nuit.son("porte_tombe", _herse.global_position)
 
 
 # --- La salle et l'aube ----------------------------------------------------------------
@@ -332,6 +303,11 @@ func chef_abattu() -> bool:
 ## Vrai quand l'aube est là. À appeler après pas().
 func est_l_aube() -> bool:
 	return nuit.heure >= aube_s()
+
+
+## Secondes écoulées depuis que la nuit est tenue.
+func depuis_l_aube() -> float:
+	return _aube
 
 
 ## Le jour monte, ils brûlent, l'armée s'en va.

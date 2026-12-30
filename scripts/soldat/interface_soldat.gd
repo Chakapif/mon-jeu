@@ -8,6 +8,8 @@ extends Control
 
 const CLAIR := Color(0.93, 0.93, 0.88)
 const TOUCHE_S := 0.14
+## La marque d'une balle à la tête reste plus longtemps, et plus grande.
+const TETE_S := 0.45
 const OR_S := 0.5
 const ICONES := "res://assets/icones/capacites/"
 const PALE := Color(1, 1, 1, 0.45)
@@ -67,8 +69,9 @@ func _montrer(oui: bool) -> void:
 
 func _sur_tir(_arrivee: Vector3, _normale: Vector3, touche: Node3D, tete: bool) -> void:
 	if touche != null:
-		_touche = TOUCHE_S
-		_tete = tete
+		if tete or not _tete or _touche <= 0.0:
+			_touche = TETE_S if tete else TOUCHE_S
+			_tete = tete
 
 
 func _process(delta: float) -> void:
@@ -133,14 +136,25 @@ func _draw() -> void:
 		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			_trait(centre + sens * ouvert, centre + sens * (ouvert + 9.0), CLAIR, 2.0)
 	if _touche > 0.0:
-		var couleur := Color(1.0, 0.25, 0.15) if _tete else Color.WHITE
-		for sens: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-			_trait(centre + sens * 7.0, centre + sens * 13.0, couleur, 2.0)
+		_dessiner_la_touche(centre)
 	if _or > 0.0:
 		var couleur := Color(str(Catalogue.reglages_controles()["annonces"]["parable"]))
 		draw_arc(centre, lerpf(46.0, 20.0, _or / OR_S), 0.0, TAU, 48, Color(couleur, _or / OR_S), 3.0, true)
 	if _soldat.recharge > 0.0:
 		draw_arc(centre, 24.0, -PI / 2.0, -PI / 2.0 + TAU * _soldat.part_de_recharge(), 48, CLAIR, 3.0, true)
+
+
+# Une croix blanche au corps ; à la tête, rouge, plus grande, et le mot dessous.
+func _dessiner_la_touche(centre: Vector2) -> void:
+	var fin := 21.0 if _tete else 13.0
+	var couleur := Color(1.0, 0.22, 0.12) if _tete else Color.WHITE
+	for sens: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		_trait(centre + sens * 7.0, centre + sens * fin, couleur, 3.0 if _tete else 2.0)
+	if _tete:
+		var police := get_theme_default_font()
+		var place := centre + Vector2(-60.0, 46.0)
+		draw_string_outline(police, place, "Tête", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 20, 6, Color(0, 0, 0, 0.85))
+		draw_string(police, place, "Tête", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 20, couleur)
 
 
 # À bord : un écran de visée. Un cadre fin, des coins, un réticule, et deux nombres.

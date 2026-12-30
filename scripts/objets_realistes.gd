@@ -9,6 +9,8 @@ extends RefCounted
 
 const SYSTEME := "objets_realistes"
 const CHEMIN := "res://scripts/bdd/data/objets_realistes.json"
+## Leurs petites images, photographiées sur ces modèles : outils/photos_objets.gd.
+const PHOTOS := "res://assets/icones/photos/"
 const REFLET := preload("res://scripts/reflet_rarete.gdshader")
 
 static var _fiche := {}
@@ -32,11 +34,32 @@ static func habiller(objets: Dictionary, pnjs: Dictionary, capacites: Dictionary
 	for id: String in modeles:
 		if objets.has(id):
 			objets[id]["modele"] = modeles[id]
+	for id: String in objets:
+		var photo := PHOTOS + id + ".webp"
+		if ResourceLoader.exists(photo):
+			objets[id]["icone"] = photo
 	var projectiles: Dictionary = fiche()["projectiles"]
 	var tirs: Array = pnjs.values().map(func(pnj: Dictionary) -> Dictionary: return pnj.get("attaque", {}))
 	for tir: Dictionary in tirs + capacites.values():
 		if projectiles.has(tir.get("modele", "")):
 			tir["modele"] = projectiles[tir["modele"]]
+
+
+## Une photo garde ses couleurs : seul son cadre dit la rareté. Un dessin blanc, lui, se teinte.
+static func est_une_photo(icone: String) -> bool:
+	return icone.begins_with(PHOTOS)
+
+
+## La photo de [param quoi] si la carte s'en sert, sinon [param dessin].
+static func image(quoi: String, dessin: String) -> String:
+	var photo := PHOTOS + quoi + ".webp"
+	return photo if actif() and ResourceLoader.exists(photo) else dessin
+
+
+## Le modèle réaliste de [param objet], "" s'il n'en a pas encore.
+static func modele_a_photographier(objet: Dictionary) -> String:
+	var chemin := str(au_sol(objet).get("modele", objet.get("modele", "")))
+	return "" if "/kaykit/" in chemin or "/quaternius/" in chemin else chemin
 
 
 ## Comment [param objet] se pose par terre : {"modele", "tourne" (degrés)}, {} s'il se

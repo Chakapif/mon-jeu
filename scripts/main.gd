@@ -142,6 +142,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
 	if Catalogue.systeme_actif("lieu_feux"):
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_tumulus"):
+		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
@@ -205,6 +207,8 @@ func _ready() -> void:
 			vagues.add_child(load("res://scripts/geants_vague.gd").new())
 		if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME) and not Assaut.actif():
 			vagues.add_child(load("res://scripts/vague_seule.gd").new(vagues))
+		if Catalogue.systeme_actif("etals_pilles"):
+			add_child(load("res://scripts/etals_pilles.gd").new())
 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
 		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	if Catalogue.systeme_actif("gestes_boss"):

@@ -47,6 +47,8 @@ signal choc
 var nuit: Node3D
 var commencee := false
 var a_choque := false
+## Combien de feux d'alarme brûlaient quand la nuit a commencé.
+var allumes := 0
 
 var _envahie := false         # c'est écrit au journal
 
@@ -80,10 +82,11 @@ func _ready() -> void:
 	name = "Charge"
 	_regles = nuit.reglages["charge"]
 	var feux: Dictionary = nuit.feux_pour_essayer if not nuit.feux_pour_essayer.is_empty() else lire_les_feux(self, _regles)
-	var quelle := quelle_charge(int(feux["feux"]), _regles)
+	allumes = int(feux["feux"])
+	var quelle := quelle_charge(allumes, _regles)
 	_venue = _regles.get(quelle, {}).duplicate()
 	_nombre = int(_venue.get("cavaliers", 0))
-	nuit.noter("%d feu(x) d'alarme brûlaient : %d cavaliers viendront%s" % [feux["feux"], _nombre, " (essai)" if not nuit.feux_pour_essayer.is_empty() else ""])
+	nuit.noter("%d feu(x) d'alarme brûlaient : %d cavaliers viendront%s" % [allumes, _nombre, " (essai)" if not nuit.feux_pour_essayer.is_empty() else ""])
 	visible = false
 	if _nombre > 0:
 		_preparer()
@@ -278,11 +281,13 @@ func pas(delta: float) -> void:
 
 # Personne n'a vu les feux : le soleil se lève quand même, sur une crête vide.
 func _lever_sur_une_crete_vide(delta: float) -> void:
-	if nuit.ciel == null or not nuit.suite.est_l_aube():
+	if not nuit.suite.est_l_aube():
 		return
 	if _temps == 0.0:
 		nuit.noter("le soleil se lève sur une crête vide : personne ne vient")
 	_temps += delta
+	if nuit.ciel == null:
+		return
 	nuit.ciel.tarir(clampf(_temps / TARIR, 0.0, 1.0))
 	nuit.ciel.percer(smoothstep(0.0, 14.0, _temps))
 

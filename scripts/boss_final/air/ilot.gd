@@ -15,6 +15,8 @@ signal tombe
 signal revenu
 
 const Monde := preload("res://scripts/boss_final/air/monde_air.gd")
+const BARBES := preload("res://scripts/boss_final/air/plume_air.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const PLUME := Color(0.62, 0.46, 0.2)
 const PROFONDEUR_CHUTE := 60.0
 
@@ -243,26 +245,25 @@ func _habiller_le_nid() -> void:
 	add_child(plumes)
 
 
-# Une plume courbée, avec sa tige.
+# Une plume courbée, creusée de part et d'autre de sa hampe. Ses barbes sont dans plume_air.gdshader.
 func _une_plume() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const RANGS := 7
 	for i in RANGS + 1:
 		var t := float(i) / RANGS
-		var large := 0.012 + 0.085 * pow(sin(PI * clampf(t * 0.86 + 0.14, 0.0, 1.0)), 0.7) * (0.15 if i == 0 else 1.0)
 		for c in 3:
-			st.set_color(PLUME.darkened(0.45 * absf(c - 1.0) * (1.0 - t)))
-			st.add_vertex(Vector3((c - 1.0) * large, (t - 0.5) * 0.8, 0.12 * sin(t * 2.4) + (0.02 if c == 1 else 0.0)))
+			st.set_uv(Vector2(c - 1.0, t))
+			st.add_vertex(Vector3((c - 1.0) * 0.11, (t - 0.5) * 0.8, 0.12 * sin(t * 2.4) + (0.02 if c == 1 else 0.0)))
 			if i > 0 and c > 0:
 				var k := i * 3 + c
 				for rang: int in [k - 4, k - 3, k - 1, k - 3, k, k - 1]:
 					st.add_index(rang)
 	st.generate_normals()
-	var matiere := StandardMaterial3D.new()
-	matiere.vertex_color_use_as_albedo = true
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	matiere.roughness = 1.0
+	var matiere := ShaderMaterial.new()
+	matiere.shader = BARBES
+	matiere.set_shader_parameter("bruit", BRUIT)
+	matiere.set_shader_parameter("doree", PLUME)
 	st.set_material(matiere)
 	return st.commit()
 

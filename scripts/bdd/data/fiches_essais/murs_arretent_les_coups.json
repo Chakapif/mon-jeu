@@ -1,0 +1,17 @@
+{
+	"id": "murs_arretent_les_coups",
+	"nom": "Aucun coup à travers un mur",
+	"description": "Un ennemi qui frappe de près ne touche plus à travers une porte fermée, un mur ou une herse baissée : coup simple, grand coup annoncé, bond, poings et chaleur de l'infernal. Un muret, une marche ou un arbre ne protègent pas.",
+	"ou": "Partout sur la carte d'essai, dans ses mondes et au grand siège.",
+	"lieu": null,
+	"sans_bouton": "Ça se joue partout. Au grand siège, le bouton du bélier : la brute est derrière la porte.",
+	"f1": "combat/regles",
+	"comment": "Au grand siège, moment du bélier : rester derrière la grande porte fermée, la brute ne touche plus. Dans le journal de partie : « arrêté par un mur ».",
+	"trace": "arrêté par un mur",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 521,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « murs_arretent_les_coups » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "murs_arretent_les_coups"
+}

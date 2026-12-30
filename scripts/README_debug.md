@@ -686,15 +686,53 @@ Dans `user://messages/` (rien n'est envoyé ailleurs) :
 
 ### La liste à tester
 
-Sur la carte d'essai, à droite sous la minimap (`F2` la cache ou la montre ; elle se
-cache avec la minimap pendant le combat final). Sans `--terminal`, elle montre les fiches
-d'essai jouables dont le système est allumé sur la carte ouverte. Avec
-`--terminal`, elle montre `messages/a_tester.jsonl`, relu chaque seconde : on peut
-ajouter, changer ou retirer une ligne pendant la partie. Une ligne par essai :
+Elle est à droite, sous la minimap. Rien à installer : sur la carte d'essai et au grand
+siège, elle s'ouvre avec la carte.
+
+- **Essayer** : « Y aller » emmène le héros sur place, ou lance ce qu'il faut.
+- **Ça marche** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
+  clic sur sa case. Ce qui est coché reste sur l'ordinateur de chacun.
+- **Ça ne va pas** : F3 prend une image (dossier `messages`, plus bas), à joindre à une issue avec ce qui ne va pas. Rien
+  ne part tout seul.
+- **F2** passe à toutes les fiches d'essai, puis cache tout, puis revient à la liste.
+
+Elle vient du premier de ces trois endroits qui existe :
+
+1. ton fichier `a_tester.jsonl`, si le jeu est lancé avec `--terminal` et s'il a une ligne pour la carte ouverte ;
+2. `scripts/bdd/data/a_tester.json`, livré avec le jeu, une liste par carte ;
+3. les fiches d'essai jouables, dont le système est allumé (F2 les ouvre).
+
+**L'avoir sur Jeanzantest.** Sa place est prête dans `scripts/bdd/data/a_tester.json` :
+mettre `"allumee": true`, puis ses lignes dans `"lignes"`. Aucun code à toucher. La carte de
+jeu n'a pas ce panneau.
+
+```
+"jeanzantest": {"allumee": true, "lignes": [
+	{"id": "pont", "texte": "Traverse le pont : tient-il ?", "lieu": [57, 0.5, -104], "au_clic": true},
+	{"id": "vague", "texte": "La cinquième vague est-elle trop dure ?", "commande": "/vague 5", "au_clic": true}
+]}
+```
+
+`"au_clic": true` dit qu'on coche la ligne soi-même. `test_a_tester_livree.gd` dit en clair
+ce qui ne va pas dans une ligne.
+
+**Sa propre liste, sans toucher au projet.** Lancer avec `godot --path . -- --terminal` et
+écrire `a_tester.jsonl` dans le dossier `messages` du jeu (à créer s'il n'y est pas) :
+
+| Système | Dossier |
+|---|---|
+| Windows | `%APPDATA%\Godot\app_userdata\Mon Jeu 3D\messages` |
+| Linux | `~/.local/share/godot/app_userdata/Mon Jeu 3D/messages` |
+| Mac | `~/Library/Application Support/Godot/app_userdata/Mon Jeu 3D/messages` |
+
+Le fichier est relu chaque seconde : on peut ajouter, changer ou retirer une ligne pendant
+la partie. Une ligne par essai, à copier :
 
 ```
 {"id": "coffre", "texte": "Range un objet dans ton coffre", "trace": "\\[butin\\] rangé"}
 {"id": "ciel", "texte": "Regarde le ciel : est-il trop sombre ?"}
+{"id": "pont", "texte": "Traverse le pont", "lieu": [57, 0.5, -104]}
+{"id": "vague", "texte": "La cinquième vague", "commande": "/vague 5"}
 {"fiche": "tour_ouverte"}
 ```
 
@@ -703,13 +741,17 @@ ajouter, changer ou retirer une ligne pendant la partie. Une ligne par essai :
 | `texte` | la phrase affichée ; sans elle, le nom de la fiche |
 | `id` | un mot, pour s'y retrouver ; sans lui, il vient de la fiche ou du texte |
 | `fiche` | une fiche d'essai : elle donne le nom, la trace et le bouton « Y aller » |
+| `lieu` | `[x, y, z]` : « Y aller » y pose le héros |
+| `retour` | « /phase 0 » : défait la commande ; une fois lancée, le bouton devient « Revenir », même en plein combat |
+| `carte` | la carte où la ligne se montre : `grand_siege`… ; sans elle, la carte d'essai |
+| `commande` | « /vague 5 » : « Y aller » la lance, après le déplacement s'il y a un `lieu` |
 | `trace` | expression cherchée dans les lignes `[categorie] message` du fichier de partie : la première trouvée coche la ligne |
 | `coche` | `true` ou `false` : cocher ou décocher depuis le fichier ; n'agit que lorsqu'il change |
 
 Pour faire refaire un essai déjà coché, lui donner un nouvel `id`. Un clic sur la case
 coche ou décoche ; décochée au clic, une ligne ne se recoche plus toute seule.
 
-Le jeu écrit `a_tester_etat.json` à chaque changement et le relit au lancement : chaque
+Le jeu écrit `a_tester_etat.json` (`a_tester_livree_etat.json` pour la liste livrée, `fiches_essais_etat.json` pour les fiches) à chaque changement et le relit au lancement : chaque
 ligne avec `coche`, `heure`, `facon` et `preuve` (l'évènement trouvé), puis `erreurs`
 (les lignes illisibles). Au fichier de partie :
 
@@ -719,11 +761,10 @@ ligne avec `coche`, `heure`, `facon` et `preuve` (l'évènement trouvé), puis `
 [essai] décoché : coffre, au clic, à 22:12:03
 ```
 
-La façon est `par le journal`, `au clic` ou `par l'assistant`. Sans `--terminal`, la
-même liste montre les fiches d'essai jouables, et `F2` l'ouvre.
+La façon est `par le journal`, `au clic` ou `par l'assistant`.
 
 Code : `scripts/liste_a_tester.gd` (la liste), `scripts/panneau_essais.gd` (l'écran).
-Test : `scripts/test_liste_a_tester.gd`.
+Tests : `scripts/test_liste_a_tester.gd`, `scripts/test_a_tester_livree.gd`.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`

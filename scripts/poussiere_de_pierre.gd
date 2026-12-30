@@ -9,6 +9,8 @@ extends RefCounted
 const PLANCHE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 const PIERRE := Color(1.75, 1.66, 1.52)  # la planche est sombre : au-delà de 1, elle s'éclaircit
 const TERRE := Color(1.15, 0.95, 0.72)
+const SOL := Color(0.92, 0.88, 0.66)  # le brun-gris du sol, sous la lumière mauve du ciel
+const FONDU_M := 0.9  # à cette distance du sol, une bouffée commence à se fondre dedans
 
 static var _matieres := {}
 
@@ -24,6 +26,28 @@ static func souffler(parent: Node3D, place: Vector3, demi: Vector3, grains: int,
 	nuage.finished.connect(nuage.queue_free)
 	nuage.emitting = true
 	return nuage
+
+
+## Système « vraie_poussiere » : les taches plates de ces vieilles gerbes deviennent de vraies
+## bouffées. Même nombre, même élan, même taille ; sans lui, rien ne change. Elles naissent au ras
+## du sol : elles s'y fondent, au lieu d'être coupées droit.
+static func au_lieu_des_taches(gerbes: Array, couleur := SOL) -> void:
+	if not Catalogue.systeme_actif("vraie_poussiere"):
+		return
+	for gerbe: CPUParticles3D in gerbes:
+		var image := QuadMesh.new()
+		image.size = (gerbe.mesh as QuadMesh).size
+		image.material = _matiere_au_sol(couleur)
+		gerbe.mesh = image
+		gerbe.anim_offset_max = 1.0
+		gerbe.anim_speed_min = 0.35
+		gerbe.anim_speed_max = 0.6
+		gerbe.angular_velocity_min = -14.0
+		gerbe.angular_velocity_max = 14.0
+		var fondu: Gradient = gerbe.color_ramp.duplicate()
+		for k in fondu.get_point_count():  # la planche a déjà sa teinte : ne garder que le fondu
+			fondu.set_color(k, Color(1.0, 1.0, 1.0, minf(fondu.get_color(k).a * 1.3, 0.9)))
+		gerbe.color_ramp = fondu
 
 
 ## Le même nuage, prêt mais pas parti : mettre « emitting » à vrai quand il faut.
@@ -69,6 +93,16 @@ static func preparer(demi: Vector3, grains: int, taille: float, elan := Vector3.
 	nuage.mesh = image
 	nuage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return nuage
+
+
+static func _matiere_au_sol(couleur: Color) -> StandardMaterial3D:
+	var cle := "sol %s" % couleur
+	if not _matieres.has(cle):
+		var matiere: StandardMaterial3D = _matiere(couleur).duplicate()
+		matiere.proximity_fade_enabled = true
+		matiere.proximity_fade_distance = FONDU_M
+		_matieres[cle] = matiere
+	return _matieres[cle]
 
 
 static func _matiere(couleur: Color) -> StandardMaterial3D:

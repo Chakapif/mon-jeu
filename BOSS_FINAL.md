@@ -26,6 +26,7 @@ C'est le combat le plus long et le plus technique du jeu.
 Un **portail noir** attend au sommet de l'île volante la plus haute, à côté du tremplin. On le voit de partout. Là-haut, il y a donc deux sorties côte à côte : le tremplin pour repartir, le portail pour affronter le Sorcier.
 
 - **On entre à tout niveau**, et rien ne prévient : on assume. (Choix provisoire : `portail.niveau_min`, dans `boss_final/ossature.json`.)
+- **Le combat est toujours de niveau 60** : la vie du Sorcier et des esprits ne baisse pas pour un héros plus faible. Une erreur coûte la même part de sa vie à tout le monde. Un essai (`/phase`) s'adapte encore au niveau du héros. (Choix provisoire : `reference.niveau`, dans `boss_final/commun.json`.)
 - **Quitter le jeu en plein combat compte comme une mort.** Une coupure de courant ou un plantage, non. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
@@ -81,10 +82,10 @@ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété re
 - **Une couleur, une réponse.** Rouge : on esquive (dash, prêt toutes les 2 s). Jaune : on pare (bouclier, prêt toutes les 5 s).
 - **Le terrain est actif.** On le lit, on choisit le bon endroit au bon moment, et un mauvais choix se paie.
 - **Aucun sort ni aucune arme obligatoire.** Tout se fait en bougeant, en esquivant, en parant et en frappant avec ce qu'on a. Incanter rapporte plus, mais n'est jamais exigé.
-- **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout. Étourdi, le héros a des étoiles qui tournent autour de la tête, sans texte ni compte à rebours. Ni minicarte ni grande carte : elles reviennent à la sortie.
+- **Presque rien n'est écrit à l'écran** : le temps qui reste, qui rougeoie et bat dans ses dix dernières secondes, et une phrase quand il est fini (choix provisoire : « ecran », dans `boss_final/ossature.json`). Le décor, les sons et les voix disent tout. Étourdi, le héros a des étoiles qui tournent autour de la tête, sans texte ni compte à rebours. Ni minicarte ni grande carte : elles reviennent à la sortie.
 
 ### L'examen des 80 %
-L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, toujours à son niveau.
+L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, de niveau 60 (dans un essai : au niveau du héros).
 
 - Réussi : le combat avance.
 - Raté : la phase recommence. **Les dégâts déjà faits restent acquis**, on perd seulement du temps.
@@ -245,14 +246,14 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
    - **il se cabre** : une bosse descend son dos depuis la tête. On saute quand elle passe sous nos pieds ;
    - **il fouette** : sa queue se dresse à côté de nous, son bord s'allume comme une braise et elle cingle son dos. On dashe au travers.
 
-   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite, puis trois près de la tête. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
+   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite et, passé le premier cinquième du dos, parfois trois. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
 
    **Des petits vers** sont toujours là, deux ou trois à la fois. Ils rampent vers nous, contournent, plongent dans la peau et ressortent plus près. Un coup suffit à les tuer. L'un d'eux se dresse, sa peau se borde de lumière, puis il mord : 5 % de vie, et une demi-seconde étourdi. On pare, ou on s'écarte. Étourdi quand il rue, on est éjecté. Ils attaquent aussi pendant les ruades, mais jamais à l'instant où il faut sauter ou dasher, ni celui qui n'a pas encore gagné le côté haut quand le Ver va se coucher ; et une morsure n'étourdit jamais jusqu'au geste suivant : une faute, une seule punition. Et ses ruades en éjectent. À la tête, pendant l'examen, ils restent sous la peau.
 
    **Éjecté** : c'est la punition majeure (25 % de vie, 5 s). On revient là où l'on était, les racines arrachées le restent, et il laisse le temps de se reprendre.
 3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.
    - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond, là où la chair se fend et fume. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
-   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle et se dore, puis la chair du sol se lève en **vague**, la lumière sur la crête : on la pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Le cœur verdit, la chair **se fend en bande** vers nous, son bord s'avive quand elle se fixe, puis un jet d'acide la remplit : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
+   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 1,75 s, dans un ordre qui change. Le cœur enfle et se dore, puis la chair du sol se lève en **vague**, la lumière sur la crête : on la pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Le cœur verdit, la chair **se fend en bande** vers nous, son bord s'avive quand elle se fixe, puis un jet d'acide la remplit : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
    - Chacun de ces coups enlève 15 % de vie, sans étourdir. Pour vider le cœur, on a 24 s au lieu de 8, puisqu'il faut aussi se défendre.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
@@ -352,6 +353,7 @@ Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes
 
 **Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
 - **Aucun niveau gagné**, quel que soit celui du héros.
+- **Elle est toujours de niveau 60**, et un héros plus bas peut la porter. (Choix provisoire : `recompense.niveau`, dans `boss_final/ossature.json`.)
 - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
 
 ---

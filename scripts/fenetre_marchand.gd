@@ -62,7 +62,7 @@ func ouvrir(pnj: Node3D) -> void:
 	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
-	message.text = ""
+	message.text = "Son étal a brûlé : il vend ce qu'il a sauvé." if pnj.id_pnj in _joueur().marchand.pilles else ""
 	_ordre_sac.clear()
 	_cases.clear()
 	_mettre_en_page()
@@ -247,6 +247,7 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	var icone: String = objet.get("icone", "")
 	if icone != "" and ResourceLoader.exists(icone):
 		bouton.icon = load(icone)
+		bouton.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
 	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana

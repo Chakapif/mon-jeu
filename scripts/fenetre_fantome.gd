@@ -1,10 +1,11 @@
 extends CanvasLayer
 ## =============================================================================
-## fenetre_fantome.gd — Un seul objet à reprendre à son ancien héros
+## fenetre_fantome.gd — Un seul objet à prendre : à son ancien héros, ou dans un coffre
 ## =============================================================================
 ## Tout ce que le fantôme portait, rangé par emplacement et comparé à ce qu'on porte
 ## (choix_recompense.gd, la liste des récompenses de quête). « Plus tard » et Échap
-## ferment sans rien perdre. Créée par fantomes_de_la_carte.gd.
+## ferment sans rien perdre. Créée par fantomes_de_la_carte.gd, et par le coffre de l'aube du
+## grand siège (coffre_de_l_aube.gd), qui change titre et phrase et appelle montrer().
 
 ## Le joueur a choisi [param cle].
 signal pris(fantome: Dictionary, cle: String)
@@ -14,6 +15,8 @@ const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const Registre := preload("res://scripts/registre_fantomes.gd")
 const GROUPE := &"fenetres_ouvertes"  # Échap la ferme au lieu d'ouvrir le menu
 
+var titre := "Ton ancien héros"
+var phrase := "Un seul objet : le reste part avec lui."
 var panneau: PanelContainer
 var liste: ChoixRecompense
 var bouton_prendre: Button
@@ -34,14 +37,18 @@ func est_ouverte() -> bool:
 
 
 func ouvrir(fantome: Dictionary) -> void:
-	_fermer_les_autres()
 	_fantome = fantome
-	_message.text = "Un seul objet : le reste part avec lui."
-	liste.proposer(Registre.objets(fantome), 0)
+	montrer(Registre.objets(fantome))
+
+
+func montrer(objets: Array[String]) -> void:
+	_fermer_les_autres()
+	_message.text = phrase
+	liste.proposer(objets, 0)
 	bouton_prendre.disabled = true
 	add_to_group(GROUPE)
 	panneau.visible = true
-	get_node("/root/Debug").noter("fenetre", "ouverte : objets de ton fantôme")
+	get_node("/root/Debug").noter("fenetre", "ouverte : %s" % titre.to_lower())
 
 
 func fermer() -> void:
@@ -93,11 +100,11 @@ func _construire() -> void:
 	var contenu := VBoxContainer.new()
 	contenu.add_theme_constant_override("separation", 8)
 	marge.add_child(contenu)
-	var titre := Label.new()
-	titre.text = "Ton ancien héros"
-	titre.theme_type_variation = &"Titre"
-	titre.add_theme_font_size_override("font_size", 20)
-	contenu.add_child(titre)
+	var entete := Label.new()
+	entete.text = titre
+	entete.theme_type_variation = &"Titre"
+	entete.add_theme_font_size_override("font_size", 20)
+	contenu.add_child(entete)
 	_message = Label.new()
 	_message.add_theme_color_override("font_color", Color("#b9cbd8"))
 	contenu.add_child(_message)

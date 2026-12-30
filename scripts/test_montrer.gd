@@ -6,6 +6,7 @@ extends SceneTree
 
 const Montrer := preload("res://scripts/montrer.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Realistes := preload("res://scripts/gardiens_realistes.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
 
 var _nb := 0
@@ -68,11 +69,9 @@ func _la_liste() -> void:
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
 		ids.append(fiche["id"])
 		if fiche.has("pnj"):
-			_verifier(not Catalogue.obtenir_pnj(fiche["pnj"]).is_empty(), "%s : le personnage existe" % fiche["id"])
+			_verifier(not Realistes.fiche(fiche["pnj"]).is_empty(), "%s : le personnage existe" % fiche["id"])
 		elif fiche.has("objet"):
 			_verifier(not Catalogue.obtenir_objet(fiche["objet"]).is_empty(), "%s : l'objet existe" % fiche["id"])
-		elif fiche.has("modeles"):
-			_verifier(ResourceLoader.exists(fiche["modeles"][-1]["fichier"]), "%s : son dernier recours existe" % fiche["id"])
 	_verifier(ids.all(func(id: String) -> bool: return Montrer.trouver(id)["id"] == id), "chaque nom mène au sien")
 	_verifier(Montrer.trouver("Sauron")["id"] == "sorcier" and Montrer.trouver("vorndrack")["id"] == "vorndrak"
 		and Montrer.trouver("res://project.godot").is_empty(), "un autre nom, une faute, un chemin refusé")

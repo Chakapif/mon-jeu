@@ -31,6 +31,8 @@ enum Etat { HORS, FORME, ABANDON, EPUISE }
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const ECRAN := "res://scripts/ecran_tisseombre.gd"
 const SIGNES := "res://scripts/signes_tisseombre.gd"
 const CHEMIN := "res://scripts/bdd/data/facons/tisseombre.json"
@@ -121,6 +123,10 @@ func prendre() -> String:
 		return "Trop tard, tu es mort"
 	_combat.facon = self
 	_donnees.personnage.sorts.preter(reglages()["barre"])
+	# Avant les signes : ils se posent sur le corps habillé.
+	var tenue := _tenue()
+	_donnees.personnage.equipement.preter(tenue)
+	_noter("tenue prêtée : " + ", ".join(tenue.values()))
 	for chemin: String in [ECRAN, SIGNES]:
 		var vu: Node = (load(chemin) as GDScript).new()
 		_vus.append(vu)
@@ -148,9 +154,37 @@ func rendre() -> void:
 		vu.queue_free()
 	_vus.clear()
 	_donnees.personnage.sorts.rendre()
+	_donnees.personnage.equipement.rendre()
 	_hud.rendre_la_mana()
 	_eveiller(false)
 	_noter("style rendu")
+
+
+# Emplacement -> objet prêté. Chaque pièce a la rareté et le niveau de celle qu'elle remplace :
+# la façon de jouer ne donne ni ne retire de force. Un emplacement vide reçoit une pièce
+# commune à son niveau. Un bâton ou une robe déjà à lui reste sur lui, avec son enchantement.
+func _tenue() -> Dictionary:
+	var p: Personnage = _donnees.personnage
+	var prete := {}
+	for place: String in reglages()["tenue"]:
+		var id: String = reglages()["tenue"][place]
+		if not Equipement.emplacements().has(place) or Catalogue.obtenir_objet(id).is_empty():
+			continue
+		var sien := p.equipement.a_lui(place)
+		var objet: Dictionary = Butin.objet_possede(sien)
+		if objet["id"] == id or place == "arme" and Caracteristiques.de_l_arme(sien) == Caracteristiques.INTELLIGENCE:
+			prete[place] = sien
+			continue
+		var rarete: String = Butin.RARETE_COMMUNE
+		var niveau := p.obtenir_niveau()
+		if sien != "" and Butin.a_un_niveau(sien):
+			rarete = str(Catalogue.obtenir_objet(sien)["rarete"])
+			if Catalogue.rarete_a_part(rarete):  # divine : le mieux qui existe à son niveau
+				rarete = "legendaire"
+			else:
+				niveau = int(objet.get("niveau", 1))
+		prete[place] = Butin.cle(id, rarete, niveau, Caracteristiques.INTELLIGENCE if Caracteristiques.actif() else "")
+	return prete
 
 
 func _eveiller(oui: bool) -> void:
@@ -347,7 +381,9 @@ func _est_figee(delta: float) -> bool:
 		_gel -= delta
 		return true
 	var p: Personnage = _donnees.personnage
-	if p.invulnerable or p.repit or _combat.stats.invincible or _combat.longue_vue_en_main or _combat._en_mort():
+	# Pas la longue-vue en main : le jeu continue, le Vide aussi. Quand elle vise, tout est en
+	# pause, ce nœud compris.
+	if p.invulnerable or p.repit or _combat.stats.invincible or _combat._en_mort():
 		return true
 	if not intouchable(_marquee if etat == Etat.ABANDON else _combat._cible_du_clic()):
 		return false
@@ -391,6 +427,10 @@ func _ecrire_la_mana() -> void:
 
 
 func _rendre(part: float) -> void:
+	# Figée par une cible intouchable ou une scène, rien ne la remplit : ce serait un abri. Après
+	# un arrêt d'image, si : un trait déjà parti n'est pas perdu.
+	if figee and _gel <= 0.0:
+		return
 	if en_forme():
 		reste = minf(reste + part * (float(reglages()["abandon"]["rend_fois"]) if etat == Etat.ABANDON else 1.0), 1.0)
 	elif etat == Etat.HORS:
@@ -592,6 +632,12 @@ func _mordre(delta: float) -> void:
 		if not is_instance_valid(m["cible"]) or not m["cible"].est_vivant():
 			_maudits.erase(m)
 			_propager(m["ou"])
+			continue
+		# Sortie de la carte sans mourir : un essai arrêté remplace son dragon par un neuf
+		# (evenement_manche.gd). Elle n'a plus de place dans le monde, et rien à transmettre.
+		if not m["cible"].is_inside_tree():
+			_maudits.erase(m)
+			_noter("malédiction : la cible a quitté la carte")
 			continue
 		rang += 1
 		m["ou"] = m["cible"].global_position

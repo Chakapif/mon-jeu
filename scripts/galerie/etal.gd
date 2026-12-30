@@ -14,6 +14,9 @@ const FONDU := 0.25
 const Montrer := preload("res://scripts/montrer.gd")
 const LARGEUR := 1.4          # m, si la fiche du modèle ne le dit pas
 const BAS_DU_TABLEAU := 0.7   # m
+const MARCHE := "marche"
+const RONDE := 1.5            # m : le tour que fait un pantin qui marche
+const TENUE := 1.0            # s : un geste tenu, avant de recommencer
 const BOIS := Color("3a2a1c")
 
 var candidat: Dictionary
@@ -21,8 +24,14 @@ var taille := 2.0
 var largeur := LARGEUR
 var vide := 0.0              # m à laisser autour, en plus du réglage commun
 var lecteur: AnimationPlayer  # null : il n'a aucun geste
+var pantin: Node3D            # un corps qui mène ses gestes lui-même (corps_sorcier.gd)
 var s_ouvre := false          # une porte : ses gestes sont « Ouvrir » et « Fermer »
 var _ouverte := false
+var _fiche_pantin := {}       # ses gestes et son pas (corps_sorcier.json)
+var _voulu := ""              # le geste demandé au pantin
+var _encore := false          # et s'il doit le refaire
+var _tenu := 0.0              # secondes depuis qu'il s'y est arrêté
+var _marche := 0.0            # m faits en rond depuis qu'il marche
 var pivot := Node3D.new()
 
 
@@ -132,11 +141,20 @@ func poser_du_jeu() -> bool:
 	fait["corps"].position.y += float(fait.get("monte_m", 0.0))
 	for champ: String in ["auteur", "licence"]:
 		candidat[champ] = fait.get("version", {}).get(champ, "voir assets/CREDITS.md")
-	for sien: AnimationPlayer in fait["corps"].find_children("*", "AnimationPlayer", true, false):
-		if not sien.get_animation_list().is_empty():
-			lecteur = sien
-			_garder_ses_gestes_pour_lui()
-			break
+	if fait["corps"].has_method("jouer"):
+		_fiche_pantin = fait["corps"].fiche()
+		pantin = fait["corps"]  # son AnimationPlayer ne le commande pas, et il a besoin de ses gestes
+		jouer(repos(), true)
+		return true
+	if "lecteur" in fait["corps"]:
+		lecteur = fait["corps"].lecteur  # un personnage de pnjs.json : celui de son modèle ne sert plus
+	else:
+		for sien: AnimationPlayer in fait["corps"].find_children("*", "AnimationPlayer", true, false):
+			if not sien.get_animation_list().is_empty():
+				lecteur = sien
+				break
+	if lecteur != null:
+		_garder_ses_gestes_pour_lui()
 	return true
 
 
@@ -194,7 +212,14 @@ func _planche(mesure: Vector3, ou: Vector3, matiere: Material) -> void:
 
 # --- Ses gestes -------------------------------------------------------------------------
 
+## Vrai pour ce qui vit : ni une porte, ni une chose.
+func est_un_corps() -> bool:
+	return pantin != null or lecteur != null and not s_ouvre
+
+
 func gestes() -> Array:
+	if pantin != null:
+		return _fiche_pantin["gestes"].keys()
 	return Array(lecteur.get_animation_list()).filter(func(nom: String) -> bool: return nom != "RESET") \
 		if lecteur != null else []
 
@@ -209,6 +234,15 @@ func repos() -> String:
 
 
 func jouer(geste: String, en_boucle: bool) -> void:
+	if pantin != null:
+		_voulu = geste
+		_encore = en_boucle
+		_tenu = 0.0
+		_marche = 0.0
+		pantin.position = Vector3(0.0, pantin.position.y, 0.0)
+		pantin.rotation.y = 0.0
+		pantin.jouer(repos() if geste == MARCHE else geste)
+		return
 	if lecteur == null or not lecteur.has_animation(geste):
 		return
 	if s_ouvre:
@@ -219,6 +253,25 @@ func jouer(geste: String, en_boucle: bool) -> void:
 	lecteur.clear_queue()
 	lecteur.stop(true)
 	lecteur.play(geste, 0.0 if s_ouvre else FONDU)
+
+
+# Le pantin se remet en garde après chaque geste, ou s'arrête au bout : il recommence s'il le
+# faut. Il ne marche que s'il avance : il fait un petit tour.
+func _process(delta: float) -> void:
+	if pantin == null or _voulu == "":
+		return
+	if _voulu == MARCHE:
+		_marche += delta * float(_fiche_pantin["marche_m_s"]) * pantin.scale.y
+		var angle := _marche / RONDE
+		pantin.position = Vector3(1.0 - cos(angle), pantin.position.y / RONDE, sin(angle)) * RONDE
+		pantin.rotation.y = angle
+		return
+	var fiche: Dictionary = _fiche_pantin["gestes"][_voulu]
+	if fiche.has("tenue") and pantin.geste() == _voulu and pantin.avance() >= float(fiche["tenue"]) - 0.05:
+		_tenu += delta
+	if _encore and (pantin.geste() != _voulu or _tenu > TENUE):
+		_tenu = 0.0
+		pantin.jouer(_voulu)
 
 
 # --- Le clic droit (touche_fouiller.gd) ---------------------------------------------------

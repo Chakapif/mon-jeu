@@ -223,7 +223,7 @@ static func _etat(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
 		return a.global_position.distance_squared_to(corps.global_position) \
 			< b.global_position.distance_squared_to(corps.global_position))
 	var porte := {}
-	for emplacement: String in p.equipement.vers_dictionnaire():
+	for emplacement: String in p.equipement.portes():
 		porte[emplacement] = _montrer(p.equipement.obtenir(emplacement))
 	var images := roundi(Engine.get_frames_per_second())
 	return _oui("Niveau %d, vie %d / %d, %d ennemis à moins de %d m, %d images par seconde" % [
@@ -355,7 +355,7 @@ static func _remplacer(arbre: SceneTree, devient: Callable) -> int:
 	var barre: Array = joueur.barre_objets.map(devient)
 	var equipement = joueur.personnage.equipement
 	for emplacement: String in equipement.vers_dictionnaire():
-		var cle: String = equipement.obtenir(emplacement)
+		var cle: String = equipement.a_lui(emplacement)
 		if devient.call(cle) != cle:
 			_noter(arbre, "changé en %s" % devient.call(cle), cle, 1)
 			equipement.equiper_objet(emplacement, devient.call(cle))

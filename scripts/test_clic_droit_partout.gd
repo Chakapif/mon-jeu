@@ -23,11 +23,13 @@ const REPONDENT_A_F := {
 	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
 	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
 	"soldat_du_futur.gd": "fusil en main, le clic droit vise : F parle à l'habitant regardé ; essayé dans test_soldat_du_futur.gd",
-	"porteur.gd": "ce qui se porte, une torche : essayé dans test_porter_un_objet.gd et test_lieu_feux.gd",
+	"coffre_de_l_aube.gd": "le coffre du grand siège, sur l'autre carte : essayé dans test_grand_siege.gd",
+	"porteur.gd": "ce qui se porte, une torche ou une couronne : essayé dans test_porter_un_objet.gd, test_lieu_feux.gd et test_lieu_tumulus.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
-## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit.
-const FICHES_AVEC_F := ["soldat_du_futur"]
+## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit, et une
+## lance du cercle des orages ne se plante qu'avec F.
+const FICHES_AVEC_F := ["soldat_du_futur", "cercle_des_orages"]
 ## Le seul script qui a le droit d'écrire « F : ».
 const TEXTES := "touche_fouiller.gd"
 const COUR := Vector3(83.7, 0.1, -4.1)  # à l'écart du donjon

@@ -908,7 +908,7 @@ func _faire_le_bilan(victoire: bool) -> void:
 func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 	var rayon := float(Assaut.reglages()["fin"]["rayon_foule_m"])
 	var autour := get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() \
+		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() and e.get("ne_perd_jamais_de_vie") != true \
 				and e.global_position.distance_to(_joueur.global_position) <= rayon).size()
 	var cause: String = _joueur.get_node("CombatJoueur").derniere_attaque
 	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,

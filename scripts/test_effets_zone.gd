@@ -64,6 +64,7 @@ func _lancer() -> void:
 	await _annonces()
 	_couleurs()
 	await _bord_de_l_effondrement()
+	await _bord_eclate()
 	await _bord_dore()
 	await _terrain()
 	await _choc()
@@ -378,6 +379,36 @@ func _bord_de_l_effondrement() -> void:
 	_verifier(coins.size() >= 48 and ecart < 0.05, "des pierres arrachées tout autour, sur le bord exact (%d places, %.3f m)" % [coins.size(), ecart])
 	effet.queue_free()
 	await process_frame
+
+
+# Le bord à esquiver déborde au-dehors, jamais en dedans ; celui à parer reste au bord exact.
+func _bord_eclate() -> void:
+	print("\n-- Le bord éclaté --")
+	var large := float(EffetZone._lire("gestes")["esquiver"]["dehors_m"])
+	for forme: Array in [["rond", EffetZone.rond(3.0)], ["bande", EffetZone.bande(Vector3.ZERO, Vector3.BACK, 2.0, 8.0)],
+			["cône", EffetZone.cone(Vector3.ZERO, Vector3.BACK, 60.0, 6.0)]]:
+		for geste: String in ["esquiver", "parer"]:
+			var effet := await _annoncer("pierre", geste, forme[1], Vector3.ZERO)
+			var couronnes := effet._annonce.filter(func(n: GeometryInstance3D) -> bool:
+				return n.material_override.shader == EffetZone.BORD_DEHORS)
+			if geste == "parer":
+				_verifier(couronnes.is_empty() and float(effet._nappe.material_override.get_shader_parameter("dehors_m") or 0.0) == 0.0,
+					"%s à parer : rien au-dehors" % forme[0])
+			elif couronnes.size() != 1:
+				_verifier(false, "%s à esquiver : une couronne, pas %d" % [forme[0], couronnes.size()])
+			else:
+				var tableaux: Array = couronnes[0].mesh.surface_get_arrays(0)
+				var ecart := 0.0
+				var dedans := 0.0
+				for i in tableaux[Mesh.ARRAY_VERTEX].size():
+					var point: Vector3 = tableaux[Mesh.ARRAY_VERTEX][i]
+					var bord := effet.jusqu_au_bord(point)  # négatif au-dehors
+					dedans = maxf(dedans, bord)
+					ecart = maxf(ecart, -bord)
+				_verifier(dedans < 0.01 and ecart > large * 0.9 and ecart < large * 2.1,
+					"%s à esquiver : tout au-dehors (%.3f m en dedans), jusqu'à %.2f m" % [forme[0], dedans, ecart])
+			effet.queue_free()
+			await process_frame
 
 
 func _bord_dore() -> void:

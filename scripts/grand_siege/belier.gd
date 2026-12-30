@@ -68,10 +68,15 @@ func _eclaircir(piece: Node3D) -> void:
 				vue.set_surface_override_material(i, mouille)
 
 
-func venir() -> void:
+## [param avance_s] : secondes déjà passées à monter, pour un essai.
+func venir(avance_s := 0.0) -> void:
 	vie = int(_regles["vie"])
 	_z = float(_regles["depart_z"])
 	_passer(Etat.S_OUVRE)
+	if avance_s > 0.0:
+		_z = lerpf(_z, float(_regles["devant_z"]), clampf(avance_s / float(_regles["montee_s"]), 0.0, 1.0))
+		visible = true
+		_passer(Etat.MONTE)
 	_corps.rotation = Vector3.ZERO
 	for porteur in _porteurs:
 		porteur.visible = true

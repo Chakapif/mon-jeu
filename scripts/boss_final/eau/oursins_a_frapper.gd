@@ -26,6 +26,7 @@ enum Etat { ATTEND, LANCE, ASPIRE, PARTI }
 
 const Cible := preload("res://scripts/boss_final/eau/cible_oursin.gd")
 const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
+const BULLE_DU_COUP := preload("res://scripts/boss_final/eau/bulle_du_coup.gdshader")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SOUS_LE_CENTRE := Vector3(0.0, -1.0, 0.0)  # une cible se vise un mètre au-dessus d'elle
 const GRANDIT_S := 0.5
@@ -368,18 +369,15 @@ func _modele() -> Node3D:
 
 # Le coup se voit : une gerbe de bulles.
 func _eclabousser(ici: Vector3, bulles: int) -> void:
-	var goutte := SphereMesh.new()
-	goutte.radius = 0.22
-	goutte.height = 0.44
-	goutte.radial_segments = 6
-	goutte.rings = 3
-	var blanc := StandardMaterial3D.new()
-	blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blanc.disable_fog = true
-	blanc.albedo_color = Color(0.85, 1.0, 1.0)
-	goutte.material = blanc
+	var bulle := QuadMesh.new()
+	bulle.size = Vector2.ONE * 0.44
+	var air := ShaderMaterial.new()
+	air.shader = BULLE_DU_COUP
+	bulle.material = air
 	var gerbe := CPUParticles3D.new()
-	gerbe.mesh = goutte
+	gerbe.mesh = bulle
+	gerbe.scale_amount_min = 0.35
+	gerbe.scale_amount_max = 1.3
 	gerbe.amount = bulles
 	gerbe.one_shot = true
 	gerbe.explosiveness = 1.0

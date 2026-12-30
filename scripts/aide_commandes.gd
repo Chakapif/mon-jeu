@@ -128,6 +128,21 @@ static func se_lit(ligne: String) -> bool:
 	return est_aide(ligne) or expliquer(ligne) != ""
 
 
+## « -aide » vaut « /aide » : au clavier, le tiret est plus facile à taper que la barre. Seulement devant
+## un nom exact ; « - on verra » ou « -5 degrés » restent des messages.
+static func avec_barre(texte: String) -> String:
+	texte = texte.strip_edges()
+	if not texte.begins_with("-"):
+		return texte
+	var ligne := "/" + texte.substr(1)
+	var nom := _nom_de(ligne)
+	var connue := Commandes.existe(nom) or Commandes.commentaire_de_capture(ligne) != null
+	if actif():
+		connue = connue or not _fiche(nom).is_empty() or donnees()["raccourcis"].has(nom) \
+			or donnees()["groupes"].any(func(g: Dictionary) -> bool: return g["id"] == nom)
+	return ligne if nom != "" and connue else texte
+
+
 ## La ligne, sans sa petite faute de frappe : « /platforme feu » -> « /plateforme feu ».
 ## Une faute plus grosse reste telle quelle : expliquer() propose, sans rien lancer.
 static func corriger(ligne: String) -> String:

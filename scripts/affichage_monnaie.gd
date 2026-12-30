@@ -10,6 +10,7 @@ extends HBoxContainer
 ## new(true) : la version serrée, à droite d'une ligne, sans les pièces à zéro.
 
 const Butin := preload("res://scripts/butin.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const TAILLE_PIECE := Vector2(18, 18)
 const TAILLE_SERREE := 12
 const TEINTES := {
@@ -31,12 +32,17 @@ func _init(serre := false) -> void:
 	var chemin := str(Catalogue.obtenir_objet(Butin.MONNAIE).get("icone", ""))
 	for sorte in TEINTES:
 		var piece := TextureRect.new()
-		piece.texture = load(chemin) as Texture2D if ResourceLoader.exists(chemin) else null
+		var photo := ObjetsRealistes.image("piece_" + sorte, "")
+		if photo != "":
+			piece.texture = load(photo)
+		elif ResourceLoader.exists(chemin):
+			piece.texture = load(chemin)
 		piece.custom_minimum_size = Vector2.ONE * TAILLE_SERREE if serre else TAILLE_PIECE
 		piece.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		piece.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		piece.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		piece.self_modulate = TEINTES[sorte]
+		if photo == "":
+			piece.self_modulate = TEINTES[sorte]
 		piece.tooltip_text = sorte.capitalize()
 		add_child(piece)
 		var nombre := Label.new()

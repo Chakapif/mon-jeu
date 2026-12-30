@@ -235,6 +235,18 @@ func _sorts() -> void:
 	await _images(5)
 	_verifier(_combat.lancer(Tisseombre.TRAIT), "le trait part en courant")
 	Input.action_release("avancer")
+	# Un essai arrêté : le dragon sort de l'arbre, encore vivant, et n'est libéré qu'à la fin
+	# de l'image. Rien ne doit lire sa place, ni la passer à un voisin.
+	ennemi = await _nouveau()
+	voisin = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(1.0)
+	var maudit_avant: bool = _t.est_maudit(ennemi)
+	ennemi.get_parent().remove_child(ennemi)
+	await _images(3)
+	_verifier(maudit_avant and not _t.est_maudit(ennemi) and not _t.est_maudit(voisin), "la cible retirée vivante de la carte : la malédiction s'arrête, sans erreur")
+	ennemi.free()
+	_banc.ennemis.erase(ennemi)
 
 
 func _dernier_mot() -> void:
@@ -368,6 +380,29 @@ func _figee() -> void:
 	await _secondes(15.5)
 	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "au bout de 20 s, le fil se coupe seul")
 	cible.free()
+
+	await _nouveau()
+	await _abandon()
+	_t.reste = 0.5
+	_combat.longue_vue_en_main = true
+	await _secondes(1.0)
+	_verifier(_t.reste < 0.48 and not _t.figee, "la longue-vue en main n'abrite pas : la barre se vide (%.3f)" % _t.reste)
+	await _appuyer()
+	_combat.longue_vue_en_main = false
+	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "et la touche coupe toujours")
+
+	var maudit := await _nouveau()
+	await _abandon()
+	_t._maudire(maudit)
+	var loin := Intouchable.new()
+	_banc.scene.add_child(loin)
+	_t._marquee = loin
+	_t.reste = 0.5
+	await _images(2)
+	reste = _t.reste
+	await _secondes(2.0)
+	_verifier(_t.reste == reste, "figée, une malédiction ne la remplit pas non plus")
+	loin.free()
 
 	await _nouveau()
 	await _abandon()

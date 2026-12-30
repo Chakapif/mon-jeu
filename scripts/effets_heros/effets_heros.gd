@@ -18,6 +18,7 @@ const Trainee := preload("res://scripts/effets_heros/trainee.gd")
 const POUSSIERE_DOUCE := preload("res://scripts/particule_douce.gdshader")
 const ANNONCE := "res://scenes/effets_zone/annonce.tscn"
 const MARQUEUR := "res://scripts/effets_heros/marqueur_cible.gd"  # il se sert de ce script-ci
+const EFFETS_OS := "res://scripts/effets_os.gd"  # les éclats d'os y volent tous, dans un seul dessin
 const SYSTEME := "effets_heros"
 const GROUPE := "effets_heros"
 
@@ -57,7 +58,10 @@ static func jouer(monde: Node, nom: String, point: Vector3, sens := Vector3.UP, 
 		effet.eclat(fiche["eclat"], sens, bruit())
 	if fiche.has("etincelles"):
 		effet.etincelles(fiche["etincelles"], _tourner(sens, fiche["etincelles"]), sol)
-	if fiche.has("debris"):
+	if fiche.has("debris") and fiche["debris"].get("forme", "") == "os":
+		var debris: Dictionary = fiche["debris"]
+		(load(EFFETS_OS) as GDScript).pour(monde).arracher(debris, point, _tourner(sens, debris), sol)
+	elif fiche.has("debris"):
 		effet.debris(fiche["debris"], _tourner(sens, fiche["debris"]), sol)
 	if fiche.has("poussiere"):
 		effet.poussiere(fiche["poussiere"], _tourner(sens, fiche["poussiere"]), bruit())

@@ -77,6 +77,12 @@ static func est_dessine(corps: StaticBody3D) -> bool:
 		return dessin["noeud"].visible)
 
 
+## Le dessin de ce corps, tel quel. null : il n'en a pas.
+static func maillage(corps: StaticBody3D) -> Mesh:
+	var dessins := _dessins(corps)
+	return null if dessins.is_empty() else dessins[0]["maillage"]
+
+
 ## Une copie libre du dessin, sous un pivot posé au pied de l'arbre : on peut la
 ## secouer ou la coucher. L'original est caché jusqu'à remettre().
 static func detacher(arbre: StaticBody3D, parent: Node3D) -> Node3D:

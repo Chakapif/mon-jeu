@@ -282,7 +282,7 @@ func _equiper(joueur: Node, id: String, rarete: String, niveau: int) -> void:
 	var sorte: String = Catalogue.obtenir_objet(cle).get("emplacement", "")
 	var portes := {}  # un anneau a deux places
 	for place: String in ([sorte] if Equipement.emplacements().has(sorte) else Equipement.emplacements_pour(sorte)):
-		portes[place] = joueur.personnage.equipement.obtenir(place)
+		portes[place] = joueur.personnage.equipement.a_lui(place)
 	if portes.is_empty() or cle in portes.values():
 		return
 	var ou: String = portes.find_key("") if "" in portes.values() else portes.keys()[0]

@@ -33,6 +33,10 @@ L'enregistrement est celui de Godot. **Sans rien d'autre**, tu obtiens un fichie
 
 Avec [ffmpeg](https://ffmpeg.org) installé, l'outil le trouve seul : il retire le chargement et les attentes, rend un `.mp4`, et sort une image toutes les 4 secondes pour relire le film d'un coup d'œil. S'il n'est pas trouvé, donne son chemin : `--ffmpeg=chemin`.
 
+### Réunir plusieurs films
+
+Avec ffmpeg, `outils/films/montage.sh esprits griffon="1. Le Griffon" kraken="2. Le Kraken"` colle ces deux vidéos, un titre de 3 secondes avant chacune, sans perte.
+
 ### Les options
 
 Elles s'ajoutent après le nom du film.

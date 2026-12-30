@@ -8,11 +8,11 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ### `assets/armes_heros`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 16 modèles, dont 16 utilisés.
+Licence : à vérifier (pas de fichier de licence dans le pack). 18 modèles, dont 18 utilisés.
 
-#### Objets (16)
+#### Objets (18)
 
-- Utilisé dans le jeu (glb) : `arbalete`, `arbalete_neant`, `arc`, `arc_neant`, `bouclier_rond`, `dague`, `dague_neant`, `ecu`, `epee`, `epee_deux_mains`, `epee_neant`, `fleche`, `hache`, `hache_neant`, `lance`, `marteau`
+- Utilisé dans le jeu (glb) : `arbalete`, `arbalete_neant`, `arc`, `arc_neant`, `baton`, `baton_neant`, `bouclier_rond`, `dague`, `dague_neant`, `ecu`, `epee`, `epee_deux_mains`, `epee_neant`, `fleche`, `hache`, `hache_neant`, `lance`, `marteau`
 
 ### `assets/boss_final/foudre`
 
@@ -1073,6 +1073,22 @@ Licence : par fichier, voir `banque/rocketbox/habitants/SOURCES.md`. 71 modèles
 
 - En réserve (glb) : `f_gestic_talk_angry_01`, `f_gestic_talk_neutral_01`, `f_gestic_talk_neutral_02`, `f_idle_neutral_01`, `f_idle_neutral_02`, `f_run_neutral`, `f_sit_chair_idle_neutral_01`, `f_walk_injured`, `f_walk_neutral`, `m_cheer_01`, `m_claphands_01`, `m_crouch_idle`, `m_crouch_in`, `m_crouch_out`, `m_drink_drinking`, `m_drink_idle`, `m_drunk_gestic_01`, `m_gestic_laugh_loud`, `m_gestic_listen_accept_01`, `m_gestic_listen_deny_01`, `m_gestic_listen_neutral_01`, `m_gestic_shrug_01`, `m_gestic_talk_angry_01`, `m_gestic_talk_excited_01`, `m_gestic_talk_nervous_01`, `m_gestic_talk_neutral_01`, `m_gestic_talk_neutral_02`, `m_gestic_talk_neutral_03`, `m_gestic_talk_sad_01`, `m_gestic_thoughtful_01`, `m_idle_angry_01`, `m_idle_cough_01`, `m_idle_drunk_01`, `m_idle_look_around_01`, `m_idle_nervous_01`, `m_idle_neutral_01`, `m_idle_neutral_02`, `m_idle_scratch_head_01`, `m_idle_stretch_arms_01`, `m_idle_yawn_01`, `m_invite_sit`, `m_run_injured`, `m_run_neutral`, `m_run_start`, `m_run_stop`, `m_run_to_walk`, `m_sit_chair_idle_neutral_01`, `m_sit_down_chair_01`, `m_sit_stand_up_chair_01`, `m_sit_table_idle_nervous_01`, `m_sit_table_idle_neutral_01`, `m_turn_left_180`, `m_turn_left_90`, `m_turn_right_180`, `m_turn_right_90`, `m_walk_bruised`, `m_walk_drunk`, `m_walk_neutral`, `m_walk_slow_01`, `m_walk_start`, `m_walk_stop`, `m_walk_stroll_01`, `m_walk_to_run`, `m_wave_01`, `m_work_mid`, `m_work_table`
 
+### `banque/rocketbox/tetes-non-retenues`
+
+Licence : par fichier, voir `banque/rocketbox/tetes-non-retenues/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Objets (6)
+
+- En réserve (glb) : `gaspard_nouvelle_tete`, `heros_jeune`, `heros_ordinaire`, `thibault_balafre`, `thibault_massif_barbu`, `thibault_nouvelle_tete`
+
+### `banque/sketchfab/batons`
+
+Licence : par fichier, voir `banque/sketchfab/batons/SOURCES.md`. 1 modèle, dont 0 utilisé.
+
+#### Objets (1)
+
+- En réserve (glb) : `baton_sorcier`
+
 ### `banque/sketchfab/chevaliers-sombres`
 
 Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 modèles, dont 0 utilisés.
@@ -1138,7 +1154,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/grand_siege/garde` | images | 2 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/grand_siege/matieres` | images | 5 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/habitants` | images | 37 | 0 | par fichier, voir `assets/habitants/SOURCES.md` |
-| `assets/heros_realiste` | images | 0 | 3 | CC-BY 4.0 (auteurs à citer, voir `assets/heros_realiste/License.txt`) |
+| `assets/heros_realiste` | images | 0 | 6 | CC-BY 4.0 (auteurs à citer, voir `assets/heros_realiste/License.txt`) |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 10 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |

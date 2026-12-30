@@ -8,6 +8,7 @@ extends Node3D
 ## blesse et rien n'arrête personne ici.
 
 const POUSSIERE := preload("res://scenes/effets/rocher_poussiere.tscn")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const CHOC := preload("res://scenes/effets/choc_de_terre.tscn")
 const PIERRES := [
 	preload("res://assets/nature/bloc_a.glb"),
@@ -46,6 +47,7 @@ func _ready() -> void:
 	_rocher.add_child.call_deferred(_creer_la_pierre())
 	_poussiere = POUSSIERE.instantiate()
 	add_child(_poussiere)
+	Poussiere.au_lieu_des_taches([_poussiere.get_node("Nuage")])
 	_sillon = MeshInstance3D.new()
 	_sillon.name = "Sillon"
 	_sillon.top_level = true
@@ -145,6 +147,7 @@ func _sur_choc(force: float) -> void:
 	var choc: Node3D = CHOC.instantiate()
 	choc.top_level = true
 	choc.position = _rocher.global_position + Vector3.DOWN * _rocher.rayon() * 0.5
+	Poussiere.au_lieu_des_taches([choc.get_node("Nuage")])
 	var eclats: CPUParticles3D = choc.get_node("Eclats")
 	eclats.mesh = _maille(0)
 	eclats.material_override = _matiere_pierre()

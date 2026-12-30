@@ -8,8 +8,12 @@ extends Node3D
 ## toutes les cartes : la partie est perdue, et la nuit avec elle. La porte de la grande salle
 ## enfoncée tue aussi. La nuit est gagnée si l'un et l'autre tiennent jusqu'à l'aube.
 ##
-## À l'écran, seulement l'état de cette porte et ce qu'on y joue (etat_de_la_porte.gd). Pour le
-## reste, les feux, les cors et la cadence disent où aller.
+## Deux façons d'y venir. Du menu ou par « /lieu siege », c'est un essai : une partie à part, qui ne
+## touche jamais la vraie. Le vrai siège (Sauvegarde.partir_en_visite()) se joue avec le héros du
+## joueur : ce qu'il gagne revient avec lui, et sa mort est la vraie.
+##
+## À l'écran, l'état de cette porte et ce qu'on y joue (etat_de_la_porte.gd), et l'heure de la nuit
+## (heure_de_la_nuit.gd). Pour le reste, les feux, les cors et la cadence disent où aller.
 ## Réglages : data/mondes/grand_siege/nuit.json. Trace : « [siege] » dans le journal.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
@@ -27,7 +31,9 @@ const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Traces := preload("res://scripts/grand_siege/traces.gd")
 const Charge := preload("res://scripts/grand_siege/charge.gd")
+const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
+const HeureDeLaNuit := preload("res://scripts/grand_siege/heure_de_la_nuit.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -67,6 +73,7 @@ var defenseurs: Array[Node3D] = []
 var histoire: PackedStringArray = []
 var suite: Node3D
 var charge: Node3D
+var coffre: Node3D       # la récompense, seulement si la nuit est tenue
 var traces: Node3D
 var forteresse: Node3D
 var hasard := RandomNumberGenerator.new()
@@ -93,6 +100,8 @@ var _poterne_ouverte := false
 var _suite_dans := 0.0
 var _voile: ColorRect
 var etat_porte: CanvasLayer
+var horloge: CanvasLayer      # l'heure de la nuit, à l'écran
+var _annonces := 0            # combien de phrases sur l'aube ont été dites
 var _pour_essayer := false    # partie d'un bouton d'essai : elle ne coûte rien
 var _marque_dans := 0.0       # secondes avant de revoir si quitter compte comme une mort
 var feux_pour_essayer := {}   # avec « /nuit charge » : les feux qu'on suppose allumés, sinon ceux de la partie
@@ -122,6 +131,8 @@ func _ready() -> void:
 	_voiler()
 	etat_porte = EtatDeLaPorte.new()
 	add_child(etat_porte)
+	horloge = HeureDeLaNuit.new()
+	add_child(horloge)
 	_installer()
 
 
@@ -258,6 +269,7 @@ func _installer() -> void:
 	suite = Suite.new()
 	suite.nuit = self
 	_vif.add_child(suite)
+	coffre = null
 	charge = Charge.new()
 	charge.nuit = self
 	_vif.add_child(charge)
@@ -285,6 +297,7 @@ func _installer() -> void:
 	_dehors = 0.0
 	_poterne_ouverte = false
 	brute_abattue = false
+	_annonces = 0
 	_dire_si_c_est_un_essai()
 	armee.remettre()
 	_fixer_le_retour()
@@ -332,13 +345,30 @@ func _ranger() -> void:
 
 ## « /nuit belier » : la nuit repart de ce moment, pour l'essayer (nuit.json, « moments »).
 func aller_au_moment(mots: PackedStringArray) -> String:
+	if get_node("/root/Sauvegarde").en_visite():
+		return "Pas pendant le vrai siège."
 	var moments: Dictionary = reglages["moments"]
 	var nom := " ".join(mots).to_lower()
+	if nom.is_valid_float() and float(nom) >= 0.0:
+		return _repartir(nom + " min", _moment_a(float(nom) * 60.0))
 	if not moments.has(nom):
-		return "La nuit a ces moments : %s" % ", ".join(moments.keys())
+		return "La nuit a ces moments : %s. Ou une minute : /nuit 11" % ", ".join(moments.keys())
+	return _repartir(nom, moments[nom])
+
+
+# Une minute de la nuit : la place du héros et l'acte sont ceux du moment d'avant.
+func _moment_a(voulue: float) -> Dictionary:
+	var avant := {}
+	for m: Dictionary in reglages["moments"].values():
+		if not m.has("feux") and float(m["heure"]) <= voulue and (avant.is_empty() or float(m["heure"]) >= float(avant["heure"])):
+			avant = m
+	var acte_d_alors: int = Acte.ECHELLES if int(avant["acte"]) == Acte.ATTENTE and voulue >= float(reglages["attente"]["duree_s"]) else int(avant["acte"])
+	return {"acte": acte_d_alors, "ou": avant["ou"], "heure": minf(voulue, float(reglages["suite"]["aube_s"]) - 1.0)}
+
+
+func _repartir(nom: String, m: Dictionary) -> String:
 	if get_tree().get_first_node_in_group("retour_au_spawn").en_cours():
 		return "Attends d'être relevé"
-	var m: Dictionary = moments[nom]
 	feux_pour_essayer = {"feux": m["feux"]} if m.has("feux") else {}
 	_pour_essayer = true
 	recommencer()
@@ -348,6 +378,17 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 		armee.front = float(reglages["armee"]["assaut_m"]) + 1.0
 		armee.avancer(float(reglages["armee"]["assaut_m"]), 1.0)
 		etat_porte.dire("")
+	_annonces = _annonces_dues()  # celles d'avant sont passées
+	if m.has("belier_avance_s"):
+		_passer(Acte.BELIER)
+		belier.venir(float(m["belier_avance_s"]))
+	if m.has("chef_part"):
+		suite.chef_entame = float(m["chef_part"])
+	if m.get("herse_baissee", false):
+		suite.ouvrir_sur_la_herse()
+	if m.has("armee_m"):
+		armee.front = float(m["armee_m"])
+		armee.avancer(armee.front, 1.0)
 	var lui := heros()
 	lui.global_position = Vector3(m["ou"][0], m["ou"][1], m["ou"][2])
 	lui.velocity = Vector3.ZERO
@@ -374,7 +415,8 @@ func recommencer() -> void:
 		lui.global_position = Vector3(ou[0], ou[1], ou[2])
 		lui.velocity = Vector3.ZERO
 		lui.reset_physics_interpolation()
-		Tenue.remplir(get_node("/root/Joueur"), reglages["heros"])
+		if not get_node("/root/Sauvegarde").en_visite():
+			Tenue.remplir(get_node("/root/Joueur"), reglages["heros"])
 		get_node("/root/Joueur").personnage.restaurer_tout()
 
 
@@ -534,6 +576,7 @@ func _suivante(ennemi: Node3D) -> Node3D:
 
 func _passer(nouvel: Acte) -> void:
 	acte = nouvel
+	horloge.visible = acte != Acte.PERDU
 	acte_change.emit(acte)
 
 
@@ -541,6 +584,7 @@ func _physics_process(delta: float) -> void:
 	_tours.avancer(delta)
 	_surveiller_le_heros()
 	_tenir_la_marque(delta)
+	_dire_l_heure()
 	_coup_age += delta
 	match acte:
 		Acte.ATTENTE:
@@ -567,6 +611,8 @@ func _physics_process(delta: float) -> void:
 			heure += delta
 			suite.faire_lever_le_jour(delta)
 			charge.pas(delta)
+			if coffre == null and suite.depuis_l_aube() >= float(reglages["recompense"]["apres_s"]):
+				_poser_le_coffre()
 		Acte.PERDU:
 			_suite_dans -= delta
 			_voile.color.a = clampf(1.0 - (_suite_dans - 1.0) / 3.0, 0.0, 1.0)
@@ -584,6 +630,26 @@ func _process(_delta: float) -> void:
 		sol.set_shader_parameter("coup_age", _coup_age)
 		sol.set_shader_parameter("coup_force", clampf(1.35 - armee.front / 140.0, 0.25, 1.0))
 		sol.set_shader_parameter("front", armee.front)
+
+
+# L'heure à l'écran, et l'aube qui s'annonce : chaque phrase une fois (nuit.json, « heure »).
+func _dire_l_heure() -> void:
+	horloge.montrer(heure if acte != Acte.AUBE else INF, suite.aube_s())
+	if not en_cours() or _annonces_dues() <= _annonces:
+		return
+	_annonces = _annonces_dues()
+	var annonce: Dictionary = reglages["heure"]["annonces"][_annonces - 1]
+	var phrase: String = annonce["phrase"]
+	if float(annonce["avant_l_aube_s"]) <= 0.0 and suite.chef_abattu():
+		return  # la nuit finit là, il n'y a plus rien à faire
+	etat_porte.dire(phrase)
+	noter("annonce : %s" % phrase.replace("\n", " "))
+	son("cloche_de_l_aube")
+
+
+func _annonces_dues() -> int:
+	return reglages["heure"]["annonces"].filter(func(a: Dictionary) -> bool:
+		return heure >= suite.aube_s() - float(a["avant_l_aube_s"])).size()
 
 
 # Des feux au fond de la gorge, ils avancent, s'arrêtent. Tout se tait. Puis la cadence.
@@ -755,6 +821,18 @@ func _voir_l_aube() -> void:
 		armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
 	son("cor_des_secours")
 	finie.emit(true)
+
+
+func _poser_le_coffre() -> void:
+	var regles: Dictionary = reglages["recompense"]
+	var debout := defenseurs.filter(func(d: Node3D) -> bool: return d.debout()).size()
+	var part: float = Coffre.merite(debout, defenseurs.size(), charge.allumes, int(reglages["charge"]["feux_en_tout"]))
+	coffre = Coffre.new()
+	coffre.position = Vector3(regles["ou"][0], regles["ou"][1], regles["ou"][2])
+	_vif.add_child(coffre)
+	coffre.remplir(int(regles["choix"]), Coffre.raretes(part, regles), hasard)
+	noter("un coffre attend : %d défenseur(s) debout, %d feu(x) d'alarme, la nuit vaut %d %%, il propose %s" % [
+		debout, charge.allumes, roundi(100.0 * part), ", ".join(coffre.objets)])
 
 
 func _voiler() -> void:

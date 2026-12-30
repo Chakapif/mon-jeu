@@ -2,11 +2,13 @@ extends CanvasLayer
 ## =============================================================================
 ## panneau_essais.gd — F2 : la liste à cocher, à droite sous la minimap
 ## =============================================================================
-## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
-## ce qu'il y a à tester avec --terminal, les fiches d'essai jouables sans lui. Une
+## Posé sur la carte d'essai et au grand siège (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
+## ce qu'il y a à tester, ou les fiches d'essai sur une carte sans liste. Une
 ## ligne se coche seule quand l'essai est fait, ou d'un clic sur sa case. F2 et le
 ## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît. Quand un
-## combat cache la minimap, la liste se cache avec elle.
+## combat cache la minimap, la liste se cache avec elle. Là où une liste est livrée avec
+## le jeu, F2 passe de cette liste au catalogue des fiches, puis cache tout. Une ligne qui a un
+## « retour » change son bouton en « Revenir » ; si elle cache la liste, il reste seul à l'écran.
 ## Même allure que le suivi des quêtes, en face (suivi_quetes.gd). Elle passe sous les
 ## fenêtres et ne prend la souris que sur ses cases et ses boutons « Y aller ».
 
@@ -18,6 +20,7 @@ const GROUPE := &"fenetres_ouvertes"
 const LARGEUR := Suivi.LARGEUR
 const MARGE := 16.0           # du bord droit, comme la minimap
 const ECART := 8.0            # sous la minimap et ses boutons
+const SOUS_LES_IMAGES := 24.0 # « Revenir » : sous les images par seconde
 const PLACE_DU_BAS := 80.0    # les boutons Journal, Sac, Profil et Carte
 const LARGEUR_AIDE := 480.0
 const TAILLE_AIDE := 13
@@ -38,6 +41,9 @@ var _contenu: VBoxContainer
 var _zone: Control  # la minimap et ce qui est écrit dessous
 var _voulue := false
 var _cochees := {}  # déjà montrées cochées
+var _a_rendre := {}  # la ligne lancée qui a un « retour », tant qu'on n'est pas revenu
+var _parti := false  # elle a caché la minimap : la liste n'est plus là pour revenir
+var _retour: Button  # « Revenir », seul à l'écran pendant ce temps
 var _montrees: Array[Dictionary] = []  # les lignes dont les rangées sont posées
 
 
@@ -81,11 +87,20 @@ func _ready() -> void:
 	if _zone != null:
 		_zone.item_rect_changed.connect(_placer)
 		_zone.visibility_changed.connect(_montrer)
+	_retour = Button.new()
+	_retour.name = "Revenir"
+	_retour.text = "Revenir"
+	_retour.focus_mode = Control.FOCUS_NONE
+	_retour.visible = false
+	_retour.pressed.connect(revenir)
+	add_child(_retour)
+	_retour.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGE))
+	_retour.position.y += SOUS_LES_IMAGES
 	get_viewport().size_changed.connect(_placer)
 	_contenu.minimum_size_changed.connect(_placer)
 
 	# Une liste à tester est là d'office ; le catalogue des fiches, sur demande.
-	_voulue = ListeATester.par_le_fichier and not _cachee
+	_voulue = liste.est_a_tester() and not _cachee
 	for ligne in liste.lignes:
 		_cochees[ligne["id"]] = liste.est_cochee(ligne["id"])
 	_actualiser()
@@ -143,7 +158,7 @@ func _actualiser() -> void:
 		if cochee:
 			Suivi.eclat(rangee.get_node("Texte"))
 	var tout := faites == liste.lignes.size()
-	_titre.text = "%s  %d/%d" % ["À tester" if ListeATester.par_le_fichier else "Essais jouables",
+	_titre.text = "%s  %d/%d" % ["À tester" if liste.est_a_tester() else "Essais jouables",
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
@@ -177,12 +192,12 @@ func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
 	if not ligne["lieu"].is_empty() or ligne["commande"] != "":
 		var aller := Button.new()
 		aller.name = "Aller"
-		aller.text = "Y aller"
+		aller.text = _nom_du_bouton(ligne)
 		aller.focus_mode = Control.FOCUS_NONE
 		aller.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		aller.add_theme_font_size_override("font_size", 12)
 		aller.tooltip_text = ligne["commande"]
-		aller.pressed.connect(essayer.bind(ligne))
+		aller.pressed.connect(_appuyer.bind(ligne))
 		rangee.add_child(aller)
 	return rangee
 
@@ -220,19 +235,59 @@ func basculer() -> void:
 		if chat != null:
 			chat.noter("Rien à tester pour l'instant")
 		return
-	_voulue = not _voulue
+	if liste.sorte == ListeATester.LIVREE and _voulue:
+		liste.catalogue = true  # elle, puis toutes les fiches, puis rien
+	else:
+		liste.catalogue = false
+		_voulue = not _voulue
+	liste.relire()
 	_cachee = not _voulue
 	_montrer()
 
 
 func _montrer() -> void:
+	if _parti and not _sans_minimap():
+		_parti = false  # revenu, par le bouton ou autrement
+		_rendre({})
+	_retour.visible = _parti
 	_cadre.visible = _voulue and not liste.lignes.is_empty() and not _sans_minimap()
 	_placer()
 	# Le catalogue des fiches se ferme avec Échap ; la liste à tester reste en jeu.
-	if _cadre.visible and not ListeATester.par_le_fichier:
+	if _cadre.visible and not liste.est_a_tester():
 		add_to_group(GROUPE)
 	elif is_in_group(GROUPE):
 		remove_from_group(GROUPE)
+
+
+func _nom_du_bouton(ligne: Dictionary) -> String:
+	return "Revenir" if _a_rendre.get("id", "") == ligne["id"] else "Y aller"
+
+
+func _appuyer(ligne: Dictionary) -> void:
+	if _a_rendre.get("id", "") == ligne["id"]:
+		revenir()
+	else:
+		essayer(ligne)
+
+
+# La ligne à défaire, {} s'il n'y en a plus : son bouton change de nom.
+func _rendre(ligne: Dictionary) -> void:
+	_a_rendre = ligne
+	for i in mini(_montrees.size(), _contenu.get_child_count()):
+		var aller := _contenu.get_child(i).get_node_or_null("Aller") as Button
+		if aller != null:
+			aller.text = _nom_du_bouton(_montrees[i])
+
+
+## « Revenir » : lance la commande qui défait la ligne en cours.
+func revenir() -> void:
+	var commande: String = _a_rendre.get("retour", "")
+	_rendre({})
+	_parti = false
+	_retour.visible = false
+	var chat := get_tree().get_first_node_in_group("terminal")
+	if commande != "" and chat != null:
+		chat.lancer(commande, "bouton « Revenir »")
 
 
 ## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
@@ -244,7 +299,10 @@ func essayer(ligne: Dictionary) -> void:
 		return
 	var chat := get_tree().get_first_node_in_group("terminal")
 	if chat != null:
+		_rendre(ligne if ligne["retour"] != "" else {})
 		chat.lancer(ligne["commande"], "bouton « Y aller »")
+		_parti = _sans_minimap() and not _a_rendre.is_empty()
+		_montrer()
 
 
 ## Le portail : pose le joueur au point demandé.

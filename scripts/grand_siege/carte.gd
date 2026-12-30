@@ -30,7 +30,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super()
-	Tenue.donner_au_depart(get_node("/root/Joueur"), nuit.reglages["heros"])
+	if not get_node("/root/Sauvegarde").en_visite():  # le vrai siège se joue avec ce qu'on a
+		Tenue.donner_au_depart(get_node("/root/Joueur"), nuit.reglages["heros"])
 	nuit.habiller_le_sol(_terrain)
 	nuit.assombrir($WorldEnvironment, $Sun)
 	Commandes.ajouter("nuit", "repart d'un moment de la nuit : attente, echelles, belier, breche, porte", nuit.aller_au_moment)
