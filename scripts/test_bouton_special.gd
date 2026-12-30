@@ -47,7 +47,7 @@ func _lancer() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	root.get_node("Joueur").personnage.gagner_niveaux(4)
 	await _attendre(0.2)
-	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "zone", "geste", "couronne", "au_journal"]:
+	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "zone", "geste", "couronne", "parler", "au_journal"]:
 		print("--- ", partie)
 		await call("_" + partie)
 	Pilote.tout_relacher()
@@ -339,6 +339,37 @@ func _couronne() -> void:
 	await _appuyer_sur_f()
 	_verifier(_en_main() == null and couronne.libre(), "F la pose")
 	couronne.free()
+
+
+# Quelqu'un qui a une quête : le bouton ouvre le même dialogue que le clic droit.
+func _parler() -> void:
+	var faux := GDScript.new()
+	faux.source_code = "extends Node3D\nvar id_pnj := \"pnj_villageoise\"\nvar quete := \"a_donner\"\nvar ouvert := false\n" \
+		+ "func etat_quete() -> String:\n\treturn quete\n" \
+		+ "func est_ouvert() -> bool:\n\treturn ouvert\n" \
+		+ "func _a_portee(_p) -> bool:\n\treturn true\n" \
+		+ "func _ouvrir(_p) -> void:\n\touvert = true\n"
+	faux.reload()
+	var dialogue: Node3D = faux.new()
+	dialogue.name = "Dialogue"
+	_monde.add_child(dialogue)
+	var pnj: Node3D = faux.new()
+	pnj.add_to_group("pnj_amicaux")
+	_monde.add_child(pnj)
+	pnj.global_position = _heros.global_position + Vector3(0.0, 0.0, 2.2)
+	_heros.cap = 0.0
+	await _attendre(0.2)
+	_verifier(_bouton().action() == "parler_quete" and _bouton().texte() == "Parler à Maëlle", "une quête à donner : « %s »" % _bouton().texte())
+	await _appuyer_sur_f()
+	_verifier(dialogue.ouvert, "F ouvre le dialogue")
+	await _attendre(0.2)
+	_verifier(not _bouton().allume(), "dialogue ouvert : éteint")
+	dialogue.ouvert = false
+	pnj.quete = ""
+	await _attendre(0.2)
+	_verifier(not _bouton().allume(), "rien à lui dire : éteint")
+	pnj.free()
+	dialogue.free()
 
 
 func _au_journal() -> void:
