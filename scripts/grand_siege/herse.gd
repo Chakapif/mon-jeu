@@ -261,7 +261,7 @@ func _preparer_le_metal() -> void:
 
 
 func _plier() -> void:
-	var part := 1.0 - float(cible.pv) / cible.pv_max
+	var part: float = 1.0 - float(cible.pv) / cible.pv_max
 	if part - _pli >= PAS_DU_PLI:
 		_forger(part)
 		nuit.noter("la herse plie : il lui reste %d %%" % roundi(100.0 * (1.0 - part)))
