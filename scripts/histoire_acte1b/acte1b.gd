@@ -74,13 +74,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _batir_le_phare() -> void:
+	var place := Vector3.INF
 	if phare != null:
+		place = phare.position  # l'ancien est encore là, le sol se chercherait sur son toit
 		if is_instance_valid(phare.gardien):
 			phare.gardien.queue_free()
+		phare.name = "PhareDAvant"
 		phare.queue_free()
 		get_node("/root/Debug").noter("histoire", "phare : rebâti, la quête 4 reprend du début")
 	phare = Phare.new(reglages["phare"])
-	phare.position = Phare.chercher_sa_place(self, reglages["phare"])  # avant _ready, qui pose les épaves
+	phare.position = place if place != Vector3.INF else Phare.chercher_sa_place(self, reglages["phare"])  # avant _ready, qui pose les épaves
 	add_child(phare)
 	if cale != null:
 		cale.phare = phare
