@@ -539,10 +539,16 @@ func _poser(decor: Dictionary, cle: String, carte: Node) -> Node:
 	return noeud
 
 
-# Les scripts des étapes finies s'en vont.
+# Les scripts des étapes finies s'en vont. Celui qui sait quand partir (« encore_la », voir
+# acte2a/etape_jouee.gd) range d'abord ce qu'il a posé, puis s'en va tout seul.
 func _lacher_les_scripts_finis() -> void:
 	for cle: String in _scripts.keys():
-		if cle != deroulement.cle_de_l_etape():
+		if cle == deroulement.cle_de_l_etape():
+			continue
+		var fait: Variant = _scripts[cle]
+		if is_instance_valid(fait) and fait is Node and (fait as Node).has_method("encore_la"):
+			_scripts.erase(cle)
+		else:
 			_lacher_script(cle)
 
 
