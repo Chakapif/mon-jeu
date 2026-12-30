@@ -435,15 +435,19 @@ else
 		CODE_TEST=$CODE
 		sans_ansi <"$LOG_TEST" >"$LOG_TEST.clean"
 		# Une erreur de script arrete la fonction en cours sans compter les
-		# controles sautes : le test peut sortir en code 0. On ne cherche pas
-		# "ERROR:" seul, certains tests en provoquent expres.
-		NB_ERREURS_TEST=$(grep -c "SCRIPT ERROR:" "$LOG_TEST.clean" || true)
-		if [[ $CODE_TEST -eq 0 && $NB_ERREURS_TEST -eq 0 ]]; then
+		# controles sautes, une erreur du moteur annule ce que le jeu demandait :
+		# le test peut sortir en code 0. Celles qui sont permises sont ecrites dans
+		# outils/erreurs_permises.txt.
+		ERREURS_TEST="$("$OUTILS_DIR/erreurs_de_test.sh" "$f" "$LOG_TEST.clean" 2>&1)"
+		CODE_ERREURS=$?
+		if [[ $CODE_TEST -eq 0 && $CODE_ERREURS -eq 0 ]]; then
 			printf "[OK]    (%ss)\n" "$DUREE"
+			[[ -z "$ERREURS_TEST" ]] || head -10 <<<"$ERREURS_TEST" | sed 's/^/                 -> /'
 		else
-			RAISON="$(raison_code "$CODE_TEST" "$DUREE"), ${NB_ERREURS_TEST} erreur(s) de script"
+			RAISON="$(raison_code "$CODE_TEST" "$DUREE")"
+			[[ $CODE_ERREURS -eq 0 ]] || RAISON+=", erreurs du moteur ou de script"
 			printf "[ECHEC] (%ss, %s)\n" "$DUREE" "$RAISON"
-			grep -A1 "SCRIPT ERROR:" "$LOG_TEST.clean" | head -10 | sed 's/^/                 -> /'
+			[[ -z "$ERREURS_TEST" ]] || head -10 <<<"$ERREURS_TEST" | sed 's/^/                 -> /'
 			tail -15 "$LOG_TEST.clean" | sed 's/^/                 -> /'
 			echo "                 -> log complet : $LOG_TEST"
 			NB_TESTS_ECHOUES=$((NB_TESTS_ECHOUES + 1))

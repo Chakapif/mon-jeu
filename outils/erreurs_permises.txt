@@ -1,0 +1,43 @@
+# Les erreurs du moteur qui ne rendent pas un test rouge (lu par outils/erreurs_de_test.sh).
+#
+#   sorte | tests | motif | raison
+#
+# sorte : voulue  le test la provoque exprès ;
+#         bruit   sans effet, elle ne dit rien du jeu ;
+#         connue  un défaut du jeu ou du test, pas encore corrigé : le résultat le rappelle à chaque fois.
+#                 La correction enlève sa ligne d'ici.
+# tests : noms sans « .gd », séparés par des espaces ; * pour tous.
+# motif : expression régulière (awk), cherchée dans l'erreur suivie de l'endroit où elle est
+#         née et des scripts traversés. La plus précise possible. Pas de « | » entre espaces.
+# Une SCRIPT ERROR: n'a jamais d'exception.
+
+# --- Le moteur, à la fermeture ou au changement de carte
+bruit | * | leaked at exit | le programme se ferme
+bruit | * | resources still in use at exit | le programme se ferme
+bruit | * | Pages in use exist at exit | le programme se ferme
+bruit | * | "region" is null.*_cmd_region_set_navigation_mesh | la carte s'est refermée avant que le moteur ait traité sa demande
+bruit | * | Resumed function .* after await, but script is gone | le programme se ferme pendant une attente
+bruit | * | "material" is null.*rendering/dummy/ | faux dessin de --headless, au changement de carte
+
+# --- Provoquées exprès
+voulue | test_boss_final_commun | punitions\.gd : esprit inconnu « vent » | un esprit inconnu doit être refusé
+voulue | test_dossier_de_test | dossier_de_test_contenu\.gd | une image abîmée et un dossier interdit ne doivent rien casser
+voulue | test_evenement_manche | Parse JSON failed.*memoire_evenement\.gd | un fichier abîmé ne doit rien casser
+voulue | test_fin_des_iles | Lambda capture at index [0-9]+ was freed.*test_retour_au_sol\.gd | le test attend que le monstre disparaisse
+voulue | test_journal_complet | essai du journal | le journal doit recopier les erreurs
+voulue | test_missions | Lambda capture at index [0-9]+ was freed.*doit_marcher \(res://scripts/mission\.gd | le test détruit la cible pendant que l'ennemi y va
+voulue | test_mort_tout_perdu | impossible de créer user://dossier_absent/ | l'écriture doit échouer
+voulue | test_ombres_de_la_porte | Lambda capture at index [0-9]+ was freed.*_jusqu_a | le test attend qu'une ombre disparaisse
+voulue | test_retour_sur | test_retour_sur\.json\.copie_en_cours.*garder_une_copie | la copie doit échouer sans toucher à la sauvegarde
+voulue | test_voyage | res://scenes/n_existe_pas\.tscn | une carte absente ne doit rien casser
+bruit | test_butin_trois_parts test_iles_realistes test_habitants_realistes test_montreur_modeles test_pas_sur_la_pente | navigation_ennemis\.gd : carte vide | le test ouvre un monde sans sol
+bruit | test_meteores test_barres_en_haut | get_space.*_degager \(res://scripts/boss\.gd | le dragon du test naît sur celui de la carte, caché et sans corps
+bruit | test_porte_mcp | impossible de créer user://test_porte/ | le test a déjà effacé son dossier quand la carte se ferme
+
+# --- Défauts connus, du jeu ou d'un test
+connue | test_boss_final_eau | must be normalized.*tentacule\.gd | Kraken : un os de tentacule perd son orientation le temps d'une image
+connue | test_boss_final_air | shader_parameter/presence.*autel_air\.gd | autel du vent : la bulle ne s'efface pas en fondu (corrigé par la PR 881)
+connue | * | "data\.tree" is null.*_jouer \(res://scripts/effet_niveau_joueur\.gd | un niveau gagné pendant que la carte se referme
+connue | test_traverser_ennemis | "body" is null.*_bloque | le héros garde en mémoire les corps des ennemis disparus
+connue | test_armes_distance test_retour_au_sol | geste_joue.*conduite_vive\.gd | le test enlève au héros le coup automatique que les squelettes écoutent
+connue | test_butin_des_boss | PNJ inconnu 'gardien_(cerf|passeur|ossuaire|fleau)' | butin.json (essai) donne un butin à quatre gardiens absents de pnjs.json
