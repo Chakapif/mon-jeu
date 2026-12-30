@@ -56,7 +56,10 @@ func jouer() -> bool:
 	_armure = _sorcier.apparence.briser_l_armure()  # il est à genoux, il ne bouge plus
 	if not await _tenir("vol_s") or not await _tenir("souffle_s"):
 		return false
-	var esprits := _armure.esprits()
+	# Seulement les esprits posés : le combat peut se gagner sans eux (commandes, essais).
+	var esprits := _armure.esprits().filter(func(element: String) -> bool: return forces.has(element))
+	if esprits.size() < _armure.esprits().size():
+		Punitions.noter("fin : %d force(s) sur %d sont venues, les autres esprits ne sont pas posés" % [esprits.size(), _armure.esprits().size()])
 	for i in esprits.size():
 		_plonger(esprits[i], float(i + 1) / esprits.size())
 		if not await _tenir("dechire_s"):
@@ -184,7 +187,8 @@ func _disparaitre() -> void:
 	_sorcier.touchable = true
 	_sorcier.subir_degats(_sorcier.personnage.obtenir_pv())  # sa mort compte comme une autre
 	_sorcier.briser_le_sol(_sorcier.global_position, float(_fiche["eclat_s"]))
-	Punitions.noter("fin : %s l'ont déchiré, puis le vide l'a avalé" % ", ".join(_armure.esprits()))
+	Punitions.noter("fin : %s, puis le vide l'a avalé" % (
+		"aucune force ne l'a déchiré" if forces.is_empty() else "déchiré par %s" % ", ".join(forces.keys())))
 
 
 func _blanchir() -> void:
