@@ -442,6 +442,9 @@ func _tester_la_roulade() -> void:
 
 func _tester_la_grenade() -> void:
 	print("-- Grenade --")
+	_joueur.global_position = ICI  # la roulade a pu finir contre un arbre, qui arrête la grenade
+	await _physique(20)
+	_regarder_au_large()
 	await _physique(5)
 	var ennemi := await _poser_un_ennemi("squelette_guerrier", 9.0)
 	if ennemi == null:
