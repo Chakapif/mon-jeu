@@ -14,7 +14,7 @@
 			"gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.21, "demi_passage_m": 1.25,
 			"objet": "buche", "reparer": 3, "coups": 3, "tient_s": 12.0, "se_refait_s": 20.0, "detour_m": 40.0}
 	},
-	"cloche": {"position": [64.5, 0.0, -15.5], "cap_degres": 90, "duree_s": 4.0, "son": ""},
+	"cloche": {"position": [64.5, 0.0, -15.5], "cap_degres": 90, "duree_s": 4.0, "son": "cloche_du_chateau"},
 	"recompense": {},
 	"_solidite": "barre_de_solidite.gd : la barre d'une porte ou d'un mur. visible_frappee_m : frappée par un ennemi, elle s'affiche si le héros est à moins de ça ; apres_coup_s : combien de temps après le dernier coup ; au_dessus_m : sa hauteur au-dessus de la pièce. Choix provisoire.",
 	"solidite": {"visible_frappee_m": 40.0, "apres_coup_s": 2.5, "au_dessus_m": 1.0}

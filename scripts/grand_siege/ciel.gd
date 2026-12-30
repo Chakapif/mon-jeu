@@ -25,6 +25,9 @@ var bruit: Texture2D
 ## Combien l'image est éclaircie, la nuit puis à l'aube (nuit.json, « lumiere »).
 var exposition := Vector2.ONE
 var toits: Array[AABB] = []  # deux au plus
+## Évènements sonores (nuit.json, « sons ») : la pluie en boucle, le tonnerre après l'éclair.
+var son_pluie := ""
+var son_tonnerre := ""
 
 var _environnement: Environment
 var _lune: DirectionalLight3D
@@ -37,6 +40,7 @@ var _jour := 0.0
 var _pale := 0.0
 var _soleil := 0.0
 var _tarie := 0.0
+var _pluie_entendue := -1.0
 
 
 func _init() -> void:
@@ -171,7 +175,27 @@ func tarir(part: float) -> void:
 
 
 func _mouiller() -> void:
-	_pluie.set_shader_parameter("force", minf(clampf(1.0 - _jour * 1.6, 0.0, 1.0), 1.0 - _tarie))
+	_pluie.set_shader_parameter("force", _force_de_la_pluie())
+
+
+func _force_de_la_pluie() -> float:
+	return minf(clampf(1.0 - _jour * 1.6, 0.0, 1.0), 1.0 - _tarie)
+
+
+# La pluie s'entend autant qu'elle se voit ; elle se tait quand on quitte la nuit. Regardé à
+# chaque image : la couche des sons provisoires peut arriver après le ciel.
+func _bruit_de_pluie(force: float) -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if son_pluie != "" and sons != null and sons.evenements.has(son_pluie):
+		sons.regler_boucle(son_pluie, force)
+		if (force > 0.0) != (_pluie_entendue > 0.0) or _pluie_entendue < 0.0:
+			get_node("/root/Debug").noter("sons", "pluie du siège : %s (%s, force %.2f)" % [
+				"on l'entend" if force > 0.0 else "elle se tait", son_pluie, force])
+		_pluie_entendue = force
+
+
+func _exit_tree() -> void:
+	_bruit_de_pluie(0.0)
 
 
 ## Le soleil perce derrière la crête, [param part] de 0 à 1.
@@ -189,11 +213,17 @@ func percer(part: float) -> void:
 ## Un éclair au loin : le ciel et la lune blanchissent, deux fois de suite.
 func eclair() -> void:
 	_eclat = 1.0
+	var sons := get_node_or_null("/root/Sons")
+	if son_tonnerre != "" and sons != null and sons.evenements.has(son_tonnerre) and is_inside_tree():
+		# L'orage est loin : le tonnerre arrive après la lumière.
+		get_tree().create_timer(randf_range(0.8, 2.5)).timeout.connect(func() -> void: sons.jouer(son_tonnerre))
 
 
 func _process(delta: float) -> void:
 	_horloge += delta
 	_pluie.set_shader_parameter("horloge", _horloge)
+	if _force_de_la_pluie() != _pluie_entendue:
+		_bruit_de_pluie(_force_de_la_pluie())
 	_prochain -= delta
 	if _prochain <= 0.0 and _jour == 0.0:
 		_prochain = randf_range(ECLAIRS.x, ECLAIRS.y)

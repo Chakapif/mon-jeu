@@ -83,6 +83,8 @@
 		"loup": {"faire": "Bats les trois squelettes, puis clic droit sur lui.", "regarder": "T'aide-t-il assez en combat ?"},
 		"voleur": {"faire": "Pare, ou cours après lui.", "regarder": "La poursuite."},
 		"corps": {"faire": "Clic droit sur un corps.", "regarder": "Les objets trouvés."},
+		"son_cloche": {"faire": "Clique et écoute la cloche du château.", "regarder": "Sonne-t-elle assez fort et assez grave ?"},
+		"voix_vent_chute": {"faire": "Clique et écoute les trois phrases du Vent, l'une après l'autre.", "regarder": "Comprends-tu les mots ? La voix fait-elle vieille et étrange ?"},
 		"siege_attente": {"faire": "Prépare la porte, les pierres, le feu.", "regarder": "Quel préparatif te paraît utile ?"},
 		"siege_echelles": {"faire": "Clic droit sur une échelle, en haut du mur.", "regarder": "As-tu le temps de courir d'un poste à l'autre ?"},
 		"siege_belier": {"faire": "Des pierres d'en haut, la brute, ou des étais.", "regarder": "Les trois réponses sont-elles claires ?"},
@@ -91,6 +93,15 @@
 		"siege_porte": {"faire": "Tiens la grande salle, abats le chef.", "regarder": "Le chef est-il assez fort ?"},
 		"siege_charge": {"faire": "Regarde la crête quand le jour se lève.", "regarder": "La charge des cavaliers."},
 		"siege_coffre": {"faire": "Choisis une pièce parmi trois.", "regarder": "La récompense vaut-elle la nuit ?"},
+		"son_cor_des_morts": {"faire": "Clique et écoute le cor des morts.", "regarder": "Fait-il peur ?"},
+		"son_cor_du_mur": {"faire": "Clique et écoute le cor du mur.", "regarder": "Le distingues-tu du cor des morts ?"},
+		"son_cor_des_secours": {"faire": "Clique et écoute le cor des secours.", "regarder": "Donne-t-il de l'espoir ?"},
+		"son_cor_de_la_charge": {"faire": "Clique et écoute le cor de la charge.", "regarder": "Donne-t-il envie de sortir se battre ?"},
+		"son_belier": {"faire": "Clique et écoute le bélier contre la porte.", "regarder": "Le coup est-il assez lourd ?"},
+		"son_herse_soulevee": {"faire": "Clique et écoute la herse qu'on soulève.", "regarder": "Entends-tu du fer et du poids ?"},
+		"son_herse_retombe": {"faire": "Clique et écoute la herse qui retombe.", "regarder": "Le choc est-il assez sec ?"},
+		"son_mur_tombe": {"faire": "Clique et écoute le mur qui tombe.", "regarder": "Est-ce assez gros pour un mur entier ?"},
+		"son_pluie": {"faire": "Clique et écoute la pluie du siège.", "regarder": "Peut-on l'entendre longtemps sans se lasser ?"},
 		"siege_revenir": {"faire": "Le bouton te ramène.", "regarder": "Rien n'a changé dans ta partie."}
 	}
 }
