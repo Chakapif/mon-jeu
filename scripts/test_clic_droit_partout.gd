@@ -38,6 +38,8 @@ const REPONDENT_A_F := {
 const FICHES_AVEC_F := ["soldat_du_futur", "epave", "cercle_des_orages"]
 ## Le seul script qui a le droit d'écrire « F : ».
 const TEXTES := "touche_fouiller.gd"
+## Celui-ci lit une invite pour lui ôter son « F : », il n'en écrit pas.
+const LISENT_F := ["bouton_special.gd"]
 const COUR := Vector3(83.7, 0.1, -4.1)  # à l'écart du donjon
 const EPEE := {"id": "epee", "rarete": "rare", "quantite": 1}
 
@@ -86,7 +88,7 @@ func _tester_le_code() -> void:
 				continue
 			if ecoute_f.search(ligne) != null and fichier not in ecoutent:
 				ecoutent.append(fichier)
-			if fichier != TEXTES and texte_f.search(ligne) != null:
+			if fichier != TEXTES and fichier not in LISENT_F and texte_f.search(ligne) != null:
 				ecrits.append("%s : %s" % [fichier, ligne.strip_edges()])
 	var nouveaux := ecoutent.filter(func(f: String) -> bool: return not REPONDENT_A_F.has(f))
 	_verifier(nouveaux.is_empty(), "rien d'inconnu n'écoute F (sinon : ToucheFouiller.GROUPE, puis l'ajouter à ce test) %s" % [nouveaux])
