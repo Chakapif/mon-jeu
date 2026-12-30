@@ -40,6 +40,7 @@ func _lancer() -> void:
 	_tester_reputation()
 	_verifier(not Catalogue.systeme_actif("deux_qualites"), "Isaure a de nouveaux types d'armes, plus deux qualités de chacune")
 	Catalogue.forcer_systeme("deux_qualites", true)  # éteint, mais gardé
+	_sans_le_butin_fixe()  # les réglages viennent d'être relus
 	_tester_deux_qualites()
 	Catalogue.forcer_systeme("deux_qualites", false)
 	_tester_carte_heritiere()

@@ -7,6 +7,7 @@ extends SceneTree
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const ARMES := "pnj_marchande_armes"
 const ARMURES := "pnj_marchand_armures"
 const POTIONS := "pnj_marchand"
@@ -168,14 +169,17 @@ func _tester_reputation() -> void:
 	print("-- Réputation et niveau --")
 	var debut := _joueur_neuf()
 	var heros := _joueur_neuf(15, 60)
+	# Sans hasard (test_marchand_sans_hasard.gd) : jamais mieux que vert.
+	var sans_hasard := GainsFixes.actif()
+	var fin := ":peu_commun:60:" if sans_hasard else ":legendaire:60:"
 	for id: String in [ARMES, ARMURES]:
 		var avant := debut.marchand.articles_de(id)
 		var apres := heros.marchand.articles_de(id)
 		_verifier(avant.keys().all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in ["commun", "peu_commun"])
 			and apres.size() == avant.size()
 			and apres.keys().all(func(cle: String) -> bool:
-				return cle.contains(":legendaire:60:") or id == ARMES and cle.contains(":epique:60:")),
-			"%s : commun au début, légendaire et niveau 60 à 10 / 10" % id)
+				return cle.contains(fin) or (not sans_hasard and id == ARMES and cle.contains(":epique:60:"))),
+			"%s : commun au début, %s à 10 / 10" % [id, fin])
 	# Une quête rendue renouvelle les trois, quel que soit celui qu'on visite.
 	debut.marchand.stock[debut.marchand.articles_de(ARMES).keys()[0]] = 0
 	debut.quetes.enregistrer_quete(QUETE, 10).fois_rendue = 1
