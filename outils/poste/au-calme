@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# au-calme <commande…> : lance une commande locale en basse priorité, peu à la fois sur le poste.
+# Nombre de places : le fichier au-calme/places du dossier MON_JEU_CACHE (2 s'il manque).
+#   4 : jeu fermé ; 2 : jeu ouvert ; 0 : silence, rien ne part, tout attend.
+# Attend son tour ; abandonne au bout de 10 minutes sans place (code 75), silence non compté.
+. "$(dirname "$(readlink -f "$0")")/../reglages.sh"
+[ $# -gt 0 ] || { sed -n 2,5p "$0"; exit 2; }
+d="$MON_JEU_CACHE/au-calme"; mkdir -p "$d"
+attendu=0; dit=0
+while :; do
+	places=2; [ ! -f "$d/places" ] || read -r places < "$d/places"
+	[[ "$places" =~ ^[0-6]$ ]] || places=2
+	if [ "$places" = 0 ]; then
+		[ $dit = 1 ] || { echo "au-calme : silence sur le poste, la commande partira à la fin" >&2; dit=1; }
+		sleep 30; continue
+	fi
+	for ((n=1; n<=places; n++)); do
+		exec 9>"$d/place-$n"
+		if flock -n 9; then nice -n 19 ionice -c 3 "$@" 9>&-; exit $?; fi
+	done
+	[ $attendu -lt 600 ] || { echo "au-calme : pas de place après 10 minutes" >&2; exit 75; }
+	sleep 3; attendu=$((attendu+3))
+done

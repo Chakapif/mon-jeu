@@ -1,0 +1,8 @@
+# Réglages des outils de développement, propres à chaque poste. À copier dans ~/.config/mon-jeu/outils.conf,
+# puis à changer là-bas : ce fichier-là ne va jamais dans le dépôt. Une ligne par réglage, NOM=valeur, sans espace
+# ni guillemets. Une ligne absente garde la valeur écrite ici.
+
+# Où les outils rangent copies de travail, verrous, vidéos et journaux passagers.
+MON_JEU_CACHE=~/.cache/mon-jeu-tests
+# Où ils gardent ce qui dure : traces, règles du moment, fiches.
+MON_JEU_DONNEES=~/.local/share/mon-jeu-tools

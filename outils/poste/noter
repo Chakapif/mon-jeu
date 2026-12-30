@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+"""noter : ajoute UNE ligne à l'historique du travail (dossier traces/ de MON_JEU_DONNEES). Rien ne s'efface, rien ne se réécrit.
+  noter essai    <agent> <sujet> <branche@commit> <ce qui est essayé> <commande ou n° sur le serveur> <résultat chiffré> <journal ou images> <conclusion>
+  noter decision <qui a décidé> <quoi> <pourquoi> <ce que ça remplace> <où ça se change>
+  noter travail  <qui> <action> <quoi> <résultat>      (lancement, arrêt, relance, fusion, effacement, photo, film)
+Option, juste après le mot : --le "29/12 10:04" pour un fait passé. Une case inconnue : « non retrouvé ».
+Une erreur : on ajoute une ligne qui commence par « corrige E0012 : ». Les échecs se notent aussi. Ces fichiers sont privés : jamais dans le dépôt ni sur le serveur."""
+import fcntl, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+import reglages
+D = reglages.lire("MON_JEU_DONNEES") + "/traces"
+SORTES = {"essai": ("E", 8), "decision": ("D", 5), "travail": ("T", 4)}
+def main(a):
+    if not a or a[0] not in SORTES: sys.exit(__doc__)
+    sorte, a = a[0], a[1:]
+    lettre, nombre = SORTES[sorte]
+    heure = time.strftime("%d/%m %H:%M")
+    if a[:1] == ["--le"]: heure, a = a[1] + " (noté le " + heure + ")", a[2:]
+    if len(a) != nombre: sys.exit(f"noter {sorte} : {nombre} cases attendues, {len(a)} reçues\n" + __doc__)
+    a = [re.sub(r"\s+", " ", x).replace("|", "/").strip() or "non retrouvé" for x in a]
+    os.makedirs(D, exist_ok=True)
+    with open(f"{D}/{sorte}s.md" if sorte != "travail" else f"{D}/travail.md", "a+", encoding="utf8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        n = sum(1 for l in f if re.match(r"\| [EDT]\d+ \|", l)) + 1
+        f.write(f"| {lettre}{n:04d} | {heure} | " + " | ".join(a) + " |\n")
+    print(f"noté : {lettre}{n:04d}")
+main(sys.argv[1:])
