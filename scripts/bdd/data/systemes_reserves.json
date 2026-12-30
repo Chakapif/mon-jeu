@@ -35,6 +35,10 @@
 	"lieu_sorcier": ["essai"],
 	"infernal_sol_fendu": ["essai"],
 	"meteorites": ["essai", "jeanzantest?"],
+	"corps_vorndrak": ["essai"],
+	"effets_dragons": ["essai"],
+	"vol_naturel": ["essai"],
+	"dragon_nomme": ["essai"],
 	"rochers_roulants": ["essai"],
 	"plongeon": ["essai"],
 	"chemins_ennemis": ["essai"],
@@ -89,9 +93,5 @@
 	"planeur": ["essai"],
 	"chute_au_sol": ["essai"],
 	"maison_realiste": ["essai"],
-	"canon_realiste": ["essai"],
-	"effets_dragons": ["essai"],
-	"vol_naturel": ["essai"],
-	"dragon_nomme": ["essai"],
-	"corps_vorndrak": ["essai"]
+	"canon_realiste": ["essai"]
 }

@@ -102,6 +102,10 @@
 	"heros_realiste": true,
 	"infernal_sol_fendu": true,
 	"meteorites": true,
+	"corps_vorndrak": true,
+	"effets_dragons": true,
+	"vol_naturel": true,
+	"dragon_nomme": true,
 	"lieu_sorcier": true,
 	"geants_vague": true,
 	"elephant_sauvage": true,
@@ -125,9 +129,5 @@
 	"reglages_image": true,
 	"maison_realiste": true,
 	"canon_realiste": true,
-	"maison_attaquee": true,
-	"effets_dragons": true,
-	"vol_naturel": true,
-	"dragon_nomme": true,
-	"corps_vorndrak": true
+	"maison_attaquee": true
 }

@@ -411,8 +411,8 @@ func _attaquer(delta: float) -> void:
 		_cracher(face, fiche)
 	_attente_geste = AutoAttaque.intervalle(fiche) - annonce
 	_geste = ""
-	_dragon.battre()
 	_lueur.visible = false
+	_dragon.battre()
 
 
 # Devant lui seulement : reculer ou passer sur le côté suffit.
