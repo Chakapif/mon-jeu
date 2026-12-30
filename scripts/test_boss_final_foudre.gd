@@ -694,7 +694,7 @@ func _verifier_un_passage(nom: String, limite: float) -> void:
 	_lacher_tout()
 	if nom == "mur":
 		# Le mur casse dès que le plongeon le touche : collé au mur, on passe, mais en payant chaque mur.
-		var murs := float(passage._r["murs_m"].size())
+		var murs := float(Formes.reglages()["mur"]["murs_m"].size())
 		_verifier(not arrive or _punitions.size() >= murs, "        courir tout droit, sans aucun geste : %s, %d punitions en 14 s" % [
 			"arrivé en payant chaque mur" if arrive else "jamais arrivé", _punitions.size()])
 	else:
