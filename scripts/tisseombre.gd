@@ -669,7 +669,15 @@ func _maudire(cible: Node3D) -> void:
 
 ## Vrai si [param cible] est rongée en ce moment.
 func est_maudit(cible: Node3D) -> bool:
-	return _maudits.any(func(m: Dictionary) -> bool: return is_instance_valid(m["cible"]) and m["cible"] == cible)
+	return reste_de_malediction(cible) > 0.0
+
+
+## Les secondes de malédiction qui restent sur [param cible] ; 0 : aucune.
+func reste_de_malediction(cible: Node3D) -> float:
+	for m: Dictionary in _maudits:
+		if is_instance_valid(m["cible"]) and m["cible"] == cible:
+			return maxf(m["reste"], 0.001)
+	return 0.0
 
 
 func _mordre(delta: float) -> void:

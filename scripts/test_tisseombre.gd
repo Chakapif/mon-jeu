@@ -59,7 +59,7 @@ func _lancer() -> void:
 	_facons = _banc.scene.get_node("FaconsDeJouer")
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
@@ -263,6 +263,33 @@ func _sorts() -> void:
 	_verifier(maudit_avant and not _t.est_maudit(ennemi) and not _t.est_maudit(voisin), "la cible retirée vivante de la carte : la malédiction s'arrête, sans erreur")
 	ennemi.free()
 	_banc.ennemis.erase(ennemi)
+
+
+func _sous_la_cible() -> void:
+	print("\n-- Sa malédiction, sous la barre de la cible --")
+	var ennemi := await _nouveau()
+	var autre: Node3D = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	var effets: HBoxContainer = _banc.joueur.get_node("Ciblage/CadreCible").effets
+	var case := func() -> Control: return effets.get_node_or_null("Malediction")
+	_verifier(case.call() == null, "rien tant qu'elle n'est pas maudite")
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(1.0)
+	var voile: Node = case.call().get_node("Voile") if case.call() != null else null
+	_verifier(voile != null and voile.visible and voile.etiquette.text == "11s",
+		"une case sous sa barre, le temps qui reste : « %s »" % (voile.etiquette.text if voile != null else "rien"))
+	_banc.choisir(autre)
+	await _images(2)
+	_verifier(case.call() == null, "une autre cible, pas maudite : plus rien")
+	_banc.choisir(ennemi)
+	await _images(2)
+	_verifier(case.call() != null, "de retour sur la maudite : la case revient")
+	await _secondes(11.5)
+	_verifier(case.call() == null, "la malédiction finie, la case part")
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(0.5)
+	_facons.rendre()
+	await _images(2)
+	_verifier(effets.get_child_count() == 0, "le style rendu, la rangée est vide")
 
 
 func _dernier_mot() -> void:
