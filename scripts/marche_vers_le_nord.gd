@@ -12,6 +12,7 @@ const LIEUX := "res://scripts/bdd/data/lieux.json"
 const ChosePosee := preload("res://scripts/chose_posee.gd")
 const Paysage := preload("res://scripts/lieux/paysage.gd")
 const Tertre := preload("res://scripts/lieux/tertre.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 
 
 static func actif() -> bool:
@@ -128,7 +129,7 @@ static func postes() -> Dictionary:
 
 ## Les lieux de lieux.json, à leur place d'aujourd'hui.
 static func lieux() -> Array:
-	var tous: Array = JSON.parse_string(FileAccess.get_file_as_string(LIEUX))
+	var tous: Array = JSON.parse_string(FileAccess.get_file_as_string(Monde.fichier(LIEUX)))
 	if actif():
 		var places: Dictionary = reglages()["lieux"]
 		for lieu: Dictionary in tous:

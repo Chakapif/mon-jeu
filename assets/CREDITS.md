@@ -105,7 +105,7 @@ Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, l
 La porte de guerre de la muraille (`portes/`) est faite pour ce jeu, avec des matières de Poly Haven, en CC0.
 Le planeur (`planeur/`) est fait pour ce jeu, par `outils/fabriquer_planeur.py` : aucune citation.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
-comme le cerf (`quaternius/animaux`), et comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
 Kervran) viennent de Poly Haven, en CC0 : auteurs et pages dans leurs `SOURCES.md`.
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
