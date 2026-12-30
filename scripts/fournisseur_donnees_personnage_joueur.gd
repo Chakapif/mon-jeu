@@ -10,6 +10,7 @@ const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Outils := preload("res://scripts/outils.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -302,6 +303,8 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Arrête %s %% des coups" % Styles.nombre(Styles.armure_de(objet["id"]) * 100.0))
 	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if objet.get("id", "") == _joueur.LONGUE_VUE and Equipement.a_part(_joueur.PLACE_LONGUE_VUE):
+		lignes.append("%s : regarder, voler" % LongueVue.touche())
 	if Styles.precision(objet) != "":
 		lignes.append(Styles.precision(objet))
 	if int(objet.get("pv_max", 0)) > 0:

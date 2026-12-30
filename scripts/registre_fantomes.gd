@@ -36,9 +36,7 @@ static func retenir(compte: Dictionary, joueur: Node, lieu: Vector3) -> Dictiona
 	if not actif():
 		return {}
 	var portes: Dictionary = joueur.personnage.equipement.vers_dictionnaire().duplicate()
-	# Un outil en main (la longue-vue) n'est pas une arme : c'est celle qu'il remplace.
-	if Catalogue.obtenir_objet(str(portes.get("arme", ""))).get("type", "") == "outil":
-		portes["arme"] = joueur.personnage.arme_rangee
+	portes.erase("longue_vue")  # un outil : ni force, ni rien à reprendre
 	for emplacement: String in portes.keys():
 		if Catalogue.obtenir_objet(str(portes[emplacement])).is_empty():
 			portes.erase(emplacement)

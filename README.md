@@ -63,6 +63,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |
+| V maintenu, ou un clic sur la longue-vue dans le profil | la prendre en main, l'arme au dos ; un coup reçu ou une attaque la fait lâcher (carte d'essai) |
 | (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, la souris tourne la vue sans rien maintenir ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |

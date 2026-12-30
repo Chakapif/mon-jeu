@@ -170,10 +170,9 @@ func _tester_les_autres_cartes() -> void:
 		print("\n-- %s : un objet divin au sac --" % Cartes.CARTES[carte]["nom"])
 		await _rouvrir(_ancienne({VUE: 1, "epee:rare": 1}), carte)
 		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "la partie s'ouvre, rien ne manque")
-		_joueur.equiper("arme", VUE)
+		_verifier(not _joueur.equiper("longue_vue", VUE) and not _joueur.tenir_la_longue_vue(true), "ni emplacement, ni longue-vue en main")
 		for i in 60:
 			await process_frame
-		_joueur.desequiper("arme")
 		await _rouvrir({}, carte)
 		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "enregistrée et rouverte : toujours là")
 	await _rouvrir(_nouvelle(), "jeu")
@@ -195,7 +194,7 @@ func _tester_perdue() -> void:
 	_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "nulle part : elle est de retour (%s)" % _voir(_joueur.inventaire))
 	await _rouvrir()
 	_verifier(_combien() == 1, "rouverte : toujours une seule")
-	for cas: Array in [["portée", {}, {"arme": VUE}, [], []], ["au coffre", {}, {}, [{"cle": VUE, "quantite": 1}], []],
+	for cas: Array in [["portée", {}, {"longue_vue": VUE}, [], []], ["au coffre", {}, {}, [{"cle": VUE, "quantite": 1}], []],
 			["au sol", {}, {}, [], [_fiche_au_sol(VUE, 1)]]]:
 		await _rouvrir(partie.call(cas[1], cas[2], cas[3], cas[4]))
 		_verifier(_combien() == 1, "%s : pas de seconde (%d)" % [cas[0], _combien()])

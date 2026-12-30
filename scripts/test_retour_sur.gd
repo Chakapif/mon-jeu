@@ -135,7 +135,7 @@ func _la_scene() -> void:
 	_perso().gagner_niveaux(59)
 	_donnees.inventaire.ajouter("epee")
 	_donnees.inventaire.gagner_pieces(777)
-	_perso().equipement.equiper_objet("arme", "longue_vue")
+	_perso().equipement.equiper_objet("longue_vue", "longue_vue")
 	_poser(DERNIER_SOL)
 	await _images(3)
 	_perso().definir_pv(VIE)
@@ -178,8 +178,8 @@ func _la_scene() -> void:
 	await _secondes(10.0)
 	_verifier(_perso().est_vivant() and _perso().obtenir_niveau() == 60, "dix secondes après : vivant, niveau %d" % _perso().obtenir_niveau())
 	var rendu: Dictionary = _donnees.inventaire.vers_dictionnaire()
-	_verifier(rendu == sac and _donnees.inventaire.pieces == pieces and _perso().equipement.obtenir("arme").begins_with("longue_vue"),
-		"toutes ses affaires, longue-vue en main (%s, %d pièces ; avant : %s, %d)" % [rendu, _donnees.inventaire.pieces, sac, pieces])
+	_verifier(rendu == sac and _donnees.inventaire.pieces == pieces and _perso().equipement.obtenir("longue_vue") == "longue_vue",
+		"toutes ses affaires, la longue-vue à sa place (%s, %d pièces ; avant : %s, %d)" % [rendu, _donnees.inventaire.pieces, sac, pieces])
 	_verifier(_copies("essai").size() == 1, "une copie de la partie avant l'essai")
 	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[sécurité] essai fini, vie") and "immortel" in l)
 		and _journal.any(func(l: String) -> bool: return l.begins_with("[sécurité] posé ")), "au journal : vie, immortel, lieu et pourquoi")
