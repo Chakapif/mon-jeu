@@ -1,0 +1,159 @@
+extends RefCounted
+## =============================================================================
+## relance_rendu.gd — Nos cartes s'ouvrent dans le rendu où elles ont été réglées
+## =============================================================================
+## project.godot ne nomme aucun rendu : lancé depuis l'éditeur (F5), le jeu prend Forward+,
+## alors que nos lanceurs, nos photos et nos réglages de lumière sont en gl_compatibility.
+## En ouvrant une de nos cartes depuis l'accueil (scripts/accueil.gd), si le rendu n'est pas le
+## bon, le jeu s'enregistre, se relance une fois avec « --rendering-method <rendu> » et rouvre la
+## carte choisie. En revenant à une carte du game designer, il se relance dans le rendu d'origine :
+## l'image de ses cartes ne change pas. Valeurs : scripts/bdd/data/rendu.json.
+##
+## Jamais de boucle : le jeu relancé porte « --rendu-relance=<origine>,<voulu> » ; s'il n'a
+## toujours pas le rendu voulu, il joue quand même et l'écrit au journal.
+## Rien sans fenêtre (--headless), ni si le lancement nomme un rendu (--rendering-method ou
+## --rendering-driver), ni si MON_JEU_RELANCE=non (essais du serveur, outils/godot-tour).
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
+const CHEMIN := "res://scripts/bdd/data/rendu.json"
+const DRAPEAU := "--rendu-relance="
+## Après une relance faite pour la découverte guidée (accueil.gd l'ouvre).
+const DECOUVERTE := "--rendu-decouverte"
+const EXPRES := ["--rendering-method", "--rendering-driver"]
+const MESSAGE := "Le jeu redémarre une fois pour avoir la même image que chez l'équipe.\n\nIl revient tout seul sur la carte choisie. Laisse faire, cela prend quelques secondes."
+
+
+static func reglages() -> Dictionary:
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return lu if lu is Dictionary else {"actif": false}
+
+
+## Le rendu que veut [param carte] : celui des données pour nos cartes, "" pour les autres.
+static func rendu_voulu(carte: String, r: Dictionary) -> String:
+	if carte in r.get("cartes", []):
+		return r["rendu"]
+	if r.get("mondes_comme_essai", false) and Cartes.CARTES.has(carte) \
+			and String(Cartes.CARTES[carte].get("reglages", "")).begins_with("essai+" + Monde.PREFIXE):
+		return r["rendu"]
+	return ""
+
+
+## [origine, voulu] du drapeau d'une relance déjà faite, ou [] .
+static func drapeau(utilisateur: PackedStringArray) -> PackedStringArray:
+	for a in utilisateur:
+		if a.begins_with(DRAPEAU):
+			var p := a.substr(DRAPEAU.length()).split(",")
+			if p.size() == 2:
+				return p
+	return PackedStringArray()
+
+
+## Ce qu'il faut faire en ouvrant [param carte]. Rend {relancer, rendu, pourquoi}.
+## Fonction pure : le test lui donne tout ce qu'elle lit.
+static func decider(carte: String, actuel: String, moteur: PackedStringArray,
+		utilisateur: PackedStringArray, ecran: String, env_relance: String, r: Dictionary) -> Dictionary:
+	var non := func(pourquoi: String) -> Dictionary: return {"relancer": false, "rendu": actuel, "pourquoi": pourquoi}
+	if not r.get("actif", false):
+		return non.call("relance coupée dans rendu.json")
+	if ecran == "headless":
+		return non.call("sans fenêtre (--headless)")
+	if env_relance == "non":
+		return non.call("relance coupée par MON_JEU_RELANCE=non")
+	var d := drapeau(utilisateur)
+	var voulu := rendu_voulu(carte, r)
+	if voulu == "" and not d.is_empty():
+		voulu = d[0]  # retour à une carte du game designer : le rendu d'origine
+	if voulu == "":
+		return non.call("carte %s : elle garde le rendu du lancement" % carte)
+	if voulu == actuel:
+		return non.call("déjà le bon rendu")
+	if d.is_empty():
+		for a in moteur:
+			if a in EXPRES or a.begins_with("--rendering-method=") or a.begins_with("--rendering-driver="):
+				return non.call("rendu choisi exprès au lancement (%s)" % a)
+	elif d[1] == voulu:
+		return non.call("toujours %s après une relance vers %s : on joue quand même" % [actuel, voulu])
+	return {"relancer": true, "rendu": voulu, "pourquoi": "%s au lieu de %s" % [actuel, voulu]}
+
+
+## Les arguments du jeu relancé : ceux d'origine, sans ce qui reliait à l'éditeur ni notre
+## ancien choix de rendu, plus le rendu voulu, la carte et le drapeau.
+static func arguments(carte: String, actuel: String, voulu: String, moteur: PackedStringArray,
+		utilisateur: PackedStringArray, decouverte: bool, r: Dictionary) -> PackedStringArray:
+	var d := drapeau(utilisateur)
+	var origine := actuel if d.is_empty() else d[0]
+	var editeur: Dictionary = r.get("editeur", {})
+	var sortie := PackedStringArray()
+	var i := 0
+	while i < moteur.size():
+		var a := moteur[i]
+		if editeur.has(a):
+			i += 1 + int(editeur[a])
+			continue
+		if not d.is_empty() and a == "--rendering-method":
+			i += 2  # le nôtre : une relance ne part que d'un lancement qui n'en nommait pas
+			continue
+		sortie.append(a)
+		i += 1
+	if voulu != origine:
+		sortie.append_array(["--rendering-method", voulu])
+	sortie.append("--")
+	for a in utilisateur:
+		if not (a.begins_with("--carte=") or a.begins_with(DRAPEAU) or a == DECOUVERTE):
+			sortie.append(a)
+	sortie.append(DECOUVERTE if decouverte else "--carte=" + carte)
+	sortie.append("%s%s,%s" % [DRAPEAU, origine, voulu])
+	return sortie
+
+
+## Le jeu lancé depuis l'éditeur : set_restart_on_exit n'y fait rien, on lance une instance.
+static func depuis_l_editeur(moteur: PackedStringArray) -> bool:
+	return OS.has_feature("editor_runtime") or moteur.has("--editor-pid") or moteur.has("--remote-debug")
+
+
+## Une ligne au journal au démarrage d'un jeu relancé : le rendu obtenu.
+static func noter_le_depart(debug: Node) -> void:
+	var d := drapeau(OS.get_cmdline_user_args())
+	if d.is_empty():
+		return
+	var actuel := RenderingServer.get_current_rendering_method()
+	debug.noter("rendu", "après relance : rendu %s (avant %s, voulu %s), arguments %s" % [
+		actuel, d[0], d[1], " ".join(OS.get_cmdline_args() + PackedStringArray(["--"]) + OS.get_cmdline_user_args())])
+	if actuel != d[1]:
+		debug.noter("rendu", "toujours %s au lieu de %s après la relance : on joue quand même" % [actuel, d[1]])
+
+
+## Appelé par l'accueil avant d'ouvrir [param carte]. Vrai : le jeu va se relancer, ne rien ouvrir.
+static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ecrit: Label) -> bool:
+	var debug := arbre.root.get_node("Debug")
+	var r := reglages()
+	var actuel := RenderingServer.get_current_rendering_method()
+	var moteur := OS.get_cmdline_args()
+	var utilisateur := OS.get_cmdline_user_args()
+	var choix := decider(carte, actuel, moteur, utilisateur, DisplayServer.get_name(),
+			OS.get_environment("MON_JEU_RELANCE"), r)
+	if not choix["relancer"]:
+		debug.noter("rendu", "carte %s, rendu %s, pas de relance : %s" % [carte, actuel, choix["pourquoi"]])
+		return false
+	var args := arguments(carte, actuel, choix["rendu"], moteur, utilisateur, decouverte, r)
+	var editeur := depuis_l_editeur(moteur)
+	# Rien n'est ouvert à l'accueil : la carte précédente a été fermée et écrite en y arrivant.
+	var fichier: String = Cartes.CARTES[carte]["sauvegarde"] if Cartes.CARTES.has(carte) else ""
+	debug.noter("rendu", "relance : carte %s%s, rendu %s -> %s (%s), par %s, partie %s, arguments %s" % [
+		carte, " (découverte)" if decouverte else "", actuel, choix["rendu"], choix["pourquoi"],
+		"une nouvelle instance (éditeur : le jeu relancé n'est plus relié à lui)" if editeur else "set_restart_on_exit",
+		fichier if FileAccess.file_exists(fichier) else "pas encore commencée", " ".join(args)])
+	if ecrit != null:
+		ecrit.text = MESSAGE
+	for i in 3:
+		await arbre.process_frame
+	if editeur:
+		var pid := OS.create_instance(args)
+		debug.noter("rendu", "nouvelle instance : %s" % ("pid %d" % pid if pid > 0 else "ÉCHEC, on joue dans ce rendu"))
+		if pid <= 0:
+			return false
+	else:
+		OS.set_restart_on_exit(true, args)
+	arbre.quit()
+	return true
