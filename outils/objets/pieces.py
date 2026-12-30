@@ -10,7 +10,7 @@ from forge import Piece, tirer, unie
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from controle_signes import verifier  # noqa: E402
-from motifs_graves import TOUR  # noqa: E402
+from motifs_graves import BARRES  # noqa: E402
 
 TAU = math.tau
 
@@ -364,7 +364,7 @@ def aimant():
 # --- Monnaie, livres ---------------------------------------------------------------------
 
 def monnaie(p, centre, rayon, M, mat):
-	"""Une pièce frappée au marteau : bord irrégulier, grènetis, tête effacée ; au revers, une petite tour."""
+	"""Une pièce frappée au marteau : bord irrégulier, grènetis, tête effacée ; au revers, trois barres."""
 	def f(u, v, signe):
 		a = u * TAU * -signe
 		r = v
@@ -387,22 +387,22 @@ def monnaie(p, centre, rayon, M, mat):
 	V = haut + bas
 	F = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
 	p.poser(mat, V, F, [[(i / 9, 0), ((i + 1) / 9, 0), ((i + 1) / 9, .1), (i / 9, .1)] for i in range(n)], .8)
-	# La tour du revers, en relief : ses bords penchent, pour accrocher la lumière. Tous ses angles sont droits.
-	tour = [Vector((x * .5, 0, z * .5)) for x, z in TOUR[0][:0:-1]]
-	n = len(tour)
-	vers = [(tour[(i + 1) % n] - tour[i]).normalized() for i in range(n)]
-	pied = [q + (vers[i - 1] + vers[i]).cross(Vector((0, 1, 0))) * -.035 for i, q in enumerate(tour)]
-	V = [q - Vector((0, .098, 0)) for q in pied] + [q - Vector((0, .165, 0)) for q in tour]
-	F = [list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
-	quels = p.poser(mat, V, F, [[((V[i].x + V[i].y) / .9, (V[i].z + V[i].y) / .9) for i in face] for face in F])
-	for k, i in enumerate(quels):  # le dessus poli par les doigts, le pied encrassé : on la lit de loin
-		p.nuances[i] = (.25, .25, .25, 1.) if k < n else (.75, .75, .75, 1.)
+	# Les trois barres du revers, en faible relief, arrondies comme par l'usure.
+	for (x0, z), (x1, _) in BARRES:
+		def barre(u, v):
+			s, t = math.sin((u - .5) * math.pi), 2 * v - 1  # les points se serrent aux bouts, qui sont ronds
+			bout = (1 - s ** 8) ** .5
+			return Vector((((x0 + x1) + (x1 - x0) * s) * .25, -.097 - .036 * bout * (1 - t ** 4), z * .4 + .105 * bout * t))
+		quels = p.surface(mat, barre, 6, 4, .9)
+		for k, i in enumerate(quels):  # le dessus poli, le pied encrassé : on les voit de loin
+			c = (.15, .6, .7, .6, .15)[k // 7]
+			p.nuances[i] = (c, c, c, 1.)
 	p.repere = avant
 
 
 def piece():
 	"""Une poignée de pièces : or terni, argent noirci. La plus grande fait la taille de l'ancienne."""
-	verifier({"le revers des pièces": TOUR})
+	verifier({"le revers des pièces": BARRES})
 	p = Piece("piece")
 	tas = [((0, -.045, 0), .095, (.02, 0, .03), "or"), ((.085, -.047, .06), .085, (.05, .4, -.04), "argent"), ((-.09, -.046, .05), .09, (-.03, 1, .05), "or"),
 		((-.02, -.047, -.095), .088, (.06, 2, .02), "or"), ((.075, -.030, -.03), .082, (.22, .5, -.24), "or"), ((-.055, -.026, -.02), .086, (-.18, 2.1, .16), "argent"),
