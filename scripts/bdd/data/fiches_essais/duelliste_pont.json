@@ -1,6 +1,7 @@
 {
 	"id": "duelliste_pont",
 	"nom": "Le chevalier du pont",
+	"f1": "boss/sorcier",
 	"description": "Un chevalier en armure noire barre un vieux pont de pierre. Un contre un : lame d'or, il faut parer ; lame de braise, il faut s'écarter. Lever le bouclier quand sa lame s'embrase l'ouvre en grand ; levé trop tôt, il arrête le coup, mais le duel continue. Parfois il retient son bras. En garde, il dévie tout, sorts compris. Ses grands coups manqués arrachent une dalle du pont : place-toi pour choisir laquelle. En fin de duel, un coup puissant quand il est ouvert avec un trou dans le dos l'y fait tomber. À chaque tiers de sa vie, il s'adapte à ce que tu fais le plus. Battu, il s'incline et laisse passer ; il revient avec un coup de plus. Tomber à l'eau ou quitter le pont arrête le duel sans rien coûter. Y mourir coûte autant que partout ailleurs.",
 	"ou": "À l'est de la carte, au nord, sur la rivière : deux colonnes de fumée noire.",
 	"lieu": [
