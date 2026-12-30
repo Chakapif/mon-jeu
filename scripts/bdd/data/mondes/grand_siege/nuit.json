@@ -89,9 +89,10 @@
 		"etayer": {"texte": "étayer la porte", "s": 5.0, "ou": [12, 0, -0.6]},
 		"pierres": {"texte": "monter des pierres au-dessus de la porte", "s": 7.0, "ou": [12, 9, -2.6], "nombre": 3},
 		"huile": {"texte": "remplir le chaudron d'huile", "s": 4.0, "ou": [-2.9, 9, 1.0]},
-		"barricade": {"texte": "dresser la barricade", "s": 6.0, "ou": [-12, 0, 36], "vie": 1500}
+		"barricade": {"texte": "dresser la barricade", "s": 6.0, "ou": [-12, 0, 36], "vie": 1500},
+		"catapulte": {"ou": [20, 0, 16], "angle": 0, "taille": [3.4, 3.2, 5.6], "bras_deg": -100, "depart_m": [0, 4.5, -1.5], "hauteur_m": 18, "vol_s": 1.6, "pierre_echelle": 0.6}
 	},
-	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq.",
+	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq. catapulte : dans la cour basse, c'est elle qui lance sur le bélier les pierres montées au-dessus de la porte (catapulte.gd) ; angle, bras_deg (le coup du bras), depart_m (d'où part la pierre, de son pied), hauteur_m et vol_s (la courbe) : choix d'essai, à revoir.",
 	"jeter_s": 0.9,
 	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
 		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70}

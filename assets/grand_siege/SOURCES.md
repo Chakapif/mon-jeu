@@ -32,3 +32,5 @@ Les cavaliers de l'aube (`cavaliers/`, et `cavaliers*` dans `assets/mondes/grand
 | Housse, chanfrein, lance, fanion, cape | dessinés pour ce jeu, unis, sans emblème |
 
 La pierre, le bois et les toits sont les matières de la Forteresse du Nord (`assets/chateau_nord/SOURCES.md`).
+
+La catapulte de la cour basse (`catapulte.glb`, licence dans `catapulte_LICENCE.txt`) n'est **pas** libre de droits : « Medival Catapult », de Daniel Patyk (SirPytan), sous [CC-BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (pas d'usage commercial), page https://sketchfab.com/3d-models/medival-catapult-115b5f1895034365b8b34c495f6ee48d, choisie par l'utilisateur le 2026-12-30. Images réduites à 1024, mise à 5,5 m de long, son geste renommé « tir ». Il faut citer son auteur, y compris dans le jeu distribué (`assets/CREDITS.md`).

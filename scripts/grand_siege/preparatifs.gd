@@ -11,6 +11,7 @@ const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const Catapulte := preload("res://scripts/grand_siege/catapulte.gd")
 
 var nuit: Node3D
 var faits: Array[String] = []
@@ -21,6 +22,7 @@ var _pierres: Array[Node3D] = []
 var _chaudron: Node3D
 var _barricade: Node3D
 var _versee := false
+var catapulte: StaticBody3D
 
 
 func _ready() -> void:
@@ -55,6 +57,12 @@ func _ready() -> void:
 	bord.position = Vector3(0, 0, -2.0)
 	tas.add_child(bord)
 	ZoneACliquer.poser(bord, Vector3(3.2, 1.4, 1.2), 3.4, _texte_des_pierres, _jeter)
+	catapulte = Catapulte.new()
+	catapulte.nuit = nuit
+	catapulte.position = _ou("catapulte")
+	catapulte.position.y = nuit.hauteur(catapulte.position.x, catapulte.position.z)
+	catapulte.rotation_degrees.y = float(_regles["catapulte"]["angle"])
+	add_child(catapulte)
 	_chaudron = Forteresse.poser(self, "chaudron", _ou("huile"))
 	_offrir("huile", _chaudron, Vector3(1.9, 1.7, 1.2), 3.0, func() -> void: pass)
 	var verse := Node3D.new()
@@ -110,6 +118,12 @@ func _jeter() -> bool:
 	return nuit.effort.commencer("pousser une pierre", float(nuit.reglages["jeter_s"]), _peut_jeter, func() -> void:
 		var bloc: Node3D = _pierres.filter(func(p: Node3D) -> bool: return p.visible)[0]
 		bloc.visible = false
+		if catapulte != null:  # c'est elle qui la lance, par-dessus le mur
+			catapulte.tirer(nuit.belier, func() -> void:
+				if not nuit.belier.frappe():
+					nuit.noter("la pierre de la catapulte tombe à côté : le bélier n'est plus à la porte")
+				nuit.belier.ecraser())
+			return
 		var chute := Forteresse.vue("bloc")
 		add_child(chute)
 		chute.global_position = bloc.global_position + Vector3(0, 0.9, -1.2)
