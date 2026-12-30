@@ -7,7 +7,6 @@ extends RefCounted
 
 ## Celle de la partie (horloge_du_monde.gd), à la place du fichier. null : elle ne s'y écrit pas.
 var partie: Variant = null
-var ne_pas_ecrire := Callable()  # () -> bool : vrai pendant un essai
 
 var chemin := ""  # vide : rien n'est lu ni écrit
 var manche := 1
@@ -53,8 +52,7 @@ func relire(garde: Dictionary) -> bool:
 
 
 func enregistrer() -> void:
-	if not ne_pas_ecrire.is_valid() or not ne_pas_ecrire.call():
-		_ecrire_dans_la_partie()
+	_ecrire_dans_la_partie()
 	if chemin == "":
 		return
 	var fichier := FileAccess.open(chemin, FileAccess.WRITE)

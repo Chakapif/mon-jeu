@@ -198,6 +198,7 @@ static func commande(arguments: PackedStringArray) -> String:
 		if duel.is_in_group(ESSAI):
 			avant = duel._avant_l_essai
 		duel._tout_lacher()  # en plein combat : il repart de zéro
+	evenement.commencer_un_essai()
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
 	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
 	evenement._commencer()
