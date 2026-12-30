@@ -159,6 +159,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
+| La muraille et le chemin du lac | jouable |
 | Aucun coup à travers un mur | jouable |
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
@@ -305,7 +306,7 @@ Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branch
 | Un point tous les tant de niveaux | 3 | 3 | `scripts/bdd/data/talents.json` |
 | Points au plus dans une branche | 10 | 10 | `scripts/bdd/data/talents.json` |
 | Points à mettre avant le coup ultime | [0.0, 5.0] | [0.0, 5.0] | `scripts/bdd/data/talents.json` |
-| Anciens bonus, gagnés avec les niveaux | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arme": "contact", "agit_sur": ["frappe_auto.degats"], "multiplie": 1.15 }, { "nom": "Endurci et Cuir épais", "arme": "contact", "agit_sur": ["degats_recus"], "multiplie": 0.756 }, { "nom": "Garde longue", "arme": "contact", "agit_sur": ["blocage.duree_blocage"], "ajoute": 1.0 }, { "nom": "Main rapide", "arme": "contact", "agit_sur": ["coup_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Géant tenace", "agit_sur": ["geant_chevalier.duree"], "ajoute": 4.0 }, { "nom": "Pointes affûtées", "agit_sur": ["tir_puissant.degats"], "multiplie": 1.4 }, { "nom": "Longue vue", "agit_sur": ["tir_puissant.portee", "tir_auto.portee"], "ajoute": 10.0 }, { "nom": "Œil d\'aigle", "agit_sur": ["tir_auto.degats"], "multiplie": 1.15 }, { "nom": "Main leste", "agit_sur": ["tir_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Cadence", "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.8 }, { "nom": "Large éventail", "agit_sur": ["tir_en_eventail.degats"], "multiplie": 1.4 }, { "nom": "Feu ardent", "arme": "baton", "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.4 }, { "nom": "Grand brasier", "arme": "baton", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2.0 }, { "nom": "Paroles rapides", "arme": "baton", "agit_sur": ["*.incantation_s"], "multiplie": 0.68 }, { "nom": "Orage", "arme": "baton", "agit_sur": ["foudre.degats"], "multiplie": 1.4 }, { "nom": "Ciel en feu", "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 4.0 }] | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arme": "contact", "agit_sur": ["frappe_auto.degats"], "multiplie": 1.15 }, { "nom": "Endurci et Cuir épais", "arme": "contact", "agit_sur": ["degats_recus"], "multiplie": 0.756 }, { "nom": "Garde longue", "arme": "contact", "agit_sur": ["blocage.duree_blocage"], "ajoute": 1.0 }, { "nom": "Main rapide", "arme": "contact", "agit_sur": ["coup_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Géant tenace", "agit_sur": ["geant_chevalier.duree"], "ajoute": 4.0 }, { "nom": "Pointes affûtées", "agit_sur": ["tir_puissant.degats"], "multiplie": 1.4 }, { "nom": "Longue vue", "agit_sur": ["tir_puissant.portee", "tir_auto.portee"], "ajoute": 10.0 }, { "nom": "Œil d\'aigle", "agit_sur": ["tir_auto.degats"], "multiplie": 1.15 }, { "nom": "Main leste", "agit_sur": ["tir_puissant.delai_recharge"], "multiplie": 0.68 }, { "nom": "Cadence", "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.8 }, { "nom": "Large éventail", "agit_sur": ["tir_en_eventail.degats"], "multiplie": 1.4 }, { "nom": "Feu ardent", "arme": "baton", "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.4 }, { "nom": "Grand brasier", "arme": "baton", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2.0 }, { "nom": "Paroles rapides", "arme": "baton", "agit_sur": ["*.incantation_s"], "multiplie": 0.68 }, { "nom": "Orage", "arme": "baton", "agit_sur": ["foudre.degats"], "multiplie": 1.4 }, { "nom": "Ciel en feu", "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 4.0 }] | `scripts/bdd/data/talents.json` |
+| Anciens bonus, gagnés avec les niveaux | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arm… (la suite dans le fichier) | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arm… (la suite dans le fichier) | `scripts/bdd/data/talents.json` |
 | Mana que rendent les talents | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | `scripts/bdd/data/mana_des_sorts.json` |
 
 ## Isaure : épée à deux mains, marteau et lance
@@ -1813,10 +1814,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Frappe au sol (Brute) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
-| Bond (Tisseuse) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
-| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.6 | 1.6 | `scripts/bdd/data/gardiens_realistes.json` |
-| Balayage (Fléau, Ossuaire) : vie, multipliée par | 1.78 | 1.78 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.92 | 1.92 | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
@@ -2776,6 +2777,24 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## La muraille et le chemin du lac
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Une haute muraille de pierre, avec ses tours, entoure la carte à la place des montagnes. La rivière sort par une arche, la gare a sa porte, et une grande porte de guerre ferme le bout du grand chemin. Un chemin plat va du château au lac, sans colline à monter.
+
+- **Où** : Tout autour de la carte d'essai, et entre le château et le lac.
+- **Comment l'essayer** : Sortir du château par la grande porte et suivre le chemin jusqu'au lac, puis marcher jusqu'au bord de la carte. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Muraille de scenes/essai.tscn dans scenes/main.tscn, avant Nature et SolLande, puis mettre "muraille": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place du mur (m du centre) | 203 | 203 | `scripts/bdd/data/muraille.json` |
+| Tours, le long de chaque côté (m) | [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0] | [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0] | `scripts/bdd/data/muraille.json` |
+| Arche et portes | [{ "cote": "nord", "place": -75.0, "large": 17.6, "passage": 7.8, "haut": 8.1, "ouverte": true, "grande_porte": { "nom": "Porte du Nord", "mene_a": "pays_voisins", "phrase": "La porte du Nord est barrée." } }, { "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" }, { "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }] | [{ "cote": "nord", "place": -75.0, "large": 17.6, "passage": 7.8, "haut": 8.1, "ouverte": true, "grande_porte": { "nom": "Porte du Nord", "mene_a": "pays_voisins", "phrase": "La porte du Nord est barrée." } }, { "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" }, { "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }] | `scripts/bdd/data/muraille.json` |
+| Grandes portes : distances et durées | { "ouvre_m": 45.0, "ferme_m": 90.0, "phrase_m": 14.0, "detail_m": 45.0, "angle_deg": 72.0, "herse_m": 1.2, "barre_m": 7.8, "duree_s": { "herse": 1.5, "battants": 2.6 }, "feu": { "force": 5.0, "portee_m": 16.0, "vu_m": 130.0 } } | { "ouvre_m": 45.0, "ferme_m": 90.0, "phrase_m": 14.0, "detail_m": 45.0, "angle_deg": 72.0, "herse_m": 1.2, "barre_m": 7.8, "duree_s": { "herse": 1.5, "battants": 2.6 }, "feu": { "force": 5.0, "portee_m": 16.0, "vu_m": 130.0 } } | `scripts/bdd/data/muraille.json` |
+| Chemins aplanis | [{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57.0, -10.0], [53.0, -14.0], [53.0, -31.0], [57.0, -36.0], [67.0, -37.5], [71.0, -43.0], [72.0, -58.0], [73.0, -72.0], [74.0, -82.0]] }, { "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31.0], [93.7, -36.0], [90.0, -44.0], [80.0, -52.0], [72.0, -60.0]] }] | [{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57.0, -10.0], [53.0, -14.0], [53.0, -31.0], [57.0, -36.0], [67.0, -37.5], [71.0, -43.0], [72.0, -58.0], [73.0, -72.0], [74.0, -82.0]] }, { "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31.0], [93.7, -36.0], [90.0, -44.0], [80.0, -52.0], [72.0, -60.0]] }] | `scripts/bdd/data/muraille.json` |
 
 ## Aucun coup à travers un mur
 
