@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [vieille] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
 ##   vieille : une vieille partie, niveau 60, les anciennes quêtes déjà rendues, au lieu d'une neuve
+##   dague : le héros neuf reçoit une dague en main (la partie neuve de l'essai n'en a pas)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
 ##     table). Les autres quêtes sont sautées par /histoire N ; ni mort ni rechargement. Avec une fenêtre :
@@ -80,6 +81,8 @@ var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
 var _photos := 0
 var _images := true               # planche : faux, les textes seulement (sans rendu)
+var _dague := false
+var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le pilote ne sait pas jouer
 var _reponses: PackedStringArray = []
 
 
@@ -125,6 +128,8 @@ func _lancer() -> void:
 			_vieille = true
 		elif mot.begins_with("planche="):
 			_planche = mot.substr(8)
+		elif mot == "dague":
+			_dague = true
 		elif mot == "sans_image":
 			_images = false
 		elif mot.begins_with("quetes="):
@@ -149,6 +154,12 @@ func _lancer() -> void:
 	await _ouvrir_la_carte()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
+	_pas_su = plan.get("pas_su", {})
+	if _dague and _personnage().equipement.obtenir("arme") == "":
+		_joueur_commun.inventaire.ajouter("dague")
+		_joueur_commun.equiper("arme", "dague")
+		_tricher("une dague donnée au départ (la partie neuve n'a pas d'arme)")
+		_noter("dague donnée : arme « %s »" % _personnage().equipement.obtenir("arme"))
 	if _vieille:
 		await _vieillir()
 	_oreille.prendre()  # le chargement de la carte n'est pas une étape
@@ -403,6 +414,7 @@ func _jouer_l_histoire() -> void:
 	var Recit = load("res://scripts/histoire/recit.gd")
 	var fiches: Array = Recit.quetes()
 	var finies: Array[int] = []
+	var jamais: Array[int] = []      # quêtes dont une étape n'a pas été essayée
 	var bloque_a := ""
 	der.avancer()
 	for garde in fiches.size() + 2:
@@ -445,6 +457,7 @@ func _jouer_l_histoire() -> void:
 		var vus_ecran := 0
 		var vus_carte := 0
 		var sans_ou: PackedStringArray = []
+		var pas_essayes: PackedStringArray = []
 		var rouges: PackedStringArray = []
 		var etapes := 0
 		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
@@ -468,8 +481,13 @@ func _jouer_l_histoire() -> void:
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
-				rouges.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], dit])
-				_noter("ROUGE : étape %s : %s ; passée par /histoire_passer" % [cle, dit])
+				var pas_su := _ce_que_le_pilote_ne_sait_pas(etape)
+				if pas_su != "":
+					pas_essayes.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], pas_su])
+					_noter("PAS ESSAYÉ : étape %s : %s ; passée par /histoire_passer" % [cle, pas_su])
+				else:
+					rouges.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], dit])
+					_noter("ROUGE : étape %s : %s ; passée par /histoire_passer" % [cle, dit])
 				var reponse := Commandes.executer("/histoire_passer")
 				_noter("commande d'essai : /histoire_passer -> %s" % reponse)
 				_tricher("étape rouge passée par /histoire_passer")
@@ -487,11 +505,15 @@ func _jouer_l_histoire() -> void:
 			ligne["finie"] = _heure(_temps)
 			if _temps - debut < 1.0:
 				rouges.append("finie dans la seconde où elle commence")
-			if rouges.is_empty():
+			if rouges.is_empty() and pas_essayes.is_empty():
 				finies.append(numero)
 		else:
 			rouges.append("pas finie")
 		ligne["bloque"] = " ; ".join(rouges)
+		ligne["pas_essaye"] = " ; ".join(pas_essayes)
+		if not pas_essayes.is_empty():
+			ligne["notes"].append("pas essayé : " + ligne["pas_essaye"])
+			jamais.append(numero)
 		if not rouges.is_empty() and bloque_a == "":
 			bloque_a = "quête %d (%s) : %s" % [numero, fiche["titre"], rouges[0]]
 		if der.situation(fiche) == "finie" and _planche == "":
@@ -516,7 +538,20 @@ func _jouer_l_histoire() -> void:
 			suite = n
 		else:
 			break
-	_chaine = "CHAÎNE : quêtes 1 à %d sur %d, %s" % [suite, toutes, ("bloque à " + bloque_a) if bloque_a != "" else "rien ne bloque"]
+	_chaine = "CHAÎNE : quêtes 1 à %d sur %d, %s%s" % [suite, toutes, ("bloque à " + bloque_a) if bloque_a != "" else "rien ne bloque",
+		(" ; pas essayé par le pilote : %s" % ", ".join(PackedStringArray(jamais.map(func(n: int) -> String: return str(n))))) if not jamais.is_empty() else ""]
+
+
+## Ce que le pilote ne sait pas jouer dans cette étape (pilote_alpha.json « pas_su », un script) ; "" s'il sait.
+func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
+	var cibles: Array = etape["cible"] if etape.get("cible") is Array else ([etape["cible"]] if etape.has("cible") else [])
+	for c in cibles:
+		if _pas_su.has(str(c)):
+			return str(_pas_su[str(c)])
+	if etape["type"] == "script":
+		var nom := str(etape.get("script", "")).get_file()
+		return str(_pas_su.get(nom, "un script d'étape (%s) : le pilote ne sait pas ce qu'il attend" % nom))
+	return ""
 
 
 ## "" si l'étape dit où aller, ou se passe sur place ; sinon ce qui manque.
@@ -588,6 +623,11 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		await _aller_vers(repere, 0.8)
 		type = "secours"
 		fait = "marché au repère de secours"
+	# Le repère du but (ecran_histoire.gd, groupe « but_histoire ») : là où la minimap envoie.
+	var but := get_first_node_in_group("but_histoire") as Node3D
+	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"]:
+		_noter("repère du but en %s, %s : il y va" % [_arrondi(but.global_position), _cote_et_distance(but.global_position)])
+		await _aller_au_point(but.global_position, 3.0)
 	match type:
 		"secours":
 			pass
@@ -618,7 +658,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 				fait = "rien à frapper d'écrit (trace %s)" % etape.get("trace", "")
 			else:
 				while der.cle_de_l_etape() == cle and _temps - debut < ETAPE_MAX_S:
-					var cible := await _ennemi_parmi(cibles)
+					var cible := _ennemi_proche(40.0, cibles)
+					if cible == null:
+						cible = await _ennemi_parmi(cibles)
 					if cible == null:
 						break
 					var nom := String(cible.name)
@@ -950,10 +992,11 @@ func _ennemi_parmi(ids: Array) -> Node3D:
 	return null
 
 
-func _ennemi_proche(rayon: float) -> Node3D:
+func _ennemi_proche(rayon: float, ids: Array = []) -> Node3D:
 	var meilleur: Node3D = null
 	for e in get_nodes_in_group("ennemis"):
 		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon \
+				and (ids.is_empty() or str(e.get("id_pnj")) in ids) \
 				and (meilleur == null or _distance(e) < _distance(meilleur)):
 			meilleur = e
 	return meilleur
@@ -1184,6 +1227,8 @@ func _tuer(cible: Node3D) -> bool:
 		if not is_instance_valid(cible) or not cible.est_vivant():
 			break
 		await _teleporter(cible.global_position + Vector3(0.0, 0.0, 2.5).rotated(Vector3.UP, essai * TAU / 8.0))
+		await _viser(cible)
+		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_LEFT)  # le cibler
 		for coup in 12:
 			if not is_instance_valid(cible) or not cible.est_vivant():
 				break
@@ -1225,11 +1270,19 @@ func _tricher(quoi: String) -> void:
 
 ## Le sol sous ce point, ou le point lui-même.
 func _au_sol(ou: Vector3) -> Vector3:
+	# Le plus bas de ce qu'on touche en descendant : pas le dôme ni un toit (198 m de haut, sinon).
 	var espace := _joueur.get_world_3d().direct_space_state
-	var rayon := PhysicsRayQueryParameters3D.create(Vector3(ou.x, 200.0, ou.z), Vector3(ou.x, -50.0, ou.z))
-	rayon.exclude = [_joueur.get_rid()]
-	var touche := espace.intersect_ray(rayon)
-	return touche["position"] if not touche.is_empty() else ou
+	var haut := 200.0
+	var trouve := ou
+	for essai in 12:
+		var rayon := PhysicsRayQueryParameters3D.create(Vector3(ou.x, haut, ou.z), Vector3(ou.x, -50.0, ou.z))
+		rayon.exclude = [_joueur.get_rid()]
+		var touche := espace.intersect_ray(rayon)
+		if touche.is_empty():
+			break
+		trouve = touche["position"]
+		haut = trouve.y - 0.3
+	return trouve
 
 
 func _teleporter(ou: Vector3) -> void:
@@ -1258,6 +1311,8 @@ func _heure(s: float) -> String:
 func _etat(ligne: Dictionary) -> String:
 	if ligne["bloque"] == "absente du catalogue":
 		return "absente"
+	if ligne["bloque"] == "" and str(ligne.get("pas_essaye", "")) != "":
+		return "pas essayé"
 	if ligne["bloque"] != "":
 		return "BLOQUÉE"
 	return "finie" if ligne["finie"] != "" else "pas finie"
