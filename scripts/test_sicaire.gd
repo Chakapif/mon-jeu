@@ -410,7 +410,7 @@ func _photographier() -> void:
 		var milieu := (_joueur.global_position + e.global_position) / 2.0
 		cam.look_at_from_position(milieu + ecart.normalized().cross(Vector3.UP) * 2.7 + ecart.normalized() * 1.5 + Vector3.UP * 1.7, milieu + Vector3.UP)
 		cam.make_current()
-		_sicaire._plaies[e.get_instance_id()] = [e, 5, 8.0]
+		_sicaire._plaies[e.get_instance_id()] = [e, 5, 8.0, []]
 		_combat.lancer("rouvrir_plaies")
 		for i in 60:
 			if not _scene.find_children("PlaiesRouvertes*", "Node3D", false, false).is_empty():

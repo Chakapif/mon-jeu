@@ -150,7 +150,10 @@ func _les_arbres() -> void:
 func _les_acquis() -> void:
 	print("-- Les anciens bonus viennent avec les niveaux --")
 	var talents := _tout_neuf(1)
-	_verifier(is_equal_approx(talents.valeur("vitesse", 10.0), 11.6), "la vitesse, dès le départ")
+	_verifier(is_equal_approx(talents.valeur("vitesse", 10.0), 10.0) and is_equal_approx(talents.valeur("vie_max", 1.0), 1.0), "au niveau 1, rien ne change")
+	talents = _tout_neuf(10)
+	_verifier(is_equal_approx(talents.valeur("vitesse", 10.0), 11.6) and is_equal_approx(talents.valeur("vie_max", 1.0), 1.2), "la vitesse et la vie, entières au niveau 10")
+	talents = _tout_neuf(1)
 	var debut: float = talents.valeur("tir_puissant.degats", 100.0)
 	talents = _tout_neuf()
 	_verifier(debut < 102.0 and is_equal_approx(talents.valeur("tir_puissant.degats", 100.0), 140.0), "le tir puissant : +%.0f %% au niveau 1, +40 %% au niveau 60" % (debut - 100.0))

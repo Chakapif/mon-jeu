@@ -125,6 +125,7 @@ func _lancer() -> void:
 
 	print("-- Niveau et mort --")
 	var perso: Personnage = root.get_node("Joueur").personnage
+	Catalogue.arbre_talents()["acquis"] = []  # la cadence que donnent les niveaux a son test
 	perso.gagner_niveaux(9)
 	await _face(1.8)
 	_coups = 0
