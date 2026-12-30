@@ -1,7 +1,7 @@
 {
 	"id": "nature_lande",
 	"nom": "Haute lande froide",
-	"description": "Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles ne changent pas : même place, même taille, même bois, même pierre.",
+	"description": "Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles gardent leur taille, leur bois et leur pierre, et leur place aussi, sauf ceux qui étaient sur une route : ils sont juste à côté.",
 	"ou": "Partout sur la carte d'essai : la forêt du départ, les rochers de la plaine et des collines.",
 	"lieu": null,
 	"commande": "/lieu foret",

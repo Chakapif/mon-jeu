@@ -117,9 +117,10 @@ func _viser_les_iles() -> void:
 			_joueur.cap = atan2(vers.x, vers.z)
 			await physics_frame
 		Input.action_release("avancer")
-		_verifier(not _iles.porte(_joueur.global_position) and _joueur.global_position.y < 2.0,
-			"vol vers l'escalier à %.0f m : posé à %.1f m, puis à %.1f m, il ne monte pas à pied" % [
-				hauteur, pose, _joueur.global_position.y])
+		# Il peut se poser sur le rempart, sous l'escalier : l'essentiel est de ne pas monter de là.
+		_verifier(not _iles.porte(_joueur.global_position) and _joueur.global_position.y < maxf(2.0, pose + 0.5),
+			"vol vers l'escalier à %.0f m : posé à %.1f m, puis à %.1f m en (%.0f ; %.0f), il ne monte pas à pied" % [
+				hauteur, pose, _joueur.global_position.y, _joueur.global_position.x, _joueur.global_position.z])
 
 
 # Tout droit vers le but, « avancer » tenu dès la montée ; [param facon] : voir

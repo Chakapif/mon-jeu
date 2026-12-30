@@ -45,6 +45,7 @@ const CommandesStyles := preload("res://scripts/commandes_styles.gd")
 const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
@@ -64,6 +65,9 @@ func _enter_tree() -> void:
 		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.deplacer(self)
+		get_node("/root/Debug").noter("carte", "marche vers le Nord : départ en (%.0f ; %.0f)" % [$SpawnPoint.position.x, $SpawnPoint.position.z])
 	get_node("/root/Joueur").donner_le_depart()
 
 

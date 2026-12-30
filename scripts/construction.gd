@@ -25,6 +25,7 @@ const Bandeau := preload("res://scripts/bandeau_construction.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const PlaceDeMaison := preload("res://scripts/place_de_maison.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const REGLAGES := "res://scripts/bdd/data/construction.json"
 const CLE_COMPTE := "maison"
 const GROUPE := &"fenetres_ouvertes"  # Échap ferme le mode, pas le jeu
@@ -71,6 +72,7 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 func _ready() -> void:
 	_donnees = get_node("/root/Joueur")
 	_sauvegarde = get_node("/root/Sauvegarde")
+	reglages["zones_interdites"] = MarcheVersLeNord.zones(reglages["zones_interdites"])
 	var perdues := maison.plan.lire(_sauvegarde.compte.get(CLE_COMPTE))
 	if perdues > 0:
 		push_warning("construction.gd : %d pièce(s) illisible(s) dans la maison enregistrée" % perdues)
