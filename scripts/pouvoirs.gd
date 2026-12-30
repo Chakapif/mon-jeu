@@ -283,7 +283,7 @@ func allure_de_recharge(id: String) -> float:
 
 ## Vrai quand le bond a assez duré pour que le saut ordinaire soit fini.
 func plane() -> bool:
-	return _bond > 1.0
+	return _bond > 1.0 and _joueur.chute_max > 0.0
 
 
 func en_charge() -> bool:
@@ -645,12 +645,23 @@ func _bondir(capacite: Dictionary) -> void:
 	pique.arreter()
 	var manque := float(capacite["hauteur"]) - _hauteur_sous_les_pieds()
 	_joueur.chute_max = float(capacite["chute_m_s"])
-	if manque > 0.0:
-		_joueur.s_elancer(sqrt(2.0 * _joueur.gravite * manque))
-	_bond = 0.0
-	_fiche_bond = capacite
-	_traverser_la_foule()  # sinon il resterait debout sur les têtes
+	_s_envoler(manque, capacite)
 	EffetsDanger.poussiere_ronde(_joueur, 0.4, 2.0, 0.8)
+
+
+## Après le piqué : un bond de [param hauteur] mètres, sans la chute lente ni la cadence du
+## bond de géant, et sans toucher à sa recharge. Il a touché le sol : ses sauts reviennent.
+func rebondir(hauteur: float) -> void:
+	_joueur.rendre_les_sauts()
+	_s_envoler(hauteur, {"facteur_cadence": 1.0})
+
+
+func _s_envoler(hauteur: float, fiche: Dictionary) -> void:
+	if hauteur > 0.0:
+		_joueur.s_elancer(sqrt(2.0 * _joueur.gravite * hauteur))
+	_bond = 0.0
+	_fiche_bond = fiche
+	_traverser_la_foule()  # sinon il resterait debout sur les têtes
 
 
 func _hauteur_sous_les_pieds() -> float:

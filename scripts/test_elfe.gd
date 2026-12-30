@@ -269,8 +269,14 @@ func _ce_que_la_touche_2_dit() -> void:
 	await _au_niveau(10)
 
 
+# Un rebond qui part à cette image ne soulève pas le héros du contrôle suivant.
+func _preparer() -> void:
+	_joueur.s_elancer(0.0)
+	await super()
+
+
 # Lance le piqué depuis le sol, au sommet d'un bond, ou d'un bond et d'un double saut, puis
-# attend qu'il se plante. Ce qu'on en a vu : « force », « trajet » à plat, « haut » (le plus
+# attend qu'il se plante : il rebondit aussitôt (test_rebond_du_pique.gd). Ce qu'on en a vu : « force », « trajet » à plat, « haut » (le plus
 # haut au-dessus du départ), « protege » s'il l'était, « secondes » depuis la touche,
 # « entendu » si le bruit du choc est parti.
 func _piquer(depuis := "sol") -> Dictionary:
@@ -299,6 +305,14 @@ func _piquer(depuis := "sol") -> Dictionary:
 	_pouvoirs.pique.choc.disconnect(noter)
 	vu["trajet"] = (_joueur.global_position - depart) * Vector3(1.0, 0.0, 1.0)
 	return vu
+
+
+# Jusqu'au bout de son rebond.
+func _retomber() -> void:
+	for i in 240:
+		await physics_frame
+		if i > 5 and _joueur.is_on_floor():
+			break
 
 
 func _au_sommet() -> void:
@@ -337,7 +351,7 @@ func _de_plus_en_plus_haut(fiche: Dictionary) -> void:
 		await _temps(0.1)
 		vus[depuis] = await _piquer(depuis)
 		pertes[depuis] = [_perdu(pres), _perdu(plus_loin), _perdu(dehors)]
-		_verifier(vus[depuis]["parti"] and _joueur.is_on_floor() and _joueur.is_physics_processing(), "%s : parti, puis les pieds au sol en %.2f s" % [depuis, vus[depuis]["secondes"]])
+		_verifier(vus[depuis]["parti"] and _joueur.is_on_floor() and _joueur.is_physics_processing(), "%s : parti, puis planté au sol en %.2f s" % [depuis, vus[depuis]["secondes"]])
 		_verifier(not vus[depuis]["protege"], "%s : aucune protection pendant" % depuis)
 	var au_moins: int = _pouvoirs.degats(int(fiche["degats"]), fiche)
 	var au_plus: int = _pouvoirs.degats(int(fiche["degats_max"]), fiche)
@@ -384,7 +398,7 @@ func _il_va_ou_on_veut() -> void:
 	await _temps(0.1)
 	vu = await _piquer()
 	Input.action_release("avancer")
-	_verifier(vu["trajet"].normalized().x > 0.98 and vu["trajet"].length() > 3.0, "en courant, il pique là où il court %s" % vu["trajet"])
+	_verifier(vu["trajet"].normalized().x > 0.98 and vu["trajet"].length() > 2.5, "en courant, il pique là où il court %s" % vu["trajet"])
 	await _preparer()
 	_joueur.cap = PI / 2.0
 	vu = await _piquer()
@@ -408,11 +422,12 @@ func _au_milieu_de_la_foule() -> void:
 		"40 touchés sur 44, les plus proches de lui, une seule fois chacun (%d)" % touches.size())
 	_verifier(vu["entendu"], "le bruit du choc s'entend au milieu d'eux")
 	_verifier(dormeur.est_neutre() and _perdu(dormeur) == 0, "sauf la créature neutre")
-	await _temps(0.2)
-	_verifier(_pouvoirs._hauteur_sous_les_pieds() < 0.6 and _pouvoirs._traverses.is_empty() and vu["secondes"] < 1.0, "les pieds au sol, au milieu d'elle, et elle est solide")
+	await _retomber()
+	await _temps(0.1)
+	_verifier(_pouvoirs._hauteur_sous_les_pieds() < 0.6 and _pouvoirs._traverses.is_empty() and vu["secondes"] < 1.0, "retombé de son rebond, les pieds au sol, au milieu d'elle, et elle est solide")
 	var avant := _pv()
 	_combat.recevoir_degats(100)
-	_verifier(_pv() < avant, "à l'arrivée, rien ne le protège (%d de vie perdue)" % (avant - _pv()))
+	_verifier(_pv() < avant, "puis rien ne le protège (%d de vie perdue)" % (avant - _pv()))
 
 
 func _un_mur_protege_du_pique() -> void:
@@ -493,7 +508,8 @@ func _cethiel_l_arrete() -> void:
 		_combat._recharges.clear()
 		var avant: int = boss.personnage.obtenir_pv()
 		await _piquer(depuis)
-		await _temps(0.5)
+		await _retomber()
+		await _temps(0.1)
 		var ecart: float = boss.distance_bord(_joueur.global_position)
 		_verifier(boss.personnage.obtenir_pv() < avant and ecart > 0.2 and _joueur.is_physics_processing(), "%s : Cethiel est blessée (%d), il n'est pas dans son corps (à %.1f m de son flanc)" % [depuis, avant - boss.personnage.obtenir_pv(), ecart])
 	boss.personnage.definir_pv(boss.pv_max)

@@ -617,7 +617,7 @@ func _pique() -> void:
 	_combat.lancer("pique")
 	await _temps(0.1)
 	await _porter("arme", "epee")
-	await _temps(1.0)
+	await _temps(2.0)
 	_verifier(not _pouvoirs.pique.en_cours() and _joueur.is_on_floor() and _joueur.is_physics_processing(), "une autre arme en plein vol : il finit son piqué")
 	await _style("cape_elfe", "arc")
 	await _preparer()
