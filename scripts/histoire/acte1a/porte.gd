@@ -138,7 +138,7 @@ func _appeler() -> String:
 		if str(garde.get("intention", "")) != "porte" and vagues != null:
 			acte.noter("la porte : intention « %s » remplacée par « porte »" % garde.get("intention", ""))
 			garde["intention"] = "porte"
-			var manque := int(reglages["ennemis"]) - garde["fiches"].size()
+			var manque: int = int(reglages["ennemis"]) - garde["fiches"].size()
 			if manque > 0:
 				garde["fiches"].append_array(vagues.composer(int(garde["numero"])).slice(0, manque))
 		acte.noter("la porte : la vague est appelée, elle s'annonce, %d ennemis, par %s" % [garde.get("fiches", []).size(), _cote()])
