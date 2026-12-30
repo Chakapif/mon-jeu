@@ -823,11 +823,21 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		repere.global_position = pied
 		await _aller_vers(repere, 1.0, 8.0, true)
 		repere.queue_free()
-		var plus_haut := 0.0
+		var plus_haut := -INF
+		var sauts := 0
+		var haut_avant := -INF
 		_touche(KEY_W, true)
 		for i in 60 * 60:
 			var ici := phare.to_local(_joueur.global_position)
 			plus_haut = maxf(plus_haut, ici.y)
+			# Le bas de la rampe plus haut que le sol (une butte sous la tour) : il saute pour l'attraper,
+			# s'il n'a rien gagné en hauteur depuis une seconde.
+			if i % 60 == 59:
+				if ici.y < haut_avant + 0.3 and sauts < 6:
+					sauts += 1
+					_noter("rampe : rien gagné en 1 s (%.1f m, héros en %s) : il saute (%d)" % [ici.y, _arrondi(_joueur.global_position), sauts])
+					await _appuyer(KEY_SPACE)
+				haut_avant = ici.y
 			if ici.y > float(phare.hauteur) - 0.8 or der.cle_de_l_etape() != cle:
 				break
 			var angle := atan2(ici.z, ici.x)
@@ -840,7 +850,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			_temps += 1.0 / 60.0
 		_touche(KEY_W, false)
 		await _attendre(0.5)
-		_noter("rampe du phare : %.1f m sur %.1f" % [plus_haut, float(phare.hauteur)])
+		_noter("rampe du phare : %.1f m sur %.1f, %d saut(s) en chemin" % [plus_haut, float(phare.hauteur), sauts])
 		# Les derniers pas : du bout de la rampe vers le milieu de la dalle.
 		var rayon := float(phare.reglages["tour"]["rayon_m"]) + 0.6
 		var milieu := Marker3D.new()
