@@ -48,7 +48,8 @@ var fini := true              ## le chapitre est fini, ou pas encore commencé
 var fenetres: Fenetres
 var avis: Avis
 ## {"chapitre", "etape", "etapes": {"chapitre/étape": fait ou passé}, "morts": {chapitre: n},
-## "avis": {chapitre: voir garder_un_avis()}, "places": {fenêtre: où}, "histoire": texte libre}
+## "avis": {chapitre: voir garder_un_avis()}, "places": {fenêtre: où}, "histoire": texte libre,
+## "donnes": les équipements qu'elle a donnés}
 var avancee := {}
 
 var _heros: CharacterBody3D
@@ -93,6 +94,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_ecrire()
+
+
+# Après une pause (menu, longue-vue), le héros peut regarder ailleurs : il n'a pas tourné pour ça.
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_UNPAUSED and is_instance_valid(_heros):
+		_cap = _heros.cap
 
 
 func _c() -> Dictionary:
@@ -220,16 +227,20 @@ func _ranger_les_combats() -> void:
 				maquette.retirer(str(int(posee["id"])), null, "la découverte")
 
 
+# Le même héros pour tout le monde : ce que dit le chapitre, ni plus ni moins, pour que ses
+# combats aient la difficulté voulue même après un chapitre où il était plus fort.
 func _preparer() -> void:
 	var joueur := get_node("/root/Joueur")
 	var p: Personnage = joueur.personnage
-	var niveau := int(_c().get("niveau", 0))
-	if niveau > p.obtenir_niveau():  # jamais moins : rien n'est perdu
-		p.gagner_niveaux(niveau - p.obtenir_niveau())
+	var niveau := int(_c()["niveau"])
+	if niveau != p.obtenir_niveau():
+		p.perdre_les_niveaux()
+		joueur.talents.perdre_les_points()
+		p.gagner_niveaux(niveau - 1)
 	if Catalogue.obtenir_objet(p.equipement.obtenir("arme")).get("type", "") == "outil":
 		joueur.reprendre_l_arme()  # il tenait la longue-vue ou la pioche
 	for id: String in _c().get("equipement", []):
-		_equiper(joueur, id, _c().get("rarete", Butin.RARETE_COMMUNE), maxi(niveau, 1))
+		_equiper(joueur, id, _c().get("rarete", Butin.RARETE_COMMUNE), int(_c().get("niveau_objets", niveau)))
 	_donner(reglages["toujours"])
 	_donner(_c().get("objets", {}))
 	if _c().get("sorts", false):
@@ -238,17 +249,26 @@ func _preparer() -> void:
 	_executer(_c()["debut"])
 
 
-# L'objet du chapitre, sauf s'il porte déjà le même en mieux. L'ancien va dans le sac.
+# Ce qu'il portait va dans le sac, sauf l'équipement d'un autre chapitre, qui est repris.
 func _equiper(joueur: Node, id: String, rarete: String, niveau: int) -> void:
 	var cle := Butin.cle(id, rarete, niveau)
 	cle = Butin.cle(id, rarete, niveau, Butin.tendance_utile(joueur, cle))
 	var ou: String = Catalogue.obtenir_objet(cle).get("emplacement", "")
-	var porte: String = joueur.personnage.equipement.obtenir(ou) if Equipement.emplacements().has(ou) else ""
-	if porte.get_slice(":", 0) == id and Butin.force(porte) >= Butin.force(cle):
+	if not Equipement.emplacements().has(ou):
 		return
-	if joueur.inventaire.ramasser(cle, 1):
+	var porte: String = joueur.personnage.equipement.obtenir(ou)
+	if porte == cle:
+		return
+	if not joueur.inventaire.possede(cle, 1):
+		if not joueur.inventaire.ramasser(cle, 1):
+			return  # sac plein : il garde ce qu'il a
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "découverte guidée")
-		joueur.equiper(ou, cle)
+	joueur.equiper(ou, cle)
+	if porte in avancee["donnes"] and joueur.inventaire.retirer(porte, 1):
+		avancee["donnes"].erase(porte)
+		get_node("/root/Debug").noter_objet("repris", porte, 1, "découverte guidée")
+	if cle not in avancee["donnes"]:
+		avancee["donnes"].append(cle)
 
 
 # Complète jusqu'au nombre voulu, ce qu'il porte compris : recommencer un chapitre ne remplit
@@ -362,7 +382,7 @@ func _couper_le_chat() -> void:
 
 
 func _lire() -> void:
-	avancee = {"chapitre": "", "etape": 0.0, "etapes": {}, "morts": {}, "avis": {}, "places": {}, "histoire": ""}
+	avancee = {"chapitre": "", "etape": 0.0, "etapes": {}, "morts": {}, "avis": {}, "places": {}, "histoire": "", "donnes": []}
 	var chemin := Partie.chemin("avancee.json")
 	if not FileAccess.file_exists(chemin):
 		return
