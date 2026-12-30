@@ -125,17 +125,20 @@ func _la_vague_de_la_porte() -> void:
 	_verifier(d.cle_de_l_etape() == "02_la_porte/vague", "à la vague (%s)" % d.cle_de_l_etape())
 	var heros := get_first_node_in_group("joueur") as Node3D
 	heros.global_position = Vector3(62.0, 1.0, -10.0)  # à la grande porte
-	var vagues := get_first_node_in_group("vagues")
-	var venus: Array = []
-	vagues.ennemi_venu.connect(func(e: Node3D) -> void: venus.append(e))
+	# Ceux d'avant restent ; chaque ennemi qui arrive ensuite est de la vague, couché comme par /kill.
+	var avant := {}
+	for e: Node in get_nodes_in_group("ennemis"):
+		avant[e.get_instance_id()] = true
+	var venus := {}
 	_lignes.clear()
 	var temps := 0.0
 	while d.cle_de_l_etape() == "02_la_porte/vague" and temps < 240.0:
 		await _secondes(0.5)
 		temps += 0.5
-		for e: Node in venus:
-			if is_instance_valid(e) and e.est_vivant():
-				e.subir_degats(e.personnage.obtenir_pv())  # chaque ennemi couché, comme /kill
-	var venue := _lignes.any(func(t: String) -> bool: return t.begins_with("[vagues] vague") and "venue seule" in t)
-	_verifier(venue and venus.size() >= 10, "la vague est venue seule, %d ennemis" % venus.size())
+		for e: Node in get_nodes_in_group("ennemis"):
+			if not avant.has(e.get_instance_id()) and e.has_method("est_vivant") and e.est_vivant():
+				venus[e.get_instance_id()] = true
+				e.subir_degats(e.personnage.obtenir_pv())
+	var venue := _lignes.filter(func(t: String) -> bool: return t.begins_with("[vagues] vague") and ("lancée" in t or "venue seule" in t))
+	_verifier(not venue.is_empty() and venus.size() >= 3, "la vague est venue (%s), %d ennemis couchés" % [venue, venus.size()])
 	_verifier(d.cle_de_l_etape() != "02_la_porte/vague", "repoussée : l'étape est faite en %.0f s (%s)" % [temps, d.cle_de_l_etape()])

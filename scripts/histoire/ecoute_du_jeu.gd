@@ -31,27 +31,29 @@ func dire(nom: String, sujet := "") -> void:
 func _suivre(noeud: Node) -> void:
 	if noeud.has_signal(&"mort") and "retenir_mort" in noeud:
 		_brancher(noeud, &"mort", _mort.bind(noeud))
-	elif noeud.has_signal(&"engage_change") and "fiche" in noeud:
+	if noeud.has_signal(&"engage_change") and "fiche" in noeud:
 		_brancher(noeud, &"engage_change", func(engage: bool, issue: String) -> void:
 			if not engage and issue == "gagné":
 				dire("lieu_gagne", str(noeud.get("id"))))
-	elif noeud.has_signal(&"vaincu") and noeud.has_signal(&"recouche"):
+	if noeud.has_signal(&"vaincu") and noeud.has_signal(&"recouche"):  # Garm est aussi un ennemi
 		_brancher(noeud, &"vaincu", dire.bind("garm_vaincu", "garm"))
-	elif noeud.has_signal(&"dragon_tue"):
+	if noeud.has_signal(&"dragon_tue"):
 		_brancher(noeud, &"dragon_tue", dire.bind("dragon_tue", "vorndrak"))
-	elif noeud.has_signal(&"vague_finie") and noeud.has_signal(&"serie_arretee"):
+	if noeud.has_signal(&"vague_finie") and noeud.has_signal(&"serie_arretee"):
 		_brancher(noeud, &"vague_finie", func(numero: int) -> void: dire("vague_finie", str(numero)))
-	elif noeud.has_signal(&"finie") and noeud.has_signal(&"acte_change"):
+	if noeud.has_signal(&"finie") and noeud.has_signal(&"acte_change"):
 		_brancher(noeud, &"finie", func(tenu: bool) -> void:
 			if tenu:
 				dire("siege_tenu"))
 
 
-# Une seule fois par nœud : il peut être retiré puis remis dans l'arbre (la bulle des ennemis).
+# Une seule fois par nœud et par signal : il peut être retiré puis remis dans l'arbre (la bulle des
+# ennemis).
 func _brancher(noeud: Node, signal_: StringName, quoi: Callable) -> void:
-	if noeud.has_meta(&"histoire_ecoute"):
+	var marque := StringName("histoire_ecoute_" + signal_)
+	if noeud.has_meta(marque):
 		return
-	noeud.set_meta(&"histoire_ecoute", true)
+	noeud.set_meta(marque, true)
 	noeud.connect(signal_, quoi)
 
 
