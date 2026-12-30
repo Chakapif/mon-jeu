@@ -31,6 +31,30 @@ var _serie := false      # une vague simple lancée par nous
 var _roland_vient := false
 var _place_de_roland := Transform3D()
 var _roland_loin := false
+var _j_appelle := false  # pendant notre appel : la vague qui se compose est la nôtre
+var _cote_dit := false
+
+
+func _ready() -> void:
+	await get_tree().physics_frame
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	if vagues != null:
+		vagues.vague_preparee.connect(_ajuster)
+
+
+## La vague de la porte a « ennemis » ennemis, quelle que soit sa force ailleurs.
+func _ajuster(numero: int, composition: Array) -> void:
+	if not (_j_appelle or _serie and _etape == "vague") or composition.is_empty():
+		return
+	var voulus := int(reglages["ennemis"])
+	var avant := composition.size()
+	var base := composition.duplicate()
+	composition.resize(mini(avant, voulus))
+	var i := 0
+	while composition.size() < voulus:
+		composition.append(base[i % base.size()])
+		i += 1
+	acte.noter("la porte : vague %d, %d ennemis au lieu de %d" % [numero, composition.size(), avant])
 
 
 func _process(delta: float) -> void:
@@ -45,6 +69,7 @@ func _process(delta: float) -> void:
 	if cle != _etape:
 		_quitter(_etape)
 		_etape = cle
+		_cote_dit = false
 		_depuis = 0.0
 		_annoncee = false
 		_avancee = false
@@ -103,13 +128,34 @@ func _appeler() -> String:
 		return _refus
 	if horloge.en_cours() == "vagues":
 		return ""
+	_j_appelle = true
 	var raison: String = horloge.appeler("vagues")
 	if raison == "":
 		_refus = ""
-		acte.noter("la porte : la vague est appelée, elle s'annonce")
+		# Elle vient pour la porte, jamais seulement l'éprouver.
+		var garde: Dictionary = horloge.garde("vagues")
+		var vagues := get_tree().get_first_node_in_group("vagues")
+		if str(garde.get("intention", "")) != "porte" and vagues != null:
+			acte.noter("la porte : intention « %s » remplacée par « porte »" % garde.get("intention", ""))
+			garde["intention"] = "porte"
+			var manque := int(reglages["ennemis"]) - garde["fiches"].size()
+			if manque > 0:
+				garde["fiches"].append_array(vagues.composer(int(garde["numero"])).slice(0, manque))
+		acte.noter("la porte : la vague est appelée, elle s'annonce, %d ennemis, par %s" % [garde.get("fiches", []).size(), _cote()])
 	else:
 		_refuser(raison)
+	_j_appelle = false
 	return raison
+
+
+## Le côté d'où vient la vague de l'horloge (« l'est »…), "" sans elle.
+func _cote() -> String:
+	var horloge := Horloge.de(self)
+	if horloge == null or horloge.en_cours() != "vagues":
+		return ""
+	var cotes: Array = Catalogue.reglages_horloge()["vague"]["cotes"]
+	var i := int(horloge.garde("vagues").get("cote", -1))
+	return str(cotes[i]["nom"]) if i >= 0 and i < cotes.size() else ""
 
 
 # --- La vague ---------------------------------------------------------------------------
@@ -122,8 +168,11 @@ func _veiller_la_vague() -> void:
 			# Elle s'annonçait : elle est là maintenant. L'horloge la fait venir elle-même.
 			_avancee = true
 			horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.memoire["temps_s"]
-			acte.noter("la porte : la vague arrive maintenant")
+			acte.noter("la porte : la vague arrive maintenant, par %s" % _cote())
+			_dire_le_cote()
 		return
+	if horloge != null and horloge.en_cours() == "vagues" and not _cote_dit:
+		_dire_le_cote()
 	if horloge != null and horloge.en_cours() == "vagues" or vagues != null and vagues.en_cours():
 		return  # elle est là
 	if not _a_la_forteresse():
@@ -143,6 +192,14 @@ func _veiller_la_vague() -> void:
 	vagues.lancer(1)
 	_serie = true
 	acte.noter("la porte : une vague simple est lancée après %d s (%s)" % [roundi(_depuis), _refus])
+
+
+func _dire_le_cote() -> void:
+	var cote := _cote()
+	if cote == "" or _cote_dit:
+		return
+	_cote_dit = true
+	acte.dire([{"qui": "roland", "texte": "Ils viennent par %s." % cote, "voix": ""}])
 
 
 func _refuser(raison: String) -> void:

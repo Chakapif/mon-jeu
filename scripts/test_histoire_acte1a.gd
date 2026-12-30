@@ -124,30 +124,51 @@ func _la_porte() -> void:
 	await _secondes(12.0)
 	_verifier(_vu("[histoire] la porte : Roland retourne à sa place") and roland.global_position.distance_to(sa_place) < 0.5,
 		"Roland retourne à sa place")
-	# Avec l'horloge du monde : sa vague s'annonce, une minute sans porte fermée, elle arrive.
+	# Avec l'horloge du monde, comme en jeu : la cloche, sa vague s'annonce ; sans porte fermée,
+	# elle arrive au bout de « minute_s », pour la porte, et frappe. On mesure.
 	d.preparer(2)
 	_aller(Vector3(0, 0, 0))
 	await _secondes(1.0)
 	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
-	r["minute_s"] = 3.0  # le test n'attend pas une minute
 	_aller(Vector3(68, 0, -2))
-	await _secondes(2.0)
-	_verifier(_etape() == "02_la_porte/portes" and horloge != null and horloge.en_cours() == "vagues"
-		and horloge.etat("vagues") == Horloge.SIGNES and _vu("la vague est appelée, elle s'annonce"),
-		"la vague de l'horloge s'annonce (%s)" % (horloge.etat("vagues") if horloge != null else "pas d'horloge"))
-	await _secondes(3.5)
-	_verifier(_etape() == "02_la_porte/vague" and _vu("la nuit est là, aucune porte refermée"), "une minute sans porte fermée : la vague (%s)" % _etape())
-	await _secondes(1.5)
-	_verifier(horloge.etat("vagues") == Horloge.LA and _vu("[histoire] la porte : la vague arrive maintenant"),
-		"elle arrive tout de suite (%s)" % horloge.etat("vagues"))
-	horloge.arreter()
+	var annonce := -1.0
+	var arrivee := -1.0
+	var coup := -1.0
+	var t := 0.0
+	while t < 75.0 and coup < 0.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne"):
+			annonce = t
+		if arrivee < 0.0 and _vu("[histoire] la porte : la vague arrive maintenant"):
+			arrivee = t
+		if coup < 0.0 and _vu("[vagues] coup 1 au château"):
+			coup = t
+	var venus := _nombre_venus()
+	print("        mesuré : cloche à %.1f s, vague là à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
+	_verifier(_vu("la vague est appelée, elle s'annonce, %d ennemis, par " % int(r["ennemis"])) and venus >= 10 and venus <= 12,
+		"dix à douze ennemis (%d)" % venus)
+	_verifier(_lignes.any(func(l: String) -> bool: return "dit : roland : Ils viennent par " in l), "Roland dit d'où ils viennent")
+	_verifier(annonce >= 0.0 and coup >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de la venue au premier coup (%.1f s)" % (coup - arrivee))
+	_verifier(_etape() == "02_la_porte/vague", "la porte est frappée, l'étape tient (%s)" % _etape())
+	for ennemi in vagues.ennemis_vivants():
+		if is_instance_valid(ennemi):
+			ennemi.subir_degats(10000000)
+	await _secondes(4.0)
 	Horloge.imposee = 0
-	r["minute_s"] = 60.0
-	r["roland_vitesse"] = 2.4
-	root.get_node("Debug").noter("vagues", "vague 2 finie en 120 s : 10 ennemis")
-	_verifier(_etape() == "02_la_porte/mur", "tenue (%s)" % _etape())
+	_verifier(_etape() == "02_la_porte/mur" and _vu("[vagues] vague ") and _lignes.any(func(l: String) -> bool: return l.begins_with("[vagues] vague ") and " finie " in l),
+		"repoussée : Roland (%s)" % _etape())
 	_histoire.replique("pnj_maitre_d_armes")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
+
+
+func _nombre_venus() -> int:
+	var lecteur := RegEx.create_from_string("\\[vagues\\] vague \\d+ venue seule : (\\d+) ennemis")
+	for ligne in _lignes:
+		var trouve := lecteur.search(ligne)
+		if trouve != null:
+			return int(trouve.get_string(1))
+	return 0
 
 
 func _le_village(emmene: bool) -> void:

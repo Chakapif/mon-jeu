@@ -33,7 +33,7 @@
 		"leve_s": 12.0
 	},
 	"vague": {
-		"_": "Quête 2 (porte.gd). « portes » : le héros à moins de « pres_m » du château, la cloche sonne, la nuit tombe et on appelle la vague de l'horloge du monde ; une porte refermée, ou « minute_s » sans rien, et elle arrive. « vague » : refusée, on réessaie toutes les « reessai_s », et au bout de « secours_s » une vague simple part (vagues.gd). « mur » : Roland vient vers le héros à « roland_vitesse ».",
+		"_": "Quête 2 (porte.gd). « portes » : le héros à moins de « pres_m » du château, la cloche sonne, la nuit tombe et on appelle la vague de l'horloge du monde ; une porte refermée, ou « minute_s » sans rien, et elle arrive. Elle a toujours « ennemis » ennemis et vient pour la porte (intention « porte »). « vague » : refusée, on réessaie toutes les « reessai_s », et au bout de « secours_s » une vague simple part (vagues.gd). « mur » : Roland vient vers le héros à « roland_vitesse ».",
 		"quete": "02_la_porte",
 		"etape": "vague",
 		"centre": [
@@ -43,8 +43,9 @@
 		"pres_m": 70.0,
 		"reessai_s": 15.0,
 		"secours_s": 8.0,
-		"minute_s": 60.0,
-		"roland_vitesse": 2.4
+		"minute_s": 12.0,
+		"roland_vitesse": 2.4,
+		"ennemis": 11
 	},
 	"mur": {
 		"_": "Le mur des noms, dans la cour. Les anciens : ceux d'avant le joueur, cent ans de héros, usés. Puis les héros tombés du joueur (le compte), puis le héros en vie, une fois que Roland l'a gravé (fait:nom_grave). « places » : les noms qui tiennent sur la face ; au-delà, l'écriture se serre.",
