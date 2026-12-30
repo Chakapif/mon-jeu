@@ -75,7 +75,12 @@ func ouvrir() -> void:
 func toucher(joueur: Node3D) -> bool:
 	if not ouvert or not OutilsJoueur.vivant(joueur) \
 			or joueur.global_position.distance_to(global_position) > float(_reglages["portee"]):
+		if get_node("/root/Debug").une_par_seconde("autel refusé " + name):  # un pilote d'essai insiste à chaque image
+			Punitions.noter("autel %s : rien, %s" % [name, "il est fermé" if not ouvert
+			else "le héros est à terre" if not OutilsJoueur.vivant(joueur) else "le héros est à %.1f m (%.1f au plus)" % [
+					joueur.global_position.distance_to(global_position), float(_reglages["portee"])]])
 		return false
+	Punitions.noter("autel %s touché" % name)
 	ouvert = false
 	touche.emit(joueur)
 	return true
