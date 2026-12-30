@@ -2565,7 +2565,7 @@ Un ennemi qui frappe de près ne touche plus à travers une porte fermée, un mu
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
+Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. La tour du milieu en tient cinq, ou deux quand les deux moitiés sont déjà percées : des fentes y montent, puis elle s'écroule en blocs. Ce qui reste debout de chaque côté d'une brèche se casse aussi. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
 
 - **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.
 - **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
@@ -2575,6 +2575,9 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 |---|---|---|---|
 | où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 59.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
 | coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+| coups pour abattre la tour du milieu | 5 | 5 | `scripts/bdd/data/murs_cassables.json` |
+| coups quand elle est seule entre deux brèches | 2 | 2 | `scripts/bdd/data/murs_cassables.json` |
+| coups pour abattre un reste de mur | 1 | 1 | `scripts/bdd/data/murs_cassables.json` |
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
