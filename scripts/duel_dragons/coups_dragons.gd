@@ -98,8 +98,10 @@ func toucher_le_joueur(auteur: String, attaque: String) -> bool:
 	if stats.pv_courants >= avant:
 		return false  # bouclier, esquive ou /immortel
 	_retenir(attaque, "joueur")
-	duel.noter("%s touche le joueur, vie %d sur %d, sorties libres %d, place libre %d %%" % [nom, stats.pv_courants, stats.pv_max,
-			duel.espace.sorties(float(duel.reglages["fermer"]["sortie_m"])), roundi(duel.espace.part() * 100.0)])
+	# Vorndrak seul, Cethiel jamais vue : la place autour du joueur n'est pas mesurée.
+	var place: String = "" if duel.espace == null else ", sorties libres %d, place libre %d %%" % [
+			duel.espace.sorties(float(duel.reglages["fermer"]["sortie_m"])), roundi(duel.espace.part() * 100.0)]
+	duel.noter("%s touche le joueur, vie %d sur %d%s" % [nom, stats.pv_courants, stats.pv_max, place])
 	if stats.pv_courants > 0 and fiche(attaque).has("etourdit_s"):
 		Etourdissement.appliquer(duel.joueur, float(fiche(attaque)["etourdit_s"]))
 	joueur_touche.emit(auteur, attaque)
