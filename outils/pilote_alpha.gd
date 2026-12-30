@@ -404,6 +404,18 @@ func _jouer_l_histoire() -> void:
 	der.avancer()
 	for garde in fiches.size() + 2:
 		var fiche: Dictionary = der.quete_en_cours()
+		if fiche.is_empty() and _planche != "":
+			var faites := fiches.filter(func(f: Dictionary) -> bool: return der.situation(f) == "finie").map(
+				func(f: Dictionary) -> int: return int(f["numero"]))
+			var dernier: int = faites.max() if not faites.is_empty() else 0
+			var voulues := _planche_quetes.filter(func(n: int) -> bool: return n > dernier)
+			if not voulues.is_empty():
+				var dit := Commandes.executer("/histoire %d" % voulues[0])
+				_noter("planche : rien ne commence après %d, /histoire %d -> %s" % [dernier, voulues[0], dit])
+				_tricher("planche : quêtes hors planche sautées par /histoire N")
+				await _attendre(4.0)
+				if not der.quete_en_cours().is_empty():
+					continue
 		if fiche.is_empty():
 			var reste := fiches.filter(func(f: Dictionary) -> bool: return der.situation(f) == "a_venir")
 			if not reste.is_empty():
