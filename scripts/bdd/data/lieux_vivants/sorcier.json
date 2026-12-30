@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Le retour du sorcier (scripts/lieux/retour_du_sorcier.gd). Sa place : « x », « z », « cap_deg » ; le portail regarde vers son avant (+Z). Étapes : voir lieu_vivant.gd. « mondes » : les noms de data/mondes.json où mène le portail, l'un après l'autre. Distances en mètres, dans le repère du lieu [droite, avant]. Choix provisoires : le game designer tranche.",
+	"_lisez_moi": "Le retour du sorcier (scripts/lieux/retour_du_sorcier.gd). Sa place : « x », « z », « cap_deg » ; le portail regarde vers son avant (+Z). Étapes : voir lieu_vivant.gd. « destination » : ce qu'il y a derrière le portail, « combat_final » (le combat contre Sauron, en essai) ou « mondes » (les noms de data/mondes.json, l'un après l'autre). « combat_final » : la phase où il commence ; le retour devant le portail ; à quelle distance il se charge et le sorcier se montre ; « annonce_s », les secondes où il sort, tient son épée levée et rentre ; « vu_entrer_m », assez près pour l'avoir vu entrer lui-même : pas de seconde annonce ; combien de temps le portail attend encore après un combat quitté. Distances en mètres, dans le repère du lieu [droite, avant]. Choix provisoires : le game designer tranche.",
 	"systeme": "lieu_sorcier",
 	"nom": "Le retour du sorcier",
 	"x": -8,
@@ -8,6 +8,9 @@
 	"rayon_m": 14,
 	"arrivee_m": [0, 0, 20],
 	"depart": "bientot",
+	"destination": "combat_final",
+	"combat_final": {"phase": 1, "retour_m": 5.0, "charge_a_m": 60, "annonce_a_m": 16, "annonce_s": [0.7, 1.5, 0.8],
+		"vu_entrer_m": 35, "attend_encore_s": 120},
 	"mondes": ["arene_vide"],
 	"portail_m": [5.0, 7.0],
 	"sorcier_m": 3.0,
