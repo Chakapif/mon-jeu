@@ -463,6 +463,8 @@ func _plus_rien() -> void:
 	await _secondes(14.0)
 	_combat.lancer("geant_chevalier")
 	await _secondes(13.0)
+	_donnees.equiper("arme", "arc")  # la pierre du bâton luit : elle part avec lui (pierre_du_baton.gd)
+	await _images(3)
 	_verifier(get_node_count() <= avant, "tous les effets se sont retirés (%d nœuds, puis %d)" % [avant, get_node_count()])
 	_combat._recharges.clear()
 	_combat.lancer("geant_chevalier")
