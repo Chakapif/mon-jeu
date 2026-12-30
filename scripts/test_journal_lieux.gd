@@ -16,9 +16,11 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Journal : portails et ciel ===")
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _lignes.append(texte))
+	var monde := Node3D.new()  # l'éclair d'ouverture se pose sur son parent
+	root.add_child(monde)
 	for chemin in ["res://scripts/portail_foudre.gd", "res://scripts/boss_final/decor/portail_ancien.gd"]:
 		var portail: Node3D = load(chemin).new()
-		root.add_child(portail)
+		monde.add_child(portail)
 		portail.global_position = Vector3(2.0, 0.0, 5.0)
 		await process_frame
 		var avant := _lignes.size()
@@ -37,6 +39,7 @@ func _lancer() -> void:
 	_verifier(_cherche("[ciel] il s'assombrit en 2.0 s", avant) != "" and _cherche("[ciel] il s'éclaircit", avant) != "",
 		"le ciel qui s'assombrit puis s'éclaircit a ses deux lignes")
 	ciel.free()
+	monde.free()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
