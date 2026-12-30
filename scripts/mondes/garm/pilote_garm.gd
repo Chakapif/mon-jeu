@@ -181,7 +181,7 @@ func _sortir_de_la_zone(lui: Node3D) -> bool:
 	if _sortie == Vector3.INF and lui.coup["forme"] == "cone":
 		# L'éventail devant lui : en arrière, ou de côté si derrière c'est le vide.
 		var ecart := _a_plat(_heros.global_position - lui._pied)
-		var dos := ecart.normalized() if ecart.length() > 0.3 else lui._sens
+		var dos: Vector3 = ecart.normalized() if ecart.length() > 0.3 else lui._sens
 		_sortie = _heros.global_position + dos * (float(lui.coup["portee_m"]) + 1.2 - ecart.length())
 		if _mal_place(_sortie):
 			_sortie = _heros.global_position + lui._sens.cross(Vector3.UP) * 3.5
