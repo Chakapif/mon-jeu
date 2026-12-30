@@ -91,6 +91,9 @@
    "rapproche_s": {
     "type": "number"
    },
+   "tant_que_tenue": {
+    "type": "boolean"
+   },
    "vers_le_pas": {
     "type": "boolean"
    },
@@ -149,7 +152,7 @@
    "hauteur_pleine_m": {"type": "number", "exclusiveMinimum": 0},
    "pente_degres": {"type": "number", "exclusiveMinimum": 0, "maximum": 90},
    "vitesse_m_s": {"type": "number", "exclusiveMinimum": 0},
-   "plante_s": {"type": "number", "minimum": 0},
+   "rebond_m": {"type": "number", "exclusiveMinimum": 0},
    "degats_max": {"type": "integer"},
    "rayon_max": {"type": "number"},
    "acheve": {"type": "boolean"},

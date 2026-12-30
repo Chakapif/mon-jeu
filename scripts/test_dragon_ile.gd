@@ -235,7 +235,7 @@ func _on_le_frappe_partout() -> void:
 		"derrière, c'est la queue qu'on frappe, à %.0f m du milieu du corps" % _corps.global_position.distance_to(_sommet()))
 
 
-# Avec une épée : l'arc tire tout seul, on ne saurait pas qui l'a blessé.
+# Avec une épée : le piqué vaut pour toutes les armes.
 func _le_pique_l_atteint() -> void:
 	print("\n-- Le piqué de l'elfe --")
 	current_scene.get_node("CommandesStyles").style(PackedStringArray(["elfe", "rare"]))
@@ -244,12 +244,18 @@ func _le_pique_l_atteint() -> void:
 	var combat := _corps.get_node("CombatJoueur")
 	var pique: Node = combat.pouvoirs.pique
 	for degres in [0.0, 90.0, 180.0]:
+		combat.rendre_tous_les_sorts()  # sinon le dragon tourne pendant la recharge
 		await _poser(_autour(degres, 4.0))
 		await _attendre(func() -> bool: return combat.lancer("pique"))
 		var avant := _pv()
 		var plonge := pique.en_cours() as bool
 		await _attendre(func() -> bool: return not pique.en_cours(), 300)
-		_verifier(plonge and _pv() < avant and _corps.is_on_floor(), "à %d degrés de sa tête : il plonge et le blesse de %d" % [degres, avant - _pv()])
+		var perdu: int = avant - _pv()
+		await _images(3)  # l'élan part à l'image suivante
+		var monte: bool = _corps.velocity.y > 0.0
+		var retombe: bool = await _attendre(_corps.is_on_floor, 300)
+		_verifier(plonge and perdu > 0, "à %d degrés de sa tête : il plonge et le blesse de %d" % [degres, perdu])
+		_verifier(monte and retombe and _corps.global_position.distance_to(_sommet()) < 22.0, "puis il rebondit et retombe sur l'île")
 
 
 func _il_ne_pousse_personne() -> void:

@@ -1,6 +1,6 @@
 extends Node
 ## =============================================================================
-## pique_de_l_elfe.gd — Le piqué : plonger sur la foule et y planter son arme
+## pique_de_l_elfe.gd — Le piqué : plonger sur la foule, y planter son arme, rebondir
 ## =============================================================================
 ## Posé par pouvoirs.gd. Tous les nombres sont dans capacites.json (« pique »).
 ##
@@ -14,8 +14,11 @@ extends Node
 ## Même geste, même choc et mêmes dégâts avec toutes les armes : seule leur couleur compte
 ## (Styles.force_de_la_couleur). Rien ne le protège, ni en l'air ni à l'arrivée.
 ##
-## Il ressemble au plongeon de la carte d'essai (plongeon.gd), sans vol plané, sans rebond,
-## sans chute à payer, et sans rester planté dans le sol.
+## Le choc le renvoie aussitôt en l'air, à « rebond_m » : c'est un saut ordinaire, que les
+## touches de déplacement dirigent (Pouvoirs.rebondir()).
+##
+## Il ressemble au plongeon de la carte d'essai (plongeon.gd), sans vol plané, sans chute à
+## payer, et sans rester planté dans le sol.
 
 ## [param force] : de 0 (tombé de bas) à 1.
 signal choc(point: Vector3, force: float)
@@ -35,7 +38,7 @@ const SAUT_DE_POSITION := 3.0
 ## Sans rien toucher, il s'arrête là.
 const DUREE_MAX_S := 4.0
 
-enum Etat { REPOS, MONTE, FOND, PLANTE }
+enum Etat { REPOS, MONTE, FOND }
 
 var etat := Etat.REPOS
 
@@ -112,9 +115,7 @@ func _physics_process(delta: float) -> void:
 			_avancer()
 			if _joueur.is_on_floor() or _contre_un_colosse():
 				_planter()
-		Etat.PLANTE:
-			if _temps >= float(_fiche["plante_s"]):
-				arreter()
+				_rebondir()
 	_avant = _joueur.global_position
 
 
@@ -174,10 +175,12 @@ func _contre_un_colosse() -> bool:
 	return false
 
 
+func _rebondir() -> void:
+	_pouvoirs.rebondir(float(_fiche["rebond_m"]))
+	arreter()
+
+
 func _planter() -> void:
-	etat = Etat.PLANTE
-	_temps = 0.0
-	_joueur.velocity = Vector3.ZERO
 	var tombe := _haut - _joueur.global_position.y
 	var force := clampf(inverse_lerp(float(_fiche["elan_m"]), float(_fiche["hauteur_pleine_m"]), tombe), 0.0, 1.0)
 	var rayon := lerpf(_fiche["rayon"], _fiche["rayon_max"], force)
