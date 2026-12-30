@@ -13,7 +13,7 @@
 		{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" },
 		{ "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }
 	],
-	"_portes": "Les grandes portes. Le héros approche à « ouvre_m » : elle s'ouvre, si le pays est là. Elle se referme quand il est à « ferme_m ». « phrase_m » : d'où elle dit qu'elle est barrée. « detail_m » : au-delà, sa version simple. « barre_m » : la barre glisse d'autant dans le mur.",
+	"_portes": "Les grandes portes. Le héros approche à « ouvre_m » : elle s'ouvre, si le pays est là. Elle se referme quand il est à « ferme_m ». « phrase_m » : d'où elle dit qu'elle est barrée. « detail_m » : au-delà, sa version simple. « barre_m » : la barre glisse d'autant dans le mur. « feu » : la lueur de ses deux braseros, sans ombre.",
 	"portes": {
 		"ouvre_m": 45.0,
 		"ferme_m": 90.0,
@@ -22,7 +22,8 @@
 		"angle_deg": 72.0,
 		"herse_m": 1.2,
 		"barre_m": 7.8,
-		"duree_s": { "herse": 1.5, "battants": 2.6 }
+		"duree_s": { "herse": 1.5, "battants": 2.6 },
+		"feu": { "force": 5.0, "portee_m": 16.0, "vu_m": 130.0 }
 	},
 	"_postes": "PROVISOIRE : les squelettes qui se tenaient au-delà du mur, ramenés à l'intérieur, groupe par groupe, au plus près : x, hauteur, z. Le nom vient de l'ordre de postes_ennemis.json.",
 	"postes": {
