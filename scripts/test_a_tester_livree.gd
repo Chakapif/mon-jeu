@@ -105,6 +105,8 @@ func _lancer() -> void:
 		if ligne["commande"] in ["/lieu siege", "/garm"]:
 			continue  # une autre carte, un autre monde : essayés à la fin
 		var bouton := _panneau._contenu.get_node(ligne["id"]).get_node_or_null("Aller") as Button
+		if ligne["id"] == "garlon":
+			continue  # la clairière de Garlon, un autre monde : essayée à la fin
 		if bouton == null:
 			_verifier(essai.any(func(l: Dictionary) -> bool: return l["id"] == ligne["id"] and (l.get("sans_bouton", false) or fiches.get(l.get("fiche", ""), {}).has("sans_bouton"))), "%s : pas de bouton, et c'est voulu" % ligne["id"])
 			continue
@@ -181,6 +183,16 @@ func _lancer() -> void:
 	await _ouvrir("jeanzantest")
 	_verifier(_panneau.est_ouvert() and _rangees() == ["la_mienne"] and _panneau._contenu.has_node("la_mienne/Aller"), "allumée dans les données seulement : la liste est là, bouton compris")
 	Liste.livree = du_jeu
+
+	print("\n-- Garlon, dans sa clairière --")
+	_effacer()
+	await _ouvrir("essai")
+	joueur.personnage.immortel = true
+	chat = get_first_node_in_group("terminal")
+	_panneau._contenu.get_node("garlon/Aller").pressed.emit()
+	await _images(240)
+	var dans_la_neige := preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
+	_verifier(dans_la_neige != null and dans_la_neige.ailleurs(), "« Y aller » mène dans la clairière : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
 
 	await _essayer_le_siege(donnees["listes"]["grand_siege"]["lignes"])
 	_effacer()
