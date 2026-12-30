@@ -38,6 +38,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
+	"armes_realistes": "Armes réalistes (sinon celles du chevalier)",
 	"loup_compagnon": "Un loup à sauver",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",

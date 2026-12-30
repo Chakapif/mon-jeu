@@ -167,7 +167,8 @@
 		"effet": "blocage",
 		"survie": true,
 		"duree_blocage": 2.0,
-		"modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_square.gltf"
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_square.gltf",
+		"modele_realiste": "res://assets/armes_heros/bouclier_rond.glb"
 	},
 	{
 		"_recharge": "la même que le lever de bouclier (« sans_bouclier » dans styles.json). Elle part à la fin : 2 + 36 = 38 s entre deux parades",
