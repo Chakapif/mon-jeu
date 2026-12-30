@@ -5,8 +5,8 @@ extends Node
 ## Posé par tisseombre.gd, dont il suit les signaux ; rien ici ne touche au jeu.
 ## Une seule règle le distingue d'une attaque ennemie : rien au sol, jamais une zone,
 ## jamais de lumière. Tout est sur lui, sur sa cible, ou un fil entre les deux.
-## Ses sorts ont chacun leur fumée d'impact (effets_heros.json, « vide_… ») : presque noire,
-## quelques braises violettes sourdes, rien de vif.
+## Ses sorts ont chacun leur fumée d'impact (effets_heros.json, « vide_… ») : violet sombre,
+## quelques braises violettes sourdes, rien de vif. Celle du trait part du projectile (« impacts »).
 ## Coût tenu : FILS rubans au plus (un dessin chacun), FUMEES petites bouffées collées au
 ## corps, et un passage de plus sur son corps pendant la forme.
 
@@ -61,12 +61,9 @@ func _ready() -> void:
 	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void:
 		_tendre(cible, 0.6, 0.55)
 		_impact("vide_dernier_mot", cible))
-	Joueur.coup_donne.connect(_sur_coup_donne)
 
 
 func _exit_tree() -> void:
-	if Joueur.coup_donne.is_connected(_sur_coup_donne):
-		Joueur.coup_donne.disconnect(_sur_coup_donne)
 	_deshabiller()
 	if _robe != null:
 		_robe.retirer()
@@ -146,14 +143,6 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 	fumee.color_ramp = fondu
 	sur.add_child(fumee)
 	return fumee
-
-
-# Le trait qui touche : une fumée qui se déchire sur la cible.
-func _sur_coup_donne(cible: Node3D, sort: String, _voulu: int, pris: int, evite: String, _critique: bool) -> void:
-	if _regles._combat.facon != _regles:
-		return
-	if sort == Tisseombre.TRAIT and (pris > 0 or evite == Tisseombre.CoupDonne.MANNEQUIN):
-		_impact("vide_trait", cible)
 
 
 func _impact(nom: String, cible: Node3D) -> void:

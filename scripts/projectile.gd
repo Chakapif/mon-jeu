@@ -161,7 +161,7 @@ func _masque_en_vol() -> int:
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
 	if _trainee:
-		EffetsHeros.impact(get_parent(), touche, point, direction, EffetsHeros.tir_fort(fiche))
+		EffetsHeros.impact(get_parent(), touche, point, direction, EffetsHeros.tir_fort(fiche), fiche.get("id", ""))
 	if touche.has_method("subir_degats"):
 		touche_ennemi.emit()
 	if is_in_group("projectiles_joueur"):

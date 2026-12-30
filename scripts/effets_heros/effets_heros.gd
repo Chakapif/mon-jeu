@@ -82,8 +82,12 @@ static func _tourner(sens: Vector3, fiche: Dictionary) -> Vector3:
 
 
 ## La gerbe du coup reçu par [param cible] : os, corps ou décor.
-static func impact(monde: Node, cible: Node, point: Vector3, sens: Vector3, fort: bool) -> Node3D:
+## [param sort] : un sort qui a son propre impact (« tirs.impacts »), quelle que soit la matière.
+static func impact(monde: Node, cible: Node, point: Vector3, sens: Vector3, fort: bool, sort := "") -> Node3D:
 	var sol := (cible as Node3D).global_position.y if cible is CharacterBody3D else -1000.0
+	var propre: Dictionary = reglages()["tirs"].get("impacts", {})
+	if propre.has(sort):
+		return jouer(monde, propre[sort], point, sens, sol)
 	var nom := "impact_" + matiere(cible)
 	if fort and reglages()["effets"].has(nom + "_fort"):
 		nom += "_fort"

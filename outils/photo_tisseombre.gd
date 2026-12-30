@@ -6,7 +6,8 @@ extends SceneTree
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
 ##   ... -- dossier tenue : le héros avec son arc et son armure, puis la tenue prêtée.
-##   ... -- dossier sorts : la fumée d'impact de chaque sort, trois vues chacun (au coup,
+##   ... -- dossier sorts [trait malediction dernier-mot] : la fumée d'impact de chaque sort (ou
+##                          de ceux-là), trois vues chacun (au coup,
 ##                          un instant après, quand elle retombe).
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
@@ -71,7 +72,7 @@ func _lancer() -> void:
 		quit()
 		return
 	if "sorts" in mots:
-		await _les_sorts(combat)
+		await _les_sorts(combat, mots)
 		quit()
 		return
 
@@ -125,7 +126,7 @@ func _lancer() -> void:
 
 
 # Chaque sort lancé pour de bon sur le mannequin ; les vues suivent l'apparition de sa fumée.
-func _les_sorts(combat: Node) -> void:
+func _les_sorts(combat: Node, mots: PackedStringArray) -> void:
 	_cacher_l_interface()
 	var cible: Node3D = _ennemis[0]
 	var camera := Camera3D.new()
@@ -141,6 +142,9 @@ func _les_sorts(combat: Node) -> void:
 	for vue: Array in [[Tisseombre.TRAIT, "vide_trait", "trait"],
 			[Tisseombre.MALEDICTION, "vide_malediction", "malediction"],
 			[Tisseombre.DERNIER_MOT, "vide_dernier_mot", "dernier-mot"]]:
+		var voulus := ["trait", "malediction", "dernier-mot"].filter(func(n: String) -> bool: return n in mots)
+		if not voulus.is_empty() and not vue[2] in voulus:
+			continue
 		_t._temps = 14.0
 		combat._recharges.clear()
 		_joueur.get_node("Ciblage").choisir(cible)

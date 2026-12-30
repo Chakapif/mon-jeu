@@ -4,8 +4,8 @@
 	"maximum": 14,
 	"_matieres": "Ce qu'arrache un coup, selon le début de l'identifiant du personnage (pnjs.json) : effets « impact_… ». Sinon « corps » ; un mur ou un arbre : « decor ».",
 	"matieres": { "squelette": "os", "mannequin": "decor" },
-	"_tirs": "par_geste : la traînée selon le geste de tir de l'arme ; « _fort » s'ajoute pour les sorts de la liste. par_sort : une traînée à lui.",
-	"tirs": { "par_sort": { "tir_en_eventail": "eventail", "pluie_fleches_elfe": "eventail", "trait_du_vide": "trait_d_ombre" }, "par_geste": { "Ranged_Bow_Release": "fleche", "Throw": "lame_lancee" }, "autre": "carreau", "forts": ["tir_puissant", "tir_en_eventail"] },
+	"_tirs": "par_geste : la traînée selon le geste de tir de l'arme ; « _fort » s'ajoute pour les sorts de la liste. par_sort : une traînée à lui. impacts : un sort qui a son propre impact, quelle que soit la matière touchée.",
+	"tirs": { "par_sort": { "tir_en_eventail": "eventail", "pluie_fleches_elfe": "eventail", "trait_du_vide": "trait_d_ombre" }, "par_geste": { "Ranged_Bow_Release": "fleche", "Throw": "lame_lancee" }, "autre": "carreau", "forts": ["tir_puissant", "tir_en_eventail"], "impacts": {"trait_du_vide": "vide_trait"} },
 	"_trainees": "couleur, force (éclat), voile (l'air remué autour du trait vif), finesse (plus haut : trait plus fin). Sans largeur_m, c'est une lame.",
 	"trainees": {
 		"lame": { "duree_s": 0.14, "couleur": "b4babf", "force": 0.7, "voile": 0.4 },
@@ -115,16 +115,16 @@
 		"vide_trait": {
 			"eclat": { "duree_s": 0.08, "taille_m": 0.4, "allonge": 1.6, "couleur": "6e2f58", "force": 0.3 },
 			"etincelles": { "nombre": 7, "vitesse_m_s": [2.0, 6.0], "ouverture_degres": 80.0, "vie_s": [0.2, 0.45], "taille_m": [0.012, 0.022], "couleur": "8d5674", "couleur_fin": "1c0a18", "pose_s": 0.03, "frein": 5.0, "gravite": 1.0 },
-			"poussiere": { "nombre": 9, "vitesse_m_s": [0.6, 2.4], "ouverture_degres": 120.0, "vie_s": [0.45, 0.9], "taille_m": [0.45, 0.95], "couleur": "1c0a18", "opacite": 0.62, "image": "res://assets/effets/particules/smoke_07.png", "frein": 4.0, "montee": 0.35 }
+			"poussiere": { "nombre": 9, "vitesse_m_s": [0.6, 2.4], "ouverture_degres": 120.0, "vie_s": [0.45, 0.9], "taille_m": [0.45, 0.95], "couleur": "3b2338", "opacite": 0.72, "image": "res://assets/effets/particules/smoke_07.png", "frein": 4.0, "montee": 0.35 }
 		},
 		"vide_malediction": {
-			"poussiere": { "nombre": 12, "vitesse_m_s": [0.3, 1.2], "ouverture_degres": 60.0, "vie_s": [0.7, 1.3], "taille_m": [0.5, 1.1], "couleur": "2a1226", "opacite": 0.55, "image": "res://assets/effets/particules/smoke_07.png", "autour_m": 0.35, "frein": 1.5, "montee": 0.9 },
+			"poussiere": { "nombre": 12, "vitesse_m_s": [0.3, 1.2], "ouverture_degres": 60.0, "vie_s": [0.7, 1.3], "taille_m": [0.5, 1.1], "couleur": "4a2a45", "opacite": 0.7, "image": "res://assets/effets/particules/smoke_07.png", "autour_m": 0.35, "frein": 1.5, "montee": 0.9 },
 			"etincelles": { "nombre": 5, "vitesse_m_s": [0.4, 1.4], "ouverture_degres": 50.0, "vie_s": [0.5, 0.9], "taille_m": [0.01, 0.018], "couleur": "7f548f", "couleur_fin": "1c0a18", "pose_s": 0.04, "frein": 1.5, "gravite": -0.6 }
 		},
 		"vide_dernier_mot": {
 			"eclat": { "duree_s": 0.12, "taille_m": 0.9, "allonge": 1.8, "couleur": "7a2f5c", "force": 0.45 },
 			"etincelles": { "nombre": 18, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 160.0, "vie_s": [0.3, 0.7], "taille_m": [0.014, 0.028], "couleur": "8d5674", "couleur_fin": "1c0a18", "pose_s": 0.034, "frein": 4.0, "gravite": 2.0 },
-			"poussiere": { "nombre": 22, "vitesse_m_s": [1.0, 4.5], "ouverture_degres": 180.0, "vie_s": [0.6, 1.3], "taille_m": [0.8, 1.8], "couleur": "160814", "opacite": 0.7, "image": "res://assets/effets/particules/smoke_07.png", "frein": 3.5, "montee": 0.5 }
+			"poussiere": { "nombre": 22, "vitesse_m_s": [1.0, 4.5], "ouverture_degres": 180.0, "vie_s": [0.6, 1.3], "taille_m": [0.8, 1.8], "couleur": "2e1a2c", "opacite": 0.8, "image": "res://assets/effets/particules/smoke_07.png", "frein": 3.5, "montee": 0.5 }
 		}
 	}
 }
