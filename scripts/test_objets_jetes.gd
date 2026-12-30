@@ -119,6 +119,9 @@ func _tester_fichier() -> void:
 func _tester_jet() -> void:
 	print("\n-- Jeter, ramasser --")
 	_joueur.reinitialiser()
+	# Loin de Maëlle : quand le clic la prendrait, l'invite se tait.
+	_scene.get_node("Player").global_position = Vector3(0.0, 1.0, 0.0)
+	await _attendre(1.0)
 	var sac: Inventaire = _joueur.inventaire
 	var grille := await _preparer({A_NIVEAU: 1, POTION: 25})
 	sac.deplacer(1, sac, 7)  # la pile de 20, pas la plus petite

@@ -11,7 +11,11 @@ extends Node3D
 ## La grande carte lit obtenir_postes() (nœud du groupe "postes_ennemis").
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+<<<<<<< origin/main
 const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
+=======
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+>>>>>>> 3f11311eeb5d7304a11c09df38d4e3abcc2d47e4
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
@@ -51,7 +55,7 @@ func _ready() -> void:
 
 func _charger_postes() -> void:
 	# Une carte peut poser certains ennemis ailleurs (Catalogue).
-	var ailleurs := Catalogue.deplacements_ennemis()
+	var ailleurs := Catalogue.deplacements_ennemis().merged(MarcheVersLeNord.postes(), true)
 	# Les ennemis posés à la main dans la scène sont des postes comme les autres.
 	var poses := get_node_or_null("../Ennemis")
 	if poses != null:
