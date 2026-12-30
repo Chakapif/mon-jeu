@@ -252,9 +252,9 @@ func _les_deux_poignards() -> void:
 		await _avec([])
 		await _prendre(["lancer_poignards"] + ([facon] if facon != "" else []))
 		var e := _poser(Vector3(0.0, 0.0, 9.0))
-		var entre := _poser(Vector3(0.9, 0.0, 5.0))
+		var entre := _poser(Vector3(-0.9, 0.0, 5.0))
 		var a_cote := _poser(Vector3(1.45, 0.0, 9.0))
-		entre.global_position.x = _joueur.global_position.x + 0.9
+		entre.global_position.x = _joueur.global_position.x - 0.9
 		await _viser(e)
 		await _tirer("lancer_poignards", 2.4)
 		recus[facon] = [_perdus(e), _perdus(a_cote)]

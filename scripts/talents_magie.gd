@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var rayon: float = _talents.reglage("solitude", "rayon_m")
 	for ennemi: Node3D in _sorts.ennemis_atteignables():
-		if _combat._distance(ennemi) < rayon:
+		if Explosion.distance_au_corps(_joueur.global_position, ennemi) < rayon:  # la hauteur compte
 			return
 	_sorts.rendre_mana("solitude", "", delta)
 
