@@ -10,7 +10,7 @@
 			"lignes": [
 				{"id": "feux", "fiche": "lieu_feux", "texte": "Les feux d'alarme : clic droit sur le brasero pour prendre une torche, allume le premier bûcher, et regarde les autres répondre au loin"},
 				{"id": "kraken", "fiche": "vieux_poulpe", "texte": "Le Kraken est devenu un poulpe géant : combats-le dans sa boule d'eau. Entrée, puis /stop, te ramène", "trace": "\\[boss eau\\] phase [2-9]"},
-				{"id": "maison", "fiche": "maison_realiste", "texte": "Le bouton pose une maison de rondins devant toi : fais-en le tour, puis entre. Coche la case toi-même", "au_clic": true},
+				{"id": "maison", "texte": "Une maison de rondins, près de la tour sud du dôme : fais-en le tour, puis entre. Coche la case toi-même", "lieu": [26.6, 1.5, 140], "au_clic": true},
 				{"id": "meubles", "texte": "Meuble ta maison : le bouton donne du bois. H pour bâtir, 1 un sol, puis dessus 5 un lit ou 7 une armoire. R les tourne", "commande": "/objet_donner buche 40", "trace": "\\[butin\\] construit \\((lit|armoire)\\)"},
 				{"id": "lit", "fiche": "lit_de_repos", "texte": "Clic droit sur le lit : le héros s'allonge sous la couverture. Vie et mana pleines en 5 secondes", "trace": "\\[lit\\] s'allonge"},
 				{"id": "combat_final", "texte": "Le combat final contre Sauron, dans le Néant, depuis le début. Entrée, puis /phase 0, t'en fait sortir", "commande": "/phase 1", "trace": "\\[boss final\\] étape"},
@@ -35,7 +35,7 @@
 				{"id": "arene", "fiche": "galerie", "texte": "L'arène d'Aldric : clic droit sur lui, et fais venir les créatures du jeu à leur vraie taille"},
 				{"id": "planeur", "fiche": "vol_combat_vif", "texte": "Le tremplin et le planeur : regarde en bas pour piquer, en haut pour remonter. Espace deux fois ferme la voile", "trace": "\\[vol\\] vol plané .*jauge jusqu'à [1-9]"},
 				{"id": "longue_vue", "fiche": "longue_vue", "texte": "La longue-vue : tiens V pour la prendre, Espace pour t'envoler, clic droit tenu pour viser"},
-				{"id": "commandes", "texte": "Tout se lance aussi au chat : Entrée, puis /aide. Les mêmes choses ont leur bouton dans F1, onglet « Lancer »", "commande": "/aide", "trace": "\\[terminal\\] /aide"}
+				{"id": "commandes", "texte": "Tout se lance aussi au chat : Entrée, puis /aide, et dans F1, onglet « Lancer ». Le bouton montre où tu peux aller", "commande": "/lieu", "trace": "\\[terminal\\] /(aide|lieu)"}
 			]
 		},
 		"grand_siege": {
