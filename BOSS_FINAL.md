@@ -395,8 +395,14 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Personnage | Où on en est |
 |---|---|
 | Sorcier | aux portails du lac et des îles, sur la carte d'essai : le roi déchu (système « roi_dechu ») ; ailleurs, l'ancien : `assets/quaternius/sorcier/sorcier.glb` |
-| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet |
+| Élémentaire | en place : `assets/boss_final/foudre/chevalier.glb`, un chevalier de pierre sans tête, avec une foudre bleue et violette (« Stone Knight » de MZAK3D, CC-BY 4.0) |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
 | Griffon | en place : un grand gypaète réaliste, dix gestes, dans `assets/boss_final/griffon/` (« modele » de `air.json`) ; l'ancien, `griffon.glb`, reste à côté |
 | Ver | en place, réaliste : écailles, chair et os, dans `assets/boss_final/ver/` ; les colonnes et les rochers de son île aussi. Matières : « matieres » de `terre.json`. Ce qu'on voit de son dos et de son ventre est posé sur les obstacles d'avant, qui n'ont pas changé. L'ancien est dans `banque/boss/ver_dessine/` |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
+
+**Les mondes autour des combats** (ce qu'on voit seulement ; aucune règle n'en dépend)
+
+| Plateforme | Où on en est |
+|---|---|
+| Foudre | les sept plateformes et le sanctuaire sont les sommets de pics de roche noire, qui sortent d'une mer de nuages. Au-dessus, l'orage tourne autour du sanctuaire et un jour pâle tombe par son œil ; il pleut sur la vieille pierre. Des éclairs tombent très loin, derrière les montagnes : jamais une attaque. À sa mort, le tonnerre ouvre le ciel. Réglages : `monde_foudre.json`. Code : `scripts/boss_final/foudre/monde/` et `nuages.gd` |

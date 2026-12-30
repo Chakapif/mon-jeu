@@ -7,37 +7,58 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
+const Fondu := preload("res://scripts/fondu_arbres.gd")
 
 const ANNEAUX := 9
+## Le dernier anneau, par rapport au premier.
+const BOUT := 0.8
 ## Secondes pour sortir et pour rentrer.
 const SORTIE := 0.35
 const RENTREE := 0.6
 ## Assommé, il titube : son corps roule de tant de degrés, d'un côté puis de l'autre.
 const TITUBE_DEG := 7.0
+## Entre la caméra et le héros, il s'efface d'un seul tenant en 1 / EFFACE seconde.
+const EFFACE := 4.0
 
 var tete: Node3D
 
 var _anneaux: Array[Node3D] = []
 var _pas := 0.0           # entre deux anneaux
+var _fourreau := Skeleton3D.new()  # la peau sous les anneaux, un os chacun
 var _courbe := Curve3D.new()
 var _avance := 0.0        # où est la tête sur la courbe
 var _geste: Tween
 var _titube := -1.0       # secondes depuis qu'il est assommé ; négatif : il ne l'est pas
 var _couches := {}        # morceau -> sa pose, sans le roulis
 var _pluie: CPUParticles3D  # le sable qui retombe de son dos
+var _rayon := 0.0
+var _efface := 0.0        # de 0, entier, à 1, invisible
 
 
 func _init(rayon := 2.2) -> void:
+	_rayon = rayon
 	_pas = rayon * 0.95
 	tete = Formes.tete(rayon)
 	add_child(tete)
 	for i in ANNEAUX:
-		var anneau := Formes.anneau(rayon * lerpf(1.0, 0.8, float(i) / ANNEAUX), _pas * 1.05)
+		var anneau := Formes.anneau(rayon * lerpf(1.0, BOUT, float(i) / ANNEAUX), _pas * 1.05)
 		_anneaux.append(anneau)
 		add_child(anneau)
+	_coudre_le_fourreau()
 	_pluie = Formes.sable_qui_retombe(rayon * 1.3)
 	add_child(_pluie)
 	visible = false
+
+
+func _coudre_le_fourreau() -> void:
+	for i in ANNEAUX:
+		_fourreau.add_bone("anneau_%d" % i)
+		_fourreau.set_bone_rest(i, Transform3D(Basis.IDENTITY, Vector3.FORWARD * i * _pas))
+	var peau := Formes.maille(Formes.Chairs.fourreau(_rayon, _pas, ANNEAUX, BOUT), Formes.Chairs.matiere("ecailles"))
+	peau.skin = _fourreau.create_skin_from_rest_transforms()
+	_fourreau.add_child(peau)
+	peau.skeleton = NodePath("..")
+	add_child(_fourreau)
 
 
 ## Où est la tête, dans le monde.
@@ -95,6 +116,31 @@ func _a_plat(vers: Vector3) -> Vector3:
 	return vers.normalized() if vers.length() > 0.1 else Vector3.BACK
 
 
+# Son corps est creux : la caméra dedans, on n'en verrait que les anneaux, l'un derrière
+# l'autre. Dès qu'il coupe le trajet de la caméra au héros, il s'efface tout entier. Un bout
+# qui est derrière le héros ne coupe rien : on peut s'en approcher jusqu'à le toucher.
+func _process(delta: float) -> void:
+	if not visible and _efface == 0.0:
+		return
+	var voulu := 0.0
+	var camera := get_viewport().get_camera_3d()
+	if visible and camera != null:
+		var ici := camera.global_position
+		var bras := camera.get_parent() as SpringArm3D
+		var heros := bras.global_position if bras != null else ici
+		for morceau: Node3D in [tete] + _anneaux:
+			if morceau.visible:
+				var centre := morceau.global_position
+				var proche := Geometry3D.get_closest_point_to_segment(centre, ici, heros)
+				var bord := _rayon * (1.0 if bras != null and proche.is_equal_approx(heros) else 1.12)
+				voulu = maxf(voulu, 1.0 - smoothstep(bord - _rayon * 0.2, bord, proche.distance_to(centre)))
+	var avant := _efface
+	_efface = move_toward(_efface, voulu, EFFACE * delta)
+	if _efface != avant:
+		Fondu.effacer_en_entier(self, _efface)
+		_pluie.color.a = 1.0 - _efface  # sinon son sable tomberait de rien, devant nos yeux
+
+
 # Le roulis, des anneaux jusqu'à la tête : il ne touche pas aux places, seulement aux poses.
 func _physics_process(delta: float) -> void:
 	if _titube < 0.0:
@@ -142,6 +188,24 @@ func _avancer(distance: float) -> void:
 	_poser(tete, distance)
 	for i in _anneaux.size():
 		_poser(_anneaux[i], distance - (i + 0.9) * _pas)
+	_tendre_le_fourreau()
+
+
+# Chaque os va sur son anneau. Il se tourne au plus court depuis celui d'avant : la peau plie
+# sans se tordre, même là où les anneaux changent de haut.
+func _tendre_le_fourreau() -> void:
+	var chez_lui := _fourreau.global_transform.affine_inverse()
+	var tour := Basis.IDENTITY
+	for i in _anneaux.size():
+		var distance := maxf(_avance - (i + 0.9) * _pas, 0.0)
+		tour = (Basis(Quaternion(tour.z, _cap_a(distance))) * tour).orthonormalized()
+		_fourreau.set_bone_global_pose(i, chez_lui * Transform3D(tour, _courbe.sample_baked(distance)))
+
+
+# Où va le corps, à cette distance le long de la courbe.
+func _cap_a(distance: float) -> Vector3:
+	var cap := (_courbe.sample_baked(distance) - _courbe.sample_baked(maxf(distance - 0.4, 0.0))).normalized()
+	return cap if cap.length() > 0.5 else Vector3.UP
 
 
 func _poser(morceau: Node3D, distance: float) -> void:
@@ -149,10 +213,7 @@ func _poser(morceau: Node3D, distance: float) -> void:
 	if distance <= 0.0:
 		return
 	var ici := _courbe.sample_baked(distance)
-	var derriere := _courbe.sample_baked(maxf(distance - 0.4, 0.0))
-	var devant := (ici - derriere).normalized()
-	if devant.length() < 0.5:
-		devant = Vector3.UP
+	var devant := _cap_a(distance)
 	var haut := Vector3.UP if absf(devant.y) < 0.95 else Vector3.BACK
 	morceau.global_transform = Transform3D(Basis.looking_at(-devant, haut), ici)
 	_couches[morceau] = morceau.global_transform

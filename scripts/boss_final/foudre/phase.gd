@@ -65,5 +65,7 @@ func _derouler(delta: float, source: Node3D) -> void:
 		return
 	if ligne[0] == "eclair":
 		p.ciel.annoncer(devant_lui(cible))
+		if source.has_method("geste"):
+			source.geste("appel", float(Formes.reglages()["eclairs_du_ciel"]["annonce_s"]))
 	else:
 		p.attaques.lancer(ligne[0], source, cible)

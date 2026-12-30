@@ -19,6 +19,7 @@ const ACCEPTES := {
 	"res://assets/chateau_nord/objets/": "à traiter à part",
 	"res://assets/iles/": "à traiter à part",
 	"res://assets/icones/": "dessinées à plat à l'écran",
+	"res://assets/boss_final/foudre/fissures.webp": "où court le courant, et dans quel sens : des mesures lues par un effet, qui doivent rester exactes",
 	"res://assets/boss_final/monde/bruit.webp": "un bruit lu par un effet : ses valeurs doivent rester exactes",
 	"res://assets/boss_final/roi_dechu/bruit.png": "un bruit lu par un effet",
 	"res://assets/portail_crocs/fumee.png": "un dégradé de fumée, fait exprès sans compression",

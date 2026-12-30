@@ -7,6 +7,8 @@ extends Node3D
 ## changer une longueur suffit, tout se replace.
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
+const Monde := preload("res://scripts/boss_final/foudre/monde/monde_foudre.gd")
+const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
 const EPAISSEUR := 1.2
 
 ## [porte, passage] par plateforme, dans l'ordre du combat.
@@ -24,8 +26,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	for repere in reperes:
-		_poser_une_plateforme(repere)
+	for i in reperes.size():
+		_poser_une_plateforme(reperes[i])
+		# Elle est le sommet d'un pic qui sort de la mer de nuages.
+		var pic := Monde.pic("Pic%d" % (i % 3))
+		pic.transform = reperes[i].rotated_local(Vector3.UP, i * 2.4)
+		add_child(pic)
 
 
 static func longueur(passage: String) -> float:
@@ -75,6 +81,7 @@ func _poser_une_plateforme(repere: Transform3D) -> void:
 	add_child(corps)
 	var haut := EPAISSEUR / 2.0
 	var roche := Formes.modele("Plateforme", Formes.pierre(Formes.couleur("case")))
+	Courant.mettre(roche.material_override, "plateformes")
 	roche.position.y = haut
 	corps.add_child(roche)
 	# Le bord se voit de loin : la foudre court dans un sillon, tout autour.

@@ -39,6 +39,7 @@ const LUEUR := preload("res://scripts/effets_zone/annonces/lueur.gdshader")
 const FLAMMES := preload("res://scripts/effets_zone/annonces/flammes.gdshader")
 const RAIS := preload("res://scripts/effets_zone/annonces/rais.gdshader")
 const COLONNES := preload("res://scripts/effets_zone/annonces/colonnes.gdshader")
+const GERBES := preload("res://scripts/effets_zone/annonces/gerbes.gdshader")  # du sable qui gicle : le Ver
 const GRAINS := preload("res://scripts/effets_zone/annonces/grains.gdshader")
 const RESTE := preload("res://scripts/effets_zone/reste.gdshader")
 const SOL_BRISE := preload("res://scripts/effets_zone/sol_brise.gdshader")
@@ -544,7 +545,11 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 	var sienne := matiere_de(boss)
 	if sienne.has("colonnes"):
 		var c: Dictionary = sienne["colonnes"]
-		var colonnes := _semer(carre_nu(), COLONNES, minf(surface * float(c["par_m2"]), c["max"]))
+		var colonnes := _semer(carre_nu(), GERBES if c.has("gerbe") else COLONNES, minf(surface * float(c["par_m2"]), c["max"]))
+		if c.has("gerbe"):
+			colonnes.material_override.set_shader_parameter("gerbe", float(c["gerbe"]))
+		else:
+			colonnes.material_override.set_shader_parameter("planche", FUMEE)
 		colonnes.material_override.set_shader_parameter("teinte", Color(c["teinte"]))
 		for nom in ["hauteur_m", "large_m", "opacite", "tourbillon"]:
 			colonnes.material_override.set_shader_parameter(nom, c[nom])
@@ -834,8 +839,25 @@ func _mesurer_la_zone() -> Dictionary:
 	var nombre := bords.size()
 	bords.resize(BORDS_MAX)
 	longs.resize(BORDS_MAX)
-	return {"nombre": nombre, "bords": bords, "longs": longs, "tour_m": tour,
+	return {"nombre": nombre, "bords": bords, "longs": longs, "tour_m": tour, "disque": _en_disque(_contours),
 		"depart_m": depart if _contours.size() > 0 else 0.0}
+
+
+# Un seul contour, tous ses angles à la même distance du milieu : (x, z, rayon), le rayon
+# étant celui des côtés, un cheveu en dedans des angles. Sinon, un rayon négatif.
+static func _en_disque(contours: Array[PackedVector2Array]) -> Vector3:
+	var non := Vector3(0.0, 0.0, -1.0)
+	if contours.size() != 1 or contours[0].size() < 24:
+		return non
+	var milieu := Vector2.ZERO
+	for point in contours[0]:
+		milieu += point / contours[0].size()
+	var rayon := milieu.distance_to(contours[0][0])
+	for i in contours[0].size():
+		if absf(milieu.distance_to(contours[0][i]) - rayon) > 0.002 * rayon \
+				or absf(contours[0][i].distance_to(contours[0][i - 1]) - TAU * rayon / contours[0].size()) > 0.02 * rayon:
+			return non
+	return Vector3(milieu.x, milieu.y, rayon * cos(PI / contours[0].size()))
 
 
 static func _jusqu_au_contour(contour: PackedVector2Array, point: Vector2) -> float:

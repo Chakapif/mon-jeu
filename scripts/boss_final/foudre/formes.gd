@@ -9,8 +9,8 @@ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SYMBOLE := preload("res://scripts/boss_final/foudre/symbole.gdshader")
 const RIDEAU := preload("res://scripts/boss_final/foudre/rideau.gdshader")
 const GRAVURE := preload("res://scripts/boss_final/foudre/gravure.gdshader")
-## La vieille pierre et ses gravures : la matière des portails du Néant.
-const PIERRE := preload("res://scripts/boss_final/decor/passage_pierre.gdshader")
+## La vieille pierre et ses gravures, comme les portails du Néant, mouillée par l'orage.
+const PIERRE := preload("res://scripts/boss_final/foudre/monde/pierre_orage.gdshader")
 const IMAGES := "res://assets/boss_final/neant/"
 ## Les modèles taillés par outils/foudre/pierres.py.
 const PIERRES := preload("res://assets/boss_final/foudre/pierres.glb")
@@ -52,6 +52,27 @@ static func lumineuse(teinte_voulue: Color) -> StandardMaterial3D:
 	return matiere
 
 
+## Un grain de lumière rond, au bord fondu, toujours tourné vers la caméra : pour des
+## particules. Il s'efface avec leur « color_ramp ».
+static func grain(teinte_voulue: Color, taille: float) -> QuadMesh:
+	var rond := GradientTexture2D.new()
+	rond.gradient = Gradient.new()
+	rond.gradient.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
+	rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(1.0, 0.5)
+	var matiere := lumineuse(Color(teinte_voulue, 0.9))
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_texture = rond
+	var forme := QuadMesh.new()
+	forme.size = Vector2.ONE * taille
+	forme.material = matiere
+	return forme
+
+
 ## Du vieux fer noirci.
 static func fer() -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
@@ -70,7 +91,6 @@ static func pierre(teinte_des_runes: Color, eveil := 1.6) -> ShaderMaterial:
 	matiere.set_shader_parameter("gravure", load(IMAGES + "gravure.png"))
 	matiere.set_shader_parameter("bruit", load(IMAGES + "bruit.png"))
 	matiere.set_shader_parameter("pierre", Color(str(reglages()["couleurs"]["pierre"])))
-	matiere.set_shader_parameter("part_mousse", 0.0)
 	matiere.set_shader_parameter("teinte", teinte_des_runes)
 	matiere.set_shader_parameter("eveil", eveil)
 	return matiere

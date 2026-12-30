@@ -105,6 +105,62 @@ static func habiller(modele: Node3D, sombre := false) -> void:
 				morceau.set_surface_override_material(i, matiere(nom, sombre))
 
 
+## Sa queue, de la racine (z = 0) à la pointe (z = [param longueur]) : une seule peau, qui
+## s'amincit et se courbe comme un fouet. Ses bourrelets se chevauchent, sans jamais s'ouvrir.
+static func queue(rayon: float, longueur: float) -> ArrayMesh:
+	const TOUR := 28
+	const PLIS := 9
+	const PAR_PLI := 8
+	var bruit := FastNoiseLite.new()
+	bruit.seed = 21
+	bruit.frequency = 0.45
+	var rangs := PLIS * PAR_PLI
+	return _nappe(TOUR, rangs, func(i: int, j: int) -> Array:
+		var part := float(j) / rangs
+		var angle := float(i % TOUR) / TOUR * TAU
+		# Serrés vers la pointe : chaque bourrelet est plus court que celui d'avant.
+		var pli := fposmod(pow(part, 0.8) * PLIS, 1.0)
+		var bord := smoothstep(0.0, 0.7, pli) * (1.0 - smoothstep(0.82, 1.0, pli))
+		var gros := rayon * (pow(1.0 - part, 0.72) * 0.96 + 0.04 * (1.0 - part))
+		var bosse := bruit.get_noise_3d(sin(angle) * 2.0, cos(angle) * 2.0, part * longueur * 1.4)
+		var r := gros * (0.90 + 0.13 * bord + 0.10 * bosse)
+		# Le ventre un peu plat, une crête dessus.
+		r *= 1.0 + 0.10 * pow(maxf(cos(angle), 0.0), 6.0) - 0.08 * maxf(-cos(angle), 0.0)
+		var courbe := Vector3(0.05 * sin(part * 5.5), 0.11 * sin(part * PI) - 0.10 * part * part, 0.0) * longueur
+		var ombre := clampf(0.55 + 0.45 * bord + 0.2 * bosse, 0.25, 1.0) * lerpf(1.0, 0.6, smoothstep(0.8, 1.0, part))
+		return [courbe + Vector3(sin(angle) * r, cos(angle) * r, part * longueur),
+			Vector2(float(i) / TOUR * 2.0, -part * longueur / 5.0), Color(ombre, ombre, ombre)], true)
+
+
+## La peau tendue sous ses anneaux : quand il se cambre, ils s'écartent, et c'est elle qu'on
+## voit entre eux. L'os n° i est l'anneau n° i, tous les [param pas] mètres vers -Z.
+static func fourreau(rayon: float, pas: float, anneaux: int, bout: float) -> ArrayMesh:
+	const TOUR := 24
+	const PAR_ANNEAU := 6
+	var rangs := anneaux * PAR_ANNEAU
+	# D'un demi-pas derrière le dernier anneau à un demi-pas devant le premier.
+	var rang_de := func(j: int) -> float: return anneaux - 0.5 - float(j) / PAR_ANNEAU
+	var tout := _tableaux(TOUR, rangs, func(i: int, j: int) -> Array:
+		var rang: float = rang_de.call(j)
+		var angle := float(i % TOUR) / TOUR * TAU
+		var r := rayon * lerpf(1.0, bout, clampf(rang, 0.0, anneaux) / anneaux) * (0.88 + 0.02 * sin(rang * TAU * 3.0))
+		return [Vector3(sin(angle) * r, cos(angle) * r, -rang * pas),
+			Vector2(float(i) / TOUR * 3.0, -rang * pas / 5.0), Color(0.5, 0.5, 0.5)], true)
+	var os := PackedInt32Array()
+	var poids := PackedFloat32Array()
+	for j in rangs + 1:
+		var rang := clampf(rang_de.call(j), 0.0, anneaux - 1.0)
+		var avant := mini(int(rang), anneaux - 2)
+		for i in TOUR + 1:
+			os.append_array([avant, avant + 1, 0, 0])
+			poids.append_array([1.0 - (rang - avant), rang - avant, 0.0, 0.0])
+	tout[Mesh.ARRAY_BONES] = os
+	tout[Mesh.ARRAY_WEIGHTS] = poids
+	var forme := ArrayMesh.new()
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tout)
+	return forme
+
+
 ## Un bout de son dos, où l'on court : les mêmes côtés plats que l'obstacle, une plaque
 ## d'écailles qui s'évase vers la queue et recouvre la suivante. L'avant vers +Z.
 static func dos(rayon: float, longueur: float) -> ArrayMesh:
@@ -351,6 +407,12 @@ static func coeur(rayon: float, plafond: float) -> ArrayMesh:
 # Une grille de points : [param point] (i, j) -> [place, uv, couleur], et ce qui y luit s'il y a
 # lieu. [param boucle] : la dernière colonne rejoint la première, sans couture dans la lumière.
 static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> ArrayMesh:
+	var forme := ArrayMesh.new()
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _tableaux(tour, rangs, point, boucle))
+	return forme
+
+
+static func _tableaux(tour: int, rangs: int, point: Callable, boucle: bool) -> Array:
 	var places := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var teintes := PackedColorArray()
@@ -394,6 +456,4 @@ static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> Arra
 	if not lueurs.is_empty():
 		tout[Mesh.ARRAY_TEX_UV2] = lueurs
 	tout[Mesh.ARRAY_INDEX] = coins
-	var forme := ArrayMesh.new()
-	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tout)
-	return forme
+	return tout

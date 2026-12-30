@@ -19,11 +19,6 @@
 		"case_au_repos_s": 2.5,
 		"chute_m": 8.0
 	},
-	"nuages_d_orage": {
-		"_": "rideaux_m : [rayon, bas, haut, motifs sur le tour, vitesse], du plus proche au plus loin. mer_m : hauteur de la mer de nuages, sous l'arène.",
-		"rideaux_m": [[120.0, -34.0, 14.0, 3.0, 0.006], [150.0, -34.0, 34.0, 4.0, 0.003]],
-		"mer_m": -24.0
-	},
 	"aimant": {
 		"_": "La charge portée par le joueur. vitesse_ms : quand l'Esprit de la foudre le tire en éclair.",
 		"vitesse_ms": 40.0,
@@ -37,7 +32,7 @@
 	},
 	"prises": { "_": "Les entrées au sol : marcher dessus pose la charge.", "rayon_m": 1.1 },
 	"porte": {
-		"_": "Places [côté, devant] depuis le milieu de la plateforme. Mauvaises charges : un cercle rouge de rayon decharge_m sur les entrées, puis l'éclair. echelle : celle du signe de la porte.",
+		"_": "Places [côté, devant] depuis le milieu de la plateforme. Mauvaises charges : la pierre se fend sur un rayon de decharge_m autour des entrées, puis l'éclair. echelle : celle du signe de la porte.",
 		"pylone_m": [5.4, 0.0],
 		"prise_m": [2.2, 3.4],
 		"arche_m": 7.4,
@@ -178,7 +173,11 @@
 	},
 	"elementaire": {
 		"nom": "Élémentaire de foudre",
-		"modele": "res://assets/quaternius/creatures/hywirl.glb",
+		"_": "taille_m, taille_morceau_m, rayon_corps_m : ce qui se touche. modele_m : la hauteur du modèle, foudre du col comprise. coup_a_s : dans chaque geste, l'instant où le coup part ; il est calé sur l'annonce de l'attaque, jamais l'inverse. contour_morceau : la lueur du bord d'un morceau, qui dit sa charge de loin.",
+		"modele": "res://assets/boss_final/foudre/chevalier.glb",
+		"modele_m": 4.6,
+		"contour_morceau": 0.55,
+		"coup_a_s": { "coupe": 0.75, "appel": 1.4, "plongeon": 0.6 },
 		"taille_m": 4.5,
 		"taille_morceau_m": 2.8,
 		"rayon_corps_m": 1.4,
@@ -191,7 +190,7 @@
 		"boule": { "vitesse_ms": 12.0, "virage_deg_s": 80.0, "rayon_m": 0.9, "charge_min_s": 0.6, "vie_s": 5.0, "lache_m": 3.5, "hauteur_m": 1.1 }
 	},
 	"eclairs_du_ciel": {
-		"_": "Un cercle rouge, l'éclair annonce_s plus tard. Que des dégâts : part_vie de la vie. Il vise en avant de la course : avance_s secondes de course. hauteur_m : au-dessus, il ne touche pas. bord_m : distance au bord du sanctuaire. chaque_s : pendant le combat contre les morceaux.",
+		"_": "La pierre se fend sur rayon_m tout autour, l'éclair annonce_s plus tard. Que des dégâts : part_vie de la vie. Il vise en avant de la course : avance_s secondes de course. hauteur_m : au-dessus, il ne touche pas. bord_m : distance au bord du sanctuaire. chaque_s : pendant le combat contre les morceaux.",
 		"annonce_s": 2.5,
 		"chaque_s": 2.5,
 		"rayon_m": 3.0,
