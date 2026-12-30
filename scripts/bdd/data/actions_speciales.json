@@ -35,6 +35,7 @@
 		"abattre_mur": {"zone": "abattre le mur", "texte": "Abattre le mur", "icone": "res://assets/icones/objets/marteau.svg", "priorite": 14},
 		"allumer_phare": {"zone": "allumer le feu", "texte": "Allumer le feu", "icone": "res://assets/icones/talents/grand_brasier.svg", "priorite": 14},
 		"lire_registre": {"zone": "lire le registre", "texte": "Lire le registre", "icone": "res://assets/icones/objets/grimoire.svg", "priorite": 12},
+		"parler_quete": {"texte": "", "icone": "res://assets/icones/interface/journal.svg", "priorite": 8},
 		"fermer_porte": {"zone": "fermer la porte", "texte": "Fermer la porte", "icone": "res://assets/icones/interface/cadenas.svg", "priorite": 5}
 	}
 }

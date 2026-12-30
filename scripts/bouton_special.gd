@@ -31,6 +31,7 @@ const CHEMIN := "res://scripts/bdd/data/actions_speciales.json"
 const FOURNISSEURS := &"actions_speciales"
 const NOM := "BoutonSpecial"
 const HAUT_DU_TEXTE := 22.0
+const PARLER := "parler_quete"
 
 static var _donnees := {}
 
@@ -207,7 +208,7 @@ func _choisir() -> Dictionary:
 		return {}
 	var meilleure := {}
 	var actions: Dictionary = donnees()["actions"]
-	var candidats := _zones()
+	var candidats := _zones() + _pnjs()
 	for fournisseur: Node in get_tree().get_nodes_in_group(FOURNISSEURS):
 		candidats += fournisseur.actions_speciales()
 	for candidat: Dictionary in candidats:
@@ -286,6 +287,32 @@ func _texte_de(zone: Node) -> String:
 	for debut: String in ["F : ", "Clic droit : "]:
 		lu = lu.trim_prefix(debut)
 	return lu
+
+
+# Ceux qui ont à dire pour une quête : « ! » ou « ? » au-dessus d'eux, ou l'histoire qui les
+# attend. Le bouton ouvre le même dialogue que le clic droit (dialogue.gd).
+func _pnjs() -> Array:
+	var trouves := []
+	var dialogue := _heros.get_parent().get_node_or_null("Dialogue")
+	if dialogue == null or dialogue.est_ouvert() or not donnees()["actions"].has(PARLER):
+		return trouves
+	var histoire := get_node_or_null("/root/Histoire")
+	var loin_max := float(_commun()["portee_m"]) + float(_commun()["marge_m"])
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		if not pnj is Node3D or not pnj.is_inside_tree() or pnj.global_position.distance_to(_heros.global_position) > loin_max + 1.0:
+			continue
+		var attendu: bool = histoire != null and histoire.attend(pnj.id_pnj)
+		if not attendu and not (pnj.has_method("etat_quete") and pnj.etat_quete() != ""):
+			continue
+		var lui: Node3D = pnj
+		var nom: String = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "")
+		var parler := func() -> String:
+			if not is_instance_valid(lui) or not dialogue._a_portee(lui):
+				return "trop loin"
+			dialogue._ouvrir(lui)
+			return ""
+		trouves.append({"id": PARLER, "point": lui.global_position, "objet": lui, "texte": "parler à %s" % nom, "faire": parler})
+	return trouves
 
 
 # { début du texte de la zone : id }, relu avec les données.
