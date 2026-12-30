@@ -227,8 +227,10 @@ func _preparer() -> void:
 	var niveau := int(_c().get("niveau", 0))
 	if niveau > p.obtenir_niveau():  # jamais moins : rien n'est perdu
 		p.gagner_niveaux(niveau - p.obtenir_niveau())
+	joueur.reprendre_l_arme()  # il tenait peut-être la longue-vue
 	for id: String in _c().get("equipement", []):
 		_equiper(joueur, id, _c().get("rarete", Butin.RARETE_COMMUNE), maxi(niveau, 1))
+	_donner(reglages["toujours"])
 	_donner(_c().get("objets", {}))
 	if _c().get("sorts", false):
 		RangementSorts.meilleurs_talents(joueur)
@@ -249,11 +251,14 @@ func _equiper(joueur: Node, id: String, rarete: String, niveau: int) -> void:
 		joueur.equiper(ou, cle)
 
 
-# Complète jusqu'au nombre voulu : recommencer un chapitre ne remplit pas le sac.
+# Complète jusqu'au nombre voulu, ce qu'il porte compris : recommencer un chapitre ne remplit
+# pas le sac.
 func _donner(objets: Dictionary) -> void:
 	var joueur := get_node("/root/Joueur")
 	for id: String in objets:
-		var manque: int = int(objets[id]) - joueur.inventaire.compter(id)
+		var portes: Array = joueur.personnage.equipement.vers_dictionnaire().values().filter(
+			func(cle: String) -> bool: return cle.get_slice(":", 0) == id)
+		var manque: int = int(objets[id]) - joueur.inventaire.compter(id) - portes.size()
 		if manque > 0 and joueur.inventaire.ramasser(id, manque):
 			get_node("/root/Debug").noter_objet("reçu", id, manque, "découverte guidée")
 

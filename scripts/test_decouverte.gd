@@ -16,6 +16,7 @@ const Immortel := preload("res://scripts/immortel.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
 const CoffrePersonnel := preload("res://scripts/coffre_personnel.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const DRAGONS := "res://scripts/duel_dragons/pilote_dragons.gd"  # pas dans toutes les versions
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
@@ -232,6 +233,7 @@ func _lancer() -> void:
 	if _seul != "":
 		await _un_chapitre(_seul)
 	else:
+		await _la_longue_vue()
 		await _change()
 		await _combat()
 		await _autres_chapitres()
@@ -241,7 +243,7 @@ func _lancer() -> void:
 		await _reprendre()
 		await _ailleurs()
 	_nettoyer()
-	_verifier(_finies == (3 if _seul != "" else 10), "toutes les parties sont allées au bout (%d)" % _finies)
+	_verifier(_finies == (3 if _seul != "" else 11), "toutes les parties sont allées au bout (%d)" % _finies)
 	print("Durées du pilote, en secondes de jeu : %s" % _durees)
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -408,6 +410,40 @@ func _combat() -> void:
 		if not reussie:
 			_d().passer()
 	await _bilan("combat", "moyen")
+	_finies += 1
+
+
+# Dans le sac dès le début ; viser fige le jeu, et le compte de l'étape avec.
+func _la_longue_vue() -> void:
+	print("\n-- La longue-vue --")
+	var joueur := root.get_node("Joueur")
+	var combien := func() -> int: return joueur.inventaire.compter("longue_vue") \
+		+ joueur.personnage.equipement.vers_dictionnaire().values().count("longue_vue")
+	_verifier(combien.call() == 1, "elle est donnée dès le premier chapitre")
+	var ou: String = Catalogue.obtenir_objet("longue_vue")["emplacement"]
+	_verifier(joueur.equiper(ou, "longue_vue"), "elle se prend en main")
+	await _images(5)
+	var etape: Dictionary = _d().etape_en_cours()
+	var fait: Dictionary = etape["fait"]
+	etape["fait"] = {"tenir_s": 100.0}
+	_d()._lancee = true
+	await create_timer(1.0).timeout
+	var avant: float = _d().compte
+	var vue := current_scene.find_children("*", "CanvasLayer", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() == LongueVue)
+	_verifier(vue.size() == 1 and avant > 0.5, "l'étape compte le temps : %.1f s" % avant)
+	if vue.size() == 1:
+		vue[0].ouvrir()
+		await create_timer(2.0).timeout
+		_verifier(vue[0].est_ouverte() and paused and _d().compte - avant < 0.2, "la visée fige le jeu et le compte : %.1f s" % _d().compte)
+		vue[0].fermer()
+		await create_timer(1.0).timeout
+		_verifier(not paused and _d().compte > avant + 0.3, "le compte repart ensuite : %.1f s" % _d().compte)
+	etape["fait"] = fait
+	_d().aller_au_chapitre(_d().chapitre)
+	await _images(10)
+	_verifier(combien.call() == 1 and String(joueur.personnage.equipement.obtenir("arme")).begins_with("epee"),
+		"en changeant de chapitre, l'épée revient et la longue-vue reste, une seule")
 	_finies += 1
 
 
