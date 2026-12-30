@@ -13,6 +13,6 @@ bond, tire, etrangle, essouffle, mort) sont des mélanges de ses poses.
 
 Les deux : Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
 
-garm_fer.glb : le collier (fer et cuir) et trois maillons de sa chaîne, faits pour ce jeu par
+garm_fer.glb : le collier (sangle de cuir, bande de fer rivée, attache et anneau) et trois maillons de 2,7 m de sa chaîne, faits pour ce jeu par
 outils/ferronnerie/forger.py (« garm »), à la place du cou mesurée sur garm.glb. Aucune image : ils
-prennent assets/matieres/fer_forge.tres et assets/matieres/cuir_use.tres.
+prennent assets/matieres/fer_forge_garm.tres (le fer forgé, plus sombre) et assets/matieres/cuir_use.tres.
