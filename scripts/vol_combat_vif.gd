@@ -212,7 +212,7 @@ func _pente_ordinaire() -> float:
 ## (positif) ; [param bilan] : celui du vol, pour le journal.
 func echanger_en_planant(montee: float, chute: float, delta: float, bilan: Dictionary, reglages: Dictionary) -> void:
 	var fiche: Dictionary = _fiche["pique_planeur"]
-	var poids := 2.0 * _joueur.gravite * float(fiche["gain"])
+	var poids: float = 2.0 * _joueur.gravite * float(fiche["gain"])
 	var carre := _vitesse_planeur * _vitesse_planeur
 	var en_plus := -montee - chute
 	if montee > 0.001:
