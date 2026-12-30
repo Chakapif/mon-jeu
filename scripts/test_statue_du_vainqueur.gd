@@ -19,6 +19,7 @@ const PORTE := Vector3(63.0, 0.0, -10.0)    # juste dans la cour, devant la gran
 const DONJON := Vector3(97.5, 0.0, 0.0)     # devant la porte du donjon
 
 var _echecs := 0
+var _journal: Array[String] = []
 
 
 func _initialize() -> void:
@@ -38,6 +39,9 @@ func _images(n: int) -> void:
 
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "titres" in ligne:
+			_journal.append(ligne))
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame
@@ -65,6 +69,7 @@ func _lancer() -> void:
 	await _images(3)
 	var statue: Statue = exploits.statue
 	_verifier(statue != null and statue.is_inside_tree(), "elle est dressée")
+	_verifier(_journal.any(func(l: String) -> bool: return "statue de %s" % NOM in l and "debout en" in l), "et le journal le dit, avec le lieu")
 	if statue == null:
 		quit(1)
 		return
@@ -146,6 +151,8 @@ func _lancer() -> void:
 				rentre = true
 				break
 		_verifier(rentre and roland.global_position.distance_to(place) < 0.3, "puis il rentre à sa place")
+		_verifier(["part voir la statue", "s'arrête devant la statue", "est revenu à sa place"].all(func(mot: String) -> bool:
+			return _journal.any(func(l: String) -> bool: return mot in l)), "chaque pas de sa visite est au journal")
 		heros.global_position = place + Vector3(3, 1, 0)
 		statue.visites._prochaine = 0.0
 		await _images(5)

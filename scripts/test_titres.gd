@@ -17,6 +17,11 @@ const OUBLIE := "oublie_de_la_mort"
 var _echecs := 0
 var _auto: Node
 var _joueur: Node
+var _journal: Array[String] = []  # les lignes « titres » du journal de partie
+
+
+class FauxEssai extends RefCounted:
+	var en_essai := false
 
 
 ## Ce que le témoin regarde d'un combat : en_cours(), essai.en_essai, termine.
@@ -26,9 +31,6 @@ class FauxCombat extends Node:
 	var _en_cours := false
 	func en_cours() -> bool:
 		return _en_cours
-
-class FauxEssai extends RefCounted:
-	var en_essai := false
 
 
 func _initialize() -> void:
@@ -85,6 +87,9 @@ func _pareil(a, b) -> bool:
 func _lancer() -> void:
 	_auto = root.get_node("Sauvegarde")
 	_joueur = root.get_node("Joueur")
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "titres" in ligne:
+			_journal.append(ligne))
 	_auto.chemin_carnet = "user://test_titres_manches.cfg"
 	_nettoyer()
 
@@ -163,6 +168,7 @@ func _lancer() -> void:
 		await _images(1)
 		personnage.immortel = false)
 	_verifier(Titres.gagnes(_auto.compte).is_empty(), "/immortel un instant : aucun titre")
+	_verifier(_journal.any(func(l: String) -> bool: return "aucun titre pour ce combat : /immortel" in l), "le journal dit pourquoi")
 
 	Commandes.ajouter("zz_titres", "pour le test", func(_mots: PackedStringArray) -> String: return "fait")
 	await _combattre(faux, func() -> void: Commandes.executer("/aide"))
@@ -183,6 +189,10 @@ func _lancer() -> void:
 		_joueur.equiper("arme", "epee")
 		await _images(2))
 	_verifier(Titres.gagnes(_auto.compte).size() == 2, "sans violet du début à la fin, arme changée : les deux titres")
+	_verifier(_journal.any(func(l: String) -> bool: return "titre gagné : oublie_de_la_mort" in l)
+		and _journal.any(func(l: String) -> bool: return "combat contre Sauron gagné" in l and "héros" in l)
+		and _journal.any(func(l: String) -> bool: return "pièce interdite portée : epee:epique" in l),
+		"le journal de partie a chaque étape, avec le lieu et les valeurs")
 	var statue := Titres.statue(_auto.compte)
 	_verifier(statue.get("nom") == personnage.obtenir_nom() and statue["equipement"].get("arme") == "epee",
 		"la statue garde son nom et l'arme qu'il portait à la fin : %s" % [statue])

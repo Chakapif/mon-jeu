@@ -7,7 +7,8 @@ extends Node
 ## statue et la regarde, puis rentre. Jamais quand le héros est près de sa place, lui parle,
 ## ou quand des ennemis sont dans la cour : il rentre alors tout de suite. Un habitant dont
 ## le corps n'a pas de geste de marche ne bouge pas. Rien n'est sauvegardé : une carte
-## rouverte le remet à sa place. Enfant de statue_du_vainqueur.gd.
+## rouverte le remet à sa place. Enfant de statue_du_vainqueur.gd. Chaque départ, arrêt et
+## retour va au journal de partie (catégorie « titres »).
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -63,18 +64,23 @@ func _physics_process(delta: float) -> void:
 		_jouer(false)
 		return  # dialogue.gd le tourne vers le héros
 	if etat != Etat.RENTRE and _doit_rentrer(visiteur):
+		_noter("%s rentre plus tôt : le héros approche de sa place, ou des ennemis de la cour" % visiteur.donnees["nom"])
 		_changer(Etat.RENTRE)
 	match etat:
 		Etat.VA:
 			if _avancer(_but, delta):
 				_changer(Etat.REGARDE)
+				_noter("%s s'arrête devant la statue, en %s, pour %.0f s" % [visiteur.donnees["nom"], _lieu(visiteur.global_position), _reste])
 		Etat.REGARDE:
 			_se_tourner(_statue.global_position - visiteur.global_position, delta)
 			_reste -= delta
 			if _reste <= 0.0:
 				_changer(Etat.RENTRE)
 		Etat.RENTRE:
-			if _avancer(_place.origin, delta) or _bloque > float(_r["bloque_s"]) and not _en_vue(visiteur.global_position):
+			if _avancer(_place.origin, delta):
+				_arriver()
+			elif _bloque > float(_r["bloque_s"]) and not _en_vue(visiteur.global_position):
+				_noter("%s, coincé en %s hors de vue, est remis à sa place" % [visiteur.donnees["nom"], _lieu(visiteur.global_position)])
 				_arriver()
 
 
@@ -115,6 +121,7 @@ func _partir(pnj: CharacterBody3D) -> void:
 	_but = _statue.global_position + _statue.devant() * float(_r["distance_m"]) + cote
 	pnj.collision_layer = 0
 	pnj.collision_mask = Calques.OBSTACLES
+	_noter("%s part voir la statue, de %s vers %s" % [pnj.donnees["nom"], _lieu(pnj.global_position), _lieu(_but)])
 	var joueur := _joueur()
 	if joueur != null:
 		pnj.add_collision_exception_with(joueur)
@@ -142,6 +149,7 @@ func _arriver() -> void:
 		visiteur.remove_collision_exception_with(joueur)
 	visiteur.reset_physics_interpolation()
 	_jouer(false)
+	_noter("%s est revenu à sa place, en %s" % [visiteur.donnees["nom"], _lieu(visiteur.global_position)])
 	visiteur = null
 	etat = Etat.ATTEND
 
@@ -237,6 +245,14 @@ func _en_vue(point: Vector3) -> bool:
 	var camera := get_viewport().get_camera_3d()
 	return camera != null and (camera.is_position_in_frustum(point + Vector3.UP * 0.2)
 		or camera.is_position_in_frustum(point + Vector3.UP * 1.8))
+
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("titres", message)
+
+
+func _lieu(point: Vector3) -> String:
+	return get_node("/root/Debug").lieu(point)
 
 
 func _joueur() -> CharacterBody3D:
