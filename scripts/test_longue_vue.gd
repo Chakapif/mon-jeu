@@ -15,7 +15,7 @@ const OBJET := "longue_vue"
 const CHEMIN := "user://test_longue_vue.json"
 const CARNET := "user://test_longue_vue_manches.cfg"  # la mort y compte les manches
 ## Un endroit dégagé, hors du château, avec des arbres et des collines en vue.
-const ICI := Vector3(0.0, 1.0, 12.0)
+const ICI := Vector3(-1.5, 1.0, 14.5)  # entre les troncs, loin de ceux que les routes ont écartés
 
 var _nb := 0
 var _echecs := 0
