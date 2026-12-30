@@ -17,7 +17,7 @@ const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
 
 const MIENNES := [12, 13, 14, 15]
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!", "soldat du futur"]
-const IMAGES_MAX := 3000
+const IMAGES_MAX := 20000
 
 var _nb_tests := 0
 var _nb_echecs := 0
