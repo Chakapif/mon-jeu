@@ -21,7 +21,6 @@ const REMPLACES := {
 	"dragon_attaques.gd": "effets_dragons",
 	"dragon_combat.gd": "effets_dragons",
 	"salve_meteores.gd": "effets_dragons",
-	"runes_boss.gd": "effets_dragons",
 	"duel_dragons/duel_dragons.gd": "effets_dragons",
 	"duel_dragons/rochers_de_rage.gd": "effets_dragons",
 	"gardien.gd": "zones_en_relief",
