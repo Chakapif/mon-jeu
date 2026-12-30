@@ -36,7 +36,7 @@ func _ready() -> void:
 	var suite := Formes.queue(1.8, 9.0)
 	suite.rotation.y = PI
 	_corps.add_child(suite)
-	Spectre.habiller(_corps, Color(0.75, 0.9, 1.0))
+	Spectre.habiller(_corps, Color(0.75, 0.9, 1.0), 1.8)
 	add_child(_corps)
 	_effacer()
 

@@ -9,7 +9,8 @@ const FUMEE := preload("res://scripts/boss_final/commun/spectre.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 
 
-static func habiller(corps: Node3D, couleur: Color) -> void:
+## [param dense] : au-dessus de 1, il se voit mieux.
+static func habiller(corps: Node3D, couleur: Color, dense := 1.0) -> void:
 	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
 		var avant := maille.material_override
 		for rang in maille.mesh.get_surface_count():
@@ -18,6 +19,7 @@ static func habiller(corps: Node3D, couleur: Color) -> void:
 			fumee.shader = FUMEE
 			fumee.set_shader_parameter("bruit", BRUIT)
 			fumee.set_shader_parameter("couleur", couleur)
+			fumee.set_shader_parameter("dense", dense)
 			if peau is BaseMaterial3D and peau.albedo_texture != null:
 				fumee.set_shader_parameter("image", peau.albedo_texture)
 				if peau.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:

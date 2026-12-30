@@ -113,8 +113,8 @@ func montrer_le_soin(oui: bool) -> void:
 			return
 		var rond := GradientTexture2D.new()
 		rond.gradient = Gradient.new()
-		rond.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.35, 1.0])
-		rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0)])
+		rond.gradient.offsets = PackedFloat32Array([0.0, 0.3, 0.5, 1.0])
+		rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0)])
 		rond.fill = GradientTexture2D.FILL_RADIAL
 		rond.fill_from = Vector2(0.5, 0.5)
 		rond.fill_to = Vector2(1.0, 0.5)
@@ -126,7 +126,7 @@ func montrer_le_soin(oui: bool) -> void:
 		lueur.albedo_texture = rond
 		lueur.albedo_color = Color(0.2, 0.95, 0.35)
 		var grain := QuadMesh.new()
-		grain.size = Vector2.ONE * 1.5  # sa lueur comprise
+		grain.size = Vector2.ONE * 1.8  # sa lueur comprise
 		grain.material = lueur
 		var fondu := Gradient.new()  # elles naissent et meurent en douceur
 		fondu.offsets = PackedFloat32Array([0.0, 0.15, 0.6, 1.0])
