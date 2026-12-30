@@ -177,7 +177,7 @@ func _tester_sans_commande() -> void:
 	var ecrites := _ecrites_par_le_jeu()
 	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
-	var secours := 0
+	var secours: Array[String] = []
 	var bloquees: Array[String] = []
 	d.avancer()
 	for numero in range(1, 19):
@@ -191,7 +191,7 @@ func _tester_sans_commande() -> void:
 			var comment := ""
 			if not d.secours(etape).is_empty():
 				comment = "secours"
-				secours += 1
+				secours.append(la)
 				d.secours_atteint(str(d.secours(etape)[0]["option"]))
 			else:
 				match str(etape["type"]):
@@ -232,7 +232,8 @@ func _tester_sans_commande() -> void:
 		if not bloquees.is_empty():
 			break
 	_verifier(bloquees.is_empty() and d.quete_en_cours().is_empty(),
-		"les dix-huit se jouent sans commande, %d étapes par le secours ; bloquée : %s" % [secours, bloquees])
+		"les dix-huit se jouent sans commande ; bloquée : %s" % [bloquees])
+	print("        par le secours (%d) : %s" % [secours.size(), ", ".join(secours)])
 	joueur.free()
 
 
