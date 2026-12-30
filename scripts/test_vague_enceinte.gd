@@ -50,13 +50,13 @@ func _lancer() -> void:
 	await _images(240)
 	_verifier(_nes.size() >= 3, "%d ennemis sont nés" % _nes.size())
 	_controler()
-	var en_marche := vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.marche != null)
+	var en_marche: Array = vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.marche != null)
 	_verifier(not vagues.ennemis_vivants().is_empty() and en_marche.size() == vagues.ennemis_vivants().size(),
 		"tous marchent sur la porte (%d sur %d)" % [en_marche.size(), vagues.ennemis_vivants().size()])
 	_verifier(_lignes.any(func(l: String) -> bool: return "naît en" in l and "dans l'enceinte, il vise" in l),
 		"le journal dit d'où chacun naît, et pourquoi là")
 	await _images(300)
-	var entres := vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return Naissance.dans_l_enceinte(e.global_position))
+	var entres: Array = vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return Naissance.dans_l_enceinte(e.global_position))
 	_verifier(entres.is_empty(), "porte fermée, personne n'entre en 5 s %s" % [entres.map(func(e: Node3D) -> Vector3: return e.global_position)])
 	vagues.commande(PackedStringArray(["stop"]))
 	await _images(10)

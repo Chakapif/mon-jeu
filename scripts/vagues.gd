@@ -40,7 +40,7 @@ const RELEVE := "relevé"  # l'origine de ceux d'un nécromancien (necromanciens
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Naissance := preload("res://scripts/naissance_ennemis.gd")
-const Marche := preload("res://scripts/marche_de_vague.gd")
+const MarcheVersLaPorte := preload("res://scripts/marche_de_vague.gd")
 const HAUT := Vector3.UP
 const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vient pas
 const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
@@ -496,7 +496,7 @@ func _viser_la_porte(ennemi: Node3D, porte: Dictionary) -> void:
 		return
 	var rang := _vivants.size()
 	var cote: Vector3 = (porte["regarde"] - porte["but"]).cross(Vector3.UP).normalized()
-	ennemi.marche = Marche.new(ennemi, reglages["marche"], cote * 1.6 * ceilf(rang / 2.0) * (1.0 if rang % 2 == 0 else -1.0))
+	ennemi.marche = MarcheVersLaPorte.new(ennemi, reglages["marche"], cote * 1.6 * ceilf(rang / 2.0) * (1.0 if rang % 2 == 0 else -1.0))
 	ennemi.marche.aller(porte["but"], porte["regarde"])
 	ennemi.set_meta("vers_la_porte", true)
 
