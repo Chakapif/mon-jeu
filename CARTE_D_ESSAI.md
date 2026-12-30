@@ -88,6 +88,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gestes lointains moins souvent | jouable |
 | De vrais gestes pour le héros | jouable |
 | Gobelin voleur | jouable |
+| Le grand siège | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
@@ -1512,6 +1513,20 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
 | ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -76.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
+
+## Le grand siège
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.
+
+- **Où** : Sa propre carte, dans le menu du jeu : « Le grand siège ».
+- **Comment l'essayer** : Ouvrir la carte, choisir trois préparatifs, puis tenir douze minutes.
+- **Pour le mettre dans le jeu** : Rien à faire : la carte est déjà à part, dans le menu.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durées, vies, nombres, clarté et tenue de départ | voir le fichier | voir le fichier | `scripts/bdd/data/mondes/grand_siege/nuit.json` |
 
 ## Le gros coup du porteur de hache
 
