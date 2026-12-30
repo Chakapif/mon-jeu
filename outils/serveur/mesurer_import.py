@@ -9,8 +9,8 @@ import os, select, shutil, signal, subprocess, sys, time
 FIGE = 120
 
 
-def un_import(mode, k):
-    shutil.rmtree('.godot', ignore_errors=True)
+def un_import(mode, k, effacer=True):
+    if effacer: shutil.rmtree('.godot', ignore_errors=True)
     if mode == 'un_fil':
         with open('override.cfg', 'w') as f: f.write('[editor]\n\nimport/use_multiple_threads=false\n')
     elif os.path.exists('override.cfg'): os.unlink('override.cfg')
@@ -36,7 +36,28 @@ def un_import(mode, k):
     return fige, d
 
 
+def ouvrir():
+    """Le jeu s'ouvre-t-il, sons compris : sons_charges.gd charge chaque son et la scène principale."""
+    r = subprocess.run(['godot', '--headless', '--path', '.', '--script', 'res://outils/serveur/sons_charges.gd'], capture_output=True,
+                       text=True, errors='replace', stdin=subprocess.DEVNULL, timeout=600)
+    L = [l for l in r.stdout.splitlines() if l.startswith('SONS')] or ['SONS : aucune réponse, code %d' % r.returncode]
+    print('  ' + L[-1], flush=True); return r.returncode == 0
+
+
+def rouvrir(fois):
+    """Des imports complets jusqu'au premier figé (fois au plus) ; Godot tué, relancé sans rien effacer : la suite passe-t-elle ?"""
+    for k in range(1, fois + 1):
+        fige, _ = un_import('fils', k)
+        if not fige: continue
+        f2, _ = un_import('rouvert', k, effacer=False)
+        ok = not f2 and ouvrir()
+        print(f'IMPORT : rouvrir suffit {"oui" if ok else "non"}, figés sur {k} ({"la suite passe, le jeu s" + chr(39) + "ouvre, sons compris" if ok else "relancé : " + ("figé encore" if f2 else "le jeu ne s" + chr(39) + "ouvre pas bien")})', flush=True)
+        return 0
+    print(f'IMPORT : aucun figé sur {fois} ; le jeu après le dernier :', flush=True); ouvrir(); return 0
+
+
 def main(a):
+    if a and a[0] == 'rouvrir': return rouvrir(int(a[1]) if len(a) > 1 else 10)
     fois = int(a[0]) if a and a[0].isdigit() else 10; modes = [x for x in a if not x.isdigit()] or ['fils', 'un_fil']
     R = {}
     for m in modes:
