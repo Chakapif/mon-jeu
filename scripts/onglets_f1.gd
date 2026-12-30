@@ -221,6 +221,7 @@ static func _mots_de(noeud: Node) -> Array:
 
 ## Le panneau s'ouvre ou se ferme.
 func montrer(ouvert: bool) -> void:
+	_effacer_l_historique(ouvert)
 	lancer.montrer(ouvert)
 	if not ouvert:
 		return
@@ -236,6 +237,16 @@ func montrer(ouvert: bool) -> void:
 		var garde := Lancer.onglet_garde()
 		_onglet = garde if _colonne.has_node("Onglet_" + garde) else LANCER
 	_montrer()
+
+
+func _exit_tree() -> void:
+	_effacer_l_historique(false)
+
+
+func _effacer_l_historique(oui: bool) -> void:
+	var terminal := get_tree().get_first_node_in_group("terminal")
+	if terminal != null:
+		terminal.effacer_l_historique(oui)
 
 
 func relire() -> void:
@@ -266,7 +277,8 @@ func _input(evenement: InputEvent) -> void:
 func _montrer() -> void:
 	_vider()
 	var cherches := Mots.simple(lancer.recherche.text).split(" ", false)
-	(_colonne.get_node("Onglet_" + _onglet) as Button).button_pressed = true
+	# Une recherche regarde partout : c'est « Tout » qui s'allume, le temps qu'elle dure.
+	(_colonne.get_node("Onglet_" + (_onglet if cherches.is_empty() else TOUT)) as Button).button_pressed = true
 	lancer.entree_lance = _onglet == LANCER
 	if not cherches.is_empty():
 		_montrer_les_trouves(cherches)

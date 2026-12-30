@@ -818,6 +818,11 @@ func _repondre_au_groupe(ligne: Dictionary, texte: String, compris: Dictionary) 
 	_ecrire(ligne)
 
 
+## F1 est ouvert : les derniers messages passeraient par-dessus.
+func effacer_l_historique(oui: bool) -> void:
+	_historique.modulate.a = 0.0 if oui else 1.0
+
+
 ## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
 func lancer(ligne: String, origine: String) -> String:
 	var envoyee := _contexte()

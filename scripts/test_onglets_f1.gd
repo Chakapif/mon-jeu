@@ -126,10 +126,19 @@ func _lancer() -> void:
 	_onglets.lancer.filtrer()
 	_onglets._montrer()
 	await _images()
+	_verifier((_onglets._colonne.get_node("Onglet_tout") as Button).button_pressed and not (_onglets._colonne.get_node("Onglet_ennemis") as Button).button_pressed,
+		"pendant une recherche, « Tout » est allumé")
 	_verifier(_onglets.lancer.visible and _onglets.find_child("Systeme_vagues", true, false) != null, "« vague » : ce qui se lance et ce qui se règle")
 	_onglets.choisir("tout")
 	await _images()
 	_verifier(_onglets.lancer.recherche.text == "" and _onglets._page.get_child_count() > 25, "« Tout » : %d groupes, repliés" % _onglets._page.get_child_count())
+
+	var chat: Node = get_first_node_in_group("terminal")
+	_verifier(chat._historique.modulate.a == 0.0, "F1 ouvert : les messages du chat ne passent plus par-dessus")
+	_panneau.basculer()
+	_verifier(chat._historique.modulate.a == 1.0, "F1 fermé : ils reviennent")
+	_panneau.basculer()
+	await _images()
 
 	print("\n-- Favoris, modifiés par moi --")
 	_onglets.epingler("systeme:nage")
