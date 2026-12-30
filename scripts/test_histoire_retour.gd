@@ -138,7 +138,9 @@ func _etat() -> Dictionary:
 	return {"soleil": snappedf(soleil.light_energy, 0.01) if soleil != null else -1.0,
 		"ambiance": snappedf(env.ambient_light_energy, 0.01) if env != null else -1.0,
 		"lumiere": snappedf(env.adjustment_brightness, 0.01) if env != null else -1.0,
-		"vague": vague, "gens": gens, "noeuds": noeuds}
+		"vague": vague, "gens": gens, "noeuds": noeuds, "etape": _histoire.deroulement.cle_de_l_etape(),
+		"but": _histoire.get_node("/root/Histoire").find_children("*", "", true, false).filter(
+			func(n: Node) -> bool: return n.has_method("ou_aller")).map(func(e: Node) -> String: return str(e.ou_aller()))}
 
 
 func _difference(a: Dictionary, b: Dictionary) -> Array:
@@ -157,7 +159,7 @@ func _difference(a: Dictionary, b: Dictionary) -> Array:
 func _chaque_quete_rend_la_carte() -> void:
 	print("\n-- Chaque quête, puis la quête 1 : la carte comme avant --")
 	await _aller(1)
-	await _secondes(3.0)
+	await _secondes(15.0)  # la nuit se lève en douze secondes
 	var avant := _etat()
 	var restes: Array[String] = []
 	for fiche: Dictionary in Recit.quetes():
@@ -167,8 +169,13 @@ func _chaque_quete_rend_la_carte() -> void:
 		await _aller(numero)
 		await _secondes(2.0)
 		await _aller(1)
-		await _secondes(3.0)
+		# Ce qui se fond (la nuit, le ciel) a quinze secondes pour revenir.
 		var d := _difference(avant, _etat())
+		for i in 30:
+			if d.is_empty():
+				break
+			await _secondes(0.5)
+			d = _difference(avant, _etat())
 		if not d.is_empty():
 			restes.append("%d : %s" % [numero, "; ".join(d)])
 	_verifier(restes.is_empty(), "après chaque quête, la quête 1 retrouve la carte d'avant (restes : %s)" % [restes])
