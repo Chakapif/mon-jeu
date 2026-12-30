@@ -105,7 +105,7 @@ const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
-## Plus écartée de la visée (radians), une flèche ou un poignard ne suit plus la cible.
+## Arbre de talents : plus écartée de la visée (radians), une lame ne suit plus la cible.
 const ECART_GUIDE := 0.06
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
@@ -1111,7 +1111,7 @@ func _tirer(ecart := 0.0) -> void:
 	projectile.direction = direction.rotated(Vector3.UP, ecart)
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
 	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même.
-	if serre or (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) and absf(ecart) < ECART_GUIDE \
+	if serre or (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) and (sorts_talents == null or absf(ecart) < ECART_GUIDE) \
 			and is_instance_valid(_cible):
 		projectile.cible = _cible
 		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
