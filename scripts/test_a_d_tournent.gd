@@ -107,7 +107,7 @@ func _a_la_longue_vue() -> void:
 		_donnees.equiper("longue_vue", "longue_vue")
 	_donnees.tenir_la_longue_vue(true)
 	_verifier(_donnees.longue_vue_en_main, "la longue-vue est en main")
-		await _images(5)
+	await _images(5)
 	_joueur.get_node("VolMJ").allumer()
 	await _images(5)
 
