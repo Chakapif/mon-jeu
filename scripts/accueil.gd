@@ -149,7 +149,7 @@ static func etat_sauvegarde(chemin: String) -> String:
 	var partie = lu.get("partie", lu) if lu is Dictionary else null
 	if partie is Dictionary and partie.get("quitter_tue") is bool and partie["quitter_tue"] \
 			and partie.get("quitte_expres") is bool and partie["quitte_expres"]:
-		return "Combat final quitté : tu es mort"
+		return "Quitté en plein combat : tu es mort"
 	var joueur = partie.get("joueur") if partie is Dictionary else null
 	var personnage = joueur.get("personnage") if joueur is Dictionary else null
 	if not personnage is Dictionary:
