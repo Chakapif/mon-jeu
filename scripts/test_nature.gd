@@ -90,6 +90,7 @@ func _lancer() -> void:
 			and apres[c].slice(3) == avant[c].slice(3))), "même blocage, même bois et même pierre qu'avant ; même place, sauf %d ôtés des routes" % bouges.size())
 	_tester_les_routes(carte, nature, bouges)
 	var arbres := _corps(carte, Arbres.ARBRE)
+	var nombre_d_avant := arbres.filter(func(c: Node) -> bool: return not String(c.name).begins_with(PAYSAGE)).size()
 	var rochers := _corps(carte, Arbres.ROCHER)
 	_verifier((arbres + rochers).all(func(c: Node) -> bool: return c.has_meta(Arbres.DESSIN)),
 		"%d arbres et %d rochers redessinés, aucun oublié" % [arbres.size(), rochers.size()])
@@ -157,10 +158,8 @@ func _lancer() -> void:
 		_verifier(not Catalogue.systeme_actif(Nature.SYSTEME) and (absente == null or absente.groupes.is_empty()),
 			"pas de lande")
 		var tous := _corps(carte, Arbres.ARBRE)
-		var d_avant := arbres.filter(func(c: Node) -> bool: return not String(c.name).begins_with(PAYSAGE))
-		_verifier(tous.size() == d_avant.size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
-			"les %d arbres d'avant (%d sur la carte d'essai, %d dessinés ici)" % [tous.size(), d_avant.size(),
-				tous.filter(func(c: Node) -> bool: return c.has_meta(Arbres.DESSIN)).size()])
+		_verifier(tous.size() == nombre_d_avant and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
+			"les %d arbres d'avant (%d sur la carte d'essai, sans ceux du paysage)" % [tous.size(), nombre_d_avant])
 		_verifier(carte.get_node("ForestFar/Arbres_Tree1").visible and carte.get_node("DecorsForest/Tree_01/Mesh").visible,
 			"dessinés comme avant")
 		fondu = carte.get_node("Player/FonduArbres")
