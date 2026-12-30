@@ -2,6 +2,21 @@
 
 Les questions de game design sont dans les [issues](https://github.com/Chakapif/mon-jeu/issues), les grands chantiers dans la [feuille de route](./ROADMAP.md). Ici, les tâches qui restent.
 
+## Petits défauts connus
+
+Ils n'empêchent pas de jouer. Les plus visibles d'abord. Tous sur la carte d'essai, liste du 31/12.
+
+- [ ] Phare, quête 4 : la dernière marche ne se monte qu'en sautant
+- [ ] Métiers : cinq os tombent par terre comme une image plate
+- [ ] Château : une vague part parfois vers un étal du marché au lieu de la porte annoncée
+- [ ] Quête 1 : à la fin, Maëlle parle de loin au lieu de s'approcher
+- [ ] Portes du château : deux ferrures toutes noires, sans matière
+- [ ] Château : un ennemi se coince devant le donjon
+- [ ] Phare, quête 4 : on monte sur la rampe sans ouvrir la porte murée
+- [ ] Le héros bute encore sur 24 petits obstacles en courant
+- [ ] Minimap : la flèche montre toujours le haut (à vérifier avec un héros qui tourne)
+- [ ] Journal de Godot : deux petites erreurs du moteur à l'ouverture
+
 ## À essayer en jouant
 
 Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
