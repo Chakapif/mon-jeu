@@ -1,0 +1,16 @@
+{
+	"id": "affiche_fps",
+	"nom": "Images par seconde à l'écran",
+	"description": "Une petite ligne au-dessus de la minimap dit combien d'images le jeu dessine par seconde, et à côté, plus petit, combien de temps a duré la pire image de la dernière seconde. Au-dessus de 17 ms, un à-coup peut se voir. Allumée au départ ; le choix reste d'une partie à l'autre.",
+	"ou": "En haut à droite, partout sur la carte d'essai.",
+	"lieu": null,
+	"sans_bouton": "La ligne est au-dessus de la minimap dès que la carte s'ouvre.",
+	"comment": "Échap > Options, ou F1 : décocher « Images par seconde au-dessus de la minimap ».",
+	"trace": "\\[image\\] images par seconde :",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 907,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"affiche_fps\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "affiche_fps"
+}

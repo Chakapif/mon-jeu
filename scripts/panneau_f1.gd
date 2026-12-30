@@ -25,6 +25,7 @@ const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
+const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
@@ -135,6 +136,8 @@ func _ready() -> void:
 		_un_seul_choix(secousse, func() -> String: return "Secousse_%d" % roundi(SecousseCamera.force_choisie * 100.0), "Secousse_100")
 	if Catalogue.systeme_actif("reglages_image"):
 		_reglages_image()
+	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
+		_colonne.add_child(AfficheFps.case())
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))

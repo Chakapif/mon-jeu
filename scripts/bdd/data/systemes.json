@@ -135,6 +135,7 @@
 	"murs_cassables": false,
 	"objets_realistes": false,
 	"gestes_realistes": false,
+	"affiche_fps": false,
 	"reglages_image": false,
 	"themes_interface": false,
 	"chateau_cassable": false,

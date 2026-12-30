@@ -128,6 +128,7 @@
 	"objets_realistes": true,
 	"gestes_realistes": true,
 	"themes_interface": true,
+	"affiche_fps": true,
 	"planeur": true,
 	"chute_au_sol": true,
 	"corps_au_sol": true,
