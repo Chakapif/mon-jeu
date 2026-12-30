@@ -3,8 +3,9 @@ extends SceneTree
 ## test_mines_ennemis.gd — Les gobelins et les trolls des mines, dans une vraie manche
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mines_ennemis.gd
-## L'allure de chacun, le troll qui casse la herse d'un coup et son annonce au-dessus de la
-## foule, la ligne de l'archer, la charge du grand troll contre une colonne, la danse.
+## L'allure de chacun, les trois galeries qui arrivent ensemble, le troll qui casse la herse
+## d'un coup, cherche le héros, et son annonce au-dessus de la foule, la ligne de l'archer, la
+## charge du grand troll contre une colonne et contre le héros, la danse, les coups au journal.
 ## Code de sortie 1 si un test échoue. Une seule partie : ajouter « -- _la_herse ».
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -20,11 +21,17 @@ var _corps: CharacterBody3D
 var _vagues: Node
 var _heros: Personnage
 var _place := Vector3.ZERO
+var _oreille := Oreille.new()
 
 
 ## Aucune erreur de script n'est permise, même sans effet visible.
 class Oreille extends Logger:
 	var erreurs: Array[String] = []
+	var partie: Array[String] = []
+
+	func _log_message(message: String, _erreur: bool) -> void:
+		if message.begins_with("[partie]"):
+			partie.append(message.strip_edges())
 
 	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
 			_editeur: bool, genre: int, _traces: Array[ScriptBacktrace]) -> void:
@@ -33,7 +40,6 @@ class Oreille extends Logger:
 
 
 func _init() -> void:
-	var oreille := Oreille.new()
 	await process_frame
 	_joueur = root.get_node("Joueur")
 	change_scene_to_file(Cartes.CARTES["mines"]["scene"])
@@ -48,13 +54,13 @@ func _init() -> void:
 	_joueur.ameliorations.charger_dictionnaire({"paliers_choisis": 12})  # aucune carte à choisir
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.free()
-	OS.add_logger(oreille)
+	OS.add_logger(_oreille)
 	var choix := OS.get_cmdline_user_args()
 	for partie: Callable in [_l_allure, _la_herse, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
 		if choix.is_empty() or partie.get_method() in choix:
 			await partie.call()
-	OS.remove_logger(oreille)
-	_verifier(oreille.erreurs.is_empty(), "aucune erreur dans le journal %s" % [oreille.erreurs.slice(0, 3)])
+	OS.remove_logger(_oreille)
+	_verifier(_oreille.erreurs.is_empty(), "aucune erreur dans le journal %s" % [_oreille.erreurs.slice(0, 3)])
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -149,6 +155,8 @@ func _l_allure() -> void:
 	var presse: float = _le_premier(foule, "gobelin_rapide").marche.course
 	var autre: float = _le_premier(foule, "gobelin_des_mines").marche.course
 	_verifier(presse > autre * 1.5, "le gobelin pressé court à %.1f m/s, les autres à %.1f" % [presse, autre])
+	_verifier(presse > _corps.vitesse and autre >= 7.0, "il rattrape le héros, qui court à %.1f" % _corps.vitesse)
+	_verifier(foule.all(func(e: Node3D) -> bool: return is_equal_approx(e.marche.allure(), 3.5)), "vers la porte, ils marchent tous au même pas")
 	_verifier(foule.all(func(e: Node3D) -> bool: return e.marche.tetu == (e.id_pnj == "gobelin_tetu")), "seul le têtu ignore le héros")
 	var ici := foule.map(func(e: Node3D) -> Vector3: return e.global_position)
 	for ennemi: Node3D in foule:
