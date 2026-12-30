@@ -184,7 +184,7 @@ func _le_village(emmene: bool) -> void:
 	village.reglages["enfant"]["vitesse"] = 40.0  # le test ne marche pas au pas d'un enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
-	_aller(village.global_position + Vector3(0, 0, 0))
+	_aller(village.to_global(Vector3(2.2, 0, 22)))  # l'entrée du village, loin des tables
 	await _secondes(1.2)
 	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible, "au village, les tables et la trappe sont là (%s)" % _etape())
 	_aller(village.tables[0].global_position + village.tables[0].global_basis.z * 1.5)
