@@ -81,6 +81,8 @@
 	"repere_m": 5.0,
 	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_golem", "echelle": 1.0, "vie": 2.4, "degats": 1.0, "place": [16.6, 0, -9.4]}},
 	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
+	"porteurs_du_belier": {"pnj": ["squelette_hache", "squelette_bretteur"], "nombre": 6, "vie": 1.0, "releve_s": 20},
+	"_porteurs_du_belier": "De vrais squelettes, qu'on tue : à chaque mort le bélier perd une part de son allure (nombre de porteurs debout sur « nombre ») ; sans porteurs il s'arrête jusqu'à la relève, releve_s plus tard. vie : multiplie celle de la fiche. Choix d'essai, à revoir.",
 	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8},
 	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup.",
 	"sortie": {"rentrer_s": 12, "poursuivants": 3},
