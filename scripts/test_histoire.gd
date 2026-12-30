@@ -415,7 +415,8 @@ func _tester_une_ancienne_partie() -> void:
 	var d := _nouveau(joueur)
 	d.avancer()
 	d.replique("pnj_villageoise")
-	_verifier(d.quete_en_cours()["numero"] == 2, "la quête de Maëlle déjà rendue compte : on est à la deuxième")
+	_verifier(d.quete_en_cours()["numero"] == 1 and d.etape_en_cours().get("id", "") == "os",
+		"la vieille quête de Maëlle déjà rendue ne compte pas : la quête 1 se joue")
 	_verifier(joueur.quetes.situation("quete_squelettes") == "terminee" and joueur.personnage.obtenir_niveau() == 5,
 		"ses quêtes et son niveau sont intacts")
 	joueur.free()
