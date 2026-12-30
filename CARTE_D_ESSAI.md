@@ -2,7 +2,7 @@
 # La carte d'essai
 
 Tout ce qui est essayé sur la carte d'essai, pour choisir ce qui ira dans la carte de jeu.
-En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton « Y aller ».
+En jeu, sur la carte d'essai, la liste « À tester » de la version est à droite ; **F2** la change en cette liste complète, puis cache tout. Chaque ligne a son bouton « Y aller ». [Mode d'emploi, et comment ajouter ses propres lignes](./scripts/README_debug.md#la-liste-à-tester).
 
 | Essai | État |
 |---|---|
