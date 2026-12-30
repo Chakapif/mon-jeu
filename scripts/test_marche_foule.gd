@@ -3,7 +3,8 @@ extends SceneTree
 ## test_marche_foule.gd — La foule marche vers la porte du château (Jeanzantest)
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_marche_foule.gd
-## Le héros est posé loin, sauf quand il doit attirer quelqu'un.
+## Le héros est posé loin, sauf quand il doit attirer quelqu'un. Sans la herse : elle arrête
+## la foule trente secondes à la porte, et test_herse.gd mesure cela. Ici, c'est la marche.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -41,6 +42,7 @@ func _poser(ou: Vector3) -> void:
 
 func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
+	Catalogue.forcer_systeme("herse", false)
 	change_scene_to_file(Cartes.CARTES["jeanzantest"]["scene"])
 	for i in 900:
 		await process_frame
