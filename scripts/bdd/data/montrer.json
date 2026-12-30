@@ -9,7 +9,7 @@
 		{"id": "vorndrak", "groupe": "Boss", "noms": ["dragon volant", "dragon vert"], "nom": "Vorndrak", "largeur_m": 28.0, "vide_m": 15.0, "dragon": true, "gestes": {"repos": "sol", "vol": "vol", "plane": "plane", "souffle": "souffle", "pique": "pique", "mort": "mort"}, "credits": {"vorndrak": {"auteur": "Pigcraft, modifié", "licence": "CC-BY 4.0"}, "na3ee1": {"auteur": "na3ee1, modifié", "licence": "CC-BY 3.0"}}},
 		{"id": "sorcier", "groupe": "Boss", "noms": ["sauron", "roi dechu"], "nom": "le Sorcier", "largeur_m": 3.0, "corps": "res://scripts/boss_final/sorcier/corps_sorcier.gd"},
 		{"id": "infernal", "groupe": "Créatures", "nom": "l'infernal", "largeur_m": 5.0, "pnj": "infernal", "script": "res://scripts/montre_infernal.gd"},
-		{"id": "elephant", "groupe": "Créatures", "noms": ["elephant de guerre"], "nom": "l'éléphant de guerre", "largeur_m": 7.0, "pnj": "elephant_guerre"},
+		{"id": "elephant", "groupe": "Créatures", "noms": ["elephant de guerre"], "nom": "l'éléphant de guerre", "largeur_m": 7.0, "pnj": "elephant_guerre", "script": "res://scripts/montre_elephant.gd"},
 		{"id": "gobelin", "groupe": "Créatures", "noms": ["voleur", "gobelin voleur"], "nom": "le gobelin voleur", "largeur_m": 1.4, "pnj": "gobelin_voleur"},
 		{"id": "tisseuse", "groupe": "Créatures", "nom": "la Tisseuse", "largeur_m": 4.5, "pnj": "gardien_tisseuse", "script": "res://scripts/montre_gardien.gd"},
 		{"id": "fleau", "groupe": "Créatures", "nom": "le Fléau", "largeur_m": 3.5, "pnj": "gardien_fleau", "script": "res://scripts/montre_gardien.gd"},
