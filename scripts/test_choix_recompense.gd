@@ -41,6 +41,11 @@ func _images(n := 3) -> void:
 
 func _lancer() -> void:
 	root.size = Vector2i(1280, 720)
+	# L'ancienne quête de Maëlle (quete_squelettes) : l'histoire la fait taire sur la carte d'essai
+	# (« taire_ses_quetes »). Elle sert encore sans l'histoire : on la joue l'histoire éteinte.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("histoire", false)
+	root.get_node("Joueur").relire_donnees()
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
@@ -307,7 +312,7 @@ func _tester_fenetres() -> void:
 	var sans_bord: Array = boutons.filter(func(b: Button) -> bool:
 		var style := b.get_theme_stylebox("normal")
 		return style is StyleBoxFlat and style.border_width_top == 0)
-	_verifier(boutons.size() == 16 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
+	_verifier(boutons.size() == 16 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons %s, sans bord : %s" % [boutons.size(), boutons.map(func(b: Button) -> String: return b.text), sans_bord])
 	var ordinaire := Button.new()
 	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, false)
 	BoutonCadre.habiller([ordinaire])
