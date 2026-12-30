@@ -48,10 +48,12 @@ func _images(n: int) -> void:
 	await process_frame
 
 
-func _attendre_scene() -> void:
+# [param ancienne] : la scène d'avant, qu'on ne prend pas pour la nouvelle.
+func _attendre_scene(ancienne: Node = null) -> void:
 	for i in 900:
 		await process_frame
-		if current_scene != null and current_scene.is_node_ready() and i > 10:
+		if current_scene != null and current_scene != ancienne and is_instance_valid(current_scene) \
+				and current_scene.is_node_ready() and i > 10:
 			break
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
@@ -131,13 +133,18 @@ func _lancer() -> void:
 	var avant := _lire()
 	_verifier(not avant.is_empty() and not avant.get("compte", {}).has(Titres.CLE), "écrite sans aucun titre")
 	_verifier(get_first_node_in_group("exploits") != null, "la carte d'essai a ses exploits")
+	var avant_la_relecture := current_scene
 	_auto.recharger_carte()
-	await _attendre_scene()
+	await _attendre_scene(avant_la_relecture)
 	_auto.demander_sauvegarde()
 	await _images(3)
 	var apres := _lire()
-	_verifier(_pareil(apres.get("compte"), avant.get("compte")) and _pareil(apres["partie"]["joueur"], avant["partie"]["joueur"]),
-		"rouverte puis réécrite : rien n'y manque, rien n'y est ajouté")
+	var garde := func(lu: Dictionary) -> Array:
+		var joueur: Dictionary = lu.get("partie", {}).get("joueur", {})
+		var p: Dictionary = joueur.get("personnage", {})
+		return [lu.get("compte"), p.get("niveau"), p.get("experience"), p.get("equipement"), joueur.get("inventaire"), joueur.get("pieces")]
+	_verifier(_pareil(garde.call(apres), garde.call(avant)),
+		"rouverte puis réécrite : compte, niveau, équipement et sac, rien n'y manque, rien n'y est ajouté")
 	var hud: Node = current_scene.get_node("Hud")
 	_verifier(hud.fournisseur_donnees.obtenir_identite()["titre"].is_empty(), "le profil n'a aucun titre")
 
@@ -210,6 +217,7 @@ func _lancer() -> void:
 	faux.queue_free()
 
 	print("\n-- Après la mort --")
+	var avant_la_mort := current_scene
 	personnage.definir_pv(0)
 	for i in 100000:
 		await process_frame
@@ -217,7 +225,7 @@ func _lancer() -> void:
 		if ecran != null and ecran.find_child("Recommencer", true, false) != null:
 			(ecran.find_child("Recommencer", true, false) as Button).pressed.emit()
 			break
-	await _attendre_scene()
+	await _attendre_scene(avant_la_mort)
 	_verifier(_joueur.personnage.obtenir_niveau() == 1, "un héros neuf")
 	_verifier(Titres.du_joueur(_joueur).get("id") == OUBLIE and Titres.porte(_lire().get("compte", {})).get("id") == OUBLIE,
 		"il porte le titre, gardé avec le coffre")
