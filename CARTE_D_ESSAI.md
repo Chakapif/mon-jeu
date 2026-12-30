@@ -109,6 +109,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
+| Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
@@ -1867,6 +1868,22 @@ Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est ét
 | À bout, étourdi : sous cette part de sa vie | 0.35 | 0.35 | `scripts/bdd/data/coups_d_adresse.json` |
 | Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
 | Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
+
+## Regarder un modèle du jeu, avec /montrer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés vers toi : Cethiel, Vorndrak, le Sorcier, l'infernal, l'éléphant, des squelettes, les habitants. Ce sont seulement des corps à regarder : ils ne bougent pas de leur place, n'attaquent pas, et on passe au travers. Deux dragons gardent 15 m entre eux.
+
+- **Où** : Partout sur la carte d'essai, mieux en plaine : Vorndrak fait 28 m d'une aile à l'autre.
+- **Comment l'essayer** : Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, éteint avec « actions_essai ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce qu'on peut montrer | voir le fichier | voir le fichier | `scripts/bdd/data/montrer.json` |
+| Vide entre deux modèles (m) | 1.5 | 1.5 | `scripts/bdd/data/montrer.json` |
+| Recul devant le plus gros (m) | 4 | 4 | `scripts/bdd/data/montrer.json` |
 
 ## Mort du héros
 
