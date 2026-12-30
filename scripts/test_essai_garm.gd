@@ -1,0 +1,584 @@
+extends SceneTree
+## =============================================================================
+## test_essai_garm.gd — Garm : sa chaîne s'enroule, et c'est ainsi qu'on le bat
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_essai_garm.gd
+##   ... -- seulement=combats     une seule partie (voir PARTIES)
+##   ... -- seulement=combats chaine_m=30     avec un autre réglage de garm.json
+## Affiche « DUREE PILOTE » : le temps d'un combat gagné par le pilote.
+
+const Ficelle := preload("res://scripts/mondes/garm/ficelle.gd")
+const Pilote := preload("res://scripts/mondes/garm/pilote_garm.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Butin := preload("res://scripts/butin.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const COUR := "res://scenes/mondes/cour_de_garm.tscn"
+const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "bord", "annonces", "corps", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
+const PAS := 1.0 / 60.0
+
+var _nb := 0
+var _echecs := 0
+var _monde: Node3D
+var _heros: CharacterBody3D
+var _combat: Node
+var _cour: Node3D
+var _lui: CharacterBody3D
+var _faits: Array[String] = []
+var _essais := {}
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Garm ===")
+	var choix := PARTIES
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("seulement="):
+			choix = Array(argument.trim_prefix("seulement=").split(","))
+		elif argument.contains("="):
+			_essais[argument.get_slice("=", 0)] = argument.get_slice("=", 1).to_float()
+	if "cartes" in choix:
+		_cartes()
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.obtenir_pnj("garm")["niveaux_donnes"] = 0  # tous les combats au même niveau
+	root.get_node("Joueur").reinitialiser()
+	_monde = Node3D.new()
+	root.add_child(_monde)
+	_heros = load("res://scenes/player.tscn").instantiate()
+	_monde.add_child(_heros)
+	_combat = _heros.get_node("CombatJoueur")
+	_equiper()
+	for partie: String in choix:
+		if partie == "cartes":
+			continue
+		print("--- ", partie)
+		await call("_" + partie)
+	Pilote.tout_relacher()
+	_monde.free()
+	Catalogue.choisir_reglages("")
+	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
+	quit(1 if _echecs > 0 else 0)
+
+
+# --- Outils ---------------------------------------------------------------------------
+
+func _verifier(ok: bool, texte: String) -> void:
+	_nb += 1
+	print("[OK] " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _attendre(duree: float) -> void:
+	for i in maxi(roundi(duree / PAS), 1):
+		await physics_frame
+
+
+func _jusqu_a(condition: Callable, limite: float) -> float:
+	var temps := 0.0
+	while not condition.call() and temps < limite:
+		await physics_frame
+		temps += PAS
+	return temps
+
+
+func _equiper() -> void:
+	var joueur := root.get_node("Joueur")
+	joueur.personnage.gagner_niveaux(4)
+	var rarete := RegleDegats.rarete_de_reference("garm", "gardien")
+	for id: String in ["epee", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit"]:
+		var objet: String = Butin.cle(id, rarete, 5)
+		joueur.inventaire.ajouter(objet, 1)
+		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet)
+
+
+func _neuf(graine := 1) -> void:
+	Pilote.tout_relacher()
+	if is_instance_valid(_cour):
+		_cour.free()
+	_combat.interrompre()
+	_combat._recharges.clear()
+	root.get_node("Joueur").personnage.restaurer_tout()
+	_faits.clear()
+	seed(graine)
+	load("res://scripts/ennemi.gd").tirage.seed = graine
+	_cour = load(COUR).instantiate()
+	_monde.add_child(_cour)
+	_lui = _cour.combat.garm
+	for nom: String in _essais:
+		_lui.regles[nom] = _essais[nom]
+	if _essais.has("chaine_m"):
+		_lui.ficelle.longueur = _essais["chaine_m"]
+	_lui.fait.connect(func(quoi: String, coup: String) -> void: _faits.append(("%s %s" % [quoi, coup]).strip_edges()))
+	_heros.velocity = Vector3.ZERO
+	_heros.global_position = Vector3(0.0, 0.2, 16.0)
+	_heros.cap = PI
+	await _attendre(0.3)
+
+
+## Il court, réveillé, et ne décide rien de lui-même.
+func _reveille() -> void:
+	await _neuf()
+	_lui._courir()
+	_lui._changer_etat(_lui.Etat.ATTAQUE)
+	_lui._prochain = 1000.0
+
+
+func _part_perdue() -> float:
+	var lui: Personnage = root.get_node("Joueur").personnage
+	return 1.0 - float(lui.obtenir_pv()) / lui.obtenir_pv_max()
+
+
+# --- Les parties ----------------------------------------------------------------------
+
+func _cartes() -> void:
+	print("--- cartes")
+	for carte: String in ["", "essai", "jeanzantest"]:
+		Catalogue.choisir_reglages(carte)
+		_verifier(Catalogue.systeme_actif("essai_garm") == (carte == "essai"),
+			"carte « %s » : %s" % [carte if carte != "" else "jeu", "allumé" if carte == "essai" else "éteint"])
+
+
+func _six() -> Array:
+	return range(6).map(func(i: int) -> Vector2: return Vector2.from_angle(i * TAU / 6.0) * 12.0)
+
+
+# La chaîne toute seule : elle s'enroule, se déroule, et rend toute sa longueur.
+func _ficelle() -> void:
+	var f := Ficelle.new(Vector2.ZERO, _six(), 1.0, 24.0)
+	for i in 100:
+		f.tirer(Vector2.from_angle(0.3 + i * 0.012) * 15.0)
+	_verifier(f.contacts.size() == 1 and f.derniere() == 1 and f.libre() < 11.5, "elle se pose sur la pierre qu'elle croise, il reste %.1f m" % f.libre())
+	for i in range(99, -1, -1):
+		f.tirer(Vector2.from_angle(0.3 + i * 0.012) * 15.0)
+	_verifier(f.contacts.is_empty() and is_equal_approx(f.libre(), 24.0), "en revenant, elle s'en décolle et rend ses 24 m")
+	f.tirer(Vector2(9.0, 0.5))
+	for i in 1000:
+		f.tirer(Vector2(12.0, 0.0) + Vector2.from_angle(PI + i * 0.01) * 3.0)
+	_verifier(f.contacts.size() == 1 and f.contacts[0].angle > TAU, "deux tours de la même pierre comptent double (%.1f rad)" % f.contacts[0].angle)
+	f.oter(f.derniere())
+	_verifier(f.contacts.is_empty() and is_equal_approx(f.libre(), 24.0), "la pierre arrachée, elle se retend tout droit")
+
+
+# Une heure de promenade au hasard : jamais au travers d'une pierre, jamais de saut.
+func _solide() -> void:
+	var tirage := RandomNumberGenerator.new()
+	tirage.seed = 3
+	var f := Ficelle.new(Vector2.ZERO, _six(), 1.0, 400.0)
+	var ici := Vector2(15.0, 4.0)
+	var cap := 0.0
+	var avant := -1.0
+	var saut := 0.0
+	var au_travers := 0
+	f.tirer(ici)
+	for i in 100000:
+		cap += tirage.randfn(0.0, 0.12)
+		if ici.length() > 20.0:
+			cap += clampf(wrapf((-ici).angle() - cap, -PI, PI), -0.1, 0.1)
+		ici += Vector2.from_angle(cap) * 0.2
+		for centre: Vector2 in f.pierres.values():
+			if ici.distance_to(centre) < 1.8:
+				ici = centre + (ici - centre).normalized() * 1.8
+		f.tirer(ici)
+		var long := f.enroulee() + ici.distance_to(f.depart())
+		if avant >= 0.0:
+			saut = maxf(saut, absf(long - avant))
+		avant = long
+		for rang: int in f.pierres:
+			var proche := Geometry2D.get_closest_point_to_segment(f.pierres[rang], f.depart(), ici)
+			if rang != f.derniere() and proche.distance_to(f.pierres[rang]) < 0.95:
+				au_travers += 1
+		if f.contacts.size() > 12:
+			f.contacts.clear()
+			f.oter(-1)
+			avant = -1.0
+	_verifier(au_travers == 0, "100 000 pas au hasard : jamais au travers d'une pierre (%d)" % au_travers)
+	_verifier(saut < 0.35, "ni saut, ni tremblement : %.2f m au plus d'un pas à l'autre" % saut)
+
+
+func _reveil() -> void:
+	await _neuf()
+	await _attendre(1.0)
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _cour.retour_permis(), "loin de lui, il dort, et on peut repartir")
+	_heros.global_position = Vector3(0.0, 0.2, 5.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.COURT, 5.0)
+	_verifier(_lui.fait_quoi == _lui.Garm.COURT and _lui.en_combat(), "on approche, il se lève et court")
+	_verifier(not _cour.retour_permis() and _cour.combat.barre.visible, "le combat est engagé : barre de vie, plus de retour")
+
+
+func _bond() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 6.0)
+		await _attendre(0.1)
+		_lui._preparer_le_bond(_lui._vers_le_heros())
+		_verifier(_lui._est_dans_la_zone(_heros), "sa zone est sur le héros")
+		if bouge:
+			_heros.global_position += Vector3(2.6, 0.0, 0.0)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+		if bouge:
+			_verifier("evite bond" in _faits and _part_perdue() == 0.0, "2,6 m de côté : rien")
+		else:
+			_verifier("touche bond" in _faits and absf(_part_perdue() - 0.25) < 0.08, "resté devant : %d %% de vie" % roundi(_part_perdue() * 100.0))
+
+
+# D'or : le bouclier l'arrête et le fait reculer ; sans bouclier, il faut être hors de portée.
+func _morsure() -> void:
+	for geste: String in ["rien", "pare", "loin"]:
+		await _reveille()
+		_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 4.0)
+		_heros.cap = PI
+		await _attendre(0.1)
+		_verifier(_lui._peut_parer(1.0), "le bouclier est prêt : il peut mordre")
+		_lui._preparer_la_morsure()
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.MORD, 3.0)
+		if geste == "pare":
+			_verifier(_combat.lancer("blocage"), "le bouclier se lève")
+		elif geste == "loin":
+			_heros.global_position += Vector3(0.0, 0.0, 9.0)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+		match geste:
+			"rien":
+				_verifier("touche morsure" in _faits and absf(_part_perdue() - 0.15) < 0.06, "sans rien faire : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			"pare":
+				var ici := _lui.global_position
+				_verifier("pare morsure" in _faits and _part_perdue() == 0.0, "parée : rien")
+				await _attendre(0.4)
+				_verifier(_lui.global_position.distance_to(ici) > 2.0, "il cède %.1f m" % _lui.global_position.distance_to(ici))
+				_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "parer ne l'ouvre pas : seule sa chaîne le fait")
+			"loin":
+				_verifier("evite morsure" in _faits and _part_perdue() == 0.0, "hors de portée : rien")
+		await _attendre(1.8)
+	_combat._recharges["blocage"] = 9.0
+	_verifier(not _lui._peut_parer(1.0), "bouclier en recharge : il ne demande pas de parer")
+
+
+# Sa chaîne va plus loin que la cour : il s'arrête au bord, et son bond aussi.
+func _bord() -> void:
+	await _reveille()
+	_heros.global_position = Vector3(0.0, 0.2, 22.5)
+	_lui.global_position = Vector3(0.0, 0.1, 15.0)
+	await _attendre(0.1)
+	_lui._preparer_le_bond(_lui._vers_le_heros())
+	_heros.global_position += Vector3(4.0, 0.0, -3.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+	await _attendre(1.0)
+	_verifier(_lui.global_position.y > -0.5 and _lui.global_position.length() < 21.6, "bondi vers le vide : il reste dans la cour, à %.1f m de l'anneau" % _lui.global_position.length())
+
+
+# Le bord cassé dit la vérité : il déborde un peu, il n'empiète jamais.
+func _annonces() -> void:
+	const Signes := preload("res://scripts/lieux/signes_duel.gd")
+	for forme: Dictionary in [{"forme": "rond", "portee_m": 3.0}, {"forme": "bande", "portee_m": 9.0, "largeur_m": 2.8},
+			{"forme": "cone", "portee_m": 6.0, "demi_angle_deg": 40.0}]:
+		var signe := Signes.esquiver(_cour, forme, Vector3.ZERO, Vector3.FORWARD)
+		await _attendre(0.2)
+		signe.suivre(0.5)
+		var bord: MeshInstance3D = signe.get_node("Bord")
+		var tableaux := bord.mesh.surface_get_arrays(0)
+		var juste := true
+		var loin := 0.0
+		for i in tableaux[Mesh.ARRAY_VERTEX].size():
+			var ici: Vector3 = tableaux[Mesh.ARRAY_VERTEX][i]
+			var dehors: float = tableaux[Mesh.ARRAY_TEX_UV][i].x
+			var dedans := Geometry2D.is_point_in_polygon(Vector2(ici.x, ici.z), signe._contours[0])
+			juste = juste and dedans == (dehors < 0.0)
+			loin = maxf(loin, dehors)
+		_verifier(juste and loin < 0.301, "%s : la cassure est au-dehors, à %.2f m au plus" % [forme["forme"], loin])
+		_verifier(bord.material_override.get_shader_parameter("part") == 0.5, "%s : elle suit le coup" % forme["forme"])
+		signe.lacher(_cour, false)
+		await _attendre(0.1)
+
+
+func _corps() -> void:
+	await _neuf()
+	var noms := []
+	for maille: MeshInstance3D in _lui.corps.find_children("*", "MeshInstance3D", true, false):
+		for i in maille.mesh.get_surface_count():
+			noms.append(maille.mesh.surface_get_material(i).resource_name)
+	_verifier(["Garm", "fer", "poil", "yeux"].all(func(nom: String) -> bool: return nom in noms), "son pelage, son collier, ses mèches, ses yeux : %s" % [noms])
+	_verifier(_lui.corps.find_children("Halo*", "MeshInstance3D", true, false).size() == 2, "ses deux yeux luisent")
+
+
+func _fauche() -> void:
+	for saute: bool in [false, true]:
+		await _reveille()
+		_lui.global_position = Vector3(0.0, 0.1, 9.5)
+		_lui.ficelle.tirer(Vector2(0.0, 9.5))
+		_heros.global_position = Vector3(5.5 * sin(0.7), 0.2, 5.5 * cos(0.7))
+		await _attendre(0.2)
+		_verifier(_lui._peut_faucher(), "le héros est à portée de sa chaîne")
+		_lui._preparer_la_fauche()
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.FAUCHE, 2.0)
+		var pilote := Pilote.new(_heros, _cour, _lui)
+		while _lui.fait_quoi == _lui.Garm.FAUCHE:
+			pilote.relacher()
+			if saute:
+				pilote._sauter_la_chaine(_lui)
+			await physics_frame
+		Pilote.tout_relacher()
+		if saute:
+			_verifier("saute fauche" in _faits and _part_perdue() == 0.0, "il saute par-dessus la chaîne : rien")
+		else:
+			_verifier("touche fauche" in _faits and absf(_part_perdue() - 0.15) < 0.06, "resté debout : %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+
+
+func _etrangle() -> void:
+	await _reveille()
+	var pilote := Pilote.new(_heros, _cour, _lui)
+	_heros.global_position = Vector3(0.0, 0.2, 2.0)
+	var temps := 0.0
+	while _lui.fait_quoi != _lui.Garm.ETRANGLE and temps < 60.0:
+		pilote.jouer(PAS)
+		await physics_frame
+		temps += PAS
+	Pilote.tout_relacher()
+	_verifier(_lui.fait_quoi == _lui.Garm.ETRANGLE, "il a fait le tour des pierres : étranglé en %.0f s" % temps)
+	if _lui.fait_quoi != _lui.Garm.ETRANGLE:
+		return
+	_verifier(is_equal_approx(_lui.part_qui_passe(), 1.0), "ses coups passent entiers")
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 10.0)
+	_verifier(_lui.debout() == 5 and _lui.ficelle.libre() > 12.0 - 1.5, "il arrache la pierre et retrouve sa chaîne")
+	_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "ses coups ne passent presque plus")
+
+
+# La pierre arrachée tombe vers le héros : dans la bande dessinée, et là seulement.
+func _pierre() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_lui.ficelle.tirer(Vector2(15.0, 4.0))
+		_lui.global_position = Vector3(15.0, 0.1, 0.5)
+		_lui.ficelle.tirer(Vector2(15.0, 0.5))
+		var rang: int = _lui.ficelle.derniere()
+		var pierre: Node3D = _lui._pierres[rang]
+		_heros.global_position = pierre.global_position + Vector3(-3.0, 0.2, 0.0)
+		_lui._s_etrangler()
+		_lui._reste = 0.1
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.CHUTE, 3.0)
+		_verifier(_lui.fait_quoi == _lui.Garm.CHUTE and _lui._est_dans_la_zone(_heros), "il l'arrache : elle tombe vers le héros, zone dessinée")
+		if bouge:
+			_heros.global_position += Vector3(0.0, 0.0, 1.8)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+		if bouge:
+			_verifier("evite pierre" in _faits and _part_perdue() == 0.0, "1,8 m de côté : rien")
+		else:
+			_verifier("touche pierre" in _faits and absf(_part_perdue() - 0.25) < 0.08, "resté dessous : %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+		_verifier(_lui.debout() == 5 and pierre.global_basis.y.y < 0.35, "elle est couchée")
+
+
+# Sur la glace, un bond manqué l'emporte ; contre une pierre, il s'assomme.
+func _glace() -> void:
+	var alles := []
+	for glisse: float in [1.0, 3.0]:
+		await _reveille()
+		_cour.glisse = glisse
+		_lui.global_position = Vector3(0.0, 0.1, -6.0)
+		_heros.global_position = Vector3(0.0, 0.2, -1.0)
+		await _attendre(0.1)
+		_lui._preparer_le_bond(_lui._vers_le_heros())
+		var arrivee: float = _lui.global_position.z + float(_lui.coup["portee_m"])
+		_heros.global_position += Vector3(3.0, 0.0, 0.0)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 4.0)
+		alles.append(_lui.global_position.z - arrivee)
+	_verifier(absf(alles[0]) < 0.6 and absf(alles[1] - 7.5) < 0.8, "hors de la glace il s'arrête (%.1f m), dessus elle l'emporte (%.1f m)" % alles)
+	await _reveille()
+	_cour.glisse = 3.0
+	var pierre: Node3D = _lui._pierres[0]
+	_lui.global_position = pierre.global_position + Vector3(0.0, 0.1, -11.0)
+	_lui.ficelle.tirer(Vector2(_lui.global_position.x, _lui.global_position.z))
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 4.0)
+	await _attendre(0.1)
+	_lui._preparer_le_bond(_lui._vers_le_heros())
+	_heros.global_position += Vector3(4.0, 0.0, 0.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 4.0)
+	_verifier("heurte" in _faits and is_equal_approx(_lui.part_qui_passe(), 1.0), "envoyé dans une pierre : assommé, à découvert %.1f s" % _lui._reste)
+
+
+# Hors de sa portée, on n'est pas à l'abri ; mais il suffit de bouger.
+func _hurle() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_lui.ficelle.longueur = 9.0
+		_lui.global_position = Vector3(0.0, 0.1, 8.9)
+		_lui.ficelle.tirer(Vector2(0.0, 8.9))
+		_lui._prochain = 0.0
+		_heros.global_position = Vector3(0.0, 0.2, 19.0)
+		_heros.cap = PI / 2.0
+		await _jusqu_a(func() -> bool: return "hurle" in _faits, 5.0)
+		_verifier("hurle" in _faits, "le héros hors de portée : il hurle")
+		var pilote := Pilote.new(_heros, _cour, _lui, "rien")
+		for i in 260:
+			pilote.relacher()
+			if bouge:
+				pilote._sortir_de_la_glace()
+			await physics_frame
+		Pilote.tout_relacher()
+		var pris := _faits.count("touche hurle")
+		if bouge:
+			_verifier(pris == 0 and _faits.count("evite hurle") == 4, "il bouge : quatre blocs à côté, aucun sur lui")
+		else:
+			_verifier(pris >= 3, "il reste : %d blocs sur la tête, %d %% de vie" % [pris, roundi(_part_perdue() * 100.0)])
+	# Encore plus loin, ce n'est plus un combat.
+	_lui.regles["abandon"]["au_dela_m"] = 15.0
+	_lui.personnage.modifier_pv(-100)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.DORT, 6.0)
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.vie_restante() == 100 and _cour.retour_permis(), "enfui : il se recouche, sa vie revient, le retour aussi")
+
+
+# Les six pierres tombées, on peut encore gagner.
+func _sans_pierre() -> void:
+	await _reveille()
+	for i in 6:
+		_lui.ficelle.oter(i)
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 6.0)
+	await _attendre(0.1)
+	_lui._preparer_le_bond(_lui._vers_le_heros())
+	_heros.global_position += Vector3(3.0, 0.0, 0.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+	_verifier(is_equal_approx(_lui.part_qui_passe(), 1.0) and _lui._reste > 2.0, "un bond manqué le laisse à découvert")
+
+
+func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dictionary:
+	await _neuf(graine)
+	var pilote := Pilote.new(_heros, _cour, _lui, style)
+	pilote.rate = rate
+	pilote.hasard.seed = graine
+	var temps := 0.0
+	var perdu := 0.0
+	var journal: Array[String] = []
+	var vu := 0
+	while _combat.est_vivant() and _lui.fait_quoi != _lui.Garm.TOMBE and temps < limite:
+		pilote.jouer(PAS)
+		await physics_frame
+		temps += PAS
+		# Chaque faute, avec ce que le pilote en savait : est-ce lui, ou le combat ?
+		while vu < _faits.size():
+			if _faits[vu].begins_with("touche"):
+				journal.append("%.0f s %s%s" % [_cour.combat.duree, _faits[vu].trim_prefix("touche "), " (distrait)" if pilote._se_trompe else ""])
+			vu += 1
+		if _combat.est_vivant():
+			perdu = maxf(perdu, _part_perdue())
+	Pilote.tout_relacher()
+	var gagne: bool = _lui.fait_quoi == _lui.Garm.TOMBE
+	print("     %s, graine %d : %s en %.0f s, il lui restait %d %%, vie perdue au pire %d %%, étranglé %d fois ; %s" % [style, graine,
+		"gagné" if gagne else "perdu" if not _combat.est_vivant() else "sans fin", _cour.combat.duree,
+		roundi(100.0 * _lui.personnage.obtenir_pv() / _lui.pv_max), roundi(perdu * 100.0), _cour.combat.comptes.get("etrangle", 0), _cour.combat.resume()])
+	print("       coups reçus : ", ", ".join(journal) if not journal.is_empty() else "aucun")
+	var duree: float = _cour.combat.duree
+	if not _combat.est_vivant():
+		await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
+	return {"gagne": gagne, "duree": duree}
+
+
+func _combats() -> void:
+	var durees := []
+	for graine in range(1, 6):
+		var issue := await _un_combat("tours", graine, 0.05)
+		if issue["gagne"]:
+			durees.append(issue["duree"])
+	_verifier(durees.size() >= 3, "le pilote gagne au moins 3 fois sur 5 (%d) : le combat est dur, c'est voulu" % durees.size())
+	if durees.is_empty():
+		return
+	durees.sort()
+	print("DUREE PILOTE : de %.0f à %.0f s, au milieu %.0f s" % [durees[0], durees[-1], durees[durees.size() / 2]])
+	_verifier(durees[durees.size() / 2] > 90.0 and durees[durees.size() / 2] < 150.0, "environ deux minutes")
+
+
+# Sans se servir de la chaîne, on ne gagne pas.
+func _fautifs() -> void:
+	for style: String in ["rien", "droit", "hasard"]:
+		var issue := await _un_combat(style, 1, 0.0, 240.0)
+		_verifier(not issue["gagne"], "« %s » ne gagne pas" % style)
+
+
+# /garm emmène toujours au combat ; une deuxième fois, elle le remet à neuf.
+func _commande() -> void:
+	Pilote.tout_relacher()
+	_cour.free()
+	_combat.interrompre()
+	root.get_node("Joueur").personnage.restaurer_tout()
+	# Le sol de la carte : sans lui, le héros tombe pendant le fondu et on le croit mal rendu.
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(40.0, 2.0, 40.0)
+	sol.position.y = -1.0
+	sol.add_child(forme)
+	_monde.add_child(sol)
+	var essai: Node = load("res://scenes/essais/essai_garm.tscn").instantiate()
+	_monde.add_child(essai)
+	var depart := Vector3(3.0, 0.2, 5.0)
+	_heros.global_position = depart
+	var passage := PassageMonde.de(_heros)
+	_verifier(Commandes.executer("/garm").begins_with("En route"), "/garm : en route")
+	await _jusqu_a(func() -> bool: return passage.nom == "cour_de_garm" and not passage._en_route, 10.0)
+	_verifier(passage.nom == "cour_de_garm", "il est dans la cour")
+	if passage.nom != "cour_de_garm":
+		return
+	var cour: Node3D = passage.monde
+	_verifier(cour.global_position.distance_to(Vector3(-2000, 0, 1000)) < 0.1, "sa place vient de mondes.json")
+	cour.combat.garm.ficelle.oter(0)
+	cour.combat.garm._courir()
+	await _attendre(0.2)
+	_verifier(cour.combat.duree > 0.0 and not cour.retour_permis(), "combat engagé : plus de retour")
+	Commandes.executer("/garm")
+	await _attendre(0.2)
+	_verifier(passage.nom == "cour_de_garm" and cour.combat.garm.fait_quoi == cour.combat.garm.Garm.DORT and cour.combat.garm.debout() == 6
+		and cour.retour_permis(), "/garm sur place : tout est à neuf, il reste chez Garm")
+	passage.revenir(_heros)
+	await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0)
+	_verifier(_heros.global_position.distance_to(depart) < 1.5, "le retour ramène d'où il venait (à %.1f m)" % _heros.global_position.distance_to(depart))
+	await _attendre(0.2)
+	_verifier(get_nodes_in_group("blocs_de_garm").is_empty() and _monde.find_children("*", "MultiMeshInstance3D", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() == load("res://scripts/mondes/garm/chaine.gd")).is_empty(), "il ne reste rien de lui sur la carte")
+	essai.free()
+	sol.free()
+
+
+# Mourir chez Garm coûte exactement ce que coûte une mort sur la carte, et ramène au même endroit.
+func _mort() -> void:
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(80.0, 2.0, 80.0)
+	sol.position.y = -1.0
+	sol.add_child(forme)
+	_monde.add_child(sol)
+	var depart := Marker3D.new()
+	depart.name = "SpawnPoint"
+	depart.position = Vector3(-12.0, 0.1, 9.0)
+	_monde.add_child(depart)
+	var abri: Node = load("res://scripts/retour_sur.gd").new()
+	_monde.add_child(abri)
+	var retour := _heros.get_node("RetourAuSpawn")
+	var passage := PassageMonde.de(_heros)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	for chez_garm: bool in [false, true]:
+		var ou := "chez Garm" if chez_garm else "sur la carte"
+		_combat.interrompre()
+		root.get_node("Joueur").personnage.restaurer_tout()
+		_heros.global_position = Vector3(5.0, 0.2, 5.0)
+		await _attendre(0.3)
+		if chez_garm:
+			passage.partir(_heros, "cour_de_garm")
+			await _jusqu_a(func() -> bool: return passage.ailleurs() and not passage._en_route, 10.0)
+			abri.proteger("test")
+			_heros.global_position = passage.monde.to_global(Vector3(0.0, 0.2, 5.0))
+			await _jusqu_a(func() -> bool: return passage.monde.combat.duree > 0.0, 6.0)
+			_verifier(not root.get_node("Joueur").personnage.repit, "il se lève : la protection de l'arrivée tombe")
+		root.get_node("Joueur").personnage.modifier_pv(-1000000)
+		await _attendre(0.2)
+		_verifier(retour._perdue and not abri.mort_gratuite(), "%s : la mort fait perdre la partie" % ou)
+		retour._perdue = false  # la carte se rechargerait ; ici, seul le retour nous intéresse
+		await _jusqu_a(func() -> bool: return _combat.est_vivant() and not retour.en_cours(), 20.0)
+		await _attendre(0.5)
+		_verifier(not passage.ailleurs() and _heros.global_position.distance_to(depart.position) < 1.5,
+			"%s : il revient au départ (à %.1f m)" % [ou, _heros.global_position.distance_to(depart.position)])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)

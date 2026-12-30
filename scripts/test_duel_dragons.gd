@@ -28,6 +28,9 @@ const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
 const ULTIME_S := 12.0
+# Un moment plus court est escamoté. Les deux petits de la couvée tiennent 11 et 8 s : abattus
+# sans perdre un coup, elle dure un peu plus de 20 s.
+const MOMENT_MIN_S := 20.0
 const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 
@@ -476,14 +479,14 @@ func _une_salve(runes: Node, cas: Array) -> Dictionary:
 	return {"perte": float(avant - int(stats.pv_courants)) / float(stats.pv_max), "renvoyee": recu[0], "loin": loin}
 
 
-# À 2 m d'elle, face à elle ou dos à elle, qu'elle lui montre la tête ou le flanc : les runes
+# Collé à elle ou à 2 m, face à elle ou dos à elle, qu'elle lui montre la tête ou le flanc : les runes
 # attendent hors de son corps, à l'écran.
 func _eventail_au_contact(runes: Node) -> void:
 	var vers := Vector3.BACK.rotated(Vector3.UP, 0.6)
 	for de_flanc in [false, true]:
 		_boss._tourner_vers(vers.cross(Vector3.UP) if de_flanc else vers)
 		for de_dos in [false, true]:
-			for loin: float in [2.0, 14.0]:
+			for loin: float in [0.4, 2.0, 14.0]:
 				_heros.global_position = _attaques._sol(_a_distance(vers, loin) + Vector3.UP * 12.0) + Vector3.UP * 0.05
 				_heros.velocity = Vector3.ZERO
 				_heros.reset_physics_interpolation()
@@ -1122,7 +1125,8 @@ func _pose() -> void:
 	await _ouvrir()
 	_evenement.reprise_imposee = false
 	var messages := []
-	for rang in 5:
+	var passages := 0
+	for rang: int in _duel.moments.tous().size():
 		Commandes.executer("/dragons %d" % (rang + 1))
 		await _images(100)
 		_retrouver()
@@ -1160,7 +1164,24 @@ func _pose() -> void:
 		# Avant Cethiel : il se retire, elle continue seule, il revient à sa mort.
 		var reste: int = cible.personnage.obtenir_pv()
 		var part_restante: float = float(reste) / cible.personnage.obtenir_pv_max()
-		await _images(60 * 7)
+		# Il part en rasant le héros, s'il a le ciel libre ; jamais d'un bond. Mesuré depuis là où
+		# était le héros à cet instant : Cethiel peut le bousculer de quelques mètres entre-temps.
+		var place := _heros.global_position
+		var pres := Vector2(INF, 0.0)
+		var bond := 0.0
+		var libre: bool = not _duel._passage.is_empty()
+		var avant_lui: Vector3 = _duel.combat._dragon.corps().global_position
+		for i in 60 * 7:
+			await physics_frame
+			var lui: Vector3 = _duel.combat._dragon.corps().global_position
+			var a_plat := Vector2(lui.x - place.x, lui.z - place.z).length()
+			if a_plat < pres.x:
+				pres = Vector2(a_plat, lui.y - place.y)
+			bond = maxf(bond, lui.distance_to(avant_lui) * 60.0)
+			avant_lui = lui
+		passages += int(libre)
+		_verifier(bond < 90.0 and (not libre or pres.x < 2.0 and pres.y > 8.0 and pres.y < 22.0), "moment %d : il part %s (au plus près : %.1f m à plat, %.0f m plus haut), %.0f m/s au plus" % [
+			rang + 1, "en passant au-dessus du héros" if libre else "sans passage, le ciel est pris", pres.x, pres.y, bond])
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 60.0 and _attaques.phase == _attaques.Phase.REPOS,
 			"moment %d : il s'est retiré à %.0f m, Cethiel est seule et énervée" % [rang + 1, loin])
@@ -1216,6 +1237,7 @@ func _pose() -> void:
 	lui.subir_degats(100000000)
 	_verifier(lui.est_vivant() and lui.personnage.obtenir_pv() == 1, "un coup énorme au sol : il lui reste %d point de vie" % lui.personnage.obtenir_pv())
 	_verifier(messages.is_empty(), "aucun coup annulé, aucun « Il faut l'attaquer en vol » (%d)" % messages.size())
+	_verifier(passages >= 3, "il a trouvé le ciel libre %d fois sur %d" % [passages, _duel.moments.tous().size()])
 
 
 # Un piqué de Vorndrak à dix mètres du joueur, jusqu'à ce qu'il soit posé.
@@ -1754,8 +1776,8 @@ func _un_moment() -> void:
 	_moment = voulu if voulu > 0 else 4
 	for graine in range(_premiere, _premiere + _graines):
 		var ligne: Dictionary = (await _partie("appliqué", graine, 0.35, 0.0))[0]
-		_verifier(_heros.get_node("StatsVitales").pv_courants > 0 and ligne["s"] >= 25.0 and ligne["s"] <= 120.0,
-			"moment %d, « %s » : %.0f s (de 25 à 120)" % [_moment, _duel.moments.tous()[_moment - 1]["nom"], ligne["s"]])
+		_verifier(_heros.get_node("StatsVitales").pv_courants > 0 and ligne["s"] >= MOMENT_MIN_S and ligne["s"] <= 120.0,
+			"moment %d, « %s » : %.0f s (de %.0f à 120)" % [_moment, _duel.moments.tous()[_moment - 1]["nom"], ligne["s"], MOMENT_MIN_S])
 		_verifier(ligne["injustes"] == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % ligne["injustes"])
 	_moment = voulu
 
@@ -1782,8 +1804,8 @@ func _combats() -> void:
 	_verifier(durees.size() == _graines and absf(moyenne - but) <= but * 0.15,
 		"gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [durees.size(), _graines,
 			moyenne, but, durees.map(func(d: float) -> int: return roundi(d)), ouvertures])
-	_verifier(not moments.is_empty() and moments.all(func(m: Array) -> bool: return m.size() == _duel.moments.tous().size() and m.min() >= 25 and m.max() <= 120),
-		"les moments durent chacun de 25 à 120 s : %s" % [moments])
+	_verifier(not moments.is_empty() and moments.all(func(m: Array) -> bool: return m.size() == _duel.moments.tous().size() and m.min() >= MOMENT_MIN_S and m.max() <= 120),
+		"les moments durent chacun de %.0f à 120 s : %s" % [MOMENT_MIN_S, moments])
 	var part: float = traque.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / traque.size()
 	# Quitter Cethiel plus de 4 s mérite d'être visé, même à l'épée. Sur trente tours mesurés
 	# (la première limite, 5 % par tour, venait de trois) : 0,7 % du temps, 10 % dans le pire.

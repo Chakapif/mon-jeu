@@ -7,12 +7,21 @@ extends Node3D
 ## Étapes : "quand" (rien, "pres_du_lac_m" ou "morts"), "protege" (le joueur ne
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
+##
+## Avec l'horloge du monde (carte d'essai), les dragons ne dépendent d'aucune vague : ils
+## viennent à leur heure, et la mémoire de l'évènement est dans la partie. Loin du lac, les
+## îles montent sans le héros ; la scène du sorcier, elle, l'attend. S'il ne vient jamais, le
+## dragon volant ouvre un mur du château et repart. Les vagues lancées à la main (/vague 10)
+## marchent comme avant.
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
+const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
+const DRAGONS := "dragons"  # son nom dans horloge_du_monde.json
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
@@ -77,6 +86,11 @@ var _joueur_mort := false  # jusqu'à la remise à neuf qui suit
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _vol_refuse := false   # le dernier vol est parti sans que le boss soit vaincu
 var _prechauffage: PrechauffageEvenement
+var _horloge: Node          # null : la manche vient des vagues
+var _a_son_heure := false   # cette manche-ci est venue de l'horloge
+var _vie_du_boss := -1.0    # part de vie à lui rendre : partie quittée en plein combat
+var _vie_notee_dans := 0.0
+var _iles_rendues := false  # les gardiens battus avant de quitter le sont de nouveau
 var _combat := {}      # le combat en cours contre le boss : {"nom", "niveau", "duree", "contact"}
 var _baisses := []  # [bus, effet] posés pendant la voix
 var _voix := []     # lecteurs de la voix en cours
@@ -138,29 +152,181 @@ func _exit_tree() -> void:
 ## Le mécanisme des manches, s'il est dans la carte : groupe "vagues".
 func _brancher_declencheur() -> void:
 	var source := get_tree().get_first_node_in_group("vagues")
+	_horloge = HorlogeDuMonde.de(self)
+	if _horloge != null:
+		_horloge.signes_commencent.connect(_sur_signes)
+		_horloge.est_la.connect(_sur_heure)
+		_horloge.pas.connect(_sur_pas)
+		_horloge.fini.connect(_sur_horloge_finie)
 	if source != null and source.has_signal("vague_commencee"):
-		source.connect("vague_commencee", demarrer)
+		source.connect("vague_commencee", _sur_vague_commencee)
 	if source != null and source.has_signal("serie_arretee"):
-		# Différé : une mort arrête la série au beau milieu du coup porté, et
-		# la remise à neuf retirerait celui qui est encore en train de le porter.
-		source.connect("serie_arretee", func(_derniere): demarrer(0), CONNECT_DEFERRED)
+		source.connect("serie_arretee", _sur_serie_arretee)
 	if source != null and source.has_signal("vague_preparee"):
 		source.connect("vague_preparee", _sur_vague_preparee)
 
 
+func _venue_seule() -> bool:
+	return get_tree().get_first_node_in_group("vagues").get("seule") == true
+
+
+# Une vague venue seule ne change rien aux dragons.
+func _sur_vague_commencee(numero: int) -> void:
+	if _venue_seule():
+		return
+	commencer_un_essai()
+	demarrer(numero)
+
+
+func _sur_serie_arretee(_derniere: int) -> void:
+	if _venue_seule():
+		return
+	# Différé : une mort arrête la série au beau milieu du coup porté, et
+	# la remise à neuf retirerait celui qui est encore en train de le porter.
+	(func() -> void:
+		if not _reprendre_a_l_horloge():
+			demarrer(0)).call_deferred()
+
+
 ## Pendant l'évènement, pas de troupe en plus.
 func _sur_vague_preparee(numero: int, composition: Array) -> void:
+	if _venue_seule():
+		return
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	if numero >= premiere and (numero - premiere) % maxi(int(_fiche.get("tous_les", 10)), 1) == 0:
 		composition.clear()
 		_retenir(true)
 
 
+# --- À leur heure (horloge_du_monde.gd) -----------------------------------------------
+
+func _sur_signes(id: String, _rang: int) -> void:
+	if id == DRAGONS:
+		_noter("le ciel noircit")
+		_ciel.assombrir(maxf(_horloge.dans(DRAGONS), 1.0))
+
+
+func _sur_heure(id: String, rang: int) -> void:
+	if id != DRAGONS:
+		return
+	_a_son_heure = true
+	_vie_du_boss = -1.0
+	memoire.oublier_la_manche(0)  # un essai a pu laisser le même numéro
+	memoire.partie = _horloge.garde(DRAGONS)
+	# Leur force suit leurs venues, comme elle suivait les manches.
+	demarrer(int(_fiche.get("premiere_manche", 10)) + (rang - 1) * int(_fiche.get("tous_les", 10)))
+	_ciel.assombrir(0.0)
+
+
+# Arrêtés par /stop pendant leurs signes : le ciel se rend.
+func _sur_horloge_finie(id: String, _rang: int) -> void:
+	if id == DRAGONS and not est_la_manche():
+		_ciel.eclaircir(4.0)
+
+
+## Un essai (/vague, /dragons) se sert de l'évènement : ce qui est dans la partie n'est plus
+## touché, et _reprendre_a_l_horloge() le rendra.
+func commencer_un_essai() -> void:
+	if _a_son_heure:
+		_a_son_heure = false
+		memoire.partie = null
+		memoire.oublier_la_manche(0)
+
+
+## La partie rouverte, ou un essai fini : l'évènement tel qu'il est dans la partie. Faux si
+## les dragons ne sont pas encore venus.
+func _reprendre_a_l_horloge() -> bool:
+	if _horloge == null:
+		return false
+	var garde: Dictionary = _horloge.garde(DRAGONS)
+	if _horloge.etat(DRAGONS) == HorlogeDuMonde.SIGNES:
+		_ciel.assombrir.call_deferred(maxf(_horloge.dans(DRAGONS), 1.0))
+	if not memoire.relire(garde):
+		return false
+	_a_son_heure = true
+	_victoire = memoire.etat.get("cycle_fini", false)
+	var vie: Variant = memoire.etat.get("vie_boss", -1.0)
+	_vie_du_boss = float(vie) if vie is float else -1.0
+	_noter("reprise dans la partie : manche %d, étape %d" % [memoire.manche, int(memoire.etat.get("etape", 0))])
+	_commencer()
+	if _horloge.etat(DRAGONS) == HorlogeDuMonde.LA:
+		if not est_la_manche() or _tout_est_joue():
+			_horloge.finir(DRAGONS)
+		else:
+			_ciel.assombrir(0.0)
+	return true
+
+
+func _tout_est_joue() -> bool:
+	return int(memoire.etat.get("etape", 0)) >= _fiche.get("etapes", []).size()
+
+
+# Le temps du monde, arrêté pendant une scène ou un combat.
+func _sur_pas(_secondes: float) -> void:
+	if _horloge.etat(DRAGONS) != HorlogeDuMonde.LA or _en_cours:
+		return
+	if not _a_son_heure:  # un essai gagné n'a rien rendu
+		_reprendre_a_l_horloge()
+		return
+	if int(memoire.etat.get("etape", 0)) != 1:
+		return
+	var depuis: float = _horloge.depuis(DRAGONS)
+	var toutes := Catalogue.reglages_horloge()
+	if depuis >= float(toutes["evenements"][DRAGONS]["reste_s"]):
+		_repartir_sans_combat(int(toutes["dragons"]["murs"]))
+	elif depuis >= float(toutes["dragons"]["iles_apres_s"]):
+		_lever_les_iles_sans_le_heros()
+
+
+func _lever_les_iles_sans_le_heros() -> void:
+	var nom: String = _cycle().get("iles", "iles")
+	var iles := _acteur(nom)
+	if iles == null or memoire.acquis.get(nom, false):
+		return
+	_noter("îles : elles montent sans le héros")
+	memoire.acquis[nom] = true
+	memoire.enregistrer()
+	_entrer_en_scene(nom, iles)
+	var tour := _tour
+	var emergence := _emergence(nom, iles)
+	emergence.duree = float(_fiche["acteurs"][nom].get("emerge_s", 6.0)) * allure
+	emergence.lancer()
+	await emergence.terminee
+	if tour == _tour and is_inside_tree():
+		_fermer_le_chemin()
+
+
+## /stop : les dragons venus à leur heure s'en vont, sans rien casser ; ils reviendront. Faux
+## s'il n'y en a pas : une vague lancée à la main s'arrête par vagues.gd.
+func arreter_la_venue() -> bool:
+	if not _a_son_heure or _horloge.etat(DRAGONS) != HorlogeDuMonde.LA:
+		return false
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	if duel != null:
+		duel._tout_lacher()  # leurs murs de feu brûleraient encore
+	memoire.oublier_la_manche(0)
+	_commencer()
+	_horloge.finir(DRAGONS)
+	return true
+
+
+# Personne n'est venu : le mal est fait, et ils reviendront.
+func _repartir_sans_combat(murs: int) -> void:
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var depuis: Vector3 = dragon.corps().global_position if dragon != null and dragon.has_method("corps") else global_position
+	for i in murs:
+		var mur := ChateauFrappe.frapper(get_tree(), depuis, 1000, true)
+		_noter("personne n'est venu : %s" % ("il ouvre %s" % mur if mur != "" else "plus un mur à ouvrir"))
+	memoire.oublier_la_manche(0)
+	_commencer()  # les îles restent : elles sont acquises
+	_horloge.finir(DRAGONS)
+
+
 ## Une manche commence (ou reprend) : c'est ici que tout part.
 func demarrer(numero: int) -> void:
 	if numero != memoire.manche:
 		_achever_le_boss()
-		if not _reprise() and not _victoire:
+		if not _reprise() and not _victoire and not _a_son_heure:
 			memoire.acquis = {}  # abandon avant la victoire : les îles aussi
 		memoire.oublier_la_manche(numero)
 	elif _en_place:
@@ -172,7 +338,7 @@ func numero_de_manche() -> int:
 	if manche_imposee > 0:
 		return manche_imposee
 	var source := get_tree().get_first_node_in_group("vagues")
-	if source != null and int(source.get("numero")) > 0:
+	if source != null and int(source.get("numero")) > 0 and not _venue_seule():
 		return source.numero
 	return memoire.manche
 
@@ -217,6 +383,7 @@ func signaler_mort(nom: String) -> void:
 
 func _process(delta: float) -> void:
 	if memoire != null:
+		_suivre_la_vie_du_boss(delta)
 		_suivre_le_dragon()
 		_suivre_les_gardiens()
 		_suivre_le_combat(delta)
@@ -284,7 +451,8 @@ func _faire_le_premier_depart() -> void:
 	if not _reprise() and manche_imposee == 0 and source != null \
 			and source.has_method("arreter") and _est_manche(int(source.get("numero"))):
 		source.arreter()
-	demarrer(numero_de_manche())
+	if not _reprendre_a_l_horloge():
+		demarrer(numero_de_manche())
 
 
 func _reprise() -> bool:
@@ -294,7 +462,8 @@ func _reprise() -> bool:
 ## Un essai est arrêté (/dragons) : plus de dragons, plus d'îles, sauf celles qui étaient déjà
 ## là. [param acquis] : ce que la mémoire gardait avant lui.
 func finir_l_essai(acquis: Dictionary) -> void:
-	_tout_oublier(acquis)
+	if not _reprendre_a_l_horloge():
+		_tout_oublier(acquis)
 
 
 ## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
@@ -304,7 +473,7 @@ func _tout_oublier(acquis := {}) -> void:
 		memoire.acquis = {}
 		return
 	var source := get_tree().get_first_node_in_group("vagues")
-	var numero := manche_imposee
+	var numero := memoire.manche if _a_son_heure else manche_imposee
 	if numero == 0:
 		numero = int(source.get("numero")) if source != null else memoire.manche
 	_victoire = false
@@ -349,6 +518,7 @@ func _commencer() -> void:
 	_barriere_attendue = false
 	_incante = false
 	_vol_refuse = false
+	_iles_rendues = false
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
 	_preparer_le_tremplin(false)
@@ -456,6 +626,8 @@ func _jouer_etape(numero: int) -> void:
 	memoire.enregistrer()
 	PasserLaScene.fin(self)
 	etape_finie.emit(numero)
+	if _a_son_heure and _tout_est_joue():
+		_horloge.finir(DRAGONS)
 
 
 ## Une action. [param d_un_coup] : reprise d'une partie, sans mise en scène.
@@ -1140,6 +1312,27 @@ func _renfort(reglage: String) -> float:
 	return Vagues.renfort(reglage, memoire.manche, int(_fiche.get("premiere_manche", 10)))
 
 
+## La vie de Cethiel, gardée avec la partie : quitter en plein combat ne la soigne pas.
+func _suivre_la_vie_du_boss(delta: float) -> void:
+	if not _a_son_heure or not _cycle_ouvert() or _en_cours:
+		return
+	var corps := _corps_du_boss()
+	if corps == null or not corps.has_meta("vie_reglee") or not corps.has_method("est_vivant") or not corps.est_vivant():
+		return
+	if _vie_du_boss > 0.0:
+		corps.personnage.definir_pv(maxi(roundi(corps.pv_max * _vie_du_boss), 1))
+		_noter("vie de Cethiel reprise à %d %%" % roundi(_vie_du_boss * 100.0))
+		_vie_du_boss = -1.0
+	_vie_notee_dans -= delta
+	if _vie_notee_dans > 0.0:
+		return
+	_vie_notee_dans = 1.0
+	var part := snappedf(float(corps.personnage.obtenir_pv()) / corps.pv_max, 0.001)
+	if memoire.etat.get("vie_boss") != part:
+		memoire.etat["vie_boss"] = part
+		memoire.enregistrer()
+
+
 ## La vie du dragon volant tient toute la manche : pas de soin, et elle est
 ## gardée avec la partie. Une mort du joueur la rend entière.
 func _suivre_le_dragon() -> void:
@@ -1178,7 +1371,22 @@ func _suivre_les_gardiens() -> void:
 		gardiens.renfort_vie = _renfort("vie_par_vague")
 		gardiens.force = _renfort("degats_par_vague")
 		gardiens.garder_les_gagnees = _duel() != null
+		_garder_les_iles_gagnees(gardiens)
 		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
+
+
+# Les gardiens battus restent battus quand la partie est rouverte.
+func _garder_les_iles_gagnees(gardiens: Node) -> void:
+	if not _a_son_heure or not _cycle_ouvert() or gardiens.barrieres.is_empty():
+		return
+	var gardees: Array = memoire.etat.get("iles_gagnees", [])
+	if not _iles_rendues:
+		_iles_rendues = true
+		for ile: Variant in gardees:
+			gardiens.rouvrir(int(ile))
+	elif gardees.size() != gardiens.gagnees.size():
+		memoire.etat["iles_gagnees"] = gardiens.gagnees.keys()
+		memoire.enregistrer()
 
 
 ## Le tremplin des îles donne le vol de combat pendant l'évènement seulement, et
@@ -1349,6 +1557,7 @@ func _relever_le_boss(lieu: Vector3) -> void:
 	memoire.etat["morts"] = morts
 	var releves := int(memoire.etat.get("releves", 0)) + 1
 	memoire.etat["releves"] = releves
+	memoire.etat.erase("vie_boss")
 	_noter("résurrection %d de %s %s" % [releves, nom, lieu])
 	var corps := _corps_du_boss()
 	if corps == null or not corps.has_method("relever"):

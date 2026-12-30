@@ -82,6 +82,7 @@ func _ouvrir(carte: String, manche := 0, systemes := {}) -> void:
 
 # Une pression courte, puis la vraie : une seconde.
 func _maintenir_espace() -> void:
+	_verifier(not _passeur._voile.is_visible_in_tree(), "au repos, le voile est caché : rien n'est dessiné sur l'écran")
 	Input.action_press("sauter")
 	await _pas(30)
 	Input.action_release("sauter")
@@ -143,7 +144,7 @@ func _cethiel() -> void:
 			await _pas(5)
 			await _maintenir_espace()
 			_verifier(_passeur.passe and Engine.time_scale > 5.0, "une seconde : la scène passe")
-			_verifier(not _corps.can_process() and _passeur._voile.color.a > 0.0, "le héros est arrêté, derrière le voile")
+			_verifier(not _corps.can_process() and _passeur._voile.color.a > 0.0 and _passeur._voile.is_visible_in_tree(), "le héros est arrêté, derrière le voile")
 			_appuyer("pause")
 			await process_frame
 			await process_frame
@@ -154,12 +155,15 @@ func _cethiel() -> void:
 				images += 1
 			print("  passage : %d images" % images)
 			_verifier(images < 180, "en moins de trois secondes")
+			_verifier(_passeur._voile.is_visible_in_tree() and _passeur._voile.color.a > 0.5, "le voile s'efface en fondu, pas d'un coup : %.2f" % _passeur._voile.color.a)
 		else:
 			await _jusqu_a(func() -> bool: return not fin[0].is_empty())
 		_verifier(not fin[0].is_empty() and Engine.time_scale == 1.0, "la scène est finie, le jeu a son allure")
 		var journal: Array = _ev.journal.duplicate()
 		await _pas(360)
 		_verifier(_corps.can_process() and _corps.is_physics_processing(), "le héros est libre")
+		if passee:
+			_verifier(not _passeur._voile.is_visible_in_tree() and _passeur._voile.color.a == 0.0, "le voile est de nouveau caché")
 		arrivees.append(fin[0].merged(_alentours()).merged({"journal": journal}))
 		if get_first_node_in_group("duel_dragons") == null:
 			retours.append(await _le_retour(passee))

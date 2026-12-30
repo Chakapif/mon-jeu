@@ -176,6 +176,14 @@ Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`
 
 - Utilisé dans le jeu (glb) : `fleau`
 
+### `assets/creatures/garm`
+
+Licence : voir `assets/creatures/garm/License.txt`. 1 modèles, dont 1 utilisés.
+
+#### Créatures (1)
+
+- Utilisé dans le jeu (glb) : `garm`
+
 ### `assets/creatures/gobelin_voleur`
 
 Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`). 1 modèles, dont 1 utilisés.
@@ -287,6 +295,14 @@ Licence : par fichier, voir `assets/grand_siege/SOURCES.md`. 46 modèles, dont 4
 #### Objets (46)
 
 - Utilisé dans le jeu (glb) : `barricade`, `belier`, `belier_tronc`, `bloc`, `bouclier`, `bouclier_fendu`, `brasero`, `casque`, `charrette`, `chaudron`, `echelle`, `epee`, `escalier_droite`, `escalier_gauche`, `escalier_poterne`, `etai`, `ferrure`, `fleche`, `foule_loin_a`, `foule_loin_b`, `foule_loin_c`, `foule_pres_a`, `foule_pres_b`, `foule_pres_c`, `gravats_grand`, `gravats_petit`, `herse`, `lance`, `lance_brisee`, `mantelet`, `mur_a`, `mur_b`, `mur_poste`, `mur_poste_escalier`, `mur_poterne`, `planche`, `planche_brisee`, `porte`, `poterne_battant`, `ratelier`, `salle`, `second_mur`, `second_mur_herse`, `tas_pierres`, `torche`, `tour_du_bout`
+
+### `assets/grand_siege/cavaliers`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `loin`, `pres`
 
 ### `assets/grand_siege/eboulis`
 
@@ -505,12 +521,19 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 ### `assets/lieux/arene_vide`
 
-Licence : fabriquée par le projet (`outils/arene_vide.py`). 2 modèles, dont 1 utilisés.
+Licence : fabriquée par le projet (`outils/arene_vide.py`). 2 modèles, dont 2 utilisés.
 
 #### Objets (2)
 
-- Utilisé dans le jeu (glb) : `arene_vide`
-- En réserve (glb) : `pierre_levee`
+- Utilisé dans le jeu (glb) : `arene_vide`, `pierre_levee`
+
+### `assets/lieux/gnipa`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `bloc`, `maillon`
 
 ### `assets/maison`
 
@@ -810,6 +833,14 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, don
 
 - En réserve (glb) : `poteau`
 
+### `banque/mesh2motion/cheval`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 7 modèles, dont 0 utilisés.
+
+#### Objets (7)
+
+- En réserve (glb) : `death`, `idle`, `model`, `rear`, `run`, `trot`, `walk`
+
 ### `banque/mesh2motion/gestes`
 
 Licence : par fichier, voir `banque/mesh2motion/gestes/SOURCES.md`. 41 modèles, dont 0 utilisés.
@@ -1070,6 +1101,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/elephant_sauvage` | images | 0 | 5 | CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`) |
 | `assets/creatures/fleau` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`) |
+| `assets/creatures/garm` | images | 0 | 3 | voir `assets/creatures/garm/License.txt` |
 | `assets/creatures/gobelin_voleur` | images | 6 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
 | `assets/creatures/infernal_lave` | images | 5 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`) |
@@ -1086,7 +1118,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/effets/effets_zone` | images | 1 | 0 | voir `assets/effets/effets_zone/License.txt` |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
 | `assets/effets/halo_divin` | images | 1 | 0 | par fichier, voir `assets/effets/halo_divin/SOURCES.md` |
-| `assets/effets/particules` | images | 14 | 66 | CC0 |
+| `assets/effets/particules` | images | 15 | 65 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
@@ -1151,7 +1183,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 34 | 46 | CC0 |
+| `assets/sons/rpg` | sons | 37 | 43 | CC0 |
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/boss/ver_dessine` | images | 0 | 1 | par fichier, voir `banque/boss/ver_dessine/SOURCES.md` |

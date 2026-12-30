@@ -89,6 +89,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
+| Garm, le chien enchaîné | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
@@ -110,6 +111,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
+| Vagues et dragons viennent tout seuls | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles arrachées à la terre | jouable |
 | Îles volantes | jouable |
@@ -1259,7 +1261,7 @@ Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en 
 | Vie de Cethiel (multiplie) | 3.86 | 3.86 | `scripts/bdd/data/duel_dragons.json` |
 | Les six moments : seuils, attaques, ce qui ouvre sa roche | [{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"], "ensemble": ["mur et charge", "mur et souffle"], "ouvre": ["charge dans un mur", "charge dans le feu"] }, { "nom": "le piqué", "jusqu_a": 0.58, "pique": true, "roche": 0.25, "ouvre_fois": 1.3, "percee_apres": 2.0, "attaques": ["souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "coup de pied et piqué"], "ouvre": ["piqué de Vorndrak"] }, { "nom": "les runes", "jusqu_a": 0.38, "pique": false, "roche": 0.25, "ouvre_fois": 2.4, "percee_apres": 1.0, "runes_s": 1.3, "attaques": ["météorites", "souffle long", "percée", "coup de pied"], "ensemble": ["météorites et mur", "mur et souffle"], "ouvre": ["runes renvoyées"] }, { "nom": "la couvée", "systeme": "dragonnets", "couvee": true, "jusqu_a": 0.32, "pique": false, "roche": 0.25, "ouvre_fois": 1.0, "percee_apres": 2.0, "attaques": ["charge", "souffle", "coup de pied"], "ensemble": ["mur et souffle"], "ouvre": ["runes volées"] }, { "nom": "la dispute", "jusqu_a": 0.1, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "mur et charge"], "ouvre": ["dispute"] }, { "nom": "la fin", "jusqu_a": 0.0, "pique": true, "roche": 0.45, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "runes_s": 4.0, "attaques": ["charge", "percée", "souffle", "souffle long", "météorites", "coup de pied"], "ensemble": ["double charge", "percée et piqué", "météorites et souffle", "souffle et piqué", "mur et charge", "coup de pied et piqué"], "ouvre": ["charge dans un mur", "charge dans le feu", "piqué de Vorndrak", "runes renvoyées", "dispute"] }] | [{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"], "ensemble": ["mur et charge", "mur et souffle"], "ouvre": ["charge dans un mur", "charge dans le feu"] }, { "nom": "le piqué", "jusqu_a": 0.58, "pique": true, "roche": 0.25, "ouvre_fois": 1.3, "percee_apres": 2.0, "attaques": ["souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "coup de pied et piqué"], "ouvre": ["piqué de Vorndrak"] }, { "nom": "les runes", "jusqu_a": 0.38, "pique": false, "roche": 0.25, "ouvre_fois": 2.4, "percee_apres": 1.0, "runes_s": 1.3, "attaques": ["météorites", "souffle long", "percée", "coup de pied"], "ensemble": ["météorites et mur", "mur et souffle"], "ouvre": ["runes renvoyées"] }, { "nom": "la couvée", "systeme": "dragonnets", "couvee": true, "jusqu_a": 0.32, "pique": false, "roche": 0.25, "ouvre_fois": 1.0, "percee_apres": 2.0, "attaques": ["charge", "souffle", "coup de pied"], "ensemble": ["mur et souffle"], "ouvre": ["runes volées"] }, { "nom": "la dispute", "jusqu_a": 0.1, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "mur et charge"], "ouvre": ["dispute"] }, { "nom": "la fin", "jusqu_a": 0.0, "pique": true, "roche": 0.45, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "runes_s": 4.0, "attaques": ["charge", "percée", "souffle", "souffle long", "météorites", "coup de pied"], "ensemble": ["double charge", "percée et piqué", "météorites et souffle", "souffle et piqué", "mur et charge", "coup de pied et piqué"], "ouvre": ["charge dans un mur", "charge dans le feu", "piqué de Vorndrak", "runes renvoyées", "dispute"] }] | `scripts/bdd/data/duel_dragons.json` |
 | Le duel en vol | { "duree_s": 45.0, "viser_s": 90.0, "vie_part": 18.0, "en_vol_fois": 6.0, "hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7, "rythme_s": [3.0, 6.0], "vide_max_s": 3.8, "apres_s": 1.4, "pres_m": 9.0, "recule_s": 1.0, "recule_m": 24.0, "angle_deg": 60.0, "annonce_s": 1.3, "vitesse_m_s": 28.0, "depasse_m": 9.0, "rayon_m": 3.0, "queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2, "salve": 3.0, "entre_boules_s": 0.3, "avance_max_m": 14.0, "blesse_part": 0.4, "blesse_bas_m": 2.5, "enchaine": 0.5, "enchaine_s": 0.7, "envol_part": 0.05, "lache_apres_s": 6.0, "fureur": { "palier_s": 25.0, "paliers": 5.0, "presse": 0.08 }, "apres_sa_mort_s": 4.0 } | { "duree_s": 45.0, "viser_s": 90.0, "vie_part": 18.0, "en_vol_fois": 6.0, "hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7, "rythme_s": [3.0, 6.0], "vide_max_s": 3.8, "apres_s": 1.4, "pres_m": 9.0, "recule_s": 1.0, "recule_m": 24.0, "angle_deg": 60.0, "annonce_s": 1.3, "vitesse_m_s": 28.0, "depasse_m": 9.0, "rayon_m": 3.0, "queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2, "salve": 3.0, "entre_boules_s": 0.3, "avance_max_m": 14.0, "blesse_part": 0.4, "blesse_bas_m": 2.5, "enchaine": 0.5, "enchaine_s": 0.7, "envol_part": 0.05, "lache_apres_s": 6.0, "fureur": { "palier_s": 25.0, "paliers": 5.0, "presse": 0.08 }, "apres_sa_mort_s": 4.0 } | `scripts/bdd/data/duel_dragons.json` |
-| Vorndrak à bout de vie avant Cethiel | { "loin_m": 110.0, "haut_m": 24.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5, "cache_max_s": 1.5 } | { "loin_m": 110.0, "haut_m": 24.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5, "cache_max_s": 1.5 } | `scripts/bdd/data/duel_dragons.json` |
+| Vorndrak à bout de vie avant Cethiel | { "loin_m": 110.0, "haut_m": 24.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5, "cache_max_s": 1.5, "passage": { "au_dessus_m": 13.0, "aile_m": 12.0, "loin_m": 45.0, "remonte_m": 16.0, "vitesse_m_s": 26.0, "angles_deg": [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0] } } | { "loin_m": 110.0, "haut_m": 24.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5, "cache_max_s": 1.5, "passage": { "au_dessus_m": 13.0, "aile_m": 12.0, "loin_m": 45.0, "remonte_m": 16.0, "vitesse_m_s": 26.0, "angles_deg": [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0] } } | `scripts/bdd/data/duel_dragons.json` |
 | Cethiel seule : la charge rageuse | { "premiere_s": 5.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 9.0, "sonne_s": 2.5, "blesse_part": 0.035 } | { "premiere_s": 5.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 9.0, "sonne_s": 2.5, "blesse_part": 0.035 } | `scripts/bdd/data/duel_dragons.json` |
 | Cethiel seule : les rochers qui sortent du sol | { "nombre": 4.0, "ensuite": 2.0, "annonce_s": 1.6, "sort_s": 0.45, "rentre_s": 1.5, "loin_m": [16.0, 32.0], "loin_du_joueur_m": 4.0, "loin_du_chemin_m": 5.0, "ecart_m": 13.0, "pente_m": 1.6, "rayon_m": 2.8, "echelle": 1.7, "modeles": ["menhir_a", "bloc_b", "menhir_c", "bloc_a"] } | { "nombre": 4.0, "ensuite": 2.0, "annonce_s": 1.6, "sort_s": 0.45, "rentre_s": 1.5, "loin_m": [16.0, 32.0], "loin_du_joueur_m": 4.0, "loin_du_chemin_m": 5.0, "ecart_m": 13.0, "pente_m": 1.6, "rayon_m": 2.8, "echelle": 1.7, "modeles": ["menhir_a", "bloc_b", "menhir_c", "bloc_a"] } | `scripts/bdd/data/duel_dragons.json` |
 | Durée des feux (s) | 30 | 30 | `scripts/bdd/data/duel_dragons.json` |
@@ -1541,6 +1543,28 @@ Un dash parti au tout dernier moment avant un coup annoncé au sol rend le proch
 | Dernier moment : au plus (s) entre le dash et le choc | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
 | Sort immédiat offert pendant (s) | 4 | 4 | `scripts/bdd/data/coups_d_adresse.json` |
 
+## Garm, le chien enchaîné
+
+**État** : jouable (suivi : [#956](https://github.com/Chakapif/mon-jeu/issues/956))
+
+Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres levées : la chaîne s'enroule, se raccourcit et l'étrangle. C'est là qu'il faut frapper ; après, il arrache la pierre, qui tombe vers toi. Il bondit (s'écarter), il mord (lumière d'or : lever le bouclier) et sa chaîne fauche au genou (sauter). Hors de sa portée, la glace tombe là où tu te tiens. Y mourir coûte autant que partout ailleurs.
+
+- **Où** : Dans un autre monde : le bouton ou la commande y emmène.
+- **Comment l'essayer** : Écrire /garm dans le terminal (Entrée) pour y aller, ou pour tout recommencer si tu y es. S'approcher le réveille. /lieu chateau te ramène ; le portail aussi, hors du combat.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "essai_garm" dans scripts/bdd/data/systemes_reserves.json, mettre "essai_garm": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/essai_garm.tscn dans la carte (où est posée sa cour : data/mondes.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Longueur de la chaîne (m) | 32 | 32 | `scripts/bdd/data/garm.json` |
+| Il s'étrangle sous (m de chaîne libre) | 4 | 4 | `scripts/bdd/data/garm.json` |
+| Temps étranglé (s) | 6 | 6 | `scripts/bdd/data/garm.json` |
+| Sa vitesse (m/s) | 12 | 12 | `scripts/bdd/data/garm.json` |
+| Une action toutes les (s) | 2.2 | 2.2 | `scripts/bdd/data/garm.json` |
+| Annonce de la morsure (s) | 1 | 1 | `scripts/bdd/data/garm.json` |
+| Mourir ne fait rien perdre | false | false | `scripts/bdd/data/garm.json` |
+| Faute lourde (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/garm.json` |
+| Faute légère (part de la vie) | 0.15 | 0.15 | `scripts/bdd/data/garm.json` |
+
 ## Étoiles rondes
 
 **État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
@@ -1812,7 +1836,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
-| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -76.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
+| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 46.0, "z": 78.0 }, { "x": 48.0, "z": -62.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Le grand siège
@@ -1891,6 +1915,27 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 |---|---|---|---|
 | Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 | Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
+
+## Vagues et dragons viennent tout seuls
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.
+
+- **Où** : Première vague vers 480 secondes de jeu, dragons vers 3600.
+- **Comment l'essayer** : Joue, et regarde le ciel et l'horizon. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « horloge_du_monde » de scripts/bdd/data/systemes_reserves.json, mettre le système et « vagues » à true dans systemes.json, et écrire les côtés dans scripts/bdd/data/horloge_du_monde.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Première vague, écart entre deux, durée des signes (s) | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Répit après un grand événement (s) | 90 | 90 | `scripts/bdd/data/horloge_du_monde.json` |
+| Secondes entre deux coups au château | 15 | 15 | `scripts/bdd/data/horloge_du_monde.json` |
+| Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
+| D'où elle peut venir | [{ "nom": "l\'est", "x": 151.0, "z": -51.0 }, { "nom": "le sud", "x": 82.0, "z": 86.0 }, { "nom": "le nord", "x": 96.0, "z": -70.0 }, { "nom": "le sud-est", "x": 151.0, "z": 51.0 }] | [{ "nom": "l\'est", "x": 151.0, "z": -51.0 }, { "nom": "le sud", "x": 82.0, "z": 86.0 }, { "nom": "le nord", "x": 96.0, "z": -70.0 }, { "nom": "le sud-est", "x": 151.0, "z": 51.0 }] | `scripts/bdd/data/horloge_du_monde.json` |
+| Son du cor (vide : pas encore fourni) |  |  | `scripts/bdd/data/horloge_du_monde.json` |
+| Murs ouverts si personne ne combat les dragons | 1 | 1 | `scripts/bdd/data/horloge_du_monde.json` |
 
 ## Sorti de la carte : on revient
 
@@ -3135,7 +3180,7 @@ Les cinq runes d'un dragon, une fois allumées, se changent en or, clignotent de
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Annonce, or plein, écart entre deux salves, clignotement | { "annonce_s": 1.2, "fenetre_s": 0.35, "ecart_salves_s": 6.0, "autre_attaque_s": 2.0, "approche_m": 6.0, "clignote_hz": [2.0, 9.0], "retour_s": 0.5, "or_eteint": 0.25, "or_vif": 1.25, "lampe": 0.9, "lampe_m": 9.0 } | { "annonce_s": 1.2, "fenetre_s": 0.35, "ecart_salves_s": 6.0, "autre_attaque_s": 2.0, "approche_m": 6.0, "clignote_hz": [2.0, 9.0], "retour_s": 0.5, "or_eteint": 0.25, "or_vif": 1.25, "lampe": 0.9, "lampe_m": 9.0 } | `scripts/bdd/data/runes_boss.json` |
+| Annonce, or plein, écart entre deux salves, clignotement | { "annonce_s": 1.2, "fenetre_s": 0.35, "ecart_salves_s": 6.0, "autre_attaque_s": 2.0, "approche_m": 6.0, "clignote_hz": [2.0, 9.0], "retour_s": 0.5, "or_eteint": 0.25, "or_vif": 0.85, "lampe": 0.5, "lampe_m": 9.0 } | { "annonce_s": 1.2, "fenetre_s": 0.35, "ecart_salves_s": 6.0, "autre_attaque_s": 2.0, "approche_m": 6.0, "clignote_hz": [2.0, 9.0], "retour_s": 0.5, "or_eteint": 0.25, "or_vif": 0.85, "lampe": 0.5, "lampe_m": 9.0 } | `scripts/bdd/data/runes_boss.json` |
 
 ## Runes des boss
 
@@ -3597,7 +3642,7 @@ Parler à quelqu'un ferme le profil, le sac, le journal, la carte, la boutique e
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
+Des vagues de plus en plus grosses et de plus en plus fortes. Elles viennent toutes seules ; la commande en lance une série tout de suite. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.

@@ -1,0 +1,322 @@
+extends Node
+## =============================================================================
+## horloge_du_monde.gd — Ce qui arrive tout seul, et quand
+## =============================================================================
+## Système « horloge_du_monde », carte d'essai seulement ; tous les nombres sont dans
+## data/horloge_du_monde.json. Une seule horloge pour tous les grands événements : ils ne
+## se lancent pas, ils arrivent, que le héros soit là ou non. Chacun passe par :
+##   ATTENTE  rien ne se voit encore ;
+##   SIGNES   le monde l'annonce, « signes_s » avant ;
+##   LA       il est là, jusqu'à ce que son nœud appelle finir().
+## Jamais deux à la fois : la « priorite » la plus haute passe, l'autre attend son tour.
+##
+## Pour brancher un événement : une ligne dans les données, et un nœud qui écoute
+##   signes_commencent(id, rang), est_la(id, rang)    rang : 1 à sa première venue ;
+##   pas(secondes)  deux fois par seconde quand le temps passe ;
+##   depuis(id)     secondes depuis le début de l'étape en cours, pour prendre en retard ;
+##   garde(id)      un dictionnaire à lui, écrit avec la partie (donc du JSON) ;
+##   finir(id)      il est fini : la suite se compte à partir de là ;
+##   fini(id, rang) à écouter aussi : /stop finit un événement à la place de son nœud, qui
+##                  doit alors retirer ce qu'il avait posé. finir() deux fois ne fait rien.
+## appeler(id) le fait venir tout de suite, pour un essai.
+##
+## Le temps est celui du jeu. Il s'arrête avec la pause (chat, menu, longue-vue), et tant
+## que pourquoi_arretee() dit quelque chose. Il s'écrit avec la partie, à la place des lieux
+## vivants (Sauvegarde.lieux) : quitter ne fait rien éviter, et la mort qui efface la partie
+## l'efface aussi.
+##
+## Coût : deux pas par seconde, quelques additions.
+
+signal signes_commencent(id: String, rang: int)
+signal est_la(id: String, rang: int)  # pas « arrive » : sons_jeu.gd y reconnaît un projectile
+signal fini(id: String, rang: int)
+signal pas(secondes: float)
+
+const SYSTEME := "horloge_du_monde"
+const GROUPE := &"horloge_du_monde"
+const PAS_S := 0.5
+const ATTENTE := "attente"
+const SIGNES := "signes"
+const LA := "la"
+
+## Ce que veut un test : 1, elle tourne ; -1, elle est arrêtée ; 0, comme en jeu.
+static var imposee := 0
+
+var tirage := RandomNumberGenerator.new()
+var reglages: Dictionary
+var memoire: Dictionary
+
+var _ordre: Array = []   # les identifiants, du plus important au moins important
+var _raison := "?"       # la dernière écrite au journal
+
+
+func _init() -> void:
+	name = "HorlogeDuMonde"
+	add_to_group(GROUPE)
+	tirage.randomize()
+	reglages = Catalogue.reglages_horloge()
+
+
+## Celle de la carte, ou null.
+static func de(noeud: Node) -> Node:
+	return noeud.get_tree().get_first_node_in_group(GROUPE) if noeud.is_inside_tree() else null
+
+
+## Vrai si un grand événement est là en ce moment.
+static func occupee(noeud: Node) -> bool:
+	var horloge := de(noeud)
+	return horloge != null and horloge.en_cours() != "" and horloge.etat(horloge.en_cours()) == LA
+
+
+# Dans _enter_tree() : ceux qui l'écoutent lisent la partie dans leur _ready().
+func _enter_tree() -> void:
+	_relire()
+	var battement := Timer.new()
+	battement.wait_time = PAS_S
+	battement.process_callback = Timer.TIMER_PROCESS_PHYSICS
+	battement.autostart = true
+	battement.timeout.connect(_battre)
+	add_child(battement)
+
+
+# --- Ce que demandent les autres ----------------------------------------------------
+
+func etat(id: String) -> String:
+	return memoire["evenements"][id]["etat"] if memoire["evenements"].has(id) else ATTENTE
+
+
+func rang(id: String) -> int:
+	return int(memoire["evenements"][id]["rang"])
+
+
+func depuis(id: String) -> float:
+	return float(memoire["temps_s"]) - float(memoire["evenements"][id]["depuis_s"])
+
+
+## Le même dictionnaire à chaque appel : ce qu'on y change part avec la partie.
+func garde(id: String) -> Dictionary:
+	return memoire["evenements"][id]["garde"]
+
+
+## Dans combien de secondes il arrive, s'il n'a pas à céder.
+func dans(id: String) -> float:
+	return float(memoire["evenements"][id]["quand_s"]) - float(memoire["temps_s"])
+
+
+## Celui qui s'annonce ou qui est là, "" si tout est calme.
+func en_cours() -> String:
+	for id: String in _ordre:
+		if etat(id) != ATTENTE:
+			return id
+	return ""
+
+
+## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
+## heure. Renvoie pourquoi c'est impossible, "" si c'est fait.
+func appeler(id: String) -> String:
+	if id not in _ordre:
+		return "« %s » n'est pas sur cette carte en ce moment." % id
+	var raison := pourquoi_arretee()
+	if raison != "":
+		return "Pas maintenant : %s." % raison
+	if en_cours() != "":
+		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % en_cours()
+	var fiche: Dictionary = memoire["evenements"][id]
+	fiche["prevu_s"] = fiche["quand_s"]
+	_commencer_les_signes(id)
+	return ""
+
+
+## Pour /stop : finit celui qui est là, ou celui qu'un essai vient d'appeler. Un événement qui
+## s'annonce de lui-même continue. Renvoie son nom, "" s'il n'y a rien à arrêter.
+func arreter() -> String:
+	var id := en_cours()
+	if id == "" or etat(id) == SIGNES and not memoire["evenements"][id].has("prevu_s"):
+		return ""
+	finir(id)
+	return id
+
+
+func finir(id: String) -> void:
+	var fiche: Dictionary = memoire["evenements"][id]
+	if fiche["etat"] == ATTENTE:
+		return
+	var temps := float(memoire["temps_s"])
+	# D'une venue à la suivante, pas d'une fin à la suivante : traîner ne repousse rien.
+	var venue := float(fiche["depuis_s"]) if fiche["etat"] == LA else float(fiche["quand_s"])
+	memoire["repit_s"] = temps + float(reglages["repit_s"])
+	var prochaine := float(fiche["prevu_s"]) if _nombre(fiche.get("prevu_s")) else venue + _au_sort(id)
+	fiche.erase("prevu_s")  # c'était un essai : la vraie venue garde son heure
+	fiche["quand_s"] = maxf(prochaine, memoire["repit_s"])
+	fiche["etat"] = ATTENTE
+	fiche["depuis_s"] = temps
+	_noter("%s n° %d : fini, le suivant dans %d s" % [id, fiche["rang"], roundi(dans(id))])
+	fini.emit(id, int(fiche["rang"]))
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+## Pourquoi le temps ne passe pas, "" s'il passe.
+func pourquoi_arretee() -> String:
+	if imposee < 0 or not Catalogue.systeme_actif(SYSTEME):
+		return "éteinte"
+	if imposee == 0 and _sous_un_outil():
+		return "essai lancé par un outil"
+	var arbre := get_tree()
+	if arbre.get_first_node_in_group("prechauffage") != null:
+		return "chargement"
+	var heros := arbre.get_first_node_in_group("joueur")
+	if heros == null:
+		return "pas de héros"
+	var retour := heros.get_node_or_null("RetourAuSpawn")
+	if retour != null and retour.en_cours() or not get_node("/root/Joueur").personnage.est_vivant():
+		return "héros à terre"
+	if arbre.get_first_node_in_group("essai_en_cours") != null \
+			or arbre.get_nodes_in_group("gestes_boss").any(_en_cours) \
+			or arbre.get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours() and not v.seule):
+		return "essai en cours"
+	if arbre.get_nodes_in_group("evenement_manche").any(func(e: Node) -> bool: return e.scene_en_cours()):
+		return "scène en cours"
+	if arbre.get_nodes_in_group("boss_final").any(_en_cours) \
+			or arbre.get_nodes_in_group("boss").any(func(b: Node) -> bool: return b.has_method("en_combat") and b.en_combat()) \
+			or arbre.get_nodes_in_group("dragon_combat").any(func(d: Node) -> bool: return d.en_vol_de_combat()) \
+			or arbre.get_nodes_in_group("lieux_vivants").any(func(l: Node) -> bool: return l.engage):
+		return "combat de boss"
+	return ""
+
+
+static func _en_cours(noeud: Node) -> bool:
+	return noeud.en_cours()
+
+
+# Un test, un film ou une photo : le jeu y est lancé par un script, sans fenêtre ou avec un
+# scénario. Rien ne doit y tomber au milieu.
+func _sous_un_outil() -> bool:
+	return DisplayServer.get_name() == "headless" or get_tree().get_script() != null \
+		or Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--scenario="))
+
+
+# --- Le temps -----------------------------------------------------------------------
+
+func _battre() -> void:
+	var raison := pourquoi_arretee()
+	if raison != _raison:
+		_raison = raison
+		_noter("arrêtée : %s" % raison if raison != "" else "elle avance, %d s de jeu" % roundi(memoire["temps_s"]))
+	if raison == "":
+		avancer(PAS_S)
+
+
+## Un pas de [param secondes]. Un test l'appelle lui-même pour aller plus vite.
+func avancer(secondes: float) -> void:
+	memoire["temps_s"] = float(memoire["temps_s"]) + secondes
+	var id := en_cours()
+	if id == "":
+		_annoncer_le_prochain()
+	elif etat(id) == SIGNES and dans(id) <= 0.0:
+		_faire_arriver(id)
+	pas.emit(secondes)
+
+
+func _annoncer_le_prochain() -> void:
+	if float(memoire["temps_s"]) < float(memoire["repit_s"]):
+		return
+	for i in _ordre.size():
+		var id: String = _ordre[i]
+		if not _est_l_heure(id):
+			continue
+		var plus_grand := _un_plus_grand_approche(i)
+		if plus_grand != "":
+			var fiche: Dictionary = memoire["evenements"][id]
+			if fiche.get("cede_a", "") != plus_grand:
+				fiche["cede_a"] = plus_grand
+				_noter("%s attend : %s passe avant" % [id, plus_grand])
+			continue
+		_commencer_les_signes(id)
+		return
+
+
+func _est_l_heure(id: String) -> bool:
+	var donnees: Dictionary = reglages["evenements"][id]
+	if dans(id) <= float(donnees["signes_s"]):
+		return true
+	return donnees.has("ou_niveau") and rang(id) == 0 \
+		and get_node("/root/Joueur").personnage.obtenir_niveau() >= int(donnees["ou_niveau"])
+
+
+# Celui-ci ne serait pas fini quand un plus important s'annoncera.
+func _un_plus_grand_approche(place: int) -> String:
+	var donnees: Dictionary = reglages["evenements"][_ordre[place]]
+	var dure := float(donnees["signes_s"]) + float(donnees["reste_s"])
+	for id: String in _ordre.slice(0, place):
+		if dans(id) - float(reglages["evenements"][id]["signes_s"]) < dure:
+			return id
+	return ""
+
+
+func _commencer_les_signes(id: String) -> void:
+	var fiche: Dictionary = memoire["evenements"][id]
+	fiche["etat"] = SIGNES
+	fiche["rang"] = int(fiche["rang"]) + 1
+	fiche["depuis_s"] = memoire["temps_s"]
+	fiche.erase("cede_a")
+	# Même en retard, les signes durent toujours autant : jamais une venue sans prévenir.
+	fiche["quand_s"] = float(memoire["temps_s"]) + float(reglages["evenements"][id]["signes_s"])
+	_noter("%s n° %d s'annonce, là dans %d s" % [id, fiche["rang"], roundi(dans(id))])
+	signes_commencent.emit(id, int(fiche["rang"]))
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _faire_arriver(id: String) -> void:
+	var fiche: Dictionary = memoire["evenements"][id]
+	fiche["etat"] = LA
+	fiche["depuis_s"] = memoire["temps_s"]
+	_noter("%s n° %d est là" % [id, fiche["rang"]])
+	if est_la.get_connections().is_empty():
+		push_warning("horloge_du_monde.gd : personne n'écoute « %s »" % id)
+		finir(id)
+		return
+	est_la.emit(id, int(fiche["rang"]))
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _au_sort(id: String) -> float:
+	var entre: Array = reglages["evenements"][id]["entre_s"]
+	return tirage.randf_range(entre[0], entre[1])
+
+
+# --- La partie ----------------------------------------------------------------------
+
+# Une partie d'avant l'horloge n'a rien : elle part de zéro. Un événement illisible, ou
+# ajouté depuis, compte à partir de maintenant.
+func _relire() -> void:
+	var lieux: Dictionary = get_node("/root/Sauvegarde").lieux
+	var lue: Dictionary = lieux[SYSTEME]["memoire"] if lieux.has(SYSTEME) else {}
+	var temps: float = lue["temps_s"] if _nombre(lue.get("temps_s")) else 0.0
+	var anciens: Dictionary = lue["evenements"] if lue.get("evenements") is Dictionary else {}
+	memoire = {"temps_s": temps, "repit_s": lue["repit_s"] if _nombre(lue.get("repit_s")) else 0.0, "evenements": {}}
+	_ordre = reglages["evenements"].keys().filter(func(id: String) -> bool:
+		return Catalogue.systeme_actif(reglages["evenements"][id]["systeme"]))
+	_ordre.sort_custom(func(a: String, b: String) -> bool:
+		return reglages["evenements"][a]["priorite"] > reglages["evenements"][b]["priorite"])
+	for id: String in _ordre:
+		memoire["evenements"][id] = anciens[id] if _lisible(anciens.get(id)) else {
+			"etat": ATTENTE, "rang": 0, "depuis_s": temps, "garde": {},
+			"quand_s": temps + float(reglages["evenements"][id]["premier_s"])}
+	# Éteint dans F1 pour un moment, il retrouvera sa place.
+	for id: String in anciens:
+		if not memoire["evenements"].has(id) and _lisible(anciens[id]):
+			memoire["evenements"][id] = anciens[id]
+	lieux[SYSTEME] = {"etape": "", "memoire": memoire}
+
+
+static func _lisible(fiche: Variant) -> bool:
+	return fiche is Dictionary and fiche.get("etat") in [ATTENTE, SIGNES, LA] and fiche.get("garde") is Dictionary \
+		and ["rang", "depuis_s", "quand_s"].all(func(cle: String) -> bool: return _nombre(fiche.get(cle)))
+
+
+static func _nombre(valeur: Variant) -> bool:
+	return (valeur is float or valeur is int) and is_finite(valeur) and valeur >= 0.0
+
+
+func _noter(quoi: String) -> void:
+	get_node("/root/Debug").noter("monde", quoi)

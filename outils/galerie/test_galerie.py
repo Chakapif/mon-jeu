@@ -68,6 +68,22 @@ class Galerie(unittest.TestCase):
         self.assertEqual([c["numero"] for c in etat["pris"]], ["2"])
         self.assertTrue(etat["complet"])
 
+    def test_sujet_repondu_range_mais_garde(self):
+        """Répondu, un sujet quitte les sujets en attente ; il reste servi, et on peut changer d'avis."""
+        self.demander("/api/reponse", {"sujet": SUJET, "candidat": "1", "reponse": "prends"})
+        self.assertTrue(self.sujet()["complet"])
+        self.demander("/api/reponse", {"sujet": SUJET, "reponse": "aucun"})
+        self.assertEqual(self.sujet()["candidats"][0]["reponse"], None)
+        self.assertTrue(self.sujet()["aucun"])
+
+    def test_page_et_script_accordes(self):
+        """Chaque élément que le script cherche existe dans la page, dont la liste fermée des sujets répondus."""
+        page, script = self.demander("/").decode(), self.demander("/page.js").decode()
+        cherches = set(re.findall(r'\$\("([^"]+)"\)', script))
+        self.assertIn("repondus-liste", cherches)
+        self.assertEqual(cherches - set(re.findall(r'id="([^"]+)"', page)), set())
+        self.assertRegex(page, r'<details id="repondus" hidden>')
+
     def test_autre_site_refuse(self):
         with self.assertRaises(urllib.error.HTTPError) as refus:
             self.demander("/api/reponse", {"sujet": SUJET, "reponse": "aucun"}, Origin="http://ailleurs.example")
