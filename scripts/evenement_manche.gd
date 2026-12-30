@@ -1233,7 +1233,7 @@ func _avancer_le_cycle() -> void:
 	if _duel() != null or _dragon_au_sol() or _est_mort(_cycle().get("dragon", "dragon_volant")) \
 			and Catalogue.systeme_actif("vie_selon_niveau"):
 		_achever_le_boss()
-	if _dragon_au_sol() and _est_mort(_cycle().get("dragon", "dragon_volant")):
+	if _dragon_au_sol() and _est_mort(boss) and _est_mort(_cycle().get("dragon", "dragon_volant")):
 		if not _combat_du_dragon().tombe():  # la victoire attend qu'il soit par terre
 			_gagner()
 		return

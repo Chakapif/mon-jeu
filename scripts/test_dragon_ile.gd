@@ -110,6 +110,7 @@ func _lancer() -> void:
 	await _quitter_en_plein_combat()
 	await _il_meurt()
 	await _une_ancienne_partie()
+	await _le_dragon_vert_d_abord()
 	await _un_autre_corps()
 	_verifier(_matieres.perdues == 0, "aucun dragon remplacé n'est resté sans sa matière (%d)" % _matieres.perdues)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -411,6 +412,21 @@ func _une_ancienne_partie() -> void:
 	_verifier(await _attendre(func() -> bool: return _combat.cible.touchable, 400) and _pv() == _combat.cible.personnage.obtenir_pv_max() and _pv() > 50000,
 		"le dragon vert se pose, avec toute sa vie (%d)" % _pv())
 
+
+# /kill sur le dragon vert avant d'avoir vaincu Cethiel : il reste à la battre.
+func _le_dragon_vert_d_abord() -> void:
+	print("\n-- Le dragon vert tué par /kill, avant Cethiel --")
+	await _commande_dragon()
+	_ev.memoire.etat = {"etape": 2, "morts": [], "phase": "combat"}
+	_ev._commencer()
+	await _images(10)
+	_relire()
+	_ev.tuer_par_commande(_combat.cible)
+	await _images(400)
+	_verifier(_ev._est_mort("dragon_volant") and not _ev._est_mort("boss") and _vagues.en_cours() and not _ev.memoire.etat.get("cycle_fini", false),
+		"la vague ne finit pas : Cethiel est encore debout")
+	_ev.tuer_par_commande(_ev._corps_du_boss())
+	_verifier(await _attendre(func() -> bool: return not _vagues.en_cours(), 400), "elle tombe à son tour, et la vague est repoussée")
 
 
 # Un modèle qui n'a pas ces gestes se pose et tombe avec les siens, sans erreur.
