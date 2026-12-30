@@ -29,6 +29,9 @@ const HAUTEUR_CASE := 0.5
 ## Pour un gros : des cases plus grandes suffisent, et le calcul est dix fois
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
+## Là où des murs se cassent : la moitié du rayon d'un éléphant, 1,35 m. Avec des cases de
+## 1 m, il compterait pour 2 m et ne passerait plus entre la grande tour et l'arène.
+const CASE_GROS_FINE := 0.675
 const PARTS := [-0.4, 0.0, 0.4]  # les trois liens d'une large ouverture
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
 ## Les liens des portes fermées ont leur couche : _route() cherche avec ou sans eux.
@@ -79,7 +82,7 @@ static func pour(noeud: Node) -> Node:
 ## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
 ## moins de "hauteur". Les gros de même gabarit partagent la leur : voir nom_d_un_gros().
 static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
-	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
+	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / _case_des_gros()) * _case_des_gros(),
 		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
 
 
@@ -88,7 +91,11 @@ static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: 
 static func nom_d_un_gros(rayon: float, hauteur: float) -> String:
 	if not _des_murs_se_cassent():
 		return NOM_GROS
-	return "%s_%d_%d" % [NOM_GROS, ceili(rayon / CASE_GROS), ceili(hauteur / HAUTEUR_CASE)]
+	return "%s_%d_%d" % [NOM_GROS, ceili(rayon / _case_des_gros()), ceili(hauteur / HAUTEUR_CASE)]
+
+
+static func _case_des_gros() -> float:
+	return CASE_GROS_FINE if _des_murs_se_cassent() else CASE_GROS
 
 
 static func _des_murs_se_cassent() -> bool:
@@ -126,7 +133,7 @@ func _ready() -> void:
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
 	var case := CASE
 	if not _gabarit.is_empty():
-		case = CASE_GROS
+		case = _case_des_gros()
 		_maillage.cell_size = case
 		_maillage.agent_radius = _gabarit["rayon"]
 		_maillage.agent_height = _gabarit["hauteur"]
