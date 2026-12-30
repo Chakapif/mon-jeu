@@ -13,6 +13,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 
 ## Les erreurs du moteur et des scripts, pendant le test.
@@ -168,6 +169,19 @@ func _f_au_clavier() -> void:
 		touche.pressed = appuye
 		root.push_input(touche)
 		await _images(3)
+
+
+# Le chemin que la carte connaît (navigation_ennemis.gd), marché point par point.
+func _par_les_chemins(but: Vector3, nom: String, max_s: float) -> bool:
+	var carte := Navigation.pour(_joueur)
+	if not await _attendre(func() -> bool: return carte.est_prete(), 30.0):
+		print("    %s : la carte des chemins n'est pas prête" % nom)
+		return false
+	var route := carte.chemin(_joueur.global_position, but)
+	print("    %s : %d points, %.0f m à vol d'oiseau" % [nom, route.size(), _joueur.global_position.distance_to(but)])
+	if route.size() < 2:
+		return false
+	return await _marcher(null, Array(route).slice(1), nom, 0.6, max_s)
 
 
 func _l_eglise() -> Node3D:
@@ -407,9 +421,10 @@ func _tester_la_messe() -> void:
 	if not (repere is Vector3) or eglise == null:
 		combat.intouchable = false
 		return
-	# Le repère, jusqu'au bout de l'allée ; puis l'allée, à 8 m du parvis : la messe, pas encore troublée.
-	_verifier(await _marcher(null, [Vector3(repere.x, 0.0, repere.z)], "vers le repère", 26.0, 90.0),
-		"à pied, de chez Isaure jusqu'à l'église, en suivant le repère")
+	# Jusqu'au bout de l'allée par les chemins de la carte (un joueur qui connaît la route) ; puis
+	# l'allée, à 8 m du parvis : la messe, pas encore troublée.
+	_verifier(await _par_les_chemins(eglise.to_global(Vector3(-0.1, 0.0, 45.0)), "de chez Isaure au bout de l'allée", 120.0),
+		"à pied, de chez Isaure jusqu'à l'église")
 	_verifier(await _marcher(eglise, [Vector3(-0.1, 0.0, 45.0), Vector3(-0.1, 0.0, 23.5)], "l'allée", 0.7, 40.0), "puis l'allée des braseros")
 	_verifier(await _jusqu_a("messe"), "à l'église : la messe")
 	_verifier(await _attendre(func() -> bool: return messe.pretre != null, 3.0), "le prêtre est là")
