@@ -239,7 +239,8 @@ func _tonneau() -> Node3D:
 	meche.height = 0.22
 	meche.material = fer
 	_morceau(tonneau, meche, Vector3(0.05, 0.7, 0)).rotation.z = -0.35
-	Flamme.poser(tonneau, Vector3(0.09, 0.82, 0), 0.24, 5.0, 1.6)
+	# La lueur de la mèche : elle éclaire le tonneau et le sol autour, on la suit de loin dans la nuit.
+	Flamme.poser(tonneau, Vector3(0.09, 0.82, 0), float(_p["lueur"][0]), float(_p["lueur"][1]), float(_p["lueur"][2]))
 	return tonneau
 
 
@@ -311,8 +312,8 @@ func _tombe(c: Dictionary) -> void:
 		gagne = _retard(c["vague"])
 		_prochaine += gagne
 		retard_gagne += gagne
-	nuit.noter("mine : un porteur tué à x %.0f z %.0f (vague %d) : %.0f s de retard, la vague suivante à %s ; %d tué(s)" % [
-		ennemi.global_position.x, ennemi.global_position.z, int(c["vague"]) + 1, gagne, _en_clair(_prochaine), tues])
+	nuit.noter("mine : un porteur tué à x %.1f z %.1f, à %.0f m du pied du pan (vague %d) : %.0f s de gagnées, %.0f s en tout, la vague suivante à %s ; %d tué(s)" % [
+		ennemi.global_position.x, ennemi.global_position.z, ennemi.global_position.distance_to(pied()), int(c["vague"]) + 1, gagne, retard_gagne, _en_clair(_prochaine), tues])
 	var charge: Node3D = c["charge"]
 	c["charge"] = null
 	if not is_instance_valid(charge):

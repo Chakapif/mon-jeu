@@ -103,10 +103,10 @@
 		"entrent_s": 6.5,
 		"mine": {"pan": "mur_a_-12_0", "tremble_avant_s": 62, "annonce_s": 5, "chute_s": 402, "au_plus_tard_s": 520, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9,
 			"porteurs": {"pnj": "squelette_guerrier", "vie": 0.5, "debut_s": 270, "vagues": [1, 2, 3, 4], "entre_vagues_s": 28, "entre_porteurs_s": 1.2, "retard_par_tue_s": [14, 10, 7, 5, 3, 2],
-				"charges": 8, "meche_s": 14, "vitesse_m_s": 3.2, "depart_m": 40, "ecart_x_m": 9, "pied": [-12, -3.4], "pied_large_m": 3.0, "charge_haut_m": 1.75,
+				"charges": 8, "meche_s": 14, "vitesse_m_s": 3.2, "depart_m": 40, "ecart_x_m": 9, "pied": [-12, -3.4], "pied_large_m": 3.0, "charge_haut_m": 1.75, "lueur": [0.32, 8.0, 2.6],
 				"lachee": {"saute_part": 0.6, "apres_s": [1.2, 3.5], "souffle_m": 4.5, "part_ennemis": 0.7, "part_heros": 0.2},
 				"cri": "La mine ! Tirez sur les porteurs !", "repere": "!"},
-			"_porteurs": "PROVISOIRE (mine.gd). Dès debut_s, des vagues de porteurs (vagues : combien, la dernière revient) partent toutes les entre_vagues_s, à depart_m du mur, et courent poser leur charge au pied du pan. charges : celles qu'il faut ; la dernière posée, la mèche brûle meche_s. Chaque porteur tué avant de poser recule la vague suivante de retard_par_tue_s (selon sa vague : de moins en moins). lachee : sa charge tombe, saute_part qu'elle saute, blessant les siens à souffle_m. Mesuré : personne ne tire 6:42, un sur deux abattu 8:04, tous 8:40."},
+			"_porteurs": "PROVISOIRE (mine.gd). Dès debut_s, des vagues de porteurs (vagues : combien, la dernière revient) partent toutes les entre_vagues_s, à depart_m du mur, et courent poser leur charge au pied du pan. charges : celles qu'il faut ; la dernière posée, la mèche brûle meche_s. Chaque porteur tué avant de poser recule la vague suivante de retard_par_tue_s (selon sa vague : de moins en moins). lueur : la flamme de la mèche, sa taille, la portée et la force de sa lumière. lachee : sa charge tombe, saute_part qu'elle saute, blessant les siens à souffle_m. Mesuré : personne ne tire 6:42, un sur deux abattu 8:04, tous 8:40."},
 		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
 		"seigneur": {
 			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
