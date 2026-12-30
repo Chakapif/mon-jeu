@@ -3,8 +3,8 @@ extends RefCounted
 ## effets_sorts.gd — Ce qu'on voit d'un éclair et d'une explosion
 ## =========================================================================
 ## Purement visuel et très bref : aucun dégât ici (voir explosion.gd).
-## Système « beaux_sorts » actif : la boule de feu et la foudre passent par
-## scripts/beaux_sorts/beaux_sorts.gd ; tout le reste garde ces effets-ci.
+## Système « beaux_sorts » actif (carte d'essai) : tout passe par
+## scripts/beaux_sorts/beaux_sorts.gd, et rien d'ici ne se dessine.
 
 const DUREE_ECLAIR := 0.25
 const DUREE_EXPLOSION := 0.35
@@ -24,10 +24,13 @@ static func foudre_du_ciel(monde: Node3D, ici: Vector3, cible: Node3D) -> void:
 
 ## Éclair en zigzag de [param depart] à [param arrivee], avec l'effet de la
 ## capacité ([param chemin_effet]) au point d'impact. [param cible] : qui est touché.
+## Sans [param chemin_effet], c'est un éclair d'orage : ciel, portail, sorcier, boss.
+## [param camp] : ses couleurs avec « beaux_sorts », « joueur » (bleu) ou « ennemi » (violet).
 static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effet := "",
-		cible: Node3D = null) -> void:
+		cible: Node3D = null, camp := "joueur") -> void:
 	var beaux := beaux_sorts(monde)
-	if beaux != null and beaux.eclair(monde, depart, arrivee, chemin_effet, cible):
+	if beaux != null:  # l'ancien dessin ne revient jamais là où il est remplacé
+		beaux.eclair(monde, depart, arrivee, chemin_effet, cible, camp)
 		return
 	var racine := _racine(monde, "Eclair", DUREE_ECLAIR)
 	var matiere := _matiere(COULEUR_ECLAIR)
@@ -55,7 +58,8 @@ static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effe
 static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet := "",
 		camp := "joueur") -> void:
 	var beaux := beaux_sorts(monde)
-	if beaux != null and beaux.explosion(monde, centre, rayon, chemin_effet, camp):
+	if beaux != null:
+		beaux.explosion(monde, centre, rayon, chemin_effet, camp)
 		return
 	var racine := _racine(monde, "Explosion", DUREE_EXPLOSION)
 	var matiere := _matiere(COULEUR_EXPLOSION)
@@ -81,8 +85,13 @@ static func beaux_sorts(monde: Node) -> Node:
 	return monde.get_tree().get_first_node_in_group("beaux_sorts")
 
 
-## Une gerbe d'étincelles : un coup arrêté par le bouclier.
-static func etincelle(monde: Node3D, point: Vector3) -> void:
+## Une gerbe d'étincelles. [param genre], avec « beaux_sorts » : « foudre », un arc qui
+## claque, ou « metal », un coup arrêté par un bouclier.
+static func etincelle(monde: Node3D, point: Vector3, genre := "foudre") -> void:
+	var beaux := beaux_sorts(monde)
+	if beaux != null:
+		beaux.etincelle(monde, point, genre)
+		return
 	_eclats(_racine(monde, "Etincelle", 0.35), point, Color(1.0, 0.85, 0.4))
 
 

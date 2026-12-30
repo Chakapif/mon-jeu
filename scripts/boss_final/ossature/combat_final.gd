@@ -808,7 +808,7 @@ func _rappeler(delta: float) -> void:
 	var sons := get_node_or_null("/root/Sons")
 	for joueur in _vivants():
 		var haut: Vector3 = joueur.global_position + Vector3(randf_range(-15, 15), 30.0, randf_range(-15, 15))
-		EffetsSorts.eclair(self, haut, haut + Vector3.DOWN * 12.0)
+		EffetsSorts.eclair(self, haut, haut + Vector3.DOWN * 12.0, "", null, "ennemi")
 		if sons != null:
 			sons.jouer("foudre_echo", joueur.global_position)
 
