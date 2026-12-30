@@ -81,10 +81,10 @@ func _preparer_l_horizon() -> void:
 	tree_exiting.connect(au_loin.queue_free)
 
 
-# Rien n'est retiré de la carte : ces arbres ne se dessinent plus et ne gênent plus.
+# Rien n'est retiré de la carte (son parent, main.gd) : ces arbres ne se dessinent plus et ne gênent plus.
 func _ouvrir_une_clairiere(ici: Vector3) -> void:
 	var rayon: float = fiche["clairiere_m"]
-	var nature := get_tree().current_scene.get_node_or_null("Essais/Nature")
+	var nature := get_parent().get_node_or_null("Essais/Nature")
 	if nature != null:
 		for modele: String in nature.groupes:
 			var lieux: PackedVector2Array = nature.groupes[modele].lieux
@@ -92,7 +92,7 @@ func _ouvrir_une_clairiere(ici: Vector3) -> void:
 				if lieux[rang].distance_to(Vector2(ici.x, ici.z)) < rayon:
 					nature.montrer(modele, rang, false)
 	for decor: String in ["DecorsForest", "ForestFar", "DecorsCollines"]:
-		var foret := get_tree().current_scene.find_child(decor, true, false)
+		var foret := get_parent().find_child(decor, true, false)
 		if foret != null:
 			for corps: StaticBody3D in foret.find_children("*", "StaticBody3D", true, false):
 				if _a_plat(corps.global_position, ici) < rayon and Arbres.est_un_arbre(corps):
