@@ -23,6 +23,7 @@ func _init() -> void:
 	await process_frame
 	await _secondes(2.0)
 	_le_lieu()
+	_la_liste_des_essais()
 	await _la_marche()
 	await _une_manche()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -60,6 +61,20 @@ func _le_lieu() -> void:
 	for sorte: String in reglages["sortes"].values():
 		var base: String = reglages["speciaux"].get(sorte, {}).get("base", sorte)
 		_verifier(Catalogue.obtenir_pnj(base).get("famille", "") == "gobelin_des_mines", "%s a sa fiche" % sorte)
+
+
+func _la_liste_des_essais() -> void:
+	print("\n-- F2 --")
+	var panneau := current_scene.get_node_or_null("PanneauEssais")
+	_verifier(panneau != null, "la liste des essais est sur la carte")
+	if panneau == null:
+		return
+	var avant: bool = panneau.est_ouvert()
+	panneau.basculer()
+	_verifier(panneau.est_ouvert() != avant, "F2 la montre et la cache, sans minicarte")
+	panneau.basculer()
+	_verifier(not current_scene.get_node("Minimap/ZoneMinimap/Cadre").is_visible_in_tree(), "la minicarte d'un autre pays reste cachée")
+	_verifier(panneau.get_index() > current_scene.demon.get_index(), "elle arrive après le démon, donc /demon a son bouton")
 
 
 func _la_marche() -> void:
