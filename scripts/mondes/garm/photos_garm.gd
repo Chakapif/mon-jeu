@@ -62,7 +62,7 @@ func _lancer() -> void:
 	var garm: Node3D = cour.combat.garm
 	garm.corps.tenir("debout")
 	print("[OK] garrot ", garm.regles["garrot_m"], ", collier à ", garm.corps.collier() - garm.global_position)
-	# De profil : le cadrage de la vue 2 de la maquette, le héros à sa patte.
+	# De profil : le cadrage de la vue 2 de la maquette, le héros devant son pied avant.
 	var o := garm.global_position
 	_heros.global_position = o + garm.avant() * 9.0 + garm.avant().cross(Vector3.UP) * 4.0 + Vector3.UP * 0.2
 	for i in 30:
