@@ -56,7 +56,7 @@ func montrer(chemin: PackedVector3Array, rayon: float) -> void:
 	visible = true
 
 
-## Ce tir ne partira pas : le fil et le rond passent en tirets gris, sans changer de place.
+## Ce tir ne partira pas : le fil et le rond se brisent, couleur de braise sombre, à la même place.
 func refuser(refuse: bool) -> void:
 	_matiere_fil.set_shader_parameter("refuse", refuse)
 	_matiere_rond.set_shader_parameter("refuse", refuse)

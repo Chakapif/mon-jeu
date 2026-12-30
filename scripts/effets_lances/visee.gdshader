@@ -6,7 +6,8 @@ render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_dis
 uniform vec3 clair : source_color = vec3(0.93, 0.88, 0.76);
 uniform bool fil = false;       // le fil de la course, sinon le trait au sol
 uniform float opacite = 0.9;
-uniform bool refuse = false;    // ce tir ne partira pas : gris et en tirets
+uniform bool refuse = false;    // ce tir ne partira pas : aussi fort, mais brisé, en braise sombre
+uniform vec3 interdit : source_color = vec3(0.76, 0.29, 0.14);
 uniform float large = 0.9;      // largeur du voile, à l'intérieur du trait (m)
 
 void vertex() {
@@ -28,11 +29,10 @@ void fragment() {
 		float ombre = (1.0 - smoothstep(0.6, 1.0, loin)) * 0.55;
 		float parait = smoothstep(0.0, 0.14, UV.x) * mix(0.8, 1.0, UV.x);
 		float coule = 0.86 + 0.14 * smoothstep(0.6, 1.0, sin((UV.x * 3.0 - TIME * 0.9) * TAU));
-		ALBEDO = clair * trait * coule;
+		ALBEDO = (refuse ? interdit : clair) * trait * coule;
 		ALPHA = max(trait, ombre) * parait * opacite;
 		if (refuse) {
-			ALBEDO *= 0.45;
-			ALPHA *= step(0.5, fract(UV.x * 24.0));
+			ALPHA *= step(fract(UV.x * 10.0), 0.7);
 		}
 	} else {
 		// UV.x : part du tour ; UV.y : mètres depuis le bord exact, vers l'intérieur.
@@ -47,11 +47,10 @@ void fragment() {
 		float voile = pow(clamp(1.0 - UV.y / large, 0.0, 1.0), 2.0) * 0.20;
 		float blanc = max(trait, entaille * 0.8);
 		float sombre = ombre * (1.0 - blanc);
-		ALBEDO = clair * (blanc + voile) / max(blanc + voile + sombre, 0.001);
+		ALBEDO = (refuse ? interdit : clair) * (blanc + voile) / max(blanc + voile + sombre, 0.001);
 		ALPHA = clamp(blanc + sombre + voile, 0.0, 1.0) * opacite;
 		if (refuse) {
-			ALBEDO *= 0.45;
-			ALPHA *= step(0.5, fract(UV.x * 16.0));
+			ALPHA *= step(fract(UV.x * 10.0), 0.7);
 		}
 	}
 }
