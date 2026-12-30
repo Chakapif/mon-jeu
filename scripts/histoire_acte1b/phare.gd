@@ -305,26 +305,22 @@ func _batir_la_rampe() -> void:
 		var base := Basis(radial, tangente.cross(radial), tangente)
 		var centre := radial * R + Vector3.UP * (t * hauteur - 0.15)
 		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois)
-		# Dessous, jusqu'au sol : en pente là où elle est basse (on y monte de côté), droit
-		# ensuite, tant qu'on ne passerait pas dessous (on bute sur un mur qui se voit).
-		var dalle := Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12)
+		# Là où elle est basse, un socle en pente jusqu'au sol : on y monte de côté. Plus haut,
+		# sa tranche est un mur qui se voit.
 		if t * hauteur < 1.1:
-			_socle(corps, Transform3D(base, centre), dalle, true)
-		elif t * hauteur - 0.3 < 2.2:
-			_socle(corps, Transform3D(base, centre), dalle, false)
+			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12))
 
 
-# Sous le bas de la rampe, un socle de pierre jusqu'au sol, aux flancs [param en_pente] :
-# venu de côté, on y monte ou on bute sur un mur qui se voit, jamais sur la tranche d'une
-# dalle (obstacles_visibles.gd).
-func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3, en_pente: bool) -> void:
-	var pente := tan(deg_to_rad(30.0)) if en_pente else INF
+# Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
+# côté, on y monte, rien ne bute sur la tranche basse d'une dalle (obstacles_visibles.gd).
+func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
+	var pente := tan(deg_to_rad(30.0))
 	var haut := {}
 	var bas := {}
 	for bout: int in [-1, 1]:
 		for flanc: int in [-1, 1]:
 			var coin: Vector3 = dalle * Vector3(flanc * taille.x / 2.0, taille.y / 2.0, bout * taille.z / 2.0)
-			var dehors: Vector3 = dalle.basis.x.normalized() * flanc * ((maxf(coin.y, 0.0) / pente if en_pente else 0.0) + 0.03)
+			var dehors: Vector3 = dalle.basis.x.normalized() * flanc * (maxf(coin.y, 0.0) / pente + 0.05)
 			haut[Vector2i(bout, flanc)] = coin
 			bas[Vector2i(bout, flanc)] = Vector3(coin.x, -0.3, coin.z) + Vector3(dehors.x, 0.0, dehors.z)
 	var faces := [
