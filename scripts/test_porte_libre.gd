@@ -52,10 +52,12 @@ func _lancer() -> void:
 	var porte_jeu: Vector3 = current_scene.get_node("Ennemis/SqueletteGauche1").poste
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	# L'arène du montreur (galerie/arene.gd) repousse ceux qui attendaient contre son mur : à part.
-	var repousses: Array = current_scene.find_children("*", "", true, false).filter(
-		func(n: Node) -> bool: return "eloignes" in n).map(func(n: Node) -> Array:
-			return n.eloignes.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z))).reduce(
-		func(tous: Array, ceux: Array) -> Array: return tous + ceux, [])
+	var repousses := []
+	for noeud: Node in current_scene.find_children("*", "", true, false):
+		var ou: Variant = noeud.get("eloignes")
+		if ou is Array:
+			for p: Vector3 in ou:
+				repousses.append(Vector2(p.x, p.z))
 	var essai := _postes()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_verifier(essai.size() == jeu.size(), "même nombre de squelettes : %d / %d" % [essai.size(), jeu.size()])
