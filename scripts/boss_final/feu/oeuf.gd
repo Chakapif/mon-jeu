@@ -90,7 +90,7 @@ func avancer(delta: float, rayon: float) -> void:
 		if ici.length() > rayon:
 			direction = -ici.normalized().rotated(randf_range(-0.8, 0.8))
 			ici = ici.limit_length(rayon)
-		position = Vector3(ici.x, sin(Time.get_ticks_msec() * 0.003) * 0.15, ici.y)
+		position = Vector3(ici.x, sin(_age * 3.0) * 0.15, ici.y)
 	cible.global_position = global_position
 	_age += delta
 	_tourniquet.rotation.y += float(_flammes["rad_par_s"]) * delta
