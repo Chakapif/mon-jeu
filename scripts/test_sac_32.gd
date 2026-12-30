@@ -42,6 +42,11 @@ func _partie(cles: Array, coffre := []) -> Dictionary:
 	var lue := _ancienne(sac, {}, coffre)
 	lue["partie"]["places_sac"] = cles.map(func(c: String) -> Dictionary: return {"cle": c, "quantite": 1})
 	lue["partie"]["joueur"]["cadeaux"] = CADEAUX + ["longue_vue", "cuirasse", "cape_elfe", "robe_magicien"]
+	# Objet divin, la longue-vue revient quand la partie n'en a plus : ici elle est à sa place, et
+	# le sac n'a que [param cles]. joueur.gd l'écrit ainsi.
+	if _joueur.has_method("tenir_la_longue_vue"):
+		lue["partie"]["joueur"]["inventaire"]["longue_vue"] = 1
+		lue["partie"]["joueur"]["longue_vue_a_sa_place"] = true
 	return lue
 
 
@@ -113,7 +118,7 @@ func _tester_de_24_a_32() -> void:
 	print("\n-- Une partie d'avant, 24 cases pleines --")
 	var cles := _differents(24)
 	await _rouvrir(_partie(cles))
-	_verifier(_voir(_joueur.inventaire) == ", ".join(cles) and _auto.coffre.places_prises() == 0, "chaque objet est resté à sa place")
+	_verifier(_voir(_joueur.inventaire) == ", ".join(cles) and _auto.coffre.places_prises() == 0, "chaque objet est resté à sa place%s" % ("" if _joueur.inventaire.places_prises() == 24 else " : " + _voir(_joueur.inventaire)))
 	_verifier(_joueur.inventaire.ramasser("casque") and _joueur.inventaire.cases()[24]["cle"] == "casque", "et huit cases de plus se remplissent")
 
 
