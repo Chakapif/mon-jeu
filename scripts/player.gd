@@ -25,6 +25,7 @@ extends CharacterBody3D
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Nage := preload("res://scripts/nage.gd")
+const LectureDAvance := preload("res://scripts/lecture_d_avance.gd")
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -108,6 +109,7 @@ func _ready() -> void:
 		# il monte sur le rebord des parapets, vibre et ne peut presque plus sauter.
 		wall_min_slide_angle = deg_to_rad(Catalogue.reglage("fins_mur_bloquant_deg"))
 	HerosVisible.habiller(knight)
+	LectureDAvance.poser(self)
 
 # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
 func _actualiser_vitesse() -> void:

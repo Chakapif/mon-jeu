@@ -90,6 +90,7 @@
 	"gardiens_realistes": true,
 	"longue_vue": true,
 	"nage": true,
+	"lecture_d_avance": true,
 	"etourdi_sans_etoiles": true,
 	"vraie_poussiere": true,
 	"zones_en_relief": true,

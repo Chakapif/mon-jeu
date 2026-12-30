@@ -1,0 +1,16 @@
+{
+	"id": "lecture_d_avance",
+	"nom": "Rien à lire en plein combat",
+	"description": "Les sons et les effets du combat sont lus sur le disque juste après l'ouverture de la carte, sans arrêter le jeu. Avant, il se figeait au premier coup porté et à la première mort.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"commande": "/ennemis_appeler squelette_guerrier",
+	"comment": "Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.",
+	"trace": "\\[disque\\] lus d'avance",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"lecture_d_avance\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "lecture_d_avance"
+}

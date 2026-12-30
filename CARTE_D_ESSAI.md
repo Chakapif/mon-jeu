@@ -99,6 +99,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
 | /kill tue vraiment, boss compris | jouable |
+| Rien à lire en plein combat | jouable |
 | Se reposer dans un lit | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
@@ -1692,6 +1693,16 @@ Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
+
+## Rien à lire en plein combat
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Les sons et les effets du combat sont lus sur le disque juste après l'ouverture de la carte, sans arrêter le jeu. Avant, il se figeait au premier coup porté et à la première mort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "lecture_d_avance" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Se reposer dans un lit
 
