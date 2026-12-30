@@ -72,6 +72,7 @@ func _ready() -> void:
 	_voile.color = Color(0.0, 0.0, 0.0, 0.0)
 	_voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_voile.visible = false
 	add_child(_voile)
 	_rond = Control.new()
 	_rond.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -247,6 +248,7 @@ func _rendre_le_son() -> void:
 func _suivre_le_voile(reel: float) -> void:
 	_voile.color.a = move_toward(_voile.color.a, 1.0 if passe else 0.0,
 		reel / float(reglages["voile_vient_s" if passe else "voile_part_s"]))
+	_voile.visible = _voile.color.a > 0.0  # transparent mais visible, il serait dessiné sur tout l'écran
 	if not passe and not _muets.is_empty():
 		_muet_encore -= reel
 		if _muet_encore <= 0.0:
