@@ -41,7 +41,7 @@ func _lancer() -> void:
 		var passage: PhysicsBody3D = current_scene.get_node("Essais/MaitreDArmes/Passage" + cote.trim_prefix("Mannequin"))
 		_verifier(absf(mannequin.global_position.y) < FLOTTE, "%s : au sol au bout de 2 s (%s)" % [cote, mannequin.global_position])
 		_verifier(mannequin.socle == passage and passage in mannequin.get_collision_exceptions(), "%s : ne bute pas sur son socle" % cote)
-		_verifier(passage.collision_layer & Calques.OBSTACLES != 0,
+		_verifier(passage.collision_layer & Calques.CHEMINS != 0 and passage.collision_layer & Calques.OBSTACLES == 0,
 			"%s : le socle reste un obstacle pour les chemins des ennemis" % cote)
 		_verifier(_lignes.any(func(l: String) -> bool: return cote in l and "socle" in l), "%s : la ligne au journal" % cote)
 	var debout := 0

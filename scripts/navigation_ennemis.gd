@@ -140,7 +140,7 @@ func _ready() -> void:
 	if _des_murs_se_cassent():
 		_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
+	_maillage.geometry_collision_mask = Calques.OBSTACLES | Calques.CHEMINS  # pas les ennemis
 	var case := CASE
 	if not _gabarit.is_empty():
 		case = _case_des_gros()
