@@ -101,8 +101,8 @@ func _etat(t: float, chateau: Node, seule: Node, vagues: Node) -> void:
 		if is_instance_valid(ennemi) and ennemi is Node3D:
 			ou.append("%s(%.0f,%.0f)%s" % [ennemi.name.substr(0, 6), ennemi.global_position.x, ennemi.global_position.z,
 				"A" if ennemi.marche != null and ennemi.marche.arrive() else ""])
-	print("DIAG  t %.0f : vise « %s » ; pille_d_entree %s, coups %s ; portes %s ; bilan %s ; présente %s ; ennemis %s" % [t, cible.get("nom", "?"),
-		seule._garde.get("pille_d_entree", "-"), seule._garde.get("coups", "-"), _portes(chateau), ChateauFrappe.bilan(self), seule.presente, " ".join(ou)])
+	print("DIAG  t %.0f : vise « %s » ; porte retenue « %s », coups %s ; portes %s ; bilan %s ; présente %s ; ennemis %s" % [t, cible.get("nom", "?"),
+		seule._garde.get("porte_d_abord", "-"), seule._garde.get("coups", "-"), _portes(chateau), ChateauFrappe.bilan(self), seule.presente, " ".join(ou)])
 
 
 func _portes(chateau: Node) -> String:

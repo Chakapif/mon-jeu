@@ -272,8 +272,6 @@ func _envoyer(ennemi: Node3D) -> void:
 	if _repart:
 		ennemi.marche.aller(origine(), origine())
 	else:
-		if not _garde.has("porte_d_abord"):
-			_retenir_la_porte()
 		var but := _but()
 		ennemi.marche.aller(but, _cible().get("point", but))
 
@@ -417,6 +415,12 @@ func _cible() -> Dictionary:
 	var d_abord := _porte_d_abord()
 	if not d_abord.is_empty():
 		return d_abord
+	var une := _cible_du_moment()
+	_retenir_la_porte(une)
+	return une
+
+
+func _cible_du_moment() -> Dictionary:
 	if _peut_piller():
 		var etal := EtalsPilles.cible(get_tree(), origine())
 		if not etal.is_empty():
@@ -424,14 +428,18 @@ func _cible() -> Dictionary:
 	return ChateauFrappe.cible(get_tree(), origine())
 
 
-# En se mettant en route : la porte qu'elle vise ("" : un étal, un mur).
-func _retenir_la_porte() -> void:
-	var une := _cible()
+# Avant son premier coup, la porte fermée qu'elle vise est retenue : enfoncée par ceux qui la
+# poussent, elle reste son but. Ouverte par le héros, elle ne l'est plus.
+func _retenir_la_porte(une: Dictionary) -> void:
+	if int(_garde.get("coups", 0)) > 0 or _garde.is_empty():
+		return
 	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
 	var porte: bool = not une.is_empty() and chateau != null and chateau.portes.values().has(une["piece"])
-	_garde["porte_d_abord"] = str(une["nom"]) if porte else ""
-	if porte:
-		_noter("elle part vers %s, et la frappera d'abord" % une["nom"])
+	var nom: String = str(une["nom"]) if porte else ""
+	if nom != str(_garde.get("porte_d_abord", "")):
+		_garde["porte_d_abord"] = nom
+		if nom != "":
+			_noter("elle vise %s, et la frappera d'abord" % nom)
 
 
 func _porte_d_abord() -> Dictionary:
