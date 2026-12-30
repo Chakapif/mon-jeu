@@ -404,6 +404,14 @@ static func groupe(cle_arme: String) -> String:
 	return id if reglages()["sorts"]["arme"].has(id) else famille(cle_arme)
 
 
+## Le niveau où arrive chacun des trois sorts d'une [param source], « arme » ou « tenue » :
+## l'ordre de leur liste. Une carte où l'on choisit sa tenue au réveil les donne plus tôt.
+static func niveaux(source: String) -> Array:
+	if Catalogue.systeme_actif("reveil_blanc"):
+		return reglages()["niveaux_au_reveil"][source]
+	return reglages()["sorts"][source]["niveaux"]
+
+
 ## Les six sorts de cette arme et de cette tenue à ce [param niveau], "" pour ceux qui
 ## ne sont pas encore appris. Sans regarder s'il a un bouclier à lever.
 static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
@@ -414,7 +422,7 @@ static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
 		var table: Dictionary = reglages()["sorts"][source[0]]
 		var sorts: Array = table.get(source[1], [])
 		for i in sorts.size():
-			if niveau >= int(table["niveaux"][i]):
+			if niveau >= int(niveaux(source[0])[i]):
 				cases[int(table["cases"][i])] = sorts[i]
 	return cases
 
@@ -422,9 +430,10 @@ static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
 ## Le niveau où ce sort arrive, 0 s'il ne vient d'aucune arme ni tenue.
 static func niveau_du_sort(id: String) -> int:
 	id = meme_recharge(id)[0]
-	for table: Dictionary in reglages()["sorts"].values():
-		for source in _sources(table, id):
-			return int(table["niveaux"][table[source].find(id)])
+	var sorts: Dictionary = reglages()["sorts"]
+	for source: String in sorts:
+		for liste in _sources(sorts[source], id):
+			return int(niveaux(source)[sorts[source][liste].find(id)])
 	return 0
 
 
@@ -472,23 +481,23 @@ static func sources_de(sorts: Array) -> String:
 	return texte.left(1).to_upper() + texte.substr(1)
 
 
-## Les sorts qu'apporte une arme ou une tenue : « Niveau 4 : Charge. Niveau 8 : ... »,
-## "" pour un autre objet.
+## Les sorts qu'apporte une arme ou une tenue : « Niveau 1 : Tir puissant, Flèche
+## explosive. Niveau 10 : ... », "" pour un autre objet.
 static func ses_sorts(objet: Dictionary) -> String:
 	var cle := str(objet.get("id", ""))
 	var de_la_tenue := style_de_la_tenue(cle)
 	if not actif() or de_la_tenue == "" and objet.get("emplacement", "") != "arme":
 		return ""
-	var table: Dictionary = reglages()["sorts"]["tenue" if de_la_tenue != "" else "arme"]
-	var sorts: Array = table[de_la_tenue if de_la_tenue != "" else groupe(cle)]
-	var lignes: PackedStringArray = []
+	var source := "tenue" if de_la_tenue != "" else "arme"
+	var sorts: Array = reglages()["sorts"][source][de_la_tenue if de_la_tenue != "" else groupe(cle)]
+	var par_niveau := {}
 	for i in sorts.size():
 		if sorts[i] != "":
 			var nom: String = Catalogue.obtenir_capacite(sorts[i])["nom"]
 			if reglages()["sans_bouclier"].has(sorts[i]):
 				nom += " (%s sans bouclier)" % Catalogue.obtenir_capacite(reglages()["sans_bouclier"][sorts[i]])["nom"]
-			lignes.append("Niveau %d : %s." % [table["niveaux"][i], nom])
-	return " ".join(lignes)
+			par_niveau.get_or_add(int(niveaux(source)[i]), []).append(nom)
+	return " ".join(par_niveau.keys().map(func(n: int) -> String: return "Niveau %d : %s." % [n, ", ".join(par_niveau[n])]))
 
 
 # La main gauche porte aussi un livre ou un anneau : eux ne se lèvent pas.

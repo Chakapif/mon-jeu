@@ -32,6 +32,11 @@
 			"mage": ["teleportation", "tourbillon", "bouclier_magique"]
 		}
 	},
+	"_niveaux_au_reveil": "Avec le système « reveil_blanc » : cinq sorts dès le niveau 1, le coup ultime au niveau 10. À part de « sorts », où toute autre clé est une liste de sorts.",
+	"niveaux_au_reveil": {
+		"arme": [1, 1, 10],
+		"tenue": [1, 1, 1]
+	},
 	"_sans_bouclier": "Sans vrai bouclier en main gauche, un sort devient celui-ci : même touche, même niveau, et une seule recharge pour les deux.",
 	"sans_bouclier": {
 		"blocage": "parade"
