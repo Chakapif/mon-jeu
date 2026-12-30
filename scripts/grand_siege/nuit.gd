@@ -576,6 +576,7 @@ func _suivante(ennemi: Node3D) -> Node3D:
 
 func _passer(nouvel: Acte) -> void:
 	acte = nouvel
+	horloge.visible = acte != Acte.PERDU
 	acte_change.emit(acte)
 
 
@@ -633,7 +634,6 @@ func _process(_delta: float) -> void:
 
 # L'heure à l'écran, et l'aube qui s'annonce : chaque phrase une fois (nuit.json, « heure »).
 func _dire_l_heure() -> void:
-	horloge.visible = acte != Acte.PERDU
 	horloge.montrer(heure if acte != Acte.AUBE else INF, suite.aube_s())
 	if not en_cours() or _annonces_dues() <= _annonces:
 		return

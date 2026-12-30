@@ -406,7 +406,7 @@ func _tester_le_repli() -> void:
 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
 		await _images(20)
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
-	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue" % (_nuit.heure - debut))
+	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue (%s)" % [_nuit.heure - debut, ", ".join(_nuit.histoire.slice(-4))])
 	_nuit.recommencer()
 
 
