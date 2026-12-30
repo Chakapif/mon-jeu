@@ -156,7 +156,8 @@ func suivre(etape: String, heros: Node3D) -> void:
 			if porte_ouverte:
 				_passage("porte", "porte murée ouverte")
 		"sommet":
-			if local.y > hauteur - 1.0 and Vector2(local.x, local.z).length() < float(reglages["tour"]["rayon_m"]) + 0.6:
+			var rampe: Dictionary = reglages["rampe"]  # en haut : sur la dalle, le palier ou le bout de la rampe
+			if local.y > hauteur - 1.0 and Vector2(local.x, local.z).length() < float(rampe["rayon_m"]) + float(rampe["largeur_m"]) / 2.0 + 0.4:
 				_passage("sommet", "sommet du phare")
 		"allumer":
 			if allume:
@@ -309,6 +310,13 @@ func _batir_la_rampe() -> void:
 		# sa tranche est un mur qui se voit.
 		if t * hauteur < 1.1:
 			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12))
+	# En haut, un palier plat au niveau de la dalle du sommet : on y passe de la rampe sans
+	# buter, puis on va droit vers le foyer.
+	var fin := depart + tours * TAU
+	var palier := Vector3(float(fiche["largeur_m"]) + 1.0, 0.3, 2.4)
+	var sens := Vector3(-sin(fin + 0.25), 0.0, cos(fin + 0.25))
+	var milieu := Vector3(cos(fin + 0.25), 0.0, sin(fin + 0.25)) * (R - 0.5) + Vector3.UP * (hauteur - 0.15)
+	_bloc_oriente(corps, palier, Transform3D(Basis.looking_at(-sens, Vector3.UP), milieu), bois)
 
 
 # Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
