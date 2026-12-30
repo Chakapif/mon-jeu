@@ -22,7 +22,7 @@ def courbe(L,n=8):
         for t in np.linspace(0,1,n,endpoint=False): a,b,c,d=P[i-1:i+3]; r.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     return [tuple(x) for x in r]+[tuple(L[-1])]
 LAC=courbe([(57,-10),(53,-14),(53,-31),(57,-36),(67,-37.5),(71,-43),(72,-58),(73,-72),(74,-82)])
-NORD=courbe([(93.7,-31),(93.7,-36),(90,-44),(80,-52),(72,-60)]); DEPART=courbe([(0,2),(14,0),(30,-6),(46,-9),(58,-10)]); GARE=courbe([(93.7,31),(93.7,37)]); OUEST=courbe([(0,2),(-10,14),(-30,8),(-42,-10)])
+NORD=courbe([(93.7,-31),(93.7,-36),(90,-44),(80,-52),(72,-60)]); DEPART=courbe([(0,2),(14,0),(30,-6),(46,-9),(58,-10)]); GARE=courbe([(93.7,31),(93.7,36),(100,38.5),(107,43),(110,50)]); OUEST=courbe([(0,2),(-10,14),(-30,8),(-42,-10)])
 CH=[(LAC,1.9),(NORD,1.6),(DEPART,1.9),(GARE,1.6)]
 H2=H.copy().astype(float); m=np.maximum(np.abs(X),np.abs(Z)); riv=H<-.35
 b=liss(193,203,m); H2=np.where(riv&(H<0),H2,H2*(1-b)); H2=np.where((m>203)&~riv,np.minimum(H2,.15),H2)
@@ -42,7 +42,14 @@ v=zoom(COUL[...,:3].astype(float),(N/201,N/201,1),order=1)/255; s=v.sum(2)+1e-3;
 h1=zoom(H2,N/201,order=1); he*=np.where((gx>60)&(gz<-70),liss(-.35,.0,h1),1.)
 chat=(gx>58)&(gx<122)&(gz>-33)&(gz<33); he*=~chat
 # la voie de la gare, sans herbe ; le bord mord dans la plaine, jamais dans la voie
-voie=np.maximum(np.maximum(90-gx,gx-112),np.maximum(33-gz,gz-200)); he*=liss(0,5,voie-np.maximum(0,(b3-.3)*16+(b2-.5)*12+(b1-.5)*4))
+import json
+T=json.load(open(sys.argv[1]+'/scripts/bdd/data/essai/gare.json'))['trace']; q=T['quai']; points=[]
+for p,s in zip(T['voie'][:-1],T['voie'][1:]):   # Curve3D : une courbe de Bézier par tronçon, tout droit sans poignées
+    A,D=np.array(p[:3:2],float),np.array(s[:3:2],float); B=A+(np.array([p[6],p[8]]) if len(p)==9 else 0); C=D+(np.array([s[3],s[5]]) if len(s)==9 else 0)
+    points+=[tuple((1-u)**3*A+3*(1-u)**2*u*B+3*(1-u)*u*u*C+u**3*D) for u in np.linspace(0,1,12)]
+points=[p for i,p in enumerate(points) if not i or np.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.01]   # deux fois le même point : une division par zéro, et plus une herbe sur la carte
+quai=np.maximum(np.maximum(q["x"][0]-3-gx,gx-q["x"][1]-3),np.maximum(q["z"][0]-3-gz,gz-q["z"][1]-3))
+voie=np.minimum(dist(gx,gz,points)-5,quai); he*=liss(0,5,voie-np.maximum(0,(b3-.3)*5+(b2-.5)*4+(b1-.5)*2))
 # la cour du château : gravier et terre battue, sans une touffe ; le gravier s'use au pied des murs
 cour=np.minimum(np.minimum(gx-61,119-gx),np.minimum(gz+29,29-gz)); dedans=liss(-.4,.6,cour); ch=np.maximum(ch,dedans*(.55+.45*liss(.3,.62,b2*.6+b3*.4))*liss(-.2,2.6,cour+(b1-.5)*2))
 usure=np.zeros((N,N))
@@ -53,4 +60,5 @@ bois=np.zeros((N,N)); S=sys.argv[1]+'/scenes/'
 for f in ('forest_far.tscn','decors_forest.tscn','decors.tscn'):
     for m in re.finditer(r'name="Tree\w*"[^\n]*\n(?:[^\[]*?\n)*?transform = Transform3D\(([^)]*)\)',open(S+f).read()): v=[float(x) for x in m[1].split(',')]; i,j=int(v[11]+250),int(v[9]+250); bois[min(max(i,0),N-1),min(max(j,0),N-1)]+=1
 print('arbres lus',bois.sum()); bois=np.clip(gaussian_filter(bois,5)*95,0,1); foret=np.clip(1-bois*.95+(b2-.5)*.5+(b3-.5)*.25,0,1)
+assert np.isfinite(he).all()
 Image.fromarray((np.dstack([ch,he,usure,foret])*255).clip(0,255).astype('u1')).save(O+'masque.png')
