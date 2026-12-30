@@ -89,6 +89,7 @@ func _les_phases() -> void:
 	while is_instance_valid(lui) and lui.est_vivant() and _nuit.heure - debut < 400.0:
 		await _images(30)
 		_nuit.suite.cible_salle.pv = _nuit.suite.cible_salle.pv_max
+		_nuit.suite._entree_dans = 100000.0  # personne d'autre n'entre : sa garde a toute la place
 		var vie: int = lui.personnage.obtenir_pv()
 		lui.subir_degats(coup)
 		if phases.garde():
