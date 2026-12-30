@@ -28,6 +28,7 @@
 		{"id": "fleche", "genre": "lame", "longueur": 0.525, "main": 0.266, "modele": "banque/objaverse/armes/quiver-and-arrows_c37ece27d1c04aa68f45b813e7a2e04e.glb", "seul": ["^Fleche_LP001"], "decoupe": true, "neant": false},
 		{"id": "epee_deux_mains", "genre": "lame", "longueur": 1.9, "main": 0.14, "modele": "banque/objaverse/armes_deux_mains/zweihander_a5dbfd4e.glb", "neant": false},
 		{"id": "marteau", "genre": "manche", "longueur": 1.69, "main": 0.21, "modele": "banque/objaverse/armes_deux_mains/war-hammer_a93db43f.glb", "neant": false, "ensuite": "marteler.py"},
-		{"id": "lance", "genre": "lame", "longueur": 2.62, "main": 1.015, "modele": "banque/objaverse/armes_deux_mains/medieval-spear_f6107094.glb", "neant": false}
+		{"id": "lance", "genre": "lame", "longueur": 2.62, "main": 1.015, "modele": "banque/objaverse/armes_deux_mains/medieval-spear_f6107094.glb", "neant": false},
+		{"id": "baton", "genre": "manche", "longueur": 1.51, "main": 0.63, "modele": "banque/sketchfab/batons/baton_sorcier.glb"}
 	]
 }

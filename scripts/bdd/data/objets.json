@@ -101,7 +101,8 @@
   "description": "Un bâton de voyageur qui sent la magie.",
   "tags": [],
   "icone": "res://assets/icones/objets/baton.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf",
+  "modele_realiste": "res://assets/armes_heros/baton.glb"
  },
  {
   "id": "bouclier_rond",
@@ -933,6 +934,7 @@
   ],
   "icone": "res://assets/icones/objets/baton.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf",
+  "modele_realiste": "res://assets/armes_heros/baton_neant.glb",
   "systeme": "boss_final"
  },
  {

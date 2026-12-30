@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_armes_heros.gd
 ## Dans le même sens que celles de KayKit qu'elles remplacent, à une taille réelle, la
 ## main autour du manche. Le rôdeur porte la hache tête haute, l'arbalète à deux mains et
-## la crosse à l'épaule. Le bâton garde son ancien modèle. La carte de jeu et une carte qui
+## la crosse à l'épaule, le bâton debout. La carte de jeu et une carte qui
 ## hérite de l'essai gardent les anciennes.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -21,13 +21,14 @@ const ARMES := {
 	"hache": ["axe_1handed", "arme", 0.7, 1.0], "hache_neant": ["axe_1handed", "arme", 0.7, 1.0],
 	"dague": ["dagger", "arme", 0.35, 0.65], "dague_neant": ["dagger", "arme", 0.35, 0.65],
 	"arbalete": ["crossbow_1handed", "arme", 0.7, 1.0], "arbalete_neant": ["crossbow_1handed", "arme", 0.7, 1.0],
+	"baton": ["staff", "arme", 1.45, 1.6], "baton_neant": ["staff", "arme", 1.45, 1.6],
 	"arc": ["bow_withString", "arme", 1.2, 1.5], "arc_neant": ["bow_withString", "arme", 1.2, 1.5],
 	"ecu": ["shield_badge", "bouclier", 1.3, 1.45], "bouclier_rond": ["shield_round", "bouclier", 0.5, 0.75],
 }
 ## Une prise vaut pour un outil (le nom de son nœud) ou pour un modèle (le nom de son fichier).
 const OUTILS := ["Pioche", "HacheBucheron"]
-## Prises réglées d'avance, sans modèle encore : les armes à deux mains d'Isaure, un nouveau bâton.
-const PRISES_EN_ATTENTE := ["epee_deux_mains", "lance", "marteau", "baton"]
+## Les armes à deux mains d'Isaure : leur seul modèle est le réaliste, sur toutes les cartes.
+const A_DEUX_MAINS := ["epee_deux_mains", "lance", "marteau"]
 ## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
 const LANCES := {"lancer_poignards": "dague", "tir_rapide": "fleche", "tir_puissant": "fleche", "blocage": "bouclier_rond"}
 
@@ -64,7 +65,7 @@ func _lancer() -> void:
 		await _tester_la_lame("epee" + suffixe)
 		await _tester_la_lame("dague" + suffixe)
 		await _tester_l_arbalete("arbalete" + suffixe)
-		_verifier(Catalogue.obtenir_objet("baton" + suffixe)["modele"] == KAYKIT + "staff.gltf", "bâton%s : l'ancien, en attendant" % suffixe)
+		await _tester_le_baton("baton" + suffixe)
 	for id: String in ["ecu", "bouclier_rond"]:
 		await _tester_le_bouclier(id)
 	await _ouvrir("jeu")
@@ -197,7 +198,7 @@ func _verifier_les_lignes() -> void:
 # Une faute dans un nom de prise ne se verrait pas : l'arme se tiendrait comme avant.
 func _verifier_les_prises() -> void:
 	for nom: String in JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["prises"]:
-		_verifier(nom in OUTILS or nom in PRISES_EN_ATTENTE or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
+		_verifier(nom in OUTILS or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
 			"prise « %s » : un outil, un modèle, ou une arme attendue" % nom)
 
 
@@ -207,7 +208,7 @@ func _garder_les_anciennes(carte: String) -> void:
 		_verifier(Catalogue.obtenir_objet(id)["modele"] == avant, "%s : %s inchangé" % [carte, id])
 	# L'épée à deux mains, la lance et le marteau n'ont jamais eu d'autre modèle : pas concernés.
 	_verifier(Catalogue.lister_objets().all(func(o: Dictionary) -> bool:
-		return String(o["id"]) in PRISES_EN_ATTENTE or not String(o["modele"]).begins_with(NOUVELLES)),
+		return String(o["id"]) in A_DEUX_MAINS or not String(o["modele"]).begins_with(NOUVELLES)),
 		"%s : aucun objet n'a un nouveau modèle" % carte)
 	_verifier(Catalogue.lister_capacites().all(func(c: Dictionary) -> bool: return not String(c.get("modele", "")).begins_with(NOUVELLES)),
 		"%s : aucune capacité non plus" % carte)
@@ -263,6 +264,12 @@ func _tester_la_lame(id: String) -> void:
 	var lame := await _prendre(id)
 	var pointe := _vu_de_lui(lame.global_basis.y)
 	_verifier(pointe.y < -0.3 and pointe.z > 0.5, "%s : au repos, la pointe vers le bas et l'avant %s" % [id, pointe.snappedf(0.01)])
+
+
+func _tester_le_baton(id: String) -> void:
+	var baton := await _prendre(id)
+	var bois := _vu_de_lui(baton.global_basis.y)
+	_verifier(bois.y > 0.9, "%s : debout au repos, la tête en haut %s" % [id, bois.snappedf(0.01)])
 
 
 # Droit au bras, pointe en bas ; en garde, devant le buste et tourné vers l'ennemi.
