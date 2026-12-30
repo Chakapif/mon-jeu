@@ -1,5 +1,5 @@
 extends "res://scripts/test_boss_final_sorcier.gd"
-## Un morceau de test_boss_final_sorcier.gd, joué seul et en même temps que les autres : ton ombre jusqu'aux issues.
+## Un morceau de test_boss_final_sorcier.gd, lancé à part, en parallèle des autres morceaux : ton ombre jusqu'aux issues.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_sorcier_bascule.gd
 
 

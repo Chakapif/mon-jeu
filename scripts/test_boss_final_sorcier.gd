@@ -16,7 +16,7 @@ const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const HAUT := Vector3(0.0, 900.0, 0.0)
 const JAMAIS := 100000.0
 # La règle commune de la carte d'essai. Elle ne doit pas s'ajouter au prix d'une bascule.
-## Coupé en six morceaux qui se jouent chacun seul, en même temps, sous cinq minutes ; ensemble, les mêmes 385
+## Partagé en six morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les 385
 ## vérifications que le test entier (1228 s d'affilée le 30/12). « -- tout » : toutes les parties d'affilée, comme avant.
 ##   test_boss_final_sorcier.gd            le terrain jusqu'aux effets (220 s)
 ##   test_boss_final_sorcier_bascule.gd    ton ombre jusqu'aux issues (240 s)
