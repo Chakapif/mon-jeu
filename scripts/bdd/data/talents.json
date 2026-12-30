@@ -50,7 +50,7 @@
 		{"id": "bouclier_magique", "branche": "mage", "palier": 4, "nom": "Bouclier magique", "effet": "3 s sans dégât, toutes les 30 s. Pendant le combat final : un seul coup, mais ni la fin du temps ni la chute dans le vide", "icone": "res://assets/icones/talents/bouclier_magique.svg", "debloque": "bouclier_mage"},
 		{"id": "orage", "branche": "mage", "palier": 4, "nom": "Orage", "effet": "+{n} % de dégâts de la foudre", "icone": "res://assets/icones/talents/orage.svg", "rangs": 4, "agit_sur": ["foudre.degats"], "multiplie": 1.1},
 		{"id": "pas_de_cote", "branche": "mage", "palier": 5, "nom": "Pas de côté", "effet": "Rappuie avant 3 s sur la téléportation : tu reviens d'où tu es parti", "icone": "res://assets/icones/talents/pas_de_cote.svg", "permet": "retour"},
-		{"id": "econome", "branche": "mage", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.92},
+		{"id": "econome", "branche": "mage", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.96},
 		{"id": "pluie_meteores", "branche": "mage", "palier": 6, "nom": "Pluie de météores", "effet": "Six météores dans un cercle devant toi : 1,5 s sur place, puis retiens les ennemis dedans", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "debloque": "pluie_meteores_mage"},
 		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Pluie de météores : {n} de plus", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 1}
 	]

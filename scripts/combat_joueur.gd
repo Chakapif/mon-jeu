@@ -80,6 +80,8 @@ signal capacite_refusee(capacite: Dictionary)
 signal mana_insuffisant(capacite: Dictionary)
 ## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
 signal coup_porte(cible: Node3D, degats: int)
+## Le bouclier levé vient d'arrêter un coup. [param id] : la capacité qui l'a levé.
+signal coup_pare(id: String)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
@@ -93,6 +95,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const EsquiveParfaite := preload("res://scripts/esquive_parfaite.gd")
 const MiseAMort := preload("res://scripts/mise_a_mort.gd")
+const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
@@ -218,6 +221,10 @@ func _ready() -> void:
 		_mise_a_mort = MiseAMort.new()
 		_mise_a_mort.name = MiseAMort.NOM
 		add_child(_mise_a_mort)
+	if ManaDesSorts.actif():
+		var mana := ManaDesSorts.new()
+		mana.name = ManaDesSorts.NOM
+		add_child(mana)
 	if RegleDegats.zone_touche_1() > 0.0:
 		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
 
@@ -344,7 +351,7 @@ func lancer(id: String) -> bool:
 	if capacite.get("incantation_s", 0.0) > 0.0 and not sans_recharge:
 		if capacite.get("annulee_en_bougeant", false) and _touche_de_deplacement():
 			return _refuser(capacite, "mouvement")
-		if stats.mana_courante < capacite["cout_mana"]:
+		if not ManaDesSorts.assez(capacite, stats.mana_courante):
 			mana_insuffisant.emit(capacite)
 			return _refuser(capacite, "mana")
 		_viser(capacite, designee)
@@ -356,7 +363,7 @@ func lancer(id: String) -> bool:
 		_jouer(capacite.get("animation", ""), capacite["incantation_s"])
 		_barre_incantation.montrer(0.0)
 		return true
-	if not stats.consommer_mana(capacite["cout_mana"]):
+	if not _payer(capacite):
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
 	Etourdissement.lever(_joueur)
@@ -364,6 +371,11 @@ func lancer(id: String) -> bool:
 	_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
+
+
+# Retire son prix, ou rien et faux s'il manque de la mana.
+func _payer(capacite: Dictionary) -> bool:
+	return ManaDesSorts.assez(capacite, stats.mana_courante) and stats.consommer_mana(capacite["cout_mana"])
 
 
 func _part_meme_etourdi(id: String) -> bool:
@@ -384,7 +396,7 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	if recharge_restante(capacite["id"]) > 0.0:
 		capacite_refusee.emit(capacite)
 		return _refuser(capacite, "recharge", recharge_restante(capacite["id"]))
-	if not stats.consommer_mana(capacite["cout_mana"]):
+	if not _payer(capacite):
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
 	_annuler_incantation("bouclier", true)
@@ -456,6 +468,8 @@ func bloque_le_coup() -> bool:
 	if sons != null:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
+	if bouclier_leve():
+		coup_pare.emit(_blocage.get("id", ""))
 	return true
 
 
@@ -582,7 +596,7 @@ func _incanter(delta: float) -> void:
 			capacite_refusee.emit(capacite)
 			_annuler_incantation("trop loin")
 			return
-	if not stats.consommer_mana(capacite["cout_mana"]):
+	if not _payer(capacite):
 		mana_insuffisant.emit(capacite)
 		_annuler_incantation("mana")
 		return

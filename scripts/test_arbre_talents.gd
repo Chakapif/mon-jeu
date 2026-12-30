@@ -408,7 +408,9 @@ func _tester_tenues() -> void:
 	await _images()
 	_verifier(_barre()[0] == "foudre" and _barre()[3] == mage[3] and "lancer_poignards" in _barre(),
 		"robe remise : chaque sort à sa place, et les poignards appris depuis %s" % [_barre()])
-	_verifier(_joueur.capacite("coup_puissant")["degats"] == Catalogue.obtenir_capacite("coup_puissant")["degats"],
+	var sans_talent: Dictionary = load("res://scripts/force_des_sorts.gd").appliquer(Catalogue.obtenir_capacite("coup_puissant"),
+		_joueur.base_automatique(false), _joueur.colonne_de_l_arme())
+	_verifier(_joueur.capacite("coup_puissant")["degats"] == sans_talent["degats"],
 		"Lame lourde (guerrier) ne compte pas en robe")
 	_joueur.reinitialiser()
 
@@ -504,7 +506,7 @@ func _tester_effets() -> void:
 	_remplir("mage")
 	var brasier: Dictionary = _joueur.capacite("boule_de_feu")
 	_verifier(brasier["rayon_explosion"] == feu["rayon_explosion"] + 2.0 and brasier["degats_explosion"] == roundi(feu["degats_explosion"] * 1.4)
-		and is_equal_approx(brasier["incantation_s"], feu["incantation_s"] * 0.68) and brasier["cout_mana"] == roundi(feu["cout_mana"] * 0.68),
+		and is_equal_approx(brasier["incantation_s"], feu["incantation_s"] * 0.68) and brasier["cout_mana"] == roundi(feu["cout_mana"] * 0.84),
 		"boule de feu : rayon %.0f -> %.0f m, incantation %.2f -> %.2f s, %d -> %d mana" % [feu["rayon_explosion"], brasier["rayon_explosion"],
 		feu["incantation_s"], brasier["incantation_s"], feu["cout_mana"], brasier["cout_mana"]])
 	_verifier(_perso.obtenir_mana_max() == roundi(mana * 1.4), "mana %d -> %d" % [mana, _perso.obtenir_mana_max()])

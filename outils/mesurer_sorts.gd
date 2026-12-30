@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://outils/mesurer_sorts.gd
 ##   ... -- arc 60          : un ou plusieurs profils (PROFILS), un ou plusieurs niveaux
 ##   ... -- arc 60 boss     : au rythme des combats de boss (combats_dynamiques.gd)
+##   ... -- arc 60 minutes  : seulement des combats de deux minutes, avec la vraie mana
 ##
 ## Sur une plateforme en l'air (banc_combat.gd), des mannequins qui ne meurent pas : le
 ## vrai héros, équipement rare complet, et des points de talents : une branche pure, ou deux
@@ -51,13 +52,18 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var demandes := Array(OS.get_cmdline_user_args())
 	demandes.erase("boss")
+	var minutes := "minutes" in demandes
+	demandes.erase("minutes")
 	Catalogue.choisir_reglages("essai")
 	await _preparer()
 	var noms := demandes.filter(func(d: String) -> bool: return not d.is_valid_int())
 	var niveaux := demandes.filter(func(d: String) -> bool: return d.is_valid_int()).map(func(d: String) -> int: return int(d))
 	for nom: String in PROFILS if noms.is_empty() else noms:
 		for niveau: int in POINTS if niveaux.is_empty() else niveaux:
-			await _mesurer(nom, niveau)
+			if minutes:
+				await _deux_minutes(nom, niveau)
+			else:
+				await _mesurer(nom, niveau)
 	print("=== fini ===")
 	quit()
 
@@ -198,7 +204,7 @@ func _mesurer(nom: String, niveau: int) -> void:
 	print("| Attaques normales | | | | | 0 | | %d | 1,00 | %d | 1,00 | |" % [repere, repere])
 	var valeurs := {}
 	for id: String in _sorts(arme):
-		var essais := [0.0, 1.3] if id == "tir_en_eventail" else [6.0] if arme == "baton" and Catalogue.obtenir_capacite(id)["effet"] in ["projectile", "eclair"] else [0.0]
+		var essais := [0.0, 1.3, 3.5] if id == "tir_en_eventail" else [6.0] if arme == "baton" and Catalogue.obtenir_capacite(id)["effet"] in ["projectile", "eclair"] else [0.0]
 		for loin: float in essais:
 			var un := await _jouer(arme, 1, [id], false, DUREE, loin)
 			if un["n"] == 0:
@@ -212,7 +218,7 @@ func _mesurer(nom: String, niveau: int) -> void:
 			valeurs[id] = coup / maxf(un["occupe"] / un["n"], 0.1)
 			var su: bool = p.sorts.connait(id)
 			print("| %s%s%s | %d | %d | %.2f | %.2f | %d | %s | %d | %.2f | %d | %.2f | %.2f |" % [_banc.donnees.capacite(id)["nom"],
-				" (de près)" if loin == 1.3 else "", "" if su else " (pas appris)", coup, groupe, un["cycle"], un["occupe"] / un["n"],
+				" (à %.1f m)" % loin if id == "tir_en_eventail" and loin > 0.0 else "", "" if su else " (pas appris)", coup, groupe, un["cycle"], un["occupe"] / un["n"],
 				un["mana"] / un["n"], _banc.donnees.capacite(id).get("portee", _banc.donnees.capacite(id).get("rayon", 0)), par_s, par_s / repere,
 				avec["total"] / DUREE, avec["total"] / DUREE / repere, groupe / maxf(cinq["cycle"], 0.1) / repere])
 	var ids := valeurs.keys().filter(func(id: String) -> bool: return p.sorts.connait(id))
@@ -242,3 +248,56 @@ func _gardien(nom: String, niveau: int, ids: Array) -> void:
 		var tout := await _jouer(arme, 1, ids, true, 60.0, 0.0, false, vie)
 		print("Gardien (%d de vie, réglé pour %.0f s), équipement %s : attaques normales seules %.1f s, tout enchaîné %.1f s" % [
 			vie, voulu, qualite, normales["duree"], tout["duree"]])
+
+
+## Trois joueurs, deux minutes, la vraie mana. « Sans faute » lance tout dès que c'est prêt.
+## « Joue bien » aussi, et réussit une esquive parfaite toutes les 10 s. « Moyen » n'attaque
+## que 53 % du temps (« part_reelle », vie_selon_niveau.json), par périodes de 6 s.
+func _deux_minutes(nom: String, niveau: int) -> void:
+	var arme: String = PROFILS[nom]["arme"]
+	await _equiper(PROFILS[nom], niveau)
+	var p: Personnage = _banc.donnees.personnage
+	var ids := _sorts(arme).filter(func(id: String) -> bool: return p.sorts.connait(id))
+	ids.sort_custom(func(a: String, b: String) -> bool: return _force_entiere(a) > _force_entiere(b))
+	print("\n### %s, niveau %d, deux minutes : %d de mana, sorts %s" % [nom, niveau, p.obtenir_mana_max(), ids])
+	for joueur: String in ["sans faute", "joue bien", "moyen"]:
+		await _poser(arme, 1)
+		p.restaurer_tout()
+		_total = 0
+		_lancers.clear()
+		_banc.auto._attente = 0.0
+		var debut := _banc.temps
+		var vide := -1.0
+		var a_sec := 0       # images sous 5 % de la barre
+		var beaux_gestes := 0
+		var minute := 0
+		while _banc.temps - debut < 120.0:
+			var t := _banc.temps - debut
+			var attaque := joueur != "moyen" or fmod(t, 6.0) < 6.0 * float(VieSelonNiveau.reglage("part_reelle"))
+			_banc.auto.engagee = attaque
+			_banc.auto.set_physics_process(attaque)
+			var a_bout := p.obtenir_mana() < 0.05 * p.obtenir_mana_max()
+			a_sec += int(a_bout)
+			if a_bout and vide < 0.0:
+				vide = t
+			if joueur == "joue bien" and t >= 10.0 * (beaux_gestes + 1):
+				beaux_gestes += 1
+				var rendue: Node = _banc.combat.get_node_or_null("ManaDesSorts")
+				if rendue != null:
+					rendue.rendre("esquive_parfaite")
+			if minute == 0 and t >= 60.0:
+				minute = _total
+			if attaque:
+				for id: String in ids:
+					if _banc.combat.lancer(id):
+						break
+			await physics_frame
+			_remettre()
+		_banc.auto.set_physics_process(true)
+		print("%s, %d, %s : %d par s sur 120 s, %d sur la première minute ; barre vide %s, à sec %d %% du temps" % [nom, niveau, joueur,
+			_total / 120.0, minute / 60.0, "jamais" if vide < 0.0 else "à %.0f s" % vide, roundi(100.0 * a_sec / 7200.0)])
+
+
+func _force_entiere(id: String) -> int:
+	var c: Dictionary = _banc.donnees.capacite(id)
+	return int(c["degats"]) * int(c.get("nombre", 1))

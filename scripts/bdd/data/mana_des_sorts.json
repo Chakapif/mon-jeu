@@ -1,0 +1,15 @@
+{
+	"_lisez_moi": "Ce que coûte un sort du héros, en % de la barre de mana de son niveau (système « mana_a_niveau », réservé à la carte d'essai). La barre des objets et des talents ne compte pas dans le prix : elle permet d'en lancer plus. But : tout enchaîner vide la barre en 30 à 40 s ; barre vide, il reste l'attaque automatique, le dash, le bouclier et un sort rapide. En combat, la barre remonte de 1 % par seconde (reglages.json). Ces parts remplacent « cout_mana » de capacites.json. Un sort payant absent d'ici garde sa part du niveau 1 : 25 de mana valent 2,5 %. Un sort qui porte « facon » a sa propre règle. Choix provisoires.",
+	"parts": {
+		"tir_puissant": 1.0, "coup_puissant": 1.0,
+		"tir_en_eventail": 7.0, "fleche_explosive": 8.0, "lancer_poignards": 4.0,
+		"boule_de_feu": 10.0, "foudre": 16.0,
+		"charge_chevalier": 3.0, "coup_brutal_chevalier": 14.0, "tourbillon_lames": 10.0
+	},
+	"_prix_fixe": "Les effets qui gardent leur petit « cout_mana » à tout niveau : se sauver ne coûte presque rien.",
+	"prix_fixe": ["dash", "blocage", "bulle", "volte"],
+	"_reserve": "Points de mana que les autres sorts ne prennent jamais : de quoi dasher (15) et lever le bouclier (10), même barre vide.",
+	"reserve": 30,
+	"_rendue": "Part de la barre entière que rend un beau geste. La mise à mort a déjà la sienne (coups_d_adresse.json, « rend_mana ») : elle n'est pas ici. « repos_s » : secondes avant qu'une parade puisse en rendre encore. « sans » : les parades qui ont leur propre règle.",
+	"rendue": {"parade": 0.03, "esquive_parfaite": 0.04, "repos_s": 1.0, "sans": ["detourner"]}
+}
