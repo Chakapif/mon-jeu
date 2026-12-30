@@ -11,7 +11,7 @@
 	"posees_max": 40,
 	"modeles": {
 		"maison": {"nom": "une maison", "noms": ["cabane", "maisonnette", "chaumiere"], "genre": "maison", "cotes_m": [8, 24], "etages_max": 2,
-			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://scenes/lit_de_maison.tscn", 3.57, -2.75, 0, 1.0]]},
+			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://scenes/lit_de_maison.tscn", 3.38, -2.61, 0, 1.0]]},
 		"tour": {"nom": "une tour de guet", "noms": ["tour de guet", "tour ronde"], "genre": "modele", "modele": "res://assets/chateau_nord/tour_de_guet.glb", "tailles": [0.5, 1.5], "pente_m": 2.0},
 		"puits": {"nom": "un puits", "genre": "modele", "modele": "res://assets/chateau_nord/puits.glb", "tailles": [0.5, 2.0]},
 		"forge": {"nom": "une forge", "genre": "modele", "modele": "res://assets/chateau_nord/forge.glb", "tailles": [0.7, 1.5]},

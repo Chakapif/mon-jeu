@@ -28,7 +28,7 @@ const ECHELLE := Vector3(0.78, 0.9, 0.97)
 const TAILLE := Vector3(1.17, 0.62, 1.98)
 ## Du milieu de la case au milieu du lit, et à l'endroit où l'on se lève.
 const PLACE := Vector3(-0.42, 0.0, 0.0)
-const COTE_LIBRE := Vector3(0.6, 0.05, 0.0)
+const COTE_LIBRE := Vector3(0.52, 0.05, 0.0)
 const BIBLIOTHEQUE := "lit"  # animation_chevalier.gd s'efface devant elle
 const GESTES := ["Lie_Down", "Lie_Idle", "Lie_StandUp"]
 const FICHIER_GESTES := "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"
@@ -36,6 +36,8 @@ const ENTRE_DEUX_EXAMENS := 0.5  # s
 const LOIN := 40.0               # m : au-delà, il ne regarde pas les ennemis
 
 enum Etat { LIBRE, REPOS, LEVER }
+
+static var _bordee: ArrayMesh  # la couverture, avec la forme d'un dormeur
 
 var etat := Etat.LIBRE
 var reglages: Dictionary
@@ -54,6 +56,8 @@ var _examen_dans := 0.0
 var _pv_vus := 0
 var _pv_max_vus := 0
 var _f_a_servi := false
+var _couverture: MeshInstance3D
+var _forme: Tween
 
 
 func _ready() -> void:
@@ -94,7 +98,8 @@ func _habiller() -> void:
 		modele.position = PLACE
 		add_child(modele)
 		if chemin == COUVERTURE:
-			_tisser(modele.find_children("*", "MeshInstance3D", true, false)[0])
+			_couverture = modele.find_children("*", "MeshInstance3D", true, false)[0]
+			_tisser(_couverture)
 	var forme := CollisionShape3D.new()
 	forme.shape = BoxShape3D.new()
 	forme.shape.size = TAILLE
@@ -114,6 +119,62 @@ static func _tisser(couverture: MeshInstance3D) -> void:
 		laine.roughness = 0.96
 		laine.metallic_specular = 0.2
 		couverture.set_surface_override_material(i, laine)
+
+
+# --- Sous la couverture -------------------------------------------------------------------
+
+# Elle se soulève en longueur, à la forme de celui qui dort (« dormeur » de lit.json), et
+# retombe quand il se lève.
+func _border(oui: bool) -> void:
+	if _couverture.mesh.get_blend_shape_count() == 0:
+		_couverture.mesh = _avec_un_dormeur(_couverture.mesh, reglages["dormeur"])
+		_tisser(_couverture)
+	if _forme != null:
+		_forme.kill()
+	_forme = create_tween()
+	_forme.tween_property(_couverture, "blend_shapes/dormeur", 1.0 if oui else 0.0, _duree("Lie_Down") * 0.7 if oui else 0.5) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+# Le même tissu, avec une seconde forme. Commun à tous les lits.
+static func _avec_un_dormeur(plat: Mesh, dormeur: Array) -> ArrayMesh:
+	if _bordee != null:
+		return _bordee
+	_bordee = ArrayMesh.new()
+	_bordee.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	_bordee.add_blend_shape("dormeur")
+	for i in plat.get_surface_count():
+		var tissu := plat.surface_get_arrays(i)
+		var points: PackedVector3Array = tissu[Mesh.ARRAY_VERTEX].duplicate()
+		var normales: PackedVector3Array = tissu[Mesh.ARRAY_NORMAL].duplicate()
+		for k in points.size():
+			var ici := points[k] * ECHELLE
+			var haut := _bosse(ici, dormeur)
+			var pente := Vector2(_bosse(ici + Vector3(0.01, 0.0, 0.0), dormeur) - haut, _bosse(ici + Vector3(0.0, 0.0, 0.01), dormeur) - haut) / 0.01
+			var n := normales[k] / ECHELLE
+			points[k].y += haut / ECHELLE.y
+			normales[k] = (Vector3(n.x - pente.x * n.y, n.y, n.z - pente.y * n.y) * ECHELLE).normalized()
+		var forme := []
+		forme.resize(Mesh.ARRAY_MAX)
+		forme[Mesh.ARRAY_VERTEX] = points
+		forme[Mesh.ARRAY_NORMAL] = normales
+		if tissu[Mesh.ARRAY_TANGENT] != null:
+			forme[Mesh.ARRAY_TANGENT] = tissu[Mesh.ARRAY_TANGENT]
+		_bordee.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tissu, [forme])
+		_bordee.surface_set_material(i, plat.surface_get_material(i))
+	return _bordee
+
+
+# De combien le tissu se soulève ici (m) : [param dormeur], de la tête aux pieds, des
+# [z, milieu en x, demi-largeur, hauteur].
+static func _bosse(ici: Vector3, dormeur: Array) -> float:
+	var suivant := dormeur.find_custom(func(t: Array) -> bool: return float(t[0]) > ici.z)
+	var a: Array = dormeur[maxi(suivant - 1, 0)] if suivant >= 0 else dormeur.back()
+	var b: Array = dormeur[suivant]
+	var part := 0.0 if a == b else clampf((ici.z - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0)
+	part = smoothstep(0.0, 1.0, part)
+	var ecart := absf(ici.x - lerpf(a[1], b[1], part)) / lerpf(a[2], b[2], part)
+	return lerpf(a[3], b[3], part) * (1.0 - smoothstep(0.35, 1.0, ecart))
 
 
 # --- Repartir d'ici ---------------------------------------------------------------------
@@ -215,6 +276,7 @@ func _s_allonger() -> void:
 	_debout = _heros.knight.transform
 	_depart = _heros.knight.global_transform
 	_jouer("Lie_Down")
+	_border(true)
 	_lecteur.queue(BIBLIOTHEQUE + "/Lie_Idle")
 	var ici := global_position
 	var sauvegarde := get_node("/root/Sauvegarde")
@@ -261,6 +323,7 @@ func _se_reposer() -> void:
 		_temps = 0.0
 		_depart = _heros.knight.global_transform
 		_jouer("Lie_StandUp")
+		_border(false)
 
 
 # Une part sur [param nombre] ; arrondie au-dessus, la somme fait toujours le plein.
@@ -275,7 +338,7 @@ func _rendre(nombre: int) -> void:
 		_personnage.modifier_mana(mana)
 
 
-# Le corps allongé, tête sur l'oreiller, à la taille du modèle.
+# Le corps allongé sur le côté, sous la couverture, tête sur l'oreiller, à la taille du modèle.
 func _couche() -> Transform3D:
 	var pose: Dictionary = reglages["pose"]
 	var sens := global_basis.orthonormalized() * Basis(Vector3.UP, deg_to_rad(float(pose["angle"])))
@@ -294,6 +357,7 @@ func _liberer(pourquoi: String) -> void:
 	if combat.capacite_lancee.is_connected(_sur_capacite):
 		combat.capacite_lancee.disconnect(_sur_capacite)
 	_heros.knight.transform = _debout
+	_border(false)
 	_heros.set_physics_process(true)
 	if pourquoi != "mort":  # la chute a déjà commencé (retour_au_spawn.gd)
 		_lecteur.stop()
