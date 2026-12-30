@@ -2,11 +2,12 @@ extends CanvasLayer
 ## =============================================================================
 ## panneau_essais.gd — F2 : la liste à cocher, à droite sous la minimap
 ## =============================================================================
-## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
-## ce qu'il y a à tester avec --terminal, les fiches d'essai jouables sans lui. Une
+## Posé sur la carte d'essai et au grand siège (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
+## ce qu'il y a à tester, ou les fiches d'essai sur une carte sans liste. Une
 ## ligne se coche seule quand l'essai est fait, ou d'un clic sur sa case. F2 et le
 ## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît. Quand un
-## combat cache la minimap, la liste se cache avec elle.
+## combat cache la minimap, la liste se cache avec elle. Là où une liste est livrée avec
+## le jeu, F2 passe de cette liste au catalogue des fiches, puis cache tout.
 ## Même allure que le suivi des quêtes, en face (suivi_quetes.gd). Elle passe sous les
 ## fenêtres et ne prend la souris que sur ses cases et ses boutons « Y aller ».
 
@@ -85,7 +86,7 @@ func _ready() -> void:
 	_contenu.minimum_size_changed.connect(_placer)
 
 	# Une liste à tester est là d'office ; le catalogue des fiches, sur demande.
-	_voulue = ListeATester.par_le_fichier and not _cachee
+	_voulue = liste.est_a_tester() and not _cachee
 	for ligne in liste.lignes:
 		_cochees[ligne["id"]] = liste.est_cochee(ligne["id"])
 	_actualiser()
@@ -143,7 +144,7 @@ func _actualiser() -> void:
 		if cochee:
 			Suivi.eclat(rangee.get_node("Texte"))
 	var tout := faites == liste.lignes.size()
-	_titre.text = "%s  %d/%d" % ["À tester" if ListeATester.par_le_fichier else "Essais jouables",
+	_titre.text = "%s  %d/%d" % ["À tester" if liste.est_a_tester() else "Essais jouables",
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
@@ -220,7 +221,12 @@ func basculer() -> void:
 		if chat != null:
 			chat.noter("Rien à tester pour l'instant")
 		return
-	_voulue = not _voulue
+	if liste.sorte == ListeATester.LIVREE and _voulue:
+		liste.catalogue = true  # elle, puis toutes les fiches, puis rien
+	else:
+		liste.catalogue = false
+		_voulue = not _voulue
+	liste.relire()
 	_cachee = not _voulue
 	_montrer()
 
@@ -229,7 +235,7 @@ func _montrer() -> void:
 	_cadre.visible = _voulue and not liste.lignes.is_empty() and not _sans_minimap()
 	_placer()
 	# Le catalogue des fiches se ferme avec Échap ; la liste à tester reste en jeu.
-	if _cadre.visible and not ListeATester.par_le_fichier:
+	if _cadre.visible and not liste.est_a_tester():
 		add_to_group(GROUPE)
 	elif is_in_group(GROUPE):
 		remove_from_group(GROUPE)
