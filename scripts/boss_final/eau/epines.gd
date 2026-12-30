@@ -11,10 +11,14 @@ const POINTE := preload("res://scripts/effets_zone/pointe.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const NOMBRE := 11
 const TOMBE_S := 1.1
+const ECLATS := preload("res://scripts/boss_final/eau/eclats_d_epines.gdshader")
+const MORCEAUX := 4  # par épine
 
 var _rayon := 4.0
 var _roche: ShaderMaterial
 var _age := -1.0
+var _epines := []        # [pose, hauteur] de chacune
+var _dressees: Array[MultiMeshInstance3D] = []
 
 
 func _init(rayon: float) -> void:
@@ -25,7 +29,7 @@ func _ready() -> void:
 	_roche = ShaderMaterial.new()
 	_roche.shader = POINTE
 	var valeurs := {"bruit": BRUIT, "roche": Color("191c20"), "magie": Color("e0601c"), "couleur": Color("e0601c"),
-		"veine_force": 2.4, "part": 1.0, "affleure": 1.0, "jaillit": 1.0, "onde_s": 0.0, "tient_s": 0.02, "defait_s": 0.5}
+		"veine_force": 2.4, "part": 1.0, "affleure": 1.0, "jaillit": 1.0, "onde_s": 0.0}
 	for nom: String in valeurs:
 		_roche.set_shader_parameter(nom, valeurs[nom])
 	var tas := []
@@ -53,6 +57,7 @@ func frapper() -> void:
 	var choc := Remous.new("esquiver", _rayon * 1.2)
 	add_child(choc)
 	choc.frapper()
+	_casser()
 
 
 func _process(delta: float) -> void:
@@ -79,3 +84,37 @@ func _planter(forme: Mesh, places: Array) -> void:
 	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	image.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(_rayon * 2.5)
 	add_child(image)
+	_dressees.append(image)
+	_epines.append_array(places)
+
+
+# Chaque épine se rompt en morceaux, du pied à la pointe, chassés vers le dehors.
+func _casser() -> void:
+	for image in _dressees:
+		image.visible = false
+	_roche = ShaderMaterial.new()
+	_roche.shader = ECLATS
+	_roche.set_shader_parameter("bruit", BRUIT)
+	_roche.set_shader_parameter("vie_s", TOMBE_S)
+	for forme in 3:
+		var semis := MultiMesh.new()
+		semis.transform_format = MultiMesh.TRANSFORM_3D
+		semis.use_custom_data = true
+		semis.mesh = Roche.bloc(forme)
+		semis.instance_count = ceili(_epines.size() * MORCEAUX / 3.0)
+		for i in semis.instance_count:
+			var n := mini(i * 3 + forme, _epines.size() * MORCEAUX - 1)
+			var epine: Transform3D = _epines[n / MORCEAUX][0]
+			var haut: float = _epines[n / MORCEAUX][1]
+			var part := (n % MORCEAUX + randf()) / MORCEAUX
+			var ou := epine * Vector3(0.0, part, 0.0)
+			semis.set_instance_transform(i, Transform3D(Basis.from_scale(
+				Vector3(randf_range(0.7, 1.2), randf_range(0.6, 1.0), randf_range(0.7, 1.2)) * haut * lerpf(0.26, 0.09, part)), ou))
+			var elan := (ou.normalized() + Vector3(randf_range(-0.5, 0.5), randf_range(-0.3, 0.6), randf_range(-0.8, 0.8))) * randf_range(2.0, 6.0)
+			semis.set_instance_custom_data(i, Color(elan.x, elan.y, elan.z, randf()))
+		var image := MultiMeshInstance3D.new()
+		image.multimesh = semis
+		image.material_override = _roche
+		image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		image.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(_rayon * 2.5)
+		add_child(image)
