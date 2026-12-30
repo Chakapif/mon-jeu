@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# reunir <branche neuve> <base> <tête> <message> [<tête> <message>…] : réunit plusieurs branches en une, un commit de fusion
+# par tête, sans toucher aux fichiers de la copie de travail. S'arrête au premier conflit, et rien n'est créé.
+set -euo pipefail
+[ $# -ge 4 ] && [ $(( $# % 2 )) = 0 ] || { sed -n 2,3p "$0"; exit 2; }
+neuve=$1; commit=$(git rev-parse --verify "$2^{commit}"); shift 2
+! git show-ref -q --verify "refs/heads/$neuve" || { echo "la branche $neuve existe déjà"; exit 1; }
+while [ $# -ge 2 ]; do
+	arbre=$(git merge-tree --write-tree --name-only "$commit" "$1") || { echo "CONFLIT avec $1 :"; echo "$arbre" | grep CONFLICT; exit 1; }
+	commit=$(git commit-tree "${arbre%%$'\n'*}" -p "$commit" -p "$(git rev-parse "$1^{commit}")" -m "$2"); shift 2
+done
+git update-ref "refs/heads/$neuve" "$commit" ""
+echo "$neuve $(git rev-parse --short "$commit")"

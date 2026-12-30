@@ -23,6 +23,8 @@ const GROUPE := &"punitions_boss_final"
 ## Tomber n'est pas un coup : le bouclier magique n'y peut rien.
 const CHUTES := ["chute", "ilot_effondre", "bord", "trou", "dos",
 	"sol_efface", "bascule", "rayon", "regard", "implosion"]  # contre Sauron
+## Celles où l'on est vraiment tombé hors de l'arène : au journal, d'où et avec quelle vie.
+const TOMBE := ["chute", "ilot_effondre", "bord", "trou", "dos"]
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 ## Les éléments posés dans le Néant.
@@ -112,6 +114,8 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 	annoncer(qui, nom_de(esprit, erreur))
 	combat.stats.blesser(ceili(personnage.pv_max_sans_equipement() * float(fiche["part_vie"])))
 	noter("punition %s %s/%s, vie %d" % ["majeure" if majeure else "mineure", esprit, erreur, personnage.obtenir_pv()])
+	if erreur in TOMBE:
+		noter_la_chute(joueur, "", "son esprit le ramène" if combat.est_vivant() else "il meurt")
 	if not combat.est_vivant():
 		return true
 	_etats[joueur] = {"reste": float(fiche["duree_s"]), "protection": 0.0}
@@ -165,6 +169,13 @@ static func noter(message: String) -> void:
 	var debug := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
 	if debug != null:
 		debug.noter("boss final", message)
+
+
+## Au journal, chaque chute : d'où, avec quelle vie, et ce que le jeu en a fait.
+static func noter_la_chute(joueur: Node3D, ou: String, fait: String) -> void:
+	var personnage: Personnage = joueur.get_node("/root/Joueur").personnage
+	noter("chute %sen %s, vie %d sur %d%s : %s" % ["" if ou == "" else ou + " ", joueur.global_position.snappedf(0.1),
+		personnage.obtenir_pv(), personnage.obtenir_pv_max(), ", immortel" if personnage.immortel else "", fait])
 
 
 # Une fois par coup et par bascule : un contact dure plusieurs images.

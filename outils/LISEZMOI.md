@@ -9,6 +9,7 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier.
 | `godot-tour` | lance plusieurs Godot chacun son tour, sans saturer la mémoire |
 | `jouer_windows.sh` | depuis WSL, joue avec le Godot de Windows et sa carte graphique |
 | `lire_partie.py` | raconte ce qui est arrivé dans une partie lancée avec `--debug` |
+| [`porte_mcp/`](./porte_mcp/LISEZMOI.md) | branche l'assistant (Claude Code) sur la partie ouverte ; `.mcp.json` le lance tout seul |
 | [`films/`](./films/LISEZMOI.md) | filme le jeu ; `montage.sh` colle plusieurs films, un titre avant chacun |
 | `photo_modeles/photo_modeles.py` | photographie des modèles `.glb` dans la lumière du jeu, avec une silhouette de 1,80 m |
 | [`matieres/`](./matieres/LISEZMOI.md) | mesure et corrige les matières trop sombres d'un modèle |
@@ -17,6 +18,18 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier.
 | [`sketchfab/`](./sketchfab/LISEZMOI.md) | cherche des modèles libres et contrôle leur licence |
 | `equilibrage/simu_vagues.py` | ce que chaque vague prend à un joueur type, d'après les données du jeu |
 | `equilibrage/simu_caracteristiques.py` | la même chose, avec un projet de caractéristiques |
+| `poste/au-calme` | lance une commande en basse priorité, peu à la fois ; se met en silence pendant une partie |
+| `poste/envoyer` | envoie une branche vers GitHub : une à la fois, après `depot/verifier_prive.py` |
+| `poste/copie-legere` | une copie de travail git sans images ni modèles |
+| `poste/noter` | une ligne par essai, décision ou travail, dans un historique qui reste sur le poste |
+| `poste/degager-liaison` | répare WSL quand les programmes de Windows ne répondent plus |
+| `depot/verifier_prive.py` | cherche clés, adresses et noms privés avant un enregistrement : ce dépôt est public |
+| `depot/controler_branche.py` | ce qu'une branche change, et ce qu'il faut regarder avant de la fusionner |
+| `depot/perdu_entre.py` | ce qu'une version a perdu ou gagné par rapport à une autre : systèmes, commandes, valeurs |
+| `depot/reunir` | réunit plusieurs branches en une nouvelle, sans toucher à la copie de travail |
+
+Chaque poste a ses propres dossiers et ses propres noms : copier [`reglages.exemple`](./reglages.exemple) dans
+`~/.config/mon-jeu/outils.conf` et le changer là. Sans ce fichier, les outils prennent les valeurs de l'exemple.
 
 Les simulations refont en court les règles du butin et des marchands : à reprendre si ces règles changent. Les autres
 dossiers fabriquent un modèle ou un lieu précis.

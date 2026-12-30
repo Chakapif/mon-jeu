@@ -6,8 +6,8 @@ extends RefCounted
 ## Chacun s'arrête par sa propre fonction, qui sait rendre au héros sa place et ses
 ## affaires ; un héros en vol est posé au sol, à l'abri. Rien n'est perdu ni gagné : un
 ## ennemi retiré ne meurt pas, il ne laisse ni butin ni expérience.
-## Deux choses continuent, et la réponse le dit : le vrai combat contre Sauron, et le
-## gobelin voleur, qui a peut-être un objet du joueur.
+## Deux choses continuent, et la réponse le dit : le vrai combat contre Sauron, sauf avec
+## /immortel, et le gobelin voleur, qui a peut-être un objet du joueur.
 
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
@@ -27,7 +27,7 @@ static func _arreter(arbre: SceneTree) -> String:
 	var tournait: PackedStringArray = []
 	var final := arbre.get_first_node_in_group("boss_final")
 	if final != null and final.en_cours():
-		if not final.essai.en_essai:
+		if not final.essai.peut_sortir():
 			return SAURON
 		tournait.append("le combat contre Sauron")
 	var gestes := arbre.get_first_node_in_group("gestes_boss")

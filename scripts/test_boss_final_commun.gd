@@ -195,9 +195,10 @@ func _journal() -> void:
 	punitions.appliquer(_joueur, "air", "chute")
 	punitions.appliquer(_joueur, "air", "chute")
 	_verifier(essai.annonces == [["boss_final", "air/chute"]], "une punition laisse son nom, une seule fois ; refusée, rien")
-	_verifier(essai.notes == ["[boss final] voix prévue : air/chute_1",
-			"[boss final] punition majeure air/chute, vie %d" % _personnage.obtenir_pv()],
-		"au journal de partie, la phrase prévue et la punition : %s" % [essai.notes])
+	_verifier(essai.notes.slice(0, 2) == ["[boss final] voix prévue : air/chute_1",
+			"[boss final] punition majeure air/chute, vie %d" % _personnage.obtenir_pv()]
+			and essai.notes.size() == 3 and essai.notes[2].begins_with("[boss final] chute en "),
+		"au journal de partie, la phrase prévue, la punition et d'où il est tombé : %s" % [essai.notes])
 	punitions.tout_lever()
 	punitions.appliquer(_joueur, "eau", "fantome", _monde)
 	Punitions.annoncer("griffon", "serres")
