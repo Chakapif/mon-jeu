@@ -32,6 +32,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le canon de fonte et de bois | jouable |
 | Six caractéristiques sur les objets | jouable |
 | Cascades | jouable |
+| Le cercle des orages | jouable |
 | Cethiel resculpté | jouable |
 | Chat qui défile et aide par familles | jouable |
 | Le château se casse et se répare | jouable |
@@ -654,6 +655,25 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Le cercle des orages
+
+**État** : jouable (suivi : [#968](https://github.com/Chakapif/mon-jeu/issues/968))
+
+Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre lances de fer : la foudre tombe sur l'une, puis sur l'autre. Au milieu, un gardien de pierre. Tes coups ricochent sur lui ; seule la foudre le fend, et là il faut frapper. Arrache une lance (plus de bouclier), plante-la près de lui, écarte-toi. Les mains libres, son revers se pare (lumière d'or) et le fait tituber. À la moitié, il jette les lances. À la fin, la foudre tombe sur celui qui porte la lance : lance-la sur lui. Y mourir coûte autant que partout ailleurs.
+
+- **Où** : Au sud-ouest du départ : le nuage noir et ses éclairs se voient de loin.
+- **Comment l'essayer** : Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit ou F sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_orages" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_orages": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/cercle_des_orages.tscn dans la carte (sa place : data/lieux_vivants/orages.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Entre le crépitement et l'éclair (s) | 2 | 2 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| Rayon de l'éclair (m) | 4 | 4 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| Temps où le gardien reste fendu (s) | 6 | 6 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| Vitesse du gardien (m/s) | 4.4 | 4.4 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| Il jette les lances sous (part de sa vie) | 0.5 | 0.5 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| La foudre cherche le porteur sous (part de sa vie) | 0.34 | 0.34 | `scripts/bdd/data/lieux_vivants/orages.json` |
 
 ## Cethiel resculpté
 
@@ -1923,7 +1943,7 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.
 
 - **Où** : Première vague vers 480 secondes de jeu, dragons vers 3600.
-- **Comment l'essayer** : Joue, et regarde le ciel et l'horizon. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
+- **Comment l'essayer** : Le bouton en annonce une tout de suite ; sinon, elle vient à son heure. Regarde le ciel et l'horizon autour du château. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « horloge_du_monde » de scripts/bdd/data/systemes_reserves.json, mettre le système et « vagues » à true dans systemes.json, et écrire les côtés dans scripts/bdd/data/horloge_du_monde.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

@@ -8,6 +8,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -56,13 +57,79 @@ class Galerie(unittest.TestCase):
             for image in candidat["images"]:
                 self.assertEqual(self.demander(image["src"])[:2], b"\xff\xd8", image["src"])
 
+    def lignes(self, fichier="reponses.jsonl"):
+        chemin = self.dossier / fichier
+        return [json.loads(l) for l in chemin.read_text(encoding="utf-8").split("\n") if l] if chemin.exists() else []
+
+    def vu(self):
+        s = self.sujet()
+        return {"version": s["version"], "titre": s["titre"], "multiple": s["multiple"],
+                "noms": {c["numero"]: c["nom"] for c in s["candidats"]}}
+
+    def test_refus_garde_en_entier(self):
+        """Un envoi refusé est écrit dans refus.jsonl, une seule fois même s'il est renvoyé, et la page le sait."""
+        envoi = {"sujet": "sujet-inconnu", "candidat": "1", "reponse": "prends", "remarque": "plus sombre",
+                 "envoi": "refus-0001"}
+        avant = self.lignes()
+        for _ in range(2):
+            with self.assertRaises(urllib.error.HTTPError) as refus:
+                self.demander("/api/reponse", envoi)
+            self.assertEqual(refus.exception.code, 400)
+            self.assertIn("n'existe plus", json.load(refus.exception)["erreur"])
+            refus.exception.close()
+        gardes = [l for l in self.lignes("refus.jsonl") if l["envoi"] == "refus-0001"]
+        self.assertEqual(len(gardes), 1)
+        self.assertEqual(gardes[0]["contenu"], envoi)
+        self.assertEqual([gardes[0][k] for k in ("sujet", "candidat", "reponse", "remarque")],
+                         ["sujet-inconnu", "1", "prends", "plus sombre"])
+        self.assertTrue(gardes[0]["heure"] and "n'existe plus" in gardes[0]["raison"])
+        self.assertEqual(self.lignes(), avant)
+        self.assertIn("1 envoi(s) refusé(s)", lancer(self.dossier, self.port, "etat").stdout)
+
+    def test_sujet_change_pendant_la_reponse(self):
+        """Sujet modifié, puis disparu, entre l'affichage et le clic : la réponse vaut pour la version vue."""
+        vu, fiche = self.vu(), self.dossier / "sujets" / SUJET / "sujet.json"
+        texte = fiche.read_text(encoding="utf-8")
+        ailleurs = self.dossier / "mis-de-cote"
+        try:
+            fiche.write_text(texte.replace('"numero": 2', '"numero": 7'), encoding="utf-8")
+            self.assertNotEqual(self.sujet()["version"], vu["version"])
+            self.demander("/api/reponse", {"sujet": SUJET, "candidat": "2", "reponse": "peut-etre",
+                                           "envoi": "change-0001", "vu": vu})
+            (self.dossier / "sujets" / SUJET).rename(ailleurs)
+            self.demander("/api/reponse", {"sujet": SUJET, "candidat": "2", "reponse": "commentaire",
+                                           "texte": "sans la tour", "envoi": "change-0002", "vu": vu})
+        finally:
+            if ailleurs.exists():
+                ailleurs.rename(self.dossier / "sujets" / SUJET)
+            fiche.write_text(texte, encoding="utf-8")
+        recues = {l["envoi"]: l for l in self.lignes() if l.get("envoi", "").startswith("change-")}
+        self.assertEqual(recues["change-0001"]["nom"], vu["noms"]["2"])
+        self.assertEqual(recues["change-0001"]["vu"]["version"], vu["version"])
+        self.assertEqual(recues["change-0002"]["texte"], "sans la tour")
+
+    def test_envoi_repete_compte_une_fois(self):
+        """La page renvoie ce dont elle n'a pas eu de nouvelles : la galerie reconnaît l'envoi, même en double."""
+        envoi = {"sujet": SUJET, "candidat": "1", "reponse": "non", "envoi": "repete-0001", "vu": self.vu()}
+        self.demander("/api/reponse", envoi)
+        self.demander("/api/reponse", {"sujet": SUJET, "candidat": "1", "reponse": "peut-etre", "envoi": "repete-0002"})
+        avec_fils = [threading.Thread(target=self.demander, args=("/api/reponse", envoi)) for _ in range(4)]
+        for fil in avec_fils:
+            fil.start()
+        for fil in avec_fils:
+            fil.join()
+        self.assertEqual([l["reponse"] for l in self.lignes() if l.get("envoi", "").startswith("repete-")],
+                         ["non", "peut-etre"])
+        self.assertEqual(self.sujet()["candidats"][0]["reponse"], "peut-etre")
+
     def test_reponse_enregistree(self):
+        debut = len(self.lignes())
         self.demander("/api/reponse", {"sujet": SUJET, "candidat": "1", "reponse": "prends"})
         self.demander("/api/reponse", {"sujet": SUJET, "candidat": "2", "reponse": "prends"})
-        self.demander("/api/reponse", {"sujet": SUJET, "candidat": "2", "reponse": "commentaire", "texte": "essai"})
+        self.demander("/api/reponse", {"sujet": SUJET, "candidat": "2", "reponse": "commentaire", "texte": "es\u2028sai"})
+        self.assertEqual(self.sujet()["candidats"][1]["commentaire"], "es\u2028sai")
         self.assertEqual([c["reponse"] for c in self.sujet()["candidats"]], [None, "prends"])
-        lignes = [json.loads(l) for l in (self.dossier / "reponses.jsonl").read_text(encoding="utf-8").splitlines()]
-        self.assertEqual([(l["candidat"], l["reponse"]) for l in lignes],
+        self.assertEqual([(l["candidat"], l["reponse"]) for l in self.lignes()[debut:]],
                          [("1", "prends"), ("1", "annule"), ("2", "prends"), ("2", "commentaire")])
         etat = json.loads((self.dossier / "etat.json").read_text(encoding="utf-8"))["sujets"][SUJET]
         self.assertEqual([c["numero"] for c in etat["pris"]], ["2"])

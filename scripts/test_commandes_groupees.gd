@@ -17,6 +17,7 @@ const DOUZE := ["lieu", "boss", "vague", "appeler", "stop", "kill", "immortel", 
 const TRADUCTIONS := {
 	"/boss sauron 3": ["/phase 3"], "/boss sauron": ["/phase 1"], "/boss feu": ["/plateforme feu"], "/boss Cethiel": ["/cethiel"],
 	"/lieu lac": ["/lieu lac"], "/lieu arene vide": ["/monde arene_vide"], "/lieu arene": ["/lieu arene"],
+	"/lieu cour": ["/lieu chateau"], "/lieu maison": ["/lieu chateau"], "/lieu cour de garm": ["/monde cour_de_garm"],
 	"/heros longue vue": ["/longue_vue"], "/heros longue vue commune": ["/longue_vue_commune"], "/lieu retour": ["/monde"],
 	"/vague 5": ["/vague 5"], "/vague stop": ["/vague stop"],
 	"/appeler squelette 3": ["/ennemis_appeler squelette_guerrier 3"], "/appeler sorcier": ["/ennemis_appeler squelette_mage_feu"],

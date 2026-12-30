@@ -3,10 +3,12 @@
 
 Mode d'emploi : LISEZMOI.md. Les sujets et les réponses vivent hors du dépôt,
 dans le dossier GALERIE_DOSSIER. La source de vérité est reponses.jsonl (ajouts
-seulement) ; etat.json en est le résumé, recalculé à chaque changement.
+seulement) ; etat.json en est le résumé, recalculé à chaque changement. Un envoi
+refusé est gardé en entier dans refus.jsonl.
 """
 import contextlib
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -31,7 +33,7 @@ DOSSIER = Path(os.environ.get("GALERIE_DOSSIER") or DONNEES / "mon-jeu-galerie")
 PORT = int(os.environ.get("GALERIE_PORT", "8737"))
 ADRESSE = f"http://localhost:{PORT}"
 SUJETS, ARCHIVES, CACHE = DOSSIER / "sujets", DOSSIER / "archives", DOSSIER / "cache"
-REPONSES, ETAT = DOSSIER / "reponses.jsonl", DOSSIER / "etat.json"
+REPONSES, ETAT, REFUS = DOSSIER / "reponses.jsonl", DOSSIER / "etat.json", DOSSIER / "refus.jsonl"
 EXEMPLE, BRANCHE_IMAGES = CODE / "exemple", "galerie-images"
 PID, JOURNAL, VERROU = DOSSIER / "serveur.pid", DOSSIER / "serveur.log", DOSSIER / ".verrou"
 
@@ -40,6 +42,8 @@ VIGNETTE = (144, 108)
 CANDIDATS_MAX = 6
 IMAGES_MAX = 9
 TEXTE_MAX = 4000
+ENVOI_MAX = 100_000  # octets ; un envoi plus gros est refusé, mais gardé jusqu'à REFUS_MAX
+REFUS_MAX = 1_000_000
 MODELE_MAX = 80_000_000
 NOM_VALIDE = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -170,7 +174,7 @@ def lire_reponses():
     etats = {}
     if not REPONSES.exists():
         return etats
-    for ligne in REPONSES.read_text(encoding="utf-8").splitlines():
+    for ligne in REPONSES.read_text(encoding="utf-8").split("\n"):  # splitlines couperait aussi sur U+2028
         try:
             r = json.loads(ligne)
             e = etats.setdefault(r["sujet"], sans_reponse())
@@ -234,23 +238,90 @@ def maintenant():
 
 
 def ajouter_lignes(lignes):
+    coupee = REPONSES.exists() and REPONSES.read_bytes()[-1:] not in (b"", b"\n")  # disque plein au milieu d'une ligne
     with open(REPONSES, "a", encoding="utf-8") as f:
-        f.write("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in lignes))
+        f.write(("\n" if coupee else "") + "".join(json.dumps(l, ensure_ascii=False) + "\n" for l in lignes))
         f.flush()
         os.fsync(f.fileno())
     ecrire_etat()
 
 
+def version(sujet):
+    """Change dès que le sujet change : textes, candidats ou images."""
+    vu = [sujet["titre"], sujet["question"], sujet["multiple"],
+          [[c["numero"], c["nom"], c["explication"], c["auteur"], c["licence"], c["fiche"],
+            [[chemin.name, vue, chemin.stat().st_mtime_ns] for chemin, vue in c["images"]]]
+           for c in sujet["candidats"]]]
+    return hashlib.sha256(json.dumps(vu, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def sujet_vu(demande):
+    """Rend (sujet, à ajouter à la ligne). La réponse vaut pour ce qu'il avait sous les yeux : si le sujet a
+    changé, a été rangé ou a disparu depuis, on prend le « vu » envoyé par la page au lieu de refuser."""
+    nom, vu = demande.get("sujet"), demande.get("vu")
+    actuel = next((s for parent in (SUJETS, ARCHIVES) for s in lister(parent)[0] if s["id"] == nom), None)
+    if vu is None or (actuel and isinstance(vu, dict) and vu.get("version") == version(actuel)):
+        if not actuel:
+            raise Erreur("ce sujet n'existe plus")
+        return actuel, {}
+    noms = vu.get("noms") if isinstance(vu, dict) else None
+    if (not isinstance(nom, str) or not NOM_VALIDE.fullmatch(nom) or not isinstance(noms, dict)
+            or not 1 <= len(noms) <= CANDIDATS_MAX or not all(isinstance(n, str) for n in noms.values())):
+        raise Erreur("sujet illisible")
+    return ({"id": nom, "multiple": vu.get("multiple") is True,
+             "candidats": [{"numero": k, "nom": n, "images": []} for k, n in noms.items()]},
+            {"vu": {"version": vu.get("version"), "titre": vu.get("titre"), "sujet_change": True}})
+
+
+def deja_recu(envoi):
+    """Vrai si cet envoi est déjà dans reponses.jsonl : la page l'a renvoyé sans savoir qu'il était arrivé."""
+    if envoi is None:  # une ancienne page, ou le jeu
+        return False
+    if not isinstance(envoi, str) or not re.fullmatch(r"[A-Za-z0-9-]{8,64}", envoi):
+        raise Erreur("numéro d'envoi illisible")
+    return any(l.get("envoi") == envoi for l in lire_lignes(REPONSES))
+
+
+def lire_lignes(fichier):
+    lignes = []
+    for ligne in fichier.read_text(encoding="utf-8").split("\n") if fichier.exists() else []:
+        with contextlib.suppress(ValueError):
+            l = json.loads(ligne)
+            if isinstance(l, dict):
+                lignes.append(l)
+    return lignes
+
+
+def garder_refus(brut, raison):
+    """Écrit l'envoi refusé en entier dans refus.jsonl. Le même envoi renvoyé n'y est qu'une fois par raison."""
+    texte = brut.decode("utf-8", errors="replace")
+    try:
+        demande = json.loads(texte)
+    except ValueError:
+        demande = None
+    d = demande if isinstance(demande, dict) else {}
+    with verrou():
+        if d.get("envoi") and any(l.get("envoi") == d["envoi"] and l.get("raison") == raison for l in lire_lignes(REFUS)):
+            return
+        ligne = {"heure": maintenant(), "raison": raison, "envoi": d.get("envoi"), "sujet": d.get("sujet"),
+                 "candidat": d.get("candidat"), "reponse": d.get("reponse"),
+                 "remarque": d.get("texte") or d.get("remarque"), "contenu": texte if demande is None else demande}
+        with open(REFUS, "a", encoding="utf-8") as f:
+            f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+
+
 def commenter(demande):
-    """Ajoute une version d'un commentaire. Un sujet déjà rangé en accepte encore : le texte ne se perd pas."""
+    """Ajoute une version d'un commentaire."""
     numero, texte = demande.get("candidat"), demande.get("texte")
     if not isinstance(texte, str) or len(texte) > TEXTE_MAX:
         raise Erreur(f"commentaire trop long ({TEXTE_MAX} caractères au plus)")
     with verrou():
-        sujet = next((s for parent in (SUJETS, ARCHIVES) for s in lister(parent)[0]
-                      if s["id"] == demande.get("sujet")), None)
-        if not sujet:
-            raise Erreur("ce sujet n'existe plus")
+        if deja_recu(demande.get("envoi")):
+            ecrire_etat()
+            return
+        sujet, plus = sujet_vu(demande)
         candidat = next((c for c in sujet["candidats"] if c["numero"] == numero), None)
         if numero is not None and not candidat:
             raise Erreur("ce candidat n'existe plus")
@@ -260,10 +331,17 @@ def commenter(demande):
             return
         image = next(((chemin.name, vue) for chemin, vue in (candidat or {"images": []})["images"]
                       if chemin.name == demande.get("image")), (None, None))
+        if plus and isinstance(demande.get("image"), str):
+            image = (demande["image"], None)
         # « remarque » répète le texte : un ancien lecteur du fichier le voit aussi.
         ajouter_lignes([{"heure": maintenant(), "sujet": sujet["id"], "candidat": numero,
                          "nom": candidat and candidat["nom"], "reponse": "commentaire", "remarque": texte,
-                         "image": image[0], "vue": image[1], "texte": texte}])
+                         "image": image[0], "vue": image[1], "texte": texte,
+                         **envoi_de(demande), **plus}])
+
+
+def envoi_de(demande):
+    return {"envoi": demande["envoi"]} if demande.get("envoi") else {}
 
 
 def enregistrer(demande):
@@ -276,9 +354,10 @@ def enregistrer(demande):
     if not isinstance(remarque, str) or len(remarque) > TEXTE_MAX:
         raise Erreur(f"remarque trop longue ({TEXTE_MAX} caractères au plus)")
     with verrou():
-        sujet = next((s for s in lister(SUJETS)[0] if s["id"] == demande.get("sujet")), None)
-        if not sujet:
-            raise Erreur("ce sujet n'existe plus")
+        if deja_recu(demande.get("envoi")):
+            ecrire_etat()
+            return
+        sujet, vu = sujet_vu(demande)
         noms = {c["numero"]: c["nom"] for c in sujet["candidats"]}
         numero = demande.get("candidat")
         if reponse in CHOIX:
@@ -292,7 +371,7 @@ def enregistrer(demande):
 
         def ligne(n, rep, **plus):
             lignes.append({"heure": maintenant(), "sujet": sujet["id"], "candidat": n,
-                           "nom": noms.get(n), "reponse": rep, "remarque": remarque.strip(), **plus})
+                           "nom": noms.get(n), "reponse": rep, "remarque": remarque.strip(), **plus, **vu})
         if reponse == "prends" and not sujet["multiple"]:
             for n, c in bilan(sujet, lire_reponses())["choix"].items():
                 if c == "prends" and n != numero:
@@ -303,6 +382,8 @@ def enregistrer(demande):
                     ligne(n, "prends", automatique="je prends tout")
         else:
             ligne(numero, reponse)
+        if lignes:  # sur la dernière seulement : une écriture coupée au milieu se refera
+            lignes[-1].update(envoi_de(demande))
         ajouter_lignes(lignes)
 
 
@@ -382,7 +463,7 @@ def pour_la_page():
     for s in lister(SUJETS)[0]:
         b = bilan(s, etats)
         sortie.append({
-            "id": s["id"], "titre": s["titre"], "question": s["question"], "multiple": s["multiple"],
+            "id": s["id"], "version": version(s), "titre": s["titre"], "question": s["question"], "multiple": s["multiple"],
             "complet": b["complet"], "aucun": b["aucun"], "remarque": b["remarque"],
             "vignette": f"/vignette/{s['id']}?v={s['candidats'][0]['images'][0][0].stat().st_mtime_ns}",
             "candidats": [{k: c[k] for k in ("numero", "nom", "explication", "auteur", "licence", "fiche")}
@@ -474,18 +555,29 @@ class Demande(BaseHTTPRequestHandler):
         if not self.autorise():
             return
         try:
-            taille = int(self.headers.get("Content-Length", ""))
+            taille = max(0, int(self.headers.get("Content-Length", "")))
         except ValueError:
-            taille = -1
-        if (self.path != "/api/reponse" or not 0 < taille <= 20_000
+            taille = 0
+        brut = self.rfile.read(min(taille, REFUS_MAX))
+        if (self.path != "/api/reponse" or not 0 < taille <= ENVOI_MAX
                 or self.headers.get_content_type() != "application/json"):
             self.close_connection = True
-            return self.repondre(400, {"erreur": "demande refusée"})
+            return self.refuser(400, brut, "demande refusée")
         try:
-            enregistrer(json.loads(self.rfile.read(taille)))
+            enregistrer(json.loads(brut))
         except (Erreur, ValueError) as e:
-            return self.repondre(400, {"erreur": str(e)})
+            return self.refuser(400, brut, str(e))
+        except Exception as e:  # disque plein, fichier abîmé : la page garde la réponse et réessaie
+            return self.refuser(500, brut, f"panne de la galerie : {e}")
         self.repondre(200, pour_la_page())
+
+    def refuser(self, code, brut, raison):
+        """Garde d'abord l'envoi, puis dit à la page qu'il n'est pas enregistré."""
+        try:
+            garder_refus(brut, raison)
+        except OSError as e:
+            self.log_message("refus pas gardé ici, la page l'a encore : %s", e)
+        self.repondre(code, {"erreur": raison})
 
     def log_request(self, code="-", size="-"):
         if str(code) not in ("200", "204"):
@@ -670,6 +762,12 @@ def etat():
               + "".join(f" | commentaire {n} : {c['texte']}" for n, c in s["commentaires"].items() if n != "sujet"))
     for k, souci in lister(SUJETS)[1].items():
         print(f"! {k} n'est pas affiché : {souci}")
+    for k in sorted(set(lire_reponses()) - set(sujets)):
+        print(f"! {k} a une réponse, mais plus de sujet : voir reponses.jsonl")
+    recus = {l["envoi"] for l in lire_lignes(REPONSES) if l.get("envoi")}
+    perdus = [l for l in lire_lignes(REFUS) if not l.get("envoi") or l["envoi"] not in recus]
+    if perdus:
+        print(f"! {len(perdus)} envoi(s) refusé(s) et pas enregistré(s) depuis : voir {REFUS}")
 
 
 def main(args):

@@ -101,16 +101,31 @@ jamais un `numero` : les réponses y sont attachées.
   autre). La dernière compte.
 - Un `commentaire` n'est jamais un choix. Chaque version ajoute une ligne, la dernière compte, un texte
   vide l'efface.
+- `envoi` : le numéro de l'envoi. Le même envoi répété n'est compté qu'une fois.
+- `vu`, avec `"sujet_change": true` : le sujet a changé, ou a été rangé, entre l'affichage et le clic. La
+  réponse vaut pour la version que la personne regardait : vérifie qu'elle vaut encore pour la nouvelle.
 - N'écris jamais à la main dans `reponses.jsonl` ni dans `etat.json`.
 - Une fois la réponse appliquée, ajoute à `CHOIX.md` ce qui a été retenu (ni « aucun », ni
   « peut-être », ni commentaire), puis range le sujet avec `galerie retirer`.
 
 Dans l'image agrandie : ← → changent d'image, ↑ ↓ de candidat, Échap ferme.
 
+## Aucune réponse ne se perd
+
+- Chaque clic et chaque texte sont gardés dans le navigateur avant de partir. Ils n'en sortent qu'une fois
+  enregistrés. D'ici là, un bandeau rouge le dit et la page les renvoie seule, même après avoir été
+  rechargée ou fermée puis rouverte.
+- Un envoi refusé est gardé en entier dans `refus.jsonl`, avec l'heure et la raison. `galerie etat` signale
+  ceux qui n'ont jamais été enregistrés. Seules les demandes venues d'un autre site ne sont pas gardées.
+- Un sujet qui change pendant qu'on y répond reste affiché tel quel. La nouvelle version vient ensuite.
+- Limite : Firefox écrit sa mémoire sur le disque après quelques secondes. S'il est tué juste après un clic
+  (coupure de courant), seule la copie de `refus.jsonl` reste.
+
 ## Tester
 
 ```
 python3 outils/galerie/test_galerie.py
+python3 outils/galerie/test_page.py      # dans Firefox, sauté s'il n'est pas installé
 ```
 
 Le test démarre une galerie sur un port libre, avec le sujet d'exemple et un dossier temporaire. Il ne
