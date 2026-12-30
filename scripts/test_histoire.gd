@@ -188,7 +188,7 @@ func _tester_maelle_et_la_vague() -> void:
 # Chaque étape dit où aller : son « lieu » [x, y, z] pour le repère de l'écran, et « ou », l'endroit
 # en clair, avec un côté. « ici » : elle se passe là où l'on est. Les quêtes 1, 2, 7, 8 et 9 d'abord :
 # leur objectif et une phrase disent aussi de quel côté aller.
-const OU_D_ABORD := [1, 2, 7, 8, 9]
+const OU_D_ABORD := [1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 15, 16, 18]  # les autres se passent là où l'on est
 
 
 func _tester_ou_aller() -> void:
@@ -212,7 +212,12 @@ func _tester_ou_aller() -> void:
 				sans.append(la + " : l'objectif « %s » ne dit pas où" % etape["journal"])
 		if cotes.search(phrases) == null:
 			sans.append("%d : aucune phrase ne dit où aller" % numero)
-	_verifier(sans.is_empty(), "quêtes %s : chaque étape a son lieu, son endroit et son côté : %s" % [OU_D_ABORD, sans])
+	for fiche: Dictionary in Recit.quetes():
+		for etape: Dictionary in fiche["etapes"]:
+			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "" \
+					or not etape.get("ici", false) and RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b").search(str(etape["ou"])) == null:
+				sans.append("%d/%s : sans lieu, sans endroit, ou sans côté" % [fiche["numero"], etape["id"]])
+	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit ; %s disent aussi le côté dans l'objectif et une phrase : %s" % [OU_D_ABORD, sans])
 
 
 func _tester_les_boutons() -> void:

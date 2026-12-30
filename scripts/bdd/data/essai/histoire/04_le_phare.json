@@ -9,6 +9,11 @@
 			"qui": "",
 			"texte": "Le phare de la côte ne brûle plus. Personne ne sait depuis quand.",
 			"voix": ""
+		},
+		{
+			"qui": "",
+			"texte": "Il est au nord-ouest de la forteresse, au bout de la côte aux épaves.",
+			"voix": ""
 		}
 	],
 	"etapes": [
@@ -18,14 +23,20 @@
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : phare",
 			"exemple": "[histoire] passage : phare",
-			"journal": "Le phare de la côte s'est éteint. Va voir.",
+			"journal": "Le phare de la côte s'est éteint. Va voir, au nord-ouest de la forteresse.",
 			"phrases_fin": [
 				{
 					"qui": "",
 					"texte": "Des épaves, à perte de vue. Aucune n'a brûlé.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "au pied du phare, sur la côte aux épaves, au nord-ouest de la forteresse"
 		},
 		{
 			"id": "porte",
@@ -57,7 +68,14 @@
 					"texte": "Le gardien est debout, le front contre la pierre. Il ne se retourne pas.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "au pied du phare, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "sommet",
@@ -65,7 +83,14 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : sommet du phare",
 			"exemple": "[histoire] passage : sommet du phare",
-			"journal": "Il ne reste que la rampe du dehors. Monte."
+			"journal": "Il ne reste que la rampe du dehors. Monte.",
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "sur la rampe du dehors, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "allumer",
@@ -83,7 +108,14 @@
 					"texte": "Le feu prend. Très loin, sur l'eau, une cloche répond.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "au sommet du phare, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "gardien",
@@ -101,7 +133,14 @@
 			],
 			"memoire": {
 				"mort:gardien_phare": true
-			}
+			},
+			"lieu": [
+				-121,
+				0,
+				-168
+			],
+			"ou": "au phare, là où tu es",
+			"ici": true
 		}
 	],
 	"phrases_fin": [

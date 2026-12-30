@@ -17,7 +17,14 @@
 					"texte": "Tu ne sais pas ce que c'est, une maison où plus personne ne répond.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "devant",
@@ -38,7 +45,14 @@
 			},
 			"memoire": {
 				"mort:morvan": true
-			}
+			},
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
 		}
 	],
 	"memoire": {

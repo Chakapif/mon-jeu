@@ -29,7 +29,8 @@
 					"texte": "Ils sont à genoux. Ils n'ont plus de genoux.",
 					"voix": ""
 				}
-			]
+			],
+			"ou": "à l'église, au nord de la forteresse"
 		},
 		{
 			"id": "messe",
@@ -55,7 +56,14 @@
 			],
 			"memoire": {
 				"mort:pretre": true
-			}
+			},
+			"lieu": [
+				50.0,
+				0.0,
+				-150.0
+			],
+			"ou": "dans l'église, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "registre",
@@ -83,7 +91,14 @@
 			],
 			"memoire": {
 				"vu:registre": true
-			}
+			},
+			"lieu": [
+				50.0,
+				0.0,
+				-150.0
+			],
+			"ou": "dans l'église, là où tu es",
+			"ici": true
 		}
 	],
 	"memoire": {},
