@@ -64,3 +64,7 @@ Pour tout voir vite : `/vague 5`, laisser entrer la foule, puis `/chateau 50` et
 | Avec la bourse | 109 | 113 | 120 | 125 | 134 | 161 |
 
 La bourse paie donc une réparation ou un objet vert par vague. Sans jamais la prendre, une seule réparation vers la vague 5.
+
+Depuis cette mesure, « D'autres cartes » coûte 2 or, puis 4, puis le double, et revient à 2 or au choix suivant (avant : 5 pièces d'argent).
+C'est le même argent. Un seul appui prend environ l'or de deux vagues, bourses comprises : il ne reste alors ni réparation ni objet vert.
+À compter avant de décider d'un prix.
