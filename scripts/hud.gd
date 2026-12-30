@@ -71,6 +71,7 @@ const A_GAUCHE := ["BoutonJournal", "BoutonSac", "BoutonProfil"]
 const ECART_BARRE_OBJETS := 6.0
 ## Du profil à 16 emplacements ; sa hauteur est celle de la scène.
 const LARGEUR_PROFIL_16 := 720.0
+const HAUTEUR_PROFIL_CARACTERISTIQUES := 476.0  # sept lignes, puis l'arme, le bouclier et la longue-vue
 
 const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
 const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
@@ -490,6 +491,8 @@ func _montrer_les_caracteristiques(lignes: Array) -> void:
 	if _caracteristiques == null:
 		_caracteristiques = ListeCaracteristiques.new()
 		etiquette_stats_profil.add_sibling(_caracteristiques)
+		# Vers le haut : dessous, il y a la barre d'objets.
+		panneau_profil.offset_top = panneau_profil.offset_bottom - HAUTEUR_PROFIL_CARACTERISTIQUES
 	_caracteristiques.afficher(lignes)
 
 
