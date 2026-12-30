@@ -52,6 +52,7 @@ func _ready() -> void:
 		_dresser(piece)
 	_bloquer(racine.get_node("Terrain/MursInvisibles"))
 	_ramener_les_ennemis()
+	add_to_group(Paysage.EN_PLUS)
 
 
 # --- Le sol ---------------------------------------------------------------------
@@ -110,6 +111,36 @@ func _faire_descendre(decor: Node) -> void:
 		paquet.multimesh = copie
 
 
+# --- Au pied du mur ---------------------------------------------------------------
+
+## Les éboulis : des tas de rochers tombés contre le mur, toujours les mêmes, jamais devant une
+## ouverture. paysage.gd les pose et les dessine avec les siens : [modèle, x, z, cap, taille,
+## penché sur x, penché sur z, hauteur en plus].
+func pierres_en_plus() -> Array:
+	var r: Dictionary = reglages["eboulis"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = int(r["graine"])
+	var pierres := []
+	var ligne := float(reglages["ligne"])
+	for cote: String in COTES:
+		var base := Basis(Vector3.UP, COTES[cote])
+		var trous := _ouvertures(cote)
+		var ici := -ligne + 12.0 + hasard.randf() * float(r["ecart_m"])
+		while ici < ligne - 12.0:
+			if trous.all(func(t: Dictionary) -> bool:
+				return absf(ici - le_long(cote, t["place"])) > float(t["large"]) / 2.0 + float(r["loin_des_portes_m"])):
+				for k in 1 + hasard.randi_range(int(r["petits"][0]), int(r["petits"][1])):
+					var gros := k == 0
+					var tailles: Array = r["taille_gros"] if gros else r["taille_petits"]
+					var devant: Array = r["devant_gros_m"] if gros else r["devant_petits_m"]
+					var ou := base.x * (ici + (0.0 if gros else hasard.randfn(0.0, float(r["etale_m"])))) \
+						- base.z * (ligne - hasard.randf_range(devant[0], devant[1]))
+					pierres.append([["bloc_a", "bloc_b"][hasard.randi() % 2] if gros else "eclat", ou.x, ou.z, hasard.randf() * 360.0,
+						hasard.randf_range(tailles[0], tailles[1]), hasard.randf_range(-20.0, 20.0), hasard.randf_range(-20.0, 20.0), 0.0])
+			ici += float(r["ecart_m"]) * hasard.randf_range(0.5, 1.5)
+	return pierres
+
+
 # --- Le mur ---------------------------------------------------------------------
 
 # Les ouvertures d'un côté, dans l'ordre du mur.
@@ -154,7 +185,9 @@ func _ranger_les_pieces() -> void:
 		for place: float in reglages["tours"]:
 			if trous.all(func(t: Dictionary) -> bool:
 				return absf(place - le_long(cote, t["place"])) > float(t["large"]) / 2.0 + 9.0):
-				_poser("muraille_tour", Transform3D(base, milieu + base.x * place))
+				var hauts: Array = reglages["hauteurs_des_tours"]
+				var haut := float(hauts[pieces.get("muraille_tour", []).size() % hauts.size()])
+				_poser("muraille_tour", Transform3D(base * Basis.from_scale(Vector3(1.0, haut, 1.0)), milieu + base.x * place))
 		_poser("muraille_coin", Transform3D(base, milieu + base.x * ligne))
 
 

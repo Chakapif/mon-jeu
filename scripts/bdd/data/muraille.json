@@ -6,6 +6,13 @@
 	"epaisseur": 5.0,
 	"pan": 10.0,
 	"tours": [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0],
+	"_hauteurs_des_tours": "PROVISOIRE : de combien une tour est plus haute ou plus basse que son modèle, à tour de rôle.",
+	"hauteurs_des_tours": [1.0, 1.13, 0.92, 1.05, 0.88, 1.17, 0.96],
+	"_eboulis": "PROVISOIRE : les rochers tombés au pied du mur. ecart_m : d'un tas à l'autre, en moyenne ; un gros et quelques petits ; « devant » : à combien de mètres du milieu du mur.",
+	"eboulis": {
+		"graine": 7, "ecart_m": 24.0, "loin_des_portes_m": 8.0, "etale_m": 2.6, "petits": [3, 6],
+		"taille_gros": [0.8, 1.6], "taille_petits": [0.2, 0.55], "devant_gros_m": [2.2, 3.8], "devant_petits_m": [3.0, 6.5]
+	},
 	"_ouvertures": "cote : nord, sud, ouest ou est ; place : x (ou z) sur la carte ; large : ce que la pièce remplace de mur ; passage : la largeur du trou, haut : sa hauteur. Rien ne passe tant que « ouverte » n'est pas vrai. « grande_porte » : une porte de guerre, qui se ferme elle-même (scripts/porte_de_guerre.gd) ; « mene_a », le groupe du pays derrière elle : sans lui, elle reste barrée et dit « phrase ».",
 	"ouvertures": [
 		{ "cote": "nord", "place": -75.0, "large": 17.6, "passage": 7.8, "haut": 8.1, "ouverte": true,
