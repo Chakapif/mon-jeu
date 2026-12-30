@@ -290,7 +290,9 @@ func _tester_les_phrases(histoire: Node, ecran: Node, carte: Node3D) -> void:
 	regeneration.set_script(load(DOSSIER.path_join("regeneration.gd")))
 	regeneration.name = "Regeneration"
 	carte.get_node("Heros").add_child(regeneration)
-	for i in 400:
+	for i in 4000:  # celles d'avant s'en vont
+		if histoire.phrases_en_attente() == 0 and not histoire._sous_titre.visible and histoire._ecart <= 0.0:
+			break
 		histoire._avancer_les_phrases(0.05)
 	_notes.clear()
 	regeneration.set("combat", true)
