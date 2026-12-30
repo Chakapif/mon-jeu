@@ -156,7 +156,7 @@ func _lancer() -> void:
 		copie.close()
 		Liste.livree = COPIE
 		await _ouvrir(carte)
-		var la := _panneau != null and _panneau.est_ouvert() and _rangees() == ["la_mienne"]
+		var la: bool = _panneau != null and _panneau.est_ouvert() and _rangees() == ["la_mienne"]
 		_verifier(la and _panneau._contenu.has_node("la_mienne/Aller"), "%s, allumée dans les données seulement : la liste est là, bouton compris" % carte)
 		_verifier(la and root.get_visible_rect().encloses(_panneau._cadre.get_global_rect()) and root.get_visible_rect().encloses(_panneau._bouton.get_global_rect()), "%s : tout tient à l'écran" % carte)
 	_effacer()
