@@ -73,8 +73,8 @@ func _tester_les_cartes() -> void:
 		return ligne["objets"].all(func(o: Dictionary) -> bool: return o["rarete"] != Butin.LEGENDAIRE)),
 		"aucune source ne donne de légendaire")
 	_verifier(sources.keys().all(func(source: String) -> bool:
-		return not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
-			or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty()),
+		return (not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
+			or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty())),
 		"chaque ennemi source existe")
 	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
 		return ligne.get("objets", []).all(func(o: Dictionary) -> bool:
