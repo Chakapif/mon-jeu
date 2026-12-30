@@ -2,7 +2,7 @@
 	"id": "armes_heros",
 	"nom": "De vraies armes pour le héros",
 	"f1": "combat/armes",
-	"description": "L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Sa pierre luit vivement et bat lentement ; une fine fumée bleutée monte autour en s'enroulant, plus dense et plus vive pendant un sort. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.",
+	"description": "L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Sa pierre luit, bat lentement, et brille plus fort pendant un sort. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.",
 	"ou": "Partout sur la carte d'essai : en main, dans le dos et au sol.",
 	"lieu": null,
 	"commande": "/objet_donner epee",

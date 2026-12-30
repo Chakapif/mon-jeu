@@ -1369,7 +1369,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `prises` : `dos_avec` | le même écart, pour une arme en particulier : avec l'arbalète, il se penche pour viser |
 | `prises` : `au_creux` | pour ce qui n'a ni poignée ni sangle (le livre) : sa place dans la main gauche (`place` en mètres, `degres`) |
 | `prises` : `penche` | il se penche pour frapper |
-| `pierres` (à la racine) | la pierre qui luit au bout d'une arme (`pierre_du_baton.gd`), par nom de modèle : sa force au repos, au plus fort de son battement et pendant un sort (`lueur`, `lampe`), sa couleur, sa portée ; `fumee` : la fumée magique autour d'elle (nombre, vie, taille, montée, tourbillon, opacité et énergie, teintes) |
+| `pierres` (à la racine) | la pierre qui luit au bout d'une arme (`pierre_du_baton.gd`), par nom de modèle : sa force au repos, au plus fort de son battement et pendant un sort (`lueur`, `lampe`), sa couleur, sa portée |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
 | `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |

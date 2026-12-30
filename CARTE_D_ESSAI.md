@@ -376,7 +376,7 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Sa pierre luit vivement et bat lentement ; une fine fumée bleutée monte autour en s'enroulant, plus dense et plus vive pendant un sort. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
+L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton, de bois rouge et de fer torsadé autour d'une pierre bleue, est un choix provisoire. Sa pierre luit, bat lentement, et brille plus fort pendant un sort. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
 
 - **Où** : Partout sur la carte d'essai : en main, dans le dos et au sol.
 - **Comment l'essayer** : Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».
