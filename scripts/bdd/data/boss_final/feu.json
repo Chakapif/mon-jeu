@@ -32,7 +32,7 @@
 			"nom": "orange", "couleur": "ffa83a", "couleur_bord": "e02a08", "vitesse": 9, "vitesse_sonne": 1.2, "mirages": 0, "sous_la_lave": false,
 			"ouverture": ["plumes", "vague_rase", "plumes", "traversee", "traversee"],
 			"enchainement": ["traversee", "vague_rase", "aile"],
-			"mur_s": 12, "aile_toutes_les_s": 4,
+			"mur_s": 16, "aile_toutes_les_s": 4,
 			"dalles": [[0, 21, 3.5], [-17, -4, 3.5], [15, -12, 3.5], [13, 9, 3]],
 			"oeufs": [[0, -24]], "oeuf_derive": 0
 		},
@@ -70,6 +70,8 @@
 			"signe": {"_": "Des ronds de braise au ras du sol, à l'allure de la vague : un tous les « pas_m ».", "couleur": "d8561c", "vif": "ff8a3c", "pas_m": 5, "au_dessus_m": 0.12}},
 		"aile_rase": {"annonce_s": 1.1, "tour_s": 1.0, "longueur_m": 8, "hauteur_m": 0.8, "epaisseur_m": 1.0}
 	},
+	"phrases": {"_": "En grand à l'écran, au plus une fois toutes les « phrase_entre_s ». « trop_haut » : une boucle fermée sous lui avant d'avoir paré son coup d'aile.",
+		"phrase_entre_s": 12, "trop_haut": "Il vole trop haut : pare son coup d'aile, puis encercle-le."},
 	"feu": {"part_par_s": 0.05, "duree_s": 5, "recrache": 20},
 	"fantome": {"approche_s": 0.6, "hauteur_m": 9, "projette": 9}
 }

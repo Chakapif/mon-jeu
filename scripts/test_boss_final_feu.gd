@@ -180,9 +180,12 @@ func _piege() -> void:
 	_p.cible.subir_degats(100)
 	_verifier(avant - _pv() == 10, "en vol, les coups portent peu (%d sur 100)" % (avant - _pv()))
 	_verifier(_boss().position.y > 6.0, "il vole haut (%.1f m)" % _boss().position.y)
+	var phrases := []
+	_p.a_dire.connect(func(phrase: String) -> void: phrases.append(phrase))
 	_boucler(_a_plat(_boss()))
 	await _images(2)
 	_verifier(_p.etat == _p.Etat.VOL and _note("il vole trop haut"), "tant qu'il n'est pas paré, une boucle sous lui ne prend rien")
+	_verifier(phrases.size() == 1 and "pare" in phrases[0], "et l'écran dit quoi faire (%s)" % [phrases])
 	_sonner()
 	_p.lac.iles.clear()
 	_boucler(_a_plat(_boss()) + Vector2(12.0, 0.0))
@@ -300,8 +303,9 @@ func _attaques() -> void:
 	var recues := await _subir("traversee", 6.0)
 	_verifier(recues.size() > 0 and recues[0] == ["eau", "traversee", false], "traversée, sans bouger : touché %s" % [recues])
 	_verifier(_p.attaques.murs.size() == 1, "elle laisse un mur de feu")
-	await _images(60 * 12)
-	_verifier(_p.attaques.murs.is_empty(), "qui s'éteint après 12 s")
+	var brule := float(_p.reglage()["mur_s"])
+	await _images(roundi(60.0 * brule))
+	_verifier(_p.attaques.murs.is_empty(), "qui s'éteint après %d s" % brule)
 	var cote := func() -> void:
 		var a = _p.attaques.en_cours[0]
 		await _images(roundi((a.annonce - a.verrou + 0.2) * 60.0))  # la bande est fixée
