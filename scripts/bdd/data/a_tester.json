@@ -27,7 +27,6 @@
 				{"id": "sauron_allure", "texte": "Regarde Sauron : son néant et sa façon d'attendre", "commande": "/montrer sorcier", "retour": "/montrer rien", "au_clic": true},
 				{"id": "siege", "fiche": "grand_siege", "texte": "Tiens le mur une nuit, sur la carte du siège", "trace": "\\[carte\\] /lieu siege"},
 				{"id": "necromancien", "fiche": "necromancien", "texte": "Abats le nécromancien avant ses squelettes"},
-				{"id": "garlon", "fiche": "garlon", "texte": "Bats Garlon, le chevalier invisible, dans la neige", "commande": "/garlon", "trace": "\\[garlon\\] vaincu", "retour": "/monde"},
 				{"id": "histoire_01", "texte": "Histoire 1 : Trois tas d'os", "commande": "/histoire 1", "trace": "\\[histoire\\] quête 1 finie"},
 				{"id": "histoire_02", "texte": "Histoire 2 : La porte", "commande": "/histoire 2", "trace": "\\[histoire\\] quête 2 finie"},
 				{"id": "histoire_03", "texte": "Histoire 3 : Le village vide", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie"},
