@@ -212,6 +212,16 @@ func _tester_touche() -> void:
 	await _appuyer_sur_f()
 	_porteur = Porteur.de(_joueur)
 	_verifier(_porteur.porte() == _lieu.torche and _lieu.etape == "course", "F prend la toute première torche")
+	for allure: String in ["debout", "en courant"]:
+		if allure == "en courant":
+			Input.action_press("avancer")
+		var bas := INF
+		for i in 40:
+			await physics_frame
+			await process_frame
+			bas = minf(bas, _lieu._image.flamme.global_position.y - _porteur._attache.global_position.y)
+		_verifier(bas > 0.5, "%s, la flamme reste au-dessus du poing : %.2f m au moins" % [allure, bas])
+	Input.action_release("avancer")
 	await _appuyer_sur_f()
 	_verifier(_porteur.porte() == null and _lieu.torche.libre(), "F la pose")
 
