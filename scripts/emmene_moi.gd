@@ -15,7 +15,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const CHEMIN := "res://scripts/bdd/data/emmene_moi.json"
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const RECONNU := 0.7      # « chateu » : se tromper de lieu n'abîme rien
 const RETOUR_MAX_MS := 20000
 const CONTRE_M := 2.0     # pas dans la chose elle-même
@@ -173,7 +173,7 @@ static func _cibles(arbre: SceneTree, lieu: Dictionary, iles: Node3D) -> Array:
 	elif lieu.has("pont"):
 		points.append(iles.to_global(iles._calculer_trajets()[int(lieu["pont"])][0]))
 	else:
-		for autre: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+		for autre: Dictionary in MarcheVersLeNord.lieux():
 			if autre["id"] == lieu["lieu"]:
 				points.append(Vector3(autre["x"], 0.0, autre["z"]))
 	var decale: Array = lieu.get("decale", [0.0, 0.0])

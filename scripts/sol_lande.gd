@@ -19,6 +19,7 @@ const SOL := preload("res://scripts/sol_lande.gdshader")
 const HERBE := preload("res://scripts/herbe_lande.gdshader")
 const EAU := preload("res://scripts/eau_lande.gdshader")
 const Dome := preload("res://scripts/dome_magique.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 ## Autant que dans herbe_lande.gdshader. Au-delà, la plus ancienne s'efface.
 const MARQUES := 16
 
@@ -116,7 +117,7 @@ func _matiere(shader: Shader, r: Dictionary) -> ShaderMaterial:
 	for cle: String in r:
 		var valeur: Variant = r[cle]
 		if valeur is String:
-			valeur = load(valeur if valeur.begins_with("res://") else reglages["dossier"] + valeur)
+			valeur = load(valeur if valeur.begins_with("res://") else reglages["dossier"] + MarcheVersLeNord.image(valeur))
 		elif valeur is Array:
 			match valeur.size():
 				2: valeur = Vector2(valeur[0], valeur[1])
