@@ -65,6 +65,9 @@
    "pile_max": {
     "type": "integer"
    },
+   "experience_contenue": {
+    "type": "number"
+   },
    "rend_pv": {
     "type": "integer"
    },

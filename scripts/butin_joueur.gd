@@ -12,6 +12,7 @@ extends Node
 
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
+const PierresExperience := preload("res://scripts/pierres_experience.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
@@ -539,6 +540,9 @@ func utiliser(cle: String) -> void:
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
+		return
+	if PierresExperience.est_une_pierre(objet):
+		PierresExperience.utiliser(_donnees, cle, message)
 		return
 	if objet["emplacement"] != "":
 		var refus: String = _donnees.refus_d_equiper(cle)

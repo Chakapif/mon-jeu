@@ -110,6 +110,8 @@ var cadeaux = []
 ## victoires sur des ennemis ordinaires (une potion toutes les N).
 var gains_fixes: Array = []
 var victoires_ordinaires := 0
+## Au niveau maximum, l'expérience en trop qui n'a pas encore fait une pierre.
+var reste_pierres := 0
 
 
 func _init() -> void:
