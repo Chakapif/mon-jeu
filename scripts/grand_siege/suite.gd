@@ -75,7 +75,7 @@ func pas(delta: float) -> void:
 	if _entree_dans <= 0.0 and nuit.place_libre() and _ouvert() and not est_l_aube() and not nuit.charge.a_choque:
 		_entree_dans = float(_regles["entrent_s"])
 		_faire_entrer()
-	if attend_le_seigneur() and nuit.vivants().size() < int(nuit.reglages["debout_max"]):
+	if attend_le_seigneur():  # il n'attend pas qu'une place se libère : sans lui, l'aube ne finirait rien
 		_envoyer_le_seigneur()
 	if nuit.ciel != null:
 		nuit.ciel.palir(clampf(1.0 - (aube_s() - nuit.heure) / float(_regles["palit_avant_s"]), 0.0, 1.0))

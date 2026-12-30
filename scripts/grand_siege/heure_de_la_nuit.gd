@@ -22,11 +22,11 @@ func _init() -> void:
 
 func _ready() -> void:
 	var colonne := VBoxContainer.new()
-	colonne.position = Vector2(20, 88)
+	colonne.position = Vector2(20, 84)
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	colonne.add_theme_constant_override("separation", 0)
 	add_child(colonne)
-	_texte.add_theme_font_size_override("font_size", 16)
+	_texte.add_theme_font_size_override("font_size", 19)
 	_texte.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_texte.add_theme_constant_override("outline_size", 6)
 	_texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
