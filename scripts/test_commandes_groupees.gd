@@ -81,7 +81,7 @@ func _lancer() -> void:
 	print("\n-- Un tiret vaut une barre --")
 	_verifier(_dit("-aide") == _dit("/aide"), "« -aide » répond comme « /aide »")
 	_verifier(Groupees.se_lit(self, Aide.avec_barre("-aide")), "et le chat reste ouvert pour la lire")
-	_verifier(Aide.avec_barre("-lieu lac") == "/lieu lac" and Aide.avec_barre("-Tp 1 2 3") == "/Tp 1 2 3", "avec sa suite, et une majuscule")
+	_verifier(Aide.avec_barre("-lieu lac") == "/lieu lac" and Aide.avec_barre("-Vague 3") == "/Vague 3", "avec sa suite, et une majuscule")
 	for message: String in ["- aide moi", "-5 degrés ce matin", "-bonjour", "-", "--aide", "le mode-aide"]:
 		_verifier(Aide.avec_barre(message) == message and _dit(message) == message, "« %s » reste un message" % message)
 	_verifier(_terminal._completions("-lie") == _terminal._completions("/lie") and "lieu" in _terminal._completions("-lie")
