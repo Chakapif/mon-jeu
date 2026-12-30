@@ -3,9 +3,10 @@ extends SceneTree
 ## test_vague_enceinte.gd — Aucun ennemi de vague ne naît dans le château (carte d'essai)
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vague_enceinte.gd
-## Porte fermée, héros dans la cour : /vague fait naître sa vague dehors, hors de la vue du
-## héros, et elle marche sur la porte ; chaque naissance a sa ligne au journal. Le héros
-## dehors : elle naît autour de lui, jamais dans l'enceinte ni sous ses yeux.
+## Héros dans la cour : /vague fait naître sa vague dehors, devant la porte, hors de sa vue ;
+## porte ouverte, elle entre ; fermée, elle la frappe, la porte cède, puis elle entre. Chaque
+## naissance et chaque coup a sa ligne au journal. Le héros dehors : elle naît autour de lui,
+## jamais dans l'enceinte ni sous ses yeux.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Naissance := preload("res://scripts/naissance_ennemis.gd")
@@ -38,37 +39,52 @@ func _lancer() -> void:
 	vagues.child_entered_tree.connect(_sur_naissance)
 	var chateau := get_first_node_in_group("chateau_cassable")
 	_verifier(chateau != null and not chateau.portes.is_empty(), "le château a ses portes")
-	for porte: Node in chateau.portes.values() if chateau != null else []:
-		if porte.ouverte:
-			porte.basculer()
-	await _images(60)
-	_verifier(chateau != null and chateau.portes.values().all(func(p: Node) -> bool: return not p.ouverte), "portes fermées")
+	if chateau == null:
+		quit(1)
+		return
+	root.get_node("Joueur").personnage.immortel = true
 
-	print("\n-- Le héros dans la cour --")
+	print("\n-- Le héros dans la cour, portes ouvertes --")
+	await _regler_les_portes(chateau, true)
 	await _poser_le_heros(COUR)
 	vagues.commande(PackedStringArray())
 	await _images(240)
 	_verifier(_nes.size() >= 3, "%d ennemis sont nés" % _nes.size())
 	_controler()
-	var en_marche: Array = vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.marche != null)
-	_verifier(not vagues.ennemis_vivants().is_empty() and en_marche.size() == vagues.ennemis_vivants().size(),
-		"tous marchent sur la porte (%d sur %d)" % [en_marche.size(), vagues.ennemis_vivants().size()])
-	_verifier(_lignes.any(func(l: String) -> bool: return "naît en" in l and "dans l'enceinte, il vise" in l),
+	_verifier(_lignes.any(func(l: String) -> bool: return "naît en" in l and "dans l'enceinte, il passe par" in l and "ouverte" in l),
 		"le journal dit d'où chacun naît, et pourquoi là")
-	await _images(300)
-	var entres: Array = vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return Naissance.dans_l_enceinte(e.global_position))
-	_verifier(entres.is_empty(), "porte fermée, personne n'entre en 5 s %s" % [entres.map(func(e: Node3D) -> Vector3: return e.global_position)])
+	_verifier(await _attendre(func() -> bool: return _entres(vagues) > 0, 40.0), "porte ouverte, ils entrent par elle")
 	vagues.commande(PackedStringArray(["stop"]))
+	await _images(10)
+
+	print("\n-- Le héros dans la cour, portes fermées --")
+	_nes.clear()
+	_lignes.clear()
+	await _regler_les_portes(chateau, false)
+	await _poser_le_heros(COUR)
+	vagues.commande(PackedStringArray())
+	await _images(240)
+	_verifier(_nes.size() >= 3, "%d ennemis sont nés" % _nes.size())
+	_controler()
+	_verifier(_entres(vagues) == 0, "porte fermée, personne n'est entré tout de suite")
+	var tombee := await _attendre(func() -> bool: return chateau.portes.values().any(func(p: Node) -> bool: return p.est_perce()), 90.0)
+	var coups := _lignes.filter(func(l: String) -> bool: return "abîmée" in l or "enfoncée" in l)
+	_verifier(tombee and coups.size() >= 2, "ils frappent la porte, elle cède ; chaque coup au journal (%d lignes)" % coups.size())
+	_verifier(await _attendre(func() -> bool: return _entres(vagues) > 0, 40.0), "la porte tombée, ils entrent")
+	vagues.commande(PackedStringArray(["stop"]))
+	for porte: Node in chateau.portes.values():
+		porte.reparer()
 	await _images(10)
 
 	print("\n-- Le héros dehors --")
 	_nes.clear()
+	_lignes.clear()
 	await _poser_le_heros(depart)
 	vagues.commande(PackedStringArray())
 	await _images(240)
 	_verifier(_nes.size() >= 3, "%d ennemis sont nés" % _nes.size())
 	_controler()
-	_verifier(vagues.ennemis_vivants().all(func(e: Node) -> bool: return e.marche == null), "dehors, ils viennent au héros")
+	_verifier(_lignes.any(func(l: String) -> bool: return "naît en" in l and "hors de sa vue" in l and not "enceinte" in l), "dehors, ils naissent autour du héros")
 	vagues.commande(PackedStringArray(["stop"]))
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -79,6 +95,26 @@ func _sur_naissance(noeud: Node) -> void:
 		var camera := root.get_viewport().get_camera_3d()
 		var lieu: Vector3 = noeud.global_position
 		_nes.append([noeud.name, lieu, camera != null and camera.is_position_in_frustum(lieu + Vector3.UP)])
+
+
+func _entres(vagues: Node) -> int:
+	return vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return Naissance.dans_l_enceinte(e.global_position)).size()
+
+
+func _regler_les_portes(chateau: Node, ouvertes: bool) -> void:
+	for porte: Node in chateau.portes.values():
+		if porte.ouverte != ouvertes and not porte.est_perce():
+			porte.basculer()
+	await _images(60)
+	_verifier(chateau.portes.values().all(func(p: Node) -> bool: return p.ouverte == ouvertes), "portes %s" % ("ouvertes" if ouvertes else "fermées"))
+
+
+func _attendre(quoi: Callable, secondes: float) -> bool:
+	for i in roundi(secondes * 60.0):
+		if quoi.call():
+			return true
+		await physics_frame
+	return false
 
 
 func _controler() -> void:

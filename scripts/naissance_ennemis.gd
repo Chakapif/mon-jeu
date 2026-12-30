@@ -4,12 +4,11 @@ extends RefCounted
 ## =============================================================================
 ## L'enceinte du château : vagues.json, « enceinte » (la carte d'essai la remplit ; vide,
 ## tout est permis). Le héros dedans, une vague part de dehors, devant la porte la plus
-## proche (chateau_frappe.gd), et la vise, comme une vague venue seule (vague_seule.gd).
+## proche : ouverte, elle entre ; fermée, elle la frappe jusqu'à ce qu'elle cède.
 ## Exceptions voulues, qui ne passent pas par ici : ceux qui sortent de terre avec leur
 ## animation (nécromancien, météorites) et les boss dans leur arène.
 
-const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
-## Du mur, en m : là où l'on part quand aucune porte n'est debout.
+## Dehors, devant la porte (ou le mur), en m : là où la vague part.
 const DEHORS_M := 6.0
 
 
@@ -26,8 +25,11 @@ static func dans_l_enceinte(point: Vector3) -> bool:
 	return rectangle.has_area() and rectangle.has_point(Vector2(point.x, point.z))
 
 
-## "" s'il peut naître en [param point] ; sinon pourquoi pas.
+## "" s'il peut naître en [param point] ; sinon pourquoi pas. Sans enceinte sur la carte, tout
+## est permis : les autres cartes ne changent pas.
 static func refus(vue: Viewport, point: Vector3) -> String:
+	if not enceinte().has_area():
+		return ""
 	if dans_l_enceinte(point):
 		return "dans l'enceinte"
 	var camera := vue.get_camera_3d() if vue != null else null
@@ -36,16 +38,24 @@ static func refus(vue: Viewport, point: Vector3) -> String:
 	return ""
 
 
-## Le héros est dans l'enceinte : {"depart", "but", "regarde", "porte"}, d'où la vague part
-## (dehors, devant la porte), où elle va et ce qu'elle frappe. {} s'il est dehors.
+## Le héros est dans l'enceinte : {"depart", "porte", "ouverte"}, d'où la vague part (dehors,
+## devant la porte la plus proche de lui, ouverte, fermée ou enfoncée) et laquelle. Ouverte,
+## elle entre par là ; fermée, son chemin y bute et elle la frappe (ennemi.gd, forcer()).
+## {} s'il est dehors.
 static func vers_la_porte(arbre: SceneTree, heros: Vector3) -> Dictionary:
 	if not dans_l_enceinte(heros):
 		return {}
-	var cible := ChateauFrappe.cible(arbre, heros)
-	if not cible.is_empty():
-		var depart: Vector3 = cible["devant"]
-		return {"depart": depart, "but": depart, "regarde": cible["point"], "porte": cible["nom"]}
-	# Plus rien debout : devant le mur le plus proche du héros, dehors.
+	var chateau := arbre.get_first_node_in_group("chateau_cassable")
+	var choix := {}
+	for porte: Node3D in chateau.portes.values() if chateau != null else []:
+		if choix.is_empty() or heros.distance_squared_to(porte.global_position) < heros.distance_squared_to(choix["point"]):
+			var sens := porte.global_basis.z.normalized() * DEHORS_M
+			var depart := porte.global_position + (sens if not dans_l_enceinte(porte.global_position + sens) else -sens)
+			choix = {"depart": depart, "porte": porte.reglages["nom"], "ouverte": porte.ouverte or porte.est_perce(),
+				"point": porte.global_position}
+	if not choix.is_empty():
+		return choix
+	# Sans porte : devant le mur le plus proche du héros, dehors.
 	var r := enceinte()
 	var x := heros.x - r.position.x
 	var z := heros.z - r.position.y
@@ -54,4 +64,4 @@ static func vers_la_porte(arbre: SceneTree, heros: Vector3) -> Dictionary:
 		Vector3(heros.x, heros.y, r.position.y - DEHORS_M): z,
 		Vector3(heros.x, heros.y, r.end.y + DEHORS_M): r.size.y - z}
 	var depart: Vector3 = ecarts.keys().reduce(func(a: Vector3, b: Vector3) -> Vector3: return a if ecarts[a] <= ecarts[b] else b)
-	return {"depart": depart, "but": heros, "regarde": heros, "porte": "le mur le plus proche"}
+	return {"depart": depart, "porte": "le mur le plus proche", "ouverte": false, "point": depart}

@@ -40,7 +40,6 @@ const RELEVE := "relevé"  # l'origine de ceux d'un nécromancien (necromanciens
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Naissance := preload("res://scripts/naissance_ennemis.gd")
-const MarcheVersLaPorte := preload("res://scripts/marche_de_vague.gd")
 const HAUT := Vector3.UP
 const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vient pas
 const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
@@ -481,24 +480,13 @@ func _creer_le_suivant() -> void:
 		return
 	_echecs = 0
 	var ennemi := _placer(_a_creer.pop_front(), lieu, _rapides.pop_front(), loin)
+	# Le héros dans l'enceinte : il naît devant la porte, et vient le chercher par elle.
+	# Fermée, son chemin bute dessus : il la frappe jusqu'à ce qu'elle cède (ennemi.gd).
 	var porte := Naissance.vers_la_porte(get_tree(), _joueur.global_position)
-	if not porte.is_empty():
-		_viser_la_porte(ennemi, porte)
 	get_node("/root/Debug").noter("vagues", "vague %d : %s naît en %s, à %.0f m du héros, %s" % [numero, ennemi.id_pnj,
 		Vector3(lieu).snappedf(0.1), Vector3(lieu).distance_to(_joueur.global_position),
-		"hors de sa vue" + (", dehors : le héros est dans l'enceinte, il vise %s" % porte["porte"] if not porte.is_empty() else "")])
-
-
-# Le héros est dans l'enceinte : il marche sur la porte, comme une vague venue seule.
-func _viser_la_porte(ennemi: Node3D, porte: Dictionary) -> void:
-	var reglages: Dictionary = Catalogue.reglages_horloge().get("vague", {})
-	if not reglages.has("marche") or not "marche" in ennemi:
-		return
-	var rang := _vivants.size()
-	var cote: Vector3 = (porte["regarde"] - porte["but"]).cross(Vector3.UP).normalized()
-	ennemi.marche = MarcheVersLaPorte.new(ennemi, reglages["marche"], cote * 1.6 * ceilf(rang / 2.0) * (1.0 if rang % 2 == 0 else -1.0))
-	ennemi.marche.aller(porte["but"], porte["regarde"])
-	ennemi.set_meta("vers_la_porte", true)
+		"hors de sa vue" + (", dehors : le héros est dans l'enceinte, il passe par %s, %s" % [porte["porte"],
+			"ouverte" if porte["ouverte"] else "fermée, il la frappera"] if not porte.is_empty() else "")])
 
 
 # Le héros est dans une cour ou une forêt : le gros ne vient pas, et les petits dont il
@@ -653,14 +641,9 @@ func _ramener_les_perdus() -> void:
 	var batiment := _batiment_du_heros()
 	if batiment != null and batiment.get("ennemis_entrent") != true:
 		return
-	# Le héros dans l'enceinte, ils vont à la porte ; sorti, ils le cherchent à nouveau.
+	# Le héros dans l'enceinte : ils passent par la porte, on ne les pose pas à côté de lui.
 	if Naissance.dans_l_enceinte(_joueur.global_position):
 		return
-	for ennemi in _vivants:
-		if ennemi.get_meta("vers_la_porte", false):
-			ennemi.marche = null
-			ennemi.remove_meta("vers_la_porte")
-			get_node("/root/Debug").noter("vagues", "vague %d : %s quitte la porte, le héros est sorti" % [numero, ennemi.id_pnj])
 	var ici := _ou_arriver()
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
