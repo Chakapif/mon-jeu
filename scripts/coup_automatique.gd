@@ -90,6 +90,11 @@ func _sur_capacite_lancee(capacite: Dictionary) -> void:
 		engagee = true
 
 
+## Secondes avant le prochain coup.
+func attente() -> float:
+	return _attente
+
+
 ## Voir combat_joueur.gd, etirer_les_recharges().
 func etirer_l_attente(fois: float) -> void:
 	_attente *= fois

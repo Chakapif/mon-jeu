@@ -281,14 +281,40 @@ func _oursins() -> void:
 	_suivre(0, 20.0)
 	_toucher(0, "auto_attaque")
 	_verifier(_p.oursins.attend(0), "le coup automatique non plus")
+	var ecrites := []
+	_p.a_dire.connect(func(phrase: String) -> void: ecrites.append(phrase))
 	_toucher(0, "tir_puissant")
 	await _images(1)
 	_verifier(not _p.oursins.attend(0) and _note("oursin lancé"), "un coup le lance, et le journal le dit")
 	var t := await _jusqu_a(func() -> bool: return _note("oursin dépassé"), 12.0)
+	_verifier(ecrites.size() == 1 and "frappe" in ecrites[0], "et l'écran dit quoi faire : %s" % [ecrites])
 	_verifier(_note("oursin dépassé") and _punitions.is_empty(), "sans second coup, on le dépasse (%.1f s) : rien d'autre à payer" % t)
 	t = await _jusqu_a(func() -> bool: return _p.oursins.attend(0), 8.0)
 	_verifier(absf(t - 1.5) < 0.1 and _p.oursins.liste[0].noeud.position.distance_to(place) < 0.1,
 		"il revient à sa place en %.1f s" % t)
+	# Le coup automatique le soutient, mais ne suffit jamais seul.
+	var tient := []
+	for auto: bool in [false, true]:
+		await _ouvrir()
+		_suivre(0, 6.0)
+		_toucher(0, "coup_rapide")
+		var depuis := [0.0]
+		tient.append(await _jusqu_a(func() -> bool:
+			depuis[0] += 1.0 / 60.0
+			if auto and depuis[0] >= 1.0:
+				depuis[0] = 0.0
+				_p.oursins.soutenir(0, _c(), 1.0)
+			return _note("oursin dépassé"), 20.0))
+	_verifier(tient[1] > tient[0] + 0.3 and tient[1] < 15.0, "soutenu au coup automatique, il tient %.1f s au lieu de %.1f" % [tient[1], tient[0]])
+	# Frappé alors qu'on le double, il repasse devant.
+	await _ouvrir()
+	_suivre(0, 6.0)
+	_toucher(0, "coup_rapide")
+	await _jusqu_a(func() -> bool: return _p.oursins.ecart(0, _c()) < -2.0, 10.0)
+	_joueur.get_node("CombatJoueur")._recharges.clear()
+	_toucher(0, "coup_puissant")
+	await _images(40)
+	_verifier(not _note("oursin dépassé") and _p.oursins.ecart(0, _c()) > 0.0, "frappé en le doublant, il repasse devant (%.1f m)" % _p.oursins.ecart(0, _c()))
 	# Parer, dasher : ce temps-là ne lui compte pas.
 	for geste: String in ["blocage", "dash"]:
 		await _ouvrir()
