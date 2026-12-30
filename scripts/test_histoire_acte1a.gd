@@ -141,16 +141,16 @@ func _la_porte() -> void:
 		t += 1.0 / 60.0
 		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne", deja):
 			annonce = t
-		if arrivee < 0.0 and _vu("[histoire] la porte : la vague arrive maintenant", deja):
+		if arrivee < 0.0 and _vu("dit : roland : Ils viennent par ", deja):  # l'annonce du côté
 			arrivee = t
 		if coup < 0.0 and _vu("[vagues] coup 1 au château", deja):
 			coup = t
 	var venus := _nombre_venus()
-	print("        mesuré : cloche à %.1f s, vague là à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
+	print("        mesuré : cloche à %.1f s, « Ils viennent par … » à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
 	_verifier(_vu("la vague est appelée, elle s'annonce, %d ennemis, par " % int(r["ennemis"])) and venus >= 10 and venus <= 12,
 		"dix à douze ennemis (%d)" % venus)
 	_verifier(_vu("dit : roland : Ils viennent par ", deja), "Roland dit d'où ils viennent")
-	_verifier(annonce >= 0.0 and coup >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de la venue au premier coup (%.1f s)" % (coup - arrivee))
+	_verifier(annonce >= 0.0 and coup >= 0.0 and arrivee >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de l'annonce au premier coup (%.1f s)" % (coup - arrivee))
 	_verifier(_etape() == "02_la_porte/vague", "la porte est frappée, l'étape tient (%s)" % _etape())
 	for ennemi in vagues.ennemis_vivants():
 		if is_instance_valid(ennemi):
