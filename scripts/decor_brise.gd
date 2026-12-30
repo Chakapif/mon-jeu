@@ -5,8 +5,8 @@ extends Node
 ##     var decor := DecorBrise.de(elephant)
 ##     decor.casser(corps, forme, vers)
 ## Système « elephant_demolit » (carte d'essai), appelé par demolisseur.gd. Ne se casse que ce
-## qui est nommé dans data/elephant_demolit.json (« objets ») : étals, mannequins de bois,
-## charrette, clôture, petits rochers. Un corps qui porte un script est plus qu'un décor
+## qui est nommé dans data/elephant_demolit.json (« objets ») : étals, charrette, clôture,
+## petits rochers. Un corps qui porte un script est plus qu'un décor
 ## (coffre, personnage, pièce de la maison, porte) : jamais touché, même s'il en a le nom.
 ##
 ## Un nœud par carte. Il garde ce qui est cassé : l'éléphant mort, tout revient quand même.

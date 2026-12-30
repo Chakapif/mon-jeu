@@ -197,7 +197,8 @@ func _tester_ce_qui_se_casse() -> void:
 			noms.append(String(corps.name))
 			if corps.collision_layer == 0 or corps.has_meta("calque_d_avant"):
 				_verifier(false, "%s a retrouvé ses collisions après le calcul des chemins" % corps.name)
-	_verifier("EtalArmes" in noms and "Rock_1_A" in noms and "MannequinGauche" in noms, "étals, mannequins, petits rochers : %s" % [noms])
+	_verifier("EtalArmes" in noms and "Rock_1_A" in noms and "Charrette" in noms, "étals, charrette, petits rochers : %s" % [noms])
+	_verifier(not "MannequinGauche" in noms and not "MannequinDroit" in noms, "les mannequins de Roland, qui frappent, tiennent")
 	_verifier(noms.all(func(n: String) -> bool: return not n.begins_with("Rocher") and not n.begins_with("Mur") and not n.begins_with("Donjon")),
 		"les gros rochers et le château ne sont pas de ce décor-là")
 	var decor: Node = DecorBrise.de(_joueur)

@@ -5,7 +5,6 @@
 	"arbres": {"marge_m": 0.3, "a_la_fois": 4, "de_cote": 1.2},
 	"objets": [
 		{"debut": "Etal", "matiere": "bois"},
-		{"debut": "Mannequin", "matiere": "bois"},
 		{"debut": "Charrette", "matiere": "bois"},
 		{"debut": "Caisse", "matiere": "bois"},
 		{"debut": "Tonneau", "matiere": "bois"},
