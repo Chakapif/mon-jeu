@@ -529,6 +529,15 @@ func _echecs_du_chrono() -> void:
 	await _secondes(0.1)
 	_calmer()
 	await _vers_la_barriere()
+	_personnage.immortel = true
+	_boss.chrono = 0.05
+	await _secondes(0.2)
+	_verifier(_personnage.est_vivant() and _boss.etape == Etape.BARRIERE, "sous /immortel, l'explosion ne tue pas")
+	await _attendre(Etape.DUEL, 5.0)
+	_verifier(_boss.etape == Etape.DUEL and _boss.dalle != null, "et le duel recommence, au lieu de rester sans arche ni chrono")
+	_personnage.immortel = false
+	_calmer()
+	await _vers_la_barriere()
 	_boss.chrono = 0.05
 	await _secondes(0.2)
 	_verifier(not _personnage.est_vivant(), "premier passage, aucun élément : on meurt")
