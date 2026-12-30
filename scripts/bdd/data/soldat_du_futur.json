@@ -26,8 +26,11 @@
 	"_malus": "Tant qu'il agit (fusil en main, et apres_l_avoir_repose_s ensuite), une case en haut à droite, à gauche de la minimap. degats : le nombre vient de fragile.part_recue. annonce_s : son nom reste tant de secondes en grand, quand on devient le Soldat. Icône provisoire, celle du fusil.",
 	"malus": {
 		"nom": "Vous n'avez rien à faire là !", "phrase": "Le monde lui-même vous traite comme une anomalie !",
-		"degats": "Dégâts subis : + %d %%", "icone": "res://assets/icones/capacites/fusil_soldat.svg", "annonce_s": 2.5
+		"degats": "Dégâts subis : + %d %%", "icone": "res://assets/icones/capacites/fusil_soldat.svg", "annonce_s": 2.5,
+		"meteorites": "Météorites : %d %% plus souvent, %d %% plus près"
 	},
+	"_meteorites": "Tant que le malus agit (meteorites.gd) : l'attente entre deux météorites passe plus_souvent fois plus vite, et elles tombent plus_pres fois plus près de lui.",
+	"meteorites": { "plus_souvent": 1.75, "plus_pres": 1.75 },
 	"_monde_hostile": "Tant que le malus agit. paliers_s : secondes au même endroit pour chaque palier (1, 3, 5 minutes). zone_m : s'en éloigner de tant fait redescendre d'un palier. palier_1 : toutes les entre_s, les ennemis à moins de rayon_m qui attendent (même endormis) se tournent vers lui, acharnement_s sans abandonner ; le vent se lève (grains de poussière sur rayon_m autour de lui, à force_m_s) et nombre oiseaux s'envolent pour partir à loin_m en depart_s. Choix provisoires.",
 	"monde_hostile": {
 		"paliers_s": [60.0, 180.0, 300.0], "zone_m": 40.0,
