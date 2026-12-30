@@ -106,9 +106,12 @@ func toucher_le_joueur(auteur: String, attaque: String) -> bool:
 	return true
 
 
-## Le joueur est dans un feu qui dure : il paie en entrant, puis s'il y reste.
+## Le joueur est dans un feu qui dure : il paie en entrant, puis s'il y reste. Une attaque qui
+## ne dure pas (sans « passage_s ») : un coup, comme un autre.
 func bruler(attaque: String) -> bool:
-	return _nouveau_passage(attaque, "joueur") and toucher_le_joueur("vorndrak", attaque)
+	if fiche(attaque).has("passage_s") and not _nouveau_passage(attaque, "joueur"):
+		return false
+	return toucher_le_joueur("vorndrak", attaque)
 
 
 ## Elle se blesse toute seule : [param part] de sa vie, jamais jusqu'à en mourir.
