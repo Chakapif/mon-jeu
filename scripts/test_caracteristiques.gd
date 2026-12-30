@@ -54,6 +54,7 @@ func _verifier(condition: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
+	load("res://scripts/talents.gd").sans_acquis = true  # ce que les niveaux ajoutent : test_talents_arc.gd
 	for carte in ["", "essai"]:
 		Catalogue.choisir_reglages(carte)
 		_verifier(Catalogue.systeme_actif("caracteristiques") == (carte == "essai"), "allumé sur la carte d'essai, elle seule : « %s »" % carte)

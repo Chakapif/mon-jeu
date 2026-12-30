@@ -51,6 +51,7 @@ func _base(id: String) -> int:
 
 
 func _lancer() -> void:
+	load("res://scripts/talents.gd").sans_acquis = true  # ce que les niveaux ajoutent : test_talents_arc.gd
 	Catalogue.choisir_reglages("")
 	await _carte_de_jeu()
 	Catalogue.choisir_reglages("essai")

@@ -23,6 +23,7 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
+	load("res://scripts/talents.gd").sans_acquis = true  # ce que les niveaux ajoutent : test_talents_arc.gd
 	await _charger(JEU)
 	_verifier(not _combat.has_node("CoupAutomatique"), "carte de jeu : pas d'arme qui frappe seule")
 	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
@@ -125,7 +126,6 @@ func _lancer() -> void:
 
 	print("-- Niveau et mort --")
 	var perso: Personnage = root.get_node("Joueur").personnage
-	Catalogue.arbre_talents()["acquis"] = []  # la cadence que donnent les niveaux a son test
 	perso.gagner_niveaux(9)
 	await _face(1.8)
 	_coups = 0
