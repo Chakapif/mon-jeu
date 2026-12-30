@@ -189,6 +189,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | La salve de runes dorée | jouable |
 | Runes des boss | jouable |
 | Dague rapide, épée moyenne, hache lente | jouable |
+| Le siège en deux temps : dix vagues au château | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
 | Le Soldat du futur | jouable |
@@ -3303,6 +3304,23 @@ La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux
 | Dague : portée du coup (m) | — | 2 | `scripts/bdd/data/objets.json` |
 | Hache : recul de chaque coup (m) | — | 0.5 | `scripts/bdd/data/objets.json` |
 | Recul de la touche 1 : au plus tant de fois celui de l'épée | 1.5 | 1.5 | `scripts/bdd/data/reglages.json` |
+
+## Le siège en deux temps : dix vagues au château
+
+**État** : jouable (suivi : [#729](https://github.com/Chakapif/mon-jeu/issues/729))
+
+Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix, chacune plus forte que la précédente, sans menu ni mise en garde, plus souvent qu'avant et toujours pour de bon. Quand l'une arrive, « Vague 3 sur 10 » s'affiche. Rien n'est réparé entre deux : un mur percé, une porte enfoncée ou un étal pillé le restent, même en quittant le jeu, jusqu'à ce qu'on les répare. Après la dixième, les vagues reprennent leur cours ordinaire : le repli vers la gorge viendra ensuite.
+
+- **Où** : Le château : elles arrivent d'un côté qui change à chaque fois.
+- **Comment l'essayer** : Attendre près du château, ou taper /vague seule pour faire venir la prochaine tout de suite. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre.
+- **Pour le mettre dans le jeu** : Pas avant le deuxième temps (le repli vers la gorge). Il faudrait aussi les vagues venues seules et le château qui se casse sur la carte de jeu : ajouter "jeu" aux lignes « horloge_du_monde », « chateau_cassable » et « siege_deux_temps » de scripts/bdd/data/systemes_reserves.json, et les mettre à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| vagues du premier temps | 10 | 10 | `scripts/bdd/data/siege_deux_temps.json` |
+| d'une vague à la suivante, au plus tôt et au plus tard (s) | [300.0, 420.0] | [300.0, 420.0] | `scripts/bdd/data/siege_deux_temps.json` |
+| ce qu'une vague du siège ne fait jamais | ["passer", "eprouver"] | ["passer", "eprouver"] | `scripts/bdd/data/siege_deux_temps.json` |
+| la première vague, après (s) | 480 | 480 | `scripts/bdd/data/horloge_du_monde.json` |
 
 ## Signes en fer forgé
 
