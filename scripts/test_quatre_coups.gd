@@ -35,6 +35,7 @@ func _lancer() -> void:
 	await _ce_qu_on_voit()
 	await _la_carte_trois_coups()
 	await _avec_un_bouclier()
+	await _sans_le_systeme()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -448,3 +449,29 @@ func _avec_un_bouclier() -> void:
 	await _temps(2.0)
 	_quatre.hasard = randf
 	_s_equiper({"bouclier": ""})
+
+
+# --- Le système éteint ----------------------------------------------------------------
+
+# Une carte qui prend les fiches de Jeanzantest sans l'allumer (les mines) garde les siennes.
+func _sans_le_systeme() -> void:
+	print("\n-- Système éteint : tout est comme avant --")
+	Catalogue.forcer_systeme("quatre_coups", false)
+	OS.remove_logger(_oreille)
+	await _ouvrir()
+	await _au_niveau(10)
+	await _se_preparer("epee", "cuirasse", "ecu")
+	var hud: Node = current_scene.get_node("Hud")
+	var points: Label = hud.get_node("Racine/JaugeUltime")._points
+	_combat._charges = 3
+	await _images()
+	_verifier(_pouvoirs.quatre_coups == null and points.is_visible_in_tree() and points.text == "Coup brutal  ●●●○", "personne ne compte pour les touches 2 et 4, et les points du coup brutal sont là : « %s »" % points.text)
+	_combat._charges = 0
+	await _poser(Vector3(0.0, 0.0, 1.8), 900000)
+	var refuse: bool = not _combat.lancer("coup_brutal")
+	await _donner_des_coups(4)
+	_verifier(refuse and _combat.lancer("coup_brutal") and is_equal_approx(_reste("coup_brutal"), 1.0), "le coup brutal se charge en quatre coups simples, puis 1 s (%.1f s)" % _reste("coup_brutal"))
+	var bulle: String = hud.emplacements_sorts[1]._get_tooltip(Vector2.ZERO)
+	_verifier(is_equal_approx(Styles.armure_de("ecu"), 0.09) and "Prêt après 4 coups simples qui touchent" in bulle and not "Allumée" in bulle and not "allumée" in Styles.precision(Catalogue.obtenir_objet("ecu")),
+		"l'écu arrête 9 %% des coups, et les textes ne parlent de rien d'allumé « %s »" % bulle)
+	await _temps(1.0)
