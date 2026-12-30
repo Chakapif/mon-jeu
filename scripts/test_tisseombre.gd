@@ -64,7 +64,7 @@ func _lancer() -> void:
 	_t.explique = true
 	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
-			["dispersion", _dispersion], ["bouclier", _bouclier], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
+			["dispersion", _dispersion], ["bouclier", _bouclier], ["maelle", _maelle], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
 			await partie[1].call()
 	print("=== %d échec(s) ===" % _echecs)
@@ -578,6 +578,44 @@ func _bouclier() -> void:
 	_verifier(not salve._sans_bouclier(_combat), "et la salve compte de nouveau sur lui")
 	_combat.interrompre()
 	salve.free()
+
+
+func _maelle() -> void:
+	print("\n-- Maëlle le voit faire --")
+	var memoire = _donnees.histoire
+	var gardee: Dictionary = memoire.vers_dictionnaire()
+	memoire.charger_dictionnaire({})
+	var traces: Array = []
+	var noter := func(l: String) -> void: traces.append(l)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var maelle: Node3D = null
+	for pnj: Node in _banc.scene.get_tree().get_nodes_in_group("pnj_amicaux"):
+		if pnj.id_pnj == "pnj_villageoise":
+			maelle = pnj
+	_verifier(maelle != null and maelle.donnees["reactions"].has("tisseombre"), "Maëlle est là, sa phrase est dans ses données")
+	if maelle == null:
+		return
+	var reaction: Dictionary = maelle.donnees["reactions"]["tisseombre"]
+	var a_plat := func() -> float: return ((maelle.global_position - _banc.joueur.global_position) * Vector3(1, 0, 1)).length()
+	for cas: Array in [[float(reaction["rayon_m"]) + 3.0, false, false, "trop loin : rien"],
+			[3.0, false, true, "à 3 m, un sort : elle recule d'un pas et le dit"],
+			[3.0, false, false, "une fois seulement pour ce héros"],
+			[3.0, true, true, "un autre héros, une autre mémoire : elle le dit à son tour"]]:
+		await _nouveau()
+		if cas[1]:
+			memoire.charger_dictionnaire({})
+		maelle.global_position = _banc.joueur.global_position + Vector3(cas[0], 0.0, 0.0)
+		var avant: float = a_plat.call()
+		var lignes := traces.size()
+		_combat.lancer(Tisseombre.MALEDICTION)
+		await _secondes(0.6)
+		var recul: float = a_plat.call() - avant
+		var dit := traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre]") and str(reaction["phrase"]) in l)
+		_verifier(dit == cas[2] and (absf(recul - float(reaction["recul_m"])) < 0.05 if cas[2] else absf(recul) < 0.01),
+			"%s (recul %.2f m, %s au journal)" % [cas[3], recul, "dit" if dit else "rien"])
+	_verifier(memoire.sait(Tisseombre.A_VU % "pnj_villageoise"), "c'est écrit dans la mémoire du monde du héros")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	memoire.charger_dictionnaire(gardee)
 
 
 func _mourir() -> void:
