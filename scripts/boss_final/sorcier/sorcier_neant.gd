@@ -224,10 +224,13 @@ func bascule_s() -> float:
 	return float(reglages["bascule"]["toutes_les_s"][phase()])
 
 
-func sonner(cle: String, point: Vector3) -> void:
+## Vrai si le son est parti (un son provisoire n'existe que sur la carte d'essai).
+func sonner(cle: String, point: Vector3) -> bool:
 	var evenement: String = reglages["sons"].get(cle, "")
-	if evenement != "":
-		get_node("/root/Sons").jouer(evenement, point)
+	var sons := get_node("/root/Sons")
+	if evenement == "" or not sons.evenements.has(evenement):
+		return false
+	return sons.jouer(evenement, point) != null
 
 
 ## Une ligne dans le journal de partie : « [boss final] Sorcier, phase 3 : neant rouge ».
