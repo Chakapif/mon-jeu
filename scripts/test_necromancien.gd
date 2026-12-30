@@ -405,15 +405,21 @@ func _tester_une_vraie_vague() -> void:
 		return
 	_lui = tous[0]
 	_verifier(_lui.tours != null, "il attend son tour pour lancer son crâne")
-	# On tue tout sauf lui : il relève, et la vague attend ses relevés.
+	# On tue ceux qui sont près de lui : il relève, et la vague attend ses relevés. Tombés trop
+	# loin, dès leur arrivée, il ne pourrait en relever aucun.
+	var assez_pres := float(_lui._reglages["relever"]["rayon_m"]) - 3.0
 	await _attendre(func() -> bool:
 		_personnage.restaurer_tout()
 		for ennemi in get_nodes_in_group("ennemis"):
-			if ennemi != _lui and ennemi.est_vivant() and ennemi.get_meta("origine", "") != "relevé":
+			if ennemi != _lui and ennemi.est_vivant() and ennemi.get_meta("origine", "") != "relevé" \
+					and ennemi.global_position.distance_to(_lui.global_position) < assez_pres:
 				ennemi.subir_degats(ennemi.pv_max * 3)
 		return _lui.releves > 0, 25.0)
 	_verifier(_lui.releves > 0 and _lui.releves <= 3, "il en relève %d" % _lui.releves)
 	_lui.subir_degats(_lui.pv_max * 3)
+	for ennemi in get_nodes_in_group("ennemis"):  # ceux qui étaient restés loin de lui
+		if ennemi != _lui and ennemi.est_vivant() and ennemi.get_meta("origine", "") != "relevé":
+			ennemi.subir_degats(ennemi.pv_max * 3)
 	await _images(5)
 	_verifier(_vagues.en_cours() and _vagues.numero == 6 and _vagues.restants() == _releves().size(),
 		"lui mort, la vague attend encore ses %d relevés" % _vagues.restants())

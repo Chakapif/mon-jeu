@@ -4,8 +4,8 @@
 	"description": "Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.",
 	"ou": "Première vague vers {horloge_du_monde.json:evenements.vagues.premier_s} secondes de jeu, dragons vers {horloge_du_monde.json:evenements.dragons.premier_s}.",
 	"lieu": null,
-	"sans_bouton": "Elles viennent toutes seules. Pour en voir une tout de suite : /vague 1.",
-	"comment": "Joue, et regarde le ciel et l'horizon. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.",
+	"commande": "/vague seule",
+	"comment": "Le bouton en annonce une tout de suite ; sinon, elle vient à son heure. Regarde le ciel et l'horizon autour du château. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.",
 	"trace": "\\[monde\\] (vagues|dragons) n° \\d+ est là",
 	"reglages": [
 		{"nom": "Première vague, écart entre deux, durée des signes (s)", "fichier": "horloge_du_monde.json", "cle": "evenements.vagues"},
