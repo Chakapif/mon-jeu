@@ -133,7 +133,7 @@ func _tester_les_sortes() -> void:
 	await _images(2)
 	var vus := {}
 	for essai in [["auto", "auto_attaque", 50, 1000], ["sort", "foudre", 200, 1000],
-			["gros", "foudre", 300, 1000], ["mort", "auto_attaque", 80, 60]]:
+			["gros", "foudre", 300, 1000], ["mort", "auto_attaque", 80, 60], ["loup", "morsure du loup", 40, 1000]]:
 		cible.personnage.definir_pv_max(essai[3])
 		cible.personnage.definir_pv(essai[3])
 		_frapper(cible, essai[2], essai[1])
@@ -145,6 +145,8 @@ func _tester_les_sortes() -> void:
 	_verifier(vus["auto"] == ["50", 20, Color.WHITE], "coup automatique : petit et blanc")
 	_verifier(vus["sort"][0] == "200" and vus["sort"][1] > vus["auto"][1] and vus["sort"][2].b < 0.5, "sort : plus gros, jaune")
 	_verifier(vus["gros"][0] == "300" and vus["gros"][1] > vus["sort"][1], "un quart de sa vie d'un coup : plus gros encore")
+	_verifier(vus["loup"][0] == "40" and vus["loup"][2] != vus["sort"][2] and vus["loup"][2] != vus["auto"][2],
+		"morsure du loup : sa couleur à lui, ni blanche ni jaune")
 	_verifier(vus["mort"][0] == "80" and vus["mort"][1] == vus["gros"][1],
 		"coup qui tue : gros, et toute sa force (80, pas les 60 qui restaient)")
 	# Un autre squelette : celui-ci est mort, lui rendre sa vie ne le relève pas et

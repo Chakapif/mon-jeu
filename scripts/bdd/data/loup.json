@@ -21,8 +21,9 @@
 		"loin_de_la_camera_m": 1.2
 	},
 	"morsure": {
-		"part_du_heros": 0.1,
-		"recharge_s": 2.4,
+		"_part_de_l_attaque": "Chaque morsure vaut cette part de l'attaque automatique du héros, /degats compris. Une morsure toutes les « recharge_s ». Choix provisoire du 30/12 (avant : un dixième de ses dégâts, toutes les 2,4 s).",
+		"part_de_l_attaque": 0.3,
+		"recharge_s": 1.2,
 		"annonce_s": 0.35,
 		"crocs_a_s": 0.7,
 		"portee_m": 1.3,
