@@ -647,7 +647,7 @@ Pour en poser sur une carte :
 1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
 2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
 3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
-   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+   `{"postes": [{"x": 178, "z": 40, "cap_degres": -90}]}`.
 
 Ses archers sont sous `"equipage"` : quel tireur de `pnjs.json`, leur `nombre` (0 : aucun ;
 trois places dans la nacelle, `places_m`, en mètres : côté, hauteur, avant), et le temps
@@ -760,6 +760,35 @@ n'est écrite dans le code : pour un autre château, seules les données changen
 
 Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
 `Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
+
+## La gare et le train (`gare.gd`, `voyage.gd`, `gare.json`, système `gare`)
+
+`gare.json` : `destinations` (la carte, son nom, ce que dit le chauffeur ; `{etat}` y
+devient l'état de la partie de l'autre carte), vitesses en m/s, durées en secondes.
+`trace` : la voie et le quai. `train` : les voitures, de la tête à la queue, avec leur
+modèle ; leur taille se mesure toute seule. `decor` : les objets du quai. Chacun se
+remplace en entier dans `essai/gare.json`. Une seule destination :
+son avertissement s'affiche tout de suite ; plusieurs : d'abord la liste. Le chauffeur
+est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
+
+À bord, le nœud Player porte la méta `position_a_ecrire` : c'est elle que
+`sauvegarde.gd` écrit, pas la place dans le wagon. Au départ c'est le quai ; à
+l'arrivée, l'ancienne place, jusqu'à la descente.
+
+Deux sortes de voie (`voie.gd`). `"boucle": false`, carte de jeu : une impasse, le train
+arrive la locomotive devant et repart en reculant. `"boucle": true`, carte d'essai : il
+n'y va que dans un sens. Les rails sont partout au-dessus du sol : à revoir si le terrain
+change au sud du château. La gare de la carte de jeu ne change qu'avec l'accord du game
+designer : `test_gare.gd` vérifie ses nombres.
+
+Pour ne presque rien coûter de loin (`vue_de_loin.gd`) : `loin` et `loin_m` donnent à une
+voiture, au quai ou à un objet une version simple et sans ombre au-delà de cette distance ;
+`visible_m` cache un petit objet. Un modèle changé : refaire sa version simple avec
+`python3 outils/gare/loin.py assets/gare`. Galerie fermée, son intérieur ne se dessine pas.
+
+Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
+retour au quai (demandé, ou l'autre carte ne s'ouvre pas), carte changée (avec la durée du
+tunnel), à quai, et qui se tenait sur la voie quand le train s'est arrêté (il est posé à côté).
 
 ## Boss, créatures neutres, étourdissement
 

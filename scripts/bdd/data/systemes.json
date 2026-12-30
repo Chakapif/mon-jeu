@@ -169,6 +169,7 @@
 	"planeur": false,
 	"vol_combat_vif": false,
 	"chute_au_sol": false,
+	"gare": true,
 	"corps_au_sol": false,
 	"signes_realistes": false,
 	"tisseombre": false,
