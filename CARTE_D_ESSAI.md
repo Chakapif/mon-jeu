@@ -10,6 +10,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
+| De vraies armes pour le héros | jouable |
 | Attaque 1 en zone (test) | jouable |
 | /degats 1000 : ton attaque fait 1000 | jouable |
 | L'arme frappe seule | jouable |
@@ -113,6 +114,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
+| La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
@@ -237,6 +239,27 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Poses avec l'arbalète (noms des clips) | { "repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | { "repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
+
+## De vraies armes pour le héros
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton garde l'ancien : on en cherche un autre. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.
+
+- **Où** : Partout sur la carte d'essai : en main, dans le dos et au sol.
+- **Comment l'essayer** : Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "armes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Modèle de l'épée | res://assets/armes_heros/epee.glb | res://assets/armes_heros/epee.glb | `scripts/bdd/data/objets.json` |
+| Modèle de la hache | res://assets/armes_heros/hache.glb | res://assets/armes_heros/hache.glb | `scripts/bdd/data/objets.json` |
+| Modèle de la dague | res://assets/armes_heros/dague.glb | res://assets/armes_heros/dague.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'arc | res://assets/armes_heros/arc.glb | res://assets/armes_heros/arc.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
+| Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
+| Modèle du bouclier rond | res://assets/armes_heros/bouclier_rond.glb | res://assets/armes_heros/bouclier_rond.glb | `scripts/bdd/data/objets.json` |
+| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
 
 ## Attaque 1 en zone (test)
 
@@ -1926,6 +1949,33 @@ Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est ét
 | À bout, étourdi : sous cette part de sa vie | 0.35 | 0.35 | `scripts/bdd/data/coups_d_adresse.json` |
 | Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
 | Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
+
+## La bombe de choc, la charge et la flèche explosive mettent à terre
+
+**État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
+
+Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche explosive s'envole, retombe, reste au sol puis se relève. Plus il est près du centre, plus il part haut et loin. Un mur lui fait plus mal, une chute de haut aussi. Un éléphant, un infernal ou un gardien chancelle sans tomber ; un boss encaisse et continue. Tout juste relevé, un ennemi ne retombe pas pendant 4 secondes.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lancer une bombe de choc au milieu d'un groupe, puis frapper ceux qui sont à terre. À essayer aussi : au pied d'un mur, et au bord d'une île. F1, « La bombe de choc met à terre » : pour comparer avec l'ancienne.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "mise_a_terre" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json, avec "controles" et "objets_a_lancer".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur de l'envol, au bord et au centre (m) | [0.8, 2.2] | [0.8, 2.2] | `scripts/bdd/data/controles.json` |
+| Écart entre deux voisins, au moins (degrés) | 30 | 30 | `scripts/bdd/data/controles.json` |
+| Temps à terre (s) | [1.5, 2.0] | [1.5, 2.0] | `scripts/bdd/data/controles.json` |
+| Répit après s'être relevé (s) | 4 | 4 | `scripts/bdd/data/controles.json` |
+| Dégâts du choc | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Dégâts contre un mur | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Vie perdue par mètre de chute, au-delà de 3 m | 0.05 | 0.05 | `scripts/bdd/data/controles.json` |
+| Trop grand pour tomber, à partir de (m) | 2.6 | 2.6 | `scripts/bdd/data/controles.json` |
+| Distance et rayon | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | `scripts/bdd/data/objets.json` |
+| Ce que dit la bombe de choc | Projette les ennemis tout autour. Contre un mur, ils sont étourdis. | Projette en l'air les ennemis tout autour, puis les laisse à terre. Contre un mur, ils se font plus mal. | `scripts/bdd/data/objets.json` |
+| La charge du chevalier met à terre | — | true | `scripts/bdd/data/capacites.json` |
+| Ce que dit la charge du chevalier | Fonce sur {distance} m, blesse et repousse tout. Contre un mur, l'ennemi est étourdi. S'arrête au bord d'un vide. | Fonce sur {distance} m, blesse et renverse tout. Un mur fait plus mal à l'ennemi. S'arrête au bord d'un vide. | `scripts/bdd/data/capacites.json` |
+| La flèche explosive met à terre | — | true | `scripts/bdd/data/capacites.json` |
+| Ce que dit la flèche explosive | Se plante, puis explose après {meche_s} s et repousse à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | Se plante, puis explose après {meche_s} s et renverse tout à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | `scripts/bdd/data/capacites.json` |
 
 ## Regarder un modèle du jeu, avec /montrer
 
