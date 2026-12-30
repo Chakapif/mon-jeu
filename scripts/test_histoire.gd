@@ -153,6 +153,7 @@ func _tester_le_parcours() -> void:
 	d.note.connect(notes.append)
 	d.avancer()
 	_verifier(d.quete_en_cours().get("numero", 0) == 1, "la première quête commence seule")
+	_verifier(d.reprises("pnj_marchande_armes").is_empty(), "Gaspard vivant : Isaure ne fait que son métier")
 	var pas_bloque := true
 	for numero in range(1, 19):
 		var fiche := d.quete_en_cours()
@@ -203,6 +204,9 @@ func _tester_le_parcours() -> void:
 	_verifier(memoire.est_mort("roland") and memoire.est_mort("gaspard") and memoire.est_mort("maelle"),
 		"Roland, Gaspard et Maëlle sont morts")
 	_verifier(d.replique("pnj_maitre_d_armes") == "" and not d.attend("pnj_maitre_d_armes"), "un mort ne parle plus")
+	_verifier(",".join(d.reprises("pnj_marchande_armes")) == "gaspard" and ",".join(d.reprises("pnj_marchand_armures")) == "roland",
+		"Isaure reprend le métier de Gaspard, Thibault celui de Roland")
+	_verifier(d.reprises("pnj_maitre_d_armes").is_empty(), "un mort ne reprend rien")
 	_verifier(memoire.sait("choix:enfant") and memoire.sait("choix:dernier_nom"), "les choix sont retenus")
 	_verifier(Compte.sait(_compte, "fin_vue") and not memoire.faits.has("compte:fin_vue"),
 		"« compte:fin_vue » va au compte : il survit au héros")
