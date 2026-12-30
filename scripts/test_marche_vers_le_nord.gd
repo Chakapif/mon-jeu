@@ -164,6 +164,7 @@ func _tester_le_tremplin() -> void:
 			var bloque := await _sortir_a_pied(nav)
 			_verifier(bloque == "", "%s : de là, on marche jusqu'à la porte du château %s" % [nom, bloque])
 			_verifier(haut > 30.0 and COUR.has_point(_plat(pose)), "%s : arrive dans l'enceinte du château" % nom)
+	await _tester_le_recoin(nav)
 
 
 # Les ennemis trop près, debout ou à leur poste : qui, et à combien de mètres.
@@ -178,7 +179,6 @@ func _ennemis_pres(point: Vector3) -> Array:
 			if poste["position"].distance_to(point) < LIBRE_M:
 				tous.append("un poste à %.0f m" % poste["position"].distance_to(point))
 	return tous
-	await _tester_le_recoin(nav)
 
 
 # Perché là où un vol a fini, il doit pouvoir repartir à pied.
