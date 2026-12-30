@@ -87,7 +87,10 @@ static func fautes(dossier := DOSSIER) -> Array[String]:
 				resultat.append("%s : il manque la phrase du journal" % la)
 			elif str(etape["journal"]).length() > 70:
 				resultat.append("%s : phrase du journal trop longue" % la)
-			for phrase in etape.get("phrases", []) + etape.get("fin", {}).get("phrases", []):
+			var a_dire: Array = etape.get("phrases", []) + etape.get("phrases_fin", []) + etape.get("pas_encore", [])
+			for option: Dictionary in etape.get("options", []):
+				a_dire.append_array(option.get("phrases", []))
+			for phrase in a_dire:
 				if not phrase is Dictionary or not phrase.has("texte") or not phrase.has("voix"):
 					resultat.append("%s : une phrase s'écrit {\"qui\", \"texte\", \"voix\"}" % la)
 			match etape.get("type", ""):

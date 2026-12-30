@@ -1,7 +1,7 @@
 [
 	{
 		"id": "quete_squelettes",
-		"description": "Trois squelettes marchent à l'ouest, dos au château. Couche-les.",
+		"description": "Ils sont trois, à l'ouest, dos au château. Couche-les.",
 		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 3, "libelle": "Squelettes tués"},
 		"recompense": {
 			"niveaux": 1,
@@ -13,11 +13,11 @@
 			}
 		},
 		"textes": {
-			"proposition": "Trois tas d'os marchent à l'ouest, dos au château. Couche-les.",
-			"en_cours": "À l'ouest, dos au château. Trois. Frappe jusqu'à ce qu'ils restent à terre.",
+			"proposition": "Ils sont trois, à l'ouest, dos au château. Couche-les.",
+			"en_cours": "Ils sont trois, à l'ouest, dos au château. Frappe jusqu'à ce qu'ils restent à terre.",
 			"a_rendre": "Tu es encore debout. Celui d'avant n'a pas eu le temps de choisir. Toi, choisis.",
 			"terminee": "La pluie ne s'arrête pas.",
-			"proposition_suivante": "Ils se sont relevés. Trois encore, à l'ouest. Gaspard vend de quoi durer, près de la porte du château."
+			"proposition_suivante": "Ils se sont relevés. Ils sont trois, à l'ouest. Gaspard vend de quoi durer, près de la porte du château."
 		}
 	}
 ]

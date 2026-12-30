@@ -12,6 +12,7 @@ extends RefCounted
 ## Mode d'emploi : scripts/bdd/data/essai/histoire/LISEZMOI.md.
 
 const Recit := preload("res://scripts/histoire/recit.gd")
+const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Butin := preload("res://scripts/butin.gd")
 
@@ -27,7 +28,7 @@ signal note(message: String)
 ## Une étape « script » commence : histoire.gd crée son nœud.
 signal script_demande(etape: Dictionary)
 
-var joueur: Object
+var joueur  # joueur.gd (l'autoload, ou un Joueur.new() des tests)
 var dossier := Recit.DOSSIER
 ## Le compte de la sauvegarde (le mur des noms) ; une fonction, car il est relu.
 var lire_compte := func() -> Dictionary: return {}
@@ -35,11 +36,11 @@ var _regex := {}
 var _note_en_cours := false
 
 
-func _init(le_joueur: Object = null) -> void:
+func _init(le_joueur = null) -> void:
 	joueur = le_joueur
 
 
-func memoire() -> RefCounted:
+func memoire() -> Memoire:
 	return joueur.histoire
 
 
@@ -241,6 +242,13 @@ func replique(id_pnj: String, etape_seulement := false) -> String:
 	var qui := Recit.qui_est(id_pnj, dossier)
 	if qui == "":
 		qui = id_pnj
+	var dite := _replique(qui, etape_seulement)
+	if dite != "":
+		_noter("dit : %s : %s" % [qui, dite.replace("\n", " / ")])
+	return dite
+
+
+func _replique(qui: String, etape_seulement: bool) -> String:
 	if memoire().est_mort(qui):
 		return ""
 	var etape := etape_en_cours()

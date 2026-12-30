@@ -250,7 +250,7 @@ func _personnage_touche(touche: Dictionary) -> Node3D:
 func _ouvrir(pnj: Node3D) -> void:
 	var joueur := _joueur()
 	# Une étape de l'histoire attend ce marchand : il parle d'abord (histoire.gd).
-	var histoire: Node = get_node_or_null("/root/Histoire")
+	var histoire = get_node_or_null("/root/Histoire")
 	var attendu: bool = histoire != null and histoire.attend(pnj.id_pnj)
 	for metier: Array in [["marchand", commerce_demande], ["maitre_d_armes", maitre_demande],
 			["enchanteur", enchanteur_demande], ["montreur", montreur_demande]]:
@@ -284,7 +284,7 @@ func _afficher() -> void:
 		texte.text = quetes.texte_de(_quete)
 	# L'histoire (histoire.gd) : une étape qui attend ce personnage, ou, s'il n'a rien
 	# d'autre à dire, ce qu'il dit selon la mémoire du monde.
-	var histoire: Node = get_node_or_null("/root/Histoire")
+	var histoire = get_node_or_null("/root/Histoire")
 	if histoire != null:
 		var dite: String = histoire.replique(_interlocuteur.id_pnj, _quete == "")
 		if dite != "":

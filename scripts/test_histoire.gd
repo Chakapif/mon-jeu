@@ -44,7 +44,7 @@ func _verifier(condition: bool, intitule: String) -> void:
 	print("[OK]    " if condition else "[ECHEC] ", intitule)
 
 
-func _nouveau(joueur: Object) -> Deroulement:
+func _nouveau(joueur) -> Deroulement:
 	var d := Deroulement.new(joueur)
 	d.lire_compte = func() -> Dictionary: return _compte
 	return d
@@ -72,9 +72,10 @@ func _tester_les_fiches() -> void:
 	_verifier(not soldat, "le Soldat du futur n'apparaît nulle part")
 	for n in [1, 2, 7, 11, 13, 14, 16, 17]:
 		var fiche := Recit.par_numero(n)
-		var branchee: bool = fiche["etapes"].any(func(e: Dictionary) -> bool:
-			return e["type"] == "quete" or e.has("cible") or e.has("carte")
-				or e.has("trace") and not str(e["trace"]).begins_with("\\[histoire\\]"))
+		var branchee := false
+		for e: Dictionary in fiche["etapes"]:
+			var par_trace: bool = e.has("trace") and not str(e["trace"]).begins_with("\\[histoire\\]")
+			branchee = branchee or e["type"] == "quete" or e.has("cible") or e.has("carte") or par_trace
 		_verifier(branchee, "quête %d : branchée sur son combat" % n)
 
 
@@ -97,7 +98,7 @@ func _tester_la_memoire() -> void:
 
 # Fait l'étape en cours comme le ferait le joueur.
 func _faire(d: Deroulement, etape: Dictionary) -> String:
-	var joueur: Object = d.joueur
+	var joueur = d.joueur
 	match etape["type"]:
 		"aller":
 			if etape.has("carte"):
@@ -133,7 +134,7 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 
 
 # Sauvé puis relu, comme le fait sauvegarde.gd (JSON, nombres en flottants).
-func _recharger(joueur: Object) -> Object:
+func _recharger(joueur):
 	var relu := Joueur.new()
 	relu.charger_dictionnaire(JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire())))
 	joueur.free()
@@ -143,8 +144,10 @@ func _recharger(joueur: Object) -> Object:
 func _tester_le_parcours() -> void:
 	print("\n-- Les dix-huit, d'un bout à l'autre --")
 	_compte = {}
-	var joueur: Object = Joueur.new()
+	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
+	var notes: Array[String] = []
+	d.note.connect(notes.append)
 	d.avancer()
 	_verifier(d.quete_en_cours().get("numero", 0) == 1, "la première quête commence seule")
 	var pas_bloque := true
@@ -160,6 +163,7 @@ func _tester_le_parcours() -> void:
 				var avant := [d.numero_etape(), d.lignes_du_journal()]
 				joueur = _recharger(joueur)
 				d = _nouveau(joueur)
+				d.note.connect(notes.append)
 				d.avancer()
 				var apres := [d.numero_etape(), d.lignes_du_journal()]
 				if avant != apres:
@@ -178,7 +182,15 @@ func _tester_le_parcours() -> void:
 		_verifier(d.situation(fiche) == "finie" and joueur.histoire.sait("fait:" + fiche["id"]),
 			"quête %d finie : %s" % [numero, fiche["titre"]])
 	_verifier(pas_bloque and d.quete_en_cours().is_empty(), "l'histoire va jusqu'au bout")
-	var memoire: RefCounted = joueur.histoire
+	var commencees := notes.filter(func(n: String) -> bool: return " commencée : " in n).size()
+	var finies := notes.filter(func(n: String) -> bool: return " finie : " in n).size()
+	var etapes := notes.filter(func(n: String) -> bool: return n.begins_with("étape ")).size()
+	var dites := notes.filter(func(n: String) -> bool: return n.begins_with("dit : ")).size()
+	var choix := notes.filter(func(n: String) -> bool: return n.begins_with("choix ")).size()
+	var pieces := notes.filter(func(n: String) -> bool: return n.begins_with("pièce ")).size()
+	_verifier(commencees == 18 and finies == 18 and etapes == 38 and dites > 10 and choix == 2 and pieces >= 5,
+		"tout est au journal : %d commencées, %d finies, %d étapes, %d phrases, %d choix, %d pièces" % [commencees, finies, etapes, dites, choix, pieces])
+	var memoire = joueur.histoire
 	_verifier(memoire.est_mort("roland") and memoire.est_mort("gaspard") and memoire.est_mort("maelle"),
 		"Roland, Gaspard et Maëlle sont morts")
 	_verifier(d.replique("pnj_maitre_d_armes") == "" and not d.attend("pnj_maitre_d_armes"), "un mort ne parle plus")
@@ -192,7 +204,7 @@ func _tester_le_parcours() -> void:
 func _tester_la_mort() -> void:
 	print("\n-- Mourir au milieu --")
 	_compte = {}
-	var joueur: Object = Joueur.new()
+	var joueur = Joueur.new()
 	joueur.personnage.definir_nom("Le Veilleur")
 	var d := _nouveau(joueur)
 	d.preparer(5)
@@ -201,7 +213,7 @@ func _tester_la_mort() -> void:
 	Compte.retenir(_compte, joueur, 1)
 	joueur.free()
 	_verifier(Compte.mur(_compte).size() == 1 and Compte.mur(_compte)[0]["quete"] == 5, "son nom est gravé sur le mur, dans le compte")
-	var neuf: Object = Joueur.new()  # la partie neuve de sauvegarde.gd
+	var neuf = Joueur.new()  # la partie neuve de sauvegarde.gd
 	neuf = _recharger(neuf)
 	var e := _nouveau(neuf)
 	e.avancer()
@@ -224,7 +236,7 @@ func _tester_une_ancienne_partie() -> void:
 	_verifier(not donnees.has("histoire"), "sans histoire, rien n'est écrit en plus")
 	var avant := JSON.stringify(donnees, "", true)
 	ancien.free()
-	var joueur: Object = Joueur.new()
+	var joueur = Joueur.new()
 	joueur.charger_dictionnaire(donnees.duplicate(true))
 	_verifier(JSON.stringify(JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire())), "", true) == avant,
 		"elle s'ouvre et se réécrit sans rien perdre")
@@ -241,7 +253,7 @@ func _tester_a_tester() -> void:
 	print("\n-- À tester --")
 	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["essai"]["lignes"]
 	for numero in range(1, 19):
-		var joueur: Object = Joueur.new()
+		var joueur = Joueur.new()
 		var d := _nouveau(joueur)
 		var fiche := d.preparer(numero)
 		var ok: bool = d.quete_en_cours().get("numero", 0) == numero and d.numero_etape() == 0 \

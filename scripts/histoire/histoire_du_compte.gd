@@ -50,7 +50,7 @@ static func heros_tombes(compte: Dictionary) -> int:
 
 ## À la mort qui fait tout perdre (sauvegarde.gd, juste avant la partie neuve) : le
 ## héros est gravé sur le mur. [param joueur] : l'autoload Joueur, encore intact.
-static func retenir(compte: Dictionary, joueur: Object, manche := 0) -> void:
+static func retenir(compte: Dictionary, joueur, manche := 0) -> void:
 	if not actif():
 		return
 	var quete := 0

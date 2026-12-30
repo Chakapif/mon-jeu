@@ -43,7 +43,7 @@ static func demarrer(scene: Node) -> void:
 		ancien = (load("res://scripts/histoire/histoire.gd") as GDScript).new()
 		ancien.name = NOM
 		racine.add_child.call_deferred(ancien)
-	ancien.carte_ouverte.call_deferred()
+	ancien.call_deferred("carte_ouverte")
 
 
 ## Le nœud de l'histoire, null hors de la carte d'essai.
@@ -79,21 +79,6 @@ func _ready() -> void:
 	_sous_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sous_titre.visible = false
 	_calque.add_child(_sous_titre)
-	Commandes.ajouter("histoire", "va au début d'une quête de l'histoire (1 à 18), avec le héros et la mémoire qui vont avec",
-		_commande, {"parametres": {"numero": {"type": "entier", "min": 1, "max": 99,
-			"description": "le numéro de la quête"}}})
-	Commandes.ajouter("histoire_choix", "choisit une option de l'étape en cours de l'histoire",
-		func(recus: Dictionary) -> Dictionary:
-			var ok := deroulement.choisir(str(recus["option"]))
-			return Commandes.reponse(ok, "choisi : %s" % recus["option"] if ok else "aucun choix de ce nom en ce moment"),
-		{"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
-	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
-		func(_recus: Dictionary) -> Dictionary:
-			var etape := deroulement.etape_en_cours()
-			if etape.is_empty():
-				return Commandes.reponse(false, "aucune étape en cours")
-			deroulement.finir_etape(str(etape.get("id", "")))
-			return Commandes.reponse(true, "étape passée : %s" % etape["journal"]), {})
 
 
 func _exit_tree() -> void:
@@ -105,9 +90,21 @@ func _exit_tree() -> void:
 ## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue
 ## est peut-être un autre héros.
 func carte_ouverte() -> void:
+	_ajouter_les_commandes()
 	deroulement.avancer()
 	_cacher_les_morts()
 	_rafraichir()
+
+
+# Chaque carte a ses commandes : elles sont remises à chaque ouverture.
+func _ajouter_les_commandes() -> void:
+	Commandes.ajouter("histoire", "va au début d'une quête de l'histoire (1 à 18), avec le héros et la mémoire qui vont avec",
+		_commande, {"parametres": {"numero": {"type": "entier", "min": 1, "max": 99,
+			"description": "le numéro de la quête"}}})
+	Commandes.ajouter("histoire_choix", "choisit une option de l'étape en cours de l'histoire",
+		_commande_choix, {"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
+	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
+		_commande_passer, {"parametres": {}})
 
 
 func _process(delta: float) -> void:
@@ -123,12 +120,12 @@ func _process(delta: float) -> void:
 		deroulement.sur_position(heros.global_position, str(get_node("/root/Sauvegarde").carte))
 
 
-## Ce que dit un PNJ quand on lui parle (dialogue.gd) ; "" : son texte habituel.
 ## Vrai si l'étape en cours attend [param id_pnj] : il parle avant son métier.
 func attend(id_pnj: String) -> bool:
 	return deroulement.attend(id_pnj)
 
 
+## Ce que dit un PNJ quand on lui parle (dialogue.gd) ; "" : son texte habituel.
 ## [param libre] : il n'a pas de quête du catalogue à proposer ou à reprendre.
 func replique(id_pnj: String, libre := true) -> String:
 	return deroulement.replique(id_pnj, not libre)
@@ -153,6 +150,21 @@ func _commande(recus: Dictionary) -> Dictionary:
 	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
 
 
+func _commande_choix(recus: Dictionary) -> Dictionary:
+	var option := str(recus["option"])
+	if deroulement.choisir(option):
+		return Commandes.reponse(true, "choisi : %s" % option)
+	return Commandes.reponse(false, "aucun choix de ce nom en ce moment")
+
+
+func _commande_passer(_recus: Dictionary) -> Dictionary:
+	var etape := deroulement.etape_en_cours()
+	if etape.is_empty():
+		return Commandes.reponse(false, "aucune étape en cours")
+	deroulement.finir_etape(str(etape.get("id", "")))
+	return Commandes.reponse(true, "étape passée : %s" % etape["journal"])
+
+
 func _montrer_phrase(qui: String, texte: String, _voix: String) -> void:
 	var nom := Recit.nom_de(qui) if qui != "" else ""
 	_sous_titre.text = texte if nom == "" else "%s — %s" % [nom, texte]
@@ -169,11 +181,11 @@ func _rafraichir() -> void:
 
 ## Un mort ne revient pas : sa place reste vide.
 func _cacher_les_morts() -> void:
-	var memoire: RefCounted = get_node("/root/Joueur").histoire
+	var memoire = get_node("/root/Joueur").histoire
 	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
 		var qui := Recit.qui_est(str(pnj.get("id_pnj")))
 		if qui != "" and memoire.est_mort(qui) and pnj is Node3D:
-			pnj.visible = false
+			(pnj as Node3D).visible = false
 			pnj.process_mode = Node.PROCESS_MODE_DISABLED
 			pnj.remove_from_group("pnj_amicaux")
 			get_node("/root/Debug").noter("histoire", "place vide : %s" % qui)
@@ -187,7 +199,7 @@ func _lancer_script(etape: Dictionary) -> void:
 	if not modele is GDScript:
 		push_warning("histoire.gd : script d'étape introuvable : %s" % etape.get("script", ""))
 		return
-	var fait: Object = modele.new()
+	var fait = modele.new()
 	if fait is Node:
 		_scripts[cle] = fait
 		add_child(fait)
