@@ -4,7 +4,8 @@ extends SceneTree
 ## photos_squelettes/. Lancé par FILM_SANS_VIDEO=1 filmer <copie> squelettes-photos ; « -- --lent » sans
 ## carte graphique : ne dessine que les photos, ne mesure rien ; « --silhouette=<fichier.glb> » : un homme
 ## de 1,80 m à côté d'eux, sur la photo de groupe ; « --compte » : vingt à l'écran, de 8 à 22 m, combien de
-## triangles et de dessins, et la version simple à côté de la détaillée (marche aussi sans carte graphique).
+## triangles et de dessins, et la version simple à côté de la détaillée (marche aussi sans carte graphique) ;
+## « --lent --seigneur » : les trois coups du seigneur draugr, contre le héros.
 const DOSSIER := "res://photos_squelettes/"
 const MODELES := "res://assets/creatures/squelettes/"
 const CINQ := ["squelette_bretteur", "squelette_hache", "squelette_guerrier", "squelette_arbaletrier", "squelette_mage_feu"]
@@ -89,6 +90,11 @@ func _lancer() -> void:
 		RenderingServer.render_loop_enabled = true
 		await _compter()
 		print("[OK] compte fini")
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("--seigneur"):
+		await _coups_du_seigneur()
+		print("[OK] seigneur fini")
 		quit()
 		return
 	_ajouter("photo_brute", "brute-draugr", 0.6)
@@ -236,6 +242,25 @@ func _compter() -> void:
 		var p: Array = vus["personne"]
 		print("COMPTE à %d m : triangles anciens %d, nouveaux %d, décor %d, rapport %.2f (sans le décor %.2f) ; dessins anciens %d, nouveaux %d, décor %d" % [
 			loin, a[0], n[0], p[0], float(n[0]) / a[0], float(n[0] - p[0]) / maxi(a[0] - p[0], 1), a[1], n[1], p[1]])
+
+
+# Ses trois coups, joués pour de vrai contre le héros immobile : juste avant l'impact, puis à l'impact.
+func _coups_du_seigneur() -> void:
+	_joueur.global_position = _place(0.0, 2.3) + Vector3.UP * 0.05
+	_joueur.knight.global_rotation.y = atan2(-_avant.x, -_avant.z)
+	var chef := _creer("seigneur_draugr", _place(0.0, 0.0))
+	var coup: Node = chef.get_node("CoupAnnonce")
+	chef.set_physics_process(true)
+	for nom: String in ["fauche", "fendoir", "tournoiement"]:
+		var depuis := Engine.get_physics_frames()
+		while coup.annonce <= 0.0 and Engine.get_physics_frames() - depuis < 900:
+			await physics_frame
+		print("COUP %s : %s, %s, annoncé %.2f s" % [nom, coup.fiche.get("nom", "?"), chef.lecteur.current_animation, coup.annonce])
+		while coup.annonce > 0.12:
+			await physics_frame
+		await _photo("seigneur-" + nom, _place(0.0, 1.0) + Vector3.UP * 1.1, Vector3(5.6, 2.2, 3.6), 52.0)
+		while coup.annonce > 0.0:
+			await physics_frame
 
 
 func _prendre(nom: String) -> void:
