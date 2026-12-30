@@ -81,6 +81,7 @@ var _joueur: CharacterBody3D
 var _combat: Node
 var _rig: Node3D
 var _hud: CanvasLayer
+var _champ_vise := 50.0     # degrés, pour le grossissement de la lunette
 var _interface: Control
 var _apercu: Node3D
 var _camera_du_jeu: Camera3D
@@ -115,6 +116,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	corps_vise = CorpsVise.new(reglages["fusil"])
+	# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
+	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / float(reglages["vue"]["lunette_grossit"])))
 	_facons = get_parent()
 	_carte = _facons.get_parent()
 	_joueur = _carte.get_node("Player")
@@ -382,7 +385,8 @@ func _process(delta: float) -> void:
 
 func _placer_la_vue() -> void:
 	var fiche: Dictionary = reglages["vue"]
-	vue.fov = lerpf(fiche["champ"], fiche["champ_vise"], smoothstep(0.0, 1.0, part_visee)) + float(fiche["choc_champ"]) * _choc
+	var champ := lerpf(fiche["champ"], _champ_vise, smoothstep(0.0, 1.0, part_visee))
+	vue.fov = champ * (1.0 + float(fiche["choc_champ"]) * _choc / float(fiche["champ"]))
 	var tangage: float = _rig.pitch_pivot.rotation.x + deg_to_rad(_recul.y)
 	vue.global_transform = Transform3D(
 		Basis.from_euler(Vector3(clampf(tangage, -1.55, 1.55), _rig.rotation.y + deg_to_rad(_recul.x), 0.0)),
@@ -488,6 +492,11 @@ func _remplir() -> void:
 	recharge_finie.emit()
 
 
+## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.
+func dans_la_lunette() -> bool:
+	return part_visee > 0.8 and en_main and not avion.en_vol
+
+
 ## Écart d'une balle tirée maintenant, en degrés.
 func ecart_total() -> float:
 	var fiche: Dictionary = reglages["ecart_deg"]
@@ -505,6 +514,7 @@ func _tirer() -> void:
 	_depuis_balle = 0.0
 	balles -= 1
 	_compter("tirees")
+	_compter("lunette", int(dans_la_lunette()))
 	var ouverture := deg_to_rad(ecart_total()) * sqrt(randf())
 	var tour := randf() * TAU
 	var direction := (vue.global_basis * Vector3(sin(ouverture) * cos(tour), sin(ouverture) * sin(tour), -cos(ouverture))).normalized()
@@ -870,8 +880,8 @@ func _compter(quoi: String, combien := 1) -> void:
 func _ecrire_le_chargeur() -> void:
 	if _chargeur.is_empty():
 		return
-	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts" % [_chargeur.get("tirees", 0),
-		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0)])
+	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts, %d à la lunette" % [_chargeur.get("tirees", 0),
+		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0), _chargeur.get("lunette", 0)])
 	_chargeur = {}
 	_sursauts = {}
 
