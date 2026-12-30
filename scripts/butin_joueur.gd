@@ -85,6 +85,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_donnees.personnage.niveau_change.connect(hud.rafraichir_sac.unbind(1))
 	_donnees.personnage.effets.commence.connect(_sur_effet_commence)
 	_donnees.personnage.effets.fini.connect(_sur_effet_fini)
+	_ranger_le_surplus()
 	_fournir()
 	_montrer_equipement()
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
@@ -613,6 +614,35 @@ func enlever(emplacement: String) -> void:
 		return
 	_donnees.desequiper(emplacement)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+# La partie a pu être jouée avec un sac plus grand : ce qui dépasse va au coffre personnel.
+# Pas de coffre sur cette carte, ou plus de place : il reste dans le sac, où il se voit et
+# sert toujours. Seulement là où le joueur range son sac : ailleurs, rien ne change.
+func _ranger_le_surplus() -> void:
+	if not Catalogue.systeme_actif("ranger_sac") or get_tree().get_first_node_in_group("coffres_personnels") == null:
+		return
+	# Pas l'arme rangée le temps de la longue-vue, tant que joueur.gd en garde une (#955 l'enlève).
+	var gardee: String = _donnees.arme_en_attente() if _donnees.has_method("arme_en_attente") else ""
+	var partis: Dictionary = _donnees.inventaire.envoyer_le_surplus(get_node("/root/Sauvegarde").coffre, gardee)
+	if partis.is_empty():
+		return
+	var noms := partis.keys().map(func(cle: String) -> String:
+		return Butin.nom(cle) + ("" if partis[cle] == 1 else " ×%d" % partis[cle]))
+	var phrase := "Ton sac a %d cases : ce qui dépassait est dans ton coffre, au donjon du château. %s." % [
+		_donnees.inventaire.nombre_de_cases(), ", ".join(noms)]
+	for cle: String in partis:
+		get_node("/root/Debug").noter_objet("rangé", cle, partis[cle], "surplus du sac, au coffre personnel")
+	JournalObjets.noter(partis, "surplus du sac, au coffre personnel", JournalObjets.RANGE)
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	# Le chat arrive après la carte.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var chat := get_tree().get_first_node_in_group("terminal")
+	if chat != null:
+		chat.noter(phrase, Color(1.0, 0.85, 0.4))
+	else:
+		message(phrase)
 
 
 # Les objets d'un système à essayer sont donnés d'emblée (data/butin.json), une
