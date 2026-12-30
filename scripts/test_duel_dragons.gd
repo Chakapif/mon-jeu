@@ -42,6 +42,7 @@ var _premiere := 0             # la première graine jouée : « premiere=7 grai
 var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
+var _vol_max_s := INF   # « vol_max_s=120 » : le duel en vol s'arrête là, pour mesurer un début
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
 var _moment := 0        # « _partie » ne joue que celui-là ; 0 : tous
 var _guide := true      # « sans_guide » : il n'attire jamais Cethiel contre un rocher
@@ -82,6 +83,8 @@ func _lancer() -> void:
 			_moment = int(argument.trim_prefix("moment="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
+		elif argument.begins_with("vol_max_s="):
+			_vol_max_s = float(argument.trim_prefix("vol_max_s="))
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		elif argument.begins_with("sans="):
@@ -736,7 +739,7 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	combat.get_node("CoupAutomatique").frappe.connect(sur_auto)
 	combat.capacite_lancee.connect(sur_sort)
 	var vols := 0
-	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0:
+	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0 and b["s"] < _vol_max_s:
 		if not vol.actif():
 			if vols >= 5:
 				break
@@ -760,6 +763,11 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 			var loin: float = _heros.global_position.distance_to(volant.cible.global_position)
 			portee["arme" if combat._a_portee(volant.cible, Catalogue.obtenir_capacite("coup_puissant")["portee"]) \
 				else "pres" if loin < pres else "loin"] += PAS
+			if _bavard and fmod(b["s"], 2.0) < PAS * 0.5:
+				var ecart: Vector3 = volant.cible.global_position - _heros.global_position
+				_dire("à %.0f s : cible à %.1f m à plat, %+.1f m en hauteur ; pas %s, palier %d, vie %d %%" % [b["s"],
+					Vector2(ecart.x, ecart.z).length(), ecart.y, _duel.vol.Pas.keys()[_duel.vol.pas], _duel.vol.palier(),
+					roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max())])
 		if b["s"] >= ultime_a and volant.cible != null and volant.cible.est_vivant():
 			ultime_a = INF
 			var fois: float = volant.cible.get("fois") if volant.cible.get("fois") != null else 1.0
@@ -783,9 +791,9 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	Pilote.tout_relacher()
 	combat.get_node("CoupAutomatique").frappe.disconnect(sur_auto)
 	combat.capacite_lancee.disconnect(sur_sort)
-	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d coups automatiques (%d), sorts %s" % [
+	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d par s ; %d coups automatiques (%d), sorts %s" % [
 		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
-		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])
+		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), roundi((au_depart - vie.obtenir_pv()) / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])
 	b["gagne"] = volant.cible == null or not volant.cible.est_vivant()
 	b["vols"] = vols
 	b["par_minute"] = b["attaques"].values().reduce(func(x: int, y: int) -> int: return x + y, 0) * 60.0 / maxf(b["s"], 1.0)
