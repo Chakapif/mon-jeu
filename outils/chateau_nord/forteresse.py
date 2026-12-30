@@ -115,7 +115,7 @@ def nombre(a):
 	return f"{round(a, 4) + 0.0:g}"
 
 
-def ecrire_la_scene(chocs):
+def ecrire_la_scene(chocs, torches):
 	noms = list(dict.fromkeys(place[0] for place in PLACES.values()))
 	formes, noeuds = {}, []
 
@@ -148,12 +148,18 @@ def ecrire_la_scene(chocs):
 					noeuds.append(f'[node name="Creneaux" type="StaticBody3D" parent="{nom}"]\n'
 						f"transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)\ncollision_layer = {COUCHE_CRENEAUX}\ncollision_mask = 0\n")
 			noeuds.append(f'[node name="{ici}" type="CollisionShape3D" parent="{parent}"]\n{place_}shape = SubResource("{shape}")\n')
+		for k, (lieu, cap) in enumerate(torches.get(piece, [])):
+			cap += math.pi if retourne else 0.0
+			c, s = math.cos(cap), math.sin(cap)
+			noeuds.append(f'[node name="TorchePassage{k + 1 if k else ""}" parent="{nom}" instance=ExtResource("torche")]\n'
+				"transform = Transform3D(%s)\n" % ", ".join(nombre(a) for a in (c, 0, s, 0, 1, 0, -s, 0, c, lieu.x * sens, lieu.y, lieu.z * sens)))
 		for ici, contour in SOCLES.get(nom, {}).items():
 			points = ", ".join(nombre(a) for x_, z_ in contour for a in (x_, 0, z_))
 			noeuds.append(f'[node name="{ici}" type="NavigationObstacle3D" parent="{nom}"]\nheight = 2.0\n'
 				f"vertices = PackedVector3Array({points})\naffect_navigation_mesh = true\navoidance_enabled = false\n")
 	entete = ["[gd_scene format=3]\n"]
 	entete += [f'[ext_resource type="PackedScene" path="res://assets/chateau_nord/{nom}.glb" id="{nom}"]' for nom in noms]
+	entete += ['[ext_resource type="PackedScene" path="res://scenes/chateau_nord/torche.tscn" id="torche"]']
 	entete += [""] + [f'[sub_resource type="{genre}" id="{nom}"]\n{texte}\n' for texte, (nom, genre) in formes.items()]
 	# ambiance_matieres.gd assombrit les modèles d'origine ; ceux-ci ont déjà leur teinte.
 	racine = '[node name="Chateau" type="Node3D"]\nmetadata/matieres_finies = true\n'
@@ -164,13 +170,14 @@ def ecrire_la_scene(chocs):
 
 if __name__ == "__main__":
 	voulues = sys.argv[1:]
-	chocs = {}
+	chocs, torches = {}, {}
 	for nom, fabriquer in PIECES.items():
 		if voulues and nom not in voulues:
 			continue
 		vider()
 		maille, piece = fabriquer()
 		chocs[nom] = piece.chocs
+		torches[nom] = piece.torches
 		print("   ", sortir(maille, ASSETS, carreaux(maille, 15.0) if nom == "paves" else None), "Ko", flush=True)
 	if not voulues:
-		ecrire_la_scene(chocs)
+		ecrire_la_scene(chocs, torches)

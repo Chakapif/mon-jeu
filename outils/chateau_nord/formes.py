@@ -42,6 +42,7 @@ class Piece:
 		self.nom = nom
 		self.points, self.faces, self.uv, self.matieres, self.tons, self.mousses = [], [], [], [], [], []
 		self.chocs = []  # collisions : voir choc() et choc_plein()
+		self.torches = []  # (place, angle autour de y) : forteresse.py y pose scenes/chateau_nord/torche.tscn
 
 	def face(self, pts, uvs, matiere, ton=1.0, mousse=0.0):
 		debut = len(self.points)
@@ -77,6 +78,8 @@ class Piece:
 				self.choc_plein(c["nom"], [ou @ p for p in c["points"]])
 			else:
 				self.choc(c["nom"], ou @ c["milieu"], c["taille"], c["angle"] + angle)
+		for lieu, cap in autre.torches:
+			self.torches.append((ou @ Vector(lieu), cap + angle))
 
 	def evider(self, plans):
 		"""Retire ce qui est dans un volume convexe : liste de (normale vers dehors, distance)."""

@@ -16,12 +16,23 @@ const TOMBE := 5.5        # m : plus bas, il est tombé du mur
 const BORD := 0.3
 const AXES := {"ouest": 60.0, "est": 120.0, "nord": -30.0, "sud": 30.0}
 const DEPART := Vector3(60.3, 6.25, 16.0)  # le rempart ouest, là où on butait (bouton « Rempart ouest »)
-## Les morceaux du tour qui doivent déjà passer, chacun dans les deux sens : (de, vers).
+## Chaque tour, porte ou angle qui coupait le chemin : on le traverse à pied, dans les deux sens.
 const MORCEAUX := {
 	"la tour du rempart ouest": [Vector2(60.3, 17.0), Vector2(60.3, 3.0)],
+	"la grande porte": [Vector2(60.3, -3.0), Vector2(60.3, -17.0)],
+	"l'angle nord-ouest": [Vector2(60.3, -23.0), Vector2(60.3, -29.7), Vector2(67.0, -29.7)],
+	"la tour du mur nord, à l'ouest": [Vector2(73.0, -29.7), Vector2(87.0, -29.7)],
+	"la tour du mur nord, à l'est": [Vector2(93.0, -29.7), Vector2(107.0, -29.7)],
+	"l'angle nord-est": [Vector2(113.0, -29.7), Vector2(119.7, -29.7), Vector2(119.7, -23.0)],
+	"la tour du mur est, au nord": [Vector2(119.7, -17.0), Vector2(119.7, -3.0)],
+	"la tour du mur est, au sud": [Vector2(119.7, 3.0), Vector2(119.7, 17.0)],
+	"l'angle sud-est": [Vector2(119.7, 23.0), Vector2(119.7, 29.7), Vector2(113.0, 29.7)],
+	"la tour du mur sud, à l'est": [Vector2(107.0, 29.7), Vector2(93.0, 29.7)],
+	"la tour du mur sud, à l'ouest": [Vector2(87.0, 29.7), Vector2(73.0, 29.7)],
+	"l'angle sud-ouest": [Vector2(67.0, 29.7), Vector2(60.3, 29.7), Vector2(60.3, 23.0)],
 }
-## Le tour entier n'est vérifié qu'une fois tous ses passages faits.
-const TOUR_ENTIER := false
+## Le tour entier, en plus des morceaux.
+const TOUR_ENTIER := true
 
 var _nb := 0
 var _echecs := 0
@@ -62,9 +73,14 @@ func _lancer() -> void:
 	await _tester_le_bouton()
 	for nom: String in MORCEAUX:
 		for sens: int in [1, -1]:
-			var bouts: Array = MORCEAUX[nom] if sens > 0 else [MORCEAUX[nom][1], MORCEAUX[nom][0]]
-			var arrets := await _marcher(_trace(bouts[0], bouts[1]))
-			_verifier(arrets.is_empty(), "%s, de %s à %s : passé à pied %s" % [nom, bouts[0], bouts[1], arrets])
+			var bouts: Array = MORCEAUX[nom].duplicate()
+			if sens < 0:
+				bouts.reverse()
+			var points: Array[Vector3] = []
+			for k in bouts.size() - 1:
+				points.append_array(_trace(bouts[k], bouts[k + 1]))
+			var arrets := await _marcher(points)
+			_verifier(arrets.is_empty(), "%s, de %s à %s : passé à pied %s" % [nom, bouts[0], bouts[-1], arrets])
 	var porte := _grande_porte()
 	_verifier(porte != null, "la grande porte est là")
 	for ouverte: bool in [true, false]:
