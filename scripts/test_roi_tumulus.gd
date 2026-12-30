@@ -88,7 +88,7 @@ func _poser(x: float, z: float) -> void:
 
 
 # Devant le trône, tourné vers lui, la caméra derrière.
-func _face_au_roi(x := 0.0, z := -4.4) -> void:
+func _face_au_roi(x := 0.0, z := -5.3) -> void:
 	_poser(x, z)
 	var vers: Vector3 = _lieu.roi.global_position - _joueur.global_position
 	_joueur.tourner(angle_difference(_joueur.cap, atan2(vers.x, vers.z)))
