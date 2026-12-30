@@ -80,7 +80,7 @@ func _ecrire_les_fichiers() -> void:
 		{"id": "vague", "type": "tenir", "provoque": "vague_seule", "trace": "\\[vagues\\] vague \\d+ finie",
 			"journal": "Tiens la porte.", "exemple": "[vagues] vague 2 finie en 40 s : 9 ennemis"}]}
 	_ecrire(DOSSIER.path_join("03_porte.json"), JSON.stringify(porte))
-	_ecrire(HORLOGE, "extends Node\nvar appels := 0\nfunc appeler(_id: String) -> String:\n\tappels += 1\n\treturn \"\"\nfunc dans(_id: String) -> float:\n\treturn 60.0\n")
+	_ecrire(HORLOGE, "extends Node\nvar appels := 0\nvar memoire := {\"temps_s\": 0.0, \"evenements\": {\"vagues\": {\"quand_s\": 0.0}}}\nfunc appeler(_id: String) -> String:\n\tappels += 1\n\treturn \"\"\nfunc dans(_id: String) -> float:\n\treturn 60.0\n")
 
 
 func _ouvrir_une_carte() -> Node3D:
@@ -96,6 +96,8 @@ func _ouvrir_une_carte() -> Node3D:
 
 func _tester_les_phrases(histoire: Node) -> void:
 	print("\n-- Plusieurs phrases d'un coup --")
+	for i in 400:  # celles du début de la première quête passent d'abord
+		histoire._avancer_les_phrases(0.05)
 	_notes.clear()
 	histoire._montrer_phrase("maelle", "Lève-toi.", "")
 	histoire._montrer_phrase("roland", "Je grave ton nom.", "")
@@ -211,15 +213,23 @@ func _tester_la_vague(histoire: Node) -> void:
 	_notes.clear()
 	histoire.deroulement.avancer()
 	histoire._provoquer(0.5)
-	_verifier(histoire.deroulement.etape_en_cours().get("id") == "vague" and horloge.appels == 1,
-		"l'étape commence : la vraie vague est appelée (%d)" % horloge.appels)
-	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] vague appelée (l'étape l'attend)")), "au journal")
+	_verifier(histoire.deroulement.etape_en_cours().get("id") == "vague" and horloge.appels == 0,
+		"l'étape commence, le héros loin du château : pas encore")
+	histoire._provoquer(60.0)
+	_verifier(horloge.appels == 1, "une minute sans venir au château : la vraie vague est appelée (%d)" % horloge.appels)
+	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] vague appelée (60 s sans venir au château) : 11 ennemis")),
+		"au journal, avec son nombre : %s" % [_notes.filter(func(t: String) -> bool: return "vague appelée" in t)])
+	_verifier(float(horloge.memoire["evenements"]["vagues"]["quand_s"]) == 8.0, "là dans 8 s, comme le dit la fiche")
 	histoire._provoquer(100.0)
 	_verifier(horloge.appels == 2 and _notes.any(func(t: String) -> bool: return "rien n'est venu" in t),
 		"rien n'est venu : elle est rappelée, et c'est au journal")
 	root.get_node("Debug").noter("vagues", "vague 2 venue seule : 9 ennemis")
 	histoire._provoquer(100.0)
 	_verifier(horloge.appels == 2, "venue : on ne la rappelle plus")
+	root.get_node("Debug").noter("vagues", "elle s'en va : ses coups sont donnés")
+	histoire._provoquer(100.0)
+	_verifier(horloge.appels == 3, "repartie sans être repoussée : elle est rappelée")
+	root.get_node("Debug").noter("vagues", "vague 2 venue seule : 9 ennemis")
 	root.get_node("Debug").noter("vagues", "vague 2 finie en 80 s : 9 ennemis")
 	_verifier(histoire.deroulement.quete_en_cours().is_empty(), "repoussée : la quête est finie")
 	horloge.free()

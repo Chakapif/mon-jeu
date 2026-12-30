@@ -142,12 +142,16 @@ func _process(delta: float) -> void:
 
 # --- L'histoire provoque ce qu'elle attend --------------------------------------
 # Une étape « provoque »: "vague_seule" appelle la vraie vague (horloge du monde, celle de
-# /vague seule : elle s'annonce à l'horizon, marche sur le château et frappe la porte), à son
-# début et après chaque vague comptée. Rien venu en RELANCE_S : elle est rappelée.
+# /vague seule : elle s'annonce, marche sur le château et frappe la porte) quand le héros
+# approche du château, au plus tard après « au_plus_tard_s ». Le champ « vague » de l'étape
+# règle le nombre d'ennemis, le délai avant leur venue et l'intention (« porte » : elle frappe
+# et casse). Rien venu, ou repartie sans être repoussée : rappelée après « relance_s ».
 
-const RELANCE_S := 90.0
+const VAGUE_PAR_DEFAUT := {"ennemis": 11, "avant_s": 8.0, "pres_du_chateau_m": 45.0,
+	"au_plus_tard_s": 60.0, "relance_s": 90.0, "intention": "porte"}
 var _provoque_cle := ""
-var _provoque_depuis := 0.0
+var _provoque_depuis := 0.0  # depuis le début de l'étape, ou depuis le dernier appel
+var _appelee := false
 
 
 func _provoquer(pas: float) -> void:
@@ -155,29 +159,67 @@ func _provoquer(pas: float) -> void:
 	if str(etape.get("provoque", "")) != "vague_seule":
 		_provoque_cle = ""
 		return
+	var voulu: Dictionary = VAGUE_PAR_DEFAUT.merged(etape.get("vague", {}), true)
 	var cle := "%s#%d" % [deroulement.cle_de_l_etape(), deroulement.compte_de_l_etape()]
 	if cle != _provoque_cle:
 		_provoque_cle = cle
 		_provoque_depuis = 0.0
-		if deroulement.vague_venue() == 0:
-			_appeler_la_vague("l'étape l'attend")
-		return
+		_appelee = false
 	_provoque_depuis += pas
-	if deroulement.vague_venue() == 0 and _provoque_depuis >= RELANCE_S:
-		_provoque_depuis = 0.0
-		_appeler_la_vague("rien n'est venu en %d s" % roundi(RELANCE_S))
+	if deroulement.vague_venue() > 0:
+		return
+	if _appelee:
+		if _provoque_depuis >= float(voulu["relance_s"]):
+			_appeler_la_vague("rien n'est venu, ou elle est repartie, en %d s" % roundi(float(voulu["relance_s"])), voulu)
+		return
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	var centre: Array = Catalogue.reglages_horloge()["vague"].get("centre", [90, 0])
+	var pres := heros != null and Vector2(heros.global_position.x - float(centre[0]),
+		heros.global_position.z - float(centre[1])).length() <= float(voulu["pres_du_chateau_m"])
+	if pres:
+		_appeler_la_vague("le héros est au château", voulu)
+	elif _provoque_depuis >= float(voulu["au_plus_tard_s"]):
+		_appeler_la_vague("%d s sans venir au château" % roundi(float(voulu["au_plus_tard_s"])), voulu)
 
 
-func _appeler_la_vague(pourquoi: String) -> void:
+func _appeler_la_vague(pourquoi: String, voulu: Dictionary = VAGUE_PAR_DEFAUT) -> void:
+	_appelee = true
+	_provoque_depuis = 0.0
 	var horloge := get_tree().get_first_node_in_group("horloge_du_monde")
 	if horloge == null:
 		get_node("/root/Debug").noter("histoire", "vague appelée (%s) : pas d'horloge du monde sur cette carte" % pourquoi)
 		return
 	var refus: String = horloge.appeler("vagues")
-	get_node("/root/Debug").noter("histoire", "vague appelée (%s) : %s" % [pourquoi,
-		refus if refus != "" else "elle s'annonce, là dans %d s" % roundi(horloge.dans("vagues"))])
-	if refus == "":
-		_montrer_phrase("", "Un cor, au loin. Quelque chose marche sur le château.", "")
+	if refus != "":
+		get_node("/root/Debug").noter("histoire", "vague appelée (%s) : %s" % [pourquoi, refus])
+		return
+	var cote := _regler_la_vague(horloge, voulu)
+	get_node("/root/Debug").noter("histoire", "vague appelée (%s) : %d ennemis par %s, là dans %d s" % [
+		pourquoi, int(voulu["ennemis"]), cote, roundi(horloge.dans("vagues"))])
+	_montrer_phrase("", "La cloche sonne. Des torches, vers %s. Ils arrivent !" % cote if cote != "" \
+		else "La cloche sonne. Ils arrivent !", "")
+
+
+# La vague que l'horloge vient de préparer (vague_seule.gd) : son nombre, son intention, son
+# heure. Renvoie le côté d'où elle vient, "" sans vague seule sur la carte.
+func _regler_la_vague(horloge: Node, voulu: Dictionary) -> String:
+	var evenement: Dictionary = horloge.memoire["evenements"]["vagues"]
+	evenement["quand_s"] = float(horloge.memoire["temps_s"]) + float(voulu["avant_s"])
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	var seule: Node = vagues.get_node_or_null("VagueSeule") if vagues != null else null
+	if seule == null:
+		return ""
+	var garde: Dictionary = seule._garde
+	garde["intention"] = str(voulu["intention"])
+	garde["numero"] = maxi(int(garde.get("numero", 0)), 1)
+	var fiches: Array = garde.get("fiches", []).duplicate()
+	for essai in 6:
+		if fiches.size() >= int(voulu["ennemis"]):
+			break
+		fiches.append_array(vagues.composer(int(garde["numero"])))
+	garde["fiches"] = fiches.slice(0, int(voulu["ennemis"]))
+	var cotes: Array = seule.reglages["cotes"]
+	return str(cotes[int(garde.get("cote", 0))]["nom"]) if int(garde.get("cote", -1)) in range(cotes.size()) else ""
 
 
 # --- Le secours : une étape que rien du jeu ne termine encore -----------------
@@ -328,7 +370,8 @@ func _commande(recus: Dictionary) -> Dictionary:
 	var fiche := deroulement.preparer(numero)
 	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), _copie)
 	_montrer_phrase("", "Ta partie est copiée." if _copie != "" else "Ta partie n'est pas encore écrite : rien à copier.", "")
-	var essai: Dictionary = fiche.get("a_tester", {})
+	# Une quête « à venir » : sa page, puis la suivante ; rien ne bouge, rien n'est appelé.
+	var essai: Dictionary = {} if fiche.get("a_venir", false) else fiche.get("a_tester", {})
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	if lieu is Array and lieu.size() == 3 and heros != null:
