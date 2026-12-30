@@ -32,6 +32,9 @@ const LARGEUR_DROITE := 236.0
 ## L'onglet qui réunit tous les talents pris.
 const HEROS := "heros"
 const COMPTE := "onglet_talents"  # dans Sauvegarde.compte
+const LISTE_D_ESSAIS := "res://scripts/panneau_essais.gd"
+## « Mon héros » : deux colonnes de cases par branche, deux branches côte à côte.
+const COLONNES_DU_HEROS := 2
 const DOUBLE_CLIC_MS := 400
 const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
@@ -100,6 +103,17 @@ func _init(talents: RefCounted) -> void:
 func _ready() -> void:
 	get_parent().resized.connect(_se_placer)
 	_se_placer()
+	visibility_changed.connect(func() -> void: _cacher_la_liste_d_essais(visible))
+	tree_exiting.connect(_cacher_la_liste_d_essais.bind(false))
+
+
+# La fenêtre est trop large pour laisser voir la liste d'essais (F2, à droite) : elle la
+# cache le temps d'être ouverte, sans toucher à son état, que F2 garde.
+func _cacher_la_liste_d_essais(cacher: bool) -> void:
+	for liste in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		var script: Script = liste.get_script()
+		if script != null and script.resource_path == LISTE_D_ESSAIS:
+			liste.visible = not cacher
 
 
 ## Par hud.gd : la barre de sorts où poser ceux qu'on apprend ici.
@@ -303,6 +317,11 @@ func _page(branche: Dictionary) -> ScrollContainer:
 	var lignes := VBoxContainer.new()
 	lignes.add_theme_constant_override("separation", ECART)
 	page.add_child(lignes)
+	if _groupes(branche["id"]).is_empty():
+		var vide := Label.new()
+		vide.name = "Vide"
+		vide.text = "Rien dans cette branche pour l'instant."
+		lignes.add_child(vide)
 	for groupe: Dictionary in _groupes(branche["id"]):
 		var ligne := HBoxContainer.new()
 		ligne.add_theme_constant_override("separation", 5)
@@ -363,9 +382,9 @@ func _dans_l_ordre(id_branche: String) -> Array:
 		+ talents.filter(func(t: Dictionary) -> bool: return t["palier"] > 1)
 
 
-func _grille() -> GridContainer:
+func _grille(colonnes := 4) -> GridContainer:
 	var grille := GridContainer.new()
-	grille.columns = 4
+	grille.columns = colonnes
 	grille.add_theme_constant_override("h_separation", 6)
 	grille.add_theme_constant_override("v_separation", ECART)
 	return grille
@@ -405,15 +424,25 @@ func _montrer_le_heros() -> void:
 		if pose != null:
 			pose.survole = ""
 		var grilles := {}
+		# Côte à côte : tout ce qu'il a pris se voit d'un coup, sans faire défiler.
+		var blocs := HFlowContainer.new()
+		blocs.name = "Branches"
+		blocs.add_theme_constant_override("h_separation", 3 * ECART)
+		blocs.add_theme_constant_override("v_separation", ECART)
+		_heros.add_child(blocs)
 		for donnees: Dictionary in pris:
 			var id_branche: String = donnees["branche"]
 			if not grilles.has(id_branche):
+				var bloc := VBoxContainer.new()
+				bloc.name = "Bloc_" + id_branche
+				bloc.add_theme_constant_override("separation", ECART)
+				blocs.add_child(bloc)
 				var titre := Label.new()
 				titre.name = "Titre_" + id_branche
 				titre.add_theme_font_size_override("font_size", 14)
-				_heros.add_child(titre)
-				grilles[id_branche] = _grille()
-				_heros.add_child(grilles[id_branche])
+				bloc.add_child(titre)
+				grilles[id_branche] = _grille(COLONNES_DU_HEROS)
+				bloc.add_child(grilles[id_branche])
 			var case := _case(donnees, grilles[id_branche])
 			case.name = "Pris_" + String(donnees["id"])
 			_prises.append(case)
@@ -425,7 +454,7 @@ func _montrer_le_heros() -> void:
 			vide.text = "Aucun talent pour l'instant. Ouvre une branche et mets ton premier point."
 			_heros.add_child(vide)
 	for id_branche: String in _pages.slice(1):
-		var titre := _heros.get_node_or_null("Titre_" + id_branche) as Label
+		var titre := _heros.find_child("Titre_" + id_branche, true, false) as Label
 		if titre != null:
 			titre.text = "%s — %s" % [_talents.branche(id_branche)["nom"], _compter_points(_talents.points_mis(id_branche), "mis")]
 

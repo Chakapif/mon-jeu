@@ -153,8 +153,18 @@ func _tester_mon_heros() -> void:
 	await _images()
 	var pris: Array = _panneau._prises.map(func(c: Control) -> String: return c._donnees["id"])
 	_verifier(pris == ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"], "tout ce qu'il a pris, par branche : %s" % [pris])
-	var titres: Array = _panneau._heros.get_children().filter(func(n: Node) -> bool: return n is Label).map(func(l: Label) -> String: return l.text)
+	var titres: Array = _panneau._heros.find_children("Titre_*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	_verifier(titres == ["Arc — 2 points mis", "Épée — 2 points mis", "Magie — 1 point mis", "Pour tous — 1 point mis"], "%s" % [titres])
+	var page: Rect2 = _panneau._heros.get_parent_control().get_global_rect()
+	var econome: Control = _panneau.find_child("Pris_econome", true, false)
+	_verifier(page.grow(1.0).encloses(econome.get_global_rect()), "tout se voit sans faire défiler, Économe compris")
+	var listes: Array = root.find_children("*", "CanvasLayer", true, false).filter(func(n: Node) -> bool:
+		return n.get_script() != null and n.get_script().resource_path == "res://scripts/panneau_essais.gd")
+	_verifier(not listes.is_empty() and listes.all(func(n: CanvasLayer) -> bool: return not n.visible), "la liste d'essais (F2) se cache sous la fenêtre")
+	_hud._fermer_tous_les_panneaux()
+	_verifier(listes.all(func(n: CanvasLayer) -> bool: return n.visible), "et revient quand elle se ferme")
+	await _ouvrir()
+	await _cliquer_l_onglet(0)
 	BancTalents.ranger(_panneau)
 	var fonceur: Control = _panneau.find_child("Pris_fonceur", true, false)
 	await _clic(fonceur.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
@@ -236,6 +246,7 @@ func _tester_beaucoup_de_branches() -> void:
 		arbre["branches"].append({"id": nom.to_lower(), "nom": nom})
 	_hud._fermer_tous_les_panneaux()
 	_hud._ajouter_les_talents(_talents)
+	_verifier(_hud.panneau_talents.find_child("Branche_druide", true, false).find_child("Vide", true, false) != null, "une branche sans talent le dit")
 	var taille_d_avant := root.size
 	for taille: Vector2i in TAILLES:
 		root.size = taille
