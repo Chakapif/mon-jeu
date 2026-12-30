@@ -188,8 +188,8 @@ func _tester_partie_d_avant(nom: String) -> void:
 			premier_onglet += 1
 		else:
 			bouges.append(relu[rang])
-	var montes := range(apres.size()).filter(func(r: int) -> bool: return r < 25 and not apres[r].is_empty()
-		and (r >= relu.size() or relu[r].is_empty()))
+	var montes := range(apres.size()).filter(func(r: int) -> bool:
+		return r < 25 and not apres[r].is_empty() and (r >= relu.size() or relu[r].is_empty()))
 	_verifier(restes == premier_onglet, "%d objets des 25 premières cases : tous à la même place" % premier_onglet)
 	_verifier(montes.size() == mini(bouges.size(), 25 - premier_onglet)
 		and montes.all(func(r: int) -> bool: return apres[r] in bouges),
