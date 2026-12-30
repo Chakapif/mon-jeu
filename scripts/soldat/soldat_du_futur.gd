@@ -50,6 +50,7 @@ const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
+const Malus := preload("res://scripts/soldat/malus_soldat.gd")
 const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
@@ -111,6 +112,9 @@ var _sursauts := {}         # ennemi (numéro) -> heure de son dernier sursaut
 var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
+var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
+var _malus_la := false      # pour écrire au journal son arrivée et son départ
+var _malus_annonce := false # son nom passe en grand une fois, quand on devient le Soldat
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
 var _secondes := -1         # celles de l'avion, déjà écrites
 
@@ -147,6 +151,9 @@ func _ready() -> void:
 	var racine: Control = _hud.get_node("Racine")
 	racine.add_child(_interface)
 	racine.move_child(_interface, _hud.barre_sorts.get_index())  # sous les fenêtres
+	malus = Malus.new(self)
+	racine.add_child(malus)
+	racine.move_child(malus, _hud.barre_sorts.get_index())
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
@@ -189,6 +196,7 @@ func prendre() -> String:
 	_avant_grenade = 0.0
 	_avant_replique = 3.0
 	_chargeur = {}
+	_malus_annonce = false
 	_activer(true)
 	_suivre_la_situation()
 	return ""
@@ -204,6 +212,7 @@ func rendre() -> void:
 	if _combat != null and _combat.facon == self:
 		_combat.facon = null
 	_activer(false)
+	_suivre_le_malus()  # rendu, plus rien ne tourne : il part tout de suite
 
 
 ## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
@@ -350,8 +359,32 @@ func part_recue() -> float:
 	return reglages["fragile"]["part_recue"]
 
 
+## Vrai tant que le malus agit : fusil en main, et encore un moment après l'avoir reposé.
+func malus_actif() -> bool:
+	return en_main or _encore_fragile > 0.0 and _combat.facon == self
+
+
+# Le malus suit la fragilité : il arrive avec le fusil, reste 1,5 s après, sans jamais se dissiper.
+func _suivre_le_malus() -> void:
+	var la := malus_actif()
+	if malus != null:
+		malus.montrer(la, INF if en_main else maxf(_encore_fragile, 0.0))
+	if la == _malus_la:
+		return
+	_malus_la = la
+	if malus == null:
+		return
+	var lignes: Array[String] = malus.lignes()
+	_noter("malus %s : %s" % ["arrivé" if la else "parti", " ; ".join(lignes)])
+	if la and not _malus_annonce:
+		_malus_annonce = true
+		malus.annoncer()
+
+
 ## Depuis la pleine vie, aucun coup ne tue, ni ceux qui arrivent avec lui.
 func limiter(perte: int) -> int:
+	if malus_actif():
+		_noter("malus : coup aggravé, %d au lieu d'environ %d (×%.2f)" % [perte, roundi(perte / part_recue()), part_recue()])
 	var pv: int = _combat.stats.pv_courants
 	var maximum: int = _combat.stats.pv_max
 	var fragile: Dictionary = reglages["fragile"]
@@ -420,6 +453,7 @@ func _physics_process(delta: float) -> void:
 		_encore_fragile -= delta
 		if _encore_fragile <= 0.0 and not en_main and _combat.facon == self:
 			_combat.facon = null
+	_suivre_le_malus()
 	if not en_main or avion.en_vol:
 		return
 	_avant_corps -= delta

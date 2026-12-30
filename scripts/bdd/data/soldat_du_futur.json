@@ -21,6 +21,11 @@
 		"portee_m": 28.0, "vitesse": 20.0, "gravite": 20.0, "duree_min_s": 0.35,
 		"effet": { "recul": 3.0, "interrompt": true }
 	},
+	"_malus": "Tant qu'il agit (fusil en main, et apres_l_avoir_repose_s ensuite), une case en haut à droite, à gauche de la minimap. degats : le nombre vient de fragile.part_recue. annonce_s : son nom reste tant de secondes en grand, quand on devient le Soldat. Icône provisoire, celle du fusil.",
+	"malus": {
+		"nom": "Vous n'avez rien à faire là !", "phrase": "Le monde lui-même vous traite comme une anomalie !",
+		"degats": "Dégâts subis : + %d %%", "icone": "res://assets/icones/capacites/fusil_soldat.svg", "annonce_s": 2.5
+	},
 	"_fragile": "part_recue : multiplie les dégâts des attaques. Un coup reçu à pleine vie en laisse toujours reste_au_pire, ce qui arrive dans les repit_s qui suivent compris (deux coups ensemble, une explosion à plusieurs éclats). Une mort voulue, comme le vide, tue quand même. Reposer le fusil ne protège pas du coup qui arrive : la fragilité dure encore apres_l_avoir_repose_s.",
 	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3, "apres_l_avoir_repose_s": 1.5 },
 	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
