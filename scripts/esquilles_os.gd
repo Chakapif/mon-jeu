@@ -8,8 +8,8 @@ extends "res://scripts/effets_os.gd"
 
 const Formes := preload("res://scripts/effets_lances/formes.gd")
 const MES_ESQUILLES := "esquilles_os"
-const IVOIRE := Color(0.50, 0.41, 0.28)
-const TERREUX := Color(0.25, 0.18, 0.11)
+const IVOIRE := Color(0.62, 0.54, 0.41)
+const TERREUX := Color(0.33, 0.26, 0.18)
 
 var _proportions: Array[Vector3] = []
 
@@ -43,8 +43,8 @@ func _ready() -> void:
 	_dessin.multimesh = _eclats
 	_dessin.material_override = matiere
 	for i in MAX_ECLATS:
-		# En mètres : de 5 à 13 cm de long, un à trois de large.
-		_proportions.append(Vector3(randf_range(0.07, 0.15), randf_range(0.05, 0.10), randf_range(0.04, 0.10)))
+		# De 7 à 16 cm de long, trois à cinq de large.
+		_proportions.append(Vector3(randf_range(0.13, 0.24), randf_range(0.09, 0.17), randf_range(0.06, 0.125)))
 		_eclats.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 		_eclats.set_instance_color(i, IVOIRE.lerp(TERREUX, pow(randf(), 1.6)))
 
