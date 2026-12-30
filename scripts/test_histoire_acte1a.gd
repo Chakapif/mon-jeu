@@ -75,6 +75,7 @@ func _le_mur() -> void:
 func _la_porte() -> void:
 	print("\n-- La porte --")
 	var d = _histoire.deroulement
+	d.tout_jouer = true  # la 3 est « à venir » tant que le village manque : on la joue quand même
 	var r: Dictionary = _acte.reglages["vague"]
 	var vagues := get_first_node_in_group("vagues")
 	var horloge := Horloge.de(_acte)

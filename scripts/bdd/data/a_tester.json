@@ -10,7 +10,6 @@
 			"lignes": [
 				{"id": "histoire_01", "texte": "Commence l'histoire : Trois tas d'os (partie copiée)", "commande": "/histoire 1", "trace": "\\[histoire\\] quête 1 finie"},
 				{"id": "histoire_02", "texte": "Quête 2 : La porte, la forteresse", "commande": "/histoire 2", "trace": "\\[histoire\\] quête 2 finie"},
-				{"id": "histoire_03", "texte": "Quête 3 : Le village vide, le village abandonné", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie"},
 				{"id": "histoire_04", "texte": "Quête 4 : Le phare, la côte", "commande": "/histoire 4", "trace": "\\[histoire\\] quête 4 finie"},
 				{"id": "histoire_05", "texte": "Quête 5 : Trois coups de cloche, le navire échoué", "commande": "/histoire 5", "trace": "\\[histoire\\] quête 5 finie"},
 				{"id": "histoire_07", "texte": "Quête 7 : Le cercle des orages, le nuage immobile", "commande": "/histoire 7", "trace": "\\[histoire\\] quête 7 finie"},
@@ -25,7 +24,7 @@
 				{"id": "histoire_16", "texte": "Quête 16 : Les cinq prisonniers, cinq plateformes", "commande": "/histoire 16", "trace": "\\[histoire\\] quête 16 finie", "retour": "/phase 0"},
 				{"id": "histoire_17", "texte": "Quête 17 : Morvan, le Néant", "commande": "/histoire 17", "trace": "\\[histoire\\] quête 17 finie", "retour": "/phase 0"},
 				{"id": "histoire_18", "texte": "Quête 18 : Le Nord s'endort, le lac", "commande": "/histoire 18", "trace": "\\[histoire\\] quête 18 finie"},
-				{"id": "histoire_a_venir", "texte": "Quête 6 : L'église noire, à venir", "sans_bouton": true, "au_clic": true},
+				{"id": "histoire_a_venir", "texte": "Quêtes 3 et 6 : à venir", "sans_bouton": true, "au_clic": true},
 				{"id": "longue_vue", "fiche": "longue_vue", "texte": "Longue-vue : V, puis Espace tenu pour voler", "commande": "/longue_vue prendre", "trace": "\\[longue_vue\\] envol en"},
 				{"id": "baton", "texte": "Équipe le bâton : sa pierre bleue luit pendant un sort", "commande": "/objet_donner baton", "trace": "\\[heros\\] pierre du bâton : allumée"},
 				{"id": "tisseombre", "fiche": "tisseombre", "texte": "Tisseombre : 4 ouvre la forme du Vide", "trace": "\\[tisseombre\\] forme du Vide : entrée"},
