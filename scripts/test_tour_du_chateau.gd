@@ -57,7 +57,7 @@ func _tester_l_elephant_abat_la_tour(nom: String) -> void:
 		and notees[-1].begins_with("[combat] %s, la tour : écroulée, en (" % nom),
 		"%s : chaque charge dans la tour a sa ligne au journal, avec l'endroit : %s" % [nom, notees.slice(-2)])
 	_elephant.free()
-	var melangees := _mur._morceaux.keys().filter(func(maille: MeshInstance3D) -> bool:
+	var melangees: Array = _mur._morceaux.keys().filter(func(maille: MeshInstance3D) -> bool:
 		return range(maille.mesh.get_surface_count()).any(func(s: int) -> bool:
 			return maille.get_surface_override_material(s) != maille.mesh.surface_get_material(s)))
 	_verifier(melangees.is_empty(), "%s : chaque surface taillée garde sa matière (%d modèle(s) mélangé(s))" % [nom, melangees.size()])
