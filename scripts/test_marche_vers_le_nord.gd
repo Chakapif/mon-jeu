@@ -4,17 +4,20 @@ extends SceneTree
 
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
 const SORCIER := Vector2(-8, 118)
+const PORTE := Vector3(55, 0, -10)  # juste devant la porte ouest du château
 ## Des façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite, distance de
 ## la cour où l'on commence à piquer, vrai si l'on doit arriver dans la cour]. Piquer franchement coûte
 ## trop de hauteur, et c'est voulu : on finit devant le château, vivant.
 const VOLS := {"sans piquer": [0.0, -20.0, 0.0, true], "en piquant un peu": [0.3, 8.7, 1000.0, true],
+	"droit sur le donjon": [0.0, -20.0, 0.0, true],
 	"en piquant franchement": [0.6, 8.7, 80.0, false]}
 
-const LIMITE_S := 280  # secondes de vraie horloge
+const LIMITE_S := 420  # secondes de vraie horloge
 
 var _etape := "l'ouverture"
 var _nb := 0
@@ -143,15 +146,22 @@ func _tester_le_tremplin() -> void:
 		if noeud != null:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	var heros: Personnage = root.get_node("Joueur").personnage
+	var nav := Navigation.pour(_carte)
+	for i in 600:
+		if nav.est_prete():
+			break
+		await _images(10)
 	for nom: String in VOLS:
 		heros.restaurer_tout()
-		var haut := await _planer(tremplin, Vector3(90, 0, -2), VOLS[nom])
+		var haut := await _planer(tremplin, Vector3(108, 0, -7) if "donjon" in nom else Vector3(90, 0, -2), VOLS[nom])
 		await _images(60)
 		var pose := _joueur.global_position
 		_verifier(heros.est_vivant() and _joueur.is_on_floor() and _sol(pose, _joueur) > PlaceDeCombat.NIVEAU_EAU,
 			"%s : se pose vivant, sur la terre ferme (monté à %.0f m, posé en %s, %d de vie)" % [nom, haut, pose.snappedf(0.1), heros.obtenir_pv()])
 		if VOLS[nom][3]:
-			_verifier(haut > 30.0 and COUR.has_point(_plat(pose)) and pose.y < 4.0, "%s : arrive dans la cour du château" % nom)
+			var bloque := await _sortir_a_pied(nav)
+			_verifier(bloque == "", "%s : de là, on marche jusqu'à la porte du château %s" % [nom, bloque])
+			_verifier(haut > 30.0 and COUR.has_point(_plat(pose)), "%s : arrive dans l'enceinte du château" % nom)
 
 
 # Les ennemis trop près, debout ou à leur poste : qui, et à combien de mètres.
@@ -166,6 +176,39 @@ func _ennemis_pres(point: Vector3) -> Array:
 			if poste["position"].distance_to(point) < LIBRE_M:
 				tous.append("un poste à %.0f m" % poste["position"].distance_to(point))
 	return tous
+
+
+# Descend dans la cour s'il s'est posé en hauteur, puis sort par la porte ouest, à pied, sans
+# planer ni sauter. "" s'il y arrive, sinon où il est resté.
+func _sortir_a_pied(nav: Node) -> String:
+	var perche := _joueur.global_position
+	for i in 16:
+		if _joueur.global_position.y < 1.0:
+			break
+		_joueur.global_position = perche
+		_joueur.velocity = Vector3.ZERO
+		await _marcher(perche + Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0) * 30.0, 180)
+	if _joueur.global_position.y > 1.0:
+		return "(resté perché en %s)" % perche.snappedf(0.1)
+	for i in 6:  # le chemin est refait d'où il est, comme un joueur qui se corrige
+		for point: Vector3 in nav.chemin(_joueur.global_position, PORTE):
+			await _marcher(point, 240)
+		if _plat(_joueur.global_position).distance_to(_plat(PORTE)) < 3.0:
+			return ""
+	return "(arrêté en %s, posé en %s)" % [_joueur.global_position.snappedf(0.1), perche.snappedf(0.1)]
+
+
+# Marche droit vers un point, au plus [param images] images de physique.
+func _marcher(vers: Vector3, images: int) -> void:
+	Input.action_press("avancer")
+	for i in images:
+		var reste := vers - _joueur.global_position
+		if _plat(reste).length() < 0.6:
+			break
+		_joueur.cap = atan2(reste.x, reste.z)
+		await physics_frame
+	Input.action_release("avancer")
+	await _images(5)
 
 
 # Saute du tremplin et plane vers le but, « avancer » tenu, jusqu'à se poser. Renvoie la hauteur gagnée.
