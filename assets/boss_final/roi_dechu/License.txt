@@ -9,3 +9,7 @@ La cape est à nous : un tissu simulé dans Blender, puis déchiré (outils/cape
 
 gestes.res : animations de KayKit (Character Animations, CC0), recopiées sur ce squelette par
 outils/gestes_roi_dechu.gd. bruit.png : dessiné par le même outil.
+
+Attentes (attentes.glb, faites par outils/attentes_roi_dechu.py) :
+- « One Hand Weapon Idle » de Mesh2Motion, CC0 1.0, https://github.com/Mesh2Motion/mesh2motion-app
+- « m_idle_neutral_01 » de Microsoft Rocketbox, licence MIT, https://github.com/microsoft/Microsoft-Rocketbox

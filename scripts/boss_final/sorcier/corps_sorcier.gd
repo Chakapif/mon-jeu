@@ -14,9 +14,13 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Bouffees := preload("res://scripts/boss_final/ossature/bouffees.gd")
 const MATIERE := preload("res://scripts/boss_final/sorcier/corps_sorcier.gdshader")
 const CONTOUR := preload("res://scripts/boss_final/sorcier/corps_contour.gdshader")
+const VOLUTES := preload("res://scripts/boss_final/sorcier/volutes.gdshader")
+const FILAMENTS := preload("res://scripts/boss_final/sorcier/filaments.gdshader")
+const Emanation := preload("res://scripts/boss_final/sorcier/emanation.gd")
 const AMBIANCE := "res://scripts/bdd/data/ambiance.json"
 const JAMBES := ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
 const FONDU := 0.18         # secondes entre deux gestes
+const FONDU_ATTENTE := 0.7  # d'une attente à l'autre : il a tout son temps
 const RETENUE := 0.04       # l'épée levée bouge à peine, le temps que le coup parte
 const TROP_VITE := 40.0     # m/s : au-delà il n'a pas marché, il a changé de place
 const ALLURE := 0.6         # m/s : à partir de là, il marche
@@ -42,6 +46,9 @@ var _fait := 0.0             # secondes du geste déjà jouées
 var _depuis := 0.0           # secondes depuis son début
 var _coup_dans := 0.0        # secondes entre son début et le coup ; 0 : à son rythme
 var _tenue := -1.0           # il s'arrête à cette part ; moins de 0 : jamais
+var _variante := ""          # l'autre attente qu'il fait en ce moment, ou rien
+var _variante_dans := 0.0    # secondes avant la prochaine, ou avant la fin de celle-ci
+var _suite: AnimationNodeTransition
 var _marche := 0.0           # 0 : immobile, 1 : il marche
 var _avant: Vector3
 var _fissures := 0.0
@@ -147,13 +154,47 @@ func _commencer(geste: String, coup_dans: float, tenue: float) -> void:
 	_depuis = 0.0
 	_coup_dans = coup_dans
 	_tenue = tenue
-	_arbre["parameters/gestes/transition_request"] = geste
+	_variante = ""
+	_variante_dans = _prochaine_variante()
+	_suite.xfade_time = FONDU
+	_arbre["parameters/gestes/transition_request"] = _attente()["base"] if geste == "attente" else geste
 	for i in _cape.setting_count:
 		_cape.set_gravity(i, float(_fiche["cape"]["poids"]) * float(_fiche["gestes"][geste].get("cape", 1.0)))
 
 
+# La famille d'attentes en service.
+func _attente() -> Dictionary:
+	return _fiche["attentes"][_fiche["attentes"]["choix"]]
+
+
+func _prochaine_variante() -> float:
+	var entre: Array = _attente()["toutes_les_s"]
+	return randf_range(entre[0], entre[1])
+
+
+# De temps en temps, debout et sans rien faire, il change d'attente, puis revient à la première.
+# Pour le combat, c'est toujours « attente » : un geste demandé la coupe aussitôt.
+func _varier_l_attente(delta: float) -> void:
+	if _geste != "attente":
+		return
+	_variante_dans -= delta
+	var choix: Array = _attente()["autres"]
+	if _variante != "":
+		if _variante_dans <= 0.0 or _marche > 0.0:
+			_variante = ""
+			_variante_dans = _prochaine_variante()
+			_suite.xfade_time = FONDU_ATTENTE
+			_arbre["parameters/gestes/transition_request"] = _attente()["base"]
+	elif _variante_dans <= 0.0 and _marche <= 0.0 and not choix.is_empty():
+		_variante = choix.pick_random()
+		_variante_dans = _longueur(_variante) - FONDU_ATTENTE
+		_suite.xfade_time = FONDU_ATTENTE
+		_arbre["parameters/gestes/transition_request"] = _variante
+
+
 func _process(delta: float) -> void:
 	_suivre_ses_pas(delta)
+	_varier_l_attente(delta)
 	var boucle: bool = _fiche["gestes"][_geste].get("boucle", false)
 	var vitesse := _vitesse_du_geste() if not boucle else 1.0
 	_arbre["parameters/tempo/scale"] = vitesse
@@ -209,6 +250,7 @@ func _animer(modele: Node3D) -> void:
 	modele.add_child(lecteur)
 	lecteur.add_animation_library("", _gestes)
 	var suite := AnimationNodeTransition.new()
+	_suite = suite
 	suite.xfade_time = FONDU
 	suite.allow_transition_to_self = true
 	var plan := AnimationNodeBlendTree.new()
@@ -399,6 +441,13 @@ func _poser_le_vide() -> void:
 	fumee.color_ramp = _degrade([Color(0.014, 0.01, 0.03, 0.0), Color(0.02, 0.012, 0.04, 0.9), Color(0.04, 0.024, 0.08, 0.0)], [0.0, 0.25, 1.0])
 	if int(_fiche["vapeur"]["nombre"]) > 0:
 		_poser_la_vapeur(_fiche["vapeur"])
+	# Le néant qui suinte de lui, à la place du contour : une fumée noire, puis des filaments.
+	for genre: Array in [["volutes", VOLUTES, 0], ["filaments", FILAMENTS, Emanation.PLIS]]:
+		if _fiche.has(genre[0]):
+			var emanation := Emanation.new()
+			emanation.name = genre[0].capitalize()
+			add_child(emanation)
+			emanation.preparer(_corps, _fiche[genre[0]], genre[1], genre[2], Color(_fiche["vif"]))
 	var fer := StandardMaterial3D.new()
 	fer.albedo_color = Color(0.03, 0.03, 0.045)
 	fer.metallic = 0.6
