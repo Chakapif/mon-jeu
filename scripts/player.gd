@@ -18,7 +18,8 @@ extends CharacterBody3D
 ##   "avancer" / "reculer"          -> W/S, dans le cap ; reculer ne retourne pas le héros
 ##   "pas_gauche" / "pas_droite"    -> Q/E, pas de côté
 ##   "pivoter_gauche" / "pivoter_droite" -> A/D, tournent le héros (camera_rig.gd),
-##                                     ou pas de côté si le clic droit est maintenu
+##                                     ou pas de côté si le clic droit est maintenu ;
+##                                     avec camera_rig.a_d_de_cote, A/D et Q/E échangent leur rôle
 ##   "sauter"                       -> barre espace
 ##   "marcher" (maintenue)          -> Maj : marche au lieu de courir
 ##   les deux boutons de la souris  -> avancer
@@ -145,7 +146,9 @@ func direction_demandee() -> Vector3:
 	var lateral := Input.get_axis("pas_gauche", "pas_droite")
 	if camera_rig.clic_gauche and camera_rig.clic_droit:
 		avance += 1.0
-	if not camera_rig.clavier_tourne():
+	if camera_rig.a_d_de_cote:
+		lateral = Input.get_axis("pivoter_gauche", "pivoter_droite")
+	elif not camera_rig.clavier_tourne():
 		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
 	# Normalisée pour ne pas aller plus vite en diagonale.
 	return (devant() * clampf(avance, -1.0, 1.0)

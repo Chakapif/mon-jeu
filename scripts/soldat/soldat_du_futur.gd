@@ -54,6 +54,8 @@ const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
 const LIRE_UN_CORPS_S := 0.1
+## Le viseur dit ce qui est au bout jusqu'à cette distance ; au-delà, c'est le ciel.
+const VISEUR_LOIN_M := 1000.0
 ## Une vraie explosion, celle de la boule de feu et des bombes du jeu (beaux_sorts.gd).
 const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
@@ -69,6 +71,7 @@ var grenades := 0
 var recharge := 0.0    ## secondes avant la fin de la recharge
 var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
 var ecart := 0.0       ## degrés de plus, après une rafale
+var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
 var accroupi := false
 var vue: Camera3D
 var fusil: Node3D
@@ -283,6 +286,7 @@ func _baisser(raison: String) -> void:
 	_joueur.part_d_allure = 0.0
 	_rendre_le_corps()
 	_rig.vue_libre = false
+	_rig.a_d_de_cote = false
 	_rig.pitch_min_deg = _avant["bas"]
 	_rig.pitch_max_deg = _avant["haut"]
 	_rig.sensibilite = _avant["sensibilite"]
@@ -368,6 +372,8 @@ func _process(delta: float) -> void:
 	_rig.vue_libre = _souris_a_la_vue()
 	if not _rig.vue_libre:
 		_tout_relacher()
+	# À pied : A et D font les pas de côté, Q et E tournent. À bord, A et D sont à l'avion.
+	_rig.a_d_de_cote = not avion.en_vol
 	if avion.en_vol:
 		avion.mener(delta)
 		_montrer_l_avion()
@@ -416,7 +422,7 @@ func _physics_process(delta: float) -> void:
 	_avant_corps -= delta
 	if _avant_corps <= 0.0:
 		_avant_corps = LIRE_UN_CORPS_S
-		corps_vise.preparer(get_tree().get_nodes_in_group("ennemis"), vue.global_position, reglages["fusil"]["portee_m"])
+		corps_vise.preparer(get_tree().get_nodes_in_group("ennemis"), vue.global_position, portee_du_tir())
 	if recharge > 0.0:
 		recharge -= delta
 		_jouer_les_temps()
@@ -424,8 +430,23 @@ func _physics_process(delta: float) -> void:
 			_remplir()
 	if _gachette and peut_tirer() and _avant_balle <= 0.0:
 		_tirer()
+	_mesurer_le_viseur()
 	_choisir_l_allure()
 	_faire_parler(delta)
+
+
+## Au-delà, une balle ne fait rien.
+func portee_du_tir() -> float:
+	return reglages["fusil"]["portee_m"]
+
+
+# Un rayon par image, au milieu de la vue : le viseur dit si c'est trop loin.
+func _mesurer_le_viseur() -> void:
+	var depart := vue.global_position
+	var rayon := PhysicsRayQueryParameters3D.create(depart, depart - vue.global_basis.z * VISEUR_LOIN_M,
+		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
+	var coup := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	au_viseur = INF if coup.is_empty() else depart.distance_to(coup["position"])
 
 
 func _choisir_l_allure() -> void:
@@ -515,6 +536,7 @@ func _tirer() -> void:
 	balles -= 1
 	_compter("tirees")
 	_compter("lunette", int(dans_la_lunette()))
+	_compter("trop_loin", int(au_viseur > portee_du_tir()))
 	var ouverture := deg_to_rad(ecart_total()) * sqrt(randf())
 	var tour := randf() * TAU
 	var direction := (vue.global_basis * Vector3(sin(ouverture) * cos(tour), sin(ouverture) * sin(tour), -cos(ouverture))).normalized()
@@ -547,7 +569,7 @@ func _envoyer(depart: Vector3, direction: Vector3, net: bool) -> void:
 # {"position", "normal", "ennemi" (ou null), "tete"}. La capsule d'un ennemi dont le modèle est
 # connu n'arrête rien : une balle qui passe à côté de ce qu'on voit continue.
 func _suivre_la_balle(depart: Vector3, direction: Vector3) -> Dictionary:
-	var portee: float = reglages["fusil"]["portee_m"]
+	var portee := portee_du_tir()
 	var rayon := PhysicsRayQueryParameters3D.create(depart, depart + direction * portee,
 		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
 	var espace := _joueur.get_world_3d().direct_space_state
@@ -880,8 +902,9 @@ func _compter(quoi: String, combien := 1) -> void:
 func _ecrire_le_chargeur() -> void:
 	if _chargeur.is_empty():
 		return
-	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts, %d à la lunette" % [_chargeur.get("tirees", 0),
-		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0), _chargeur.get("lunette", 0)])
+	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts, %d à la lunette, %d trop loin" % [_chargeur.get("tirees", 0),
+		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0), _chargeur.get("lunette", 0),
+		_chargeur.get("trop_loin", 0)])
 	_chargeur = {}
 	_sursauts = {}
 
