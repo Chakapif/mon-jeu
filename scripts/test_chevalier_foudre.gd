@@ -134,8 +134,9 @@ func _le_lien() -> void:
 	deux[0].global_position = centre + Vector3(1.0, 0.0, 0.0)
 	deux[1].global_position = centre + Vector3(-1.0, 0.0, 0.0)
 	phase._dessiner()
-	var arc: Transform3D = phase._lien.multimesh.get_instance_transform(0)
-	_verifier(phase._lien.visible and is_equal_approx(arc.basis.x.length(), 2.0), "deux contraires à 2 m : la foudre les relie")
+	# Sa boîte dit d'où à où il va : sans écran, Godot ne garde pas la place des arcs.
+	var boite: AABB = phase._lien.custom_aabb.grow(-2.0)
+	_verifier(phase._lien.visible and is_equal_approx(boite.size.x, 2.0), "deux contraires à 2 m : la foudre les relie")
 	phase.set_physics_process(true)
 	await _secondes(0.1)
 

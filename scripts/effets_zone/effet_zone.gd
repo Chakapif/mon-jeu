@@ -39,6 +39,7 @@ const LUEUR := preload("res://scripts/effets_zone/annonces/lueur.gdshader")
 const FLAMMES := preload("res://scripts/effets_zone/annonces/flammes.gdshader")
 const RAIS := preload("res://scripts/effets_zone/annonces/rais.gdshader")
 const COLONNES := preload("res://scripts/effets_zone/annonces/colonnes.gdshader")
+const GERBES := preload("res://scripts/effets_zone/annonces/gerbes.gdshader")  # du sable qui gicle : le Ver
 const GRAINS := preload("res://scripts/effets_zone/annonces/grains.gdshader")
 const RESTE := preload("res://scripts/effets_zone/reste.gdshader")
 const SOL_BRISE := preload("res://scripts/effets_zone/sol_brise.gdshader")
@@ -544,12 +545,14 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 	var sienne := matiere_de(boss)
 	if sienne.has("colonnes"):
 		var c: Dictionary = sienne["colonnes"]
-		var colonnes := _semer(carre_nu(), COLONNES, minf(surface * float(c["par_m2"]), c["max"]))
-		colonnes.material_override.set_shader_parameter("planche", FUMEE)
+		var colonnes := _semer(carre_nu(), GERBES if c.has("gerbe") else COLONNES, minf(surface * float(c["par_m2"]), c["max"]))
+		if c.has("gerbe"):
+			colonnes.material_override.set_shader_parameter("gerbe", float(c["gerbe"]))
+		else:
+			colonnes.material_override.set_shader_parameter("planche", FUMEE)
 		colonnes.material_override.set_shader_parameter("teinte", Color(c["teinte"]))
 		for nom in ["hauteur_m", "large_m", "opacite", "tourbillon"]:
 			colonnes.material_override.set_shader_parameter(nom, c[nom])
-		colonnes.material_override.set_shader_parameter("gerbe", float(c.get("gerbe", 0.0)))
 		volume.append(colonnes)
 	if sienne.has("blocs"):
 		var b: Dictionary = sienne["blocs"]

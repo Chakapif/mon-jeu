@@ -4,6 +4,8 @@
 	"description": "Chez l'esprit de la foudre : de grands éclairs dans le ciel, du courant dans les fissures des dalles, des arcs et des étincelles aux pointes de fer. C'est du décor : aucun ne blesse, et le courant s'éteint autour d'une attaque annoncée.",
 	"ou": "Le combat final, plateforme de la foudre.",
 	"lieu": null,
+	"commande": "/plateforme foudre",
+	"f1": "boss/sorcier",
 	"comment": "Entrée, puis /plateforme foudre. Pour comparer, l'éteindre dans F1 et refaire /plateforme foudre. À éteindre si l'image ralentit.",
 	"reglages": [
 		{
