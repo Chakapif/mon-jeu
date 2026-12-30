@@ -87,6 +87,7 @@
 		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles", "a_la_place": "/heros niveau={mot}"},
 		"facon": {"famille": "personnage", "exemple": "/facon tisseombre", "systeme": "actions_essai", "cachee": true, "groupe": "heros", "mots": {"style normal": "/facon normal", "style soldat": "/facon soldat", "style tisseombre": "/facon tisseombre"}},
 		"hostile": {"famille": "personnage", "exemple": "/hostile 3", "systeme": "actions_essai", "cachee": true, "groupe": "heros"},
+		"avion": {"famille": "personnage", "exemple": "/avion", "systeme": "actions_essai", "cachee": true},
 		"ulti": {"famille": "personnage", "exemple": "/ulti"},
 		"sorts": {"famille": "personnage", "exemple": "/sorts", "systeme": "arbre_talents"},
 		"barre": {"famille": "personnage", "exemple": "/barre meilleurs", "systeme": "arbre_talents"},
