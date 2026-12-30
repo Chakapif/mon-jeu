@@ -122,6 +122,15 @@ class TestTrain(unittest.TestCase):
         self.assertIn("DE CÔTÉ  chantier-casse : rouge : test_a", res)
         self.assertEqual(n[1], 1, "deux passages en même temps : deux copies du dépôt sur le PC")
 
+    def test_un_morceau_de_shader_fait_venir_ses_tests(self):
+        """Inclus par son nom seul, de proche en proche : le test qui charge le premier shader le lit."""
+        self.ecrire("effets/onde.gdshader", '#include "commun.gdshaderinc"\n')
+        self.ecrire("effets/commun.gdshaderinc", '#include "bruit.gdshaderinc"\n')
+        self.ecrire("effets/bruit.gdshaderinc", "// 1\n")
+        self.ecrire("scripts/test_onde.gd", 'extends SceneTree\nconst O := preload("res://effets/onde.gdshader")\n')
+        self.commit("un shader en trois morceaux")
+        self.assertEqual(train.empreinte.Arbre("HEAD", cwd=self.d).touches(["effets/bruit.gdshaderinc"]), ["scripts/test_onde.gd"])
+
     def test_refuse_les_commandes_de_fusion(self):
         for c in ("merge", "push", "pull", "rebase", "reset", "checkout"):
             with self.assertRaises(RuntimeError): train.Depot(self.d).git(c)
