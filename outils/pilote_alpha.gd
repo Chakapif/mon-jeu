@@ -2,10 +2,19 @@ extends SceneTree
 ## =============================================================================
 ## pilote_alpha.gd — Un joueur automatique joue l'histoire de la carte d'essai
 ## =============================================================================
-##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
+##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [vieille] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
+##   vieille : une vieille partie, niveau 60, les anciennes quêtes déjà rendues, au lieu d'une neuve
 ##
 ## Une partie neuve, dans son propre fichier (user://pilote_alpha.json) : la vraie partie
-## n'est jamais touchée. Les étapes de l'histoire, dans l'ordre : outils/pilote_alpha.json.
+## n'est jamais touchée.
+## Avec le système « histoire » (/root/Histoire, scripts/histoire/) : le pilote suit son fil, étape
+## par étape, comme un joueur qui fait bêtement ce qui est écrit : aller au lieu, parler à qui
+## est nommé, frapper ce qui est visé, rendre la quête demandée. À chaque étape : son objectif
+## est-il écrit à l'écran, un repère posé sur la minimap ? Rouge : une étape où l'on reste
+## (rien pendant 60 s, le joueur au bon endroit et ce qui est écrit fait), une quête finie dans
+## la seconde où elle commence. Après chaque quête : trois fois parler à Maëlle, qui ne doit
+## pas redonner une quête déjà rendue. Une ligne « CHAÎNE : quêtes 1 à N, bloque à … ».
+## Sans lui : les étapes de outils/pilote_alpha.json, quête du catalogue par quête du catalogue.
 ## Pour chaque quête trouvée : aller au donneur, lui parler, accepter, faire l'objectif,
 ## revenir, rendre, choisir sa pièce ; puis enregistrer, quitter la carte et la rouvrir, et
 ## vérifier que rien n'a bougé. Une mort, une fois, après la première quête rendue.
@@ -35,6 +44,8 @@ const PARTIE := "user://pilote_alpha.json"
 const LIMITE_QUETE_S := 600.0     # secondes de jeu, avant de la dire bloquée
 const LIMITE_VAGUE_S := 900.0     # attente d'une vague venue seule
 const LOIN_M := 40.0
+const RIEN_S := 60.0              # rien ne se passe : l'étape est rouge
+const ETAPE_MAX_S := 300.0        # au plus, pour une étape qu'on fait encore
 
 var _acc := 4
 var _chemin_table := "res://alpha_table.md"
@@ -54,6 +65,9 @@ var _temps := 0.0                 # secondes de jeu depuis le début
 var _mort_faite := false
 var _triches := {}                # ce qui a été triché, et combien de fois
 var _morts: Array = []            # pilote_alpha.json, « morts »
+var _vieille := false
+var _histoire: Node               # /root/Histoire, null sans le système
+var _chaine := ""                 # « CHAÎNE : quêtes 1 à N, bloque à … »
 
 
 ## Les erreurs et avertissements du moteur et des scripts, comptés par étape.
@@ -94,6 +108,8 @@ func _lancer() -> void:
 			_chemin_table = mot.substr(6)
 		elif mot.begins_with("journal="):
 			_chemin_journal = mot.substr(8)
+		elif mot == "vieille":
+			_vieille = true
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(_sur_ligne_notee)
@@ -113,10 +129,21 @@ func _lancer() -> void:
 	await _ouvrir_la_carte()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
+	if _vieille:
+		await _vieillir()
 	_oreille.prendre()  # le chargement de la carte n'est pas une étape
-	for etape: Dictionary in plan["etapes"]:
-		_noter("étape %d, %s : début" % [int(etape["numero"]), etape["titre"]])
-		await _jouer_etape(etape)
+	_histoire = root.get_node_or_null("Histoire")
+	if _histoire != null and _histoire.get("deroulement") != null:
+		_noter("système « histoire » présent : le pilote suit son fil")
+		await _jouer_etape(plan["etapes"][0])  # le réveil
+		await _jouer_l_histoire()
+	else:
+		_noter("pas de système « histoire » : les quêtes du catalogue, dans l'ordre de %s" % PLAN)
+		for etape: Dictionary in plan["etapes"]:
+			_noter("étape %d, %s : début" % [int(etape["numero"]), etape["titre"]])
+			await _jouer_etape(etape)
+		_chaine = _chaine_du_catalogue()
+	_noter(_chaine)
 	_ecrire_la_table()
 	_noter("fin du tour : table écrite dans %s" % _chemin_table)
 	print("=== fini ===")
@@ -150,6 +177,7 @@ func _jouer_etape(etape: Dictionary) -> void:
 					ligne["notes"].append("rejouée après la mort")
 					await _jouer_quete(id, ligne)
 			if ligne["finie"] != "":
+				await _reparler_a_maelle(ligne)
 				await _quitter_et_revenir(ligne)
 	ligne["duree"] = "%d s" % roundi(_temps - debut) if _temps > debut else ""
 	ligne["niveau"] = _personnage().obtenir_niveau()
@@ -347,6 +375,324 @@ func _vague_seule(ligne: Dictionary) -> void:
 		await _teleporter(porte.global_position)
 
 
+# --- L'histoire (système « histoire ») ----------------------------------------------
+
+## Le fil de l'histoire, quête après quête, tant qu'une commence.
+func _jouer_l_histoire() -> void:
+	var der = _histoire.deroulement
+	var Recit = load("res://scripts/histoire/recit.gd")
+	var fiches: Array = Recit.quetes()
+	var finies: Array[int] = []
+	var bloque_a := ""
+	der.avancer()
+	for garde in fiches.size() + 2:
+		var fiche: Dictionary = der.quete_en_cours()
+		if fiche.is_empty():
+			var reste := fiches.filter(func(f: Dictionary) -> bool: return der.situation(f) == "a_venir")
+			if not reste.is_empty():
+				var f: Dictionary = reste[0]
+				bloque_a = "quête %d (%s) ne commence pas : conditions %s, niveau %d" % [int(f["numero"]), f["titre"],
+					JSON.stringify(f.get("conditions", {})), _personnage().obtenir_niveau()]
+				_lignes.append(_ligne_vide(int(f["numero"]), f["titre"], "histoire_" + str(f["id"]), bloque_a))
+			break
+		var numero := int(fiche["numero"])
+		var ligne := _ligne_vide(numero, fiche["titre"], "histoire_" + str(fiche["id"]), "")
+		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
+			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
+		var debut := _temps
+		ligne["commencee"] = _heure(_temps)
+		var vus_ecran := 0
+		var vus_carte := 0
+		var rouges: PackedStringArray = []
+		var etapes := 0
+		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
+			var etape: Dictionary = der.etape_en_cours()
+			if etape.is_empty():
+				break
+			etapes += 1
+			var cle: String = der.cle_de_l_etape()
+			await _attendre(0.6)  # que l'écran et la minimap suivent
+			var ecran := _a_l_ecran(der, etape)
+			var carte := _sur_la_minimap(etape)
+			vus_ecran += 1 if ecran else 0
+			vus_carte += 1 if carte else 0
+			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
+				"oui" if ecran else "NON", "oui" if carte else "NON"])
+			var dit := await _faire_l_etape(der, etape, cle, ligne)
+			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
+				rouges.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], dit])
+				_noter("ROUGE : étape %s : %s ; passée par /histoire_passer" % [cle, dit])
+				var reponse := Commandes.executer("/histoire_passer")
+				_noter("commande d'essai : /histoire_passer -> %s" % reponse)
+				_tricher("étape rouge passée par /histoire_passer")
+				await _attendre(0.5)
+				if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
+					rouges.append("même /histoire_passer ne la passe pas")
+					break
+		ligne["etapes"] = etapes
+		ligne["ecran"] = "%d / %d" % [vus_ecran, etapes]
+		ligne["minimap"] = "%d / %d" % [vus_carte, etapes]
+		if der.situation(fiche) == "finie":
+			ligne["finie"] = _heure(_temps)
+			if _temps - debut < 1.0:
+				rouges.append("finie dans la seconde où elle commence")
+			if rouges.is_empty():
+				finies.append(numero)
+		else:
+			rouges.append("pas finie")
+		ligne["bloque"] = " ; ".join(rouges)
+		if not rouges.is_empty() and bloque_a == "":
+			bloque_a = "quête %d (%s) : %s" % [numero, fiche["titre"], rouges[0]]
+		if der.situation(fiche) == "finie":
+			if not _mort_faite:
+				await _mourir(ligne)
+				ligne["notes"].append("après la mort, histoire : %s" % ("quête %d en cours" % int(der.quete_en_cours()["numero"])
+					if not der.quete_en_cours().is_empty() else "rien en cours"))
+				if der.situation(fiche) != "finie":
+					# Tout est perdu à la mort : l'histoire repart au début. On la rejoue.
+					ligne["notes"].append("l'histoire repart du début : quête %d rejouée" % numero)
+					_noter("après la mort, la quête %d est à refaire : on la rejoue" % numero)
+					_finir_la_ligne(ligne, debut)
+					continue
+			await _reparler_a_maelle(ligne)
+			await _quitter_et_revenir(ligne)
+			der = _histoire.deroulement if is_instance_valid(_histoire) else root.get_node("Histoire").deroulement
+		_finir_la_ligne(ligne, debut)
+	var toutes := fiches.size()
+	var suite := 0
+	for n in range(1, toutes + 1):
+		if n in finies:
+			suite = n
+		else:
+			break
+	_chaine = "CHAÎNE : quêtes 1 à %d sur %d, %s" % [suite, toutes, ("bloque à " + bloque_a) if bloque_a != "" else "rien ne bloque"]
+
+
+func _ligne_vide(numero: int, titre: String, id: String, bloque: String) -> Dictionary:
+	return {"numero": numero, "titre": titre, "id": id, "commencee": "", "finie": "", "duree": "", "bloque": bloque,
+		"erreurs": "", "niveau": _personnage().obtenir_niveau(), "equipement": _equipement(), "notes": [], "ecran": "", "minimap": ""}
+
+
+func _finir_la_ligne(ligne: Dictionary, debut: float) -> void:
+	ligne["duree"] = "%d s" % roundi(_temps - debut)
+	ligne["niveau"] = _personnage().obtenir_niveau()
+	ligne["equipement"] = _equipement()
+	var erreurs := _oreille.prendre()
+	ligne["erreurs"] = str(erreurs.size())
+	for texte: String in erreurs:
+		_remarques.append("%s : %s (× %d)" % [ligne["titre"], texte, erreurs[texte]])
+		_noter("erreur : %s (× %d)" % [texte, erreurs[texte]])
+	_lignes.append(ligne)
+	_noter("quête %d, %s : %s ; %s ; écran %s ; minimap %s ; niveau %d ; %s ; erreurs %s ; %s" % [ligne["numero"], ligne["titre"],
+		_etat(ligne), ligne["bloque"], ligne["ecran"], ligne["minimap"], ligne["niveau"], ligne["equipement"], ligne["erreurs"],
+		" ; ".join(PackedStringArray(ligne["notes"]))])
+	_ecrire_la_table()
+
+
+## Ce que ferait un joueur qui suit ce qui est écrit. Renvoie ce qui a été fait, pour la
+## table, si l'étape ne finit pas.
+func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> String:
+	var Recit = load("res://scripts/histoire/recit.gd")
+	var debut := _temps
+	var type: String = etape["type"]
+	var fait := ""
+	match type:
+		"aller":
+			if etape.get("lieu") is Array:
+				var lieu: Array = etape["lieu"]
+				await _aller_au_point(Vector3(float(lieu[0]), float(lieu[1]), float(lieu[2])), float(etape.get("rayon_m", 10.0)) * 0.5)
+				fait = "allé en %s" % [lieu]
+			elif etape.has("carte"):
+				fait = "carte « %s » : aucun passage connu du pilote" % etape["carte"]
+			else:
+				fait = "aucun lieu écrit (trace %s)" % etape.get("trace", "")
+		"parler", "porter":
+			var qui: String = etape["qui"]
+			var pnj := _pnj(Recit.pnj_de(qui))
+			if pnj == null:
+				return "« %s » (%s) absent de la carte" % [qui, Recit.pnj_de(qui)]
+			if type == "porter" and _joueur_commun.inventaire.compter(str(etape.get("objet", ""))) == 0:
+				fait = "porter : « %s » pas dans le sac ; " % etape.get("objet", "")
+			await _aller_vers(pnj, 2.5)
+			await _parler(pnj, ligne)
+			_noter("parlé à %s : « %s »" % [qui, _dialogue.texte.text.left(100) if _dialogue.est_ouvert() else ""])
+			await _fermer_le_dialogue()
+			fait += "parlé à %s" % qui
+		"battre":
+			var cibles: Array = etape["cible"] if etape.get("cible") is Array else ([etape["cible"]] if etape.has("cible") else [])
+			if cibles.is_empty():
+				fait = "rien à frapper d'écrit (trace %s)" % etape.get("trace", "")
+			else:
+				while der.cle_de_l_etape() == cle and _temps - debut < ETAPE_MAX_S:
+					var cible := await _ennemi_parmi(cibles)
+					if cible == null:
+						break
+					var nom := String(cible.name)
+					var tue := await _tuer(cible)
+					_noter("%s %s : %s %d / %d" % [nom, "tué" if tue else "PAS tué", cle, der.compte_de_l_etape(), int(etape.get("quantite", 1))])
+				fait = "frappé %s" % [cibles]
+		"quete":
+			var id: String = etape["quete"]
+			var sous := _ligne_vide(ligne["numero"], ligne["titre"], id, "")
+			await _jouer_quete(id, sous)
+			ligne["notes"].append_array(sous["notes"])
+			fait = "quête %s : %s" % [id, sous["bloque"] if sous["bloque"] != "" else "rendue"]
+		"choisir":
+			var option: Dictionary = etape["options"][0]
+			if option.has("qui"):
+				var pnj := _pnj(Recit.pnj_de(option["qui"]))
+				if pnj != null:
+					await _aller_vers(pnj, 2.5)
+					await _parler(pnj, ligne)
+					await _fermer_le_dialogue()
+				fait = "choix « %s » : parlé à %s" % [option["id"], option["qui"]]
+			elif option.has("cible"):
+				var cible := await _ennemi_parmi(option["cible"] if option["cible"] is Array else [option["cible"]])
+				if cible != null:
+					await _tuer(cible)
+				fait = "choix « %s » : frappé %s" % [option["id"], option["cible"]]
+			else:
+				fait = "choix « %s » : rien à faire d'écrit (trace %s)" % [option["id"], option.get("trace", "")]
+		"tenir", "attendre":
+			fait = "attendu (trace %s)" % etape.get("trace", "")
+			if str(etape.get("trace", "")).contains("vague"):
+				await _vers_le_chateau()
+				fait += ", au château"
+		"script":
+			if etape.get("lieu") is Array:
+				var lieu: Array = etape["lieu"]
+				await _aller_au_point(Vector3(float(lieu[0]), float(lieu[1]), float(lieu[2])), 3.0)
+			fait = "script %s" % etape.get("script", "")
+		_:
+			fait = "type « %s » inconnu du pilote" % type
+	# Le joueur a fait ce qui est écrit : il attend, frappe ce qui l'attaque, et rien d'autre.
+	var attente := _temps
+	while der.cle_de_l_etape() == cle and _temps - attente < RIEN_S:
+		await _attendre(1.0)
+		_personnage().restaurer_tout()
+		if type in ["tenir", "attendre", "battre", "script"]:
+			var proche := _ennemi_proche(15.0)
+			if proche != null:
+				await _tuer(proche)
+	if der.cle_de_l_etape() == cle:
+		return "%s, puis rien pendant %d s" % [fait, roundi(RIEN_S)]
+	return fait
+
+
+## Le texte de l'étape, à l'écran sans rien ouvrir : sur une étiquette visible.
+func _a_l_ecran(der, etape: Dictionary) -> bool:
+	var voulu := str(etape.get("journal", "")).left(25)
+	if voulu == "":
+		return false
+	for l: Node in root.find_children("*", "Label", true, false):
+		if l is Label and l.is_visible_in_tree() and (l as Label).text.contains(voulu):
+			return true
+	for l: Node in root.find_children("*", "RichTextLabel", true, false):
+		if l is RichTextLabel and l.is_visible_in_tree() and (l as RichTextLabel).get_parsed_text().contains(voulu):
+			return true
+	return false
+
+
+## Un repère de l'étape sur la minimap : le personnage à qui parler marqué, ou un repère
+## qui n'est ni le départ, ni le château, ni un ennemi, ni un personnage sans marque.
+func _sur_la_minimap(etape: Dictionary) -> bool:
+	var minimap: Node = null
+	for n: Node in root.find_children("*", "Control", true, false):
+		var script: Script = n.get_script()
+		if script != null and script.resource_path.ends_with("minimap.gd"):
+			minimap = n
+			break
+	if minimap == null or not minimap.has_method("reperes"):
+		return false
+	for r: Dictionary in minimap.reperes():
+		var genre := str(r.get("genre", ""))
+		if not genre in ["depart", "chateau", "lac", "ennemi", "joueur", "pnj", "marchand", "fantome", "boss", "voleur", "terrier", "poste"]:
+			return true
+		if genre in ["pnj", "marchand"] and str(r.get("symbole", "")) != "" and etape["type"] in ["parler", "porter", "quete", "choisir"]:
+			return true
+	return false
+
+
+## Trois fois de suite : une quête déjà rendue ne doit jamais revenir.
+func _reparler_a_maelle(ligne: Dictionary) -> void:
+	var maelle := _pnj("pnj_villageoise")
+	if maelle == null:
+		ligne["notes"].append("Maëlle absente pour reparler")
+		return
+	var dits: PackedStringArray = []
+	for fois in 3:
+		await _aller_vers(maelle, 2.5)
+		await _parler(maelle, ligne)
+		var quete: String = _dialogue._quete if _dialogue.est_ouvert() else ""
+		var texte: String = _dialogue.texte.text if _dialogue.est_ouvert() else ""
+		dits.append(texte.left(50))
+		if quete != "" and _dialogue.bouton_accepter.visible and _joueur_commun.quetes.nombre_rendues(quete) > 0:
+			var rouge := "Maëlle redonne « %s », déjà rendue %d fois (fois %d)" % [quete, _joueur_commun.quetes.nombre_rendues(quete), fois + 1]
+			if not str(ligne["bloque"]).contains("Maëlle redonne"):
+				ligne["bloque"] = (str(ligne["bloque"]) + " ; " if ligne["bloque"] != "" else "") + rouge
+			_noter("ROUGE : " + rouge)
+		await _fermer_le_dialogue()
+	_noter("Maëlle, trois fois : %s" % " / ".join(dits))
+
+
+## Une vieille partie : niveau 60, les anciennes quêtes rendues, sauvée et rouverte.
+func _vieillir() -> void:
+	_personnage().definir_niveau(60)
+	for definition: Dictionary in Catalogue.lister_quetes():
+		var id: String = definition["id"]
+		_joueur_commun.quetes.passer(id)
+		_joueur_commun.quetes.obtenir_quete(id).fois_rendue = 3
+	_tricher("vieille partie fabriquée : niveau 60, quêtes du catalogue rendues 3 fois")
+	_noter("vieille partie : niveau 60, rendues : %s" % ", ".join(PackedStringArray(Catalogue.lister_quetes().map(
+		func(d: Dictionary) -> String: return d["id"]))))
+	await _quitter_et_revenir({"notes": [], "bloque": ""})
+
+
+func _chaine_du_catalogue() -> String:
+	var suite := 0
+	var bloque := ""
+	for l: Dictionary in _lignes:
+		if l["numero"] == 0:
+			continue
+		if _etat(l) == "finie" and bloque == "":
+			suite = l["numero"]
+		elif bloque == "":
+			bloque = "quête %d (%s) : %s" % [l["numero"], l["titre"], l["bloque"] if l["bloque"] != "" else _etat(l)]
+	return "CHAÎNE : quêtes 1 à %d sur 18, %s (sans le système « histoire »)" % [suite, ("bloque à " + bloque) if bloque != "" else "rien ne bloque"]
+
+
+func _aller_au_point(ou: Vector3, rayon: float) -> void:
+	var balise := Node3D.new()
+	_scene.add_child(balise)
+	balise.global_position = ou
+	await _aller_vers(balise, maxf(rayon, 1.5))
+	balise.queue_free()
+
+
+func _vers_le_chateau() -> void:
+	var reglages: Dictionary = Catalogue.reglages_horloge().get("vague", {})
+	var centre: Array = reglages.get("centre", [90, 0])
+	_tricher("déplacement direct (attendre la vague au château)")
+	await _teleporter(_au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1]))))
+
+
+func _ennemi_parmi(ids: Array) -> Node3D:
+	for id in ids:
+		var e := await _ennemi(str(id))
+		if e != null:
+			return e
+	return null
+
+
+func _ennemi_proche(rayon: float) -> Node3D:
+	var meilleur: Node3D = null
+	for e in get_nodes_in_group("ennemis"):
+		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon \
+				and (meilleur == null or _distance(e) < _distance(meilleur)):
+			meilleur = e
+	return meilleur
+
+
 # --- Sauvegarde, mort -------------------------------------------------------------
 
 func _ouvrir_la_carte() -> void:
@@ -453,7 +799,7 @@ func _pnj(id: String) -> Node3D:
 
 
 func _ennemi(cible: String) -> Node3D:
-	for essai in 60:
+	for essai in 20:
 		var meilleur: Node3D = null
 		for e in get_nodes_in_group("ennemis"):
 			if not e.has_method("est_vivant") or not e.est_vivant():
@@ -658,12 +1004,16 @@ func _ecrire_la_table() -> void:
 	t.append("Partie neuve sur la carte d'essai, %s, accéléré %d fois (outils/pilote_alpha.gd). Durées en secondes de jeu." % [
 		Time.get_datetime_string_from_system(false, true), _acc])
 	t.append("")
-	t.append("| N° | Quête | Id | État | Commencée | Finie | Durée | Ce qui a bloqué | Erreurs | Niveau | Équipement | Notes |")
-	t.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+	t.append("**%s**" % _chaine)
+	t.append("")
+	t.append("Partie : %s." % ("vieille (niveau 60, anciennes quêtes rendues)" if _vieille else "neuve"))
+	t.append("")
+	t.append("| N° | Quête | Id | État | Commencée | Finie | Durée | Ce qui a bloqué | Écran | Minimap | Erreurs | Niveau | Équipement | Notes |")
+	t.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for l: Dictionary in _lignes:
-		t.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %s |" % [l["numero"], l["titre"], l["id"], _etat(l),
-			l["commencee"], l["finie"], l["duree"], l["bloque"], l["erreurs"], l["niveau"], l["equipement"],
-			" ; ".join(PackedStringArray(l["notes"]))])
+		t.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %s |" % [l["numero"], l["titre"], l["id"], _etat(l),
+			l["commencee"], l["finie"], l["duree"], str(l["bloque"]).replace("|", "/"), l.get("ecran", ""), l.get("minimap", ""),
+			l["erreurs"], l["niveau"], l["equipement"], " ; ".join(PackedStringArray(l["notes"])).replace("|", "/")])
 	var finies := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l) == "finie").size()
 	var absentes := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l) == "absente").size()
 	t.append("")
@@ -683,10 +1033,5 @@ func _ecrire_la_table() -> void:
 	if fichier != null:
 		fichier.store_string(texte)
 		fichier.close()
-	if _lignes.size() > 0 and _lignes.size() == _derniere_taille():
+	if _chaine != "":
 		print(texte)
-
-
-func _derniere_taille() -> int:
-	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
-	return plan["etapes"].size()
