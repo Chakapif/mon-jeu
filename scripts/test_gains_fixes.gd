@@ -62,15 +62,17 @@ func _tester_les_cartes() -> void:
 	_verifier(GainsFixes.actif(), "carte d'essai : sans hasard")
 	var sources: Dictionary = GainsFixes.reglages()["sources"]
 	var violets := sources.values().filter(func(ligne: Dictionary) -> bool:
-		return ligne["objets"].any(func(o: Dictionary) -> bool: return o["rarete"] == "epique"))
+		return ligne["objets"].any(func(o: Dictionary) -> bool: return o.get("rarete", Butin.RARETE_COMMUNE) == "epique"))
 	var emplacements := {}
 	for ligne: Dictionary in violets:
 		for o: Dictionary in ligne["objets"]:
+			if o.get("rarete", Butin.RARETE_COMMUNE) != "epique":
+				continue
 			var id: String = o["objet"]
 			emplacements[GainsFixes.ARME if id == GainsFixes.ARME else Catalogue.obtenir_objet(id)["emplacement"]] = true
 	_verifier(emplacements.size() == violets.size(), "chaque violet a son emplacement : %d violets, %d emplacements" % [violets.size(), emplacements.size()])
 	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
-		return ligne["objets"].all(func(o: Dictionary) -> bool: return o["rarete"] != Butin.LEGENDAIRE)),
+		return ligne["objets"].all(func(o: Dictionary) -> bool: return o.get("rarete", Butin.RARETE_COMMUNE) != Butin.LEGENDAIRE)),
 		"aucune source ne donne de légendaire")
 	_verifier(sources.keys().all(func(source: String) -> bool:
 		return (not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
@@ -89,8 +91,18 @@ func _tester_une_fois_par_heros() -> void:
 	var premiere := GainsFixes.gagner(_joueur, "ennemi:garm")
 	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("ecu:rare"),
 		"Garm donne son écu bleu et ses pièces : %s" % [premiere])
-	_verifier(Array(_journal).any(func(l: String) -> bool: return "gagné une fois par ce héros : ennemi:garm" in l and "ecu:rare" in l),
+	_verifier(Array(_journal).any(func(l: String) -> bool: return "laissé pour ce héros : ennemi:garm" in l and "ecu:rare" in l),
 		"le journal le dit, avec la pièce : %s" % [_journal[-1] if not _journal.is_empty() else "rien"])
+	_verifier(not GainsFixes.deja(_joueur, "ennemi:garm") and GainsFixes.gagner(_joueur, "ennemi:garm").size() == 2,
+		"rien de ramassé : il n'est pas gagné, son corps suivant porte encore tout")
+	GainsFixes.pris(_joueur, premiere[0])
+	_verifier(Array(_journal).any(func(l: String) -> bool: return "ramassé, gagné une fois par ce héros : ennemi:garm#0" in l),
+		"l'écu ramassé : gagné, au journal")
+	var reste := GainsFixes.gagner(_joueur, "ennemi:garm")
+	_verifier(reste.size() == 1 and reste[0]["id"] == Butin.MONNAIE and not GainsFixes.deja(_joueur, "ennemi:garm"),
+		"l'écu ne revient plus ; ses pièces, pas ramassées, si : %s" % [reste])
+	GainsFixes.pris(_joueur, reste[0])
+	_verifier(GainsFixes.deja(_joueur, "ennemi:garm"), "tout ramassé : gagné")
 	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "le même héros ne le regagne pas")
 	_verifier(Array(_journal).any(func(l: String) -> bool: return "déjà gagné par ce héros : ennemi:garm" in l), "le journal dit aussi le refus")
 	var corps := {"id": "garm", "famille": "gardien"}
@@ -101,10 +113,16 @@ func _tester_une_fois_par_heros() -> void:
 	_verifier(GainsFixes.gagner(_joueur, "lieu:inconnu").is_empty(), "une source inconnue ne donne rien")
 	print("\n-- Un coffre de tour, une ligne pour quatre")
 	var nord := GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour")
-	_verifier(not nord.is_empty() and not GainsFixes.deja(_joueur, "coffre:tour:Nord"), "fermé, il montre son contenu sans être noté")
-	GainsFixes.noter(_joueur, "coffre:tour:Nord")
-	_verifier(GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour").is_empty(), "ouvert, il ne se remplit plus")
-	_verifier(GainsFixes.contenu(_joueur, "coffre:tour:Sud", "coffre:tour") == nord, "la tour d'à côté a le même contenu, encore là")
+	_verifier(not nord.is_empty() and not GainsFixes.deja(_joueur, "coffre:tour:Nord", "coffre:tour"), "fermé, il montre son contenu sans être noté")
+	GainsFixes.pris(_joueur, nord[0])
+	var dedans := GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour")
+	_verifier(dedans.size() == nord.size() - 1 and dedans == nord.slice(1), "un objet pris : les autres restent dedans")
+	for butin: Dictionary in dedans:
+		GainsFixes.pris(_joueur, butin)
+	_verifier(GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour").is_empty()
+		and GainsFixes.deja(_joueur, "coffre:tour:Nord", "coffre:tour"), "vidé, il ne se remplit plus")
+	var cles := func(butins: Array) -> Array: return butins.map(func(b: Dictionary) -> String: return str(b.get("cle", b["id"])))
+	_verifier(cles.call(GainsFixes.contenu(_joueur, "coffre:tour:Sud", "coffre:tour")) == cles.call(nord), "la tour d'à côté a le même contenu, encore là")
 
 
 func _tester_l_ennemi_ordinaire() -> void:
@@ -159,7 +177,7 @@ func _tester_la_sauvegarde() -> void:
 	_verifier(_joueur.inventaire.vers_dictionnaire().has("hache:legendaire:30"), "et son légendaire du sac")
 	_verifier(_joueur.inventaire.pieces == 1234, "et son argent")
 	_verifier(_joueur.gains_fixes.is_empty(), "elle n'a encore rien gagné sans hasard : tout reste à gagner")
-	GainsFixes.gagner(_joueur, "ennemi:roi_du_tumulus")
+	GainsFixes.noter(_joueur, "ennemi:roi_du_tumulus")
 	var relue: Dictionary = _joueur.vers_dictionnaire()
 	_joueur.reinitialiser()
 	_joueur.charger_dictionnaire(relue)
