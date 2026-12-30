@@ -41,6 +41,11 @@ func fermer() -> void:
 	_animation.tween_callback(_eteindre)
 
 
+## Allumée, ou en train de s'allumer.
+func allumee() -> bool:
+	return _avance > 0.0 or (_animation != null and _animation.is_running())
+
+
 func _eteindre() -> void:
 	_jouer(sons_fermeture)
 	set_process(false)
