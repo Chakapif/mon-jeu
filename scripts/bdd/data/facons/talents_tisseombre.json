@@ -1,13 +1,15 @@
 {
 	"_lisez_moi": "L'arbre du Tisseombre (talents_tisseombre.gd), carte d'essai seulement. Dix points, dans l'ordre où on les prend ; à chaque point, UN choix. Un choix est pris si le talent « tisseombre_<point>_<choix> » de talents.json a un point (talents.gd), ou s'il est forcé (talents_tisseombre.gd, forcer : les essais). Aucun choix n'adoucit la mort par ses propres sorts, et Dispersion reste une immunité totale. Les durées en secondes de jeu, les distances en mètres, les parts de 0 à 1. Tout est provisoire.",
+	"_donne": "Le sort que le premier point du palier apprend avec son choix (« abandon » : tenir la touche de la forme). Tant que talents.json n'a pas la branche « tisseombre », il les sait tous, comme avant l'arbre ; ensuite, seulement ceux de ses paliers pris. Les autres cases de sa barre restent vides.",
+	"branche": "tisseombre",
 	"prefixe": "tisseombre_",
 	"points": [
-		{ "id": "trait", "nom": "Le trait", "choix": {
+		{ "id": "trait", "donne": "trait_du_vide", "nom": "Le trait", "choix": {
 			"percant": { "nom": "Perçant", "effet": "Le trait traverse sa cible et touche aussi celle de derrière.", "derriere_m": 8.0, "ecart_m": 1.5 },
 			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit relance sa malédiction à zéro, mais ne rend plus de mana." },
 			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien." }
 		} },
-		{ "id": "etendre", "nom": "La malédiction s'étend", "choix": {
+		{ "id": "etendre", "donne": "malediction", "nom": "La malédiction s'étend", "choix": {
 			"contagion": { "nom": "Contagion", "effet": "Quand elle finit, elle saute sur l'ennemi le plus proche au lieu de s'éteindre.", "rayon_m": 10.0 },
 			"double": { "nom": "Double", "effet": "Chaque malédiction prend aussi l'ennemi le plus proche de la cible, chacune moitié moins longue.", "rayon_m": 8.0, "duree_fois": 0.5 },
 			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses dernières secondes.", "dernieres_s": 4.0, "morsure_fois": 0.5 }
@@ -22,7 +24,7 @@
 			"puissance": { "nom": "La puissance", "effet": "Chaque morsure fait monter la forme du Vide comme une seconde de plus : plus forte, plus vite vide.", "secondes_par_morsure": 1.0 },
 			"mot": { "nom": "Le mot", "effet": "Chaque maudit qui tombe raccourcit la recharge de Dernier mot.", "secondes": 3.0 }
 		} },
-		{ "id": "forme", "nom": "La forme du Vide", "choix": {
+		{ "id": "forme", "donne": "forme_du_vide", "nom": "La forme du Vide", "choix": {
 			"tenir": { "nom": "Tenir", "effet": "La puissance monte lentement, mais la barre descend lentement aussi : on reste longtemps.", "fois": 0.5 },
 			"bruler": { "nom": "Brûler", "effet": "On entre tout de suite à la plus grande puissance, et la barre fond deux fois plus vite.", "vide_fois": 2.0 },
 			"respirer": { "nom": "Respirer", "effet": "Un appui bref sur sa touche quitte la forme, et ce qui reste de la barre redevient de la mana." }
@@ -32,17 +34,17 @@
 			"en_marche": { "nom": "En marche", "effet": "Bouger ne coupe plus une incantation, mais elle dure moitié plus longtemps.", "fois": 1.5 },
 			"rompue": { "nom": "Rompue", "effet": "Une incantation coupée en bougeant maudit quand même sa cible." }
 		} },
-		{ "id": "dernier_mot", "nom": "Dernier mot", "choix": {
+		{ "id": "dernier_mot", "donne": "dernier_mot", "nom": "Dernier mot", "choix": {
 			"chaine": { "nom": "Chaîne", "effet": "S'il tue, il repart aussitôt sur l'ennemi le plus proche, et peut encore te coûter ta vie.", "rayon_m": 12.0 },
 			"sentence": { "nom": "Sentence", "effet": "S'il ne tue pas, la cible reste marquée : le prochain Dernier mot sur elle frappe deux fois plus fort.", "fois": 2.0 },
 			"prix_du_sang": { "nom": "Prix du sang", "effet": "Il frappe d'autant plus fort qu'il te reste peu de vie.", "au_plus": 2.0 }
 		} },
-		{ "id": "dispersion", "nom": "Dispersion", "choix": {
+		{ "id": "dispersion", "donne": "dispersion", "nom": "Dispersion", "choix": {
 			"ombre_qui_marche": { "nom": "Ombre qui marche", "effet": "Pendant Dispersion, le trait peut partir." },
 			"retour": { "nom": "Retour", "effet": "À la fin, tu reviens là où tu t'es dispersé." },
 			"brume_qui_ronge": { "nom": "Brume qui ronge", "effet": "Un ennemi qui entre dans ta brume est maudit.", "rayon_m": 2.5, "toutes_les_s": 0.25 }
 		} },
-		{ "id": "couper", "nom": "L'Abandon : couper le fil", "choix": {
+		{ "id": "couper", "donne": "abandon", "nom": "L'Abandon : couper le fil", "choix": {
 			"coupure_qui_frappe": { "nom": "Coupure qui frappe", "effet": "Couper le fil lâche ce qui reste de la barre en dégâts tout autour.", "rayon_m": 6.0, "traits_par_barre": 10.0 },
 			"coupure_nette": { "nom": "Coupure nette", "effet": "Couper ne laisse pas épuisé, et la mana garde ce qui restait de la barre." },
 			"fil_tendu": { "nom": "Fil tendu", "effet": "On ne peut couper qu'une fois la barre sous la moitié, mais couper rend toute la mana.", "sous": 0.5 }

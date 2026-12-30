@@ -52,7 +52,7 @@ func _lancer() -> void:
 	_t.explique = true
 	_donnees_justes()
 	var demandees := OS.get_cmdline_user_args()
-	for partie: Array in [["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
+	for partie: Array in [["sorts", _sorts_de_l_arbre], ["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
 			["contagion", _contagion], ["double", _double], ["ancree", _ancree],
 			["eclatement", _eclatement], ["arrachee", _arrachee], ["echo", _echo],
 			["barre", _barre], ["puissance", _puissance], ["mot", _mot],
@@ -175,6 +175,35 @@ func _donnees_justes() -> void:
 			and p["choix"].values().all(func(c: Dictionary) -> bool: return c.has("nom") and c.has("effet")))
 	_verifier(bons, "dix points, deux ou trois choix chacun, un nom et une phrase par choix")
 	_verifier(TalentsTisseombre.id_du_talent("trait", "percant") == "tisseombre_trait_percant", "le talent d'un choix : tisseombre_<point>_<choix>")
+
+
+# --- Ses sorts viennent de l'arbre ------------------------------------------------------
+
+func _sorts_de_l_arbre() -> void:
+	await _nouveau("trait", "percant")
+	var lignes := _traces.size()
+	_verifier(_p.sorts.obtenir_barre() == Tisseombre.reglages()["barre"], "sans sa branche dans talents.json : tous ses sorts, comme avant")
+	_t.talents.arbre_decide = true
+	_t.relire_la_barre()
+	_verifier(_p.sorts.obtenir_barre() == ["trait_du_vide", "", "", "", "dash", ""], "l'arbre décide, un point : le trait seul (et le dash commun)")
+	_t.talents.forcer("dispersion", "retour")
+	_verifier(_p.sorts.obtenir_barre() == ["trait_du_vide", "", "", "", "dash", "dispersion"], "un second point, au palier de Dispersion : elle vient tout de suite")
+	_t.talents.forcer("forme", "tenir")
+	await _entrer()
+	_clavier(true)
+	await _secondes(1.2)
+	_clavier(false)
+	await _images(2)
+	_verifier(_t.etat == Etat.FORME, "la forme sans le palier de L'Abandon : tenir sa touche ne fait rien")
+	_t.talents.forcer("couper", "coupure_nette")
+	_clavier(true)
+	await _secondes(1.2)
+	_clavier(false)
+	await _images(2)
+	_verifier(_t.etat == Etat.ABANDON, "avec lui, L'Abandon part")
+	_t.couper()
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] barre selon l'arbre")), "le journal dit la barre")
+	_t.talents.oublier_les_forces()
 
 
 # --- 1. Le trait ----------------------------------------------------------------------
