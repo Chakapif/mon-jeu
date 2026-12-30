@@ -18,6 +18,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Torches := preload("res://scripts/histoire/acte1a/torches.gd")
 const VillageVide := preload("res://scripts/histoire/acte1a/village_vide.gd")
 const AUPRES := 5.0      # mètres entre le héros et une chose posée par la quête (table, trappe, torche)
+const A_COTE := 2.2      # le héros un peu à gauche : la chose est à droite de lui, pas cachée derrière
 const CHOSES := 16       # au plus, par sorte de chose
 const TAILLE := Vector2i(1280, 720)
 const RECUL := 12.0      # mètres entre le héros et l'endroit, à l'arrivée
@@ -64,9 +65,7 @@ func _lancer() -> void:
 		return
 	_camera_du_jeu = root.get_viewport().get_camera_3d()
 	var pire := 0
-	for n: int in quetes:
-		if n < premiere:
-			continue
+	for n: int in quetes.slice(maxi(quetes.find(premiere), 0)):
 		print("@@PHOTO DEBUT %d" % n)
 		var code: int = await _quete(n)
 		print("@@PHOTO FIN %d %d" % [n, code])
@@ -163,7 +162,7 @@ func _vues_de(nom: String, liste: Array) -> int:
 		var cible := chose.global_position
 		var sens := Vector3(cible.x - _heros.global_position.x, 0, cible.z - _heros.global_position.z)
 		sens = sens.normalized() if sens.length() > 1.0 else Vector3.FORWARD
-		var ici := cible - sens * AUPRES
+		var ici := cible - sens * AUPRES + sens.cross(Vector3.UP) * -A_COTE
 		ici.y = _sol(ici.x, ici.z, cible.y) + 0.2
 		OutilsJoueur.poser(_heros, Transform3D(Basis.looking_at(sens, Vector3.UP), ici))
 		_jeu()
