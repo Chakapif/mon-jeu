@@ -3,8 +3,9 @@ extends SceneTree
 ## test_cape_sans_erreur.gd — Changer de carte ne fait plus crier la cape du héros
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_cape_sans_erreur.gd
-## À chaque carte ouverte, le moteur écrivait « !is_inside_tree() » trois fois depuis
-## cape_heros.gd : ses capsules étaient placées sur des os encore hors de l'arbre. Elles se
+## À chaque carte quittée, le moteur écrivait « !is_inside_tree() » trois fois depuis
+## cape_heros.gd : le bouclier dans le dos (arc en main), ses capsules étaient refaites sur
+## des os déjà sortis de l'arbre. Elles se
 ## placent maintenant en y entrant. Trois cartes ouvertes : aucune de ces erreurs, et les
 ## capsules sont bien à leur place.
 
@@ -44,6 +45,16 @@ func _lancer() -> void:
 			if current_scene != null and current_scene.scene_file_path == chemin and current_scene.is_node_ready():
 				break
 		for i in 30:
+			await physics_frame
+		# L'arc en main, le bouclier passe dans le dos : la cape s'y retient par trois rouleaux.
+		# C'est eux qui criaient en quittant la carte.
+		var donnees := root.get_node("Joueur")
+		for objet: String in ["bouclier_rond", "arc"]:
+			if not donnees.inventaire.possede(objet):
+				donnees.inventaire.ajouter(objet)
+		donnees.equiper("bouclier", "bouclier_rond")
+		donnees.equiper("arme", "arc")
+		for i in 10:
 			await physics_frame
 		var capes := current_scene.find_children("Cape", "SpringBoneSimulator3D", true, false)
 		print("-- %s : %d cape(s) --" % [carte, capes.size()])
