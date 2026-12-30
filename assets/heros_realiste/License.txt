@@ -9,7 +9,7 @@ Credit obligatoire.
 Modifications du corps : allege de 388 670 a 46 000 triangles, couleur, matiere et relief
 recuits sur un nouveau depliage, traits blancs eteints, couleurs eclaircies, peau
 halee, mis bras en croix, squelette au nom des os KayKit et os de la cape ajoutes.
-Le visage d'origine est recule et assombri sous la nouvelle tete.
+Le visage d'origine est recule et assombri sous la nouvelle tete, son front retire.
 
 Tete : « Microsoft Rocketbox Avatar Library », Delivery_Male_01, (c) 2020 Microsoft
 https://github.com/microsoft/Microsoft-Rocketbox

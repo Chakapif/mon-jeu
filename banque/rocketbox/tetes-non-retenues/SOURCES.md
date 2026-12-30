@@ -13,7 +13,7 @@ Elles restent ici pour resservir. Le jeu ne les charge pas.
 |---|---|---|---|
 | `heros_jeune` | le héros | `Sports_Male_01` | non retenue |
 | `heros_ordinaire` | le héros | `Police_Male_07`, rides de `Gardener_Male_01` | non retenue |
-| `gaspard_nouvelle_tete` | Gaspard | `Gardener_Male_01` ; moustache et barbe `moustache_viking`, `beard_viking` de Rehman Polanski, CC0 | non retenue |
+| `gaspard_nouvelle_tete` | Gaspard | `Gardener_Male_01` ; moustache et barbe `moustache_viking`, `beard_viking` de Rehman Polanski, CC0 ; bouquets d'herbes de sa ceinture faits pour ce jeu | non retenue |
 | `thibault_nouvelle_tete` | Thibault | `Business_Male_04` ; poils et fourrure faits pour ce jeu | non retenue |
 | `thibault_balafre` | Thibault | `Male_Adult_13`, barbe de `Gardener_Male_01` ; fourrure faite pour ce jeu | non retenue |
 | `thibault_massif_barbu` | Thibault | `Business_Male_07`, barbe de `Gardener_Male_01` ; fourrure faite pour ce jeu | non retenue |
