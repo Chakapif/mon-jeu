@@ -85,7 +85,8 @@ func _ecrire_les_fiches() -> void:
 		"phrases": [{"qui": "", "texte": "La pluie tombe sur la route.", "voix": ""}],
 		"etapes": [
 			{"id": "aller", "type": "aller", "lieu": [80.0, 0.0, 60.0], "rayon_m": 5, "journal": "Va au château et repousse la vague."},
-			{"id": "tenir", "type": "tenir", "trace": "passage : tenu", "exemple": "passage : tenu", "journal": "Tiens la porte."}]}
+			{"id": "tenir", "type": "tenir", "trace": "passage : tenu", "exemple": "passage : tenu", "journal": "Tiens la porte.",
+				"ou": "la porte du château, au nord", "lieu": [0.0, 0.0, -80.0]}]}
 	var deux := {"titre": "Le village vide", "lieu": "le village", "niveau": 1, "passe": "Vide.",
 		"phrases": [{"qui": "", "texte": "Les tables sont mises.", "voix": ""},
 			{"qui": "", "texte": "Les portes ont été griffées de l'intérieur.", "voix": ""}],
@@ -197,8 +198,10 @@ func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
 	var journal: Array[Dictionary] = ecran.lignes_du_journal()
 	_verifier(journal[0]["description"] == "✓ Va au château et repousse la vague." and journal[0]["objectif"] == "→ Tiens la porte.",
 		"le journal (J) : l'étape faite, cochée %s" % [journal.slice(0, 1)])
-	_verifier(get_nodes_in_group(EcranHistoire.GROUPE_BUT).is_empty() and _note("[histoire] repère retiré"),
-		"une étape sans lieu : plus de repère")
+	var buts: Array = get_nodes_in_group(EcranHistoire.GROUPE_BUT)
+	_verifier(buts.size() == 1 and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(0, 0, -80)),
+		"une étape « tenir » avec son « lieu » : le repère y est")
+	_verifier(ecran.endroit() == "la porte du château, au nord · à 80 m, au nord", "son « ou » sous l'objectif : « %s »" % ecran.endroit())
 	ecran._annonces.clear()
 	ecran._annonce_suivante()
 	histoire.deroulement.sur_trace("passage : tenu")
