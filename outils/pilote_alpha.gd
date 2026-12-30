@@ -645,7 +645,7 @@ func _fouiller_le_village(der, cle: String) -> String:
 func _obstacle_vers(point: Vector3) -> String:
 	var espace := _joueur.get_world_3d().direct_space_state
 	var dits: PackedStringArray = []
-	for haut in [0.4, 1.2]:
+	for haut: float in [0.4, 1.2]:
 		var de := _joueur.global_position + Vector3.UP * haut
 		var a := Vector3(point.x, de.y, point.z)
 		var requete := PhysicsRayQueryParameters3D.create(de, a)
