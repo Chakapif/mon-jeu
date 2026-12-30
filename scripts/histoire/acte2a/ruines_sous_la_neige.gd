@@ -161,7 +161,7 @@ func _modele(chemin: String, hauteur_m: float, etire: Array = []) -> Node3D:
 func _boite(noeud: Node, repere: Transform3D) -> AABB:
 	var boite := AABB()
 	var vide := true
-	var ici := repere * (noeud.transform if noeud is Node3D else Transform3D.IDENTITY)
+	var ici: Transform3D = repere * ((noeud as Node3D).transform if noeud is Node3D else Transform3D.IDENTITY)
 	if noeud is MeshInstance3D and (noeud as MeshInstance3D).mesh != null:
 		boite = ici * (noeud as MeshInstance3D).mesh.get_aabb()
 		vide = false

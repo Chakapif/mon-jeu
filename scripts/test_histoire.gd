@@ -188,7 +188,13 @@ func _tester_le_parcours() -> void:
 	var dites := notes.filter(func(n: String) -> bool: return n.begins_with("dit : ")).size()
 	var choix := notes.filter(func(n: String) -> bool: return n.begins_with("choix ")).size()
 	var pieces := notes.filter(func(n: String) -> bool: return n.begins_with("pièce ")).size()
-	_verifier(commencees == 18 and finies == 18 and etapes == 38 and dites > 10 and choix == 2 and pieces >= 5,
+	# Ce que les fiches prévoient : chacun écrit les siennes, le compte suit.
+	var etapes_prevues := 0
+	var choix_prevus := 0
+	for f: Dictionary in Recit.quetes():
+		etapes_prevues += f["etapes"].size()
+		choix_prevus += f["etapes"].filter(func(e: Dictionary) -> bool: return e["type"] == "choisir").size()
+	_verifier(commencees == 18 and finies == 18 and etapes == etapes_prevues and dites > 10 and choix == choix_prevus and pieces >= 5,
 		"tout est au journal : %d commencées, %d finies, %d étapes, %d phrases, %d choix, %d pièces" % [commencees, finies, etapes, dites, choix, pieces])
 	var memoire = joueur.histoire
 	_verifier(memoire.est_mort("roland") and memoire.est_mort("gaspard") and memoire.est_mort("maelle"),

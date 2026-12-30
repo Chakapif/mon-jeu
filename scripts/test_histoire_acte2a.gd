@@ -123,7 +123,7 @@ func _quete_7() -> void:
 		return
 	_poser_le_heros(orages.global_position.x, orages.global_position.z + 40.0)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "nuage", 10.0), "sous le nuage, l'étape est faite")
-	_verifier(_a_vu("\\[histoire\\] passage : arrivée : orages") and _a_vu("dit : : La pluie tombe droit"), "au journal : l'arrivée et ce qu'on voit")
+	_verifier(_a_vu("\\[histoire\\] passage : arrivée : orages") and _a_vu("dit :  : La pluie tombe droit"), "au journal : l'arrivée et ce qu'on voit")
 	if _etape() == "gardien":
 		root.get_node("Debug").noter("lieu", "orages : gagné en 1 s (essai)")
 		orages.passer_a("calme")  # ce que fait le lieu après sa victoire : plus de gardien
@@ -171,7 +171,7 @@ func _quete_8() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la porte des ruines s'entrouvre"), 15.0), "la porte s'entrouvre")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("ombres vont passer"), 5.0), "les ombres vont passer")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("l'ombre s'arrête devant le héros"), 90.0), "une seule s'arrête et montre la main gauche")
-	_verifier(_a_vu("dit : : Elle lève la main") or await _jusqu_a(func() -> bool: return _a_vu("dit : : Elle lève la main"), 8.0), "au journal : « Elle lève la main, et montre ta main gauche. »")
+	_verifier(_a_vu("dit :  : Elle lève la main") or await _jusqu_a(func() -> bool: return _a_vu("dit :  : Elle lève la main"), 8.0), "au journal : « Elle lève la main, et montre ta main gauche. »")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("passage : ombres"), 80.0), "la porte se referme, le jour revient (passage : ombres)")
 	_verifier(_a_vu("la porte des ruines se referme") and _a_vu("le jour revient"), "au journal : la porte refermée, le jour")
 	dit = _parler("pnj_marchande_armes")
