@@ -2,7 +2,8 @@ extends SceneTree
 ## =============================================================================
 ## photo_tisseombre.gd — Le Tisseombre en images, dans le jeu
 ## =============================================================================
-##   godot --path . -s res://outils/photo_tisseombre.gd -- dossier
+##   godot --fixed-fps 60 --path . -s res://outils/photo_tisseombre.gd -- dossier
+## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -11,6 +12,7 @@ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(1920, 1017)
 const ZONE_M := 4.0
+const DESSINEES := 4
 
 var _dossier := "photos"
 var _scene: Node
@@ -29,6 +31,7 @@ func _lancer() -> void:
 		_dossier = mots[0]
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	root.size = TAILLE
+	RenderingServer.render_loop_enabled = false
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	change_scene_to_file(CARTE)
@@ -40,6 +43,9 @@ func _lancer() -> void:
 	var p: Personnage = root.get_node("Joueur").personnage
 	p.gagner_niveaux(29)
 	p.immortel = true
+	for retour in get_nodes_in_group("retour_sur"):  # sans le répit de l'arrivée, qui fige la barre
+		retour._repit = 0.0
+	p.repit = false
 	_t = _scene.get_node("FaconsDeJouer/Tisseombre")
 	_t.explique = true
 	_scene.get_node("FaconsDeJouer").prendre("tisseombre")
@@ -117,7 +123,11 @@ func _attendre(s: float) -> void:
 
 
 func _prendre(nom: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in DESSINEES:
+		await process_frame
 	await RenderingServer.frame_post_draw
 	var chemin := _dossier.path_join(nom + ".jpg")
 	var erreur := root.get_texture().get_image().save_jpg(chemin, 0.9)
 	print("%s : %s" % [chemin, "ok" if erreur == OK else "erreur %d" % erreur])
+	RenderingServer.render_loop_enabled = false

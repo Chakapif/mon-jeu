@@ -329,10 +329,13 @@ func _gagner() -> void:
 		_t.reste = 0.8
 		_t._abandon_s = cas[0]
 		_p.definir_pv(roundi(_p.obtenir_pv_max() * cas[1]))
+		var vie := _p.obtenir_pv()
 		ennemi.subir_degats(ennemi.personnage.obtenir_pv())
 		await _images(3)
-		_verifier(_t.etat == Etat.EPUISE and absf(_part_de_vie() - cas[2]) < 0.01,
-			"après %d s, avec %d %% de vie : il en a %d %%" % [cas[0], roundi(cas[1] * 100.0), roundi(_part_de_vie() * 100.0)])
+		# En points : tuer peut donner un niveau, et la vie maximale monte avec lui.
+		var voulue := vie if cas[2] == cas[1] else roundi(_p.obtenir_pv_max() * cas[2])
+		_verifier(_t.etat == Etat.EPUISE and absi(_p.obtenir_pv() - voulue) <= 1,
+			"après %d s, avec %d de vie : %d sur %d (voulu %d)" % [cas[0], vie, _p.obtenir_pv(), _p.obtenir_pv_max(), voulue])
 	var retire := await _nouveau()
 	await _abandon()
 	_t.reste = 0.05
@@ -416,8 +419,16 @@ func _partir() -> void:
 	var vie := _p.obtenir_pv()
 	PassageMonde.de(_banc.joueur)._arreter_ce_qui_tue()
 	_verifier(_t.etat == Etat.EPUISE and _p.obtenir_pv() == vie, "changer de monde coupe le fil sans rien coûter")
+	# Ce que donne la même partie relue sans le style : c'est à elle qu'il faut ressembler.
+	await _nouveau(false)
+	print("    la barre avant : %s" % [_p.sorts.obtenir_barre()])
+	_donnees.charger_dictionnaire(JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire())))
+	await _images(5)
+	_p = _donnees.personnage
+	var barre := _p.sorts.obtenir_barre()
+	print("    relue sans le style : %s" % [barre])
 	await _nouveau()
-	var barre := _p.sorts.barre_a_lui()
+	_verifier(_p.sorts.barre_a_lui() == barre, "prendre le style ne touche pas la vraie barre %s" % [_p.sorts.barre_a_lui()])
 	await _abandon()
 	_t.reste = 0.05
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
@@ -425,4 +436,4 @@ func _partir() -> void:
 	await _secondes(3.0)
 	_p = _donnees.personnage
 	_verifier(_p.est_vivant() and not _t.en_forme() and _facons.en_cours == "", "une partie enregistrée pendant L'Abandon se rouvre sans lui, vivant")
-	_verifier(_p.sorts.obtenir_barre() == barre, "avec la vraie barre")
+	_verifier(_p.sorts.obtenir_barre() == barre, "avec la vraie barre %s" % [_p.sorts.obtenir_barre()])
