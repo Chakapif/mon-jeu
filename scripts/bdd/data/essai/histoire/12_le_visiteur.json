@@ -88,6 +88,11 @@
 			"qui": "",
 			"texte": "Ceux qui restent rentrent à la forteresse.",
 			"voix": ""
+		},
+		{
+			"qui": "osric",
+			"texte": "Roland tenait ces murs. Je les tiendrai moins bien.",
+			"voix": ""
 		}
 	]
 }

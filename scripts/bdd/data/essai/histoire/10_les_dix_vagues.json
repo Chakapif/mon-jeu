@@ -297,6 +297,11 @@
 				},
 				{
 					"qui": "roland",
+					"texte": "Prenez le roi. Portez-le s'il le faut.",
+					"voix": ""
+				},
+				{
+					"qui": "roland",
 					"texte": "La route de la gorge passe par la porte de guerre.",
 					"voix": ""
 				}
@@ -322,6 +327,11 @@
 				{
 					"qui": "",
 					"texte": "Derrière, le mur des noms brûle. On ne se retourne pas.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Le roi marche. Il ne demande pas où.",
 					"voix": ""
 				},
 				{

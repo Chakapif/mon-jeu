@@ -195,6 +195,11 @@
 			"qui": "",
 			"texte": "Au lac, l'eau est devenue noire.",
 			"voix": ""
+		},
+		{
+			"qui": "osric",
+			"texte": "Je reste à la porte. Quelqu'un doit voir qui revient.",
+			"voix": ""
 		}
 	]
 }

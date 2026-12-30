@@ -34,5 +34,6 @@
 	"soeur_isaure": {"nom": "La sœur d'Isaure"},
 	"roi": {"nom": "Le roi sans couronne"},
 	"morvan": {"nom": "Morvan"},
-	"draugr": {"nom": "Le seigneur draugr"}
+	"draugr": {"nom": "Le seigneur draugr"},
+	"osric": {"nom": "Osric", "_qui": "Le vieux roi de la forteresse. Muet sur son trône jusqu'à la mort de Roland (quête 11), puis debout : il mène la dernière charge et tient la forteresse. Pas encore de « pnj » : son trône et sa salle viennent de terres-du-nord, son corps de recherche. Nom et phrases : choix provisoires.", "repliques": [{"si": {"fait:osric_debout": true}, "texte": "Va. Je tiens la porte.", "voix": ""}, {"si": {}, "texte": "Il regarde la porte. Il ne te voit pas.", "voix": ""}]}
 }
