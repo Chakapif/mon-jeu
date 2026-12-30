@@ -25,16 +25,25 @@
 	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3, "apres_l_avoir_repose_s": 1.5 },
 	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
 	"tir_sur_l_or": { "fenetre_s": 0.5 },
-	"_avion": "Le coup ultime. pilotage : « cercle », il tourne seul et on vise ; « libre », on le pilote (A et D tournent, W et S changent la vitesse). Rien d'autre ne change entre les deux. attente_s part à l'appel.",
+	"_avion": "Le coup ultime : le joueur le pilote, la souris mène le nez et le clavier aide. aide_s : le rappel des touches au départ. attente_s part à l'appel.",
 	"avion": {
-		"duree_s": 30.0, "attente_s": 90.0, "pilotage": "cercle", "retour_max_m": 60.0,
-		"cercle": { "hauteur_m": 60.0, "rayon_m": 65.0, "rayon_min_m": 40.0, "rayon_max_m": 105.0, "vitesse": 32.0, "resserre_par_s": 18.0 },
-		"libre": { "vitesse": 34.0, "vitesse_min": 22.0, "vitesse_max": 55.0, "accelere": 12.0, "tourne_deg_s": 38.0, "loin_max_m": 150.0 },
-		"vue": { "champ": 55.0, "champ_min": 16.0, "pas": 0.85, "regard_bas": -88.0, "regard_haut": -12.0 },
-		"_force": "En tout, 42 s d'attaques bien visées au fusil (environ 167 % de l'attaque par seconde) : deux tiers au canon, un tiers à la bombe.",
-		"canon": { "entre_s": 0.9, "vitesse": 150.0, "rayon_m": 4.5, "part_de_l_attaque": 1.45, "effet": { "recul": 1.5, "interrompt": true } },
+		"duree_s": 30.0, "attente_s": 90.0, "retour_max_m": 120.0, "aide_s": 9.0,
+		"_vol": "Les règles du planeur (vol_combat_vif.gd, clé « vif »), aux chiffres d'un avion. vitesse_combat : la plus basse, il ne s'arrête jamais ; vitesse_max : au bout d'un piqué. virage_deg_s et tangage_deg_s : le plus vite que le nez tourne ; à 55 m/s, 38 degrés par seconde font un virage de 83 m de rayon. montee_sans_elan_deg : ce qu'il monte encore une fois lent. touches_deg : ce que « sauter » et « descendre » ajoutent au regard. arrivee_m : il arrive de derrière le soldat. loin_max_m : au-delà, il revient seul. nez_m : ce qu'il a devant lui. serre_fois : A et D virent d'autant plus vite que la souris seule. pied_deg_s : Q et E poussent le nez à plat.",
+		"vol": {
+			"arrivee_m": 170.0, "hauteur_m": 65.0, "vitesse_combat": 55.0, "vitesse_verticale_combat": 6.0,
+			"virage_deg_s": 38.0, "serre_fois": 1.4, "pied_deg_s": 12.0, "tangage_deg_s": 34.0, "roulis_deg": 65.0, "touches_deg": 20.0,
+			"montee_sans_elan_deg": 10.0, "montee_deg": 45.0, "pique_deg": 65.0, "plafond_m": 130.0, "loin_max_m": 230.0, "nez_m": 5.0,
+			"vif": { "vitesse_max": 100.0, "part_regagnee": 0.8, "frein": 12.0, "ralentissement": 3.0, "facteur_avance": 1.3, "facteur_freine": 0.7, "rappel_s": 6.0, "explications_par_vol": 0 }
+		},
+		"_ecrasement": "Toucher le sol, un mur, un arbre ou l'eau : retour au sol, et part_de_vie de la vie entière en moins. rayon_m : l'explosion, pour les yeux, elle ne blesse personne.",
+		"ecrasement": { "part_de_vie": 0.5, "rayon_m": 9.0 },
+		"vue": { "champ": 68.0, "champ_min": 24.0, "pas": 0.85, "regard_bas": -75.0, "regard_haut": 60.0, "regard_large": 50.0, "part_du_roulis": 0.6 },
+		"_force": "Au mieux, 42 s d'attaques bien visées au fusil : deux tiers au canon, un tiers à la bombe. En vrai bien moins : il ne tire juste que pendant ses passages.",
+		"canon": { "entre_s": 0.2, "vitesse": 320.0, "rayon_m": 2.6, "part_de_l_attaque": 0.32, "effet": { "recul": 1.5, "interrompt": true } },
 		"bombe": {
-			"nombre": 1, "chute_s": 2.2, "fumee_s": 4.0, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"nombre": 1, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"_trou": "Ce que la bombe laisse, pour les yeux seulement. part_du_rayon : la largeur du trou ; elan : force de la gerbe ; fumees : bouffées à la fois, chacune vit fumee_vit_s ; la fumée sort pendant fumee_s ; fumee_large : grosseur des bouffées.",
+			"trou": { "part_du_rayon": 0.62, "relief": 0.4, "reste_s": 30.0, "elan": 0.5, "mottes": 70, "fumees": 40, "fumee_s": 7.0, "fumee_vit_s": 5.0, "fumee_large": 1.15, "fumee_couleur": "6b635ae0" },
 			"_casse": "Ce qui se casse déjà dans le jeu, et rien d'autre : jamais une maison, un marchand, un coffre ni un objet posé.",
 			"casse": { "rayon_m": 11.0, "arbres_max": 12, "coups_au_mur": 2, "vitesse_du_rocher": 12.0 }
 		},
@@ -80,6 +89,7 @@
 		"soldat_avion_obus_impact": "l'obus qui explose au sol, de loin",
 		"soldat_avion_bombe": "la bombe qui se décroche",
 		"soldat_avion_bombe_impact": "la grande explosion de la bombe, 3 s",
+		"soldat_avion_ecrase": "l'avion qui s'écrase, 3 s",
 		"soldat_avion_touche": "un tir qui frappe la carlingue",
 		"soldat_accroupi": "le bruit de l'équipement quand il s'accroupit"
 	}

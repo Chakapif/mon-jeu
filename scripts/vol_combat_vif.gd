@@ -272,6 +272,11 @@ func _reserve() -> float:
 		/ (2.0 * _joueur.gravite)
 
 
+## Pour un vol dont le nez suit lui-même le regard (soldat/pilotage_avion.gd) : dit s'il descend.
+func descendre(oui: bool) -> void:
+	_pique = oui
+
+
 ## Après le déplacement : piquer donne de la vitesse, monter en coûte.
 func echanger(montee: float, delta: float) -> void:
 	var carre := allure * allure

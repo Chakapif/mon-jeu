@@ -169,6 +169,7 @@ func _lancer() -> void:
 		await _tester_f()
 		await _tester_ce_qui_le_baisse()
 		await _tester_l_avion()
+		await _tester_un_vol_entier()
 		await _tester_la_partie()
 		await _tester_la_mort()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
@@ -694,32 +695,9 @@ func _tester_l_avion() -> void:
 	_combat.recevoir_degats(500)
 	_verifier(_donnees.personnage.obtenir_pv() == pv, "aucun coup ne le touche")
 	_verifier(not _combat.lancer(_soldat.ROULADE), "ni roulade à bord")
-	_viser_de_l_avion(ennemi.global_position)
-	await _images()
-	var large: float = avion._pilote._rayon
-	Input.action_press("pivoter_droite")
-	await _physique(30)
-	Input.action_release("pivoter_droite")
-	await _images()
-	# L'angle, et non le point touché : un arbre peut passer entre les deux.
-	var ecart := rad_to_deg((-avion._regard().z).angle_to(ennemi.global_position - avion._pilote.place))
-	_verifier(absf(avion._pilote._rayon - large) > 0.5 and ecart < 1.0, "A et D changent le cercle sans bouger le viseur (%.2f°)" % ecart)
-	var vie: int = ennemi.personnage.obtenir_pv()
-	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
-	await _physique(25)
-	_voir_l_ennemi(avion, ennemi)
-	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
-	var avant: Vector3 = avion._pilote.place
-	_clic(MOUSE_BUTTON_LEFT, true)
-	await _physique(6)
-	_clic(MOUSE_BUTTON_LEFT, false)
-	_verifier(avion._bilan.get("obus", 0) == 1 and avion._pilote.place.distance_to(avant) > 0.5, "un clic, un obus ; l'avion tourne")
-	await _physique(70)
-	_verifier(not is_instance_valid(ennemi) or ennemi.personnage.obtenir_pv() < vie, "l'obus blesse l'ennemi visé")
-	_touche(KEY_G)
-	_touche(KEY_G)
-	_verifier(avion._bilan.get("bombe", 0) == 1 and avion.bombes == 0, "une seule bombe par vol")
-	await _physique(150)
+	await _tester_le_pilotage(avion)
+	await _tester_ses_touches(avion)
+	await _tester_ses_armes(avion, ennemi)
 	var partie := JSON.stringify(_donnees.vers_dictionnaire())
 	_verifier("avion" not in partie, "rien de l'avion dans la partie")
 	for essai: Node in get_nodes_in_group("essai_en_cours"):
@@ -727,7 +705,6 @@ func _tester_l_avion() -> void:
 	await _physique(5)
 	_verifier(not avion.en_vol and _joueur.global_position.distance_to(place) < 1.0 and _joueur.knight.visible and not _combat.intouchable
 		and _joueur.is_physics_processing(), "/stop : au sol, à sa place, visible et vulnérable")
-	_verifier(not _soldat._rig.a_d_prises, "et A et D tournent de nouveau")
 	_verifier(_soldat.en_main and avion.attente > 60.0 and not avion.appeler(), "le fusil revient ; l'avion se fait attendre")
 	avion.attente = 0.0
 	avion.appeler()
@@ -754,6 +731,9 @@ func _tester_l_avion() -> void:
 	await _physique(20)
 	avion.attente = 0.0
 	avion.appeler()
+	await _tester_l_ecrasement(avion)
+	avion.attente = 0.0
+	avion.appeler()
 	_facons.rendre()
 	await _physique(3)
 	_verifier(not avion.en_vol and _joueur.global_position.distance_to(ICI) < 2.0 and _joueur.knight.visible and not _combat.intouchable, "façon rendue en plein vol : le héros est au sol, entier")
@@ -764,24 +744,204 @@ func _tester_l_avion() -> void:
 	await _images()
 
 
-# L'avion arrive d'un côté tiré au sort : le remettre là où aucun arbre ne cache l'ennemi, ni un
-# peu plus loin sur son cercle.
-func _voir_l_ennemi(avion: Node, ennemi: Node3D) -> void:
+# Le nez et le regard d'un coup dans cette direction : [param tangage] et [param cap] en radians.
+func _orienter(avion: Node, tangage: float, cap: float) -> void:
+	avion._pilote.tangage = tangage
+	avion._pilote.cap = cap
+	_regarder_du_bord(tangage, cap)
+
+
+func _regarder_du_bord(tangage: float, cap: float) -> void:
+	_soldat._rig.pitch_pivot.rotation.x = tangage
+	_soldat._rig.rotation.y = cap
+
+
+func _tester_le_pilotage(avion: Node) -> void:
 	var pilote: RefCounted = avion._pilote
-	for cote in 48:
-		pilote._angle = TAU * cote / 48.0
-		var libre := true
-		for avance: float in [0.0, 0.1, 0.2]:
-			var ici: Vector3 = pilote.centre + Vector3(sin(pilote._angle + avance) * pilote._rayon, pilote._hauteur, cos(pilote._angle + avance) * pilote._rayon)
-			var rayon := PhysicsRayQueryParameters3D.create(ici, ennemi.global_position + Vector3.UP * 0.5, Calques.OBSTACLES, [_joueur.get_rid(), ennemi.get_rid()])
-			libre = libre and avion._espace().intersect_ray(rayon).is_empty()
-		if libre:
+	var vol: Dictionary = avion.fiche["vol"]
+	pilote.place = pilote.centre + Vector3.UP * 100.0
+	_orienter(avion, 0.0, 0.0)
+	await _images()
+	var cap: float = pilote.cap
+	var reste: float = avion.reste
+	_regarder_du_bord(0.0, cap + 0.8)
+	await _physique(40)
+	var tourne := rad_to_deg(angle_difference(cap, pilote.cap))
+	var permis: float = float(vol["virage_deg_s"]) * (reste - avion.reste)
+	_verifier(tourne > permis * 0.5 and tourne < permis * 1.3 + 2.0 and pilote.roulis > 0.1,
+		"le nez suit le regard, sans tourner plus vite que %.0f°/s : %.1f° pour %.1f° permis, couché dans le virage" % [vol["virage_deg_s"], tourne, permis])
+	pilote.place = pilote.centre + Vector3.UP * 120.0
+	_orienter(avion, -0.9, 0.0)
+	await _physique(50)
+	var vite: float = pilote.allure
+	_verifier(vite > float(vol["vitesse_combat"]) + 8.0 and pilote.place.y < pilote.centre.y + 100.0, "piquer donne de la vitesse : %.0f m/s" % vite)
+	_orienter(avion, 0.6, 0.0)
+	await _physique(50)
+	_verifier(pilote.allure < vite - 5.0 and pilote.allure > float(vol["vitesse_combat"]) * 0.8, "monter en coûte, sans jamais s'arrêter : %.0f m/s" % pilote.allure)
+	pilote.place = pilote.centre + Vector3(float(vol["loin_max_m"]) + 20.0, 90.0, 0.0)
+	_orienter(avion, 0.0, -PI / 2.0)
+	var loin := Vector2(pilote.place.x - pilote.centre.x, pilote.place.z - pilote.centre.z).length()
+	for i in 500:
+		await physics_frame
+		_soldat._rig.pitch_pivot.rotation.x = 0.0
+	_verifier(avion.en_vol and Vector2(pilote.place.x - pilote.centre.x, pilote.place.z - pilote.centre.z).length() < loin, "trop loin : il revient vers le combat")
+
+
+# Le rond de visée est droit devant : ce qui tourne ne vient que du clavier.
+func _tester_ses_touches(avion: Node) -> void:
+	var pilote: RefCounted = avion._pilote
+	var vol: Dictionary = avion.fiche["vol"]
+	var tours := {}
+	for action: String in ["pivoter_gauche", "pivoter_droite", "pas_gauche", "avancer", "reculer"]:
+		pilote.place = pilote.centre + Vector3.UP * 100.0
+		pilote.roulis = 0.0
+		avion._vif.allure = vol["vitesse_combat"]
+		_orienter(avion, 0.0, 0.0)
+		await _images(2)
+		var cap: float = pilote.cap
+		var reste: float = avion.reste
+		Input.action_press(action)
+		await _physique(30)
+		tours[action] = [rad_to_deg(angle_difference(cap, pilote.cap)) / maxf(reste - avion.reste, 0.01), pilote.roulis, pilote.allure]
+		Input.action_release(action)
+		await _physique(2)
+	var serre := float(vol["virage_deg_s"]) * float(vol["serre_fois"])
+	_verifier(tours["pivoter_gauche"][0] > serre * 0.7 and tours["pivoter_droite"][0] < -serre * 0.7
+		and tours["pivoter_gauche"][1] > 0.8 and tours["pivoter_droite"][1] < -0.8,
+		"A et D le couchent et serrent le virage : %.0f et %.0f degrés par seconde" % [tours["pivoter_gauche"][0], tours["pivoter_droite"][0]])
+	_verifier(tours["pas_gauche"][0] > 6.0 and absf(tours["pas_gauche"][1]) < 0.15, "Q pousse le nez à plat : %.0f degrés par seconde" % tours["pas_gauche"][0])
+	_verifier(tours["avancer"][2] > tours["reculer"][2] * 1.5, "W et S règlent les gaz : %.0f et %.0f m/s" % [tours["avancer"][2], tours["reculer"][2]])
+	_verifier("W" in avion.aide_des_touches() and "D" in avion.aide_des_touches(), "le rappel : « %s »" % avion.aide_des_touches())
+
+
+# Un pilote qui n'a que la souris et les touches : il prend l'air, vise, tire, largue, et revient.
+func _tester_un_vol_entier() -> void:
+	print("-- Un vol entier, par un pilote simulé --")
+	_facons.prendre("soldat")
+	_joueur.global_position = ICI
+	_joueur.velocity = Vector3.ZERO
+	_guerir()
+	await _physique(20)
+	var avion: Node = _soldat.avion
+	avion.attente = 0.0
+	avion.fiche["riposte"]["chance"] = 0.0
+	var ennemis: Array = []
+	for i in 3:
+		var ennemi := await _poser_un_ennemi("squelette_chevalier", 8.0 + i * 3.0)
+		ennemi.set_physics_process(false)
+		ennemis.append(ennemi)
+	var but: Vector3 = ennemis[1].global_position + Vector3.UP
+	var vie := 0
+	for ennemi: Node3D in ennemis:
+		vie += ennemi.personnage.obtenir_pv()
+	_touche(KEY_3)
+	await _images()
+	_verifier(avion.en_vol, "touche 3 : il prend l'air")
+	var degage := 0
+	var au_but := INF
+	var passages := 0
+	var au_plus_bas := INF
+	var largue := Vector3.INF
+	while avion.en_vol:
+		await physics_frame
+		if not avion.en_vol:
 			break
-	pilote.place = pilote._sur_le_cercle()
+		var place: Vector3 = avion.place()
+		var vers := but - place
+		au_plus_bas = minf(au_plus_bas, place.y - but.y)
+		var axe: float = avion.nez().angle_to(vers)
+		if degage > 0:
+			degage -= 1
+			_viser_a_la_souris(place + Vector3(avion.nez().x, 0.45, avion.nez().z) * 100.0)
+		else:
+			_viser_a_la_souris(but)
+			if vers.length() < 75.0 or place.y - but.y < 32.0:
+				passages += 1
+				degage = 130
+		au_but = minf(au_but, axe)
+		_clic(MOUSE_BUTTON_LEFT, axe < 0.04 and vers.length() < 260.0)
+		var tombe: Variant = avion.point_de_la_bombe()
+		if tombe != null and avion.bombes > 0 and tombe.distance_to(but) < 9.0 and avion._bilan.get("obus", 0) > 5:
+			largue = tombe
+			_touche(KEY_G)
+	_clic(MOUSE_BUTTON_LEFT, false)
+	var obus: int = avion._bilan.get("obus", 0)
+	print("        %d passages, %d obus, au plus près de l'axe %.1f degrés, au plus bas %.0f m" % [passages, obus, rad_to_deg(au_but), au_plus_bas])
+	_verifier(avion.reste <= 0.0, "trente secondes sans s'écraser")
+	_verifier(passages >= 2 and obus >= 10, "il vise et tire à chaque passage")
+	_verifier(largue != Vector3.INF, "la bombe part quand le losange est sur eux")
+	var reste := 0
+	for ennemi: Variant in ennemis:
+		if is_instance_valid(ennemi):
+			reste += ennemi.personnage.obtenir_pv()
+	_verifier(reste < vie, "ils le paient : %d points de vie sur %d" % [vie - reste, vie])
+	_verifier(_joueur.get_node("VolPlane").actif(), "le temps écoulé, il saute")
+	for i in 1800:
+		await physics_frame
+		if _soldat.en_main:
+			break
+	_verifier(_soldat.en_main and _joueur.is_on_floor() and _combat.est_vivant(), "et revient au sol, vivant, fusil en main")
+	for ennemi: Variant in ennemis:
+		if is_instance_valid(ennemi):
+			ennemi.queue_free()
+	avion.fiche["riposte"]["chance"] = 0.4
+	await _physique(2)
 
 
-func _viser_de_l_avion(point: Vector3) -> void:
-	_soldat.avion._regarder(point)
+func _tester_ses_armes(avion: Node, ennemi: Node3D) -> void:
+	var pilote: RefCounted = avion._pilote
+	var but := ennemi.global_position + Vector3.UP * 0.8
+	# Le premier côté d'où aucun arbre ne cache l'ennemi, ni un peu plus loin sur la route.
+	for cote in 48:
+		var de := but + Vector3(sin(TAU * cote / 48.0) * 90.0, 70.0, cos(TAU * cote / 48.0) * 90.0)
+		var rayon := PhysicsRayQueryParameters3D.create(de, but, Calques.OBSTACLES, [_joueur.get_rid(), ennemi.get_rid()])
+		if avion._espace().intersect_ray(rayon).is_empty():
+			pilote.place = de
+			break
+	var vers: Vector3 = (but - pilote.place).normalized()
+	_orienter(avion, asin(vers.y), atan2(-vers.x, -vers.z))
+	await _images(1)
+	var axe := rad_to_deg(avion.nez().angle_to(but - pilote.place))
+	var vie: int = ennemi.personnage.obtenir_pv()
+	_clic(MOUSE_BUTTON_LEFT, true)
+	await _physique(12)
+	_clic(MOUSE_BUTTON_LEFT, false)
+	_orienter(avion, 0.3, pilote.cap)
+	var tirs: int = avion._bilan.get("obus", 0)
+	await _physique(40)
+	_verifier(axe < 1.5 and tirs >= 1 and (not is_instance_valid(ennemi) or ennemi.personnage.obtenir_pv() < vie), "le canon tire dans l'axe du nez : %d obus, l'ennemi est blessé" % tirs)
+	_verifier(avion._bilan.get("obus", 0) == tirs, "gâchette lâchée : plus rien ne part")
+	pilote.place = pilote.centre + Vector3.UP * 90.0
+	_orienter(avion, 0.0, pilote.cap)
+	await _images(1)
+	_touche(KEY_G)
+	var annonce: Vector3 = avion._chutes[-1]["point"] if not avion._chutes.is_empty() else Vector3.INF
+	var devant := Vector2(annonce.x - pilote.place.x, annonce.z - pilote.place.z).length()
+	_touche(KEY_G)
+	_verifier(avion._bilan.get("bombe", 0) == 1 and avion.bombes == 0, "une seule bombe par vol")
+	_orienter(avion, 0.1, pilote.cap)
+	await _physique(260)
+	var trou := _carte.get_node_or_null("TrouDeBombe") as Node3D
+	_verifier(devant > 60.0 and trou != null and trou.global_position.distance_to(annonce) < 0.5, "la bombe garde la vitesse de l'avion : elle tombe %.0f m plus loin, là où l'écran le disait" % devant)
+
+
+func _tester_l_ecrasement(avion: Node) -> void:
+	_guerir()
+	var plein: int = _donnees.personnage.obtenir_pv()
+	var place := _joueur.global_position
+	avion._pilote.place = avion._pilote.centre + Vector3.UP * 35.0
+	_orienter(avion, -1.1, avion._pilote.cap)
+	for i in 180:
+		await physics_frame
+		if not avion.en_vol:
+			break
+	await _physique(3)
+	var perdu := plein - int(_donnees.personnage.obtenir_pv())
+	_verifier(not avion.en_vol and _joueur.global_position.distance_to(place) < 1.0 and _joueur.knight.visible and not _joueur.get_node("VolPlane").actif(),
+		"écrasé : de retour au sol, à sa place")
+	_verifier(absf(perdu - plein * float(avion.fiche["ecrasement"]["part_de_vie"])) <= 2.0, "et il le paie : %d points de vie sur %d" % [perdu, plein])
+	_verifier(_soldat.en_main and avion.attente > 60.0, "le fusil revient, l'avion se fait attendre")
+	_guerir()
 
 
 func _tester_la_partie() -> void:
