@@ -24,6 +24,7 @@ var _nb_echecs := 0
 var _lignes: Array[String] = []   # le journal de partie (Debug.ligne_notee)
 var _dites: Array[String] = []    # les sous-titres (deroulement.dit)
 var _heros: CharacterBody3D
+var _joueur_garde: Object
 
 
 func _initialize() -> void:
@@ -201,9 +202,13 @@ func _tester_le_visiteur(comment: String) -> void:
 			return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
 			"un autre héros : ses portails remplacent les anciens")
 	_oublier(d)
-	if comment == "dos":
+	if comment == "reste":
+		_joueur_garde = joueur  # ses portails vivent encore : le héros suivant les remplace
+	else:
 		portes.queue_free()
-	joueur.free()
+		await process_frame
+		joueur.free()
+		_joueur_garde.free()
 	await process_frame
 
 

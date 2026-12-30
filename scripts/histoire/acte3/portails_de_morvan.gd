@@ -47,7 +47,7 @@ static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3) -
 ## Ouvre ceux dont la condition est vraie et qui ne le sont pas encore. Renvoie combien.
 func ouvrir_ceux_qui_peuvent() -> int:
 	var mondes := PassageMonde.mondes()
-	var memoire = deroulement.memoire() if deroulement != null else null
+	var memoire = deroulement.memoire() if deroulement != null and is_instance_valid(deroulement.joueur) else null
 	var ouverts := 0
 	for fiche: Dictionary in reglages.get("portails", []):
 		if portails.any(func(p: Dictionary) -> bool: return p["fiche"]["id"] == fiche["id"]):
