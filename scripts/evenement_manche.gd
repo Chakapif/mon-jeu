@@ -284,7 +284,7 @@ func _lever_les_iles_sans_le_heros() -> void:
 # Personne n'est venu : le mal est fait, et ils reviendront.
 func _repartir_sans_combat(murs: int) -> void:
 	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
-	var depuis := dragon.corps().global_position if dragon != null and dragon.has_method("corps") else global_position
+	var depuis: Vector3 = dragon.corps().global_position if dragon != null and dragon.has_method("corps") else global_position
 	for i in murs:
 		var mur := ChateauFrappe.frapper(get_tree(), depuis, 1000, true)
 		_noter("personne n'est venu : %s" % ("il ouvre %s" % mur if mur != "" else "plus un mur à ouvrir"))
