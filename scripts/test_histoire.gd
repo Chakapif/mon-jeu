@@ -165,8 +165,12 @@ func _tester_maelle_et_la_vague() -> void:
 	d.sur_trace("[ennemi] mort : squelette_guerrier#2 (0, 0, 0), par dague")
 	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés : pas encore")
 	d.sur_trace("[ennemi] mort : squelette_bretteur#3 (0, 0, 0), par dague")
-	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "vague",
+	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route",
 		"le troisième : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
+	d.finir_etape("route")
+	d.finir_etape("portes")
+	var vague: Dictionary = d.etape_en_cours()  # porte.gd appelle celle de la quête 2 : « provoque » s'essaie ici à la main
+	vague["provoque"] = "vague_seule"
 	d.sur_trace("[vagues] vague 1 finie en 30 s : 3 ennemis")
 	_verifier(d.etape_en_cours().get("id", "") == "vague", "une vague d'essai qui finit ne compte pas")
 	_verifier(notes.any(func(n: String) -> bool: return "pas venue sur le château" in n), "et le journal dit pourquoi")
@@ -174,6 +178,7 @@ func _tester_maelle_et_la_vague() -> void:
 	_verifier(d.vague_venue() == 2, "la vague 2 vient sur le château")
 	d.sur_trace("[vagues] vague 2 finie en 80 s : 9 ennemis")
 	_verifier(d.etape_en_cours().get("id", "") == "mur", "repoussée : l'étape est faite, Roland attend")
+	vague.erase("provoque")
 	joueur.free()
 
 

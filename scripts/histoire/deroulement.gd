@@ -440,10 +440,14 @@ func _replique(qui: String, etape_seulement: bool) -> String:
 						return dite
 	if etape_seulement:
 		return ""
-	if not etape.is_empty() and Recit.personnages(dossier).get(qui, {}).get("guide", false):
-		return _remplir(str(etape["journal"]))  # il redit où aller
 	var fiche := quete_en_cours()
 	var propres: Array = fiche.get("repliques", {}).get(qui, []) if not fiche.is_empty() else []
+	if not etape.is_empty() and Recit.personnages(dossier).get(qui, {}).get("guide", false):
+		var ou_aller := _remplir(str(etape["journal"]))  # il redit où aller, après ce qu'il a à dire de cette quête
+		for ligne: Dictionary in propres:
+			if _verifie(ligne.get("si", {})):
+				return "%s\n%s" % [_remplir(str(ligne["texte"])), ou_aller]
+		return ou_aller
 	for ligne: Dictionary in propres + Recit.personnages(dossier).get(qui, {}).get("repliques", []):
 		if _verifie(ligne.get("si", {})):
 			return _remplir(str(ligne["texte"]))
