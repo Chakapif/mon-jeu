@@ -48,7 +48,6 @@
 	},
 	"_systemes": "Les systèmes qui n'ont pas de fiche.",
 	"systemes": {
-		"soldat_du_futur": {"place": "heros/progression", "nom": "Soldat du futur", "phrase": "Une façon de jouer cachée, pas encore prête."},
 		"dragonnets": {"place": "boss/dragons", "nom": "Petits dragons des météorites", "phrase": "Pendant le combat contre Cethiel et Vorndrak, une météorite peut lâcher un petit dragon."},
 		"caracteristiques": {"place": "heros/progression", "nom": "Force, agilité et les autres nombres du héros", "phrase": "Le profil et les objets montrent six nombres, et ils comptent dans les combats."},
 		"equipement_perdu_a_la_mort": {"place": "heros/mort", "nom": "Mourir fait perdre l'équipement", "phrase": "Sans perdre le reste. Pour tout perdre, voir « Tout perdu à la mort »."},
