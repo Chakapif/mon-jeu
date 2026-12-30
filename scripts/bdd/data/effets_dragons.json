@@ -51,12 +51,12 @@
 		"mur": {
 			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes ; « flamme_large » : leur largeur, pour une hauteur de 1. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins. « eau » : le même mur posé sur le lac ; « vapeur_m » : taille des nappes, assez claires pour voir au travers.",
 			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 4, "flamme_m": [7.0, 11.5], "flamme_large": [0.5, 0.72], "roule_par_point": 0, "energie": 1.1, "lampe": 1.2, "jet": 150, "rayon": { "bouche_m": 0.4, "bout_m": 1.5 },
-			"eau": { "vapeurs_par_point": 8, "vapeur_m": [1.3, 2.6], "gouttes_par_point": 9, "opacite": 0.62, "bouillon_m": 0.6 }
+			"eau": { "vapeurs_par_point": 12, "vapeur_m": [1.8, 3.4], "gouttes_par_point": 9, "opacite": 0.72, "bouillon_m": 0.65 }
 		},
 		"flaque": {
 			"_": "Le feu que laisse un piqué : le même dessin, plus bas.",
 			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 6, "flamme_m": [2.2, 4.6], "flamme_large": [0.6, 0.85], "roule_par_point": 0, "energie": 1.1, "lampe": 0.4,
-			"eau": { "vapeurs_par_point": 9, "vapeur_m": [1.1, 2.2], "gouttes_par_point": 8, "opacite": 0.55, "bouillon_m": 0.5 }
+			"eau": { "vapeurs_par_point": 12, "vapeur_m": [1.5, 2.8], "gouttes_par_point": 8, "opacite": 0.65, "bouillon_m": 0.5 }
 		},
 		"meteore": {
 			"scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5,

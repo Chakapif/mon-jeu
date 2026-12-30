@@ -22,6 +22,7 @@ const FLAMMES_CHANGE := 0.6
 const LAMPES := &"lampes_de_mur"  # Godot n'en montre qu'un nombre limité : tous les murs se les partagent
 
 static var _tuile: ArrayMesh
+static var _fine: ArrayMesh
 
 var attaque := "mur"  # ou « flaque » : le feu que laisse un piqué
 var niveau_eau := -INF    # au-dessus de l'eau profonde, ses points sont posés juste là
@@ -97,9 +98,13 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 			var b := bords[i * 2 - 1]
 			var c := bords[i * 2]
 			var d := bords[i * 2 + 1]
-			(nappe if _sur_l_eau[i] and _sur_l_eau[i - 1] else tuiles).append_array([a.x, b.x, c.x, d.x, a.y, b.y, c.y, d.y, a.z, b.z, c.z, d.z,
-				arc.heures[i - 1] - arc.debut, arc.heures[i] - arc.debut,
-				points[i - 1].y - (a.y + b.y) / 2.0, points[i].y - (c.y + d.y) / 2.0])
+			var d_eau := _tuile_d_eau(i, coupures)
+			(nappe if d_eau else tuiles).append_array([a.x, b.x, c.x, d.x, a.y, b.y, c.y, d.y, a.z, b.z, c.z, d.z,
+				arc.heures[i - 1] - arc.debut, arc.heures[i] - arc.debut])
+			if d_eau:  # l'eau est plate : la place sert à dire quels bouts sont libres
+				nappe.append_array([float(not _tuile_d_eau(i - 1, coupures)), float(not _tuile_d_eau(i + 1, coupures))])
+			else:
+				tuiles.append_array([points[i - 1].y - (a.y + b.y) / 2.0, points[i].y - (c.y + d.y) / 2.0])
 		var travers := bords[i * 2 + 1] - bords[i * 2]
 		if _sur_l_eau[i]:
 			_semer_l_eau(vapeur, gouttes, points[i], travers, arc.heures[i] - arc.debut, hasard)
@@ -123,6 +128,11 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	_donner(_couve, {"jour": Nuees.jour(self)})  # elle ressert : le ciel a pu s'assombrir depuis
 	if _brulait:
 		avancer(_temps, _force)
+
+
+# Vrai si le tronçon qui finit au point [param i] est posé sur l'eau.
+func _tuile_d_eau(i: int, coupures: Dictionary) -> bool:
+	return i > 0 and i < _sur_l_eau.size() and not coupures.has(i) and _sur_l_eau[i] == 1 and _sur_l_eau[i - 1] == 1
 
 
 # Au-dessus de l'eau profonde, le point est à la surface et le fond est loin dessous. La hauteur
@@ -218,7 +228,7 @@ func _creer() -> void:
 		_donner(_bande, {nom: Color(matiere["sol"][nom])})
 	_donner(_bande, {"leve_m": fiche["leve_m"]})
 	_bande.material_override.render_priority = -1  # sous les flammes, jamais par-dessus leur pied
-	_nappe = _nuee(EAU, _une_tuile(), {"bouillon_m": fiche["eau"]["bouillon_m"], "eau": Color(matiere["eau"]), "ecume": Color(matiere["ecume"])})
+	_nappe = _nuee(EAU, _tuile_fine(), {"bouillon_m": fiche["eau"]["bouillon_m"], "eau": Color(matiere["eau"]), "ecume": Color(matiere["ecume"]), "feu": Color(matiere["braise"])})
 	Zone.donner_le_bord(_nappe.material_override, "esquiver", EffetsDragons.reglages()["bords"]["esquiver"])
 	_nappe.material_override.render_priority = 1  # par-dessus l'eau du lac, qui la recouvrait
 	_vapeur = _nuee(Nuees.VAPEUR, Nuees.carre(), {"teinte": Color(matiere["vapeur"]), "boucle_s": VAPEUR_S, "large": 1.9})
@@ -331,10 +341,19 @@ func _remplir(noeud: MultiMeshInstance3D, grains: PackedFloat32Array) -> void:
 
 
 static func _une_tuile() -> ArrayMesh:
-	if _tuile != null:
-		return _tuile
-	var long := 7
-	var large := 12
+	if _tuile == null:
+		_tuile = _quadriller(7, 12)
+	return _tuile
+
+
+# Pour l'eau : les bulles sont rondes, il faut plus de sommets.
+static func _tuile_fine() -> ArrayMesh:
+	if _fine == null:
+		_fine = _quadriller(14, 28)
+	return _fine
+
+
+static func _quadriller(long: int, large: int) -> ArrayMesh:
 	var sommets := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for x in long + 1:
@@ -347,6 +366,6 @@ static func _une_tuile() -> ArrayMesh:
 	tableaux.resize(Mesh.ARRAY_MAX)
 	tableaux[Mesh.ARRAY_VERTEX] = sommets
 	tableaux[Mesh.ARRAY_INDEX] = indices
-	_tuile = ArrayMesh.new()
-	_tuile.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
-	return _tuile
+	var tuile := ArrayMesh.new()
+	tuile.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	return tuile
