@@ -1,5 +1,5 @@
 {
-	"_etat": "premier jet jouable (acte 2a) : Aldric, le chemin vers le nuage, le gardien (combat du lieu « orages », inchangé), la voix dans l'orage (voix_dans_l_orage.gd). Déjà vaincu plus tôt dans la partie : l'étape du gardien est faite à l'arrivée. Textes, durées et pièce donnée : choix provisoires.",
+	"_etat": "premier jet jouable (acte 2a) : le chemin (Aldric en parle, si on va le voir) vers le nuage, le gardien (combat du lieu « orages », inchangé), la voix dans l'orage (voix_dans_l_orage.gd). Déjà vaincu plus tôt dans la partie : l'étape du gardien est faite à l'arrivée. Textes, durées et pièce donnée : choix provisoires.",
 	"titre": "Le cercle des orages",
 	"acte": 2,
 	"lieu": "le nuage qui ne bouge pas",
@@ -13,29 +13,6 @@
 	],
 	"etapes": [
 		{
-			"id": "aldric",
-			"type": "parler",
-			"qui": "aldric",
-			"journal": "Aldric regarde vers l'ouest. Personne ne l'écoute.",
-			"phrases": [
-				{
-					"qui": "aldric",
-					"texte": "Les oiseaux ne passent plus à l'ouest. Les loups non plus.",
-					"voix": ""
-				},
-				{
-					"qui": "aldric",
-					"texte": "Ce nuage était déjà là quand mon père était petit.",
-					"voix": ""
-				},
-				{
-					"qui": "aldric",
-					"texte": "Ce qui l'attache n'est pas dans le ciel.",
-					"voix": ""
-				}
-			]
-		},
-		{
 			"id": "nuage",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
@@ -43,9 +20,27 @@
 			"lieu_vivant": "orages",
 			"rayon_m": 45,
 			"en_chemin": [
-				{"pnj": "squelette_mage_foudre", "place": [6.0, 42.0]},
-				{"pnj": "squelette_mage_foudre", "place": [-7.0, 40.0]},
-				{"pnj": "squelette_chevalier", "place": [0.0, 37.0]}
+				{
+					"pnj": "squelette_mage_foudre",
+					"place": [
+						6.0,
+						42.0
+					]
+				},
+				{
+					"pnj": "squelette_mage_foudre",
+					"place": [
+						-7.0,
+						40.0
+					]
+				},
+				{
+					"pnj": "squelette_chevalier",
+					"place": [
+						0.0,
+						37.0
+					]
+				}
 			],
 			"deja_fait": {
 				"etape_du_lieu": "calme",
@@ -150,7 +145,7 @@
 		"aldric": [
 			{
 				"si": {},
-				"texte": "Le nuage. Va voir. Moi, je n'y vais plus.",
+				"texte": "Les oiseaux ne passent plus à l'ouest. Les loups non plus. Ce nuage était déjà là quand mon père était petit. Ce qui l'attache n'est pas dans le ciel.",
 				"voix": ""
 			}
 		],
@@ -163,6 +158,6 @@
 		]
 	},
 	"a_tester": {
-		"commande": "/lieu montreur"
+		"commande": "/lieu orages"
 	}
 }
