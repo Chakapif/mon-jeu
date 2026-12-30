@@ -51,6 +51,8 @@ func _lancer() -> void:
 			DirAccess.make_dir_recursive_absolute(_dossier)
 	_joueur = root.get_node("Joueur")
 	_talents = _joueur.talents
+	if _dossier != "":  # la fenêtre seule : ni titre de quête ni phrase par-dessus (histoire.gd)
+		Catalogue.forcer_systeme("histoire", false)
 	var scene: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	root.add_child(scene)
 	current_scene = scene
@@ -311,6 +313,7 @@ func _photographier() -> void:
 		await _photo("1_" + id)
 	_panneau.montrer("heros")
 	await _photo("2_mon_heros")
+	_verifier(not _panneau._onglets.get_offset_buttons_visible(), "à %s, les sept onglets tiennent sans défiler" % [root.size])
 	for nom: String in NEUVES:
 		Catalogue.arbre_talents()["branches"].append({"id": nom.to_lower(), "nom": nom})
 	_hud._fermer_tous_les_panneaux()

@@ -37,6 +37,7 @@ const LISTE_D_ESSAIS := "res://scripts/panneau_essais.gd"
 const COLONNES_DU_HEROS := 2
 const ICONE_D_ONGLET := 16  # px
 const TAILLE_D_ONGLET := 14
+const MARGE_D_ONGLET := 6.0  # px, de chaque côté du nom
 const DOUBLE_CLIC_MS := 400
 const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
@@ -105,8 +106,22 @@ func _init(talents: RefCounted) -> void:
 func _ready() -> void:
 	get_parent().resized.connect(_se_placer)
 	_se_placer()
+	_serrer_les_onglets()
 	visibility_changed.connect(func() -> void: _cacher_la_liste_d_essais(visible))
 	tree_exiting.connect(_cacher_la_liste_d_essais.bind(false))
+
+
+# Les sept onglets tiennent à 1280 de large : moins de marge de chaque côté du nom.
+func _serrer_les_onglets() -> void:
+	for nom: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus"]:
+		var fond := _onglets.get_theme_stylebox(nom)
+		if fond == null:
+			continue
+		fond = fond.duplicate()
+		fond.content_margin_left = MARGE_D_ONGLET
+		fond.content_margin_right = MARGE_D_ONGLET
+		_onglets.add_theme_stylebox_override(nom, fond)
+	_onglets.add_theme_constant_override("h_separation", 4)
 
 
 # La fenêtre est trop large pour laisser voir la liste d'essais (F2, à droite) : elle la
