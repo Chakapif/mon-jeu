@@ -12,6 +12,10 @@ extends Node
 ## Trois temps (« acte ») : seul contre son voleur ; puis sa garde se relève et le protège
 ## tant qu'un tombeau tient ; puis seul de nouveau, il fait tomber la voûte (voute.gd).
 ##
+## Un mort ne meurt pas du premier coup. Il s'écroule, sa couronne s'éteint, puis il se
+## relève sans elle, une fois. Plus rien ne l'appâte : il enchaîne trois coups sur le héros,
+## et son arme reste prise après le dernier. Une parade coupe la suite.
+##
 ## Réglages : « roi » de data/lieux_vivants/tumulus.json.
 
 ## Sa couronne est revenue sur ses genoux : il s'est rassis.
@@ -32,9 +36,9 @@ const ENFERME_M := 1.5     # moins de place que cela de tous les côtés : il sa
 const SAUT_HAUT_M := 1.1   # un tombeau, sa dalle comprise, fait 0,98 m
 const Calques := preload("res://scripts/calques.gd")
 
-enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RENTRE, RECULE, APPELLE, EBRANLE }
+enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RENTRE, RECULE, APPELLE, EBRANLE, TOMBE }
 
-## Il change de temps de combat : 2, sa garde se relève ; 3, il est seul.
+## Il change de temps de combat : 2, sa garde se relève ; 3, il est seul ; 4, il s'est relevé.
 signal acte_change(acte: int)
 
 var temps := Temps.ASSIS
@@ -186,6 +190,9 @@ func tenir(delta: float) -> bool:
 			if _reste <= 0.0:
 				_roi.lecteur.speed_scale = 1.0
 				_passer(Temps.CHERCHE)
+		Temps.TOMBE:
+			if _reste <= 0.0:
+				_se_relever()
 		Temps.CHERCHE:
 			_chercher(delta)
 		Temps.ANNONCE:
@@ -237,6 +244,9 @@ func annuler() -> bool:
 func _chercher(delta: float) -> void:
 	if acte_du > acte:
 		_changer_d_acte()
+		return
+	if acte == 4:
+		_enrager(delta)
 		return
 	if acte == 3 and _ebranler_dans <= 0.0 and _lieu.heros != null:
 		if _sur_place > 0:
@@ -297,6 +307,22 @@ func _poursuivre(delta: float) -> void:
 	_annoncer(prochain, heros.global_position, heros.global_position)
 
 
+# Relevé, sans couronne à suivre : trois coups de suite, puis son arme reste prise.
+func _enrager(delta: float) -> void:
+	var heros: Node3D = _lieu.heros
+	if heros == null:
+		return
+	if _suite == 0 and _sur_place >= int(regles["coups_sur_place"]):
+		_reculer()
+		return
+	var r: Dictionary = regles["releve"]
+	if _a_plat(heros.global_position) > float(r["part_a_m"]):
+		_marcher(delta, heros.global_position)
+		return
+	_vise = heros
+	_annoncer(r["suite"][_suite], heros.global_position, heros.global_position)
+
+
 # Un garde a levé son arme : lui s'avance sans frapper, un seul coup à la fois.
 func _approcher(delta: float, but: Vector3) -> void:
 	if _a_plat(but) > float(regles["pas_s_arrete_a_m"]):
@@ -324,6 +350,37 @@ func _changer_d_acte() -> void:
 	_aviver(regles["appel_s"])
 	_noter("temps %d" % acte)
 	acte_change.emit(acte)
+
+
+# Le coup qui devait le tuer : il s'écroule, et tout s'éteint.
+func _s_ecrouler() -> void:
+	_annuler()
+	acte = 4
+	_suite = 0
+	_sur_place = 0
+	_ouvert = false
+	_lieu.eteindre_la_couronne(_roi.global_position + _roi.modele_racine.global_basis.z * 1.2)
+	if coiffe:
+		coiffe = false
+		_attache.queue_free()
+	_passer(Temps.TOMBE, regles["releve"]["a_terre_s"])
+	_geste("ennemi/" + _roi.anim_mort)
+	_noter("s'écroule")
+	acte_change.emit(acte)
+
+
+func _se_relever() -> void:
+	_passer(Temps.SE_LEVE, regles["releve"]["se_leve_s"])
+	var clip: String = "ennemi/" + _roi.anim_mort
+	if _roi.lecteur.has_animation(clip):
+		_roi.lecteur.speed_scale = _roi.lecteur.get_animation(clip).length / float(regles["releve"]["se_leve_s"])
+		_roi.lecteur.play_backwards(clip, 0.12)
+	_roi.personnage.definir_pv(roundi(_roi.pv_max * float(regles["releve"]["vie_part"])))
+	_aviver(2.0)
+	_lieu.rallumer_le_feu_bleu()
+	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
+	_lieu.regle("relevé")
+	_noter("se relève")
 
 
 func _ebranler() -> void:
@@ -559,9 +616,16 @@ func _abattre() -> void:
 	_eteindre_l_annonce()
 	_roi.coup_donne.emit()
 	get_node("/root/Sons").jouer("coup_annonce_impact", centre)
-	if _blesser_les_heros(touche, float(r["degats_part"]), se_pare(), coup) and coiffe:
+	if _blesser_les_heros(touche, float(r["degats_part"]), se_pare(), coup) and (coiffe or acte == 4):
 		coup = ""
-		_perdre_sa_couronne()
+		if acte == 4:
+			_suite = 0
+			_sonner()
+		else:
+			_perdre_sa_couronne()
+		return
+	if acte == 4:
+		_enchainer(r)
 		return
 	for garde: Node3D in get_tree().get_nodes_in_group(GARDES):
 		if garde.est_vivant() and touche(garde.global_position):
@@ -584,6 +648,16 @@ func _abattre() -> void:
 		_roi.lecteur.speed_scale = 0.0  # l'arme plantée
 	if casse:
 		_noter("arme prise dans le tombeau")
+
+
+func _enchainer(r: Dictionary) -> void:
+	coup = ""
+	_suite = (_suite + 1) % (regles["releve"]["suite"] as Array).size()
+	_ouvert = _suite == 0
+	_passer(Temps.COINCE, regles["releve"]["prise_s"] if _ouvert else regles["releve"]["entre_s"])
+	if _ouvert:
+		_roi.lecteur.speed_scale = 0.0
+		_noter("arme prise dans le sol")
 
 
 # [param dessous] dit qui est pris. Vrai si le bouclier d'un héros a arrêté le coup.
@@ -636,17 +710,21 @@ func _perdre_sa_couronne() -> void:
 	vers.y = 0.0
 	_lieu.faire_rouler_la_couronne(_roi.global_position + vers.normalized() * float(regles["couronne_vole_m"]))
 	_attache.queue_free()
+	_sonner()
+	_lieu.regle("décoiffé")
+	_noter("sa couronne tombe")
+
+
+func _sonner() -> void:
 	_ouvert = true
 	_passer(Temps.COINCE, regles["sonne_s"])
 	_geste("ennemi/" + _roi.anim_touche, regles["sonne_s"])
-	_lieu.regle("décoiffé")
-	_noter("sa couronne tombe")
 
 
 # --- Ce qu'il encaisse --------------------------------------------------------------------------
 
 func _encaisser(_ennemi: Node, montant: int) -> int:
-	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.RENTRE, Temps.APPELLE]:
+	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.RENTRE, Temps.APPELLE, Temps.TOMBE]:
 		_aviver(0.4)
 		return 0
 	var part := _part_encaissee()
@@ -655,6 +733,11 @@ func _encaisser(_ennemi: Node, montant: int) -> int:
 		Effets.etincelle(_lieu, point)
 		get_node("/root/Sons").jouer("blocage", point)
 	var pris := maxi(roundi(montant * part), 1)
+	if acte < 4 and pris >= _roi.personnage.obtenir_pv():
+		pris = _roi.personnage.obtenir_pv() - 1
+		if temps != Temps.TOMBE:
+			_passer(Temps.TOMBE, INF)  # plus rien ne le touche en attendant qu'il s'écroule
+			_s_ecrouler.call_deferred()
 	if coiffe:
 		_perdu += float(pris) / _roi.pv_max
 		if _perdu >= float(regles["decoiffe_apres_part"]) and pris < _roi.personnage.obtenir_pv():
@@ -669,6 +752,8 @@ func _part_encaissee() -> float:
 		return 1.0
 	if acte == 2:
 		return regles["garde_part"]
+	if acte == 4:
+		return regles["releve"]["part"]
 	if temps == Temps.COINCE or temps == Temps.RAMASSE:
 		return regles["repos_part"] if acte == 1 else regles["seul_part"]
 	if coiffe:

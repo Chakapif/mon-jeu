@@ -417,6 +417,15 @@ func faire_rouler_la_couronne(vers: Vector3) -> void:
 		get_node("/root/Sons").jouer("objet_jete", but))
 
 
+## Le roi s'écroule : elle tombe devant lui, éteinte, et ne sert plus à rien.
+func eteindre_la_couronne(point: Vector3) -> void:
+	var ici := to_local(point)
+	ici.y = 0.0
+	_reprendre_la_couronne(to_global(ici.limit_length(float(fiche["butte"]["salle_m"]) - 1.6)))
+	couronne.prenable = false
+	_image.briller(0.0)
+
+
 ## On la lui rend : il se rassoit, la dalle remonte.
 func rendre_la_couronne() -> void:
 	regle("rendue")
@@ -478,6 +487,9 @@ func _sur_vie_du_roi(pv: int, pv_max: int) -> void:
 
 
 func _sur_acte(acte: int) -> void:
+	if acte == 4:
+		_coucher_les_gardes()
+		_monter_le_feu_bleu(false)
 	if acte != 2:
 		return
 	regle("garde appelée")
@@ -528,10 +540,18 @@ func un_garde_annonce() -> bool:
 		return g.get_node("CoupDeGarde").tombe_dans() < INF)
 
 
-func _sur_mort_du_roi() -> void:
+func _coucher_les_gardes() -> void:
 	for garde: Node in get_tree().get_nodes_in_group(Roi.GARDES):
 		if garde.est_vivant():
 			garde.subir_degats(garde.pv_max * 10)
+
+
+func rallumer_le_feu_bleu() -> void:
+	_monter_le_feu_bleu(true)
+
+
+func _sur_mort_du_roi() -> void:
+	_coucher_les_gardes()
 	# Différé : le coup qui l'a tué finit d'abord.
 	se_degager.call_deferred(GAGNE)
 
