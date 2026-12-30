@@ -2072,7 +2072,7 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 **État** : jouable (suivi : [#719](https://github.com/Chakapif/mon-jeu/issues/719))
 
-Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse.
+Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse. Les ennemis à pied font le tour du lac quand c'est plus rapide que de le traverser.
 
 - **Où** : Le lac des îles, et toute eau profonde de la carte d'essai.
 - **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir. Recommencer avec des squelettes à ses trousses : ils ralentissent aussi.

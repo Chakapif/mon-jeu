@@ -12,9 +12,13 @@ extends Node
 ##
 ## Un gros ennemi (boss, éléphant) a sa propre carte, à son gabarit : pour_un_gros().
 ## Elle n'existe que s'il y en a un dans la scène.
+##
+## L'eau profonde a sa propre région, plus chère à traverser : un ennemi à pied la
+## contourne quand le tour est plus rapide (eau_des_chemins.gd, système « nage »).
 
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const EauDesChemins := preload("res://scripts/eau_des_chemins.gd")
 const GROUPE := "navigations_ennemis"
 const NOM := "NavigationEnnemis"
 const NOM_GROS := "NavigationGros"
@@ -57,6 +61,8 @@ var _maillage := NavigationMesh.new()
 var _geometrie := NavigationMeshSourceGeometryData3D.new()
 var _carte := RID()
 var _region := RID()
+var _region_eau := RID()  # l'eau profonde ; sans elle, tout est dans _region
+var _rive := {}  # les sommets partagés par la terre et l'eau profonde
 var _debut_calcul := 0
 var _posee := false
 var _prete := false
@@ -248,9 +254,10 @@ func _poser() -> void:
 	_maillage = _futur
 	_futur = null
 	nombre_polygones = _maillage.get_polygon_count()
+	var au_sec := _mettre_l_eau_a_part()
 	_temoin = Vector3.INF
 	for sommet in _maillage.get_vertices():
-		if sommet.x < _temoin.x:
+		if sommet.x < _temoin.x and sommet.y > au_sec:
 			_temoin = sommet
 	if nombre_polygones == 0:
 		push_error("navigation_ennemis.gd : carte vide, les ennemis iront tout droit.")
@@ -267,6 +274,36 @@ func _poser() -> void:
 	if _a_refaire and is_inside_tree():  # la carte a pu se fermer pendant le calcul
 		_a_refaire = false
 		_calculer()
+
+
+# L'eau profonde va dans sa région, et _maillage ne garde que le reste. Renvoie la hauteur
+# au-dessus de laquelle on est sûrement au sec.
+func _mettre_l_eau_a_part() -> float:
+	_rive = {}
+	var eau := _eau_profonde()
+	if eau.is_empty():
+		return -INF
+	var debut := Time.get_ticks_msec()
+	var parts := EauDesChemins.separer(_maillage, eau["niveau"], eau["mouille"])
+	_maillage = parts["terre"]
+	_rive = parts["rive"]
+	var profonde: NavigationMesh = parts["eau"]
+	if not _region_eau.is_valid():
+		_region_eau = NavigationServer3D.region_create()
+		# Petite : mise en place d'un coup, sans la tâche de fond qui oublie (voir _confier()).
+		NavigationServer3D.region_set_use_async_iterations(_region_eau, false)
+		NavigationServer3D.region_set_map(_region_eau, _carte)
+	NavigationServer3D.region_set_travel_cost(_region_eau, eau["cout"])
+	NavigationServer3D.region_set_navigation_mesh(_region_eau, profonde)
+	if is_inside_tree():
+		get_node("/root/Debug").noter("chemins", "%s : eau profonde à part, %d polygones sur %d, un mètre y compte pour %.1f, en %d ms" % [
+			name, profonde.get_polygon_count(), nombre_polygones, eau["cout"], Time.get_ticks_msec() - debut])
+	return eau["niveau"]
+
+
+# {} : l'eau ne compte pas. La carte d'un gros l'évite déjà (_ecarter_l_eau()).
+func _eau_profonde() -> Dictionary:
+	return EauDesChemins.de_la_carte(_racine) if _gabarit.is_empty() else {}
 
 
 ## Un obstacle à peu près rond (un tronc) vient de disparaître : on comble le
@@ -440,7 +477,9 @@ func _combler(cle: Variant) -> void:
 	var hauteur := 0.0
 	var espace := (_racine as Node3D).get_world_3d().direct_space_state
 	for arete in aretes.values():
-		if arete.is_empty() or not (_proche(sommets[arete[0]], centre, portee)
+		if arete.is_empty() or _rive.has(arete[0]) and _rive.has(arete[1]):
+			continue  # au bord de l'eau profonde, la région voisine continue
+		if not (_proche(sommets[arete[0]], centre, portee)
 				and _proche(sommets[arete[1]], centre, portee)):
 			continue
 		var milieu: Vector3 = (sommets[arete[0]] + sommets[arete[1]]) / 2.0
@@ -694,6 +733,8 @@ func _exit_tree() -> void:
 		delier(cle)
 	for region in regions_dedans():
 		NavigationServer3D.free_rid(region)
+	if _region_eau.is_valid():
+		NavigationServer3D.free_rid(_region_eau)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():
