@@ -269,7 +269,7 @@ func _distance_restante(reste_s: float) -> float:
 	var b := float(fuite["vitesse_fin"])
 	# L'intégrale de la courbe en S, u³ - u⁴/2, de « de » à 1.
 	var primitive := func(u: float) -> float: return u * u * u - u * u * u * u / 2.0
-	var moyenne := a * (1.0 - de) + (b - a) * (primitive.call(1.0) - primitive.call(de))
+	var moyenne: float = a * (1.0 - de) + (b - a) * (primitive.call(1.0) - primitive.call(de))
 	return moyenne * duree * _allure_du_heros()
 
 
