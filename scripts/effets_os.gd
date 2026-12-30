@@ -1,11 +1,18 @@
 extends Node3D
-## Un squelette qui meurt vole en morceaux : éclats d'os, tête, membres, arme.
+## Un squelette qui meurt vole en morceaux : éclats d'os, tête, membres, arme. Les éclats qu'arrachent
+## les coups du héros volent ici aussi : un seul dessin pour tous (fragments_os.gd).
 ## Repris du brouillon de combat (#156, scripts/essai_combat/effets.gd), réduit
 ## à la mort des squelettes. Un seul nœud par carte, tout est plafonné.
 
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+const Fragments := preload("res://scripts/effets_heros/fragments_os.gd")
+const EffetBref := preload("res://scripts/effets_heros/effet_bref.gd")
+const EFFETS_HEROS := "res://scripts/effets_heros/effets_heros.gd"
 const GROUPE := "effets_os"
-const MAX_ECLATS := 120
+const MAX_ECLATS := 160
+const PAR_MORT := 7
+const VIE_S := [1.8, 2.6]     # secondes d'un éclat, posé compris
+const DISPARAIT_S := 0.25
 const MAX_MORCEAUX := 70
 const GRAVITE := 16.0
 ## Secousse de la caméra à une mort proche : faible, et la plus forte en cours
@@ -20,7 +27,7 @@ var _temps := 0.0
 var _camera: Camera3D
 var _eclats: MultiMesh
 var _dessin: MultiMeshInstance3D  # caché tant qu'aucun éclat ne vole
-var _os := []          # {"p", "v", "axe", "angle", "tour", "vie", "sol", "taille"}
+var _os := []          # {"p", "v", "cap", "angle", "tour", "roule", "vie", "sol", "taille", "chocs"}
 var _suivant := 0
 var _en_vol := 0.0     # secondes avant que le dernier éclat s'efface
 var _morceaux := []    # {"n", "v", "axe", "tour", "vie", "sol"}
@@ -68,18 +75,13 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_eclats = MultiMesh.new()
 	_eclats.transform_format = MultiMesh.TRANSFORM_3D
-	var os := CapsuleMesh.new()
-	os.radius = 0.035
-	os.height = 0.2
-	os.radial_segments = 6
-	os.rings = 2
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = Color(0.93, 0.89, 0.78)
-	os.material = matiere
-	_eclats.mesh = os
+	_eclats.use_custom_data = true
+	_eclats.mesh = Fragments.maille()
 	_eclats.instance_count = MAX_ECLATS
 	_dessin = MultiMeshInstance3D.new()
 	_dessin.multimesh = _eclats
+	_dessin.material_override = ShaderMaterial.new()
+	_dessin.material_override.shader = Fragments.DESSIN
 	_dessin.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 	_dessin.visible = false
 	add_child(_dessin)
@@ -147,18 +149,32 @@ func _pieces(ennemi: Node3D) -> Array:
 
 # --- Os et morceaux ---------------------------------------------------------
 
+## Des éclats à la mort d'un squelette : [param elan], le sens où il part.
 func eclats(position_depart: Vector3, elan: Vector3, nombre: int, sol: float, force := 1.0) -> void:
 	for i in nombre:
-		_os[_suivant] = {
-			"p": position_depart + _hasard() * 0.2,
-			"v": (elan * randf_range(1.5, 4.0) + _hasard() * 2.0 + Vector3.UP * randf_range(1.5, 4.0)) * force,
-			"axe": (_hasard() + Vector3.UP * 0.01).normalized(), "angle": randf() * TAU,
-			"tour": randf_range(-20.0, 20.0), "vie": randf_range(0.6, 1.0), "sol": sol + 0.04,
-			"taille": randf_range(0.6, 1.4),
-		}
-		_en_vol = maxf(_en_vol, _os[_suivant]["vie"])
-		_suivant = (_suivant + 1) % MAX_ECLATS
-	_dessin.visible = _en_vol > 0.0
+		_lancer(position_depart + _hasard() * 0.2,
+			(elan * randf_range(1.5, 4.0) + _hasard() * 2.0 + Vector3.UP * randf_range(1.5, 4.0)) * force,
+			randf_range(0.1, 0.24), sol, randf_range(VIE_S[0], VIE_S[1]))
+
+
+## Ceux qu'arrache un coup du héros, d'après sa fiche (« debris » de effets_heros.json, forme « os »).
+func arracher(fiche: Dictionary, point: Vector3, sens: Vector3, sol: float) -> void:
+	var ouverture := deg_to_rad(float(fiche["ouverture_degres"]))
+	for i in int(fiche["nombre"]):
+		_lancer(point + _hasard() * float(fiche.get("autour_m", 0.05)),
+			EffetBref.dans_un_cone(sens, ouverture) * randf_range(fiche["vitesse_m_s"][0], fiche["vitesse_m_s"][1]),
+			randf_range(fiche["taille_m"][0], fiche["taille_m"][1]), sol, randf_range(fiche["vie_s"][0], fiche["vie_s"][1]))
+
+
+# Le plus ancien laisse sa place : il est déjà posé.
+func _lancer(depart: Vector3, vitesse: Vector3, taille: float, sol: float, vie: float) -> void:
+	_os[_suivant] = {"p": depart, "v": vitesse, "cap": randf() * TAU, "angle": randf() * TAU, "roule": randf() * TAU,
+		"tour": randf_range(8.0, 22.0) * (1.0 if randf() < 0.5 else -1.0), "vie": vie, "sol": sol + taille * 0.1,
+		"taille": taille, "chocs": 0}
+	_eclats.set_instance_custom_data(_suivant, Color(randf(), 0.0, 0.0))
+	_en_vol = maxf(_en_vol, vie)
+	_suivant = (_suivant + 1) % MAX_ECLATS
+	_dessin.visible = true
 
 
 func _avancer_eclat(i: int, delta: float) -> void:
@@ -169,16 +185,23 @@ func _avancer_eclat(i: int, delta: float) -> void:
 	if os["vie"] <= 0.0:
 		_eclats.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 		return
-	os["v"].y -= GRAVITE * delta
-	os["p"] += os["v"] * delta
-	if os["p"].y < os["sol"]:
-		os["p"].y = os["sol"]
-		os["v"] = Vector3(os["v"].x * 0.6, -os["v"].y * 0.4, os["v"].z * 0.6)
-		os["tour"] *= 0.6
-	os["angle"] += os["tour"] * delta
-	var taille: float = os["taille"] * minf(os["vie"] / 0.2, 1.0)
-	_eclats.set_instance_transform(i, Transform3D(
-		Basis(os["axe"], os["angle"]).scaled(Vector3.ONE * maxf(taille, 0.01)), os["p"]))
+	if os["chocs"] < 2:
+		os["v"].y -= GRAVITE * delta
+		os["p"] += os["v"] * delta
+		os["angle"] += os["tour"] * delta
+		if os["p"].y < os["sol"]:  # un rebond, puis il reste où il est
+			os["p"].y = os["sol"]
+			os["chocs"] += 1
+			os["v"] = Vector3(os["v"].x * 0.5, -os["v"].y * 0.34, os["v"].z * 0.5)
+			os["tour"] *= 0.6
+	else:
+		var couche := roundf(os["angle"] / PI) * PI
+		if os["angle"] == couche and os["vie"] > DISPARAIT_S:
+			return  # posé : plus rien à calculer
+		os["angle"] = move_toward(os["angle"], couche, 12.0 * delta)
+	var taille: float = os["taille"] * minf(os["vie"] / DISPARAIT_S, 1.0)
+	var pose := Basis(Vector3.UP, os["cap"]) * Basis(Vector3.BACK, os["angle"]) * Basis(Vector3.RIGHT, os["roule"])
+	_eclats.set_instance_transform(i, Transform3D(pose.scaled(Vector3.ONE * maxf(taille, 0.001)), os["p"]))
 
 
 ## Le squelette vole en morceaux : tête, bras, jambes, arme et bouclier.
@@ -186,7 +209,10 @@ func exploser(ennemi: Node3D, poussee: Vector3) -> void:
 	var elan := poussee.normalized()
 	var force := clampf(poussee.length() / 5.0, 0.7, 1.7)
 	var sol := ennemi.global_position.y
-	eclats(ennemi.global_position + Vector3.UP, elan, 12, sol, 1.3)
+	eclats(ennemi.global_position + Vector3.UP, elan, PAR_MORT, sol, 1.3)
+	var effets_heros := load(EFFETS_HEROS) as GDScript
+	if effets_heros.actifs():
+		effets_heros.jouer(get_parent(), "mort_os", ennemi.global_position + Vector3.UP * 0.9, elan, sol)
 	for piece: MeshInstance3D in _pieces(ennemi):
 		if _morceaux.size() >= MAX_MORCEAUX:
 			_morceaux.pop_front()["n"].queue_free()

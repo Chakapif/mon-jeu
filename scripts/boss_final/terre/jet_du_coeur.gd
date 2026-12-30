@@ -27,6 +27,7 @@ var _touches: Array = []
 var _dedans: Array = []      # ceux qui étaient dans la bande quand elle s'est fixée
 var _bande: Node3D
 var _jet: Node3D
+var _gerbe: Node3D  # contre le mur
 var _au_mur := false
 
 
@@ -75,7 +76,7 @@ func avancer(delta: float) -> bool:
 		_jet.montrer(_front)
 		if _front >= salle.rayon and not _au_mur:
 			_au_mur = true
-			Gerbe.lancer(salle, to_global(Vector3.BACK * (salle.rayon - _jet.demi * 0.7)), _jet.demi * 0.7, 3.6, "acide")
+			_gerbe = Gerbe.lancer(salle, to_global(Vector3.BACK * (salle.rayon - _jet.demi * 0.7)), _jet.demi * 0.7, 3.6, "acide")
 	salle.battre(-0.15, acide.lerp(salle.couleur_de_repos(), minf(fini, 1.0)), 2.0)
 	if fini <= 0.0:
 		for joueur in salle.exposes():
@@ -88,6 +89,8 @@ func avancer(delta: float) -> bool:
 		_bande.frapper()  # la chair se referme
 		_bande = null
 		_jet.lacher(salle)  # et le torrent se vide sur place
+		if is_instance_valid(_gerbe):
+			_gerbe.couper()
 	if fini < 1.0:
 		return false
 	for joueur in _dedans:

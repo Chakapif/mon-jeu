@@ -66,11 +66,13 @@ void fragment() {
 		float filets = texture(bruit, metres * vec2(0.12, 0.09) + vec2(graine, graine - age * 0.12)).r;
 		float fins = texture(bruit, metres * vec2(0.30, 0.24) + vec2(0.0, graine - age * 0.3)).b;
 		float plein = filets * 0.8 + fins * 0.25;
-		float seuil = mix(0.22, 0.66, lu.y * lu.y) + 0.6 * smoothstep(0.25, 1.0, k);
+		float seuil = mix(0.22, 0.66, lu.y * lu.y) + 0.85 * smoothstep(0.2, 0.85, k);  // elle se troue tôt : il n'en retombe que des gouttes
 		if (plein < seuil || trop_pres(FRAGCOORD.xy, length(VERTEX))) {
 			discard;
 		}
 		float mince = 1.0 - smoothstep(0.0, 0.16, plein - seuil);
+		// Une nappe liquide ondule : lisse, elle ressemblait à une feuille découpée.
+		NORMAL = normalize(NORMAL + (vec3(filets, fins, texture(bruit, metres * 0.21 + graine).r) - 0.45) * 1.6);
 		float ecume = clamp(smoothstep(0.5, 0.8, fins) * 0.6 + smoothstep(0.55, 1.0, lu.y) * 0.5, 0.0, 1.0);
 		ALBEDO = acide_mat(ecume);
 		EMISSION = acide_luit(ecume, mince);

@@ -14,7 +14,7 @@ const CLES := {
 	"eclat": ["duree_s", "taille_m", "allonge", "force", "couleur"],
 	"etincelles": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "couleur_fin",
 		"vers_haut", "rebours", "autour_m", "retard_s", "pose_s", "frein", "gravite", "force"],
-	"debris": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "vers_haut",
+	"debris": ["forme", "nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "vers_haut",
 		"rebours", "autour_m", "retard_s", "frein", "gravite"],
 	"poussiere": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "opacite", "image",
 		"vers_haut", "rebours", "au_ras_du_sol", "autour_m", "retard_s", "frein", "montee"],
@@ -153,7 +153,9 @@ func _chacun() -> void:
 	var point := BancCombat.SOL + Vector3(0.0, 1.0, 0.0)
 	for nom: String in EffetsHeros.reglages()["effets"]:
 		var effet := EffetsHeros.jouer(_banc.scene, nom, point, Vector3.BACK, BancCombat.SOL.y)
-		_verifier(effet.get_child_count() == EffetsHeros.reglages()["effets"][nom].size() and effet.duree_s <= 1.5,
+		var fiche: Dictionary = EffetsHeros.reglages()["effets"][nom]
+		var d_os := int(fiche.get("debris", {}).get("forme", "") == "os")  # ceux-là volent dans effets_os.gd
+		_verifier(effet.get_child_count() == fiche.size() - d_os and effet.duree_s <= 1.5,
 			"%s : %d dessins, %.2f s" % [nom, effet.get_child_count(), effet.duree_s])
 	var maximum := int(EffetsHeros.reglages()["maximum"])
 	for i in maximum * 2:
