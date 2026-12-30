@@ -16,7 +16,7 @@
 			"attaques": ["souffle", "souffle long", "coup de pied", "percée"],
 			"ensemble": ["piqué puis Cethiel", "souffle et piqué", "coup de pied et piqué"],
 			"ouvre": ["piqué de Vorndrak"] },
-		{ "nom": "les runes", "jusqu_a": 0.45, "pique": false, "roche": 0.25, "ouvre_fois": 2.4, "percee_apres": 1, "runes_s": 1.3,
+		{ "nom": "les runes", "jusqu_a": 0.38, "pique": false, "roche": 0.25, "ouvre_fois": 2.4, "percee_apres": 1, "runes_s": 1.3,
 			"attaques": ["météorites", "souffle long", "percée", "coup de pied"],
 			"ensemble": ["météorites et mur", "mur et souffle"],
 			"ouvre": ["runes renvoyées"] },
