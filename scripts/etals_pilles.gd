@@ -38,6 +38,8 @@ func _ready() -> void:
 	var marche := get_parent().get_node_or_null("Essais/Marche")
 	for nom: String in reglages["etals"]:
 		var corps := marche.get_node_or_null(nom) as Node3D if marche != null else null
+		if corps != null and not corps.has_node("BlocTable"):
+			continue  # l'ancien marché, sans le château réaliste : ses étals ne brûlent pas
 		if corps == null:
 			push_warning("horloge_du_monde.json, pillage : aucun étal « %s »" % nom)
 			continue
