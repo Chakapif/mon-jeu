@@ -101,7 +101,7 @@ func _lancer() -> void:
 
 	print("\n-- Distances --")
 	await _aller(carte, Vector3(0.0, 1.0, 0.0))
-	_verifier(_rien_ne_manque(nature), "au départ : tous les arbres et rochers sont dessinés, près ou loin")
+	_verifier(_rien_ne_manque(nature), "au départ : tous les arbres et rochers sont dessinés, près ou loin %s" % [_manquants(nature)])
 	var ombres := 0
 	var a_l_ombre := 0
 	for m: String in nature.groupes.keys().filter(func(nom: String) -> bool: return nature.groupes[nom].ombre != null):
@@ -117,7 +117,7 @@ func _lancer() -> void:
 		"les gros rochers lointains prennent leur version légère")
 	var pres := _pres(nature)
 	await _aller(carte, Vector3(150.0, 1.0, 110.0))
-	_verifier(_rien_ne_manque(nature), "à l'autre bout : tous dessinés aussi, l'horizon ne se vide pas")
+	_verifier(_rien_ne_manque(nature), "à l'autre bout : tous dessinés aussi, l'horizon ne se vide pas %s" % [_manquants(nature)])
 	_verifier(_pres(nature) < pres, "arbres complets : %d dans la forêt, %d dans la plaine" % [pres, _pres(nature)])
 
 	print("\n-- Un arbre en main --")
@@ -229,8 +229,15 @@ func _aller(carte: Node, ou: Vector3) -> void:
 
 
 func _rien_ne_manque(nature: Node) -> bool:
-	return nature.groupes.keys().all(func(m: String) -> bool:
-		return nature.groupes[m].petit or _affiches(nature, m) == nature.groupes[m].reperes.size())
+	return _manquants(nature).is_empty()
+
+
+# Les modèles dont un dessin manque : « modèle affichés/places (absents) ».
+func _manquants(nature: Node) -> Array:
+	return nature.groupes.keys().filter(func(m: String) -> bool:
+		return not nature.groupes[m].petit and _affiches(nature, m) != nature.groupes[m].reperes.size()).map(
+		func(m: String) -> String:
+			return "%s %d/%d (%s absents)" % [m, _affiches(nature, m), nature.groupes[m].reperes.size(), nature.groupes[m].absents.keys()])
 
 
 func _pres(nature: Node) -> int:
