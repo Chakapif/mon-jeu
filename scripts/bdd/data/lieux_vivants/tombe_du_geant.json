@@ -2,7 +2,7 @@
 	"_lisez_moi": "La tombe du géant (scripts/lieux/tombe/tombe_du_geant.gd), carte d'essai. Mètres et secondes. Places dans le repère du lieu : le géant au milieu, tourné vers +z, l'allée devant lui. Valeurs provisoires : le game designer tranche.",
 	"nom": "La tombe du géant",
 	"systeme": "lieu_tombe_du_geant",
-	"x": 160.0, "z": 118.0, "cap_deg": -90.0,
+	"x": -150.0, "z": 140.0, "cap_deg": 90.0,
 	"rayon_m": 48.0,
 	"arrivee_m": [0.0, 0.0, 50.0],
 	"depart": "veille",

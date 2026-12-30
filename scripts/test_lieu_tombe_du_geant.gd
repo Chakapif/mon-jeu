@@ -52,6 +52,8 @@ func _la_place(lieu: Node3D) -> void:
 	var ailleurs: Array = get_nodes_in_group("lieux_vivants").filter(func(l: Node3D) -> bool:
 		return l != lieu and l.fiche["rayon_m"] < 200.0 and l.global_position.distance_to(lieu.global_position) < l.fiche["rayon_m"] + lieu.fiche["rayon_m"])
 	_verifier(ailleurs.is_empty(), "aucun autre lieu dessus")
+	var arene: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/galerie.json"))["arene"]
+	_verifier(Vector2(arene["x"] - lieu.global_position.x, arene["z"] - lieu.global_position.z).length() > arene["rayon_m"] + lieu.fiche["rayon_m"], "loin de l'arène du montreur")
 	_verifier(pieces.all(func(p: Node3D) -> bool: return absf(p.global_position.x) < 195.0 and absf(p.global_position.z) < 195.0), "tout est sur la carte")
 	var os: Array = lieu.decor.find_children("geant*", "MeshInstance3D", true, false)
 	_verifier(os.size() == 3, "le géant, sa version de loin et son ombre (%d)" % os.size())

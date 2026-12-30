@@ -2,12 +2,8 @@
 	"id": "lieu_tombe_du_geant",
 	"nom": "La tombe du géant",
 	"description": "Au bout d'une allée de pierres et de feux, un géant mort est assis dans la neige. Quelqu'un entretient les feux. Quand on arrive à ses pieds, l'allée s'éteint derrière soi, un feu après l'autre.",
-	"ou": "Au sud-est de la carte, à l'est de la route du sud.",
-	"lieu": [
-		110,
-		0.5,
-		118
-	],
+	"ou": "Au sud-ouest de la carte, à l'ouest de la fourche du départ.",
+	"lieu": [-100, 0.5, 140],
 	"comment": "Marcher dans l'allée jusqu'à ses pieds, puis se retourner. Tout se rallume quand on est reparti.",
 	"trace": "\\[lieu\\] tombe_du_geant : étape « silence »",
 	"reglages": [
