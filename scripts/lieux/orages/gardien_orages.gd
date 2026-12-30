@@ -6,6 +6,10 @@ extends "res://scripts/ennemi.gd"
 ## tout passe. C'est le lieu (cercle_des_orages.gd) qui tient l'orage et les lances ; il
 ## l'appelle avec foudroyer(). Ses nombres : data/lieux_vivants/orages.json, « gardien ».
 ##
+## Fendu, il porte le signe commun « frappe maintenant » (signe_vulnerable.gd) : ses éclairs
+## s'éteignent d'un coup, la pierre se ternit, ses fentes battent en blanc. Quand sa roche se
+## referme, la foudre le reprend un instant (« rallume_s »).
+##
 ## Un seul de ses coups se pare, le revers (lumière d'or) : il en perd l'équilibre. Il ne le
 ## donne pas à qui porte une lance : cette main-là n'a plus de bouclier.
 ##
@@ -27,6 +31,8 @@ const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
+const SigneVulnerable := preload("res://scripts/signe_vulnerable.gd")
+const FENTES := preload("res://assets/creatures/infernal_lave/feu_orange.jpg")
 const BLEU := Color(0.62, 0.74, 1.0)
 const COUP_MAX := 0.5         # part de la vie du héros, même sans armure
 const HAUTEUR_TOUCHEE := 3.0
@@ -54,6 +60,10 @@ var _fumee: CPUParticles3D
 var _lueur: OmniLight3D
 var _arc_dans := 0.0
 var _ouvert_s := 0.0     # combien de temps il reste fendu, en tout
+## Le signe « frappe maintenant », allumé tant qu'il est fendu, et jamais en dehors.
+var signe_vulnerable: Node3D
+var _rallume := 0.0      # la foudre le reprend : encore tant de secondes
+var _fenetre := {}       # la fenêtre ouverte : quand, les coups et les dégâts reçus
 
 
 func _ready() -> void:
@@ -62,6 +72,8 @@ func _ready() -> void:
 	rayon_corps = float(regles["corps_m"])
 	centre = global_position
 	_os = modele_racine.find_children("*", "Skeleton3D", true, false).pop_front()
+	signe_vulnerable = SigneVulnerable.new()
+	add_child(signe_vulnerable)
 	_eteindre_la_roche()
 	_preparer_la_fumee()
 	_poser_eteint()
@@ -82,7 +94,9 @@ func _eteindre_la_roche() -> void:
 			roche.set_shader_parameter("relief", lave.normal_texture)
 			roche.set_shader_parameter("relief_force", lave.normal_scale)
 			roche.set_shader_parameter("bruit", BRUIT)
+			roche.set_shader_parameter("fentes", lave.emission_texture if lave.emission_texture != null else FENTES)
 			maille.set_surface_override_material(i, roche)
+			signe_vulnerable.brancher(roche)
 
 
 # Fendu, la foudre court sur lui et il fume. Rien ne luit dans sa pierre.
@@ -124,17 +138,22 @@ func _preparer_la_fumee() -> void:
 	add_child(_fumee)
 
 
-# [param part] : 1 quand la foudre vient de tomber, 0 quand sa roche se referme : on voit
-# aux arcs plus rares qu'il reste peu de temps pour frapper.
-func _crepiter(part: float, delta: float) -> void:
-	_fumee.emitting = part > 0.0
+# Sa roche se referme : la foudre court sur lui un instant, puis s'éteint.
+func _crepiter(delta: float) -> void:
+	_rallume -= delta
+	var part := clampf(_rallume / maxf(float(regles["rallume_s"]), 0.01), 0.0, 1.0)
 	_lueur.light_energy = part * randf_range(0.4, 1.6)
 	_arc_dans -= delta
 	if part <= 0.0 or _arc_dans > 0.0 or _os == null:
 		return
-	_arc_dans = lerpf(0.4, 0.06, part)
+	_arc_dans = 0.06
 	var de := _un_point_de_lui()
 	FoudreDuCiel.arc(get_parent(), de, _un_point_de_lui(de), BLEU, randf_range(0.1, 0.2))
+
+
+func _eteindre_la_foudre() -> void:
+	_rallume = 0.0
+	_lueur.light_energy = 0.0
 
 
 # Sur l'un de ses os, à la surface de la pierre ; loin de [param de], pour que l'arc se voie.
@@ -169,7 +188,8 @@ func commencer(contre: Node3D) -> void:
 ## Le combat s'arrête : il regagne le milieu et redevient pierre.
 func cesser() -> void:
 	_lacher_le_signe(false)
-	_crepiter(0.0, 0.0)
+	_fermer_la_fenetre("le combat s'arrête")
+	_eteindre_la_foudre()
 	_lance = null
 	_changer_etat(Etat.REPOS)
 	_soigner()
@@ -193,12 +213,39 @@ func foudroyer(secondes: float) -> void:
 	_lacher_le_signe(false)
 	lecteur.speed_scale = 1.0
 	_lacher_la_lance()
-	if fait_quoi != Gardien.FENDU:
+	var deja := fait_quoi == Gardien.FENDU
+	if not deja:
 		_jouer("Touche", true)
-	_arc_dans = 0.0
-	_ouvert_s = maxf(secondes, _reste if fait_quoi == Gardien.FENDU else 0.0)
+	_ouvert_s = maxf(secondes, _reste if deja else 0.0)
 	_changer(Gardien.FENDU, _ouvert_s)
+	_ouvrir_la_fenetre(deja)
 	fait.emit("fendu", "")
+
+
+# Ses éclairs s'éteignent d'un coup, et le signe s'allume. Refendu, la fenêtre dure plus.
+func _ouvrir_la_fenetre(deja: bool) -> void:
+	_eteindre_la_foudre()
+	_fumee.emitting = true
+	var debug := get_node("/root/Debug")
+	if deja and signe_vulnerable.allume:
+		debug.noter("gardien", "vulnérable encore %.1f s : refendu" % _ouvert_s)
+		return
+	_fenetre = {"debut_ms": Time.get_ticks_msec(), "coups": 0, "degats": 0}
+	debug.noter("gardien", "vulnérable : début, %.1f s" % _ouvert_s)
+	signe_vulnerable.ouvrir()
+
+
+# Le signe s'éteint au moment exact où sa roche se referme ; la foudre le reprend un instant.
+func _fermer_la_fenetre(pourquoi: String) -> void:
+	_fumee.emitting = false
+	if not signe_vulnerable.allume:
+		return
+	signe_vulnerable.fermer()
+	_rallume = float(regles["rallume_s"])
+	_arc_dans = 0.0
+	get_node("/root/Debug").noter("gardien", "vulnérable : fin (%s) après %.1f s, %d coup(s), %d dégâts reçus pendant" % [
+		pourquoi, (Time.get_ticks_msec() - int(_fenetre["debut_ms"])) / 1000.0, int(_fenetre["coups"]), int(_fenetre["degats"])])
+	_fenetre = {}
 
 
 # --- À chaque image -------------------------------------------------------------------
@@ -228,12 +275,15 @@ func _physics_process(delta: float) -> void:
 			if _reste <= 0.0:
 				_marcher_encore(float(regles["entre_deux_s"]))
 		Gardien.FENDU:
-			_crepiter(clampf(_reste / maxf(_ouvert_s, 0.1), 0.0, 1.0), delta)
 			if not lecteur.is_playing():
 				_jouer(anim_repos)
 			if _reste <= 0.0:
-				_crepiter(0.0, 0.0)
+				_fermer_la_fenetre("sa roche se referme")
 				_marcher_encore(0.3)
+			else:
+				signe_vulnerable.suivre(_reste, delta)
+	if _rallume > 0.0:
+		_crepiter(delta)
 	vitesse_voulue = velocity
 	if fait_quoi != Gardien.ETEINT:
 		move_and_slide()
@@ -423,6 +473,9 @@ func subir_degats(montant: int) -> void:
 		_ricocher()
 		return
 	personnage.modifier_pv(-montant)
+	if not _fenetre.is_empty():
+		_fenetre["coups"] += 1
+		_fenetre["degats"] += montant
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
 	if not personnage.est_vivant():
 		_mourir()
@@ -469,7 +522,8 @@ func perdre_de_vue(_secondes: float) -> void:
 
 func _mourir() -> void:
 	_lacher_le_signe(false)
-	_crepiter(0.0, 0.0)
+	_fermer_la_fenetre("il tombe")
+	_eteindre_la_foudre()
 	lecteur.speed_scale = 1.0
 	_changer(Gardien.TOMBE)
 	_changer_etat(Etat.MORT)
