@@ -227,8 +227,11 @@ func capacite(id: String) -> Dictionary:
 ## Hors combat de boss, les coups sont plus serrés et chacun n'en fait qu'une part
 ## (combats_dynamiques.json) : c'est le coup entier qui compte ici.
 func attaque_automatique() -> int:
-	if attaque_fixee > 0:
-		return attaque_fixee
+	return attaque_fixee if attaque_fixee > 0 else _vraie_attaque()
+
+
+# Celle de son arme et de son niveau, même quand /degats en fixe une autre.
+func _vraie_attaque() -> int:
 	var part := 1.0 if tire() else Catalogue.part_de_l_arme(personnage.equipement.obtenir("arme"))
 	return personnage.degats_portes(roundi(base_automatique() * part), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
 
@@ -251,6 +254,13 @@ func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
 	if attaque_fixee > 0:
 		return roundi(float(base) * attaque_fixee / (base_automatique() * float(capacite.get("part_arme", 1.0))))
 	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
+
+
+## [param degats] calculés sur la vraie force du héros sans passer par degats_du_sort() (un coup
+## ultime, un choc, la morsure du loup) : la même part de l'attaque fixée par /degats. Rien ne
+## change tant qu'elle ne l'est pas.
+func suivre_l_attaque(degats: float) -> float:
+	return degats if attaque_fixee <= 0 else degats * attaque_fixee / maxi(_vraie_attaque(), 1)
 
 
 func _process(delta: float) -> void:
