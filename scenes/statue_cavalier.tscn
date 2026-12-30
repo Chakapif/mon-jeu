@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+; La statue du cavalier en armure, sur son socle de pierre. Origine : le milieu du
+; socle, au sol ; le cheval regarde vers +Z. Système « statue_cavalier ».
+
+[ext_resource type="Script" path="res://scripts/seulement_si.gd" id="seulement_si"]
+[ext_resource type="PackedScene" path="res://assets/creatures/chevaliers/statue-cavalier.glb" id="statue"]
+[ext_resource type="Texture2D" path="res://assets/matieres/mur.webp" id="mur"]
+[ext_resource type="Texture2D" path="res://assets/matieres/mur_relief.webp" id="mur_relief"]
+
+[sub_resource type="StandardMaterial3D" id="Pierre"]
+albedo_color = Color(0.62, 0.61, 0.6, 1)
+albedo_texture = ExtResource("mur")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("mur_relief")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="Marche"]
+material = SubResource("Pierre")
+size = Vector3(2.3, 0.25, 3)
+
+[sub_resource type="BoxMesh" id="Socle"]
+material = SubResource("Pierre")
+size = Vector3(1.8, 0.65, 2.5)
+
+[sub_resource type="BoxShape3D" id="FormeMarche"]
+size = Vector3(2.3, 0.25, 3)
+
+[sub_resource type="BoxShape3D" id="FormeStatue"]
+size = Vector3(1.6, 3, 2.3)
+
+[node name="StatueCavalier" type="Node3D"]
+script = ExtResource("seulement_si")
+systeme = "statue_cavalier"
+
+[node name="Corps" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Marche" type="MeshInstance3D" parent="Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("Marche")
+
+[node name="Socle" type="MeshInstance3D" parent="Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+mesh = SubResource("Socle")
+
+[node name="Modele" parent="Corps" instance=ExtResource("statue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 1.42, -1.24)
+
+[node name="FormeMarche" type="CollisionShape3D" parent="Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+shape = SubResource("FormeMarche")
+
+[node name="FormeStatue" type="CollisionShape3D" parent="Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+shape = SubResource("FormeStatue")
