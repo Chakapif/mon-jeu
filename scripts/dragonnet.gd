@@ -4,7 +4,7 @@ extends "res://scripts/ennemi.gd"
 ## =============================================================================
 ## Deux seulement, solides, le temps d'un moment du combat (duel_dragons/couvee.gd) :
 ##   GARDIEN  il se tient entre Cethiel et le héros. Tant qu'il vit, la roche de sa mère ne
-##            s'ouvre pas. Il fond sur qui s'approche : un rond de braise l'annonce.
+##            s'ouvre pas. Qui s'approche : il monte, plie les ailes, et fond sur un rond de braise.
 ##   VOLEUR   il lui prend ses runes une à une, tourne autour du héros avec, et les lui jette
 ##            quand il en a assez. Abattu près d'elle, elles éclatent sur elle.
 ## Ils volent au ras du sol : ils ne suivent ni chemin ni mur. Rien ne les ébranle. Ni butin
@@ -15,6 +15,8 @@ enum Role { GARDIEN, VOLEUR }
 const SCENE := "res://scenes/ennemi.tscn"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const BORD := preload("res://scripts/duel_dragons/bord_de_lumiere.gdshader")
+const PLIE_S := 0.55   # avant de fondre : il plie les ailes et pique du nez
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 
 var duel: Node         # duel_dragons.gd
@@ -25,8 +27,11 @@ var _runes: Array[Node3D] = []
 var _temps := 0.0      # dans le pas en cours
 var _attente := 2.0    # avant le prochain vol, ou la prochaine morsure
 var _cap := 0.0        # du voleur, autour du héros
+var _tour := 0.0       # des runes, autour de lui
 var _fond := false     # le gardien plonge
 var _but := Vector3.ZERO
+var _ciel := Vector3.ZERO  # d'où il fond
+var _plie := false
 var _anneau: Node3D
 
 
@@ -66,10 +71,14 @@ func _nom_du_role() -> String:
 	return "gardien" if role == Role.GARDIEN else "voleur"
 
 
-# Le corps de Vorndrak, aux couleurs de leur mère.
+# Le corps de Vorndrak, aux couleurs de leur mère, et un bord de lumière pour s'en détacher.
 func _prendre_ses_couleurs() -> void:
+	var bord := ShaderMaterial.new()
+	bord.shader = BORD
+	bord.set_shader_parameter("force", float(reglage["bord"]))
 	var teinte: Array = reglage["teinte"]
 	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		maille.material_overlay = bord
 		for i in maille.mesh.get_surface_count():
 			var matiere := maille.get_active_material(i) as BaseMaterial3D
 			if matiere != null:
@@ -113,10 +122,17 @@ func _garder(delta: float) -> void:
 			_mordre()
 		return
 	if is_instance_valid(_anneau):
-		_regarder((_but - global_position) * Vector3(1, 0, 1))
-		if _temps >= float(reglage["annonce_s"]):
+		# Haut au-dessus du sol, du côté de sa mère : on voit qui attaque, et où il tombe.
+		_filer(_ciel, float(reglage["monte_m_s"]), delta, _but)
+		var reste := dans_combien() - global_position.distance_to(_but) / float(reglage["fond_m_s"])
+		_piquer_du_nez(1.0 - reste / PLIE_S)
+		if reste <= PLIE_S and not _plie:
+			_plie = true
+			_jouer(anim_attaque, true)
+		if reste <= 0.0:
 			_fond = true
 		return
+	_piquer_du_nez(0.0)
 	var vers := (ici - mere.global_position) * Vector3(1, 0, 1)
 	vers = vers.normalized() if vers.length() > 0.5 else mere.avant()
 	# Son corps est long : devant sa gueule comme sur ses flancs, il reste dehors.
@@ -131,9 +147,18 @@ func _garder(delta: float) -> void:
 func _annoncer() -> void:
 	_temps = 0.0
 	_but = _sol(_joueur.global_position)
+	var d_ici := (global_position - _but) * Vector3(1, 0, 1)
+	_ciel = _but + d_ici.normalized() * float(reglage["recule_m"]) + Vector3.UP * float(reglage["monte_m"])
+	_plie = false
 	_anneau = duel.annoncer("plongeon", EffetsDragons.tour_rond(_but, float(reglage["rayon_m"])), float(reglage["annonce_s"]), {}, _but)
 	duel.attaques._jouer_son("dragon_feu", global_position)
-	_jouer(anim_attaque, true)
+
+
+# [param part] : 0, à plat ; 1, le nez vers le rond.
+func _piquer_du_nez(part: float) -> void:
+	var vers := _but - global_position
+	var pente := atan2(-vers.y, Vector2(vers.x, vers.z).length())
+	modele_racine.rotation.x = pente * clampf(part, 0.0, 1.0) * signf(cos(decalage_orientation))
 
 
 ## Le rond où le gardien va tomber, ou rien. Le pilote et le juge s'en servent.
@@ -187,8 +212,9 @@ func _voler(delta: float) -> void:
 			_temps = 0.0
 		elif _temps >= float(reglage["prend_s"]):
 			_prendre()
+	_tour += delta * 3.0
 	for i in _runes.size():
-		_runes[i].position = Vector3.UP * 1.6 + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / _runes.size() + Time.get_ticks_msec() * 0.002) * 1.3
+		_runes[i].position = Vector3.UP * float(reglage["runes_haut_m"]) + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / _runes.size() + _tour) * float(reglage["runes_loin_m"])
 
 
 func _prendre() -> void:
@@ -199,7 +225,8 @@ func _prendre() -> void:
 	portees += 1
 	var rune: Node3D = siennes._runes[(portees - 1) % siennes._runes.size()].duplicate()
 	add_child(rune)
-	rune.scale = Vector3.ONE * 0.5
+	rune.scale = Vector3.ONE * float(reglage["runes_taille"])
+	_faire_luire(rune)
 	_runes.append(rune)
 	duel.attaques._jouer_son("rune_allumee", global_position)
 	duel.noter("le voleur prend une rune : %d" % portees)
@@ -207,6 +234,22 @@ func _prendre() -> void:
 		siennes.allumees = siennes._runes.size()  # il les rend toutes, d'un coup : la salve dorée part
 		duel.noter("le voleur jette ses runes")
 		_vider()
+
+
+# Volée, elle rougeoie et traîne des braises derrière elle : on voit qu'elle est à lui, plus à sa mère.
+func _faire_luire(rune: Node3D) -> void:
+	var corps: MeshInstance3D = rune.get_child(0)
+	corps.material_override = corps.material_override.duplicate()
+	corps.material_override.set_shader_parameter("chaud", 2.4)
+	(rune.get_child(1) as MeshInstance3D).visible = true
+	var braises: CPUParticles3D = rune.get_child(2)
+	braises.local_coords = false
+	braises.amount = 40
+	braises.lifetime = 0.6
+	braises.gravity = Vector3.ZERO
+	braises.initial_velocity_min = 0.0
+	braises.initial_velocity_max = 0.15
+	braises.emitting = true
 
 
 func _vider() -> void:
