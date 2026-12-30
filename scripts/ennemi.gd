@@ -1295,6 +1295,8 @@ func _laisser_butin_fixe(duree: float, hauteur: float) -> bool:
 	if joueur == null or not GainsFixes.actif():
 		return false
 	var objets := GainsFixes.d_un_ennemi(joueur, donnees)
+	var debug := get_node("/root/Debug")
+	debug.noter("butin", "%s laisse, sans hasard : %s" % [debug.id_et_lieu(self), GainsFixes.decrire(objets)])
 	if objets.is_empty():
 		return true
 	butin = objets.pop_front()

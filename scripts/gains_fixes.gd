@@ -68,6 +68,7 @@ static func deja(joueur: Node, source: String) -> bool:
 static func noter(joueur: Node, source: String) -> void:
 	if not deja(joueur, source):
 		joueur.gains_fixes.append(source)
+		_noter(joueur, "gagné une fois par ce héros : %s" % source)
 
 
 ## Ce que donne [param source] à [param joueur], la première fois : des butins
@@ -78,6 +79,9 @@ static func gagner(joueur: Node, source: String, modele := "") -> Array:
 	var butins := contenu(joueur, source, modele)
 	if connue(modele if modele != "" else source) and not deja(joueur, source):
 		joueur.gains_fixes.append(source)
+		_noter(joueur, "gagné une fois par ce héros : %s → %s" % [source, decrire(butins)])
+	elif connue(modele if modele != "" else source):
+		_noter(joueur, "déjà gagné par ce héros : %s, rien de plus" % source)
 	return butins
 
 
@@ -116,6 +120,7 @@ static func d_un_ennemi(joueur: Node, pnj: Dictionary) -> Array:
 	if toutes_les > 0 and joueur.victoires_ordinaires % toutes_les == 0:
 		butins.append({"id": str(ordinaire["potion"]), "rarete": Butin.RARETE_COMMUNE, "quantite": 1,
 			"cle": str(ordinaire["potion"])})
+	_noter(joueur, "ennemi ordinaire %s, victoire %d : %s" % [pnj.get("id", "?"), joueur.victoires_ordinaires, decrire(butins)])
 	return butins
 
 
@@ -163,3 +168,18 @@ static func _a_deja(joueur: Node, id: String) -> bool:
 static func _arme_du_style(joueur: Node) -> String:
 	var tenue: String = joueur.personnage.arme_de_combat()
 	return Butin.objet_possede(tenue)["id"] if tenue != "" else "epee"
+
+
+## « collier:epique:42 ×1, 300 pièces » : ce que contient [param butins], pour le journal.
+static func decrire(butins: Array) -> String:
+	if butins.is_empty():
+		return "rien"
+	return ", ".join(butins.map(func(b: Dictionary) -> String:
+		return "%d pièces" % b["quantite"] if b["id"] == Butin.MONNAIE else "%s ×%d" % [b.get("cle", b["id"]), b["quantite"]]))
+
+
+# Une ligne au journal du jeu (catégorie « butin »).
+static func _noter(joueur: Node, texte: String) -> void:
+	var debug := joueur.get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("butin", "sans hasard, " + texte)

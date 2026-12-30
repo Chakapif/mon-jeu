@@ -25,6 +25,7 @@ const PARTIE_D_AVANT := {
 
 var _echecs := 0
 var _joueur: Node
+var _journal: PackedStringArray = []
 
 
 func _initialize() -> void:
@@ -39,6 +40,7 @@ func _verifier(condition: bool, texte: String) -> void:
 
 func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
 	_tester_les_cartes()
 	Catalogue.choisir_reglages("essai")
 	_joueur.reinitialiser()
@@ -87,7 +89,10 @@ func _tester_une_fois_par_heros() -> void:
 	var premiere := GainsFixes.gagner(_joueur, "ennemi:garm")
 	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("ecu:rare"),
 		"Garm donne son écu bleu et ses pièces : %s" % [premiere])
+	_verifier(Array(_journal).any(func(l: String) -> bool: return "gagné une fois par ce héros : ennemi:garm" in l and "ecu:rare" in l),
+		"le journal le dit, avec la pièce : %s" % [_journal[-1] if not _journal.is_empty() else "rien"])
 	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "le même héros ne le regagne pas")
+	_verifier(Array(_journal).any(func(l: String) -> bool: return "déjà gagné par ce héros : ennemi:garm" in l), "le journal dit aussi le refus")
 	var corps := {"id": "garm", "famille": "gardien"}
 	_verifier(GainsFixes.d_un_ennemi(_joueur, corps).is_empty(), "son corps, la deuxième fois, ne porte rien")
 	_joueur.reinitialiser()  # la mort : un nouveau héros
@@ -122,6 +127,8 @@ func _tester_l_ennemi_ordinaire() -> void:
 				_verifier(o["rarete"] == Butin.RARETE_COMMUNE, "son arme est blanche")
 				_joueur.inventaire.ajouter(o["cle"], 1)
 	_verifier(potions == 3, "une potion toutes les %d victoires : %d en %d" % [toutes_les, potions, toutes_les * 3])
+	_verifier(Array(_journal).any(func(l: String) -> bool: return "ennemi ordinaire squelette_guerrier, victoire %d" % (toutes_les * 3) in l),
+		"chaque victoire ordinaire a sa ligne au journal")
 	_verifier(armes == 1, "son arme blanche une fois, tant que le héros n'en a pas : %d" % armes)
 
 

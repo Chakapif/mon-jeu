@@ -111,6 +111,9 @@ func source() -> String:
 func _remplir_sans_hasard() -> void:
 	_restes = GainsFixes.contenu(get_node("/root/Joueur"), source(), "coffre:" + sorte if sorte != "" else "")
 	butin = {} if _restes.is_empty() else _restes.pop_front()
+	var debug := get_node("/root/Debug")
+	debug.noter("coffre", "%s, sans hasard : %s" % [debug.id_et_lieu(self),
+		"déjà ouvert par ce héros, vide" if butin.is_empty() else "contient " + GainsFixes.decrire([butin] + _restes)])
 	if butin.is_empty():
 		_lever(true, 0.0)
 	else:
@@ -235,6 +238,8 @@ func _attendre(delai: float) -> void:
 # Ouvert une fois par héros : noté dès le premier objet pris, il ne se remplit plus.
 func _prendre_sans_hasard() -> void:
 	GainsFixes.noter(get_node("/root/Joueur"), source())
+	var debug := get_node("/root/Debug")
+	debug.noter("coffre", "%s : %s pris, %d objet(s) encore dedans" % [debug.id_et_lieu(self), GainsFixes.decrire([butin]), _restes.size()])
 	SigneButin.retirer(self)
 	butin = {} if _restes.is_empty() else _restes.pop_front()
 	_lever(true)

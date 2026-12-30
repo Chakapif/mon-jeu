@@ -774,7 +774,7 @@ func _s_ecraser() -> void:
 	var gains: Dictionary = reglages["butin"]
 	cible.apparence = _dragon.corps()
 	if GainsFixes.actif():  # sans hasard : sa pièce, une seule fois par héros (ennemi:vorndrak)
-		var fixes := GainsFixes.gagner(get_node("/root/Joueur"), "ennemi:vorndrak")
+		var fixes := GainsFixes.gagner(get_node("/root/Joueur"), "ennemi:vorndrak")  # il l'écrit au journal
 		cible.laisser({} if fixes.is_empty() else fixes[0])
 	else:
 		cible.laisser(Butin.du_boss(gains, tirage))
