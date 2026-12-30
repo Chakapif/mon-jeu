@@ -98,6 +98,7 @@ func _rate() -> void:
 	await _images(3)
 	var clip := String(_joueur.animation_player.current_animation)
 	_verifier(clip == "plongeon/" + _reglages["choc_geste"] and not _joueur.get_node("ArbreAnimation").active, "au choc, un genou à terre (%s)" % clip)
+	_verifier("[plongeon] un genou à terre (plongeon/" in _journal(), "le journal garde le genou à terre")
 	await _images(15)
 	var ici := _joueur.global_position
 	Input.action_press("avancer")

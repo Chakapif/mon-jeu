@@ -326,7 +326,9 @@ func _mettre_un_genou_a_terre() -> void:
 	var lecteur: AnimationPlayer = _joueur.animation_player
 	var clip := BIBLIOTHEQUE + "/" + String(reglages["choc_geste"])
 	if not lecteur.has_animation(clip):
+		_noter("genou à terre impossible : pas de clip %s" % clip)
 		return
+	_noter("un genou à terre (%s, à %.0f %% du clip)" % [clip, float(reglages["choc_moment"]) * 100.0])
 	lecteur.play(clip, 0.0, 0.04)
 	lecteur.seek(lecteur.get_animation(clip).length * float(reglages["choc_moment"]), true)
 
