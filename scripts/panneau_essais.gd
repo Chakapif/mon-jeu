@@ -54,9 +54,9 @@ var _retour: Button  # « Revenir », seul à l'écran pendant ce temps
 var _montrees: Array[Dictionary] = []  # les lignes dont les rangées sont posées
 
 
-## Le ✓ d'une ligne ; son info-bulle dit comment faire l'essai.
+## Une case ; son info-bulle dit comment faire l'essai. Aussi dans la découverte guidée.
 class Case extends CheckBox:
-	static var _vide := DPITexture.create_from_string(DESSIN % (COCHE % ETEINT))
+	static var _vide := DPITexture.create_from_string(DESSIN % "")
 	static var _faite := DPITexture.create_from_string(DESSIN % (COCHE % VERT))
 
 	func _init() -> void:
@@ -78,6 +78,14 @@ class Case extends CheckBox:
 		aide.custom_minimum_size = get_theme_font("font", "Label").get_multiline_string_size(
 			texte, HORIZONTAL_ALIGNMENT_LEFT, LARGEUR_AIDE, TAILLE_AIDE).max(Vector2(LARGEUR_AIDE, 0))
 		return aide
+
+
+## Le ✓ d'une ligne : la coche se voit aussi avant d'être choisie.
+class Oui extends Case:
+	static var _propose := DPITexture.create_from_string(DESSIN % (COCHE % ETEINT))
+
+	func _init() -> void:
+		_dessiner(_propose, _faite)
 
 
 ## La ✗ d'une ligne.
@@ -195,7 +203,7 @@ func _rangee(ligne: Dictionary, avis: String) -> HBoxContainer:
 	rangee.name = ligne["id"]
 	rangee.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rangee.add_theme_constant_override("separation", 4)
-	for bouton: Case in [Case.new(), Croix.new()]:
+	for bouton: Case in [Oui.new(), Croix.new()]:
 		var le_sien := ListeATester.VA if bouton is not Croix else ListeATester.VA_PAS
 		bouton.name = "Case" if le_sien == ListeATester.VA else "Croix"
 		bouton.button_pressed = avis == le_sien
