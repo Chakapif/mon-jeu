@@ -153,6 +153,7 @@ func _brancher_declencheur() -> void:
 		_horloge.signes_commencent.connect(_sur_signes)
 		_horloge.arrive.connect(_sur_heure)
 		_horloge.pas.connect(_sur_pas)
+		_horloge.fini.connect(_sur_horloge_finie)
 	if source != null and source.has_signal("vague_commencee"):
 		source.connect("vague_commencee", _sur_vague_commencee)
 	if source != null and source.has_signal("serie_arretee"):
@@ -214,6 +215,12 @@ func _sur_heure(id: String, rang: int) -> void:
 	# Leur force suit leurs venues, comme elle suivait les manches.
 	demarrer(int(_fiche.get("premiere_manche", 10)) + (rang - 1) * int(_fiche.get("tous_les", 10)))
 	_ciel.assombrir(0.0)
+
+
+# Arrêtés par /stop pendant leurs signes : le ciel se rend.
+func _sur_horloge_finie(id: String, _rang: int) -> void:
+	if id == DRAGONS and not est_la_manche():
+		_ciel.eclaircir(4.0)
 
 
 # Un essai prête à l'évènement un faux état, puis rend le vrai.
