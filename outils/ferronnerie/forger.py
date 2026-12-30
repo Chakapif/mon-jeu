@@ -153,7 +153,7 @@ if quoi == 'porte':
         dx = -3.9 * s; t.P = [coups(p + (dx, 0, 0), [(x, y, r, k * .45) for x, y, r, k in BELIER]) - (dx, 0, 0) for p in t.P]; objet(f'battant_{cote}_acier', t, fer)
 
 if quoi == 'garm':
-    # D574 : « trop cartoon ». Moins de pièces, plus lourdes et plus sales : une sangle de cuir épaisse, une seule bande
+    # D574 : le collier faisait jouet. Moins de pièces, plus lourdes et plus sales : une sangle de cuir épaisse, une seule bande
     # de fer battu rivée dessus et fermée sur la nuque par un recouvrement, l'attache sous la gorge. Plus de bourrelets,
     # de cercles d'ornement ni de plaques en rang. Garm fait 17,5 m au garrot : tout est en mètres de Garm géant (K).
     # SERRE : le collier rentre dans le poil. Choix provisoire.
