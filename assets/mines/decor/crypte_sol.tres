@@ -1,0 +1,14 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mines/decor/crypte_sol.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/crypte_sol_relief.webp" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/crypte_sol_orm.webp" id="orm"]
+
+[resource]
+resource_name = "crypte_sol"
+albedo_texture = ExtResource("image")
+orm_texture = ExtResource("orm")
+ao_enabled = true
+normal_enabled = true
+normal_texture = ExtResource("relief")
+texture_filter = 5

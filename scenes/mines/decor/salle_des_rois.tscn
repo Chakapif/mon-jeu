@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/salle_des_rois.glb" id="salle_des_rois"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(13.9, 0.5, 21.3)
+
+[sub_resource type="BoxShape3D" id="Forme2"]
+size = Vector3(13.9, 1.74, 7.4)
+
+[sub_resource type="BoxShape3D" id="Forme3"]
+size = Vector3(0.5, 6.94, 21.3)
+
+[sub_resource type="BoxShape3D" id="Forme4"]
+size = Vector3(0.5, 6.94, 21.3)
+
+[sub_resource type="BoxShape3D" id="Forme5"]
+size = Vector3(14.9, 6.94, 0.5)
+
+[sub_resource type="BoxShape3D" id="Forme6"]
+size = Vector3(2.1, 6.94, 1.8)
+
+[sub_resource type="BoxShape3D" id="Forme7"]
+size = Vector3(2.1, 6.94, 1.8)
+
+[sub_resource type="BoxShape3D" id="Forme8"]
+size = Vector3(2.1, 6.94, 1.8)
+
+[sub_resource type="BoxShape3D" id="Forme9"]
+size = Vector3(2.1, 6.94, 1.8)
+
+[sub_resource type="BoxShape3D" id="Forme10"]
+size = Vector3(2.1, 6.94, 1.8)
+
+[sub_resource type="BoxShape3D" id="Forme11"]
+size = Vector3(2.1, 6.94, 1.8)
+
+[sub_resource type="BoxShape3D" id="Forme12"]
+size = Vector3(0.7, 2.13, 0.95)
+
+[sub_resource type="BoxShape3D" id="Forme13"]
+size = Vector3(0.7, 2.13, 0.95)
+
+[sub_resource type="BoxShape3D" id="Forme14"]
+size = Vector3(0.7, 2.13, 0.95)
+
+[sub_resource type="BoxShape3D" id="Forme15"]
+size = Vector3(0.7, 2.13, 0.95)
+
+[sub_resource type="BoxShape3D" id="Forme16"]
+size = Vector3(0.7, 2.13, 0.95)
+
+[sub_resource type="BoxShape3D" id="Forme17"]
+size = Vector3(0.7, 2.13, 0.95)
+
+[sub_resource type="ConvexPolygonShape3D" id="Forme18"]
+points = PackedVector3Array(-5.22, 0, -12.05, -5.22, 1.74, -13.95, -5.22, 0, -13.95, -1.72, 0, -12.05, -1.72, 1.74, -13.95, -1.72, 0, -13.95)
+
+[sub_resource type="ConvexPolygonShape3D" id="Forme19"]
+points = PackedVector3Array(1.72, 0, -12.05, 1.72, 1.74, -13.95, 1.72, 0, -13.95, 5.22, 0, -12.05, 5.22, 1.74, -13.95, 5.22, 0, -13.95)
+
+[sub_resource type="BoxShape3D" id="Forme20"]
+size = Vector3(2.5, 1.9, 5)
+
+[node name="SalleDesRois" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("salle_des_rois")]
+
+[node name="Forme1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -10.6)
+shape = SubResource("Forme1")
+
+[node name="Forme2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.87, -17.6)
+shape = SubResource("Forme2")
+
+[node name="Forme3" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.19, 3.47, -10.6)
+shape = SubResource("Forme3")
+
+[node name="Forme4" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.19, 3.47, -10.6)
+shape = SubResource("Forme4")
+
+[node name="Forme5" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.47, -21.5)
+shape = SubResource("Forme5")
+
+[node name="Forme6" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.94, 3.47, -6.94)
+shape = SubResource("Forme6")
+
+[node name="Forme7" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.94, 3.47, -14.31)
+shape = SubResource("Forme7")
+
+[node name="Forme8" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.94, 3.47, -21.25)
+shape = SubResource("Forme8")
+
+[node name="Forme9" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.94, 3.47, -6.94)
+shape = SubResource("Forme9")
+
+[node name="Forme10" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.94, 3.47, -14.31)
+shape = SubResource("Forme10")
+
+[node name="Forme11" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.94, 3.47, -21.25)
+shape = SubResource("Forme11")
+
+[node name="Forme12" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 1.065, -13.97)
+shape = SubResource("Forme12")
+
+[node name="Forme13" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.74, 1.065, -13.97)
+shape = SubResource("Forme13")
+
+[node name="Forme14" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.74, 1.065, -13.97)
+shape = SubResource("Forme14")
+
+[node name="Forme15" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 1.065, -13.97)
+shape = SubResource("Forme15")
+
+[node name="Forme16" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.17, 2.795, -19.78)
+shape = SubResource("Forme16")
+
+[node name="Forme17" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.17, 2.795, -19.78)
+shape = SubResource("Forme17")
+
+[node name="Forme18" type="CollisionShape3D" parent="."]
+shape = SubResource("Forme18")
+
+[node name="Forme19" type="CollisionShape3D" parent="."]
+shape = SubResource("Forme19")
+
+[node name="Forme20" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.69, -17.55)
+shape = SubResource("Forme20")

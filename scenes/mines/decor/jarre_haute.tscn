@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/jarre_haute.glb" id="jarre_haute"]
+
+[sub_resource type="CylinderShape3D" id="Forme1"]
+radius = 0.38
+height = 0.9
+
+[node name="JarreHaute" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("jarre_haute")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("Forme1")

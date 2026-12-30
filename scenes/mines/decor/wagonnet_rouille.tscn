@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/wagonnet_rouille.glb" id="wagonnet_rouille"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(1.1, 1.4, 1.65)
+
+[node name="WagonnetRouille" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("wagonnet_rouille")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("Forme1")
