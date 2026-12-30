@@ -280,7 +280,7 @@ func _couper(corps: Node3D, point: Vector3, normale: Vector3) -> Array:
 static func _est_un_effet(maille: Node, corps: Node3D) -> bool:
 	var noeud := maille
 	while noeud != null and noeud != corps:
-		if noeud.is_in_group("annonce_sol"):
+		if noeud.is_in_group("effets_dragons") or noeud.is_in_group("annonce_sol"):
 			return true
 		noeud = noeud.get_parent()
 	return false
