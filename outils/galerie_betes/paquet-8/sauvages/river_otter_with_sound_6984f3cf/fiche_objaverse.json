@@ -1,0 +1,27 @@
+{
+ "uid": "6984f3cf05ac485984f657a8b6ac7e1d",
+ "nom": "River Otter (with sound)",
+ "auteur": "John Fino (tauricity)",
+ "compte": "tauricity",
+ "licence": "CC-BY-NC-SA 4.0",
+ "triangles": 69550,
+ "gestes": 0,
+ "likes": 43,
+ "vues_sketchfab": 3302,
+ "adresse": "https://sketchfab.com/3d-models/6984f3cf05ac485984f657a8b6ac7e1d",
+ "tags": [
+  "cute",
+  "river",
+  "3dscanning",
+  "otter",
+  "taxidermy",
+  "fuzzy",
+  "photoscan",
+  "scan"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 028)",
+ "sujet": "sauvages",
+ "ou_dans_le_jeu": "loutre naturalisée sur une pierre au bord de la rivière",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

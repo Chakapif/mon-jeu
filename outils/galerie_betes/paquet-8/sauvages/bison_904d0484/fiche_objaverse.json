@@ -1,0 +1,25 @@
+{
+ "uid": "904d0484d20042a5b7d9873672f6343a",
+ "nom": "Bison",
+ "auteur": "misterdevious",
+ "compte": "misterdevious",
+ "licence": "CC-BY-NC-SA 4.0",
+ "triangles": 49977,
+ "gestes": 0,
+ "likes": 79,
+ "vues_sketchfab": 3214,
+ "adresse": "https://sketchfab.com/3d-models/904d0484d20042a5b7d9873672f6343a",
+ "tags": [
+  "toy",
+  "3d-scan",
+  "bison",
+  "photogrammetry-scan",
+  "photogrammetry-agisoft",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 001)",
+ "sujet": "sauvages",
+ "ou_dans_le_jeu": "bison des grandes plaines ou de la forêt primitive",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}
