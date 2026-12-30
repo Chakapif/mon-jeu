@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/urne_ronde.glb" id="urne_ronde"]
+
+[sub_resource type="CylinderShape3D" id="Forme1"]
+radius = 0.27
+height = 0.82
+
+[node name="UrneRonde" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("urne_ronde")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
+shape = SubResource("Forme1")

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/porte_naine.glb" id="porte_naine"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(1.45, 5, 1.5)
+
+[sub_resource type="BoxShape3D" id="Forme2"]
+size = Vector3(1.45, 5, 1.5)
+
+[sub_resource type="BoxShape3D" id="Forme3"]
+size = Vector3(2.05, 4.95, 0.3)
+
+[sub_resource type="BoxShape3D" id="Forme4"]
+size = Vector3(2.05, 4.95, 0.3)
+
+[node name="PorteNaine" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("porte_naine")]
+
+[node name="Forme1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.78, 2.5, 0)
+shape = SubResource("Forme1")
+
+[node name="Forme2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.78, 2.5, 0)
+shape = SubResource("Forme2")
+
+[node name="Corps" type="StaticBody3D" parent="Modele/BattantGauche"]
+collision_mask = 0
+
+[node name="Forme" type="CollisionShape3D" parent="Modele/BattantGauche/Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 2.475, 0.2)
+shape = SubResource("Forme3")
+
+[node name="Corps" type="StaticBody3D" parent="Modele/BattantDroit"]
+collision_mask = 0
+
+[node name="Forme" type="CollisionShape3D" parent="Modele/BattantDroit/Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 2.475, 0.2)
+shape = SubResource("Forme4")
+
+[editable path="Modele"]

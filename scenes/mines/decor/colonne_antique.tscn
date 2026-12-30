@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/colonne_antique.glb" id="colonne_antique"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(2.6, 13, 2.6)
+
+[node name="ColonneAntique" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("colonne_antique")]
+
+[node name="Pres" parent="Modele" index="0"]
+visibility_range_end = 45.0
+visibility_range_end_margin = 3.0
+
+[node name="Loin" parent="Modele" index="1"]
+visibility_range_begin = 45.0
+visibility_range_begin_margin = 3.0
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
+shape = SubResource("Forme1")
+
+[editable path="Modele"]

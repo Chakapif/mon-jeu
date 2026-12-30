@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/cadre_de_mine.glb" id="cadre_de_mine"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(0.9, 5.7, 0.9)
+
+[sub_resource type="BoxShape3D" id="Forme2"]
+size = Vector3(0.9, 5.7, 0.9)
+
+[node name="CadreDeMine" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("cadre_de_mine")]
+
+[node name="Forme1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 2.85, 0)
+shape = SubResource("Forme1")
+
+[node name="Forme2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 2.85, 0)
+shape = SubResource("Forme2")
