@@ -132,6 +132,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/chateau_cassable.gd").new())
 	if Catalogue.systeme_actif("corps_au_sol"):
 		add_child(load("res://scripts/corps_au_sol.gd").new())
+	if Catalogue.systeme_actif("camps"):
+		add_child(load("res://scripts/points_tenus.gd").new())
 	if Catalogue.systeme_actif("gestes_lointains"):
 		add_child(load("res://scripts/gestes_lointains.gd").new())
 	if Catalogue.systeme_actif("loup_compagnon"):

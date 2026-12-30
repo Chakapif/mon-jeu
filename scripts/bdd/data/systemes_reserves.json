@@ -125,6 +125,7 @@
 	"maison_attaquee": ["essai"],
 	"lit_et_coffre": ["essai"],
 	"meubles_maison": ["essai"],
+	"camps": ["essai"],
 	"objets_realistes": ["essai"],
 	"gestes_realistes": ["essai"],
 	"coffres_des_tours": ["essai"],
