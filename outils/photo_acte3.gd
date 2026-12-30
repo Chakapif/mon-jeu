@@ -141,7 +141,8 @@ func _le_visiteur() -> void:
 func _aldric() -> void:
 	var d = _deroulement()
 	d.preparer(13)
-	d.replique("pnj_enchanteresse")  # la pierre lue : vient le chemin du lac
+	d.replique("pnj_enchanteresse")  # la pierre lue
+	d.replique("pnj_montreur")       # Aldric a parlé : vient le chemin du lac
 	var scene: Node = await _scene_acte3("Acte3_Lac")
 	if scene == null or scene.aldric == null:
 		print("photo_acte3 : Aldric absent")
