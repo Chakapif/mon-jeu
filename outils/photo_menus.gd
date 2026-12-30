@@ -7,6 +7,7 @@ extends SceneTree
 ## marchand_<pnj>.jpg par marchand et melusine.jpg. Pour juger leur style ; ne change rien
 ## au jeu et n'écrit aucune sauvegarde. Il faut un écran, même virtuel.
 
+const Cartes := preload("res://scripts/cartes.gd")
 const TAILLE := Vector2i(1280, 720)
 const MELUSINE := "pnj_enchanteresse"
 
