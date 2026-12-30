@@ -20,6 +20,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
 
 const QUETE := "04_le_phare"
+const MARCHES := [-0.4, -0.3, 5]  # l'escalier cassé : premier angle, pas, combien
 
 
 # Le faisceau dans la nuit : fort au feu, qui s'efface au loin ; plus net vu de côté.
@@ -205,8 +206,8 @@ func _batir_la_tour() -> void:
 	sol.position.y = 0.05
 	add_child(sol)
 	# Contre le mur, à droite en entrant : rien ne passe entre le gardien et qui entre.
-	for i in 5:
-		var a := -0.4 - i * 0.3
+	for i in int(MARCHES[2]):
+		var a := float(MARCHES[0]) + i * float(MARCHES[1])
 		var marche := Vector3(cos(a), 0.0, sin(a)) * (r - 0.9) + Vector3.UP * (0.25 + i * 0.32)
 		_bloc(corps, Vector3(1.1, 0.25, 0.7), marche, -a)
 	var debris := [Vector3(0.3, 0.1, 1.6), Vector3(0.9, 0.1, -0.9)]
@@ -414,6 +415,9 @@ func _ecrire_sur_le_mur() -> void:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 4  # le même mur, à chaque partie
 	var pris := {}  # pan -> les places déjà écrites
+	var sous_l_escalier := []
+	for i in int(MARCHES[2]):
+		sous_l_escalier.append(wrapi(roundi((float(MARCHES[0]) + i * float(MARCHES[1])) / (TAU / n)), 0, n))
 	var ecrits := 0
 	for _essai in int(fiche["fois"]) * 40:
 		if ecrits >= int(fiche["fois"]):
@@ -435,6 +439,8 @@ func _ecrire_sur_le_mur() -> void:
 		var place := Rect2(u - l / 2.0, y - h / 2.0, l, h)
 		if pan == du_gardien and place.position.y < float(fiche.get("libre_sous_m", 2.2)):
 			continue  # derrière lui, rien : son front touche la pierre nue
+		if pan in sous_l_escalier and place.position.y < 2.0:
+			continue  # les marches le cacheraient
 		var libre := true
 		for autre: Rect2 in pris.get(pan, []):
 			if autre.grow(0.025).intersects(place):
@@ -466,17 +472,17 @@ func _ecrire_sur_le_mur() -> void:
 	var fiche_bougie: Dictionary = fiche.get("bougie", {})
 	var cire := MeshInstance3D.new()
 	var bout := CylinderMesh.new()
-	bout.top_radius = 0.03
-	bout.bottom_radius = 0.035
-	bout.height = 0.12
+	bout.top_radius = 0.04
+	bout.bottom_radius = 0.045
+	bout.height = 0.16
 	cire.mesh = bout
 	cire.material_override = _matiere([0.82, 0.78, 0.66])
-	cire.position = Vector3(-dedans + 0.6, 0.16, 0.45)
+	cire.position = Vector3(-dedans + 0.6, 0.18, 0.45)
 	add_child(cire)
 	var flamme := MeshInstance3D.new()
 	var goutte := SphereMesh.new()
-	goutte.radius = 0.018
-	goutte.height = 0.06
+	goutte.radius = 0.025
+	goutte.height = 0.08
 	flamme.mesh = goutte
 	var feu := StandardMaterial3D.new()
 	feu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -485,7 +491,7 @@ func _ecrire_sur_le_mur() -> void:
 	feu.emission = Color(1.0, 0.7, 0.35)
 	feu.emission_energy_multiplier = 6.0
 	flamme.material_override = feu
-	flamme.position = cire.position + Vector3.UP * 0.1
+	flamme.position = cire.position + Vector3.UP * 0.12
 	add_child(flamme)
 	var bougie := OmniLight3D.new()
 	bougie.light_color = Color(1.0, 0.68, 0.38)

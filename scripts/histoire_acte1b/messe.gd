@@ -18,6 +18,9 @@ const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const AnimationsKayKit := preload("res://scripts/animations_kaykit.gd")
+const GestesRepris := preload("res://scripts/lieux/gestes_repris.gd")
+const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 
 const QUETE := "06_l_eglise_noire"
 const LIEU := "eglise_noire"  # le lieu de l'église (scripts/lieux/eglise/), s'il est sur la carte
@@ -116,23 +119,22 @@ func _dire_la_messe() -> void:
 	_batir_l_autel()
 	en_messe = true
 	if pretre != null:
-		_recueillir(pretre, global_position + Vector3(0.0, 0.0, 1.0), false)
+		_recueillir(pretre, Vector3(0.0, 0.0, 1.0), false)
 	for fidele in fideles:
-		_recueillir(fidele, global_position, true)
+		_recueillir(fidele, Vector3(0.0, 0.0, -1.0), true)  # en rangs : tous vers l'autel
 	_en_rangs = _ceux_de_la_messe().size()
 	_noter("messe : le prêtre %s, %d fidèles%s, en %s" % ["est là" if pretre != null else "est déjà mort",
 		fideles.size(), ", la sœur d'Isaure au premier rang" if emportee else "", get_node("/root/Debug").lieu(global_position)])
 
 
 # Pendant la messe : en coulisses (ni visé, ni montré), il ne voit personne, tourné vers
-# [param vers] ; un fidèle n'a pas d'arme en main.
-func _recueillir(mort: CharacterBody3D, vers: Vector3, sans_arme: bool) -> void:
+# [param sens] ; un fidèle n'a pas d'arme en main, et se tient tête basse.
+func _recueillir(mort: CharacterBody3D, sens: Vector3, fidele: bool) -> void:
 	mort.set_meta("messe_voit_m", mort.distance_detection)
-	mort.set_meta("messe_sans_arme", sans_arme)
+	mort.set_meta("messe_fidele", fidele)
 	mort.distance_detection = 0.0
 	mort.add_to_group(Coulisses.GROUPE)
-	var d := vers - mort.global_position
-	mort.set_meta("messe_cap", atan2(d.x, d.z))
+	mort.set_meta("messe_cap", atan2(sens.x, sens.z))
 
 
 # Chaque image, tant qu'ils prient : tournés vers l'autel, la barre et l'arme cachées (le
@@ -146,9 +148,67 @@ func _process(_delta: float) -> void:
 			barre.visible = false
 		if mort.get("modele_racine") != null:
 			mort.modele_racine.global_rotation.y = float(mort.get_meta("messe_cap", 0.0)) + float(mort.get("decalage_orientation"))
-			if mort.get_meta("messe_sans_arme", false):
-				for attache: Node3D in mort.modele_racine.find_children("*", "BoneAttachment3D", true, false):
-					attache.visible = false
+			if mort.get_meta("messe_fidele", false):
+				_desarmer(mort, true)
+				_prier(mort)
+
+
+# Ses armes sont des morceaux du modèle (Arme, Bouclier), réunis avec le reste en un seul
+# corps (corps_reuni.gd) : sans armes, ce sont les morceaux d'origine qui se montrent, sauf
+# elles. [param oui] faux : le corps réuni revient, armes comprises.
+func _desarmer(mort: CharacterBody3D, oui: bool) -> void:
+	for os: Skeleton3D in mort.modele_racine.find_children("*", "Skeleton3D", true, false):
+		var reuni := os.get_node_or_null(CorpsReuni.NOM) as MeshInstance3D
+		for morceau: Node in os.get_children():
+			if not morceau is MeshInstance3D or morceau == reuni:
+				continue
+			var arme := str(morceau.name).begins_with("Arme") or str(morceau.name).begins_with("Bouclier")
+			if morceau.has_meta(CorpsReuni.MARQUE):
+				morceau.visible = oui and not arme
+			elif arme:
+				morceau.visible = not oui
+		if reuni != null:
+			reuni.visible = not oui
+
+
+# Tête basse, les bras le long du corps : un geste des squelettes KayKit, repris sur ces
+# corps (gestes_repris.gd). Sans lui, il garde son repos.
+func _prier(mort: CharacterBody3D) -> void:
+	var fiche: Dictionary = reglages["eglise"].get("priere", {})
+	var geste := str(fiche.get("geste", ""))
+	var lecteur := mort.get("lecteur") as AnimationPlayer
+	if geste == "" or lecteur == null:
+		return
+	if not mort.has_meta("messe_geste"):
+		mort.set_meta("messe_geste", "")
+		if not lecteur.has_animation_library("messe") and AnimationsKayKit.charger(lecteur, mort.modele_racine, "messe",
+				[geste], [geste], [str(fiche["fichier"])], false):
+			_mettre_le_bassin(lecteur.get_animation_library("messe"), mort.modele_racine)
+		if lecteur.has_animation("messe/" + geste):
+			mort.set_meta("messe_geste", "messe/" + geste)
+	var joue := str(mort.get_meta("messe_geste"))
+	if joue != "" and lecteur.current_animation != joue:
+		lecteur.play(joue, 0.4)
+
+
+# Comme gestes_repris.gd : rotations gardées, le bassin à la longueur de ses jambes.
+func _mettre_le_bassin(gestes: AnimationLibrary, modele: Node) -> void:
+	var os: Skeleton3D = modele.find_children("*", "Skeleton3D", true, false)[0]
+	var hanches := os.find_bone(GestesRepris.HANCHES)
+	if hanches < 0:
+		return
+	var bassin := os.get_bone_rest(hanches).origin
+	for nom in gestes.get_animation_list():
+		var geste := gestes.get_animation(nom)
+		for piste in range(geste.get_track_count() - 1, -1, -1):
+			var sorte := geste.track_get_type(piste)
+			if sorte == Animation.TYPE_SCALE_3D or sorte == Animation.TYPE_POSITION_3D \
+					and geste.track_get_path(piste).get_concatenated_subnames() != GestesRepris.HANCHES:
+				geste.remove_track(piste)
+			elif sorte == Animation.TYPE_POSITION_3D:
+				for cle in geste.track_get_key_count(piste):
+					var ecart: Vector3 = geste.track_get_key_value(piste, cle) - GestesRepris.BASSIN_D_ORIGINE
+					geste.track_set_key_value(piste, cle, bassin + ecart * bassin.y / GestesRepris.BASSIN_D_ORIGINE.y)
 
 
 func _ceux_de_la_messe() -> Array[CharacterBody3D]:
@@ -181,9 +241,11 @@ func _rompre(pourquoi: String) -> void:
 		var barre := mort.get_node_or_null("BarreVie") as Node3D
 		if barre != null:
 			barre.visible = true
-		if mort.get("modele_racine") != null:
-			for attache: Node3D in mort.modele_racine.find_children("*", "BoneAttachment3D", true, false):
-				attache.visible = true
+		if mort.get("modele_racine") != null and mort.get_meta("messe_fidele", false):
+			_desarmer(mort, false)
+			if mort.has_meta("messe_geste"):
+				mort.lecteur.play(str(mort.bibliotheque_animations) + "/" + str(mort.anim_repos), 0.3)
+				mort.remove_meta("messe_geste")
 	_noter("messe : rompue, %s ; ils se lèvent" % pourquoi)
 
 
