@@ -1,0 +1,87 @@
+extends SceneTree
+## =============================================================================
+## photo_mine_du_siege.gd — Les porteurs de la mine, trois images pour le juge
+## =============================================================================
+##   godot --fixed-fps 60 --path . -s res://outils/photo_mine_du_siege.gd -- dossier
+## Le grand siège seul (banc.gd), depuis le moment « mine » : du rempart, les porteurs qui courent
+## avec leur tonneau et un autre abattu, sa charge par terre (porteurs.jpg) ; du dehors, le pied du
+## pan, les charges posées et le mur fendu (pied.jpg) ; de la cour, la face intérieure fendue
+## (cour.jpg). Sans échelles ni bélier, pour ne voir qu'eux. Ce qui se passe est au journal.
+
+const Banc := preload("res://scripts/grand_siege/banc.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Mission := preload("res://scripts/mission.gd")
+const TAILLE := Vector2i(1920, 1017)
+
+var _dossier := "photos"
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	var mots := OS.get_cmdline_user_args()
+	if not mots.is_empty():
+		_dossier = mots[0]
+	DirAccess.make_dir_recursive_absolute(_dossier)
+	root.size = TAILLE
+	root.get_node("Sauvegarde").actif = false
+	Catalogue.choisir_reglages("essai+mondes/grand_siege")
+	var banc := Banc.new()
+	root.add_child(banc)
+	current_scene = banc
+	var nuit: Node3D = banc.nuit
+	for i in 60 * 120:
+		await physics_frame
+		if Navigation.pour(nuit).est_prete():
+			break
+	nuit.reglages["suite"]["mine"]["porteurs"]["lachee"]["saute_part"] = 0.0  # la charge lâchée reste à voir
+	nuit.aller_au_moment(PackedStringArray(["mine"]))
+	nuit.reglages["debout_max"] = 0
+	root.get_node("Joueur").personnage.immortel = true
+	var mine: Node3D = nuit.suite.mine
+	# La deuxième vague : on abat le premier, le second court encore.
+	var abattu := false
+	for i in 60 * 60:
+		await _image()
+		if mine.vagues >= 2 and not abattu and not mine.porteurs().is_empty() and mine.porteurs()[0].global_position.z > -24.0:
+			Mission.blesser(mine.porteurs()[0], 100000000, "photo", "une flèche")
+			abattu = true
+		if abattu and not mine.porteurs().is_empty() and mine.porteurs()[0].global_position.z > -20.0:
+			break
+	banc.heros.global_position = Vector3(-11.0, 9.1, 0.6)
+	banc.heros.rotation.y = PI
+	var oeil := Camera3D.new()
+	banc.add_child(oeil)
+	oeil.fov = 60.0
+	oeil.global_position = Vector3(-10.2, 11.4, 3.2)
+	oeil.look_at(Vector3(-12.0, -3.0, -20.0))
+	oeil.make_current()
+	await _photo("porteurs")
+	# Plus tard : six charges posées, le pan fendu, la vague suivante arrive.
+	nuit.heure = 361.0
+	for i in 60 * 8:
+		await _image()
+	oeil.global_position = Vector3(-4.0, nuit.hauteur(-4.0, -15.0) + 1.7, -15.0)
+	oeil.look_at(Vector3(-12.0, 1.5, -2.4))
+	await _photo("pied")
+	oeil.global_position = Vector3(-7.5, 1.8, 13.0)
+	oeil.look_at(Vector3(-12.0, 4.0, 2.2))
+	await _photo("cour")
+	quit(0)
+
+
+func _image() -> void:
+	await physics_frame
+	root.get_node("Joueur").personnage.restaurer_tout()
+
+
+func _photo(nom: String) -> void:
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var chemin := _dossier.path_join(nom + ".jpg")
+	var erreur := root.get_texture().get_image().save_jpg(chemin, 0.9)
+	print("%s : %s" % [chemin, "ok" if erreur == OK else "erreur %d" % erreur])
+	root.get_node("Debug").noter("siege", "photo : %s (%s)" % [chemin, "ok" if erreur == OK else "erreur %d" % erreur])
