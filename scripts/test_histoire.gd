@@ -53,6 +53,7 @@ func _verifier(condition: bool, intitule: String) -> void:
 func _nouveau(joueur) -> Deroulement:
 	var d := Deroulement.new(joueur)
 	d.lire_compte = func() -> Dictionary: return _compte
+	d.tout_jouer = true  # l'ossature entière ; _tester_sans_commande() suit les pages « à venir »
 	return d
 
 
@@ -149,6 +150,7 @@ func _tester_maelle_et_la_vague() -> void:
 	for vieille: String in ["quete_premiers_os", "quete_squelettes", "quete_vagues"]:
 		joueur.quetes.passer(vieille)
 	var d := _nouveau(joueur)
+	d.tout_jouer = false
 	var notes: Array[String] = []
 	d.note.connect(notes.append)
 	d.faire_taire()
@@ -221,10 +223,21 @@ func _tester_sans_commande() -> void:
 	var ecrites := _ecrites_par_le_jeu()
 	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
+	d.tout_jouer = false
 	var secours: Array[String] = []
+	var pages: Array[String] = []
 	var bloquees: Array[String] = []
+	var ouvertes: Array = []
+	d.quete_a_venir.connect(func(f: Dictionary) -> void: ouvertes.append(f["numero"]))
 	d.avancer()
 	for numero in range(1, 19):
+		var voulue := Recit.par_numero(numero)
+		if voulue.get("a_venir", false):
+			if not joueur.histoire.sait("fait:" + str(voulue["id"])) or not numero in ouvertes:
+				bloquees.append("la page de la quête %d n'est pas passée" % numero)
+				break
+			pages.append(str(numero))
+			continue
 		var fiche := d.quete_en_cours()
 		if fiche.get("numero", 0) != numero:
 			bloquees.append("quête %d ne commence pas" % numero)
@@ -278,6 +291,8 @@ func _tester_sans_commande() -> void:
 	_verifier(bloquees.is_empty() and d.quete_en_cours().is_empty(),
 		"les dix-huit se jouent sans commande ; bloquée : %s" % [bloquees])
 	print("        par le secours (%d) : %s" % [secours.size(), ", ".join(secours)])
+	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
+	_verifier(pages.size() > 0 and pages.size() < 18, "des quêtes jouées, et des pages « à venir » entre elles")
 	joueur.free()
 
 

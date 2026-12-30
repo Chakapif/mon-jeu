@@ -114,6 +114,20 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
 - **Dire depuis un script** : `deroulement.dire([{"qui": "maelle", "texte": "…", "voix": ""}])`, ou
   `deroulement.dire("…", "maelle")` : la même file, le même journal.
 
+## À venir, et ce que l'histoire provoque
+
+- `"a_venir": true` : la quête n'a pas encore son vrai lieu ni son vrai combat. Elle n'est pas jouée à
+  moitié : sa page (titre, `passe`, écran de `histoire-ecran`), sa mémoire posée comme si elle était
+  faite (première option des choix, rien au compte), puis la suivante. L'agent de l'acte ôte le champ
+  quand sa quête est prête. Au journal : `[histoire] quête N à venir : …`.
+- `"provoque": "vague_seule"` : l'étape appelle la vraie vague (horloge du monde, comme `/vague seule`),
+  à son début et après chaque vague comptée, et la rappelle si rien n'est venu en 90 s. Seule une
+  vague « venue seule » sur le château compte, pas une vague d'essai.
+- Signaux de `deroulement` pour l'écran : `quete_commencee`, `etape_commencee` (« journal », « lieu »),
+  `etape_finie`, `quete_finie`, `quete_a_venir`.
+- `taire_ses_quetes` et `guide` (personnages.json) : Maëlle ne donne plus ses quêtes d'avant
+  l'histoire, et redit l'étape en cours quand on lui reparle.
+
 ## Secours : jamais bloqué
 
 Une étape que rien du jeu ne termine encore a un **repère de secours** : une colonne de lumière

@@ -29,7 +29,9 @@
 					"texte": "Laisse-la-moi. Je t'en prie.",
 					"voix": ""
 				}
-			]
+			],
+			"trace": "\\[lieu\\] tumulus : gagné",
+			"exemple": "[lieu] tumulus : gagné en 95 s"
 		}
 	],
 	"memoire": {
