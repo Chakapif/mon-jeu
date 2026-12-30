@@ -353,6 +353,21 @@ func _tester_marche() -> void:
 		_lieu.roi.reset_physics_interpolation()
 		_verifier(await _attendre(func() -> bool: return loin.etat == Tombeau.Etat.CASSE, 9.0),
 			"parti du coin %s, il rejoint sa couronne en face (il est en %s)" % [coin, _lieu.to_local(_lieu.roi.global_position).snappedf(0.1)])
+	# Le héros ferme la seule issue : reculer ne le mène nulle part, il passe par-dessus.
+	for coin: Vector3 in [Vector3(4.9, 0.1, 3.95), Vector3(-4.9, 0.1, 3.95), Vector3(7.2, 0.1, 0.0)]:
+		await _neuf()
+		await _voler()
+		await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 5.0)
+		_lieu.roi.global_position = _lieu.to_global(coin)
+		_lieu.roi.reset_physics_interpolation()
+		var masque: int = _lieu.roi.collision_mask
+		_lieu.cerveau._reculer()
+		_lieu.cerveau._prendre_son_elan()
+		_verifier(_lieu.cerveau._masque >= 0, "du coin %s, une place l'attend de l'autre côté" % coin)
+		await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.RECULE, 2.0)
+		var la: Vector3 = _lieu.to_local(_lieu.roi.global_position)
+		_verifier(la.distance_to(coin) > 2.5 and _dans_la_salle(_lieu.roi.global_position) and _lieu.roi.collision_mask == masque
+			and _lieu.cerveau._est_libre(_lieu.roi.global_position), "il saute jusqu'en %s, libre de ses pas" % la.snappedf(0.1))
 
 
 func _tester_tombeau() -> void:
