@@ -179,6 +179,7 @@ static func noter_le_depart(debug: Node) -> void:
 ## Appelé par l'accueil avant d'ouvrir [param carte]. Vrai : le jeu va se relancer, ne rien ouvrir.
 static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ecrit: Label) -> bool:
 	var debug := arbre.root.get_node("Debug")
+	echec = ""
 	var r := reglages()
 	var actuel := RenderingServer.get_current_rendering_method()
 	var lu := options_du_lancement()
