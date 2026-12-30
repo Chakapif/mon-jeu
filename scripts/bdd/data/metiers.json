@@ -31,7 +31,7 @@
 		"gestes": "res://assets/metiers/gestes_metiers.res",
 		"animation": "Depecer",
 		"debut_s": 0.4,
-		"couteau": {"modele": "res://assets/metiers/couteau.glb", "rotation_degres": [100, 0, 0], "taille": 1.4}
+		"couteau": {"modele": "res://assets/metiers/couteau.glb", "rotation_degres": [28.5, -21.2, -72.7], "taille": 1.4}
 	},
 	"forgeron": {
 		"_recettes": "Une pièce portée passe de « de » à « vers », au niveau du héros. Plusieurs recettes pour la même pièce : le joueur choisit la qualité visée, et la matière (« par »). « de » et « vers » pareils : la pièce garde sa couleur, il lui faut alors un niveau de retard. « rang » : celui du forgeron qui l'ouvre (0 : le premier de « rangs »).",
@@ -53,10 +53,11 @@
 			{"nom": "Compagnon", "points": 3, "dit": "Il monte une pièce à « rare »."},
 			{"nom": "Maître", "points": 9, "dit": "Il monte une pièce à « épique »."}
 		],
-		"animation": "Hammering",
+		"gestes": "res://assets/metiers/gestes_metiers.res",
+		"animation": "Forger",
 		"_delai_impact_s": "Du clip : le marteau touche l'enclume à ce moment. distance_m : du héros au centre de l'enclume.",
-		"delai_impact_s": 0.25,
-		"distance_m": 1.0,
+		"delai_impact_s": 0.35,
+		"distance_m": 0.75,
 		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
 		"_fer": "La lame rougie posée sur l'enclume pendant le travail ; angle_degres : 0, elle pointe vers la droite du héros.",
 		"fer": {"modele": "res://assets/metiers/fer_rouge.glb", "matiere": "res://assets/metiers/fer_rouge.tres", "angle_degres": 0},

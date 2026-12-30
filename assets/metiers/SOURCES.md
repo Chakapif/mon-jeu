@@ -9,7 +9,7 @@
 | `foyer.glb` | [Stone Fire Pit](https://polyhaven.com/a/stone_fire_pit), images réduites ; les braises sont faites dans `scenes/essais/enclume.tscn` | Sebastian Platen, Poly Haven | CC0 1.0 |
 | `couteau.glb` | [Machete](https://polyhaven.com/a/machete), lame raccourcie par `outils/metiers/outils_metiers.py` | Poly Haven | CC0 1.0 |
 | `fer_rouge.glb`, `fer_rouge.tres` | Fabriqué pour le jeu par `outils/metiers/outils_metiers.py` | - | - |
-| `gestes_metiers.res` : le dépeçage | [Fixing_Kneeling](https://github.com/Mesh2Motion/mesh2motion-app), voir `banque/mesh2motion/metiers/SOURCES.md` | Mesh2Motion et ses contributeurs | CC0 1.0 |
+| `gestes_metiers.res` : le dépeçage et la forge | [Fixing_Kneeling et Hammering](https://github.com/Mesh2Motion/mesh2motion-app), voir `banque/mesh2motion/metiers/SOURCES.md` | Mesh2Motion et ses contributeurs | CC0 1.0 |
 | `tas_d_os.glb`, `tas_d_os.tres` | Les os du squelette archer, défaits et posés au sol par `outils/squelettes/tas_d_os.py` ; origine dans `assets/creatures/squelettes/License.txt` | « BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International » | CC-BY 4.0, crédit obligatoire |
 
 Pages consultées le 2026-12-29. Licence de The Base Mesh : https://www.thebasemesh.com/faq.

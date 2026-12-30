@@ -378,7 +378,7 @@ func _tester_la_forge() -> void:
 	_recues.clear()
 	_verifier(_forgeron.forger("arme", _enclume.global_position), "avec tout, le geste commence")
 	await _images(25)
-	_verifier(_geste_joue("Hammering"), "le marteau est levé : %s" % _joueur.get_node("AnimationPlayer").current_animation)
+	_verifier(_geste_joue("Forger"), "le marteau est levé : %s" % _joueur.get_node("AnimationPlayer").current_animation)
 	_verifier(_joueur.get_node("Knight").find_child("OutilDeMetier", true, false) != null, "et il est dans sa main")
 	var fait := await _attendre(_forgeron)
 	var neuve: String = portees.obtenir("arme")
