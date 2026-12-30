@@ -130,7 +130,8 @@ func _tester_la_muraille(carte: Node) -> void:
 	essais.add_child(mur)
 	var apres: Dictionary = carte.relever()
 	_verifier(apres["murs"].size() == avant["murs"].size() + 2 and apres["tours"] == avant["tours"] + 1
-		and apres["chemins"].size() == 1 and apres["chemins"][0].size() == 3, "deux pans, une tour, un chemin")
+		and apres["chemins"].size() == avant["chemins"].size() + 1
+		and apres["chemins"].any(func(c: PackedVector2Array) -> bool: return c.size() == 3 and c[1] == Vector2(30, -40)), "deux pans, une tour, un chemin de plus")
 	mur.free()
 	_verifier(carte.relever()["murs"].size() == avant["murs"].size(), "sans elle, rien de plus")
 
