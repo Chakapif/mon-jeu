@@ -81,6 +81,13 @@ func _charge(position: Vector3) -> bool:
 		return p["charge"] and Bulle.distance_a_plat(p["position"], position) < 1.0)
 
 
+# Le sol sous [param lieu] : un corps posé dans la colline en serait chassé.
+func _sol(lieu: Vector3) -> Vector3:
+	var rayon := PhysicsRayQueryParameters3D.create(lieu + Vector3.UP * 60.0, lieu + Vector3.DOWN * 60.0, 1, [_joueur.get_rid()])
+	var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return lieu if touche.is_empty() else touche["position"] + Vector3.UP * 0.1
+
+
 func _aller_a(ici: Vector3) -> void:
 	_joueur.global_position = ici + Vector3.UP * 3.0
 	_joueur.velocity = Vector3.ZERO
@@ -140,8 +147,8 @@ func _tester_la_poursuite() -> void:
 	for cas: Array in [[140.0, false], [155.0, true]]:
 		ennemi._acharne = 0.0
 		ennemi.personnage.restaurer_tout()
-		ennemi.global_position = poste + Vector3(float(cas[0]), 0.0, 0.0)
-		_joueur.global_position = ennemi.global_position + Vector3(6.0, 0.0, 0.0)
+		ennemi.global_position = _sol(poste + Vector3(float(cas[0]), 0.0, 0.0))
+		_joueur.global_position = _sol(ennemi.global_position + Vector3(6.0, 0.0, 0.0))
 		await _physique(30)
 		var rentre: bool = ennemi.etat == ennemi.Etat.RETOUR
 		_verifier(rentre == cas[1], "à %.0f m de son poste : %s" % [cas[0], "il lâche" if rentre else "il poursuit"])
@@ -154,8 +161,8 @@ func _tester_la_poursuite() -> void:
 	autre.provoquer(0.0)
 	autre._changer_etat(autre.Etat.POURSUITE)
 	autre._acharne = 0.0
-	autre.global_position = autre.poste + Vector3(55.0, 0.0, 0.0)
-	_joueur.global_position = autre.global_position + Vector3(6.0, 0.0, 0.0)
+	autre.global_position = _sol(autre.poste + Vector3(55.0, 0.0, 0.0))
+	_joueur.global_position = _sol(autre.global_position + Vector3(6.0, 0.0, 0.0))
 	await _physique(30)
 	_verifier(autre.etat == autre.Etat.RETOUR and autre.abandon_au_moins == 0.0, "le héros normal : à 55 m de son poste, il lâche")
 	autre.queue_free()
