@@ -120,6 +120,17 @@ func chute_de_la_bombe(gravite: float, espace: PhysicsDirectSpaceState3D) -> Arr
 	return []
 
 
+## Un pas imposé (la montée verticale) : ce qu'il heurte, ou {} s'il est passé.
+func deplacer(pas: Vector3, espace: PhysicsDirectSpaceState3D) -> Dictionary:
+	if pas.length() < 0.0001:
+		return {}
+	var heurt := _touche(espace, place, place + pas + pas.normalized() * 0.5)
+	if not heurt.is_empty():
+		return heurt
+	place += pas
+	return {}
+
+
 ## Les mètres d'air sous lui, jusqu'au sol, à un toit ou à l'eau ; « loin » si rien dessous.
 func hauteur_sur_le_sol(espace: PhysicsDirectSpaceState3D, loin := 1000.0) -> float:
 	var sol := _touche(espace, place, place + Vector3.DOWN * loin)
