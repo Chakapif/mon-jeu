@@ -1,14 +1,14 @@
 {
-	"_etat": "premier jet jouable (acte 2a) : Mélusine, les ruines sous la neige (ruines_sous_la_neige.gd, au nord-ouest de la carte d'essai), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires.",
+	"_etat": "premier jet jouable (acte 2a) : Mélusine, les ruines sous la neige (ruines_sous_la_neige.gd, à l'ouest de la carte d'essai, derrière le camp), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires.",
 	"titre": "Le chien de la porte",
 	"acte": 2,
 	"lieu": "des ruines antiques sous la neige",
 	"niveau": 18,
 	"ruines": {
 		"_lisez_moi": "Les ruines de la quête 8, carte d'essai (ruines_sous_la_neige.gd). x, z : leur milieu ; la porte regarde vers +z, tournée de cap_deg. Pierres : modèles des ruines du ver ; hauteur_m : leur hauteur ; taille_m : leur boîte exacte [x, y, z] ; y : posée plus haut ; couche_deg : couchée ; bloque : on ne passe pas au travers. Mètres, secondes. Choix provisoires.",
-		"x": -168.0,
-		"z": -150.0,
-		"cap_deg": 25.0,
+		"x": -152.0,
+		"z": -6.0,
+		"cap_deg": 70.0,
 		"neige": {"rayon_m": 30.0, "plein_jusqu_a": 0.72, "couleur": "eef3fa", "pente": 0.35, "epaisseur_m": 16.0, "flocons": 1400, "tombe_s": 10.0, "chute_m_s": 1.6, "haut_m": 16.0, "flocon_m": 0.06},
 		"lumiere": {"couleur": "9fb4d8", "energie": 0.5, "portee_m": 22.0},
 		"porte": {"modele": "res://assets/nature/bloc_a.glb", "z": 0.0, "taille_m": [4.4, 5.6, 0.7], "enfonce_m": 4.8, "lueur": "c9d6ff", "lueur_energie": 2.6, "lueur_portee_m": 18.0},
@@ -46,7 +46,7 @@
 				},
 				{
 					"qui": "melusine",
-					"texte": "Il y a une porte au nord-ouest, sous la neige. Les morts la cherchent.",
+					"texte": "Il y a une porte à l'ouest, derrière le camp des morts, sous la neige. Les morts la cherchent.",
 					"voix": ""
 				},
 				{
@@ -67,7 +67,7 @@
 				{"pnj": "squelette_hache", "place": [1.3, 1.3]},
 				{"pnj": "squelette_bretteur", "place": [0.1, 2.3]}
 			],
-			"journal": "Des ruines sous la neige, au nord-ouest.",
+			"journal": "Des ruines sous la neige, à l'ouest, derrière le camp.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -166,7 +166,7 @@
 		"melusine": [
 			{
 				"si": {},
-				"texte": "Au nord-ouest. Là où la neige ne fond pas.",
+				"texte": "À l'ouest. Là où la neige ne fond pas.",
 				"voix": ""
 			}
 		],

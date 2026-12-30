@@ -94,6 +94,9 @@ func _etape() -> String:
 
 
 func _poser_le_heros(x: float, z: float) -> void:
+	if not is_instance_valid(_heros):
+		_heros = get_first_node_in_group("joueur") as CharacterBody3D
+		_verifier(false, "le héros est mort pendant l'essai, la carte a été rouverte")
 	var y: Variant = PlaceDeCombat.terrain(current_scene, Vector3(x, 60.0, z))
 	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, Vector3(x, (0.0 if y == null else float(y)) + 0.3, z)))
 
@@ -173,6 +176,7 @@ func _quete_8() -> void:
 	var passage := PassageMonde.de(_heros)
 	_verifier(await _jusqu_a(func() -> bool: return passage.nom == "cour_de_garm" and not passage._en_route, 10.0), "l'arche mène à la cour de Garm")
 	root.get_node("Debug").noter("garm", "gagné en 1 s (essai)")
+	await _attendre(0.2)
 	_verifier(_etape() == "ombres" and _a_vu("l'arche des ruines s'éteint"), "Garm mort : l'arche s'éteint, la porte attend")
 	passage.revenir(_heros)
 	_verifier(await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0), "retour sur la carte, devant les ruines")
