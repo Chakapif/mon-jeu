@@ -16,6 +16,7 @@ extends Control
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
+const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
@@ -58,7 +59,12 @@ func _ready() -> void:
 		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
-	if PartieDecouverte.demandee() and not _saut_fait:
+	if not _saut_fait:
+		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
+	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
+		_saut_fait = true  # relancé pour la découverte guidée : on la rouvre
+		ouvrir_la_decouverte.call_deferred()
+	elif PartieDecouverte.demandee() and not _saut_fait:
 		_saut_fait = true
 		ouvrir_la_decouverte.call_deferred()
 	elif demandee != "" and not _saut_fait:
@@ -119,9 +125,12 @@ func _proposer_la_decouverte() -> void:
 func ouvrir_la_decouverte() -> void:
 	if chargement.visible:
 		return
-	PartieDecouverte.commencer()
 	var carte := PartieDecouverte.carte_a_ouvrir()
-	_ouvrir(carte if Cartes.CARTES.has(carte) else PartieDecouverte.CARTE)
+	carte = carte if Cartes.CARTES.has(carte) else PartieDecouverte.CARTE
+	if await _relancer_si_besoin(carte, true):
+		return
+	PartieDecouverte.commencer()
+	_ouvrir(carte)
 
 
 ## La carte réclamée par la ligne de commande, ou "".
@@ -177,11 +186,21 @@ func choisir(carte: String) -> void:
 		fichier.load(chemin_choix)
 		fichier.set_value("accueil", "carte", carte)
 		fichier.save(chemin_choix)
+	if await _relancer_si_besoin(carte, false):
+		return
 	_ouvrir(carte)
 
 
-func _ouvrir(carte: String) -> void:
+## Nos cartes s'ouvrent dans leur rendu (relance_rendu.gd) : vrai si le jeu se relance.
+func _relancer_si_besoin(carte: String, decouverte: bool) -> bool:
+	menu.visible = false
+	chargement.visible = true
 	chargement.text = ATTENTE
+	return await RelanceRendu.avant_d_ouvrir(get_tree(), carte, decouverte, chargement)
+
+
+func _ouvrir(carte: String) -> void:
+	chargement.text = ATTENTE if RelanceRendu.echec == "" else RelanceRendu.echec + "\n\n" + ATTENTE
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.
