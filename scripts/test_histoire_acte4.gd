@@ -235,6 +235,7 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	var noeud = fin.front() if not fin.is_empty() else null
 	_verifier(noeud != null, "la quête 18 lance sa scène")
 	if noeud == null:
+		_oublier(d)
 		joueur.free()
 		return
 	noeud._fiche = noeud._fiche.duplicate(true)
@@ -302,7 +303,12 @@ func _tester_le_vide() -> void:
 	d.script_demande.connect(func(e: Dictionary) -> void: fin.append(_lancer_script(e, d)))
 	_lignes.clear()
 	d.preparer(18)
-	var noeud = fin.front()
+	var noeud = fin.front() if not fin.is_empty() else null
+	_verifier(noeud != null, "la quête 18 lance sa scène")
+	if noeud == null:
+		_oublier(d)
+		joueur.free()
+		return
 	noeud._fiche = noeud._fiche.duplicate(true)
 	noeud._fiche["reglages"]["vide_s"] = 0.6
 	await _attendre(0.4)
