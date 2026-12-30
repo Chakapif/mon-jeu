@@ -270,6 +270,13 @@
 		"dague",
 		"dague_rouillee"
 	],
+	"_lueur_dague": "Une dague de ces couleurs, tenue en main, luit quand un ennemi vivant de cette famille est à moins de rayon_m (lueur_dague.gd). Un secret : aucun texte du jeu ne doit le dire.",
+	"lueur_dague": {
+		"raretes": ["epique", "legendaire"],
+		"famille": "squelette",
+		"rayon_m": 15.0,
+		"fondu_s": 0.5
+	},
 	"bisou_part_de_vie": 0.15,
 	"_jauge": "Selon l'arme (Styles.style_de_la_jauge()). Mêlée : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : arc, arbalète et bâton, part de jauge pour toute la vie d'un ennemi, selon sa famille. vie_comptee_max : par famille, au-delà de cette vie (au niveau 1, elle monte avec le héros), un ennemi compte comme s'il n'en avait pas plus ; elfe pour l'arc et l'arbalète, mage pour le bâton. Une famille absente compte toute sa vie. Contre un ennemi qui la dépasse, la jauge met au moins secondes_min à se remplir, selon la couleur de l'arme (l'anneau raccourcit encore) : le chevalier, à 31 s, reste devant. Ce qui est gagné en trop attend, retard_max au plus (part de jauge).",
 	"jauge": {

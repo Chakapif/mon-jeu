@@ -40,6 +40,7 @@ const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const CompteurCartes := preload("res://scripts/compteur_cartes.gd")
 const BarreAmeliorations := preload("res://scripts/barre_ameliorations.gd")
 const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
+const LueurDague := preload("res://scripts/lueur_dague.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
@@ -259,6 +260,7 @@ func _changer_de_chateau() -> void:
 func _raccorder_les_styles() -> void:
 	var combat := $Player/CombatJoueur
 	$Player.add_child(ApparenceHeros.new())
+	$Player.add_child(LueurDague.new())
 	$Hud/Racine.add_child(JaugeUltime.new($Hud, combat))
 	add_child(RecompenseQuete.new())
 	add_child(CommandesStyles.new(combat))
