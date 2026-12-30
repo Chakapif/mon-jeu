@@ -115,6 +115,7 @@ static func declarer(arbre: SceneTree) -> void:
 	for nom in ["poser_retirer", "retirer"]:  # la même : l'une pour la porte, l'autre pour le chat
 		_ajouter(arbre, nom, "retire ce qui a été posé par /poser : celui qu'on regarde, sinon le dernier", _poser_retirer, {
 			"quoi": texte.call("vide, un numéro, ou « tout »", "")}, {"chat": false} if nom == "poser_retirer" else {})
+	_ajouter(arbre, "souris", "prendre à la souris ce que /poser a posé, le déplacer, le tourner à la molette ; une seconde fois : finir", _souris)
 	_ajouter(arbre, "reglage", "coche ou décoche un réglage du panneau F1 ; la carte se recharge", _reglage, {
 		"cle": texte.call("la clé, telle que « reglages » la donne"),
 		"essai": _regle("booleen", "oui : valeur de la carte d'essai ; non : valeur de la carte de jeu")})
@@ -551,6 +552,14 @@ static func _poser_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 
 
 # --- Les ennemis -------------------------------------------------------------------
+
+static func _souris(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null:
+		return _non("On ne pose rien sur cette carte")
+	var fait: Dictionary = maquette.souris.basculer()
+	return Commandes.reponse(fait["ok"], fait["texte"])
+
 
 static func _ennemis_appeler(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var panneau := _panneau(arbre)
