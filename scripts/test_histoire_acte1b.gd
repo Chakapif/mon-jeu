@@ -177,7 +177,7 @@ func _par_les_chemins(but: Vector3, nom: String, max_s: float) -> bool:
 	if not await _attendre(func() -> bool: return carte.est_prete(), 30.0):
 		print("    %s : la carte des chemins n'est pas prête" % nom)
 		return false
-	var route := carte.chemin(_joueur.global_position, but)
+	var route: PackedVector3Array = carte.chemin(_joueur.global_position, but)
 	print("    %s : %d points, %.0f m à vol d'oiseau" % [nom, route.size(), _joueur.global_position.distance_to(but)])
 	if route.size() < 2:
 		return false
@@ -190,14 +190,14 @@ func _par_les_chemins(but: Vector3, nom: String, max_s: float) -> bool:
 func _ni_soulevee_ni_enterree(eglise: Node3D) -> bool:
 	var nef: Dictionary = eglise.get("fiche")["nef"]
 	var demi := Vector2(float(nef["longueur_m"]), float(nef["largeur_m"])) / 2.0
-	var espace := current_scene.get_world_3d().direct_space_state
+	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var ecarts := {}
 	var points := {"coin avant gauche": Vector2(-demi.x, demi.y), "coin avant droit": demi, "coin du fond gauche": -demi,
 		"coin du fond droit": Vector2(demi.x, -demi.y), "milieu": Vector2.ZERO, "porte": Vector2(float(nef["porte"]["x"]), demi.y + 0.4),
 		"pied du perron": Vector2(float(nef["porte"]["x"]), demi.y + 6.0)}
 	for nom: String in points:
 		var p := eglise.to_global(Vector3(points[nom].x, 0.0, points[nom].y))
-		var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 150.0, p + Vector3.DOWN * 150.0, Calques.SOL))
+		var touche: Dictionary = espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 150.0, p + Vector3.DOWN * 150.0, Calques.SOL))
 		if not touche.is_empty():
 			ecarts[nom] = touche["position"].y - eglise.global_position.y
 	print("    église : terrain moins plancher, ", ecarts.keys().map(func(n: String) -> String: return "%s %+.2f m" % [n, ecarts[n]]))
