@@ -52,6 +52,7 @@ func _lancer() -> void:
 			await _ailleurs(carte)
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte ne se recharge pas au milieu
+	_donnees.relire_donnees()  # comme main.gd en changeant de carte : rien de Jeanzantest ne reste
 	await _banc.ouvrir("essai")
 	_combat = _banc.combat
 	_facons = _banc.scene.get_node("FaconsDeJouer")
@@ -421,12 +422,12 @@ func _partir() -> void:
 	_verifier(_t.etat == Etat.EPUISE and _p.obtenir_pv() == vie, "changer de monde coupe le fil sans rien coûter")
 	# Ce que donne la même partie relue sans le style : c'est à elle qu'il faut ressembler.
 	await _nouveau(false)
-	print("    la barre avant : %s" % [_p.sorts.obtenir_barre()])
+	var rangee := _p.sorts.obtenir_barre()
 	_donnees.charger_dictionnaire(JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire())))
 	await _images(5)
 	_p = _donnees.personnage
 	var barre := _p.sorts.obtenir_barre()
-	print("    relue sans le style : %s" % [barre])
+	_verifier(barre == rangee, "une partie relue garde ses cases, sans le style : %s puis %s" % [rangee, barre])
 	await _nouveau()
 	_verifier(_p.sorts.barre_a_lui() == barre, "prendre le style ne touche pas la vraie barre %s" % [_p.sorts.barre_a_lui()])
 	await _abandon()
