@@ -90,7 +90,7 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 			releve["dixieme"] = "%d min" % roundi(horloge.memoire["temps_s"] / 60.0)
 		if releve["fini_a"] > 0.0:
 			releve["plus_court"] = minf(releve["plus_court"], horloge.memoire["temps_s"] - releve["fini_a"]))
-	horloge.fini.connect(func(_id: String, rang: int) -> void:
+	horloge.fini.connect(func(_id: String, _rang: int) -> void:
 		releve["fini_a"] = horloge.memoire["temps_s"]
 		if present:
 			releve["pire_reparation"] = maxf(releve["pire_reparation"], _reparer(chateau)))

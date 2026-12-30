@@ -220,7 +220,7 @@ func _entrer_en_scene() -> void:
 	var ici := _ou_elle_est()
 	for fiche: Dictionary in _garde["fiches"]:
 		if not fiche.has("lieu"):
-			var ecart := Vector3.FORWARD.rotated(Vector3.UP, _horloge.tirage.randf() * TAU) * _horloge.tirage.randf_range(1.0, ETALEMENT_M)
+			var ecart: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, _horloge.tirage.randf() * TAU) * _horloge.tirage.randf_range(1.0, ETALEMENT_M)
 			fiche["lieu"] = _au_sol(ici + ecart)
 	_vagues.venir(numero(), _garde["fiches"], not _garde["commencee"])
 	_garde["commencee"] = true
