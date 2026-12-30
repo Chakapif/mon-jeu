@@ -91,6 +91,9 @@ func _tout() -> void:
 				var touchee: bool = not vol.is_empty() and vol["collider"] == cible
 				if refus == "" and touchee:
 					vus += 1
+				elif not vol.is_empty() and vol["position"].y < 0.6:
+					# Le sol bouche : la cible est dans un creux, derrière une bosse. Ni mur ni créneau.
+					print("x %d à %d m : le relief cache la cible (%s en %s)" % [x, d, vol["collider"].name, vol["position"]])
 				else:
 					rates.append("x %d à %d m : « %s », flèche sur %s" % [x, d, refus,
 						"rien" if vol.is_empty() else "%s en %s" % [vol["collider"].name, vol["position"]]])
