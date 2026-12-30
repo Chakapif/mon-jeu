@@ -260,7 +260,7 @@ func interdit(capacite: Dictionary) -> bool:
 
 
 ## Ce qui passe de chaque coup reçu, les dorés comme les autres. Demandée une fois par coup.
-## Pendant la Dispersion, un coup doré n'étourdit pas (coup_dore.gd le demande à disperse()).
+## Pendant la Dispersion, un coup doré n'étourdit pas (CoupDore le demande à disperse()).
 func part_recue() -> float:
 	if not disperse():
 		return 1.0
