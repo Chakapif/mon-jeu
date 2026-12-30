@@ -386,6 +386,7 @@ func expliquer(erreur: String) -> void:
 
 func _sur_parade(joueur: Node3D) -> void:
 	get_node("/root/Debug").noter_touche(elementaire, "eau/boule")
+	noter("boule parée")
 	punitions.payer_la_parade(joueur, "eau", "boule", elementaire)
 	if aimants.has(joueur):
 		aimants[joueur].changer()

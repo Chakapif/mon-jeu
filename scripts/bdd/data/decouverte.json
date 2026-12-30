@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "La découverte guidée (scripts/decouverte.gd), système « decouverte_guidee ». Choix provisoires (#1029). Elle s'adresse à quelqu'un qui connaît déjà le jeu par Jeanzantest : elle montre ce qui est nouveau. Un chapitre par bloc, dans l'ordre où on les joue ; « pret » : false le cache partout ; « systeme » : celui sans lequel il ne se montre pas. « differe » : ce qu'on connaît, et ce qui change. « debut » : la commande qui emmène le héros. « niveau », « rarete », « equipement », « objets », « sorts » : le héros de ce chapitre, exactement ; « niveau_objets » : si son équipement n'est pas de son niveau. C'est là que se règle la difficulté : les ennemis ne changent pas. « choix » : les choix provisoires du sujet, avec leur issue. « etapes » : « texte », ce qu'il faut faire ; « aide », une phrase de plus, sans chiffre qui peut changer ; « lieu » et « commande », ce que lance le bouton ; « arreter » : range le combat une fois l'étape faite ; « touches » : voir nom_de_touche() dans decouverte_fenetres.gd. « fait », une seule chose : « tourne_degres », « sort » (lancé), « tues » (ennemis appelés par la commande, ou ceux de la « sorte » donnée), « tenir_s » (secondes en vie), « vol », « trace » (cherchée dans « [catégorie] message » du journal de partie) ou « bouton » (le joueur le dit ; le texte du bouton).",
+	"_lisez_moi": "La découverte guidée (scripts/decouverte.gd), système « decouverte_guidee ». Choix provisoires (#1029). Elle s'adresse à quelqu'un qui connaît déjà le jeu par Jeanzantest : elle montre ce qui est nouveau. Un chapitre par bloc, dans l'ordre où on les joue ; « pret » : false le cache partout ; « systeme » : celui sans lequel il ne se montre pas. « differe » : ce qu'on connaît, et ce qui change. « debut » : la commande qui emmène le héros. « a_neuf » : une commande de plus, seulement quand on prend le chapitre à sa première étape. « carte » : celle du chapitre, si ce n'est pas la carte d'essai (cartes.gd) ; elle s'ouvre toute seule. « niveau », « rarete », « equipement », « objets », « sorts » : le héros de ce chapitre, exactement ; « niveau_objets » : si son équipement n'est pas de son niveau. C'est là que se règle la difficulté : les ennemis ne changent pas. « choix » : les choix provisoires du sujet, avec leur issue. « etapes » : « texte », ce qu'il faut faire ; « aide », une phrase de plus, sans chiffre qui peut changer ; « lieu » et « commande », ce que lance le bouton ; « arreter » : range le combat une fois l'étape faite ; « touches » : voir nom_de_touche() dans decouverte_fenetres.gd. « fait », une seule chose : « tourne_degres », « sort » (lancé), « tues » (ennemis appelés par la commande, ou ceux de la « sorte » donnée), « tenir_s » (secondes en vie ; avec « en_vol », seules celles passées en l'air comptent), « vol », « trace » (cherchée dans « [catégorie] message » du journal de partie) ou « bouton » (le joueur le dit ; le texte du bouton).",
 	"morts_avant_aide": 3,
 	"_coup_de_main": "Après ce nombre de morts dans un chapitre : la part de chaque coup qui passe encore, et de quoi se soigner.",
 	"coup_de_main": {"part_des_coups": 0.5, "objets": {"grande_potion_vie": 5}},
@@ -19,13 +19,15 @@
 		{"cle": "N", "sert": "les talents"},
 		{"cle": "M", "sert": "la carte"},
 		{"cle": "J", "sert": "les quêtes"},
+		{"cle": "H", "sert": "bâtir"},
+		{"actions": ["longue_vue"], "sert": "tenue : la longue-vue"},
 		{"actions": ["objet_1"], "sert": "premier objet de la barre"},
 		{"actions": ["pause"], "sert": "fermer, pause"}
 	],
 	"chapitres": [
 		{
 			"id": "change", "nom": "Ce qui change", "court": "Ce qui change", "minutes": 4, "pret": true,
-			"differe": "Tu connais Jeanzantest : voici ce qui change. Ici, c'est toi qui lances chaque chapitre ; en vrai, les vagues arrivent seules, avancent sans toi, et tout se paye.",
+			"differe": "Tu connais Jeanzantest. Ici, les vagues arrivent seules, et tout se paye.",
 			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
 			"etapes": [
@@ -45,14 +47,28 @@
 			"id": "combat", "nom": "Un combat plus serré", "court": "Combat", "minutes": 6, "pret": true,
 			"differe": "Sur Jeanzantest, la foule. Ici, peu d'ennemis, mais solides, qui frappent chacun leur tour.",
 			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
-			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}],
+			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}, {"issue": 454, "quoi": "Le nécromancien des vagues"}],
 			"etapes": [
 				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Laisse-les frapper. Quand l'un lève sa hache, la terre se fend : dash au tout dernier moment, et ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 3", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
 					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "boule_de_feu", "sert": "sort immédiat ensuite"}]},
 				{"id": "mise_a_mort", "texte": "Achève un chevalier mort.", "aide": "Quand il n'a presque plus de vie, colle-toi à lui : la première case se cerne d'acier.", "commande": "/ennemis_appeler squelette_chevalier 2", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] mise à mort :"}, "arreter": true,
 					"touches": [{"nom": "1", "sert": "achever, au contact"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]},
-				{"id": "vague", "texte": "Repousse la vague 15.", "aide": "Un golem d'os et un chevalier mort viennent avec eux. Esquive leurs gros coups : ils restent ouverts juste après.", "commande": "/vague 15", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 15 finie"}, "arreter": true,
-					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}, {"actions": ["objet_1"], "sert": "premier objet de la barre"}]}
+				{"id": "vague", "texte": "Repousse la vague 14.", "aide": "Un nécromancien se tient loin derrière et relève ceux qui tombent. Quand la terre bouge sous les morts, un coup puissant coupe son sort.", "commande": "/vague 14", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 14 finie"}, "arreter": true,
+					"touches": [{"sort": "coup_puissant", "sert": "couper son sort"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}, {"actions": ["objet_1"], "sert": "premier objet de la barre"}]}
+			]
+		},
+		{
+			"id": "feux", "nom": "Les feux d'alarme", "court": "Feux", "minutes": 4, "pret": true, "systeme": "lieu_feux",
+			"differe": "Tout est nouveau ici. Les feux que tu allumes comptent pour le dernier chapitre.",
+			"debut": "/lieu feux", "a_neuf": "/lieu feux veille", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
+			"choix": [],
+			"etapes": [
+				{"id": "torche", "texte": "Prends une torche au brasero.", "lieu": "/lieu feux", "fait": {"trace": "\\[porter\\] .* : pris"},
+					"touches": [{"nom": "Clic droit", "sert": "prendre une torche"}]},
+				{"id": "premier", "texte": "Allume le premier bûcher, juste à côté.", "aide": "Reste contre le bois, la torche à la main. Si tu l'as perdue, le brasero en donne une autre.", "fait": {"trace": "\\[lieu\\] feux : feu 1 allumé"},
+					"touches": [{"nom": "Clic droit", "sert": "prendre une torche"}]},
+				{"id": "colline", "texte": "Porte le feu au bûcher de la colline, puis regarde au loin.", "aide": "Il est au nord-est, tenu par deux gardes. Leur souffle éteint ta torche : un feu qui brûle la ranime. Une fois ce bûcher pris, les suivants répondent.", "fait": {"trace": "\\[lieu\\] feux : feu 4 allumé"},
+					"touches": [{"sort": "dash", "sert": "sortir de la charge"}, {"sort": "blocage", "sert": "lancer la torche"}, {"cle": "F", "sert": "la poser"}, {"nom": "Clic droit", "sert": "la reprendre"}]}
 			]
 		},
 		{
@@ -68,7 +84,7 @@
 			]
 		},
 		{
-			"id": "forteresse", "nom": "La forteresse et l'éléphant", "court": "Forteresse", "minutes": 7, "pret": true,
+			"id": "forteresse", "nom": "La forteresse et l'éléphant", "court": "Forteresse", "minutes": 5, "pret": true,
 			"differe": "Tu connais le château. Celui-ci est refait, et ses murs se cassent.",
 			"debut": "/lieu porte", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 447, "quoi": "Un château plus sombre, la Forteresse du Nord"}, {"issue": 352, "quoi": "Les éléphants de guerre"}],
@@ -80,51 +96,57 @@
 			]
 		},
 		{
-			"id": "dragons", "nom": "Cethiel et Vorndrak ensemble", "court": "Dragons", "minutes": 9, "pret": false, "systeme": "duel_dragons",
-			"differe": "Tu connais Cethiel et le dragon vert, l'un après l'autre. Ici, ils se battent à deux.",
-			"debut": "/lieu lac", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres", "collier", "cape", "brassards", "ceinturon", "anneau_vie", "anneau_esprit", "gemme"], "objets": {"grande_potion_vie": 10}, "sorts": true,
-			"choix": [{"issue": 131, "quoi": "Ce que deviennent les deux dragons"}, {"issue": 126, "quoi": "À quoi servent les îles"}],
-			"etapes": [
-				{"id": "lac", "texte": "Bats Cethiel, avec Vorndrak au-dessus de toi.", "aide": "Sa roche arrête tes coups. Pour l'ouvrir, attire d'abord sa charge dans un rocher ou dans le feu. L'or se pare, la braise s'esquive.", "commande": "/dragons 1", "bouton": "Lancer le combat", "fait": {"tues": 1, "sorte": "dragon_boss"}, "arreter": true,
-					"touches": [{"sort": "dash", "sert": "esquiver la braise"}, {"sort": "blocage", "sert": "parer l'or"}]}
-			]
-		},
-		{
-			"id": "sauron", "nom": "Un aperçu de Sauron", "court": "Sauron", "minutes": 4, "pret": true, "systeme": "boss_final",
-			"differe": "Tout est nouveau ici. Personne ne te demande de gagner.",
-			"debut": "/lieu chateau", "niveau": 60, "rarete": "legendaire", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 10}, "sorts": true,
-			"choix": [],
-			"etapes": [
-				{"id": "tenir", "texte": "Tiens deux minutes face à lui.", "commande": "/phase 1", "bouton": "Lancer le combat", "fait": {"tenir_s": 120}, "unite": " secondes", "arreter": true,
-					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]}
-			]
-		},
-		{
 			"id": "maison", "nom": "Une maison", "court": "Maison", "minutes": 4, "pret": true, "systeme": "maquette",
-			"differe": "Tout est nouveau ici.",
-			"debut": "/teleporter x=-35 z=156", "niveau": 15, "range_les_maisons": true,
+			"differe": "Tout est nouveau ici : une maison où dormir, et de quoi bâtir la tienne.",
+			"debut": "/teleporter x=26.6 z=151", "niveau": 15, "objets": {"buche": 10, "pierre": 10},
 			"choix": [{"issue": 319, "quoi": "Construire une maison"}],
 			"etapes": [
-				{"id": "poser", "texte": "Fais apparaître une maison.", "commande": "/poser maison x=-35 z=144", "bouton": "Poser la maison", "fait": {"trace": "\\[maquette\\] n° \\d+, maison posé"},
-					"touches": []},
 				{"id": "porte", "texte": "Ouvre la porte et entre.", "fait": {"trace": "\\[porte\\] ouverte"},
 					"touches": [{"nom": "Clic droit", "sert": "ouvrir, fermer"}]},
 				{"id": "lit", "texte": "Tu es blessé : repose-toi dans le lit.", "aide": "Il faut un peu de calme avant de dormir.", "vie_part": 0.5, "fait": {"trace": "\\[lit\\] relevé"},
 					"touches": [{"nom": "Clic droit", "sert": "s'allonger"}]},
-				{"id": "coffre", "texte": "Ouvre le coffre personnel.", "aide": "Ce que tu y ranges survit à la mort.", "fait": {"trace": "\\[fenetre\\] ouverte : coffre personnel"},
-					"touches": [{"nom": "Clic droit", "sert": "ouvrir"}]}
+				{"id": "sol", "texte": "Dehors, bâtis un sol.", "aide": "Vert, il tient ; rouge, le bandeau dit pourquoi. Le bois et la pierre sont dans ton sac.", "fait": {"trace": "\\[butin\\] construit \\(sol\\)"},
+					"touches": [{"cle": "H", "sert": "bâtir, finir"}, {"nom": "1", "sert": "un sol"}, {"nom": "Clic gauche", "sert": "poser"}]},
+				{"id": "brasero", "texte": "Pose un brasero sur ce sol.", "aide": "Descends d'abord : on ne pose rien sous ses pieds. Le lit, le coffre et l'armoire se posent pareil ; après une mort, on repart de son lit.", "fait": {"trace": "\\[butin\\] construit \\(brasero\\)"},
+					"touches": [{"nom": "8", "sert": "un brasero"}, {"cle": "R", "sert": "tourner"}, {"nom": "Clic gauche", "sert": "poser"}, {"cle": "H", "sert": "bâtir, finir"}]}
 			]
 		},
 		{
-			"id": "libre", "nom": "Bac à sable", "court": "Libre", "minutes": 2, "pret": true,
-			"differe": "Deux choses de plus, sans ordre. Rien n'est obligatoire.",
-			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"bombe_choc": 5, "potion_vie": 5}, "sorts": true,
-			"choix": [{"issue": 285, "quoi": "Les objets à lancer"}],
+			"id": "dragons", "nom": "Cethiel, ses petits et Vorndrak", "court": "Dragons", "minutes": 6, "pret": true, "systeme": "duel_dragons",
+			"differe": "Tu connais Cethiel et le dragon vert, l'un après l'autre. Ici, ils se battent à deux. Trois moments de leur combat.",
+			"debut": "/lieu lac", "niveau": 20, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres", "collier", "cape", "brassards", "ceinturon", "anneau_vie", "anneau_esprit", "gemme"], "objets": {"grande_potion_vie": 10}, "sorts": true,
+			"choix": [{"issue": 131, "quoi": "Ce que deviennent les deux dragons"}, {"issue": 126, "quoi": "À quoi servent les îles"}],
 			"etapes": [
-				{"id": "bombe", "texte": "Lance une bombe de choc sur ces cinq squelettes.", "aide": "Glisse-la d'abord du sac vers ta barre d'objets.", "commande": "/ennemis_appeler squelette_guerrier 5", "bouton": "Les appeler", "fait": {"trace": "projeté en l'air"}, "arreter": true,
-					"touches": [{"actions": ["inventaire"], "sert": "le sac"}, {"actions": ["objet_1"], "sert": "premier objet de la barre"}]},
-				{"id": "chateau", "texte": "Promène-toi où tu veux.", "lieu": "/lieu chateau", "bouton": "Au château", "fait": {"bouton": "C'est fini"},
-					"touches": []}
+				{"id": "roche", "texte": "Fais charger Cethiel dans un rocher.", "aide": "Sa roche arrête tes coups ; le choc l'ouvre. L'or se pare, la braise s'esquive.", "commande": "/dragons 1", "bouton": "Lancer le combat", "fait": {"trace": "\\[duel\\] roche de Cethiel ouverte"}, "arreter": true,
+					"touches": [{"sort": "dash", "sert": "esquiver la braise"}, {"sort": "blocage", "sert": "parer l'or"}]},
+				{"id": "couvee", "texte": "Abats les deux petits de Cethiel.", "aide": "Le gardien d'abord. Puis le voleur : il prend les runes de sa mère, et elles éclatent sur elle s'il tombe tout près.", "commande": "/dragons 4", "bouton": "Lancer le combat", "fait": {"trace": "\\[duel\\] le voleur tombe"}, "arreter": true,
+					"touches": [{"actions": ["cible_suivante"], "sert": "cible suivante"}, {"sort": "dash", "sert": "sortir du rond de braise"}]},
+				{"id": "vol", "texte": "Affronte Vorndrak en plein ciel pendant une minute.", "aide": "Le tremplin est devant toi. Si tu touches le sol, un autre s'allume.", "commande": "/dragons vol", "bouton": "Au tremplin", "fait": {"tenir_s": 60, "en_vol": true}, "unite": " secondes", "arreter": true,
+					"touches": [{"nom": "Regard en bas", "sert": "piquer"}, {"nom": "Regard en haut", "sert": "remonter"}, {"sort": "dash", "sert": "dash, même en l'air"}]}
+			]
+		},
+		{
+			"id": "sauron", "nom": "Le combat final, trois aperçus", "court": "Combat final", "minutes": 7, "pret": true, "systeme": "boss_final",
+			"differe": "Tout est nouveau ici. Personne ne te demande de gagner.",
+			"debut": "/lieu chateau", "niveau": 60, "rarete": "legendaire", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 10}, "sorts": true,
+			"choix": [{"issue": 803, "quoi": "Le Kraken en vieux poulpe"}],
+			"etapes": [
+				{"id": "kraken", "texte": "Fais avaler un oursin au Kraken.", "aide": "Le courant te porte. Deux oursins attendent de chaque côté de lui : frappe-en un jusqu'au carrefour dont le courant fort mène à sa gueule.", "commande": "/plateforme eau", "bouton": "Plonger", "fait": {"trace": "\\[boss eau\\] .*oursin avalé"}, "arreter": true,
+					"touches": [{"sort": "coup_puissant", "sert": "frapper un oursin"}, {"sort": "dash", "sert": "échapper à la gueule"}, {"sort": "blocage", "sert": "parer l'or"}]},
+				{"id": "boule", "texte": "Chez l'esprit de la foudre, pare une boule d'éclairs.", "aide": "D'abord la porte : prends une charge à un pylône, pose-la au sol devant l'arche. Rien ne s'ouvre ? Essaie l'autre. La boule vient après le pont.", "commande": "/plateforme foudre", "bouton": "Y monter", "fait": {"trace": "\\[boss final\\] foudre, phase \\d : boule parée"}, "arreter": true,
+					"touches": [{"sort": "blocage", "sert": "parer la boule"}, {"sort": "dash", "sert": "sortir de l'éclair"}]},
+				{"id": "tenir", "texte": "Reste une minute et demie face à Sauron.", "aide": "Quand tu tombes, le combat repart aussitôt.", "commande": "/phase 1", "bouton": "Lancer le combat", "fait": {"tenir_s": 90}, "unite": " secondes", "arreter": true,
+					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]}
+			]
+		},
+		{
+			"id": "siege", "nom": "L'aube du grand siège", "court": "Siège", "minutes": 5, "pret": true, "carte": "grand_siege",
+			"differe": "Une autre carte, la nuit, sous la pluie. L'armée des morts a passé le mur : il reste une porte.",
+			"debut": "/nuit attente", "niveau": 60, "objets": {"potion_vie": 8}, "sorts": true,
+			"choix": [{"issue": 521, "quoi": "Les feux d'alarme et l'aube du grand siège"}],
+			"etapes": [
+				{"id": "aube", "texte": "Tiens la dernière porte jusqu'à l'aube.", "aide": "Leur chef vient pour toi. Au lever du jour, regarde la crête : les feux que tu as allumés décident de qui arrive. Si tu tombes ou si la porte cède, reprends avec le bouton.", "commande": "/nuit porte", "bouton": "À la dernière porte", "fait": {"trace": "\\[siege\\] .*la nuit est tenue"},
+					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}, {"actions": ["objet_1"], "sert": "premier objet de la barre"}]}
 			]
 		}
 	]

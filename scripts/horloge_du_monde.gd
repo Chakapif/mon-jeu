@@ -34,6 +34,9 @@ signal pas(secondes: float)
 
 const SYSTEME := "horloge_du_monde"
 const GROUPE := &"horloge_du_monde"
+## Un nœud de ce groupe dont en_cours() est vrai arrête le temps : une étape de la découverte
+## guidée (decouverte.gd). Rien n'est annulé, l'événement vient après.
+const RETIENT := &"retient_le_monde"
 const PAS_S := 0.5
 const ATTENTE := "attente"
 const SIGNES := "signes"
@@ -169,6 +172,8 @@ func pourquoi_arretee() -> String:
 	var arbre := get_tree()
 	if arbre.get_first_node_in_group("prechauffage") != null:
 		return "chargement"
+	if arbre.get_nodes_in_group(RETIENT).any(_en_cours):
+		return "étape de la découverte en cours"
 	var heros := arbre.get_first_node_in_group("joueur")
 	if heros == null:
 		return "pas de héros"
