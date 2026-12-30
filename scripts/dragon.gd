@@ -154,7 +154,7 @@ func _construire_dragon() -> void:
 	_fiche = MODELES[modele]
 	var dragon: Node3D = load(_fiche["scene"]).instantiate()
 	if modele == "vorndrak":
-		Peau.habiller(dragon, "", "le dragon « %s »" % name)
+		Peau.habiller(dragon, "", "dans le ciel")
 	var echelle := echelle_du_corps(modele, envergure)
 	dragon.scale = Vector3.ONE * echelle
 	dragon.position.y = -_fiche["centre"] * echelle

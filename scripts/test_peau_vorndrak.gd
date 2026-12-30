@@ -43,7 +43,7 @@ func _verifier(ok: bool, texte: String) -> void:
 func _donnees() -> void:
 	var fiche := Peau.fiche()
 	_verifier(Peau.choisie() == Peau.ACTUELLE, "par défaut, l'actuelle (%s)" % Peau.choisie())
-	_verifier(fiche["peaux"].size() == 4, "quatre peaux à comparer : %s" % fiche["peaux"].keys())
+	_verifier(fiche["peaux"].size() == 4, "quatre peaux à comparer : %s" % [fiche["peaux"].keys()])
 	var rouges := []
 	for peau: String in fiche["peaux"]:
 		var sienne: Dictionary = fiche["peaux"][peau]
