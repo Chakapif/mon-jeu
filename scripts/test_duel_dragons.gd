@@ -1161,7 +1161,9 @@ func _pose() -> void:
 		# Avant Cethiel : il se retire, elle continue seule, il revient à sa mort.
 		var reste: int = cible.personnage.obtenir_pv()
 		var part_restante: float = float(reste) / cible.personnage.obtenir_pv_max()
-		# Il part en rasant le héros, s'il a le ciel libre ; jamais d'un bond.
+		# Il part en rasant le héros, s'il a le ciel libre ; jamais d'un bond. Mesuré depuis là où
+		# était le héros à cet instant : Cethiel peut le bousculer de quelques mètres entre-temps.
+		var place := _heros.global_position
 		var pres := Vector2(INF, 0.0)
 		var bond := 0.0
 		var libre: bool = not _duel._passage.is_empty()
@@ -1169,13 +1171,13 @@ func _pose() -> void:
 		for i in 60 * 7:
 			await physics_frame
 			var lui: Vector3 = _duel.combat._dragon.corps().global_position
-			var a_plat := Vector2(lui.x - _heros.global_position.x, lui.z - _heros.global_position.z).length()
+			var a_plat := Vector2(lui.x - place.x, lui.z - place.z).length()
 			if a_plat < pres.x:
-				pres = Vector2(a_plat, lui.y - _heros.global_position.y)
+				pres = Vector2(a_plat, lui.y - place.y)
 			bond = maxf(bond, lui.distance_to(avant_lui) * 60.0)
 			avant_lui = lui
 		passages += int(libre)
-		_verifier(bond < 90.0 and (not libre or pres.x < 6.0 and pres.y > 8.0 and pres.y < 22.0), "moment %d : il part %s (au plus près : %.1f m à plat, %.0f m plus haut), %.0f m/s au plus" % [
+		_verifier(bond < 90.0 and (not libre or pres.x < 2.0 and pres.y > 8.0 and pres.y < 22.0), "moment %d : il part %s (au plus près : %.1f m à plat, %.0f m plus haut), %.0f m/s au plus" % [
 			rang + 1, "en passant au-dessus du héros" if libre else "sans passage, le ciel est pris", pres.x, pres.y, bond])
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 60.0 and _attaques.phase == _attaques.Phase.REPOS,
