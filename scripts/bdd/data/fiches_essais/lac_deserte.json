@@ -1,6 +1,7 @@
 {
 	"id": "lac_deserte",
 	"nom": "Les squelettes fuient le lac des dragons",
+	"f1": "boss/dragons",
 	"description": "Quand Cethiel et Vorndrak commencent à se battre, les squelettes postés autour du lac s'enfuient. Aucun ne disparaît sous tes yeux, et ils ne donnent rien. Le combat fini, ils retrouvent leur poste, jamais sur toi.",
 	"ou": "Autour du lac, à moins de 75 m.",
 	"lieu": null,

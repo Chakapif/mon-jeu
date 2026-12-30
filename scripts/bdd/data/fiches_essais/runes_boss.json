@@ -1,6 +1,7 @@
 {
 	"id": "runes_boss",
 	"nom": "Runes des boss",
+	"f1": "boss/dragons",
 	"description": "Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.",
 	"ou": "Contre Cethiel et Vorndrak.",
 	"lieu": null,
