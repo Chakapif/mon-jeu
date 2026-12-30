@@ -114,19 +114,20 @@ func _veiller() -> void:
 	if lui == null:
 		return
 	var quete := str(reglages["quete"])
+	var au_plancher: bool = acte.en_cours(quete, "plancher")
+	var sauve: bool = acte.memoire().sait("sauve:enfant")
+	# D'abord ce que dit la mémoire : une autre partie, un essai qui repart de plus tôt, un
+	# choix fait sans lui (commande d'essai).
+	if etat == Etat.ASSIS and not sauve:
+		_recacher()
+	elif not au_plancher and (etat in [Etat.SORT, Etat.SUIT, Etat.ATTEND] or etat != Etat.ASSIS and sauve):
+		_reprendre()
 	if acte.en_cours(quete, "tables"):
 		_vu(lui, tables, float(reglages["tables_vues_m"]), "les tables")
 	elif acte.en_cours(quete, "portes"):
 		_vu(lui, portes, float(reglages["portes_vues_m"]), "les portes")
-	elif acte.en_cours(quete, "plancher"):
+	elif au_plancher:
 		_veiller_l_enfant(lui)
-	elif etat in [Etat.SORT, Etat.SUIT, Etat.ATTEND]:
-		# Le choix s'est fait sans lui (commande d'essai) : il va où la mémoire le dit.
-		_reprendre()
-	elif etat != Etat.ASSIS and acte.memoire().sait("sauve:enfant"):
-		_reprendre()
-	elif etat == Etat.ASSIS and not acte.memoire().sait("sauve:enfant"):
-		_recacher()  # une autre partie, ou un essai qui repart de plus tôt
 
 
 func _vu(lui: Node3D, choses: Array[Node3D], pres_m: float, quoi: String) -> void:
