@@ -73,7 +73,7 @@
 		"_pas": "Il avance en frappant, jusqu'à cette distance de sa cible.",
 		"coups_sur_place": 2, "recul_s": 0.55, "recul_vitesse": 7.0,
 		"_coups_sur_place": "Après ce nombre de coups donnés du même endroit, il se dégage d'un bond en arrière.",
-		"de_face_part": 0.2, "coiffe_part": 0.35, "face_deg": 80,
+		"de_face_part": 0.2, "de_dos_part": 1.0, "coiffe_part": 0.35, "face_deg": 80,
 		"abattre": {"annonce_s": 1.05, "part_a_m": 3.4, "rayon_m": 2.9, "degats_part": 0.45, "repos_s": 1.7, "clip": "2H_Melee_Attack_Chop", "impact_s": 0.8},
 		"trancher": {"annonce_s": 0.9, "rayon_m": 3.6, "part_a_m": 2.8, "degats_part": 0.27, "repos_s": 0.6, "clip": "1H_Melee_Attack_Slice_Diagonal", "impact_s": 0.55},
 		"faucher": {"annonce_s": 0.85, "rayon_m": 4.3, "part_a_m": 3.4, "angle_deg": 150, "degats_part": 0.27, "repos_s": 0.7, "clip": "2H_Melee_Attack_Slice", "impact_s": 0.7},
