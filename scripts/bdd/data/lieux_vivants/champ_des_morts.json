@@ -57,24 +57,9 @@
 		},
 		"crane": {
 			"fichier": "res://assets/chateau_nord/objets/crane.glb"
-		},
-		"charrette_brisee": {
-			"fichier": "res://assets/bris/charrette_brisee.glb",
-			"bloque": "boite"
 		}
 	},
 	"pieces": [
-		{
-			"modele": "charrette_brisee",
-			"x": -9.0,
-			"z": 7.0,
-			"tour_deg": 25,
-			"penche_deg": [
-				6,
-				172
-			],
-			"enfonce": -0.95
-		},
 		{
 			"modele": "epee",
 			"x": 3.1,
