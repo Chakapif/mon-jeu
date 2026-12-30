@@ -49,6 +49,11 @@ func _poser(ou: Vector3) -> void:
 
 func _ouvrir_la_carte(carte := "jeanzantest") -> void:
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	await _suivre_la_carte(carte)
+
+
+# Celle qui s'ouvre, ou que la mort vient de recharger.
+func _suivre_la_carte(carte := "jeanzantest") -> void:
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.has_node("Vagues"):
@@ -246,6 +251,7 @@ func _les_paquets() -> void:
 		var vus := {}
 		var vivants_max := 0
 		var coupe := false
+		var archers := 0  # l'éléphant mort, ses deux archers descendent se battre : la vague les compte en plus
 		for i in 300:
 			_joueur.assaut.vie = 1.0
 			await _secondes(0.25)
@@ -257,9 +263,11 @@ func _les_paquets() -> void:
 			if i % 40 == 39 and _vagues.ennemis_vivants().size() > 45:  # on en tue pour laisser venir les derniers
 				for e in _vagues.ennemis_vivants().slice(0, 36):
 					_tuer(e)
-			if vus.size() == cas[1]:
+					archers += 2 if e.get_meta("sorte") == "elephant_guerre" else 0
+			if vus.size() == cas[1] + archers:
 				break
-		_verifier(vus.size() == cas[1] and vivants_max > 45 and vivants_max <= 72 and not coupe, "vague %d : %d en tout, %d vivants au plus, aucun paquet coupé" % [cas[0], vus.size(), vivants_max])
+		_verifier(vus.size() == cas[1] + archers and _vagues._total == vus.size() and vivants_max > 45 and vivants_max <= 72 and not coupe, "vague %d : %d en tout, dont %d archers descendus, %d vivants au plus, aucun paquet coupé" % [
+			cas[0], vus.size(), archers, vivants_max])
 		_vagues.commande(PackedStringArray(["stop"]))
 		await _secondes(0.2)
 		_verifier(_vagues.ennemis_vivants().is_empty() and _joueur.quetes.situation("quete_vagues") == "a_donner", "/vague stop : plus personne, elle la repropose")
@@ -290,8 +298,10 @@ func _le_butin() -> void:
 	var un: Node = _vagues.ennemis_vivants()[0]
 	_verifier(is_equal_approx(un.raretes_du_butin["epique"], 8.5) and is_equal_approx(un.part_de_recompense, 0.24)
 		and un.experience_donnee == roundi(un.donnees["experience_donnee"] * 0.24), "ceux de la vague 5 portent leurs chances, et un quart de l'expérience")
-	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.get("marche") == null and "raretes_du_butin" in e)
-	_verifier(du_monde.all(func(e: Node) -> bool: return e.raretes_du_butin.is_empty() and e.part_de_recompense == 1.0), "pas ceux de la carte")
+	# Les archers encore dans la nacelle ne marchent pas, mais ils sont venus avec la vague.
+	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get("marche") == null and "raretes_du_butin" in e and not str(e.get_meta("origine", "")).begins_with("vague"))
+	_verifier(not du_monde.is_empty() and du_monde.all(func(e: Node) -> bool: return e.raretes_du_butin.is_empty() and e.part_de_recompense == 1.0), "pas ceux de la carte")
 	_vagues.commande(PackedStringArray(["stop"]))
 
 
