@@ -6,6 +6,7 @@ extends Node3D
 ##     feu.eteindre(0.6)      feu.allumer()
 ##     feu.suivre_son_porteur()      portée : la flamme reste entière au bout, même en courant
 ## Les images et le shader sont ceux des sorts (Unity Labs, CC0). La lampe vacille.
+## [param portee_m] à 0 : la flamme seule, sans lampe.
 
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
 const FLAMMES := preload("res://assets/effets/unity_labs/flamme_16x4.webp")
@@ -60,6 +61,10 @@ func _monter(taille: float, portee_m: float) -> void:
 	fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)])
 	_feu.color_ramp = fondu
 	add_child(_feu)
+	if portee_m <= 0.0:
+		lampe.free()
+		lampe = null
+		return
 	lampe.light_color = COULEUR
 	lampe.omni_range = portee_m
 	lampe.omni_attenuation = 1.2
@@ -82,6 +87,8 @@ static func _peinture() -> ShaderMaterial:
 
 
 func _process(delta: float) -> void:
+	if lampe == null:
+		return
 	_temps += delta
 	lampe.visible = _part > 0.01
 	lampe.light_energy = energie * _part * (0.86 + 0.1 * sin(_temps * 9.0) + 0.06 * sin(_temps * 23.7))

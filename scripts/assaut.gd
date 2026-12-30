@@ -27,6 +27,7 @@ const CADEAUX_MAX := 4  # un par coin
 const CHEMIN := "res://scripts/bdd/data/assauts.json"
 const CHEMIN_TEXTES := "res://scripts/bdd/data/luthien.json"
 const VAGUE_MAX := 100000  # au-delà, une sauvegarde est abîmée
+const REPARATIONS_MAX := 40  # pareil : le prix sortirait des nombres permis
 
 const _UNITES := ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
 	"onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"]
@@ -40,6 +41,8 @@ static var _derniere_dite := {}  # clé -> rang de la dernière phrase
 var prochaine := 1
 ## Vie du château, de 0 à 1.
 var vie := 1.0
+## Les crans du prix chez Gaspard (reparation_du_chateau.gd).
+var reparations := 0
 ## Luthien a été atteinte : pas de récompense pour cette vague.
 var atteinte := false
 var temps_s := 0.0
@@ -83,6 +86,11 @@ static func textes() -> Dictionary:
 	if _phrases.is_empty():
 		_phrases = _lire(CHEMIN_TEXTES)
 	return _phrases
+
+
+## Un mot du jeu qui change avec la carte (assauts.json, « mots ») : « Le château est tombé ».
+static func mot(cle: String) -> String:
+	return reglages()["mots"][cle]
 
 
 static func _lire(chemin: String) -> Dictionary:
@@ -280,6 +288,7 @@ func graine_de_la_partie() -> int:
 
 ## La vague est repoussée : le château regagne un peu de sa vie.
 func reussir() -> void:
+	reparations = maxi(reparations - 1, 0)
 	if prochaine == derniere():
 		gagnee = true
 	else:
@@ -327,7 +336,7 @@ func abimer(secondes: float, dedans: int) -> bool:
 	return vie <= 0.0
 
 
-## Rend une part de sa vie au château (carte « Coup de truelle »).
+## Rend une part de sa vie au château (reparation_du_chateau.gd).
 func soigner(part: float) -> void:
 	vie = clampf(vie + part, 0.0, 1.0)
 	change.emit()
@@ -434,7 +443,7 @@ static func en_lettres(nombre: int) -> String:
 # --- La sauvegarde ---------------------------------------------------------------
 
 func vers_dictionnaire() -> Dictionary:
-	return {"prochaine": prochaine, "vie": vie, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
+	return {"prochaine": prochaine, "vie": vie, "reparations": reparations, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
 		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
 		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate(), "cadeaux_dus": cadeaux_dus,
 		"offrandes": offrandes.duplicate(true)}
@@ -444,6 +453,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var fin := derniere() if derniere() > 0 else VAGUE_MAX
 	prochaine = clampi(int(_nombre(donnees, "prochaine", 1.0)), 1, fin)
 	vie = clampf(_nombre(donnees, "vie", 1.0), 0.0, 1.0)
+	reparations = mini(_entier(donnees, "reparations"), REPARATIONS_MAX)
 	temps_s = _nombre(donnees, "temps_s", 0.0)
 	tues = _entier(donnees, "tues")
 	meilleure_foule = _entier(donnees, "meilleure_foule")
