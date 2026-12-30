@@ -14,6 +14,8 @@
 	"tourbillon_lames": {"contact": 427, "baton": 556},
 	"fleche_explosive": {"distance": 738},
 	"tir_en_eventail": {"distance": 369},
+	"pluie_fleches_elfe": {"distance": 62},
+	"pluie_meteores_mage": {"contact": 583, "distance": 462, "baton": 758},
 	"mise_a_mort": {"contact": 311, "distance": 246, "baton": 404},
 	"mise_a_mort_pied": {"contact": 311, "distance": 246, "baton": 404}
 }
