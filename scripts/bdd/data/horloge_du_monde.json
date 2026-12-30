@@ -25,11 +25,26 @@
 		"eclaireur_voit_m": 14,
 		"cor": "",
 		"marche": {"repere_m": 14, "lache_m": 24, "talonne_m": 5, "rancune_s": 8},
-		"_intentions": "Jamais deux fois la même de suite. part : ses chances face aux autres. des_la : à partir de cette venue. troupe : la part de la vague qui vient, sans géant si moins de 1 ; 0, elle passe au loin et ne vient pas. coups : au château, au plus.",
+		"_intentions": "Jamais deux fois la même de suite. part : ses chances face aux autres. des_la : à partir de cette venue. troupe : la part de la vague qui vient, sans géant si moins de 1 ; 0, elle passe au loin et ne vient pas. coups : au château, au plus. pille : un passage ouvert, elle va aux étals.",
 		"intentions": {
-			"porte": {"part": 5, "des_la": 1, "troupe": 1.0, "coups": 6},
+			"porte": {"part": 5, "des_la": 1, "troupe": 1.0, "coups": 6, "pille": true},
 			"eprouver": {"part": 3, "des_la": 2, "troupe": 0.5, "coups": 2},
 			"passer": {"part": 1, "des_la": 3, "troupe": 0.0, "coups": 0}
+		}
+	},
+	"_pillage": "Une vague entrée au château vide les étals du marché et les brûle (etals_pilles.gd). des_la : à partir de cette venue. coups : ce qu'un étal supporte. brule_s : la durée du feu. reste : combien d'articles le marchand sauve, les moins chers. rebatir : combien d'« objet » pour relever l'étal ; le stock perdu, lui, ne revient qu'avec le suivant. etals : le nom de l'étal dans le marché, son marchand, et devant : x et z d'où on le frappe. reste_debout : ce qui n'est pas de la marchandise.",
+	"pillage": {
+		"des_la": 2,
+		"coups": 2,
+		"brule_s": 60,
+		"reste": 2,
+		"objet": "buche",
+		"rebatir": 6,
+		"reste_debout": ["Etal", "Toit", "Table", "Ratelier", "Tonneau", "Tonneau2", "Caisse"],
+		"etals": {
+			"EtalArmes": {"nom": "l'étal d'Isaure", "marchand": "pnj_marchande_armes", "devant": [77, -11.8]},
+			"EtalArmures": {"nom": "l'étal de Thibault", "marchand": "pnj_marchand_armures", "devant": [84, -11.8]},
+			"EtalPotions": {"nom": "l'étal de Gaspard", "marchand": "pnj_marchand", "devant": [68.4, -3.4]}
 		}
 	},
 	"_dragons": "Le ciel noircit pendant les signes. iles_apres_s : sans le héros au bord du lac, les îles montent quand même après ce temps. murs : ce que Vorndrak ouvre au château s'il repart sans combat.",
