@@ -215,7 +215,7 @@ static func demander(parent: Node) -> String:
 		if reponse[0] == "":
 			reponse[0] = "continuer")
 	parent.add_child(boite)
-	boite.popup_centered(Vector2i(620, 0))
+	boite.popup_centered(Vector2i(640, 200))
 	boite.get_ok_button().grab_focus()
 	while reponse[0] == "":
 		await parent.get_tree().process_frame
@@ -242,11 +242,11 @@ static func creer_le_reglage(debug: Node) -> VBoxContainer:
 		bouton.name = "Rendu_" + (c if c != "" else "demander")
 		bouton.text = CHOIX[c]
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rangee.add_child(bouton)
 		bouton.toggle_mode = true
 		bouton.button_group = groupe
 		bouton.set_pressed_no_signal(c == choix_retenu())
 		bouton.pressed.connect(retenir.bind(c, debug, "Échap > Options"))
-		rangee.add_child(bouton)
 	return colonne
 
 

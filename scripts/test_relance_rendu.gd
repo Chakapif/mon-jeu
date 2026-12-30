@@ -121,6 +121,16 @@ func _lancer() -> void:
 	await process_frame
 	_verifier(reponses == ["relancer", "continuer"], "le bouton « Continuer » répond continuer : %s" % [reponses])
 
+	# Échap > Options : rien de retenu, « Me demander » enfoncé.
+	DirAccess.remove_absolute(Relance.chemin_choix)
+	var neuf := Relance.creer_le_reglage(debug)
+	root.add_child(neuf)
+	await process_frame
+	var b_demander := neuf.find_child("Rendu_demander", true, false) as Button
+	_verifier(b_demander != null and b_demander.button_pressed, "Options, rien de retenu : « Me demander » enfoncé")
+	neuf.queue_free()
+	Relance.retenir("continuer", debug, "test")
+
 	# Échap > Options : trois boutons, le choix retenu enfoncé, un clic le change.
 	var reglage := Relance.creer_le_reglage(debug)
 	root.add_child(reglage)
