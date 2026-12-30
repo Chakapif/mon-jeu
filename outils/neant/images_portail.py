@@ -48,8 +48,8 @@ def dessiner_le_bruit(n=1024):
 # --- La gravure ----------------------------------------------------------------------
 
 # Des lunes, des vagues, des cercles et des points : une écriture inventée. Jamais de fût droit
-# avec des traits obliques, ni flèche, éclair, croix, crochet ou losange : tout cela est, ou
-# rappelle, une vraie rune nordique, et plusieurs ont servi d'emblème aux nazis.
+# avec des traits obliques, ni flèche, éclair, croix ou crochet : tout cela est, ou rappelle, une
+# vraie rune nordique, et plusieurs ont servi d'emblème aux nazis. Le double losange, sans pieds, reste.
 def lune(y, r, ouverte):
     """Un arc de 220 degrés. ouverte : où est l'ouverture (0 à droite, 90 en bas, 180 à gauche, 270 en haut)."""
     return ("trait", [(r * np.cos(np.radians(ouverte + a)), y + r * np.sin(np.radians(ouverte + a))) for a in range(70, 291, 10)])
@@ -99,12 +99,9 @@ def dessiner_la_gravure(large=2048, haut=256, signes=34):
     suite = [i for _ in range(signes // len(SIGNES) + 1) for i in hasard.permutation(len(SIGNES))]
     for i in range(signes):
         x = (i + .5) * pas
-        if i % 9 == 4:                                  # deux cercles, de loin en loin
-            for forme in (rond(0, 26), rond(0, 13), point(0, 0, 4)):
-                if forme[0] == "trait":
-                    ligne(traits, [(x + u, 128 + v) for u, v in forme[1]], 7 if forme[1][0][0] > 20 else 5)
-                else:
-                    disque(traits, x + forme[1][0], 128 + forme[1][1], forme[1][2])
+        if i % 9 == 4:                                  # un losange, de loin en loin
+            for demi_l, demi_h, epais in ((27, 52, 7), (12, 24, 5)):
+                ligne(traits, [(x, 128 - demi_h), (x + demi_l, 128), (x, 128 + demi_h), (x - demi_l, 128), (x, 128 - demi_h)], epais)
             continue
         for sorte, quoi in SIGNES[suite[i]]:
             if sorte == "trait":
