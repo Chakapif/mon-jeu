@@ -234,8 +234,9 @@ def patiner(arme, ligne):
 
 def forger(arme, ligne):
     """Du fer forgé sombre à la place d'un métal clair et poli : seules les parties grises
-    (peu de couleur, assez claires) foncent, se salissent et deviennent mates ; le bois et la
-    pierre restent tels quels. « forge » : [clarté gardée, rugosité au moins]."""
+    (peu de couleur, assez claires) et les reflets roses du métal foncent, se salissent et
+    deviennent mates ; le bois rouge et la pierre bleue restent tels quels. « forge » :
+    [clarté gardée, rugosité au moins]."""
     clair, mat = ligne["forge"]
     vues = set()
     for _, p in matieres(arme):
@@ -245,13 +246,16 @@ def forger(arme, ligne):
         vues.add(fond.name)
         c = lire(fond)[:, :3]
         gris = np.clip((.14 - (c.max(1) - c.min(1))) / .08, 0, 1) * np.clip((c.mean(1) - .18) / .15, 0, 1)
+        rose = np.clip((np.minimum(c[:, 0], c[:, 2]) - c[:, 1] - .02) / .06, 0, 1)  # ni le bois ni la pierre
+        gris = np.maximum(gris, rose)
         crasse = np.array([.15, .14, .12])
-        ecrire(fond, c + (c * clair + crasse * (1 - clair) * .5 - c) * gris[:, None])
+        sombre = c.mean(1, keepdims=True) * clair + crasse * (1 - clair) * .5  # sans sa teinte
+        ecrire(fond, c + (sombre - c) * gris[:, None])
         if carte is not None and carte.name not in vues and tuple(carte.size) == tuple(fond.size):
             vues.add(carte.name)
             a = lire(carte)[:, :3]
             a[:, 1] = a[:, 1] + (np.maximum(a[:, 1], mat) - a[:, 1]) * gris
-            a[:, 2] *= 1 - .45 * gris  # moins de reflet de miroir
+            a[:, 2] *= 1 - .6 * gris  # moins de reflet de miroir
             ecrire(carte, a)
 
 
