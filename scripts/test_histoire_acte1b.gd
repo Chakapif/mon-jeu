@@ -168,10 +168,19 @@ func _tester_le_phare() -> void:
 	_verifier(await _attendre(func() -> bool: return phare.porte.fini, 20.0), "le mur tombe, pierre à pierre")
 	_verifier(await _jusqu_a("sommet"), "la porte ouverte : il faut monter")
 	_verifier(not phare.foyer.clic_droit(), "le feu ne s'allume pas d'en bas")
-	_verifier(await _monter_la_rampe(phare), "la rampe se monte à pied, du sable jusqu'au foyer, sans tomber ni buter")
+	_verifier(await _monter_la_rampe(phare, 0.0), "la rampe se monte à pied, du sol, par le milieu, jusqu'au foyer, sans tomber ni buter")
 	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
+	_verifier(await _monter_la_rampe(phare, 0.55), "par le bord du vide, jusqu'au foyer")
+	_verifier(await _monter_la_rampe(phare, -0.45), "contre la tour, jusqu'au foyer")
+	# Le chemin d'un vrai joueur (30/12) : contre la tour jusqu'en (-119.0, 14.3, -164.66), un saut,
+	# posé en (-120.45, 14.92, -165.8). Puis F au foyer, la vraie touche.
+	var saut_de := phare.to_local(Vector3(-119.0, 0.0, -164.66))
+	var saut_vers := phare.to_local(Vector3(-120.45, 0.0, -165.8))
+	_verifier(await _monter_la_rampe(phare, Vector2(saut_de.x, saut_de.z).length() - float(phare.reglages["rampe"]["rayon_m"]),
+		Vector2(saut_de.x, saut_de.z), Vector2(saut_vers.x, saut_vers.z)), "le chemin du joueur, avec son saut, jusqu'au foyer")
 	_verifier(await _attendre(func() -> bool: return phare.foyer.permis and phare.foyer.a_portee(), 2.0), "le foyer est à portée, là où il est arrivé")
-	_verifier(phare.foyer.clic_droit(), "on allume")
+	await _toucher("fouiller")
+	_verifier(phare.foyer.en_cours or phare.allume, "F : on allume")
 	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
 	var tourne: float = phare.get_node("Feu/Faisceau").rotation.y
 	await _images(20)
@@ -237,46 +246,79 @@ func _ecrit_a_plat(phare: Node3D) -> bool:
 	return true
 
 
-# Le vrai corps du héros, poussé comme le ferait le joueur : le long de la rampe, puis, en
-# haut, droit vers le foyer par le palier et la dalle. Il doit y arriver sans buter ni tomber.
-func _monter_la_rampe(phare: Node3D) -> bool:
+# Le vrai contrôleur du héros et la vraie touche : « avancer » tenu, le héros tourné vers où
+# il va comme à la souris. Du sol, le long de la rampe, à [param ecart] de son milieu (+ : vers
+# le vide), puis droit vers le foyer dès que le jeu le dit au sommet (le pilote fait ainsi). Il
+# doit y arriver sans buter ni tomber.
+# Avec [param saut_de] (à plat, dans le phare) : arrivé là, un saut vers [param saut_vers].
+func _monter_la_rampe(phare: Node3D, ecart: float, saut_de := Vector2.INF, saut_vers := Vector2.INF) -> bool:
 	var rampe: Dictionary = phare.reglages["rampe"]
-	var R := float(rampe["rayon_m"])
+	var R := float(rampe["rayon_m"]) + ecart
 	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
-	_poser_au_sol(phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R)))
+	# Au pied, sur le vrai sol : la rampe fait deux tours, son bout est juste au-dessus. Le
+	# rayon part donc de 2 m, sous le premier tour.
+	var pied: Variant = PlaceDeCombat.terrain(current_scene, phare.to_global(Vector3(cos(a) * R, 2.0, sin(a) * R)))
+	_poser(phare.to_global(Vector3(cos(a) * R, (float(pied) - phare.global_position.y if pied != null else 0.0) + 0.3, sin(a) * R)))
 	await _images(10)
-	_joueur.set_physics_process(false)
+	var depart_y := phare.to_local(_joueur.global_position).y
 	var plus_haut := 0.0
-	var vitesse := Vector3.ZERO
 	var en_haut := false
 	var arrive := false
-	for i in 60 * 45:
+	var immobile := 0
+	var saute := false
+	var avant := _joueur.global_position
+	Input.action_press("avancer")
+	for i in 60 * 50:
 		var ici := phare.to_local(_joueur.global_position)
 		plus_haut = maxf(plus_haut, ici.y)
 		var angle := atan2(ici.z, ici.x)
 		var a_plat := Vector2(ici.x, ici.z).length()
 		var radial := Vector3(cos(angle), 0.0, sin(angle))
-		en_haut = en_haut or ici.y > phare.hauteur - 0.3
-		if en_haut and ici.y < phare.hauteur - 1.5:
+		var sommet: bool = phare.au_sommet(ici)
+		if sommet and not en_haut:
+			print("    au sommet à %.2f m de haut, à %.1f m du milieu" % [ici.y, a_plat])
+		en_haut = en_haut or (sommet and saut_de == Vector2.INF)  # le joueur, lui, saute où il a sauté
+		if en_haut and ici.y < phare.hauteur - 2.2:
 			break  # tombé
-		if en_haut and a_plat < 2.45:
-			arrive = _joueur.is_on_floor()
+		if en_haut and a_plat < 2.45 and _joueur.is_on_floor():
+			arrive = true
 			break
-		var devant := -radial * 4.0 if en_haut else \
-			Vector3(-sin(angle), 0.0, cos(angle)) * 4.0 + radial * (R - a_plat) * 3.0
-		var dir := phare.global_transform.basis * devant
-		vitesse.x = dir.x
-		vitesse.z = dir.z
-		vitesse.y = 0.0 if _joueur.is_on_floor() else vitesse.y - 18.0 / 60.0
-		_joueur.velocity = vitesse
-		_joueur.move_and_slide()
+		if saut_de != Vector2.INF and not saute and ici.y > phare.hauteur - 1.5 \
+				and wrapf(angle - saut_de.angle(), -PI, PI) >= 0.0:
+			saute = true
+			en_haut = true
+			print("    saut en %s (%.2f m de haut, à %.2f m du milieu)" % [_joueur.global_position.snappedf(0.01), ici.y, a_plat])
+			var g_saut := phare.global_transform.basis * Vector3(saut_vers.x - ici.x, 0.0, saut_vers.y - ici.z)
+			_joueur.tourner(angle_difference(_joueur.cap, atan2(g_saut.x, g_saut.z)))
+			Input.action_press("sauter")
+			await physics_frame
+			Input.action_release("sauter")
+			continue
+		immobile = immobile + 1 if _joueur.global_position.distance_to(avant) < 0.01 else 0
+		avant = _joueur.global_position
+		if immobile > 60:
+			break  # une seconde sans bouger, la touche tenue : il bute
+		var vers := -radial if en_haut else \
+			Vector3(-sin(angle), 0.0, cos(angle)) + radial * (R - a_plat) * 0.8
+		var g := phare.global_transform.basis * vers
+		_joueur.tourner(angle_difference(_joueur.cap, atan2(g.x, g.z)))
 		await physics_frame
-	_joueur.velocity = Vector3.ZERO
-	_joueur.set_physics_process(true)
+	Input.action_release("avancer")
+	await _images(5)
 	var ici := phare.to_local(_joueur.global_position)
-	print("    rampe : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut" % [
-		plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y])
-	return arrive and absf(ici.y - phare.hauteur) < 0.4
+	print("    rampe (à %+.2f m du milieu) : parti de %.1f m, %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut%s" % [
+		ecart, depart_y, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y, ", BUTE" if immobile > 60 else ""])
+	return depart_y < 1.0 and arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
+
+
+# Une vraie touche : celle du clavier liée à l'action (une action fabriquée n'atteint pas
+# _shortcut_input), entrée par la fenêtre comme au clavier.
+func _toucher(action: String) -> void:
+	for appuye in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events(action)[0].duplicate()
+		touche.pressed = appuye
+		root.push_input(touche)
+		await _images(3)
 
 
 # --- Quête 5 ----------------------------------------------------------------------------------

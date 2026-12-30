@@ -156,8 +156,7 @@ func suivre(etape: String, heros: Node3D) -> void:
 			if porte_ouverte:
 				_passage("porte", "porte murée ouverte")
 		"sommet":
-			var rampe: Dictionary = reglages["rampe"]  # en haut : sur la dalle, le palier ou le bout de la rampe
-			if local.y > hauteur - 1.0 and Vector2(local.x, local.z).length() < float(rampe["rayon_m"]) + float(rampe["largeur_m"]) / 2.0 + 0.4:
+			if au_sommet(local):
 				_passage("sommet", "sommet du phare")
 		"allumer":
 			if allume:
@@ -168,6 +167,24 @@ func suivre(etape: String, heros: Node3D) -> void:
 			elif not _gardien_leve:
 				_gardien_leve = true
 				_lever_le_gardien()
+
+
+# En haut : sur la dalle, ou sur le palier et le rebord plein, assez loin des deux bouts du
+# parapet pour que l'épaule du héros n'y touche pas. De là, droit vers le foyer, rien ne bute.
+# Plus bas, la tour et le parapet sont entre lui et le foyer : on ne lui dit pas encore d'y aller.
+func au_sommet(local: Vector3) -> bool:
+	var rampe: Dictionary = reglages["rampe"]
+	var a_plat := Vector2(local.x, local.z).length()
+	var dalle := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
+	if a_plat > float(rampe["rayon_m"]) + float(rampe["largeur_m"]) / 2.0 + 0.4 or local.y < hauteur - 1.2:
+		return false
+	if local.y > hauteur - 0.3 and a_plat < dalle - 0.3:
+		return true  # dans le parapet
+	var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
+	var angle := atan2(local.z, local.x)
+	var marge := deg_to_rad(10.0)
+	return fposmod(fin - angle, TAU) <= deg_to_rad(float(rampe.get("rebord_deg", 32.0))) - marge \
+		or fposmod(angle - fin, TAU) <= float(rampe.get("parapet_apres_palier_rad", 0.6)) - marge
 
 
 func _passage(etape: String, texte: String) -> void:
@@ -317,27 +334,82 @@ func _batir_la_rampe() -> void:
 	var sens := Vector3(-sin(fin + 0.25), 0.0, cos(fin + 0.25))
 	var milieu := Vector3(cos(fin + 0.25), 0.0, sin(fin + 0.25)) * (R - 0.5) + Vector3.UP * (hauteur - 0.15)
 	_bloc_oriente(corps, palier, Transform3D(Basis.looking_at(-sens, Vector3.UP), milieu), bois)
+	_batir_le_rebord(corps, fin)
+
+
+# Les derniers degrés de la rampe montent en pente douce jusqu'à la dalle, sur presque toute
+# sa largeur : sur les rebord_deg du bout, on y tourne vers le foyer quand on veut, la pente en
+# travers reste sous 30°. Avant, sur rebord_naissance_deg, le rebord naît à ras de la rampe et
+# monte doucement (sous 40°, même contre la tour) ; là, entre lui et la dalle, la tour et le
+# parapet font un mur. Contre la tour, une bande à plat : aucun coin de pan ne dépasse. Plein
+# jusqu'à la rampe : aucun creux dessous.
+func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
+	var fiche: Dictionary = reglages["rampe"]
+	var R := float(fiche["rayon_m"])
+	var monte := hauteur / (float(fiche["tours"]) * TAU)  # par radian
+	var dalle := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
+	var dedans := dalle - 0.3
+	var bande := dalle + 0.25  # au-delà des coins des pans
+	var dehors := R + float(fiche["largeur_m"]) / 2.0 - 0.15
+	var plein := deg_to_rad(float(fiche.get("rebord_deg", 32.0)))
+	var naissance := deg_to_rad(float(fiche.get("rebord_naissance_deg", 80.0)))
+	var pas := deg_to_rad(4.0)
+	var a := fin - plein - naissance
+	while a < fin - 0.001:
+		var b := minf(a + pas, fin)
+		var plat_haut := []
+		var plat_bas := []
+		var pente_haut := []
+		var pente_bas := []
+		for angle: float in [a, b]:
+			var rampe := hauteur - (fin - angle) * monte
+			var part := clampf((angle - (fin - plein - naissance)) / naissance, 0.0, 1.0)
+			var y_dedans := rampe + part * (hauteur - rampe)
+			var radial := Vector3(cos(angle), 0.0, sin(angle))
+			var dessous := Vector3.UP * (rampe - 0.35)
+			plat_haut.append([radial * dedans + Vector3.UP * y_dedans, radial * bande + Vector3.UP * y_dedans])
+			plat_bas.append([radial * dedans + dessous, radial * bande + dessous])
+			pente_haut.append([radial * bande + Vector3.UP * y_dedans, radial * dehors + Vector3.UP * rampe])
+			pente_bas.append([radial * bande + dessous, radial * dehors + dessous])
+		for quoi: Array in [[plat_haut, plat_bas], [pente_haut, pente_bas]]:
+			var haut: Array = quoi[0]
+			var bas: Array = quoi[1]
+			_prisme(corps, [haut[0][0], haut[1][0], haut[1][1], haut[0][1]], [bas[0][0], bas[1][0], bas[1][1], bas[0][1]], "Rebord")
+		a = b
+	# Le parapet : de l'autre côté du palier jusqu'à là où le rebord est plein.
+	var de := fin + float(fiche.get("parapet_apres_palier_rad", 0.6))
+	var jusqu_a := fin + TAU - plein
+	var parapet_pas := deg_to_rad(10.0)
+	var c := de
+	while c < jusqu_a - 0.001:
+		var d := minf(c + parapet_pas, jusqu_a)
+		var m := (c + d) / 2.0
+		var longueur := 2.0 * (dalle - 0.12) * sin((d - c) / 2.0) * 1.06
+		var ou := Transform3D(Basis(Vector3.UP, -m), Vector3(cos(m), 0.0, sin(m)) * (dalle - 0.12) + Vector3.UP * (hauteur + 0.45))
+		_bloc_oriente(corps, Vector3(0.24, 0.9, longueur), ou, _pierre)
+		c = d
 
 
 # Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
 # côté, on y monte, rien ne bute sur la tranche basse d'une dalle (obstacles_visibles.gd).
 func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
 	var pente := tan(deg_to_rad(30.0))
-	var haut := {}
-	var bas := {}
-	for bout: int in [-1, 1]:
-		for flanc: int in [-1, 1]:
-			var coin: Vector3 = dalle * Vector3(flanc * taille.x / 2.0, taille.y / 2.0, bout * taille.z / 2.0)
-			var dehors: Vector3 = dalle.basis.x.normalized() * flanc * (maxf(coin.y, 0.0) / pente + 0.05)
-			haut[Vector2i(bout, flanc)] = coin
-			bas[Vector2i(bout, flanc)] = Vector3(coin.x, -0.3, coin.z) + Vector3(dehors.x, 0.0, dehors.z)
-	var faces := [
-		[haut[Vector2i(-1, -1)], haut[Vector2i(-1, 1)], haut[Vector2i(1, 1)], haut[Vector2i(1, -1)]],
-		[bas[Vector2i(-1, -1)], bas[Vector2i(1, -1)], bas[Vector2i(1, 1)], bas[Vector2i(-1, 1)]]]
-	for flanc: int in [-1, 1]:
-		faces.append([haut[Vector2i(-1, flanc)], bas[Vector2i(-1, flanc)], bas[Vector2i(1, flanc)], haut[Vector2i(1, flanc)]])
-	for bout: int in [-1, 1]:
-		faces.append([haut[Vector2i(bout, -1)], bas[Vector2i(bout, -1)], bas[Vector2i(bout, 1)], haut[Vector2i(bout, 1)]])
+	var haut := []
+	var bas := []
+	for coin: Vector2i in [Vector2i(-1, -1), Vector2i(-1, 1), Vector2i(1, 1), Vector2i(1, -1)]:  # (bout, flanc)
+		var dessus: Vector3 = dalle * Vector3(coin.y * taille.x / 2.0, taille.y / 2.0, coin.x * taille.z / 2.0)
+		var ecart: Vector3 = dalle.basis.x.normalized() * coin.y * (maxf(dessus.y, 0.0) / pente + 0.05)
+		haut.append(dessus)
+		bas.append(Vector3(dessus.x + ecart.x, -0.3, dessus.z + ecart.z))
+	_prisme(corps, haut, bas, "Socle")
+
+
+# Un bloc de pierre à six faces : [param haut] et [param bas], quatre coins chacun, dans le
+# même ordre. Il se voit et il porte.
+func _prisme(corps: StaticBody3D, haut: Array, bas: Array, nom: String) -> void:
+	var faces := [haut, [bas[0], bas[3], bas[2], bas[1]]]
+	for k in 4:
+		faces.append([haut[k], bas[k], bas[(k + 1) % 4], haut[(k + 1) % 4]])
 	var trace := SurfaceTool.new()
 	trace.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var points := PackedVector3Array()
@@ -347,18 +419,17 @@ func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
 		points.append_array(PackedVector3Array(face))
 	trace.generate_normals()
 	var vue := MeshInstance3D.new()
-	vue.name = "Socle"
+	vue.name = nom
 	vue.mesh = trace.commit()
 	var pierre := _pierre.duplicate() as StandardMaterial3D
 	pierre.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
 	vue.material_override = pierre
-	corps.add_child(vue)
+	corps.add_child(vue, true)
 	var forme := CollisionShape3D.new()
 	var coque := ConvexPolygonShape3D.new()
 	coque.points = points
 	forme.shape = coque
 	corps.add_child(forme)
-
 
 func _batir_le_sommet() -> void:
 	var r := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
