@@ -105,16 +105,19 @@ func _neuf() -> void:
 	await _images(20)
 
 
-# Un vrai clic droit bref, à ce point de l'écran.
+# Un vrai clic droit bref, à ce point de l'écran (comme test_clic_dessus.gd).
 func _clic_droit(point: Vector2) -> void:
+	var mouvement := InputEventMouseMotion.new()
+	mouvement.position = point
+	root.push_input(mouvement, true)
+	await process_frame
 	for presse: bool in [true, false]:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = MOUSE_BUTTON_RIGHT
 		clic.position = point
-		clic.global_position = point
 		clic.pressed = presse
-		Input.parse_input_event(clic)
-		await _images(2)
+		root.push_input(clic, true)
+		await process_frame
 	await _images(4)
 
 
