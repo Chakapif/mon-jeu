@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lieu_feux.gd
 ##   … -- --seulement=pilote,maladroit --essais=0,3 --trace    (essais : du premier, combien)
 ## Le lieu entier est sur la vraie carte d'essai. Un pilote court toute la chaîne avec les vraies touches. Code 1 si échec.
-## Coupé en trois morceaux qui se jouent chacun seul, en même temps, sous cinq minutes ; ensemble, les 84 vérifications
+## Partagé en trois morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les 84 vérifications
 ## du test entier (641 s d'affilée le 30/12), plus les deux de l'ouverture que chaque morceau refait :
 ##   test_lieu_feux.gd            tout sauf « moyen » et « maladroit » (195 s)
 ##   test_lieu_feux_moyen.gd      moyen (245 s)
