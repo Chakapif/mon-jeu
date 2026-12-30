@@ -45,6 +45,8 @@ func _ouvrir_la_carte() -> void:
 	root.get_node("Sauvegarde").actif = false  # rien n'est lu ni écrit
 	root.get_node("Joueur").reinitialiser()
 	var chemin: String = Cartes.CARTES["essai"]["scene"]
+	# Les météorites tombent au hasard près du héros : elles blesseraient pendant qu'on mesure une chute.
+	Catalogue.forcer_systeme("meteorites", false)
 	var ancienne := current_scene
 	change_scene_to_file(chemin)
 	for i in 600:
