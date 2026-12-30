@@ -154,7 +154,10 @@ func _les_acquis() -> void:
 	var debut: float = talents.valeur("tir_puissant.degats", 100.0)
 	talents = _tout_neuf()
 	_verifier(debut < 102.0 and is_equal_approx(talents.valeur("tir_puissant.degats", 100.0), 140.0), "le tir puissant : +%.0f %% au niveau 1, +40 %% au niveau 60" % (debut - 100.0))
-	_donnees.inventaire.ajouter("arc")
+	for cas: Array in [["epee", 1.15], ["arc", 1.15], ["baton", 1.0]]:
+		_donnees.inventaire.ajouter(cas[0])
+		_donnees.equiper("arme", cas[0])
+		_verifier(is_equal_approx(_donnees.base_automatique(), _donnees.base_automatique(false) * cas[1]), "%s : l'attaque, × %.2f au niveau 60" % cas)
 	_donnees.equiper("arme", "arc")
 	var simple: Dictionary = _donnees.capacite("coup_puissant")
 	talents.mettre("prodigue")
