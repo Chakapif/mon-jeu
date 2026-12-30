@@ -237,7 +237,7 @@
 		"enfant": {
 			"modele": "res://assets/habitants/enfant.glb",
 			"echelle": 1.0,
-			"vitesse": 8.0,
+			"vitesse": 8.6,
 			"suit_m": 24.0,
 			"pres_m": 1.8,
 			"avec_m": 14.0,

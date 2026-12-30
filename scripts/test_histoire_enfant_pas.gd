@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_enfant_pas.gd
 ## Sans aucune option, comme un joueur neuf.
 ## Sur la vraie carte d'essai, la trappe ouverte : le héros marche (1,8 m/s), puis court
-## (8 m/s), image par image, hors du village. L'enfant suit ; on lit ses os : le geste
+## (8,6 m/s, l'allure de l'enfant), image par image, hors du village. L'enfant suit ; on lit ses os : le geste
 ## (marche, puis course), son allure, et la vitesse du pied posé au sol, qui doit rester
 ## petite devant la sienne (le pied qui glisse, c'est elle).
 ## Code 1 si échec.
@@ -79,7 +79,7 @@ func _lancer() -> void:
 	cap.y = 0.0
 	cap = cap.normalized()
 	await _allure(village, squelette, pieds, cap, 1.8, 7.0, "marche")
-	await _allure(village, squelette, pieds, cap, 8.0, 9.0, "course")
+	await _allure(village, squelette, pieds, cap, 8.6, 9.0, "course")
 	_finir()
 
 
