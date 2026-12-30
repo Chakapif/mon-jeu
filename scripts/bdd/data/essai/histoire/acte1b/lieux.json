@@ -41,10 +41,10 @@
 	"echouee": {"x": -10.0, "z": 44.0, "cap_deg": 100.0, "long_m": 0.0, "repeindre": false, "penche_deg": 14.0, "enfonce_m": 2.0, "modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "trappe_tenir_s": 1.6, "portee_m": 3.0},
 	"_soeur": "Elle sort de la cale quand la trappe s'ouvre. place : dans le repère du navire. Sur l'épave, à côté de la trappe.",
 	"soeur": {"pnj": "squelette_bretteur", "nom": "La sœur d'Isaure", "place": [0.0, 0.0, -10.5], "apres_s": 3.0},
-	"_eglise": "Quête 6. x, z : la messe, sans l'église. L'église là (le lieu eglise_noire), la messe est sur son parvis, à parvis_m devant sa porte, et le registre au fond, sous sa lampe. Le prêtre dit sa messe à ses fidèles, en rangs, devant l'autel et ses cierges (cierges : les grands, x et z) ; ils viennent quand le héros est à vient_m × 3. Pendant la messe personne n'est un ennemi ; le héros à trouble_m, ou l'un d'eux frappé, elle est rompue.",
+	"_eglise": "Quête 6. x, z : la messe, sans l'église. L'église là (le lieu eglise_noire), la messe est sur son parvis, à parvis_m devant sa porte, et le registre au fond, sous sa lampe. Le prêtre dit sa messe à ses fidèles, en rangs, devant l'autel et ses cierges (cierges : les grands, x et z) ; ils viennent quand le héros est à vient_m × 3. Pendant la messe personne n'est un ennemi : debout, immobiles, la tête baissée (priere : le geste, et de combien tête et buste s'inclinent) ; le héros à trouble_m, ou l'un d'eux frappé, elle est rompue.",
 	"eglise": {"x": 50.0, "z": -150.0, "vient_m": 22.0, "parvis_m": 10.0, "trouble_m": 6.0, "autel_lumiere": 2.6,
 		"cierges": [[-3.2, 1.2], [3.2, 1.2], [-3.2, 6.0], [3.2, 6.0]],
-		"priere": {"geste": "Skeletons_Inactive_Standing_Pose", "fichier": "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Special.glb"},
+		"priere": {"geste": "Idle_A", "fichier": "res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_General.glb", "tete_rad": 0.55, "buste_rad": 0.18},
 		"pretre": {"pnj": "necromancien", "nom": "Le prêtre"},
 		"fideles": [
 			{"pnj": "squelette_guerrier", "x": -2.2, "z": 3.0},

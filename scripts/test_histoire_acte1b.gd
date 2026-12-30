@@ -340,6 +340,8 @@ func _tester_la_messe() -> void:
 		"pendant la messe : personne n'est une cible")
 	_verifier(en_rangs.all(func(m: Node) -> bool: return m.get_node_or_null("BarreVie") == null or not m.get_node("BarreVie").visible),
 		"pendant la messe : ni barre de vie")
+	_verifier(messe.fideles.all(func(m: Node) -> bool: return not m.modele_racine.find_children("Recueilli", "SkeletonModifier3D", true, false).is_empty()),
+		"pendant la messe : recueillis, la tête baissée")
 	_verifier(messe.get_node_or_null("Autel") != null and messe.get_node("Autel").find_children("*", "OmniLight3D", true, false).size() >= 2,
 		"l'autel et ses cierges allumés")
 	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 9.5))

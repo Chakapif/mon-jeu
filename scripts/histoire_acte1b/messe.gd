@@ -25,6 +25,20 @@ const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 const QUETE := "06_l_eglise_noire"
 const LIEU := "eglise_noire"  # le lieu de l'église (scripts/lieux/eglise/), s'il est sur la carte
 
+## Recueilli : la tête et le buste baissés, par-dessus le geste qu'il joue.
+class Recueilli extends SkeletonModifier3D:
+	var tete := 0.5
+	var buste := 0.15
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var squelette := get_skeleton()
+		for os_et_angle in [["head", tete], ["chest", buste]]:
+			var os := squelette.find_bone(os_et_angle[0])
+			if os >= 0:
+				squelette.set_bone_pose_rotation(os,
+					squelette.get_bone_pose_rotation(os) * Quaternion(Vector3.RIGHT, float(os_et_angle[1])))
+
+
 var reglages: Dictionary
 var pretre: CharacterBody3D
 var fideles: Array[CharacterBody3D] = []
@@ -171,8 +185,9 @@ func _desarmer(mort: CharacterBody3D, oui: bool) -> void:
 			reuni.visible = not oui
 
 
-# Tête basse, les bras le long du corps : un geste des squelettes KayKit, repris sur ces
-# corps (gestes_repris.gd). Sans lui, il garde son repos.
+# Debout, immobile, les bras le long du corps : le repos KayKit d'un homme, repris sur ces
+# corps (gestes_repris.gd) ; la tête et le buste baissés par-dessus (Recueilli). Sans ce
+# geste, il garde son repos, tête baissée quand même.
 func _prier(mort: CharacterBody3D) -> void:
 	var fiche: Dictionary = reglages["eglise"].get("priere", {})
 	var geste := str(fiche.get("geste", ""))
@@ -181,6 +196,13 @@ func _prier(mort: CharacterBody3D) -> void:
 		return
 	if not mort.has_meta("messe_geste"):
 		mort.set_meta("messe_geste", "")
+		var squelettes := mort.modele_racine.find_children("*", "Skeleton3D", true, false)
+		if not squelettes.is_empty():
+			var recueilli := Recueilli.new()
+			recueilli.name = "Recueilli"
+			recueilli.tete = float(fiche.get("tete_rad", 0.5))
+			recueilli.buste = float(fiche.get("buste_rad", 0.15))
+			squelettes[0].add_child(recueilli)
 		if not lecteur.has_animation_library("messe") and AnimationsKayKit.charger(lecteur, mort.modele_racine, "messe",
 				[geste], [geste], [str(fiche["fichier"])], false):
 			_mettre_le_bassin(lecteur.get_animation_library("messe"), mort.modele_racine)
@@ -246,6 +268,8 @@ func _rompre(pourquoi: String) -> void:
 			if mort.has_meta("messe_geste"):
 				mort.lecteur.play(str(mort.bibliotheque_animations) + "/" + str(mort.anim_repos), 0.3)
 				mort.remove_meta("messe_geste")
+			for recueilli in mort.modele_racine.find_children("Recueilli", "SkeletonModifier3D", true, false):
+				recueilli.queue_free()
 	_noter("messe : rompue, %s ; ils se lèvent" % pourquoi)
 
 
