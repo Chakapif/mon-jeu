@@ -10,7 +10,8 @@ extends Node
 ##   - vers le haut, on remonte en la dépensant ;
 ##   - entre les deux, une zone neutre, plus large en vol de combat pour viser un peu
 ##     plus haut ou plus bas sans changer de hauteur ;
-##   - clic gauche maintenu, on regarde autour sans dévier ; relâché, la vue revient.
+##   - clic gauche maintenu, on regarde autour sans changer de cap ; baisser ou lever la
+##     vue pilote pourtant, comme au clic droit : c'est le geste de qui regarde en bas.
 ## « avancer » va un peu plus vite, « reculer » freine et redresse, « sauter » monte et
 ## « descendre » descend. Une touche l'emporte sur un regard contraire. En planeur, deux
 ## appuis brefs sur « sauter » ferment la voile : voir double_appui().
@@ -25,8 +26,6 @@ const DASH := "dash"
 const MONTER := "monter"
 const PIQUER := "piquer"
 const FERMER := "fermer"
-## Vitesse à laquelle la vue revient après avoir regardé autour (degrés par seconde).
-const RETOUR_DE_LA_VUE := 150.0
 
 ## Ce que le planeur a déjà appris au joueur : son rappel ne revient plus de la partie.
 static var _appris := {}
@@ -43,7 +42,6 @@ var _temps := 0.0     # secondes de combat
 var _pique := false   # à cette image, il pique : la descente donne de la vitesse
 var _bilan := {}
 var _regard := 0.0          # celui qui pilote, en degrés au-dessus de l'horizon
-var _regarde_autour := false
 var _presse := false        # « sauter » est tenue
 var _appui_neuf := false    # et vient de l'être, à cette image
 var _appuis := 0            # appuis brefs de suite sur « sauter » ; -1 : autre chose
@@ -87,24 +85,16 @@ func installer(joueur: CharacterBody3D, calque: CanvasLayer, fiche: Dictionary) 
 # --- Le regard et les touches, pour tous les vols -----------------------------------
 
 ## Une image de plus, avant tout le reste : les appuis, puis le regard.
-func lire(delta: float) -> void:
+func lire(_delta: float) -> void:
 	# Compté ici, une seule fois par appui, même tombé entre deux images : un appui compté
 	# deux fois fermerait la voile, ou empêcherait de la fermer.
 	var tenue := Input.is_action_pressed("sauter")
 	_appui_neuf = not _presse and (tenue or Input.is_action_just_pressed("sauter"))
 	_presse = tenue
+	# Avec n'importe quel bouton : un joueur qui baisse la vue au clic gauche veut piquer.
+	# Avant, ce bouton gelait le regard, et le planeur ne piquait jamais.
 	var rig: Node3D = _joueur.camera_rig
-	var degres := rad_to_deg(rig.pitch_pivot.rotation.x)
-	if rig.clic_gauche and not rig.tourne_le_heros():
-		_regarde_autour = true
-		return
-	if _regarde_autour and not rig.en_rotation():
-		degres = move_toward(degres, _regard, RETOUR_DE_LA_VUE * delta)
-		rig.pitch_pivot.rotation.x = deg_to_rad(degres)
-		_regarde_autour = degres != _regard
-		return
-	_regarde_autour = false
-	_regard = degres
+	_regard = rad_to_deg(rig.pitch_pivot.rotation.x)
 
 
 # 1 : tout droit ; -1 : en arrière.

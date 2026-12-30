@@ -113,13 +113,14 @@ func _vol_du_joueur(boutons: Array) -> void:
 	for b in boutons:
 		await _souris(b, true)
 	await _glisser_jusqu_a(REGARD)
+	# Du haut du saut (35 m), un plein piqué touche le sol en moins d'une seconde : un
+	# quart de seconde, puis il redresse.
 	var plus_vite := 0.0
-	for i in 45:
+	for i in 15:
 		await physics_frame
 		plus_vite = maxf(plus_vite, _vitesse())
-		if i % 15 == 14:
-			print("  %.2f s : %s" % [(i + 1) / 60.0, _etat()])
-	_verifier(plus_vite > 1.5 * avant and _vol.jauge() > 0.3, "%s : en 0,75 s, de %.0f à %.0f m/s, jauge à %.0f %%" % [
+	print("  0,25 s : ", _etat())
+	_verifier(plus_vite > 1.5 * avant and _vol.jauge() > 0.3, "%s : en 0,25 s, de %.0f à %.0f m/s, jauge à %.0f %%" % [
 		_nom(boutons), avant, plus_vite, _vol.jauge() * 100.0])
 	# Le grand tremplin monte à 35 m : a-t-on le temps de remonter ?
 	var bas := _joueur.global_position.y
@@ -131,7 +132,7 @@ func _vol_du_joueur(boutons: Array) -> void:
 		monte = maxf(monte, _joueur.global_position.y - bas)
 		if not _vol.actif():
 			break
-	print("  remonté de %.1f m après le piqué, %s" % [monte, "toujours en vol" if _vol.actif() else "posé"])
+	print("  grand tremplin : remonté de %.1f m après le piqué, %s" % [monte, "toujours en vol" if _vol.actif() else "posé"])
 	_verifier(monte > 2.0, "%s : il redresse et remonte de %.1f m" % [_nom(boutons), monte])
 	for b in boutons:
 		await _souris(b, false)
@@ -139,10 +140,16 @@ func _vol_du_joueur(boutons: Array) -> void:
 	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(AU_REPOS)
 
 
+# Assez haut pour deux secondes de plein piqué.
 func _haut_dans_le_ciel() -> void:
 	_vol.arreter()
 	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(AU_REPOS)
-	await _planer()
+	_vol.decoller()
+	var ou: Vector3 = _scene.get_node("SpawnPoint").global_position + Vector3.UP * 260.0
+	_poser(ou)
+	_vol._derniere_position = ou
+	_vol._planer()
+	await _images(60)
 
 
 func _tester_en_plein_ciel() -> void:
@@ -229,11 +236,12 @@ func _tester_partout() -> void:
 		if not await _attendre_le_plane():
 			_verifier(false, "%s : il ne plane pas (%s)" % [nom, _vol.etat])
 			continue
+		await _images(40)  # parti droit vers le haut, il prend sa vitesse de vol
 		var avant := _vitesse()
 		await _souris(MOUSE_BUTTON_RIGHT, true)
 		await _glisser_jusqu_a(REGARD)
 		var plus_vite := 0.0
-		for i in 30:
+		for i in 15:
 			await physics_frame
 			plus_vite = maxf(plus_vite, _vitesse())
 		var jauge: float = _vol.jauge()
