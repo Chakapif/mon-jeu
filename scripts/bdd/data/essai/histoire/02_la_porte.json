@@ -18,7 +18,15 @@
 				}
 			],
 			"exemple": "[vagues] vague 3 finie en 40 s : 12 ennemis",
-			"provoque": "vague_seule"
+			"provoque": "vague_seule",
+			"vague": {
+				"ennemis": 11,
+				"avant_s": 8,
+				"pres_du_chateau_m": 45,
+				"au_plus_tard_s": 60,
+				"relance_s": 90,
+				"intention": "porte"
+			}
 		},
 		{
 			"id": "mur",

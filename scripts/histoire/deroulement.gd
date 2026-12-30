@@ -275,6 +275,10 @@ func _vague_venue_finie(texte: String) -> bool:
 		memoire().compteurs[_cle_compteur() + ":venue"] = int(venue.get_string(1))
 		_noter("vague %s venue sur le château (%s)" % [venue.get_string(1), cle_de_l_etape()])
 		return false
+	if vague_venue() > 0 and RegEx.create_from_string("^\\[vagues\\] (elle s'en va|repartie sans)").search(texte) != null:
+		memoire().compteurs.erase(_cle_compteur() + ":venue")
+		_noter("la vague est repartie sans être repoussée : elle sera rappelée (%s)" % cle_de_l_etape())
+		return false
 	var finie := RegEx.create_from_string("^\\[vagues\\] vague (\\d+) finie").search(texte)
 	if finie == null:
 		return false
