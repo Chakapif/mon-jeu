@@ -1,0 +1,424 @@
+extends Node3D
+## =============================================================================
+## charge.gd — L'aube : les cavaliers passent la crête et brisent l'armée
+## =============================================================================
+## La pluie s'arrête, un cor, un cavalier seul à contre-jour, puis toute la ligne. Ils dévalent la
+## pente taillée dans les falaises (outils/grand_siege/relief.py), sautent le ressaut et balaient la
+## cour basse, que l'armée a envahie. La caméra reste au joueur.
+##
+## Combien ils sont, quand ils viennent et s'ils finissent la bataille : « charge » dans nuit.json,
+## selon les feux d'alarme. Aucun feu : personne ne vient, le soleil se lève sur une crête vide.
+##
+## Ni squelette ni corps physique : les gestes sont dans une image (outils/grand_siege/cavalier.py),
+## les chemins sont calculés une fois, et toute la troupe coûte deux dessins.
+
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
+const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
+const PIECES := "res://assets/grand_siege/cavaliers/"
+const GESTES := "res://assets/mondes/grand_siege/cavaliers.json"
+const PAR_RANG := 17
+const ENTRE_RANGS := 4.2      # m
+const TAILLE := 1.2           # de grands chevaux de guerre
+const DERRIERE := 15.0        # m : d'où ils montent, cachés par la crête
+const SAUT := 7.0             # m, du bord du ressaut à là où ils retombent
+const FONDU_S := 0.25         # d'un geste à l'autre
+const OR := Color(1.9, 1.35, 0.80)     # la poussière, prise dans le soleil
+const TOUCHE_M := 2.4         # un ennemi plus près d'un cheval est renversé
+const A_TERRE_S := 6.0        # le chef, quand la charge ne finit pas la bataille
+## Le déroulé, en secondes depuis le début de la scène.
+const TARIR := 3.0
+const LUEUR := 3.5            # le soleil perce derrière la crête
+const SEUL := 5.0
+const CABRE := 10.0
+const LIGNE := 12.0           # la crête se remplit, de gauche à droite
+const COR := 16.0             # après un temps immobile
+const DEPART := 17.5
+const LE_LONG := 28.0         # m : le premier longe la crête, de profil devant le soleil
+const JOUR_AVANT := 0.45      # la part du jour levée quand ils touchent l'armée
+
+## La charge vient d'atteindre l'armée.
+signal choc
+
+var nuit: Node3D
+var commencee := false
+var a_choque := false
+
+var _regles: Dictionary
+var _venue: Dictionary        # « complete », « partielle », ou vide : personne
+var _temps := 0.0
+var _gestes: Dictionary
+var _matieres: Array[ShaderMaterial] = []
+var _tas: Array[MultiMesh] = []
+var _nombre := 0
+var _pres := 0
+var _chemins: Array[PackedVector3Array] = []
+var _haltes := PackedFloat32Array()   # m depuis le départ, là où il s'arrête sur la crête
+var _places := PackedFloat32Array()   # de 0 à 1, de gauche à droite sur la crête
+var _ou := PackedFloat32Array()       # m parcourus
+var _vitesses := PackedFloat32Array()
+var _phases := PackedFloat32Array()
+var _retards := PackedFloat32Array()
+var _quoi := PackedInt32Array()       # 0 attente, 1 galop, 2 cabré
+var _images := PackedInt32Array()     # la dernière image montrée
+var _depuis := PackedInt32Array()     # celle d'où il vient, pendant un fondu
+var _fondus := PackedFloat32Array()
+var _lances := PackedFloat32Array()
+var _nuages: Array[CPUParticles3D] = []
+var _pas_du_sol := 0.0
+var _choc_m := -1000.0
+var _deroute := 0.0
+
+
+func _ready() -> void:
+	name = "Charge"
+	_regles = nuit.reglages["charge"]
+	_venue = _regles.get(quelle_charge(int(_regles["feux"]), float(_regles["chaine_s"]), _regles), {})
+	_nombre = int(_venue.get("cavaliers", 0))
+	visible = false
+	if _nombre > 0:
+		_preparer()
+
+
+## Ce que valent les feux : [param feux] qui brûlaient au début de la nuit, chaîne faite en [param duree] secondes.
+static func quelle_charge(feux: int, duree: float, regles: Dictionary) -> String:
+	if feux >= int(regles["feux_en_tout"]) and duree <= float(regles["chaine_rapide_s"]):
+		return "complete"
+	return "partielle" if feux >= int(regles["feux_au_moins"]) else "aucune"
+
+
+## Vrai si elle doit venir : l'aube attend alors le choc pour gagner la nuit.
+func attendue() -> bool:
+	return _nombre > 0
+
+
+func finit_la_bataille() -> bool:
+	return bool(_venue.get("finit", false))
+
+
+## La part du jour déjà levée derrière la crête.
+func jour() -> float:
+	return JOUR_AVANT * smoothstep(LUEUR, DEPART + 5.0, _temps) if commencee else 0.0
+
+
+# --- Préparer --------------------------------------------------------------------------
+
+func _preparer() -> void:
+	_gestes = JSON.parse_string(FileAccess.get_file_as_string(GESTES))
+	_pres = mini(_nombre, int(_regles["de_pres"]))
+	for version: Array in [["pres", _pres], ["loin", _nombre - _pres]]:
+		if version[1] > 0:
+			_tas.append(_troupe(version[0], version[1]))
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 23
+	for tableau in [_haltes, _places, _ou, _vitesses, _phases, _retards, _fondus, _lances]:
+		tableau.resize(_nombre)
+	for tableau in [_quoi, _images, _depuis]:
+		tableau.resize(_nombre)
+	for i in _nombre:
+		_chemins.append(_chemin(i, hasard))
+		# Les premiers rangs s'arrêtent plus bas que la crête : de la cour, on les voit tous.
+		_haltes[i] = (LE_LONG if i == 0 else DERRIERE) + rangs_derriere(i) * ENTRE_RANGS * 2.0
+		_phases[i] = hasard.randf()
+		_retards[i] = hasard.randf()
+		_fondus[i] = 1.0
+		_lances[i] = 1.0
+	for k in 7:
+		var nuage := Poussiere.preparer(Vector3(3.2, 0.3, 3.2), 24, 3.4, Vector3.ZERO, 2.4, OR)
+		nuage.one_shot = false
+		nuage.explosiveness = 0.0
+		add_child(nuage)
+		_nuages.append(nuage)
+	var p: Dictionary = _regles["pente"]
+	nuit.armee.charger(Vector2(p["pied"][0], p["pied"][1]), -Vector2(p["sens"][0], p["sens"][1]), float(_regles["vitesse_m_s"]))
+
+
+func rangs_derriere(i: int) -> int:
+	return (_nombre - 1) / PAR_RANG - i / PAR_RANG
+
+
+func _matiere(version: String) -> ShaderMaterial:
+	var fiche: Dictionary = _gestes[version]
+	var image := Monde.image(nuit.MONDE, "cavaliers_%s.exr" % version)
+	image.convert(Image.FORMAT_RGBAH)
+	var m := ShaderMaterial.new()
+	m.shader = CAVALIER
+	m.set_shader_parameter("gestes", ImageTexture.create_from_image(image))
+	m.set_shader_parameter("lignes", int(fiche["lignes"]))
+	var main := int(fiche["points"])
+	m.set_shader_parameter("la_main", Vector2i(main % int(_gestes["large"]), main / int(_gestes["large"])))
+	return m
+
+
+func _troupe(version: String, nombre: int) -> MultiMesh:
+	var modele: Node = (load(PIECES + version + ".glb") as PackedScene).instantiate()
+	var maille: Mesh = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	modele.free()
+	var tas := MultiMesh.new()
+	tas.transform_format = MultiMesh.TRANSFORM_3D
+	tas.use_colors = true  # sans elle, le rendu compatible lit n'importe quoi à sa place
+	tas.use_custom_data = true
+	tas.mesh = maille
+	tas.instance_count = nombre
+	for i in nombre:
+		tas.set_instance_color(i, Color.WHITE)
+	tas.custom_aabb = AABB(Vector3(-60, -5, -60), Vector3(180, 60, 140))
+	var vue := MultiMeshInstance3D.new()
+	vue.multimesh = tas
+	vue.material_override = _matiere(version)
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_matieres.append(vue.material_override)
+	add_child(vue)
+	return tas
+
+
+## De derrière la crête à sa place dans la cour, un point par mètre. Le premier rang va le plus loin.
+func _chemin(i: int, hasard: RandomNumberGenerator) -> PackedVector3Array:
+	var p: Dictionary = _regles["pente"]
+	var pied := Vector2(p["pied"][0], p["pied"][1])
+	var sens := Vector2(p["sens"][0], p["sens"][1])
+	var travers := Vector2(-sens.y, sens.x)
+	var rang := i / PAR_RANG
+	# Le premier est au milieu, les autres de part et d'autre.
+	var file := i % PAR_RANG
+	var place := 0.5 + (ceilf(file / 2.0) * (1.0 if file % 2 == 0 else -1.0) + (0.25 if rang % 2 == 1 else 0.0)) / PAR_RANG
+	var s := lerpf(p["large"][0], p["large"][1], place) + hasard.randf_range(-0.4, 0.4)
+	# La pente s'ouvre vers le haut : la ligne s'y étale, puis se resserre en descendant.
+	var s_haut := lerpf(p["large_en_haut"][0], p["large_en_haut"][1], place) + hasard.randf_range(-0.6, 0.6)
+	_places[i] = clampf(place, 0.0, 1.0)
+	var points := PackedVector3Array()
+	var haut := float(p["longue_m"]) + 0.5 + rang * ENTRE_RANGS + hasard.randf_range(0.0, 1.2)
+	var t := haut + DERRIERE
+	if i == 0:
+		t = float(p["longue_m"])
+		for k in int(LE_LONG):
+			points.append(_au_sol(pied + sens * (t + 0.6) + travers * (s_haut - LE_LONG + k), t))
+	while t > 0.0:
+		points.append(_au_sol(pied + sens * t + travers * lerpf(s, s_haut, smoothstep(0.0, float(p["longue_m"]), t)), t))
+		t -= 1.0
+	var bas := pied + travers * s
+	var rangs := maxi((_nombre - 1) / PAR_RANG, 1)
+	var fin := Vector2(lerpf(-31.0, 16.0, float(rang) / rangs) + hasard.randf_range(-3.0, 3.0), lerpf(9.0, 40.0, clampf(place, 0.0, 1.0)) + hasard.randf_range(-0.8, 0.8))
+	var tenir := bas - sens * bas.distance_to(fin) * 0.45
+	var metres := ceili(bas.distance_to(fin))
+	for k in metres + 1:
+		var u := float(k) / metres
+		var ici := bas.lerp(tenir, u).lerp(tenir.lerp(fin, u), u)
+		points.append(_au_sol(ici, -bas.distance_to(ici)))
+	return points
+
+
+func _au_sol(ici: Vector2, t: float) -> Vector3:
+	var y: float = (nuit.hauteur(ici.x, ici.y) * 2.0 + nuit.hauteur(ici.x + 0.8, ici.y) + nuit.hauteur(ici.x - 0.8, ici.y)) / 4.0
+	if t < 1.5 and t > 1.5 - SAUT:  # le ressaut, d'un bond
+		y = maxf(y, float(_regles["pente"]["ressaut_m"]) * (1.0 - pow((1.5 - t) / SAUT, 2.0)))
+	return Vector3(ici.x, y, ici.y)
+
+
+## De quoi dessiner une fois tout ce qu'elle montrera, avant l'assaut : sinon l'image s'arrêterait au
+## plus beau moment (nuit.gd, _prechauffer).
+func temoins() -> Array[Node3D]:
+	var tout: Array[Node3D] = []
+	for i in _tas.size():
+		var un := MultiMesh.new()
+		un.transform_format = MultiMesh.TRANSFORM_3D
+		un.use_colors = true
+		un.use_custom_data = true
+		un.mesh = _tas[i].mesh
+		un.instance_count = 1
+		un.set_instance_color(0, Color.WHITE)
+		un.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), Vector3.ZERO))
+		var vue := MultiMeshInstance3D.new()
+		vue.multimesh = un
+		vue.material_override = _matieres[i]
+		tout.append(vue)
+	return tout
+
+
+# --- Se dérouler -----------------------------------------------------------------------
+
+## À chaque pas de la nuit, du repli à la fin de l'aube.
+func pas(delta: float) -> void:
+	if not attendue():
+		_lever_sur_une_crete_vide(delta)
+		return
+	var reste: float = nuit.suite.aube_s() - nuit.heure
+	var lui: CharacterBody3D = nuit.heros()
+	if not commencee and reste <= float(_regles["cour_envahie_s"]) and nuit.armee.front > 0.0 and nuit.suite.mur_tombe:
+		nuit.armee.avancer(-float(_regles["cour_envahie_m"]), float(_regles["envahir_en_s"]))
+		nuit.noter("l'armée entre dans la cour basse")
+	if lui != null and nuit.armee.front < 6.0:
+		nuit.armee.s_ouvrir(lui.global_position, 10.0 if lui.global_position.y < 5.0 else 0.0)
+	if not commencee and reste <= float(_venue["avant_l_aube_s"]):
+		commencer()
+	if commencee:
+		_derouler(delta)
+
+
+# Personne n'a vu les feux : le soleil se lève quand même, sur une crête vide.
+func _lever_sur_une_crete_vide(delta: float) -> void:
+	if nuit.ciel == null or not nuit.suite.est_l_aube():
+		return
+	if _temps == 0.0:
+		nuit.noter("le soleil se lève sur une crête vide : personne ne vient")
+	_temps += delta
+	nuit.ciel.tarir(clampf(_temps / TARIR, 0.0, 1.0))
+	nuit.ciel.percer(smoothstep(0.0, 14.0, _temps))
+
+
+func commencer() -> void:
+	commencee = true
+	visible = true
+	nuit.noter("la pluie s'arrête ; %d cavaliers derrière la crête" % _nombre)
+
+
+func _derouler(delta: float) -> void:
+	var avant := _temps
+	_temps += delta
+	if nuit.ciel != null:
+		if _temps < TARIR + 0.5:
+			nuit.ciel.tarir(clampf(_temps / TARIR, 0.0, 1.0))
+		nuit.ciel.percer(smoothstep(LUEUR, LIGNE, _temps))
+		nuit.ciel.aube(jour())
+		nuit.armee.eclairer(jour())
+	if avant < CABRE and _temps >= CABRE:
+		nuit.noter("un cavalier seul se cabre sur la crête")
+		_se_retourner()
+	if avant < COR and _temps >= COR:
+		nuit.noter("un cor, loin, sur la crête")
+		nuit.son("cor_de_la_charge")
+	if avant < LIGNE and _temps >= LIGNE:
+		nuit.noter("toute la ligne se dresse sur la crête")
+	if avant < DEPART and _temps >= DEPART:
+		nuit.noter("la charge descend")
+		nuit.son("cri_de_la_charge")
+		nuit.son("galop")
+	_mener(delta)
+	_renverser(delta)
+
+
+# Les morts aussi lèvent la tête : deux secondes sans un coup.
+func _se_retourner() -> void:
+	for ennemi: CharacterBody3D in nuit.vivants():
+		if ennemi.is_physics_processing():
+			ennemi.set_physics_process(false)
+			ennemi._jouer(ennemi.anim_repos)
+			var vers := _chemins[0][int(LE_LONG)] - ennemi.global_position
+			create_tween().tween_property(ennemi, "rotation:y", ennemi.rotation.y + angle_difference(ennemi.rotation.y, atan2(vers.x, vers.z)), 0.6)
+			get_tree().create_timer(2.2, false, true).timeout.connect(func() -> void:
+				if is_instance_valid(ennemi) and ennemi.est_vivant():
+					ennemi.set_physics_process(true))
+
+
+func _mener(delta: float) -> void:
+	var pleine := float(_regles["vitesse_m_s"])
+	var au_galop := false
+	for i in _nombre:
+		var rang := i / PAR_RANG
+		var chemin := _chemins[i]
+		var long := chemin.size() - 1.0
+		var monte := _temps >= (SEUL if i == 0 else LIGNE + _places[i] * 1.7 + rang * 0.35 + _retards[i] * 0.3)
+		# En coin : le milieu part d'abord, les bords suivent.
+		var part := _temps >= DEPART + absf(_places[i] - 0.5) * 2.4 + rang * 0.35 + _retards[i] * 0.35
+		var halte := LE_LONG if i == 0 and _temps < LIGNE else _haltes[i]  # le premier attend seul, tout en haut
+		var but := long if part else (halte if monte else 0.0)
+		# Il freine pour s'arrêter juste là.
+		var voulue := minf(pleine if part else 6.5, sqrt(2.0 * 7.0 * maxf(but - _ou[i], 0.0)))
+		_vitesses[i] = move_toward(_vitesses[i], voulue, (9.0 if part else 14.0) * delta) if voulue > _vitesses[i] else voulue
+		_ou[i] = minf(_ou[i] + _vitesses[i] * delta, but)
+		au_galop = au_galop or part and _vitesses[i] > 6.0
+		var leve := 1.0 if not part or _ou[i] > long - 6.0 else 0.0
+		_lances[i] = move_toward(_lances[i], leve, delta * 1.3)
+		_poser(i, delta, chemin)
+	for m in _matieres:
+		m.set_shader_parameter("horloge", _temps)
+		m.set_shader_parameter("vent", clampf(_vitesses[0] / pleine, 0.0, 1.0))
+	for k in _nuages.size():
+		var guide := mini(k * 5, _nombre - 1)
+		_nuages[k].emitting = au_galop and _vitesses[guide] > 5.0
+		_nuages[k].global_position = _point(_chemins[guide], _ou[guide] - 3.0) + Vector3(0, 0.3, 0)
+	if au_galop:
+		_pas_du_sol -= delta
+		if _pas_du_sol <= 0.0:
+			_pas_du_sol = 0.3
+			nuit.trembler()
+
+
+func _point(chemin: PackedVector3Array, m: float) -> Vector3:
+	m = clampf(m, 0.0, chemin.size() - 1.001)
+	return chemin[int(m)].lerp(chemin[int(m) + 1], m - int(m))
+
+
+func _poser(i: int, delta: float, chemin: PackedVector3Array) -> void:
+	var ici := _point(chemin, _ou[i])
+	var devant := _point(chemin, _ou[i] + 1.3) - _point(chemin, _ou[i] - 1.3)
+	if devant.length() < 0.1:
+		devant = chemin[-1] - chemin[-3]
+	devant.y *= 0.85
+	var base := Basis.looking_at(-devant.normalized())  # le modèle regarde vers +z
+	# Quel geste, et où il en est.
+	var quoi := 1 if _vitesses[i] > 0.8 else (2 if i == 0 and _temps > CABRE and _temps < CABRE + 2.9 else 0)
+	var fiche: Dictionary = _gestes["gestes"][["attente", "galop", "cabre"][quoi]]
+	if quoi != _quoi[i]:
+		_quoi[i] = quoi
+		_depuis[i] = _images[i]
+		_fondus[i] = 0.0
+		if quoi == 2:
+			_phases[i] = 0.0
+	_phases[i] += delta / float(fiche["duree_s"]) * (clampf(_vitesses[i] / 13.0, 0.5, 1.15) if quoi == 1 else 1.0)
+	var combien := int(fiche["images"])
+	var image := fposmod(_phases[i], 1.0) * combien if quoi != 2 else minf(_phases[i], 0.98) * combien
+	var a := int(fiche["debut"]) + int(image) % combien
+	var b := int(fiche["debut"]) + (int(image) + 1) % combien if quoi != 2 else mini(a + 1, int(fiche["debut"]) + combien - 1)
+	var m := image - int(image)
+	_images[i] = a
+	if _fondus[i] < 1.0:
+		_fondus[i] = minf(_fondus[i] + delta / FONDU_S, 1.0)
+		b = a
+		a = _depuis[i]
+		m = _fondus[i]
+	var tas := _tas[0] if i < _pres else _tas[1]
+	var rang := i if i < _pres else i - _pres
+	tas.set_instance_transform(rang, Transform3D(base.scaled(Vector3.ONE * TAILLE), ici))
+	tas.set_instance_custom_data(rang, Color(a, b, m, _lances[i]))
+
+
+# Ce qu'ils touchent : la foule dessinée d'un seul front, les ennemis debout un par un.
+func _renverser(delta: float) -> void:
+	var p: Dictionary = _regles["pente"]
+	var pied := Vector2(p["pied"][0], p["pied"][1])
+	var sens := -Vector2(p["sens"][0], p["sens"][1])
+	var tete := _point(_chemins[0], _ou[0])
+	var avance := (Vector2(tete.x, tete.z) - pied).dot(sens)
+	if not a_choque and avance > -1.0:
+		a_choque = true
+		_choc_m = avance
+		nuit.noter("la charge brise l'armée dans la cour basse")
+		nuit.son("choc_de_la_charge", tete)
+		choc.emit()
+	if not a_choque:
+		return
+	# Au-delà de la tête, l'onde continue : tout finit par tomber, même là où aucun cheval ne va.
+	_choc_m += float(_regles["vitesse_m_s"]) * delta
+	_deroute = minf(_deroute + delta / float(_regles["deroute_s"]), 1.0)
+	nuit.armee.renverser(_choc_m, _deroute)
+	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
+		for i in _nombre:
+			if _vitesses[i] > 4.0 and _point(_chemins[i], _ou[i]).distance_to(ennemi.global_position) < TOUCHE_M:
+				_bousculer(ennemi)
+				break
+
+
+func _bousculer(ennemi: CharacterBody3D) -> void:
+	if ennemi != nuit.suite.seigneur or finit_la_bataille():
+		ennemi.subir_degats(100000000)
+		return
+	if ennemi.has_meta("bouscule"):
+		return
+	ennemi.set_meta("bouscule", true)
+	nuit.noter("le seigneur des morts est renversé par la charge")
+	ennemi.inebranlable = false
+	ennemi.etourdir(A_TERRE_S)
+	get_tree().create_timer(A_TERRE_S, false, true).timeout.connect(func() -> void:
+		if is_instance_valid(ennemi):
+			ennemi.inebranlable = true)
