@@ -1,7 +1,21 @@
 {
 	"_": "Les vagues de Luthien. PROVISOIRE. Distances en mètres, durées en secondes, points en [x, z].",
 	"chateau": {"vie": 1000, "perte_s": 2.8, "perte_par_squelette_s": 1.08, "perte_max_s": 22.2, "repare_par_vague": 0.15, "cour": [60.94, -29.06, 119.06, 29.06]},
-	"luthien": {"place": [92, -4], "atteinte_m": 2.0},
+	"_luthien": "Celui ou celle qui lance les vagues. noeud : sa place dans la scène. textes : ses phrases. place : où il se tient dans la cour, et là où finissent les routes.",
+	"luthien": {"noeud": "Pnjs/Maelle", "textes": "res://scripts/bdd/data/luthien.json", "place": [92, -4], "atteinte_m": 2.0},
+	"_mots": "Ce que le jeu écrit autour des vagues. %d et %s : ce que le jeu y met, à garder.",
+	"mots": {
+		"titre": "VAGUE %d", "repoussee": "VAGUE %d REPOUSSÉE", "avant_la_premiere": "AVANT LA PREMIÈRE VAGUE", "record": "Record : vague %d, %d ennemis, %s",
+		"suivi": "Vague %d", "abattus": "Squelettes abattus", "abattus_gardiens": "Gardiens et squelettes abattus",
+		"but": "Tenir le château", "ou_aller": "Va voir Luthien, dans la cour du château",
+		"arrivent": "Ils arrivent %s", "reprise": "Ils t'ont attendu.",
+		"chateau": "Château", "entres": "Ils sont dans la cour !", "tombe": "Le château est tombé",
+		"cachee": "Luthien s'est cachée dans la cave du donjon. Plus de récompense pour cette vague.",
+		"foule": "une foule de %d squelettes", "autour": ", avec %d squelettes autour de toi"
+	},
+	"sons": {"alerte": "alerte_chateau"},
+	"_sortes": "Qui tient chaque rôle dans les vagues calculées (sans_fin) et dans la garde des gardiens.",
+	"sortes": {"guerrier": "squelette_guerrier", "bretteur": "squelette_bretteur", "hache": "squelette_hache", "briseur": "squelette_hache_bouclier", "arbaletrier": "squelette_arbaletrier", "mage_foudre": "squelette_mage_foudre", "mage_feu": "squelette_mage_feu", "brute": "brute", "elephant": "elephant_guerre"},
 	"introduction": true,
 	"reprise_s": 3,
 	"fin": {"rayon_foule_m": 8, "foule_des": 5, "court_s": 300},
