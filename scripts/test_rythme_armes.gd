@@ -7,6 +7,7 @@ extends SceneTree
 ## et sans le rythme : dégâts en 10 s, coups et secondes pour un squelette puis
 ## pour cinq. Affiche le tableau.
 
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -136,7 +137,7 @@ func _info_bulles() -> void:
 		var coup: Dictionary = root.get_node("Joueur").capacite("coup_puissant")
 		var attendu := _p.degats_de(coup["degats"], _p.bonus_de_degats())
 		var part := roundi(100.0 * attendu / root.get_node("Joueur").attaque_automatique())
-		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d %% de ton attaque, soit %d" % [part, attendu] and absi(part - 242) <= 6
+		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d %% de ton attaque, soit %d" % [part, attendu] and absf(part - ForceDesSorts.pour_cent("coup_puissant", "contact")) <= 6.0
 			and texte.contains("Balayage") == (coup["balayage"] > 0.0), "%s : « %s » ; coup puissant « %s »" % [
 				arme, texte, donnees._detail_du_sort("coup_puissant")])
 

@@ -263,7 +263,7 @@ func _sort_immediat() -> void:
 	_verifier(_banc.appuyer("foudre") and lances == ["foudre"] and not combat.incante() and _pv(e) < pv,
 		"la foudre part tout de suite, en courant")
 	Input.action_release("avancer")
-	_verifier(mana - combat.stats.mana_courante == int(_banc.donnees.capacite("foudre")["cout_mana"]) and combat.recharge_restante("foudre") > 2.0,
+	_verifier(mana - combat.stats.mana_courante == int(_banc.donnees.personnage.presser(_banc.donnees.capacite("foudre"))["cout_mana"]) and combat.recharge_restante("foudre") > 2.0,
 		"elle coûte son mana et sa recharge")
 	_verifier(parfaite.reste == 0.0, "un seul sort")
 	await _banc.secondes(0.4)
@@ -273,6 +273,7 @@ func _sort_immediat() -> void:
 	combat.interrompre()
 
 	print("-- Une touche pressée pendant l'esquive --")
+	combat.stats.restaurer_mana(100000)
 	e = await _face(1.0, 12.0)
 	_banc.combat.lancer("dash")
 	await _banc.secondes(0.2)
@@ -297,6 +298,7 @@ func _sort_immediat() -> void:
 	await _banc.secondes(3.6)
 	_verifier(parfaite.reste == 0.0, "perdue après 4 s")
 	_banc.choisir(e)
+	combat.stats.restaurer_mana(100000)
 	_banc.appuyer("foudre")
 	await _banc.images(3)
 	_verifier(combat.incante(), "la foudre s'incante de nouveau")

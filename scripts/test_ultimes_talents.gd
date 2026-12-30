@@ -112,8 +112,8 @@ func _geant() -> void:
 	var part := _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("geant_chevalier") and _ultime() == "geant", "il part")
-	_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("geant_chevalier"), 90.0),
-		"100 de mana, 90 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == _prix("geant_chevalier") and is_equal_approx(_combat.recharge_restante("geant_chevalier"), 90.0),
+		"son prix en mana (%d), 90 s d'attente" % _prix("geant_chevalier"))
 	_au_journal("géant : 10 s")
 	await _secondes(0.6)
 	_verifier(chevalier.scale.x > 1.3 and bras.spring_length > recul, "il grandit, la caméra recule (%.2f)" % chevalier.scale.x)
@@ -149,8 +149,8 @@ func _pluie_de_fleches() -> void:
 		await _images(5)
 		var mana: int = _combat.stats.mana_courante
 		_verifier(_combat.lancer("pluie_fleches_elfe"), "%s : elle part" % cas[0])
-		_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
-			"100 de mana, 90 s d'attente")
+		_verifier(mana - _combat.stats.mana_courante == _prix("pluie_fleches_elfe") and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
+			"son prix en mana (%d), 90 s d'attente" % _prix("pluie_fleches_elfe"))
 		await _secondes(0.5)
 		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
 		var flots := _joueur.get_parent().find_children("FlotDeFleches*", "", false, false).filter(func(f: Node) -> bool: return f._fin == INF)
@@ -297,7 +297,7 @@ func _pluie_de_meteores() -> void:
 	_verifier(_combat.stats.mana_courante >= mana, "rien n'est encore payé")
 	await _secondes(0.7)
 	_verifier(_ultime() == "pluie_meteores" and _combat.recharge_restante("pluie_meteores_mage") > 89.0 \
-		and mana - _combat.stats.mana_courante > 90, "1,5 s, puis elle part : 100 de mana, 90 s d'attente")
+		and mana - _combat.stats.mana_courante > _prix("pluie_meteores_mage") * 0.9, "1,5 s, puis elle part : son prix en mana, 90 s d'attente")
 	_verifier(_meteores().size() >= 1 and _recus(dedans, "pluie_meteores_mage") == 0, "le premier est annoncé, pas encore tombé")
 	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "sa marque n'est pas un danger pour le héros")
 	var vus := {}
@@ -478,3 +478,9 @@ func _plus_rien() -> void:
 	_scene.free()  # carte quittée en plein Géant : aucune erreur de script ne doit suivre
 	await _images(5)
 	_verifier(_donnees.personnage.force_du_moment == 1.0, "la carte quittée en plein Géant : sa force ne le suit pas")
+
+
+## Ce que coûte ce sort au héros, ici et maintenant (mana_des_sorts.gd).
+func _prix(id: String) -> int:
+	var joueur := root.get_node("Joueur")
+	return joueur.personnage.presser(joueur.capacite(id))["cout_mana"]

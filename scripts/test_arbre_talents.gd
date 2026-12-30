@@ -425,7 +425,9 @@ func _tester_tenues() -> void:
 	await _images()
 	_verifier(_barre()[0] == "foudre" and _barre()[3] == mage[3] and "lancer_poignards" in _barre(),
 		"robe remise : chaque sort à sa place, et les poignards appris depuis %s" % [_barre()])
-	_verifier(_joueur.capacite("coup_puissant")["degats"] == Catalogue.obtenir_capacite("coup_puissant")["degats"],
+	var sans_talent: Dictionary = load("res://scripts/force_des_sorts.gd").appliquer(Catalogue.obtenir_capacite("coup_puissant"),
+		_joueur.base_automatique(false), _joueur.colonne_de_l_arme())
+	_verifier(_joueur.capacite("coup_puissant")["degats"] == sans_talent["degats"],
 		"Lame lourde (guerrier) ne compte pas en robe")
 	_joueur.reinitialiser()
 
@@ -484,12 +486,13 @@ func _tester_effets() -> void:
 	_verifier(is_equal_approx(_corps.vitesse, vitesse), "repris : %.1f m/s" % _corps.vitesse)
 
 	_joueur.equiper("torse", "cuirasse")
+	var nu: Dictionary = _joueur.capacite("coup_puissant")
 	_remplir("guerrier")
 	var coup := Catalogue.obtenir_capacite("coup_puissant")
 	var intact: Dictionary = coup.duplicate(true)
 	var fort: Dictionary = _joueur.capacite("coup_puissant")
-	_verifier(fort["degats"] == roundi(coup["degats"] * 1.4) and is_equal_approx(fort["delai_recharge"], coup["delai_recharge"] * 0.68),
-		"coup puissant : %d -> %d de base, recharge %.2f -> %.2f s" % [coup["degats"], fort["degats"], coup["delai_recharge"], fort["delai_recharge"]])
+	_verifier(absi(fort["degats"] - roundi(nu["degats"] * 1.2 * 1.24)) <= 1 and is_equal_approx(fort["delai_recharge"], coup["delai_recharge"] * 0.68),
+		"coup puissant : %d -> %d de base, recharge %.2f -> %.2f s" % [nu["degats"], fort["degats"], coup["delai_recharge"], fort["delai_recharge"]])
 	_verifier(Catalogue.obtenir_capacite("coup_puissant") == intact, "le catalogue n'a pas bougé")
 	_verifier(is_equal_approx(_joueur.capacite("blocage")["duree_blocage"], 3.0), "bouclier : 2 -> 3 s")
 	var bulle: String = _hud.emplacements_sorts[0]._get_tooltip(Vector2.ZERO)
@@ -502,21 +505,22 @@ func _tester_effets() -> void:
 	_joueur.equiper("torse", "cape_elfe")
 	_joueur.inventaire.ajouter("arc")
 	_joueur.equiper("arme", "arc")
+	nu = _joueur.capacite("coup_puissant")
 	_remplir("elfe")
 	var tir := Catalogue.obtenir_capacite("tir_puissant")
 	var mieux: Dictionary = _joueur.capacite("coup_puissant")
-	_verifier(mieux["id"] == "tir_puissant" and mieux["degats"] == roundi(tir["degats"] * 1.4) and mieux["portee"] == tir["portee"] + 10.0,
-		"tir puissant : %d -> %d de base, %d -> %d m" % [tir["degats"], mieux["degats"], tir["portee"], mieux["portee"]])
+	_verifier(mieux["id"] == "tir_puissant" and absi(mieux["degats"] - roundi(nu["degats"] * 1.2 * 1.4)) <= 1 and mieux["portee"] == tir["portee"] + 10.0,
+		"tir puissant : %d -> %d de base, %d -> %d m" % [nu["degats"], mieux["degats"], tir["portee"], mieux["portee"]])
 	var auto: Dictionary = _combat.get_node("CoupAutomatique")._tir()
-	_verifier(auto["degats"] == 70 and auto["portee"] == 50.0 and is_equal_approx(_talents.valeur("tir_auto.intervalle", 1.0), 0.8),
+	_verifier(auto["degats"] == roundi(_joueur.base_automatique()) and is_equal_approx(_joueur.base_automatique(), _joueur.base_automatique(false) * 1.2) and auto["portee"] == 50.0 and is_equal_approx(_talents.valeur("tir_auto.intervalle", 1.0), 0.8),
 		"tir automatique : %d de base, %d m, 20 %% d'attente en moins" % [auto["degats"], auto["portee"]])
 	_verifier(_corps.get_node("Ciblage")._portee_des_sorts() == 50.0, "la cible se garde jusqu'à cette portée")
 	_joueur.desequiper("arme")
 	_talents.vider()
 
 	_joueur.equiper("torse", "robe_magicien")
+	var feu: Dictionary = _joueur.capacite("boule_de_feu")
 	_remplir("mage")
-	var feu := Catalogue.obtenir_capacite("boule_de_feu")
 	var brasier: Dictionary = _joueur.capacite("boule_de_feu")
 	_verifier(brasier["rayon_explosion"] == feu["rayon_explosion"] + 2.0 and brasier["degats_explosion"] == roundi(feu["degats_explosion"] * 1.4)
 		and is_equal_approx(brasier["incantation_s"], feu["incantation_s"] * 0.68) and brasier["cout_mana"] == roundi(feu["cout_mana"] * 0.68),
@@ -549,21 +553,17 @@ func _tester_coups() -> void:
 	var auto_avant := await _degats_automatiques()
 	var recu_avant := await _degats_recus()
 	_remplir("guerrier")
+	var attendu: int = _joueur.degats_du_sort(_joueur.capacite("coup_puissant")["degats"], {}, _combat.bonus_degats)
 	var apres := await _degats_du_coup("coup_puissant")
 	var auto_apres := await _degats_automatiques()
 	var recu_apres := await _degats_recus()
-	_verifier(avant > 0 and apres - avant == _gain(Catalogue.obtenir_capacite("coup_puissant")["degats"]),
+	_verifier(avant > 0 and apres > avant and apres == attendu,
 		"un vrai coup puissant : %d -> %d" % [avant, apres])
-	_verifier(auto_avant > 0 and auto_apres - auto_avant == _gain(Catalogue.reglage("auto_attaque_degats")),
+	_verifier(auto_avant > 0 and absi(auto_apres - roundi(auto_avant * 1.2)) <= 1,
 		"la frappe automatique : %d -> %d" % [auto_avant, auto_apres])
 	_verifier(recu_avant > 0 and absi(recu_apres - roundi(recu_avant * 0.9 * 0.84)) <= 1,
 		"1000 dégâts en cuirasse : %d -> %d reçus" % [recu_avant, recu_apres])
 	_joueur.reinitialiser()
-
-
-# Ce que 40 % de dégâts en plus ajoutent à un coup de cette base.
-func _gain(base: int) -> int:
-	return _perso.degats_de(roundi(base * 1.4), _combat.bonus_degats) - _perso.degats_de(base, _combat.bonus_degats)
 
 
 func _degats_du_coup(id: String) -> int:
