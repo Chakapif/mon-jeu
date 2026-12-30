@@ -2,7 +2,7 @@ extends SceneTree
 ## =========================================================================
 ## test_vol_plane.gd — Tremplin, vol plané et cas de solidité
 ## =========================================================================
-## godot --headless --path . --script res://scripts/test_vol_plane.gd
+## godot --headless --fixed-fps 60 --path . --script res://scripts/test_vol_plane.gd
 ## Affiche aussi la distance et la durée mesurées depuis 20, 40 et 60 m.
 
 const TREMPLIN := preload("res://scenes/tremplin.tscn")
