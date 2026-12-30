@@ -1,0 +1,19 @@
+{
+	"id": "reines_voilees",
+	"nom": "Les deux reines voilées du bras de mer",
+	"description": "Dans les terres du Nord, à la sortie du défilé, la route passe un bras de mer à gué. De part et d'autre, deux grandes reines de pierre voilées, usées, se tiennent dans l'eau profonde ; la seconde est la première en miroir. Le gué se passe à pied ; les reines se voient dès la sortie du défilé.",
+	"ou": "Les terres du Nord, derrière la porte du nord de la muraille : au bout du défilé.",
+	"lieu": [-75, 0.3, -150],
+	"comment": "« Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer. Sur la carte du Nord seule, /lieu reines marche tout de suite.",
+	"trace": "\\[paysage\\] reine voilée posée",
+	"reglages": [
+		{ "nom": "Places, caps et hauteur dans l'eau", "fichier": "scripts/bdd/data/mondes/nord/lieux.json", "cle": "reine_ouest" },
+		{ "nom": "Le bras de mer et son gué", "fichier": "scripts/bdd/data/mondes/nord/relief.json" },
+		{ "nom": "Taille, socle et teinte de la statue", "fichier": "outils/mondes/reine_voilee.py" }
+	],
+	"etat": "jouable",
+	"issue": 539,
+	"passer_au_jeu": "Comme les terres du Nord (fiche « pays_du_nord ») : elles n'existent que derrière la muraille de la carte d'essai.",
+	"noeud": "",
+	"systeme": "pays_du_nord"
+}
