@@ -755,12 +755,12 @@ func _tester_la_relance() -> void:
 	Recit.oublier()
 
 
-## Le vieux roi, Osric : un seul nom, écrit une fois (personnages.json). Muet jusqu'à la mort de
+## Le vieux roi, Aldebrand (clé « osric ») : un seul nom, écrit une fois (personnages.json). Muet jusqu'à la mort de
 ## Roland ; lui parler ne donne qu'une description. La quête 11 le lève, il parle ensuite.
 func _tester_le_vieux_roi() -> void:
 	print("\n-- Le vieux roi --")
 	var osric: Dictionary = Recit.personnages().get("osric", {})
-	_verifier(str(osric.get("nom", "")) == "Osric", "son nom, dans une seule donnée : %s" % osric.get("nom", "?"))
+	_verifier(str(osric.get("nom", "")) == "Aldebrand", "son nom, dans une seule donnée : %s" % osric.get("nom", "?"))
 	var dit := {}  # numéro -> ce qu'il dit, ou ce qu'on dit de lui
 	for fiche: Dictionary in Recit.quetes():
 		var a_dire: Array = fiche.get("phrases", []).duplicate()
