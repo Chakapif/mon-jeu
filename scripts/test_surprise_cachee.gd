@@ -17,6 +17,11 @@ const OU_IL_VIT := ["soldat_du_futur.json", "fiches_essais/soldat_du_futur.json"
 ## Les fenêtres qui racontent le jeu : leurs phrases peuvent être écrites dans le script.
 const FENETRES := ["quete", "journal", "premiers_pas", "nouveaut", "decouverte", "accueil"]
 
+## Dans la note du game designer et les deux documents, même son fusil et son épave se taisent.
+static var _trahit_aussi := RegEx.create_from_string("(?i)\\bfusils?\\b|épaves?\\b|\\bepaves?\\b")  # « é » n'est pas une lettre pour \\b
+## Ce qui se lit sans jouer : la note « À tester », ses détails, et les deux documents.
+const A_LIRE := ["res://scripts/bdd/data/a_tester.json", "res://scripts/bdd/data/a_tester_details.json",
+	"res://CARTE_D_ESSAI.md", "res://MON_JEU_CONTEXT.md"]
 static var _trahit := RegEx.create_from_string("(?i)soldats?[ _]+(du[ _]+futur|modernes?)|toujours soldat|\\[soldat|(facon|style)[ _]soldat|\\bavions?\\b|\\bovnis?\\b|soucoupe volante")
 
 var _echecs := 0
@@ -74,6 +79,25 @@ func _lancer() -> void:
 	for chemin: String in fenetres:
 		fuites += _fuites(chemin)
 	_verifier(fenetres.size() >= 5 and fuites.is_empty(), "%d scripts n'en disent rien %s" % [fenetres.size(), fuites])
+
+	print("\n-- La note et les deux documents --")
+	fuites = []
+	for chemin: String in A_LIRE:
+		fuites += _fuites(chemin)
+		var numero := 0
+		for ligne in FileAccess.get_file_as_string(chemin).split("\n"):
+			numero += 1
+			var mot := _trahit_aussi.search(ligne)
+			if mot != null:
+				fuites.append("%s:%d : « %s »" % [chemin.trim_prefix("res://"), numero, mot.get_string()])
+	_verifier(_trahit_aussi.search("Un fusil dans l'épave") != null, "« fusil » et « épave » y seraient refusés")
+	_verifier(fuites.is_empty(), "%s n'en disent rien %s" % [", ".join(A_LIRE.map(func(c: String) -> String: return c.get_file())), fuites])
+	var document := Liste.Fiches.document()
+	_verifier(Liste.Fiches.lire().all(func(f: Dictionary) -> bool: return not f.get("surprise", false) or ("## " + f["nom"]) not in document),
+		"CARTE_D_ESSAI.md se refait sans les fiches surprise")
+	var lisible: Variant = JSON.parse_string(FileAccess.get_file_as_string(DONNEES.path_join("chat_lisible.json")))
+	_verifier(lisible["boutons"]["facon"].all(func(b: Dictionary) -> bool: return _trahit.search(str(b)) == null),
+		"le chat ne propose plus la surprise après /facon (tapée en entier, elle marche toujours)")
 
 	print("\n-- La liste du jeu --")
 	Liste.par_le_fichier = false
