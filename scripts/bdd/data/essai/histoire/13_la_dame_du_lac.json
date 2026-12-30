@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : Mélusine lit la pierre, puis sur le chemin du lac Aldric se met en travers (l'écouter ou pas, en jouant : choix:aldric), et au lac les dragons sont appelés (scripts/histoire/acte3/appel_du_lac.gd). Puis Cethiel : le combat ne change pas. À venir : l'eau noire à l'écran. CHOIX PROVISOIRES.",
+	"_etat": "branché : Mélusine lit la pierre ; Aldric parle (étape « parler », sinon sa fenêtre de montreur s'ouvre) ; puis il se tient sur le chemin du lac, et au lac les dragons sont appelés (scripts/histoire/acte3/appel_du_lac.gd) ; la mort de Cethiel finit l'étape. Le combat ne change pas. À venir : l'eau noire à l'écran. CHOIX PROVISOIRES.",
 	"titre": "La dame du lac",
 	"acte": 3,
 	"lieu": "le lac de Cethiel",
@@ -27,20 +27,36 @@
 			}
 		},
 		{
-			"id": "lac",
-			"type": "script",
-			"script": "res://scripts/histoire/acte3/appel_du_lac.gd",
-			"trace": "\\[carte\\] ouverte : essai",
-			"exemple": "[carte] ouverte : essai",
-			"journal": "Va au lac. Aldric se tient sur le chemin."
+			"id": "aldric",
+			"type": "parler",
+			"qui": "aldric",
+			"journal": "Aldric se met en travers du chemin.",
+			"phrases": [
+				{
+					"qui": "aldric",
+					"texte": "Cethiel n'a jamais attaqué personne.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "Elle regarde le ciel. Elle attend l'autre.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "Tu passeras quand même. Ils passent tous.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "cethiel",
-			"type": "battre",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/appel_du_lac.gd",
 			"cible": "dragon_boss",
 			"trace": "\\[combat\\] Évènement : mort : boss",
 			"exemple": "[combat] Évènement : mort : boss",
-			"journal": "Elle se défend.",
+			"journal": "Va au lac.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -106,15 +122,8 @@
 		],
 		"aldric": [
 			{
-				"si": {
-					"choix:aldric": "ecoute"
-				},
-				"texte": "Tu passeras quand même. Ils passent tous.",
-				"voix": ""
-			},
-			{
 				"si": {},
-				"texte": "Cethiel n'a jamais attaqué personne. Elle regarde le ciel. Elle attend l'autre.",
+				"texte": "Tu passeras quand même. Ils passent tous.",
 				"voix": ""
 			}
 		]

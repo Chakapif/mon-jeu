@@ -146,7 +146,7 @@
 		]
 	},
 	"lac": {
-		"_": "Quête 13. Aldric quitte sa place et se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z]) ; lui parler, c'est l'écouter (choix:aldric « ecoute »), arriver au lac sans lui parler, « passe ». Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ».",
+		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z]), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
 		"centre": [
 			100.0,
 			-105.0
@@ -161,8 +161,16 @@
 			}
 		],
 		"aldric_sur_le_chemin": [
-			80.0,
-			-52.0
+			74.0,
+			-30.0
+		],
+		"passe_m": 4.0,
+		"passe": [
+			{
+				"qui": "",
+				"texte": "Il ne te retient pas.",
+				"voix": ""
+			}
 		]
 	},
 	"melusine": {

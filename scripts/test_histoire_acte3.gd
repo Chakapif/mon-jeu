@@ -228,10 +228,12 @@ func _tester_le_rechargement() -> void:
 				d.replique(Recit.pnj_de(str(e["qui"])))
 			else:
 				d.sur_trace(str(e["exemple"]))
-		var avant: String = d.etape_en_cours().get("id", "")
+		var avant: Dictionary = d.etape_en_cours()
 		d.sur_trace("[carte] ouverte : essai")
-		_verifier(avant != "" and d.etape_en_cours().get("id", "") != avant,
-			"quête %d : la scène « %s » est sautée, l'histoire continue" % [numero, avant])
+		if d.etape_en_cours() == avant:  # celle-là, c'est son combat qui la finit
+			d.sur_trace(str(avant.get("exemple", "")))
+		_verifier(not avant.is_empty() and d.etape_en_cours() != avant,
+			"quête %d : la scène « %s » sans son nœud ne bloque pas" % [numero, avant.get("id", "?")])
 		_oublier(d)
 		joueur.free()
 
@@ -260,31 +262,37 @@ func _tester_l_acte() -> void:
 	_verifier("tombes des géants" in isaure, "Isaure parle des tombes, à côté de l'histoire : « %s »" % isaure)
 	var pierre := d.replique("pnj_enchanteresse")
 	_verifier("le ciel se fermera" in pierre, "Mélusine lit la pierre : « %s »" % pierre)
-	_verifier(d.etape_en_cours().get("id", "") == "lac", "puis le chemin du lac")
+	_verifier(d.attend("pnj_montreur"), "Aldric parle avant d'ouvrir sa fenêtre de montreur")
+	var aldric := d.replique("pnj_montreur")
+	_verifier("jamais attaqué personne" in aldric and "passeras quand même" in aldric, "Aldric : « %s »" % aldric.replace("\n", " / "))
+	_verifier(d.etape_en_cours().get("id", "") == "cethiel", "puis le lac")
 	var aldric_pnj := _figurant("pnj_montreur", Vector3(158.0, 0.0, 130.0))
 	_heros.global_position = Vector3(300.0, 0.0, 300.0)
 	var lac: Node = _poser_scene(AppelDuLac, d, {"reessai_s": 0.05})
-	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(80.0, -52.0)) < 0.5,
+	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(74.0, -30.0)) < 0.5,
 		"Aldric se tient sur le chemin du lac")
-	var aldric := d.replique("pnj_montreur")
-	_verifier("jamais attaqué personne" in aldric, "Aldric : « %s »" % aldric)
-	await process_frame
-	_verifier(joueur.histoire.valeur("choix:aldric") == "ecoute", "lui parler, c'est l'écouter, et c'est retenu")
-	_verifier("passeras quand même" in d.replique("pnj_montreur"), "écouté, il ne dit plus la même chose")
 	for i in 10:
 		await process_frame
-	_verifier(d.etape_en_cours().get("id", "") == "lac", "loin du lac, rien n'est appelé")
+	_verifier(not _au_journal("passage : lac"), "loin du lac, rien n'est appelé")
+	_heros.global_position = Vector3(75.0, 0.0, -28.0)
+	await _attendre(lac, func() -> bool: return _au_journal("passe devant Aldric"))
+	_verifier(_dites.any(func(t: String) -> bool: return "ne te retient pas" in t), "on passe devant lui, il ne retient personne")
 	_heros.global_position = Vector3(90.0, 0.0, -90.0)
-	var arrive := await _attendre(lac, func() -> bool: return d.etape_en_cours().get("id", "") == "cethiel")
-	_verifier(arrive, "au bord du lac : l'étape est faite, Cethiel attend")
-	_verifier(aldric_pnj.global_position.distance_to(Vector3(158.0, 0.0, 130.0)) < 0.5, "Aldric est rentré à sa place")
-	_verifier(_au_journal("passage : lac") and (_au_journal("lac : pas d'horloge") or _au_journal("dragons sont appelés")
-		or _au_journal("déjà en chemin")), "l'appel des dragons est au journal")
-	_verifier(_au_journal("choix aldric : ecoute") and _au_journal("Aldric se met en travers") and _au_journal("Aldric retourne"),
-		"Aldric est au journal")
+	var arrive := await _attendre(lac, func() -> bool: return _au_journal("passage : lac") and (_au_journal("pas d'horloge")
+		or _au_journal("dragons sont appelés") or _au_journal("déjà en chemin")))
+	_verifier(arrive, "au bord du lac, les dragons sont appelés, et c'est au journal")
+	for i in 5:
+		await process_frame
+	_verifier(d.etape_en_cours().get("id", "") == "cethiel" and is_instance_valid(lac), "la scène attend la mort de Cethiel")
 	d.sur_trace("[ennemi] mort : squelette#3 (0, 0, 0), par dague")
 	_verifier(d.etape_en_cours().get("id", "") == "cethiel", "un autre mort ne compte pas")
 	d.sur_trace("[ennemi] mort : dragon_boss#41 (100, 0, -105), par dague")
+	await process_frame
+	await process_frame
+	_verifier(not is_instance_valid(lac) and aldric_pnj.global_position.distance_to(Vector3(158.0, 0.0, 130.0)) < 0.5,
+		"Cethiel morte : la scène s'en va, Aldric est rentré à sa place")
+	_verifier(_au_journal("Aldric se met en travers") and _au_journal("Aldric retourne") and _au_journal("l'étape cethiel est finie"),
+		"Aldric est au journal")
 	_verifier(d.quete_en_cours().get("numero", 0) == 14 and joueur.histoire.est_mort("cethiel"), "Cethiel morte : la 14 commence")
 	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
@@ -316,9 +324,9 @@ func _tester_l_acte() -> void:
 	var maelle := d.replique("pnj_villageoise")
 	_verifier("dix-neuf ans" in maelle and "pas revenue seule" in maelle, "Maëlle : « %s »" % maelle.replace("\n", " / "))
 	_verifier(d.situation(Recit.par_numero(15)) == "finie" and d.quete_en_cours().get("numero", 0) == 16, "la 15 finie, la 16 suit")
-	for morceau: String in ["quête 13 commencée", "étape pierre", "étape lac", "étape cethiel", "quête 13 finie",
+	for morceau: String in ["quête 13 commencée", "étape pierre", "étape aldric", "étape cethiel", "quête 13 finie",
 			"quête 14 commencée", "étape vorndrak", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape route",
-			"quête 15 finie", "dit : melusine", "dit : aldric", "dit : maelle", "scène lac : finie"]:
+			"quête 15 finie", "dit : melusine", "dit : aldric", "dit : maelle", "scène lac : commence"]:
 		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
 	var journal := d.lignes_du_journal()
 	var passes := journal.filter(func(l: Dictionary) -> bool: return l["etat"] == "terminée")

@@ -68,13 +68,6 @@
 		],
 		"aldric": [
 			{
-				"si": {
-					"choix:aldric": "passe"
-				},
-				"texte": "Tu ne m'as même pas regardé.",
-				"voix": ""
-			},
-			{
 				"si": {},
 				"texte": "Je te l'avais dit. Écoute. Il l'appelle.",
 				"voix": ""

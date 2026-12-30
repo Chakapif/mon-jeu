@@ -2,15 +2,16 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 ## =============================================================================
 ## appel_du_lac.gd — Quête 13 : Aldric sur le chemin, puis les deux gardiens viennent
 ## =============================================================================
-## Étape « lac » de 13_la_dame_du_lac.json.
-##   - Aldric quitte sa place et se tient sur le chemin du lac, tourné vers le héros. Lui
-##     parler (clic droit), c'est l'écouter : « choix:aldric » = « ecoute ». Arriver au lac
-##     sans lui avoir parlé : « passe ». Pas de menu ; ce qu'il en dit ensuite change.
-##     L'étape finie, il retourne à sa place.
+## Étape « cethiel » de 13_la_dame_du_lac.json : une scène, finie par la mort de Cethiel
+## (« cible » et « trace » de la fiche), jamais par elle-même.
+##   - Aldric a parlé (étape d'avant). Il quitte sa place et se tient sur le chemin du lac,
+##     tourné vers le héros, sans rien dire. On passe quand même.
 ##   - Au lac, les dragons sont appelés par l'horloge du monde (« dragons »), sans attendre
 ##     leur heure. Le combat ne change pas. Déjà en chemin : rien à appeler. Refusé (une
-##     vague, un autre événement) : on réessaie. Sans horloge, l'étape est faite et ils
-##     viendront à leur heure.
+##     vague, un autre événement) : on réessaie. Sans horloge, ils viendront à leur heure.
+##   - L'étape finie (Cethiel morte), Aldric retourne à sa place et le nœud s'en va.
+## Rechargé au milieu : la scène ne repart pas, les dragons viennent à leur heure, et la mort
+## de Cethiel finit l'étape quand même.
 ## Réglages : « lac », data/essai/histoire/acte3/scenes.json. Tout est au journal.
 
 const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
@@ -20,9 +21,10 @@ const ALDRIC := "pnj_montreur"
 var aldric: Node3D
 var _place_d_aldric := Transform3D()
 var _arrive := false
+var _appeles := false
 var _reessai := 0.0
 var _essais := 0
-var _ecoute := false
+var _passe := false
 
 
 func _init() -> void:
@@ -30,13 +32,11 @@ func _init() -> void:
 
 
 func _debuter() -> void:
-	var debug := get_node_or_null("/root/Debug")
-	if debug != null:
-		debug.ligne_notee.connect(_sur_ligne)
 	aldric = _trouver(ALDRIC)
 	var chemin: Array = reglages.get("aldric_sur_le_chemin", [])
 	if aldric == null or chemin.size() != 2:
 		noter("lac : Aldric n'est pas sur la carte, il ne se met pas en travers")
+		aldric = null
 		return
 	_place_d_aldric = aldric.global_transform
 	aldric.global_position = au_sol(Vector3(float(chemin[0]), 0.0, float(chemin[1])))
@@ -53,28 +53,19 @@ func _trouver(id_pnj: String) -> Node3D:
 	return null
 
 
-# Le héros lui a parlé : la ligne « dit : aldric » vient de deroulement.replique().
-func _sur_ligne(texte: String) -> void:
-	if _ecoute or _arrive or not texte.begins_with("[histoire] dit : aldric"):
-		return
-	_ecoute = true
-	_choisir("ecoute")
-
-
-func _choisir(comment: String) -> void:
-	if deroulement != null:
-		deroulement.memoire().noter("choix:aldric", comment)
-	noter("choix aldric : %s" % comment)
-
-
 func _vivre(delta: float) -> void:
-	if est_finie():
+	if _etape_passee():
 		return
 	var corps := heros()
 	if corps == null or carte() not in ["", "essai"]:
 		return
-	if aldric != null and is_instance_valid(aldric) and not _arrive and aldric.has_method("tourner_vers"):
-		aldric.tourner_vers(corps.global_position)
+	if aldric != null and is_instance_valid(aldric):
+		if aldric.has_method("tourner_vers"):
+			aldric.tourner_vers(corps.global_position)
+		if not _passe and corps.global_position.distance_to(aldric.global_position) < float(reglages.get("passe_m", 4.0)):
+			_passe = true
+			noter("le héros passe devant Aldric, à %.1f m" % corps.global_position.distance_to(aldric.global_position))
+			dire(reglages.get("passe", []))
 	var centre: Array = reglages.get("centre", [100.0, -105.0])
 	var loin := Vector2(corps.global_position.x - float(centre[0]), corps.global_position.z - float(centre[1])).length()
 	if not _arrive:
@@ -82,9 +73,9 @@ func _vivre(delta: float) -> void:
 			return
 		_arrive = true
 		noter("passage : lac, héros à %.0f m du milieu" % loin)
-		if not _ecoute:
-			_choisir("passe")
 		dire(reglages.get("arrivee", []))
+	if _appeles:
+		return
 	_reessai -= delta
 	if _reessai > 0.0:
 		return
@@ -93,23 +84,32 @@ func _vivre(delta: float) -> void:
 	var horloge := HorlogeDuMonde.de(self)
 	if horloge == null:
 		noter("lac : pas d'horloge du monde ici, les dragons viendront à leur heure")
-		_finir_ici()
+		_appeles = true
 		return
 	if horloge.en_cours() == DRAGONS:
 		noter("lac : les dragons sont déjà en chemin (%s)" % horloge.etat(DRAGONS))
-		_finir_ici()
+		_appeles = true
 		return
 	var refus: String = horloge.appeler(DRAGONS)
 	if refus == "":
 		noter("lac : les dragons sont appelés (essai %d)" % _essais)
-		_finir_ici()
+		_appeles = true
 	else:
 		noter("lac : dragons pas encore, essai %d : %s" % [_essais, refus])
 
 
-func _finir_ici() -> void:
-	_rendre_aldric()
-	finir()
+# Cethiel morte, l'étape est finie : Aldric rentre, et le nœud s'en va.
+func _etape_passee() -> bool:
+	if deroulement == null or etape.is_empty():
+		return false
+	if str(deroulement.etape_en_cours().get("id", "")) == str(etape.get("id", "")):
+		return false
+	if not est_finie():
+		noter("lac : l'étape %s est finie" % etape.get("id", "?"))
+		_rendre_aldric()
+		_finie = true
+		queue_free()
+	return true
 
 
 func _rendre_aldric() -> void:
