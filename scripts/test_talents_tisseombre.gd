@@ -1,0 +1,623 @@
+extends SceneTree
+## =============================================================================
+## test_talents_tisseombre.gd — L'arbre du Tisseombre : chaque choix, un par un
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_talents_tisseombre.gd
+## Sur la plateforme de banc_combat.gd. Chaque partie prend UN choix (forcé, sans l'écran
+## des talents) et vérifie ce qu'il change, puis la ligne du journal.
+## Après « -- », le nom d'une ou plusieurs parties (le choix : « percant », « festin »…).
+
+const BancCombat := preload("res://scripts/banc_combat.gd")
+const Tisseombre := preload("res://scripts/tisseombre.gd")
+const TalentsTisseombre := preload("res://scripts/talents_tisseombre.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Etat := Tisseombre.Etat
+
+var _echecs := 0
+var _banc := BancCombat.new()
+var _combat: Node
+var _p: Personnage
+var _donnees: Node
+var _t: Node
+var _facons: Node
+var _traces: Array = []
+var _frappes: Array = []   # [sort, coup voulu sans le critique], par coup_donne
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	print("=== Talents du Tisseombre ===")
+	root.add_child(_banc)
+	_donnees = root.get_node("Joueur")
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _traces.append(l))
+	_donnees.coup_donne.connect(func(_c: Node3D, sort: String, voulu: int, _pris: int, _e: String, critique: bool) -> void:
+		_frappes.append([sort, voulu / float(Caracteristiques.reglage("critique_multiplie")) if critique else float(voulu)]))
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	_donnees.relire_donnees()
+	await _banc.ouvrir("essai")
+	_combat = _banc.combat
+	_facons = _banc.scene.get_node("FaconsDeJouer")
+	_t = _facons.get_node("Tisseombre")
+	_t.explique = true
+	_donnees_justes()
+	var demandees := OS.get_cmdline_user_args()
+	for partie: Array in [["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
+			["contagion", _contagion], ["double", _double], ["ancree", _ancree],
+			["eclatement", _eclatement], ["arrachee", _arrachee], ["echo", _echo],
+			["barre", _barre], ["puissance", _puissance], ["mot", _mot],
+			["tenir", _tenir], ["bruler", _bruler], ["respirer", _respirer],
+			["immobile", _immobile], ["en_marche", _en_marche], ["rompue", _rompue],
+			["chaine", _chaine], ["sentence", _sentence], ["prix_du_sang", _prix_du_sang],
+			["ombre_qui_marche", _ombre_qui_marche], ["retour", _retour], ["brume_qui_ronge", _brume_qui_ronge],
+			["coupure_qui_frappe", _coupure_qui_frappe], ["coupure_nette", _coupure_nette], ["fil_tendu", _fil_tendu],
+			["festin", _festin], ["victoire_froide", _victoire_froide], ["trophee", _trophee]]:
+		if demandees.is_empty() or partie[0] in demandees:
+			await partie[1].call()
+	_t.talents.oublier_les_forces()
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+# --- Outils ------------------------------------------------------------------------
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _secondes(s: float) -> void:
+	await _images(roundi(s * 60.0))
+
+
+## Le héros neuf, le style pris, ce seul choix, un ennemi increvable à 8 m devant, choisi.
+func _nouveau(id_point: String, id_choix: String) -> Node3D:
+	_facons.rendre()
+	await _banc.vider("baton")
+	_p = _donnees.personnage
+	_p.immortel = false
+	_p.repit = false
+	_p.restaurer_tout()
+	var ennemi: Node3D = _banc.poser(Vector3(0.0, 0.0, 8.0))
+	_banc.choisir(ennemi)
+	var refus: String = _facons.prendre("tisseombre")
+	if refus != "":
+		_verifier(false, "le style se prend : " + refus)
+	_t.talents.oublier_les_forces()
+	_t.talents.forcer(id_point, id_choix)
+	await _images(3)
+	_p.restaurer_tout()
+	print("\n-- %s : %s --" % [TalentsTisseombre.point(id_point)["nom"],
+		TalentsTisseombre.point(id_point)["choix"][id_choix]["nom"]])
+	return ennemi
+
+
+## Vrai si le journal a dit, depuis la ligne [param depuis], ce que fait ce choix.
+func _dit(depuis: int, id_point: String, id_choix: String, contient := "") -> bool:
+	var nom: String = TalentsTisseombre.point(id_point)["choix"][id_choix]["nom"]
+	return _traces.slice(depuis).any(func(l: String) -> bool:
+		return l.begins_with("[tisseombre] talent « %s »" % nom) and contient in l)
+
+
+func _pv(e: Node3D) -> int:
+	return e.personnage.obtenir_pv()
+
+
+func _tuer(e: Node3D) -> void:
+	e.personnage.definir_pv(1)
+	root.get_node("Debug").annoncer_coup("essai")
+	CoupDonne.porter(e, 50, false)
+
+
+func _clavier(enfoncee: bool) -> void:
+	var touche := InputEventKey.new()
+	touche.physical_keycode = (KEY_1 + _combat._barre().find(Tisseombre.FORME)) as Key
+	touche.keycode = touche.physical_keycode
+	touche.pressed = enfoncee
+	Input.parse_input_event(touche)
+	Input.flush_buffered_events()
+
+
+func _entrer() -> void:
+	_clavier(true)
+	await _images(3)
+	_clavier(false)
+	await _images(2)
+	if _t.etat != Etat.FORME:
+		_verifier(false, "il entre dans la forme")
+
+
+func _abandon() -> void:
+	await _entrer()
+	_clavier(true)
+	await _secondes(1.1)
+	_clavier(false)
+	if _t.etat != Etat.ABANDON:
+		_verifier(false, "il s'abandonne")
+	await _secondes(2.1)
+
+
+func _maudit_reste(e: Node3D) -> float:
+	for m: Dictionary in _t._maudits:
+		if is_instance_valid(m["cible"]) and m["cible"] == e:
+			return float(m["reste"])
+	return 0.0
+
+
+## Le trait part pour de bon (incantation comprise) et a le temps de toucher.
+func _trait() -> bool:
+	_combat._recharges.clear()
+	var parti: bool = _combat.lancer(Tisseombre.TRAIT)
+	await _secondes(0.2)
+	while _combat.incante():
+		await physics_frame
+	await _secondes(0.6)
+	return parti
+
+
+# --- Les données --------------------------------------------------------------------
+
+func _donnees_justes() -> void:
+	print("\n-- Les données --")
+	var points: Array = TalentsTisseombre.reglages()["points"]
+	var bons := points.size() == 10 and points.all(func(p: Dictionary) -> bool:
+		return p["choix"].size() >= 2 and p["choix"].size() <= 3 \
+			and p["choix"].values().all(func(c: Dictionary) -> bool: return c.has("nom") and c.has("effet")))
+	_verifier(bons, "dix points, deux ou trois choix chacun, un nom et une phrase par choix")
+	_verifier(TalentsTisseombre.id_du_talent("trait", "percant") == "tisseombre_trait_percant", "le talent d'un choix : tisseombre_<point>_<choix>")
+
+
+# --- 1. Le trait ----------------------------------------------------------------------
+
+func _percant() -> void:
+	var e := await _nouveau("trait", "percant")
+	var derriere: Node3D = _banc.poser(Vector3(0.3, 0.0, 12.0))
+	var cote: Node3D = _banc.poser(Vector3(5.0, 0.0, 12.0))
+	var avant := [_pv(derriere), _pv(cote)]
+	var lignes := _traces.size()
+	await _trait()
+	_verifier(_pv(e) < 1000000 and _pv(derriere) < avant[0] and _pv(cote) == avant[1],
+		"celui de derrière est touché aussi, pas celui d'à côté (%d, %d)" % [avant[0] - _pv(derriere), avant[1] - _pv(cote)])
+	_verifier(_dit(lignes, "trait", "percant", "derrière"), "le journal le dit")
+
+
+func _tisseur() -> void:
+	var e := await _nouveau("trait", "tisseur")
+	_t._maudire(e)
+	await _secondes(3.0)
+	var avant := _maudit_reste(e)
+	var lignes := _traces.size()
+	_p.definir_mana(roundi(_p.obtenir_mana_max() * 0.5))
+	await _trait()
+	var mana := _p.obtenir_mana()
+	_verifier(avant < 9.5 and _maudit_reste(e) > 11.0, "la malédiction relancée (%.1f s, puis %.1f s)" % [avant, _maudit_reste(e)])
+	_verifier(mana < roundi(_p.obtenir_mana_max() * 0.56), "rien de rendu (mana %d)" % mana)
+	_verifier(_dit(lignes, "trait", "tisseur", "relancée"), "le journal le dit")
+
+
+func _jete() -> void:
+	var e := await _nouveau("trait", "jete")
+	var pv := _pv(e)
+	Input.action_press("avancer")
+	await _images(5)
+	var parti: bool = _combat.lancer(Tisseombre.TRAIT)
+	var incante: bool = _combat.incante()
+	Input.action_release("avancer")
+	await _secondes(1.0)
+	_verifier(parti and not incante and _pv(e) < pv, "il part en courant, sans préparation, et touche")
+	_p.definir_mana(roundi(_p.obtenir_mana_max() * 0.5))
+	await _trait()
+	_verifier(_p.obtenir_mana() < roundi(_p.obtenir_mana_max() * 0.56), "il ne rend rien (mana %d)" % _p.obtenir_mana())
+
+
+# --- 2. La malédiction s'étend --------------------------------------------------------------
+
+func _contagion() -> void:
+	var e := await _nouveau("etendre", "contagion")
+	var voisin: Node3D = _banc.poser(Vector3(3.0, 0.0, 8.0))
+	var lignes := _traces.size()
+	_t._maudire(e, 1.0)
+	await _secondes(1.5)
+	_verifier(not _t.est_maudit(e) and _t.est_maudit(voisin), "finie sur l'un, elle saute sur l'autre")
+	_verifier(_dit(lignes, "etendre", "contagion", "saute"), "le journal le dit")
+
+
+func _double() -> void:
+	var e := await _nouveau("etendre", "double")
+	var voisin: Node3D = _banc.poser(Vector3(3.0, 0.0, 8.0))
+	var lignes := _traces.size()
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(1.0)
+	_verifier(_t.est_maudit(e) and _t.est_maudit(voisin), "les deux maudits")
+	_verifier(_maudit_reste(e) < 6.0 and _maudit_reste(voisin) < 6.0, "moitié moins longtemps (%.1f s)" % _maudit_reste(e))
+	_verifier(_dit(lignes, "etendre", "double", "aussi"), "le journal le dit")
+
+
+func _ancree() -> void:
+	var e := await _nouveau("etendre", "ancree")
+	var voisin: Node3D = _banc.poser(Vector3(3.0, 0.0, 8.0))
+	var lignes := _traces.size()
+	_t._maudire(voisin, 4.0)
+	var pv := _pv(voisin)
+	await _secondes(2.05)
+	var morsures := roundi(float(pv - _pv(voisin)) / _t.force(Tisseombre.MALEDICTION))
+	_verifier(morsures >= 4, "ses dernières secondes : deux morsures par seconde (%d en 2 s)" % morsures)
+	_t._maudits.clear()
+	_t._maudire(e)
+	await _images(2)
+	_tuer(e)
+	await _secondes(0.5)
+	_verifier(not _t.est_maudit(voisin), "l'ennemi mort, elle ne passe pas au voisin")
+	_verifier(_dit(lignes, "etendre", "ancree", "deux fois plus vite") and _dit(lignes, "etendre", "ancree", "personne"), "le journal le dit")
+
+
+# --- 3. La malédiction éclate ----------------------------------------------------------------
+
+func _eclatement() -> void:
+	var e := await _nouveau("eclater", "eclatement")
+	var autour := [_banc.poser(Vector3(2.0, 0.0, 8.0)), _banc.poser(Vector3(-2.0, 0.0, 9.0)), _banc.poser(Vector3(0.0, 0.0, 9.5))]
+	var loin: Node3D = _banc.poser(Vector3(0.0, 0.0, 20.0))
+	var lignes := _traces.size()
+	_t._maudire(e)
+	await _images(2)
+	_tuer(e)
+	await _secondes(0.5)
+	_verifier(autour.all(func(a: Node3D) -> bool: return _t.est_maudit(a)) and not _t.est_maudit(loin),
+		"les trois voisins maudits d'un coup, pas celui qui est loin")
+	_verifier(_dit(lignes, "eclater", "eclatement", "éclate"), "le journal le dit")
+
+
+func _arrachee() -> void:
+	var e := await _nouveau("eclater", "arrachee")
+	_t._maudire(e)
+	await _images(2)
+	var lignes := _traces.size()
+	var morsure: int = _t.force(Tisseombre.MALEDICTION)
+	var coup := await _dernier_mot()
+	_t._maudits.clear()
+	var seul := await _dernier_mot()
+	_verifier(not _t.est_maudit(e) and coup - seul > 10 * morsure,
+		"la malédiction consumée, ses morsures d'un coup (%.0f, sans elle %.0f)" % [coup, seul])
+	_verifier(_dit(lignes, "eclater", "arrachee", "arrachée"), "le journal le dit")
+
+
+func _echo() -> void:
+	var e := await _nouveau("eclater", "echo")
+	var voisin: Node3D = _banc.poser(Vector3(2.0, 0.0, 9.0))
+	_t._maudire(e)
+	await _images(2)
+	var pv := _pv(voisin)
+	var lignes := _traces.size()
+	await _trait()
+	_verifier(_pv(voisin) < pv, "le voisin blessé par l'onde (%d)" % (pv - _pv(voisin)))
+	_verifier(_dit(lignes, "eclater", "echo", "onde"), "le journal le dit")
+
+
+# --- 4. La malédiction nourrit -----------------------------------------------------------------
+
+func _barre() -> void:
+	var e := await _nouveau("nourrir", "barre")
+	await _entrer()
+	var lignes := _traces.size()
+	var avant: float = _t.reste
+	await _secondes(2.0)
+	var sans: float = avant - _t.reste
+	_t._maudire(e)
+	avant = _t.reste
+	await _secondes(2.0)
+	var avec: float = avant - _t.reste
+	_verifier(avec < sans * 0.8, "avec un maudit, la barre descend moins vite (%.3f contre %.3f)" % [avec, sans])
+	_verifier(_dit(lignes, "nourrir", "barre", "ralentit"), "le journal le dit")
+
+
+func _puissance() -> void:
+	var e := await _nouveau("nourrir", "puissance")
+	await _entrer()
+	var lignes := _traces.size()
+	_t._maudire(e)
+	var avant: float = _t._temps
+	await _secondes(2.05)
+	_verifier(_t._temps - avant > 3.5, "deux morsures : la forme a deux secondes de plus (%.1f s en 2 s)" % (_t._temps - avant))
+	_verifier(_dit(lignes, "nourrir", "puissance", "pousse"), "le journal le dit")
+
+
+func _mot() -> void:
+	var e := await _nouveau("nourrir", "mot")
+	var autre: Node3D = _banc.poser(Vector3(3.0, 0.0, 8.0))
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(0.3)
+	while _combat.incante():
+		await physics_frame
+	await _secondes(0.5)
+	var avant: float = _combat.recharge_restante(Tisseombre.DERNIER_MOT)
+	var lignes := _traces.size()
+	_t._maudire(autre)
+	await _images(2)
+	_tuer(autre)
+	await _images(3)
+	var apres: float = _combat.recharge_restante(Tisseombre.DERNIER_MOT)
+	_verifier(avant > 3.0 and avant - apres > 2.9, "un maudit tombe : la recharge de Dernier mot perd 3 s (%.1f puis %.1f)" % [avant, apres])
+	_verifier(_dit(lignes, "nourrir", "mot", "tombe") and e != null, "le journal le dit")
+
+
+# --- 5. La forme du Vide -----------------------------------------------------------------------
+
+func _tenir() -> void:
+	await _nouveau("forme", "tenir")
+	var lignes := _traces.size()
+	await _entrer()
+	_t._temps = 20.0
+	var p: float = _t.puissance()
+	var f: Dictionary = Tisseombre.reglages()["forme"]
+	var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * 10.0 + float(f["puissance_de_plus"]) * 100.0
+	_verifier(absf(p - attendu) < 0.001, "après 20 s, la puissance de 10 s (×%.3f)" % p)
+	var avant: float = _t.reste
+	await _secondes(1.0)
+	var vide: float = avant - _t.reste
+	var normal := (float(f["vide_par_s"]) + float(f["vide_de_plus"]) * 10.0) * 0.5
+	_verifier(absf(vide - normal) < 0.004, "la barre se vide moitié moins vite (%.4f par s)" % vide)
+	_verifier(_dit(lignes, "forme", "tenir"), "le journal le dit")
+
+
+func _bruler() -> void:
+	await _nouveau("forme", "bruler")
+	var lignes := _traces.size()
+	await _entrer()
+	var f: Dictionary = Tisseombre.reglages()["forme"]
+	_verifier(absf(_t.puissance() - 1.0 - float(f["puissance_max"])) < 0.001, "dès l'entrée, la plus grande puissance (×%.2f)" % _t.puissance())
+	var avant: float = _t.reste
+	await _secondes(1.0)
+	_verifier(avant - _t.reste > float(f["vide_par_s"]) * 1.9, "la barre fond deux fois plus vite (%.3f par s)" % (avant - _t.reste))
+	_verifier(_dit(lignes, "forme", "bruler", "plus grande"), "le journal le dit")
+
+
+func _respirer() -> void:
+	await _nouveau("forme", "respirer")
+	await _entrer()
+	_t.reste = 0.62
+	var lignes := _traces.size()
+	_clavier(true)
+	await _images(10)
+	_clavier(false)
+	await _images(3)
+	var mana := float(_p.obtenir_mana()) / _p.obtenir_mana_max()
+	_verifier(_t.etat == Etat.EPUISE and absf(mana - 0.62) < 0.02, "un appui bref : forme quittée, la mana à %.0f %%" % (mana * 100.0))
+	_verifier(_dit(lignes, "forme", "respirer", "appui"), "le journal le dit")
+
+
+# --- 6. Les incantations ------------------------------------------------------------------------
+
+func _immobile() -> void:
+	var e := await _nouveau("incantation", "immobile")
+	await _secondes(2.0)
+	var lignes := _traces.size()
+	var pv := _pv(e)
+	_combat._recharges.clear()
+	var parti: bool = _combat.lancer(Tisseombre.TRAIT)
+	var incante: bool = _combat.incante()
+	await _secondes(0.8)
+	_verifier(parti and not incante and _pv(e) < pv, "après 2 s sur place, le trait part aussitôt")
+	_combat._recharges.clear()
+	_combat.lancer(Tisseombre.TRAIT)
+	_verifier(_combat.incante(), "le suivant se prépare de nouveau")
+	await _secondes(2.0)
+	_verifier(_dit(lignes, "incantation", "immobile", "aussitôt"), "le journal le dit")
+
+
+func _en_marche() -> void:
+	var e := await _nouveau("incantation", "en_marche")
+	var pv := _pv(e)
+	Input.action_press("avancer")
+	await _images(5)
+	var parti: bool = _combat.lancer(Tisseombre.TRAIT)
+	await _secondes(1.6)
+	var encore: bool = _combat.incante()
+	Input.action_release("avancer")
+	await _secondes(1.5)
+	_verifier(parti and encore and _pv(e) < pv, "il se prépare en courant, plus longtemps (encore à 1,6 s), et part")
+
+
+func _rompue() -> void:
+	var e := await _nouveau("incantation", "rompue")
+	var lignes := _traces.size()
+	_combat.lancer(Tisseombre.TRAIT)
+	await _secondes(0.5)
+	Input.action_press("avancer")
+	await _images(5)
+	Input.action_release("avancer")
+	_verifier(not _combat.incante() and _t.est_maudit(e), "coupé en bougeant : la cible maudite quand même")
+	_verifier(_dit(lignes, "incantation", "rompue", "maudit"), "le journal le dit")
+
+
+# --- 7. Dernier mot -------------------------------------------------------------------------------
+
+## Lance Dernier mot, attend qu'il frappe ; rend son coup, sans le critique.
+func _dernier_mot() -> float:
+	_frappes.clear()
+	_combat._recharges.clear()
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(0.3)
+	while _combat.incante():
+		await physics_frame
+	await _secondes(0.5)
+	for f: Array in _frappes:
+		if f[0] == Tisseombre.DERNIER_MOT:
+			return f[1]
+	return 0.0
+
+
+func _chaine() -> void:
+	var e := await _nouveau("dernier_mot", "chaine")
+	var suivant: Node3D = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	e.personnage.definir_pv(1)
+	suivant.personnage.definir_pv(1)
+	var vie := _p.obtenir_pv()
+	var lignes := _traces.size()
+	await _dernier_mot()
+	_verifier(not e.est_vivant() and not suivant.est_vivant() and _p.obtenir_pv() == vie, "il tue, repart sur le voisin et le tue, rien à payer")
+	var dernier: Node3D = _banc.poser(Vector3(-3.0, 0.0, 8.0))
+	var troisieme: Node3D = _banc.poser(Vector3(-5.0, 0.0, 9.0))
+	_banc.choisir(dernier)
+	dernier.personnage.definir_pv(1)
+	vie = _p.obtenir_pv()
+	await _dernier_mot()
+	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() == _t.prix_du_dernier_mot(),
+		"le voisin survit : la chaîne coûte sa vie comme d'habitude")
+	_verifier(_dit(lignes, "dernier_mot", "chaine", "repart"), "le journal le dit")
+
+
+func _sentence() -> void:
+	var e := await _nouveau("dernier_mot", "sentence")
+	var lignes := _traces.size()
+	var premier := await _dernier_mot()
+	_p.restaurer_tout()
+	var second := await _dernier_mot()
+	_verifier(premier > 0.0 and absf(second / premier - 2.0) < 0.05, "le second sur la cible marquée frappe deux fois plus (%.0f puis %.0f)" % [premier, second])
+	_verifier(_dit(lignes, "dernier_mot", "sentence", "marqué"), "le journal le dit")
+
+
+func _prix_du_sang() -> void:
+	await _nouveau("dernier_mot", "prix_du_sang")
+	var plein := await _dernier_mot()
+	_p.restaurer_tout()
+	_p.definir_pv(roundi(_p.obtenir_pv_max() * 0.4))
+	var lignes := _traces.size()
+	var bas := await _dernier_mot()
+	_verifier(plein > 0.0 and bas > plein * 1.5, "à 40 %% de vie, il frappe bien plus fort (%.0f contre %.0f)" % [bas, plein])
+	_verifier(_dit(lignes, "dernier_mot", "prix_du_sang", "perdue"), "le journal le dit")
+
+
+# --- 8. Dispersion ----------------------------------------------------------------------------------
+
+func _ombre_qui_marche() -> void:
+	var e := await _nouveau("dispersion", "ombre_qui_marche")
+	_combat.lancer(Tisseombre.DISPERSION)
+	await _secondes(0.3)
+	var lignes := _traces.size()
+	var pv := _pv(e)
+	var parti := await _trait()
+	_verifier(_t.disperse() and parti and _pv(e) < pv, "dispersé, le trait part et touche")
+	_combat._recharges.clear()
+	_verifier(not _combat.lancer(Tisseombre.MALEDICTION), "les autres sorts restent interdits")
+	_verifier(_dit(lignes, "dispersion", "ombre_qui_marche", "brume"), "le journal le dit")
+
+
+func _retour() -> void:
+	await _nouveau("dispersion", "retour")
+	var depart: Vector3 = _banc.joueur.global_position
+	_combat.lancer(Tisseombre.DISPERSION)
+	await _secondes(0.3)
+	var lignes := _traces.size()
+	_banc.joueur.global_position = depart + Vector3(5.0, 0.0, 0.0)
+	await _secondes(float(Tisseombre.reglages()["dispersion"]["duree_s"]))
+	_verifier(not _t.disperse() and _banc.joueur.global_position.distance_to(depart) < 0.5,
+		"à la fin, il est revenu au départ (%.1f m)" % _banc.joueur.global_position.distance_to(depart))
+	_verifier(_dit(lignes, "dispersion", "retour", "départ"), "le journal le dit")
+
+
+func _brume_qui_ronge() -> void:
+	var e := await _nouveau("dispersion", "brume_qui_ronge")
+	var pres: Node3D = _banc.poser(Vector3(1.5, 0.0, 0.0))
+	var lignes := _traces.size()
+	_combat.lancer(Tisseombre.DISPERSION)
+	await _secondes(0.6)
+	_verifier(_t.est_maudit(pres) and not _t.est_maudit(e), "celui qui est dans la brume maudit, pas celui à 8 m")
+	_verifier(_dit(lignes, "dispersion", "brume_qui_ronge", "brume"), "le journal le dit")
+
+
+# --- 9 et 10. L'Abandon ------------------------------------------------------------------------------
+
+func _coupure_qui_frappe() -> void:
+	await _nouveau("couper", "coupure_qui_frappe")
+	var pres: Node3D = _banc.poser(Vector3(3.0, 0.0, 0.0))
+	var loin: Node3D = _banc.poser(Vector3(0.0, 0.0, 20.0))
+	await _abandon()
+	_t.reste = 0.4
+	var pv := [_pv(pres), _pv(loin)]
+	var vie := _p.obtenir_pv_max()
+	var lignes := _traces.size()
+	_t.couper()
+	await _images(2)
+	_verifier(_pv(pres) < pv[0] and _pv(loin) == pv[1], "le fil coupé frappe celui d'à côté, pas celui qui est loin (%d)" % (pv[0] - _pv(pres)))
+	_verifier(_p.obtenir_pv() <= roundi(vie * 0.4), "la vie descend quand même à la barre (%d sur %d)" % [_p.obtenir_pv(), vie])
+	_verifier(_dit(lignes, "couper", "coupure_qui_frappe", "lâchés"), "le journal le dit")
+
+
+func _coupure_nette() -> void:
+	await _nouveau("couper", "coupure_nette")
+	await _abandon()
+	_t.reste = 0.45
+	var lignes := _traces.size()
+	_t.couper()
+	await _images(3)
+	var mana := float(_p.obtenir_mana()) / _p.obtenir_mana_max()
+	_verifier(_t.etat == Etat.HORS and absf(mana - 0.45) < 0.02, "pas épuisé, la mana à %.0f %%" % (mana * 100.0))
+	_verifier(_p.obtenir_pv() <= roundi(_p.obtenir_pv_max() * 0.45), "la vie descend quand même à la barre")
+	_verifier(_dit(lignes, "couper", "coupure_nette", "épuisement"), "le journal le dit")
+
+
+func _fil_tendu() -> void:
+	await _nouveau("couper", "fil_tendu")
+	await _abandon()
+	_t.reste = 0.8
+	_verifier(not _t.coupe_prete(), "barre à 80 % : le fil ne se coupe pas")
+	_t.reste = 0.4
+	_verifier(_t.coupe_prete(), "barre à 40 % : il se coupe")
+	var lignes := _traces.size()
+	_t.couper()
+	await _images(3)
+	_verifier(_p.obtenir_mana() == _p.obtenir_mana_max() and _p.obtenir_pv() <= roundi(_p.obtenir_pv_max() * 0.4),
+		"toute la mana revient, la vie descend à la barre")
+	_verifier(_dit(lignes, "couper", "fil_tendu", "mana"), "le journal le dit")
+
+
+func _festin() -> void:
+	var e := await _nouveau("gagner", "festin")
+	var suivante: Node3D = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	await _abandon()
+	var lignes := _traces.size()
+	_tuer(e)
+	await _images(3)
+	_verifier(_t.etat == Etat.ABANDON and _t._marquee == suivante, "la cible morte, la marque passe à la suivante")
+	_tuer(suivante)
+	await _images(3)
+	_verifier(_t.etat == Etat.EPUISE, "plus personne : gagné")
+	_verifier(_dit(lignes, "gagner", "festin", "passe"), "le journal le dit")
+
+
+func _victoire_froide() -> void:
+	var e := await _nouveau("gagner", "victoire_froide")
+	_combat.lancer(Tisseombre.DISPERSION)
+	await _secondes(float(Tisseombre.reglages()["dispersion"]["duree_s"]) + 0.2)
+	var avant: float = _combat.recharge_restante(Tisseombre.DISPERSION)
+	await _abandon()
+	var lignes := _traces.size()
+	_tuer(e)
+	await _images(3)
+	_verifier(avant > 10.0 and _combat.recharge_restante(Tisseombre.DISPERSION) == 0.0,
+		"gagné : Dispersion prête (elle attendait %.0f s)" % avant)
+	_verifier(_dit(lignes, "gagner", "victoire_froide", "prête"), "le journal le dit")
+
+
+func _trophee() -> void:
+	var e := await _nouveau("gagner", "trophee")
+	await _abandon()
+	_t._temps = 30.0
+	var lignes := _traces.size()
+	_tuer(e)
+	await _images(3)
+	await _secondes(float(Tisseombre.reglages()["forme"]["epuise_s"]) + 0.3)
+	_p.restaurer_tout()
+	await _entrer()
+	_verifier(_t._temps >= 30.0, "la forme suivante reprend à %.1f s" % _t._temps)
+	_verifier(_dit(lignes, "gagner", "trophee", "gardés") and _dit(lignes, "gagner", "trophee", "reprend"), "le journal le dit")

@@ -188,7 +188,8 @@ var sorts_talents: Node
 ## La façon de jouer en cours (facons_de_jouer.gd), ou null. Elle répond à ce qu'elle veut
 ## parmi : toucher(index) -> bool, interdit(capacite) -> bool, presser(capacite) -> Dictionary,
 ## refus(capacite) -> String, appliquer(capacite, cible) -> bool, facteur(id) -> float,
-## part_recue() -> float, limiter(perte) -> int, insaisissable() -> bool, tout_arreter().
+## part_recue() -> float, limiter(perte) -> int, insaisissable() -> bool, tout_arreter(),
+## incantation_coupee(capacite, cible, pourquoi).
 var facon: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
@@ -678,6 +679,7 @@ func _annuler_incantation(pourquoi: String, geste := false) -> void:
 		_sort_suspendu = {"capacite": _incantation, "incante": _incante, "cible": _cible,
 			"retenue": _cible_retenue, "designee": _cible_designee}
 	get_node("/root/Debug").noter_coupure(pourquoi)
+	_demander(&"incantation_coupee", [_incantation, _cible, pourquoi], null)
 	_incantation = {}
 	_barre_incantation.montrer(-1.0)
 	_joueur.reprendre_animation()
