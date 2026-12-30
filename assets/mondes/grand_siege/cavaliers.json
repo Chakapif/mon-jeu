@@ -1,0 +1,30 @@
+{
+	"gestes": {
+		"galop": {
+			"debut": 0,
+			"images": 12,
+			"duree_s": 0.433
+		},
+		"cabre": {
+			"debut": 12,
+			"images": 20,
+			"duree_s": 2.9
+		},
+		"attente": {
+			"debut": 32,
+			"images": 8,
+			"duree_s": 2.633
+		}
+	},
+	"large": 1024,
+	"pres": {
+		"points": 8000,
+		"lignes": 8,
+		"triangles": 10375
+	},
+	"loin": {
+		"points": 3469,
+		"lignes": 4,
+		"triangles": 4566
+	}
+}
