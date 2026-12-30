@@ -1631,12 +1631,16 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | 1.7 | 1.7 | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | 1.7 | 1.7 | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.6 | 1.6 | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | 1.7 | 1.7 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
 **État** : jouable (suivi : [#657](https://github.com/Chakapif/mon-jeu/issues/657))
 
-Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Attaques, vies et durées sont celles des anciens monstres.
+Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Leurs attaques sont celles des anciens monstres. Leur vie est réglée pour un combat de 8 à 13 secondes.
 
 - **Où** : Sur les îles volantes.
 - **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : chacune a sa créature, dans un ordre tiré au sort à chaque nouvelle partie.
