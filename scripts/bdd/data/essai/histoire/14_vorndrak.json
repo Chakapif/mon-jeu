@@ -52,7 +52,10 @@
 	"donne": {},
 	"passe": "Vorndrak est venu la chercher, et il est tombé près d'elle. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",
 	"a_tester": {
-		"commande": "/lieu vorndrak"
+		"commande": "/lieu vorndrak",
+		"remettre": [
+			"/stop"
+		]
 	},
 	"repliques": {
 		"maelle": [

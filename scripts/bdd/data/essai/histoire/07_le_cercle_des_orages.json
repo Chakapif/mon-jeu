@@ -178,6 +178,9 @@
 		]
 	},
 	"a_tester": {
-		"commande": "/lieu orages"
+		"commande": "/lieu orages",
+		"remettre": [
+			"/lieu orages orage"
+		]
 	}
 }
