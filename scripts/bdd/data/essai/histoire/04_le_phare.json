@@ -1,0 +1,37 @@
+{
+	"_etat": "passage : le phare est à faire",
+	"titre": "Le phare",
+	"acte": 1,
+	"lieu": "la côte aux épaves",
+	"niveau": 7,
+	"etapes": [
+		{
+			"id": "porte_muree",
+			"type": "aller",
+			"trace": "\\[histoire\\] passage : phare",
+			"journal": "Le gardien du phare a muré sa porte.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Sur le mur, la même phrase, des dizaines de fois : « Ne pas allumer. »",
+					"voix": ""
+				}
+			],
+			"exemple": "[histoire] passage : phare"
+		},
+		{
+			"id": "allumer",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : phare allumé",
+			"journal": "Allume le phare.",
+			"memoire": {
+				"fait:phare_allume": true
+			},
+			"exemple": "[histoire] passage : phare allumé"
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Le gardien avait écrit « Ne pas allumer ». On a allumé.",
+	"a_tester": {}
+}

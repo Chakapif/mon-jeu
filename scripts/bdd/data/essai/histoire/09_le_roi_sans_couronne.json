@@ -1,0 +1,42 @@
+{
+	"_etat": "branché en partie : le roi du tumulus existe",
+	"titre": "Le roi sans couronne",
+	"acte": 2,
+	"lieu": "le tumulus",
+	"niveau": 21,
+	"etapes": [
+		{
+			"id": "thibault",
+			"type": "parler",
+			"qui": "thibault",
+			"journal": "Thibault parle d'une couronne.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Qui porte la couronne commande aux morts. Va la prendre.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "roi",
+			"type": "battre",
+			"cible": "roi_du_tumulus",
+			"journal": "Descends dans le tumulus.",
+			"phrases": [
+				{
+					"qui": "roi",
+					"texte": "Laisse-la-moi. Je t'en prie.",
+					"voix": ""
+				}
+			]
+		}
+	],
+	"memoire": {
+		"fait:couronne_prise": true,
+		"fait:armee_reveillee": true
+	},
+	"donne": {},
+	"passe": "Le roi suppliait qu'on lui laisse sa couronne. Tant qu'il la gardait, son armée dormait.",
+	"a_tester": {}
+}

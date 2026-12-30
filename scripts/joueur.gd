@@ -28,6 +28,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
+const MemoireDuMonde := preload("res://scripts/histoire/memoire_du_monde.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -39,6 +40,8 @@ var ameliorations: Ameliorations
 var assaut: Assaut
 ## Ce qu'un voleur emporte en ce moment (système « gobelin_voleur »).
 var larcin := Larcin.new()
+## Ce dont le monde se souvient pour ce héros (système « histoire ») : il la perd avec lui.
+var histoire := MemoireDuMonde.new()
 ## Les rangements de la barre faits par une commande, du plus ancien au dernier : ce qu'il
 ## faut pour les défaire (rangement_sorts.gd).
 var rangements: Array = []
@@ -721,6 +724,8 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["proteges"] = inventaire.proteges.duplicate()
 	if not attentes.is_empty():
 		donnees["attentes"] = attentes.duplicate()
+	if not histoire.faits.is_empty() or not histoire.compteurs.is_empty():
+		donnees["histoire"] = histoire.vers_dictionnaire()
 	return donnees
 
 
@@ -779,6 +784,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
 		quetes.charger_dictionnaire(donnees_quetes)
+	histoire.charger_dictionnaire(donnees.get("histoire"))  # absente : un héros neuf
 
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
