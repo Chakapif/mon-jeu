@@ -13,7 +13,7 @@
 	"fin": { "rayon_foule_m": 8, "foule_des": 5, "court_s": 300, "causes": { "démon": "demon" } },
 	"_entassement": "Autour du tombeau (scripts/mines/manches_places.gd). au_bord_m : du premier rang à la pierre. Passé la porte, un gobelin ne regarde plus le héros que de tout près, ou frappé : il va prendre sa place et tape.",
 	"entassement": { "rangs": 3, "au_bord_m": 0.6, "entre_rangs_m": 0.9, "entre_voisins_m": 0.9 },
-	"_tambours": "Ils annoncent la manche (coups_d_annonce, tout près), puis battent au loin. entre_coups_s : le rythme, qui recommence. silence_s : la pause entre deux rythmes, silence_presse_s quand « foule » gobelins sont dans le tombeau.",
+	"_tambours": "Ils annoncent la manche (un long son, le temps de coups_d_annonce), puis battent au loin. entre_coups_s : le rythme, qui recommence. silence_s : la pause entre deux rythmes, silence_presse_s quand « foule » gobelins sont dans le tombeau.",
 	"tambours": { "coups_d_annonce": 12, "entre_coups_s": [0.4, 0.4, 0.9], "silence_s": 3.5, "silence_presse_s": 0.0, "foule": 25 },
 	"_sans_fin": "Comme Jeanzantest, sauf « nombre » : la dixième manche existe ici, et la onzième doit être plus grosse qu'elle.",
 	"sans_fin": {

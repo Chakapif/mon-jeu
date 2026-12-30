@@ -136,7 +136,7 @@ func _preparer(nom: String) -> void:
 			feux.annoncer_un_rond(global_position, float(fiche["rayon_m"]), annonce)
 	_jouer(anim_attaque, true)
 	lecteur.speed_scale = IMPACT_DU_GESTE / annonce  # ses poings tombent avec le coup
-	get_node("/root/Sons").jouer("coup_annonce", global_position + Vector3.UP * 3.0)
+	get_node("/root/Sons").jouer("demon_annonce", global_position + Vector3.UP * 3.0)
 	_noter("prépare : %s" % nom)
 	prepare.emit(nom)
 
@@ -195,8 +195,8 @@ func _porter_le_coup() -> void:
 			_a_semer = int(fiche["nombre"])
 			_semer_dans = 0.0
 	_trembler(0.3)
-	get_node("/root/Sons").jouer("choc", global_position)
-	get_node("/root/Sons").jouer("boule_de_feu", global_position + Vector3.UP)
+	get_node("/root/Sons").jouer("demon_choc", global_position)
+	get_node("/root/Sons").jouer("demon_feu", global_position + Vector3.UP)
 	coup_donne.emit()
 
 
@@ -349,7 +349,7 @@ func _mourir() -> void:
 	super()
 	barre.visible = false
 	_trembler(0.5)
-	get_node("/root/Sons").jouer("rugissement", global_position + Vector3.UP * 4.0)
+	get_node("/root/Sons").jouer("demon_mort", global_position + Vector3.UP * 4.0)
 
 
 # Comme Cethiel : de l'argent dans la bourse, un objet à fouiller sur son corps, qui attend.

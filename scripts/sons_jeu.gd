@@ -19,6 +19,8 @@ const INTERVALLE_SURVEILLANCE := 0.25
 const CELLULE_EAU := 4.0  # m : précision de la recherche de l'eau
 
 var en_combat := false
+## Vrai : la carte joue sa propre musique (un grand combat), les deux autres se taisent.
+var musique_a_part := false
 
 var _sons: Node
 var _personnage: Personnage
@@ -322,8 +324,8 @@ func surveiller(duree: float) -> void:
 		if _calme >= float(_sons.reglages.get("calme_avant_retour", 4.0)):
 			en_combat = false
 
-	_sons.regler_boucle("musique_exploration", 0.0 if en_combat else 1.0)
-	_sons.regler_boucle("musique_combat", 1.0 if en_combat else 0.0)
+	_sons.regler_boucle("musique_exploration", 0.0 if en_combat or musique_a_part else 1.0)
+	_sons.regler_boucle("musique_combat", 1.0 if en_combat and not musique_a_part else 0.0)
 	_sons.regler_boucle("ambiance_foret", 1.0)
 	var pres := float(_sons.reglages.get("eau_pres", 4.0))
 	var loin := float(_sons.reglages.get("eau_loin", 28.0))
