@@ -787,7 +787,12 @@ func _envoyer_capture(capture: Dictionary) -> void:
 	var ligne: Dictionary = capture["ligne"]
 	if not _ecrire(ligne):
 		return
-	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, ligne["texte"], true)
+	# « titre » : ce dont parle la remarque (une ligne « À tester »), écrit devant la phrase.
+	var titre := str(ligne.get("titre", ""))
+	var dit: String = ligne["texte"] if titre == "" else titre + (" : " + ligne["texte"] if ligne["texte"] != "" else "")
+	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, dit, true)
+	get_node("/root/Debug").noter("terminal", "remarque %s : « %s », en %s%s" % [ligne["numero"], dit, ligne["position"],
+		", image %s" % ligne["image"].get_file() if ligne["image"] is String else ", sans image"])
 	noter("Capture enregistrée" if capture["erreur"] == OK \
 		else "Capture impossible : %s" % error_string(capture["erreur"]))
 

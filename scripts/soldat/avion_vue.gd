@@ -1,18 +1,18 @@
 extends Node3D
 ## =============================================================================
-## avion_vue.gd — Ce qui part de l'avion, ce qui revient, et l'éclat du départ
+## avion_vue.gd — L'avion qu'on suit de derrière, ce qui en part, ce qui revient
 ## =============================================================================
-## Enfant de la caméra du soldat. L'écran de visée est dans interface_soldat.gd : du bord, on
-## ne voit que lui. Obus, bombe et tirs reçus sont des formes faites d'avance : un tir n'en
-## crée aucune.
+## Enfant de la caméra du soldat. L'écran de visée est dans interface_soldat.gd. L'avion est
+## provisoire, fait de formes simples, en métal gris usé, en attendant son vrai modèle. Obus,
+## bombe et tirs reçus sont des formes faites d'avance : un tir n'en crée aucune.
 
-const OBUS := 8
+const OBUS := 14
 const TIRS := 6
 const TIR_S := 0.4
 const ECLAT_S := 0.45
-## D'où sortent les obus et la bombe, dans la vue : sous l'image, un peu de côté. On les voit
-## donc en long, comme un trait, et non par la pointe.
-const SOUS_LE_VISEUR := Vector3(3.0, -9.0, -6.0)
+## D'où sortent les obus et la bombe, sur l'avion : sous le nez.
+const BOUT_DU_CANON := Vector3(0.0, -0.45, -7.2)
+const METAL := Color(0.40, 0.42, 0.41)
 
 var _avion: Node
 var _a_bord := false
@@ -21,6 +21,7 @@ var _reste_eclat := 0.0
 var _obus: Array = []    # {"noeud", "de", "a", "duree", "age", "bombe"}
 var _tirs: Array = []
 var _bombe: MeshInstance3D
+var _appareil: Node3D
 
 
 func _init(avion: Node) -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
 	for i in TIRS:
 		_tirs.append({"noeud": _libre(_capsule(0.09, 1.6), _lueur(Color(1.0, 0.36, 0.2))), "duree": 0.0, "age": 1.0, "bombe": false})
 	_bombe = _libre(_capsule(0.34, 2.1), _matiere_du_monde(Color(0.13, 0.14, 0.11)))
+	_appareil = _construire_l_appareil()
 	var calque := CanvasLayer.new()
 	calque.layer = 80
 	_eclat = ColorRect.new()
@@ -55,6 +57,7 @@ func _sur_bord(oui: bool) -> void:
 	_reste_eclat = ECLAT_S
 	_eclat.visible = true
 	set_process(true)
+	_appareil.visible = oui
 	if not oui:
 		for vol: Dictionary in _obus + _tirs:
 			vol["age"] = vol["duree"] + 1.0
@@ -62,19 +65,25 @@ func _sur_bord(oui: bool) -> void:
 		_bombe.visible = false
 
 
-func envoyer(de: Vector3, a: Vector3, duree: float, bombe: bool) -> void:
-	_lancer(_obus, de, a, duree, bombe, true)
+## Là où il vole, couché comme il l'est : chaque image, par avion.gd.
+func placer_l_appareil(ou: Transform3D) -> void:
+	_appareil.global_transform = ou
+
+
+## [param montee] : la vitesse verticale de l'avion, que la bombe garde.
+func envoyer(de: Vector3, a: Vector3, duree: float, bombe: bool, montee: float) -> void:
+	_lancer(_obus, de, a, duree, bombe, true, montee)
 
 
 ## Un tir ennemi monte vers l'avion.
 func riposte(de: Vector3, a: Vector3) -> void:
-	_lancer(_tirs, de, a, TIR_S, false, false)
+	_lancer(_tirs, de, a, TIR_S, false, false, 0.0)
 
 
-func _lancer(paquet: Array, de: Vector3, a: Vector3, duree: float, bombe: bool, du_bord: bool) -> void:
+func _lancer(paquet: Array, de: Vector3, a: Vector3, duree: float, bombe: bool, du_bord: bool, montee: float) -> void:
 	for libre: Dictionary in paquet:
 		if libre["age"] >= libre["duree"]:
-			libre.merge({"de": de, "a": a, "duree": duree, "age": 0.0, "bombe": bombe, "du_bord": du_bord}, true)
+			libre.merge({"de": de, "a": a, "duree": duree, "age": 0.0, "bombe": bombe, "du_bord": du_bord, "montee": montee}, true)
 			return
 
 
@@ -98,10 +107,11 @@ func _faire_voler(vol: Dictionary, delta: float) -> void:
 	var de: Vector3 = vol["de"]
 	var a: Vector3 = vol["a"]
 	var ici := de.lerp(a, part)
-	if vol["du_bord"]:  # l'avion avance : sans cela, l'obus partirait d'à côté du viseur
-		ici += (_avion.place() + global_basis * SOUS_LE_VISEUR - de) * (1.0 - part)
-	if vol["bombe"]:  # elle part à plat, puis tombe
-		ici.y = lerpf(de.y, a.y, part * part)
+	if vol["du_bord"]:  # l'avion avance : l'obus part toujours de sous son nez
+		ici += (_appareil.global_transform * BOUT_DU_CANON - de) * (1.0 - part)
+	if vol["bombe"]:  # elle garde la vitesse de l'avion, puis tombe de plus en plus vite
+		var elan: float = vol["montee"] * vol["duree"]
+		ici.y = de.y + elan * part + (a.y - de.y - elan) * part * part
 	var vers := (a - ici).normalized()
 	var base := Basis()
 	if vers.length() > 0.5 and vers.dot(Vector3.UP) > -0.999:
@@ -110,6 +120,71 @@ func _faire_voler(vol: Dictionary, delta: float) -> void:
 
 
 # --- Les formes ----------------------------------------------------------------------------
+
+# Un avion d'attaque bimoteur, nez vers -Z, une quinzaine de mètres : fuselage, verrière, ailes,
+# deux réacteurs sur le dos, double dérive. Provisoire, sans marque ni insigne.
+func _construire_l_appareil() -> Node3D:
+	var appareil := Node3D.new()
+	appareil.name = "Appareil"
+	appareil.top_level = true
+	appareil.visible = false
+	add_child(appareil)
+	var metal := _matiere_du_monde(METAL)
+	metal.metallic = 0.55
+	metal.roughness = 0.62
+	var sombre := _matiere_du_monde(METAL * 0.55)
+	sombre.metallic = 0.4
+	var verre := _matiere_du_monde(Color(0.08, 0.1, 0.12))
+	verre.metallic = 0.8
+	verre.roughness = 0.12
+	var a_plat := Vector3(90, 0, 0)
+	for piece: Array in [
+			[_capsule(0.8, 14.0), metal, Vector3.ZERO, a_plat, Vector3.ONE],
+			[_cone(0.05, 0.8, 2.6), sombre, Vector3(0, 0, -8.0), Vector3(-90, 0, 0), Vector3.ONE],
+			[_sphere(), verre, Vector3(0, 0.62, -3.6), Vector3.ZERO, Vector3(0.62, 0.55, 1.7)],
+			[_boite(Vector3(6.2, 0.2, 2.6)), metal, Vector3(-3.4, -0.15, 0.6), Vector3(0, -12, 2), Vector3.ONE],
+			[_boite(Vector3(6.2, 0.2, 2.6)), metal, Vector3(3.4, -0.15, 0.6), Vector3(0, 12, -2), Vector3.ONE],
+			[_boite(Vector3(5.2, 0.14, 1.5)), metal, Vector3(0, 0.25, 6.0), Vector3.ZERO, Vector3.ONE],
+			[_boite(Vector3(0.14, 2.1, 1.7)), metal, Vector3(-1.4, 1.2, 6.1), Vector3(0, 0, 8), Vector3.ONE],
+			[_boite(Vector3(0.14, 2.1, 1.7)), metal, Vector3(1.4, 1.2, 6.1), Vector3(0, 0, -8), Vector3.ONE],
+			[_cone(0.5, 0.6, 3.4), sombre, Vector3(-1.05, 0.95, 3.0), a_plat, Vector3.ONE],
+			[_cone(0.5, 0.6, 3.4), sombre, Vector3(1.05, 0.95, 3.0), a_plat, Vector3.ONE],
+			[_cone(0.42, 0.42, 0.1), _lueur(Color(1.0, 0.55, 0.22)), Vector3(-1.05, 0.95, 4.72), a_plat, Vector3.ONE],
+			[_cone(0.42, 0.42, 0.1), _lueur(Color(1.0, 0.55, 0.22)), Vector3(1.05, 0.95, 4.72), a_plat, Vector3.ONE]]:
+		var forme := MeshInstance3D.new()
+		forme.mesh = piece[0]
+		forme.material_override = piece[1]
+		forme.position = piece[2]
+		forme.rotation_degrees = piece[3]
+		forme.scale = piece[4]
+		appareil.add_child(forme)
+	return appareil
+
+
+static func _boite(taille: Vector3) -> Mesh:
+	var maille := BoxMesh.new()
+	maille.size = taille
+	return maille
+
+
+static func _cone(haut: float, bas: float, longueur: float) -> Mesh:
+	var maille := CylinderMesh.new()
+	maille.top_radius = haut
+	maille.bottom_radius = bas
+	maille.height = longueur
+	maille.radial_segments = 16
+	maille.rings = 1
+	return maille
+
+
+static func _sphere() -> Mesh:
+	var maille := SphereMesh.new()
+	maille.radius = 1.0
+	maille.height = 2.0
+	maille.radial_segments = 16
+	maille.rings = 8
+	return maille
+
 
 func _matiere_du_monde(couleur: Color) -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()

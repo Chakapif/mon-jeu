@@ -695,10 +695,13 @@ Elle est à droite, sous la minimap. Rien à installer : sur la carte d'essai et
 siège, elle s'ouvre avec la carte.
 
 - **Essayer** : « Y aller » emmène le héros sur place, ou lance ce qu'il faut.
-- **Ça marche** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
-  clic sur sa case. Ce qui est coché reste sur l'ordinateur de chacun.
-- **Ça ne va pas** : F3 prend une image (dossier `messages`, plus bas), à joindre à une issue avec ce qui ne va pas. Rien
-  ne part tout seul.
+- **✓ ça va** : la ligne se coche seule quand le jeu a vu l'essai se faire, sinon d'un
+  clic sur son ✓ vert. Une ligne cochée avant les deux boutons compte comme ✓.
+- **✗ ça ne va pas** : la croix rouge prend une photo de l'écran et ouvre le chat pour dire
+  quoi, si on veut (Entrée envoie, Échap envoie la photo seule). La ligne, le choix, la phrase,
+  le lieu et la photo vont dans le chat (dossier `messages`, plus bas) et au journal de partie
+  (`[avis]`, `[terminal] remarque`). Rien ne part de l'ordinateur tout seul.
+- Le même bouton une seconde fois retire l'avis. L'avis reste sur l'ordinateur de chacun.
 - **F2** passe à toutes les fiches d'essai, puis cache tout, puis revient à la liste.
 
 Elle vient du premier de ces trois endroits qui existe :
