@@ -6,8 +6,16 @@ extends SceneTree
 ## Six vues, puis une planche (dossier/planche.jpg) : de près sur sa roche, puis fendu (le signe
 ## « frappe maintenant », signe_vulnerable.gd) de près et à trente mètres, de jour, puis de nuit.
 ## La nuit est faite ici : le soleil et le ciel baissés, rien d'autre ne change.
+## Puis, de jour et de nuit, à trente mètres et dans la même image, ce qu'il ne faut pas confondre
+## avec lui : un ennemi ralenti par le givre, un éclair du cercle, le signe « parer »
+## (dossier/comparer.jpg).
 
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
+const Signes := preload("res://scripts/lieux/signes_duel.gd")
+const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
+## Dans la rangée, depuis le gardien : le ralenti à gauche, l'éclair et « parer » à droite.
+const RANG_M := 8.0
 const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(1600, 900)
 const DESSINEES := 4
@@ -19,6 +27,8 @@ var _lieu: Node3D
 var _gardien: CharacterBody3D
 var _camera: Camera3D
 var _photos: Array[String] = []
+var _comparees: Array[String] = []
+var _ralenti: CharacterBody3D
 
 
 func _initialize() -> void:
@@ -70,6 +80,9 @@ func _lancer() -> void:
 	await _prendre("2-fendu-de-pres-jour", 6.0)
 	await _prendre("3-fendu-a-30-m-jour", 30.0)
 	await _attendre_la_fin()
+	_poser_le_ralenti()
+	await _comparer("7-comparer-jour")
+	await _attendre_la_fin()
 	_nuit()
 	await _attendre(0.5)
 	_tenir()
@@ -77,7 +90,10 @@ func _lancer() -> void:
 	await _fendre()
 	await _prendre("5-fendu-de-pres-nuit", 6.0)
 	await _prendre("6-fendu-a-30-m-nuit", 30.0)
+	await _attendre_la_fin()
+	await _comparer("8-comparer-nuit")
 	_planche()
+	_planche_comparee()
 	quit()
 
 
@@ -110,6 +126,43 @@ func _nuit() -> void:
 		air.background_energy_multiplier *= 0.08
 
 
+# Un squelette ordinaire, à gauche du gardien, qui ne bouge ni ne frappe.
+func _poser_le_ralenti() -> void:
+	_ralenti = load("res://scenes/ennemi.tscn").instantiate()
+	_ralenti.id_pnj = "squelette_guerrier"
+	_scene.add_child(_ralenti)
+	_ralenti.global_position = _gardien.centre + Vector3(-RANG_M, 0.5, 0.0)
+	_ralenti.reapparition = 0.0
+	_ralenti.vitesse = 0.001
+	_ralenti.portee_attaque = 0.0
+
+
+# Les quatre en même temps, à trente mètres : le gardien fendu, le ralenti, un éclair, « parer ».
+func _comparer(nom: String) -> void:
+	_tenir()
+	_joueur.global_position = _gardien.centre + Vector3(0.0, 0.3, -6.0)  # derrière lui, hors de la vue
+	_joueur.reset_physics_interpolation()
+	_ralenti.global_position = _gardien.centre + Vector3(-RANG_M, 0.5, 0.0)
+	ControlesEnnemi.de(_ralenti).ralentir(0.5, 30.0)
+	var pied := Marker3D.new()
+	_scene.add_child(pied)
+	pied.global_position = _gardien.centre + Vector3(RANG_M * 2.0, 0.1, 0.0)
+	var parer: Node3D = Signes.parer(_scene, pied, _gardien.centre)
+	for i in 50:
+		parer.accompagner(pied, minf(i / 50.0, 0.8))
+		await physics_frame
+	await _fendre()
+	var bas := _gardien.centre + Vector3(RANG_M, 0.0, 0.0)
+	FoudreDuCiel.tomber(_scene, bas + Vector3(2.0, 32.0, -3.0), bas, _gardien.BLEU)
+	await physics_frame
+	var milieu := _gardien.centre + Vector3(RANG_M * 0.5, 2.0, 0.0)
+	_camera.global_position = milieu + Vector3(0.0, 4.2, 30.0)
+	_camera.look_at(milieu)
+	await _photographier(nom, _comparees)
+	parer.lacher(_scene, false)
+	pied.queue_free()
+
+
 # De face, un peu au-dessus, à [param loin] mètres.
 func _viser(loin: float) -> void:
 	var milieu := _gardien.global_position + Vector3.UP * 2.0
@@ -125,6 +178,10 @@ func _attendre(s: float) -> void:
 
 func _prendre(nom: String, loin: float) -> void:
 	_viser(loin)
+	await _photographier(nom, _photos)
+
+
+func _photographier(nom: String, ou: Array[String]) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in DESSINEES:
 		await process_frame
@@ -133,7 +190,7 @@ func _prendre(nom: String, loin: float) -> void:
 	var erreur := root.get_texture().get_image().save_jpg(chemin, 0.9)
 	print("%s : %s, signe %s" % [chemin, "ok" if erreur == OK else "erreur %d" % erreur, _gardien.signe_vulnerable.allume])
 	if erreur == OK:
-		_photos.append(chemin)
+		ou.append(chemin)
 	RenderingServer.render_loop_enabled = false
 
 
@@ -147,4 +204,15 @@ func _planche() -> void:
 		photo.resize(moitie.x, moitie.y, Image.INTERPOLATE_LANCZOS)
 		planche.blit_rect(photo, Rect2i(Vector2i.ZERO, moitie), Vector2i(i % 3 * moitie.x, i / 3 * moitie.y))
 	var chemin := _dossier.path_join("planche.jpg")
+	print("%s : %s" % [chemin, "ok" if planche.save_jpg(chemin, 0.88) == OK else "erreur"])
+
+
+# Jour au-dessus, nuit au-dessous, chacune entière.
+func _planche_comparee() -> void:
+	var planche := Image.create(TAILLE.x, TAILLE.y * 2, false, Image.FORMAT_RGB8)
+	for i in _comparees.size():
+		var photo := Image.load_from_file(_comparees[i])
+		photo.convert(Image.FORMAT_RGB8)
+		planche.blit_rect(photo, Rect2i(Vector2i.ZERO, TAILLE), Vector2i(0, i * TAILLE.y))
+	var chemin := _dossier.path_join("comparer.jpg")
 	print("%s : %s" % [chemin, "ok" if planche.save_jpg(chemin, 0.88) == OK else "erreur"])
