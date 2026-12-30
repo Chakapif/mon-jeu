@@ -80,9 +80,10 @@ func fermer() -> void:
 
 # --- Ce qu'il montre ------------------------------------------------------------------------
 
-func montrer(sujet: Dictionary, examine: int, etals: Array) -> void:
+## [param choisir] : faux quand la galerie ne répond pas ; on regarde sans choisir.
+func montrer(sujet: Dictionary, examine: int, etals: Array, choisir := true) -> void:
 	for partie in _du_choix:
-		partie.visible = not sujet.has("vitrine")
+		partie.visible = choisir and not sujet.has("vitrine")
 	_titre.text = sujet["titre"]
 	_question.text = sujet["question"] + (" Tu as répondu : aucun, cherche encore." if sujet["aucun"] else "")
 	# Les mêmes lignes servent toujours : c'est souvent le clic sur l'une d'elles qui
@@ -113,7 +114,7 @@ func _montrer_le_candidat(sujet: String, etal: Node3D) -> void:
 	_details.add_text(fiche["explication"])
 	for paire: Array in fiche["fiche"]:
 		_details.add_text("\n%s : %s" % paire)
-	if etal.est_un_corps() or etal.candidat.get("modele") is Dictionary:
+	if etal.est_un_corps() or etal.candidat.get("modele") is Dictionary or etal.candidat.has("cote"):
 		_details.add_text("\nTaille : %s m" % str(snappedf(etal.taille, 0.01)).replace(".", ","))
 	_details.add_text("\nAuteur : %s\nLicence : %s" % [fiche["auteur"], fiche["licence"]])
 	var montre := "%s %s %d" % [sujet, fiche["numero"], etal.gestes().size()]
