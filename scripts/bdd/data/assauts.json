@@ -31,7 +31,7 @@
 	"_foule_agrippe": "recul_m : quand ils lâchent d'eux-mêmes, ceux qui collent s'écartent d'autant et leur coup parti est perdu. recul_par_un_sort_m : pareil quand un sort le libère, 0 : ils restent là et leurs coups partis arrivent.",
 	"_foule_renverse": "apres_s : secondes encerclé avant l'alerte, vague par vague. trou_max_degres : une ouverture aussi large suffit à ne pas être encerclé. vie_gardee : part de sa vie sous laquelle on ne le frappe plus à terre, 0 : on peut y mourir.",
 	"foule_qui_presse": {
-		"coups": {"fois": [4.2, 3.75, 3.35, 2.7, 2.4, 2.3, 2.05, 1.7, 1.55], "plein_jusqu_a": 3, "partage": 0.5,
+		"coups": {"fois": [4.2, 3.75, 3.35, 2.7, 2.55, 2.3, 2.05, 1.7, 1.55], "plein_jusqu_a": 3, "partage": 0.5,
 			"au_plus_vite_s": 1.2, "de_moins_par_vague": 0.94, "au_plus_vite_min_s": 0.4},
 		"autour_m": 4.0, "cercle_m": 2.5, "contact_m": 1.6, "hauteur_m": 2.0,
 		"libere": [1, 2, 3, 4, 5],
