@@ -4,6 +4,7 @@
 	"description": "Une vraie armure de musée, homme et cheval, posée sur un socle de pierre. C'est un décor : elle ne bouge pas et arrête les tirs.",
 	"ou": "Dans la cour du château, au sud-est, contre le mur.",
 	"lieu": [88, 0.5, 18],
+	"f1": "decor/chateau",
 	"comment": "Entrer dans la cour et marcher vers le fond à droite. On ne peut pas la traverser.",
 	"reglages": [],
 	"etat": "jouable",
