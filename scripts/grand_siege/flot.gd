@@ -249,22 +249,29 @@ func _marcher(s: Soldat, delta: float) -> void:
 	var vitesse := float(_regles["vitesse_m_s"])
 	s.pas += delta * vitesse * 1.75
 	var reste := vitesse * delta
+	# Le chemin se compte à plat, la hauteur suit à part : un point de la carte au-dessus du sol
+	# ne le retient pas, et il ne saute pas jusqu'à lui.
+	var haut := s.ou.y
 	while reste > 0.0 and s.point < s.route.size():
 		var vers := _a_cote(s, s.point) - s.ou
+		vers.y = 0.0
 		var loin := vers.length()
 		if loin > 0.05:
 			s.regard = rotate_toward(s.regard, atan2(vers.x, vers.z), delta * 7.0)
+		haut = s.route[s.point].y
 		if loin <= reste:
 			s.ou += vers
 			reste -= loin
 			s.point += 1
 		else:
-			s.ou += vers / loin * reste
+			s.ou += vers * (reste / loin)
 			reste = 0.0
-	# La carte des chemins passe parfois au-dessus du sol : dans les cours, le relief fait foi.
+	# La carte des chemins passe parfois un peu au-dessus du sol : dans les cours, le relief fait
+	# foi. Plus haut, ce sont des gravats ou des marches : il les monte.
 	var sol: float = nuit.hauteur(s.ou.x, s.ou.z)
-	if absf(sol - s.ou.y) < 1.0 and s.ou.z > 4.0:
-		s.ou.y = move_toward(s.ou.y, sol, delta * 6.0)
+	if absf(sol - haut) < 1.0 and s.ou.z > 4.0:
+		haut = sol
+	s.ou.y = move_toward(s.ou.y, haut, vitesse * 1.5 * delta)
 
 
 # Le point de la route, décalé de sa voie ; jamais dans une pente, un escalier ou un passage étroit.
