@@ -114,27 +114,73 @@ static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3) -> vo
 ## le sens de celui qui était en plein dessus. Système « mise_a_terre ».
 static func souffler(touches: Array, point: Vector3, metres: float, rayon: float, sinon := Vector3.ZERO) -> void:
 	var regles: Dictionary = Catalogue.reglages_controles()["a_terre"]
-	var du_centre_au_bord := touches.duplicate()
-	du_centre_au_bord.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
-	for rang in du_centre_au_bord.size():
-		var ennemi: Node3D = du_centre_au_bord[rang][0]
-		var controles := de(ennemi) if ennemi.est_vivant() else null
-		if controles == null:
-			continue
-		var sens := ennemi.global_position - point
-		sens.y = 0.0
-		if sens.length() <= 0.1:
-			sens = sinon
-		# Deux voisins ne retombent pas l'un sur l'autre.
-		sens = sens.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * float(regles["ecart_degres"])))
-		var force := 1.0 - clampf(du_centre_au_bord[rang][2] / rayon, 0.0, 1.0)
-		var envol: Callable = controles.projeter.bind(sens, metres * lerpf(regles["part_au_bord"], 1.0, force), force)
+	var partants := []  # [contrôles, angle, distance au centre]
+	for touche: Array in touches:
+		var controles := de(touche[0]) if touche[0].est_vivant() else null
+		if controles != null:
+			var sens: Vector3 = touche[0].global_position - point
+			if Vector2(sens.x, sens.z).length() <= 0.1:
+				sens = sinon
+			partants.append([controles, atan2(sens.x, sens.z), touche[2]])
+	_ecarter(partants, deg_to_rad(regles["ecart_degres"]))
+	partants.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+	for rang in partants.size():
+		var controles: Node = partants[rang][0]
+		var force := 1.0 - clampf(partants[rang][2] / rayon, 0.0, 1.0)
+		var envol: Callable = controles.projeter.bind(Vector3(sin(partants[rang][1]), 0.0, cos(partants[rang][1])),
+			metres * lerpf(regles["part_au_bord"], 1.0, force), force)
 		var images := rang / PAR_IMAGE
 		if images == 0:
 			envol.call()
 		else:  # lié à l'ennemi : la suite disparaît avec lui
-			ennemi.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+			controles.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 				.tween_callback(envol).set_delay(images / 60.0)
+
+
+# Deux voisins ne retombent pas l'un sur l'autre : leurs directions s'écartent d'au moins
+# [param ecart] (moins s'ils sont trop nombreux pour tenir sur un tour). Chacun part au plus
+# près de la direction où le souffle le poussait : ceux qui se gênent se partagent la place
+# autour de leur direction moyenne.
+static func _ecarter(partants: Array, ecart: float) -> void:
+	var combien := partants.size()
+	if combien < 2:
+		return
+	ecart = minf(ecart, TAU / combien * 0.95)
+	partants.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	# Le tour s'ouvre là où il y a le plus de place.
+	var premier := 0
+	var place: float = partants[0][1] + TAU - partants[-1][1]
+	for i in range(1, combien):
+		if partants[i][1] - partants[i - 1][1] > place:
+			place = partants[i][1] - partants[i - 1][1]
+			premier = i
+	for i in premier:
+		partants.append(partants.pop_front())
+		partants[-1][1] += TAU
+	var groupes := []  # [direction du premier, combien]
+	for partant: Array in partants:
+		groupes.append([partant[1], 1])
+		while groupes.size() > 1 and groupes[-2][0] + groupes[-2][1] * ecart > groupes[-1][0]:
+			var b: Array = groupes.pop_back()
+			var a: Array = groupes[-1]
+			a[0] = (a[0] * a[1] + (b[0] - a[1] * ecart) * b[1]) / (a[1] + b[1])
+			a[1] += b[1]
+	var rang := 0
+	for groupe: Array in groupes:
+		for i: int in groupe[1]:
+			partants[rang][1] = groupe[0] + i * ecart
+			rang += 1
+	# À force de se pousser, ils ont pu faire plus d'un tour : les vides se resserrent.
+	var trop: float = partants[-1][1] - partants[0][1] - (TAU - ecart)
+	if trop > 0.0:
+		var vides: float = partants[-1][1] - partants[0][1] - (combien - 1) * ecart
+		var garde := 1.0 - trop / vides
+		var avant: float = partants[0][1]
+		partants[0][1] += trop / 2.0
+		for i in range(1, combien):
+			var vide: float = partants[i][1] - avant - ecart
+			avant = partants[i][1]
+			partants[i][1] = partants[i - 1][1] + ecart + vide * garde
 
 
 ## Vrai si une blessure ne doit pas l'arrêter : il est déjà tenu, ou son coup est

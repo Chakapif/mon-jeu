@@ -21,7 +21,7 @@ func _lancer() -> void:
 	_regles = Catalogue.reglages_controles()["a_terre"]
 	_verifier(MiseATerre.actif(), "allumé sur la carte d'essai")
 	var demandees := OS.get_cmdline_user_args()
-	for partie: Array in [["suite", _la_suite], ["force", _selon_la_distance], ["coups", _pendant_ce_temps],
+	for partie: Array in [["suite", _la_suite], ["ecart", _deux_voisins], ["force", _selon_la_distance], ["coups", _pendant_ce_temps],
 			["repit", _repit], ["mur", _contre_un_mur], ["vide", _au_bord_du_vide], ["mort", _tue_a_terre],
 			["grands", _les_grands], ["boss", _un_boss], ["fleche", _une_fleche], ["groupe", _trois_bombes], ["mesure", _mesurer], ["sol", _vrai_sol_a_terre], ["eteint", _eteint]]:
 		if demandees.is_empty() or partie[0] in demandees:
@@ -80,6 +80,34 @@ func _la_suite() -> void:
 	var debout: float = (squelette.global_transform * squelette.get_bone_global_pose(tete)).origin.y - e.global_position.y
 	_verifier(debout > couche + 0.5, "debout : la tête est à %.2f m" % debout)
 	_verifier(not ControlesEnnemi.de(e).tient() and masque == [e.collision_layer, e.collision_mask], "libre, collision inchangée")
+
+
+func _deux_voisins() -> void:
+	print("-- Deux voisins ne retombent pas l'un sur l'autre --")
+	for cas: Array in [["deux côte à côte", [Vector3(0.3, 0, 2.0), Vector3(-0.3, 0, 2.6)]],
+			["cinq d'un seul côté", [Vector3(0, 0, 2), Vector3(0.8, 0, 2.2), Vector3(-0.8, 0, 2.2), Vector3(0.4, 0, 3.2), Vector3(-0.4, 0, 3.2)]]]:
+		await _vider()
+		for ecart: Vector3 in cas[1]:
+			_poser(ecart + Vector3(0, 0, 10))
+		await _images(5)
+		_bombe(SOL + Vector3(0, 0, 10))
+		await _secondes(1.3)
+		var plus_pres := INF
+		for i in _poses.size():
+			for k in i:
+				plus_pres = minf(plus_pres, _a_plat(_poses[i].global_position, _poses[k].global_position))
+		_verifier(plus_pres > 1.5, "%s : %.1f m entre les deux plus proches" % [cas[0], plus_pres])
+		_verifier(_poses.all(func(e: Node3D) -> bool: return e.global_position.z > SOL.z + 10.0) or _poses.size() > 2, "le souffle les pousse toujours loin de lui")
+	# Le calcul seul : un tour complet, et plus de monde que de place.
+	for combien in [2, 12, 30]:
+		var partants := range(combien).map(func(i: int) -> Array: return [null, 0.01 * i, 0.0])
+		ControlesEnnemi._ecarter(partants, deg_to_rad(30.0))
+		var angles := partants.map(func(p: Array) -> float: return p[1])
+		angles.sort()
+		var mini: float = angles[0] + TAU - angles[-1]
+		for i in range(1, combien):
+			mini = minf(mini, angles[i] - angles[i - 1])
+		_verifier(mini > minf(deg_to_rad(30.0), TAU / combien) * 0.9, "%d au même endroit : %.0f° au moins entre deux" % [combien, rad_to_deg(mini)])
 
 
 func _selon_la_distance() -> void:
