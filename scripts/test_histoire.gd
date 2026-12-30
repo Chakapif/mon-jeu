@@ -31,6 +31,7 @@ func _lancer() -> void:
 	_tester_la_memoire()
 	_tester_le_parcours()
 	_tester_sans_commande()
+	_tester_maelle_et_la_vague()
 	_tester_la_mort()
 	_tester_une_ancienne_partie()
 	_tester_a_tester()
@@ -52,6 +53,7 @@ func _verifier(condition: bool, intitule: String) -> void:
 func _nouveau(joueur) -> Deroulement:
 	var d := Deroulement.new(joueur)
 	d.lire_compte = func() -> Dictionary: return _compte
+	d.tout_jouer = true  # l'ossature entière ; _tester_sans_commande() suit les pages « à venir »
 	return d
 
 
@@ -123,6 +125,8 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 					var cible: Variant = etape["cible"]
 					d.sur_trace("[ennemi] mort : %s#%d (0, 0, 0), par dague" % [cible[0] if cible is Array else cible, 10 + i])
 				else:
+					if etape.get("provoque", "") == "vague_seule":
+						d.sur_trace("[vagues] vague 3 venue seule : 12 ennemis")
 					d.sur_trace(str(etape["exemple"]))
 		"quete":
 			joueur.quetes.passer(str(etape["quete"]))
@@ -136,6 +140,41 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 		"script":
 			d.finir_etape(str(etape["id"]))
 	return ""
+
+
+# Les anciennes quêtes de Maëlle, déjà rendues : elles se taisent, et la quête 1 se joue quand même.
+# La vague de la quête 2 ne compte que venue sur le château.
+func _tester_maelle_et_la_vague() -> void:
+	print("\n-- Maëlle ne parle que de l'histoire ; la vague venue sur le château --")
+	var joueur = Joueur.new()
+	for vieille: String in ["quete_premiers_os", "quete_squelettes", "quete_vagues"]:
+		joueur.quetes.passer(vieille)
+	var d := _nouveau(joueur)
+	d.tout_jouer = false
+	var notes: Array[String] = []
+	d.note.connect(notes.append)
+	d.faire_taire()
+	d.avancer()
+	_verifier(joueur.quetes.quete_du_donneur("pnj_villageoise") == "" and not joueur.quetes.donneur_attend("pnj_villageoise"),
+		"Maëlle ne donne plus ses anciennes quêtes")
+	d.replique("pnj_villageoise")
+	_verifier(d.quete_en_cours().get("numero", 0) == 1 and d.etape_en_cours().get("id", "") == "os",
+		"anciennes quêtes déjà rendues : la quête 1 continue, rien ne se finit seul")
+	_verifier(d.replique("pnj_villageoise") == str(d.etape_en_cours()["journal"]), "lui reparler : elle redit où aller")
+	d.sur_trace("[ennemi] mort : squelette_hache#1 (0, 0, 0), par dague")
+	d.sur_trace("[ennemi] mort : squelette_guerrier#2 (0, 0, 0), par dague")
+	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés : pas encore")
+	d.sur_trace("[ennemi] mort : squelette_bretteur#3 (0, 0, 0), par dague")
+	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "vague",
+		"le troisième : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
+	d.sur_trace("[vagues] vague 1 finie en 30 s : 3 ennemis")
+	_verifier(d.etape_en_cours().get("id", "") == "vague", "une vague d'essai qui finit ne compte pas")
+	_verifier(notes.any(func(n: String) -> bool: return "pas venue sur le château" in n), "et le journal dit pourquoi")
+	d.sur_trace("[vagues] vague 2 venue seule : 9 ennemis")
+	_verifier(d.vague_venue() == 2, "la vague 2 vient sur le château")
+	d.sur_trace("[vagues] vague 2 finie en 80 s : 9 ennemis")
+	_verifier(d.etape_en_cours().get("id", "") == "mur", "repoussée : l'étape est faite, Roland attend")
+	joueur.free()
 
 
 # Les catégories du journal qu'un script du jeu écrit vraiment : noter("vagues", …).
@@ -184,10 +223,21 @@ func _tester_sans_commande() -> void:
 	var ecrites := _ecrites_par_le_jeu()
 	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
+	d.tout_jouer = false
 	var secours: Array[String] = []
+	var pages: Array[String] = []
 	var bloquees: Array[String] = []
+	var ouvertes: Array = []
+	d.quete_a_venir.connect(func(f: Dictionary) -> void: ouvertes.append(f["numero"]))
 	d.avancer()
 	for numero in range(1, 19):
+		var voulue := Recit.par_numero(numero)
+		if voulue.get("a_venir", false):
+			if not joueur.histoire.sait("fait:" + str(voulue["id"])) or not numero in ouvertes:
+				bloquees.append("la page de la quête %d n'est pas passée" % numero)
+				break
+			pages.append(str(numero))
+			continue
 		var fiche := d.quete_en_cours()
 		if fiche.get("numero", 0) != numero:
 			bloquees.append("quête %d ne commence pas" % numero)
@@ -241,6 +291,8 @@ func _tester_sans_commande() -> void:
 	_verifier(bloquees.is_empty() and d.quete_en_cours().is_empty(),
 		"les dix-huit se jouent sans commande ; bloquée : %s" % [bloquees])
 	print("        par le secours (%d) : %s" % [secours.size(), ", ".join(secours)])
+	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
+	_verifier(pages.size() > 0 and pages.size() < 18, "des quêtes jouées, et des pages « à venir » entre elles")
 	joueur.free()
 
 
@@ -378,7 +430,8 @@ func _tester_une_ancienne_partie() -> void:
 	var d := _nouveau(joueur)
 	d.avancer()
 	d.replique("pnj_villageoise")
-	_verifier(d.quete_en_cours()["numero"] == 2, "la quête de Maëlle déjà rendue compte : on est à la deuxième")
+	_verifier(d.quete_en_cours()["numero"] == 1 and d.etape_en_cours().get("id", "") == "os",
+		"la vieille quête de Maëlle déjà rendue ne compte pas : la quête 1 se joue")
 	_verifier(joueur.quetes.situation("quete_squelettes") == "terminee" and joueur.personnage.obtenir_niveau() == 5,
 		"ses quêtes et son niveau sont intacts")
 	joueur.free()

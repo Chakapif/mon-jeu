@@ -109,7 +109,7 @@
 		{
 			"id": "premieres",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"trace": "\\[vagues\\] vague \\d+ finie",
 			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
 			"quantite": 3,
 			"journal": "Tiens le château."
@@ -155,7 +155,7 @@
 		{
 			"id": "feux",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"trace": "\\[vagues\\] vague \\d+ finie",
 			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
 			"quantite": 3,
 			"journal": "Tiens. Au sud, sept bûchers attendent une torche.",
@@ -170,7 +170,7 @@
 		{
 			"id": "dernieres",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"trace": "\\[vagues\\] vague \\d+ finie",
 			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
 			"quantite": 4,
 			"journal": "Tiens encore.",
@@ -199,7 +199,7 @@
 				},
 				{
 					"id": "reste",
-					"trace": "\\[histoire\\] passage : Thibault reste|\\[vagues\\] vague \\d+ (repoussée|finie)",
+					"trace": "\\[histoire\\] passage : Thibault reste|\\[vagues\\] vague \\d+ finie",
 					"exemple": "[histoire] passage : Thibault reste",
 					"memoire": {
 						"mort:thibault": true

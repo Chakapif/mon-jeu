@@ -156,7 +156,9 @@
 					"texte": "Au marché, l'étal de Thibault est vide.",
 					"voix": ""
 				}
-			]
+			],
+			"trace": "\\[lieu\\] tumulus : gagné",
+			"exemple": "[lieu] tumulus : gagné en 95 s"
 		}
 	],
 	"memoire": {

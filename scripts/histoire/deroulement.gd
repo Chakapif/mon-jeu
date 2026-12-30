@@ -28,6 +28,18 @@ signal dit(qui: String, texte: String, voix: String)
 signal note(message: String)
 ## Une étape « script » commence : histoire.gd crée son nœud.
 signal script_demande(etape: Dictionary)
+## Pour l'écran (histoire-ecran) : ce qui commence et ce qui finit. [param etape] a « journal »
+## (le texte) et, s'il est connu, « lieu » ; la fiche a « titre », « lieu » et « passe ».
+signal quete_commencee(fiche: Dictionary)
+signal etape_commencee(etape: Dictionary)
+signal etape_finie(etape: Dictionary)
+signal quete_finie(fiche: Dictionary)
+## Une quête « a_venir » : pas encore de vrai lieu ni de vrai combat. Sa page (titre, « passe »),
+## puis la suivante ; sa mémoire est posée comme si elle était faite (première option des choix).
+signal quete_a_venir(fiche: Dictionary)
+
+## Vrai : les quêtes « a_venir » se jouent quand même, étape par étape (tests de l'ossature).
+var tout_jouer := false
 
 var joueur  # joueur.gd (l'autoload, ou un Joueur.new() des tests)
 var dossier := Recit.DOSSIER
@@ -112,10 +124,34 @@ func avancer() -> void:
 
 
 func _commencer(fiche: Dictionary) -> void:
-	joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size()).commencer()
+	var etat: EtatQuete = joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size())
+	etat.commencer()
+	if fiche.get("a_venir", false) and not tout_jouer:
+		while not etat.est_terminee():
+			etat.avancer_etape()
+		etat.donner_recompense()
+		_poser_la_memoire_de(fiche)
+		_noter("quête %d à venir : %s (sa page, puis la suivante)" % [fiche["numero"], fiche["titre"]])
+		quete_a_venir.emit(fiche)
+		change.emit()
+		return
 	_noter("quête %d commencée : %s" % [fiche["numero"], fiche["titre"]])
+	quete_commencee.emit(fiche)
 	_dire(fiche.get("phrases", []))
 	_entrer_etape()
+
+
+# Ce qu'une quête faite laisse dans la mémoire du monde, sans le compte : la première option
+# de chaque choix. Pour une quête « à venir » et pour le bouton d'essai.
+func _poser_la_memoire_de(fiche: Dictionary) -> void:
+	for etape: Dictionary in fiche["etapes"]:
+		_appliquer(etape.get("memoire", {}), false)
+		if etape["type"] == "choisir":
+			var option: Dictionary = etape["options"][0]
+			memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
+			_appliquer(option.get("memoire", {}), false)
+	_appliquer(fiche.get("memoire", {}), false)
+	memoire().noter("fait:" + str(fiche["id"]))
 
 
 func _entrer_etape() -> void:
@@ -123,13 +159,14 @@ func _entrer_etape() -> void:
 	if etape.is_empty():
 		return
 	_noter("étape %s : %s" % [etape.get("id", "?"), etape["journal"]])
+	var annoncee := etape.duplicate()
+	if not annoncee.has("lieu"):
+		annoncee["lieu"] = quete_en_cours().get("lieu", "")
+	etape_commencee.emit(annoncee)
 	if not etape["type"] in ["parler", "porter"]:
 		_dire(etape.get("phrases", []))
 	change.emit()
 	match etape["type"]:
-		"quete":  # déjà rendue avant que l'histoire la demande : elle compte
-			if joueur.quetes.nombre_rendues(etape["quete"]) > 0 or joueur.quetes.situation(etape["quete"]) == "terminee":
-				finir_etape(etape.get("id", ""))
 		"script":
 			script_demande.emit(etape)
 
@@ -161,6 +198,7 @@ func finir_etape(id_etape := "") -> void:
 	for qui: String in etape.get("revient", []):
 		memoire().ressusciter(qui)
 	_dire(etape.get("phrases_fin", []))
+	etape_finie.emit(etape)
 	var etat: EtatQuete = joueur.quetes.obtenir_quete(id_etat(fiche))
 	etat.avancer_etape()
 	if etat.est_terminee():
@@ -183,6 +221,7 @@ func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
 			elif don is Dictionary:
 				_noter("pièce non donnée : %s %s (si %s)" % [don.get("objet", don.get("emplacement", "")), don.get("rarete", ""), JSON.stringify(don["si"])])
 	_noter("quête %d finie : %s" % [fiche["numero"], fiche["titre"]])
+	quete_finie.emit(fiche)
 
 
 # La pièce fixe de la quête (docs/conception/2026-12-30-butin-sans-hasard.md) :
@@ -217,9 +256,34 @@ func sur_trace(texte: String) -> void:
 				_choisir(etape, option)
 				return
 		return
+	if str(etape.get("provoque", "")) == "vague_seule" and not _vague_venue_finie(texte):
+		return
 	if etape.has("trace") and _cherche(str(etape["trace"]), texte) \
 			or etape.has("cible") and _mort_de(etape["cible"], texte):
 		_compter(etape)
+
+
+## La vague qu'attend une étape « provoque »: "vague_seule" : celle qui s'annonce et marche sur le
+## château (vague_seule.gd, « venue seule »). Une vague d'essai qui finit ne compte pas.
+func vague_venue() -> int:
+	return int(memoire().compteurs.get(_cle_compteur() + ":venue", 0))
+
+
+func _vague_venue_finie(texte: String) -> bool:
+	var venue := RegEx.create_from_string("^\\[vagues\\] vague (\\d+) (venue seule|reprise)").search(texte)
+	if venue != null:
+		memoire().compteurs[_cle_compteur() + ":venue"] = int(venue.get_string(1))
+		_noter("vague %s venue sur le château (%s)" % [venue.get_string(1), cle_de_l_etape()])
+		return false
+	var finie := RegEx.create_from_string("^\\[vagues\\] vague (\\d+) finie").search(texte)
+	if finie == null:
+		return false
+	if vague_venue() != int(finie.get_string(1)):
+		_noter("vague %s finie, mais pas venue sur le château : elle ne compte pas (%s)" % [
+			finie.get_string(1), cle_de_l_etape()])
+		return false
+	memoire().compteurs.erase(_cle_compteur() + ":venue")
+	return true
 
 
 func sur_quete_rendue(id_quete: String) -> void:
@@ -315,6 +379,17 @@ func secours_atteint(option := "") -> void:
 		finir_etape(str(etape.get("id", "")))
 
 
+## Ceux dont les quêtes d'avant l'histoire se taisent (« taire_ses_quetes ») : ils ne parlent
+## plus que de l'histoire. Appelé à chaque ouverture de carte (histoire.gd).
+func faire_taire() -> void:
+	if joueur.get("quetes") == null:
+		return
+	for qui: String in Recit.personnages(dossier):
+		var fiche: Dictionary = Recit.personnages(dossier)[qui]
+		if fiche.get("taire_ses_quetes", false) and str(fiche.get("pnj", "")) != "":
+			joueur.quetes.donneurs_muets[str(fiche["pnj"])] = true
+
+
 ## Vrai si l'étape en cours attend qu'on parle à [param id_pnj].
 func attend(id_pnj: String) -> bool:
 	var qui := Recit.qui_est(id_pnj, dossier)
@@ -365,6 +440,8 @@ func _replique(qui: String, etape_seulement: bool) -> String:
 						return dite
 	if etape_seulement:
 		return ""
+	if not etape.is_empty() and Recit.personnages(dossier).get(qui, {}).get("guide", false):
+		return _remplir(str(etape["journal"]))  # il redit où aller
 	var fiche := quete_en_cours()
 	var propres: Array = fiche.get("repliques", {}).get(qui, []) if not fiche.is_empty() else []
 	for ligne: Dictionary in propres + Recit.personnages(dossier).get(qui, {}).get("repliques", []):
@@ -447,14 +524,7 @@ func preparer(numero: int) -> Dictionary:
 		while not etat.est_terminee():
 			etat.avancer_etape()
 		etat.donner_recompense()
-		for etape: Dictionary in fiche["etapes"]:
-			_appliquer(etape.get("memoire", {}), false)
-			if etape["type"] == "choisir":
-				var option: Dictionary = etape["options"][0]
-				memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
-				_appliquer(option.get("memoire", {}), false)
-		_appliquer(fiche.get("memoire", {}), false)
-		memoire().noter("fait:" + str(fiche["id"]))
+		_poser_la_memoire_de(fiche)
 	_appliquer(voulue.get("a_tester", {}).get("memoire", {}), false)
 	var niveau := int(voulue.get("niveau", 1))
 	var personnage: Personnage = joueur.personnage
