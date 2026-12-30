@@ -13,9 +13,10 @@ extends Node3D
 ## le jeu, c'est pareil. Ses coups donnés, ou trop longtemps restée, elle s'en va.
 ##
 ## Un passage ouvert, et des coups à donner encore : elle entre et pille le marché, un étal
-## après l'autre (etals_pilles.gd). Partie vers une porte (pas de passage quand elle s'est
-## mise en route), elle la frappe d'abord : un passage ouvert en chemin ne la mène aux étals
-## qu'après son premier coup. La porte qu'on annonce est celle qu'elle frappe.
+## après l'autre (etals_pilles.gd). Partie vers une porte, elle la frappe d'abord, même
+## enfoncée en chemin par ceux qui la poussent : ni un passage ouvert, ni une autre porte ne la
+## détournent avant son premier coup. La porte qu'on annonce est celle qu'elle frappe. Seule une
+## porte qu'on ouvre la fait changer de but.
 ##
 ## Jamais deux fois de suite la même intention ni le même côté.
 
@@ -100,7 +101,7 @@ func _preparer(rang: int) -> void:
 	_garde["cote"] = autres[_horloge.tirage.randi() % autres.size()]
 	_garde["intention"] = _une_intention(rang)
 	_garde["coups"] = 0
-	_garde.erase("pille_d_entree")
+	_garde.erase("porte_d_abord")
 	_garde["frappe_s"] = 0.0
 	_garde["commencee"] = false
 	_garde["repart"] = false
@@ -271,8 +272,8 @@ func _envoyer(ennemi: Node3D) -> void:
 	if _repart:
 		ennemi.marche.aller(origine(), origine())
 	else:
-		if not _garde.has("pille_d_entree"):
-			_garde["pille_d_entree"] = _passage_et_envie()  # ce qu'elle vise en partant
+		if not _garde.has("porte_d_abord"):
+			_retenir_la_porte()
 		var but := _but()
 		ennemi.marche.aller(but, _cible().get("point", but))
 
@@ -410,8 +411,12 @@ func origine() -> Vector3:
 	return _en_vecteur(_au_sol(Vector3(cote["x"], 0.0, cote["z"])))
 
 
-# Les étals dès qu'elle peut entrer ; sinon une porte, puis un mur.
+# Les étals dès qu'elle peut entrer ; sinon une porte, puis un mur. Avant son premier coup, la
+# porte vers laquelle elle est partie.
 func _cible() -> Dictionary:
+	var d_abord := _porte_d_abord()
+	if not d_abord.is_empty():
+		return d_abord
 	if _peut_piller():
 		var etal := EtalsPilles.cible(get_tree(), origine())
 		if not etal.is_empty():
@@ -419,13 +424,28 @@ func _cible() -> Dictionary:
 	return ChateauFrappe.cible(get_tree(), origine())
 
 
+# En se mettant en route : la porte qu'elle vise ("" : un étal, un mur).
+func _retenir_la_porte() -> void:
+	var une := _cible()
+	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+	var porte: bool = not une.is_empty() and chateau != null and chateau.portes.values().has(une["piece"])
+	_garde["porte_d_abord"] = str(une["nom"]) if porte else ""
+	if porte:
+		_noter("elle part vers %s, et la frappera d'abord" % une["nom"])
+
+
+func _porte_d_abord() -> Dictionary:
+	if int(_garde.get("coups", 0)) > 0 or str(_garde.get("porte_d_abord", "")) == "":
+		return {}
+	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+	for porte: Node3D in chateau.portes.values() if chateau != null else []:
+		if porte.reglages["nom"] == _garde["porte_d_abord"] and not porte.ouverte:
+			return {"piece": porte, "nom": porte.reglages["nom"], "point": porte.global_position,
+				"devant": porte.global_position + porte.global_basis.z.normalized() * ChateauFrappe.RECUL_M}
+	return {}
+
+
 func _peut_piller() -> bool:
-	if not _passage_et_envie():
-		return false
-	return int(_garde.get("coups", 0)) > 0 or bool(_garde.get("pille_d_entree", true))
-
-
-func _passage_et_envie() -> bool:
 	var veut: Dictionary = reglages["intentions"].get(intention(), {})
 	if not veut.get("pille", false) or not Catalogue.systeme_actif(EtalsPilles.SYSTEME) \
 			or _horloge.rang(ID) < int(Catalogue.reglages_horloge()["pillage"]["des_la"]) and not _horloge.appele(ID):
