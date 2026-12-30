@@ -26,6 +26,7 @@ const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
+const SortieDeTerre := preload("res://scripts/sortie_de_terre.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
 const RECORD := "record_vagues"
@@ -41,6 +42,7 @@ var _assaut: Assaut
 var _quetes: GestionnaireQuetes
 var _navigation: Node
 var _paquets: Array[Dictionary] = []
+var _sorties: Array[SortieDeTerre] = []  # annoncés au sol, pas encore là
 var _depuis := 0.0       # secondes depuis l'alerte
 var _total := 0
 var _abattus := 0
@@ -211,7 +213,7 @@ func _nouvelle_partie() -> void:
 
 
 func restants() -> int:
-	return _vivants.size() + _a_remettre.size() + _paquets.reduce(func(somme: int, p: Dictionary) -> int: return somme + p["a_creer"].size(), 0)
+	return _vivants.size() + _sorties.size() + _a_remettre.size() + _paquets.reduce(func(somme: int, p: Dictionary) -> int: return somme + p["a_creer"].size(), 0)
 
 
 # La partie est dans Joueur.assaut : le numéro de série de la carte d'essai ne sert pas.
@@ -283,6 +285,8 @@ func _noter_la_foule() -> void:
 			for id in _paquets[i]["a_creer"]:
 				var depart := _place_de_depart(_paquets[i]["points"], _paquets[i]["recul_m"], 0.0)
 				vivants.append([id, i, snappedf(depart.x, 0.01), snappedf(depart.z, 0.01), 1.0])
+	for sortie in _sorties:
+		vivants.append([sortie.sorte, _paquets.find(sortie.paquet), snappedf(sortie.global_position.x, 0.01), snappedf(sortie.global_position.z, 0.01), 1.0])
 	_assaut.foule = {"vague": numero, "groupes": _paquets.size(), "temps_s": _depuis, "vivants": vivants,
 		"partis": range(_paquets.size()).filter(func(i: int) -> bool: return _paquets[i]["parti"])}
 
@@ -309,6 +313,7 @@ func _faire_entrer(delta: float) -> void:
 	_depuis += delta
 	_assaut.temps_s += delta
 	_rendre_les_places(delta)
+	_faire_sortir(delta)
 	for paquet in _paquets:
 		if not paquet["parti"]:
 			_faire_partir(paquet)
@@ -332,7 +337,7 @@ func _faire_partir(paquet: Dictionary) -> void:
 	var reglages := Assaut.reglages()
 	if _depuis < float(reglages["depart_s"]) + paquet["apres_s"] or not _navigation.est_prete():
 		return
-	var en_route := _vivants.size()
+	var en_route := _vivants.size() + _sorties.size()
 	for autre in _paquets:
 		if autre["parti"]:
 			en_route += autre["a_creer"].size()
@@ -372,6 +377,7 @@ func _finir_la_vague() -> void:
 
 
 func _au_calme() -> void:
+	_oublier_les_sorties()
 	_paquets.clear()
 	_places.clear()
 	_tirs.clear()
@@ -384,6 +390,7 @@ func _au_calme() -> void:
 
 func _retirer_les_ennemis() -> void:
 	super()
+	_oublier_les_sorties()
 	_paquets.clear()
 
 
@@ -395,15 +402,21 @@ func _fiche_de(id: String) -> String:
 
 
 # [param garde] : celui d'une partie quittée (sorte, paquet, x, z, part de vie).
-func _creer(paquet: Dictionary, garde := []) -> void:
-	var id: String = paquet["a_creer"].pop_front() if garde.is_empty() else garde[0]
+# [param sortie] : la tache rouge d'où il sort.
+func _creer(paquet: Dictionary, garde := [], sortie: SortieDeTerre = null) -> void:
+	var id: String = sortie.sorte if sortie != null else garde[0] if not garde.is_empty() else paquet["a_creer"].pop_front()
+	if sortie == null and garde.is_empty() and _sort_de_terre(id):
+		_annoncer_une_sortie(paquet, id)
+		return
 	var rang: int = paquet["membres"].size()
 	var place := _place_dans_le_groupe(rang)
 	if _est_chasseur(id):
 		place.y = 0.0  # il lui faut toute la largeur de la route
 	var ennemi := GardienDeVague.creer(id) if GardienDeVague.en_est_un(id) else Apparition.creer(_fiche_de(id))
 	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
-	if garde.is_empty():
+	if sortie != null:
+		ennemi.position = sortie.global_position
+	elif garde.is_empty():
 		ennemi.position = _place_de_depart(paquet["points"], paquet["recul_m"] + place.x, place.y)
 	else:
 		ennemi.position = _navigation.au_plus_pres(_au_sol(Vector3(garde[2], 0.0, garde[3]))) + HAUT * 0.05
@@ -419,9 +432,11 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	else:
 		_rendre_special(ennemi, special)
 	_enroler(ennemi, id)
-	if _est_chasseur(id):
+	if "equipage" in ennemi:
 		ennemi.equipage.map(_regler_a_bord)
 	paquet["membres"].append(ennemi)
+	if sortie != null and ennemi.has_method("sortir"):
+		ennemi.sortir()
 	if not garde.is_empty():
 		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
 		ennemi.set_physics_process(false)
@@ -436,9 +451,9 @@ func _mettre_en_marche(ennemi: CharacterBody3D, id: String, points: PackedVector
 		porte = points.size()
 	ennemi.marche = Marche.new(ennemi, points, porte, tetu, cote)
 	ennemi.marche.course = ennemi.vitesse
-	if _est_chasseur(id):
-		ennemi.marche.chasseur = true
-		ennemi.marche.pas_a_lui = ennemi.vitesse
+	ennemi.marche.chasseur = _est_chasseur(id)
+	if _est_chasseur(id) or _sort_de_terre(id):
+		ennemi.marche.pas_a_lui = ennemi.vitesse  # loin de son groupe, il ne le presse pas
 	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
 		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
 	ennemi.marche.reprendre_au_plus_pres()
@@ -500,13 +515,46 @@ func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 	change.emit()
 
 
+func _sort_de_terre(id: String) -> bool:
+	return id in Assaut.reglages()["sorties"]["ennemis"]
+
+
+# Il ne vient pas avec la foule : le sol rougit plus loin sur la route, puis il en sort.
+func _annoncer_une_sortie(paquet: Dictionary, id: String) -> void:
+	var fiche: Dictionary = Assaut.reglages()["sorties"]
+	var sortie := SortieDeTerre.new(id, paquet, float(fiche["annonce_s"]))
+	sortie.position = _sur_la_route(paquet["points"], float(fiche["avant_porte_m"]), 0.0)
+	add_child(sortie)
+	sortie.rougir(float(fiche["rayon_m"]))
+	_sorties.append(sortie)
+
+
+func _faire_sortir(delta: float) -> void:
+	for sortie: SortieDeTerre in _sorties.duplicate():
+		sortie.reste -= delta
+		if sortie.reste <= 0.0:
+			_sorties.erase(sortie)
+			_creer(sortie.paquet, [], sortie)
+			sortie.queue_free()
+
+
+func _oublier_les_sorties() -> void:
+	for sortie in _sorties:
+		sortie.queue_free()
+	_sorties.clear()
+
+
 func _est_chasseur(id: String) -> bool:
 	return id in Assaut.reglages()["chasseurs"]["ennemis"]
 
 
-# Calculés dès l'alerte : à son arrivée, le jeu aurait un à-coup.
+# Calculés dès l'alerte : à son arrivée, le jeu aurait un à-coup. Seul l'éléphant a ses
+# propres chemins.
 func _preparer_ses_chemins(id: String) -> void:
-	var corps: Dictionary = Catalogue.obtenir_pnj(_fiche_de(id))["elephant"]["corps"]
+	var elephant: Dictionary = Catalogue.obtenir_pnj(_fiche_de(id))["elephant"]
+	if elephant.is_empty():
+		return
+	var corps: Dictionary = elephant["corps"]
 	Navigation.pour_un_gros(self, corps["rayon_m"], corps["hauteur_m"], PlaceDeCombat.NIVEAU_EAU)
 
 
@@ -682,7 +730,11 @@ func _place_dans_le_groupe(rang: int) -> Vector2:
 # [param cote] (de -1 à 1 : marche_foule.gd), et toujours sur un point où l'on peut marcher.
 func _place_de_depart(points: PackedVector3Array, recul: float, cote: float) -> Vector3:
 	var departs: Array = Assaut.reglages()["depart_m"]
-	var reste := float(departs[mini(numero, departs.size()) - 1]) + recul
+	return _sur_la_route(points, float(departs[mini(numero, departs.size()) - 1]) + recul, cote)
+
+
+# À [param reste] mètres de la porte.
+func _sur_la_route(points: PackedVector3Array, reste: float, cote: float) -> Vector3:
 	for i in range(points.size() - 1 - Assaut.reglages()["porte"].size(), 0, -1):
 		var troncon := points[i - 1] - points[i]
 		if reste <= troncon.length() or i == 1:

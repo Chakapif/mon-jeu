@@ -62,6 +62,8 @@
 	"tetus": ["squelette_hache_bouclier"],
 	"_chasseurs": "Ils cherchent le héros partout dehors, sans attendre de le voir. Quand il est dans la cour, ils attendent à arret_m de la porte, trop petite pour eux, et n'abîment pas le château.",
 	"chasseurs": {"ennemis": ["elephant_guerre"], "arret_m": 15},
+	"_sorties": "Ils ne marchent pas avec leur groupe : quand il part, le sol rougit sur leur route, à avant_porte_m de la porte, et ils en sortent annonce_s secondes plus tard. rayon_m : la tache rouge.",
+	"sorties": {"ennemis": ["infernal"], "avant_porte_m": 30, "annonce_s": 2.5, "rayon_m": 3},
 	"porte": [[54, -10], [60, -10], [66, -10]],
 	"routes": {
 		"ouest": {"nom": "par l'ouest", "points": [[-68, 30], [-33, 13], [10, 20], [28, -3], [48, -9]]},
