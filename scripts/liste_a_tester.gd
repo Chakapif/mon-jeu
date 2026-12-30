@@ -265,7 +265,7 @@ func _lire_la_source() -> String:
 	if sorte == LOCALE:
 		return "\n".join(_d_ici)
 	var jouables := _fiches.values().filter(func(f: Dictionary) -> bool:
-		return f["etat"] == "jouable" and _est_la(f["systeme"]))
+		return f["etat"] == "jouable" and _est_la(f["systeme"]) and (par_le_fichier or not f.get("surprise", false)))
 	return "\n".join(jouables.map(func(f: Dictionary) -> String: return JSON.stringify({"fiche": f["id"]})))
 
 

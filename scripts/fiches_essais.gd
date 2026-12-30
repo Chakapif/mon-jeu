@@ -21,6 +21,7 @@ const CHAMPS := ["id", "nom", "description", "ou", "lieu", "comment", "reglages"
 	"etat", "issue", "passer_au_jeu", "noeud", "systeme"]
 # Facultatifs : « trace » (liste_a_tester.gd), « commande » (« /vague 5 » : ce que lance « Y aller »,
 # après le déplacement s'il y a un « lieu »), « sans_bouton » (pourquoi il n'y a ni l'un ni l'autre).
+# « surprise » : true, le panneau du jeu n'en dit rien, sauf avec --terminal (test_surprise_cachee.gd).
 const TEXTES := ["nom", "description", "ou", "comment"]  # une valeur peut y être citée
 const DEPOT := "https://github.com/Chakapif/mon-jeu/issues/"
 
