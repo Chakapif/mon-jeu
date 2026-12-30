@@ -16,6 +16,7 @@ const AVANT_LE_PLANTAGE := 3000
 ## En vraie partie : 158 000 lignes en 78 minutes, jusqu'à 8 641 dans une image.
 const LIGNES_PAR_SECONDE := 158000.0 / (78.0 * 60.0)
 const PIRE_IMAGE := 8641
+const IMAGES_PAR_SECONDE := 60.0
 
 
 ## Ce qui part sur stdout, ligne par ligne.
@@ -46,8 +47,8 @@ func _lancer() -> void:
 			await _planter(argument.get_slice("=", 1))
 			return
 	DirAccess.make_dir_recursive_absolute(DOSSIER)
+	await _mesurer()  # sans l'oreille, qui ralentirait chaque print
 	OS.add_logger(_oreille)
-	await _mesurer()
 	await _tester_l_image()
 	await _tester_memes_lignes()
 	_tester_la_fin()
@@ -144,8 +145,9 @@ func _mesurer() -> void:
 	print("        avant : %.2f µs par ligne (fichier seul : %.2f)" % [avant / RAFALE, seul_le_fichier / RAFALE])
 	print("        après : %.2f µs par ligne" % [apres / RAFALE])
 	var gain := (avant - apres) / RAFALE  # µs par ligne
-	print("        gagné : %.1f ms dans une image de %d lignes ; %.3f ms par seconde de jeu (%.0f lignes par seconde)"
-		% [gain * PIRE_IMAGE / 1000.0, PIRE_IMAGE, gain * LIGNES_PAR_SECONDE / 1000.0, LIGNES_PAR_SECONDE])
+	print("        gagné : %.1f ms dans une image de %d lignes ; %.4f ms par image en moyenne (%.0f lignes par seconde, %d images par seconde)"
+		% [gain * PIRE_IMAGE / 1000.0, PIRE_IMAGE, gain * LIGNES_PAR_SECONDE / IMAGES_PAR_SECONDE / 1000.0,
+		LIGNES_PAR_SECONDE, IMAGES_PAR_SECONDE])
 
 	var journal := _nouveau_journal()
 	await process_frame
