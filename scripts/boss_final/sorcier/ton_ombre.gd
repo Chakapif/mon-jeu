@@ -342,7 +342,7 @@ func _commencer(sort: Dictionary, vers: Vector3) -> void:
 		return
 	coups_dores += 1
 	# Le même or que les griffes du Sorcier, à la place du givre.
-	_annonce.free()
+	_annonce.queue_free()  # celle de fantome_combat.gd est peut-être en train de parler : pas free()
 	_annonce = Annonce.instantiate()
 	_annonce.boss = "sorcier"
 	_annonce.geste = "parer"
