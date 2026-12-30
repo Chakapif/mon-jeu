@@ -1,6 +1,7 @@
 {
 	"id": "decouverte_guidee",
 	"nom": "Découverte guidée",
+	"f1": "essais/outils",
 	"description": "Un parcours de ce qu'il y a de nouveau, pour quelqu'un qui connaît déjà le jeu : des chapitres, une seule chose à faire à la fois. Deux petites fenêtres : « Ton objectif », avec « Y aller » et « Passer », et « Tes touches », seulement les nouvelles, les autres à un clic. F2 montre tous les chapitres et ce qui est fait. À la fin d'un chapitre, on dit ce qu'on en a pensé, si on le veut sur Jeanzantest, et ce qu'on pense des choix provisoires ; tout va dans un fichier sur l'ordinateur, rien n'est envoyé. Mourir n'y fait rien perdre, et la partie normale n'est jamais touchée.",
 	"ou": "À l'accueil, le bouton « Découverte guidée ».",
 	"lieu": null,
