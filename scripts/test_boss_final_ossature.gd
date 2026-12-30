@@ -760,10 +760,10 @@ func _carte_d_essai() -> void:
 	Commandes.executer("/immortel")
 	await _secondes(0.7)
 	_verifier(_partie_ecrite().get("quitter_tue") == true, "éteint : elle revient")
-	var refus := Commandes.executer("/phase 2")
+	var interdit := Commandes.executer("/phase 2")
 	await _secondes(0.7)
 	_verifier(not _boss.essai.en_essai and _boss.regles.poses.is_empty() and _partie_ecrite().get("quitter_tue") == true,
-		"un essai demandé en plein combat est refusé : « %s »" % refus)
+		"un essai demandé en plein combat est refusé : « %s »" % interdit)
 	Commandes.executer("/phase 0")
 	_verifier(_boss.en_cours(), "/phase 0 non plus n'en fait pas sortir")
 
