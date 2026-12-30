@@ -17,6 +17,8 @@ extends Node3D
 const SYSTEME := "nature_lande"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/nature.json"
 const Arbres := preload("res://scripts/arbres.gd")
+const HorsDesRoutes := preload("res://scripts/hors_des_routes.gd")
+const PlanMaison := preload("res://scripts/plan_maison.gd")
 ## Le relief de la carte : une grille de points, un tous les PAS_RELIEF mètres.
 const PAS_RELIEF := 2.5
 ## Champ de vision de la caméra du jeu. La longue-vue, plus étroite, rapproche tout.
@@ -28,6 +30,7 @@ class Groupe:
 	var reperes: Array[Transform3D] = []
 	var lieux := PackedVector2Array()
 	var tampons: Array[PackedFloat32Array] = []
+	var corps := {}  # rang -> ce qui bloque : tronc ou rocher
 	var absents := {}  # rang -> true : coupé, cassé, ou secoué par le bûcheron
 	var niveaux: Array[MultiMeshInstance3D] = []  # près, moyen, loin ; ou un seul
 	var ombre: MultiMeshInstance3D
@@ -49,6 +52,11 @@ var _terrain: Node3D  # une carte décrite par des données (scripts/monde) donn
 var _oeil := Vector3.INF
 var _zoom := 1.0
 var _a_trier: Array = []
+## Les routes de la carte, ou null : voir « routes » de nature.json.
+var routes: HorsDesRoutes
+## Ce que les routes ont fait bouger : {modele, rang, de, vers, corps}. « vers » INF : pas de place libre.
+var ecartes: Array[Dictionary] = []
+var _pieds := {}  # modèle -> le rayon de son pied (m), à l'échelle 1
 
 
 func _ready() -> void:
@@ -65,6 +73,7 @@ func _ready() -> void:
 		var decor := racine.get_node_or_null(nom)
 		if decor != null:
 			_reprendre(decor)
+	_degager_les_routes(racine)
 	_semer_au_pied()
 	for modele: String in groupes:
 		_dessiner(modele)
@@ -174,6 +183,108 @@ func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null, haut :
 	groupe.tampons.append(_tampon(t))
 
 
+# --- Les routes restent libres --------------------------------------------------
+
+# Un arbre ou un rocher qui déborde sur une route glisse juste à côté, son corps avec lui.
+# Il garde son nom, son rang et son bois : seule sa place change, et toujours de la même façon.
+func _degager_les_routes(racine: Node) -> void:
+	var r: Dictionary = reglages["routes"]
+	var image: Texture2D = load(reglages["dossier"] + r["masque"])
+	if _terrain != null or image == null or image.get_image() == null:
+		return  # une carte décrite par des données a ses propres routes
+	var z: Array = r["zone"]
+	routes = HorsDesRoutes.new(image.get_image(), Rect2(z[0], z[1], z[2], z[3]), r["seuil"])
+	for nom: String in reglages["decors"]:
+		var decor := racine.get_node_or_null(nom)
+		if decor == null:
+			continue
+		for corps: StaticBody3D in decor.find_children("*", "StaticBody3D", true, false):
+			if corps.has_meta(Arbres.DESSIN):
+				var fiche: Dictionary = corps.get_meta(Arbres.DESSIN)
+				groupes[fiche["modele"]].corps[fiche["rang"]] = corps
+	var ronds: Array[Vector3] = []  # ce qui bloque : x, z, rayon
+	for modele: String in groupes:
+		for rang: int in groupes[modele].corps:
+			var lieu := groupes[modele].lieux[rang] as Vector2
+			ronds.append(Vector3(lieu.x, lieu.y, _ce_qui_bloque(modele, rang)))
+	for case: Vector2i in _cases_de_la_maison():
+		var milieu := PlanMaison.centre(PlanMaison.sol(case))
+		ronds.append(Vector3(milieu.x, milieu.z, PlanMaison.CASE * 0.75))
+	for modele: String in groupes:
+		for rang in groupes[modele].reperes.size():
+			var rayon := rayon_au_sol(modele, rang)
+			var ici: Vector2 = groupes[modele].lieux[rang]
+			if routes.deborde(ici, rayon + float(r["marge"])):
+				_ecarter(modele, rang, ici, rayon, ronds)
+	var bloques := ecartes.filter(func(e: Dictionary) -> bool: return e["corps"] != null)
+	get_node("/root/Debug").noter("carte", "routes dégagées : %d arbres et rochers écartés, %d buissons et cailloux, %d sans place" % [
+		bloques.size(), ecartes.size() - bloques.size(), ecartes.filter(func(e: Dictionary) -> bool: return e["vers"] == Vector2.INF).size()])
+
+
+func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Array[Vector3]) -> void:
+	var r: Dictionary = reglages["routes"]
+	var groupe: Groupe = groupes[modele]
+	var corps: StaticBody3D = groupe.corps.get(rang)
+	var loin: float = r["au_plus"]
+	var bloque := _ce_qui_bloque(modele, rang)
+	var voisins: Array = [] if corps == null else ronds.filter(func(v: Vector3) -> bool:
+		var ecart := Vector2(v.x, v.y).distance_to(ici)
+		return ecart > 0.05 and ecart < loin + bloque + v.z)
+	var la := routes.a_cote(ici, rayon + float(r["marge"]), loin, func(p: Vector2) -> bool:
+		return hauteur_du_sol(p.x, p.y) > float(r["au_sec"]) and voisins.all(func(v: Vector3) -> bool:
+			return Vector2(v.x, v.y).distance_to(p) > v.z + bloque + float(r["marge"])))
+	ecartes.append({"modele": modele, "rang": rang, "de": ici, "vers": la, "corps": corps})
+	if la == Vector2.INF:
+		return
+	var t: Transform3D = groupe.reperes[rang]
+	var pas := Vector3(la.x - ici.x, hauteur_du_sol(la.x, la.y) - hauteur_du_sol(ici.x, ici.y), la.y - ici.y)
+	var ancien := _case(t.origin)
+	t.origin += pas
+	groupe.reperes[rang] = t
+	groupe.lieux[rang] = la
+	groupe.tampons[rang] = _tampon(t)
+	if _anciens.has(ancien):
+		_anciens[_case(t.origin)] = _anciens[ancien]
+		_anciens.erase(ancien)
+	if corps != null:
+		corps.global_position += pas
+		for i in ronds.size():
+			if Vector2(ronds[i].x, ronds[i].y).distance_to(ici) < 0.05:
+				ronds[i] = Vector3(la.x, la.y, ronds[i].z)
+
+
+## Le rayon au sol d'un arbre (tronc et racines) ou d'un rocher, dessin et collision compris.
+func rayon_au_sol(modele: String, rang: int) -> float:
+	var groupe: Groupe = groupes[modele]
+	if not _pieds.has(modele):
+		var bas: float = reglages["routes"]["pied"] if _est_un_arbre(modele) else INF
+		var large := 0.0
+		for p: Vector3 in maillage(modele).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if p.y < bas:
+				large = maxf(large, Vector2(p.x, p.z).length())
+		_pieds[modele] = large
+	return maxf(_pieds[modele] * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
+
+
+# Le rayon de ce qu'on heurte. Des racines voisines peuvent se mêler, pas des troncs.
+func _ce_qui_bloque(modele: String, rang: int) -> float:
+	var corps: StaticBody3D = groupes[modele].corps.get(rang)
+	if corps == null or not (Arbres.est_un_arbre(corps) or Arbres.est_un_arbre(corps, Arbres.ROCHER)):
+		return 0.4
+	return Arbres.rayon_tronc(corps)
+
+
+# Ce que le joueur a bâti : aucun arbre ne vient se poser dedans.
+func _cases_de_la_maison() -> Array[Vector2i]:
+	var plan := PlanMaison.new()
+	plan.lire(get_node("/root/Sauvegarde").compte.get("maison"))
+	var cases: Array[Vector2i] = []
+	for ou: Vector3i in plan.pieces:
+		if ou.z == PlanMaison.SOL:
+			cases.append(Vector2i(ou.x, ou.y))
+	return cases
+
+
 # Une place dans un paquet : douze nombres, les trois lignes du repère.
 static func _tampon(t: Transform3D) -> PackedFloat32Array:
 	var b := t.basis
@@ -200,6 +311,8 @@ func _semer_au_pied() -> void:
 				for chose: Dictionary in r["choses"]:
 					tirage -= float(chose["chance"])
 					if tirage < 0.0:
+						if routes != null and routes.deborde(Vector2(x, z), float(reglages["routes"]["semis"])):
+							break
 						_ajouter(chose["genre"], Transform3D(base.scaled(Vector3.ONE * float(chose["taille"])),
 							Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
 						break
