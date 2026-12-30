@@ -451,7 +451,7 @@ func _remettre_les_aides() -> void:
 		invincible(true)
 	if _sans_attente:
 		sans_attente(true)
-	if Immortel.voulu and not Catalogue.systeme_actif("retour_sur"):  # sinon retour_sur.gd le remet
+	if Immortel.voulu and not Immortel.reste():  # sinon retour_sur.gd le remet
 		Immortel.voulu = false
 		_corps().get_node("Ciblage").message("/immortel s'est éteint : écris-le de nouveau", DUREE_ANNONCE)
 
