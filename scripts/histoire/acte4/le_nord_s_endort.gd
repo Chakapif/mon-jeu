@@ -42,6 +42,7 @@ var _lueur: Node3D             # ce qui reste d'elle
 var _lueur_suit := false
 var _mur: Node3D
 var _grave := false
+var _chercher_dans := 0.0     # secondes avant de la chercher de nouveau sur la carte
 
 
 func commencer(deroulement, _etape: Dictionary) -> void:
@@ -107,8 +108,12 @@ func _tenir_maelle() -> void:
 	if _deroulement.memoire().est_mort("maelle"):
 		return
 	if not is_instance_valid(_maelle):
+		_chercher_dans -= PERIODE_S
+		if _chercher_dans > 0.0:
+			return
 		_maelle = Outils.pnj(self, Recit.pnj_de("maelle"))
 		if _maelle == null:
+			_chercher_dans = 5.0  # une autre carte (le grand siège) : pas à chaque instant
 			return
 		var place := Outils.vers_vecteur(_r("place_maelle", [66.0, 0.0, -104.0]))
 		place.y = Outils.sol(_maelle, place.x, place.z, place.y)
@@ -206,7 +211,6 @@ func _ajouter_la_cible() -> void:
 	_cible.hauteur_visee = 1.5
 	_maelle.add_child(_cible)
 	_cible.position = Vector3.ZERO
-	_cible.remove_from_group("hors_carte")
 	_cible.blesse.connect(func(_degats: int) -> void: _dernier_geste())
 
 
