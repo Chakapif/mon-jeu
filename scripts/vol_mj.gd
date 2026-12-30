@@ -149,11 +149,20 @@ func _physics_process(delta: float) -> void:
 	if direction.y < 0.0 and _se_poser(delta):
 		return
 	_joueur.move_and_slide()
+	_rester_dans_les_limites()
 	var chevalier: Node3D = _joueur.knight
 	chevalier.rotation.y = lerp_angle(chevalier.rotation.y, _joueur.cap,
 		clampf(_joueur.vitesse_rotation * delta, 0.0, 1.0))
 	if direction.y < 0.0 and _joueur.get_slide_collision_count() > 0:
 		eteindre()  # posé : seul le terrain l'arrête
+
+
+# Une carte à part peut borner le vol (longue_vue.json, « vol_min », « vol_max »).
+func _rester_dans_les_limites() -> void:
+	var bas: Array = reglages["vol_min"]
+	var haut: Array = reglages["vol_max"]
+	if bas.size() == 3 and haut.size() == 3:
+		_joueur.global_position = _joueur.global_position.clamp(Vector3(bas[0], bas[1], bas[2]), Vector3(haut[0], haut[1], haut[2]))
 
 
 # Un appui bref est un saut ordinaire (player.gd). Tenu, il décolle. Pendant un vol de

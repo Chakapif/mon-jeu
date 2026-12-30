@@ -10,6 +10,7 @@ extends Node3D
 const FOULE := preload("res://scripts/grand_siege/foule.gdshader")
 const PLATE := preload("res://scripts/grand_siege/plate.gdshader")
 const FEUX := preload("res://scripts/grand_siege/feux.gdshader")
+const Dome := preload("res://scripts/dome_magique.gd")
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const PRES := ["foule_pres_a", "foule_pres_b", "foule_pres_c"]
 const IMAGE := "res://assets/grand_siege/foule_plate.png"
@@ -115,6 +116,7 @@ func _poser(maille: Mesh, liste: Array) -> void:
 	var vue := MultiMeshInstance3D.new()
 	vue.multimesh = tas
 	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vue.add_to_group(Dome.PAS_UN_OBSTACLE)  # la longue-vue vise au travers : le shader seul sait où ils sont
 	add_child(vue)
 
 
