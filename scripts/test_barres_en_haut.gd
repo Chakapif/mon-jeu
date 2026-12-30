@@ -141,6 +141,7 @@ func _au_dessus_des_corps() -> void:
 	var boss: Node3D = corps[0]
 	var barre := BarreBoss.new()
 	_scene.add_child(barre)
+	barre.rapetisser("", func() -> Node3D: return boss)  # en haut : seulement à qui elle est
 	barre.definir(boss.personnage.obtenir_nom(), boss.personnage.obtenir_pv_max())
 	_notes.clear()
 	barre.visible = true
