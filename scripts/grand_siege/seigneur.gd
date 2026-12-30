@@ -10,6 +10,7 @@ extends Node
 ## Un coup d'essai (les tests, à partir d'ESSAI) passe outre ; /kill aussi (commande_kill.gd).
 
 const ESSAI := 10000000
+const GARDE_M := 15.0   # m : ceux qui sont déjà là et le rejoignent
 
 var nuit: Node3D
 var lui: CharacterBody3D
@@ -95,12 +96,16 @@ func _entrer(numero: int) -> void:
 		_appeler_la_garde(p["gardes"])
 
 
+# De nouveaux morts sortent de terre tant qu'il y a de la place (« debout_max ») ; sinon, les plus
+# proches de ceux qui sont déjà là le gardent.
 func _appeler_la_garde(qui: Dictionary) -> void:
 	var ids: Array[String] = []
 	for id: String in qui:
 		for k in int(qui[id]):
 			ids.append(id)
 	var ici := lui.global_position
+	var voulus := ids.size()
+	ids.resize(mini(voulus, maxi(int(nuit.reglages["debout_max"]) - nuit.vivants().size(), 0)))
 	for i in ids.size():
 		var angle := TAU * i / ids.size()
 		var ou := ici + Vector3(cos(angle), 0.0, sin(angle)) * 2.6
@@ -109,8 +114,13 @@ func _appeler_la_garde(qui: Dictionary) -> void:
 		garde_.distance_detection = 300.0  # ils viennent au héros
 		garde_.distance_abandon = 0.0
 		gardes.append(garde_)
+	var deja := nuit.vivants().filter(func(e: CharacterBody3D) -> bool:
+		return e != lui and not e in gardes and e.global_position.distance_to(ici) < GARDE_M)
+	deja.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ici) < b.global_position.distance_to(ici))
+	for e: CharacterBody3D in deja.slice(0, voulus - gardes.size()):
+		gardes.append(e)
 	_garde_depuis = 0.0
-	nuit.noter("le seigneur des morts appelle sa garde : %d morts se lèvent autour de lui ; tant qu'ils sont debout, aucun coup ne le touche" % ids.size())
+	nuit.noter("le seigneur des morts appelle sa garde : %d morts se lèvent autour de lui, %d le rejoignent ; tant qu'ils sont debout, aucun coup ne le touche" % [ids.size(), gardes.size() - ids.size()])
 	nuit.son("cor_des_morts")
 
 
