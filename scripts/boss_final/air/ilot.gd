@@ -26,6 +26,11 @@ var rayon := 10.0
 var fissures := 0
 ## Faux tant qu'il est tombé.
 var present := true
+## La part de leur hauteur que gardent les murs des Ruines (« hauteur_murs » dans air.json).
+var hauteur_murs := 1.0
+## Les Ruines : un maillage par pan de mur, pour qu'un seul pâlisse quand il cache le
+## Griffon (decor_transparent.gd).
+var murs: Array[MeshInstance3D] = []
 
 var _fiche: Dictionary
 var _teinte := Color.WHITE
@@ -199,16 +204,83 @@ func _habiller_les_ruines() -> void:
 	var vers_le_centre := atan2(-position.z, -position.x)
 	# Dans ilots.glb, le centre de l'arène est du côté des x positifs.
 	_montrer("Dallage", "Dallage", -vers_le_centre)
-	_montrer("Murs", "Murs", -vers_le_centre)
 	# [angle depuis le centre de l'arène, largeur, hauteur] : les mêmes que dans
-	# outils/mondes/ilots.py, qui bâtit les pierres.
-	for mur: Array in [[0.0, 1.9, 6.4], [30.0, 1.9, 5.4], [-30.0, 1.9, 5.8], [75.0, 3.8, 4.8],
-			[-75.0, 3.8, 5.2], [118.0, 3.0, 3.2], [-118.0, 3.0, 3.8]]:
+	# outils/mondes/ilots.py, qui bâtit les pierres. Tous moins hauts de « hauteur_murs » :
+	# ils cachaient le Griffon. Le plus bas garde 1,9 m, au-dessus du héros et du vent.
+	var pans := [[0.0, 1.9, 6.4], [30.0, 1.9, 5.4], [-30.0, 1.9, 5.8], [75.0, 3.8, 4.8],
+			[-75.0, 3.8, 5.2], [118.0, 3.0, 3.2], [-118.0, 3.0, 3.8]]
+	_decouper_les_murs(pans, -vers_le_centre)
+	for mur: Array in pans:
 		var angle := vers_le_centre + deg_to_rad(mur[0])
 		var place := Vector3(cos(angle), 0.0, sin(angle)) * (rayon - 3.2)
 		var forme := BoxShape3D.new()
-		forme.size = Vector3(mur[1], mur[2], 0.8)
-		_solide(forme, place + Vector3.UP * mur[2] * 0.5, Basis(Vector3.UP, -angle + PI / 2.0).get_euler().y)
+		var haut: float = mur[2] * hauteur_murs
+		forme.size = Vector3(mur[1], haut, 0.8)
+		_solide(forme, place + Vector3.UP * haut * 0.5, Basis(Vector3.UP, -angle + PI / 2.0).get_euler().y)
+
+
+# Murs d'ilots.glb n'est qu'un maillage : on le partage, chaque triangle va au pan dont
+# l'angle est le plus proche. Mêmes sommets, mêmes matières ; chaque pan n'en garde que
+# ses triangles, et sa boîte. Écrasé vers le sol de « hauteur_murs ».
+func _decouper_les_murs(pans: Array, tourne: float) -> void:
+	var source := Monde.forme("Murs")
+	var base := Basis(Vector3.UP, tourne)
+	var angles: Array = pans.map(func(mur: Array) -> float: return atan2(-position.z, -position.x) + deg_to_rad(mur[0]))
+	var morceaux: Array = []   # par pan : [surface -> PackedInt32Array]
+	for i in pans.size():
+		morceaux.append([])
+	for surface in source.get_surface_count():
+		var tableaux := source.surface_get_arrays(surface)
+		var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX] if tableaux[Mesh.ARRAY_INDEX] != null \
+			else PackedInt32Array()
+		if index.is_empty():
+			index = PackedInt32Array(range(sommets.size()))
+		var par_pan: Array = []
+		for i in pans.size():
+			par_pan.append(PackedInt32Array())
+		for t in range(0, index.size() - 2, 3):
+			var milieu := base * ((sommets[index[t]] + sommets[index[t + 1]] + sommets[index[t + 2]]) / 3.0)
+			var cap := atan2(milieu.z, milieu.x)
+			var proche := 0
+			for i in angles.size():
+				if absf(angle_difference(cap, angles[i])) < absf(angle_difference(cap, angles[proche])):
+					proche = i
+			par_pan[proche].append_array([index[t], index[t + 1], index[t + 2]])
+		for i in pans.size():
+			morceaux[i].append(par_pan[i])
+	var matiere := Monde.matiere("Murs", _teinte)
+	var ensemble := Node3D.new()
+	ensemble.name = "Murs"  # onde_dessin.gd le fait trembler sous le vent
+	add_child(ensemble)
+	for i in pans.size():
+		var maillage := ArrayMesh.new()
+		var boite := AABB()
+		var premiere := true
+		for surface in source.get_surface_count():
+			var choisis: PackedInt32Array = morceaux[i][surface]
+			if choisis.is_empty():
+				continue
+			var tableaux := source.surface_get_arrays(surface)
+			tableaux[Mesh.ARRAY_INDEX] = choisis
+			var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+			for k in choisis:
+				if premiere:
+					boite = AABB(sommets[k], Vector3.ZERO)
+					premiere = false
+				else:
+					boite = boite.expand(sommets[k])
+			maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+		maillage.custom_aabb = boite
+		var visuel := MeshInstance3D.new()
+		visuel.name = "Mur%d" % (i + 1)
+		Monde.habiller(visuel, "Murs")  # son ombre, son groupe
+		visuel.mesh = maillage
+		visuel.material_override = matiere
+		visuel.rotation.y = tourne
+		visuel.scale.y = hauteur_murs
+		ensemble.add_child(visuel)
+		murs.append(visuel)
 
 
 # Une aire de branches, et des plumes dorées qui montent : on le voit de partout.
