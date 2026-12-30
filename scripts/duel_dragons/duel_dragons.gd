@@ -37,6 +37,7 @@ const CourseJoueur := preload("res://scripts/course_joueur.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
+const PassageDuRetrait := preload("res://scripts/duel_dragons/passage_du_retrait.gd")
 const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
@@ -104,6 +105,7 @@ var _dernier_mur: Object = null  # ce que _mur_devant() a vu de plus proche
 var _butoir: Object = null    # ce que la charge en cours va percuter ; null : la rive
 var _brises: Array[StaticBody3D] = []  # les rochers qu'elle a brisés : ils reviennent au combat suivant
 var _retire := false          # Vorndrak s'est retiré au loin
+var _passage: Node3D          # il s'en va, bas au-dessus du joueur
 var _retire_s := 0.0          # depuis combien de temps
 var _au_large := Vector3.ZERO  # où il se tient alors, depuis le joueur
 var _cache_s := 0.0           # depuis combien de temps le décor le cache
@@ -463,6 +465,21 @@ func _se_voit(point: Vector3) -> bool:
 			joueur.global_position + Vector3.UP * 2.0, point, Calques.OBSTACLES, [joueur.get_rid()])).is_empty()
 
 
+# Il s'en va sous les yeux du joueur, pas hors de sa vue.
+func _passer_au_dessus() -> void:
+	_passage = PassageDuRetrait.new()
+	_passage.reglages = reglages["retrait"]["passage"]
+	add_child(_passage)
+	_passage.partir(attaques._dragon, joueur, _au_loin())
+	attaques._finir()  # l'attaque arrêtée ne le ramène plus sur son cercle
+
+
+# Où il se tiendra, en points du monde.
+func _au_loin() -> Vector3:
+	var dragon: Node3D = attaques._dragon
+	return dragon.global_position - dragon.ecart + dragon.place_sur_le_cercle() + _au_large
+
+
 func _se_retirer(delta: float) -> void:
 	var la: bool = combat.situation == combat.Situation.VIVANT and is_instance_valid(combat.cible)
 	var fiche: Dictionary = reglages["retrait"]
@@ -477,6 +494,7 @@ func _se_retirer(delta: float) -> void:
 			_retire = true
 			_retire_s = 0.0
 			_au_large = _ciel_degage()
+			_passer_au_dessus()
 			attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
 			noter("Vorndrak se retire, blessé : Cethiel est seule")
 			if est_la("cethiel"):
@@ -492,13 +510,16 @@ func _se_retirer(delta: float) -> void:
 	var dragon: Node3D = attaques._dragon
 	dragon.sur_place = _retire
 	dragon.ecart = dragon.ecart.move_toward(_au_large, float(fiche["vitesse_m_s"]) * delta)
+	if _passage != null and (not la or _passage.avancer(delta, _au_loin())):
+		_passage.queue_free()
+		_passage = null
 	if not la:
 		return
 	combat.cible.s_envole = _retire or combat.cible.personnage.obtenir_pv() <= combat.cible.plancher
 	if _retire:
 		_retire_s += delta
 		# Le joueur a bougé, une île passe devant : il change de coin.
-		_cache_s = 0.0 if _se_voit(dragon.corps().global_position) else _cache_s + delta
+		_cache_s = 0.0 if _passage != null or _se_voit(dragon.corps().global_position) else _cache_s + delta
 		if _cache_s >= float(fiche["cache_max_s"]):
 			_cache_s = 0.0
 			_au_large = _ciel_degage()

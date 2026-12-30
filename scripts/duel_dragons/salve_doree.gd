@@ -270,7 +270,6 @@ func _dorer(force: float, plein: bool) -> void:
 		halo.visible = true
 		halo.material_override.albedo_color = Color(_or, lerpf(0.05, 0.22, force) if not plein else 0.35)
 		runes._braises[i].emitting = true
-		runes._braises[i].mesh.material.albedo_color = Color(_vif, 0.95)
 		milieu += runes._runes[i].global_position / runes._runes.size()
 	_lampe.visible = true
 	_lampe.global_position = milieu
@@ -285,5 +284,4 @@ func eteindre() -> void:
 		for nom: String in ["braise", "coeur"]:
 			runes._gravures[i].set_shader_parameter(nom, null)  # la valeur du dessin
 		runes._halos[i].material_override.albedo_color = Color(runes.LUEUR, 0.6)
-		runes._braises[i].mesh.material.albedo_color = Color(1.0, 0.54, 0.235, 0.95)
 	runes._peindre()

@@ -990,7 +990,13 @@ func _pose() -> void:
 		# Avant Cethiel : il se retire, elle continue seule, il revient à sa mort.
 		var reste: int = cible.personnage.obtenir_pv()
 		var part_restante: float = float(reste) / cible.personnage.obtenir_pv_max()
-		await _images(60 * 7)
+		var au_plus_bas := INF
+		for i in 60 * 7:
+			await physics_frame
+			var lui: Vector3 = volant._dragon.corps().global_position - _heros.global_position
+			if Vector2(lui.x, lui.z).length() < 15.0:
+				au_plus_bas = minf(au_plus_bas, lui.y)
+		_verifier(au_plus_bas > 4.0 and au_plus_bas < 14.0, "il s'en va en passant à %.0f m au-dessus du joueur" % au_plus_bas)
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 60.0 and _attaques.phase == _attaques.Phase.REPOS,
 			"moment %d : il s'est retiré à %.0f m, Cethiel est seule et énervée" % [rang + 1, loin])
