@@ -25,6 +25,8 @@ void fragment() {
 const OR_S := 0.5
 const ICONES := "res://assets/icones/capacites/"
 const PALE := Color(1, 1, 1, 0.45)
+## Le viseur au-delà de la portée.
+const GRIS_LOIN := Color(0.72, 0.72, 0.7, 0.9)
 ## Touche, nom, icône.
 const CASES := [["1", "Roulade", "dash.svg"], ["Clic", "Fusil", "fusil_soldat.svg"],
 	["G", "Grenade", "grenade_soldat.svg"], ["3", "Avion", "avion_soldat.svg"]]
@@ -166,14 +168,21 @@ func _draw() -> void:
 		_dessiner_l_ecran_de_visee(centre)
 		return
 	var a_l_oeil: float = _soldat.part_visee
+	# Hors de portée, tout pâlit ; vers le ciel, rien à mesurer.
+	var loin: float = _soldat.au_viseur
+	var trop_loin: bool = loin > _soldat.portee_du_tir()
 	if a_l_oeil > 0.6:
-		_dessiner_le_reticule(centre)
+		_dessiner_le_reticule(centre, trop_loin, loin)
 	elif a_l_oeil == 0.0 and not _soldat.court():
 		# L'ouverture dit où les balles peuvent aller.
 		var champ: float = deg_to_rad(_soldat.vue.fov) / 2.0
 		var ouvert: float = 4.0 + tan(deg_to_rad(_soldat.ecart_total())) / tan(champ) * size.y / 2.0
+		var trait := Color(CLAIR, PALE.a) if trop_loin else CLAIR
 		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			_trait(centre + sens * ouvert, centre + sens * (ouvert + 9.0), CLAIR, 2.0)
+			_trait(centre + sens * ouvert, centre + sens * (ouvert + 9.0), trait, 2.0)
+		if trop_loin and loin < INF:
+			draw_arc(centre, 3.2, 0.0, TAU, 20, GRIS_LOIN, 1.5, true)
+			_ecrire_la_distance(centre, loin)
 	if _touche > 0.0:
 		_dessiner_la_touche(centre)
 	if _or > 0.0:
@@ -197,13 +206,27 @@ func _dessiner_la_touche(centre: Vector2) -> void:
 
 
 # Le réticule de la lunette, au milieu exact de l'image : c'est là que part la balle.
-func _dessiner_le_reticule(centre: Vector2) -> void:
+# Trop loin, la croix pâlit et le point rouge devient un petit rond gris.
+func _dessiner_le_reticule(centre: Vector2, trop_loin: bool, loin: float) -> void:
 	var rayon: float = float(_soldat.reglages["vue"]["lunette_rayon"]) * size.y
-	var encre := Color(0.02, 0.02, 0.02, 0.9)
+	var encre := Color(0.02, 0.02, 0.02, 0.4 if trop_loin else 0.9)
 	for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		draw_line(centre + sens * 7.0, centre + sens * rayon * 0.5, encre, 1.4)
 		draw_line(centre + sens * rayon * 0.5, centre + sens * rayon, encre, 4.0)
-	draw_circle(centre, 2.2, Color(1.0, 0.12, 0.08), true, -1.0, true)
+	if not trop_loin:
+		draw_circle(centre, 2.2, Color(1.0, 0.12, 0.08), true, -1.0, true)
+	elif loin < INF:
+		draw_arc(centre, 3.2, 0.0, TAU, 20, GRIS_LOIN, 1.5, true)
+		_ecrire_la_distance(centre, loin)
+
+
+# Sous le viseur : combien de mètres jusqu'à ce qu'il montre.
+func _ecrire_la_distance(centre: Vector2, loin: float) -> void:
+	var police := get_theme_default_font()
+	var place := centre + Vector2(-60.0, 34.0)
+	var texte := "%d m" % roundi(loin)
+	draw_string_outline(police, place, texte, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 16, 5, Color(0, 0, 0, 0.8))
+	draw_string(police, place, texte, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 16, GRIS_LOIN)
 
 
 # À bord : un écran de visée. Un cadre fin, des coins, un réticule, et deux nombres.
