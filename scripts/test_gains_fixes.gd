@@ -62,7 +62,7 @@ func _tester_les_cartes() -> void:
 	_verifier(GainsFixes.actif(), "carte d'essai : sans hasard")
 	var sources: Dictionary = GainsFixes.reglages()["sources"]
 	var violets := sources.values().filter(func(ligne: Dictionary) -> bool:
-		return ligne["objets"].any(func(o: Dictionary) -> bool: return o["rarete"] == "epique"))
+		return ligne["objets"].any(func(o: Dictionary) -> bool: return o.get("rarete", "") == "epique"))
 	var emplacements := {}
 	for ligne: Dictionary in violets:
 		for o: Dictionary in ligne["objets"]:
