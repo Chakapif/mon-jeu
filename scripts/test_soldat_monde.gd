@@ -52,7 +52,7 @@ func _lancer() -> void:
 	_soldat = _facons.get_node("SoldatDuFutur")
 	await _physique(10)
 	var monde: Node = _soldat.monde
-	var texte := str(Commandes.executer("/monde 3"))
+	var texte := str(Commandes.executer("/hostile 3"))
 	await _physique(3)
 	_verifier(monde.palier == 0, "le héros normal : le monde le laisse (%s)" % texte)
 	_facons.prendre("soldat")
@@ -80,9 +80,9 @@ func _lancer() -> void:
 	_joueur.global_position += Vector3(0.0, 2.0, 50.0)
 	await _physique(3)
 	_verifier(monde.palier == 1 and _dit("[monde_hostile] palier 1 (avant 2) : changement de zone"), "changer de zone : palier 1")
-	texte = str(Commandes.executer("/monde 3"))
+	texte = str(Commandes.executer("/hostile 3"))
 	await _physique(3)
-	_verifier(monde.palier == 3, "/monde 3 : palier 3 (%s)" % texte)
+	_verifier(monde.palier == 3, "/hostile 3 : palier 3 (%s)" % texte)
 	# Reposé : tout revient à zéro, après le malus.
 	_soldat.basculer()
 	await _physique(120)

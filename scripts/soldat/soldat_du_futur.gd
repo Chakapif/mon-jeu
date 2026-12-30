@@ -151,7 +151,7 @@ func _ready() -> void:
 	racine.move_child(malus, _hud.barre_sorts.get_index())
 	monde = MondeHostile.new(self)
 	add_child(monde)
-	Commandes.ajouter("monde", "aller droit à un palier du monde hostile (Soldat du futur)", _commande_du_monde)
+	Commandes.ajouter("hostile", "aller droit à un palier du monde hostile (Soldat du futur)", _commande_du_monde)
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
@@ -161,7 +161,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	rendre()
-	Commandes.oublier("monde")
+	Commandes.oublier("hostile")
 
 
 func _commande_du_monde(mots: PackedStringArray) -> String:
