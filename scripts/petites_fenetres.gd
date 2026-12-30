@@ -388,6 +388,8 @@ func _note_propre(dite: String) -> String:
 # --- Le compteur d'images (affiche_fps.gd) ----------------------------------------
 
 func _compteur() -> Node:
+	if not is_inside_tree():  # la carte se referme
+		return null
 	return get_tree().get_first_node_in_group("affiche_fps")
 
 

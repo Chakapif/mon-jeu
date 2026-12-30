@@ -196,6 +196,8 @@ func _carte_d_un_autre_gros() -> Node:
 ## Le joueur a construit (maison.gd) : chaque carte des chemins de la scène se
 ## refait en tâche de fond, et l'ancienne sert en attendant.
 static func refaire(noeud: Node) -> void:
+	if not noeud.is_inside_tree():  # la carte se referme : plus rien à refaire
+		return
 	var racine := noeud
 	while racine.get_parent() != noeud.get_tree().root:
 		racine = racine.get_parent()
