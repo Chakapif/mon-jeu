@@ -34,6 +34,7 @@ const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
 const ROULADE := "roulade_soldat"
 const SORT_FUSIL := "tir_fusil"
 const SORT_GRENADE := "grenade_soldat"
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -51,6 +52,8 @@ const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
 const Malus := preload("res://scripts/soldat/malus_soldat.gd")
+const MondeHostile := preload("res://scripts/soldat/monde_hostile.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
@@ -75,6 +78,7 @@ var ecart := 0.0       ## degrés de plus, après une rafale
 var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
 var _a_la_lunette := false  # pour écrire au journal quand l'œil y entre et en sort
 var _trop_loin := false     # pour écrire au journal quand le viseur passe la portée
+var _portees_d_avant := {}  # dessin (numéro) -> [dessin, début, fin] : la lunette les a grossies
 var accroupi := false
 var vue: Camera3D
 var fusil: Node3D
@@ -113,6 +117,7 @@ var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
+var monde: Node             ## le monde qui essaie de l'éliminer (monde_hostile.gd)
 var _malus_la := false      # pour écrire au journal son arrivée et son départ
 var _malus_annonce := false # son nom passe en grand une fois, quand on devient le Soldat
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
@@ -154,6 +159,9 @@ func _ready() -> void:
 	malus = Malus.new(self)
 	racine.add_child(malus)
 	racine.move_child(malus, _hud.barre_sorts.get_index())
+	monde = MondeHostile.new(self)
+	add_child(monde)
+	Commandes.ajouter("hostile", "aller droit à un palier du monde hostile (Soldat du futur)", _commande_du_monde)
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
@@ -163,6 +171,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	rendre()
+	_voir_loin(false)
+	Commandes.oublier("hostile")
+
+
+func _commande_du_monde(mots: PackedStringArray) -> String:
+	return monde.aller_au_palier(int(mots[0]) if not mots.is_empty() else 3)
 
 
 func _notification(quoi: int) -> void:
@@ -275,6 +289,7 @@ func _lever() -> void:
 	_son("soldat_fusil_leve")
 	_noter("fusil levé en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
 		get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
+	_voir_loin(true)
 	leve.emit()
 
 
@@ -306,6 +321,9 @@ func _baisser(raison: String) -> void:
 	if vue.is_inside_tree() and vue.current and is_instance_valid(_camera_du_jeu):
 		_camera_du_jeu.make_current()
 	_noter("fusil baissé : " + raison)
+	_voir_loin(false)
+	_grossir_les_ennemis(1.0)
+	_a_la_lunette = false
 	baisse.emit()
 
 
@@ -472,6 +490,45 @@ func _physics_process(delta: float) -> void:
 	_faire_parler(delta)
 
 
+# Fusil en main, les ennemis existent et s'éveillent plus loin (bulle_monde.gd) : on n'en voit
+# aucun apparaître, lunette comprise. Pour lui seul : baissé, tout revient.
+func _voir_loin(oui: bool) -> void:
+	var fiche: Dictionary = reglages["loin"]
+	var avant := Bulle.entree_ennemis()
+	Bulle.ennemis_de_plus = float(fiche["ennemis_de_plus_m"]) if oui else 0.0
+	Bulle.actif_de_plus = float(fiche["actif_de_plus_m"]) if oui else 0.0
+	if not is_equal_approx(avant, Bulle.entree_ennemis()):
+		_noter("ennemis chargés jusqu'à %.0f m, éveillés jusqu'à %.0f m ; %d éveillés en ce moment" % [
+			Bulle.entree_ennemis(), Bulle.rayon_actif(), ennemis_eveilles()])
+
+
+# Dans la lunette, un ennemi lointain se voit de près : il garde son détail jusqu'à autant
+# de fois plus loin (visibility_range de Godot), comme le ferait la longue-vue.
+func _grossir_les_ennemis(fois: float) -> void:
+	if fois <= 1.0:
+		for avant: Array in _portees_d_avant.values():
+			if is_instance_valid(avant[0]):
+				avant[0].visibility_range_begin = avant[1]
+				avant[0].visibility_range_end = avant[2]
+		_portees_d_avant.clear()
+		return
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		for dessin: GeometryInstance3D in ennemi.find_children("*", "GeometryInstance3D", true, false):
+			var cle := dessin.get_instance_id()
+			if _portees_d_avant.has(cle) or dessin.visibility_range_begin == 0.0 and dessin.visibility_range_end == 0.0:
+				continue
+			_portees_d_avant[cle] = [dessin, dessin.visibility_range_begin, dessin.visibility_range_end]
+			dessin.visibility_range_begin *= fois
+			dessin.visibility_range_end *= fois
+
+
+## Combien d'ennemis calculent et bougent en ce moment : pour mesurer ce que coûte de voir loin.
+func ennemis_eveilles() -> int:
+	return get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		var lecteur = e.get("lecteur")
+		return lecteur is AnimationMixer and lecteur.active).size()
+
+
 ## Au-delà, une balle ne fait rien.
 func portee_du_tir() -> float:
 	return reglages["fusil"]["portee_m"]
@@ -488,8 +545,11 @@ func _mesurer_le_viseur() -> void:
 	if loin != _trop_loin:
 		_trop_loin = loin
 		_noter("viseur : %s" % (("trop loin, %.0f m" % au_viseur if au_viseur < INF else "le ciel") if loin else "à portée, %.0f m" % au_viseur))
+	if _a_la_lunette and Engine.get_physics_frames() % 12 == 0:
+		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"])  # ceux qui viennent d'arriver
 	if dans_la_lunette() != _a_la_lunette:
 		_a_la_lunette = not _a_la_lunette
+		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"] if _a_la_lunette else 1.0)
 		_noter("lunette : l'œil y entre, ×%.0f" % float(reglages["vue"]["lunette_grossit"]) if _a_la_lunette else "lunette : l'œil en sort")
 
 
@@ -661,6 +721,9 @@ func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
 		_tirer_sur_l_or(ennemi)
 	if ennemi.has_method("provoquer"):
 		ennemi.provoquer(fiche["acharnement_s"])
+	# Tirer de loin se paye : il le poursuit plus loin que d'habitude.
+	if "abandon_au_moins" in ennemi:
+		ennemi.abandon_au_moins = maxf(ennemi.abandon_au_moins, reglages["loin"]["poursuite_m"])
 	var numero := ennemi.get_instance_id()
 	var debout: bool = _horloge - float(_sursauts.get(numero, -INF)) < float(fiche["sursaut_s"])
 	if not debout:

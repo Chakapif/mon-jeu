@@ -125,6 +125,9 @@ var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
 var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jamais)
+## Touché par le Soldat du futur : il poursuit jusqu'à tant de mètres de son poste, si c'est plus
+## que distance_abandon ; oublié quand il abandonne (soldat_du_futur.gd).
+var abandon_au_moins := 0.0
 var vitesse: float              # m/s (plus lent que le joueur : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
@@ -508,7 +511,7 @@ func _physics_process(delta: float) -> void:
 
 	# La distance seule décide, jamais ce que voit la caméra.
 	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
-		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
+		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.rayon_actif()
 	lecteur.active = not endormi
 	if endormi or _tranquille() and Engine.get_physics_frames() % VEILLE != _tour_de_veille:
 		return
@@ -521,8 +524,9 @@ func _physics_process(delta: float) -> void:
 	if _perdu_de_vue > 0.0:
 		_chercher_dans_la_fumee(delta, du_poste)
 		return
-	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
+	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > maxf(distance_abandon, abandon_au_moins):
 		_abandon = true
+		abandon_au_moins = 0.0
 		_changer_etat(Etat.RETOUR)
 
 	if _danse != "":
