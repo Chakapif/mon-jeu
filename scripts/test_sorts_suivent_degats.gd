@@ -70,6 +70,8 @@ func _premier_coup(c: Dictionary, arme: String, attaque: int) -> int:
 	_joueur.get_node("Ciblage").choisir(vise)
 	_joueur.get_node("CombatJoueur/CoupAutomatique").engagee = false
 	_premiers.clear()
+	if c["id"] == "rouvrir_plaies":  # le Sicaire rouvre des plaies : il lui en faut (sicaire.gd)
+		_combat.sorts_talents.sicaire.ouvrir(vise, 5)
 	if not _combat.lancer(c["id"]):
 		return 0
 	for i in ATTENTE:

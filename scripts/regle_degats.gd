@@ -7,7 +7,7 @@ extends RefCounted
 ## attaque : cette règle dit ce qu'ils doivent valoir.
 ##
 ##   base, par cible = budget par seconde × (incantation + recharge) × coefficients
-##   (« cycle_max_s » au plus : un coup ultime n'est pas payé pour ses 90 s d'attente)
+##   (« cycle_max_s » pour un coup ultime : il n'est pas payé pour ses 90 s d'attente)
 ##   dégâts réels    = base × (niveau + arme ÷ budget par seconde)
 ##
 ## L'arme ajoute ses dégâts au budget de chaque seconde : elle compte autant pour
@@ -25,8 +25,11 @@ const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
 const SYSTEME := "regle_degats"
 const SYSTEME_VIE := "vie_en_secondes"
 const SYSTEME_REFERENCE := "equipement_de_reference"
+## À partir de cette attente, un coup ultime : il ne compte que « cycle_max_s ».
+const ULTIME_S := 60.0
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -74,7 +77,10 @@ static func cycle(attaque: Dictionary) -> float:
 static func attendu(attaque: Dictionary) -> float:
 	if RegleUltimes.concerne(attaque):
 		return RegleUltimes.base_de_reference(attaque)
-	var base := reglage("budget_par_seconde") * minf(cycle(attaque), reglage("cycle_max_s"))
+	var compte := cycle(attaque)
+	if compte >= ULTIME_S:
+		compte = reglage("cycle_max_s")
+	var base := reglage("budget_par_seconde") * compte
 	if attaque["effet"] == "frappe":
 		base *= reglage("contact")
 	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
@@ -90,6 +96,8 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("automatique")
 	if attaque["effet"] == "charge":  # il heurte tout sur son passage, et s'éloigne
 		base *= reglage("contact") * reglage("zone") * reglage("mouvement")
+	if attaque["effet"] == "tourbillon_lames":  # il ne peut ni se protéger ni esquiver
+		base *= reglage("tourbillon")
 	return base
 
 
@@ -267,15 +275,19 @@ static func _commande(arguments: PackedStringArray) -> String:
 		niveau_de_degats = facteur_du_niveau(niveau)
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
+	var ou := ForceDesSorts.colonne_de(heros.equipement.obtenir("arme"))
 	for attaque in attaques(heros.equipement.obtenir("arme")):
+		# Un sort est une part de l'attaque (force_des_sorts.gd) : même force, même caractéristique.
+		var vraie: Dictionary = ForceDesSorts.appliquer(attaque, ForceDesSorts.attaque(ou), ou)
+		var id := heros.caracteristique_de({} if ForceDesSorts.actif() else attaque)
 		var compense := 1.0
 		if arguments.is_empty():
-			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
-			compense = heros.compensation(heros.caracteristique_de(attaque))
-		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme) * compense)
+			niveau_de_degats = heros.facteur_de_degats(id)
+			compense = heros.compensation(id)
+		var coup := roundi(int(vraie["degats"]) * facteur(niveau_de_degats, arme) * compense)
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
-			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
-			attaque["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])
+			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(vraie)),
+			vraie["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])
 	return "\n".join(lignes)
 
 

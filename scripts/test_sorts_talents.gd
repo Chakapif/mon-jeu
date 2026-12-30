@@ -23,6 +23,10 @@ var _lignes_vues := 0
 class FauxJournal extends Node:
 	var lignes: Array = []
 
+	# Le panneau « À tester » y lit le nom du fichier du journal.
+	func chemin_a_cote(debut: String, fin: String) -> String:
+		return "user://logs/%sessai%s" % [debut, fin]
+
 	func info(categorie: String, message: String) -> void:
 		if categorie == "combat":
 			lignes.append(message)
@@ -100,40 +104,32 @@ func _ailleurs() -> void:
 
 # --- L'arbre ---------------------------------------------------------------------
 
-# Les deux règles : la tenue réveille sa branche, puis toutes les branches agissent.
+## Prend toute la branche et ce qui vaut pour tous ; de chaque choix, la première option.
+func _tout_prendre(talents: RefCounted, branche: String) -> void:
+	talents.vider()
+	for tour in 3:  # le coup ultime s'ouvre après les autres
+		for t: Dictionary in talents.talents(branche) + talents.talents("tous"):
+			if talents.pris_a_la_place(t["id"]) == "":
+				talents.mettre(t["id"])
+
+
 func _donnees_des_talents() -> void:
+	print("-- L'arbre les donne --")
 	Catalogue.forcer_systeme("maitre_d_armes", false)  # les arbres enregistrés ont leur test
-	var voulue: bool = Catalogue.arbre_talents()["toutes_les_branches"]
-	for melange: bool in [false, true]:
-		Catalogue.arbre_talents()["toutes_les_branches"] = melange
-		_l_arbre_les_donne_selon(melange)
-	Catalogue.arbre_talents()["toutes_les_branches"] = voulue
-	Catalogue.forcer_systeme("maitre_d_armes", true)
-
-
-func _l_arbre_les_donne_selon(melange: bool) -> void:
-	print("-- L'arbre les donne, %s --" % ("toutes les branches" if melange else "selon la tenue"))
 	var talents: RefCounted = _donnees.talents
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
-	for branche: String in TENUES:
-		talents.vider()
-		_donnees.inventaire.ajouter(TENUES[branche])
-		_donnees.equiper("torse", TENUES[branche])
-		for tour in 30:  # chaque rangée ouvre la suivante
-			for t: Dictionary in talents.talents("tous") + talents.talents(branche):
-				talents.mettre(t["id"])
+	for branche: String in ["guerrier", "elfe", "mage"]:
+		_tout_prendre(talents, branche)
 		for id: String in SORTS:
 			if talents.talent(id)["branche"] in ["tous", branche]:
 				_verifier(_donnees.personnage.sorts.connait(SORTS[id]), "%s : %s se lance" % [branche, talents.talent(id)["nom"]])
 		var bonus: String = {"guerrier": "charge_enchainee", "elfe": "roulade_enchainee", "mage": "retour"}[branche]
 		_verifier(talents.permet(bonus), "%s : le talent « %s » agit" % [branche, bonus])
-	_donnees.equiper("torse", "cuirasse")
-	_verifier(talents.permet("retour") == melange and _donnees.personnage.sorts.connait("teleportation_mage") == melange
-		and _donnees.personnage.sorts.connait("soin"), "sans la robe : téléportation et retour %s, le soin reste" % ("restent" if melange else "dorment"))
 	talents.vider()
 	_verifier(not _donnees.personnage.sorts.connait("soin"), "sans point, rien")
 	_donnees.reinitialiser()
+	Catalogue.forcer_systeme("maitre_d_armes", true)
 
 
 # --- Charge --------------------------------------------------------------------
@@ -145,8 +141,8 @@ func _charge() -> void:
 	var mana: int = _combat.stats.mana_courante
 	var depart := _joueur.global_position
 	_verifier(_combat.lancer("charge_chevalier"), "elle part")
-	_verifier(mana - _combat.stats.mana_courante == 15 and is_equal_approx(_combat.recharge_restante("charge_chevalier"), 8.0),
-		"15 de mana, 8 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == _prix("charge_chevalier") and is_equal_approx(_combat.recharge_restante("charge_chevalier"), 12.0),
+		"son prix en mana (%d), 12 s d'attente" % _prix("charge_chevalier"))
 	await _images(12)
 	_verifier(_des_talents.en_charge() and _joueur.get_node("Knight").rotation.x > 0.1, "il court penché en avant")
 	await _secondes(0.5)
@@ -240,8 +236,8 @@ func _teleportation() -> void:
 	var mana: int = _combat.stats.mana_courante
 	_combat.lancer("teleportation_mage")
 	_verifier(absf(_a_plat(depart, _joueur.global_position) - 15.0) < 0.1, "15 m, dans l'image (%.1f)" % _a_plat(depart, _joueur.global_position))
-	_verifier(mana - _combat.stats.mana_courante == 20 and is_equal_approx(_combat.recharge_restante("teleportation_mage"), 6.0),
-		"20 de mana, 6 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == _prix("teleportation_mage") and is_equal_approx(_combat.recharge_restante("teleportation_mage"), 6.0),
+		"son prix en mana (%d), 6 s d'attente" % _prix("teleportation_mage"))
 	_verifier(not _des_talents.peut_revenir("teleportation_mage"), "sans Pas de côté, pas de retour")
 	_au_journal("téléportation de 15.0 m")
 
@@ -535,3 +531,9 @@ func _rien_ne_reste() -> void:
 	_verifier(_donnees.personnage.protege, "bouclier levé")
 	_scene.free()
 	_verifier(not _donnees.personnage.protege, "carte quittée : la protection ne suit pas le héros")
+
+
+## Ce que coûte ce sort au héros, ici et maintenant (mana_des_sorts.gd).
+func _prix(id: String) -> int:
+	var joueur := root.get_node("Joueur")
+	return joueur.personnage.presser(joueur.capacite(id))["cout_mana"]

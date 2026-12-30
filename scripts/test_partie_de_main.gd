@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_partie_de_main.gd
 ## Quatre parties enregistrées par main 779f12996, avant les caractéristiques, avec ce que
 ## ce jeu-là en relisait (outils/ecrire_parties_de_main.gd). Tout doit être pareil, à la
-## tendance des objets et à la place de la longue-vue près. Puis l'aller-retour : enregistrée, relue, enregistrée, rien ne
+## tendance des objets, à la place de la longue-vue et à l'arbre de talents près : ses points
+## sont rendus, aucun sort ne se perd. Puis l'aller-retour : enregistrée, relue, enregistrée, rien ne
 ## bouge. Le jeu ne lit que des copies.
 
 const Butin := preload("res://scripts/butin.gd")
@@ -84,10 +85,13 @@ func _tester(nom: String) -> void:
 	var ici: Dictionary = de_main["partie"]["position"]
 	_verifier(lu["reussite"] and lu["position"] == Vector3(ici["x"], ici["y"], ici["z"]), "relue, à la même place")
 	var etat := PartieDeMain.etat(_joueur, _auto)
-	var ecarts := PartieDeMain.ecarts(voulu, PartieDeMain.sans_tendance(etat))
+	var ecarts := PartieDeMain.sans_l_arbre(PartieDeMain.ecarts(voulu, PartieDeMain.sans_tendance(etat)))
 	_verifier(ecarts.is_empty(), "niveau %d, %d objets portés, %d cases au sac, %d au coffre, %d points mis et %d restants, %d pièces : rien n'a changé %s" % [
 		etat["niveau"], etat["equipement"].size(), etat["sac"].size(), etat["coffre"].size(), etat["points_mis"],
 		etat["points_restants"], etat["argent"], ecarts])
+	var manque := PartieDeMain.arbre_rendu(_joueur, voulu)
+	_verifier(manque.is_empty(), "l'arbre a changé : %d points à placer, %d sorts à reprendre, aucun perdu %s" % [
+		etat["points_restants"], _joueur.talents.talents_perdus().size(), manque])
 	_verifier_les_tendances(etat)
 	var barres := PartieDeMain.barres(_joueur)
 	print("  MESURE avant %s, après %s" % [temoin["barres"], barres])
@@ -97,12 +101,14 @@ func _tester(nom: String) -> void:
 	# L'aller-retour, dans le fichier lui-même : ce que l'état ci-dessus oublierait s'y voit.
 	_verifier(_auto.sauvegarder(lu["position"], _joueur), "enregistrée par ce jeu")
 	var premier := FileAccess.get_file_as_string(COPIE)
-	ecarts = PartieDeMain.ecarts(de_main, PartieDeMain.sans_tendance(JSON.parse_string(premier))).filter(
+	ecarts = PartieDeMain.sans_l_arbre(PartieDeMain.ecarts(de_main, PartieDeMain.sans_tendance(JSON.parse_string(premier)))).filter(
 		func(ligne: String) -> bool: return ligne.get_slice(" : ", 0) not in PEUT_CHANGER)
 	_verifier(ecarts.is_empty(), "le fichier dit la même chose que celui de main %s" % [ecarts])
 	lu = _relire()
 	_verifier(lu["reussite"] and _auto.cles_refaites.is_empty(), "relue encore : plus aucun objet à refaire")
-	ecarts = PartieDeMain.ecarts(etat, PartieDeMain.etat(_joueur, _auto))
+	# « compte » garde ce que le fichier disait : l'ancien arbre à la première lecture, le nouveau ensuite.
+	ecarts = PartieDeMain.ecarts(etat, PartieDeMain.etat(_joueur, _auto)).filter(
+		func(ligne: String) -> bool: return not ligne.begins_with("/compte/talents"))
 	_verifier(ecarts.is_empty() and PartieDeMain.barres(_joueur) == barres, "rien ne bouge %s" % [ecarts])
 	_auto.sauvegarder(lu["position"], _joueur)
 	_verifier(FileAccess.get_file_as_string(COPIE) == premier, "enregistrée encore : le même fichier, à l'octet près")
@@ -112,7 +118,8 @@ func _tester(nom: String) -> void:
 	# Un jeu où le système est éteint, comme main, relit cette partie sans perdre un objet.
 	Catalogue.forcer_systeme("caracteristiques", false)
 	lu = _relire()
-	ecarts = PartieDeMain.ecarts(voulu, PartieDeMain.sans_tendance(PartieDeMain.etat(_joueur, _auto)))
+	ecarts = PartieDeMain.sans_l_arbre(PartieDeMain.ecarts(voulu, PartieDeMain.sans_tendance(PartieDeMain.etat(_joueur, _auto))))
+	ecarts += PartieDeMain.arbre_rendu(_joueur, voulu)
 	_verifier(lu["reussite"] and ecarts.is_empty(), "relue caractéristiques éteintes : tout y est %s" % [ecarts])
 	Catalogue.forcer_systeme("caracteristiques", true)
 

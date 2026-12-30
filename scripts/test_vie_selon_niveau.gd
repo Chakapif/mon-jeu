@@ -172,7 +172,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 			var choix := {}
 			var meilleur := 0.0
 			for id in _lire(VieSelonNiveau.CHEMIN)["barre_de_reference"]:
-				var fiche := Catalogue.obtenir_capacite(id)
+				var fiche := VieSelonNiveau.fiche_de_reference(id)
 				if not fiche.has("degats") or pret.get(id, 0.0) > temps + 0.001:
 					continue
 				var long := maxf(float(fiche.get("duree_action", 0.0))
