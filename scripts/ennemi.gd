@@ -1170,6 +1170,7 @@ func _mourir() -> void:
 	_en_sursis = sursis
 	if not sursis:
 		_laisser_butin()
+		get_tree().call_group("corps_au_sol", "suivre", self)  # carte d'essai : il attend la fouille
 		if _vole_en_eclats():
 			# Le corps disparaît ; le point de fouille, lui, reste là.
 			EffetsOs.faire_voler(self)
@@ -1191,6 +1192,7 @@ func achever() -> bool:
 	_en_sursis = false
 	retenir_mort = false
 	_laisser_butin()
+	get_tree().call_group("corps_au_sol", "suivre", self)  # carte d'essai : il attend la fouille
 	# progression_joueur.gd compte la mort en voyant ce signal à 0 PV.
 	personnage.pv_change.emit(0, pv_max)
 	_prevoir_retour()

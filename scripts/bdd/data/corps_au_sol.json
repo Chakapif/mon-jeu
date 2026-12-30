@@ -1,0 +1,6 @@
+{
+	"_lisez_moi": "Combien de temps le corps d'un ennemi reste (corps_au_sol.gd, système « corps_au_sol », carte d'essai). duree_s : cinq minutes au plus, avec ou sans butin ; entièrement fouillé, il part après « duree_cadavre_fouille » (butin.json). corps_max : au-delà, les plus anciens sans butin partent d'abord, jamais un corps qui porte quelque chose. signe_visible_m : plus loin, l'étoile au-dessus du corps ne se dessine plus. Choix provisoires.",
+	"duree_s": 300,
+	"corps_max": 60,
+	"signe_visible_m": 80
+}

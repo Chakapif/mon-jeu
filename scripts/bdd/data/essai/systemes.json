@@ -128,6 +128,7 @@
 	"themes_interface": true,
 	"planeur": true,
 	"chute_au_sol": true,
+	"corps_au_sol": true,
 	"portails_de_pierre": true,
 	"ton_fantome": true,
 	"reglages_image": true,
