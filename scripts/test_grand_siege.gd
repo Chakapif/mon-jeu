@@ -257,7 +257,7 @@ func _tester_la_charge() -> void:
 	_poser(Vector3(-20, 7.05, 60))
 	_nuit.heure = 402.5
 	_nuit._passer(_nuit.Acte.MINE)
-	_nuit.suite._entree_dans = 100000.0
+	_nuit.flot.attendre(100000.0)
 	await _images(60 * 3)
 	_nuit.heure = _nuit.suite.aube_s() - 60.0
 	await _images(60 * 20)
