@@ -103,8 +103,10 @@ func _lancer() -> void:
 	var choix := ConfigFile.new()
 	choix.load(CHOIX)
 	_verifier(choix.get_value("accueil", "carte", "") == "jeu", "l'accueil proposera la carte de jeu")
-	var apres := root.get_children().map(func(n: Node) -> String: return n.name)
-	_verifier(apres.size() == racine.size(), "rien n'est resté à la racine : %s" % [apres.filter(func(n: String) -> bool: return n not in racine)])
+	# PasserLaScene (passer_la_scene.gd) : posé par les scènes de la carte d'essai, il reste exprès.
+	var restes := root.get_children().map(func(n: Node) -> String: return n.name).filter(func(n: String) -> bool:
+		return n not in racine and n != "PasserLaScene")
+	_verifier(restes.is_empty(), "rien du train n'est resté à la racine %s" % [restes])
 
 	unload_current_scene()
 	await process_frame
