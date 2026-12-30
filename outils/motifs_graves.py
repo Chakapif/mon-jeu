@@ -24,6 +24,11 @@ CRENEAUX = [[(-.95, -1), (-.95, 1), (-.4, 1), (-.4, .2), (.4, .2), (.4, 1), (.95
 # La marque frappée sur la hache du bûcheron (outils/objets/outillage.py) : trois entailles, de plus en plus courtes.
 ENTAILLES = [[(1, 1), (-1, 1)], [(1, 0), (-.5, 0)], [(1, -1), (-.05, -1)]]
 
+# Le revers des pièces d'or et d'argent (outils/objets/pieces.py) : une petite tour, sa porte et ses trois créneaux.
+# Un seul contour fermé, dans le sens des aiguilles d'une montre.
+TOUR = [[(-.6, -1), (-.6, .25), (-.9, .25), (-.9, 1), (-.45, 1), (-.45, .65), (-.22, .65), (-.22, 1), (.22, 1), (.22, .65), (.45, .65),
+         (.45, 1), (.9, 1), (.9, .25), (.6, .25), (.6, -1), (.22, -1), (.22, -.45), (-.22, -.45), (-.22, -1), (-.6, -1)]]
+
 MOTIFS = [ECHELLE, CHEVRONS, PORTES, PALIERS, COLONNES, PEIGNE, CADRES, GRILLE, CRENEAUX]
 
 
