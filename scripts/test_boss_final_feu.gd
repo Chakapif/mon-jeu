@@ -453,8 +453,14 @@ func _encercler_au_pilote() -> void:
 			_p._attaque_dans = 0.0
 			var debut: float = _p.lac.temps
 			var bas := [false]
+			var suivi := []
 			await _jusqu_a(func() -> bool:
 				pilote.jouer(1.0 / 60.0)
+				if Engine.get_physics_frames() % 15 == 0:
+					var o: Node3D = _p.oiseaux[0].corps
+					suivi.append("%.1f:%s d%.1f c%.1f %s v%.1f" % [_p.lac.temps - debut, o.Pose.keys()[o.pose],
+						_p.lac.a_plat(_joueur).distance_to(_p.lac.a_plat(_boss())), _p.lac.a_plat(_joueur).length(),
+						"T" if pilote._tour else "-", pilote._allure.length()])
 				bas[0] = bas[0] or _p._bas > 0.0
 				return _p.etat == _p.Etat.PIEGE or bas[0] and _p._bas <= 0.0, 12.0)
 			Pilote.tout_relacher()
@@ -465,6 +471,7 @@ func _encercler_au_pilote() -> void:
 				print("    raté %d : %d tours, %.1f s, à %.1f m de lui, %s" % [n, pilote.tours, _p.lac.temps - debut,
 					_p.lac.a_plat(_joueur).distance_to(_p.lac.a_plat(_boss())),
 					_journal.filter(func(l: String) -> bool: return "boucle" in l or "encercl" in l or "mur" in l)])
+				print("      ", " | ".join(suivi))
 			if n == 0 and profil[0] == "normal":
 				_verifier(ecrites.any(func(e: String) -> bool: return "Encercle" in e), "l'écran dit de l'encercler (%s)" % [ecrites])
 		print("  MESURE %s : encerclé %d fois sur 5, en %s s" % [profil[0], pris, temps])
