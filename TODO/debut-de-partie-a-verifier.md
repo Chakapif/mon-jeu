@@ -15,6 +15,29 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] La vague 2 part seule après deux minutes : est-ce clair, ou est-ce une surprise ? Seul le temps affiché à gauche prévient.
 - [ ] Au retour auprès de Luthien : sa phrase sur les cadeaux gardés, puis deux armes et deux questions l'une après l'autre.
 
+### Le combat contre l'Ogre des cimes (`/epreuve 1` y mène tout de suite)
+
+- [ ] Comprend-on tout seul qu'il faut attirer les squelettes sous sa massue ? Ils se figent sous des étoiles 0,8 s avant le coup.
+- [ ] La massue touche-t-elle le sol au moment du coup, et reste-t-elle bien plantée dans le sol pendant les 3 s ?
+- [ ] « Massue coincée ! » en doré au-dessus de lui : lisible, sans cacher sa barre de vie ni le nombre de ses dégâts.
+- [ ] La sortie de la zone : un cercle de squelettes empêche-t-il de sortir à temps, avec chaque tenue ?
+- [ ] La terre rougit à dix endroits 1,5 s avant les renforts : assez visible au milieu du combat ?
+- [ ] Sous la moitié de sa vie, il frappe toutes les 2,2 s : dur, ou trop dur ?
+- [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
+- [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
+
+Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
+
+| Tenue | Foule attirée exprès | Sans chercher l'astuce | Astuce éteinte | Coups de massue pour mourir |
+|---|---|---|---|---|
+| Chevalier | 49 à 61 s | 62 à 74 s | 156 à 161 s | 5 |
+| Elfe | 76 à 93 s | 67 à 81 s | 126 à 130 s | 4 |
+| Magicien | 48 à 63 s | 78 à 92 s | 137 à 142 s | 4 |
+
+- [ ] À voir en jouant : l'elfe ne gagne rien à attirer la foule exprès, elle tire de loin et la foule reste loin de l'Ogre.
+- [ ] À voir en jouant : même sans la chercher, l'astuce fait environ 40 % du travail, la foule suit le héros aux pieds de l'Ogre.
+- [ ] Le robot qui rate une sortie sur quatre meurt 7 fois sur 12, le plus souvent avant 50 s. Assez dur, ou trop ?
+
 ## À lancer au coucher
 
 - [ ] `test_jeanzantest.gd` : long, changé pour les cinq sorts dès le niveau 1 et la fin des trois squelettes, jamais lancé depuis.
@@ -22,6 +45,9 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
   `test_fiches_essais.gd` : ils ne parlent plus de la quête des trois squelettes, pas relancés depuis.
 - [ ] `test_assaut.gd` : deux nouvelles données dans la partie écrite (le coin ouvert, les cadeaux dus), une phrase de plus pour Luthien.
 - [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
+- [ ] `test_six_sorts.gd` : la jauge du coup ultime ne compte plus un ennemi marqué « sans_jauge ».
+- [ ] `test_couleur_des_armes.gd` et `test_sorts.gd` : les 50 % contre les gros passent par une condition de plus.
+- [ ] `test_vagues_chateau.gd` et `test_depart_seul.gd` : les vivants du coin comptent dans la limite des 72 de la vague.
 - [ ] La liste complète des tests.
 - [ ] À la réunion avec la carte des mines (`"comme": "jeanzantest"`) : `reveil_blanc` et `epreuves` sont réservés à Jeanzantest,
   les mines gardent donc un sort de plus aux niveaux 2, 4, 6, 8 et 10, et leur quête des trois squelettes.

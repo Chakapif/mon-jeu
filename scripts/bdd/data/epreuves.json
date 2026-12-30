@@ -1,5 +1,5 @@
 {
-	"_": "Les quatre coins de la carte, un gardien dans chacun, après les vagues 1 à 4. PROVISOIRE, calculé et jamais mesuré en jeu. Distances en mètres, durées en secondes.",
+	"_": "Les quatre coins de la carte, un gardien dans chacun, après les vagues 1 à 4. PROVISOIRE, calculé. Le combat de l'Ogre a été mesuré par un robot (TODO/debut-de-partie-a-verifier.md), les trois autres jamais. Distances en mètres, durées en secondes.",
 	"_temps": "Comptés depuis l'ouverture du coin. alerte_s : la vague suivante part seule. depart_s : à partir de là, le gardien peut partir vers le château, mais jamais avant depart_apres_la_vague_s de vague ; 0 : il ne part jamais.",
 	"coins_ouverts": 1,
 	"alerte_s": 120,
