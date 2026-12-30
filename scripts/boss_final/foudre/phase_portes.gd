@@ -43,6 +43,7 @@ func aller_a(nouvelle: int) -> void:
 	porte.transform = p.chemin.reperes[etape]
 	porte.joueurs = p.joueurs
 	porte.aimants = p.aimants
+	porte.combat = p
 	porte.reussie.connect(_sur_reussie)
 	porte.ratee.connect(_sur_ratee)
 	p.chemin.add_child(porte)

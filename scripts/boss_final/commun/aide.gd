@@ -10,11 +10,27 @@ extends RefCounted
 
 const COULEUR := Color("f2d28a")   # vieil or : ce qu'on lit, pas une menace
 const CLE := "aides_dites"
+const PHRASES := "res://scripts/bdd/data/boss_final/aides.json"
+
+static var _phrases := {}
+
+
+## La phrase de ce mécanisme dans aides.json, ou une chaîne vide.
+static func phrase(mecanisme: String) -> String:
+	if _phrases.is_empty():
+		var lu = JSON.parse_string(FileAccess.get_file_as_string(PHRASES))
+		_phrases = lu if lu is Dictionary else {"_": ""}
+	return str(_phrases.get(mecanisme, ""))
 
 
 ## Vrai si la phrase vient d'être montrée ; faux si elle l'a déjà été dans ce combat.
-## [param combat] : le nœud qui vit le temps du combat (sa plateforme).
-static func dire(combat: Node, joueur: Node, mecanisme: String, texte: String) -> bool:
+## [param combat] : le nœud qui vit le temps du combat (sa plateforme). Sans
+## [param texte], celle d'aides.json.
+static func dire(combat: Node, joueur: Node, mecanisme: String, texte := "") -> bool:
+	if texte == "":
+		texte = phrase(mecanisme)
+	if texte == "":
+		return false
 	var dites: Dictionary = combat.get_meta(CLE, {})
 	var debug := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
 	if dites.has(mecanisme):
