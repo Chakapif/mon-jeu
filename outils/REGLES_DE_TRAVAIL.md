@@ -3,6 +3,14 @@
 Pour tous ceux qui travaillent sur le jeu, agents compris. Les règles du moment (qui tient quoi, ce qui est fermé ce soir)
 restent sur le poste ; celles-ci durent. Les outils cités sont dans la [liste des outils](./LISEZMOI.md).
 
+## RÈGLE ABSOLUE : tout s'écrit au journal, toujours, dans le jeu comme dans les outils
+
+- Dans le jeu : chaque quête, étape, choix, phrase dite, pièce gagnée, pierre, coffre, titre, mort, attaque lancée, touchée, parée ou
+  esquivée, changement de carte, bouton cliqué et erreur a sa ligne, avec l'heure, l'endroit et les valeurs. **Une nouveauté sans
+  journal n'est pas finie et n'entre pas dans `main`** : un test le vérifie pendant qu'il joue.
+- Dans les outils : chaque essai, envoi, fusion, téléchargement, refus et commande bloquée a sa trace, ratés compris.
+- Aucun journal n'est effacé, on les compresse. On peut écrire plus vite, jamais écrire moins. Seul le résumé qu'on s'envoie est court.
+
 ## Le dépôt
 
 - Une branche par sujet, `chantier-<sujet>`, partie de `origin/main`, et une seule PR par sujet. `main` n'est jamais fusionné dans une
