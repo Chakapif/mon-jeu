@@ -1,10 +1,22 @@
 {
-	"_lisez_moi": "Le lit où l'on se repose (scripts/lit_de_maison.gd, système « lit_de_repos »). PROVISOIRE. Un clic droit : le héros s'allonge et retrouve toute sa vie et sa mana en duree_s secondes, en autant de parts que dit parts. danger_s : il faut ce temps, en secondes, sans coup reçu ni ennemi à moins de ennemi_m mètres. portee_m : d'où l'on peut cliquer. pose : le corps allongé, depuis le milieu du matelas (mètres, degrés). geste : par combien le geste de s'allonger va plus vite que le clip.",
+	"_lisez_moi": "Le lit où l'on se repose (scripts/lit_de_maison.gd, système « lit_de_repos »). PROVISOIRE. Un clic droit : le héros s'allonge et retrouve toute sa vie et sa mana en duree_s secondes, en autant de parts que dit parts. danger_s : il faut ce temps, en secondes, sans coup reçu ni ennemi à moins de ennemi_m mètres. portee_m : d'où l'on peut cliquer. pose : le corps allongé, depuis le milieu du matelas (mètres, degrés). dormeur : la forme que prend la couverture au-dessus de lui, de la poitrine aux pieds ; à chaque rangée, la place le long du lit, le milieu en travers, la demi-largeur et la hauteur (mètres, depuis le milieu du matelas), mesurées sur le corps couché. geste : par combien le geste de s'allonger va plus vite que le clip.",
 	"duree_s": 5.0,
 	"parts": 5,
 	"danger_s": 10.0,
 	"ennemi_m": 10.0,
 	"portee_m": 3.0,
-	"pose": {"hauteur_m": 0.47, "vers_les_pieds_m": 0.0, "angle": 0.0},
+	"pose": {"hauteur_m": 0.37, "vers_les_pieds_m": -0.2, "angle": 0.0},
+	"dormeur": [
+		[-0.46, 0.08, 0.5, 0.28],
+		[-0.3, 0.06, 0.5, 0.34],
+		[-0.15, 0.06, 0.5, 0.38],
+		[0.08, 0.04, 0.5, 0.39],
+		[0.25, 0.16, 0.52, 0.34],
+		[0.42, 0.16, 0.52, 0.3],
+		[0.58, 0.04, 0.56, 0.21],
+		[0.75, 0.06, 0.5, 0.18],
+		[0.88, 0.14, 0.46, 0.16],
+		[1.0, 0.14, 0.44, 0.04]
+	],
 	"geste": 1.6
 }
