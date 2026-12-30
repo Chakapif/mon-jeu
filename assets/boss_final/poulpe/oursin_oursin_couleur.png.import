@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drpl8qymuqf78"
-path="res://.godot/imported/oursin_oursin_couleur.png-dd4b38a1609a124bb90868816e84b2fa.ctex"
+path.s3tc="res://.godot/imported/oursin_oursin_couleur.png-dd4b38a1609a124bb90868816e84b2fa.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95290754055d4046ef0ec29f2a382cfd"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/boss_final/poulpe/oursin_oursin_couleur.png"
-dest_files=["res://.godot/imported/oursin_oursin_couleur.png-dd4b38a1609a124bb90868816e84b2fa.ctex"]
+dest_files=["res://.godot/imported/oursin_oursin_couleur.png-dd4b38a1609a124bb90868816e84b2fa.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
