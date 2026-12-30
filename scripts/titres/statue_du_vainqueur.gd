@@ -24,6 +24,7 @@ const POLICE := "res://assets/polices/cinzel/Cinzel[wght].ttf"
 const TEXTURES := "res://assets/matieres/%s.webp"
 const GROUPE := "statue_du_vainqueur"
 const LARGEUR_GRAVURE := 1024  # pixels de la plaque, en largeur
+const GRAVURE_S := 1.0          # le texte se dessine pendant ce temps, puis plus jamais
 
 ## {nom, equipement, titre} : titres.gd, statue().
 var vainqueur: Dictionary
@@ -133,8 +134,12 @@ func _graver() -> void:
 	gravure.size = Vector2i(LARGEUR_GRAVURE, roundi(LARGEUR_GRAVURE * taille.y / taille.x))
 	gravure.transparent_bg = true
 	gravure.disable_3d = true
-	gravure.render_target_update_mode = SubViewport.UPDATE_ONCE
+	gravure.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(gravure)
+	# Le temps que les lignes se rangent et se dessinent ; ensuite la pierre ne change plus.
+	get_tree().create_timer(GRAVURE_S, false).timeout.connect(func() -> void:
+		if is_instance_valid(gravure):
+			gravure.render_target_update_mode = SubViewport.UPDATE_DISABLED)
 	var lignes := VBoxContainer.new()
 	lignes.size = Vector2(gravure.size)
 	lignes.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -242,7 +247,8 @@ func ajouter_aux_chemins(geometrie: NavigationMeshSourceGeometryData3D) -> void:
 	var coins := PackedVector3Array()
 	for coin: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		coins.append(global_transform * Vector3(coin.x * marche.x, 0.0, coin.y * marche.z))
-	geometrie.add_projected_obstruction(coins, global_position.y - 0.5, hauteur_du_socle() + 3.5, true)
+	# Sans « carve » : chacun garde en plus sa propre largeur, l'éléphant aussi.
+	geometrie.add_projected_obstruction(coins, global_position.y - 0.5, hauteur_du_socle() + 3.5, false)
 
 
 ## Sans calque le temps d'une lecture : elle compte par ajouter_aux_chemins().

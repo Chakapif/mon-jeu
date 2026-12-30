@@ -3,9 +3,8 @@ extends SceneTree
 ## photo_statue.gd — La statue du vainqueur, pour le juge : de loin, de près, la nuit
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_statue.gd -- dossier/
-## Écrit dans le dossier : statue_loin.jpg (la cour, depuis la porte), statue_trois_quarts.jpg,
-## statue_gravure.jpg (la plaque, de près), statue_nuit.jpg, statue_visite.jpg (un habitant
-## devant). Rien n'est sauvegardé.
+## Écrit dans le dossier : statue_loin.jpg (la cour depuis la porte, un habitant arrêté
+## devant elle), statue_gravure.jpg (la plaque, de près), statue_nuit.jpg. Rien n'est sauvegardé.
 
 const Titres := preload("res://scripts/titres/titres.gd")
 const CARTE := "res://scenes/essai.tscn"
@@ -51,15 +50,7 @@ func _lancer() -> void:
 	var pied := statue.global_position
 	var devant: Vector3 = statue.devant()
 	var cote: Vector3 = statue.global_basis.x
-	await _photo(dossier + "statue_loin.jpg", Vector3(63.0, 4.0, -9.0), pied + Vector3.UP * 2.2)
-	await _photo(dossier + "statue_trois_quarts.jpg", pied + devant * 7.0 + cote * 4.0 + Vector3.UP * 2.6, pied + Vector3.UP * 2.6)
-	var plaque: Node3D = statue.plaque
-	_oeil.fov = 40.0
-	await _photo(dossier + "statue_gravure.jpg", plaque.global_position + devant * 1.5 + Vector3.UP * 0.35, plaque.global_position)
-	_oeil.fov = 50.0
-	_faire_nuit(true)
-	await _photo(dossier + "statue_nuit.jpg", pied + devant * 9.0 - cote * 3.0 + Vector3.UP * 2.2, pied + Vector3.UP * 2.4)
-	_faire_nuit(false)
+	# Un habitant s'est arrêté devant elle, pour la vue de loin.
 	var habitant: CharacterBody3D = null
 	for pnj in get_nodes_in_group("pnj_amicaux"):
 		if pnj.id_pnj == "pnj_maitre_d_armes":
@@ -72,9 +63,15 @@ func _lancer() -> void:
 				break
 		await _attendre(1.5)
 		statue.visites.set_physics_process(false)
-		await _photo(dossier + "statue_visite.jpg", pied + devant * 10.0 + cote * 5.0 + Vector3.UP * 2.0, pied + devant * 2.5 + Vector3.UP * 1.6)
 	else:
 		print("aucun habitant n'est venu")
+	await _photo(dossier + "statue_loin.jpg", Vector3(64.0, 3.6, -8.0), pied + Vector3.UP * 2.0)
+	var plaque: Node3D = statue.plaque
+	_oeil.fov = 40.0
+	await _photo(dossier + "statue_gravure.jpg", plaque.global_position + devant * 1.5 + Vector3.UP * 0.35, plaque.global_position)
+	_oeil.fov = 50.0
+	_faire_nuit(true)
+	await _photo(dossier + "statue_nuit.jpg", pied + devant * 8.0 - cote * 3.5 + Vector3.UP * 2.2, pied + Vector3.UP * 2.4)
 	quit()
 
 
