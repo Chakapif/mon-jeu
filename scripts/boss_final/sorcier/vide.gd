@@ -59,7 +59,7 @@ func _frapper_implosion() -> void:
 
 func _annoncer_orbe() -> void:
 	_depart = sorcier.depart_des_sorts()
-	_coeur = Orbe.new(reglages["orbe"]["rayon"])
+	_coeur = Orbe.new(reglages["orbe"]["rayon"], couleur("orbe"))
 	montrer(_coeur)
 	_coeur.global_position = _depart
 	_lueur = eclairer_la_visee(float(reglages["orbe"]["lueur"]))
