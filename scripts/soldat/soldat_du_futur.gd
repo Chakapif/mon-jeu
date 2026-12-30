@@ -51,6 +51,8 @@ const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
 const Malus := preload("res://scripts/soldat/malus_soldat.gd")
+const MondeHostile := preload("res://scripts/soldat/monde_hostile.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
@@ -113,6 +115,7 @@ var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
+var monde: Node             ## le monde qui essaie de l'éliminer (monde_hostile.gd)
 var _malus_la := false      # pour écrire au journal son arrivée et son départ
 var _malus_annonce := false # son nom passe en grand une fois, quand on devient le Soldat
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
@@ -154,6 +157,9 @@ func _ready() -> void:
 	malus = Malus.new(self)
 	racine.add_child(malus)
 	racine.move_child(malus, _hud.barre_sorts.get_index())
+	monde = MondeHostile.new(self)
+	add_child(monde)
+	Commandes.ajouter("hostile", "aller droit à un palier du monde hostile (Soldat du futur)", _commande_du_monde)
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
@@ -163,6 +169,11 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	rendre()
+	Commandes.oublier("hostile")
+
+
+func _commande_du_monde(mots: PackedStringArray) -> String:
+	return monde.aller_au_palier(int(mots[0]) if not mots.is_empty() else 3)
 
 
 func _notification(quoi: int) -> void:
