@@ -148,7 +148,7 @@ func _controler_ses_regles() -> void:
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "nage", "textes_clic_droit", "boss_final", "roi_dechu",
 		"bois", "vieux_poulpe", "pierre", "outils_qualite", "gestes_realistes", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"esquive_parfaite", "mise_a_mort", "valeurs_en_direct",
-		"degats_recus", "degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+		"degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
 		"essai_garm",
 		"lieu_orages",
 		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
