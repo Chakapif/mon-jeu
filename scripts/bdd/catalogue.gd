@@ -102,6 +102,7 @@ static var _objets: Dictionary = {}
 static var _objets_composes: Dictionary = {}  # "epee:rare:25" -> son objet, déjà calculé
 static var _emplacements: Array = []  # tous, dans l'ordre du fichier
 static var _emplacements_actifs: Array = []  # ceux de cette carte
+static var _emplacements_a_part: Array = []  # et ceux qui ne sont pas une pièce d'équipement
 static var _sorts: Dictionary = {}
 static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
@@ -214,8 +215,10 @@ static func _assurer_chargement() -> void:
 		for fiche: Dictionary in _objets.values() + _capacites.values():
 			if fiche.get("modele_realiste", "") != "":
 				fiche["modele"] = fiche["modele_realiste"]
-	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+	var allumes := _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+	_emplacements_actifs = allumes.filter(func(e: Dictionary) -> bool: return not e.get("a_part", false))
+	_emplacements_a_part = allumes.filter(func(e: Dictionary) -> bool: return e.get("a_part", false))
 	_habiller_les_habitants()
 	_changer_les_apparences()
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
@@ -525,7 +528,8 @@ static func obtenir_objet(id: String) -> Dictionary:
 	var morceaux := id.split(":")
 	if morceaux.size() == 2 and _objets.has(morceaux[0]) and _objets[morceaux[0]]["type"] == "outil":
 		return _outil_de_qualite(id, morceaux[0], morceaux[1])
-	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]) \
+			or rarete_a_part(morceaux[1]):
 		return {}
 	var niveau := morceaux[2].to_int() if morceaux.size() > 2 else 1
 	if morceaux.size() > 2 and (niveau < (2 if morceaux.size() == 3 else 1) or morceaux[2] != str(niveau)):
@@ -612,9 +616,16 @@ static func facteur_de_niveau(niveau: int) -> float:
 ## Les emplacements d'équipement de cette carte, dans l'ordre du profil
 ## (data/emplacements.json) : {id, nom, accepte, colonne}, et au besoin
 ## "pieces_du_modele" (parties du chevalier à montrer quand il est occupé).
+## Sans ceux « à part » (la longue-vue), qui ne sont pas une pièce d'équipement :
+## lister_emplacements_a_part().
 static func lister_emplacements() -> Array:
 	_assurer_chargement()
 	return _emplacements_actifs
+
+
+static func lister_emplacements_a_part() -> Array:
+	_assurer_chargement()
+	return _emplacements_a_part
 
 
 ## Vrai aussi pour un emplacement éteint sur cette carte. Table abîmée : tout est
@@ -751,16 +762,27 @@ static func filtrer_objets(predicat: Callable) -> Array:
 
 
 ## {id, nom, chance (en %), multiplicateur (des dégâts et de l'armure), couleur}.
+## « Divin » a en plus « cadre » (une seconde couleur) et « hors_tirage » : rarete_a_part().
 ## Pour la qualité d'un outil : {id, nom, vitesse, prix, couleur}.
 static func obtenir_rarete(id: String) -> Dictionary:
 	_assurer_chargement()
 	return _raretes.get(id, _qualites.get(id, {}))
 
 
-## Celles de l'équipement seulement ; celles des outils : reglages_outils().
+## Celles de l'équipement, de la plus courante à la plus rare ; celles des outils :
+## reglages_outils(). Sans celles « à part » : tout ce qui tire, compte ou monte les
+## raretés passe par ici.
 static func lister_raretes() -> Array:
 	_assurer_chargement()
-	return _raretes.values()
+	return _raretes.values().filter(func(r: Dictionary) -> bool: return not rarete_a_part(r["id"]))
+
+
+## Au-dessus de toutes (« divin »), et jamais au hasard : ni butin, ni coffre, ni marchand,
+## ni amélioration. Seul un objet dont c'est la rareté dans objets.json l'a, et sa clé reste
+## son identifiant : « epee:divin » n'existe pas.
+static func rarete_a_part(id: String) -> bool:
+	_assurer_chargement()
+	return _raretes.get(id, {}).get("hors_tirage", false)
 
 
 # ---------------------------------------------------------------------------

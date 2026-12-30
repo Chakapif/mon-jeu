@@ -360,6 +360,7 @@ func _tester_longue_vue() -> void:
 	await _images(60)
 	_sac.ajouter("longue_vue")
 	_joueur.equiper("arme", "longue_vue")
+	_joueur.tenir_la_longue_vue(true)
 	await _images(3)
 	_recues.clear()
 	var vue: CanvasLayer = current_scene.get_node("LongueVue")
@@ -380,7 +381,7 @@ func _tester_longue_vue() -> void:
 		and lignes[3].begins_with("[longue_vue] envol en ") and lignes[4].begins_with("[longue_vue] posé en "),
 		"visée, remarque, retour au jeu, envol, posé : %s" % [lignes])
 	_prouver(["longue_vue"])
-	_joueur.desequiper("arme")
+	_joueur.desequiper("longue_vue")
 
 
 # Les lignes de la vague [param numero], sans celle qui dit de quoi une vague solide est
