@@ -15,7 +15,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
-const SANS_TRACE := ["a_d_tournent", "animations_vivantes", "armes_heros", "barre_au_centre", "boutons_cadres", "cascades", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "ennemis_debout",
+const SANS_TRACE := ["a_d_tournent", "animations_vivantes", "armes_heros", "barre_au_centre", "boutons_cadres", "cascades", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "elephant_chemin_commun", "ennemis_debout",
 	"etoiles_rondes", "gestes_boss", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
 	"porte_chateau", "reflets_du_ciel", "signes_realistes", "squelette_perche", "vitesses"]
 
