@@ -115,7 +115,7 @@ func _marcher() -> void:
 func _ramener_l_enfant(village: Village) -> void:
 	await _secondes(3.0)
 	var ecrit: String = _ecran.objectif_ecrit()
-	_verifier(village.etat == Village.Etat.SUIT and "Emmène l'enfant à la forge d'Isaure" in ecrit, "l'enfant suit : « %s »" % ecrit)
+	_verifier(village.etat == Village.Etat.SUIT and "Emmène l'enfant chez Isaure" in ecrit, "l'enfant suit : « %s »" % ecrit)
 	var pos := _heros.global_position
 	var marche := 0.0
 	var arrets := 0

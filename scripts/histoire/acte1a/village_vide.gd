@@ -151,18 +151,19 @@ func _guider(lui: Node3D) -> void:
 		dit = reglages["consignes"]["suit"]
 	elif etat == Etat.ATTEND:
 		dit = reglages["consignes"]["attend"]
-	if etape["journal"] != dit["journal"]:
-		etape["journal"] = dit["journal"]
-		etape["ou"] = dit["ou"]
-		etape["ici"] = false
-		acte.noter("village vide : l'objectif dit « %s »" % dit["journal"])
-		d.change.emit()
+	# Le repère d'abord : l'écran écrit la distance avec la phrase.
 	if etat == Etat.SUIT:
 		_reperer(lui, _isaure(), "Isaure")
 	elif etat == Etat.ATTEND:
 		_reperer(lui, enfant.global_position, "l'enfant")
 	else:
 		_reperer(lui, trappe.global_position, "la trappe")
+	if etape["journal"] != dit["journal"]:
+		etape["journal"] = dit["journal"]
+		etape["ou"] = dit["ou"]
+		etape["ici"] = false
+		acte.noter("village vide : l'objectif dit « %s »" % dit["journal"])
+		d.change.emit()
 
 
 # Le repère de l'étape sur la chose la plus proche du héros (la fiche n'en connaît qu'une place).
