@@ -110,6 +110,9 @@ func devant(distance: float) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	var ici := carte() in ["", "essai"]
+	if visible != ici:
+		visible = ici  # le nœud vit sous /root/Histoire : rien de lui ne se voit sur une autre carte
 	_prochaine -= delta
 	if _prochaine <= 0.0 and not _a_dire.is_empty():
 		var phrase: Dictionary = _a_dire.pop_front()
