@@ -56,6 +56,9 @@
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `habitants/` — Maëlle, Gaspard, Isaure, Thibault et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, Red_Ilya, James.Moore, iedalton, rakutin, Elisey, Josué Borghi ; têtes de Maëlle, d'Isaure et de Thibault : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `grand_siege/garde` — « Armored Guard Knight Rig » (https://sketchfab.com/3d-models/b7bba7eddb13470b88eb8b24531cb6b3), lance retirée, allégé à 6 400 triangles, terni dans le jeu | DM-913 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/klamath.glb`, `gare/klamath-tender.glb` — « Klamath & Hoppow Valley RR number 10 » (https://sketchfab.com/3d-models/00626c8d16c54450809ca54d6e1b5afd), coupée en deux voitures, allégée, trous bouchés, couleurs assombries, inscriptions effacées, roues détachées | Petra54 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/wagon-1922.glb` — le wagon de « 1922 Steam locomotive with wooden carriage » (https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7), séparé de sa machine, allégé, plancher ajouté, couleurs éteintes | laszlog | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/halle_chaume.glb` — « Museum Village Düppel - House 12 » (https://sketchfab.com/3d-models/85e3f7af143d4611beb923ff7f1c0fe9), allégée, redressée, sol du relevé coupé, un peu réduite | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
@@ -73,6 +76,9 @@ Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages 
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)
 viennent de Poly Haven, en CC0.
+De même le train et son chauffeur (`quaternius/train`).
+Le reste de la gare de la carte d'essai (`gare/` : quai, grumes, panneau, lanternes, caisses, tonneaux) est fait par nous,
+avec des matières et des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
