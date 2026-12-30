@@ -199,7 +199,7 @@ func _abattre_une_griffe(fiche: Dictionary) -> void:
 	laisser_finir(_griffes[sorcier.coup])
 	if OutilsJoueur.vivant(_visee):
 		sonner("griffe", _visee.global_position)
-		if sorcier.distance_bord(_visee.global_position) <= a_sa_taille(fiche, "portee") and not pare(_visee):
+		if sorcier.distance_bord(_visee.global_position) <= a_sa_taille(fiche, "portee") and not pare(_visee, fiche["erreur"]):
 			punir(_visee, fiche["erreur"])
 
 

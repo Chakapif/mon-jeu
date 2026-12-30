@@ -32,6 +32,8 @@ static func pour_cent(id: String, tire: bool) -> float:
 
 ## [param fiche] (capacites.json) avec les dégâts de son pourcentage. [param base_automatique] :
 ## celle de l'arme en main (joueur.gd). Elle-même si le sort n'a pas de pourcentage.
+## Un coup au rythme de l'arme (« part_arme », catalogue.gd) garde sa part : le même
+## pourcentage d'une attaque plus faible et plus rapide, ou plus forte et plus lente.
 static func appliquer(fiche: Dictionary, base_automatique: int, tire: bool) -> Dictionary:
 	if fiche.is_empty() or not actif():
 		return fiche
@@ -41,5 +43,5 @@ static func appliquer(fiche: Dictionary, base_automatique: int, tire: bool) -> D
 	var forte := fiche.duplicate()
 	for champ in ["degats", "degats_explosion"]:
 		if fiche.has(champ):
-			forte[champ] = roundi(part * base_automatique / 100.0)
+			forte[champ] = roundi(part * base_automatique * float(fiche.get("part_arme", 1.0)) / 100.0)
 	return forte
