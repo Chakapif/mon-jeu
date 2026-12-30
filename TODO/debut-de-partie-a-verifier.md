@@ -29,6 +29,27 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
 - [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
 
+### Le saut de l'Ogre, dans son coin
+
+- [ ] Le signal, une demi-seconde : un « ! » sur l'Ogre, un sur le héros, tout son corps qui s'éclaire, un cri. Le voit-on en pleine foule ?
+- [ ] « ! » doré au-dessus de la moitié de sa vie, rouge en dessous : comprend-on que le rouge prend la moitié de la vie ?
+- [ ] 0,9 s pour répondre en tout, le signal puis le vol : trop court, ou trop long ?
+- [ ] Comprend-on tout seul que c'est la touche 3 ? Rien ne le dit, sauf la phrase de l'écran de fin quand on en meurt.
+- [ ] Le geste : il s'accroupit, saute, retombe accroupi, puis « Sonné ! » avec des étoiles pendant 3 s.
+- [ ] La carte « Géant » garde sa réduction, même sur ce saut. Est-ce voulu ?
+- [ ] Tirer d'au-delà de 22 m du centre : l'Ogre ne saute pas. Le magicien peut s'en servir pour éviter le saut.
+
+Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par tenue), réponse 0,3 s après le signal :
+
+| Le robot | Sauts évités par la touche 3 | Arrêtés par la touche 5 | Reçus | Combats gagnés | Durée des combats gagnés |
+|---|---|---|---|---|---|
+| garde sa touche 3 pour le saut et répond toujours | 26 | 0 | 0 | 6 sur 6 | 50 à 77 s |
+| garde sa touche 3, rate un signal sur deux | 14 | 1 | 10 | 5 sur 6 | 54 à 93 s |
+| se sert de sa touche 3 dès qu'elle est prête | 6 | 4 | 17 | 4 sur 6 | 62 à 98 s |
+| ne répond jamais | 0 | 3 | 22 | 3 sur 6 | 87 à 126 s |
+
+- [ ] À voir en jouant : qui répond à tous les sauts ne trouve pas l'Ogre plus dur, chaque saut évité lui donne 3 s pour frapper.
+
 ### Les trois objets de l'Ogre
 
 - [ ] Ils tombent de son corps, et on ne peut les prendre qu'au bout d'une seconde et demie : F sert aussi à fouiller les squelettes.
@@ -69,6 +90,7 @@ Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 - [ ] `test_depart_seul.gd` : 35 contrôles bons le 30/12, mais encore rouge, à corriger. Déjà le cas avant les finitions :
   - deux erreurs de script : le test appelle « Accepter » alors que la fenêtre de Luthien est fermée. En jeu, le bouton n'est plus là.
   - parfois « deux cadeaux : deux armes » échoue : par chance, Luthien ajoute une tenue avec son arme, et le test en compte trois.
+- [ ] Le saut de l'Ogre : `test_saut_de_l_ogre.gd` en entier, `test_coups_nommes.gd`, `test_brute.gd`, `test_ecran_bilan.gd`, `test_gardiens_de_vague.gd`.
 - [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.
 - [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
 - [ ] `test_six_sorts.gd` : la jauge du coup ultime ne compte plus un ennemi marqué « sans_jauge ».
