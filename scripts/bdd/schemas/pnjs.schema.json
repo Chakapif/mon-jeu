@@ -37,6 +37,9 @@
    "montreur": {
     "type": "boolean"
    },
+   "chauffeur": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },
