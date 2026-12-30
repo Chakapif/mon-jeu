@@ -1,0 +1,14 @@
+Le phare de la quête 4 (assets/lieux/cote/phare.glb)
+
+  « Lighthouse_of_X-FivE » par -X-ScornGames
+  https://sketchfab.com/3d-models/lighthouse-of-x-five-e97c92db5d8243ecac97daca7442cc7b
+  Licence : Creative Commons Attribution 4.0 (CC BY 4.0)
+  http://creativecommons.org/licenses/by/4.0/
+  Licence lue dans le license.txt de l'archive téléchargée de Sketchfab, le 30/12/2026.
+
+Modifications : allégé (1 489 902 triangles ramenés à environ 108 000), images ramenées
+à 1024 et passées en WebP ; mis aux mesures du phare du jeu (outils/poseur_cote/phare.py) :
+rochers retirés, base et tour resserrées autour de la tour du jeu et allongées jusqu'à
+15 m, tambour sous la galerie retiré pour poser la lanterne sur la terrasse, porte ouverte,
+brèche dans le parapet où arrive la rampe ; pierre et coupole ternies, sans lueur propre ;
+vitres de la lanterne rendues transparentes.

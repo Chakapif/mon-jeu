@@ -3,7 +3,8 @@
 	"phare": {
 		"_place": "x, z : là où on le cherche ; s'il tombe dans l'eau, il recule vers les terres (+x) de pas_m, au plus loin_m. eau_y : la surface de la mer.",
 		"x": -121.0, "z": -168.0, "pas_m": 2.0, "loin_m": 40.0, "eau_y": -0.6,
-		"tour": {"rayon_m": 3.2, "epaisseur_m": 0.6, "hauteur_m": 15.0, "pans": 14, "pierre": [0.42, 0.42, 0.45]},
+		"_tour": "modele : le phare aux deux étages (« Lighthouse_of_X-FivE », -X-ScornGames, CC-BY 4.0, assets/lieux/cote/License.txt), choisi le 30/12, déjà mis aux mesures de la tour (outils/poseur_cote/phare.py) : il ne porte rien, la tour, la rampe, la dalle et le foyer gardent leurs formes ; sans lui, la tour en formes simples. Choix provisoire.",
+		"tour": {"rayon_m": 3.2, "epaisseur_m": 0.6, "hauteur_m": 15.0, "pans": 14, "pierre": [0.42, 0.42, 0.45], "modele": "res://assets/lieux/cote/phare.glb"},
 		"porte": {"largeur_m": 1.6, "hauteur_m": 2.4, "pierres": 9, "tenir_s": 1.4, "portee_m": 2.8},
 		"_rampe": "Dehors, autour de la tour : l'escalier du dedans est cassé. tours : combien de fois elle fait le tour ; marches : combien de dalles. En haut : un palier, et sur les rebord_deg derniers degrés un rebord en pente jusqu'à la dalle (il naît à ras de la rampe sur rebord_naissance_deg) ; ailleurs un parapet borde la dalle.",
 		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "depart_deg": 90.0, "rebord_deg": 45.0, "rebord_naissance_deg": 20.0, "parapet_apres_palier_rad": 0.6},
