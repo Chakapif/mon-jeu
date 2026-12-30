@@ -18,8 +18,7 @@ extends Node3D
 ## Un vrai modèle plus tard : « modele » dans air.json, et « animations » (posture
 ## -> nom du clip). Les postures simples ne servent alors plus.
 
-const SPECTRE := preload("res://scripts/boss_final/air/spectre.gdshader")
-const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const Spectre := preload("res://scripts/boss_final/commun/spectre.gd")
 const PELAGE := Color(0.72, 0.5, 0.25)
 const PLUMAGE := Color(0.93, 0.89, 0.8)
 const AILE := Color(0.5, 0.34, 0.2)
@@ -88,21 +87,7 @@ func poser(nom: String, duree_s := 0.5) -> void:
 
 ## Le fantôme : le même corps, en fumée de cette couleur, on voit au travers.
 func devenir_fantome(couleur: Color) -> void:
-	for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		var avant := maille.material_override
-		for rang in maille.mesh.get_surface_count():
-			var peau: Material = avant if avant != null else maille.get_active_material(rang)
-			var fumee := ShaderMaterial.new()
-			fumee.shader = SPECTRE
-			fumee.set_shader_parameter("bruit", BRUIT)
-			fumee.set_shader_parameter("couleur", couleur)
-			if peau is BaseMaterial3D and peau.albedo_texture != null:
-				fumee.set_shader_parameter("image", peau.albedo_texture)
-				if peau.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-					fumee.set_shader_parameter("seuil", 0.4)
-			maille.set_surface_override_material(rang, fumee)
-		maille.material_override = null
-		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Spectre.habiller(self, couleur)
 
 
 ## Un coup vient de s'arrêter sur ses ailes : elles brillent un instant.

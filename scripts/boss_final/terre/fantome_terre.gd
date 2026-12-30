@@ -12,6 +12,7 @@ extends Fantome
 signal bruit_entendu(joueur: Node3D)
 signal jailli(touche: bool)
 
+const Spectre := preload("res://scripts/boss_final/commun/spectre.gd")
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
@@ -35,9 +36,7 @@ func _ready() -> void:
 	var suite := Formes.queue(1.8, 9.0)
 	suite.rotation.y = PI
 	_corps.add_child(suite)
-	var pale := Formes.matiere(Color(0.75, 0.9, 1.0, float(_reglages["opacite"])), 0.6)
-	for morceau: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
-		morceau.material_override = pale
+	Spectre.habiller(_corps, Color(0.75, 0.9, 1.0))
 	add_child(_corps)
 	_effacer()
 
