@@ -152,6 +152,7 @@ func _lancer() -> void:
 		_regarder_au_large()
 		await _tester_la_commande()
 		await _tester_le_chargeur()
+		await _tester_un_vrai_combat()
 		await _tester_les_degats()
 		await _tester_la_fragilite()
 		await _tester_l_or()
@@ -208,6 +209,56 @@ func _tester_le_chargeur() -> void:
 	await _physique(120)
 	_verifier(_soldat.balles == 30 and _soldat.recharge == 0.0, "plein après 2 s")
 	_verifier(not _soldat.recharger(), "plein, R ne fait rien")
+
+
+# Le regard tourne par un vrai mouvement de souris, comme à la main.
+func _viser_a_la_souris(point: Vector3) -> void:
+	var rig: Node3D = _joueur.camera_rig
+	var vers: Vector3 = point - _soldat.vue.global_position
+	var e := InputEventMouseMotion.new()
+	e.relative = Vector2(-angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z)),
+		-(atan2(vers.y, Vector2(vers.x, vers.z).length()) - rig.pitch_pivot.rotation.x)) / rig.sensibilite
+	root.push_input(e)
+
+
+# Rien que des événements de la souris et du clavier, du regard jusqu'aux points de vie.
+func _tester_un_vrai_combat() -> void:
+	print("-- Vrais clics --")
+	var ennemi := await _poser_un_ennemi()
+	ennemi.set_physics_process(false)
+	var vie: int = ennemi.personnage.obtenir_pv()
+	_viser_a_la_souris(ennemi.global_position + Vector3.UP * 1.0)
+	await _images()
+	_clic(MOUSE_BUTTON_RIGHT, true)
+	await _images(20)
+	_verifier(_soldat.part_visee == 1.0 or _soldat.part_visee > 0.5, "clic droit tenu : il vise (%.2f)" % _soldat.part_visee)
+	_clic(MOUSE_BUTTON_LEFT, true)
+	await _physique(8)
+	_clic(MOUSE_BUTTON_LEFT, false)
+	var tirees: int = 30 - _soldat.balles
+	await _physique(10)
+	_verifier(tirees >= 1 and _soldat.balles == 30 - tirees, "clic gauche : %d balles, et plus une après le relâchement" % tirees)
+	_verifier(ennemi.personnage.obtenir_pv() < vie, "l'ennemi visé perd de la vie : %d au lieu de %d" % [ennemi.personnage.obtenir_pv(), vie])
+	_touche(KEY_R)
+	_verifier(_soldat.recharge > 0.0, "R : il recharge")
+	await _physique(125)
+	_verifier(_soldat.balles == 30, "et le chargeur est plein")
+	ennemi.queue_free()
+	await _physique(2)
+	var chevalier := await _poser_un_ennemi("squelette_chevalier")
+	var coup: Node = chevalier.get_node("CoupAnnonce")
+	chevalier.set_physics_process(false)
+	_viser_a_la_souris(chevalier.global_position + Vector3.UP * 1.0)
+	await _images(20)
+	coup.annonce = 0.3
+	_clic(MOUSE_BUTTON_LEFT, true)
+	await _physique(3)
+	_clic(MOUSE_BUTTON_LEFT, false)
+	_verifier(coup.annonce == 0.0, "un seul clic au bon moment : le coup doré éclate")
+	_clic(MOUSE_BUTTON_RIGHT, false)
+	chevalier.queue_free()
+	_soldat._remplir()
+	await _images(20)
 
 
 func _tester_les_degats() -> void:
