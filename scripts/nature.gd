@@ -289,38 +289,31 @@ func _cases_de_la_maison() -> Array[Vector2i]:
 	return cases
 
 
-# Les arbres et les rochers de paysage.gd, avec un tronc ou un bloc qui arrête, comme les nôtres :
-# on les coupe, on les mine, et ils s'écartent des routes.
+# Les arbres et les buissons de paysage.gd. Un arbre a un tronc qui arrête, comme les nôtres : on
+# le coupe, et il s'écarte des routes.
 func _planter(racine: Node) -> void:
 	var rang := 0
 	for p: Array in Paysage.a_planter():
 		var modele: String = p[0]
-		var arbre := _est_un_arbre(modele)
 		var taille := float(p[4])
-		var boite := maillage(modele).get_aabb()
-		var corps := StaticBody3D.new()
-		corps.name = "%s_%03d" % ["TreePaysage" if arbre else "RocherPaysage", rang]
-		corps.collision_layer = 4 if arbre else 1
-		corps.position = Vector3(p[1], hauteur_du_sol(p[1], p[2]), p[2])
-		corps.rotation.y = deg_to_rad(p[3])
+		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])), Vector3(p[1], hauteur_du_sol(p[1], p[2]), p[2]))
+		if not _est_un_arbre(modele):
+			_ajouter(modele, place.scaled_local(Vector3.ONE * taille))
+			continue
+		var tronc := CapsuleShape3D.new()  # arbres.gd (rayon_tronc) attend cette forme
+		tronc.radius = 0.17 * taille
+		tronc.height = 3.5
 		var forme := CollisionShape3D.new()
 		forme.name = "Collision"
-		if arbre:
-			var tronc := CylinderShape3D.new()
-			tronc.radius = 0.17 * taille
-			tronc.height = 3.5
-			forme.shape = tronc
-			forme.position.y = 1.75
-		else:
-			var bloc := ConvexPolygonShape3D.new()
-			var points := (maillage(modele).create_convex_shape(true, true) as ConvexPolygonShape3D).points
-			for i in points.size():
-				points[i] *= taille
-			bloc.points = points
-			forme.shape = bloc
+		forme.shape = tronc
+		forme.position.y = 1.75
+		var corps := StaticBody3D.new()
+		corps.name = "TreePaysage_%03d" % rang
+		corps.collision_layer = 4
+		corps.transform = place
 		corps.add_child(forme)
-		racine.get_node("ForestFar" if arbre else "DecorsCollines").add_child(corps)
-		_ajouter(modele, corps.global_transform.scaled_local(Vector3.ONE * taille), corps, boite.end.y * taille)
+		racine.get_node("ForestFar").add_child(corps)
+		_ajouter(modele, place.scaled_local(Vector3.ONE * taille), corps, maillage(modele).get_aabb().end.y * taille)
 		rang += 1
 
 

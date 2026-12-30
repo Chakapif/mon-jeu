@@ -37,17 +37,16 @@ func _lancer() -> void:
 
 
 func _tester_les_plantes() -> void:
-	_titre("Arbres et rochers")
+	_titre("Arbres")
 	var mal := []
-	var tous := _scene.get_node("ForestFar").get_children() + _scene.get_node("DecorsCollines").get_children()
-	tous = tous.filter(func(n: Node) -> bool: return "Paysage" in String(n.name))
+	var tous := _scene.get_node("ForestFar").get_children().filter(func(n: Node) -> bool: return "Paysage" in String(n.name))
 	var nature: Node = _scene.get_node("Essais/Nature")
 	for n: Node3D in tous:
 		var sol: float = nature.hauteur_du_sol(n.global_position.x, n.global_position.z)
 		if absf(n.global_position.y - sol) > 0.1 or not n.has_meta("dessin_nature"):
 			mal.append("%s à %.2f m du sol" % [n.name, n.global_position.y - sol])
-	_verifier(tous.size() == Paysage.a_planter().size(), "%d arbres et rochers de plus" % tous.size())
-	_verifier(mal.is_empty(), "tous au sol, dessinés par la nature : on les coupe et on les mine %s" % [mal.slice(0, 4)])
+	_verifier(tous.size() == Paysage.donnees()["arbres"].size(), "%d arbres de plus" % tous.size())
+	_verifier(mal.is_empty(), "tous au sol, dessinés par la nature : on les coupe %s" % [mal.slice(0, 4)])
 	var sous := []
 	for poste: Dictionary in get_first_node_in_group("postes_ennemis").obtenir_postes():
 		var p: Vector3 = poste["position"]
