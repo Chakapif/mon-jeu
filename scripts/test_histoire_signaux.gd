@@ -3,7 +3,7 @@ extends SceneTree
 ## test_histoire_signaux.gd — L'histoire finit ses étapes par les vrais signaux du jeu
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_signaux.gd
-## Sur la vraie carte d'essai, lancée sans --debug : debug_ennemis.gd n'est pas chargé, la
+## Sur la vraie carte d'essai, sans debug_ennemis.gd (ôté par le test) : la
 ## ligne « [ennemi] mort » n'est jamais écrite. De vrais squelettes tués finissent la quête 1 ;
 ## le cercle des orages gagné finit le gardien de la quête 7. Aucune ligne postée à la main.
 ## Code 1 si échec.
@@ -31,6 +31,11 @@ func _verifier(ok: bool, texte: String) -> void:
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
+	# debug.gd charge ce module même sans --debug : ici on l'ôte, l'histoire doit s'en passer.
+	var debug := root.get_node("Debug")
+	if debug.module("ennemis") != null:
+		debug.module("ennemis").free()
+		debug._modules.erase("ennemis")
 	root.get_node("Debug").ligne_notee.connect(_lignes.append)
 	var carte: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	root.add_child(carte)
@@ -39,7 +44,7 @@ func _lancer() -> void:
 	_histoire = root.get_node_or_null("Histoire")
 	_verifier(_histoire != null and _histoire.get_node_or_null("EcouteDuJeu") != null and _histoire.deroulement.signaux,
 		"l'histoire écoute les vrais signaux du jeu")
-	_verifier(root.get_node("Debug").module("ennemis") == null, "lancé sans --debug : debug_ennemis.gd n'est pas là")
+	_verifier(root.get_node("Debug").module("ennemis") == null, "debug_ennemis.gd n'est pas là")
 	if _histoire == null:
 		_finir()
 		return
