@@ -37,7 +37,7 @@ func _ready() -> void:
 		var garde := str(fichier.get_value(SECTION, sorte, "")) if lu else ""
 		_choisis[sorte] = _entree(sorte, garde)
 		if _choisis[sorte] != listes[sorte][0]:
-			_poser(sorte)
+			_poser(sorte, "à l'ouverture, ")
 
 
 # Les autres cartes gardent leur image.
@@ -76,14 +76,15 @@ func _entree(sorte: String, id: String) -> Dictionary:
 	return listes[sorte][0]
 
 
-func _poser(sorte: String) -> void:
+## [param quand] : une fiche d'essai ne se coche que sur un choix fait par le joueur.
+func _poser(sorte: String, quand := "") -> void:
 	if sorte == "rythmes":
 		_poser_le_rythme()
 	else:
 		_poser_la_finesse()
 	var fenetre := get_window()
 	var vue := Vector2i(Vector2(fenetre.size) * fenetre.scaling_3d_scale)
-	get_node("/root/Debug").noter("image", "%s : %s, décor en %dx%d pour une fenêtre de %dx%d" % [
+	get_node("/root/Debug").noter("image", "%s%s : %s, décor en %dx%d pour une fenêtre de %dx%d" % [quand,
 		"finesse" if sorte == "finesses" else "rythme", _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
 
 

@@ -162,6 +162,7 @@
    "geste_en_boucle": {
     "type": "boolean"
    },
+   "retombee_s": {"type": "number", "minimum": 0},
    "demande_arme": {
     "type": "string",
     "enum": [
@@ -169,7 +170,11 @@
      "contact"
     ]
    },
-   "ralentit_s": {"type": "number", "minimum": 0}
+   "ralentit_s": {"type": "number", "minimum": 0},
+   "annonce_s": {"type": "number", "exclusiveMinimum": 0},
+   "cratere_s": {"type": "number", "exclusiveMinimum": 0},
+   "par_ennemi": {"type": "integer", "minimum": 1},
+   "max_par_ennemi": {"type": "integer", "minimum": 1}
   },
   "additionalProperties": false,
   "required": [

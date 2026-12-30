@@ -230,7 +230,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
-| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
+| `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
@@ -604,6 +604,29 @@ ne bouge pas, et le chat dit pourquoi. `/lieu` seul donne la liste. Un nom de bo
 combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une commande qui
 déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
+
+`/souris` prend, déplace et tourne (molette) ce qui est posé, avec un aperçu vert ou rouge (`scripts/souris_maquette.gd`,
+test : `scripts/test_souris_maquette.gd`).
+
+Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
+`/poser maison` au point visé, `/poser maison 24 16 2` (façade, profondeur, étages, en mètres, 24 m et deux
+étages au plus), `/poser maison max`, `/poser maison x=26 z=159 angle=90` à un endroit précis, `/retirer`
+(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`, `/deplacer`, `/tourner 45`,
+`/agrandir 1.5` (dans les bornes de chaque modèle ; une maison garde sa taille). Par la porte :
+`poser`, `poser_retirer`, `poser_deplacer`, `poser_tourner`, `poser_agrandir`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
+partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
+ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
+
+### Changer une valeur en jouant
+
+Système `valeurs_en_direct`, carte d'essai (`scripts/valeurs_en_direct.gd`, bornes dans `data/valeurs_en_direct.json`).
+`/ennemi vie 2` double la vie de l'ennemi choisi, `/ennemi vitesse 0.5 squelettes` ralentit une sorte, y compris ceux qui
+viendront (`tous` : tous les ennemis). On change `vie`, `vitesse` et `degats`, toujours en nombre de fois la valeur
+d'origine. `/ennemi` dit ce qui est changé, `/ennemi normal` remet tout. `/lumiere 0.5` assombrit la carte, `/lumiere 1` la
+remet. Par la porte : `ennemi` et `lumiere`. Le journal garde l'ancienne et la nouvelle valeur (catégorie `valeurs`) ; rien
+d'autre n'est écrit, et tout redevient normal au chargement de la carte.
+Ni la vitesse ni les dégâts ne se changent pour tous : Cethiel et le fantôme gardent la force de leurs coups, le gobelin
+voleur son allure ; le chat le dit.
 
 Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
 les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,

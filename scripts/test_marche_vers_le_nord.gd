@@ -42,6 +42,7 @@ func _lancer() -> void:
 	await _ouvrir("res://scenes/essai.tscn")
 	_tester_le_depart()
 	await _tester_les_routes()
+	_tester_les_reperes()
 	await _tester_la_mort()
 	await _tester_le_tremplin()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -182,6 +183,40 @@ func _heurte(pied: Vector3) -> String:
 		if touche["collider"] is StaticBody3D and not "Terrain" in str(touche["collider"].get_path()):
 			return str(_carte.get_path_to(touche["collider"]))
 	return ""
+
+
+func _tester_les_reperes() -> void:
+	_titre("Les repères")
+	var r := MarcheVersLeNord.reglages()
+	var nature: Node = _carte.get_node("Essais/Nature")
+	var tous := _carte.get_node("Reperes").get_children().filter(func(n: Node) -> bool: return not n is MultiMeshInstance3D)
+	_verifier(tous.size() == r["reperes"].size(), "%d repères posés" % tous.size())
+	var mal := []
+	for repere: Node3D in tous:
+		var sol := _sol_nu(repere)
+		if repere.position.y > sol + 0.1 or repere.position.y < sol - 1.2 or nature.routes.deborde(_plat(repere.position), 1.5):
+			mal.append("%s : %.2f m du sol" % [repere.position, repere.position.y - sol])
+	_verifier(mal.is_empty(), "tous au sol, aucun sur une route %s" % [mal])
+	var croises: Array = r["lieux_croises"].map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])) \
+		+ tous.map(func(n: Node3D) -> Vector2: return _plat(n.position))
+	for i in 2:
+		var vide := 0.0
+		var pire := 0.0
+		for p in _pas_a_pas(MarcheVersLeNord.routes()[i]):
+			vide = 0.0 if croises.any(func(l: Vector2) -> bool: return l.distance_to(p) < 40.0) else vide + 2.0
+			pire = maxf(pire, vide)
+		_verifier(pire <= float(r["vide_max_m"]), "%s : jamais plus de %.0f m sans rien croiser" % [r["routes"][i]["nom"], pire])
+
+
+# Le terrain sous un repère, sans son propre corps.
+func _sol_nu(repere: Node3D) -> float:
+	var ignores: Array[RID] = []
+	for corps in [repere] + repere.find_children("*", "CollisionObject3D", true, false):
+		if corps is CollisionObject3D:
+			ignores.append(corps.get_rid())
+	var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		repere.position + Vector3.UP * 30.0, repere.position + Vector3.DOWN * 5.0, 1, ignores))
+	return touche["position"].y if not touche.is_empty() else INF
 
 
 func _tester_la_mort() -> void:

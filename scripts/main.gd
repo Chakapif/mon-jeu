@@ -31,6 +31,8 @@ const BeauxSorts := preload("res://scripts/beaux_sorts/beaux_sorts.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const Maquette := preload("res://scripts/maquette.gd")
+const ValeursEnDirect := preload("res://scripts/valeurs_en_direct.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -40,6 +42,7 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
@@ -69,6 +72,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.habiller(self)  # la nature est prête : elle est dans la carte
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
@@ -79,6 +84,8 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	if Catalogue.systeme_actif("arbre_talents"):
+		add_child(CommandesSorts.new($Player/CombatJoueur))
 	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
@@ -148,6 +155,10 @@ func _ready() -> void:
 		var construction: Node = load("res://scripts/construction.gd").new()
 		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
 		add_child(construction)
+		if Catalogue.systeme_actif(Maquette.SYSTEME):
+			add_child(Maquette.new())  # après la construction, dont elle suit les règles
+	if ValeursEnDirect.actif():
+		add_child(ValeursEnDirect.new())
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):

@@ -234,6 +234,18 @@ static func avant(arbre: SceneTree, fiche: Dictionary) -> String:
 	return ""
 
 
+## Pour /vague stop, sans vague : arrête le combat d'essai en cours, héros à l'abri.
+## Renvoie la phrase à dire, "" s'il n'y a rien à arrêter.
+static func finir_l_essai(arbre: SceneTree) -> String:
+	var combat := arbre.get_first_node_in_group("boss_final")
+	var gestes := arbre.get_first_node_in_group("gestes_boss")
+	if (combat == null or not combat.en_cours()) and (gestes == null or not gestes.en_cours()) \
+			and arbre.get_nodes_in_group("essai_en_cours").is_empty():
+		return ""
+	var refus := avant(arbre, {"hors_essai": true, "au_sol": true, "depuis_un_monde": true})
+	return refus if refus != "" else "Combat d'essai arrêté."
+
+
 static func _quitter_l_essai(arbre: SceneTree, heros: CharacterBody3D, fiche: Dictionary) -> String:
 	var combat := arbre.get_first_node_in_group("boss_final")
 	if combat != null and combat.en_cours():

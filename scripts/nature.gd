@@ -134,9 +134,14 @@ func _reprendre(decor: Node) -> void:
 		if modele == "":
 			continue
 		var tampon := paquet.multimesh.buffer
+		var des_arbres := String(paquet.name).begins_with("Arbres_")  # comme arbres.gd
 		for i in paquet.multimesh.instance_count:
 			var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
-			_ajouter(modele, t, corps.get(_case(t.origin)))
+			var bloc: StaticBody3D = corps.get(_case(t.origin))
+			var haut := 0.0
+			if des_arbres and bloc != null and not bloc.has_node("Mesh") and not bloc.has_meta(Arbres.DESSIN):
+				haut = (t * paquet.multimesh.mesh.get_aabb()).end.y - bloc.global_position.y
+			_ajouter(modele, t, bloc, haut)
 			_anciens[_case(t.origin)] = [paquet, i]
 		paquet.visible = false
 	for dessin: Node3D in decor.find_children("Mesh", "Node3D", true, false):
@@ -162,14 +167,16 @@ func _modele(nom: String) -> String:
 	return ""
 
 
-func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null) -> void:
+# [param haut] : la hauteur de l'ancien dessin si on la connaît déjà ; la chercher dans tous les
+# paquets, arbre par arbre, prenait plus d'une demi-seconde à chaque ouverture.
+func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null, haut := 0.0) -> void:
 	if not groupes.has(modele):
 		groupes[modele] = Groupe.new()
 		groupes[modele].petit = modele in reglages["petits"]
 	var groupe: Groupe = groupes[modele]
 	if corps != null:
 		# La hauteur d'avant : elle fixe le nombre de bûches, de pierres et de coups.
-		var hauteur := Arbres.hauteur(corps)
+		var hauteur := haut if haut > 0.0 else Arbres.hauteur(corps)
 		corps.set_meta(Arbres.DESSIN, {"nature": self, "modele": modele,
 			"rang": groupe.reperes.size(), "hauteur": hauteur})
 	groupe.reperes.append(t)

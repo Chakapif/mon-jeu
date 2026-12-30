@@ -29,6 +29,9 @@ func _lancer() -> void:
 			DirAccess.remove_absolute(fichier)
 	auto.chemin = CHEMIN
 	auto.demarrer()
+	# Ici la maison est un abri. Quand elle se casse : test_maison_attaquee.gd.
+	Catalogue.choisir_reglages("essai")  # d'abord : changer de carte oublie les systèmes forcés
+	Catalogue.forcer_systeme("maison_attaquee", false)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
 	if not _verifier_le_terrain():
@@ -329,6 +332,9 @@ func _tester_la_pose() -> void:
 	await _clic(_vers(o, Vector2i.LEFT))
 	_verifier(_maison.plan.pieces.is_empty() and _chantier._raison.contains("sol"), "un mur seul : « %s »" % _chantier._raison)
 	_verifier(_chantier._fantome.visible and _chantier._peinture.albedo_color == _chantier.COULEUR_NON, "l'aperçu est rouge")
+	var voile: StandardMaterial3D = _chantier._fantome.get_surface_override_material(0)
+	_verifier(_chantier._fantome.material_override == null and voile.albedo_texture != null and voile.albedo_color.a < 1.0
+		and voile.emission.r > voile.emission.g, "le mur montré garde sa matière, en transparence, teinté de rouge")
 
 	await _touche(KEY_1)
 	_souris_sur(_vers(o))
@@ -361,9 +367,14 @@ func _tester_la_pose() -> void:
 		await _clic(_vers(case))
 	_verifier(_maison.plan.pieces.size() == 16 and _sac.compter("buche") == 0, "4 toits, le sac est vide")
 	_verifier(_maison.plan.fermees().size() == 4, "la maison est close")
-	_verifier(_maison._dessins[Maison.MUR].multimesh.instance_count == 7
-		and _maison._dessins[Maison.POTEAU].multimesh.instance_count == 8 and _maison._toit.mesh.get_surface_count() == 2,
-		"tout est dessiné : murs, poteaux, toit")
+	# Les murs ont plusieurs formes (habits_maison.json) : on les compte ensemble.
+	var fiche: Dictionary = _maison.habits.fiche
+	var murs := 0
+	for modele: String in _maison._dessins:
+		murs += _maison._dessins[modele].multimesh.instance_count if modele in fiche["mur"] else 0
+	_verifier(murs == 7 and _maison._dessins[fiche["porte"]].multimesh.instance_count == 1
+		and _maison._dessins[fiche["poteau"]].multimesh.instance_count == 8 and _maison._toit.mesh.get_surface_count() == 3,
+		"tout est dessiné : murs, porte, poteaux, toit")
 	var plein: float = _chantier.reglages["pieces_max"]
 	_sac.ajouter("buche", 2)
 	_chantier.reglages["pieces_max"] = 16

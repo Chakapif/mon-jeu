@@ -4,6 +4,7 @@
 	"description": "Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montagnes de roche grise où la neige tient sur les replats et dans les creux, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.",
 	"ou": "Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.",
 	"lieu": null,
+	"commande": "/lieu foret",
 	"comment": "Marcher dans la plaine puis au bord du lac, et monter sur une montagne du bord : vu de près comme de haut, aucun dessin ne doit revenir en carreaux. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
 	"trace": "\\[reglage\\] Système « sol_lande »",
 	"reglages": [

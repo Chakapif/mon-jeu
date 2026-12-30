@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_camera_dos_au_mur.gd — Dos à un mur, la caméra passe au-dessus du héros
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_camera_dos_au_mur.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_camera_dos_au_mur.gd
 ## Avec un vrai joueur : jamais dans sa tête, jamais sous un mur ou au-dessus d'un
 ## plafond, sans saut ni tremblement, sans tourner toute seule ; tirer et désigner
 ## un ennemi marchent pareil. Éteint, rien ne change. Code de sortie 1 en cas d'échec.

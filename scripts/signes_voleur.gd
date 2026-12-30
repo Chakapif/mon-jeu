@@ -6,7 +6,7 @@ extends Node3D
 ## sur son dos quand il a volé, et tombe avec lui. Sous terre : il plonge dans son
 ## terrier et la terre retombe.
 
-const Effets := preload("res://scripts/effets_danger.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const PLONGE_S := 0.45
 const RESTE_S := 1.2      # la terre finit de retomber
 const PROFONDEUR := 1.4   # m
@@ -60,7 +60,7 @@ func _vieillir(sac: Node3D) -> void:
 func _finir(comment: String) -> void:
 	if comment == "tue":
 		return
-	Effets.poussiere_ronde(_voleur, 0.2, 1.4, 0.8)
+	Poussiere.souffler(_voleur, Vector3.UP * 0.2, Vector3(0.6, 0.1, 0.6), 14, 1.1, Vector3.ZERO, PLONGE_S + RESTE_S, Poussiere.TERRE)
 	var plonge := _voleur.create_tween()
 	plonge.tween_property(_voleur.modele_racine, "position:y", -PROFONDEUR, PLONGE_S).set_ease(Tween.EASE_IN)
 	plonge.tween_callback(_voleur.modele_racine.hide)

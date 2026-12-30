@@ -1,0 +1,3 @@
+scories, scories_relief : le basalte cassé de la rive et des plateaux du feu, fabriqués par
+outils/mondes/matieres_feu.py à partir de basalte (« Rock 031 », Lennart Demes, ambientCG, CC0 1.0,
+https://ambientcg.com/a/Rock031). Le reste des crédits : License.txt, à côté.

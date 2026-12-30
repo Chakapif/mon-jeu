@@ -1,0 +1,20 @@
+{
+	"id": "maquette",
+	"nom": "Poser une maison ou un décor pendant la partie",
+	"description": "/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. /poser maison 24 16 2 en fait une grande (façade, profondeur, étages), /poser maison max la plus grande : 24 m sur 24, deux étages. On peut aussi poser une tour, un puits, une forge, une charrette, des étals, un mannequin, un rocher, un menhir ou un arbre, puis /souris pour le prendre et le tourner à la molette, ou /deplacer, /tourner 45, /agrandir 1.5. L'assistant peut faire la même chose pendant que tu joues.",
+	"ou": "Partout sur la terre ferme de la carte d'essai. Une première maison attend près de la tour sud du dôme.",
+	"lieu": null,
+	"commande": "/poser maison",
+	"comment": "Entrée, /poser maison. Le chat dit pourquoi si l'endroit ne va pas. /retirer enlève celle que tu regardes, sinon la dernière ; /retirer tout les enlève toutes.",
+	"trace": "\\[maquette\\] n° \\d+, maison posé",
+	"reglages": [
+		{"nom": "Pente permise sous une maison (m)", "fichier": "scripts/bdd/data/maquette.json", "cle": "denivele_max_m"},
+		{"nom": "Distance devant le héros quand rien n'est visé (m)", "fichier": "scripts/bdd/data/maquette.json", "cle": "devant_m"},
+		{"nom": "Nombre de choses posées au maximum", "fichier": "scripts/bdd/data/maquette.json", "cle": "posees_max"}
+	],
+	"etat": "jouable",
+	"issue": 319,
+	"passer_au_jeu": "Il n'y passe pas : c'est un outil d'essai. Une maison qui plaît se recopie dans les données de la carte.",
+	"noeud": "",
+	"systeme": "maquette"
+}

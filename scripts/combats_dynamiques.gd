@@ -48,7 +48,8 @@ static func part(degats: int, combien: float) -> int:
 ## [param capacite] avec un geste qui frappe plus tôt et retient moins longtemps. La Hâte
 ## (personnage.gd) l'a peut-être déjà pressée : « allure ».
 static func presser(capacite: Dictionary, arbre: SceneTree) -> Dictionary:
-	if not rythme_vif(arbre) or capacite.get("effet", "") == "dash":
+	if not rythme_vif(arbre) or capacite.get("effet", "") == "dash" \
+			or capacite.get("geste_en_boucle", false):  # il tourne tant que son sort dure
 		return capacite
 	var fiche: Dictionary = reglages()["sorts"]
 	var allure := float(capacite.get("allure", 1.0))

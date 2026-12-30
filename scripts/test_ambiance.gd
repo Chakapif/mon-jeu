@@ -79,6 +79,9 @@ func _lancer() -> void:
 	var jeu := _etat(await _ouvrir("jeu"))
 	_verifier(jeu.size() > 60, "%d valeurs relevées sur la carte de jeu" % jeu.size())
 	_verifier(jeu["ciel"] == "ProceduralSkyMaterial", "elle a son ciel bleu")
+	# La maison de départ de /poser, qu'on peut retirer, touche le tour de la tour sud : on juge le terrain.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("maquette", false)
 	var essai := await _ouvrir("essai")
 	var tout := _etat(essai)
 	var changes := _differences(jeu, tout)

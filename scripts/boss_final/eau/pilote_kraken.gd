@@ -309,6 +309,8 @@ func _attaque_prete(rang: int) -> String:
 	for id: String in attaques:
 		var fiche := Catalogue.capacite_selon_arme(id, arme)
 		var portee: float = float(fiche["portee"]) + _p.oursins.elans[rang].cible.rayon_corps - 0.5
+		if fiche.get("effet") == "frappe":
+			portee += _combat.allonge
 		if fiche.get("effet") == "frappe" and not fiche.get("cible_obligatoire", false):
 			portee += (_vitesse() - o.vitesse) * float(fiche["delai_impact"]) * 0.6
 		if _combat.recharge_restante(id) <= 0.0 and loin < portee and (not fiche.has("incantation_s")

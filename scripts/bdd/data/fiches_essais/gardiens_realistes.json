@@ -4,6 +4,7 @@
 	"description": "Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Attaques, vies et durées sont celles des anciens monstres.",
 	"ou": "Sur les îles volantes.",
 	"lieu": null,
+	"commande": "/lieu iles",
 	"comment": "Monter l'escalier des îles et avancer d'île en île : chacune a sa créature, dans un ordre tiré au sort à chaque nouvelle partie.",
 	"trace": "(-> gardien_(tisseuse|fleau|cerf|brute|passeur|ossuaire)#|gardien_(tisseuse|fleau|cerf|brute|passeur|ossuaire)#\\d+ -> joueur)",
 	"reglages": [

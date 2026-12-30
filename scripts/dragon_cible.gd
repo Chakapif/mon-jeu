@@ -39,6 +39,8 @@ var au_sol := false
 var plancher := 0
 ## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
 var prochaine_etape := "à la prochaine étape du combat"
+## La fonction qui termine son combat comme s'il était gagné, pour /kill. Posée par le combat.
+var fin_gagnee := Callable()
 
 
 func _init(fiche: Dictionary = {}) -> void:

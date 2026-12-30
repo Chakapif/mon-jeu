@@ -413,3 +413,8 @@ func _ici_du_heros() -> Vector3:
 func _noter(message: String) -> void:
 	var debug := get_node("/root/Debug")
 	debug.noter("voleur", "%s : %s" % [debug.id_et_lieu(self), message])
+
+
+## Il court à l'allure de sa fuite, et ne frappe pas.
+func valeurs_d_essai() -> Array:
+	return ["vie"]

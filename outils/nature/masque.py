@@ -25,8 +25,8 @@ def courbe(L,n=8):
 LAC=courbe([(57,-10),(53,-14),(53,-31),(57,-36),(67,-37.5),(71,-43),(72,-58),(73,-72),(74,-82)])
 NORD=courbe([(93.7,-31),(93.7,-36),(90,-44),(80,-52),(72,-60)]); DEPART=courbe([(0,2),(14,0),(30,-6),(46,-9),(58,-10)]); GARE=courbe([(93.7,31),(93.7,37)]); OUEST=courbe([(0,2),(-10,14),(-30,8),(-42,-10)])
 CH=[(LAC,1.9),(NORD,1.6),(DEPART,1.9),(GARE,1.6)]
-ROUTES=CH+[(OUEST,1.1)]; USURES=[(0,0)]; NOM='masque.png'
-if len(sys.argv)>2: T=json.load(open(sys.argv[2])); ROUTES=[]; TERRE=[(courbe(r['points']),r['demi_largeur'],r['ornieres']) for r in T['routes']]; USURES=T['usures']; NOM=T['masque']
+ROUTES=CH+[(OUEST,1.1)]; USURES=[(0,0)]; NOM='masque.png'; RU=15
+if len(sys.argv)>2: T=json.load(open(sys.argv[2])); ROUTES=[]; TERRE=[(courbe(r['points']),r['demi_largeur'],r['ornieres']) for r in T['routes']]; USURES=T['usures']; NOM=T['masque']; RU=T['rayon_usure_m']
 H2=H.copy().astype(float); m=np.maximum(np.abs(X),np.abs(Z)); riv=H<-.35
 b=liss(193,203,m); H2=np.where(riv&(H<0),H2,H2*(1-b)); H2=np.where((m>203)&~riv,np.minimum(H2,.15),H2)
 for L,w in CH[:2]:
@@ -51,7 +51,7 @@ cour=np.minimum(np.minimum(gx-61,119-gx),np.minimum(gz+29,29-gz)); dedans=liss(-
 usure=np.zeros((N,N))
 for L,w in ROUTES: usure=np.maximum(usure,1-liss(w,w+4.5,dist(gx,gz,L)+(b2-.5)*5))
 
-for x,z in USURES: usure=np.maximum(usure,1-liss(7,15,np.hypot(gx-x,gz-z)+(b2-.5)*8))
+for x,z in USURES: usure=np.maximum(usure,1-liss(RU*7/15,RU,np.hypot(gx-x,gz-z)+(b2-.5)*8*RU/15))
 usure=np.maximum(usure,liss(.62,.8,b2)*.8); he*=1-np.clip(ch*1.4,0,1); he*=1-.8*usure; he*=.35+.65*liss(.25,.6,b3*.6+b2*.4); he*=1-dedans; usure=np.maximum(usure,dedans*.9)
 import re
 bois=np.zeros((N,N)); S=sys.argv[1]+'/scenes/'

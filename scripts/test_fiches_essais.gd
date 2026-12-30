@@ -6,6 +6,7 @@ extends SceneTree
 
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Aide := preload("res://scripts/aide_commandes.gd")
 ## L'outil qui montre les fiches n'est pas lui-même un essai.
 const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche", "PanneauF1"]
 ## Différences décrites par une seule fiche : une liste écrite par un outil.
@@ -14,6 +15,15 @@ const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
 const REGLAGES_D_OUTIL := ["reglages.json:releve_deplacements_s"]
 const COPIE := "user://passage_au_jeu/"
 const FICHES_COPIEES := "user://fiches_essais/"
+## Rien à lancer : cela se voit partout, ou s'ouvre avec une touche. Liste fermée : une fiche nouvelle
+## a un « lieu », une « commande », ou dit elle-même pourquoi dans « sans_bouton ».
+const SANS_BOUTON := ["actions_essai", "animations_vivantes", "arbre_talents", "ciel_spatial", "deplacements_fins",
+	"deplacer_sorts", "effets_prepares", "ennemis_debout", "equipement_16", "etoiles_rondes", "frappes_talents",
+	"gestes_lointains", "heros_realiste", "heros_rodeur", "longue_vue", "lumiere_spatiale", "mana", "matieres_sobres",
+	"mille_pv", "mort_animee", "numeros_d_objets", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
+	"ranger_sac", "reflets_du_ciel", "reglages_image", "retour_sur", "signes_realistes", "sorts_talents", "suivi_quetes",
+	"terminal", "textes_clic_droit", "themes_interface", "tout_perdu", "traverser_personnages", "une_seule_fenetre",
+	"vent", "vitesses"]
 ## Défaut connu, à retirer de cette liste dès qu'il est corrigé.
 const A_CORRIGER := []
 
@@ -53,6 +63,13 @@ func _lancer() -> void:
 		if fiche.has("trace"):  # cherchée par outils/lire_partie.py essais
 			_verifier(fiche["trace"] != "" and RegEx.create_from_string(fiche["trace"]).is_valid(),
 				"%s : la trace se lit" % fiche["id"])
+		if fiche["etat"] == "jouable" and fiche["id"] not in SANS_BOUTON:
+			var lancable: bool = fiche["lieu"] is Array or fiche.has("commande") or str(fiche.get("sans_bouton", "")) != ""
+			_verifier(lancable, "%s : son bouton « Y aller »" % fiche["id"] if lancable else
+				"%s n'a pas de bouton « Y aller » : écris dans sa fiche « lieu » ([x, y, z]) ou « commande » (« /vague 5 ») ; sinon « sans_bouton » : pourquoi" % fiche["id"])
+		if fiche.has("commande"):
+			_verifier(str(fiche["commande"]).begins_with("/") and Aide.donnees()["commandes"].has(fiche["commande"].get_slice(" ", 0).substr(1)),
+				"%s : « commande » est une commande de chat_lisible.json (%s)" % [fiche["id"], fiche["commande"]])
 		for r in fiche["reglages"]:
 			var cle: String = r.get("cle", "")
 			var fichier: String = Fiches.chemin(r["fichier"])

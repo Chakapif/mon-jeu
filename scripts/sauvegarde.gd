@@ -85,7 +85,7 @@ const FORME_JOUEUR := {
 		"points_de_vie": TYPE_FLOAT, "points_de_vie_max": TYPE_FLOAT,
 		"mana": TYPE_FLOAT, "mana_max": TYPE_FLOAT,
 		"equipement": {"*": TYPE_STRING},
-		"sorts": {"connus": [], "barre": []},
+		"sorts": {"connus": [], "barre": [], "hors_barre": []},
 	},
 	"inventaire": {"*": TYPE_FLOAT},
 	"pieces": TYPE_FLOAT,
@@ -417,7 +417,7 @@ func suivre(corps: CharacterBody3D) -> void:
 		else:
 			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
 		if abri != null:
-			_verifier_la_place.call_deferred(corps, abri)
+			_verifier_la_place.call_deferred(corps, abri, corps.global_position)
 		_position_relue = null
 	_corps = corps
 	corps.tree_exiting.connect(_quitter_partie, CONNECT_ONE_SHOT)
@@ -447,13 +447,14 @@ func suivre_le_batiment(dedans: Callable, ecart: Vector3) -> void:
 
 # Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).
 # Protégé en attendant, le héros est déplacé s'il y en a trop près.
-func _verifier_la_place(corps: CharacterBody3D, abri: Node) -> void:
+# [param place] : là où il vient d'être posé ; une maison qui se monte autour de lui l'en écarte.
+func _verifier_la_place(corps: CharacterBody3D, abri: Node, place: Vector3) -> void:
 	var voulue := _ou_il_volait
 	_ou_il_volait = Vector3.INF
 	for i in 5:
 		await get_tree().physics_frame
 	if is_instance_valid(corps) and corps.is_inside_tree() and is_instance_valid(abri):
-		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else corps.global_position)
+		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else place)
 
 
 ## Vrai s'il y a du sol sous [param position] et que le décor n'y enferme pas.
@@ -510,10 +511,7 @@ func _sauvegarder_partie() -> bool:
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
 			return false
-		# En vol, on reprendra au départ du vol, pas en plein ciel.
-		var vol := _vol_en_cours()
-		var position: Vector3 = _corps.global_position if vol == null else vol.point_de_depart
-		if sauvegarder(position, get_node("/root/Joueur")):
+		if sauvegarder(_ou_reprendre(), get_node("/root/Joueur")):
 			partie_ecrite.emit()
 			return true
 	return false
@@ -557,6 +555,16 @@ func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
 	copies.sort()
 	for ancienne in copies.slice(0, maxi(copies.size() - gardees, 0)):
 		DirAccess.remove_absolute(chemin.get_base_dir().path_join(ancienne))
+
+
+# Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
+# ni hors de la carte, ni en plein ciel.
+func _ou_reprendre() -> Vector3:
+	var passage := _corps.get_parent().get_node_or_null("PassageMonde")
+	if passage != null and passage.ailleurs():
+		return passage.place_de_depart()
+	var vol := _vol_en_cours()
+	return _corps.global_position if vol == null else vol.point_de_depart
 
 
 func _vol_en_cours() -> Node:

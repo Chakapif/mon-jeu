@@ -1,0 +1,19 @@
+{
+	"_lisez_moi": "La force de chaque sort du héros, en % de son attaque automatique (système « sorts_en_pourcentage », réservé à la carte d'essai). 300 : trois coups d'attaque automatique. Deux nombres, car les armes n'ont pas le même rythme : « contact », épée, hache, dague et bâton, un coup par seconde ; « distance », arc et arbalète, un coup plus fort toutes les 2 s. Pour un sort qui frappe plusieurs fois (« nombre » dans capacites.json), c'est la part de chaque coup. Une zone donne ce nombre à chaque ennemi touché. Les talents du sort augmentent son pourcentage ; le critique et les faiblesses viennent après, une seule fois. Un sort absent d'ici n'a pas de dégâts à lui. Ces nombres remplacent « degats » et « degats_explosion » de capacites.json, qui ne valent plus que là où ce système est éteint. Pour l'instant ils s'appliquent à l'attaque sans Œil d'aigle ni Bras sûr, pour rendre au point près la force d'avant ; l'info-bulle dit le vrai rapport du moment. Provisoire.",
+	"coup_puissant": {"contact": 242},
+	"tir_puissant": {"distance": 120},
+	"coup_rapide": {"contact": 97},
+	"tir_rapide": {"distance": 50},
+	"lancer_poignards": {"contact": 91, "distance": 60},
+	"boule_de_feu": {"contact": 409, "distance": 270},
+	"foudre": {"contact": 682, "distance": 450},
+	"charge_chevalier": {"contact": 321, "distance": 212},
+	"coup_brutal_chevalier": {"contact": 727},
+	"tourbillon_lames": {"contact": 121},
+	"fleche_explosive": {"distance": 240},
+	"tir_en_eventail": {"distance": 80},
+	"pluie_fleches_elfe": {"distance": 40},
+	"pluie_meteores_mage": {"contact": 455, "distance": 300},
+	"mise_a_mort": {"contact": 242, "distance": 160},
+	"mise_a_mort_pied": {"contact": 242, "distance": 160}
+}

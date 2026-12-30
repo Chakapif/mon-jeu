@@ -25,6 +25,14 @@ var _autels: Array = []
 var _journal: Array = []     # lignes « boss eau » de la plateforme ouverte
 
 
+# À la place du journal des sorts, le temps de voir ce qu'on lui dit.
+class Ecoute extends Node:
+	var vues: Array = []
+
+	func annoncer(_id: String, avec: String, dans_s: float) -> void:
+		vues.append("%s en %.1f s" % [avec, dans_s])
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -718,6 +726,17 @@ func _coups() -> void:
 	_verifier(_geste("blocage"), "le bouclier se lève")
 	await _images(40)
 	_verifier(_punitions.is_empty(), "jaune : le bouclier l'arrête")
+	# Le journal de combat apprend chaque attaque, sous le nom que lui donne la punition.
+	await _ouvrir()
+	var debug := root.get_node("Debug")
+	var avant: Node = debug.module("sorts")
+	var ecoute := Ecoute.new()
+	debug._modules["sorts"] = ecoute
+	_p.coups.balayer(_c())
+	_p.coups.etreindre(_c())
+	debug._modules["sorts"] = avant
+	_verifier(ecoute.vues == ["air/tentacule en 3.0 s", "air/etreinte en 3.0 s"], "au journal : %s" % [ecoute.vues])
+	ecoute.free()
 	# Hors de portée, pas de coup. Ça ne dure jamais longtemps.
 	for phase in [0, 2]:
 		await _ouvrir(true, phase)

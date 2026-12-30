@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_vie_selon_niveau.gd — Cethiel dure deux minutes, le dragon vert trois vols
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_vie_selon_niveau.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vie_selon_niveau.gd
 ##
 ## Calcul sur les données de la carte d'essai, aux niveaux 1, 10, 30 et 60.
 

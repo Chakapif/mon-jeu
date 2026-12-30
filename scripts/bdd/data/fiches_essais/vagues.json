@@ -4,6 +4,7 @@
 	"description": "Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/vague 1",
 	"comment": "Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.",
 	"trace": "\\[vagues\\] vague \\d+ lancée",
 	"reglages": [

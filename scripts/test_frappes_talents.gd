@@ -17,7 +17,7 @@ func _lancer() -> void:
 	print("=== Les sorts de l'arbre : frapper au bon moment ===")
 	await _derouler(FICHE_FRAPPES, 5, [["jeu", _pas_ailleurs], ["jeanzantest", _pas_ailleurs], ["donnees", _l_arbre_les_donne],
 		["armes", _la_bonne_arme], ["fleche", _fleche_explosive], ["appui", _second_appui], ["chute", _fleche_sans_cible],
-		["eventail", _eventail], ["brutal", _coup_brutal], ["tourbillon", _tourbillon], ["pendant", _pendant_le_tourbillon],
+		["eventail", _eventail], ["brutal", _coup_brutal], ["gestes", _les_gestes], ["tourbillon", _tourbillon], ["pendant", _pendant_le_tourbillon],
 		["reste", _rien_ne_traine]])
 
 
@@ -265,6 +265,46 @@ func _coup_brutal() -> void:
 	_verifier(ControlesEnnemi.de(hache).etourdi(), "et l'étourdit plus d'une seconde")
 	await _secondes(0.6 + _arret_sur_image())
 	_verifier(not ControlesEnnemi.de(hache).etourdi(), "deux secondes en tout")
+
+
+# --- Les gestes, au rythme vif de la carte d'essai ----------------------------------------------
+
+func _les_gestes() -> void:
+	print("-- Les gestes --")
+	var arbre: Node = _joueur.get_node("ArbreAnimation")
+	await _armer("epee")
+	var vise := _poser(Vector3(0.0, 0.0, 2.0))
+	await _images(5)
+	_joueur.get_node("Ciblage").choisir(vise)
+	_combat.get_node("CoupAutomatique").engagee = true
+	_combat.get_node("CoupAutomatique")._attente = 0.0
+	var joues: Array = []
+	var noter := func(clip: String, _duree: float) -> void: joues.append(clip)
+	_combat.lancer("coup_brutal_chevalier")
+	_combat.geste_joue.connect(noter)
+	await _secondes(1.15)
+	_verifier(_perdus(vise) > 0 and joues.is_empty(), "le coup brutal finit de tomber : l'arme ne repart pas en plein élan %s" % [joues])
+	await _secondes(0.6)
+	_verifier(not joues.is_empty(), "puis elle repart seule")
+	_combat.geste_joue.disconnect(noter)
+	await _armer("epee")
+	_combat.lancer("tourbillon_lames")
+	var corps: Skeleton3D = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var main := corps.find_bone("handslot.r")
+	var debout := 0
+	var avant := INF
+	var tours := 0.0
+	for i in 114:  # 1,9 s
+		await process_frame
+		debout += int(i > 2 and not arbre.get("parameters/action/active"))
+		var ou := corps.get_bone_global_pose(main).origin
+		var angle := atan2(ou.x, ou.z)
+		tours += angle_difference(avant, angle) / TAU if avant != INF else 0.0
+		avant = angle
+	_verifier(debout == 0, "il tourne tant que le tourbillon dure (%d images sans geste)" % debout)
+	_verifier(tours < -3.2 and tours > -4.2, "un tour par passe, dans le sens d'une montre (%.1f tours en 1,9 s)" % tours)
+	await _secondes(0.8)
+	_verifier(not arbre.get("parameters/action/active"), "et il s'arrête avec lui")
 
 
 # --- Tourbillon ---------------------------------------------------------------------------------

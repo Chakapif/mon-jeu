@@ -4,6 +4,7 @@
 	"description": "Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle court se voit : c'est le moment de frapper. Il relève la tête peu à peu, et quand plus rien ne tombe, il va se reprendre. Rien ne flotte au-dessus de lui. Pour le héros, la même chose, avec la vue qui se brouille un peu et une jauge fine au milieu de l'écran. Aucune durée ne change.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_guerrier",
 	"comment": "Lancer la foudre sur un squelette, ou en projeter un contre un mur avec 1.",
 	"trace": "contrôle : .* étourdi",
 	"reglages": [

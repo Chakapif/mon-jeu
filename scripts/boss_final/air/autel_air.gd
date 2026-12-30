@@ -119,6 +119,7 @@ func _gonfler_la_bulle(joueur: Node3D) -> void:
 	peau.shader = BULLE
 	peau.set_shader_parameter("bruit", Bruit.creer())
 	peau.set_shader_parameter("couleur", LUEUR)
+	peau.set_shader_parameter("presence", 1.0)  # Godot n'anime qu'un réglage déjà posé
 	sphere.material = peau
 	var bulle := MeshInstance3D.new()
 	bulle.mesh = sphere

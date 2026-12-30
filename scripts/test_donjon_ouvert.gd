@@ -1,7 +1,7 @@
 extends SceneTree
 ## Le donjon ouvert (carte d'essai) : un vrai joueur entre par la porte, monte
 ## jusqu'au toit, redescend, et n'est coincé nulle part. Carte de jeu inchangée.
-##   godot --headless --path . -s res://scripts/test_donjon_ouvert.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_donjon_ouvert.gd
 ## Code de sortie 1 si un test échoue.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -112,7 +112,7 @@ func _finir() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-## F ouvre et referme ; fermée, on ne passe pas ; sur le seuil, elle ne se ferme pas.
+## F ouvre et referme ; fermée, on ne passe pas ; sur le seuil, elle écarte le héros.
 func _tester_porte(porte: Node3D, devant: float) -> void:
 	print("\n-- La porte --")
 	var dehors: Vector3 = porte.global_transform * Vector3(0, 0.05, 2.0)
@@ -139,7 +139,8 @@ func _tester_porte(porte: Node3D, devant: float) -> void:
 	await essai.call("ouverte, on passe", true)
 	_poser(porte.global_transform * Vector3(0, 0.05, 0))
 	await _appuyer_f(porte)
-	_verifier(porte.ouverte, "sur le seuil, elle ne se referme pas sur le héros")
+	_verifier(not porte.ouverte and absf(porte.to_local(_joueur.global_position).z) > 0.4, "sur le seuil, elle l'écarte et se referme")
+	await _appuyer_f(porte)
 	_poser(porte.global_transform * Vector3(0, 0.05, -devant + 1.0))
 	await _appuyer_f(porte)
 	_verifier(not porte.ouverte, "F la referme de l'intérieur")
