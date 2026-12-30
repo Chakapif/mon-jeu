@@ -65,7 +65,7 @@ func _aller(numero: int) -> void:
 	_histoire._commande({"numero": numero})
 	await _secondes(1.0)
 	for ecran: Node in _histoire.find_children("*", "", true, false):
-		if ecran.has_method("page_ouverte") and ecran.page_ouverte():
+		if is_instance_valid(ecran) and ecran.has_method("page_ouverte") and ecran.page_ouverte():  # une page fermée emporte ses morceaux
 			ecran.fermer_la_page()
 			await _secondes(1.0)
 
