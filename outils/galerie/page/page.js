@@ -5,9 +5,10 @@ const CHOIX = [["prends", "Je prends"], ["peut-etre", "Peut-être"], ["non", "Tr
 const vues = new Map(); // image affichée pour chaque candidat : la même en petit et en grand
 let sujets = [], courant = null, dessine = "", dernier = "", plein = -1, minuterie = 0, arrivee = true;
 let file = Promise.resolve();
+let recus = [], fige = false, geste = 0; // ce que dit la galerie ; sujet gardé tel qu'il le voit ; son dernier geste
 
 const sujetCourant = () => sujets.find((s) => s.id === courant);
-const premierEnAttente = () => sujets.find((s) => !s.complet);
+const premierEnAttente = () => recus.find((s) => !s.complet);
 
 function creer(nom, classe, texte) {
   const e = document.createElement(nom);
@@ -21,7 +22,7 @@ const PREFIXE = "galerie:brouillon:";
 const secours = new Map(); // si le navigateur refuse sa mémoire
 const attentes = new Map();
 const notes = new Map();
-const refuses = new Set(); // refusés par la galerie (sujet disparu) : gardés ici, sans insister
+const rates = new Set(); // commentaires dont le dernier envoi a échoué
 
 function garder(cle, valeur) {
   secours.set(cle, valeur);
@@ -59,19 +60,85 @@ async function envoyer(cle) {
   attentes.delete(cle);
   const b = brouillon(cle);
   if (!b) return;
-  const coupe = cle.indexOf("/");
-  const corps = { sujet: cle.slice(0, coupe), candidat: cle.slice(coupe + 1) || null, reponse: "commentaire", texte: b.texte, image: b.image };
-  noter(cle, "Enregistrement…");
+  const coupe = cle.indexOf("/"), sujet = cle.slice(0, coupe);
+  const corps = { sujet, candidat: cle.slice(coupe + 1) || null, reponse: "commentaire", texte: b.texte, image: b.image, envoi: b.envoi, vu: b.vu };
+  if (!rates.has(cle)) noter(cle, "Enregistrement…");
   try {
+    await vider(); // un choix fait avant passe avant
+    if (envois().some((e) => e.corps.sujet === sujet)) throw new Error();
     await demander("/api/reponse", corps);
-  } catch (e) {
-    if (e.refus) refuses.add(cle);
-    noter(cle, "Pas encore enregistré. Ton texte est gardé ici" + (e.refus ? "." : ", je réessaie."));
+  } catch {
+    rates.add(cle);
+    noter(cle, "Pas encore enregistré. Ton texte est gardé ici, je réessaie.");
+    signaler();
     return;
   }
+  rates.delete(cle);
   if (brouillon(cle)?.texte !== b.texte) return; // il a continué à écrire : l'envoi suivant s'en charge
   oublier(cle);
   noter(cle, b.texte.trim() ? "✓ Enregistré" : "✓ Commentaire vidé");
+  signaler();
+}
+
+// --- Choix : chaque clic est gardé dans le navigateur AVANT de partir, et n'en sort qu'une fois enregistré.
+// Son numéro d'envoi permet à la galerie de reconnaître un envoi répété : il ne compte qu'une fois.
+const PREFIXE_ENVOI = "galerie:envoi:";
+const envoisSecours = new Map(); // si le navigateur refuse sa mémoire
+const CHOIX_ATTEND = "Ton choix n'est pas encore enregistré. Il est gardé ici, je réessaie.";
+let vidage = null;
+
+const numeroEnvoi = () => crypto.randomUUID();
+const vuDe = (s) => ({ version: s.version, titre: s.titre, multiple: s.multiple, noms: Object.fromEntries(s.candidats.map((c) => [c.numero, c.nom])) });
+
+function garderEnvoi(corps) {
+  const e = { quand: Math.max(Date.now(), 1 + (envois().at(-1)?.quand ?? 0)), corps };
+  envoisSecours.set(corps.envoi, e);
+  try { localStorage.setItem(PREFIXE_ENVOI + corps.envoi, JSON.stringify(e)); } catch { /* reste en mémoire */ }
+}
+function oublierEnvoi(id) {
+  envoisSecours.delete(id);
+  try { localStorage.removeItem(PREFIXE_ENVOI + id); } catch { /* rien à effacer */ }
+}
+function envois() {
+  const tous = new Map(envoisSecours);
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(PREFIXE_ENVOI)) continue;
+      try { tous.set(k.slice(PREFIXE_ENVOI.length), JSON.parse(localStorage.getItem(k))); } catch { /* illisible */ }
+    }
+  } catch { /* la mémoire de la page suffit */ }
+  return [...tous.values()].filter((e) => e?.corps?.sujet).sort((a, b) => a.quand - b.quand);
+}
+
+// Envoie tout ce qui attend, dans l'ordre des clics. Un sujet dont un envoi échoue garde aussi les suivants :
+// sinon, un ancien choix arrivé après un nouveau prendrait sa place.
+function vider() {
+  vidage ??= (async () => {
+    const bloques = new Set();
+    for (let e; (e = envois().find((x) => !bloques.has(x.corps.sujet)));) {
+      const cle = cleTexte(e.corps.sujet, e.corps.candidat);
+      try {
+        await demander("/api/reponse", e.corps);
+        oublierEnvoi(e.corps.envoi);
+        if (notes.get(cle) === CHOIX_ATTEND) noter(cle, "");
+      } catch {
+        bloques.add(e.corps.sujet);
+        noter(cle, CHOIX_ATTEND); // le bandeau est caché quand une image est en grand
+      }
+    }
+  })().finally(() => { vidage = null; signaler(); });
+  return vidage;
+}
+
+// Le bandeau rouge reste tant qu'une réponse n'est pas enregistrée.
+let panne = "";
+function signaler() {
+  const n = envois().length + rates.size;
+  const attente = n === 0 ? "" : (n === 1 ? "1 réponse n'est pas encore enregistrée." : n + " réponses ne sont pas encore enregistrées.")
+    + " Elle" + (n === 1 ? " est gardée" : "s sont gardées") + " dans ce navigateur, même si tu fermes la page, et repart" + (n === 1 ? "" : "ent") + " toute" + (n === 1 ? " seule." : "s seules.");
+  const texte = [attente, panne].filter(Boolean).join(" ");
+  if ($("panne").textContent !== texte) $("panne").textContent = texte;
+  $("panne").hidden = !texte;
 }
 
 // Une zone de texte ; « qui » rend le candidat visé, ou rien pour tout le sujet.
@@ -81,8 +148,7 @@ function zone(champ, etat, qui) {
   champ.addEventListener("input", () => {
     annulerSuite();
     const c = qui(), cle = cleTexte(courant, c?.numero);
-    garder(cle, { texte: champ.value, image: c ? c.images[rang(c)].fichier : null });
-    refuses.delete(cle);
+    garder(cle, { texte: champ.value, image: c ? c.images[rang(c)].fichier : null, envoi: numeroEnvoi(), vu: vuDe(sujetCourant()) });
     noter(cle, "…");
     for (const autre of document.querySelectorAll("textarea")) {
       if (autre !== champ && autre.dataset.cle === cle) autre.value = champ.value;
@@ -108,37 +174,64 @@ function demander(chemin, corps) {
     try {
       reponse = await fetch(chemin, options || { cache: "no-store" });
     } catch {
-      throw new Error("La galerie est arrêtée : ta réponse n'est pas enregistrée. Relance-la avec « galerie demarrer ».");
+      throw new Error("La galerie est arrêtée. Relance-la avec « galerie demarrer ».");
     }
     if (!reponse.ok) {
       const detail = await reponse.json().catch(() => ({}));
-      throw Object.assign(new Error("Pas enregistré : " + (detail.erreur || "erreur " + reponse.status)), { refus: true });
+      throw new Error("La galerie a répondu : " + (detail.erreur || "erreur " + reponse.status) + ".");
     }
     const texte = await reponse.text();
-    $("panne").hidden = true;
-    if (texte !== dernier) {
+    if (corps || !(envois().length + rates.size)) panne = "";
+    if (texte !== dernier || fige) {
       dernier = texte;
-      sujets = JSON.parse(texte);
-      afficher();
+      recus = JSON.parse(texte);
+      actualiser();
     }
+    signaler();
   });
   file = tour.catch((e) => {
-    $("panne").textContent = e.message;
-    $("panne").hidden = false;
+    panne = e.message;
+    signaler();
   });
   return tour;
+}
+
+// Il répond : il a bougé depuis moins d'une minute, il écrit, une image est en grand, ou un envoi n'est pas parti.
+const occupe = () => Date.now() - geste < 60_000 || plein >= 0 || document.activeElement?.tagName === "TEXTAREA"
+  || envois().some((e) => e.corps.sujet === courant) || [...clesGardees()].some((cle) => cle.startsWith(courant + "/"));
+
+// Prend ce que dit la galerie. Le sujet affiché ne change pas sous ses yeux pendant qu'il répond.
+function actualiser() {
+  const montre = sujetCourant(), neuf = recus.find((s) => s.id === courant);
+  fige = Boolean(montre) && neuf?.version !== montre.version && occupe();
+  sujets = recus;
+  if (fige) {
+    const candidats = montre.candidats.map((c) => {
+      const n = neuf?.candidats.find((x) => x.numero === c.numero);
+      return n ? { ...c, reponse: n.reponse, commentaire: n.commentaire } : c;
+    });
+    const garde = { ...montre, ...(neuf && { complet: neuf.complet, aucun: neuf.aucun, remarque: neuf.remarque }), candidats };
+    sujets = neuf ? recus.map((s) => (s === neuf ? garde : s)) : [...recus, garde];
+  }
+  $("change").hidden = !fige;
+  afficher();
 }
 
 async function repondre(reponse, numero) {
   const s = sujetCourant();
   if (!s) return;
-  const etaitComplet = s.complet;
+  const etaitComplet = s.complet, envoi = numeroEnvoi();
   annulerSuite();
-  try {
-    await demander("/api/reponse", { sujet: s.id, candidat: numero ?? null, reponse, remarque: texteDe(s) });
-  } catch { return; }
-  if (courant !== s.id) return;
-  const complet = sujetCourant()?.complet;
+  garderEnvoi({ sujet: s.id, candidat: numero ?? null, reponse, remarque: texteDe(s), envoi, vu: vuDe(s) });
+  afficher();
+  await vidage; // un envoi en cours a pu partir sans celui-ci
+  await vider();
+  afficher();
+  if (courant !== s.id || envois().some((e) => e.corps.envoi === envoi)) return;
+  const parti = !recus.some((x) => x.id === s.id); // rangé entre-temps : sa réponse est notée quand même
+  const candidat = parti && sujetCourant()?.candidats.find((c) => c.numero === numero);
+  if (candidat) { candidat.reponse = reponse; afficher(); }
+  const complet = parti || sujetCourant()?.complet;
   if (plein >= 0) {
     const suivant = complet ? -1 : prochainSansReponse();
     if (suivant >= 0) montrerPlein(suivant); else fermerPlein();
@@ -208,7 +301,7 @@ function choisirSujet(id) {
   fermerPlein();
   courant = id;
   $("repondus").open = false;
-  afficher();
+  actualiser();
   scrollTo(0, 0);
 }
 
@@ -222,8 +315,12 @@ function boutons(boite, action) {
   }
 }
 
-function presser(boite, reponse) {
-  for (const b of boite.children) b.setAttribute("aria-pressed", String(b.dataset.choix === reponse));
+function presser(boite, reponse, numero) {
+  const attend = envois().findLast((e) => e.corps.sujet === courant && e.corps.candidat === numero)?.corps.reponse;
+  for (const b of boite.children) {
+    b.setAttribute("aria-pressed", String(b.dataset.choix === reponse));
+    b.classList.toggle("attend", b.dataset.choix === attend);
+  }
 }
 
 function boutonSujet(x, texte) {
@@ -272,12 +369,12 @@ function afficher() {
   }
   [...$("candidats").children].forEach((carte, i) => {
     carte.dataset.reponse = s.candidats[i].reponse || "";
-    presser(carte.querySelector(".choix"), s.candidats[i].reponse);
+    presser(carte.querySelector(".choix"), s.candidats[i].reponse, s.candidats[i].numero);
   });
   $("tout").hidden = s.multiple || s.candidats.length < 2;
   $("tout").setAttribute("aria-pressed", String(s.candidats.every((c) => c.reponse === "prends")));
   $("aucun").setAttribute("aria-pressed", String(s.aucun));
-  if (plein >= 0) presser($("plein-choix"), s.candidats[plein].reponse);
+  if (plein >= 0) presser($("plein-choix"), s.candidats[plein].reponse, s.candidats[plein].numero);
 
   // Images du sujet suivant chargées d'avance.
   const suivant = sujets.find((x) => !x.complet && x.id !== s.id);
@@ -337,7 +434,7 @@ function montrerPlein(i) {
   preparer(c[plein]);
   $("avant").hidden = $("apres").hidden = c.length < 2;
   $("plein-nom").textContent = `${c[plein].numero}. ${c[plein].nom} (${plein + 1} sur ${c.length})`;
-  presser($("plein-choix"), c[plein].reponse);
+  presser($("plein-choix"), c[plein].reponse, c[plein].numero);
   if (document.activeElement === $("plein-texte")) $("plein-texte").blur();
   remplir($("plein-texte"), $("plein-etat"), sujetCourant(), c[plein]);
   if (ouverture) {
@@ -406,7 +503,9 @@ async function relever() {
     if (retour.sujet === courant) scrollTo(0, retour.haut);
     retour = null;
   }
-  for (const cle of clesGardees()) if (!attentes.has(cle) && !refuses.has(cle)) envoyer(cle);
+  if (envois().length) await vider();
+  for (const cle of clesGardees()) if (!attentes.has(cle)) await envoyer(cle);
 }
+for (const e of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(e, () => { geste = Date.now(); }, { passive: true });
 relever();
 setInterval(relever, 2000);
