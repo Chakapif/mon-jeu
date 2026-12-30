@@ -14,7 +14,7 @@ const Butin := preload("res://scripts/butin.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
-const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "bord", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
+const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "bord", "annonces", "corps", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -269,6 +269,40 @@ func _bord() -> void:
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 	await _attendre(1.0)
 	_verifier(_lui.global_position.y > -0.5 and _lui.global_position.length() < 21.6, "bondi vers le vide : il reste dans la cour, à %.1f m de l'anneau" % _lui.global_position.length())
+
+
+# Le bord cassé dit la vérité : il déborde un peu, il n'empiète jamais.
+func _annonces() -> void:
+	const Signes := preload("res://scripts/lieux/signes_duel.gd")
+	for forme: Dictionary in [{"forme": "rond", "portee_m": 3.0}, {"forme": "bande", "portee_m": 9.0, "largeur_m": 2.8},
+			{"forme": "cone", "portee_m": 6.0, "demi_angle_deg": 40.0}]:
+		var signe := Signes.esquiver(_cour, forme, Vector3.ZERO, Vector3.FORWARD)
+		await _attendre(0.2)
+		signe.suivre(0.5)
+		var bord: MeshInstance3D = signe.get_node("Bord")
+		var tableaux := bord.mesh.surface_get_arrays(0)
+		var juste := true
+		var loin := 0.0
+		for i in tableaux[Mesh.ARRAY_VERTEX].size():
+			var ici: Vector3 = tableaux[Mesh.ARRAY_VERTEX][i]
+			var dehors: float = tableaux[Mesh.ARRAY_TEX_UV][i].x
+			var dedans := Geometry2D.is_point_in_polygon(Vector2(ici.x, ici.z), signe._contours[0])
+			juste = juste and dedans == (dehors < 0.0)
+			loin = maxf(loin, dehors)
+		_verifier(juste and loin <= 0.3, "%s : la cassure est au-dehors, à %.2f m au plus" % [forme["forme"], loin])
+		_verifier(bord.material_override.get_shader_parameter("part") == 0.5, "%s : elle suit le coup" % forme["forme"])
+		signe.lacher(_cour, false)
+		await _attendre(0.1)
+
+
+func _corps() -> void:
+	await _neuf()
+	var noms := []
+	for maille: MeshInstance3D in _lui.corps.find_children("*", "MeshInstance3D", true, false):
+		for i in maille.mesh.get_surface_count():
+			noms.append(maille.mesh.surface_get_material(i).resource_name)
+	_verifier(["Garm", "fer", "poil", "yeux"].all(func(nom: String) -> bool: return nom in noms), "son pelage, son collier, ses mèches, ses yeux : %s" % [noms])
+	_verifier(_lui.corps.find_children("Halo*", "MeshInstance3D", true, false).size() == 2, "ses deux yeux luisent")
 
 
 func _fauche() -> void:

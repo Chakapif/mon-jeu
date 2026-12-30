@@ -30,8 +30,12 @@ const MORD_A := 0.5           # part de « bite » où la gueule se referme
 const HURLE_A := 2.6          # s dans « howl » : la tête est déjà levée
 ## Debout, d'après son allure : [au-delà de, geste, allure du geste], en m/s pour le modèle.
 const ALLURES := [[1.7, "gallop", 5.26], [0.75, "trot", 1.89], [0.12, "walk", 0.82]]
-## Son pelage est gris sur l'image : sous la lune, il virait au bleu.
-const PELAGE := Color(0.36, 0.33, 0.31)
+## Son pelage est gris sur l'image. Sous la lune il virait au bleu, surtout de loin : très sombre,
+## un peu chaud, et sans reflet.
+const PELAGE := Color(0.2, 0.18, 0.165)
+## Ses yeux, et le halo qui les fait voir de loin : assez petit pour rester deux points.
+const OEIL := Color(1.0, 0.52, 0.16)
+const HALO_M := 0.13  # pour un loup de taille ordinaire
 const TELEPORTE_M_S := 45.0
 const TOMBE_S := 0.7
 
@@ -63,13 +67,54 @@ func grandir(garrot_m: float) -> void:
 			if matiere.resource_name == "Garm":
 				matiere.albedo_color = PELAGE
 				matiere.metallic = 0.0
-				matiere.metallic_specular = 0.25
-				maille.set_surface_override_material(i, matiere)
+				matiere.metallic_specular = 0.06
+			elif matiere.resource_name == "poil":
+				matiere.metallic_specular = 0.06
+			elif matiere.resource_name == "yeux":
+				matiere.emission_enabled = true
+				matiere.emission = OEIL
+				matiere.emission_energy_multiplier = 3.0
+			else:
+				continue
+			maille.set_surface_override_material(i, matiere)
+	for nom in ["eye_L", "eye_R"]:
+		_allumer_l_oeil(nom)
 	for fiche: Array in GESTES.values():
 		_lecteur.get_animation(fiche[0]).loop_mode = Animation.LOOP_LINEAR if fiche[2] else Animation.LOOP_NONE
 	for fiche: Array in ALLURES:
 		_lecteur.get_animation(fiche[1]).loop_mode = Animation.LOOP_LINEAR
 	_jouer("lie", 0.0)
+
+
+# Un halo doux au-devant de l'œil ; sa tête le cache quand il regarde ailleurs.
+func _allumer_l_oeil(nom: String) -> void:
+	var attache := BoneAttachment3D.new()
+	attache.bone_name = nom
+	_os.add_child(attache)
+	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
+	var carre := QuadMesh.new()
+	carre.size = Vector2.ONE * HALO_M
+	var fondu := GradientTexture2D.new()
+	fondu.fill = GradientTexture2D.FILL_RADIAL
+	fondu.fill_from = Vector2(0.5, 0.5)
+	fondu.fill_to = Vector2(1.0, 0.5)
+	fondu.gradient = Gradient.new()
+	fondu.gradient.offsets = PackedFloat32Array([0.0, 0.16, 0.45, 1.0])
+	fondu.gradient.colors = PackedColorArray([Color.WHITE, Color(0.55, 0.55, 0.55), Color(0.12, 0.12, 0.12), Color.BLACK])
+	var lueur := StandardMaterial3D.new()
+	lueur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lueur.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lueur.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lueur.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	lueur.billboard_keep_scale = true
+	lueur.albedo_color = OEIL
+	lueur.albedo_texture = fondu
+	lueur.disable_fog = true
+	carre.material = lueur
+	halo.mesh = carre
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	attache.add_child(halo)
 
 
 func _ready() -> void:

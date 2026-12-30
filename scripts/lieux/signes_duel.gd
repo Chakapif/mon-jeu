@@ -2,26 +2,28 @@ extends RefCounted
 ## =============================================================================
 ## signes_duel.gd — Ce que la pierre dit pendant qu'un coup du duelliste est levé
 ## =============================================================================
-##     var signe := Signes.esquiver(carte, coup, pied, sens)   le pavé se fend et se soulève, bord de braise
+##     var signe := Signes.esquiver(carte, coup, pied, sens)   le pavé se fend et se soulève, de la braise dans les fentes
 ##     var signe := Signes.parer(carte, heros, d_ou)           une lumière d'or monte sous le héros
 ##     signe.suivre(part)                                      à chaque image, de 0 à 1
 ##     signe.accompagner(heros, part)                          la même, pour la lumière
 ##     signe.lacher(carte, il_frappe)                          le coup est tombé, ou annulé
-## Les deux sont les annonces en relief du jeu (effets_zone/annonce.gd), matière « pierre » :
-## le bord montré est celui qui blesse.
+## Les deux sont les annonces en relief du jeu, matière « pierre », au bord cassé
+## (annonce_fendue.gd) : la cassure longe ce qui blesse, sans jamais y entrer.
 
-const ANNONCE := preload("res://scenes/effets_zone/annonce.tscn")
-const Annonce := preload("res://scripts/effets_zone/annonce.gd")
+const Annonce := preload("res://scripts/lieux/annonce_fendue.gd")
 const Calques := preload("res://scripts/calques.gd")
 const MATIERE := "pierre"
 ## Les couleurs de sa lame : comme le bord des annonces.
 const BRAISE := Color("d8561c")
 const OR := Color("f2cf90")
+## La poussière et les cailloux du pavé.
+const PAVE := Color("4b423b")
 
 
 static func esquiver(carte: Node3D, coup: Dictionary, pied: Vector3, sens: Vector3) -> Node3D:
-	var effet: Node3D = ANNONCE.instantiate()
+	var effet := Annonce.new()
 	effet.boss = MATIERE
+	effet.teinte_du_sol = PAVE
 	effet.geste = "esquiver"
 	effet.relief = Annonce.relief_du_monde(carte, Calques.DECOR)
 	carte.add_child(effet)
@@ -36,4 +38,11 @@ static func esquiver(carte: Node3D, coup: Dictionary, pied: Vector3, sens: Vecto
 
 
 static func parer(carte: Node3D, heros: Node3D, depuis: Vector3) -> Node3D:
-	return Annonce.sous(carte, MATIERE, heros, depuis)
+	var effet := Annonce.new()
+	effet.boss = MATIERE
+	effet.teinte_du_sol = PAVE
+	effet.geste = "parer"
+	carte.add_child(effet)
+	var zone := Annonce.rond(Annonce.PARER_M)
+	effet.annoncer(Transform3D(Basis.IDENTITY, heros.global_position), zone[0], zone[1], depuis)
+	return effet

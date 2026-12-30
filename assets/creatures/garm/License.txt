@@ -2,7 +2,8 @@ Garm, le chien enchaîné (garm.glb), assemblé par outils/gestes_garm.py à par
 
 « Black Wolf – Pale-Eyed Fierce Dark Predator » par Pigcraft
 https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77
-Fait par son auteur avec un outil d'IA. Modifié : maillage allégé, squelette et collier de fer ajoutés.
+Fait par son auteur avec un outil d'IA. Modifié : maillage allégé, squelette et collier de fer ajoutés,
+poitrail et cou élargis, mèches de poil et yeux ajoutés (outils/carrure_garm.py).
 
 « Gray Wolf (Northwestern Wolf) Rigged, Animated » par Animal Animator
 https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b
