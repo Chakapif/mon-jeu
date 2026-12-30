@@ -27,9 +27,9 @@ const MODELES := {
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
 	## Le corps réaliste de Vorndrak (système « corps_vorndrak »). Fait par
-	## outils/dragons/animer_vorndrak.py.
+	## outils/dragons/animer_vorndrak.py, puis sa peau refermée par alleger_vorndrak.py.
 	"vorndrak": {
-		"scene": "res://assets/dragons/vorndrak/dragon.glb",
+		"scene": "res://assets/dragons/vorndrak/dragon_ferme.glb",
 		"battement": "vol",
 		"plane": "pique",       ## il fond ailes en arrière
 		"sol": "sol",           ## debout, après le piqué

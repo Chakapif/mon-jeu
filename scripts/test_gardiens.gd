@@ -184,7 +184,7 @@ func _monter(titre: String) -> void:
 			# archers aussi (« monture » : archer_porte.gd). Le loup à sauver a trois squelettes.
 			# Un bûcher d'alarme a deux gardes, au sud.
 			return e.est_vivant() and not "monture" in e and e.get_meta("origine", "") != "gardien du loup" \
-				and not e.get("id_pnj") in ["mannequin", "elephant_guerre", "feux_fonceur", "feux_souffleur", "gardien_orages"]).map(func(e) -> String: return str(e.get("id_pnj")))
+				and not e.get("id_pnj") in ["mannequin", "elephant_guerre", "feux_fonceur", "feux_souffleur", "gardien_orages", "roi_du_tumulus"]).map(func(e) -> String: return str(e.get("id_pnj")))
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
 		var barriere: Node = _gardiens.barrieres[i][0]
