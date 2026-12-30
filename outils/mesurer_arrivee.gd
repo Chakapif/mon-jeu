@@ -251,7 +251,7 @@ func _recenser(dessins: Array, camera: Camera3D) -> Dictionary:
 
 
 func _dans_le_champ(dessin: Variant, plans: Array[Plane]) -> bool:
-	var boite := dessin.global_transform * dessin.get_aabb()
+	var boite: AABB = dessin.global_transform * dessin.get_aabb()
 	boite = boite.grow(dessin.extra_cull_margin)
 	for plan in plans:
 		var dedans := false
