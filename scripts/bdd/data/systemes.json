@@ -61,6 +61,7 @@
 	"ennemis_dans_les_tours": false,
 	"ennemis_debout": false,
 	"controles": false,
+	"mise_a_terre": false,
 	"chiffres_degats": true,
 	"coup_mortel_entier": false,
 	"curseur": false,

@@ -7,11 +7,13 @@ extends RefCounted
 ## pour un boss et baisse l'effet s'il se répète. Seuls les ennemis sont touchés.
 
 const Explosion := preload("res://scripts/explosion.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const CAMP := "ennemis"
 const AU_CENTRE := 0.5   # plus près que cela, l'aimant n'a plus rien à tirer
+const PAR_IMAGE := 4      # projetés par image : le souffle va du centre au bord, et le jeu ne se fige pas
 const POURSUITE := 8.0   # secondes : secoué au repos, il vient voir qui a lancé
 
 
@@ -34,6 +36,8 @@ static func appliquer(monde: Node3D, lancer: Dictionary, coup: int, point: Vecto
 		for blesse in blesses:
 			touches.append([blesse[0], blesse[2], blesse[1]])
 		return touches
+	if lancer["effet"] == "repousser" and MiseATerre.actif():
+		return _projeter_autour(monde, lancer, point, depuis)
 	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
 		if _controler(ennemi, lancer, point, depuis):
 			touches.append([ennemi, 0, Explosion.distance_au_corps(point, ennemi)])
@@ -90,6 +94,39 @@ static func _controler(ennemi: Node3D, lancer: Dictionary, point: Vector3, depui
 	if pris and ennemi.has_method("rejoindre"):
 		ennemi.rejoindre(POURSUITE)
 	return pris
+
+
+# Système « mise_a_terre » : chacun prend un peu de mal, puis part en l'air, d'autant plus
+# haut et plus loin qu'il était près du centre.
+static func _projeter_autour(monde: Node3D, lancer: Dictionary, point: Vector3, depuis: Vector3) -> Array:
+	var touches: Array = []
+	var heros: Personnage = monde.get_node("/root/Joueur").personnage
+	var coup := MiseATerre.degats(heros, Catalogue.reglages_controles()["a_terre"]["degats"])
+	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
+		var ecart := Explosion.distance_au_corps(point, ennemi)
+		touches.append([ennemi, Explosion.blesser(ennemi, coup, true, "", true), ecart])
+	touches.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+	for rang in touches.size():
+		var ennemi: Node3D = touches[rang][0]
+		var sens := _a_plat(ennemi.global_position - point)
+		if sens.length() <= 0.1:  # en plein sur lui : il part dans le sens du lancer
+			sens = _a_plat(point - depuis)
+		var force := 1.0 - clampf(touches[rang][2] / float(lancer["rayon"]), 0.0, 1.0)
+		var images := rang / PAR_IMAGE
+		if images == 0:
+			_projeter(ennemi, sens, lancer["metres"], force)
+		else:  # lié à l'ennemi : la suite disparaît avec lui
+			ennemi.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_callback(
+				_projeter.bind(ennemi, sens, lancer["metres"], force)).set_delay(images / 60.0)
+	return touches
+
+
+static func _projeter(ennemi: Node3D, sens: Vector3, metres: float, force: float) -> void:
+	var controles := ControlesEnnemi.de(ennemi)
+	if controles != null:
+		controles.projeter(sens, metres, force)
+		if ennemi.has_method("rejoindre"):
+			ennemi.rejoindre(POURSUITE)
 
 
 static func _a_plat(v: Vector3) -> Vector3:

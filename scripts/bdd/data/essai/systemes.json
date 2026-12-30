@@ -53,6 +53,7 @@
 	"ennemis_dans_les_tours": true,
 	"ennemis_debout": true,
 	"controles": true,
+	"mise_a_terre": true,
 	"particules_hors_de_vue": true,
 	"effets_prepares": true,
 	"coup_mortel_entier": true,

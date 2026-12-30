@@ -1,0 +1,24 @@
+{
+	"id": "mise_a_terre",
+	"nom": "La bombe de choc met les ennemis à terre",
+	"description": "Un ennemi pris dans une bombe de choc s'envole, retombe, reste au sol puis se relève. Plus il est près du centre, plus il part haut et loin. Un mur lui fait plus mal, une chute de haut aussi. Un éléphant, un infernal ou un gardien chancelle sans tomber ; un boss encaisse et continue. Tout juste relevé, un ennemi ne retombe pas pendant 4 secondes.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Lancer une bombe de choc au milieu d'un groupe, puis frapper ceux qui sont à terre. À essayer aussi : au pied d'un mur, et au bord d'une île. F1, « La bombe de choc met à terre » : pour comparer avec l'ancienne.",
+	"reglages": [
+		{"nom": "Hauteur de l'envol, au bord et au centre (m)", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.hauteur_m"},
+		{"nom": "Temps à terre (s)", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.couche_s"},
+		{"nom": "Répit après s'être relevé (s)", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.repit_s"},
+		{"nom": "Dégâts du choc", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.degats"},
+		{"nom": "Dégâts contre un mur", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.mur_degats"},
+		{"nom": "Vie perdue par mètre de chute, au-delà de 3 m", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.chute_pv_part_par_m"},
+		{"nom": "Trop grand pour tomber, à partir de (m)", "fichier": "scripts/bdd/data/controles.json", "cle": "a_terre.grand_des_m"},
+		{"nom": "Distance et rayon", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_choc.lancer"}
+	],
+	"etat": "jouable",
+	"issue": 285,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"mise_a_terre\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json, avec \"controles\" et \"objets_a_lancer\".",
+	"noeud": "",
+	"systeme": "mise_a_terre",
+	"trace": "contrôle : \\S+ projeté en l'air"
+}
