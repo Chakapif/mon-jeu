@@ -14,9 +14,9 @@ extends Node3D
 ##
 ## Un passage ouvert, et des coups à donner encore : elle entre et pille le marché, un étal
 ## après l'autre (etals_pilles.gd). Partie vers une porte, elle la frappe d'abord, même
-## enfoncée en chemin par ceux qui la poussent : ni un passage ouvert, ni une autre porte ne la
-## détournent avant son premier coup. La porte qu'on annonce est celle qu'elle frappe. Seule une
-## porte qu'on ouvre la fait changer de but.
+## enfoncée en chemin par ceux qui la poussent : un passage ouvert ailleurs ne la détourne pas
+## avant son premier coup. La porte qu'on annonce est celle qu'elle frappe. Elle ne change de
+## porte que si on ouvre la sienne, ou si on en ferme une plus près d'elle.
 ##
 ## Jamais deux fois de suite la même intention ni le même côté.
 
@@ -410,12 +410,13 @@ func origine() -> Vector3:
 
 
 # Les étals dès qu'elle peut entrer ; sinon une porte, puis un mur. Avant son premier coup, la
-# porte vers laquelle elle est partie.
+# porte fermée qu'elle vise reste son but si ceux qui la poussent l'enfoncent, ou si un passage
+# s'ouvre ailleurs ; une autre porte fermée plus près, ou la sienne ouverte, la font changer.
 func _cible() -> Dictionary:
-	var d_abord := _porte_d_abord()
-	if not d_abord.is_empty():
-		return d_abord
 	var une := _cible_du_moment()
+	var retenue := _porte_d_abord()
+	if not retenue.is_empty() and (retenue["piece"].est_perce() or not _est_une_porte(une)):
+		return retenue
 	_retenir_la_porte(une)
 	return une
 
@@ -428,14 +429,15 @@ func _cible_du_moment() -> Dictionary:
 	return ChateauFrappe.cible(get_tree(), origine())
 
 
-# Avant son premier coup, la porte fermée qu'elle vise est retenue : enfoncée par ceux qui la
-# poussent, elle reste son but. Ouverte par le héros, elle ne l'est plus.
+func _est_une_porte(une: Dictionary) -> bool:
+	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+	return not une.is_empty() and chateau != null and chateau.portes.values().has(une["piece"])
+
+
 func _retenir_la_porte(une: Dictionary) -> void:
 	if int(_garde.get("coups", 0)) > 0 or _garde.is_empty():
 		return
-	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
-	var porte: bool = not une.is_empty() and chateau != null and chateau.portes.values().has(une["piece"])
-	var nom: String = str(une["nom"]) if porte else ""
+	var nom: String = str(une["nom"]) if _est_une_porte(une) else ""
 	if nom != str(_garde.get("porte_d_abord", "")):
 		_garde["porte_d_abord"] = nom
 		if nom != "":
