@@ -769,7 +769,7 @@ func _rythme() -> void:
 # Niveau 60, équipement complet violet. Rend l'arme en main. Une ancienne partie en charge
 # un autre (test_ancienne_partie_feu.gd).
 func _equiper_le_heros(joueur: Node) -> String:
-	joueur.personnage.gagner_niveaux(60 - joueur.personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
+	joueur.personnage.gagner_niveaux(60 - joueur.personnage.obtenir_niveau())  # le héros que ce combat attend
 	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
 	# Comme en jeu : un objet épique a toujours une tendance, ici celle de l'arc.
 	var tendance := Caracteristiques.de_l_arme("arc")

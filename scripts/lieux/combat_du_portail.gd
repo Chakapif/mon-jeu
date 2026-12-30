@@ -3,7 +3,7 @@ extends Node
 ## combat_du_portail.gd — Le combat contre Sauron, au bout d'un portail, pour de vrai
 ## =============================================================================
 ##     combat.preparer()             le portail s'ouvre : on lit le combat en tâche de fond
-##     combat.assez_fort()           faux : le portail doit repousser le héros
+##     combat.assez_fort()           vrai, sauf si un niveau est demandé (« portail.niveau_min »)
 ##     combat.lancer(heros)          il y est ; mourir coûte ce que la mort coûte ailleurs
 ##     signal fini(gagne)            il en est sorti
 ##

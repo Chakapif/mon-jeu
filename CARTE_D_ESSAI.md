@@ -445,13 +445,13 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 
 Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq arches de pierre à traverser, cinq éléments à rapporter, une explosion à parer, un sol qui part en morceaux, un dernier assaut, le Sorcier que les cinq esprits font exploser, puis un coffre avec une arme légendaire au choix.
 
-- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
+- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. On y entre à tout niveau.
 - **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
 - **Pour le mettre dans le jeu** : Pas prévu pour la carte de jeu. Sur Jeanzantest, une fois fini : ajouter "jeanzantest" à "boss_final" dans scripts/bdd/data/systemes_reserves.json, puis le mettre à true dans scripts/bdd/data/jeanzantest/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Niveau pour entrer (1 : entre qui veut) | 1 | 1 | `scripts/bdd/data/boss_final/ossature.json` |
 | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
 | Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
@@ -2853,17 +2853,16 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 **État** : jouable (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
 
-La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. Avant le niveau 60, le portail brûle, des os gisent devant et le héros recule de lui-même. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.
+La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. On y entre à tout niveau, et des os d'anciens héros gisent devant. Mort là-bas, le portail est refermé : le héros suivant attend que le sorcier revienne. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.
 
 - **Où** : Au sud du château, dans la plaine vide : la foudre violette se voit de loin.
-- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
+- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : les os d'anciens héros devant le portail, te plaisent-ils ou faut-il les retirer ; ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_sorcier" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_sorcier": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/retour_du_sorcier.tscn dans la carte (sa place : data/lieux_vivants/sorcier.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Où mène le portail (combat_final ou mondes) | combat_final | combat_final | `scripts/bdd/data/lieux_vivants/sorcier.json` |
-| Combat derrière le portail : annonce, vue qui se ferme, retour | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "attend_encore_s": 120.0 } | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "attend_encore_s": 120.0 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
-| Avant le niveau demandé : portail qui brûle et recul | { "matiere": "braise", "recule_a_m": 3.2, "recule_s": 0.7, "jamais_plus_pres_m": 1.4 } | { "matiere": "braise", "recule_a_m": 3.2, "recule_s": 0.7, "jamais_plus_pres_m": 1.4 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Combat derrière le portail : annonce, vue qui se ferme, retour, portail refermé par la mort | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Mondes derrière le portail (noms de mondes.json) | ["arene_vide"] | ["arene_vide"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps avant qu'il revienne (s) | [300.0, 480.0] | [300.0, 480.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps où le portail reste ouvert (s) | [180.0, 240.0] | [180.0, 240.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |

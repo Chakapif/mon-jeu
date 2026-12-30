@@ -727,29 +727,34 @@ func _carte_d_essai() -> void:
 	var fumee := _boss.portail.get_node_or_null("Fumee") as MeshInstance3D
 	_verifier(fumee != null and fumee.is_visible_in_tree() and fumee.mesh.get_aabb().size.y > 300.0, "une fumée noire monte très haut au-dessus")
 
-	print("\n-- Réservé au niveau 60 --")
+	print("\n-- Le portail noir, à tout niveau --")
 	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["portail"]
-	var minimum := int(fiche["niveau_min"])
-	_verifier(minimum == 60 and minimum <= Catalogue.niveau_max(), "le niveau demandé existe (%d)" % minimum)
-	_verifier(_au_portail() == "", "de loin, aucun message")
 	var dedans := Transform3D(Basis.IDENTITY, _boss.portail.global_position + Vector3.UP * 0.3)
-	_personnage.gagner_niveaux(minimum - 1 - _personnage.obtenir_niveau())
+	var minimum: int = fiche["niveau_min"]
+	_verifier(minimum == 1 and _personnage.obtenir_niveau() == 1 and not _boss.portail.verrouille and _boss.portail._portail._lumiere.visible,
+		"au niveau 1, il est allumé")
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, _boss.portail.global_transform.translated_local(Vector3(0.0, 0.2, -3.0)).origin))
+	await _secondes(1.2)
+	_verifier(_boss.etape == Etape.DEHORS and _au_portail() == "", "à trois pas, aucun message")
 	OutilsJoueur.poser(_joueur, dedans)
-	_verifier(not await _attendre(Etape.DUEL, 1.5), "au niveau %d, on n'entre pas" % _personnage.obtenir_niveau())
-	_verifier(_boss.portail.is_visible_in_tree() and _boss.portail.verrouille and not _boss.portail._portail._lumiere.visible,
-		"le portail reste là, éteint")
-	_verifier(_au_portail() == str(fiche["texte_ferme"]) % minimum, "et le dit : « %s »" % _au_portail())
+	_verifier(await _attendre(Etape.DUEL, 1.5), "au niveau 1, on entre")
+	await _secondes(0.6)
+	_verifier(auto.quitter_tue and _partie_ecrite().get("quitter_tue") == true, "et c'est pour de vrai : quitter coûterait la mort")
+	_boss.arreter()
 	_joueur.get_node("StatsVitales").invincible = true
-	_verifier(await _attendre(Etape.DUEL, 1.5), "« Invincible » (F1) : un essai, la condition ne compte pas")
+	OutilsJoueur.poser(_joueur, dedans)
+	_verifier(await _attendre(Etape.DUEL, 1.5), "« Invincible » (F1) : on entre aussi")
 	await _secondes(0.6)
 	_verifier(not auto.quitter_tue and not _partie_ecrite().has("quitter_tue"), "et quitter ne coûte rien")
 	_boss.arreter()
 	_joueur.get_node("StatsVitales").invincible = false
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, _boss.sortie.origin + Vector3.UP * 0.2))
-	_personnage.gagner_niveaux(1)
+	_boss._reglages["portail"]["niveau_min"] = 60
 	await _secondes(1.2)
-	_verifier(not _boss.portail.verrouille and _boss.portail._portail._lumiere.visible, "au niveau 60, il s'allume")
-	_verifier(_au_portail() == fiche["texte_risque"], "devant, on est prévenu : « %s »" % _au_portail())
+	_verifier(_boss.portail.verrouille and not _boss.portail._portail._lumiere.visible, "« niveau_min » remonté à 60 : il s'éteint")
+	_boss._reglages["portail"]["niveau_min"] = minimum
+	_personnage.gagner_niveaux(59)  # la suite se joue avec un héros du plus haut niveau
+	await _secondes(1.2)
 	OutilsJoueur.poser(_joueur, dedans)
 	_verifier(await _attendre(Etape.DUEL, 2.0), "marcher dedans mène au Néant")
 	_verifier(_cartes_a_l_ecran() == [false, false], "sur la vraie carte non plus, ni minicarte ni grande carte")
@@ -941,49 +946,83 @@ func _carte_d_essai() -> void:
 		and root.get_node("Joueur").personnage.est_vivant(), "la carte est neuve : ni Néant ni portail, on est au départ")
 
 
-# Le même combat, par le portail du sorcier au sud du château : la même mort, la même marque. Puis
-# le même héros par /phase : là, rien n'est perdu.
+# Le même combat, par le portail du sorcier au sud du château, avec un héros de niveau 1 : la même
+# mort, la même marque. D'abord par /phase : là, rien n'est perdu.
 func _mourir_par_le_portail_du_sorcier() -> void:
-	print("\n-- Mourir par le portail du sorcier --")
+	print("\n-- Un héros de niveau 1, par le portail du sorcier --")
 	var auto := root.get_node("Sauvegarde")
 	await _ouvrir_la_carte()
-	_personnage.gagner_niveaux(59)
-	_personnage.restaurer_tout()
 	root.get_node("Joueur").inventaire.gagner_pieces(5000)
 	Commandes.executer("/phase 1")
 	await _secondes(0.5)
 	_verifier(_boss.essai.en_essai and not auto.quitter_tue, "/phase : un essai, sans marque")
 	_combat.tuer(true)
 	await _secondes(1.0)
-	_verifier(_personnage.est_vivant() and _personnage.obtenir_niveau() == 60 and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
+	_verifier(_personnage.est_vivant() and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
 	Commandes.executer("/phase 0")
 	await _secondes(1.0)
-	_verifier(root.get_node("Joueur").inventaire.pieces >= 5000 and _personnage.obtenir_niveau() == 60, "/phase 0 : tout est là")
-	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
-	_verifier(lieu != null, "le portail du sorcier est sur la carte")
-	if lieu == null:
+	_verifier(root.get_node("Joueur").inventaire.pieces >= 5000, "/phase 0 : tout est là")
+	if not await _entrer_chez_le_sorcier():
 		return
-	lieu.passer_a("ouvert")
-	await _secondes(1.5)
-	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, lieu.portail.global_position + Vector3.UP * 0.2))
-	_verifier(await _attendre(Etape.DUEL, 3.0) and not _boss.essai.en_essai, "dedans : le vrai combat, juste après un essai")
+	_verifier(_personnage.obtenir_niveau() == 1 and not _boss.essai.en_essai, "niveau 1, dedans : le vrai combat, juste après un essai")
 	await _secondes(0.7)
 	_verifier(_partie_ecrite().get("quitter_tue") == true, "quitter le jeu y compte comme une mort")
 	Commandes.executer("/phase 0")
 	_verifier(_boss.en_cours() and _partie_ecrite().get("quitter_tue") == true, "/phase 0 n'en fait pas sortir")
 	_verifier(not auto.recharger_carte() and _boss.en_cours(), "recharger la carte (F1) non plus")
+
+	# Le jeu plante en plein combat : le fichier reste comme il était.
+	var pendant := FileAccess.get_file_as_string(SAUVEGARDE)
+	auto.conclure()
+	change_scene_to_file("res://scenes/accueil.tscn")
+	await _secondes(0.5)
+	var coupe := FileAccess.open(SAUVEGARDE, FileAccess.WRITE)
+	coupe.store_string(pendant)
+	coupe.close()
+	await _ouvrir_la_carte(false)
+	_verifier(root.get_node("Joueur").inventaire.pieces >= 5000 and auto.lieux.get("sorcier", {}).get("etape") == "ouvert",
+		"le jeu a planté : rien n'est perdu, et le portail est encore ouvert dans la partie")
+
+	if not await _entrer_chez_le_sorcier():
+		return
+	var pv_du_sorcier: int = _boss.sorcier.personnage.obtenir_pv()
+	_boss.sorcier.subir_degats(_personnage.degats_portes(20, _personnage.bonus_de_degats()))
+	_verifier(_boss.sorcier.personnage.obtenir_pv() < pv_du_sorcier, "ses coups portent : %d de vie, puis %d" % [pv_du_sorcier, _boss.sorcier.personnage.obtenir_pv()])
 	var carte := current_scene
-	_combat.tuer(true)
+	var secondes := 0
+	while _personnage.est_vivant() and secondes < 240:  # sans bouger : ses attaques, ou le chrono
+		await _secondes(1.0)
+		secondes += 1
+	_verifier(not _personnage.est_vivant(), "il meurt au combat, en %d s sans bouger" % secondes)
 	await _secondes(0.3)
 	var lu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
-	_verifier(int(lu["partie"]["joueur"]["personnage"]["niveau"]) == 1 and int(lu["partie"]["joueur"]["pieces"]) < 5000
-		and not lu["partie"].has("quitter_tue"), "mort : tout est perdu, comme ailleurs, et une seule fois")
+	_verifier(int(lu["partie"]["joueur"]["pieces"]) < 5000 and not lu["partie"].has("quitter_tue"),
+		"tout est perdu, comme ailleurs, et une seule fois")
+	_verifier(lu["partie"].get("lieux", {}).get("sorcier", {}).get("etape", "") != "ouvert", "le portail n'est plus ouvert dans la partie du héros suivant")
 	for i in 1800:
 		if current_scene != null and current_scene != carte and current_scene.is_node_ready():
 			break
 		await process_frame
 	await _secondes(1.0)
 	_verifier(root.get_node("Joueur").personnage.est_vivant() and current_scene.get_node("Player").global_position.y < 200.0, "la carte est neuve, on repart du départ")
+	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
+	_verifier(lieu != null and lieu.etape == "bientot" and not lieu._ouvert, "le portail est refermé : il attend que le sorcier revienne")
+	Commandes.executer("/lieu sorcier ouvert")
+	await _secondes(0.5)
+	_verifier(lieu != null and lieu.etape == "ouvert", "la commande d'essai l'ouvre toujours")
+
+
+func _entrer_chez_le_sorcier() -> bool:
+	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
+	_verifier(lieu != null, "le portail du sorcier est sur la carte")
+	if lieu == null:
+		return false
+	lieu.passer_a("ouvert")
+	await _secondes(1.5)
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, lieu.portail.global_position + Vector3.UP * 0.2))
+	var entre := await _attendre(Etape.DUEL, 3.0)
+	_verifier(entre, "il entre")
+	return entre
 
 
 # Les îles dehors et le dragon volant vaincu : le portail est là.
