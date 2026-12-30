@@ -138,7 +138,8 @@ func _lancer() -> void:
 	_verifier(_dit("/siege repli").begins_with("La porte a cédé") and _siege.get_node_or_null("Repli") != null,
 		"/siege repli : le feu du repli brûle")
 	_dit("/siege vague 5")
-	_verifier(_siege.etape() == Siege.VAGUES and _siege.vague() == 4 and _siege.get_node_or_null("Repli") == null,
+	await physics_frame  # le feu s'en va à l'image suivante
+	_verifier(_siege.etape() == Siege.VAGUES and _siege.vague() == 5 and _siege.get_node_or_null("Repli") == null,
 		"/siege vague 5 reprend le siège, le feu s'éteint")
 	await _jusqu_a_la_vague()
 	await _finir_la_vague()

@@ -61,6 +61,10 @@ Tant qu'une clé retient le départ, le feu du repli ne propose rien. `siege.par
 
 Ce dictionnaire est écrit dans la partie au départ (`memoire["emporte"]`). Dans la gorge, `arrivee_gorge.gd` le lit et règle la nuit : défenseurs par poste, pierres au-dessus de la porte, étais déjà posés. Les feux d'alarme comptent déjà pour les cavaliers de l'aube (`charge.gd`). Dans la gorge, le nœud du groupe `arrivee_gorge` émet `nuit_reglee(emporte, regle)` une fois la nuit réglée ; `regle` vaut `{"par_poste", "pierres", "etais"}`.
 
+## Pour essayer sans attendre
+
+Au chat de la carte d'essai, ou dans F1 > Lancer > Essais : `/siege` dit où il en est ; `/siege mercenaires` fait venir les cinq sans payer ; `/siege vague 1`, `5` ou `10` appelle cette vague du siège tout de suite (celles d'avant comptent pour passées) ; `/siege repli` fait céder la porte ; `/siege gorge` fait céder la porte et part. Les signaux ci-dessus partent comme pour de vrai.
+
 ## Ce qu'il ne faut pas faire
 
 - Ne pas écrire soi-même dans `Sauvegarde.lieux["siege_deux_temps"]` : la quête garde ses propres données.
