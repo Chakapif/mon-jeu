@@ -1,5 +1,5 @@
 {
-	"_etat": "jouable, premier jet (agent histoire-acte2b) : les vagues du château menées par dix_vagues.gd, une pause entre deux ; les mercenaires se payent en parlant à Thibault avant la vague suivante ; payés, Thibault survit à la dixième ; les feux d'alarme (lieu « feux ») comptent pour l'aube du grand siège ; repli.gd emmène au siège. Choix provisoires : nombre de vagues, pauses, prix. L'ossature des dix vagues (siege-deux-temps) pourra remplacer dix_vagues.gd et noter elle-même « passage : repli ».",
+	"_etat": "jouable, premier jet (agent histoire-acte2b) : les vagues du château menées par dix_vagues.gd, une pause entre deux ; les mercenaires se payent en parlant à Thibault avant la vague suivante ; payés, Thibault survit à la dixième ; les feux d'alarme (lieu « feux ») comptent pour l'aube du grand siège ; le repli se fait à pied, par la route des sept feux jusqu'à la porte de guerre (le septième bûcher), puis partir.gd (quête 11) emmène au siège. Choix provisoires : nombre de vagues, pauses, prix. L'ossature des dix vagues (siege-deux-temps) pourra remplacer dix_vagues.gd et noter elle-même « passage : repli ».",
 	"titre": "Les dix vagues",
 	"acte": 2,
 	"lieu": "le château, puis la route des sept feux",
@@ -198,14 +198,10 @@
 		},
 		{
 			"id": "repli",
-			"type": "script",
-			"script": "res://scripts/histoire_acte2b/repli.gd",
+			"type": "aller",
 			"trace": "\\[histoire\\] passage : repli",
 			"exemple": "[histoire] passage : repli",
-			"journal": "Replie-toi dans la gorge avec ceux qui restent.",
-			"reglages": {
-				"attente_s": 8.0
-			},
+			"journal": "Replie-toi par la route des sept feux, jusqu'à la porte de guerre.",
 			"phrases": [
 				{
 					"qui": "",
@@ -223,7 +219,13 @@
 			],
 			"memoire": {
 				"fait:chateau_tombe": true
-			}
+			},
+			"lieu": [
+				-75.0,
+				0.0,
+				-203.0
+			],
+			"rayon_m": 15.0
 		}
 	],
 	"memoire": {},
