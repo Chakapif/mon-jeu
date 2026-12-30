@@ -153,6 +153,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	coups.pare.connect(func(joueur: Node3D) -> void:
 		_noter("étreinte parée")
 		punitions.payer_la_parade(joueur, "air", "etreinte"))
+	_noter("corps du Kraken : %s" % ("l'ancien modèle" if Kraken.vieux_poulpe().is_empty() else "le vieux poulpe"))
 	for joueur in joueurs:
 		_embarquer(joueur)
 	monde.arriver()

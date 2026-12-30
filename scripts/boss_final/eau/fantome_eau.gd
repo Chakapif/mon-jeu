@@ -22,7 +22,7 @@ var _coup: Tween  # la tentacule qui s'abat
 func _ready() -> void:
 	super()
 	_fiche = ReglagesBossFinal.lire("eau")["fantome"]
-	_bras = Kraken.modele(Kraken.TENTACULE, float(_fiche["hauteur_m"]))
+	_bras = Kraken.modele(Kraken.tentacule(), float(_fiche["hauteur_m"]))
 	_bras.top_level = true
 	var spectre := StandardMaterial3D.new()
 	# Une chair d'eau noire, éclairée, et sa lueur sur les bords : un aplat bleu n'a pas de relief.
