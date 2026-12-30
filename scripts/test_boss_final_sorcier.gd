@@ -55,6 +55,10 @@ func _lancer() -> void:
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage
+	# Ce que ton ombre écrit au journal de partie, pour suivre son histoire dans la sortie.
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "ton ombre" in ligne:
+			print("        journal : " + ligne))
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
 			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
@@ -639,6 +643,12 @@ func _tester_ton_ombre() -> void:
 	var fiche: Dictionary = magie.reglages["ton_ombre"]
 	_verifier(magie.lancer_le_grand() and magie.ombres.size() == 1, "elle se détache du joueur")
 	var ombre: CharacterBody3D = magie.ombres[0]
+	ombre.tree_exiting.connect(func() -> void:  # DIAG, à retirer
+		print("        [diag] ombre retirée de l'arbre, pv %d, en %s" % [ombre.personnage.obtenir_pv(), ombre.global_position - HAUT])
+		print_stack())
+	ombre.mort.connect(func() -> void:  # DIAG, à retirer
+		print("        [diag] ombre morte, pv %d, en %s" % [ombre.personnage.obtenir_pv(), ombre.global_position - HAUT])
+		print_stack())
 	var porte: Dictionary = _personnage.equipement.vers_dictionnaire()
 	_verifier(ombre.fantome["equipement"] == porte and str(ombre.arme.get("id", "")) == str(Catalogue.obtenir_objet(porte.get("arme", "")).get("id", "")),
 		"elle tient l'arme du joueur")
