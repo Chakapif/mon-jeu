@@ -134,6 +134,98 @@ func _process(delta: float) -> void:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	if heros != null:
 		deroulement.sur_position(heros.global_position, str(get_node("/root/Sauvegarde").carte))
+	if heros != null:
+		_verifier_le_secours(heros)
+
+
+# --- Le secours : une étape que rien du jeu ne termine encore -----------------
+# deroulement.secours() dit lesquelles. Un repère (un par option d'un choix) est posé à
+# SECOURS_DISTANCE_M devant le héros ; y arriver, ou appuyer sur F tout près, fait l'étape.
+
+const SECOURS_DISTANCE_M := 6.0
+const SECOURS_ECART_M := 5.0
+const SECOURS_RAYON_M := 2.0
+const SECOURS_RAYON_F_M := 3.5
+var _reperes: Array = []  # [{"noeud", "option"}]
+var _cle_des_reperes := ""
+
+
+## Les repères de secours posés en ce moment (pour les tests).
+func reperes_de_secours() -> Array:
+	return _reperes.filter(func(r: Dictionary) -> bool: return is_instance_valid(r["noeud"]))
+
+
+func _poser_le_secours() -> void:
+	var voulus := deroulement.secours()
+	var cle := deroulement.cle_de_l_etape()
+	if cle == _cle_des_reperes and reperes_de_secours().size() == voulus.size():
+		return
+	_lever_le_secours()
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	var carte := get_tree().current_scene
+	if voulus.is_empty() or heros == null or carte == null:
+		return
+	_cle_des_reperes = cle
+	var devant := -heros.global_transform.basis.z
+	devant.y = 0.0
+	devant = devant.normalized() if devant.length() > 0.1 else Vector3.FORWARD
+	var cote := devant.cross(Vector3.UP)
+	for i in voulus.size():
+		var noeud := _repere(str(voulus[i]["texte"]))
+		noeud.name = "Secours_%d" % i
+		carte.add_child(noeud)
+		noeud.global_position = heros.global_position + devant * SECOURS_DISTANCE_M \
+			+ cote * (i - (voulus.size() - 1) / 2.0) * SECOURS_ECART_M
+		_reperes.append({"noeud": noeud, "option": str(voulus[i]["option"])})
+	get_node("/root/Debug").noter("histoire", "repère de secours posé : %s (%d)" % [cle, voulus.size()])
+
+
+func _lever_le_secours() -> void:
+	for r: Dictionary in _reperes:
+		if is_instance_valid(r["noeud"]):
+			(r["noeud"] as Node).queue_free()
+	_reperes.clear()
+	_cle_des_reperes = ""
+
+
+func _verifier_le_secours(heros: Node3D) -> void:
+	for r: Dictionary in reperes_de_secours():
+		var ecart: Vector3 = (r["noeud"] as Node3D).global_position - heros.global_position
+		ecart.y = 0.0
+		if ecart.length() <= SECOURS_RAYON_M or ecart.length() <= SECOURS_RAYON_F_M and Input.is_physical_key_pressed(KEY_F):
+			_lever_le_secours()
+			deroulement.secours_atteint(str(r["option"]))
+			return
+
+
+# Une colonne de lumière froide, et ce qu'il y a à faire au-dessus.
+func _repere(texte: String) -> Node3D:
+	var repere := Node3D.new()
+	var colonne := MeshInstance3D.new()
+	var forme := CylinderMesh.new()
+	forme.top_radius = 0.3
+	forme.bottom_radius = 0.3
+	forme.height = 2.4
+	colonne.mesh = forme
+	colonne.position.y = 1.2
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = Color(0.55, 0.62, 0.7, 0.45)
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.emission_enabled = true
+	matiere.emission = Color(0.45, 0.55, 0.65)
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	colonne.material_override = matiere
+	repere.add_child(colonne)
+	var ecrit := Label3D.new()
+	ecrit.text = texte
+	ecrit.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	ecrit.position.y = 2.9
+	ecrit.font_size = 40
+	ecrit.outline_size = 8
+	ecrit.width = 600.0
+	ecrit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	repere.add_child(ecrit)
+	return repere
 
 
 ## Vrai si l'étape en cours attend [param id_pnj] : il parle avant son métier.
@@ -301,6 +393,7 @@ func phrases_en_attente() -> int:
 func _rafraichir() -> void:
 	_lacher_les_scripts_finis()
 	_poser_les_decors()
+	_poser_le_secours()
 	var hud := get_tree().current_scene.get_node_or_null("Hud") if get_tree().current_scene != null else null
 	if hud != null and hud.has_method("rafraichir_journal"):
 		hud.rafraichir_journal()
