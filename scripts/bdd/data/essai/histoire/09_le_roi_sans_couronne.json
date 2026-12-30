@@ -168,9 +168,7 @@
 					"texte": "Tu l'as. Alors pourquoi ils marchent vers nous ?",
 					"voix": ""
 				}
-			],
-			"trace": "\\[lieu\\] tumulus : gagné",
-			"exemple": "[lieu] tumulus : gagné en 95 s"
+			]
 		}
 	],
 	"memoire": {
