@@ -3,7 +3,7 @@ extends Node3D
 ## phare.gd — Quête 4, « Le phare » : la côte aux épaves, la porte murée, le feu
 ## =============================================================================
 ## Histoire de la carte d'essai (scripts/histoire_acte1b/). Réglages : la clé « phare »
-## de data/essai/lieux_acte1b.json. Fait en formes simples et sombres, en attendant un
+## de data/essai/histoire/acte1b/lieux.json. Fait en formes simples et sombres, en attendant un
 ## modèle : une tour de pierre, son escalier du dedans cassé, une rampe dehors, et le feu.
 ## Le gardien s'est muré dedans. Il a écrit la même phrase sur tout le mur. Il attend,
 ## debout, le front contre la pierre ; le feu allumé, il se retourne.

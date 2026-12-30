@@ -3,7 +3,7 @@ extends Node3D
 ## cale.gd — Quête 5, « Trois coups de cloche » : le navire, la cale, la sœur d'Isaure
 ## =============================================================================
 ## Histoire de la carte d'essai (scripts/histoire_acte1b/). Réglages : « navire »,
-## « echouee » et « soeur » de data/essai/lieux_acte1b.json.
+## « echouee » et « soeur » de data/essai/histoire/acte1b/lieux.json.
 ## Le navire lui-même (le pont, l'équipage, la trappe, les captifs) est celui du système
 ## « navire_fantome » (scripts/navire/) : ici, seulement ce que la quête y ajoute.
 ##   - le feu du phare l'appelle (horloge du monde) ; reparti sans qu'on ait ouvert la

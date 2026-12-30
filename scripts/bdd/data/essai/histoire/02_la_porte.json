@@ -1,29 +1,68 @@
 {
-	"_etat": "branché : les vagues du château",
+	"_etat": "branché : scripts/histoire/acte1a/porte.gd provoque tout (cloche, nuit, vague de l'horloge, vague simple sinon, Roland qui vient à l'aube) ; le mur des noms dans la cour (acte1a.json). Choix provisoires.",
 	"titre": "La porte",
 	"acte": 1,
 	"lieu": "la forteresse",
 	"niveau": 3,
 	"etapes": [
 		{
+			"id": "route",
+			"type": "aller",
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"rayon_m": 14,
+			"journal": "Va à la forteresse, à l'est.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les portes sont ouvertes. Personne ne les garde.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "portes",
+			"type": "attendre",
+			"trace": "\\[porte\\] refermée : |\\[histoire\\] la porte : la nuit est là",
+			"exemple": "[porte] refermée : GrandePorte en la cour",
+			"journal": "Ferme les portes.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Ferme les portes.",
+					"voix": ""
+				}
+			]
+		},
+		{
 			"id": "vague",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"trace": "\\[vagues\\] vague \\d+ finie",
 			"journal": "Tiens la porte jusqu'au matin.",
 			"phrases": [
 				{
-					"qui": "maelle",
-					"texte": "Ils frappent à la porte. Tiens-la.",
+					"qui": "",
+					"texte": "Ils frappent.",
 					"voix": ""
 				}
 			],
-			"exemple": "[vagues] vague 3 repoussée en 40 s, château 100 %, sans perte, niveau 3"
+			"exemple": "[vagues] vague 3 finie en 140 s : 12 ennemis",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le jour se lève sur ceux qui restent.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend devant le mur des héros.",
+			"journal": "Roland vient vers toi.",
 			"phrases": [
 				{
 					"qui": "roland",

@@ -1,4 +1,5 @@
 {
+	"a_venir": true,
 	"_etat": "jouable (histoire-acte1b) : le prêtre (nécromancien), ses fidèles et le registre devant l'église (scripts/histoire_acte1b/messe.gd) ; l'église elle-même : chantier-eglise-noire. Choix provisoires.",
 	"titre": "L'église noire",
 	"acte": 1,

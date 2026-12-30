@@ -350,7 +350,7 @@ func _controler_une_couche(couche: String, premiere: bool) -> void:
 		var ici = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 		if couche.begins_with(Monde.PREFIXE) and (fichier.get_file() in FICHIERS_D_UN_MONDE or not FileAccess.file_exists(DONNEES + fichier.get_file())):
 			continue  # les données du monde lui-même : elles ne changent rien à la carte d'essai
-		if fichier.get_base_dir() == DONNEES + couche + "/histoire" or fichier.get_file().begins_with("lieux_acte"):
+		if (fichier.get_base_dir() + "/").begins_with(DONNEES + couche + "/histoire/"):
 			continue  # ses fiches n'existent que sur cette carte (scripts/histoire/recit.gd)
 		var commun = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + fichier.get_file()))
 		var inutiles: Array = []

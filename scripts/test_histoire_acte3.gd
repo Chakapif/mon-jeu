@@ -1,0 +1,341 @@
+extends SceneTree
+## =============================================================================
+## test_histoire_acte3.gd — L'acte 3 de l'histoire : quêtes 12 à 15, joué de bout en bout
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_histoire_acte3.gd
+## deroulement.gd reçoit les évènements à la main ; les scènes (visiteur.gd, appel_du_lac.gd)
+## sont posées pour de vrai dans l'arbre, avec un héros de test, et jouent leurs secondes.
+## Tout ce qui se passe doit être au journal.
+
+const Joueur := preload("res://scripts/joueur.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const Deroulement := preload("res://scripts/histoire/deroulement.gd")
+const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
+const AppelDuLac := preload("res://scripts/histoire/acte3/appel_du_lac.gd")
+const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
+const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
+
+const MIENNES := [12, 13, 14, 15]
+const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!", "soldat du futur"]
+const IMAGES_MAX := 20000
+
+var _nb_tests := 0
+var _nb_echecs := 0
+var _lignes: Array[String] = []   # le journal de partie (Debug.ligne_notee)
+var _dites: Array[String] = []    # les sous-titres (deroulement.dit)
+var _heros: CharacterBody3D
+var _joueur_garde: Object
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Tests de l'histoire, acte 3 ===")
+	Catalogue.choisir_reglages("essai")
+	Recit.oublier()
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
+	_poser_le_heros()
+	_tester_les_fiches()
+	await _tester_le_visiteur("reste")
+	await _tester_le_visiteur("dos")
+	_tester_le_rechargement()
+	await _tester_l_acte()
+	Catalogue.choisir_reglages("")
+	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
+	quit(1 if _nb_echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb_tests += 1
+	if not condition:
+		_nb_echecs += 1
+	print("[OK]    " if condition else "[ECHEC] ", intitule)
+
+
+func _poser_le_heros() -> void:
+	var monde := Node3D.new()
+	monde.name = "MondeDeTest"
+	root.add_child(monde)
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(600.0, 1.0, 600.0)
+	forme.shape = boite
+	sol.add_child(forme)
+	sol.position = Vector3(0.0, -0.5, 0.0)
+	monde.add_child(sol)
+	_heros = CharacterBody3D.new()
+	_heros.name = "HerosDeTest"
+	_heros.add_to_group("joueur")
+	monde.add_child(_heros)
+	_heros.global_position = Vector3(66.5, 0.0, -8.0)
+
+
+func _nouveau(joueur) -> Deroulement:
+	var d := Deroulement.new(joueur)
+	d.lire_compte = func() -> Dictionary: return {}
+	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
+	d.dit.connect(func(_qui: String, texte: String, _voix: String) -> void: _dites.append(texte))
+	root.get_node("Debug").ligne_notee.connect(d.sur_trace)
+	return d
+
+
+func _oublier(d: Deroulement) -> void:
+	if root.get_node("Debug").ligne_notee.is_connected(d.sur_trace):
+		root.get_node("Debug").ligne_notee.disconnect(d.sur_trace)
+
+
+func _au_journal(morceau: String) -> bool:
+	return _lignes.any(func(l: String) -> bool: return morceau in l)
+
+
+# La scène d'une étape « script », posée comme le fait histoire.gd.
+func _poser_scene(modele: GDScript, d: Deroulement, rapide := {}) -> Node:
+	var scene: Node = modele.new()
+	root.add_child(scene)
+	scene.commencer(d, d.etape_en_cours())
+	for cle: String in rapide:
+		scene.reglages[cle] = rapide[cle]
+	return scene
+
+
+func _attendre(_scene: Node, fin: Callable) -> bool:
+	for i in IMAGES_MAX:
+		if fin.call():
+			return true
+		await process_frame
+	return fin.call()
+
+
+func _tester_les_fiches() -> void:
+	print("\n-- Les fiches 12 à 15 --")
+	var fautes := Recit.fautes().filter(func(f: String) -> bool:
+		return MIENNES.any(func(n: int) -> bool: return f.begins_with(str(Recit.par_numero(n)["id"]))))
+	_verifier(fautes.is_empty(), "aucune faute %s" % [fautes])
+	var textes: Array[String] = []
+	for n: int in MIENNES:
+		var fiche := Recit.par_numero(n)
+		_verifier(not fiche.is_empty() and int(fiche["acte"]) == 3, "quête %d : %s, acte 3" % [n, fiche.get("titre", "?")])
+		textes.append(str(fiche["passe"]))
+		for e: Dictionary in fiche["etapes"]:
+			textes.append(str(e["journal"]))
+			_verifier(e["type"] != "script" or e.has("trace"), "quête %d / %s : une scène sautée au rechargement ne bloque pas" % [n, e["id"]])
+	var scenes := FileAccess.get_file_as_string(SceneActe3.SCENES)
+	textes.append(scenes)
+	var bavards := textes.filter(func(t: String) -> bool:
+		return MOTS_INTERDITS.any(func(m: String) -> bool: return m in t.to_lower()))
+	_verifier(bavards.is_empty(), "rien n'annonce, rien ne met en garde, pas de Soldat du futur")
+	_verifier(not "\"choisir\"" in "".join(MIENNES.map(func(n: int) -> String:
+		return JSON.stringify(Recit.par_numero(n)))), "aucun menu de choix")
+
+
+func _tester_le_visiteur(comment: String) -> void:
+	print("\n-- 12, le visiteur : on refuse en %s --" % ("restant là" if comment == "reste" else "tournant le dos"))
+	_lignes.clear()
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(12)
+	_verifier(d.quete_en_cours().get("numero", 0) == 12 and joueur.personnage.obtenir_niveau() == 36, "au début de la 12, niveau 36")
+	_heros.global_position = Vector3(20.0, 0.0, 20.0)
+	d.sur_position(_heros.global_position, "essai")
+	_verifier(d.etape_en_cours().get("id", "") == "cour", "loin de la cour : on y va encore")
+	_heros.global_position = Vector3(66.5, 0.0, -8.0)
+	d.sur_position(_heros.global_position, "essai")
+	_verifier(d.etape_en_cours().get("id", "") == "visiteur", "dans la cour : le vieil homme attend")
+	var scene: Node = _poser_scene(Visiteur, d, {"parle_au_plus_tard_s": 0.1, "entre_phrases_s": 0.05,
+		"attend_s": 0.4, "geste_s": 0.1, "apres_portails_s": 0.1, "disparait_s": 0.1})
+	var sauvegarde := root.get_node("Sauvegarde")
+	var carte_avant: String = sauvegarde.carte
+	sauvegarde.carte = "grand_siege"
+	for i in 3:
+		await process_frame
+	_verifier(scene.morvan == null, "sur une autre carte, il ne paraît pas")
+	sauvegarde.carte = carte_avant
+	await process_frame
+	await process_frame
+	_verifier(scene.morvan != null and scene.morvan.is_inside_tree(), "Morvan est là")
+	var echelle: float = scene.morvan.scale.x * float(scene.morvan.get("taille")) if scene.morvan.get("taille") != null else 0.0
+	_verifier(absf(echelle - 2.1) < 0.2, "un vieil homme, pas un géant (%.1f m)" % echelle)
+	if comment == "dos":
+		await _attendre(scene, func() -> bool: return scene.temps == Visiteur.Temps.ATTEND)
+		_heros.global_position += Vector3(0.0, 0.0, 40.0)
+	var fini := await _attendre(scene, func() -> bool: return d.situation(Recit.par_numero(12)) == "finie")
+	_verifier(fini, "la quête 12 finit d'elle-même")
+	_verifier(joueur.histoire.valeur("choix:visiteur") == comment, "le refus est retenu : %s" % joueur.histoire.valeur("choix:visiteur"))
+	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
+	await process_frame
+	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
+	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
+	_verifier(portes != null and portes.portails.size() == 3 and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
+		"trois portails dans la cour, qui restent")
+	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
+	var dit_maelle := d.replique("pnj_villageoise")
+	_verifier(("tourné le dos" in dit_maelle) == (comment == "dos") and ("laissé parler" in dit_maelle) == (comment == "reste"),
+		"le refus se paye : Maëlle le sait (« %s »)" % dit_maelle)
+	var phrases_dites := _lignes.filter(func(l: String) -> bool: return l.begins_with("[histoire] dit : morvan"))
+	_verifier(phrases_dites.size() >= 4, "Morvan parle, et c'est au journal (%d phrases)" % phrases_dites.size())
+	for morceau: String in ["scène visiteur : commence", "Morvan paraît", "Morvan parle", "choix visiteur : %s" % comment,
+			"portail de Morvan : benkei", "portail de Morvan : garlon", "portail de Morvan : talos", "Morvan s'efface",
+			"passage : portails", "scène visiteur : finie", "quête 12 finie", "quête 13 commencée"]:
+		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
+	# Un portail sans monde derrière : on y entre, rien ne se passe, c'est au journal.
+	var sombre: Dictionary = {}
+	for p: Dictionary in portes.portails:
+		if not p["ouvert"]:
+			sombre = p
+	if not sombre.is_empty():
+		_heros.global_position = sombre["noeud"].global_position + Vector3.UP * 0.5
+		await process_frame
+		await process_frame
+		_verifier(_au_journal("portail de %s : sombre" % sombre["fiche"]["id"]), "un portail sans monde reste sombre, et c'est au journal")
+	else:
+		_verifier(true, "les trois mondes sont là")
+	if comment == "reste":
+		joueur.histoire.noter("fait:14_vorndrak")
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 7)
+		_verifier(suivants and _au_journal("portail de Morvan : humbaba") and _au_journal("portail de Morvan : popiel"),
+			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % portes.portails.size())
+	else:
+		_verifier(_au_journal("les anciens retirés") and root.get_children().filter(func(n: Node) -> bool:
+			return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
+			"un autre héros : ses portails remplacent les anciens")
+	_oublier(d)
+	if comment == "reste":
+		_joueur_garde = joueur  # ses portails vivent encore : le héros suivant les remplace
+	else:
+		portes.queue_free()
+		await process_frame
+		joueur.free()
+		_joueur_garde.free()
+	await process_frame
+
+
+func _tester_le_rechargement() -> void:
+	print("\n-- Rechargé au milieu d'une scène --")
+	for numero: int in [12, 13, 14]:
+		var joueur = Joueur.new()
+		var d := _nouveau(joueur)
+		d.preparer(numero)
+		for i in 4:
+			var e := d.etape_en_cours()
+			if e.get("type", "") == "script":
+				break
+			if e["type"] == "aller":
+				d.sur_position(Vector3(e["lieu"][0], e["lieu"][1], e["lieu"][2]), "essai")
+			elif e["type"] == "parler":
+				d.replique(Recit.pnj_de(str(e["qui"])))
+			else:
+				d.sur_trace(str(e["exemple"]))
+		var avant: Dictionary = d.etape_en_cours()
+		d.sur_trace("[carte] ouverte : essai")
+		if d.etape_en_cours() == avant:  # celle-là, c'est son combat qui la finit
+			d.sur_trace(str(avant.get("exemple", "")))
+		_verifier(not avant.is_empty() and d.etape_en_cours() != avant,
+			"quête %d : la scène « %s » sans son nœud ne bloque pas" % [numero, avant.get("id", "?")])
+		_oublier(d)
+		joueur.free()
+
+
+# Un PNJ de l'histoire pour le test : un id_pnj, et les gestes que les scènes demandent.
+func _figurant(id_pnj: String, ou: Vector3) -> Node3D:
+	var modele := GDScript.new()
+	modele.source_code = "extends Node3D\nvar id_pnj := \"\"\nfunc tourner_vers(_p: Vector3) -> void:\n\tpass\nfunc courir(_oui: bool, _v := 0.0) -> void:\n\tpass\n"
+	modele.reload()
+	var pnj: Node3D = modele.new()
+	pnj.set("id_pnj", id_pnj)
+	pnj.add_to_group("pnj_amicaux")
+	root.get_node("MondeDeTest").add_child(pnj)
+	pnj.global_position = ou
+	return pnj
+
+
+func _tester_l_acte() -> void:
+	print("\n-- 13 à 15, de bout en bout --")
+	_lignes.clear()
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(13)
+	_verifier(d.quete_en_cours().get("numero", 0) == 13, "au début de la 13")
+	var isaure := d.replique("pnj_marchande_armes")
+	_verifier("tombes des géants" in isaure, "Isaure parle des tombes, à côté de l'histoire : « %s »" % isaure)
+	var pierre := d.replique("pnj_enchanteresse")
+	_verifier("le ciel se fermera" in pierre, "Mélusine lit la pierre : « %s »" % pierre)
+	_verifier(d.attend("pnj_montreur"), "Aldric parle avant d'ouvrir sa fenêtre de montreur")
+	var aldric := d.replique("pnj_montreur")
+	_verifier("jamais attaqué personne" in aldric and "passeras quand même" in aldric, "Aldric : « %s »" % aldric.replace("\n", " / "))
+	_verifier(d.etape_en_cours().get("id", "") == "cethiel", "puis le lac")
+	var aldric_pnj := _figurant("pnj_montreur", Vector3(158.0, 0.0, 130.0))
+	_heros.global_position = Vector3(300.0, 0.0, 300.0)
+	var lac: Node = _poser_scene(AppelDuLac, d, {"reessai_s": 0.05})
+	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(74.0, -30.0)) < 0.5,
+		"Aldric se tient sur le chemin du lac")
+	for i in 10:
+		await process_frame
+	_verifier(not _au_journal("passage : lac"), "loin du lac, rien n'est appelé")
+	_heros.global_position = Vector3(75.0, 0.0, -28.0)
+	await _attendre(lac, func() -> bool: return _dites.any(func(t: String) -> bool: return "ne te retient pas" in t))
+	_verifier(_au_journal("passe devant Aldric") and _dites.any(func(t: String) -> bool: return "ne te retient pas" in t), "on passe devant lui, il ne retient personne")
+	_heros.global_position = Vector3(90.0, 0.0, -90.0)
+	var arrive := await _attendre(lac, func() -> bool: return _au_journal("passage : lac") and (_au_journal("pas d'horloge")
+		or _au_journal("dragons sont appelés") or _au_journal("déjà en chemin")))
+	_verifier(arrive, "au bord du lac, les dragons sont appelés, et c'est au journal")
+	for i in 5:
+		await process_frame
+	_verifier(d.etape_en_cours().get("id", "") == "cethiel" and is_instance_valid(lac), "la scène attend la mort de Cethiel")
+	d.sur_trace("[ennemi] mort : squelette#3 (0, 0, 0), par dague")
+	_verifier(d.etape_en_cours().get("id", "") == "cethiel", "un autre mort ne compte pas")
+	d.sur_trace("[ennemi] mort : dragon_boss#41 (100, 0, -105), par dague")
+	await process_frame
+	await process_frame
+	_verifier(not is_instance_valid(lac) and aldric_pnj.global_position.distance_to(Vector3(158.0, 0.0, 130.0)) < 0.5,
+		"Cethiel morte : la scène s'en va, Aldric est rentré à sa place")
+	_verifier(_au_journal("Aldric se met en travers") and _au_journal("Aldric retourne") and _au_journal("l'étape cethiel est finie"),
+		"Aldric est au journal")
+	_verifier(d.quete_en_cours().get("numero", 0) == 14 and joueur.histoire.est_mort("cethiel"), "Cethiel morte : la 14 commence")
+	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
+	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
+	_verifier(d.etape_en_cours().get("id", "") == "ciel", "Vorndrak tombe : le ciel s'ouvre")
+	var melusine_pnj := _figurant("pnj_enchanteresse", Vector3(70.0, 0.0, -14.4))
+	_heros.global_position = Vector3(90.0, 0.0, -90.0)
+	var depart: Node = _poser_scene(MelusinePart, d, {"entre_phrases_s": 0.05, "pose_s": 0.05, "marche_s": 0.3})
+	for i in 10:
+		await process_frame
+	_verifier(depart.temps == MelusinePart.Temps.ATTEND, "loin d'elle, elle attend")
+	_heros.global_position = Vector3(72.0, 0.0, -12.0)
+	var partie := await _attendre(depart, func() -> bool: return d.quete_en_cours().get("numero", 0) == 15)
+	_verifier(partie, "elle a parlé, elle est partie : la 14 finit")
+	_verifier(_dites.any(func(t: String) -> bool: return "mauvais sens" in t) and _dites.any(func(t: String) -> bool: return "Venez vite" in t),
+		"Mélusine relit la pierre, sans qu'on la clique")
+	await process_frame
+	var livre: Node = root.get_node_or_null("LivreDeMelusine")
+	_verifier(not is_instance_valid(depart) and livre != null and livre.is_inside_tree(), "la scène s'en va, son livre reste par terre")
+	_verifier(not melusine_pnj.visible and melusine_pnj.global_position.distance_to(Vector3(70.0, 0.0, -14.4)) > 20.0,
+		"elle a marché vers le portail noir et ne se voit plus")
+	for morceau: String in ["Mélusine parle", "Mélusine pose son livre", "Mélusine marche seule", "Mélusine ne se voit plus",
+			"passage : Mélusine partie", "scène melusine : finie"]:
+		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
+	_verifier(joueur.histoire.est_mort("melusine") and joueur.histoire.est_mort("vorndrak"), "Mélusine ne revient pas")
+	_verifier(d.replique("pnj_enchanteresse") == "" and not d.attend("pnj_enchanteresse"), "sa place reste vide")
+	_verifier(d.quete_en_cours().get("numero", 0) == 15, "la 15 commence")
+	var thibault := d.replique("pnj_marchand_armures")
+	_verifier(thibault != "", "Thibault parle encore : « %s »" % thibault)
+	var maelle := d.replique("pnj_villageoise")
+	_verifier("dix-neuf ans" in maelle and "pas revenue seule" in maelle, "Maëlle : « %s »" % maelle.replace("\n", " / "))
+	_verifier(d.situation(Recit.par_numero(15)) == "finie" and d.quete_en_cours().get("numero", 0) == 16, "la 15 finie, la 16 suit")
+	for morceau: String in ["quête 13 commencée", "étape pierre", "étape aldric", "étape cethiel", "quête 13 finie",
+			"quête 14 commencée", "étape vorndrak", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape route",
+			"quête 15 finie", "dit : melusine", "dit : aldric", "dit : maelle", "scène lac : commence"]:
+		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
+	var journal := d.lignes_du_journal()
+	var passes := journal.filter(func(l: Dictionary) -> bool: return l["etat"] == "terminée")
+	_verifier(passes.size() == 15, "le journal garde le passé jusqu'à la 15 (%d)" % passes.size())
+	_oublier(d)
+	for reste in [lac, depart, livre]:
+		if is_instance_valid(reste):
+			reste.queue_free()
+	aldric_pnj.queue_free()
+	melusine_pnj.queue_free()
+	joueur.free()
+	await process_frame

@@ -1,5 +1,5 @@
 {
-	"_etat": "passage : le village est en chantier (étape à brancher)",
+	"_etat": "branché : scripts/histoire/acte1a/village_vide.gd écrit « [histoire] village vide : … » (tables, portes, trappe, enfant emmené ou laissé) ; le décor est celui de chantier-village-abandonne, à défaut sa place seule. Choix provisoires.",
 	"titre": "Le village vide",
 	"acte": 1,
 	"lieu": "le village abandonné",
@@ -19,18 +19,50 @@
 			]
 		},
 		{
-			"id": "village",
+			"id": "route",
 			"type": "aller",
-			"trace": "\\[histoire\\] passage : village",
-			"journal": "Va au village.",
-			"phrases": [
+			"lieu": [
+				66,
+				0,
+				150
+			],
+			"rayon_m": 30,
+			"journal": "Le village est au sud. Une heure de marche.",
+			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Les tables sont mises. Les portes ont été griffées de l'intérieur.",
+					"texte": "Pas un chien. Pas une fumée.",
 					"voix": ""
 				}
-			],
-			"exemple": "[histoire] passage : village"
+			]
+		},
+		{
+			"id": "tables",
+			"type": "attendre",
+			"trace": "\\[histoire\\] village vide : les tables",
+			"exemple": "[histoire] village vide : les tables, à 3 m",
+			"journal": "Personne ne répond.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les tables sont mises. Les chaises sont repoussées.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "portes",
+			"type": "attendre",
+			"trace": "\\[histoire\\] village vide : les portes",
+			"exemple": "[histoire] village vide : les portes, à 2 m",
+			"journal": "Les maisons sont fermées.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les portes ont été griffées. De l'intérieur.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "plancher",
@@ -40,19 +72,56 @@
 			"options": [
 				{
 					"id": "emmene",
-					"trace": "\\[histoire\\] passage : enfant emmené",
+					"trace": "\\[histoire\\] village vide : enfant emmené",
+					"exemple": "[histoire] village vide : enfant emmené, à 4 m du héros",
 					"memoire": {
 						"sauve:enfant": true
-					},
-					"exemple": "[histoire] passage : enfant emmené"
+					}
 				},
 				{
 					"id": "laisse",
-					"trace": "\\[histoire\\] passage : enfant laissé",
+					"trace": "\\[histoire\\] village vide : enfant laissé",
+					"exemple": "[histoire] village vide : enfant laissé, à 120 m du héros",
 					"memoire": {
 						"perdu:enfant": true
+					}
+				}
+			]
+		},
+		{
+			"id": "retour",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Isaure attend à la forge.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "Elle n'y était pas.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"si": {
+						"sauve:enfant": true
 					},
-					"exemple": "[histoire] passage : enfant laissé"
+					"texte": "Ce n'est pas le sien. Elle n'en avait pas.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"si": {
+						"sauve:enfant": true
+					},
+					"texte": "Il dormira près de la forge. Il y fait chaud.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"si": {
+						"perdu:enfant": true
+					},
+					"texte": "Personne d'autre. Tu en es sûr.",
+					"voix": ""
 				}
 			]
 		}
@@ -60,5 +129,28 @@
 	"memoire": {},
 	"donne": {},
 	"passe": "Le village était vide. Sous un plancher, un enfant, vivant.",
-	"a_tester": {}
+	"a_tester": {
+		"commande": "/lieu marche"
+	},
+	"phrases_fin": [
+		{
+			"qui": "",
+			"si": {
+				"sauve:enfant": true
+			},
+			"texte": "L'enfant ne quitte pas le feu des yeux.",
+			"voix": ""
+		}
+	],
+	"repliques": {
+		"isaure": [
+			{
+				"si": {
+					"sauve:enfant": true
+				},
+				"texte": "Il ne dit rien. Moi non plus.",
+				"voix": ""
+			}
+		]
+	}
 }

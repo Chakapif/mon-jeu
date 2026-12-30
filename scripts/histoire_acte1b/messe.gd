@@ -3,7 +3,7 @@ extends Node3D
 ## messe.gd — Quête 6, « L'église noire » : le prêtre, ses fidèles, le registre
 ## =============================================================================
 ## Histoire de la carte d'essai (scripts/histoire_acte1b/). Réglages : « eglise » de
-## data/essai/lieux_acte1b.json. L'église elle-même est un lieu (chantier-eglise-noire) ;
+## data/essai/histoire/acte1b/lieux.json. L'église elle-même est un lieu (chantier-eglise-noire) ;
 ## ici, devant sa porte, ce que la quête y ajoute :
 ##   - le prêtre (un nécromancien) dit sa messe à ses fidèles. Il les relève quand ils
 ##     tombent, « pour qu'ils ne le quittent pas » ;

@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : la quête de Maëlle (quete_squelettes)",
+	"_etat": "branché : la quête de Maëlle (quete_squelettes). Choix provisoires (histoire-acte1a).",
 	"titre": "Trois tas d'os",
 	"acte": 1,
 	"lieu": "la route",
@@ -20,8 +20,18 @@
 		},
 		{
 			"id": "os",
-			"type": "quete",
-			"quete": "quete_squelettes",
+			"type": "battre",
+			"cible": [
+				"squelette_guerrier",
+				"squelette_hache",
+				"squelette_bretteur",
+				"squelette_hache_bouclier",
+				"squelette_chevalier",
+				"squelette_arbaletrier",
+				"squelette_mage_feu",
+				"squelette_mage_foudre"
+			],
+			"quantite": 3,
 			"journal": "Couche les trois tas d'os, à l'ouest."
 		}
 	],
@@ -42,5 +52,12 @@
 	"passe": "Tu t'es relevé sous la pluie. Les os sont restés à terre.",
 	"a_tester": {
 		"commande": "/lieu maelle"
-	}
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La pluie. Une dague dans la main.",
+			"voix": ""
+		}
+	]
 }
