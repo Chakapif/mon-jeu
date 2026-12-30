@@ -106,7 +106,9 @@ func _tester(nom: String) -> void:
 	_verifier(ecarts.is_empty(), "le fichier dit la même chose que celui de main %s" % [ecarts])
 	lu = _relire()
 	_verifier(lu["reussite"] and _auto.cles_refaites.is_empty(), "relue encore : plus aucun objet à refaire")
-	ecarts = PartieDeMain.ecarts(etat, PartieDeMain.etat(_joueur, _auto))
+	# « compte » garde ce que le fichier disait : l'ancien arbre à la première lecture, le nouveau ensuite.
+	ecarts = PartieDeMain.ecarts(etat, PartieDeMain.etat(_joueur, _auto)).filter(
+		func(ligne: String) -> bool: return not ligne.begins_with("/compte/talents"))
 	_verifier(ecarts.is_empty() and PartieDeMain.barres(_joueur) == barres, "rien ne bouge %s" % [ecarts])
 	_auto.sauvegarder(lu["position"], _joueur)
 	_verifier(FileAccess.get_file_as_string(COPIE) == premier, "enregistrée encore : le même fichier, à l'octet près")

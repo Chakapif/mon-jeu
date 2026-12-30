@@ -303,6 +303,8 @@ func arbres_a_ecrire() -> Dictionary:
 func relire_les_arbres(lu: Dictionary) -> void:
 	var de_cote = lu.get("anciens", {})
 	_anciens = de_cote.duplicate(true) if de_cote is Dictionary else {}
+	if _anciens.has("version"):
+		_anciens["version"] = int(_anciens["version"])  # relu d'un fichier, un nombre a une virgule
 	if not lu.is_empty() and int(lu.get("version", 1)) != _version():
 		_anciens = {"version": int(lu.get("version", 1)), "arbres": lu.get("arbres", [])}
 		lu = {}
