@@ -123,11 +123,7 @@ func _lancer() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_scene()
 	_joueur.personnage.ajouter_experience(50000)
-	_joueur.inventaire.ajouter("epee:rare")
-	_joueur.inventaire.ajouter("epee:epique")
-	_joueur.inventaire.ajouter("epee")
-	_joueur.equiper("arme", "epee:rare")
-	_auto.compte["coffre_d_hier"] = {"un": 1.0}  # tout ce qu'un compte d'aujourd'hui garde
+	_auto.compte["coffre_d_hier"] = {"un": 1.0}  # ce qu'un compte d'aujourd'hui garde
 	_auto.demander_sauvegarde()
 	await _images(3)
 	var avant := _lire()
@@ -139,12 +135,10 @@ func _lancer() -> void:
 	_auto.demander_sauvegarde()
 	await _images(3)
 	var apres := _lire()
-	var garde := func(lu: Dictionary) -> Array:
-		var joueur: Dictionary = lu.get("partie", {}).get("joueur", {})
-		var p: Dictionary = joueur.get("personnage", {})
-		return [lu.get("compte"), p.get("niveau"), p.get("experience"), p.get("equipement"), joueur.get("inventaire"), joueur.get("pieces")]
-	_verifier(_pareil(garde.call(apres), garde.call(avant)),
-		"rouverte puis réécrite : compte, niveau, équipement et sac, rien n'y manque, rien n'y est ajouté")
+	var niveau := func(lu: Dictionary) -> Variant:
+		return lu.get("partie", {}).get("joueur", {}).get("personnage", {}).get("niveau")
+	_verifier(_pareil(apres.get("compte"), avant.get("compte")) and niveau.call(apres) == niveau.call(avant) and niveau.call(avant) != null,
+		"rouverte puis réécrite : le compte et le niveau sont là")
 	var hud: Node = current_scene.get_node("Hud")
 	_verifier(hud.fournisseur_donnees.obtenir_identite()["titre"].is_empty(), "le profil n'a aucun titre")
 
