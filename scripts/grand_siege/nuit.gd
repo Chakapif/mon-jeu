@@ -91,6 +91,7 @@ var _poterne_ouverte := false
 var _suite_dans := 0.0
 var _voile: ColorRect
 var etat_porte: CanvasLayer
+var _pour_essayer := false    # partie d'un bouton d'essai : elle ne coûte rien
 var _doit_mourir := false      # la porte a cédé : la vraie mort attend son moment
 var _image_de_bruit: NoiseTexture2D
 
@@ -316,7 +317,33 @@ func _ranger() -> void:
 		Navigation.refaire(self)  # la barricade n'est plus là : la cour se retraverse
 
 
+## « /nuit belier » : la nuit repart de ce moment, pour l'essayer (nuit.json, « moments »).
+func aller_au_moment(mots: PackedStringArray) -> String:
+	var moments: Dictionary = reglages["moments"]
+	var nom := " ".join(mots).to_lower()
+	if not moments.has(nom):
+		return "La nuit a ces moments : %s" % ", ".join(moments.keys())
+	if get_tree().get_first_node_in_group("retour_au_spawn").en_cours():
+		return "Attends d'être relevé"
+	var m: Dictionary = moments[nom]
+	recommencer()
+	_pour_essayer = true
+	heure = float(m["heure"])
+	_passer(int(m["acte"]) as Acte)
+	if acte != Acte.ATTENTE:
+		armee.front = float(reglages["armee"]["assaut_m"]) + 1.0
+		armee.avancer(float(reglages["armee"]["assaut_m"]), 1.0)
+		etat_porte.dire("")
+	var lui := heros()
+	lui.global_position = Vector3(m["ou"][0], m["ou"][1], m["ou"][2])
+	lui.velocity = Vector3.ZERO
+	lui.reset_physics_interpolation()
+	noter("essai : la nuit repart à « %s »" % nom)
+	return "La nuit repart : %s" % nom
+
+
 func recommencer() -> void:
+	_pour_essayer = false
 	histoire.clear()
 	_ranger()
 	if ciel != null:
@@ -640,7 +667,7 @@ func perdre(pourquoi: String) -> void:
 
 ## Vrai si la porte enfoncée coûte la partie, comme une mort ailleurs.
 func vraie_mort() -> bool:
-	return bool(reglages["la_mort"]["si_la_porte_cede"]) and not sans_perte
+	return bool(reglages["la_mort"]["si_la_porte_cede"]) and not sans_perte and not _pour_essayer
 
 
 ## Dit avant l'assaut, en une phrase.

@@ -82,6 +82,7 @@ var _profil := 0.0  # de combien il se tourne pour frapper de côté
 var _cap := 0.0  # son cap de profil
 var _frappe_faite := false
 var _coupes := {}  # arbre -> {reste, souche, pivot, caches}
+var _disparus: Array = []  # ce que cachaient les arbres libérés avant de repousser (_oublier_les_disparus)
 var _en_attente := 0  # bûches qui n'entraient pas dans le sac
 
 
@@ -114,6 +115,7 @@ func coupe_en_cours() -> bool:
 
 ## Vrai si un arbre coupé doit revenir dans ce rectangle du sol (x, z).
 func revient_dans(zone: Rect2) -> bool:
+	_oublier_les_disparus()
 	return _coupes.keys().any(func(arbre: StaticBody3D) -> bool:
 		return zone.grow(Arbres.rayon_tronc(arbre)).has_point(
 			Vector2(arbre.global_position.x, arbre.global_position.z)))
@@ -425,11 +427,31 @@ func _donner(buches: int) -> void:
 func _ouvrir_chemin(arbre: StaticBody3D, rayon: float) -> void:
 	# Différé : la collision n'est retirée qu'à la fin de l'image.
 	await get_tree().physics_frame
-	if _coupes.has(arbre):
+	if is_instance_valid(arbre) and _coupes.has(arbre):
 		Navigation.pour(self).ouvrir(arbre, arbre.global_position, rayon)
 
 
+# Un arbre peut être libéré par autre chose pendant qu'il attend (dragon, rocher sorti de
+# terre, carte qui se vide) : il ne reviendra pas. Sa souche s'en va, son passage reste
+# ouvert ; le dessin d'un paquet partagé n'est rendu qu'à la sortie, comme les autres.
+func _oublier_les_disparus() -> void:
+	var arbres := _coupes.keys()
+	if arbres.all(func(arbre: Variant) -> bool: return is_instance_valid(arbre)):
+		return
+	var coupes := _coupes.values()
+	_coupes = {}
+	for i in arbres.size():
+		if is_instance_valid(arbres[i]):
+			_coupes[arbres[i]] = coupes[i]
+			continue
+		_disparus.append_array(coupes[i]["caches"])
+		for reste: Variant in [coupes[i]["pivot"], coupes[i]["souche"]]:
+			if is_instance_valid(reste):
+				reste.queue_free()
+
+
 func _repousser(delta: float) -> void:
+	_oublier_les_disparus()
 	if _en_attente > 0 and _donnees.inventaire.peut_recevoir(ressource):
 		var buches := _en_attente
 		_en_attente = 0
@@ -474,6 +496,7 @@ func _exit_tree() -> void:
 	Arbres.remettre(_caches)
 	for coupe in _coupes.values():
 		Arbres.remettre(coupe["caches"])
+	Arbres.remettre(_disparus)
 
 
 func _montrer_hache(chevalier: Node3D) -> void:

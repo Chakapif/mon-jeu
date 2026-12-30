@@ -13,14 +13,13 @@ extends Node3D
 ##
 ##   Runes.poser(porteur, "dragon_boss", en_combat)
 
-const Effets := preload("res://scripts/effets_danger.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CHEMIN := "res://scripts/bdd/data/runes_boss.json"
 const FEU := "res://scenes/effets/feu.tscn"
 const GROUPE := "runes_boss"
-const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
 const LUEUR := Color(1.0, 0.3, 0.08)
 const ROCHE := "res://assets/matieres/roche.webp"
 const MATIERE := preload("res://scripts/rune_gravee.gdshader")
@@ -331,31 +330,20 @@ func _dessiner() -> void:
 			tour.append(_but + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 28.0) * float(_reglages["rayon_m"]))
 		_zone = duel.annoncer("meteore", tour, float(_reglages["annonce_s"]))
 		return
+	var rayon := float(_reglages["rayon_m"])
+	if not _but_en_l_air:
+		_zone = EffetsDragons.annoncer(_porteur, "meteore", "cethiel", EffetsDragons.tour_rond(_but, rayon), _but,
+			float(_reglages["annonce_s"]))
+		return
+	if not EffetsDragons.actif():
+		return
+	# Il vole : l'air s'embrase là où elles vont se croiser, jusqu'au bord de ce qui blesse.
 	_zone = Node3D.new()
 	_zone.name = "ZoneRunes"
 	_zone.top_level = true
 	add_child(_zone)
 	_zone.global_position = _but
-	var rayon := float(_reglages["rayon_m"])
-	if not _but_en_l_air:
-		var bord := PackedVector3Array()
-		for i in 28:
-			bord.append(_but + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 28.0) * rayon)
-		Effets.lisere(_zone, bord, 0.3, BRAISE)
-		var lueur := OmniLight3D.new()
-		lueur.light_color = BRAISE
-		lueur.light_energy = 3.0
-		lueur.omni_range = rayon * 1.6
-		lueur.position.y = 1.0
-		_zone.add_child(lueur)
-		return
-	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 2.0
-	boule.material = _lumineux(Color(BRAISE, 0.3))
-	var maille := MeshInstance3D.new()
-	maille.mesh = boule
-	_zone.add_child(maille)
+	_zone.add_child(EffetsDragons.boule("cethiel", rayon, Vector3.ZERO))
 
 
 func _retirer_la_zone() -> void:

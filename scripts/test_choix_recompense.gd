@@ -94,7 +94,8 @@ func _tester_choix() -> void:
 		return not par_sorte.has(e["accepte"])).map(func(e: Dictionary) -> String: return e["id"])
 	_verifier(Catalogue.lister_emplacements().size() == 16 and manquants.is_empty(),
 		"chacun des 16 emplacements a son objet : manque %s" % [manquants])
-	_verifier(par_sorte["arme"].size() == 6 and par_sorte["bouclier"].size() == 2, "six armes et deux boucliers au choix")
+	var armes: int = 9 if Catalogue.systeme_actif("armes_a_deux_mains") else 6
+	_verifier(par_sorte["arme"].size() == armes and par_sorte["bouclier"].size() == 2, "%d armes et deux boucliers au choix" % armes)
 	_verifier(boutons.all(func(b: Button) -> bool:
 		return b.get_meta("cle").contains(":legendaire:%d:" % NIVEAU)), "tout est légendaire, au niveau du joueur")
 
@@ -152,7 +153,8 @@ func _tester_choix() -> void:
 func _dit_tout(bouton: Button) -> bool:
 	var cle: String = bouton.get_meta("cle")
 	var effets: Array = _dialogue.choix._donnees.effets_de(cle)
-	return effets.size() == 5 and effets.slice(0, 2).all(func(e: String) -> bool: return bouton.text.contains(e)) \
+	var arme: bool = Catalogue.obtenir_objet(cle).get("emplacement", "") == "arme"
+	return (effets.size() == 5 or arme and effets.size() > 5) and effets.slice(0, 2).all(func(e: String) -> bool: return bouton.text.contains(e)) \
 		and effets.all(func(e: String) -> bool: return bouton.tooltip_text.contains(e)) \
 		and bouton.tooltip_text.contains("niveau %d" % NIVEAU)
 

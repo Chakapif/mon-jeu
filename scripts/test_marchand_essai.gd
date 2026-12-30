@@ -53,9 +53,10 @@ func _lancer() -> void:
 # --- Outils -------------------------------------------------------------------
 
 ## Tout ce qui se vend : ni outil (la longue-vue), ni objet d'un système éteint.
+## Tout ce qui s'équipe, sauf les armes du Néant : elles ne sortent que du coffre de Sauron.
 func _equipements() -> Array:
 	return Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
-		return str(o["emplacement"]) != "" and o["type"] != "outil" and Butin._existe({"objet": o["id"]})
+		return str(o["emplacement"]) != "" and o["type"] != "outil" and not "neant" in o["tags"] and Butin._existe({"objet": o["id"]})
 		).map(func(o: Dictionary) -> String: return o["id"])
 
 

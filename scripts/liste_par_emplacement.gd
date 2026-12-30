@@ -31,6 +31,8 @@ var hauteur_max := 440.0
 ## 0 : comme hauteur_max.
 var hauteur_colonne := 0.0
 var largeur_colonne := 392.0
+## Pixels entre deux lignes d'une colonne.
+var entre_lignes := 2
 ## Le nom de la rubrique de ce qui ne s'équipe pas.
 var titre_autres := "Potions et divers"
 var boutons: Array[Button] = []
@@ -67,7 +69,7 @@ func montrer(cles: Array) -> bool:
 	for cote: String in COLONNES:
 		var colonne := VBoxContainer.new()
 		colonne.custom_minimum_size.x = largeur_colonne
-		colonne.add_theme_constant_override("separation", 2)
+		colonne.add_theme_constant_override("separation", entre_lignes)
 		_colonnes.add_child(colonne)
 		var faites: Array = []
 		for emplacement in Catalogue.lister_emplacements():

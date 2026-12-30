@@ -313,7 +313,6 @@ func _effets(objet: Dictionary) -> Array:
 			lignes.append("Coups rapides" if rythme < 1.0 else "Coups lents, dégâts lourds")
 	elif int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
-	lignes.append_array(_rythme(objet))
 	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
 		lignes.append(Styles.description(objet, Styles.style_de(_joueur.personnage.equipement)))
 	if Styles.actif() and Styles.armure_de(objet["id"]) > 0.0:
@@ -337,6 +336,7 @@ func _effets(objet: Dictionary) -> Array:
 	var enchantement := Enchantements.nom_sur(str(objet.get("id", "")))
 	if enchantement != "":
 		lignes.append("Enchantement : " + enchantement)
+	lignes.append_array(_rythme(objet))  # après : une ligne étroite garde d'abord la force
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])

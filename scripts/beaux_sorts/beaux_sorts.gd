@@ -7,12 +7,12 @@ extends Node3D
 ## (main.gd). Sans lui, effets_sorts.gd et projectile.gd gardent leurs effets.
 ##
 ## Qui demande quoi :
-##   - effets_sorts.gd : explosion() et eclair() ;
+##   - effets_sorts.gd : explosion(), eclair() et etincelle() ;
 ##   - projectile.gd   : vol() ;
 ##   - ce nœud observe l'incantation des héros (groupe "joueur") et tient la
 ##     charge dans leur main (charge.gd).
-## Une demande renvoie faux quand l'effet n'est pas de ceux de beaux_sorts.json
-## ("effets") : l'appelant montre alors l'ancien.
+## Seul vol() renvoie faux quand l'effet n'est pas de ceux de beaux_sorts.json
+## ("effets") : le projectile garde alors le sien.
 ##
 ## Réutiliser (boss, météorites), depuis n'importe quel script :
 ##     var beaux := get_tree().get_first_node_in_group("beaux_sorts")
@@ -87,38 +87,51 @@ func _ready() -> void:
 
 # --- Ce que le jeu demande ----------------------------------------------------
 
-## Effet d'une explosion de sort. [param chemin] : l'ancien effet du sort.
-func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin: String, camp: String) -> bool:
-	if chemin == "":
-		return eclater(monde, centre, rayon)
-	if famille(chemin) != "feu":
-		return false
+## Effet d'une explosion de sort. [param chemin] : l'ancien effet du sort ; vide ou inconnu,
+## un choc sans feu.
+func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin: String, camp: String) -> void:
+	if not _connu(chemin, "feu"):
+		eclater(monde, centre, rayon)
+		return
 	var au_sol := exploser(monde, centre, rayon, camp)
 	noter("boule de feu (%s) : nouvelle explosion, zone de %.1f m, trace au sol %s" % [
 		camp, rayon, "de %.1f m" % au_sol if au_sol > 0.0 else "absent (trop haut)"])
-	return true
 
 
 ## Un choc sans feu ni foudre, comme une flèche qui éclate : des éclats, des étincelles et de
-## la poussière partent de tous les côtés. Faux sans « effets_heros » : l'ancienne boule.
-func eclater(monde: Node3D, centre: Vector3, rayon: float) -> bool:
-	if not EffetsHeros.actifs():
-		return false
+## la poussière partent de tous les côtés.
+func eclater(monde: Node3D, centre: Vector3, rayon: float) -> void:
 	var effet := EffetsHeros.jouer(monde, "eclatement", centre)
-	if effet == null:
-		return false
-	effet.scale = Vector3.ONE * rayon / ECLATEMENT_M
-	return true
+	if effet != null:
+		effet.scale = Vector3.ONE * rayon / ECLATEMENT_M
 
 
-## Effet de la foudre. [param cible] : l'ennemi touché, ou null.
-func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin: String, cible: Node3D) -> bool:
-	if famille(chemin) != "foudre":
-		return false
+## Effet de la foudre. [param cible] : l'ennemi touché, ou null. [param chemin] vide ou
+## inconnu : un éclair d'orage, qui part d'où on le dit et non d'une main.
+func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin: String, cible: Node3D,
+		camp := "joueur") -> void:
+	if not _connu(chemin, "foudre"):
+		frapper(monde, depart, arrivee, camp, cible, "orage")
+		return
 	frapper(monde, _main_proche(depart), arrivee, "joueur", cible)
 	noter("foudre : nouvel éclair de %.1f m, %s" % [depart.distance_to(arrivee),
 		"arcs sur la cible" if cible != null else "aucune cible"])
-	return true
+
+
+## Une gerbe d'étincelles : « foudre », un arc qui claque ; « metal », un bouclier qui arrête.
+func etincelle(monde: Node3D, point: Vector3, genre: String) -> void:
+	if genre == "metal":
+		EffetsHeros.jouer(monde, "parade", point)
+	else:
+		petit_impact(monde, point, "foudre", "joueur")
+
+
+# Vrai si [param chemin] est de cette famille. Un nom qu'on ne connaît pas se signale : c'est
+# une ligne oubliée dans beaux_sorts.json (« effets »).
+func _connu(chemin: String, genre: String) -> bool:
+	if chemin != "" and famille(chemin) == "":
+		push_warning("beaux_sorts.gd : effet inconnu « %s »" % chemin)
+	return famille(chemin) == genre
 
 
 ## Habille un projectile. Faux : il garde son ancien effet.

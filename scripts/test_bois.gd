@@ -31,6 +31,7 @@ func _lancer() -> void:
 	# Un arbre de chaque rangement : dessin propre, et paquet de la forêt lointaine.
 	await _tester_coupe(_scene.get_node("DecorsForest/Tree_01"), true)
 	await _tester_coupe(_scene.get_node("ForestFar/TreeFar_001"), false)
+	await _tester_un_arbre_disparu()
 	await _tester_refus_et_interruption()
 	await _tester_priorite()
 	await _tester_marchand_et_vitesse()
@@ -190,6 +191,26 @@ func _tester_coupe(arbre: StaticBody3D, par_clic: bool) -> void:
 	_verifier(Arbres.est_debout(arbre) and not _scene.has_node("Souche"), "il repousse, sans souche")
 	_verifier(absf(_sur_la_carte(arbre) - loin_avant) < 0.05, "repoussé : la carte le contourne de nouveau (%.2f m)" % _sur_la_carte(arbre))
 	_verifier(Arbres.hauteur(arbre) > taille - 0.01, "dessin intact")
+
+
+# Un arbre libéré par autre chose pendant qu'il attend de repousser : oublié sans erreur, et
+# les autres repoussent toujours.
+func _tester_un_arbre_disparu() -> void:
+	print("-- Un arbre disparu pendant qu'il attend --")
+	var perdu: StaticBody3D = _scene.get_node("ForestFar/TreeFar_002")
+	var voisin: StaticBody3D = _scene.get_node("ForestFar/TreeFar_003")
+	for arbre: StaticBody3D in [perdu, voisin]:
+		_verifier(_bucheron.renverser(arbre, Vector3.FORWARD), "%s est couché" % arbre.name)
+	await _secondes(0.5)
+	var souche: Node3D = _bucheron._coupes[perdu]["souche"]
+	var ici := perdu.global_position
+	perdu.free()
+	_verifier(not _bucheron.revient_dans(Rect2(ici.x - 0.1, ici.z - 0.1, 0.2, 0.2)), "rien ne reviendra à sa place")
+	await _images(3)
+	_verifier(_bucheron._coupes.keys() == [voisin] and not is_instance_valid(souche), "il est oublié, sa souche aussi ; le voisin attend encore")
+	_bucheron._coupes[voisin]["reste"] = 0.0
+	await _images(5)
+	_verifier(_bucheron._coupes.is_empty() and Arbres.est_debout(voisin), "le voisin repousse")
 
 
 func _tester_refus_et_interruption() -> void:

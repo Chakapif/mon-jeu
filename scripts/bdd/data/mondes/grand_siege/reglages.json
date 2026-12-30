@@ -1,4 +1,5 @@
 {
-	"_": "Le grand siège : ce qui diffère de la carte d'essai. obstacles_visibles règle les rochers et les arbres de l'autre pays : il n'y en a pas ici.",
+	"_": "Le grand siège : ce qui diffère de la carte d'essai. obstacles_visibles règle les rochers et les arbres de l'autre pays : il n'y en a pas ici. immortel_reste : /immortel tient quand la carte se recharge.",
+	"immortel_reste": 1.0,
 	"obstacles_visibles": 0.0
 }
