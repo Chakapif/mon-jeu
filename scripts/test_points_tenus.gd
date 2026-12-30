@@ -48,6 +48,21 @@ func _tout_tester() -> void:
 	await _tester_la_sauvegarde()
 	await _tester_la_reprise()
 	_tester_les_lignes()
+	await _tester_le_grand_siege()
+
+
+# Une carte sans postes d'ennemis : le système allumé n'y installe rien, et le dit.
+func _tester_le_grand_siege() -> void:
+	print("-- Le grand siège, sans postes d'ennemis --")
+	Catalogue.choisir_reglages(Cartes.CARTES["grand_siege"]["reglages"])
+	Catalogue.forcer_systeme("camps", true)
+	_lignes.clear()
+	await _ouvrir("grand_siege")
+	_verifier(get_first_node_in_group("postes_ennemis") == null, "cette carte n'a pas de postes d'ennemis")
+	_verifier(get_nodes_in_group(PointsTenus.GROUPE).is_empty() and current_scene.find_child("PointsTenus", true, false) != null,
+		"le camp est posé, mais n'installe rien")
+	_verifier(_lignes.any(func(l: String) -> bool: return "aucun camp" in l), "et l'écrit au journal")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 
 
 func _ouvrir_le_camp() -> void:

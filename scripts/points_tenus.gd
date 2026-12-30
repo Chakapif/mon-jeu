@@ -55,10 +55,14 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_bulle = get_tree().get_first_node_in_group("postes_ennemis")
+	if _bulle == null:  # une carte sans postes d'ennemis, comme le grand siège : aucun camp
+		get_node("/root/Debug").noter("camp", "aucun camp : cette carte n'a pas de postes d'ennemis")
+		set_physics_process(false)
+		return
 	add_to_group(GROUPE)
 	add_to_group(Navigation.CONSTRUCTIONS)
 	_sauvegarde = get_node("/root/Sauvegarde")
-	_bulle = get_tree().get_first_node_in_group("postes_ennemis")
 	_bulle.apparu.connect(_sur_apparition)
 	await get_tree().physics_frame  # le décor doit exister pour trouver le sol
 	for ligne: Dictionary in reglages["camps"]:
