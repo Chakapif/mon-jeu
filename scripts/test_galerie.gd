@@ -102,6 +102,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== L'arène et sa galerie ===")
+	root.size = Vector2i(1280, 720)  # sans fenêtre, les panneaux seraient hors de l'écran
 	for carte: String in ["", "essai", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
 		_verifier(Catalogue.systeme_actif("galerie") == (carte == "essai"),
