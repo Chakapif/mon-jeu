@@ -7,6 +7,7 @@ extends Node3D
 ##     corps.jouer("frappe", 2.5)   lève l'épée, attend, et l'abat dans 2,5 s pile
 ##     corps.fendre(3)              les fissures et le contour du quatrième duel
 ##     corps.pointe()               où est la pointe de son épée : ses sorts en partent
+##     corps.briser_l_armure()      sa mort : voir armure_brisee.gd
 ## Il regarde vers +Z et mesure « hauteur_m » ; on le grandit avec son échelle.
 ## Réglages : corps_sorcier.json. Gestes : outils/gestes_roi_dechu.gd.
 
@@ -17,6 +18,7 @@ const CONTOUR := preload("res://scripts/boss_final/sorcier/corps_contour.gdshade
 const VOLUTES := preload("res://scripts/boss_final/sorcier/volutes.gdshader")
 const FILAMENTS := preload("res://scripts/boss_final/sorcier/filaments.gdshader")
 const Emanation := preload("res://scripts/boss_final/sorcier/emanation.gd")
+const ArmureBrisee := preload("res://scripts/boss_final/sorcier/armure_brisee.gd")
 const AMBIANCE := "res://scripts/bdd/data/ambiance.json"
 const JAMBES := ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
 const FONDU := 0.18         # secondes entre deux gestes
@@ -133,6 +135,23 @@ func fissures() -> float:
 ## La pointe de son épée, dans le monde.
 func pointe() -> Vector3:
 	return _corps.global_transform * (_corps.get_bone_global_pose(_main) * _bout.origin)
+
+
+## Il meurt : son armure, dans la pose qu'il a maintenant, prête à voler en morceaux.
+func briser_l_armure() -> ArmureBrisee:
+	var brisee := ArmureBrisee.new()
+	_corps.add_child(brisee)
+	brisee.preparer(_corps, _fiche, (_matieres as Array) + _contours.keys())
+	return brisee
+
+
+## Ce qui flotte autour de lui s'en va : la fumée, les éclats, les yeux, la lampe.
+func s_eteindre() -> void:
+	for nuee: CPUParticles3D in find_children("*", "CPUParticles3D", true, false):
+		nuee.emitting = false
+	for oeil: Sprite3D in find_children("*", "Sprite3D", true, false):
+		oeil.visible = false
+	_lampe.visible = false
 
 
 ## Le geste en cours, et la part déjà faite (tests, journaux).
