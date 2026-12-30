@@ -35,6 +35,8 @@ class FauxVagues extends Node:
 	var retenue := false
 	func _init() -> void:
 		add_to_group("vagues")
+	func en_cours() -> bool:
+		return false
 	func retenir_fin(_cle: StringName) -> void:
 		retenue = true
 	func liberer_fin(_cle: StringName) -> void:

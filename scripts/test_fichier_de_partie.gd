@@ -363,6 +363,7 @@ func _tester_marchand(carte: String) -> void:
 func _tester_quetes(carte: String) -> void:
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	var dialogue: Node = current_scene.get_node("Dialogue")
+	quetes.donneurs_muets.clear()  # sur la carte d'essai, l'histoire fait taire ses anciennes quêtes : on en prend une quand même
 	dialogue._ouvrir(_pnj("pnj_villageoise"))
 	var id: String = dialogue._quete
 	var definition := Catalogue.obtenir_quete(id)

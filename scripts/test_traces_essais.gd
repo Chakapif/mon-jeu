@@ -389,7 +389,8 @@ func _tester_longue_vue() -> void:
 # Les lignes de la vague [param numero], sans celle qui dit de quoi une vague solide est
 # faite : celle-là est vérifiée ici, une seule, et le compte y est.
 func _lignes_de_la_vague(numero: int, nombre: int) -> Array:
-	var lignes := _lignes("[vagues] ")
+	var naissance := RegEx.create_from_string("^\\[vagues\\] vague \\d+ : \\w+ naît en ")
+	var lignes := _lignes("[vagues] ").filter(func(ligne: String) -> bool: return naissance.search(ligne) == null)
 	if not Catalogue.systeme_actif("vagues_solides"):
 		return lignes
 	var debut := "[vagues] vague %d solide : " % numero
