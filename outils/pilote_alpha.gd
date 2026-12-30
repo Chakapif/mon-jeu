@@ -96,9 +96,7 @@ func _lancer() -> void:
 			_chemin_journal = mot.substr(8)
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
-	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
-		if not texte.begins_with("[pilote]"):
-			_ecrire("jeu", texte))
+	root.get_node("Debug").ligne_notee.connect(_sur_ligne_notee)
 	print("=== Pilote de l'alpha : partie neuve, carte d'essai, accéléré %d fois ===" % _acc)
 	Engine.physics_ticks_per_second = 60 * _acc
 	Engine.max_physics_steps_per_frame = 8 * _acc
@@ -311,6 +309,13 @@ func _vague_seule(ligne: Dictionary) -> void:
 	var noter := func(e: Node3D) -> void: venus.append(e)
 	vagues.ennemi_venu.connect(noter)
 	var porte := _scene.get_node_or_null("SpawnPoint")
+	# Loin du château, elle n'est qu'une liste sans un ennemi en scène (vague_seule.gd) : on l'attend là.
+	var reglages: Dictionary = Catalogue.reglages_horloge().get("vague", {})
+	var centre: Array = reglages.get("centre", [90, 0])
+	var attente := _au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1])))
+	_tricher("déplacement direct (attendre la vague au château)")
+	await _teleporter(attente)
+	_noter("attend une vague au château, en %s" % attente)
 	var debut := _temps
 	while venus.is_empty() and _temps - debut < LIMITE_VAGUE_S:
 		await _attendre(2.0)
@@ -584,6 +589,11 @@ func _noter(texte: String) -> void:
 	root.get_node("Debug").noter("pilote", texte)
 
 
+func _sur_ligne_notee(texte: String) -> void:
+	if not texte.begins_with("[pilote]"):
+		_ecrire("jeu", texte)
+
+
 func _ecrire(qui: String, texte: String) -> void:
 	var ou := ""
 	if is_instance_valid(_joueur) and _joueur.is_inside_tree():
@@ -599,6 +609,15 @@ func _ecrire(qui: String, texte: String) -> void:
 
 func _tricher(quoi: String) -> void:
 	_triches[quoi] = _triches.get(quoi, 0) + 1
+
+
+## Le sol sous ce point, ou le point lui-même.
+func _au_sol(ou: Vector3) -> Vector3:
+	var espace := _joueur.get_world_3d().direct_space_state
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(ou.x, 200.0, ou.z), Vector3(ou.x, -50.0, ou.z))
+	rayon.exclude = [_joueur.get_rid()]
+	var touche := espace.intersect_ray(rayon)
+	return touche["position"] if not touche.is_empty() else ou
 
 
 func _teleporter(ou: Vector3) -> void:
