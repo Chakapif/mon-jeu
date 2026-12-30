@@ -2,7 +2,7 @@ extends "res://scripts/test_longue_vue.gd"
 ## =============================================================================
 ## test_visee_en_pause.gd — Viser à la longue-vue met tout le jeu en pause
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_visee_en_pause.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_visee_en_pause.gd
 ## Reprend les aides de test_longue_vue.gd, qui teste l'objet, le vol et le zoom.
 
 const Projectile := preload("res://scripts/projectile.gd")

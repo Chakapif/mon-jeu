@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_abandon.gd — Un ennemi abandonne à 50 m de son poste, puis y retourne
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_abandon.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_abandon.gd
 
 const IMAGE := 1.0 / 60.0
 

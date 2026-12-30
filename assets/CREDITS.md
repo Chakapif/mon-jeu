@@ -3,6 +3,7 @@
 | Élément | Auteur | Licence | Obligation |
 |---|---|---|---|
 | `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
+| `creatures/chevaliers` — chevalier maudit : « Strong Knight » de DJMaesen (CC-BY 4.0), modifié ; statue du cavalier : « 1964.88 Armor for Man and Horse », Cleveland Museum of Art (CC0). Pages et modifications dans `creatures/chevaliers/License.txt` | DJMaesen, Cleveland Museum of Art | CC-BY 4.0 et CC0 | citer DJMaesen, aussi dans le jeu distribué |
 | `creatures/squelettes` — squelettes et draugrs, os de BodyParts3D (© The Database Center for Life Science, CC Attribution 4.0 International) et douze modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | The Database Center for Life Science (BodyParts3D), Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `effets/reeboo_vfx` | REEBOO Labs | MIT | garder `LICENSE` avec les fichiers |
 | `effets/buff_pickup_vfx_lite` | Sean Elovirta (selodev) | MIT | garder `LICENSE` avec les fichiers |
