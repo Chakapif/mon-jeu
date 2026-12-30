@@ -112,7 +112,7 @@
 	},
 	"_portes_ternis": "Provisoire. Ce qui est porté, rendu mat (aucun reflet) et assombri : la couleur multiplie celle du modèle.",
 	"portes_ternis": {
-		"res://assets/objets/sac_de_butin.glb": [0.62, 0.5, 0.38]
+		"res://assets/objets/sac_de_butin.glb": [0.42, 0.32, 0.22]
 	},
 	"_decors": "Trois coffres de butin, posés selon l'endroit (« coffres », plus bas), le coffre personnel, le mannequin, la cloche de la cour et son portique.",
 	"decors": {
