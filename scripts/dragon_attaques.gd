@@ -1012,9 +1012,8 @@ func _tuer(imparable := false, attaque := "attaque") -> void:
 # Journal de partie (--debug) : rien à l'écran.
 func _journal(message: String) -> void:
 	var debug := get_node_or_null("/root/Debug")
-	var journal: Node = debug.module("log") if debug != null else null
-	if journal != null:
-		journal.info("combat", message)
+	if debug != null:
+		debug.noter("combat", message)  # même sans --debug : l'histoire écoute (deroulement.gd)
 
 
 func _lieu(point: Vector3) -> String:
