@@ -17,7 +17,7 @@ const INSTANTS := {
 	"explosion_ennemie": [3, 10, 20, 45, 200],
 	"foudre": [1, 4, 10, 30, 150],
 	"niveau": [10, 30, 55, 80, 100],
-	"bouclier": [4, 15, 40, 120, 132],  # la dernière : il vient de finir
+	"bouclier": [4, 15, 40, 120, 132],  # l'avant-dernière : un coup vient de porter ; la dernière : il vient de finir
 	"meteores": [2, 30, 90, 200, 260],  # la dernière : il s'éteint
 }
 ## L'image où l'effet finit, pour ceux qu'on arrête soi-même.
@@ -61,6 +61,8 @@ func _lancer() -> void:
 		var effet := demande.get_slice("@", 0)
 		if effet == "meteores":
 			_taille_du_feu(demande.get_slice("@", 1) if "@" in demande else "")
+		if effet == "bouclier":
+			_version_du_bouclier(demande.get_slice("@", 1) if "@" in demande else "")
 		if not INSTANTS.has(effet):
 			print("[ECHEC] effet inconnu : ", effet)
 			continue
@@ -141,6 +143,18 @@ func _taille_du_feu(nom: String) -> void:
 	print("feu du cercle « %s » : flamme_m %s" % [nom, r["flamme_m"]])
 
 
+# « bouclier@N » : la version N (sorts_heros.json, « bouclier », « versions »), pour la photo.
+var _bouclier_du_jeu := {}
+func _version_du_bouclier(nom: String) -> void:
+	var r: Dictionary = _effets_heros().sorts["bouclier"]
+	if _bouclier_du_jeu.is_empty():
+		_bouclier_du_jeu = r.duplicate(true)
+	r.merge(_bouclier_du_jeu, true)
+	if nom != "":
+		r.merge(_bouclier_du_jeu["versions"][nom], true)
+	print("bouclier « %s »" % nom)
+
+
 func _jouer(effet: String, ligne: String, demande := "") -> Array:
 	var beaux := get_first_node_in_group("beaux_sorts")
 	var centre := _sol(_ici + DEVANT)
@@ -163,6 +177,10 @@ func _jouer(effet: String, ligne: String, demande := "") -> Array:
 	var deja := 0
 	for i in INSTANTS[effet].size():
 		var image: int = INSTANTS[effet][i]
+		if COUP.has(effet) and image >= COUP[effet] and deja < COUP[effet]:
+			await _attendre(COUP[effet] - deja)
+			deja = COUP[effet]
+			_sorts_talents().bulle_touchee.emit()
 		if ARRET.has(effet) and image >= ARRET[effet] and deja < ARRET[effet]:
 			await _attendre(ARRET[effet] - deja)
 			deja = ARRET[effet]
@@ -179,6 +197,10 @@ func _jouer(effet: String, ligne: String, demande := "") -> Array:
 			restes += 1
 	print("%s %s : %d effet(s) encore là après la fin" % [effet, ligne, restes])
 	return noms
+
+
+## L'image où un coup frappe l'effet, pour ceux qui encaissent.
+const COUP := {"bouclier": 110}
 
 
 func _arreter(effet: String) -> void:

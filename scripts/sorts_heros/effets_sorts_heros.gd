@@ -293,7 +293,8 @@ func _givrer_le_sol(monde: Node3D, nom: String, ou: Vector3, tient: float) -> Ef
 
 func matiere_de_coque() -> ShaderMaterial:
 	var r: Dictionary = sorts["bouclier"]
-	return _matiere(COQUE, {"nuages": NUAGES, "leve": 0.0, "garnie": r["garnie"], "ronde": r["ronde"]})
+	return _matiere(COQUE, {"nuages": NUAGES, "leve": 0.0, "garnie": r["garnie"], "ronde": r["ronde"],
+		"lueur": r.get("lueur", 1.0), "reflet": r.get("reflet", 0.0), "choc": r.get("choc", 1.0)})
 
 
 ## La coque : les quatre-vingts plaques de l'ancienne, sans fente, et assez fines pour que la

@@ -18,6 +18,9 @@ uniform float force = 1.0;
 uniform float efface = 0.8;
 uniform float garnie = 0.62;  // part des plaques gardées : le reste est du vide
 uniform float ronde = 0.22;   // tour par seconde, en radians
+uniform float lueur = 1.0;    // la lueur froide de la glace : plus haut, on la lit mieux la nuit
+uniform float reflet = 0.0;   // 1 : des éclats plus vrais, facettes nettes qui accrochent la lumière
+uniform float choc = 1.0;     // la force de l'éclat quand un coup porte
 
 varying vec3 dehors;
 varying vec3 vers;      // la même place, une fois tournée : d'où viennent les coups
@@ -80,12 +83,13 @@ void fragment() {
 	float etoile = coup * smoothstep(0.72, 1.0, cap + (fines - 0.5) * 0.22 + (grain - 0.5) * 0.10);
 	float front = exp(-abs(leve * 1.25 - haut) * 14.0) * (1.0 - smoothstep(0.9, 1.0, leve));
 
-	NORMAL = normalize(n + (vec3(fines, gros, grain) - 0.5) * 0.45);
+	NORMAL = normalize(n + (vec3(fines, gros, grain) - 0.5) * (0.45 + 0.5 * reflet));
 	ALBEDO = mix(glace, givre, clamp(couvre + tranche + felure + etoile, 0.0, 1.0));
-	ROUGHNESS = mix(0.06, 0.5, couvre);
-	SPECULAR = 0.8;
+	ROUGHNESS = mix(mix(0.06, 0.5, couvre), 0.02 + 0.2 * couvre, reflet);
+	SPECULAR = mix(0.8, 1.0, reflet);
 	// La tranche des lames garde une lueur froide : de nuit, on voit encore qu'on est protégé.
-	EMISSION = mix(givre, vec3(0.55, 0.75, 1.0), 0.5) * (0.10 * biais + 0.32 * tranche + 0.25 * felure + 0.22 * etoile + 0.30 * front + 0.12 * coup * couvre);
-	float a = 0.10 + 0.30 * biais + 0.45 * couvre + 0.45 * tranche + 0.45 * felure + 0.6 * etoile + 0.4 * front;
+	EMISSION = mix(givre, vec3(0.55, 0.75, 1.0), 0.5) * (lueur * (0.10 * biais + 0.32 * tranche + 0.30 * front)
+			+ choc * (0.25 * felure + 0.22 * etoile + 0.12 * coup * couvre + 0.35 * coup * pres * tranche));
+	float a = 0.10 + 0.20 * reflet * tranche + 0.30 * biais + 0.45 * couvre + 0.45 * tranche + 0.45 * felure + 0.6 * etoile + 0.4 * front;
 	ALPHA = clamp(a, 0.0, 0.92) * lame * la * (1.0 - smoothstep(efface * 0.4, efface, eclate)) * (FRONT_FACING ? 1.0 : 0.7);
 }
