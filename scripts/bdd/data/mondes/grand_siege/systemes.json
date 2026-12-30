@@ -19,6 +19,7 @@
 	"dome_magique": false,
 	"tours_du_dome": false,
 	"construction": false,
+	"gare": false,
 	"maitre_d_armes": false,
 	"recompenses_des_vagues": false,
 	"chateau_cassable": false,
