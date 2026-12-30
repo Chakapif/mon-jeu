@@ -181,6 +181,7 @@ func _lancer() -> void:
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
 	_pas_su = plan.get("pas_su", {})
+	await _s_equiper_du_sac()
 	if _dague and _personnage().equipement.obtenir("arme") == "":
 		_joueur_commun.inventaire.ajouter("dague")
 		_joueur_commun.equiper("arme", "dague")
@@ -1548,6 +1549,8 @@ func _mourir(ligne: Dictionary) -> void:
 	_noter(ligne["notes"][-1])
 	if compte_avant.get("coffre") != null and compte_avant.get("coffre") != _auto.compte.get("coffre"):
 		ligne["bloque"] = "coffre personnel changé par la mort"
+	if _personnage().equipement.obtenir("arme") == "":
+		await _s_equiper_du_sac()  # tout perdu : les armes de départ sont de nouveau au fond du sac
 
 
 # --- Gestes ---------------------------------------------------------------------
@@ -1629,6 +1632,51 @@ func _clic(ou: Vector2, bouton: MouseButton) -> void:
 	_souris(ou, bouton, false)
 	await process_frame
 	await process_frame
+
+
+## Comme un joueur : B ouvre le sac, clic droit sur chaque objet dont la bulle dit « équiper »
+## (les armes de départ sont au fond du sac), B le referme. Une arme en main suffit : il ne
+## prend pas une deuxième arme à la place de la première.
+func _s_equiper_du_sac() -> void:
+	var hud: Node = null
+	for n: Node in _scene.find_children("*", "", true, false):
+		if n.get("grille_objets") != null:
+			hud = n
+			break
+	if hud == null:
+		_noter("sac : pas d'écran du sac trouvé")
+		return
+	await _appuyer(KEY_B)
+	await _attendre(0.3)
+	var pris: PackedStringArray = []
+	for fois in 12:
+		var grille: Control = hud.grille_objets
+		var case_: Control = null
+		for c: Node in grille.get_children():
+			var cle := str(c.get("cle")) if c.get("cle") != null else ""
+			if cle == "" or cle in pris or not (c is Control) or not str((c as Control).tooltip_text).contains("équiper"):
+				continue
+			if _personnage().equipement.obtenir("arme") != "" and _est_une_arme(cle):
+				continue
+			case_ = c
+			break
+		if case_ == null:
+			break
+		var cle_prise := str(case_.get("cle"))
+		pris.append(cle_prise)
+		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.2)
+	await _appuyer(KEY_B)
+	if not pris.is_empty():
+		_noter("sac : clic droit sur %s ; arme en main « %s »" % [", ".join(pris), _personnage().equipement.obtenir("arme")])
+
+
+func _est_une_arme(cle: String) -> bool:
+	var id := cle.get_slice(":", 0)
+	for mot in ["epee", "dague", "hache", "arc", "arbalete", "baton", "lance", "masse", "marteau", "baguette", "sceptre"]:
+		if id.begins_with(mot):
+			return true
+	return false
 
 
 func _cliquer(cible: Control) -> void:
