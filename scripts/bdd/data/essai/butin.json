@@ -1,4 +1,25 @@
 {
+	"_sans_hasard": "PROVISOIRE (sujet butin, issue #9, docs/conception/2026-12-30-butin-sans-hasard.md) : aucun tirage. Chaque source donne toujours la même chose, une fois par héros ; un ennemi ordinaire, toujours autant de pièces, une potion toutes les potion_toutes_les victoires, et son arme blanche tant que le héros n'en a pas. « arme » : l'arme du style tenu. Les quêtes, les coffres et les marchands viendront ensuite.",
+	"sans_hasard": {
+		"ennemi_ordinaire": {"pieces": 25, "potion": "potion_vie", "potion_toutes_les": 10, "arme_blanche": true},
+		"sources": {
+			"ennemi:feux_fonceur": {"objets": [{"objet": "casque", "rarete": "peu_commun"}]},
+			"ennemi:gobelin_voleur": {"objets": [{"objet": "gantelets", "rarete": "peu_commun"}]},
+			"ennemi:gardien_ogre": {"objets": [{"objet": "brassards", "rarete": "peu_commun"}], "pieces": 150},
+			"ennemi:gardien_yeti": {"objets": [{"objet": "collier", "rarete": "peu_commun"}], "pieces": 150},
+			"ennemi:gardien_elementaire": {"objets": [{"objet": "anneau_vie", "rarete": "peu_commun"}], "pieces": 150},
+			"ennemi:gardien_geant": {"objets": [{"objet": "arme", "rarete": "rare"}], "pieces": 150},
+			"ennemi:necromancien": {"objets": [{"objet": "gemme", "rarete": "peu_commun"}], "pieces": 100},
+			"ennemi:elephant_guerre": {"objets": [{"objet": "anneau_esprit", "rarete": "peu_commun"}], "pieces": 100},
+			"ennemi:garde_du_tumulus": {"objets": [{"objet": "cape", "rarete": "rare"}]},
+			"ennemi:gardien_orages": {"objets": [{"objet": "cuirasse", "rarete": "epique"}], "pieces": 600},
+			"ennemi:roi_du_tumulus": {"objets": [{"objet": "casque", "rarete": "epique"}], "pieces": 600},
+			"ennemi:garm": {"objets": [{"objet": "collier", "rarete": "epique"}], "pieces": 600},
+			"ennemi:dragon_boss": {"objets": [{"objet": "arme", "rarete": "epique"}]},
+			"ennemi:vorndrak": {"objets": [{"objet": "cape", "rarete": "epique"}]},
+			"ennemi:seigneur_draugr": {"objets": [{"objet": "epaulieres", "rarete": "epique"}], "pieces": 600}
+		}
+	},
 	"cases_sac": 32,
 	"reduction_par_point_armure": 0.002,
 	"attente_potion_s": 10,

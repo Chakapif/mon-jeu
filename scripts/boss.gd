@@ -1201,6 +1201,10 @@ func _laisser_butin() -> void:
 	var gains: Dictionary = reglages["butin"]
 	# Différé : le message vient après ceux de la progression.
 	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
+	if _laisser_butin_fixe(CorpsBoss.duree(reglages["duree_cadavre"]), hauteur_visee * 0.6):
+		if butin.is_empty():
+			duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
+		return
 	butin = Butin.du_boss(gains, tirage)
 	if butin.is_empty():
 		duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])

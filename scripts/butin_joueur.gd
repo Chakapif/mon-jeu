@@ -411,11 +411,13 @@ func fouiller(corps: Node3D) -> bool:
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
 	var tire: String = trouve["id"]
-	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
+	# Sans hasard (gains_fixes.gd), l'objet est déjà fait : « cle », ramassé tel quel.
+	if not trouve.has("cle"):
+		trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
 	if trouve["id"] != tire:
 		var pourquoi := "aucun équipement ne servirait" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
 		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
-	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
+	var cle: String = trouve["cle"] if trouve.has("cle") else Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
 	var tendance: String = objet.get("tendance", "")

@@ -105,6 +105,11 @@ var compagnon := {}
 ## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
 var cadeaux = []
 
+## Butin sans hasard (gains_fixes.gd) : les sources déjà gagnées par ce héros, et ses
+## victoires sur des ennemis ordinaires (une potion toutes les N).
+var gains_fixes: Array = []
+var victoires_ordinaires := 0
+
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
@@ -667,6 +672,8 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not gains_fixes.is_empty() or victoires_ordinaires > 0:
+		donnees["gains_fixes"] = {"sources": gains_fixes.duplicate(), "victoires": victoires_ordinaires}
 	if not compagnon.is_empty():
 		donnees["compagnon"] = compagnon.duplicate(true)
 	if sorts_vus != null:
@@ -727,6 +734,14 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var recus = donnees.get("cadeaux")
 	cadeaux = recus.duplicate() if recus is Array else null
+	var gagnes = donnees.get("gains_fixes")
+	gains_fixes = []
+	victoires_ordinaires = 0
+	if gagnes is Dictionary:  # une partie d'avant : rien de gagné, rien de perdu
+		if gagnes.get("sources") is Array:
+			gains_fixes = gagnes["sources"].filter(func(source) -> bool: return source is String)
+		var victoires = gagnes.get("victoires")
+		victoires_ordinaires = maxi(int(victoires), 0) if victoires is float or victoires is int else 0
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:

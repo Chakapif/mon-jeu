@@ -96,6 +96,7 @@ const FORME_JOUEUR := {
 	"barre_objets": [],
 	"talents": {"rangs": {"*": TYPE_FLOAT}, "barres": {"*": []}, "perdus": []},
 	"cadeaux": [],
+	"gains_fixes": {"sources": [], "victoires": TYPE_FLOAT},
 	"proteges": [],
 	"attentes": {"*": TYPE_FLOAT},
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},

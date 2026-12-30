@@ -346,7 +346,8 @@ func _mourir() -> void:
 # Toujours sa bourse. S'il avait volé, l'objet volé d'abord, et une fois sur deux un objet
 # en plus, de la même couleur.
 func _laisser_butin() -> void:
-	var bourse := tirage.randi_range(_reglages["prime"]["bourse"][0], _reglages["prime"]["bourse"][1])
+	var bourse := GainsFixes.milieu(_reglages["prime"]["bourse"]) if GainsFixes.actif() \
+		else tirage.randi_range(_reglages["prime"]["bourse"][0], _reglages["prime"]["bourse"][1])
 	var objets: Array = []
 	var larcin: RefCounted = get_node("/root/Joueur").larcin
 	if _emporte and not larcin.est_vide():  # vide : le héros est mort pendant la fuite
@@ -354,12 +355,14 @@ func _laisser_butin() -> void:
 		larcin.laisser_sur(self, bourse)
 		objets.append({Larcin.VOLE: true, "id": cle.get_slice(":", 0) if cle != "" else Butin.MONNAIE,
 			"rarete": _rarete_prise, "quantite": 1 if cle != "" else larcin.pieces})
-		if tirage.randf() < float(_reglages["prime"]["objet_en_plus"]):
+		if not GainsFixes.actif() and tirage.randf() < float(_reglages["prime"]["objet_en_plus"]):
 			# Aucun corps ne laisse un légendaire : au mieux, la couleur juste en dessous.
 			var rarete := _rarete_prise if _rarete_prise != Butin.LEGENDAIRE else "epique"
 			objets.append(Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, {rarete: 1.0}))
 	else:
 		objets.append({"id": Butin.MONNAIE, "rarete": Butin.RARETE_COMMUNE, "quantite": bourse})
+	if GainsFixes.actif():  # sans hasard : sa pièce, la première fois
+		objets.append_array(GainsFixes.gagner(get_node("/root/Joueur"), "ennemi:" + str(donnees["id"])))
 	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
 	butin = objets.pop_front()
 	autres_butins = objets

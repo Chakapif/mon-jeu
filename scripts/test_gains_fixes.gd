@@ -1,0 +1,146 @@
+extends SceneTree
+## =============================================================================
+## test_gains_fixes.gd — Le butin sans hasard : chaque source, une fois par héros
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_gains_fixes.gd
+## Sans scène : les réglages de la carte d'essai, l'autoload Joueur, gains_fixes.gd.
+## - éteint sur la carte de jeu et sur Jeanzantest, allumé sur la carte d'essai et au siège ;
+## - une source donne sa pièce une fois à ce héros, jamais deux, et de nouveau à un
+##   nouveau héros ;
+## - un ennemi ordinaire : toujours autant, une potion toutes les N victoires, son arme
+##   blanche tant que le héros n'en a pas ;
+## - rien n'est tiré au sort : le hasard de Godot n'avance pas, et deux héros pareils
+##   reçoivent exactement la même chose ;
+## - une partie d'avant (sans « gains_fixes »), avec ses légendaires et son niveau, les garde.
+## Code de sortie 1 si un test échoue.
+
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
+const Butin := preload("res://scripts/butin.gd")
+const PARTIE_D_AVANT := {
+	"personnage": {"nom": "Héros", "classe": "mj", "niveau": 42,
+		"equipement": {"arme": "epee:legendaire:40", "casque": "casque:legendaire:38"}},
+	"inventaire": {"hache:legendaire:30": 1, "arc:epique:41": 1}, "pieces": 1234,
+}
+
+var _echecs := 0
+var _joueur: Node
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	_joueur = root.get_node("Joueur")
+	_tester_les_cartes()
+	Catalogue.choisir_reglages("essai")
+	_joueur.reinitialiser()
+	_tester_une_fois_par_heros()
+	_tester_l_ennemi_ordinaire()
+	_tester_sans_hasard()
+	_tester_la_sauvegarde()
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester_les_cartes() -> void:
+	print("\n-- Où c'est allumé")
+	Catalogue.choisir_reglages("")
+	_verifier(not GainsFixes.actif(), "carte de jeu : le butin d'avant")
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(not GainsFixes.actif(), "Jeanzantest : le butin d'avant")
+	Catalogue.choisir_reglages("essai")
+	_verifier(GainsFixes.actif(), "carte d'essai : sans hasard")
+	var sources: Dictionary = GainsFixes.reglages()["sources"]
+	var violets := sources.values().filter(func(ligne: Dictionary) -> bool:
+		return ligne["objets"].any(func(o: Dictionary) -> bool: return o["rarete"] == "epique"))
+	var emplacements := {}
+	for ligne: Dictionary in violets:
+		for o: Dictionary in ligne["objets"]:
+			var id: String = o["objet"]
+			emplacements[GainsFixes.ARME if id == GainsFixes.ARME else Catalogue.obtenir_objet(id)["emplacement"]] = true
+	_verifier(emplacements.size() == violets.size(), "chaque violet a son emplacement : %d violets, %d emplacements" % [violets.size(), emplacements.size()])
+	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
+		return ligne["objets"].all(func(o: Dictionary) -> bool: return o["rarete"] != Butin.LEGENDAIRE)),
+		"aucune source ne donne de légendaire")
+	_verifier(sources.keys().all(func(source: String) -> bool:
+		return source == "ennemi:vorndrak" or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty()),
+		"chaque source est un ennemi qui existe")
+
+
+func _tester_une_fois_par_heros() -> void:
+	print("\n-- Une fois par héros")
+	var premiere := GainsFixes.gagner(_joueur, "ennemi:garm")
+	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("collier:epique"),
+		"Garm donne son collier violet et ses pièces : %s" % [premiere])
+	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "le même héros ne le regagne pas")
+	var corps := {"id": "garm", "famille": "gardien"}
+	_verifier(GainsFixes.d_un_ennemi(_joueur, corps).is_empty(), "son corps, la deuxième fois, ne porte rien")
+	_joueur.reinitialiser()  # la mort : un nouveau héros
+	var encore := GainsFixes.gagner(_joueur, "ennemi:garm")
+	_verifier(encore.size() == 2 and encore[0]["id"] == "collier", "un nouveau héros le regagne")
+	_verifier(GainsFixes.gagner(_joueur, "lieu:inconnu").is_empty(), "une source inconnue ne donne rien")
+
+
+func _tester_l_ennemi_ordinaire() -> void:
+	print("\n-- Un ennemi ordinaire")
+	_joueur.reinitialiser()
+	var squelette := Catalogue.obtenir_pnj("squelette_guerrier")
+	var ordinaire: Dictionary = GainsFixes.reglages()["ennemi_ordinaire"]
+	var toutes_les := int(ordinaire["potion_toutes_les"])
+	var potions := 0
+	var armes := 0
+	for i in toutes_les * 3:
+		var laisse := GainsFixes.d_un_ennemi(_joueur, squelette)
+		if i < 2:
+			_verifier(laisse.any(func(o: Dictionary) -> bool: return o["id"] == Butin.MONNAIE and o["quantite"] == int(ordinaire["pieces"])),
+				"victoire %d : %d pièces" % [i + 1, int(ordinaire["pieces"])])
+		potions += laisse.filter(func(o: Dictionary) -> bool: return o["id"] == ordinaire["potion"]).size()
+		for o: Dictionary in laisse:
+			if str(Catalogue.obtenir_objet(o["id"]).get("emplacement", "")) == "arme":
+				armes += 1
+				_verifier(o["rarete"] == Butin.RARETE_COMMUNE, "son arme est blanche")
+				_joueur.inventaire.ajouter(o["cle"], 1)
+	_verifier(potions == 3, "une potion toutes les %d victoires : %d en %d" % [toutes_les, potions, toutes_les * 3])
+	_verifier(armes == 1, "son arme blanche une fois, tant que le héros n'en a pas : %d" % armes)
+
+
+func _tester_sans_hasard() -> void:
+	print("\n-- Aucun tirage")
+	var vus: Array = []
+	for essai in 2:
+		_joueur.reinitialiser()
+		seed(1234)
+		var temoin := randi()
+		seed(1234)
+		var tout: Array = []
+		for pnj: Dictionary in Catalogue.lister_pnjs():
+			tout.append(GainsFixes.d_un_ennemi(_joueur, pnj))
+		for source: String in GainsFixes.reglages()["sources"]:
+			tout.append(GainsFixes.gagner(_joueur, source))
+		_verifier(randi() == temoin, "partie %d : le hasard de Godot n'a pas servi" % (essai + 1))
+		vus.append(var_to_str(tout))
+	_verifier(vus[0] == vus[1], "deux héros pareils reçoivent exactement la même chose")
+
+
+func _tester_la_sauvegarde() -> void:
+	print("\n-- Les parties existantes")
+	_joueur.reinitialiser()
+	_joueur.charger_dictionnaire(JSON.parse_string(JSON.stringify(PARTIE_D_AVANT)))
+	_verifier(_joueur.personnage.obtenir_niveau() == 42, "une partie d'avant garde son niveau")
+	_verifier(_joueur.personnage.arme_de_combat() == "epee:legendaire:40", "et son arme légendaire portée")
+	_verifier(_joueur.inventaire.vers_dictionnaire().has("hache:legendaire:30"), "et son légendaire du sac")
+	_verifier(_joueur.inventaire.pieces == 1234, "et son argent")
+	_verifier(_joueur.gains_fixes.is_empty(), "elle n'a encore rien gagné sans hasard : tout reste à gagner")
+	GainsFixes.gagner(_joueur, "ennemi:roi_du_tumulus")
+	var relue: Dictionary = _joueur.vers_dictionnaire()
+	_joueur.reinitialiser()
+	_joueur.charger_dictionnaire(relue)
+	_verifier(GainsFixes.deja(_joueur, "ennemi:roi_du_tumulus"), "ce qui est gagné se sauvegarde avec la partie")
+	_verifier(_joueur.personnage.arme_de_combat() == "epee:legendaire:40", "le légendaire est toujours là")
