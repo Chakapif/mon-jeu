@@ -8,6 +8,10 @@ extends Node3D
 ## toutes les cartes : la partie est perdue, et la nuit avec elle. La porte de la grande salle
 ## enfoncée tue aussi. La nuit est gagnée si l'un et l'autre tiennent jusqu'à l'aube.
 ##
+## Deux façons d'y venir. Du menu ou par « /lieu siege », c'est un essai : une partie à part, qui ne
+## touche jamais la vraie. Le vrai siège (Sauvegarde.partir_en_visite()) se joue avec le héros du
+## joueur : ce qu'il gagne revient avec lui, et sa mort est la vraie.
+##
 ## À l'écran, seulement l'état de cette porte et ce qu'on y joue (etat_de_la_porte.gd). Pour le
 ## reste, les feux, les cors et la cadence disent où aller.
 ## Réglages : data/mondes/grand_siege/nuit.json. Trace : « [siege] » dans le journal.
@@ -335,6 +339,8 @@ func _ranger() -> void:
 
 ## « /nuit belier » : la nuit repart de ce moment, pour l'essayer (nuit.json, « moments »).
 func aller_au_moment(mots: PackedStringArray) -> String:
+	if get_node("/root/Sauvegarde").en_visite():
+		return "Pas pendant le vrai siège."
 	var moments: Dictionary = reglages["moments"]
 	var nom := " ".join(mots).to_lower()
 	if not moments.has(nom):
@@ -377,7 +383,8 @@ func recommencer() -> void:
 		lui.global_position = Vector3(ou[0], ou[1], ou[2])
 		lui.velocity = Vector3.ZERO
 		lui.reset_physics_interpolation()
-		Tenue.remplir(get_node("/root/Joueur"), reglages["heros"])
+		if not get_node("/root/Sauvegarde").en_visite():
+			Tenue.remplir(get_node("/root/Joueur"), reglages["heros"])
 		get_node("/root/Joueur").personnage.restaurer_tout()
 
 
