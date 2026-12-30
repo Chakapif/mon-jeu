@@ -227,7 +227,9 @@ func _tester_places() -> void:
 				soucis.append("la fenêtre couvre : %s" % nom)
 		# Le bouton des essais est rangé sous la minimap, ou en haut au milieu.
 		var voisins: Array = _scene.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
-			return b.is_visible_in_tree() and b.get_viewport() == root and not _hud.is_ancestor_of(b))
+			# La liste « À tester » se dessine sous les fenêtres (panneau_essais.gd, layer 0) : la couvrir est permis.
+			return b.is_visible_in_tree() and b.get_viewport() == root and not _hud.is_ancestor_of(b) \
+				and (b.get_canvas_layer_node() == null or b.get_canvas_layer_node().layer > 0))
 		if voisins.is_empty():
 			soucis.append("aucun bouton autour")
 		voisins.append_array([_scene.find_child("ZoneMinimap", true, false),
