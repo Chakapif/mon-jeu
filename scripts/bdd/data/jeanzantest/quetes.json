@@ -6,5 +6,10 @@
 			"experience": 100,
 			"surprise": true
 		}
+	},
+	{
+		"id": "quete_squelettes",
+		"_recompense": "Comme avant le sujet butin : la carte d'essai donne un vert au choix, celle-ci garde le légendaire.",
+		"recompense": {"niveaux": 1, "choix": {"phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0}}
 	}
 ]

@@ -7,7 +7,7 @@
 			"niveaux": 1,
 			"choix": {
 				"phrase": "Choisis une pièce de mon trésor : elle est à toi.",
-				"rarete": "legendaire",
+				"rarete": "peu_commun",
 				"liste": "equipements",
 				"argent": 1.0
 			}

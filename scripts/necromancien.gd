@@ -263,9 +263,10 @@ func _mourir() -> void:
 	super()
 
 
-# Toujours un équipement, rare ou mieux.
+# Toujours un équipement : rare ou mieux, ou les chances de sa source (butin.json).
 func _laisser_butin() -> void:
-	butin = Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, _reglages["butin"].duplicate())
+	var parts := Butin.raretes_d_un_ennemi(donnees, "")
+	butin = Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, _reglages["butin"].duplicate() if parts.is_empty() else parts)
 	if butin.is_empty():
 		return
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_butin"])

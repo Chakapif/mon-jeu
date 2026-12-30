@@ -195,12 +195,31 @@ static func au_niveau(joueur: Node, id: String, rarete: String = RARETE_COMMUNE)
 static func rarete_pour_battre(cle_objet: String, a_battre: float, rng: RandomNumberGenerator = null,
 		tendance := "", utile := "") -> String:
 	var trouvee: String = objet_possede(cle_objet)["rarete"]
+	if not rarete_qui_monte():
+		return trouvee
 	var voulue := _premiere_qui_bat(cle_objet, a_battre, tendance, utile)
 	if voulue == LEGENDAIRE and trouvee != LEGENDAIRE:
 		var tirage := randf() if rng == null else rng.randf()
 		if tirage >= float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", 0.0)):
 			return trouvee
 	return trouvee if voulue == "" else voulue
+
+
+## Faux avec "montee_de_rarete": false (butin.json) : un objet trouvé garde la rareté
+## tirée au sort, et la rareté reste rare. Vrai par défaut.
+static func rarete_qui_monte() -> bool:
+	return bool(Catalogue.reglages_butin().get("montee_de_rarete", true))
+
+
+## Les chances de chaque couleur pour ce que laisse l'ennemi [param pnj] (entrée de
+## pnjs.json) : la table de sa source dans "raretes_des_sources" de butin.json. Sa source
+## est dans "source_des_ennemis", d'après son id, sinon sa famille ; sinon [param defaut].
+## {} : rien de prévu, chacun garde ses chances (celles de raretes.json pour un ennemi).
+static func raretes_d_un_ennemi(pnj: Dictionary, defaut := "ordinaire") -> Dictionary:
+	var reglages := Catalogue.reglages_butin()
+	var noms: Dictionary = reglages.get("source_des_ennemis", {})
+	var source := str(noms.get(str(pnj.get("id", "")), noms.get(str(pnj.get("famille", "")), defaut)))
+	return reglages.get("raretes_des_sources", {}).get(source, {}).duplicate()
 
 
 # "" si aucune rareté ne suffit.
@@ -233,7 +252,10 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 		return id
 	var plafonds: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	plafonds.erase(LEGENDAIRE)
-	for plafond: String in [LEGENDAIRE] if rarete == LEGENDAIRE else [plafonds.back(), LEGENDAIRE]:
+	var essayes: Array = [LEGENDAIRE] if rarete == LEGENDAIRE else [plafonds.back(), LEGENDAIRE]
+	if not rarete_qui_monte():  # il restera de la couleur tirée
+		essayes = [rarete]
+	for plafond: String in essayes:
 		if cote(joueur, au_niveau(joueur, id, plafond)) > a_battre.get(sorte, 0):
 			return id
 		# Tout ce qui, avec cette rareté, battrait ce que le joueur a de mieux.
@@ -441,8 +463,8 @@ static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := fals
 			var armes: Array = reglages["armes_legendaires"].filter(
 				func(id: String) -> bool: return _existe({"objet": id}))
 			return {"id": armes[rng.randi_range(0, armes.size() - 1)], "rarete": LEGENDAIRE, "quantite": 1}
-		"equipement":
-			return tirer(reglages.get("equipements", []), rng)
+		"equipement":  # "raretes" du coffre, ou celles de raretes.json
+			return tirer(reglages.get("equipements", []), rng, reglages.get("raretes", {}).duplicate())
 		"lingot":
 			var trouvaille := tirer(butin.get("pieces", []), rng)
 			return {"id": LINGOT, "rarete": RARETE_COMMUNE,

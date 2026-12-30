@@ -332,7 +332,8 @@ func _laisser_butin() -> void:
 		super()
 		return
 	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
-	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
+	var parts := Butin.raretes_d_un_ennemi(donnees, "")  # sa source dans butin.json, s'il en a une
+	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate() if parts.is_empty() else parts)
 	if butin.is_empty():
 		return
 	duree_cadavre = CorpsBoss.duree(duree_corps)

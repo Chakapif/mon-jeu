@@ -1,12 +1,14 @@
 {
-	"remplissage_s": 30,
+	"_butin_rare": "PROVISOIRE (sujet butin) : remplis en dix minutes comme la base, plus aucun légendaire. Coffre ordinaire 30/50/19/1 ; coffre de tour 0/25/60/15 (blanc, vert, bleu, violet).",
+	"remplissage_s": 600,
 	"liste_legendaire": "equipements",
 	"jamais_deux_sans_equipement": true,
 	"equipements": [
 		{"liste": "equipements", "poids": 1}
 	],
+	"raretes": {"commun": 30, "peu_commun": 50, "rare": 19, "epique": 1},
 	"contenu": [
-		{"categorie": "legendaire", "poids": 5},
+		{"categorie": "legendaire", "poids": 0},
 		{"categorie": "equipement", "poids": 65},
 		{"categorie": "lingot", "poids": 10, "poids_sans_a_lancer": 15},
 		{"categorie": "pieces", "poids": 3, "poids_sans_a_lancer": 5},
@@ -15,9 +17,10 @@
 	],
 	"sortes": {
 		"tour": {
+			"raretes": {"peu_commun": 25, "rare": 60, "epique": 15},
 			"contenu": [
-				{"categorie": "legendaire", "poids": 10},
-				{"categorie": "equipement", "poids": 90}
+				{"categorie": "legendaire", "poids": 0},
+				{"categorie": "equipement", "poids": 100}
 			]
 		}
 	}

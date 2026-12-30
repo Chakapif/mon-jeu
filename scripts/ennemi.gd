@@ -1271,10 +1271,12 @@ func _laisser_butin() -> void:
 	if joueur != null and not _tenue_deja_par_terre():
 		objets.append(Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense))
 	if (objets.is_empty() or objets[0].is_empty()) and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
+		# Celles de sa vague, sinon celles de sa source (butin.json), sinon raretes.json.
+		var parts := raretes_du_butin if not raretes_du_butin.is_empty() else Butin.raretes_d_un_ennemi(donnees)
 		for i in int(donnees["tirages_butin"]):
-			objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))  # tirer() remplit ce qu'il reçoit
+			objets.append(Butin.butin_de(donnees, tirage, parts.duplicate()))  # tirer() remplit ce qu'il reçoit
 			if gain_en_plus > 0.0 and not objets[-1].is_empty() and tirage.randf() < gain_en_plus:
-				objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))
+				objets.append(Butin.butin_de(donnees, tirage, parts.duplicate()))
 	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
 	if objets.is_empty():
 		return

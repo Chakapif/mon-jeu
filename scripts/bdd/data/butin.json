@@ -15,6 +15,7 @@
 	"reduction_armure_max": 0.7,
 	"gain_par_niveau_objet": 0.1,
 	"chance_de_monter_en_legendaire": 0.1,
+	"montee_de_rarete": true,
 	"tout_au_maximum": [],
 	"attente_potion_s": 0,
 	"categories": [
@@ -33,6 +34,9 @@
 	],
 	"boss": [],
 	"raretes_boss": {},
+	"_raretes_des_sources": "Chances de chaque couleur par source de butin, total 100. source_des_ennemis : la source d'un ennemi, par id puis par famille ; un ennemi absent prend « ordinaire ». Vide : celles de raretes.json, ou celles de l'ennemi.",
+	"raretes_des_sources": {},
+	"source_des_ennemis": {},
 	"armures": [
 		{"objet": "casque", "poids": 1},
 		{"objet": "cuirasse", "poids": 1},

@@ -18,6 +18,8 @@
 		{"objet": "casque", "poids": 2},
 		{"objet": "cuirasse", "poids": 2}
 	],
+	"_raretes": "Chances de chaque couleur pour un équipement de coffre. Vide : celles de raretes.json. Une sorte (« sortes ») peut avoir les siennes.",
+	"raretes": {},
 	"contenu": [
 		{"categorie": "legendaire", "poids": 2},
 		{"categorie": "lingot", "poids": 28},
