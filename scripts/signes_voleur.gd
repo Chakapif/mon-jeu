@@ -43,6 +43,24 @@ func _charger_le_sac() -> void:
 	attache.add_child(_sac)
 	if not ObjetsRealistes.actif():  # l'autre est déjà vieux
 		_vieillir(_sac)
+	elif ObjetsRealistes.fiche()["portes_ternis"].has(fiche["sac"]):
+		var t: Array = ObjetsRealistes.fiche()["portes_ternis"][fiche["sac"]]
+		_ternir(_sac, Color(t[0], t[1], t[2]))
+
+
+# Une toile ne brille pas : aucun reflet, et la couleur assombrie.
+func _ternir(sac: Node3D, teinte: Color) -> void:
+	for maille: MeshInstance3D in sac.find_children("*", "MeshInstance3D", true, false):
+		for i in maille.mesh.get_surface_count():
+			var matiere := maille.mesh.surface_get_material(i) as BaseMaterial3D
+			if matiere != null:
+				matiere = matiere.duplicate()
+				matiere.albedo_color *= teinte
+				matiere.metallic = 0.0
+				matiere.roughness = 1.0
+				matiere.roughness_texture = null
+				matiere.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+				maille.set_surface_override_material(i, matiere)
 
 
 func _vieillir(sac: Node3D) -> void:
