@@ -24,6 +24,8 @@ signal baisse
 signal tire(arrivee: Vector3, normale: Vector3, touche: Node3D, tete: bool)
 signal recharge_commencee(duree: float)
 signal recharge_finie
+## « chargeur_retire », « chargeur_mis » ou « culasse ».
+signal temps_de_recharge(lequel: String)
 signal or_eclate(point: Vector3)
 
 const SYSTEME := "soldat_du_futur"
@@ -81,6 +83,8 @@ var _vise := false
 var _grenade_tenue := false
 var _avant_balle := 0.0
 var _depuis_balle := INF
+var _temps_joues := 0
+var _choc := 0.0            # le coup de la balle sur la vue, de 1 à 0
 var _avant_grenade := 0.0
 var _recul := Vector2.ZERO  # degrés : côté, haut
 var _hauteur := 0.0
@@ -327,6 +331,7 @@ func _process(delta: float) -> void:
 	part_visee = move_toward(part_visee, float(_vise and recharge <= 0.0), delta / float(fiche["passage_s"]))
 	_hauteur = move_toward(_hauteur, fiche["hauteur_accroupi_m" if accroupi else "hauteur_debout_m"], 5.0 * delta)
 	_recul = _recul.move_toward(Vector2.ZERO, float(reglages["recul_deg"]["revient_par_s"]) * maxf(_recul.length(), 0.2) * delta)
+	_choc = maxf(_choc - delta * 11.0, 0.0)
 	_rig.sensibilite = float(_avant["sensibilite"]) * vue.fov / float(fiche["champ"])
 	_placer_la_vue()
 	if _grenade_tenue:
@@ -335,11 +340,12 @@ func _process(delta: float) -> void:
 
 func _placer_la_vue() -> void:
 	var fiche: Dictionary = reglages["vue"]
-	vue.fov = lerpf(fiche["champ"], fiche["champ_vise"], smoothstep(0.0, 1.0, part_visee))
+	vue.fov = lerpf(fiche["champ"], fiche["champ_vise"], smoothstep(0.0, 1.0, part_visee)) + float(fiche["choc_champ"]) * _choc
 	var tangage: float = _rig.pitch_pivot.rotation.x + deg_to_rad(_recul.y)
 	vue.global_transform = Transform3D(
 		Basis.from_euler(Vector3(clampf(tangage, -1.55, 1.55), _rig.rotation.y + deg_to_rad(_recul.x), 0.0)),
 		_joueur.get_global_transform_interpolated().origin + Vector3.UP * _hauteur)
+	vue.global_position += vue.global_basis.z * float(fiche["choc_recul_m"]) * _choc
 
 
 # La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan.
@@ -359,6 +365,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if recharge > 0.0:
 		recharge -= delta
+		_jouer_les_temps()
 		if recharge <= 0.0:
 			_remplir()
 	if _gachette and peut_tirer() and _avant_balle <= 0.0:
@@ -403,17 +410,30 @@ func recharger() -> bool:
 	if not en_main or recharge > 0.0 or balles >= int(reglages["fusil"]["balles"]):
 		return false
 	recharge = reglages["fusil"]["recharge_s"]
+	_temps_joues = 0
 	_ecrire_le_chargeur()
-	_son("soldat_chargeur_retire")
 	_montrer_le_chargeur()
 	recharge_commencee.emit(recharge)
 	return true
 
 
+## Où en est la recharge, de 0 à 1.
+func part_de_recharge() -> float:
+	return 1.0 - recharge / float(reglages["fusil"]["recharge_s"]) if recharge > 0.0 else 0.0
+
+
+# Le chargeur sort, le neuf entre, la culasse claque : l'arme bouge et sonne aux mêmes instants.
+func _jouer_les_temps() -> void:
+	var temps: Array = reglages["temps_de_recharge"]["ordre"]
+	while _temps_joues < temps.size() and part_de_recharge() >= float(reglages["temps_de_recharge"][temps[_temps_joues]]):
+		_son("soldat_" + temps[_temps_joues])
+		temps_de_recharge.emit(temps[_temps_joues])
+		_temps_joues += 1
+
+
 func _remplir() -> void:
 	recharge = 0.0
 	balles = int(reglages["fusil"]["balles"])
-	_son("soldat_chargeur_mis")
 	_montrer_le_chargeur()
 	recharge_finie.emit()
 
@@ -443,6 +463,7 @@ func _tirer() -> void:
 	ecart = minf(ecart + lerpf(ecarts["par_balle"], ecarts["par_balle_vise"], part_visee), ecarts["maximum"])
 	var recul: Dictionary = reglages["recul_deg"]
 	_recul += Vector2(randf_range(-1.0, 1.0) * float(recul["cote"]), float(recul["haut"])) * lerpf(1.0, recul["vise_part"], part_visee)
+	_choc = 1.0
 	_son("soldat_tir")
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
@@ -500,10 +521,21 @@ func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
 	if "encaisse_debout" in ennemi:
 		ennemi.encaisse_debout = false
 	_combat.coup_porte.emit(ennemi, donnes)
+	_montrer_l_impact(ennemi, point)
 	_compter("touchees")
 	_compter("tete", int(tete))
 	_compter("degats", donnes)
 	_son("soldat_tete" if tete else "soldat_impact_corps", point)
+
+
+# Un éclat au point touché, et le corps qui accuse le coup.
+func _montrer_l_impact(ennemi: Node3D, point: Vector3) -> void:
+	var sens := (point - vue.global_position).normalized()
+	if EffetsHeros.actifs():
+		EffetsHeros.impact(_carte, ennemi, point, sens, false)
+	var impact: Node = _joueur.get_node_or_null("Impact/ImpactDynamique")
+	if impact != null and ennemi.est_vivant():
+		impact.fremir(ennemi, sens)
 
 
 ## Un coup automatique à distance de ce héros : son niveau, son arme, ses potions, sans ses

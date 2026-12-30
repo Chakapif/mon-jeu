@@ -85,6 +85,13 @@ func _secouer(metres: float) -> void:
 		SecousseCamera.secouer(get_tree(), metres)
 
 
+## Une balle : le corps touché bascule un peu, sans arrêt sur image ni secousse, qui
+## deviendraient continus dans une rafale.
+func fremir(ennemi: Node3D, sens: Vector3) -> void:
+	if "gestes" in ennemi and ennemi.repoussable():
+		_basculer(ennemi, Vector3(sens.x, 0.0, sens.z).normalized(), "leger", 0.0)
+
+
 # Le modèle seul bascule, le corps ne bouge pas. Projeté ou étourdi, il a déjà son
 # inclinaison (signes_controles.gd).
 func _basculer(ennemi: Node3D, sens: Vector3, genre: String, arret: float) -> void:

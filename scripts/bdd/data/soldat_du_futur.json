@@ -6,6 +6,8 @@
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
 	},
+	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent.",
+	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.2, "chargeur_mis": 0.62, "culasse": 0.84 },
 	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
 	"ecart_deg": {
 		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,
@@ -27,7 +29,9 @@
 	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
 	"vue": {
 		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0, "champ_vise": 50.0,
-		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0
+		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0,
+		"_choc": "À chaque balle, la vue recule un instant et s'ouvre d'autant de degrés.",
+		"choc_recul_m": 0.018, "choc_champ": 0.5
 	},
 	"couleur_du_chargeur": "8f9a6b",
 	"_repliques": "Ce que dit un habitant proche, au plus une fois toutes les entre_s.",
@@ -41,7 +45,8 @@
 		"soldat_douille": "une douille qui tombe sur la pierre ; trois variantes",
 		"soldat_vide": "le déclic d'un chargeur vide",
 		"soldat_chargeur_retire": "le chargeur qu'on retire",
-		"soldat_chargeur_mis": "le chargeur neuf qui s'enclenche, puis la culasse",
+		"soldat_chargeur_mis": "le chargeur neuf qui s'enclenche",
+		"soldat_culasse": "la culasse qui claque, à la fin de la recharge",
 		"soldat_impact_decor": "une balle dans la pierre ou la terre ; trois variantes",
 		"soldat_impact_corps": "une balle qui touche un ennemi ; trois variantes",
 		"soldat_tete": "un petit signal sec pour une balle à la tête",

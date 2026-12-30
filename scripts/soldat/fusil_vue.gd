@@ -13,9 +13,12 @@ extends Node3D
 const DOUILLES := 12
 const MARQUES := 32
 const ECLAIR_S := 0.045
-const HANCHE := Vector3(0.13, -0.15, -0.34)
-const OEIL := Vector3(0.0, -0.0945, -0.26)  # le viseur de l'arme au milieu de l'écran
-const COURSE := Vector3(0.02, -0.22, -0.3)
+const CULASSE := Vector3(0.034, 0.02, 0.05)
+const CHARGEUR := Vector3(0.0, -0.1, -0.055)
+const GRANDEUR := 0.8
+const HANCHE := Vector3(0.15, -0.14, -0.46)
+const OEIL := Vector3(0.0, -0.0945 * GRANDEUR, -0.27)  # le viseur de l'arme au milieu de l'écran
+const COURSE := Vector3(0.05, -0.2, -0.42)
 
 var _soldat: Node
 var _chargeur: MeshInstance3D
@@ -24,7 +27,9 @@ var _lampe: OmniLight3D
 var _reste_eclair := 0.0
 var _coup := 0.0          # recul de l'arme, de 1 à 0
 var _balance := 0.0
-var _duree_recharge := 2.0
+var _culasse: MeshInstance3D
+var _claque := 0.0        # la culasse, de 1 à 0
+var _secoue := 0.0        # l'arme qui accuse le chargeur ou la culasse
 var _douilles: MultiMeshInstance3D
 var _vols: Array = []     # [position, vitesse, tour, âge] de chaque douille
 var _douille := 0
@@ -40,6 +45,7 @@ func _init(soldat: Node) -> void:
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	scale = Vector3.ONE * GRANDEUR
 	var metal := _matiere(Color(0.09, 0.095, 0.1), 0.42, 0.75)
 	var toile := _matiere(Color(0.23, 0.24, 0.17), 0.95, 0.0)
 	var gant := _matiere(Color(0.07, 0.07, 0.065), 0.85, 0.0)
@@ -64,7 +70,9 @@ func _ready() -> void:
 		[_boite(0.075, 0.06, 0.095), Vector3(-0.006, -0.038, -0.25)],
 	], gant)
 	_chargeur = _poser([[_boite(0.024, 0.14, 0.058), Vector3.ZERO, Vector3(12, 0, 0)]], metal)
-	_chargeur.position = Vector3(0, -0.1, -0.055)
+	_chargeur.position = CHARGEUR
+	_culasse = _poser([[_boite(0.03, 0.014, 0.03), Vector3.ZERO]], metal)
+	_culasse.position = CULASSE
 	_creer_l_eclair()
 	_creer_les_douilles()
 	_creer_les_marques()
@@ -72,7 +80,7 @@ func _ready() -> void:
 	_soldat.leve.connect(_sur_leve)
 	_soldat.baisse.connect(_sur_baisse)
 	_soldat.tire.connect(_sur_tir)
-	_soldat.recharge_commencee.connect(func(duree: float) -> void: _duree_recharge = duree)
+	_soldat.temps_de_recharge.connect(_sur_temps)
 	_sur_baisse()
 
 
@@ -103,6 +111,8 @@ func _sur_leve() -> void:
 func _sur_baisse() -> void:
 	visible = false
 	_marques.visible = false
+	_claque = 0.0
+	_secoue = 0.0
 	_douilles.visible = false
 	_eclair.visible = false
 	_lampe.visible = false
@@ -122,16 +132,14 @@ func _process(delta: float) -> void:
 	_coup = maxf(_coup - delta * 9.0, 0.0)
 	but.z += _coup * 0.035
 	tour.x += _coup * 0.03
+	_recharger(delta)
 	if _soldat.recharge > 0.0:
-		var part: float = 1.0 - _soldat.recharge / _duree_recharge
-		var bas := smoothstep(0.0, 0.15, part) * (1.0 - smoothstep(0.85, 1.0, part))
-		but += Vector3(-0.03, -0.07, 0.04) * bas
-		tour += Vector3(0.25, 0.1, -0.45) * bas
-		# Le chargeur tombe, le neuf remonte.
-		var sorti := smoothstep(0.12, 0.35, part) * (1.0 - smoothstep(0.5, 0.75, part))
-		_chargeur.position.y = -0.1 - 0.35 * sorti
-	else:
-		_chargeur.position.y = -0.1
+		var part: float = _soldat.part_de_recharge()
+		var bas := smoothstep(0.0, 0.14, part) * (1.0 - smoothstep(0.88, 1.0, part))
+		but += Vector3(-0.05, 0.02, 0.06) * bas
+		tour += Vector3(0.3, 0.12, -0.55) * bas
+	but.y -= _secoue * 0.012
+	tour.x -= _secoue * 0.05
 	position = position.lerp(but, clampf(delta * 18.0, 0.0, 1.0))
 	rotation = rotation.lerp(tour, clampf(delta * 14.0, 0.0, 1.0))
 	if _reste_eclair > 0.0:
@@ -151,6 +159,26 @@ func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -
 	_ejecter()
 	if touche == null and normale != Vector3.ZERO:
 		_marquer(arrivee, normale)
+
+
+# Le chargeur vide tombe, le neuf monte et s'enclenche, la culasse recule et claque.
+func _recharger(delta: float) -> void:
+	_claque = maxf(_claque - delta * 7.0, 0.0)
+	_secoue = maxf(_secoue - delta * 8.0, 0.0)
+	_culasse.position.z = CULASSE.z + 0.07 * sin(_claque * PI)
+	var temps: Dictionary = _soldat.reglages["temps_de_recharge"]
+	var part: float = _soldat.part_de_recharge()
+	var retire: float = temps["chargeur_retire"]
+	var mis: float = temps["chargeur_mis"]
+	var tombe := smoothstep(retire, retire + 0.12, part)
+	var remonte := smoothstep(mis - 0.2, mis, part)
+	_chargeur.position = CHARGEUR + Vector3(-0.05 * (tombe - remonte), -0.4 * (tombe - remonte), 0.03 * (tombe - remonte))
+
+
+func _sur_temps(lequel: String) -> void:
+	_secoue = 1.0 if lequel != "chargeur_retire" else 0.4
+	if lequel == "culasse":
+		_claque = 1.0
 
 
 # --- Ce qui bouge --------------------------------------------------------------------------
@@ -271,8 +299,9 @@ func _creer_l_eclair() -> void:
 	add_child(_eclair)
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color(1.0, 0.76, 0.42)
-	_lampe.light_energy = 1.6
-	_lampe.omni_range = 6.0
+	_lampe.light_energy = 3.2
+	_lampe.omni_range = 18.0
+	_lampe.omni_attenuation = 1.4
 	_lampe.shadow_enabled = false
 	_lampe.position = Vector3(0, 0.05, -0.75)
 	add_child(_lampe)
@@ -327,7 +356,7 @@ func _paquet(maille: Mesh, nombre: int) -> MultiMeshInstance3D:
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
 	add_child(noeud)
-	noeud.global_transform = Transform3D.IDENTITY
+	noeud.global_transform = Transform3D.IDENTITY  # ni la place ni la taille de l'arme
 	return noeud
 
 
@@ -354,6 +383,7 @@ func _creer_la_poussiere() -> void:
 	_poussiere.process_material = regle
 	_poussiere.draw_pass_1 = grain
 	_poussiere.top_level = true
+	_poussiere.scale = Vector3.ONE
 	_poussiere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_poussiere.visibility_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
 	add_child(_poussiere)

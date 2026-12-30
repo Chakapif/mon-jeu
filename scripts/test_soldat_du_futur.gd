@@ -177,6 +177,10 @@ func _tester_la_commande() -> void:
 	var mana: int = _donnees.personnage.obtenir_mana()
 	Commandes.executer("/facon soldat")
 	await _images()
+	var cases: Array = _soldat._interface._cases
+	_verifier(cases.size() == 4 and cases.all(func(c: EmplacementSort) -> bool: return c.image_icone.texture != null) and cases[1].etiquette_info.text == "30 / 30",
+		"quatre cases à icône, 30 balles")
+	_verifier(_soldat._interface._barre.get_global_rect().end.x <= _carte.get_node("Hud").barre_actions.get_global_rect().position.x, "elles ne passent pas sur les boutons du bas")
 	_verifier(_soldat.en_main and _soldat.vue.current and _combat.facon == _soldat, "fusil en main, vue de près")
 	_verifier(sorts.obtenir_barre().size() == barre.size() and sorts.obtenir_barre().all(func(id: String) -> bool: return id == ""), "aucun sort dans la barre")
 	_verifier(JSON.stringify(sorts.vers_dictionnaire()) == garde, "la sauvegarde garde la vraie barre")
@@ -249,9 +253,15 @@ func _tester_un_vrai_combat() -> void:
 	await _physique(10)
 	_verifier(tirees >= 1 and _soldat.balles == 30 - tirees, "clic gauche : %d balles, et plus une après le relâchement" % tirees)
 	_verifier(ennemi.personnage.obtenir_pv() < vie, "l'ennemi visé perd de la vie : %d au lieu de %d" % [ennemi.personnage.obtenir_pv(), vie])
+	_verifier(not get_nodes_in_group("effets_heros").is_empty() or _carte.find_children("Effet_impact_os*", "", false, false).size() > 0, "un éclat d'os au point touché")
+	var temps: Array = []
+	var noter_un_temps := func(lequel: String) -> void: temps.append(lequel)
+	_soldat.temps_de_recharge.connect(noter_un_temps)
 	_touche(KEY_R)
 	_verifier(_soldat.recharge > 0.0, "R : il recharge")
 	await _physique(125)
+	_soldat.temps_de_recharge.disconnect(noter_un_temps)
+	_verifier(temps == ["chargeur_retire", "chargeur_mis", "culasse"], "le chargeur sort, le neuf entre, la culasse claque : %s" % [temps])
 	_verifier(_soldat.balles == 30, "et le chargeur est plein")
 	ennemi.queue_free()
 	await _physique(2)
