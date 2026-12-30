@@ -54,3 +54,13 @@ Chevalier de niveau 8 et plus, touche 5. Pendant la dernière seconde, le héros
 - [ ] Le bleu (`OPACITE_REFLET` dans `scripts/pouvoirs.gd`) : ni trop fort, ni trop pâle, de jour comme de nuit.
 - [ ] La parade, sans bouclier, prévient pareil. Elle ne dure que 2 s : le clignotement en prend la moitié.
 - [ ] Il n'y a pas de bruit, parce que la bulle n'en a pas : en faudrait-il un pour les deux ?
+
+## Le coffre d'essai, derrière Luthien
+
+Dans le donjon, seulement quand le jeu est lancé avec `-- --coffre-d-essai`. Le titre de la fenêtre dit « Coffre d'essai ».
+
+- [ ] Les coiffes, les tenues et la main gauche en haut, les armes et les potions en bas : on trouve un objet d'un coup d'œil ?
+- [ ] Une ligne par couleur, du blanc à l'orange : est-ce clair, ou faut-il écrire le nom des places ?
+- [ ] Clic droit pour prendre, clic droit pour rendre : changer de build va-t-il assez vite ? Le sac n'a que 24 cases.
+- [ ] Ce qu'on range dedans disparaît à la prochaine ouverture : personne n'y perd quelque chose sans le vouloir.
+- [ ] Le lanceur d'essai doit garder sa partie à part : ce qu'on met dans le sac est enregistré avec elle.
