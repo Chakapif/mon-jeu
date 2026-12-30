@@ -328,8 +328,8 @@ func _tester_le_don_sous_condition() -> void:
 		d.note.connect(notes.append)
 		d.avancer()
 		d.finir_etape("anneau")
-		var lame := joueur.inventaire.compter(Butin.cle(pieces[0], "rare")) > 0
-		var autre := joueur.inventaire.compter(Butin.cle(pieces[1], Butin.RARETE_COMMUNE)) > 0
+		var lame: bool = joueur.inventaire.compter(Butin.cle(pieces[0], "rare")) > 0
+		var autre: bool = joueur.inventaire.compter(Butin.cle(pieces[1], Butin.RARETE_COMMUNE)) > 0
 		_verifier(lame == rapporte and autre, "anneau %s : la lame %s, l'autre pièce donnée" % [
 			"rapporté" if rapporte else "pas rapporté", "donnée" if lame else "gardée"])
 		_verifier(rapporte or notes.any(func(n: String) -> bool: return n.begins_with("pièce non donnée")), "au journal")
