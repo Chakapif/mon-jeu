@@ -7,13 +7,13 @@ extends SceneTree
 ##   ... -- --chapitre=<id>      un seul chapitre, même pas encore « pret »
 ##
 ## Le pilote ne triche pas sur ce qui compte : il appuie sur les vraies touches, clique les
-## vrais boutons et se bat avec les sorts de la barre. Il marche mal : pour le coffre et les
-## mannequins, il est posé à côté.
+## vrais boutons et se bat avec les sorts de la barre.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Partie := preload("res://scripts/partie_decouverte.gd")
 const Petites := preload("res://scripts/petites_fenetres.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
@@ -134,7 +134,7 @@ func _lancer() -> void:
 	if _seul != "":
 		await _un_chapitre(_seul)
 	else:
-		await _bouger()
+		await _change()
 		await _combat()
 		await _la_mort()
 		await _libre()
@@ -194,36 +194,42 @@ func _bilan(id: String, note: String) -> void:
 		return
 	await _photo("bilan-" + id)
 	await _cliquer(bilan, note)
+	bilan.find_child("Carte", true, false).get_node("oui").pressed.emit()
+	for choix: Dictionary in _d().chapitre_en_cours()["choix"]:
+		bilan.find_child("Choix%d" % choix["issue"], true, false).get_node("changer").pressed.emit()
 	bilan.find_child("Commentaire", true, false).text_changed.emit("un essai du pilote")
 	if not await _cliquer(bilan, "Suivant"):
 		await _cliquer(bilan, "Finir")
-	_verifier(_d().avancee["avis"].get(id, {}).get("note") == note, "l'avis est gardé")
-	_verifier("un essai du pilote" in FileAccess.get_file_as_string(DOSSIER.path_join("mon-avis.txt")), "il est dans mon-avis.txt")
+	var garde: Dictionary = _d().avancee["avis"].get(id, {})
+	var ecrit := FileAccess.get_file_as_string(DOSSIER.path_join("mon-avis.txt"))
+	_verifier(garde.get("note") == note and garde.get("carte") == "oui", "l'avis est gardé")
+	_verifier("un essai du pilote" in ecrit and "Sur Jeanzantest : oui" in ecrit, "il est dans mon-avis.txt")
+	_verifier(_seul != "" or id != "combat" or "#484, L'esquive parfaite et la mise à mort : à changer" in ecrit, "les choix provisoires aussi")
 
 
-func _bouger() -> void:
-	print("\n-- Chapitre « bouger » --")
-	_debut("bouger")
-	await _photo("bouger")
-	Input.action_press("avancer")
-	_verifier(await _attendre_la_fin("marcher", 20.0), "marcher")
-	Input.action_release("avancer")
+func _change() -> void:
+	print("\n-- Chapitre « change » --")
+	_debut("change")
+	await _photo("change")
+	_verifier(await _attendre_la_fin("talents", 5.0, func() -> void:
+		await _touche(KEY_N)
+		await create_timer(0.5).timeout), "ouvrir les talents")
+	current_scene.get_node("Hud")._fermer_tous_les_panneaux()
 	Input.action_press("pivoter_gauche")
-	_verifier(await _attendre_la_fin("tourner", 10.0), "tourner")
+	_verifier(await _attendre_la_fin("tourner", 10.0), "tourner au clavier")
 	Input.action_release("pivoter_gauche")
-	_verifier(await _attendre_la_fin("sauter", 20.0, func() -> void:
-		Input.action_press("sauter")
-		await create_timer(0.15).timeout
-		Input.action_release("sauter")
-		await create_timer(0.8).timeout), "sauter trois fois")
-	_verifier(await _cliquer(root, "Aller"), "« Y aller » pour le coffre")
-	_verifier(await _attendre_la_fin("coffre", 15.0, func() -> void:
-		await _touche(KEY_F)
-		await create_timer(0.5).timeout), "ouvrir le coffre")
-	_verifier(await _attendre_la_fin("sac", 5.0, func() -> void:
-		await _touche(KEY_B)
-		await create_timer(0.5).timeout), "ouvrir le sac")
-	await _bilan("bouger", "super")
+	for sort: Array in [["dash", "dash"], ["bouclier", "blocage"]]:
+		var case: int = root.get_node("Joueur").personnage.sorts.obtenir_barre().find(sort[1])
+		_verifier(case >= 0 and _d().fenetres.nom_de_touche({"sort": sort[1]}) == str(case + 1), "« %s » : la touche écrite est la bonne, %d" % [sort[1], case + 1])
+		_verifier(await _attendre_la_fin(sort[0], 12.0, func() -> void:
+			await _touche((KEY_1 + case) as Key)
+			await create_timer(0.6).timeout), "lancer « %s » avec sa touche" % sort[1])
+	_verifier(await _cliquer(root, "Toutes"), "« Toutes les touches »")
+	_verifier(_d().fenetres._touches.find_child("Toutes", true, false).text == "Seulement les nouvelles", "elles sont là, et se rangent")
+	await _photo("toutes-les-touches")
+	await _cliquer(root, "Toutes")
+	_verifier(await _cliquer(root, "Fait"), "« Compris »")
+	await _bilan("change", "super")
 	_finies += 1
 
 
@@ -259,29 +265,42 @@ func _combat() -> void:
 	await _images(20)
 	_debut("combat")
 	await _photo("combat")
-	_verifier(await _attendre_la_fin("cible", 8.0, func() -> void: await _touche(KEY_TAB)), "prendre un mannequin pour cible")
-	for sort: Array in [["coup", "coup_puissant"], ["dash", "dash"], ["bouclier", "blocage"]]:
-		var barre: Array = root.get_node("Joueur").personnage.sorts.obtenir_barre()
-		var case := barre.find(sort[1])
-		_verifier(case >= 0, "« %s » est dans la barre" % sort[1])
-		_verifier(_d().fenetres.nom_de_touche({"sort": sort[1]}) == str(case + 1), "sa touche écrite est la bonne : %d" % (case + 1))
-		_verifier(await _attendre_la_fin(sort[0], 12.0, func() -> void:
-			var cible: Node3D = _heros().get_node("Ciblage").cible_actuelle()
-			if sort[1] == "coup_puissant" and cible != null:
-				_heros().global_position = cible.global_position + Vector3(1.6, 0.1, 0)
-			await _touche((KEY_1 + case) as Key)
-			await create_timer(0.6).timeout), "lancer « %s » avec sa touche" % sort[1])
-	for combat: String in ["squelettes", "hache"]:
+	for etape: Dictionary in _d().chapitre_en_cours()["etapes"]:
 		var morts := int(_d().avancee["morts"].get("combat", 0))
-		_verifier(await _cliquer(root, "Aller"), "« Je suis prêt » : %s" % combat)
+		var depart := Engine.get_physics_frames()
+		_verifier(await _cliquer(root, "Aller"), "« %s » : %s" % [etape["bouton"], etape["id"]])
 		await _images(10)
-		if combat == "squelettes":
-			await _photo("combat-squelettes")
-		var gagne: bool = await _attendre_la_fin(combat, 90.0, _se_battre)
+		await _photo("combat-" + etape["id"])
+		var faire := _esquiver if etape["id"] == "esquive" else _se_battre
+		var reussie: bool = await _attendre_la_fin(etape["id"], 150.0, faire)
 		Input.action_release("avancer")
-		_verifier(gagne, "gagner contre : %s, mort %d fois" % [combat, int(_d().avancee["morts"].get("combat", 0)) - morts])
+		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get("combat", 0)) - morts])
+		if not reussie:
+			_d().passer()
 	await _bilan("combat", "moyen")
 	_finies += 1
+
+
+# Attend le gros coup annoncé et part au dernier moment : ce qu'on demande au joueur.
+func _esquiver() -> void:
+	var cible: Node3D = _heros().get_node("Ciblage").cible_actuelle()
+	if cible == null:
+		await _touche(KEY_TAB)
+		return
+	var combat := _heros().get_node("CombatJoueur")
+	var vers: Vector3 = (cible.global_position - _heros().global_position) * Vector3(1, 0, 1)
+	if vers.length() > 2.0:
+		_heros().cap = atan2(vers.x, vers.z)
+		Input.action_press("avancer")
+	else:
+		Input.action_release("avancer")
+	var annonce: Node = null
+	for coup: Node in cible.find_children("*", "", true, false):
+		if coup.get_script() == CoupAnnonce:
+			annonce = coup
+	if annonce != null and annonce.annonce > 0.0 and annonce.annonce < 0.2 and combat.recharge_restante("dash") <= 0.0:
+		Input.action_release("avancer")
+		combat.lancer("dash")
 
 
 # Dans le chapitre « libre » : trois morts, le coup de main, et rien de perdu.
@@ -323,13 +342,19 @@ func _libre() -> void:
 	print("\n-- Chapitre « libre » --")
 	_debut("libre")
 	_verifier(await _cliquer(root, "Passer"), "« Passer » le combat")
-	_verifier(_d().etat_de("libre", "groupe") == "passé" and _etape() == "chateau", "il est noté passé, et la suite s'ouvre")
+	_verifier(_d().etat_de("libre", "bombe") == "passé" and _etape() == "chateau", "il est noté passé, et la suite s'ouvre")
 	await _photo("libre")
 	_verifier(await _cliquer(root, "Aller"), "« Y aller » au château")
-	_verifier(await _cliquer(root, "Fait"), "« C'est fait »")
+	_verifier(await _cliquer(root, "Fait"), "« C'est fini »")
 	await _bilan("libre", "pas_bien")
+	var histoire: Node = _d().fenetres.find_child("Histoire", true, false)
+	_verifier(histoire != null, "après le dernier chapitre, la question sur l'histoire")
+	histoire.find_child("Texte", true, false).text = "la forteresse au début"
+	await _photo("histoire")
+	await _cliquer(histoire, "Suite")
+	_verifier("la forteresse au début" in FileAccess.get_file_as_string(DOSSIER.path_join("mon-avis.txt")), "la réponse est gardée")
 	var fichier: Node = _d().fenetres.find_child("Fichier", true, false)
-	_verifier(fichier != null, "après le dernier chapitre, le fichier à renvoyer")
+	_verifier(fichier != null, "puis le fichier à renvoyer")
 	await _photo("fichier")
 	var zip := ZIPReader.new()
 	_verifier(zip.open(DOSSIER.path_join("a-envoyer.zip")) == OK and "mon-avis.txt" in zip.get_files(), "le zip contient l'avis : %s" % zip.get_files())
@@ -398,8 +423,8 @@ func _reprendre() -> void:
 	current_scene.chemin_choix = ""
 	current_scene.ouvrir_la_decouverte()
 	await _aller(Cartes.CARTES["essai"]["scene"])
-	_verifier(_d().chapitre_en_cours()["id"] == "combat" and _etape() == "dash", "elle reprend au même endroit")
-	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 15, "place et niveau gardés")
+	_verifier(_d().chapitre_en_cours()["id"] == "combat" and _etape() == "vague", "elle reprend au même endroit")
+	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 20, "place et niveau gardés")
 	_finies += 1
 
 
@@ -415,7 +440,7 @@ func _ailleurs() -> void:
 		_verifier(_d() == null and Partie.part_des_coups == 1.0 and root.get_node("Sauvegarde").chemin == attendu
 			and attendu.begins_with(NORMALE.get_basename()), "%s : pas de découverte, sa partie dans %s" % [carte, attendu])
 		_verifier(Catalogue.systeme_actif(Partie.SYSTEME) == (carte == "essai"), "%s : système %s" % [carte, "allumé" if carte == "essai" else "éteint"])
-		_verifier(root.get_node("Sauvegarde").tout_perdu() == (carte != "jeu"), "%s : la mort coûte comme avant" % carte)
+		_verifier(root.get_node("Sauvegarde").tout_perdu() == (carte == "essai"), "%s : la mort coûte comme avant" % carte)
 		_verifier(get_nodes_in_group("mort_gratuite").is_empty(), "%s : aucune mort gratuite" % carte)
 		if carte == "essai":
 			_verifier(get_first_node_in_group("liste_a_tester") != null, "la liste des essais est revenue")

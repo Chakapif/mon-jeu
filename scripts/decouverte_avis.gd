@@ -13,6 +13,8 @@ const ZIP := "a-envoyer.zip"
 const JOURNAUX := "user://logs"
 const JOURNAUX_MAX := 80 << 20  # octets, avant compression
 const NOTES := {"super": "super", "moyen": "moyen", "pas_bien": "pas bien"}
+const CARTE := {"oui": "oui", "non": "non", "a_revoir": "à revoir"}
+const CHOIX := {"va": "ça me va", "changer": "à changer"}
 
 var _decouverte: Node
 
@@ -37,11 +39,17 @@ func texte() -> String:
 			lignes.append("Étapes passées : " + ", ".join(passees.map(func(e: Dictionary) -> String: return e["id"])))
 		var donne: Dictionary = avancee["avis"].get(c["id"], {})
 		lignes.append("Avis : " + NOTES.get(donne.get("note", ""), "pas donné"))
+		lignes.append("Sur Jeanzantest : " + CARTE.get(donne.get("carte", ""), "pas répondu"))
+		for choix: Dictionary in c["choix"]:
+			var issue := str(int(choix["issue"]))
+			lignes.append("  #%s, %s : %s" % [issue, choix["quoi"], CHOIX.get(donne.get("choix", {}).get(issue, ""), "pas répondu")])
 		if str(donne.get("texte", "")) != "":
 			lignes.append("Commentaire : " + str(donne["texte"]))
 		if donne.get("bug", false):
 			lignes.append("A RENCONTRÉ UN BUG dans ce chapitre.")
 		lignes.append("")
+	lignes.append("== Dans l'histoire")
+	lignes.append(avancee["histoire"] if avancee["histoire"] != "" else "rien d'écrit")
 	return "\n".join(lignes)
 
 

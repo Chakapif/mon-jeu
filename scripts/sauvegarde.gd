@@ -41,6 +41,7 @@ extends Node
 ##   --nouvelle-partie     ni lecture ni écriture : la sauvegarde reste intacte
 ##   --sauvegarde=CHEMIN   autre fichier (seul moyen d'activer en --headless) :
 ##                         celui de la carte d'essai ; la carte de jeu y ajoute "_jeu"
+##   --decouverte          toutes les parties à part, dans user://decouverte
 ## En --headless ou avec --scenario=, la sauvegarde automatique est coupée.
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -186,6 +187,11 @@ func _ready() -> void:
 		if argument.begins_with("--sauvegarde="):
 			_autre_chemin = argument.substr("--sauvegarde=".length())
 		scenario = scenario or argument.begins_with("--scenario=")
+	if _autre_chemin == "" and PartieDecouverte.demandee():
+		DirAccess.make_dir_recursive_absolute(PartieDecouverte.dossier)
+		_autre_chemin = PartieDecouverte.chemin("libre.json")
+		if chemin_carnet != "":
+			chemin_carnet = PartieDecouverte.chemin("manches.cfg")
 	if _autre_chemin != "":
 		chemin = _autre_chemin
 

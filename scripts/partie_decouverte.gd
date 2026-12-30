@@ -32,6 +32,11 @@ static func proposee() -> bool:
 	return SYSTEME in load("res://scripts/fiches_essais.gd").systemes_allumes(CARTE)
 
 
+## Lancé avec --decouverte : les parties déjà commencées sur cet ordinateur ne servent pas.
+static func demandee() -> bool:
+	return OS.get_cmdline_user_args().has("--decouverte")
+
+
 static func commencer() -> void:
 	if en_cours:
 		return

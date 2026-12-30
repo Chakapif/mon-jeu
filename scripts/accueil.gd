@@ -5,6 +5,8 @@ extends Control
 ## Scène de démarrage du projet (scenes/accueil.tscn). Arriver ici ferme la
 ## carte précédente (sauvegarde.gd). Pour sauter cet écran, après "--" :
 ##   --carte=jeu, --carte=essai, --carte=jeanzantest, ou le nom d'un monde (cartes.gd)
+##   --decouverte ouvre la découverte guidée ; toutes les parties de ce lancement, jeu
+##   libre compris, s'écrivent à part (sauvegarde.gd)
 ## Le pilotage et le banc d'essai (--scenario=, --agent-port=, --bench) vont
 ## sur la carte de jeu.
 ##
@@ -52,7 +54,10 @@ func _ready() -> void:
 		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
-	if demandee != "" and not _saut_fait:
+	if PartieDecouverte.demandee() and not _saut_fait:
+		_saut_fait = true
+		ouvrir_la_decouverte.call_deferred()
+	elif demandee != "" and not _saut_fait:
 		_saut_fait = true
 		choisir.call_deferred(demandee)
 
@@ -81,7 +86,7 @@ func _proposer_la_decouverte() -> void:
 	var bouton: Button = decouverte.get_node("Bouton")
 	bouton.text = "Découverte guidée"
 	bouton.pressed.connect(ouvrir_la_decouverte)
-	decouverte.get_node("Explication").text = "Une chose à la fois, avec les touches à l'écran. Mourir n'y fait rien perdre."
+	decouverte.get_node("Explication").text = "Ce qu'il y a de nouveau, une chose à la fois. Mourir n'y fait rien perdre."
 	decouverte.get_node("Etat").text = "Nouvelle découverte" if not FileAccess.file_exists(PartieDecouverte.chemin("avancee.json")) \
 		else "Reprendre où tu en étais"
 	if OS.has_feature("testeur"):
