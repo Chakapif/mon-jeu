@@ -3,8 +3,9 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse les premiers de la file, la flèche explosive qu'elle fait revenir, le piqué sur la
-## foule, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
+## La flèche qui traverse les premiers de la file, la flèche explosive, le piqué sur la foule, et
+## le premier sort plus rapide en plein bond. Allumées : test_quatre_coups_elfe.gd. La base vient
+## de test_six_sorts.gd.
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -139,8 +140,10 @@ func _elle_compte_un_seul_tir() -> void:
 			"%s : la dorée l'est pour toute la file %s, puis le compte repart (%d)" % [arme, pris[toutes_les - 1], comptes[toutes_les - 1]])
 
 
+# La règle d'avant les quatre coups, que garde une carte qui prend ces fiches sans ce système.
 func _elle_fait_revenir_la_fleche_explosive() -> void:
-	print("\n-- Chaque tir qui touche rapproche la flèche explosive --")
+	print("\n-- Sans les quatre coups, chaque tir qui touche rapproche la flèche explosive --")
+	Catalogue.forcer_systeme("quatre_coups", false)
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
@@ -179,6 +182,7 @@ func _elle_fait_revenir_la_fleche_explosive() -> void:
 	await _temps(4.5)
 	_verifier(partie and _ennemis.map(_perdu).min() > 0 and is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante(EXPLOSIVE)),
 		"son explosion ne la fait pas revenir (%.2f s)" % _combat.recharge_restante(EXPLOSIVE))
+	Catalogue.forcer_systeme("quatre_coups", true)
 
 
 # Tire la touche 2 et attend que la flèche soit plantée ; null si elle ne l'est jamais.

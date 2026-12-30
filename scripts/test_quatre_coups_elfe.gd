@@ -21,6 +21,7 @@ func _lancer() -> void:
 		_coups_recus.get_or_add(cible.get_instance_id(), []).append(pris))
 	await _trois_en_eventail()
 	await _une_vieille_fleche_plantee()
+	await _les_tirs_ne_rapprochent_plus()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -108,3 +109,17 @@ func _une_vieille_fleche_plantee() -> void:
 	_verifier(_combat.lancer_case(1) and _explosives() == [vieille] and _recus(_ennemis[2]) == [2 * force], "rappuyer fait sauter les trois neuves, pas la vieille %s" % [_recus(_ennemis[2])])
 	await _temps(2.5)
 	_verifier(_explosives().is_empty() and _recus(_ennemis[2]) == [2 * force, force], "la vieille saute seule, au bout de sa mèche %s" % [_recus(_ennemis[2])])
+
+
+func _les_tirs_ne_rapprochent_plus() -> void:
+	print("\n-- Un tir n'enlève plus d'attente à la flèche explosive --")
+	for arme: String in TIRS:
+		await _se_preparer(arme)
+		await _poser(Vector3(0.0, 0.0, 6.0), 900000)
+		await _temps(0.1)
+		_combat._recharges[EXPLOSIVE] = 8.0
+		_combat._recharges["bond"] = 8.0
+		await _tirer_le_premier_sort()
+		_verifier(_perdu(_ennemis[0]) > 0 and is_equal_approx(_reste(EXPLOSIVE), _reste("bond")), "%s : il touche, et elle attend toujours %.1f s" % [arme, _reste(EXPLOSIVE)])
+		var phrase := Styles.explication(Catalogue.obtenir_capacite(TIRS[arme]))
+		_verifier(phrase.ends_with(" ennemis.") and not "{" in phrase, "%s : « %s »" % [arme, phrase])

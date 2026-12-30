@@ -30,7 +30,7 @@ func _lancer() -> void:
 	await _en_courant()
 	await _ce_qui_l_arrete()
 	await _les_autres_sorts_passent()
-	await _la_fleche_explosive_revient_plus_vite()
+	await _les_touches_2_et_4_s_allument()
 	await _sans_bruit_quand_il_ne_peut_pas()
 	await _les_autres_armes()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
@@ -300,22 +300,22 @@ func _les_autres_sorts_passent() -> void:
 	_verifier(get_nodes_in_group("projectiles_joueur").any(func(t: Node) -> bool: return t.has_method("est_plantee") and t.est_plantee()), "la flèche explosive déjà partie se plante quand même")
 
 
-# 15 s, et par tir 0,4 s de moins à l'arc, soit 10,7 s, 0,5 s à l'arbalète, soit 12 s : son
-# explosion frappe plus fort.
-func _la_fleche_explosive_revient_plus_vite() -> void:
-	print("\n-- Chaque tir rapproche la flèche explosive --")
-	for cas in [["arc", 15.0 / (1.0 + 0.4)], ["arbalete", 15.0 / (1.0 + 0.5 / 2.0)]]:
+# Au quatrième tir à l'arc, au deuxième à l'arbalète, qui compte double (quatre_coups.gd).
+func _les_touches_2_et_4_s_allument() -> void:
+	print("\n-- En touchant sans arrêt, la flèche explosive s'allume --")
+	for cas in [["arc", 4], ["arbalete", 2]]:
 		await _en_place(cas[0])
-		_touche(KEY_1, true)
-		await _temps(0.5)
 		_combat._recharges[EXPLOSIVE] = 15.0
-		var depuis := _seconde()
+		_touche(KEY_1, true)
+		var attendait := 0.0
 		for i in 1000:
 			await physics_frame
 			if _combat.recharge_restante(EXPLOSIVE) == 0.0:
 				break
+			attendait = _combat.recharge_restante(EXPLOSIVE)
+		var tirs := _parties(TIRS[cas[0]]).size()
 		_touche(KEY_1, false)
-		_verifier(absf(_seconde() - depuis - cas[1]) <= 0.7, "%s : prête en %.1f s en touchant sans arrêt (voulu : %.1f)" % [cas[0], _seconde() - depuis, cas[1]])
+		_verifier(tirs == cas[1] and _pouvoirs.quatre_coups.est_allumee(EXPLOSIVE) and attendait > 10.0, "%s : allumée au tir %d (voulu : %d), alors qu'elle attendait encore %.1f s" % [cas[0], tirs, cas[1], attendait])
 
 
 func _sans_bruit_quand_il_ne_peut_pas() -> void:
