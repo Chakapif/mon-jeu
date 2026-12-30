@@ -262,6 +262,11 @@ func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Arra
 ## Le rayon au sol d'un arbre (tronc et racines) ou d'un rocher, dessin et collision compris.
 func rayon_au_sol(modele: String, rang: int) -> float:
 	var groupe: Groupe = groupes[modele]
+	return maxf(_pied(modele) * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
+
+
+# Le rayon de son pied (m), à l'échelle 1.
+func _pied(modele: String) -> float:
 	if not _pieds.has(modele):
 		var bas: float = reglages["routes"]["pied"] if _est_un_arbre(modele) else INF
 		var large := 0.0
@@ -269,7 +274,7 @@ func rayon_au_sol(modele: String, rang: int) -> float:
 			if p.y < bas:
 				large = maxf(large, Vector2(p.x, p.z).length())
 		_pieds[modele] = large
-	return maxf(_pieds[modele] * groupe.reperes[rang].basis.x.length(), _ce_qui_bloque(modele, rang))
+	return _pieds[modele]
 
 
 # Le rayon de ce qu'on heurte. Des racines voisines peuvent se mêler, pas des troncs.
@@ -345,10 +350,12 @@ func _semer_au_pied() -> void:
 				for chose: Dictionary in r["choses"]:
 					tirage -= float(chose["chance"])
 					if tirage < 0.0:
-						if routes != null and routes.deborde(Vector2(x, z), float(reglages["routes"]["semis"])):
+						var forme := base.scaled(Vector3.ONE * float(chose["taille"]))
+						# Un tronc couché est plus long que la marge : c'est sa longueur qui compte.
+						if routes != null and routes.deborde(Vector2(x, z), maxf(float(reglages["routes"]["semis"]),
+								_pied(chose["genre"]) * forme.x.length())):
 							break
-						_ajouter(chose["genre"], Transform3D(base.scaled(Vector3.ONE * float(chose["taille"])),
-							Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
+						_ajouter(chose["genre"], Transform3D(forme, Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
 						break
 
 

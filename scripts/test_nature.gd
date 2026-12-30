@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Nature := preload("res://scripts/nature.gd")
 const FonduArbres := preload("res://scripts/fondu_arbres.gd")
+const PAYSAGE := "TreePaysage"  # les arbres de paysage.gd, plantés par la lande seule
 
 var _echecs := 0
 
@@ -51,6 +52,8 @@ func _etat(carte: Node) -> Dictionary:
 	var etat := {}
 	for debut: String in [Arbres.ARBRE, Arbres.ROCHER]:
 		for c: StaticBody3D in _corps(carte, debut):
+			if String(c.name).begins_with(PAYSAGE):
+				continue  # plantés par la lande seule : la carte sans elle ne les a pas
 			var forme: CollisionShape3D = c.get_node("Collision")
 			etat[carte.get_path_to(c)] = [c.global_transform, c.collision_layer, forme.global_transform,
 				forme.disabled, forme.shape.get_class(), snappedf(Arbres.hauteur(c), 0.001),
@@ -154,7 +157,7 @@ func _lancer() -> void:
 		_verifier(not Catalogue.systeme_actif(Nature.SYSTEME) and (absente == null or absente.groupes.is_empty()),
 			"pas de lande")
 		var tous := _corps(carte, Arbres.ARBRE)
-		_verifier(tous.size() == arbres.size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
+		_verifier(tous.size() == arbres.filter(func(c: Node) -> bool: return not String(c.name).begins_with(PAYSAGE)).size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
 			"les %d arbres d'avant" % tous.size())
 		_verifier(carte.get_node("ForestFar/Arbres_Tree1").visible and carte.get_node("DecorsForest/Tree_01/Mesh").visible,
 			"dessinés comme avant")
