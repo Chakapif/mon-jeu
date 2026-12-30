@@ -18,6 +18,7 @@ var repart := false
 var _ennemi: CharacterBody3D
 var _reglages: Dictionary
 var _but: Vector3
+var _regarde: Vector3
 var _place: Vector3      # la sienne autour du but, pour ne pas s'empiler
 var _poursuit := false
 var _rancune := 0.0
@@ -30,8 +31,10 @@ func _init(ennemi: CharacterBody3D, reglages: Dictionary, place: Vector3) -> voi
 	course = ennemi.vitesse
 
 
-func aller(ou: Vector3) -> void:
+## [param regarde] : ce qu'il frappe une fois arrivé.
+func aller(ou: Vector3, regarde: Vector3) -> void:
 	_but = ou
+	_regarde = regarde
 
 
 func doit_marcher(heros: Node3D, delta: float) -> bool:
@@ -66,7 +69,7 @@ func arrive() -> bool:
 
 
 func regard() -> Vector3:
-	var vers := (_but - _ennemi.global_position) * Vector3(1.0, 0.0, 1.0)
+	var vers := (_regarde - _ennemi.global_position) * Vector3(1.0, 0.0, 1.0)
 	return vers if vers.length() > 0.1 else Vector3.FORWARD
 
 
