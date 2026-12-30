@@ -10,7 +10,7 @@
 	"acquis_au_niveau": 40,
 	"acquis": [
 		{"nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10},
-		{"nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 1},
+		{"nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10},
 		{"nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24},
 		{"nom": "Bras sûr", "arme": "contact", "agit_sur": ["frappe_auto.degats"], "multiplie": 1.15},
 		{"nom": "Endurci et Cuir épais", "agit_sur": ["degats_recus"], "multiplie": 0.756},
