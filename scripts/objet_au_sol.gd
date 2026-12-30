@@ -58,7 +58,7 @@ func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 		ToucheFouiller.invite("ramasser"),
 		apparence["nom"], "  x%d" % nombre if nombre > 1 else ""], HAUTEUR_SIGNE)
 	$SigneButin.visible = false
-	if Catalogue.rarete_a_part(objet["rarete"]):
+	if Catalogue.rarete_a_part(objet["rarete"]) and Catalogue.reglage("halo_divin") > 0.0:
 		_halo = HaloDivin.new()
 		_halo.visible = false
 		add_child(_halo)

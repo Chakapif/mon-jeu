@@ -132,6 +132,8 @@ func _tester_au_sol_divin() -> void:
 	var sol: Node = _scene.get_node("Essais/ObjetsAuSol")
 	var sac: Inventaire = _joueur.inventaire
 	var rang := _rang(VUE)
+	var voulu := Catalogue.reglage("halo_divin")
+	Catalogue._reglages["halo_divin"] = 1.0  # éteint pour l'instant dans le jeu : le contrôle suit, à la réouverture
 	for i in 30:
 		await physics_frame
 	sol._lacher(Vector2.ZERO, {"rang": rang, "cle": VUE})
@@ -156,10 +158,13 @@ func _tester_au_sol_divin() -> void:
 		ecart = maxf(ecart, 1.0 if touche.is_empty() else absf(ici.y - touche["position"].y))
 	_verifier(gravure.mesh.get_aabb().size.x > 1.5 and ecart < 0.03, "ses signes suivent le sol, à %.0f mm au plus" % (ecart * 1000.0))
 	_verifier(halo.has_node("Lueur") and halo.get_node("Poussieres").emitting, "une lueur monte de l'objet, avec des poussières d'or")
+	Catalogue._reglages["halo_divin"] = voulu
 	await _rouvrir()
 	_verifier(_joueur.inventaire.compter(VUE) == 0 and _auto.au_sol.size() == 1 and _auto.au_sol[0]["cle"] == VUE, "rouverte : une seule, au sol")
 	for i in 30:
 		await physics_frame
+	var revenus: Array = _scene.get_node("Essais/ObjetsAuSol")._objets()
+	_verifier(revenus.size() == 1 and (revenus[0]._halo != null) == (voulu > 0.0), "« halo_divin » à %d : %s" % [voulu, "son halo" if voulu > 0.0 else "aucun halo"])
 	sol = _scene.get_node("Essais/ObjetsAuSol")
 	_verifier(sol._objets().size() == 1 and sol.fouiller(sol._objets()[0]) and _joueur.inventaire.compter(VUE) == 1, "ramassée : elle revient au sac")
 
