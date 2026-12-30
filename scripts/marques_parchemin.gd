@@ -57,6 +57,8 @@ static func poser(vue: Control, repere: Dictionary) -> void:
 		"marchand":
 			dessin(vue, p, CIRE_VERTE, m["ami"])
 			signe(vue, p - Vector2(0.0, m["ami"] * 0.5 + 1.0), "$")
+		"but":
+			vue.dessiner_but(p)
 		"joueur":
 			pointe(vue, p, vue.direction_joueur())
 

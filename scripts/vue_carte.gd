@@ -149,6 +149,9 @@ func reperes() -> Array[Dictionary]:
 			if liste.size() > avant and pnj.has_method("icone_carte") and pnj.icone_carte() != "":
 				liste[-1]["icone"] = pnj.icone_carte()
 	_ecarter_les_icones(liste)
+	for but in get_tree().get_nodes_in_group("but_histoire"):  # où va l'histoire (ecran_histoire.gd)
+		if but is Node3D:
+			_ajouter_au_bord(liste, zone, "but", au_sol(but))
 	if is_instance_valid(joueur):
 		_ajouter(liste, zone, "joueur", au_sol(joueur))
 	return liste
@@ -245,6 +248,8 @@ func _draw() -> void:
 				_ecrire(p - Vector2(0.0, rayon_point + 4.0), "$", 20, COULEUR_QUETE)
 				if noms_des_lieux:
 					_ecrire_nom(p, "Marchand")
+			"but":
+				dessiner_but(p)
 			"joueur":
 				_dessiner_joueur(p)
 	cout_dessin_us = Time.get_ticks_usec() - debut
@@ -318,6 +323,15 @@ func _dessiner_joueur(p: Vector2) -> void:
 	var cote := avant.orthogonal() * 0.7
 	_forme(PackedVector2Array([p + avant, p - avant * 0.7 + cote,
 		p - avant * 0.3, p - avant * 0.7 - cote]), COULEUR_JOUEUR)
+
+
+## Le but de l'histoire : un anneau doré autour d'un point, contour sombre. Au bord de la
+## minimap quand il est plus loin, dans sa direction.
+func dessiner_but(p: Vector2) -> void:
+	draw_arc(p, 8.0, 0.0, TAU, 24, COULEUR_SOMBRE, 4.5, true)
+	draw_arc(p, 8.0, 0.0, TAU, 24, COULEUR_QUETE, 2.5, true)
+	draw_circle(p, 3.5, COULEUR_SOMBRE)
+	draw_circle(p, 2.5, COULEUR_QUETE)
 
 
 ## Une petite tour crénelée.
