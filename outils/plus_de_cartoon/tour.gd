@@ -246,11 +246,15 @@ func _gobelin() -> void:
 		await _images(3)
 
 
+# Plusieurs commandes à la suite : « /lieu lac ; /poser maison ».
 func _monde(commande: String) -> void:
 	var commandes: GDScript = load("res://scripts/commandes_terminal.gd")
-	print("commande : ", commande, " -> ", commandes.executer(commande))
-	await _images(900)
-	await _autour(commande.trim_prefix("/").replace(" ", "-"))
+	for une: String in commande.split(";", false):
+		print("commande : ", une.strip_edges(), " -> ", commandes.executer(une.strip_edges()))
+		await _images(300)
+	await _images(600)
+	var nom := commande.get_slice(";", commande.count(";")).strip_edges()
+	await _autour(nom.trim_prefix("/").replace(" ", "-").validate_filename())
 
 
 func _autour(nom: String) -> void:
