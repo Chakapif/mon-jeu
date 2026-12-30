@@ -93,6 +93,7 @@ const PLACE_LONGUE_VUE := "longue_vue"  # emplacements.json, « a_part »
 ## Le héros la tient, ou l'a rangée. Jamais enregistré : une partie se reprend l'arme en main.
 signal longue_vue_change
 var longue_vue_en_main := false
+var _longue_vue_retenue := {}  # voir retenir_la_longue_vue()
 ## La partie relue la tenait à la place de l'arme : butin_joueur.gd le dit une fois.
 var longue_vue_deplacee := false
 signal barre_change
@@ -417,6 +418,45 @@ func tenir_la_longue_vue(oui: bool) -> bool:
 	return true
 
 
+## La prend en main, où qu'elle soit : à sa place, ou dans le sac, d'où elle va d'abord à sa
+## place. Faux s'il n'en a pas, ou s'il ne peut rien tenir.
+func prendre_la_longue_vue() -> bool:
+	if longue_vue_portee() == "":
+		var sienne := longue_vue_du_sac()
+		if sienne == "" or not equiper(PLACE_LONGUE_VUE, sienne):
+			return false
+	return tenir_la_longue_vue(true)
+
+
+## Le geste de tout le monde (V, sa case de la barre, un clic sur elle, /longue_vue) : en main,
+## elle se range ; sinon, il la prend. Faux si rien ne change.
+func basculer_la_longue_vue() -> bool:
+	return tenir_la_longue_vue(false) if longue_vue_en_main else prendre_la_longue_vue()
+
+
+# Le sac et la barre s'en vont : une autre partie se lit, ou la carte se ferme. Ce qui est déjà
+# retenu reste, car la partie se vide souvent (reinitialiser) avant qu'on lise la suivante.
+func retenir_la_longue_vue() -> void:
+	var case := barre_objets.find_custom(func(cle: String) -> bool: return cle != "" and est_une_longue_vue(cle))
+	if longue_vue_en_main or case >= 0:
+		_longue_vue_retenue = {"en_main": longue_vue_en_main, "case": case}
+
+
+## Dans la partie qu'on vient de lire (une autre carte, un essai de combat fini, la partie rouverte),
+## la longue-vue retrouve sa case, si elle est libre, et la main si elle y était. Sans longue-vue dans
+## cette partie, ou sur une carte qui n'en a pas, ce sera pour la suivante. Vrai si elle est en main.
+func reprendre_la_longue_vue() -> bool:
+	var avant := _longue_vue_retenue
+	var sienne := longue_vue_portee() if longue_vue_portee() != "" else longue_vue_du_sac()
+	if avant.is_empty() or sienne == "" or not Equipement.a_part(PLACE_LONGUE_VUE):
+		return false
+	_longue_vue_retenue = {}
+	var case: int = avant["case"]
+	if case >= 0 and barre_objets[case] == "" and not barre_objets.has(sienne):
+		poser_dans_barre(case, sienne)
+	return avant["en_main"] and prendre_la_longue_vue()
+
+
 # Elle a sa place depuis le 29/12. Avant, elle prenait celle de l'arme, et l'arme attendait
 # dans le sac : chacune retrouve la sienne. [param a_sa_place] : laquelle remettre à sa
 # place, "" pour aucune ; voir vers_dictionnaire().
@@ -435,8 +475,6 @@ func _placer_la_longue_vue(a_sa_place: String) -> void:
 	personnage.arme_rangee = ""
 	if est_une_longue_vue(a_sa_place) and Equipement.a_part(PLACE_LONGUE_VUE) and inventaire.retirer(a_sa_place, 1):
 		portes.equiper_objet(PLACE_LONGUE_VUE, a_sa_place)
-	if longue_vue_en_main:
-		tenir_la_longue_vue(false)
 
 
 ## La divine ("longue_vue") ou celle du marchand ("longue_vue_commune") : même place, une à la fois.
@@ -659,6 +697,8 @@ func vers_dictionnaire() -> Dictionary:
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	retenir_la_longue_vue()
+	tenir_la_longue_vue(false)  # avant sa vie : une partie moins en forme passerait pour un coup reçu
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	compagnon = _compagnon_lu(donnees.get("compagnon"))
 	var donnees_personnage = donnees.get("personnage", {})
@@ -740,3 +780,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# Tout de suite : la vie et la mana relues dépendent de la tenue, des cartes et
 	# des bisous, connus seulement maintenant.
 	actualiser_le_style()
+	reprendre_la_longue_vue()

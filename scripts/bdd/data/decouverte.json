@@ -20,7 +20,7 @@
 		{"cle": "M", "sert": "la carte"},
 		{"cle": "J", "sert": "les quêtes"},
 		{"cle": "H", "sert": "bâtir"},
-		{"actions": ["longue_vue"], "sert": "tenue : la longue-vue"},
+		{"actions": ["longue_vue"], "sert": "prendre ou ranger la longue-vue"},
 		{"actions": ["objet_1"], "sert": "premier objet de la barre"},
 		{"actions": ["pause"], "sert": "fermer, pause"}
 	],

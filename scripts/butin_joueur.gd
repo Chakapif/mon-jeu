@@ -533,7 +533,7 @@ func utiliser(cle: String) -> void:
 	var personnage: Personnage = _donnees.personnage
 	# La longue-vue à sa place : en main, ou rangée. L'arme reste équipée.
 	if objet.get("type", "") == "outil" and personnage.equipement.obtenir(objet["emplacement"]) == cle:
-		_donnees.tenir_la_longue_vue(not _donnees.longue_vue_en_main)
+		_donnees.basculer_la_longue_vue()
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
@@ -546,7 +546,7 @@ func utiliser(cle: String) -> void:
 			return
 		var bouclier: String = personnage.equipement.obtenir("bouclier")
 		if _donnees.equiper(objet["emplacement"], cle) and objet["type"] == "outil":
-			message("%s à sa place, dans ton profil. %s : regarder" % [objet["nom"], LongueVue.touche()])
+			_donnees.tenir_la_longue_vue(true)  # s'en servir, c'est la prendre : pas un appui de plus
 		if bouclier != "" and personnage.equipement.obtenir("bouclier") == "":
 			message("Arme à deux mains : ton bouclier est dans le sac")
 	elif rendu != Vector2i.ZERO:
@@ -613,10 +613,14 @@ func _changer_la_protection(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-## Clic droit sur un objet porté, dans le profil : il va dans le sac.
+## Clic droit sur un objet porté, dans le profil : il va dans le sac. La longue-vue, elle, s'allume ou
+## s'éteint, comme partout.
 func enlever(emplacement: String) -> void:
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
 	if cle == "" or not _donnees.personnage.est_vivant():
+		return
+	if emplacement == _donnees.PLACE_LONGUE_VUE:
+		_donnees.basculer_la_longue_vue()  # la remettre au sac n'a pas de sens : elle y serait éteinte
 		return
 	if not _donnees.inventaire.peut_recevoir(cle):
 		message("Sac plein : %s reste sur toi" % Butin.nom(cle), Color(1.0, 0.5, 0.4))

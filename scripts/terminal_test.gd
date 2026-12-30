@@ -367,11 +367,8 @@ func _sur_tab(en_arriere: bool) -> void:
 
 func _prendre_la_longue_vue(_arguments) -> String:
 	var joueur := get_node("/root/Joueur")
-	if joueur.longue_vue_portee() == "":
-		var sienne: String = joueur.longue_vue_du_sac()
-		if sienne == "" or not joueur.equiper(joueur.PLACE_LONGUE_VUE, sienne):
-			return "Pas de longue-vue dans ton sac"
-	joueur.tenir_la_longue_vue(not joueur.longue_vue_en_main)
+	if not joueur.basculer_la_longue_vue():
+		return "Pas de longue-vue dans ton sac"
 	return "Longue-vue en main : un coup reçu ou une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
 
 

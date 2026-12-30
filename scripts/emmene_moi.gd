@@ -298,6 +298,7 @@ static func _poser_les_pieds(arbre: SceneTree, heros: CharacterBody3D) -> void:
 		combat.intouchable = false
 		combat.ignore_des_ennemis = false
 		mj.change.emit(false)
+		arbre.root.get_node("Joueur").tenir_la_longue_vue(true)  # les pieds au sol, elle reste allumée
 	if planait:
 		plane.arreter()
 	var abri: Node = arbre.get_first_node_in_group("retour_sur")
