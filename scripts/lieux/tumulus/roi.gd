@@ -64,6 +64,7 @@ var _attache: BoneAttachment3D
 var _double := false
 var _dernier := ""
 var _suite := 0          # où il en est de ses coups, couronne en tête
+var _fremit := false     # à terre, il a commencé à bouger
 var _vise: Node3D        # celui que suit un coup à parer
 var _perdu := 0.0        # part de vie perdue depuis qu'il l'a remise
 var _place := Vector3.INF  # d'où il a donné son dernier coup
@@ -193,6 +194,8 @@ func tenir(delta: float) -> bool:
 		Temps.TOMBE:
 			if _reste <= 0.0:
 				_se_relever()
+			elif _reste <= float(regles["releve"]["signe_s"]) and not _fremit:
+				_fremir()
 		Temps.CHERCHE:
 			_chercher(delta)
 		Temps.ANNONCE:
@@ -365,19 +368,31 @@ func _s_ecrouler() -> void:
 		_attache.queue_free()
 	_passer(Temps.TOMBE, regles["releve"]["a_terre_s"])
 	_geste("ennemi/" + _roi.anim_mort)
+	_fremit = false
 	_noter("s'écroule")
 	acte_change.emit(acte)
 
 
-func _se_relever() -> void:
-	_passer(Temps.SE_LEVE, regles["releve"]["se_leve_s"])
+# Le signe, pour qui regarde encore : le bleu revient au sol, et le corps bouge à peine.
+func _fremir() -> void:
+	_fremit = true
+	_lieu.rallumer_le_feu_bleu()
+	_rembobiner(0.1)
+
+
+# Sa chute à l'envers, d'où elle en est.
+func _rembobiner(allure: float) -> void:
 	var clip: String = "ennemi/" + _roi.anim_mort
 	if _roi.lecteur.has_animation(clip):
-		_roi.lecteur.speed_scale = _roi.lecteur.get_animation(clip).length / float(regles["releve"]["se_leve_s"])
-		_roi.lecteur.play_backwards(clip, 0.12)
+		_roi.lecteur.speed_scale = allure
+		_roi.lecteur.play_backwards(clip)
+
+
+func _se_relever() -> void:
+	_passer(Temps.SE_LEVE, regles["releve"]["se_leve_s"])
+	_rembobiner(_roi.lecteur.current_animation_position / float(regles["releve"]["se_leve_s"]) if _roi.lecteur.is_playing() else 1.0)
 	_roi.personnage.definir_pv(roundi(_roi.pv_max * float(regles["releve"]["vie_part"])))
 	_aviver(2.0)
-	_lieu.rallumer_le_feu_bleu()
 	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
 	_lieu.regle("relevé")
 	_noter("se relève")
