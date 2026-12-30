@@ -134,13 +134,10 @@ func _tester_l_autre_arme() -> void:
 		"rendu : le fusil au sac, la lance en main, le journal le dit")
 	# Sac plein : un message, rien de perdu.
 	sac.retirer(fusil, 1)
-	var remplis := 0
-	for objet: Dictionary in Catalogue.lister_equipements():
-		if sac.place_pour(fusil) <= 0 or remplis > 80:
+	for i in 100:  # une arme par case
+		if sac.place_pour(fusil) <= 0:
 			break
-		if not sac.possede(objet["id"], 1):
-			sac.ajouter(objet["id"], 1)
-			remplis += 1
+		sac.ajouter("baton", 1)
 	var avant := sac.vers_dictionnaire()
 	var refus: String = _facons.prendre("soldat")
 	_verifier(sac.place_pour(fusil) <= 0 and refus != "" and _facons.en_cours == "" and equipement.a_lui("arme") == "lance" and sac.vers_dictionnaire() == avant,
