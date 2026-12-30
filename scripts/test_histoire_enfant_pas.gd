@@ -75,19 +75,26 @@ func _lancer() -> void:
 	if pieds.size() != 2:
 		_finir()
 		return
-	# Hors du village, vers la forteresse : de l'herbe, droit devant.
-	var cap: Vector3 = (Vector3(66, 0, 60) - _heros.global_position)
-	cap.y = 0.0
-	cap = cap.normalized()
+	# Hors du village, à l'opposé de la forteresse : loin d'Isaure, il ne s'assoit pas.
+	var cap: Vector3 = Vector3(-1, 0, 0)
 	await _allure(village, squelette, pieds, cap, 1.8, 7.0, "marche")
 	await _allure(village, squelette, pieds, cap, 8.6, 9.0, "course")
+	# Pour régler « allures » : la glisse pour d'autres vitesses au sol, sans rien vérifier.
+	var allures: Dictionary = village.reglages["enfant"]["allures"]
+	var reglees := allures.duplicate()
+	for essai: Array in [["marche", 1.8, [3.0, 4.8]], ["course", 8.6, [5.2, 6.1, 7.0]]]:
+		for au_sol: float in essai[2]:
+			allures[essai[0]] = au_sol
+			print("        -- %s jouée pour %.1f m/s au sol --" % [essai[0], au_sol])
+			await _allure(village, squelette, pieds, cap, essai[1], 5.0, essai[0], false)
+		allures[essai[0]] = reglees[essai[0]]
 	_finir()
 
 
 # Le héros avance à [param vitesse] pendant [param duree] ; après 2,5 s, on lit l'enfant.
 # Au ralenti (le temps du jeu passe 4 fois moins vite, image par image) : l'appui d'une
 # course ne dure qu'un soixantième de seconde, on le voit sur plusieurs images.
-func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Vector3, vitesse: float, duree: float, geste: String) -> void:
+func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Vector3, vitesse: float, duree: float, geste: String, verifier := true) -> void:
 	var lecteur: AnimationPlayer = village._lecteur
 	var images: Array = []  # [pied gauche, pied droit, hauteur de l'enfant]
 	var glisse := 0.0
@@ -129,6 +136,8 @@ func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Ve
 	var pied := glisse / maxi(poses, 1)
 	print("        %s : héros %.1f m/s, enfant %.2f m/s, geste %s, joué à x%.2f, pied posé %.2f m/s (%d images posées)" % [
 		geste, vitesse, allure, gestes, lecteur.speed_scale, pied, poses])
+	if not verifier:
+		return
 	_verifier(absf(allure - vitesse) < 0.6, "%s : l'enfant tient l'allure du héros (%.2f m/s pour %.1f)" % [geste, allure, vitesse])
 	var dominant := ""
 	for nom: String in gestes:
