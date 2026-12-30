@@ -236,6 +236,11 @@ func _tester_mort() -> void:
 
 func _mesurer_les_chances() -> void:
 	print("\n-- Chances mesurées sur %d tirages --" % TIRAGES)
+	# Les armes du Néant existent dès que le combat final est allumé, mais seul son coffre les donne.
+	Catalogue.forcer_systeme("boss_final", true)
+	var donnees := Catalogue.lister_equipements().map(func(o: Dictionary) -> String: return o["id"])
+	_verifier(not Catalogue.obtenir_objet("epee_neant").is_empty() and "epee" in donnees
+		and not donnees.any(func(id: String) -> bool: return id.ends_with("_neant")), "%d équipements à trouver, aucune arme du Néant" % donnees.size())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var postes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/postes_ennemis.json"))
