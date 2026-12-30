@@ -139,8 +139,12 @@ void fragment() {
 	// La roche luit moins : sinon ses pointes, sous la lune, font de la neige.
 	ROUGHNESS = mix(mix(0.92, mix(0.5, 0.95, k_roche), mouille), 0.12, flaque);
 	SPECULAR = mix(mix(0.3, 0.02, k_roche), 0.6, flaque);
+	// La pente des cavaliers, face au soleil levant : chaque grain y luirait comme un point blanc.
+	float en_pente = smoothstep(2.0, 5.0, monde.y) * (1.0 - smoothstep(0.90, 0.97, normale.y)) * (1.0 - k_dalles);
+	ROUGHNESS = mix(ROUGHNESS, 0.98, en_pente);
+	SPECULAR = mix(SPECULAR, 0.02, en_pente);
 	NORMAL_MAP = pente * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = mix(mix(0.9, 0.6, k_roche), 1.0, flaque);
+	NORMAL_MAP_DEPTH = mix(mix(mix(0.9, 0.6, k_roche), 1.0, flaque), 0.35, en_pente);
 	// Le froid que jettent leurs torches, sans une seule lampe de plus.
 	float sous = smoothstep(front - 26.0, front + 4.0, -monde.z) * feux;
 	float rasant = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0);
