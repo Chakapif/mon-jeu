@@ -100,9 +100,8 @@
 	"sons_des_tirs": {
 		"arbalete": "tir_lourd"
 	},
-	"armes_automatiques": [
-		"arc"
-	],
+	"_armes_automatiques": "Les armes qui frappent sans appuyer. Aucune : l'arc et l'arbalète tirent tant qu'on garde la touche 1 (« tant_que_tenue », jeanzantest/capacites.json).",
+	"armes_automatiques": [],
 	"_bonus": "Ce que donne un objet porté, dans toutes les couleurs : [multiplie, ajoute].",
 	"bonus": {
 		"cape_elfe": {
@@ -169,7 +168,7 @@
 			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de dégâts avec toute arme."
 		}
 	},
-	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches et le tir automatique, incantation pour la préparation de la boule de feu. sens : 1 ajoute, -1 retire.",
+	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches, incantation pour la préparation de la boule de feu. sens : 1 ajoute, -1 retire.",
 	"accessoires": {
 		"pour_cent": {
 			"commun": 15,
@@ -253,7 +252,7 @@
 		"epique": 7,
 		"legendaire": 6
 	},
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte, le tir automatique de l'arc aussi. La flèche explosive et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte. La flèche explosive et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
 	"fleche_doree": {
 		"toutes_les": {
 			"commun": 5,

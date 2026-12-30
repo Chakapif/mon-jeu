@@ -22,3 +22,10 @@ Les tests tournent sans image : personne n'a encore vu le piqué à l'écran.
 ## Réglages, dans `scripts/bdd/data/capacites.json`, fiche `pique`
 
 `degats` et `rayon` depuis le sol, `degats_max` et `rayon_max` de `hauteur_pleine_m` et plus, `touches_max` ennemis au plus.
+
+## La touche 1 gardée enfoncée (arc et arbalète)
+
+- [ ] Une flèche par seconde à l'arc, une toutes les 2 s à l'arbalète : le rythme plaît-il, doigt posé sur la touche ?
+- [ ] En courant dos à l'ennemi choisi, le haut du corps reste tourné vers lui entre deux flèches : est-ce joli ?
+- [ ] `test_couleur_des_armes.gd` est rouge exprès : l'arc blanc fait 44 dégâts par seconde, les autres armes de 80 à 95. Dans `test_six_sorts.gd`, les duels à l'arc sont trop longs pour la même raison (Cethiel en blanc : 127 s au lieu de 72). L'équilibre vient à l'étape suivante.
+- [ ] À la manette, plus tard : `_tenue()` dans `tir_tenu.gd` lit la touche du clavier, c'est là qu'ira le bouton.

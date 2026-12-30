@@ -124,7 +124,7 @@ func _elle_compte_un_seul_tir() -> void:
 
 
 func _elle_fait_revenir_la_fleche_explosive() -> void:
-	print("\n-- Chaque tir qui touche rapproche la flèche explosive d'une seconde --")
+	print("\n-- Chaque tir qui touche rapproche la flèche explosive --")
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
@@ -140,7 +140,7 @@ func _elle_fait_revenir_la_fleche_explosive() -> void:
 			await physics_frame
 			a_brille = a_brille or case._motifs.has("avance") and case.get_node("Lisere").visible
 		var gagne: float = _combat.recharge_restante("bond") - _combat.recharge_restante(EXPLOSIVE)
-		_verifier(_ennemis.map(_perdu).min() > 0 and is_equal_approx(gagne, 1.0), "%s : trois traversés d'un tir, %.2f s de moins pour la flèche explosive" % [arme, gagne])
+		_verifier(_ennemis.map(_perdu).min() > 0 and is_equal_approx(gagne, Catalogue.obtenir_capacite(TIRS[arme])["rapproche_s"]), "%s : trois traversés d'un tir, %.2f s de moins pour la flèche explosive" % [arme, gagne])
 		_verifier(is_equal_approx(case.sort_actuel["temps_recharge_restant"], _combat.recharge_restante(EXPLOSIVE))
 			and case.etiquette_recharge.text == "%ds" % ceili(_combat.recharge_restante(EXPLOSIVE)), "%s : sa case affiche %s" % [arme, case.etiquette_recharge.text])
 		_verifier(a_brille and not case._motifs.has("avance"), "%s : la case brille un instant (reste %s)" % [arme, case._motifs.keys()])
@@ -178,8 +178,6 @@ func _planter() -> Node3D:
 
 func _la_fleche_explosive() -> void:
 	print("\n-- Touche 2 : la flèche explosive --")
-	var tout_seul: Node = _combat.get_node("CoupAutomatique")
-	tout_seul.set_physics_process(false)  # l'arc blesserait la cible entre-temps
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
 		await _preparer()
@@ -192,7 +190,6 @@ func _la_fleche_explosive() -> void:
 		await _elle_saute_seule(arme)
 	await _un_mur_et_un_dormeur()
 	await _ce_que_la_touche_2_dit()
-	tout_seul.set_physics_process(true)
 
 
 func _vingt_au_plus(arme: String, fiche: Dictionary) -> void:
@@ -313,7 +310,6 @@ func _au_sommet() -> void:
 
 func _le_pique() -> void:
 	print("\n-- Touche 4 : le piqué --")
-	_combat.get_node("CoupAutomatique").set_physics_process(false)
 	var fiche := Catalogue.obtenir_capacite("pique")
 	_s_equiper({"arme": "arc", "torse": "cape_elfe", "bouclier": "", "casque": ""})
 	_verifier(_barre()[3] == "pique" and not fiche.is_empty(), "il est sur la touche 4 : %s" % _barre()[3])
@@ -328,7 +324,6 @@ func _le_pique() -> void:
 	await _ce_que_la_touche_4_dit(fiche)
 	await _puis_l_arc_tire_a_bout_portant()
 	await _cethiel_l_arrete()
-	_combat.get_node("CoupAutomatique").set_physics_process(true)
 
 
 func _de_plus_en_plus_haut(fiche: Dictionary) -> void:

@@ -91,6 +91,9 @@
    "rapproche_s": {
     "type": "number"
    },
+   "tant_que_tenue": {
+    "type": "boolean"
+   },
    "vers_le_pas": {
     "type": "boolean"
    },
