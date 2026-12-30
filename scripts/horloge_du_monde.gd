@@ -11,7 +11,7 @@ extends Node
 ## Jamais deux à la fois : la « priorite » la plus haute passe, l'autre attend son tour.
 ##
 ## Pour brancher un événement : une ligne dans les données, et un nœud qui écoute
-##   signes_commencent(id, rang), arrive(id, rang)    rang : 1 à sa première venue ;
+##   signes_commencent(id, rang), est_la(id, rang)    rang : 1 à sa première venue ;
 ##   pas(secondes)  deux fois par seconde quand le temps passe ;
 ##   depuis(id)     secondes depuis le début de l'étape en cours, pour prendre en retard ;
 ##   garde(id)      un dictionnaire à lui, écrit avec la partie (donc du JSON) ;
@@ -28,7 +28,7 @@ extends Node
 ## Coût : deux pas par seconde, quelques additions.
 
 signal signes_commencent(id: String, rang: int)
-signal arrive(id: String, rang: int)
+signal est_la(id: String, rang: int)  # pas « arrive » : sons_jeu.gd y reconnaît un projectile
 signal fini(id: String, rang: int)
 signal pas(secondes: float)
 
@@ -271,11 +271,11 @@ func _faire_arriver(id: String) -> void:
 	fiche["etat"] = LA
 	fiche["depuis_s"] = memoire["temps_s"]
 	_noter("%s n° %d est là" % [id, fiche["rang"]])
-	if arrive.get_connections().is_empty():
+	if est_la.get_connections().is_empty():
 		push_warning("horloge_du_monde.gd : personne n'écoute « %s »" % id)
 		finir(id)
 		return
-	arrive.emit(id, int(fiche["rang"]))
+	est_la.emit(id, int(fiche["rang"]))
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
