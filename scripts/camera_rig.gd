@@ -22,7 +22,8 @@ extends Node3D
 ##   - Clic droit MAINTENU  : la caméra et le héros tournent ensemble
 ##   - Les deux             : le héros avance (lu par player.gd)
 ##   - A / D                : tournent le héros, la caméra suit. Avec le clic
-##                            droit maintenu, pas de côté (lu par player.gd)
+##                            droit maintenu, pas de côté (lu par player.gd), sauf
+##                            avec le système « a_d_tournent » : clavier_tourne()
 ##   - Molette              : zoom (spring_length entre zoom_min et zoom_max)
 ##   - Quand le héros se déplace sans bouton tenu, la caméra revient derrière lui
 ##
@@ -84,6 +85,9 @@ var vue_libre := false:
 ## La pause ne rend pas le curseur. Demandé par longue_vue.gd, qui met le jeu en pause
 ## pour viser et garde la souris.
 var souris_gardee := false
+## Le clic gauche maintenu tourne aussi le héros. Demandé par longue_vue.gd en vol, où
+## le clic droit maintenu sert à viser.
+var gauche_tourne_le_heros := false
 ## Vrai pendant la rotation à la souris.
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
@@ -134,9 +138,10 @@ func _process(delta: float) -> void:
 	if _capturee and souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		_tout_lacher()
 
-	# A/D tournent le héros. Quand la souris le tourne, ce sont des pas de côté.
+	# A/D tournent le héros, en plus de la souris. Sans « a_d_tournent », ce sont des pas
+	# de côté quand elle le tourne.
 	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
-	if pivot != 0.0 and not tourne_le_heros():
+	if pivot != 0.0 and clavier_tourne():
 		tourner(-pivot * vitesse_pivot_clavier * delta, 0.0, true)
 
 	# En déplacement, la caméra revient derrière le héros, en ralentissant à la fin.
@@ -227,7 +232,12 @@ func en_rotation() -> bool:
 
 ## Vrai quand la souris tourne aussi le héros.
 func tourne_le_heros() -> bool:
-	return clic_droit or vue_libre
+	return clic_droit or vue_libre or clic_gauche and gauche_tourne_le_heros
+
+## Vrai quand A et D tournent le héros ; faux, ce sont des pas de côté (player.gd). Avec le
+## système « a_d_tournent » (carte d'essai), toujours vrai.
+func clavier_tourne() -> bool:
+	return not tourne_le_heros() or Catalogue.systeme_actif("a_d_tournent")
 
 # Seul ce qui dépasse le seuil tourne la vue : elle part de zéro, sans saut.
 func _suivre(mouvement: Vector2) -> void:
@@ -263,6 +273,8 @@ func _appuyer(clic: InputEventMouseButton) -> void:
 				_chemin = 0.0
 			if clic.button_index == MOUSE_BUTTON_LEFT:
 				clic_gauche = true
+				if gauche_tourne_le_heros:
+					aligner_le_heros()
 			else:
 				clic_droit = true
 				aligner_le_heros()

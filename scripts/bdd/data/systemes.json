@@ -94,6 +94,7 @@
 	"pique": false,
 	"gardiens_realistes": false,
 	"longue_vue": false,
+	"a_d_tournent": false,
 	"nage": false,
 	"etourdi_sans_etoiles": false,
 	"vraie_poussiere": false,
