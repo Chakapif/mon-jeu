@@ -274,6 +274,8 @@ func _annoncer(laquelle: String) -> void:
 	if laquelle == "fouette":
 		_duree = maxf(_duree, float(_reglages["fouette"]["entre_deux_s"]) - _depuis_la_queue)
 	elif laquelle == "cabre":
+		# Juste après une penchée, la bosse attend qu'il soit redressé : on saute d'un dos à plat.
+		_duree = maxf(_duree, _avant_d_etre_droit() + float(_reglages["cabre"]["apres_penche_s"]))
 		_passes.clear()
 		_bosse = 0.0
 		_allure_crete = float(_reglages["cabre"]["depart_m"]) / _duree
@@ -304,6 +306,14 @@ func _finir_le_mouvement(delta: float) -> void:
 
 
 # --- Il penche --------------------------------------------------------------------------
+
+# Secondes avant que son dos soit de nouveau à plat (0 s'il l'est).
+func _avant_d_etre_droit() -> float:
+	var revient := float(_reglages["penche"]["revient_s"])
+	if _couche > 0.0:
+		return _couche + revient
+	return absf(penche) * revient
+
 
 # Il s'incline tout de suite, puis tient ainsi : on sait où courir dès le début.
 func _annonce_penche(_part: float) -> void:

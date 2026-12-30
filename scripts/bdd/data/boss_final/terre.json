@@ -140,13 +140,14 @@
 				"a_l_abri_m": 1.8
 			},
 			"cabre": {
-				"_": "Une bosse part « depart_m » devant et descend le dos ; elle passe sous le héros à la fin de l'annonce. Haute de « hauteur_loin_m » au loin, « hauteur_m » sous ses pieds. Ses pieds doivent être à « saut_m » du dos quand elle passe (un saut monte à 1,56 m et dure 0,83 s).",
+				"_": "Une bosse part « depart_m » devant et descend le dos ; elle passe sous le héros à la fin de l'annonce. Haute de « hauteur_loin_m » au loin, « hauteur_m » sous ses pieds. Ses pieds doivent être à « saut_m » du dos quand elle passe (un saut monte à 1,56 m et dure 0,83 s). « apres_penche_s » : juste après une penchée, elle ne passe pas moins de ce temps après qu'il s'est redressé (choix provisoire : sauter d'un dos qui se redresse ne monte pas assez).",
 				"depart_m": 34.0,
 				"demi_largeur_m": 10.0,
 				"hauteur_loin_m": 6.5,
 				"hauteur_m": 0.95,
 				"secousse_m": 0.14,
 				"saut_m": 0.3,
+				"apres_penche_s": 0.4,
 				"retombe_s": 0.6
 			},
 			"fouette": {
