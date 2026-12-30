@@ -23,6 +23,7 @@ const ACCELERE := 4.0
 
 var meche := 0.0         # secondes avant qu'elle saute
 var recul := 0.0         # mètres, pour tous ceux que l'explosion touche
+var met_a_terre := false # ils s'envolent et tombent (mise_a_terre.gd)
 
 var _reste := 0.0
 var _plantee := false
@@ -66,8 +67,10 @@ func sauter() -> void:
 		touches.append([ennemi, blesse[2], blesse[1]])
 		coup_porte.emit(ennemi, blesse[2])
 		var controles := Controles.de(ennemi)
-		if controles != null:
+		if controles != null and not met_a_terre:
 			controles.repousser(ennemi.global_position - global_position, recul)
+	if met_a_terre:
+		Controles.souffler(touches, global_position, recul, rayon_explosion)
 	journaliser(get_tree(), sort, _porteur, touches)
 	sautee.emit(global_position)
 

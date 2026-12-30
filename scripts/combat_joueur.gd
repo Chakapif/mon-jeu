@@ -991,6 +991,7 @@ func _tirer(ecart := 0.0) -> void:
 	if projectile is FlecheExplosive:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
+		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
 		if sorts_talents != null:
 			sorts_talents.frappes.suivre(projectile)
 	projectile.add_to_group("projectiles_joueur")
