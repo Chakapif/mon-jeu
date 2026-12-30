@@ -1940,10 +1940,13 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	if is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
 		var vers := _joueur.global_position - cible.global_position
 		_tricher("déplacement direct (plus de %d m)" % roundi(LOIN_M))
-		await _teleporter(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * 6.0)
+		# Sans aide, posé plus loin : pas au milieu d'un camp d'ennemis.
+		await _teleporter(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * (30.0 if _sans_aide else 6.0))
 	var ecoule := 0.0
 	_touche(KEY_W, true)
 	while is_instance_valid(cible) and _distance(cible) > distance and ecoule < limite:
+		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
+			break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
 		var vers := cible.global_position - _joueur.global_position
 		_pivot.rotation.y = atan2(-vers.x, -vers.z)
 		_pivot.aligner_le_heros()
@@ -1998,6 +2001,14 @@ func _combattre(cible: Node3D) -> bool:
 		await _appuyer(KEY_1)
 		await _attendre(0.8)
 	return not is_instance_valid(cible) or not cible.est_vivant()
+
+
+## Un ennemi vivant, qui voit (pas un mannequin, pas un gardien contre son mur), à moins de « rayon ».
+func _ennemi_eveille(rayon: float) -> Node3D:
+	var e := _ennemi_proche(rayon)
+	if e == null or float(e.get("distance_detection") if e.get("distance_detection") != null else 1.0) <= 0.0:
+		return null
+	return e
 
 
 func _est_a_distance() -> bool:
