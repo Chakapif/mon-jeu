@@ -59,3 +59,6 @@ static func retenir(compte: Dictionary, joueur, manche := 0) -> void:
 	if not en_cours.is_empty():
 		quete = int(en_cours["numero"])
 	graver(compte, joueur.personnage.obtenir_nom(), "heros", quete, manche)
+	if joueur is Node and joueur.is_inside_tree():
+		joueur.get_node("/root/Debug").noter("histoire", "mort : %s, gravé sur le mur, quête %d, manche %d, %d noms" % [
+			joueur.personnage.obtenir_nom(), quete, manche, mur(compte).size()])

@@ -365,6 +365,7 @@ func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	garder_une_copie("mort")
 	get_node("/root/Debug").noter("carte", "combat quitté en route : c'est une mort")
 	Fantomes.retenir(compte, joueur, lieu)
+	HistoireDuCompte.retenir(compte, joueur, manche())  # le mur des noms
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
 	_vider_la_carte()
