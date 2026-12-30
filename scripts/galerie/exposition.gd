@@ -155,7 +155,7 @@ func _vitrine(id: String, titre: String, groupe: String, ids: Array) -> Dictiona
 			"explication": "Il est déjà dans le jeu.", "fiche": [], "auteur": "", "licence": "",
 			"reponse": null, "commentaire": ""})
 	return {"id": id, "titre": titre, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
-		"image": VIGNETTES % ids[0], "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
+		"image": VIGNETTES % Montrer.trouver(ids[0]).get("vignette", ids[0]), "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
 		"candidats": candidats}
 
 

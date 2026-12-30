@@ -43,6 +43,8 @@ const MODELES := {
 	},
 }
 const SYSTEME_CORPS := "corps_vorndrak"
+## Sa peau : data/peau_vorndrak.json.
+const Peau := preload("res://scripts/peau_vorndrak.gd")
 const GROUPE_OBSTACLES := "obstacles_volants"
 const GROUPE_JOUEUR := "joueur"
 ## Lumières et voiles qu'on traverse (le dôme magique) : rien à survoler.
@@ -151,6 +153,8 @@ func _construire_dragon() -> void:
 	modele = corps_du_jeu(modele)
 	_fiche = MODELES[modele]
 	var dragon: Node3D = load(_fiche["scene"]).instantiate()
+	if modele == "vorndrak":
+		Peau.habiller(dragon, "", "le dragon « %s »" % name)
 	var echelle := echelle_du_corps(modele, envergure)
 	dragon.scale = Vector3.ONE * echelle
 	dragon.position.y = -_fiche["centre"] * echelle
