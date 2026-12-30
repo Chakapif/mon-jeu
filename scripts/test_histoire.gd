@@ -263,6 +263,12 @@ func _tester_a_tester() -> void:
 		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %d" % numero)
 		_verifier(ok and ligne.size() == 1, "quête %d : son bouton mène à son début, niveau %d, mémoire d'avant" % [numero, fiche.get("niveau", 1)])
 		joueur.free()
+	var fort = Joueur.new()
+	var essai := _nouveau(fort)
+	fort.personnage.gagner_niveaux(59)
+	essai.preparer(1)
+	_verifier(fort.personnage.obtenir_niveau() == 60, "un héros plus haut que la quête garde son niveau")
+	fort.free()
 
 
 func _tester_les_cartes() -> void:

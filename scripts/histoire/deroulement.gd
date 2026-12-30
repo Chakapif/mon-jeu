@@ -332,7 +332,7 @@ func lignes_du_journal() -> Array[Dictionary]:
 
 ## Le début de la quête [param numero] : tout ce qui la précède est fait, par le
 ## chemin le plus ordinaire (la première option de chaque choix), la mémoire avec,
-## et le héros au niveau de la fiche. Ce qui suit est remis à zéro.
+## et le héros au niveau de la fiche au moins. Ce qui suit est remis à zéro.
 ## Renvoie la fiche, {} si ce numéro n'existe pas.
 func preparer(numero: int) -> Dictionary:
 	var voulue := Recit.par_numero(numero, dossier)
@@ -367,9 +367,8 @@ func preparer(numero: int) -> Dictionary:
 	var personnage: Personnage = joueur.personnage
 	if personnage.obtenir_niveau() < niveau:
 		personnage.gagner_niveaux(niveau - personnage.obtenir_niveau())
-	elif personnage.obtenir_niveau() > niveau:
-		personnage.definir_niveau(niveau)
-	_noter("à tester : quête %d, niveau %d" % [numero, niveau])
+	# Plus haut, il le garde : un essai ne retire jamais un niveau à la vraie partie.
+	_noter("à tester : quête %d, prévue au niveau %d, héros de niveau %d" % [numero, niveau, personnage.obtenir_niveau()])
 	avancer()
 	change.emit()
 	return voulue
