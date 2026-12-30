@@ -13,6 +13,7 @@ const Herse := preload("res://scripts/grand_siege/herse.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
+const Phases := preload("res://scripts/grand_siege/seigneur.gd")
 
 var nuit: Node3D
 var mur_tombe := false
@@ -20,6 +21,7 @@ var herse: Node3D
 var cible_salle: Node3D
 var cible_barricade: Node3D
 var seigneur: CharacterBody3D
+var phases_du_seigneur: Node      # seigneur.gd : ses phases
 ## Pour un essai : la part de vie qu'il a encore en arrivant.
 var chef_entame := 1.0
 
@@ -29,6 +31,7 @@ var _entree_dans := 0.0
 var _montent: Array[Dictionary] = []  # {ennemi, de, par, vers, t} : ils passent les gravats
 var _aube := 0.0
 var _seigneur_venu := false
+var _seigneur_entre := 0.0
 var _previent := false              # le pan de la mine tremble déjà
 var _grain_dans := 0.0
 
@@ -271,8 +274,13 @@ func _envoyer_le_seigneur() -> void:
 	seigneur.inebranlable = true
 	seigneur.distance_abandon = 0.0
 	seigneur.distance_detection = 300.0  # c'est le héros qu'il veut, pas la porte
-	seigneur.mort.connect(func() -> void: nuit.noter("le seigneur des morts est tombé"))
+	seigneur.mort.connect(func() -> void: nuit.noter("le seigneur des morts est tombé, %.0f s après son entrée" % (nuit.heure - _seigneur_entre)))
+	_seigneur_entre = nuit.heure
 	nuit.noter("le seigneur des morts entre")
+	phases_du_seigneur = Phases.new()
+	phases_du_seigneur.nuit = nuit
+	phases_du_seigneur.lui = seigneur
+	seigneur.add_child(phases_du_seigneur)
 	nuit.son("cor_des_morts")
 
 

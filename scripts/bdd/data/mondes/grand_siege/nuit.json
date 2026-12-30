@@ -104,18 +104,24 @@
 		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "annonce_s": 5, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
 		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
 		"seigneur": {
-			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
-			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7}
+			"avant_l_aube_s": 230, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
+			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7},
+			"phases": [
+				{"nom": "l'épée", "jusqu_a": 0.66, "au_moins_s": 40},
+				{"nom": "sa garde se lève", "jusqu_a": 0.33, "au_moins_s": 50, "gardes": {"squelette_guerrier": 3, "squelette_hache_bouclier": 2}, "garde_au_plus_s": 35,
+					"dire": "Ses morts le gardent : abats-les"},
+				{"nom": "la colère", "jusqu_a": 0.0, "au_moins_s": 40, "cadence": 0.7, "vitesse": 1.25, "dire": "La colère du seigneur draugr"}
+			]
 		}
 	},
-	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
+	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu ; avant_l_aube_s : il entre tant de secondes avant l'aube (110 avant le 30/12, il tombait en 24 s). phases (seigneur.gd) : chacune finit à « jusqu_a » de sa vie, jamais avant « au_moins_s » ; gardes : ceux qui se lèvent autour de lui, et tant qu'ils sont debout (au plus garde_au_plus_s), aucun coup ne le touche ; cadence, vitesse : multiplient les siennes. Choix provisoire : trois phases, au moins 130 s en tout, deux à trois minutes pour un héros qui frappe fort. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"moments": {
 		"attente": {"acte": 0, "heure": 0, "voir": "la nuit commence", "ou": [0, 0.2, 24]},
 		"echelles": {"acte": 0, "heure": 84, "voir": "échelle posée", "ou": [2.0, 9.1, 0.6]},
 		"belier": {"acte": 1, "heure": 258, "voir": "la porte prend un coup", "ou": [12.0, 9.1, 0.2], "belier_avance_s": 18},
 		"breche": {"acte": 3, "heure": 392, "voir": "le mur tombe", "ou": [4.0, 0.2, 26]},
 		"herse": {"acte": 3, "heure": 430, "voir": "la brute soulève la herse", "ou": [-9.0, 7.1, 52.5], "herse_baissee": true},
-		"porte": {"acte": 3, "heure": 605, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
+		"porte": {"acte": 3, "heure": 485, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
 		"charge": {"acte": 3, "heure": 690, "voir": "la charge descend", "ou": [7.0, 7.1, 50.5], "feux": 7, "armee_m": -38},
 		"petite_charge": {"acte": 3, "heure": 706, "voir": "la charge descend", "ou": [7.0, 7.1, 50.5], "feux": 3, "armee_m": -38, "chef_part": 0.25},
 		"crete_vide": {"acte": 3, "heure": 700, "voir": "le soleil se lève sur une crête vide", "ou": [7.0, 7.1, 50.5], "feux": 0, "chef_part": 0.25}
