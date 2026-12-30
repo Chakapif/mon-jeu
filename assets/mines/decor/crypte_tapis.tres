@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mines/decor/crypte_tapis.webp" id="image"]
+
+[resource]
+resource_name = "crypte_tapis"
+albedo_texture = ExtResource("image")
+roughness = 0.95
+metallic_specular = 0.2
+transparency = 2
+alpha_scissor_threshold = 0.5
+cull_mode = 2
+texture_filter = 5

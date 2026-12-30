@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mines/decor/porte.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/porte_relief.webp" id="relief"]
+
+[resource]
+resource_name = "porte"
+albedo_texture = ExtResource("image")
+normal_enabled = true
+normal_texture = ExtResource("relief")
+roughness = 0.8
+metallic_specular = 0.25
+cull_mode = 2
+texture_filter = 5

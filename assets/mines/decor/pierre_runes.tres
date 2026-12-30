@@ -1,0 +1,18 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mines/decor/pierre_runes.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/pierre_runes_relief.webp" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/pierre_runes_orm.webp" id="orm"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/pierre_runes_lueur.webp" id="lueur"]
+
+[resource]
+resource_name = "pierre_runes"
+albedo_texture = ExtResource("image")
+orm_texture = ExtResource("orm")
+ao_enabled = true
+normal_enabled = true
+normal_texture = ExtResource("relief")
+emission_enabled = true
+emission_texture = ExtResource("lueur")
+emission_energy_multiplier = 3.0
+texture_filter = 5
