@@ -252,15 +252,17 @@ func _tester_rassis() -> void:
 	await _images(60)
 	_sur_son_siege("/lieu tumulus dort", tete_assis)
 	_verifier(_lieu.couronne.libre() and _lieu.couronne.prenable, "la couronne est sur ses genoux, à prendre")
-	# Le bouton de la quête 9 : la même commande.
+	# Le bouton de la quête 9 : il remet d'abord le roi à neuf (« remettre »), puis va au marché.
 	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/essai/histoire/09_le_roi_sans_couronne.json"))
-	var commande: String = fiche.get("a_tester", {}).get("commande", "")
-	_verifier(commande == "/lieu tumulus dort", "le bouton de la quête 9 joue « %s »" % commande)
+	var essai: Dictionary = fiche.get("a_tester", {})
+	var remises: Array = essai.get("remettre", [])
+	_verifier("/lieu tumulus dort" in remises, "le bouton de la quête 9 remet le roi à neuf : %s" % [remises])
 	_lieu.couronne.zone.clic_droit()
 	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.SE_LEVE, 3.0)
 	await _images(6)
 	var Commandes: GDScript = load("res://scripts/commandes_terminal.gd")
-	print("  ", Commandes.executer(commande))
+	for commande: String in remises + [str(essai.get("commande", ""))]:
+		print("  ", Commandes.executer(commande))
 	_porteur.poser()
 	await _images(60)
 	_sur_son_siege("bouton de la quête 9", tete_assis)
