@@ -11,21 +11,10 @@ extends Node3D
 
 const GRAINS_MAX := 700
 const LUEURS_MAX := 24   # le même nombre que dans reseau_courants.gd
-const GRAIN := "shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
-uniform float maintenant = 0.0;
-varying float force;
-void vertex() {
-	// INSTANCE_CUSTOM : naissance, durée, taille.
-	float age = (maintenant - INSTANCE_CUSTOM.x) / max(INSTANCE_CUSTOM.y, 0.01);
-	force = (age < 0.0 || age > 1.0) ? 0.0 : 1.0 - age * age;
-	VERTEX *= INSTANCE_CUSTOM.z * step(0.001, force);
-	VERTEX += sin(maintenant * 1.3 + INSTANCE_CUSTOM.x * 40.0) * 0.12;
-}
-void fragment() {
-	ALBEDO = vec3(0.15, 0.55, 1.0) * (0.4 + force);
-	ALPHA = force;
-}"
+const PLANCTON := preload("res://scripts/boss_final/eau/plancton.gdshader")
+const NUAGE := preload("res://scripts/boss_final/eau/encre_nuage.gdshader")
+const FILET := preload("res://scripts/boss_final/eau/filet_d_eau.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 
 var reglages: Dictionary
 var noir := 0.0
@@ -47,14 +36,10 @@ func preparer(valeurs: Dictionary, l_ambiance: Environment) -> void:
 	reglages = valeurs
 	ambiance = l_ambiance
 	_claire = l_ambiance.duplicate()
-	var bille := SphereMesh.new()
-	bille.radius = 0.16
-	bille.height = 0.32
-	bille.radial_segments = 5
-	bille.rings = 3
+	var bille := QuadMesh.new()
+	bille.size = Vector2.ONE * 0.9  # sa lueur comprise : le point vif fait le quart
 	_matiere = ShaderMaterial.new()
-	_matiere.shader = Shader.new()
-	_matiere.shader.code = GRAIN
+	_matiere.shader = PLANCTON
 	bille.material = _matiere
 	_grains = MultiMesh.new()
 	_grains.transform_format = MultiMesh.TRANSFORM_3D
@@ -72,11 +57,9 @@ func preparer(valeurs: Dictionary, l_ambiance: Environment) -> void:
 	var boule := SphereMesh.new()
 	boule.radius = 1.0
 	boule.height = 2.0
-	var encre := StandardMaterial3D.new()
-	encre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	encre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	encre.albedo_color = Color(0.0, 0.0, 0.02, 0.8)
-	encre.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var encre := ShaderMaterial.new()
+	encre.shader = NUAGE
+	encre.set_shader_parameter("bruit", BRUIT)
 	boule.material = encre
 	_nuage = MeshInstance3D.new()
 	_nuage.mesh = boule
@@ -103,12 +86,14 @@ func aspirer(point: Vector3, rayon: float) -> void:
 	trait_noir.top_radius = 0.05
 	trait_noir.bottom_radius = 0.5
 	trait_noir.height = 9.0
-	trait_noir.radial_segments = 5
+	trait_noir.radial_segments = 8
 	trait_noir.rings = 0
-	var noir_encre := StandardMaterial3D.new()
-	noir_encre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	noir_encre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	noir_encre.albedo_color = Color(0.01, 0.0, 0.04, 0.55)
+	trait_noir.cap_top = false
+	trait_noir.cap_bottom = false
+	var noir_encre := ShaderMaterial.new()
+	noir_encre.shader = FILET
+	noir_encre.set_shader_parameter("couleur", Color(0.01, 0.0, 0.04))
+	noir_encre.set_shader_parameter("force", 0.8)
 	trait_noir.material = noir_encre
 	var filets := CPUParticles3D.new()
 	filets.mesh = trait_noir
