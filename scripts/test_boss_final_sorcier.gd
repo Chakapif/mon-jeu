@@ -1602,6 +1602,11 @@ func _tester_la_suite() -> void:
 	var tournait := false
 	var vues := []  # après chaque bascule, la jaune qui s'annonce : [nom, secondes avant son coup, secondes après la pose]
 	var guettee := -1.0
+	var lignes: Array[String] = []
+	var ecoute := func(ligne: String) -> void:
+		if "bascule" in ligne or "parer" in ligne or "Sorcier, phase 5 :" in ligne:
+			lignes.append("%.1f %s" % [Time.get_ticks_msec() / 1000.0, ligne])
+	root.get_node("Debug").ligne_notee.connect(ecoute)
 	for i in 40 * 60:
 		await _images(1)
 		_personnage.restaurer_tout()
@@ -1620,6 +1625,9 @@ func _tester_la_suite() -> void:
 	# Le temps de se retourner, mais le sol tombe quand même : la zone part avec elle.
 	_verifier(vues.size() >= 3 and vues.all(func(v: Array) -> bool: return v.size() == 3 and v[2] <= 0.6 and v[1] >= float(fiche["annonce_s"]) - 0.6),
 		"après chaque bascule, une à parer s'annonce aussitôt, %.1f s avant son coup : %s" % [float(fiche["annonce_s"]), vues])
+	root.get_node("Debug").ligne_notee.disconnect(ecoute)
+	for ligne in lignes:
+		print("        " + ligne)
 
 
 ## Il joue seul deux minutes à chaque duel, comme en vrai, et une au dernier assaut. On note
