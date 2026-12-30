@@ -1,21 +1,4 @@
 {
-	"_butin_rare": "PROVISOIRE (sujet butin, issue #9) : les objets rares deviennent vraiment rares. Un objet trouvé garde la couleur tirée (montee_de_rarete), aucun ne monte en légendaire. Chances par source, en %, total 100.",
-	"chance_de_monter_en_legendaire": 0,
-	"montee_de_rarete": false,
-	"raretes_boss": {"rare": 60, "epique": 39.5, "legendaire": 0.5},
-	"raretes_des_sources": {
-		"ordinaire": {"commun": 55, "peu_commun": 40, "rare": 4.9, "epique": 0.1},
-		"chef": {"commun": 20, "peu_commun": 55, "rare": 24, "epique": 1},
-		"esprit": {"peu_commun": 10, "rare": 75, "epique": 15},
-		"grand_boss": {"rare": 60, "epique": 39.5, "legendaire": 0.5},
-		"sorcier": {"epique": 99, "legendaire": 1}
-	},
-	"source_des_ennemis": {
-		"gardien": "chef", "squelette_golem": "chef", "infernal": "chef", "elephant_guerre": "chef", "necromancien": "chef",
-		"garde_du_tumulus": "chef", "garde_du_tumulus_hache": "chef",
-		"gardien_orages": "esprit", "feux_fonceur": "esprit", "feux_souffleur": "esprit", "roi_du_tumulus": "esprit",
-		"garm": "grand_boss", "seigneur_draugr": "grand_boss"
-	},
 	"cases_sac": 32,
 	"reduction_par_point_armure": 0.002,
 	"attente_potion_s": 10,

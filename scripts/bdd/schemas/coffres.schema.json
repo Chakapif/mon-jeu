@@ -45,9 +45,6 @@
     "additionalProperties": false
    }
   },
-  "raretes": {
-   "type": "object"
-  },
   "contenu": {
    "type": "array",
    "items": {
@@ -116,9 +113,6 @@
         ],
         "additionalProperties": false
        }
-      },
-      "raretes": {
-       "type": "object"
       }
      },
      "additionalProperties": false

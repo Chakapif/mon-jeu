@@ -27,9 +27,6 @@
   "chance_de_monter_en_legendaire": {
    "type": "number"
   },
-  "montee_de_rarete": {
-   "type": "boolean"
-  },
   "attente_potion_s": {
    "type": "number"
   },
@@ -114,12 +111,6 @@
    }
   },
   "raretes_boss": {
-   "type": "object"
-  },
-  "raretes_des_sources": {
-   "type": "object"
-  },
-  "source_des_ennemis": {
    "type": "object"
   },
   "armures": {

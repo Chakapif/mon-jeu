@@ -141,12 +141,12 @@
 	"recompense": {
 		"ou": [-1.5, 7.05, 54.0], "apres_s": 14, "choix": 3,
 		"paliers": [
-			{"au_moins": 0.0, "raretes": {"peu_commun": 40, "rare": 55, "epique": 5}},
-			{"au_moins": 0.5, "raretes": {"peu_commun": 25, "rare": 60, "epique": 15}},
-			{"au_moins": 0.9, "raretes": {"peu_commun": 15, "rare": 60, "epique": 25}}
+			{"au_moins": 0.0, "raretes": {"rare": 80, "epique": 20}},
+			{"au_moins": 0.5, "raretes": {"rare": 30, "epique": 70}},
+			{"au_moins": 0.9, "raretes": {"epique": 90, "legendaire": 10}}
 		]
 	},
-	"_recompense": "PROVISOIRE. Un coffre, seulement si la nuit est tenue, apres_s secondes après l'aube. Il propose « choix » pièces au niveau du héros, une seule à prendre. La nuit vaut la moyenne de deux parts : défenseurs debout à l'aube, et feux d'alarme allumés. Le dernier palier atteint donne les chances de chaque rareté. Sujet butin (provisoire) : la nuit moyenne donne 25/60/15 (vert, bleu, violet), jamais de légendaire.",
+	"_recompense": "PROVISOIRE. Un coffre, seulement si la nuit est tenue, apres_s secondes après l'aube. Il propose « choix » pièces au niveau du héros, une seule à prendre. La nuit vaut la moyenne de deux parts : défenseurs debout à l'aube, et feux d'alarme allumés. Le dernier palier atteint donne les chances de chaque rareté.",
 	"la_mort": {
 		"phrase": "Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube.\nEssai : ta partie ne risque rien.",
