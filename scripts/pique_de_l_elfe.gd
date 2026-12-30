@@ -191,6 +191,8 @@ func _planter() -> void:
 	var touches := ecarts.keys()
 	touches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return ecarts[a] < ecarts[b])
 	touches = touches.slice(0, int(_fiche["touches_max"]))
+	# Avant les blessures : leurs bruits prendraient toute la place (« sons_par_image »).
+	get_node("/root/Sons").jouer("choc", _joueur.global_position)
 	for ennemi: Node3D in touches:
 		_pouvoirs._toucher(ennemi, _fiche, coup, _pouvoirs._depuis_le_heros(ennemi, _joueur.devant()))
 	Projectile.journaliser(get_tree(), _fiche["id"], null, touches.map(func(e: Node3D) -> Array: return [e, coup, ecarts[e]]))
@@ -203,7 +205,6 @@ func _planter() -> void:
 
 # La terre vole, et la poussière s'étend jusqu'où le choc a blessé.
 func _montrer_le_choc(force: float, rayon: float) -> void:
-	get_node("/root/Sons").jouer("choc", _joueur.global_position)
 	_joueur.get_node("Impact").secouer(lerpf(0.1, 0.3, force))
 	var terre: Node3D = CHOC.instantiate()
 	terre.position = _joueur.global_position

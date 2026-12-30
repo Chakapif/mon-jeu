@@ -39,6 +39,18 @@ func _dresser_un_mur(devant: float) -> StaticBody3D:
 	return mur
 
 
+func _faire_silence() -> void:
+	for lecteur: AudioStreamPlayer3D in root.get_node("Sons")._lecteurs_3d:
+		lecteur.stop()
+
+
+# Vrai si le son [param evenement] est en train de sonner.
+func _sonne(evenement: String) -> bool:
+	var sons: Node = root.get_node("Sons")
+	return sons._lecteurs_3d.any(func(l: AudioStreamPlayer3D) -> bool:
+		return l.playing and l.stream.resource_path in sons.evenements[evenement]["fichiers"])
+
+
 # Tire le premier sort de l'arme et attend que la flèche soit au bout.
 func _tirer_le_premier_sort() -> void:
 	_combat.lancer_case(0)
@@ -201,13 +213,17 @@ func _vingt_au_plus(arme: String, fiche: Dictionary) -> void:
 	# Trois morts au plus près : ils ne prennent la place de personne.
 	for mort: Node3D in foule.slice(1, 4):
 		mort.subir_degats(1000000)
+	await physics_frame  # leurs bruits à eux ont pris toute la place de cette image
 	var vivants := foule.filter(func(e: Node3D) -> bool: return e.est_vivant())
 	var attente: float = _combat.recharge_restante(EXPLOSIVE)
+	_faire_silence()
 	var sautee: bool = _combat.lancer_case(1)
+	var entendue := _sonne("bombe_feu_impact")
 	await physics_frame
 	var touches := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) > 0)
 	var epargnes := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) == 0)
 	_verifier(sautee and touches.size() == 20 and epargnes.size() == 12, "%s : la touche 2 la fait sauter, 20 vivants touchés sur %d (%d)" % [arme, vivants.size(), touches.size()])
+	_verifier(entendue, "%s : son explosion s'entend au milieu d'eux" % arme)
 	_verifier(touches.map(eloignes).max() <= epargnes.map(eloignes).min() + 0.01, "%s : les plus proches d'abord (%.1f m au plus, les autres à %.1f m au moins)" % [arme, touches.map(eloignes).max(), epargnes.map(eloignes).min()])
 	var force: int = _pouvoirs.degats(int(fiche["degats_explosion"]), fiche)
 	_verifier(touches.all(func(e: Node3D) -> bool: return _perdu(e) == force) and _perdu(loin) == 0, "%s : %d de dégâts chacun, personne à 9 m" % [arme, force])
@@ -258,7 +274,8 @@ func _ce_que_la_touche_2_dit() -> void:
 
 # Lance le piqué depuis le sol, au sommet d'un bond, ou d'un bond et d'un double saut, puis
 # attend qu'il se plante. Ce qu'on en a vu : « force », « trajet » à plat, « haut » (le plus
-# haut au-dessus du départ), « protege » s'il l'était, « secondes » depuis la touche.
+# haut au-dessus du départ), « protege » s'il l'était, « secondes » depuis la touche,
+# « entendu » si le bruit du choc est parti.
 func _piquer(depuis := "sol") -> Dictionary:
 	if depuis != "sol":
 		_combat.lancer("bond")
@@ -269,8 +286,11 @@ func _piquer(depuis := "sol") -> Dictionary:
 		await _temps(0.05)
 		Input.action_release("sauter")
 		await _au_sommet()
-	var vu := {"force": -1.0, "protege": false, "haut": 0.0, "secondes": 0.0}
-	var noter := func(_point: Vector3, force: float) -> void: vu["force"] = force
+	var vu := {"force": -1.0, "protege": false, "haut": 0.0, "secondes": 0.0, "entendu": false}
+	var noter := func(_point: Vector3, force: float) -> void:
+		vu["force"] = force
+		vu["entendu"] = _sonne("choc")
+	_faire_silence()
 	_pouvoirs.pique.choc.connect(noter)
 	var depart := _joueur.global_position
 	vu["parti"] = _combat.lancer_case(3)
@@ -391,6 +411,7 @@ func _au_milieu_de_la_foule() -> void:
 	var epargnes := foule.filter(func(e: Node3D) -> bool: return _perdu(e) == 0)
 	_verifier(touches.size() == 40 and touches.map(_perdu).min() == touches.map(_perdu).max() and epargnes.map(loin).min() >= touches.map(loin).max() - 0.05,
 		"40 touchés sur 44, les plus proches de lui, une seule fois chacun (%d)" % touches.size())
+	_verifier(vu["entendu"], "le bruit du choc s'entend au milieu d'eux")
 	_verifier(dormeur.est_neutre() and _perdu(dormeur) == 0, "sauf la créature neutre")
 	await _temps(0.2)
 	_verifier(_pouvoirs._hauteur_sous_les_pieds() < 0.6 and _pouvoirs._traverses.is_empty() and vu["secondes"] < 1.0, "les pieds au sol, au milieu d'elle, et elle est solide")
