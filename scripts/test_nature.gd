@@ -101,7 +101,7 @@ func _lancer() -> void:
 
 	print("\n-- Distances --")
 	await _aller(carte, Vector3(0.0, 1.0, 0.0))
-	_verifier(_rien_ne_manque(nature), "au départ : tous les arbres et rochers sont dessinés, près ou loin")
+	_verifier(_rien_ne_manque(nature), "au départ : tous les arbres et rochers sont dessinés, près ou loin %s" % [_manquants(nature)])
 	var ombres := 0
 	var a_l_ombre := 0
 	for m: String in nature.groupes.keys().filter(func(nom: String) -> bool: return nature.groupes[nom].ombre != null):
@@ -117,7 +117,7 @@ func _lancer() -> void:
 		"les gros rochers lointains prennent leur version légère")
 	var pres := _pres(nature)
 	await _aller(carte, Vector3(150.0, 1.0, 110.0))
-	_verifier(_rien_ne_manque(nature), "à l'autre bout : tous dessinés aussi, l'horizon ne se vide pas")
+	_verifier(_rien_ne_manque(nature), "à l'autre bout : tous dessinés aussi, l'horizon ne se vide pas %s" % [_manquants(nature)])
 	_verifier(_pres(nature) < pres, "arbres complets : %d dans la forêt, %d dans la plaine" % [pres, _pres(nature)])
 
 	print("\n-- Un arbre en main --")
@@ -176,8 +176,8 @@ func _tester_les_routes(carte: Node, nature: Node, bouges: Dictionary) -> void:
 			if nature.routes.deborde(lieu, nature.rayon_au_sol(modele, rang)):
 				dessus.append("%s en %s" % [modele, lieu])
 	_verifier(dessus.is_empty(), "rien sur une route : %s" % [dessus.slice(0, 5)])
-	_verifier(nature.routes.deborde(Vector2(14.0, 0.0), 0.5) and not nature.routes.deborde(Vector2(-150.0, 0.0), 0.5),
-		"les routes sont bien lues : l'une part du point de départ, la plaine de l'ouest n'en a pas")
+	_verifier(nature.routes.deborde(Vector2(72.0, -58.0), 0.5) and not nature.routes.deborde(Vector2(-150.0, 0.0), 0.5),
+		"les routes sont bien lues : l'une va du château au lac, la plaine de l'ouest n'en a pas")
 	for c: NodePath in bouges:
 		var corps: StaticBody3D = carte.get_node(c)
 		var forme: CollisionShape3D = corps.get_node("Collision")
@@ -229,8 +229,17 @@ func _aller(carte: Node, ou: Vector3) -> void:
 
 
 func _rien_ne_manque(nature: Node) -> bool:
-	return nature.groupes.keys().all(func(m: String) -> bool:
-		return nature.groupes[m].petit or _affiches(nature, m) == nature.groupes[m].reperes.size())
+	return _manquants(nature).is_empty()
+
+
+# Les modèles dont un dessin manque : « modèle affichés/places (absents) ».
+func _manquants(nature: Node) -> Array:
+	return nature.groupes.keys().filter(func(m: String) -> bool:
+		return not nature.groupes[m].petit and _affiches(nature, m) != nature.groupes[m].reperes.size()).map(
+		func(m: String) -> String:
+			return "%s %d/%d (absents : %s)" % [m, _affiches(nature, m), nature.groupes[m].reperes.size(),
+				nature.groupes[m].absents.keys().map(func(rang: int) -> String:
+					return "%d en %s" % [rang, nature.repere(m, rang).origin.snappedf(0.1)])])
 
 
 func _pres(nature: Node) -> int:

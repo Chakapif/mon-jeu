@@ -1,0 +1,32 @@
+{
+	"_lisez_moi": "La carte d'essai refaite (scripts/marche_vers_le_nord.gd), système « marche_vers_le_nord ». Hauteurs : celles du terrain à cet endroit, au centimètre près.",
+	"places": {
+		"SpawnPoint": [-20.0, 1.0, 184.0],
+		"Player": [-20.0, 1.0, 184.0],
+		"Pnjs/Maelle": [-16.0, -0.1, 178.0],
+		"Essais/Tremplin": [16.0, -0.05, 107.0],
+		"Essais/Mannequins": [4.0, 0.0, 196.0],
+		"Essais/Rochers/RocherAbri09": [-85.6, -0.13, -34.7]
+	},
+	"retires": ["Essais/Rochers/RocherRepere16"],
+	"_retires": "Ôtés de la carte à l'ouverture. Ce rocher était sur le grand chemin ; à la place qu'on lui avait trouvée, sur la colline du sud-est, se dresse maintenant un bûcher des feux d'alarme, qui l'aurait rendu invisible sans ôter son blocage. Choix provisoire.",
+	"_places": "Chemin du nœud dans la carte : [x, hauteur, z]. Le tremplin est au bord du grand chemin, 10 s après le départ : de là, on plane jusque dans la cour du château. Les trois mannequins sont à 8, 11 et 14 m à l'ouest et 8 m au nord de leur nœud. L'autre rocher était sur une route.",
+	"postes": {"Poste003": [2.0, 6.33, 74.0]},
+	"_postes": "Ennemis changés de place, comme dans deplacements_ennemis.json : celui-là se tenait à 12 m du tremplin, sur le grand chemin ; il guette maintenant du haut de la colline.",
+	"lieux": {"depart": [-20.0, 184.0]},
+	"_lieux": "Identifiant de lieux.json : [x, z].",
+	"zones_interdites": [
+		{"nom": "du point de départ", "x": [-26.0, -14.0], "z": [178.0, 190.0], "vide": true}
+	],
+	"_zones_interdites": "Comme dans construction.json. « vide » : une maison déjà bâtie là est déplacée à l'ouverture, rien n'est perdu.",
+	"masque": "masque_nord.png",
+	"_masque": "L'image du sol, à la place de masque.png, faite d'après « routes » et « usures ». Un point changé : relancer outils/nature/masque.py avec ce fichier.",
+	"routes": [
+		{"nom": "le grand chemin, du départ au pied du mur nord", "demi_largeur": 2.4, "points": [[-20, 184], [-28, 168], [-34, 150], [-26, 134], [-10, 118], [8, 96], [20, 75], [32, 50], [42, 28], [47, 8], [57, -10], [53, -31], [57, -36], [67, -37.5], [71, -43], [71, -58], [64, -80], [58, -101], [40, -113], [20, -121], [-5, -136], [-30, -150], [-50, -168], [-64, -184], [-75, -199]]},
+		{"nom": "le sentier de l'ouest", "demi_largeur": 1.4, "points": [[-34, 150], [-56, 132], [-80, 110], [-92, 84], [-98, 60], [-101, 30], [-97, 4], [-92.5, -22], [-93, -42], [-84, -62], [-73, -92], [-60, -120], [-30, -150]]},
+		{"nom": "du château au lac", "demi_largeur": 1.6, "points": [[93.7, -31], [93.7, -36], [90, -44], [80, -52], [72, -60]]},
+		{"nom": "du château à la gare", "demi_largeur": 1.6, "points": [[93.7, 31], [93.7, 37]]}
+	],
+	"usures": [[-20, 184], [-8, 118]],
+	"_usures": "Places où l'herbe est usée par les pas : le départ et le sorcier. x, z."
+}
