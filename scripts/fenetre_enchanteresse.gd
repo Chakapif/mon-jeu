@@ -280,6 +280,7 @@ func _ligne(liste: Container, cle: String, texte: String, dessous: String, chois
 		Liste.teinter(bouton, Color(apparence["couleur"]))
 		if apparence["icone"] != "" and ResourceLoader.exists(apparence["icone"]):
 			bouton.icon = load(apparence["icone"])
+			bouton.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		bouton.tooltip_text = "\n".join([apparence["rarete"]] + _donnees.effets_de(cle))
 	if choisi:
 		var fond := StyleBoxFlat.new()

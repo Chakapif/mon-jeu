@@ -25,6 +25,7 @@ signal case_choisie(rang: int)
 signal refuse(raison: String)
 
 const CaseObjet := preload("res://scripts/case_objet.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const TAILLE_CASE := Vector2(48, 48)
 ## Quatre lignes : six colonnes jusqu'à 24 cases, huit pour un sac plus grand.
 const COLONNES := 6
@@ -145,7 +146,10 @@ static func case_icone(objet: Dictionary) -> TextureRect:
 	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if not objet.is_empty():
 		icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
-		icone.self_modulate = icone.couleur
+		if ObjetsRealistes.est_une_photo(chemin):
+			icone.photo = true
+		else:
+			icone.self_modulate = icone.couleur
 		icone.recharge = objet.get("recharge", Callable())
 		icone.dore = String(objet.get("cadre", ""))
 	if SIGNES.has(objet.get("avis", "")):

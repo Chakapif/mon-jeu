@@ -421,9 +421,9 @@ func _verifier_la_place(hud: CanvasLayer) -> void:
 	_verifier(not textes.intersects(_case(hud.panneau_equipement, "arme").get_global_rect()),
 		"profil : les textes ne couvrent pas l'arme")
 	var case := _case(hud.panneau_equipement, "casque")
-	_verifier(case.self_modulate.is_equal_approx(Color(Catalogue.obtenir_rarete("epique")["couleur"]))
+	_verifier(case.couleur.is_equal_approx(Color(Catalogue.obtenir_rarete("epique")["couleur"]))
 		and case.tooltip_text.contains("Épique") and case.tooltip_text.contains("Armure"),
-		"icône à la couleur de la rareté, détail au survol : %s" % case.tooltip_text.replace("\n", " / "))
+		"case à la couleur de la rareté, détail au survol : %s" % case.tooltip_text.replace("\n", " / "))
 
 
 # Ce que dit le profil est ce que fait le combat.
