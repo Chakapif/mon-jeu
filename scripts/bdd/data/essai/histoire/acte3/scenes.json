@@ -12,41 +12,149 @@
 		"geste_s": 3.0,
 		"apres_portails_s": 4.0,
 		"disparait_s": 2.5,
-		"portail_m": [4.0, 6.0],
+		"portail_m": [
+			4.0,
+			6.0
+		],
 		"sombre": 0.3,
 		"portails": [
-			{"id": "benkei", "nom": "la plaine des mille sabres", "monde": "plaine_des_mille_sabres", "angle_deg": -55, "distance_m": 9.0},
-			{"id": "garlon", "nom": "la Terre Gaste", "monde": "terre_gaste", "angle_deg": 0, "distance_m": 11.0},
-			{"id": "talos", "nom": "le Labyrinthe", "monde": "labyrinthe", "angle_deg": 55, "distance_m": 9.0}
+			{
+				"id": "benkei",
+				"nom": "la plaine des mille sabres",
+				"monde": "plaine_des_mille_sabres",
+				"angle_deg": -55,
+				"distance_m": 9.0
+			},
+			{
+				"id": "garlon",
+				"nom": "la Terre Gaste",
+				"monde": "terre_gaste",
+				"angle_deg": 0,
+				"distance_m": 11.0
+			},
+			{
+				"id": "talos",
+				"nom": "le Labyrinthe",
+				"monde": "labyrinthe",
+				"angle_deg": 55,
+				"distance_m": 9.0
+			}
 		],
 		"phrases": [
-			{"qui": "morvan", "texte": "Tu es le dernier, alors.", "voix": ""},
-			{"qui": "morvan", "texte": "Rentre chez toi. Laisse-la-moi. C'est tout ce que je demande.", "voix": ""}
+			{
+				"qui": "morvan",
+				"texte": "Tu es le dernier, alors.",
+				"voix": ""
+			},
+			{
+				"qui": "morvan",
+				"texte": "Rentre chez toi. Laisse-la-moi. C'est tout ce que je demande.",
+				"voix": ""
+			}
 		],
 		"reste": [
-			{"qui": "morvan", "texte": "Tu ne dis rien. Elle non plus, à la fin.", "voix": ""}
+			{
+				"qui": "morvan",
+				"texte": "Tu ne dis rien. Elle non plus, à la fin.",
+				"voix": ""
+			}
 		],
 		"dos": [
-			{"qui": "morvan", "texte": "Ils tournent tous le dos. Puis ils reviennent.", "voix": ""}
+			{
+				"qui": "morvan",
+				"texte": "Ils tournent tous le dos. Puis ils reviennent.",
+				"voix": ""
+			}
 		],
 		"portails_ouverts": [
-			{"qui": "", "texte": "Trois portes s'ouvrent dans la pierre de la cour.", "voix": ""},
-			{"qui": "morvan", "texte": "Eux aussi m'ont dit non. Va voir ce qu'ils sont devenus.", "voix": ""}
+			{
+				"qui": "",
+				"texte": "Trois portes s'ouvrent dans la pierre de la cour.",
+				"voix": ""
+			},
+			{
+				"qui": "morvan",
+				"texte": "Eux aussi m'ont dit non. Va voir ce qu'ils sont devenus.",
+				"voix": ""
+			}
 		],
 		"parti": [
-			{"qui": "", "texte": "Il n'y a plus personne. Les portes restent.", "voix": ""}
+			{
+				"qui": "",
+				"texte": "Il n'y a plus personne. Les portes restent.",
+				"voix": ""
+			}
 		],
 		"portail_sombre": [
-			{"qui": "", "texte": "Derrière, il n'y a encore que le noir.", "voix": ""}
+			{
+				"qui": "",
+				"texte": "Derrière, il n'y a encore que le noir.",
+				"voix": ""
+			}
 		]
 	},
 	"lac": {
-		"_": "Quête 13. Le héros au bord du lac : les dragons sont appelés (horloge du monde, « dragons »), sans attendre leur heure. Refusé (un autre événement en cours) : on réessaie toutes les « reessai_s ». « centre » et « pres_m » : le lac de Cethiel (evenements_manche.json).",
-		"centre": [100.0, -105.0],
+		"_": "Quête 13. Aldric quitte sa place et se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z]) ; lui parler, c'est l'écouter (choix:aldric « ecoute »), arriver au lac sans lui parler, « passe ». Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ».",
+		"centre": [
+			100.0,
+			-105.0
+		],
 		"pres_m": 75.0,
 		"reessai_s": 10.0,
 		"arrivee": [
-			{"qui": "", "texte": "L'eau est immobile. Quelque chose respire dessous.", "voix": ""}
+			{
+				"qui": "",
+				"texte": "L'eau est immobile. Quelque chose respire dessous.",
+				"voix": ""
+			}
+		],
+		"aldric_sur_le_chemin": [
+			80.0,
+			-52.0
+		]
+	},
+	"melusine": {
+		"_": "Quête 14. Le héros revient près de Mélusine (« parle_m ») : elle dit ce qu'elle a mal lu, pose son livre, puis marche seule « marche_m » mètres en « marche_s » secondes vers le portail noir (« vers » [x, z] : le lieu du sorcier), et ne se voit plus.",
+		"parle_m": 8.0,
+		"entre_phrases_s": 4.5,
+		"pose_s": 2.5,
+		"marche_m": 28.0,
+		"marche_s": 20.0,
+		"allure_m_s": 1.4,
+		"vers": [
+			-8.0,
+			118.0
+		],
+		"phrases": [
+			{
+				"qui": "melusine",
+				"texte": "Je l'ai lue dans le mauvais sens.",
+				"voix": ""
+			},
+			{
+				"qui": "melusine",
+				"texte": "Que meurent les deux gardiens, et le ciel s'ouvrira.",
+				"voix": ""
+			},
+			{
+				"qui": "melusine",
+				"texte": "Je vais le retenir. Venez vite.",
+				"voix": ""
+			}
+		],
+		"pose": [
+			{
+				"qui": "",
+				"texte": "Elle pose son livre par terre.",
+				"voix": ""
+			}
+		],
+		"partie": [
+			{
+				"qui": "",
+				"texte": "Elle ne se retourne pas.",
+				"voix": ""
+			}
 		]
 	}
 }
