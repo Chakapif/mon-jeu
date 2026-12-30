@@ -191,7 +191,9 @@ func _tester_la_cale() -> void:
 func _tester_le_navire(cale: Node3D) -> void:
 	print("(le navire fantôme est là)")
 	var navire: Node = cale.navire()
-	var horloge: Node = load("res://scripts/horloge_du_monde.gd").de(cale)
+	var Horloge: GDScript = load("res://scripts/horloge_du_monde.gd")
+	Horloge.imposee = 1  # sous un test, l'horloge du monde ne fait rien venir
+	var horloge: Node = Horloge.de(cale)
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : le feu du phare appelle le navire"), 10.0), "le feu appelle le navire")
 	for i in 400:
 		if horloge.etat("navire") != "signes":
@@ -210,6 +212,7 @@ func _tester_le_navire(cale: Node3D) -> void:
 		_verifier(cale.soeur in navire.equipage.tous(), "elle est de l'équipage : elle part avec le navire")
 		cale.soeur.subir_degats(999999)
 	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
+	Horloge.imposee = 0
 
 
 # --- Quête 6 ----------------------------------------------------------------------------------
