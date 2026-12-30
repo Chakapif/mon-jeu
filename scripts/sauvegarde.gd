@@ -41,6 +41,7 @@ extends Node
 ##   --nouvelle-partie     ni lecture ni écriture : la sauvegarde reste intacte
 ##   --sauvegarde=CHEMIN   autre fichier (seul moyen d'activer en --headless) :
 ##                         celui de la carte d'essai ; la carte de jeu y ajoute "_jeu"
+##   --decouverte          toutes les parties à part, dans user://decouverte
 ## En --headless ou avec --scenario=, la sauvegarde automatique est coupée.
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -50,6 +51,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -183,6 +185,11 @@ func _ready() -> void:
 		if argument.begins_with("--sauvegarde="):
 			_autre_chemin = argument.substr("--sauvegarde=".length())
 		scenario = scenario or argument.begins_with("--scenario=")
+	if _autre_chemin == "" and PartieDecouverte.demandee():
+		DirAccess.make_dir_recursive_absolute(PartieDecouverte.dossier)
+		_autre_chemin = PartieDecouverte.chemin("libre.json")
+		if chemin_carnet != "":
+			chemin_carnet = PartieDecouverte.chemin("manches.cfg")
 	if _autre_chemin != "":
 		chemin = _autre_chemin
 
@@ -197,6 +204,8 @@ func _ready() -> void:
 
 ## Fichier de la partie d'une carte (clé de cartes.gd).
 func chemin_de(carte: String) -> String:
+	if PartieDecouverte.en_cours:
+		return PartieDecouverte.chemin("partie.json")  # jamais celle du joueur
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]
 	var suffixe: String = Cartes.CARTES[carte]["suffixe"]
