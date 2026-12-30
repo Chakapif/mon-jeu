@@ -42,6 +42,7 @@ func _lancer() -> void:
 	_verifier(_loin() > choisi + 2.0 and _saut < PAS_MAX, "elle recule à %.1f m, sans à-coup (%.2f m par image au plus)" % [_loin(), _saut])
 	for ecart: float in [1.0, 4.0, 8.0]:
 		await _devant_sa_gueule(ecart)
+	await _pendant_l_annonce()
 
 	print("\n-- Un mur derrière le héros --")
 	var mur := _mur_derriere(3.0)
@@ -98,6 +99,27 @@ func _devant_sa_gueule(ecart: float) -> void:
 	_verifier(vues.all(func(v: Vector2) -> bool: return v.x > 0.1 and v.x < 0.9 and v.y > SOUS_LA_BARRE and v.y < 0.8),
 		"à %.0f m de son museau, on voit sa tête et sa gueule, sous sa barre de vie %s" % [ecart, vues])
 	_verifier(pieds.y > 0.5 and pieds.y < SUR_L_ULTIME, "et le sol sous le héros, au-dessus de ses sorts (%.2f)" % pieds.y)
+
+
+# La tête levée et toute la zone se voient ensemble : c'est là qu'il faut comprendre.
+func _pendant_l_annonce() -> void:
+	var coups: Node = _combat.ile.coups
+	var devant: Vector3 = _combat.cible.avant()
+	await _attendre(func() -> bool: return coups.etat == coups.Etat.VEILLE, 300)
+	await _poser(_sommet() + devant * 10.5)
+	_corps.cap = atan2(-devant.x, -devant.z)
+	_rig.rotation.y = _corps.cap + PI
+	_rig.pitch_pivot.rotation.x = deg_to_rad(-20.0)
+	await _attendre(func() -> bool: return coups.etat == coups.Etat.ANNONCE and coups.reste() < 0.4, 600)
+	var ecran := _camera.get_viewport().get_visible_rect().size
+	var tete := (_camera.unproject_position(_os("Head.001")) / ecran).snappedf(0.01)
+	var coins := []
+	for tour: PackedVector2Array in coups.zones:
+		for point in tour:
+			coins.append((_camera.unproject_position(Vector3(point.x, _sommet().y, point.y)) / ecran).snappedf(0.01))
+	_verifier(tete.y > 0.0 and tete.x > 0.1 and tete.x < 0.9, "il lève la tête pour mordre : on la voit encore %s" % tete)
+	_verifier(not coins.is_empty() and coins.all(func(v: Vector2) -> bool: return v.x > 0.0 and v.x < 1.0 and v.y > 0.2 and v.y < SUR_L_ULTIME),
+		"et toute la zone rouge aussi, de %s à %s" % [coins.min(), coins.max()])
 
 
 func _mur_derriere(ecart: float) -> StaticBody3D:
