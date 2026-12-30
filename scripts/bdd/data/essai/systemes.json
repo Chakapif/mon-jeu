@@ -152,5 +152,6 @@
 	"corps_vorndrak": true,
 	"petites_barres": true,
 	"vol_combat_vif": true,
-	"lit_de_repos": true
+	"lit_de_repos": true,
+	"decouverte_guidee": true
 }

@@ -77,7 +77,8 @@ var _image_du_coup := -1
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	regler_terminal(false)  # indépendant de --debug
-	if not arguments.has("--debug"):
+	# « testeur » : la version donnée à un testeur (outils/version_testeur) écrit toujours son journal.
+	if not arguments.has("--debug") and not OS.has_feature("testeur"):
 		# Inerte par défaut : aucun autre traitement, aucun coût.
 		return
 

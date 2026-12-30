@@ -50,6 +50,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -199,6 +200,8 @@ func _ready() -> void:
 
 ## Fichier de la partie d'une carte (clé de cartes.gd).
 func chemin_de(carte: String) -> String:
+	if PartieDecouverte.en_cours:
+		return PartieDecouverte.chemin("partie.json")  # jamais celle du joueur
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]
 	var suffixe: String = Cartes.CARTES[carte]["suffixe"]

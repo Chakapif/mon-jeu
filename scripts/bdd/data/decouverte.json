@@ -1,0 +1,97 @@
+{
+	"_lisez_moi": "La découverte guidée (scripts/decouverte.gd), système « decouverte_guidee ». Choix provisoires. Un chapitre par bloc, dans l'ordre où on les joue ; « pret » : false le cache partout. « debut » : la commande qui emmène le héros. « niveau », « rarete », « equipement », « objets », « sorts » : ce qu'il reçoit, jamais moins que ce qu'il a. « etapes » : « texte », ce qu'il faut faire ; « aide », une phrase de plus ; « lieu » et « commande », ce que lance le bouton ; « arreter » : range le combat une fois l'étape faite ; « touches » : voir nom_de_touche() dans decouverte_fenetres.gd. « fait », une seule chose : « marche_m », « tourne_degres », « sauts », « cible », « sort », « tues » (ennemis appelés par la commande), « tenir_s » (secondes en vie), « vol », « trace » (cherchée dans « [catégorie] message » du journal de partie) ou « bouton » (le joueur le dit).",
+	"morts_avant_aide": 3,
+	"_coup_de_main": "Après ce nombre de morts dans un chapitre : la part de chaque coup qui passe encore, et de quoi se soigner.",
+	"coup_de_main": {"part_des_coups": 0.5, "objets": {"grande_potion_vie": 5}},
+	"_places": "Où se rangent les fenêtres la première fois : une place de petites_fenetres.json.",
+	"places": {"Objectif": "minimap", "Touches": "droite"},
+	"chapitres": [
+		{
+			"id": "bouger", "nom": "Arriver et bouger", "court": "Bouger", "minutes": 4, "pret": true,
+			"debut": "/lieu depart", "niveau": 5, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse"],
+			"etapes": [
+				{"id": "marcher", "texte": "Marche un peu.", "unite": " mètres", "fait": {"marche_m": 25},
+					"touches": [{"actions": ["avancer", "reculer"], "sert": "avancer, reculer"}, {"actions": ["pas_gauche", "pas_droite"], "sert": "pas de côté"}]},
+				{"id": "tourner", "texte": "Tourne sur toi-même.", "aide": "Garde un bouton de la souris appuyé et bouge-la : la vue suit.", "fait": {"tourne_degres": 180},
+					"touches": [{"nom": "Clic droit tenu", "sert": "tourner"}, {"nom": "Clic gauche tenu", "sert": "regarder autour"}, {"actions": ["pivoter_gauche", "pivoter_droite"], "sert": "tourner au clavier"}, {"nom": "Molette", "sert": "approcher la vue"}]},
+				{"id": "sauter", "texte": "Saute trois fois.", "fait": {"sauts": 3},
+					"touches": [{"actions": ["sauter"], "sert": "sauter"}]},
+				{"id": "coffre", "texte": "Ouvre le coffre, tout près.", "aide": "Un clic droit bref, à deux pas.", "commande": "/teleporter x=8.2 z=-1.2", "fait": {"trace": "\\[butin\\] ramassé .*dans coffre#"},
+					"touches": [{"nom": "Clic droit", "sert": "ouvrir, parler, fouiller"}, {"actions": ["fouiller"], "sert": "la même chose au clavier"}]},
+				{"id": "sac", "texte": "Regarde ce que tu as trouvé dans ton sac.", "aide": "La même touche le referme.", "fait": {"trace": "\\[fenetre\\] ouverte : sac"},
+					"touches": [{"actions": ["inventaire"], "sert": "le sac"}, {"nom": "Clic droit", "sert": "porter un objet"}, {"actions": ["pause"], "sert": "fermer"}]}
+			]
+		},
+		{
+			"id": "combat", "nom": "Se battre", "court": "Combat", "minutes": 8, "pret": true,
+			"debut": "/lieu mannequins", "niveau": 15, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
+			"etapes": [
+				{"id": "cible", "texte": "Choisis un mannequin comme cible.", "aide": "Un clic dessus suffit.", "fait": {"cible": true},
+					"touches": [{"nom": "Clic", "sert": "prendre pour cible"}, {"actions": ["cible_suivante"], "sert": "cible suivante"}]},
+				{"id": "coup", "texte": "Frappe-le avec ton coup puissant.", "aide": "Approche-toi. Tes petits coups partent tout seuls.", "fait": {"sort": "coup_puissant"},
+					"touches": [{"sort": "coup_puissant", "sert": "coup puissant"}]},
+				{"id": "dash", "texte": "Fais un dash.", "aide": "Il t'emporte dans la direction où tu marches. En combat, il évite les coups.", "fait": {"sort": "dash"},
+					"touches": [{"sort": "dash", "sert": "dash"}]},
+				{"id": "bouclier", "texte": "Lève ton bouclier.", "aide": "Il arrête tout pendant un court moment.", "fait": {"sort": "blocage"},
+					"touches": [{"sort": "blocage", "sert": "lever le bouclier"}]},
+				{"id": "squelettes", "texte": "Bats trois squelettes.", "aide": "Le bouton les fait venir devant toi. La terre se fend sous un gros coup : sors de là.", "commande": "/ennemis_appeler squelette_guerrier 3", "bouton": "Je suis prêt", "fait": {"tues": 3}, "arreter": true,
+					"touches": [{"actions": ["cible_suivante"], "sert": "cible suivante"}, {"sort": "coup_puissant", "sert": "coup puissant"}, {"sort": "dash", "sert": "dash, pour esquiver"}, {"sort": "blocage", "sert": "bouclier"}, {"actions": ["objet_1"], "sert": "premier objet de ta barre"}]},
+				{"id": "hache", "texte": "Bats le squelette à la hache.", "aide": "Il frappe lentement, mais fort. Quand la terre se fend, dash hors du cercle.", "commande": "/ennemis_appeler squelette_hache 1", "bouton": "Je suis prêt", "fait": {"tues": 1}, "arreter": true,
+					"touches": [{"sort": "dash", "sert": "dash, pour esquiver"}, {"sort": "blocage", "sert": "bouclier"}, {"sort": "coup_puissant", "sert": "coup puissant"}]}
+			]
+		},
+		{
+			"id": "voler", "nom": "Voler", "court": "Voler", "minutes": 6, "pret": false,
+			"debut": "/lieu depart", "niveau": 15,
+			"etapes": [
+				{"id": "decoller", "texte": "Entre dans le souffle du grand tremplin.", "commande": "/teleporter x=-10 z=14", "fait": {"vol": true}, "touches": [{"actions": ["avancer"], "sert": "avancer"}]},
+				{"id": "piquer", "texte": "Pique, remonte, puis pose-toi.", "aide": "Ne ferme pas la voile en hauteur : la chute blesse.", "fait": {"trace": "\\[vol\\] vol plané .*piqué [1-9]"},
+					"touches": [{"nom": "Regarder en bas", "sert": "piquer, prendre de la vitesse"}, {"nom": "Regarder en haut", "sert": "remonter"}, {"actions": ["reculer"], "sert": "freiner"}, {"nom": "Espace deux fois", "sert": "fermer la voile"}]}
+			]
+		},
+		{
+			"id": "maison", "nom": "Ta maison", "court": "Maison", "minutes": 6, "pret": false,
+			"debut": "/teleporter x=-35 z=156", "niveau": 15, "range_les_maisons": true,
+			"etapes": [
+				{"id": "poser", "texte": "Fais apparaître ta maison.", "commande": "/poser maison x=-35 z=144", "bouton": "Poser ma maison", "fait": {"trace": "\\[maquette\\] n° \\d+, maison posé"}, "touches": [{"nom": "Le bouton", "sert": "poser la maison"}]},
+				{"id": "porte", "texte": "Ouvre la porte et entre.", "fait": {"trace": "\\[porte\\] ouverte"}, "touches": [{"nom": "Clic droit", "sert": "ouvrir, fermer"}]},
+				{"id": "lit", "texte": "Tu es blessé : repose-toi dans le lit.", "aide": "Il faut dix secondes de calme avant de dormir.", "vie_part": 0.5, "fait": {"trace": "\\[lit\\] relevé"}, "touches": [{"nom": "Clic droit", "sert": "s'allonger"}]},
+				{"id": "coffre", "texte": "Ouvre ton coffre personnel.", "aide": "Ce que tu y ranges reste à toi.", "fait": {"trace": "\\[fenetre\\] ouverte : coffre personnel"}, "touches": [{"nom": "Clic droit", "sert": "ouvrir le coffre"}]}
+			]
+		},
+		{
+			"id": "chateau", "nom": "Défendre le château", "court": "Château", "minutes": 8, "pret": false,
+			"debut": "/lieu chateau", "niveau": 25, "rarete": "epique", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 5}, "sorts": true,
+			"etapes": [
+				{"id": "vague", "texte": "Repousse une vague de squelettes.", "commande": "/vague 3", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 3 finie"}, "arreter": true,
+					"touches": [{"actions": ["cible_suivante"], "sert": "cible suivante"}, {"sort": "coup_puissant", "sert": "coup puissant"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}, {"actions": ["objet_1"], "sert": "premier objet de ta barre"}]}
+			]
+		},
+		{
+			"id": "dragons", "nom": "Les deux dragons", "court": "Dragons", "minutes": 10, "pret": false,
+			"debut": "/lieu lac", "niveau": 60, "rarete": "legendaire", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 10}, "sorts": true,
+			"etapes": [
+				{"id": "lac", "texte": "Affronte Cethiel et Vorndrak.", "aide": "L'or se pare, la braise s'esquive.", "commande": "/dragons 1", "bouton": "Lancer le combat", "fait": {"trace": "\\[duel\\] fin du combat à deux"}, "arreter": true,
+					"touches": [{"sort": "blocage", "sert": "parer l'or"}, {"sort": "dash", "sert": "esquiver la braise"}, {"sort": "coup_puissant", "sert": "coup puissant"}, {"actions": ["cible_suivante"], "sert": "changer de cible"}]}
+			]
+		},
+		{
+			"id": "sauron", "nom": "Face à Sauron", "court": "Sauron", "minutes": 5, "pret": false,
+			"debut": "/lieu chateau", "niveau": 60, "rarete": "legendaire", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 10}, "sorts": true,
+			"etapes": [
+				{"id": "tenir", "texte": "Tiens deux minutes face à Sauron.", "aide": "Personne ne te demande de gagner.", "commande": "/phase 1", "bouton": "Lancer le combat", "fait": {"tenir_s": 120}, "unite": " secondes", "arreter": true,
+					"touches": [{"sort": "blocage", "sert": "bouclier"}, {"sort": "dash", "sert": "dash"}, {"sort": "coup_puissant", "sert": "coup puissant"}]}
+			]
+		},
+		{
+			"id": "libre", "nom": "Bac à sable", "court": "Libre", "minutes": 3, "pret": true,
+			"debut": "/lieu chateau", "niveau": 15, "rarete": "rare", "objets": {"potion_vie": 5}, "sorts": true,
+			"etapes": [
+				{"id": "groupe", "texte": "Encore un combat : cinq squelettes.", "aide": "Rien n'est obligatoire ici.", "lieu": "/lieu mannequins", "commande": "/ennemis_appeler squelette_guerrier 5", "bouton": "Lancer", "fait": {"tues": 5}, "arreter": true,
+					"touches": [{"actions": ["cible_suivante"], "sert": "cible suivante"}, {"sort": "coup_puissant", "sert": "coup puissant"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]},
+				{"id": "chateau", "texte": "Promène-toi dans la forteresse.", "aide": "Appuie sur « C'est fait » quand tu as vu ce que tu voulais.", "lieu": "/lieu chateau", "fait": {"bouton": true},
+					"touches": [{"nom": "Clic droit", "sert": "parler, ouvrir"}, {"cle": "M", "sert": "la carte"}, {"actions": ["inventaire"], "sert": "le sac"}, {"cle": "N", "sert": "les talents"}]}
+			]
+		}
+	]
+}

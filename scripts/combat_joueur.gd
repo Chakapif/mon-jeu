@@ -97,6 +97,7 @@ const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
@@ -1110,7 +1111,7 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 	if montant > 0:
 		derniere_attaque = attaque
 		var joueur := get_node("/root/Joueur")
-		var passe: float = (1.0 - reduction_armure()) * (1.0 - protection) \
+		var passe: float = (1.0 - reduction_armure()) * (1.0 - protection) * PartieDecouverte.part_des_coups \
 			* joueur.personnage.effets.facteur("degats_recus")
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()
@@ -1128,6 +1129,7 @@ func recevoir_part_de_vie(part: float, attaque := "") -> void:
 	if _en_mort() or bloque_le_coup():
 		return
 	derniere_attaque = attaque
+	part *= PartieDecouverte.part_des_coups
 	if pouvoirs != null:
 		part *= pouvoirs.part_du_moment()
 	if sorts_talents != null:

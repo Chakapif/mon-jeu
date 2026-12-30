@@ -165,5 +165,6 @@
 	"corps_vorndrak": false,
 	"petites_barres": false,
 	"vol_combat_vif": false,
-	"lit_de_repos": false
+	"lit_de_repos": false,
+	"decouverte_guidee": false
 }
