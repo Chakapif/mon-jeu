@@ -325,10 +325,13 @@ func _faire_vaciller(delta: float) -> void:
 		dans_le_noir = true
 		lampe.light_energy = 0.0
 		regle("lampe basse")
+		noter("personne n'a bougé depuis %.0f s : la lampe baisse %.1f s" % [float(fiche["vacille"]["apres_s"]), _noir_reste])
 		get_node("/root/Sons").jouer("bombe_fumigene_impact", lampe.global_position)
 
 
 func _rallumer() -> void:
+	if dans_le_noir:
+		noter("la lampe remonte")
 	dans_le_noir = false
 	_noir_reste = 0.0
 

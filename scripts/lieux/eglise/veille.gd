@@ -194,6 +194,7 @@ func _commencer(heros: Node3D) -> void:
 	_corps._jouer(_corps.anim_attaque, true)
 	_cadence_du_geste()
 	get_node("/root/Sons").jouer("coup_annonce", _depart)
+	_ecrire("lève son ombre vers le héros : %.1f m de long, %.1f s pour en sortir" % [_longueur, _reste])
 	get_node("/root/Debug").noter_attaque(_corps, NOM_DU_COUP, _reste + 0.3)
 
 
@@ -226,10 +227,14 @@ func _abattre() -> void:
 		touches += 1
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		get_node("/root/Debug").annoncer_attaque(_corps, NOM_DU_COUP)
-		combat.recevoir_degats(roundi(maximum * _corps.force * RegleDegats.avant_armure(
-			float(regles["degats_part"]), _corps.rarete_de_reference())), true, _corps.personnage.obtenir_nom())
+		var degats := roundi(maximum * _corps.force * RegleDegats.avant_armure(
+			float(regles["degats_part"]), _corps.rarete_de_reference()))
+		combat.recevoir_degats(degats, true, _corps.personnage.obtenir_nom())
+		_ecrire("son ombre touche le héros : %d dégâts avant armure, il lui reste %d" % [degats, get_node("/root/Joueur").personnage.obtenir_pv()])
 	get_node("/root/Sons").jouer("coup_annonce_impact", _depart)
 	_lieu.regle("touché" if touches > 0 else "esquivé")
+	if touches == 0:
+		_ecrire("son ombre s'abat sans toucher : esquivée")
 	_reste = regles["plante_s"]
 	_passer(Temps.PLANTE)
 
@@ -238,6 +243,7 @@ func _se_fendre() -> void:
 	_reste = regles["fendu_s"]
 	_passer(Temps.FENDU)
 	_lieu.regle("fendu")
+	_ecrire("vu le bras planté : fendu %.1f s, les coups passent" % _reste)
 	get_node("/root/Sons").jouer("rocher_casse", _corps.global_position)
 	_lieu.eclats(_corps.global_position + Vector3.UP * 1.3, 10)
 
@@ -251,8 +257,10 @@ func _reprendre() -> void:
 
 func _encaisser(_ennemi: Node, montant: int) -> int:
 	if temps == Temps.FENDU:
+		_ecrire("fendu, il encaisse %d (vie %d)" % [montant, _corps.personnage.obtenir_pv() - montant])
 		return montant
 	_lieu.regle("ricoché")
+	_ecrire("figé, le coup ricoche (%d perdus)" % montant)
 	var point := _corps.global_position + Vector3.UP * 1.3
 	Effets.etincelle(_lieu, point)
 	get_node("/root/Sons").jouer("blocage", point)
@@ -261,6 +269,7 @@ func _encaisser(_ennemi: Node, montant: int) -> int:
 
 func _oublier_le_coup() -> void:
 	if is_instance_valid(_effet):
+		_ecrire("son ombre s'efface avant de s'abattre")
 		_effet.annuler()
 	_effet = null
 
@@ -269,6 +278,12 @@ func _oublier_le_coup() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_effet):
 		_effet.queue_free()
+
+
+## Une ligne au journal de partie : ce qu'il fait, où il est.
+func _ecrire(quoi: String) -> void:
+	var ici: Vector3 = _lieu.to_local(_corps.global_position)
+	_lieu.noter("Veillé %d %s, à (%.1f ; %.1f)" % [_lieu.veilles.find(self) + 1, quoi, ici.x, ici.z])
 
 
 func _figer() -> void:

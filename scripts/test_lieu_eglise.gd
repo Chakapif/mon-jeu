@@ -411,7 +411,9 @@ func _ouvrir_le_journal() -> void:
 
 func _tester_journal() -> void:
 	var texte := FileAccess.get_file_as_string(_journal._chemin_fichier)
-	for quoi: String in ["eglise_noire : étape « eveil »", "eglise_noire : engagé", "un Veillé s'est levé"]:
+	for quoi: String in ["eglise_noire : étape « eveil »", "eglise_noire : engagé", "un Veillé s'est levé",
+			"lève son ombre vers le héros", "son ombre touche le héros", "s'abat sans toucher", "le coup ricoche",
+			"fendu, il encaisse", "la lampe baisse", "la lampe remonte"]:
 		_verifier(quoi in texte, "le fichier de partie dit : %s" % quoi)
 	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FICHE))
 	var trouve := RegEx.create_from_string(fiche["trace"]).search(texte)
