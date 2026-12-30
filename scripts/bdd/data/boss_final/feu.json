@@ -22,6 +22,7 @@
 		"recul_pare_m": 10
 	},
 	"piege": {"duree_s": 8, "premiere_aile_s": 0.5},
+	"lac": {"_": "Ce qui change de data/gestes/lave.json pendant le combat. « trace_s » : la trace des pas vit 4 s au lieu de 3, pour qu'un tour autour de lui, qui tangue, se referme (choix provisoire du 30/12 au soir : un joueur à sa vitesse ne l'encerclait que trois fois sur cinq, sa boucle s'effaçait avant d'être fermée).", "trace_s": 4},
 	"oeuf": {
 		"duree_s": 8, "coups": 3, "renait_avec": 0.34, "rayon_m": 1.2,
 		"flammes": {"couleur": "ffc35a", "de_m": 1.8, "a_m": 9, "hauteur_m": 2.2, "epaisseur_m": 1.2, "rad_par_s": 1.8, "pousse_s": 1.0}

@@ -93,7 +93,7 @@ func _ready() -> void:
 	var geste: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GESTE))
 	lac = Lac.new()
 	add_child(lac)
-	lac.preparer(geste["lac"].merged({"dalles": fiche["vies"][0]["dalles"]}, true))
+	lac.preparer(geste["lac"].merged(fiche["lac"], true).merged({"dalles": fiche["vies"][0]["dalles"]}, true))
 	lac.boucle_fermee.connect(_sur_boucle)
 	lac.tombe.connect(_sur_chute)
 	monde = Monde.new()
@@ -290,7 +290,7 @@ func _ecrire(quoi: String) -> void:
 	var phrases: Dictionary = fiche["phrases"]
 	if lac.temps - float(_dit_a.get(quoi, -INF)) >= float(phrases["phrase_entre_s"]):
 		_dit_a[quoi] = lac.temps
-		_noter("à l'écran : %s" % quoi)
+		_noter("à l'écran : « %s »" % phrases[quoi])
 		a_dire.emit(phrases[quoi])
 
 
