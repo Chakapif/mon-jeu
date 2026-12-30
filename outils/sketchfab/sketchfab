@@ -41,6 +41,7 @@ PLAFONDS = {"prise": [(20, 24 * HEURE, "par jour (24 heures)"), (1, 5 * 60, "tou
 RESERVE_CONTROLE = 5
 MEMOIRE = 24 * HEURE  # une réponse du site se relit pendant une journée
 COMPTEUR, ARRET, A_PRENDRE = DOSSIER / "compteur.jsonl", DOSSIER / "ARRET.txt", DOSSIER / "a-prendre.json"
+JOURNAL = DOSSIER / "journal.txt"  # tout ce que dit chaque commande, refus, ratés et arrêts compris ; jamais effacé
 CACHE = RECHERCHES / ".cache"
 CODE_ATTENDRE, CODE_ARRET, CODE_INTROUVABLE, RATE = 75, 76, 4, 2
 MAX_RECHERCHE, MAX_PRISE = 40, 6
@@ -65,6 +66,40 @@ INSPIRE = re.compile(r"(inspired|inspiration|style|similar|like|influence)", re.
 DOUTE = re.compile(
     r"\b(fan ?-?art|based on|original (author|creator|model|artist|concept)|made by|modell?ed by|model by|credits? (to|:)|copyright|all rights reserved|personal use|property of|"
     r"mod(el)? from|from (the )?(series|anime|show)|ai[ -]generated|created ?with ?ai|meshy|tripo ?3?d?|rodin|hunyuan)\b", re.I)
+
+
+def trace(texte):
+    """Une ligne au journal, avec l'heure et la commande. Jamais la clé ni une adresse de téléchargement."""
+    try:
+        DOSSIER.mkdir(parents=True, exist_ok=True)
+        with open(JOURNAL, "a", encoding="utf-8") as f:
+            for ligne in str(texte).splitlines() or [""]:
+                f.write(f"{datetime.now():%d/%m/%Y %H:%M:%S} [{ACTION} {os.getpid()}] {ligne}\n")
+    except OSError:
+        pass
+
+
+class Copie:
+    """Ce qui s'affiche s'écrit aussi au journal, ligne par ligne."""
+    def __init__(self, flux):
+        self.flux, self.reste = flux, ""
+
+    def write(self, texte):
+        self.flux.write(texte)
+        self.reste += texte
+        *lignes, self.reste = self.reste.split("\n")
+        for ligne in lignes:
+            trace(ligne)
+        return len(texte)
+
+    def flush(self):
+        self.flux.flush()
+
+    def __getattr__(self, nom):
+        return getattr(self.flux, nom)
+
+
+ACTION = "?"
 
 
 def arret(message, code=1):
@@ -189,6 +224,7 @@ def api(chemin, quoi="recherche", memoire=True, controle=False, **parametres):
             compter(quoi)
             code, delai, corps, erreur = curl(adresse)
             os.utime(f.fileno())
+            trace(f"site : {chemin} {quoi}{' (contrôle)' if controle else ''} -> {code or 'pas de réponse : ' + erreur}")
             if code:
                 break
         if code == "200":
@@ -727,7 +763,11 @@ def main():
     a.add_argument("--oublier", nargs="+", metavar="IDENTIFIANT", help="retire de la liste")
     s.add_parser("non-commercial", help="les modèles pris sous licence « non commercial »")
     o = p.parse_args()
+    global ACTION
+    ACTION = o.action
     sys.stdout.reconfigure(line_buffering=True)
+    sys.stdout, sys.stderr = Copie(sys.stdout), Copie(sys.stderr)
+    trace("commande : sketchfab " + " ".join(net(a, 80) for a in sys.argv[1:]))
     for d in (RECHERCHES, FICHES):
         d.mkdir(parents=True, exist_ok=True)
     return {"chercher": chercher, "prendre": prendre, "comptes": comptes, "etat": etat, "controler": controler, "declarer": declarer, "refuser": refuser,
@@ -735,4 +775,13 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = 1
+    try:
+        code = main()
+    except SystemExit as e:
+        code = e.code
+        raise
+    finally:
+        if ACTION != "?":
+            trace(f"fin, code {code or 0}")
+    sys.exit(code)

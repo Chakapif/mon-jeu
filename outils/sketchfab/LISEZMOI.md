@@ -20,7 +20,8 @@ Il faut Python 3, `curl` et ta propre clé Sketchfab (elle est dans les réglage
 | `… non-commercial` | les modèles pris sous licence « non commercial », à signaler dans `assets/CREDITS.md` |
 
 Tout est rangé hors du dépôt, dans `~/.local/share/mon-jeu-sketchfab` ou `SKETCHFAB_DOSSIER` : `recherches/`, `modeles/`,
-`fiches/`. Le fichier `comptes-refuses.txt` (facultatif, une ligne par compte : `nom | raison`) écarte des comptes d'office.
+`fiches/`, et `journal.txt` : chaque commande, chaque demande au site et sa réponse, chaque refus, raté ou arrêt, avec
+l'heure. Il n'est jamais effacé ; la clé et les adresses de téléchargement n'y passent pas. Le fichier `comptes-refuses.txt` (facultatif, une ligne par compte : `nom | raison`) écarte des comptes d'office.
 
 ## Ce qui est accepté
 

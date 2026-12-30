@@ -58,6 +58,18 @@ class Sketchfab(unittest.TestCase):
         self.assertNotIn("CLExxx", demandes[-1][1], "ni vers l'adresse de téléchargement")
         self.assertIn("Déjà pris", self.lancer("prendre", UID).stdout)
 
+    def test_journal(self):
+        self.regler(tags=[{"name": "NoAI"}])
+        self.assertEqual(self.lancer("prendre", UID).returncode, 1)
+        self.regler(code="429")
+        self.assertEqual(self.lancer("prendre", "f" * 32).returncode, 76)
+        self.assertEqual(self.lancer("etat").returncode, 0)
+        journal = (self.d / "donnees/journal.txt").read_text()
+        for attendu in ("commande : sketchfab prendre " + UID, "REFUS : l'auteur interdit", "fin, code 1",
+                        "-> 429", "TOUT EST ARRÊTÉ", "fin, code 76", "[etat "):
+            self.assertIn(attendu, journal)
+        self.assertNotIn("CLExxx", journal)
+
     def test_refus(self):
         for plus in ({"tags": [{"name": "NoAI"}]}, {"license": {"label": "CC Attribution-NoDerivs"}},
                      {"description": "ripped from the game"}):
