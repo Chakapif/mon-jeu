@@ -42,6 +42,7 @@
 	"effets_prepares": ["essai"],
 	"ombres_legeres": ["essai"],
 	"limite_rattrapage": ["essai"],
+	"lecture_d_avance": ["essai"],
 	"orage_electrique": ["essai"],
 	"reflets_du_ciel": ["essai"],
 	"ombres_au_loin": ["essai"],
