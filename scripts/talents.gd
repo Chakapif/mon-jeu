@@ -177,6 +177,8 @@ func refus(id: String) -> String:
 func mettre(id: String) -> bool:
 	if refus(id) != "":
 		return false
+	if rang(id) == 0 and talent(id).has("debloque"):
+		_personnage.sorts.admettre_dans_la_barre(talent(id)["debloque"])
 	_rangs[id] = rang(id) + 1
 	_completer_l_arbre()
 	_accorder()

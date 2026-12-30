@@ -13,6 +13,7 @@ const Montrer := preload("res://scripts/montrer.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -56,6 +57,17 @@ static func declarer(arbre: SceneTree) -> void:
 		"mana": entier.call("-1 : inchangée", -1, 1000000, -1),
 		"pieces": entier.call("toute la bourse, en cuivre (10000 = 1 pièce d'or) ; -1 : inchangée", -1, 1000000000, -1),
 		"reputation": entier.call("palier ; -1 : inchangé", -1, 1000, -1)})
+	_ajouter(arbre, "sort_ranger", "met un sort déjà appris dans une case de la barre, comme « /barre 6 boule de feu »",
+		func(a: SceneTree, recus: Dictionary) -> Dictionary: return RangementSorts.ranger(_joueur(a), recus["case"], recus["sort"]), {
+		"case": entier.call("le numéro de la case, à partir de 1", 1, 9),
+		"sort": texte.call("le nom du sort, ou son identifiant dans capacites.json")})
+	_ajouter(arbre, "talents_lire", "les points de talent libres, et chaque talent : rang, effet, sort appris, et pourquoi il ne peut pas recevoir de point",
+		func(a: SceneTree, _recus: Dictionary) -> Dictionary: return RangementSorts.lire_les_talents(_joueur(a)), {}, LECTURE)
+	_ajouter(arbre, "talent_mettre", "dépense UN point de talent du joueur dans ce talent. Seulement si le joueur a nommé lui-même "
+		+ "ce talent, ou dit clairement qu'il veut qu'on dépense ses points : sinon, ne pas l'appeler, le lui demander. "
+		+ "« /barre annuler » rend le point",
+		func(a: SceneTree, recus: Dictionary) -> Dictionary: return RangementSorts.mettre_un_point(_joueur(a), recus["talent"]), {
+		"talent": texte.call("le nom du talent, ou son identifiant dans talents.json")})
 	_ajouter(arbre, "teleporter", "pose le héros sur le sol, à un lieu connu ou à un point", _teleporter, {
 		"lieu": texte.call("identifiant dans lieux.json ; vide : x et z", ""),
 		"x": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0),

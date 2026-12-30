@@ -27,6 +27,7 @@ const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
+const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -38,6 +39,9 @@ var ameliorations: Ameliorations
 var assaut: Assaut
 ## Ce qu'un voleur emporte en ce moment (système « gobelin_voleur »).
 var larcin := Larcin.new()
+## Les rangements de la barre faits par une commande, du plus ancien au dernier : ce qu'il
+## faut pour les défaire (rangement_sorts.gd).
+var rangements: Array = []
 
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
@@ -559,6 +563,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if Assaut.actif():
 		donnees["assaut"] = assaut.vers_dictionnaire()
+	if not rangements.is_empty():
+		donnees["rangements"] = rangements.duplicate(true)
 	if not larcin.est_vide():
 		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
@@ -629,6 +635,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
 	_reprendre_le_larcin(donnees.get("larcin"))
+	rangements = RangementSorts.lire(donnees.get("rangements"))
 
 	var donnees_assaut = donnees.get("assaut", {})
 	assaut.charger_dictionnaire(donnees_assaut if typeof(donnees_assaut) == TYPE_DICTIONARY else {})
