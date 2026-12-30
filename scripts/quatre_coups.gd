@@ -51,9 +51,26 @@ func _ready() -> void:
 	_portes = _arme_et_tenue()
 
 
-## Combien de coups il faut.
-func requis() -> int:
+## Combien de coups il faut à [param joueur].
+static func requis_de(_joueur: Node) -> int:
 	return int(reglages()["coups"])
+
+
+func requis() -> int:
+	return requis_de(_donnees)
+
+
+## Ce que son info-bulle dit de ce sort allumé. "" s'il ne s'allume pas, ou sans le système.
+static func explication(joueur: Node, capacite: Dictionary) -> String:
+	if not actif():
+		return ""
+	var barre: Array = joueur.personnage.sorts.obtenir_barre()
+	var case := barre.find(capacite.get("id", ""))
+	if case < 0 or not case in reglages()["cases"].map(func(c: float) -> int: return int(c)):
+		return ""
+	var dite := allumer_la_fiche(capacite)
+	dite["explication"] = capacite.get("explication_allumee", reglages()["explication_allumee"])
+	return "Allumée (%d coups de la touche 1 qui touchent) : %s" % [requis_de(joueur), Styles.explication(dite)]
 
 
 ## Change à chaque allumage, extinction ou remise à zéro : un coup le note en partant.
@@ -67,7 +84,7 @@ func compter(capacite: Dictionary, serie_au_depart: int) -> void:
 		return
 	faits += int(reglages()["compte_instantanee"] if capacite.get("instantanee", false) else capacite.get("compte", 1))
 	if faits >= requis():
-		if _sorts().is_empty():
+		if touches().is_empty():
 			faits = requis() - 1  # rien à allumer : le dernier point attend
 		else:
 			faits -= requis()
@@ -79,7 +96,7 @@ func compter(capacite: Dictionary, serie_au_depart: int) -> void:
 func allumer(reste_s := -1.0) -> void:
 	_total = float(reglages()["duree_s"])
 	_reste = _total if reste_s < 0.0 else minf(reste_s, _total)
-	_allumees = _sorts()
+	_allumees = touches()
 	_serie += 1
 	for id: String in _allumees:
 		_de_cote[id] = maxf(_combat.recharge_restante(id), _de_cote.get(id, 0.0))
@@ -143,8 +160,10 @@ func reprendre(coups: int, reste_s: float) -> void:
 ## La fiche de ce sort telle qu'elle part : inchangée s'il est éteint. À appeler avant
 ## Pouvoirs.adapter(), pour que l'arme et les cartes changent aussi ce qui est allumé.
 func transformer(capacite: Dictionary) -> Dictionary:
-	if not est_allumee(capacite.get("id", "")):
-		return capacite
+	return allumer_la_fiche(capacite) if est_allumee(capacite.get("id", "")) else capacite
+
+
+static func allumer_la_fiche(capacite: Dictionary) -> Dictionary:
 	var c := capacite.merged(capacite.get("allumee", {}), true)
 	c.erase("allumee")
 	c["fois"] = 1.0 + float(reglages()["degats_en_plus"])
@@ -186,8 +205,8 @@ func _physics_process(delta: float) -> void:
 		eteindre()
 
 
-# Les sorts des touches que la règle allume, sans les cases vides.
-func _sorts() -> Array:
+## Les sorts des touches que la règle allume, sans les cases vides.
+func touches() -> Array:
 	var barre: Array = _donnees.personnage.sorts.obtenir_barre()
 	return reglages()["cases"].filter(func(case: float) -> bool: return int(case) < barre.size() and barre[int(case)] != "").map(
 		func(case: float) -> String: return barre[int(case)])

@@ -302,7 +302,7 @@ func _les_annonces() -> void:
 	_verifier(recus.is_empty(), "après la mort, la dague a déjà ses deux sorts, rien à annoncer %s" % [recus])
 	var jauge: Control = hud.get_node("Racine/JaugeUltime")
 	await process_frame
-	_verifier(jauge.visible and jauge._brutal.visible and not jauge._barre.visible, "au niveau 2, les points du coup brutal, pas la barre du coup ultime")
+	_verifier(jauge.visible and jauge._points.visible and not jauge._barre.visible, "au niveau 2, les points des quatre coups, pas la barre du coup ultime")
 	_donnees.desequiper("bouclier")
 	annonce._file.clear()
 	annonce._reste = 0.0

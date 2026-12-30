@@ -135,6 +135,9 @@
    "allumee": {
     "type": "object"
    },
+   "explication_allumee": {
+    "type": "string"
+   },
    "si_systeme": {
     "type": "object"
    },

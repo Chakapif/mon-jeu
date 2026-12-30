@@ -142,7 +142,10 @@ func _touches_allumees() -> void:
 	var reste: float = quatre.temps().x
 	_verifier(quatre.allumees() == ["coup_brutal", "lancer_hache"] and quatre.faits == 1 and reste <= 2.5 and reste > 2.0 and _attentes().is_empty(),
 		"encore allumées pour %.1f s, prêtes, un point d'avance (%d)" % [reste, quatre.faits])
-	await _temps(reste + 0.05)
+	var case: Control = current_scene.get_node("Hud").emplacements_sorts[1]
+	await _temps(0.1)
+	_verifier(case.cercle != null and case.cercle.visible, "et leur cercle est là dès le retour")
+	await _temps(reste - 0.05)
 	_verifier(quatre.allumees() == [] and _memes({"coup_brutal": 4.0, "lancer_hache": 3.0}, _attentes()), "puis éteintes : l'attente d'avant, pas offerte %s" % [_attentes()])
 	await _temps(0.5)
 

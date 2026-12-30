@@ -40,6 +40,11 @@
 		"si_systeme": {"quatre_coups": {"charges_requises": 0, "delai_recharge": 6.0}}
 	},
 	{
+		"_allumee": "en attendant le Rocher de feu, qui prendra sa place : aucun dégât à doubler",
+		"id": "tourbillon",
+		"explication_allumee": "prêt tout de suite, mais il étourdit deux fois moins longtemps."
+	},
+	{
 		"_arbalete": "lente et lourde : 85 dégâts par seconde en blanc, comme l'arc. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
 		"compte": 2,

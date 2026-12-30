@@ -54,6 +54,7 @@ extends Node
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##   allumee        les champs qui changent quand sa touche est allumée (quatre_coups.gd)
+##   explication_allumee  ce que l'info-bulle dit d'elle dans ce cas
 ##   si_systeme     {"nom": {...}} : les champs qui changent si ce système est allumé
 ##   compte         ce que vaut ce coup de la touche 1 s'il touche, 1 sinon (quatre_coups.gd)
 ##   tant_que_tenue (projectile) la touche gardée enfoncée le relance (tir_tenu.gd)

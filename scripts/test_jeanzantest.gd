@@ -252,7 +252,7 @@ func _controler_le_depart(carte: Node) -> void:
 		"la dague est rapide, la hache lente")
 	_verifier(Styles.force("epee:legendaire") >= 2.9 * Styles.force("epee"), "une arme légendaire frappe trois fois plus fort")
 	var jauge := carte.get_node("Hud/Racine/JaugeUltime")
-	_verifier(jauge.visible and jauge._brutal.visible and not jauge._barre.visible, "les points du coup brutal, pas encore la jauge du coup ultime")
+	_verifier(jauge.visible and jauge._points.visible and not jauge._barre.visible, "les points des quatre coups, pas encore la jauge du coup ultime")
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
@@ -617,10 +617,10 @@ func _controler_les_infobulles(carte: Node) -> void:
 		and morceaux[0].get_theme_font_size("font_size") > morceaux[1].get_theme_font_size("font_size"), "le nom du sort en grand, le reste dessous")
 	if bulle != null:
 		bulle.free()
-	for id in ["geant", "pluie_fleches", "pluie_meteores", "coup_brutal"]:
+	for id in ["geant", "pluie_fleches", "pluie_meteores"]:
 		var texte := "\n".join(lus[id])
 		var pret: String = lus[id][-1]
-		_verifier(pret == ("Prêt après 4 coups simples qui touchent" if id == "coup_brutal" else "Prêt quand la jauge est pleine")
+		_verifier(pret == "Prêt quand la jauge est pleine"
 			and not "Coût" in texte and not "Recharge" in texte, "%s : %s" % [id, pret])
 
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)

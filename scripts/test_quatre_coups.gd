@@ -32,6 +32,7 @@ func _lancer() -> void:
 	await _les_attentes()
 	await _refuse_sans_rien_depenser()
 	await _pendant_un_coup_simple()
+	await _ce_qu_on_voit()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -334,3 +335,52 @@ func _pendant_un_coup_simple() -> void:
 	_verifier(prepare and partis == [["baiser_dragon", true]] and not _combat.incante(), "pendant la boule de feu : il coupe la préparation et part %s" % [partis])
 	_combat.capacite_lancee.disconnect(noter)
 	await _temps(1.0)
+
+
+# --- Ce qu'on voit --------------------------------------------------------------------
+
+func _images(nombre := 3) -> void:
+	for i in nombre:
+		await process_frame
+
+
+func _ce_qu_on_voit() -> void:
+	print("\n-- Quatre points et un cercle --")
+	var cases: Array = current_scene.get_node("Hud").emplacements_sorts
+	var points: Label = current_scene.get_node("Hud/Racine/JaugeUltime")._points
+	var brillent := func() -> Array: return range(cases.size()).filter(func(i: int) -> bool: return "quatre_coups" in cases[i]._motifs and cases[i].get_node("Lisere").visible)
+	var cercles := func() -> Array: return [1, 3].map(func(i: int) -> float: return cases[i].cercle.part if cases[i].cercle != null and cases[i].cercle.is_visible_in_tree() else 0.0)
+	for cas in [["epee", "cuirasse"], ["arc", "cape_elfe"], ["baton", "robe_magicien"], ["epee", ""]]:
+		await _se_preparer(cas[0], cas[1])
+		var vus := []
+		for faits in [0, 3]:
+			_quatre.faits = faits
+			await _images()
+			vus.append(points.text)
+		var avant: Array = brillent.call()
+		_quatre.allumer()
+		await _images()
+		vus.append(points.text)
+		_verifier(points.is_visible_in_tree() and vus == ["○○○○", "●●●○", "●●●●"] and points.modulate != Color.WHITE and avant == [] and brillent.call() == ([1, 3] if cas[1] != "" else [1]),
+			"%s : %s, et les touches %s brillent" % [cas, vus, brillent.call().map(func(i: int) -> int: return i + 1)])
+
+	await _se_preparer()
+	_quatre.allumer()
+	await _temps(3.0)
+	await _images()
+	var moitie: Array = cercles.call()
+	_combat.lancer_case(1)
+	await _images()
+	_verifier(moitie.all(func(part: float) -> bool: return absf(part - 0.5) < 0.03) and cercles.call() == [0.0, 0.0] and brillent.call() == [],
+		"le cercle est à moitié vide à 3 s %s, et parti avec le sort %s" % [moitie, cercles.call()])
+	await _temps(1.0)
+	_quatre.allumer(0.3)
+	await _temps(0.1)
+	_s_equiper({"arme": "arc"})
+	await _images()
+	_verifier(cercles.call() == [0.0, 0.0] and brillent.call() == [], "arme changée : plus de cercle non plus")
+
+	await _se_preparer()
+	var brutal: PackedStringArray = cases[1]._get_tooltip(Vector2.ZERO).split("\n")
+	_verifier("Recharge : 6 s" in brutal and brutal[-1] == "Allumée (4 coups de la touche 1 qui touchent) : deux fois plus de dégâts.", "au survol : %s" % [brutal])
+	_verifier(not "Allumée" in cases[2]._get_tooltip(Vector2.ZERO), "rien de tel sur la touche 3")
