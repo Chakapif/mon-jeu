@@ -959,6 +959,21 @@ func _tester_les_petits_vers() -> void:
 			_combat.lancer("blocage")
 		parees[0] = _notes.filter(func(l: String) -> bool: return "morsure parée" in l).size())
 	_verifier(parees[0] > 0 and _coups.is_empty() and not _plateforme.gestes.etourdi(_joueur), "bouclier levé : ni blessé, ni étourdi (%s)" % [_coups])
+	# Une arme à deux mains la pare aussi, contre une petite part de la morsure.
+	dos = await _avec_des_petits_vers()
+	var heros: Personnage = root.get_node("Joueur").personnage
+	var arme: String = heros.equipement.obtenir("arme")
+	var bouclier: String = heros.equipement.retirer_objet("bouclier")
+	heros.equipement.equiper_objet("arme", "epee_deux_mains")
+	var garde: bool = _combat.lancer("blocage")
+	var vie_avant := _vie()
+	dos.petits_vers._mordre(_joueur)
+	_verifier(garde and _vie() < vie_avant and vie_avant - _vie() < 0.02 and not _plateforme.gestes.etourdi(_joueur),
+		"l'épée à deux mains pare la morsure, pour %.1f %% de vie" % (100.0 * (vie_avant - _vie())))
+	_combat.interrompre()
+	heros.equipement.equiper_objet("arme", arme)
+	if bouclier != "":
+		heros.equipement.equiper_objet("bouclier", bouclier)
 	# Distancé, il plonge et ressort devant.
 	dos = await _avec_des_petits_vers()
 	ver = dos.petits_vers.vivants()[0]

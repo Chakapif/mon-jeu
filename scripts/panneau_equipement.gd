@@ -6,12 +6,14 @@ extends HBoxContainer
 ## Les emplacements, leur ordre et leur colonne viennent de
 ## data/emplacements.json. Au milieu : les textes que hud.gd range dans `textes`
 ## (nom, niveau, totaux), avec l'arme et le bouclier dessous.
-## Clic droit sur une case occupée : enlever l'objet.
+## Clic droit sur une case occupée : enlever l'objet. Une case « verrou » (le bouclier,
+## avec une arme à deux mains) est grisée, sous un cadenas, et ne répond pas.
 
 signal retire(emplacement: String)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const LARGEUR_NOM := 148.0
+const CADENAS := "res://assets/icones/interface/cadenas.svg"
 const GRIS := Color(0.72, 0.72, 0.76)  # le nom d'un emplacement vide
 
 var textes := VBoxContainer.new()
@@ -65,6 +67,11 @@ func _ligne(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 	if objet.is_empty():
 		icone.tooltip_text = "%s : rien" % emplacement["nom"]
 		nom.add_theme_color_override("font_color", GRIS)
+	elif objet.get("verrou", false):
+		icone.tooltip_text = "%s\n%s" % [objet["nom"], objet["detail"]]
+		icone.self_modulate = Color(1.0, 1.0, 1.0, 0.3)
+		icone.add_child(_cadenas())
+		nom.add_theme_color_override("font_color", GRIS)
 	else:
 		icone.cle = String(objet.get("cle", ""))
 		icone.tooltip_text = "%s\nClic droit : enlever" % GrilleSac.infobulle(
@@ -79,3 +86,14 @@ func _ligne(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ligne.move_child(icone, 1)
 	return ligne
+
+
+func _cadenas() -> TextureRect:
+	var cadenas := TextureRect.new()
+	cadenas.name = "Cadenas"
+	cadenas.texture = load(CADENAS)
+	cadenas.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cadenas.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cadenas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cadenas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	return cadenas

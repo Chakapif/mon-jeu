@@ -19,6 +19,8 @@
 	"_permis": "« x? » : la carte x a le droit de l'allumer dans son propre dossier ; sans cela il y reste éteint, même si elle reprend les réglages d'une carte où il est allumé.",
 	"vagues_solides": ["essai"],
 	"geants_vague": ["essai", "jeanzantest?"],
+	"rythme_des_armes": ["essai"],
+	"armes_a_deux_mains": ["essai"],
 	"controles": ["essai"],
 	"mise_a_terre": ["essai"],
 	"particules_hors_de_vue": ["essai", "jeanzantest?"],
