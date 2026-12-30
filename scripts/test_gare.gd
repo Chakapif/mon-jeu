@@ -79,7 +79,9 @@ func _lancer() -> void:
 # du modèle entier, elle ne fait pas d'ombre, et l'autre se cache derrière elle.
 func _tester_les_vues_de_loin() -> void:
 	print("\n-- De loin --")
-	var vues := _gare.find_children("*_loin", "MeshInstance3D", true, false)
+	# Sans le chauffeur : sa version simple est celle de tous les habitants (pnj_amical.gd).
+	var vues := _gare.find_children("*_loin", "MeshInstance3D", true, false).filter(
+		func(vue: Node) -> bool: return not _gare.chauffeur.is_ancestor_of(vue))
 	_verifier(vues.size() == 5, "trois voitures, le quai et la halle ont leur version simple (%d)" % vues.size())
 	for vue: MeshInstance3D in vues:
 		var matieres := range(vue.mesh.get_surface_count()).map(func(s: int) -> Material: return vue.get_surface_override_material(s))
