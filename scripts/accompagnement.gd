@@ -48,6 +48,7 @@ var _attente := 0.0
 var _marche := false
 var _cherche_a_avancer := false
 var _au_chargement := true  # partie reprise : il doit déjà être là
+var _sans_course := false  # en rentrant : il attend de n'être plus vu
 
 
 func _init(pnj: CharacterBody3D = null) -> void:
@@ -87,6 +88,7 @@ func _changer(nouvel_etat: Etat) -> void:
 	_chemin_perime_dans = 0.0
 	_bloque = 0.0
 	_attente = 0.0
+	_sans_course = false
 	var en_route := etat != Etat.A_SA_PLACE
 	_pnj.collision_layer = 0 if en_route else _calque
 	_pnj.collision_mask = Calques.OBSTACLES if en_route else _masque
@@ -162,10 +164,18 @@ func _rentrer(joueur: CharacterBody3D, delta: float) -> Vector3:
 	var joueur_a_la_place := _a_plat(_place.origin - joueur.global_position).length()
 	# Loin des yeux, inutile de finir la course ; bloqué, il attend de l'être.
 	var trop_loin := float(_reglages["trop_loin"])
-	var loin := _a_plat(joueur.global_position - _pnj.global_position).length() > trop_loin
+	var du_joueur := _a_plat(joueur.global_position - _pnj.global_position).length()
+	var loin := du_joueur > trop_loin
+	var bloque := _bloque > float(_reglages["bloque_s"])
 	var sans_temoin := not _en_vue(_pnj.global_position) \
 		and (not _en_vue(_place.origin) or joueur_a_la_place > trop_loin)
-	if reste > 0.4 and not (sans_temoin and (loin or _bloque > float(_reglages["bloque_s"]))):
+	# Sa place est loin, ou le chemin le bloque : il s'éloigne un peu du joueur,
+	# s'arrête, et n'y reparaît que hors de vue, plutôt que de courir 200 m.
+	if bloque or (reste > trop_loin and du_joueur > float(_reglages["apparition"])):
+		_sans_course = true
+	if reste > 0.4 and _sans_course and not sans_temoin:
+		return Vector3.ZERO
+	if reste > 0.4 and not _sans_course and not (sans_temoin and loin):
 		return _vers(_place.origin, delta)
 	if joueur_a_la_place < 1.0:
 		return Vector3.ZERO  # le joueur est dessus : il attend pour reprendre corps
