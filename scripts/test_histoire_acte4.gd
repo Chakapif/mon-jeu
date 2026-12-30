@@ -224,6 +224,8 @@ func _tester_morvan(comment: String) -> void:
 
 func _tester_morvan_relance() -> void:
 	print("\n-- Morvan : une carte rouverte après sa chute --")
+	for ancien in _scene.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("MorvanDevant")):
+		ancien.free()  # celui d'avant, qui s'efface encore
 	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
 	d.preparer(17)
