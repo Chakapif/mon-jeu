@@ -22,6 +22,7 @@ const Suivi := preload("res://scripts/suivi_quetes.gd")
 const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")  # celle des signes
 
 const NOM := "EcranHistoire"
+const REGLAGES := "res://scripts/bdd/data/essai/histoire/ecran.json"
 const GROUPE_BUT := "but_histoire"
 const TITRE_S := 3.5            # le titre reste au milieu
 const VERS_SA_PLACE_S := 0.8    # puis il file sous la minimap
@@ -53,9 +54,12 @@ var _page_id := ""
 var _page_apres := Callable()
 var _page_ouverte_depuis := 0.0
 var _pause_avant := false
+var _pages_en_attente: Array = []  # [fiche, apres]
 var _but: Node3D
 var _but_cle := ""
 var _attente_but := 0.0
+var _en_attente := ""  # la phrase importante qui attend la fin du combat, notée une fois
+var _reglages := {}
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 
@@ -90,7 +94,11 @@ func _ready() -> void:
 	_creer_la_page()
 	var deroulement = _histoire.get("deroulement")
 	if deroulement != null:
-		deroulement.note.connect(_sur_note)
+		# Les signaux de deroulement.gd faits pour l'écran.
+		deroulement.quete_commencee.connect(func(fiche: Dictionary) -> void: _quete_commencee.call_deferred(int(fiche["numero"])))
+		deroulement.etape_commencee.connect(func(_etape: Dictionary) -> void: _etape_changee.call_deferred())
+		deroulement.quete_finie.connect(func(fiche: Dictionary) -> void: _annoncer("Quête terminée", str(fiche["titre"]), ANNONCE_S, false))
+		deroulement.quete_a_venir.connect(func(fiche: Dictionary) -> void: montrer_page_a_venir(fiche))
 		deroulement.change.connect(_rafraichir_objectif)
 	if _histoire.has_signal("carte_rouverte"):
 		_histoire.carte_rouverte.connect(func(_carte: Node) -> void: _carte_ouverte())
@@ -101,15 +109,6 @@ func _noter(message: String) -> void:
 
 
 # --- Ce que dit le déroulement ------------------------------------------------
-
-func _sur_note(message: String) -> void:
-	if message.begins_with("quête ") and " commencée : " in message:
-		_quete_commencee.call_deferred(int(message.get_slice(" ", 1)))
-	elif message.begins_with("quête ") and " finie : " in message:
-		_annoncer("Quête terminée", message.get_slice(" finie : ", 1), ANNONCE_S, false)
-	elif message.begins_with("étape ") and not "relancé" in message:
-		_etape_changee.call_deferred()
-
 
 func _quete_commencee(numero: int) -> void:
 	var fiche := Recit.par_numero(numero, _dossier())
@@ -185,7 +184,7 @@ func _annoncer(gros: String, petit: String, duree: float, vers_sa_place: bool) -
 func _annonce_suivante() -> void:
 	if _effet != null and _effet.is_valid():
 		_effet.kill()
-	if _annonces.is_empty():
+	if _annonces.is_empty() or _page.visible:  # une page « à venir » ouverte : elles attendent
 		_annonce_en_cours = false
 		_centre.visible = false
 		return
@@ -207,9 +206,10 @@ func _annonce_suivante() -> void:
 	if annonce["vers_sa_place"] and is_instance_valid(_objectif) and _objectif.is_visible_in_tree():
 		# Il rejoint l'objectif sous la minimap, en rapetissant.
 		var cible := _objectif.get_global_rect()
+		# Après l'attente (chain), les trois ensemble ; le milieu du titre (pivot) sur celui de l'objectif.
 		effet.set_parallel(true)
-		effet.tween_property(_centre, "position", cible.position - Vector2(_centre.size.x * 0.15 - cible.size.x / 2.0, 0.0), VERS_SA_PLACE_S) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		effet.chain().tween_property(_centre, "position", Vector2(cible.get_center().x - _centre.pivot_offset.x, cible.position.y),
+			VERS_SA_PLACE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		effet.tween_property(_centre, "scale", Vector2.ONE * 0.3, VERS_SA_PLACE_S)
 		effet.tween_property(_centre, "modulate:a", 0.0, VERS_SA_PLACE_S).set_ease(Tween.EASE_IN)
 		effet.chain().tween_callback(_eclat_objectif)
@@ -310,13 +310,18 @@ func _process(delta: float) -> void:
 const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
 
 
-## Où aller (« ou » de l'étape, sinon le lieu de la quête), et le but : « à 120 m, au nord-ouest » (le nord est -z).
+## L'endroit de l'étape (« ou »), ou le lieu de la quête, et le but : « à 120 m, au nord-ouest »
+## (le nord est -z).
 func endroit() -> String:
 	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
 	var fiche: Dictionary = deroulement.quete_en_cours() if deroulement != null else {}
 	if fiche.is_empty():
 		return ""
-	var lieu := str(deroulement.etape_en_cours().get("ou", fiche.get("lieu", "")))  # « ou » de l'étape, sinon le lieu de la quête
+	# « ou » de l'étape (l'endroit en clair, « ici » : là où l'on est), sinon le lieu de la quête.
+	var ou_etape := str(deroulement.etape_en_cours().get("ou", ""))
+	if ou_etape == "ici":
+		return "Ici."
+	var lieu := ou_etape if ou_etape != "" else str(fiche.get("lieu", ""))
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
@@ -393,6 +398,63 @@ func _poser_le_but() -> void:
 			"« %s » sur %s" % [signe, _qui_du_but] if signe != "" else "un lieu", ou.x, ou.z])
 
 
+# --- Les phrases importantes attendent la fin du combat -----------------------
+
+## Vrai si [param phrase] ([qui, texte, voix], la file de histoire.gd) doit attendre : elle
+## est importante (ecran.json) et le héros se bat. Au journal : quand elle attend, quand elle part.
+func phrase_attend(phrase: Array) -> bool:
+	var attend := est_importante(str(phrase[0]), str(phrase[1])) and heros_en_combat()
+	var cle := "%s : %s" % [phrase[0], phrase[1]]
+	if attend and _en_attente != cle:
+		_en_attente = cle
+		_noter("phrase importante en attente de la fin du combat : %s" % cle)
+	elif not attend and _en_attente == cle:
+		_en_attente = ""
+		_noter("combat fini : la phrase importante est dite (%s)" % cle)
+	return attend
+
+
+func est_importante(qui: String, texte: String) -> bool:
+	if _reglages.is_empty():
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES)) if FileAccess.file_exists(REGLAGES) else null
+		_reglages = lu if lu is Dictionary else {"importantes": {}}
+	var importantes: Dictionary = _reglages.get("importantes", {})
+	if qui in importantes.get("qui", []):
+		return true
+	var bas := texte.to_lower()
+	return importantes.get("mots", []).any(func(mot: Variant) -> bool: return str(mot).to_lower() in bas)
+
+
+func heros_en_combat() -> bool:
+	var heros := get_tree().get_first_node_in_group("joueur") if is_inside_tree() else null
+	var regeneration := heros.get_node_or_null("Regeneration") if heros != null else null
+	return regeneration != null and regeneration.has_method("en_combat") and regeneration.en_combat()
+
+
+# --- Le journal des quêtes (J) ------------------------------------------------
+
+## Pour le journal (fournisseur_donnees_personnage_joueur.gd) : l'histoire d'abord, la quête en
+## cours avec ses étapes faites, l'étape d'à présent et l'endroit ; puis les quêtes finies.
+func lignes_du_journal() -> Array[Dictionary]:
+	var deroulement = _histoire.get("deroulement")
+	var lignes: Array[Dictionary] = []
+	if deroulement == null:
+		return lignes
+	for ligne: Dictionary in deroulement.lignes_du_journal():
+		if ligne.get("etat", "") != "en cours":
+			lignes.append(ligne)
+			continue
+		var fiche: Dictionary = deroulement.quete_en_cours()
+		var faites: Array[String] = []
+		for i in clampi(deroulement.numero_etape(), 0, fiche.get("etapes", []).size()):
+			faites.append("✓ " + str(fiche["etapes"][i].get("journal", "")))
+		var ou := endroit()
+		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",
+			"description": "\n".join(faites), "objectif": "→ " + str(ligne.get("consigne", "")),
+			"consigne": "Où : " + ou if ou != "" else ""})
+	return lignes
+
+
 # --- Les signes de quête au-dessus des têtes ----------------------------------
 
 ## Le signe de quête de [param id_pnj] pour l'histoire (pnj_amical.gd, etat_quete()) :
@@ -458,6 +520,10 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 		if apres.is_valid():
 			apres.call()
 		return
+	if _page.visible:  # une autre est ouverte : celle-ci attend son tour
+		_pages_en_attente.append([fiche, apres])
+		_noter("page à venir en attente : quête %s, %s" % [fiche.get("numero", "?"), fiche["titre"]])
+		return
 	var colonne := _page.get_child(0).get_child(0)
 	for ancien in colonne.get_children():
 		colonne.remove_child(ancien)
@@ -477,8 +543,7 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 	var clic := Suivi.etiquette("Clique pour continuer", Suivi.TAILLE_LIGNE, Color(0.6, 0.6, 0.6))
 	clic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	colonne.add_child(clic)
-	if not _page.visible:
-		_pause_avant = get_tree().paused
+	_pause_avant = get_tree().paused
 	_page_id = str(fiche.get("id", ""))
 	_page_apres = apres
 	_page_ouverte_depuis = Time.get_ticks_msec() / 1000.0
@@ -498,6 +563,8 @@ static func phrases_de_la_page(fiche: Dictionary) -> Array[String]:
 			var texte := str(phrase.get("texte", "")) if phrase is Dictionary else str(phrase)
 			if texte != "" and not "{" in texte and textes.size() < PHRASES_PAGE:
 				textes.append(texte)
+	if textes.size() < 2 and str(fiche.get("passe", "")) != "" and not "{" in str(fiche["passe"]):
+		textes.append(str(fiche["passe"]))
 	if textes.is_empty() and str(fiche.get("lieu", "")) != "":
 		textes.append(str(fiche["lieu"]))
 	return textes
@@ -518,6 +585,11 @@ func fermer_la_page() -> void:
 	page_fermee.emit(_page_id)
 	if apres.is_valid():
 		apres.call()
+	if not _pages_en_attente.is_empty():
+		var suivante: Array = _pages_en_attente.pop_front()
+		montrer_page_a_venir(suivante[0], suivante[1])
+	elif not _annonce_en_cours:
+		_annonce_suivante()
 
 
 func _input(event: InputEvent) -> void:

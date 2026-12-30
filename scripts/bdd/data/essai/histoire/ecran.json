@@ -1,0 +1,7 @@
+{
+	"_lisez_moi": "Ce que l'écran montre de l'histoire (scripts/histoire/ecran_histoire.gd). « importantes » : les phrases dites par « qui », ou qui contiennent un des « mots », attendent la fin du combat pour s'afficher (et celles d'après avec elles, dans l'ordre). Choix provisoires.",
+	"importantes": {
+		"qui": ["maelle"],
+		"mots": ["registre"]
+	}
+}

@@ -107,7 +107,10 @@ func _ready() -> void:
 	_sous_titre.offset_bottom = -120.0
 	_sous_titre.add_theme_font_size_override("font_size", 20)
 	_sous_titre.add_theme_color_override("font_shadow_color", Color.BLACK)
-	_sous_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sous_titre.mouse_filter = Control.MOUSE_FILTER_STOP  # un clic dessus : la suivante (ecran_histoire.gd)
+	_sous_titre.gui_input.connect(func(evenement: InputEvent) -> void:
+		if evenement is InputEventMouseButton and evenement.pressed and evenement.button_index == MOUSE_BUTTON_LEFT:
+			passer_la_phrase())
 	_sous_titre.visible = false
 	_calque.add_child(_sous_titre)
 	add_child(load("res://scripts/histoire/ecran_histoire.gd").new())  # titre, objectif, repère, page à venir
@@ -482,12 +485,16 @@ func _avancer_les_phrases(delta: float) -> void:
 		return
 	if _ecart > 0.0:
 		_ecart -= delta
-		if _ecart <= 0.0:
-			_phrase_suivante()
+		if _ecart > 0.0:
+			return
+	_phrase_suivante()  # rien à l'écran : la suivante, si elle n'attend pas la fin du combat
 
 
 func _phrase_suivante() -> void:
 	if _file_phrases.is_empty():
+		return
+	var ecran := get_node_or_null("EcranHistoire")  # ecran_histoire.gd : les importantes attendent la fin du combat
+	if ecran != null and ecran.phrase_attend(_file_phrases[0]):
 		return
 	var phrase: Array = _file_phrases.pop_front()
 	var nom := Recit.nom_de(phrase[0]) if phrase[0] != "" else ""
@@ -496,6 +503,16 @@ func _phrase_suivante() -> void:
 	_reste_phrase = clampf(PHRASE_BASE_S + PHRASE_PAR_LETTRE_S * str(phrase[1]).length(), PHRASE_MIN_S, PHRASE_MAX_S)
 	get_node("/root/Debug").noter("histoire", "à l'écran : %s%s (%.1f s, encore %d)" % [
 		"%s : " % nom if nom != "" else "", phrase[1], _reste_phrase, _file_phrases.size()])
+
+
+## La phrase à l'écran s'en va (un clic dessus) : la suivante vient après l'écart.
+func passer_la_phrase() -> void:
+	if _reste_phrase <= 0.0:
+		return
+	get_node("/root/Debug").noter("histoire", "bouton cliqué : phrase passée (%s), encore %d" % [_sous_titre.text, _file_phrases.size()])
+	_reste_phrase = 0.0
+	_sous_titre.visible = false
+	_ecart = ECART_PHRASES_S
 
 
 ## Combien de phrases attendent leur tour (tests).
