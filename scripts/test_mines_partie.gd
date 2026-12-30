@@ -189,11 +189,13 @@ func _le_demon() -> void:
 		return
 	var attaques := {}
 	corps.prepare.connect(func(nom: String) -> void: attaques[nom] = true)
-	for i in 40:
+	for i in 120:
 		await _secondes(1.0)
 		_heros.global_position = corps.global_position + Vector3(sin(i), 0.0, cos(i)) * (4.0 if i % 2 == 0 else 9.0) + Vector3.UP * 0.1
 		if i == 20:
 			corps.subir_degats(ceili(corps.pv_max * 0.5))
+		if i > 20 and attaques.size() == 4:
+			break  # il les tire au hasard
 	_verifier(attaques.size() == 4, "ses attaques : %s" % [attaques.keys()])
 	corps.subir_degats(corps.pv_max)
 	await _secondes(6.0)
