@@ -22,6 +22,8 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	seed(5)
+	Engine.max_fps = 0
+	RenderingServer.render_loop_enabled = false  # sans carte graphique, chaque image coûte : seulement les photos
 	Catalogue.choisir_reglages("essai")
 	for nom in ["vagues", "tout_perdu_a_la_mort"]:
 		Catalogue.forcer_systeme(nom, false)
@@ -108,8 +110,10 @@ func _photo(nom: String, but: Vector3, depuis: Vector3, champ: float) -> void:
 	_cam.fov = champ
 	_cam.global_position = depuis
 	_cam.look_at(but)
+	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(DOSSIER + nom + ".png")
+	RenderingServer.render_loop_enabled = false
 	print("PHOTO ", nom)
