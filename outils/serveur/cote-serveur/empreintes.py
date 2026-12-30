@@ -5,22 +5,65 @@ lectures.py (inotify) dans /tmp/lus.json, fichiers et dossiers. L'empreinte d'un
 de Godot, puis l'objet git de chaque fichier lu (ou « absent »), puis la liste des noms de chaque dossier ouvert.
 Même empreinte qu'un vert déjà vu : le test lirait les mêmes octets, il n'est pas rejoué, et sa sortie le dit.
 Dans le doute, on rejoue : liste incomplète, test jamais vu vert, version qui ne vient pas tout droit de git, lot de
-l'intégrateur (--priorite), passe complète (--tous), premier lancement, mise au point. Un test sur vingt est rejoué
+l'intégrateur (--priorite), passe complète (--tous), premier lancement, mise au point.
+Ce que Godot n'ouvre pas mais qui compte aussi :
+  - la source d'un fichier importé : Godot lit « x.glb.import » et l'image importée, pas « x.glb » ; pour chaque
+    « x.import » lu, « x » entre dans l'empreinte ;
+  - la façon de juger : chaque petit fichier de bin/dans-cage (jeu-test, lectures.py, une liste d'erreurs permises…)
+    et, dans le dépôt, tout fichier dont le nom parle d'erreurs permises ;
+  - ce dont le test demande seulement l'existence (file_exists, ResourceLoader.exists, DirAccess.dir_exists) : rien
+    n'est ouvert, inotify ne voit rien. Chaque chemin « res://… » écrit dans un fichier lu (scripts, scènes, données)
+    entre dans l'empreinte : son objet git, « absent », ou la liste des noms si c'est un dossier. Un fichier ajouté
+    plus tard à un de ces chemins fait rejouer le test. Un test sur vingt est rejoué
 quand même ; s'il rougit alors que l'empreinte le disait vert, elle a menti : le test n'est plus jamais sauté
 (fichier « ment »), et le journal le dit.
 """
-import os, json, time, random, hashlib, subprocess
+import os, re, json, time, random, hashlib, subprocess
 
 DOSSIER = 'file/empreintes'
 CONTROLE = 20          # un test sur vingt rejoué quand même
 GARDES = 30            # empreintes vertes gardées par test
-GODOT = 'outils/godot/Godot_v4.8-stable_linux.x86_64'
+GODOTS = ('bin/dans-cage/Godot_v4.8-stable_linux.x86_64', 'outils/godot/Godot_v4.8-stable_linux.x86_64')
+JUGE = 'bin/dans-cage'           # jeu-test et ce qui l'accompagne : la façon de dire vert ou rouge
+JUGE_TAILLE = 1 << 20            # les gros fichiers de ce dossier sont des programmes (Godot, Blender) : à part
+PERMISES = re.compile(r'erreurs?[_-]?permises?', re.I)
+TEXTES = ('.gd', '.tscn', '.tres', '.json', '.cfg', '.godot', '.txt', '.import', '.gdshader', '.csv')
+CHEMIN = re.compile(rb'res://([^"\'\s<>()\[\]{},;:]*)')
 
 
 def version_godot():
     """La version de Godot installée : sa taille et sa date. Une autre installation change toutes les empreintes."""
-    try: s = os.stat(GODOT); return f'{s.st_size}-{int(s.st_mtime)}'
-    except OSError: return None
+    for g in GODOTS:
+        try: s = os.stat(g); return f'{s.st_size}-{int(s.st_mtime)}'
+        except OSError: pass
+    return None
+
+
+def version_juge():
+    """Le contenu de chaque petit fichier de bin/dans-cage : jeu-test changé, tous les verts d'avant sont à refaire."""
+    h = hashlib.sha256()
+    try: noms = sorted(os.listdir(JUGE))
+    except OSError: return 'absent'
+    for n in noms:
+        p = os.path.join(JUGE, n)
+        try:
+            if not os.path.isfile(p) or os.path.getsize(p) > JUGE_TAILLE: continue
+            with open(p, 'rb') as f: h.update(n.encode() + b'\0' + hashlib.sha256(f.read()).digest())
+        except OSError: h.update(n.encode() + b'\0illisible')
+    return h.hexdigest()
+
+
+def existences(G, c, fichiers):
+    """Les chemins « res://… » écrits dans les fichiers lus (sans res://, sans / final), triés."""
+    T = [f for f in fichiers if f.endswith(TEXTES)]
+    if not T: return []
+    o = subprocess.run(G + ['cat-file', '--batch'], input=''.join(f'{c}:{f}\n' for f in T).encode(), capture_output=True).stdout
+    E = set(); i = 0
+    while i < len(o):
+        j = o.index(b'\n', i); tete = o[i:j].split()
+        if len(tete) < 3: i = j + 1; continue   # « … missing »
+        n = int(tete[2]); E.update(m.decode('utf-8', 'replace').rstrip('/.') for m in CHEMIN.findall(o[j + 1:j + 1 + n])); i = j + 2 + n
+    E.discard(''); return sorted(E)
 
 
 def _fiche(test):
@@ -47,10 +90,15 @@ def _arbre(G, c):
     return _ARBRES[c]
 
 
-def calculer(G, c, lus, godot):
-    B, D = _arbre(G, c); h = hashlib.sha256(f'empreinte 1\ngodot {godot}\n'.encode())
-    for f in lus['fichiers']: h.update(f'f {f} {B.get(f, "absent")}\n'.encode())
+def calculer(G, c, lus, godot, juge=None):
+    B, D = _arbre(G, c); h = hashlib.sha256(f'empreinte 2\ngodot {godot}\njuge {juge or version_juge()}\n'.encode())
+    for f in sorted(p for p in B if PERMISES.search(os.path.basename(p)) and p not in D): h.update(f'p {f} {B[f]}\n'.encode())
+    for f in lus['fichiers']:
+        h.update(f'f {f} {B.get(f, "absent")}\n'.encode())
+        if f.endswith('.import'): h.update(f's {f[:-7]} {B.get(f[:-7], "absent")}\n'.encode())
     for d in lus['dossiers']: h.update(f'd {d} {"/".join(sorted(D.get(d, ["absent"])))}\n'.encode())
+    for e in lus.get('existe', []):
+        h.update((f'e {e} {"/".join(sorted(D[e]))}\n' if e in D else f'e {e} {B.get(e, "absent")}\n').encode())
     return h.hexdigest()
 
 
@@ -58,10 +106,10 @@ def deja_vert(G, c, test, q):
     """(empreinte, vert déjà vu ou None, rejoué pour contrôle) ; (None, None, False) si on ne peut pas savoir.
     Chaque vert est rangé avec la liste de ce que CE lancement-là a lu : on compare la version neuve sur cette liste."""
     if q.get('priorite') or q.get('tous') or q.get('premiere') or q.get('mise_au_point') or q.get('rejouer_tout'): return None, None, False
-    g = version_godot(); f = _fiche(test)
+    g = version_godot(); f = _fiche(test); j = version_juge()
     if not g or f.get('ment') or not f.get('listes'): return None, None, False
     for k, lus in f['listes'].items():
-        e = calculer(G, c, lus, g); v = f.get('verts', {}).get(e)
+        e = calculer(G, c, lus, g, j); v = f.get('verts', {}).get(e)
         if v and v.get('liste') == k:
             if random.randrange(CONTROLE) == 0: return e, None, True
             return e, v, False
@@ -81,7 +129,9 @@ def apres(G, test, d, code, T, noter):
         with open(T + '/tmp/lus.json') as x: lus = json.load(x)
     except (OSError, ValueError): return
     if not lus.get('complet') or not lus.get('fichiers'): return
-    lus = dict(fichiers=lus['fichiers'], dossiers=lus.get('dossiers', []))
+    try: ex = existences(G, c, lus['fichiers'])
+    except (OSError, ValueError): return   # dans le doute, ce vert ne servira pas
+    lus = dict(fichiers=lus['fichiers'], dossiers=lus.get('dossiers', []), existe=ex)
     k = hashlib.sha256(json.dumps(lus, sort_keys=True).encode()).hexdigest()[:16]
     f = _fiche(test); L = f.setdefault('listes', {}); L[k] = lus; V = f.setdefault('verts', {})
     V[calculer(G, c, lus, g)] = dict(id=d['id'], commit=c, quand=int(time.time()), liste=k)
