@@ -64,7 +64,7 @@
 		"objets_plafonner": {"famille": "personnage", "exemple": "/objets_plafonner 60", "systeme": "actions_essai"},
 		"style": {"famille": "personnage", "exemple": "/style mage", "systeme": "styles"},
 		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles", "a_la_place": "/heros niveau={mot}"},
-		"facon": {"famille": "personnage", "exemple": "/facon soldat", "systeme": "soldat_du_futur", "cachee": true, "groupe": "heros", "mots": {"style normal": "/facon normal", "style soldat": "/facon soldat"}},
+		"facon": {"famille": "personnage", "exemple": "/facon soldat", "systeme": "actions_essai", "cachee": true, "groupe": "heros", "mots": {"style normal": "/facon normal", "style soldat": "/facon soldat"}},
 		"ulti": {"famille": "personnage", "exemple": "/ulti", "systeme": "styles"},
 
 		"systeme": {"famille": "reglages", "exemple": "/systeme vagues non"},

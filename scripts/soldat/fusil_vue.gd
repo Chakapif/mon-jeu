@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 	# Le pas : l'arme se balance, l'image jamais.
 	var allure: float = _soldat._joueur.velocity.length() if _soldat._joueur.is_on_floor() else 0.0
 	_balance += delta * clampf(allure, 0.0, 12.0) * 1.1
-	var ampleur := clampf(allure / 10.0, 0.0, 1.0) * 0.012 * (1.0 - 0.85 * _soldat.part_visee)
+	var ampleur: float = clampf(allure / 10.0, 0.0, 1.0) * 0.012 * (1.0 - 0.85 * _soldat.part_visee)
 	but += Vector3(sin(_balance) * ampleur, -absf(cos(_balance)) * ampleur, 0.0)
 	_coup = maxf(_coup - delta * 9.0, 0.0)
 	but.z += _coup * 0.035

@@ -281,7 +281,7 @@ func _tester_la_roulade() -> void:
 	await _physique(24)
 	var pas := _joueur.global_position - depart
 	pas.y = 0.0
-	var cote := _joueur.devant().cross(Vector3.UP)
+	var cote: Vector3 = _joueur.devant().cross(Vector3.UP)
 	_verifier(pas.length() > 4.0 and pas.normalized().dot(cote) > 0.8, "6 m là où il marche : %.1f m" % pas.length())
 	_verifier(_combat.recharge_restante(_soldat.ROULADE) > 1.0 and not _combat.lancer(_soldat.ROULADE), "2 s d'attente")
 	_soldat.balles = 3
