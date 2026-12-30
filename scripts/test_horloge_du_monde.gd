@@ -109,6 +109,7 @@ func _lancer() -> void:
 	await _les_autres_cartes()
 	await _rouvrir()
 	await _eteinte_en_essai()
+	_signes_a_part()
 	await _vient_seule()
 	await _quitter_au_milieu()
 	await _au_loin()
@@ -170,6 +171,21 @@ func _eteinte_en_essai() -> void:
 	Horloge.imposee = -1
 
 
+# Les signes ne se confondent ni avec une tour du dôme, ni avec un feu d'alarme.
+func _signes_a_part() -> void:
+	print("\n-- Les signes à part --")
+	var lire := func(chemin: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/" + chemin))
+	var centre := Vector2(_seule.reglages["centre"][0], _seule.reglages["centre"][1])
+	var autres: Array = lire.call("ambiance.json")["dome"]["tours"].values().map(func(t: Array) -> Vector2: return Vector2(t[0], t[1]))
+	autres += lire.call("lieux_vivants/feux.json")["buchers"].map(func(b: Dictionary) -> Vector2: return Vector2(b["x"], b["z"]))
+	for cote: Dictionary in _seule.reglages["cotes"]:
+		var ici := Vector2(cote["x"], cote["z"])
+		var pres: float = autres.map(func(a: Vector2) -> float: return ici.distance_to(a)).min()
+		var ecart: float = autres.filter(func(a: Vector2) -> bool: return a.distance_to(centre) > 40.0).map(
+			func(a: Vector2) -> float: return absf(rad_to_deg((ici - centre).angle_to(a - centre)))).min()
+		_verifier(pres > 40.0 and ecart > 20.0, "%s : à %.0f m et %.0f° de la tour ou du feu le plus proche" % [cote["nom"], pres, ecart])
+
+
 func _vient_seule() -> void:
 	print("\n-- Une vague vient seule --")
 	_horloge.signes_commencent.connect(func(id: String, rang: int) -> void: _vus.append("signes %s %d" % [id, rang]))
@@ -183,10 +199,15 @@ func _vient_seule() -> void:
 	_verifier(_seule._signes != null and _seule._signes.is_inside_tree(), "oiseaux, poussière et lueur en place")
 	for ennemi in _seule._eclaireurs:
 		_verifier(absf(ennemi.global_position.y - _seule.origine().y) < 3.0, "éclaireur au sol, %s" % ennemi.global_position.snappedf(0.1))
+		var torche: Node3D = ennemi.get_node_or_null("Torche")
+		var haut: float = torche.global_position.y - ennemi.global_position.y if torche != null else -1.0
+		_verifier(torche != null and torche.flamme.allumee and haut > 0.4 and haut < 2.5, "sa torche brûle, à %.1f m du sol" % haut)
 	var tue: Node = _seule._eclaireurs.keys()[0]
 	tue.subir_degats(10000000)
 	await _secondes(0.2)
 	_verifier(_seule.restants() == 2, "un éclaireur tué manquera à la vague")
+	await _secondes(0.6)
+	_verifier(not is_instance_valid(tue) or tue.get_node_or_null("Torche") == null, "et sa torche est morte avec lui")
 	attente = _avancer_jusqu_a(func() -> bool: return _vus.size() > 1, 300.0)
 	_verifier(_vus[-1] == "là vagues 1" and absf(attente - ligne["signes_s"]) < 5.0, "elle arrive %.0f s après" % attente)
 	await _secondes(1.0)
