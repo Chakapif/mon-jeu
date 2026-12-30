@@ -172,7 +172,7 @@ func _tester_equipement() -> void:
 	_joueur.poser_dans_barre(2, "epee:rare:1:force")
 	await _images()
 	var bleu := Color(Catalogue.obtenir_rarete("rare")["couleur"])
-	_verifier(_case(2)._image.self_modulate.is_equal_approx(bleu), "cadre à la couleur de sa qualité")
+	_verifier(_case(2)._image.couleur.is_equal_approx(bleu), "cadre à la couleur de sa qualité")
 	await _touche(KEY_3, true)
 	_verifier(_joueur.personnage.equipement.obtenir("arme") == "epee:rare:1:force", "un équipement s'équipe")
 

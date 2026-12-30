@@ -178,6 +178,7 @@ func ligne(cle: String, texte: String) -> Button:
 	teinter(bouton, Color(apparence["couleur"]))
 	if apparence["icone"] != "" and ResourceLoader.exists(apparence["icone"]):
 		bouton.icon = load(apparence["icone"])
+		bouton.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	return bouton
 
