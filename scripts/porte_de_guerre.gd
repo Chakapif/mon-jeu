@@ -15,6 +15,9 @@ extends Node3D
 
 const MODELE := preload("res://assets/portes/porte_de_guerre.glb")
 const BOIS := preload("res://assets/portes/bois.tres")
+## Deux fers : la herse, plus claire, se détache des ferrures des battants derrière elle.
+const FER_HERSE := preload("res://assets/portes/fer_herse.tres")
+const FER_BATTANTS := preload("res://assets/portes/fer_battants.tres")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Brasero := preload("res://scenes/chateau_nord/brasero.tscn")
 const Torche := preload("res://scenes/chateau_nord/torche.tscn")
@@ -101,6 +104,7 @@ func _habiller(modele: Node) -> void:
 		match String(vue.name).trim_suffix(LOIN).rsplit("_", true, 1)[-1]:
 			"pierre": vue.material_override = pierre
 			"bois": vue.material_override = BOIS
+			"acier": vue.material_override = FER_HERSE if String(vue.name).begins_with("herse") else FER_BATTANTS
 		if not String(vue.name).ends_with(LOIN):
 			vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			vue.visibility_range_end = limite

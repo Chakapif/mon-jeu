@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/fer_de_la_porte.gdshader" id="fer"]
+[ext_resource type="Texture2D" path="res://assets/portes/porte_de_guerre_acier_couleur.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/portes/porte_de_guerre_acier_relief.webp" id="relief"]
+
+[resource]
+resource_name = "fer_herse"
+shader = ExtResource("fer")
+shader_parameter/image = ExtResource("image")
+shader_parameter/relief = ExtResource("relief")
+shader_parameter/teinte = Color(0.62, 0.66, 0.71, 1)
+shader_parameter/arete = Color(0.9, 0.92, 0.95, 1)
