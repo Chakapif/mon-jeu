@@ -133,10 +133,16 @@ func _sol(p: Vector2) -> float:
 		var touche := root.world_3d.direct_space_state.intersect_ray(rayon)
 		if touche.is_empty():
 			break
-		if sol.is_ancestor_of(touche.collider):
+		# Dans l'arène du montreur, on marche sur son plancher, posé au-dessus du terrain.
+		if sol.is_ancestor_of(touche.collider) or _dans_l_arene(touche.collider):
 			return touche.position.y
 		exclus.append(touche.rid)
 	return INF
+
+
+func _dans_l_arene(corps: Node) -> bool:
+	var arene := _scene.get_node_or_null("Galerie")
+	return arene != null and arene.is_ancestor_of(corps)
 
 
 func _balayer(nom: String, points: Array[Vector2]) -> void:
@@ -235,6 +241,9 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	for connu: Node in [iles, _scene.get_node("Terrain"), _scene.get_node("Decors")]:
 		if connu.is_ancestor_of(contre):
 			return "grand obstacle"
+	# Les gradins de l'arène se voient, mais leur modèle est à côté du corps (galerie/arene.gd).
+	if _dans_l_arene(contre):
+		return "grand obstacle"
 	# Une maison posée par /poser : ses murs se voient, mais leur modèle est à part (maison.gd).
 	var posees := _scene.get_node_or_null("Maquette")
 	if posees != null and posees.is_ancestor_of(contre):
