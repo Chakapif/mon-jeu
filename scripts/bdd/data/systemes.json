@@ -152,6 +152,7 @@
 	"lieu_orages": false,
 	"lieu_sorcier": false,
 	"essai_garm": false,
+	"lieu_eglise_noire": false,
 	"plongeon": false,
 	"loup_compagnon": false,
 	"necromancien": false,
