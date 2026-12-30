@@ -114,6 +114,11 @@
 					"qui": "",
 					"texte": "Un cor, au loin. Puis un autre, plus près.",
 					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Roland fait partir un cavalier dans la nuit, chercher de l'aide, {signe_du_cavalier}. Personne n'y croit.",
+					"voix": ""
 				}
 			],
 			"lieu": [

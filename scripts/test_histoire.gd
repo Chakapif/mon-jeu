@@ -788,4 +788,13 @@ func _tester_le_vieux_roi() -> void:
 	var debout := d.replique("osric")
 	_verifier(muet.begins_with("Il ") and debout != muet and debout != "",
 		"lui parler avant la 11 : une description (« %s ») ; après : il répond (« %s »)" % [muet, debout])
+	# Le cavalier de la quête 10 : son signe dans une seule donnée, dit une fois, au départ.
+	var cavalier: Dictionary = Recit.personnages().get("cavalier", {})
+	var ou_dit: Array[String] = []
+	for fiche: Dictionary in Recit.quetes():
+		if "{signe_du_cavalier}" in JSON.stringify(fiche):
+			ou_dit.append(str(fiche["numero"]))
+	var phrase := d._remplir("Roland fait partir un cavalier, {signe_du_cavalier}.")
+	_verifier(str(cavalier.get("signe", "")) != "" and ou_dit == ["10"] and str(cavalier.get("signe_dit", "")) in phrase
+		and not "{" in phrase, "le cavalier : son signe « %s » écrit une fois, dit au départ seulement (quête %s)" % [cavalier.get("signe", ""), ou_dit])
 	joueur.free()
