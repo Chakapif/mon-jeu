@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_tremplin_depart.gd — Le tremplin du départ (carte d'essai)
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_tremplin_depart.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tremplin_depart.gd
 ## Il monte à 36 m, trois fois plus haut que les autres. De là, on ne doit pas
 ## pouvoir se poser sur une île volante, ni monter à pied après s'être posé sur
 ## l'escalier, derrière la barrière de Cethiel : elle ramène devant elle (#123).

@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_etourdi.gd — Étourdissement visible, et jamais figé touche tenue
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_etourdi.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_etourdi.gd
 ##
 ## Les touches sont de vrais évènements clavier : W reste enfoncée d'un bout à
 ## l'autre de chaque cas, sans jamais être relâchée puis rappuyée.

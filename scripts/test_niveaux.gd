@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_niveaux.gd — Table des niveaux, expérience, ennemis, sauvegarde
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_niveaux.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_niveaux.gd
 
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")

@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_combat.gd — Vérifie le combat dans la vraie scène, sans fenêtre
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_combat.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_combat.gd
 ##
 ## Le joueur est piloté par debug_agent.gd ; la touche 1 et les clics sont de
 ## vrais évènements injectés dans le moteur. Code de sortie 1 si un test échoue.

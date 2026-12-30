@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_nage.gd — Dans l'eau profonde, le héros et les ennemis avancent moins vite
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_nage.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_nage.gd
 ## Sur la carte d'essai seulement : la carte de jeu et Jeanzantest ne changent pas.
 
 const Cartes := preload("res://scripts/cartes.gd")
