@@ -9,6 +9,7 @@ extends RefCounted
 ## Réglages : assauts.json, clé « marche ».
 
 const Assaut := preload("res://scripts/assaut.gd")
+const MARGE_POUR_LACHER := 10.0  # il ne perd jamais de vue ce qu'il vient de voir
 const ATTEINT_M := 1.8  # à cette distance d'un point, il passe au suivant
 const LARGE_M := 4.0    # un chasseur tourne trop lentement pour s'arrêter pile
 
@@ -62,11 +63,12 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 		_poursuit = not Assaut.dans_la_cour(heros.global_position) or Assaut.dans_la_cour(_ennemi.global_position)
 	else:
 		var distance := _a_plat(_ennemi.global_position, heros.global_position)
-		if distance <= float(reglages()["repere_tetu_m" if tetu else "repere_m"]):
+		var vue := float(reglages()["repere_tetu_m" if tetu else "repere_m"]) * Styles.vue_des_ennemis()
+		if distance <= vue:
 			_poursuit = true
 		elif tetu:
 			_poursuit = _rancune > 0.0
-		elif _rancune <= 0.0 and distance > float(reglages()["lache_m"]):
+		elif _rancune <= 0.0 and distance > maxf(float(reglages()["lache_m"]), vue + MARGE_POUR_LACHER):
 			_poursuit = false
 	if _poursuit:
 		coince = 0.0

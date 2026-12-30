@@ -29,6 +29,7 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const ElanCharge := preload("res://scripts/elan_charge.gd")
 const Encaisse := preload("res://scripts/encaisse.gd")
+const EffetsPersonnage := preload("res://scripts/effets_personnage.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const HacheVolante := preload("res://scripts/hache_volante.gd")
@@ -105,6 +106,7 @@ func _ready() -> void:
 	add_child(ElanCharge.new())
 	encaisse = Encaisse.new()
 	add_child(encaisse)
+	add_child(EffetsPersonnage.new())
 	_reprendre_la_partie()
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	_observer_les_ennemis.call_deferred()
@@ -530,6 +532,11 @@ static func _lueur(couleur: Color) -> StandardMaterial3D:
 
 
 # --- Bouclier magique ----------------------------------------------------------
+
+## Rien ne touche le héros pendant [param duree] secondes, comme sous la bulle.
+func proteger(duree: float) -> void:
+	_lever_la_bulle(maxf(duree, _bulle))
+
 
 func _lever_la_bulle(duree: float) -> void:
 	_baisser_la_bulle()

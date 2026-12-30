@@ -385,6 +385,11 @@ var protege := false
 var force_du_moment := 1.0
 
 
+## Appelée au lieu de mourir. Renvoie la vie rendue, 0 pour mourir quand même
+## (effets_personnage.gd). Personne ne voit alors passer 0 point de vie.
+var derniere_chance := Callable()
+
+
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
@@ -403,6 +408,11 @@ func modifier_pv(delta: int) -> void:
 		definir_pv(1)
 		mort_evitee.emit(avant)
 		return
+	if delta < 0 and est_vivant() and _points_de_vie + delta <= 0 and derniere_chance.is_valid():
+		var rendus: int = derniere_chance.call()
+		if rendus > 0:
+			definir_pv(rendus)
+			return
 	definir_pv(_points_de_vie + delta)
 
 
