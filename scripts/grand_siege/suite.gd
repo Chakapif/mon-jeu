@@ -153,7 +153,6 @@ func _faire_tomber_le_mur() -> void:
 		heros.get_node("CombatJoueur").recevoir_part_de_vie(float(_regles["mine"]["souffle_part"]), "le souffle de la mine")
 		nuit.noter("le souffle de la mine a pris le héros")
 	nuit.armee.avancer(float(_regles["mine"]["foule_m"]), 14.0)
-	nuit.fixer_le_retour("retour_apres_le_mur")
 	for homme: Node3D in nuit.defenseurs:
 		homme.se_replier()
 	nuit.noter("le mur tombe")
