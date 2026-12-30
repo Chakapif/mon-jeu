@@ -22,7 +22,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "immortel", "journal", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -944,6 +944,100 @@ func _arret() -> void:
 			"ni feu ni dragon en vue")
 		_verifier(bulle._postes.all(func(p) -> bool: return not p.fuit), "les squelettes du lac peuvent revenir")
 		_personnage().immortel = false
+
+
+## /immortel dans le vrai combat : un héros qui ne fait rien, à chaque moment puis en vol, et
+## chaque attaque de la fiche sur un héros à 2 points de vie. Chaque dragon seul : test_immortel.gd.
+func _immortel() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	var releve := {"morts": 0, "bas": 999999, "arretes": {}}
+	var suivre := func(pv: int, _maximum: int) -> void:
+		releve["bas"] = mini(releve["bas"], pv)
+		releve["morts"] += int(pv <= 0)
+	_personnage().pv_change.connect(suivre)
+	var dit: String = Commandes.executer("/immortel")
+	_verifier(_personnage().immortel and _duel != null, "à deux : « %s »" % dit)
+	for moment in range(1, 6):
+		Commandes.executer("/dragons %d" % moment)
+		await _images(150)
+		_retrouver()
+		await _encaisser(40.0, releve["arretes"])
+	Commandes.executer("/dragons vol")
+	await _images(90)
+	_retrouver()
+	_heros.get_node("VolPlane").decoller(_duel.vol.reglages_du_vol(), true, "test")
+	await _encaisser(40.0, releve["arretes"])
+	_verifier(releve["morts"] == 0 and releve["arretes"].size() >= 3,
+		"aux cinq moments et en vol : aucune mort, coups arrêtés à 1 point de vie : %s" % releve["arretes"])
+	for attaque: String in _duel.reglages["attaques"]:
+		_duel.coups.tout_oublier()
+		_personnage().definir_pv(2)
+		await _images(2)
+		_duel.coups.toucher_le_joueur(_auteur(attaque), attaque)
+		_verifier(_personnage().obtenir_pv() == 1, "« %s » sur 2 points de vie : il en reste %d" % [attaque, _personnage().obtenir_pv()])
+		await _images(5)
+	_verifier(releve["morts"] == 0 and releve["bas"] == 1, "la vie n'est jamais passée sous 1 (au plus bas : %d)" % releve["bas"])
+	_personnage().pv_change.disconnect(suivre)
+	Commandes.executer("/immortel")
+	_verifier(not _personnage().immortel, "/immortel s'éteint")
+
+
+# Il ne bouge pas ; à 1 point de vie, on note le coup et on lui rend sa vie.
+func _encaisser(secondes: float, arretes: Dictionary) -> void:
+	var combat: Node = _heros.get_node("CombatJoueur")
+	for i in int(secondes * 60.0):
+		await physics_frame
+		if _personnage().obtenir_pv() <= 1:
+			arretes[combat.derniere_attaque] = arretes.get(combat.derniere_attaque, 0) + 1
+			_personnage().restaurer_tout()
+
+
+func _auteur(attaque: String) -> String:
+	return "cethiel" if attaque in ["coup de pied", "souffle", "charge", "griffes", "météorite"] else "vorndrak"
+
+
+## Au journal de combat, chaque attaque à deux porte le nom de son dragon, le sien et sa part
+## de vie. Chaque dragon seul : test_journal_combat.gd.
+func _journal() -> void:
+	await _ouvrir()
+	_attaques.reglages["actives"] = false
+	_boss.process_mode = Node.PROCESS_MODE_DISABLED
+	var debug: Node = root.get_node("Debug")
+	var avant: Dictionary = debug._modules.duplicate()
+	var journal: Node = load("res://scripts/debug_log.gd").new()
+	journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	journal.verbosite = "minimal"
+	root.add_child(journal)
+	debug._modules["log"] = journal
+	var module: Node = load("res://scripts/debug_combat.gd").new()
+	root.add_child(module)
+	debug._modules["combat"] = module
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void:
+		if "[DEGATS]" in ligne and "-> joueur" in ligne:
+			lignes.append(ligne)
+	debug.ligne_notee.connect(ecouter)
+	await _images(5)
+	for attaque: String in _duel.reglages["attaques"]:
+		_duel.coups.tout_oublier()
+		_personnage().restaurer_tout()
+		await _images(30)
+		module.tout_ecrire()
+		lignes.clear()
+		_duel.coups.toucher_le_joueur(_auteur(attaque), attaque)
+		module.tout_ecrire()
+		var debut := "[DEGATS] %s -> joueur : %s " % [debug.id_de(_duel.corps(_auteur(attaque))), attaque]
+		var pris := ", pris %d," % roundi(_personnage().obtenir_pv_max() * _duel.coups.prix(attaque))
+		_verifier(lignes.size() == 1 and lignes[0].begins_with(debut) and pris in lignes[0] and not "MORT" in lignes[0],
+			"au journal, %s : %s" % [attaque, lignes])
+	debug.ligne_notee.disconnect(ecouter)
+	var fichiers: Array = [journal._chemin_fichier, module.chemin]
+	debug._modules = avant
+	module.free()
+	journal.free()
+	for fichier: String in fichiers:
+		DirAccess.remove_absolute(fichier)
 
 
 ## Vorndrak posé, à chacun des cinq moments : chaque coup du joueur lui retire de la vie. À

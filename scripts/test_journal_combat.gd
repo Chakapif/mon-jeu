@@ -82,6 +82,10 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 func _ouvrir(carte: String) -> void:
 	print("\n-- Carte : %s --" % carte)
+	# Chaque dragon seul, avec ses coups qui tuent ; à deux : test_duel_dragons.gd, « journal ».
+	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+	root.get_node("Joueur").relire_donnees()  # ce que la carte fait quand elle change de réglages (main.gd)
+	Catalogue.forcer_systeme("duel_dragons", false)
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	for i in 900:
 		await process_frame
