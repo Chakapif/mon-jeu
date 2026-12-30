@@ -69,6 +69,7 @@ static func demarrer(scene: Node) -> void:
 # gestionnaire de quêtes vit d'une carte à l'autre, et Luthien a l'identifiant de Maëlle.
 static func _rendre_la_parole(racine: Node, ancien: Node) -> void:
 	var quetes: GestionnaireQuetes = racine.get_node("Joueur").quetes
+	quetes.donneurs_appeles.clear()  # personne ne vient plus au héros pour l'histoire
 	if quetes.donneurs_muets.is_empty():
 		return
 	racine.get_node("Debug").noter("histoire", "éteinte sur cette carte : %s redonnent leurs quêtes" % ", ".join(quetes.donneurs_muets.keys()))
@@ -140,6 +141,7 @@ func carte_ouverte() -> void:
 	_cartes_ouvertes += 1
 	_ajouter_les_commandes()
 	deroulement.faire_taire()
+	deroulement.appeler()
 	deroulement.avancer()
 	deroulement.relancer()
 	# Les pièces des quêtes finies qui manquent : sac plein alors, ou une partie d'avant.
@@ -540,6 +542,7 @@ func phrases_en_attente() -> int:
 
 
 func _rafraichir() -> void:
+	deroulement.appeler()
 	_lacher_les_scripts_finis()
 	_poser_les_decors()
 	_poser_le_secours()

@@ -184,8 +184,14 @@ func _tester_maelle_et_la_vague() -> void:
 	d.sur_evenement("ennemi_mort", "loup")
 	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés (et un loup) : pas encore")
 	d.sur_evenement("ennemi_mort", "squelette_bretteur")
-	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route",
-		"le troisième : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
+	d.appeler()
+	_verifier(d.etape_en_cours().get("id", "") == "retour" and joueur.quetes.donneur_attend("pnj_villageoise"),
+		"le troisième : Maëlle vient vers le héros (« %s »)" % d.etape_en_cours().get("journal", ""))
+	d.replique("pnj_villageoise")
+	d.appeler()
+	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route"
+		and not joueur.quetes.donneur_attend("pnj_villageoise"),
+		"elle a parlé, elle rentre : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
 	d.finir_etape("route")
 	d.finir_etape("portes")
 	var vague: Dictionary = d.etape_en_cours()  # porte.gd appelle celle de la quête 2 : « provoque » s'essaie ici à la main
@@ -209,7 +215,9 @@ func _tester_ou_aller() -> void:
 	var sans: Array[String] = []
 	for fiche: Dictionary in Recit.quetes():
 		for etape: Dictionary in fiche["etapes"]:
-			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "":
+			# « vient » : le personnage vient au héros, le repère le suit, il n'a pas de lieu.
+			var lieu_ou_vient: bool = etape.get("lieu") is Array and etape["lieu"].size() == 3 or etape.get("vient", false)
+			if not lieu_ou_vient or str(etape.get("ou", "")) == "":
 				sans.append("%d/%s" % [fiche["numero"], etape["id"]])
 	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit : %s" % [sans])
 	var attendues := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]

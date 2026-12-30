@@ -36,6 +36,9 @@ var textes_en_plus := {}
 ## Ceux qui ne donnent plus leurs quêtes (id_pnj -> true) : l'histoire parle à leur place
 ## (histoire.gd, « taire_ses_quetes » dans personnages.json). Pas écrit dans la partie.
 var donneurs_muets := {}
+## Ceux que l'histoire fait venir jusqu'au héros (id_pnj -> true), muets ou non : une étape
+## « parler » avec « vient » (deroulement.gd, appeler()). Ils le rejoignent (accompagnement.gd).
+var donneurs_appeles := {}
 
 
 ## Crée et enregistre une nouvelle quête. Si une quête avec cet id existait
@@ -183,6 +186,8 @@ func refuser(id_quete: String) -> void:
 ## Vrai si [param id_pnj] attend le joueur : une quête à rendre, ou qu'on vient de
 ## lui rendre et qu'il propose de refaire.
 func donneur_attend(id_pnj: String) -> bool:
+	if donneurs_appeles.has(id_pnj):
+		return true
 	if donneurs_muets.has(id_pnj):
 		return false
 	for definition in Catalogue.lister_quetes():
