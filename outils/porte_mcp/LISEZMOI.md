@@ -12,25 +12,32 @@ assistant  <- MCP (stdio) ->  serveur.py  <- messages/porte*.json(l) ->  scripts
 - `passage.py` et `scripts/passage_fichiers.gd` : ce qui relie les deux. Des fichiers, lus
   dix fois par seconde : le jeu tourne sous Windows, l'assistant sous WSL, et un port
   demanderait d'ouvrir le pare-feu.
+- `lancer.sh` : démarre le serveur, et installe ce qui lui manque la première fois.
 - `scripts/commandes_terminal.gd` : la liste fermée des actions, la même que celle du chat
   (`/kill`, `/systeme`...). Une action de plus s'ajoute là, nulle part ailleurs.
 
-## Installer
+## Brancher l'assistant
+
+Rien à installer à la main. Le fichier `.mcp.json`, à la racine du dépôt, dit à Claude Code de lancer
+`lancer.sh`, qui prépare l'environnement Python s'il manque (`~/.venvs/porte-mcp`, versions fixées par
+`requirements.txt`), puis démarre `serveur.py`.
+
+1. Ouvrir Claude Code dans le dossier du dépôt (Linux, macOS ou WSL, avec git et Python 3.10 au moins). Il demande
+   une fois si le serveur « mon-jeu » peut servir : accepter.
+2. Lancer le jeu avec `--terminal`, sur la carte d'essai. Les outils apparaissent d'eux-mêmes.
+
+La toute première fois, l'installation prend une minute, et Claude Code peut se lasser avant la fin : elle
+finit quand même, et `/mcp` reconnecte. Pour la faire d'avance :
 
 ```
-python3 -m venv ~/.venvs/porte-mcp          # ou virtualenv
-~/.venvs/porte-mcp/bin/pip install -r outils/porte_mcp/requirements.txt
+outils/porte_mcp/lancer.sh --preparer
 ```
 
-Puis le déclarer dans Claude Code, depuis le dossier du dépôt :
+Si ça ne marche pas : `~/.venvs/porte-mcp.log` dit ce qui a manqué. Pour revenir sur un refus :
+`claude mcp reset-project-choices`. Le dossier `messages/` du jeu est trouvé tout seul, sous Linux comme sous
+Windows vu de WSL ; sinon, la variable `MON_JEU_MESSAGES`, ou `--dossier <chemin>` à la suite de `lancer.sh`.
 
-```
-claude mcp add mon-jeu -- ~/.venvs/porte-mcp/bin/python "$PWD/outils/porte_mcp/serveur.py"
-```
-
-Lancer le jeu avec `--terminal`, sur la carte d'essai. Les outils apparaissent d'eux-mêmes ;
-sinon, `/mcp` reconnecte. Le dossier `messages/` du jeu est trouvé tout seul, sous Linux
-comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_JEU_MESSAGES`.
+Sans Claude Code, `.mcp.json` ne sert à rien et ne gêne rien : ni Godot ni le jeu ne le lisent.
 
 ## Ce qui protège la partie
 
@@ -42,7 +49,8 @@ comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_J
   joueur : il ne protège pas d'un programme qui lit déjà ses fichiers.
 - Une liste d'actions, des paramètres vérifiés, jamais de code à exécuter. Ni la porte ni le
   serveur ne lancent de programme ; ils n'écrivent que dans le dossier `messages/` du jeu et à
-  côté de sa sauvegarde. Les trois tests le vérifient.
+  côté de sa sauvegarde. Les trois tests le vérifient. `lancer.sh`, lui, ne fait qu'installer
+  la bibliothèque et démarrer le serveur.
 - Avant le premier changement, la partie est écrite puis copiée à côté d'elle-même
   (`sauvegarde.json.avant-assistant-<heure>`, les 10 dernières). Sans copie, rien ne change.
   Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.
@@ -58,7 +66,7 @@ comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_J
 ## Tester
 
 ```
-<venv>/bin/python outils/porte_mcp/test_serveur.py                      # avec un faux jeu
-GODOT=<godot> <venv>/bin/python outils/porte_mcp/test_bout_en_bout.py   # avec le vrai, sans fenêtre
+~/.venvs/porte-mcp/bin/python outils/porte_mcp/test_serveur.py          # avec un faux jeu
+GODOT=<godot> ~/.venvs/porte-mcp/bin/python outils/porte_mcp/test_bout_en_bout.py  # avec le vrai, sans fenêtre
 godot --headless --path . -s res://scripts/test_porte_mcp.gd            # le côté du jeu
 ```
