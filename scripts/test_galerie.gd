@@ -123,6 +123,7 @@ func _lancer() -> void:
 	await _le_montreur()
 	await _les_dragons()
 	await _choisir()
+	await _une_porte()
 	await _changer_de_sujet()
 	await _les_lumieres()
 	await _revenir()
@@ -288,6 +289,28 @@ func _choisir() -> void:
 	_verifier(etals[1].candidat["commentaire"] == "La barbe est trop nette." and etals[1].candidat["reponse"] == "peut-etre", "un commentaire ne change pas le choix")
 
 
+# Un cadre et deux battants, comme les portes de la galerie.
+func _une_porte() -> void:
+	_partie("une porte qui s'ouvre")
+	var porte := Node3D.new()
+	for nom: String in ["cadre", "battant_gauche", "battant_droit", "barre", "herse"]:
+		var morceau := Node3D.new()
+		morceau.name = nom
+		porte.add_child(morceau)
+	var etal: Node3D = load("res://scripts/galerie/etal.gd").new({"numero": "1", "modele": {"taille_m": 16.0, "largeur_m": 17.6, "echelle": 1.0, "tourne_deg": 0.0, "monte_m": 0.0}})
+	_expo.add_child(etal)
+	etal.poser_le_modele(porte, _expo.reglages["mouvements"])
+	_verifier(etal.gestes() == ["Fermer", "Ouvrir"] and porte.get_node("battant_gauche").rotation.y == 0.0, "elle arrive fermée, et sait s'ouvrir")
+	etal.jouer("Ouvrir", true)
+	await _attendre(5.5)
+	_verifier(absf(rad_to_deg(porte.get_node("battant_gauche").rotation.y) - 72.0) < 0.5 and absf(rad_to_deg(porte.get_node("battant_droit").rotation.y) + 72.0) < 0.5
+		and absf(porte.get_node("herse").position.y - 1.2) < 0.01 and not porte.get_node("barre").visible, "ouverte : battants, herse et barre, et elle le reste")
+	etal.jouer("Fermer", false)
+	await _attendre(5.5)
+	_verifier(absf(porte.get_node("battant_gauche").rotation.y) < 0.01 and porte.get_node("barre").visible, "refermée")
+	etal.free()
+
+
 func _changer_de_sujet() -> void:
 	_partie("sujet suivant")
 	if _expo.etals.size() < 2 or not _expo.etals[0].rempli():
@@ -374,7 +397,8 @@ func _sur_la_vraie_carte() -> void:
 	_verifier(arene.eloignes.size() == 4 and genes.is_empty(), "les postes éloignés sont sur un sol libre, loin de la gare : %s" % [arene.eloignes.map(func(v: Vector3) -> Vector3: return v.snappedf(0.1))])
 	_verifier(pres > 13.0, "le poste d'ennemi le plus proche est à %.0f m du mur" % pres)
 	var chemins: Node = null
-	await _jusqu_a(func() -> bool: return get_nodes_in_group("navigations_ennemis").any(func(n: Node) -> bool: return n._posee), 60.0)
+	await _jusqu_a(func() -> bool: return get_nodes_in_group("navigations_ennemis").any(
+		func(n: Node) -> bool: return n._gabarit.is_empty() and n._posee), 60.0)
 	for n: Node in get_nodes_in_group("navigations_ennemis"):
 		if n._gabarit.is_empty():
 			chemins = n

@@ -204,10 +204,11 @@ func montrer(voulu: int) -> void:
 	var manquants: Array[String] = []
 	for i in etals.size():
 		_panneau.dire("Je pose le n° %s…" % etals[i].candidat["numero"])
-		if not await _remplir(etals[i], tour):
-			manquants.append("n° %s, %s" % [etals[i].candidat["numero"], etals[i].candidat["nom"]])
+		var venu := await _remplir(etals[i], tour)
 		if tour != _tour:
-			return
+			return  # un autre sujet a pris la place : ces étals n'existent plus
+		if not venu:
+			manquants.append("n° %s, %s" % [etals[i].candidat["numero"], etals[i].candidat["nom"]])
 	examiner(0)
 	await get_tree().process_frame
 	if tour != _tour:
@@ -233,7 +234,7 @@ func _remplir(etal: Etal, tour: int) -> bool:
 				modele.free()
 			return false
 		if modele != null:
-			etal.poser_le_modele(modele)
+			etal.poser_le_modele(modele, reglages["mouvements"])
 			return true
 		_noter("modèle absent ou abîmé : %s, n° %s (%d octets)" % [sujets[rang]["id"], fiche["numero"], octets.size()])
 	var lue := await liaison.fichier(fiche["src"])
@@ -313,7 +314,7 @@ func voir(vue: String) -> void:
 	var vise := 0.5
 	var recul := 1.75
 	if vue == "pres":
-		vise = 0.9 if etal.lecteur != null else 0.5
+		vise = 0.9 if etal.lecteur != null and not etal.s_ouvre else 0.4
 		recul = 0.55
 	var point := etal.position + Vector3.UP * etal.taille * vise
 	# Un dragon est plus long que haut : on part de devant son museau.
@@ -376,6 +377,7 @@ func _ciel(fiche: Dictionary) -> Environment:
 	air.sky = Sky.new()
 	air.sky.sky_material = voute
 	air.sky.radiance_size = Sky.RADIANCE_SIZE_64
+	air.fog_light_color = Color(fiche["horizon"])  # sinon la brume du jour éclaire la nuit
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.ambient_light_color = Color(fiche["ambiante"])
 	air.ambient_light_energy = fiche["ambiante_force"]

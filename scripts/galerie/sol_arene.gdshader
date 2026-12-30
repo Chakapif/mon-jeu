@@ -8,7 +8,7 @@ uniform sampler2D sable : source_color, repeat_enable, filter_linear_mipmap_anis
 uniform sampler2D sable_relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dalle : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dalle_relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec3 teinte_sable : source_color = vec3(0.72, 0.62, 0.48);
+uniform vec3 teinte_sable : source_color = vec3(0.60, 0.63, 0.66);
 uniform vec3 teinte_dalle : source_color = vec3(0.62, 0.59, 0.54);
 uniform vec2 centre;          // de l'arène, dans le monde
 uniform float rayon_dalles = 13.0;

@@ -269,6 +269,7 @@ func _une_seule_fenetre() -> void:
 	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
 	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
 	$Dialogue.enchanteur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
+	$Dialogue.montreur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
 	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:

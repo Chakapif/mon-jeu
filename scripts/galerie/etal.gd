@@ -21,6 +21,8 @@ var taille := 2.0
 var largeur := LARGEUR
 var vide := 0.0              # m à laisser autour, en plus du réglage commun
 var lecteur: AnimationPlayer  # null : il n'a aucun geste
+var s_ouvre := false          # une porte : ses gestes sont « Ouvrir » et « Fermer »
+var _ouverte := false
 var pivot := Node3D.new()
 
 
@@ -53,7 +55,8 @@ func rempli() -> bool:
 	return pivot.get_child_count() > 0
 
 
-func poser_le_modele(modele: Node3D) -> void:
+## [param mouvements] : « mouvements » des réglages, pour ce qui s'ouvre.
+func poser_le_modele(modele: Node3D, mouvements := {}) -> void:
 	var fiche: Dictionary = candidat["modele"]
 	modele.scale *= float(fiche["echelle"])
 	modele.rotation_degrees.y += float(fiche["tourne_deg"])
@@ -64,6 +67,60 @@ func poser_le_modele(modele: Node3D) -> void:
 			lecteur = sien
 	if lecteur != null:
 		jouer(repos(), true)
+	else:
+		_apprendre_a_s_ouvrir(modele, mouvements)
+
+
+# Une porte n'apporte pas de geste : ses morceaux ont un nom, et les réglages disent comment
+# chacun bouge, entre « de » et « a », deux parts de la durée.
+func _apprendre_a_s_ouvrir(modele: Node3D, mouvements: Dictionary) -> void:
+	var duree := float(mouvements.get("duree_s", 4.0))
+	var ouvrir := Animation.new()
+	ouvrir.length = duree
+	for nom: String in mouvements.get("morceaux", {}):
+		var morceau := modele.find_child(nom, true, false) as Node3D
+		if morceau == null:
+			continue
+		var fiche: Dictionary = mouvements["morceaux"][nom]
+		var chemin := str(modele.get_path_to(morceau))
+		var instants := [duree * float(fiche["de"]), duree * float(fiche["a"])]
+		if fiche.get("disparait", false):
+			_piste(ouvrir, chemin + ":visible", instants, [true, false])
+		if fiche.has("tourne_deg"):
+			var d_abord := morceau.rotation.y
+			_piste(ouvrir, chemin + ":rotation:y", instants, [d_abord, d_abord + deg_to_rad(fiche["tourne_deg"])])
+		if fiche.has("monte_m"):
+			_piste(ouvrir, chemin + ":position:y", instants, [morceau.position.y, morceau.position.y + float(fiche["monte_m"])])
+	if ouvrir.get_track_count() == 0:
+		return
+	var gestes_de_porte := AnimationLibrary.new()
+	gestes_de_porte.add_animation("Ouvrir", ouvrir)
+	gestes_de_porte.add_animation("Fermer", _a_l_envers(ouvrir))
+	lecteur = AnimationPlayer.new()
+	modele.add_child(lecteur)
+	lecteur.add_animation_library("", gestes_de_porte)
+	s_ouvre = true
+
+
+static func _piste(animation: Animation, chemin: String, instants: Array, valeurs: Array) -> void:
+	var piste := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(piste, chemin)
+	if valeurs[0] is bool:
+		animation.value_track_set_update_mode(piste, Animation.UPDATE_DISCRETE)
+	else:
+		animation.track_set_interpolation_type(piste, Animation.INTERPOLATION_CUBIC)
+	for i in 2:
+		animation.track_insert_key(piste, instants[i], valeurs[i])
+
+
+static func _a_l_envers(animation: Animation) -> Animation:
+	var retour := animation.duplicate() as Animation
+	for piste in animation.get_track_count():
+		while retour.track_get_key_count(piste) > 0:
+			retour.track_remove_key(piste, 0)
+		for cle in animation.track_get_key_count(piste):
+			retour.track_insert_key(piste, animation.length - animation.track_get_key_time(piste, cle), animation.track_get_key_value(piste, cle))
+	return retour
 
 
 ## Un modèle que le jeu a déjà (data/montrer.json). Faux s'il manque.
@@ -154,10 +211,14 @@ func repos() -> String:
 func jouer(geste: String, en_boucle: bool) -> void:
 	if lecteur == null or not lecteur.has_animation(geste):
 		return
-	lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR if en_boucle else Animation.LOOP_NONE
+	if s_ouvre:
+		if (geste == "Ouvrir") == _ouverte:
+			return  # déjà fait
+		_ouverte = not _ouverte
+	lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR if en_boucle and not s_ouvre else Animation.LOOP_NONE
 	lecteur.clear_queue()
 	lecteur.stop(true)
-	lecteur.play(geste, FONDU)
+	lecteur.play(geste, 0.0 if s_ouvre else FONDU)
 
 
 # --- Le clic droit (touche_fouiller.gd) ---------------------------------------------------
