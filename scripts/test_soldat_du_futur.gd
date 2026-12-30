@@ -272,6 +272,7 @@ func _tester_la_lunette() -> void:
 	_verifier(absf(fois - 4.0) < 0.05, "la lunette grossit %.2f fois" % fois)
 	var ecran: Control = _soldat._interface
 	_verifier(ecran._lunette.visible and not _soldat.fusil._arme.visible, "le rond de la lunette se voit, plus l'arme")
+	_verifier(_soldat._a_la_lunette, "le journal sait que l'œil y est")
 	_verifier(ecran._lunette.get_global_rect().get_center().distance_to(ecran.get_global_rect().get_center()) < 0.6
 		and ecran._lunette.get_index() < _carte.get_node("Hud").barre_sorts.get_index(), "elle est au milieu de l'écran, sous la vie et le chargeur")
 	var au_bout: Vector3 = vue.global_position - vue.global_basis.z * 40.0
@@ -367,6 +368,9 @@ func _tester_les_degats() -> void:
 # raccourcie le temps du test : un vrai champ de 50 m dégagé n'est pas sûr sur la carte.
 func _tester_la_portee() -> void:
 	print("-- Portée --")
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
 	_verifier(is_equal_approx(_soldat.portee_du_tir(), 50.0), "portée : %.0f m" % _soldat.portee_du_tir())
 	var ennemi := await _poser_un_ennemi()
 	ennemi.set_physics_process(false)
@@ -382,17 +386,22 @@ func _tester_la_portee() -> void:
 	var coup: Dictionary = _soldat._suivre_la_balle(_soldat.vue.global_position, -_soldat.vue.global_basis.z)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
 	_verifier(coup["ennemi"] == null and ennemi.personnage.obtenir_pv() == vie, "portée de 4 m, ennemi à 6 : rien")
+	await _physique(2)
 	_verifier(_soldat.au_viseur > _soldat.portee_du_tir() and ecran.visible, "et le viseur dit trop loin")
 	fiche["portee_m"] = 8.0
 	_viser(ennemi.global_position + Vector3.UP * 0.9)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
 	_verifier(ennemi.personnage.obtenir_pv() < vie, "portée de 8 m : touché")
 	fiche["portee_m"] = garde
+	await _physique(2)
 	_viser(ennemi.global_position + Vector3.UP * 30.0)
 	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(80.0)
 	_soldat._placer_la_vue()
 	await _physique(2)
 	_verifier(_soldat.au_viseur == INF, "vers le ciel : rien à mesurer")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] viseur : trop loin"))
+		and lignes.any(func(l: String) -> bool: return l == "[soldat] viseur : le ciel"), "le journal le dit : %s" % [lignes.filter(func(l: String) -> bool: return "viseur" in l)])
 	ennemi.queue_free()
 	await _physique(2)
 
