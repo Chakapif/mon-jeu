@@ -32,10 +32,10 @@ def _ilots(x):
 	return np.array([monter(i) for i in range(len(chef))])
 
 
-def remballer(morceaux, marge=0.003, fois=None):
+def remballer(morceaux, marge=0.003, fois=None, a_part=False):
 	"""Range tous les îlots d'image côte à côte, à la même finesse. Rend, par morceau, l'ancienne place
 	de chaque coin [face, 3, 2] ; la nouvelle est dans UV. [fois] : grossit ou réduit ceux d'un morceau.
-	Deux îlots posés exactement l'un sur l'autre dans l'original le restent."""
+	Deux îlots posés exactement l'un sur l'autre dans l'original le restent, sauf avec [a_part]."""
 	anciennes = [x["UV"][x["F"]].copy() for x in morceaux]
 	groupes = {}
 	for k, (x, uv) in enumerate(zip(morceaux, anciennes)):
@@ -46,7 +46,7 @@ def remballer(morceaux, marge=0.003, fois=None):
 		for n in np.unique(numeros):
 			f = np.flatnonzero(numeros == n)
 			bas, haut = uv[f].min((0, 1)), uv[f].max((0, 1))
-			g = groupes.setdefault((k, *np.round(np.concatenate([bas, haut]) * 200).astype(int)), {"k": k, "faces": [], "bas": bas, "haut": haut, "aire": 0.0, "plate": 0.0})
+			g = groupes.setdefault((k, n) if a_part else (k, *np.round(np.concatenate([bas, haut]) * 200).astype(int)), {"k": k, "faces": [], "bas": bas, "haut": haut, "aire": 0.0, "plate": 0.0})
 			g["faces"].append(f)
 			g["aire"], g["plate"] = max(g["aire"], aires[f].sum()), max(g["plate"], plates[f].sum())
 	points, faces, coins, retour = [], [], [], []

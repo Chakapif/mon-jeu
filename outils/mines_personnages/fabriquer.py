@@ -14,11 +14,12 @@ sys.dont_write_bytecode = True
 
 
 def main(voulus):
+	import demon
 	import gobelins
 	import nain
 	import trolls
 	quoi = {"gobelins": gobelins.les_deux_freres, "archer": gobelins.archer, "vieux_troll": trolls.vieux_troll_fini,
-		"troll_a_la_masse": trolls.troll_a_la_masse, "nain": nain.roi_nain}
+		"troll_a_la_masse": trolls.troll_a_la_masse, "demon": demon.demon, "nain": nain.roi_nain}
 	for nom in voulus or quoi:
 		quoi[nom]()
 

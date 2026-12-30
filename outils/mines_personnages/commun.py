@@ -13,7 +13,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, "..", "..", "assets", "mines", "personnages")
 IMAGES = os.environ.get("MINES_ORIGINAUX", "")
 FICHES = {}
-COUCHES = ("Death", "SeRelever")  # tout le corps touche le sol, pas seulement les pieds
+COUCHES = ("Death", "SeRelever", "Mort")  # tout le corps touche le sol, pas seulement les pieds
 
 
 def source(nom):
@@ -67,13 +67,13 @@ def sommet_du_crane(c, os_, nom="Head_end", hauteur=None):
 	return haut
 
 
-def ranger(c, nom, matieres, images, pieds=(), armes=(), sur=()):
+def ranger(c, nom, matieres, images, pieds=(), armes=(), sur=(), libres=()):
 	"""Pose chaque geste au sol, écrit le modèle, note ses mesures. [sur] : les os des pieds, si les mains
-	peuvent toucher terre."""
+	peuvent toucher terre. [libres] : les gestes qui passent sous le sol exprès."""
 	fiche = {"triangles": int(sum(len(x["F"]) for x in c.morceaux)), "points": int(sum(len(x["P"]) for x in c.morceaux)), "gestes": {}}
 	hors = [c.n(o) for o in armes if o in c.os]
 	corps_seul = [{**x, **{k: x[k][ici] for k in ("P", "J", "W")}} for x in c.morceaux if x["maillage"] == "Corps" for ici in [~np.isin(x["J"][:, 0], hors)] if ici.any()]
-	for g in c.gestes:
+	for g in (x for x in c.gestes if x not in libres):
 		c.au_sol(g, armes, seuls=() if g in COUCHES else sur)
 	for g, poses in c.gestes.items():
 		p = c.poser(poses, corps_seul)

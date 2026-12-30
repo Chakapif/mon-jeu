@@ -8,6 +8,7 @@ const FOULE := 72
 const PAS := 0.1         # s, entre deux poses regardées
 const BOUGE_M := 0.02    # un geste où aucun os ne bouge plus que ça est un geste vide
 const SOL_M := 0.03      # les pieds : ni plus bas, ni plus haut, au moins une fois par geste
+const SOL_PART := 0.015  # et pour un géant, cette part de sa taille
 ## Ce que le jeu cherche dans chacun.
 const ATTENDUS := {
 	"gobelin": ["Idle", "Walk", "Run", "Attack", "Attack2", "HitRecieve", "Death", "Jump", "SeRelever"],
@@ -15,13 +16,14 @@ const ATTENDUS := {
 	"gobelin_archer": ["Idle", "Walk", "Run", "Attack", "HitRecieve", "Death", "Jump"],
 	"troll_a_la_masse": ["Idle", "Walk", "Run", "Attack", "Attack_balaye", "HitRecieve", "Death"],
 	"vieux_troll": ["Idle", "Walk", "Run", "Attack", "HitRecieve", "Death", "charge", "sonne"],
-	"demon_des_profondeurs": ["Repos", "Marche", "Ecrase", "Touche", "Mort", "Surgit"],
+	"demon_des_profondeurs": ["Repos", "Marche", "Ecrase", "Touche", "Mort", "Surgit", "Rage", "Menace", "SautAvant", "SautArriere", "GrandSaut",
+		"GrandSautArriere", "EsquiveGauche", "DemiTour"],
 	"roi_nain": ["Idle", "Walk", "Attack", "Parler"],
 }
 const OS_ATTENDUS := {
 	"gobelin": ["Head_end", "Arme"], "gobelin_chamane": ["Head_end", "Arme"], "gobelin_archer": ["Head_end", "Arme"],
 	"troll_a_la_masse": ["Head_end", "Head", "Body"], "vieux_troll": ["Head_end", "Head", "Body"], "roi_nain": ["Head_end"],
-	"demon_des_profondeurs": ["Head_end"],
+	"demon_des_profondeurs": ["Head_end", "Epee", "Fouet", "Aile_G", "Aile_D"],
 }
 
 var _ratees := 0
@@ -61,7 +63,7 @@ func _personnage(nom: String) -> void:
 			triangles += maille.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
 			matieres += 1
 			var matiere := maille.mesh.surface_get_material(s) as BaseMaterial3D
-			_bon(matiere != null and matiere.albedo_texture != null, "%s : la matière %d a son image" % [nom, s])
+			_bon(matiere != null and (matiere.albedo_texture != null or matiere.albedo_color != Color.WHITE), "%s : la matière %d a son image ou sa couleur" % [nom, s])
 	print("%s : %d triangles, %d os, %d matière(s), crâne à %.2f m | foule de %d : %d triangles, %d os, %d appels de dessin sans les ombres" % [nom, triangles,
 		os.get_bone_count(), matieres, os.get_bone_global_rest(os.find_bone("Head_end")).origin.y, FOULE, triangles * FOULE, os.get_bone_count() * FOULE, matieres * FOULE])
 	for attendu: String in OS_ATTENDUS[nom]:
@@ -107,7 +109,8 @@ func _geste(nom: String, lecteur: AnimationPlayer, os: Skeleton3D, maille: MeshI
 		if course > BOUGE_M:
 			bougent += 1
 	_bon(plus > BOUGE_M, "%s, %s : rien ne bouge" % [nom, geste])
-	_bon(absf(bas.min()) < SOL_M or geste == "Surgit", "%s, %s : le plus bas est à %.3f m" % [nom, geste, bas.min()])
+	var taille := os.get_bone_global_rest(os.find_bone("Head_end")).origin.y
+	_bon(absf(bas.min()) < maxf(SOL_M, taille * SOL_PART) or geste == "Surgit", "%s, %s : le plus bas est à %.3f m" % [nom, geste, bas.min()])
 	print("  %-14s %.2f s%s, %d os sur %d bougent, jusqu'à %.2f m, plus bas point de %.3f à %.3f m" % [geste, animation.length,
 		" en boucle" if animation.loop_mode == Animation.LOOP_LINEAR else "", bougent, mini.size(), plus, bas.min(), bas.max()])
 
