@@ -35,6 +35,7 @@
 	{"id": "ruine_5", "nom": "Un pan de fort", "vu_m": 420, "genre": "lieu", "x": 34, "z": 274, "cap_deg": 82, "y": -3.6, "dans": "ruines", "discret": true, "modele": "res://assets/mondes_modeles/fort_en_ruine.glb", "piece": "modular_fort_01_wall_thick_straight_01", "collision": "maillage"},
 	{"id": "ruine_6", "nom": "Un pan de fort", "vu_m": 420, "genre": "lieu", "x": 14, "z": 286, "cap_deg": -30, "y": -4.0, "dans": "ruines", "discret": true, "modele": "res://assets/mondes_modeles/fort_en_ruine.glb", "piece": "modular_fort_01_wall_thick_end_02", "collision": "maillage"},
 	{"id": "colosse", "nom": "La reine enchaînée", "genre": "repere", "x": 64, "z": 300, "rayon_m": 7, "cap_deg": -75, "y": -0.4, "repere": true, "haut_m": 14, "modele": "res://assets/mondes_modeles/statue_gothique.glb", "echelle": 8.5, "collision": "maillage"},
+	{"id": "abbaye", "nom": "L'abbaye en ruine", "genre": "lieu", "x": 32, "z": 318, "rayon_m": 10, "cap_deg": -150, "dans": "ruines", "repere": true, "scene": "res://scenes/mondes/abbaye.tscn"},
 	{"id": "nornes", "nom": "Les pierres levées", "vu_m": 450, "genre": "repere", "x": -38, "z": -96, "rayon_m": 18, "sol": "plat", "repere": true, "modele": "res://assets/mondes_modeles/pierre_levee.glb", "echelle": 1.7, "collision": "boite", "cercle": {"nombre": 11, "rayon_m": 13, "tailles": [0.75, 1.2], "enfoui_m": 0.5}},
 	{"id": "phare", "nom": "Le phare éteint", "genre": "repere", "x": -572, "z": 172, "rayon_m": 8, "repere": true},
 	{"id": "epaves", "nom": "Les épaves", "genre": "repere", "x": -608, "z": -60, "rayon_m": 18, "sol": "eau"},
@@ -64,7 +65,7 @@
 	{"id": "libre_nord", "nom": "Place libre", "genre": "vide", "x": -60, "z": -352, "rayon_m": 34, "sol": "plat"},
 	{"id": "libre_nord_ouest", "nom": "Place libre", "genre": "vide", "x": -470, "z": -140, "rayon_m": 36, "sol": "plat"},
 	{"id": "libre_ouest", "nom": "Place libre", "genre": "vide", "x": -330, "z": 40, "rayon_m": 36, "sol": "plat"},
-	{"id": "libre_sud", "nom": "Place du village", "genre": "vide", "x": -60, "z": 350, "rayon_m": 38, "sol": "plat"},
+	{"id": "village", "nom": "Le village", "genre": "lieu", "x": -60, "z": 350, "rayon_m": 38, "sol": "plat", "repere": true, "scene": "res://scenes/mondes/village.tscn"},
 	{"id": "libre_est", "nom": "Place libre", "genre": "vide", "x": 150, "z": -110, "rayon_m": 34, "sol": "plat"},
 	{"id": "libre_marais", "nom": "Place libre", "genre": "vide", "x": -500, "z": 330, "rayon_m": 34, "sol": "plat"}
 ]
