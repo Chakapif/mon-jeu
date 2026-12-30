@@ -21,6 +21,8 @@ const NOMS_GENERAUX := ["vie_max", "mana_max", "vitesse", "degats_recus", "frapp
 const FENETRES := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1024, 768), Vector2i(800, 600),
 	Vector2i(640, 360), Vector2i(640, 480), Vector2i(600, 900), Vector2i(2560, 1080)]
 
+## Vrai : tous les talents agissent (« toutes_les_branches »). Faux : la tenue choisit la branche.
+var _melange := false
 var _echecs := 0
 var _scene: Node
 var _joueur: Node
@@ -43,12 +45,24 @@ func _lancer() -> void:
 	_talents = _joueur.talents
 	await _tester_carte_de_jeu()
 
+	for melange: bool in [false, true]:
+		_melange = melange
+		Catalogue.choisir_reglages("jeu")  # la carte se relit en entier, sans ce que la fois d'avant a forcé
+		print("\n### %s" % ("Toutes les branches agissent" if melange else "La tenue choisit la branche"))
+		await _tester_l_essai()
+
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester_l_essai() -> void:
 	_joueur.reinitialiser()  # comme au lancement : un héros neuf, qui sait tous ses sorts
 	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	await _ouvrir("essai")
 	_verifier(_talents.perdus.is_empty() and not _annonce().visible, "carte ouverte sans partie à lire : aucun sort à reprendre")
 	# Sans les arbres enregistrés, qui ont leur test (test_maitre_d_armes.gd).
 	Catalogue.forcer_systeme("maitre_d_armes", false)
+	Catalogue.arbre_talents()["toutes_les_branches"] = _melange  # forcer un système relit toutes les données
 	_hud._ajouter_les_talents(_talents)
 	_joueur.reinitialiser()
 	_tester_donnees()
@@ -59,7 +73,8 @@ func _lancer() -> void:
 	await _tester_sorts()
 	await _tester_rangees()
 	await _tester_journal()
-	await _tester_tenues()
+	if not _melange:
+		await _tester_tenues()
 	await _tester_bientot()
 	await _tester_effets()
 	await _tester_coups()
@@ -70,16 +85,16 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--plan="):
 			await _dessiner_le_plan(argument.trim_prefix("--plan="))
-	await _tester_mort()
+	if _melange:  # une seule fois, à la fin : son écran noir dure plus que la carte
+		await _tester_mort()
 	_scene.free()
-
-	print("=== %d échec(s) ===" % _echecs)
-	quit(1 if _echecs > 0 else 0)
 
 
 func _ouvrir(carte: String) -> void:
 	_scene = load(Cartes.CARTES[carte]["scene"]).instantiate()
 	root.add_child(_scene)
+	# Les deux règles sont jouées ; ce que la nouvelle ajoute : test_toutes_les_branches.gd.
+	Catalogue.arbre_talents()["toutes_les_branches"] = _melange  # relu à chaque carte
 	_hud = _scene.get_node("Hud")
 	_corps = _scene.get_node("Player")
 	_combat = _corps.get_node("CombatJoueur")
@@ -507,7 +522,10 @@ func _tester_effets() -> void:
 		feu["incantation_s"], brasier["incantation_s"], feu["cout_mana"], brasier["cout_mana"]])
 	_verifier(_perso.obtenir_mana_max() == roundi(mana * 1.4), "mana %d -> %d" % [mana, _perso.obtenir_mana_max()])
 	_joueur.desequiper("torse")
-	_verifier(_perso.obtenir_mana_max() == mana and _joueur.capacite("boule_de_feu") == feu, "robe ôtée : tout redevient normal")
+	if _melange:
+		_verifier(_perso.obtenir_mana_max() == roundi(mana * 1.4) and _joueur.capacite("boule_de_feu") == brasier, "robe ôtée : rien ne change")
+	else:
+		_verifier(_perso.obtenir_mana_max() == mana and _joueur.capacite("boule_de_feu") == feu, "robe ôtée : tout redevient normal")
 	_joueur.reinitialiser()
 
 
@@ -681,15 +699,16 @@ func _tester_annonce() -> void:
 	_verifier(["foudre", "lancer_poignards"].all(func(id: String) -> bool:
 		return _case(id)._rang.text == "À reprendre" and _case(id).modulate.a == 1.0) and _case("vigueur")._rang.text == "0 / 4",
 		"dans la fenêtre, les deux sorts portent « À reprendre », et eux seuls")
-	_verifier(_bulle_dit(foudre, ["Tu savais ce sort", "Il faut porter : Robe de magicien", "sac est plein"]),
+	_verifier(_bulle_dit(foudre, ["Tu savais ce sort", "Clic gauche : mettre un point"] if _melange
+		else ["Tu savais ce sort", "Il faut porter : Robe de magicien", "sac est plein"]),
 		"le détail est sur le sort : %s" % foudre._get_tooltip(Vector2.ZERO).replace("\n", " / "))
-	_verifier(_hud.panneau_talents._entetes["mage"][1].text == "Robe de magicien : ton sac est plein",
+	_verifier(_hud.panneau_talents._entetes["mage"][1].text == ("Toujours active" if _melange else "Robe de magicien : ton sac est plein"),
 		"robe pas encore reçue, sous le nom de la branche : « %s »" % _hud.panneau_talents._entetes["mage"][1].text)
 	_hud._fermer_tous_les_panneaux()
 	_joueur.cadeaux = TENUES.values()
 	_joueur.inventaire.ajouter("robe_magicien")
 	await _images()
-	_verifier(not _bulle_dit(foudre, ["sac est plein"]) and _bulle_dit(foudre, ["Robe de magicien"]), "robe reçue : il ne parle plus du sac")
+	_verifier(not _bulle_dit(foudre, ["sac est plein"]) and _bulle_dit(foudre, ["Robe de magicien"]) != _melange, "robe reçue : il ne parle plus du sac")
 
 	_hud._basculer_panneau(_hud.panneau_talents)
 	await _images()
@@ -793,7 +812,7 @@ func _tester_partie_d_avant() -> void:
 		_verifier(_barre() == DEPART and _talents.perdus == ["lancer_poignards", "foudre"],
 			"la barre perd les poignards et la foudre, à reprendre ; le reste ne bouge pas %s" % [_barre()])
 		_verifier(_talents.mettre("lancer_poignards") and "lancer_poignards" in _barre(), "un point : les poignards reviennent")
-		_verifier(not _talents.mettre("foudre"), "la foudre demande la robe")
+		_verifier((_talents.refus("foudre") == "") == _melange, "la foudre demande la robe, sauf si toutes les branches agissent")
 		_scene.get_children().filter(func(n: Node) -> bool: return n.has_method("_fournir"))[0]._fournir()
 		_verifier(_joueur.inventaire.possede("robe_magicien"), "la robe est donnée à l'ouverture")
 		_joueur.equiper("torse", "robe_magicien")
