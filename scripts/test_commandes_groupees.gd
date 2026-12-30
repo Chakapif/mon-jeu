@@ -78,6 +78,15 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	_verifier(Groupees.actif(), "allumé sur la carte d'essai")
 
+	print("\n-- Un tiret vaut une barre --")
+	_verifier(_dit("-aide") == _dit("/aide"), "« -aide » répond comme « /aide »")
+	_verifier(Groupees.se_lit(self, Aide.avec_barre("-aide")), "et le chat reste ouvert pour la lire")
+	_verifier(Aide.avec_barre("-lieu lac") == "/lieu lac" and Aide.avec_barre("-Tp 1 2 3") == "/Tp 1 2 3", "avec sa suite, et une majuscule")
+	for message: String in ["- aide moi", "-5 degrés ce matin", "-bonjour", "-", "--aide", "le mode-aide"]:
+		_verifier(Aide.avec_barre(message) == message and _dit(message) == message, "« %s » reste un message" % message)
+	_verifier(_terminal._completions("-lie") == _terminal._completions("/lie") and "lieu" in _terminal._completions("-lie")
+		and _terminal._completions("-").is_empty(), "« -lie » propose /lieu, un tiret seul rien")
+
 	print("\n-- Douze, pas une de plus --")
 	var ids: Array = Groupees.groupes().map(func(g: Dictionary) -> String: return g["id"])
 	_verifier(ids == DOUZE, "les douze acceptées, dans l'ordre %s" % [ids])

@@ -343,6 +343,8 @@ func _proposer(texte: String) -> void:
 
 
 func _completions(texte: String) -> Array:
+	if texte.length() > 1 and texte.begins_with("-"):
+		texte = "/" + texte.substr(1)
 	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
 	if Groupees.actif():
@@ -443,6 +445,8 @@ func _input(evenement: InputEvent) -> void:
 	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
+			if _commentee.is_empty():
+				texte = AideCommandes.avec_barre(texte)
 			if _chez_l_assistant() and _commentee.is_empty() \
 					and (Groupees.se_lit(get_tree(), texte) if Groupees.actif() else AideCommandes.se_lit(texte)):
 				_aider(texte)
@@ -790,7 +794,7 @@ func _envoyer_capture(capture: Dictionary) -> void:
 
 ## Ce que le joueur a tapé : seul chemin qui peut lancer une commande.
 func envoyer(texte: String) -> void:
-	texte = texte.strip_edges()
+	texte = AideCommandes.avec_barre(texte)
 	if texte.is_empty():
 		return
 	if not _chez_l_assistant():
