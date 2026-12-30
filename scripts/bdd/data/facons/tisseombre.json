@@ -54,7 +54,8 @@
 		"plein": "7a2f5c",
 		"bord": "dcb6cb",
 		"fumee": "4b3645",
-		"bord_du_fil": "4a1c3a",
+		"bord_du_fil": "6e2f58",
+		"veine": "a07fae",
 		"mortel": "c8323c"
 	},
 	"_robe": "La cape du héros, rongée tant qu'il est Tisseombre (robe_tisseombre.gd) : déchirure choisie, au repos elle ne change plus. lanieres : combien en largeur ; longueur : la plus courte et la plus longue, en part de la cape ; trous et noircie : de 0 à 1 ; repos : l'usure hors de la forme ; defaite : au bout de la forme, où les trous s'agrandissent. Deux autres déchirures sont dans banque/effets/cape_du_tisseombre.",

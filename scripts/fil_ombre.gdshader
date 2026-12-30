@@ -24,9 +24,9 @@ float bruit(vec2 p) {
 void fragment() {
 	float travers = abs(UV.x * 2.0 - 1.0);
 	float usure = bruit(vec2(UV.x * 5.0, UV.y * 3.0 - TIME * 5.0));
-	float largeur = mix(0.25, 0.95, usure) * vie + 0.001;
+	float largeur = mix(0.45, 0.95, usure) * vie + 0.001;
 	float pale = smoothstep(largeur - 0.28, largeur - 0.05, travers);
 	float gorgee = pow(0.5 + 0.5 * sin(UV.y * 3.2 + TIME * 22.0), 6.0) * smoothstep(0.7, 0.0, travers);
-	ALBEDO = mix(mix(coeur, bord, pale * 0.9), lueur, gorgee * 0.4);
+	ALBEDO = mix(mix(coeur, bord, pale * 0.9), lueur, gorgee * 0.65);
 	ALPHA = (1.0 - smoothstep(largeur - 0.06, largeur, travers)) * smoothstep(0.0, 0.25, vie);
 }

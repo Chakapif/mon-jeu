@@ -47,6 +47,7 @@ func _ready() -> void:
 	_corps.shader = CORPS
 	_corps.set_shader_parameter("coeur", Color(str(_couleurs["coeur"])))
 	_corps.set_shader_parameter("bord", Color(str(_couleurs["bord"])))
+	_corps.set_shader_parameter("veine_pale", Color(str(_couleurs["veine"])))
 	_douce.shader = DOUCE
 	_douce.set_shader_parameter("image", FUMEE)
 	_robe = Robe.poser(_joueur, Tisseombre.reglages()["robe"], Color(str(_couleurs["coeur"])))
@@ -54,7 +55,7 @@ func _ready() -> void:
 		_fumees.append(_fumee(_joueur, FUMEES))
 	_regles.etat_change.connect(_sur_etat)
 	_regles.maudit.connect(_sur_maudit)
-	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.38))
+	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.55))
 
 
 func _exit_tree() -> void:
@@ -140,7 +141,7 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 
 
 func _sur_maudit(cible: Node3D) -> void:
-	_tendre(cible, 0.5, 0.19)
+	_tendre(cible, 0.5, 0.32)
 	var fumee := _fumee(cible, FUMEES_MAUDIT)
 	fumee.emitting = true
 	_rongeurs.append([fumee, cible])

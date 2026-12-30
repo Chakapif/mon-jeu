@@ -8,6 +8,7 @@ render_mode depth_draw_never, shadows_disabled;
 uniform vec3 coeur : source_color = vec3(0.11, 0.04, 0.09);
 uniform vec3 bord : source_color = vec3(0.86, 0.71, 0.80);
 uniform float force = 0.0;   // 0 : son corps ; 1 : presque plus que de l'ombre
+uniform vec3 veine_pale : source_color = vec3(0.66, 0.50, 0.70);
 uniform float veines = 0.0;  // suit la puissance : à peine d'abord, nettes à +80 %
 
 varying vec3 ici;
@@ -43,9 +44,11 @@ void fragment() {
 	float plein = smoothstep(0.0, 0.3, mange);
 	float lisere = smoothstep(0.0, 0.05, mange) * (1.0 - smoothstep(0.05, 0.14, mange));
 	ALBEDO = mix(coeur * 0.35, bord * 0.5, lisere * 0.5);
-	float veine = smoothstep(0.045, 0.0, abs(bruit(ici * vec3(11.0, 6.0, 11.0) + bruit(ici * 19.0) * 0.8) - 0.5));
+	// Un trait fin, de même épaisseur partout : sans la pente du bruit, il s'étalerait en taches.
+	float relief = bruit(ici * vec3(11.0, 6.0, 11.0) + bruit(ici * 19.0) * 0.8);
+	float veine = 1.0 - smoothstep(0.3, 1.0, abs(relief - 0.5) / (fwidth(relief) * 1.2 + 0.012));
 	float bat = 0.55 + 0.45 * sin(TIME * 2.6 - ici.y * 4.0);
-	EMISSION = bord * veine * smoothstep(0.0, 0.12, mange) * bat * mix(0.05, 1.1, veines * veines);
+	EMISSION = veine_pale * veine * smoothstep(0.0, 0.12, mange) * bat * mix(0.05, 0.8, veines * veines);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
 	ALPHA = clamp(plein * 0.93 + lisere * 0.25, 0.0, 0.95);
