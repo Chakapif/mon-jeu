@@ -96,6 +96,8 @@ func _ready() -> void:
 # Quitter ne sauve de rien. Une foule illisible : la vague reprend depuis son début.
 func _reprendre() -> void:
 	get_node("/root/Joueur").vague = 0
+	if Catalogue.obtenir_quete(INTRODUCTION).is_empty():
+		_quetes.abandonner(INTRODUCTION)  # acceptée avant le réveil, elle ne se rendrait plus
 	if _quetes.situation(Assaut.QUETE) != "en_cours":
 		_assaut.foule = {}
 		return
@@ -206,14 +208,18 @@ func _tout_recommence() -> void:
 
 func _nouvelle_partie() -> void:
 	_assaut.nouvelle_partie()
+	_assaut.attendre_le_reveil()
 	get_node("/root/Joueur").recompenses_dues = 0
 	_quetes.abandonner(Assaut.QUETE)
 	if Assaut.reglages()["introduction"]:
 		_quetes.abandonner(INTRODUCTION)
-	# À la fin de l'image : les niveaux sont alors perdus.
+	# À la fin de l'image : les niveaux et l'équipement sont alors perdus.
 	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
 	if bulle != null:
 		bulle.remettre_a_la_force.call_deferred()
+	var reveil := get_parent().get_node_or_null("Reveil")
+	if reveil != null:
+		reveil.reposer.call_deferred()
 	_noter(0)
 
 

@@ -14,6 +14,10 @@ signal change
 
 const SYSTEME := "assauts"
 const QUETE := "quete_vagues"
+## Système : trois équipements blancs au début d'une partie (reveil.gd).
+const REVEIL := "reveil_blanc"
+const A_FAIRE := "a_faire"
+const FAIT := "fait"
 const CHEMIN := "res://scripts/bdd/data/assauts.json"
 const CHEMIN_TEXTES := "res://scripts/bdd/data/luthien.json"
 const VAGUE_MAX := 100000  # au-delà, une sauvegarde est abîmée
@@ -42,6 +46,8 @@ var meilleure_foule := 0
 var cethiel_battu := 0
 ## La foule en route, pour reprendre une partie quittée (vagues_chateau.gd).
 var foule := {}
+## Le choix du réveil : A_FAIRE, FAIT, ou "" pour une partie d'avant lui (reveil.gd).
+var reveil := ""
 
 var _graine := 0
 
@@ -272,6 +278,12 @@ func nouvelle_partie() -> void:
 	change.emit()
 
 
+## Une partie commence : il choisira son équipement. Sans effet sans le système.
+func attendre_le_reveil() -> void:
+	if Catalogue.systeme_actif(REVEIL):
+		reveil = A_FAIRE
+
+
 ## La vague où l'on en est, pour les chances des cartes et du butin.
 func vague_pour_la_chance() -> int:
 	return prochaine if actif() else 1
@@ -404,7 +416,7 @@ static func en_lettres(nombre: int) -> String:
 func vers_dictionnaire() -> Dictionary:
 	return {"prochaine": prochaine, "vie": vie, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
 		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
-		"graine": _graine, "foule": foule.duplicate(true)}
+		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -423,6 +435,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		prochaine += 1
 	essai = donnees.get("essai") is bool and donnees["essai"]
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
+	reveil = donnees["reveil"] if donnees.get("reveil") in [A_FAIRE, FAIT] else ""
 
 
 static func _entier(donnees: Dictionary, cle: String) -> int:

@@ -157,7 +157,6 @@ func _enrichir(vague: int) -> void:
 	_joueur.marchand.stock = {"hache:legendaire": 1}
 	_joueur.bisous = 2
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 2}, "paliers_choisis": 2})
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.assaut.prochaine = vague + 1
 	_joueur.assaut.tues = 40 * vague
 	_joueur.assaut.temps_s = 300.0
@@ -309,7 +308,6 @@ func _en_pleine_vague() -> void:
 	await _attendre_la_carte(current_scene.get_instance_id())
 	await _neuve_et_calme("en pleine vague")
 	_verifier(int(_auto.compte["record_vagues"]["vague"]) == 4, "le record d'avant, meilleur, reste")
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.quetes.accepter(QUETE)
 	await _images(30)
 	_verifier(_vagues().numero == 1, "Luthien lance ensuite la vague 1")

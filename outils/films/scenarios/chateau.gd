@@ -23,7 +23,6 @@ func quelle_carte() -> String:
 func preparer() -> void:
 	_vagues = carte.get_node("Vagues")
 	_combat = joueur.get_node("CombatJoueur")
-	donnees.quetes.passer("quete_premiers_os")  # les trois squelettes que Luthien demande d'abord
 	placer(Vector3(74, 0, -9.5), Vector3(92, 0, -4))
 
 

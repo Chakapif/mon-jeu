@@ -95,7 +95,6 @@ func _cethiel_attend(quand: String) -> void:
 
 # Une vague 10 commencée, le combat déjà entamé, puis le jeu fermé et relancé.
 func _en_plein_combat() -> void:
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.personnage.definir_niveau(14)
 	_joueur.assaut.prochaine = 10
 	_joueur.quetes.accepter("quete_vagues")

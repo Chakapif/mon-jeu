@@ -190,7 +190,7 @@ func _le_rythme_des_niveaux() -> void:
 	for id in ["squelette_guerrier", "squelette_hache", "squelette_bretteur", "squelette_hache_bouclier", "squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre",
 			"gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
 		donne[Catalogue.obtenir_pnj(id)["experience_donnee"]] = int(donne.get(Catalogue.obtenir_pnj(id)["experience_donnee"], 0)) + 1
-	_verifier(donne == {50: 7, 60: 4} and Catalogue.obtenir_quete("quete_premiers_os")["recompense"]["experience"] == 100, "squelettes 50, gardiens 60, première quête 100 %s" % [donne])
+	_verifier(donne == {50: 7, 60: 4}, "squelettes 50, gardiens 60 %s" % [donne])
 	var ecrit := personnage.vers_dictionnaire()
 	personnage.definir_niveau(6)
 	personnage._definir_experience(500)

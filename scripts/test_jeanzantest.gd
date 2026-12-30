@@ -255,7 +255,7 @@ func _controler_le_depart(carte: Node) -> void:
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
 	_verifier(is_equal_approx(Catalogue.reglage("auto_attaque_intervalle_distance_s"), 1.0), "l'arc tire chaque seconde, comme à l'essai du 27/12")
-	_verifier(quete["id"] == "quete_premiers_os" and quete["objectif"]["quantite"] == 3, "Luthien demande d'abord 3 squelettes")
+	_verifier(quete["id"] == "quete_vagues" and Catalogue.obtenir_quete("quete_premiers_os").is_empty(), "Luthien propose tout de suite la vague 1, plus de trois squelettes")
 
 
 func _controler_les_tenues(carte: Node) -> void:
@@ -866,15 +866,12 @@ func _controler_maelle(carte: Node) -> void:
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	for numero in 3:
 		var id := quetes.quete_du_donneur("pnj_villageoise")
-		_verifier(id == ("quete_premiers_os" if numero == 0 else "quete_vagues"), "quête %d : %s" % [numero + 1, id])
+		_verifier(id == "quete_vagues", "quête %d : %s" % [numero + 1, id])
 		quetes.accepter(id)
 		_verifier(quetes.quete_du_donneur("pnj_villageoise") == id, "acceptée, elle en parle encore : pas d'autre quête avant la fin")
-		if numero == 0:
-			for i in Catalogue.obtenir_quete(id)["objectif"]["quantite"]:
-				quetes.noter_mort("squelette")
-		else:  # la vague est vraiment lancée : la dire repoussée, puis la retirer
-			quetes.avancer(id)
-			carte.get_node("Vagues").arreter()
+		# La vague est vraiment lancée : la dire repoussée, puis la retirer.
+		quetes.avancer(id)
+		carte.get_node("Vagues").arreter()
 		var armes_avant: int = _joueur.inventaire.places_prises()
 		var or_avant: int = _joueur.inventaire.pieces
 		var pv_avant: int = _joueur.personnage.obtenir_pv_max()
