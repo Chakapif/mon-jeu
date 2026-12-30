@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/histoire/acte1a/acte1a.gd" id="histoire_acte1a"]
 [ext_resource type="PackedScene" path="res://scenes/essais/epave.tscn" id="essai_epave"]
 [ext_resource type="PackedScene" path="res://scenes/essais/vieille_bete.tscn" id="essai_vieille_bete"]
+[ext_resource type="Script" path="res://scripts/titres/exploits.gd" id="exploits"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -104,3 +105,6 @@ script = ExtResource("histoire_acte1a")
 [node name="Epave" parent="Essais" instance=ExtResource("essai_epave")]
 
 [node name="VieilleBete" parent="Essais" instance=ExtResource("essai_vieille_bete")]
+
+[node name="Exploits" type="Node3D" parent="."]
+script = ExtResource("exploits")

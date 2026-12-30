@@ -19,6 +19,10 @@ extends RefCounted
 const TEXTE_MAX := 500
 
 static var _table := {}
+## Combien de commandes qui peuvent changer la partie ont été lancées, du terminal ou de la
+## porte, depuis le lancement du jeu. Ce qui veut savoir si une commande a servi pendant un
+## moment (temoin_du_combat.gd) compare deux relevés.
+static var lancees := 0
 
 
 static func ajouter(nom: String, description: String, fonction: Callable, fiche := {}) -> void:
@@ -80,6 +84,7 @@ static func executer(ligne: String) -> String:
 		return "Commande indisponible : %s" % ligne
 	var nom := mots[0].to_lower()
 	mots.remove_at(0)
+	_compter(nom)
 	var fiche: Dictionary = _table[nom]["fiche"]
 	if fiche.is_empty():
 		return str(fonction.call(mots))
@@ -105,6 +110,12 @@ static func annoncer() -> Array:
 	return liste
 
 
+# /aide ne fait que lire.
+static func _compter(nom: String) -> void:
+	if nom != "aide" and change_la_partie(nom):
+		lancees += 1
+
+
 ## Vrai si [param nom] peut changer la partie. Une commande sans fiche : dans le doute, oui.
 static func change_la_partie(nom: String) -> bool:
 	var fiche: Dictionary = _table[nom]["fiche"]
@@ -123,6 +134,7 @@ static func refus_de(nom: String, recus: Dictionary) -> String:
 ## prend plusieurs images.
 static func appeler(nom: String, recus: Dictionary) -> Dictionary:
 	var fonction: Callable = _table[nom]["fonction"]
+	_compter(nom)
 	if not _table[nom]["fiche"].is_empty():
 		return await fonction.call(recus)
 	return reponse(true, str(fonction.call(recus["mots"].split(" ", false))))
