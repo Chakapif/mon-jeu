@@ -192,7 +192,7 @@
 	},
 	"passe": "Gaspard a ouvert la porte et n'est pas revenu. Roland a pris le coup qui était pour toi. Tu as gravé son nom.",
 	"a_tester": {
-		"commande": "/lieu porte"
+		"commande": "/lieu cour"
 	},
 	"repliques": {
 		"thibault": [

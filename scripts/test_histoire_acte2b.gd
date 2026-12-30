@@ -75,6 +75,8 @@ func _tester_les_fiches() -> void:
 	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["essai"]["lignes"]
 	for n in [10, 11]:
 		_verifier(lignes.any(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %d" % n), "quête %d : son bouton « À tester »" % n)
+		var essai: Dictionary = Recit.par_numero(n).get("a_tester", {})
+		_verifier(str(essai.get("commande", "")).begins_with("/lieu ") or essai.get("lieu") is Array, "quête %d : « Y aller » emmène sur place (%s)" % [n, essai])
 
 
 # --- Les deux chemins, sans scène ----------------------------------------------------------
