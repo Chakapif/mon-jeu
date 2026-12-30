@@ -11,12 +11,16 @@
 	"coups_plafonnes": ["essai"],
 	"portails_de_pierre": ["essai"],
 	"chateau_nord": ["essai"],
+<<<<<<< cbb86f8aa0854a41842fd78559e70deb98d7377c
 	"duel_dragons": ["essai"],
 	"runes_boss": ["essai"],
 	"dragonnets": ["essai"],
 	"eau_qui_bout": ["essai"],
 	"lac_deserte": ["essai"],
 	"runes_a_parer": ["essai"],
+=======
+	"marche_vers_le_nord": ["essai"],
+>>>>>>> 8d73890022233dc0f6c144c6e23910e7eff5866b
 	"equipement_de_reference": ["essai"],
 	"sorts_en_pourcentage": ["essai"],
 	"_fiches": "« pnjs.x » : ce que la carte citée change à la fiche x (essai/pnjs.json) reste chez elle. Une carte qui reprend ses réglages garde la fiche commune, et peut toujours la changer dans son propre dossier.",
