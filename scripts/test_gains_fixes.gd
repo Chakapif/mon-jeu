@@ -77,14 +77,14 @@ func _tester_les_cartes() -> void:
 func _tester_une_fois_par_heros() -> void:
 	print("\n-- Une fois par héros")
 	var premiere := GainsFixes.gagner(_joueur, "ennemi:garm")
-	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("collier:epique"),
-		"Garm donne son collier violet et ses pièces : %s" % [premiere])
+	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("ecu:rare"),
+		"Garm donne son écu bleu et ses pièces : %s" % [premiere])
 	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "le même héros ne le regagne pas")
 	var corps := {"id": "garm", "famille": "gardien"}
 	_verifier(GainsFixes.d_un_ennemi(_joueur, corps).is_empty(), "son corps, la deuxième fois, ne porte rien")
 	_joueur.reinitialiser()  # la mort : un nouveau héros
 	var encore := GainsFixes.gagner(_joueur, "ennemi:garm")
-	_verifier(encore.size() == 2 and encore[0]["id"] == "collier", "un nouveau héros le regagne")
+	_verifier(encore.size() == 2 and encore[0]["id"] == "ecu", "un nouveau héros le regagne")
 	_verifier(GainsFixes.gagner(_joueur, "lieu:inconnu").is_empty(), "une source inconnue ne donne rien")
 
 
