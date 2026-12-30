@@ -13,6 +13,7 @@ const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Village := preload("res://scripts/histoire/acte1a/village_vide.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const Ecran := preload("res://scripts/histoire/ecran_histoire.gd")
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -57,6 +58,8 @@ func _lancer() -> void:
 		_verifier(str(essai.get("commande", "")) != "" or essai.get("lieu") is Array, "quête %d : « Y aller » mène sur place (%s)" % [numero, essai])
 	await _le_mur()
 	await _la_porte()
+	await _les_portes_visees()
+	await _les_torches()
 	await _le_village(true)
 	await _le_village(false)
 	_le_journal()
@@ -184,9 +187,19 @@ func _le_village(emmene: bool) -> void:
 	village.reglages["enfant"]["vitesse"] = 40.0  # le test ne marche pas au pas d'un enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
-	_aller(village.to_global(Vector3(2.2, 0, 22)))  # l'entrée du village, loin des tables
-	await _secondes(1.2)
-	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible, "au village, les tables et la trappe sont là (%s)" % _etape())
+	# L'entrée du village, loin des tables. Deux fois : à 150 m de la forge, le sol du village
+	# peut ne pas être encore là au premier saut, et le héros tomber.
+	var entree: Vector3 = village.to_global(Vector3(2.2, 0, 22))
+	_aller(entree)
+	await _secondes(0.5)
+	_aller(entree)
+	var t := 0.0
+	while _etape() == "03_le_village_vide/route" and t < 4.0:
+		await _secondes(0.25)
+		t += 0.25
+	await _secondes(0.5)  # le décor suit l'étape au quart de seconde
+	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible,
+		"au village, les tables et la trappe sont là (%s, %.2f s, héros à %.1f m de l'entrée)" % [_etape(), t, Acte.a_plat(_heros.global_position, entree)])
 	_aller(village.tables[0].global_position + village.tables[0].global_basis.z * 1.5)
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/portes", "les tables mises (%s)" % _etape())
@@ -249,6 +262,84 @@ func _etape() -> String:
 
 func _memoire():
 	return root.get_node("Joueur").histoire
+
+
+# Pour chaque porte : la vague la vise ; l'objectif la nomme, le repère est dessus, Roland
+# la dit, et le premier coup tombe sur elle. Un côté d'essai, devant elle, toutes fermées.
+func _les_portes_visees() -> void:
+	print("\n-- La porte visée : l'objectif, le repère, Roland et le premier coup --")
+	var d = _histoire.deroulement
+	var chateau := get_first_node_in_group("chateau_cassable")
+	var horloge := Horloge.de(_acte)
+	var vagues := get_first_node_in_group("vagues")
+	var ecran := Ecran.ici(_acte)
+	var cotes: Array = Catalogue.reglages_horloge()["vague"]["cotes"]
+	for porte: Node3D in chateau.portes.values():
+		var nom: String = porte.reglages["nom"]
+		if horloge.en_cours() != "":
+			horloge.arreter()
+		d.preparer(2)
+		_aller(Vector3(0, 0, 0))
+		await _secondes(1.0)
+		Horloge.imposee = 1
+		var deja := _lignes.size()
+		_aller(Vector3(68, 0, -2))
+		await _secondes(1.5)
+		var devant := porte.global_position + porte.global_basis.z.normalized() * 50.0
+		cotes.append({"nom": "l'essai", "x": devant.x, "z": devant.z})
+		horloge.garde("vagues")["cote"] = cotes.size() - 1
+		# Toutes fermées et entières : la vague d'avant en a peut-être percé une.
+		for une: Node in chateau.portes.values():
+			une.remettre({"coups": 0, "ouverte": une == porte})
+		for mur: Node in chateau.murs.values():
+			mur.remettre([0, 0])
+		porte.basculer()  # la dernière, comme le héros : « [porte] refermée »
+		var coup := ""
+		var t := 0.0
+		while t < 120.0 and coup == "":
+			await _secondes(0.5)
+			t += 0.5
+			for ligne: String in _lignes.slice(deja):
+				if ligne.begins_with("[vagues] coup 1 au château : "):
+					coup = ligne.trim_prefix("[vagues] coup 1 au château : ")
+		var objectif: String = ecran.objectif_ecrit() if ecran != null else ""
+		var repere: Variant = ecran.ou_aller() if ecran != null else null
+		var loin := (repere as Vector3).distance_to(porte.global_position) if repere is Vector3 else INF
+		var dit := _vu("dit : roland : Ils viennent par l'essai. Sur %s" % nom, deja)
+		print("        %s : premier coup sur « %s » en %.0f s ; objectif « %s » ; repère à %.1f m d'elle ; Roland %s" % [nom, coup, t, objectif, loin, "la nomme" if dit else "ne la nomme pas"])
+		_verifier(coup == nom and nom in objectif and loin < 1.5 and dit,
+			"%s : l'objectif, le repère et Roland disent la porte que frappe la vague" % nom)
+		for ennemi in vagues.ennemis_vivants():
+			if is_instance_valid(ennemi):
+				ennemi.subir_degats(10000000)
+		cotes.pop_back()
+		await _secondes(2.0)
+	if horloge.en_cours() != "":
+		horloge.arreter()
+	Horloge.imposee = 0
+	var fiche_vague: Dictionary = Recit.quete("02_la_porte", d.dossier)["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == "vague")[0]
+	d.preparer(3)
+	await _secondes(1.0)
+	_verifier(not fiche_vague.has("repere") and str(fiche_vague["journal"]) == "Tiens les portes jusqu'au matin.", "la nuit passée, la fiche redevient la sienne (%s)" % fiche_vague["journal"])
+
+
+func _les_torches() -> void:
+	print("\n-- Les torches --")
+	var d = _histoire.deroulement
+	await _secondes(4.0)  # le jour revenu, elles s'éteignent en « allume_s »
+	_verifier(not _acte.torches.allumees and not _acte.torches.visible, "le jour : pas de torches")
+	d.preparer(2)
+	_aller(Vector3(68, 0, -2))
+	await _secondes(2.0)
+	await _secondes(4.0)
+	var lumieres: Array = _acte.torches.find_children("*", "OmniLight3D", true, false)
+	var attendues: int = _acte.reglages["torches"]["cour"].size() + 4 * get_first_node_in_group("chateau_cassable").portes.size()
+	_verifier(_acte.torches.allumees and lumieres.size() == attendues and lumieres.all(func(l: OmniLight3D) -> bool: return l.light_energy > 1.0),
+		"la nuit : %d torches allumées, dans la cour et à chaque porte" % lumieres.size())
+	_verifier(_vu("[histoire] torches : %d allumées" % attendues), "au journal : les torches allumées")
+	d.preparer(3)
+	await _secondes(5.0)
+	_verifier(not _acte.torches.allumees and not _acte.torches.visible and _vu("[histoire] torches : éteintes"), "le jour revient : elles s'éteignent")
 
 
 func _vu(debut: String, depuis := 0) -> bool:
