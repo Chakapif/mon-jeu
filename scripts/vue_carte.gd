@@ -49,6 +49,10 @@ const RAYON_ICONE := 10.0
 ## Ce que montre l'image (x, z). Un monde a la sienne (carte.webp).
 var etendue := Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE)
 var image: Texture2D = IMAGE
+## Le héros est dans un pays voisin (pays_voisin.gd) : sa feuille à lui, en relief. L'encre du
+## parchemin ne connaît que la carte d'essai.
+var ailleurs := false
+var _chez_soi := []  # [étendue, image] de la carte, le temps du voyage
 var joueur: Node3D
 var position_depart := Vector2.ZERO
 var position_chateau := Vector2.ZERO
@@ -67,6 +71,7 @@ var _icones := {}  # chemin -> image ; gardée ici, sinon elle est libérée ava
 
 func _ready() -> void:
 	clip_contents = true
+	add_to_group("vues_carte")
 	if Monde.ouvert != "":
 		etendue = Monde.etendue(etendue)
 		var carte := Monde.image(Monde.ouvert, "carte.webp")
@@ -74,6 +79,29 @@ func _ready() -> void:
 			carte.generate_mipmaps()
 			image = ImageTexture.create_from_image(carte)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## Montre la feuille d'un pays voisin, à sa place sur la carte.
+func changer_de_pays(zone: Rect2, fond: Texture2D) -> void:
+	if not ailleurs:
+		_chez_soi = [etendue, image]
+	ailleurs = true
+	etendue = zone
+	image = fond
+	queue_redraw()
+
+
+func revenir_au_pays() -> void:
+	if not ailleurs:
+		return
+	ailleurs = false
+	etendue = _chez_soi[0]
+	image = _chez_soi[1]
+	queue_redraw()
+
+
+func _en_parchemin() -> bool:
+	return not ailleurs and CarteParchemin.voulue()
 
 
 func configurer(nouveau_joueur: Node3D, depart: Vector2, chateau: Vector2) -> void:
@@ -214,7 +242,7 @@ func _ajouter(liste: Array[Dictionary], zone: Rect2, genre: String, monde: Vecto
 func _draw() -> void:
 	var debut := Time.get_ticks_usec()
 	_dessiner_fond()
-	if CarteParchemin.voulue():
+	if _en_parchemin():
 		Marques.poser_tous(self, reperes())
 		cout_dessin_us = Time.get_ticks_usec() - debut
 		return
@@ -260,7 +288,7 @@ func _draw() -> void:
 
 
 func _dessiner_fond() -> void:
-	var parchemin := CarteParchemin.voulue()
+	var parchemin := _en_parchemin()
 	var fond: Texture2D = CarteParchemin.image if parchemin else image
 	draw_rect(Rect2(Vector2.ZERO, size), CarteParchemin.couleur("papier") if parchemin else COULEUR_HORS_MONDE)
 	if fond == null:

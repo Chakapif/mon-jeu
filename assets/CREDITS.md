@@ -48,6 +48,7 @@
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `gestes/` — course à reculons tirée de « Open Motion Project » (https://accad.osu.edu/research/motion-lab/mocap-system-and-data), recopiée sur un autre squelette, coupée et mise en boucle | ACCAD, The Ohio State University | CC BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `gestes/` — tous les autres gestes, tirés de Mesh2Motion (https://github.com/Mesh2Motion/mesh2motion-app), recopiés sur un autre squelette, coupés et étirés | Mesh2Motion et ses contributeurs | CC0 | aucune |
+| `mondes_modeles/falaise_fracturee*, falaise_blocs*` — « Namaqualand Cliff 02 » et « 01 » (https://polyhaven.com/a/namaqualand_cliff_02), allégées, images réduites | Poly Haven | CC0 | aucune |
 | `mondes_modeles/pierre_levee.glb` — « Boscawen-Ûn stone, St Buryan, Cornwall, UK » (https://zenodo.org/records/21870792), allégée, coupée et redressée | Francesco Giuri, Ivan Ferrari et Alfonsina Pagano | CC-BY 4.0 | citer auteurs, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
@@ -62,10 +63,9 @@ Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, l
 La porte de guerre de la muraille (`portes/`) est faite pour ce jeu, avec des matières de Poly Haven, en CC0.
 Le planeur (`planeur/`) est fait pour ce jeu, par `outils/fabriquer_planeur.py` : aucune citation.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
-comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+comme le cerf (`quaternius/animaux`), et comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
 Kervran) viennent de Poly Haven, en CC0 : auteurs et pages dans leurs `SOURCES.md`.
-comme le cerf (`quaternius/animaux`), et comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)
