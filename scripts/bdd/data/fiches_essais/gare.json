@@ -1,6 +1,7 @@
 {
 	"id": "gare",
 	"nom": "La gare et le train entre les deux cartes",
+	"f1": "decor/aller",
 	"description": "Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. Sur la carte d'essai, la voie est une boucle : la locomotive est toujours devant, à l'arrivée comme au départ. Sur la carte de jeu, c'est encore une impasse, et le train y repart en reculant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu.",
 	"ou": "Au sud du château, sur les deux cartes : sortir par la nouvelle porte du mur sud. Sur la carte d'essai, le quai est à gauche, au sud-est du château ; sur la carte de jeu, droit devant.",
 	"lieu": [109, 2.1, 56],
