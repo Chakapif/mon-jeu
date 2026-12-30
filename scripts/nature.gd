@@ -21,6 +21,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const PAS_RELIEF := 2.5
 ## Champ de vision de la caméra du jeu. La longue-vue, plus étroite, rapproche tout.
 const CHAMP := 70.0
+const ARBRES_PAR_MORCEAU := 100  # au pied desquels on sème d'un coup
 
 
 ## Tout ce qui partage un modèle.
@@ -37,6 +38,9 @@ class Groupe:
 ## La carte où prendre le relief et le décor. Vide : la scène où ce nœud est posé.
 @export var carte: NodePath
 
+## Un pays posé pendant le jeu (scripts/monde/pays_voisin.gd) appelle lui-même etapes().
+var par_etapes := false
+
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 var groupes := {}  # modèle -> Groupe
 
@@ -46,6 +50,8 @@ var _matieres := {}
 var _hauteurs := PackedFloat32Array()
 var _cote := 0
 var _terrain: Node3D  # une carte décrite par des données (scripts/monde) donne elle-même ses hauteurs
+var _decalage := Vector3.ZERO  # où est son repère sur la carte : ici, toutes les places sont celles de la carte
+var _hasard := RandomNumberGenerator.new()
 var _oeil := Vector3.INF
 var _zoom := 1.0
 var _a_trier: Array = []
@@ -53,22 +59,45 @@ var _a_trier: Array = []
 
 func _ready() -> void:
 	set_process(false)
-	if not Catalogue.systeme_actif(SYSTEME):
+	if not Catalogue.systeme_actif(SYSTEME) or par_etapes:
 		return
+	_tout_faire(etapes())
+
+
+func _tout_faire(liste: Array[Callable]) -> void:
+	for etape in liste:
+		var suite: Variant = etape.call()
+		if suite is Array:
+			_tout_faire(suite)
+
+
+## Le travail en morceaux, dans l'ordre. Un morceau qui rend une liste la fait passer avant le reste.
+func etapes() -> Array[Callable]:
+	return [_reprendre_les_decors, _semer_au_pied, _dessiner_tout]
+
+
+func _reprendre_les_decors() -> Array[Callable]:
+	var liste: Array[Callable] = []
 	var racine := owner if carte.is_empty() else get_node(carte)
 	var terrain := racine.get_node("Terrain")
 	if terrain.has_method("hauteur"):
 		_terrain = terrain
+		_decalage = terrain.global_position
 	else:
 		_lire_le_relief(terrain.get_node("Sol/Mesh"))
 	for nom: String in reglages["decors"]:
 		var decor := racine.get_node_or_null(nom)
 		if decor != null:
-			_reprendre(decor)
-	_semer_au_pied()
+			liste.append_array(_reprendre(decor))
+	return liste
+
+
+func _dessiner_tout() -> Array[Callable]:
+	var liste: Array[Callable] = []
 	for modele: String in groupes:
-		_dessiner(modele)
-	set_process(true)
+		liste.append(_dessiner.bind(modele))
+	liste.append(set_process.bind(true))
+	return liste
 
 
 # --- Pour arbres.gd : un arbre ou un rocher en particulier ---------------------
@@ -114,31 +143,42 @@ func restes(famille: String) -> Array:
 
 # --- Reprendre l'ancien décor --------------------------------------------------
 
-func _reprendre(decor: Node) -> void:
+# Un morceau par paquet : chacun relit sa part d'arbres.
+func _reprendre(decor: Node) -> Array[Callable]:
+	var liste: Array[Callable] = []
 	# Les troncs et rochers qui bloquent, par place : leur dessin leur est rattaché.
 	var corps := {}
 	for c: StaticBody3D in decor.find_children("*", "StaticBody3D", true, false):
 		corps[_case(c.global_position)] = c
 	for paquet: MultiMeshInstance3D in decor.find_children("*", "MultiMeshInstance3D", true, false):
 		var modele := _modele(paquet.name)
-		if modele == "":
-			continue
-		var tampon := paquet.multimesh.buffer
-		var des_arbres := String(paquet.name).begins_with("Arbres_")  # comme arbres.gd
-		for i in paquet.multimesh.instance_count:
-			var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
-			var bloc: StaticBody3D = corps.get(_case(t.origin))
-			var haut := 0.0
-			if des_arbres and bloc != null and not bloc.has_node("Mesh") and not bloc.has_meta(Arbres.DESSIN):
-				haut = (t * paquet.multimesh.mesh.get_aabb()).end.y - bloc.global_position.y
-			_ajouter(modele, t, bloc, haut)
-			_anciens[_case(t.origin)] = [paquet, i]
-		paquet.visible = false
+		if modele != "":
+			liste.append(_reprendre_un_paquet.bind(paquet, modele, corps))
+	liste.append(_reprendre_les_dessins.bind(decor))
+	return liste
+
+
+func _reprendre_un_paquet(paquet: MultiMeshInstance3D, modele: String, corps: Dictionary) -> void:
+	var tampon := paquet.multimesh.buffer
+	var des_arbres := String(paquet.name).begins_with("Arbres_")  # comme arbres.gd
+	for i in paquet.multimesh.instance_count:
+		var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
+		var bloc: StaticBody3D = corps.get(_case(t.origin))
+		var haut := 0.0
+		if des_arbres and bloc != null and not bloc.has_node("Mesh") and not bloc.has_meta(Arbres.DESSIN):
+			haut = (t * paquet.multimesh.mesh.get_aabb()).end.y - bloc.global_position.y
+		_ajouter(modele, t, bloc, haut)
+		_anciens[_case(t.origin)] = [paquet, i]
+	paquet.visible = false
+
+
+func _reprendre_les_dessins(decor: Node) -> void:
 	for dessin: Node3D in decor.find_children("Mesh", "Node3D", true, false):
 		var modele := _modele(dessin.scene_file_path.get_file())
 		if modele == "":
 			continue
-		_ajouter(modele, dessin.global_transform, dessin.get_parent() as StaticBody3D)
+		var pied := dessin.get_parent() as StaticBody3D
+		_ajouter(modele, dessin.global_transform, pied, 0.0 if pied == null else Arbres.hauteur(pied))
 		_anciens[_case(dessin.global_position)] = [dessin.get_parent(), -1]
 		dessin.visible = false
 
@@ -183,26 +223,32 @@ static func _tampon(t: Transform3D) -> PackedFloat32Array:
 
 # Des cailloux, des buissons et du bois tombé, jamais loin d'un tronc : le milieu
 # des clairières reste nu, on y voit les ennemis et leurs annonces.
-func _semer_au_pied() -> void:
-	var r: Dictionary = reglages["au_pied"]
-	var hasard := RandomNumberGenerator.new()
-	hasard.seed = int(r["graine"])
+func _semer_au_pied() -> Array[Callable]:
+	_hasard.seed = int(reglages["au_pied"]["graine"])
+	var liste: Array[Callable] = []
 	for modele: String in groupes.keys().filter(_est_un_arbre):
-		for t: Transform3D in groupes[modele].reperes:
-			for i in int(r["essais"]):
-				var ecart := Vector2.from_angle(hasard.randf() * TAU) * hasard.randf_range(r["distance"][0], r["distance"][1])
-				var tirage := hasard.randf()
-				var base := Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3.ONE * hasard.randf_range(0.7, 1.25))
-				var x := t.origin.x + ecart.x
-				var z := t.origin.z + ecart.y
-				if _terrain == null and maxf(absf(x), absf(z)) > float(r["bord"]):
-					continue
-				for chose: Dictionary in r["choses"]:
-					tirage -= float(chose["chance"])
-					if tirage < 0.0:
-						_ajouter(chose["genre"], Transform3D(base.scaled(Vector3.ONE * float(chose["taille"])),
-							Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
-						break
+		for debut in range(0, groupes[modele].reperes.size(), ARBRES_PAR_MORCEAU):
+			liste.append(_semer_au_pied_de.bind(modele, debut))
+	return liste
+
+
+func _semer_au_pied_de(modele: String, debut: int) -> void:
+	var r: Dictionary = reglages["au_pied"]
+	for t: Transform3D in groupes[modele].reperes.slice(debut, debut + ARBRES_PAR_MORCEAU):
+		for i in int(r["essais"]):
+			var ecart := Vector2.from_angle(_hasard.randf() * TAU) * _hasard.randf_range(r["distance"][0], r["distance"][1])
+			var tirage := _hasard.randf()
+			var base := Basis(Vector3.UP, _hasard.randf() * TAU).scaled(Vector3.ONE * _hasard.randf_range(0.7, 1.25))
+			var x := t.origin.x + ecart.x
+			var z := t.origin.z + ecart.y
+			if _terrain == null and maxf(absf(x), absf(z)) > float(r["bord"]):
+				continue
+			for chose: Dictionary in r["choses"]:
+				tirage -= float(chose["chance"])
+				if tirage < 0.0:
+					_ajouter(chose["genre"], Transform3D(base.scaled(Vector3.ONE * float(chose["taille"])),
+						Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
+					break
 
 
 func _lire_le_relief(sol: MeshInstance3D) -> void:
@@ -215,7 +261,7 @@ func _lire_le_relief(sol: MeshInstance3D) -> void:
 
 func hauteur_du_sol(x: float, z: float) -> float:
 	if _terrain != null:
-		return _terrain.hauteur(x, z)
+		return _terrain.hauteur(x - _decalage.x, z - _decalage.z) + _decalage.y
 	var demi := (_cote - 1) * PAS_RELIEF / 2.0
 	var u := clampf((x + demi) / PAS_RELIEF, 0.0, _cote - 1.01)
 	var v := clampf((z + demi) / PAS_RELIEF, 0.0, _cote - 1.01)
@@ -304,7 +350,7 @@ func _paquet(modele: String, nombre: int, nom: String) -> MultiMeshInstance3D:
 func _etendue() -> AABB:
 	if _terrain != null:
 		var relief: RefCounted = _terrain.relief
-		return AABB(Vector3(relief.coin.x, -50.0, relief.coin.y), Vector3(relief.largeur(), 350.0, relief.largeur()))
+		return AABB(Vector3(relief.coin.x, -50.0, relief.coin.y) + _decalage, Vector3(relief.largeur(), 350.0, relief.largeur()))
 	var demi := _cote * PAS_RELIEF / 2.0
 	return AABB(Vector3(-demi, -50.0, -demi), Vector3(demi, 100.0, demi) * 2.0)
 

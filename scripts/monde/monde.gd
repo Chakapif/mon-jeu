@@ -39,6 +39,13 @@ class Relief:
 		return lerpf(lerpf(hauteurs[i], hauteurs[i + 1], du),
 			lerpf(hauteurs[i + cote], hauteurs[i + cote + 1], du), v - int(v))
 
+	## Les hauteurs pour HeightMapShape3D, dont une case mesure 1 m.
+	func reduites() -> PackedFloat32Array:
+		var h := hauteurs.duplicate()
+		for i in h.size():
+			h[i] /= pas
+		return h
+
 	## La pente en ce point, en degrés.
 	func pente(x: float, z: float) -> float:
 		var de := (hauteur(x + pas, z) - hauteur(x - pas, z)) / (2.0 * pas)
@@ -140,9 +147,11 @@ static func controler(nom: String) -> PackedStringArray:
 		# Une montagne ou un volcan au loin ferme l'horizon : dans l'air, il peut être dehors.
 		if l.get("sol", "") != "air" and not bords.has_point(Vector2(l["x"], l["z"])):
 			fautes.append("%s : hors du monde" % id)
-		for champ: String in ["scene", "modele"]:
+		for champ: String in ["scene", "modele", "loin", "corps", "decor"]:
 			if l.has(champ) and not l.has("systeme") and not ResourceLoader.exists(l[champ]):
 				fautes.append("%s : fichier absent %s" % [id, l[champ]])
+		if l.has("loin") and l.has("cercle"):
+			fautes.append("%s : « loin » ne sait pas remplacer un cercle" % id)
 	var places := lieux(nom).filter(func(l: Dictionary) -> bool:
 		return l.has("rayon_m") and l.has("x") and l.has("z") and not l.get("genre") in ["portail", "vide"] and l.get("sol", "") != "air")
 	for i in places.size():
@@ -165,6 +174,16 @@ static func relief(nom: String) -> Relief:
 	if not _reliefs.has(nom):
 		_reliefs[nom] = _lire_le_relief(nom)
 	return _reliefs[nom]
+
+
+## Le relief lu à part, dans un autre fil : à donner ensuite à garder_le_relief(). Demander
+## d'abord reglages(nom) dans le fil du jeu.
+static func lire_le_relief(nom: String) -> Relief:
+	return _lire_le_relief(nom)
+
+
+static func garder_le_relief(nom: String, lu: Relief) -> void:
+	_reliefs[nom] = lu
 
 
 ## La carte dont ce monde reçoit aussi les systèmes réservés (systemes_reserves.json).

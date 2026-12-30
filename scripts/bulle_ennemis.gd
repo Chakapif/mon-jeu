@@ -84,6 +84,16 @@ func _charger_postes() -> void:
 	_precharger()
 
 
+## Les ennemis d'un pays collé à la carte (pays_voisin.gd), une fois son sol posé. Leurs places
+## sont celles du pays ; [param decalage] les met sur la carte.
+func ajouter_un_pays(pays: String, liste: Array, decalage: Vector3) -> void:
+	for i in liste.size():
+		var p: Dictionary = liste[i]
+		var ici := Vector3(p["x"], Monde.hauteur(pays, p["x"], p["z"]) + 0.05, p["z"]) + decalage
+		_nouveau_poste(p["pnj"], "%s%03d" % [pays.capitalize(), i], Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
+	_marge = 0.0  # à compter au prochain pas
+
+
 # La position de remplacement du poste, ou Vector3.INF s'il n'en a pas.
 func _position_voulue(ailleurs: Dictionary, nom: StringName) -> Vector3:
 	var p: Array = ailleurs.get(String(nom), [])

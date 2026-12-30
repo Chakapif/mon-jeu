@@ -155,6 +155,8 @@ func _ready() -> void:
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	if RetourSur.actif():
 		add_child(RetourSur.new())  # avant suivre(), qui lui demande une place sûre
+	if Catalogue.systeme_actif("pays_du_nord"):  # avant la partie relue : elle peut reprendre là-bas
+		add_child(load("res://scripts/monde/pays_voisin.gd").new())
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
