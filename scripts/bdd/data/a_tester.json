@@ -10,6 +10,7 @@
 			"lignes": [
 				{"id": "feux", "fiche": "lieu_feux", "texte": "Allume le premier feu d'alarme avec la torche"},
 				{"id": "kraken", "fiche": "vieux_poulpe", "texte": "Combats le Kraken, devenu un poulpe géant", "trace": "\\[boss eau\\] phase [2-9]", "retour": "/phase 0"},
+				{"id": "village", "fiche": "lieu_village_abandonne", "texte": "Approche-toi du feu, dans le village abandonné", "commande": "/lieu village"},
 				{"id": "maison", "texte": "Visite la maison de rondins, puis coche", "lieu": [26.6, 1.5, 140], "au_clic": true},
 				{"id": "meubles", "texte": "Touche H puis 1 : un sol. Touche 5 : un lit dessus", "commande": "/objet_donner buche 40", "trace": "\\[butin\\] construit \\((lit|armoire)\\)"},
 				{"id": "lit", "fiche": "lit_de_repos", "texte": "Dors dans le lit : clic droit", "trace": "\\[lit\\] s'allonge"},

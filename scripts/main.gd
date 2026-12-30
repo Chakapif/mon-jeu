@@ -145,6 +145,8 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_tumulus"):
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_village_abandonne"):
+		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
