@@ -47,12 +47,13 @@ func _lancer() -> void:
 	if trone == null:
 		_finir()
 		return
-	var ici := func(p: Vector3) -> Vector3: return donjon.get_parent().to_local(p)
+	var batiment := donjon.get_parent() as Node3D
+	var ici := func(p: Vector3) -> Vector3: return batiment.to_local(p)
 	var siege := trone.get_node("Siege") as Node3D
 	var place: Vector3 = ici.call(siege.global_position)
 	_verifier(absf(place.x) < 0.1 and place.z < -5.0, "au fond, face à la porte (%s)" % place.snappedf(0.01))
 	var porte: Vector3 = donjon.entree_dedans
-	var devant: Vector3 = (donjon.get_parent().global_basis.inverse() * siege.global_basis.z).normalized()
+	var devant: Vector3 = (batiment.global_basis.inverse() * siege.global_basis.z).normalized()
 	_verifier(devant.dot((porte - place).normalized()) > 0.95, "il regarde la porte")
 	var marche := trone.get_node("Marche") as MeshInstance3D
 	var bas: float = ici.call(marche.global_position).y - (marche.mesh as BoxMesh).size.y / 2.0
@@ -65,10 +66,10 @@ func _lancer() -> void:
 	_verifier(dessins.all(func(d: MeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "dessiné de près seulement, comme le reste de la salle")
 	_verifier(trone.collision_layer & Calques.DECOR != 0, "il arrête le héros (calque %d)" % trone.collision_layer)
 	_verifier(_ne_touche_rien(donjon, trone), "il ne touche ni l'escalier, ni les piliers, ni les autres murs")
-	var espace := current_scene.get_world_3d().direct_space_state
+	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var vers := func(a: Vector3, b: Vector3) -> Dictionary:
-		var de: Vector3 = donjon.get_parent().to_global(a)
-		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, donjon.get_parent().to_global(b), Calques.DECOR))
+		var de: Vector3 = batiment.to_global(a)
+		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, batiment.to_global(b), Calques.DECOR))
 	var choc: Dictionary = vers.call(Vector3(0, SOL + 1.2, -3.0), Vector3(0, SOL + 1.2, -6.5))
 	_verifier(choc.get("collider") == trone, "en marchant vers lui, on bute sur le trône (%s)" % choc.get("collider"))
 	var passage: Dictionary = vers.call(Vector3(0, SOL + 0.5, 5.0), Vector3(0, SOL + 0.5, -3.7))
