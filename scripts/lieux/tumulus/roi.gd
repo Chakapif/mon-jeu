@@ -78,6 +78,7 @@ var _masque := -1        # ce qui l'arrête d'ordinaire, le temps d'un saut ; -1
 var _libre := 0.0        # secondes de marche sans obstacle
 var _detours := 0        # de suite : chacun dure plus longtemps que le précédent
 var _debout: Tween       # son corps qui quitte l'assise : arrêté s'il se rassoit avant la fin
+var _traces: Array = []  # ses annonces et leurs restes au sol, effacés s'il est retiré (sans type : un effacé y reste)
 
 
 func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Transform3D) -> void:
@@ -102,6 +103,9 @@ func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Trans
 	voute.blesser = _blesser_les_heros.bind(false, "voûte")
 	lieu.add_child(voute)
 	roi.tree_exiting.connect(voute.queue_free)
+	# Le tumulus rendormi le remplace par un neuf : son coup annoncé ne doit pas rester au sol, les
+	# dalles levées, les éclats en l'air et le bord doré autour du héros (vu sur la photo du 30/12).
+	roi.tree_exiting.connect(_oublier_son_coup)
 	_s_asseoir()
 
 
@@ -577,8 +581,10 @@ func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	_longueur = _jusqu_au_mur(_sens)
 	_eteindre_l_annonce()
 	_lueur = _eclairer_la_zone(quoi, r)
+	_garder_la_trace(_lueur)
 	if quoi == "trancher":
 		_effet = Annonce.sous(_lieu, "pierre", _vise, _roi.global_position)
+		_garder_la_trace(_effet)
 	else:
 		_montrer_la_zone(quoi, r)
 	_passer(Temps.ANNONCE, _annonce_s)
@@ -611,6 +617,7 @@ func _eteindre_l_annonce() -> void:
 
 func _montrer_la_zone(quoi: String, r: Dictionary) -> void:
 	_effet = CHOC.instantiate()
+	_garder_la_trace(_effet)
 	_effet.boss = "pierre"
 	_effet.geste = "esquiver"
 	_effet.forme = {"abattre": "cratere", "faucher": "sillons", "fendre": "entailles"}[quoi]
@@ -867,5 +874,24 @@ func _sur_mort() -> void:
 		_lieu.faire_rouler_la_couronne(_roi.global_position + _roi.modele_racine.global_basis.z * 1.5)
 
 
+func _garder_la_trace(effet: Node) -> void:
+	_traces = _traces.filter(func(t: Variant) -> bool: return is_instance_valid(t))
+	if effet != null:
+		_traces.append(effet)
+
+
+# Même tombé, un coup laisse un moment ses dalles levées, ses éclats et son bord au sol.
+func _oublier_son_coup() -> void:
+	var restes := _traces.filter(func(t: Variant) -> bool: return is_instance_valid(t) and not t.is_queued_for_deletion())
+	_noter("retiré%s : %d annonce(s) au sol effacée(s)" % [" en plein coup « %s »" % coup if coup != "" else "", restes.size()])
+	_annuler()
+	for reste: Variant in restes:
+		if is_instance_valid(reste):
+			reste.queue_free()
+
+
 func _noter(quoi: String) -> void:
-	get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)
+	# Retiré avec son corps, il n'est déjà plus dans l'arbre : le lieu, lui, y est encore.
+	var ici: Node = self if is_inside_tree() else _lieu
+	if is_instance_valid(ici) and ici.is_inside_tree():
+		ici.get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)
