@@ -63,7 +63,7 @@ func _tester_les_cartes() -> void:
 	_verifier(GainsFixes.actif(), "carte d'essai : sans hasard")
 	var sources: Dictionary = GainsFixes.reglages()["sources"]
 	var violets := sources.values().filter(func(ligne: Dictionary) -> bool:
-		return ligne["objets"].any(func(o: Dictionary) -> bool: return o["rarete"] == "epique"))
+		return ligne["objets"].any(func(o: Dictionary) -> bool: return o.get("rarete", Butin.RARETE_COMMUNE) == "epique"))
 	var emplacements := {}
 	for ligne: Dictionary in violets:
 		for o: Dictionary in ligne["objets"]:
@@ -71,7 +71,7 @@ func _tester_les_cartes() -> void:
 			emplacements[GainsFixes.ARME if id == GainsFixes.ARME else Catalogue.obtenir_objet(id)["emplacement"]] = true
 	_verifier(emplacements.size() == violets.size(), "chaque violet a son emplacement : %d violets, %d emplacements" % [violets.size(), emplacements.size()])
 	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
-		return ligne["objets"].all(func(o: Dictionary) -> bool: return o["rarete"] != Butin.LEGENDAIRE)),
+		return ligne["objets"].all(func(o: Dictionary) -> bool: return o.get("rarete", Butin.RARETE_COMMUNE) != Butin.LEGENDAIRE)),
 		"aucune source ne donne de légendaire")
 	_verifier(sources.keys().all(func(source: String) -> bool:
 		return (not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
