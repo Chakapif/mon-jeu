@@ -281,8 +281,25 @@ func _rayon_et_griffes() -> void:
 		zone.frapper()
 		await _images(20)
 		_verifier(is_instance_valid(zone) and zone.age > 0.0, "%s : le coup est montré" % attaque[0])
+		if attaque[0] == "souffle_long":
+			_corps_coupe(zone)
 		zone.queue_free()
 		await _images(2)
+
+
+# Un portail coupe son corps (mise_en_scene.gd) pendant qu'elle souffle : le corps est coupé en
+# entier, le feu garde son dessin.
+func _corps_coupe(zone: Node3D) -> void:
+	var mise: Node3D = (load("res://scripts/mise_en_scene.gd") as GDScript).new()
+	var rayon: Material = zone._rayon.material_override
+	var avant: Array = mise._couper(_boss, _boss.global_position, Vector3.RIGHT)
+	var peaux := _boss.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		return m.mesh != null)
+	_verifier(rayon != null and zone._rayon.material_override == rayon, "corps coupé par un portail : le rayon garde son dessin")
+	_verifier(not peaux.is_empty() and peaux.all(func(m: MeshInstance3D) -> bool:
+		return m.material_override == null and (m.get_active_material(0) as ShaderMaterial).shader == mise._programme), "et tout son corps est coupé (%d morceaux)" % peaux.size())
+	mise._decouper(avant)
+	mise.free()
 
 
 # Un mur à moitié sur l'herbe, à moitié posé à la surface du lac : l'eau bout sans flamme, l'herbe
