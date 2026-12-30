@@ -493,6 +493,8 @@ func _la_mort() -> void:
 				break
 		await _images(200)
 	_verifier(int(_d().avancee["morts"].get("libre", 0)) == 3, "trois morts comptées")
+	var loin: float = _heros().global_position.distance_to(Vector3(-44.0, _heros().global_position.y, 102.0))
+	_verifier(loin < 10.0, "il est revenu au début du chapitre, à %.0f m" % loin)
 	_verifier(joueur.personnage.obtenir_niveau() == niveau and joueur.inventaire.vers_dictionnaire() == sac, "ni niveau ni objet perdu")
 	_verifier(_d().chapitre_en_cours()["id"] == "libre" and _d().aide_proposee, "on reprend au même endroit, l'aide est proposée")
 	_verifier(await _cliquer(root, "CoupDeMain"), "« Réessayer avec un coup de main »")
