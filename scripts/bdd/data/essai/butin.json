@@ -1,5 +1,6 @@
 {
 	"sans_hasard": {
+		"marchand": {"paliers": [{"quetes": 0, "rarete": "commun"}, {"quetes": 2, "rarete": "peu_commun"}]},
 		"ennemi_ordinaire": {"pieces": 25, "potion": "potion_vie", "potion_toutes_les": 10, "arme_blanche": true},
 		"sources": {
 			"ennemi:necromancien": {"objets": [{"objet": "grimoire", "rarete": "peu_commun"}], "pieces": 100},
