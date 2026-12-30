@@ -1,0 +1,11 @@
+grand_navire.glb : « Ship » par Quaternius, CC0 1.0 (domaine public)
+https://poly.pizza/m/mEQj2wZ3GC
+Fichier renommé ; copie de banque/quaternius/donjon-village/ship_mEQj2wZ3GC.glb.
+
+barque.glb : « Small Ship » par Quaternius, CC0 1.0 (domaine public)
+https://poly.pizza/m/W2vMzztgIi
+Fichier renommé ; copie de banque/quaternius/donjon-village/small-ship_W2vMzztgIi.glb.
+
+voilier.glb : « Sail Ship » par Quaternius, CC0 1.0 (domaine public)
+https://poly.pizza/m/cIzO4MBPqI
+Fichier renommé ; copie de banque/quaternius/donjon-village/sail-ship_cIzO4MBPqI.glb.

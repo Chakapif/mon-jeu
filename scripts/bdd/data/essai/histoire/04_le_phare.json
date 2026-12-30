@@ -1,37 +1,139 @@
 {
-	"_etat": "passage : le phare est à faire",
+	"_etat": "jouable (histoire-acte1b) : le phare est bâti en formes simples (scripts/histoire_acte1b/phare.gd), en attendant un modèle. Choix provisoires.",
 	"titre": "Le phare",
 	"acte": 1,
 	"lieu": "la côte aux épaves",
 	"niveau": 7,
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Le phare de la côte ne brûle plus. Personne ne sait depuis quand.",
+			"voix": ""
+		}
+	],
 	"etapes": [
 		{
-			"id": "porte_muree",
+			"id": "cote",
+			"secours": false,
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : phare",
-			"journal": "Le gardien du phare a muré sa porte.",
+			"exemple": "[histoire] passage : phare",
+			"journal": "Le phare de la côte s'est éteint. Va voir.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des épaves, à perte de vue. Aucune n'a brûlé.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "porte",
+			"secours": false,
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : porte murée ouverte",
+			"exemple": "[histoire] passage : porte murée ouverte",
+			"journal": "La porte est murée. De l'intérieur.",
 			"phrases": [
+				{
+					"qui": "",
+					"texte": "Les pierres ont été posées du dedans. Le mortier a coulé entre des doigts.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
 				{
 					"qui": "",
 					"texte": "Sur le mur, la même phrase, des dizaines de fois : « Ne pas allumer. »",
 					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "L'escalier a été cassé. Marche après marche.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Le gardien est debout, le front contre la pierre. Il ne se retourne pas.",
+					"voix": ""
 				}
-			],
-			"exemple": "[histoire] passage : phare"
+			]
+		},
+		{
+			"id": "sommet",
+			"secours": false,
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : sommet du phare",
+			"exemple": "[histoire] passage : sommet du phare",
+			"journal": "Il ne reste que la rampe du dehors. Monte."
 		},
 		{
 			"id": "allumer",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : phare allumé",
-			"journal": "Allume le phare.",
+			"exemple": "[histoire] passage : phare allumé",
+			"journal": "Allume le feu.",
 			"memoire": {
 				"fait:phare_allume": true
 			},
-			"exemple": "[histoire] passage : phare allumé"
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le feu prend. Très loin, sur l'eau, une cloche répond.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "gardien",
+			"secours": false,
+			"type": "battre",
+			"trace": "\\[histoire\\] passage : gardien abattu",
+			"exemple": "[histoire] passage : gardien abattu",
+			"journal": "Le gardien est remonté.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Il tient encore sa craie.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"mort:gardien_phare": true
+			}
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "",
+			"texte": "La mer est noire. Une seule lumière dessus : la nôtre.",
+			"voix": ""
 		}
 	],
 	"memoire": {},
-	"donne": {},
-	"passe": "Le gardien avait écrit « Ne pas allumer ». On a allumé.",
-	"a_tester": {}
+	"donne": {
+		"emplacement": "jambes",
+		"rarete": "commun"
+	},
+	"passe": "Le gardien avait écrit « Ne pas allumer ». On a allumé. Une cloche a répondu.",
+	"a_tester": {
+		"commande": "/lieu phare"
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"qui": "",
+				"texte": "Le phare ? Il a toujours fini par s'éteindre.",
+				"voix": ""
+			}
+		],
+		"roland": [
+			{
+				"qui": "",
+				"texte": "Le gardien venait ici, avant. Il ne venait plus.",
+				"voix": ""
+			}
+		]
+	}
 }

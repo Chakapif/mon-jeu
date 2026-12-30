@@ -142,6 +142,7 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 func _ecrites_par_le_jeu() -> Dictionary:
 	var trouvees := {}
 	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"")
+	var textes := RegEx.create_from_string("\"([^\"\n]+)\"")
 	var dossiers: Array[String] = ["res://scripts"]
 	while not dossiers.is_empty():
 		var dossier: String = dossiers.pop_back()
@@ -151,6 +152,9 @@ func _ecrites_par_le_jeu() -> Dictionary:
 			if fichier.ends_with(".gd") and not fichier.begins_with("test_"):
 				for trouve in lecteur.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 					trouvees[trouve.get_string(1)] = true
+				if "/histoire_" in dossier:  # ce que les lieux d'un acte notent en « [histoire] passage : … »
+					for trouve in textes.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
+						trouvees["passage : " + trouve.get_string(1)] = true
 	return trouvees
 
 
@@ -164,6 +168,9 @@ func _ce_qui_finit(d: Deroulement, quoi: Dictionary, ecrites: Dictionary) -> Str
 	if quoi.has("cible"):
 		return "" if d.sans_emetteur(quoi) else "abattre %s" % [quoi["cible"]]
 	if quoi.has("trace"):
+		for une in str(quoi["trace"]).split("|"):
+			if ecrites.has(une.trim_prefix("\\[histoire\\] ")):
+				return "un lieu de l'acte note « %s »" % une
 		var categorie := str(quoi["trace"]).trim_prefix("\\[").get_slice("\\]", 0)
 		return "la ligne « %s »" % quoi["exemple"] if not d.sans_emetteur(quoi) and ecrites.has(categorie) else ""
 	return ""
