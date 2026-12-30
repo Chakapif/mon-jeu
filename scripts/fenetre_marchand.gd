@@ -62,7 +62,7 @@ func ouvrir(pnj: Node3D) -> void:
 	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
-	message.text = ""
+	message.text = "Son étal a brûlé : il vend ce qu'il a sauvé." if pnj.id_pnj in _joueur().marchand.pilles else ""
 	_ordre_sac.clear()
 	_cases.clear()
 	_mettre_en_page()

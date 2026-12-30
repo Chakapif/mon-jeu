@@ -295,12 +295,15 @@ func commande(arguments: PackedStringArray) -> String:
 			return "Aucune vague en cours."
 		arreter()
 		return "Vagues arrêtées."
+	if arguments[0].to_lower() == "pillage":
+		var etals := get_tree().get_first_node_in_group("etals_pilles")
+		return etals.bruler_le_plus_proche(_joueur.global_position) if etals != null else "Ici, aucun étal ne brûle."
 	if arguments[0].to_lower() == "seule":
 		return _faire_venir_seule()
 	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
 		lancer(int(arguments[0]))
 		return "Vagues lancées à la vague %d." % numero
-	return "Usage : /vague, /vague 10, /vague seule, /vague stop"
+	return "Usage : /vague, /vague 10, /vague seule, /vague pillage, /vague stop"
 
 
 # Celle qui viendrait à son heure (vague_seule.gd), avec ses signes ; la vraie garde la sienne.
@@ -317,7 +320,7 @@ func _declarer_commandes() -> void:
 	if not ResourceLoader.exists(Commandes):
 		return
 	var table: GDScript = load(Commandes)
-	table.ajouter("vague", "vagues de squelettes (N : commencer à la vague N, seule : une vague qui s'annonce puis marche sur le château, stop : arrêter)", commande)
+	table.ajouter("vague", "vagues de squelettes (N : commencer à la vague N, seule : une vague qui s'annonce puis marche sur le château, pillage : l'étal le plus proche brûle, stop : arrêter)", commande)
 
 
 func _noter(valeur: int) -> void:

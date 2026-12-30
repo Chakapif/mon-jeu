@@ -38,6 +38,8 @@ var edition := 0
 var rachats: Array = []
 ## Une tenue de style a déjà été ajoutée à ce stock.
 var tenue_proposee := false
+## Les personnages dont l'étal a brûlé (etals_pilles.gd), jusqu'à ce qu'il soit rebâti.
+var pilles: Array = []
 
 
 ## [param niveau] : celui du joueur, donné à ce qui s'équipe (système
@@ -85,6 +87,40 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 	var legendaires: Array = reglages.get("legendaires", [])
 	if not legendaires.is_empty():
 		stock[Butin.cle(legendaires[rng.randi_range(0, legendaires.size() - 1)], Butin.LEGENDAIRE)] = 1
+	_sans_les_pilles()
+
+
+# --- Un étal pillé (système « etals_pilles ») ---
+
+## L'étal de [param id_pnj] brûle : il ne garde que ses « reste » articles les moins chers. Les
+## ventes du joueur restent à reprendre. Renvoie combien d'articles sont perdus.
+func piller(id_pnj: String) -> int:
+	if id_pnj not in pilles:
+		pilles.append(id_pnj)
+	return _ne_garder_que_le_reste(id_pnj)
+
+
+## Rebâti : ce qui a brûlé ne revient pas, le prochain stock sera entier.
+func rebatir(id_pnj: String) -> void:
+	pilles.erase(id_pnj)
+
+
+func _sans_les_pilles() -> void:
+	if Catalogue.systeme_actif("etals_pilles"):
+		for id_pnj: String in pilles:
+			_ne_garder_que_le_reste(id_pnj)
+
+
+func _ne_garder_que_le_reste(id_pnj: String) -> int:
+	var sans_fin: Array = Catalogue.reglages_marchand().get("sans_fin", [])
+	var articles := articles_de(id_pnj).keys().filter(func(cle: String) -> bool:
+		return int(stock[cle]) > 0 and cle not in sans_fin)
+	articles.sort_custom(func(a: String, b: String) -> bool: return prix_achat(a) < prix_achat(b))
+	var perdus := 0
+	for cle: String in articles.slice(int(Catalogue.reglages_horloge()["pillage"]["reste"])):
+		perdus += int(stock[cle])
+		stock[cle] = 0
+	return perdus
 
 
 # "nombre" [min, max] objets de [param table], tous différents, de la même "rarete".
@@ -117,6 +153,7 @@ func proposer_une_tenue(joueur: Node, rng: RandomNumberGenerator) -> void:
 		return
 	tenue_proposee = true
 	stock[Tenues.une_autre(joueur, rng)] = 1
+	_sans_les_pilles()
 
 
 # [param tire], et les autres qualités à vendre de la même pièce, de la moins bonne à la
@@ -351,14 +388,19 @@ func _borner_rachats() -> void:
 
 
 func vers_dictionnaire() -> Dictionary:
-	return {"cycle": cycle, "edition": edition, "stock": stock.duplicate(), "rachats": rachats.duplicate(true),
+	var ecrit := {"cycle": cycle, "edition": edition, "stock": stock.duplicate(), "rachats": rachats.duplicate(true),
 		"tenue_proposee": tenue_proposee}
+	if not pilles.is_empty():
+		ecrit["pilles"] = pilles.duplicate()
+	return ecrit
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	cycle = int(donnees.get("cycle", -1))
 	edition = int(donnees.get("edition", 0))
 	tenue_proposee = donnees.get("tenue_proposee", false) == true
+	var lus: Variant = donnees.get("pilles", [])
+	pilles = lus.filter(func(id: Variant) -> bool: return id is String) if lus is Array else []
 	_charger_rachats(donnees.get("rachats", []))
 	stock = {}
 	var lu = donnees.get("stock", {})

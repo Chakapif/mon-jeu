@@ -12,12 +12,16 @@ extends Node3D
 ## scène, qui donne ses coups au même rythme. Il revient : ceux qui restent sont là. Quitter
 ## le jeu, c'est pareil. Ses coups donnés, ou trop longtemps restée, elle s'en va.
 ##
+## Un passage ouvert, et des coups à donner encore : elle entre et pille le marché, un étal
+## après l'autre (etals_pilles.gd).
+##
 ## Jamais deux fois de suite la même intention ni le même côté.
 
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const Marche := preload("res://scripts/marche_de_vague.gd")
 const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
 const Signes := preload("res://scripts/signes_de_vague.gd")
+const EtalsPilles := preload("res://scripts/etals_pilles.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const ID := "vagues"
 const HAUT_M := 60.0       # plus haut que tout relief, pour chercher le sol
@@ -265,7 +269,7 @@ func _envoyer(ennemi: Node3D) -> void:
 		ennemi.marche.aller(origine(), origine())
 	else:
 		var but := _but()
-		ennemi.marche.aller(but, ChateauFrappe.cible(get_tree(), origine()).get("point", but))
+		ennemi.marche.aller(but, _cible().get("point", but))
 
 
 func _physics_process(delta: float) -> void:
@@ -319,7 +323,10 @@ func _frapper(secondes: float) -> void:
 		return
 	_garde["frappe_s"] = 0.0
 	_garde["coups"] = int(_garde["coups"]) + 1
-	var touche := ChateauFrappe.frapper(get_tree(), origine())
+	var une := _cible()
+	var touche: String = une.get("nom", "")
+	if touche != "":
+		une["piece"].encaisser(1, une["point"], une["point"] - une["devant"])
 	_noter("coup %d au château : %s" % [_garde["coups"], touche if touche != "" else "plus rien à casser"])
 	if int(_garde["coups"]) >= int(reglages["intentions"][intention()]["coups"]) or touche == "":
 		_s_en_aller("elle a fait ce qu'elle voulait")
@@ -398,9 +405,27 @@ func origine() -> Vector3:
 	return _en_vecteur(_au_sol(Vector3(cote["x"], 0.0, cote["z"])))
 
 
+# Les étals dès qu'elle peut entrer ; sinon une porte, puis un mur.
+func _cible() -> Dictionary:
+	if _peut_piller():
+		var etal := EtalsPilles.cible(get_tree(), origine())
+		if not etal.is_empty():
+			return etal
+	return ChateauFrappe.cible(get_tree(), origine())
+
+
+func _peut_piller() -> bool:
+	var veut: Dictionary = reglages["intentions"].get(intention(), {})
+	if not veut.get("pille", false) or not Catalogue.systeme_actif(EtalsPilles.SYSTEME) \
+			or _horloge.rang(ID) < int(Catalogue.reglages_horloge()["pillage"]["des_la"]) and not _horloge.appele(ID):
+		return false
+	var bilan := ChateauFrappe.bilan(get_tree())
+	return bilan[0] + bilan[2] > 0
+
+
 # Devant ce qu'elle frappe ; le milieu du château s'il n'y a plus rien.
 func _but() -> Vector3:
-	var cible := ChateauFrappe.cible(get_tree(), origine())
+	var cible := _cible()
 	return cible["devant"] if not cible.is_empty() else Vector3(reglages["centre"][0], 0.0, reglages["centre"][1])
 
 
