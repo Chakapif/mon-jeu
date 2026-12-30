@@ -43,6 +43,7 @@ var _journal: Node
 var _trace := false
 var _premier_essai := 0
 var _essais := ESSAIS_PAR_JOUEUR
+var _reference := Vector2i.ZERO  # vie et mana du héros à NIVEAU
 var _echecs := 0
 
 
@@ -120,6 +121,7 @@ func _attendre(quoi: Callable, secondes: float) -> bool:
 func _equiper() -> void:
 	var joueur := root.get_node("Joueur")
 	_perso.gagner_niveaux(NIVEAU - _perso.obtenir_niveau())
+	_reference = Vector2i(_perso._points_de_vie_max, _perso._mana_max)
 	for emplacement in Catalogue.lister_emplacements():
 		var id: String = ARMES.get(emplacement["id"], "")
 		if id == "":
@@ -584,6 +586,11 @@ func _tester_pilleur() -> void:
 
 ## Renvoie [issue, secondes, part de vie qui reste, règles servies].
 func _jouer(maladresse: float, graine: int) -> Array:
+	# Le roi vaincu donne deux niveaux, et sa vie suit celui du héros : chaque tirage repart du même.
+	if _perso.obtenir_niveau() != NIVEAU:
+		_perso.definir_niveau(NIVEAU)
+		_perso.definir_pv_max(_reference.x)
+		_perso.definir_mana_max(_reference.y)
 	await _neuf(0.0, 6.0)
 	_lieu.tirage.seed = graine
 	var pilote := Pilote.new(_joueur, _lieu)
