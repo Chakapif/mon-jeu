@@ -23,7 +23,7 @@
 		"rocher": {"nom": "un rocher", "noms": ["bloc", "pierre"], "genre": "modele", "modele": "res://assets/nature/bloc_a.glb", "tailles": [0.3, 3.0], "pente_m": 4.0},
 		"menhir": {"nom": "un menhir", "noms": ["pierre levee"], "genre": "modele", "modele": "res://assets/nature/menhir_a.glb", "tailles": [0.3, 3.0], "pente_m": 4.0},
 		"arbre": {"nom": "un vieux pin", "noms": ["pin", "sapin"], "genre": "modele", "modele": "res://assets/nature/pin_vieux.glb", "tailles": [0.5, 2.0], "tronc_m": 0.45, "pente_m": 4.0},
-		"arbre_mort": {"nom": "un arbre mort", "genre": "modele", "modele": "res://assets/nature/mort_vieux.glb", "tailles": [0.5, 2.0], "tronc_m": 0.4, "pente_m": 4.0}
+		"arbre_mort": {"nom": "un arbre mort", "genre": "modele", "modele": "res://assets/nature/mort_fin.glb", "tailles": [0.5, 2.0], "tronc_m": 0.25, "pente_m": 4.0}
 	},
 	"_depart": "Déjà posé la première fois. Retiré, il ne revient pas. « cle » ne change jamais.",
 	"depart": [

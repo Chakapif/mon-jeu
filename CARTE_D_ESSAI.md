@@ -110,7 +110,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La ferme de rondins et de pierre | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
-| Poser une maison pendant la partie | jouable |
+| Poser une maison ou un décor pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
@@ -178,6 +178,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vagues : moins d'ennemis, plus solides | jouable |
+| Changer un ennemi ou la lumière en jouant | jouable |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -1868,11 +1869,11 @@ Le mana remonte bien plus vite, même en combat.
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
 
-## Poser une maison pendant la partie
+## Poser une maison ou un décor pendant la partie
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
 
-/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. L'assistant peut poser la même chose pendant que tu joues.
+/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. /poser maison 24 16 2 en fait une grande (façade, profondeur, étages), /poser maison max la plus grande : 24 m sur 24, deux étages. On peut aussi poser une tour, un puits, une forge, une charrette, des étals, un mannequin, un rocher, un menhir ou un arbre, puis /souris pour le prendre et le tourner à la molette, ou /deplacer, /tourner 45, /agrandir 1.5. L'assistant peut faire la même chose pendant que tu joues.
 
 - **Où** : Partout sur la terre ferme de la carte d'essai. Une première maison attend près de la tour sud du dôme.
 - **Comment l'essayer** : Entrée, /poser maison. Le chat dit pourquoi si l'endroit ne va pas. /retirer enlève celle que tu regardes, sinon la dernière ; /retirer tout les enlève toutes.
@@ -1882,7 +1883,7 @@ Le mana remonte bien plus vite, même en combat.
 |---|---|---|---|
 | Pente permise sous une maison (m) | 2 | 2 | `scripts/bdd/data/maquette.json` |
 | Distance devant le héros quand rien n'est visé (m) | 10 | 10 | `scripts/bdd/data/maquette.json` |
-| Nombre de choses posées au maximum | 20 | 20 | `scripts/bdd/data/maquette.json` |
+| Nombre de choses posées au maximum | 40 | 40 | `scripts/bdd/data/maquette.json` |
 
 ## Les marchands vendent de tout, selon la réputation
 
@@ -3062,6 +3063,23 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 | Golem d'os : force du gros coup (0.24 = 24 % de la vie) | 0.293 | 0.293 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : son gros coup part à cette distance (m) | 4.5 | 4.5 | `scripts/bdd/data/essai/pnjs.json` |
+
+## Changer un ennemi ou la lumière en jouant
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+/ennemi vie 2 double la vie de l'ennemi que tu as choisi ; /ennemi vitesse 0.5 squelettes ralentit tous les squelettes, et ceux qui viendront. On change la vie, la vitesse et les dégâts. /lumiere 0.5 assombrit la carte. Rien n'est gardé après la partie. L'assistant peut faire la même chose pendant que tu joues.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Le bouton ralentit tous les squelettes de moitié. Pour un seul : clique dessus, puis Entrée, /ennemi vie 2. /ennemi seul dit ce qui est changé, /ennemi normal remet tout comme avant, /lumiere 1 aussi.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Une valeur qui plaît se recopie dans pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Vie : combien de fois au plus | 10 | 10 | `scripts/bdd/data/valeurs_en_direct.json` |
+| Vitesse : combien de fois au plus | 3 | 3 | `scripts/bdd/data/valeurs_en_direct.json` |
+| Dégâts : combien de fois au plus | 5 | 5 | `scripts/bdd/data/valeurs_en_direct.json` |
+| Lumière : combien de fois au plus | 2.5 | 2.5 | `scripts/bdd/data/valeurs_en_direct.json` |
 
 ## Vent en vol
 
