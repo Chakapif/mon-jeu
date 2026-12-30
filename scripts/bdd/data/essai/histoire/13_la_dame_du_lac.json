@@ -9,7 +9,7 @@
 			"id": "pierre",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Mélusine rentre de la pierre du lac. Elle est au marché, au nord de la cour.",
+			"journal": "Mélusine rentre de la pierre du lac. Elle est au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "melusine",
@@ -23,7 +23,7 @@
 				},
 				{
 					"qui": "melusine",
-					"texte": "Aldric le sait déjà. Il t'attend à l'arène, au sud-est.",
+					"texte": "Aldric le sait déjà. Il t'attend à l'entrée de l'arène.",
 					"voix": ""
 				}
 			],
@@ -35,13 +35,13 @@
 				0,
 				-12
 			],
-			"ou": "au marché de la forteresse, chez Mélusine, au nord de la cour"
+			"ou": "au marché de la forteresse, chez Mélusine"
 		},
 		{
 			"id": "aldric",
 			"type": "parler",
 			"qui": "aldric",
-			"journal": "Aldric se met en travers du chemin, à l'arène, au sud-est.",
+			"journal": "Aldric se met en travers du chemin, à l'entrée de l'arène.",
 			"phrases": [
 				{
 					"qui": "aldric",
@@ -55,7 +55,7 @@
 				},
 				{
 					"qui": "aldric",
-					"texte": "La dame du lac, c'est Cethiel. Elle est au lac, au nord de la forteresse.",
+					"texte": "La dame du lac, c'est Cethiel. Elle est au bord du lac.",
 					"voix": ""
 				},
 				{
@@ -69,7 +69,7 @@
 				0,
 				108
 			],
-			"ou": "à l'entrée de l'arène, au sud-est de la forteresse"
+			"ou": "à l'entrée de l'arène, chez le montreur de bêtes"
 		},
 		{
 			"id": "cethiel",
@@ -78,7 +78,7 @@
 			"cible": "dragon_boss",
 			"trace": "\\[combat\\] Évènement : mort : boss",
 			"exemple": "[combat] Évènement : mort : boss",
-			"journal": "Cethiel, la dame du lac, est au lac, au nord de la forteresse. Va la voir.",
+			"journal": "Cethiel, la dame du lac, est au bord du lac. Va la voir.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -91,7 +91,7 @@
 				0,
 				-104
 			],
-			"ou": "au bord du lac, au nord de la forteresse"
+			"ou": "au bord du lac de Cethiel"
 		}
 	],
 	"memoire": {
@@ -162,7 +162,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Mélusine t'attend au marché de la forteresse, au nord de la cour.",
+			"texte": "Mélusine t'attend au marché de la forteresse.",
 			"voix": ""
 		}
 	]
