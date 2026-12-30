@@ -13,6 +13,7 @@ extends Node
 ## Deux règles qu'aucun choix ne touche : Dispersion reste une immunité totale, et rien
 ## n'adoucit la mort par ses propres sorts (Dernier mot, la barre vide, le fil coupé).
 
+const RETOUR_MAX_M := 100.0  # Retour : plus loin, il a changé de monde
 const Talents := preload("res://scripts/talents.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CHEMIN := "res://scripts/bdd/data/facons/talents_tisseombre.json"
@@ -444,6 +445,10 @@ func dispersion_finie() -> void:
 		return
 	var j: CharacterBody3D = _t._joueur
 	var loin := j.global_position.distance_to(_depart)
+	# Un portail pris entre-temps, ou le sol parti sous lui : il reste où il est.
+	if loin > RETOUR_MAX_M or not get_node("/root/Sauvegarde").position_valide(j, _depart):
+		_joue("dispersion", "pas de retour : le point de départ est à %.0f m%s" % [loin, "" if loin > RETOUR_MAX_M else ", et on n'y tient plus debout"])
+		return
 	j.global_position = _depart
 	j.velocity = Vector3.ZERO
 	j.reset_physics_interpolation()

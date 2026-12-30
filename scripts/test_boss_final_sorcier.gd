@@ -16,6 +16,15 @@ const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const HAUT := Vector3(0.0, 900.0, 0.0)
 const JAMAIS := 100000.0
 # La règle commune de la carte d'essai. Elle ne doit pas s'ajouter au prix d'une bascule.
+## Partagé en six morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les 385
+## vérifications que le test entier (1228 s d'affilée le 30/12). « -- tout » : toutes les parties d'affilée, comme avant.
+##   test_boss_final_sorcier.gd            le terrain jusqu'aux effets (220 s)
+##   test_boss_final_sorcier_bascule.gd    ton ombre jusqu'aux issues (240 s)
+##   test_boss_final_sorcier_fuite.gd      la dernière fuite, le sceau, la coupure, la vue, la suite (200 s)
+##   test_boss_final_sorcier_regard.gd     le regard, l'ouverture, les fantômes qui attendent (205 s)
+##   test_boss_final_sorcier_fantomes.gd   les fantômes, le rythme des duels 4 à 6 (250 s)
+##   test_boss_final_sorcier_rythme.gd     le rythme, duels 1 à 3 (240 s)
+const MORCEAU := ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets"]
 const CHUTE := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
 
 var _echecs := 0
@@ -30,6 +39,11 @@ var _erreurs: Array = []
 
 func _initialize() -> void:
 	_lancer.call_deferred()
+
+
+## Les parties jouées quand rien n'est demandé ; chaque autre morceau (test_boss_final_sorcier_*.gd) donne les siennes.
+func _morceau() -> Array:
+	return MORCEAU
 
 
 func _verifier(condition: bool, intitule: String) -> void:
@@ -59,10 +73,14 @@ func _lancer() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
 		if "ton ombre" in ligne:
 			print("        journal : " + ligne))
-	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
+	var seuls := Array(OS.get_cmdline_user_args())  # … -- le_regard : ce test seulement ; … -- tout : tous, d'affilée
+	if "tout" in seuls:
+		seuls = []
+	elif seuls.is_empty():
+		seuls = _morceau()  # rien de demandé : les parties de ce morceau-ci
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
 			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
-			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "les_fantomes",
+			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "le_rythme_fin", "les_fantomes",
 			"les_fantomes_attendent"]:
 		if seuls.is_empty() or nom in seuls:
 			await call("_tester_" + nom)
@@ -1622,31 +1640,34 @@ func _tourner_le_dos(angle: float) -> void:
 	_joueur.camera_rig.rotation.y = atan2(-dehors.x, -dehors.z)
 
 
-func _tester_le_rythme(graine := 7) -> void:
-	print("\n-- Le rythme --")
+## Coupé en deux morceaux : le début et les duels 1 à 3 (le_rythme), puis les duels 4 à 6 (le_rythme_fin). Chaque
+## duel a son propre tirage : les jouer à part ne change rien à ce qu'ils vérifient.
+func _tester_le_rythme(graine := 7, duels := [0, 1, 2]) -> void:
+	print("\n-- Le rythme --" if 0 in duels else "\n-- Le rythme : les duels 4 à 6 --")
 	seed(graine)
-	await _dresser(0, false)
-	for magie: Node3D in _sorcier.magies.values():
-		for attaque: String in magie.attaques("rouge") + magie.attaques("jaune"):
-			_verifier(magie.has_method("_annoncer_" + attaque) and magie.has_method("_frapper_" + attaque), "%s sait s'annoncer et frapper" % attaque)
-	for phase in 5:
-		await _dresser(phase)
-		_verifier(_sorcier._attaques("zone").size() == 4 and _sorcier._attaques("rouge").size() == 1 and _sorcier._attaques("jaune").size() == 4
-			and _sorcier.reglages["phases"][phase]["grands"].size() == 2, "duel %d : ses neuf attaques et ses deux grands sorts" % (phase + 1))
-	_sorcier._sacs.clear()
-	var tirees := []
-	for i in 100:
-		tirees.append(_sorcier._tirer_une("zone")[0])
-	_verifier(_sorcier._attaques("zone").all(func(nom: String) -> bool: return absi(tirees.count(nom) - (40 if nom == "rayon" else 20)) <= 2),
-		"le rayon sort deux fois plus que les trois autres qui cassent le sol : %d fois sur 100" % tirees.count("rayon"))
-	_verifier(range(1, 100).all(func(k: int) -> bool: return tirees[k] != tirees[k - 1]), "jamais deux fois de suite le même")
-	# Celle du sac est impossible : il en prend une autre, mais pas celle qu'il vient de lancer.
-	_sorcier._lancee["zone"] = "implosion"
-	_sorcier._derniere["zone"] = "rayon"
-	_verifier(range(20).all(func(_k: int) -> bool: return _sorcier._une_autre("zone") not in ["implosion", ""]),
-		"celle qui en remplace une autre n'est jamais celle qu'il vient de lancer")
-	_sorcier._lancee.clear()
-	for phase in 6:
+	if 0 in duels:
+		await _dresser(0, false)
+		for magie: Node3D in _sorcier.magies.values():
+			for attaque: String in magie.attaques("rouge") + magie.attaques("jaune"):
+				_verifier(magie.has_method("_annoncer_" + attaque) and magie.has_method("_frapper_" + attaque), "%s sait s'annoncer et frapper" % attaque)
+		for phase in 5:
+			await _dresser(phase)
+			_verifier(_sorcier._attaques("zone").size() == 4 and _sorcier._attaques("rouge").size() == 1 and _sorcier._attaques("jaune").size() == 4
+				and _sorcier.reglages["phases"][phase]["grands"].size() == 2, "duel %d : ses neuf attaques et ses deux grands sorts" % (phase + 1))
+		_sorcier._sacs.clear()
+		var tirees := []
+		for i in 100:
+			tirees.append(_sorcier._tirer_une("zone")[0])
+		_verifier(_sorcier._attaques("zone").all(func(nom: String) -> bool: return absi(tirees.count(nom) - (40 if nom == "rayon" else 20)) <= 2),
+			"le rayon sort deux fois plus que les trois autres qui cassent le sol : %d fois sur 100" % tirees.count("rayon"))
+		_verifier(range(1, 100).all(func(k: int) -> bool: return tirees[k] != tirees[k - 1]), "jamais deux fois de suite le même")
+		# Celle du sac est impossible : il en prend une autre, mais pas celle qu'il vient de lancer.
+		_sorcier._lancee["zone"] = "implosion"
+		_sorcier._derniere["zone"] = "rayon"
+		_verifier(range(20).all(func(_k: int) -> bool: return _sorcier._une_autre("zone") not in ["implosion", ""]),
+			"celle qui en remplace une autre n'est jamais celle qu'il vient de lancer")
+		_sorcier._lancee.clear()
+	for phase: int in duels:
 		seed(graine + 10 * phase)  # chaque duel a son tirage, quoi qu'aient tiré ceux d'avant
 		await _dresser(phase, true)
 		var fiche: Dictionary = _sorcier.reglages["phases"][phase]
@@ -1764,6 +1785,10 @@ func _tester_le_rythme(graine := 7) -> void:
 			suite.size(), zones.size(), suite.count("cercle"), jaunes.size(), repetees])
 		_verifier(plus_long_vide <= 155, "jamais plus de 2,5 s de calme")
 		_verifier(fiche["grands"].size() == 0 or not grands.is_empty(), "un grand sort au moins %s" % [grands.keys()])
+
+
+func _tester_le_rythme_fin() -> void:
+	await _tester_le_rythme(7, [3, 4, 5])
 
 
 ## Ce que le Sorcier regarde dans combat_final.gd.
