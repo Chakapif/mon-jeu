@@ -591,7 +591,9 @@ func _jouer(maladresse: float, graine: int) -> Array:
 		_perso.definir_niveau(NIVEAU)
 		_perso.definir_pv_max(_reference.x)
 		_perso.definir_mana_max(_reference.y)
-	await _neuf(0.0, 6.0)
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = graine
+	await _neuf(hasard.randf_range(-3.0, 3.0), hasard.randf_range(2.0, 6.0))  # sinon plusieurs tirages rejouent le même combat
 	_lieu.tirage.seed = graine
 	var pilote := Pilote.new(_joueur, _lieu)
 	pilote.maladresse = maladresse
