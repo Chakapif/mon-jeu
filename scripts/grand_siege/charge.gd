@@ -81,9 +81,7 @@ func _ready() -> void:
 	var quelle := quelle_charge(int(feux["feux"]), _regles)
 	_venue = _regles.get(quelle, {}).duplicate()
 	_nombre = int(_venue.get("cavaliers", 0))
-	if quelle == "complete" and feux["duree_s"] >= 0.0 and feux["duree_s"] <= float(_regles["chaine_rapide_s"]):
-		_venue["avant_l_aube_s"] += float(_regles["avance_si_rapide_s"])
-	nuit.noter("%d feu(x) d'alarme brûlaient, chaîne en %.0f s : %d cavaliers viendront%s" % [feux["feux"], feux["duree_s"], _nombre, " (essai)" if not nuit.feux_pour_essayer.is_empty() else ""])
+	nuit.noter("%d feu(x) d'alarme brûlaient : %d cavaliers viendront%s" % [feux["feux"], _nombre, " (essai)" if not nuit.feux_pour_essayer.is_empty() else ""])
 	visible = false
 	if _nombre > 0:
 		_preparer()
@@ -96,10 +94,10 @@ static func quelle_charge(feux: int, regles: Dictionary) -> String:
 	return "partielle" if feux >= int(regles["feux_au_moins"]) else "aucune"
 
 
-## Ce qui brûlait à la dernière sauvegarde de la carte d'essai : {"feux", "duree_s"}. Lecture seule.
+## Ce qui brûlait à la dernière sauvegarde de la carte d'essai : {"feux"}. Lecture seule.
 static func lire_les_feux(noeud: Node, chemin := "") -> Dictionary:
 	if not ResourceLoader.exists(FEUX):
-		return {"feux": 0, "duree_s": -1.0}
+		return {"feux": 0}
 	if chemin == "":
 		chemin = noeud.get_node("/root/Sauvegarde").chemin_de("essai")
 	var partie: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin)) if FileAccess.file_exists(chemin) else null
