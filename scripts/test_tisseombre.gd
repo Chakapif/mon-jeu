@@ -62,6 +62,7 @@ func _lancer() -> void:
 	_facons = _banc.scene.get_node("FaconsDeJouer")
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
+	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
 	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["maelle", _maelle], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
@@ -204,7 +205,7 @@ func _style() -> void:
 	Commandes.executer("/facon normal")
 	_verifier(_p.sorts.obtenir_barre() == barre and _donnees.talents.rang("econome") == 1, "la barre d'avant revient, un point mis entre-temps reste")
 	await _images(2)
-	_verifier(_combat.facon == null and _t.get_child_count() == 0, "plus rien du style")
+	_verifier(_combat.facon == null and _t.get_children() == [_t.talents], "plus rien du style (son arbre seul reste, il dort)")
 	_verifier(cape.mesh == entiere and cape.get_surface_override_material(0) == null, "sa cape d'avant revient")
 	_verifier(Tisseombre.SORTS.all(func(id: String) -> bool: return _donnees.capacite(id).get("facon") == "tisseombre"), "ses sorts disent à quelle façon ils sont")
 	var connus := Regle.attaques().map(func(a: Dictionary) -> String: return a["id"])
@@ -227,8 +228,15 @@ func _forme() -> void:
 	_verifier(a > b and b > c and b - c > (a - b) * 1.15, "elle se vide de plus en plus vite : %.3f puis %.3f en 3 s" % [a - b, b - c])
 	_verifier(absf(float(_p.obtenir_mana()) / _p.obtenir_mana_max() - _t.reste) < 0.02, "la mana, c'est la barre")
 	_verifier(_t.puissance() > 1.2 and _t.allure() > 1.1, "il frappe plus fort (×%.2f) et plus vite (×%.2f)" % [_t.puissance(), _t.allure()])
-	_t.reste = 0.3
+	var presse: Dictionary = _t.presser(_donnees.capacite(Tisseombre.TRAIT))
+	_verifier(float(presse["incantation_s"]) < 1.0 / 1.1 and float(presse["delai_recharge"]) < 1.5 / 1.1,
+		"dans la forme, le trait se prépare (%.2f s) et revient (%.2f s) plus vite" % [presse["incantation_s"], presse["delai_recharge"]])
 	_combat.lancer(Tisseombre.TRAIT)
+	await _images(5)
+	_verifier(_combat.incante(), "le trait se prépare")
+	while _combat.incante():
+		await physics_frame
+	_t.reste = 0.3
 	await _secondes(0.6)
 	_verifier(_t.reste > 0.32, "un trait qui touche la remplit (%.3f)" % _t.reste)
 	var hud: Node = _banc.scene.get_node("Hud")
@@ -242,7 +250,7 @@ func _forme() -> void:
 	_verifier(_t.etat == Etat.HORS, "l'épuisement passe")
 	var mana := _p.obtenir_mana()
 	_combat.lancer(Tisseombre.TRAIT)
-	await _secondes(0.8)
+	await _secondes(2.3)
 	_verifier(_p.obtenir_mana() - mana > _p.obtenir_mana_max() * 0.06, "hors de la forme, le trait rend de la mana")
 
 
@@ -262,10 +270,22 @@ func _sorts() -> void:
 	await _secondes(12.5)
 	_verifier(not _t.est_maudit(voisin), "elle finit au bout de 12 s")
 	_banc.choisir(voisin)
+	var fiche: Dictionary = _donnees.capacite(Tisseombre.TRAIT)
+	var mot: Dictionary = _donnees.capacite(Tisseombre.DERNIER_MOT)
+	_verifier(float(fiche["incantation_s"]) == 1.0 and float(fiche["delai_recharge"]) == 1.5
+		and float(mot["incantation_s"]) == 2.0 and float(mot["delai_recharge"]) == 10.0,
+		"le trait se prépare 1 s et revient en 1,5 s ; Dernier mot, 2 s et 10 s : le même rythme qu'avant")
 	Input.action_press("avancer")
 	await _images(5)
-	_verifier(_combat.lancer(Tisseombre.TRAIT), "le trait part en courant")
+	_verifier(not _combat.lancer(Tisseombre.TRAIT) and not _combat.incante(), "en courant, le trait ne part pas")
 	Input.action_release("avancer")
+	await _images(10)
+	_verifier(_combat.lancer(Tisseombre.TRAIT) and _combat.incante(), "arrêté, il se prépare")
+	Input.action_press("avancer")
+	await _images(5)
+	Input.action_release("avancer")
+	_verifier(not _combat.incante() and _combat.recharge_restante(Tisseombre.TRAIT) == 0.0,
+		"bouger l'interrompt, comme la boule de feu : rien n'est payé")
 	# Un essai arrêté : le dragon sort de l'arbre, encore vivant, et n'est libéré qu'à la fin
 	# de l'image. Rien ne doit lire sa place, ni la passer à un voisin.
 	ennemi = await _nouveau()
@@ -313,13 +333,13 @@ func _dernier_mot() -> void:
 	var ennemi := await _nouveau()
 	var vie := _p.obtenir_pv()
 	_combat.lancer(Tisseombre.DERNIER_MOT)
-	await _secondes(0.6)
+	await _secondes(2.6)
 	_verifier(vie - _p.obtenir_pv() == _t.prix_du_dernier_mot(), "il survit : un quart de la vie perdu (%d)" % (vie - _p.obtenir_pv()))
 	ennemi = await _nouveau()
 	ennemi.personnage.definir_pv(1)
 	vie = _p.obtenir_pv()
 	_combat.lancer(Tisseombre.DERNIER_MOT)
-	await _secondes(0.6)
+	await _secondes(2.6)
 	_verifier(not ennemi.est_vivant() and _p.obtenir_pv() == vie, "il meurt : rien à payer")
 	await _nouveau()
 	_p.immortel = true
@@ -327,12 +347,12 @@ func _dernier_mot() -> void:
 	await _images(2)
 	_verifier(_t.get_node("Ecran")._mortel, "l'écran dit qu'il tuerait")
 	_combat.lancer(Tisseombre.DERNIER_MOT)
-	await _secondes(0.6)
+	await _secondes(2.6)
 	_verifier(_p.obtenir_pv() == 1, "/immortel protège")
 	await _nouveau()
 	_p.definir_pv(5)
 	_combat.lancer(Tisseombre.DERNIER_MOT)
-	await _secondes(0.6)
+	await _secondes(2.6)
 	_verifier(not _p.est_vivant() and _combat.derniere_attaque == "Dernier mot", "sinon, il tue celui qui le lance")
 	await _revivre()
 
