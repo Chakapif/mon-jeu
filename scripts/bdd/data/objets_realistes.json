@@ -18,7 +18,8 @@
 		"piece": "res://assets/objets/piece.glb",
 		"livre_magicien": "res://assets/objets/livre_magicien.glb",
 		"hache_bucheron": "res://assets/objets/hache_bucheron.glb",
-		"pioche": "res://assets/objets/pioche.glb"
+		"pioche": "res://assets/objets/pioche.glb",
+		"longue_vue_commune": "res://assets/objets/longue_vue_commune.glb"
 	},
 	"_au_sol": "Seulement par terre, sans rien changer en main. « tourne » (degrés) : comment le poser à plat.",
 	"au_sol": {

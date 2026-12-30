@@ -33,6 +33,7 @@ const MARGE_DU_SOL := 0.3
 var reglages: Dictionary  # longue_vue.json
 var etat := Etat.SOL
 var tenue := false        # la longue-vue est en main
+var permis := true         # et elle permet de voler
 var vitesse := 0.0        # gardée d'un vol à l'autre
 ## Où le vol a commencé : c'est ce point que la sauvegarde garde en vol.
 var point_de_depart: Vector3
@@ -72,13 +73,14 @@ func actif() -> bool:
 	return etat != Etat.SOL
 
 
-## La longue-vue est prise en main, ou quittée.
-func tenir(en_main: bool) -> void:
+## La longue-vue est prise en main, ou quittée. [param vole] : celle-ci permet de voler.
+func tenir(en_main: bool, vole := true) -> void:
 	tenue = en_main
+	permis = vole
 	_appui = -1.0
 	if not tenue:
 		eteindre()
-	set_process_input(tenue)
+	set_process_input(tenue and permis)
 	_montrer_les_touches()
 
 
@@ -215,9 +217,11 @@ func changer_la_vitesse(crans: float) -> void:
 
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
-	_touches.text = "%s   ·   En vol, 1 / 2 : moins vite / plus vite (%d m/s)\nClic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % [
-		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
-		roundi(vitesse), _pour_ranger()]
+	_touches.text = "Clic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % _pour_ranger()
+	if permis:
+		_touches.text = "%s   ·   En vol, 1 / 2 : moins vite / plus vite (%d m/s)\n" % [
+			"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
+			roundi(vitesse)] + _touches.text
 
 
 # Selon la façon de la tenir : la touche se relâche, ou s'appuie de nouveau.

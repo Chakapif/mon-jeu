@@ -6,7 +6,9 @@ extends CanvasLayer
 ## a sa place à elle dans le profil, à côté de l'arme, qui reste équipée. La touche V, ou un
 ## clic sur elle, la prend en main (« longue_vue_maintenir », reglages.json) ; un coup reçu
 ## ou une attaque la fait lâcher (type "outil", aucun dégât : ni coup ni sort avec
-## elle). Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
+## elle). Il y en a deux, à la même place et avec ce même code : la divine, et celle du
+## marchand (« modeles », longue_vue.json), sans vol et au zoom borné.
+## Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
 ## permet de voler, et la souris suit les habitudes des jeux de tir : elle tourne la
 ## vue sans rien maintenir (camera_rig.gd, vue_libre), curseur caché tant qu'aucune
 ## fenêtre n'est ouverte.
@@ -95,6 +97,16 @@ var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
 var _fenetre_active := true
 
+static var _modeles := {}
+
+
+## Ce que permet la longue-vue [param id] (« modeles », longue_vue.json) : {"vol": bool}, et
+## au besoin "zoom_min" et "zoom_max", en grossissement. Sans eux, le zoom est sans fin.
+static func sorte(id: String) -> Dictionary:
+	if _modeles.is_empty():
+		_modeles = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))["modeles"]
+	return _modeles.get(id, {"vol": false})
+
 
 ## Appelé par main.gd.
 static func poser(carte: Node3D) -> void:
@@ -180,7 +192,7 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 	var donnees := get_node("/root/Joueur")
 	get_viewport().set_input_as_handled()
 	if donnees.personnage.equipement.obtenir(donnees.PLACE_LONGUE_VUE) == "":
-		if donnees.inventaire.possede(OBJET):
+		if donnees.longue_vue_du_sac() != "":
 			_message("Ta longue-vue est dans ton sac : clic droit dessus pour la mettre à sa place")
 		return
 	_maintenue = Catalogue.reglage("longue_vue_maintenir") > 0.0
@@ -228,7 +240,8 @@ func _suivre_la_main() -> void:
 	if _tenue == donnees.longue_vue_en_main:
 		return
 	_tenue = donnees.longue_vue_en_main
-	_noter("en main" if _tenue else "rangée, l'arme revient")
+	var sienne: String = donnees.longue_vue_portee()
+	_noter("en main : %s" % sienne if _tenue else "rangée, l'arme revient")
 	_appui = -1.0
 	if _tenue:
 		get_parent().get_node("Boutique").fermer()
@@ -237,7 +250,7 @@ func _suivre_la_main() -> void:
 		fermer()
 		joueur.camera_rig.vue_libre = false
 	joueur.get_node("CombatJoueur").longue_vue_en_main = _tenue
-	joueur.get_node("VolMJ").tenir(_tenue)
+	joueur.get_node("VolMJ").tenir(_tenue, sorte(sienne)["vol"])
 	set_process_unhandled_input(_tenue)
 	_voiler_les_sorts()
 
@@ -580,13 +593,15 @@ func zoom() -> float:
 
 
 ## [param crans] positif : plus près. Les bornes sont celles où il n'y a plus rien à
-## voir ; elles évitent des nombres que Godot ne sait plus représenter.
+## voir, ou celles de la longue-vue tenue.
 func zoomer(crans: float) -> void:
 	if _cran >= 0.0:
 		_ancrer()
 	var pas := log(reglages["pas_zoom"])
-	_cran = clampf(_cran + crans, -log(DISTANCE_MAX / _recul) / pas,
-		log(_zoom_de_l_angle() * maxf(_recul / DISTANCE_MIN, 1.0)) / pas)
+	var bornes := sorte(get_node("/root/Joueur").longue_vue_portee())
+	_cran = clampf(_cran + crans,
+		log(maxf(bornes.get("zoom_min", 0.0), _recul / DISTANCE_MAX)) / pas,
+		log(minf(bornes.get("zoom_max", INF), _zoom_de_l_angle() * maxf(_recul / DISTANCE_MIN, 1.0))) / pas)
 	_placer()
 
 

@@ -11,6 +11,11 @@
 	"attente_visee": 0.2,
 
 	"duree_visee": 0.2,
+	"_modeles": "Ce que permet chaque longue-vue (objets.json). vol : voler avec. zoom_min et zoom_max : bornes du grossissement (20 : vingt fois plus près ; 0,05 : vingt fois plus loin) ; sans elles, il est sans fin. Tout le reste est commun aux deux.",
+	"modeles": {
+		"longue_vue": {"vol": true},
+		"longue_vue_commune": {"vol": false, "zoom_min": 0.05, "zoom_max": 20.0}
+	},
 	"_releve_ms_par_image": "La visée relève toute la carte pour nommer ce qu'elle touche : au plus tant de millisecondes par image.",
 	"releve_ms_par_image": 4.0,
 	"pas_zoom": 1.2,

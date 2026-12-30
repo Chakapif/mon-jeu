@@ -58,6 +58,7 @@
 		"etat": {"famille": "personnage", "exemple": "/etat", "systeme": "actions_essai"},
 		"heros": {"famille": "personnage", "exemple": "/heros niveau=12", "systeme": "actions_essai"},
 		"immortel": {"famille": "personnage", "exemple": "/immortel", "reglage": "immortel_permis"},
+		"longue_vue_commune": {"famille": "personnage", "exemple": "/longue_vue_commune", "systeme": "longue_vue_commune", "groupe": "heros", "mots": {"longue vue commune": "/longue_vue_commune"}},
 		"longue_vue": {"famille": "personnage", "exemple": "/longue_vue", "systeme": "longue_vue", "groupe": "heros", "mots": {"longue vue": "/longue_vue {suite}"}},
 		"objet_donner": {"famille": "personnage", "exemple": "/objet_donner epee rarete=rare", "systeme": "actions_essai"},
 		"objet_changer": {"famille": "personnage", "exemple": "/objet_changer epee:rare:12 niveau=20", "systeme": "actions_essai"},

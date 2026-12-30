@@ -127,6 +127,7 @@ func _ready() -> void:
 	Commandes.ajouter("immortel", "ta vie s'arrête à 1, pour essayer un boss (carte d'essai)",
 		func(_arguments): return Immortel.executer(get_tree()))
 	Commandes.ajouter("longue_vue", "prend ta longue-vue en main, ou la range (carte d'essai)", _prendre_la_longue_vue)
+	Commandes.ajouter("longue_vue_commune", "te donne la longue-vue du marchand, qui ne fait pas voler (carte d'essai)", _donner_la_longue_vue_commune)
 	Commandes.ajouter("aide", "liste les commandes", func(arguments): return AideCommandes.repondre(arguments) \
 		if AideCommandes.actif() else "\n".join(Commandes.lister()))
 
@@ -344,11 +345,25 @@ func _sur_tab(en_arriere: bool) -> void:
 
 func _prendre_la_longue_vue(_arguments) -> String:
 	var joueur := get_node("/root/Joueur")
-	if joueur.personnage.equipement.obtenir(joueur.PLACE_LONGUE_VUE) == "":
-		if not joueur.inventaire.possede(joueur.LONGUE_VUE) or not joueur.equiper(joueur.PLACE_LONGUE_VUE, joueur.LONGUE_VUE):
+	if joueur.longue_vue_portee() == "":
+		var sienne: String = joueur.longue_vue_du_sac()
+		if sienne == "" or not joueur.equiper(joueur.PLACE_LONGUE_VUE, sienne):
 			return "Pas de longue-vue dans ton sac"
 	joueur.tenir_la_longue_vue(not joueur.longue_vue_en_main)
 	return "Longue-vue en main : un coup reçu ou une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
+
+
+# Celle du marchand, sans la payer. La divine retourne au sac.
+func _donner_la_longue_vue_commune(_arguments) -> String:
+	const COMMUNE := "longue_vue_commune"
+	if not Catalogue.systeme_actif(COMMUNE):
+		return "La longue-vue du marchand n'existe pas sur cette carte"
+	var joueur := get_node("/root/Joueur")
+	if joueur.longue_vue_portee() != COMMUNE:
+		if not joueur.inventaire.possede(COMMUNE) and not joueur.inventaire.ramasser(COMMUNE):
+			return "Sac plein : fais une place"
+		joueur.equiper(joueur.PLACE_LONGUE_VUE, COMMUNE)
+	return "Longue-vue du marchand à sa place. %s : regarder" % load("res://scripts/longue_vue.gd").touche()
 
 
 func _touche_de(action: String) -> String:

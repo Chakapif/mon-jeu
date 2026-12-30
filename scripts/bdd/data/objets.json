@@ -812,7 +812,7 @@
  },
  {
   "id": "longue_vue",
-  "nom": "Longue-vue",
+  "nom": "Longue-vue divine",
   "type": "outil",
   "emplacement": "longue_vue",
   "valeur": 1,
@@ -825,6 +825,22 @@
   "icone": "res://assets/icones/objets/longue_vue.svg",
   "modele": "",
   "systeme": "longue_vue"
+ },
+ {
+  "id": "longue_vue_commune",
+  "nom": "Longue-vue",
+  "type": "outil",
+  "emplacement": "longue_vue",
+  "valeur": 200,
+  "poids": 1.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Bois ciré et laiton. À sa place dans le profil, à côté de l'arme, elle permet de regarder au loin. Elle n'attaque pas.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/longue_vue.svg",
+  "modele": "",
+  "systeme": "longue_vue_commune"
  },
  {
   "id": "epee_neant",

@@ -1132,10 +1132,28 @@ def longue_vue():
 	return au_sol(p, ["lentille"])
 
 
+def longue_vue_commune():
+	"""La longue-vue du marchand : un fût de bois ciré, un seul tirage de laiton, plus fine que l'autre. Tenue en main."""
+	p = Piece("longue_vue_commune")
+	p.repere = Matrix.Rotation(math.pi, 4, "X")  # la main serre le fût, la grande lentille vers le haut
+	unie("lentille", (22, 34, 40), .04, 0, .06)
+	def bague(r, y, demi=.012):
+		p.tourner("laiton", [(r - .002, y - demi - .002), (r + .004, y - demi), (r + .006, y), (r + .004, y + demi), (r - .002, y + demi + .002)], 22, .2)
+	p.tourner("bois_poli", [(.041, -.31), (.0405, -.16), (.038, 0), (.035, .10)], 24, .3)
+	p.tourner("laiton", [(.028, .09), (.028, .27)], 22, .2)
+	bague(.041, -.30, .016)
+	bague(.035, .095, .016)
+	p.tourner("laiton", [(.028, .27), (.036, .280), (.036, .296), (.018, .300)], 22, .2)
+	p.tourner("lentille", [(.018, .296), (0, .298)], 16)
+	p.tourner("laiton", [(.041, -.345), (.046, -.342), (.046, -.316), (.041, -.31)], 22, .2)
+	p.tourner("lentille", [(0, -.338), (.024, -.336), (.042, -.331)], 22)
+	return finir(p, ["lentille"])
+
+
 PETITS = [potion_vie, grande_potion_vie, potion_mana, grande_potion_mana, potion_vitesse, potion_resistance, potion_force,
 	potion_regeneration, fiole_givre, bombe_feu, bombe_choc, bombe_fumigene, aimant, piece, livre_magicien, grimoire, casque,
 	cuirasse, epaulieres, brassards, jambieres, ceinturon, chapeau_magicien, couronne_elfe, anneau_vie, anneau_esprit,
-	anneau_elfique, collier, pendentif, gemme, cape, cape_elfe, robe_magicien, buche, longue_vue]
+	anneau_elfique, collier, pendentif, gemme, cape, cape_elfe, robe_magicien, buche, longue_vue, longue_vue_commune]
 
 
 # --- Partagé avec meubles.py ---------------------------------------------------------------
