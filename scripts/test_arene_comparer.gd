@@ -177,7 +177,9 @@ func _tenu(etal: Node3D) -> Node3D:
 # Le pied et le haut de chacun, et le héros, dans l'image.
 func _tout_se_voit(avec_le_heros := true) -> bool:
 	var camera: Camera3D = _expo._camera
-	var points: Array[Vector3] = [_heros.global_position, _heros.global_position + Vector3.UP * HEROS_M] if avec_le_heros else []
+	var points: Array[Vector3] = []
+	if avec_le_heros:
+		points.append_array([_heros.global_position, _heros.global_position + Vector3.UP * HEROS_M])
 	for etal: Node3D in _expo.etals:
 		for x: float in [-0.5, 0.5]:
 			points.append(etal.to_global(Vector3(x * etal.largeur * 0.8, 0.05, 0.0)))
