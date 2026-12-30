@@ -11,6 +11,7 @@ const Gare := preload("res://scripts/gare.gd")
 const Train := preload("res://scripts/train.gd")
 const Voie := preload("res://scripts/voie.gd")
 const Calques := preload("res://scripts/calques.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 
 var _echecs := 0
 var _carte: Node3D
@@ -307,6 +308,11 @@ func _tester_les_refus() -> void:
 	_gare._temps += float(_gare.reglages["apres_un_coup_s"])
 	_verifier(_gare.empechement() == "", "cinq secondes plus tard, il peut partir")
 	personnage.definir_pv(personnage.obtenir_pv_max())
+	PartieDecouverte.en_cours = true
+	_messages.clear()
+	_gare.partir(_gare.reglages["destinations"][0])
+	_verifier(_gare.etat == Gare.Etat.A_QUAI and _messages.size() == 1, "pendant la découverte guidée : %s" % [_messages])
+	PartieDecouverte.en_cours = false
 	var vagues := _carte.get_node_or_null("Vagues")
 	if vagues == null:
 		return

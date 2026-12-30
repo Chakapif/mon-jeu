@@ -31,6 +31,7 @@ const ChateauCassable := preload("res://scripts/chateau_cassable.gd")
 const FenetreTrain := preload("res://scripts/fenetre_train.gd")
 const Voie := preload("res://scripts/voie.gd")
 const VueDeLoin := preload("res://scripts/vue_de_loin.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PNJ_AMICAL := preload("res://scenes/pnj_amical.tscn")
 const GROUPE := &"gare"
@@ -335,6 +336,9 @@ func proposer() -> void:
 
 ## Pourquoi le train ne part pas maintenant, ou "".
 func empechement() -> String:
+	# Elle n'a qu'un fichier de partie : l'autre carte écrirait par-dessus.
+	if PartieDecouverte.en_cours:
+		return "Pas de voyage pendant la découverte."
 	var vagues := get_parent().get_node_or_null("Vagues")
 	if etat != Etat.A_QUAI:
 		return "Le train est déjà parti." + (" Il revient dans un instant." if boucle else "")
