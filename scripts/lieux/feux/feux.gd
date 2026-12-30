@@ -282,6 +282,7 @@ func _sur_pose(point: Vector3) -> void:
 	for bucher in buchers:
 		for garde: Variant in bucher.gardes:
 			if _vivant(garde) and garde.global_position.distance_to(point) < float(fiche["brule"]["rayon_m"]):
+				get_node("/root/Debug").annoncer_coup("torche")
 				Explosion.blesser(garde, roundi(garde.pv_max * float(fiche["brule"]["part"])), false, "torche")
 				garde.etourdir(fiche["brule"]["sonne_s"])
 				regle("garde brûlé")

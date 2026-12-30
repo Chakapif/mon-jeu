@@ -154,7 +154,7 @@ func _juger(bilans: Dictionary, nuits: int) -> void:
 	var tenues := func(nom: String) -> int: return bilans[nom].filter(func(b: Dictionary) -> bool: return b["tenu"]).size()
 	if bilans.has("habile"):
 		# Il en tient environ quatre sur cinq ; d'une passe à l'autre, trois à cinq.
-		_verifier(tenues.call("habile") * 5 >= nuits * 2, "un habile tient la nuit le plus souvent (%d sur %d)" % [tenues.call("habile"), nuits])
+		_verifier(tenues.call("habile") * 5 >= nuits * 3, "un habile tient la nuit le plus souvent (%d sur %d)" % [tenues.call("habile"), nuits])
 		_verifier(_moyenne(bilans["habile"], "coups") > 40.0, "et il y a de quoi se battre (%.0f coups levés contre lui)" % _moyenne(bilans["habile"], "coups"))
 	if bilans.has("moyen"):
 		_verifier(tenues.call("moyen") * 5 <= nuits * 2, "un joueur moyen la tient rarement : une seule chute, et c'est fini (%d sur %d)" % [tenues.call("moyen"), nuits])
