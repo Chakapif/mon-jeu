@@ -353,9 +353,10 @@ func _tester_la_longue_vue() -> void:
 	var p := joueur.personnage
 	var avant := [p.bilan().duplicate(), p.obtenir_pv_max(), p.caracteristique("force")]
 	joueur.inventaire.ajouter("longue_vue")
-	joueur.equiper("arme", "longue_vue")
-	_verifier(p.equipement.obtenir("arme") == "longue_vue" and avant == [p.bilan(), p.obtenir_pv_max(), p.caracteristique("force")]
-		and joueur.comparer("epee:legendaire:60:force").is_empty(), "longue-vue en main : l'arme rangée compte toujours")
+	var arme := p.equipement.obtenir("arme")
+	_verifier(joueur.equiper("longue_vue", "longue_vue") and joueur.tenir_la_longue_vue(true), "la longue-vue est prise en main")
+	_verifier(p.equipement.obtenir("arme") == arme and avant == [p.bilan(), p.obtenir_pv_max(), p.caracteristique("force")]
+		and joueur.comparer("epee:legendaire:60:force").is_empty(), "longue-vue en main : l'arme au dos compte toujours")
 	joueur.free()
 
 
@@ -444,13 +445,16 @@ func _tester_la_sauvegarde() -> void:
 	_verifier(auto.charger(eteint)["reussite"] and eteint.inventaire.vers_dictionnaire() == sac
 		and eteint.personnage.equipement.vers_dictionnaire() == portes, "la version 6 se relit système éteint, sans perdre d'objet")
 	Catalogue.forcer_systeme("caracteristiques", true)
-	# Une longue-vue en main : la tendance vient de l'arme rangée.
+	# Une ancienne partie, longue-vue à la place de l'arme : la tendance vient de l'arme
+	# rangée, qui attendait dans le sac. Chacune retrouve sa place.
+	ancien.inventaire.ajouter("baton:rare:60")
 	ancien.personnage.arme_rangee = "baton:rare:60"
 	ancien.personnage.equipement.equiper_objet("arme", "longue_vue")
 	auto.sauvegarder(Vector3.ZERO, ancien)
 	auto.charger(encore)
-	_verifier(encore.personnage.equipement.obtenir("casque") == "casque:legendaire:60:intelligence" and encore.personnage.arme_rangee == "baton:rare:60:intelligence",
-		"longue-vue en main : l'arme rangée décide")
+	_verifier(encore.personnage.equipement.obtenir("casque") == "casque:legendaire:60:intelligence" and encore.personnage.equipement.obtenir("arme") == "baton:rare:60:intelligence"
+		and encore.longue_vue_portee() == "longue_vue" and not encore.inventaire.possede("baton:rare:60:intelligence"),
+		"ancienne partie, longue-vue en main : l'arme rangée décide, et revient en main")
 	for joueur: Joueur in [ancien, relu, encore, eteint]:
 		joueur.free()
 	auto.free()
