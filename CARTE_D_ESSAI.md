@@ -553,6 +553,8 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Sol : taille d'un morceau (m) | 1.5 | 1.5 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Îlots : dérive de chaque côté (m) | 0.3 | 0.3 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Dernier assaut (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+| Ton ombre : combien à la fois | 3 | 3 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Ton ombre : secondes de coups pour la tuer, joueur moyen | 7 | 7 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
 ## Bouclier sur la touche 2
