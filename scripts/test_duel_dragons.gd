@@ -643,7 +643,7 @@ func _dix_coups(volant: Node) -> void:
 			await physics_frame
 		totaux.append(avant - cible.personnage.obtenir_pv())
 	root.get_node("Joueur").coup_donne.disconnect(ecouter)
-	_verifier(totaux[0] == 7000 and totaux[1] == 7000 * int(_duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
+	_verifier(totaux[0] == 7000 and totaux[1] == 10 * roundi(700 * _duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
 	_verifier(montres.size() == 20 and not 0 in montres, "les vingt sont montrés, aucun à zéro : %s" % [montres])
 	var chiffres: Node = root.find_child("ChiffresDegats", true, false)
 	_verifier(chiffres != null and chiffres._actifs.any(func(c: RefCounted) -> bool: return c.sorte == "en_vol"), "les chiffres du vol ont leur métal")
