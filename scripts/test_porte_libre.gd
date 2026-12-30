@@ -1,13 +1,18 @@
 extends SceneTree
 ## =============================================================================
-## test_porte_libre.gd — Plus de squelettes devant le château (carte d'essai)
+## test_porte_libre.gd — Rien devant les portes du château : ni squelette, ni décor (carte d'essai)
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_porte_libre.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
 const PORTE := Vector2(60.0, -10.0)
 const MURS := Rect2(51.0, -39.0, 78.0, 78.0)
 const MAELLE := Vector2(1.8, -6.0)
+## Le couloir qui reste libre dans l'axe de chaque porte, en mètres depuis le milieu du mur, dans
+## la rue comme dans la cour. Une statue à 9 m de la porte sud l'a déjà bouchée.
+const DEGAGE := 12.0
+const HAUTEUR := Vector2(0.6, 2.2)  # au-dessus des marches et des bordures, jusqu'à la tête
 
 var _echecs := 0
 
@@ -68,9 +73,36 @@ func _lancer() -> void:
 		"les squelettes de la porte reviennent à leur nouveau poste")
 	var proche: float = essai.map(func(p): return p.distance_to(MAELLE)).min()
 	_verifier(proche < 70.0, "quête faisable : le plus proche de Maëlle à %.0f m" % proche)
+	_portes_degagees()
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
 	_verifier(current_scene.get_node("Ennemis/SqueletteGauche1").poste.distance_to(porte_jeu) < 0.5,
 		"carte de jeu inchangée")
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Un décor posé dans l'axe d'une porte barre l'entrée, même loin derrière elle. Les murs, les
+# portes et le sol n'en sont pas ; un ennemi ou un habitant qui passe non plus.
+func _portes_degagees() -> void:
+	var portes := get_nodes_in_group(&"portes_du_chateau")
+	_verifier(portes.size() == 3, "les trois portes du château sont là (%d)" % portes.size())
+	for porte: Node3D in portes:
+		var barrent := _dans_le_couloir(porte)
+		_verifier(barrent.is_empty(), "%s : %.0f m libres devant et derrière %s" % [porte.reglages["nom"], DEGAGE, barrent])
+
+
+func _dans_le_couloir(porte: Node3D) -> Array:
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(porte.ouverture.x - 0.4, HAUTEUR.y - HAUTEUR.x, DEGAGE * 2.0)
+	var question := PhysicsShapeQueryParameters3D.new()
+	question.shape = boite
+	question.transform = porte.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3.UP * (HAUTEUR.x + HAUTEUR.y) / 2.0)
+	question.collision_mask = Calques.OBSTACLES
+	var barrent := []
+	for touche: Dictionary in porte.get_world_3d().direct_space_state.intersect_shape(question, 64):
+		var corps: Node = touche["collider"]
+		if corps is CharacterBody3D or corps.collision_layer & Calques.SOL or porte == corps or porte.is_ancestor_of(corps):
+			continue
+		barrent.append(str(corps.get_path()))
+	return barrent
