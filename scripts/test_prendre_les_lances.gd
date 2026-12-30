@@ -69,12 +69,17 @@ func _lancer() -> void:
 	_verifier(lance.zone.a_portee(), "contre elle, elle est à portée")
 	await _appuyer_f()
 	_verifier(porteur.porte() == lance, "F la prend")
+	await _images(3)
+	_verifier(porteur.consigne.visible and porteur.consigne.text == "F : la planter près du gardien",
+		"lance en main, au-dessus du héros : « %s »" % porteur.consigne.text)
+	_verifier(_lignes.any(func(l: String) -> bool: return "consigne en main" in l), "la consigne au journal")
 	_lignes.clear()
 	_verifier(not porteur.prendre(torche), "une lance en main, la torche ne se prend pas")
 	_verifier(porteur.refus.begins_with("déjà") and _lignes.any(func(l: String) -> bool: return "pas pris" in l and "déjà" in l),
 		"la raison au journal : %s" % porteur.refus)
 	porteur.poser()
 	await _images(30)
+	_verifier(not porteur.consigne.visible, "posée, la consigne s'en va")
 	_lignes.clear()
 	_heros.global_position = Vector3(26, 0.05, 0)
 	await _images(5)

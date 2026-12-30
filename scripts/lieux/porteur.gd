@@ -49,6 +49,9 @@ var _depuis := 0.0
 var _f_a_servi := false
 ## Pourquoi le dernier prendre() n'a rien fait : "" s'il a pris.
 var refus := ""
+## Ce qu'on fait de l'objet tenu (« en_main » dans objets_portes.json), au-dessus du héros
+## tant qu'il le porte.
+var consigne := Label3D.new()
 
 
 ## Celui de [param heros], créé s'il n'en a pas.
@@ -157,6 +160,7 @@ func vise() -> bool:
 
 
 func _process(delta: float) -> void:
+	_montrer_la_consigne()
 	if _objet == null:
 		return
 	_cacher_le_bouclier(true)  # un changement d'équipement en remet un neuf
@@ -350,6 +354,29 @@ func _expliquer() -> void:
 		return
 	_explique = true
 	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, F pose", 4.0)
+
+
+# « F : la planter près du gardien », tant qu'il la porte. La touche est lue dans les réglages.
+func _montrer_la_consigne() -> void:
+	var texte: String = _objet.fiche.get("en_main", "") if _objet != null else ""
+	if texte != "" and consigne.get_parent() == null:
+		consigne.position.y = 2.35
+		consigne.pixel_size = 0.001
+		consigne.font_size = 30
+		consigne.outline_size = 8
+		consigne.fixed_size = true
+		consigne.no_depth_test = true
+		consigne.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_heros.add_child(consigne)
+	var touches := InputMap.action_get_events("fouiller")
+	var touche := OS.get_keycode_string((touches[0] as InputEventKey).physical_keycode) \
+		if not touches.is_empty() and touches[0] is InputEventKey else "?"
+	var voulu := "%s : %s" % [touche, texte] if texte != "" else ""
+	if consigne.text != voulu:
+		consigne.text = voulu
+		if voulu != "":
+			_noter("consigne en main : « %s »" % voulu)
+	consigne.visible = voulu != ""
 
 
 # F sans rien à portée : celui qui s'affichait presque, et à combien il était.
