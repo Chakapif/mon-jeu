@@ -90,6 +90,8 @@ var souris_gardee := false
 var gauche_tourne_le_heros := false
 ## A et D servent à autre chose : ils ne tournent rien. Demandé par soldat/avion.gd.
 var a_d_prises := false
+## A et D font les pas de côté, Q et E tournent. Demandé par le Soldat du futur, à pied.
+var a_d_de_cote := false
 ## Vrai pendant la rotation à la souris.
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
@@ -143,7 +145,9 @@ func _process(delta: float) -> void:
 	# A/D tournent le héros, en plus de la souris. Sans « a_d_tournent », ce sont des pas
 	# de côté quand elle le tourne.
 	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
-	if pivot != 0.0 and clavier_tourne():
+	if a_d_de_cote:
+		pivot = Input.get_axis("pas_gauche", "pas_droite")
+	if pivot != 0.0 and (clavier_tourne() or a_d_de_cote and not a_d_prises):
 		tourner(-pivot * vitesse_pivot_clavier * delta, 0.0, true)
 
 	# En déplacement, la caméra revient derrière le héros, en ralentissant à la fin.
