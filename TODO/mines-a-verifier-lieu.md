@@ -1,6 +1,6 @@
 # Les mines, le lieu : à vérifier avant la fusion
 
-Contrôle léger déjà fait : `test_mines_lieu`, `test_mines`, `test_reglages_cartes` et `test_monde` passent. Une manche 7 entière (71 vivants à la fois) est entrée dans le tombeau en 70 s, sans un seul gobelin coincé ni tombé.
+Contrôle léger déjà fait : `test_mines_lieu`, `test_mines`, `test_reglages_cartes` et `test_monde` passent. Manche 7 : les 71 premiers ennemis, le plus qu'il y ait à la fois, sont tous dans le tombeau en 70 s, aucun coincé ni tombé. Les 36 suivants n'ont pas été vus, car personne ne tuait les premiers. Mesuré une fois, avant de baisser le palier et de reculer les statues.
 
 ## Tests à passer
 
