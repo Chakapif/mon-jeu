@@ -121,6 +121,8 @@ func _ready() -> void:
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
+		if Catalogue.systeme_actif("canon_de_la_tour"):  # ailleurs, il est dans essai.tscn
+			add_child(load("res://scenes/canon_de_la_tour.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):

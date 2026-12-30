@@ -14,10 +14,10 @@ var _evenement: Node
 
 
 func _lancer() -> void:
-	print("\n-- Carte de jeu : inchangée --")
+	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu")
-	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0 and _donjon.get_node_or_null("DonjonOuvert") == null,
-		"le réglage y reste à 12 m, et le donjon n'est pas ouvert")
+	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 0.0 and not _donjon.has_node("DonjonOuvert/Haut/Tremplin"),
+		"le donjon y est ouvert, sans tremplin")
 
 	await _ouvrir("essai")
 	_verifier(current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"], "carte d'essai chargée")
@@ -75,7 +75,7 @@ func _tester_hauteur() -> void:
 		"saut de %.1f m avant, %.1f m maintenant (%.1f fois), soit %.1f m au-dessus de la cour" % [
 		avant, apres, apres / avant, _joueur.global_position.y])
 	_verifier(Catalogue.lister_differences().any(func(d: Dictionary) -> bool: return d["cle"] == "tremplin_donjon_hauteur_m"),
-		"F1 a sa case pour revenir à 12 m")
+		"F1 a sa case pour l'enlever")
 	var autres := current_scene.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool:
 		return "reglages_propres" in n and n != _tremplin)
 	var hauteurs := autres.map(func(n: Node) -> float:

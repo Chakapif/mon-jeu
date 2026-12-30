@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/canon.tscn" id="canon"]
+
+[node name="Canon" instance=ExtResource("canon")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 68.69, 18.5, 11.36)
+ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)

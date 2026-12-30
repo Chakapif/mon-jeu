@@ -24,7 +24,7 @@
 	],
 	"etat": "jouable",
 	"issue": 245,
-	"passer_au_jeu": "Mettre \"tour_ouverte\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "Déjà sur la carte de jeu.",
 	"noeud": "",
 	"systeme": "tour_ouverte"
 }

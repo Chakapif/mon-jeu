@@ -26,11 +26,18 @@ extends Node3D
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Bousculade := preload("res://scripts/bousculade.gd")
 
 enum Etage { DEHORS, DEDANS, EN_HAUT }
 
 ## Un ennemi plus large ne passe pas la porte (m).
 const RAYON_MAX := 0.8
+## Secondes entre deux regards sur le héros et les ennemis.
+const PAS_DU_GUET := 0.25
+## Ce qu'un ennemi de mêlée atteint depuis le bout de sa route (m), à plat et en hauteur.
+const PORTEE_DES_COUPS := 2.0
+const HAUTEUR_DES_COUPS := 2.0
+const GLISSE_AU_PLUS_S := 3.0
 
 ## Rotation du bâtiment entier.
 @export var orientation_degres := 0.0
@@ -64,6 +71,7 @@ var _entree_ms := 0
 var _calques := {}  # corps de la scène -> son calque, rendu une fois ouvert
 var _entres := {}   # ennemis déjà notés dans le fichier de partie
 var _deja_creux := false
+var _perche_s := 0.0  # depuis quand le héros est là où personne ne peut le frapper
 
 @onready var _batiment: StaticBody3D = get_parent()
 
@@ -128,6 +136,8 @@ func _suivre_le_joueur() -> void:
 	var etage := Etage.DEHORS
 	if porte(ici):
 		etage = Etage.EN_HAUT if au_sommet(ici) else Etage.DEDANS
+	if ennemis_entrent:
+		_faire_glisser(joueur, etage == Etage.EN_HAUT)
 	if etage == _etage:
 		return
 	var debug := get_node("/root/Debug")
@@ -140,6 +150,40 @@ func _suivre_le_joueur() -> void:
 	elif etage == Etage.DEHORS:
 		debug.noter("tour", "sorti : " + nom)
 	_etage = etage
+
+
+# Aucun abri : là où la route des ennemis s'arrête trop loin ou trop bas pour frapper (un
+# créneau, le toit d'une tourelle), le héros ne tient pas. Passé « glisse_des_toits_s »
+# secondes (reglages.json ; 0 : jamais), il glisse vers le bout de cette route, de plus en
+# plus vite. S'il est encore retenu, il y est posé.
+func _faire_glisser(joueur: CharacterBody3D, en_haut: bool) -> void:
+	var delai := Catalogue.reglage("glisse_des_toits_s")
+	var navigation := Navigation.pour(self)
+	if delai <= 0.0 or not en_haut or not navigation.batiments_prets():
+		_perche_s = 0.0
+		return
+	var ici := joueur.global_position
+	var route: PackedVector3Array = navigation.chemin(_batiment.to_global(entree_dedans), ici)
+	if route.is_empty():
+		return
+	var vers := route[-1] - ici
+	if Vector2(vers.x, vers.z).length() <= PORTEE_DES_COUPS and -vers.y < HAUTEUR_DES_COUPS:
+		_perche_s = 0.0
+		return
+	_perche_s += PAS_DU_GUET
+	if _perche_s < delai:
+		return
+	var debug := get_node("/root/Debug")
+	if _perche_s < delai + PAS_DU_GUET:
+		debug.noter("tour", "perché hors d'atteinte, il glisse : %s, à %.1f m du sol" % [nom, _batiment.to_local(ici).y])
+	if _perche_s > delai + GLISSE_AU_PLUS_S:
+		joueur.global_position = route[-1] + Vector3.UP * 0.1
+		joueur.velocity = Vector3.ZERO
+		joueur.reset_physics_interpolation()
+		_perche_s = 0.0
+		debug.noter("tour", "retenu, ramené sur le toit : " + nom)
+		return
+	Bousculade.bousculer(joueur, vers, 1.2 + (_perche_s - delai) * 0.8)
 
 
 func _suivre_les_ennemis() -> void:
@@ -253,7 +297,7 @@ func _changer_les_collisions() -> void:
 		corps.collision_layer = _calques[corps]
 	ouvert = true
 	var guet := Timer.new()
-	guet.wait_time = 0.25
+	guet.wait_time = PAS_DU_GUET
 	guet.timeout.connect(_suivre_le_joueur)
 	if ennemis_entrent:
 		guet.timeout.connect(_suivre_les_ennemis)

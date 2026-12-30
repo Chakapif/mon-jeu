@@ -12,7 +12,7 @@
 	"trace": "\\[tour\\] arrivé en haut : donjon",
 	"reglages": [
 		{
-			"nom": "Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu)",
+			"nom": "Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme le donjon fermé)",
 			"fichier": "scripts/batiment_ouvert.gd",
 			"cle": "orientation_degres"
 		},
@@ -24,7 +24,7 @@
 	],
 	"etat": "jouable",
 	"issue": 245,
-	"passer_au_jeu": "Mettre \"donjon_ouvert\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "Déjà sur la carte de jeu, sans tremplin sur le toit (tremplin_donjon_hauteur_m à 0 dans scripts/bdd/data/reglages.json) ni coffre personnel.",
 	"noeud": "",
 	"systeme": "donjon_ouvert"
 }

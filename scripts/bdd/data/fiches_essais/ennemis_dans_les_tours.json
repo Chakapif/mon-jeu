@@ -12,6 +12,11 @@
 	"trace": "\\[tour\\] ennemi entré : ",
 	"reglages": [
 		{
+			"nom": "Secondes avant de glisser d'un créneau ou d'une tourelle hors de portée (0 : jamais)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "glisse_des_toits_s"
+		},
+		{
 			"nom": "Temps pour forcer la porte, seul (s)",
 			"fichier": "scripts/porte_battante.gd",
 			"cle": "resistance_s"
@@ -24,7 +29,7 @@
 	],
 	"etat": "jouable",
 	"issue": 252,
-	"passer_au_jeu": "Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter \"jeu\" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"passer_au_jeu": "Déjà sur la carte de jeu, pour le donjon et la tour de guet (systemes_reserves.json dit sur quelles cartes).",
 	"noeud": "",
 	"systeme": "ennemis_dans_les_tours"
 }

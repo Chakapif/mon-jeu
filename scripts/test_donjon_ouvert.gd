@@ -1,6 +1,6 @@
 extends SceneTree
-## Le donjon ouvert (carte d'essai) : un vrai joueur entre par la porte, monte
-## jusqu'au toit, redescend, et n'est coincé nulle part. Carte de jeu inchangée.
+## Le donjon ouvert (carte de jeu et carte d'essai) : un vrai joueur entre par la porte,
+## monte jusqu'au toit, redescend, et n'est coincé nulle part.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_donjon_ouvert.gd
 ## Code de sortie 1 si un test échoue.
 
@@ -61,12 +61,16 @@ func _lignes(categorie: String) -> Array:
 
 
 func _lancer() -> void:
-	print("\n-- Carte de jeu : inchangée --")
+	# Les ennemis de cette carte : test_batiments_carte_de_jeu.gd.
+	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu")
-	_verifier(_donjon.get_node_or_null("DonjonOuvert") == null and _donjon.rotation == Vector3.ZERO
-		and _donjon.find_children("*", "CollisionShape3D", false, false).all(
-			func(f: CollisionShape3D) -> bool: return not f.disabled and f.shape is BoxShape3D),
-		"donjon plein, non tourné, collisions d'origine")
+	_calmer()
+	var ici: Node3D = _donjon.get_node_or_null("DonjonOuvert")
+	_verifier(ici != null and ici.ouvert and not ici.has_node("Haut/Tremplin"), "le donjon est ouvert, sans tremplin sur le toit")
+	await _tester_porte(ici.get_node("PorteBattante"), 3.5)
+	await _tester_trajets()
+	_tester_reprise([["salle", _monde(0, SOL, 0)], ["volée", _monde(0, 7.05, -4.74)], ["estrade", _monde(-1, ESTRADE, 4.8)]])
+	await _tester_places(7, 0.8, [30.0, 11.8, 4.5])
 
 	print("\n-- Carte d'essai --")
 	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
@@ -99,10 +103,10 @@ func _lancer() -> void:
 
 # Rien ne doit attaquer ni pousser le joueur pendant les mesures.
 func _calmer() -> void:
-	for noeud: String in ["BulleEnnemis", "Vagues"]:
+	for noeud: String in ["BulleEnnemis", "Vagues", "Essais/EvenementManche", "Essais/DragonVolant"]:
+		if current_scene.carte == "jeu" and not current_scene.has_node(noeud):
+			continue  # la carte de jeu n'a pas tout cela
 		current_scene.get_node(noeud).process_mode = Node.PROCESS_MODE_DISABLED
-	current_scene.get_node("Essais/EvenementManche").process_mode = Node.PROCESS_MODE_DISABLED
-	current_scene.get_node("Essais/DragonVolant").process_mode = Node.PROCESS_MODE_DISABLED
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -139,7 +143,10 @@ func _tester_porte(porte: Node3D, devant: float) -> void:
 	await essai.call("ouverte, on passe", true)
 	_poser(porte.global_transform * Vector3(0, 0.05, 0))
 	await _appuyer_f(porte)
-	_verifier(not porte.ouverte and absf(porte.to_local(_joueur.global_position).z) > 0.4, "sur le seuil, elle l'écarte et se referme")
+	if Catalogue.systeme_actif(porte.SYSTEME):  # « clic_ce_qui_est_vise » : elle se ferme toujours
+		_verifier(not porte.ouverte and absf(porte.to_local(_joueur.global_position).z) > 0.4, "sur le seuil, elle l'écarte et se referme")
+	else:  # la carte de jeu garde la règle d'avant
+		_verifier(porte.ouverte, "sur le seuil, elle ne se referme pas sur lui")
 	await _appuyer_f(porte)
 	_poser(porte.global_transform * Vector3(0, 0.05, -devant + 1.0))
 	await _appuyer_f(porte)

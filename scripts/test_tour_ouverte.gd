@@ -1,7 +1,7 @@
 extends "res://scripts/test_donjon_ouvert.gd"
-## La tour de guet ouverte (carte d'essai) : un vrai joueur ouvre la porte, monte
-## le colimaçon jusqu'au sommet, redescend, et n'est coincé nulle part. Carte de
-## jeu inchangée. Les outils (trajet, caméra) sont ceux du test du donjon.
+## La tour de guet ouverte (carte de jeu et carte d'essai) : un vrai joueur ouvre la
+## porte, monte le colimaçon jusqu'au sommet, redescend, et n'est coincé nulle part.
+## Les outils (trajet, caméra) sont ceux du test du donjon.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tour_ouverte.gd
 ## Code de sortie 1 si un test échoue.
 
@@ -14,12 +14,17 @@ var _porte: Node3D
 
 
 func _lancer() -> void:
-	print("\n-- Carte de jeu : inchangée --")
+	# Les ennemis de cette carte : test_batiments_carte_de_jeu.gd.
+	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu", "Tour_Guet")
-	_verifier(_donjon.get_node_or_null("TourOuverte") == null and get_nodes_in_group("batiments_ouverts").is_empty()
-		and _donjon.find_children("*", "CollisionShape3D", false, false).all(
-			func(f: CollisionShape3D) -> bool: return not f.disabled and not f.shape is ConcavePolygonShape3D),
-		"tour pleine, collisions d'origine")
+	_calmer()
+	var ici: Node3D = _donjon.get_node_or_null("TourOuverte")
+	_verifier(ici != null and ici.ouvert, "la tour est ouverte")
+	_escalier = ici.get_node("Salle/Escalier")
+	await _tester_porte(ici.get_node("PorteBattante"), 3.0)
+	await _tester_montee()
+	_tester_reprise([["salle", _au(270, 2.0, 0.0)], ["escalier", _sur_marche(500, 2.4)], ["sommet", _au(300, 2.0, SOMMET - SOL_TOUR)]])
+	await _tester_places(6, 0.7, [30.0, 17.5, 11.0, 6.0, 3.3], AXE)
 
 	print("\n-- Carte d'essai --")
 	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
