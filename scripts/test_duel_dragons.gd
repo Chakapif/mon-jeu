@@ -763,11 +763,13 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 			var loin: float = _heros.global_position.distance_to(volant.cible.global_position)
 			portee["arme" if combat._a_portee(volant.cible, Catalogue.obtenir_capacite("coup_puissant")["portee"]) \
 				else "pres" if loin < pres else "loin"] += PAS
-			if _bavard and fmod(b["s"], 2.0) < PAS * 0.5:
+			if _bavard and int(b["s"] / 2.0) != int((b["s"] - PAS) / 2.0):
 				var ecart: Vector3 = volant.cible.global_position - _heros.global_position
-				_dire("à %.0f s : cible à %.1f m à plat, %+.1f m en hauteur ; pas %s, palier %d, vie %d %%" % [b["s"],
-					Vector2(ecart.x, ecart.z).length(), ecart.y, _duel.vol.Pas.keys()[_duel.vol.pas], _duel.vol.palier(),
-					roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max())])
+				var sous_lui: Vector3 = _attaques._sol(volant.cible.global_position)
+				_dire("à %.0f s : cible à %.1f m à plat, %+.1f m en hauteur ; héros à %.0f m du sol, lui %s ; pas %s, palier %d, vie %d %%" % [b["s"],
+					Vector2(ecart.x, ecart.z).length(), ecart.y, _heros.global_position.y - _attaques._sol(_heros.global_position).y,
+					"sans sol dessous" if sous_lui == volant.cible.global_position else "à %.0f m du sol" % (volant.cible.global_position.y - sous_lui.y),
+					_duel.vol.Pas.keys()[_duel.vol.pas], _duel.vol.palier(), roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max())])
 		if b["s"] >= ultime_a and volant.cible != null and volant.cible.est_vivant():
 			ultime_a = INF
 			var fois: float = volant.cible.get("fois") if volant.cible.get("fois") != null else 1.0
