@@ -13,7 +13,6 @@ dépôt propre à l'envoyeur, contrôlée, puis envoyée telle quelle, sans jama
   ouvrir tous | <sujet…>       (lanceur) ces agents peuvent envoyer pour de vrai ; les autres, seulement à blanc
   fermer                       (lanceur) plus aucun envoi
   adopter <branche> <sujet>    (lanceur) confie à un agent une branche à nous, déjà sur GitHub
-  accepter <PR> <commit>       (lanceur) les images de cette PR, à ce commit, sont acceptées
   poser-gh <archive> <sha256>  (lanceur) pose le gh de l'envoyeur, si l'archive officielle a bien cette empreinte
 """
 import fcntl
@@ -214,8 +213,8 @@ def dehors():
 GH_PERMIS = {("pr", "list"), ("pr", "view"), ("pr", "create"), ("pr", "edit"), ("pr", "ready"), ("issue", "view")}
 
 
-def gh(objet, verbe, *arguments, fusion=False):
-    if (objet, verbe) not in GH_PERMIS and not (fusion and (objet, verbe) == ("pr", "merge")):
+def gh(objet, verbe, *arguments):
+    if (objet, verbe) not in GH_PERMIS:
         raise RuntimeError(f"gh {objet} {verbe} n'est pas dans la liste")
     fini = subprocess.run([str(GH), objet, verbe, *arguments, "-R", GITHUB], env=dehors(), cwd=ENVOIS / "travail",
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
@@ -547,60 +546,8 @@ class Envoyeur:
             champs += ",isDraft,headRefName,headRefOid,baseRefName,mergeable,files,reviews"
         return {demande["genre"]: numero, "lu": json.loads(gh(demande["genre"], "view", str(numero), "--json", champs))}
 
-    def fusionner(self, sujet, demande, cle):
-        """Éteinte tant que « fusion » n'est pas à vrai dans les réglages, et réservée aux intégrateurs nommés là."""
-        blanc = demande.get("a_blanc") is True
-        if self.reglages.get("fusion") is not True and not blanc:
-            raise Refus("la fusion depuis le serveur est éteinte")
-        if sujet not in self.reglages.get("integrateurs", []):
-            raise Refus("la fusion est réservée aux intégrateurs")
-        numero = demande.get("numero")
-        if type(numero) is not int or not 0 < numero < 10**6:
-            raise Refus("donne le numéro de la PR")
-        champs = "number,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable"
-        pr = json.loads(gh("pr", "view", str(numero), "--json", champs))
-        tete = pr["headRefOid"]
-        manques = {"elle n'est pas ouverte": pr["state"] != "OPEN", "elle est en brouillon": pr["isDraft"],
-                   "elle ne va pas dans main": pr["baseRefName"] != "main",
-                   "sa branche n'est pas une branche chantier- à nous": pr["isCrossRepository"] or not pr["headRefName"].startswith("chantier-"),
-                   "GitHub ne la dit pas fusionnable (conflit, ou calcul en cours)": pr["mergeable"] != "MERGEABLE",
-                   "ses images ne sont pas acceptées à ce commit": lire_json(ENVOIS / "acceptees.json", {}).get(str(numero)) != tete}
-        if raisons := [mot for mot, manque in manques.items() if manque] + lots_verts(demande.get("lots"), tete):
-            raise Refus(*(f"PR {numero} : {raison}" for raison in raisons))
-        if blanc:
-            return dict(pr=numero, mot="à blanc : elle peut entrer, rien n'est fusionné")
-        gh("pr", "merge", str(numero), "--merge", "--match-head-commit", tete, fusion=True)
-        return dict(pr=numero, commit=tete, mot="fusionnée")
 
-
-def lots_verts(lots, tete):
-    """Chaque lot de tests nommé doit porter sur ce commit, être fini, et n'avoir ni échec ni erreur de script."""
-    if not isinstance(lots, list) or not lots or not all(isinstance(x, str) and re.fullmatch(r"\d{1,6}", x) for x in lots):
-        return ["donne les numéros de ses lots de tests"]
-    raisons = []
-    for lot in lots:
-        trouves = list((JEU / "lots").glob(f"{lot.zfill(6)}-*.json"))
-        if len(trouves) != 1:
-            raisons.append(f"lot {lot} introuvable")
-            continue
-        dossier = trouves[0].with_suffix("")
-        demandes = [lire_json(JEU / "taches" / tache / "demande.json", {}) for tache in json.loads(trouves[0].read_text())["ids"]]
-        # déposé par un agent du serveur, le commit est noté « 12 lettres, puis d'où il part »
-        essayes = {str(d.get("commit")).split(",")[0] for d in demandes}
-        if not demandes or not all(len(c) >= 12 and tete.startswith(c) for c in essayes) or any((d.get("cmd") or [""])[0] != "jeu-test" for d in demandes):
-            raisons.append(f"lot {lot} : ce ne sont pas les tests de ce commit")
-        elif not all(test_vert(dossier, d["nom"]) for d in demandes):
-            raisons.append(f"lot {lot} : un test n'est pas vert, ou pas fini")
-    return raisons
-
-
-def test_vert(dossier, nom):
-    fin, texte = dossier / f"{nom}.fin", dossier / f"{nom}.log"
-    return (fin.exists() and texte.exists() and fin.read_text().split()[:1] == ["0"]
-            and not re.search(r"[EÉ]CHEC|SCRIPT ERROR", texte.read_text(errors="replace")))
-
-
-VERBES = {"branche": Envoyeur.branche, "pr": Envoyeur.pr, "prete": Envoyeur.prete, "lire": Envoyeur.lire, "fusionner": Envoyeur.fusionner}
+VERBES = {"branche": Envoyeur.branche, "pr": Envoyeur.pr, "prete": Envoyeur.prete, "lire": Envoyeur.lire}
 
 
 def noter(*champs):
@@ -683,8 +630,7 @@ def journal(nombre="40"):
 def etat():
     reglages = lire_json(ENVOIS / "reglages.json", {})
     print(f"mots privés : {len(reglages.get('empreintes', []))} ; auteur réglé : {'oui' if reglages.get('auteur') else 'non'} ; "
-          f"gh de l'envoyeur : {'posé' if GH.exists() else 'absent'} ; "
-          f"fusion : {'ALLUMÉE' if reglages.get('fusion') is True else 'éteinte'} ; intégrateurs : {', '.join(reglages.get('integrateurs', [])) or 'aucun'}")
+          f"gh de l'envoyeur : {'posé' if GH.exists() else 'absent'}")
     print("envois ouverts pour :", ", ".join(lire_json(ENVOIS / "ouverts.json", [])) or "personne", "; demandes en attente :", len(list((ENVOIS / "demandes").glob("*.json"))))
     for branche, fiche in lire_json(ENVOIS / "branches.json", {}).items():
         print(f"  {branche} ({fiche['sujet']}) {fiche['tete'][:9]}, {fiche['heure']}")
@@ -697,12 +643,12 @@ def empreintes(chemin):
     demander = lambda nom: subprocess.run(["git", "config", nom], capture_output=True, text=True, check=True).stdout.strip()
     auteur = reglages.get("auteur") or dict(nom=demander("user.name"), courriel=demander("user.email"))   # celui du dépôt où l'on se trouve
     print(json.dumps(dict(sel=sel, empreintes=[empreinte(sel, s) for s in suites], longueur=max([s.count(" ") + 1 for s in suites], default=1),
-                          auteur=auteur, fusion=reglages.get("fusion") is True, integrateurs=reglages.get("integrateurs", []))))
+                          auteur=auteur)))
 
 
 def regler():
     reglages = json.load(sys.stdin)
-    if set(reglages) != {"sel", "empreintes", "longueur", "auteur", "fusion", "integrateurs"}:
+    if set(reglages) != {"sel", "empreintes", "longueur", "auteur"}:
         sys.exit("envoyeur : réglages inattendus, passe d'abord par « empreintes »")
     preparer_depot()
     ecrire(ENVOIS / "reglages.json", json.dumps(reglages))
@@ -749,16 +695,6 @@ def confier(envoyeur, branche, sujet):
     noter("lanceur", "adopter", "ACCEPTÉ", f"branche {branche}", f"commit {tete}", f"confiée à {sujet}")
 
 
-def accepter(numero, commit):
-    if not re.fullmatch(r"\d{1,6}", numero) or not COMMIT.fullmatch(commit):
-        sys.exit("envoyeur : accepter <numéro de PR> <commit entier>")
-    preparer_depot()
-    acceptees = lire_json(ENVOIS / "acceptees.json", {})
-    acceptees[str(int(numero))] = commit
-    ecrire(ENVOIS / "acceptees.json", json.dumps(acceptees, indent=1))
-    noter("lanceur", "accepter", "ACCEPTÉ", f"pr {int(numero)}", f"commit {commit}")
-
-
 def poser_gh(archive, attendue):
     donnees = Path(archive).read_bytes()
     if hashlib.sha256(donnees).hexdigest() != attendue:
@@ -771,7 +707,7 @@ def poser_gh(archive, attendue):
 
 COMMANDES = {"recevoir": recevoir, "traiter": traiter, "journal": journal, "etat": etat, "empreintes": empreintes, "regler": regler,
              "ouvrir": ouvrir, "fermer": fermer,
-             "adopter": adopter, "accepter": accepter, "poser-gh": poser_gh}
+             "adopter": adopter, "poser-gh": poser_gh}
 if __name__ == "__main__":
     os.umask(0o077)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDES:

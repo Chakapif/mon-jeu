@@ -45,11 +45,10 @@ def titre(): return next(x for x in a if x.startswith("--title="))[8:]
 def jointes(): return [[x, pathlib.Path(x.split("#")[0]).read_bytes()[:4].hex()] for i, x in enumerate(a) if a[i - 1] == "--attach"]
 if a[:2] == ["pr", "list"]: print(json.dumps([dict(p, headRefOid=tete(p["headRefName"])) for p in prs if p["headRefName"] == option("--head")]))
 elif a[:2] == ["pr", "create"]: prs.append(dict(number=len(prs) + 1, state="OPEN", isDraft="--draft" in a, isCrossRepository=False, url="adresse", baseRefName="main", mergeable="MERGEABLE", headRefName=option("--head"), titre=titre(), texte=open(option("--body-file")).read(), images=jointes()))
-elif a[1] in ("edit", "ready", "merge"):
+elif a[1] in ("edit", "ready"):
     p = prs[int(a[2]) - 1]
     if a[1] == "edit": p.update(titre=titre(), texte=open(option("--body-file")).read(), images=jointes())
-    elif a[1] == "ready": p["isDraft"] = False
-    else: assert option("--match-head-commit") == tete(p["headRefName"]); p["state"] = "MERGED"
+    else: p["isDraft"] = False
 elif a[1] == "view" and a[0] == "pr" and int(a[2]) <= len(prs): p = prs[int(a[2]) - 1]; print(json.dumps(dict(p, headRefOid=tete(p["headRefName"]))))
 elif a[1] == "view": print(json.dumps(dict(number=int(a[2]), title="lue")))
 etat.write_text(json.dumps(prs))
@@ -366,41 +365,6 @@ class TestEnvoyeur(unittest.TestCase):
             E.gh("pr", "merge", "1")
         with self.assertRaises(RuntimeError):
             E.gh("repo", "delete")
-
-    # ---- la fusion, éteinte
-    def test_fusion(self):
-        tete = self.commit("lac.gd", "extends Node\n")
-        self.accepte(quoi="branche")
-        self.accepte(quoi="pr", titre="Le lac", texte="x")
-        demande = dict(quoi="fusionner", numero=1, lots=["12"])
-        self.refuse("éteinte", **demande)
-        self.regler(fusion=True, integrateurs=["autre"])
-        self.refuse("réservée", **demande)
-        self.regler(integrateurs=["lac"])
-        self.refuse("éteinte", **demande)
-        self.refuse("brouillon", **demande, a_blanc=True)
-        self.regler(fusion=True, integrateurs=["lac"])
-        erreur = self.refuse("brouillon", **demande)
-        self.assertIn("images ne sont pas acceptées", erreur)
-        self.assertIn("lot 12 introuvable", erreur)
-        self.accepte(quoi="prete")
-        E.accepter("1", tete)
-        lot, tache = self.jeu / "lots/000012-tests-lac", self.jeu / "taches/000013-t"
-        lot.mkdir(parents=True)
-        tache.mkdir(parents=True)
-        lot.with_suffix(".json").write_text(json.dumps(dict(ids=["000013-t"])))
-        (tache / "demande.json").write_text(json.dumps(dict(nom="t", commit=self.base, cmd=["jeu-test", "t"])))
-        self.refuse("pas les tests de ce commit", **demande)
-        (tache / "demande.json").write_text(json.dumps(dict(nom="t", commit=tete, cmd=["jeu-test", "t"])))
-        self.refuse("pas vert, ou pas fini", **demande)
-        (lot / "t.fin").write_text("0 3 10Mo 000013-t\n")
-        (lot / "t.log").write_text("ECHEC : x\n")
-        self.refuse("pas vert, ou pas fini", **demande)
-        (lot / "t.log").write_text("OK\n")
-        (tache / "demande.json").write_text(json.dumps(dict(nom="t", commit=tete[:12] + ", dossier du PC", cmd=["jeu-test", "t"])))
-        self.assertIn("rien n'est fusionné", self.accepte(**demande, a_blanc=True)["mot"])
-        self.accepte(**demande)
-        self.assertEqual("MERGED", json.loads((self.jeu / "prs.json").read_text())[0]["state"])
 
     # ---- autour
     def test_une_panne_ne_dit_rien_de_prive(self):

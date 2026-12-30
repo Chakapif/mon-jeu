@@ -54,7 +54,7 @@ envois regler                           recevoir les réglages, déjà passés p
 envois poser-gh <archive> <sha256>      poser le gh de l'envoyeur (2.108 au moins, pour les images)
 ```
 
-Les réglages restent hors du dépôt, sur le PC : `{"mots": ["…"], "integrateurs": [], "fusion": false}`. Les mots n'en
+Les réglages restent hors du dépôt, sur le PC : `{"mots": ["…"]}`. Les mots n'en
 partent pas : dans le dépôt du jeu, `envoyeur.py empreintes <réglages.json>` écrit leurs empreintes salées, à donner à
 `envois regler`. Les mots se comparent un à un, sans accents ni majuscules. Sans liste, tout est refusé. L'auteur habituel
 est celui du `git config` du dépôt du PC.
@@ -67,12 +67,3 @@ l'action « envoyer ». Il faut `bwrap`, `systemd`, `git`, et `gh` déjà connec
 c'est `gh` qui la donne à `git` au moment de l'envoi.
 
 Essais : `python3 outils/serveur/envoyeur/test_envoyeur.py` (faux GitHub, rien ne part).
-
-## La fusion, éteinte
-
-`envoyer fusionner <PR> --lots <numéros>` est écrite et refuse tout tant que `"fusion": true` n'est pas dans les réglages ;
-avec `--a-blanc`, un intégrateur peut déjà vérifier qu'une PR est prête à entrer.
-Allumée, elle ne servira qu'aux sujets nommés dans `integrateurs`, une PR à la fois, et demandera : PR ouverte, hors
-brouillon, vers `main`, sans conflit ; lots de tests finis et verts sur ce commit exact ; images acceptées à ce commit
-par le lanceur (`envois accepter <PR> <commit>`). C'est l'intégrateur qui choisit les bons lots : l'outil vérifie qu'ils
-sont verts, pas qu'ils suffisent.
