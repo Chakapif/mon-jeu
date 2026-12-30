@@ -127,12 +127,12 @@ func _lancer() -> void:
 # Chaque sort lancé pour de bon sur le mannequin ; les vues suivent l'apparition de sa fumée.
 func _les_sorts(combat: Node) -> void:
 	_cacher_l_interface()
-	var cible := _ennemis[0]
+	var cible: Node3D = _ennemis[0]
 	var camera := Camera3D.new()
 	camera.fov = 40.0
 	_scene.add_child(camera)
 	var milieu := (_joueur.global_position + cible.global_position) / 2.0
-	var cote := _joueur.devant().cross(Vector3.UP).normalized()
+	var cote: Vector3 = _joueur.devant().cross(Vector3.UP).normalized()
 	camera.look_at_from_position(cible.global_position - _joueur.devant() * 1.5 + cote * 3.2 + Vector3.UP * 1.6,
 		cible.global_position.lerp(milieu, 0.2) + Vector3.UP * 1.0)
 	camera.current = true
