@@ -54,6 +54,8 @@ L'ordre est fixe, puisque chaque élément ouvre le suivant. Les bonus s'ajouten
 À 0 %, le Sorcier ne meurt pas : le Néant le rend immortel. Il faut encore rapporter la foudre.
 
 ### Le temps : 3 minutes par passage
+Le temps qui reste est toujours à l'écran. Quand il est fini, une phrase le dit, et chez le Ver on le voit : il nous avale, ressort du sable et nous recrache (« renvoi » dans `terre.json`).
+
 Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'est le temps qu'on a pour battre le miniboss et revenir. S'il arrive au bout :
 
 - il **détruit au hasard un des éléments posés** et **regagne 20 % de vie**, puis **remet sa barrière tout de suite** ;
