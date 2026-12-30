@@ -42,6 +42,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const SYSTEME := "epreuves"
 const CHEMIN := "res://scripts/bdd/data/epreuves.json"
 const OFFRANDE := "epreuve"    # la clé de ses fiches chez offrandes.gd
+const OBJETS_A_PRENDRE := "Trois objets à prendre"
 const LOIN_DU_CORPS_M := 12    # au plus, pour trouver où poser les trois objets
 const DENIVELE_M := 0.8        # au plus, entre le milieu et chacun
 const REFUS := Color(1.0, 0.5, 0.4)
@@ -380,7 +381,7 @@ func _poser_les_objets(ligne: Dictionary, depuis := Vector3.INF) -> void:
 	var choix: Array[Dictionary] = []
 	for i in ligne["cles"].size():
 		choix.append({"nom": noms[i], "objets": [ligne["cles"][i]]})
-	var fiche := {"cle": OFFRANDE, "ligne": ligne, "choix": choix, "accepte": _peut_prendre, "groupe": Balise.GROUPE,
+	var fiche := {"cle": OFFRANDE, "ligne": ligne, "choix": choix, "accepte": _peut_prendre, "groupe": Balise.GROUPE, "nom_sur_la_carte": OBJETS_A_PRENDRE,
 		"centre": _vagues._au_sol(Vector3(ligne["x"], 0.0, ligne["z"]))}
 	if depuis != Vector3.INF:
 		fiche["depuis"] = depuis

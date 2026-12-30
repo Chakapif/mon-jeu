@@ -133,7 +133,7 @@ func _cranes() -> Array:
 # Le crâne doré est là, sur les trois objets, et le suivi dit d'en prendre un.
 func _se_rappellent() -> bool:
 	var cranes := _cranes()
-	return cranes.size() == 1 and cranes[0]["monde"].distance_to(_a_plat(_fiches_du_coin()[0]["centre"])) < 4.0 \
+	return cranes.size() == 1 and cranes[0].get("nom") == "Trois objets à prendre" and cranes[0]["monde"].distance_to(_a_plat(_fiches_du_coin()[0]["centre"])) < 4.0 \
 		and "Ogre des cimes est vaincu : prends un objet" in _suivi()
 
 

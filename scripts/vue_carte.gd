@@ -25,6 +25,7 @@ const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
 const Marques := preload("res://scripts/marques_parchemin.gd")
 const IMAGE := preload("res://assets/carte/carte_monde.png")
 const DEMI_MONDE := 250.0
+const MARGE_DU_NOM := 6.0  # pixels, son contour compris
 
 const COULEUR_ENNEMI := Color(0.95, 0.08, 0.08)
 const COULEUR_PNJ := Color(0.10, 1.00, 0.25)
@@ -114,7 +115,8 @@ func direction_joueur() -> Vector2:
 ## --- Repères ---------------------------------------------------------------
 
 ## Les repères qui tombent dans la zone montrée, dans l'ordre de dessin.
-## Chacun : {genre, monde, ecran, symbole}, et "icone" pour un personnage qui en a une.
+## Chacun : {genre, monde, ecran, symbole}, "icone" pour un personnage qui en a une, et "nom"
+## pour un crâne doré (la donnée « nom_sur_la_carte » de son nœud).
 func reperes() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	var zone := _zone_visible()
@@ -143,6 +145,7 @@ func reperes() -> Array[Dictionary]:
 		_ajouter(liste, zone, "fantome", au_sol(fantome))
 	for balise: Node3D in get_tree().get_nodes_in_group("epreuves_ouvertes"):
 		_ajouter_au_bord(liste, zone, "epreuve", au_sol(balise))
+		liste[-1]["nom"] = balise.get_meta("nom_sur_la_carte", "Gardien")
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D:
 			var etat: String = pnj.etat_quete() if pnj.has_method("etat_quete") else ""
@@ -241,7 +244,8 @@ func _draw() -> void:
 				_dessiner_crane(p, COULEUR_FANTOME)
 			"epreuve":
 				_dessiner_crane(p, COULEUR_QUETE)
-				_ecrire_nom(p, "Gardien")
+				var largeur := ThemeDB.fallback_font.get_string_size(repere["nom"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+				_ecrire_nom(Vector2(milieu_du_nom(p.x, largeur), p.y), repere["nom"])
 			"pnj":
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
@@ -362,6 +366,12 @@ func _forme(points: PackedVector2Array, couleur: Color) -> void:
 func _ecrire_nom(p: Vector2, nom: String) -> void:
 	if noms_des_lieux:
 		_ecrire(p + Vector2(0.0, 22.0), nom, 14, Color.WHITE)
+
+
+## Un nom large de [param largeur], près du bord : son milieu se décale pour qu'il reste entier.
+func milieu_du_nom(x: float, largeur: float) -> float:
+	var demi := minf(largeur / 2.0 + MARGE_DU_NOM, size.x / 2.0)
+	return clampf(x, demi, size.x - demi)
 
 
 ## Texte centré sur p, avec un contour sombre.

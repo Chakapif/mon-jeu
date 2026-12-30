@@ -59,7 +59,7 @@ Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par t
   ensemble : est-ce clair ? Sac plein, le corps ne bloque pas : l'appui suivant prend quand même l'objet.
 - [ ] Partir sans choisir, puis revenir bien plus tard : ils sont encore là. Le crâne doré reste sur la carte, et à gauche la ligne
   « L'Ogre des cimes est vaincu : prends un objet », même pendant les vagues. Sans colonne ni flèche.
-- [ ] Sur la grande carte, ce crâne s'appelle encore « Gardien », alors qu'il est mort. À changer ?
+- [ ] Sur la grande carte, ce crâne s'appelle « Trois objets à prendre » : lisible, et entier au bord de la carte ?
 
 ### Quitter, mourir, recommencer
 

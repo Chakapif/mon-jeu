@@ -43,7 +43,7 @@ func _ready() -> void:
 ## {"cle": qui les pose, "centre": Vector3, "choix": [{"nom", "objets": clés du catalogue}]}.
 ## Et si besoin : "depuis", le corps d'où ils tombent ; "accepte", appelée avec le choix que
 ## le héros veut prendre, qui répond faux s'il doit rester là ; "groupe", où entre un des
-## choix tant qu'ils sont là.
+## choix tant qu'ils sont là, avec "nom_sur_la_carte" (vue_carte.gd).
 func poser(fiche: Dictionary) -> void:
 	_fiches.append(fiche)
 	var choix: Array = fiche["choix"]
@@ -51,6 +51,7 @@ func poser(fiche: Dictionary) -> void:
 	for rang in choix.size():
 		_montrer(fiche, choix[rang], _au_sol(ou[rang]))
 	if fiche.has("groupe"):
+		_vues()[-1].set_meta("nom_sur_la_carte", fiche["nom_sur_la_carte"])
 		_vues()[-1].add_to_group(fiche["groupe"])
 
 
