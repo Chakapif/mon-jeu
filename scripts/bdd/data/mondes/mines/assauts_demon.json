@@ -8,8 +8,8 @@
 		"vie": 74000,
 		"_venue": "noir_s : les torches s'éteignent une par une. pas_s : quand le sol tremble. arrive_s : il surgit. pont : où, en x et z ; de là il marche jusqu'à « place ».",
 		"noir_s": 5.0, "pas_s": [2.6, 4.2, 5.4, 6.3], "arrive_s": 7.0, "rallume_s": 4.0, "pont": [0, -84],
-		"_poids_au_tombeau": "Dans le tombeau, il l'abîme comme tant de gobelins. La herse ne l'arrête pas.",
-		"poids_au_tombeau": 12,
+		"_poids_au_tombeau": "Dans le tombeau, il l'abîme comme tant de gobelins. À casse_la_herse_m de la porte, la herse cède.",
+		"poids_au_tombeau": 12, "casse_la_herse_m": 5,
 		"butin": {
 			"argent": [500, 900],
 			"objets": [{ "objet": "epee", "poids": 1 }, { "objet": "arc", "poids": 1 }, { "objet": "baton", "poids": 1 }],

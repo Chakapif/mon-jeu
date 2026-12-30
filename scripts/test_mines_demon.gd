@@ -56,7 +56,11 @@ func _appeler() -> void:
 
 
 func _allumees() -> int:
-	return current_scene.get_node("Lieu").torches.filter(func(t: Node3D) -> bool: return t.visible).size()
+	return _torches().filter(func(t: Node3D) -> bool: return t.visible).size()
+
+
+func _torches() -> Array:
+	return current_scene.get_node("Lieu").torches
 
 
 func _sa_venue() -> void:
@@ -163,12 +167,14 @@ func _il_marche() -> void:
 	_verifier(corps.global_position.distance_to(de) > 6.0, "vers le héros, %.1f m en deux secondes" % corps.global_position.distance_to(de))
 	_heros.global_position = Lieu.place("depart") + Vector3.UP * 0.1
 	var vie: float = root.get_node("Joueur").assaut.vie
+	var fermee: bool = _vagues.get_node("Herse").baissee()
 	for i in 40:
 		corps._pause = 9.0
 		await _secondes(0.5)
 		if Assaut.dans_la_cour(corps.global_position):
 			break
 	await _secondes(1.0)
+	_verifier(fermee and not _vagues.get_node("Herse").baissee(), "la herse baissée cède devant lui")
 	_verifier(Assaut.dans_la_cour(corps.global_position) and root.get_node("Joueur").assaut.vie < vie, "jusque dans le tombeau, qu'il abîme (%s)" % corps.global_position)
 
 
@@ -194,7 +200,7 @@ func _il_s_en_va() -> void:
 	_vagues.commande(PackedStringArray(["stop"]))
 	await _secondes(1.5)
 	_verifier(_demon.corps == null and _demon.etape == _demon.Etape.ATTEND and _vagues._retenues.is_empty(), "il n'est plus là")
-	_verifier(_allumees() == 12, "les douze torches brûlent")
+	_verifier(_allumees() == _torches().size(), "les %d torches brûlent sur %d" % [_allumees(), _torches().size()])
 
 
 func _sa_mort() -> void:
@@ -214,5 +220,5 @@ func _sa_mort() -> void:
 	_verifier(is_instance_valid(corps) and not corps.butin.is_empty(), "un objet l'attend sur son corps : %s" % corps.butin)
 	_verifier(joueur.inventaire.pieces >= bourse + 500, "et de l'or dans la bourse")
 	await _secondes(5.0)
-	_verifier(_allumees() == 12, "les torches se rallument")
+	_verifier(_allumees() == _torches().size(), "les torches se rallument, %d sur %d" % [_allumees(), _torches().size()])
 	_verifier(_demon.etape == _demon.Etape.ATTEND and is_instance_valid(corps), "son corps reste jusqu'à la fouille")

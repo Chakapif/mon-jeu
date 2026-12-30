@@ -73,6 +73,7 @@ func _physics_process(delta: float) -> void:
 		Etape.NOIR:
 			_approcher(delta)
 		Etape.COMBAT:
+			_casser_la_herse()
 			_abimer_le_tombeau(delta)
 
 
@@ -129,9 +130,6 @@ func _sortir() -> void:
 	corps.embrase.connect(_sur_embrase)
 	corps.mort.connect(_sur_mort)
 	corps.sortir()
-	var herse := _vagues.get_node_or_null("Herse")
-	if herse != null:
-		herse.casser()  # aucun abri : il entre où il veut
 	get_tree().call_group("impact", "secouer", 0.5)
 	get_node("/root/Sons").jouer("rugissement", corps.global_position + Vector3.UP * 4.0)
 	_annoncer("arrive")
@@ -159,6 +157,15 @@ func _conseiller(attaque: String) -> void:
 func _sur_embrase() -> void:
 	_vagues._dire(reglages()["mots"]["embrase"], Color(1.0, 0.45, 0.3))
 	change.emit()
+
+
+# Aucun abri : le héros enfermé dans le tombeau le voit entrer.
+func _casser_la_herse() -> void:
+	var herse := _vagues.get_node_or_null("Herse")
+	if herse != null and herse.baissee() and corps.est_sorti() \
+			and corps.global_position.distance_to(Lieu.place("porte")) < float(reglages()["casse_la_herse_m"]):
+		herse.casser()
+		get_tree().call_group("impact", "secouer", 0.4)
 
 
 # Le combat se joue dans la salle : le mener au tombeau coûte cher.
