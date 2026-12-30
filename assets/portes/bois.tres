@@ -5,7 +5,7 @@
 
 [resource]
 resource_name = "bois_de_la_porte"
-albedo_color = Color(0.52, 0.45, 0.38, 1)
+albedo_color = Color(0.68, 0.6, 0.5, 1)
 albedo_texture = ExtResource("image")
 metallic_specular = 0.25
 roughness = 0.85

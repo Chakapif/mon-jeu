@@ -3,14 +3,14 @@ shader_type spatial;
 // les côtés, pour que chaque barreau se détache de ce qui est derrière lui.
 uniform sampler2D image : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform vec3 teinte : source_color = vec3(0.6, 0.63, 0.67);
-uniform vec3 arete : source_color = vec3(0.85, 0.87, 0.9);
+uniform vec3 teinte : source_color = vec3(0.36, 0.38, 0.385);
+uniform vec3 arete : source_color = vec3(0.54, 0.56, 0.565);
 uniform vec3 rouille : source_color = vec3(0.36, 0.24, 0.17);
 uniform float milieu = 0.09;      // la clarté moyenne de l'image : elle est presque unie, on ne garde que ses écarts
-uniform float marques : hint_range(0.0, 20.0) = 7.0;
+uniform float marques : hint_range(0.0, 20.0) = 5.0;
 uniform float part_rouille : hint_range(0.0, 1.0) = 0.25;
 uniform float cotes : hint_range(0.0, 1.0) = 0.45;    // ce qu'il reste de clarté sur les côtés d'un barreau
-uniform float neutre : hint_range(0.0, 1.0) = 0.6;    // le feu réchauffe la pierre et le bois ; le fer reste gris
+uniform float neutre : hint_range(0.0, 1.0) = 0.75;   // le feu réchauffe la pierre et le bois ; le fer reste gris
 uniform float metal : hint_range(0.0, 1.0) = 0.3;
 uniform float rugueux : hint_range(0.0, 1.0) = 0.48;
 varying vec3 normale;
