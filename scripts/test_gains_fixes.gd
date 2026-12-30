@@ -15,6 +15,7 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
+const CHEMIN := "user://test_gains_fixes.json"
 const Butin := preload("res://scripts/butin.gd")
 const PARTIE_D_AVANT := {
 	"personnage": {"nom": "Héros", "classe": "mj", "niveau": 42,
@@ -144,3 +145,39 @@ func _tester_la_sauvegarde() -> void:
 	_joueur.charger_dictionnaire(relue)
 	_verifier(GainsFixes.deja(_joueur, "ennemi:roi_du_tumulus"), "ce qui est gagné se sauvegarde avec la partie")
 	_verifier(_joueur.personnage.arme_de_combat() == "epee:legendaire:40", "le légendaire est toujours là")
+	print("\n-- Le vrai fichier de partie")
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	var ancien: String = sauvegarde.chemin
+	sauvegarde.chemin = CHEMIN
+	_joueur.victoires_ordinaires = 7
+	_verifier(sauvegarde.sauvegarder(Vector3.ZERO, _joueur), "la partie s'écrit")
+	var relu: Node = (_joueur.get_script() as GDScript).new()
+	_verifier(sauvegarde.charger(relu)["reussite"], "et se relit")
+	_verifier(relu.gains_fixes == ["ennemi:roi_du_tumulus"] and relu.victoires_ordinaires == 7,
+		"ce qui est gagné et les victoires reviennent : %s, %d" % [relu.gains_fixes, relu.victoires_ordinaires])
+	_verifier(relu.personnage.obtenir_niveau() == 42 and relu.personnage.arme_de_combat() == "epee:legendaire:40"
+		and relu.inventaire.vers_dictionnaire().has("hache:legendaire:30") and relu.inventaire.vers_dictionnaire().has("arc:epique:41"),
+		"le niveau, l'arme et le sac légendaires reviennent du fichier")
+	relu.free()
+	# Une partie écrite avant ce système : aucun champ « gains_fixes ».
+	var texte := FileAccess.get_file_as_string(CHEMIN)
+	var lu: Dictionary = JSON.parse_string(texte)
+	_retirer_les_gains(lu)
+	var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(lu))
+	fichier.close()
+	var ancienne: Node = (_joueur.get_script() as GDScript).new()
+	var resultat: Dictionary = sauvegarde.charger(ancienne)
+	_verifier(resultat["reussite"] and ancienne.gains_fixes.is_empty() and ancienne.personnage.obtenir_niveau() == 42
+		and ancienne.personnage.arme_de_combat() == "epee:legendaire:40",
+		"un fichier d'avant se relit : rien de gagné, niveau et légendaires gardés (%s)" % resultat.get("raison", ""))
+	ancienne.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CHEMIN))
+	sauvegarde.chemin = ancien
+
+
+func _retirer_les_gains(valeur) -> void:
+	if valeur is Dictionary:
+		valeur.erase("gains_fixes")
+		for cle in valeur:
+			_retirer_les_gains(valeur[cle])

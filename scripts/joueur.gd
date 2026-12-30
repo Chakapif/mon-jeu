@@ -21,6 +21,7 @@ extends Node
 ## `preload("res://scripts/joueur.gd").new()`.
 
 const Talents := preload("res://scripts/talents.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -672,8 +673,7 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
-	if not gains_fixes.is_empty() or victoires_ordinaires > 0:
-		donnees["gains_fixes"] = {"sources": gains_fixes.duplicate(), "victoires": victoires_ordinaires}
+	GainsFixes.ecrire(self, donnees)
 	if not compagnon.is_empty():
 		donnees["compagnon"] = compagnon.duplicate(true)
 	if sorts_vus != null:
@@ -734,14 +734,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var recus = donnees.get("cadeaux")
 	cadeaux = recus.duplicate() if recus is Array else null
-	var gagnes = donnees.get("gains_fixes")
-	gains_fixes = []
-	victoires_ordinaires = 0
-	if gagnes is Dictionary:  # une partie d'avant : rien de gagné, rien de perdu
-		if gagnes.get("sources") is Array:
-			gains_fixes = gagnes["sources"].filter(func(source) -> bool: return source is String)
-		var victoires = gagnes.get("victoires")
-		victoires_ordinaires = maxi(int(victoires), 0) if victoires is float or victoires is int else 0
+	GainsFixes.lire(self, donnees)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
