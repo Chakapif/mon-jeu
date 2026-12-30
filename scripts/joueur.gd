@@ -105,6 +105,9 @@ var barre_objets: Array = _barre_lue([])
 ## Son loup (loup_de_la_carte.gd) : {"sorte", "vie", "couche", "lieu"}, {} sans lui. Il
 ## appartient à la partie : la mort qui fait tout perdre l'emporte.
 var compagnon := {}
+## Son œuf, puis son dragon (oeuf_de_la_carte.gd) : {"etape", "reste_s", "feu"}, {} sans
+## lui. Il appartient à la partie : la mort qui fait tout perdre l'emporte.
+var dragon := {}
 
 ## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
 ## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
@@ -686,6 +689,18 @@ static func _compagnon_lu(lu) -> Dictionary:
 	return propre
 
 
+# Une étape inconnue : pas de dragon. Un temps abîmé : l'étape reprend du début.
+static func _dragon_lu(lu) -> Dictionary:
+	if not lu is Dictionary or not lu.get("etape") in ["porte", "couve", "petit", "grand"]:
+		return {}
+	var propre := {"etape": lu["etape"]}
+	for champ: String in ["reste_s", "feu"]:
+		var valeur = lu.get(champ)
+		if (valeur is float or valeur is int) and is_finite(valeur) and valeur >= 0.0:
+			propre[champ] = float(valeur)
+	return propre
+
+
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
 	var donnees := {
@@ -718,6 +733,8 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["cadeaux"] = cadeaux.duplicate()
 	if not compagnon.is_empty():
 		donnees["compagnon"] = compagnon.duplicate(true)
+	if not dragon.is_empty():
+		donnees["dragon"] = dragon.duplicate(true)
 	if sorts_vus != null:
 		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	if not inventaire.proteges.is_empty():
@@ -734,6 +751,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	tenir_la_longue_vue(false)  # avant sa vie : une partie moins en forme passerait pour un coup reçu
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	compagnon = _compagnon_lu(donnees.get("compagnon"))
+	dragon = _dragon_lu(donnees.get("dragon"))
 	var donnees_personnage = donnees.get("personnage", {})
 	talents.commencer_le_chargement()
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
