@@ -622,10 +622,35 @@ func _les_trolls() -> void:
 	troll.coup_leve.baisser()
 	await _secondes(2.0)
 	_verifier(_vu("alerte"), "baissée : le cercle reprend")
+	var grand: Node3D = _de_la_sorte("grand_troll", 1)[0]
 	await _secondes(0.6)
 	_verifier(_foule.a_terre() and not _vagues._prendre_une_place(troll), "à terre, le troll attend")
+	grand.global_position = _heros.global_position + Vector3(0.0, 0.0, -9.0)
+	grand.charger(Vector3.BACK, 9.0)
+	_verifier(grand.charge == grand.Charge.AUCUNE, "le grand troll aussi : pas de charge sur un héros à terre")
+	while _foule.a_terre():
+		await _secondes(IMAGE)
+	grand.charger(Vector3.BACK, 9.0)
+	_verifier(grand.charge == grand.Charge.ANNONCE, "debout, il peut la lancer")
+	grand._annuler_la_charge()
 	await _rien_autour()
-	var grand: Node3D = _de_la_sorte("grand_troll", 1)[0]
+	_entourer(9, 1.5)
+	troll.global_position = _heros.global_position + Vector3(20.0, 0.0, 0.0)
+	troll.coup_leve.lever(Vector3.RIGHT)
+	troll.coup_leve._reste = 0.5
+	_vagues._avant_le_suivant = 0.0
+	_verifier(_vagues._prendre_une_place(gobelins[0]), "une masse levée à 20 m de lui ne fait taire personne")
+	troll.coup_leve.baisser()
+	await _rien_autour()
+	_entourer(9, 1.5)
+	while not _foule.en_alerte() or _foule._chute_dans > 0.03:
+		await _secondes(IMAGE)
+	troll.global_position = _heros.global_position + Vector3(2.5, 0.0, 0.0)
+	troll.coup_leve.lever(Vector3.LEFT)
+	_foule._compte_dans = 0.1
+	await _secondes(0.15)
+	_verifier(not _foule.a_terre(), "une masse levée au tout dernier moment : il reste debout pour en sortir")
+	await _rien_autour()
 	_entourer(9, 1.5)
 	await _secondes(0.6)
 	grand.charge = grand.Charge.ANNONCE

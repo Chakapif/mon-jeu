@@ -514,6 +514,8 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	_enroler(ennemi, id)
 	if _est_chasseur(id) and "equipage" in ennemi:
 		ennemi.equipage.map(_regler_a_bord)
+	if _foule != null and "peut_charger" in ennemi:
+		ennemi.peut_charger = _foule.laisse_lever_une_masse
 	paquet["membres"].append(ennemi)
 	if not garde.is_empty():
 		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
@@ -692,8 +694,8 @@ func _en_ultime() -> bool:
 
 
 ## Avec « foule_qui_presse », tous ceux qui le touchent frappent, chacun à son rythme et
-## jamais deux au même instant. Autour de l'instant où une masse retombe, personne : le héros
-## a le temps de comprendre et de sortir.
+## jamais deux au même instant. Autour de l'instant où une masse retombe sur le héros,
+## personne : il a le temps de comprendre et de sortir.
 func _prendre_une_place(ennemi: Node3D) -> bool:
 	if _foule == null:
 		return _prendre_une_place_comptee(ennemi)
@@ -705,9 +707,13 @@ func _prendre_une_place(ennemi: Node3D) -> bool:
 	return true
 
 
+# Une masse qui tombe ailleurs, sur la porte par exemple, ne retient personne.
 func _avec_la_masse(touche_dans: float) -> bool:
-	var apres := touche_dans - _hache_retombe_dans()
-	return apres > -AVANT_LA_MASSE_S and apres < APRES_LA_MASSE_S
+	return _vivants.any(func(ennemi: Node3D) -> bool:
+		if not ennemi.coup_leve is CoupDeBrute or not ennemi.coup_leve.leve() or not ennemi.coup_leve.touche(_joueur.global_position):
+			return false
+		var apres: float = touche_dans - ennemi.coup_leve.retombe_dans()
+		return apres > -AVANT_LA_MASSE_S and apres < APRES_LA_MASSE_S)
 
 
 ## Quelques-uns frappent à la fois, les autres attendent leur tour derrière. Et jamais

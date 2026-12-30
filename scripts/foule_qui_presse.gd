@@ -113,7 +113,7 @@ func laisse_frapper() -> bool:
 	return not _au_sol or garde == 0.0 or _combat.stats.pv_courants > garde * _combat.stats.pv_max
 
 
-## Un héros à terre ne pourrait pas sortir de la zone rouge.
+## Un héros à terre ne pourrait pas sortir de la zone rouge, ni s'écarter d'une charge.
 func laisse_lever_une_masse() -> bool:
 	return not _au_sol
 
@@ -369,7 +369,9 @@ func _suivre_le_cercle(delta: float) -> void:
 	if _en_alerte:
 		_chute_dans -= delta
 		if _chute_dans <= 0.0 and _heros.is_on_floor():
-			_renverser()
+			_compter()  # une masse a pu se lever depuis le dernier compte
+			if not _gros_coup:
+				_renverser()
 		return
 	var apres := float(fiche["apres_s"][clampi(_vagues.numero, 1, fiche["apres_s"].size()) - 1])
 	_encercle_depuis = minf(_encercle_depuis + delta, apres)
