@@ -57,6 +57,10 @@ const SURSIS := 0.005
 ## La mana affichée suit la barre à ce rythme : l'interface n'est pas refaite à chaque image.
 const ENTRE_DEUX_ECRITURES := 0.1
 const DEJA_VU := "user://tisseombre.cfg"
+## Un habitant qui l'a vu faire s'en souvient (« reactions » de pnjs.json) : un fait de la
+## mémoire du monde de ce héros, « fait:<habitant>_a_vu_le_vide ».
+const A_VU := "fait:%s_a_vu_le_vide"
+const RECUL_S := 0.35         # le temps de son pas en arrière
 
 static var _reglages := {}
 
@@ -115,6 +119,7 @@ func _ready() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_donnees = get_node("/root/Joueur")
 	_donnees.coup_donne.connect(_sur_coup_donne)
+	_combat.capacite_lancee.connect(_sur_sort_lance)
 	var garde := ConfigFile.new()
 	explique = garde.load(DEJA_VU) == OK and bool(garde.get_value("tisseombre", "explique", false))
 	# Le jeu se ferme pour de bon : L'Abandon se paie avant que la partie s'écrive. Un plantage,
@@ -493,6 +498,34 @@ func _sur_coup_donne(_cible: Node3D, sort: String, _voulu: int, pris: int, evite
 		_faits += pris
 	if sort == TRAIT and (pris > 0 or evite == CoupDonne.MANNEQUIN):
 		_rendre(float(reglages()["rend"][TRAIT]))
+
+
+# Un de ses sorts, sous les yeux d'un habitant qui a quelque chose à en dire : une fois par
+# héros, écrit dans sa mémoire du monde (memoire_du_monde.gd), qui se perd avec lui.
+func _sur_sort_lance(capacite: Dictionary) -> void:
+	if _combat.facon != self or capacite.get("facon", "") != SYSTEME:
+		return
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		var reaction: Dictionary = pnj.donnees.get("reactions", {}).get(SYSTEME, {})
+		if reaction.is_empty() or _joueur.global_position.distance_to(pnj.global_position) > float(reaction["rayon_m"]):
+			continue
+		var fait := A_VU % pnj.id_pnj
+		if _donnees.histoire.sait(fait):
+			continue
+		_donnees.histoire.noter(fait)
+		_reagir(pnj, reaction)
+
+
+## Il recule d'un pas, loin du héros, se tourne vers lui et le dit.
+func _reagir(pnj: Node3D, reaction: Dictionary) -> void:
+	var loin := (pnj.global_position - _joueur.global_position) * Vector3(1, 0, 1)
+	var pas := loin.normalized() * float(reaction["recul_m"]) if loin.length() > 0.01 else Vector3.ZERO
+	pnj.create_tween().tween_property(pnj, "global_position", pnj.global_position + pas, RECUL_S)
+	pnj.tourner_vers(_joueur.global_position)
+	var nom: String = pnj.donnees["nom"]
+	_joueur.get_node("Ciblage").message("%s : « %s »" % [nom, reaction["phrase"]], float(reaction["duree_s"]))
+	_noter("%s, à %.1f m, recule d'un pas et dit : « %s » (mémoire du monde : %s)" % [nom,
+		_joueur.global_position.distance_to(pnj.global_position), reaction["phrase"], A_VU % pnj.id_pnj])
 
 
 # --- L'Abandon ------------------------------------------------------------------------
