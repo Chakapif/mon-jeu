@@ -159,6 +159,20 @@ func _maudit_reste(e: Node3D) -> float:
 	return 0.0
 
 
+## Ce que la mana gagne dans l'image où le trait touche (la mana qui revient seule à part).
+func _saut_de_mana_au_trait() -> int:
+	_frappes.clear()
+	_combat._recharges.clear()
+	_combat.lancer(Tisseombre.TRAIT)
+	var avant := _p.obtenir_mana()
+	for i in 240:
+		await physics_frame
+		if _frappes.any(func(f: Array) -> bool: return f[0] == Tisseombre.TRAIT):
+			return _p.obtenir_mana() - avant
+		avant = _p.obtenir_mana()
+	return 9999
+
+
 ## Le trait part pour de bon (incantation comprise) et a le temps de toucher.
 func _trait() -> bool:
 	_combat._recharges.clear()
@@ -237,10 +251,9 @@ func _tisseur() -> void:
 	var avant := _maudit_reste(e)
 	var lignes := _traces.size()
 	_p.definir_mana(roundi(_p.obtenir_mana_max() * 0.5))
-	await _trait()
-	var mana := _p.obtenir_mana()
+	var saut := await _saut_de_mana_au_trait()
 	_verifier(avant < 9.5 and _maudit_reste(e) > 11.0, "la malédiction relancée (%.1f s, puis %.1f s)" % [avant, _maudit_reste(e)])
-	_verifier(mana < roundi(_p.obtenir_mana_max() * 0.56), "rien de rendu (mana %d)" % mana)
+	_verifier(saut < roundi(_p.obtenir_mana_max() * 0.05), "rien de rendu au moment du coup (%+d de mana)" % saut)
 	_verifier(_dit(lignes, "trait", "tisseur", "relancée"), "le journal le dit")
 
 
