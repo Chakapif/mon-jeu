@@ -5,7 +5,7 @@ extends SceneTree
 ## Il faut un écran (réel ou virtuel) : outils/beaux_sorts/avant_apres.sh le trouve.
 ##   godot --path . --fixed-fps 60 --resolution 1280x720 --audio-driver Dummy \
 ##         -s res://outils/beaux_sorts/avant_apres.gd -- <dossier> explosion,foudre
-## Effets connus : explosion, explosion_ennemie, foudre, niveau.
+## Effets connus : explosion, explosion_ennemie, foudre, niveau, bouclier, meteores.
 
 const Signes := preload("res://scripts/signes/signes.gd")
 const LIEU := Vector3(-96, 0, -48)  # une plaine dégagée (photos.gd)
@@ -17,9 +17,13 @@ const INSTANTS := {
 	"explosion_ennemie": [3, 10, 20, 45, 200],
 	"foudre": [1, 4, 10, 30, 150],
 	"niveau": [10, 30, 55, 80, 100],
+	"bouclier": [4, 15, 40, 120, 132],  # la dernière : il vient de finir
+	"meteores": [2, 30, 90, 200, 260],  # la dernière : il s'éteint
 }
+## L'image où l'effet finit, pour ceux qu'on arrête soi-même.
+const ARRET := {"bouclier": 121, "meteores": 201}
 ## Combien d'images attendre après la dernière photo : rien ne doit rester.
-const FIN := {"explosion": 260, "explosion_ennemie": 260, "foudre": 160, "niveau": 30}
+const FIN := {"explosion": 260, "explosion_ennemie": 260, "foudre": 160, "niveau": 30, "bouclier": 60, "meteores": 200}
 
 var _carte: Node3D
 var _joueur: CharacterBody3D
@@ -28,6 +32,7 @@ var _dossier := ""
 var _ici := LIEU
 var _soleils := {}
 var _ambiances := {}
+var _cercle: Node3D
 
 
 func _initialize() -> void:
@@ -107,9 +112,12 @@ func _lumiere(nuit: bool) -> void:
 
 
 func _cadrer(effet: String, ligne: String) -> void:
-	var but := _ici + (Vector3(0, 1.1, 0) if effet == "niveau" else DEVANT + Vector3(0, 0.6, 0))
+	var sur_lui := effet in ["niveau", "bouclier"]
+	var but := _ici + (Vector3(0, 1.1, 0) if sur_lui else DEVANT + Vector3(0, 0.6, 0))
 	if ligne.ends_with("pres"):
-		var oeil := but + (Vector3(1.6, 0.6, 3.2) if effet == "niveau" else Vector3(2.6, 1.6, 4.6))
+		var oeil := but + (Vector3(1.6, 0.6, 3.2) if sur_lui else Vector3(2.6, 1.6, 4.6))
+		if effet == "meteores":
+			oeil = but + Vector3(5.0, 4.5, 9.5)
 		_cam.fov = 50.0
 		_cam.look_at_from_position(oeil, but)
 	else:
@@ -132,10 +140,18 @@ func _jouer(effet: String, ligne: String) -> Array:
 			var scene := Signes.scene_de_niveau(self, preload("res://scenes/effets/montee_niveau.tscn"))
 			print("niveau : ", scene.resource_path)
 			_joueur.add_child(scene.instantiate())
+		"bouclier":
+			_sorts_talents().bulle_levee.emit()
+		"meteores":
+			_cercle = _effets_heros().cercler_de_feu(_carte, centre, 7.0)
 	var noms := []
 	var deja := 0
 	for i in INSTANTS[effet].size():
 		var image: int = INSTANTS[effet][i]
+		if ARRET.has(effet) and image >= ARRET[effet] and deja < ARRET[effet]:
+			await _attendre(ARRET[effet] - deja)
+			deja = ARRET[effet]
+			_arreter(effet)
 		await _attendre(image - deja)
 		deja = image
 		var nom := "%s_%s_%d" % [effet, ligne, i + 1]
@@ -144,10 +160,29 @@ func _jouer(effet: String, ligne: String) -> Array:
 	await _attendre(FIN[effet])
 	var restes := 0
 	for n in _carte.get_children():
-		if String(n.name).begins_with("Bel"):
+		if String(n.name).begins_with("Bel") or n.name == &"BouclierMagique" or (n == _cercle and n.is_inside_tree()):
 			restes += 1
 	print("%s %s : %d effet(s) encore là après la fin" % [effet, ligne, restes])
 	return noms
+
+
+func _arreter(effet: String) -> void:
+	if effet == "bouclier":
+		_sorts_talents().bulle_finie.emit(false)
+	elif effet == "meteores":
+		_effets_heros().eteindre_le_cercle(_cercle)
+
+
+func _sorts_talents() -> Node:
+	for n in _joueur.find_children("*", "", true, false):
+		if n.has_signal("bulle_levee"):
+			return n
+	print("[ECHEC] pas de sorts de talents sur le héros (système arbre_talents ?)")
+	return null
+
+
+func _effets_heros() -> Node:
+	return preload("res://scripts/sorts_heros/effets_sorts_heros.gd").de(_carte)
 
 
 func _attendre(images: int) -> void:
