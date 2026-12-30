@@ -10,7 +10,7 @@ const Liste := preload("res://scripts/liste_a_tester.gd")
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
-const INTRODUCTION := "baton"  # une ligne de la carte d'essai, cochée au clic par ce test
+const INTRODUCTION := "histoire_04"  # une ligne que « Y aller » ne coche pas : ce test la coche au clic
 
 var _echecs := 0
 var _panneau: Node
