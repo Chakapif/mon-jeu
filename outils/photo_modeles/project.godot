@@ -1,0 +1,12 @@
+; Mini-projet de l'outil photo-modeles : pas le jeu, donc un démarrage rapide.
+config_version=5
+
+[application]
+
+config/name="Photo de modeles"
+config/features=PackedStringArray("4.8")
+boot_splash/show_image=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

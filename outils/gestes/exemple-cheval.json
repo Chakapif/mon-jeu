@@ -1,0 +1,61 @@
+{
+ "racine": [
+  "Armature.001",
+  "Torso3"
+ ],
+ "sol": [
+  "Bone.037",
+  "FF.L"
+ ],
+ "teinte": [
+  0.22,
+  0.17,
+  0.14
+ ],
+ "os": {
+  "Bone.012": "Torso2",
+  "Bone.013": "Torso2",
+  "Bone.014": "Torso",
+  "Bone.015": "Back",
+  "Bone.016": "Back",
+  "Bone": "Neck1",
+  "Bone.001": "Neck1",
+  "Bone.002": "Neck1",
+  "Bone.003": "Neck2",
+  "Bone.004": "Neck2",
+  "Bone.005": "Neck3",
+  "Bone.006": "Head",
+  "Bone.041": "Head",
+  "Bone.048": "Tail1",
+  "Bone.049": "Tail2",
+  "Bone.050": "Tail2",
+  "Bone.051": "Tail3",
+  "Bone.052": "Tail4",
+  "Bone.053": "Tail5",
+  "Bone.054": "Tail6",
+  "Bone.055": "Tail7",
+  "Bone.019": "BackLeg.L",
+  "Bone.021": "BackUpperLeg.L",
+  "Bone.023": "BackLowerLeg.L",
+  "Bone.025": "FFB.L",
+  "Bone.029": "FrontUpperLeg.L",
+  "Bone.031": "FrontUpperLeg.L",
+  "Bone.033": "FrontLowerLeg.L",
+  "Bone.035": "FF.L",
+  "Bone.037": "FF.L",
+  "Bone.020": "BackLeg.R",
+  "Bone.022": "BackUpperLeg.R",
+  "Bone.024": "BackLowerLeg.R",
+  "Bone.026": "FFB.R",
+  "Bone.030": "FrontUpperLeg.R",
+  "Bone.032": "FrontUpperLeg.R",
+  "Bone.034": "FrontLowerLeg.R",
+  "Bone.036": "FF.R",
+  "Bone.038": "FF.R"
+ },
+ "redresse": [
+  90,
+  0,
+  0
+ ]
+}

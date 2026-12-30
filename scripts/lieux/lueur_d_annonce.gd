@@ -7,9 +7,11 @@ extends Node3D
 ##     var lueur := LueurDAnnonce.poser(lieu, [centre], 2.9, fiche["lueur"], false)
 ##     lueur.suivre(0.4)      de 0, elle commence, à 1, il frappe
 ##     lueur.finir()
+##     LueurDAnnonce.epargner(ennemi)      il garde ses couleurs : seul le sol rougeoie
 ## Réglages : « lueur » d'un lieu. Couleurs : comme le liseré, braise ou doré.
 
 const MEURT_S := 0.25
+const EPARGNES := 1 << 16  # calque d'affichage que ces lampes n'éclairent pas
 
 var _energie := 1.0
 var _lampes: Array[OmniLight3D] = []
@@ -24,6 +26,7 @@ static func poser(parent: Node3D, points: Array, rayon: float, reglage: Dictiona
 		var lampe := OmniLight3D.new()
 		lampe.light_color = Color(str(reglage["parer" if se_pare else "esquiver"]))
 		lampe.light_specular = 0.2
+		lampe.light_cull_mask = ~EPARGNES
 		lampe.omni_range = rayon * float(reglage["portee"])
 		lampe.omni_attenuation = 0.8
 		lueur.add_child(lampe)
@@ -31,6 +34,12 @@ static func poser(parent: Node3D, points: Array, rayon: float, reglage: Dictiona
 		lueur._lampes.append(lampe)
 	lueur.suivre(0.0)
 	return lueur
+
+
+## Le corps et les armes de [param qui] : les autres lampes les éclairent comme avant.
+static func epargner(qui: Node) -> void:
+	for piece: GeometryInstance3D in qui.find_children("*", "GeometryInstance3D", true, false):
+		piece.layers = EPARGNES
 
 
 func suivre(part: float) -> void:
