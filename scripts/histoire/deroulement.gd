@@ -12,6 +12,7 @@ extends RefCounted
 ## Mode d'emploi : scripts/bdd/data/essai/histoire/LISEZMOI.md.
 
 const Recit := preload("res://scripts/histoire/recit.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -228,6 +229,10 @@ func sur_quete_rendue(id_quete: String) -> void:
 
 
 ## [param carte] : la carte ouverte (cartes.gd : « essai », « grand_siege »…).
+## Le début des traces qu'écrit l'histoire elle-même : sans émetteur, une étape a son secours.
+const PASSAGE := "\\[histoire\\] passage"
+
+
 func sur_position(position: Vector3, carte := "") -> void:
 	var etape := etape_en_cours()
 	if etape.is_empty() or etape["type"] != "aller":
@@ -241,6 +246,59 @@ func sur_position(position: Vector3, carte := "") -> void:
 	var lieu: Array = etape["lieu"]
 	var ecart := Vector2(position.x - float(lieu[0]), position.z - float(lieu[2]))
 	if ecart.length() <= float(etape.get("rayon_m", RAYON_M)):
+		finir_etape(str(etape.get("id", "")))
+
+
+## Le secours d'une étape que rien du jeu ne termine encore : sa trace « [histoire] passage : … »
+## n'a pas d'émetteur, ou sa cible n'existe pas dans pnjs.json. Renvoie les repères à poser :
+## [{"option": "", "texte"}] (l'étape est faite en y arrivant), un par option pour un choix ; [] sinon.
+## Le vrai jeu prend la place tout seul : une étape qui a « lieu », « qui », « script », une cible
+## qui existe, ou « secours »: false, n'en a pas.
+func secours(etape := etape_en_cours()) -> Array:
+	if etape.is_empty() or etape.get("secours", true) == false or etape.has("script") or etape.has("lieu"):
+		return []
+	match str(etape.get("type", "")):
+		"aller", "attendre", "tenir", "battre":
+			if etape.has("qui"):
+				return []
+			if sans_emetteur(etape):
+				return [{"option": "", "texte": str(etape["journal"])}]
+		"choisir":
+			var reperes: Array = []
+			for option: Dictionary in etape.get("options", []):
+				if option.has("qui") or not sans_emetteur(option):
+					return []
+				var dit := str(option.get("exemple", "")).trim_prefix("[histoire] passage : ")
+				reperes.append({"option": str(option["id"]), "texte": str(option.get("texte", dit if dit != "" else option["id"]))})
+			return reperes
+	return []
+
+
+## Vrai si rien du jeu ne peut finir [param quoi] (une étape ou une option) : ni trace écrite par
+## quelqu'un d'autre que ce secours, ni cible qui existe, ni carte où l'on peut aller.
+func sans_emetteur(quoi: Dictionary) -> bool:
+	if quoi.has("carte"):
+		return not Cartes.CARTES.has(str(quoi["carte"]))
+	if quoi.has("cible"):
+		for une: Variant in (quoi["cible"] if quoi["cible"] is Array else [quoi["cible"]]):
+			if not Catalogue.obtenir_pnj(str(une)).is_empty():
+				return false
+		return true
+	if quoi.has("trace"):
+		var trace := str(quoi["trace"])
+		return trace.begins_with(PASSAGE) or trace.trim_prefix("\\[").get_slice("\\]", 0) in Recit.ecrites_ailleurs(dossier)
+	return true
+
+
+## Le héros a atteint le repère de secours ([param option] : celle qu'il a choisie).
+func secours_atteint(option := "") -> void:
+	var etape := etape_en_cours()
+	if secours(etape).is_empty():
+		return
+	_noter("étape de secours : %s, %s" % [cle_de_l_etape(), option if option != "" else str(etape["journal"])])
+	if option != "":
+		choisir(option)
+	else:
 		finir_etape(str(etape.get("id", "")))
 
 

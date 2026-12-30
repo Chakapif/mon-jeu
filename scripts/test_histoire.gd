@@ -11,6 +11,7 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!"]
 
@@ -29,6 +30,7 @@ func _lancer() -> void:
 	_tester_les_fiches()
 	_tester_la_memoire()
 	_tester_le_parcours()
+	_tester_sans_commande()
 	_tester_la_mort()
 	_tester_une_ancienne_partie()
 	_tester_a_tester()
@@ -134,6 +136,104 @@ func _faire(d: Deroulement, etape: Dictionary) -> String:
 		"script":
 			d.finir_etape(str(etape["id"]))
 	return ""
+
+
+# Les catégories du journal qu'un script du jeu écrit vraiment : noter("vagues", …).
+func _ecrites_par_le_jeu() -> Dictionary:
+	var trouvees := {}
+	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"")
+	var dossiers: Array[String] = ["res://scripts"]
+	while not dossiers.is_empty():
+		var dossier: String = dossiers.pop_back()
+		for sous in DirAccess.get_directories_at(dossier):
+			dossiers.append(dossier.path_join(sous))
+		for fichier in DirAccess.get_files_at(dossier):
+			if fichier.ends_with(".gd") and not fichier.begins_with("test_"):
+				for trouve in lecteur.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
+					trouvees[trouve.get_string(1)] = true
+	return trouvees
+
+
+# Ce que le jeu fait de lui-même pour finir [param quoi] (une étape ou une option), sans
+# commande : "" si rien ne le peut.
+func _ce_qui_finit(d: Deroulement, quoi: Dictionary, ecrites: Dictionary) -> String:
+	if quoi.has("qui"):
+		var pnj := Recit.pnj_de(str(quoi["qui"]))
+		return "parler à %s" % pnj if pnj != "" and not Catalogue.obtenir_pnj(pnj).is_empty() \
+			and not d.memoire().est_mort(str(quoi["qui"])) else ""
+	if quoi.has("cible"):
+		return "" if d.sans_emetteur(quoi) else "abattre %s" % [quoi["cible"]]
+	if quoi.has("trace"):
+		var categorie := str(quoi["trace"]).trim_prefix("\\[").get_slice("\\]", 0)
+		return "la ligne « %s »" % quoi["exemple"] if not d.sans_emetteur(quoi) and ecrites.has(categorie) else ""
+	return ""
+
+
+# Les dix-huit à la suite, chaque étape finie seulement par ce que le jeu fait sans commande :
+# parler à un PNJ qui existe, une quête rendue, une carte ouverte, une ligne qu'un script du jeu
+# écrit, une cible qui existe, ou le repère de secours. Rouge pour toute étape que rien ne finit.
+func _tester_sans_commande() -> void:
+	print("\n-- Les dix-huit, sans aucune commande --")
+	var ecrites := _ecrites_par_le_jeu()
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	var secours := 0
+	var bloquees: Array[String] = []
+	d.avancer()
+	for numero in range(1, 19):
+		var fiche := d.quete_en_cours()
+		if fiche.get("numero", 0) != numero:
+			bloquees.append("quête %d ne commence pas" % numero)
+			break
+		for n in fiche["etapes"].size():
+			var etape := d.etape_en_cours()
+			var la := "%d/%s" % [numero, etape["id"]]
+			var comment := ""
+			if not d.secours(etape).is_empty():
+				comment = "secours"
+				secours += 1
+				d.secours_atteint(str(d.secours(etape)[0]["option"]))
+			else:
+				match str(etape["type"]):
+					"quete":
+						if not Catalogue.obtenir_quete(str(etape["quete"])).is_empty():
+							comment = "quête rendue"
+							joueur.quetes.passer(str(etape["quete"]))
+							d.sur_quete_rendue(str(etape["quete"]))
+					"script":
+						if ResourceLoader.exists(str(etape["script"])):
+							comment = "son script"
+							d.finir_etape(str(etape["id"]))
+					"aller":
+						if etape.has("carte") and Cartes.CARTES.has(str(etape["carte"])):
+							comment = "carte ouverte"
+							d.sur_position(Vector3.ZERO, str(etape["carte"]))
+						elif etape.get("lieu") is Array:
+							comment = "lieu atteint"
+							_faire(d, etape)
+						else:
+							comment = _ce_qui_finit(d, etape, ecrites)
+							if comment != "":
+								d.sur_trace(str(etape["exemple"]))
+					"choisir":
+						var option: Dictionary = etape["options"][0]
+						comment = _ce_qui_finit(d, option, ecrites)
+						if comment != "" and option.has("qui"):
+							d.replique(Recit.pnj_de(str(option["qui"])))
+						elif comment != "":
+							d.sur_trace(str(option["exemple"]))
+					_:
+						comment = _ce_qui_finit(d, etape, ecrites)
+						if comment != "":
+							_faire(d, etape)
+			if comment == "" or d.etape_en_cours() == etape and d.quete_en_cours().get("numero", 0) == numero:
+				bloquees.append("%s (%s)" % [la, "rien ne la finit" if comment == "" else comment + " ne la finit pas"])
+				break
+		if not bloquees.is_empty():
+			break
+	_verifier(bloquees.is_empty() and d.quete_en_cours().is_empty(),
+		"les dix-huit se jouent sans commande, %d étapes par le secours ; bloquée : %s" % [secours, bloquees])
+	joueur.free()
 
 
 # Sauvé puis relu, comme le fait sauvegarde.gd (JSON, nombres en flottants).

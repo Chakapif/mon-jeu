@@ -112,6 +112,17 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
 - **Dire depuis un script** : `deroulement.dire([{"qui": "maelle", "texte": "…", "voix": ""}])`, ou
   `deroulement.dire("…", "maelle")` : la même file, le même journal.
 
+## Secours : jamais bloqué
+
+Une étape que rien du jeu ne termine encore a un **repère de secours** : une colonne de lumière
+froide à six pas devant le héros, avec la phrase du journal au-dessus. Y marcher (ou F tout près) fait
+l'étape ; pour un choix, un repère par option. Au journal : `[histoire] étape de secours : …`.
+Sont « sans jeu » : une trace `[histoire] passage : …` (rien d'autre ne l'écrit), une cible absente de
+`pnjs.json`, une carte qui n'existe pas, une catégorie de `secours.json` (« ailleurs »).
+**Le vrai jeu prend la place tout seul** : dès que l'étape a un `lieu`, un `qui`, un `script`, une
+cible qui existe, ou `"secours": false` (quand un script du jeu écrit sa trace), le repère disparaît.
+`test_histoire` joue les dix-huit sans commande et rougit si une étape n'a ni jeu ni secours.
+
 ## Essayer
 
 - Liste « À tester » : une ligne par quête, qui mène à son début (`/histoire N`) : ce qui précède est

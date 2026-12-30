@@ -66,6 +66,14 @@ static func a_l_ouverture(dossier := DOSSIER) -> Array:
 	return (liste if liste is Array else []).filter(func(e: Variant) -> bool: return e is Dictionary and e.has("script"))
 
 
+## Les catégories du journal qu'aucun chemin du jeu n'écrit encore sur cette carte (secours.json) :
+## une étape qui les attend a son repère de secours. Ôter la catégorie quand le chemin existe.
+static func ecrites_ailleurs(dossier := DOSSIER) -> Array:
+	var lu: Variant = _json(dossier.path_join("secours.json"))
+	var liste: Variant = lu.get("ailleurs", []) if lu is Dictionary else []
+	return liste if liste is Array else []
+
+
 static func oublier() -> void:
 	_dossier_lu = ""
 	_quetes = []

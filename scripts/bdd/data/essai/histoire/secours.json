@@ -1,0 +1,4 @@
+{
+	"_lisez_moi": "Le secours des étapes que rien du jeu ne termine encore (deroulement.gd, secours()). « ailleurs » : les catégories du journal qu'aucun chemin du jeu n'écrit encore sur cette carte ; une étape qui les attend a son repère. Le vrai siège (Sauvegarde.partir_en_visite()) n'a pas encore de porte : ôter « siege » quand il en aura une. Choix provisoire.",
+	"ailleurs": ["siege"]
+}
