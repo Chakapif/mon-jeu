@@ -8,11 +8,13 @@ extends Node3D
 ##   les trois premiers gobelins, qui frappent à la porte tant que la quête n'est pas finie ;
 ##   la foule qui s'entasse sur le tombeau (manches_marche.gd, manches_places.gd) ;
 ##   les tambours, de plus en plus pressés quand elle grossit ;
-##   le nain, qui fait le mort dès qu'ils entrent.
+##   le nain, qui fait le mort dès qu'ils entrent ;
+##   au journal de la partie, les coups reçus et la porte qui cède (journal_des_coups.gd).
 ## Réglages : assauts_manches.json, « tambours » et « entassement ».
 
 const Apparition := preload("res://scripts/apparition.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const JournalDesCoups := preload("res://scripts/journal_des_coups.gd")
 const Lieu := preload("res://scripts/mines/lieu.gd")
 const Marche := preload("res://scripts/mines/manches_marche.gd")
 const Places := preload("res://scripts/mines/manches_places.gd")
@@ -45,6 +47,7 @@ var _avant_le_coup := 0.0
 
 func _ready() -> void:
 	_vagues.marche_de = _marche_vers_le_tombeau
+	_vagues.add_child(JournalDesCoups.new(_heros, _vagues))
 	var demon: Node3D = get_parent().demon
 	demon.commence.connect(_sur_demon)
 	demon.vaincu.connect(_sur_demon_vaincu)

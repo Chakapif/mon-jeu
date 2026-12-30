@@ -57,7 +57,7 @@ func _init() -> void:
 	OS.add_logger(_oreille)
 	var choix := OS.get_cmdline_user_args()
 	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _le_troll_cherche, _l_annonce, _l_archer, _le_grand_troll,
-			_sa_charge, _la_danse]:
+			_sa_charge, _le_journal, _la_danse]:
 		if choix.is_empty() or partie.get_method() in choix:
 			await partie.call()
 	OS.remove_logger(_oreille)
@@ -366,6 +366,37 @@ func _sa_charge() -> void:
 		if habit == "rien":
 			_verifier(absf(vite - 15.3) < 0.5, "il charge à %.1f m/s" % vite)
 	_verifier(parts == [0.6, 0.6], "elle prend 60 %% de la vie, sans armure puis en armure : %s" % [parts])
+
+
+# Pour régler la mine avec de vrais chiffres.
+func _le_journal() -> void:
+	print("\n-- Le journal --")
+	var foule := await _poser({"gobelin_des_mines": 4}, Lieu.place("salle"), 2.0)
+	for ennemi: Node3D in foule:
+		ennemi.marche.frappe()
+	var recus := []
+	var noter := func(perdu: int) -> void: recus.append(perdu)
+	_corps.get_node("StatsVitales").blesse.connect(noter)
+	_oreille.partie.clear()
+	await _tenir(300)
+	_corps.get_node("StatsVitales").blesse.disconnect(noter)
+	var lignes := _oreille.partie.filter(func(l: String) -> bool: return " coup reçu : " in l)
+	print("  ", lignes.slice(0, 2))
+	var forme := RegEx.create_from_string("^\\[partie\\] \\d\\d:\\d\\d:\\d\\d coup reçu : Gobelin des mines, (\\d+), vie \\d+ sur %d, manche 9$" % _heros.obtenir_pv_max())
+	_verifier(recus.size() > 1 and lignes.map(func(l: String) -> int:
+		var lu := forme.search(l)
+		return int(lu.get_string(1)) if lu != null else -1) == recus, "une ligne par coup reçu : qui, combien (%d)" % recus.size())
+	_oreille.partie.clear()
+	_vagues.get_node("Herse").casser()
+	await _tenir(2)
+	lignes = _oreille.partie.filter(func(l: String) -> bool: return " porte : " in l)
+	_verifier(lignes.size() == 1 and RegEx.create_from_string("porte : elle cède après \\d+ s, manche 9$").search(lignes[0]) != null, "et l'instant où la porte cède %s" % [lignes])
+	var journal: Node = _vagues.get_node("JournalDesCoups")
+	var debut := Time.get_ticks_usec()
+	for i in 200:
+		journal._sur_blesse(1)
+	var cout := (Time.get_ticks_usec() - debut) / 200.0
+	_verifier(cout < 1000.0, "une ligne coûte %.0f millionièmes de seconde" % cout)
 
 
 func _la_danse() -> void:

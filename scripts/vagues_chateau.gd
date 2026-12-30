@@ -220,6 +220,11 @@ func _nouvelle_partie() -> void:
 	_noter(0)
 
 
+## Secondes de jeu depuis l'alerte, même dans une partie rouverte.
+func depuis_l_alerte() -> float:
+	return _depuis
+
+
 func restants() -> int:
 	return _vivants.size() + _a_remettre.size() + _paquets.reduce(func(somme: int, p: Dictionary) -> int: return somme + p["a_creer"].size(), 0)
 
