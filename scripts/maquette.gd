@@ -22,6 +22,7 @@ const GrandeMaison := preload("res://scripts/grande_maison.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Souris := preload("res://scripts/souris_maquette.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const SYSTEME := "maquette"
 const CHEMIN := "res://scripts/bdd/data/maquette.json"
@@ -38,6 +39,7 @@ var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMI
 ## Ce qui est posé : {"id", "modele", "x", "z", "angle", "par"}.
 var posees: Array = []
 
+var souris: Node3D       # /souris : souris_maquette.gd
 var _noeuds := {}      # id -> Node3D
 var _depart_vu := []   # les « cle » du départ déjà posées un jour
 
@@ -52,6 +54,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	souris = Souris.new(self)
+	add_child(souris)
 	_lire()
 	# Le terrain n'a de collisions qu'après une image de physique.
 	await get_tree().physics_frame
@@ -171,8 +175,7 @@ func changer(numero: int, corps_vise: Node, change: Dictionary, par: String, tou
 	var modele: Dictionary = reglages["modeles"][ancienne["modele"]]
 	if change.has("taille") and modele["genre"] == "maison":
 		return _non("Une maison garde sa taille.")
-	var voulue := ancienne.merged(change, true)
-	var fiche := _fiche(ancienne["id"], ancienne["modele"], Vector3(voulue["x"], 0.0, voulue["z"]), voulue["angle"] + tourne, voulue["taille"], ancienne["par"], _mesures(ancienne))
+	var fiche := fiche_voulue(ancienne, change, tourne)
 	if _heros_dessus(ancienne):
 		return _non("Tu es dessus ou dedans (n° %d) : sors d'abord." % ancienne["id"])
 	# La sienne ne doit pas la gêner : sans calque le temps de regarder.
@@ -194,6 +197,28 @@ func changer(numero: int, corps_vise: Node, change: Dictionary, par: String, tou
 	_noter("%s, avant %s, par %s" % [_ligne(fiche, "changé"), _ligne(ancienne, ""), par])
 	return {"ok": true, "id": fiche["id"], "texte": "C'est fait : %s (n° %d), angle %d, taille %s.%s" % [modele["nom"], fiche["id"],
 		fiche["angle"], fiche["taille"], "" if ecrit else " Le fichier n'a pas pu être écrit : ce ne sera pas gardé."]}
+
+
+## [param ancienne] avec ces changements, ramenée aux valeurs permises.
+func fiche_voulue(ancienne: Dictionary, change: Dictionary, tourne := 0.0) -> Dictionary:
+	var voulue := ancienne.merged(change, true)
+	return _fiche(ancienne["id"], ancienne["modele"], Vector3(voulue["x"], 0.0, voulue["z"]), voulue["angle"] + tourne,
+		voulue["taille"], ancienne["par"], _mesures(ancienne))
+
+
+func est_une_maison(fiche: Dictionary) -> bool:
+	return reglages["modeles"][fiche["modele"]]["genre"] == "maison"
+
+
+## Le milieu qu'aurait la chose, au plancher ; null s'il n'y a pas de terrain dessous.
+func milieu_de(fiche: Dictionary) -> Variant:
+	if est_une_maison(fiche):
+		var sol := _terrain(_cases(fiche))
+		return null if sol["refus"] == SANS_TERRAIN else GrandeMaison.milieu(_cases(fiche)) + Vector3.UP * float(sol["y"])
+	var chose := ChosePosee.new(reglages["modeles"][fiche["modele"]])
+	var repere := _repere(fiche, chose)
+	chose.free()
+	return repere["place"].origin if repere.has("place") else null
 
 
 # Une fiche aux valeurs permises : la maison au quart de tour, la taille dans ses bornes.
