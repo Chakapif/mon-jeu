@@ -168,6 +168,10 @@ choisir_carte={
 3d_physics/layer_3="arbres"
 3d_physics/layer_8="clic_pnj"
 
+[mon_jeu]
+
+journal_d_office=true
+
 [physics]
 
 common/physics_interpolation=true
