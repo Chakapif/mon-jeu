@@ -4,6 +4,7 @@
 	"description": "La vie de Cethiel et de Vorndrak se lit dans deux petites barres, en haut, à droite du cadre de la cible, au lieu de deux grandes au milieu de l'écran. Le bord s'éclaire en or pour celui que tu vises ; un clic sur une barre le prend pour cible.",
 	"ou": "Contre Cethiel et Vorndrak.",
 	"lieu": null,
+	"commande": "/vague 10",
 	"comment": "/vague 10, aller au lac, puis cliquer une petite barre puis l'autre.",
 	"trace": "par sa petite barre",
 	"reglages": [
