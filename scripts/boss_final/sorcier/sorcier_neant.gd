@@ -411,7 +411,6 @@ func _porter_le_coup() -> void:
 ## Celle en cours n'aura pas d'autre coup.
 func finir_l_attaque() -> void:
 	_sorte = ""
-	_lente = {}
 	_attente = _souffle()
 
 
@@ -432,7 +431,13 @@ func _souffle() -> float:
 func _prevoir_la_suite() -> void:
 	var fiche: Dictionary = reglages["rythme"]["suite"]
 	var joueur := OutilsJoueur.plus_proche(joueurs, global_position)
-	if not fiche["duels"][phase()] or _temps_de(_attaque).size() > 1 or joueur == null:
+	# Juste après une bascule (« apres_bascule ») : elle s'annonce en même temps que la zone, plus longtemps.
+	var doree := _doree_due
+	_doree_due = false
+	var lente := float(reglages["rythme"]["apres_bascule"]["annonce_s"]) if doree else 0.0
+	if not (fiche["duels"][phase()] or doree) or _temps_de(_attaque).size() > 1 or joueur == null:
+		if doree:
+			noter("rien à parer après la bascule : %s ne laisse pas la place" % _attaque)
 		return
 	var sac: Array = _sacs.get_or_add("jaune", [])
 	if sac.is_empty():
@@ -442,15 +447,20 @@ func _prevoir_la_suite() -> void:
 	var d_abord: Array = fiche["de_pres" if pres else "de_loin"]
 	var ensuite: Array = fiche["de_loin" if pres else "de_pres"]
 	var place := func(nom: String) -> int: return 0 if nom in d_abord else 2 if nom in ensuite else 1
-	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - float(fiche["apres_s"])
+	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - (0.0 if doree else float(fiche["apres_s"]))
+	var duree := func(nom: String) -> float: return duree_de(nom) + maxf(lente - float(_temps_de(nom)[0]), 0.0)
 	var choisie := ""
 	for nom: String in sac:
-		if _magie_de[nom] != _magie_de[_attaque] and duree_de(nom) <= reste \
+		if _magie_de[nom] != _magie_de[_attaque] and duree.call(nom) <= reste \
 				and (choisie == "" or place.call(nom) < place.call(choisie)):
 			choisie = nom
 	if choisie != "":
 		sac.erase(choisie)
-		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false}
+		if doree:
+			_lente = {choisie: lente}
+		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false, "doree": doree}
+	elif doree:
+		noter("rien à parer après la bascule : aucune n'a le temps")
 
 
 # Elle s'annonce le plus tard possible, pour finir juste avant la lueur de la bascule.
@@ -458,13 +468,15 @@ func _suivre_la_suite(delta: float) -> void:
 	var fiche: Dictionary = reglages["rythme"]["suite"]
 	var nom: String = _suite["attaque"]
 	if not _suite["annoncee"]:
-		if _temps_de(_attaque)[0] - _reste < float(fiche["apres_s"]) or temps_libre() > duree_de(nom):
+		if not _suite["doree"] and (_temps_de(_attaque)[0] - _reste < float(fiche["apres_s"]) or temps_libre() > duree_de(nom)):
 			return
 		if not _jaune_permise() or not _possible(nom) or float(_suite["reste"]) < _reste + float(fiche["ecart_s"]):
 			_sacs["jaune"].push_front(nom)  # ce n'est que partie remise
 			_suite = {}
 			return
 		_annoncer_la_suite(nom)
+		if _suite["doree"]:
+			noter("à parer après la bascule : %s, annoncée %.1f s, avec %s" % [nom, float(_suite["reste"]), _attaque])
 	_suite["reste"] -= delta
 	magies[_magie_de[nom]].suivre(nom, clampf(1.0 - float(_suite["reste"]) / _temps_de(nom)[0], 0.0, 1.0), delta)
 
@@ -555,7 +567,8 @@ func _choisir() -> void:
 		return
 	if terrain.eclaire() or _avant_grand <= 0.0 and _au_sol() and _lancer_un_grand():
 		return
-	if _doree_due:
+	_lente = {}
+	if _doree_due and not _doit_casser():
 		_doree_due = false
 		if _lancer_la_doree():
 			return

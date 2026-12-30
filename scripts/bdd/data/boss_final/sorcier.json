@@ -25,8 +25,8 @@
 			"duels": [false, false, false, false, false, false], "apres_s": 0.5, "ecart_s": 0.5,
 			"pres_m": 14.0, "de_pres": ["griffe", "deux_griffes"], "de_loin": ["orbe"]
 		},
-		"_apres_bascule": "Au cinquième duel, la gravité se retourne toutes les 8 s : juste après chaque bascule, une attaque à parer d'abord, annoncée « annonce_s » (plus longtemps que les autres : on vient de se retrouver à l'envers), puis la zone. Dans ces duels, elle remplace « suite » (éteinte). « duels » : dans lesquels. Choix provisoire du 30 décembre.",
-		"apres_bascule": {"duels": [false, false, false, false, true, false], "annonce_s": 2.9},
+		"_apres_bascule": "Au cinquième duel, la gravité se retourne toutes les 8 s : juste après chaque bascule, une attaque à parer s'annonce aussitôt, pendant « annonce_s » (plus longtemps que les autres : on vient de se retrouver à l'envers). La zone du passage s'annonce en même temps et tombe d'abord : on court, puis on pare (les règles de « suite » : « ecart_s » entre les deux coups). Sans zone, elle vient seule. Dans ces duels, elle remplace « suite » (éteinte). « duels » : dans lesquels. Choix provisoire du 30 décembre.",
+		"apres_bascule": {"duels": [false, false, false, false, true, false], "annonce_s": 3.5},
 		"entre_deux_jaunes_s": 7.5,
 		"fantomes_jaunes": ["feu", "foudre"],
 		"apres_le_ver_s": 0.6,
