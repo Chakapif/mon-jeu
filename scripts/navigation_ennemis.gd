@@ -62,6 +62,7 @@ var _geometrie := NavigationMeshSourceGeometryData3D.new()
 var _carte := RID()
 var _region := RID()
 var _region_eau := RID()  # l'eau profonde ; sans elle, tout est dans _region
+var _eau_a_confier: NavigationMesh  # celle de la carte pas encore confiée ; null : rien de neuf
 var _rive := {}  # les sommets partagés par la terre et l'eau profonde
 var _debut_calcul := 0
 var _posee := false
@@ -76,6 +77,7 @@ var _passages := {}  # clé -> ouverture faite depuis le calcul, voir ouvrir_pas
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
 var _a_refaire := false
 var _confiee := -1  # numéro de la région quand Godot a reçu la carte ; -1 : elle est en service
+var _a_verifier := false  # l'eau est partie avec elle : voir _mise_en_service()
 var _a_confier := false  # une carte plus récente attend : voir _confier()
 
 
@@ -283,22 +285,24 @@ func _mettre_l_eau_a_part() -> float:
 	_rive = {}
 	var eau := _eau_profonde()
 	if eau.is_empty():
+		if _region_eau.is_valid():  # la nage vient d'être éteinte
+			_eau_a_confier = _maillage.duplicate()
+			_eau_a_confier.clear()
 		return -INF
 	var debut := Time.get_ticks_msec()
 	var parts := EauDesChemins.separer(_maillage, eau["niveau"], eau["mouille"])
 	_maillage = parts["terre"]
 	_rive = parts["rive"]
-	var profonde: NavigationMesh = parts["eau"]
+	_eau_a_confier = parts["eau"]
 	if not _region_eau.is_valid():
 		_region_eau = NavigationServer3D.region_create()
 		# Petite : mise en place d'un coup, sans la tâche de fond qui oublie (voir _confier()).
 		NavigationServer3D.region_set_use_async_iterations(_region_eau, false)
 		NavigationServer3D.region_set_map(_region_eau, _carte)
 	NavigationServer3D.region_set_travel_cost(_region_eau, eau["cout"])
-	NavigationServer3D.region_set_navigation_mesh(_region_eau, profonde)
 	if is_inside_tree():
 		get_node("/root/Debug").noter("chemins", "%s : eau profonde à part, %d polygones sur %d, un mètre y compte pour %.1f, en %d ms" % [
-			name, profonde.get_polygon_count(), nombre_polygones, eau["cout"], Time.get_ticks_msec() - debut])
+			name, _eau_a_confier.get_polygon_count(), nombre_polygones, eau["cout"], Time.get_ticks_msec() - debut])
 	return eau["niveau"]
 
 
@@ -550,12 +554,24 @@ func _confier() -> void:
 		_a_confier = true
 		return
 	_confiee = NavigationServer3D.region_get_iteration_id(_region)
+	_a_verifier = _eau_a_confier != null
+	if _a_verifier:
+		NavigationServer3D.region_set_navigation_mesh(_region_eau, _eau_a_confier)
+		_eau_a_confier = null
 	NavigationServer3D.region_set_navigation_mesh(_region, _maillage)
 
 
 func _mise_en_service(carte: RID) -> void:
 	# Un lien ajouté prévient aussi : seul le numéro de la région dit si la nôtre est arrivée.
 	if carte != _carte or _confiee < 0 or NavigationServer3D.region_get_iteration_id(_region) == _confiee:
+		return
+	if _a_verifier:
+		# L'eau est prête la première : ce que Godot vient de mettre en service a pu être
+		# commencé avec elle et l'ancienne terre. Il recommence dès qu'un réglage de la carte
+		# change ; celui-ci ne sert pas (pas de raccord par les bords).
+		_a_verifier = false
+		var marge := NavigationServer3D.map_get_edge_connection_margin(_carte)
+		NavigationServer3D.map_set_edge_connection_margin(_carte, 0.5 if marge < 0.4 else 0.25)
 		return
 	_confiee = -1
 	if _a_confier:
