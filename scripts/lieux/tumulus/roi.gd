@@ -774,7 +774,7 @@ func _part_encaissee() -> float:
 		return regles["repos_part"] if acte == 1 else regles["seul_part"]
 	if coiffe:
 		return regles["coiffe_part"]
-	return regles["de_face_part"] if _de_face() else 1.0
+	return regles["de_face_part"] if _de_face() else regles["de_dos_part"]
 
 
 func _de_face() -> bool:
