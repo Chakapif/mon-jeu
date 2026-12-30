@@ -23,6 +23,7 @@ var _chateau: Node
 var _etals: Node
 var _fini := 0
 var _journal: Array[String] = []  # les lignes « [siège] » du journal
+var _parts: Array = []  # la vie des mercenaires avant de quitter
 
 
 func _initialize() -> void:
@@ -66,7 +67,7 @@ func _ouvrir() -> void:
 	_corps.global_position = LOIN
 	_corps.reset_physics_interpolation()
 	if _siege != null:
-		_siege.premier_temps_fini.connect(func() -> void: _fini += 1)
+		_siege.porte_cedee.connect(func() -> void: _fini += 1)
 
 
 func _quitter() -> void:
@@ -166,9 +167,16 @@ func _dix_vagues(reglages: Dictionary) -> void:
 		var lignes := ["vague %d sur %d : elle s'annonce" % [n, nombre], "vague %d sur %d : elle est là" % [n, nombre],
 			"à l'écran : « Vague %d sur %d »" % [n, nombre], "vague %d sur %d : finie" % [n, nombre]]
 		_verifier(lignes.all(_au_journal), "le journal a son annonce, son arrivée, ce qui s'affiche et sa fin")
+		if n == 2:
+			_verifier(_siege.compagnie.texte_du_recruteur() == "" and not _siege.compagnie.recruter(), "pas de recrue pendant une vague")
 		a_terre = _a_terre()
 		print("  à terre : %s" % [a_terre])
+		if n == 1:
+			_recruter()
+		elif n < nombre:
+			_verifier(_siege.compagnie.debout().size() == 5, "les cinq mercenaires sont toujours là")
 		if n == QUITTER_APRES:
+			_parts = _siege.compagnie.etat()
 			await _quitter_et_revenir(a_terre, n)
 	_verifier(not _a_terre().is_empty(), "dix vagues : le château en garde les traces %s" % [_a_terre()])
 
@@ -180,14 +188,78 @@ func _quitter_et_revenir(a_terre: Array, n: int) -> void:
 	_verifier(_siege.premier_temps() and _siege.vague() == n, "le siège reprend après la vague %d (%d)" % [n, _siege.vague()])
 	_verifier(_a_terre() == a_terre, "ce qui était à terre l'est toujours %s" % [_a_terre()])
 	_verifier(_horloge.rythmes.has("vagues") and not _seule.intentions_ecartees.is_empty(), "et le rythme du siège aussi")
+	_verifier(_siege.compagnie.debout().size() == 5 and _siege.compagnie.etat() == _parts, "et les mercenaires, avec leur vie %s" % [_siege.compagnie.etat()])
+
+
+# Entre la première et la deuxième vague : sans or, rien ; avec, cinq mercenaires.
+func _recruter() -> void:
+	print("\n-- Recruter --")
+	var compagnie: Node = _siege.compagnie
+	var prix := int(_siege.reglages["mercenaires"]["prix"])
+	var sac: Node = _joueur.inventaire
+	sac.payer(sac.pieces)
+	_verifier(_siege.entre_deux_vagues() and compagnie.texte_du_recruteur().begins_with("recruter cinq mercenaires"),
+		"entre deux vagues, le recruteur propose : « %s »" % compagnie.texte_du_recruteur())
+	_verifier(not compagnie.recruter() and compagnie.debout().is_empty(), "sans or, personne")
+	sac.gagner_pieces(prix + 7)
+	_verifier(compagnie.cliquer_le_recruteur() and compagnie.debout().is_empty(), "un premier clic dit le prix")
+	_verifier(compagnie.cliquer_le_recruteur() and compagnie.debout().size() == 5 and sac.pieces == 7,
+		"le second paie : cinq mercenaires, %d pièces de cuivre restent" % sac.pieces)
+	_verifier(compagnie.texte_du_recruteur() == "", "le groupe debout, le recruteur ne propose plus rien")
+	_verifier(_au_journal("mercenaires : cinq mercenaires recrutés"), "le journal le dit")
+	var porte: Node3D = _chateau.portes["GrandePorte"]
+	_verifier(compagnie.debout().all(func(m: Node3D) -> bool: return m.global_position.distance_to(porte.global_position) < 15.0),
+		"ils tiennent la grande porte")
 
 
 func _apres() -> void:
-	print("\n-- Après la dixième --")
-	_verifier(not _siege.premier_temps() and _siege.etape() == Siege.REPLI and _fini == 1, "le premier temps est fini (%s)" % _siege.etape())
+	print("\n-- La dixième : la porte cède --")
+	_verifier(_siege.etape() == Siege.REPLI and _fini == 1, "le repli commence (%s)" % _siege.etape())
+	_verifier(_chateau.portes["GrandePorte"].est_perce(), "la grande porte a cédé")
 	_verifier(not _horloge.rythmes.has("vagues") and _seule.intentions_ecartees.is_empty(), "les vagues reprennent leur cours ordinaire")
-	_verifier(_au_journal("la dixième vague est passée") and _au_journal("rythme ordinaire des vagues"), "le journal le dit")
+	_verifier(_au_journal("la dixième vague est là") and _au_journal("rythme ordinaire des vagues") and _au_journal("le feu du repli brûle"), "le journal le dit")
+	var repli: Node3D = _siege.get_node_or_null("Repli")
+	_verifier(repli != null and _siege._texte_du_repli() != "", "un feu au fond de la cour propose le repli")
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.SIGNES, 4000.0)
 	_verifier(_siege.vague() == _siege.nombre_de_vagues(), "une vague de plus ne compte plus pour le siège")
 	var lieux: Dictionary = root.get_node("Sauvegarde").lieux
 	_verifier(lieux.get(Siege.SYSTEME, {}).get("etape") == Siege.REPLI, "et la partie le sait")
+	await _vers_la_gorge()
+
+
+func _vers_la_gorge() -> void:
+	print("\n-- Le départ --")
+	_siege.retenir_le_depart("essai", "pour voir")
+	_verifier(_siege._texte_du_repli() == "" and not _siege.partir() and _siege.etape() == Siege.REPLI, "une quête peut retenir le départ")
+	_siege.liberer_le_depart("essai")
+	var attendu: Dictionary = _siege.emporte()
+	print("  emporte : %s" % [attendu])
+	_verifier(attendu["mercenaires"].size() == 5 and attendu["vague"] == 10 and attendu["pans"] == _chateau.murs.size(),
+		"cinq mercenaires partent, et l'état du château est compté")
+	var regle: Dictionary = load("res://scripts/siege_deux_temps/arrivee_gorge.gd").ce_que_ca_donne(attendu,
+		JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/mondes/grand_siege/nuit.json")))
+	_verifier(_siege.partir(), "le clic sur le feu fait partir")
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES["grand_siege"]["scene"]:
+			break
+	for i in 30:
+		await physics_frame
+	var nuit: Node = get_first_node_in_group(&"grand_siege")
+	var arrivee: Node = get_first_node_in_group(&"arrivee_gorge")
+	_verifier(nuit != null and arrivee != null, "on arrive dans la gorge")
+	if nuit == null or arrivee == null:
+		return
+	_verifier(arrivee.regle == regle and regle["par_poste"] == 2, "ce qu'on emporte règle la nuit %s" % [arrivee.regle])
+	_verifier(nuit.defenseurs.size() == nuit.postes.size() * int(regle["par_poste"]), "%d défenseurs sur les murs" % nuit.defenseurs.size())
+	_verifier(nuit.porte.etais == int(regle["etais"]) and int(nuit.reglages["preparatifs"]["pierres"]["nombre"]) == int(regle["pierres"]),
+		"%d étais déjà posés, %d pierres à monter" % [nuit.porte.etais, int(regle["pierres"])])
+	_verifier(_au_journal("gorge : arrivée dans la gorge après la vague 10") and _au_journal("gorge : la nuit est réglée"), "le journal le dit")
+	var part: Dictionary = Siege.vers_la_gorge(nuit)
+	_verifier(part == attendu, "le voyage garde ce qui est parti")
+	var defaut: Dictionary = load("res://scripts/siege_deux_temps/arrivee_gorge.gd").ce_que_ca_donne(
+		{"mercenaires": [], "pans": 7, "pans_intacts": 0, "portes_debout": 0, "gorge": attendu["gorge"]}, nuit.reglages)
+	_verifier(defaut == {"par_poste": 1, "pierres": int(attendu["gorge"]["pierres_au_moins"]), "etais": 0},
+		"sans personne ni rien d'intact : un défenseur par poste, %d pierre, aucun étai" % int(attendu["gorge"]["pierres_au_moins"]))
+	Siege.emporte_en_route = {}
+	root.get_node("Sauvegarde").visite = {}

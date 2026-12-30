@@ -210,8 +210,7 @@ func _ready() -> void:
 			vagues.add_child(load("res://scripts/vague_seule.gd").new(vagues))
 		if Catalogue.systeme_actif("etals_pilles"):
 			add_child(load("res://scripts/etals_pilles.gd").new())
-		if Catalogue.systeme_actif("siege_deux_temps") and Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME) and not Assaut.actif():
-			add_child(load("res://scripts/siege_deux_temps/siege_deux_temps.gd").new())  # son seul point d'entrée
+	load("res://scripts/siege_deux_temps/siege_deux_temps.gd").poser(self)  # le siège en deux temps : son seul point d'entrée
 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
 		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	if Catalogue.systeme_actif("gestes_boss"):

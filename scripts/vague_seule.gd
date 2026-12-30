@@ -286,7 +286,7 @@ func _physics_process(delta: float) -> void:
 		_sortir_de_scene()
 		return
 	for ennemi: Node3D in _vagues.ennemis_vivants():
-		if not is_instance_valid(ennemi) or ennemi.marche == null:
+		if not is_instance_valid(ennemi) or not ennemi.marche is Marche:  # détourné un moment (compagnie.gd)
 			continue
 		if _repart and ennemi.marche.arrive():
 			_vagues.laisser_partir(ennemi)
@@ -309,7 +309,7 @@ func _sur_pas(secondes: float) -> void:
 		if not _repart and depuis > float(reglages["duree_max_s"]):
 			_s_en_aller("elle est là depuis trop longtemps")
 		elif not _repart and _vagues.ennemis_vivants().any(func(e: Variant) -> bool:
-				return is_instance_valid(e) and e.marche != null and e.marche.arrive()):
+				return is_instance_valid(e) and e.marche is Marche and e.marche.arrive()):
 			_frapper(secondes)
 		return
 	if _heros_pres(0.0):
@@ -341,7 +341,7 @@ func _s_en_aller(pourquoi: String) -> void:
 	_repart = true
 	_garde["repart"] = true
 	for ennemi: Variant in _vagues.ennemis_vivants():
-		if is_instance_valid(ennemi) and ennemi.marche != null:
+		if is_instance_valid(ennemi) and ennemi.marche is Marche:
 			ennemi.marche.repart = true
 
 
