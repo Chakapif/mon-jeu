@@ -384,6 +384,8 @@ func _repartir(nom: String, m: Dictionary) -> String:
 		belier.venir(float(m["belier_avance_s"]))
 	if m.has("chef_part"):
 		suite.chef_entame = float(m["chef_part"])
+	if m.get("herse_baissee", false):
+		suite.ouvrir_sur_la_herse()
 	if m.has("armee_m"):
 		armee.front = float(m["armee_m"])
 		armee.avancer(armee.front, 1.0)
