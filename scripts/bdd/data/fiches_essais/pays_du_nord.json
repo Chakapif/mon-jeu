@@ -16,5 +16,6 @@
 	"issue": 539,
 	"passer_au_jeu": "Rien pour l'instant : le passage demande la muraille, qui n'existe que sur la carte d'essai. Allumé sur la carte d'essai par essai/systemes.json.",
 	"noeud": "",
-	"systeme": "pays_du_nord"
+	"systeme": "pays_du_nord",
+	"f1": "decor/nature"
 }
