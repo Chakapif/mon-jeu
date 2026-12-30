@@ -12,6 +12,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
 
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!"]
 
@@ -35,6 +36,7 @@ func _lancer() -> void:
 	_tester_maelle_et_la_vague()
 	_tester_les_boutons()
 	_tester_ou_aller()
+	_tester_aucun_cote_ecrit()
 	_tester_la_mort()
 	_tester_une_ancienne_partie()
 	_tester_a_tester()
@@ -198,42 +200,103 @@ func _tester_maelle_et_la_vague() -> void:
 	joueur.free()
 
 
-# Chacun des dix-huit boutons emmène le héros quelque part, ou ouvre la page « à venir ».
-# Chaque étape dit où aller : son « lieu » [x, y, z] pour le repère de l'écran, et « ou », l'endroit
-# en clair, avec un côté. « ici » : elle se passe là où l'on est. Les quêtes 1, 2, 7, 8 et 9 d'abord :
-# leur objectif et une phrase disent aussi de quel côté aller.
-const OU_D_ABORD := [1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 15, 16, 18]  # les autres se passent là où l'on est
-
-
+# Chaque étape dit où aller : son « lieu » [x, y, z] pour le repère de l'écran, et « ou »,
+# l'endroit en clair, par un repère qu'on voit (« à la grande porte de la forteresse »).
+# Aucun côté écrit : le seul côté affiché est celui que l'écran calcule depuis le héros.
 func _tester_ou_aller() -> void:
 	print("\n-- Chaque étape dit où aller --")
 	var sans: Array[String] = []
-	var cotes := RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b")
-	for numero: int in OU_D_ABORD:
-		var fiche := Recit.par_numero(numero)
-		var phrases := JSON.stringify([fiche.get("phrases", [])] + fiche["etapes"].map(func(e: Dictionary) -> Array:
-			return e.get("phrases", []) + e.get("phrases_fin", [])))
-		for etape: Dictionary in fiche["etapes"]:
-			var la := "%d/%s" % [numero, etape["id"]]
-			var lieu: Variant = etape.get("lieu")
-			if not (lieu is Array and lieu.size() == 3) or str(etape.get("ou", "")) == "":
-				sans.append(la + " : sans lieu ou sans endroit")
-			elif etape.get("ici", false):
-				continue
-			elif cotes.search(str(etape["ou"])) == null:
-				sans.append(la + " : « %s » ne dit pas de quel côté" % etape["ou"])
-			elif cotes.search(str(etape["journal"])) == null:
-				sans.append(la + " : l'objectif « %s » ne dit pas où" % etape["journal"])
-		if cotes.search(phrases) == null:
-			sans.append("%d : aucune phrase ne dit où aller" % numero)
 	for fiche: Dictionary in Recit.quetes():
 		for etape: Dictionary in fiche["etapes"]:
-			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "" \
-					or not etape.get("ici", false) and RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b").search(str(etape["ou"])) == null:
-				sans.append("%d/%s : sans lieu, sans endroit, ou sans côté" % [fiche["numero"], etape["id"]])
-	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit ; %s disent aussi le côté dans l'objectif et une phrase : %s" % [OU_D_ABORD, sans])
+			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "":
+				sans.append("%d/%s" % [fiche["numero"], etape["id"]])
+	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit : %s" % [sans])
+	var attendues := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
+	_verifier(EcranHistoire.DIRECTIONS == attendues,
+		"l'écran compte le côté depuis le héros : angle 0 = +x = est, +90° = +z = sud (le nord est -z)")
 
 
+## Un côté écrit n'est vrai que d'un endroit : « à l'est » depuis le départ devient faux
+## au nord de la forteresse. Les phrases, objectifs, « ou », le journal, quetes.json, les
+## paroles, la note « À tester » et les textes des scripts de l'histoire n'en ont aucun.
+## Les noms propres restent (« Le Nord s'endort »), le verbe « est » aussi.
+const NOMS_AVEC_UN_COTE := ["Le Nord s'endort", "le Nord dort"]
+const CLES_SANS_TEXTE := ["id", "trace", "exemple", "quand", "qui", "voix", "commande", "cle", "choix", "script", "scene", "modele", "noeud"]
+const COTES_ECRITS := "(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b|\\b(nord|sud)-est\\b"
+
+
+func _tester_aucun_cote_ecrit() -> void:
+	print("\n-- Aucun côté écrit --")
+	var cotes := RegEx.create_from_string(COTES_ECRITS)
+	var textes: Array[Array] = []  # [d'où, texte]
+	var data := "res://scripts/bdd/data/"
+	var fichiers: Array[String] = [data + "essai/quetes.json", data + "a_tester.json"]
+	for dossier: String in [Recit.DOSSIER, Recit.DOSSIER.path_join("acte1b"), Recit.DOSSIER.path_join("acte3")]:
+		for nom: String in DirAccess.get_files_at(dossier):
+			if nom.ends_with(".json"):
+				fichiers.append(dossier.path_join(nom))
+	for chemin: String in fichiers:
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+		if chemin.ends_with("a_tester.json"):
+			lu = [lu["listes"]["essai"], lu["listes"]["grand_siege"]]
+		_relever_les_textes(lu, chemin.get_file(), textes)
+	for chemin: String in _scripts_de_l_histoire("res://scripts/histoire"):
+		var n := 0
+		for ligne: String in FileAccess.get_file_as_string(chemin).split("\n"):
+			n += 1
+			var code := ligne.strip_edges()
+			if code.begins_with("#") or code.begins_with("const DIRECTIONS"):
+				continue  # const DIRECTIONS : le côté que l'écran calcule depuis le héros
+			for morceau: RegExMatch in RegEx.create_from_string("\"([^\"\\\\]|\\\\.)*\"").search_all(code):
+				textes.append(["%s:%d" % [chemin.get_file(), n], morceau.get_string()])
+	var fautes: Array[String] = []
+	for t: Array in textes:
+		var vu := _cote_ecrit(str(t[1]), cotes)
+		if vu != "":
+			fautes.append("%s « %s » : « %s »" % [t[0], vu, str(t[1]).left(90)])
+	print("        %d textes lus, %d avec un côté écrit" % [textes.size(), fautes.size()])
+	for faute: String in fautes:
+		print("        " + faute)
+	_verifier(textes.size() > 500 and fautes.is_empty(), "aucun côté écrit dans les textes de l'histoire ni dans la note « À tester » (%d lus) : %s" % [textes.size(), fautes])
+	# Le garde lui-même : il voit un côté, et laisse le verbe et les noms propres.
+	var garde := ["Va à la forteresse, à l'est.", "au nord-ouest", "Sa porte ouest d'abord.", "vers le Sud", "la colline du sud-est"].all(
+		func(x: String) -> bool: return _cote_ecrit(x, cotes) != "")
+	var laisse := ["La forteresse est au bout du chemin.", "Est-ce loin ?", "Quête 18 : Le Nord s'endort, le lac"].all(
+		func(x: String) -> bool: return _cote_ecrit(x, cotes) == "")
+	_verifier(garde and laisse, "le garde voit « à l'est », « au nord-ouest », « porte ouest », et laisse le verbe « est » et « Le Nord s'endort »")
+
+
+## Le côté écrit dans le texte, "" s'il n'y en a pas (les noms propres ôtés d'abord).
+func _cote_ecrit(texte: String, cotes: RegEx) -> String:
+	for nom: String in NOMS_AVEC_UN_COTE:
+		texte = texte.replace(nom, "")
+	var vu := cotes.search(texte)
+	return vu.get_string() if vu != null else ""
+
+
+func _relever_les_textes(x: Variant, ou: String, textes: Array[Array]) -> void:
+	if x is Dictionary:
+		for cle: String in x:
+			if not cle.begins_with("_") and not cle in CLES_SANS_TEXTE:
+				_relever_les_textes(x[cle], ou, textes)
+	elif x is Array:
+		for y: Variant in x:
+			_relever_les_textes(y, ou, textes)
+	elif x is String:
+		textes.append([ou, x])
+
+
+func _scripts_de_l_histoire(dossier: String) -> Array[String]:
+	var liste: Array[String] = []
+	for nom: String in DirAccess.get_files_at(dossier):
+		if nom.ends_with(".gd"):
+			liste.append(dossier.path_join(nom))
+	for sous: String in DirAccess.get_directories_at(dossier):
+		liste.append_array(_scripts_de_l_histoire(dossier.path_join(sous)))
+	return liste
+
+
+# Chacun des dix-huit boutons emmène le héros quelque part, ou ouvre la page « à venir ».
 func _tester_les_boutons() -> void:
 	print("\n-- Les dix-huit boutons --")
 	var lieux := {}

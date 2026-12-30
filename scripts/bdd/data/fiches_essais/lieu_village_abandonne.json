@@ -2,7 +2,7 @@
 	"id": "lieu_village_abandonne",
 	"nom": "Le village abandonné",
 	"description": "Cinq maisons vides derrière une palissade. Un feu brûle pourtant au seuil de l'une d'elles. Qui s'en approche le voit s'éteindre ; plus tard, il reprend devant une autre maison.",
-	"ou": "Au sud de la carte, à l'ouest de la route du sud.",
+	"ou": "Au sud de la carte, au bord de la route du sud.",
 	"lieu": [
 		40,
 		0.5,
