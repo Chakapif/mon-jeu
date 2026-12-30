@@ -4,7 +4,7 @@
 	"description": "La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; le franchir lance le combat complet contre lui, en essai : rien n'est perdu ni enregistré. Gagné ou quitté par /phase 0, on revient devant le portail, la vie pleine.",
 	"ou": "Au sud du château, dans la plaine vide : la foudre violette se voit de loin.",
 	"lieu": [-8, 2.0, 98],
-	"comment": "Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. Marcher dans le portail.",
+	"comment": "Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. Marcher dans le portail. À tester : le retour, juste devant le portail, même avec des squelettes à vingt-cinq mètres ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).",
 	"trace": "\\[lieu\\] sorcier : parti (vers|au combat)",
 	"reglages": [
 		{"nom": "Où mène le portail (combat_final ou mondes)", "fichier": "scripts/bdd/data/lieux_vivants/sorcier.json", "cle": "destination"},

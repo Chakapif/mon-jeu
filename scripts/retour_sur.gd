@@ -86,12 +86,12 @@ func proteger(raison: String, apres_essai := false) -> void:
 
 ## Fin d'un essai, quel qu'il soit : vie et mana pleines, à [param place] si elle est sûre,
 ## /immortel remis, protégé. Les affaires sont déjà rendues. Renvoie où il est.
-func rendre(corps: CharacterBody3D, place: Vector3, quoi: String) -> String:
+func rendre(corps: CharacterBody3D, place: Vector3, quoi: String, choisi := false) -> String:
 	var personnage := _personnage()
 	get_node("/root/Debug").annoncer_soin(personnage, quoi)
 	personnage.restaurer_tout()
 	OutilsJoueur.relever(corps)
-	var ou := mettre_a_l_abri(corps, place)
+	var ou := mettre_a_l_abri(corps, place, choisi)
 	Immortel.reprendre(get_tree())
 	proteger("%s, vie %d sur %d, %s" % [quoi, personnage.obtenir_pv(), personnage.obtenir_pv_max(),
 		"immortel" if personnage.immortel else "pas immortel"], true)
@@ -116,17 +116,22 @@ func mort_gratuite() -> bool:
 
 
 ## Pose le héros à [param voulu], ou au refuge le plus proche si ce n'est pas sûr.
+## [param choisi] : le joueur a demandé cette arrivée-là (un portail). Un ennemi dans les parages ne
+## l'en éloigne pas : il est protégé quelques secondes, et au pire décalé de quelques mètres.
 ## Renvoie où il est : « là où tu étais », « dans la cour des marchands »...
-func mettre_a_l_abri(corps: CharacterBody3D, voulu: Vector3) -> String:
+func mettre_a_l_abri(corps: CharacterBody3D, voulu: Vector3, choisi := false) -> String:
 	var refus := pourquoi_pas_sur(corps, voulu)
 	var point := voulu
 	var nom := "là où tu étais"
-	if refus != "":
+	var tout_pres: Variant = _tout_pres(corps, voulu) if choisi and refus != "" else null
+	if tout_pres != null:
+		point = tout_pres
+	elif refus != "":
 		var refuge := _refuge(corps, voulu)
 		point = refuge["point"]
 		nom = refuge["nom"]
 	OutilsJoueur.poser(corps, Transform3D(Basis(Vector3.UP, corps.cap + PI), point))
-	_noter("posé %s %s%s" % [nom, point.snappedf(0.1), "" if refus == "" else ", car à %s : %s" % [voulu.snappedf(0.1), refus]])
+	_noter("posé %s %s%s" % [nom, point.snappedf(0.1), "" if refus == "" else ", %s à %s : %s" % ["quand même, son arrivée est choisie ;" if tout_pres != null else "car", voulu.snappedf(0.1), refus]])
 	return nom
 
 
@@ -160,16 +165,45 @@ func _assez_loin(point: Vector3) -> float:
 ## scène. Ceux qui attendent hors de la bulle comptent :
 ## ils apparaissent dès que le héros arrive (bulle_ennemis.gd).
 func ennemi_le_plus_proche(point: Vector3) -> float:
+	var distance := _ennemi_present(point)
+	for postes: Node in get_tree().get_nodes_in_group("postes_ennemis"):
+		for poste: Dictionary in postes.obtenir_postes():
+			if poste["vivant"]:
+				distance = minf(distance, poste["position"].distance_to(point))
+	return distance
+
+
+# Un point praticable à la place choisie ou à quelques mètres, sans ennemi présent à moins de
+# « arrivee_choisie_m » ; à défaut, celui des mêmes qui en est le plus loin. Les postes pas
+# encore apparus ne comptent pas. null : rien de praticable ici.
+func _tout_pres(corps: CharacterBody3D, voulu: Vector3) -> Variant:
+	var meilleur: Variant = null
+	var loin := -1.0
+	for rayon: float in [0.0, 3.0, 6.0]:
+		for i in (1 if rayon == 0.0 else 8):
+			var ici := voulu + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0) * rayon
+			var sol: Variant = _sol(corps, ici, 2.0, SOL_M)
+			if sol == null:
+				continue
+			ici.y = sol + 0.05
+			if not get_node("/root/Sauvegarde").position_valide(corps, ici):
+				continue
+			var distance := _ennemi_present(ici)
+			if distance >= float(_reglages["arrivee_choisie_m"]):
+				return ici
+			if distance > loin:
+				loin = distance
+				meilleur = ici
+	return meilleur
+
+
+func _ennemi_present(point: Vector3) -> float:
 	var distance := INF
 	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Node3D and ennemi.has_method("est_vivant") and ennemi.est_vivant() \
 				and not ennemi is Mannequin and not Coulisses.y_est(ennemi) \
 				and not (ennemi.has_method("est_neutre") and ennemi.est_neutre()):
 			distance = minf(distance, ennemi.global_position.distance_to(point))
-	for postes: Node in get_tree().get_nodes_in_group("postes_ennemis"):
-		for poste: Dictionary in postes.obtenir_postes():
-			if poste["vivant"]:
-				distance = minf(distance, poste["position"].distance_to(point))
 	return distance
 
 

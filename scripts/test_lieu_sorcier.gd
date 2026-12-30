@@ -301,6 +301,8 @@ func _combat_derriere() -> void:
 	_lieu.passer_a("ouvert")
 	await _attendre(1.0)
 	_verifier(_lieu.sorcier == null, "de loin, rien")
+	var lecture: Node = _lieu._combat._lecture
+	_verifier(lecture != null, "le portail à peine ouvert, le combat se lit en tâche de fond")
 	_devant(_lieu.portail, 12.0)
 	await _attendre(1.0)
 	_verifier(_lieu.sorcier is CorpsSorcier, "à l'approche, le sorcier paraît dans son portail")
@@ -310,6 +312,7 @@ func _combat_derriere() -> void:
 	if not _au_combat():
 		abri.free()
 		return
+	_verifier(lecture != null and lecture.finie() and lecture.part() == 1.0, "tout était lu en entrant")
 	var combat := _combat_final()
 	_verifier(combat.essai.en_essai and combat.regles.poses.is_empty() and combat.sorcier != null, "dès la première phase, en essai")
 	_verifier(_heros.global_position.distance_to(_lieu.global_position) > 500.0 and not _passage().ailleurs(), "dans le Néant, pas dans l'arène vide")
