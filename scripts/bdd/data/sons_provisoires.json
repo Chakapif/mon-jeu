@@ -158,6 +158,17 @@
 			"provisoire": true,
 			"volume_db": -4
 		},
+		"seigneur_draugr_ordre": {
+			"fichiers": [
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_1.ogg",
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_2.ogg",
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"bus": "Voix",
+			"portee": 80
+		},
 		"siege_belier": {
 			"fichiers": [
 				"res://assets/sons/provisoires/siege_belier_1.ogg",

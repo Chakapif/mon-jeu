@@ -71,6 +71,10 @@ func _verifier_les_emplacements(table: Dictionary) -> void:
 			_verifier(siege[cle] in connus or siege[cle] in prevus, "le siège, « %s » : %s existe ou est prévu" % [cle, siege[cle]])
 			faits += 1 if siege[cle] in connus else 0
 	print("grand siège : %d sons faits sur %d" % [faits, siege.size()])
+	# Les ordres du seigneur draugr : une voix, sur le bus des voix, qui vient de lui.
+	var ordres: Dictionary = table["provisoires"].get(siege.get("ordre_du_seigneur", ""), {})
+	_verifier(ordres.get("bus", "") == "Voix" and ordres.has("portee") and ordres.get("fichiers", []).size() == 3,
+		"les ordres du seigneur : trois voix, sur le bus Voix, situées")
 	var cloche: String = _lire("res://scripts/bdd/data/chateau_cassable.json")["cloche"]["son"]
 	_verifier(cloche == "" or cloche in connus, "la cloche : %s existe" % cloche)
 	var demandes: Array = _lire("res://scripts/bdd/data/soldat_du_futur.json")["sons"].keys()
