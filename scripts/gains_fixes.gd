@@ -89,7 +89,7 @@ static func pris(joueur: Node, butin: Dictionary) -> void:
 	if cle == "" or joueur.gains_fixes.has(cle):
 		return
 	joueur.gains_fixes.append(cle)
-	_noter(joueur, "ramassé, gagné une fois par ce héros : %s (%s)" % [cle, decrire([butin])])
+	_noter(joueur, "gagné une fois par ce héros, ramassé : %s (%s)" % [cle, decrire([butin])])
 
 
 ## Note [param source] comme gagnée par ce héros.
