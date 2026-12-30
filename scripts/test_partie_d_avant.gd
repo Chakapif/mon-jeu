@@ -5,10 +5,14 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_partie_d_avant.gd
 ## La partie de scripts/parties_d_essai/ a été écrite par le jeu d'avant les métiers et
 ## les classes au choix (outils/ecrire_partie_d_avant.gd). Ici, la carte d'essai s'ouvre
-## avec elle, on n'y fait rien, on la quitte, deux fois de suite : tout ce que l'ancien
-## jeu avait écrit doit y être encore, à la même valeur. Même héros, même barre, même
-## mana, même coffre, même maison. Le jeu ne touche qu'une copie.
+## avec elle, on n'y fait rien, on la quitte, deux fois de suite : d'abord sans les métiers,
+## comme le jeu d'aujourd'hui sans eux, puis avec. Les deux doivent écrire la même chose :
+## même héros, même barre, même mana, même coffre, même maison, aucune clé en plus.
+## Le jeu d'aujourd'hui sans les métiers a le droit de convertir une vieille partie (version 6,
+## la tendance des objets : sauvegarde.gd) ; ce qu'il convertit est écrit à la fin, pour mémoire.
+## Le jeu ne touche qu'une copie.
 
+const Metiers := preload("res://scripts/metiers.gd")
 const PARTIE := "res://scripts/parties_d_essai/avant_metiers_et_classes.json"
 const COPIE := "user://test_partie_d_avant.json"
 const MARGE := 0.05  # m : le héros se pose au sol
@@ -35,11 +39,38 @@ func _images(n: int) -> void:
 
 
 func _lancer() -> void:
+	var avant: Dictionary = _lire(PARTIE)
+	Catalogue.choisir_reglages("essai")  # avant de forcer : la carte, en s'ouvrant, oublierait le reste
+	Catalogue.forcer_systeme(Metiers.SYSTEME, false)
+	print("\n== Sans les métiers ==")
+	var sans := await _ouvrir_deux_fois(avant)
+	Catalogue.revenir_aux_differences()
+	_verifier(Metiers.actif(), "les métiers sont là sur la carte d'essai")
+	print("\n== Avec les métiers ==")
+	var avec := await _ouvrir_deux_fois(avant)
+	for fois in 2:
+		var fautes: Array[String] = []
+		_comparer(sans[fois], avec[fois], "", fautes)
+		_verifier(fautes.is_empty(), "passage %d : les métiers ne changent rien %s" % [fois + 1, fautes])
+		var neuves: Array[String] = []
+		_chercher_les_neuves(sans[fois], avec[fois], "", neuves)
+		_verifier(neuves.is_empty(), "passage %d : aucune clé en plus %s" % [fois + 1, neuves])
+	var converti: Array[String] = []
+	_comparer(avant, sans[1], "", converti)
+	print("\nPour mémoire, ce que le jeu d'aujourd'hui convertit, sans les métiers : %s" % [converti])
+	_effacer_la_copie()
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+# La carte d'essai ouverte puis quittée deux fois avec une copie de la vieille partie ;
+# ce qui est écrit après chaque passage.
+func _ouvrir_deux_fois(avant: Dictionary) -> Array[Dictionary]:
 	_effacer_la_copie()
 	DirAccess.copy_absolute(PARTIE, COPIE)
-	var avant: Dictionary = _lire(PARTIE)
 	var auto: Node = root.get_node("Sauvegarde")
 	auto.chemin = COPIE
+	var ecrites: Array[Dictionary] = []
 	for fois in 2:
 		print("\n-- Ouverte puis quittée, passage %d --" % (fois + 1))
 		auto.demarrer()
@@ -57,17 +88,11 @@ func _lancer() -> void:
 		scene.free()  # quitter la carte écrit la partie
 		await process_frame
 		var apres: Dictionary = _lire(COPIE)
-		var fautes: Array[String] = []
-		_comparer(avant, apres, "", fautes)
-		_verifier(fautes.is_empty(), "rien de perdu ni de changé %s" % [fautes])
-		var neuves: Array[String] = []
-		_chercher_les_neuves(avant, apres, "", neuves)
-		print("     clés en plus : %s" % [neuves])
+		_verifier(not apres.is_empty(), "elle est écrite")
+		ecrites.append(apres)
 	auto.actif = false
 	auto._automatique = false
-	_effacer_la_copie()
-	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
-	quit(1 if _echecs > 0 else 0)
+	return ecrites
 
 
 func _lire(chemin: String) -> Dictionary:
