@@ -16,4 +16,4 @@ script = ExtResource("3_annonce")
 
 [node name="Transparent" type="Node" parent="."]
 script = ExtResource("4_transparent")
-rayon = 1.4
+rayon = 1.8

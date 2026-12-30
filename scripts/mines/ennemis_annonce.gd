@@ -5,7 +5,7 @@ extends Node
 ## Enfant d'un troll. La zone rouge au sol (coup_de_brute.gd) et le couloir de charge
 ## (elephant.gd) disparaissent sous les pieds des gobelins. En plus, tant que le coup se
 ## prépare : un rideau de lumière rouge debout sur le bord exact de la zone, plus haut que
-## la foule, un « ! » au-dessus de sa tête, vu à travers tout, et le troll qui rougit.
+## la foule, un « ! » sur sa poitrine, vu à travers tout, et le troll qui rougit.
 ## Affichage et son seulement : délais, zones et dégâts restent ceux des deux scripts.
 
 const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
@@ -14,7 +14,8 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const ROUGE := Color(1.0, 0.16, 0.06)
 const RIDEAU_M := 2.6       # un gobelin en fait 1,5
 const DEVANT_M := 0.6       # le rideau d'une charge commence devant ses pieds
-const SIGNE_M := 1.1        # au-dessus de sa tête
+const JAUNE := Color(1.0, 0.88, 0.25)
+const SIGNE_M := Vector2(1.0, 3.0)  # devant lui, et au-dessus du sol : plus haut, il sort de l'écran
 
 var _rideau: MeshInstance3D
 var _signe: Label3D
@@ -65,7 +66,7 @@ func _annoncer() -> void:
 		_duree = float(fiche["leve_s"])
 		bord = _bord_du_cone(_troll.coup_leve._devant, float(fiche["rayon_m"]), deg_to_rad(float(fiche["demi_angle"])))
 	_rideau = _dresser(bord)
-	_signe = _poser_le_signe()
+	_signe = _poser_le_signe(bord[bord.size() / 2].normalized())
 	_rouge = StandardMaterial3D.new()
 	_rouge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_rouge.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -99,20 +100,20 @@ func _rougir(matiere: Material) -> void:
 		maille.material_overlay = matiere
 
 
-func _poser_le_signe() -> Label3D:
+func _poser_le_signe(devant: Vector3) -> Label3D:
 	var signe := Label3D.new()
 	signe.name = "SigneDuTroll"
 	signe.text = "!"
 	signe.font_size = 256
 	signe.outline_size = 48
 	signe.pixel_size = 0.008
-	signe.modulate = ROUGE
+	signe.modulate = JAUNE
 	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	signe.no_depth_test = true
 	signe.render_priority = 10
 	signe.outline_render_priority = 9
 	_troll.add_child(signe)
-	signe.position.y = _troll.get_node("BarreVie").position.y + SIGNE_M
+	signe.position = devant * SIGNE_M.x + Vector3.UP * SIGNE_M.y
 	return signe
 
 

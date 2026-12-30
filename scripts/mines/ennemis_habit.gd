@@ -39,6 +39,10 @@ func _habiller() -> void:
 	if _fiche.is_empty() or mailles.is_empty():
 		return
 	var maille: MeshInstance3D = mailles[0]
+	# Le modèle vient avec cinq attaches vides, replacées à chaque image pour rien.
+	for attache: BoneAttachment3D in _ennemi.modele_racine.find_children("*", "BoneAttachment3D", true, false):
+		if attache.bone_name.ends_with("_end"):
+			attache.free()
 	_donner_sa_taille(maille)
 	var variante: int = randi() % maxi(_fiche["porte"].size(), 1)
 	var cle := "%s %d" % [_ennemi.id_pnj, variante]
