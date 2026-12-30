@@ -109,6 +109,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
+| Vagues et dragons viennent tout seuls | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles arrachées à la terre | jouable |
 | Îles volantes | jouable |
@@ -1871,6 +1872,27 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 | Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 | Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
+## Vagues et dragons viennent tout seuls
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.
+
+- **Où** : Première vague vers 480 secondes de jeu, dragons vers 3600.
+- **Comment l'essayer** : Joue, et regarde le ciel et l'horizon. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « horloge_du_monde » de scripts/bdd/data/systemes_reserves.json, mettre le système et « vagues » à true dans systemes.json, et écrire les côtés dans scripts/bdd/data/horloge_du_monde.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Première vague, écart entre deux, durée des signes (s) | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Répit après un grand événement (s) | 90 | 90 | `scripts/bdd/data/horloge_du_monde.json` |
+| Secondes entre deux coups au château | 15 | 15 | `scripts/bdd/data/horloge_du_monde.json` |
+| Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
+| D'où elle peut venir | [{ "nom": "l\'est", "x": 150.0, "z": -26.0 }, { "nom": "le sud", "x": 46.0, "z": 78.0 }, { "nom": "le nord", "x": 48.0, "z": -76.0 }, { "nom": "le sud-est", "x": 126.0, "z": 70.0 }] | [{ "nom": "l\'est", "x": 150.0, "z": -26.0 }, { "nom": "le sud", "x": 46.0, "z": 78.0 }, { "nom": "le nord", "x": 48.0, "z": -76.0 }, { "nom": "le sud-est", "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/horloge_du_monde.json` |
+| Son du cor (vide : pas encore fourni) |  |  | `scripts/bdd/data/horloge_du_monde.json` |
+| Murs ouverts si personne ne combat les dragons | 1 | 1 | `scripts/bdd/data/horloge_du_monde.json` |
+
 ## Sorti de la carte : on revient
 
 **État** : pris dans le jeu (suivi : [#339](https://github.com/Chakapif/mon-jeu/issues/339))
@@ -3552,7 +3574,7 @@ Parler à quelqu'un ferme le profil, le sac, le journal, la carte, la boutique e
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
+Des vagues de plus en plus grosses et de plus en plus fortes. Elles viennent toutes seules ; la commande en lance une série tout de suite. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
