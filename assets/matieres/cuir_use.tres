@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/cuir.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/cuir_relief.webp" id="relief"]
+
+[resource]
+resource_name = "cuir_use"
+albedo_color = Color(0.62, 0.5, 0.42, 1)
+albedo_texture = ExtResource("image")
+metallic_specular = 0.2
+roughness = 0.92
+normal_enabled = true
+normal_scale = 1.4
+normal_texture = ExtResource("relief")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
