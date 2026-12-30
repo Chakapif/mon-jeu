@@ -2,7 +2,7 @@ extends VBoxContainer
 ## =============================================================================
 ## barre_de_chargement.gd — « Chargement… », et une barre qui avance
 ## =============================================================================
-## Au milieu de l'écran d'accueil (accueil.gd), puis de l'écran noir (prechauffage.gd).
+## Au milieu de l'écran noir de ecran_de_passage.gd.
 
 var _barre := ProgressBar.new()
 
