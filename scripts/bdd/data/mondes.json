@@ -1,5 +1,5 @@
 {
-	"_": "Les autres mondes, atteints par un portail (scripts/mondes/passage_monde.gd). scene : le monde ; place : où on le pose, loin de la carte (m) ; ambiance : ciel et brume, réglés depuis son sol ; portail : couleur du retour ; systeme : au choix, éteint le monde avec lui.",
+	"_": "Les autres mondes, atteints par un portail (scripts/mondes/passage_monde.gd). scene : le monde ; place : où on le pose, loin de la carte (m) ; ambiance : ciel et brume, réglés depuis son sol ; portail : couleur du retour.",
 	"arene_vide": {
 		"nom": "L'arène à la dérive",
 		"scene": "res://scenes/mondes/arene_vide.tscn",
@@ -7,19 +7,20 @@
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
 		"portail": { "couleur": "#8c4dff" }
 	},
+	"pont_des_sabres": {
+		"nom": "Le pont des mille sabres",
+		"_systeme": "Au choix : le système qui l'allume ; éteint, ce monde n'existe pas sur la carte (passage_monde.gd).",
+		"systeme": "pont_des_sabres",
+		"scene": "res://scenes/mondes/pont_des_sabres.tscn",
+		"place": [2000, 0, 1000],
+		"ambiance": "res://assets/lieux/pont_des_sabres/ambiance.tres",
+		"portail": { "couleur": "#9fb8e8" }
+	},
 	"cour_de_garm": {
 		"nom": "La cour de Garm",
 		"scene": "res://scenes/mondes/cour_de_garm.tscn",
 		"place": [-2000, 0, 1000],
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
 		"portail": { "couleur": "#8c4dff" }
-	},
-	"pont_des_sabres": {
-		"nom": "Le pont des mille sabres",
-		"systeme": "pont_des_sabres",
-		"scene": "res://scenes/mondes/pont_des_sabres.tscn",
-		"place": [2000, 0, 1000],
-		"ambiance": "res://assets/lieux/pont_des_sabres/ambiance.tres",
-		"portail": { "couleur": "#9fb8e8" }
 	}
 }
