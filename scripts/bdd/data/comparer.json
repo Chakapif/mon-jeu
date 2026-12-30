@@ -8,15 +8,5 @@
 	"_ecart_m": "Vide entre les deux : le héros s'y tient.",
 	"image_max_px": 0,
 	"_image_max_px": "Côté des images d'un GLB jamais importé, au plus. 0 : telles quelles ; deux modèles seulement sont chargés à la fois.",
-	"sujets": [
-		{
-			"id": "comparer-cethiel",
-			"titre": "Cethiel : avant, après",
-			"groupe": "Boss",
-			"question": "Laquelle garder ?",
-			"image": "res://assets/interface/montreur/cethiel.webp",
-			"avant": {"nom": "Cethiel, la première", "explication": "Le modèle d'origine.", "scene": "res://scenes/boss_dragon.tscn", "gestes": {"repos": "attente", "marche": "marche", "souffle": "crache", "charge": "charge", "griffes": "attaque", "mort": "mort"}, "auteur": "Drummyfish, d'après Cethiel, modifié", "licence": "CC0"},
-			"apres": {"nom": "Cethiel, resculptée", "explication": "La même, resculptée.", "scene": "res://scenes/boss_dragon_resculpte.tscn", "gestes": {"repos": "attente", "marche": "marche", "souffle": "crache", "charge": "charge", "griffes": "attaque", "mort": "mort"}, "auteur": "Drummyfish, d'après Cethiel, modifié", "licence": "CC0"}
-		}
-	]
+	"sujets": []
 }
