@@ -133,8 +133,10 @@ func _info_bulles() -> void:
 	for arme: String in ARMES:
 		_equiper(arme, "commun")
 		var texte := " / ".join(PackedStringArray(donnees._effets(Catalogue.obtenir_objet(arme))))
-		var coup := Catalogue.capacite_selon_arme("coup_puissant", arme)
-		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d" % _p.degats_de(coup["degats"], _p.bonus_de_degats())
+		var coup: Dictionary = root.get_node("Joueur").capacite("coup_puissant")
+		var attendu := _p.degats_de(coup["degats"], _p.bonus_de_degats())
+		var part := roundi(100.0 * attendu / root.get_node("Joueur").attaque_automatique())
+		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d %% de ton attaque, soit %d" % [part, attendu] and absi(part - 242) <= 6
 			and texte.contains("Balayage") == (coup["balayage"] > 0.0), "%s : « %s » ; coup puissant « %s »" % [
 				arme, texte, donnees._detail_du_sort("coup_puissant")])
 
