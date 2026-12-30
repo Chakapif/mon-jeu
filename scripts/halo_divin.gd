@@ -35,7 +35,8 @@ func _ready() -> void:
 	_gravure.material_override = matiere
 	add_child(_gravure)
 	add_child(_lueur())
-	add_child(_poussieres())
+	add_child(_poussieres("Poussieres", 36, 0.0045, 0.4, 0.13))
+	add_child(_poussieres("Etincelles", 14, 0.012, 0.3, 0.5))  # plus grosses, plus hautes : vues de loin
 	var lampe := OmniLight3D.new()
 	lampe.light_color = Color(1.0, 0.8, 0.5)
 	lampe.light_energy = 1.5
@@ -105,14 +106,14 @@ func _lueur() -> MeshInstance3D:
 	return vue
 
 
-func _poussieres() -> CPUParticles3D:
+func _poussieres(nom: String, nombre: int, rayon: float, autour: float, elan: float) -> CPUParticles3D:
 	var eclat := StandardMaterial3D.new()
 	eclat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	eclat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	eclat.vertex_color_use_as_albedo = true
 	var grain := SphereMesh.new()
-	grain.radius = 0.0045
-	grain.height = 0.009
+	grain.radius = rayon
+	grain.height = rayon * 2.0
 	grain.radial_segments = 6
 	grain.rings = 3
 	grain.material = eclat
@@ -122,19 +123,19 @@ func _poussieres() -> CPUParticles3D:
 	fondu.add_point(0.25, Color(1.0, 0.85, 0.55, 0.9))
 	fondu.add_point(0.6, Color(OR, 0.7))
 	var effet := CPUParticles3D.new()
-	effet.name = "Poussieres"
+	effet.name = nom
 	effet.mesh = grain
-	effet.amount = 36
+	effet.amount = nombre
 	effet.lifetime = 4.5
 	effet.preprocess = 4.5
 	effet.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	effet.emission_sphere_radius = 0.4
+	effet.emission_sphere_radius = autour
 	effet.position.y = 0.2
 	effet.direction = Vector3.UP
-	effet.spread = 50.0  # elles dérivent, elles ne jaillissent pas
+	effet.spread = 50.0 if elan < 0.3 else 14.0  # elles dérivent, elles ne jaillissent pas
 	effet.gravity = Vector3(0.0, 0.03, 0.0)
-	effet.initial_velocity_min = 0.03
-	effet.initial_velocity_max = 0.13
+	effet.initial_velocity_min = elan * 0.25
+	effet.initial_velocity_max = elan
 	effet.tangential_accel_min = -0.05
 	effet.tangential_accel_max = 0.05
 	effet.scale_amount_min = 0.5
