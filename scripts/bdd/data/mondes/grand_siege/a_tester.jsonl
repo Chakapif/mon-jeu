@@ -1,0 +1,6 @@
+{"id": "siege_attente", "texte": "L'attente : se préparer", "trace": "\\[siege\\] .*la nuit commence", "commande": "/nuit attente"}
+{"id": "siege_echelles", "texte": "Les échelles : une renversée", "trace": "\\[siege\\] .*échelle renversée", "commande": "/nuit echelles"}
+{"id": "siege_belier", "texte": "Le bélier : la porte tient ou tombe", "trace": "\\[siege\\] .*(le bélier est brisé|la brute est morte|la grande porte tombe)", "commande": "/nuit belier"}
+{"id": "siege_breche", "texte": "Le mur tombe : la brèche", "trace": "\\[siege\\] .*le mur tombe", "commande": "/nuit breche"}
+{"id": "siege_porte", "texte": "La dernière porte, le chef et l'aube", "trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)", "commande": "/nuit porte"}
+{"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend"}
