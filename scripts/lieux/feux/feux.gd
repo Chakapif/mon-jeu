@@ -10,7 +10,7 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ##
 ## Un feu brûle « brule_s », puis s'éteint. Rien n'arrête ce temps, pas même le départ du
 ## héros. Ce qui brûle à un moment donné, et le temps qu'a pris la chaîne, se lisent dans la
-## partie : resultat_garde(). Le siège s'en servira.
+## partie : resultat_dans(). Le siège s'en servira.
 
 const Bucher := preload("res://scripts/lieux/feux/bucher.gd")
 const Torche := preload("res://scripts/lieux/feux/torche.gd")
@@ -237,13 +237,18 @@ func _retenir() -> void:
 
 
 ## Pour qui n'est pas sur cette carte : {"feux": combien brûlent, "duree_s": le temps de la
-## chaîne, -1 si elle n'est pas complète}. [param lieux] : Sauvegarde.lieux.
-static func resultat_garde(lieux: Dictionary) -> Dictionary:
-	var retenu: Dictionary = lieux.get("feux", {}).get("memoire", {})
-	var restes: Array = retenu.get("feux", [])
-	var brulent := restes.filter(func(s: Variant) -> bool: return float(s) > 0.0).size()
-	var complete := brulent > 0 and brulent == restes.size()
-	return {"feux": brulent, "duree_s": float(retenu.get("duree_s", -1.0)) if complete else -1.0}
+## chaîne, -1 si un feu manque}. [param partie] : le contenu d'un fichier de partie, tel que
+## JSON le rend. Rien, ou une partie illisible ou perdue : aucun feu.
+static func resultat_dans(partie: Variant) -> Dictionary:
+	var la: Variant = partie
+	for cle: String in ["partie", "lieux", "feux", "memoire"]:
+		la = la.get(cle) if la is Dictionary else null
+	if not la is Dictionary or not la.get("feux") is Array:
+		return {"feux": 0, "duree_s": -1.0}
+	var restes: Array = la["feux"]
+	var brulent := restes.filter(func(s: Variant) -> bool: return s is float and s > 0.0).size()
+	var duree: Variant = la.get("duree_s")
+	return {"feux": brulent, "duree_s": duree if brulent > 0 and brulent == restes.size() and duree is float else -1.0}
 
 
 # --- La torche ----------------------------------------------------------------------------------
