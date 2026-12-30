@@ -15,7 +15,8 @@ extends Node3D
 ## neufs autour de lui, et rien ne bouge pendant quelques secondes. Quitter ne sauve de rien.
 ##
 ## Un gardien battu laisse trois objets, un par classe, et on en prend un (offrandes.gd).
-## Tant que personne n'a choisi, ils sont dans Joueur.assaut.offrandes et attendent.
+## Tant que personne n'a choisi, ils sont dans Joueur.assaut.offrandes et attendent, avec un
+## crâne doré sur la carte et une ligne dans le suivi, même le coin fermé.
 ##
 ## Le temps ne coûte rien pendant une carte de niveau : le jeu est en pause. Il continue
 ## après la mort du gardien, pour que la vague parte quand même.
@@ -253,7 +254,7 @@ func _accorder() -> void:
 		_balise.global_position = centre(rang)
 	_poser_ou_retirer(montre)
 	_accorder_les_objets()
-	var dit := [rang, montre, ceili(temps_restant()), _vagues.en_cours(), _objets_a_prendre(rang)]
+	var dit := [rang, montre, ceili(temps_restant()), _vagues.en_cours(), _objets_a_prendre()]
 	if dit != _dit:
 		_dit = dit
 		change.emit()
@@ -379,7 +380,7 @@ func _poser_les_objets(ligne: Dictionary, depuis := Vector3.INF) -> void:
 	var choix: Array[Dictionary] = []
 	for i in ligne["cles"].size():
 		choix.append({"nom": noms[i], "objets": [ligne["cles"][i]]})
-	var fiche := {"cle": OFFRANDE, "ligne": ligne, "choix": choix, "accepte": _peut_prendre,
+	var fiche := {"cle": OFFRANDE, "ligne": ligne, "choix": choix, "accepte": _peut_prendre, "groupe": Balise.GROUPE,
 		"centre": _vagues._au_sol(Vector3(ligne["x"], 0.0, ligne["z"]))}
 	if depuis != Vector3.INF:
 		fiche["depuis"] = depuis
@@ -407,8 +408,9 @@ func _offrandes() -> Offrandes:
 	return _vagues.get_node_or_null("../Offrandes")
 
 
-func _objets_a_prendre(rang: int) -> bool:
-	return _assaut.offrandes.any(func(ligne: Dictionary) -> bool: return ligne["rang"] == rang)
+# Les coins dont les trois objets attendent.
+func _objets_a_prendre() -> Array:
+	return _assaut.offrandes.map(func(ligne: Dictionary) -> int: return ligne["rang"])
 
 
 # À une place vide, il ira sur le héros sans passer par le sac.
@@ -471,13 +473,22 @@ func _a_montrer() -> Array:
 
 ## La même forme que vagues_chateau.gd, qui les montre avec les siens.
 func suivis() -> Array[Dictionary]:
-	if not ouverte():
-		return []
-	var lieu := coin(int(_assaut.epreuve["rang"]))
+	var liste: Array[Dictionary] = []
+	var rang := int(_assaut.epreuve.get("rang", 0))
+	if ouverte():
+		var suite := ""
+		if temps_restant() > 0.0 and not _vagues.en_cours():
+			suite = "La vague %d part dans %s" % [_assaut.prochaine, EcranBilan.duree(ceilf(temps_restant()))]
+		liste.append(_ligne_du_suivi(rang, _assaut.epreuve["etat"] == Assaut.VAINCU, suite))
+	for autre: int in _objets_a_prendre():
+		if autre != rang or _assaut.epreuve["etat"] != Assaut.VAINCU:
+			liste.append(_ligne_du_suivi(autre, true))
+	return liste
+
+
+func _ligne_du_suivi(rang: int, vaincu: bool, suite := "") -> Dictionary:
+	var lieu := coin(rang)
 	var titre := "%s, %s : %s" % [lieu["nom"], lieu["ou"], lieu["qui"]]
-	if _assaut.epreuve["etat"] == Assaut.VAINCU:
-		titre = "%s est vaincu%s" % [lieu["qui"], " : prends un objet" if _objets_a_prendre(_assaut.epreuve["rang"]) else ""]
-	var suite := ""
-	if temps_restant() > 0.0 and not _vagues.en_cours():
-		suite = "La vague %d part dans %s" % [_assaut.prochaine, EcranBilan.duree(ceilf(temps_restant()))]
-	return [{"id": "epreuve", "titre": titre.left(1).to_upper() + titre.substr(1), "suite": suite, "objectifs": []}]
+	if vaincu:
+		titre = "%s est vaincu%s" % [lieu["qui"], " : prends un objet" if rang in _objets_a_prendre() else ""]
+	return {"id": "epreuve", "titre": titre.left(1).to_upper() + titre.substr(1), "suite": suite, "objectifs": []}

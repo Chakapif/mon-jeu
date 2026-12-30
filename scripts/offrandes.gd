@@ -41,7 +41,8 @@ func _ready() -> void:
 ## Pose les choix en arc, au nord du centre, de gauche à droite. [param fiche] :
 ## {"cle": qui les pose, "centre": Vector3, "choix": [{"nom", "objets": clés du catalogue}]}.
 ## Et si besoin : "depuis", le corps d'où ils tombent ; "accepte", appelée avec le choix que
-## le héros veut prendre, qui répond faux s'il doit rester là.
+## le héros veut prendre, qui répond faux s'il doit rester là ; "groupe", où entre un des
+## choix tant qu'ils sont là.
 func poser(fiche: Dictionary) -> void:
 	_fiches.append(fiche)
 	var choix: Array = fiche["choix"]
@@ -49,6 +50,8 @@ func poser(fiche: Dictionary) -> void:
 	for rang in choix.size():
 		_montrer(fiche, choix[rang], _au_sol(ou[rang]))
 
+	if fiche.has("groupe"):
+		_vues()[-1].add_to_group(fiche["groupe"])
 
 ## Où va chacun des [param combien] choix autour de [param centre], sans regarder le sol.
 static func places(centre: Vector3, combien: int) -> Array[Vector3]:

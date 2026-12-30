@@ -31,6 +31,7 @@ func _lancer() -> void:
 	_auto.demarrer()
 	await _ouvrir()
 	await _l_ogre_les_laisse()
+	await _la_vague_part_sans_eux()
 	await _quitte_juste_apres()
 	await _le_sac_plein()
 	await _un_seul_pris()
@@ -124,6 +125,21 @@ func _message() -> String:
 	return " | ".join(current_scene.get_node("ButinJoueur")._messages.get_children().map(func(l: Label) -> String: return l.text))
 
 
+func _cranes() -> Array:
+	return current_scene.get_node("Minimap/ZoneMinimap/Cadre/Bord/Vue").reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "epreuve")
+
+
+# Le crâne doré est là, sur les trois objets, et le suivi dit d'en prendre un.
+func _se_rappellent() -> bool:
+	var cranes := _cranes()
+	return cranes.size() == 1 and cranes[0]["monde"].distance_to(_a_plat(_fiches_du_coin()[0]["centre"])) < 4.0 \
+		and "Ogre des cimes est vaincu : prends un objet" in _suivi()
+
+
+func _a_plat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)
+
+
 func _porte(emplacement: String) -> String:
 	return _joueur.personnage.equipement.obtenir(emplacement)
 
@@ -191,7 +207,19 @@ func _l_ogre_les_laisse() -> void:
 	_verifier(_fiches_du_coin().size() == 1, "F pendant qu'ils tombent du corps : rien n'est pris par erreur")
 	await _secondes(2.0)
 	_verifier(_vues_du_coin().size() == 3 and _vues_du_coin().all(func(v: Node3D) -> bool: return v.pret), "puis on peut en prendre un")
-	_verifier("objet" in _suivi(), "le suivi le dit : %s" % _suivi())
+	_verifier(_se_rappellent(), "un crâne doré sur la minimap, et le suivi le dit : %s" % _suivi())
+
+
+func _la_vague_part_sans_eux() -> void:
+	print("\n-- La vague suivante part --")
+	_joueur.assaut.prochaine = 2
+	_vagues.partir_seule()
+	await _secondes(0.5)
+	_verifier(_vagues.en_cours() and not _epreuves.ouverte() and _fiches_du_coin().size() == 1, "l'épreuve est finie, les trois objets sont toujours là")
+	_verifier(_se_rappellent() and "Vague 2" in _suivi(), "le crâne et la ligne aussi, à côté de la vague : %s" % _suivi())
+	_verifier(_epreuves._balise == null and _epreuves._a_montrer().is_empty(), "sans colonne ni flèche")
+	_vagues.arreter()
+	await _secondes(0.2)
 
 
 # Review Focus 1.
@@ -203,6 +231,7 @@ func _quitte_juste_apres() -> void:
 	_verifier(_fiches_du_coin().size() == 1 and _fiches_du_coin()[0]["choix"] == avant["choix"], "les trois objets attendent, les mêmes")
 	var apres := _vues_du_coin().map(func(v: Node3D) -> Vector3: return v.global_position)
 	_verifier(range(3).all(func(i: int) -> bool: return apres[i].distance_to(places[i]) < 0.5), "au même endroit")
+	_verifier(_se_rappellent(), "le crâne et la ligne reviennent avec eux")
 	_verifier(_epreuves.gardien() == null and _vues_du_coin().all(func(v: Node3D) -> bool: return v.pret), "l'Ogre, lui, ne revient pas")
 
 
@@ -227,6 +256,7 @@ func _un_seul_pris() -> void:
 	await _touche_f()
 	_verifier(_joueur.inventaire.possede(cle) and _joueur.inventaire.places_prises() == 1 and _porte("arme") != cle, "sa main est prise : l'objet va dans le sac")
 	_verifier(_joueur.assaut.offrandes.is_empty() and _fiches_du_coin().is_empty() and _vues_du_coin().is_empty(), "un objet pris : les deux autres s'en vont")
+	_verifier(_cranes().is_empty() and not "prends un objet" in _suivi(), "plus de crâne, plus de ligne")
 	_verifier("Trouvé" in _message(), "le message : %s" % _message())
 	await _touche_f()
 	_verifier(_joueur.inventaire.places_prises() == 1, "F encore : plus rien à prendre")
