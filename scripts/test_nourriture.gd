@@ -191,7 +191,7 @@ func _tester_refus() -> void:
 	_perso.definir_pv(_perso.obtenir_pv_max() / 2)
 	_perso.modifier_pv(-5)  # un coup : la régénération compte un combat
 	await _images(3)
-	var avant := _joueur.inventaire.compter("pain")
+	var avant: int = _joueur.inventaire.compter("pain")
 	await _utiliser_la_barre()
 	_verifier(_repas().etat == Repas.Etat.LIBRE and _heros().is_physics_processing(), "juste après un coup : il reste debout")
 	_verifier(_journal("refusé : pain, impossible de manger pendant un combat"), "le journal dit pourquoi (%s)" % _derniere("refusé"))
@@ -208,7 +208,7 @@ func _tester_un_repas_entier() -> void:
 	print("\n-- Un repas entier, depuis la barre d'objets --")
 	await _affamer()
 	var pv := _perso.obtenir_pv()
-	var avant := _joueur.inventaire.compter("pain")
+	var avant: int = _joueur.inventaire.compter("pain")
 	var ici := _heros().global_position
 	_verifier(_perso.obtenir_mana() == 0, "la mana est vide au début")
 	await _utiliser_la_barre()
@@ -224,7 +224,7 @@ func _tester_un_repas_entier() -> void:
 	_verifier(repas._bras != null and repas._bras.is_class("TwoBoneIK3D"), "Godot plie son bras (TwoBoneIK3D)")
 	_verifier(repas._barre.visible, "la réglette se montre")
 	var ecran := repas.get_viewport().get_visible_rect().size
-	var milieu := repas._barre.get_global_rect().get_center()
+	var milieu: Vector2 = repas._barre.get_global_rect().get_center()
 	_verifier(milieu.y > ecran.y * 0.7, "jamais au milieu de l'écran : en bas (%d sur %d px)" % [milieu.y, ecran.y])
 	# Une bouchée : la main va à la bouche, puis redescend.
 	var squelette: Skeleton3D = _heros().knight.find_children("*", "Skeleton3D", true, false)[0]
@@ -269,7 +269,7 @@ func _tester_un_coup() -> void:
 	print("\n-- Un coup l'arrête --")
 	await _affamer()
 	var pv := _perso.obtenir_pv()
-	var avant := _joueur.inventaire.compter("pain")
+	var avant: int = _joueur.inventaire.compter("pain")
 	await _utiliser_la_barre()
 	await _secondes(3.2)
 	var gagne := _perso.obtenir_pv() - pv
@@ -287,7 +287,7 @@ func _tester_un_coup() -> void:
 func _tester_un_pas() -> void:
 	print("\n-- Un mouvement l'arrête --")
 	await _affamer()
-	var avant := _joueur.inventaire.compter("pain")
+	var avant: int = _joueur.inventaire.compter("pain")
 	await _utiliser_la_barre()
 	await _secondes(2.0)
 	Input.action_press("avancer")
@@ -326,7 +326,7 @@ func _tester_une_portion_posee() -> void:
 	var portion: Node3D = portions[0]
 	_heros().global_position = portion.global_position + Vector3(1.0, 0.2, 0.0)
 	await _images(10)
-	var avant := _joueur.inventaire.compter("pain")
+	var avant: int = _joueur.inventaire.compter("pain")
 	_verifier(portion.a_portee() and portion.clic_droit(), "le clic est pris")
 	await _images(3)
 	_verifier(_joueur.inventaire.compter("pain") == avant + 2, "deux pains de plus dans le sac (%d → %d)" % [avant, _joueur.inventaire.compter("pain")])
@@ -338,8 +338,8 @@ func _tester_une_portion_posee() -> void:
 func _tester_quitter_et_relancer() -> void:
 	print("\n-- Quitter, puis relancer --")
 	_joueur.inventaire.ajouter("ragout", 3)
-	var pains := _joueur.inventaire.compter("pain")
-	var ragouts := _joueur.inventaire.compter("ragout")
+	var pains: int = _joueur.inventaire.compter("pain")
+	var ragouts: int = _joueur.inventaire.compter("ragout")
 	await _aller(Cartes.ACCUEIL)
 	_verifier(FileAccess.file_exists(_auto.chemin_de("essai")), "la partie est écrite en quittant")
 	await _ouvrir()

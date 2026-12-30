@@ -327,7 +327,7 @@ func _porter_a_la_bouche() -> void:
 		return
 	var tete := _squelette.find_bone("head")
 	if tete >= 0:
-		var corps := _heros.knight.global_basis.orthonormalized()
+		var corps: Basis = _heros.knight.global_basis.orthonormalized()
 		var bouche := _squelette.global_transform * _squelette.get_bone_global_pose(tete).origin
 		_cible.global_position = bouche + corps * Vector3(-0.04, -0.12, 0.2)
 		_coude.global_position = bouche + corps * Vector3(-0.5, -0.6, 0.2)
