@@ -59,7 +59,8 @@
 				-104.0
 			],
 			"rayon_m": 12.0,
-			"journal": "Le lac, à l'aube."
+			"journal": "Le lac, à l'aube, au nord de la forteresse.",
+			"ou": "au bord du lac, au nord de la forteresse"
 		},
 		{
 			"id": "eau_noire",
@@ -88,7 +89,14 @@
 					"texte": "Tu l'as laissé tomber seul. C'était mieux.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord de l'eau noire, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "geste",
@@ -105,7 +113,14 @@
 			],
 			"memoire": {
 				"mort:maelle": true
-			}
+			},
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord du lac, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "dernier_nom",
@@ -123,7 +138,14 @@
 					"trace": "\\[histoire\\] passage : nom de Maëlle",
 					"exemple": "[histoire] passage : nom de Maëlle"
 				}
-			]
+			],
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord du lac, là où tu es",
+			"ici": true
 		}
 	],
 	"memoire": {
@@ -157,6 +179,13 @@
 			"si": {
 				"fait:fin_eteinte": true
 			}
+		}
+	],
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Le lac est au nord de la forteresse. L'eau y est devenue noire.",
+			"voix": ""
 		}
 	]
 }

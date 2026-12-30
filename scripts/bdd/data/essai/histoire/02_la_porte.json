@@ -14,11 +14,19 @@
 				-10
 			],
 			"rayon_m": 14,
-			"journal": "Va à la forteresse, à l'est.",
+			"journal": "Va à la forteresse, à l'est. Sa porte ouest d'abord.",
 			"phrases_fin": [
 				{
 					"qui": "",
 					"texte": "Les portes sont ouvertes. Personne ne les garde.",
+					"voix": ""
+				}
+			],
+			"ou": "à la porte ouest de la forteresse, à l'est du camp",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "La forteresse est à l'est, au bout du chemin. Va à sa porte ouest.",
 					"voix": ""
 				}
 			]
@@ -28,20 +36,27 @@
 			"type": "attendre",
 			"trace": "\\[porte\\] refermée : |\\[histoire\\] la porte : la nuit est là",
 			"exemple": "[porte] refermée : GrandePorte en la cour",
-			"journal": "Ferme les portes.",
+			"journal": "Ferme les portes de la forteresse.",
 			"phrases": [
 				{
 					"qui": "roland",
 					"texte": "Ferme les portes.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"ou": "aux portes de la forteresse, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "vague",
 			"type": "tenir",
 			"trace": "\\[vagues\\] vague \\d+ finie",
-			"journal": "Tiens la porte jusqu'au matin.",
+			"journal": "Tiens la porte ouest jusqu'au matin.",
 			"phrases": [
 				{
 					"qui": "",
@@ -56,13 +71,20 @@
 					"texte": "Le jour se lève sur ceux qui restent.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"ou": "à la porte ouest de la forteresse",
+			"ici": true
 		},
 		{
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland vient vers toi.",
+			"journal": "Roland vient vers toi, du mur des noms, dans la cour.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -72,7 +94,14 @@
 			],
 			"memoire": {
 				"fait:nom_grave": true
-			}
+			},
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "dans la cour de la forteresse, devant le mur des noms",
+			"ici": true
 		}
 	],
 	"memoire": {},

@@ -310,13 +310,13 @@ func _process(delta: float) -> void:
 const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
 
 
-## Le lieu de la quête (sa fiche), et le but : « à 120 m, au nord-ouest » (le nord est -z).
+## Où aller (« ou » de l'étape, sinon le lieu de la quête), et le but : « à 120 m, au nord-ouest » (le nord est -z).
 func endroit() -> String:
 	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
 	var fiche: Dictionary = deroulement.quete_en_cours() if deroulement != null else {}
 	if fiche.is_empty():
 		return ""
-	var lieu := str(fiche.get("lieu", ""))
+	var lieu := str(deroulement.etape_en_cours().get("ou", fiche.get("lieu", "")))  # « ou » de l'étape, sinon le lieu de la quête
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)

@@ -14,7 +14,14 @@
 			"journal": "Ceux qui restent t'attendent dans la gorge.",
 			"reglages": {
 				"attente_s": 3.0
-			}
+			},
+			"lieu": [
+				-75,
+				0,
+				-203
+			],
+			"ou": "à la porte de guerre, là où tu es : le chemin de la gorge part d'ici",
+			"ici": true
 		},
 		{
 			"id": "nuit",
@@ -133,7 +140,14 @@
 					"texte": "Roland est couché dans la grande salle. Il n'a pas lâché son épée.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				-75,
+				0,
+				-203
+			],
+			"ou": "dans la gorge, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "roland",
@@ -151,7 +165,14 @@
 			},
 			"memoire": {
 				"fait:nom_roland": true
-			}
+			},
+			"lieu": [
+				-75,
+				0,
+				-203
+			],
+			"ou": "dans la grande salle, là où tu es",
+			"ici": true
 		}
 	],
 	"phrases_fin": [

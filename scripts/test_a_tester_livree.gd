@@ -10,7 +10,7 @@ const Liste := preload("res://scripts/liste_a_tester.gd")
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
-const INTRODUCTION := "histoire_a_venir"  # la seule ligne sans bouton : les quêtes pas encore jouables
+const INTRODUCTION := "histoire_04"  # une ligne que « Y aller » ne coche pas : ce test la coche au clic
 
 var _echecs := 0
 var _panneau: Node
@@ -74,8 +74,8 @@ func _lancer() -> void:
 	_verifier(donnees["listes"]["essai"]["allumee"] and donnees["listes"]["grand_siege"]["allumee"], "allumée sur la carte d'essai et au grand siège")
 	var sans_bouton := []
 	for lignes_de: Dictionary in donnees["listes"].values():
-		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false) and l["id"] != INTRODUCTION)
-	_verifier(sans_bouton.is_empty(), "chaque ligne a son bouton, sauf celle qui présente l'histoire %s" % [sans_bouton])
+		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false))
+	_verifier(sans_bouton.is_empty(), "chaque ligne a son bouton %s" % [sans_bouton])
 	var fausse := {"version": "", "listes": {"lune": {"allumee": true, "lignes": []}, "essai": {"allumee": true, "lignes": [
 		{"id": "a", "texte": "Regarde le ciel", "commande": "/nimporte_quoi", "au_clic": true},
 		{"id": "a", "texte": "Regarde le ciel", "au_clic": true}, {"id": "b", "texte": "Va voir /home/moi", "sans_bouton": true, "au_clic": true},

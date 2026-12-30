@@ -336,7 +336,8 @@ func reprises(id_pnj: String) -> Array[String]:
 ## Le vrai jeu prend la place tout seul : une étape qui a « lieu », « qui », « script », une cible
 ## qui existe, ou « secours »: false, n'en a pas.
 func secours(etape := etape_en_cours()) -> Array:
-	if etape.is_empty() or etape.get("secours", true) == false or etape.has("script") or etape.has("lieu"):
+	if etape.is_empty() or etape.get("secours", true) == false or etape.has("script") \
+			or etape.has("lieu") and etape.get("type", "") == "aller":  # ailleurs, « lieu » n'est que le repère de l'écran
 		return []
 	match str(etape.get("type", "")):
 		"aller", "attendre", "tenir", "battre":

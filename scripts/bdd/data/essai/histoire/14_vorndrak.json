@@ -17,7 +17,14 @@
 					"texte": "Il tombe près d'elle. Le ciel ne se ferme pas. Il s'ouvre.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au-dessus du lac, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "ciel",
@@ -28,7 +35,14 @@
 			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre.",
 			"memoire": {
 				"perdu:melusine": true
-			}
+			},
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord du lac, là où tu es",
+			"ici": true
 		}
 	],
 	"memoire": {

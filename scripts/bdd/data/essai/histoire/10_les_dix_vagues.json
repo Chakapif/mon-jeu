@@ -9,6 +9,11 @@
 			"qui": "",
 			"texte": "Au nord, des torches. Des milliers. Elles ne bougent pas comme des vivants.",
 			"voix": ""
+		},
+		{
+			"qui": "",
+			"texte": "Roland t'attend sur le mur, dans la cour, à l'est de la porte.",
+			"voix": ""
 		}
 	],
 	"etapes": [
@@ -16,7 +21,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend sur le mur.",
+			"journal": "Roland attend sur le mur, dans la cour, à l'est de la porte.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -28,7 +33,13 @@
 					"texte": "Ce qui casse reste cassé. Répare entre deux.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur le mur, dans la cour, à l'est de la porte"
 		},
 		{
 			"id": "armee",
@@ -104,7 +115,14 @@
 					"texte": "Au nord, un cor. Puis un autre, plus près.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "premieres",
@@ -112,13 +130,20 @@
 			"trace": "\\[vagues\\] vague \\d+ finie",
 			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
 			"quantite": 3,
-			"journal": "Tiens le château."
+			"journal": "Tiens le château.",
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "mercenaires",
 			"type": "choisir",
 			"choix": "mercenaires",
-			"journal": "Des mercenaires attendent près de Thibault. Ils veulent de l'or.",
+			"journal": "Des mercenaires, près de Thibault au nord de la cour. Ils veulent de l'or.",
 			"phrases": [
 				{
 					"qui": "thibault",
@@ -150,7 +175,13 @@
 						"perdu:mercenaires": true
 					}
 				}
-			]
+			],
+			"lieu": [
+				84,
+				0,
+				-13
+			],
+			"ou": "près de Thibault, au marché, au nord de la cour"
 		},
 		{
 			"id": "feux",
@@ -165,7 +196,14 @@
 					"texte": "Allume les feux. S'il reste des vivants, ils les verront.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs ; les sept bûchers sont au sud",
+			"ici": true
 		},
 		{
 			"id": "dernieres",
@@ -180,7 +218,14 @@
 					"texte": "La porte est fendue. Le mur de l'est ne tient plus que par habitude.",
 					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "chute",
@@ -223,7 +268,14 @@
 						"choix:thibault": "reste"
 					}
 				}
-			]
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "noms",
@@ -240,18 +292,30 @@
 					"qui": "roland",
 					"texte": "Les noms restent ici. Nous, non.",
 					"voix": ""
+				},
+				{
+					"qui": "roland",
+					"texte": "La route des sept feux part au nord-ouest, jusqu'à la porte de guerre.",
+					"voix": ""
 				}
 			],
 			"memoire": {
 				"fait:mur_laisse": true
-			}
+			},
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "devant le mur des noms, dans la cour, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "repli",
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : repli",
 			"exemple": "[histoire] passage : repli",
-			"journal": "Replie-toi par la route des sept feux, jusqu'à la porte de guerre.",
+			"journal": "Replie-toi par la route des sept feux, au nord-ouest, vers la porte de guerre.",
 			"phrases": [
 				{
 					"qui": "",
@@ -275,7 +339,8 @@
 				0.0,
 				-203.0
 			],
-			"rayon_m": 15.0
+			"rayon_m": 15.0,
+			"ou": "à la porte de guerre, au nord-ouest de la forteresse, par la route des sept feux"
 		}
 	],
 	"memoire": {},

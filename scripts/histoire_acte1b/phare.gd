@@ -56,7 +56,8 @@ func _init(les_reglages: Dictionary) -> void:
 
 
 func _ready() -> void:
-	_pierre = _matiere(reglages["tour"]["pierre"])
+	var matieres: Dictionary = reglages.get("matieres", {})
+	_pierre = _matiere(reglages["tour"]["pierre"], matieres.get("pierre", []))
 	var memoire = _memoire()
 	porte_ouverte = memoire.sait("fait:phare_ouvert")
 	allume = memoire.sait("fait:phare_allume")
@@ -191,7 +192,7 @@ func _batir_la_porte() -> void:
 		var nombre := int(fiche["pierres"])
 		var rangs := maxi(1, roundi(sqrt(nombre)))
 		var par_rang := ceili(float(nombre) / rangs)
-		var matiere := _matiere([0.22, 0.21, 0.2])
+		var matiere := _matiere([0.3, 0.29, 0.28], reglages.get("matieres", {}).get("muree", []))
 		for i in nombre:
 			var rang := floori(float(i) / par_rang)
 			var col := i % par_rang
@@ -251,7 +252,7 @@ func _batir_la_rampe() -> void:
 	corps.name = "Rampe"
 	corps.collision_layer = Calques.DECOR
 	add_child(corps)
-	var bois := _matiere([0.13, 0.12, 0.11])
+	var bois := _matiere([0.3, 0.28, 0.26], reglages.get("matieres", {}).get("bois", []))
 	for i in n:
 		var t := (i + 0.5) / n
 		var a := depart + t * tours * TAU
@@ -492,7 +493,7 @@ func _process(delta: float) -> void:
 # --- Les épaves --------------------------------------------------------------------
 
 func _poser_les_epaves() -> void:
-	var bois := _matiere(reglages["bois"])
+	var bois := _matiere(reglages["bois"], reglages.get("matieres", {}).get("bois", []))
 	var posees := 0
 	for fiche: Dictionary in reglages["epaves"]:
 		var epave := _poser_une_epave(fiche, bois, self)
@@ -525,11 +526,12 @@ static func _poser_une_epave(fiche: Dictionary, bois: Material, repere: Node3D) 
 	porteur.add_child(coque)
 	var boite := _boite_de(coque)
 	var long := maxf(boite.size.x, boite.size.z)
-	if long > 0.01:
+	if long > 0.01 and float(fiche.get("long_m", 0.0)) > 0.0:  # 0 : le modèle est déjà à l'échelle
 		coque.scale = Vector3.ONE * float(fiche["long_m"]) / long
 	coque.position = -boite.get_center() * coque.scale.x + Vector3.UP * boite.size.y * coque.scale.x / 2.0
-	for maille in coque.find_children("*", "MeshInstance3D", true, false):
-		(maille as MeshInstance3D).material_override = bois
+	if fiche.get("repeindre", true):
+		for maille in coque.find_children("*", "MeshInstance3D", true, false):
+			(maille as MeshInstance3D).material_override = bois
 	var place := repere.to_global(Vector3(float(fiche["x"]), 0.0, float(fiche["z"])))
 	var sol: Variant = PlaceDeCombat.terrain(repere, Vector3(place.x, 80.0, place.z))
 	porteur.global_position = Vector3(place.x, (float(sol) if sol != null else place.y) - float(fiche["enfonce_m"]), place.z)
@@ -582,10 +584,21 @@ func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matier
 	corps.add_child(vue)
 
 
-func _matiere(teinte: Array) -> StandardMaterial3D:
+## [param images] : [texture, relief, échelle], posées sur le monde (triplanaire) : sans
+## UV, une forme simple garde la taille du grain.
+func _matiere(teinte: Array, images: Array = []) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(teinte[0], teinte[1], teinte[2])
 	m.roughness = 1.0
+	if images.size() >= 1 and ResourceLoader.exists(str(images[0])):
+		m.albedo_texture = load(str(images[0]))
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		var echelle := float(images[2]) if images.size() >= 3 else 0.5
+		m.uv1_scale = Vector3.ONE * echelle
+		if images.size() >= 2 and ResourceLoader.exists(str(images[1])):
+			m.normal_enabled = true
+			m.normal_texture = load(str(images[1]))
 	return m
 
 
