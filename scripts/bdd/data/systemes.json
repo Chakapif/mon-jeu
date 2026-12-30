@@ -143,6 +143,7 @@
 	"loup_compagnon": false,
 	"elephants_guerre": false,
 	"gobelin_voleur": false,
+	"lieu_tumulus": false,
 	"camera_dos_au_mur": false,
 	"choix_allumes": false,
 	"commandes_groupees": false,
