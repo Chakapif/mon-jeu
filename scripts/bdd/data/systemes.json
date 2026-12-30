@@ -3,6 +3,7 @@
 	"bois": false,
 	"galerie": false,
 	"pierre": false,
+	"metiers": false,
 	"outils_qualite": false,
 	"auto_attaque_joueur": false,
 	"coffres": false,
