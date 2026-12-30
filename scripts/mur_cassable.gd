@@ -386,9 +386,11 @@ func _ecrouler(piece: int, direction: Vector3) -> void:
 		_poser_les_blocs(piece, pan.global_basis.orthonormalized().inverse() * direction.normalized())
 
 
+# Avec l'endroit : le milieu du morceau, au sol.
 func _noter(piece: int, quoi: String, encore := 0) -> void:
-	get_node("/root/Debug").noter("combat", "%s%s : %s%s" % [pan.name, "" if piece in _coups else ", " + _nom(piece),
-		quoi, ", encore %d coup(s)" % encore if encore > 0 else ""])
+	var debug := get_node("/root/Debug")
+	debug.noter("combat", "%s%s : %s%s, en %s" % [pan.name, "" if piece in _coups else ", " + _nom(piece),
+		quoi, ", encore %d coup(s)" % encore if encore > 0 else "", debug.lieu(pan.to_global(Vector3(_milieu_de(piece), 0.0, 0.0)))])
 
 
 # Le bout du pan d'à côté tenait peut-être à celui qui vient de tomber.

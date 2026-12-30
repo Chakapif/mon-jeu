@@ -5,7 +5,7 @@
 	"ou": "Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.",
 	"lieu": [131, 0.5, 58],
 	"comment": "Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.",
-	"trace": "\\[combat\\] .* : (percé$|écroulée?$|fissurée?, encore)",
+	"trace": "\\[combat\\] .* : ((percé|écroulée?)(,|$)|fissurée?, encore)",
 	"reglages": [
 		{"nom": "où est le mur d'essai (m)", "fichier": "murs_cassables.json", "cle": "isoles"},
 		{"nom": "coups pour percer", "fichier": "murs_cassables.json", "cle": "coups"},

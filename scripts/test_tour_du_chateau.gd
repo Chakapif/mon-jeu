@@ -49,6 +49,11 @@ func _tester_l_elephant_abat_la_tour(nom: String) -> void:
 		print("   il est en %s (repère du mur), état %d, charge %d" % [_mur.pan.to_local(_elephant.global_position).snappedf(0.1),
 			_elephant.etat, _elephant.charge])
 		print("   journal : %s" % [_lignes.slice(avant).filter(func(l: String) -> bool: return nom in l or "elephant" in l).slice(-12)])
+	else:
+		var notees := _lignes.slice(avant).filter(func(l: String) -> bool: return l.begins_with("[combat] %s, la tour : " % nom))
+		_verifier(notees.size() == int(_mur.reglages["tour"]["coups"]) and "fissurée, encore" in notees[0]
+			and notees[-1].begins_with("[combat] %s, la tour : écroulée, en (" % nom),
+			"%s : chaque charge dans la tour a sa ligne au journal, avec l'endroit : %s" % [nom, notees.slice(-2)])
 	_elephant.free()
 	await _images(400)  # les blocs ont fini de tomber
 	_verifier(_restes_a_la_place().is_empty(), "%s : plus rien à la place de la tour : %s" % [nom, _restes_a_la_place().slice(0, 8)])
