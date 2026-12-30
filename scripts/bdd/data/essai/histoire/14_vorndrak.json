@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : Vorndrak",
+	"_etat": "branché : Vorndrak (même combat que Cethiel, il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
@@ -8,29 +8,24 @@
 		{
 			"id": "vorndrak",
 			"type": "battre",
-			"cible": [
-				"dragon_volant",
-				"vorndrak"
-			],
-			"journal": "Il vient la chercher."
+			"trace": "\\[combat\\] mort du dragon volant",
+			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
+			"journal": "Il tourne au-dessus d'elle. Il crie.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il tombe près d'elle. Le ciel ne se ferme pas. Il s'ouvre.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "ciel",
-			"type": "parler",
-			"qui": "melusine",
-			"journal": "Le ciel ne se ferme pas. Il s'ouvre.",
-			"phrases": [
-				{
-					"qui": "melusine",
-					"texte": "Je l'ai lue dans le mauvais sens.",
-					"voix": ""
-				},
-				{
-					"qui": "melusine",
-					"texte": "Je vais le retenir. Venez vite.",
-					"voix": ""
-				}
-			],
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/melusine_part.gd",
+			"trace": "\\[carte\\] ouverte : essai",
+			"exemple": "[carte] ouverte : essai",
+			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre.",
 			"memoire": {
 				"perdu:melusine": true
 			}
@@ -41,8 +36,38 @@
 		"mort:melusine": true
 	},
 	"donne": {},
-	"passe": "Vorndrak est tombé. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",
+	"passe": "Vorndrak est venu la chercher, et il est tombé près d'elle. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",
 	"a_tester": {
-		"commande": "/lieu lac"
+		"commande": "/lieu vorndrak"
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"si": {},
+				"texte": "Il ne viendra pas pour toi. Il viendra pour elle.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"si": {},
+				"texte": "Trois coups de cloche, cette nuit. Le navire est revenu.",
+				"voix": ""
+			}
+		],
+		"thibault": [
+			{
+				"si": {},
+				"texte": "La gorge brûle sans feux. Le draugr est debout.",
+				"voix": ""
+			}
+		],
+		"aldric": [
+			{
+				"si": {},
+				"texte": "Je te l'avais dit. Écoute. Il l'appelle.",
+				"voix": ""
+			}
+		]
 	}
 }
