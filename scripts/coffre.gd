@@ -16,6 +16,7 @@ const Tenues := preload("res://scripts/tenues.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 
 ## Plus haut ou plus bas que cela (m), il est à un autre étage : hors de portée.
 const ETAGE := 3.0
@@ -40,6 +41,7 @@ static var tirage := RandomNumberGenerator.new()
 ## Le dernier coffre ouvert, sur toute la carte, n'avait rien qui s'équipe.
 static var dernier_sans_equipement := false
 
+var _restes: Array = []  # sans hasard : ce qui attend sous le premier objet
 var _couvercle: Node3D  # null : un ancien modèle, qui ne bouge pas
 var _ferme := 0.0       # son angle, fermé
 var _ouvert := false
@@ -56,7 +58,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group("coffres")
 	var attente: float = get_node("/root/Sauvegarde").coffres.get(_cle(), 0.0) if _couvercle != null else 0.0
-	if attente > 0.0:
+	if attente > 0.0 and not GainsFixes.actif():
 		_lever(true, 0.0)
 		_attendre(attente)
 	else:
@@ -86,12 +88,35 @@ func remplir() -> void:
 	_lever(false)
 	if _couvercle != null:
 		get_node("/root/Sauvegarde").coffres.erase(_cle())
+	if GainsFixes.actif():
+		_remplir_sans_hasard()
+		return
 	butin = Tenues.ailleurs(get_node("/root/Joueur"), tirage, "coffre")
 	if butin.is_empty():
 		butin = Butin.butin_de_coffre(tirage, false, sorte)
 		if est_sans_equipement() and _un_de_trop():
 			butin = Butin.butin_de_coffre(tirage, true, sorte)
 	if not butin.is_empty():
+		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)
+
+
+## Sans hasard (gains_fixes.gd) : son nom dans ce que le héros a gagné.
+## « coffre:CoffreDepart », ou « coffre:tour:<la tour> » pour un coffre de tour.
+func source() -> String:
+	return "coffre:" + (sorte + ":" + String(get_parent().get_parent().name) if sorte != "" else String(name))
+
+
+# Son contenu écrit dans butin.json (« coffre:tour » pour les quatre tours), une fois par
+# héros, jamais rempli de nouveau. Déjà ouvert par ce héros : vide, le couvercle levé.
+func _remplir_sans_hasard() -> void:
+	_restes = GainsFixes.contenu(get_node("/root/Joueur"), source(), "coffre:" + sorte if sorte != "" else "")
+	butin = {} if _restes.is_empty() else _restes.pop_front()
+	var debug := get_node("/root/Debug")
+	debug.noter("coffre", "%s, sans hasard : %s" % [debug.id_et_lieu(self),
+		"déjà ouvert par ce héros, vide" if butin.is_empty() else "contient " + GainsFixes.decrire([butin] + _restes)])
+	if butin.is_empty():
+		_lever(true, 0.0)
+	else:
 		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)
 
 
@@ -190,6 +215,9 @@ static func angle_libre(coffre: CollisionObject3D, couvercle: Node3D, marge := 0
 func prendre_butin() -> void:
 	if butin.is_empty():
 		return
+	if GainsFixes.actif():
+		_prendre_sans_hasard()
+		return
 	dernier_sans_equipement = est_sans_equipement()
 	butin = {}
 	SigneButin.retirer(self)
@@ -205,3 +233,17 @@ func prendre_butin() -> void:
 # La partie rouverte, l'attente reprend du début : jamais deux butins pour une seule.
 func _attendre(delai: float) -> void:
 	get_tree().create_timer(delai, false).timeout.connect(remplir)
+
+
+# Ouvert une fois par héros : noté dès le premier objet pris, il ne se remplit plus.
+func _prendre_sans_hasard() -> void:
+	GainsFixes.noter(get_node("/root/Joueur"), source())
+	var debug := get_node("/root/Debug")
+	debug.noter("coffre", "%s : %s pris, %d objet(s) encore dedans" % [debug.id_et_lieu(self), GainsFixes.decrire([butin]), _restes.size()])
+	SigneButin.retirer(self)
+	butin = {} if _restes.is_empty() else _restes.pop_front()
+	_lever(true)
+	if butin.is_empty():
+		butin_pris.emit()
+	else:
+		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)

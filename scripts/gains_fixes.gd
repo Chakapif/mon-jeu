@@ -1,0 +1,185 @@
+extends RefCounted
+## =============================================================================
+## gains_fixes.gd — Le butin sans hasard (carte d'essai et grand siège)
+## =============================================================================
+## Chaque source (un boss, un lieu, une quête, un coffre) donne toujours la même
+## chose, la première fois que CE héros la réussit : un nouveau héros, après une
+## mort, peut la regagner ; le même, jamais deux fois. Ce qui est déjà gagné est
+## noté dans Joueur.gains_fixes (sauvegardé avec la partie).
+## Un ennemi ordinaire laisse toujours autant de pièces, une potion toutes les N
+## victoires, et son arme blanche tant que le héros n'en a pas.
+##
+## Réglages : "sans_hasard" de butin.json ({} : éteint, le tirage d'avant).
+##   "sources": {"ennemi:garm": {"objets": [{"objet": "collier", "rarete": "epique"}],
+##              "pieces": 500}, ...}  — la clé : "ennemi:<id de pnjs.json>",
+##              "quete:<id>", "coffre:<nom>", "lieu:<id>".
+##              "objet": "arme" : l'arme du style que tient le héros (choix provisoire,
+##              en attendant de choisir arme, arc ou magie).
+##   "ennemi_ordinaire": {"pieces": n, "potion": id, "potion_toutes_les": n,
+##              "arme_blanche": vrai}
+##
+##     const GainsFixes := preload("res://scripts/gains_fixes.gd")
+
+const Butin := preload("res://scripts/butin.gd")
+const ARME := "arme"
+
+
+## Ce que ce héros a gagné, dans [param donnees] (Joueur.vers_dictionnaire()). Rien
+## d'écrit tant qu'il n'a rien gagné : la partie reste celle d'avant.
+static func ecrire(joueur: Node, donnees: Dictionary) -> void:
+	if not joueur.gains_fixes.is_empty() or joueur.victoires_ordinaires > 0:
+		donnees["gains_fixes"] = {"sources": joueur.gains_fixes.duplicate(), "victoires": joueur.victoires_ordinaires}
+
+
+## Relit ce qu'écrit ecrire(). Une partie d'avant, ou un champ abîmé : rien de gagné,
+## et rien d'autre ne change.
+static func lire(joueur: Node, donnees: Dictionary) -> void:
+	var lus = donnees.get("gains_fixes")
+	joueur.gains_fixes = []
+	joueur.victoires_ordinaires = 0
+	if not lus is Dictionary:
+		return
+	if lus.get("sources") is Array:
+		joueur.gains_fixes = lus["sources"].filter(func(source) -> bool: return source is String)
+	var victoires = lus.get("victoires")
+	joueur.victoires_ordinaires = maxi(int(victoires), 0) if victoires is float or victoires is int else 0
+
+
+## Vrai sur une carte sans hasard dans le butin.
+static func actif() -> bool:
+	return not reglages().is_empty()
+
+
+static func reglages() -> Dictionary:
+	return Catalogue.reglages_butin().get("sans_hasard", {})
+
+
+## Vrai si [param source] a une ligne dans les réglages.
+static func connue(source: String) -> bool:
+	return reglages().get("sources", {}).has(source)
+
+
+## Vrai si ce héros a déjà gagné [param source].
+static func deja(joueur: Node, source: String) -> bool:
+	return joueur.gains_fixes.has(source)
+
+
+## Note [param source] comme gagnée par ce héros.
+static func noter(joueur: Node, source: String) -> void:
+	if not deja(joueur, source):
+		joueur.gains_fixes.append(source)
+		_noter(joueur, "gagné une fois par ce héros : %s" % source)
+
+
+## Ce que donne [param source] à [param joueur], la première fois : des butins
+## {"id", "rarete", "quantite", "cle"} (la clé est l'objet exact, à ramasser tel quel ;
+## les pièces de monnaie n'en ont pas). La source est alors notée comme gagnée.
+## Déjà gagnée, ou inconnue : [].
+static func gagner(joueur: Node, source: String, modele := "") -> Array:
+	var butins := contenu(joueur, source, modele)
+	if connue(modele if modele != "" else source) and not deja(joueur, source):
+		joueur.gains_fixes.append(source)
+		_noter(joueur, "gagné une fois par ce héros : %s → %s" % [source, decrire(butins)])
+	elif connue(modele if modele != "" else source):
+		_noter(joueur, "déjà gagné par ce héros : %s, rien de plus" % source)
+	return butins
+
+
+## Ce que donnerait [param source], sans la noter comme gagnée (un coffre fermé). Les
+## réglages sont ceux de [param modele] s'il est donné : quatre coffres de tour, une ligne.
+static func contenu(joueur: Node, source: String, modele := "") -> Array:
+	var ecrite := modele if modele != "" else source
+	if not connue(ecrite) or deja(joueur, source):
+		return []
+	var ligne: Dictionary = reglages()["sources"][ecrite]
+	var butins: Array = []
+	for ecrit: Dictionary in ligne.get("objets", []):
+		butins.append(objet(joueur, str(ecrit["objet"]), str(ecrit.get("rarete", Butin.RARETE_COMMUNE)),
+			int(ecrit.get("quantite", 1))))
+	if int(ligne.get("pieces", 0)) > 0:
+		butins.append(_pieces(int(ligne["pieces"])))
+	return butins
+
+
+## Ce que laisse l'ennemi [param pnj] (entrée de pnjs.json) : sa source s'il en a une
+## (une seule fois par héros, ensuite rien), sinon les gains d'un ennemi ordinaire. Toujours le même résultat pour le même héros au même moment.
+static func d_un_ennemi(joueur: Node, pnj: Dictionary) -> Array:
+	var source := "ennemi:" + str(pnj.get("id", ""))
+	if connue(source):  # déjà gagnée : plus rien, ses pièces de monnaie mises à part (corps_boss.gd)
+		return gagner(joueur, source)
+	var ordinaire: Dictionary = reglages().get("ennemi_ordinaire", {})
+	var butins: Array = []
+	if ordinaire.get("arme_blanche", false):
+		var sienne := _arme_portee(pnj)
+		if sienne != "" and not _a_deja(joueur, sienne):
+			butins.append(objet(joueur, sienne, Butin.RARETE_COMMUNE, 1))
+	if int(ordinaire.get("pieces", 0)) > 0:
+		butins.append(_pieces(int(ordinaire["pieces"])))
+	var toutes_les := int(ordinaire.get("potion_toutes_les", 0))
+	joueur.victoires_ordinaires += 1
+	if toutes_les > 0 and joueur.victoires_ordinaires % toutes_les == 0:
+		butins.append({"id": str(ordinaire["potion"]), "rarete": Butin.RARETE_COMMUNE, "quantite": 1,
+			"cle": str(ordinaire["potion"])})
+	_noter(joueur, "ennemi ordinaire %s, victoire %d : %s" % [pnj.get("id", "?"), joueur.victoires_ordinaires, decrire(butins)])
+	return butins
+
+
+## Le butin d'un objet donné tel quel : au niveau du héros, avec la tendance qui lui sert.
+## [param id] "arme" : l'arme du style qu'il tient.
+static func objet(joueur: Node, id: String, rarete: String, quantite: int) -> Dictionary:
+	if id == ARME:
+		id = _arme_du_style(joueur)
+	var cle := Butin.au_niveau(joueur, id, rarete)
+	return {"id": id, "rarete": rarete, "quantite": quantite, "cle": cle}
+
+
+## Le montant d'un intervalle [min, max] de pièces, sans hasard : le milieu.
+static func milieu(intervalle: Array) -> int:
+	return roundi((float(intervalle[0]) + float(intervalle[-1])) / 2.0)
+
+
+static func _pieces(montant: int) -> Dictionary:
+	return {"id": Butin.MONNAIE, "rarete": Butin.RARETE_COMMUNE, "quantite": montant}
+
+
+# La première arme que l'ennemi tient, d'après ses modèles ("objets_des_modeles").
+static func _arme_portee(pnj: Dictionary) -> String:
+	var modeles: Dictionary = Catalogue.reglages_butin().get("objets_des_modeles", {})
+	for porte in pnj.get("equipement", []):
+		var lus = modeles.get(str(porte["modele"]).get_file().get_basename(), [])
+		for id in lus if typeof(lus) == TYPE_ARRAY else [lus]:
+			if str(Catalogue.obtenir_objet(str(id)).get("emplacement", "")) == ARME:
+				return str(id)
+	return ""
+
+
+# Vrai si le héros porte ou range déjà cet objet, de n'importe quelle couleur.
+static func _a_deja(joueur: Node, id: String) -> bool:
+	if Butin.objet_possede(joueur.personnage.arme_de_combat())["id"] == id:
+		return true
+	for cle: String in joueur.inventaire.vers_dictionnaire():
+		if Butin.objet_possede(cle)["id"] == id:
+			return true
+	return false
+
+
+# L'arme de la même façon de se battre que celle qu'il tient (mêlée, tir, magie) : la
+# même, sinon l'épée.
+static func _arme_du_style(joueur: Node) -> String:
+	var tenue: String = joueur.personnage.arme_de_combat()
+	return Butin.objet_possede(tenue)["id"] if tenue != "" else "epee"
+
+
+## « collier:epique:42 ×1, 300 pièces » : ce que contient [param butins], pour le journal.
+static func decrire(butins: Array) -> String:
+	if butins.is_empty():
+		return "rien"
+	return ", ".join(butins.map(func(b: Dictionary) -> String:
+		return "%d pièces" % b["quantite"] if b["id"] == Butin.MONNAIE else "%s ×%d" % [b.get("cle", b["id"]), b["quantite"]]))
+
+
+# Une ligne au journal du jeu (catégorie « butin »).
+static func _noter(joueur: Node, texte: String) -> void:
+	var debug := joueur.get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("butin", "sans hasard, " + texte)

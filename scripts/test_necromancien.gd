@@ -13,6 +13,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Necromancien := preload("res://scripts/necromancien.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Signes := preload("res://scripts/signes_necromancien.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Magie := Necromancien.Magie
@@ -361,7 +362,10 @@ func _tester_sa_mort() -> void:
 	var la: Vector3 = debout[0].global_position
 	await _images(60)
 	_verifier(debout[0].global_position.distance_to(la) < 0.5, "et ils restent étourdis")
-	_verifier(not _lui.butin.is_empty() and _lui.butin["rarete"] in ["rare", "epique"], "son corps porte : %s" % [_lui.butin])
+	var couleurs := ["rare", "epique"]
+	if GainsFixes.actif():  # sans hasard : sa pièce fixe
+		couleurs = [GainsFixes.reglages()["sources"]["ennemi:necromancien"]["objets"][0]["rarete"]]
+	_verifier(not _lui.butin.is_empty() and _lui.butin["rarete"] in couleurs, "son corps porte : %s" % [_lui.butin])
 	# À 1 point de vie, l'onde ne tue pas.
 	await _neuf(1)
 	await _attendre(func() -> bool: return _incante(Magie.AUCUN).call() and not _fins.is_empty(), 12.0)

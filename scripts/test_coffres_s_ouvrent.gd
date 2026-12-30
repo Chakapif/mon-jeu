@@ -12,6 +12,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const FICHIER := "user://test_coffres_s_ouvrent.json"
 
 var _echecs := 0
@@ -128,11 +129,17 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	await _images(30)
 	_verifier(_haches() == 1 and coffre.butin.is_empty(), "la hache est dans le sac, une fois")
 	_verifier(coffre.est_ouvert() and _leve(coffre), "vidé, il reste ouvert, à %.0f degrés" % _angle(coffre))
-	_verifier(_sauvegarde.coffres.has(str(coffre.get_path())), "la partie le sait vide")
+	# Sans hasard (carte d'essai), c'est le héros qui sait l'avoir ouvert : il ne se remplit plus.
+	var sans_hasard := GainsFixes.actif()
+	_verifier(_sauvegarde.coffres.has(str(coffre.get_path())) or (sans_hasard and GainsFixes.deja(_donnees, coffre.source())),
+		"la partie le sait vide")
 	coffre.remplir()
 	await _images(30)
-	_verifier(not coffre.est_ouvert() and absf(_angle(coffre) - ferme) < 0.5 and not coffre.butin.is_empty()
-		and not _sauvegarde.coffres.has(str(coffre.get_path())), "plein à nouveau, il est refermé")
+	if sans_hasard:
+		_verifier(coffre.est_ouvert() and _leve(coffre) and coffre.butin.is_empty(), "sans hasard, ouvert par ce héros : il reste ouvert et vide")
+	else:
+		_verifier(not coffre.est_ouvert() and absf(_angle(coffre) - ferme) < 0.5 and not coffre.butin.is_empty()
+			and not _sauvegarde.coffres.has(str(coffre.get_path())), "plein à nouveau, il est refermé")
 	# Du premier coup : fermé, plein, un seul geste.
 	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 100}
 	var avant: int = _donnees.inventaire.pieces
@@ -180,6 +187,9 @@ func _tester_le_coffre_personnel() -> void:
 # Écrite, relue, la carte rouverte : le coffre vidé est ouvert et vide, les autres fermés et pleins.
 func _tester_la_partie_rouverte() -> void:
 	print("\n-- La partie rouverte --")
+	if GainsFixes.actif():
+		await _tester_la_partie_rouverte_sans_hasard()
+		return
 	var coffres := _un_de_chaque()
 	for coffre: Node3D in coffres.values():
 		if coffre.butin.is_empty():
@@ -213,6 +223,38 @@ func _tester_la_partie_rouverte() -> void:
 		var abimes := []
 		_verifier(_sauvegarde._lire_coffres(lu, abimes).is_empty() and abimes == ["coffres"], "illisible, écarté et noté : %s" % [lu])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(FICHIER))
+
+
+# Sans hasard : le coffre vidé par ce héros, la partie écrite puis rouverte, reste ouvert et vide ;
+# les autres sont fermés et pleins.
+func _tester_la_partie_rouverte_sans_hasard() -> void:
+	_donnees.reinitialiser()
+	var coffres := _un_de_chaque()
+	for coffre: Node3D in get_nodes_in_group("coffres"):
+		coffre.remplir()
+	var vide: Node3D = coffres["coffre_fer"]
+	var chemin := str(vide.get_path())
+	await _devant(vide)
+	for i in 10:
+		if vide.butin.is_empty():
+			break
+		_butin.fouiller(vide)
+		await _images(2)
+	var source: String = vide.source()  # le coffre disparaît avec la carte
+	_verifier(vide.butin.is_empty() and GainsFixes.deja(_donnees, source), "sans hasard : vidé par ce héros")
+	_sauvegarde.chemin = FICHIER
+	_verifier(_sauvegarde.sauvegarder(Vector3.ZERO, _donnees), "partie écrite")
+	change_scene_to_file(Cartes.ACCUEIL)
+	await _images(10)
+	_donnees.reinitialiser()
+	_verifier(_sauvegarde.charger(_donnees)["reussite"] and GainsFixes.deja(_donnees, source), "relue : le héros sait l'avoir ouvert")
+	await _ouvrir_la_carte("essai")
+	vide = root.get_node(chemin)
+	var pleins := get_nodes_in_group("coffres").filter(func(c: Node) -> bool: return c != vide)
+	_verifier(pleins.all(func(c: Node) -> bool: return not c.est_ouvert() and not c.butin.is_empty()), "les %d autres sont fermés et pleins" % pleins.size())
+	_verifier(vide.butin.is_empty() and vide.est_ouvert() and _leve(vide), "le coffre vidé est ouvert, et vide, pour de bon")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FICHIER))
+	_donnees.reinitialiser()
 
 
 func _tester_ailleurs(carte: String) -> void:
