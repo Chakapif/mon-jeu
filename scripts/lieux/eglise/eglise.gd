@@ -137,10 +137,12 @@ func _poser_le_perron() -> void:
 	var epais: float = Nef.EPAIS
 	var bord := float(fiche["nef"]["largeur_m"]) / 2.0 + epais + float(porte["porche_m"])
 	var x: float = porte["x"]
+	var pente := deg_to_rad(float(f["pente_deg"]))
+	# La hauteur à monter se lit là où la pente touchera le sol : deux fois, la butte descend.
 	var haut := -_au_sol(Vector3(x, 0.0, bord + 1.0)).y
+	haut = -_au_sol(Vector3(x, 0.0, bord + maxf(haut, 0.0) / tan(pente))).y
 	if haut <= float(f["sans_m"]):
 		return
-	var pente := deg_to_rad(float(f["pente_deg"]))
 	var long := haut / tan(pente) + float(f["dans_le_sol_m"])
 	var tour := Basis(Vector3.RIGHT, pente)
 	var milieu := Vector3(x, 0.0, bord) + tour * Vector3(0.0, -epais / 2.0, long / 2.0)
