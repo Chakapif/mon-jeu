@@ -280,6 +280,7 @@
 				"couleur": "b9c7ff",
 				"voit": "neant"
 			},
+			"quand": "garm_vaincu",
 			"trace": "\\[garm\\] gagné|^\\[ennemi\\] mort : garm#",
 			"exemple": "[garm] gagné en 212 s (pierres 4)",
 			"journal": "Garm garde la porte des morts. Étrangle-le avec sa chaîne.",

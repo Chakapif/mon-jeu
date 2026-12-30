@@ -47,6 +47,10 @@ var dossier := Recit.DOSSIER
 var lire_compte := func() -> Dictionary: return {}
 var _regex := {}
 var _note_en_cours := false
+## Vrai en jeu : ecoute_du_jeu.gd donne les vrais signaux (sur_evenement). Les lignes du journal
+## ne finissent plus alors ni une « cible » ni une étape qui a son « quand » : rien deux fois,
+## avec ou sans --debug.
+var signaux := false
 
 
 func _init(le_joueur = null) -> void:
@@ -251,16 +255,49 @@ func sur_trace(texte: String) -> void:
 		return
 	if etape["type"] == "choisir":
 		for option: Dictionary in etape["options"]:
-			if option.has("trace") and _cherche(str(option["trace"]), texte) \
-					or option.has("cible") and _mort_de(option["cible"], texte):
+			if _finie_par_la_ligne(option, texte):
 				_choisir(etape, option)
 				return
 		return
 	if str(etape.get("provoque", "")) == "vague_seule" and not _vague_venue_finie(texte):
 		return
-	if etape.has("trace") and _cherche(str(etape["trace"]), texte) \
-			or etape.has("cible") and _mort_de(etape["cible"], texte):
+	if _finie_par_la_ligne(etape, texte):
 		_compter(etape)
+
+
+func _finie_par_la_ligne(quoi: Dictionary, texte: String) -> bool:
+	if signaux and (quoi.has("quand") or quoi.has("cible")):
+		return false  # ecoute_du_jeu.gd le dit
+	return quoi.has("trace") and _cherche(str(quoi["trace"]), texte) \
+		or quoi.has("cible") and not signaux and _mort_de(quoi["cible"], texte)
+
+
+## Un vrai signal du jeu (ecoute_du_jeu.gd) : [param nom] dans Recit.EVENEMENTS, [param sujet] ce qu'il
+## touche (l'id de l'ennemi, du lieu, de la carte ; le numéro de la vague).
+func sur_evenement(nom: String, sujet: String) -> void:
+	var etape := etape_en_cours()
+	if etape.is_empty():
+		return
+	if etape["type"] == "choisir":
+		for option: Dictionary in etape["options"]:
+			if _attend(option, nom, sujet):
+				_choisir(etape, option)
+				return
+		return
+	if _attend(etape, nom, sujet):
+		_noter("signal %s%s : %s" % [nom, " " + sujet if sujet != "" else "", cle_de_l_etape()])
+		_compter(etape)
+
+
+func _attend(quoi: Dictionary, nom: String, sujet: String) -> bool:
+	if nom == "ennemi_mort" and quoi.has("cible") and not quoi.has("quand"):
+		return sujet in (quoi["cible"] if quoi["cible"] is Array else [quoi["cible"]]).map(func(c: Variant) -> String: return str(c))
+	var quand: Variant = quoi.get("quand", [])
+	for voulu: Variant in (quand if quand is Array else [quand]):
+		var mots := str(voulu).split(":", true, 1)
+		if mots[0] == nom and (mots.size() == 1 or mots[1] == sujet):
+			return true
+	return false
 
 
 ## La vague qu'attend une étape « provoque »: "vague_seule" : celle qui s'annonce et marche sur le
@@ -359,6 +396,8 @@ func secours(etape := etape_en_cours()) -> Array:
 ## Vrai si rien du jeu ne peut finir [param quoi] (une étape ou une option) : ni trace écrite par
 ## quelqu'un d'autre que ce secours, ni cible qui existe, ni carte où l'on peut aller.
 func sans_emetteur(quoi: Dictionary) -> bool:
+	if quoi.has("quand"):
+		return false  # un vrai signal du jeu (ecoute_du_jeu.gd)
 	if quoi.has("carte"):
 		return not Cartes.CARTES.has(str(quoi["carte"])) or str(quoi["carte"]) in Recit.ecrites_ailleurs(dossier, "cartes")
 	if quoi.has("cible"):

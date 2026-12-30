@@ -132,8 +132,10 @@ func _quete_7() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "nuage", 10.0), "sous le nuage, l'étape est faite")
 	_verifier(_a_vu("\\[histoire\\] passage : arrivée : orages") and _a_vu("dit :  : La pluie tombe droit"), "au journal : l'arrivée et ce qu'on voit")
 	if _etape() == "gardien":
-		root.get_node("Debug").noter("lieu", "orages : gagné en 1 s (essai)")
-		orages.passer_a("calme")  # ce que fait le lieu après sa victoire : plus de gardien
+		# Le vrai signal du cercle (ecoute_du_jeu.gd), sans le combat : engagé, puis gagné ; il passe au calme.
+		orages.se_degager(LieuVivant.QUITTE)
+		orages.s_engager()
+		orages.se_degager(LieuVivant.GAGNE)
 	_verifier(_etape() == "voix", "le gardien tombé, la voix (%s)" % _etape())
 	_poser_le_heros(orages.global_position.x + 3.0, orages.global_position.z)
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("Nous sommes cinq"), 40.0), "la voix dit : « Nous sommes cinq. »")
@@ -175,7 +177,9 @@ func _quete_8() -> void:
 	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, arche.global_position + Vector3.UP * 0.3))
 	var passage := PassageMonde.de(_heros)
 	_verifier(await _jusqu_a(func() -> bool: return passage.nom == "cour_de_garm" and not passage._en_route, 10.0), "l'arche mène à la cour de Garm")
-	root.get_node("Debug").noter("garm", "gagné en 1 s (essai)")
+	# Le vrai signal de Garm (ecoute_du_jeu.gd), sans le combat.
+	for garm: Node in root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_signal("vaincu") and n.has_signal("recouche")):
+		garm.vaincu.emit()
 	await _attendre(0.2)
 	_verifier(_etape() == "ombres" and _a_vu("l'arche des ruines s'éteint"), "Garm mort : l'arche s'éteint, la porte attend")
 	passage.revenir(_heros)
@@ -232,7 +236,10 @@ func _quete_9() -> void:
 	var tumulus := await _jusqu_au_roi()
 	if tumulus == null:
 		return
-	root.get_node("Debug").noter("lieu", "tumulus : gagné en 1 s (essai)")
+	# Le vrai signal du tumulus (ecoute_du_jeu.gd), sans le combat.
+	if not tumulus.engage:
+		tumulus.s_engager()
+	tumulus.se_degager(LieuVivant.GAGNE)
 	_verifier(_etape() == "armee", "le roi tombé, la couronne est prise")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Ils vont se lever"), 20.0), "au journal : « Ils vont se lever. Tous. »")
 	await _sortir_et_lever(tumulus)
