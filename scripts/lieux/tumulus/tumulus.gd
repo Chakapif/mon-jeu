@@ -191,7 +191,7 @@ func _poser_la_couronne() -> void:
 
 # Sur ses genoux, elle se prend d'un clic sur tout le roi endormi : son corps ne la cache pas.
 func _zone_de_la_couronne(sur_lui: bool) -> void:
-	var forme := couronne.zone.get_child(0) as CollisionShape3D
+	var forme: CollisionShape3D = couronne.zone.find_children("*", "CollisionShape3D", false, false)[0]
 	var taille := Vector3(1.6, 2.2, 1.6) if sur_lui else Vector3(1.1, 1.1, 1.1)
 	(forme.shape as BoxShape3D).size = taille
 	forme.position.y = taille.y / 2.0 - (0.9 if sur_lui else 0.0)
