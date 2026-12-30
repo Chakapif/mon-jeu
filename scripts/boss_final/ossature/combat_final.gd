@@ -64,6 +64,9 @@ var chrono := 0.0
 var mannequins := false
 ## Commande /chrono : le temps ne passe plus.
 var chrono_arrete := false
+## Une seule attaque du Sorcier, en boucle, seul (/sauron, essai_mj.gd) : au plancher, il
+## reprend sa vie au lieu de changer de phase. Vide : le vrai combat.
+var entrainement := ""
 
 var portail: Passage          # le portail noir de l'île
 var dalle: Dalle
@@ -262,6 +265,7 @@ func _demonter(ramener := true) -> void:
 	bonus.tout_retirer()
 	_rendre_le_ciel()
 	chrono_arrete = false
+	entrainement = ""
 	passage = null
 	_proteger(false)
 	dalle.queue_free()
@@ -281,12 +285,18 @@ func _demonter(ramener := true) -> void:
 
 func _duel() -> void:
 	_passer_a(Etape.DUEL)
+	if "entrainement" in sorcier:
+		sorcier.entrainement = entrainement
 	sorcier.touchable = true
 	sorcier.se_battre()
 	fantomes.activer(true)
 
 
 func _sur_plancher() -> void:
+	if entrainement != "" and etape == Etape.DUEL:
+		get_node("/root/Debug").annoncer_soin(sorcier.personnage, "entraînement")
+		sorcier.personnage.restaurer_tout()
+		return
 	if etape == Etape.DUEL or etape == Etape.A_TERRE:
 		_dresser_la_barriere.call_deferred()
 

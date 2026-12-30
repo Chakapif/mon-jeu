@@ -98,6 +98,9 @@ var _place_vue := []         # [la dalle, ses changements, son rayon, sa place] 
 var _sans_sol_s := 0.0
 var _reculs := {}            # joueur -> mètres ajoutés à sa caméra
 var _vue_m := 0.0            # la vue recule au moins comme s'il avait cette taille
+## Une seule attaque, refaite en boucle (/sauron, essai_mj.gd) : ni bascule, ni grand sort,
+## et le sol ne tombe pas. Vide : le vrai combat.
+var entrainement := ""
 
 
 func _init() -> void:
@@ -221,6 +224,8 @@ func _fiche_de_la_phase() -> Dictionary:
 
 ## D'une bascule à la suivante, dans ce duel ; 0 : aucune.
 func bascule_s() -> float:
+	if entrainement != "":
+		return 0.0
 	return float(reglages["bascule"]["toutes_les_s"][phase()])
 
 
@@ -268,6 +273,9 @@ func _punir_la_chute(joueur: Node3D) -> void:
 
 ## Le sol prévu par une attaque de zone disparaît.
 func effondrer(plan: Terrain.Effondrement, cause := "sol_efface") -> void:
+	if entrainement != "":
+		noter("entraînement : le sol tient")
+		return
 	var part := terrain.effondrer(plan)
 	var reste := terrain.parts()
 	noter("%.0f %% de la dalle s'effondre, il reste %.0f %% en bas, %.0f %% en haut"
@@ -528,6 +536,9 @@ func temps_libre() -> float:
 # Un seul danger à la fois : rien ne part si ça doit finir pendant l'annonce d'une
 # bascule. Un grand sort la fait attendre.
 func _choisir() -> void:
+	if entrainement != "":
+		_choisir_l_entrainement()
+		return
 	if terrain.eclaire() or _avant_grand <= 0.0 and _lancer_un_grand():
 		return
 	if _cycle.is_empty():
@@ -557,6 +568,21 @@ func _choisir() -> void:
 			return
 	_cycle.push_front(voulue)
 	_attente = REESSAI_S
+
+
+# Toujours la même, avec les mêmes règles : une jaune attend le bouclier, une zone attend
+# qu'on puisse en sortir.
+func _choisir_l_entrainement() -> void:
+	if not _magie_de.has(entrainement) or sorte_de(entrainement) == "jaune" and not _jaune_permise() \
+			or not _possible(entrainement):
+		_attente = REESSAI_S
+		return
+	_annoncer(entrainement)
+
+
+## Les attaques qu'on peut refaire en boucle : celles des trois magies, sans les grands sorts.
+func attaques_d_entrainement() -> Array:
+	return _magie_de.keys()
 
 
 # Une à esquiver et une à parer, qui ne cassent rien. Celles qui cassent le sol viennent en
