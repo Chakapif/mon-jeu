@@ -111,6 +111,9 @@ var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plu
 var part_du_gros_coup := 1.0   # la même chose pour un coup annoncé (coup_annonce.gd)
 ## Par combien il encaisse en ce moment : plus de 1 après un gros coup manqué.
 var fragilite := 1.0
+## Ce qu'on a changé en jouant (valeurs_en_direct.gd) : 1, comme d'habitude.
+var essai := {"vie": 1.0, "vitesse": 1.0, "degats": 1.0}
+var _pv_avant_essai := 0
 ## Chacun son tour (tours_de_frappe.gd), partagé avec d'autres ; null : il frappe
 ## dès qu'il peut.
 var tours: RefCounted = null
@@ -654,7 +657,7 @@ func _en_marche(delta: float) -> bool:
 		if _reaction > 0.0:
 			return true
 	_changer_etat(Etat.MARCHE)
-	vitesse = marche.allure()
+	vitesse = marche.allure() * essai["vitesse"]
 	if marche.arrive():
 		_regarder(marche.regard())
 		if not lecteur.is_playing() or not lecteur.current_animation.ends_with(anim_attaque):
@@ -930,7 +933,7 @@ func _son_tour(gros_coup := false, parable := false) -> bool:
 
 func _degats_du_coup() -> int:
 	if coup_final.is_valid():
-		return coup_final.call(self)
+		return roundi(coup_final.call(self) * essai["degats"])
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	var vie := heros.pv_max_sans_equipement()
 	return roundi(vie * part_du_coup
@@ -972,12 +975,44 @@ func _tirer() -> void:
 	monde.add_child(projectile)
 
 
+## Ce qu'on peut lui changer en jouant.
+func valeurs_d_essai() -> Array:
+	return essai.keys()
+
+
+## « vie », « vitesse » ou « degats », multiplié par [param facteur] ; 1 : comme avant.
+## Blessé, il garde la même part de vie.
+func regler_l_essai(quoi: String, facteur: float) -> void:
+	var part: float = facteur / essai[quoi]
+	if quoi == "vie" and essai["vie"] == 1.0:
+		_pv_avant_essai = pv_max
+	essai[quoi] = facteur
+	match quoi:
+		"vie":
+			renfort_vie *= part
+			if _tient() > 0.0:
+				accorder_sa_vie()
+				return
+			pv_max = maxi(roundi(_pv_avant_essai * facteur), 1)
+			get_node("/root/Debug").annoncer_soin(personnage, "valeur changée")
+			personnage.etirer_pv_max(pv_max)
+		"vitesse":
+			var controles := Controles.de(self)
+			if controles != null:
+				controles._rendre_sa_vitesse()  # ralenti : sinon il le resterait
+			vitesse *= part
+			_choisir_la_course()
+		"degats":
+			force *= part
+			degats = roundi(_degats_a_l_arrivee * force)
+
+
 ## Multiplie la vie et les dégâts qu'il a à son arrivée, coups et tirs. Sa barre
 ## repart pleine.
 func renforcer(vie: float, force_voulue: float) -> void:
-	force = force_voulue
+	force = force_voulue * essai["degats"]
 	degats = roundi(_degats_a_l_arrivee * force)
-	renfort_vie = vie  # gardé quand le héros change de niveau (accorder_sa_vie)
+	renfort_vie = vie * essai["vie"]  # gardé quand le héros change de niveau (accorder_sa_vie)
 	pv_max = roundi(pv_max * vie)
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)
