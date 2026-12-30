@@ -379,6 +379,9 @@ func _ombres() -> void:
 	for choix: Dictionary in reglages["ombres_au_loin"]["choix"]:
 		_bouton(rangee, "Ombres_" + choix["id"], choix["nom"], func() -> void:
 			get_tree().call_group(Ambiance.GROUPE_OMBRES, "choisir_les_ombres", choix["id"]))
+	var depart: String = reglages["ombres_au_loin"]["depart"]
+	_un_seul_choix(rangee, func() -> String:
+		return "Ombres_" + (Ambiance.ombres_choisies if Ambiance.ombres_choisies != "" else depart), "Ombres_" + depart)
 
 
 func taille_des_chiffres(taille: float) -> void:

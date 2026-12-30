@@ -65,6 +65,7 @@
 		"Secousse": "combat/effets",
 		"Rotation": "interface/souris",
 		"Image": "image/choix",
+		"Ombres": "image/lumiere",
 		"CaseFps": "image/choix",
 		"Objet": "heros/objets",
 		"Outils": "construction/recolte",
