@@ -5,12 +5,13 @@ extends CanvasLayer
 ## Système « longue_vue » (data/systemes.json), réglages data/longue_vue.json. Elle
 ## s'équipe à la place de l'arme (type "outil", aucun dégât : ni coup ni sort avec
 ## elle). Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
-## permet de voler, et la souris suit les habitudes des jeux de tir : elle tourne la
-## vue sans rien maintenir (camera_rig.gd, vue_libre), curseur caché tant qu'aucune
-## fenêtre n'est ouverte.
+## permet de voler, et la souris se comporte comme avec une arme : curseur visible, clic
+## gauche maintenu pour tourner la vue. En vol, ce clic tourne aussi le héros : on va où
+## l'on regarde. La souris ne tourne la vue sans rien maintenir, curseur caché, que
+## pendant la visée (camera_rig.gd, vue_libre) ; ensuite il revient où il était.
 ##
-## Clic droit bref : celui du jeu, au centre de l'écran (fouiller, ouvrir, parler,
-## choisir une cible). Sans curseur pour viser un corps, le plus proche à portée suffit.
+## Clic droit bref : celui du jeu, là où est le curseur (fouiller, ouvrir, parler,
+## choisir une cible). S'il n'y a rien là, le corps à portée le plus proche est fouillé.
 ##
 ## Clic droit maintenu « attente_visee » secondes : la visée, jusqu'au relâchement (ou
 ## Échap). L'ouvrir relève toute la carte, et l'image s'arrête un instant : un clic bref
@@ -64,6 +65,7 @@ var vise := {}
 var _tenue := false         # la longue-vue est en main
 var _appui := -1.0          # secondes depuis l'appui droit qui peut viser ; -1 : aucun
 var _image_appui := 0       # l'image de cet appui
+var _lieu_appui: Vector2    # et où était le curseur
 var _clic_rendu := false    # le clic en cours est rendu au jeu : le laisser passer
 var _pause_posee := false   # la pause en cours est la nôtre
 var _jeu: Camera3D          # la caméra du jeu
@@ -88,7 +90,6 @@ var _a_relever := []        # le décor qui reste à relever, le dernier d'abord
 var _arbre_suivant := 0           # où l'on en est dans un paquet d'arbres
 var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
-var _fenetre_active := true
 
 
 ## Appelé par main.gd.
@@ -146,7 +147,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_tenue = false  # la carte se ferme : la souris n'est plus à la vue
+	_tenue = false
 	fermer()
 
 
@@ -161,17 +162,11 @@ func _suivre_la_main() -> void:
 		set_process(true)
 	else:
 		fermer()
-		joueur.camera_rig.vue_libre = false
+		joueur.camera_rig.gauche_tourne_le_heros = false
 	joueur.get_node("CombatJoueur").longue_vue_en_main = _tenue
 	joueur.get_node("VolMJ").tenir(_tenue)
 	set_process_unhandled_input(_tenue)
 	_voiler_les_sorts()
-
-
-# La souris est à la vue : ni pause, ni fenêtre, et le jeu est au premier plan.
-func _souris_a_la_vue() -> bool:
-	return _tenue and _fenetre_active and not get_tree().paused \
-		and not get_parent().get_node("MenuPause").fenetre_ouverte()
 
 
 func _voiler_les_sorts() -> void:
@@ -180,12 +175,9 @@ func _voiler_les_sorts() -> void:
 
 
 func _notification(quoi: int) -> void:
-	if quoi == NOTIFICATION_WM_WINDOW_FOCUS_IN:
-		_fenetre_active = true
-	elif quoi == NOTIFICATION_PAUSED:
+	if quoi == NOTIFICATION_PAUSED:
 		_appui = -1.0  # le menu ou le chat s'ouvre avant la visée : le clic est perdu
 	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		_fenetre_active = false
 		_appui = -1.0
 		if not _terminal_ouvert():
 			fermer()
@@ -205,6 +197,8 @@ func ouvrir() -> void:
 		_jeu = get_viewport().get_camera_3d()
 	var rig: Node3D = joueur.camera_rig
 	rig.vue_libre = true  # cache le curseur
+	if not rig.clic_gauche:
+		rig.position_curseur = _lieu_appui  # il y reviendra
 	var combat: Node = joueur.get_node("CombatJoueur")
 	_avant = {"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
 		"calques": [], "portees": [], "fondus": [], "ennemis": {}}
@@ -295,7 +289,7 @@ func fermer() -> void:
 		joueur.camera_rig.tourner(angle_difference(_regard_ouvert.x, _lacet),
 			_tangage - _regard_ouvert.y, true)
 		_lever_la_pause()
-		joueur.camera_rig.vue_libre = _souris_a_la_vue()
+		joueur.camera_rig.vue_libre = false  # le curseur revient où il était
 		_noter("visée fermée : %s" % ("la pause reste" if get_tree().paused else "le jeu reprend"))
 	_avant = {}
 
@@ -339,7 +333,7 @@ func _process(delta: float) -> void:
 		if not _ecrit() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			fermer()
 	else:
-		rig.vue_libre = _souris_a_la_vue()
+		rig.gauche_tourne_le_heros = VolMJ.en_vol(joueur)
 		_suivre_l_appui(delta)
 	_part = move_toward(_part, float(est_ouverte()), minf(delta, PAS_MAX) / float(reglages["duree_visee"]))
 	if est_ouverte():
@@ -370,14 +364,13 @@ func _suivre_l_appui(delta: float) -> void:
 			ouvrir()
 
 
-# Le curseur est caché au centre : le clic y part, et chaque script du jeu y répond
-# comme d'habitude. S'il n'y a rien là, le corps à portée le plus proche est fouillé.
+# Le clic repart du curseur, et chaque script du jeu y répond comme d'habitude. S'il n'y a
+# rien là, le corps à portée le plus proche est fouillé.
 func _rendre_le_clic() -> void:
 	if camera.current:  # la vue revient d'une visée : le jeu n'est pas encore à l'écran
 		_part = 0.0
 		_jeu.make_current()
-	var centre := get_viewport().get_visible_rect().get_center()
-	var corps := _corps_sans_viser(centre)
+	var corps := _corps_sans_viser(_lieu_appui)
 	if corps != null:
 		_noter("clic droit bref : fouille " + get_node("/root/Debug").id_et_lieu(corps))
 		get_parent().get_node("ButinJoueur").fouiller(corps)
@@ -388,8 +381,8 @@ func _rendre_le_clic() -> void:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = MOUSE_BUTTON_RIGHT
 		clic.pressed = enfonce
-		clic.position = centre
-		clic.global_position = centre
+		clic.position = _lieu_appui
+		clic.global_position = _lieu_appui
 		get_viewport().push_input(clic, true)
 	_clic_rendu = false
 
@@ -414,17 +407,15 @@ func _corps_sans_viser(point: Vector2) -> Node3D:
 	return proche
 
 
-# Le clic droit attend de savoir s'il est bref ou tenu. Le gauche ne fait rien sans
-# viser ; avec une fenêtre ouverte, il garde son rôle.
+# Le clic droit attend de savoir s'il est bref ou tenu. Le gauche garde son rôle : tourner
+# la vue, choisir une cible.
 func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
-	if clic == null or not clic.pressed or _clic_rendu:
+	if clic == null or not clic.pressed or _clic_rendu or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
-	if clic.button_index == MOUSE_BUTTON_RIGHT:
-		_appui = 0.0
-		_image_appui = Engine.get_process_frames()
-	elif clic.button_index != MOUSE_BUTTON_LEFT or not joueur.camera_rig.vue_libre:
-		return
+	_appui = 0.0
+	_image_appui = Engine.get_process_frames()
+	_lieu_appui = clic.position
 	get_viewport().set_input_as_handled()
 
 
