@@ -662,7 +662,8 @@ static func emplacement_connu(id: String) -> bool:
 
 ## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
 ## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas. Une arme du Néant non
-## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron.
+## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron. Ni ce qui est « a_part » :
+## le fusil du Soldat du futur, qu'on a seulement en devenant le Soldat.
 static func lister_equipements() -> Array:
 	var sortes: Array = []
 	for emplacement in lister_emplacements():
@@ -671,7 +672,8 @@ static func lister_equipements() -> Array:
 	var resultat: Array = []
 	for sorte: String in sortes:
 		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
-			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and not "a_part" in o["tags"] \
+				and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
 	return resultat
 
 
