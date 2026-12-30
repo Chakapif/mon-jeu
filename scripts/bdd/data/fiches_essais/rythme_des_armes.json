@@ -1,6 +1,7 @@
 {
 	"id": "rythme_des_armes",
 	"nom": "Dague rapide, épée moyenne, hache lente",
+	"f1": "combat/armes",
 	"description": "La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux. Sur un seul ennemi, elles se valent. La hache touche aussi les ennemis voisins, pour une part du coup seulement ; l'épée un peu, la dague jamais. Une arme lente attend plus longtemps entre deux coups, mais ne ralentit ni le héros ni ses gestes.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,

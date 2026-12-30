@@ -162,6 +162,15 @@ func _tester_toujours_mieux() -> void:
 	joueur.free()
 
 
+# Les armes que donne une source : les six, et dans les coffres celles à deux mains d'Isaure aussi.
+static func _armes_de(source: String) -> Array:
+	var armes := ["arbalete", "arc", "baton", "dague", "epee", "hache"]
+	if source.to_lower() == "coffres" and Catalogue.systeme_actif("armes_a_deux_mains"):
+		armes.append_array(["epee_deux_mains", "lance", "marteau"])
+	armes.sort()
+	return armes
+
+
 # Autant de chaque arme, sur chaque sorte de squelette et dans les coffres.
 func _tester_types_d_armes() -> void:
 	print("\n-- Autant de chaque arme --")
@@ -179,8 +188,10 @@ func _tester_types_d_armes() -> void:
 			if Catalogue.obtenir_objet(id).get("emplacement", "") == "arme":
 				comptes[id] = int(comptes.get(id, 0)) + 1
 				total += 1
-		_verifier(comptes.size() == 6 and comptes.values().all(func(n): return absf(100.0 * n / total - 100.0 / 6) < 2.0),
-			"%s : une sur six pour chacune %s" % [source, comptes])
+		var noms: Array = comptes.keys()
+		noms.sort()
+		_verifier(noms == _armes_de(source) and comptes.values().all(func(n): return absf(100.0 * n / total - 100.0 / noms.size()) < 2.0),
+			"%s : une sur %d pour chacune %s" % [source, noms.size(), comptes])
 
 
 func _tester_armure() -> void:
@@ -294,8 +305,8 @@ func _mesurer_les_chances() -> void:
 		var noms: Array = armes[cas].keys()
 		noms.sort()
 		print("armes, %s : %s" % [cas, ", ".join(noms.map(func(id): return "%s %.0f %%" % [id, 100.0 * armes[cas][id] / total]))])
-		_verifier(noms.size() == 6 and noms.all(func(id): return absf(float(armes[cas][id]) / total - 1.0 / 6.0) < 0.025),
-			"%s : les six armes, autant de chaque" % cas)
+		_verifier(noms == _armes_de(cas) and noms.all(func(id): return absf(float(armes[cas][id]) / total - 1.0 / noms.size()) < 0.025),
+			"%s : les %d armes, autant de chaque" % [cas, noms.size()])
 	var proche := func(source: String, sorte: String, voulu: float) -> bool:
 		return absf(100.0 * mesures[source].get(sorte, 0) / TIRAGES - voulu) < 1.5
 	var voulu := _coffres_voulus()

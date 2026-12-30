@@ -1,6 +1,7 @@
 {
 	"id": "armes_a_deux_mains",
 	"nom": "Isaure : épée à deux mains, marteau et lance",
+	"f1": "combat/armes",
 	"description": "Trois nouvelles armes à deux mains. L'épée fauche large devant toi, le marteau écrase et fait reculer tout autour de sa cible, la lance touche de loin et traverse. Avec elles, pas de bouclier : sa case est verrouillée et il part dans le sac. La même touche fait parer avec l'arme : la moitié des dégâts passe, jamais plus de 2 % de ta vie par parade, et ni étourdissement ni recul. L'arc et l'arbalète ne changent pas.",
 	"ou": "Chez Isaure, dans la cour du château, et dans le butin.",
 	"lieu": [

@@ -1,6 +1,7 @@
 {
 	"id": "galerie",
 	"nom": "L'arène du montreur de bêtes",
+	"f1": "essais/outils",
 	"description": "Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.",
 	"ou": "À l'est de la carte, au-delà de la gare. On y entre à pied, par l'ouest.",
 	"lieu": [130.4, 1.2, 112.0],
