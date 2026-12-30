@@ -167,8 +167,10 @@ func _tester_le_phare() -> void:
 	_verifier(await _attendre(func() -> bool: return phare.porte.fini, 20.0), "le mur tombe, pierre à pierre")
 	_verifier(await _jusqu_a("sommet"), "la porte ouverte : il faut monter")
 	_verifier(not phare.foyer.clic_droit(), "le feu ne s'allume pas d'en bas")
-	_verifier(await _monter_la_rampe(phare), "la rampe se monte à pied, du sable jusqu'au foyer, sans tomber ni buter")
+	_verifier(await _monter_la_rampe(phare, 0.0, 0.3), "la rampe se monte à pied, par le milieu, jusqu'au foyer, sans tomber ni buter")
 	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
+	_verifier(await _monter_la_rampe(phare, 0.55, 0.3), "par le bord du vide, jusqu'au foyer")
+	_verifier(await _monter_la_rampe(phare, -0.35, 0.8), "contre la tour, tourné vers le foyer dès 0,8 m sous la dalle")
 	_verifier(await _attendre(func() -> bool: return phare.foyer.permis and phare.foyer.a_portee(), 2.0), "le foyer est à portée, là où il est arrivé")
 	_verifier(phare.foyer.clic_droit(), "on allume")
 	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
@@ -236,11 +238,12 @@ func _ecrit_a_plat(phare: Node3D) -> bool:
 	return true
 
 
-# Le vrai corps du héros, poussé comme le ferait le joueur : le long de la rampe, puis, en
-# haut, droit vers le foyer par le palier et la dalle. Il doit y arriver sans buter ni tomber.
-func _monter_la_rampe(phare: Node3D) -> bool:
+# Le vrai corps du héros, poussé comme le ferait le joueur : le long de la rampe, à
+# [param ecart] de son milieu (+ : vers le vide), puis droit vers le foyer dès qu'il est à
+# [param tourne_m] sous la dalle. Il doit y arriver sans buter ni tomber.
+func _monter_la_rampe(phare: Node3D, ecart: float, tourne_m: float) -> bool:
 	var rampe: Dictionary = phare.reglages["rampe"]
-	var R := float(rampe["rayon_m"])
+	var R := float(rampe["rayon_m"]) + ecart
 	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
 	_poser_au_sol(phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R)))
 	await _images(10)
@@ -255,8 +258,8 @@ func _monter_la_rampe(phare: Node3D) -> bool:
 		var angle := atan2(ici.z, ici.x)
 		var a_plat := Vector2(ici.x, ici.z).length()
 		var radial := Vector3(cos(angle), 0.0, sin(angle))
-		en_haut = en_haut or ici.y > phare.hauteur - 0.3
-		if en_haut and ici.y < phare.hauteur - 1.5:
+		en_haut = en_haut or ici.y > phare.hauteur - tourne_m
+		if en_haut and ici.y < phare.hauteur - tourne_m - 1.0:
 			break  # tombé
 		if en_haut and a_plat < 2.45:
 			arrive = _joueur.is_on_floor()
@@ -273,9 +276,9 @@ func _monter_la_rampe(phare: Node3D) -> bool:
 	_joueur.velocity = Vector3.ZERO
 	_joueur.set_physics_process(true)
 	var ici := phare.to_local(_joueur.global_position)
-	print("    rampe : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut" % [
-		plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y])
-	return arrive and absf(ici.y - phare.hauteur) < 0.4
+	print("    rampe (à %+.2f m du milieu, tourné à %.1f m sous la dalle) : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut" % [
+		ecart, tourne_m, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y])
+	return arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
 
 
 # --- Quête 5 ----------------------------------------------------------------------------------
