@@ -4,7 +4,7 @@ extends Node3D
 ## =============================================================================
 ## Carte d'essai, système « paysage », avec « marche_vers_le_nord ». Tout est dans
 ## data/paysage_nord.json. Trois couches :
-##   - le relief : des buttes. relever() change le terrain avant que la carte s'ouvre, donc
+##   - le relief : des buttes, et un plateau pour bâtir. relever() change le terrain avant que la carte s'ouvre, donc
 ##     avant la nature, le sol, les chemins des ennemis et la partie enregistrée ;
 ##   - de vrais arbres et des buissons de plus : nature.gd les plante avec les siens (on coupe
 ##     les arbres, ils passent en léger au loin) ;
@@ -25,6 +25,8 @@ const GROS_M := 190.0
 
 static var _donnees := {}
 static var _buttes: Array = []
+static var _plateaux: Array = []
+static var _avant := PackedFloat32Array()  # les hauteurs du terrain, avant les plateaux
 
 var _corps: StaticBody3D
 var _roche: Material
@@ -50,7 +52,21 @@ static func bosse(x: float, z: float) -> float:
 		var d := Vector2(x - b[0], z - b[1]).length() / float(b[2])
 		if d < 1.0:
 			y += float(b[3]) * (1.0 - d * d * (3.0 - 2.0 * d))
+	for p: Array in _plateaux:
+		var d := Vector2(x - p[0], z - p[1]).length()
+		if d < float(p[3]):
+			y += maxf(float(p[4]) - _sol_d_avant(x, z), 0.0) * (1.0 - smoothstep(float(p[2]), float(p[3]), d))
 	return y
+
+
+static func _sol_d_avant(x: float, z: float) -> float:
+	var cote := roundi(sqrt(_avant.size()))
+	var ou := (Vector2(x, z) / PAS + Vector2.ONE * (cote - 1) / 2.0).clamp(Vector2.ZERO, Vector2.ONE * (cote - 1.001))
+	var i := int(ou.x)
+	var j := int(ou.y)
+	var part := ou - Vector2(i, j)
+	return lerpf(lerpf(_avant[j * cote + i], _avant[j * cote + i + 1], part.x),
+		lerpf(_avant[(j + 1) * cote + i], _avant[(j + 1) * cote + i + 1], part.x), part.y)
 
 
 func _init() -> void:
@@ -63,6 +79,7 @@ func _init() -> void:
 ## À appeler même éteint : la carte d'avant a pu être relevée.
 static func relever(carte: Node3D) -> void:
 	_buttes = donnees()["buttes"] if actif() else []
+	_plateaux = donnees()["plateaux"] if actif() else []
 	if _buttes.is_empty():
 		return
 	var dessin: MeshInstance3D = carte.get_node("Terrain/Sol/Mesh")
@@ -71,8 +88,11 @@ static func relever(carte: Node3D) -> void:
 	var normales: PackedVector3Array = tableaux[Mesh.ARRAY_NORMAL]
 	var cote := roundi(sqrt(points.size()))
 	var demi := (cote - 1) * PAS / 2.0
+	_avant.resize(points.size())
+	for k in points.size():
+		_avant[k] = points[k].y
 	var touches := {}
-	for b: Array in _buttes:
+	for b: Array in _buttes + _plateaux.map(func(p: Array) -> Array: return [p[0], p[1], p[3]]):
 		for j in range(maxi(int((b[1] - b[2] + demi) / PAS), 1), mini(int((b[1] + b[2] + demi) / PAS) + 2, cote - 1)):
 			for i in range(maxi(int((b[0] - b[2] + demi) / PAS), 1), mini(int((b[0] + b[2] + demi) / PAS) + 2, cote - 1)):
 				touches[j * cote + i] = true

@@ -24,6 +24,12 @@ func _lancer() -> void:
 	await _rouvrir(maison, dedans, [dedans + Vector3(0.6, 0, 0.6), _au_sol(BUTTE + Vector3(6, 0, 0))])
 	_titre("Le relief")
 	_verifier(_au_sol(BUTTE).y > bas + 3.5, "la butte est là (de %.1f à %.1f m)" % [bas, _au_sol(BUTTE).y])
+	for p: Array in Paysage.donnees()["plateaux"]:
+		var hauteurs := range(24).map(func(i: int) -> float:
+			var bord := Vector2.from_angle(i * TAU / 12.0) * float(p[2]) * (0.95 if i < 12 else 0.5)
+			return _au_sol(Vector3(p[0] + bord.x, 0, p[1] + bord.y)).y)
+		_verifier(hauteurs.max() - hauteurs.min() < 0.1 and absf(hauteurs[0] - float(p[4])) < 0.15,
+			"le plateau en (%s ; %s) est plat, à %.2f m" % [p[0], p[1], hauteurs[0]])
 	_verifier(_meme_forme(_maison(), maison) and _tient(), "la maison d'avant est entière et tient sur la butte (plancher à %.1f m)" % _plancher(_maison()).y)
 	_verifier(_heros_en_surete(), "le héros enregistré dedans est en sûreté (%s)" % _joueur.global_position)
 	_verifier(_objets_montres().size() == 2 and _auto.au_sol.all(func(f: Dictionary) -> bool:
