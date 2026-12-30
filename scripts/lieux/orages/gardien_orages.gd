@@ -65,7 +65,7 @@ var _ouvert_s := 0.0     # combien de temps il reste fendu, en tout
 ## Le signe « frappe maintenant », allumé tant qu'il est fendu, et jamais en dehors.
 var signe_vulnerable: Node3D
 var _rallume := 0.0      # la foudre le reprend : encore tant de secondes
-var _fenetre := {}       # la fenêtre ouverte : quand, les coups et les dégâts reçus
+var _fenetre := {}       # la fenêtre ouverte : depuis combien de temps, les coups et les dégâts reçus
 enum Genou { CHANCELLE, DESCEND, A_GENOU, RELEVE }
 ## Où en est son corps, fendu.
 var genou := Genou.CHANCELLE
@@ -242,7 +242,7 @@ func _ouvrir_la_fenetre(deja: bool) -> void:
 			lecteur.speed_scale = 1.0
 			lecteur.pause()
 		return
-	_fenetre = {"debut_ms": Time.get_ticks_msec(), "coups": 0, "degats": 0}
+	_fenetre = {"duree_s": 0.0, "coups": 0, "degats": 0}
 	genou = Genou.CHANCELLE
 	_fendu_depuis = 0.0
 	debug.noter("gardien", "vulnérable : début, %.1f s" % _ouvert_s)
@@ -260,7 +260,7 @@ func _fermer_la_fenetre(pourquoi: String) -> void:
 	_rallume = float(regles["rallume_s"])
 	_arc_dans = 0.0
 	get_node("/root/Debug").noter("gardien", "vulnérable : fin (%s) après %.1f s, %d coup(s), %d dégâts reçus pendant" % [
-		pourquoi, (Time.get_ticks_msec() - int(_fenetre["debut_ms"])) / 1000.0, int(_fenetre["coups"]), int(_fenetre["degats"])])
+		pourquoi, float(_fenetre["duree_s"]), int(_fenetre["coups"]), int(_fenetre["degats"])])
 	_fenetre = {}
 
 
@@ -296,6 +296,7 @@ func _physics_process(delta: float) -> void:
 				_fermer_la_fenetre("sa roche se referme")
 				_marcher_encore(0.3)
 			else:
+				_fenetre["duree_s"] += delta
 				signe_vulnerable.suivre(_reste, delta)
 	if _rallume > 0.0:
 		_crepiter(delta)
