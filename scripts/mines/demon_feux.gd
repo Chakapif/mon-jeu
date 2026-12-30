@@ -8,7 +8,6 @@ extends Node3D
 
 const Effets := preload("res://scripts/effets_danger.gd")
 const Flammes := preload("res://scripts/infernal_flammes.gd")
-const BOULE := preload("res://scenes/effets/feu.tscn")
 const ROUGE := Color(1.0, 0.04, 0.02, 0.25)
 const ROUGE_PLEIN := 0.62     # le rouge se renforce jusqu'au coup
 const LUEUR := Color(1.0, 0.42, 0.12)
@@ -16,12 +15,13 @@ const FRONT := 55.0           # m/s : le feu court le long de la coulée
 const DUREE := 1.0            # s que vit une flamme au sol
 const FLAMMES_DE_L_ONDE := 84
 const HAUT_DE_CHUTE := 18.0
+const FLAMMES_D_UNE_BRAISE := 9  # une boule de feu et sa traîne
 
 var lampe: OmniLight3D        ## il est la seule lumière de la salle
 
 var _annonces: Array[Node3D] = []
 var _flambees: Array[Dictionary] = []  # {noeud, points: [{ou, retard, taille}], age}
-var _tombent: Array[Dictionary] = []   # {ancre, boule, reste}
+var _tombent: Array[Dictionary] = []   # {ancre, nappe, ou, reste, duree}
 var _onde: MultiMeshInstance3D
 var _onde_centre := Vector3.ZERO
 var _onde_haut := 1.0
@@ -60,6 +60,7 @@ func s_eteindre() -> void:
 	finir_l_onde()
 	for chute in _tombent:
 		chute["ancre"].queue_free()
+		chute["nappe"].queue_free()
 	_tombent.clear()
 	create_tween().tween_property(lampe, "light_energy", 0.0, 2.5)
 
@@ -172,16 +173,14 @@ func finir_l_onde() -> void:
 func faire_tomber(ou: Vector3, rayon: float, duree: float) -> Node3D:
 	var ancre := annoncer_un_rond(ou, rayon, duree)
 	_annonces.erase(ancre)  # elle vit sa vie, même s'il change d'attaque
-	var boule: Node3D = BOULE.instantiate()
-	boule.scale = Vector3.ONE * 4.0
-	ancre.add_child(boule)
-	boule.position.y = HAUT_DE_CHUTE
-	_tombent.append({"ancre": ancre, "boule": boule, "reste": duree, "duree": duree})
+	_tombent.append({"ancre": ancre, "nappe": _nappe(FLAMMES_D_UNE_BRAISE), "ou": ou, "reste": duree, "duree": duree})
 	return ancre
 
 
 func eclater(ancre: Node3D, ou: Vector3, rayon: float) -> void:
-	_tombent = _tombent.filter(func(chute: Dictionary) -> bool: return chute["ancre"] != ancre)
+	for chute in _tombent.filter(func(c: Dictionary) -> bool: return c["ancre"] == ancre):
+		chute["nappe"].queue_free()
+		_tombent.erase(chute)
 	ancre.queue_free()
 	var points := []
 	for i in 14:
@@ -192,7 +191,11 @@ func eclater(ancre: Node3D, ou: Vector3, rayon: float) -> void:
 func _process(delta: float) -> void:
 	for chute in _tombent:
 		chute["reste"] = maxf(chute["reste"] - delta, 0.0)
-		chute["boule"].position.y = HAUT_DE_CHUTE * chute["reste"] / chute["duree"]
+		var bas: Vector3 = chute["ou"] + Vector3.UP * HAUT_DE_CHUTE * chute["reste"] / chute["duree"]
+		for i in FLAMMES_D_UNE_BRAISE:
+			var loin := i / float(FLAMMES_D_UNE_BRAISE)
+			var autour := Vector3.FORWARD.rotated(Vector3.UP, i * 2.4) * 0.35 * (1.0 - loin)
+			_poser(chute["nappe"], i, bas + autour + Vector3.UP * loin * 3.0, 2.2 * (1.0 - loin * 0.6), 1.0)
 	for flambee in _flambees.duplicate():
 		flambee["age"] += delta
 		var vit := false
