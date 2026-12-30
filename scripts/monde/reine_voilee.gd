@@ -1,10 +1,10 @@
 extends Node3D
 ## =============================================================================
-## reine_voilee.gd — Une des deux reines de pierre du bras de mer (terres du Nord)
+## reine_voilee.gd — Une des deux grandes reines de pierre du bras de mer (terres du Nord)
 ## =============================================================================
 ## Posées par lieux.json (« reine_ouest », « reine_est »), dans l'eau, de part et d'autre du gué
-## où la route du défilé passe le bras de mer. Le modèle sort d'outils/mondes/reine_voilee.py ;
-## la seconde est la même, en miroir (« miroir » dans les réglages du lieu). Le corps qui arrête
+## où la route du défilé passe le bras de mer. Le modèle est statue_gothique.glb (Poly Haven), à
+## 46 m ; la seconde est la même, en miroir (« miroir » dans les réglages du lieu). Le corps qui arrête
 ## le héros est un simple cylindre, hors du miroir. Une ligne au journal : « [paysage] ».
 
 @export var miroir := false
@@ -17,7 +17,7 @@ func _ready() -> void:
 	if groupe != "":
 		add_to_group(groupe)
 	if miroir:
-		$Modele.scale.x = -1.0
+		$Modele.scale.x = -$Modele.scale.x
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null:
-		debug.noter("paysage", "reine voilée posée en (%.0f ; %.0f)%s" % [global_position.x, global_position.z, ", en miroir" if miroir else ""])
+		debug.noter("paysage", "grande reine posée en (%.0f ; %.0f)%s" % [global_position.x, global_position.z, ", en miroir" if miroir else ""])
