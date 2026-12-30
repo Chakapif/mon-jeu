@@ -142,7 +142,6 @@ func _ecarts(avant: Dictionary, apres: Dictionary) -> Array:
 func _fichier() -> Dictionary:
 	var lu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ECRIT))
 	lu["partie"]["joueur"]["assaut"].erase("graine")
-	lu["partie"]["joueur"]["ameliorations"].erase("graine")
 	if lu["compte"].has("record_vagues"):
 		lu["compte"]["record_vagues"]["temps_s"] = snappedf(lu["compte"]["record_vagues"]["temps_s"], 10.0)
 	return lu
@@ -356,7 +355,7 @@ func _pas_de_combat(quand: String) -> void:
 
 func _devant_les_cartes() -> void:
 	print("\n-- Devant l'écran des cartes, avec les vraies touches --")
-	_joueur.personnage.definir_niveau(6)
+	_joueur.personnage.gagner_niveaux(5)  # une carte à chaque niveau gagné
 	await _images(10)
 	var choix := current_scene.get_node("EcranChoix")
 	choix.ouvrir_un_choix()
@@ -397,7 +396,7 @@ func _rester_sur_la_carte(quand: String) -> void:
 	_verifier(vague == 5 and current_scene.get_instance_id() == carte and not _vagues().en_cours() and _joueur.assaut.prochaine == 1,
 		"%s : la carte reste ouverte, la vague 5 s'arrête, la prochaine est la première" % quand)
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.personnage.equipement.obtenir("torse") == ""
-		and _joueur.ameliorations.vers_dictionnaire().get("acquises", {}).is_empty(), "%s : niveau, équipement et cartes sont perdus" % quand)
+		and _joueur.ameliorations.acquises().is_empty(), "%s : niveau, équipement et cartes sont perdus" % quand)
 	_verifier(_joueur.inventaire.pieces >= 54321 and _joueur.inventaire.possede("potion_vie") and _auto.coffre.possede("dague:legendaire"),
 		"%s : or, potions et coffre restent" % quand)
 	_verifier(not "Voilà une partie neuve" in dit and ["Pas de partie neuve", "première", "niveau", "équipement", "cartes", "or", "potions", "coffre"].all(
