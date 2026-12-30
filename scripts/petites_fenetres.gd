@@ -18,6 +18,10 @@ extends Node
 ## Coût : une minuterie pour toutes, arrêtée quand il n'y en a aucune ; un texte n'est posé
 ## que s'il change. Sur une couche à part : le HUD n'est jamais redessiné pour elles.
 ##
+## Un autre système peut y placer les siennes, avec des boutons (accueillir()) : la découverte
+## guidée. Elles se rangent d'abord, se tirent par leur poignée à tout moment, et /fenetre ne
+## les connaît pas.
+##
 ## Gardées dans user://petites_fenetres.json, hors de la partie. Absent ou abîmé, le jeu
 ## s'ouvre quand même (l'abîmé est mis de côté). On n'y lit que des noms des deux listes, des
 ## nombres et le texte des notes.
@@ -53,6 +57,7 @@ var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMI
 ## « souris ».
 var fenetres: Array[Dictionary] = []
 
+var _invitees: Array[Dictionary] = []  # comme « fenetres » ; elles ne s'écrivent pas ici
 var _couche := CanvasLayer.new()
 var _minuterie := Timer.new()
 var _horloge := Timer.new()  # ne sonne jamais : elle compte le temps de jeu, pause exclue
@@ -103,6 +108,41 @@ func _exit_tree() -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_PAUSED or quoi == NOTIFICATION_UNPAUSED:
 		_permettre_la_souris.call_deferred()
+
+
+# --- Les fenêtres d'un autre système ------------------------------------------------
+
+## Place [param panneau] parmi les petites fenêtres. [param ou] : une place de
+## petites_fenetres.json, ou ce que [param deplacee] a donné la dernière fois. [param poignee],
+## un morceau du panneau, le tire à la souris même en jeu ; [param deplacee] reçoit alors sa
+## nouvelle place, à garder.
+func accueillir(panneau: Control, ou: Variant, poignee: Control, deplacee: Callable) -> void:
+	var fenetre := {"id": -1 - _invitees.size(), "contenu": String(panneau.name), "place": "minimap", "texte": ""}
+	if ou is String and reglages["places"].has(ou):
+		fenetre["place"] = ou
+	elif ou is Dictionary and _est_une_place_tiree(ou):
+		fenetre.merge({"place": SOURIS, "coin": ou["coin"], "x": float(ou["x"]), "y": float(ou["y"])}, true)
+	fenetre["deplacee"] = deplacee
+	_invitees.append(fenetre)
+	_panneaux[fenetre["id"]] = panneau
+	_couche.add_child(panneau)
+	poignee.mouse_filter = Control.MOUSE_FILTER_STOP
+	poignee.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	poignee.gui_input.connect(_sur_souris.bind(fenetre))
+	panneau.minimum_size_changed.connect(_prevoir)
+	_prevoir()
+
+
+## [param oui] : montre ou cache toutes celles des autres systèmes.
+func montrer_les_invitees(oui: bool) -> void:
+	for fenetre in _invitees:
+		fenetre["cachee"] = not oui
+		_panneaux[fenetre["id"]].visible = oui
+	_prevoir()
+
+
+static func _est_une_place_tiree(ou: Dictionary) -> bool:
+	return ou.get("coin") is Array and ou["coin"].size() == 2 and [ou["coin"][0], ou["coin"][1], ou.get("x"), ou.get("y")].all(_est_un_nombre)
 
 
 # --- La commande ----------------------------------------------------------------
@@ -464,7 +504,7 @@ func _occupes(ecran: Vector2) -> Dictionary:
 
 # Plusieurs changements dans la même image ne font qu'un placement.
 func _prevoir() -> void:
-	if not _placement_prevu and not fenetres.is_empty():
+	if not _placement_prevu and not (fenetres.is_empty() and _invitees.is_empty()):
 		_placement_prevu = true
 		_placer_enfin.call_deferred()
 
@@ -482,16 +522,20 @@ func _placer() -> Dictionary:
 	var occupes := _occupes(ecran)
 	var pris: Array = occupes.values()
 	var places := {}
-	for fenetre in fenetres:
+	for fenetre: Dictionary in _invitees + fenetres:
 		var panneau: Control = _panneaux.get(fenetre["id"])
-		if panneau == null or _tiree == fenetre["id"]:
+		if panneau == null or _tiree == fenetre["id"] or fenetre.get("cachee", false):
 			continue
 		var taille := panneau.get_combined_minimum_size()
-		var point: Variant = _au_plus_pres(_voulu(fenetre, taille, ecran, occupes), taille, ecran, pris)
+		var voulu := _voulu(fenetre, taille, ecran, occupes)
+		var point: Variant = _au_plus_pres(voulu, taille, ecran, pris if fenetre["id"] > 0 else _sans_gener(pris, occupes, ecran, fenetre["place"] == SOURIS))
+		if point == null and fenetre["id"] < 0:  # elle dit quoi faire : elle reste, quitte à couvrir
+			point = voulu.clamp(Vector2.ZERO, (ecran - taille).max(Vector2.ZERO))
 		if (point != null) != panneau.visible:
 			panneau.visible = point != null
 			_noter("n° %d, %s : %s" % [fenetre["id"], fenetre["contenu"], "de retour" if point != null else "cachée, plus de place à l'écran"])
-			_ecrire_le_texte(fenetre)
+			if fenetre["id"] > 0:
+				_ecrire_le_texte(fenetre)
 		if point == null:
 			continue
 		panneau.position = point
@@ -499,6 +543,26 @@ func _placer() -> Dictionary:
 		places[fenetre["id"]] = Rect2(point, taille)
 		pris.append(places[fenetre["id"]])
 	return places
+
+
+# Pour celle d'un autre système : seulement ce que le chat fermé écrit, et jamais au milieu,
+# là où l'on se bat, sauf si le joueur l'y a tirée.
+func _sans_gener(pris: Array, occupes: Dictionary, ecran: Vector2, tiree: bool) -> Array:
+	var gene := pris.filter(func(r: Rect2) -> bool: return r != occupes["chat"])
+	gene.append(_chat_ferme(ecran))
+	if not tiree:
+		gene.append(_milieu(ecran))
+	return gene
+
+
+func _chat_ferme(ecran: Vector2) -> Rect2:
+	var tailles := AideCommandes.donnees()
+	return Rect2(20.0, ecran.y - 130.0 - tailles["hauteur_ferme"], tailles["largeur"], tailles["hauteur_ferme"])
+
+
+func _milieu(ecran: Vector2) -> Rect2:
+	var part: Array = reglages["milieu"]
+	return Rect2(ecran * Vector2(part[0], part[1]), ecran * Vector2(part[2], part[3]))
 
 
 func _voulu(fenetre: Dictionary, taille: Vector2, ecran: Vector2, occupes: Dictionary) -> Vector2:
@@ -566,8 +630,9 @@ func _permettre_la_souris() -> void:
 	var permise: bool = get_tree().paused and chat != null and chat.est_ouvert()
 	if not permise:
 		_lacher()
-	for panneau: Control in _panneaux.values():
-		panneau.mouse_filter = Control.MOUSE_FILTER_STOP if permise else Control.MOUSE_FILTER_IGNORE
+	for id: int in _panneaux:
+		if id > 0:
+			_panneaux[id].mouse_filter = Control.MOUSE_FILTER_STOP if permise else Control.MOUSE_FILTER_IGNORE
 
 
 func _sur_souris(evenement: InputEvent, fenetre: Dictionary) -> void:
@@ -582,7 +647,7 @@ func _sur_souris(evenement: InputEvent, fenetre: Dictionary) -> void:
 
 
 func _lacher() -> void:
-	var tirees := fenetres.filter(func(f: Dictionary) -> bool: return f["id"] == _tiree)
+	var tirees := (_invitees + fenetres).filter(func(f: Dictionary) -> bool: return f["id"] == _tiree)
 	_tiree = 0
 	if tirees.is_empty():
 		return
@@ -598,7 +663,10 @@ func _lacher() -> void:
 	fenetre["place"] = SOURIS
 	_placer()
 	_noter("déplacée à la souris : n° %d, %s, %s du coin %s" % [fenetre["id"], fenetre["contenu"], ecart, coin])
-	_garder("")
+	if fenetre.has("deplacee"):
+		fenetre["deplacee"].call({"coin": fenetre["coin"], "x": fenetre["x"], "y": fenetre["y"]})
+	else:
+		_garder("")
 
 
 # --- Le fichier -----------------------------------------------------------------------

@@ -5,10 +5,18 @@ extends Control
 ## Scène de démarrage du projet (scenes/accueil.tscn). Arriver ici ferme la
 ## carte précédente (sauvegarde.gd). Pour sauter cet écran, après "--" :
 ##   --carte=jeu, --carte=essai, --carte=jeanzantest, ou le nom d'un monde (cartes.gd)
+##   --decouverte ouvre la découverte guidée ; toutes les parties de ce lancement, jeu
+##   libre compris, s'écrivent à part (sauvegarde.gd)
 ## Le pilotage et le banc d'essai (--scenario=, --agent-port=, --bench) vont
 ## sur la carte de jeu.
+##
+## Au-dessus des cartes, « Découverte guidée » (partie_decouverte.gd) ; les cartes, elles,
+## sont le jeu libre. La version donnée à un testeur (outils/version_testeur) ne montre que
+## ces deux choix.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
+const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
@@ -28,6 +36,7 @@ var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://ac
 func _ready() -> void:
 	get_tree().paused = false
 	var sauvegarde := get_node("/root/Sauvegarde")
+	PartieDecouverte.finir()
 	Catalogue.choisir_reglages("")  # avant que le Joueur redevienne neuf
 	sauvegarde.fermer_carte()
 	chargement.visible = false
@@ -41,9 +50,14 @@ func _ready() -> void:
 		colonne.get_node("Etat").text = etat_sauvegarde(sauvegarde.chemin_de(carte))
 	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(get_tree().quit)
 	boutons[dernier_choix()].grab_focus()
+	if PartieDecouverte.proposee():
+		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
-	if demandee != "" and not _saut_fait:
+	if PartieDecouverte.demandee() and not _saut_fait:
+		_saut_fait = true
+		ouvrir_la_decouverte.call_deferred()
+	elif demandee != "" and not _saut_fait:
 		_saut_fait = true
 		choisir.call_deferred(demandee)
 
@@ -62,6 +76,46 @@ func _ajouter_les_mondes() -> void:
 		for bouton: Button in boutons.values():
 			for element: Control in [bouton, bouton.get_parent().get_node("Explication")]:
 				element.custom_minimum_size.x = 260.0
+
+
+func _proposer_la_decouverte() -> void:
+	var colonne := $Centre/Panneau/Marge/Colonne
+	var cartes := colonne.get_node("Cartes")
+	var decouverte := (boutons["essai"] as Button).get_parent().duplicate(DUPLICATE_SCRIPTS)  # sans ses signaux
+	decouverte.name = "Decouverte"
+	var bouton: Button = decouverte.get_node("Bouton")
+	bouton.text = "Découverte guidée"
+	bouton.pressed.connect(ouvrir_la_decouverte)
+	decouverte.get_node("Explication").text = "Ce qu'il y a de nouveau, une chose à la fois. Mourir n'y fait rien perdre."
+	decouverte.get_node("Etat").text = "Nouvelle découverte" if not FileAccess.file_exists(PartieDecouverte.chemin("avancee.json")) \
+		else "Reprendre où tu en étais"
+	if OS.has_feature("testeur"):
+		for carte: String in boutons:
+			boutons[carte].get_parent().visible = carte == PartieDecouverte.CARTE
+		boutons[PartieDecouverte.CARTE].text = "Jeu libre"
+		boutons[PartieDecouverte.CARTE].get_parent().get_node("Explication").text = "Tout le monde ouvert, sans guide. Ici, mourir fait tout perdre."
+		cartes.add_child(decouverte)
+		cartes.move_child(decouverte, 0)
+		bouton.grab_focus()
+		return
+	decouverte.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	colonne.add_child(decouverte)
+	colonne.move_child(decouverte, cartes.get_index())
+	var libre := Label.new()
+	libre.name = "JeuLibre"
+	libre.text = "Jeu libre"
+	libre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	libre.add_theme_font_size_override("font_size", 20)
+	colonne.add_child(libre)
+	colonne.move_child(libre, cartes.get_index())
+
+
+## La carte d'essai, avec la partie de la découverte à la place de celle du joueur.
+func ouvrir_la_decouverte() -> void:
+	if chargement.visible:
+		return
+	PartieDecouverte.commencer()
+	_ouvrir(PartieDecouverte.CARTE)
 
 
 ## La carte réclamée par la ligne de commande, ou "".
@@ -114,6 +168,11 @@ func choisir(carte: String) -> void:
 		fichier.load(chemin_choix)
 		fichier.set_value("accueil", "carte", carte)
 		fichier.save(chemin_choix)
+	_ouvrir(carte)
+
+
+func _ouvrir(carte: String) -> void:
+	chargement.text = ATTENTE
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.

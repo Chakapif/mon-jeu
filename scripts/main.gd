@@ -12,6 +12,7 @@ const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
 const Curseur := preload("res://scripts/curseur.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
@@ -67,6 +68,8 @@ func _enter_tree() -> void:
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 	if Catalogue.systeme_actif("chateau_nord"):
 		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
+	if PartieDecouverte.en_cours and has_node("Essais/PanneauEssais"):
+		$Essais/PanneauEssais.free()  # F2 est la liste des chapitres (decouverte_fenetres.gd)
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
@@ -217,6 +220,8 @@ func _ready() -> void:
 		_raccorder_les_styles()
 	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
 		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
+	if PartieDecouverte.en_cours and Catalogue.systeme_actif(PartieDecouverte.SYSTEME):
+		add_child(load("res://scripts/decouverte.gd").new())  # après le menu : F1, F2 et Échap passent par elle
 
 
 # La Forteresse du Nord prend la place du château : mêmes noms, mêmes emplacements.
