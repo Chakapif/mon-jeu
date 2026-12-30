@@ -21,6 +21,7 @@ COMPARE = re.compile(rb'(begins_with|trim_prefix|replace|contains|find|ends_with
 CLASSE = re.compile(rb'^\s*class_name\s+(\w+)', re.M)
 URI = re.compile(rb'"uri"\s*:\s*"([^"]+)"')
 RELATIF = re.compile(rb'(?:preload|load)\(\s*"([^":]+\.(?:gd|tscn|tres|json|gdshader|gdshaderinc|png|glb|gltf))"')
+INCLUS = re.compile(rb'#include\s+"([^":]+)"')   # un morceau de shader, à côté de celui qui l'inclut
 VERSION_MOTEUR = 1   # à monter si la façon de calculer change : toutes les empreintes changent alors
 
 
@@ -74,7 +75,7 @@ class Arbre:
             if c in s.blobs: D.add(c)
             else: D.update(s.prefixe(c))
         d = os.path.dirname(p)
-        for m in list(RELATIF.finditer(b)) + (list(URI.finditer(b)) if p.endswith('.gltf') else []):
+        for m in list(RELATIF.finditer(b)) + list(INCLUS.finditer(b)) + (list(URI.finditer(b)) if p.endswith('.gltf') else []):
             c = os.path.normpath(os.path.join(d, m[1].decode('utf-8', 'replace')))
             if c in s.blobs: D.add(c)
         if p.endswith('.gd') and s._re_classes:
