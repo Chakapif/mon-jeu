@@ -114,7 +114,7 @@ func installer(monde: Node3D) -> void:
 	monde.add_child(armes)
 	var fiche: Dictionary = reglages["benkei"]
 	cible = Cible.new({"nom": fiche["nom"], "niveau": get_node("/root/Joueur").personnage.obtenir_niveau(), "famille": "benkei",
-		"points_de_vie": ExamenDegats.vie_pour(self, float(fiche["vie_s"])), "rayon_corps": fiche["rayon_m"]})
+		"points_de_vie": _vie(float(fiche["vie_s"])), "rayon_corps": fiche["rayon_m"]})
 	cible.monde = monde
 	cible.toujours_ciblable = false
 	cible.au_sol = true
@@ -1056,6 +1056,16 @@ func _regler_la_cible() -> void:
 
 func _compter(quoi: String) -> void:
 	compte[quoi] = int(compte.get(quoi, 0)) + 1
+
+
+# Comme ExamenDegats.vie_pour(), mais toujours au niveau du héros : sur la carte d'essai, le
+# combat final est posé hors combat, et vie_pour() prendrait le niveau du vrai combat contre
+# Sauron (60).
+func _vie(duree_s: float) -> int:
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var joueurs := maxi(get_tree().get_nodes_in_group("joueur").size(), 1)
+	return maxi(roundi(joueurs * ExamenDegats._degats(heros, duree_s, ReglagesBossFinal.MINIBOSS,
+		ExamenDegats.VieSelonNiveau.reglage("part_reelle"), ExamenDegats.VieSelonNiveau.reglage("part_contact"), {})), 1)
 
 
 func _noter(message: String) -> void:
