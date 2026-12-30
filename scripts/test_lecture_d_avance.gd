@@ -54,6 +54,11 @@ func _lancer() -> void:
 	var voulus: Array[String] = Fond.liste(Lecture.LISTE) + Lecture.en_plus(root.get_node("Sons").evenements)
 	var absents := voulus.filter(func(c: String) -> bool: return not ResourceLoader.has_cached(c))
 	_verifier(voulus.size() > 100 and absents.is_empty(), "%d fichiers, tous en mémoire (sauf %s)" % [voulus.size(), absents])
+	# Un script lu dans un autre fil peut bloquer le jeu pour de bon.
+	var scripts: Array[String] = ["res://scripts/lancer_objets.gd", "res://scenes/player.tscn"]
+	var refuse: Node = Fond.pour(root, "aucune liste", scripts)
+	_verifier(refuse.finie() or refuse._total == 0, "ni script ni scène lus en tâche de fond")
+	refuse.queue_free()
 	await _premier_coup()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
