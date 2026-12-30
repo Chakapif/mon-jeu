@@ -232,6 +232,26 @@ def patiner(arme, ligne):
             ecrire(fond, (gris + (c - gris) * vif) * clair)
 
 
+def luire(arme, ligne):
+    """La pierre luit : ce que l'image a de bleu, et lui seul, avec ses facettes. La force de
+    la lueur se règle dans le jeu (pierre_du_baton.gd)."""
+    for m, p in matieres(arme):
+        fond = image_de(p.inputs["Base Color"])
+        if fond is None:
+            continue
+        c = lire(fond)[:, :3]
+        bleu = np.clip((np.minimum(c[:, 1], c[:, 2]) - c[:, 0] - .05) / .15, 0, 1)
+        facettes = .25 + 1.5 * c.mean(1)
+        lueur = bpy.data.images.new("pierre", *fond.size)
+        ecrire(lueur, (bleu * facettes)[:, None] * np.array([ligne["pierre"]]))
+        lueur.scale(*(cote // 2 for cote in fond.size))
+        lueur.pack()
+        n = m.node_tree.nodes.new("ShaderNodeTexImage")
+        n.image = lueur
+        m.node_tree.links.new(n.outputs["Color"], p.inputs["Emission Color"])
+        p.inputs["Emission Strength"].default_value = 1
+
+
 def fissurer(arme, ligne):
     """Pour chaque matière, une image de fissures : le fond en rouge, leurs bords en vert.
     Tirées de la place des points et non du dépliage : même finesse sur toute l'arme."""
@@ -354,6 +374,8 @@ def fabriquer(ligne, dossier):
     arme = ouvrir(ligne)
     placer(arme, ligne)
     patiner(arme, ligne)
+    if "pierre" in ligne:
+        luire(arme, ligne)
     sortir(arme, ligne, ligne["id"], dossier)
     if ligne.get("neant", True):
         bruler(arme, ligne)
