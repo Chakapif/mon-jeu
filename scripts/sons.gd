@@ -234,6 +234,7 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
 	lecteur.play()
 	_compter(evenement, position if situe else null)
+	_compter_la_seconde(evenement)
 	return lecteur
 
 
@@ -267,6 +268,15 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 	lecteur.add_to_group(ATTACHES)
 	noeud.add_child(lecteur)
 	lecteur.play()
+	var qui := _qui_demande()
+	var debut := Time.get_ticks_msec()
+	var debug := get_node("/root/Debug")
+	var sur := str(noeud.name)
+	debug.noter("sons", "boucle %s : commence, sur %s (%s)" % [evenement, sur, qui])
+	lecteur.tree_exiting.connect(func() -> void:
+		if is_instance_valid(debug):
+			debug.noter("sons", "boucle %s : finie, sur %s, après %.1f s (%s)" % [
+				evenement, sur, (Time.get_ticks_msec() - debut) / 1000.0, qui]))
 	return lecteur
 
 
@@ -335,6 +345,46 @@ func _avertir(cle: String, message: String) -> void:
 
 # --- Le relevé ----------------------------------------------------------------
 
+# --- Au journal : qui joue quoi -----------------------------------------------
+# Chaque seconde où quelque chose a sonné, une ligne : « auto_attaque ×3 (coup_automatique.gd:131) ».
+# Un son court relancé sans arrêt s'y voit, même quand rien d'autre ne l'écrit.
+
+const SECONDE_S := 1.0
+var _cette_seconde := {}   # évènement -> {"fois": n, "par": {source: true}}
+var _seconde_dans := SECONDE_S
+
+
+func _compter_la_seconde(evenement: String) -> void:
+	var fiche: Dictionary = _cette_seconde.get_or_add(evenement, {"fois": 0, "par": {}})
+	fiche["fois"] += 1
+	if fiche["fois"] <= 3:   # qui le demande : les trois premiers suffisent, la pile coûte
+		fiche["par"][_qui_demande()] = true
+
+
+func _ecrire_la_seconde(delta: float) -> void:
+	_seconde_dans -= delta
+	if _seconde_dans > 0.0:
+		return
+	_seconde_dans = SECONDE_S
+	if _cette_seconde.is_empty():
+		return
+	var morceaux: PackedStringArray = []
+	for evenement: String in _cette_seconde:
+		morceaux.append("%s ×%d (%s)" % [evenement, _cette_seconde[evenement]["fois"],
+			", ".join(PackedStringArray(_cette_seconde[evenement]["par"].keys()))])
+	_cette_seconde.clear()
+	get_node("/root/Debug").noter("sons", "joués en 1 s : " + ", ".join(morceaux))
+
+
+# Le script et la ligne qui ont demandé le son, hors de sons.gd (« ? » dans un jeu exporté).
+func _qui_demande() -> String:
+	for appel: Dictionary in get_stack():
+		var fichier := str(appel.get("source", "")).get_file()
+		if fichier != "" and fichier != "sons.gd":
+			return "%s:%d" % [fichier, int(appel.get("line", 0))]
+	return "?"
+
+
 func _compter(evenement: String, position: Variant) -> void:
 	var ou := ""
 	if position != null:
@@ -370,7 +420,12 @@ func relever() -> String:
 ## fondu. Elle démarre quand elle devient audible et ne redémarre pas tant
 ## qu'elle joue.
 func regler_boucle(evenement: String, cible: float) -> void:
+	var avant: float = _cibles.get(evenement, 0.0)
 	_cibles[evenement] = clampf(cible, 0.0, 1.0)
+	# Au journal : une boucle qu'on fait entendre, ou taire, et qui le demande.
+	if (avant > 0.0) != (_cibles[evenement] > 0.0):
+		get_node("/root/Debug").noter("sons", "boucle %s : %s (%s)" % [evenement,
+			"commence, vers %.2f" % _cibles[evenement] if _cibles[evenement] > 0.0 else "se tait", _qui_demande()])
 
 
 func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
@@ -378,6 +433,7 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 
 func _process(delta: float) -> void:
+	_ecrire_la_seconde(delta)
 	_releve_dans -= delta
 	if _releve_dans <= 0.0:
 		_releve_dans = RELEVE_S
