@@ -158,10 +158,11 @@ func charger(d_ou: Vector2, sens: Vector2, vitesse: float) -> void:
 	_regler("choc_vitesse", vitesse)
 
 
-## [param metres] : le chemin de la charge dans la cour. [param dehors] de 0 à 1 : ce qui s'est effondré au loin.
-func renverser(metres: float, dehors: float) -> void:
+## [param metres] : le chemin de la charge dans la cour. [param fuite] : au loin, jusqu'où la
+## débandade est allée autour du choc (m).
+func renverser(metres: float, fuite: float) -> void:
 	_regler("choc_m", metres)
-	_regler("deroute", dehors)
+	_regler("fuite_m", fuite)
 
 
 func _regler(nom: String, valeur: Variant) -> void:
