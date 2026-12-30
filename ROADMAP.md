@@ -65,6 +65,7 @@ Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 | Chiffres de dégâts | allumés (#316) |
 | Boss | un dragon qui dort, facultatif ; le battre ne termine pas la partie (#131) |
 | Hache et bois | pas sur la carte de jeu (#121) |
+| Donjon et tour de guet | ouverts, les ennemis y montent jusqu'aux toits, canon en haut de la tour (#252, #123) |
 
 ### Mécanismes commencés par Chakapif (branche `chantier-carte-de-jeu`)
 
