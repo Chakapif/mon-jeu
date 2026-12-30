@@ -116,6 +116,14 @@
    "minimum": 0,
    "maximum": 1
   },
+  "choc_geste": {
+   "type": "string"
+  },
+  "choc_moment": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
   "trou_s": {
    "type": "number",
    "minimum": 0
@@ -162,6 +170,8 @@
   "repos_rate_s",
   "chute_touche",
   "chute_rate",
+  "choc_geste",
+  "choc_moment",
   "trou_s",
   "essai_x",
   "essai_z",
