@@ -22,6 +22,7 @@ const DUREE_COUVERCLE := 0.25
 
 var fenetre: FenetreCoffre
 var _f_a_servi := false
+var _mouvement: Tween
 
 @onready var _invite: Label3D = $Invite
 @onready var _couvercle: Node3D = $Modele.find_child("chest_gold_lid", true, false)
@@ -92,5 +93,13 @@ func a_portee() -> bool:
 
 
 func _bouger_le_couvercle(ouvert: bool) -> void:
-	create_tween().tween_property(_couvercle, "rotation_degrees:x",
+	if ouvert and ObjetsRealistes.actif():
+		var joueur := get_tree().get_first_node_in_group("joueur")
+		var arbre := joueur.get_node_or_null("ArbreAnimation") if joueur != null else null
+		if arbre != null:
+			arbre.montrer("ouvrir")
+	if _mouvement != null:
+		_mouvement.kill()
+	_mouvement = create_tween()
+	_mouvement.tween_property(_couvercle, "rotation_degrees:x",
 		COUVERCLE_OUVERT if ouvert else COUVERCLE_AU_REPOS, DUREE_COUVERCLE)
