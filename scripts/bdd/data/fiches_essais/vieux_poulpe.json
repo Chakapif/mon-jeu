@@ -1,0 +1,28 @@
+{
+	"id": "vieux_poulpe",
+	"nom": "Le Kraken : le vieux poulpe",
+	"description": "Dans le combat final, le Kraken a le corps et les bras d'un vrai poulpe géant, un bec qui s'ouvre et des yeux dorés. Blessé, il se contracte ; mort, ses bras retombent. Ses oursins ont de vraies épines, dont la pointe reste visible dans l'encre. Ses attaques ne changent pas.",
+	"ou": "Dans la boule d'eau du combat final. Ailleurs, l'ancien Kraken reste.",
+	"lieu": null,
+	"commande": "/plateforme eau",
+	"f1": "boss/sorcier",
+	"comment": "Allumer « boss_final » dans F1, recharger la carte, puis Entrée et /plateforme eau. Pour comparer : éteindre « vieux_poulpe » dans F1 et recommencer.",
+	"trace": "\\[boss eau\\].*corps du Kraken : le vieux poulpe",
+	"reglages": [
+		{
+			"nom": "taille de l'oursin (1 : 2,4 m de rayon, épines comprises)",
+			"fichier": "scripts/bdd/data/boss_final/eau.json",
+			"cle": "vieux_poulpe.oursin_echelle"
+		},
+		{
+			"nom": "couleur de ses yeux allumés",
+			"fichier": "scripts/bdd/data/boss_final/eau.json",
+			"cle": "vieux_poulpe.couleur_lueur"
+		}
+	],
+	"etat": "jouable",
+	"issue": 803,
+	"passer_au_jeu": "Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).",
+	"noeud": "",
+	"systeme": "vieux_poulpe"
+}

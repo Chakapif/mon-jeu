@@ -49,6 +49,7 @@ signal etape_finie(nom: String)
 signal dragon_touche(degats: int, pv: int, pv_max: int)
 signal dragon_mort
 
+const LE_TEMPS_DE_REJOINDRE := 0.8  # s, au moins, du sol au début d'un arc
 enum Phase { REPOS, ANNONCE, PIQUE, AU_SOL, REMONTEE }
 
 var reglages: Dictionary
@@ -857,6 +858,11 @@ func _voler_sur_l_arc(delta: float) -> void:
 	var balayage: float = _fiche_mur()["balayage_s"]
 	var avance: float = _horloge - float(_vol["debut"])
 	if avance < -4.0:
+		return
+	# Le mur s'est allumé pendant qu'il était posé, ou s'allume dans l'instant : il laisse
+	# ce survol et remonte sans hâte. Le rejoindre le ferait sauter d'un coup, 45 m plus loin.
+	if avance > -LE_TEMPS_DE_REJOINDRE and not _vol.has("depuis"):
+		_vol = {}
 		return
 	# Noté avant de finir la remontée, qui le renverrait d'un bond sur son tour.
 	if avance < 0.0 and not _vol.has("depuis"):

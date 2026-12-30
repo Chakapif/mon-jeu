@@ -110,9 +110,13 @@ func _lancer() -> void:
 	_auto._automatique = true  # comme en jeu, dans ce fichier
 	_auto._autre_chemin = FICHIER
 	var sans := "sans" in OS.get_cmdline_user_args()
+	Catalogue.choisir_reglages("essai")
+	# Éteint au départ : « /platforme foudre » l'allume et recharge la carte, ce que cette
+	# scène éprouve. Déjà allumé, rien ne se recharge et on attendrait sans fin.
+	Catalogue.forcer_systeme("boss_final", false)
 	if sans:
-		Catalogue.choisir_reglages("essai")
 		Catalogue.forcer_systeme("retour_sur", false)
+	_donnees.relire_donnees()
 	await _ouvrir()
 	await _la_scene()
 	if not sans:

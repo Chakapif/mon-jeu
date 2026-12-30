@@ -48,6 +48,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"loup_compagnon": "Un loup à sauver",
 	"a_d_tournent": "A et D tournent toujours, même souris tenue",
 	"passer_les_scenes": "Passer une scène : maintenir Espace",
+	"vieux_poulpe": "Le Kraken : un vieux poulpe (sinon l'ancien modèle)",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
