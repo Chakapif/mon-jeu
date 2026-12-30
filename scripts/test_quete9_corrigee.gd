@@ -241,7 +241,10 @@ func _tester_armee() -> void:
 		_tuer_par_kill(e)
 		await _images(20)
 		await _fouiller(e)
-	_verifier(await _attendre(func() -> bool: return premiers.all(func(e: Variant) -> bool: return not is_instance_valid(e)), 25.0),
+	var gaillard: Personnage = root.get_node("Joueur").personnage
+	_verifier(await _attendre(func() -> bool:
+		gaillard.restaurer_tout()  # les autres le frappent pendant ce temps : il ne doit pas tomber
+		return premiers.all(func(e: Variant) -> bool: return not is_instance_valid(e)), 30.0),
 		"les trois corps fouillés s'effacent d'eux-mêmes")
 	for e: Variant in premiers:
 		if is_instance_valid(e):
@@ -253,7 +256,7 @@ func _tester_armee() -> void:
 		_tuer_par_kill(e)
 		await _images(5)
 	_verifier(leves.slice(3).all(func(e: Variant) -> bool: return is_instance_valid(e) and not e.est_vivant()), "tous les autres sont morts")
-	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
+	_verifier(distance_au_tumulus() < 95.0, "le héros n'a pas fui : à %.0f m" % distance_au_tumulus())
 	_verifier(await _attendre(func() -> bool: return _etape() != "armee", 5.0), "tous morts : l'étape finit (étape « %s »)" % _etape())
 	_verifier(_a_vu("passage : armée réveillée, %d abattus" % nombre), "au journal : armée réveillée, %d abattus" % nombre)
 	for t: String in _lignes.slice(debut):
@@ -261,25 +264,27 @@ func _tester_armee() -> void:
 			print("   journal : ", t)
 
 
-# Le héros fouille le corps jusqu'au bout, comme F à côté de lui ; sans rien dessus, il reste là.
+# Fouillé jusqu'au bout, comme F à côté de lui (ennemi.gd, prendre_butin()) : vide, il part
+# peu après. Le héros reste où il est.
 func _fouiller(corps: Node3D) -> void:
-	_poser_au_monde(corps.global_position.x + 1.0, corps.global_position.z)
-	await _images(5)
-	var butin: Node = _joueur.get_parent().get_node_or_null("ButinJoueur")
 	for i in 6:
-		if butin == null or not is_instance_valid(corps) or corps.butin.is_empty():
+		if not is_instance_valid(corps) or corps.butin.is_empty():
 			break
-		butin.fouiller(corps)
+		corps.prendre_butin()
 		await _images(3)
 	if not is_instance_valid(corps):
 		return
 	print("   ", corps.name, " fouillé : ", "vide" if corps.butin.is_empty() else "il reste %s" % corps.butin, ", part dans %.0f s" % corps.duree_cadavre)
 
 
-# Le vrai /kill, le héros à côté de lui, personne d'autre visé.
+func distance_au_tumulus() -> float:
+	return Vector2(_joueur.global_position.x - _lieu.global_position.x, _joueur.global_position.z - _lieu.global_position.z).length()
+
+
+# Le vrai /kill sur sa cible, le héros à sa place : il ne s'enfuit pas.
 func _tuer_par_kill(ennemi: Node3D) -> void:
-	_joueur.get_node("Ciblage").perdre()
-	_poser_au_monde(ennemi.global_position.x + 1.5, ennemi.global_position.z)
-	_joueur.get_node("Ciblage").choisir(ennemi)
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	ciblage.perdre()
+	ciblage.choisir(ennemi)
 	var dit := CommandeKill.executer(self)
 	print("   /kill : %s ; le héros à %.0f m du tumulus" % [dit, Vector2(_joueur.global_position.x - _lieu.global_position.x, _joueur.global_position.z - _lieu.global_position.z).length()])
