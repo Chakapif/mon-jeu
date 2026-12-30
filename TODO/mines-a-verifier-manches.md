@@ -4,7 +4,7 @@
 
 - [ ] **La récompense n'est plus perdue quand ils entrent.** Sur Jeanzantest, un ennemi qui touche Luthien fait perdre la récompense de la vague. Ici, attendre que la foule s'entasse est le cœur du plaisir : seule la vie du tombeau paie l'attente. Le nain, lui, fait le mort.
 - [ ] **Passé la porte, les gobelins ne regardent plus le héros** (sauf à 2,5 m, ou frappés) : ils vont au tombeau. Les archers le cherchent toujours. Est-ce assez dangereux d'attendre à côté ?
-- [ ] **Seuls ceux qui tapent sur le tombeau l'abîment**, pas tous ceux qui sont dans la salle. Dix-huit ou plus : il tient 45 secondes, comme le château.
+- [ ] **Le tombeau s'abîme dès qu'ils passent la porte**, comme le château de Jeanzantest : 45 secondes à dix-huit et plus. Idée pour laisser grossir la foule plus longtemps : ne compter que ceux qui tapent dessus.
 - [ ] La manche 11 a maintenant 167 ennemis (157 avant), pour être plus grosse que la 10 (165).
 - [ ] Le nom du nain, Brugnon le fossoyeur, et ses phrases (`scripts/bdd/data/mondes/mines/nain.json`).
 

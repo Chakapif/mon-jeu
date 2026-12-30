@@ -39,12 +39,12 @@ const ACIER := Color("#5B8DB8")
 const RYTHME_S := 0.25
 const FUITE_M_S := 8.0
 const FUITE_S := [7.0, 10.0]  # au plus tôt, au plus tard : ils ont disparu
+const SOUS_LE_SOL := -3.0
 
 ## Une carte où la foule s'entasse sur ce qu'on défend la pose avant la première vague
 ## (mines/manches.gd) : (ennemi, points, rang de la porte, têtu, côté) -> sa marche. Alors
-## personne ne cherche Luthien, et seuls ceux qui tapent dessus l'abîment. Vide : le château.
+## personne ne cherche Luthien : sa récompense n'est jamais perdue. Vide : le château.
 var marche_de := Callable()
-const SOUS_LE_SOL := -3.0
 
 var _assaut: Assaut
 var _quetes: GestionnaireQuetes
@@ -853,14 +853,6 @@ func dedans() -> int:
 		.reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
 
 
-## Combien l'abîment : tous ceux qui sont dedans, ou ceux qui tapent dessus (marche_de).
-func frappeurs() -> int:
-	if not marche_de.is_valid():
-		return dedans()
-	return _vivants.filter(func(e: Node3D) -> bool:
-		return e.est_vivant() and not e.marche.en_poursuite() and e.marche.arrive()).size()
-
-
 func _abimer_le_chateau(delta: float) -> void:
 	var entres := dedans()
 	if entres == 0 or not get_node("/root/Joueur").personnage.est_vivant():
@@ -869,7 +861,7 @@ func _abimer_le_chateau(delta: float) -> void:
 		set_meta("entres", true)
 		_dire(Assaut.mot("entres"), Color(1.0, 0.5, 0.4))
 		get_node("/root/Sons").jouer(Assaut.reglages()["sons"]["alerte"])
-	if _assaut.abimer(delta, frappeurs() if marche_de.is_valid() else entres):
+	if _assaut.abimer(delta, entres):
 		# Un seul chemin pour perdre : le héros tombe avec le château.
 		get_node("/root/Debug").annoncer_attaque("château", CHUTE)
 		_joueur.get_node("CombatJoueur").tuer(true, CHUTE)

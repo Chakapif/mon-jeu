@@ -101,7 +101,7 @@ func _battre() -> void:
 	_avant_le_coup = float(rythme[temps])
 	_battus += 1
 	if temps == rythme.size() - 1 and _battus >= int(fiche["coups_d_annonce"]):
-		var foule := clampf(_vagues.frappeurs() / float(fiche["foule"]), 0.0, 1.0)
+		var foule := clampf(_vagues.dedans() / float(fiche["foule"]), 0.0, 1.0)
 		_avant_le_coup += lerpf(float(fiche["silence_s"]), float(fiche["silence_presse_s"]), foule)
 
 

@@ -48,6 +48,7 @@ func _init() -> void:
 	_choix = current_scene.get_node("EcranChoix")
 	await _le_reveil()
 	await _les_trois_premiers()
+	await _la_boutique()
 	_les_nombres()
 	await _la_foule_s_entasse()
 	await _elle_s_enfuit()
@@ -115,6 +116,19 @@ func _les_trois_premiers() -> void:
 	_verifier(_joueur.quetes.quete_du_donneur("pnj_villageoise") == Assaut.QUETE, "il propose la première manche")
 
 
+func _la_boutique() -> void:
+	print("\n-- Le marchand --")
+	var marchand: Node3D = current_scene.get_node("Pnjs/Marchand")
+	_heros.global_position = marchand.global_position + Vector3(0.0, 0.1, 2.0)
+	await _secondes(0.2)
+	var boutique := current_scene.get_node("Boutique")
+	boutique.ouvrir(marchand)
+	await process_frame
+	_verifier(boutique.est_ouvert() and not _joueur.marchand.stock.is_empty(), "%s ouvre, %d articles" % [boutique.titre.text, _joueur.marchand.stock.size()])
+	boutique.fermer()
+	await _secondes(0.2)
+
+
 func _les_nombres() -> void:
 	print("\n-- Les manches --")
 	var combien := func(numero: int) -> int:
@@ -141,10 +155,11 @@ func _la_foule_s_entasse() -> void:
 	var au_plus := 0
 	for i in 75:
 		await _secondes(1.0)
-		au_plus = maxi(au_plus, _vagues.frappeurs())
+		var tapent := _frappeurs()
+		au_plus = maxi(au_plus, tapent)
 		if i % 5 == 0:
-			print("  %d s : %d dedans, %d tapent, tombeau %.0f %%" % [i, _vagues.dedans(), _vagues.frappeurs(), _joueur.assaut.vie * 100.0])
-		if _vagues.frappeurs() >= 25 or _joueur.assaut.vie < 0.2:
+			print("  %d s : %d dedans, %d tapent, tombeau %.0f %%" % [i, _vagues.dedans(), tapent, _joueur.assaut.vie * 100.0])
+		if tapent >= 25 or _joueur.assaut.vie < 0.2:
 			break
 	var centre := Lieu.place("tombeau")
 	var loin: float = _vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return e.marche.arrive()) \
@@ -152,6 +167,11 @@ func _la_foule_s_entasse() -> void:
 	_verifier(au_plus >= 25, "%d gobelins tapent dessus ensemble, à %.1f m au plus (%d places)" % [au_plus, loin, _manches._places.combien()])
 	_verifier(_joueur.assaut.vie < 1.0, "le tombeau souffre : %.0f %%" % (_joueur.assaut.vie * 100.0))
 	_verifier(not _joueur.assaut.atteinte and _manches._nain_couche, "le nain fait le mort, sa récompense n'est pas perdue")
+
+
+func _frappeurs() -> int:
+	return _vagues.ennemis_vivants().filter(func(e: Node3D) -> bool:
+		return not e.marche.en_poursuite() and e.marche.arrive()).size()
 
 
 func _elle_s_enfuit() -> void:
