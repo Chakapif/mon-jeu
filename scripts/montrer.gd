@@ -8,12 +8,14 @@ extends Node3D
 ## Ce ne sont que des corps à voir : ni vie, ni attaque, ni collision, dans aucun groupe
 ## du combat. Rien n'est enregistré ; ils partent avec la carte.
 ## La liste est fermée : data/montrer.json. Déclaré par actions_essai.gd.
-## Un boss est montré dans le corps qu'il a en ce moment sur la carte (« noeud ») : même
-## fichier, même taille. S'il n'y est plus, le premier fichier présent de sa liste.
+## Aucun modèle n'est écrit là-bas : chacun est pris où le jeu prend le sien, à sa taille.
 
 const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
-const PNJ := "res://scenes/pnj.tscn"  # chargé à l'emploi
+const PNJ := "res://scenes/pnj.tscn"  # chargés à l'emploi
+const BOSS := "res://scripts/boss.gd"
+const DRAGON := "res://scripts/dragon.gd"
+const LOUP := "res://scripts/loup.gd"
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const CHEMIN := "res://scripts/bdd/data/montrer.json"
@@ -126,27 +128,56 @@ static func _vide(fiche: Dictionary) -> float:
 ## {} si aucun fichier n'est là.
 static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 	if fiche.has("pnj"):
-		return _poser_un_pnj(ou, fiche["pnj"], geste)
+		return _poser_un_pnj(ou, fiche, geste)
 	if fiche.has("objet") or fiche.has("decor"):
 		return _poser_une_chose(ou, fiche)
 	if fiche.has("corps"):
-		var fait: Node3D = (load(fiche["corps"]) as GDScript).new()
-		fait.entier = true
-		fait.scale = Vector3.ONE * float(fiche["echelle"])
-		ou.add_child(fait)
-		return {"corps": fait, "dit": ""}
-	var versions: Array = fiche["modeles"]
-	var vrai := _corps_du_jeu(ou, fiche)
-	if not vrai.is_empty():
-		versions = [vrai] + versions
-	for version: Dictionary in versions:
-		if ResourceLoader.exists(version["fichier"]):
-			var corps: Node3D = (load(version["fichier"]) as PackedScene).instantiate()
-			corps.scale = Vector3.ONE * float(version.get("echelle", 1.0))
-			ou.add_child(corps)
-			return {"corps": corps, "version": version, "monte_m": version.get("monte_m", 0.0),
-				"dit": _jouer(corps, version.get("gestes", {}), geste)}
-	return {}
+		return _poser_le_sorcier(ou, fiche)
+	var vrai := _modele_du_jeu(fiche)
+	if not ResourceLoader.exists(vrai["fichier"]):
+		return {}
+	var corps: Node3D = (load(vrai["fichier"]) as PackedScene).instantiate()
+	corps.scale = Vector3.ONE * float(vrai.get("echelle", 1.0))
+	ou.add_child(corps)
+	if corps is CollisionObject3D:
+		corps.collision_layer = 0
+	return {"corps": corps, "version": _credit(fiche, vrai["fichier"]), "monte_m": vrai.get("monte_m", 0.0),
+		"dit": _jouer(corps, fiche.get("gestes", {}), geste)}
+
+
+# Le fichier et la taille, lus là où le jeu les lit pour lui.
+static func _modele_du_jeu(fiche: Dictionary) -> Dictionary:
+	if fiche.has("boss"):
+		var boss := Catalogue.obtenir_pnj(fiche["boss"])
+		return {"fichier": load(BOSS).fichier_du_corps(boss, boss["modele"])}
+	if fiche.has("dragon"):
+		var dragon: GDScript = load(DRAGON)
+		var sien: String = dragon.corps_du_jeu(dragon.get_property_default_value(&"modele"))
+		var modele: Dictionary = dragon.MODELES[sien]
+		var vrai := {"fichier": modele["scene"], "echelle": dragon.echelle_du_corps(sien, dragon.get_property_default_value(&"envergure"))}
+		if not modele.has("sol"):
+			vrai["monte_m"] = float(modele["centre"]) * float(vrai["echelle"])  # il ne sait que voler
+		return vrai
+	if fiche.has("loup"):
+		var loup: Dictionary = load(LOUP).reglages()
+		return {"fichier": loup["modele"], "echelle": loup["taille"]}
+	return {"fichier": fiche["scene"]}
+
+
+# Auteur et licence du modèle montré, par son nom de fichier ou de dossier.
+static func _credit(fiche: Dictionary, fichier: String) -> Dictionary:
+	var credits: Dictionary = fiche.get("credits", {})
+	return credits.get(fichier.get_file().get_basename(), credits.get(fichier.get_base_dir().get_file(), {}))
+
+
+# À la taille qu'il a la première fois qu'on le voit, au bord du lac.
+static func _poser_le_sorcier(ou: Node3D, fiche: Dictionary) -> Dictionary:
+	var corps: Node3D = (load(fiche["corps"]) as GDScript).new()
+	var sienne: Dictionary = corps.fiche()
+	corps.entier = true
+	corps.scale = Vector3.ONE * float(sienne["mise_en_scene"]["taille_m"]["lac"]) / float(sienne["hauteur_m"])
+	ou.add_child(corps)
+	return {"corps": corps, "dit": ""}
 
 
 # Une arme ou un objet du sac, couché sur une pierre ; un décor, à même le sol. Le modèle est
@@ -176,33 +207,19 @@ static func _poser_une_chose(ou: Node3D, fiche: Dictionary) -> Dictionary:
 	return {"corps": tout, "dit": ""}
 
 
-# Le corps que ce boss a vraiment sur la carte, avec ses gestes si on les connaît ; {} s'il
-# n'y est pas.
-static func _corps_du_jeu(ou: Node3D, fiche: Dictionary) -> Dictionary:
-	var heros := ou.get_tree().get_first_node_in_group("joueur")
-	var porteur := heros.get_parent().get_node_or_null(fiche.get("noeud", "")) if heros != null else null
-	if porteur == null:
-		return {}
-	for corps: Node3D in porteur.find_children("*", "Node3D", true, false):
-		if corps.scene_file_path != "" and not corps.find_children("*", "Skeleton3D", true, false).is_empty():
-			var vrai := {"fichier": corps.scene_file_path, "echelle": corps.global_basis.get_scale().x}
-			for connue: Dictionary in fiche["modeles"]:
-				if connue["fichier"] == vrai["fichier"]:
-					vrai.merge(connue)  # sans remplacer sa taille
-			return vrai
-	return {}
-
-
 # Le personnage tel que le jeu l'habille ; il ne garde ni corps, ni place parmi les autres.
-static func _poser_un_pnj(ou: Node3D, id: String, geste: String) -> Dictionary:
+static func _poser_un_pnj(ou: Node3D, fiche: Dictionary, geste: String) -> Dictionary:
 	var corps: CharacterBody3D = (load(PNJ) as PackedScene).instantiate()
-	corps.id_pnj = id
+	if fiche.has("script"):
+		corps.set_script(load(fiche["script"]))
+	corps.id_pnj = fiche["pnj"]
 	ou.add_child(corps)
 	corps.remove_from_group("pnj")
 	corps.collision_layer = 0
 	corps.collision_mask = 0
 	if corps.donnees["taille_m"] > 0.0:
 		corps._mettre_a_la_taille(corps.donnees["taille_m"])
+	corps.modele_racine.rotation.y = corps.decalage_orientation
 	var clip: String = corps.donnees["animations"].get(GESTES_PNJ.get(geste, ""), "")
 	var sait: bool = corps.lecteur.has_animation(corps.bibliotheque_animations + "/" + clip)
 	if sait:
