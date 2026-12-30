@@ -157,8 +157,10 @@ func _lancer() -> void:
 		_verifier(not Catalogue.systeme_actif(Nature.SYSTEME) and (absente == null or absente.groupes.is_empty()),
 			"pas de lande")
 		var tous := _corps(carte, Arbres.ARBRE)
-		_verifier(tous.size() == arbres.filter(func(c: Node) -> bool: return not String(c.name).begins_with(PAYSAGE)).size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
-			"les %d arbres d'avant" % tous.size())
+		var d_avant := arbres.filter(func(c: Node) -> bool: return not String(c.name).begins_with(PAYSAGE))
+		_verifier(tous.size() == d_avant.size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
+			"les %d arbres d'avant (%d sur la carte d'essai, %d dessinés ici)" % [tous.size(), d_avant.size(),
+				tous.filter(func(c: Node) -> bool: return c.has_meta(Arbres.DESSIN)).size()])
 		_verifier(carte.get_node("ForestFar/Arbres_Tree1").visible and carte.get_node("DecorsForest/Tree_01/Mesh").visible,
 			"dessinés comme avant")
 		fondu = carte.get_node("Player/FonduArbres")
