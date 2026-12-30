@@ -85,17 +85,14 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# La vraie touche : _shortcut_input ne reçoit pas une InputEventAction.
 func _appuyer_f() -> void:
-	var f := InputEventAction.new()
-	f.action = "fouiller"
-	f.pressed = true
-	root.push_input(f)
-	await _images(2)
-	var lache := InputEventAction.new()
-	lache.action = "fouiller"
-	lache.pressed = false
-	root.push_input(lache)
-	await _images(2)
+	for presse: bool in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = presse
+		Input.parse_input_event(touche)
+		for i in 6:
+			await process_frame
 
 
 func _images(nombre: int) -> void:
