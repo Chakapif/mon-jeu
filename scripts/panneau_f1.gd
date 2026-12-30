@@ -195,7 +195,7 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
 			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
-	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+	for lieu in MarcheVersLeNord.lieux():
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 

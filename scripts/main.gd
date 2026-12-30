@@ -48,6 +48,7 @@ const CommandesStyles := preload("res://scripts/commandes_styles.gd")
 const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
@@ -77,10 +78,15 @@ func _enter_tree() -> void:
 				get_node(panneau).free()
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.deplacer(self)
+		get_node("/root/Debug").noter("carte", "marche vers le Nord : départ en (%.0f ; %.0f)" % [$SpawnPoint.position.x, $SpawnPoint.position.z])
 	get_node("/root/Joueur").donner_le_depart()
 
 
 func _ready() -> void:
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.habiller(self)  # la nature est prête : elle est dans la carte
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
