@@ -44,6 +44,8 @@ var _pique := false   # à cette image, il pique : la descente donne de la vites
 var _bilan := {}
 var _regard := 0.0          # celui qui pilote, en degrés au-dessus de l'horizon
 var _regarde_autour := false
+var _presse := false        # « sauter » est tenue
+var _appui_neuf := false    # et vient de l'être, à cette image
 var _appuis := 0            # appuis brefs de suite sur « sauter » ; -1 : autre chose
 var _tenu := 0.0            # secondes de l'appui en cours
 var _calme := 0.0           # secondes sans y toucher
@@ -77,8 +79,13 @@ func installer(joueur: CharacterBody3D, calque: CanvasLayer, fiche: Dictionary) 
 
 # --- Le regard et les touches, pour tous les vols -----------------------------------
 
-## Une image de plus, avant tout le reste.
-func suivre_le_regard(delta: float) -> void:
+## Une image de plus, avant tout le reste : les appuis, puis le regard.
+func lire(delta: float) -> void:
+	# Compté ici, une seule fois par appui, même tombé entre deux images : un appui compté
+	# deux fois fermerait la voile, ou empêcherait de la fermer.
+	var tenue := Input.is_action_pressed("sauter")
+	_appui_neuf = not _presse and (tenue or Input.is_action_just_pressed("sauter"))
+	_presse = tenue
 	var rig: Node3D = _joueur.camera_rig
 	var degres := rad_to_deg(rig.pitch_pivot.rotation.x)
 	if rig.clic_gauche and not rig.tourne_le_heros():
@@ -169,7 +176,7 @@ func _apprendre(geste: String) -> void:
 ## est donc jamais un.
 func double_appui(delta: float) -> bool:
 	var temps: Dictionary = _fiche["double_appui"]
-	if Input.is_action_just_pressed("sauter"):
+	if _appui_neuf:
 		if _appuis == 0:
 			_appuis = 1 if _calme >= float(temps["calme_s"]) else -1
 		elif _appuis > 0:
@@ -193,7 +200,7 @@ func double_appui(delta: float) -> bool:
 ## La touche « sauter » ne peut pas le faire monter : on lui dit pourquoi, au plus
 ## « explications_par_vol » fois. [param raison] : « sans_elan » ou « plus_de_montee ».
 func expliquer(raison: String) -> void:
-	if not Input.is_action_just_pressed("sauter") or _expliques >= int(_fiche["explications_par_vol"]):
+	if not _appui_neuf or _expliques >= int(_fiche["explications_par_vol"]):
 		return
 	_expliques += 1
 	_joueur.get_node("Ciblage").message(_fiche[raison])

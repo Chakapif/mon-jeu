@@ -84,6 +84,7 @@ enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR }
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
+const FERMEE := "voile fermée par le joueur"
 const Signes := preload("res://scripts/signes/signes.gd")
 const VolCombatVif := preload("res://scripts/vol_combat_vif.gd")
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
@@ -112,6 +113,9 @@ var reglages: Dictionary   # ceux du vol en cours
 var etat := Etat.SOL
 ## Où le vol a commencé : c'est ce point que la sauvegarde garde en vol.
 var point_de_depart: Vector3
+## Le dernier vol a fini parce que le joueur a fermé sa voile : la chute qui suit compte
+## (degats_de_chute.gd).
+var fermee_par_le_joueur := false
 
 var _communs: Dictionary   # vol.json
 var _combat_prevu := false
@@ -355,6 +359,7 @@ func arreter(pourquoi := "interrompu") -> void:
 		if Catalogue.systeme_actif("pique"):
 			_noter_le_vol()
 	etat = Etat.SOL
+	fermee_par_le_joueur = pourquoi == FERMEE
 	_chute_surveillee = true
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
@@ -394,7 +399,7 @@ func avancer(delta: float) -> void:
 		arreter("emmené ailleurs")
 		return
 	if _vif != null:
-		_vif.suivre_le_regard(delta)
+		_vif.lire(delta)
 	var voulue := _direction_voulue()
 	if attaques_permises():
 		var devant_camera := -_camera().global_basis.z
@@ -440,7 +445,7 @@ func avancer(delta: float) -> void:
 			_vif.expliquer("plus_de_montee")
 	else:
 		if _vif.double_appui(delta) if _vif != null else Input.is_action_just_pressed("sauter"):
-			arreter("voile fermée par le joueur")
+			arreter(FERMEE)
 			return
 		if _vif != null and hauteur_en_reserve() < ELAN_UTILE:
 			_vif.expliquer("sans_elan")

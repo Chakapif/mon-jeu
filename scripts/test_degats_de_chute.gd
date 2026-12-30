@@ -573,6 +573,7 @@ func _voile_fermee() -> void:
 	_vol._planer()
 	await _images(110)  # l'élan du départ est fini, il descend
 	_corps.global_position.y = DALLE.y + 18.0  # plus haut, il en mourrait
+	_vol._retenir_la_position()  # sinon le vol s'arrête là, « emmené ailleurs »
 	await _images(2)
 	var haut := [0.0]
 	var perdu := await _perte(func() -> void:

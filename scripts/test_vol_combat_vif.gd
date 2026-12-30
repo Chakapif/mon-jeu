@@ -327,6 +327,18 @@ func _tester_fermer_la_voile() -> void:
 	await _taper(2, 2, 4)
 	await _images(30)
 	_verifier(not _vol.actif() and not _vol._voile.visible, "deux appuis brefs : elle se ferme")
+	# Les mêmes, pressés et lâchés entre deux pas de calcul.
+	await _planer_ici()
+	await _images(60)
+	for i in 2:
+		Input.action_press("sauter")
+		await physics_frame
+		await physics_frame
+		Input.action_release("sauter")
+		for j in 4:
+			await physics_frame
+	await _images(30)
+	_verifier(not _vol.actif() and _vol.fermee_par_le_joueur, "pareil d'un pas de calcul à l'autre, et l'on sait que c'est lui qui l'a fermée")
 	await _voler()
 	for fois: int in [2, 3, 8]:
 		await _taper(2, fois, 4)
