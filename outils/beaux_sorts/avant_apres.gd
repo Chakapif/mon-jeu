@@ -41,7 +41,7 @@ func _lancer() -> void:
 	var effets := String(demandes[1]).split(",") if demandes.size() > 1 else PackedStringArray(["explosion"])
 	root.disable_3d = true
 	Catalogue.choisir_reglages("essai")
-	for systeme in ["vagues", "meteores_boss", "terminal"]:
+	for systeme in ["vagues", "meteores_boss", "terminal", "dragonnets"]:
 		Catalogue.forcer_systeme(systeme, false)
 	root.get_node("Joueur").reinitialiser()
 	_carte = load("res://scenes/essai.tscn").instantiate()
@@ -68,8 +68,13 @@ func _lancer() -> void:
 
 
 func _preparer() -> void:
-	for e in get_nodes_in_group("ennemis"):
-		e.free()
+	for e in get_nodes_in_group("ennemis") + get_nodes_in_group("boss"):
+		if is_instance_valid(e):
+			e.free()
+	# Un dragon passait devant la moitié des images.
+	for n in _carte.find_children("*", "Node3D", true, false):
+		if is_instance_valid(n) and "dragon" in n.scene_file_path:
+			n.free()
 	for poste in get_nodes_in_group("postes_ennemis"):
 		poste.set_physics_process(false)
 	if _carte.has_node("BulleEnnemis"):
