@@ -96,6 +96,7 @@ const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
 const CHEMIN_HABITANTS := "res://scripts/bdd/data/apparences_habitants.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
+const CHEMIN_CHIFFRES := "res://scripts/bdd/data/chiffres_degats.json"
 
 static var _objets: Dictionary = {}
 static var _objets_composes: Dictionary = {}  # "epee:rare:25" -> son objet, déjà calculé
@@ -136,6 +137,7 @@ static var _elephants: Dictionary = {}
 static var _geants: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
+static var _chiffres: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
@@ -196,6 +198,7 @@ static func _assurer_chargement() -> void:
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
+	_chiffres = _lire_reglages(CHEMIN_CHIFFRES, "chiffres_degats")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
@@ -1005,6 +1008,12 @@ static func reglages_geants() -> Dictionary:
 static func reglages_voleur() -> Dictionary:
 	_assurer_chargement()
 	return _voleur
+
+
+## Les nombres au-dessus des ennemis touchés (chiffres_degats.gd).
+static func reglages_chiffres() -> Dictionary:
+	_assurer_chargement()
+	return _chiffres
 
 
 # ---------------------------------------------------------------------------

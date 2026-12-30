@@ -208,7 +208,7 @@
 		"portee": 3.2,
 		"hauteur_max": 3.0,
 		"demi_angle": 60.0,
-		"degats": 60,
+		"degats": 65,
 		"recul": 1.5
 	},
 	{
@@ -305,7 +305,7 @@
 	{
 		"id": "bond",
 		"nom": "Bond de géant",
-		"explication": "Un saut de {hauteur} m, puis tu redescends doucement. Tu peux tirer en l'air.",
+		"explication": "Un saut de {hauteur} m, puis tu redescends doucement. En l'air, le premier sort de ton arme revient {facteur_cadence} fois plus vite.",
 		"icone": "res://assets/icones/ameliorations/hauteur_saut.svg",
 		"type": "physique",
 		"systeme": "styles",
@@ -317,28 +317,29 @@
 		"delai_impact": 0.0,
 		"duree_action": 0.1,
 		"hauteur": 10.0,
-		"chute_m_s": 4.0
+		"chute_m_s": 4.0,
+		"facteur_cadence": 2.0
 	},
 	{
 		"id": "coup_dague",
 		"nom": "Coup de dague",
-		"explication": "Ta meilleure dague repousse ceux qui sont trop près.",
+		"explication": "File sur {distance} m à travers la foule. Ta meilleure dague coupe tous ceux que tu croises.",
 		"icone": "res://assets/icones/objets/dague.svg",
 		"type": "physique",
 		"systeme": "styles",
 		"cout_mana": 0,
-		"delai_recharge": 4.0,
+		"delai_recharge": 6.0,
 		"animation": "1H_Melee_Attack_Stab",
-		"effet": "eventail",
+		"effet": "traversee",
 		"avec_la_dague": true,
 		"visee": "devant",
-		"delai_impact": 0.25,
+		"delai_impact": 0.0,
 		"duree_action": 0.4,
-		"portee": 3.0,
-		"hauteur_max": 3.0,
-		"demi_angle": 60.0,
+		"distance": 6.0,
+		"duree": 0.25,
+		"rayon": 1.5,
 		"degats": 120,
-		"recul": 2.5
+		"recul": 0.0
 	},
 	{
 		"id": "esquive",

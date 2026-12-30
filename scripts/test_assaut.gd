@@ -12,14 +12,20 @@ const EXPERIENCES := [300, 400, 550, 700, 900, 1100, 1350, 1650, 2000]
 const DERNIERS := [12.0, 14.0, 26.0, 30.0, 32.0, 42.0, 45.0, 48.0, 56.0]
 const SORTES := [
 	{"squelette_guerrier": 36},
-	{"squelette_guerrier": 28, "squelette_bretteur": 15},
-	{"squelette_guerrier": 38, "squelette_hache": 13, "brute": 1},
-	{"squelette_guerrier": 43, "squelette_hache": 13, "squelette_bretteur": 6},
-	{"squelette_guerrier": 41, "squelette_hache": 9, "squelette_bretteur": 25},
-	{"squelette_guerrier": 51, "squelette_hache": 13, "squelette_bretteur": 10, "squelette_hache_bouclier": 16},
-	{"squelette_guerrier": 68, "squelette_hache": 21, "squelette_bretteur": 14, "squelette_hache_bouclier": 3, "brute": 1},
-	{"squelette_guerrier": 80, "squelette_hache": 26, "squelette_bretteur": 15, "squelette_hache_bouclier": 7, "brute": 1},
-	{"squelette_guerrier": 101, "squelette_hache": 24, "squelette_bretteur": 16, "squelette_hache_bouclier": 12, "brute": 2},
+	{"squelette_bretteur": 6, "squelette_arbaletrier": 6, "squelette_guerrier": 31},
+	{"brute": 1, "squelette_hache_bouclier": 4, "squelette_hache": 13, "squelette_arbaletrier": 5, "squelette_mage_foudre": 4, "squelette_guerrier": 25},
+	{"squelette_bretteur": 50, "squelette_guerrier": 12},
+	{"brute": 1, "elephant_guerre": 1, "squelette_hache_bouclier": 4, "squelette_hache": 10, "squelette_bretteur": 9, "squelette_arbaletrier": 6, "squelette_mage_foudre": 4, "squelette_guerrier": 40},
+	{"brute": 2, "squelette_hache_bouclier": 22, "squelette_hache": 10, "squelette_arbaletrier": 10, "squelette_mage_foudre": 4, "squelette_guerrier": 42},
+	{"brute": 3, "squelette_hache_bouclier": 4, "squelette_hache": 18, "squelette_bretteur": 14, "squelette_arbaletrier": 4, "squelette_mage_foudre": 4, "squelette_guerrier": 60},
+	{"brute": 1, "squelette_hache_bouclier": 6, "squelette_hache": 18, "squelette_bretteur": 12, "squelette_arbaletrier": 4, "squelette_mage_feu": 14, "squelette_guerrier": 74},
+	{"brute": 3, "elephant_guerre": 1, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 85},
+]
+# Vagues 11 à 19 : guerriers, rapides, haches, briseurs, arbalétriers, mages, Brutes, éléphant.
+const APRES_CETHIEL := [
+	[89, 17, 22, 10, 9, 9, 3, 0], [90, 17, 23, 10, 9, 9, 3, 0], [90, 17, 23, 11, 9, 9, 3, 1],
+	[91, 17, 23, 11, 10, 10, 3, 0], [90, 18, 23, 12, 10, 10, 4, 0], [91, 18, 24, 12, 10, 10, 4, 0],
+	[89, 18, 24, 13, 11, 11, 4, 1], [92, 18, 24, 13, 11, 11, 4, 0], [92, 18, 25, 14, 11, 11, 4, 0],
 ]
 
 var _echecs := 0
@@ -73,6 +79,15 @@ func _sortes(groupes: Array) -> Dictionary:
 	return sortes
 
 
+# Une ligne du tableau APRES_CETHIEL.
+func _ligne(numero: int) -> Array:
+	var sortes := _sortes(Assaut.composition(numero, 5))
+	var mages: int = sortes.get("squelette_mage_foudre", 0) + sortes.get("squelette_mage_feu", 0)
+	return ["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_hache_bouclier",
+		"squelette_arbaletrier"].map(func(id: String) -> int: return sortes.get(id, 0)) \
+		+ [mages, sortes.get("brute", 0), sortes.get("elephant_guerre", 0)]
+
+
 # L'heure où un groupe est à la porte, comptée depuis le premier.
 func _arrivee(groupe: Dictionary) -> float:
 	return groupe["apres_s"] + groupe.get("recul_m", 0.0) / float(Assaut.reglages()["marche"]["allure"])
@@ -96,7 +111,7 @@ func _trois_chemins(numeros: Array, graines: Array, petit: int) -> void:
 			var chemins := {}
 			for groupe: Dictionary in groupes:
 				departs.get_or_add(groupe["apres_s"], []).append(groupe["route"])
-				for id in ["brute", "squelette_hache_bouclier"]:
+				for id in ["brute", "squelette_hache_bouclier", "squelette_arbaletrier", "squelette_mage_foudre", "squelette_mage_feu"]:
 					if groupe["ennemis"].has(id):
 						chemins.get_or_add(id, {}).get_or_add(groupe["route"], 0)
 						chemins[id][groupe["route"]] += int(groupe["ennemis"][id])
@@ -114,12 +129,12 @@ func _trois_chemins(numeros: Array, graines: Array, petit: int) -> void:
 	_verifier(ensemble, "à chaque départ, un groupe par l'ouest, un par le nord, un par le sud")
 	_verifier(tailles.min() >= petit and tailles.max() <= 8, "de petits groupes, de %d à %d" % [tailles.min(), tailles.max()])
 	_verifier(trous.max() < 4.0, "jamais plus de %.1f s entre deux groupes à la porte" % trous.max())
-	_verifier(melanges, "Brutes et briseurs partagés entre les trois chemins")
+	_verifier(melanges, "Brutes, briseurs et tireurs partagés entre les trois chemins")
 
 
 func _les_donnees() -> void:
 	print("\n-- Les vagues écrites --")
-	_verifier(Assaut.actif() and Assaut.derniere() == 10, "allumé sur Jeanzantest, dernière vague 10")
+	_verifier(Assaut.actif() and Assaut.derniere() == 0, "allumé sur Jeanzantest, vagues sans fin")
 	var bonnes := true
 	for i in 9:
 		var groupes := Assaut.composition(i + 1, 5)
@@ -129,7 +144,7 @@ func _les_donnees() -> void:
 	_verifier(bonnes, "%s ennemis, routes et ennemis connus, expérience inchangée à 5 %% près (chacun en donne un nombre entier)" % [NOMBRES])
 	var montee: Array = range(1, 9).map(func(i: int) -> float: return float(_nombre(Assaut.composition(i + 1, 5))) / _nombre(Assaut.composition(i, 5)))
 	_verifier(montee.min() > 1.17 and montee.max() < 1.23, "un cinquième de plus à chaque vague (de %.2f à %.2f fois)" % [montee.min(), montee.max()])
-	_verifier(range(1, 10).map(func(i: int) -> Dictionary: return _sortes(Assaut.composition(i, 5))) == SORTES, "les mêmes sortes qu'avant, vague par vague")
+	_verifier(range(1, 10).map(func(i: int) -> Dictionary: return _sortes(Assaut.composition(i, 5))) == SORTES, "les sortes de la fiche, vague par vague")
 	_trois_chemins(range(1, 10), [5], 5)
 	_verifier(range(1, 10).map(func(i: int) -> float: return snappedf(_derniere_arrivee(Assaut.composition(i, 5)), 0.01)) == DERNIERS,
 		"les derniers arrivent %s s après les premiers, comme avant" % [DERNIERS])
@@ -145,9 +160,12 @@ func _la_formule() -> void:
 		var bonne := true
 		for graine in range(1, 51):
 			var groupes := Assaut.composition(cas[0], graine)
-			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes) \
-					and _sortes(groupes).get("brute", 0) == mini(cas[0] / 10, 4)
+			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes)
 		_verifier(bonne, "vague %d : %d ennemis, 50 graines" % cas)
+	_verifier(range(11, 20).map(_ligne) == APRES_CETHIEL, "de la 11 à la 19, les sortes du tableau %s" % [range(11, 20).map(_ligne)])
+	var loin := _ligne(499)
+	_verifier(loin.slice(3) == [20, 14, 14, 4, 0] and loin[0] > 108, "très loin, encore une moitié de guerriers %s" % [loin])
+	_verifier(range(21, 40).filter(func(n: int) -> bool: return _ligne(n)[7] == 1) == [21, 25, 29, 33, 37], "un éléphant toutes les quatre vagues")
 	_verifier(Assaut.composition(34, 7) == Assaut.composition(34, 7), "même graine, même foule")
 	var foules := {}
 	for graine in range(1, 21):
@@ -166,6 +184,10 @@ func _les_boss() -> void:
 		genres.append(Assaut.boss_de(numero).get("genre", ""))
 	_verifier(genres == ["cethiel", "gardiens", "cethiel", "gardiens", "cethiel", "gardiens", "cethiel",
 		"gardiens", "cethiel", "gardiens", "cethiel"], "Cethiel et les gardiens à tour de rôle")
+	var forces := [10, 30, 50, 70].map(func(n: int) -> Array: return [Assaut.boss_de(n)["vie"], Assaut.boss_de(n)["degats"]])
+	_verifier(range(1, 4).all(func(i: int) -> bool: return forces[i][0] > forces[i - 1][0] and forces[i][1] > forces[i - 1][1]),
+		"toujours plus fort jusqu'à la 70 %s" % [forces])
+	_verifier([10, 30, 50, 70, 90].all(func(n: int) -> bool: return Assaut.composition(n, 5).is_empty()), "aucune foule avec lui")
 	_verifier(Assaut.boss_de(90) == Assaut.boss_de(70) and Assaut.boss_de(80) == Assaut.boss_de(60),
 		"après la dernière ligne, les deux dernières reviennent")
 	var sans := [0, -10, 1, 9, 11, 25, 98].all(func(n: int) -> bool: return Assaut.boss_de(n).is_empty())
@@ -178,9 +200,13 @@ func _la_partie() -> void:
 	for i in 3:
 		assaut.reussir()
 	_verifier(assaut.prochaine == 4 and assaut.vague_pour_la_chance() == 4, "trois vagues repoussées : la quatrième")
-	assaut.vie = 0.6
+	assaut.vie = 0.58
 	assaut.reussir()
-	_verifier(is_equal_approx(assaut.vie, 0.6), "le château garde ses dégâts d'une vague à l'autre")
+	_verifier(is_equal_approx(assaut.vie, 0.73), "une vague repoussée : le château à 58 % regagne 15 %")
+	assaut.vie = 0.9
+	assaut.reussir()
+	_verifier(is_equal_approx(assaut.vie, 1.0), "à 90 %, il s'arrête à 100")
+	assaut.vie = 0.6
 	var changes := [0]
 	assaut.change.connect(func() -> void: changes[0] += 1)
 	assaut.soigner(0.15)
@@ -204,6 +230,7 @@ func _la_partie() -> void:
 		"il tient 45 s contre 18 squelettes ou plus, et plus longtemps contre moins %s" % [durees.map(roundi)])
 	_verifier(assaut.abimer(100.0, 24) and assaut.vie == 0.0 and not assaut.abimer(1.0, 24),
 		"il tombe une seule fois")
+	Assaut.reglages()["derniere_vague"] = 10
 	assaut.prochaine = 10
 	_verifier(assaut.vague_atteinte(0) == 9, "avant la 10 : neuf vagues repoussées")
 	assaut.reussir()
@@ -214,15 +241,15 @@ func _la_partie() -> void:
 	assaut.nouvelle_partie()
 	_verifier(assaut.prochaine == 1 and assaut.vie == 1.0 and not assaut.gagnee and assaut.meilleure_foule == 0
 		and assaut.vague_pour_la_chance() == 1, "nouvelle partie : tout repart")
-	# Sans fin, comme en livraison 1b-1.
 	Assaut.reglages()["derniere_vague"] = 0
+	assaut.charger_dictionnaire({"prochaine": 10, "gagnee": true, "vie": 0.4, "tues": 700})
+	_verifier(assaut.prochaine == 11 and not assaut.gagnee and assaut.tues == 700, "une partie déjà gagnée, rouverte : la vague 11 l'attend")
 	assaut.prochaine = 10
 	assaut.reussir()
 	_verifier(assaut.prochaine == 11 and not assaut.gagnee, "sans fin : la vague 11 suit la 10")
 	assaut.prochaine = 98
 	assaut.reussir()
 	_verifier(assaut.prochaine == 99 and assaut.vague_pour_la_chance() == 99, "et la 99 suit la 98")
-	Assaut.reglages()["derniere_vague"] = 10
 
 
 func _bilan(victoire: bool, vague: int, tues: int, temps: float) -> Dictionary:
@@ -276,7 +303,7 @@ func _toutes_les_phrases(noeud, chemin := "") -> Array:
 
 func _les_phrases() -> void:
 	print("\n-- Les phrases --")
-	var valeurs := {"nombre": 90, "route": Assaut.d_ou(Assaut.composition(6, 5)), "vague": 34}  # le nombre le plus long
+	var valeurs := {"nombre": 90, "route": Assaut.d_ou(Assaut.composition(6, 5)), "vague": 34, "vie": 100}  # le nombre le plus long
 	var longues := []
 	var repetees := []
 	var vides := []
@@ -359,7 +386,7 @@ func _la_sauvegarde() -> void:
 		"foule": "rien", "graine": -8})
 	_verifier(abimee.prochaine == 1 and abimee.vie == 1.0 and abimee.temps_s == 0.0 and abimee.tues >= 0
 		and not abimee.gagnee and abimee.foule == {} and abimee.graine_de_la_partie() > 0, "abîmée : valeurs sûres")
-	for cas in [[99.0, 10], [-3.0, 1], [1e9, 10], [4.0, 4]]:
+	for cas in [[99.0, 99], [-3.0, 1], [1e9, 100000], [4.0, 4]]:
 		abimee.charger_dictionnaire({"prochaine": cas[0]})
 		_verifier(abimee.prochaine == cas[1], "vague %s relue : %d" % cas)
 	Assaut.reglages()["derniere_vague"] = 0

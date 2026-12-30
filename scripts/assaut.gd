@@ -102,8 +102,11 @@ static func boss_de(numero: int) -> Dictionary:
 
 ## Les groupes de la vague : [{"route", "apres_s", "recul_m", "ennemis": {id: nombre}}].
 static func composition(numero: int, graine: int) -> Array:
-	if boss_de(numero).get("genre", "") == "cethiel":
+	var boss := boss_de(numero)
+	if boss.get("genre", "") == "cethiel":
 		return []
+	if boss.get("genre", "") == "gardiens":
+		return _descente_des_gardiens(boss, numero, graine)
 	if numero > ecrites():
 		return _calculer(numero, graine)
 	var fiche = reglages()["vagues"][str(numero)]
@@ -149,28 +152,54 @@ static func _espacer(groupes: Array, intervalle: float) -> void:
 		groupes[i]["recul_m"] = i % routes * intervalle * float(reglages()["marche"]["allure"])
 
 
+# Le compte de « depart », et un de plus toutes les quelques vagues.
+static func _combien(sorte: String, numero: int) -> int:
+	var fiche: Dictionary = reglages()["sans_fin"][sorte]
+	var depuis := maxi(numero - int(reglages()["sans_fin"]["des"]), 0)
+	return mini(int(fiche["depart"]) + depuis / int(fiche["un_toutes_les"]), int(fiche["maximum"]))
+
+
 static func _calculer(numero: int, graine: int) -> Array:
 	var fiche: Dictionary = reglages()["sans_fin"]
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([graine, numero])
 	var total := _nombre_de(numero)
-	var brutes := mini(numero / int(fiche["brutes"]["une_toutes_les"]), int(fiche["brutes"]["maximum"]))
-	var briseurs := mini(int(fiche["briseurs"]["depart"]) + numero / int(fiche["briseurs"]["un_toutes_les"]),
-			int(fiche["briseurs"]["maximum"]))
-	var reste := total - brutes - briseurs
-	var haches := roundi(reste * float(fiche["part_hache"]))
-	var bretteurs := roundi(reste * float(fiche["part_bretteur"]))
+	var mages := _combien("mages", numero)
+	var ennemis: Array[String] = []
+	_ajouter(ennemis, "brute", _combien("brutes", numero))
+	_ajouter(ennemis, "elephant_guerre", int((numero - ecrites()) % int(fiche["elephant"]["une_vague_sur"]) == 0))
+	_ajouter(ennemis, "squelette_hache_bouclier", _combien("briseurs", numero))
+	_ajouter(ennemis, "squelette_arbaletrier", _combien("arbaletriers", numero))
+	_ajouter(ennemis, "squelette_mage_foudre", mages - mages / 2)
+	_ajouter(ennemis, "squelette_mage_feu", mages / 2)
+	var haches := roundi(total * float(fiche["part_hache"]))
+	var bretteurs := roundi(total * float(fiche["part_bretteur"]))
 	var ordinaires: Array[String] = []
 	_ajouter(ordinaires, "squelette_hache", haches)
 	_ajouter(ordinaires, "squelette_bretteur", bretteurs)
-	_ajouter(ordinaires, "squelette_guerrier", reste - haches - bretteurs)
+	_ajouter(ordinaires, "squelette_guerrier", total - ennemis.size() - haches - bretteurs)
 	_melanger(ordinaires, hasard)
-	var ennemis: Array[String] = []
-	_ajouter(ennemis, "brute", brutes)
-	_ajouter(ennemis, "squelette_hache_bouclier", briseurs)
 	ennemis.append_array(ordinaires)
 	var groupes := _en_groupes(ennemis)
 	_espacer(groupes, float(fiche["entre_groupes_s"]))
+	return groupes
+
+
+# Des gardiens tous différents, chacun par sa route. Le premier vient avec la garde.
+static func _descente_des_gardiens(boss: Dictionary, numero: int, graine: int) -> Array:
+	var fiche: Dictionary = reglages()["gardiens"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([graine, numero])
+	var sortes: Array = fiche["sortes"].duplicate()
+	var routes: Array = reglages()["groupes"]["routes"].duplicate()
+	_melanger(sortes, hasard)
+	_melanger(routes, hasard)
+	var garde := int(boss["garde"])
+	var groupes := [{"route": routes[0], "apres_s": 0.0, "recul_m": 0.0,
+		"ennemis": {"squelette_bretteur": garde / 3, "squelette_guerrier": garde - garde / 3}}]
+	for i in mini(int(boss["nombre"]), sortes.size()):
+		groupes.append({"route": routes[i % routes.size()], "apres_s": i * float(fiche["decale_s"]),
+			"recul_m": float(fiche["recul_m"]), "ennemis": {sortes[i]: 1}})
 	return groupes
 
 
@@ -186,6 +215,12 @@ static func _melanger(liste: Array, hasard: RandomNumberGenerator) -> void:
 		var garde = liste[i]
 		liste[i] = liste[j]
 		liste[j] = garde
+
+
+## Vrai si [param point] est dans la cour du château.
+static func dans_la_cour(point: Vector3) -> bool:
+	var cour: Array = reglages()["chateau"]["cour"]
+	return Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1]).has_point(Vector2(point.x, point.z))
 
 
 ## Par combien la vague multiplie la vie d'un ennemi, à part du niveau du héros.
@@ -222,12 +257,13 @@ func graine_de_la_partie() -> int:
 	return _graine
 
 
-## La vague est repoussée. La vie du château ne bouge pas.
+## La vague est repoussée : le château regagne un peu de sa vie.
 func reussir() -> void:
 	if prochaine == derniere():
 		gagnee = true
 	else:
 		prochaine += 1
+		vie = minf(vie + float(reglages()["chateau"]["repare_par_vague"]), 1.0)
 	change.emit()
 
 
@@ -382,6 +418,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_graine = _entier(donnees, "graine")
 	atteinte = donnees.get("atteinte") is bool and donnees["atteinte"]
 	gagnee = donnees.get("gagnee") is bool and donnees["gagnee"]
+	if gagnee and derniere() == 0:  # gagnée quand la dixième était la dernière : elle continue
+		gagnee = false
+		prochaine += 1
 	essai = donnees.get("essai") is bool and donnees["essai"]
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
 

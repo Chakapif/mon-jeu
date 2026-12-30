@@ -4,8 +4,9 @@ extends StaticBody3D
 ## =============================================================================
 ## Se pose n'importe où (scenes/coffre_personnel.tscn) : il ne dépend de rien
 ## d'autre dans la scène. Son contenu n'est pas ici mais dans la sauvegarde
-## (sauvegarde.gd, "compte") : il reste quand la mort efface la partie, et deux
-## coffres posés montreraient les mêmes objets. Nombre de cases : réglage
+## (sauvegarde.gd, "compte") : il reste quand la mort efface la partie, sauf avec
+## "coffre_perdu_a_la_mort", et deux coffres posés montreraient les mêmes objets.
+## Nombre de cases : réglage
 ## "coffre_personnel_cases" (data/reglages.json).
 
 const Calques := preload("res://scripts/calques.gd")

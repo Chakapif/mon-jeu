@@ -12,6 +12,9 @@ extends Node
 ## dès qu'on porte autre chose. Elle n'est pas perdue : elle se réveille quand on y
 ## revient. « style » dit seulement sa classe.
 ##
+## Tant qu'il n'a que l'arme de départ, puis au premier choix, plus de cartes sont pour
+## le personnage (« cartes_personnage_... » dans reglages.json).
+##
 ## Un choix est dû tous les "niveaux_par_choix" niveaux (reglages.json), plus ceux
 ## qu'on offre (offrir_choix). Système « ameliorations ».
 
@@ -28,6 +31,7 @@ var _acquises := {}        # identifiant -> nombre de fois prise
 var _paliers_choisis := 0  # choix de niveau déjà faits
 var _offerts := 0          # choix gagnés autrement (Maëlle), pas encore faits
 var _tirage: Array = []    # identifiants du choix en cours : le refermer garde ses cartes
+var _graine := 0           # celle du choix en cours, 0 tant qu'il n'a pas été ouvert
 
 
 func _init(joueur: Node) -> void:
@@ -74,25 +78,55 @@ func possibles() -> Array:
 		return nombre(a["id"]) < a["maximum"] and eveillee(a))
 
 
-## [param combien] cartes différentes. Celles de classe passent
-## d'abord, sauf la dernière : il y a toujours une carte pour tous.
-func tirer(combien: int) -> Array:
-	var propres := possibles().filter(func(a: Dictionary) -> bool: return a["style"] != "")
-	var communes := possibles().filter(func(a: Dictionary) -> bool: return a["style"] == "")
-	var tirage: Array = []
-	while tirage.size() < combien and not (propres.is_empty() and communes.is_empty()):
-		var derniere := tirage.size() == combien - 1
-		var pile := communes if propres.is_empty() or (derniere and not communes.is_empty()) else propres
-		tirage.append(pile.pop_at(hasard.randi_range(0, pile.size() - 1)))
-	return tirage
+## [param combien] cartes différentes : celles de classe, puis celles du personnage. S'il
+## en manque d'une sorte, l'autre complète. La même [param graine] range toujours les
+## cartes dans le même ordre : seul ce qu'on porte change alors le tirage.
+func tirer(combien: int, graine := hasard.randi()) -> Array:
+	var des := RandomNumberGenerator.new()
+	des.seed = graine
+	var rangs := {}
+	for a: Dictionary in Catalogue.lister_ameliorations():
+		rangs[a["id"]] = des.randf()
+	var cartes := possibles()
+	cartes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rangs[a["id"]] < rangs[b["id"]])
+	var propres := cartes.filter(func(a: Dictionary) -> bool: return a["style"] != "")
+	var communes := cartes.filter(_est_du_personnage)
+	var tirage := propres.slice(0, combien - mini(_cartes_du_personnage(combien), communes.size()))
+	return tirage + communes.slice(0, combien - tirage.size())
 
 
-## Le choix en cours : tiré une fois, le même tant qu'on n'a rien pris. Retiré au sort
-## si une de ses cartes ne va plus (tenue changée, carte disparue du jeu).
+func _est_du_personnage(carte: Dictionary) -> bool:
+	return carte["style"] == ""
+
+
+# Combien de cartes du choix sont pour le personnage : au moins une.
+func _cartes_du_personnage(combien: int) -> int:
+	var voulues := 1
+	if not _a_une_vraie_arme():
+		voulues = int(Catalogue.reglage("cartes_personnage_arme_de_depart"))
+	elif _acquises.is_empty():
+		voulues = int(Catalogue.reglage("cartes_personnage_premier_choix"))
+	return clampi(voulues, 1, combien)
+
+
+# Ni l'arme de départ, ni un outil, ni les mains nues.
+func _a_une_vraie_arme() -> bool:
+	var arme: String = _joueur.personnage.equipement.obtenir("arme")
+	return Styles.sans_rarete(arme) != Styles.reglages()["arme_de_depart"] \
+		and int(Catalogue.obtenir_objet(arme).get("degats", 0)) > 0
+
+
+## Le choix en cours : le même tant qu'on n'a rien pris. Il suit ce qu'on porte si une de
+## ses cartes ne va plus (arme ou tenue changée, carte disparue du jeu), ou s'il en faut
+## plus ou moins pour le personnage. Reprendre l'arme d'avant redonne les cartes d'avant.
 func tirage_en_cours(combien: int) -> Array:
+	if _graine == 0:
+		_graine = maxi(hasard.randi(), 1)
+	var neuf := tirer(combien, _graine)
 	var restent := possibles().filter(func(a: Dictionary) -> bool: return a["id"] in _tirage)
-	if _tirage.is_empty() or restent.size() < _tirage.size():
-		_tirage = tirer(combien).map(func(a: Dictionary) -> String: return a["id"])
+	if _tirage.is_empty() or restent.size() < _tirage.size() \
+			or restent.filter(_est_du_personnage).size() != neuf.filter(_est_du_personnage).size():
+		_tirage = neuf.map(func(a: Dictionary) -> String: return a["id"])
 	return _tirage.map(func(id: String) -> Dictionary: return Catalogue.obtenir_amelioration(id))
 
 
@@ -125,6 +159,7 @@ func choisir(id: String) -> bool:
 		_offerts -= 1
 	_acquises[id] = nombre(id) + 1
 	_tirage = []
+	_graine = 0
 	change.emit()
 	return true
 
@@ -162,7 +197,7 @@ static func texte_style(definition: Dictionary) -> String:
 
 func vers_dictionnaire() -> Dictionary:
 	return {"acquises": _acquises.duplicate(), "paliers_choisis": _paliers_choisis, "offerts": _offerts,
-		"tirage": _tirage.duplicate()}
+		"tirage": _tirage.duplicate(), "graine": _graine}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -171,6 +206,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_offerts = maxi(int(donnees.get("offerts", 0)), 0)
 	var tirage = donnees.get("tirage", [])
 	_tirage = tirage.duplicate() if tirage is Array else []
+	_graine = maxi(int(donnees.get("graine", 0)), 0)
 	var lues = donnees.get("acquises", {})
 	if typeof(lues) == TYPE_DICTIONARY:
 		for id in lues:

@@ -128,7 +128,7 @@ func _ready() -> void:
 		for nom: String in TAILLES_DES_CHIFFRES:
 			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
 				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
-		var au_depart := float(JSON.parse_string(FileAccess.get_file_as_string(ChiffresDegats.CHEMIN))["taille"])
+		var au_depart := float(Catalogue.reglages_chiffres()["taille"])
 		_un_seul_choix(chiffres, func() -> String:
 			var taille := ChiffresDegats.taille_choisie if ChiffresDegats.taille_choisie > 0.0 else au_depart
 			return "Chiffres_%d" % roundi(taille * 100.0), "Chiffres_%d" % roundi(au_depart * 100.0))

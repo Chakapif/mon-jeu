@@ -54,6 +54,7 @@
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
+Le battement de cœur (`sons/coeur`) a été fabriqué pour ce jeu, en CC0 aussi.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
 Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, leurs arbres (`nature/`) et leur bois

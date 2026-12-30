@@ -7,7 +7,6 @@ extends SceneTree
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const NIVEAUX := [2, 4, 5, 6, 7, 8, 10, 11, 12]
-const Bord := preload("res://scripts/bord_de_vie_basse.gd")
 const CADENCE := 1.6
 
 var _echecs := 0
@@ -22,7 +21,6 @@ func _initialize() -> void:
 
 
 func _lancer_la_suite() -> void:
-	await _le_bord_rouge()
 	await _encercle()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -62,8 +60,11 @@ func _la_force_des_coups() -> void:
 		_verifier(absf(part - cas[1]) <= 0.1, "vague %d : un coup prend %.1f %% de la vie" % [cas[0], part])
 	var montent := true
 	for n in range(2, 100):
-		montent = montent and Danger.coup(n, 12, 40) > Danger.coup(n - 1, 12, 40)
+		montent = montent and (Danger.coup(n, 12, 40) > Danger.coup(n - 1, 12, 40) or n in [10, 11])
 	_verifier(montent, "chaque vague frappe plus fort que la précédente, jusqu'à la 99")
+	var neuf := Danger.coup(9, 14, 40)
+	var hausses := [10, 11, 12, 13, 19].map(func(n: int) -> float: return snappedf(Danger.coup(n, 14, 40) / neuf, 0.01))
+	_verifier(hausses == [1.0, 1.0, 1.06, 1.12, 1.59], "la 11 frappe comme la 9, puis 6 %% de plus par vague %s" % [hausses])
 	_verifier(is_equal_approx(Danger.coup(5, 7, 50), Danger.coup(5, 7, 40) * 1.25), "la hache garde ses 25 % de plus")
 
 
@@ -92,29 +93,6 @@ func _les_attaquants() -> void:
 	_verifier(nombres == [8, 8, 8, 9, 10, 16, 16], "8 jusqu'à la 13, un de plus toutes les 5 vagues, 16 au plus %s" % [nombres])
 
 
-func _le_bord_rouge() -> void:
-	print("\n-- Le bord rouge de vie basse --")
-	var personnage: Personnage = root.get_node("Joueur").personnage
-	var bord: CanvasLayer = Bord.new()
-	root.add_child(bord)
-	await process_frame
-	var vie := personnage.obtenir_pv_max()
-	for cas in [[1.0, false, "vie pleine"], [0.32, false, "32 %"], [0.29, true, "29 %"], [0.33, true, "remonté à 33 % : il reste, sans clignoter"],
-			[0.36, false, "36 %"], [0.05, true, "5 %"], [0.0, false, "mort"]]:
-		personnage.definir_pv(roundi(vie * cas[0]))
-		await process_frame
-		_verifier(bord.visible == cas[1], "%s : %s" % [cas[2], "rouge" if cas[1] else "rien"])
-	personnage.restaurer_tout()
-	personnage.definir_pv(roundi(vie * 0.1))
-	await process_frame
-	var clic: Control = bord.find_children("*", "Control", true, false)[0]
-	_verifier(bord.visible and clic.mouse_filter == Control.MOUSE_FILTER_IGNORE and bord.layer < 5, "il laisse passer les clics, sous les titres et les écrans")
-	personnage.restaurer_tout()
-	await process_frame
-	_verifier(not bord.visible, "soigné : plus rien")
-	bord.queue_free()
-
-
 # Le robot immobile : dans la vraie carte, au milieu de la foule, sans défense.
 func _encercle() -> void:
 	print("\n-- Encerclé pour de vrai --")
@@ -123,6 +101,7 @@ func _encercle() -> void:
 		await process_frame
 		if current_scene != null and current_scene.has_node("Vagues"):
 			break
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	var joueur := root.get_node("Joueur")
 	var corps: CharacterBody3D = current_scene.get_node("Player")
 	var vagues: Node = current_scene.get_node("Vagues")
@@ -157,9 +136,11 @@ func _mourir_encercle(numero: int, joueur: Node, corps: CharacterBody3D, vagues:
 		joueur.personnage.definir_pv(joueur.personnage.obtenir_pv_max())
 		corps.global_position = Vector3(0.0, 1.0, 200.0)
 		await physics_frame
-		foule = vagues.ennemis_vivants().filter(func(e: Node) -> bool: return not e.inebranlable)
+		foule = vagues.ennemis_vivants().filter(func(e: Node) -> bool: return not e.inebranlable and not e.marche.chasseur)
 		if foule.size() >= 12:
 			break
+	for gros in vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.marche.chasseur):
+		gros.set_physics_process(false)  # sa charge n'est pas un coup de la foule
 	corps.global_position = Vector3(0.0, 0.5, 0.0)
 	corps.velocity = Vector3.ZERO
 	for i in foule.size():

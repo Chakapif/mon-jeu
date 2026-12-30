@@ -82,6 +82,7 @@ func _lancer() -> void:
 	await _ouvrir()
 	_joueur.quetes.passer("quete_premiers_os")
 	await _en_pleine_vague(5, 1)
+	await _en_pleine_vague(14, 1)
 	await _en_pleine_vague(34, 3)
 	await _entre_deux_vagues()
 	await _foule_abimee()
@@ -103,8 +104,6 @@ func _photo() -> Array:
 
 func _en_pleine_vague(numero: int, fois: int) -> void:
 	print("\n-- Quitter à la vague %d, %d fois --" % [numero, fois])
-	if numero > 10:
-		Assaut.reglages()["derniere_vague"] = 0
 	_vagues.arreter()
 	_joueur.assaut.nouvelle_partie()
 	_joueur.assaut.prochaine = numero
@@ -161,7 +160,6 @@ func _en_pleine_vague(numero: int, fois: int) -> void:
 		fin += 0.25
 	_verifier(not _vagues.en_cours() and tues == total and _joueur.assaut.prochaine == numero + 1, "vague finie : %d tués en tout sur %d" % [tues, total])
 	_verifier(_joueur.assaut.foule.is_empty(), "plus rien à reprendre")
-	Assaut.reglages()["derniere_vague"] = 10
 
 
 func _entre_deux_vagues() -> void:

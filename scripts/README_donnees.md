@@ -453,7 +453,8 @@ identifiant par point dans l'ordre où ils ont été mis, et le numéro de l'arb
 (0 : le premier). Tous manquent quand ils ne servent pas.
 
 **Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
-et garde `compte`, donc le coffre et les arbres de talents. Sac et coffre sont écrits dans le même fichier, d'un
+et garde `compte`, donc le coffre et les arbres de talents, sauf avec
+`coffre_perdu_a_la_mort`. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
@@ -465,6 +466,8 @@ nulle part : sac, équipement, sol ou coffre.
 **Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
 éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
 système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
+Pour qu'un objet disparaisse d'une carte, le nommer dans `retires` (`butin.json` de la
+carte) : toute sauvegarde qui en a le perd en s'ouvrant, où qu'il soit rangé.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
@@ -778,6 +781,10 @@ Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dan
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
+Système `herse` (la seule Jeanzantest) : la herse de la porte du château. Durée, taille de la
+foule qui l'use au plus vite, place et distances : `herse.json`. Sons : `herse_tombe`,
+`herse_coup` et `herse_casse`.
+
 `mur_de_feu_hauteur_m` (`reglages.json`) : jusqu'où le mur de feu du dragon vert brûle,
 monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
@@ -1022,8 +1029,11 @@ départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
 `recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
 jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
 restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
-mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
-plus doux, sont éteints partout.
+mort va là. Allumés sur la carte d'essai et sur Jeanzantest. Là, `coffre_perdu_a_la_mort`
+vide aussi le coffre et `compte`, sauf ce que nomme `COMPTE_GARDE` (le record des vagues) :
+le signal `partie_finie` laisse le noter avant que la partie neuve s'écrive.
+`niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`, plus doux, ne servent que si
+`tout_perdu_a_la_mort` est éteint.
 
 ## Habitants réalistes (système `habitants_realistes`, carte d'essai)
 

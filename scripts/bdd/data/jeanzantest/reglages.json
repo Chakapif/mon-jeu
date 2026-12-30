@@ -1,6 +1,8 @@
 {
 	"_": "0 : pas d'entraide entre ennemis, pas d'attente dans le noir.",
 	"niveaux_par_choix": 5,
+	"cartes_personnage_arme_de_depart": 3,
+	"cartes_personnage_premier_choix": 2,
 	"auto_attaque_degats": 50,
 	"tremplin_donjon_hauteur_m": 12.0,
 	"gros_rochers": 0.0,

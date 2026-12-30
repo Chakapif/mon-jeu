@@ -4,7 +4,8 @@
 	"blancs_en_or": true,
 	"vendre_les_blancs": true,
 	"equipement_16": false,
-	"tout_perdu_a_la_mort": false,
+	"tout_perdu_a_la_mort": true,
+	"coffre_perdu_a_la_mort": true,
 	"niveaux_perdus_a_la_mort": true,
 	"equipement_perdu_a_la_mort": true,
 	"deplacer_sorts": false,
@@ -17,6 +18,7 @@
 	"pique": false,
 	"longue_vue": false,
 	"textes_clic_droit": false,
+	"bois": false,
 	"pierre": false,
 	"outils_qualite": false,
 	"construction": false,
@@ -25,7 +27,7 @@
 	"boutique_a_onglets": false,
 	"boutons_cadres": false,
 	"themes_interface": false,
-	"chiffres_degats": false,
+	"chiffres_degats": true,
 	"degats_recus": false,
 	"degats_de_chute": false,
 	"hors_carte": false,
@@ -35,5 +37,7 @@
 	"styles": true,
 	"ameliorations": true,
 	"assauts": true,
-	"touche_5_etourdi": true
+	"touche_5_etourdi": true,
+	"alerte_de_vie": true,
+	"herse": true
 }

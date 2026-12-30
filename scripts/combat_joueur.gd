@@ -16,7 +16,8 @@ extends Node
 ##   effet          "frappe" | "dash" | "projectile" | "eclair" | "blocage"
 ##   duree_blocage  (blocage) secondes pendant lesquelles tous les dégâts sont
 ##                  arrêtés ; la recharge commence à la fin
-##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
+##   visee          "ennemi_proche" (se tourne vers lui) | "devant" | "camera" (là où
+##                  elle regarde quand le sort part, ou l'ennemi cliqué : viseur.gd)
 ##   cible_obligatoire  sans ennemi désigné (et à portée), la capacité ne part
 ##                  pas : ni geste, ni recharge, ni mana
 ##   marge_impact   (frappe) un coup lancé à portée touche encore si la cible
@@ -41,6 +42,11 @@ extends Node
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
+##   traverse       (projectile) blesse tous ceux à tant de mètres de sa ligne, un
+##                  mur l'arrête
+##   rapproche, rapproche_s
+##                  (projectile) chaque ennemi touché enlève ces secondes d'attente
+##                  à ce sort
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
@@ -68,6 +74,8 @@ extends Node
 
 ## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
+## La recharge du sort de cette case vient d'avancer d'un coup (avancer_la_recharge).
+signal recharge_avancee(index: int)
 ## Un geste commence sur l'AnimationPlayer ([param duree] : 0 = sa longueur).
 signal geste_joue(clip: String, duree: float)
 ## Une capacité vient de partir.
@@ -102,10 +110,10 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
+const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
-const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
+const URGENTS := ["charge", "traversee", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
@@ -113,6 +121,8 @@ const CASE_DE_SURVIE := 4
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
 const HAUTEUR_MELEE := 2.0
+## Aucun sort n'attend plus longtemps, quoi que dise la partie relue.
+const ATTENTE_MAX_S := 60.0
 
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
@@ -330,7 +340,7 @@ func lancer(id: String) -> bool:
 	# Retenue un instant (touches_retenues.gd), la touche vise peut-être un autre ennemi.
 	if capacite.get("acheve", false) and (_mise_a_mort == null or not _mise_a_mort.a_bout(designee)):
 		return _refuser(capacite, "pas à bout")
-	if designee != null and _a_distance(capacite):
+	if designee != null and _a_distance(capacite) and capacite.get("visee", "") != "camera":
 		var refus := _refus_de_visee(designee, capacite)
 		if refus != "":
 			_joueur.get_node("Ciblage").message(refus)
@@ -742,6 +752,26 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 			geste["delai_recharge"] *= fois_de.call(geste["id"])
 
 
+## Les secondes qui restent à chaque sort pas encore prêt. Une garde levée compte pour
+## finie : sa recharge ne part qu'après.
+func recharges_en_cours() -> Dictionary:
+	var restes := _recharges.duplicate()
+	if bouclier_leve() and not sans_recharge:
+		for id: String in Styles.meme_recharge(_blocage["id"]):
+			restes[id] = _blocage["delai_recharge"]
+	for id: String in _recharges:
+		if restes[id] <= 0.0:
+			restes.erase(id)
+	return restes
+
+
+## Reprend celles d'une partie quittée. Un fichier abîmé ne bloque aucun sort longtemps.
+func reprendre_les_recharges(restes: Dictionary) -> void:
+	for id: String in restes:
+		if restes[id] > 0.0 and not Catalogue.obtenir_capacite(id).is_empty():
+			_recharges[id] = minf(restes[id], ATTENTE_MAX_S)
+
+
 ## Rend un sort inutilisable [param duree] secondes : sa case se vide et le temps y
 ## défile, comme une recharge (le sceau du boss final).
 func geler(id: String, duree: float) -> void:
@@ -872,7 +902,8 @@ func vitesse_imposee(delta: float) -> Vector3:
 func _physics_process(delta: float) -> void:
 	for id in _recharges.keys():
 		if _recharges[id] > 0.0:
-			_recharges[id] = maxf(_recharges[id] - delta, 0.0)
+			var allure: float = pouvoirs.allure_de_recharge(id) if pouvoirs != null else 1.0
+			_recharges[id] = maxf(_recharges[id] - delta * allure, 0.0)
 			_signaler_recharge(id)
 	_occupe = maxf(_occupe - delta, 0.0)
 	if bouclier_leve():
@@ -956,7 +987,14 @@ func _tirer(ecart := 0.0) -> void:
 	var direction := _devant()
 	if _en_vol_de_combat():
 		direction = -get_viewport().get_camera_3d().global_basis.z
-	if is_instance_valid(_cible) and _cible.est_vivant():
+	var a_la_camera: bool = pouvoirs != null and _en_cours.get("visee", "") == "camera"
+	if a_la_camera:
+		var visee: Dictionary = pouvoirs.viseur.viser(_en_cours)
+		direction = visee["direction"]
+		_cible = visee["cible"]
+		_cible_designee = _cible != null
+		regarder(direction)
+	elif is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile: Projectile = FlecheExplosive.new() if _en_cours.has("meche_s") else Projectile.new()
@@ -971,10 +1009,17 @@ func _tirer(ecart := 0.0) -> void:
 			_en_cours["portee"] * 3.0)
 	projectile.acharnement = _en_cours.get("acharnement", 0.0)
 	if _en_cours.get("charge", false):
-		projectile.touche_ennemi.connect(func() -> void: _charges += 1)
+		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
+	if _en_cours.has("rapproche"):
+		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]))
+	if pouvoirs != null:
+		projectile.traverse = _en_cours.get("traverse", 0.0)
+		projectile.atteignables = pouvoirs.ennemis_atteignables
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
-	if is_instance_valid(_cible):
+	if a_la_camera and not _cible_designee:
+		projectile.portee = _en_cours["portee"] + 1.0  # jusqu'au sol, où le rond l'annonce
+	elif is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _degats("degats")
 	projectile.fiche = _en_cours
@@ -995,7 +1040,7 @@ func _tirer(ecart := 0.0) -> void:
 		if sorts_talents != null:
 			sorts_talents.frappes.suivre(projectile)
 	projectile.add_to_group("projectiles_joueur")
-	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
+	if pouvoirs != null and pouvoirs.compter_un_tir(_en_cours):
 		pouvoirs.dorer(projectile)
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart
@@ -1130,6 +1175,15 @@ func est_vivant() -> bool:
 func _barre() -> Array:
 	# Par son chemin : voir stats_vitales_joueur.gd.
 	return get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+
+
+## Enlève [param secondes] d'attente à un sort qui recharge. Déjà prêt : rien.
+func avancer_la_recharge(id: String, secondes: float) -> void:
+	if recharge_restante(id) <= 0.0:
+		return
+	_recharges[id] = maxf(_recharges[id] - secondes, 0.0)
+	_signaler_recharge(id)
+	recharge_avancee.emit(_barre().find(id))
 
 
 func _signaler_recharge(id: String) -> void:

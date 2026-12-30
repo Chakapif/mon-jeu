@@ -14,6 +14,8 @@ extends "res://scripts/vagues.gd"
 signal change
 
 const Assaut := preload("res://scripts/assaut.gd")
+const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
+const Herse := preload("res://scripts/herse.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
 const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
@@ -21,6 +23,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
 const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
+const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
@@ -42,11 +45,14 @@ var _depuis := 0.0       # secondes depuis l'alerte
 var _total := 0
 var _abattus := 0
 var _places := {}        # ennemi qui frappe -> secondes avant de rendre sa place
+var _tirs := {}          # tireur qui vise ou vient de tirer -> pareil
+var _avant_le_tir := 0.0
 var _avant_le_suivant := 0.0  # secondes avant qu'un autre puisse frapper
 var _rythme := 0.0
 var _barre: BarreBoss
 var _luthien: Node3D
 var _sous_titre: Label
+var _reparation: Tween  # la barre du château remonte, après une vague
 var _quittee := {}       # la foule d'une partie rouverte, avant d'être remise en place
 var _a_remettre := []
 var _attente := 0.0      # secondes avant qu'elle reparte
@@ -54,6 +60,7 @@ var _suite_dite := ""    # la dernière ligne montrée pendant le combat du lac
 var _dit_pour := ""      # la situation pour laquelle la phrase de Luthien est tirée
 var _ecran: EcranBilan
 var _bilan := {}         # la partie qui vient de finir, avant que tout soit perdu
+var _ancien_record := {} # celui d'avant cette partie, pour l'écran de fin
 var _avant_l_ecran := -1.0  # secondes avant qu'il s'ouvre, -1 : rien de prévu
 
 
@@ -69,12 +76,14 @@ func _ready() -> void:
 	_barre.colorer(ACIER)
 	_barre.d_un_boss = false
 	add_child(_barre)
+	Herse.poser(self, _assaut)
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
 	add_child(Fleches.new(_a_montrer, _joueur))
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
 	_assaut.change.connect(_montrer_le_chateau)
+	get_node("/root/Sauvegarde").partie_finie.connect(_sur_partie_finie)
 	_sur_quetes()
 
 
@@ -110,7 +119,9 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 func lancer(depart := 1) -> void:
 	_retirer_les_ennemis()
 	numero = maxi(depart, 1)
-	_suite_dans = 0.01  # à l'image suivante, une fois le dialogue refermé
+	# Au deuxième pas de calcul : le dialogue est refermé, et le lac a fini d'apprendre
+	# l'arrêt de la vague d'avant. Plus tôt, Cethiel serait battu sans combat.
+	_suite_dans = 1.5 * get_physics_process_delta_time()
 
 
 func arreter() -> void:
@@ -120,17 +131,24 @@ func arreter() -> void:
 	_au_calme()
 
 
-# Le héros vient de tomber : le bilan se note tout de suite, sa tenue et son niveau vont
-# partir. L'écran attend qu'il soit au sol. Au noir seulement, la partie recommence ;
-# fermer le jeu devant l'écran y mène aussi (sauvegarde.gd, conclure()).
+# Le héros vient de tomber : le bilan et le record se notent tout de suite, avant que la
+# partie soit perdue. L'écran attend qu'il soit au sol, et la carte se recharge quand on
+# le ferme. Fermer le jeu devant l'écran y mène aussi : la partie neuve est déjà écrite.
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	if pv > 0 or not _bilan.is_empty():
 		return
-	_bilan = _bilan_de_la_partie(false)
+	_faire_le_bilan(false)
 	_avant_l_ecran = Catalogue.reglage("mort_au_sol_s")
 	_joueur.get_node("RetourAuSpawn").retenir(true)
 	RetourAuSpawn.quand_sombre(self, _tout_recommence)
 	_faire_danser.call_deferred()  # après oublier_joueur(), qui les renverrait marcher
+
+
+# RetourAuSpawn apprend parfois la mort avant ce nœud. Une partie gagnée finit sans
+# mourir : son bilan est déjà fait.
+func _sur_partie_finie() -> void:
+	if not get_node("/root/Joueur").personnage.est_vivant():
+		_sur_pv_joueur(0, 0)
 
 
 # Jusqu'au noir, où ils disparaissent tous. Ceux de la carte dansent aussi.
@@ -159,7 +177,7 @@ func _process(delta: float) -> void:
 func _montrer_l_ecran() -> void:
 	_ecran = EcranBilan.new()
 	add_child(_ecran)
-	_ecran.montrer(_bilan, _record(), _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
+	_ecran.montrer(_bilan, _ancien_record, _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
 
 
 func _sur_ecran_ferme(victoire: bool) -> void:
@@ -171,10 +189,9 @@ func _sur_ecran_ferme(victoire: bool) -> void:
 		_joueur.get_node("RetourAuSpawn").retenir(false)
 
 
-# Au noir. Niveaux, cartes et équipement partent par retour_au_spawn.gd ; l'or, les
-# potions, le coffre et la réputation restent.
+# Au noir, sans le système « tout_perdu_a_la_mort » : avec lui, la carte se recharge.
+# Niveaux, cartes et équipement partent par retour_au_spawn.gd, le reste est gardé.
 func _tout_recommence() -> void:
-	_garder_le_record(_bilan)
 	arreter()
 	_nouvelle_partie()
 	_bilan = {}
@@ -206,6 +223,7 @@ func _demarrer_la_vague() -> void:
 	_depuis = 0.0
 	_abattus = 0
 	_places.clear()
+	_tirs.clear()
 	_paquets.clear()
 	_a_remettre.clear()
 	var groupes := Assaut.composition(numero, _assaut.graine_de_la_partie())
@@ -213,11 +231,13 @@ func _demarrer_la_vague() -> void:
 		var a_creer: Array[String] = []
 		for id: String in groupe["ennemis"]:
 			_precharger(_fiche_de(id))
+			if _est_chasseur(id):
+				_preparer_ses_chemins(id)
 			for i in int(groupe["ennemis"][id]):
 				a_creer.append(id)
 		a_creer.shuffle()
 		_paquets.append({"points": _points_de(groupe["route"]), "apres_s": float(groupe["apres_s"]), "recul_m": float(groupe.get("recul_m", 0.0)),
-			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": []})
+			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": [], "sortes": groupe["ennemis"].keys()})
 	_total = restants()
 	_nombre = _total
 	_duree = 0.0
@@ -241,7 +261,7 @@ func _remettre_la_foule() -> void:
 	_a_remettre = _quittee["vivants"].duplicate(true)
 	_quittee = {}
 	_attente = float(Assaut.reglages()["reprise_s"])
-	_abattus = _total - restants()
+	_abattus = maxi(_total - restants(), 0)
 	_annoncer("VAGUE %d" % numero)
 	_sous_titre.text = "Ils t'ont attendu."
 	_montrer_le_chateau()
@@ -333,21 +353,28 @@ func _finir_la_vague() -> void:
 	numero = 0
 	_au_calme()
 	_annoncer("VAGUE %d REPOUSSÉE" % finie)
-	if Assaut.boss_de(finie).get("genre", "") == "cethiel":
+	_sous_titre.text = ""
+	var vie_avant := _assaut.vie
+	var cethiel: bool = Assaut.boss_de(finie).get("genre", "") == "cethiel"
+	if cethiel:
 		_garder_le_trophee()
 	_assaut.reussir()
 	_quetes.avancer(Assaut.QUETE)
 	if _assaut.gagnee:
-		_bilan = _bilan_de_la_partie(true)
-		_garder_le_record(_bilan)
+		_faire_le_bilan(true)
 		_avant_l_ecran = 2.0
 	serie_arretee.emit(finie)  # après vague_finie : il remet le combat du lac à zéro
+	if _assaut.vie > vie_avant:
+		_montrer_la_reparation(vie_avant)
+	if cethiel and not _assaut.gagnee:
+		_sous_titre.text = "Cethiel est vaincu. Luthien a déjà compté les suivants."
 	_noter(0)
 
 
 func _au_calme() -> void:
 	_paquets.clear()
 	_places.clear()
+	_tirs.clear()
 	_a_remettre.clear()
 	_assaut.foule = {}
 	_montrer_luthien(true)
@@ -372,7 +399,9 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	var id: String = paquet["a_creer"].pop_front() if garde.is_empty() else garde[0]
 	var rang: int = paquet["membres"].size()
 	var place := _place_dans_le_groupe(rang)
-	var ennemi := Apparition.creer(_fiche_de(id))
+	if _est_chasseur(id):
+		place.y = 0.0  # il lui faut toute la largeur de la route
+	var ennemi := GardienDeVague.creer(id) if GardienDeVague.en_est_un(id) else Apparition.creer(_fiche_de(id))
 	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
 	if garde.is_empty():
 		ennemi.position = _place_de_depart(paquet["points"], paquet["recul_m"] + place.x, place.y)
@@ -381,20 +410,52 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
-	ennemi.distance_abandon = 0.0
+	_mettre_en_marche(ennemi, id, paquet["points"], place.y)
 	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
-	var tetu: bool = special.get("tetu", id in Assaut.reglages()["tetus"])
-	var points: PackedVector3Array = paquet["points"]
-	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), tetu,
-		place.y)
-	ennemi.marche.course = ennemi.vitesse
-	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
-		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
-	ennemi.marche.reprendre_au_plus_pres()
-	if special.is_empty():
+	if GardienDeVague.en_est_un(id):
+		ennemi.preparer(numero)
+	elif special.is_empty():
 		ennemi.renforcer(Assaut.vie_de(numero), 1.0)
 	else:
 		_rendre_special(ennemi, special)
+	_enroler(ennemi, id)
+	if _est_chasseur(id):
+		ennemi.equipage.map(_regler_a_bord)
+	paquet["membres"].append(ennemi)
+	if not garde.is_empty():
+		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
+		ennemi.set_physics_process(false)
+
+
+func _mettre_en_marche(ennemi: CharacterBody3D, id: String, points: PackedVector3Array, cote: float) -> void:
+	ennemi.distance_abandon = 0.0
+	var tetu: bool = Assaut.reglages()["speciaux"].get(id, {}).get("tetu", id in Assaut.reglages()["tetus"])
+	var porte: int = points.size() - 1 - Assaut.reglages()["porte"].size()
+	if _est_chasseur(id):
+		points = _route_d_un_chasseur(points, porte)
+		porte = points.size()
+	ennemi.marche = Marche.new(ennemi, points, porte, tetu, cote)
+	ennemi.marche.course = ennemi.vitesse
+	if _est_chasseur(id):
+		ennemi.marche.chasseur = true
+		ennemi.marche.pas_a_lui = ennemi.vitesse
+	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
+		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
+	ennemi.marche.reprendre_au_plus_pres()
+
+
+# Il fait partie de la vague : ses coups, son butin, et elle ne finit pas sans lui.
+func _enroler(ennemi: CharacterBody3D, id: String) -> void:
+	_regler_ses_coups(ennemi, id)
+	if ennemi.attaque.get("effet") == "projectile":
+		_meler_a_la_foule(ennemi)
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+
+
+func _regler_ses_coups(ennemi: CharacterBody3D, id: String) -> void:
+	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
 	var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
 	ennemi.set_meta("coup", Danger.coup(numero, niveau, ennemi.donnees["degats"]) * float(special.get("degats", 1.0)))
 	ennemi.raretes_du_butin = Assaut.raretes_du_butin(numero)
@@ -403,28 +464,71 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	ennemi.peut_frapper = _prendre_une_place
 	ennemi.coup_final = _coup_final
 	ennemi.coup_subi = _coup_subi
-	ennemi.mort.connect(_sur_mort.bind(ennemi))
-	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
-	_vivants.append(ennemi)
-	paquet["membres"].append(ennemi)
-	if not garde.is_empty():
-		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
-		ennemi.set_physics_process(false)
 
 
-## Un archer descendu de son éléphant : un de plus dans le même paquet, sur la même route.
-func adopter(ennemi: Node3D, monture: Node3D) -> void:
-	super(ennemi, monture)
-	var points: PackedVector3Array = monture.marche.points
-	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), false,
-		randf_range(-1.0, 1.0))
-	ennemi.marche.course = ennemi.vitesse
-	ennemi.marche.reprendre_au_plus_pres()
-	ennemi.set_meta("sorte", ennemi.id_pnj)  # pour le retrouver après avoir quitté la partie
-	for paquet in _paquets:
-		if monture in paquet["membres"]:
-			paquet["membres"].append(ennemi)
+# Un archer dans la nacelle de son éléphant : la force, la part de récompense et les places
+# de tir des autres tireurs. Sa monture bouge sans cesse : là-haut, pas de ligne jaune. La
+# vague ne le compte qu'une fois à terre.
+func _regler_a_bord(archer: CharacterBody3D) -> void:
+	_regler_sa_recompense(archer)
+	_regler_ses_coups(archer, archer.id_pnj)
+	archer.peut_frapper = _prendre_un_tir
+	archer.mort.connect(func() -> void: _cadavres[archer] = archer.duree_cadavre)  # abattu là-haut
+
+
+func _regler_sa_recompense(archer: CharacterBody3D) -> void:
+	archer.set_meta("origine", "vague %d" % numero)
+	archer.part_de_recompense = Assaut.part_de_recompense(numero)
+	archer.experience_donnee = roundi(archer.donnees["experience_donnee"] * archer.part_de_recompense)
+
+
+## Un ennemi venu avec un autre : un archer descendu de son éléphant mort. Il se bat comme
+## ceux de la vague. Sa vie est déjà réglée. La route de l'éléphant s'arrête loin de la
+## porte : il prend celle d'un paquet.
+func adopter(ennemi: Node3D, _monture: Node3D) -> void:
+	var id: String = ennemi.id_pnj
+	_regler_sa_recompense(ennemi)
+	# Un paquet de sa sorte, pour qu'il soit écrit avec la foule d'une partie quittée.
+	var siens := _paquets.filter(func(p: Dictionary) -> bool: return id in p["sortes"])
+	var paquet: Dictionary = siens[0] if not siens.is_empty() else _paquets[0]
+	_mettre_en_marche(ennemi, id, paquet["points"], 0.0)
+	_enroler(ennemi, id)
+	ennemi.marche.frappe()
+	if not siens.is_empty():
+		paquet["membres"].append(ennemi)
 	_total += 1
+	change.emit()
+
+
+func _est_chasseur(id: String) -> bool:
+	return id in Assaut.reglages()["chasseurs"]["ennemis"]
+
+
+# Calculés dès l'alerte : à son arrivée, le jeu aurait un à-coup.
+func _preparer_ses_chemins(id: String) -> void:
+	var corps: Dictionary = Catalogue.obtenir_pnj(_fiche_de(id))["elephant"]["corps"]
+	Navigation.pour_un_gros(self, corps["rayon_m"], corps["hauteur_m"], PlaceDeCombat.NIVEAU_EAU)
+
+
+# Trop gros pour la porte : sa route s'arrête à « arret_m » d'elle, la foule garde le passage.
+func _route_d_un_chasseur(points: PackedVector3Array, porte: int) -> PackedVector3Array:
+	var arret := float(Assaut.reglages()["chasseurs"]["arret_m"])
+	var seuil := points[porte]
+	var route := points.slice(0, porte)
+	while route.size() > 1 and route[-1].distance_to(seuil) < arret:
+		route.resize(route.size() - 1)
+	if route.size() < porte:
+		route.append(_au_sol(seuil + (route[-1] - seuil).normalized() * arret))
+	return route
+
+
+# Il avance avec les autres et tire de l'intérieur : sauter dans la foule le touche aussi.
+func _meler_a_la_foule(tireur: CharacterBody3D) -> void:
+	var fiche: Dictionary = Assaut.reglages()["tirs"]
+	tireur.approche = float(fiche["approche_m"])
+	tireur.coup_leve = TirDeVague.new(tireur, fiche)
+	tireur.add_child(tireur.coup_leve)
+	tireur.peut_frapper = _prendre_un_tir
 
 
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
@@ -504,20 +608,39 @@ func _prendre_une_place(ennemi: Node3D) -> bool:
 	return true
 
 
+## Les tireurs ont leurs places à eux. Celui qui n'a pas la voie libre laisse son tour, et
+## aucun tir n'arrive avec la hache d'une Brute.
+func _prendre_un_tir(tireur: Node3D) -> bool:
+	var a_la_fois := Danger.tirs_a_la_fois()
+	var vise: Node = tireur.coup_leve  # null dans une nacelle : il tire sans viser
+	var touche_dans: float = vise.touche_dans() if vise != null else tireur.delai_impact \
+		+ tireur.global_position.distance_to(_joueur.global_position) / float(tireur.attaque["vitesse_projectile"])
+	if _avant_le_tir > 0.0 or _tirs.size() >= a_la_fois \
+			or absf(_hache_retombe_dans() - touche_dans) < Danger.CADENCE / Danger.attaquants(numero) \
+			or vise != null and not vise.degage():
+		return false
+	_tirs[tireur] = tireur.cadence_attaque
+	_places[tireur] = Danger.CADENCE  # un tir compte comme un coup : la foule ne fait pas plus mal
+	_avant_le_tir = tireur.cadence_attaque / a_la_fois * 0.9
+	return true
+
+
 # Secondes avant le coup de la Brute qui a levé sa hache, INF si aucune.
 func _hache_retombe_dans() -> float:
 	for ennemi in _vivants:
-		if ennemi.coup_leve != null and ennemi.coup_leve.leve():
+		if ennemi.coup_leve is CoupDeBrute and ennemi.coup_leve.leve():
 			return ennemi.coup_leve.retombe_dans()
 	return INF
 
 
 func _rendre_les_places(delta: float) -> void:
 	_avant_le_suivant -= delta
-	for ennemi in _places.keys():
-		_places[ennemi] -= delta
-		if _places[ennemi] <= 0.0 or not is_instance_valid(ennemi) or not ennemi.est_vivant():
-			_places.erase(ennemi)
+	_avant_le_tir -= delta
+	for places: Dictionary in [_places, _tirs]:
+		for ennemi in places.keys():
+			places[ennemi] -= delta
+			if places[ennemi] <= 0.0 or not is_instance_valid(ennemi) or not ennemi.est_vivant():
+				places.erase(ennemi)
 
 
 func _sur_mort(ennemi: Node) -> void:
@@ -638,12 +761,12 @@ func _montrer_luthien(visible_: bool) -> void:
 		_luthien.remove_from_group("pnj_amicaux")
 
 
-## Combien de squelettes de la vague sont dans la cour.
+## Combien de squelettes de la vague sont dans la cour. Un gardien compte pour plusieurs, un
+## chasseur n'abîme pas le château.
 func dedans() -> int:
-	var cour: Array = Assaut.reglages()["chateau"]["cour"]
-	var rectangle := Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1])
 	return _vivants.filter(func(e: Node3D) -> bool:
-		return e.est_vivant() and rectangle.has_point(Vector2(e.global_position.x, e.global_position.z))).size()
+		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position)) \
+		.reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
 
 
 func _abimer_le_chateau(delta: float) -> void:
@@ -676,12 +799,28 @@ func _luthien_atteinte() -> bool:
 func _montrer_le_chateau() -> void:
 	if _barre == null:
 		return
+	if _reparation != null:
+		_reparation.kill()
+		_reparation = null
 	var de_vie := int(Assaut.reglages()["chateau"]["vie"])
 	_barre.definir("Château", de_vie)
 	_barre.actualiser(ceili(_assaut.vie * de_vie))
 	_barre.visible = en_cours() and _total > 0
 	if not en_cours():
 		remove_meta("entres")
+
+
+# Sa barre reste quelques secondes après la vague, le temps de la voir remonter.
+func _montrer_la_reparation(avant: float) -> void:
+	_sous_titre.text = "« %s »" % Assaut.phrase("repare", {"vie": roundi(_assaut.vie * 100.0)})
+	_barre.visible = true
+	var points := float(Assaut.reglages()["chateau"]["vie"])
+	var remplir := func(part: float) -> void: _barre.actualiser(roundi(part * points))
+	remplir.call(avant)
+	_reparation = create_tween()
+	_reparation.tween_method(remplir, avant, _assaut.vie, 1.5).set_delay(0.5)
+	_reparation.tween_interval(2.5)
+	_reparation.tween_callback(_montrer_le_chateau)
 
 
 func _dire(texte: String, couleur := Color.WHITE) -> void:
@@ -691,6 +830,12 @@ func _dire(texte: String, couleur := Color.WHITE) -> void:
 
 
 # --- Le bilan ---------------------------------------------------------------------------
+
+func _faire_le_bilan(victoire: bool) -> void:
+	_bilan = _bilan_de_la_partie(victoire)
+	_ancien_record = _record()
+	_garder_le_record(_bilan)
+
 
 func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 	var rayon := float(Assaut.reglages()["fin"]["rayon_foule_m"])
@@ -728,7 +873,7 @@ func _moquerie(bilan: Dictionary) -> String:
 		return Assaut.phrase("moqueries.chateau", valeurs)
 	if bilan["vague"] < 1:
 		return Assaut.phrase("moqueries.avant_la_premiere", valeurs)
-	if not bilan["essai"] and Assaut.bat(bilan, _record()):
+	if not bilan["essai"] and Assaut.bat(bilan, _ancien_record):
 		return Assaut.phrase("moqueries.record", valeurs)
 	if bilan["genre"] != "" and randf() < 0.6:
 		return Assaut.phrase("moqueries." + bilan["genre"], valeurs)
@@ -763,7 +908,7 @@ func _garder_le_record(bilan: Dictionary) -> void:
 		get_node("/root/Sauvegarde").compte[RECORD]["foule"] = bilan["foule"]
 
 
-# La première victoire sur Cethiel laisse une trace, même après une mort.
+# La première victoire sur Cethiel laisse une trace.
 func _garder_le_trophee() -> void:
 	_assaut.cethiel_battu += 1
 	var joueur := get_node("/root/Joueur")
@@ -789,7 +934,8 @@ func _sur_quetes() -> void:
 func _repartir_de_zero() -> void:
 	if not _assaut.gagnee:
 		return
-	_joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort()
+	if _joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort():
+		return
 	_nouvelle_partie()
 	var dialogue := get_parent().get_node_or_null("Dialogue")
 	if dialogue != null:
@@ -820,12 +966,15 @@ func phrase_pour(situation: String) -> String:
 			var finie := n if _assaut.gagnee else n - 1
 			if finie == 9:
 				return Assaut.phrase("repoussee_9")
+			if not _assaut.gagnee and Assaut.boss_de(finie).get("genre", "") == "cethiel":
+				return Assaut.phrase("cethiel_battu")
 			return Assaut.phrase("victoire") if _assaut.gagnee else Assaut.phrase_de_vague("repoussee", finie, graine)
 	if _assaut.gagnee:
 		return Assaut.phrase("nouvelle_partie")
 	if n <= 10:
 		return Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
-	for cle in ["sans_fin.%d" % n, "sans_fin." + str(Assaut.boss_de(n).get("genre", "-"))]:
+	var boss: String = Assaut.boss_de(n).get("genre", "")
+	for cle in ["sans_fin.%d" % n] if boss == "" else ["sans_fin.%s_%d" % [boss, n], "sans_fin." + boss]:
 		var dite := Assaut.phrase(cle, valeurs)
 		if dite != "":
 			return dite
@@ -837,7 +986,7 @@ func suivis() -> Array[Dictionary]:
 	if en_cours():
 		if _total > 0:
 			return [{"id": "vague", "titre": "Vague %d" % numero, "suite": "",
-				"objectifs": [{"texte": "Squelettes abattus", "fait": _abattus, "total": _total}]}]
+				"objectifs": [{"texte": "Gardiens et squelettes abattus" if Assaut.boss_de(numero).get("genre", "") == "gardiens" else "Squelettes abattus", "fait": _abattus, "total": _total}]}]
 		return [{"id": "vague", "titre": "Vague %d" % numero, "suite": _suite_au_lac(), "objectifs": []}]
 	if _quetes.quete_du_donneur("pnj_villageoise") in [INTRODUCTION, Assaut.QUETE] \
 			and not _quetes.situation(INTRODUCTION) in ["en_cours", "a_rendre"] and _quetes.situation(Assaut.QUETE) == "a_donner":
