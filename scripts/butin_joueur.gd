@@ -334,8 +334,9 @@ func _ouvrir_sous(point: Vector2) -> void:
 		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
 			suite += ", " + objet.get_parent().raison_du_refus()
 	else:
-		message("Trop loin")
-		suite += ", à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		# La vraie raison (zone_a_cliquer.gd) : « trop loin » seulement s'il l'est.
+		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		message("Trop loin" if suite.begins_with("trop loin") else suite.substr(0, 1).to_upper() + suite.substr(1))
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
 

@@ -5,6 +5,8 @@
 	"x": -108.0, "z": -80.0, "cap_deg": 53.5, "rayon_m": 20.0,
 	"arrivee_m": [0.0, 0.0, 25.0],
 	"depart": "dort",
+	"malgre_les_vagues": true,
+	"_malgre_les_vagues": "Le tumulus est loin du château : une vague là-bas n'empêche ni de prendre la couronne ni le combat (quête 9 jouée pendant une vague). Un boss, un autre lieu ou un grand événement l'empêchent encore, et l'écran dit pourquoi. Choix provisoire.",
 	"etapes": {
 		"dort": {"dure_s": [70, 140], "puis": "pilleur", "attend_le_calme": true},
 		"pilleur": {"dure_s": [15, 15], "puis": "dort", "reprise": "dort"},

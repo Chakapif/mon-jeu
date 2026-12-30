@@ -28,6 +28,8 @@ var en_vol := false
 var prenable := true
 ## Ce qui se lit à portée, à la place de « prendre <nom> ».
 var texte := ""
+## Pas prenable : pourquoi, lu à portée et dit à l'écran si on essaie quand même ("" : rien).
+var pourquoi_pas := ""
 
 var zone: Area3D
 
@@ -52,6 +54,7 @@ func _ready() -> void:
 	# Un objet fin (lance, torche) a sa propre boîte, plus grande que lui : sinon, on le manque.
 	var taille: Array = fiche.get("zone_m", reglages()["commun"]["zone_m"])
 	zone = ZoneACliquer.poser(self, Vector3(taille[0], taille[1], taille[2]), float(reglages()["commun"]["portee_m"]), _ce_qu_on_lit, _au_clic)
+	zone.refus = func() -> String: return pourquoi_pas if libre() and not prenable else ""
 	get_node("/root/Debug").noter("porter", "%s : à prendre, zone de %s m" % [sorte, taille])
 
 
