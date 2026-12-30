@@ -1,0 +1,22 @@
+{
+	"id": "grand_siege",
+	"nom": "Le grand siège",
+	"description": "Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.",
+	"ou": "Sa propre carte, dans le menu du jeu : « Le grand siège ».",
+	"lieu": null,
+	"sans_bouton": "C'est une autre carte : elle s'ouvre depuis le menu.",
+	"comment": "Ouvrir la carte, choisir trois préparatifs, puis tenir douze minutes.",
+	"trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)",
+	"reglages": [
+		{
+			"nom": "Durées, vies, nombres, clarté et tenue de départ",
+			"fichier": "scripts/bdd/data/mondes/grand_siege/nuit.json",
+			"cle": ""
+		}
+	],
+	"etat": "jouable",
+	"issue": 521,
+	"passer_au_jeu": "Rien à faire : la carte est déjà à part, dans le menu.",
+	"noeud": "",
+	"systeme": ""
+}
