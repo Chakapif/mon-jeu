@@ -12,6 +12,9 @@ extends SceneTree
 ##   passer=5 : pas une preuve de jeu : /histoire 5, puis /histoire_passer étape après étape jusqu'à
 ##     la fin de la quête 18 (ou jusqu_a=) ; vérifie que rien ne plante et qu'aucune erreur de script
 ##     ne sort, quête par quête (cartes qui changent, combats lancés, scènes)
+##   depart : la première minute d'une partie neuve : où il est, ce qui est écrit et montré,
+##     Maëlle rejointe à pied par les chemins (secondes, vie perdue, ennemis croisés) ; avec
+##     photos=res://photos (sans --headless), l'écran du départ et celui de l'arrivée
 ##   depuis=N : exploration seulement, commence à la quête N par /histoire N (pas une preuve)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
@@ -96,6 +99,7 @@ var _photos := 0
 var _images := true               # planche : faux, les textes seulement (sans rendu)
 var _dague := false
 var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le pilote ne sait pas jouer
+var _depart := false              # la première minute : voit-il où aller, combien de secondes à pied jusqu'à Maëlle
 var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire_passer jusqu'au bout
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
@@ -149,6 +153,8 @@ func _lancer() -> void:
 			_dossier_images = _planche
 		elif mot.begins_with("photos="):
 			_dossier_images = mot.substr(7)
+		elif mot == "depart":
+			_depart = true
 		elif mot.begins_with("passer="):
 			_passer = int(mot.substr(7))
 		elif mot.begins_with("jusqu_a="):
@@ -203,6 +209,8 @@ func _lancer() -> void:
 	_histoire = root.get_node_or_null("Histoire")
 	if _histoire != null and _histoire.get("deroulement") != null:
 		_noter("système « histoire » présent : le pilote suit son fil")
+		if _depart:
+			await _verifier_le_depart()
 		await _jouer_etape(plan["etapes"][0])  # le réveil
 		if _passer > 0:
 			await _passer_de_quete_en_quete()
@@ -1039,6 +1047,59 @@ func _finir_la_ligne(ligne: Dictionary, debut: float) -> void:
 	_ecrire_la_table()
 
 
+## La première minute (depart) : ce que voit un joueur neuf, puis Maëlle rejointe à pied.
+func _verifier_le_depart() -> void:
+	var der = _histoire.deroulement
+	var depart := _joueur.global_position
+	await _attendre(2.0)
+	await _image("depart")
+	var etape: Dictionary = der.etape_en_cours()
+	var maelle := _pnj("pnj_villageoise")
+	var but := get_first_node_in_group("but_histoire") as Node3D
+	var ecran := _a_l_ecran(der, etape)
+	var carte := _sur_la_minimap(etape)
+	_noter("DÉPART : héros en %s ; étape %s « %s » ; à l'écran %s ; minimap %s ; repère du but %s ; Maëlle %s" % [_arrondi(depart),
+		der.cle_de_l_etape(), etape.get("journal", ""), "oui" if ecran else "NON", "oui" if carte else "NON",
+		(_arrondi(but.global_position) + ", " + _cote_et_distance(but.global_position)) if but != null else "AUCUN",
+		(_arrondi(maelle.global_position) + ", " + _cote_et_distance(maelle.global_position)) if maelle != null else "ABSENTE"])
+	if maelle == null:
+		return
+	var t0 := _temps
+	var pv_depart: int = _personnage().obtenir_pv()
+	var pv_min := pv_depart
+	var croises := {}
+	while _distance(maelle) > 3.0 and _temps - t0 < 300.0:
+		for e in get_nodes_in_group("ennemis"):
+			if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < 15.0 and not _mannequin(e):
+				croises[str(e.name)] = _arrondi((e as Node3D).global_position)
+		pv_min = mini(pv_min, _personnage().obtenir_pv())
+		var pas := Marker3D.new()
+		_scene.add_child(pas)
+		pas.global_position = _prochain_pas(maelle.global_position)
+		await _aller_vers(pas, 0.8, 1.5, true)
+		pas.queue_free()
+	var secondes := _temps - t0
+	await _image("maelle")
+	_noter("DÉPART : Maëlle %s en %.0f s à pied (de %s à %s, %.0f m à vol d'oiseau) ; vie %d → plus bas %d ; ennemis à moins de 15 m : %s" % [
+		"rejointe" if _distance(maelle) <= 3.0 else "PAS rejointe", secondes, _arrondi(depart), _arrondi(_joueur.global_position),
+		Vector2(depart.x - maelle.global_position.x, depart.z - maelle.global_position.z).length(), pv_depart, pv_min,
+		", ".join(PackedStringArray(croises.keys().map(func(k) -> String: return "%s en %s" % [k, croises[k]]))) if not croises.is_empty() else "aucun"])
+	_remarques.append("Départ : %s ; Maëlle %s en %.0f s à pied ; vie la plus basse %d sur %d ; ennemis croisés %d" % [_arrondi(depart),
+		"rejointe" if _distance(maelle) <= 3.0 else "PAS rejointe", secondes, pv_min, pv_depart, croises.size()])
+
+
+## L'écran tel quel (sans --headless, avec photos=) ; rien sinon.
+func _image(nom: String) -> void:
+	if _dossier_images == "" or DisplayServer.get_name() == "headless":
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dossier_images))
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image != null and not image.is_empty():
+		image.save_jpg(_dossier_images.path_join(nom + ".jpg"), 0.85)
+		_noter("image : %s" % _dossier_images.path_join(nom + ".jpg"))
+
+
 ## Le bloc sauté (passer=N) : de quête en quête par les commandes d'essai, sans jouer. Ce qui
 ## compte : pas de plantage, pas d'erreur de script, chaque quête commence et finit.
 func _passer_de_quete_en_quete() -> void:
@@ -1612,9 +1673,9 @@ func _mourir(ligne: Dictionary) -> void:
 	for cle: String in _auto.compte:
 		if _auto.compte[cle] != null and str(_auto.compte[cle]) not in ["{}", "[]", ""]:
 			garde.append(cle)
-	ligne["notes"].append("mort au niveau %d, %d quête(s) rendue(s) → niveau %d, %d rendue(s) ; reste : %s ; fantômes %d" % [
+	ligne["notes"].append("mort au niveau %d, %d quête(s) rendue(s) → niveau %d, %d rendue(s) ; reste : %s ; fantômes %d ; revenu en %s" % [
 		niveau, rendues, _personnage().obtenir_niveau(), _joueur_commun.quetes.total_rendues(),
-		", ".join(garde) if not garde.is_empty() else "rien", fantomes])
+		", ".join(garde) if not garde.is_empty() else "rien", fantomes, _arrondi(_joueur.global_position)])
 	_noter(ligne["notes"][-1])
 	if compte_avant.get("coffre") != null and compte_avant.get("coffre") != _auto.compte.get("coffre"):
 		ligne["bloque"] = "coffre personnel changé par la mort"
