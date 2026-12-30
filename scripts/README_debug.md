@@ -695,7 +695,7 @@ siège, elle s'ouvre avec la carte.
 - **✗ ça ne va pas** : la croix rouge prend une photo de l'écran et ouvre le chat pour dire
   quoi, si on veut (Entrée envoie, Échap envoie la photo seule). La ligne, le choix, la phrase,
   le lieu et la photo vont dans le chat (dossier `messages`, plus bas) et au journal de partie
-  (`[essai] avis`, `[terminal] remarque`). Rien ne part de l'ordinateur tout seul.
+  (`[avis]`, `[terminal] remarque`). Rien ne part de l'ordinateur tout seul.
 - Le même bouton une seconde fois retire l'avis. L'avis reste sur l'ordinateur de chacun.
 - **F2** passe à toutes les fiches d'essai, puis cache tout, puis revient à la liste.
 

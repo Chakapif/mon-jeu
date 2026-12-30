@@ -145,7 +145,7 @@ func donner_avis(id: String, avis: String) -> void:
 	for l in lignes:
 		if l["id"] == id:
 			ligne = l
-	get_node("/root/Debug").noter("essai", "avis : %s, %s, « %s », carte %s%s" % [
+	get_node("/root/Debug").noter("avis", "%s, %s, « %s », carte %s%s" % [
 		{VA: "✓ ça va", VA_PAS: "✗ ça ne va pas"}.get(avis, "retiré"), id, ligne.get("texte", ""), _carte, _ou_est_le_heros()])
 	_enregistrer()
 
@@ -416,7 +416,7 @@ func _suivre_la_demande(id: String, demande) -> void:
 # --- Cocher ------------------------------------------------------------------
 
 func _sur_ligne_notee(texte: String) -> void:
-	if texte.begins_with("[essai]") or not is_inside_tree():
+	if texte.begins_with("[essai]") or texte.begins_with("[avis]") or not is_inside_tree():
 		return  # les nôtres, ou la carte qui se ferme
 	var cochees := false
 	for id: String in _traces:

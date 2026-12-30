@@ -242,7 +242,7 @@ func juger(ligne: Dictionary, avis: String) -> void:
 	var chat := get_tree().get_first_node_in_group("terminal")
 	var titre := "✗ " + str(ligne["texte"])
 	if chat == null or not chat.capturer_et_commenter({"titre": titre, "a_tester": ligne["id"], "avis": voulu}):
-		get_node("/root/Debug").noter("essai", "avis : %s, sans photo ni phrase (chat occupé)" % ligne["id"])
+		get_node("/root/Debug").noter("avis", "%s : sans photo ni phrase, le chat est occupé" % ligne["id"])
 
 
 # Entre la minimap et les boutons du bas. Trop longue, elle défile.

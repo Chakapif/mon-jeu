@@ -189,7 +189,7 @@ func _essayer_les_avis() -> void:
 	root.get_node("Debug").ligne_notee.connect(noter)
 	var chat: Node = get_first_node_in_group("terminal")
 	chat.prendre_image = func() -> Image: return Image.create(64, 36, false, Image.FORMAT_RGB8)
-	var rangee := _panneau._contenu.get_node(ESSAYEE)
+	var rangee: Node = _panneau._contenu.get_node(ESSAYEE)
 	_verifier(rangee.has_node("Case") and rangee.has_node("Croix") and rangee.get_node("Case").button_pressed
 		and not rangee.get_node("Croix").button_pressed, "chaque ligne a son ✓ et sa ✗ ; la ligne déjà cochée montre ✓")
 	var mauvaise: Dictionary = _panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == MAUVAISE)[0]
@@ -197,7 +197,7 @@ func _essayer_les_avis() -> void:
 	await _images(10)
 	_verifier(_panneau.liste.avis_de(MAUVAISE) == Liste.VA_PAS and _panneau._contenu.get_node(MAUVAISE + "/Croix").button_pressed
 		and not _panneau._contenu.get_node(MAUVAISE + "/Case").button_pressed, "✗ : la ligne ne va pas, et ça se voit")
-	_verifier(notees.any(func(t: String) -> bool: return t.begins_with("[essai] avis : ✗") and MAUVAISE in t and mauvaise["texte"] in t and " en (" in t),
+	_verifier(notees.any(func(t: String) -> bool: return t.begins_with("[avis] ✗") and MAUVAISE in t and mauvaise["texte"] in t and " en (" in t),
 		"au journal : le choix, la ligne, son texte et le lieu")
 	_verifier(chat.est_ouvert(), "le chat s'ouvre pour dire quoi")
 	chat._commenter("la pierre reste éteinte")
