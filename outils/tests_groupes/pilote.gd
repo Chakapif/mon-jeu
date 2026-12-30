@@ -263,6 +263,9 @@ func _remettre() -> void:
 		arbre.root.move_child(noeud, mini(a.rang, arbre.root.get_child_count() - 1))
 	randomize()
 	await arbre.process_frame
+	# les singletons refaits ont refait leurs liaisons : c'est le nouvel état de départ
+	_liaisons_arbre = _liaisons(arbre)
+	_liaisons_racine = _liaisons(arbre.root)
 	print("%s PRET" % MARQUE)
 
 
