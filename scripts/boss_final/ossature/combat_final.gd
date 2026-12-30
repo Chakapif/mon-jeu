@@ -88,7 +88,6 @@ var _soin_du := 0.0      # le reste, moins d'un point de vie
 var _surveille := 0.0
 var _rappel := 0.0
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
-var _panneau := ""       # ce que le portail dit au joueur tout proche
 var _lectures := {}      # élément -> sa plateforme, lue d'avance (lecture_de_fond.gd)
 
 
