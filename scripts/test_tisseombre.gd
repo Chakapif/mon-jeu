@@ -180,7 +180,10 @@ func _style() -> void:
 	await _images(2)
 	var cape: MeshInstance3D = _banc.joueur.find_child("Heros_Cape", true, false)
 	_verifier(cape != null and cape.mesh != entiere and cape.get_surface_override_material(0) is ShaderMaterial, "sa cape est en lambeaux")
-	_verifier(_p.sorts.obtenir_barre() == Tisseombre.reglages()["barre"], "sa barre : %s" % [_p.sorts.obtenir_barre()])
+	# Le dash vient de l'esquive de l'arbre : pas encore apprise, sa case reste vide.
+	var voulue: Array = Tisseombre.reglages()["barre"].map(func(id: String) -> String:
+		return "" if id == "dash" and not _p.sorts.a_appris("dash") else id)
+	_verifier(_p.sorts.obtenir_barre() == voulue, "sa barre : %s" % [_p.sorts.obtenir_barre()])
 	_verifier(_donnees.vers_dictionnaire()["personnage"]["sorts"] == avant["personnage"]["sorts"], "la partie garde la vraie barre")
 	_verifier(_banc.scene.get_node("Hud").emplacements_sorts.size() >= 6, "six cases à l'écran")
 	var textes := Tisseombre.SORTS.slice(0, 3).map(func(id: String) -> String: return _banc.scene.get_node("Hud").fournisseur_donnees._detail_du_sort(id))

@@ -68,7 +68,7 @@ func _chaque_sort_a_sa_place() -> void:
 	# Un sort neuf, sans place : la même règle le voit.
 	var neuf := {"id": "sort_neuf_d_essai", "effet": "frappe"}
 	_verifier(_sert_ici(neuf) and not neuf["id"] in appris and not neuf["id"] in HORS_ARBRE, "un sort neuf sans place serait vu")
-	var soldat := Catalogue.arbre_talents().get("branches", []).filter(func(b: Dictionary) -> bool: return "soldat" in String(b["nom"]).to_lower())
+	var soldat: Array = Catalogue.arbre_talents().get("branches", []).filter(func(b: Dictionary) -> bool: return "soldat" in String(b["nom"]).to_lower())
 	_verifier(soldat.is_empty(), "le Soldat n'a pas d'onglet")
 
 
@@ -115,7 +115,7 @@ func _les_touches_vides() -> void:
 		_combat.get_node("CoupAutomatique").engagee = false
 		await _images(5)
 		_faux.lignes.clear()
-		var mana := _combat.stats.mana_courante
+		var mana: int = _combat.stats.mana_courante
 		var partis := 0
 		for i in 6:
 			if _combat.lancer_case(i):
@@ -123,7 +123,7 @@ func _les_touches_vides() -> void:
 			await _secondes(0.3)
 		_verifier(partis == 0 and _perdus(e) == 0 and _combat.stats.mana_courante >= mana and not _combat.bouclier_leve(),
 			"%s : aucune touche ne part (%d), aucun dégât (%d)" % [arme, partis, _perdus(e)])
-		var dites := _faux.lignes.filter(func(l: String) -> bool: return "geste demandé, pas appris" in l)
+		var dites: Array = _faux.lignes.filter(func(l: String) -> bool: return "geste demandé, pas appris" in l)
 		_verifier(dites.size() == 6, "%s : au journal, six fois « geste demandé, pas appris » (%d)" % [arme, dites.size()])
 		# L'attaque automatique, elle, frappe.
 		_combat.get_node("CoupAutomatique").engagee = true
