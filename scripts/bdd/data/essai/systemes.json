@@ -156,6 +156,7 @@
 	"gobelin_voleur": true,
 	"lieu_feux": true,
 	"lieu_tumulus": true,
+	"lieu_tombe_du_geant": true,
 	"lieu_village_abandonne": true,
 	"camera_dos_au_mur": true,
 	"choix_allumes": true,
