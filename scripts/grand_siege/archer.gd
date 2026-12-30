@@ -114,21 +114,35 @@ func _voit(la: Vector3) -> bool:
 func _decocher(la: Vector3) -> void:
 	var visee: Variant = _cible
 	var part := float(_regles["arc"]["part"])
+	nuit.noter("un archer en (%.1f, %.1f, %.1f) tire sur %s, à %.0f m" % [global_position.x, global_position.y, global_position.z, _qui(visee), global_position.distance_to(la)])
 	nuit.fleches.tirer(_pose.main_gauche.origin, la, func() -> void: _toucher(visee, part))
 	_vise = 0.0
 	_recharge = float(_regles["arc"]["recharge_s"]) * nuit.hasard.randf_range(0.8, 1.25)
 
 
 func _toucher(visee: Variant, part: float) -> void:
-	if visee is Vector3 or not is_instance_valid(visee):
+	if visee is Vector3:
+		nuit.noter("une flèche tombe dans l'armée, en (%.0f, %.0f)" % [visee.x, visee.z])
+		return
+	if not is_instance_valid(visee) or (visee is Node3D and not visee.est_vivant()) or (not visee is Node3D and visee.mort >= 0.0):
+		nuit.noter("une flèche manque : %s est déjà à terre" % _qui(visee))
 		return
 	if visee is Node3D:
-		if visee.est_vivant():
-			# Un chef ou une brute n'est pas à eux : la flèche y compte dix fois moins.
-			var compte := part if nuit.est_un_soldat(visee) else part * 0.1
-			Mission.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
+		# Un chef ou une brute n'est pas à eux : la flèche y compte dix fois moins.
+		var compte := part if nuit.est_un_soldat(visee) else part * 0.1
+		Mission.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
 	else:
-		nuit.flot.blesser(visee, part)
+		nuit.flot.blesser(visee, part, "un archer", "une flèche")
+
+
+func _qui(visee: Variant) -> String:
+	if visee is Vector3:
+		return "l'armée"
+	if not is_instance_valid(visee):
+		return "un ennemi disparu"
+	if visee is Node3D:
+		return get_node("/root/Debug").id_de(visee)
+	return "le soldat %d de la foule" % visee.numero
 
 
 func _process(delta: float) -> void:

@@ -37,6 +37,7 @@ class Soldat:
 	var coup := 0.0           # s avant de frapper à nouveau
 	var mort := -1.0          # s depuis sa chute
 	var perdu := false        # il n'a plus de route
+	var numero := 0           # pour le journal
 
 var nuit: Node3D
 var soldats: Array[Soldat] = []
@@ -50,6 +51,7 @@ var _matiere: ShaderMaterial
 var _attendent: Array[Dictionary] = []   # {dans, route, origine} : le reste de la vague en cours
 var _vague_dans := 0.0
 var _echange_dans := 0.0
+var _numeros := 0                         # chacun le sien, au journal
 
 
 func _ready() -> void:
@@ -109,22 +111,35 @@ func le_plus_pres(ici: Vector3, rayon: float) -> Soldat:
 	return choisi
 
 
-func blesser(s: Soldat, part: float) -> void:
+func blesser(s: Soldat, part: float, de := "", avec := "") -> void:
 	if s.mort >= 0.0:
 		return
+	var avant := s.vie
 	s.vie -= part
+	_noter("%s blesse %s : %s, %d %% de vie en moins, il lui en reste %d %%" % [de, _nom(s), avec, roundi(100 * minf(part, avant)), roundi(100 * maxf(s.vie, 0.0))])
 	if s.vie <= 0.0:
 		s.mort = 0.0
+		_noter("%s tombe sous %s" % [_nom(s), de])
 
 
 ## Fait tomber tous ceux pour qui [param lequel] rend vrai ; combien.
-func faucher(lequel: Callable) -> int:
+func faucher(lequel: Callable, par: String) -> int:
 	var tombes := 0
 	for s in debout():
 		if lequel.call(s.ou):
 			s.mort = 0.0
 			tombes += 1
+			_noter("%s tombe sous %s" % [_nom(s), par])
 	return tombes
+
+
+# Une ligne au journal du jeu, sans charger l'histoire de la nuit, que le bilan relit.
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("siege", "%d:%02d %s" % [int(nuit.heure) / 60, int(nuit.heure) % 60, texte])
+
+
+func _nom(s: Soldat) -> String:
+	return "le soldat %d de la foule, en (%.1f, %.1f, %.1f)" % [s.numero, s.ou.x, s.ou.y, s.ou.z]
 
 
 # --- Entrer ----------------------------------------------------------------------------
@@ -152,7 +167,9 @@ func _faire_entrer(delta: float) -> void:
 		a["dans"] -= delta
 		if a["dans"] <= 0.0:
 			_attendent.erase(a)
-			ajouter(nuit.suite.passage(a["par"], a["file"]))
+			var s := ajouter(nuit.suite.passage(a["par"], a["file"]))
+			if s != null:
+				_noter("%s entre par %s" % [_nom(s), "la brèche" if a["par"] == "breche" else "la porte"])
 
 
 ## Un soldat de plus. [param route] : ses premiers pas ; il cherche ensuite son chemin.
@@ -168,6 +185,8 @@ func ajouter(route: PackedVector3Array) -> Soldat:
 	s.regard = PI if route.size() > 1 and route[1].z < route[0].z else 0.0
 	soldats.append(s)
 	entres += 1
+	_numeros += 1
+	s.numero = _numeros
 	return s
 
 
@@ -297,6 +316,7 @@ func _frapper(s: Soldat, delta: float) -> void:
 	if s.coup <= 0.0:
 		s.coup = float(_regles["cadence_s"]) * nuit.hasard.randf_range(0.85, 1.15)
 		s.but.recevoir(int(_regles["degats"]), null)
+		_noter("%s frappe %s : %d, il lui reste %d sur %d" % [_nom(s), s.but.nom, int(_regles["degats"]), s.but.pv, s.but.pv_max])
 
 
 # --- Simple ou vrai --------------------------------------------------------------------
@@ -335,6 +355,7 @@ func _rendre_vrai(s: Soldat) -> void:
 	ennemi.poste = ennemi.global_position
 	nuit.envoyer(ennemi, null)
 	soldats.erase(s)
+	_noter("%s devient un vrai ennemi, %s, près du héros" % [_nom(s), get_node("/root/Debug").id_de(ennemi)])
 
 
 func _rendre_simple(ennemi: CharacterBody3D) -> void:
@@ -345,6 +366,7 @@ func _rendre_simple(ennemi: CharacterBody3D) -> void:
 	s.regard = ennemi.modele_racine.rotation.y
 	s.vie = float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max
 	nuit.oublier(ennemi)
+	_noter("%s, loin du héros, redevient %s" % [get_node("/root/Debug").id_de(ennemi), _nom(s)])
 	ennemi.queue_free()
 
 

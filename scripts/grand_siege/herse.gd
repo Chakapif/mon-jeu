@@ -160,7 +160,7 @@ func _retomber() -> void:
 	etat = Etat.BASSE
 	_brute_dans = float(_regles["brute"]["encore_s"])
 	_glisser(0.0, 0.22, Tween.EASE_IN)
-	var ecrases: int = nuit.flot.faucher(_dessous)
+	var ecrases: int = nuit.flot.faucher(_dessous, "la herse qui retombe")
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		if _dessous(ennemi.global_position):
 			ecrases += 1

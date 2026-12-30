@@ -164,9 +164,11 @@ func _tenir(delta: float) -> void:
 func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
 	var part := float(_regles["frappe_part"])
 	if simple != null:
-		nuit.flot.blesser(simple, part)
+		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
 	elif nuit.est_un_soldat(ennemi):
 		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
+	else:  # un chef ou une brute : sa lance n'y fait rien
+		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))
 
 
 func _tourner(vers: Vector3, delta: float) -> void:
