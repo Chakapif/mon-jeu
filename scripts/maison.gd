@@ -43,7 +43,7 @@ const MEUBLES := {
 ## entrer dans un mur.
 const DESSINS := {
 	"lit": AABB(Lit.PLACE - Vector3(0.64, 0.0, 0.99), Vector3(1.28, 1.4, 1.98)),
-	"coffre": AABB(Vector3(-0.73, 0.0, -1.01), Vector3(1.46, 1.13, 0.91)),
+	"coffre": AABB(Vector3(-0.73, 0.0, -1.07), Vector3(1.46, 1.13, 0.97)),  # couvercle ouvert compris
 }
 ## Du milieu d'une case aux rondins, qui avancent plus loin que EPAISSEUR_MUR.
 const DEDANS := Plan.CASE / 2.0 - 0.4
