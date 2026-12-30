@@ -372,7 +372,7 @@ func _tester_en_jeu() -> void:
 
 	# Sac plein : l'objet reste porté.
 	hud.objet_utilise.emit(pieces["casque"])
-	joueur.inventaire.ajouter("dague", 24 - joueur.inventaire.places_prises())
+	joueur.inventaire.ajouter("dague", joueur.inventaire.nombre_de_cases() - joueur.inventaire.places_prises())
 	await _images()
 	await _clic_droit(_case(panneau, "casque"))
 	_verifier(p.equipement.obtenir("casque") == pieces["casque"], "sac plein : le casque reste sur la tête")

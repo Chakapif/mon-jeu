@@ -382,7 +382,7 @@ func _tester_en_jeu() -> void:
 	joueur.inventaire.vider()
 	joueur.inventaire.ajouter("arc")
 	joueur.equiper("arme", "arc")
-	joueur.inventaire.ajouter("potion_vie", 24 * 20)
+	joueur.inventaire.ajouter("potion_vie", joueur.inventaire.nombre_de_cases() * 20)
 	corps[0].butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	_verifier(not fouille.fouiller(corps[0]) and corps[0].butin["id"] == "epee", "sac plein : l'épée attend sur le corps")
 	joueur.inventaire.retirer("potion_vie", 24 * 20 - 1)
