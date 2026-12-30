@@ -95,7 +95,9 @@ func voler(delta: float) -> void:
 		# Il monte ; il descend s'il est déjà sous le milieu et loin du sol.
 		Input.action_press("descendre" if ici.y + 1.0 < attaque._haut and ici.y > sol.y + 8.0 else "sauter")
 		return
-	for boule: Node3D in volant._boules:
+	for boule: Variant in volant._boules:  # sans type : une boule a pu s'éteindre depuis
+		if not is_instance_valid(boule):
+			continue
 		var vers: Vector3 = ici + Vector3.UP - boule.global_position
 		if vers.length() < 14.0 and vers.dot(boule.direction) > 0.0 and vers.cross(boule.direction).length() < 3.0:
 			_marcher_vers(ici + _de_cote(ici, boule.global_position, boule.direction) * 5.0)

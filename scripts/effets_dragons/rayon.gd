@@ -25,7 +25,7 @@ func allumer(reglages: Dictionary, matiere: Dictionary) -> void:
 ## [param tete] : la part du trajet que le feu a atteinte ; [param queue] : celle qu'il a quittée.
 func tendre(bouche: Vector3, impact: Vector3, temps: float, tete := 1.0, queue := 0.0) -> void:
 	visible = tete > 0.0 and queue < 1.0
-	if not visible:
+	if not visible or material_override == null:
 		return
 	for reglage: Array in [["bouche", bouche], ["impact", impact], ["temps", temps], ["tete", minf(tete, 1.0)], ["queue", maxf(queue, 0.0)]]:
 		material_override.set_shader_parameter(reglage[0], reglage[1])
