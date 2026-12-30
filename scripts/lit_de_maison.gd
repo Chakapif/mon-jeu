@@ -28,7 +28,7 @@ const ECHELLE := Vector3(0.78, 0.9, 0.97)
 const TAILLE := Vector3(1.17, 0.62, 1.98)
 ## Du milieu de la case au milieu du lit, et à l'endroit où l'on se lève.
 const PLACE := Vector3(-0.42, 0.0, 0.0)
-const COTE_LIBRE := Vector3(0.6, 0.05, 0.0)
+const COTE_LIBRE := Vector3(0.52, 0.05, 0.0)
 const BIBLIOTHEQUE := "lit"  # animation_chevalier.gd s'efface devant elle
 const GESTES := ["Lie_Down", "Lie_Idle", "Lie_StandUp"]
 const FICHIER_GESTES := "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"

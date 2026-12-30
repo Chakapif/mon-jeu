@@ -22,6 +22,7 @@
 	"tout_perdu_a_la_mort": false,
 	"chateau_cassable": false,
 	"maison_attaquee": false,
+	"lit_et_coffre": false,
 	"chemins_des_iles": false,
 	"loup_compagnon": false,
 	"ton_fantome": false,
