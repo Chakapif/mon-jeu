@@ -366,6 +366,8 @@ func endroit() -> String:
 	if ou_etape == "ici":
 		return "Ici."
 	var lieu := ou_etape if ou_etape != "" else str(fiche.get("lieu", ""))
+	if _deja_dans_la_consigne(lieu):
+		lieu = ""  # la consigne le dit déjà : le repère n'ajoute que la distance et le côté
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
@@ -373,6 +375,17 @@ func endroit() -> String:
 			DIRECTIONS[posmod(roundi(ecart.angle() / (PI / 4.0)), 8)]]
 		return ("%s · %s" % [lieu, ici]) if lieu != "" else ici
 	return lieu.substr(0, 1).to_upper() + lieu.substr(1)
+
+
+## Vrai si la consigne de l'étape dit déjà [param lieu] (« Reviens au bord de la route, là où tu
+## t'es levé. » et « au bord de la route, là où tu t'es levé ») : on ne l'écrit pas deux fois.
+func _deja_dans_la_consigne(lieu: String) -> bool:
+	var coeur := lieu.strip_edges().to_lower().trim_suffix(".")
+	for devant: String in ["à la ", "à l'", "au ", "aux ", "à ", "dans ", "sur ", "près de ", "devant "]:
+		if coeur.begins_with(devant):
+			coeur = coeur.substr(devant.length())
+			break
+	return coeur.length() >= 4 and _consigne().to_lower().contains(coeur)
 
 
 func _ecrire_l_endroit() -> void:
