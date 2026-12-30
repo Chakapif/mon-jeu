@@ -1092,6 +1092,7 @@ func _lire_chateau(lu, abimes: Array) -> Dictionary:
 		var coups = murs[nom]
 		if coups is Array and coups.size() == 2 and coups.all(_est_un_nombre_de_coups):
 			bon["murs"][nom] = [int(coups[0]), int(coups[1])]
+	preload("res://scripts/murs_dans_la_partie.gd").lire_les_morceaux(murs, bon["murs"])
 	for nom in portes if portes is Dictionary else {}:
 		var porte = portes[nom]
 		if porte is Dictionary and _est_un_nombre_de_coups(porte.get("coups")) and porte.get("ouverte") is bool:

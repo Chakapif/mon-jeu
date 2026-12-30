@@ -1,6 +1,8 @@
 {
-	"_": "Réglages de murs_cassables.gd. murs : noms des pans droits de chateau.tscn qui se cassent. isoles : pans posés à part. La brèche s'ouvre au milieu d'une moitié de pan, à centre_m du contrefort.",
+	"_": "Réglages de murs_cassables.gd. murs : noms des pans droits de chateau.tscn qui se cassent. isoles : pans posés à part. coups : ce que tient chaque moitié d'un pan ; la brèche s'ouvre au milieu, à centre_m de la tour. tour : celle entre les deux moitiés ; coups_isolee, quand les deux sont déjà percées ; en tombant, elle emporte marge_m de mur de chaque côté. reste : les bouts de mur de chaque côté d'une brèche ; plus court que tient_seul_m et tenu par rien, un bout tombe tout seul. PROVISOIRE.",
 	"coups": 3,
+	"tour": {"coups": 5, "coups_isolee": 2, "marge_m": 0.5},
+	"reste": {"coups": 1, "tient_seul_m": 2.0},
 	"centre_m": 6.3,
 	"largeur_m": 6.0,
 	"murs": [],
