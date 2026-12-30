@@ -120,7 +120,11 @@ func _une_ancienne_sauvegarde() -> void:
 func _les_textes() -> void:
 	print("\n-- Les textes --")
 	var fautes := []
-	var mots := RegEx.create_from_string("(?i)b[uû]cheron|b[uû]che|couper|\\bbois\\b")
+	# « Bûcher » est un autre mot : un feu d'alarme de la carte d'essai, rien à couper.
+	var mots := RegEx.create_from_string("(?i)b[uû]cheron|b[uû]che(?!rs?\\b)|couper|\\bbois\\b")
+	var interdits := ["le bûcheron", "des bucherons", "une bûche", "dix bûches", "une buche", "couper un arbre", "du bois"]
+	_verifier(interdits.all(func(mot: String) -> bool: return mots.search(mot) != null)
+		and mots.search("Garde un bûcher d'alarme, sept bûchers") == null, "les mots cherchés, sans confondre bûche et bûcher")
 	for chemin: String in ["luthien.json", "quetes.json", "essai/quetes.json", "jeanzantest/quetes.json",
 			"pnjs.json", "essai/pnjs.json", "jeanzantest/pnjs.json"]:
 		var texte := FileAccess.get_file_as_string("res://scripts/bdd/data/" + chemin)
