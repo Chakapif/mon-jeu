@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/vieille_bete.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/creatures/vieille_bete/vieille_bete_peau.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/creatures/elephant_sauvage/elephant_sauvage_peau_relief.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/creatures/vieille_bete/cuir_relief.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/nature/lichen.webp" id="5"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/image = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/cuir = ExtResource("4")
+shader_parameter/lichen = ExtResource("5")
