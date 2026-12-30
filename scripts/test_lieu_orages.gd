@@ -11,8 +11,9 @@ const Porteur := preload("res://scripts/lieux/porteur.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
-const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "calme", "mort", "combats", "fautifs"]
+const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -351,6 +352,41 @@ func _quitte() -> void:
 		"parti : il redevient pierre, entier")
 	await _attendre(1.0)
 	_verifier(_lieu._en_main() == null, "la lance ne sort pas du cercle")
+
+
+# Les vagues viennent d'elles-mêmes : celle qui s'annonce attend la fin du combat, et le
+# gardien ne se réveille pas tant qu'une autre est là.
+func _vague() -> void:
+	await _neuf()
+	Horloge.imposee = 1
+	var horloge := Horloge.new()
+	_monde.add_child(horloge)
+	horloge.est_la.connect(func(_id: String, _rang: int) -> void: pass)
+	horloge._commencer_les_signes("vagues")
+	var annoncee: float = horloge.dans("vagues")
+	await _attendre(3.0)
+	_verifier(horloge.dans("vagues") < annoncee - 1.0, "une vague s'annonce, là dans %.0f s" % horloge.dans("vagues"))
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
+	await _jusqu_a(func() -> bool: return _lieu.engage, 5.0)
+	root.get_node("Joueur").personnage.restaurer_tout()
+	var alors: float = horloge.dans("vagues")
+	_lui._reste = 1000.0
+	await _attendre(6.0)
+	_verifier(_lieu.engage and horloge.pourquoi_arretee() == "combat de boss" and is_equal_approx(horloge.dans("vagues"), alors),
+		"le combat commence : la vague attend, toujours à %.0f s" % alors)
+	_heros.global_position = _lui.centre + Vector3(0.0, 0.2, 60.0)
+	await _jusqu_a(func() -> bool: return not _lieu.engage, 10.0)
+	await _attendre(2.0)
+	_verifier(horloge.dans("vagues") < alors, "le combat fini, elle reprend sa route")
+	horloge._faire_arriver("vagues")
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
+	await _attendre(3.0)
+	_verifier(not _lieu.engage and _lui.fait_quoi == _lui.Gardien.ETEINT, "une vague est là : le gardien reste de pierre")
+	horloge.finir("vagues")
+	await _jusqu_a(func() -> bool: return _lieu.engage, 5.0)
+	_verifier(_lieu.engage, "elle est finie : il se réveille")
+	Horloge.imposee = 0
+	horloge.free()
 
 
 # Gagné une fois, le lieu reste changé.
