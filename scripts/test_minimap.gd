@@ -125,6 +125,14 @@ func _tester_positions() -> void:
 	_verifier(_mini.direction_joueur().distance_to(Vector2.RIGHT) < 0.01, "flèche vers l'est quand le chevalier regarde +x")
 	knight.rotation.y = PI
 	_verifier(_mini.direction_joueur().distance_to(Vector2.UP) < 0.01, "flèche vers le nord quand le chevalier regarde -z")
+	# Comme planeur.gd en plein piqué : le corps plonge au-delà de la verticale, et penche.
+	var ordre := knight.rotation_order
+	knight.rotation_order = EULER_ORDER_YZX
+	for penche: float in [80.0, 130.0]:
+		knight.rotation = Vector3(deg_to_rad(penche), PI, deg_to_rad(25.0))
+		_verifier(_mini.direction_joueur().distance_to(Vector2.UP) < 0.01, "toujours vers le nord, le corps penché de %.0f°" % penche)
+	knight.rotation_order = ordre
+	knight.rotation = Vector3(0.0, PI, 0.0)
 
 	var ennemi := _un_ennemi()
 	ennemi.global_position = _joueur.global_position + Vector3(20, 0, -10)
