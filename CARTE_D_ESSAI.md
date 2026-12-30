@@ -11,6 +11,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Images par seconde à l'écran | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
+| Isaure : épée à deux mains, marteau et lance | jouable |
 | Arc et arbalète | jouable |
 | De vraies armes pour le héros | jouable |
 | Attaque 1 en zone (test) | jouable |
@@ -63,7 +64,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dégâts reçus, sur la barre de vie | pris dans le jeu |
 | Déplacements fins | jouable |
 | Ranger sa barre de sorts | jouable |
-| Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
+| Isaure : chaque arme et chaque bouclier en deux qualités | écarté |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Le dragon volant s'appelle Vorndrak | jouable |
@@ -171,6 +172,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le sorcier des portails est le roi déchu | jouable |
 | La salve de runes dorée | jouable |
 | Runes des boss | jouable |
+| Dague rapide, épée moyenne, hache lente | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
 | Le Soldat du futur | jouable |
@@ -269,6 +271,24 @@ Un point par niveau, à dépenser dans trois branches et une partie commune. Les
 | Tous les talents agissent, quelle que soit la tenue | true | true | `scripts/bdd/data/talents.json` |
 | Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
 | Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
+
+## Isaure : épée à deux mains, marteau et lance
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Trois nouvelles armes à deux mains. L'épée fauche large devant toi, le marteau écrase et fait reculer tout autour de sa cible, la lance touche de loin et traverse. Avec elles, pas de bouclier : sa case est verrouillée et il part dans le sac. La même touche fait parer avec l'arme : la moitié des dégâts passe, jamais plus de 2 % de ta vie par parade, et ni étourdissement ni recul. L'arc et l'arbalète ne changent pas.
+
+- **Où** : Chez Isaure, dans la cour du château, et dans le butin.
+- **Comment l'essayer** : Acheter l'une des trois à Isaure et l'équiper d'un clic droit : le bouclier va dans le sac, sa case montre un cadenas. Frapper un groupe de squelettes, puis parer un gros coup.
+- **Pour le mettre dans le jeu** : Mettre "armes_a_deux_mains": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Demande « rythme_des_armes » pour que chaque arme se joue autrement.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rythme, force, portée, zone et recul de chaque arme | 1.4 | 1.4 | `scripts/bdd/data/objets.json` |
+| Marteau : part du coup dans l'onde de choc | 0.4 | 0.4 | `scripts/bdd/data/objets.json` |
+| Lance : portée (m) | 4 | 4 | `scripts/bdd/data/objets.json` |
+| Part des dégâts qui passe quand on pare avec l'arme | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Une parade avec l'arme ne coûte jamais plus que cette part de la vie | 2 | 2 | `scripts/bdd/data/capacites.json` |
 
 ## Arc et arbalète
 
@@ -1106,9 +1126,9 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 
 ## Isaure : chaque arme et chaque bouclier en deux qualités
 
-**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+**État** : écarté (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.
+Éteint : de nouveaux types d'armes à la place. Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.
 
 - **Où** : Chez Isaure, dans la cour du château.
 - **Comment l'essayer** : Clic droit sur Isaure, onglet « Acheter » : chaque arme y est deux fois.
@@ -2955,6 +2975,27 @@ Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de l
 | Temps pour s'écarter (s) | 1 | 1 | `scripts/bdd/data/runes_boss.json` |
 | Dégâts de la salve (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/runes_boss.json` |
 | Extinction de près : une rune toutes les (s) | 0.5 | 0.5 | `scripts/bdd/data/runes_boss.json` |
+
+## Dague rapide, épée moyenne, hache lente
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux. Sur un seul ennemi, elles se valent. La hache touche aussi les ennemis voisins, pour une part du coup seulement ; l'épée un peu, la dague jamais. Une arme lente attend plus longtemps entre deux coups, mais ne ralentit ni le héros ni ses gestes.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Équiper une dague puis une hache, et frapper un mannequin du coin d'essai ; puis un groupe de squelettes. L'info-bulle de l'arme dit son rythme.
+- **Pour le mettre dans le jeu** : Mettre "rythme_des_armes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter « rythme » et « balayage » de scripts/bdd/data/essai/objets.json dans scripts/bdd/data/objets.json. Demande « regle_degats » pour que les trois armes se valent.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dague : rythme (×) | — | 0.6 | `scripts/bdd/data/objets.json` |
+| Épée : rythme (×) | — | 1 | `scripts/bdd/data/objets.json` |
+| Hache : rythme (×) | — | 1.5 | `scripts/bdd/data/objets.json` |
+| Épée : part du coup aux voisins | — | 0.15 | `scripts/bdd/data/objets.json` |
+| Hache : part du coup aux voisins | — | 0.3 | `scripts/bdd/data/objets.json` |
+| Dague : portée du coup (m) | — | 2 | `scripts/bdd/data/objets.json` |
+| Hache : recul de chaque coup (m) | — | 0.5 | `scripts/bdd/data/objets.json` |
+| Recul de la touche 1 : au plus tant de fois celui de l'épée | 1.5 | 1.5 | `scripts/bdd/data/reglages.json` |
 
 ## Signes en fer forgé
 
