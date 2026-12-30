@@ -208,7 +208,7 @@ func renverser() -> void:
 	for g: Dictionary in _grimpeurs:
 		if _vit(g["ennemi"]):
 			tombes += 1
-			g["ennemi"].subir_degats(10000000)
+			Mission.blesser(g["ennemi"], 10000000, "échelle", "chute avec elle")
 	_grimpeurs.clear()
 	_passer(Echelle.TOMBE)
 	nuit.armee.file(rang, false)
