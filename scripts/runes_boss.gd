@@ -27,13 +27,14 @@ const MATIERE := preload("res://scripts/rune_gravee.gdshader")
 const EN_L_AIR := 4.0  # m au-dessus du sol : le joueur vole
 const ANNONCE_A_PARER := "res://scenes/effets_zone/annonce.tscn"
 const RETENUE := 0.2     # s : toutes allumées mais retenues, elles réessaient
-## Les traits de chaque rune : [x, y, x, y], de -1 à 1.
+## Les traits de chaque signe : [x, y, x, y], de -1 à 1, quatre au plus. Des signes inventés
+## pour ce jeu : jamais une vraie rune nordique, plusieurs ont servi d'emblèmes aux nazis.
 const TRAITS := [
-	[[-0.3, -0.8, -0.3, 0.8], [-0.3, 0.8, 0.4, 0.45], [-0.3, 0.2, 0.4, -0.1]],
-	[[0.0, -0.8, 0.0, 0.8], [0.0, 0.8, -0.45, 0.3], [0.0, 0.8, 0.45, 0.3]],
-	[[-0.35, -0.8, -0.35, 0.8], [0.35, -0.8, 0.35, 0.8], [-0.35, 0.35, 0.35, -0.35]],
-	[[-0.4, 0.7, 0.4, -0.7], [0.4, 0.7, -0.4, -0.7]],
-	[[-0.3, -0.8, -0.3, 0.8], [-0.3, 0.8, 0.35, 0.4], [0.35, 0.4, -0.3, 0.0], [-0.3, 0.0, 0.35, -0.8]],
+	[[-0.5, 0.65, 0.5, 0.65], [-0.5, 0.0, 0.15, 0.0], [-0.5, -0.65, -0.15, -0.65]],  # trois marches
+	[[-0.5, 0.75, 0.0, -0.1], [0.5, 0.75, 0.0, -0.1], [-0.35, -0.65, 0.35, -0.65]],  # la coupe
+	[[0.4, 0.75, -0.35, 0.4], [-0.35, 0.4, -0.35, -0.4], [-0.35, -0.4, 0.4, -0.75], [0.2, 0.25, 0.2, -0.25]],  # le croissant
+	[[-0.5, 0.75, 0.5, 0.75], [0.0, 0.35, 0.0, -0.35], [-0.5, -0.75, 0.5, -0.75]],  # le pilier
+	[[-0.5, -0.7, -0.5, 0.1], [0.0, -0.3, 0.0, 0.8], [0.5, -0.7, 0.5, 0.1]],  # les trois flammes
 ]
 
 ## Une rune s'allume ou s'éteint.
