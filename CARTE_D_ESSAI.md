@@ -2121,7 +2121,7 @@ Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur a
 
 **État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
 
-Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles ne changent pas : même place, même taille, même bois, même pierre.
+Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles gardent leur taille, leur bois et leur pierre, et leur place aussi, sauf ceux qui étaient sur une route : ils sont juste à côté.
 
 - **Où** : Partout sur la carte d'essai : la forêt du départ, les rochers de la plaine et des collines.
 - **Comment l'essayer** : Marcher dans la forêt, abattre un arbre, casser un rocher. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
