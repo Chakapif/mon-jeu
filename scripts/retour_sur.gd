@@ -14,6 +14,7 @@ extends Node
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
@@ -49,6 +50,7 @@ func _init() -> void:
 func _ready() -> void:
 	# Le joueur et l'écran de la carte neuve doivent être prêts.
 	Immortel.reprendre.call_deferred(get_tree())
+	AttaqueFixee.reprendre.call_deferred(get_tree())
 	# Après les nœuds de la carte : lieu_vivant.gd a une commande du même nom, moins complète.
 	if ResourceLoader.exists(COMMANDES):
 		load(COMMANDES).ajouter("lieu", "t'emmène où tu veux, en lieu sûr (seule : la liste des lieux)",
