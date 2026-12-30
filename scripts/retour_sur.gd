@@ -21,7 +21,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const COMMANDES := "res://scripts/commandes_terminal.gd"
 const SYSTEME := "retour_sur"
 const CHEMIN := "res://scripts/bdd/data/retour_sur.json"
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const GROUPE := &"retour_sur"
 const SOL_M := 1.5    # le sol doit être à moins de ça sous les pieds
 const EAU_M := 0.5    # de l'eau jusqu'aux genoux, pas plus
@@ -174,7 +174,7 @@ func ennemi_le_plus_proche(point: Vector3) -> float:
 # Le plus proche qui soit sûr ; si aucun ne l'est, le plus loin des ennemis.
 func _refuge(corps: CharacterBody3D, voulu: Vector3) -> Dictionary:
 	var refuges := []
-	for lieu: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+	for lieu: Dictionary in MarcheVersLeNord.lieux():
 		if _reglages["refuges"].has(lieu["id"]):
 			var ici := Vector3(lieu["x"], 0.0, lieu["z"])
 			var sol: Variant = _sol(corps, ici, HAUT_M, HAUT_M)
