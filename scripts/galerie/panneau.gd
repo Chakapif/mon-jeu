@@ -124,10 +124,16 @@ func _montrer_le_candidat(sujet: String, etal: Node3D) -> void:
 	_commentaire.text = _enregistre
 	_gestes.clear()
 	for geste: String in etal.gestes():
-		_gestes.add_item(_reglages["gestes"].get(geste, geste))
+		var nom := nom_du_geste(geste, _reglages)
+		_gestes.add_item(nom if nom != "" else geste.get_file())
 		_gestes.set_item_metadata(-1, geste)
 	if _gestes.item_count == 0:
 		_gestes.add_item("Aucun geste", null, false)
+
+
+## En français, sans le nom de sa bibliothèque ; "" s'il n'est pas dans les réglages.
+static func nom_du_geste(geste: String, reglages: Dictionary) -> String:
+	return reglages["gestes"].get(geste.get_file(), "")
 
 
 func dire(texte: String) -> void:

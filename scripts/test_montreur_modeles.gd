@@ -8,12 +8,14 @@ extends SceneTree
 
 const Montrer := preload("res://scripts/montrer.gd")
 const Etal := preload("res://scripts/galerie/etal.gd")
+const Panneau := preload("res://scripts/galerie/panneau.gd")
 const IMAGES := 36           # images laissées à un geste pour bouger
 const BOUGE := 0.004         # part de sa taille
 
 var _nb := 0
 var _echecs := 0
 var _monde: Node3D
+var _reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/galerie.json"))
 
 
 func _initialize() -> void:
@@ -44,6 +46,8 @@ func _un_modele(fiche: Dictionary) -> void:
 	_monde.add_child(etal)
 	_verifier(etal.poser_du_jeu(), "%s est là" % fiche["id"])
 	var figes := []
+	var sans_nom := etal.gestes().filter(func(g: String) -> bool: return Panneau.nom_du_geste(g, _reglages) == "")
+	_verifier(sans_nom.is_empty(), "%s : ses gestes ont un nom français, sauf %s" % [fiche["id"], sans_nom])
 	for geste: String in etal.gestes():
 		etal.jouer(geste, true)
 		if await _bouge(etal) < BOUGE:
