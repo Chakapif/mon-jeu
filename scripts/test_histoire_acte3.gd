@@ -14,6 +14,8 @@ const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
 const AppelDuLac := preload("res://scripts/histoire/acte3/appel_du_lac.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
+const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 
 const MIENNES := [12, 13, 14, 15]
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!", "soldat du futur"]
@@ -42,9 +44,41 @@ func _lancer() -> void:
 	await _tester_le_visiteur("dos")
 	_tester_le_rechargement()
 	await _tester_l_acte()
+	_tester_le_signe_du_butin()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
+
+
+# Combat de la 14 : un dragon sort d'un portail (mise_en_scene.gd coupe son corps) avec le signe
+# d'un butin sur lui. Le signe garde son dessin ; sans dessin, grandir() ne fait rien.
+func _tester_le_signe_du_butin() -> void:
+	print("\n-- 14 : le signe d'un butin, sur un dragon qui sort d'un portail --")
+	var corps := Node3D.new()
+	root.add_child(corps)
+	var peau := MeshInstance3D.new()
+	peau.mesh = BoxMesh.new()
+	corps.add_child(peau)
+	var etiquette := Label3D.new()
+	etiquette.name = "SigneButin"
+	corps.add_child(etiquette)
+	var signe := MeshInstance3D.new()
+	signe.name = Signes.NOM
+	signe.mesh = QuadMesh.new()
+	signe.material_override = ShaderMaterial.new()
+	signe.set_meta("genre", "butin")
+	etiquette.add_child(signe)
+	var mise: Node3D = MiseEnScene.new()
+	var avant: Array = mise._couper(corps, corps.global_position, Vector3.RIGHT)
+	_verifier(signe.material_override is ShaderMaterial and peau.get_surface_override_material(0) is ShaderMaterial,
+		"le corps est coupé, le signe de son butin garde son dessin")
+	Signes.grandir(etiquette, true)
+	signe.material_override = null
+	Signes.grandir(etiquette, false)  # sans dessin : rien, et pas d'erreur
+	_verifier(signe.material_override == null, "un signe sans dessin ne grandit pas")
+	mise._decouper(avant)
+	mise.free()
+	corps.free()
 
 
 func _verifier(condition: bool, intitule: String) -> void:
@@ -121,7 +155,8 @@ func _tester_les_fiches() -> void:
 		textes.append(str(fiche["passe"]))
 		for e: Dictionary in fiche["etapes"]:
 			textes.append(str(e["journal"]))
-			_verifier(e["type"] != "script" or e.has("trace"), "quête %d / %s : une scène sautée au rechargement ne bloque pas" % [n, e["id"]])
+			_verifier(e["type"] != "script" or e.has("trace") or Deroulement.get_script_method_list().any(func(m: Dictionary) -> bool: return m["name"] == "relancer"),
+				"quête %d / %s : une scène interrompue par une carte rouverte est relancée ou sautée" % [n, e["id"]])
 	var scenes := FileAccess.get_file_as_string(SceneActe3.SCENES)
 	textes.append(scenes)
 	var bavards := textes.filter(func(t: String) -> bool:
@@ -297,13 +332,21 @@ func _tester_l_acte() -> void:
 	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	_verifier(d.etape_en_cours().get("id", "") == "ciel", "Vorndrak tombe : le ciel s'ouvre")
+	var ciel: Dictionary = d.etape_en_cours()
+	_verifier("lutrin" in str(ciel["journal"]) and "lutrin" in str(ciel.get("ou", "")) and not ciel.has("quand") and not ciel.get("ici", false),
+		"le journal envoie à son lutrin, pas au lac : « %s », %s" % [ciel["journal"], ciel.get("ou", "")])
+	var ailleurs := _figurant("pnj_enchanteresse", Vector3(100.0, 0.0, -88.0))  # une autre, plus près du héros au lac
 	var melusine_pnj := _figurant("pnj_enchanteresse", Vector3(70.0, 0.0, -14.4))
 	_heros.global_position = Vector3(90.0, 0.0, -90.0)
-	var depart: Node = _poser_scene(MelusinePart, d, {"entre_phrases_s": 0.05, "pose_s": 0.05, "marche_s": 0.3})
+	var depart: Node = _poser_scene(MelusinePart, d, {"entre_phrases_s": 0.05, "pose_s": 0.05, "marche_s": 0.3, "guet_s": 0.05})
 	for i in 10:
 		await process_frame
 	_verifier(depart.temps == MelusinePart.Temps.ATTEND, "loin d'elle, elle attend")
-	_heros.global_position = Vector3(72.0, 0.0, -12.0)
+	_verifier(_au_journal("Mélusine attend le héros"), "tant qu'elle attend, le journal dit où elle est et où est le héros")
+	_heros.global_position = Vector3(71.5, 1.2, -13.0)  # à 2 m, sur la marche du lutrin
+	var parle := await _attendre(depart, func() -> bool: return depart.temps != MelusinePart.Temps.ATTEND)
+	_verifier(parle and depart.melusine == melusine_pnj, "à 2 m d'elle, même avec une autre Mélusine ailleurs : elle parle")
+	ailleurs.queue_free()
 	var partie := await _attendre(depart, func() -> bool: return d.quete_en_cours().get("numero", 0) == 15)
 	_verifier(partie, "elle a parlé, elle est partie : la 14 finit")
 	_verifier(_dites.any(func(t: String) -> bool: return "mauvais sens" in t) and _dites.any(func(t: String) -> bool: return "Venez vite" in t),
