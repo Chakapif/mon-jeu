@@ -756,10 +756,10 @@ func eteindre_le_cercle(e: Node3D) -> void:
 		var braises := e.get_node_or_null("Poudre")
 		if braises != null:
 			var m: ShaderMaterial = braises.material_override
-			braises.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("energie", v), 1.6, 0.0, 1.2)
-		e.duree = e.age + 3.0
+			braises.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("energie", v), 1.6, 0.0, 0.6)
+		e.duree = e.age + 1.2  # le feu s'éteint avec le sort : il ne trompe pas sur la zone
 		var lampe: OmniLight3D = e.get_meta("lampe")
-		lampe.create_tween().tween_property(lampe, "light_energy", 0.0, 1.2)
+		lampe.create_tween().tween_property(lampe, "light_energy", 0.0, 0.5)
 
 
 ## La roche tombe en brûlant. Sa queue de feu et sa fumée viennent de effets_zone/choc.gd ;

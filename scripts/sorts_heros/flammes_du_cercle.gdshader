@@ -27,7 +27,7 @@ void vertex() {
 	t = age * mix(0.75, 1.2, fract(tirage * 7.0)) + tirage * 50.0;
 	// Elle prend, forcit, retombe, reprend : chacune à son heure.
 	float vive = 0.62 + 0.26 * sin(t * 2.1 + tirage * 40.0) + 0.16 * sin(t * 5.3 + tirage * 90.0);
-	vive *= smoothstep(0.0, 0.5, age - 0.35 * tirage) * (1.0 - smoothstep(0.0, 1.4, age - meurt_a - 0.6 * tirage));
+	vive *= smoothstep(0.0, 0.5, age - 0.35 * tirage) * (1.0 - smoothstep(0.0, 0.5, age - meurt_a - 0.2 * tirage));
 	vec3 pied = MODEL_MATRIX[3].xyz;
 	vec3 cote = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz));
 	float sens = fract(tirage * 5.0) > 0.5 ? 1.0 : -1.0;

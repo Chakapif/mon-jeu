@@ -36,13 +36,16 @@ void fragment() {
 	float dedans = 1.0 - smoothstep(large * 0.35, large, rayon - d + (fin - 0.5) * 0.5);
 	dedans *= 1.0 - smoothstep(rayon - 0.05, rayon, d);
 	float brule = dedans * smoothstep(0.22, 0.6, 0.55 * fin + 0.45 * grain + 0.25 * dedans);
-	float vit = smoothstep(0.0, 0.5, age) * (1.0 - smoothstep(0.0, 1.8, age - meurt_a));
+	float vit = smoothstep(0.0, 0.5, age) * (1.0 - smoothstep(0.0, 0.6, age - meurt_a));
 	// La braise couve par taches, qui s'avivent et s'éteignent au vent.
 	float souffle = 0.6 + 0.4 * sin(age * 2.3 + gros * 30.0);
 	float veine = pow(1.0 - abs(grain * 2.0 - 1.0), 5.0) * smoothstep(0.35, 0.65, fin);
-	float ardent = dedans * vit * (veine * souffle + 0.8 * exp(-abs(rayon - d - 0.07) * 16.0) * smoothstep(0.3, 0.55, grain));
+	// Le lisere du bord couve par morceaux, plus ou moins loin du bord : jamais un trait tiré au compas.
+	float lisere = exp(-abs(rayon - d - 0.06 - 0.22 * fin * gros) * mix(9.0, 22.0, grain))
+			* smoothstep(0.38, 0.72, fin + 0.35 * (gros - 0.5)) * smoothstep(0.25, 0.6, grain);
+	float ardent = dedans * vit * (veine * souffle + 0.8 * lisere);
 	NORMAL = haut;
 	ALBEDO = vec3(0.016, 0.013, 0.011);
 	EMISSION = braise * ardent * 2.0;
-	ALPHA = clamp(max(brule * 0.88 * smoothstep(0.0, 0.5, age) * (1.0 - smoothstep(1.2, 2.8, age - meurt_a)), ardent), 0.0, 1.0);
+	ALPHA = clamp(max(brule * 0.88 * smoothstep(0.0, 0.5, age) * (1.0 - smoothstep(0.2, 1.0, age - meurt_a)), ardent), 0.0, 1.0);
 }
