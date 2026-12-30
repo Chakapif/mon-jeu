@@ -56,8 +56,8 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").chemin_carnet = CARNET
 	print("=== Longue-vue de MJ ===")
 	await _ouvrir("jeu")
-	_verifier(_exemplaires() == 0 and _vol == null and _vue == null
-		and not _combat.longue_vue_en_main, "carte de jeu : pas de longue-vue, ni vol ni visée")
+	_verifier(_exemplaires() == 1 and _vol != null and _vue != null
+		and not _combat.longue_vue_en_main, "carte de jeu : elle est dans le sac, rangée")
 	_donnees.reinitialiser()
 
 	await _ouvrir("essai")
@@ -1408,7 +1408,7 @@ func _tester_sauvegarde() -> void:
 	await _s_envoler()
 	_verifier(_vol.actif(), "et elle fait voler")
 	await _ouvrir("jeu")
-	_verifier(not _donnees.longue_vue_en_main and _exemplaires() == 1, "partie sur la carte de jeu avec elle en main : l'arme en main, elle n'est pas perdue")
+	_verifier(_donnees.longue_vue_en_main and _exemplaires() == 1, "partie sur la carte de jeu avec elle en main : elle y reste, une seule")
 	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
 		DirAccess.remove_absolute(fichier)
 	sauvegarde.chemin = ancien

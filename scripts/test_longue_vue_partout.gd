@@ -17,8 +17,6 @@ const VUE := "longue_vue"
 ## La seule carte qui a le droit de ne pas l'avoir : le game designer n'a pas encore décidé pour
 ## elle (#243). La même liste est dans catalogue.gd ; une carte ajoutée là-bas fait échouer ce test.
 const EN_ATTENTE := {"jeanzantest": ["longue_vue"]}
-## La carte de jeu l'aura, dans une PR à part.
-const PAS_ENCORE := ["jeu"]
 const PARTIES := "res://scripts/parties_d_essai/place_8b631b21e_%s_%s.json"
 const A_LUI := "user://test_coffre_partout.json"  # le fichier du joueur, sauvegarde automatique comprise
 
@@ -38,7 +36,7 @@ func _lancer() -> void:
 		var reglages: String = Cartes.CARTES[carte]["reglages"]
 		_verifier(carte in EN_ATTENTE or not reglages.get_slice("+", reglages.get_slice_count("+") - 1) in EN_ATTENTE,
 			"%s : ne passe pas par les réglages d'une carte en attente" % carte)
-		if carte in EN_ATTENTE or carte in PAS_ENCORE:
+		if carte in EN_ATTENTE:
 			Catalogue.choisir_reglages(reglages)
 			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte pour l'instant" % carte)
 		else:

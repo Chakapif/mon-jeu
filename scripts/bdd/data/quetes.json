@@ -54,17 +54,17 @@
 		"id": "quete_squelettes",
 		"sauf_systeme": "assauts",
 		"titre": "Trop de squelettes",
-		"description": "Les squelettes envahissent les abords du château. Abats-en dix.",
+		"description": "Les squelettes envahissent les abords du château. Abats-en trois.",
 		"donneur": "pnj_villageoise",
 		"repetable": true,
-		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 10, "libelle": "Squelettes tués"},
+		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 3, "libelle": "Squelettes tués"},
 		"recompense": {"niveaux": 1},
 		"textes": {
-			"proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?",
-			"en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.",
+			"proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre trois ?",
+			"en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu trois.",
 			"a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.",
 			"terminee": "Merci encore pour ton aide.",
-			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?"
+			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre trois autres ?"
 		}
 	}
 ]
