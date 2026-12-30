@@ -385,7 +385,7 @@ func _tester_en_jeu() -> void:
 	joueur.inventaire.ajouter("potion_vie", joueur.inventaire.nombre_de_cases() * 20)
 	corps[0].butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	_verifier(not fouille.fouiller(corps[0]) and corps[0].butin["id"] == "epee", "sac plein : l'épée attend sur le corps")
-	joueur.inventaire.retirer("potion_vie", 24 * 20 - 1)
+	joueur.inventaire.retirer("potion_vie", joueur.inventaire.compter("potion_vie") - 1)
 	var fouille_faite: bool = fouille.fouiller(corps[0])
 	var trouvees: Array = joueur.inventaire.vers_dictionnaire().keys().filter(
 		func(cle: String) -> bool: return _sans_tendance(cle) == "epee:rare:4")
