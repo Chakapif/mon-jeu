@@ -241,7 +241,11 @@ func prendre() -> String:
 ## Le héros d'avant revient tel quel : le fusil au sac, son arme en main. Peut être appelée
 ## deux fois. Une partie chargée garde l'équipement qu'elle dit.
 func rendre() -> void:
-	var garder: bool = _facons != null and _facons.pourquoi_rendue in ["partie chargée", "carte quittée"]
+	var pourquoi: String = _facons.pourquoi_rendue if _facons != null else ""
+	var garder: bool = pourquoi in ["partie chargée", "carte quittée"]
+	# Mort : le fusil se perd tel qu'il était, en main compris, avant d'être rangé.
+	if pourquoi == "mort" and is_inside_tree() and possede_un_fusil():
+		_perdre_les_fusils("mort")
 	_rendre(not garder and is_inside_tree())
 	if is_inside_tree() and fusil_equipe():
 		_demander_la_reprise("partie chargée, le fusil équipé")
