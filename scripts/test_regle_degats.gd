@@ -366,7 +366,7 @@ func _info_bulle(scene: Node, p: Personnage, niveau: int) -> void:
 	combat._en_cours = {}
 	var bulle: String = donnees._detail_du_sort("boule_de_feu")
 	_verifier(coup == roundi(135 * Regle.facteur(p.facteur_de_degats(), p.bonus_de_degats()))
-		and bulle.contains("Dégâts : %d" % coup), "niveau %d : boule de feu %d par cible, info-bulle « %s »" % [
+		and bulle.contains("de ton attaque, soit %d" % coup), "niveau %d : boule de feu %d par cible, info-bulle « %s »" % [
 			niveau, coup, bulle.replace("\n", " / ")])
 
 
