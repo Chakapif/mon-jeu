@@ -77,7 +77,7 @@
 		"bouclier": {"faire": "Lève-le juste avant le coup.", "regarder": "Le moment à viser est-il clair ?"},
 		"lancer": {"faire": "Vise à la souris, relâche pour lancer.", "regarder": "La visée."},
 		"baton": {"faire": "Clic droit sur lui dans le sac, puis lance un sort.", "regarder": "La lueur se voit-elle assez ?"},
-		"planeur": {"faire": "Saute du tremplin, puis plane : la souris te dirige.", "regarder": "Le plaisir du vol, et jusqu'où tu vas."},
+		"planeur": {"faire": "Saute du tremplin, puis plane aussi loin que tu veux.", "regarder": "Le plaisir du vol, et jusqu'où tu vas."},
 		"longue_vue": {"faire": "V de nouveau la range.", "regarder": "Pratique pour te déplacer d'un essai à l'autre."},
 		"loup": {"faire": "Bats les trois squelettes, puis clic droit sur lui.", "regarder": "T'aide-t-il assez en combat ?"},
 		"voleur": {"faire": "Pare, ou cours après lui.", "regarder": "La poursuite."},
