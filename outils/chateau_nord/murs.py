@@ -223,7 +223,7 @@ def passage(P, x0, demi, y0, naissance, z0, z1, dehors=1, torche=True):
 	deux poutres et une meurtrière. dehors : le côté (en x) qui donne sur le dehors."""
 	cle, L = naissance + demi, z1 - z0
 	sub = max(2, round(L / .8))
-	boite(P, (x0, y0 - .12, (z0 + z1) / 2), (2 * demi + .1, .14, L), "dalle", sub=(3, 1, sub), desordre=.01, faces="Y", ton=.9, uvd=(0, 0))
+	boite(P, (x0, y0 - .12, (z0 + z1) / 2), (2 * demi + .1, .14, L), "pierre", sub=(3, 1, sub), desordre=.01, faces="Y", ton=.9, uvd=(0, 0))
 	montants(P, x0, demi, y0, naissance, (z0 + z1) / 2, L)
 	voute = lambda i: (x0 + math.cos(math.pi * i / 10) * (demi + .02), naissance + math.sin(math.pi * i / 10) * (demi + .02))
 	for i in range(10):
@@ -290,7 +290,7 @@ def salle_de_la_tour_ronde(P, T, r0, r1, h, n):
 		P.greffer(place_, Matrix.Identity(4))
 	P.greffer(T, Matrix.Identity(4))
 	L, m = b - a, (a + b) / 2
-	boite(P, (m, HM - .12, m), (L + .02, .14, L + .02), "dalle", sub=(3, 1, 3), desordre=.01, faces="Y", ton=.9, uvd=(0, 0))
+	boite(P, (m, HM - .12, m), (L + .02, .14, L + .02), "pierre", sub=(3, 1, 3), desordre=.01, faces="Y", ton=.9, uvd=(0, 0))
 	boite(P, (b + .1, HM, m), (.2, plafond - HM, L), "pierre", sub=(2, 3, 2), bruit=.02, faces="x", uvd=(0, 0))
 	boite(P, (m, HM, b + .1), (L, plafond - HM, .2), "pierre", sub=(2, 3, 2), bruit=.02, faces="z", uvd=(0, 0))
 	boite(P, (m, plafond, m), (L, .08, L), "bois", sub=(4, 1, 1), desordre=.01, faces="y", ton=.7)

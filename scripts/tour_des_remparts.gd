@@ -116,19 +116,21 @@ func sur_le_chemin_de_ronde(ici: Vector3) -> bool:
 	if ici.y < float(reglages["bas_m"]) or ici.y > float(reglages["haut_m"]):
 		return false
 	var axes: Dictionary = reglages["axes_m"]
-	var large := float(reglages["large_m"])
+	var ouest := float(axes["ouest"])
+	var est := float(axes["est"])
+	var nord := float(axes["nord"])
+	var sud := float(axes["sud"])
 	var dehors := float(reglages["dehors_m"])
-	var dans_x := ici.x > axes["ouest"] - dehors and ici.x < axes["est"] + dehors
-	var dans_z := ici.z > axes["nord"] - dehors and ici.z < axes["sud"] + dehors
-	if not dans_x or not dans_z:
+	if ici.x < ouest - dehors or ici.x > est + dehors or ici.z < nord - dehors or ici.z > sud + dehors:
 		return false
-	var au_bord := minf(minf(ici.x - axes["ouest"], axes["est"] - ici.x), minf(ici.z - axes["nord"], axes["sud"] - ici.z))
-	return au_bord < large
+	var au_bord := minf(minf(ici.x - ouest, est - ici.x), minf(ici.z - nord, sud - ici.z))
+	return au_bord < float(reglages["large_m"])
 
 
 func _angle_de(ici: Vector3) -> float:
 	var axes: Dictionary = reglages["axes_m"]
-	return atan2(ici.z - (axes["nord"] + axes["sud"]) / 2.0, ici.x - (axes["ouest"] + axes["est"]) / 2.0)
+	var milieu := Vector2((float(axes["ouest"]) + float(axes["est"])) / 2.0, (float(axes["nord"]) + float(axes["sud"])) / 2.0)
+	return atan2(ici.z - milieu.y, ici.x - milieu.x)
 
 
 func _lieu(ici: Vector3) -> String:
