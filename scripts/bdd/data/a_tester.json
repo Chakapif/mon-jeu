@@ -349,6 +349,12 @@
 					"texte": "Garm : enroule sa chaîne autour des pierres"
 				},
 				{
+					"id": "benkei",
+					"fiche": "benkei",
+					"texte": "Le duel du pont : bats le moine aux sept armes",
+					"retour": "/monde"
+				},
+				{
 					"id": "orages",
 					"fiche": "cercle_des_orages",
 					"texte": "Le gardien des orages : une lance près de lui"
@@ -431,6 +437,12 @@
 					"texte": "Protège un objet, puis vends tout le reste"
 				},
 				{
+					"id": "sacs",
+					"fiche": "sacs_a_vendre",
+					"texte": "Gaspard : achète un sac plus grand, clic droit",
+					"trace": "\\[butin\\] sac (acheté|refusé)"
+				},
+				{
 					"id": "melusine",
 					"fiche": "enchantements",
 					"texte": "Fais enchanter une arme chez Mélusine"
@@ -454,6 +466,18 @@
 					"id": "pierre",
 					"fiche": "pierre",
 					"texte": "Mine un gros rocher à la pioche"
+				},
+				{
+					"id": "depecer",
+					"texte": "Dépèce un ennemi : clic droit sur son corps fouillé",
+					"commande": "/ennemis_appeler squelette_guerrier 3",
+					"trace": "\\[metier\\] dépecé "
+				},
+				{
+					"id": "forger",
+					"fiche": "metiers",
+					"texte": "Forge une pièce à l'enclume de la cour : clic droit",
+					"trace": "\\[metier\\] forgé "
 				},
 				{
 					"id": "maison",
@@ -511,6 +535,12 @@
 					"texte": "Longue-vue : V, puis Espace tenu pour voler",
 					"commande": "/longue_vue prendre",
 					"trace": "\\[longue_vue\\] envol en"
+				},
+				{
+					"id": "image",
+					"fiche": "reglages_image",
+					"texte": "Échap, Options : change la qualité de l'image",
+					"sans_bouton": true
 				},
 				{
 					"id": "loup",
