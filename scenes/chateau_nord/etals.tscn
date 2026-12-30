@@ -165,7 +165,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.56, 1.3, 0.97)
 shape = SubResource("Bloc_7")
 
 [node name="EtalPotions" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.7, 0, -3.4)
+editor_description = "Tourné vers Gaspard et vers le passage de la porte : ses fioles se voient en entrant."
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 65.7, 0, -3.4)
 collision_mask = 0
 
 [node name="NavSocle" type="NavigationObstacle3D" parent="EtalPotions"]
