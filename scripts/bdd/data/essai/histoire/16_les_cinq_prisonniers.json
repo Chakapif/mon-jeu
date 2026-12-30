@@ -17,6 +17,7 @@
 	"donne": {},
 	"passe": "Le Griffon, le Kraken, le Phénix, le Ver, le chevalier de la foudre. Chacun a montré un morceau de la nuit.",
 	"a_tester": {
-		"commande": "/phase 1"
+		"commande": "/phase 1",
+		"retour": "/phase 0"
 	}
 }

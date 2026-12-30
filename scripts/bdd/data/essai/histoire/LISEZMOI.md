@@ -57,7 +57,13 @@ qui revient, seulement si l'histoire le dit).
 | `tenir`, `attendre` | `trace` vue `quantite` fois (1 par défaut) |
 | `quete` | la quête du catalogue `quete` (quetes.json) rendue ; déjà rendue, elle compte |
 | `choisir` | `options` : `[{"id", "trace" ou "cible" ou "qui", "phrases", "memoire"}]` ; la première qui arrive gagne, notée `choix:<choix>` |
-| `script` | `script` : un .gd ; `commencer(deroulement, etape)` est appelé, il appelle `deroulement.finir_etape("id")` |
+| `script` | `script` : un .gd ; `commencer(deroulement, etape)` est appelé, il appelle `deroulement.finir_etape("id")` (voir la règle plus bas) |
+
+**Règle des scripts d'étape** : un script `extends Node` est posé sur la carte ouverte et part avec
+elle ; un autre est gardé par l'histoire. `commencer()` est rappelé **à chaque ouverture de carte**
+(rechargement, mort, retour d'un autre monde) tant que l'étape dure : il doit accepter d'être relancé,
+et retrouver son état dans la mémoire du monde, jamais dans ses variables. L'étape finie, son nœud
+s'en va.
 
 `trace` : une expression cherchée dans le journal de partie, toujours avec `exemple`, une ligne qu'elle
 reconnaît (les tests la jouent) (`[ennemi] mort : garm#12 …`,
@@ -78,6 +84,12 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
 - Écrire, dans le code : `.noter("sauve:enfant")`, `.noter("paye:mercenaires", 3)`.
 - **Un mort ne revient jamais** : `noter("mort:x", false)` est refusé. Mort, un personnage de
   `personnages.json` qui a un `pnj` disparaît de sa place et ne parle plus.
+- **Ce qui survit au héros** : une clé `compte:<fait>` (dans `memoire`, ou en condition `si`) va au
+  compte, avec le coffre (`histoire_du_compte.gd` : `noter`, `sait`, `valeur`). Exemple : la quête 18
+  note `compte:fin_vue` ; la partie suivante le lit. Un essai (`/histoire N`) n'en écrit jamais.
+- **À chaque ouverture de carte** : `a_l_ouverture.json` liste des scripts (`{"script", "si"}`) posés
+  sur la carte qui s'ouvre, `ouvrir(deroulement)` appelé ; pour le code, le signal
+  `carte_rouverte(carte)` de `/root/Histoire`.
 - Elle est sauvée avec la partie, et se perd avec le héros. Ce qui survit est dans le compte, avec le
   coffre : le mur des noms (`histoire_du_compte.gd`). Le héros qui tombe y est gravé.
 

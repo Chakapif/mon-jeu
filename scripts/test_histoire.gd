@@ -32,6 +32,7 @@ func _lancer() -> void:
 	_tester_une_ancienne_partie()
 	_tester_a_tester()
 	_tester_les_cartes()
+	_tester_la_relance()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -188,13 +189,33 @@ func _tester_le_parcours() -> void:
 	var dites := notes.filter(func(n: String) -> bool: return n.begins_with("dit : ")).size()
 	var choix := notes.filter(func(n: String) -> bool: return n.begins_with("choix ")).size()
 	var pieces := notes.filter(func(n: String) -> bool: return n.begins_with("pièce ")).size()
-	_verifier(commencees == 18 and finies == 18 and etapes == 38 and dites > 10 and choix == 2 and pieces >= 5,
-		"tout est au journal : %d commencées, %d finies, %d étapes, %d phrases, %d choix, %d pièces" % [commencees, finies, etapes, dites, choix, pieces])
+	var nb_etapes := 0
+	var nb_choix := 0
+	for fiche: Dictionary in Recit.quetes():
+		nb_etapes += fiche["etapes"].size()
+		nb_choix += fiche["etapes"].filter(func(e: Dictionary) -> bool: return e["type"] == "choisir").size()
+	_verifier(commencees == 18 and finies == 18 and etapes == nb_etapes and dites > 10 and choix == nb_choix and pieces >= 5,
+		"tout est au journal : %d commencées, %d finies, %d étapes sur %d, %d phrases, %d choix sur %d, %d pièces" % [
+			commencees, finies, etapes, nb_etapes, dites, choix, nb_choix, pieces])
 	var memoire = joueur.histoire
 	_verifier(memoire.est_mort("roland") and memoire.est_mort("gaspard") and memoire.est_mort("maelle"),
 		"Roland, Gaspard et Maëlle sont morts")
 	_verifier(d.replique("pnj_maitre_d_armes") == "" and not d.attend("pnj_maitre_d_armes"), "un mort ne parle plus")
 	_verifier(memoire.sait("choix:enfant") and memoire.sait("choix:dernier_nom"), "les choix sont retenus")
+	_verifier(Compte.sait(_compte, "fin_vue") and not memoire.faits.has("compte:fin_vue"),
+		"« compte:fin_vue » va au compte : il survit au héros")
+	var e := _nouveau(Joueur.new())
+	_verifier(e.verifie({"compte:fin_vue": true}) and not e.verifie({"non:compte:fin_vue": true}),
+		"un héros neuf le lit dans ses conditions")
+	e.joueur.free()
+	var essai_compte := {}
+	_compte = essai_compte
+	var f := _nouveau(Joueur.new())
+	f.preparer(18)
+	_verifier(essai_compte.is_empty(), "un essai n'écrit rien au compte")
+	f.joueur.free()
+	_compte = {}
+	_verifier(Recit.a_l_ouverture() is Array, "a_l_ouverture.json se lit")
 	var journal := d.lignes_du_journal()
 	_verifier(journal.size() == 18 and journal.all(func(l: Dictionary) -> bool: return l["etat"] == "terminée"),
 		"le journal garde le passé des dix-huit")
@@ -280,3 +301,36 @@ func _tester_les_cartes() -> void:
 		Catalogue.choisir_reglages(reglages)
 		_verifier(not Catalogue.systeme_actif("histoire"), "éteinte : %s" % (reglages if reglages != "" else "carte de jeu"))
 	Catalogue.choisir_reglages("essai")
+
+
+func _tester_la_relance() -> void:
+	print("\n-- Une étape « script » à l'ouverture d'une carte --")
+	var dossier := "user://test_histoire_relance"
+	DirAccess.make_dir_recursive_absolute(dossier)
+	var fiche := {"titre": "Essai", "lieu": "ici", "niveau": 1, "passe": "Fait.", "etapes": [
+		{"id": "a_lui", "type": "script", "script": "res://scripts/histoire/recit.gd", "journal": "Un script."}]}
+	var ecrit := FileAccess.open(dossier.path_join("01_essai.json"), FileAccess.WRITE)
+	ecrit.store_string(JSON.stringify(fiche))
+	ecrit.close()
+	Recit.oublier()
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.dossier = dossier
+	var demandes: Array = []
+	d.script_demande.connect(func(etape: Dictionary) -> void: demandes.append(etape["id"]))
+	d.avancer()
+	_verifier(demandes == ["a_lui"] and Recit.fautes(dossier).is_empty(), "le script est demandé quand l'étape commence")
+	joueur = _recharger(joueur)
+	d = _nouveau(joueur)
+	d.dossier = dossier
+	d.script_demande.connect(func(etape: Dictionary) -> void: demandes.append(etape["id"]))
+	d.avancer()
+	d.relancer()
+	_verifier(demandes == ["a_lui", "a_lui"] and d.cle_de_l_etape() == "01_essai/a_lui",
+		"rechargée : la carte qui s'ouvre le redemande")
+	d.finir_etape("a_lui")
+	d.relancer()
+	_verifier(demandes.size() == 2 and d.quete_en_cours().is_empty(), "l'étape finie, il n'est plus demandé")
+	joueur.free()
+	DirAccess.remove_absolute(dossier.path_join("01_essai.json"))
+	Recit.oublier()
