@@ -400,3 +400,9 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Griffon | en place : un grand gypaète réaliste, dix gestes, dans `assets/boss_final/griffon/` (« modele » de `air.json`) ; l'ancien, `griffon.glb`, reste à côté |
 | Ver | en place, réaliste : écailles, chair et os, dans `assets/boss_final/ver/` ; les colonnes et les rochers de son île aussi. Matières : « matieres » de `terre.json`. Ce qu'on voit de son dos et de son ventre est posé sur les obstacles d'avant, qui n'ont pas changé. L'ancien est dans `banque/boss/ver_dessine/` |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
+
+**Les mondes autour des combats** (ce qu'on voit seulement ; aucune règle n'en dépend)
+
+| Plateforme | Où on en est |
+|---|---|
+| Foudre | les sept plateformes et le sanctuaire sont les sommets de pics de roche noire, qui sortent d'une mer de nuages. Au-dessus, l'orage tourne autour du sanctuaire et un jour pâle tombe par son œil ; il pleut sur la vieille pierre. Des éclairs tombent très loin, derrière les montagnes : jamais une attaque. À sa mort, le tonnerre ouvre le ciel. Réglages : `monde_foudre.json`. Code : `scripts/boss_final/foudre/monde/` et `nuages.gd` |

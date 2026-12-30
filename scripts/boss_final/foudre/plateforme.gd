@@ -20,11 +20,14 @@ signal examen_ouvert
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
 const Chemin := preload("res://scripts/boss_final/foudre/chemin.gd")
+const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 const Arene := preload("res://scripts/boss_final/foudre/arene.gd")
 const Aimant := preload("res://scripts/boss_final/foudre/aimant.gd")
 const Attaques := preload("res://scripts/boss_final/foudre/attaques.gd")
 const Ciel := preload("res://scripts/boss_final/foudre/eclairs_du_ciel.gd")
 const Elementaire := preload("res://scripts/boss_final/foudre/elementaire.gd")
+const Monde := preload("res://scripts/boss_final/foudre/monde/monde_foudre.gd")
+const Rafale := preload("res://scripts/boss_final/commun/rafale.gd")
 const Tonnerre := preload("res://scripts/boss_final/foudre/tonnerre.gd")
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Etincelle := preload("res://scripts/boss_final/foudre/etincelle.gd")
@@ -39,6 +42,7 @@ const A_COTE := 2.2
 const DEVANT_L_AUTEL := 6.0
 
 var arene: Node3D
+var monde: Node3D    # le ciel, le jour, les montagnes : ce qu'on voit seulement
 var chemin: Node3D   # les sept plateformes autour
 var attaques: Node3D
 var ciel: Node3D     # les éclairs qui en tombent
@@ -59,8 +63,14 @@ func _ready() -> void:
 	arene = Arene.new()
 	add_child(arene)
 	arene.electrocute.connect(punir.bind("terre", "case"))
+	monde = Monde.new()
+	monde.name = "Monde"
+	add_child(monde)
+	monde.nuages = arene.nuages()
 	chemin = Chemin.new()
 	add_child(chemin)
+	monde.planter(arene.demi_cote(), chemin.reperes, chemin.rayon())
+	monde.dangers = _zones_d_attaque
 	# On arrive sur la première plateforme, tourné vers sa porte.
 	var arrive := find_child(ARRIVEE, true, false) as Node3D
 	arrive.transform = chemin.reperes[0].translated_local(Vector3(0.0, 0.1, chemin.rayon() * 0.5))
@@ -88,6 +98,9 @@ func _ready() -> void:
 
 func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	super(les_joueurs, les_acquis)
+	monde.montrer(joueurs)
+	for joueur in joueurs:  # on sort d'un nuage
+		Rafale.poser(joueur, monde.brume(), 0.0, 0.15, 1.1)
 	for cle: String in _r["punitions"]:
 		if cle.contains("."):
 			punitions.regler(cle.get_slice(".", 0), cle.get_slice(".", 1), _r["punitions"][cle])
@@ -114,8 +127,21 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 			commencer_phase(1))
 
 
+# Pour le décor : là où son courant doit se taire. Une case qui s'allume, et c'est tout le sanctuaire.
+func _zones_d_attaque() -> Array[Vector4]:
+	var zones: Array[Vector4] = []
+	for annonce: Node3D in get_tree().get_nodes_in_group(Annonce.GROUPE):
+		if is_ancestor_of(annonce) and not annonce.is_queued_for_deletion():
+			zones.append(annonce.zone())
+	if arene.menacante():
+		var milieu: Vector3 = arene.global_position
+		zones.push_front(Vector4(milieu.x, milieu.y, milieu.z, arene.demi_cote() * 1.5))
+	return zones
+
+
 func arreter() -> void:
 	super()
+	monde.rendre()
 	if phase != null:
 		phase.queue_free()
 		phase = null
@@ -239,7 +265,9 @@ func _mourir() -> void:
 	tonnerre.elementaire = elementaire
 	tonnerre.fil = phase.fil
 	tonnerre.au_noir.connect(_montrer_l_autel)
-	tonnerre.tonne.connect(func() -> void: arene.souffler_les_nuages(2.0))
+	tonnerre.tonne.connect(func() -> void:
+		arene.souffler_les_nuages(2.0)
+		monde.degager(2.0))
 	tonnerre.finie.connect(func() -> void: punitions.voix.dire(element, "vaincu", 1))
 	add_child(tonnerre)
 	miniboss_vaincu.emit()
@@ -267,6 +295,9 @@ func _sur_autel(joueur: Node3D) -> void:
 	Formes.son(self, "change", joueur.global_position)
 	Etincelle.donner(joueur)
 	noter("autel touché")
+	for heros in joueurs:  # un nuage les emporte, et se déchire de retour dans le Néant
+		if is_instance_valid(heros):
+			Rafale.poser(heros, monde.brume(), 0.0, 0.15, 1.1)
 	autel_touche.emit(element)
 
 

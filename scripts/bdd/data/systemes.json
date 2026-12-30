@@ -93,6 +93,7 @@
 	"reflets_du_ciel": false,
 	"ombres_legeres": false,
 	"limite_rattrapage": false,
+	"orage_electrique": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
 	"nature_lande": false,

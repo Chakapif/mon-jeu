@@ -1,0 +1,115 @@
+{
+	"_lisez_moi": "L'orage autour du sanctuaire de foudre (scripts/boss_final/foudre/monde/monde_foudre.gd et nuages.gd) : ce qu'on voit, jamais une règle du combat. Distances en mètres, angles en degrés, couleurs en hexadécimal.",
+	"vue_m": 470.0,
+	"jour": {
+		"_": "Le jour pâle qui tombe par l'œil de l'orage. Azimut : 0 = nord, 90 = est.",
+		"azimut_deg": 318.0,
+		"hauteur_deg": 38.0,
+		"couleur": "dbe2f2",
+		"energie": 2.5,
+		"reflets": 0.45
+	},
+	"ambiante": {
+		"couleur": "8792ab",
+		"energie": 1.7
+	},
+	"brume": {
+		"debut_m": 30.0,
+		"fin_m": 460.0,
+		"courbe": 0.85,
+		"opacite": 0.94
+	},
+	"ciel": {
+		"sombre": "1b212e",
+		"moyen": "535d72",
+		"clair": "bfc9dc",
+		"horizon": "5f6b8a",
+		"violet": "8a7fe0",
+		"plafond_m": 150.0
+	},
+	"mer": {
+		"hauteur_m": -25.0,
+		"rayon_m": 400.0,
+		"vagues_m": 9.0,
+		"sombre": "232a3a",
+		"clair": "98a5bd",
+		"horizon": "5f6b8a",
+		"lueur": "a9b8ff",
+		"profonde": 0.35
+	},
+	"lambeaux": {
+		"nombre": 26,
+		"de_m": 34.0,
+		"a_m": 120.0,
+		"bas_m": -20.0,
+		"haut_m": 6.0,
+		"opacite": 0.5,
+		"teinte": "616d87"
+	},
+	"pluie": {
+		"nombre": 900,
+		"opacite": 0.17
+	},
+	"eclairs": {
+		"_": "Les grands éclairs, à plus de 100 m : jamais une attaque. toutes_les_s : [au plus tôt, au plus tard] ; pour des yeux sensibles, jamais sous 2 s. energie : la lumière qu'ils jettent sur le décor, quand elle a des ombres. dans_les_nuages : celle qui allume l'orage par dedans. force : celle du trait.",
+		"toutes_les_s": [2.6, 5.5],
+		"duree_s": 1.0,
+		"_ombres": "true : les grands éclairs jettent des ombres (4,1 ms par image sur le PC de référence, trop cher). false : pas d'ombre, et « energie_sans_ombres » remplace « energie » pour garder la même clarté.",
+		"ombres": false,
+		"dans_le_ciel": 8,
+		"loin_m": 330.0,
+		"plafond_m": 95.0,
+		"large_m": 6.5,
+		"force": 1.0,
+		"energie": 1.5,
+		"energie_sans_ombres": 2.0,
+		"dans_les_nuages": 0.6,
+		"couleur": "c4d0ff",
+		"coeur": "eef1ff",
+		"halo": "84a4ff",
+		"_filants": "Les minces, dans les nuages : ils ne jettent aucune lumière sur le décor.",
+		"filants": { "toutes_les_s": [0.9, 2.0], "duree_s": 1.1, "force": 0.55 }
+	},
+	"couve": {
+		"_": "Entre deux éclairs, des lueurs lentes dans les nuages : [de, à].",
+		"dure_s": [1.8, 4.2],
+		"force": [0.6, 1.0]
+	},
+	"courant": {
+		"_": "Dans la pierre, jamais un danger : plus terne et plus sombre que la couleur « case » de foudre.json, et éteint sous une attaque. courant : fissures des flancs ; courant_au_sol : celles du dessus ; fentes : entre les dalles ; vitre : pierre fondue ; fissures_m : la taille du dessin. Jamais sur les dalles à lire (mémoire, échiquier, labyrinthe, entrées).",
+		"couleur": "86b2ff",
+		"_couleur_au_sol": "Là où l'on marche : la plus vive que le courant puisse y prendre. Plus terne que « case ».",
+		"couleur_au_sol": "6496de",
+		"pics": { "courant": 2.2, "courant_au_sol": 0.8, "fentes": 0.0, "vitre": 0.8, "fissures_m": 13.0, "coulures": 0.45, "bosses": 1.2 },
+		"montagnes": { "courant": 2.0, "courant_au_sol": 1.4, "fentes": 0.0, "vitre": 0.0, "fissures_m": 60.0, "coulures": 0.2, "bosses": 0.6 },
+		"plateformes": { "courant": 1.3, "courant_au_sol": 1.0, "fentes": 1.5, "vitre": 0.7, "fissures_m": 9.0, "coulures": 0.45, "bosses": 1.2 },
+		"sanctuaire": { "courant": 1.3, "courant_au_sol": 1.0, "fentes": 1.5, "vitre": 0.8, "fissures_m": 14.0, "coulures": 0.45, "bosses": 1.2 }
+	},
+	"arcs": {
+		"_": "Pointes de fer au bord des pics, hors du sol où l'on marche. rythme : arcs par seconde et par place, [de, à].",
+		"pointes_par_cote": 5,
+		"pointes_par_rond": 8,
+		"flancs_par_pic": 3,
+		"flancs_du_grand": 8,
+		"etincelles_par_pointe": 5,
+		"rythme": [0.16, 0.34],
+		"force": 0.9,
+		"coeur": "e2e8ff",
+		"halo": "6892ff"
+	},
+	"_montagnes": "[modèle, angle, distance, taille, tourne]",
+	"montagnes": [
+		["Loin2", 20, 235, 1.1, 15],
+		["Loin0", 62, 190, 1.0, 80],
+		["Loin1", 95, 140, 1.2, 30],
+		["Loin2", 138, 260, 1.3, 150],
+		["Loin0", 190, 215, 1.25, 200],
+		["Loin1", 222, 150, 1.0, 120],
+		["Loin2", 262, 240, 0.95, 95],
+		["Loin0", 305, 180, 0.9, 320],
+		["Loin1", 338, 150, 1.35, 10],
+		["Loin3", 45, 112, 1.0, 60],
+		["Loin3", 165, 118, 0.9, 200],
+		["Loin3", 285, 108, 1.1, 310]
+	]
+}

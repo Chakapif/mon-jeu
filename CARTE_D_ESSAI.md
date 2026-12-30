@@ -142,6 +142,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Ombres du soleil plus légères | jouable |
+| L'électricité du monde de la foudre | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Passer une scène : maintenir Espace | jouable |
@@ -2423,6 +2424,23 @@ Pour gagner des images par seconde : le soleil dessine ses ombres dans une image
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Côté de l'image des ombres, en pixels (4096 ailleurs) | 2048 | 2048 | `scripts/bdd/data/ambiance.json` |
+
+## L'électricité du monde de la foudre
+
+**État** : jouable (suivi : [#713](https://github.com/Chakapif/mon-jeu/issues/713))
+
+Chez l'esprit de la foudre : de grands éclairs dans le ciel, du courant dans les fissures des dalles, des arcs et des étincelles aux pointes de fer. C'est du décor : aucun ne blesse, et le courant s'éteint autour d'une attaque annoncée.
+
+- **Où** : Le combat final, plateforme de la foudre.
+- **Comment l'essayer** : Entrée, puis /plateforme foudre. Pour comparer, l'éteindre dans F1 et refaire /plateforme foudre. À éteindre si l'image ralentit.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Un grand éclair toutes les (s, de - à) | [2.6, 5.5] | [2.6, 5.5] | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Lumière d'un grand éclair, sans ombres | 2.0 | 2.0 | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Ombres des grands éclairs | false | false | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Force des arcs | 0.9 | 0.9 | `scripts/bdd/data/boss_final/monde_foudre.json` |
 
 ## Pioches et haches de bûcheron de cinq qualités
 

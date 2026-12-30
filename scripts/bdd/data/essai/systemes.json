@@ -84,6 +84,7 @@
 	"reflets_du_ciel": true,
 	"ombres_legeres": true,
 	"limite_rattrapage": true,
+	"orage_electrique": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
 	"nature_lande": true,
