@@ -6,8 +6,8 @@ extends "res://scripts/vagues.gd"
 ## signaux, donc /vague et le combat du lac (evenement_manche.gd) marchent pareil.
 ##
 ## Une vague part quand on l'accepte auprès de Luthien (quête « quete_vagues »), jamais
-## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château
-## et foncent vers elle. Où en est la partie : Joueur.assaut (assaut.gd). La force des
+## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château,
+## foncent vers elle, puis frappent le donjon (siege_du_donjon.gd). Où en est la partie : Joueur.assaut (assaut.gd). La force des
 ## coups : danger_des_vagues.gd. Chiffres : assauts.json.
 
 ## Ce qu'il y a à faire a changé (suivi_quetes.gd).
