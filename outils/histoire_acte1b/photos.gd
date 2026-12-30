@@ -82,18 +82,18 @@ func _lancer() -> void:
 	phare._allumer(true)
 	await _attendre(30)
 	phare.set_process(false)
-	var lune := DirectionalLight3D.new()  # la lune derrière l'objectif : la pierre se voit
-	lune.light_color = Color(0.5, 0.58, 0.8)
-	lune.light_energy = 0.35
-	_carte.add_child(lune)
+	var clair := DirectionalLight3D.new()  # la lune derrière l'objectif : la pierre se voit
+	clair.light_color = Color(0.5, 0.58, 0.8)
+	clair.light_energy = 0.35
+	_carte.add_child(clair)
 	var vues := {"phare-feu-a": Vector3(-26.0, 2.5, -4.0), "phare-feu-b": Vector3(22.0, 2.0, -26.0), "phare-feu-c": Vector3(-10.0, 1.8, 40.0)}
 	for nom: String in vues:
 		var depuis: Vector3 = vues[nom]
 		var faisceau := Vector3(depuis.x, 0.0, depuis.z).normalized().rotated(Vector3.UP, deg_to_rad(50.0))
 		phare.get_node("Feu/Faisceau").rotation.y = atan2(-faisceau.x, -faisceau.z)
-		lune.look_at_from_position(phare.to_global(depuis) + Vector3.UP * 20.0, phare.global_position)
+		clair.look_at_from_position(phare.to_global(depuis) + Vector3.UP * 20.0, phare.global_position)
 		await _photo(nom, phare.to_global(Vector3(0.0, phare.hauteur * 0.55, 0.0)), phare.to_global(depuis), 60.0)
-	lune.queue_free()
+	clair.queue_free()
 	phare.set_process(true)
 	# Quête 6 : la messe.
 	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
