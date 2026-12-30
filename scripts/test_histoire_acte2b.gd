@@ -388,7 +388,7 @@ func _tester_la_pierre() -> void:
 
 func _tester_apres_la_nuit() -> void:
 	print("\n-- Après la nuit --")
-	var m := (load("res://scripts/histoire/memoire_du_monde.gd") as GDScript).new()
+	var m = (load("res://scripts/histoire/memoire_du_monde.gd") as GDScript).new()
 	_verifier(ApresLaNuit.voulu(m) == "", "avant la nuit : chacun à sa place")
 	m.noter("mort:gaspard")
 	m.noter("mort:roland")
