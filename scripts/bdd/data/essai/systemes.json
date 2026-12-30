@@ -73,6 +73,7 @@
 	"particules_hors_de_vue": true,
 	"effets_prepares": true,
 	"coup_mortel_entier": true,
+	"murs_arretent_les_coups": true,
 	"phenix_aigle": true,
 	"curseur": true,
 	"donjon_ouvert": true,

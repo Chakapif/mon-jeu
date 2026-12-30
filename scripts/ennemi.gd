@@ -67,6 +67,7 @@ const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const MurEntre := preload("res://scripts/mur_entre.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 const FouleLegere := preload("res://scripts/foule_legere.gd")
@@ -551,6 +552,8 @@ func _physics_process(delta: float) -> void:
 		if not attaque.is_empty():
 			# Un tireur a aussi besoin de voir sa cible.
 			a_portee = distance <= portee_attaque and etat != Etat.REPOS and _voit_joueur()
+		elif a_portee and etat != Etat.REPOS:
+			a_portee = not MurEntre.arrete(self, _joueur)
 
 		match etat:
 			Etat.REPOS:

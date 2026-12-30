@@ -158,7 +158,7 @@ func trop_pres(point: Vector3) -> bool:
 # Zone rouge et chaleur : le bouclier n'y peut rien, il faut s'écarter.
 func _blesser(cible: Node3D, part: float, avec: String) -> void:
 	var combat := cible.get_node_or_null("CombatJoueur")
-	if combat == null or not combat.est_vivant():
+	if combat == null or not combat.est_vivant() or MurEntre.arrete(self, cible):
 		return
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	get_node("/root/Debug").annoncer_attaque(self, avec)

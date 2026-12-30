@@ -82,6 +82,7 @@
 	"mise_a_terre": false,
 	"chiffres_degats": true,
 	"coup_mortel_entier": false,
+	"murs_arretent_les_coups": false,
 	"curseur": false,
 	"degats_recus": true,
 	"donjon_ouvert": false,
