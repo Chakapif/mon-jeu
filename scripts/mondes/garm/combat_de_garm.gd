@@ -71,7 +71,7 @@ func sortir(_heros: Node3D) -> void:
 
 
 func _noter_le_fait(quoi: String, coup: String) -> void:
-	var nom := quoi if coup == "" or quoi in ["etrangle", "arrache", "phase"] else "%s %s" % [coup, quoi]
+	var nom := quoi if coup == "" or quoi in ["etrangle", "arrache", "phase", "fend"] else "%s %s" % [coup, quoi]
 	comptes[nom] = comptes.get(nom, 0) + 1
 
 
