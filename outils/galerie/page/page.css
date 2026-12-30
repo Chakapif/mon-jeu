@@ -10,10 +10,15 @@ header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; a
 button { font: inherit; color: var(--texte); background: #262932; border: 1px solid var(--trait); border-radius: 8px;
   padding: 10px 16px; cursor: pointer; }
 button:hover { border-color: #7c808d; }
-button:focus-visible, textarea:focus-visible { outline: 3px solid #7fb2ff; outline-offset: 2px; }
+button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #7fb2ff; outline-offset: 2px; }
 #liste button { padding: 5px 12px; font-size: 16px; }
-#liste button.fait { color: var(--doux); background: none; }
-#liste button[aria-current] { border-color: var(--texte); }
+#liste button[aria-current], #repondus button[aria-current] { border-color: var(--texte); }
+#repondus { position: relative; margin-left: auto; color: var(--doux); font-size: 15px; }
+#repondus summary { cursor: pointer; text-decoration: underline; }
+#repondus nav { position: absolute; top: 100%; right: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px;
+  width: min(800px, calc(100vw - 56px)); max-height: 60vh; overflow: auto; margin-top: 8px; padding: 10px;
+  background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; }
+#repondus button { padding: 4px 10px; color: var(--doux); background: none; text-align: left; }
 main { padding: 20px 28px 48px; }
 h1 { margin: 0; font-size: 30px; line-height: 1.2; }
 #question { margin: 4px 0 0; font-size: 21px; }
@@ -55,7 +60,6 @@ textarea { width: 100%; font: inherit; color: var(--texte); background: var(--ca
 .avis { padding: 0 16px 14px; }
 .etat-texte { display: block; min-height: 1.45em; color: var(--doux); font-size: 15px; }
 #plein-bas .avis { flex: 1 1 100%; max-width: 900px; padding: 0 0 6px; }
-#fini { padding: 18vh 28px; text-align: center; font-size: 24px; }
 #panne { margin: 0; padding: 12px 28px; background: #7a2622; color: #fff; }
 #suite { position: fixed; left: 50%; bottom: 28px; z-index: 3; transform: translateX(-50%); display: flex; align-items: center; gap: 18px;
   padding: 12px 18px; background: #2a2d36; border: 1px solid #7c808d; border-radius: 10px; }

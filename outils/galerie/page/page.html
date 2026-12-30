@@ -10,7 +10,11 @@
 <body>
 <header>
   <p id="compte" role="status"></p>
-  <nav id="liste" aria-label="Sujets"></nav>
+  <nav id="liste" aria-label="Sujets en attente"></nav>
+  <details id="repondus" hidden>
+    <summary id="repondus-nombre"></summary>
+    <nav id="repondus-liste" aria-label="Sujets déjà répondus"></nav>
+  </details>
 </header>
 <p id="panne" role="alert" hidden></p>
 <main id="sujet" hidden>
@@ -28,7 +32,6 @@
     </div>
   </section>
 </main>
-<p id="fini" hidden>Tout est répondu. Les prochains sujets s'afficheront ici tout seuls.</p>
 <div id="suite" hidden>
   <span>C'est noté. Sujet suivant…</span>
   <button id="rester" type="button">Rester ici</button>
