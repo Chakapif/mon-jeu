@@ -1,0 +1,4 @@
+{
+	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/.",
+	"evenements": {}
+}

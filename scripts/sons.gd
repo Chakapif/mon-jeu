@@ -16,9 +16,14 @@ extends Node
 ##
 ## Un fichier absent ou un évènement inconnu ne fait rien d'autre qu'un
 ## avertissement, écrit une seule fois.
+##
+## Les sons provisoires (scripts/bdd/data/sons_provisoires.json) s'ajoutent à la
+## table là où le système « sons_provisoires » est allumé, et s'en vont ailleurs.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
 const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
+const CHEMIN_PROVISOIRES := "res://scripts/bdd/data/sons_provisoires.json"
+const SYSTEME_PROVISOIRES := "sons_provisoires"
 ## nom dans reglages.cfg -> bus
 const BUS := {
 	"general": "Master",
@@ -39,6 +44,10 @@ var reglages := {}
 
 var muet := false
 var _volumes_choisis := {}  # seuls ceux-là sont écrits dans reglages.cfg
+
+var _provisoires := {}         # les évènements de sons_provisoires.json
+var _provisoires_poses := false
+var _demandes := {}            # chemins en cours de lecture, sur un autre fil
 
 var _flux := {}      # chemin -> AudioStream (null = introuvable)
 var _avertis := {}
@@ -121,6 +130,11 @@ func _lire_table() -> Dictionary:
 	if typeof(donnees) != TYPE_DICTIONARY:
 		push_warning("sons.gd : table illisible : %s" % CHEMIN_TABLE)
 		return {}
+	var provisoires = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_PROVISOIRES))
+	if typeof(provisoires) == TYPE_DICTIONARY:
+		donnees["provisoires"] = provisoires.get("evenements", {})
+	else:
+		push_warning("sons.gd : table illisible : %s" % CHEMIN_PROVISOIRES)
 	return donnees
 
 
@@ -134,11 +148,51 @@ func charger_table(table: Dictionary) -> void:
 	_avertis.clear()
 	_dernier.clear()
 	evenements = table.get("evenements", {})
+	_provisoires = table.get("provisoires", {})
+	_provisoires_poses = false
 	reglages = table.get("reglages", {})
 	# Créés tout de suite : le nombre de nœuds ne change pas en cours de jeu.
 	for evenement in BOUCLES:
 		if evenements.has(evenement):
 			_creer_boucle(evenement)
+
+
+# --- Sons provisoires --------------------------------------------------------
+
+# La carte ouverte peut changer, et F1 aussi : on regarde à chaque image. Un évènement de
+# sons.json n'est jamais remplacé : la couche ne fait que remplir des emplacements vides.
+func _suivre_les_provisoires() -> void:
+	if _provisoires.is_empty():
+		return
+	var voulus := Catalogue.systeme_actif(SYSTEME_PROVISOIRES)
+	if voulus == _provisoires_poses:
+		return
+	_provisoires_poses = voulus
+	if not voulus:
+		for evenement in _provisoires:
+			if is_same(evenements.get(evenement), _provisoires[evenement]):
+				evenements.erase(evenement)
+		return
+	for evenement in _provisoires:
+		if evenements.has(evenement):
+			continue
+		evenements[evenement] = _provisoires[evenement]
+		for chemin in _provisoires[evenement].get("fichiers", []):
+			_demander(chemin)
+	get_node("/root/Debug").noter("sons", "sons provisoires posés : %d évènements" % _provisoires.size())
+
+
+# Lu sur un autre fil, avant qu'on en ait besoin : aucun arrêt d'image au premier coup.
+func _demander(chemin: String) -> void:
+	if not _flux.has(chemin) and not _demandes.has(chemin) and ResourceLoader.exists(chemin) \
+			and ResourceLoader.load_threaded_request(chemin) == OK:
+		_demandes[chemin] = true
+
+
+func _ranger_les_demandes() -> void:
+	for chemin in _demandes.keys():
+		if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			obtenir_flux(chemin)
 
 
 # --- Réglages gardés d'une partie à l'autre ----------------------------------
@@ -314,7 +368,9 @@ func _choisir_flux(evenement: String, fiche: Dictionary) -> AudioStream:
 func obtenir_flux(chemin: String) -> AudioStream:
 	if not _flux.has(chemin):
 		var flux: AudioStream = null
-		if ResourceLoader.exists(chemin):
+		if _demandes.erase(chemin):
+			flux = ResourceLoader.load_threaded_get(chemin) as AudioStream
+		elif ResourceLoader.exists(chemin):
 			flux = load(chemin) as AudioStream
 		if flux == null:
 			_avertir(chemin, "fichier absent ou illisible : %s" % chemin)
@@ -378,6 +434,8 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 
 func _process(delta: float) -> void:
+	_suivre_les_provisoires()
+	_ranger_les_demandes()
 	_releve_dans -= delta
 	if _releve_dans <= 0.0:
 		_releve_dans = RELEVE_S
