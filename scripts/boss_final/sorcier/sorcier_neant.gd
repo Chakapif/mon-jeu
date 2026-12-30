@@ -580,11 +580,6 @@ func _choisir_l_entrainement() -> void:
 	_annoncer(entrainement)
 
 
-## Les attaques qu'on peut refaire en boucle : celles des trois magies, sans les grands sorts.
-func attaques_d_entrainement() -> Array:
-	return _magie_de.keys()
-
-
 # Une à esquiver et une à parer, qui ne cassent rien. Celles qui cassent le sol viennent en
 # plus, à leur heure : _doit_casser().
 func _tirer_un_cycle() -> Array:
