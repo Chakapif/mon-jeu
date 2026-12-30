@@ -15,6 +15,7 @@
 	"vendre_les_blancs": false,
 	"equipement_16": false,
 	"clic_gauche_cible": false,
+	"barre_au_centre": false,
 	"tout_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": false,
 	"equipement_perdu_a_la_mort": false,
