@@ -70,9 +70,8 @@ func _lancer() -> void:
 	for d: MeshInstance3D in dessins:
 		haut = maxf(haut, (batiment.global_transform.affine_inverse() * d.global_transform * d.get_aabb()).end.y)
 	_verifier(haut - SOL > 4.0, "le dossier et les pierres levées montent à %.1f m au-dessus du sol" % (haut - SOL))
-	var assise := trone.get_node("FormeSiege") as CollisionShape3D
-	var dessus: float = ici.call(assise.global_position).y + (assise.shape as BoxShape3D).size.y / 2.0 - 0.35
-	_verifier(absf(dessus - SOL - 1.0) < 0.1, "l'assise à %.2f m du sol, pour le vieux roi" % (dessus - SOL))
+	var assise: Vector3 = ici.call((trone.get_node("Assise") as Node3D).global_position)
+	_verifier(absf(assise.y - SOL - 1.03) < 0.05 and absf(assise.x) < 0.05, "l'assise à %.2f m du sol, au milieu, pour le vieux roi" % (assise.y - SOL))
 	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var vers := func(a: Vector3, b: Vector3) -> Dictionary:
 		var de: Vector3 = batiment.to_global(a)

@@ -11,10 +11,10 @@
 size = Vector3(6.6, 0.15, 3.0)
 
 [sub_resource type="BoxShape3D" id="FormeMarche2"]
-size = Vector3(6.3, 0.15, 2.5)
+size = Vector3(6.3, 0.15, 2.65)
 
 [sub_resource type="BoxShape3D" id="FormeMarche3"]
-size = Vector3(5.9, 0.15, 2.0)
+size = Vector3(5.9, 0.15, 2.3)
 
 [sub_resource type="BoxShape3D" id="FormeSiege"]
 size = Vector3(2.3, 0.85, 1.1)
@@ -68,11 +68,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.035, -4.39)
 shape = SubResource("FormeMarche1")
 
 [node name="FormeMarche2" type="CollisionShape3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.185, -4.64)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.185, -4.565)
 shape = SubResource("FormeMarche2")
 
 [node name="FormeMarche3" type="CollisionShape3D" parent="Trone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.335, -4.89)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.335, -4.74)
 shape = SubResource("FormeMarche3")
 
 [node name="FormeSiege" type="CollisionShape3D" parent="Trone"]
@@ -90,6 +90,9 @@ shape = SubResource("FormePierreGauche")
 [node name="FormePierreDroite" type="CollisionShape3D" parent="Trone"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 3.11, -5.39)
 shape = SubResource("FormePierreDroite")
+
+[node name="Assise" type="Marker3D" parent="Trone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.99, -4.84)
 
 [node name="RideauGauche" type="MeshInstance3D" parent="Trone"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 3.91, -5.86)

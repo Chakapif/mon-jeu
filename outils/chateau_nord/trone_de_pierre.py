@@ -17,12 +17,13 @@ from mathutils import Vector
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/chateau_nord/objets/trone_de_pierre.glb")
 MARCHE = 0.15  # hauteur d'une marche
+ASSISE = 0.58  # l'assise au-dessus de l'estrade : le geste « assis » d'Osric est fait pour elle
 # nom : largeur, profondeur, hauteur, centre (x, y, z)
 BLOCS = {
 	"marche_1": (6.6, 3.0, MARCHE, (0, -1.5, MARCHE * 0.5)),
-	"marche_2": (6.3, 2.5, MARCHE, (0, -1.25, MARCHE * 1.5)),
-	"marche_3": (5.9, 2.0, MARCHE, (0, -1.0, MARCHE * 2.5)),
-	"assise": (1.5, 1.0, 0.5, (0, -1.05, 3 * MARCHE + 0.25)),
+	"marche_2": (6.3, 2.65, MARCHE, (0, -1.325, MARCHE * 1.5)),
+	"marche_3": (5.9, 2.3, MARCHE, (0, -1.15, MARCHE * 2.5)),
+	"assise": (1.5, 1.0, ASSISE, (0, -1.05, 3 * MARCHE + ASSISE / 2)),
 	"accoudoir_g": (0.4, 1.1, 0.85, (-0.95, -1.1, 3 * MARCHE + 0.425)),
 	"accoudoir_d": (0.4, 1.1, 0.85, (0.95, -1.1, 3 * MARCHE + 0.425)),
 }
