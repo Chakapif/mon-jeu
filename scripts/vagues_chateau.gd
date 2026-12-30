@@ -16,6 +16,7 @@ signal change
 const Assaut := preload("res://scripts/assaut.gd")
 const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
 const Herse := preload("res://scripts/herse.gd")
+const Siege := preload("res://scripts/siege_du_donjon.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
 const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
@@ -80,6 +81,7 @@ func _ready() -> void:
 	_barre.d_un_boss = false
 	add_child(_barre)
 	Herse.poser(self, _assaut)
+	Siege.poser(self, _assaut, _luthien)
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
 	add_child(Fleches.new(_a_montrer, _joueur))
