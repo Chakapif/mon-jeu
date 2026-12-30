@@ -16,7 +16,7 @@ systeme = "maitre_d_armes"
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 88, 0, 6)
 id_pnj = "pnj_maitre_d_armes"
 
-[node name="MannequinGauche" parent="." instance=ExtResource("mannequin")]
+[node name="MannequinGauche" parent="." node_paths=PackedStringArray("socle") instance=ExtResource("mannequin")]
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 85.6, 0, 8.6)
 echelle = 0.9
 sur_la_carte = false
@@ -32,7 +32,7 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("Mannequin")
 
-[node name="MannequinDroit" parent="." instance=ExtResource("mannequin")]
+[node name="MannequinDroit" parent="." node_paths=PackedStringArray("socle") instance=ExtResource("mannequin")]
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 90.8, 0, 6.6)
 echelle = 0.9
 sur_la_carte = false
