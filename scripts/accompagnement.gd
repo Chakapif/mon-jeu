@@ -23,6 +23,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const AreteCachee := preload("res://scripts/arete_cachee.gd")
 
 enum Etat { A_SA_PLACE, REJOINT, RENTRE }
 
@@ -46,6 +47,8 @@ var _chemin_perime_dans := 0.0
 var _bloque := 0.0
 var _attente := 0.0
 var _marche := false
+var _recul := Vector3.ZERO     # pour se dégager d'une arête
+var _recul_restant := 0.0
 var _cherche_a_avancer := false
 var _au_chargement := true  # partie reprise : il doit déjà être là
 var _sans_course := false  # en rentrant : il attend de n'être plus vu
@@ -120,8 +123,14 @@ func _physics_process(delta: float) -> void:
 		voulue = _rentrer(joueur, delta)
 	if etat == Etat.A_SA_PLACE:
 		return
+	if _recul_restant > 0.0 and voulue != Vector3.ZERO:
+		_recul_restant -= delta
+		voulue = _recul
 	_pnj.velocity += voulue * float(_reglages["vitesse"])
 	_pnj.move_and_slide()
+	if _recul_restant <= 0.0 and AreteCachee.retient(_pnj):
+		_recul = AreteCachee.degagement(_pnj.velocity)
+		_recul_restant = AreteCachee.RECUL_S
 	var reelle := _pnj.get_real_velocity()
 	var avance := Vector2(reelle.x, reelle.z).length() > float(_reglages["vitesse"]) * 0.3
 	# Sans chemin, ou au bout d'un chemin qui n'arrive pas, il est bloqué aussi.
