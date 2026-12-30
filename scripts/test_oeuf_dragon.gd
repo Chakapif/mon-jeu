@@ -300,7 +300,7 @@ func _tester_le_vol() -> void:
 	_verifier(ecrit["partie"]["position"]["y"] < sol.y + 3.0, "la partie garde le sol, pas le ciel : %s" % [ecrit["partie"]["position"]])
 	await _descendre()
 	_verifier(not _vol.actif() and not dragon.en_selle and _corps.is_on_floor(), "X jusqu'au sol : pied à terre")
-	_verifier(_corps.camera_rig.recul_ajoute == 0.0, "la caméra a repris sa place")
+	_verifier(is_zero_approx(_corps.camera_rig.recul_ajoute), "la caméra a repris sa place (recul %.2f m)" % _corps.camera_rig.recul_ajoute)
 	_verifier(_corps.find_children("*", "CollisionShape3D", false, false).size() <= 2, "le héros a retrouvé sa taille")
 
 

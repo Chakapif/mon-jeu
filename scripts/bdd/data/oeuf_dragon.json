@@ -9,7 +9,7 @@
 	"feux": [[-4.0, 0.0, -7.0], [80.0, 0.0, 9.0]],
 	"grandit": {"dure_s": 180, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
 	"modele": {
-		"scene": "res://assets/dragons/vorndrak/dragon.glb",
+		"scene": "res://assets/dragons/vorndrak/vorndrak.tscn",
 		"envergure_m": 2.5,
 		"centre_m": 0.4,
 		"tourne_degres": 0.0,
