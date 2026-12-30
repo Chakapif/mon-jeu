@@ -666,7 +666,10 @@ func _texte(phrases: Array) -> String:
 
 func _remplir(texte: String) -> String:
 	var precedent := Compte.precedent(lire_compte.call())
-	return texte.format({"heros": joueur.personnage.obtenir_nom(), "precedent": precedent if precedent != "" else "Celui d'avant"})
+	# {signe_du_cavalier} : son signe, écrit une seule fois (personnages.json, « cavalier »), que la charge de l'aube lui met.
+	var signe := str(Recit.personnages(dossier).get("cavalier", {}).get("signe_dit", ""))
+	return texte.format({"heros": joueur.personnage.obtenir_nom(), "precedent": precedent if precedent != "" else "Celui d'avant",
+		"signe_du_cavalier": signe})
 
 
 func _cherche(motif: String, texte: String) -> bool:
