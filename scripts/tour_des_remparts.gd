@@ -22,6 +22,7 @@ var _angle := 0.0       # rad, déjà parcourus dans ce passage sur les murs
 var _dernier := 0.0     # rad, l'angle à la dernière visite
 var _depuis_ms := 0
 var _monte_en := Vector3.ZERO
+var _avant := Vector3.ZERO  # la place à la dernière visite
 var _attente := 0.0
 
 
@@ -94,6 +95,11 @@ func regarder(ici: Vector3) -> void:
 		_depuis_ms = Time.get_ticks_msec()
 		_monte_en = ici
 		_noter("monté sur le chemin de ronde en %s" % _lieu(ici))
+	elif dessus and ici.distance_to(_avant) > float(reglages["saut_m"]):
+		_noter("héros déplacé d'un coup de %s à %s : le tour repart de zéro" % [_lieu(_avant), _lieu(ici)])
+		_angle = 0.0
+		_depuis_ms = Time.get_ticks_msec()
+		_monte_en = ici
 	elif dessus:
 		_angle += wrapf(angle - _dernier, -PI, PI)
 		if absf(_angle) >= TAU:
@@ -109,6 +115,7 @@ func regarder(ici: Vector3) -> void:
 		_noter("descendu du chemin de ronde en %s, après %.0f° de tour" % [_lieu(ici), rad_to_deg(absf(_angle))])
 	_dessus = dessus
 	_dernier = angle
+	_avant = ici
 
 
 ## Sur le haut des murs de l'enceinte, ou dans le passage d'une tour à cette hauteur.

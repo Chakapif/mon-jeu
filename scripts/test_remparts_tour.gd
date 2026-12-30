@@ -89,6 +89,9 @@ func _lancer() -> void:
 			for i in 90:
 				await physics_frame
 		for sens: int in [1, -1]:
+			_poser(Vector3(80.0, 0.5, 0.0))  # dans la cour : le tour d'avant ne compte plus
+			for i in 20:
+				await physics_frame
 			_journal.clear()
 			var points := _tour(sens)
 			var debut := Time.get_ticks_msec()
@@ -134,6 +137,8 @@ func _tour(sens: int) -> Array[Vector3]:
 	var coins: Array[Vector2] = [Vector2(DEPART.x, DEPART.z), Vector2(o, n), Vector2(e, n), Vector2(e, s), Vector2(o, s), Vector2(DEPART.x, DEPART.z)]
 	if sens < 0:
 		coins.reverse()
+	# 3 m de plus que le tour : le journal le compte à 360°, pas avant.
+	coins.append(coins[-1] + (coins[-1] - coins[-2]).normalized() * 3.0)
 	var points: Array[Vector3] = []
 	for i in coins.size() - 1:
 		points.append_array(_trace(coins[i], coins[i + 1]))
