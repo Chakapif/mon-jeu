@@ -36,6 +36,7 @@ const CONNUS := {
 	"gestes_boss.gd": "/geste, que le joueur a demandé : il le ramène d'où il est parti, sans rien lui coûter",
 	"hors_carte.gd": "ramène au départ après une chute hors de la carte",
 	"mise_en_scene.gd": "met les acteurs et le héros en place",
+	"nature.gd": "à l'ouverture de la carte, un arbre ou un rocher posé sur une route glisse à côté ; jamais le héros",
 	"panneau_essais.gd": "voyage choisi par le joueur",
 	"panneau_f1.gd": "voyage choisi par le joueur",
 	"personnage.gd": "le seul endroit de la protection",
