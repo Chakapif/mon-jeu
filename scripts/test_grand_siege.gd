@@ -398,10 +398,10 @@ func _tester_le_repli() -> void:
 	_poser(Vector3(20, 7.05, 66))
 	await _images(60 * 14)
 	_verifier(_trace("un ennemi passe la brèche") >= 1, "ils entrent par la brèche")
-	_nuit.suite._bouger_la_herse(true)
+	_nuit.suite.herse.lacher()
 	await _images(60 * 25)
 	var dehors: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z < 46.0).size()
-	_verifier(dehors >= 3 and _nuit.suite.cible_herse.pv < _nuit.suite.cible_herse.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
+	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
 	var debut: float = _nuit.heure
 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
 		await _images(20)

@@ -62,6 +62,7 @@ func _tout() -> void:
 	await _chaque_moment()
 	await _les_annonces()
 	await _une_minute()
+	await _la_herse()
 	print("MOMENTS DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -120,3 +121,27 @@ func _une_minute() -> void:
 	_verifier(_nuit.horloge.texte() == "L'aube dans 8 min", "le feu du signal allumé, l'aube avance : %s" % _nuit.horloge.texte())
 	_nuit.aller_au_moment(PackedStringArray(["nimporte"]))
 	_verifier(absf(_nuit.heure - 180.0) < 2.0, "un moment inconnu ne change rien")
+
+
+# Ils ont une façon de la passer, et le héros une façon de répondre.
+func _la_herse() -> void:
+	print("-- La herse --")
+	_lignes.clear()
+	_nuit.aller_au_moment(PackedStringArray(["herse"]))
+	_nuit.heros().global_position = Vector3(20, 7.1, 70)
+	var herse: Node3D = _nuit.suite.herse
+	await _attendre("la brute soulève la herse", 30.0)
+	await _images(60 * 4)
+	_verifier(herse._grille.position.y > herse._seuil.y + 2.0, "elle est à %.1f m du sol" % (herse._grille.position.y - herse._seuil.y))
+	var passes := 0
+	for i in 60:
+		await _images(10)
+		passes = maxi(passes, _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 47.0).size())
+	_verifier(passes >= 2, "%d ennemis sont passés dessous" % passes)
+	_verifier(herse.cible.pv < herse.cible.pv_max and _a_dit("la herse plie"), "et elle plie : %d %%" % roundi(100.0 * herse.cible.pv / herse.cible.pv_max))
+	if herse.soulevee():
+		_abattre(herse.brute)
+		await _images(60)
+		_verifier(herse.barre() and herse._grille.position.y < herse._seuil.y + 0.1, "la brute abattue, la herse retombe")
+	var fin := await _attendre("la herse est enfoncée", 150.0)
+	_verifier(fin >= 0.0, "personne ne s'y oppose : enfoncée %.0f s plus tard" % fin)
