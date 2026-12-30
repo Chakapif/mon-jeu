@@ -5,7 +5,7 @@ extends RefCounted
 ## Posé sur un ennemi (ennemi.gd, « marche ») par vagues_chateau.gd. Il marche avec
 ## son paquet, voit le héros de près ou quand on le frappe, le poursuit, et reprend sa
 ## route quand il le perd. Un « têtu » (briseur, Brute) va droit à la porte. Un chasseur
-## (éléphant) cherche le héros partout dehors, et s'arrête avant la porte s'il est dans la cour.
+## (éléphant, infernal) cherche le héros partout dehors, et s'arrête avant la porte s'il est dans la cour.
 ## Réglages : assauts.json, clé « marche ».
 
 const Assaut := preload("res://scripts/assaut.gd")

@@ -44,15 +44,15 @@ func _dans_un_paquet(id: String) -> void:
 				geant = ennemi
 		if geant != null:  # tout de suite : il est déjà en route, et la distance se mesure du départ
 			break
-	_verifier(geant != null, "il vient avec les squelettes, sur leur route")
+	_verifier(geant != null, "il vient avec leur vague")
 	if geant == null:
 		_vagues.commande(PackedStringArray(["stop"]))
 		return
-	var loin: float = geant.marche.restant()
+	var loin := geant.global_position.distance_to(LOIN)
 	var sauts := 0
 	var avant := geant.global_position
 	var secondes := 0.0
-	while secondes < 90.0 and not geant.marche.dedans():
+	while secondes < 90.0 and geant.global_position.distance_to(LOIN) > loin * 0.5:
 		_joueur.assaut.vie = 1.0
 		await _secondes(0.25)
 		secondes += 0.25
@@ -60,8 +60,8 @@ func _dans_un_paquet(id: String) -> void:
 			sauts += 1
 			print("  dégagé par la vague : de %s à %s" % [avant.round(), geant.global_position.round()])
 		avant = geant.global_position
-	_verifier(geant.marche.restant() < loin * 0.5, "il marche vers le château : %.0f m à faire, puis %.0f, en %.0f s, %d saut(s)" % [
-		loin, geant.marche.restant(), secondes, sauts])
+	_verifier(secondes < 90.0, "il cherche le héros dehors : à %.0f m, puis %.0f, en %.0f s, %d saut(s)" % [
+		loin, geant.global_position.distance_to(LOIN), secondes, sauts])
 	_poser(geant.global_position + Vector3(-9.0, 0.5, 0.0))
 	geant.subir_degats(1)
 	await _secondes(1.0)
