@@ -674,7 +674,7 @@
 		"niveau": 5,
 		"description": "Un colosse de pierre au milieu du cercle. Seule la foudre le fend. Son combat : data/lieux_vivants/orages.json.",
 		"scene": "res://scenes/lieux/gardien_orages.tscn",
-		"modele": "res://assets/creatures/infernal/infernal.glb",
+		"modele": "res://assets/creatures/infernal_lave/infernal_lave.glb",
 		"orientation": 0.0,
 		"animations": {
 			"repos": "Repos",
