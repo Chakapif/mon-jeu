@@ -49,6 +49,8 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
+const EcranDePassage := preload("res://scripts/ecran_de_passage.gd")
+const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
 const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const CLE_VAGUES := &"boss_final"
@@ -86,6 +88,8 @@ var _soin_du := 0.0      # le reste, moins d'un point de vie
 var _surveille := 0.0
 var _rappel := 0.0
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
+var _panneau := ""       # ce que le portail dit au joueur tout proche
+var _lectures := {}      # élément -> sa plateforme, lue d'avance (lecture_de_fond.gd)
 
 
 func _init() -> void:
@@ -203,6 +207,7 @@ func entrer() -> void:
 	_preparer()
 	_poser_sur_la_dalle()
 	_duel()
+	EcranDePassage.pendant(dalle, get_viewport().get_camera_3d())
 
 
 # La dalle, le Sorcier et tout ce qui dure le temps du combat, d'après regles.poses.
@@ -277,6 +282,8 @@ func _demonter(ramener := true) -> void:
 
 func _duel() -> void:
 	_passer_a(Etape.DUEL)
+	if not mannequins and not regles.complet():
+		_lire_d_avance(regles.suivant())  # le temps du duel suffit largement
 	sorcier.touchable = true
 	sorcier.se_battre()
 	fantomes.activer(true)
@@ -350,6 +357,7 @@ func _aller_a_la_plateforme() -> void:
 	_fermer_le_passage()
 	_rendre_le_ciel()
 	if not mannequins and ResourceLoader.exists(SCENE_PLATEFORME % element):
+		_lire_d_avance(element).attendre()
 		plateforme = (load(SCENE_PLATEFORME % element) as PackedScene).instantiate()
 	else:
 		plateforme = PlateformeSimple.new()
@@ -362,6 +370,15 @@ func _aller_a_la_plateforme() -> void:
 		OutilsJoueur.poser(joueur, plateforme.arrivee())
 	plateforme.demarrer(joueurs, regles.poses.duplicate())
 	_montrer_le_neant(false)
+	EcranDePassage.pendant(plateforme, get_viewport().get_camera_3d())
+
+
+# La plateforme de cet élément, lue pendant qu'on se bat encore : y arriver ne fige plus l'image.
+func _lire_d_avance(element: String) -> LectureDeFond:
+	if not _lectures.has(element):
+		var en_dernier: Array[String] = [SCENE_PLATEFORME % element]
+		_lectures[element] = LectureDeFond.pour(self, element, en_dernier)
+	return _lectures[element]
 
 
 func _sur_autel(_element: String) -> void:
@@ -706,9 +723,12 @@ func aller_a_la_phase(numero: int) -> void:
 		_dernier_duel()
 	else:
 		_duel()
+	EcranDePassage.pendant(dalle, get_viewport().get_camera_3d())
 
 
 func aller_a_la_plateforme(element: String) -> void:
+	if not mannequins:
+		await EcranDePassage.attendre(get_tree(), _lire_d_avance(element))
 	_replacer(ReglagesBossFinal.ELEMENTS.find(element))
 	_duel()
 	get_node("/root/Debug").annoncer_soin(sorcier.personnage, "essai")
@@ -857,6 +877,10 @@ func _retirer_la_plateforme() -> void:
 	if plateforme != null:
 		if plateforme.en_cours:
 			plateforme.arreter()
+		if _lectures.has(plateforme.element):  # quittée : elle ne garde pas la mémoire
+			_lectures[plateforme.element].queue_free()
+			_lectures.erase(plateforme.element)
+			LectureDeFond.oublier(plateforme.element)
 		plateforme.queue_free()
 		plateforme = null
 
