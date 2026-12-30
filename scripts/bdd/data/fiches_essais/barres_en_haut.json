@@ -1,0 +1,21 @@
+{
+	"id": "barres_en_haut",
+	"nom": "Barres de vie des boss en haut de l'écran",
+	"f1": "interface/ecran",
+	"description": "Une seule barre par boss, fine et un peu transparente, collée en haut de l'écran au centre, le nom en petit dessus. Plusieurs boss : côte à côte sur la même ligne. Plus de barre au-dessus de son corps, ni une seconde dans le cadre de la cible.",
+	"ou": "Contre Sauron, Garm, le gardien des orages, Vorndrak et Cethiel.",
+	"lieu": null,
+	"commande": "/garm",
+	"comment": "/garm, frapper Garm : sa barre en haut, rien au-dessus de lui.",
+	"trace": "barre de boss montrée en haut",
+	"reglages": [
+		{"nom": "Largeur (part de l'écran)", "fichier": "scripts/bdd/data/barres_en_haut.json", "cle": "largeur_part"},
+		{"nom": "Hauteur (px)", "fichier": "scripts/bdd/data/barres_en_haut.json", "cle": "hauteur_px"},
+		{"nom": "Opacité", "fichier": "scripts/bdd/data/barres_en_haut.json", "cle": "opacite"}
+	],
+	"etat": "jouable",
+	"issue": null,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « barres_en_haut » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "barres_en_haut"
+}

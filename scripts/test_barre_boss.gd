@@ -29,6 +29,7 @@ func _lancer() -> void:
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(20)
+	Catalogue.forcer_systeme("barres_en_haut", false)  # l'ancienne règle, celle des autres cartes (test_barres_en_haut)
 	_cible = get_first_node_in_group("joueur").get_node("Ciblage")._cadre
 	_vagues = get_first_node_in_group("vagues")
 	_butin = root.find_child("ButinJoueur", true, false)
