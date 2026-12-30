@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from motifs_graves import CADRES, CHEVRONS, COLONNES, CRENEAUX, ECHELLE, GRILLE, PALIERS, PEIGNE, PORTES
+from motifs_graves import ASTRE, COMETE, LAC, LUNE, MAREE, RIDES, SPIRALE, VIEILLE_PORTE, VIEUX_CADRE
 
 SORTIE = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -71,7 +71,7 @@ def user(bm, graine, eclats, force=1.0):
         v.co = p + normales[v] * force * (0.018 * bruit(p * 2.3 + c) + 0.007 * bruit(p * 9 + c) - 0.012 * max(bruit(p * 4.5 + c * 2, 3), 0) ** 2 * 4)
 
 
-def graver(bm, rayon, z0, z1, motifs, large=0.028):
+def graver(bm, rayon, z0, z1, motifs, large=0.024):
     """Un motif par pan, en creux sombre à fleur de pierre."""
     pans = len(motifs)
     marque = bm.loops.layers.float_color['grave']
@@ -170,7 +170,7 @@ tour(bm, serrer([(1.0, 0.0), (1.0, 0.17), (0.93, 0.22), (0.84, 0.25), (0.80, 0.3
 user(bm, 3, 11)
 morceaux(bm, 0.98, 7, 4)
 bm.verts.index_update()
-graver(bm, 0.8, 0.38, 0.76, [ECHELLE, CHEVRONS, PORTES, PALIERS, COLONNES, GRILLE, PEIGNE, CADRES])
+graver(bm, 0.8, 0.37, 0.70, [MAREE, COMETE, VIEILLE_PORTE, RIDES, LAC, ASTRE, VIEUX_CADRE, LUNE])
 bm.verts.index_update()
 commun = poser('AutelCommun', bm)
 
@@ -181,7 +181,7 @@ tour(bm, serrer([(1.3, 0.0), (1.3, 0.14), (1.26, 0.17), (1.02, 0.17), (0.98, 0.2
 user(bm, 8, 9)
 morceaux(bm, 1.15, 6, 9)
 bm.verts.index_update()
-graver(bm, 0.53, 0.52, 1.16, [CRENEAUX, PALIERS, GRILLE, PORTES, ECHELLE, CHEVRONS])
+graver(bm, 0.53, 0.50, 1.08, [RIDES, LUNE, VIEILLE_PORTE, SPIRALE, LAC, COMETE])
 bm.verts.index_update()
 air = poser('AutelAir', bm)
 
