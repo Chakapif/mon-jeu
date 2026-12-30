@@ -298,11 +298,15 @@ func _encercle() -> void:
 	_terminal = root.get_children().filter(func(n: Node) -> bool:
 		return n.get_script() == Terminal and not n.is_queued_for_deletion())[0]
 	_terminal.dossier = OS.get_cache_dir().path_join("test_lieux_%d" % OS.get_process_id())
-	var avant := _heros().global_position
 	EmmeneMoi.donnees()["cherche_m"] = 3.0
+	# Les ennemis n'existent que près du héros : on en prend un, et l'on va avec lui près d'elle.
+	_poser(Vector3(0.0, 0.5, 0.0))
+	await _secondes(2.0)
 	var ennemi: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.name.begins_with("Squelette"))[0]
 	ennemi.set_physics_process(false)
 	ennemi.global_position = current_scene.get_node("Pnjs/Maelle").global_position + Vector3(4.0, 0.0, 0.0)
+	_poser(current_scene.get_node("Pnjs/Maelle").global_position + Vector3(-25.0, 0.3, 0.0))
+	var avant := _heros().global_position
 	await _images(2)
 	var dit := _taper("/lieu maelle")
 	_verifier("Tu n'as pas bougé" in dit and _heros().global_position.distance_to(avant) < 1.0, dit)
