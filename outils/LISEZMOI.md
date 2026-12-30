@@ -18,6 +18,15 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier.
 | [`sketchfab/`](./sketchfab/LISEZMOI.md) | cherche des modèles libres et contrôle leur licence |
 | `equilibrage/simu_vagues.py` | ce que chaque vague prend à un joueur type, d'après les données du jeu |
 | `equilibrage/simu_caracteristiques.py` | la même chose, avec un projet de caractéristiques |
+| `poste/au-calme` | lance une commande en basse priorité, peu à la fois ; se met en silence pendant une partie |
+| `poste/envoyer` | envoie une branche vers GitHub : une à la fois, après `depot/verifier_prive.py` |
+| `poste/copie-legere` | une copie de travail git sans images ni modèles |
+| `poste/noter` | une ligne par essai, décision ou travail, dans un historique qui reste sur le poste |
+| `poste/degager-liaison` | répare WSL quand les programmes de Windows ne répondent plus |
+| `depot/verifier_prive.py` | cherche clés, adresses et noms privés avant un enregistrement : ce dépôt est public |
+
+Chaque poste a ses propres dossiers et ses propres noms : copier [`reglages.exemple`](./reglages.exemple) dans
+`~/.config/mon-jeu/outils.conf` et le changer là. Sans ce fichier, les outils prennent les valeurs de l'exemple.
 
 Les simulations refont en court les règles du butin et des marchands : à reprendre si ces règles changent. Les autres
 dossiers fabriquent un modèle ou un lieu précis.

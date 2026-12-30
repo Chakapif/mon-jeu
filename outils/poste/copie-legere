@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# copie-legere <branche> <dossier> : copie de travail git sans images ni modèles (environ 10 Mo au lieu de plusieurs Go),
+# à partir de origin/main, ou de la branche si elle existe déjà. Contient scripts/, scenes/, outils/, docs/ et la racine.
+# copie-legere verifier <dossier> : avant un envoi, ce que la branche change et supprime (code 1 au-delà de cinq
+# suppressions : une copie sans images peut en faire disparaître par erreur).
+# Pour interdire les nouvelles copies un moment : créer le fichier au-calme/pas-de-copie dans MON_JEU_CACHE.
+set -euo pipefail
+ici="$(dirname "$(readlink -f "$0")")"; . "$ici/../reglages.sh"
+if [ "${1:-}" = verifier ]; then
+	d="${2:?dossier}"
+	base=$(git -C "$d" merge-base HEAD origin/main)
+	n=$(git -C "$d" diff --name-only --diff-filter=D "$base" HEAD | wc -l)
+	git -C "$d" diff --stat "$base" HEAD | tail -15
+	echo "fichiers supprimés par rapport à main : $n"
+	[ "$n" -eq 0 ] || git -C "$d" diff --name-only --diff-filter=D "$base" HEAD | head -20
+	[ "$n" -le 5 ] || { echo "ARRÊT : plus de cinq suppressions, n'envoie rien avant d'avoir vérifié."; exit 1; }
+	exit 0
+fi
+[ $# -eq 2 ] || { sed -n 2,6p "$0"; exit 2; }
+b=$1; d=$2
+[ ! -e "$MON_JEU_CACHE/au-calme/pas-de-copie" ] || { echo "Pas de nouvelle copie en ce moment (fichier au-calme/pas-de-copie) : réutilise la tienne."; exit 1; }
+[ ! -e "$d" ] || { echo "existe déjà : $d"; exit 1; }
+mkdir -p "$(dirname "$d")"
+if git -C "$ici" show-ref -q --verify "refs/heads/$b"; then
+	git -C "$ici" worktree add --no-checkout "$d" "$b"
+else
+	git -C "$ici" worktree add --no-checkout --no-track -b "$b" "$d" origin/main
+fi
+git -C "$d" sparse-checkout set --cone scripts scenes outils docs
+nice -n 19 git -C "$d" checkout -q
+git -C "$d" status --short | head -5
+du -sh "$d" | cut -f1
