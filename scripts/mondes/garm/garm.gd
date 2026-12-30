@@ -677,8 +677,10 @@ func _arracher() -> void:
 		pierre.basis = Basis(axe.normalized(), deg_to_rad(float(fiche["penche_deg"])) * part * part + sin(_temps * 60.0) * 0.008) * _droite
 	if _reste > 0.0:
 		return
-	_pied = pierre.global_position
-	coup = {"forme": "bande", "portee_m": fiche["long_m"], "largeur_m": fiche["large_m"]}
+	# La zone part du bord de la pierre : sinon le sol soulevé grimpe sur elle.
+	var bord := ficelle.rayon + 0.2
+	_pied = pierre.global_position + _sens * bord
+	coup = {"forme": "bande", "portee_m": float(fiche["long_m"]) - bord, "largeur_m": fiche["large_m"]}
 	_signe = Signes.esquiver(get_parent(), coup, _pied, _sens)
 	pierre.tomber(_sens)
 	ficelle.oter(rang)
