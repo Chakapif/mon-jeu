@@ -63,6 +63,12 @@
 		"allure": 0, "geste": "esquiver", "couleur": "8f3cf0", "magie": "5b4f96", "casse": false, "vers_le_centre": false,
 		"morceau_m": 1.5, "onde_s": 0.0, "chute_s": 0.4, "reste_s": 0.5, "braise_min_m": 0.035
 	},
+	"fendue": {
+		"_": "L'annonce des duels (lieux/annonce_fendue.gd) : pas de trait, la pierre casse au bord et la lumière sort des fentes. « dehors_m » : jusqu'où la cassure déborde ; elle n'entre jamais dans la zone, donc qui se croit à l'abri l'est. « eclaire » : la lumière des fentes, de 0 à 1, selon le geste.",
+		"allure": 0, "geste": "esquiver", "couleur": "8f3cf0", "magie": "5b4f96", "casse": false, "vers_le_centre": false,
+		"morceau_m": 1.1, "onde_s": 0.0, "chute_s": 0.4, "reste_s": 0.5, "dehors_m": 0.3, "eclaire": {"esquiver": 0.5, "parer": 0.7},
+		"sol": {"leve_m": 0.12, "fend_m": 0.1, "lueur_m": 0.4, "gravats_par_m2": 1.6}
+	},
 	"choc": {
 		"_": "L'annonce, puis un coup qui a du poids (choc.gd). « trace_s » : combien de temps le sol reste fendu. « formes » : d'où vient la force. Pour chacune, une dalle tous les « pas_m », large de « dalle_m », sortie de « leve_m » et penchée de « penche » radians, de la moins à la plus frappée. « onde_s » : le temps que le choc met du milieu au bord ; « tient_s » puis « defait_s » : elles restent, puis s'enfoncent. « rocher_m » : le bloc qui tombe de « tombe_m ». La couleur de la tranche est « cassure », dans « matieres ».",
 		"allure": 0, "geste": "esquiver", "couleur": "000000", "magie": "000000", "casse": false, "vers_le_centre": false, "morceau_m": 1.2, "onde_s": 0.14, "chute_s": 0.4, "reste_s": 1.2,
