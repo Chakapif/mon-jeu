@@ -80,6 +80,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
 - [ ] Carte d'essai : les six gardiens réalistes des îles (Tisseuse, Fléau, Cerf écorché, Brute enchaînée, Passeur d'âmes, Ossuaire) : voit-on venir chaque attaque ? une créature à changer ? quelle créature sur quelle île (#657) ?
+- [ ] Carte d'essai : le chevalier du pont (`Entrée`, puis `/lieu duelliste`) : voit-on assez tôt s'il faut parer (or) ou s'écarter (braise) ? feintes trop méchantes ? duel trop long ? voit-on à temps la dalle qui va tomber ? la fumée de ses feux se repère-t-elle de loin ?
 - [ ] Carte d'essai : le retour du sorcier (`Entrée`, puis `/lieu sorcier signe`) : la foudre donne-t-elle envie d'aller voir ? le portail reste-t-il assez longtemps ? l'arène vide plaît-elle ?
 - [ ] Carte d'essai : le cercle des orages (`Entrée`, puis `/lieu orages`) : comprend-on seul que la foudre suit les lances ? le nuage se voit-il de loin sans gêner ? porter, planter, lancer : assez simple ? le revers d'or se pare-t-il bien ?
 - [ ] Carte d'essai : Garm (`Entrée`, puis `/garm`) : comprend-on qu'il faut faire tourner la chaîne autour des pierres ? la chaîne se lit-elle ? la morsure d'or se pare-t-elle bien ? combat trop court, trop long ?

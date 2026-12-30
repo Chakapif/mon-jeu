@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enchanteresse.tscn" id="enchanteresse"]
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
 [ext_resource type="PackedScene" path="res://scenes/essais/rochers_roulants.tscn" id="essai_rochers_roulants"]
+[ext_resource type="PackedScene" path="res://scenes/essais/duelliste_du_pont.tscn" id="essai_duelliste"]
 [ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
 [ext_resource type="PackedScene" path="res://scenes/essais/cercle_des_orages.tscn" id="essai_orages"]
 [ext_resource type="PackedScene" path="res://scenes/essais/essai_garm.tscn" id="essai_garm"]
@@ -87,6 +88,7 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="RochersRoulants" parent="Essais" instance=ExtResource("essai_rochers_roulants")]
 
 [node name="CercleDesOrages" parent="Essais" instance=ExtResource("essai_orages")]
+[node name="DuellisteDuPont" parent="Essais" instance=ExtResource("essai_duelliste")]
 
 [node name="RetourDuSorcier" parent="Essais" instance=ExtResource("essai_sorcier")]
 

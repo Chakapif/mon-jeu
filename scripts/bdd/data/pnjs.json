@@ -838,5 +838,26 @@
 		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
 		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
 		"butin_table": [], "dialogue_id": "", "equipement": []
+	},
+	{
+		"id": "duelliste_pont",
+		"nom": "Le Chevalier du pont",
+		"famille": "gardien",
+		"attitude": "hostile",
+		"niveau": 5,
+		"description": "Il barre un vieux pont de pierre, un contre un. En garde, il dévie tout. Son combat : data/lieux_vivants/duelliste.json.",
+		"scene": "res://scenes/lieux/duelliste.tscn",
+		"modele": "res://assets/creatures/duelliste/duelliste.glb",
+		"points_de_vie": 600,
+		"tient_s": 82.0,
+		"degats": 0,
+		"distance_detection": 0.0,
+		"distance_abandon": 0.0,
+		"vitesse": 4.2,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 0.0
 	}
 ]

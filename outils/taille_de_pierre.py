@@ -157,6 +157,7 @@ def enveloppe(points):
 
 
 def ecrire(chemin, morceaux, coques=()):
+    """[coques] : une liste de points par collision, ou un dictionnaire {nom: points}."""
     donnees, vues, acces, maillages, noeuds, matieres = bytearray(), [], [], [], [], []
 
     def ranger(tableau, genre, sorte, cible):
@@ -183,11 +184,12 @@ def ecrire(chemin, morceaux, coques=()):
             "indices": ranger(i.astype("<u4").reshape(-1), 5125, "SCALAR", 34963)}]})
         noeuds.append({"name": nom, "mesh": len(maillages) - 1})
         print("%-10s %6d triangles" % (nom, len(i)))
-    for rang, points in enumerate(coques):
+    nommees = coques if isinstance(coques, dict) else {"Choc%d" % rang: points for rang, points in enumerate(coques)}
+    for nom, points in nommees.items():
         p, i = enveloppe(points)
-        maillages.append({"name": "Choc%d" % rang, "primitives": [{"attributes": {"POSITION": ranger(p.astype("<f4"), 5126, "VEC3", 34962)},
+        maillages.append({"name": nom, "primitives": [{"attributes": {"POSITION": ranger(p.astype("<f4"), 5126, "VEC3", 34962)},
                                                                     "indices": ranger(i.astype("<u4").reshape(-1), 5125, "SCALAR", 34963)}]})
-        noeuds.append({"name": "Choc%d-convcolonly" % rang, "mesh": len(maillages) - 1})
+        noeuds.append({"name": nom + "-convcolonly", "mesh": len(maillages) - 1})
     while len(donnees) % 4:
         donnees.append(0)
     fiche = json.dumps({"asset": {"version": "2.0", "generator": "mon-jeu"}, "scene": 0,
