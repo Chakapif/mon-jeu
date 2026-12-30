@@ -23,7 +23,7 @@ const HORS_ARBRE := {
 func _lancer() -> void:
 	print("=== Tout s'apprend dans l'arbre ===")
 	await _derouler(FICHE_ARBRE, 0, [["places", _chaque_sort_a_sa_place], ["rien", _rien_au_niveau_1],
-		["touches", _les_touches_vides], ["torche", _la_torche_sans_parade], ["appris", _appris_il_part]])
+		["touches", _les_touches_vides], ["torche", _la_torche_sans_parade], ["pretee", _la_barre_pretee], ["appris", _appris_il_part]])
 
 
 func _tout_neuf(niveau := 1) -> RefCounted:
@@ -153,6 +153,18 @@ func _la_torche_sans_parade() -> void:
 	await _images(30)
 	porteur.free()
 	torche.queue_free()
+
+
+# Une barre prêtée (la forme du Vide) : un sort de l'arbre n'y paraît qu'appris.
+func _la_barre_pretee() -> void:
+	print("-- Une barre prêtée --")
+	var talents := _tout_neuf(3)
+	var sorts: CarnetSorts = _donnees.personnage.sorts
+	sorts.preter(["trait_du_vide", "dash", ""])
+	_verifier(sorts.obtenir_barre() == ["trait_du_vide", "", ""], "l'esquive pas apprise, sa case est vide ; le trait, pas encore dans l'arbre, reste %s" % [sorts.obtenir_barre()])
+	_verifier(talents.mettre("esquive") and sorts.obtenir_barre() == ["trait_du_vide", "dash", ""], "l'esquive prise pendant le prêt, elle y paraît %s" % [sorts.obtenir_barre()])
+	sorts.rendre()
+	_verifier(not sorts.est_pretee() and "dash" in sorts.obtenir_barre(), "rendue : sa vraie barre %s" % [sorts.obtenir_barre()])
 
 
 # Le point mis, le geste est dans la barre et part.

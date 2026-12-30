@@ -30,14 +30,27 @@ var _hors_barre: Array = []
 signal pret_perdu
 var _pretee = null
 var _sorts_pretes: Dictionary = {}
+var _pretee_entiere: Array = []  # ce que la façon prête, avant que l'arbre n'en retire
 
 
 ## Montre [param cases] à la place de la barre ("" : case vide). La vraie barre et les sorts
-## connus restent tels quels, et ce sont eux que la sauvegarde garde.
+## connus restent tels quels, et ce sont eux que la sauvegarde garde. Avec l'arbre de talents,
+## un sort qu'un talent prêt apprend reste vide tant qu'il n'est pas appris (le Soldat n'en a pas).
 func preter(cases: Array) -> void:
-	_pretee = cases.duplicate()
+	_pretee_entiere = cases.duplicate()
+	_trier_la_pretee()
+
+
+func _trier_la_pretee() -> void:
+	var de_l_arbre := {}
+	if Catalogue.systeme_actif("arbre_talents"):
+		for t: Dictionary in Catalogue.arbre_talents().get("talents", []):
+			if t.get("pret", true) and t.has("debloque"):
+				de_l_arbre[t["debloque"]] = true
+	_pretee = _pretee_entiere.map(func(id_sort: String) -> String:
+		return "" if de_l_arbre.has(id_sort) and not a_appris(id_sort) else id_sort)
 	_sorts_pretes.clear()
-	for id_sort: String in cases:
+	for id_sort: String in _pretee:
 		var capacite := Catalogue.obtenir_capacite(id_sort) if id_sort != "" else {}
 		if not capacite.is_empty():
 			_sorts_pretes[id_sort] = Sort.depuis_dictionnaire(capacite)
@@ -108,6 +121,8 @@ func connaitre_seulement(ids: Array, barre: Array = []) -> void:
 		_barre.fill("")
 		for i in mini(barre.size(), _barre.size()):
 			placer_dans_barre(i, barre[i])
+	if est_pretee():
+		_trier_la_pretee()  # un talent pris pendant le prêt : son sort y paraît
 	for id_sort: String in ids:
 		var case_vide := _barre.find("")
 		if case_vide >= 0 and a_appris(id_sort) and id_sort not in _barre and id_sort not in _hors_barre:
