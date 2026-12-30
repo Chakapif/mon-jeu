@@ -608,6 +608,12 @@ func _tester_portes() -> void:
 		for i in bon.size():
 			await _mettre(porte, i, bon[i])
 		_verifier(porte.ouverte and _p.phase.passage != null, "        la bonne réponse %s l'ouvre" % [bon])
+		# Ouverte, elle se voit : on ne croit pas s'être trompé.
+		await _secondes(1.0)
+		var forces: Array = porte.symbole.find_children("*", "MeshInstance3D", true, false).map(
+			func(m: MeshInstance3D) -> float: return float(m.material_override.get_shader_parameter("force")))
+		_verifier(porte.franchissable and porte.eclairee() and not forces.is_empty() and forces.max() <= 0.2,
+			"        ouverte, elle se voit : stèle éteinte (force %s), passage éclairé" % [forces.max() if not forces.is_empty() else -1.0])
 
 	# La décharge se voit, puis tombe sur les entrées.
 	_p.phase.aller_a(1)

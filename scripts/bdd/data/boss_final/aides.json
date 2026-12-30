@@ -1,0 +1,13 @@
+{
+	"_": "Au premier échec, une phrase courte dit quoi faire (scripts/boss_final/commun/aide.gd) : une fois par combat et par mécanisme. Elle dit ce qu'on cherche, pas la solution exacte ; elle n'adoucit rien et ne prévient jamais de la mort. Couleurs du jeu : braise, on esquive ; doré, on pare. Phrases provisoires.",
+	"foudre/mur": "Attire-le sur le mur.",
+	"eau/oursin": "Frappe l'oursin à chaque attaque prête : il roule vers la gueule.",
+	"eau/tentacule": "La braise s'esquive.",
+	"eau/etreinte": "Le doré se pare.",
+	"eau/obstacle_rouge": "La braise s'esquive.",
+	"eau/obstacle_jaune": "Le doré se pare.",
+	"eau/avale": "Sa gueule aspire : garde ton allure, ou arrache-toi.",
+	"terre/fouette": "La braise s'esquive.",
+	"terre/cabre": "La bosse se saute.",
+	"terre/penche": "Il se couche : cherche le côté haut."
+}
