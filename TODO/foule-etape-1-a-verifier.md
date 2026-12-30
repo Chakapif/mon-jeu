@@ -1,5 +1,7 @@
 # La foule qui presse, étape 1 : à vérifier avant la fusion
 
+Remplacé par `foule-a-verifier.md` : des réglages ont changé depuis.
+
 ## Déjà contrôlé
 - Sans fenêtre : `foule`, `mines_manches` et `danger` (pas modifié) passent.
 - Encerclé, immobile, sans armure, la foule seule : mort en 3,0 s à la manche 1 (10 gobelins), 2,3 s à la 5 (20), 2,1 s à la 10 (30). Avant : 9,1 s, 5,3 s et 3,1 s.
