@@ -17,6 +17,7 @@ Contrôle léger déjà fait : tous les scripts se chargent, les trois cartes s'
 - [ ] L'écran de choix et les deux lignes de cartes en haut à gauche, en 1280 × 720 : rien ne déborde, le suivi de quête reste dessous.
 - [ ] « Grande gueule » : la foule voit déjà le héros à 22 m depuis le 29/12, donc à 31 m en blanc et 48 m en orange. Est-ce trop ?
 - [ ] « Seconde chance » contre la Brute, Cethiel et le dragon vert.
+- [ ] « Épines » : chaque piqûre écrit maintenant son chiffre, comme les autres coups. Au milieu de la foule, est-ce trop de chiffres ?
 - [ ] Une carte par niveau pendant une vague : le compteur se voit-il assez ?
 
 ## Équilibre, à mesurer
