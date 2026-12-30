@@ -22,7 +22,6 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const VagueSeule := preload("res://scripts/vague_seule.gd")
 const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
-const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
 const VEILLE_S := 0.5
 const ROLAND := "pnj_maitre_d_armes"
 
@@ -43,6 +42,7 @@ var _j_appelle := false  # pendant notre appel : la vague qui se compose est la 
 var _cote_dit := false
 var _visee := ""         # ce que vise la vague, tel que l'objectif le dit
 var _visee_ou := ""      # et où c'est
+var _visee_point := Vector3.INF  # le point visé : deux murs se nomment pareil
 var _fiche_vague := {}   # « journal », « ou », « repere » de l'étape « vague » avant nous
 
 
@@ -214,16 +214,15 @@ func _dire_le_cote() -> void:
 	if cote == "" or _cote_dit:
 		return
 	_cote_dit = true
-	var texte := "Ils viennent par %s." % cote
-	if _visee != "":
-		texte += " Sur %s." % _visee
+	# Aucun côté écrit : il ne serait vrai que d'ici. L'écran dit le côté depuis le héros.
+	var texte := "Ils viennent sur %s." % _visee if _visee != "" else "Ils viennent."
 	acte.dire([{"qui": "roland", "texte": texte, "voix": ""}])
 
 
 # --- Ce que vise la vague ---------------------------------------------------------------
 
 ## Ce que vise la vague de l'horloge, maintenant : {"nom" (« la porte de gauche »), "ou"
-## (« la porte de gauche, au nord »), "point", "piece"} ; {} sans elle.
+## (la même, ou « le mur », ou « l'étal de…, dans la cour » : aucun côté), "point", "piece"} ; {} sans elle.
 func visee() -> Dictionary:
 	var horloge := Horloge.de(self)
 	var seule := _vague_seule()
@@ -234,14 +233,12 @@ func visee() -> Dictionary:
 	if cible.is_empty():
 		return {}
 	var point: Vector3 = cible["point"]
-	var centre := Vector3(float(reglages["centre"][0]), 0.0, float(reglages["centre"][1]))
-	var ou: String = DIRECTIONS[posmod(roundi(Vector2(point.x - centre.x, point.z - centre.z).angle() / (PI / 4.0)), 8)]
 	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
 	var nom := str(cible["nom"])  # une porte (« la grande porte ») ou un étal (« l'étal de… »)
-	var la := "%s, %s" % [nom, ou]
+	var la := nom
 	if chateau != null and cible["piece"] in chateau.murs.values():
 		nom = "le mur"
-		la = "le mur, %s" % ou
+		la = "le mur"
 	elif chateau == null or not cible["piece"] in chateau.portes.values():
 		la = "%s, dans la cour" % nom
 	return {"nom": nom, "ou": la, "point": point, "piece": cible["piece"]}
@@ -260,7 +257,7 @@ func _vague_seule() -> Node:
 # L'objectif de « vague », son repère et Roland disent ce que la vague vise vraiment.
 func _suivre_la_visee(d: Variant, cle: String) -> void:
 	var v := visee()
-	if v.is_empty() or str(v["ou"]) == _visee_ou:
+	if v.is_empty() or str(v["ou"]) == _visee_ou and (v["point"] as Vector3).distance_to(_visee_point) < 1.0:
 		return
 	var etape := _etape_vague(d)
 	if etape.is_empty():
@@ -272,6 +269,7 @@ func _suivre_la_visee(d: Variant, cle: String) -> void:
 	_visee = str(v["nom"])
 	_visee_ou = str(v["ou"])
 	var point: Vector3 = v["point"]
+	_visee_point = point
 	etape["journal"] = "Tiens %s jusqu'au matin." % _visee
 	etape["ou"] = _visee_ou
 	etape["repere"] = [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
@@ -293,6 +291,7 @@ func _etape_vague(d: Variant) -> Dictionary:
 func _rendre_la_fiche() -> void:
 	_visee = ""
 	_visee_ou = ""
+	_visee_point = Vector3.INF
 	if _fiche_vague.is_empty():
 		return
 	var d = acte.deroulement()
