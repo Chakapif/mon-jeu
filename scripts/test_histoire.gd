@@ -232,6 +232,8 @@ func _ecrites_par_le_jeu() -> Dictionary:
 # Ce que le jeu fait de lui-même pour finir [param quoi] (une étape ou une option), sans
 # commande : "" si rien ne le peut.
 func _ce_qui_finit(d: Deroulement, quoi: Dictionary, ecrites: Dictionary) -> String:
+	if quoi.get("secours", true) == false and not quoi.has("qui") and not quoi.has("cible") and quoi.has("trace") or quoi.get("secours", true) == false and quoi.has("options"):
+		return "son lieu l'écrit (secours : false)"
 	if quoi.has("qui"):
 		var pnj := Recit.pnj_de(str(quoi["qui"]))
 		return "parler à %s" % pnj if pnj != "" and not Catalogue.obtenir_pnj(pnj).is_empty() \
@@ -307,7 +309,10 @@ func _tester_sans_commande() -> void:
 					"choisir":
 						var option: Dictionary = etape["options"][0]
 						comment = _ce_qui_finit(d, option, ecrites)
-						if comment != "" and option.has("qui"):
+						if comment == "" and etape.get("secours", true) == false:
+							comment = "son lieu l'écrit (secours : false)"
+							d.choisir(str(option["id"]))
+						elif comment != "" and option.has("qui"):
 							d.replique(Recit.pnj_de(str(option["qui"])))
 						elif comment != "":
 							d.sur_trace(str(option["exemple"]))
