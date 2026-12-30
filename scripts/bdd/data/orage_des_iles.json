@@ -1,0 +1,12 @@
+{
+	"_": "L'orage au-dessus des îles volantes tant que la foudre les ferme (scripts/orage_des_iles.gd, système orage_des_iles, carte d'essai) : il prévient, du ciel, que s'y poser en volant tue. Il ne blesse pas.",
+	"_nuages": "« par_ile » : bouffées au-dessus de chaque île ; « hauteur » : du sol de l'île au bas et au haut des nuages (m) ; « taille » : d'une bouffée (m) ; « debord » : jusqu'où ils dépassent de l'île (part de son rayon) ; « apparait_s » : pour se former ou se dissiper.",
+	"nuages": { "par_ile": 16, "hauteur": [15.0, 23.0], "taille": [13.0, 23.0], "debord": 1.3, "apparait_s": 4.0 },
+	"couleurs": { "sombre": [0.05, 0.056, 0.08], "clair": [0.38, 0.41, 0.5], "lueur": [0.62, 0.74, 1.0] },
+	"_calme": "Personne n'arrive en volant : un éclair toutes les « periode_s » secondes, au hasard, une fois sur « tonnerre » avec son bruit.",
+	"calme": { "periode_s": [7.0, 12.0], "tonnerre": 3 },
+	"_alerte": "Quelqu'un vole vers les îles, à moins de « distance_m » de l'une d'elles : la foudre s'acharne sur la plus proche.",
+	"alerte": { "distance_m": 85.0, "periode_s": [0.45, 0.9], "part_sur_la_plus_proche": 0.75 },
+	"_ecart": "Un éclair ne tombe jamais plus près du héros (m).",
+	"ecart_m": 9.0
+}

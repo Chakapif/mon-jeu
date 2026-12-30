@@ -17,6 +17,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Cascades := preload("res://scripts/cascades.gd")
 const Gardiens := preload("res://scripts/gardiens_iles.gd")
 const Decor := preload("res://scripts/iles_decor.gd")
+const Orage := preload("res://scripts/orage_des_iles.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 
 ## Les îles sont entièrement là.
@@ -178,6 +179,8 @@ func _terminer() -> void:
 	if Catalogue.systeme_actif("gardiens_iles"):
 		add_child(Gardiens.new())
 	presentes = true
+	if Catalogue.systeme_actif("orage_des_iles"):
+		add_child(Orage.new())
 	surgies.emit()
 
 
