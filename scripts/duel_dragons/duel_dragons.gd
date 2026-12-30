@@ -449,7 +449,7 @@ func _ciel_degage() -> Vector3:
 		var ecart := sens * float(fiche["loin_m"]) + Vector3.UP * float(fiche["haut_m"])
 		var vus := 0
 		for k in 8:
-			var ici := oeil + ecart + Vector3.UP * dragon.hauteur + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * dragon.rayon
+			var ici: Vector3 = oeil + ecart + Vector3.UP * dragon.hauteur + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * dragon.rayon
 			vus += int(joueur.get_world_3d().direct_space_state.intersect_ray(
 					PhysicsRayQueryParameters3D.create(oeil, ici, Calques.OBSTACLES, [joueur.get_rid()])).is_empty())
 		var note := vus + sens.dot(dedans) * 0.5

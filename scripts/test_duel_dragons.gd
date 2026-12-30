@@ -89,7 +89,7 @@ func _lancer() -> void:
 		print("--- ", partie)
 		await call("_" + partie)
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
-	quit(1 if _echecs > 0 else 0)
+	quit(1 if _echecs > 0 or _nb == 0 else 0)
 
 
 # --- Outils ---------------------------------------------------------------------
