@@ -97,6 +97,7 @@ var _plancher := 0
 var _sursauts := {}         # ennemi (numéro) -> heure de son dernier sursaut
 var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
+var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var _secondes := -1         # celles de l'avion, déjà écrites
 
 
@@ -179,9 +180,12 @@ func prendre() -> String:
 ## Le héros d'avant revient tel quel. Peut être appelée deux fois.
 func rendre() -> void:
 	voulu = false
+	_encore_fragile = 0.0
 	if avion != null:
 		avion.couper("rendu")
 	_baisser("rendu")
+	if _combat != null and _combat.facon == self:
+		_combat.facon = null
 	_activer(false)
 
 
@@ -253,7 +257,9 @@ func _baisser(raison: String) -> void:
 	_tout_relacher()
 	accroupi = false
 	_ecrire_le_chargeur()
-	if _combat.facon == self:
+	# Reposer le fusil juste avant un coup ne l'évite pas : il reste fragile un moment.
+	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison == "reposé" else 0.0
+	if _encore_fragile == 0.0 and _combat.facon == self:
 		_combat.facon = null
 	get_node("/root/Joueur").personnage.sorts.rendre()
 	if is_instance_valid(_hud):
@@ -303,11 +309,11 @@ func _rendre_le_corps() -> void:
 
 ## Aucun sort, aucun coup automatique : seulement la roulade.
 func interdit(capacite: Dictionary) -> bool:
-	return capacite.get("id", "") != ROULADE
+	return en_main and capacite.get("id", "") != ROULADE
 
 
 func toucher(_index: int) -> bool:
-	return true  # les touches 1 à 6 sont à lui
+	return en_main  # les touches 1 à 6 sont à lui
 
 
 func part_recue() -> float:
@@ -377,6 +383,10 @@ func _physics_process(delta: float) -> void:
 	if _depuis_balle > float(reglages["ecart_deg"]["retombe_apres_s"]):
 		ecart = maxf(ecart - float(reglages["ecart_deg"]["retombe_par_s"]) * delta, 0.0)
 	_faire_revenir_les_grenades(delta)
+	if _encore_fragile > 0.0:
+		_encore_fragile -= delta
+		if _encore_fragile <= 0.0 and not en_main and _combat.facon == self:
+			_combat.facon = null
 	if not en_main or avion.en_vol:
 		return
 	if recharge > 0.0:
