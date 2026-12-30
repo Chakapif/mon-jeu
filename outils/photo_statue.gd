@@ -22,7 +22,8 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
-	var dossier: String = (OS.get_cmdline_user_args() + ["/tmp/"])[0]
+	var args := OS.get_cmdline_user_args()
+	var dossier: String = args[0] if not args.is_empty() else "/tmp/"
 	root.size = TAILLE
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
