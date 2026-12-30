@@ -1,6 +1,6 @@
 extends "res://scripts/effets_os.gd"
 ## =============================================================================
-## esquilles_os.gd — Les éclats d'os d'une plaie rouverte (effets_sicaire.gd)
+## esquilles_os.gd — Les éclats d'os : plaie rouverte (effets_sicaire.gd), mort (effets_os.gd)
 ## =============================================================================
 ## Le vol, le rebond et la limite d'effets_os.gd, avec une autre matière : des esquilles
 ## cassées net, pointues d'un bout et déchirées de l'autre, en vieil ivoire. Chacune a ses
@@ -10,6 +10,9 @@ const Formes := preload("res://scripts/effets_lances/formes.gd")
 const MES_ESQUILLES := "esquilles_os"
 const IVOIRE := Color(0.62, 0.54, 0.41)
 const TERREUX := Color(0.33, 0.26, 0.18)
+
+## Vrai : le nœud de la mort des squelettes, sur la carte d'essai (effets_os.gd).
+var de_mort := false
 
 var _proportions: Array[Vector3] = []
 
@@ -29,8 +32,9 @@ static func pour(ennemi: Node) -> Node3D:
 
 func _ready() -> void:
 	super()
-	remove_from_group(GROUPE)  # la mort des squelettes a le sien
-	add_to_group(MES_ESQUILLES)
+	if not de_mort:  # la mort des squelettes a son propre nœud, trouvé par effets_os.gd
+		remove_from_group(GROUPE)
+		add_to_group(MES_ESQUILLES)
 	var matiere := StandardMaterial3D.new()
 	matiere.vertex_color_use_as_albedo = true
 	matiere.roughness = 0.95

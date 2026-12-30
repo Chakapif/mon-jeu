@@ -35,7 +35,11 @@ static func pour(ennemi: Node) -> Node3D:
 	for noeud in ennemi.get_tree().get_nodes_in_group(GROUPE):
 		if noeud.get_parent() == carte:
 			return noeud
-	var neuf: Node3D = (load("res://scripts/effets_os.gd") as GDScript).new()
+	# Carte d'essai : les esquilles cassées de esquilles_os.gd. Les autres gardent leurs éclats.
+	var brises := Catalogue.systeme_actif("vraie_poussiere")
+	var neuf: Node3D = (load("res://scripts/%s.gd" % ("esquilles_os" if brises else "effets_os")) as GDScript).new()
+	if brises:
+		neuf.de_mort = true
 	carte.add_child(neuf)
 	return neuf
 
