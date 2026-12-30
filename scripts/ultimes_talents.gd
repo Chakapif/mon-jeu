@@ -215,6 +215,8 @@ func centre_du_cercle(_depuis: Vector3) -> Vector3:
 
 
 func _faire_pleuvoir(delta: float) -> void:
+	if _donnees.talents.permet("meteores_suivent"):
+		_centre = _devant_lui(_capacite)
 	_salve -= delta
 	if _salve > 0.0 or _rang >= int(_capacite["nombre"]):
 		return

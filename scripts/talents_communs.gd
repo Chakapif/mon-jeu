@@ -7,6 +7,10 @@ extends Node
 ##   poignard_fidele   il revient dans la main et frappe au retour
 ##   elan              une esquive réussie fait courir plus vite un instant
 ##   garde_vive        un coup paré rend un peu de mana
+##
+## Tout ce qui rend de la mana, dans toutes les branches, passe par rendre_mana() : une
+## réserve qui se remplit lentement (« mana_rendue » de talents.json). Quoi qu'il choisisse,
+## un héros qui enchaîne ses sorts finit donc par vider sa barre.
 
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -19,6 +23,8 @@ var _donnees: Node
 var _talents: RefCounted
 var _elan := 0.0          # s
 var _avant_la_mana := 0.0
+var _reserve := 0.0       # part de la barre qui peut encore être rendue
+var _miettes := 0.0       # moins d'un point, gardé pour la fois suivante
 
 
 func _ready() -> void:
@@ -34,6 +40,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_elan = maxf(_elan - delta, 0.0)
 	_avant_la_mana = maxf(_avant_la_mana - delta, 0.0)
+	var regle: Dictionary = Catalogue.arbre_talents().get("mana_rendue", {})
+	_reserve = minf(_reserve + float(regle.get("par_s", 0.0)) * delta, float(regle.get("au_plus", 0.0)))
 
 
 ## Ce que devient son allure en ce moment.
@@ -52,9 +60,22 @@ func a_pare() -> void:
 	if not _talents.permet("garde_vive") or _avant_la_mana > 0.0:
 		return
 	_avant_la_mana = _talents.reglage("garde_vive", "entre_deux_s")
-	var rendue := roundi(_combat.stats.mana_max * _talents.reglage("garde_vive", "part"))
-	_combat.stats.restaurer_mana(rendue)
-	_noter("garde vive : %d de mana" % rendue)
+	rendre_mana(_talents.reglage("garde_vive", "part"), "garde vive")
+
+
+## Rend [param part] de la barre de mana, dans la limite de la réserve. [param raison], au
+## journal ; "" : rien n'y est écrit. Renvoie les points rendus.
+func rendre_mana(part: float, raison: String) -> int:
+	part = minf(part, _reserve)
+	_reserve -= part
+	var voulue: float = part * _combat.stats.mana_max + _miettes
+	var rendue := floori(voulue)
+	_miettes = voulue - rendue
+	if rendue > 0:
+		_combat.stats.restaurer_mana(rendue)
+	if raison != "":
+		_noter("%s : %d de mana" % [raison, rendue])
+	return rendue
 
 
 ## Le poignard [param lame] part : fidèle, il reviendra de ce qu'il touche.

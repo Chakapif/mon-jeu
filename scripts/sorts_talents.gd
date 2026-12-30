@@ -37,6 +37,8 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const TalentsArc := preload("res://scripts/talents_arc.gd")
 const TalentsCommuns := preload("res://scripts/talents_communs.gd")
 const TalentsEpee := preload("res://scripts/talents_epee.gd")
+const TalentsMagie := preload("res://scripts/talents_magie.gd")
+const Sicaire := preload("res://scripts/sicaire.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
@@ -76,9 +78,12 @@ var frappes: Node
 var ultimes: Node
 ## Ce que la branche de l'arc change aux flèches (talents_arc.gd).
 var arc: Node
-## La même chose pour les coups d'épée, puis pour tous les héros.
+## La même chose pour les coups d'épée, les sorts de magie, puis pour tous les héros.
 var epee: Node
+var magie: Node
 var communs: Node
+## La branche du Sicaire (sicaire.gd).
+var sicaire: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -127,6 +132,12 @@ func _ready() -> void:
 	communs = TalentsCommuns.new()
 	communs.name = "Communs"
 	add_child(communs)
+	sicaire = Sicaire.new()
+	sicaire.name = "Sicaire"
+	add_child(sicaire)
+	magie = TalentsMagie.new()
+	magie.name = "Magie"
+	add_child(magie)
 	var talents: RefCounted = _donnees.talents
 	talents.en_combat = _en_plein_combat
 	get_node("/root/Debug").noter("talents", "%d points sur %d : %s" % [talents.points_mis(), talents.points_gagnes(), ", ".join(
@@ -152,6 +163,9 @@ func refus(capacite: Dictionary) -> String:
 	var sans_l_arme: String = frappes.refus(capacite)
 	if sans_l_arme != "":
 		return sans_l_arme
+	var du_sicaire: String = sicaire.refus(capacite)
+	if du_sicaire != "":
+		return du_sicaire
 	match capacite["effet"]:
 		"charge":
 			if _porte():
@@ -189,13 +203,13 @@ func appliquer(capacite: Dictionary) -> bool:
 		"geant", "pluie_fleches", "pluie_meteores":
 			ultimes.commencer(capacite)
 		_:
-			return frappes.appliquer(capacite)
+			return frappes.appliquer(capacite) or sicaire.appliquer(capacite)
 	return true
 
 
 ## Vrai si ce sort coupe un geste ou une préparation, comme le bouclier levé.
 func urgent(capacite: Dictionary) -> bool:
-	return capacite["effet"] == "bulle"
+	return capacite["effet"] in ["bulle", "volte"]
 
 
 ## Part des dégâts qui passe encore : un géant résiste mieux.
@@ -256,6 +270,7 @@ func finir_la_charge() -> void:
 func interrompre() -> void:
 	finir_la_charge()
 	frappes.finir_le_tourbillon()
+	sicaire.arreter()
 
 
 ## Mort ou carte quittée : plus rien ne reste en cours.

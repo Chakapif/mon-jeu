@@ -92,6 +92,12 @@
     "type": "string"
    }
   },
+  "mana_rendue": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
   "talents": {
    "type": "array",
    "items": {
@@ -159,7 +165,29 @@
        "inebranlable",
        "colosse",
        "onde_de_choc",
+       "terre_brulee",
+       "foudre_en_chaine",
+       "foudre_vengeresse",
        "retour",
+       "depart_explosif",
+       "eclat",
+       "absorbant",
+       "dernier_souffle",
+       "cinquieme",
+       "solitude",
+       "meteores_suivent",
+       "venin",
+       "eclaboussure",
+       "sang_vif",
+       "traversee",
+       "ombre",
+       "riposte",
+       "disparu",
+       "duel",
+       "feinte",
+       "piste",
+       "chasse_ouverte",
+       "frenesie",
        "poignard_fidele",
        "elan",
        "garde_vive"

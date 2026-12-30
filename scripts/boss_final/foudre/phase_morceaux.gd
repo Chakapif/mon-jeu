@@ -17,6 +17,7 @@ signal percussion(point: Vector3)
 enum Temps { CORDES, CHASSE, CHOC, EXAMEN }
 
 const Elementaire := preload("res://scripts/boss_final/foudre/elementaire.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const PLIS := 25
 const PLIS_S := 0.1
 
@@ -275,7 +276,7 @@ func _avancer(morceau: Node3D, sens: Vector3, pas: float) -> void:
 # --- La percussion ------------------------------------------------------------------
 
 func _sur_capacite(capacite: Dictionary) -> void:
-	if capacite.get("effet", "") != "dash" or pretes().is_empty():
+	if not capacite.get("effet", "") in CombatsDynamiques.ESQUIVES or pretes().is_empty():
 		return
 	paire = pretes()
 	temps = Temps.CHOC

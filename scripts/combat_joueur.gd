@@ -102,7 +102,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
+const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "volte"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
 const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
@@ -465,6 +465,8 @@ func bloque_le_coup() -> bool:
 	get_node("/root/Debug").noter_parade()
 	if sorts_talents != null and bouclier_leve():
 		sorts_talents.communs.a_pare()
+	if sorts_talents != null:
+		sorts_talents.sicaire.coup_pare(_blocage if bouclier_leve() else {})
 	return true
 
 
@@ -756,14 +758,16 @@ func geler(id: String, duree: float) -> void:
 	_signaler_recharge(id)
 
 
-## Vrai pendant le dash.
+## Vrai pendant le dash, ou la volte du Sicaire.
 func dashe() -> bool:
-	return _dash_restant > 0.0
+	return _dash_restant > 0.0 or sorts_talents != null and sorts_talents.sicaire.deplace()
 
 
 ## Le dash s'arrête là, sans toucher au bouclier ni au reste.
 func arreter_le_dash() -> void:
 	_dash_restant = 0.0
+	if sorts_talents != null:
+		sorts_talents.sicaire.arreter()
 
 
 ## Annule l'action en cours : effet pas encore parti et dash.
@@ -866,6 +870,8 @@ func _en_vol_de_combat() -> bool:
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
 ## cette image (Vector3.ZERO : aucune). Appelée par player.gd.
 func vitesse_imposee(delta: float) -> Vector3:
+	if sorts_talents != null and sorts_talents.sicaire.deplace():
+		return sorts_talents.sicaire.vitesse(delta)
 	if _dash_restant <= 0.0:
 		return Vector3.ZERO
 	# La dernière image est raccourcie, pour parcourir exactement la distance.
@@ -944,6 +950,8 @@ func _appliquer_effet() -> void:
 
 func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
+	if sorts_talents != null:
+		degats = sorts_talents.sicaire.force(_en_cours, cible, degats)
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	var epee: Node = sorts_talents.epee if sorts_talents != null else null
 	if epee != null:
@@ -952,6 +960,8 @@ func _frapper(cible: Node3D) -> void:
 	if _en_cours.get("acheve", false):  # mise_a_mort.gd : il n'y survit pas
 		degats = maxi(degats, cible.personnage.obtenir_pv())
 	var donnes := CoupDonne.porter(cible, degats)
+	if sorts_talents != null:
+		sorts_talents.sicaire.apres_le_coup(_en_cours, cible)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
 	var touches: Array = [[cible, donnes, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
@@ -1015,6 +1025,7 @@ func _tirer(ecart := 0.0) -> void:
 	if sorts_talents != null:
 		sorts_talents.arc.armer(projectile, _en_cours)
 		sorts_talents.communs.armer(projectile, _en_cours)
+		sorts_talents.magie.armer(projectile, _en_cours)
 	projectile.add_to_group("projectiles_joueur")
 	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
 		pouvoirs.dorer(projectile)
@@ -1048,11 +1059,15 @@ func _foudroyer() -> void:
 	var touches: Array = []
 	if touche != null:
 		var degats := Explosion.force_contre(touche, _degats("degats"), _contre())
+		if sorts_talents != null:
+			degats = sorts_talents.magie.force_de_la_foudre(touche, degats)
 		var ecart := _joueur.global_position.distance_to(touche.global_position)
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		touches.append([touche, CoupDonne.porter(touche, degats), ecart])
 		Controles.appliquer(touche, _en_cours, touche.global_position - _joueur.global_position)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+		if sorts_talents != null:
+			sorts_talents.magie.apres_la_foudre.call_deferred(touche, degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
@@ -1068,8 +1083,9 @@ func _degats(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	if pouvoirs != null:
 		return roundi(pouvoirs.degats(int(_en_cours[champ]), _en_cours) * heros.effets.facteur("degats"))
-	return CombatsDynamiques.part(get_node("/root/Joueur").degats_du_sort(int(_en_cours[champ]), _en_cours, bonus_degats),
+	var force := CombatsDynamiques.part(get_node("/root/Joueur").degats_du_sort(int(_en_cours[champ]), _en_cours, bonus_degats),
 		_en_cours.get("part_du_coup", 1.0))
+	return sorts_talents.magie.force(_en_cours, force) if sorts_talents != null else force
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète

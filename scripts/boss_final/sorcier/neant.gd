@@ -8,6 +8,7 @@ extends "res://scripts/boss_final/sorcier/magie.gd"
 ## il vient de se servir. Grand sort, le REGARD : incantation_regard.gd.
 
 const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const SUIT_LA_VUE := 3     # images : sur chaque dalle, ce qu'il montre suit la vue vingt fois par seconde
 
 var incantation: Incantation
@@ -36,7 +37,7 @@ func ecouter(joueurs: Array) -> void:
 
 
 func _retenir_le_sort(capacite: Dictionary, joueur: Node3D) -> void:
-	if not capacite.get("effet", "") in ["dash", "blocage"]:
+	if not capacite.get("effet", "") in CombatsDynamiques.ESQUIVES + ["blocage"]:
 		# Avec un arc, « tir puissant » part de la case de « coup puissant ».
 		_dernier_sort[joueur] = capacite.get("remplace", capacite["id"])
 

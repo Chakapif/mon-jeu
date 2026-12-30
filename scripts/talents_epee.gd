@@ -53,9 +53,9 @@ func force(sort: String, cible: Node3D, degats: int) -> int:
 		_decouverts.erase(cible)
 		degats = roundi(degats * _talents.reglage("brise_garde", "fois"))
 		_noter("brise-garde : il était découvert")
-	if sort == PUISSANT and _talents.permet("brise_garde") and _prepare_un_coup(cible):
+	if sort == PUISSANT and _talents.permet("brise_garde") and prepare_un_coup(cible):
 		_decouvrir.call_deferred(cible)  # celui-ci ouvre la garde, le suivant en profite
-	if sort == BRUTAL and _talents.permet("bourreau") and (_au_sol(cible) or _prepare_un_coup(cible)):
+	if sort == BRUTAL and _talents.permet("bourreau") and (_au_sol(cible) or prepare_un_coup(cible)):
 		degats = roundi(degats * _talents.reglage("bourreau", "fois"))
 		_noter("bourreau : bien plus fort")
 	return degats
@@ -72,7 +72,8 @@ func apres(sort: String, cible: Node3D, degats: int) -> void:
 		EffetsDanger.poussiere_ronde(cible, 0.4, _talents.reglage("onde_de_choc", "rayon_m"))
 
 
-func _prepare_un_coup(ennemi: Node3D) -> bool:
+## Vrai si [param ennemi] est en train de préparer un coup.
+func prepare_un_coup(ennemi: Node3D) -> bool:
 	return "gestes" in ennemi and ennemi.gestes.any(func(geste) -> bool: return is_instance_valid(geste) and "annonce" in geste and geste.annonce > 0.0) \
 		or "_impact_dans" in ennemi and ennemi._impact_dans >= 0.0
 

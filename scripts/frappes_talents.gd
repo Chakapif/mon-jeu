@@ -104,7 +104,7 @@ func facteur_vitesse() -> float:
 	if _sorts.ultimes.en_barrage():
 		return 0.0
 	var libre: bool = not tourne() or get_node("/root/Joueur").talents.permet("tornade")
-	return _sorts.communs.allure() * (1.0 if libre else float(_fiche["facteur_vitesse"]))
+	return _sorts.communs.allure() * _sorts.sicaire.allure() * (1.0 if libre else float(_fiche["facteur_vitesse"]))
 
 
 func _sur_explosion(point: Vector3) -> void:

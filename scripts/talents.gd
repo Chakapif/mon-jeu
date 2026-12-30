@@ -421,9 +421,6 @@ func capacite(fiche: Dictionary, nom := "") -> Dictionary:
 	if est_un_sort:
 		nom = fiche["id"]
 	var amelioree := fiche.duplicate()
-	for cle: String in _remplace:
-		if cle.get_slice(".", 0) == nom:
-			amelioree[cle.get_slice(".", 1)] = _remplace[cle]
 	for champ: String in fiche:
 		if typeof(fiche[champ]) not in [TYPE_INT, TYPE_FLOAT]:
 			continue
@@ -431,6 +428,9 @@ func capacite(fiche: Dictionary, nom := "") -> Dictionary:
 		if est_un_sort:
 			resultat = valeur("*." + champ, resultat)
 		amelioree[champ] = roundi(resultat) if typeof(fiche[champ]) == TYPE_INT else resultat
+	for cle: String in _remplace:
+		if cle.get_slice(".", 0) == nom:
+			amelioree[cle.get_slice(".", 1)] = _remplace[cle]
 	return amelioree
 
 

@@ -44,6 +44,7 @@ const Autel := preload("res://scripts/boss_final/eau/autel_eau.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Kill := preload("res://scripts/commande_kill.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const GESTE := "res://scripts/bdd/data/gestes/courant.json"
 const TOURBILLON := 2
 
@@ -211,9 +212,9 @@ func conduit(conduite: Node3D) -> bool:
 func _sur_capacite(capacite: Dictionary, conduite: Node3D) -> void:
 	if capacite.get("id", "") == "foudre":
 		encre.eclairer(float(fiche["encre"]["eclair_s"]))
-	if capacite.get("effet", "") == "frappe" and etat == Etat.CONDUITE and not capacite.has("marge_impact"):
+	if capacite.get("effet", "") == "frappe" and etat == Etat.CONDUITE and not capacite.get("cible_obligatoire", false):
 		_gestes.append({"conduite": conduite, "fiche": capacite, "age": 0.0})
-	if capacite.get("effet", "") == "dash" and etat == Etat.CONDUITE and conduit(conduite):
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES and etat == Etat.CONDUITE and conduit(conduite):
 		_echapper(conduite)
 
 
