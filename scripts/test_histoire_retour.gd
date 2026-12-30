@@ -166,6 +166,7 @@ func _chaque_quete_rend_la_carte() -> void:
 	await _aller(1)
 	await _secondes(15.0)  # la nuit se lève en douze secondes
 	var avant := _etat()
+	print("        la carte d'avant : étape %s, repère %s, %d nœuds" % [avant["etape"], avant["but"], avant["noeuds"].size()])
 	var restes: Array[String] = []
 	for fiche: Dictionary in Recit.quetes():
 		var numero := int(fiche["numero"])
