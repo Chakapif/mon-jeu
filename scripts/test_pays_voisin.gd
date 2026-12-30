@@ -10,6 +10,7 @@ const PaysVoisin := preload("res://scripts/monde/pays_voisin.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 
+const DecorMonde := preload("res://scripts/monde/decor_monde.gd")
 const ATTENTE_MS := 60000
 
 var _echecs := 0
@@ -41,6 +42,8 @@ func _lancer() -> void:
 
 	await _jusqu_a(pays, porte + Vector3(0, 0, 100), func() -> bool: return pays.etat == pays.Etat.LA)
 	_verifier(pays.etat == pays.Etat.LA, "à l'approche, il arrive")
+	_verifier(ResourceLoader.exists(DecorMonde.FORMES) and pays._decor._corps.all(func(un: Array) -> bool:
+		return un[0].begins_with("Tree") or load(DecorMonde.FORMES).get_meta("formes").has(un[0])), "la forme de chaque rocher est calculée d'avance")
 	print("plus long morceau : %.1f ms ; plus de %d ms : %s" % [pays._pire_ms, pays.LONG_MS, pays.longs])
 	await _physique()
 	_controler_le_sol(pays, porte)

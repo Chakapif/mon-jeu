@@ -14,6 +14,9 @@ const Monde := preload("res://scripts/monde/monde.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const DOSSIER := "res://assets/kaykit/forest/Assets/gltf/"
+## La forme de chaque sorte de rocher, calculée d'avance (outils/mondes/cuire_formes.gd) : jusqu'à 100 ms
+## pièce, elle arrêterait l'image. Pas dans un autre fil : le moteur y attend le fil du jeu, et tout se bloque.
+const FORMES := "res://assets/mondes/formes_du_decor.res"
 const CASE := 128.0        # m
 const VUS_JUSQU_A := 420.0 # m : plus loin, le brouillard et le relief suffisent
 const RAYON_TRONC := 0.22  # m, pour un modèle à sa taille d'origine
@@ -59,9 +62,6 @@ func preparer(nom: String, relief: Monde.Relief) -> void:
 		_paquets[case][1].append(t)
 		if modele.begins_with(Arbres.ARBRE) or taille >= PIERRE_BASSE:
 			_corps.append([modele, t])
-	# La forme de chaque sorte de rocher est ce qu'il y a de plus long, jusqu'à 100 ms : ici, elle n'arrête pas l'image.
-	for un: Array in _corps:
-		_forme(un[0])
 
 
 ## Ce qui reste à faire dans le fil du jeu, en petits morceaux.
@@ -100,8 +100,20 @@ func _poser_le_corps(modele: String, t: Transform3D) -> void:
 
 func _forme(modele: String) -> Shape3D:
 	if not _formes.has(modele):
-		_formes[modele] = _tronc() if modele.begins_with(Arbres.ARBRE) else _maillage(modele).create_convex_shape(true, true)
+		_formes[modele] = _tronc() if modele.begins_with(Arbres.ARBRE) else _forme_de_rocher(modele)
 	return _formes[modele]
+
+
+func _forme_de_rocher(modele: String) -> Shape3D:
+	if ResourceLoader.exists(FORMES):
+		var cuites: Dictionary = load(FORMES).get_meta("formes")
+		if cuites.has(modele):
+			return cuites[modele]
+	return calculer_la_forme(modele)
+
+
+func calculer_la_forme(modele: String) -> ConvexPolygonShape3D:
+	return _maillage(modele).create_convex_shape(true, true)
 
 
 func _tronc() -> CapsuleShape3D:

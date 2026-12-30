@@ -232,8 +232,9 @@ func _commencer() -> void:
 	_decor = DecorMonde.neuf()
 	_lieux = PoserLieux.neuf(nom)
 	_fichiers = _lieux.fichiers()
-	if ResourceLoader.exists(CHEMINS % nom):
-		_fichiers.append(CHEMINS % nom)
+	for chemin: String in [CHEMINS % nom, DecorMonde.FORMES]:
+		if ResourceLoader.exists(chemin):
+			_fichiers.append(chemin)
 	for fichier in _fichiers:
 		ResourceLoader.load_threaded_request(fichier)
 	_tache = WorkerThreadPool.add_task(func() -> void:
