@@ -46,6 +46,7 @@ const PORTEE := 4.0             # m, à l'horizontale
 const Appui := preload("res://scripts/appui.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const APPUI_BREF := 250         # ms
@@ -214,6 +215,8 @@ func personnage_sous(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or point.x < 0.0:
 		return null
+	if ToucheFouiller.texte_sous(self, point) != null:
+		return null  # le texte d'une porte, devant lui
 	var depart := camera.project_ray_origin(point)
 	var requete := PhysicsRayQueryParameters3D.create(
 		depart, depart + camera.project_ray_normal(point) * 100.0, 
