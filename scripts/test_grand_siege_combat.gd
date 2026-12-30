@@ -135,8 +135,9 @@ func _doser(r: Dictionary) -> void:
 				r["coups"]["ordinaire_part"] = valeur
 			"tours":
 				r["coups"]["tours_s"] = r["coups"]["tours_s"].map(func(s: float) -> float: return s * valeur)
-			"entrent":
-				r["suite"]["entrent_s"] = valeur
+			"entrent":  # une vague toutes les tant de secondes, par la brèche comme par la porte
+				for par: String in ["breche", "porte"]:
+					r["flot"][par]["toutes_les_s"] = valeur
 			"potions":
 				r["heros"]["objets"]["potion_vie"] = int(valeur)
 			"grimpe":
