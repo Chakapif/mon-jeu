@@ -225,7 +225,19 @@ def ecailles_relief(V, N, part, bord, num, C, tc, Q, al, dome, usee):
     tuile = f ** 1.3 * pas(0, .09 + .06 * al[num, 1], bord)
     arete = np.clip(1 - trav * 3.2, 0, 1) * pas(.45, .8, part["dos"]) * f
     h = tc * (.06 * dome + (.20 + .14 * al[num, 0]) * tuile + .07 * arete * dome)
+    global _TUILE
+    _TUILE = tuile.astype("f4")
     return h * (1 - .5 * usee)
+
+
+def teinte_ecailles(K, V, N, part, num, al):
+    """Mêmes couleurs qu'aujourd'hui, nuancées : bord libre des écailles usé et plus clair, grandes zones un peu plus violettes ou plus chaudes."""
+    P = V.astype("f4")
+    K = K / (.72 + .56 * al[num, 3])[:, None] * (.84 + .32 * al[num, 3])[:, None]        # écailles moins disparates
+    K = K * (.88 + .26 * _TUILE)[:, None]
+    z = bruit(P, 2.2, 81, 3)[:, None]
+    K = K * (1 + .07 * z * np.array([1, -.35, .55]))
+    return K
 
 
 def etire(V, N):
@@ -242,7 +254,7 @@ def plaques(V, N, arbre, rng):
     # ventre et gorge : une seule rangée de larges plaques en chevron, comme sur l'actuel
     for u in np.arange(.035, .62, .0265):
         P, n, t, i = sur(corps, u, -90, False)
-        L.append((P, t, .37, corps.A[i, 2] * 1.02, .15, .45))
+        L.append((P, t, .37, corps.A[i, 2] * 1.02, .15, .45, .30))      # les plaques ocre du ventre gardent leur épaisseur
     # dos et flancs du cou, puis reins et queue : des rangs de plaques d'os
     for u in np.arange(.02, .95, .024):
         _, _, _, i = sur(corps, u, 90, False)
@@ -323,7 +335,7 @@ def pieces(p):
 
 
 couleurs = dict(dos=(.200, .168, .178), ventre=(.285, .240, .232), tache=(.120, .102, .114), usee=(.315, .265, .265), os=(.255, .218, .226), os_ventre=(.42, .345, .245),
-    cicatrice=(.46, .33, .31), gueule=(.30, .115, .10), terre=(.27, .235, .20),
+    cicatrice=(.34, .285, .285), gueule=(.30, .115, .10), terre=(.27, .235, .20),
     corne=((.13, .105, .105), (.46, .37, .32)), defense=((.25, .20, .155), (.60, .54, .45)), cristal=((.070, .072, .080), (.285, .315, .330)),
     griffe=((.16, .14, .125), (.52, .47, .40)), dent=((.42, .34, .24), (.72, .66, .53)), iris=(.85, .52, .06))
 vues = [(45, (0, 2.2, 4.6), 29, 5), (90, (0, 2.6, 4.7), 31, 3), (150, (0, 2.2, 4.4), 30, 16), (42, (0, -3.0, 7.4), 7.6, 2),

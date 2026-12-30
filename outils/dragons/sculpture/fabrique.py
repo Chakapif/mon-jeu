@@ -57,7 +57,9 @@ def peau():
     Hp = np.zeros(len(V))
     fond = np.zeros(len(V))
     arbre = cKDTree(V)
-    for (p, a, L, l, H, crete) in B.plaques(V, Ns, arbre, rng):
+    for pl in B.plaques(V, Ns, arbre, rng):
+        p, a, L, l, H, crete = pl[:6]
+        socle = pl[6] if len(pl) > 6 else getattr(B, "plaque_socle", .30)
         i0 = arbre.query(p)[1]
         c, n = V[i0], Ns[i0]
         a = np.array(a, float) - n * (n @ np.array(a, float))
@@ -73,7 +75,7 @@ def peau():
         v = v / (1 - .50 * pas(-.1, 1.05, u))           # bouclier : rond devant, pointu derrière
         r = (np.abs(u) ** 2.2 + np.abs(v) ** 2.2) ** (1 / 2.2) * (1 + .10 * bruit(V[i], l * .8, g) + .05 * bruit(V[i], l * .25, g))
         m = pas(1.02, .84, r)
-        prof = H * m * (getattr(B, "plaque_socle", .30) + crete * np.clip(1 - np.abs(v), 0, 1) ** .8 * (.25 + 1.0 * pas(-1, .75, u)) + .10 * bruit(V[i], l * .5, g + 3, 3) * (1 - .5 * m))
+        prof = H * m * (socle + crete * np.clip(1 - np.abs(v), 0, 1) ** .8 * (.25 + 1.0 * pas(-1, .75, u)) + .10 * bruit(V[i], l * .5, g + 3, 3) * (1 - .5 * m))
         pas_mieux = prof <= Hp[i]
         Hp[i] = np.where(pas_mieux, Hp[i], prof)
         M[i] = np.maximum(M[i], m)
@@ -116,6 +118,8 @@ def peau():
     t1 = pas(-.25, .45, bruit(P, 1.6, 41, 4))[:, None]
     K = K * (1 - .65 * t1) + lin(c["tache"]) * .65 * t1
     K *= (.72 + .56 * al[num, 3])[:, None]
+    if hasattr(B, "teinte_ecailles"):        # la bête nuance elle-même ses écailles (bords usés, teintes de grandes zones)
+        K = B.teinte_ecailles(K, V, Ns, part, num, al)
     K = K * (1 - .35 * usee[:, None]) + lin(c["usee"]) * .35 * usee[:, None]
     cv = lin(c.get("os_ventre", c["os"]))
     vv = (pas(-.35, -.6, part["r"]) * (np.abs(V[:, 0]) < 1.25))[:, None]
