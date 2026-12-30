@@ -53,14 +53,16 @@ void vertex() {
 	VERTEX = vec3(p.x, h + 0.03, p.y);
 }
 
-// Une bulle qui gonfle puis crève, dans chaque case d'un mètre ou presque : (bosse, bord).
-vec2 bulles(vec2 p) {
-	vec2 q = p * 1.15;
+// Une bulle pleine qui gonfle, puis crève en s'affaissant, dans une case sur quatre ou cinq :
+// (place dans la bulle, de -1 à 1 ; distance à son milieu ; part de bulle ici).
+vec4 bulles(vec2 p) {
+	vec2 q = p * 0.95;
 	vec3 h = textureLod(bruit, (floor(q) + 0.5) * 0.137, 0.0).rgb;
-	float gonfle = fract(TIME * 1.1 + h.r * 9.0 + h.b * 5.0);
-	float r = mix(0.10, 0.30, fract(h.g * 7.0)) * sqrt(gonfle) * step(gonfle, 0.88) * step(0.5, fract(h.r * 13.0));
-	float d = length(fract(q) - 0.5 - (h.gb - 0.5) * 0.35);
-	return r > 0.02 ? vec2(1.0 - smoothstep(0.0, r, d), smoothstep(r * 0.7, r * 0.95, d) * (1.0 - smoothstep(r * 0.95, r * 1.1, d))) : vec2(0.0);
+	float vie = fract(TIME * 0.7 + h.r * 9.0 + h.b * 5.0);
+	float r = mix(0.16, 0.38, fract(h.g * 7.0)) * smoothstep(0.0, 0.7, vie) * step(0.78, fract(h.r * 13.0));
+	vec2 v = (fract(q) - 0.5 - (h.gb - 0.5) * 0.2) / max(r, 0.001);
+	float d = length(v);
+	return vec4(v, d, step(0.02, r) * (1.0 - smoothstep(0.8, 1.0, d)) * (1.0 - smoothstep(0.86, 1.0, vie)));
 }
 
 void fragment() {
@@ -84,10 +86,14 @@ void fragment() {
 			+ smoothstep(0.75, 0.97, bord) * 0.8 + smoothstep(0.9, 0.1, devant) * 0.6, 0.0, 1.0);
 	ecume *= (0.55 + 0.75 * fins) * mix(1.0, 0.75, tete) * mix(1.0, 0.3, vide);
 	float etale = smoothstep(0.0, 0.3, vide);
-	vec2 bulle = bulles(ici_m) * etale;
-	NORMAL = normalize(NORMAL + vec3(dFdx(bulle.x), dFdy(bulle.x), 0.0) * 6.0);
-	float mince = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	mince = max(mince, etale * max(0.8 * smoothstep(0.08, 0.0, sec), 0.9 * bulle.y));  // le bord et les bulles luisent
+	float mince = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);  // sans les bulles : leur tour ferait un anneau
+	vec4 bulle = bulles(ici_m);
+	bulle.w *= etale;
+	vec3 dome = vec3(bulle.x, 0.3 + sqrt(max(1.0 - bulle.z * bulle.z, 0.0)), bulle.y);
+	NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(dome, 0.0)).xyz), 0.9 * bulle.w));
+	ecume = mix(ecume, 0.18, 0.7 * bulle.w);  // une peau lisse, un peu plus claire
+	mince = max(mince, etale * 0.8 * smoothstep(0.08, 0.0, sec));  // son bord luit
+	mince = max(mince, 0.3 * bulle.w * bulle.z * bulle.z);  // la bulle, à peine, vers son tour
 	ALBEDO = acide_mat(ecume);
 	EMISSION = acide_luit(ecume, clamp(mince + 0.35 * filets, 0.0, 1.0));
 	ROUGHNESS = mix(0.1, 0.7, ecume);
