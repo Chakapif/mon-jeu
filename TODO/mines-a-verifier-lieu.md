@@ -1,10 +1,10 @@
 # Les mines, le lieu : à vérifier avant la fusion
 
-Contrôle léger déjà fait : `test_mines_lieu` et `test_mines` passent. Une manche 7 entière (71 vivants à la fois) est entrée dans le tombeau en 70 s, sans un seul gobelin coincé ni tombé.
+Contrôle léger déjà fait : `test_mines_lieu`, `test_mines`, `test_reglages_cartes` et `test_monde` passent. Une manche 7 entière (71 vivants à la fois) est entrée dans le tombeau en 70 s, sans un seul gobelin coincé ni tombé.
 
 ## Tests à passer
 
-- [ ] `mines_lieu`, `mines`, `monde`, `reglages_cartes`, `cartes`, puis la liste complète (`outils/verifier.sh`).
+- [ ] Après la réunion des quatre branches : `mines_lieu`, `mines`, `cartes`, puis la liste complète (`outils/verifier.sh`).
 - [ ] « edge errors » de la carte des chemins au lancement : 11 avertissements vus sur la première version. Sans effet vu en manche.
 
 ## À regarder en jeu
