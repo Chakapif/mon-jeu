@@ -182,7 +182,9 @@ func _un_duel(graine: int) -> Dictionary:
 			m["leves"] += 1
 		levait = menace
 		var geste: Node = chef.get_node_or_null("CoupAnnonce")
-		var souffle: bool = geste != null and geste._repos > 0.0  # il souffle après son grand coup : c'est voulu
+		var charge: Node = chef.get_node_or_null("ChargeParable")
+		# Il souffle après son grand coup, il chancelle après une charge parée : c'est voulu.
+		var souffle: bool = geste != null and geste._repos > 0.0 or charge != null and charge.chancelle()
 		sans = 0.0 if menace or souffle else sans + delta
 		m["sans_menace_max"] = maxf(m["sans_menace_max"], sans)
 		if chef.etat == chef.Etat.POURSUITE and not menace:

@@ -65,6 +65,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const ChargeParable := preload("res://scripts/charge_parable.gd")
 const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const MurEntre := preload("res://scripts/mur_entre.gd")
@@ -280,6 +281,7 @@ func _ready() -> void:
 		_prendre_du_volume(donnees["taille_m"])
 	_nage = Nage.d_un_ennemi(donnees)
 	CoupAnnonce.poser(self)
+	ChargeParable.poser(self)
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
 	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
@@ -410,7 +412,7 @@ func _varier_les_animations() -> void:
 
 func _clips_en_plus() -> Array:
 	var toujours: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
-	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {}))
+	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {})) + ChargeParable.clips(donnees.get("charge", {}))
 	var variete := _variete()
 	if variete.is_empty():
 		return toujours + MiseATerre.clips()

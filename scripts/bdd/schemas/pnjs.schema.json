@@ -333,6 +333,272 @@
      "parable"
     ]
    },
+   "charge": {
+    "type": "object",
+    "description": "La charge (charge_parable.gd) : annoncée, à parer ou à éviter. Ruée : entre deux, quand il n'a rien levé depuis ruee_apres_s.",
+    "properties": {
+     "premiere_apres_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "annonce_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "vise_jusqu_a_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "vitesse_m_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "allure_course": {
+      "type": "number",
+      "minimum": 0
+     },
+     "depasse_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "long_max_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "contact_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "largeur_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "degats_part": {
+      "type": "number",
+      "minimum": 0
+     },
+     "mur_part": {
+      "type": "number",
+      "minimum": 0
+     },
+     "recul_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "etourdi_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "chancelle_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "cogne_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "freine_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "ruee_apres_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "toutes_les_s": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "de_m": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "ouvert_x": {
+      "type": "number",
+      "minimum": 1
+     },
+     "couleur_annonce": {
+      "type": "string"
+     },
+     "geste_annonce": {
+      "type": "string"
+     },
+     "geste_course": {
+      "type": "string"
+     },
+     "geste_recul": {
+      "type": "string"
+     },
+     "geste_chancelle": {
+      "type": "string"
+     },
+     "variantes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "nom": {
+         "type": "string"
+        },
+        "plus_de_m": {
+         "type": "number",
+         "minimum": 0
+        },
+        "moins_de_m": {
+         "type": "number",
+         "minimum": 0
+        },
+        "recule_m": {
+         "type": "number",
+         "minimum": 0
+        },
+        "recule_s": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "recule_sous_m": {
+         "type": "number",
+         "minimum": 0
+        },
+        "retour": {
+         "type": "boolean"
+        },
+        "retour_annonce_s": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "nom"
+       ]
+      },
+      "minItems": 2
+     },
+     "ruee": {
+      "type": "object",
+      "properties": {
+       "annonce_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "vise_jusqu_a_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "vitesse_m_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "allure_course": {
+        "type": "number",
+        "minimum": 0
+       },
+       "depasse_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "long_max_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "contact_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "largeur_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "degats_part": {
+        "type": "number",
+        "minimum": 0
+       },
+       "mur_part": {
+        "type": "number",
+        "minimum": 0
+       },
+       "recul_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "etourdi_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "chancelle_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "cogne_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "freine_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "ouvert_x": {
+        "type": "number",
+        "minimum": 1
+       },
+       "couleur_annonce": {
+        "type": "string"
+       },
+       "geste_annonce": {
+        "type": "string"
+       },
+       "geste_course": {
+        "type": "string"
+       },
+       "jusqu_a_m": {
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "jusqu_a_m"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "toutes_les_s",
+     "premiere_apres_s",
+     "de_m",
+     "annonce_s",
+     "vitesse_m_s",
+     "depasse_m",
+     "long_max_m",
+     "contact_m",
+     "largeur_m",
+     "degats_part",
+     "mur_part",
+     "recul_m",
+     "etourdi_s",
+     "chancelle_s",
+     "cogne_s",
+     "ouvert_x",
+     "freine_s",
+     "couleur_annonce",
+     "geste_annonce",
+     "geste_course",
+     "geste_recul",
+     "geste_chancelle",
+     "variantes"
+    ]
+   },
    "rang": {
     "type": "string",
     "enum": [
