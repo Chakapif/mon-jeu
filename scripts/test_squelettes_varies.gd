@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_squelettes_varies.gd — Variantes armées, tirs, placement et bulle
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_squelettes_varies.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_squelettes_varies.gd
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")

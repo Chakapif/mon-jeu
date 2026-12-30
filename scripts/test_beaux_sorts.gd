@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_beaux_sorts.gd — Boule de feu et foudre réalistes (carte d'essai)
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_beaux_sorts.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_beaux_sorts.gd
 ##
 ## L'effet doit montrer la vraie zone, ne rien changer aux dégâts, et ne pas
 ## exister sur la carte de jeu. Code de sortie 1 si un test échoue.

@@ -15,4 +15,7 @@ use_external_skeleton = true
 external_skeleton = NodePath("../Modele/Orientation/Armature/Skeleton3D")
 
 [node name="Gueule" type="Marker3D" parent="AttacheGueule" unique_id=665188072]
+transform = Transform3D(-0.061685, -0.04616, -0.002145, 0.000223, -0.003875, 0.076975, -0.046209, 0.0616, 0.003235, -0.016983, 0.130982, -0.006564)
+
+[node name="GueuleOuverte" type="Marker3D" parent="AttacheGueule" unique_id=665188073]
 transform = Transform3D(-0.061685, -0.044705, -0.011695, 0.000223, -0.019795, 0.074488, -0.046209, 0.059581, 0.015972, 0.041288, 0.089498, -0.057533)

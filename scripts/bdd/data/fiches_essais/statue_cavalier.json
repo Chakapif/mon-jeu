@@ -1,0 +1,15 @@
+{
+	"id": "statue_cavalier",
+	"nom": "Statue du cavalier en armure",
+	"description": "Une vraie armure de musée, homme et cheval, posée sur un socle de pierre. C'est un décor : elle ne bouge pas et arrête les tirs.",
+	"ou": "Dans la cour du château, au sud-est, contre le mur.",
+	"lieu": [88, 0.5, 18],
+	"f1": "decor/chateau",
+	"comment": "Entrer dans la cour et marcher vers le fond à droite. On ne peut pas la traverser.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 677,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"statue_cavalier\" dans scripts/bdd/data/systemes_reserves.json, mettre \"statue_cavalier\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis poser scenes/statue_cavalier.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Elle se déplace dans la scène, avec Godot.",
+	"noeud": "StatueCavalier",
+	"systeme": "statue_cavalier"
+}

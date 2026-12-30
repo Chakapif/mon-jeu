@@ -1347,10 +1347,11 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
   « sauter » tenu `appui_envol` secondes décolle. Tout se traverse sauf le terrain
   (calque `SOL`), mais en descendant on se pose sur le premier sol : île, pont, toit.
   Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au retour au sol.
-- `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
-  héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
+- `camera_rig.gd` : longue-vue en main, la souris fait comme avec une arme, curseur
+  visible. En vol, le clic gauche maintenu tourne aussi le héros
+  (`gauche_tourne_le_heros`). Le curseur ne se cache que pendant la visée (`vue_libre`).
 - `longue_vue.gd` : un clic droit plus court que `attente_visee` est rendu au jeu, au
-  centre de l'écran (sans rien à cet endroit : le corps à portée le plus proche est
+  point du curseur (sans rien à cet endroit : le corps à portée le plus proche est
   fouillé). Tenu : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le jeu
   entier est en pause, comme pendant la saisie du terminal, et reprend au relâchement
   (ou à la fin de la remarque, si elle dure plus longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,

@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_barre_de_sorts.gd — Déplacer un sort dans la barre, à la souris
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_barre_de_sorts.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_barre_de_sorts.gd
 ## Avec une fenêtre et `-- --image=/chemin.png`, enregistre aussi l'écran.
 
 const Cartes := preload("res://scripts/cartes.gd")

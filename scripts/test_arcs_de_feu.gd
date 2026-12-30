@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_arcs_de_feu.gd — La chasse aux arcs de feu du dragon volant
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_arcs_de_feu.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_arcs_de_feu.gd
 ##
 ## Le joueur est déplacé à la main et les attaques avancées à pas fixe.
 

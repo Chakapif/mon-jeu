@@ -55,7 +55,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 |---|---|
 | W / S | avancer dans la direction du héros / reculer sans se retourner, un peu moins vite |
 | Q / E | pas de côté à gauche / à droite |
-| A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté |
+| A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté, sauf sur la carte d'essai, où ils tournent toujours |
 | Maj maintenue | marcher |
 | Espace | sauter |
 | X | descendre (pendant le vol de combat ; Espace monte) |
@@ -63,7 +63,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |
-| (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, la souris tourne la vue sans rien maintenir ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
+| (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, maintenir clic gauche : tourner la vue, et le vol avec ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
 | Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible sans l'attaquer, ou lâcher la cible (carte d'essai) |
@@ -106,6 +106,7 @@ Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît
 - [`TODO.md`](./TODO.md) : ce qui reste à essayer et les tâches techniques.
 - [`outils/README_verification.md`](./outils/README_verification.md) : vérifier le projet avec `outils/verifier.sh`.
 - [`outils/films/LISEZMOI.md`](./outils/films/LISEZMOI.md) : filmer le jeu en une commande, avec Godot seul.
+- [`outils/galerie/LISEZMOI.md`](./outils/galerie/LISEZMOI.md) : choisir les modèles, les lieux et les images dans une page web locale ; les choix déjà faits sont dans [`CHOIX.md`](./outils/galerie/CHOIX.md).
 
 ## Licences et crédits
 
