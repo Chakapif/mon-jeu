@@ -10,6 +10,7 @@ extends StaticBody3D
 const Butin := preload("res://scripts/butin.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Fenetre := preload("res://scripts/fenetre_fantome.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
@@ -65,6 +66,12 @@ func _ready() -> void:
 ## Tire ce qu'il propose. À appeler une fois dans la carte.
 func remplir(combien: int, chances: Dictionary, hasard: RandomNumberGenerator) -> void:
 	var joueur := get_node("/root/Joueur")
+	if GainsFixes.actif():  # sans hasard : sa pièce fixe, en trois versions, une fois par héros
+		objets = GainsFixes.choix_de_l_aube(joueur)
+		_vide = objets.is_empty()
+		if not _vide:
+			SigneButin.poser(self, Butin.objet_possede(objets[0])["rarete"], ToucheFouiller.invite("ouvrir le coffre"), 1.3)
+		return
 	var ids := {}
 	var meilleure := 0
 	var ordre: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
@@ -134,6 +141,8 @@ func _donner(cle: String) -> void:
 		fenetre.dire("Ton sac est plein : fais de la place, il t'attend.")
 		return
 	inventaire.ajouter(cle)
+	if GainsFixes.actif():
+		GainsFixes.noter(get_node("/root/Joueur"), GainsFixes.SOURCE_AUBE)
 	get_node("/root/Debug").noter_objet("reçu", cle, 1, "coffre de l'aube")
 	JournalObjets.noter({cle: 1}, "coffre de l'aube")
 	_vide = true

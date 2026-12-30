@@ -16,6 +16,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Charge := preload("res://scripts/grand_siege/charge.gd")
 const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
@@ -306,6 +307,7 @@ func _tester_le_coffre() -> void:
 	_verifier(Coffre.merite(6, 6, 7, 7) == 1.0 and Coffre.merite(0, 6, 0, 7) == 0.0 and Coffre.merite(6, 6, 0, 7) == 0.5, "la nuit vaut la moyenne des défenseurs et des feux")
 	var inventaire: Inventaire = root.get_node("Joueur").inventaire
 	for belle: bool in [true, false]:
+		root.get_node("Joueur").gains_fixes.clear()  # sans hasard : comme un nouveau héros, sa pièce revient
 		_nuit.feux_pour_essayer = {"feux": 7 if belle else 0}
 		_nuit.recommencer()
 		_fin.clear()
@@ -323,6 +325,8 @@ func _tester_le_coffre() -> void:
 		if coffre == null:
 			continue
 		var permises: Array = Coffre.raretes(1.0 if belle else 0.0, regles).keys()
+		if GainsFixes.actif():  # sans hasard : la pièce fixe de « coffre:aube », quelle que soit la nuit
+			permises = GainsFixes.reglages()["sources"][GainsFixes.SOURCE_AUBE]["objets"].map(func(o: Dictionary) -> String: return o["rarete"])
 		_verifier(coffre.objets.all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in permises), "%s : %s" % ["belle nuit" if belle else "tous à terre, aucun feu", coffre.objets])
 		_poser(coffre.global_position + Vector3(0, 0.1, 1.2))
 		await _images(5)
