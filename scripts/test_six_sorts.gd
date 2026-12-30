@@ -13,17 +13,16 @@ const TENUES := ["cuirasse", "cape_elfe", "robe_magicien"]
 const GAUCHES := ["bouclier_rond", "ecu", "anneau_elfique", "livre_magicien", ""]
 const COIFFES := ["casque", "couronne_elfe", "chapeau_magicien", ""]
 const MELEE := ["coup_simple", "coup_brutal", "geant"]
-## Niveaux 1, 2 et 10 : touches 1, 2 et 6.
+## Deux au niveau 1 et le coup ultime au niveau 10 : touches 1, 2 et 6.
 const DE_L_ARME := {"dague_rouillee": MELEE, "dague": MELEE, "epee": MELEE, "hache": MELEE,
 	"arc": ["tir_puissant", "fleche_explosive", "pluie_fleches"], "arbalete": ["tir_rapide", "fleche_explosive", "pluie_fleches"],
 	"baton": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]}
-## Niveaux 4, 6 et 8 : touches 3, 4 et 5.
+## Trois au niveau 1 : touches 3, 4 et 5.
 const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_elfe": ["bond", "pique", "esquive"],
 	"robe_magicien": ["teleportation", "tourbillon", "bouclier_magique"]}
 const BOUCLIERS := ["bouclier_rond", "ecu"]
 const PARADE := "parade"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
-const NIVEAUX := [1, 2, 4, 6, 8, 10]
 
 var _lances := []
 var _appliques := []
@@ -132,24 +131,33 @@ func _toutes_les_combinaisons() -> void:
 
 
 func _a_chaque_niveau() -> void:
-	print("\n-- Un sort de plus aux niveaux 2, 4, 6, 8 et 10 --")
+	print("\n-- Cinq sorts dès le niveau 1, le coup ultime au niveau 10 --")
 	var fautes := []
 	for niveau in range(1, 11):
 		await _au_niveau(niveau)
-		var voulus := NIVEAUX.filter(func(n: int) -> bool: return n <= niveau).size()
+		var voulus := 6 if niveau == 10 else 5
 		for arme in ARMES:
 			for tenue in TENUES:
 				for gauche in ["ecu", ""]:
 					_s_equiper({"arme": arme, "torse": tenue, "bouclier": gauche})
 					var appris := _barre().filter(func(id: String) -> bool: return id != "").size()
-					if appris != voulus:
+					if appris != voulus or (_barre()[5] != "") != (niveau == 10):
 						fautes.append("niveau %d, %s, %s, %s : %d" % [niveau, arme, tenue, gauche, appris])
 	_verifier(fautes.is_empty(), "autant de sorts pour tous, à chaque niveau %s" % [fautes.slice(0, 4)])
 	var niveaux := {}
 	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "pique", "tourbillon"]:
 		niveaux[id] = Styles.niveau_du_sort(id)
-	_verifier(niveaux == {"coup_simple": 1, "coup_brutal": 2, "charge": 4, "lancer_hache": 6, "blocage": 8, PARADE: 8, "geant": 10,
-		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 6, "tourbillon": 6}, "le niveau de chacun %s" % [niveaux])
+	_verifier(niveaux == {"coup_simple": 1, "coup_brutal": 1, "charge": 1, "lancer_hache": 1, "blocage": 1, PARADE: 1, "geant": 10,
+		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 1, "tourbillon": 1}, "le niveau de chacun %s" % [niveaux])
+	await _au_niveau(1)
+	_donnees.ameliorations.reinitialiser()
+	_donnees.personnage.gagner_niveaux(3)
+	_verifier(_donnees.ameliorations.choix_dus() == 3, "du niveau 1 au niveau 4 : trois cartes (%d)" % _donnees.ameliorations.choix_dus())
+	Catalogue.forcer_systeme("reveil_blanc", false)
+	var d_avant := ["coup_brutal", "charge", "lancer_hache", "blocage", "geant"].map(Styles.niveau_du_sort)
+	_verifier(d_avant == [2, 4, 6, 8, 10] and Styles.sorts_de("epee", "guerrier", 1) == ["coup_simple", "", "", "", "", ""],
+		"sans le réveil, une carte qui reprend ces réglages garde un sort de plus aux niveaux 2, 4, 6, 8 et 10 %s" % [d_avant])
+	Catalogue.forcer_systeme("reveil_blanc", true)
 
 
 func _sans_tenue_ou_mains_vides() -> void:
@@ -392,8 +400,8 @@ func _la_parade_a_l_ecran() -> void:
 	var ecu: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("ecu")))
 	_verifier("touche 5" in ecu and "4 s" in ecu and "2 s" in ecu, "le bouclier dit ce qu'il apporte de plus : %s" % ecu.replace("\n", " / "))
 	var cuirasse := Styles.ses_sorts(Catalogue.obtenir_objet("cuirasse"))
-	_verifier(cuirasse == "Niveau 4 : Charge. Niveau 6 : Lancer de hache. Niveau 8 : Lever de bouclier (Parade sans bouclier).", "la cuirasse : %s" % cuirasse)
-	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("baton")) == "Niveau 1 : Boule de feu. Niveau 2 : Baiser de dragon. Niveau 10 : Pluie de météores.", "le bâton : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("baton")))
+	_verifier(cuirasse == "Niveau 1 : Charge, Lancer de hache, Lever de bouclier (Parade sans bouclier).", "la cuirasse : %s" % cuirasse)
+	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("baton")) == "Niveau 1 : Boule de feu, Baiser de dragon. Niveau 10 : Pluie de météores.", "le bâton : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("baton")))
 
 	# La pose se voit pendant la garde, et pas après.
 	var arbre: Node = _joueur.get_node("ArbreAnimation")

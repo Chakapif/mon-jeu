@@ -244,7 +244,7 @@ func _controler_le_depart(carte: Node) -> void:
 		func(c: String) -> bool: return Catalogue.obtenir_objet(c)["emplacement"] != "")
 	_verifier(equipement.vers_dictionnaire() == {"arme": "dague_rouillee"} and sac.is_empty(),
 		"une dague rouillée, rien d'autre")
-	_verifier(_barre() == ["coup_simple", "", "", "", "", ""], "seulement le coup simple %s" % [_barre()])
+	_verifier(_barre() == ["coup_simple", "coup_brutal", "", "", "", ""], "sans tenue, les deux sorts de la dague %s" % [_barre()])
 	_verifier(Styles.force("dague_rouillee") < Styles.force("dague") and Styles.force("dague") < Styles.force("epee")
 		and Styles.force("epee") < Styles.force("hache"), "dague rouillée < dague < épée < hache")
 	_verifier(Styles.rythme("dague") < Styles.rythme("epee") and Styles.rythme("epee") < Styles.rythme("hache"),
@@ -266,7 +266,7 @@ func _controler_les_tenues(carte: Node) -> void:
 	var mana: int = _joueur.personnage.obtenir_mana_max()
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
-	_verifier(_barre() == ["coup_simple", "", "", "", "", ""], "au niveau 1, un seul sort ; les autres sont dans test_sorts.gd %s" % [_barre()])
+	_verifier(_barre() == ["coup_simple", "coup_brutal", "charge", "lancer_hache", "parade", ""], "au niveau 1, déjà cinq sorts ; le détail est dans test_sorts.gd %s" % [_barre()])
 	_verifier(is_equal_approx(combat.reduction_armure(), 0.27), "la cuirasse blanche arrête 27 % des coups")
 	_verifier(player.vitesse == vitesse, "le chevalier n'est pas ralenti")
 	await _porter("arme", "hache")
@@ -300,7 +300,7 @@ func _controler_les_tenues(carte: Node) -> void:
 	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("baiser_dragon")), sans_chapeau * 1.05), "chapeau : +5 % de magie")
 	_joueur.personnage.definir_niveau(4)
 	await _images(2)
-	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "", "", ""], "téléportation au niveau 4 %s" % [_barre()])
+	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "tourbillon", "bouclier_magique", ""], "au niveau 4, tout sauf le coup ultime %s" % [_barre()])
 	await _porter("arme", "epee")
 	_verifier(_barre()[0] == "coup_simple", "épée en main : plus de sort, même en robe")
 	_joueur.personnage.definir_niveau(1)
@@ -468,18 +468,18 @@ func _controler_les_cartes(carte: Node) -> void:
 
 
 func _controler_le_bouclier(carte: Node) -> void:
-	print("\n-- Le lever de bouclier : le chevalier seulement, au niveau 8 --")
+	print("\n-- Le lever de bouclier : le chevalier seulement, dès le niveau 1 --")
 	var combat: Node = carte.get_node("Player/CombatJoueur")
 	var blocage := Catalogue.obtenir_capacite("blocage")
 	_verifier(blocage["duree_blocage"] == 4.0 and blocage["delai_recharge"] == 36.0, "4 s levé, 40 s entre deux levées")
 	await _porter("arme", "epee")
 	await _porter("bouclier", "ecu")
 	var cases := {}
-	for cas in [["cuirasse", 7], ["cuirasse", 8], ["cape_elfe", 8], ["robe_magicien", 8], ["", 8]]:
+	for cas in [["cuirasse", 1], ["cuirasse", 8], ["cape_elfe", 8], ["robe_magicien", 8], ["", 8]]:
 		await _au_niveau(cas[1])
 		await _mettre("torse", cas[0])
 		cases["%s %d" % cas] = _barre().find("blocage")
-	_verifier(cases == {"cuirasse 7": -1, "cuirasse 8": 4, "cape_elfe 8": -1, "robe_magicien 8": -1, " 8": -1}, "touche 5, avec la cuirasse seulement %s" % [cases])
+	_verifier(cases == {"cuirasse 1": 4, "cuirasse 8": 4, "cape_elfe 8": -1, "robe_magicien 8": -1, " 8": -1}, "touche 5, avec la cuirasse seulement %s" % [cases])
 	await _porter("torse", "cuirasse")
 	_verifier(combat.lancer_case(4) and combat.bouclier_leve(), "il le lève")
 	await _porter("torse", "cape_elfe")
@@ -625,7 +625,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	var cuirasse: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")))
 	_verifier("Arrête 27 % des coups" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
 	for id in ["ecu", "bouclier_rond:rare"]:
-		_verifier("Chevalier, niveau 8 : la touche 5 protège 4 s au lieu de 2 s" in "\n".join(fournisseur._effets(Catalogue.obtenir_objet(id))), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
+		_verifier("Chevalier, niveau 1 : la touche 5 protège 4 s au lieu de 2 s" in "\n".join(fournisseur._effets(Catalogue.obtenir_objet(id))), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
 	await _tout_ranger()
 
 
@@ -1062,7 +1062,7 @@ func _controler_la_mort() -> void:
 	_verifier(_joueur.bisous == 0 and _joueur.ameliorations.acquises().is_empty() and not _joueur.tenue_trouvee,
 		"cartes, bisou et tenue perdus")
 	_verifier(personnage.obtenir_pv_max() == 1000 and personnage.obtenir_pv() == 1000, "vie normale et pleine (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
-	_verifier(_barre() == ["coup_simple", "", "", "", "", ""], "barre du départ")
+	_verifier(_barre() == ["coup_simple", "coup_brutal", "", "", "", ""], "barre du départ")
 	_verifier(personnage.experience_rapportee(100) == 100, "le livre perdu ne compte plus")
 
 
