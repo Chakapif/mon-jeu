@@ -143,11 +143,11 @@ func _forger() -> Node3D:
 		for i in maille.mesh.get_surface_count():
 			# Un fer poli par la pluie : il doit accrocher la lumière, même la nuit.
 			var fer := maille.get_active_material(i) as StandardMaterial3D
-			fer.albedo_color = Color(0.4, 0.42, 0.46)
+			fer.albedo_color = Color(0.55, 0.57, 0.61)
 			fer.metallic = 0.55
 			fer.roughness = 0.4
 			fer.rim_enabled = true
-			fer.rim = 0.35
+			fer.rim = 0.6
 			fer.rim_tint = 0.2
 	return modele
 
