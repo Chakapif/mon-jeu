@@ -310,13 +310,14 @@ func _monter_la_rampe(phare: Node3D, ecart: float, saut_de := Vector2.INF, saut_
 	return depart_y < 1.0 and arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
 
 
-# Une vraie touche : l'action passe par Input, comme au clavier.
+# Une vraie touche : l'événement entre par la fenêtre, comme au clavier (sans écran, Input ne
+# l'y porterait pas).
 func _toucher(action: String) -> void:
 	for appuye in [true, false]:
 		var evenement := InputEventAction.new()
 		evenement.action = action
 		evenement.pressed = appuye
-		Input.parse_input_event(evenement)
+		root.push_input(evenement)
 		await _images(3)
 
 
