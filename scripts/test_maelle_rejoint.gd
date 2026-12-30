@@ -3,7 +3,7 @@ extends SceneTree
 ## test_maelle_rejoint.gd — Maëlle rejoint le joueur, et l'objet au choix
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_maelle_rejoint.gd
-## Carte d'essai : trois squelettes tués, elle vient ; on choisit un objet légendaire
+## Carte d'essai, l'histoire éteinte (elle fait taire cette quête) : trois squelettes tués, elle vient ; on choisit un objet légendaire
 ## à la souris ; elle rentre quand on accepte ou refuse la suite. Carte de jeu :
 ## elle ne bouge pas.
 
@@ -59,6 +59,11 @@ func _lancer() -> void:
 	Engine.max_physics_steps_per_frame = 8 * ACCELERATION
 	Engine.time_scale = ACCELERATION
 	_donnees = root.get_node("Joueur")
+	# L'ancienne quête de Maëlle (quete_squelettes) : l'histoire la fait taire sur la carte d'essai
+	# (« taire_ses_quetes »). Elle sert encore sans l'histoire : on la joue l'histoire éteinte.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("histoire", false)
+	_donnees.relire_donnees()
 	_debut = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	await _ouvrir("res://scenes/essai.tscn")
 	await _elle_rejoint()
