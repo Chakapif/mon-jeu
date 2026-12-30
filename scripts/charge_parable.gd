@@ -293,7 +293,7 @@ func _foncer(delta: float) -> void:
 	var vitesse := float(_fiche["vitesse_m_s"])
 	# Le héros sur sa route : paré, pas paré, ou protégé.
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
-		if heros in _touches or not _sur_la_route(heros):
+		if heros in _touches or not _sur_la_route(heros) or MurEntre.arrete(_ennemi, heros):
 			continue
 		_touches.append(heros)
 		var combat: Node = heros.get_node("CombatJoueur")
