@@ -423,16 +423,14 @@ func _noter_ce_qui_change(numero: int, avant: Dictionary, apres: Dictionary, cop
 		copie.get_file() if copie != "" else "aucune"])
 
 
-# Le bouton d'une quête : ses lieux vivants (a_tester « remettre » : leurs id) reprennent à leur
-# première étape, le boss debout, même s'il a déjà été battu dans cette partie.
-func _remettre_a_neuf(ids: Variant) -> void:
-	if not ids is Array:
+# Le bouton d'une quête : « a_tester.remettre », les commandes qui remettent son boss à neuf
+# (« /lieu orages orage », « /stop »), même s'il a déjà été battu dans cette partie.
+func _remettre_a_neuf(commandes: Variant) -> void:
+	if not commandes is Array:
 		return
-	for lieu: Node in get_tree().get_nodes_in_group(&"lieux_vivants"):
-		if str(lieu.get("id")) in ids and lieu.has_method("passer_a"):
-			lieu.se_degager("quitté")
-			lieu.passer_a(str(lieu.fiche["depart"]))
-			get_node("/root/Debug").noter("histoire", "bouton : %s remis à neuf, étape « %s »" % [lieu.id, lieu.fiche["depart"]])
+	for commande: String in commandes:
+		var dit: String = Commandes.executer(commande)
+		get_node("/root/Debug").noter("histoire", "bouton : %s, remis à neuf (%s)" % [commande, dit])
 
 
 func _commande_choix(recus: Dictionary) -> Dictionary:

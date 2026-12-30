@@ -234,10 +234,16 @@ func _tester_les_boutons() -> void:
 		var essai: Dictionary = fiche.get("a_tester", {})
 		var commande := str(essai.get("commande", ""))
 		var mot := commande.trim_prefix("/").get_slice(" ", 0)
-		for id: String in essai.get("remettre", []):
-			var reglages: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/lieux_vivants/%s.json" % id))
-			if not reglages is Dictionary or not reglages.get("etapes", {}).has(str(reglages.get("depart", ""))):
-				nulle_part.append("%d (remettre %s : ce lieu vivant n'a pas de première étape)" % [fiche["numero"], id])
+		# Ce qui remet son boss à neuf : une commande du jeu, « /lieu <lieu vivant> <étape> » s'il y en a une.
+		for remise: String in essai.get("remettre", []):
+			var mots := remise.trim_prefix("/").split(" ", false)
+			var connue := commandes.has(mots[0])
+			if connue and mots[0] == "lieu":
+				var reglages: Variant = JSON.parse_string(FileAccess.get_file_as_string(
+					"res://scripts/bdd/data/lieux_vivants/%s.json" % mots[1])) if mots.size() == 3 else null
+				connue = reglages is Dictionary and reglages.get("etapes", {}).has(mots[2])
+			if not connue:
+				nulle_part.append("%d (remettre %s : ne remet rien à neuf)" % [fiche["numero"], remise])
 		if fiche.get("a_venir", false):
 			pages.append(str(fiche["numero"]))
 		elif essai.get("lieu") is Array:

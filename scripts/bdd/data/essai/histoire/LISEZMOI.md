@@ -144,7 +144,7 @@ cible qui existe, ou `"secours": false` (quand un script du jeu écrit sa trace)
 - Liste « À tester » : une ligne par quête, qui mène à son début (`/histoire N`) : ce qui précède est
   fait par le chemin ordinaire (la première option de chaque choix), la mémoire avec, et le héros est
   mis au niveau de la fiche.
-- `a_tester.remettre` : les lieux vivants (leurs id) que le bouton d'une quête remet à leur première étape, boss debout.
+- `a_tester.remettre` : les commandes qui remettent le boss de la quête à neuf avant d'y aller (`/lieu orages orage`, `/stop`).
 - `/histoire_passer` : l'étape en cours est faite. `/histoire_choix emmene` : choisir une option.
 - Le journal de partie note `[histoire] quête N commencée`, `étape …`, `dit : …`, `choix …`, `quête N finie`.
 - Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir).

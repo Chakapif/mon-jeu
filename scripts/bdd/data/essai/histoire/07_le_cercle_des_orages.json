@@ -214,7 +214,7 @@
 	"a_tester": {
 		"commande": "/lieu montreur",
 		"remettre": [
-			"orages"
+			"/lieu orages orage"
 		]
 	}
 }

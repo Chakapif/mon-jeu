@@ -172,6 +172,10 @@ func _tester_le_bouton(histoire: Node) -> void:
 	var lignes := _notes.filter(func(t: String) -> bool: return t.begins_with("[histoire] /histoire 1 : niveau 1 → "))
 	_verifier(lignes.size() == 1 and "quêtes " in lignes[0] and "mémoire du monde" in lignes[0] and "copie : " in lignes[0],
 		"au journal, une ligne : avant et après, et la copie (%s)" % [lignes])
+	_notes.clear()
+	histoire._commande({"numero": 7})
+	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] bouton : /lieu orages orage, remis à neuf")),
+		"quête 7 : son bouton remet le cercle des orages à neuf, au journal")
 	joueur.reinitialiser()
 
 

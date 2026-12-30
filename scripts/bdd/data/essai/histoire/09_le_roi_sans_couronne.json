@@ -336,7 +336,7 @@
 	"a_tester": {
 		"commande": "/lieu marche",
 		"remettre": [
-			"tumulus"
+			"/lieu tumulus dort"
 		]
 	},
 	"phrases": [
