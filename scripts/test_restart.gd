@@ -9,6 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Aide := preload("res://scripts/aide_commandes.gd")
+const Catalogue := preload("res://scripts/bdd/catalogue.gd")
 const FICHIER := "user://test_restart.json"
 const ECRIT := "user://test_restart_jeanzantest.json"
 const MEMOIRE := "user://test_restart_jeanzantest_evenements.json"
@@ -18,6 +19,7 @@ const IMAGES_PAR_S := 60
 const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":1.0,"vie_dragon":[7100,1]},"manche":10}'
 
 var _echecs := 0
+var _messages := OS.get_cache_dir().path_join("test_restart_%d" % OS.get_process_id())  # le chat du test
 var _auto: Node
 var _joueur: Node
 var _neuve := {}      # ce qu'a une toute première partie
@@ -46,10 +48,12 @@ func _lancer() -> void:
 	if Commandes.existe("restart"):
 		await _sans_confirmer()
 		await _confirmer_trop_tard()
+		await _avec_un_mot_derriere()
 		await _comme_apres_une_mort()
 		await _en_pleine_vague()
 		await _contre_cethiel()
 		await _devant_les_cartes()
+		await _sans_partie_neuve()
 		await _en_mourant()
 	await _retrouver_les_autres_cartes()
 
@@ -71,6 +75,10 @@ func _nettoyer() -> void:
 	for fichier in DirAccess.get_files_at("user://"):
 		if fichier.begins_with("test_restart"):
 			DirAccess.remove_absolute("user://" + fichier)
+	DirAccess.remove_absolute(ECRIT + ".tmp")  # le dossier de _sans_partie_neuve()
+	for fichier in DirAccess.get_files_at(_messages) if DirAccess.dir_exists_absolute(_messages) else []:
+		DirAccess.remove_absolute(_messages.path_join(fichier))
+	DirAccess.remove_absolute(_messages)
 
 
 func _images(n: int) -> void:
@@ -232,6 +240,26 @@ func _confirmer_trop_tard() -> void:
 	await _neuve_et_calme("à temps")
 
 
+# Seul « /restart » tout seul confirme.
+func _avec_un_mot_derriere() -> void:
+	print("\n-- Avec un mot derrière --")
+	for mot: String in ["non", "oui"]:
+		await _enrichir(4)
+		var avant := _etat()
+		var carte := current_scene.get_instance_id()
+		_commander()
+		var dit := Commandes.executer("/restart " + mot)
+		var rechargee := await _attendre_la_carte(carte, 2 * IMAGES_PAR_S)
+		var ecarts := _ecarts(avant, _etat())
+		_verifier(not rechargee and ecarts.is_empty(), "« /restart %s » ne confirme pas, rien n'a changé %s" % [mot, ecarts])
+		_verifier("Annulé" in dit, "elle le dit : %s" % dit)
+		carte = current_scene.get_instance_id()
+		dit = _commander()
+		rechargee = await _attendre_la_carte(carte, 2 * IMAGES_PAR_S)
+		_verifier(not rechargee and "10 secondes" in dit, "la demande d'avant est annulée : /restart redemande")
+		Commandes.executer("/restart " + mot)
+
+
 func _comme_apres_une_mort() -> void:
 	print("\n-- La même partie neuve qu'après une mort --")
 	_auto.compte.clear()
@@ -345,8 +373,40 @@ func _devant_les_cartes() -> void:
 	await _neuve_et_calme("devant les cartes")
 
 
+# Le fichier ne peut pas s'écrire, ou mourir ne fait plus tout perdre : la carte reste ouverte.
+func _sans_partie_neuve() -> void:
+	print("\n-- La partie neuve ne peut pas s'ouvrir --")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	await _rester_sur_la_carte("« tout perdu à la mort » éteint")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	DirAccess.make_dir_absolute(ECRIT + ".tmp")  # à la place du fichier où la partie s'écrit d'abord
+	await _rester_sur_la_carte("fichier impossible à écrire")
+	DirAccess.remove_absolute(ECRIT + ".tmp")
+	await _recommencer("le fichier s'écrit de nouveau")
+
+
+func _rester_sur_la_carte(quand: String) -> void:
+	await _enrichir(4)
+	_joueur.quetes.accepter(QUETE)
+	await _images(30)
+	var vague: int = _vagues().numero
+	var carte := current_scene.get_instance_id()
+	_commander()
+	var dit := _commander()
+	await _images(30)
+	_verifier(vague == 5 and current_scene.get_instance_id() == carte and not _vagues().en_cours() and _joueur.assaut.prochaine == 1,
+		"%s : la carte reste ouverte, la vague 5 s'arrête, la prochaine est la première" % quand)
+	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.personnage.equipement.obtenir("torse") == ""
+		and _joueur.ameliorations.vers_dictionnaire().get("acquises", {}).is_empty(), "%s : niveau, équipement et cartes sont perdus" % quand)
+	_verifier(_joueur.inventaire.pieces >= 54321 and _joueur.inventaire.possede("potion_vie") and _auto.coffre.possede("dague:legendaire"),
+		"%s : or, potions et coffre restent" % quand)
+	_verifier(not "Voilà une partie neuve" in dit and ["Pas de partie neuve", "première", "niveau", "équipement", "cartes", "or", "potions", "coffre"].all(
+		func(mot: String) -> bool: return mot in dit), "%s : elle dit tout cela : %s" % [quand, dit])
+
+
 func _taper(ligne: String) -> void:
 	var terminal := get_first_node_in_group("terminal")
+	terminal.dossier = _messages  # jamais dans les vrais messages du joueur
 	_touche(KEY_ENTER)
 	await _images(2)
 	_verifier(terminal.est_ouvert(), "Entrée ouvre le chat")

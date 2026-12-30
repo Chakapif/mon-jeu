@@ -941,16 +941,18 @@ func _repartir_de_zero() -> void:
 		recommencer()
 
 
-## Tout est perdu comme à la mort, sans mourir et sans écran de fin, à tout moment.
-func recommencer() -> void:
+## Tout est perdu comme à la mort, sans mourir et sans écran de fin, à tout moment. Faux :
+## la partie neuve n'a pas pu s'ouvrir, la carte reste et les vagues repartent de la première.
+func recommencer() -> bool:
 	if _joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort():
-		return
+		return true
 	if en_cours():
 		arreter()
 	_nouvelle_partie()
 	var dialogue := get_parent().get_node_or_null("Dialogue")
 	if dialogue != null:
 		dialogue.fermer()
+	return false
 
 
 # La phrase est tirée une fois par situation, pas à chaque ouverture du dialogue.
