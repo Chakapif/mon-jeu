@@ -111,24 +111,39 @@ func briller() -> void:
 				maille.material_overlay = null)
 
 
-## Il reprend de la vie : de grosses lueurs vertes montent haut, à voir du Roc.
+## Il reprend de la vie : des lueurs vertes montent haut, à voir du Roc.
 func montrer_le_soin(oui: bool) -> void:
 	if _lueurs == null:
 		if not oui:
 			return
-		var grain := SphereMesh.new()
-		grain.radius = 0.32
-		grain.height = 0.64
-		grain.radial_segments = 6
-		grain.rings = 3
+		var rond := GradientTexture2D.new()
+		rond.gradient = Gradient.new()
+		rond.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.35, 1.0])
+		rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0)])
+		rond.fill = GradientTexture2D.FILL_RADIAL
+		rond.fill_from = Vector2(0.5, 0.5)
+		rond.fill_to = Vector2(1.0, 0.5)
 		var lueur := StandardMaterial3D.new()
 		lueur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		lueur.albedo_color = Color(0.25, 1.0, 0.4)
+		lueur.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		lueur.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		lueur.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		lueur.vertex_color_use_as_albedo = true
+		lueur.albedo_texture = rond
+		lueur.albedo_color = Color(0.3, 0.95, 0.45)
+		var grain := QuadMesh.new()
+		grain.size = Vector2.ONE * 1.5  # sa lueur comprise
 		grain.material = lueur
+		var fondu := Gradient.new()  # elles naissent et meurent en douceur
+		fondu.offsets = PackedFloat32Array([0.0, 0.15, 0.6, 1.0])
+		fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
 		_lueurs = CPUParticles3D.new()
 		_lueurs.mesh = grain
 		_lueurs.amount = 40
 		_lueurs.lifetime = 2.4
+		_lueurs.color_ramp = fondu
+		_lueurs.scale_amount_min = 0.35
+		_lueurs.scale_amount_max = 1.1
 		_lueurs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		_lueurs.emission_sphere_radius = 3.0
 		_lueurs.direction = Vector3.UP
