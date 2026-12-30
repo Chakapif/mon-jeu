@@ -12,6 +12,7 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const LARGES := ["gardien_yeti", "gardien_elementaire"]  # un bond, des boules : pas dans une clairière étroite
 
+const SAUF := "(sauf les gardiens des quatre coins)"
 const DE_COTE_M := 45.0  # du centre du coin : assez près pour que ses squelettes existent
 
 var _echecs := 0
@@ -35,6 +36,7 @@ func _verifier(condition: bool, texte: String) -> void:
 func _lancer() -> void:
 	_les_interrupteurs()
 	_les_reglages()
+	_la_cuirasse()
 	await _ouvrir_la_carte()
 	await _les_chemins()
 	await _avant_la_vague_1()
@@ -89,6 +91,19 @@ func _les_reglages() -> void:
 		_verifier(coin["gardien"] in Assaut.reglages()["gardiens"]["sortes"] and Assaut.reglages()["routes"].has(coin["route"])
 			and Styles.reglages()[coin["objets"]].size() == 3, "%s : gardien, route et trois objets connus" % coin["nom"])
 	_verifier(gardiens.size() == 4, "quatre gardiens différents")
+
+
+# L'info-bulle du sac et celle de Gaspard disent ce que « sans_contre » fait vraiment.
+func _la_cuirasse() -> void:
+	print("\n-- Ce que la cuirasse annonce --")
+	var cuirasse := Catalogue.obtenir_objet("cuirasse")
+	var dite := Styles.precision(cuirasse)
+	_verifier("+50 % de dégâts contre les dragons et les gardiens" in dite and SAUF in dite, "pas de bonus dans les coins, et elle le dit : %s" % dite)
+	_verifier(not "{" in dite and not SAUF in Styles.precision(Catalogue.obtenir_objet("cape_elfe")), "la cape n'a rien à préciser")
+	Catalogue.forcer_systeme(Epreuves.SYSTEME, false)
+	dite = Styles.precision(cuirasse)
+	_verifier("les gardiens, avec toute arme\nAvec épée" in dite and not "coins" in dite, "sans les coins, la phrase d'avant : %s" % dite)
+	Catalogue.forcer_systeme(Epreuves.SYSTEME, true)
 
 
 # Sur la vraie carte : le gardien d'un coin peut marcher jusqu'à la porte.
@@ -202,6 +217,7 @@ func _ce_qu_on_voit() -> void:
 	print("\n-- Où aller --")
 	_verifier("La Rivière, au nord-est : l'Ogre des cimes" in _suivi() and "La vague 2 part dans 1 min" in _suivi(), "le suivi dit où aller, et le temps : %s" % _suivi())
 	_verifier("Va voir Luthien" in _suivi(), "sans cacher Luthien")
+	_verifier("Choisis ton équipement" in _suivi(), "ni l'équipement du réveil, pas encore choisi : %s" % _suivi())
 	_verifier(_balises().size() == 1 and Bulle.distance_a_plat(_balises()[0].global_position, _centre(1)) < 1.0, "une colonne de lumière, au centre du coin")
 	_verifier(_sur_la_minimap().size() == 1, "un repère sur la minimap")
 	var fleche: CanvasLayer = _epreuves.get_node("FlechesDesDerniers")

@@ -6,6 +6,9 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 
 - [ ] Les trois équipements au départ : l'arme couchée, sa tenue derrière (une image, elle n'a pas de modèle), le nom du style au-dessus.
 - [ ] On comprend tout seul qu'il faut en prendre un, et lequel F va prendre quand on est entre deux.
+- [ ] À gauche, « Avant le combat : Choisis ton équipement : un seul, là où tu t'es réveillé », et « F : choisir » sur les objets : assez clair ?
+  Rien n'empêche encore de parler à Luthien d'abord. Dans ce cas, la ligne revient après la vague.
+- [ ] L'info-bulle de la cuirasse, dans le sac et chez Gaspard : « (sauf les gardiens des quatre coins) », sans déborder.
 - [ ] Le message « Te voilà chevalier : cinq sorts, touches 1 à 5 », sans rien d'autre par-dessus.
 - [ ] Une partie déjà commencée se rouvre comme avant.
 - [ ] Après la vague 1, la colonne dorée de la Rivière : la voit-on depuis la cour du château et depuis la porte, de jour, à 200 m ?
@@ -53,7 +56,9 @@ Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 
 ## À lancer au coucher
 
-- [ ] `test_jeanzantest.gd` : long, changé pour les cinq sorts dès le niveau 1 et la fin des trois squelettes, jamais lancé depuis.
+- [ ] `test_jeanzantest.gd` : lancé le 30/12, 240 contrôles bons et 4 échecs. Le test est resté en arrière, à mettre à jour :
+  - « pas de jauge au premier niveau » : le coup brutal arrive maintenant au niveau 1, ses points se voient donc tout de suite ;
+  - les trois de « Fermer le jeu devant la récompense de Luthien » : il tue des squelettes pour une quête qui demande une vague.
 - [ ] `test_cethiel_au_reveil.gd`, `test_combat_du_lac.gd`, `test_sorts.gd` et `test_fiches_essais.gd` : ils ne parlent plus de la
   quête des trois squelettes, pas relancés depuis.
 - [ ] `test_assaut.gd` : trois nouvelles données dans la partie écrite (le coin ouvert, les cadeaux dus, les objets au sol), une

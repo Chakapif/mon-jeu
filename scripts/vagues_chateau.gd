@@ -1115,6 +1115,8 @@ func _suivis_de_la_vague() -> Array[Dictionary]:
 			return [{"id": "vague", "titre": "Vague %d" % numero, "suite": "",
 				"objectifs": [{"texte": "Gardiens et squelettes abattus" if Assaut.boss_de(numero).get("genre", "") == "gardiens" else "Squelettes abattus", "fait": _abattus, "total": _total}]}]
 		return [{"id": "vague", "titre": "Vague %d" % numero, "suite": _suite_au_lac(), "objectifs": []}]
+	if _assaut.reveil_a_faire():  # d'abord s'équiper, Luthien ensuite
+		return [{"id": "reveil", "titre": "Avant le combat", "suite": "Choisis ton équipement : un seul, là où tu t'es réveillé", "objectifs": []}]
 	if _quetes.quete_du_donneur("pnj_villageoise") in [INTRODUCTION, Assaut.QUETE] \
 			and not _quetes.situation(INTRODUCTION) in ["en_cours", "a_rendre"] and _quetes.situation(Assaut.QUETE) == "a_donner":
 		return [{"id": "vague", "titre": "Tenir le château", "suite": "Va voir Luthien, dans la cour du château", "objectifs": []}]

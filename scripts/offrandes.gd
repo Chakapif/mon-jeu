@@ -95,7 +95,7 @@ func _montrer(fiche: Dictionary, choix: Dictionary, point: Vector3) -> void:
 
 # Hors du groupe des objets jetés : ceux-là sont dans la sauvegarde.
 func _objet(cle: String, nom: String) -> ObjetAuSol:
-	var objet := ObjetAuSol.new({"cle": cle, "quantite": 1}, _affichage.montrer_objet(cle).merged({"nom": nom}, true))
+	var objet := ObjetAuSol.new({"cle": cle, "quantite": 1}, _affichage.montrer_objet(cle).merged({"nom": nom}, true), "choisir")
 	objet.remove_from_group("objets_jetes")
 	return objet
 
@@ -112,7 +112,7 @@ func prendre(objet: Node3D) -> bool:
 	if not _donnees.personnage.est_vivant():
 		return false
 	if not a_portee(objet):
-		message("Trop loin pour ramasser")
+		message("Trop loin pour choisir")
 		return false
 	var fiche: Dictionary = objet.get_meta("fiche")
 	var choix: Dictionary = objet.get_meta("choix")

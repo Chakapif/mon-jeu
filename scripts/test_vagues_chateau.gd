@@ -140,6 +140,8 @@ func _luthien_dans_la_cour() -> void:
 	_verifier(_vagues.get_script().resource_path.ends_with("vagues_chateau.gd"), "les vagues du château, à la place des autres")
 	_verifier(Vector2(_luthien.global_position.x - 92.0, _luthien.global_position.z + 4.0).length() < 1.0, "elle est dans la cour %s" % _luthien.global_position.round())
 	_verifier(_luthien.donnees["nom"] == "Luthien" and "luthien" in _luthien.chemin_modele, "c'est Luthien, avec son allure")
+	_joueur.assaut.reveil = Assaut.FAIT  # le choix de l'équipement est dans test_reveil.gd
+	current_scene.get_node("Reveil").reposer()
 	_verifier("Va voir Luthien, dans la cour du château" in _suivi(), "le suivi dit d'aller la voir")
 
 
@@ -456,7 +458,7 @@ func _mourir_dans_la_foule() -> void:
 		and not _vagues.en_cours() and _vagues.ennemis_vivants().is_empty(), "niveau 1, vague 1, château plein, plus un squelette de vague")
 	_verifier(_joueur.inventaire.pieces == bourse and root.get_node("Sauvegarde").coffre.possede("epee:rare")
 		and _joueur.quetes.total_rendues() == reputation, "sans « tout perdu » : or, coffre et réputation gardés (test_partie_neuve.gd pour la vraie règle)")
-	_verifier(_joueur.quetes.situation("quete_vagues") == "a_donner" and "Va voir Luthien" in _suivi(), "elle propose de nouveau la vague 1")
+	_verifier(_joueur.quetes.situation("quete_vagues") == "a_donner" and "Choisis ton équipement" in _suivi(), "elle propose de nouveau la vague 1, après le choix de l'équipement")
 	_verifier(int(_record()["vague"]) == 2 and int(_record()["tues"]) == 31, "record gardé : vague 2")
 	await _secondes(1.0)
 	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:

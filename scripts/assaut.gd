@@ -299,6 +299,11 @@ func attendre_le_reveil() -> void:
 		reveil = A_FAIRE
 
 
+## Vrai s'il doit encore choisir son équipement.
+func reveil_a_faire() -> bool:
+	return Catalogue.systeme_actif(REVEIL) and reveil == A_FAIRE
+
+
 ## La vague où l'on en est, pour les chances des cartes et du butin.
 func vague_pour_la_chance() -> int:
 	return prochaine if actif() else 1

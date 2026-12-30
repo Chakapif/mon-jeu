@@ -14,6 +14,7 @@ const DAGUE := "dague_rouillee"
 const LUTHIEN := "pnj_villageoise"
 const INTRODUCTION := "quete_premiers_os"
 const VAGUES := "quete_vagues"
+const CHOISIR := "Choisis ton équipement : un seul"
 ## Style, arme, tenue, premier sort, dans l'ordre où ils sont posés.
 const STYLES := [
 	["guerrier", "epee", "cuirasse", "coup_simple"],
@@ -193,6 +194,11 @@ func _suivi() -> String:
 		func(l: Label) -> String: return l.text))
 
 
+# Le suivi envoie vers les équipements, pas encore vers Luthien.
+func _a_choisir() -> bool:
+	return CHOISIR in _suivi() and not "Va voir Luthien" in _suivi()
+
+
 # --- Les cas ----------------------------------------------------------------------
 
 func _devant_le_heros() -> void:
@@ -219,7 +225,9 @@ func _devant_le_heros() -> void:
 	_verifier(_auto.au_sol.is_empty() and get_nodes_in_group("objets_jetes").is_empty(), "ce ne sont pas des objets jetés : rien dans la sauvegarde du sol")
 	await _touche_f()
 	_verifier(_attendent() == 3 and _porte("arme") == DAGUE, "trop loin, F ne prend rien")
-	_verifier(_joueur.quetes.quete_du_donneur(LUTHIEN) == VAGUES and "Va voir Luthien" in _suivi(), "Luthien propose tout de suite la vague 1")
+	_verifier(_joueur.quetes.quete_du_donneur(LUTHIEN) == VAGUES, "Luthien propose tout de suite la vague 1")
+	_verifier(_a_choisir(), "mais le suivi dit d'abord de choisir, un seul : %s" % _suivi())
+	_verifier(_poses().all(func(vue: Node3D) -> bool: return vue.get_node("SigneButin/Invite").text.begins_with("F : choisir\n")), "« F : choisir », pas « ramasser », sur les trois")
 	_reveil.reposer()
 	_reveil.reposer()
 	_verifier(_attendent() == 3 and _poses().size() == 3, "jamais posés deux fois")
@@ -230,7 +238,7 @@ func _les_trois_styles() -> void:
 	for rang in STYLES.size():
 		var style: Array = STYLES[rang]
 		await _tout_remettre_a_zero()
-		_verifier(_attendent() == 3 and _porte("arme") == DAGUE, "%s : « Tout remettre à zéro » les fait revenir" % style[0])
+		_verifier(_attendent() == 3 and _porte("arme") == DAGUE and _a_choisir(), "%s : « Tout remettre à zéro » les fait revenir, et le suivi le dit" % style[0])
 		await _prendre(rang)
 		_verifier(_porte("arme") == style[1] and _porte("torse") == style[2] and _porte("casque") == "" and _porte("bouclier") == "",
 			"%s : %s et %s sur lui, rien sur la tête ni en main gauche" % [style[0], _porte("arme"), _porte("torse")])
@@ -238,6 +246,7 @@ func _les_trois_styles() -> void:
 			and _joueur.inventaire.places_prises() == 0, "%s : cinq sorts, plus de dague %s" % [style[0], _barre()])
 		_verifier(_offrandes.posees().is_empty() and _poses().is_empty() and _joueur.assaut.reveil == "fait" and _joueur.tenue_trouvee,
 			"%s : les deux autres s'en vont" % style[0])
+		_verifier("Va voir Luthien" in _suivi() and not CHOISIR in _suivi(), "%s : le suivi envoie alors vers Luthien" % style[0])
 		_verifier(_annonces.is_empty(), "%s : pas cinq annonces à la suite %s" % [style[0], _annonces])
 
 
@@ -288,6 +297,7 @@ func _rien_choisi() -> void:
 		_joueur.inventaire.ajouter("dague")
 	await _quitter_et_revenir()
 	_verifier(_joueur.personnage.obtenir_niveau() >= 2 and _attendent() == 3, "niveau %d sans avoir choisi : les trois équipements attendent encore" % _joueur.personnage.obtenir_niveau())
+	_verifier(_a_choisir(), "après la vague 1 aussi, le suivi l'y ramène")
 	await _prendre(1)
 	_verifier(_porte("arme") == "arc" and _porte("torse") == "cape_elfe" and _joueur.inventaire.possede("hache:rare") and _porte("bouclier") == "ecu"
 		and not _joueur.inventaire.possede(DAGUE), "il choisit enfin, sac plein : l'arme qu'il portait va dans son sac, son écu reste, la dague s'en va")
@@ -308,13 +318,14 @@ func _les_anciennes_parties() -> void:
 	_joueur.quetes.enregistrer_quete(INTRODUCTION, 3).commencer()
 	await _quitter_et_revenir(_sans_la_note)
 	var a_faire_au_niveau_1: bool = Reveil.a_faire(_joueur) and _attendent() == 3
-	_verifier(_joueur.quetes.quete_du_donneur(LUTHIEN) == VAGUES and "Va voir Luthien" in _suivi(), "ancienne partie : Luthien n'est pas bloquée")
+	_verifier(_joueur.quetes.quete_du_donneur(LUTHIEN) == VAGUES and _a_choisir(), "ancienne partie : Luthien n'est pas bloquée, et le suivi dit de choisir")
 	_joueur.personnage.definir_niveau(5)
 	await _quitter_et_revenir()
 	_verifier(_attendent() == 3, "jugée une seule fois : montée au niveau 5, il peut encore choisir")
 	await _quitter_et_revenir(_sans_la_note)
 	var a_faire_au_niveau_5: bool = Reveil.a_faire(_joueur) or not _offrandes.posees().is_empty()
 	_verifier(a_faire_au_niveau_1 and not a_faire_au_niveau_5 and _joueur.assaut.reveil == "fait", "partie d'avant : seulement si elle n'a pas commencé")
+	_verifier("Va voir Luthien" in _suivi() and not CHOISIR in _suivi(), "déjà commencée : le suivi envoie vers Luthien, comme avant")
 	for cas: Array in [["une tenue sur lui", func() -> void:
 			_joueur.inventaire.ajouter("cuirasse")
 			_joueur.equiper("torse", "cuirasse")],
@@ -350,7 +361,7 @@ func _mort_sur_la_meme_carte() -> void:
 			break
 	await _images()
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _porte("arme") == DAGUE and _porte("torse") == "", "témoin : il a tout perdu")
-	_verifier(_attendent() == 3 and Reveil.a_faire(_joueur), "partie neuve sur la même carte : ils reviennent")
+	_verifier(_attendent() == 3 and Reveil.a_faire(_joueur) and _a_choisir(), "partie neuve sur la même carte : ils reviennent, et le suivi le dit")
 	_joueur.inventaire.vider()
 	await _prendre(0)
 	_verifier(_porte("torse") == "cuirasse" and _nombre_de_tenues() == 1, "et il choisit de nouveau")

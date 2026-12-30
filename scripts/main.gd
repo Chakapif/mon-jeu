@@ -279,7 +279,10 @@ func _raccorder_les_styles() -> void:
 	if Catalogue.systeme_actif(Assaut.REVEIL) or Catalogue.systeme_actif("epreuves"):
 		add_child(Offrandes.new())
 	if Catalogue.systeme_actif(Assaut.REVEIL):
-		add_child(Reveil.new())
+		var reveil := Reveil.new()
+		add_child(reveil)
+		if Assaut.actif() and has_node("Vagues"):
+			reveil.change.connect($Vagues.change.emit)
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))
 	combat.recharge_avancee.connect($Hud.eclairer_la_case)

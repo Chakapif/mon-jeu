@@ -391,6 +391,7 @@ static func precision(objet: Dictionary) -> String:
 	var garde := Catalogue.obtenir_capacite("blocage")
 	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
 		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
+		"sauf_aux_coins": reglages()["sauf_aux_coins"] if Catalogue.systeme_actif("epreuves") else "",
 		"niveau": niveau_du_sort("blocage"),
 		"avec": nombre(garde["duree_blocage"]),
 		"retour": nombre(garde["duree_blocage"] + garde["delai_recharge"] * _part_de_la_garde(id)),

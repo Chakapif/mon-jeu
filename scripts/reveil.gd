@@ -10,6 +10,9 @@ extends Node
 ## choisi n'aurait plus que sa dague. Elle s'écrit au départ d'une partie, et seul le choix
 ## l'efface.
 
+## Il doit choisir, ou c'est fait : le suivi, à gauche, a changé (vagues_chateau.gd).
+signal change
+
 const Assaut := preload("res://scripts/assaut.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const CLE := "reveil"
@@ -36,7 +39,7 @@ func _physics_process(_delta: float) -> void:
 
 ## Vrai s'il doit encore choisir son équipement.
 static func a_faire(joueur: Node) -> bool:
-	return Catalogue.systeme_actif(Assaut.REVEIL) and joueur.assaut.reveil == Assaut.A_FAIRE
+	return joueur.assaut.reveil_a_faire()
 
 
 ## Une partie d'avant le réveil n'a pas la note : il choisit seulement si elle n'a pas
@@ -52,6 +55,7 @@ static func juger_une_ancienne_partie(joueur: Node) -> void:
 
 ## Pose les trois équipements au départ de la carte, s'il doit choisir et s'ils n'y sont pas.
 func reposer() -> void:
+	change.emit()
 	if not a_faire(_joueur) or _offrandes.posees().any(func(fiche: Dictionary) -> bool: return fiche["cle"] == CLE):
 		return
 	var styles := Styles.reglages()
@@ -87,4 +91,5 @@ func equiper(style: String) -> void:
 	_joueur.assaut.reveil = Assaut.FAIT
 	_joueur.tenue_trouvee = true  # sinon une deuxième tenue tomberait à coup sûr au niveau 4
 	_joueur.oublier_les_sorts_vus()  # sinon cinq annonces de 5 s se suivraient
+	change.emit()
 	get_node("/root/Sauvegarde").demander_sauvegarde()

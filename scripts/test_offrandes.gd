@@ -184,6 +184,7 @@ func _l_ogre_les_laisse() -> void:
 	var couleur := Epreuves.couleur(_joueur.assaut.graine_de_la_partie(), 1)
 	_verifier(_cles(fiche) == ligne["cles"] and _cles(fiche) == Array(Epreuves.objets(1, couleur)), "de la couleur tirée au début de la partie (%s) %s" % [couleur, _cles(fiche)])
 	_verifier(fiche["choix"].map(func(choix: Dictionary) -> String: return choix["nom"]) == ["Chevalier", "Elfe", "Magicien"], "chacun dit pour quelle classe il est")
+	_verifier(_vues_du_coin().all(func(v: Node3D) -> bool: return v.get_node("SigneButin/Invite").text.begins_with("F : choisir\n")), "« F : choisir » : on n'en prend qu'un")
 	_verifier(Bulle.distance_a_plat(fiche["centre"], corps) < 3.0, "là où il est tombé")
 	_poser(_vues_du_coin()[0].global_position + Vector3.UP * 0.2)
 	await _touche_f()
