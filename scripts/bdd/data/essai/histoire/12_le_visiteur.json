@@ -81,5 +81,12 @@
 				"voix": ""
 			}
 		]
-	}
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La forteresse est au sud-est de la porte de guerre. Ceux qui restent y rentrent.",
+			"voix": ""
+		}
+	]
 }
