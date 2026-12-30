@@ -1,13 +1,15 @@
 """fabriquer_avion.py : un avion de la banque, allégé pièce par pièce et usé, prêt pour le jeu.
 
-  python3 outils/avion/fabriquer_avion.py <archive.zip de Sketchfab> <sortie.glb> [triangles] [peau]
+  python3 outils/avion/fabriquer_avion.py <archive.zip de Sketchfab> <sortie.glb> [triangles] [peau] [--effacer x0,y0,x1,y1]…
 
 Demande bpy (Blender 4.5 ou plus), numpy et PIL. Chaque pièce garde son nom, sa place et ses
 animations (gouvernes, train, trappes, tuyère) : seule sa maille est allégée, d'autant plus
 qu'elle est grosse, pour viser [triangles] (70 000) en tout. Godot fait lui-même les versions
 de loin (meshes/generate_lods). Les images passent à [peau] pixels au plus (4096), celles du
 cockpit à 1024. La peinture est usée : crasse, coulures, éclats où le métal se voit, un métal
-un peu moins brillant ; les lignes de panneaux restent. Écrit à côté de la sortie un .json : les
+un peu moins brillant ; les lignes de panneaux restent. --effacer : un rectangle de la peau, en
+fractions de l'image, repeint ligne par ligne d'un bord à l'autre (un code qui ressemble à celui
+d'une vraie armée, par exemple). Écrit à côté de la sortie un .json : les
 triangles avant et après, la taille de l'avion, ses animations. L'archive est lue dans un
 dossier neuf, rien n'y est exécuté.
 """
@@ -33,6 +35,22 @@ def bruit(taille, echelle, graine):
 	a = Image.fromarray((rng.random((petit, petit)) * 255).astype(np.uint8))
 	a = a.resize((taille, taille), Image.BICUBIC).filter(ImageFilter.GaussianBlur(max(1, echelle // 8)))
 	return np.asarray(a, dtype=np.float32) / 255.0
+
+
+def effacer(couleur, rectangles):
+	"""Chaque rectangle prend, ligne par ligne, la couleur qui va de son bord gauche à son bord droit."""
+	if not rectangles:
+		return
+	img = Image.open(couleur).convert("RGB")
+	c = np.asarray(img, dtype=np.float32).copy()
+	h, w = c.shape[:2]
+	for x0, y0, x1, y1 in rectangles:
+		a, b, haut, bas = int(x0 * w), int(x1 * w), int(y0 * h), int(y1 * h)
+		gauche = c[haut:bas, max(a - 3, 0):a].mean(axis=1)
+		droite = c[haut:bas, b:b + 3].mean(axis=1)
+		t = np.linspace(0.0, 1.0, b - a)[None, :, None]
+		c[haut:bas, a:b] = gauche[:, None, :] * (1 - t) + droite[:, None, :] * t
+	Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(couleur, quality=95)
 
 
 def user_la_peau(couleur, metal_rugo):
@@ -72,7 +90,7 @@ def reduire(chemin, cote):
 		img.save(chemin, quality=92) if chemin.lower().endswith((".jpg", ".jpeg")) else img.save(chemin)
 
 
-def preparer_les_images(dossier, peau):
+def preparer_les_images(dossier, peau, rectangles=()):
 	textures = os.path.join(dossier, "textures")
 	couleur = metal = None
 	for nom in sorted(os.listdir(textures)):
@@ -84,6 +102,7 @@ def preparer_les_images(dossier, peau):
 		elif "skin" in bas and "metallicroughness" in bas:
 			metal = chemin
 	if couleur:
+		effacer(couleur, rectangles)
 		user_la_peau(couleur, metal)
 	return couleur
 
@@ -92,7 +111,7 @@ def triangles(obj):
 	return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
-def fabriquer(archive, sortie, cible=70000, peau=4096):
+def fabriquer(archive, sortie, cible=70000, peau=4096, rectangles=()):
 	import bpy
 	dossier = tempfile.mkdtemp(prefix="avion_")
 	with zipfile.ZipFile(archive) as z:
@@ -101,7 +120,7 @@ def fabriquer(archive, sortie, cible=70000, peau=4096):
 				raise SystemExit("chemin refusé dans l'archive : " + membre)
 		z.extractall(dossier)
 	gltf = next(os.path.join(r, f) for r, _, fs in os.walk(dossier) for f in fs if f.endswith((".gltf", ".glb")))
-	peinte = preparer_les_images(os.path.dirname(gltf), peau)
+	peinte = preparer_les_images(os.path.dirname(gltf), peau, rectangles)
 	bpy.ops.wm.read_factory_settings(use_empty=True)
 	bpy.ops.import_scene.gltf(filepath=gltf)
 	mailles = [o for o in bpy.context.scene.objects if o.type == "MESH"]
@@ -135,7 +154,7 @@ def fabriquer(archive, sortie, cible=70000, peau=4096):
 	bpy.ops.export_scene.gltf(filepath=sortie, export_format="GLB", export_animations=True,
 		export_image_format="WEBP", export_image_quality=90, export_apply=True, export_yup=True)
 	bilan = {"archive": os.path.basename(archive), "triangles_avant": total, "triangles_apres": sum(apres.values()),
-		"part": round(part, 4), "taille_m_blender_xyz": [round(h - b, 2) for b, h in zip(bas, haut)],
+		"part": round(part, 4), "efface": [list(r) for r in rectangles], "taille_m_blender_xyz": [round(h - b, 2) for b, h in zip(bas, haut)],
 		"animations": sorted(a.name for a in bpy.data.actions), "peau_usee": os.path.basename(peinte or ""),
 		"pieces": {n: [avant[n], apres[n]] for n in sorted(avant, key=lambda k: -avant[k])},
 		"octets": os.path.getsize(sortie)}
@@ -146,7 +165,13 @@ def fabriquer(archive, sortie, cible=70000, peau=4096):
 
 
 if __name__ == "__main__":
-	if len(sys.argv) < 3:
+	mots, rects = [], []
+	arguments = iter(sys.argv[1:])
+	for mot in arguments:
+		if mot == "--effacer":
+			rects.append(tuple(float(v) for v in next(arguments).split(",")))
+		else:
+			mots.append(mot)
+	if len(mots) < 2:
 		raise SystemExit(__doc__)
-	fabriquer(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 70000,
-		int(sys.argv[4]) if len(sys.argv) > 4 else 4096)
+	fabriquer(mots[0], mots[1], int(mots[2]) if len(mots) > 2 else 70000, int(mots[3]) if len(mots) > 3 else 4096, rects)
