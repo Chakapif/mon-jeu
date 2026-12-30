@@ -474,6 +474,7 @@ func demarrer() -> void:
 	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
+	_lire_morceaux(PARTIE, null)  # sans fichier à lire, rien ne reste du héros d'avant
 	_vider_la_carte()
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)

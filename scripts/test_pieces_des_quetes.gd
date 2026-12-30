@@ -240,6 +240,11 @@ func _tester_la_partie_d_avant() -> void:
 		await process_frame
 		var relue: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COPIE))
 		_verifier(str(relue).contains(PiecesDesQuetes.MORCEAU), "passage %d : la partie écrite les connaît" % (fois + 1))
+	# Une carte jamais jouée, ouverte juste après : aucun fichier, donc un héros qui n'a rien reçu.
+	_verifier(not PiecesDesQuetes.recues(root.get_node("Joueur")).is_empty(), "témoin : le héros d'avant a reçu ses pièces")
+	auto.chemin = "user://test_pieces_des_quetes_neuve.json"
+	auto.demarrer()
+	_verifier(PiecesDesQuetes.recues(root.get_node("Joueur")).is_empty(), "sans fichier de partie : le héros neuf n'hérite pas de la liste d'avant")
 	auto.actif = false
 	auto._automatique = false
 	for fichier in DirAccess.get_files_at("user://"):
