@@ -22,6 +22,7 @@ signal a_touche(heros: Node3D)
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const MurEntre := preload("res://scripts/mur_entre.gd")
 
 enum Temps { ATTEND, ANNONCE, AVANCE, SOUFFLE }
 
@@ -188,7 +189,7 @@ func _frapper() -> void:
 	var touches := []
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := heros.get_node_or_null("CombatJoueur")
-		if combat == null or not combat.est_vivant() or not touche(heros.global_position):
+		if combat == null or not combat.est_vivant() or not touche(heros.global_position) or MurEntre.arrete(_ennemi, heros):
 			continue
 		touches.append(heros)
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()

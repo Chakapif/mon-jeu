@@ -31,6 +31,7 @@ const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const Reglages := preload("res://scripts/combats_dynamiques.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const Calques := preload("res://scripts/calques.gd")
+const MurEntre := preload("res://scripts/mur_entre.gd")
 const CLIP_BOND := "1H_Melee_Attack_Jump_Chop"
 const CLIPS_COTE := {-1: "Running_Strafe_Left", 1: "Running_Strafe_Right"}
 const HAUTEUR_TOUCHEE := 2.0
@@ -282,7 +283,7 @@ func _retomber() -> void:
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position) \
-				or _ennemi.global_position.distance_to(_arrivee) > 1.5:  # un mur l'a arrêté
+				or _ennemi.global_position.distance_to(_arrivee) > 1.5 or MurEntre.arrete(_ennemi, joueur):  # un mur l'a arrêté, ou les sépare
 			continue
 		suites.append("paré" if combat.bouclier_leve() else "touché")
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "bond")
