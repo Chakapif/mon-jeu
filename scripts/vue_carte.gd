@@ -125,7 +125,7 @@ func reperes() -> Array[Dictionary]:
 		return liste
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Node3D and not (ennemi.has_method("est_vivant") and not ennemi.est_vivant()):
-			if ennemi.is_in_group("hors_carte") or Coulisses.y_est(ennemi):
+			if ennemi.is_in_group("hors_carte") or Coulisses.y_est(ennemi) or ennemi.get("sur_la_carte") == false:
 				continue
 			if ennemi.is_in_group("voleurs") and ennemi.emporte():
 				_ajouter_le_voleur(liste, zone, au_sol(ennemi))

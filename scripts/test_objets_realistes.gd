@@ -10,6 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const Mannequin := preload("res://scripts/mannequin.gd")
 const ObjetAuSol := preload("res://scripts/objet_au_sol.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
@@ -45,7 +46,7 @@ func _lancer() -> void:
 	_tester_au_sol()
 	_tester_les_coffres()
 	await _tester_les_mannequins()
-	_tester_le_maitre_d_armes()
+	await _tester_le_maitre_d_armes()
 	# La Forteresse du Nord a ses propres étals : le marché d'ici se voit sans elle.
 	Catalogue.forcer_systeme("chateau_nord", false)
 	await _ouvrir("essai")
@@ -204,15 +205,37 @@ func _tester_les_mannequins() -> void:
 	_verifier(un.est_vivant(), "et ne meurt pas")
 
 
-# Les deux mannequins de Roland : à la place des anciens, avec la même collision.
+# Les deux mannequins de Roland : ceux qu'on frappe, à la taille et à la place des anciens. Un coup
+# d'épée porte, le chiffre s'écrit, ils restent debout et ne sont pas un ennemi sur la carte.
 func _tester_le_maitre_d_armes() -> void:
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	var recus := {}
+	var compter := func(cible: Node3D, _sort: String, voulu: int, pris: int, evite: String, _critique: bool) -> void:
+		recus[cible.name] = [voulu, pris, evite]
+	root.get_node("Joueur").coup_donne.connect(compter)
 	for cote: String in ["MannequinGauche", "MannequinDroit"]:
 		var mannequin: Node3D = current_scene.get_node("Essais/MaitreDArmes/" + cote)
-		var forme: CylinderShape3D = mannequin.get_node("Forme").shape
-		var boite := _boite(mannequin.get_node("Modele"))
-		_verifier(_vient_de(mannequin.get_node("Modele"), "mannequin") and is_equal_approx(forme.height, 1.9) and is_equal_approx(forme.radius, 0.4),
-			"%s de Roland : en paille, même collision" % cote)
+		_verifier(mannequin is Mannequin and mannequin._paille != null and mannequin.is_in_group("ennemis"), "%s de Roland : en paille, et on peut le viser" % cote)
+		var boite := _boite(mannequin._paille)
 		_verifier(absf(boite.end.y - mannequin.global_position.y - 1.84) < 0.1, "%s : la taille de l'ancien (%.2f m)" % [cote, boite.end.y - mannequin.global_position.y])
+		heros.global_position = mannequin.global_position + Vector3(-1.6, 0.1, 0.0)
+		heros.velocity = Vector3.ZERO
+		await _images(5)
+		heros.get_node("Ciblage").choisir(mannequin)
+		var combat := heros.get_node("CombatJoueur")
+		combat._recharges.clear()
+		combat.stats.mana_courante = combat.stats.mana_max
+		_verifier(combat.lancer("coup_puissant"), "%s : le coup part" % cote)
+		for i in 120:
+			if recus.has(mannequin.name):
+				break
+			await physics_frame
+		_verifier(recus.get(mannequin.name, [0, 1, ""])[0] > 0 and recus[mannequin.name][2] == "mannequin", "%s : frappé %s" % [cote, recus.get(mannequin.name)])
+		await _images(60)
+		_verifier(mannequin.est_vivant() and is_equal_approx(mannequin._paille.scale.y, 0.9), "%s : debout, à sa taille" % cote)
+	root.get_node("Joueur").coup_donne.disconnect(compter)
+	var vue: Node = current_scene.get_node("Minimap/ZoneMinimap/Cadre/Bord/Vue")
+	_verifier(vue.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "ennemi").is_empty(), "aucun point rouge à côté de Roland")
 
 
 # Les marchandises du marché : à la place des anciennes, posées sur leur étal.
