@@ -94,11 +94,12 @@ static func interdit(cle: String) -> bool:
 	return not objet.is_empty() and str(objet.get("rarete", "")) in donnees()["raretes_interdites"]
 
 
-## Les objets interdits de [param portes] (emplacement -> clé).
+## Les objets interdits de [param portes] (emplacement -> clé). Un outil à part (la
+## longue-vue) n'est pas une pièce d'équipement : il ne compte pas.
 static func interdits(portes: Dictionary) -> Array[String]:
 	var trouves: Array[String] = []
 	for emplacement: String in portes:
-		if interdit(str(portes[emplacement])):
+		if emplacement != "longue_vue" and not Equipement.a_part(emplacement) and interdit(str(portes[emplacement])):
 			trouves.append(str(portes[emplacement]))
 	return trouves
 

@@ -36,7 +36,8 @@ func _physics_process(_delta: float) -> void:
 		_combat = get_tree().get_first_node_in_group("boss_final")
 		if _combat == null:
 			return
-		_combat.termine.connect(_sur_la_fin)
+		if not _combat.termine.is_connected(_sur_la_fin):
+			_combat.termine.connect(_sur_la_fin)
 	var en_cours: bool = _combat.en_cours()
 	if en_cours and not _suivi:
 		_commencer()

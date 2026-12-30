@@ -156,16 +156,24 @@ func _lancer() -> void:
 	temoin._combat = faux
 	faux.termine.connect(temoin._sur_la_fin)
 	var personnage: Personnage = _joueur.personnage
+	# Rouverte, la partie a pu refaire les clés des objets (niveau, tendance) : celles d'ici.
+	for cle in ["epee:rare", "epee:epique", "epee"]:
+		_joueur.inventaire.ajouter(cle)
+	_verifier(_joueur.equiper("arme", "epee:rare") and not Titres.interdit(personnage.equipement.obtenir("arme")),
+		"il se bat avec une épée bleue")
+	_verifier(Titres.interdits({"longue_vue": "longue_vue:divin"}).is_empty(), "la longue-vue, un outil, ne compte pas")
 
 	await _combattre(faux, func() -> void: pass, true, true)
 	_verifier(Titres.gagnes(_auto.compte).is_empty() and not temoin.suit(), "rien n'est donné sans la fin du combat")
 	await _combattre(faux, func() -> void: pass, false)
 	_verifier(Titres.gagnes(_auto.compte).is_empty(), "perdu : aucun titre")
 
+	var violette := []
 	await _combattre(faux, func() -> void:
-		_joueur.equiper("arme", "epee:epique")
+		violette.append(_joueur.equiper("arme", "epee:epique") and Titres.interdit(personnage.equipement.obtenir("arme")))
 		await _images(1)
 		_joueur.equiper("arme", "epee:rare"))
+	_verifier(violette == [true], "l'épée violette en main un instant")
 	_verifier(Titres.gagnes(_auto.compte).size() == 1 and Titres.gagnes(_auto.compte)[0] == FLEAU, "une arme violette un instant : « Fléau du Néant » seulement")
 	_verifier(Titres.statue(_auto.compte).is_empty(), "et pas de statue")
 

@@ -6,7 +6,7 @@
 		{"id": "fleau_du_neant", "nom": "Fléau du Néant", "rang": 1, "couleur": "b469ff", "quand": "sauron"},
 		{"id": "oublie_de_la_mort", "nom": "Celui que la mort a oublié", "rang": 2, "couleur": "ff9a1f", "quand": "sauron_sans_violet", "statue": true}
 	],
-	"_raretes_interdites": "Violet (épique), légendaire, et divin, plus haut encore. Ce qui est vu sur le héros compte, un objet prêté par une façon de jouer aussi.",
+	"_raretes_interdites": "Violet (épique), légendaire, et divin, plus haut encore. Ce qui est vu sur le héros compte, un objet prêté par une façon de jouer aussi. La longue-vue, un outil à part, ne compte pas (PROVISOIRE).",
 	"raretes_interdites": ["epique", "legendaire", "divin"],
 	"_statue": "La statue du vainqueur (scripts/titres/statue_du_vainqueur.gd), pour un titre marqué « statue » : le héros du jour de la victoire, avec ce qu'il portait, dans la pierre, pour toujours. La première reste. Mètres, degrés, secondes. « lieu » : au milieu de la cour du château, PROVISOIRE ; « regarde_degres » : -90, vers la porte du château. « echelle » : plus grand que nature. « pose » et « instant_s » : le geste figé. « pierre » : [texture d'assets/matieres, répétitions par mètre, teinte]. « marge_chemins_m » : ce que les ennemis laissent en plus autour de la marche. « gravure » : tailles des lettres en pixels d'une plaque de 1024 de large, « creux » la teinte du fond des lettres, « usure » de 0 (net) à 1.",
 	"statue": {
