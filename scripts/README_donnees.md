@@ -547,6 +547,26 @@ qu'un dialogue a déjà été vu, ce sera une entrée simple ajoutée au JSON
 de sauvegarde (ex. `"monde": {"pnj_morts": ["gobelin_pont"]}`), pas une
 sérialisation complète de chaque PNJ.
 
+## Ranger son morceau dans la sauvegarde (sans toucher à sauvegarde.gd)
+
+Un système qui a quelque chose à garder le range lui-même, une fois, quand il démarre :
+
+```gdscript
+var sauvegarde := get_node("/root/Sauvegarde")
+sauvegarde.ranger("histoire", func() -> Variant: return memoire.vers_dictionnaire(),
+	func(lu: Variant) -> void: memoire.charger_dictionnaire(lu))                 # perdu avec le héros
+sauvegarde.ranger("mur_des_noms", ecrire_le_mur, lire_le_mur, sauvegarde.COMPTE)  # gardé, avec le coffre
+```
+
+- `ecrire()` rend ce qui s'écrit en JSON (dictionnaire, liste, texte, nombre, booléen), ou `null` : rien.
+- `lire(valeur)` est appelée à chaque partie relue, et tout de suite si elle l'est déjà. `valeur` est ce
+  qu'`ecrire()` a rendu, relu en JSON (les entiers deviennent des flottants), ou `null` : absent, abîmé
+  ou héros neuf. Elle vérifie tout : un fichier abîmé ne doit rien casser.
+- Écrit sous `partie.morceaux.<nom>` ou `compte.morceaux.<nom>`. Le morceau d'un système absent de cette
+  version est gardé tel quel. À la mort qui fait tout perdre, la partie neuve n'a aucun morceau de partie ;
+  le signal `heros_tombe(joueur)` part juste avant, pour qu'un morceau du compte retienne ce héros.
+- `oublier_morceau(nom)` quand le système s'en va. Preuve : `test_sauvegarde_morceaux.gd`.
+
 ## Lancer les tests
 
 ```bash
@@ -1282,6 +1302,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
 | `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : son écart avec la place des autres dans le dos (m), et de combien il descend sous la main quand il pare (m) |
 | `prises` : `dos_avec` | le même écart, pour une arme en particulier : avec l'arbalète, il se penche pour viser |
+| `prises` : `au_creux` | pour ce qui n'a ni poignée ni sangle (le livre) : sa place dans la main gauche (`place` en mètres, `degres`) |
 | `prises` : `penche` | il se penche pour frapper |
 | `pierres` (à la racine) | la pierre qui luit au bout d'une arme (`pierre_du_baton.gd`), par nom de modèle : sa force au repos, au plus fort de son battement et pendant un sort (`lueur`, `lampe`), sa couleur, sa portée |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |

@@ -144,10 +144,13 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_tumulus"):
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
+	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
+		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
 		add_child(BeauxSorts.new())
+	load("res://scripts/histoire/histoire.gd").demarrer(self)  # s'en va seul là où elle est éteinte
 	if Catalogue.systeme_actif("signes_realistes"):
 		add_child(load("res://scripts/signes/premier_dessin.gd").new())
 	var butin := ButinJoueur.new()

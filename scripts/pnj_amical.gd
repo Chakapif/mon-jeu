@@ -70,6 +70,12 @@ func faire(geste: String) -> void:
 
 ## "a_donner", "a_rendre" ou "" : ce que ce PNJ attend du joueur.
 func etat_quete() -> String:
+	# L'histoire d'abord (ecran_histoire.gd) : « ! » s'il commence une quête, « ? » si l'étape l'attend.
+	var ecran := get_tree().root.get_node_or_null("Histoire/EcranHistoire") if is_inside_tree() else null
+	if ecran != null:
+		var sien: String = ecran.signe_de_quete(id_pnj)
+		if sien != "":
+			return sien
 	var id_quete: String = _quetes().quete_du_donneur(id_pnj)
 	if id_quete == "":
 		return ""

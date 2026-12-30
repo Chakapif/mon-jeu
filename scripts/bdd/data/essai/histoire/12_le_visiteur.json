@@ -1,0 +1,92 @@
+{
+	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Jamais imposés. Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
+	"titre": "Le visiteur",
+	"acte": 3,
+	"lieu": "la cour vide, puis les portails",
+	"niveau": 36,
+	"etapes": [
+		{
+			"id": "cour",
+			"type": "aller",
+			"lieu": [
+				66.5,
+				0.0,
+				-8.0
+			],
+			"rayon_m": 18,
+			"journal": "Rentre à la forteresse, au sud-est de la porte de guerre.",
+			"ou": "dans la cour de la forteresse, au sud-est de la porte de guerre"
+		},
+		{
+			"id": "visiteur",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/visiteur.gd",
+			"trace": "\\[carte\\] ouverte : essai",
+			"exemple": "[carte] ouverte : essai",
+			"journal": "Un vieil homme attend dans la cour vide.",
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour vide, là où tu es",
+			"ici": true
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "",
+			"texte": "Il n'y a plus personne. Les portes restent.",
+			"voix": "",
+			"si": {
+				"non:choix:visiteur": true
+			}
+		}
+	],
+	"memoire": {
+		"choix:refus_morvan": true,
+		"fait:portails_morvan": true
+	},
+	"donne": {},
+	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé trois portes ouvertes.",
+	"a_tester": {
+		"commande": "/lieu chateau"
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"si": {
+					"fait:portails_morvan": true
+				},
+				"texte": "Il est venu. Il vient toujours après le siège.",
+				"voix": ""
+			},
+			{
+				"si": {},
+				"texte": "La cour est vide. Ils sont tous sur le mur, maintenant.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"si": {},
+				"texte": "Il n'y a plus personne à qui vendre. Je forge quand même.",
+				"voix": ""
+			}
+		],
+		"thibault": [
+			{
+				"si": {},
+				"texte": "On a perdu le château. On a gardé la cour. C'est déjà ça.",
+				"voix": ""
+			}
+		]
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La forteresse est au sud-est de la porte de guerre. Ceux qui restent y rentrent.",
+			"voix": ""
+		}
+	]
+}

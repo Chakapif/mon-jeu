@@ -15,6 +15,10 @@ extends Node
 ##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
 ## -> EPUISE quelques secondes, puis HORS.
 ##
+## Il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, il prend moins de
+## chaque coup (part_recue), ne fait rien d'autre que marcher (interdit), et la barre comme
+## la puissance s'arrêtent (_est_figee).
+##
 ## Le temps est celui du jeu : une pause ne vide rien. La mort ne se décide qu'une fois
 ## par image affichée (_process), jamais dans une image trop longue pour être vue.
 
@@ -46,6 +50,8 @@ const MALEDICTION := "malediction"
 const DERNIER_MOT := "dernier_mot"
 const FORME := "forme_du_vide"
 const SORTS := [TRAIT, MALEDICTION, DERNIER_MOT, FORME]
+## Hors de SORTS : ni l'allure ni l'épuisement n'y touchent.
+const DISPERSION := "dispersion"
 ## Ce qui reste au moins dans la barre après une image trop longue.
 const SURSIS := 0.005
 ## La mana affichée suit la barre à ce rythme : l'interface n'est pas refaite à chaque image.
@@ -83,6 +89,7 @@ var _mana_max := 0
 var _prochaine_ecriture := 0.0
 var _maudits: Array = []      # {cible, ou, reste, morsure}
 var _faits := 0               # dégâts faits depuis l'entrée, pour le journal
+var _disperse := 0.0          # secondes de Dispersion qui restent
 
 
 static func actif() -> bool:
@@ -122,6 +129,8 @@ func prendre() -> String:
 	if not _donnees.personnage.est_vivant():
 		return "Trop tard, tu es mort"
 	_combat.facon = self
+	if _combat.bouclier_leve():  # il n'en a pas : celui qui était levé se baisse
+		_combat.interrompre()
 	_donnees.personnage.sorts.preter(reglages()["barre"])
 	# Avant les signes : ils se posent sur le corps habillé.
 	var tenue := _tenue()
@@ -149,6 +158,7 @@ func rendre() -> void:
 	_combat.facon = null
 	_maudits.clear()
 	_epuise = 0.0
+	_disperse = 0.0
 	_passer_a(Etat.HORS)
 	for vu: Node in _vus:
 		vu.queue_free()
@@ -201,6 +211,8 @@ func en_forme() -> bool:
 ## La touche de la case [param index] : vrai si elle est pour la forme en cours. Appelée
 ## avant tout contrôle, donc même étourdi, en plein sort ou bouclier levé.
 func toucher(index: int) -> bool:
+	if disperse():  # lancer() la refuse, comme tout le reste
+		return false
 	var barre: Array = _combat._barre()
 	if etat == Etat.HORS or index < 0 or index >= barre.size() or barre[index] != FORME:
 		return false
@@ -240,6 +252,29 @@ func refus(capacite: Dictionary) -> String:
 		if p.obtenir_mana() < p.obtenir_mana_max() * float(reglages()["forme"]["mana_min"]):
 			return "Pas assez de mana pour la forme"
 	return ""
+
+
+## Dispersé, il ne fait rien d'autre que marcher. Il ne lève jamais de bouclier.
+func interdit(capacite: Dictionary) -> bool:
+	return disperse() or capacite.get("effet", "") == "blocage"
+
+
+## Ce qui passe de chaque coup reçu, les dorés comme les autres. Demandée une fois par coup.
+func part_recue() -> float:
+	if not disperse():
+		return 1.0
+	var passe := 1.0 - float(reglages()["dispersion"]["reduction"])
+	_noter("dispersion : un coup reçu, %d %% en passe" % roundi(passe * 100.0))
+	return passe
+
+
+## Vrai : ni bouclier ni parade, une salve dorée ne compte que sur le dash (salve_doree.gd).
+func sans_bouclier() -> bool:
+	return true
+
+
+func disperse() -> bool:
+	return _disperse > 0.0
 
 
 ## [param capacite] à l'allure du moment. Elle-même si elle n'est pas de la branche.
@@ -282,6 +317,8 @@ func appliquer(capacite: Dictionary, cible: Node3D) -> bool:
 	match capacite.get("effet", ""):
 		"forme_du_vide":
 			_entrer()
+		"dispersion":
+			_disperser()
 		"malediction":
 			if cible != null and cible.est_vivant():
 				_maudire(cible)
@@ -310,12 +347,23 @@ func _entrer() -> void:
 	_passer_a(Etat.FORME)
 
 
+func _disperser() -> void:
+	_disperse = float(reglages()["dispersion"]["duree_s"])
+	_noter("dispersion : %.0f s, %d %% de dégâts en moins%s" % [_disperse,
+		roundi(float(reglages()["dispersion"]["reduction"]) * 100.0),
+		", barre figée à %d %%" % roundi(reste * 100.0) if en_forme() else ""])
+
+
 func _passer_a(nouvel: Etat) -> void:
 	etat = nouvel
 	etat_change.emit(etat)
 
 
 func _physics_process(delta: float) -> void:
+	if _disperse > 0.0:
+		_disperse = maxf(_disperse - delta, 0.0)
+		if _disperse == 0.0:
+			_noter("dispersion finie" + (", la barre repart de %d %%" % roundi(reste * 100.0) if en_forme() else ""))
 	_mordre(delta)
 	if etat == Etat.EPUISE:
 		_epuise -= delta
@@ -383,7 +431,7 @@ func _est_figee(delta: float) -> bool:
 	var p: Personnage = _donnees.personnage
 	# Pas la longue-vue en main : le jeu continue, le Vide aussi. Quand elle vise, tout est en
 	# pause, ce nœud compris.
-	if p.invulnerable or p.repit or _combat.stats.invincible or _combat._en_mort():
+	if p.invulnerable or p.repit or _combat.stats.invincible or _combat._en_mort() or disperse():
 		return true
 	if not intouchable(_marquee if etat == Etat.ABANDON else _combat._cible_du_clic()):
 		return false
@@ -567,6 +615,7 @@ func _ranger() -> void:
 ## La mort : plus rien ne reste en cours.
 func tout_arreter() -> void:
 	_maudits.clear()
+	_disperse = 0.0
 	_ranger()
 	_epuise = 0.0
 	if etat != Etat.HORS:

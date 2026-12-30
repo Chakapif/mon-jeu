@@ -3,8 +3,9 @@ extends Node3D
 ## charge.gd — L'aube : les cavaliers passent la crête et brisent l'armée
 ## =============================================================================
 ## La pluie s'arrête, un cor, un cavalier seul à contre-jour, puis toute la ligne. Ils dévalent la
-## pente taillée dans les falaises (outils/grand_siege/relief.py), sautent le ressaut et balaient la
-## cour basse, que l'armée a envahie. La caméra reste au joueur.
+## pente taillée dans les falaises devant le premier mur (outils/grand_siege/relief.py), sautent le
+## ressaut et prennent l'armée de flanc. Ceux du milieu entrent par la brèche et balaient la cour
+## basse, qu'elle a envahie. La caméra reste au joueur.
 ##
 ## Combien ils sont, quand ils viennent et s'ils finissent la bataille : « charge » dans nuit.json,
 ## selon les feux d'alarme qui brûlaient sur la carte d'essai (lieux/feux/feux.gd) : sa partie est lue à
@@ -28,6 +29,7 @@ const DERRIERE := 15.0        # m : d'où ils montent, cachés par la crête
 const SAUT := 7.0             # m, du bord du ressaut à là où ils retombent
 const FONDU_S := 0.25         # d'un geste à l'autre
 const OR := Color(1.9, 1.35, 0.80)     # la poussière, prise dans le soleil
+const PAR_LA_BRECHE := 0.2   # le milieu de la ligne : de part et d'autre de 0,5
 const TOUCHE_M := 2.4         # un ennemi plus près d'un cheval est renversé
 const A_TERRE_S := 6.0        # le chef, quand la charge ne finit pas la bataille
 ## Le déroulé, en secondes depuis le début de la scène.
@@ -184,7 +186,7 @@ func _troupe(version: String, nombre: int) -> MultiMesh:
 	tas.instance_count = nombre
 	for i in nombre:
 		tas.set_instance_color(i, Color.WHITE)
-	tas.custom_aabb = AABB(Vector3(-60, -5, -60), Vector3(180, 60, 140))
+	tas.custom_aabb = AABB(Vector3(-60, -12, -125), Vector3(200, 70, 190))
 	var vue := MultiMeshInstance3D.new()
 	vue.multimesh = tas
 	vue.material_override = _matiere(version)
@@ -194,7 +196,7 @@ func _troupe(version: String, nombre: int) -> MultiMesh:
 	return tas
 
 
-## De derrière la crête à sa place dans la cour, un point par mètre. Le premier rang va le plus loin.
+## De derrière la crête à sa place, un point par mètre. Le premier rang va le plus loin.
 func _chemin(i: int, hasard: RandomNumberGenerator) -> PackedVector3Array:
 	var p: Dictionary = _regles["pente"]
 	var pied := Vector2(p["pied"][0], p["pied"][1])
@@ -219,21 +221,49 @@ func _chemin(i: int, hasard: RandomNumberGenerator) -> PackedVector3Array:
 		points.append(_au_sol(pied + sens * t + travers * lerpf(s, s_haut, smoothstep(0.0, float(p["longue_m"]), t)), t))
 		t -= 1.0
 	var bas := pied + travers * s
-	var rangs := maxi((_nombre - 1) / PAR_RANG, 1)
-	var fin := Vector2(lerpf(-31.0, 16.0, float(rang) / rangs) + hasard.randf_range(-3.0, 3.0), lerpf(9.0, 40.0, clampf(place, 0.0, 1.0)) + hasard.randf_range(-0.8, 0.8))
-	var tenir := bas - sens * bas.distance_to(fin) * 0.45
-	var metres := ceili(bas.distance_to(fin))
-	for k in metres + 1:
-		var u := float(k) / metres
-		var ici := bas.lerp(tenir, u).lerp(tenir.lerp(fin, u), u)
+	var part := float(rang) / maxi((_nombre - 1) / PAR_RANG, 1)  # 0 : le premier rang
+	var debut := points.size()
+	for ici: Vector2 in _en_bas(bas, -sens, place, part, hasard):
 		points.append(_au_sol(ici, -bas.distance_to(ici)))
+	# Un cheval ne suit pas chaque bosse : la chaussée et les gravats se prennent d'un bond.
+	var bruts := points.duplicate()
+	for k in range(debut + int(SAUT), points.size() - 1):
+		var somme := 0.0
+		for j in range(-3, 4):
+			var ici := clampi(k + j, 1, bruts.size() - 2)
+			somme += maxf(bruts[ici].y, maxf(bruts[ici - 1].y, bruts[ici + 1].y))
+		points[k].y = somme / 7.0
 	return points
+
+
+# Le pied de la pente passé, un point par mètre. Le milieu de la ligne file droit sur la brèche et
+# s'ouvre dans la cour ; les autres balaient la vallée, à l'ouest ou vers la grande porte.
+func _en_bas(bas: Vector2, vers: Vector2, place: float, part: float, hasard: RandomNumberGenerator) -> PackedVector2Array:
+	var trajet := Curve2D.new()
+	trajet.bake_interval = 1.0
+	var a_cote := (place - 0.5) / PAR_LA_BRECHE  # -1 à 1 pour ceux du milieu
+	if absf(a_cote) <= 1.0:
+		var x: float = nuit.forteresse.get_node(NodePath(nuit.reglages["suite"]["mine"]["pan"])).position.x + a_cote * 3.2
+		var fin := Vector2(x + a_cote * 13.0 + hasard.randf_range(-2.0, 2.0), lerpf(38.0, 14.0, part) - absf(a_cote) * 7.0)
+		trajet.add_point(bas, Vector2.ZERO, vers * 24.0)
+		trajet.add_point(Vector2(x, -6.0), Vector2(6.0, -10.0), Vector2(0, 3))
+		trajet.add_point(Vector2(x, 4.0), Vector2(0, -3), Vector2(0, 8))
+		trajet.add_point(fin, (Vector2(x, 14.0) - fin) * 0.4)
+	else:
+		var fin := Vector2(lerpf(-40.0, -14.0, part), lerpf(-58.0, -22.0, clampf(place / 0.3, 0.0, 1.0)))
+		if a_cote > 0.0:
+			fin = Vector2(lerpf(-2.0, 20.0, part), lerpf(-24.0, -15.0, clampf((place - 0.7) / 0.3, 0.0, 1.0)))
+		fin += Vector2(hasard.randf_range(-3.0, 3.0), hasard.randf_range(-0.8, 0.8))
+		trajet.add_point(bas, Vector2.ZERO, vers * bas.distance_to(fin) * 0.45)
+		trajet.add_point(fin)
+	return trajet.get_baked_points()
 
 
 func _au_sol(ici: Vector2, t: float) -> Vector3:
 	var y: float = (nuit.hauteur(ici.x, ici.y) * 2.0 + nuit.hauteur(ici.x + 0.8, ici.y) + nuit.hauteur(ici.x - 0.8, ici.y)) / 4.0
 	if t < 1.5 and t > 1.5 - SAUT:  # le ressaut, d'un bond
-		y = maxf(y, float(_regles["pente"]["ressaut_m"]) * (1.0 - pow((1.5 - t) / SAUT, 2.0)))
+		var p: Dictionary = _regles["pente"]
+		y = maxf(y, float(p["bas_m"]) + float(p["ressaut_m"]) * (1.0 - pow((1.5 - t) / SAUT, 2.0)))
 	return Vector3(ici.x, y, ici.y)
 
 
@@ -419,7 +449,7 @@ func _renverser(delta: float) -> void:
 	if not a_choque and avance > -1.0:
 		a_choque = true
 		_choc_m = avance
-		nuit.noter("la charge brise l'armée dans la cour basse")
+		nuit.noter("la charge brise l'armée au pied du mur")
 		nuit.son("choc_de_la_charge", tete)
 		choc.emit()
 	if not a_choque:

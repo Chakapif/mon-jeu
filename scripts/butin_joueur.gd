@@ -310,6 +310,8 @@ func _arbre_a_portee(point: Vector2) -> Node3D:
 # tourner la vue n'ouvre rien.
 func _ouvrir_sous(point: Vector2) -> void:
 	var objet := ToucheFouiller.sous(self, point)
+	if objet == null and _donnees.personnage.est_vivant():
+		_noter_visee_a_cote()
 	if objet == null or not _donnees.personnage.est_vivant():
 		return
 	if Catalogue.systeme_actif(SYSTEME_VISE):
@@ -320,10 +322,27 @@ func _ouvrir_sous(point: Vector2) -> void:
 	var suite := "trop loin"
 	if objet.a_portee():
 		suite = "utilisé" if objet.clic_droit() else "refusé"
+		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
+			suite += ", " + objet.get_parent().raison_du_refus()
 	else:
 		message("Trop loin")
+		suite += ", à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
+
+
+# Un clic droit qui ne touche rien, alors qu'un texte « Clic droit : » s'affiche : il a visé
+# à côté. Le plus proche de ceux qu'on pouvait prendre ou ouvrir.
+func _noter_visee_a_cote() -> void:
+	var proche: Node3D = null
+	for zone: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
+		if zone is Node3D and zone.has_method("invite") and zone.a_portee() and (proche == null \
+				or _joueur.global_position.distance_to(zone.global_position) < _joueur.global_position.distance_to(proche.global_position)):
+			proche = zone
+	if proche != null:
+		var debug := get_node("/root/Debug")
+		debug.noter("clic_droit", "%s : visée à côté, à %.1f m (%s)" % [debug.id_et_lieu(proche),
+			_joueur.global_position.distance_to(proche.global_position), proche.invite()])
 
 
 ## Vrai si ce point vise un ennemi, un corps ou un arbre à portée : une porte ouverte leur

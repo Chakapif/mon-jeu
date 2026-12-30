@@ -50,6 +50,8 @@ func _lancer() -> void:
 		if nom == "essai":
 			await _poser_les_objets(nom)
 			await _faire_venir_les_ennemis(nom)
+	_verifier(not "/kaykit/" in FileAccess.get_file_as_string("res://scenes/tour_du_dome.tscn"),
+		"les tours du dôme n'ont plus aucune pièce ancienne dans leur scène, torches comprises")
 	for chemin: String in EXCEPTIONS:
 		_verifier(_servies.has(chemin), "encore à remplacer (%s) : %s" % [EXCEPTIONS[chemin], chemin])
 	print("=== %d échec(s), %d exception(s) ===" % [_echecs, EXCEPTIONS.size()])

@@ -47,6 +47,11 @@ var _apercu: ApercuLancer
 var _touche := KEY_NONE  # gardée enfoncée : il vise
 var _depuis := 0.0
 var _f_a_servi := false
+## Pourquoi le dernier prendre() n'a rien fait : "" s'il a pris.
+var refus := ""
+## Ce qu'on fait de l'objet tenu (« en_main » dans objets_portes.json), au-dessus du héros
+## tant qu'il le porte.
+var consigne := Label3D.new()
 
 
 ## Celui de [param heros], créé s'il n'en a pas.
@@ -76,10 +81,15 @@ func porte() -> Node3D:
 
 
 func prendre(objet: Node3D) -> bool:
-	if _objet != null or not objet.libre() or not objet.prenable or not _combat.mains_libres():
-		return false
+	refus = "déjà %s en main" % _objet.fiche["nom"] if _objet != null \
+		else "occupé : déjà pris ou en vol" if not objet.libre() \
+		else "occupé : pas pour l'instant" if not objet.prenable \
+		else "occupé : les mains prises" if not _combat.mains_libres() else ""
 	var squelettes := _heros.get_node("Knight").find_children("*", "Skeleton3D", true, false)
-	if squelettes.is_empty():
+	if refus == "" and squelettes.is_empty():
+		refus = "pas de main pour le tenir"
+	if refus != "":
+		_noter("pas pris, %s" % refus, objet)
 		return false
 	_objet = objet
 	_attache = BoneAttachment3D.new()
@@ -150,6 +160,7 @@ func vise() -> bool:
 
 
 func _process(delta: float) -> void:
+	_montrer_la_consigne()
 	if _objet == null:
 		return
 	_cacher_le_bouclier(true)  # un changement d'équipement en remet un neuf
@@ -187,10 +198,15 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		else:
 			poser()
 		return
+	var tente := false
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
-		if objet.zone.a_portee() and prendre(objet):
-			_f_a_servi = true
-			return
+		if objet.zone.a_portee():
+			tente = true
+			if prendre(objet):
+				_f_a_servi = true
+				return
+	if not tente:
+		_noter_trop_loin()
 	for source: Node3D in get_tree().get_nodes_in_group(SOURCES):
 		if source.a_portee() and source.clic_droit():
 			_f_a_servi = true
@@ -338,6 +354,37 @@ func _expliquer() -> void:
 		return
 	_explique = true
 	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, F pose", 4.0)
+
+
+# « F : la planter près du gardien », tant qu'il la porte. La touche est lue dans les réglages.
+func _montrer_la_consigne() -> void:
+	var texte: String = _objet.fiche.get("en_main", "") if _objet != null else ""
+	if texte != "" and consigne.get_parent() == null:
+		consigne.position.y = 2.35
+		consigne.pixel_size = 0.001
+		consigne.font_size = 30
+		consigne.outline_size = 8
+		consigne.fixed_size = true
+		consigne.no_depth_test = true
+		consigne.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_heros.add_child(consigne)
+	var touches := InputMap.action_get_events("fouiller")
+	var touche := OS.get_keycode_string((touches[0] as InputEventKey).physical_keycode) \
+		if not touches.is_empty() and touches[0] is InputEventKey else "?"
+	var voulu := "%s : %s" % [touche, texte] if texte != "" else ""
+	if consigne.text != voulu:
+		consigne.text = voulu
+		if voulu != "":
+			_noter("consigne en main : « %s »" % voulu)
+	consigne.visible = voulu != ""
+
+
+# F sans rien à portée : celui qui s'affichait presque, et à combien il était.
+func _noter_trop_loin() -> void:
+	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
+		var loin := _heros.global_position.distance_to(objet.zone.global_position)
+		if objet.libre() and loin <= objet.zone.portee * 2.0:
+			_noter("touche F sans effet : trop loin, à %.1f m (%.1f au plus)" % [loin, objet.zone.portee], objet)
 
 
 func _noter(quoi: String, objet := _objet) -> void:

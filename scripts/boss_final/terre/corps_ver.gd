@@ -81,6 +81,17 @@ func jaillir(point: Vector3) -> void:
 	_rentrer_ensuite()
 
 
+## Il sort droit, la gueule en [param gueule], se ravale pendant [param hoquet] s, puis se
+## détend d'un coup.
+func recracher(point: Vector3, gueule: Vector3, hoquet: float, detente: float) -> void:
+	_sortir([point + Vector3.DOWN * 16.0, point, point.lerp(gueule, 0.6), gueule])
+	var tendu := _longueur()
+	_geste.tween_method(_avancer, tendu, tendu * 0.88, hoquet).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	_geste.tween_method(_avancer, tendu * 0.88, tendu, detente)
+	_geste.tween_interval(0.4)
+	_rentrer_ensuite()
+
+
 ## Assommé pour [param duree] s : le corps fait une arche et la tête est couchée en
 ## [param point]. Du sable tombe de sa gueule, au souffle court ; quand plus rien ne tombe,
 ## il va se reprendre.

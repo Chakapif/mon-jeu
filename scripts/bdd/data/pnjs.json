@@ -796,7 +796,7 @@
 		"niveau": 5,
 		"description": "Le chien enchaîné. Sa chaîne s'enroule autour des pierres et l'étrangle. Son combat : data/garm.json.",
 		"scene": "res://scenes/mondes/garm.tscn",
-		"modele": "",
+		"modele": "res://assets/creatures/garm/garm.glb",
 		"points_de_vie": 800,
 		"tient_s": 30.0,
 		"degats": 0,

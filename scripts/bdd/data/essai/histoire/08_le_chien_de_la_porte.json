@@ -1,0 +1,490 @@
+{
+	"_etat": "premier jet jouable (acte 2a) : Mélusine, les ruines sous la neige (ruines_sous_la_neige.gd, à l'ouest de la carte d'essai, derrière le camp), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires.",
+	"titre": "Le chien de la porte",
+	"acte": 2,
+	"lieu": "des ruines antiques sous la neige",
+	"niveau": 18,
+	"ruines": {
+		"_lisez_moi": "Les ruines de la quête 8, carte d'essai (ruines_sous_la_neige.gd). x, z : leur milieu ; la porte regarde vers +z, tournée de cap_deg. Pierres : modèles des ruines du ver ; hauteur_m : leur hauteur ; taille_m : leur boîte exacte [x, y, z] ; y : posée plus haut ; couche_deg : couchée ; bloque : on ne passe pas au travers. Mètres, secondes. Choix provisoires.",
+		"x": -152.0,
+		"z": -6.0,
+		"cap_deg": 70.0,
+		"neige": {
+			"rayon_m": 30.0,
+			"plein_jusqu_a": 0.72,
+			"couleur": "eef3fa",
+			"pente": 0.35,
+			"epaisseur_m": 16.0,
+			"flocons": 1400,
+			"tombe_s": 10.0,
+			"chute_m_s": 1.6,
+			"haut_m": 16.0,
+			"flocon_m": 0.06
+		},
+		"lumiere": {
+			"couleur": "9fb4d8",
+			"energie": 0.5,
+			"portee_m": 22.0
+		},
+		"porte": {
+			"modele": "res://assets/nature/bloc_a.glb",
+			"z": 0.0,
+			"taille_m": [
+				4.4,
+				5.6,
+				0.7
+			],
+			"enfonce_m": 4.8,
+			"lueur": "c9d6ff",
+			"lueur_energie": 2.6,
+			"lueur_portee_m": 18.0
+		},
+		"pierres": [
+			{
+				"modele": "res://assets/boss_final/ver/colonne_a.glb",
+				"x": -2.9,
+				"z": 0.0,
+				"hauteur_m": 6.6,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/colonne_b.glb",
+				"x": 2.9,
+				"z": 0.0,
+				"hauteur_m": 6.4,
+				"tour_deg": 40,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/nature/bloc_a.glb",
+				"x": 0.0,
+				"z": 0.0,
+				"y": 6.0,
+				"taille_m": [
+					7.4,
+					1.0,
+					1.3
+				],
+				"penche_deg": 3
+			},
+			{
+				"modele": "res://assets/nature/bloc_a.glb",
+				"x": -6.2,
+				"z": -0.8,
+				"taille_m": [
+					5.0,
+					2.6,
+					1.4
+				],
+				"tour_deg": 8
+			},
+			{
+				"modele": "res://assets/nature/bloc_a.glb",
+				"x": 6.4,
+				"z": -0.6,
+				"taille_m": [
+					4.6,
+					1.8,
+					1.4
+				],
+				"tour_deg": -6
+			},
+			{
+				"modele": "res://assets/boss_final/ver/colonne_a.glb",
+				"x": -8.0,
+				"z": 6.0,
+				"y": 0.4,
+				"hauteur_m": 5.6,
+				"couche_deg": 90,
+				"tour_deg": 30
+			},
+			{
+				"modele": "res://assets/boss_final/ver/colonne_b.glb",
+				"x": 9.0,
+				"z": 8.0,
+				"y": 0.4,
+				"hauteur_m": 5.0,
+				"couche_deg": 90,
+				"tour_deg": -50
+			},
+			{
+				"modele": "res://assets/boss_final/ver/colonne_basse.glb",
+				"x": -6.5,
+				"z": -5.0,
+				"hauteur_m": 1.6,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/colonne_basse.glb",
+				"x": 7.0,
+				"z": -4.0,
+				"hauteur_m": 1.2,
+				"tour_deg": 70,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/tambour.glb",
+				"x": 4.2,
+				"z": 9.5,
+				"hauteur_m": 0.9,
+				"tour_deg": 15
+			},
+			{
+				"modele": "res://assets/boss_final/ver/tambour.glb",
+				"x": -3.4,
+				"z": 12.0,
+				"y": 0.3,
+				"hauteur_m": 0.8,
+				"couche_deg": 90,
+				"tour_deg": 80
+			},
+			{
+				"modele": "res://assets/boss_final/ver/rocher_a.glb",
+				"x": -12.0,
+				"z": -2.0,
+				"hauteur_m": 2.2,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/rocher_b.glb",
+				"x": 12.0,
+				"z": 1.0,
+				"hauteur_m": 1.8,
+				"tour_deg": 120,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/rocher_c.glb",
+				"x": 0.0,
+				"z": -6.5,
+				"hauteur_m": 3.8,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/rocher_a.glb",
+				"x": -4.0,
+				"z": -8.0,
+				"hauteur_m": 2.6,
+				"tour_deg": 200,
+				"bloque": true
+			},
+			{
+				"modele": "res://assets/boss_final/ver/rocher_b.glb",
+				"x": 5.0,
+				"z": -8.0,
+				"hauteur_m": 2.4,
+				"tour_deg": 60,
+				"bloque": true
+			}
+		]
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, au nord-est, près de la forge d'Isaure.",
+			"voix": ""
+		}
+	],
+	"etapes": [
+		{
+			"id": "melusine",
+			"type": "parler",
+			"qui": "melusine",
+			"journal": "Mélusine a lu quelque chose sur les cinq. Va au marché, au nord-est.",
+			"phrases": [
+				{
+					"qui": "melusine",
+					"texte": "Cinq. Les runes en parlent aussi.",
+					"voix": ""
+				},
+				{
+					"qui": "melusine",
+					"texte": "Il y a une porte à l'ouest, derrière le camp des morts, sous la neige. Les morts la cherchent.",
+					"voix": ""
+				},
+				{
+					"qui": "melusine",
+					"texte": "Un chien la garde, pour que plus personne ne passe. Ni dans un sens, ni dans l'autre.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				70,
+				0,
+				-12
+			],
+			"ou": "au marché de la forteresse, près de la forge d'Isaure, au nord-est des orages"
+		},
+		{
+			"id": "ruines",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
+			"mode": "arriver",
+			"rayon_m": 22,
+			"devant_la_porte": [
+				{
+					"pnj": "squelette_guerrier",
+					"place": [
+						-1.4,
+						1.5
+					]
+				},
+				{
+					"pnj": "squelette_hache",
+					"place": [
+						1.3,
+						1.3
+					]
+				},
+				{
+					"pnj": "squelette_bretteur",
+					"place": [
+						0.1,
+						2.3
+					]
+				}
+			],
+			"journal": "Des ruines sous la neige, à l'ouest, derrière le camp.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des colonnes couchées. La neige ne fond pas, ici.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Une porte de pierre, fermée. Des morts la grattent avec leurs ongles.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-152,
+				0,
+				-6
+			],
+			"ou": "des ruines sous la neige, à l'ouest, derrière le camp des morts"
+		},
+		{
+			"id": "garm",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
+			"mode": "garm",
+			"monde": "cour_de_garm",
+			"arche": {
+				"place": [
+					0.0,
+					0.0,
+					12.0
+				],
+				"tour_deg": 0.0,
+				"couleur": "b9c7ff",
+				"voit": "neant"
+			},
+			"trace": "\\[garm\\] gagné|^\\[ennemi\\] mort : garm#",
+			"exemple": "[garm] gagné en 212 s (pierres 4)",
+			"journal": "Garm garde la porte des morts. Étrangle-le avec sa chaîne.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Devant la porte, une arche s'éclaire. De l'autre côté, quelque chose respire.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Garm ne respire plus. La chaîne est encore chaude.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-152,
+				0,
+				-6
+			],
+			"ou": "aux ruines sous la neige, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "ombres",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
+			"mode": "nuit",
+			"approche_m": 30,
+			"journal": "La porte des ruines. Plus rien ne la garde.",
+			"nuit": {
+				"tombe_en_s": 5.0,
+				"ciel": 0.06,
+				"soleil": 0.04,
+				"teinte": "6f7fb0",
+				"porte_s": 7.0,
+				"ouvre_s": 8.0,
+				"soeur_s": 46.0,
+				"ferme_s": 86.0,
+				"ferme_en_s": 5.0,
+				"jour_s": 92.0,
+				"jour_en_s": 6.0,
+				"fin_s": 100.0
+			},
+			"ombres": {
+				"nombre": 260,
+				"premiere_s": 12.0,
+				"derniere_s": 74.0,
+				"vitesse_min": 1.1,
+				"vitesse_max": 1.6,
+				"eventail_deg": 80.0,
+				"loin_m": 50.0,
+				"rayon_m": 0.26,
+				"taille_m": 1.75
+			},
+			"soeur": {
+				"vitesse": 1.4,
+				"arret_m": 1.7,
+				"vient_au_plus_s": 30.0,
+				"montre_s": 9.0,
+				"repart_m_s": 1.3,
+				"bord": "dfe6ff",
+				"rayon_m": 0.24,
+				"taille_m": 1.68,
+				"epaule_m": [
+					0.22,
+					1.35
+				],
+				"bras_m": 0.68
+			},
+			"suite": [
+				{
+					"quand": "",
+					"apres_s": 1.0,
+					"qui": "",
+					"texte": "La nuit tombe d'un coup. Ce n'est pas l'heure.",
+					"voix": ""
+				},
+				{
+					"quand": "porte",
+					"apres_s": 0.5,
+					"qui": "",
+					"texte": "La porte s'entrouvre. Pas plus large qu'une main.",
+					"voix": ""
+				},
+				{
+					"quand": "porte",
+					"apres_s": 7.0,
+					"qui": "",
+					"texte": "Il en sort du froid. Puis quelqu'un.",
+					"voix": ""
+				},
+				{
+					"quand": "porte",
+					"apres_s": 8.0,
+					"qui": "",
+					"texte": "Des centaines. Ils passent sans te regarder.",
+					"voix": ""
+				},
+				{
+					"quand": "soeur",
+					"apres_s": 0.5,
+					"qui": "",
+					"texte": "Une seule s'arrête.",
+					"voix": ""
+				},
+				{
+					"quand": "soeur",
+					"apres_s": 3.5,
+					"qui": "",
+					"texte": "Elle lève la main, et montre ta main gauche.",
+					"voix": ""
+				},
+				{
+					"quand": "fin",
+					"apres_s": 0.5,
+					"qui": "",
+					"texte": "La porte se referme.",
+					"voix": ""
+				},
+				{
+					"quand": "fin",
+					"apres_s": 6.0,
+					"qui": "",
+					"texte": "Personne n'est resté de ce côté.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"vu:soeur_isaure_ombre": true
+			},
+			"lieu": [
+				-152,
+				0,
+				-6
+			],
+			"ou": "aux ruines sous la neige, là où tu es",
+			"ici": true,
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Isaure doit savoir. Sa forge est au marché de la forteresse, à l'est.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "isaure",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Isaure est à sa forge, au marché de la forteresse, à l'est.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "Sa main gauche ?",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "C'est là qu'elle portait l'anneau de notre mère.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Je l'ai fondu dans ce gant. Mets-le. Elle voulait que ce soit toi.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à sa forge, au marché de la forteresse, à l'est des ruines"
+		}
+	],
+	"memoire": {
+		"mort:garm": true
+	},
+	"donne": {
+		"emplacement": "mains",
+		"rarete": "epique"
+	},
+	"passe": "Garm est mort. La sœur d'Isaure a montré ta main gauche. La porte s'est refermée.",
+	"repliques": {
+		"melusine": [
+			{
+				"si": {},
+				"texte": "À l'ouest. Là où la neige ne fond pas.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"si": {
+					"vu:soeur_isaure_ombre": false
+				},
+				"texte": "Je forge. Va où tu dois aller.",
+				"voix": ""
+			}
+		]
+	},
+	"a_tester": {
+		"commande": "/lieu melusine"
+	}
+}

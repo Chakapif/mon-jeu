@@ -1,3 +1,4 @@
+# glbmat.py : lit et réécrit un .glb (tableaux, images, matières) pour les outils de Benkei ; une bibliothèque, pas une commande.
 import json,struct,io,sys; import numpy as np; from PIL import Image
 def lire(f):
     b=open(f,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; return json.loads(b[20:20+n]),b[28+n:]

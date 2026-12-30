@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+"""consignes [--attendre 600] [--toutes] : les nouvelles consignes du lanceur, chacune une seule fois."""
+import os,sys,json,time
+A=os.environ['AGENT']; lu=A+'/echanges/lu'; a=sys.argv[1:]; fin=time.time()+(int(a[a.index('--attendre')+1]) if '--attendre' in a else 0)
+try: n=0 if '--toutes' in a else int(open(lu).read())
+except (OSError,ValueError): n=0
+while True:
+    L=[json.loads(l) for l in open(A+'/consignes.jsonl') if l.endswith('\n')]; N=[x for x in L if x['n']>n]
+    if N or time.time()>=fin: break
+    time.sleep(2)
+for x in N: print(f"[consigne {x['n']}, {x['heure']}]\n{x['texte']}\n")
+if not N: print('aucune nouvelle consigne')
+if L: open(lu,'w').write(str(L[-1]['n']))

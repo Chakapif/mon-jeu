@@ -1,0 +1,116 @@
+{
+	"_etat": "branché : scripts/histoire/acte1a/porte.gd provoque tout (cloche, nuit, vague de l'horloge, vague simple sinon, Roland qui vient à l'aube) ; le mur des noms dans la cour (acte1a.json). Choix provisoires.",
+	"titre": "La porte",
+	"acte": 1,
+	"lieu": "la forteresse",
+	"niveau": 3,
+	"etapes": [
+		{
+			"id": "route",
+			"type": "aller",
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"rayon_m": 14,
+			"journal": "Va à la forteresse, à l'est. Sa porte ouest d'abord.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les portes sont ouvertes. Personne ne les garde.",
+					"voix": ""
+				}
+			],
+			"ou": "à la porte ouest de la forteresse, à l'est du camp",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "La forteresse est à l'est, au bout du chemin. Va à sa porte ouest.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "portes",
+			"type": "attendre",
+			"trace": "\\[porte\\] refermée : |\\[histoire\\] la porte : la nuit est là",
+			"exemple": "[porte] refermée : GrandePorte en la cour",
+			"journal": "Ferme les portes de la forteresse.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Ferme les portes.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"ou": "aux portes de la forteresse, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "vague",
+			"type": "tenir",
+			"trace": "\\[vagues\\] vague \\d+ finie",
+			"journal": "Tiens la porte ouest jusqu'au matin.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Ils frappent.",
+					"voix": ""
+				}
+			],
+			"exemple": "[vagues] vague 3 finie en 140 s : 12 ennemis",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le jour se lève sur ceux qui restent.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"ou": "à la porte ouest de la forteresse",
+			"ici": true
+		},
+		{
+			"id": "mur",
+			"type": "parler",
+			"qui": "roland",
+			"journal": "Roland vient vers toi, du mur des noms, dans la cour.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Je grave ton nom sous les autres. Je préfère le faire tant que tu peux le lire.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:nom_grave": true
+			},
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "dans la cour de la forteresse, devant le mur des noms",
+			"ici": true
+		}
+	],
+	"memoire": {},
+	"donne": {
+		"emplacement": "bouclier",
+		"rarete": "peu_commun"
+	},
+	"passe": "La porte a tenu. Roland a gravé ton nom sur le mur.",
+	"a_tester": {
+		"commande": "/lieu porte"
+	}
+}

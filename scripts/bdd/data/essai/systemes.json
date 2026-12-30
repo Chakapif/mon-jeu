@@ -92,6 +92,7 @@
 	"limite_rattrapage": true,
 	"lecture_d_avance": true,
 	"orage_electrique": true,
+	"histoire": true,
 	"ombres_au_loin": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
@@ -182,5 +183,6 @@
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,
-	"meubles_maison": true
+	"meubles_maison": true,
+	"epave": true
 }
