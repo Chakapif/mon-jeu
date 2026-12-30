@@ -6,6 +6,8 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const MurDesNoms := preload("res://scripts/histoire/histoire_du_compte.gd")
+## Où commence une partie neuve sur la carte d'essai (data/marche_vers_le_nord.json, « Player »).
+const DEPART := Vector3(-20.0, 1.0, 184.0)
 ## Un contenu quelconque pour le compte : textes, nombres, listes.
 const COMPTE := {"objets": {"epee:rare:1:force": 1.0, "potion_vie": 12.0}, "succes": ["premier_boss"]}
 
@@ -132,7 +134,7 @@ func _lire(chemin: String) -> Dictionary:
 
 # Le fichier : une partie neuve au départ, et le compte tel quel, secours compris.
 func _fichier_neuf(chemin: String) -> bool:
-	var depart := Vector3(0, 1, 0)
+	var depart := DEPART
 	for fichier in [chemin, chemin + ".precedent"]:
 		var lu := _lire(fichier)
 		var joueur = lu.get("partie", {}).get("joueur")
@@ -226,7 +228,7 @@ func _lancer() -> void:
 	await _mourir_et_revenir()
 	_verifier(not is_instance_valid(ancienne) and current_scene.has_node(ou), "la carte est neuve, l'ennemi retiré est revenu")
 	_verifier(_neuf(), "joueur neuf : niveau, équipement, sac, or, barre, quêtes, réputation, marchand, vague")
-	_verifier(current_scene.get_node("Player").global_position.distance_to(Vector3(0, 0, 0)) < 1.5, "au point de départ")
+	_verifier(current_scene.get_node("Player").global_position.distance_to(DEPART) < 1.5, "au point de départ")
 	_verifier(_ecran() == null and not paused and _auto.manche() == 2, "aucun bouton à presser, manche 2")
 	_verifier(_pareil(_compte(_auto.compte), COMPTE) and _fichier_neuf(essai), "le compte n'a pas bougé, ni en jeu ni dans le fichier")
 	var tombes: int = MurDesNoms.heros_tombes(_auto.compte)
