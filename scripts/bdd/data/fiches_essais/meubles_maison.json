@@ -1,0 +1,22 @@
+{
+	"id": "meubles_maison",
+	"nom": "Armoire, brasero et lustre",
+	"description": "Trois meubles de plus pour la maison que l'on construit. L'armoire gothique se met d'elle-même dos à un mur. Le brasero brûle et éclaire. Le lustre en couronne pend sous un toit, six bougies allumées. Trois de chaque au plus. On les reprend comme le reste, matériaux rendus.",
+	"ou": "Dans la maison que tu construis (touche H).",
+	"lieu": null,
+	"sans_bouton": "Ça se pose dans ta propre maison, où que tu la bâtisses.",
+	"comment": "H, puis 7 pour l'armoire, 8 pour le brasero et 9 pour le lustre. F1 donne des bûches et des pierres. Reprendre un mur ou un toit qui tient un meuble : une phrase dit quoi enlever d'abord.",
+	"trace": "\\[butin\\] construit \\((armoire|brasero|lustre)\\)",
+	"reglages": [
+		{"nom": "coût de l'armoire", "fichier": "construction.json", "cle": "couts.armoire"},
+		{"nom": "coût du brasero", "fichier": "construction.json", "cle": "couts.brasero"},
+		{"nom": "coût du lustre", "fichier": "construction.json", "cle": "couts.lustre"},
+		{"nom": "combien de chaque, au plus", "fichier": "construction.json", "cle": "meubles_max"},
+		{"nom": "Lumière du lustre et du brasero : nœud Lueur", "fichier": "scenes/meubles/lustre.tscn", "cle": ""}
+	],
+	"etat": "jouable",
+	"issue": 319,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « meubles_maison » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction ».",
+	"noeud": "",
+	"systeme": "meubles_maison"
+}

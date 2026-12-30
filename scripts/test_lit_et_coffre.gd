@@ -24,6 +24,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	_verifier(Catalogue.systeme_actif("lit_et_coffre") and Catalogue.systeme_actif("maison_attaquee"), "allumé sur la carte d'essai")
 	Catalogue.forcer_systeme("lit_et_coffre", false)
+	Catalogue.forcer_systeme("meubles_maison", false)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_verifier(_scene.get_node("Construction")._pieces.size() == 4, "éteint : quatre pièces, ni lit ni coffre")
 	_scene.free()

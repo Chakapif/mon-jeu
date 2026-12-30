@@ -23,6 +23,7 @@
 	"chateau_cassable": false,
 	"maison_attaquee": false,
 	"lit_et_coffre": false,
+	"meubles_maison": false,
 	"chemins_des_iles": false,
 	"loup_compagnon": false,
 	"ton_fantome": false,
