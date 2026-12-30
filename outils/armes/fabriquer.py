@@ -268,8 +268,9 @@ def taches(cote, graine):
 
 
 def rouiller(arme, ligne):
-    """Du fer rouillé : tout le métal terni et mat, et des plaques brunes aux bords fondus,
-    plus sombres par endroits. « rouille » : la part de l'arme qu'elles couvrent (0 à 1)."""
+    """Du fer rouillé : tout le métal terni, sali et mat, puis des plaques brunes aux bords
+    fondus, plus sombres par endroits. Le cuir et le bois ne changent pas. « rouille » : la
+    part du métal qu'elles couvrent (0 à 1)."""
     part = ligne["rouille"]
     rouille, croute = np.array([.33, .15, .06]), np.array([.17, .08, .04])
     vues = set()
@@ -279,20 +280,23 @@ def rouiller(arme, ligne):
             continue
         vues.add(fond.name)
         l, h = fond.size
+        a = lire(carte)[:, :3] if carte is not None and tuple(carte.size) == (l, h) else None
+        metal = np.clip(a[:, 2] * 1.5, 0, 1) if a is not None else np.ones(l * h)
         t = taches(max(l, h), 7)[:h, :l].reshape(-1)
         seuil = np.quantile(t, 1 - part)
         m = np.clip((t - seuil) / .12 + .5, 0, 1)
-        m = m * m * (3 - 2 * m)
+        m = m * m * (3 - 2 * m) * metal
         brun = rouille + (croute - rouille) * taches(max(l, h), 11)[:h, :l].reshape(-1, 1)
         c = lire(fond)[:, :3]
         clarte = c.mean(1, keepdims=True)
-        terni = c * .72 + clarte * .1  # le fer a perdu son éclat partout
-        ecrire(fond, terni * (1 - m[:, None]) + brun * (.6 + .8 * clarte) * m[:, None])
-        if carte is not None and carte.name not in vues and tuple(carte.size) == (l, h):
+        # Tout le fer d'abord : terni, sali de crasse brune, plus d'éclat nulle part.
+        crasse = np.array([.16, .14, .12]) + .06 * taches(max(l, h), 3)[:h, :l].reshape(-1, 1)
+        fer = c + (c * .42 + crasse * .45 - c) * metal[:, None]
+        ecrire(fond, fer * (1 - m[:, None]) + brun * (.6 + .8 * clarte) * m[:, None])
+        if a is not None and carte.name not in vues:
             vues.add(carte.name)
-            a = lire(carte)[:, :3]
-            a[:, 1] = np.maximum(a[:, 1], .6 + .35 * m)  # rugueux
-            a[:, 2] *= .8 - .7 * m  # le métal s'éteint sous la rouille
+            a[:, 1] = a[:, 1] + (np.maximum(a[:, 1], .72 + .25 * m) - a[:, 1]) * metal  # rugueux
+            a[:, 2] *= 1 - metal * (.45 + .45 * m)  # le métal s'éteint, sous la rouille plus encore
             ecrire(carte, a)
 
 
