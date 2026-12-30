@@ -86,6 +86,11 @@ func _la_breche() -> void:
 	_verifier(_nuit.vivants().size() <= int(_nuit.reglages["debout_max"]), "dont %d vrais" % _nuit.vivants().size())
 	var au_fond: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.z > 40.0).size() + _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 40.0).size()
 	_verifier(au_fond >= 12, "ils avancent : %d sont au second mur ou au-delà, une minute après" % au_fond)
+	var par_dizaine := {}
+	for s: RefCounted in _nuit.flot.debout():
+		var cle := "z %d, %s" % [int(s.ou.z / 10.0) * 10, "marche" if s.point < s.route.size() else ("frappe " + String(s.but.name) if s.but != null else "cherche")]
+		par_dizaine[cle] = par_dizaine.get(cle, 0) + 1
+	print("   les simples : %s ; les vrais : %s ; la salle à %d sur %d" % [par_dizaine, _nuit.vivants().map(func(e: Node3D) -> int: return int(e.global_position.z)), _nuit.suite.cible_salle.pv, _nuit.suite.cible_salle.pv_max])
 	var immobiles: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.perdu).size()
 	_verifier(immobiles == 0, "aucun sans chemin (%d)" % immobiles)
 	# Les vrais sont les plus proches.
@@ -160,12 +165,16 @@ func _le_cout() -> void:
 		for i in cas[1]:
 			_nuit.flot.ajouter(PackedVector3Array([Vector3(-20 + (i % 12) * 3.0, 0.1, 12.0 + (i / 12) * 3.0)]))
 		await _images(60 * 7)
-		var somme := 0.0
+		# Sans attendre l'écran, la boucle va aussi vite qu'elle peut : l'horloge dit le coût de tout.
+		var pire := 0
+		var debut := Time.get_ticks_usec()
 		for i in 600:
-			await _images(1)
-			somme += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			var avant := Time.get_ticks_usec()
+			await physics_frame
+			pire = maxi(pire, Time.get_ticks_usec() - avant)
 			_tenir_les_portes()
-		temps[cas[0]] = somme / 600.0
-		print("   %s : %.2f ms par pas (%d vrais, %d simples)" % [cas[0], temps[cas[0]], _nuit.vivants().size(), _nuit.flot.debout().size()])
+			root.get_node("Joueur").personnage.restaurer_tout()
+		temps[cas[0]] = (Time.get_ticks_usec() - debut) / 600000.0
+		print("   %s : %.2f ms par pas, %.1f au pire (%d vrais, %d simples)" % [cas[0], temps[cas[0]], pire / 1000.0, _nuit.vivants().size(), _nuit.flot.debout().size()])
 	var vide: float = temps["personne"]
 	_verifier(temps["12 vrais et 24 simples (maintenant)"] - vide < (temps["36 vrais"] - vide) * 0.6, "la foule simple coûte bien moins que de vrais ennemis")
