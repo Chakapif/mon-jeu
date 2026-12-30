@@ -16,17 +16,20 @@ const DEPART_COURT := 0.35
 
 ## Un rond au sol, dans le monde. À faire avancer (suivre), puis frapper() ou annuler().
 ## [param relief] : Callable(point du monde) -> hauteur du sol, s'il n'est pas plat.
-static func rond(chez: Node3D, centre: Vector3, rayon: float, geste := "esquiver", matiere := "ver", relief := Callable()) -> Node3D:
-	return zone(chez, Transform3D(Basis.IDENTITY, centre), EffetZone.rond(rayon), geste, matiere, relief)
+## [param trace] : combien de secondes le sol reste creusé après le coup.
+static func rond(chez: Node3D, centre: Vector3, rayon: float, geste := "esquiver", matiere := "ver", relief := Callable(), trace := 0.0) -> Node3D:
+	return zone(chez, Transform3D(Basis.IDENTITY, centre), EffetZone.rond(rayon), geste, matiere, relief, trace)
 
 
 ## [param sol] : [zones, morceaux], comme dans effet_zone.gd, dans le repère donné.
-static func zone(chez: Node3D, repere: Transform3D, sol: Array, geste := "esquiver", matiere := "ver", relief := Callable()) -> Node3D:
+static func zone(chez: Node3D, repere: Transform3D, sol: Array, geste := "esquiver", matiere := "ver", relief := Callable(), trace := 0.0) -> Node3D:
 	var effet := ANNONCE.instantiate()
 	effet.boss = matiere
 	effet.geste = geste
 	effet.relief = relief
-	effet.teinte_du_sol = Color("8a6d49") if matiere == "ver" else Color("5a2a22")
+	effet.trace_s = trace
+	if matiere != "ver":
+		effet.teinte_du_sol = Color("5a2a22")
 	chez.add_child(effet)
 	effet.annoncer(repere, sol[0], sol[1], repere.origin)
 	effet.reset_physics_interpolation()
