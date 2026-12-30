@@ -159,6 +159,16 @@
 				"texte": "Ils prennent ceux qui sont seuls. Toujours.",
 				"voix": ""
 			}
+		],
+		"roland": [
+			{
+				"qui": "roland",
+				"texte": "Le gardien gardait la lumière éteinte. Il avait ses raisons.",
+				"voix": "",
+				"si": {
+					"choix:gardien": "de_dos"
+				}
+			}
 		]
 	}
 }

@@ -58,6 +58,8 @@ func _lancer() -> void:
 	await _attendre(40)
 	var phare: Node3D = _acte.phare
 	phare.porte.finir()
+	if phare.gardien == null:
+		phare._poser_le_gardien()  # les ennemis de la carte ont été retirés
 	_poser(phare.to_global(Vector3(30.0, 0.0, 30.0)))
 	await _attendre(60)
 	var r: float = phare.reglages["tour"]["rayon_m"]

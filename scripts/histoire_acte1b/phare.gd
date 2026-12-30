@@ -41,9 +41,10 @@ var _pierres_porte: Array[Node3D] = []
 var _mur_porte: StaticBody3D
 var _feu: Node3D
 var _faisceau: Node3D
-var _silhouette: Node3D
 var _passages := {}                 # étape -> déjà noté
 var _rivage_leve := false
+var _etape := ""
+var _gardien_leve := false                    # celle de la quête 4 en cours, "" sinon
 var _proche := false
 
 
@@ -91,6 +92,7 @@ static func chercher_sa_place(monde: Node3D, fiche: Dictionary) -> Vector3:
 ## Appelé par acte1b.gd deux fois par seconde : l'étape en cours de la quête 4
 ## ("" : elle n'est pas en cours), et le héros.
 func suivre(etape: String, heros: Node3D) -> void:
+	_etape = etape
 	if foyer != null:
 		foyer.permis = etape == "allumer" and not allume
 	if heros == null:
@@ -118,7 +120,8 @@ func suivre(etape: String, heros: Node3D) -> void:
 		"gardien":
 			if _memoire().est_mort("gardien_phare"):
 				_passage("gardien", "gardien abattu")
-			elif gardien == null or not is_instance_valid(gardien):
+			elif not _gardien_leve:
+				_gardien_leve = true
 				_lever_le_gardien()
 
 
@@ -356,42 +359,33 @@ func _ecrire_sur_le_mur() -> void:
 
 # --- Le gardien ----------------------------------------------------------------------
 
-# Avant le feu : son corps seul, debout, le front contre le mur, qui ne bouge pas.
+# Avant le feu : debout, le front contre le mur. Il ne voit personne. Frappé, il se défend.
 func _poser_le_gardien() -> void:
 	if allume or _memoire().est_mort("gardien_phare"):
 		return
-	var fiche: Dictionary = Catalogue.obtenir_pnj(str(reglages["gardien"]["pnj"]))
-	var chemin := str(fiche.get("modele", ""))
-	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.35
-	var modele: Variant = load(chemin) if chemin != "" and ResourceLoader.exists(chemin) else null
-	if modele is PackedScene:
-		_silhouette = (modele as PackedScene).instantiate()
-		var echelle := float(fiche.get("echelle", 1.0))
-		_silhouette.scale = Vector3.ONE * (echelle if echelle > 0.0 else 1.0)
-	else:
-		var forme := MeshInstance3D.new()
-		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.3
-		capsule.height = 1.8
-		forme.mesh = capsule
-		forme.material_override = _matiere([0.05, 0.05, 0.05])
-		forme.position.y = 0.9
-		_silhouette = Node3D.new()
-		_silhouette.add_child(forme)
-	_silhouette.name = "Gardien"
-	add_child(_silhouette)
-	_silhouette.position = Vector3(-r, 0.0, 0.0)
-	_silhouette.look_at(to_global(Vector3(-r - 1.0, 0.0, 0.0)), Vector3.UP, true)
+	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.45
+	_creer_le_gardien(Vector3(-r, 0.1, 0.0))
+	gardien.distance_detection = 0.0
+	if gardien.get("modele_racine") != null:
+		gardien.modele_racine.global_rotation.y = -PI / 2.0 + float(gardien.get("decalage_orientation"))
 
 
-# Le feu allumé : il se retourne, il sort, et il monte.
+# Le feu allumé : il se retourne, il sort, et il monte. Il arrive par la rampe, derrière
+# le héros : en haut, là où elle finit.
 func _lever_le_gardien() -> void:
-	# Il arrive par la rampe, derrière le héros : en haut, là où elle finit.
 	var a := deg_to_rad(float(reglages["rampe"]["depart_deg"]))
 	var place := Vector3(cos(a), 0.0, sin(a)) * (float(reglages["tour"]["rayon_m"]) - 0.4) + Vector3.UP * (hauteur + 0.15)
-	if _silhouette != null:
-		_silhouette.queue_free()
-		_silhouette = null
+	if gardien == null or not is_instance_valid(gardien):
+		_creer_le_gardien(place)
+	else:
+		gardien.global_position = to_global(place)
+		gardien.reset_physics_interpolation()
+	gardien.distance_detection = float(reglages["gardien"].get("voit_m", 40.0))
+	_noter("phare : le gardien se retourne, %s, en %s" % [get_node("/root/Debug").id_de(gardien),
+		get_node("/root/Debug").lieu(gardien.global_position)])
+
+
+func _creer_le_gardien(place: Vector3) -> void:
 	gardien = Apparition.creer(str(reglages["gardien"]["pnj"]))
 	gardien.set_meta("origine", "le phare")
 	gardien.position = to_global(place)
@@ -406,8 +400,7 @@ func _lever_le_gardien() -> void:
 	if gardien.get("personnage") != null:
 		gardien.personnage.definir_nom(str(reglages["gardien"]["nom"]))
 	gardien.mort.connect(_sur_mort_du_gardien)
-	_noter("phare : le gardien se retourne, %s, en %s" % [get_node("/root/Debug").id_de(gardien),
-		get_node("/root/Debug").lieu(gardien.global_position)])
+	gardien.tree_exiting.connect(func() -> void: gardien = null)
 
 
 # Entre les épaves, des morts debout qui regardent la mer. Ils ne voient le héros que de près.
@@ -432,11 +425,18 @@ func _lever_le_rivage() -> void:
 	_noter("phare : %d morts debout sur la grève, tournés vers la mer" % debout)
 
 
+# Abattu avant le feu, de dos, contre son mur : c'est un choix, et le monde s'en souvient.
 func _sur_mort_du_gardien() -> void:
-	_memoire().noter("mort:gardien_phare")
+	var memoire = _memoire()
+	memoire.noter("mort:gardien_phare")
 	gardien = null
+	if not allume:
+		memoire.noter("choix:gardien", "de_dos")
+		_noter("phare : le gardien est à terre, frappé contre son mur, avant le feu")
+		return
 	_noter("phare : le gardien est à terre")
-	_passage("gardien", "gardien abattu")
+	if _etape == "gardien":
+		_passage("gardien", "gardien abattu")
 
 
 # --- Le feu ------------------------------------------------------------------------

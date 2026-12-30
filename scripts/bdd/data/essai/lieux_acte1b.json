@@ -11,8 +11,8 @@
 		"_ecrit": "La phrase, sur le mur du dedans, autant de fois.",
 		"ecrit": {"texte": "Ne pas allumer.", "fois": 46, "de_y": 0.4, "a_y": 2.9},
 		"feu": {"couleur": [1.0, 0.62, 0.3], "energie": 6.0, "portee_m": 45.0, "faisceau_m": 140.0, "tour_s": 14.0, "son": "boule_de_feu_impact"},
-		"_gardien": "Il attend debout, le front contre le mur. Le feu allumé, il se retourne.",
-		"gardien": {"pnj": "squelette_hache", "nom": "Le gardien du phare"},
+		"_gardien": "Il attend debout, le front contre le mur, et ne voit personne : frappé, il se défend (choix:gardien = de_dos). Le feu allumé, il se retourne, sort, monte par la rampe, et voit à voit_m.",
+		"gardien": {"pnj": "squelette_hache", "nom": "Le gardien du phare", "voit_m": 40.0},
 		"_epaves": "modele : CC0, assets/quaternius/epaves/License.txt. x, z : autour du phare. long_m : sa longueur une fois posée. penche_deg : sur le flanc. enfonce_m : dans le sable.",
 		"epaves": [
 			{"modele": "res://assets/quaternius/epaves/grand_navire.glb", "x": -14.0, "z": 10.0, "cap_deg": 30.0, "long_m": 16.0, "penche_deg": 28.0, "enfonce_m": 1.4},
