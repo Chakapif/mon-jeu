@@ -143,7 +143,7 @@ func _les_amis() -> void:
 	var noms := PackedStringArray()
 	for ami: Node3D in amis:
 		noms.append(str(ami.get("id_pnj")))
-		_ciblage.attaquer(ami)
+		_ciblage._sur_personnage_clique(ami)  # le vrai chemin d'un clic droit sur un personnage
 		if _ciblage.cible_actuelle() != null:
 			_verifier(false, "%s se prend pour cible" % ami.get("id_pnj"))
 			_ciblage.perdre()
@@ -162,6 +162,8 @@ func _le_sorcier() -> void:
 	if lieu == null:
 		print("  pas de retour du Sorcier sur cette carte")
 		return
+	var corps: GDScript = load("res://scripts/boss_final/sorcier/corps_sorcier.gd")
+	_verifier(corps.get_instance_base_type() == &"Node3D" and not corps.get_base_script(), "son corps n'est qu'une figure, pas un ennemi")
 	_verifier(lieu.get("sorcier") == null or not (lieu.sorcier as Node).is_in_group("ennemis"),
 		"son corps en visite n'est pas un ennemi : ni cible, ni barre")
 
