@@ -52,6 +52,7 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
+const FormesGardees := preload("res://scripts/formes_gardees.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -365,6 +366,7 @@ func _recharger(joueur_neuf := true) -> void:
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		rechargement = true
+		FormesGardees.garder(get_tree().current_scene)
 		get_tree().reload_current_scene.call_deferred()
 
 
@@ -396,6 +398,7 @@ func _noter_au_carnet(section: String, valeur) -> bool:
 ## mémoire, ni ici ni dans le Joueur.
 func fermer_carte() -> void:
 	carte = ""
+	FormesGardees.lacher()
 	actif = false
 	_demandee = false
 	_position_relue = null
