@@ -7,6 +7,8 @@ extends SceneTree
 ##   dague : le héros neuf reçoit une dague en main (la partie neuve de l'essai n'en a pas)
 ##   partie=res://…/apres_06.json : repart d'une partie gardée (alpha_parties/apres_NN.json, une
 ##     par quête finie) ; jusqu_a=11 : s'arrête une fois la quête 11 finie (un morceau de la chaîne)
+##   photos=res://photos quetes=2,3 : la même partie, rien n'y change ; au début et à la fin de
+##     chaque étape de ces quêtes, l'écran (qNN-etape[-fait].jpg) et ses textes (sans --headless)
 ##   depuis=N : exploration seulement, commence à la quête N par /histoire N (pas une preuve)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
@@ -80,6 +82,7 @@ var _morts: Array = []            # pilote_alpha.json, « morts »
 var _vieille := false
 var _histoire: Node               # /root/Histoire, null sans le système
 var _chaine := ""                 # « CHAÎNE : quêtes 1 à N, bloque à … »
+var _dossier_images := ""         # où vont les images (planche=, ou photos= : la partie n'y change rien)
 var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
 var _photos := 0
@@ -135,6 +138,9 @@ func _lancer() -> void:
 			_vieille = true
 		elif mot.begins_with("planche="):
 			_planche = mot.substr(8)
+			_dossier_images = _planche
+		elif mot.begins_with("photos="):
+			_dossier_images = mot.substr(7)
 		elif mot.begins_with("jusqu_a="):
 			_jusqu_a = int(mot.substr(8))
 		elif mot.begins_with("depuis="):
@@ -495,7 +501,8 @@ func _jouer_l_histoire() -> void:
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
 			await _attendre(0.6)  # que l'écran et la minimap suivent
-			if _planche != "":
+			var photo := _planche != "" or (_dossier_images != "" and numero in _planche_quetes)
+			if photo:
 				await _photographier(fiche, etape)
 			var ecran := _a_l_ecran(der, etape)
 			var carte := _sur_la_minimap(etape)
@@ -508,6 +515,8 @@ func _jouer_l_histoire() -> void:
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
+			if photo and _planche == "":
+				await _photographier(fiche, etape, "fait")
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
 				# Une seconde fois, comme un joueur qui recommence ce qu'il a lu.
 				_noter("étape %s pas finie (%s) : il recommence une fois" % [cle, dit])
@@ -569,7 +578,7 @@ func _jouer_l_histoire() -> void:
 		_finir_la_ligne(ligne, debut)
 		if arret != "":
 			break
-		if _jusqu_a > 0 and numero >= _jusqu_a and der.situation(fiche) == "finie":
+		if _jusqu_a > 0 and fiches.any(func(f: Dictionary) -> bool: return int(f["numero"]) == _jusqu_a and der.situation(f) == "finie"):
 			_noter("morceau voulu jusqu'à la quête %d : fini, il s'arrête là" % _jusqu_a)
 			bout_voulu = true
 			break
@@ -1017,17 +1026,19 @@ func _sur_la_minimap(etape: Dictionary) -> bool:
 
 ## L'écran entier tel que le joueur le voit, et la liste de ses textes ; ce qu'il fallait faire va
 ## à part, dans reponses.txt.
-func _photographier(fiche: Dictionary, etape: Dictionary) -> void:
+func _photographier(fiche: Dictionary, etape: Dictionary, quand := "") -> void:
 	var Recit = load("res://scripts/histoire/recit.gd")
 	_photos += 1
 	var nom := "etape-%02d" % _photos
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_planche))
+	if _planche == "":
+		nom = "q%02d-%s%s" % [int(fiche["numero"]), str(etape.get("id", "?")), ("-" + quand) if quand != "" else ""]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dossier_images))
 	await _attendre(1.5)  # le temps que la phrase dite s'affiche
 	if _images:
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
 		if image != null and not image.is_empty():
-			image.save_jpg(_planche.path_join(nom + ".jpg"), 0.85)
+			image.save_jpg(_dossier_images.path_join(nom + ".jpg"), 0.85)
 	var textes: PackedStringArray = []
 	var vue := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	for n: Node in root.find_children("*", "Control", true, false):
@@ -1067,7 +1078,7 @@ func _photographier(fiche: Dictionary, etape: Dictionary) -> void:
 			autour.append("%s, %s" % [_nom_vu(e), _cote_et_distance(e.global_position)])
 	for mot in _decor_autour():
 		autour.append(mot)
-	var fichier := FileAccess.open(_planche.path_join(nom + ".txt"), FileAccess.WRITE)
+	var fichier := FileAccess.open(_dossier_images.path_join(nom + ".txt"), FileAccess.WRITE)
 	if fichier != null:
 		fichier.store_string("Textes à l'écran :\n- %s\n\nSignes au-dessus des têtes :\n- %s\n\nMinimap :\n- %s\n\nAutour, à moins de 30 m :\n- %s\n" % [
 			"\n- ".join(textes) if not textes.is_empty() else "(aucun)",
