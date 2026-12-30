@@ -332,6 +332,7 @@ func _tester_marche() -> void:
 	var manques := []
 	for i in 12:
 		var angle := deg_to_rad(150.0 * i)  # presque en face à chaque fois
+		_perso.restaurer_tout()
 		var loin := 4.5 if i % 2 == 0 else 8.0
 		_poser(sin(angle) * loin, cos(angle) * loin)
 		var images := 0
@@ -489,7 +490,9 @@ func _tester_double() -> void:
 			_verifier(cerveau.coup == "", "en pleine forme, il souffle après son coup")
 		else:
 			_verifier(cerveau.coup == "abattre" and cerveau.tombe_dans() < 0.8, "affaibli, il redouble aussitôt, et c'est annoncé")
-			_poser(-d_ici.x, -d_ici.z)
+			var zone: Vector3 = _lieu.to_local(cerveau.centre)
+			var en_face := -Vector2(zone.x, zone.z).normalized() * 5.0
+			_poser(en_face.x, en_face.y)
 			await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
 			await _images(2)
 			_verifier(cerveau.coup == "" and cerveau.temps == Roi.Temps.COINCE, "une seule fois, puis il souffle")
