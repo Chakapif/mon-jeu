@@ -7,12 +7,12 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "À l'ouest, un nuage noir. Le vent passe. Il ne bouge pas.",
+			"texte": "Un nuage noir, au loin. Le vent passe. Il ne bouge pas.",
 			"voix": ""
 		},
 		{
 			"qui": "",
-			"texte": "Aldric, le montreur de bêtes, est à l'entrée de l'arène, au sud-est de la forteresse.",
+			"texte": "Aldric, le montreur de bêtes, est à l'entrée de l'arène.",
 			"voix": ""
 		}
 	],
@@ -21,7 +21,7 @@
 			"id": "aldric",
 			"type": "parler",
 			"qui": "aldric",
-			"journal": "Aldric regarde vers l'ouest, à l'entrée de l'arène, au sud-est.",
+			"journal": "Aldric regarde le nuage, à l'entrée de l'arène.",
 			"phrases": [
 				{
 					"qui": "aldric",
@@ -44,13 +44,13 @@
 				0,
 				108
 			],
-			"ou": "à l'entrée de l'arène, au sud-est de la forteresse"
+			"ou": "à l'entrée de l'arène, chez le montreur de bêtes"
 		},
 		{
 			"id": "nuage",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
-			"journal": "Va sous le nuage qui ne bouge pas, loin à l'ouest, au sud-ouest du départ.",
+			"journal": "Va sous le nuage noir qui ne bouge pas, au cercle des orages.",
 			"lieu_vivant": "orages",
 			"rayon_m": 45,
 			"en_chemin": [
@@ -97,7 +97,7 @@
 				0,
 				75
 			],
-			"ou": "sous le nuage noir qui ne bouge pas, loin à l'ouest, au sud-ouest du départ"
+			"ou": "sous le nuage noir qui ne bouge pas, au cercle des orages"
 		},
 		{
 			"id": "gardien",

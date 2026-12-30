@@ -44,13 +44,13 @@
 				"squelette_mage_foudre"
 			],
 			"quantite": 3,
-			"journal": "Couche trois tas d'os, à l'ouest, à l'orée du bois.",
+			"journal": "Couche trois tas d'os, à l'orée du bois.",
 			"lieu": [
 				-35,
 				0.4,
 				-28
 			],
-			"ou": "à l'ouest, à l'orée du bois, où des squelettes attendent debout"
+			"ou": "à l'orée du bois, où des squelettes attendent debout"
 		}
 	],
 	"phrases_fin": [

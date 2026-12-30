@@ -198,40 +198,26 @@ func _tester_maelle_et_la_vague() -> void:
 	joueur.free()
 
 
-# Chacun des dix-huit boutons emmène le héros quelque part, ou ouvre la page « à venir ».
 # Chaque étape dit où aller : son « lieu » [x, y, z] pour le repère de l'écran, et « ou », l'endroit
-# en clair, avec un côté. « ici » : elle se passe là où l'on est. Les quêtes 1, 2, 7, 8 et 9 d'abord :
-# leur objectif et une phrase disent aussi de quel côté aller.
-const OU_D_ABORD := [1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 15, 16, 18]  # les autres se passent là où l'on est
+# en clair. Un côté écrit d'avance est faux pour qui arrive d'ailleurs : l'objectif et « ou » nomment un repère
+# qu'on reconnaît, l'écran ajoute seul la direction et la distance (ecran_histoire.gd).
+const COTES := "(?i)\\b(nord|sud|ouest)\\b|l['’]est\\b|-est\\b"
 
 
 func _tester_ou_aller() -> void:
-	print("\n-- Chaque étape dit où aller --")
+	print("\n-- Chaque étape dit où aller, par un repère --")
 	var sans: Array[String] = []
-	var cotes := RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b")
-	for numero: int in OU_D_ABORD:
-		var fiche := Recit.par_numero(numero)
-		var phrases := JSON.stringify([fiche.get("phrases", [])] + fiche["etapes"].map(func(e: Dictionary) -> Array:
-			return e.get("phrases", []) + e.get("phrases_fin", [])))
-		for etape: Dictionary in fiche["etapes"]:
-			var la := "%d/%s" % [numero, etape["id"]]
-			var lieu: Variant = etape.get("lieu")
-			if not (lieu is Array and lieu.size() == 3) or str(etape.get("ou", "")) == "":
-				sans.append(la + " : sans lieu ou sans endroit")
-			elif etape.get("ici", false):
-				continue
-			elif cotes.search(str(etape["ou"])) == null:
-				sans.append(la + " : « %s » ne dit pas de quel côté" % etape["ou"])
-			elif cotes.search(str(etape["journal"])) == null:
-				sans.append(la + " : l'objectif « %s » ne dit pas où" % etape["journal"])
-		if cotes.search(phrases) == null:
-			sans.append("%d : aucune phrase ne dit où aller" % numero)
+	var cotes := RegEx.create_from_string(COTES)
 	for fiche: Dictionary in Recit.quetes():
 		for etape: Dictionary in fiche["etapes"]:
-			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "" \
-					or not etape.get("ici", false) and RegEx.create_from_string("\\b(nord|sud|est|ouest)\\b").search(str(etape["ou"])) == null:
-				sans.append("%d/%s : sans lieu, sans endroit, ou sans côté" % [fiche["numero"], etape["id"]])
-	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit ; %s disent aussi le côté dans l'objectif et une phrase : %s" % [OU_D_ABORD, sans])
+			var la := "%d/%s" % [fiche["numero"], etape["id"]]
+			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "":
+				sans.append(la + " : sans lieu ou sans endroit")
+			for quoi: Dictionary in [etape] + etape.get("options", []):
+				for champ: String in ["journal", "ou"]:
+					if cotes.search(str(quoi.get(champ, ""))) != null:
+						sans.append("%s : « %s » écrit un côté" % [la, quoi[champ]])
+	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son repère, sans côté écrit d'avance : %s" % [sans])
 
 
 func _tester_les_boutons() -> void:

@@ -9,7 +9,7 @@
 			"id": "isaure",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Isaure n'a plus de nouvelles de sa sœur. Sa forge est au nord de la cour.",
+			"journal": "Isaure n'a plus de nouvelles de sa sœur. Sa forge est au marché.",
 			"phrases": [
 				{
 					"qui": "isaure",
@@ -18,7 +18,7 @@
 				},
 				{
 					"qui": "isaure",
-					"texte": "Le village est au sud. Une heure de marche.",
+					"texte": "Le village vide, au bout de la route. Une heure de marche.",
 					"voix": ""
 				}
 			],
@@ -27,7 +27,7 @@
 				0,
 				-13
 			],
-			"ou": "à sa forge, au marché de la forteresse, au nord de la cour"
+			"ou": "à sa forge, au marché de la forteresse"
 		},
 		{
 			"id": "route",
@@ -38,7 +38,7 @@
 				150
 			],
 			"rayon_m": 30,
-			"journal": "Le village est au sud. Une heure de marche.",
+			"journal": "Le village vide, au bout de la route. Une heure de marche.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -46,7 +46,7 @@
 					"voix": ""
 				}
 			],
-			"ou": "au village vide, au sud de la forteresse"
+			"ou": "au village vide, au bout de la route"
 		},
 		{
 			"id": "tables",
@@ -123,7 +123,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure attend. Sa forge est au nord, à la forteresse.",
+					"texte": "Isaure attend, à sa forge, au marché de la forteresse.",
 					"voix": ""
 				}
 			]
@@ -132,7 +132,7 @@
 			"id": "retour",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Isaure attend à la forge, à la forteresse, au nord du village.",
+			"journal": "Isaure attend à sa forge, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "isaure",
@@ -169,7 +169,7 @@
 				0,
 				-13
 			],
-			"ou": "à la forge d'Isaure, à la forteresse, au nord du village"
+			"ou": "à la forge d'Isaure, au marché de la forteresse"
 		}
 	],
 	"memoire": {},
