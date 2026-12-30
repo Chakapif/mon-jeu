@@ -16,7 +16,9 @@ extends Node
 ##
 ## Touches, fusil en main : clic gauche tirer, clic droit viser, R recharger, G ou 2 la
 ## grenade (tenir : voir l'arc), 1 la roulade, C s'accroupir, Maj courir, F parler et
-## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd).
+## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd),
+## P le profil (C, sa touche d'habitude, sert à s'accroupir). Une fenêtre ouverte rend le
+## pointeur ; équiper une autre arme repose le fusil.
 
 signal leve
 signal baisse
@@ -69,7 +71,7 @@ const CORPS := 1 << 17
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 var voulu := false     ## la façon est prise
 var en_main := false   ## le fusil est levé en ce moment
-var repose := false    ## T : il l'a reposé
+var repose := false    ## T : il l'a reposé, ou une autre arme est équipée
 var balles := 0
 var grenades := 0
 var recharge := 0.0    ## secondes avant la fin de la recharge
@@ -119,6 +121,10 @@ var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
 var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
 var monde: Node             ## le monde qui essaie de l'éliminer (monde_hostile.gd)
 var _malus_la := false      # pour écrire au journal son arrivée et son départ
+var _arme_a_lui := ""        # l'arme du héros quand il a pris le fusil : une autre le repose
+var _liste_vue := false      # la liste « À tester » était ouverte à l'image d'avant
+var _liste_prise := false    # ouverte fusil en main : le pointeur est à elle
+var _baisse_par := ""        # la dernière raison de le baisser, pour dire ce qui le relève
 var _malus_annonce := false # son nom passe en grand une fois, quand on devient le Soldat
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
 var _secondes := -1         # celles de l'avion, déjà écrites
@@ -211,6 +217,11 @@ func prendre() -> String:
 	_avant_replique = 3.0
 	_chargeur = {}
 	_malus_annonce = false
+	var equipement: Equipement = get_node("/root/Joueur").personnage.equipement
+	_arme_a_lui = equipement.a_lui("arme")
+	if not equipement.change.is_connected(_sur_l_equipement):
+		equipement.change.connect(_sur_l_equipement)
+	_baisse_par = "pris"
 	_activer(true)
 	_suivre_la_situation()
 	return ""
@@ -227,6 +238,23 @@ func rendre() -> void:
 		_combat.facon = null
 	_activer(false)
 	_suivre_le_malus()  # rendu, plus rien ne tourne : il part tout de suite
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur != null and joueur.personnage.equipement.change.is_connected(_sur_l_equipement):
+		joueur.personnage.equipement.change.disconnect(_sur_l_equipement)
+
+
+# Une autre arme équipée (le sac, un coffre) : le fusil est reposé, comme avec T.
+func _sur_l_equipement() -> void:
+	var arme: String = get_node("/root/Joueur").personnage.equipement.a_lui("arme")
+	if arme == _arme_a_lui:
+		return
+	_arme_a_lui = arme
+	if arme == "" or not voulu or repose:
+		return
+	repose = true
+	_baisser("reposé : %s équipée" % str(Catalogue.obtenir_objet(arme).get("nom", arme)))
+	_son("soldat_fusil_baisse")
+	_dire("T : reprendre le fusil")
 
 
 ## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
@@ -262,6 +290,8 @@ func _suivre_la_situation() -> void:
 
 func _lever() -> void:
 	en_main = true
+	_liste_vue = _liste_ouverte()
+	_liste_prise = false
 	_combat.interrompre()
 	if _combat.sorts_talents != null:
 		_combat.sorts_talents.tout_arreter()  # ni bulle ni course en cours
@@ -287,8 +317,8 @@ func _lever() -> void:
 	vue.make_current()
 	_montrer_le_chargeur()
 	_son("soldat_fusil_leve")
-	_noter("fusil levé en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
-		get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
+	_noter("fusil levé (%s) en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
+		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
 	_voir_loin(true)
 	leve.emit()
 
@@ -302,7 +332,8 @@ func _baisser(raison: String) -> void:
 	corps_vise.oublier()
 	_ecrire_le_chargeur()
 	# Reposer le fusil juste avant un coup ne l'évite pas : il reste fragile un moment.
-	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison == "reposé" else 0.0
+	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison.begins_with("reposé") else 0.0
+	_baisse_par = raison
 	if _encore_fragile == 0.0 and _combat.facon == self:
 		_combat.facon = null
 	get_node("/root/Joueur").personnage.sorts.rendre()
@@ -423,7 +454,11 @@ func _process(delta: float) -> void:
 	_suivre_la_situation()
 	if not en_main:
 		return
-	_rig.vue_libre = _souris_a_la_vue()
+	_suivre_la_liste()
+	var a_la_vue := _souris_a_la_vue()
+	if a_la_vue != _rig.vue_libre:
+		_noter("pointeur %s" % ("repris par la vue" if a_la_vue else "rendu : " + _ce_qui_le_prend()))
+	_rig.vue_libre = a_la_vue
 	if not _rig.vue_libre:
 		_tout_relacher()
 	# À pied : A et D font les pas de côté, Q et E tournent. À bord, A et D sont à l'avion.
@@ -454,10 +489,46 @@ func _placer_la_vue() -> void:
 	vue.global_position += vue.global_basis.z * float(fiche["choc_recul_m"]) * _choc
 
 
-# La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan.
+# La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan. La liste
+# « À tester » reste ouverte en jeu : ouverte fusil en main (F2), elle prend le pointeur pour
+# qu'on la coche ; déjà là quand il le lève, elle le lui laisse (choix provisoire).
 func _souris_a_la_vue() -> bool:
 	var menu := _carte.get_node_or_null("MenuPause")
-	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte())
+	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte()) \
+		and not _liste_prise
+
+
+func _suivre_la_liste() -> void:
+	var ouverte := _liste_ouverte()
+	if ouverte and not _liste_vue:
+		_liste_prise = true
+	elif not ouverte:
+		_liste_prise = false
+	_liste_vue = ouverte
+
+
+# Pour le journal : ce qui a pris le pointeur.
+func _ce_qui_le_prend() -> String:
+	if not _fenetre_active:
+		return "le jeu n'est plus au premier plan"
+	if get_tree().paused:
+		return "pause"
+	if _liste_prise:
+		return "liste « À tester »"
+	if is_instance_valid(_hud) and _hud.panneau_ouvert != null:
+		return _hud._nom_du_panneau(_hud.panneau_ouvert)
+	var carte := _carte.get_node_or_null("Carte")
+	if carte != null and carte.est_ouverte():
+		return "carte"
+	return "une fenêtre"
+
+
+func _liste_ouverte() -> bool:
+	for chemin: String in ["Essais/PanneauEssais", "PanneauEssais"]:
+		var liste := _carte.get_node_or_null(chemin)
+		if liste != null and liste.est_ouvert():
+			return true
+	return false
 
 
 func _physics_process(delta: float) -> void:
@@ -900,6 +971,8 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		return
 	if touche.physical_keycode == KEY_T:
 		basculer()
+	elif touche.physical_keycode == KEY_P and is_instance_valid(_hud):
+		_hud.bouton_profil.pressed.emit()  # C s'accroupit : le profil passe à P
 	elif not _souris_a_la_vue():
 		return
 	else:

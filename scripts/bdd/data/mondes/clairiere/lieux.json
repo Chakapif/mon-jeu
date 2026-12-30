@@ -1,0 +1,12 @@
+[
+	{ "id": "arrivee", "nom": "L'orée", "genre": "depart", "x": 0, "z": 23, "rayon_m": 3 },
+	{ "id": "retour", "nom": "Le portail de retour", "genre": "portail", "x": 0, "z": 30 },
+	{ "id": "clairiere", "nom": "La clairière", "genre": "vide", "x": 0, "z": 0 },
+	{ "id": "etang", "nom": "L'étang gelé", "genre": "repere", "x": 7, "z": -4, "rayon_m": 6.5 },
+	{ "id": "sapin_1", "nom": "Sapin chargé de neige", "genre": "repere", "x": -7, "z": 11, "rayon_m": 1 },
+	{ "id": "sapin_2", "nom": "Sapin chargé de neige", "genre": "repere", "x": 13, "z": 9, "rayon_m": 1 },
+	{ "id": "sapin_3", "nom": "Sapin chargé de neige", "genre": "repere", "x": 19, "z": -9, "rayon_m": 1 },
+	{ "id": "sapin_4", "nom": "Sapin chargé de neige", "genre": "repere", "x": 2, "z": -17, "rayon_m": 1 },
+	{ "id": "sapin_5", "nom": "Sapin chargé de neige", "genre": "repere", "x": -13, "z": -11, "rayon_m": 1 },
+	{ "id": "sapin_6", "nom": "Sapin chargé de neige", "genre": "repere", "x": -18, "z": 3, "rayon_m": 1 }
+]

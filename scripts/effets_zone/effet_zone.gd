@@ -450,6 +450,11 @@ func _travail() -> Dictionary:
 	return (_lire("sol") as Dictionary).merged(fiche.get("sol", matiere_de(boss)["sol"]), true)
 
 
+# Celle du coup, sauf si la matière casse autrement : la neige, en petits bouts.
+func _taille_d_un_morceau() -> float:
+	return float(_travail().get("morceau_m", fiche["morceau_m"]))
+
+
 func _couleur_du_sol() -> Color:
 	if teinte_du_sol == null:
 		return Color(matiere_de(boss).get("terrain", "524f63"))
@@ -781,13 +786,13 @@ func _soulever(r: Dictionary, en_fumee: bool) -> void:
 # Dans un fil : rien ici ne touche à la scène.
 func _decouper(morceaux: Array) -> void:
 	if _entiers.is_empty():
-		var trouves := SolBrise.decouper(morceaux, fiche["morceau_m"])
+		var trouves := SolBrise.decouper(morceaux, _taille_d_un_morceau())
 		_coupe = {"pieces": trouves, "nappe": SolBrise.nappe(trouves, AU_SOL)}
 	else:
-		var gardes := _entiers if _garder_entiers else SolBrise.decouper(morceaux, fiche["morceau_m"])
+		var gardes := _entiers if _garder_entiers else SolBrise.decouper(morceaux, _taille_d_un_morceau())
 		_coupe = {"pieces": gardes, "nappe": SolBrise.nappe_entiere(gardes, AU_SOL, _contours)}
 	if _casse() or _travail()["leve_m"] > 0.0:
-		_coupe["blocs"] = SolBrise.blocs(_coupe["pieces"], epaisseur_du_sol, teinte_du_sol if teinte_du_sol != null else _couleur_du_sol())
+		_coupe["blocs"] = SolBrise.blocs(_coupe["pieces"], epaisseur_du_sol * float(_travail().get("epaisseur_m", 1.0)), teinte_du_sol if teinte_du_sol != null else _couleur_du_sol())
 
 
 func _attendre() -> void:

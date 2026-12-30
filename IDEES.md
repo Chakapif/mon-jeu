@@ -491,6 +491,12 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#454](https://github.com/Chakapif/mon-jeu/issues/454)).
 - **État** : en essai
 
+## 41. Une arme près du réveil
+
+- **En jeu** : Une arme simple posée près du réveil, celle du héros d'avant, que Maëlle montre : gardée pour plus tard, le début se gagne à mains nues (3 à 13 secondes par squelette).
+- **On réutilise** : objets_au_sol.gd (un objet posé au sol), la mémoire du monde de l'histoire (une fois par partie).
+- **État** : idée
+
 ## Modèle de fiche
 
 Copier ce bloc au-dessus de ce titre et remplir ce qu'on sait. Une case vide ne gêne pas.
