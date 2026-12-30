@@ -37,6 +37,8 @@ class Corps:
 var _reglages: Dictionary
 var _corps := {}  # nœud -> Corps, le plus ancien d'abord
 var _attente := 0.0
+# Gardé : en quittant la carte, ce nœud s'en va avant les corps et ne trouve plus rien.
+var _debug: Node
 
 
 ## Vrai si ce corps est gardé ici : que personne d'autre ne le retire.
@@ -47,6 +49,7 @@ static func garde(corps: Node) -> bool:
 func _ready() -> void:
 	name = "CorpsAuSol"
 	add_to_group("corps_au_sol")
+	_debug = get_node("/root/Debug")
 	_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 
 
@@ -130,13 +133,10 @@ func _sur_depart(noeud: Node3D) -> void:
 	_corps.erase(noeud)
 	if noeud.butin.is_empty():
 		return
-	var debug := get_node_or_null("/root/Debug")
-	if debug == null:
-		return
 	var perdus: Array = ([noeud.butin] + noeud.autres_butins).map(func(objet: Dictionary) -> String:
 		return "%s %s ×%d" % [objet["id"], objet["rarete"], int(objet.get("quantite", 1))])
-	debug.noter("butin", "disparu sans être pris : %s, sur %s (%s)" % [
-		", ".join(perdus), debug.id_et_lieu(noeud), corps.raison])
+	_debug.noter("butin", "disparu sans être pris : %s, sur %s (%s)" % [
+		", ".join(perdus), _debug.id_et_lieu(noeud), corps.raison])
 
 
 # --- Le corps lui-même ---------------------------------------------------------------
@@ -180,8 +180,7 @@ func _poser_a_portee(noeud: Node3D) -> void:
 		sol = _sol(noeud, pres)
 		if sol == null:
 			sol = pres
-		var debug := get_node("/root/Debug")
-		debug.noter("butin", "corps au-dessus du vide, ramené en %s : %s" % [sol.round(), debug.id_et_lieu(noeud)])
+		_debug.noter("butin", "corps au-dessus du vide, ramené en %s : %s" % [sol.round(), _debug.id_et_lieu(noeud)])
 	noeud.global_position = sol
 	noeud.reset_physics_interpolation()
 
