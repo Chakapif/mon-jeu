@@ -23,6 +23,8 @@ func _init() -> void:
 	environnement.background_mode = Environment.BG_SKY
 	environnement.sky = Ambiance.creer_le_ciel(ambiance["ciel"],
 		Ambiance.direction(soleil["azimut_deg"], soleil["hauteur_deg"]), Ambiance.couleur(soleil["couleur"]))
+	# Rien ici ne reflète le ciel : sa copie pour les reflets, refaite à chaque arrivée, au plus petit.
+	environnement.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	environnement.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environnement.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environnement.ambient_light_color = Color(str(_reglages["lumiere"]))
