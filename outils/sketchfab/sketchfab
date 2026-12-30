@@ -1,0 +1,600 @@
+#!/usr/bin/python3 -I
+"""Cherche et prend des modèles libres sur Sketchfab. Mode d'emploi : LISEZMOI.md.
+
+La clé est lue dans son fichier et donnée à curl par l'entrée standard, pour
+l'API de Sketchfab seulement. Elle n'est jamais affichée ni écrite ailleurs.
+"""
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlencode
+
+DOSSIER = Path(os.environ.get("SKETCHFAB_DOSSIER")
+               or Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "mon-jeu-sketchfab").expanduser().resolve()
+CLE = Path(os.environ.get("SKETCHFAB_CLE") or Path.home() / ".config/mon-jeu/sketchfab.txt").expanduser()
+RECHERCHES, MODELES, FICHES = DOSSIER / "recherches", DOSSIER / "modeles", DOSSIER / "fiches"
+REFUSES = DOSSIER / "comptes-refuses.txt"
+COMPTE_REFUSE = "compte refusé d'office"
+MOTS_VIDES = set("the and with for from free low high poly lowpoly model models modele textured texture game ready asset pbr rigged animated medieval fantasy old new prop".split())
+NOAI = "l'auteur interdit l'usage avec une IA (étiquette NoAI)"
+API = "https://api.sketchfab.com/v3/"
+PAUSE = 2.0  # secondes entre deux demandes
+HEURE = 3600
+# Plafonds sur les dernières heures. Ce sont les nôtres : le site ne publie aucun chiffre, il freine les
+# abus (429) et interdit une charge disproportionnée. Ne pas les monter sans une limite confirmée par lui.
+PLAFONDS = {"prise": [(20, 24 * HEURE, "par jour (24 heures)"), (1, 5 * 60, "toutes les cinq minutes")],
+            "recherche": [(20, HEURE, "par heure")]}
+MEMOIRE = 24 * HEURE  # une réponse du site se relit pendant une journée
+COMPTEUR, ARRET = DOSSIER / "compteur.jsonl", DOSSIER / "ARRET.txt"
+CACHE = RECHERCHES / ".cache"
+CODE_ATTENDRE, CODE_ARRET, CODE_INTROUVABLE = 75, 76, 4
+MAX_RECHERCHE, MAX_PRISE = 40, 6
+# « Non commercial » accepté : le jeu n'est pas vendu. À signaler dans les crédits. Jamais les licences ND.
+LICENCES = {"CC Attribution": "CC-BY 4.0", "CC0 Public Domain": "CC0",
+            "CC Attribution-NonCommercial": "CC-BY-NC 4.0", "CC Attribution-NonCommercial-ShareAlike": "CC-BY-NC-SA 4.0"}
+
+# La fiche dit que l'auteur n'est pas le créateur, ou que le modèle sort d'un jeu.
+VOLE = re.compile(
+    r"\b(ripp?ed|(game|model|asset)s?[ -]?rips?|rips? (from|of)|(extracted|taken|ported|exported|datamined) from (the |a )?(\w+ )?(game|movie|film)|"
+    r"(model|asset|mesh|character|creature)s? from (the )?(video ?)?(game|movie|film)|"
+    r"not (my|mine)\b( (own )?(model|work|creation|art))?|(i )?(did ?n[o']?t|do ?n[o']?t) (make|made|create|own|model) (this|it|the)|"
+    r"(all )?(rights|credits?) (belongs?|goes?|go) to|re-?upload(ed)?|i found (this|it)|extrait du jeu|pas (de moi|mon mod[èe]le))", re.I)
+OEUVRE = re.compile(
+    r"\b(skyrim|elder scrolls|oblivion|morrowind|witcher|dark ?souls|elden ?ring|bloodborne|sekiro|demon'?s souls|(world of )?warcraft|hearthstone|"
+    r"overwatch|starcraft|diablo (2|3|4|ii|iii|iv|immortal)|lord of the rings|lotr|hobbit|smaug|sauron|balrog|gandalf|nazg[uû]l|witch[- ]king|game of thrones|"
+    r"house of the dragon|drogon|monster hunter|rathalos|league of legends|dota ?2?|god of war|harry potter|hogwarts|pok[eé]mon|fortnite|minecraft|roblox|zelda|"
+    r"marvel|disney|star ?wars|how to train your dragon|toothless|httyd|final fantasy|resident evil|mortal kombat|assassin'?s creed|genshin|honkai|dragon age|"
+    r"baldur'?s gate|warhammer|warcry|for honor|dead by daylight|devil may cry|berserk|naruto|one piece|dragon ?ball|valheim|gothic (2|3|ii)|mount (&|and) blade|"
+    r"chivalry 2|mordhau|smite|paladins|runescape|lineage (2|ii)|black desert|lost ark|darksiders|doom eternal|dungeons (&|and) dragons|sid meier|thomas the tank)\b", re.I)
+INSPIRE = re.compile(r"(inspired|inspiration|style|similar|like|influence)", re.I)
+DOUTE = re.compile(
+    r"\b(fan ?-?art|based on|original (author|creator|model|artist|concept)|made by|modell?ed by|model by|credits? (to|:)|copyright|all rights reserved|personal use|property of|"
+    r"mod(el)? from|from (the )?(series|anime|show)|ai[ -]generated|created ?with ?ai|meshy|tripo ?3?d?|rodin|hunyuan)\b", re.I)
+
+
+def arret(message, code=1):
+    print(f"sketchfab : {message}", file=sys.stderr)
+    sys.exit(code)
+
+
+def dire(message):
+    print(f"sketchfab : {message}", file=sys.stderr, flush=True)
+
+
+def net(texte, longueur=70):
+    """Texte venu d'inconnus : une seule ligne, sans caractère de contrôle, court."""
+    propre = " ".join("".join(c if c.isprintable() else " " for c in str(texte or "")).split())
+    return propre if len(propre) <= longueur else propre[:longueur - 1] + "…"
+
+
+def lire_cle():
+    try:
+        cle = CLE.read_text().strip()
+    except OSError:
+        arret(f"clé introuvable ({CLE})")
+    if not re.fullmatch(r"[A-Za-z0-9]{16,80}", cle):
+        arret("la clé rangée n'a pas la bonne forme")
+    return cle
+
+
+def duree(secondes):
+    minutes = max(1, -(-int(secondes) // 60))
+    return f"{minutes} min" if minutes < 60 else f"{minutes // 60} h {minutes % 60:02d}"
+
+
+@contextlib.contextmanager
+def tour():
+    """Une seule commande à la fois parle au site."""
+    RECHERCHES.mkdir(parents=True, exist_ok=True)
+    with open(RECHERCHES / ".tour", "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield f
+
+
+def compteur():
+    lignes = []
+    for ligne in COMPTEUR.read_text().splitlines() if COMPTEUR.exists() else []:
+        try:
+            lignes.append(json.loads(ligne))
+        except ValueError:
+            pass
+    return lignes
+
+
+def compter(quoi, **plus):
+    with open(COMPTEUR, "a") as f:
+        f.write(json.dumps({"t": round(time.time()), "quoi": quoi, **plus}) + "\n")
+
+
+def a_controler():
+    fiches = ((f, json.loads(f.read_text())) for f in sorted(FICHES.glob("*.json")))
+    return [f for f, d in fiches if "noai" not in d and not d.get("refus")]
+
+
+def frein():
+    """Secondes de pause encore demandées par le site (429)."""
+    return max([0] + [l["jusqua"] - time.time() for l in compteur() if l["quoi"] == "429"])
+
+
+def attente(quoi):
+    """Rend (secondes à attendre, raison) ; (0, "") si la demande est permise."""
+    lignes, ici = compteur(), time.time()
+    pire = (frein(), "le site a demandé une pause (429)") if frein() else (0, "")
+    for nombre, fenetre, nom in PLAFONDS[quoi]:
+        dates = sorted(l["t"] for l in lignes if l["quoi"] == quoi and l["t"] > ici - fenetre)
+        if len(dates) >= nombre:
+            pire = max(pire, (dates[-nombre] + fenetre - ici, f"plafond atteint : {nombre} {quoi}(s) {nom}"))
+    return pire
+
+
+def permis(quoi):
+    if ARRET.exists():
+        arret(f"TOUT EST ARRÊTÉ. {ARRET.read_text().strip()}", CODE_ARRET)
+    secondes, raison = attente(quoi)
+    if secondes:
+        arret(f"{raison}. Réessaie dans {duree(secondes)}. Ne boucle pas.", CODE_ATTENDRE)
+
+
+def tout_arreter(raison):
+    ARRET.write_text(f"{datetime.now():%d/%m/%Y %H:%M} : {raison}. Pour repartir : régler le problème, puis supprimer {ARRET}.\n")
+    permis("recherche")
+
+
+def curl(adresse):
+    r = subprocess.run(
+        ["curl", "-q", "-sS", "--proto", "=https", "--max-time", "60", "-K", "-",
+         "-w", "\n%{http_code} %header{retry-after}", "--url", adresse],
+        input=f'header = "Authorization: Token {lire_cle()}"\n', capture_output=True, text=True)
+    corps, _, fin = r.stdout.rpartition("\n")
+    code, _, delai = fin.partition(" ")
+    return ("" if r.returncode else code), delai.strip(), corps, net(r.stderr, 120)
+
+
+def api(chemin, quoi="recherche", memoire=True, controle=False, **parametres):
+    """Demande au site, sauf si la réponse a moins d'un jour. Compte, espace, et s'arrête au premier refus."""
+    adresse = API + chemin + ("?" + urlencode(parametres) if parametres else "")
+    garde = CACHE / f"{hashlib.sha256(adresse.encode()).hexdigest()[:32]}.json"
+
+    def relire():
+        if memoire and garde.exists() and time.time() - garde.stat().st_mtime < MEMOIRE:
+            return json.loads(garde.read_text())
+        return None
+    connu = relire()
+    if connu is not None:
+        return connu
+    with tour() as f:
+        connu = relire()  # une autre commande vient peut-être de poser la même question
+        if connu is not None:
+            return connu
+        for _ in range(1 if controle else 3):  # contrôle NoAI : jamais de nouvel essai
+            permis(quoi)
+            time.sleep(max(0.0, min(PAUSE, os.fstat(f.fileno()).st_mtime + PAUSE - time.time())))
+            compter(quoi)
+            code, delai, corps, erreur = curl(adresse)
+            os.utime(f.fileno())
+            if code:
+                break
+        if code == "200":
+            reponse = json.loads(corps)
+            if memoire:
+                CACHE.mkdir(parents=True, exist_ok=True)
+                provisoire = garde.with_suffix(".tmp")
+                provisoire.write_text(corps)
+                provisoire.replace(garde)
+            return reponse
+        if code == "429":
+            recents = sum(l["quoi"] == "429" and l["t"] > time.time() - 6 * HEURE for l in compteur())
+            pause = max(int(delai) if delai.isdigit() else 0, (15 * 60, HEURE, HEURE)[min(recents, 2)])
+            compter("429", jusqua=round(time.time() + pause))
+            tout_arreter("le site a freiné (429) : arrêt complet au premier frein")
+            permis(quoi)
+        if controle and code != "404":  # 404 : page retirée, ce n'est pas un refus, elle est notée « à revoir »
+            tout_arreter(f"contrôle NoAI : le site n'a pas donné la fiche ({f'code {code}' if code else erreur}) : arrêt complet au premier refus, sans nouvel essai")
+            permis(quoi)
+        if code in ("401", "403"):
+            # Refus de la clé ou du compte, ou seulement de ce modèle ? Le site le dit sur /me.
+            time.sleep(PAUSE)
+            soi = curl(API + "me")[0]
+            os.utime(f.fileno())
+            if code == "401" or soi in ("401", "403"):
+                tout_arreter(f"le site refuse la clé ou le compte (code {code}, compte : {soi or 'pas de réponse'})")
+    if not code:
+        arret(f"connexion ratée ({erreur}), réessaie plus tard")
+    causes = {"403": "accès refusé à ce modèle", "404": "modèle introuvable", "400": "modèle non téléchargeable"}
+    arret(f"{causes.get(code, 'erreur du site')} (code {code})", CODE_INTROUVABLE if code == "404" else 1)
+
+
+def licence(m):
+    return LICENCES.get((m.get("license") or {}).get("label"))
+
+
+def simple(nom):
+    """« Toro  Ardido_3D » et « toro-ardido 3d » sont le même compte."""
+    lettres = unicodedata.normalize("NFKD", str(nom or "")).casefold()
+    return "".join(c for c in lettres if c.isalnum())
+
+
+def comptes_refuses():
+    comptes = []
+    for n, ligne in enumerate(REFUSES.read_text(encoding="utf-8").splitlines() if REFUSES.exists() else [], 1):
+        if not ligne.strip() or ligne.lstrip().startswith("#"):
+            continue
+        nom, _, reste = ligne.partition("|")
+        nom, raison = nom.strip(), reste.partition("|")[0].strip()
+        if len(simple(nom)) < 3 and "*" in nom or not simple(nom):
+            dire(f"{REFUSES.name}, ligne {n} ignorée : nom trop court")
+            continue
+        comptes.append((simple(nom), nom.endswith("*"), raison or "sans raison notée"))
+    return comptes
+
+
+def compte_refuse(*noms):
+    for refuse, variantes, raison in comptes_refuses():
+        for nom in map(simple, noms):
+            if nom == refuse or variantes and nom.startswith(refuse):
+                return raison
+    return None
+
+
+def sans_ia(m):
+    """Conditions du site, section 15 : un contenu NoAI ne doit pas être donné à une IA. Nos outils en utilisent."""
+    return any(simple(t.get("name")) == "noai" or simple(t.get("slug")) == "noai" for t in m.get("tags") or [])
+
+
+def examiner(m):
+    """Rend (refus, doute) : ce que la fiche laisse craindre sur l'origine du modèle."""
+    auteur = m.get("user") or {}
+    raison = compte_refuse(auteur.get("displayName"), auteur.get("username"))
+    if raison:
+        return f"{COMPTE_REFUSE} ({net(raison)})", None
+    if sans_ia(m):
+        return NOAI, None
+    etiquettes = " ; ".join(t.get("name", "") for t in m.get("tags") or [])
+    texte = " ; ".join([m.get("name") or "", re.sub(r"<[^>]+>", " ", m.get("description") or ""), etiquettes])
+    texte += " ; " + re.sub(r"[-_]+", " ", texte)
+    vole = VOLE.search(texte)
+    if vole:
+        return f"l'auteur ne semble pas être le créateur (« {net(vole[0])} »)", None
+    inspire = None
+    for o in OEUVRE.finditer(texte):
+        if INSPIRE.search(texte[max(0, o.start() - 40):o.end() + 15]):
+            inspire = f"inspiré d'une œuvre connue (« {net(o[0])} »)"
+        else:
+            return f"cite un jeu ou un film (« {net(o[0])} »)", None
+    doute = DOUTE.search(texte)
+    return None, inspire or (f"à lire : « {net(doute[0])} »" if doute else None)
+
+
+def resume(m):
+    refus, doute = examiner(m)
+    return {"identifiant": m["uid"], "nom": net(m.get("name")), "auteur": net((m.get("user") or {}).get("displayName") or (m.get("user") or {}).get("username")),
+            "licence": licence(m), "triangles": m.get("faceCount"), "animations": m.get("animationCount") or 0,
+            "adresse": f"https://sketchfab.com/3d-models/{m['uid']}", "refus": refus, "doute": doute}
+
+
+def mots(nom):
+    return {x for x in re.findall(r"[^\W\d_]{3,}", (nom or "").lower()) if x not in MOTS_VIDES}
+
+
+def meme_modele(m, c):
+    """Même nombre de triangles. S'il est petit ou rond (30 000, 29 999), c'est souvent un hasard : il faut aussi un mot commun."""
+    n = m["triangles"] or 0
+    if n <= 1000 or c["triangles"] != n or c["auteur"] == m["auteur"]:
+        return False
+    return n > 20000 and (n + 2) % 500 > 4 or bool(mots(m["nom"]) & mots(c["nom"]))
+
+
+def signaler_copies(modeles, connus):
+    """Même modèle chez des auteurs différents : sans doute republié."""
+    for m in modeles:
+        autres = {f"{c['auteur']} (« {c['nom']} »)" for c in connus if meme_modele(m, c)}
+        if autres and not m["refus"]:
+            copie = f"copie probable, mêmes {m['triangles']} triangles chez {', '.join(sorted(autres)[:3])} : trouve l'original"
+            m["doute"] = f"{copie} ; {m['doute']}" if m["doute"] else copie
+
+
+def deja_vus():
+    connus = []
+    for f in RECHERCHES.glob("*/liste.json"):
+        try:
+            connus += json.loads(f.read_text())["modeles"]
+        except (OSError, ValueError, KeyError):
+            pass
+    return connus
+
+
+def planche(dossier, modeles):
+    """Une seule image numérotée, pour juger d'un coup d'œil."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    colonnes, l, h = 6, 256, 144
+    image = Image.new("RGB", (colonnes * l, -(-len(modeles) // colonnes) * (h + 18)), (16, 17, 20))
+    trait = ImageDraw.Draw(image)
+    for i, m in enumerate(modeles):
+        x, y = i % colonnes * l, i // colonnes * (h + 18)
+        try:
+            with Image.open(dossier / m["vignette"]) as v:
+                v = v.convert("RGB")
+                v.thumbnail((l, h))
+                image.paste(v, (x + (l - v.width) // 2, y))
+        except (OSError, KeyError):
+            pass
+        etat = " REFUS" if m["refus"] else " ?" if m["doute"] else ""
+        trait.text((x + 4, y + h + 3), f"{i + 1}. {m['nom'][:32]}{etat}".encode("latin-1", "replace").decode("latin-1"), fill=(230, 230, 225))
+    image.save(dossier / "planche.jpg", quality=85)
+    return dossier / "planche.jpg"
+
+
+def chercher(o):
+    voulu = max(1, min(o.max, MAX_RECHERCHE))
+    parametres = {"type": "models", "q": " ".join(o.mots.lower().split()), "downloadable": "true", "licenses": "cc0,by,by-nc,by-nc-sa", "count": min(voulu, 24)}
+    if o.anime:
+        parametres["animated"] = "true"
+    bruts, vus, ecartes = [], set(), 0
+    while len(bruts) < voulu:
+        page = api("search", **parametres)
+        for m in page.get("results") or []:
+            # Le site filtre déjà ; on revérifie, une licence ne se devine pas.
+            if sans_ia(m):
+                ecartes += 1
+            elif m.get("isDownloadable") and licence(m) and m["uid"] not in vus and (m.get("animationCount") or not o.anime):
+                vus.add(m["uid"])
+                bruts.append(m)
+        suite = (page.get("cursors") or {}).get("next")
+        if not suite:
+            break
+        parametres["cursor"] = suite
+    bruts = bruts[:voulu]
+    if ecartes:
+        dire(f"{ecartes} modèle(s) écarté(s) : l'auteur interdit l'usage avec une IA (NoAI)")
+    if not bruts:
+        arret("rien trouvé ; essaie d'autres mots, en anglais")
+    court = re.sub(r"[^a-z0-9]+", "-", o.mots.lower()).strip("-")[:40] or "recherche"
+    dossier = Path(tempfile.mkdtemp(prefix=f"{court}-{datetime.now():%m%d-%H%M%S}-", dir=RECHERCHES))
+    modeles, commandes = [], []
+    for i, m in enumerate(bruts, 1):
+        fiche = resume(m)
+        images = sorted((v for v in (m.get("thumbnails") or {}).get("images") or []
+                         if re.fullmatch(r"https://media\.sketchfab\.com/[\w./-]+", v.get("url", ""))), key=lambda v: v["width"])
+        if images:
+            v = next((v for v in images if v["width"] >= 256), images[-1])
+            fiche["vignette"] = f"{i:02d}-{m['uid']}.jpg"
+            gardee = CACHE / f"{m['uid']}.jpg"
+            if not gardee.exists():
+                commandes.append(f'url = "{v["url"]}"\noutput = "{gardee}"\n')
+        modeles.append(fiche)
+    # Vignettes publiques : sans la clé, une par une, cinq par seconde au plus.
+    if commandes and not ARRET.exists() and not frein():
+        subprocess.run(["curl", "-q", "-sSf", "--proto", "=https", "--rate", "5/s", "--max-time", "60", "-K", "-"],
+                       input="".join(commandes), text=True)
+    for fiche in modeles:
+        with contextlib.suppress(OSError, KeyError):
+            shutil.copyfile(CACHE / f"{fiche['identifiant']}.jpg", dossier / fiche["vignette"])
+    signaler_copies(modeles, modeles + deja_vus())
+    (dossier / "liste.json").write_text(json.dumps({"mots": o.mots, "modeles": modeles}, ensure_ascii=False, indent=1) + "\n")
+    for i, m in enumerate(modeles, 1):
+        triangles = f"{m['triangles']:,}".replace(",", " ") if m["triangles"] is not None else "?"
+        print(f"{i}. {m['identifiant']} | {m['nom']} | {m['auteur']} | {m['licence']} | {triangles} triangles | {m['animations']} anim. | {m['adresse']}")
+        if m["refus"] or m["doute"]:
+            print(f"   {'REFUS' if m['refus'] else 'ATTENTION'} : {m['refus'] or m['doute']}")
+    print(f"\nVignettes et liste.json : {dossier}\nPlanche numérotée : {planche(dossier, modeles) or 'non faite'}")
+
+
+def prendre(o):
+    if len(o.identifiants) > MAX_PRISE:
+        arret(f"{MAX_PRISE} modèles au plus à la fois : seulement les candidats choisis")
+    uids = []
+    for x in o.identifiants:
+        m = re.search(r"(?:^|[-/])([0-9a-f]{32})(?:$|[/?#])", x)
+        if not m:
+            arret(f"identifiant illisible : {net(x)}")
+        uids.append(m[1])
+    FICHES.mkdir(exist_ok=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    rates = 0
+    for uid in dict.fromkeys(uids):
+        with open(CACHE / f"{uid}.prise", "w") as verrou:
+            fcntl.flock(verrou, fcntl.LOCK_EX)  # deux commandes, le même modèle : la seconde reçoit le chemin
+            rates = max(rates, prendre_un(o, uid))
+    return rates
+
+
+def ecrire_fiche(chemin, fiche):
+    provisoire = chemin.with_suffix(".tmp")
+    provisoire.write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + "\n")
+    provisoire.replace(chemin)
+
+
+def prendre_un(o, uid):
+    """Rend 0 si le modèle est ici, 1 sinon."""
+    chemin_fiche = FICHES / f"{uid}.json"
+    if chemin_fiche.exists():
+        deja = json.loads(chemin_fiche.read_text())
+        raison = compte_refuse(deja["auteur"], (deja.get("page_auteur") or "").rpartition("/")[2])
+        if raison:
+            print(f"{deja['nom']}, par {deja['auteur']}\n  REFUS : déjà pris, mais compte refusé depuis ({net(raison)}). Ne l'utilise pas.")
+            return 1
+        if deja.get("noai") or deja.get("refus"):
+            print(f"{deja['nom']}, par {deja['auteur']}\n  REFUS : déjà pris, mais {deja.get('refus') or NOAI}. Ne l'utilise pas.")
+            return 1
+        if deja.get("noai") is None:
+            print(f"À CONFIRMER : {deja['nom']}, contrôle NoAI pas encore fait. Rien dans le dépôt avant.")
+        print(f"Déjà pris : {deja['fichier']}\n  fiche : {chemin_fiche}")
+        return 0
+    permis("prise")
+    m = api(f"models/{uid}", controle=True)  # licence et NoAI lus avant la prise : c'est un contrôle
+    r = resume(m)
+    signaler_copies([r], deja_vus())
+    print(f"{r['nom']}, par {r['auteur']}")
+    if not r["licence"] or not m.get("isDownloadable"):
+        print(f"  REFUS : licence « {net((m.get('license') or {}).get('label') or 'aucune')} » ou téléchargement fermé. Seulement CC0, CC-BY, CC-BY-NC et CC-BY-NC-SA.")
+        return 1
+    if r["refus"] and r["refus"].startswith((COMPTE_REFUSE, NOAI)):
+        print(f"  REFUS : {r['refus']}. Sans exception, voir LISEZMOI.md.")
+        return 1
+    if r["refus"] and not o.verifie:
+        print(f"  REFUS : {r['refus']}.\n  Lis la fiche : {r['adresse']}. Si c'est une erreur : --verifie \"<raison>\"")
+        return 1
+    if r["refus"] or r["doute"]:
+        print(f"  ATTENTION : {r['refus'] or r['doute']}")
+    archive = api(f"models/{uid}/download", "prise", memoire=False).get("gltf") or {}
+    if not str(archive.get("url", "")).startswith("https://"):
+        print("  REFUS : pas de version glTF.")
+        return 1
+    dire(f"téléchargement, {archive.get('size', 0) / 1e6:.1f} Mo")
+    MODELES.mkdir(parents=True, exist_ok=True)
+    chemin = MODELES / f"{uid}.zip"
+    provisoire = chemin.with_suffix(".tmp")
+    # L'adresse temporaire passe par l'entrée standard, et n'a pas à traîner dans un journal. Sans la clé.
+    t = subprocess.run(["curl", "-q", "-sSfL", "--proto", "=https", "--max-time", "1800", "-o", str(provisoire), "-K", "-"],
+                       input=f'url = "{archive["url"]}"\n', capture_output=True, text=True)
+    if t.returncode or provisoire.stat().st_size != archive.get("size", provisoire.stat().st_size):
+        provisoire.unlink(missing_ok=True)
+        print("  RATÉ : " + net(re.sub(r"https://\S+", "<adresse>", t.stderr) or "taille reçue différente de celle annoncée", 300))
+        return 1
+    provisoire.replace(chemin)
+    empreinte = hashlib.sha256(chemin.read_bytes()).hexdigest()
+    fiche = {k: r[k] for k in ("identifiant", "nom", "auteur", "licence", "adresse", "triangles", "animations")}
+    fiche |= {"page_auteur": (m.get("user") or {}).get("profileUrl"), "adresse_licence": (m.get("license") or {}).get("url"),
+              "date": datetime.now().astimezone().isoformat(timespec="seconds"), "fichier": str(chemin), "octets": chemin.stat().st_size, "empreinte": empreinte,
+              "avertissement": r["refus"] or r["doute"], "verification": o.verifie,
+              "credit": f"« {r['nom']} » par {r['auteur']}, {r['licence']}, {r['adresse']}"}
+    fiche |= {"noai": False, "controle_ia": fiche["date"]}
+    ecrire_fiche(chemin_fiche, fiche)
+    print(f"  modèle : {chemin}\n  fiche : {chemin_fiche}\n  crédit à recopier : {fiche['credit']}")
+    return 0
+
+
+def comptes(o):
+    """La liste, et les modèles déjà pris chez ces comptes."""
+    print(REFUSES.read_text(encoding="utf-8") if REFUSES.exists() else "aucun compte refusé")
+    en_attente = []
+    for f in sorted(FICHES.glob("*.json")):
+        d = json.loads(f.read_text())
+        if d.get("noai") is None and not d.get("refus"):
+            en_attente.append(f"  {f.stem} | {d['nom']} | {d['auteur']}")
+        raison = compte_refuse(d["auteur"], (d.get("page_auteur") or "").rpartition("/")[2])
+        if d.get("noai") or d.get("refus"):
+            raison = d.get("refus") or NOAI
+        if raison:
+            print(f"DÉJÀ PRIS ({raison}) : {d['nom']}, par {d['auteur']}, {d['date'][:16]}\n  {d['fichier']}\n  fiche : {f}")
+    if en_attente:
+        print(f"À CONFIRMER, contrôle NoAI pas encore fait ({len(en_attente)}) : pas au dépôt")
+        print("\n".join(en_attente))
+
+
+def declarer(o):
+    """Un modèle de Sketchfab venu d'ailleurs (Objaverse, TexVerse) : une fiche, pour le contrôle NoAI. Rien au site."""
+    FICHES.mkdir(exist_ok=True)
+    for x in o.identifiants:
+        m = re.search(r"(?:^|[-/])([0-9a-f]{32})(?:$|[/?#])", x)
+        if not m:
+            arret(f"il faut l'identifiant complet, 32 caractères : {net(x)}")
+        chemin = FICHES / f"{m[1]}.json"
+        if chemin.exists():
+            fiche = json.loads(chemin.read_text())
+            etat_ia = f"REFUS, {fiche['refus']}" if fiche.get("refus") else "REFUS NoAI" if fiche.get("noai") else "à confirmer" if fiche.get("noai") is None else "permis"
+            print(f"{m[1]} : déjà connu, {etat_ia}")
+            continue
+        ecrire_fiche(chemin, {"identifiant": m[1], "nom": "?", "auteur": "?", "licence": None,
+                              "adresse": f"https://sketchfab.com/3d-models/{m[1]}",
+                              "date": datetime.now().astimezone().isoformat(timespec="seconds"),
+                              "fichier": f"pris hors de l'outil, pour : {net(o.pour)}", "hors_outil": True})
+        print(f"{m[1]} : noté, à confirmer")
+
+
+def refuser(o):
+    """Refus décidé à la main : la raison reste dans la fiche. Rien au site."""
+    chemin = FICHES / f"{o.identifiant}.json"
+    if not chemin.exists():
+        arret("pas de fiche ; commence par : sketchfab declarer <identifiant> --pour \"<sujet>\"")
+    fiche = json.loads(chemin.read_text())
+    ecrire_fiche(chemin, fiche | {"refus": net(o.raison, 200), "refus_date": datetime.now().astimezone().isoformat(timespec="seconds")})
+    print(f"{o.identifiant} : REFUS noté, {net(o.raison, 200)}")
+
+
+def controler(o):
+    """Relit la fiche de modèles déjà pris, pour voir si l'auteur interdit l'usage avec une IA."""
+    rang = {uid: i for i, uid in enumerate(o.dabord)}
+    reste = sorted(a_controler(), key=lambda f: rang.get(f.stem, len(rang)))
+    for f in reste[:max(0, min(o.max, 30))]:
+        m = None
+        try:
+            m = api(f"models/{f.stem}", controle=True)
+            noai = sans_ia(m)
+        except SystemExit as e:
+            if e.code != CODE_INTROUVABLE:
+                raise
+            noai = None  # retiré du site depuis : on ne peut plus savoir
+        fiche = json.loads(f.read_text())
+        if fiche.get("hors_outil") and m:  # pris sans l'outil : nom, auteur, licence et origine restaient à lire
+            r = resume(m)
+            fiche |= {k: r[k] for k in ("nom", "auteur", "triangles", "animations")}
+            fiche |= {"licence": r["licence"] or net((m.get("license") or {}).get("label") or "aucune"), "avertissement": r["refus"] or r["doute"],
+                      "page_auteur": (m.get("user") or {}).get("profileUrl"),
+                      "credit": f"« {r['nom']} » par {r['auteur']}, {r['licence'] or 'licence à vérifier'}, {r['adresse']}"}
+        ecrire_fiche(f, fiche | {"noai": noai, "controle_ia": datetime.now().astimezone().isoformat(timespec="seconds")})
+        verdict = "REFUS NoAI" if noai else "retiré du site, à revoir" if noai is None else "permis"
+        if fiche.get("hors_outil") and m and (not licence(m) or fiche["avertissement"]):
+            verdict += f", À VOIR : licence {fiche['licence']}, {fiche['avertissement'] or 'rien sur l’origine'}"
+        print(f"{f.stem} | {fiche['nom']} | {fiche['auteur']} | {verdict}")
+    print(f"reste {max(0, len(reste) - o.max)}")
+
+
+def etat(o):
+    """Ce qui reste avant les plafonds. Ne demande rien au site."""
+    if ARRET.exists():
+        print("TOUT EST ARRÊTÉ. " + ARRET.read_text().strip())
+    lignes, ici = compteur(), time.time()
+    for quoi, limites in PLAFONDS.items():
+        for nombre, fenetre, nom in limites:
+            fait = sum(l["quoi"] == quoi and l["t"] > ici - fenetre for l in lignes)
+            print(f"{quoi}s : {fait} sur {nombre} {nom}")
+        secondes, raison = attente(quoi)
+        print(f"  attendre {duree(secondes)} ({raison})" if secondes else "  permis maintenant")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="sketchfab", description="Modèles libres de Sketchfab. Mode d'emploi : LISEZMOI.md")
+    s = p.add_subparsers(dest="action", required=True)
+    c = s.add_parser("chercher")
+    c.add_argument("mots")
+    c.add_argument("--anime", action="store_true", help="seulement les modèles animés")
+    c.add_argument("--max", type=int, default=24, help=f"nombre de résultats, {MAX_RECHERCHE} au plus")
+    t = s.add_parser("prendre")
+    t.add_argument("identifiants", nargs="+")
+    t.add_argument("--verifie", metavar="RAISON", help="passe un REFUS d'origine, après avoir lu la fiche")
+    s.add_parser("comptes", help="les comptes refusés, et ce qui a déjà été pris chez eux")
+    v = s.add_parser("controler", help="contrôle NoAI des modèles déjà pris")
+    v.add_argument("--max", type=int, default=1)
+    v.add_argument("dabord", nargs="*", help="identifiants à contrôler en premier")
+    d = s.add_parser("declarer", help="un modèle de Sketchfab pris ailleurs, à contrôler")
+    d.add_argument("identifiants", nargs="+")
+    d.add_argument("--pour", metavar="SUJET", required=True)
+    q = s.add_parser("refuser", help="refuse un modèle à la main, avec la raison")
+    q.add_argument("identifiant")
+    q.add_argument("--raison", required=True)
+    s.add_parser("etat", help="ce qui reste avant les plafonds")
+    o = p.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)
+    for d in (RECHERCHES, FICHES):
+        d.mkdir(parents=True, exist_ok=True)
+    return {"chercher": chercher, "prendre": prendre, "comptes": comptes, "etat": etat, "controler": controler, "declarer": declarer, "refuser": refuser}[o.action](o)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
