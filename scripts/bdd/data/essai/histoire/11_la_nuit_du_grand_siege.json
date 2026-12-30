@@ -170,7 +170,9 @@
 		"rarete": "rare"
 	},
 	"passe": "Gaspard a ouvert la porte et n'est pas revenu. Roland a pris le coup qui était pour toi. Tu as gravé son nom.",
-	"a_tester": {},
+	"a_tester": {
+		"commande": "/lieu cour"
+	},
 	"repliques": {
 		"thibault": [
 			{
