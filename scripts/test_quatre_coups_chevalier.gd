@@ -182,7 +182,7 @@ func _la_carte_de_soin() -> void:
 	_s_equiper({"arme": "epee"})
 	_verifier(cartes.donner("soin_allume", "epique") and not proposee.call(), "une seule fois")
 	var textes := ["soin_allume", "soif_de_sang"].map(func(id: String) -> String: return Ameliorations.texte_effet(Catalogue.obtenir_amelioration(id)))
-	_verifier(textes.all(func(texte: String) -> bool: return "15 % au plus" in texte) and "1 % de vie par ennemi touché" in textes[0], "la limite est écrite sur les deux cartes %s" % [textes])
+	_verifier(textes.all(func(texte: String) -> bool: return "15 % au plus" in texte) and "1 % de vie par ennemi" in textes[0], "la limite est écrite sur les deux cartes %s" % [textes])
 	cartes.reinitialiser()
 
 

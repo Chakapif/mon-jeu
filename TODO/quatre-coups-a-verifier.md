@@ -27,7 +27,7 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] Lancer de hache allumé : on suit la hache des yeux pendant ses dix rebonds, 4 s environ, et on la voit revenir.
 - [ ] Dans une foule serrée, on voit qu'elle blesse aussi ceux qu'elle traverse.
 - [ ] Contre un seul ennemi, elle fait l'aller et le retour : pas de déception ?
-- [ ] La carte violette « Soin » : le texte se comprend, et la vie remonte à vue d'œil dans la foule.
+- [ ] La carte violette « Soin » : le texte se comprend, et la vie remonte à vue d'œil dans la foule. Que la touche 4 soigne aussi en cuirasse est écrit en gris, faute de place.
 - [ ] « Soif de sang » : la nouvelle phrase sur les 15 % tient dans la carte.
 - [ ] La force : la hache allumée blesse beaucoup dans une foule serrée (128 coups sur 60 ennemis, 42 éteinte). À régler avec les trois classes, à l'étape 4.
 
