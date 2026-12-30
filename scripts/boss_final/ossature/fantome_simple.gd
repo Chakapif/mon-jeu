@@ -4,7 +4,6 @@ extends Fantome
 
 const Dalle := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const ROUGE := Color(1.0, 0.1, 0.1, 0.45)
 
 var _repere: Node3D
@@ -30,7 +29,7 @@ func _annoncer(joueur: Node3D) -> void:
 
 func _frapper(_joueur: Node3D) -> void:
 	var rayon := float(_reglages["fantome_simple"]["rayon"])
-	EffetsSorts.explosion(get_parent(), _repere.global_position, rayon)
+	EclatsElement.jaillir(get_parent(), element, _repere.global_position, rayon)
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if joueur.global_position.distance_to(_repere.global_position) <= rayon:
 			Punitions.pour(self).appliquer(joueur, element, "fantome", self)

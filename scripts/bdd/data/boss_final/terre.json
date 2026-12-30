@@ -115,10 +115,10 @@
 			"_": "Il rue entre ces deux anneaux : d'abord une ruade de chaque, puis une série au hasard, jamais deux fois la même ruade de suite. Dans une série, la suivante s'annonce « foulee_s » après le choc. « series_longues » : à partir de cette part du dos, « longues_des ». « annonce_s » et « repit_s » (entre deux séries) vont de leur première valeur, à la queue, à la seconde, à la tête. « apres_chute_s » : le répit de celui qui revient. « calme_s » : le répit gagné en brûlant des racines. « secousse_m » : la caméra, au choc.",
 			"anneaux": [1, 28],
 			"annonce_s": [1.15, 0.8],
-			"repit_s": [0.3, 0.1],
+			"repit_s": [0.5, 0.25],
 			"foulee_s": 0.1,
 			"series": [["penche", "cabre"], ["penche", "fouette"], ["cabre", "fouette"], ["cabre", "penche"], ["fouette", "penche"], ["fouette", "cabre"]],
-			"longues_des": 0.2,
+			"longues_des": 0.45,
 			"series_longues": [["penche", "cabre", "fouette"], ["cabre", "fouette", "penche"], ["fouette", "penche", "cabre"], ["penche", "cabre", "penche"]],
 			"apres_chute_s": 1.5,
 			"calme_s": 0.3,
@@ -126,9 +126,10 @@
 			"geste_s": 0.5,
 			"geste_penche_s": 0.9,
 			"penche": {
-				"_": "Il s'incline à « annonce_part » de son angle, puis se couche en « tombe_s », tient « tient_s » et se redresse en « revient_s ». Passé la part « glisse_des » de l'angle, on glisse, sauf à « a_l_abri_m » du milieu, du côté haut. « annonce_fois » : on a un peu plus de temps, il faut courir.",
+				"_": "Il s'incline à « annonce_part » de son angle, puis se couche en « tombe_s », tient « tient_s » et se redresse en « revient_s ». Passé la part « glisse_des » de l'angle, on glisse, sauf à « a_l_abri_m » du milieu, du côté haut. « annonce_s » : le temps de courir d'un bord à l'autre, le même de la queue à la tête (à la place de celui du rodéo). « incline_s » : en combien de temps il s'incline, pour qu'on voie tout de suite de quel côté courir.",
 				"angle": 38.0,
-				"annonce_fois": 1.15,
+				"annonce_s": 2.5,
+				"incline_s": 0.8,
 				"annonce_part": 0.45,
 				"tombe_s": 0.2,
 				"tient_s": 0.6,
@@ -139,13 +140,14 @@
 				"a_l_abri_m": 1.8
 			},
 			"cabre": {
-				"_": "Une bosse part « depart_m » devant et descend le dos ; elle passe sous le héros à la fin de l'annonce. Haute de « hauteur_loin_m » au loin, « hauteur_m » sous ses pieds. Ses pieds doivent être à « saut_m » du dos quand elle passe (un saut monte à 1,56 m et dure 0,83 s).",
+				"_": "Une bosse part « depart_m » devant et descend le dos ; elle passe sous le héros à la fin de l'annonce. Haute de « hauteur_loin_m » au loin, « hauteur_m » sous ses pieds. Ses pieds doivent être à « saut_m » du dos quand elle passe (un saut monte à 1,56 m et dure 0,83 s). « apres_penche_s » : juste après une penchée, elle ne passe pas moins de ce temps après qu'il s'est redressé (choix provisoire : sauter d'un dos qui se redresse ne monte pas assez).",
 				"depart_m": 34.0,
 				"demi_largeur_m": 10.0,
 				"hauteur_loin_m": 6.5,
 				"hauteur_m": 0.95,
 				"secousse_m": 0.14,
 				"saut_m": 0.3,
+				"apres_penche_s": 0.4,
 				"retombe_s": 0.6
 			},
 			"fouette": {
@@ -250,6 +252,12 @@
 		},
 		"repos_s": 3.0,
 		"lumiere_portee": 14.0
+	},
+	"renvoi": {
+		"_": "Le temps est fini : il recrache le héros (renvoi_du_ver.gd). Le noir de sa gueule vient en « noir_s ». Vu de « camera_m », il sort du sable, la gueule à « gueule_m », se ravale « hoquet_s », puis crache le héros à « jete_m », « jete_haut_m » plus haut (4 : son vol monte à 8 m au-dessus du sable ; 3,5 n'y arrivait pas), en « vol_s » et « tours » tours sur lui-même. Le sable couvre la vue dans les dernières « sable_s ». Les angles : « camera_deg » passe entre deux colonnes, « crache_deg » part de la caméra.",
+		"noir_s": 0.35, "hoquet_s": 0.7, "vol_s": 1.5, "sable_s": 0.35,
+		"gueule_m": 6.5, "gerbe_m": 4.5, "jete_m": 9.0, "jete_haut_m": 4.0, "tours": 1.25,
+		"camera_deg": 54, "camera_m": 15.0, "camera_haut_m": 2.6, "camera_fov": 60, "crache_deg": 65
 	},
 	"fin": { "recrache_vitesse": 16.0, "autel_apres_s": 2.0 },
 	"fantome": {

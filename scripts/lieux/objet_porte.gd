@@ -28,6 +28,8 @@ var en_vol := false
 var prenable := true
 ## Ce qui se lit à portée, à la place de « prendre <nom> ».
 var texte := ""
+## Pas prenable : pourquoi, lu à portée et dit à l'écran si on essaie quand même ("" : rien).
+var pourquoi_pas := ""
 
 var zone: Area3D
 
@@ -49,7 +51,11 @@ static func creer(quelle_sorte: String, modele: Node3D) -> Node3D:
 
 func _ready() -> void:
 	add_to_group(GROUPE)
-	zone = ZoneACliquer.poser(self, Vector3(1.1, 1.1, 1.1), float(reglages()["commun"]["portee_m"]), _ce_qu_on_lit, _au_clic)
+	# Un objet fin (lance, torche) a sa propre boîte, plus grande que lui : sinon, on le manque.
+	var taille: Array = fiche.get("zone_m", reglages()["commun"]["zone_m"])
+	zone = ZoneACliquer.poser(self, Vector3(taille[0], taille[1], taille[2]), float(reglages()["commun"]["portee_m"]), _ce_qu_on_lit, _au_clic)
+	zone.refus = func() -> String: return pourquoi_pas if libre() and not prenable else ""
+	get_node("/root/Debug").noter("porter", "%s : à prendre, zone de %s m" % [sorte, taille])
 
 
 func libre() -> bool:
@@ -86,3 +92,9 @@ func _ce_qu_on_lit() -> String:
 func _au_clic() -> bool:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	return heros != null and (load("res://scripts/lieux/porteur.gd") as GDScript).de(heros).prendre(self)
+
+
+## Pourquoi le dernier clic n'a rien fait (butin_joueur.gd l'écrit au journal).
+func raison_du_refus() -> String:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	return "" if heros == null else (load("res://scripts/lieux/porteur.gd") as GDScript).de(heros).refus

@@ -98,6 +98,7 @@ const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
+const CHEMIN_GARE := "res://scripts/bdd/data/gare.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
 const CHEMIN_HORLOGE := "res://scripts/bdd/data/horloge_du_monde.json"
@@ -149,6 +150,7 @@ static var _geants: Dictionary = {}
 static var _horloge: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
+static var _gare: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
@@ -207,6 +209,7 @@ static func _assurer_chargement() -> void:
 		_qualites[qualite["id"]] = qualite
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
+	_gare = _lire_reglages(CHEMIN_GARE, "gare")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_horloge = _lire_reglages(CHEMIN_HORLOGE, "horloge_du_monde")
@@ -955,6 +958,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
 		"enchanteur": bool(p.get("enchanteur", false)),
 		"montreur": bool(p.get("montreur", false)),
+		"chauffeur": bool(p.get("chauffeur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
@@ -977,6 +981,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"mort": animations.get("mort", "Death_A"),
 		},
 		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
+		"reactions": p.get("reactions", {}),  # {"tisseombre": {"phrase"...}} (tisseombre.gd)
 		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
 		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
@@ -1144,6 +1149,12 @@ static func reglages_outils() -> Dictionary:
 static func reglages_murs() -> Dictionary:
 	_assurer_chargement()
 	return _murs
+
+
+## Où mène le train de cette carte, et comment il roule (gare.gd).
+static func reglages_gare() -> Dictionary:
+	_assurer_chargement()
+	return _gare
 
 
 ## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).

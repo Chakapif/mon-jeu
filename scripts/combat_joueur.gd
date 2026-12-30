@@ -82,6 +82,7 @@ signal mana_insuffisant(capacite: Dictionary)
 ## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
 signal coup_porte(cible: Node3D, degats: int)
 
+const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -113,6 +114,10 @@ const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbi
 const CASE_DE_SURVIE := 4
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+## Contre un créneau ou un parapet, le héros se penche : il regarde de ses yeux, la tête
+## passée au-dessus (choix d'essai, à revoir).
+const HAUTEUR_OEIL := 1.6
+const PENCHE_M := 0.9
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
 const HAUTEUR_MELEE := 2.0
 
@@ -178,7 +183,7 @@ var sorts_talents: Node
 ## La façon de jouer en cours (facons_de_jouer.gd), ou null. Elle répond à ce qu'elle veut
 ## parmi : toucher(index) -> bool, interdit(capacite) -> bool, presser(capacite) -> Dictionary,
 ## refus(capacite) -> String, appliquer(capacite, cible) -> bool, facteur(id) -> float,
-## part_recue() -> float, limiter(perte) -> int, tout_arreter().
+## part_recue() -> float, limiter(perte) -> int, insaisissable() -> bool, tout_arreter().
 var facon: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
@@ -283,7 +288,7 @@ func lancer(id: String) -> bool:
 	if not est_vivant() or _en_mort():
 		return _refuser(capacite, "mort")
 	if longue_vue_en_main:
-		joueur.tenir_la_longue_vue(false)  # l'arme est équipée : le coup part tout de suite
+		joueur.tenir_la_longue_vue(false, "Tu attaques")  # l'arme est équipée : le coup part tout de suite
 	if _vol_interdit(capacite):
 		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main \
 			else "façon de jouer" if _demander(&"interdit", [capacite], false) else "vol")
@@ -454,9 +459,15 @@ func bouclier_leve() -> bool:
 	return _bouclier > 0.0
 
 
-## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe.
+## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe, Dispersion.
 func protege() -> bool:
-	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege()
+	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege() \
+		or insaisissable()
+
+
+## Vrai quand sa façon de jouer le met hors de prise : ni étourdi, ni repoussé (Dispersion).
+func insaisissable() -> bool:
+	return bool(_demander(&"insaisissable", [], false))
 
 
 ## Vrai pendant le dash.
@@ -1066,6 +1077,7 @@ func _tirer(ecart := 0.0) -> void:
 		direction = -get_viewport().get_camera_3d().global_basis.z
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
+		depart = _oeil(_cible.global_position)  # penché par-dessus le créneau, s'il y en a un
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile: Projectile = FlecheExplosive.new() if _en_cours.has("meche_s") else Projectile.new()
 	projectile.direction = direction.rotated(Vector3.UP, ecart)
@@ -1126,6 +1138,7 @@ func _foudroyer() -> void:
 	if is_instance_valid(_cible) and _cible.est_vivant() \
 			and (_peut_viser(_cible, _en_cours) or _cible_designee and _en_vue(_cible)):
 		touche = _cible
+		depart = _oeil(touche.global_position)
 		arrivee = touche.global_position + HAUTEUR_TIR
 	else:
 		var mur := Explosion.obstacle(monde, depart, arrivee)
@@ -1313,7 +1326,23 @@ func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
 	# Au millimètre près : la limite de portée reste à portée.
 	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0) + 0.01):
 		return "Trop loin"
-	return "" if _en_vue(ennemi) else "Pas de vue"
+	if _en_vue(ennemi):
+		return ""
+	_noter_ce_qui_bouche(ennemi)
+	return "Pas de vue"
+
+
+# Chaque « Pas de vue » dit au journal ce qui bouche, et où.
+func _noter_ce_qui_bouche(ennemi: Node3D) -> void:
+	var debug := get_node("/root/Debug")
+	var depart := _oeil(ennemi.global_position)
+	var bouche := Explosion.obstacle(_joueur.get_parent(), depart, ennemi.global_position + HAUTEUR_TIR, ennemi)
+	var quoi := "rien"
+	if not bouche.is_empty():
+		var corps: Object = bouche["collider"]
+		var forme: Node = corps.shape_owner_get_owner(corps.shape_find_owner(bouche["shape"])) if corps is CollisionObject3D else null
+		quoi = "%s (%s) en (%.1f, %.1f, %.1f)" % [corps.get("name"), forme.name if forme != null else "?", bouche["position"].x, bouche["position"].y, bouche["position"].z]
+	debug.noter("combat", "pas de vue sur %s depuis (%.1f, %.1f, %.1f) : %s bouche" % [debug.id_de(ennemi), depart.x, depart.y, depart.z, quoi])
 
 
 # Pour un sort à distance, depuis les pieds du tireur. Pour le dragon toujours
@@ -1325,8 +1354,23 @@ func _trop_loin(ennemi: Node3D, depuis: Vector3, portee: float) -> bool:
 
 
 func _en_vue(ennemi: Node3D) -> bool:
-	return Explosion.voit(_joueur.get_parent(), _joueur.global_position + HAUTEUR_TIR,
+	return Explosion.voit(_joueur.get_parent(), _oeil(ennemi.global_position),
 		ennemi.global_position + HAUTEUR_TIR, ennemi)
+
+
+## D'où le héros regarde vers [param vers] : à hauteur de tir, ou penché par-dessus le
+## créneau qu'il a juste devant lui, à la ceinture (Calques.CRENEAUX).
+func _oeil(vers: Vector3) -> Vector3:
+	var tir := _joueur.global_position + HAUTEUR_TIR
+	var plat := Vector3(vers.x - tir.x, 0.0, vers.z - tir.z)
+	if plat.length() < 0.01 or not _joueur.is_inside_tree():
+		return tir
+	plat = plat.normalized()
+	var ceinture := _joueur.global_position + Vector3.UP * 0.6
+	var requete := PhysicsRayQueryParameters3D.create(ceinture, ceinture + plat * PENCHE_M, Calques.CRENEAUX)
+	if _joueur.get_world_3d().direct_space_state.intersect_ray(requete).is_empty():
+		return tir
+	return _joueur.global_position + Vector3.UP * HAUTEUR_OEIL + plat * PENCHE_M
 
 
 # Un sort à distance monte et descend, mais ne traverse pas le décor ; la mêlée,
@@ -1349,7 +1393,7 @@ func _attaquable(ennemi: Node3D) -> bool:
 	if ennemi.has_method("est_neutre") and ennemi.est_neutre() \
 			or ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
 		return false
-	return ennemi.est_vivant() and not Coulisses.y_est(ennemi)
+	return ennemi.est_vivant() and not Coulisses.y_est(ennemi) and not (ennemi.has_method("refuser") and ennemi.epargne != "")
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:

@@ -42,6 +42,7 @@ class Piece:
 		self.nom = nom
 		self.points, self.faces, self.uv, self.matieres, self.tons, self.mousses = [], [], [], [], [], []
 		self.chocs = []  # collisions : voir choc() et choc_plein()
+		self.torches = []  # (place, angle autour de y) : forteresse.py y pose scenes/chateau_nord/torche.tscn
 
 	def face(self, pts, uvs, matiere, ton=1.0, mousse=0.0):
 		debut = len(self.points)
@@ -77,6 +78,8 @@ class Piece:
 				self.choc_plein(c["nom"], [ou @ p for p in c["points"]])
 			else:
 				self.choc(c["nom"], ou @ c["milieu"], c["taille"], c["angle"] + angle)
+		for lieu, cap in autre.torches:
+			self.torches.append((ou @ Vector(lieu), cap + angle))
 
 	def evider(self, plans):
 		"""Retire ce qui est dans un volume convexe : liste de (normale vers dehors, distance)."""
@@ -299,9 +302,11 @@ def merlons(P, x0, x1, z, y, ep, larg=1.15, vide=.75, haut=1.25, axe="x", chocs=
 		a = x0 + i * pas + w / 2 + Q(-.05, .05)
 		c = (a, y, z) if axe == "x" else (z, y, a)
 		t = (w, h, ep) if axe == "x" else (ep, h, w)
+		ecrete = R.random() < .10  # un merlon écrêté
 		if chocs:
-			P.choc("CollisionMerlon", (c[0], y + h / 2, c[2]), t)
-		if R.random() < .10:  # un merlon écrêté
+			hc = (h * .55 if ecrete else h + .18) if chocs == "ajustes" else h  # ajustés : le chapeau compte
+			P.choc("CollisionCreneau" if chocs == "ajustes" else "CollisionMerlon", (c[0], y + hc / 2, c[2]), (t[0], hc, t[2]))
+		if ecrete:
 			boite(P, c, (t[0], h * .55, t[2]), "pierre", sub=(2, 1, 1), desordre=.12, ton=Q(.85, 1), faces="xXYzZ")
 			continue
 		boite(P, c, t, "pierre", sub=(2, 2, 1) if axe == "x" else (1, 2, 2), desordre=.03, bruit=.05, taille=.6, ton=Q(.88, 1.05), faces="xXzZ")

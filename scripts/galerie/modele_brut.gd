@@ -10,7 +10,8 @@ const IMAGES := [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, B
 	BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION, BaseMaterial3D.TEXTURE_EMISSION]
 
 
-## Le modèle, ou null si le fichier est vide ou abîmé.
+## Le modèle, ou null si le fichier est vide ou abîmé. [param cote_max] : côté des images,
+## au plus ; 0 les garde telles quelles.
 static func charger(octets: PackedByteArray, cote_max: int) -> Node3D:
 	if octets.size() < 20 or octets.slice(0, 4).get_string_from_ascii() != "glTF" \
 			or octets.decode_u32(8) != octets.size():
@@ -47,7 +48,7 @@ static func _compressee(texture: Texture2D, relief: bool, cote_max: int) -> Text
 	if image == null or image.is_compressed():
 		return texture
 	var cote := maxi(image.get_width(), image.get_height())
-	if cote > cote_max:
+	if cote_max > 0 and cote > cote_max:
 		image.resize(maxi(image.get_width() * cote_max / cote, 4), maxi(image.get_height() * cote_max / cote, 4),
 			Image.INTERPOLATE_LANCZOS)
 	image.generate_mipmaps(relief)

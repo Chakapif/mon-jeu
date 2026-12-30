@@ -1,0 +1,305 @@
+{
+	"_lisez_moi": "Les quêtes 1 à 3 sur la carte d'essai (scripts/histoire/acte1a/). Ce que les fiches ne savent pas dire : la vague qu'on appelle quand le héros est à la forteresse, le mur des noms dans la cour, les tables, les portes et l'enfant du village vide. Mètres et secondes. Tout est provisoire (choix provisoires, histoire-acte1a).",
+	"pluie": {
+		"_": "Quête 1, et la route de la quête 2 : il pleut autour du héros (pluie.gd). « quand » : quête -> ses étapes, [] pour toutes.",
+		"quand": {
+			"01_trois_tas_d_os": [],
+			"02_la_porte": [
+				"route"
+			]
+		},
+		"gouttes": 1800,
+		"duree_s": 0.9,
+		"etendue_m": 16.0,
+		"haut_m": 11.0,
+		"vitesse": 14.0,
+		"longueur_m": 0.55,
+		"couleur": "b8c4d066"
+	},
+	"nuit": {
+		"_": "Quête 2 (nuit.gd) : la carte n'a pas d'heure, on baisse le soleil, la lumière ambiante et la luminosité. « part » : ce qu'il en reste la nuit. Avant les torches : 0.12, 0.35, 0.7 (trop sombre, on ne voyait rien).",
+		"quand": {
+			"02_la_porte": [
+				"portes",
+				"vague"
+			]
+		},
+		"part": {
+			"light_energy": 0.2,
+			"ambient_light_energy": 0.5,
+			"adjustment_brightness": 0.82
+		},
+		"tombe_s": 8.0,
+		"leve_s": 12.0
+	},
+	"torches": {
+		"_": "Quête 2 (torches.gd) : allumées la nuit, dans la cour (x, z) et de part et d'autre de chaque porte, dedans et dehors (écart au bord du passage, recul devant et derrière). énergie, portée, couleur : leur lumière. allume_s : le temps de s'allumer ou de s'éteindre.",
+		"cour": [
+			[
+				72,
+				-20
+			],
+			[
+				86,
+				-20
+			],
+			[
+				100,
+				-20
+			],
+			[
+				112,
+				-20
+			],
+			[
+				72,
+				0
+			],
+			[
+				86,
+				0
+			],
+			[
+				100,
+				0
+			],
+			[
+				112,
+				0
+			],
+			[
+				76,
+				20
+			],
+			[
+				88,
+				20
+			],
+			[
+				100,
+				20
+			],
+			[
+				112,
+				20
+			]
+		],
+		"porte_ecart_m": 1.0,
+		"porte_recul_m": 2.0,
+		"hauteur_m": 2.3,
+		"energie": 3.0,
+		"portee_m": 11.0,
+		"couleur": "ffa04a",
+		"allume_s": 3.0
+	},
+	"vague": {
+		"_": "Quête 2 (porte.gd). « portes » : le héros à moins de « pres_m » du château, la cloche sonne, la nuit tombe et on appelle la vague de l'horloge du monde ; une porte refermée, ou « minute_s » sans rien, et elle arrive. Elle a toujours « ennemis » ennemis et vient pour la porte (intention « porte »). « vague » : refusée, on réessaie toutes les « reessai_s », et au bout de « secours_s » une vague simple part (vagues.gd). « mur » : Roland vient vers le héros à « roland_vitesse ».",
+		"quete": "02_la_porte",
+		"etape": "vague",
+		"centre": [
+			90,
+			0
+		],
+		"pres_m": 70.0,
+		"reessai_s": 15.0,
+		"secours_s": 8.0,
+		"minute_s": 60.0,
+		"roland_vitesse": 2.4,
+		"ennemis": 11
+	},
+	"mur": {
+		"_": "Le mur des noms, dans la cour. Les anciens : ceux d'avant le joueur, cent ans de héros, usés. Puis les héros tombés du joueur (le compte), puis le héros en vie, une fois que Roland l'a gravé (fait:nom_grave). « places » : les noms qui tiennent sur la face ; au-delà, l'écriture se serre.",
+		"place": [
+			81.0,
+			0.0,
+			9.0
+		],
+		"tour_deg": 100.0,
+		"largeur_m": 4.2,
+		"hauteur_m": 2.7,
+		"epaisseur_m": 0.55,
+		"colonnes": 4,
+		"rangees": 13,
+		"marge_m": 0.22,
+		"taille_lettre_m": 0.07,
+		"couleur_gravure": "26221e",
+		"couleur_usee": "6b645a",
+		"grave_s": 2.5,
+		"anciens": [
+			"Aubin",
+			"Héloïse",
+			"Gauvain",
+			"Bertrand",
+			"Ysolde",
+			"Amaury",
+			"Clothilde",
+			"Enguerrand",
+			"Jehan",
+			"Mahaut",
+			"Thierry",
+			"Aliénor",
+			"Godefroy",
+			"Perceval",
+			"Ermengarde",
+			"Raoul",
+			"Bérenger",
+			"Adélaïde",
+			"Hugues",
+			"Gisèle",
+			"Foulques",
+			"Isabeau",
+			"Tancrède",
+			"Aude",
+			"Lothaire",
+			"Blanche",
+			"Anseau",
+			"Pétronille",
+			"Guiraud",
+			"Sibylle",
+			"Arnaud",
+			"Mélisende",
+			"Garin",
+			"Ide",
+			"Baudouin",
+			"Oriane",
+			"Renaud",
+			"Clémence",
+			"Évrard",
+			"Margot",
+			"Hélie",
+			"Bertille",
+			"Odon",
+			"Agnès"
+		]
+	},
+	"village": {
+		"_": "Repère du village : celui du lieu « village_abandonne » s'il est sur la carte, sinon « secours » (sa place dans data/lieux_vivants/village_abandonne.json). Places dans ce repère, l'entrée vers +z.",
+		"lieu": "village_abandonne",
+		"secours": {
+			"x": 66.0,
+			"z": 150.0,
+			"cap_deg": -140.0
+		},
+		"quete": "03_le_village_vide",
+		"tables": [
+			{
+				"x": 2.0,
+				"z": 6.5,
+				"tour_deg": 15.0,
+				"longueur_m": 3.2,
+				"couverts": 6,
+				"renversees": [
+					2
+				]
+			},
+			{
+				"x": -2.6,
+				"z": -6.8,
+				"tour_deg": 95.0,
+				"longueur_m": 2.4,
+				"couverts": 4,
+				"renversees": []
+			}
+		],
+		"tables_vues_m": 4.0,
+		"portes": [
+			{
+				"x": -6.0,
+				"z": 12.0,
+				"tour_deg": 110.0,
+				"couchee": true
+			},
+			{
+				"x": 9.0,
+				"z": 1.6,
+				"tour_deg": -70.0,
+				"couchee": false
+			},
+			{
+				"x": 7.2,
+				"z": -13.4,
+				"tour_deg": 20.0,
+				"couchee": true
+			}
+		],
+		"portes_vues_m": 3.0,
+		"griffures": 9,
+		"plancher": {
+			"x": -8.2,
+			"z": 6.0,
+			"tour_deg": 20.0,
+			"largeur_m": 2.6,
+			"profondeur_m": 2.2,
+			"haut_m": 0.55
+		},
+		"trappe_m": 1.8,
+		"_consignes": "Ce que dit l'objectif une fois la trappe ouverte, à la place de la fiche : « suit », le repère est sur Isaure ; « attend », sur l'enfant.",
+		"consignes": {
+			"suit": {"journal": "Emmène l'enfant chez Isaure, au marché. Ne le distance pas.", "ou": "chez Isaure, au marché de la forteresse"},
+			"attend": {"journal": "L'enfant s'est arrêté. Va le chercher, ou pars sans lui.", "ou": "l'enfant, derrière toi"}
+		},
+		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ». « vitesse » : un peu moins que le héros (10 m/s) ; à courir tout droit, on le perd.",
+		"enfant": {
+			"modele": "res://assets/habitants/thibault.glb",
+			"echelle": 0.58,
+			"vitesse": 8.6,
+			"suit_m": 24.0,
+			"pres_m": 1.8,
+			"avec_m": 14.0,
+			"laisse_m": 40.0,
+			"isaure": [
+				77.0,
+				0.0,
+				-15.2
+			],
+			"arrivee_m": 16.0,
+			"assis": [
+				79.4,
+				0.0,
+				-13.2
+			],
+			"assis_tour_deg": 200.0
+		},
+		"_embuscade": "Ils sortent du village quand l'enfant suit le héros à « loin_m » du milieu du village. Une seule fois par héros (mémoire : fait:embuscade_village).",
+		"embuscade": {
+			"loin_m": 34.0,
+			"qui": [
+				"squelette_bretteur",
+				"squelette_bretteur",
+				"squelette_guerrier"
+			],
+			"derriere_m": 14.0
+		},
+		"phrases": {
+			"trappe": [
+				{
+					"qui": "",
+					"texte": "Un enfant. Vivant. Les mains sur la bouche.",
+					"voix": ""
+				}
+			],
+			"suit": [
+				{
+					"qui": "",
+					"texte": "Il se lève. Il ne lâche pas ta cape.",
+					"voix": ""
+				}
+			],
+			"attend": [
+				{
+					"qui": "",
+					"texte": "Il s'est arrêté. Il ne te quitte pas des yeux.",
+					"voix": ""
+				}
+			],
+			"embuscade": [
+				{
+					"qui": "",
+					"texte": "Derrière vous, les portes s'ouvrent.",
+					"voix": ""
+				}
+			]
+		},
+		"_portes_places": "La première, couchée dans l'herbe à plus de 6 m de la trappe et loin du feu de la maison : la regarder n'ouvre pas aussi la trappe."
+	}
+}

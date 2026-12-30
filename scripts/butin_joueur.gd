@@ -13,7 +13,6 @@ extends Node
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
-const LongueVue := preload("res://scripts/longue_vue.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const PierreDuBaton := preload("res://scripts/pierre_du_baton.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
@@ -30,7 +29,7 @@ const DUREE_MESSAGE := 3.0
 ## Système (data/systemes.json) : ce qui est sous le curseur passe en premier.
 const SYSTEME_VISE := "clic_ce_qui_est_vise"
 ## Ce qu'un clic droit bref peut viser (premier_sous).
-enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS }
+enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS, DEPOUILLE }
 ## Qui est à portée, et qui le dit : regardé toutes les tant de secondes, ou dès que le héros
 ## a fait un demi-mètre.
 const ENTRE_DEUX_REGARDS := 0.1
@@ -239,7 +238,8 @@ func sous_le_curseur(point: Vector2) -> Vise:
 
 
 # Dans l'ordre : le personnage, ce qui s'ouvre et l'arbre à portée, l'ennemi (même un
-# peu à côté : il bouge), le corps à portée. Trop loin ne passe qu'après tout cela.
+# peu à côté : il bouge), le corps à portée, puis le corps déjà vide, pour l'équarrisseur.
+# Trop loin ne passe qu'après tout cela.
 # En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
 # à couper du bois.
 func _chercher_sous(point: Vector2) -> Vise:
@@ -267,6 +267,8 @@ func _chercher_sous(point: Vector2) -> Vise:
 		return Vise.ENNEMI
 	if corps != null and a_portee(corps):
 		return Vise.CORPS
+	if _depouille_sous(point):
+		return Vise.DEPOUILLE
 	if objet != null:
 		return Vise.OBJET
 	return Vise.CORPS if corps != null else Vise.RIEN
@@ -296,7 +298,13 @@ func _sur_clic(point: Vector2) -> void:
 
 
 func _clic_pour_un_metier(point: Vector2) -> bool:
-	return _arbre_a_portee(point) != null
+	return _arbre_a_portee(point) != null or _depouille_sous(point)
+
+
+# Vrai si un clic à cet endroit dépècerait un corps vide (equarrisseur.gd).
+func _depouille_sous(point: Vector2) -> bool:
+	return get_tree().get_nodes_in_group(Bucheron.GROUPE).any(func(metier: Node) -> bool:
+		return metier._joueur == _joueur and metier.has_method("corps_sous") and metier.corps_sous(point) != null)
 
 
 # L'arbre ou le rocher qu'un clic à cet endroit ferait travailler, ou null.
@@ -311,6 +319,8 @@ func _arbre_a_portee(point: Vector2) -> Node3D:
 # tourner la vue n'ouvre rien.
 func _ouvrir_sous(point: Vector2) -> void:
 	var objet := ToucheFouiller.sous(self, point)
+	if objet == null and _donnees.personnage.est_vivant():
+		_noter_visee_a_cote()
 	if objet == null or not _donnees.personnage.est_vivant():
 		return
 	if Catalogue.systeme_actif(SYSTEME_VISE):
@@ -321,10 +331,28 @@ func _ouvrir_sous(point: Vector2) -> void:
 	var suite := "trop loin"
 	if objet.a_portee():
 		suite = "utilisé" if objet.clic_droit() else "refusé"
+		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
+			suite += ", " + objet.get_parent().raison_du_refus()
 	else:
-		message("Trop loin")
+		# La vraie raison (zone_a_cliquer.gd) : « trop loin » seulement s'il l'est.
+		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		message("Trop loin" if suite.begins_with("trop loin") else suite.substr(0, 1).to_upper() + suite.substr(1))
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
+
+
+# Un clic droit qui ne touche rien, alors qu'un texte « Clic droit : » s'affiche : il a visé
+# à côté. Le plus proche de ceux qu'on pouvait prendre ou ouvrir.
+func _noter_visee_a_cote() -> void:
+	var proche: Node3D = null
+	for zone: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
+		if zone is Node3D and zone.has_method("invite") and zone.a_portee() and (proche == null \
+				or _joueur.global_position.distance_to(zone.global_position) < _joueur.global_position.distance_to(proche.global_position)):
+			proche = zone
+	if proche != null:
+		var debug := get_node("/root/Debug")
+		debug.noter("clic_droit", "%s : visée à côté, à %.1f m (%s)" % [debug.id_et_lieu(proche),
+			_joueur.global_position.distance_to(proche.global_position), proche.invite()])
 
 
 ## Vrai si ce point vise un ennemi, un corps ou un arbre à portée : une porte ouverte leur
@@ -532,9 +560,9 @@ func _outil_en_plus(corps: Node3D) -> void:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
-	# La longue-vue à sa place : en main, ou rangée. L'arme reste équipée.
-	if objet.get("type", "") == "outil" and personnage.equipement.obtenir(objet["emplacement"]) == cle:
-		_donnees.tenir_la_longue_vue(not _donnees.longue_vue_en_main)
+	if _donnees.est_une_longue_vue(cle):  # en main, ou rangée ; l'arme reste équipée
+		if _donnees.basculer_la_longue_vue(cle):
+			get_node("/root/Sauvegarde").demander_sauvegarde()
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
@@ -546,8 +574,7 @@ func utiliser(cle: String) -> void:
 			get_node("/root/Debug").noter("objet", "refusé : %s, %s" % [cle, refus.to_lower()])
 			return
 		var bouclier: String = personnage.equipement.obtenir("bouclier")
-		if _donnees.equiper(objet["emplacement"], cle) and objet["type"] == "outil":
-			message("%s à sa place, dans ton profil. %s : regarder" % [objet["nom"], LongueVue.touche()])
+		_donnees.equiper(objet["emplacement"], cle)
 		if bouclier != "" and personnage.equipement.obtenir("bouclier") == "":
 			message("Arme à deux mains : ton bouclier est dans le sac")
 	elif rendu != Vector2i.ZERO:
@@ -614,10 +641,14 @@ func _changer_la_protection(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-## Clic droit sur un objet porté, dans le profil : il va dans le sac.
+## Clic droit sur un objet porté, dans le profil : il va dans le sac. La longue-vue, elle, s'allume ou
+## s'éteint, comme partout.
 func enlever(emplacement: String) -> void:
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
 	if cle == "" or not _donnees.personnage.est_vivant():
+		return
+	if emplacement == _donnees.PLACE_LONGUE_VUE:
+		utiliser(cle)
 		return
 	if _donnees.personnage.equipement.est_pretee(emplacement):
 		message(_donnees.TENUE_PRETEE, Color(1.0, 0.5, 0.4))

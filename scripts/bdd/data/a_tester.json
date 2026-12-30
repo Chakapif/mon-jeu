@@ -1,61 +1,663 @@
 {
 	"_lisez_moi": "La liste « À tester », à droite sous la minimap (scripts/liste_a_tester.gd). Livrée avec le jeu, la même pour tout le monde, refaite à chaque version. Un fichier a_tester.jsonl chez le joueur, avec --terminal, passe avant elle, sur les cartes pour lesquelles il a des lignes. Ce que chacun coche reste chez lui. Mode d'emploi : scripts/README_debug.md. Contrôle : test_a_tester_livree.gd.",
 	"_version": "La version du jeu à laquelle va cette liste, en clair.",
-	"version": "30 décembre 2026, après-midi",
+	"version": "30 décembre 2026, soir",
 	"_listes": "Une liste par carte qui a le panneau (scripts/cartes.gd) ; une carte absente n'en a pas. « allumee » : true, elle se montre à l'ouverture de la carte ; false, F2 y montre les fiches d'essai.",
 	"_lignes": "« id » : un nom à soi. « texte » : une seule action, 60 signes au plus ; le reste se lit au survol, dans la fiche. Le bouton « Y aller » : « lieu » [x, y, z] déplace le héros, « commande » (« /vague 5 ») lance ; les deux ensemble, le lieu d'abord. « retour » : la commande qui défait la première, le bouton devient « Revenir ». « fiche » : une fiche d'essai (fiches_essais/), qui donne ce que la ligne ne dit pas et l'explication au survol. Pour se cocher : « trace », cherchée dans le journal de partie, sinon \"au_clic\": true. Rien à lancer : \"sans_bouton\": true. Écrit pour quelqu'un qui découvre : ni prénom de joueur, ni parole de quelqu'un, ni chemin.",
 	"listes": {
 		"essai": {
 			"allumee": true,
 			"lignes": [
-				{"id": "feux", "fiche": "lieu_feux", "texte": "Allume le premier feu d'alarme avec la torche"},
-				{"id": "kraken", "fiche": "vieux_poulpe", "texte": "Combats le Kraken, devenu un poulpe géant", "trace": "\\[boss eau\\] phase [2-9]", "retour": "/phase 0"},
-				{"id": "maison", "texte": "Visite la maison de rondins, puis coche", "lieu": [26.6, 1.5, 140], "au_clic": true},
-				{"id": "meubles", "texte": "Touche H puis 1 : un sol. Touche 5 : un lit dessus", "commande": "/objet_donner buche 40", "trace": "\\[butin\\] construit \\((lit|armoire)\\)"},
-				{"id": "lit", "fiche": "lit_de_repos", "texte": "Dors dans le lit : clic droit", "trace": "\\[lit\\] s'allonge"},
-				{"id": "combat_final", "texte": "Combats Sauron dans le Néant", "commande": "/phase 1", "trace": "\\[boss final\\] étape", "retour": "/phase 0"},
-				{"id": "sauron", "fiche": "retour_du_sorcier", "texte": "Traverse le portail de Sauron, pour de vrai", "commande": "/lieu sorcier ouvert", "trace": "\\[lieu\\] sorcier : parti au combat"},
-				{"id": "siege", "fiche": "grand_siege", "texte": "Tiens le mur une nuit, sur la carte du siège", "trace": "\\[carte\\] /lieu siege"},
-				{"id": "necromancien", "fiche": "necromancien", "texte": "Abats le nécromancien avant ses squelettes"},
-				{"id": "orages", "fiche": "cercle_des_orages", "texte": "Plante une lance près du gardien des orages"},
-				{"id": "garm", "fiche": "essai_garm", "texte": "Enroule la chaîne de Garm autour des pierres"},
-				{"id": "dragons", "fiche": "duel_dragons", "texte": "Fais charger Cethiel dans un rocher", "trace": "\\[duel\\] roche de Cethiel ouverte"},
-				{"id": "couvee", "fiche": "dragonnets", "texte": "Abats les deux infernaux sortis des cratères de Cethiel"},
-				{"id": "runes", "fiche": "runes_a_parer", "texte": "Runes dorées : bouclier quand l'or se fige"},
-				{"id": "vol", "texte": "Abats Vorndrak en plein ciel", "commande": "/dragons vol", "trace": "\\[vol\\] vol de combat de"},
-				{"id": "foudre", "fiche": "orage_electrique", "texte": "Combats l'esprit de la foudre", "trace": "\\[boss final\\] foudre, phase [2-9]", "retour": "/phase 0"},
-				{"id": "tisseombre", "fiche": "tisseombre", "texte": "Tisseombre : 4 ouvre la forme du Vide", "trace": "\\[tisseombre\\] forme du Vide : entrée"},
-				{"id": "abandon", "texte": "Dans le Vide, vise et tiens 4 : L'Abandon", "commande": "/ennemis_appeler squelette_guerrier 5", "trace": "\\[tisseombre\\] abandon : commencé"},
-				{"id": "normal", "texte": "Retrouve ton héros et ses sorts", "commande": "/facon normal", "trace": "\\[facon\\] finie : .*\\(demandé\\)"},
-				{"id": "deux_mains", "fiche": "armes_a_deux_mains", "texte": "Achète une arme à deux mains chez Isaure"},
-				{"id": "gestes", "fiche": "gestes_realistes", "texte": "Cours, esquive et frappe : nouveaux gestes"},
-				{"id": "pluie", "texte": "Lance ta pluie de flèches (talents : N)", "commande": "/lieu mannequins", "trace": "\\[combat\\] pluie de flèches : \\d+ s"},
-				{"id": "corps", "fiche": "corps_au_sol", "texte": "Tue, éloigne-toi, reviens fouiller le corps"},
-				{"id": "degats", "fiche": "attaque_fixee", "texte": "Frappe à 1000 par coup", "retour": "/degats normal"},
-				{"id": "marchands", "fiche": "habitants_realistes", "texte": "Parle aux marchands du château", "trace": "\\[fenetre\\] ouverte : (conversation|marchand).*(Gaspard|Isaure|Thibault)"},
-				{"id": "arene", "fiche": "galerie", "texte": "Fais venir des créatures chez Aldric"},
-				{"id": "planeur", "fiche": "vol_combat_vif", "texte": "Saute du tremplin et pique vers le bas", "trace": "\\[vol\\] vol plané .*jauge jusqu'à [1-9]"},
-				{"id": "longue_vue", "fiche": "longue_vue", "texte": "Longue-vue : tiens V, puis clic droit pour viser"},
-				{"id": "commandes", "texte": "Choisis où aller, depuis le chat", "commande": "/lieu", "trace": "\\[terminal\\] /(aide|lieu)"}
+				{
+					"id": "histoire_01",
+					"texte": "Commence l'histoire : Trois tas d'os (partie copiée)",
+					"commande": "/histoire 1",
+					"trace": "\\[histoire\\] quête 1 finie"
+				},
+				{
+					"id": "histoire_02",
+					"texte": "Quête 2 : La porte, la forteresse",
+					"commande": "/histoire 2",
+					"trace": "\\[histoire\\] quête 2 finie"
+				},
+				{
+					"id": "histoire_03",
+					"texte": "Quête 3 : Le village vide, le village abandonné",
+					"commande": "/histoire 3",
+					"trace": "\\[histoire\\] quête 3 finie"
+				},
+				{
+					"id": "histoire_04",
+					"texte": "Quête 4 : Le phare, la côte",
+					"commande": "/histoire 4",
+					"trace": "\\[histoire\\] quête 4 finie"
+				},
+				{
+					"id": "histoire_07",
+					"texte": "Quête 7 : Le cercle des orages, le nuage immobile",
+					"commande": "/histoire 7",
+					"trace": "\\[histoire\\] quête 7 finie"
+				},
+				{
+					"id": "histoire_08",
+					"texte": "Quête 8 : Le chien de la porte, les ruines sous la neige",
+					"commande": "/histoire 8",
+					"trace": "\\[histoire\\] quête 8 finie"
+				},
+				{
+					"id": "histoire_09",
+					"texte": "Quête 9 : Le roi sans couronne, le tumulus",
+					"commande": "/histoire 9",
+					"trace": "\\[histoire\\] quête 9 finie"
+				},
+				{
+					"id": "histoire_10",
+					"texte": "Quête 10 : Les dix vagues, le château",
+					"commande": "/histoire 10",
+					"trace": "\\[histoire\\] quête 10 finie"
+				},
+				{
+					"id": "histoire_11",
+					"texte": "Quête 11 : La nuit du grand siège, la gorge",
+					"commande": "/histoire 11",
+					"trace": "\\[histoire\\] quête 11 finie"
+				},
+				{
+					"id": "histoire_12",
+					"texte": "Quête 12 : Le visiteur, la cour du château",
+					"commande": "/histoire 12",
+					"trace": "\\[histoire\\] quête 12 finie"
+				},
+				{
+					"id": "histoire_13",
+					"texte": "Quête 13 : La dame du lac, le lac de Cethiel",
+					"commande": "/histoire 13",
+					"trace": "\\[histoire\\] quête 13 finie"
+				},
+				{
+					"id": "histoire_14",
+					"texte": "Quête 14 : Vorndrak, au-dessus des îles",
+					"commande": "/histoire 14",
+					"trace": "\\[histoire\\] quête 14 finie"
+				},
+				{
+					"id": "histoire_15",
+					"texte": "Quête 15 : Celle qui attendait, Maëlle",
+					"commande": "/histoire 15",
+					"trace": "\\[histoire\\] quête 15 finie"
+				},
+				{
+					"id": "histoire_16",
+					"texte": "Quête 16 : Les cinq prisonniers, cinq plateformes",
+					"commande": "/histoire 16",
+					"trace": "\\[histoire\\] quête 16 finie",
+					"retour": "/phase 0"
+				},
+				{
+					"id": "histoire_17",
+					"texte": "Quête 17 : Morvan, le Néant",
+					"commande": "/histoire 17",
+					"trace": "\\[histoire\\] quête 17 finie",
+					"retour": "/phase 0"
+				},
+				{
+					"id": "histoire_18",
+					"texte": "Quête 18 : Le Nord s'endort, le lac",
+					"commande": "/histoire 18",
+					"trace": "\\[histoire\\] quête 18 finie"
+				},
+				{
+					"id": "montreur",
+					"texte": "Va chez Aldric : clic droit, et choisis une créature",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet "
+				},
+				{
+					"id": "montreur_vorndrak",
+					"texte": "Demande Vorndrak à Aldric, et fais-le voler",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-vorndrak\\b"
+				},
+				{
+					"id": "montreur_cethiel",
+					"texte": "Demande Cethiel, puis son souffle et sa charge",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-cethiel\\b"
+				},
+				{
+					"id": "montreur_sauron",
+					"texte": "Demande le Sorcier : sa façon d'attendre, son néant",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-sorcier\\b"
+				},
+				{
+					"id": "montreur_infernal",
+					"texte": "Demande l'infernal, et change la lumière",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-infernal\\b"
+				},
+				{
+					"id": "montreur_elephant",
+					"texte": "Demande l'éléphant de guerre, et tourne autour",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-elephant\\b"
+				},
+				{
+					"id": "montreur_gardiens",
+					"texte": "Demande les gardiens des îles, un par un",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-(tisseuse|fleau|cerf|brute_enchainee|passeur|ossuaire)\\b"
+				},
+				{
+					"id": "montreur_squelettes",
+					"texte": "Demande un squelette, le chevalier mort, la brute",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-(squelette|chevalier|golem)\\b"
+				},
+				{
+					"id": "montreur_habitants",
+					"texte": "Demande les habitants, et regarde leurs visages",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[galerie\\] sujet jeu-(maelle|gaspard|isaure|thibault|roland|melusine)\\b"
+				},
+				{
+					"id": "montreur_avis",
+					"texte": "Dis ce qui te plaît ou non dans l'arène",
+					"au_clic": true,
+					"lieu": [130.4, 1.2, 112.0]
+				},
+				{
+					"id": "siege",
+					"fiche": "grand_siege",
+					"texte": "Va au grand siège : sa liste t'attend là-bas",
+					"trace": "\\[carte\\] /lieu siege"
+				},
+				{
+					"id": "final",
+					"texte": "Combats Sauron, du début",
+					"commande": "/phase 1",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] étape PLATEFORME"
+				},
+				{
+					"id": "monde_air",
+					"texte": "Le monde de l'air, contre le Griffon",
+					"commande": "/plateforme air",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] étape PLATEFORME"
+				},
+				{
+					"id": "monde_eau",
+					"texte": "Le monde de l'eau, contre le Kraken",
+					"commande": "/plateforme eau",
+					"retour": "/phase 0",
+					"trace": "\\[boss eau\\] phase 1 : commence"
+				},
+				{
+					"id": "monde_feu",
+					"texte": "Le monde du feu, contre le Phénix",
+					"commande": "/plateforme feu",
+					"retour": "/phase 0",
+					"trace": "\\[boss feu\\] vie 1 : commence"
+				},
+				{
+					"id": "monde_terre",
+					"texte": "Le monde de la terre, contre le Ver",
+					"commande": "/plateforme terre",
+					"retour": "/phase 0",
+					"trace": "Ver géant"
+				},
+				{
+					"id": "monde_foudre",
+					"texte": "Le monde de la foudre, sept portes à ouvrir",
+					"commande": "/plateforme foudre",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] foudre, phase 1"
+				},
+				{
+					"id": "sauron_lances",
+					"texte": "Sauron en boucle : esquive ses lances",
+					"commande": "/boucle lances",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : lances en boucle"
+				},
+				{
+					"id": "sauron_croix",
+					"texte": "Sauron en boucle : esquive sa croix, deux fois",
+					"commande": "/boucle croix",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : croix en boucle"
+				},
+				{
+					"id": "sauron_cercle",
+					"texte": "Sauron en boucle : saute sa vague de roche",
+					"commande": "/boucle cercle",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : cercle en boucle"
+				},
+				{
+					"id": "sauron_griffe",
+					"texte": "Sauron en boucle : pare sa griffe",
+					"commande": "/boucle griffe",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : griffe en boucle"
+				},
+				{
+					"id": "sauron_deux_griffes",
+					"texte": "Sauron en boucle : pare ses deux griffes",
+					"commande": "/boucle deux_griffes",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : deux_griffes en boucle"
+				},
+				{
+					"id": "sauron_implosion",
+					"texte": "Sauron en boucle : fuis son implosion",
+					"commande": "/boucle implosion",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : implosion en boucle"
+				},
+				{
+					"id": "sauron_rayon",
+					"texte": "Sauron en boucle : esquive son rayon",
+					"commande": "/boucle rayon",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : rayon en boucle"
+				},
+				{
+					"id": "sauron_orbe",
+					"texte": "Sauron en boucle : pare son orbe",
+					"commande": "/boucle orbe",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : orbe en boucle"
+				},
+				{
+					"id": "sauron_sceau",
+					"texte": "Sauron en boucle : pare son sceau",
+					"commande": "/boucle sceau",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : sceau en boucle"
+				},
+				{
+					"id": "sauron",
+					"fiche": "retour_du_sorcier",
+					"texte": "Entre chez Sauron par son vrai portail",
+					"commande": "/lieu sorcier ouvert",
+					"trace": "\\[lieu\\] sorcier : parti au combat"
+				},
+				{
+					"id": "dragons",
+					"fiche": "duel_dragons",
+					"texte": "Cethiel et Vorndrak ensemble, au lac",
+					"commande": "/dragons 1",
+					"trace": "\\[duel\\] roche de Cethiel ouverte"
+				},
+				{
+					"id": "infernaux",
+					"fiche": "dragonnets",
+					"texte": "Au lac : deux infernaux sortent des cratères"
+				},
+				{
+					"id": "runes",
+					"fiche": "runes_a_parer",
+					"texte": "Runes dorées : pare quand l'or se fige"
+				},
+				{
+					"id": "vol",
+					"texte": "Abats Vorndrak en plein ciel",
+					"commande": "/dragons vol",
+					"trace": "\\[duel\\] Vorndrak est mort en l'air"
+				},
+				{
+					"id": "garm",
+					"fiche": "essai_garm",
+					"texte": "Garm : enroule sa chaîne autour des pierres"
+				},
+				{
+					"id": "orages",
+					"fiche": "cercle_des_orages",
+					"texte": "Le gardien des orages : une lance près de lui"
+				},
+				{
+					"id": "tumulus",
+					"fiche": "lieu_tumulus",
+					"texte": "Le tumulus : abats le roi sans couronne"
+				},
+				{
+					"id": "necromancien",
+					"fiche": "necromancien",
+					"texte": "Le nécromancien relève ses squelettes"
+				},
+				{
+					"id": "gardiens",
+					"fiche": "gardiens_iles",
+					"texte": "Les îles volantes et leurs gardiens"
+				},
+				{
+					"id": "infernal",
+					"fiche": "infernal_sol_fendu",
+					"texte": "Un infernal tombe du ciel",
+					"au_clic": true
+				},
+				{
+					"id": "vague",
+					"fiche": "horloge_du_monde",
+					"texte": "Une vague marche sur le château"
+				},
+				{
+					"id": "murs",
+					"fiche": "murs_cassables",
+					"texte": "Un mur se casse, la tour aussi",
+					"lieu": [
+						64,
+						0.5,
+						-10
+					],
+					"commande": "/mur"
+				},
+				{
+					"id": "elephant",
+					"fiche": "elephant_sauvage",
+					"texte": "L'éléphant de guerre charge"
+				},
+				{
+					"id": "marche",
+					"fiche": "etals_pilles",
+					"texte": "Le marché brûle : rebâtis l'étal"
+				},
+				{
+					"id": "feux",
+					"fiche": "lieu_feux",
+					"texte": "Allume les feux d'alarme avec la torche"
+				},
+				{
+					"id": "dome",
+					"fiche": "tours_du_dome",
+					"texte": "Monte au cristal d'une tour du dôme"
+				},
+				{
+					"id": "donjon",
+					"fiche": "donjon_ouvert",
+					"texte": "Monte sur le toit du donjon, puis plane"
+				},
+				{
+					"id": "canon",
+					"fiche": "canon",
+					"texte": "Le canon de la tour de guet"
+				},
+				{
+					"id": "marchands",
+					"fiche": "trois_marchands",
+					"texte": "Isaure et Thibault : armes et armures"
+				},
+				{
+					"id": "vendre",
+					"fiche": "tout_vendre",
+					"texte": "Protège un objet, puis vends tout le reste"
+				},
+				{
+					"id": "melusine",
+					"fiche": "enchantements",
+					"texte": "Fais enchanter une arme chez Mélusine"
+				},
+				{
+					"id": "deux_mains",
+					"fiche": "armes_a_deux_mains",
+					"texte": "Isaure : une épée à deux mains, un marteau, une lance"
+				},
+				{
+					"id": "coffre",
+					"fiche": "coffre_personnel",
+					"texte": "Range un objet dans ton coffre du donjon"
+				},
+				{
+					"id": "bois",
+					"fiche": "bois",
+					"texte": "Coupe un arbre à la hache"
+				},
+				{
+					"id": "pierre",
+					"fiche": "pierre",
+					"texte": "Mine un gros rocher à la pioche"
+				},
+				{
+					"id": "maison",
+					"fiche": "construction",
+					"texte": "Bâtis une maison : H, puis 1 à 4"
+				},
+				{
+					"id": "lit",
+					"fiche": "lit_de_repos",
+					"texte": "Repose-toi dans un lit : clic droit"
+				},
+				{
+					"id": "talents",
+					"fiche": "arbre_talents",
+					"texte": "Ouvre l'arbre de talents avec N",
+					"commande": "/talents_lire"
+				},
+				{
+					"id": "tisseombre",
+					"fiche": "tisseombre",
+					"texte": "Le Tisseombre : la touche 4 ouvre la forme du Vide",
+					"trace": "\\[tisseombre\\] forme du Vide : entrée",
+					"retour": "/facon normal"
+				},
+				{
+					"id": "esquive",
+					"fiche": "esquive_parfaite",
+					"texte": "L'esquive parfaite, face à une hache"
+				},
+				{
+					"id": "bouclier",
+					"fiche": "bouclier",
+					"texte": "Pare avec le bouclier : touche 2"
+				},
+				{
+					"id": "lancer",
+					"fiche": "objets_a_lancer",
+					"texte": "Lance une bombe : tiens Alt et sa touche"
+				},
+				{
+					"id": "baton",
+					"texte": "Équipe le bâton : sa pierre bleue luit pendant un sort",
+					"commande": "/objet_donner baton",
+					"trace": "\\[heros\\] pierre du bâton : allumée"
+				},
+				{
+					"id": "planeur",
+					"fiche": "vol_combat_vif",
+					"texte": "Le tremplin : saute, et plane jusqu'où tu veux",
+					"trace": "\\[vol\\] vol plané de"
+				},
+				{
+					"id": "longue_vue",
+					"fiche": "longue_vue",
+					"texte": "Longue-vue : V, puis Espace tenu pour voler",
+					"commande": "/longue_vue prendre",
+					"trace": "\\[longue_vue\\] envol en"
+				},
+				{
+					"id": "loup",
+					"fiche": "loup_compagnon",
+					"texte": "Sauve le loup avec une potion"
+				},
+				{
+					"id": "voleur",
+					"fiche": "gobelin_voleur",
+					"texte": "Le gobelin voleur vient te prendre un objet"
+				},
+				{
+					"id": "corps",
+					"fiche": "corps_au_sol",
+					"texte": "Tue, éloigne-toi, reviens fouiller le corps"
+				},
+				{"id": "geant", "fiche": "lieu_tombe_du_geant", "texte": "Marche jusqu'aux pieds du géant, puis retourne-toi", "commande": "/lieu geant"},
+				{
+					"id": "son_cloche",
+					"texte": "Écoute la cloche du château (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : cloche_du_chateau",
+					"commande": "/son cloche_du_chateau"
+				},
+				{
+					"id": "voix_vent_chute",
+					"texte": "Écoute le Vent : trois indices (voix de synthèse)",
+					"trace": "\\[sons\\] son provisoire écouté : air/chute",
+					"commande": "/son air/chute"
+				}
 			]
 		},
 		"grand_siege": {
 			"allumee": true,
 			"lignes": [
-				{"id": "siege_attente", "texte": "L'attente : se préparer", "trace": "\\[siege\\] .*la nuit commence", "commande": "/nuit attente"},
-				{"id": "siege_echelles", "texte": "Les échelles : une renversée", "trace": "\\[siege\\] .*échelle renversée", "commande": "/nuit echelles"},
-				{"id": "siege_belier", "texte": "Le bélier : la porte tient ou tombe", "trace": "\\[siege\\] .*(le bélier est brisé|la brute est morte|la grande porte tombe)", "commande": "/nuit belier"},
-				{"id": "siege_breche", "texte": "Le mur tombe : la brèche", "trace": "\\[siege\\] .*le mur tombe", "commande": "/nuit breche"},
-				{"id": "siege_herse", "texte": "La herse : abats la brute qui la soulève", "trace": "\\[siege\\] .*(la herse retombe|la herse est enfoncée)", "commande": "/nuit herse"},
-				{"id": "siege_porte", "texte": "La dernière porte, le chef et l'aube", "trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)", "commande": "/nuit porte"},
-				{"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend", "commande": "/longue_vue"},
-				{"id": "siege_charge", "texte": "L'aube, tous les feux allumés : la grande charge", "trace": "\\[siege\\] .*48 cavaliers derrière la crête", "commande": "/nuit charge"},
-				{"id": "siege_petite_charge", "texte": "L'aube, quelques feux : la petite charge, puis le chef", "trace": "\\[siege\\] .*20 cavaliers derrière la crête", "commande": "/nuit petite_charge"},
-				{"id": "siege_crete_vide", "texte": "L'aube, aucun feu : la crête vide, le chef à abattre seul", "trace": "\\[siege\\] .*crête vide", "commande": "/nuit crete_vide"},
-				{"id": "siege_coffre", "texte": "La nuit tenue : ouvre le coffre de l'aube", "trace": "\\[siege\\] .*un coffre attend", "commande": "/nuit charge"},
-				{"id": "siege_revenir", "texte": "Revenir à la carte d'essai, ta partie intacte", "trace": "\\[carte\\] /lieu essai", "commande": "/lieu essai"}
+				{
+					"id": "siege_attente",
+					"texte": "L'attente : prépare la défense",
+					"trace": "\\[siege\\] .*la nuit commence",
+					"commande": "/nuit attente"
+				},
+				{
+					"id": "siege_echelles",
+					"texte": "Les échelles : renverses-en une",
+					"trace": "\\[siege\\] .*échelle renversée",
+					"commande": "/nuit echelles"
+				},
+				{
+					"id": "siege_belier",
+					"texte": "Le bélier : sauve la porte ou perds-la",
+					"trace": "\\[siege\\] .*(le bélier est brisé|la brute est morte|la grande porte tombe)",
+					"commande": "/nuit belier"
+				},
+				{
+					"id": "siege_breche",
+					"texte": "Le mur tombe : la brèche",
+					"trace": "\\[siege\\] .*le mur tombe",
+					"commande": "/nuit breche"
+				},
+				{
+					"id": "siege_herse",
+					"texte": "La herse : abats la brute qui la soulève",
+					"trace": "\\[siege\\] .*(la herse retombe|la herse est enfoncée)",
+					"commande": "/nuit herse"
+				},
+				{
+					"id": "siege_porte",
+					"texte": "La dernière porte, le chef et l'aube",
+					"trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)",
+					"commande": "/nuit porte"
+				},
+				{
+					"id": "siege_charge",
+					"texte": "L'aube : la grande charge",
+					"trace": "\\[siege\\] .*48 cavaliers derrière la crête",
+					"commande": "/nuit charge"
+				},
+				{
+					"id": "siege_coffre",
+					"texte": "La nuit tenue : ouvre le coffre de l'aube",
+					"trace": "\\[siege\\] .*un coffre attend",
+					"commande": "/nuit charge"
+				},
+				{
+					"id": "son_cor_des_morts",
+					"texte": "Écoute le cor des morts (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_cor_des_morts",
+					"commande": "/son siege_cor_des_morts"
+				},
+				{
+					"id": "son_cor_du_mur",
+					"texte": "Écoute le cor du mur (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_cor_du_mur",
+					"commande": "/son siege_cor_du_mur"
+				},
+				{
+					"id": "son_cor_des_secours",
+					"texte": "Écoute le cor des secours (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_cor_des_secours",
+					"commande": "/son siege_cor_des_secours"
+				},
+				{
+					"id": "son_cor_de_la_charge",
+					"texte": "Écoute le cor de la charge (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_cor_de_la_charge",
+					"commande": "/son siege_cor_de_la_charge"
+				},
+				{
+					"id": "son_belier",
+					"texte": "Écoute le bélier contre la porte (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_belier",
+					"commande": "/son siege_belier"
+				},
+				{
+					"id": "son_herse_soulevee",
+					"texte": "Écoute la herse qu'on soulève (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_herse_soulevee",
+					"commande": "/son siege_herse_soulevee"
+				},
+				{
+					"id": "son_herse_retombe",
+					"texte": "Écoute la herse qui retombe (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_herse_retombe",
+					"commande": "/son siege_herse_retombe"
+				},
+				{
+					"id": "son_mur_tombe",
+					"texte": "Écoute le mur qui tombe (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_mur_tombe",
+					"commande": "/son siege_mur_tombe"
+				},
+				{
+					"id": "son_pluie",
+					"texte": "Écoute la pluie du siège (son provisoire)",
+					"trace": "\\[sons\\] son provisoire écouté : siege_pluie",
+					"commande": "/son siege_pluie"
+				},
+				{
+					"id": "siege_revenir",
+					"texte": "Revenir à la carte d'essai, ta partie intacte",
+					"trace": "\\[carte\\] /lieu essai",
+					"commande": "/lieu essai"
+				}
 			]
 		},
-		"jeanzantest": {"allumee": false, "lignes": []}
+		"jeanzantest": {
+			"allumee": false,
+			"lignes": []
+		}
 	}
 }

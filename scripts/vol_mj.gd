@@ -227,19 +227,11 @@ func changer_la_vitesse(crans: float) -> void:
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
 	_touches.text = "Maintenir clic gauche : tourner la vue%s   ·   Maintenir clic droit : viser\nClic droit : fouiller, ouvrir, parler   ·   Molette : zoom   ·   %s : la ranger" % [
-		" et le vol" if etat == Etat.VOL else "", _pour_ranger()]
+		" et le vol" if etat == Etat.VOL else "", load("res://scripts/longue_vue.gd").touche()]
 	if permis:
 		_touches.text = "%s   ·   En vol, 1 / 2 : moins vite / plus vite (%d m/s)\n" % [
 			"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
 			roundi(vitesse)] + _touches.text
-
-
-# Selon la façon de la tenir : la touche se relâche, ou s'appuie de nouveau.
-func _pour_ranger() -> String:
-	var touche: String = load("res://scripts/longue_vue.gd").touche()
-	if touche.ends_with(" maintenu"):
-		return "Relâcher " + touche.trim_suffix(" maintenu")
-	return touche + ", ou un clic sur elle"
 
 
 # Éteint dans un mur : on ressort par le haut. Hors de la carte : retour au départ.

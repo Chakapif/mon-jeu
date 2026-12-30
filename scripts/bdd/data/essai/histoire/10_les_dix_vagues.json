@@ -1,0 +1,403 @@
+{
+	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. Les feux d'alarme n'y comptent plus (21 h 23) : la porte de guerre n'est qu'un repère. Puis partir.gd (quête 11) emmène au grand siège. Choix provisoires.",
+	"titre": "Les dix vagues",
+	"acte": 2,
+	"lieu": "le château, puis la porte de guerre",
+	"niveau": 25,
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Des torches, au loin. Des milliers. Elles ne bougent pas comme des vivants.",
+			"voix": ""
+		},
+		{
+			"qui": "",
+			"texte": "Roland t'attend dans la cour, devant le mur des noms.",
+			"voix": ""
+		}
+	],
+	"etapes": [
+		{
+			"id": "mur",
+			"type": "parler",
+			"qui": "roland",
+			"journal": "Roland attend dans la cour, devant le mur des noms.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Ils sont tous réveillés. Ils viendront par vagues.",
+					"voix": ""
+				},
+				{
+					"qui": "roland",
+					"texte": "Ce qui casse reste cassé. Répare entre deux.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "dans la cour, devant le mur des noms"
+		},
+		{
+			"id": "armee",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/dix_vagues.gd",
+			"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
+			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+			"journal": "L'armée marche sur le château.",
+			"reglages": {
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
+				"vagues": 10,
+				"premiere": 4,
+				"premiere_pause_s": 6.0,
+				"pause_s": 90.0,
+				"part_de_la_bourse": 0.5,
+				"prix_min": 150,
+				"en_plus": {
+					"5": [
+						"necromancien"
+					],
+					"8": [
+						"necromancien",
+						"necromancien"
+					]
+				},
+				"pauses": [
+					{
+						"qui": "",
+						"texte": "On ramasse les flèches. Personne ne parle.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Un défenseur grave une marque sur la porte. Une de plus.",
+						"voix": ""
+					},
+					{},
+					{
+						"qui": "",
+						"texte": "La pluie éteint les torches du mur. On les rallume.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Quelqu'un chante, très bas. Il s'arrête.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Le mur se fend un peu plus.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Roland compte ceux qui restent. Il ne dit pas le nombre.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Dans le fossé, les morts de la veille se relèvent.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Plus personne ne ramasse les flèches.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Un cor, au loin. Puis un autre, plus près.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "premieres",
+			"type": "tenir",
+			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
+			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
+			"quantite": 3,
+			"journal": "Tiens le château.",
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "mercenaires",
+			"type": "choisir",
+			"choix": "mercenaires",
+			"journal": "Des mercenaires, près de Thibault, au marché. Ils veulent de l'or.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Six épées. Ils restent tant qu'on paie. Pas une heure de plus.",
+					"voix": ""
+				}
+			],
+			"options": [
+				{
+					"id": "payes",
+					"qui": "thibault",
+					"phrases": [
+						{
+							"qui": "thibault",
+							"texte": "Ils prennent la moitié de ta bourse. Ils comptent deux fois.",
+							"voix": ""
+						}
+					],
+					"memoire": {
+						"vu:mercenaires": true,
+						"paye:mercenaires": true
+					},
+					"trace": "\\[siège\\] cinq mercenaires recrutés",
+					"exemple": "[siège] cinq mercenaires recrutés pour 40 argent"
+				},
+				{
+					"id": "sans",
+					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
+					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+					"memoire": {
+						"perdu:mercenaires": true
+					}
+				}
+			],
+			"lieu": [
+				84,
+				0,
+				-13
+			],
+			"ou": "près de Thibault, au marché de la forteresse"
+		},
+		{
+			"id": "milieu",
+			"type": "tenir",
+			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
+			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
+			"quantite": 3,
+			"journal": "Tiens. Ce qui casse reste cassé.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Répare ce que tu peux. Le reste, on le tiendra avec nos corps.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "dernieres",
+			"type": "tenir",
+			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
+			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
+			"quantite": 4,
+			"journal": "Tiens encore.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "La porte est fendue. Le mur ne tient plus que par habitude.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "chute",
+			"type": "choisir",
+			"choix": "thibault",
+			"journal": "Le château tombe.",
+			"options": [
+				{
+					"id": "vient",
+					"trace": "\\[histoire\\] passage : Thibault vient",
+					"exemple": "[histoire] passage : Thibault vient",
+					"phrases": [],
+					"memoire": {
+						"sauve:thibault": true
+					}
+				},
+				{
+					"id": "reste",
+					"trace": "\\[histoire\\] passage : Thibault reste",
+					"exemple": "[histoire] passage : Thibault reste",
+					"memoire": {
+						"mort:thibault": true
+					}
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les mercenaires ont tenu la brèche. Thibault en revient.",
+					"voix": "",
+					"si": {
+						"choix:thibault": "vient"
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Personne n'a tenu la brèche. Thibault y est resté.",
+					"voix": "",
+					"si": {
+						"choix:thibault": "reste"
+					}
+				}
+			],
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "sur les murs de la forteresse, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "noms",
+			"type": "parler",
+			"qui": "roland",
+			"journal": "Roland est devant le mur des noms.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Laisse-le. On ne porte pas un mur.",
+					"voix": ""
+				},
+				{
+					"qui": "roland",
+					"texte": "Les noms restent ici. Nous, non.",
+					"voix": ""
+				},
+				{
+					"qui": "roland",
+					"texte": "La route de la gorge passe par la porte de guerre.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:mur_laisse": true
+			},
+			"lieu": [
+				81,
+				0,
+				9
+			],
+			"ou": "devant le mur des noms, dans la cour, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "repli",
+			"type": "aller",
+			"trace": "\\[histoire\\] passage : repli|\\[siège\\] départ vers la gorge",
+			"exemple": "[histoire] passage : repli",
+			"journal": "Replie-toi jusqu'à la porte de guerre, sur la route de la gorge.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Derrière, le mur des noms brûle. On ne se retourne pas.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "L'enfant est avec moi.",
+					"voix": "",
+					"si": {
+						"sauve:enfant": true
+					}
+				}
+			],
+			"memoire": {
+				"fait:chateau_tombe": true
+			},
+			"lieu": [
+				-75.0,
+				0.0,
+				-203.0
+			],
+			"rayon_m": 15.0,
+			"ou": "à la porte de guerre, sur la route de la gorge"
+		}
+	],
+	"memoire": {},
+	"donne": {
+		"emplacement": "torse",
+		"rarete": "rare"
+	},
+	"passe": "Dix vagues. Le château est tombé. Le mur des noms est resté derrière.",
+	"a_tester": {
+		"commande": "/lieu roland"
+	},
+	"repliques": {
+		"thibault": [
+			{
+				"qui": "thibault",
+				"texte": "Ils ont l'or. Ils tiendront jusqu'à la gorge. Pas plus loin.",
+				"voix": "",
+				"si": {
+					"paye:mercenaires": true
+				}
+			},
+			{
+				"qui": "thibault",
+				"texte": "Ils sont partis. On tiendra sans eux.",
+				"voix": "",
+				"si": {
+					"choix:mercenaires": "sans"
+				}
+			},
+			{
+				"qui": "thibault",
+				"texte": "J'ai réveillé ça. Je reste sur le mur.",
+				"voix": ""
+			}
+		],
+		"gaspard": [
+			{
+				"qui": "gaspard",
+				"texte": "Prends des potions. Prends-en beaucoup.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"qui": "isaure",
+				"texte": "Ma forge ne refroidit plus. Prends ce qui coupe.",
+				"voix": ""
+			}
+		],
+		"maelle": [
+			{
+				"qui": "maelle",
+				"texte": "Ils sont venus comme ça, la première fois.",
+				"voix": ""
+			}
+		]
+	}
+}

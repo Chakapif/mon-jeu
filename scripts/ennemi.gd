@@ -71,6 +71,7 @@ const MurEntre := preload("res://scripts/mur_entre.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 const FouleLegere := preload("res://scripts/foule_legere.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -125,6 +126,9 @@ var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
 var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jamais)
+## Touché par le Soldat du futur : il poursuit jusqu'à tant de mètres de son poste, si c'est plus
+## que distance_abandon ; oublié quand il abandonne (soldat_du_futur.gd).
+var abandon_au_moins := 0.0
 var vitesse: float              # m/s (plus lent que le joueur : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
@@ -192,6 +196,11 @@ var raretes_du_butin := {}
 var inebranlable := false
 ## Le coup levé de la Brute : voir coup_de_brute.gd.
 var coup_leve: Node = null
+## Pas à combattre en ce moment (endormi, en scène, en dialogue, étape pas atteinte) : la
+## raison, "" sinon. Ni ciblé, ni blessé, sans barre rouge. Le lieu l'allume et l'éteint
+## (epargner()) ; chaque clic ou coup refusé pour cela s'écrit au journal (refuser()).
+var epargne := ""
+const EPARGNES := &"ennemis_epargnes"
 
 static var _dernier_tour := 0
 var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
@@ -508,7 +517,7 @@ func _physics_process(delta: float) -> void:
 
 	# La distance seule décide, jamais ce que voit la caméra.
 	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
-		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
+		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.rayon_actif()
 	lecteur.active = not endormi
 	if endormi or _tranquille() and Engine.get_physics_frames() % VEILLE != _tour_de_veille:
 		return
@@ -521,8 +530,9 @@ func _physics_process(delta: float) -> void:
 	if _perdu_de_vue > 0.0:
 		_chercher_dans_la_fumee(delta, du_poste)
 		return
-	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
+	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > maxf(distance_abandon, abandon_au_moins):
 		_abandon = true
+		abandon_au_moins = 0.0
 		_changer_etat(Etat.RETOUR)
 
 	if _danse != "":
@@ -1048,9 +1058,46 @@ func degats_encaisses(montant: int, en_zone: bool) -> int:
 var encaisse_debout := false
 
 
+## [param raison] : pourquoi on ne doit pas le combattre maintenant ; "" : il redevient un ennemi.
+func epargner(raison: String) -> void:
+	if raison == epargne:
+		return
+	epargne = raison
+	if raison == "":
+		remove_from_group(EPARGNES)
+	else:
+		add_to_group(EPARGNES)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.visible = raison == "" and est_vivant() and not has_meta(&"barre_en_haut")  # barre_boss.gd
+	if raison != "" and is_inside_tree():
+		for ciblage in get_tree().get_nodes_in_group("ciblage"):
+			if ciblage.cible_actuelle() == self:
+				ciblage.perdre()
+	_noter_epargne("épargné : %s" % raison if raison != "" else "de nouveau à combattre")
+
+
+## Vrai s'il est épargné : [param quoi] (un clic, un coup) lui est refusé, et c'est écrit.
+func refuser(quoi: String) -> bool:
+	if epargne == "":
+		return false
+	_noter_epargne("%s refusé : %s" % [quoi, epargne])
+	return true
+
+
+func _noter_epargne(quoi: String) -> void:
+	if not is_inside_tree():
+		return
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("combat", "%s : %s" % [debug.id_et_lieu(self), quoi])
+
+
 ## Appelé par l'attaque du joueur.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
+		return
+	if refuser("coup de %d" % montant):
 		return
 	_perdu_de_vue = 0.0
 	if coup_subi.is_valid():
@@ -1311,7 +1358,7 @@ func prendre_butin() -> void:
 		butin = autres_butins.pop_front()
 		_marquer_butin(0.9)
 		return
-	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
+	duree_cadavre = Metiers.corps_fouille_s()
 	fouille = true
 	butin_pris.emit()
 

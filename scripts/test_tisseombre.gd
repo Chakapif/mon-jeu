@@ -12,6 +12,8 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
+const SalveDoree := preload("res://scripts/duel_dragons/salve_doree.gd")
+const Bousculade := preload("res://scripts/bousculade.gd")
 const Etat := Tisseombre.Etat
 
 var _echecs := 0
@@ -21,6 +23,7 @@ var _p: Personnage
 var _donnees: Node
 var _t: Node          # tisseombre.gd
 var _facons: Node
+var _traces: Array = []  # les lignes du journal de la partie
 
 
 ## Une cible qu'aucun coup n'atteint.
@@ -45,6 +48,7 @@ func _lancer() -> void:
 	print("=== Tisseombre ===")
 	root.add_child(_banc)
 	_donnees = root.get_node("Joueur")
+	root.get_node("Debug").ligne_notee.connect(_traces.append)
 	var demandees := OS.get_cmdline_user_args()
 	var veut := func(nom: String) -> bool: return demandees.is_empty() or nom in demandees
 	if veut.call("ailleurs"):
@@ -58,9 +62,9 @@ func _lancer() -> void:
 	_facons = _banc.scene.get_node("FaconsDeJouer")
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
-			["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
+			["dispersion", _dispersion], ["bouclier", _bouclier], ["maelle", _maelle], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
 			await partie[1].call()
 	print("=== %d échec(s) ===" % _echecs)
@@ -140,13 +144,40 @@ func _part_de_vie() -> float:
 	return float(_p.obtenir_pv()) / _p.obtenir_pv_max()
 
 
+## La vie qu'enlève [param coup], puis la vie rendue.
+func _perte(coup: Callable) -> int:
+	_p.definir_pv(_p.obtenir_pv_max())
+	coup.call()
+	var perdu := _p.obtenir_pv_max() - _p.obtenir_pv()
+	_p.definir_pv(_p.obtenir_pv_max())
+	return perdu
+
+
+## Un coup ordinaire et une salve dorée qui touche (runes_boss.gd), le héros en vie.
+## Chaque sorte de coup, l'un après l'autre : la vie qu'il enlève.
+func _chaque_coup() -> Dictionary:
+	var vie := _p.obtenir_pv_max()
+	return {
+		"un coup": _perte(func() -> void: _combat.recevoir_degats(roundi(vie * 0.4), false, "un coup")),
+		"un coup imparable (braise)": _perte(func() -> void: _combat.recevoir_degats(roundi(vie * 0.4), true, "braise")),
+		"une salve dorée, une zone": _perte(func() -> void: _combat.recevoir_part_de_vie(0.3, "salve dorée")),
+		"une brûlure, un poison": _perte(func() -> void: _combat.stats.blesser(roundi(vie * 0.2))),
+		"une mort en un coup": _perte(func() -> void: _combat.tuer(false, "mort en un coup")),
+	}
+
+
+func _pertes() -> Array:
+	return [_perte(func() -> void: _combat.recevoir_degats(roundi(_p.obtenir_pv_max() * 0.4), false, "un coup")),
+		_perte(func() -> void: _combat.recevoir_part_de_vie(0.3, "salve dorée"))]
+
+
 # --- Les parties ----------------------------------------------------------------------
 
 func _ailleurs(carte: String) -> void:
 	print("\n-- %s : rien ne change --" % carte)
 	await _banc.ouvrir(carte)
 	_verifier(not Tisseombre.actif() and not _banc.scene.has_node("FaconsDeJouer"), "ni système, ni façon de jouer")
-	_verifier(Tisseombre.SORTS.all(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).is_empty()), "aucun de ses sorts")
+	_verifier((Tisseombre.SORTS + [Tisseombre.DISPERSION]).all(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).is_empty()), "aucun de ses sorts")
 	_verifier(_banc.combat.facon == null and not _donnees.personnage.sorts.est_pretee(), "aucune barre prêtée")
 
 
@@ -247,6 +278,34 @@ func _sorts() -> void:
 	_verifier(maudit_avant and not _t.est_maudit(ennemi) and not _t.est_maudit(voisin), "la cible retirée vivante de la carte : la malédiction s'arrête, sans erreur")
 	ennemi.free()
 	_banc.ennemis.erase(ennemi)
+
+
+func _sous_la_cible() -> void:
+	print("\n-- Sa malédiction, sous la barre de la cible --")
+	var ennemi := await _nouveau()
+	var autre: Node3D = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	var effets: HBoxContainer = _banc.joueur.get_node("Ciblage/CadreCible").effets
+	var case := func() -> Control: return effets.get_node_or_null("Malediction")
+	_verifier(case.call() == null, "rien tant qu'elle n'est pas maudite")
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(1.0)
+	var voile: Node = case.call().get_node("Voile") if case.call() != null else null
+	var reste: float = _t.reste_de_malediction(ennemi)
+	_verifier(voile != null and voile.visible and reste > 10.5 and voile.etiquette.text == "%ds" % ceili(reste),
+		"une case sous sa barre, le temps qui reste : « %s » pour %.1f s" % [voile.etiquette.text if voile != null else "rien", reste])
+	_banc.choisir(autre)
+	await _images(2)
+	_verifier(case.call() == null, "une autre cible, pas maudite : plus rien")
+	_banc.choisir(ennemi)
+	await _images(2)
+	_verifier(case.call() != null, "de retour sur la maudite : la case revient")
+	await _secondes(11.5)
+	_verifier(case.call() == null, "la malédiction finie, la case part")
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(0.5)
+	_facons.rendre()
+	await _images(2)
+	_verifier(effets.get_child_count() == 0, "le style rendu, la rangée est vide")
 
 
 func _dernier_mot() -> void:
@@ -426,6 +485,137 @@ func _figee() -> void:
 	_t.set_process(true)
 	await _appuyer()
 	_verifier(_p.est_vivant() and _t.etat == Etat.EPUISE, "il coupe juste après, vivant")
+
+
+func _dispersion() -> void:
+	print("\n-- Dispersion --")
+	await _nouveau()
+	var regle: Dictionary = Tisseombre.reglages()["dispersion"]
+	var duree := float(regle["duree_s"])
+	var recharge := float(_donnees.capacite(Tisseombre.DISPERSION)["delai_recharge"])
+	_verifier(_case(Tisseombre.DISPERSION) >= 0 and _case("blocage") < 0, "Dispersion à la place du bouclier : %s" % [_combat._barre()])
+	var sans := _pertes()
+	await _entrer()
+	await _secondes(1.0)
+	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse(), "elle part, dans la forme")
+	await _images(2)
+	var reste: float = _t.reste
+	var force: float = _t.puissance()
+	_verifier(float(regle["reduction"]) == 1.0 and sans[0] > 10 and sans[1] > 10, "sans elle, les coups portent (%d, %d)" % sans)
+	var lignes := _traces.size()
+	var coups := _chaque_coup()
+	for coup: String in coups:
+		_verifier(coups[coup] == 0 and _p.est_vivant(), "%s : %d de vie perdue" % [coup, coups[coup]])
+	var absorbes := _traces.slice(lignes).filter(func(l: String) -> bool: return l.begins_with("[tisseombre] dispersion : coup absorbé"))
+	_verifier(absorbes.size() >= coups.size(), "le journal dit chaque coup absorbé, et par quoi : %s" % [absorbes.slice(0, 2)])
+	Etourdissement.appliquer(_banc.joueur, 2.0)
+	_verifier(not Etourdissement.est_etourdi(_banc.joueur), "rien ne l'étourdit")
+	_verifier(not Bousculade.bousculer(_banc.joueur, Vector3.FORWARD, 5.0), "rien ne le repousse")
+	var signes: Node = _t.get_node("Signes")
+	_verifier(signes._brume.all(func(b: CPUParticles3D) -> bool: return b.emitting), "une brume noire et violette l'entoure")
+	_clavier(true)
+	await _secondes(1.2)
+	_clavier(false)
+	_verifier(_t.etat == Etat.FORME and _t.part_tenue() == 0.0, "la touche de la forme ne fait rien : pas d'Abandon")
+	# Le geste de Dispersion est fini depuis longtemps : seule elle les refuse.
+	_verifier(not _combat.en_action() and not _combat.lancer(Tisseombre.TRAIT) and not _combat.lancer(Tisseombre.MALEDICTION)
+		and not _combat.lancer("dash") and not _combat.lancer(Tisseombre.DISPERSION), "ni sort ni esquive")
+	var auto: Node = _combat.get_node_or_null("CoupAutomatique")
+	_verifier(auto == null or auto._empeche(), "ni coup automatique")
+	var depart := _banc.joueur.global_position
+	Input.action_press("avancer")
+	await _secondes(1.0)
+	Input.action_release("avancer")
+	_verifier(_banc.joueur.global_position.distance_to(depart) > 1.0, "il marche (%.1f m)" % _banc.joueur.global_position.distance_to(depart))
+	await _secondes(duree - 2.5)
+	_verifier(_t.disperse() and _t.reste == reste and _t.puissance() == force and _t.figee,
+		"%.1f s plus tard, encore là : la barre (%.3f) et la puissance (×%.2f) n'ont pas bougé" % [duree - 0.3, _t.reste, _t.puissance()])
+	await _secondes(0.4)
+	# Depuis la fin, un dixième de seconde : la barre a juste recommencé à se vider.
+	_verifier(not _t.disperse() and _t.reste < reste and _t.reste > reste - 0.01,
+		"finie au bout de %.0f s : la barre reprend où elle était (%.3f puis %.3f)" % [duree, reste, _t.reste])
+	await _secondes(1.0)
+	_verifier(_t.reste < reste - 0.02 and _t.puissance() > force, "puis elle se vide, et la puissance remonte")
+	_verifier(_pertes() == sans and not signes._brume.any(func(b: CPUParticles3D) -> bool: return b.emitting),
+		"les coups reprennent leur prix, la brume se lève")
+	Etourdissement.appliquer(_banc.joueur, 0.5)
+	_verifier(Etourdissement.est_etourdi(_banc.joueur), "et l'on peut de nouveau l'étourdir")
+	await _secondes(0.6)
+	_verifier(_combat.lancer(Tisseombre.TRAIT), "les sorts reviennent")
+	var attente: float = _combat.recharge_restante(Tisseombre.DISPERSION)
+	_verifier(not _combat.lancer(Tisseombre.DISPERSION) and absf(attente - (recharge - duree - 1.7)) < 0.5,
+		"%d s de recharge : encore %.0f s" % [roundi(recharge), attente])
+	# Hors de la forme aussi, et la mort l'arrête.
+	await _nouveau()
+	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse() and _t.etat == Etat.HORS, "hors de la forme aussi")
+	await _images(2)
+	_combat.tuer(true, "le vide")
+	await _images(3)
+	_verifier(not _p.est_vivant() and not _t.disperse(), "seul le vide le tue encore, et la mort l'arrête")
+	await _revivre()
+
+
+func _bouclier() -> void:
+	print("\n-- Pas de bouclier pour lui, les autres gardent le leur --")
+	var salve := SalveDoree.new()
+	await _nouveau(false)
+	await _banc.vider("epee")  # au bâton, à deux mains, ce serait une parade : une part passe
+	_verifier(_combat.lancer("blocage") and _combat.bouclier_leve(), "sans le style, le bouclier se lève")
+	_verifier(_perte(func() -> void: _combat.recevoir_degats(roundi(_p.obtenir_pv_max() * 0.4), false, "un coup")) == 0
+		and _perte(func() -> void: _combat.recevoir_part_de_vie(0.3, "salve dorée")) == 0, "et arrête tout, comme avant")
+	_verifier(not salve._sans_bouclier(_combat), "la salve dorée compte sur son bouclier")
+	_facons.prendre("tisseombre")
+	await _images(2)
+	_verifier(not _combat.bouclier_leve(), "le style pris, le bouclier levé se baisse")
+	_combat._recharges.clear()
+	_verifier(not _combat.lancer("blocage") and not _combat.bouclier_leve(), "le Tisseombre ne le lève pas, même appelé par son nom")
+	_verifier(not _combat.bloque_le_coup() and _perte(func() -> void: _combat.recevoir_degats(50, false, "un coup")) > 0, "rien ne l'arrête")
+	_verifier(salve._sans_bouclier(_combat), "la salve dorée ne compte que sur son dash")
+	_facons.rendre()
+	await _images(2)
+	_combat._recharges.clear()
+	_verifier(_combat.lancer("blocage") and _combat.bouclier_leve(), "le style rendu, le bouclier revient")
+	_verifier(not salve._sans_bouclier(_combat), "et la salve compte de nouveau sur lui")
+	_combat.interrompre()
+	salve.free()
+
+
+func _maelle() -> void:
+	print("\n-- Maëlle le voit faire --")
+	var memoire = _donnees.histoire
+	var gardee: Dictionary = memoire.vers_dictionnaire()
+	memoire.charger_dictionnaire({})
+	var traces: Array = []
+	var noter := func(l: String) -> void: traces.append(l)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var maelle: Node3D = null
+	for pnj: Node in _banc.scene.get_tree().get_nodes_in_group("pnj_amicaux"):
+		if pnj.id_pnj == "pnj_villageoise":
+			maelle = pnj
+	_verifier(maelle != null and maelle.donnees["reactions"].has("tisseombre"), "Maëlle est là, sa phrase est dans ses données")
+	if maelle == null:
+		return
+	var reaction: Dictionary = maelle.donnees["reactions"]["tisseombre"]
+	var a_plat := func() -> float: return ((maelle.global_position - _banc.joueur.global_position) * Vector3(1, 0, 1)).length()
+	for cas: Array in [[float(reaction["rayon_m"]) + 3.0, false, false, "trop loin : rien"],
+			[3.0, false, true, "à 3 m, un sort : elle recule d'un pas et le dit"],
+			[3.0, false, false, "une fois seulement pour ce héros"],
+			[3.0, true, true, "un autre héros, une autre mémoire : elle le dit à son tour"]]:
+		await _nouveau()
+		if cas[1]:
+			memoire.charger_dictionnaire({})
+		maelle.global_position = _banc.joueur.global_position + Vector3(cas[0], 0.0, 0.0)
+		var avant: float = a_plat.call()
+		var lignes := traces.size()
+		_combat.lancer(Tisseombre.MALEDICTION)
+		await _secondes(0.6)
+		var recul: float = a_plat.call() - avant
+		var dit := traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre]") and str(reaction["phrase"]) in l)
+		_verifier(dit == cas[2] and (absf(recul - float(reaction["recul_m"])) < 0.05 if cas[2] else absf(recul) < 0.01),
+			"%s (recul %.2f m, %s au journal)" % [cas[3], recul, "dit" if dit else "rien"])
+	_verifier(memoire.sait(Tisseombre.A_VU % "pnj_villageoise"), "c'est écrit dans la mémoire du monde du héros")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	memoire.charger_dictionnaire(gardee)
 
 
 func _mourir() -> void:

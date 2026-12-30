@@ -1,0 +1,62 @@
+{
+	"_lisez_moi": "Les lieux des quêtes 4 à 6 de l'histoire (scripts/histoire_acte1b/), carte d'essai seulement. Mètres, secondes. Choix provisoires : tout se change. Le phare est toujours là ; l'épave, le prêtre et le registre ne viennent que pendant leur quête.",
+	"phare": {
+		"_place": "x, z : là où on le cherche ; s'il tombe dans l'eau, il recule vers les terres (+x) de pas_m, au plus loin_m. eau_y : la surface de la mer.",
+		"x": -121.0, "z": -168.0, "pas_m": 2.0, "loin_m": 40.0, "eau_y": -0.6,
+		"tour": {"rayon_m": 3.2, "epaisseur_m": 0.6, "hauteur_m": 15.0, "pans": 14, "pierre": [0.42, 0.42, 0.45]},
+		"porte": {"largeur_m": 1.6, "hauteur_m": 2.4, "pierres": 9, "tenir_s": 1.4, "portee_m": 2.8},
+		"_rampe": "Dehors, autour de la tour : l'escalier du dedans est cassé. tours : combien de fois elle fait le tour ; marches : combien de dalles.",
+		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "depart_deg": 90.0},
+		"sommet": {"rayon_m": 5.2, "foyer_tenir_s": 4.0, "portee_m": 2.6},
+		"_ecrit": "La phrase, sur le mur du dedans, autant de fois : à plat sur les pans, jamais coupée, de plusieurs mains (les polices), de plusieurs tailles, usée. Rien derrière le gardien sous libre_sous_m. La bougie à ses pieds.",
+		"ecrit": {"texte": "Ne pas allumer.", "fois": 60, "de_y": 0.35, "a_y": 3.3, "libre_sous_m": 2.2, "tailles": [20, 48], "pixel_m": 0.0035,
+			"mains": ["res://assets/polices/alegreya/Alegreya-Italic[wght].ttf", "res://assets/polices/alegreya/Alegreya[wght].ttf", "res://assets/polices/cinzel/Cinzel[wght].ttf"],
+			"encres": [[0.8, 0.77, 0.7], [0.62, 0.55, 0.48], [0.7, 0.68, 0.66]],
+			"bougie": {"energie": 1.8, "portee_m": 6.0}},
+		"_feu": "Deux faisceaux dos à dos qui tournent en tour_s : la lumière va à faisceau_m ; on voit le rayon sur faisceau_vu_m, penché de faisceau_penche_deg vers la côte.",
+		"feu": {"couleur": [1.0, 0.62, 0.3], "energie": 6.0, "portee_m": 60.0, "faisceau_m": 140.0, "faisceau_vu_m": 70.0, "faisceau_penche_deg": 9.0, "faisceau_angle_deg": 7.0, "faisceau_force": 0.5, "tour_s": 14.0, "son": "boule_de_feu_impact"},
+		"_gardien": "Il attend debout, le front contre le mur, et ne voit personne : frappé, il se défend (choix:gardien = de_dos). Le feu allumé, il se retourne, sort, monte par la rampe, et voit à voit_m.",
+		"gardien": {"pnj": "squelette_hache", "nom": "Le gardien du phare", "voit_m": 40.0},
+		"_epaves": "modele : l'épave du galion de The Dark Mod (CC BY-NC-SA 3.0, assets/the_dark_mod/epaves/LICENCE.txt), choisie : son allure est définitive. Déjà à l'échelle : long_m 0 la garde ; repeindre faux : elle garde ses images. x, z : autour du phare. penche_deg : couchée sur le flanc (32 à 38°). enfonce_m : dans le sable (les 2/5 de la coque).",
+		"epaves": [
+			{"modele": "res://assets/the_dark_mod/epaves/epave_proue.glb", "x": -17.0, "z": 16.0, "cap_deg": 25.0, "long_m": 0.0, "repeindre": false, "penche_deg": 36.0, "enfonce_m": 3.0},
+			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0}
+		],
+		"bois": [0.3, 0.27, 0.24],
+		"_matieres": "[image, relief, échelle] des matières du jeu, posées sur le monde. pierre : la tour ; muree : les pierres de la porte ; bois : la rampe (les épaves gardent leurs images).",
+		"matieres": {
+			"pierre": ["res://assets/matieres/mur.webp", "res://assets/matieres/mur_relief.webp", 0.45],
+			"muree": ["res://assets/matieres/roche.webp", "res://assets/matieres/roche_relief.webp", 0.9],
+			"bois": ["res://assets/chateau_nord/bois.webp", "res://assets/chateau_nord/bois_relief.webp", 0.6]
+		},
+		"_rivage": "Quête 4 : des morts debout entre les épaves, tournés vers la mer. Ils ne voient le héros qu'à voit_m. Ils se lèvent quand il est à vient_m du phare. x, z : autour du phare.",
+		"rivage": {"vient_m": 45.0, "voit_m": 7.0, "morts": [
+			{"pnj": "squelette_guerrier", "x": -10.0, "z": 4.0},
+			{"pnj": "squelette_hache", "x": -16.0, "z": 18.0},
+			{"pnj": "squelette_arbaletrier", "x": -6.0, "z": -22.0}
+		]}
+	},
+	"_navire": "Quête 5. Le feu allumé appelle le navire (horloge du monde, « navire »). S'il repart sans qu'on ait ouvert la cale, il revient rappel_s plus tard. Sans le système du navire, une épave échouée sur la grève le remplace (place : près du phare).",
+	"navire": {"rappel_s": 90.0, "appel_apres_s": 6.0},
+	"echouee": {"x": -10.0, "z": 44.0, "cap_deg": 100.0, "long_m": 0.0, "repeindre": false, "penche_deg": 14.0, "enfonce_m": 2.0, "modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "trappe_tenir_s": 1.6, "portee_m": 3.0},
+	"_soeur": "Elle sort de la cale quand la trappe s'ouvre. place : dans le repère du navire. Sur l'épave, à côté de la trappe.",
+	"soeur": {"pnj": "squelette_bretteur", "nom": "La sœur d'Isaure", "place": [0.0, 0.0, -10.5], "apres_s": 3.0},
+	"_eglise": "Quête 6. x, z : la messe, sans l'église. L'église là (le lieu eglise_noire), la messe est sur son parvis, à parvis_m devant sa porte, et le registre au fond, sous sa lampe. Le prêtre dit sa messe à ses fidèles, en rangs, devant l'autel et ses cierges (cierges : les grands, x et z) ; ils viennent quand le héros est à vient_m × 3. Pendant la messe personne n'est un ennemi : debout, immobiles, la tête baissée (priere : le geste, et de combien tête et buste s'inclinent) ; le héros à trouble_m, ou l'un d'eux frappé, elle est rompue.",
+	"eglise": {"x": 50.0, "z": -150.0, "vient_m": 22.0, "parvis_m": 10.0, "trouble_m": 6.0, "autel_lumiere": 2.6,
+		"cierges": [[-3.2, 1.2], [3.2, 1.2], [-3.2, 6.0], [3.2, 6.0]],
+		"matieres": {"pierre": ["res://assets/matieres/roche.webp", "res://assets/matieres/roche_relief.webp", 0.9]},
+		"priere": {"geste": "Idle_A", "fichier": "res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_General.glb", "tete_rad": 0.55, "buste_rad": 0.18},
+		"pretre": {"pnj": "necromancien", "nom": "Le prêtre"},
+		"fideles": [
+			{"pnj": "squelette_guerrier", "x": -2.2, "z": 3.0},
+			{"pnj": "squelette_guerrier", "x": 0.0, "z": 3.0},
+			{"pnj": "squelette_hache", "x": 2.2, "z": 3.0},
+			{"pnj": "squelette_hache", "x": -2.2, "z": 4.8},
+			{"pnj": "squelette_guerrier", "x": 0.0, "z": 4.8},
+			{"pnj": "squelette_guerrier", "x": 2.2, "z": 4.8}
+		],
+		"_soeur": "Si le navire l'a emportée, elle est au premier rang.",
+		"soeur": {"pnj": "squelette_bretteur", "nom": "La sœur d'Isaure", "x": 0.0, "z": 2.0},
+		"registre": {"tenir_s": 3.0, "portee_m": 2.4, "modele": "res://assets/enchanteresse/lutrin/lutrin.glb", "haut_m": 1.25}
+	}
+}

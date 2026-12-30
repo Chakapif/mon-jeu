@@ -526,6 +526,16 @@
 		"animations": {"repos": "Idle"}
 	},
 	{
+		"id": "pnj_chauffeur",
+		"nom": "Barnabé, chauffeur du train",
+		"attitude": "amical",
+		"chauffeur": true,
+		"icone_carte": "res://assets/icones/interface/train.svg",
+		"description": "Attend sur le quai, au sud du château. Il dit où va le train, et prévient avant de partir.",
+		"modele": "res://assets/quaternius/train/chauffeur.glb",
+		"animations": {"repos": "CharacterArmature|Idle_Neutral"}
+	},
+	{
 		"id": "dragon_boss",
 		"nom": "Cethiel",
 		"famille": "dragon",
@@ -797,7 +807,7 @@
 		"niveau": 5,
 		"description": "Le chien enchaîné. Sa chaîne s'enroule autour des pierres et l'étrangle. Son combat : data/garm.json.",
 		"scene": "res://scenes/mondes/garm.tscn",
-		"modele": "",
+		"modele": "res://assets/creatures/garm/garm.glb",
 		"points_de_vie": 800,
 		"tient_s": 30.0,
 		"degats": 0,

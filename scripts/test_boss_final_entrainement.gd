@@ -1,0 +1,122 @@
+extends SceneTree
+## =============================================================================
+## test_boss_final_entrainement.gd — /boucle : une seule attaque de Sauron, en boucle
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_entrainement.gd
+## Pour chacun des neuf boutons de la liste « À tester » : la commande lance le combat,
+## Sauron seul refait cette attaque et seulement elle, sans fantôme, sans bascule, sans
+## grand sort, sans que le sol tombe ni que la phase change, /immortel allumé ; à 1 point de
+## vie, l'essai repart avec la même attaque ; /phase 0 en sort. Code de sortie 1 si un test échoue.
+
+const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const DUREE_S := 16.0  # deux fois au moins chacune, même une jaune (7,5 s entre deux)
+
+var _echecs := 0
+var _final: Node
+var _personnage: Personnage
+var _journal: Array[String] = []
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("boss_final", true)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	root.get_node("Joueur").reinitialiser()
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	for i in 900:
+		await process_frame
+		if i > 10 and current_scene != null and current_scene.is_node_ready():
+			break
+	root.get_node("Sauvegarde").actif = false
+	_personnage = root.get_node("Joueur").personnage
+	_final = get_first_node_in_group("boss_final")
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
+	_boutons()
+	for attaque: String in EssaiMJ.ATTAQUES:
+		await _une(attaque)
+	await _repart_avec_elle()
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(0 if _echecs == 0 else 1)
+
+
+# Neuf boutons dans la liste livrée, un par attaque, qui ramènent par /phase 0.
+func _boutons() -> void:
+	print("\n-- Les boutons --")
+	var donnees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))
+	var lignes: Array = donnees["listes"]["essai"]["lignes"]
+	for attaque: String in EssaiMJ.ATTAQUES:
+		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/boucle " + attaque)
+		_verifier(ligne.size() == 1 and ligne[0].get("retour", "") == "/phase 0", "un bouton pour « %s »" % attaque)
+
+
+func _une(attaque: String) -> void:
+	print("\n-- /boucle %s --" % attaque)
+	_journal.clear()
+	var dit := Commandes.executer("/boucle " + attaque)
+	_verifier("en boucle" in dit, "la commande répond : %s" % dit)
+	_verifier(_final.en_cours() and _final.essai.en_essai, "le combat commence, en essai : rien n'est perdu")
+	_verifier(_personnage.immortel, "/immortel allumé")
+	var sorcier: Node = _final.sorcier
+	var temps := 0.0
+	while temps < DUREE_S:
+		await physics_frame
+		temps += 1.0 / 60.0
+		_personnage.restaurer_tout()  # qu'aucune reprise ne vienne remettre ses comptes à zéro
+	_verifier(sorcier == _final.sorcier and sorcier.entrainement == attaque, "le même Sorcier, qui s'entraîne à « %s »" % attaque)
+	var faites: Dictionary = sorcier._faites
+	_verifier(faites.keys() == [attaque] and int(faites[attaque]) >= 2, "elle, et seulement elle, en boucle : %s" % [faites])
+	_verifier(_final.fantomes.elements().is_empty() and _final.regles.poses.is_empty(), "ni esprit ni fantôme")
+	_verifier(sorcier.phase() == 0 and _final.etape == CombatFinal.Etape.DUEL, "pas de changement de phase")
+	_verifier(sorcier.terrain.fois == 0, "pas de bascule")
+	var parts: Array = sorcier.terrain.parts()
+	_verifier(parts[0] >= 0.999 and parts[1] >= 0.999, "le sol ne tombe pas : %s" % [parts])
+	var annoncees := _journal.filter(func(ligne: String) -> bool: return "Sorcier, phase 1 : " in ligne and "%s, " % sorcier._magie_de[attaque] in ligne)
+	_verifier(_journal.any(func(ligne: String) -> bool: return "entraînement : %s en boucle" % attaque in ligne) and annoncees.size() >= 2,
+		"au journal : le bouton, et chaque attaque lancée (%d)" % annoncees.size())
+	var autres := _journal.filter(func(ligne: String) -> bool: return "grand sort" in ligne or "s'effondre" in ligne)
+	_verifier(autres.is_empty(), "aucun grand sort, rien d'effondré %s" % [autres])
+	# Assez de coups pour passer son plancher : il reprend sa vie, la phase ne change pas.
+	var p: Personnage = sorcier.personnage
+	p.definir_pv(sorcier.plancher)
+	sorcier.blesse.emit(1)
+	await physics_frame
+	await physics_frame
+	_verifier(_final.etape == CombatFinal.Etape.DUEL and sorcier.personnage.obtenir_pv() == p.obtenir_pv_max(),
+		"à son plancher, il reprend sa vie au lieu de changer de phase")
+	_verifier(_journal.any(func(ligne: String) -> bool: return "reprend sa vie" in ligne), "et le journal le dit")
+
+
+# À 1 point de vie, l'essai recommence : avec la même attaque.
+func _repart_avec_elle() -> void:
+	print("\n-- À 1 point de vie, puis /phase 0 --")
+	# Par le chat, comme le bouton : aucun autre mot ne la prend pour lui.
+	get_first_node_in_group("terminal").lancer("/boucle orbe", "un test")
+	for i in 5:
+		await physics_frame
+	_verifier(_final.en_cours() and _final.entrainement == "orbe", "par le chat aussi, c'est l'orbe en boucle")
+	var avant: Node = _final.sorcier
+	_personnage.definir_pv(EssaiMJ.PLANCHER)
+	for i in 10:
+		await physics_frame
+	_verifier(_final.sorcier != avant and _final.sorcier.entrainement == "orbe", "l'essai repart, toujours l'orbe")
+	print(Commandes.executer("/phase 0"))
+	await physics_frame
+	_verifier(not _final.en_cours() and _final.entrainement == "", "/phase 0 : on en sort")
+	Commandes.executer("/phase 1")
+	await physics_frame
+	_verifier(_final.sorcier.entrainement == "", "/phase 1 ensuite : le vrai combat")
+	Commandes.executer("/phase 0")
+	await physics_frame

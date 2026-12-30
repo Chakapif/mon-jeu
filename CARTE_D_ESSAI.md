@@ -20,6 +20,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Barre des sorts au centre | jouable |
 | Barre d'objets | jouable |
 | Sorts du héros, réalistes | jouable |
+| Benkei, le moine aux sept armes | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
@@ -101,6 +102,8 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
+| La gare et le train vers la carte de jeu | jouable |
+| Garlon, le chevalier qu'on ne voit pas | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -113,6 +116,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
+| L'histoire : Là où rien ne meurt | jouable |
 | Vagues et dragons viennent tout seuls | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles arrachées à la terre | jouable |
@@ -125,6 +129,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Rien à lire en plein combat | jouable |
 | Les feux d'alarme | jouable |
 | Le tumulus : le roi sans couronne | jouable |
+| Le village abandonné | jouable |
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Un lit et un coffre chez toi | jouable |
@@ -141,6 +146,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
+| Dépecer les ennemis et forger ce qu'on porte | jouable |
 | Armoire, brasero et lustre | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
@@ -170,6 +176,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Piquer et remonter en vol plané | jouable |
 | Un vrai planeur, tenu à deux mains | jouable |
 | Le plongeon | jouable |
+| Le pont des mille sabres | jouable |
 | Portails entre des crocs de pierre | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
@@ -180,7 +187,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
-| Finesse et rythme de l'image | jouable |
+| Qualité et rythme de l'image | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Le retour du sorcier | jouable |
 | Retour sûr après un essai | jouable |
@@ -191,7 +198,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Dague rapide, épée moyenne, hache lente | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
-| Le Soldat du futur | jouable |
+| Sons provisoires, en attendant les vrais | jouable |
 | Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Le souffle de Cethiel part de sa gueule | jouable |
@@ -350,7 +357,7 @@ L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les a
 | Modèle de l'arbalète | res://assets/armes_heros/arbalete.glb | res://assets/armes_heros/arbalete.glb | `scripts/bdd/data/objets.json` |
 | Modèle de l'écu | res://assets/armes_heros/ecu.glb | res://assets/armes_heros/ecu.glb | `scripts/bdd/data/objets.json` |
 | Modèle du bouclier rond | res://assets/armes_heros/bouclier_rond.glb | res://assets/armes_heros/bouclier_rond.glb | `scripts/bdd/data/objets.json` |
-| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dague": { "repos": { "vers": [0.05, -0.45, 0.9] } }, "ecu": { "debout": true, "garde": { "main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2 }, "dos": [0.0, -0.26, 0.0], "dos_avec": { "arbalete": [0.0, -0.26, 0.028] } }, "bouclier_rond": { "debout": true, "garde": { "main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0] } }, "hache": { "repos": { "main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2 } }, "arbalete": { "gauche": [0.0, -0.03, 0.19], "paume": [0.0, 1.0, 0.0], "repos": { "main": [0.2, -0.28, 0.22], "balance": 0.2 }, "visee": { "main": [0.07, -0.07, 0.2] } }, "baton": { "repos": { "main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15 }, "sort": { "vers": [0.0, 0.55, 0.83] } } } | `scripts/bdd/data/heros.json` |
+| Comment il tient chaque arme | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dagu… (la suite dans le fichier) | { "Pioche": { "gauche": [0.0, 0.13, 0.0], "penche": true }, "HacheBucheron": { "gauche": [0.0, 0.27, 0.0] }, "epee_deux_mains": { "gauche": [0.0, 0.25, 0.0] }, "lance": { "gauche": [0.0, 0.42, 0.0] }, "marteau": { "gauche": [0.0, 0.4, 0.0] }, "epee": { "repos": { "vers": [0.05, -0.6, 0.8] } }, "dagu… (la suite dans le fichier) | `scripts/bdd/data/heros.json` |
 
 ## Attaque 1 en zone (test)
 
@@ -429,6 +436,25 @@ Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec
 | Fumée de l'explosion (0 : aucune, 1 : opaque, elle cache les ennemis) | 0.25 | 0.25 | `scripts/bdd/data/beaux_sorts.json` |
 | Lampes allumées en même temps (moins : plus fluide) | 4 | 4 | `scripts/bdd/data/beaux_sorts.json` |
 
+## Benkei, le moine aux sept armes
+
+**État** : jouable (suivi : [#869](https://github.com/Chakapif/mon-jeu/issues/869))
+
+Un duel sur le pont des mille sabres, contre un moine de bronze. Ses armes s'usent et cassent : il prend alors la plus proche, et c'est en se plaçant que l'on choisit la suivante, sabre, masse ou hache. Une arme cassée ne revient pas : aucun moment ne se refait. Quand il n'a plus rien, il reste huit secondes sans défense. Puis il finit à mains nues, et cherche à arracher la millième arme, celle du héros.
+
+- **Où** : Au milieu du pont des mille sabres : loin de la carte, on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /benkei ; la même commande, une fois là-bas, recommence le combat. Un moment seul : /benkei lance, sabre, masse, hache, sans_defense ou mains_nues. Braise : sortir de la zone. Or : lever le bouclier. Sous le cercle de la lance, entrer contre lui. Après la masse, sauter les planches. Clic droit sur un sabre planté : un coup trois fois plus fort, contre lui aussi. Rien n'est perdu ni gagné : à bout de vie, le combat recommence. Retour : /monde seul.
+- **Pour le mettre dans le jeu** : Il est réservé à la carte d'essai avec son pont : ajouter "jeu" à "pont_des_sabres" dans scripts/bdd/data/systemes_reserves.json. Il faudra un portail dans l'histoire, et dire ce qu'on gagne : au game designer de décider.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Sa vie, en secondes de coups d'un joueur moyen | 60 | 60 | `scripts/bdd/data/mondes/pont_des_sabres/benkei.json` |
+| Combien de coups dans le vide sa lance supporte | 9 | 9 | `scripts/bdd/data/mondes/pont_des_sabres/benkei.json` |
+| Usure quand on pare son coup doré | 2 | 2 | `scripts/bdd/data/mondes/pont_des_sabres/benkei.json` |
+| Part de vie que coûte la masse | 0.25 | 0.25 | `scripts/bdd/data/mondes/pont_des_sabres/benkei.json` |
+| Un coup doré au plus toutes les (s) | 7.5 | 7.5 | `scripts/bdd/data/mondes/pont_des_sabres/benkei.json` |
+| Combien de temps il garde l'arme du héros (s) | 14 | 14 | `scripts/bdd/data/mondes/pont_des_sabres/benkei.json` |
+
 ## Couper du bois à la hache
 
 **État** : jouable (suivi : [#121](https://github.com/Chakapif/mon-jeu/issues/121))
@@ -462,7 +488,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; une erreur coûte 25 % de la vie, une petite 15 % (voir « Cethiel et Vorndrak ensemble »). À la manche 10, le sorcier s'en mêle.
 
-- **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
+- **Où** : Autour du lac, au nord du château (crâne sur les cartes).
 - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
@@ -1208,7 +1234,7 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 | Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Le dragon volant s'appelle Vorndrak
@@ -1266,7 +1292,7 @@ Au quatrième moment du combat des dragons, Cethiel crache ses météorites, et 
 |---|---|---|---|
 | Les infernaux : vitesse, coup annoncé, cratère, runes | { "vitesse_m_s": 5.0, "annonce_s": 1.5, "repos_s": 5.0, "rayon_m": 3.0, "chaleur_m": 0.0, "cratere_m": 3.6, "cratere_s": 24.0, "runes_haut_m": 3.4, "runes_loin_m": 2.0, "runes_taille": 0.75, "runes_m_s": 14.0 } | { "vitesse_m_s": 5.0, "annonce_s": 1.5, "repos_s": 5.0, "rayon_m": 3.0, "chaleur_m": 0.0, "cratere_m": 3.6, "cratere_s": 24.0, "runes_haut_m": 3.4, "runes_loin_m": 2.0, "runes_taille": 0.75, "runes_m_s": 14.0 } | `scripts/bdd/data/duel_dragons.json` |
 | Qui vient : « infernaux », ou « petits » (ses deux petits dragons) | infernaux | infernaux | `scripts/bdd/data/duel_dragons.json` |
-| Leur vie, et ce que valent les runes | { "corps": "infernaux", "infernaux": { "vitesse_m_s": 5.0, "annonce_s": 1.5, "repos_s": 5.0, "rayon_m": 3.0, "chaleur_m": 0.0, "cratere_m": 3.6, "cratere_s": 24.0, "runes_haut_m": 3.4, "runes_loin_m": 2.0, "runes_taille": 0.75, "runes_m_s": 14.0 }, "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echelle": 1.6, "teinte": [1.3, 1.25, 1.8], "hauteur_m": 1.4, "vitesse_m_s": 11.0, "bord": 0.4, "devant_m": 5.0, "fond_a_m": 12.0, "annonce_s": 1.5, "rayon_m": 2.6, "monte_m": 3.7, "recule_m": 7.0, "de_cote_deg": 42.0, "monte_m_s": 14.0, "fond_m_s": 24.0, "morsure_part": 0.15, "repos_s": 5.0, "tourne_m": 4.0, "tourne": 0.9, "vole_tous_les_s": 6.0, "prend_s": 1.2, "runes_max": 5.0, "runes_haut_m": 0.9, "runes_loin_m": 0.95, "runes_taille": 0.38, "eclate_a_m": 14.0, "ouvre_s_par_rune": 3.0, "blesse_part_par_rune": 0.012, "fauche_part": 0.5 } | { "corps": "infernaux", "infernaux": { "vitesse_m_s": 5.0, "annonce_s": 1.5, "repos_s": 5.0, "rayon_m": 3.0, "chaleur_m": 0.0, "cratere_m": 3.6, "cratere_s": 24.0, "runes_haut_m": 3.4, "runes_loin_m": 2.0, "runes_taille": 0.75, "runes_m_s": 14.0 }, "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echelle": 1.6, "teinte": [1.3, 1.25, 1.8], "hauteur_m": 1.4, "vitesse_m_s": 11.0, "bord": 0.4, "devant_m": 5.0, "fond_a_m": 12.0, "annonce_s": 1.5, "rayon_m": 2.6, "monte_m": 3.7, "recule_m": 7.0, "de_cote_deg": 42.0, "monte_m_s": 14.0, "fond_m_s": 24.0, "morsure_part": 0.15, "repos_s": 5.0, "tourne_m": 4.0, "tourne": 0.9, "vole_tous_les_s": 6.0, "prend_s": 1.2, "runes_max": 5.0, "runes_haut_m": 0.9, "runes_loin_m": 0.95, "runes_taille": 0.38, "eclate_a_m": 14.0, "ouvre_s_par_rune": 3.0, "blesse_part_par_rune": 0.012, "fauche_part": 0.5 } | `scripts/bdd/data/duel_dragons.json` |
+| Leur vie, et ce que valent les runes | { "corps": "infernaux", "infernaux": { "vitesse_m_s": 5.0, "annonce_s": 1.5, "repos_s": 5.0, "rayon_m": 3.0, "chaleur_m": 0.0, "cratere_m": 3.6, "cratere_s": 24.0, "runes_haut_m": 3.4, "runes_loin_m": 2.0, "runes_taille": 0.75, "runes_m_s": 14.0 }, "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echel… (la suite dans le fichier) | { "corps": "infernaux", "infernaux": { "vitesse_m_s": 5.0, "annonce_s": 1.5, "repos_s": 5.0, "rayon_m": 3.0, "chaleur_m": 0.0, "cratere_m": 3.6, "cratere_s": 24.0, "runes_haut_m": 3.4, "runes_loin_m": 2.0, "runes_taille": 0.75, "runes_m_s": 14.0 }, "vie_s": { "gardien": 11.0, "voleur": 8.0 }, "echel… (la suite dans le fichier) | `scripts/bdd/data/duel_dragons.json` |
 | Nom affiché | Dragonnet | Petit de Cethiel | `scripts/bdd/data/pnjs.json` |
 | Description | Petit dragon sorti d'une météorite de Cethiel. | Un petit de Cethiel : il garde sa mère, ou lui prend ses runes. | `scripts/bdd/data/pnjs.json` |
 | Corps | res://assets/quaternius/creatures/dragon.glb | res://assets/dragons/vorndrak/dragon_ferme.glb | `scripts/bdd/data/pnjs.json` |
@@ -1287,14 +1313,14 @@ Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Vie de Cethiel (multiplie) | 3.86 | 3.86 | `scripts/bdd/data/duel_dragons.json` |
-| Les six moments : seuils, attaques, ce qui ouvre sa roche | [{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"], "ensemble": ["mur et charge", "mur et souffle"], "ouvre": ["charge dans un mur", "charge dans le feu"] }, { "nom": "le piqué", "jusqu_a": 0.58, "pique": true, "roche": 0.25, "ouvre_fois": 1.3, "percee_apres": 2.0, "attaques": ["souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "coup de pied et piqué"], "ouvre": ["piqué de Vorndrak"] }, { "nom": "les runes", "jusqu_a": 0.38, "pique": false, "roche": 0.25, "ouvre_fois": 2.4, "percee_apres": 1.0, "runes_s": 1.3, "attaques": ["météorites", "souffle long", "percée", "coup de pied"], "ensemble": ["météorites et mur", "mur et souffle"], "ouvre": ["runes renvoyées"] }, { "nom": "la couvée", "systeme": "dragonnets", "couvee": true, "jusqu_a": 0.32, "pique": false, "roche": 0.25, "ouvre_fois": 1.0, "percee_apres": 2.0, "attaques": ["charge", "souffle", "coup de pied"], "ensemble": ["mur et souffle"], "ouvre": ["runes volées"] }, { "nom": "la dispute", "jusqu_a": 0.1, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "mur et charge"], "ouvre": ["dispute"] }, { "nom": "la fin", "jusqu_a": 0.0, "pique": true, "roche": 0.45, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "runes_s": 4.0, "attaques": ["charge", "percée", "souffle", "souffle long", "météorites", "coup de pied"], "ensemble": ["double charge", "percée et piqué", "météorites et souffle", "souffle et piqué", "mur et charge", "coup de pied et piqué"], "ouvre": ["charge dans un mur", "charge dans le feu", "piqué de Vorndrak", "runes renvoyées", "dispute"] }] | [{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"], "ensemble": ["mur et charge", "mur et souffle"], "ouvre": ["charge dans un mur", "charge dans le feu"] }, { "nom": "le piqué", "jusqu_a": 0.58, "pique": true, "roche": 0.25, "ouvre_fois": 1.3, "percee_apres": 2.0, "attaques": ["souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "coup de pied et piqué"], "ouvre": ["piqué de Vorndrak"] }, { "nom": "les runes", "jusqu_a": 0.38, "pique": false, "roche": 0.25, "ouvre_fois": 2.4, "percee_apres": 1.0, "runes_s": 1.3, "attaques": ["météorites", "souffle long", "percée", "coup de pied"], "ensemble": ["météorites et mur", "mur et souffle"], "ouvre": ["runes renvoyées"] }, { "nom": "la couvée", "systeme": "dragonnets", "couvee": true, "jusqu_a": 0.32, "pique": false, "roche": 0.25, "ouvre_fois": 1.0, "percee_apres": 2.0, "attaques": ["charge", "souffle", "coup de pied"], "ensemble": ["mur et souffle"], "ouvre": ["runes volées"] }, { "nom": "la dispute", "jusqu_a": 0.1, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "souffle", "souffle long", "coup de pied", "percée"], "ensemble": ["piqué puis Cethiel", "souffle et piqué", "mur et charge"], "ouvre": ["dispute"] }, { "nom": "la fin", "jusqu_a": 0.0, "pique": true, "roche": 0.45, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1.0, "runes_s": 4.0, "attaques": ["charge", "percée", "souffle", "souffle long", "météorites", "coup de pied"], "ensemble": ["double charge", "percée et piqué", "météorites et souffle", "souffle et piqué", "mur et charge", "coup de pied et piqué"], "ouvre": ["charge dans un mur", "charge dans le feu", "piqué de Vorndrak", "runes renvoyées", "dispute"] }] | `scripts/bdd/data/duel_dragons.json` |
+| Les six moments : seuils, attaques, ce qui ouvre sa roche | [{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"], "ensemble": ["mur et charge", "mur et souffle"], "ouvre": ["charge dans un mur", "charge dan… (la suite dans le fichier) | [{ "nom": "le terrain", "jusqu_a": 0.885, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1.0, "attaques": ["charge", "percée", "coup de pied", "souffle", "souffle long"], "ensemble": ["mur et charge", "mur et souffle"], "ouvre": ["charge dans un mur", "charge dan… (la suite dans le fichier) | `scripts/bdd/data/duel_dragons.json` |
 | Le duel en vol | { "duree_s": 45.0, "viser_s": 90.0, "vie_part": 18.0, "en_vol_fois": 6.0, "hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7, "rythme_s": [3.0, 6.0], "vide_max_s": 3.8, "apres_s": 1.4, "pres_m": 9.0, "recule_s": 1.0, "recule_m": 24.0, "angle_deg": 60.0, "annonce_s": 1.3, "vitesse_m_s": 28.0, "depasse_m": 9.0, "rayon_m": 3.0, "queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2, "salve": 3.0, "entre_boules_s": 0.3, "avance_max_m": 14.0, "blesse_part": 0.4, "blesse_bas_m": 2.5, "enchaine": 0.5, "enchaine_s": 0.7, "envol_part": 0.05, "lache_apres_s": 6.0, "fureur": { "palier_s": 25.0, "paliers": 5.0, "presse": 0.08 }, "apres_sa_mort_s": 4.0 } | { "duree_s": 45.0, "viser_s": 90.0, "vie_part": 18.0, "en_vol_fois": 6.0, "hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7, "rythme_s": [3.0, 6.0], "vide_max_s": 3.8, "apres_s": 1.4, "pres_m": 9.0, "recule_s": 1.0, "recule_m": 24.0, "angle_deg": 60.0, "annonce_s": 1.3, "vitesse_m_s": 28.0, "depasse_m": 9.0, "rayon_m": 3.0, "queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2, "salve": 3.0, "entre_boules_s": 0.3, "avance_max_m": 14.0, "blesse_part": 0.4, "blesse_bas_m": 2.5, "enchaine": 0.5, "enchaine_s": 0.7, "envol_part": 0.05, "lache_apres_s": 6.0, "fureur": { "palier_s": 25.0, "paliers": 5.0, "presse": 0.08 }, "apres_sa_mort_s": 4.0 } | `scripts/bdd/data/duel_dragons.json` |
 | Vorndrak à bout de vie avant Cethiel | { "loin_m": 110.0, "haut_m": 24.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5, "cache_max_s": 1.5, "passage": { "au_dessus_m": 13.0, "aile_m": 12.0, "loin_m": 45.0, "remonte_m": 16.0, "vitesse_m_s": 26.0, "angles_deg": [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0] } } | { "loin_m": 110.0, "haut_m": 24.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5, "cache_max_s": 1.5, "passage": { "au_dessus_m": 13.0, "aile_m": 12.0, "loin_m": 45.0, "remonte_m": 16.0, "vitesse_m_s": 26.0, "angles_deg": [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0] } } | `scripts/bdd/data/duel_dragons.json` |
 | Cethiel seule : la charge rageuse | { "premiere_s": 5.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 9.0, "sonne_s": 2.5, "blesse_part": 0.035 } | { "premiere_s": 5.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 9.0, "sonne_s": 2.5, "blesse_part": 0.035 } | `scripts/bdd/data/duel_dragons.json` |
 | Cethiel seule : les rochers qui sortent du sol | { "nombre": 4.0, "ensuite": 2.0, "annonce_s": 1.6, "sort_s": 0.45, "rentre_s": 1.5, "loin_m": [16.0, 32.0], "loin_du_joueur_m": 4.0, "loin_du_chemin_m": 5.0, "ecart_m": 13.0, "pente_m": 1.6, "rayon_m": 2.8, "echelle": 1.7, "modeles": ["menhir_a", "bloc_b", "menhir_c", "bloc_a"] } | { "nombre": 4.0, "ensuite": 2.0, "annonce_s": 1.6, "sort_s": 0.45, "rentre_s": 1.5, "loin_m": [16.0, 32.0], "loin_du_joueur_m": 4.0, "loin_du_chemin_m": 5.0, "ecart_m": 13.0, "pente_m": 1.6, "rayon_m": 2.8, "echelle": 1.7, "modeles": ["menhir_a", "bloc_b", "menhir_c", "bloc_a"] } | `scripts/bdd/data/duel_dragons.json` |
 | Durée des feux (s) | 30 | 30 | `scripts/bdd/data/duel_dragons.json` |
 | Terrain que les feux peuvent prendre (part) | 0.6 | 0.6 | `scripts/bdd/data/duel_dragons.json` |
-| Coups d'un dragon sur l'autre, étourdissement, prix | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "charge en vol": { "prix": "majeure", "entre_eux": 0.0 }, "coup de queue": { "prix": "mineure", "entre_eux": 0.0 }, "runes": { "prix": "majeure", "entre_eux": 0.03, "imparable": true }, "runes renvoyées": { "prix": "majeure", "entre_eux": 0.03, "ouvre_s": 2.5, "dit": "runes renvoyées" } } | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "charge en vol": { "prix": "majeure", "entre_eux": 0.0 }, "coup de queue": { "prix": "mineure", "entre_eux": 0.0 }, "runes": { "prix": "majeure", "entre_eux": 0.03, "imparable": true }, "runes renvoyées": { "prix": "majeure", "entre_eux": 0.03, "ouvre_s": 2.5, "dit": "runes renvoyées" } } | `scripts/bdd/data/duel_dragons.json` |
+| Coups d'un dragon sur l'autre, étourdissement, prix | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", … (la suite dans le fichier) | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", … (la suite dans le fichier) | `scripts/bdd/data/duel_dragons.json` |
 | Rester loin : distance (m) et temps (s) avant d'être leur cible | { "loin_m": 8.0, "apres_s": 4.0, "oubli_s": 2.0, "mur_avance_s": 1.5, "pique_avance_s": 0.8, "traverse_m": 18.0 } | { "loin_m": 8.0, "apres_s": 4.0, "oubli_s": 2.0, "mur_avance_s": 1.5, "pique_avance_s": 0.8, "traverse_m": 18.0 } | `scripts/bdd/data/duel_dragons.json` |
 | Dispute (s) | 6 | 6 | `scripts/bdd/data/duel_dragons.json` |
 | Annonce du piqué (s) | 2.2 | 2.2 | `scripts/bdd/data/duel_dragons.json` |
@@ -1312,7 +1338,7 @@ Pendant le combat des deux dragons, un mur ou des flammes de Vorndrak au-dessus 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Dégâts (« mur de feu », prix « mineure » : 15 %) | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "charge en vol": { "prix": "majeure", "entre_eux": 0.0 }, "coup de queue": { "prix": "mineure", "entre_eux": 0.0 }, "runes": { "prix": "majeure", "entre_eux": 0.03, "imparable": true }, "runes renvoyées": { "prix": "majeure", "entre_eux": 0.03, "ouvre_s": 2.5, "dit": "runes renvoyées" } } | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "charge en vol": { "prix": "majeure", "entre_eux": 0.0 }, "coup de queue": { "prix": "mineure", "entre_eux": 0.0 }, "runes": { "prix": "majeure", "entre_eux": 0.03, "imparable": true }, "runes renvoyées": { "prix": "majeure", "entre_eux": 0.03, "ouvre_s": 2.5, "dit": "runes renvoyées" } } | `scripts/bdd/data/duel_dragons.json` |
+| Dégâts (« mur de feu », prix « mineure » : 15 %) | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", … (la suite dans le fichier) | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", … (la suite dans le fichier) | `scripts/bdd/data/duel_dragons.json` |
 | Durée des feux (s) | 30 | 30 | `scripts/bdd/data/duel_dragons.json` |
 
 ## Squelettes en morceaux
@@ -1374,7 +1400,7 @@ Contre les arrêts de l'image en plein combat : les portails et les acteurs de l
 
 L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand tu as bougé, et jamais tous à la même image. Il marche, tourne, charge et ouvre les murs comme avant ; quand aucun chemin ne va plus près de toi, il ne s'arrête pas : il vient tout droit et charge ce qui l'en empêche. Seuls l'eau et le vide le retiennent.
 
-- **Où** : L'éléphant posé derrière le château, au sud-est, et ceux des vagues.
+- **Où** : L'éléphant posé à l'est du château, et ceux des vagues.
 - **Comment l'essayer** : L'attirer, puis garder un mur du château ou un gros rocher entre lui et toi : il en fait le tour.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « chemins_ennemis », ajouter "jeu" à la ligne « elephant_chemin_commun » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1384,7 +1410,7 @@ L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand
 
 L'éléphant de guerre ne traverse plus les arbres comme un fantôme : il les couche de chaque côté de lui, en marchant comme en chargeant, avec de la terre au pied. Le tronc disparaît ensuite et l'arbre repousse au bout de trois minutes, comme un arbre coupé à la hache. Il ne donne pas de bois. Les autres ennemis passent par le chemin ouvert.
 
-- **Où** : L'éléphant posé derrière le château, au sud-est, et ceux des vagues. Les arbres les plus proches sont autour du château.
+- **Où** : L'éléphant posé à l'est du château, et ceux des vagues. Les arbres les plus proches sont autour du château.
 - **Comment l'essayer** : L'attirer jusqu'à un bois et passer derrière les arbres.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « bois », ajouter "jeu" à la ligne « elephant_demolit » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1417,13 +1443,13 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 
 Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.
 
-- **Où** : Un seul, derrière le château, au sud-est.
+- **Où** : Un seul, à l'est du château, en terrain plat, loin de la gare.
 - **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| où il est posé (m) | [] | [{ "x": 115.0, "z": 55.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
+| où il est posé (m) | [] | [{ "x": 178.0, "z": 40.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
 | temps pour sortir du couloir (s) | 1.5 | 1.5 | `scripts/bdd/data/pnjs.json` |
 | dégâts, en part de la vie | 0.4 | 0.4 | `scripts/bdd/data/pnjs.json` |
 | vitesse de marche (m/s) | 3 | 4.5 | `scripts/bdd/data/pnjs.json` |
@@ -1699,7 +1725,7 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 
 Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.
 
-- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied, par l'ouest.
+- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied.
 - **Comment l'essayer** : Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.
 - **Pour le mettre dans le jeu** : Elle n'y passe pas : c'est un outil pour choisir les modèles pendant le développement.
 
@@ -1762,6 +1788,45 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 | Brute : taille (m) | 3.4 | 3.4 | `scripts/bdd/data/gardiens_realistes.json` |
 | Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
 | Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
+
+## La gare et le train vers la carte de jeu
+
+**État** : jouable (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
+
+Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.
+
+- **Où** : Au sud du château : sortir par la porte de droite du mur sud. Le quai est à gauche, au sud-est du château.
+- **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train finit son tour tout seul. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.
+- **Pour le mettre dans le jeu** : Accord du game designer donné (issue 257), mais pour l'instant la gare n'est que sur la carte d'essai. Pour la carte de jeu : ajouter "jeu" à la ligne « gare » de systemes_reserves.json, mettre "gare": true dans systemes.json, et choisir entre l'impasse de gare.json et la boucle de essai/gare.json. Reste aussi à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il mène, et ce que dit le chauffeur | [{ "carte": "essai", "nom": "La carte d\'essai", "texte": "Ce train mène à la carte d\'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d\'ici ne bouge pas, elle t\'attend sur le quai." }] | [{ "carte": "jeu", "nom": "La carte de jeu", "texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Il n\'y a pas de gare là-bas : tu reprendras là où tu l\'avais laissé, et tu reviendras ici par l\'accueil. Celui-ci t\'attend sur le quai, rien n\'est mélangé." }] | `scripts/bdd/data/gare.json` |
+| la voie, le quai et l'endroit où l'on descend | { "boucle": false, "voie": [[104.5, 0.95, 34.0], [104.5, 0.95, 80.0], [104.5, 0.75, 100.0], [104.5, 0.3, 120.0], [104.5, 0.1, 138.0], [104.5, 0.25, 156.0], [104.5, 0.25, 198.0]], "milieu_au_quai_m": 14.0, "quai": { "x": [92.0, 101.9], "z": [36.0, 61.0], "haut_m": 1.5, "marches": "nord" }, "chauffeur": [100.6, 55.0], "chauffeur_cap_deg": -90.0, "descente": [100.0, 42.0] } | { "boucle": true, "voie": [[104.5, 0.35, 197.0], [104.5, 0.35, 145.0], [104.5, 0.55, 120.0], [104.5, 1.0, 100.0], [104.5, 1.1, 80.0], [104.5, 1.35, 57.0, 0.0, 0.0, 5.0, 0.0, -0.1, -7.18], [91.5, 0.45, 44.0, 7.18, 0.1, 0.0, 0.0, 0.0, 0.0], [80.0, 0.45, 44.0, 0.0, 0.0, 0.0, -7.18, 0.0, 0.0], [67.0, 1.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
+| les voitures du train | { "rails": "res://assets/quaternius/train/rail.glb", "attelage_m": 0.0, "voitures": [{ "modele": "res://assets/quaternius/train/locomotive.glb", "echelle": 1.6, "tourne_deg": -90.0, "place_m": 5.8, "corps_m": [4.4, 5.6, 12.9], "roues": "*Wheel*", "cheminee": [0.0, 5.9, -5.2] }, { "modele": "res://assets/quaternius/train/wagon.glb", "echelle": 1.6, "tourne_deg": -90.0, "place_m": -6.6, "corps_m": [3.3, 2.3, 12.9], "roues": "*Wheel*", "plancher_m": 1.15, "coupe": { "piece": "Locomotive_Wagon*", "haut": 1.45 } }] } | { "ecartement_m": 1.3, "attelage_m": -0.1, "voitures": [{ "modele": "res://assets/gare/klamath.glb", "loin": "res://assets/gare/klamath-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "cheminee": [0.0, 3.2, -3.0] }, { "modele": "res://assets/gare/klamath-tender.glb", "loin": "res://assets/gare/klamath-tender-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0 }, { "modele": "res://assets/gare/wagon-1922.glb", "loin": "res://assets/gare/wagon-1922-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "plancher_m": 1.05 }] } | `scripts/bdd/data/gare.json` |
+| les objets du quai | [{ "place": [92.4, 0.0, 37.0] }, { "place": [92.4, 0.0, 60.0] }] | [{ "modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60.0, "place": [110.65, 0.0, 62.1], "cap_deg": 90.0, "lumiere": [2.6, 2.0, 0.0], "butees": [[0.0, 0.8, 2.55, 8.0, 1.6, 0.9], [0.0, 0.8, -2.55, 8.0, 1.6, 0.9], [0.0, 2.3, 1.75, 8.0, 1.4, 0.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
+| vitesse du train (m/s) | 12 | 14 | `scripts/bdd/data/gare.json` |
+| temps passé dans le tunnel, au moins (s) | 6 | 6 | `scripts/bdd/data/gare.json` |
+| pas de départ après un coup reçu (s) | 5 | 5 | `scripts/bdd/data/gare.json` |
+
+## Garlon, le chevalier qu'on ne voit pas
+
+**État** : jouable (suivi : [#841](https://github.com/Chakapif/mon-jeu/issues/841))
+
+Un duel dans une clairière enneigée, contre un chevalier invisible. On ne voit que ses pas dans la neige, son souffle et son ombre. Il tourne autour du héros et frappe, ou prend du champ et se rue. Passé trop près d'un sapin chargé, il est enseveli : on le voit, et les coups comptent en entier. Parer son coup doré le découvre aussi. À 40 % de sa vie, la tempête se lève : plus d'ombre, des traces qui s'effacent en deux secondes, mais il saigne. Sa phase à cheval est écrite et débranchée, en attendant son cheval.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /garlon ; la même commande, une fois là-bas, recommence le duel. Se tenir près d'un sapin chargé pour l'y attirer, dasher quand la neige se fend, lever le bouclier quand sa pointe s'allume en or. Rien n'est perdu ni gagné : à bout de vie, le duel recommence. Retour : /monde seul.
+- **Pour le mettre dans le jeu** : Le duel s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Sa vie, en secondes de coups d'un joueur moyen | 52 | 52 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Commencer à cheval | false | false | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Part de sa vie où la tempête se lève | 0.4 | 0.4 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Combien de temps un sapin l'ensevelit (s) | 4.5 | 4.5 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Au bout de combien de temps un sapin se recharge (s) | 40 | 40 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Part de vie que coûte sa ruée | 0.25 | 0.25 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
 
 ## Un géant au hasard dans les vagues
 
@@ -1878,7 +1943,8 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | temps où il guette avant de courir (s) | 3 | 3 | `scripts/bdd/data/gobelin_voleur.json` |
 | rareté qui l'intéresse, au moins | rare | rare | `scripts/bdd/data/gobelin_voleur.json` |
 | durée de sa fuite (s) | 25 | 25 | `scripts/bdd/data/gobelin_voleur.json` |
-| sa vitesse, par rapport au héros | 0.77 | 0.77 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa vitesse au début de la fuite, par rapport au héros | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa vitesse à la fin de la fuite, par rapport au héros | 1.1 | 1.1 | `scripts/bdd/data/gobelin_voleur.json` |
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
@@ -1962,6 +2028,20 @@ Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une
 | Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 | Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
+## L'histoire : Là où rien ne meurt
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Dix-huit quêtes, une seule fin. Maëlle attend au bord de la route. Chaque quête a ses étapes, et le monde se souvient : qui est mort, qui a été sauvé, ce qu'on a choisi. Un mort ne revient pas, sa place reste vide. Le héros qui tombe perd sa mémoire du monde, mais son nom reste gravé sur le mur.
+
+- **Où** : Partout sur la carte d'essai, et au grand siège. La première quête commence près de Maëlle.
+- **Comment l'essayer** : Le journal (J) dit l'étape en cours en une phrase, puis le passé. Terminal : /histoire 5 mène au début de la cinquième quête, avec le niveau et la mémoire qui vont avec. /histoire_choix <option> choisit à la place du joueur. Les fiches : scripts/bdd/data/essai/histoire/ (mode d'emploi : LISEZMOI.md).
+- **Pour le mettre dans le jeu** : Non : l'histoire est celle de la carte d'essai. La carte de jeu garde ses quêtes.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| ce que dit Maëlle à la première quête | { "proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?", "en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.", "a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.", "terminee": "Merci encore pour ton aide.", "proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?" } | { "proposition": "Ils sont trois, à l\'orée du bois, dos au château. Couche-les.", "en_cours": "Ils sont trois, à l\'orée du bois, dos au château. Frappe jusqu\'à ce qu\'ils restent à terre.", "a_rendre": "Tu es encore debout. Celui d\'avant n\'a pas eu le temps de choisir. Toi, choisis.", "terminee": "La pluie ne s\'arrête pas.", "proposition_suivante": "Ils se sont relevés. Ils sont trois, à l\'orée du bois. Gaspard vend de quoi durer, près de la porte du château." } | `scripts/bdd/data/quetes.json` |
+
 ## Vagues et dragons viennent tout seuls
 
 **État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
@@ -2023,7 +2103,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 
 Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
-- **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
+- **Où** : Au bord du lac : l'escalier entre les deux grands fanions rouges.
 - **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin de la grande tour, canon) tue.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
 
@@ -2167,6 +2247,25 @@ Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la da
 | lumière qui reste dans le noir | 0.12 | 0.12 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 | récompense, une parmi trois | ["epee", "ecu", "cuirasse"] | ["epee", "ecu", "cuirasse"] | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 
+## Le village abandonné
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Cinq maisons vides derrière une palissade. Un feu brûle pourtant au seuil de l'une d'elles. Qui s'en approche le voit s'éteindre ; plus tard, il reprend devant une autre maison.
+
+- **Où** : Au sud de la carte, au bord de la route du sud.
+- **Comment l'essayer** : Marcher vers le feu. Il s'éteint à 11 m. Attendre une minute, ou s'éloigner, et regarder où il reprend.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_village_abandonne » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/village_abandonne.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est (m) | 66 | 66 | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| à quelle distance on souffle le feu (m) | 11 | 11 | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| où les feux prennent | [{ "x": -9.6, "z": 3.6 }, { "x": 7.6, "z": -10.5 }, { "x": -10.8, "z": 14.0 }, { "x": -3.0, "z": -20.0 }] | [{ "x": -9.6, "z": 3.6 }, { "x": 7.6, "z": -10.5 }, { "x": -10.8, "z": 14.0 }, { "x": -3.0, "z": -20.0 }] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| combien de temps il fait noir (s) | [45.0, 80.0] | [45.0, 80.0] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| la neige autour : largeur et quantité | { "rayon_m": 44.0, "quantite": 0.75 } | { "rayon_m": 44.0, "quantite": 0.75 } | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| les maisons et leur place | [{ "modele": "duppel_06", "x": -13.0, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.45 }, { "modele": "duppel_12", "x": 12.0, "z": 4.0, "tour_deg": -60.0, "enfonce": 0.4 }, { "modele": "duppel_17", "x": 9.0, "z": -17.0, "tour_deg": 75.0, "enfonce": 0.4 }, { "modele": "duppel_10", "x": -15.0, "z": 17.0, "tour_deg": 30.0, "enfonce": 0.4 }, { "modele": "duppel_12", "x": -7.0, "z": -26.0, "tour_deg": 170.0, "enfonce": 0.4 }, { "modele": "duppel_palissade", "x": 0.0, "z": 27.0, "tour_deg": 90.0, "enfonce": 0.35 }, { "modele": "puits", "x": 1.5, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.15 }, { "modele": "charrette_bras", "x": 5.5, "z": 11.0, "tour_deg": 140.0, "enfonce": 0.18, "penche_deg": [0.0, 14.0] }, { "modele": "tas_pierres", "x": -4.5, "z": -12.0, "tour_deg": 0.0, "enfonce": 0.1 }] | [{ "modele": "duppel_06", "x": -13.0, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.45 }, { "modele": "duppel_12", "x": 12.0, "z": 4.0, "tour_deg": -60.0, "enfonce": 0.4 }, { "modele": "duppel_17", "x": 9.0, "z": -17.0, "tour_deg": 75.0, "enfonce": 0.4 }, { "modele": "duppel_10", "x": -15.0, "z": 17.0, "tour_deg": 30.0, "enfonce": 0.4 }, { "modele": "duppel_12", "x": -7.0, "z": -26.0, "tour_deg": 170.0, "enfonce": 0.4 }, { "modele": "duppel_palissade", "x": 0.0, "z": 27.0, "tour_deg": 90.0, "enfonce": 0.35 }, { "modele": "puits", "x": 1.5, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.15 }, { "modele": "charrette_bras", "x": 5.5, "z": 11.0, "tour_deg": 140.0, "enfonce": 0.18, "penche_deg": [0.0, 14.0] }, { "modele": "tas_pierres", "x": -4.5, "z": -12.0, "tour_deg": 0.0, "enfonce": 0.1 }] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+
 ## Au ralenti plutôt que saccadé
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -2222,12 +2321,11 @@ Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu rep
 Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B) : elle va à sa place. V maintenu la prend en main ; un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets, aussi. Un coup reçu ou une attaque la fait lâcher. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Relâcher V, ou cliquer de nouveau, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
+- **Comment l'essayer** : Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Une attaque la range ; un coup reçu fait mal, mais elle reste en main. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
 - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| V : 1, à maintenir ; 0, un appui la prend, un autre la range | 0 | 1 | `scripts/bdd/data/reglages.json` |
 | vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
 | vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
 | effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
@@ -2242,10 +2340,10 @@ Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est 
 
 **État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
-Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
+Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Quatre différences : elle ne fait pas voler, un coup reçu la fait lâcher, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
 
 - **Où** : Dans la cour du château, chez Gaspard, près de la porte.
-- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place. V maintenu la prend en main, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
+- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place, et en main. V la range ou la reprend, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
 - **Pour le mettre dans le jeu** : Il faut d'abord y allumer "longue_vue", qui donne aussi la divine : retirer celle-ci de "fournis" (scripts/bdd/data/butin.json). Puis mettre "longue_vue_commune": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2260,7 +2358,7 @@ Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, to
 
 Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.
 
-- **Où** : En forêt, à une cinquantaine de mètres du départ, au sud du chemin du château.
+- **Où** : En forêt, à une cinquantaine de mètres du départ, près du chemin du château.
 - **Comment l'essayer** : Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « loup_compagnon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir l'endroit du sauvetage pour cette carte.
 
@@ -2268,8 +2366,8 @@ Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relè
 |---|---|---|---|
 | endroit du sauvetage | [25.0, 0.0, 40.0] | [25.0, 0.0, 40.0] | `scripts/bdd/data/loup.json` |
 | qui le garde | ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"] | ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"] | `scripts/bdd/data/loup.json` |
-| part des dégâts du héros | 0.1 | 0.1 | `scripts/bdd/data/loup.json` |
-| attente entre deux morsures (s) | 2.4 | 2.4 | `scripts/bdd/data/loup.json` |
+| part de l'attaque du héros, par morsure | 0.3 | 0.3 | `scripts/bdd/data/loup.json` |
+| attente entre deux morsures (s) | 1.2 | 1.2 | `scripts/bdd/data/loup.json` |
 | vitesse de la proie retenue | 0.5 | 0.5 | `scripts/bdd/data/loup.json` |
 | coups avant de tomber | 7 | 7 | `scripts/bdd/data/loup.json` |
 | vitesse de course (m/s) | 12 | 12 | `scripts/bdd/data/loup.json` |
@@ -2331,7 +2429,7 @@ La maison que l'on construit change d'allure : murs de rondins sur un pied de pi
 
 L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, à chaque niveau regagné. On garde trois arbres, avec chacun sa barre de sorts. Mettre un nouveau point est libre partout ; reprendre un point, tout reprendre ou passer à un autre arbre se fait chez Roland, gratuitement.
 
-- **Où** : Dans la cour du château, au sud du passage, entre ses deux mannequins de bois.
+- **Où** : Dans la cour du château, entre ses deux mannequins de bois.
 - **Comment l'essayer** : Mettre quelques points (N), mourir, puis regagner des niveaux : l'arbre revient. Clic droit sur Roland : la fenêtre s'ouvre à son nom, on peut y reprendre des points et choisir l'arbre 1, 2 ou 3.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : comme l'arbre de talents, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Le nombre d'arbres est dans scripts/bdd/data/talents.json (arbres_enregistres).
 
@@ -2437,6 +2535,26 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Part de la vie perdue | 0.25 | 0.25 | `scripts/bdd/data/meteorites.json` |
 | Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
 | Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
+
+## Dépecer les ennemis et forger ce qu'on porte
+
+**État** : jouable (suivi : [#533](https://github.com/Chakapif/mon-jeu/issues/533))
+
+Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps tout seul, puis on choisit une seule part à garder : des os longs, ou l'os que la mort a laissé (feu, foudre, tué étourdi), ou la moelle noire d'un gardien, d'un dragon ou d'un boss. À l'enclume du château, on choisit la pièce portée, la qualité visée et la matière ; le résultat est annoncé, et la forge réussit toujours, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
+
+- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.
+- **Comment l'essayer** : Fouille un corps, puis clic droit de nouveau, tout près : le héros le dépèce, et tu choisis ce que tu gardes. À l'enclume, clic droit, choisis une pièce et une qualité, puis « Forger ». Bouger arrête le travail, sans rien coûter. F1 donne les matières et les rangs pour aller plus vite.
+- **Pour le mettre dans le jeu** : Ajouter « jeu » à "metiers" dans scripts/bdd/data/systemes_reserves.json, mettre "metiers": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Façons de tuer et leur matière | { "feu": { "matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"] }, "foudre": { "matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"] }, "etourdi": { "matiere": "crane_intact", "dit": "tué étourdi", "coups": [] }, "normal": { "matiere": "os_long", "dit": "tué à l\'arme", "coups": [] } } | { "feu": { "matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"] }, "foudre": { "matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"] }, "etourdi": { "matiere": "crane_intact", "dit": "tué étourdi", "coups": [] }, "normal": { "matiere": "os_long", "dit": "tué à l\'arme", "coups": [] } } | `scripts/bdd/data/metiers.json` |
+| Durée du dépeçage | { "coups": 2.0, "duree_s": 2.4 } | { "coups": 2.0, "duree_s": 2.4 } | `scripts/bdd/data/metiers.json` |
+| Os par corps, selon le rang | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par corps." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par corps." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par corps." }] | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par corps." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par corps." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par corps." }] | `scripts/bdd/data/metiers.json` |
+| Recettes de la forge | [{ "de": "commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 6.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_calcine": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de"… (la suite dans le fichier) | [{ "de": "commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 6.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_calcine": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de"… (la suite dans le fichier) | `scripts/bdd/data/metiers.json` |
+| Durée de la forge | { "coups": 3.0, "duree_s": 3.6 } | { "coups": 3.0, "duree_s": 3.6 } | `scripts/bdd/data/metiers.json` |
+| Place de l'enclume | { "decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0 } | { "decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0 } | `scripts/bdd/data/metiers.json` |
+| Temps qu'un corps attend le couteau (s) | 20 | 20 | `scripts/bdd/data/metiers.json` |
 
 ## Armoire, brasero et lustre
 
@@ -2565,7 +2683,7 @@ Un ennemi qui frappe de près ne touche plus à travers une porte fermée, un mu
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
+Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. La tour du milieu en tient cinq, ou deux quand les deux moitiés sont déjà percées : des fentes y montent, puis elle s'écroule en blocs. Ce qui reste debout de chaque côté d'une brèche se casse aussi. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
 
 - **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.
 - **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
@@ -2573,8 +2691,11 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 59.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
+| où est le mur d'essai (m) | [] | [{ "x": 176.0, "y": -0.5, "z": 21.0, "cap_degres": 0.0 }] | `scripts/bdd/data/murs_cassables.json` |
 | coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+| coups pour abattre la tour du milieu | 5 | 5 | `scripts/bdd/data/murs_cassables.json` |
+| coups quand elle est seule entre deux brèches | 2 | 2 | `scripts/bdd/data/murs_cassables.json` |
+| coups pour abattre un reste de mur | 1 | 1 | `scripts/bdd/data/murs_cassables.json` |
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
@@ -2929,7 +3050,7 @@ En vol plané, le héros est à plat ventre dans le vent, les deux mains sur la 
 En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi. Plus il tombe de haut, plus le choc frappe fort et large. L'épée brille juste avant : sauter à cet instant le fait rebondir dans les airs, et il peut replonger.
 
 - **Où** : Partout où l'on plane : tremplins, canon, îles volantes.
-- **Comment l'essayer** : Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de 0,8 fois sa chute s'il a touché quelqu'un, de 0,4 fois sinon. Raté, il reste planté dans le sol et la chute le blesse en entier ; un ennemi dessous l'amortit, un rebond l'annule.
+- **Comment l'essayer** : Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus d'un groupe d'ennemis, dans la plaine. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de 0,8 fois sa chute s'il a touché quelqu'un, de 0,4 fois sinon. Raté, il reste planté dans le sol et la chute le blesse en entier ; un ennemi dessous l'amortit, un rebond l'annule.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "plongeon" dans scripts/bdd/data/systemes_reserves.json, mettre "plongeon": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/plongeon.tscn dans la carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2946,6 +3067,25 @@ En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi.
 | Temps planté dans le sol, raté (s) | 0.9 | 0.9 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, s'il a touché | 0.25 | 0.25 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, raté | 1 | 1 | `scripts/bdd/data/plongeon.json` |
+
+## Le pont des mille sabres
+
+**État** : jouable (suivi : [#706](https://github.com/Chakapif/mon-jeu/issues/706))
+
+Un autre monde, atteint par un portail : une plaine inondée sous une lune énorme, un grand pont de bois, et des centaines de sabres plantés. En arracher un rend le coup suivant trois fois plus fort, puis la lame casse. Les guerriers morts font pareil : ils se penchent, l'arrachent, puis préviennent leur coup. Au milieu du pont, une statue attend : Benkei, qui a sa propre fiche.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /monde pont_des_sabres. Clic droit sur un sabre planté tout proche, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "pont_des_sabres" dans scripts/bdd/data/systemes_reserves.json et mettre "pont_des_sabres": true dans scripts/bdd/data/systemes.json. Il faudra aussi un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de fois plus fort avec un sabre arraché | 3 | 3 | `scripts/bdd/data/mondes/pont_des_sabres/monde.json` |
+| À quelle distance on attrape un sabre (m) | 2 | 2 | `scripts/bdd/data/mondes/pont_des_sabres/monde.json` |
+| Part de vie que retire au plus un guerrier avec son sabre arraché | 0.25 | 0.25 | `scripts/bdd/data/mondes/pont_des_sabres/monde.json` |
+| Temps qu'il lui faut pour l'arracher (s) | 1.1 | 1.1 | `scripts/bdd/data/mondes/pont_des_sabres/monde.json` |
+| Temps où son coup prévient (s) | 1.1 | 1.1 | `scripts/bdd/data/mondes/pont_des_sabres/monde.json` |
+| Combien de guerriers en tiennent un à la fois | 1 | 1 | `scripts/bdd/data/mondes/pont_des_sabres/monde.json` |
 
 ## Portails entre des crocs de pierre
 
@@ -2975,9 +3115,9 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
-| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en trois. | `scripts/bdd/data/quetes.json` |
-| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre trois ? | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu trois, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Ils sont trois, à l'orée du bois, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Ils sont trois, à l'orée du bois, dos au château. Couche-les. | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Ils sont trois, à l'orée du bois, dos au château. Frappe jusqu'à ce qu'ils restent à terre. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -3099,8 +3239,8 @@ Une fois les 3 squelettes abattus, Maëlle rejoint le joueur et le suit. En rend
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Squelettes à abattre, à chaque quête (quantite) | { "type": "tuer", "cible": "squelette", "quantite": 10.0, "libelle": "Squelettes tués" } | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | `scripts/bdd/data/quetes.json` |
-| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
+| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Prends. Il n\'en aura plus besoin.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu es encore debout. Celui d'avant n'a pas eu le temps de choisir. Toi, choisis. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
 ## Les vagues dures rapportent plus
@@ -3131,20 +3271,20 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 |---|---|---|---|
 | Force des reflets | 1 | 1 | `scripts/bdd/data/ambiance.json` |
 
-## Finesse et rythme de l'image
+## Qualité et rythme de l'image
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : l'image entière. Le choix fait dans F1 reste d'une partie à l'autre.
+Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Trois niveaux : Haute (high), la plus nette ; Moyenne (middle), équilibrée ; Basse (low), la plus fluide. Au départ : Haute. Le choix reste d'une partie à l'autre.
 
-- **Où** : F1, partout sur la carte d'essai.
-- **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
-- **Pour le mettre dans le jeu** : Ajouter "jeu" à "reglages_image" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et déplacer les deux rangées de F1 vers Échap > Options.
+- **Où** : Échap > Options, partout sur la carte d'essai ; F1 aussi, avec le rythme.
+- **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, Échap > Options, « Qualité de l'image » : comparer Haute et Basse sur les branches et l'herbe. Dans F1, « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "reglages_image" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Choix du départ (celui de F1 passe avant) | { "finesses": "entiere", "rythmes": "ecran" } | { "finesses": "entiere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
-| Largeurs proposées, en pixels | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
+| Choix du départ (celui du joueur passe avant) | { "finesses": "entiere", "rythmes": "ecran" } | { "finesses": "entiere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
+| Niveaux de qualité (largeur du décor, en pixels) | [{ "id": "entiere", "nom": "Haute (high)", "aide": "la plus nette", "largeur": 0.0 }, { "id": "moyenne", "nom": "Moyenne (middle)", "aide": "équilibrée", "largeur": 1480.0, "anciens": ["fine"] }, { "id": "legere", "nom": "Basse (low)", "aide": "la plus fluide", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Haute (high)", "aide": "la plus nette", "largeur": 0.0 }, { "id": "moyenne", "nom": "Moyenne (middle)", "aide": "équilibrée", "largeur": 1480.0, "anciens": ["fine"] }, { "id": "legere", "nom": "Basse (low)", "aide": "la plus fluide", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
 | Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
 
 ## Une seule règle pour les dégâts
@@ -3190,7 +3330,7 @@ La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en
 |---|---|---|---|
 | Où mène le portail (combat_final ou mondes) | combat_final | combat_final | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Combat derrière le portail : annonce, vue qui se ferme, retour, portail refermé par la mort | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
-| Mondes derrière le portail (noms de mondes.json) | ["arene_vide"] | ["arene_vide"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Mondes derrière le portail (noms de mondes.json) | ["arene_vide", "pont_des_sabres"] | ["arene_vide", "pont_des_sabres"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps avant qu'il revienne (s) | [300.0, 480.0] | [300.0, 480.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps où le portail reste ouvert (s) | [180.0, 240.0] | [180.0, 240.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Largeur et hauteur du portail (m) | [5.0, 7.0] | [5.0, 7.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
@@ -3341,27 +3481,20 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
 
-## Le Soldat du futur
+## Sons provisoires, en attendant les vrais
 
-**État** : jouable (suivi : [#1008](https://github.com/Chakapif/mon-jeu/issues/1008))
+**État** : jouable (suivi : [#251](https://github.com/Chakapif/mon-jeu/issues/251))
 
-Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades, une roulade, et un avion pour trente secondes. Il fait mal, mais il subit 1,75 fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.
+La cloche du château sonne, le grand siège a ses cors, son bélier, sa herse, sa pluie et son tonnerre, les ennemis crient quand ils voient le héros puis quand ils lèvent leur arme, et les esprits du combat final disent leurs indices avec une voix faite par une machine. Tout est provisoire : un vrai son se dépose sous le même nom. Aucun son d'avant n'est remplacé.
 
-- **Où** : Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.
-- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. Q et E : pas de côté ; A et D tournent, comme avec le héros. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
-- **Pour le mettre dans le jeu** : Mettre "soldat_du_futur": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
+- **Où** : Partout sur la carte d'essai et dans ses mondes.
+- **Comment l'essayer** : Les lignes « Écoute » de la liste « À tester », ou /son suivi d'un nom (/son air/chute pour une voix). Échap, « Options » : un volume pour les voix, les effets, l'ambiance et la musique.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « sons_provisoires » de scripts/bdd/data/systemes_reserves.json, puis mettre le système à true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| force d'une balle (part de l'attaque) | 0.32 | 0.32 | `scripts/bdd/data/soldat_du_futur.json` |
-| balle à la tête (multiplie) | 1.5 | 1.5 | `scripts/bdd/data/soldat_du_futur.json` |
-| recharge (s) | 2 | 2 | `scripts/bdd/data/soldat_du_futur.json` |
-| écart de plus à chaque balle (degrés) | 0.42 | 0.42 | `scripts/bdd/data/soldat_du_futur.json` |
-| force d'une grenade (part de l'attaque) | 3 | 3 | `scripts/bdd/data/soldat_du_futur.json` |
-| avion : cercle ou libre | cercle | cercle | `scripts/bdd/data/soldat_du_futur.json` |
-| avion : secondes avant de le rappeler | 90 | 90 | `scripts/bdd/data/soldat_du_futur.json` |
-| dégâts subis (multiplie) | 1.75 | 1.75 | `scripts/bdd/data/soldat_du_futur.json` |
-| tir sur l'or : au plus tard avant le coup (s) | 0.5 | 0.5 | `scripts/bdd/data/soldat_du_futur.json` |
+| Chaque son : fichiers, volume, portée | voir le fichier | voir le fichier | `scripts/bdd/data/sons_provisoires.json` |
+| Les voix provisoires des esprits | { "_": "Un fichier par phrase : <dossier>/<esprit>/<erreur>_<1, 2 ou 3>.ogg (ou .wav, .mp3). Absent : silence.", "dossier": "res://assets/voix/boss_final", "volume_db": 3.0, "baisse_db": -11.0, "fondu_s": 0.3, "_provisoires": "Phrases faites par une voix de synthèse (Supertonic 3, outils/voix/synthe… (la suite dans le fichier) | { "_": "Un fichier par phrase : <dossier>/<esprit>/<erreur>_<1, 2 ou 3>.ogg (ou .wav, .mp3). Absent : silence.", "dossier": "res://assets/voix/boss_final", "volume_db": 3.0, "baisse_db": -11.0, "fondu_s": 0.3, "_provisoires": "Phrases faites par une voix de synthèse (Supertonic 3, outils/voix/synthe… (la suite dans le fichier) | `scripts/bdd/data/boss_final/commun.json` |
 
 ## Force des sorts en % de l'attaque
 
@@ -3442,7 +3575,7 @@ Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mage
 
 Une vraie armure de musée, homme et cheval, posée sur un socle de pierre. C'est un décor : elle ne bouge pas et arrête les tirs.
 
-- **Où** : Dans la cour du château, au sud-est, contre le mur.
+- **Où** : Dans la cour du château, contre le mur.
 - **Comment l'essayer** : Entrer dans la cour et marcher vers le fond à droite. On ne peut pas la traverser.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "statue_cavalier" dans scripts/bdd/data/systemes_reserves.json, mettre "statue_cavalier": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis poser scenes/statue_cavalier.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Elle se déplace dans la scène, avec Godot.
 
@@ -3529,7 +3662,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
+- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. 6 : Dispersion, à la place du bouclier : 6 s sans rien faire d'autre que marcher, sans que rien ne t'atteigne, la barre arrêtée. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : le Tisseombre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3540,6 +3673,8 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
+| Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
+| Dégâts en moins pendant Dispersion (part, 1 : aucun) | 1 | 1 | `scripts/bdd/data/facons/tisseombre.json` |
 
 ## Ton fantôme
 
@@ -3608,7 +3743,7 @@ Les quatre tours du dôme sont en pierre sombre, avec une galerie de bois, un to
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Modèle, porte, torches et matières de la tour | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://scenes/chateau_nord/lueur_cristal.tscn" }, "rayon": 1.8, "interieur": { "battant": "res://assets/chateau_nord/battant.glb", "teinte_battant": [1.7, 1.6, 1.5], "torche": "res://scenes/chateau_nord/torche.tscn", "matieres": { "Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" } } } } | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://scenes/chateau_nord/lueur_cristal.tscn" }, "rayon": 1.8, "interieur": { "battant": "res://assets/chateau_nord/battant.glb", "teinte_battant": [1.7, 1.6, 1.5], "torche": "res://scenes/chateau_nord/torche.tscn", "matieres": { "Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" } } } } | `scripts/bdd/data/ambiance.json` |
+| Modèle, porte, torches et matières de la tour | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://sce… (la suite dans le fichier) | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://sce… (la suite dans le fichier) | `scripts/bdd/data/ambiance.json` |
 | Éclat du cristal (1 : normal ; 0.4 : sombre ; 2 : très vif) | 1 | 1 | `scripts/bdd/data/ambiance.json` |
 | Force de la respiration du cristal (0 : fixe), et sa durée (s) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
 | Force du rayon qui monte au dôme (1 : comme les anciennes tours) | 1.8 | 1.8 | `scripts/bdd/data/ambiance.json` |
@@ -3637,7 +3772,7 @@ Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets p
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
+| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete", "materiau"] | ["consommable", "outil", "quete", "materiau"] | `scripts/bdd/data/marchand.json` |
 | Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
 
 ## Traverser les personnages
@@ -3732,6 +3867,7 @@ Des vagues de plus en plus grosses et de plus en plus fortes. Elles viennent tou
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| l'enceinte du château où aucun ennemi ne naît (x, z des deux coins, m) | [] | [60.94, -29.06, 119.06, 29.06] | `scripts/bdd/data/vagues.json` |
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
 | Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |

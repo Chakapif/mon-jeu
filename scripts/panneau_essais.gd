@@ -4,7 +4,9 @@ extends CanvasLayer
 ## =============================================================================
 ## Posé sur la carte d'essai et au grand siège (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
 ## ce qu'il y a à tester, ou les fiches d'essai sur une carte sans liste. Une
-## ligne se coche seule quand l'essai est fait, ou d'un clic sur sa case. F2 et le
+## ligne se coche seule quand l'essai est fait. Ses deux boutons disent l'avis du joueur : ✓ ça
+## va, ✗ ça ne va pas. La croix prend une photo et ouvre le chat pour dire quoi, si on veut
+## (terminal_test.gd, capturer_et_commenter) ; tout part au chat et au journal. F2 et le
 ## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît. Quand un
 ## combat cache la minimap, la liste se cache avec elle. Là où une liste est livrée avec
 ## le jeu, F2 passe de cette liste au catalogue des fiches, puis cache tout. Une ligne qui a un
@@ -25,17 +27,27 @@ const PLACE_DU_BAS := 80.0    # les boutons Journal, Sac, Profil et Carte
 const LARGEUR_AIDE := 480.0
 const TAILLE_AIDE := 13
 const COULEUR_COCHEE := Color(0.7, 0.73, 0.76, 0.85)
+const COULEUR_VA_PAS := Color(1.0, 0.62, 0.56)
 ## Les cases de Godot sont sombres : vides, elles ne se voient pas sur ce fond.
 const DESSIN := "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'>" \
 	+ "<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='#000' fill-opacity='.4' stroke='#d5dae0'/>%s</svg>"
-const COCHE := "<path d='M4.4 8.3l2.5 2.6 4.8-5.4' stroke='#7dff8a' stroke-width='2'/>"
+const COCHE := "<path d='M4.4 8.3l2.5 2.6 4.8-5.4' stroke='%s' stroke-width='2'/>"
+const CROIX := "<path d='M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6' stroke='%s' stroke-width='2'/>"
+const ETEINT := "#8a929c"  # le bouton qu'on n'a pas choisi : lisible, sans crier
+const VERT := "#7dff8a"
+const ROUGE := "#ff6b5e"
 
+## Ce qu'il faut faire et regarder, ligne par ligne : au survol de ses boutons.
+const DETAILS := "res://scripts/bdd/data/a_tester_details.json"
+
+static var _details = null  # lu une fois : {id: {"faire", "regarder"}}
 static var _cachee := false  # le choix tient quand la carte se recharge (mort, réglage)
 
 var liste: ListeATester
 var _bouton: Button
 var _cadre: PanelContainer
 var _titre: Label
+var _journal: Label  # sous le titre : le fichier où tout va
 var _defilement: ScrollContainer
 var _contenu: VBoxContainer
 var _zone: Control  # la minimap et ce qui est écrit dessous
@@ -47,14 +59,17 @@ var _retour: Button  # « Revenir », seul à l'écran pendant ce temps
 var _montrees: Array[Dictionary] = []  # les lignes dont les rangées sont posées
 
 
-## La case d'une ligne ; son info-bulle dit comment faire l'essai.
+## Une case ; son info-bulle dit comment faire l'essai. Aussi dans la découverte guidée.
 class Case extends CheckBox:
 	static var _vide := DPITexture.create_from_string(DESSIN % "")
-	static var _faite := DPITexture.create_from_string(DESSIN % COCHE)
+	static var _faite := DPITexture.create_from_string(DESSIN % (COCHE % VERT))
 
 	func _init() -> void:
-		add_theme_icon_override("unchecked", _vide)
-		add_theme_icon_override("checked", _faite)
+		_dessiner(_vide, _faite)
+
+	func _dessiner(vide: Texture2D, faite: Texture2D) -> void:
+		add_theme_icon_override("unchecked", vide)
+		add_theme_icon_override("checked", faite)
 		for etat in ["normal", "hover", "pressed", "hover_pressed"]:
 			add_theme_stylebox_override(etat, StyleBoxEmpty.new())
 
@@ -68,6 +83,23 @@ class Case extends CheckBox:
 		aide.custom_minimum_size = get_theme_font("font", "Label").get_multiline_string_size(
 			texte, HORIZONTAL_ALIGNMENT_LEFT, LARGEUR_AIDE, TAILLE_AIDE).max(Vector2(LARGEUR_AIDE, 0))
 		return aide
+
+
+## Le ✓ d'une ligne : la coche se voit aussi avant d'être choisie.
+class Oui extends Case:
+	static var _propose := DPITexture.create_from_string(DESSIN % (COCHE % ETEINT))
+
+	func _init() -> void:
+		_dessiner(_propose, _faite)
+
+
+## La ✗ d'une ligne.
+class Croix extends Case:
+	static var _sans := DPITexture.create_from_string(DESSIN % (CROIX % ETEINT))
+	static var _dite := DPITexture.create_from_string(DESSIN % (CROIX % ROUGE))
+
+	func _init() -> void:
+		_dessiner(_sans, _dite)
 
 
 func _ready() -> void:
@@ -102,7 +134,7 @@ func _ready() -> void:
 	# Une liste à tester est là d'office ; le catalogue des fiches, sur demande.
 	_voulue = liste.est_a_tester() and not _cachee
 	for ligne in liste.lignes:
-		_cochees[ligne["id"]] = liste.est_cochee(ligne["id"])
+		_cochees[ligne["id"]] = liste.avis_de(ligne["id"])
 	_actualiser()
 	# Différé : une case cliquée ne disparaît pas pendant son propre clic.
 	liste.change.connect(_actualiser, CONNECT_DEFERRED)
@@ -123,6 +155,10 @@ func _creer_cadre() -> void:
 	_cadre.add_child(colonne)
 	_titre = Suivi.etiquette("", Suivi.TAILLE_TITRE, Suivi.COULEUR_TITRE)
 	colonne.add_child(_titre)
+	_journal = Suivi.etiquette("", Suivi.TAILLE_LIGNE - 3, COULEUR_COCHEE)
+	_journal.name = "Journal"
+	_journal.text = fichier_du_journal()
+	colonne.add_child(_journal)
 	_defilement = ScrollContainer.new()
 	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	colonne.add_child(_defilement)
@@ -141,27 +177,30 @@ func _actualiser() -> void:
 		for ancienne in _contenu.get_children():
 			_retirer(ancienne)
 		for ligne in _montrees:
-			_contenu.add_child(_rangee(ligne, _cochees.get(ligne["id"], false)))
+			_contenu.add_child(_rangee(ligne, _cochees.get(ligne["id"], "")))
 	var faites := 0
 	for i in _montrees.size():
 		var id: String = _montrees[i]["id"]
-		var cochee: bool = liste.est_cochee(id)
-		if cochee:
+		var avis: String = liste.avis_de(id)
+		if avis != "":
 			faites += 1
-		if cochee == _cochees.get(id, false):
+		if avis == _cochees.get(id, ""):
 			continue
-		_cochees[id] = cochee
+		_cochees[id] = avis
 		_retirer(_contenu.get_child(i))
-		var rangee := _rangee(_montrees[i], cochee)
+		var rangee := _rangee(_montrees[i], avis)
 		_contenu.add_child(rangee)
 		_contenu.move_child(rangee, i)
-		if cochee:
+		if avis == ListeATester.VA:
 			Suivi.eclat(rangee.get_node("Texte"))
 	var tout := faites == liste.lignes.size()
 	_titre.text = "%s  %d/%d" % ["À tester" if liste.est_a_tester() else "Essais jouables",
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
+	_journal.visible = liste.est_a_tester()
+	_journal.text = fichier_du_journal()  # le fichier s'ouvre après la liste
+	_placer()  # sa ligne prend de la place au-dessus des autres
 	_montrer()
 
 
@@ -170,22 +209,26 @@ func _retirer(rangee: Node) -> void:
 	rangee.queue_free()
 
 
-func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
+func _rangee(ligne: Dictionary, avis: String) -> HBoxContainer:
 	var fiche: Dictionary = liste.fiche_de(ligne)
 	var rangee := HBoxContainer.new()
 	rangee.name = ligne["id"]
 	rangee.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rangee.add_theme_constant_override("separation", 4)
-	var case := Case.new()
-	case.name = "Case"
-	case.button_pressed = cochee
-	case.focus_mode = Control.FOCUS_NONE
-	case.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	if not fiche.is_empty():
-		case.tooltip_text = "%s\n\n%s %s" % [fiche["description"], fiche["ou"], fiche["comment"]]
-	case.pressed.connect(liste.cliquer.bind(ligne["id"]))
-	rangee.add_child(case)
-	var texte := Suivi.etiquette(ligne["texte"], Suivi.TAILLE_LIGNE, COULEUR_COCHEE if cochee else Color.WHITE)
+	var detail := detail_de(ligne["id"])
+	for bouton: Case in [Oui.new(), Croix.new()]:
+		var le_sien := ListeATester.VA if bouton is not Croix else ListeATester.VA_PAS
+		bouton.name = "Case" if le_sien == ListeATester.VA else "Croix"
+		bouton.button_pressed = avis == le_sien
+		bouton.focus_mode = Control.FOCUS_NONE
+		bouton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		bouton.tooltip_text = detail + ("Ça va" if le_sien == ListeATester.VA else "Ça ne va pas : une photo, et dis quoi si tu veux")
+		if not fiche.is_empty():
+			bouton.tooltip_text += "\n\n%s\n\n%s %s" % [fiche["description"], fiche["ou"], fiche["comment"]]
+		bouton.pressed.connect(juger.bind(ligne, le_sien))
+		rangee.add_child(bouton)
+	var couleur := COULEUR_COCHEE if avis == ListeATester.VA else COULEUR_VA_PAS if avis == ListeATester.VA_PAS else Color.WHITE
+	var texte := Suivi.etiquette(ligne["texte"], Suivi.TAILLE_LIGNE, couleur)
 	texte.name = "Texte"
 	texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rangee.add_child(texte)
@@ -196,10 +239,41 @@ func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
 		aller.focus_mode = Control.FOCUS_NONE
 		aller.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		aller.add_theme_font_size_override("font_size", 12)
-		aller.tooltip_text = ligne["commande"]
+		aller.tooltip_text = detail + ligne["commande"]
 		aller.pressed.connect(_appuyer.bind(ligne))
 		rangee.add_child(aller)
 	return rangee
+
+
+## Le clic sur ✓ ou ✗ : le même bouton une seconde fois retire l'avis. ✗ prend une photo et ouvre le
+## chat pour une phrase, facultative ; sans chat libre, l'avis reste au journal seul.
+func juger(ligne: Dictionary, avis: String) -> void:
+	var voulu := "" if liste.avis_de(ligne["id"]) == avis else avis
+	liste.donner_avis(ligne["id"], voulu)
+	if voulu != ListeATester.VA_PAS:
+		return
+	var chat := get_tree().get_first_node_in_group("terminal")
+	var titre := "✗ " + str(ligne["texte"])
+	if chat == null or not chat.capturer_et_commenter({"titre": titre, "a_tester": ligne["id"], "avis": voulu}):
+		get_node("/root/Debug").noter("avis", "%s : sans photo ni phrase, le chat est occupé" % ligne["id"])
+
+
+## Les deux phrases de la ligne [param id] (a_tester_details.json), une par ligne, puis une ligne
+## vide ; "" si elle n'en a pas.
+static func detail_de(id: String) -> String:
+	if _details == null:
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(DETAILS)) if FileAccess.file_exists(DETAILS) else null
+		_details = lu["lignes"] if lu is Dictionary and lu.get("lignes") is Dictionary else {}
+	var sien: Dictionary = _details.get(id, {})
+	return "" if sien.is_empty() else "%s\n%s\n\n" % [sien.get("faire", ""), sien.get("regarder", "")]
+
+
+## En haut de la liste : où vont les ✓, les ✗ et les remarques. Un seul fichier à envoyer.
+func fichier_du_journal() -> String:
+	var journal: Node = get_node("/root/Debug").module("log")
+	if journal == null:
+		return "Journal éteint : ✓ et ✗ restent dans la liste"
+	return "✓, ✗ et remarques : logs/%s" % journal.chemin_a_cote("partie_", ".log").get_file()
 
 
 # Entre la minimap et les boutons du bas. Trop longue, elle défile.
@@ -212,7 +286,8 @@ func _placer() -> void:
 	_cadre.offset_top = haut
 	_cadre.offset_bottom = haut  # sa hauteur : celle de son contenu
 	var place := get_viewport().get_visible_rect().size.y - haut - PLACE_DU_BAS \
-		- _cadre.get_theme_stylebox("panel").get_minimum_size().y - _titre.get_combined_minimum_size().y
+		- _cadre.get_theme_stylebox("panel").get_minimum_size().y - _titre.get_combined_minimum_size().y \
+		- (_journal.get_combined_minimum_size().y + 2.0 if _journal.visible else 0.0)  # 2 : l'écart de la colonne
 	var contenu := _contenu.get_combined_minimum_size().y
 	_defilement.custom_minimum_size.y = clampf(contenu, 0.0, maxf(place, 0.0))
 	# Il ne prend la molette que s'il y a de quoi défiler ; les clics passent toujours.

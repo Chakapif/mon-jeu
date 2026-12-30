@@ -18,6 +18,10 @@ extends Node
 ##
 ## Un support (l'endroit où un lieu attend l'objet) est un nœud du groupe SUPPORTS avec
 ## accepte(objet) -> bool, place() -> Vector3 et recevoir(objet).
+##
+## Il propose aussi ses gestes au bouton de l'action du moment (bouton_special.gd) :
+## prendre_<sorte> et poser_<sorte>. Ceux qui sont dans ses données s'allument ; tant que le
+## bouton est allumé, F est à lui. Quand lancer presse, c'est le lieu qui le propose.
 
 signal pris(objet: Node3D)
 signal pose(objet: Node3D, point: Vector3)
@@ -31,6 +35,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const NOM := "Porteur"
 const SUPPORTS := &"supports_a_porter"
 const SOURCES := &"sources_a_porter"
@@ -47,6 +52,11 @@ var _apercu: ApercuLancer
 var _touche := KEY_NONE  # gardée enfoncée : il vise
 var _depuis := 0.0
 var _f_a_servi := false
+## Pourquoi le dernier prendre() n'a rien fait : "" s'il a pris.
+var refus := ""
+## Ce qu'on fait de l'objet tenu (« en_main » dans objets_portes.json), au-dessus du héros
+## tant qu'il le porte.
+var consigne := Label3D.new()
 
 
 ## Celui de [param heros], créé s'il n'en a pas.
@@ -64,6 +74,8 @@ func _ready() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	_apercu = ApercuLancer.new()
 	add_child(_apercu)
+	add_to_group(BoutonSpecial.FOURNISSEURS)
+	BoutonSpecial.de(_heros)
 	# La mort peut le ramener au départ dans la même image : le signal, pas son état.
 	_heros.get_node("StatsVitales").pv_change.connect(func(pv: int, _pv_max: int) -> void:
 		if pv <= 0:
@@ -76,10 +88,17 @@ func porte() -> Node3D:
 
 
 func prendre(objet: Node3D) -> bool:
-	if _objet != null or not objet.libre() or not objet.prenable or not _combat.mains_libres():
-		return false
+	refus = "déjà %s en main" % _objet.fiche["nom"] if _objet != null \
+		else "occupé : déjà pris ou en vol" if not objet.libre() \
+		else "occupé : %s" % (objet.pourquoi_pas if objet.pourquoi_pas != "" else "pas pour l'instant") if not objet.prenable \
+		else "occupé : les mains prises" if not _combat.mains_libres() else ""
 	var squelettes := _heros.get_node("Knight").find_children("*", "Skeleton3D", true, false)
-	if squelettes.is_empty():
+	if refus == "" and squelettes.is_empty():
+		refus = "pas de main pour le tenir"
+	if refus != "":
+		_noter("pas pris, %s" % refus, objet)
+		if not objet.prenable and objet.pourquoi_pas != "" and _heros.has_node("Ciblage"):
+			_heros.get_node("Ciblage").message(objet.pourquoi_pas)  # à l'écran aussi : sinon F ne fait rien, sans un mot
 		return false
 	_objet = objet
 	_attache = BoneAttachment3D.new()
@@ -150,6 +169,7 @@ func vise() -> bool:
 
 
 func _process(delta: float) -> void:
+	_montrer_la_consigne()
 	if _objet == null:
 		return
 	_cacher_le_bouclier(true)  # un changement d'équipement en remet un neuf
@@ -179,18 +199,21 @@ func _shortcut_input(evenement: InputEvent) -> void:
 	_f_a_servi = false
 	if evenement.is_echo() or not evenement.is_action_pressed("fouiller"):
 		return
+	if BoutonSpecial.prend_f(_heros):
+		return  # il fait la même chose, sans viser
 	if _objet != null:
-		var support := support_a_portee()
 		_f_a_servi = true
-		if support != null:
-			support.recevoir(_objet)
-		else:
-			poser()
+		_poser_ou_rendre()
 		return
+	var tente := false
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
-		if objet.zone.a_portee() and prendre(objet):
-			_f_a_servi = true
-			return
+		if objet.zone.a_portee():
+			tente = true
+			if prendre(objet):
+				_f_a_servi = true
+				return
+	if not tente:
+		_noter_trop_loin()
 	for source: Node3D in get_tree().get_nodes_in_group(SOURCES):
 		if source.a_portee() and source.clic_droit():
 			_f_a_servi = true
@@ -201,6 +224,45 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 	if _f_a_servi and evenement.is_action_pressed("fouiller"):
 		_f_a_servi = false
 		ToucheFouiller.absorber(self)
+
+
+func _poser_ou_rendre() -> void:
+	var support := support_a_portee()
+	if support != null:
+		support.recevoir(_objet)
+	else:
+		poser()
+
+
+## Ses gestes pour le bouton de l'action du moment (bouton_special.gd).
+func actions_speciales() -> Array:
+	var gestes := []
+	if _objet == null:
+		for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
+			if objet.is_inside_tree() and objet.libre() and objet.prenable:
+				gestes.append({"id": "prendre_" + objet.sorte, "point": objet.global_position, "objet": objet,
+					"faire": func() -> String: return "" if prendre(objet) else _pourquoi_pas(objet)})
+		return gestes
+	var tenu := _objet
+	var planter := func() -> String:
+		if _objet != tenu:
+			return "plus en main"
+		_poser_ou_rendre()
+		return ""
+	gestes.append({"id": "poser_" + tenu.sorte, "objet": tenu, "faire": planter})
+	return gestes
+
+
+func _pourquoi_pas(objet: Node3D) -> String:
+	if objet.libre() and not objet.prenable and objet.pourquoi_pas != "":
+		return objet.pourquoi_pas
+	if not objet.libre() or not objet.prenable:
+		return "%s ne se prend pas" % objet.fiche["nom"]
+	if _objet != null and _objet != objet:
+		return "la main est déjà prise"
+	if _combat.bouclier_leve():
+		return "bouclier levé"
+	return "les mains ne sont pas libres"
 
 
 ## Le support à portée de main qui attend ce qu'il porte, ou null.
@@ -338,6 +400,41 @@ func _expliquer() -> void:
 		return
 	_explique = true
 	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, F pose", 4.0)
+
+
+# « F : la planter près du gardien », tant qu'il la porte. La touche est lue dans les réglages.
+func _montrer_la_consigne() -> void:
+	var texte: String = _objet.fiche.get("en_main", "") if _objet != null else ""
+	if texte != "" and consigne.get_parent() == null:
+		consigne.position.y = 2.35
+		consigne.pixel_size = 0.001
+		consigne.font_size = 30
+		consigne.outline_size = 8
+		consigne.fixed_size = true
+		consigne.no_depth_test = true
+		consigne.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_heros.add_child(consigne)
+	var touches := InputMap.action_get_events("fouiller")
+	var touche := OS.get_keycode_string((touches[0] as InputEventKey).physical_keycode) \
+		if not touches.is_empty() and touches[0] is InputEventKey else "?"
+	var voulu := "%s : %s" % [touche, texte] if texte != "" else ""
+	if consigne.text != voulu:
+		consigne.text = voulu
+		if voulu != "":
+			_noter("consigne en main : « %s »" % voulu)
+	consigne.visible = voulu != ""
+
+
+# F sans rien à prendre : pour ceux qui s'affichaient presque, la vraie raison (zone_a_cliquer.gd,
+# pourquoi_pas()) ; « trop loin » seulement s'il l'est. Assez près, elle se dit aussi à l'écran.
+func _noter_trop_loin() -> void:
+	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
+		var loin := _heros.global_position.distance_to(objet.zone.global_position)
+		if objet.libre() and loin <= objet.zone.portee * 2.0:
+			var raison: String = objet.zone.pourquoi_pas()
+			_noter("touche F sans effet : %s" % raison, objet)
+			if loin <= objet.zone.portee and raison != "" and _heros.has_node("Ciblage"):
+				_heros.get_node("Ciblage").message(raison.substr(0, 1).to_upper() + raison.substr(1))
 
 
 func _noter(quoi: String, objet := _objet) -> void:

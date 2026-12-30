@@ -46,8 +46,16 @@ func _process(_delta: float) -> void:
 	collision_layer = Calques.CLIC_PNJ if combien > 0 and calme else 0
 	_invite.visible = combien > 0 and a_portee()
 	if _invite.visible:
-		_invite.text = "Clic droit : réparer %s (%s)" % [quoi["nom"], _prix(combien)] if calme \
-			else "Après le combat, tu pourras réparer %s" % quoi["nom"]
+		_invite.text = texte()
+
+
+## Ce qui se lit sur la place : "" s'il n'y a rien à réparer.
+func texte() -> String:
+	var combien: int = quoi["combien"].call()
+	if combien <= 0:
+		return ""
+	return "Clic droit : réparer %s (%s)" % [quoi["nom"], _prix(combien)] if not _en_combat() \
+		else "Après le combat, tu pourras réparer %s" % quoi["nom"]
 
 
 ## Du bord de la boîte : une brèche est large. Faux pour un joueur mort.

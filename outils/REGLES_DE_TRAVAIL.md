@@ -2,6 +2,15 @@
 
 Pour tous ceux qui travaillent sur le jeu, agents compris. Les règles du moment (qui tient quoi, ce qui est fermé ce soir)
 restent sur le poste ; celles-ci durent. Les outils cités sont dans la [liste des outils](./LISEZMOI.md).
+L'équilibre du jeu (durée, équipement, difficulté) a son document : [`EQUILIBRE.md`](../EQUILIBRE.md).
+
+## RÈGLE ABSOLUE : tout s'écrit au journal, toujours, dans le jeu comme dans les outils
+
+- Dans le jeu : chaque quête, étape, choix, phrase dite, pièce gagnée, pierre, coffre, titre, mort, attaque lancée, touchée, parée ou
+  esquivée, changement de carte, bouton cliqué et erreur a sa ligne, avec l'heure, l'endroit et les valeurs. **Une nouveauté sans
+  journal n'est pas finie et n'entre pas dans `main`** : un test le vérifie pendant qu'il joue.
+- Dans les outils : chaque essai, envoi, fusion, téléchargement, refus et commande bloquée a sa trace, ratés compris.
+- Aucun journal n'est effacé, on les compresse. On peut écrire plus vite, jamais écrire moins. Seul le résumé qu'on s'envoie est court.
 
 ## Le dépôt
 
@@ -31,7 +40,7 @@ restent sur le poste ; celles-ci durent. Les outils cités sont dans la [liste d
 
 ## Le poste et le serveur
 
-- Tout ce qui calcule va sur le serveur ([mode d'emploi](./serveur/NEBULA.md)). Le poste sert à écrire, à jouer et aux images qui demandent sa carte graphique.
+- Tout ce qui calcule va sur le serveur ([mode d'emploi](./serveur/CALCUL.md)). Le poste sert à écrire, à jouer et aux images qui demandent sa carte graphique.
 - Pendant une partie : rien de lourd, tout passe par `poste/au-calme`, aucune fenêtre, aucun son.
 - On arrête un programme par son numéro, jamais par son nom, et seulement un programme qu'on a lancé.
 - La copie principale du dépôt, celle avec laquelle on joue, ne sert à aucun essai. On ne touche jamais à une sauvegarde sans en faire une copie.

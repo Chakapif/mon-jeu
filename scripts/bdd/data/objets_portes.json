@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main (« droit » : dans le sens du héros, l'objet reste debout quoi que fasse le bras), « pose » sa tenue une fois au sol (m et degrés). Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main (« droit » : dans le sens du héros, l'objet reste debout quoi que fasse le bras), « pose » sa tenue une fois au sol (m et degrés), « en_main » ce qu'on en fait, écrit au-dessus du héros tant qu'il le porte, après la touche F (rien sans elle), « zone_m » la boîte à cliquer (largeur, hauteur, profondeur, m ; celle de « commun » sans elle), plus grande pour un objet fin. Valeurs provisoires : le game designer tranche.",
 	"commun": {
 		"portee_m": 2.8,
 		"appui_long_s": 0.2,
@@ -10,7 +10,8 @@
 		"hauteur_depart": 1.6,
 		"geste_s": 0.4,
 		"chute_s": 0.25,
-		"apercu_rayon_m": 0.6
+		"apercu_rayon_m": 0.6,
+		"zone_m": [1.1, 1.1, 1.1]
 	},
 	"couronne": {
 		"nom": "la couronne", "lancer_m": 9.0, "vers_la_cible": false,
@@ -19,13 +20,13 @@
 	},
 	"torche": {
 		"nom": "la torche", "lancer_m": 11.0, "vers_la_cible": true,
-		"droit": true,
+		"droit": true, "zone_m": [1.3, 1.6, 1.3],
 		"main": {"position": [0.0, 0.2, 0.03], "rotation_degres": [12.0, 0.0, 0.0]},
 		"pose": {"hauteur_m": 0.1, "rotation_degres": [0.0, 0.0, 78.0]}
 	},
 	"lance_orage": {
 		"nom": "la lance de fer", "lancer_m": 11.0, "vers_la_cible": true,
-		"droit": true,
+		"droit": true, "zone_m": [1.5, 2.8, 1.5], "en_main": "la planter près du gardien",
 		"main": {"position": [0.0, 2.0, 0.06], "rotation_degres": [172.0, 0.0, 0.0]},
 		"pose": {"hauteur_m": -0.32, "rotation_degres": [9.0, 0.0, 5.0]}
 	}

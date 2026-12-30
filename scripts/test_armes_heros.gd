@@ -27,6 +27,8 @@ const ARMES := {
 }
 ## Une prise vaut pour un outil (le nom de son nœud) ou pour un modèle (le nom de son fichier).
 const OUTILS := ["Pioche", "HacheBucheron"]
+## Tenu dans la main gauche, sans poignée : sa place est dans « au_creux » de sa prise.
+const LIVRE := "livre_magicien"
 ## Les armes à deux mains d'Isaure : leur seul modèle est le réaliste, sur toutes les cartes.
 const A_DEUX_MAINS := ["epee_deux_mains", "lance", "marteau"]
 ## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
@@ -69,6 +71,7 @@ func _lancer() -> void:
 	await _tester_la_pierre()
 	for id: String in ["ecu", "bouclier_rond"]:
 		await _tester_le_bouclier(id)
+	await _tester_le_livre()
 	await _ouvrir("jeu")
 	await _garder_les_anciennes("carte de jeu")
 	CarteHeritiere.preparer()
@@ -199,7 +202,7 @@ func _verifier_les_lignes() -> void:
 # Une faute dans un nom de prise ne se verrait pas : l'arme se tiendrait comme avant.
 func _verifier_les_prises() -> void:
 	for nom: String in JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["prises"]:
-		_verifier(nom in OUTILS or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
+		_verifier(nom in OUTILS or nom == LIVRE or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
 			"prise « %s » : un outil, un modèle, ou une arme attendue" % nom)
 
 
@@ -310,6 +313,20 @@ func _tester_le_bouclier(id: String) -> void:
 	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9 and face.z > 0.9, "%s : en garde, droit et de face %s" % [id, face.snappedf(0.01)])
 	_verifier(place.z > 0.3 and absf(place.x) < 0.3, "%s : en garde, devant le buste %s" % [id, place.snappedf(0.01)])
 	await _images(150)
+
+
+# Le livre est contre sa cuisse, la paume sur la couverture, et non la main au travers.
+func _tester_le_livre() -> void:
+	_donnees.equiper("arme", "baton")
+	_donnees.inventaire.ajouter(LIVRE)
+	_donnees.equiper("bouclier", LIVRE)
+	await _images(40)
+	var livre: Node3D = _pilote.get_node("Equipement_bouclier").get_child(0)
+	_verifier(livre.scene_file_path.get_file() == LIVRE + ".glb", "le livre : %s" % livre.scene_file_path.get_file())
+	var boite := _boite(_points(livre.scene_file_path))
+	var paume := livre.global_transform.affine_inverse() * _os("hand.l").lerp(_os("middle_01_l"), 0.8)
+	_verifier(absf(paume.x) > boite.end.x * 0.7, "le livre : la paume sur la couverture, pas dans les pages %s" % paume.snappedf(0.01))
+	_donnees.desequiper("bouclier")
 
 
 func _tester_l_arbalete(id: String) -> void:

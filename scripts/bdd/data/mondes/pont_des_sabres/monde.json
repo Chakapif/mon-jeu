@@ -1,0 +1,51 @@
+{
+	"_": "Le pont des mille sabres (scripts/mondes/pont_des_sabres.gd). Mètres, secondes, degrés. Le pont est le long de x, centré sur 0,0 ; la rivière le long de z ; zéro en hauteur : les bouts du pont. Tout est provisoire (issue « choix provisoire »).",
+	"terrain": { "centre": [0, 0], "cote_m": 256, "pas_m": 1.0, "niveau_eau": -0.3 },
+	"_matieres": "Le sol est dessiné par scripts/mondes/pont_sol.gdshader, l'eau par pont_eau.gdshader.",
+	"matieres": {
+		"base": { "image": "res://assets/lieux/pont_des_sabres/sol.webp", "relief": "res://assets/lieux/pont_des_sabres/sol_relief.webp", "taille_m": 4.0, "teinte": [0.42, 0.44, 0.42, 0.8] },
+		"roche": { "image": "res://assets/boss_final/terre/gres.webp", "relief": "res://assets/boss_final/terre/gres_relief.webp", "taille_m": 11.0, "teinte": [0.42, 0.45, 0.48, 0.25] }
+	},
+	"_zone_des_chemins": "Où marchent les ennemis : coin x, y, z, puis largeur, hauteur, longueur (m).",
+	"zone_des_chemins": [-68, -4, -52, 136, 16, 104],
+	"message": "Arrache un sabre planté : ton prochain coup fait trois fois plus mal, puis la lame casse.",
+	"_boss": "Le script du combat sur le pont (voir monde_visite.gd), réglé par benkei.json. Vide : personne n'y attend. Sa place est le repère Boss, au milieu du pont.",
+	"boss": "res://scripts/mondes/benkei/benkei.gd",
+	"_semis": "Les sabres plantés. graine : la même place à chaque visite. pont, plaine, riviere : combien d'essais de pose, dont une partie tombe dans une place gardée libre. allee_m : le passage libre au milieu du pont, de chaque côté de son axe. libres : [x, z, rayon] sans sabre. naginata_part : une arme sur tant est un naginata, qui reste planté.",
+	"semis": { "graine": 7, "pont": 330, "plaine": 620, "riviere": 80, "allee_m": 0.65, "naginata_part": 0.11, "libres": [[-52, 14, 3.0], [-58, 15.5, 3.0], [-17, 0, 1.6], [17, 0, 1.6], [0, 0, 2.0]] },
+	"_lame": "Le sabre qu'arrache le héros. fois : ce que devient son coup suivant. portee_m : à quelle distance il l'attrape. prise_s : du geste à la main. invites : combien de fois l'aide s'affiche.",
+	"lame": { "fois": 3.0, "portee_m": 2.0, "prise_s": 0.3, "invites": 2 },
+	"_lame_ennemie": "Le sabre qu'arrache un guerrier mort. a_la_fois : combien d'ennemis en tiennent un. cherche_m : à moins de tant du sabre ; heros_m : seulement si le héros est à moins de tant. arrache_s : il reste immobile, on peut l'interrompre. part_du_coup x fois = la part de vie que perd le héros, jamais plus que part_max : 0,25 est une erreur majeure, et aucun coup ne tue seul. Le reste est le format de « geste_annonce » (pnjs.json).",
+	"lame_ennemie": { "a_la_fois": 1, "cherche_m": 1.8, "heros_m": 14.0, "arrache_s": 1.1, "fois": 3.0, "part_du_coup": 0.083, "part_max": 0.25,
+		"annonce_s": 1.1, "rayon_m": 2.6, "devant_m": 1.6, "parable": true, "etourdi_s": 0.8, "repos_s": 1.8, "recharge_s": 9.0, "debut_m": 3.5, "ouvert_x": 1.5 },
+	"_fiches": "Les morts de ce monde, au format de pnjs.json. corps_de : l'ennemi dont ils prennent le corps, celui que la carte lui donne (les squelettes réalistes, dès qu'ils y sont). arrache : il sait arracher un sabre planté.",
+	"fiches": {
+		"guerrier_des_sabres": {
+			"corps_de": "squelette_bretteur", "arrache": true,
+			"nom": "Guerrier mort", "famille": "squelette", "attitude": "hostile", "description": "En armure, un sabre à la main. Il en arrache un second quand il peut.",
+			"animations": { "attaque": "1H_Melee_Attack_Slice_Diagonal" },
+			"points_de_vie": 90, "tient_s": 6.0, "degats": 14, "cadence_attaque": 1.4, "delai_impact": 0.43, "portee_attaque": 1.8, "distance_detection": 17.0, "distance_abandon": 60.0,
+			"vitesse": 7.0, "duree_reaction": 0.2, "niveaux_donnes": 1,
+			"equipement": [{ "modele": "res://assets/lieux/pont_des_sabres/sabre_b.glb", "os": "handslot.r", "position": [0, 1.2, 0], "rotation_degres": [180, 0, 0], "taille": 1.2 }]
+		},
+		"lancier_des_sabres": {
+			"corps_de": "squelette_hache",
+			"nom": "Lancier mort", "famille": "squelette", "attitude": "hostile", "description": "Un naginata tenu à deux mains. Il frappe de loin, mais il prévient.",
+			"animations": { "attaque": "2H_Melee_Attack_Chop" },
+			"points_de_vie": 90, "tient_s": 7.0, "degats": 22, "cadence_attaque": 2.2, "delai_impact": 0.83, "portee_attaque": 2.6, "distance_detection": 17.0, "distance_abandon": 60.0,
+			"vitesse": 6.0, "duree_reaction": 0.2, "niveaux_donnes": 1,
+			"geste_annonce": { "annonce_s": 0.9, "rayon_m": 2.5, "devant_m": 2.2, "degats_part": 0.24, "etourdi_s": 0.8, "repos_s": 2.0, "recharge_s": 6.0, "parable": true, "debut_m": 4.0, "ouvert_x": 1.5 },
+			"equipement": [{ "modele": "res://assets/lieux/pont_des_sabres/naginata.glb", "os": "handslot.r", "position": [0, 1.45, 0], "rotation_degres": [180, 0, 0], "taille": 1.05 }]
+		}
+	},
+	"_ennemis": "Peu nombreux et solides : vie et force multiplient la fiche. groupe : le journal note quand un groupe entier est vaincu.",
+	"ennemis": [
+		{ "groupe": "rive ouest", "id": "guerrier_des_sabres", "x": -30, "z": 9, "vie": 1.0, "force": 1.0 },
+		{ "groupe": "rive ouest", "id": "lancier_des_sabres", "x": -25, "z": -4, "vie": 1.0, "force": 1.0 },
+		{ "groupe": "entrée du pont", "id": "guerrier_des_sabres", "x": -20.5, "z": 1.5, "vie": 1.2, "force": 1.0 },
+		{ "groupe": "entrée du pont", "id": "guerrier_des_sabres", "x": -21.5, "z": -2.0, "vie": 1.2, "force": 1.0 },
+		{ "groupe": "rive est", "id": "lancier_des_sabres", "x": 29, "z": 8, "vie": 1.4, "force": 1.1 },
+		{ "groupe": "rive est", "id": "guerrier_des_sabres", "x": 34, "z": -3, "vie": 1.4, "force": 1.1 },
+		{ "groupe": "rive est", "id": "guerrier_des_sabres", "x": 38, "z": 9, "vie": 1.4, "force": 1.1 }
+	]
+}

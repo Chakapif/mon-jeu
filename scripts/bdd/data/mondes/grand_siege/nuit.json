@@ -123,7 +123,7 @@
 	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine. Règle : ce qu'il y a à voir (« voir », cherché au journal par test_moments_du_siege.gd) arrive en moins de trente secondes. belier_avance_s : le bélier a déjà monté tant de secondes. chef_part : la vie qui reste au chef. armee_m : l'armée est déjà là. herse_baissee : la herse est tombée, des ennemis sont devant et la brute arrive. « /nuit 11 » : à la onzième minute.",
 	"heure": {
 		"annonces": [
-			{"avant_l_aube_s": 180, "phrase": "Le ciel pâlit à l'est.\nEncore trois minutes."},
+			{"avant_l_aube_s": 180, "phrase": "Le ciel pâlit.\nEncore trois minutes."},
 			{"avant_l_aube_s": 60, "phrase": "L'aube est toute proche.\nEncore une minute."},
 			{"avant_l_aube_s": 0, "phrase": "Le jour se lève.\nLeur chef tient encore : abats-le."}
 		]
@@ -135,9 +135,9 @@
 		"partielle": {"cavaliers": 20, "avant_l_aube_s": 6, "finit": false},
 		"de_pres": 10, "vitesse_m_s": 14.0, "deroute_s": 9.0,
 		"cour_envahie_avant_s": 52, "cour_envahie_m": 38, "envahir_en_s": 45,
-		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-14.0, 4.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
+		"pente": {"pied": [46.5, -30.0], "sens": [0.900, -0.436], "longue_m": 54.0, "bas_m": -5.0, "large": [-14.0, 4.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
 	},
-	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
+	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : devant le premier mur, au flanc de l'armée ; les mêmes nombres que outils/grand_siege/relief.py. bas_m : la hauteur de la vallée à son pied.",
 	"recompense": {
 		"ou": [-1.5, 7.05, 54.0], "apres_s": 14, "choix": 3,
 		"paliers": [
@@ -155,6 +155,6 @@
 	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« tout_perdu_a_la_mort »). Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
-	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tremble": "", "mur_tombe": "", "cor_des_secours": "", "cloche_de_l_aube": "", "cor_de_la_charge": "", "cri_de_la_charge": "", "galop": "", "choc_de_la_charge": "", "defenseur_tombe": "", "herse_soulevee": "", "herse_retombe": ""},
-	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
+	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
+	"_sons": "Noms d'évènements de sons.json ou de sons_provisoires.json. Provisoires pour l'instant. pluie : une boucle qui suit la pluie du ciel ; tonnerre : après chaque éclair lointain."
 }

@@ -1,0 +1,141 @@
+{
+	"_etat": "branché : le combat final (les cinq plateformes, combat-final). Chaque esprit vaincu (« voix prévue : <esprit>/vaincu ») montre sans un mot un morceau de la nuit d'il y a cent ans, jeu en pause (scripts/histoire/acte4/nuit_des_esprits.gd) ; l'étape finit quand la scène est vue. Ordre des esprits : celui du combat. Choix provisoires : durées, scènes en formes simples.",
+	"titre": "Les cinq prisonniers",
+	"acte": 4,
+	"lieu": "cinq plateformes",
+	"niveau": 60,
+	"etapes": [
+		{
+			"id": "portail",
+			"type": "tenir",
+			"trace": "\\[boss final\\] étape DUEL",
+			"exemple": "[boss final] étape DUEL, posés : ",
+			"journal": "Le portail noir, en haut des îles. L'escalier part de la rive du lac.",
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "en haut des îles volantes ; leur escalier part de la rive du lac"
+		},
+		{
+			"id": "nuit_air",
+			"type": "script",
+			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
+			"esprit": "air",
+			"journal": "Cinq prisonniers veulent que ça finisse.",
+			"reglages": {
+				"duree_s": 6.5,
+				"fondu_s": 0.7
+			},
+			"memoire": {
+				"vu:nuit_air": true
+			},
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "nuit_eau",
+			"type": "script",
+			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
+			"esprit": "eau",
+			"journal": "Il en reste quatre.",
+			"reglages": {
+				"duree_s": 6.5,
+				"fondu_s": 0.7
+			},
+			"memoire": {
+				"vu:nuit_eau": true
+			},
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "nuit_feu",
+			"type": "script",
+			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
+			"esprit": "feu",
+			"journal": "Il en reste trois.",
+			"reglages": {
+				"duree_s": 6.5,
+				"fondu_s": 0.7
+			},
+			"memoire": {
+				"vu:nuit_feu": true
+			},
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "nuit_terre",
+			"type": "script",
+			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
+			"esprit": "terre",
+			"journal": "Il en reste deux.",
+			"reglages": {
+				"duree_s": 6.5,
+				"fondu_s": 0.7
+			},
+			"memoire": {
+				"vu:nuit_terre": true
+			},
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "nuit_foudre",
+			"type": "script",
+			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
+			"esprit": "foudre",
+			"journal": "Il en reste un.",
+			"reglages": {
+				"duree_s": 8.0,
+				"fondu_s": 0.7
+			},
+			"memoire": {
+				"vu:nuit_foudre": true
+			},
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "derrière le portail noir, là où tu es",
+			"ici": true
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Le Griffon, le Kraken, le Phénix, le Ver, le chevalier de la foudre. Chacun a montré un morceau de la nuit.",
+	"a_tester": {
+		"commande": "/phase 1",
+		"retour": "/phase 0"
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Le portail noir est en haut des îles volantes. Leur escalier part de la rive du lac.",
+			"voix": ""
+		}
+	]
+}

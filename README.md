@@ -64,7 +64,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |
-| V maintenu, ou un clic sur la longue-vue dans le profil | la prendre en main, l'arme au dos ; un coup reçu ou une attaque la fait lâcher (carte d'essai) |
+| V, ou un clic sur la longue-vue dans le profil | la prendre en main, l'arme au dos ; de nouveau : la ranger ; une attaque la range (carte d'essai) |
 | (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, maintenir clic gauche : tourner la vue, et le vol avec ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
 | (longue-vue du marchand en main) | la même chose, sans voler, et le zoom s'arrête à vingt fois plus près et vingt fois plus loin ; en vente chez Gaspard (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
@@ -91,7 +91,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | R, ou clic sur « +1 carte » | ouvrir une amélioration qui attend ; Échap la garde pour plus tard (Jeanzantest) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) ; pour le changer, clic droit sur Roland, dans la cour du château |
-| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
+| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter ; sur la carte d'essai, Options : style de l'interface et qualité de l'image) |
 | Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/geste regard`, `/kill`, `/immortel`, `/heros niveau=12`, `/objets_plafonner 60`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |

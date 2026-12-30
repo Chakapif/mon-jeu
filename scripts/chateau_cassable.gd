@@ -7,7 +7,8 @@ extends Node3D
 ##   - un mur cassable sur chaque pan nommé (mur_cassable.gd) ;
 ##   - les portes : la grande dans l'arche de l'entrée, et une à gauche et à droite, dans
 ##     une arche percée dans le mur (porte_du_chateau.gd, arche_chateau.gd) ;
-##   - une place à réparer sur chaque moitié de pan et sur chaque porte (a_reparer.gd) ;
+##   - une place à réparer sur chaque moitié de pan, sur sa tour et sur chaque porte
+##     (a_reparer.gd) ;
 ##   - la cloche de la cour, qui sonne quand un mur ou une porte tombe (cloche.gd).
 ## Les dégâts sont dans la partie (Sauvegarde.chateau) : ils restent en quittant le jeu,
 ## et la mort qui fait tout perdre refait le château.
@@ -60,24 +61,32 @@ func _ready() -> void:
 	for piece: Node in murs.values() + portes.values():
 		piece.perce.connect(cloche.sonner)
 		piece.change.connect(_enregistrer)
+	(load("res://scripts/barre_de_solidite.gd") as GDScript).installer(get_tree())
 	Commandes.ajouter("porte", "frappe la porte du château la plus proche (reparer : les relève toutes)", commande)
 
 
-# Une place par moitié : on répare la brèche devant laquelle on est.
+# Une place par moitié, et une pour la tour : on répare ce devant quoi on est.
 func _rendre_reparable(mur: Node) -> void:
 	var taille: Vector3 = mur.taille_courtine()
 	for cote: int in [-1, 1]:
 		if not mur.casse_ici(mur.milieu(cote)):
 			continue
-		var rang := 0 if cote < 0 else 1
 		AReparer.poser(mur, mur.to_local(mur.milieu(cote)) + Vector3.UP * taille.y / 2.0,
 			Vector3(float(mur.reglages["largeur_m"]), taille.y, taille.z + MARGE), {
 				"nom": "le mur",
 				"objet": reglages["mur"]["objet"],
 				"son": "coup_de_pioche",
-				"combien": func() -> int: return mur.etat()[rang] * int(reglages["mur"]["par_coup"]),
+				"combien": func() -> int: return mur.coups_a_refaire(cote) * int(reglages["mur"]["par_coup"]),
 				"reparer": mur.reparer.bind(cote),
 			})
+	var tour: Vector3 = mur.taille_de_la_tour()
+	AReparer.poser(mur, Vector3.UP * taille.y / 2.0, Vector3(tour.x, taille.y, tour.z + MARGE), {
+		"nom": "la tour du mur",
+		"objet": reglages["mur"]["objet"],
+		"son": "coup_de_pioche",
+		"combien": func() -> int: return mur.coups_a_refaire(MurCassable.MILIEU) * int(reglages["mur"]["par_coup"]),
+		"reparer": mur.reparer.bind(MurCassable.MILIEU),
+	})
 
 
 # Au milieu de l'arche, la rue vers +Z : les battants s'ouvrent dans la cour.

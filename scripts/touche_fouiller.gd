@@ -46,6 +46,10 @@ static func sous(depuis: Node, point: Vector2) -> Node3D:
 	rayon.collide_with_areas = true
 	for joueur: CollisionObject3D in depuis.get_tree().get_nodes_in_group("joueur"):
 		rayon.exclude += [joueur.get_rid()]
+	# Un ennemi épargné (ennemi.gd) ne cache pas ce qu'il a sur lui : la couronne du roi endormi.
+	for epargne: Node in depuis.get_tree().get_nodes_in_group(&"ennemis_epargnes"):
+		if epargne is CollisionObject3D:
+			rayon.exclude += [epargne.get_rid()]
 	var touche: Object = camera.get_world_3d().direct_space_state.intersect_ray(rayon).get("collider")
 	var noeud: Node = touche
 	while noeud != null and not noeud.is_in_group(GROUPE):

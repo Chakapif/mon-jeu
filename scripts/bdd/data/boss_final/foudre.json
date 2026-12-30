@@ -39,7 +39,8 @@
 		"demi_ouverture_m": 3.2,
 		"hauteur_m": 3.6,
 		"echelle": 1.5,
-		"decharge_m": 4.6
+		"decharge_m": 4.6,
+		"ouverte": {"_": "Une porte ouverte se voit : en « duree_s », le signe de sa stèle tombe à « stele_force » (0 : un sillon vide), et une lumière de la couleur des cases, d'« eclat » et de « portee_m », s'allume « derriere_m » après l'arche, à « hauteur_m ». Choix provisoires.", "duree_s": 0.6, "stele_force": 0.12, "eclat": 3.0, "portee_m": 16.0, "derriere_m": 5.0, "hauteur_m": 3.0}
 	},
 	"chemin": {
 		"_": "Les plateformes, dans l'ordre : la porte, et le passage qu'elle ouvre. Elles sont sur un cercle autour du sanctuaire ; la longueur des passages décide de leur place. attaque_chaque_s : devant une porte, l'Élémentaire attaque à ce rythme (suite), à partir de la plateforme attaque_des_la_porte (0 : la leçon, au calme) ; premiere_attaque_s : après l'arrivée.",

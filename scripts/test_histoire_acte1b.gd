@@ -1,0 +1,427 @@
+extends SceneTree
+## =============================================================================
+## test_histoire_acte1b.gd — Quêtes 4 à 6 sur la vraie carte d'essai : le phare, la cale, la messe
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_acte1b.gd
+## Chaque quête est jouée de son début (/histoire N) à sa fin, comme le ferait le joueur,
+## gestes compris ; le journal de partie doit tout dire. Code 1 si échec.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
+
+
+## Les erreurs du moteur et des scripts, pendant le test.
+class Oreille extends Logger:
+	var erreurs: PackedStringArray = []
+
+	func _log_error(fonction: String, fichier: String, ligne: int, _code: String, raison: String,
+			_editeur: bool, genre: int, _piles: Array[ScriptBacktrace]) -> void:
+		if genre != ERROR_TYPE_WARNING:
+			erreurs.append("%s (%s:%d %s)" % [raison, fichier, ligne, fonction])
+
+var _joueur: CharacterBody3D
+var _lignes: Array[String] = []
+var _echecs := 0
+var _oreille := Oreille.new()
+var _histoire: Node
+var _acte: Node
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK]    " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	OS.add_logger(_oreille)
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
+	_tester_les_fiches()
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	if Catalogue.a_un_systeme("navire_fantome"):
+		Catalogue.forcer_systeme("navire_fantome", true)  # la quête 5 sur le vrai navire, quand il existe
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	await _images(90)
+	_joueur = current_scene.get_node("Player")
+	_joueur.collision_mask &= ~Calques.DOME
+	for groupe in ["postes_ennemis", "vagues"]:
+		for noeud in get_nodes_in_group(groupe):
+			noeud.set_physics_process(false)
+	_histoire = root.get_node_or_null("Histoire")
+	_acte = current_scene.get_node_or_null("LieuxActe1b")
+	_verifier(_histoire != null, "l'histoire est là")
+	_verifier(_acte != null and await _attendre(func() -> bool: return _acte.pret, 5.0), "les lieux des quêtes 4 à 6 sont posés")
+	if _histoire != null and _acte != null and _acte.pret:
+		root.get_node("/root/Joueur").personnage.definir_pv(999999)
+		root.get_node("/root/Joueur").personnage.immortel = true
+		_joueur.get_node("StatsVitales").invincible = true  # les gestes s'arrêtent à chaque coup reçu
+		await _tester_le_phare()
+		await _tester_la_cale()
+		await _tester_la_messe()
+		await _tester_la_soeur_emportee()
+		await _tester_le_gardien_de_dos()
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] quête 6 finie")), "le journal : la quête 6 est finie")
+	if _acte != null:
+		var anciens := {}
+		for decor: Node in [_acte.phare, _acte.cale, _acte.messe]:  # le décor, pas les morts qu'ils lèvent
+			anciens.merge(load("res://scripts/anciens_affiches.gd").chercher(decor))
+		_verifier(anciens.is_empty(), "phare, épaves, registre : rien d'ancien à l'écran %s" % [anciens.keys()])
+	print("-- le journal de l'histoire --")
+	for ligne in _lignes:
+		if ligne.begins_with("[histoire]"):
+			print("    ", ligne)
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester_les_fiches() -> void:
+	print("-- les fiches --")
+	Catalogue.choisir_reglages("essai")
+	Recit.oublier()
+	var fautes := Recit.fautes()
+	_verifier(fautes.is_empty(), "aucune faute dans les fiches %s" % [fautes])
+	for n in [4, 5, 6]:
+		var fiche := Recit.par_numero(n)
+		_verifier(not fiche.get("a_tester", {}).get("commande", "").is_empty(), "quête %d : un bouton « À tester »" % n)
+		var texte := JSON.stringify(fiche).to_lower()
+		_verifier(not "soldat du futur" in texte and not "!" in texte, "quête %d : sans Soldat du futur, sans cri" % n)
+
+
+# --- Outils -----------------------------------------------------------------------------------
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame
+
+
+func _attendre(quoi: Callable, secondes: float) -> bool:
+	for i in roundi(secondes * 60.0):
+		if quoi.call():
+			return true
+		await physics_frame
+	return false
+
+
+# Au sol, à ce point (x, z).
+func _poser_au_sol(ou: Vector3) -> void:
+	var sol: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, ou.y + 20.0, ou.z))
+	_poser(Vector3(ou.x, (float(sol) if sol != null else ou.y) + 0.3, ou.z))
+
+
+func _poser(ou: Vector3) -> void:
+	_joueur.velocity = Vector3.ZERO
+	_joueur.global_position = ou
+	_joueur.reset_physics_interpolation()
+
+
+func _etape() -> String:
+	return str(_histoire.deroulement.etape_en_cours().get("id", ""))
+
+
+func _a_dit(debut: String) -> bool:
+	return _lignes.any(func(l: String) -> bool: return l.begins_with(debut))
+
+
+func _commencer(numero: int) -> void:
+	_histoire.deroulement.tout_jouer = true  # la 6 est « à venir » tant que l'église manque : on la joue quand même
+	_histoire._commande({"numero": numero})
+	await _images(10)
+	_verifier(_a_dit("[histoire] quête %d commencée" % numero), "quête %d : commencée, au journal" % numero)
+
+
+func _jusqu_a(etape: String, secondes := 6.0) -> bool:
+	return await _attendre(func() -> bool: return _etape() == etape, secondes)
+
+
+# --- Quête 4 ----------------------------------------------------------------------------------
+
+func _tester_le_phare() -> void:
+	print("-- quête 4, le phare --")
+	await _commencer(4)
+	var phare: Node3D = _acte.phare
+	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
+	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
+	_verifier(_ecrit_a_plat(phare), "elle est dans la pierre : à plat sur un pan, jamais coupée, rien derrière le gardien")
+	_verifier(phare.find_children("*", "SpotLight3D", true, false).is_empty(), "éteint : pas de faisceau")
+	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() == phare.reglages["epaves"].size(), "les épaves des réglages sont sur la côte")
+	for fiche: Dictionary in phare.reglages["epaves"]:
+		_verifier(ResourceLoader.exists(str(fiche["modele"])), "épave : son modèle existe (%s)" % str(fiche["modele"]).get_file())
+	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
+	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
+	var rivage := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get_meta("origine", "") == "la côte aux épaves" and e.est_vivant())
+	_verifier(not rivage.is_empty() and await _quitter_le_sol(rivage[0]), "un mort du rivage quitte le sol et revient, sans erreur")
+	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
+	await _images(5)
+	_verifier(phare.porte.clic_droit(), "on se met à abattre le mur")
+	_verifier(await _attendre(func() -> bool: return phare.porte.fini, 20.0), "le mur tombe, pierre à pierre")
+	_verifier(await _jusqu_a("sommet"), "la porte ouverte : il faut monter")
+	_verifier(not phare.foyer.clic_droit(), "le feu ne s'allume pas d'en bas")
+	_verifier(await _monter_la_rampe(phare), "la rampe se monte à pied, du sable jusqu'au foyer, sans tomber ni buter")
+	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
+	_verifier(await _attendre(func() -> bool: return phare.foyer.permis and phare.foyer.a_portee(), 2.0), "le foyer est à portée, là où il est arrivé")
+	_verifier(phare.foyer.clic_droit(), "on allume")
+	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
+	var tourne: float = phare.get_node("Feu/Faisceau").rotation.y
+	await _images(20)
+	_verifier(phare.find_children("*", "SpotLight3D", true, false).size() == 2 and not is_equal_approx(tourne, phare.get_node("Feu/Faisceau").rotation.y),
+		"deux faisceaux, et ils tournent")
+	_verifier(await _jusqu_a("gardien"), "le gardien remonte")
+	_verifier(await _attendre(func() -> bool: return phare.gardien != null and _a_dit("[histoire] phare : le gardien se retourne"), 3.0),
+		"le gardien se retourne, il est remonté")
+	if phare.gardien != null:
+		_verifier(await _quitter_le_sol(phare.gardien), "le gardien (sans carte des chemins) quitte le sol et revient, sans erreur")
+	if phare.gardien != null:
+		phare.gardien.subir_degats(999999)
+	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(4)) == "finie", 6.0), "quête 4 finie")
+	for ligne in ["[histoire] passage : phare", "[histoire] passage : porte murée ouverte", "[histoire] geste : la porte murée, fait",
+			"[histoire] passage : sommet du phare", "[histoire] passage : phare allumé", "[histoire] phare : le gardien se retourne",
+			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie", "[histoire] phare : 3 morts debout sur la grève", "[histoire] phare : « Ne pas allumer. » écrit"]:
+		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
+	var memoire = root.get_node("Joueur").histoire
+	_verifier(memoire.sait("fait:phare_allume") and memoire.est_mort("gardien_phare"), "la mémoire : phare allumé, gardien mort")
+
+
+# Repoussé et projeté en l'air, il retombe et reprend pied ; rien ne se plaint au journal.
+func _quitter_le_sol(mort: CharacterBody3D) -> bool:
+	var avant := _oreille.erreurs.size()
+	mort.global_position += Vector3.UP * 1.5
+	mort.reset_physics_interpolation()
+	await physics_frame
+	var controles := Controles.de(mort)
+	if controles != null:
+		controles.repousser(Vector3.RIGHT, 0.5)  # le petit recul : il note où il avait pied
+		controles.projeter(Vector3.LEFT, 2.0, 0.6)
+	var retombe: bool = await _attendre(func() -> bool: return mort.is_on_floor(), 4.0)
+	await _images(30)
+	for erreur in _oreille.erreurs.slice(avant):
+		print("    erreur : ", erreur)
+	return retombe and _oreille.erreurs.size() == avant
+
+
+# Chaque phrase sur la face plate d'un pan, toute entière dans le pan ; sous libre_sous_m,
+# aucune sur le pan du gardien.
+func _ecrit_a_plat(phare: Node3D) -> bool:
+	var tour: Dictionary = phare.reglages["tour"]
+	var n := int(tour["pans"])
+	var dedans := float(tour["rayon_m"]) - float(tour["epaisseur_m"]) / 2.0
+	var demi := dedans * tan(PI / n)
+	for ecrit: Label3D in phare.find_children("*", "Label3D", true, false):
+		if ecrit.text != str(phare.reglages["ecrit"]["texte"]):
+			continue  # pas la phrase : le nom d'un geste
+		var police: Font = ecrit.font if ecrit.font != null else ThemeDB.fallback_font
+		var pan := wrapi(roundi(atan2(ecrit.position.z, ecrit.position.x) / (TAU / n)), 0, n)
+		var radial := Vector3(cos(TAU * pan / n), 0.0, sin(TAU * pan / n))
+		var tangente := Vector3(-radial.z, 0.0, radial.x)
+		var demi_long := police.get_string_size(ecrit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ecrit.font_size).x * ecrit.pixel_size / 2.0
+		if absf(ecrit.position.dot(radial) - dedans) > 0.02 or ecrit.basis.z.dot(-radial) < 0.99:
+			print("    écrit décollé du mur, pan %d" % pan)
+			return false
+		if absf(ecrit.position.dot(tangente)) + demi_long > demi:
+			print("    écrit coupé, pan %d" % pan)
+			return false
+		if pan == n / 2 and ecrit.position.y < float(phare.reglages["ecrit"]["libre_sous_m"]):
+			print("    écrit derrière le gardien")
+			return false
+	return true
+
+
+# Le vrai corps du héros, poussé comme le ferait le joueur : le long de la rampe, puis, en
+# haut, droit vers le foyer par le palier et la dalle. Il doit y arriver sans buter ni tomber.
+func _monter_la_rampe(phare: Node3D) -> bool:
+	var rampe: Dictionary = phare.reglages["rampe"]
+	var R := float(rampe["rayon_m"])
+	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
+	_poser_au_sol(phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R)))
+	await _images(10)
+	_joueur.set_physics_process(false)
+	var plus_haut := 0.0
+	var vitesse := Vector3.ZERO
+	var en_haut := false
+	var arrive := false
+	for i in 60 * 45:
+		var ici := phare.to_local(_joueur.global_position)
+		plus_haut = maxf(plus_haut, ici.y)
+		var angle := atan2(ici.z, ici.x)
+		var a_plat := Vector2(ici.x, ici.z).length()
+		var radial := Vector3(cos(angle), 0.0, sin(angle))
+		en_haut = en_haut or ici.y > phare.hauteur - 0.3
+		if en_haut and ici.y < phare.hauteur - 1.5:
+			break  # tombé
+		if en_haut and a_plat < 2.45:
+			arrive = _joueur.is_on_floor()
+			break
+		var devant := -radial * 4.0 if en_haut else \
+			Vector3(-sin(angle), 0.0, cos(angle)) * 4.0 + radial * (R - a_plat) * 3.0
+		var dir := phare.global_transform.basis * devant
+		vitesse.x = dir.x
+		vitesse.z = dir.z
+		vitesse.y = 0.0 if _joueur.is_on_floor() else vitesse.y - 18.0 / 60.0
+		_joueur.velocity = vitesse
+		_joueur.move_and_slide()
+		await physics_frame
+	_joueur.velocity = Vector3.ZERO
+	_joueur.set_physics_process(true)
+	var ici := phare.to_local(_joueur.global_position)
+	print("    rampe : %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut" % [
+		plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y])
+	return arrive and absf(ici.y - phare.hauteur) < 0.4
+
+
+# --- Quête 5 ----------------------------------------------------------------------------------
+
+func _tester_la_cale() -> void:
+	print("-- quête 5, trois coups de cloche --")
+	await _commencer(5)
+	var cale: Node3D = _acte.cale
+	if cale.navire() != null:
+		await _tester_le_navire(cale)
+	else:
+		_verifier(await _attendre(func() -> bool: return cale.epave != null, 3.0), "sans navire : une épave échouée")
+		_poser_au_sol(cale.trappe.global_position + Vector3(1.0, 0.0, 0.0))
+		_verifier(await _jusqu_a("cale"), "à bord de l'épave : la cale")
+		_poser_au_sol(cale.trappe.global_position + Vector3(0.8, 0.0, 0.0))
+		await _images(40)
+		_verifier(cale.trappe.clic_droit(), "on arrache la trappe")
+		_verifier(await _jusqu_a("soeur", 15.0), "la cale ouverte : quelqu'un se relève")
+		_verifier(await _attendre(func() -> bool: return cale.soeur != null, 3.0), "la sœur d'Isaure est debout")
+		if cale.soeur != null:
+			cale.soeur.subir_degats(999999)
+	_verifier(await _jusqu_a("anneau"), "abattue : rapporter l'anneau")
+	var dite: String = _histoire.replique("pnj_marchande_armes")
+	_verifier("meilleure" in dite, "Isaure prend l'anneau, donne sa lame (%s)" % dite.replace("\n", " / "))
+	_verifier(_histoire.deroulement.situation(Recit.par_numero(5)) == "finie", "quête 5 finie")
+	for ligne in ["[histoire] choix soeur : abattue", "[histoire] quête 5 finie"]:
+		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
+
+
+# Le vrai navire fantôme (système « navire_fantome ») : le feu l'appelle, on monte, on ouvre.
+func _tester_le_navire(cale: Node3D) -> void:
+	print("(le navire fantôme est là)")
+	var navire: Node = cale.navire()
+	var Horloge: GDScript = load("res://scripts/horloge_du_monde.gd")
+	Horloge.imposee = 1  # sous un test, l'horloge du monde ne fait rien venir
+	var horloge: Node = Horloge.de(cale)
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : le feu du phare appelle le navire"), 10.0), "le feu appelle le navire")
+	for i in 400:
+		if horloge.etat("navire") != "signes":
+			break
+		horloge.avancer(0.5)
+		await physics_frame
+	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
+	if navire.pont == null:
+		return
+	_poser(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))  # contre la trappe
+	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
+	_verifier(navire.trappe.clic_droit(), "on arrache les planches")
+	_verifier(await _jusqu_a("soeur", 30.0), "la trappe ouverte : quelqu'un se relève")
+	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "la sœur d'Isaure sort la dernière")
+	if cale.soeur != null:
+		_verifier(cale.soeur in navire.equipage.tous(), "elle est de l'équipage : elle part avec le navire")
+		cale.soeur.subir_degats(999999)
+	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
+	Horloge.imposee = 0
+
+
+# --- Quête 6 ----------------------------------------------------------------------------------
+
+func _tester_la_messe() -> void:
+	print("-- quête 6, l'église noire --")
+	await _commencer(6)
+	var messe: Node3D = _acte.messe
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 12.0))
+	_verifier(await _jusqu_a("messe"), "à l'église : la messe")
+	_verifier(await _attendre(func() -> bool: return messe.pretre != null, 3.0), "le prêtre est là")
+	_verifier(messe.fideles.size() >= 4, "ses fidèles aussi (%d)" % messe.fideles.size())
+	await _images(20)
+	var en_rangs: Array = messe.fideles + [messe.pretre]
+	_verifier(messe.en_messe and en_rangs.all(func(m: Node) -> bool: return is_instance_valid(m) and Coulisses.y_est(m)),
+		"pendant la messe : personne n'est une cible")
+	_verifier(en_rangs.all(func(m: Node) -> bool: return m.get_node_or_null("BarreVie") == null or not m.get_node("BarreVie").visible),
+		"pendant la messe : ni barre de vie")
+	_verifier(messe.fideles.all(func(m: Node) -> bool: return not m.modele_racine.find_children("Recueilli", "SkeletonModifier3D", true, false).is_empty()),
+		"pendant la messe : recueillis, la tête baissée")
+	_verifier(messe.get_node_or_null("Autel") != null and messe.get_node("Autel").find_children("*", "OmniLight3D", true, false).size() >= 2,
+		"l'autel et ses cierges allumés")
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 9.5))
+	_verifier(await _attendre(func() -> bool: return not messe.en_messe and _a_dit("[histoire] messe : rompue, le héros s'approche"), 3.0),
+		"le héros approche : la messe est rompue")
+	_verifier(messe.fideles.all(func(m: Node) -> bool: return not Coulisses.y_est(m)), "rompue : ils redeviennent des cibles")
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 12.0))
+	if messe.pretre != null:
+		messe.pretre.subir_degats(999999)
+	_verifier(await _jusqu_a("registre"), "le prêtre à terre : le registre")
+	for fidele in messe.fideles:
+		if is_instance_valid(fidele) and fidele.est_vivant():
+			fidele.subir_degats(999999)
+	_verifier(await _attendre(func() -> bool: return messe.registre != null, 3.0), "le registre est posé")
+	_poser_au_sol(messe.registre.global_position + Vector3(1.0, 0.0, 0.0))
+	await _images(5)
+	_verifier(messe.registre.clic_droit(), "on lit")
+	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(6)) == "finie", 10.0), "quête 6 finie")
+	for ligne in ["[histoire] messe : le prêtre est là", "[histoire] passage : prêtre abattu", "[histoire] messe : le registre est posé",
+			"[histoire] geste : le registre, fait", "[histoire] passage : registre lu", "À la première page"]:
+		_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with(ligne) or l.begins_with("[histoire] dit") and ligne in l),
+			"au journal : %s" % ligne)
+	_verifier(root.get_node("Joueur").histoire.sait("vu:registre"), "la mémoire : le registre est vu")
+	_verifier(_a_dit("[histoire] quête 7 commencée"), "la quête 7 suit")
+
+
+# --- L'autre chemin : la sœur emportée par le navire, retrouvée à la messe ------------------------
+
+func _tester_la_soeur_emportee() -> void:
+	print("-- quête 5, la sœur emportée ; quête 6, au premier rang --")
+	await _commencer(5)
+	_histoire._commande_passer({})
+	_histoire._commande_passer({})
+	await _images(5)
+	_histoire._commande_choix({"option": "emportee"})
+	_verifier(await _jusqu_a("anneau"), "emportée : retourner voir Isaure")
+	var dite: String = _histoire.replique("pnj_marchande_armes")
+	_verifier("Ramène-la" in dite and not "meilleure" in dite, "Isaure, les mains vides (%s)" % dite.replace("\n", " / "))
+	await _commencer(6)
+	var memoire = root.get_node("Joueur").histoire
+	memoire.noter("choix:soeur", "emportee")  # /histoire 6 prend le premier chemin : on change de chemin
+	memoire.ressusciter("soeur_isaure")
+	var messe: Node3D = _acte.messe
+	messe._oublier()
+	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 30.0))
+	_verifier(await _attendre(func() -> bool: return is_instance_valid(messe.pretre), 3.0), "une autre messe")
+	var rangs: int = messe.reglages["eglise"]["fideles"].size() + 1
+	_verifier(messe.fideles.size() == rangs, "la sœur d'Isaure au premier rang (%d fidèles)" % messe.fideles.size())
+	_verifier(_a_dit("[histoire] messe : le prêtre est là, %d fidèles, la sœur d'Isaure au premier rang" % rangs), "au journal : la sœur au premier rang")
+	var soeur: Node = messe.fideles[-1] if not messe.fideles.is_empty() else null
+	if soeur != null:
+		soeur.subir_degats(999999)
+	_verifier(await _attendre(func() -> bool: return root.get_node("Joueur").histoire.est_mort("soeur_isaure"), 3.0),
+		"abattue à l'église : sa place reste vide")
+	_verifier(_a_dit("[histoire] messe : la sœur d'Isaure est à terre"), "au journal : la sœur à terre")
+
+
+# --- L'autre chemin du phare : le gardien frappé contre son mur, avant le feu -------------------
+
+func _tester_le_gardien_de_dos() -> void:
+	print("-- quête 4, le gardien frappé de dos --")
+	await _commencer(4)
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] phare : rebâti"), 3.0), "le phare est rebâti pour la quête reprise")
+	var phare: Node3D = _acte.phare
+	_verifier(not phare.allume and not phare.porte_ouverte, "éteint et muré")
+	_verifier(_a_dit("[histoire] phare : bâti en") and _lignes.filter(func(l: String) -> bool: return l.begins_with("[histoire] phare : bâti en")) \
+		.all(func(l: String) -> bool: return l == _lignes.filter(func(m: String) -> bool: return m.begins_with("[histoire] phare : bâti en"))[0]),
+		"rebâti à la même place")
+	_verifier(is_instance_valid(phare.gardien) and phare.gardien.distance_detection == 0.0, "le gardien est contre son mur, il ne voit personne")
+	if is_instance_valid(phare.gardien):
+		phare.gardien.subir_degats(999999)
+	var memoire = root.get_node("Joueur").histoire
+	_verifier(await _attendre(func() -> bool: return memoire.valeur("choix:gardien", "") == "de_dos", 3.0), "la mémoire : choix:gardien = de_dos")
+	_verifier(_a_dit("[histoire] phare : le gardien est à terre, frappé contre son mur"), "au journal : frappé contre son mur")

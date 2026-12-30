@@ -16,7 +16,9 @@ extends Node
 ##
 ## Touches, fusil en main : clic gauche tirer, clic droit viser, R recharger, G ou 2 la
 ## grenade (tenir : voir l'arc), 1 la roulade, C s'accroupir, Maj courir, F parler et
-## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd).
+## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd),
+## P le profil (C, sa touche d'habitude, sert à s'accroupir). Une fenêtre ouverte rend le
+## pointeur ; équiper une autre arme repose le fusil.
 
 signal leve
 signal baisse
@@ -34,6 +36,7 @@ const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
 const ROULADE := "roulade_soldat"
 const SORT_FUSIL := "tir_fusil"
 const SORT_GRENADE := "grenade_soldat"
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -50,10 +53,15 @@ const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
+const Malus := preload("res://scripts/soldat/malus_soldat.gd")
+const MondeHostile := preload("res://scripts/soldat/monde_hostile.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
 const LIRE_UN_CORPS_S := 0.1
+## Le viseur dit ce qui est au bout jusqu'à cette distance ; au-delà, c'est le ciel.
+const VISEUR_LOIN_M := 1000.0
 ## Une vraie explosion, celle de la boule de feu et des bombes du jeu (beaux_sorts.gd).
 const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
@@ -63,12 +71,16 @@ const CORPS := 1 << 17
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 var voulu := false     ## la façon est prise
 var en_main := false   ## le fusil est levé en ce moment
-var repose := false    ## T : il l'a reposé
+var repose := false    ## T : il l'a reposé, ou une autre arme est équipée
 var balles := 0
 var grenades := 0
 var recharge := 0.0    ## secondes avant la fin de la recharge
 var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
 var ecart := 0.0       ## degrés de plus, après une rafale
+var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
+var _a_la_lunette := false  # pour écrire au journal quand l'œil y entre et en sort
+var _trop_loin := false     # pour écrire au journal quand le viseur passe la portée
+var _portees_d_avant := {}  # dessin (numéro) -> [dessin, début, fin] : la lunette les a grossies
 var accroupi := false
 var vue: Camera3D
 var fusil: Node3D
@@ -81,6 +93,7 @@ var _joueur: CharacterBody3D
 var _combat: Node
 var _rig: Node3D
 var _hud: CanvasLayer
+var _champ_vise := 50.0     # degrés, pour le grossissement de la lunette
 var _interface: Control
 var _apercu: Node3D
 var _camera_du_jeu: Camera3D
@@ -105,6 +118,14 @@ var _sursauts := {}         # ennemi (numéro) -> heure de son dernier sursaut
 var _chargeur := {}         # pour le journal : une ligne par chargeur
 var _avant_replique := 0.0
 var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
+var malus: Control          ## « Vous n'avez rien à faire là ! » (malus_soldat.gd)
+var monde: Node             ## le monde qui essaie de l'éliminer (monde_hostile.gd)
+var _malus_la := false      # pour écrire au journal son arrivée et son départ
+var _arme_a_lui := ""        # l'arme du héros quand il a pris le fusil : une autre le repose
+var _liste_vue := false      # la liste « À tester » était ouverte à l'image d'avant
+var _liste_prise := false    # ouverte fusil en main : le pointeur est à elle
+var _baisse_par := ""        # la dernière raison de le baisser, pour dire ce qui le relève
+var _malus_annonce := false # son nom passe en grand une fois, quand on devient le Soldat
 var _avant_corps := 0.0     # avant de lire d'avance un corps de plus
 var _secondes := -1         # celles de l'avion, déjà écrites
 
@@ -115,6 +136,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	corps_vise = CorpsVise.new(reglages["fusil"])
+	# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
+	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / float(reglages["vue"]["lunette_grossit"])))
 	_facons = get_parent()
 	_carte = _facons.get_parent()
 	_joueur = _carte.get_node("Player")
@@ -139,6 +162,12 @@ func _ready() -> void:
 	var racine: Control = _hud.get_node("Racine")
 	racine.add_child(_interface)
 	racine.move_child(_interface, _hud.barre_sorts.get_index())  # sous les fenêtres
+	malus = Malus.new(self)
+	racine.add_child(malus)
+	racine.move_child(malus, _hud.barre_sorts.get_index())
+	monde = MondeHostile.new(self)
+	add_child(monde)
+	Commandes.ajouter("hostile", "aller droit à un palier du monde hostile (Soldat du futur)", _commande_du_monde)
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
@@ -148,6 +177,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	rendre()
+	_voir_loin(false)
+	Commandes.oublier("hostile")
+
+
+func _commande_du_monde(mots: PackedStringArray) -> String:
+	return monde.aller_au_palier(int(mots[0]) if not mots.is_empty() else 3)
 
 
 func _notification(quoi: int) -> void:
@@ -181,6 +216,12 @@ func prendre() -> String:
 	_avant_grenade = 0.0
 	_avant_replique = 3.0
 	_chargeur = {}
+	_malus_annonce = false
+	var equipement: Equipement = get_node("/root/Joueur").personnage.equipement
+	_arme_a_lui = equipement.a_lui("arme")
+	if not equipement.change.is_connected(_sur_l_equipement):
+		equipement.change.connect(_sur_l_equipement)
+	_baisse_par = "pris"
 	_activer(true)
 	_suivre_la_situation()
 	return ""
@@ -196,6 +237,24 @@ func rendre() -> void:
 	if _combat != null and _combat.facon == self:
 		_combat.facon = null
 	_activer(false)
+	_suivre_le_malus()  # rendu, plus rien ne tourne : il part tout de suite
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur != null and joueur.personnage.equipement.change.is_connected(_sur_l_equipement):
+		joueur.personnage.equipement.change.disconnect(_sur_l_equipement)
+
+
+# Une autre arme équipée (le sac, un coffre) : le fusil est reposé, comme avec T.
+func _sur_l_equipement() -> void:
+	var arme: String = get_node("/root/Joueur").personnage.equipement.a_lui("arme")
+	if arme == _arme_a_lui:
+		return
+	_arme_a_lui = arme
+	if arme == "" or not voulu or repose:
+		return
+	repose = true
+	_baisser("reposé : %s équipée" % str(Catalogue.obtenir_objet(arme).get("nom", arme)))
+	_son("soldat_fusil_baisse")
+	_dire("T : reprendre le fusil")
 
 
 ## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
@@ -231,6 +290,8 @@ func _suivre_la_situation() -> void:
 
 func _lever() -> void:
 	en_main = true
+	_liste_vue = _liste_ouverte()
+	_liste_prise = false
 	_combat.interrompre()
 	if _combat.sorts_talents != null:
 		_combat.sorts_talents.tout_arreter()  # ni bulle ni course en cours
@@ -256,7 +317,9 @@ func _lever() -> void:
 	vue.make_current()
 	_montrer_le_chargeur()
 	_son("soldat_fusil_leve")
-	_noter("fusil levé en " + get_node("/root/Debug").lieu(_joueur.global_position))
+	_noter("fusil levé (%s) en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
+		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
+	_voir_loin(true)
 	leve.emit()
 
 
@@ -269,7 +332,8 @@ func _baisser(raison: String) -> void:
 	corps_vise.oublier()
 	_ecrire_le_chargeur()
 	# Reposer le fusil juste avant un coup ne l'évite pas : il reste fragile un moment.
-	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison == "reposé" else 0.0
+	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison.begins_with("reposé") else 0.0
+	_baisse_par = raison
 	if _encore_fragile == 0.0 and _combat.facon == self:
 		_combat.facon = null
 	get_node("/root/Joueur").personnage.sorts.rendre()
@@ -280,6 +344,7 @@ func _baisser(raison: String) -> void:
 	_joueur.part_d_allure = 0.0
 	_rendre_le_corps()
 	_rig.vue_libre = false
+	_rig.a_d_de_cote = false
 	_rig.pitch_min_deg = _avant["bas"]
 	_rig.pitch_max_deg = _avant["haut"]
 	_rig.sensibilite = _avant["sensibilite"]
@@ -287,6 +352,9 @@ func _baisser(raison: String) -> void:
 	if vue.is_inside_tree() and vue.current and is_instance_valid(_camera_du_jeu):
 		_camera_du_jeu.make_current()
 	_noter("fusil baissé : " + raison)
+	_voir_loin(false)
+	_grossir_les_ennemis(1.0)
+	_a_la_lunette = false
 	baisse.emit()
 
 
@@ -340,8 +408,32 @@ func part_recue() -> float:
 	return reglages["fragile"]["part_recue"]
 
 
+## Vrai tant que le malus agit : fusil en main, et encore un moment après l'avoir reposé.
+func malus_actif() -> bool:
+	return en_main or _encore_fragile > 0.0 and _combat.facon == self
+
+
+# Le malus suit la fragilité : il arrive avec le fusil, reste 1,5 s après, sans jamais se dissiper.
+func _suivre_le_malus() -> void:
+	var la := malus_actif()
+	if malus != null:
+		malus.montrer(la, INF if en_main else maxf(_encore_fragile, 0.0))
+	if la == _malus_la:
+		return
+	_malus_la = la
+	if malus == null:
+		return
+	var lignes: Array[String] = malus.lignes()
+	_noter("malus %s : %s" % ["arrivé" if la else "parti", " ; ".join(lignes)])
+	if la and not _malus_annonce:
+		_malus_annonce = true
+		malus.annoncer()
+
+
 ## Depuis la pleine vie, aucun coup ne tue, ni ceux qui arrivent avec lui.
 func limiter(perte: int) -> int:
+	if malus_actif():
+		_noter("malus : coup aggravé, %d au lieu d'environ %d (×%.2f)" % [perte, roundi(perte / part_recue()), part_recue()])
 	var pv: int = _combat.stats.pv_courants
 	var maximum: int = _combat.stats.pv_max
 	var fragile: Dictionary = reglages["fragile"]
@@ -362,9 +454,15 @@ func _process(delta: float) -> void:
 	_suivre_la_situation()
 	if not en_main:
 		return
-	_rig.vue_libre = _souris_a_la_vue()
+	_suivre_la_liste()
+	var a_la_vue := _souris_a_la_vue()
+	if a_la_vue != _rig.vue_libre:
+		_noter("pointeur %s" % ("repris par la vue" if a_la_vue else "rendu : " + _ce_qui_le_prend()))
+	_rig.vue_libre = a_la_vue
 	if not _rig.vue_libre:
 		_tout_relacher()
+	# À pied : A et D font les pas de côté, Q et E tournent. À bord, A et D sont à l'avion.
+	_rig.a_d_de_cote = not avion.en_vol
 	if avion.en_vol:
 		avion.mener(delta)
 		_montrer_l_avion()
@@ -382,7 +480,8 @@ func _process(delta: float) -> void:
 
 func _placer_la_vue() -> void:
 	var fiche: Dictionary = reglages["vue"]
-	vue.fov = lerpf(fiche["champ"], fiche["champ_vise"], smoothstep(0.0, 1.0, part_visee)) + float(fiche["choc_champ"]) * _choc
+	var champ := lerpf(fiche["champ"], _champ_vise, smoothstep(0.0, 1.0, part_visee))
+	vue.fov = champ * (1.0 + float(fiche["choc_champ"]) * _choc / float(fiche["champ"]))
 	var tangage: float = _rig.pitch_pivot.rotation.x + deg_to_rad(_recul.y)
 	vue.global_transform = Transform3D(
 		Basis.from_euler(Vector3(clampf(tangage, -1.55, 1.55), _rig.rotation.y + deg_to_rad(_recul.x), 0.0)),
@@ -390,10 +489,46 @@ func _placer_la_vue() -> void:
 	vue.global_position += vue.global_basis.z * float(fiche["choc_recul_m"]) * _choc
 
 
-# La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan.
+# La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan. La liste
+# « À tester » reste ouverte en jeu : ouverte fusil en main (F2), elle prend le pointeur pour
+# qu'on la coche ; déjà là quand il le lève, elle le lui laisse (choix provisoire).
 func _souris_a_la_vue() -> bool:
 	var menu := _carte.get_node_or_null("MenuPause")
-	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte())
+	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte()) \
+		and not _liste_prise
+
+
+func _suivre_la_liste() -> void:
+	var ouverte := _liste_ouverte()
+	if ouverte and not _liste_vue:
+		_liste_prise = true
+	elif not ouverte:
+		_liste_prise = false
+	_liste_vue = ouverte
+
+
+# Pour le journal : ce qui a pris le pointeur.
+func _ce_qui_le_prend() -> String:
+	if not _fenetre_active:
+		return "le jeu n'est plus au premier plan"
+	if get_tree().paused:
+		return "pause"
+	if _liste_prise:
+		return "liste « À tester »"
+	if is_instance_valid(_hud) and _hud.panneau_ouvert != null:
+		return _hud._nom_du_panneau(_hud.panneau_ouvert)
+	var carte := _carte.get_node_or_null("Carte")
+	if carte != null and carte.est_ouverte():
+		return "carte"
+	return "une fenêtre"
+
+
+func _liste_ouverte() -> bool:
+	for chemin: String in ["Essais/PanneauEssais", "PanneauEssais"]:
+		var liste := _carte.get_node_or_null(chemin)
+		if liste != null and liste.est_ouvert():
+			return true
+	return false
 
 
 func _physics_process(delta: float) -> void:
@@ -407,12 +542,13 @@ func _physics_process(delta: float) -> void:
 		_encore_fragile -= delta
 		if _encore_fragile <= 0.0 and not en_main and _combat.facon == self:
 			_combat.facon = null
+	_suivre_le_malus()
 	if not en_main or avion.en_vol:
 		return
 	_avant_corps -= delta
 	if _avant_corps <= 0.0:
 		_avant_corps = LIRE_UN_CORPS_S
-		corps_vise.preparer(get_tree().get_nodes_in_group("ennemis"), vue.global_position, reglages["fusil"]["portee_m"])
+		corps_vise.preparer(get_tree().get_nodes_in_group("ennemis"), vue.global_position, portee_du_tir())
 	if recharge > 0.0:
 		recharge -= delta
 		_jouer_les_temps()
@@ -420,8 +556,72 @@ func _physics_process(delta: float) -> void:
 			_remplir()
 	if _gachette and peut_tirer() and _avant_balle <= 0.0:
 		_tirer()
+	_mesurer_le_viseur()
 	_choisir_l_allure()
 	_faire_parler(delta)
+
+
+# Fusil en main, les ennemis existent et s'éveillent plus loin (bulle_monde.gd) : on n'en voit
+# aucun apparaître, lunette comprise. Pour lui seul : baissé, tout revient.
+func _voir_loin(oui: bool) -> void:
+	var fiche: Dictionary = reglages["loin"]
+	var avant := Bulle.entree_ennemis()
+	Bulle.ennemis_de_plus = float(fiche["ennemis_de_plus_m"]) if oui else 0.0
+	Bulle.actif_de_plus = float(fiche["actif_de_plus_m"]) if oui else 0.0
+	if not is_equal_approx(avant, Bulle.entree_ennemis()):
+		_noter("ennemis chargés jusqu'à %.0f m, éveillés jusqu'à %.0f m ; %d éveillés en ce moment" % [
+			Bulle.entree_ennemis(), Bulle.rayon_actif(), ennemis_eveilles()])
+
+
+# Dans la lunette, un ennemi lointain se voit de près : il garde son détail jusqu'à autant
+# de fois plus loin (visibility_range de Godot), comme le ferait la longue-vue.
+func _grossir_les_ennemis(fois: float) -> void:
+	if fois <= 1.0:
+		for avant: Array in _portees_d_avant.values():
+			if is_instance_valid(avant[0]):
+				avant[0].visibility_range_begin = avant[1]
+				avant[0].visibility_range_end = avant[2]
+		_portees_d_avant.clear()
+		return
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		for dessin: GeometryInstance3D in ennemi.find_children("*", "GeometryInstance3D", true, false):
+			var cle := dessin.get_instance_id()
+			if _portees_d_avant.has(cle) or dessin.visibility_range_begin == 0.0 and dessin.visibility_range_end == 0.0:
+				continue
+			_portees_d_avant[cle] = [dessin, dessin.visibility_range_begin, dessin.visibility_range_end]
+			dessin.visibility_range_begin *= fois
+			dessin.visibility_range_end *= fois
+
+
+## Combien d'ennemis calculent et bougent en ce moment : pour mesurer ce que coûte de voir loin.
+func ennemis_eveilles() -> int:
+	return get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		var lecteur = e.get("lecteur")
+		return lecteur is AnimationMixer and lecteur.active).size()
+
+
+## Au-delà, une balle ne fait rien.
+func portee_du_tir() -> float:
+	return reglages["fusil"]["portee_m"]
+
+
+# Un rayon par image, au milieu de la vue : le viseur dit si c'est trop loin.
+func _mesurer_le_viseur() -> void:
+	var depart := vue.global_position
+	var rayon := PhysicsRayQueryParameters3D.create(depart, depart - vue.global_basis.z * VISEUR_LOIN_M,
+		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
+	var coup := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	au_viseur = INF if coup.is_empty() else depart.distance_to(coup["position"])
+	var loin := au_viseur > portee_du_tir()
+	if loin != _trop_loin:
+		_trop_loin = loin
+		_noter("viseur : %s" % (("trop loin, %.0f m" % au_viseur if au_viseur < INF else "le ciel") if loin else "à portée, %.0f m" % au_viseur))
+	if _a_la_lunette and Engine.get_physics_frames() % 12 == 0:
+		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"])  # ceux qui viennent d'arriver
+	if dans_la_lunette() != _a_la_lunette:
+		_a_la_lunette = not _a_la_lunette
+		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"] if _a_la_lunette else 1.0)
+		_noter("lunette : l'œil y entre, ×%.0f" % float(reglages["vue"]["lunette_grossit"]) if _a_la_lunette else "lunette : l'œil en sort")
 
 
 func _choisir_l_allure() -> void:
@@ -488,6 +688,11 @@ func _remplir() -> void:
 	recharge_finie.emit()
 
 
+## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.
+func dans_la_lunette() -> bool:
+	return part_visee > 0.8 and en_main and not avion.en_vol
+
+
 ## Écart d'une balle tirée maintenant, en degrés.
 func ecart_total() -> float:
 	var fiche: Dictionary = reglages["ecart_deg"]
@@ -505,6 +710,8 @@ func _tirer() -> void:
 	_depuis_balle = 0.0
 	balles -= 1
 	_compter("tirees")
+	_compter("lunette", int(dans_la_lunette()))
+	_compter("trop_loin", int(au_viseur > portee_du_tir()))
 	var ouverture := deg_to_rad(ecart_total()) * sqrt(randf())
 	var tour := randf() * TAU
 	var direction := (vue.global_basis * Vector3(sin(ouverture) * cos(tour), sin(ouverture) * sin(tour), -cos(ouverture))).normalized()
@@ -537,7 +744,7 @@ func _envoyer(depart: Vector3, direction: Vector3, net: bool) -> void:
 # {"position", "normal", "ennemi" (ou null), "tete"}. La capsule d'un ennemi dont le modèle est
 # connu n'arrête rien : une balle qui passe à côté de ce qu'on voit continue.
 func _suivre_la_balle(depart: Vector3, direction: Vector3) -> Dictionary:
-	var portee: float = reglages["fusil"]["portee_m"]
+	var portee := portee_du_tir()
 	var rayon := PhysicsRayQueryParameters3D.create(depart, depart + direction * portee,
 		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
 	var espace := _joueur.get_world_3d().direct_space_state
@@ -585,6 +792,9 @@ func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
 		_tirer_sur_l_or(ennemi)
 	if ennemi.has_method("provoquer"):
 		ennemi.provoquer(fiche["acharnement_s"])
+	# Tirer de loin se paye : il le poursuit plus loin que d'habitude.
+	if "abandon_au_moins" in ennemi:
+		ennemi.abandon_au_moins = maxf(ennemi.abandon_au_moins, reglages["loin"]["poursuite_m"])
 	var numero := ennemi.get_instance_id()
 	var debout: bool = _horloge - float(_sursauts.get(numero, -INF)) < float(fiche["sursaut_s"])
 	if not debout:
@@ -761,6 +971,8 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		return
 	if touche.physical_keycode == KEY_T:
 		basculer()
+	elif touche.physical_keycode == KEY_P and is_instance_valid(_hud):
+		_hud.bouton_profil.pressed.emit()  # C s'accroupit : le profil passe à P
 	elif not _souris_a_la_vue():
 		return
 	else:
@@ -870,8 +1082,9 @@ func _compter(quoi: String, combien := 1) -> void:
 func _ecrire_le_chargeur() -> void:
 	if _chargeur.is_empty():
 		return
-	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts" % [_chargeur.get("tirees", 0),
-		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0)])
+	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts, %d à la lunette, %d trop loin" % [_chargeur.get("tirees", 0),
+		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0), _chargeur.get("lunette", 0),
+		_chargeur.get("trop_loin", 0)])
 	_chargeur = {}
 	_sursauts = {}
 

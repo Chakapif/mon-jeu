@@ -37,6 +37,7 @@ const Immortel := preload("res://scripts/immortel.gd")
 const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
+const Titres := preload("res://scripts/titres/titres.gd")
 const ONGLET_ASSISTANT := 0
 const DUREE_AFFICHAGE := 8.0
 const LIGNES_AFFICHEES := 8
@@ -263,9 +264,18 @@ func _ajouter_au_journal(message: Dictionary, premier: bool) -> void:
 	_journal.push_color(GRIS)
 	_journal.add_text(_heure(message["t"]) + "  ")
 	_journal.pop()
-	_journal.push_color(COULEURS.get(message["auteur"], Color.WHITE))
-	_journal.add_text(NOMS.get(message["auteur"], message["auteur"]) + " : ")
+	var couleur: Color = COULEURS.get(message["auteur"], Color.WHITE)
+	var titre := Titres.du_joueur(self) if message["auteur"] == Conversations.MOI else {}
+	_journal.push_color(couleur)
+	_journal.add_text(NOMS.get(message["auteur"], message["auteur"]) + (", " if not titre.is_empty() else " : "))
 	_journal.pop()
+	if not titre.is_empty():  # celui que porte le joueur (titres.gd), dans sa couleur
+		_journal.push_color(Titres.couleur(titre))
+		_journal.add_text(titre["nom"])
+		_journal.pop()
+		_journal.push_color(couleur)
+		_journal.add_text(" : ")
+		_journal.pop()
 	if message["auteur"] == Conversations.JEU and AideCommandes.actif():
 		_ajouter_des_commandes(message["texte"])
 	else:
@@ -328,7 +338,8 @@ func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> v
 		_plus_bas.visible = plus_haut
 	else:
 		_onglets.remplir()  # la pastille
-	noter("%s : %s" % [NOMS[auteur], _texte_de(message)], COULEURS[auteur])
+	var titre := Titres.du_joueur(self) if auteur == Conversations.MOI else {}
+	noter("%s : %s" % [NOMS[auteur] + (", " + titre["nom"] if not titre.is_empty() else ""), _texte_de(message)], COULEURS[auteur])
 
 
 # --- Les commandes qu'on peut taper --------------------------------------------
@@ -367,14 +378,15 @@ func _sur_tab(en_arriere: bool) -> void:
 		_onglets.avancer(-1 if en_arriere else 1)
 
 
-func _prendre_la_longue_vue(_arguments) -> String:
+func _prendre_la_longue_vue(arguments) -> String:
 	var joueur := get_node("/root/Joueur")
+	if "prendre" in arguments:  # le bouton d'un essai : déjà en main, elle y reste
+		joueur.prendre_la_longue_vue()
+	else:
+		joueur.basculer_la_longue_vue()
 	if joueur.longue_vue_portee() == "":
-		var sienne: String = joueur.longue_vue_du_sac()
-		if sienne == "" or not joueur.equiper(joueur.PLACE_LONGUE_VUE, sienne):
-			return "Pas de longue-vue dans ton sac"
-	joueur.tenir_la_longue_vue(not joueur.longue_vue_en_main)
-	return "Longue-vue en main : un coup reçu ou une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
+		return "Pas de longue-vue dans ton sac"
+	return "Longue-vue en main : une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
 
 
 # Celle du marchand, sans la payer. La divine retourne au sac.
@@ -786,7 +798,12 @@ func _envoyer_capture(capture: Dictionary) -> void:
 	var ligne: Dictionary = capture["ligne"]
 	if not _ecrire(ligne):
 		return
-	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, ligne["texte"], true)
+	# « titre » : ce dont parle la remarque (une ligne « À tester »), écrit devant la phrase.
+	var titre := str(ligne.get("titre", ""))
+	var dit: String = ligne["texte"] if titre == "" else titre + (" : " + ligne["texte"] if ligne["texte"] != "" else "")
+	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, dit, true)
+	get_node("/root/Debug").noter("terminal", "remarque %s : « %s », en %s%s" % [ligne["numero"], dit, ligne["position"],
+		", image %s" % ligne["image"].get_file() if ligne["image"] is String else ", sans image"])
 	noter("Capture enregistrée" if capture["erreur"] == OK \
 		else "Capture impossible : %s" % error_string(capture["erreur"]))
 

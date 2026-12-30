@@ -140,7 +140,7 @@ func _ready() -> void:
 	if _des_murs_se_cassent():
 		_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
+	_maillage.geometry_collision_mask = Calques.CORPS | Calques.CHEMINS  # pas les ennemis
 	var case := CASE
 	if not _gabarit.is_empty():
 		case = _case_des_gros()
@@ -148,7 +148,7 @@ func _ready() -> void:
 		_maillage.edge_max_length = roundf(_maillage.edge_max_length / case) * case  # un nombre entier de cases
 		_maillage.agent_radius = _gabarit["rayon"]
 		_maillage.agent_height = _gabarit["hauteur"]
-		_maillage.geometry_collision_mask = Calques.DECOR
+		_maillage.geometry_collision_mask = Calques.DECOR | Calques.CRENEAUX
 
 	# Une carte à part : ses cases n'ont pas à suivre les réglages du projet.
 	_carte = NavigationServer3D.map_create()
@@ -196,6 +196,8 @@ func _carte_d_un_autre_gros() -> Node:
 ## Le joueur a construit (maison.gd) : chaque carte des chemins de la scène se
 ## refait en tâche de fond, et l'ancienne sert en attendant.
 static func refaire(noeud: Node) -> void:
+	if not noeud.is_inside_tree():  # la carte se referme : plus rien à refaire
+		return
 	var racine := noeud
 	while racine.get_parent() != noeud.get_tree().root:
 		racine = racine.get_parent()

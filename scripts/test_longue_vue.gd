@@ -117,11 +117,8 @@ func _images(n := 2) -> void:
 		await process_frame
 
 
-# Comme sa case de la barre d'objets : la prend en main, ou la range. Au sac, le premier clic
-# la met à sa place.
+# Comme sa case de la barre d'objets : la prend en main, même du sac, ou la range.
 func _utiliser() -> void:
-	if _donnees.personnage.equipement.obtenir(OBJET) == "":
-		_carte.get_node("Hud").objet_utilise.emit(OBJET)
 	_carte.get_node("Hud").objet_utilise.emit(OBJET)
 
 
@@ -374,15 +371,13 @@ func _tester_en_main() -> void:
 	clic.button_index = MOUSE_BUTTON_RIGHT
 	clic.pressed = true
 	case._gui_input(clic)
-	_verifier(_arme() == avant and _donnees.personnage.equipement.obtenir(OBJET) == OBJET and _exemplaires() == 1,
-		"clic droit dans le sac : à sa place, l'arme (%s) reste en main" % avant)
-	_utiliser()
-	_verifier(_arme() == OBJET, "un clic sur elle : en main")
+	_verifier(_arme() == OBJET and _donnees.personnage.equipement.obtenir(OBJET) == OBJET and _exemplaires() == 1
+		and _donnees.personnage.equipement.obtenir("arme") == avant, "clic droit dans le sac : à sa place et en main, l'arme (%s) reste équipée" % avant)
 	hud._fermer_tous_les_panneaux()
 	_donnees.poser_dans_barre(2, OBJET)
 	await _images()
 	var texte: String = _vol._touches.text
-	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "Maintenir clic droit : viser", "Molette", "Relâcher V"].all(
+	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "Maintenir clic droit : viser", "Molette", "V : la ranger"].all(
 		func(t): return texte.contains(t)), "ses touches sont à l'écran : %s" % texte.replace("\n", " | "))
 	_verifier(hud.barre_sorts.modulate.a == 1.0, "au sol, les sorts restent clairs : l'arme est prête")
 	_verifier_place_des_touches("au sol")
@@ -1407,9 +1402,9 @@ func _tester_sauvegarde() -> void:
 	relu.free()
 	# Rechargée avec elle en main : pas de deuxième, et elle marche tout de suite.
 	await _ouvrir("essai")
-	_verifier(_exemplaires() == 1 and _arme() != OBJET and not _vol.tenue and not _combat.longue_vue_en_main,
-		"carte rechargée : une seule, à sa place, l'arme en main")
-	_utiliser()
+	await _images()
+	_verifier(_exemplaires() == 1 and _arme() == OBJET and _vol.tenue and _combat.longue_vue_en_main,
+		"carte rechargée : une seule, toujours en main")
 	await _s_envoler()
 	_verifier(_vol.actif(), "et elle fait voler")
 	await _ouvrir("jeu")

@@ -37,6 +37,9 @@
    "montreur": {
     "type": "boolean"
    },
+   "chauffeur": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },
@@ -99,6 +102,36 @@
      },
      "travail": {
       "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "reactions": {
+    "type": "object",
+    "properties": {
+     "tisseombre": {
+      "type": "object",
+      "properties": {
+       "phrase": {
+        "type": "string"
+       },
+       "rayon_m": {
+        "type": "number"
+       },
+       "recul_m": {
+        "type": "number"
+       },
+       "duree_s": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "phrase",
+       "rayon_m",
+       "recul_m",
+       "duree_s"
+      ],
+      "additionalProperties": false
      }
     },
     "additionalProperties": false

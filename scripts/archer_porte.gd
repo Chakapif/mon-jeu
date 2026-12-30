@@ -116,6 +116,7 @@ func oublier_joueur() -> void:
 
 ## L'éléphant vient de mourir.
 func descendre() -> void:
+	get_node("/root/Debug").raconter(self, "sa monture est morte : il saute de la nacelle")
 	var dehors := _dehors()
 	_quitter_la_monture()
 	# Là-haut, il tire moins souvent : sans ça, à terre, il finirait cette longue attente.

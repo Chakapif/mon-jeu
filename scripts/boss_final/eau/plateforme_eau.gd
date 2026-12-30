@@ -44,6 +44,7 @@ const Autel := preload("res://scripts/boss_final/eau/autel_eau.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Kill := preload("res://scripts/commande_kill.gd")
+const Aide := preload("res://scripts/boss_final/commun/aide.gd")
 const GESTE := "res://scripts/bdd/data/gestes/courant.json"
 const TOURBILLON := 2
 
@@ -72,6 +73,7 @@ var monde: Monde  # le fond, les rayons : rien que pour l'œil
 var _boule: MeshInstance3D
 var _barre: CanvasLayer
 var _reprise := false
+var _depuis_la_phrase := INF  # secondes depuis qu'une phrase s'est écrite à l'écran
 var _suivis := {}         # conduite -> ce qu'on sait d'elle (voir _suivre)
 var _gestes: Array = []   # coups de mêlée en train de partir (voir _avancer_les_gestes)
 var _rouge := 0.0
@@ -244,11 +246,13 @@ func _mener(conduite: Node3D, delta: float) -> void:
 	conduite.avancer(delta)
 	if etat != Etat.CONDUITE:
 		return
-	# Le coup automatique ne pousse pas les oursins : c'est au joueur de choisir l'instant.
+	# Le coup automatique ne lance pas un oursin : c'est au joueur de choisir l'instant.
 	var seul: Node = joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
-	if seul != null and oursins.rang_de(joueur.get_node("Ciblage").cible_actuelle()) >= 0:
+	var vise: int = oursins.rang_de(joueur.get_node("Ciblage").cible_actuelle())
+	if seul != null and vise >= 0 and oursins.attend(vise):
 		seul.engagee = false
 	suivi["traine"] = suivi["traine"] + delta if conduite.branche < 0 else 0.0
+	_passe_les_oursins(conduite, suivi)
 	if _dans_la_gueule(conduite):
 		_punir_et_sortir(conduite, "avale")
 
@@ -353,10 +357,29 @@ func _ramener(conduite: Node3D, duree: float) -> void:
 
 # --- Les erreurs --------------------------------------------------------------
 
+# Passé à côté d'un oursin qui l'attendait, sans le frapper : c'est un échec aussi, le
+# premier qu'on fait quand on ne sait pas quoi en faire.
+func _passe_les_oursins(conduite: Node3D, suivi: Dictionary) -> void:
+	var avant: Dictionary = suivi.get("oursins", {})
+	var maintenant := {}
+	for rang in oursins.liste.size():
+		var o = oursins.liste[rang]
+		if oursins.elans[rang].etat != Oursins.Etat.ATTEND or o.branche != conduite.branche or not o.noeud.visible:
+			continue
+		var devant: bool = conduite.distance < o.distance
+		var pres: bool = conduite.joueur.global_position.distance_to(o.noeud.global_position) < 12.0
+		maintenant[rang] = devant
+		if avant.get(rang, false) and not devant and pres:
+			_noter("oursin %d passé sans être frappé, courant %d" % [rang, conduite.branche])
+			Aide.dire(self, conduite.joueur, "eau/oursin")
+	suivi["oursins"] = maintenant
+
+
 func _sur_touche(joueur: Node3D, coup: String) -> void:
 	for conduite in _suivis:
 		if conduite.joueur == joueur and conduit(conduite):
 			punitions.appliquer(joueur, "air", "etreinte" if coup == "etreinte" else "tentacule", kraken)
+			Aide.dire(self, joueur, "eau/etreinte" if coup == "etreinte" else "eau/tentacule")
 
 
 func _sur_ejection(conduite: Node3D) -> void:
@@ -366,6 +389,7 @@ func _sur_ejection(conduite: Node3D) -> void:
 # Obstacle heurté : un peu de vie, et surtout de l'allure.
 func _sur_obstacle(joueur: Node3D, sorte: String) -> void:
 	_noter("obstacle %s heurté" % sorte)
+	Aide.dire(self, joueur, "eau/obstacle_" + sorte)
 	var combat := joueur.get_node("CombatJoueur")
 	Punitions.annoncer("tourbillon", "obstacle " + sorte)
 	combat.stats.blesser(ceili(get_node("/root/Joueur").personnage.pv_max_sans_equipement()
@@ -384,6 +408,8 @@ func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduit(conduite):
 		return
 	punitions.appliquer(conduite.joueur, "eau", erreur, kraken)
+	if erreur == "avale":
+		Aide.dire(self, conduite.joueur, "eau/avale")
 	if not conduite.joueur.get_node("CombatJoueur").est_vivant():
 		return  # pas assez de vie pour payer : l'eau ne le ramène pas
 	_suivis[conduite]["chute"] = float(fiche["chute"]["tombe_s"])
@@ -412,6 +438,13 @@ func _dire_sans_prix(erreur: String, trace: String) -> void:
 	punitions.voix.dire("eau", erreur, _rates[erreur])
 
 
+func _ecrire(quoi: String) -> void:
+	var phrases: Dictionary = fiche["phrases"]
+	if _depuis_la_phrase >= float(phrases["phrase_entre_s"]):
+		_depuis_la_phrase = 0.0
+		a_dire.emit(phrases[quoi])
+
+
 func _dans_la_gueule(conduite: Node3D) -> bool:
 	var pres := float(fiche["kraken"]["gueule_m"])
 	if conduite.branche >= 0 and reseau.branches[conduite.branche].sorte == "but" \
@@ -426,6 +459,7 @@ func _dans_la_gueule(conduite: Node3D) -> bool:
 func _physics_process(delta: float) -> void:
 	if not en_cours:
 		return
+	_depuis_la_phrase += delta
 	if etat == Etat.CONDUITE:
 		reseau.avancer(delta)
 		_avancer_les_gestes(delta)
@@ -500,7 +534,8 @@ func _poser_les_courants(plan: Dictionary) -> void:
 	oursins.touche.connect(_sur_oursin_touche)
 	oursins.engage.connect(_sur_oursin_engage)
 	oursins.depasse.connect(func(_rang: int, _conduite: Node3D) -> void:
-		_dire_sans_prix("oursin_manque", "oursin dépassé, il retourne à sa place"))
+		_dire_sans_prix("oursin_manque", "oursin dépassé, il retourne à sa place")
+		_ecrire("depasse"))
 
 
 # Le même circuit vu dans un miroir : il tourne dans l'autre sens.
@@ -684,16 +719,24 @@ func _avancer_les_gestes(delta: float) -> void:
 
 func _sur_oursin_touche(rang: int, sort: String) -> void:
 	var attaque := Catalogue.obtenir_capacite(sort)
-	if etat != Etat.CONDUITE or attaque.is_empty():
-		return  # le coup automatique n'a pas de fiche : il ne pousse rien
+	if etat != Etat.CONDUITE:
+		return
 	var frappeur: Node3D = null
 	for conduite in _suivis:
 		if frappeur == null or conduite.joueur.get_node("Ciblage").cible_actuelle() == oursins.elans[rang].cible:
 			frappeur = conduite
 	if frappeur == null:
 		return
+	if attaque.is_empty():  # le coup automatique n'a pas de fiche : il soutient, sans lancer
+		var seul: Node = frappeur.joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
+		if seul != null and oursins.soutenir(rang, frappeur, seul.attente()):
+			_noter("oursin soutenu au coup automatique : rejoint dans %.1f s, à %.1f m devant" % [
+				oursins.elans[rang].duree, oursins.ecart(rang, frappeur)])
+		return
 	if oursins.attend(rang):
 		_noter("oursin lancé, à %s" % attaque["nom"].to_lower())
+	else:
+		_noter("oursin relancé, à %s, à %.1f m devant" % [attaque["nom"].to_lower(), oursins.ecart(rang, frappeur)])
 	oursins.frapper(rang, frappeur, attaque)
 
 

@@ -1,0 +1,3 @@
+#!/bin/bash
+# dire "…" : une ligne au journal, que le lanceur lit
+printf '%s %s\n' "$(date '+%d/%m %H:%M')" "$*" >>"$AGENT/echanges/journal.txt"

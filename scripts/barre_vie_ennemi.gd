@@ -84,7 +84,9 @@ func _brancher() -> void:
 
 func _sur_pv_change(pv: int, pv_max: int) -> void:
 	_materiau.set_shader_parameter("ratio", float(pv) / float(pv_max))
-	visible = pv > 0
+	var porteur := get_parent()
+	visible = pv > 0 and not (porteur != null and porteur.get("epargne") is String and porteur.epargne != "") \
+		and not (porteur != null and porteur.has_meta(&"barre_en_haut"))  # ennemi.gd, epargner() ; sa vie est en haut (barre_boss.gd)
 
 
 ## Part de vie affichée, de 0 à 1.

@@ -10,6 +10,7 @@ extends "res://scripts/boss_final/eau/oursins.gd"
 ##     seule punition.
 ##   - Un sort qui s'incante part d'avant l'oursin et touche parfois quand on l'a déjà
 ##     doublé : le coup compte, l'oursin a le temps de repasser devant.
+##   - Le coup automatique soutient l'oursin qui file, sans jamais suffire seul.
 ##   - Bouclier levé, dash, étourdi : on ne peut pas attaquer, ce temps ne compte pas.
 ##   - Au carrefour il suit le courant le plus fort. Une fois dans celui de la gueule,
 ##     elle l'aspire.
@@ -159,9 +160,7 @@ func frapper(rang: int, conduite: Node3D, attaque: Dictionary) -> void:
 	var avance := ecart(rang, conduite)
 	if avance == INF:
 		avance = conduite.joueur.global_position.distance_to(reseau.to_global(o.noeud.position))
-	e.reprise = REPRISE_S
-	if attaque.has("incantation_s"):
-		e.reprise += maxf(-avance, 0.0) / float(reglage["bond_m_s"])
+	var double := maxf(-avance, 0.0)
 	avance = maxf(avance, 0.0)
 	var duree := delai(attaque, conduite)
 	if e.etat == Etat.LANCE and e.conduite == conduite:
@@ -177,6 +176,8 @@ func frapper(rang: int, conduite: Node3D, attaque: Dictionary) -> void:
 	e.bond = float(reglage["bond_m_s"])
 	while e.bond > float(reglage["bond_min_m_s"]) and e.avance(pret) > portee:
 		e.bond -= 1.0
+	# Frappé alors qu'on le doublait déjà : il a le temps de repasser devant.
+	e.reprise = REPRISE_S + double / (float(reglage["bond_m_s"]) if attaque.has("incantation_s") else e.bond)
 	e.etat = Etat.LANCE
 	e.conduite = conduite
 	# Le choc le lance d'un coup : même frappé au dernier moment, il repasse devant.
@@ -189,6 +190,27 @@ func frapper(rang: int, conduite: Node3D, attaque: Dictionary) -> void:
 		e.seul = true
 		e.cible.touchable = false
 		engage.emit(rang, conduite)
+
+
+## Un coup automatique sur l'oursin qui file : un peu plus de temps avant d'être rejoint.
+## [param intervalle] : secondes jusqu'au coup automatique suivant. Faux s'il n'y peut rien.
+func soutenir(rang: int, conduite: Node3D, intervalle: float) -> bool:
+	var o := liste[rang]
+	var e := elans[rang]
+	var avance := ecart(rang, conduite)
+	# Déjà rejoint, il est trop tard : il faut un vrai coup.
+	if e.etat != Etat.LANCE or e.seul or e.conduite != conduite or avance == INF or e.ecoule >= e.duree:
+		return false
+	var reglage: Dictionary = reglages["elan"]
+	e.bond = maxf(e.pente(e.ecoule), float(reglage["bond_min_m_s"]))
+	e.duree += intervalle * float(reglage["auto_prolonge"]) - e.ecoule
+	e.depuis = maxf(avance, 0.0)
+	e.fin = float(reglage["fin_m_s"])
+	e.ecoule = 0.0
+	e.reprise = REPRISE_S + maxf(-avance, 0.0) / e.bond
+	o.elan_restant = e.duree
+	_eclabousser(o.noeud.position, 12)
+	return true
 
 
 # Il atteindra le prochain carrefour avant d'être rejoint, et de là, la gueule.

@@ -51,5 +51,7 @@
 		"part_du_coup": 1.8,
 		"part_du_gros_coup": 0.3
 	},
-	"maximum_vivants": 20
+	"maximum_vivants": 20,
+	"_enceinte": "Le rectangle [x min, z min, x max, z max] des murs du château, en m : aucun ennemi n'y naît, et le héros dedans, la vague part de dehors et vise la porte (naissance_ennemis.gd). Vide : pas d'enceinte, tout est permis. Choix provisoire sur la carte d'essai : la cour d'assauts.json.",
+	"enceinte": []
 }

@@ -22,6 +22,7 @@ func _lancer() -> void:
 	await _tester_partie_neuve()
 	await _tester_la_touche()
 	await _tester_lacher()
+	await _tester_changer_de_carte()
 	await _tester_mortel()
 	await _tester_partie_d_avant()
 	await _tester_version_d_avant()
@@ -75,12 +76,13 @@ func _tester_partie_neuve() -> void:
 	var arme := _porte("arme")
 	_hud.objet_utilise.emit(VUE)
 	await _images()
-	_verifier(_porte(VUE) == VUE and _porte("arme") == arme and not _joueur.longue_vue_en_main, "clic droit dans le sac : à sa place, l'arme ne bouge pas (%s)" % arme)
+	_verifier(_porte(VUE) == VUE and _porte("arme") == arme and _joueur.longue_vue_en_main, "clic droit dans le sac : à sa place et en main, l'arme ne bouge pas (%s)" % arme)
+	_joueur.tenir_la_longue_vue(false)
 	_hud.bouton_profil.pressed.emit()
 	await _images()
 	var ligne: Node = _hud.panneau_equipement.find_child(VUE, true, false)
 	_verifier(ligne != null and ligne.get_child(0).texture != null
-		and "V maintenu" in ligne.get_child(0).tooltip_text, "le profil la montre, sa bulle dit sa touche")
+		and "V :" in ligne.get_child(0).tooltip_text, "le profil la montre, sa bulle dit sa touche")
 	_verifier(_hud.panneau_profil.get_global_rect().encloses(_hud.panneau_equipement.get_global_rect()), "tout tient dans le profil")
 	_hud._fermer_tous_les_panneaux()
 
@@ -89,17 +91,26 @@ func _tester_la_touche() -> void:
 	print("\n-- La touche --")
 	var combat: Node = _scene.get_node("Player/CombatJoueur")
 	await _touche_v(true)
-	_verifier(_joueur.longue_vue_en_main and combat.longue_vue_en_main and _porte("arme") != "", "V maintenu : en main, l'arme reste équipée")
 	await _touche_v(false)
-	_verifier(not _joueur.longue_vue_en_main and not combat.longue_vue_en_main, "relâché : l'arme revient")
-	Catalogue.ecarter("reglages.json", "longue_vue_maintenir", true)
+	_verifier(_joueur.longue_vue_en_main and combat.longue_vue_en_main and _porte("arme") != "", "V : en main, relâchée ou non, l'arme reste équipée")
 	await _touche_v(true)
 	await _touche_v(false)
-	_verifier(_joueur.longue_vue_en_main, "l'autre réglage : un appui la prend")
+	_verifier(not _joueur.longue_vue_en_main and not combat.longue_vue_en_main, "V de nouveau : l'arme revient")
+	_joueur.desequiper(VUE)
 	await _touche_v(true)
 	await _touche_v(false)
-	_verifier(not _joueur.longue_vue_en_main, "un autre la range")
-	Catalogue.ecarter("reglages.json", "longue_vue_maintenir", false)
+	_verifier(_porte(VUE) == VUE and _joueur.longue_vue_en_main, "au fond du sac : V la met à sa place et en main")
+	_joueur.desequiper(VUE)
+	_hud.objet_utilise.emit(VUE)  # sa case de la barre d'objets
+	await _images()
+	_verifier(_porte(VUE) == VUE and _joueur.longue_vue_en_main, "sa case de la barre, elle au sac : en main du premier appui")
+	_hud.objet_utilise.emit(VUE)
+	await _images()
+	_verifier(_porte(VUE) == VUE and not _joueur.longue_vue_en_main, "la case de nouveau : rangée, toujours à sa place")
+	_hud.objet_retire.emit(VUE)  # un clic sur elle dans le profil
+	_verifier(_porte(VUE) == VUE and _joueur.longue_vue_en_main, "un clic dans le profil : en main, elle ne retourne pas au sac")
+	_hud.objet_retire.emit(VUE)
+	_verifier(_porte(VUE) == VUE and not _joueur.longue_vue_en_main, "un autre la range")
 	# Dans le chat ouvert, aucune action n'a plus de touche.
 	var dite: String = load("res://scripts/longue_vue.gd").touche()
 	var terminal := get_first_node_in_group("terminal")
@@ -135,14 +146,59 @@ func _tester_lacher() -> void:
 	_joueur.tenir_la_longue_vue(true)
 	_perso().modifier_pv(-5)
 	await _images()
-	_verifier(not _joueur.longue_vue_en_main and _porte(VUE) == VUE, "un coup reçu : l'arme revient, elle reste à sa place")
-	_joueur.tenir_la_longue_vue(true)
+	_verifier(_joueur.longue_vue_en_main and _porte(VUE) == VUE, "un coup reçu : la divine reste en main")
 	_perso().modifier_pv(3)
 	_verifier(_joueur.longue_vue_en_main, "un soin ne la fait pas lâcher")
+	var gestes: RefCounted = load("res://scripts/gestes_longue_vue.gd").new(self, _verifier)
+	_scene.get_node("Player/CombatJoueur").lancer("coup_puissant")
+	await _images()
+	_verifier(not _joueur.longue_vue_en_main and gestes.il_est_dit("Tu attaques"), "une attaque la range, et le chat le dit")
+	_joueur.tenir_la_longue_vue(true)
 	_joueur.desequiper(VUE)
 	await _images()
 	_verifier(not _joueur.longue_vue_en_main and _joueur.inventaire.possede(VUE), "enlevée : elle n'est plus en main")
 	_joueur.equiper(VUE, VUE)
+
+
+## Le grand siège a sa propre partie, donc son sac et sa barre : au retour, la longue-vue y était
+## au fond du sac, et rien ne marchait plus. Allumée, elle le reste, dans les deux sens.
+func _tester_changer_de_carte() -> void:
+	print("\n-- D'une carte à l'autre --")
+	for carte: String in ["grand_siege", "essai"]:
+		_joueur.poser_dans_barre(4, VUE)
+		_joueur.prendre_la_longue_vue()
+		await _rouvrir(_partie({VUE: 1, "epee:rare:20": 1}), carte)
+		await _images()
+		_verifier(_combien() == 1 and _porte(VUE) == VUE and _joueur.longue_vue_en_main and _joueur.barre_objets[4] == VUE,
+			"%s, partie où elle était au sac : en main, et dans sa case" % Cartes.CARTES[carte]["nom"])
+	await _lever_la_protection()
+	var vol: Node = _scene.get_node("Player/VolMJ")
+	for i in 240:
+		if _scene.get_node("Player").is_on_floor():
+			break
+		await physics_frame
+	await _espace(true)
+	for i in 90:
+		if vol.actif():
+			break
+		await physics_frame
+	_verifier(vol.actif(), "de retour, Espace maintenu : il s'envole")
+	await _espace(false)
+	vol.eteindre()
+	_joueur.tenir_la_longue_vue(false)
+	await _rouvrir(_partie({VUE: 1}), "essai")
+	_verifier(not _joueur.longue_vue_en_main and _porte(VUE) == "", "rangée avant de partir : elle le reste")
+	_joueur.equiper(VUE, VUE)
+	await _lever_la_protection()
+
+
+func _espace(appuyee: bool) -> void:
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_SPACE
+	touche.keycode = KEY_SPACE
+	touche.pressed = appuyee
+	Input.parse_input_event(touche)
+	await _images()
 
 
 ## À sa place ou en main, elle ne protège de rien. /immortel marche seul, comme sans elle.

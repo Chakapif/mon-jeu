@@ -10,6 +10,11 @@ const Liste := preload("res://scripts/liste_a_tester.gd")
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
+const ESSAYEE := "histoire_01"  # une ligne dont l'avis se donne à la main
+const MAUVAISE := "baton"       # celle qui reçoit la croix
+const Panneau := preload("res://scripts/panneau_essais.gd")
+## Ce qu'une réponse du jeu dit quand le bouton ne mène nulle part.
+const REFUS := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"]
 
 var _echecs := 0
 var _panneau: Node
@@ -74,7 +79,11 @@ func _lancer() -> void:
 	var sans_bouton := []
 	for lignes_de: Dictionary in donnees["listes"].values():
 		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false))
-	_verifier(sans_bouton.is_empty(), "chaque ligne a son bouton %s" % [sans_bouton])
+	var sans_detail := []
+	for lignes_de: Dictionary in donnees["listes"].values():
+		sans_detail += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return Panneau.detail_de(l["id"]) == "").map(func(l: Dictionary) -> String: return l["id"])
+	_verifier(sans_detail.is_empty(), "chaque ligne dit quoi faire et quoi regarder %s" % [sans_detail])
+	_verifier(sans_bouton.is_empty(), "carte d'essai et grand siège : chaque ligne a son bouton, aucune « à venir » %s" % [sans_bouton])
 	var fausse := {"version": "", "listes": {"lune": {"allumee": true, "lignes": []}, "essai": {"allumee": true, "lignes": [
 		{"id": "a", "texte": "Regarde le ciel", "commande": "/nimporte_quoi", "au_clic": true},
 		{"id": "a", "texte": "Regarde le ciel", "au_clic": true}, {"id": "b", "texte": "Va voir /home/moi", "sans_bouton": true, "au_clic": true},
@@ -86,6 +95,11 @@ func _lancer() -> void:
 	_verifier(_panneau.liste.sorte == Liste.LIVREE and _panneau.liste.erreurs.is_empty(), "elle vient du jeu, sans erreur %s" % [_panneau.liste.erreurs])
 	_verifier(_panneau.est_ouvert() and _panneau._titre.text == "À tester  0/%d" % essai.size(), "montrée dès l'ouverture : « %s »" % _panneau._titre.text)
 	_verifier(_rangees() == essai.map(func(l: Dictionary) -> String: return l["id"]), "toutes ses lignes, dans l'ordre")
+	# Sans écran, le journal de partie ne s'écrit pas (debug.gd) : la ligne le dit.
+	var voulu := "logs/partie_" if root.get_node("Debug").module("log") != null else "Journal éteint"
+	_verifier(_panneau._journal.visible and _panneau._journal.text.contains(voulu), "en haut, le fichier où tout va : %s" % _panneau._journal.text)
+	var survol: String = _panneau._contenu.get_node(ESSAYEE + "/Case").tooltip_text
+	_verifier(survol.begins_with(Panneau.detail_de(ESSAYEE)) and Panneau.detail_de(ESSAYEE).length() > 10, "au survol : ce qu'il faut faire et regarder")
 	_panneau.basculer()
 	await _images()
 	_verifier(_panneau.est_ouvert() and _panneau.liste.sorte == Liste.FICHES and _rangees().size() > 100, "F2 : toutes les fiches, %d" % _rangees().size())
@@ -116,7 +130,7 @@ func _lancer() -> void:
 		var sur_place: bool = ligne["commande"] != "" or heros.global_position.distance_to(Vector3(ligne["lieu"][0], ligne["lieu"][1], ligne["lieu"][2])) < 1.0
 		await _images(30)
 		var dit: String = messages.back()["texte"] if messages.size() > avant else ""
-		var refus := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"].filter(func(m: String) -> bool: return m in dit)
+		var refus := REFUS.filter(func(m: String) -> bool: return m in dit)
 		_verifier(sur_place and (ligne["commande"] == "" or dit != "" and refus.is_empty()), "%s : %s %s" % [ligne["id"], ligne["commande"], dit.get_slice("\n", 0)])
 		if ligne["retour"] != "":
 			await _revenir(ligne, chat)
@@ -125,21 +139,22 @@ func _lancer() -> void:
 		await _images(30)
 
 	print("\n-- Ce qui est coché --")
-	_panneau.liste.cliquer("lit")
+	_panneau.liste.donner_avis(ESSAYEE, Liste.VA)
 	await _images()
-	_verifier(_panneau.liste.est_cochee("lit") and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
+	_verifier(_panneau.liste.est_cochee(ESSAYEE) and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
 		"gardé chez le joueur, dans son propre fichier")
 	await _ouvrir("essai")
-	_verifier(_panneau.liste.est_cochee("lit"), "retrouvé en rouvrant la carte")
+	_verifier(_panneau.liste.est_cochee(ESSAYEE), "retrouvé en rouvrant la carte")
+	await _essayer_les_avis()
 
 	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
 	var liste: Node = _panneau.liste
 	_panneau.remove_child(liste)
-	root.get_node("Debug").noter("combat", "pluie de flèches : 3 s")
-	_verifier(not liste.est_cochee("pluie"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
+	root.get_node("Debug").noter("carte", "/lieu siege")  # le siège n'est essayé qu'à la fin : pas encore cochée
+	_verifier(not liste.est_cochee("siege"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
 	_panneau.add_child(liste)
-	root.get_node("Debug").noter("combat", "pluie de flèches : 3 s")
-	_verifier(liste.est_cochee("pluie"), "en jeu, la même ligne du journal la coche")
+	root.get_node("Debug").noter("carte", "/lieu siege")
+	_verifier(liste.est_cochee("siege"), "en jeu, la même ligne du journal la coche")
 
 	print("\n-- Le fichier local passe avant --")
 	Liste.par_le_fichier = true
@@ -153,7 +168,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(Liste.FICHIER)
 	_panneau.liste.relire()
 	await _images()
-	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee("lit"), "effacée : celle du jeu revient, cochée pareil")
+	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee(ESSAYEE), "effacée : celle du jeu revient, cochée pareil")
 	Liste.par_le_fichier = false
 
 	print("\n-- Garm, dans un autre monde --")
@@ -188,6 +203,51 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# ✓ et ✗ : l'avis du joueur, gardé ; la croix envoie une photo et une phrase au chat et au journal.
+func _essayer_les_avis() -> void:
+	print("\n-- ✓ et ✗ --")
+	var notees: Array[String] = []
+	var noter := func(texte: String) -> void: notees.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var chat: Node = get_first_node_in_group("terminal")
+	chat.prendre_image = func() -> Image: return Image.create(64, 36, false, Image.FORMAT_RGB8)
+	var rangee: Node = _panneau._contenu.get_node(ESSAYEE)
+	_verifier(rangee.has_node("Case") and rangee.has_node("Croix") and rangee.get_node("Case").button_pressed
+		and not rangee.get_node("Croix").button_pressed, "chaque ligne a son ✓ et sa ✗ ; la ligne déjà cochée montre ✓")
+	var mauvaise: Dictionary = _panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == MAUVAISE)[0]
+	_panneau._contenu.get_node(MAUVAISE + "/Croix").pressed.emit()
+	await _images(10)
+	_verifier(_panneau.liste.avis_de(MAUVAISE) == Liste.VA_PAS and _panneau._contenu.get_node(MAUVAISE + "/Croix").button_pressed
+		and not _panneau._contenu.get_node(MAUVAISE + "/Case").button_pressed, "✗ : la ligne ne va pas, et ça se voit")
+	_verifier(notees.any(func(t: String) -> bool: return t.begins_with("[avis] ✗") and MAUVAISE in t and mauvaise["texte"] in t and " en (" in t),
+		"au journal : le choix, la ligne, son texte et le lieu")
+	_verifier(chat.est_ouvert(), "le chat s'ouvre pour dire quoi")
+	chat._commenter("la pierre reste éteinte")
+	await _images(10)
+	var dit: String = chat._conversations.onglets[0]["messages"].back()["texte"]
+	_verifier(dit == "✗ %s : la pierre reste éteinte" % mauvaise["texte"], "dans le chat : %s" % dit)
+	_verifier(notees.any(func(t: String) -> bool: return t.begins_with("[terminal] remarque") and "la pierre reste éteinte" in t and "image capture_" in t),
+		"au journal : la phrase et sa photo")
+	chat.fermer()
+	_panneau._contenu.get_node(ESSAYEE + "/Case").pressed.emit()
+	await _images()
+	_verifier(_panneau.liste.avis_de(ESSAYEE) == "" and not _panneau._contenu.get_node(ESSAYEE + "/Case").button_pressed, "✓ une seconde fois : l'avis est retiré")
+	_panneau._contenu.get_node(ESSAYEE + "/Case").pressed.emit()
+	await _images()
+	await _ouvrir("essai")
+	_verifier(_panneau.liste.avis_de(ESSAYEE) == Liste.VA and _panneau.liste.avis_de(MAUVAISE) == Liste.VA_PAS
+		and _panneau._contenu.get_node(MAUVAISE + "/Croix").button_pressed, "rouverte, la carte garde ✓ et ✗")
+	# Un fichier d'avant les deux boutons : ce qui était coché compte comme ✓.
+	var ancien := FileAccess.open(Liste.ETAT_LIVREE, FileAccess.WRITE)
+	ancien.store_string(JSON.stringify({"lignes": [{"id": "tumulus", "coche": true, "facon": Liste.AU_CLIC}]}))
+	ancien.close()
+	await _ouvrir("essai")
+	_verifier(_panneau.liste.avis_de("tumulus") == Liste.VA and _panneau._contenu.get_node("tumulus/Case").button_pressed,
+		"une ancienne case cochée compte comme ✓")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_panneau.liste.donner_avis(ESSAYEE, Liste.VA)  # la suite compte sur elle
+
+
 # De la carte d'essai au siège par le bouton de la liste. Là-bas : celle du jeu, sauf si le
 # joueur a la sienne, qui passe devant ici comme ailleurs. Puis le retour, par le bouton aussi.
 func _essayer_le_siege(voulues: Array) -> void:
@@ -200,10 +260,19 @@ func _essayer_le_siege(voulues: Array) -> void:
 	_verifier(_rangees() == ids and _panneau.liste.erreurs.is_empty(), "ses %d lignes, sans erreur %s" % [ids.size(), _panneau.liste.erreurs])
 	_verifier(ids.all(func(id: String) -> bool: return _panneau._contenu.has_node(id + "/Aller")), "un bouton à chacune")
 	_verifier(root.get_visible_rect().encloses(_panneau._cadre.get_global_rect()) and root.get_visible_rect().encloses(_panneau._bouton.get_global_rect()), "tout tient à l'écran")
-	_panneau._contenu.get_node("siege_longue_vue/Aller").pressed.emit()
-	await _images(30)
-	var dit: String = get_first_node_in_group("terminal")._conversations.onglets[0]["messages"].back()["texte"]
-	_verifier("ongue-vue" in dit and "n'existe pas" not in dit, "la longue-vue y répond : %s" % dit.get_slice("\n", 0))
+	_verifier(ids.all(func(id: String) -> bool: return Panneau.detail_de(id) != ""), "au siège aussi, chaque ligne a ce qu'il faut faire et regarder")
+	# Chaque bouton, sans option ; « Revenir » change de carte : essayé à la fin.
+	var chat: Node = get_first_node_in_group("terminal")
+	for id: String in ids:
+		var ligne: Dictionary = _panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == id)[0]
+		if ligne["commande"] == "/lieu essai":
+			continue
+		var messages: Array = chat._conversations.onglets[0]["messages"]
+		var avant := messages.size()
+		_panneau._contenu.get_node(id + "/Aller").pressed.emit()
+		await _images(30)
+		var dit: String = messages.back()["texte"] if messages.size() > avant else ""
+		_verifier(dit != "" and REFUS.all(func(m: String) -> bool: return m not in dit), "%s : %s %s" % [id, ligne["commande"], dit.get_slice("\n", 0)])
 
 	Liste.par_le_fichier = true
 	DirAccess.make_dir_recursive_absolute(Liste.DOSSIER)
@@ -233,7 +302,7 @@ func _essayer_le_siege(voulues: Array) -> void:
 	await _ouvrir("grand_siege")
 	_verifier(_rangees() == ids, "sans lui, celle du siège revient")
 	await _passer("siege_revenir")
-	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node("feux"), "« Revenir » ramène à la carte d'essai et à sa liste")
+	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node(ESSAYEE), "« Revenir » ramène à la carte d'essai et à sa liste")
 
 
 # « Revenir » défait la ligne : sur elle, ou seul à l'écran si le combat cache la liste.
@@ -241,7 +310,7 @@ func _revenir(ligne: Dictionary, chat: Node) -> void:
 	# Cochée entre-temps, sa rangée a été refaite : le bouton se reprend à chaque fois.
 	var sur_la_ligne := func() -> Button: return _panneau._contenu.get_node(ligne["id"] + "/Aller")
 	var combat := get_first_node_in_group("boss_final")
-	var en_combat: bool = ligne["commande"].begins_with("/phase") or ligne["commande"].begins_with("/plateforme")
+	var en_combat: bool = combat != null and combat.en_cours()  # /phase, /plateforme, ou une quête de l'histoire qui y mène
 	var a_l_ecran: bool = _panneau._retour.is_visible_in_tree() and root.get_visible_rect().encloses(_panneau._retour.get_global_rect())
 	_verifier(sur_la_ligne.call().text == "Revenir" and a_l_ecran == en_combat and _panneau.est_ouvert() != en_combat, "%s : « Revenir » %s" % [ligne["id"], "seul à l'écran" if en_combat else "sur la ligne"])
 	(_panneau._retour if en_combat else sur_la_ligne.call()).pressed.emit()

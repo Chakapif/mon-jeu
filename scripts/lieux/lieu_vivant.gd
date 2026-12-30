@@ -13,6 +13,7 @@ extends Node3D
 ##                                               attend passer_a()
 ##                         "puis": "autre",      l'étape suivante, une fois ce temps passé
 ##                         "attend_le_calme": true,  pas pendant une vague, un boss, un autre lieu
+##   "malgre_les_vagues": true   une vague au château ne compte pas (un lieu loin de lui)
 ##                         "reprise": "autre" } }    où il en est quand on relit la partie
 ##
 ## À redéfinir : _preparer(), _entrer_dans(), _vivre(), _se_relacher().
@@ -168,13 +169,25 @@ func noter(quoi: String) -> void:
 	get_node("/root/Debug").noter("lieu", "%s : %s" % [id, quoi])
 
 
-## Vrai si rien d'autre n'occupe la carte : ni vague, ni grand événement, ni boss, ni un
-## autre lieu engagé.
+## Vrai si rien d'autre n'occupe la carte : ni vague (sauf "malgre_les_vagues" dans la
+## fiche : un lieu loin du château), ni grand événement, ni boss, ni un autre lieu engagé.
 func calme() -> bool:
-	return not HorlogeDuMonde.occupee(self) and not get_tree().get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours()) \
-		and not get_tree().get_nodes_in_group("boss").any(
-			func(b: Node) -> bool: return b.has_method("en_combat") and b.en_combat()) \
-		and not get_tree().get_nodes_in_group(GROUPE).any(func(l: Node) -> bool: return l != self and l.engage)
+	return pas_calme() == ""
+
+
+## Ce qui occupe la carte, en clair pour l'écran (« une vague au château »), ou "".
+func pas_calme() -> String:
+	if HorlogeDuMonde.occupee(self):
+		return "un grand événement occupe la carte"
+	if not fiche.get("malgre_les_vagues", false) and get_tree().get_nodes_in_group("vagues").any(func(v: Variant) -> bool: return v.en_cours()):
+		return "une vague attaque le château"
+	for b: Variant in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("en_combat") and b.en_combat():
+			return "un combat de boss est en cours"
+	for l: Variant in get_tree().get_nodes_in_group(GROUPE):
+		if l != self and l.engage:
+			return "un autre lieu se joue déjà (%s)" % str(l.fiche.get("nom", l.id)).to_lower()
+	return ""
 
 
 func distance_du_heros() -> float:

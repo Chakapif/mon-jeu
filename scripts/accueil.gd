@@ -22,7 +22,7 @@ const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre 
 static var _saut_fait := false
 
 ## La dernière carte choisie. Rien sans fenêtre, sauf si un test le dit (#269).
-var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
+static var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
 
 @onready var menu: Control = $Centre
 @onready var chargement: Label = $Chargement
@@ -37,8 +37,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	var sauvegarde := get_node("/root/Sauvegarde")
 	PartieDecouverte.finir()
-	Catalogue.choisir_reglages("")  # avant que le Joueur redevienne neuf
-	sauvegarde.fermer_carte()
+	Cartes.quitter(get_tree())
 	chargement.visible = false
 	_ajouter_les_mondes()
 	for carte in boutons:
@@ -48,7 +47,11 @@ func _ready() -> void:
 		bouton.pressed.connect(choisir.bind(carte))
 		colonne.get_node("Explication").text = Cartes.CARTES[carte]["explication"]
 		colonne.get_node("Etat").text = etat_sauvegarde(sauvegarde.chemin_de(carte))
-	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(get_tree().quit)
+	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(func() -> void:
+		get_node("/root/Debug").noter("carte", "le jeu se ferme, par le bouton de l'accueil")
+		get_tree().quit())
+	get_node("/root/Debug").noter("carte", "accueil ouvert : %s, la dernière %s" % [
+		", ".join(boutons.keys()), dernier_choix()])
 	boutons[dernier_choix()].grab_focus()
 	if PartieDecouverte.proposee():
 		_proposer_la_decouverte()
@@ -162,14 +165,23 @@ static func etat_sauvegarde(chemin: String) -> String:
 		int(personnage.get("niveau", 1)), date["day"], date["month"], date["hour"], date["minute"]]
 
 
+## La carte où l'on joue sera proposée d'abord au prochain lancement.
+static func retenir(carte: String) -> void:
+	if chemin_choix == "":
+		return
+	var fichier := ConfigFile.new()
+	fichier.load(chemin_choix)
+	fichier.set_value("accueil", "carte", carte)
+	fichier.save(chemin_choix)
+
+
 func choisir(carte: String) -> void:
 	if chargement.visible:
+		get_node("/root/Debug").noter("carte", "%s choisie à l'accueil : rien, une carte se charge déjà" % carte)
 		return
-	if chemin_choix != "":
-		var fichier := ConfigFile.new()
-		fichier.load(chemin_choix)
-		fichier.set_value("accueil", "carte", carte)
-		fichier.save(chemin_choix)
+	get_node("/root/Debug").noter("carte", "%s choisie à l'accueil, elle se charge : %s" % [
+		carte, Cartes.CARTES[carte]["scene"]])
+	retenir(carte)
 	_ouvrir(carte)
 
 

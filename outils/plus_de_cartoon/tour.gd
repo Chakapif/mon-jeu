@@ -3,7 +3,7 @@ extends SceneTree
 ## tour.gd — Le tour en photos : la carte telle qu'on la voit, et ses fenêtres
 ## =============================================================================
 ##   godot --path . --resolution 960x540 -s res://outils/plus_de_cartoon/tour.gd -- <quoi> <dossier>
-## <quoi> : lieux, gens, fenetres ou siege. Le dessin est coupé entre deux photos.
+## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome ou monde "/commande". Le dessin est coupé entre deux photos.
 
 var _dossier := ""
 var _camera: Camera3D
@@ -50,6 +50,7 @@ func _lancer() -> void:
 		"garm": await _autour("garm")
 		"gobelin": await _gobelin()
 		"monde": await _monde(args[2])
+		"dome": await _dome()
 	print("TOUR %s : %d photos" % [args[0], _nb])
 	quit()
 
@@ -260,10 +261,31 @@ func _autour(nom: String) -> void:
 		_camera = Camera3D.new()
 		current_scene.add_child(_camera)
 	var tete := heros.global_position + Vector3(0, 2.4, 0)
-	for i in 8:
-		var cap := Vector3(sin(i * PI / 4), -0.05, cos(i * PI / 4))
+	for i in 3:  # trois vues suffisent
+		var cap := Vector3(sin(i * TAU / 3), -0.05, cos(i * TAU / 3))
 		await _photo_de("%s-%d" % [nom, i], tete - cap * 3.0, tete + cap * 10.0)
 		_dire_les_anciens(nom)
+
+
+# Dans une tour du dôme : trois torches des murs, vues de face.
+func _dome() -> void:
+	_cacher_l_interface()
+	var tour: Node3D = null
+	for noeud: Node in root.find_children("*", "Node3D", true, false):
+		if noeud.scene_file_path == "res://scenes/tour_du_dome.tscn":
+			tour = noeud
+			break
+	if tour == null:
+		print("introuvable : tour du dôme")
+		return
+	for nom: String in ["TorcheSalle", "TorcheTour1", "TorcheTour3"]:
+		var torche: Node3D = tour.get_node("Salle/Decor/" + nom)
+		print("torche ", nom, " : ", torche.scene_file_path, " visible ", torche.is_visible_in_tree())
+		var ici := torche.global_position + torche.global_basis.z.normalized() * 2.2 + Vector3.UP * 0.4
+		get_first_node_in_group("joueur").global_position = ici - Vector3.UP * 1.5
+		await _images(10)
+		await _photo_de("dome-" + nom, ici, torche.global_position)
+	_dire_les_anciens("dome")
 
 
 func _dire_les_anciens(ou: String) -> void:

@@ -15,6 +15,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Enchantements := preload("res://scripts/enchantements.gd")
+const Titres := preload("res://scripts/titres/titres.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -65,11 +66,14 @@ func poser_dans_barre(case: int, cle: String) -> void:
 func echanger_cases_barre(une: int, autre: int) -> void:
 	_joueur.echanger_cases_barre(une, autre)
 
+## « titre » : celui que porte le joueur (titres.gd), {nom, couleur} ; {} s'il n'en a pas.
 func obtenir_identite() -> Dictionary:
+	var titre := Titres.du_joueur(_joueur)
 	return {
 		"nom": _joueur.personnage.obtenir_nom(),
 		"niveau": _joueur.personnage.obtenir_niveau(),
 		"reputation": _joueur.quetes.texte_reputation(),
+		"titre": {} if titre.is_empty() else {"nom": titre["nom"], "couleur": Titres.couleur(titre)},
 	}
 
 func obtenir_stats_vitales() -> Dictionary:
@@ -415,6 +419,10 @@ func _nom_objet(id_objet: String) -> String:
 ## "objectif", "recompense", "consigne".
 func obtenir_quetes() -> Array[Dictionary]:
 	var quetes: Array[Dictionary] = []
+	var histoire = _joueur.get_node_or_null("/root/Histoire") if _joueur.is_inside_tree() else null
+	if histoire != null:  # l'histoire d'abord : l'étape en cours, puis le passé
+		var ecran = histoire.get_node_or_null("EcranHistoire")  # ses étapes faites, l'endroit
+		quetes.append_array(ecran.lignes_du_journal() if ecran != null else histoire.deroulement.lignes_du_journal())
 	for definition in Catalogue.lister_quetes():
 		var situation: String = _joueur.quetes.situation(definition["id"])
 		var rendues: int = _joueur.quetes.nombre_rendues(definition["id"])

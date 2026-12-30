@@ -1,0 +1,23 @@
+{
+	"id": "histoire",
+	"nom": "L'histoire : Là où rien ne meurt",
+	"description": "Dix-huit quêtes, une seule fin. Maëlle attend au bord de la route. Chaque quête a ses étapes, et le monde se souvient : qui est mort, qui a été sauvé, ce qu'on a choisi. Un mort ne revient pas, sa place reste vide. Le héros qui tombe perd sa mémoire du monde, mais son nom reste gravé sur le mur.",
+	"ou": "Partout sur la carte d'essai, et au grand siège. La première quête commence près de Maëlle.",
+	"lieu": null,
+	"comment": "Le journal (J) dit l'étape en cours en une phrase, puis le passé. Terminal : /histoire 5 mène au début de la cinquième quête, avec le niveau et la mémoire qui vont avec. /histoire_choix <option> choisit à la place du joueur. Les fiches : scripts/bdd/data/essai/histoire/ (mode d'emploi : LISEZMOI.md).",
+	"trace": "\\[histoire\\] quête \\d+ (finie|à venir)",
+	"reglages": [
+		{
+			"nom": "ce que dit Maëlle à la première quête",
+			"fichier": "scripts/bdd/data/quetes.json",
+			"cle": "quete_squelettes.textes"
+		}
+	],
+	"etat": "jouable",
+	"issue": 521,
+	"passer_au_jeu": "Non : l'histoire est celle de la carte d'essai. La carte de jeu garde ses quêtes.",
+	"noeud": "",
+	"systeme": "histoire",
+	"f1": "decor/aller",
+	"sans_bouton": "chaque quête a sa ligne dans la liste « À tester », qui mène à son début"
+}

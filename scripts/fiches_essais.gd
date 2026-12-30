@@ -140,11 +140,13 @@ static func _texte(v) -> String:
 		return "voir le fichier"
 	if v is float and v == floorf(v):
 		return str(int(v))
-	return str(v)
+	# Un tracé de train ou un quai meublé : le début suffit, le fichier dit le reste.
+	return str(v) if str(v).length() <= 800 else str(v).left(300) + "… (la suite dans le fichier)"
 
 
 ## Le contenu de CARTE_D_ESSAI.md.
 static func document(fiches: Array = lire()) -> String:
+	fiches = fiches.filter(func(f: Dictionary) -> bool: return not f.get("surprise", false))  # elle se découvre en jouant
 	var lignes: Array = [
 		"<!-- Fichier généré par outils/generer_carte_essai.gd : ne pas le modifier à la main. -->",
 		"# La carte d'essai",

@@ -1,0 +1,18 @@
+#!/bin/bash
+# tranche : tient la limite commune de mémoire (MEMOIRE_GO, fichier « limites ») par le système (unité systemd temporaire, aucun fichier écrit par nous) et la vérifie.
+# 256 Mo de moins que la limite : le noyau laisse parfois passer deux ou trois Mo de plus que le plafond.
+. "$(dirname "$(readlink -f "$0")")/limites"
+M=$(( (MEMOIRE_GO*1024-256)<<20 )); p() { systemctl --user show jeu.slice -p "$1" --value 2>/dev/null; }
+v() { [ "$(p MemoryMax)" = $M ] && [ "$(p MemorySwapMax)" = 0 ]; }
+v && exit 0
+if [ "$(p ActiveState)" = active ]; then   # déjà ouverte : la limite change à chaud, sans toucher à ce qui tourne
+	g=/sys/fs/cgroup$(p ControlGroup); u=$(awk '$1=="anon"||$1=="shmem"{s+=$2} END{printf "%d",s}' "$g/memory.stat")
+	[ "$u" -lt $((M*9/10)) ] || { echo "tranche : nous prenons encore $((u>>30)) Go, la limite baissera à $MEMOIRE_GO quand il y aura la place" >&2; exit 90; }
+	systemctl --user set-property --runtime jeu.slice MemoryMax=$M MemorySwapMax=0; v && exit 0
+fi
+for i in 1 2 3; do
+	busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' \
+		jeu.slice fail 3 MemoryMax t $M MemorySwapMax t 0 CPUWeight t 100 0 >/dev/null 2>&1
+	sleep 0.3; v && exit 0
+done
+echo "tranche : la limite de $MEMOIRE_GO Go n'est pas en place, je refuse de lancer" >&2; exit 90

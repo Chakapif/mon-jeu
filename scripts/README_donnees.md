@@ -544,6 +544,26 @@ qu'un dialogue a déjà été vu, ce sera une entrée simple ajoutée au JSON
 de sauvegarde (ex. `"monde": {"pnj_morts": ["gobelin_pont"]}`), pas une
 sérialisation complète de chaque PNJ.
 
+## Ranger son morceau dans la sauvegarde (sans toucher à sauvegarde.gd)
+
+Un système qui a quelque chose à garder le range lui-même, une fois, quand il démarre :
+
+```gdscript
+var sauvegarde := get_node("/root/Sauvegarde")
+sauvegarde.ranger("histoire", func() -> Variant: return memoire.vers_dictionnaire(),
+	func(lu: Variant) -> void: memoire.charger_dictionnaire(lu))                 # perdu avec le héros
+sauvegarde.ranger("mur_des_noms", ecrire_le_mur, lire_le_mur, sauvegarde.COMPTE)  # gardé, avec le coffre
+```
+
+- `ecrire()` rend ce qui s'écrit en JSON (dictionnaire, liste, texte, nombre, booléen), ou `null` : rien.
+- `lire(valeur)` est appelée à chaque partie relue, et tout de suite si elle l'est déjà. `valeur` est ce
+  qu'`ecrire()` a rendu, relu en JSON (les entiers deviennent des flottants), ou `null` : absent, abîmé
+  ou héros neuf. Elle vérifie tout : un fichier abîmé ne doit rien casser.
+- Écrit sous `partie.morceaux.<nom>` ou `compte.morceaux.<nom>`. Le morceau d'un système absent de cette
+  version est gardé tel quel. À la mort qui fait tout perdre, la partie neuve n'a aucun morceau de partie ;
+  le signal `heros_tombe(joueur)` part juste avant, pour qu'un morceau du compte retienne ce héros.
+- `oublier_morceau(nom)` quand le système s'en va. Preuve : `test_sauvegarde_morceaux.gd`.
+
 ## Lancer les tests
 
 ```bash
@@ -671,7 +691,7 @@ Pour en poser sur une carte :
 1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
 2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
 3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
-   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+   `{"postes": [{"x": 178, "z": 40, "cap_degres": -90}]}`.
 
 Ses archers sont sous `"equipage"` : quel tireur de `pnjs.json`, leur `nombre` (0 : aucun ;
 trois places dans la nacelle, `places_m`, en mètres : côté, hauteur, avant), et le temps
@@ -804,6 +824,35 @@ quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.adopter(ennem
 
 Pour une carte : ajouter son nom à la ligne `necromancien` de `systemes_reserves.json`,
 puis allumer le système dans son `systemes.json`.
+
+## La gare et le train (`gare.gd`, `voyage.gd`, `gare.json`, système `gare`)
+
+`gare.json` : `destinations` (la carte, son nom, ce que dit le chauffeur ; `{etat}` y
+devient l'état de la partie de l'autre carte), vitesses en m/s, durées en secondes.
+`trace` : la voie et le quai. `train` : les voitures, de la tête à la queue, avec leur
+modèle ; leur taille se mesure toute seule. `decor` : les objets du quai. Chacun se
+remplace en entier dans `essai/gare.json`. Une seule destination :
+son avertissement s'affiche tout de suite ; plusieurs : d'abord la liste. Le chauffeur
+est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
+
+À bord, le nœud Player porte la méta `position_a_ecrire` : c'est elle que
+`sauvegarde.gd` écrit, pas la place dans le wagon. Au départ c'est le quai ; à
+l'arrivée, l'ancienne place, jusqu'à la descente.
+
+Deux sortes de voie (`voie.gd`). `"boucle": false`, carte de jeu : une impasse, le train
+arrive la locomotive devant et repart en reculant. `"boucle": true`, carte d'essai : il
+n'y va que dans un sens. Les rails sont partout au-dessus du sol : à revoir si le terrain
+change au sud du château. La gare de la carte de jeu ne change qu'avec l'accord du game
+designer : `test_gare.gd` vérifie ses nombres.
+
+Pour ne presque rien coûter de loin (`vue_de_loin.gd`) : `loin` et `loin_m` donnent à une
+voiture, au quai ou à un objet une version simple et sans ombre au-delà de cette distance ;
+`visible_m` cache un petit objet. Un modèle changé : refaire sa version simple avec
+`python3 outils/gare/loin.py assets/gare`. Galerie fermée, son intérieur ne se dessine pas.
+
+Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
+retour au quai (demandé, ou l'autre carte ne s'ouvre pas), carte changée (avec la durée du
+tunnel), à quai, et qui se tenait sur la voie quand le train s'est arrêté (il est posé à côté).
 
 ## Boss, créatures neutres, étourdissement
 
@@ -1268,6 +1317,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
 | `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : son écart avec la place des autres dans le dos (m), et de combien il descend sous la main quand il pare (m) |
 | `prises` : `dos_avec` | le même écart, pour une arme en particulier : avec l'arbalète, il se penche pour viser |
+| `prises` : `au_creux` | pour ce qui n'a ni poignée ni sangle (le livre) : sa place dans la main gauche (`place` en mètres, `degres`) |
 | `prises` : `penche` | il se penche pour frapper |
 | `pierres` (à la racine) | la pierre qui luit au bout d'une arme (`pierre_du_baton.gd`), par nom de modèle : sa force au repos, au plus fort de son battement et pendant un sort (`lueur`, `lampe`), sa couleur, sa portée |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
@@ -1359,6 +1409,36 @@ dans la scène ; `test_pioche.gd` vérifie qu'il ne gêne rien (passage du futur
 train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
+
+## Les métiers (`metiers.gd`, `equarrisseur.gd`, `forgeron.gd`, `metiers.json`)
+
+Système `metiers`, sur la seule carte d'essai. `metier_sur_place.gd` est la base des deux : rester
+en place, s'arrêter si on bouge ou si on est touché, sans rien perdre. Le travail va tout seul au bout
+(`geste_travail.gd`, `travail` : `coups` et `duree_s`), un panneau le dessine. **Aucun moment à saisir** :
+l'intérêt vient des choix.
+
+**Équarrisseur** — un corps se dépèce une fois, après la fouille, puis le joueur garde **une seule part**
+(`panneau_choix_os.gd`). Une seule part possible : elle vient sans question.
+
+| Clé | Sens |
+|---|---|
+| `facons` | façon de tuer → `matiere`, `dit` (écrit au-dessus du corps), `coups` (sorts sans `element` qui comptent aussi). L'élément du sort passe avant l'étourdissement |
+| `rangs` | `points` pour l'atteindre, `quantite` d'os rares par corps |
+| `os_longs_en_plus` | les os longs, toujours possibles : `quantite` du rang, plus ce nombre |
+| `unique` | la part en plus à choisir pour ces familles, rangs et groupes |
+| `points_par_corps` | points de métier |
+
+**Forgeron** — `recettes` : `de` et `vers` (raretés), `par` (la matière, quand deux conviennent), `rang`
+demandé, `matieres`, `points` gagnés. Plusieurs recettes pour une même pièce : le joueur choisit la qualité
+visée, et la fenêtre annonce le résultat. Une recette de même couleur ne sert qu'à remettre la pièce au
+niveau du héros. La forge réussit toujours. La clé de la pièce garde sa tendance et son enchantement.
+`enclume.decor` est le nom d'une enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
+
+Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
+des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.
+
+Le clic : `butin_joueur.gd` (`premier_sous`) répond `DEPOUILLE` quand rien d'autre n'est visé. Les corps du
+combat final (groupe `hors_carte`) ne se dépècent pas.
 
 ## Qualités des outils (`outils.gd`, `qualites_outils.json`)
 
