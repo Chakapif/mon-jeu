@@ -555,7 +555,8 @@ func _accorder(barre: Array = []) -> void:
 	var arbre := Catalogue.arbre_talents()
 	for effet: Dictionary in arbre.get("acquis", []):
 		var entier := float(effet.get("au_niveau", arbre.get("acquis_au_niveau", 1)))
-		_compter(effet, clampf(_personnage.obtenir_niveau() / entier, 0.0, 1.0))
+		# Rien au niveau 1, tout au niveau « entier ».
+		_compter(effet, 1.0 if entier <= 1.0 else clampf((_personnage.obtenir_niveau() - 1.0) / (entier - 1.0), 0.0, 1.0))
 	var sorts_voulus: Array = arbre.get("depart", []).duplicate()
 	for id: String in _rangs:
 		var donnees := talent(id)
