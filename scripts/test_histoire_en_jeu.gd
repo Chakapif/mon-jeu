@@ -173,7 +173,7 @@ func _tester_le_secours(histoire: Node) -> void:
 	heros.add_to_group("joueur")
 	current_scene.add_child(heros)
 	_notes.clear()
-	histoire.deroulement.avancer()
+	histoire.deroulement.preparer(2)
 	histoire._rafraichir()
 	_verifier(histoire.deroulement.etape_en_cours().get("id") == "cale" and histoire.reperes_de_secours().size() == 1,
 		"l'étape « cale » attend une ligne que rien n'écrit : un repère est posé")
