@@ -8,7 +8,8 @@ extends SceneTree
 ## (rare, et épique pour le Sorcier) : le joueur de test_gardiens.gd (ses quatre sorts, avec le
 ## temps d'un joueur moyen entre deux) frappe 30 s un mannequin qui ne meurt pas. À côté : la vie
 ## que le jeu donne à un gardien des îles (10 s, avant et après « vie_part ») et au Griffon.
-## Le même outil sur deux versions dit si la force a bougé et la vie non. N'écrit rien, ne juge rien.
+## Le même outil sur deux versions dit si la force a bougé et la vie non. « cumul » : ce qui est retiré
+## toutes les demi-secondes, pour lire la durée d'un combat à toute vie. N'écrit rien, ne juge rien.
 
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
@@ -67,6 +68,7 @@ func _mesurer(arme: String, niveau: int, parts: Dictionary) -> void:
 	var sorts := 0
 	var images := 0
 	var pause := 0
+	var cumul: Array[int] = []  # ce qui est retiré, toutes les demi-secondes : la durée pour toute vie
 	while images < DUREE * 60.0:
 		for id: String in SORTS[arme]:
 			if _banc.combat.lancer(id):
@@ -79,12 +81,17 @@ func _mesurer(arme: String, niveau: int, parts: Dictionary) -> void:
 			await physics_frame
 			images += 1
 			pause -= 1
+			if images % 30 == 0:
+				cumul.append(BancCombat.INCREVABLE - cible.personnage.obtenir_pv())
 		await physics_frame
 		images += 1
+		if images % 30 == 0:
+			cumul.append(BancCombat.INCREVABLE - cible.personnage.obtenir_pv())
 	await _banc.secondes(2.0)  # les derniers coups en route
 	var retire: int = BancCombat.INCREVABLE - cible.personnage.obtenir_pv()
 	var avec := ", ".join(parts.keys().map(func(id: String) -> String: return "%s %d" % [id.trim_prefix("gardien_"), roundi(gardien * float(parts[id]))]))
 	print("| %s | %d | %d | %d | %d | %s | %d |" % [arme, niveau, roundi(retire / DUREE), sorts, gardien, avec if avec != "" else "-", griffon])
+	print("cumul %s %d : %s" % [arme, niveau, cumul.slice(0, 40)])
 
 
 func _equiper(rarete: String, niveau: int, arme: String) -> void:
