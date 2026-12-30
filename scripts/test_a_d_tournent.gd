@@ -103,8 +103,10 @@ func _en_vol_de_combat() -> void:
 
 func _a_la_longue_vue() -> void:
 	await _debout()
-	if _donnees.personnage.equipement.obtenir("arme") != "longue_vue":
-		_scene.get_node("Hud").objet_utilise.emit("longue_vue")
+	if _donnees.longue_vue_portee() == "":
+		_donnees.equiper("longue_vue", "longue_vue")
+	_donnees.tenir_la_longue_vue(true)
+	_verifier(_donnees.longue_vue_en_main, "la longue-vue est en main")
 		await _images(5)
 	_joueur.get_node("VolMJ").allumer()
 	await _images(5)
