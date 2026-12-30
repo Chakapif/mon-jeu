@@ -75,7 +75,7 @@ def tout(g):
     dire("déplié ; place occupée", [aire2(uv[m]) for m in (~tete, tete)])
     # ---- 3. cuisson, pièce par pièce pour que les dents ne marquent pas la gencive
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
-    hauts = [objet("h0", W, F, g["K"], g["rug"]), objet("h1", g["hv"], g["hf"], g["hk"], g["hr"]), objet("h2", g["ov"], g["of"], g["ok_"], np.full(len(g["ov"]), .10))]
+    hauts = [objet("h0", W, F, g["K"], g["rug"]), objet("h1", g["hv"], g["hf"], g["hk"], g["hr"]), objet("h2", g["ov"], g["of"], g["ok_"], np.full(len(g["ov"]), getattr(B, "oeil_brillant", .10)))]
     fine = g["matiere_fine"]()
 
     def emission(attr):

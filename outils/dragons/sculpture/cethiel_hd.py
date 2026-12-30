@@ -65,7 +65,26 @@ volumes += [("tete", crane),
     ("tete", HO((.235, -6.44, 5.06), (.085, .12, .05), (24, 0, 28), k=.035, moins=True)),
     ("machoire", Tube(HT([(-4.05, 5.00, .22, .08, .12, 2.2), (-4.8, 4.73, .20, .08, .10, 2.2), (-5.6, 4.42, .15, .06, .07, 2.2), (-5.95, 4.31, .08, .04, .04, 2)]), k=.05)),
 ]
-paupieres(volumes, *oeil, colere=16, ouvert=.44)
+paupieres(volumes, *oeil, colere=16, ouvert=.38)
+# paupière du haut lourde, pli au-dessus : un regard fatigué ; l'œil reste mouillé et brillant
+_c, _r, _d = np.array(oeil[0]), oeil[1], np.array(oeil[2]) / np.linalg.norm(oeil[2])
+volumes.append(("tete", G(_c + [0, 0, _r * .78] + _d * _r * .35, (_r * 1.30, _r * 1.15, _r * .42), (14, 0, np.degrees(np.arctan2(_d[1], _d[0]))), k=.03)))
+oeil_brillant = .05
+
+
+def _levre(tube, haut, x_part, z_part, ys, rayon, partie):
+    """Lèvre : un bourrelet de peau le long du bord de la gueule, qui couvre la racine des dents."""
+    pts = []
+    for y in ys:
+        i = np.argmin(np.abs(tube.C[:, 0] - y))
+        c = tube.C[i] + tube.N[i] * (-tube.A[i, 4] if haut else tube.A[i, 3]) * z_part
+        f = (y - ys[0]) / (ys[-1] - ys[0])
+        pts.append((tube.A[i, 2] * x_part, *c, rayon * (.7 + .5 * np.sin(np.pi * min(1, f * 1.4)))))
+    return (partie, Chaine(pts, k=.05, kk=.06))
+
+
+volumes.append(_levre(crane, True, .90, .66, np.linspace(hy(-6.50), hy(-4.25), 14), .085, "tete"))
+volumes.append(_levre(machoire, False, .86, .62, np.linspace(hy(-6.24), hy(-4.30), 12), .075, "machoire"))
 
 # ---- vraies masses musculaires (choix provisoires) : (partie, centre, rayons, rotation, raccord)
 MUSCLES = [
@@ -174,7 +193,10 @@ def pieces(p):
     r = np.random.default_rng(8)
     h = np.array([0, 0, 1])
     # les deux grandes cornes de Cethiel, dressées vers l'arrière
-    p.corne([(.46, -2.62, 8.18), (.60, -2.30, 8.55), (.74, -1.85, 8.95), (.84, -1.30, 9.28), (.86, -.70, 9.46), (.82, -.20, 9.48)], [.27, .235, .175, .115, .058, .01], "corne", "tete", (18, 16), stries=.10, graine=1)
+    grande = np.array([(.46, -2.62, 8.18), (.60, -2.30, 8.55), (.74, -1.85, 8.95), (.84, -1.30, 9.28), (.86, -.70, 9.46), (.82, -.20, 9.48)])
+    p.corne(grande, [.27, .235, .175, .115, .058, .01], "corne", "tete", (18, 16), stries=.10, graine=1, miroir=False)
+    # l'autre, ébréchée : cassée aux trois quarts, bout émoussé et de travers
+    p.corne(grande[:5] * [-1, 1, 1] + np.array([[0, 0, 0]] * 4 + [[.05, -.18, -.06]]), [.27, .235, .175, .115, .085], "corne", "tete", (18, 16), stries=.10, graine=51, miroir=False)
     p.corne([(.74, -2.42, 7.86), (1.02, -2.05, 8.00), (1.26, -1.55, 8.06), (1.36, -1.10, 8.02)], [.16, .135, .08, .01], "corne", "tete", (12, 9), stries=.09, graine=2)
     # défenses de joue, claires, dirigées vers le haut comme sur l'actuel
     p.corne([(.68, -2.60, 7.00), (.94, -2.88, 6.96), (1.14, -3.16, 7.18), (1.20, -3.26, 7.58), (1.12, -3.18, 7.98)], [.155, .150, .118, .068, .01], "defense", "machoire", (14, 12), stries=.05, graine=3)
@@ -216,8 +238,8 @@ def pieces(p):
     P, n, t, i = sur(corps, .985, 90, False)
     p.corne([P - n * .1 - t * .15, P + t * .55 + n * .15, P + t * 1.35 + n * .45], [.20, .14, .012], "cristal", "queue3", (12, 9), aplati=1.3, stries=.09, graine=99, miroir=False)
     poser_griffes(p, griffes, 1.25, 110)
-    dents(p, crane, np.linspace(hy(-6.46), hy(-4.55), 12), True, "tete", .16, ((hy(-6.22), .15, .17), (hy(-5.4), .13, .23)), r, .050, g0=120)
-    dents(p, machoire, np.linspace(hy(-6.20), hy(-4.65), 10), False, "machoire", .14, ((hy(-6.12), .19, .13), (hy(-5.55), .09, .2)), r, .046, .80, g0=150)
+    dents(p, crane, np.linspace(hy(-6.46), hy(-4.55), 12), True, "tete", .10, ((hy(-6.22), .10, .17), (hy(-5.4), .07, .23)), r, .048, .72, .60, g0=120)
+    dents(p, machoire, np.linspace(hy(-6.20), hy(-4.65), 10), False, "machoire", .09, ((hy(-6.12), .12, .13), (hy(-5.55), .05, .2)), r, .044, .70, .60, g0=150)
 
 
 couleurs = dict(dos=(.200, .168, .178), ventre=(.285, .240, .232), tache=(.120, .102, .114), usee=(.315, .265, .265), os=(.255, .218, .226), os_ventre=(.42, .345, .245),
@@ -225,7 +247,7 @@ couleurs = dict(dos=(.200, .168, .178), ventre=(.285, .240, .232), tache=(.120, 
     corne=((.13, .105, .105), (.46, .37, .32)), defense=((.25, .20, .155), (.60, .54, .45)), cristal=((.070, .072, .080), (.285, .315, .330)),
     griffe=((.16, .14, .125), (.52, .47, .40)), dent=((.42, .34, .24), (.72, .66, .53)), iris=(.85, .52, .06))
 vues = [(45, (0, 2.2, 4.6), 29, 5), (90, (0, 2.6, 4.7), 31, 3), (150, (0, 2.2, 4.4), 30, 16), (42, (0, -3.0, 7.4), 7.6, 2),
-        (62, (1.8, .2, 2.3), 13, 6), (118, (1.8, 2.9, 2.0), 13, 6)]
+        (62, (1.8, .2, 2.3), 13, 6), (118, (1.8, 2.9, 2.0), 13, 6), (62, (.61, -3.3, 7.98), 2.4, 4), (165, (0, -2.4, 8.3), 7.5, 22)]
 import os as _os
 if _os.environ.get("VUES_HD"):
     vues = [vues[int(i)] for i in _os.environ["VUES_HD"].split(",")]

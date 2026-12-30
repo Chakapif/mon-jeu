@@ -188,7 +188,7 @@ def oeil(o_os):
     dirn = np.array(B.oeil[2], float); dirn /= np.linalg.norm(dirn)
     VV, FF, KK = [], [], []
     for s in (1, -1):
-        nu, nv = 48, 32
+        nu, nv = (160, 100) if hasattr(B, "oeil_brillant") else (48, 32)
         a = np.linspace(0, math.pi, nv); b = np.arange(nu) / nu * 2 * math.pi
         S = np.stack([np.sin(a)[:, None] * np.cos(b), np.sin(a)[:, None] * np.sin(b), np.repeat(np.cos(a)[:, None], nu, 1)], -1).reshape(-1, 3)
         z = dirn * [s, 1, 1]
@@ -199,6 +199,8 @@ def oeil(o_os):
         k = np.where((ang < .85)[:, None], lin(B.couleurs["iris"]) * (np.clip(1.25 - 1.15 * ang, .1, 2) * rad)[:, None], lin((.10, .06, .05)))
         fente = (np.abs(S[:, 0]) < .11 * np.sqrt(np.clip(1 - (S[:, 1] / .72) ** 2, 0, 1))) & (ang < .85)
         k[fente] = .003
+        if hasattr(B, "oeil_brillant"):
+            k = k * (1 - .7 * pas(.62, .85, ang))[:, None] * (1 + .5 * pas(.5, .1, ang))[:, None]      # bord d'iris sombre, cœur plus vif
         i, j = np.meshgrid(np.arange(nv - 1), np.arange(nu), indexing="ij")
         q = np.stack([i * nu + j, (i + 1) * nu + j, (i + 1) * nu + (j + 1) % nu, i * nu + (j + 1) % nu], -1).reshape(-1, 4)
         f = np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
@@ -281,7 +283,7 @@ ov, of, ok_ = oeil(None)
 
 def poser_scene():
     m = matiere_fine()
-    for n, v, f, k, r in (("peau", W, F, K, rug), ("pieces", hv, hf, hk, hr), ("yeux", ov, of, ok_, np.full(len(ov), .12))):
+    for n, v, f, k, r in (("peau", W, F, K, rug), ("pieces", hv, hf, hk, hr), ("yeux", ov, of, ok_, np.full(len(ov), getattr(B, "oeil_brillant", .12)))):
         objet(n, v, f, k, r).data.materials.append(m)
     eclairage()
 
