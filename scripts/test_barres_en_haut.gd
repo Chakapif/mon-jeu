@@ -115,7 +115,8 @@ func _un_vrai_boss() -> void:
 	_verifier(au_milieu.is_empty(), "pendant le combat, aucune barre dans les deux tiers du milieu de l'écran %s" % [au_milieu])
 	boss.subir_degats(10)
 	await _images(2)
-	_verifier(not cadre.barre.visible and not cadre.nom.visible, "visé : pas de seconde barre dans le cadre de la cible")
+	_verifier(not cadre.barre.visible and not cadre.nom.visible, "visé : pas de seconde barre dans le cadre de la cible (visé : %s, marqué : %s, cadre : %s)" % [
+		ciblage.cible_actuelle() == boss, boss.has_meta(BarreBoss.META_EN_HAUT), cadre.cadre.visible])
 	var montree := _notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre de boss montrée en haut : "))
 	_verifier(montree, "au journal : montrée, pour quel boss")
 	barre.visible = false
