@@ -96,7 +96,7 @@ func avancer(delta: float) -> bool:
 		if _avant > 0.0 or not _gardien.peut_sauter(delta) or _occupe_en_l_air() or Etourdissement.est_etourdi(_heros()):
 			return false
 		_s_arreter()
-	elif not _gardien._joueur_vivant():
+	elif not _gardien._joueur_vivant() or not _evite and _gardien._la_herse_le_separe(false):
 		oublier()
 		return false
 	_temps += delta
@@ -111,7 +111,8 @@ func avancer(delta: float) -> bool:
 	return true
 
 
-## Il n'a pas eu lieu : le héros ou lui est mort, ou le jeu s'est arrêté.
+## Il n'a pas eu lieu : le héros est mort ou à l'abri de la herse, lui est mort, ou le jeu s'est
+## arrêté.
 func oublier() -> void:
 	if not en_cours():
 		return

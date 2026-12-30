@@ -7,6 +7,7 @@ extends "res://scripts/test_epreuve_quittee.gd"
 ## la mesure, le gardien marche et frappe tout seul.
 ## Un seul groupe : -- marche, -- foule, -- attente, -- quitter ou -- fin. Sans rien, les cinq.
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const IMAGE := 1.0 / 60.0
 const EN_CHEMIN := Vector3(30.0, 0.0, -100.0)  # sur la route du nord
 
@@ -23,7 +24,7 @@ func _lancer() -> void:
 	await _ouvrir()
 	var groupes := {
 		"marche": [_il_part, _il_casse_la_herse, _dans_la_cour, _battu_au_chateau],
-		"foule": [_son_astuce_en_chemin, _son_saut_en_chemin],
+		"foule": [_son_astuce_en_chemin, _son_saut_en_chemin, _a_l_abri_en_plein_saut],
 		"attente": [_sans_vague, _lancee_aupres_de_luthien, _battu_dans_son_coin, _la_vague_de_cethiel],
 		"quitter": [_quitte_en_chemin, _quitte_tous_abattus, _sans_vague_dans_le_fichier],
 		"fin": [_la_commande, _les_arrets, _le_heros_meurt],
@@ -227,6 +228,27 @@ func _son_saut_en_chemin() -> void:
 	await _jusqu_a(func() -> bool: return ogre.get_node("Saut").en_cours(), 6.0)
 	_verifier(ogre.get_node("Saut").en_cours(), "il saute encore sur le héros qu'il poursuit")
 	await _jusqu_a(func() -> bool: return not ogre.get_node("Saut").en_cours(), 3.0)
+
+
+# Le héros passe la porte pendant que l'Ogre se prépare.
+func _a_l_abri_en_plein_saut() -> void:
+	print("\n-- Le héros rentre pendant son saut --")
+	var ogre := _ogre()
+	var saut: Node = ogre.get_node("Saut")
+	var herse := _herse()
+	herse.reste = 1.0
+	ogre.global_position = _vagues._au_sol(herse.devant(ogre.global_position, 12.0)) + Vector3.UP * 0.1
+	_poser(_vagues._au_sol(herse.devant(ogre.global_position, 5.0)) + Vector3.UP * 0.3)
+	Etourdissement.lever(_corps)
+	ogre._annuler()
+	ogre._attente = 0.0
+	saut.avancer_le_prochain()
+	await _jusqu_a(func() -> bool: return saut.previent(), 6.0)
+	_verifier(saut.previent() and herse.baissee(), "devant la herse baissée, il prévient")
+	_poser(_vagues._au_sol(herse.devant(ogre.global_position, -5.0)) + Vector3.UP * 0.3)
+	_verifier(herse.dans_la_cour(_corps.global_position), "le héros est dans la cour")
+	await _jusqu_a(func() -> bool: return not saut.en_cours(), 3.0)
+	_verifier(herse.baissee() and herse.dehors(ogre.global_position) and not Etourdissement.est_etourdi(_corps), "l'Ogre reste dehors, et le héros n'a rien")
 
 
 # --- Jamais sans vague --------------------------------------------------------------------
