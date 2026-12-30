@@ -272,11 +272,11 @@ func _zone() -> void:
 	poteau.global_position = _heros.global_position + Vector3(0.0, 0.0, 2.5)
 	var faits := [0]
 	var permis := [true]
+	var faire := func() -> bool:
+		faits[0] += 1
+		return true
 	ZoneACliquer.poser(poteau, Vector3(1.0, 2.0, 1.0), 3.0,
-		func() -> String: return "remettre un étai" if permis[0] else "",
-		func() -> bool:
-			faits[0] += 1
-			return true)
+		func() -> String: return "remettre un étai" if permis[0] else "", faire)
 	_heros.cap = 0.0  # vers +z
 	await _attendre(0.2)
 	_verifier(_bouton().action() == "remettre_etai" and _bouton().texte() == "Remettre un étai", "une zone du siège : « %s »" % _bouton().texte())
