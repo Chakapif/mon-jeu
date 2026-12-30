@@ -37,7 +37,9 @@
 	{
 		"_attente": "éteint, il revient toutes les 6 s à l'épée, l'arme change ce temps ; les quatre coups l'allument (quatre_coups.gd). À part, pour les cartes qui prennent ces fiches sans ce système.",
 		"id": "coup_brutal",
-		"si_systeme": {"quatre_coups": {"charges_requises": 0, "delai_recharge": 6.0}}
+		"si_systeme": {"quatre_coups": {"charges_requises": 0, "delai_recharge": 6.0, "explication": "Un coup énorme devant toi, qui repousse et étourdit."}},
+		"allumee": {"demi_angle": 180.0, "animation": "2H_Melee_Attack_Spin"},
+		"explication_allumee": "frappe tout autour de toi, à {portee} m, deux fois plus fort."
 	},
 	{
 		"_allumee": "en attendant le Rocher de feu, qui prendra sa place : aucun dégât à doubler",

@@ -385,7 +385,7 @@ func _ce_qu_on_voit() -> void:
 
 	await _se_preparer()
 	var brutal: PackedStringArray = cases[1]._get_tooltip(Vector2.ZERO).split("\n")
-	_verifier("Recharge : 6 s" in brutal and brutal[-1] == "Allumée (4 coups de la touche 1 qui touchent) : deux fois plus de dégâts.", "au survol : %s" % [brutal])
+	_verifier("Recharge : 6 s" in brutal and brutal[-1] == "Allumée (4 coups de la touche 1 qui touchent) : frappe tout autour de toi, à 5,5 m, deux fois plus fort.", "au survol : %s" % [brutal])
 	_verifier(not "Allumée" in cases[2]._get_tooltip(Vector2.ZERO), "rien de tel sur la touche 3")
 
 

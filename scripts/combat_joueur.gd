@@ -266,9 +266,10 @@ func _preparer_animation() -> void:
 		return
 	var clips: Array = []
 	for capacite in Catalogue.lister_capacites():
-		var clip: String = capacite.get("animation", "")
-		if clip != "" and not clip in clips:
-			clips.append(clip)
+		for fiche: Dictionary in [capacite, capacite.get("allumee", {})]:
+			var clip: String = fiche.get("animation", "")
+			if clip != "" and not clip in clips:
+				clips.append(clip)
 	for clip in Catalogue.clips_des_armes():
 		if not clip in clips:
 			clips.append(clip)
