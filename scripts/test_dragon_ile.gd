@@ -112,6 +112,7 @@ func _lancer() -> void:
 	await _une_ancienne_partie()
 	await _le_dragon_vert_d_abord()
 	await _un_autre_corps()
+	await _mourir_sur_l_ile()
 	_verifier(_matieres.perdues == 0, "aucun dragon remplacé n'est resté sans sa matière (%d)" % _matieres.perdues)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -394,6 +395,8 @@ func _il_meurt() -> void:
 	_verifier(current_scene.find_child("ButinJoueur", true, false).fouiller(corps), "on le fouille")
 	_verifier(_ev._acteur("iles").is_visible_in_tree() and _ev._acteur("iles").get_children().filter(func(n: Node) -> bool: return "vol_de_combat" in n).all(
 		func(n: Node) -> bool: return not n.eteint and not n.vol_de_combat), "les îles restent, le tremplin s'allume pour redescendre")
+	_verifier(await _attendre(func() -> bool: return not corps.get_parent().is_physics_processing(), 1200) and corps.global_position.distance_to(_sommet()) < 5.0,
+		"et n'est pas descendu au bord du lac")
 	_verifier(_vagues._ecran == null and _joueur.assaut.prochaine == 11 and _joueur.quetes.situation("quete_vagues") == "a_rendre",
 		"la partie continue : Luthien donne sa récompense, puis la vague %d" % _joueur.assaut.prochaine)
 
@@ -446,3 +449,32 @@ func _un_autre_corps() -> void:
 	autre.se_camper()
 	_verifier(autre._animation.is_playing(), "sans aucun geste au sol, il garde le sien")
 	autre.queue_free()
+
+
+func _mourir_sur_l_ile() -> void:
+	print("\n-- Mourir sur l'île : la partie est perdue --")
+	await _commande_dragon()
+	await _poser(_sommet() + Vector3(12.0, 0.0, 0.0))
+	await _attendre(func() -> bool: return _combat.cible.touchable, 400)
+	_combat.cible.subir_degats(roundi(_combat.cible.personnage.obtenir_pv_max() * 0.3))
+	await _images(3)
+	var carte := current_scene
+	_joueur.personnage.invulnerable = false
+	_corps.get_node("CombatJoueur").recevoir_degats(999999, true, "souffle du dragon vert")
+	for i in 900:
+		await physics_frame
+		if _vagues._ecran != null and _vagues._ecran.est_ouvert():
+			break
+	_verifier(_vagues._ecran != null and "du dragon vert" in _vagues._ecran.texte(), "l'écran de fin dit qui l'a tué")
+	if _vagues._ecran != null:
+		_vagues._ecran._fermer()
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene != carte and current_scene.has_node("Vagues"):
+			break
+	_corps = current_scene.get_node("Player")
+	_vagues = current_scene.get_node("Vagues")
+	_ev = current_scene.get_node("Essais/EvenementManche")
+	await _images(30)
+	_verifier(_joueur.assaut.prochaine == 1 and _joueur.personnage.obtenir_niveau() == 1 and not _ev.est_la_manche(), "tout recommence : vague 1, niveau 1")
+	_verifier(_ev.memoire.etat.is_empty() and not _ev._acteur("dragon_volant").visible, "plus rien ne reste de Cethiel ni du dragon vert %s" % _ev.memoire.etat)
