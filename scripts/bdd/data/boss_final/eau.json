@@ -3,7 +3,7 @@
 	"rayon_boule_m": 75,
 	"depart": {"branche": 3, "distance_m": 12},
 	"depart_tourbillon": {"branche": 11, "distance_m": 80},
-	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins. « allonge_m » : dans un courant, une lame touche d'autant plus loin, car la gueule écarte le joueur de la route de l'oursin.", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true, "allonge_m": 3},
+	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins. « allonge_m » : dans un courant, une lame touche d'autant plus loin, car la gueule écarte le joueur de la route de l'oursin. « frein_part » : reculer dans un courant freine à cette part de son allure, pour lui résister sans en sortir ; ralenti, on est plus aspiré (choix provisoire).", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true, "allonge_m": 3, "frein_part": 0.5},
 	"kraken": {
 		"nom": "Kraken",
 		"rayon_m": 7,

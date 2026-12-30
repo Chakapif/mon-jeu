@@ -189,6 +189,7 @@ func _embarquer(joueur: Node3D) -> void:
 	reglages["recul_aspire_m"] = fiche["aspiration"]["recul_camera_m"]
 	conduite.prendre(joueur, reseau, reglages)
 	conduite.ejecte.connect(_sur_ejection.bind(conduite))
+	conduite.a_noter.connect(_noter)
 	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite.bind(conduite))
 	_camera(joueur).environment = _boule.ambiance
 
@@ -197,10 +198,26 @@ func _debarquer(conduite: Node3D) -> void:
 	var joueur = conduite.joueur
 	if is_instance_valid(joueur) and joueur.is_inside_tree():
 		joueur.get_node("CombatJoueur").capacite_lancee.disconnect(_sur_capacite)
+		_traverser_les_oursins(joueur, false)
 		_camera(joueur).environment = _suivis[conduite]["ambiance"]
 	conduite.rendre()
 	_suivis.erase(conduite)
 	conduite.queue_free()
+
+
+# Un oursin se frappe, il ne se heurte pas : son corps ne retient pas le joueur, qui
+# le rattrape à chaque coup (avant, il butait dessus comme sur un mur invisible).
+# Les sorts et les clics le trouvent toujours : seul ce joueur passe au travers.
+func _traverser_les_oursins(joueur: Node3D, oui: bool) -> void:
+	if not is_instance_valid(joueur):
+		return
+	for e in oursins.elans:
+		if oui:
+			joueur.add_collision_exception_with(e.cible)
+		elif is_instance_valid(e.cible):
+			joueur.remove_collision_exception_with(e.cible)
+	if oui:
+		_noter("les oursins ne retiennent pas %s : %d traversables" % [joueur.name, oursins.elans.size()])
 
 
 func _camera(joueur: Node3D) -> Camera3D:
@@ -477,6 +494,8 @@ func _commencer_phase() -> void:
 		encre.noircir(0.0)
 		encre.cracher(float(reglage["memoire_s"]), kraken.position, float(fiche["rayon_boule_m"]))
 	oursins.attendre(_plan()["oursins"])
+	for conduite in _suivis:
+		_traverser_les_oursins(conduite.joueur, true)
 	_noter("commence" + (", après un silence raté" if _reprise else ""))
 	phase_commencee.emit(phase)
 
