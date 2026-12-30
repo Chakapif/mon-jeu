@@ -3,7 +3,7 @@
 	"nom": "Le canon de fonte et de bois",
 	"f1": "heros/vol",
 	"description": "Le canon de la tour de guet devient un vrai canon ancien : fût de fonte, affût et plateau de bois usés, boulets. Le tir crache du feu, des étincelles et une fumée de poudre qui traîne. Rien d'autre ne change : on entre, on vise et on part comme avant.",
-	"ou": "Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.",
+	"ou": "Au sommet de la tour de guet ronde, dans la cour du château.",
 	"lieu": [70, 0.5, 26],
 	"comment": "Monter le colimaçon, tourner autour du canon, clic droit pour entrer, viser haut puis bas, clic gauche pour partir. Éteindre « canon_realiste » dans F1 remet l'ancien canon au prochain chargement de la carte.",
 	"trace": "\\[canon\\] tiré",

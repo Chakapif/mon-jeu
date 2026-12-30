@@ -2,7 +2,7 @@
 	"id": "ennemis_dans_les_tours",
 	"nom": "Les ennemis entrent te chercher",
 	"description": "Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les quatre tours du dôme, la tour de guet et le donjon, et montent jusqu'au toit. Ils montent tous en même temps. Une porte fermée les retient 2 secondes, moins s'ils sont plusieurs. Les vagues arrivent devant la porte. Les plus gros (boss, éléphants) restent dehors.",
-	"ou": "Dans toutes les tours et le donjon ; « Y aller » mène devant la tour Sud.",
+	"ou": "Dans toutes les tours et le donjon ; « Y aller » mène devant l'une d'elles.",
 	"lieu": [
 		0,
 		1.5,

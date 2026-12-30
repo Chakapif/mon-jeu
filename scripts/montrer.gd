@@ -16,6 +16,7 @@ const PNJ := "res://scenes/pnj.tscn"  # chargés à l'emploi
 const BOSS := "res://scripts/boss.gd"
 const DRAGON := "res://scripts/dragon.gd"
 const LOUP := "res://scripts/loup.gd"
+const PeauVorndrak := preload("res://scripts/peau_vorndrak.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const CHEMIN := "res://scripts/bdd/data/montrer.json"
@@ -138,6 +139,8 @@ static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 		push_warning("montrer.gd : modèle absent, %s" % vrai["fichier"])
 		return {}
 	var corps: Node3D = (load(vrai["fichier"]) as PackedScene).instantiate()
+	if fiche.has("dragon") and vrai["fichier"] == load(DRAGON).MODELES["vorndrak"]["scene"]:
+		PeauVorndrak.habiller(corps, fiche.get("peau", ""), "montré : %s" % fiche["id"])
 	corps.scale = Vector3.ONE * float(vrai.get("echelle", 1.0))
 	ou.add_child(corps)
 	if corps is CollisionObject3D:

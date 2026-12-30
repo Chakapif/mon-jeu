@@ -92,3 +92,4 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `tisseombre_gagne_1.ogg` | Four_Voices_Whispering_4.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/193809/ |
 | `trait_du_vide_1.ogg` | backwards swoosh with fast delay.wav | Chriddof | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/135508/ |
 | `trait_du_vide_impact_1.ogg` | Energy impact 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413219/ |
+| `sauron_destruction_1.ogg` | « Destruction ! », **voix de synthèse** (Supertonic 3, voix M5), plus grave, doublée, déformée (`outils/voix/cri_de_sauron.py`) | Supertone Inc. (le modèle) | OpenRAIL-M (faite par une machine) | https://huggingface.co/Supertone/supertonic-3 |

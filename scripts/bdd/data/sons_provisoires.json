@@ -158,6 +158,14 @@
 			"provisoire": true,
 			"volume_db": -4
 		},
+		"sauron_destruction": {
+			"fichiers": [
+				"res://assets/sons/provisoires/sauron_destruction_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"bus": "Voix"
+		},
 		"siege_belier": {
 			"fichiers": [
 				"res://assets/sons/provisoires/siege_belier_1.ogg",
