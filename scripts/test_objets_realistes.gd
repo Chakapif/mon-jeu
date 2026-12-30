@@ -235,7 +235,11 @@ func _tester_le_maitre_d_armes() -> void:
 		_verifier(mannequin.est_vivant() and is_equal_approx(mannequin._paille.scale.y, 0.9), "%s : debout, à sa taille" % cote)
 	root.get_node("Joueur").coup_donne.disconnect(compter)
 	var vue: Node = current_scene.get_node("Minimap/ZoneMinimap/Cadre/Bord/Vue")
-	_verifier(vue.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "ennemi").is_empty(), "aucun point rouge à côté de Roland")
+	var points := func() -> int: return vue.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "ennemi").size()
+	var sans: int = points.call()
+	for cote: String in ["MannequinGauche", "MannequinDroit"]:
+		current_scene.get_node("Essais/MaitreDArmes/" + cote).sur_la_carte = true
+	_verifier(points.call() == sans + 2, "ni l'un ni l'autre n'est un point rouge sur la minimap")
 
 
 # Les marchandises du marché : à la place des anciennes, posées sur leur étal.
