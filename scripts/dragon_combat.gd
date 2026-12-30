@@ -322,8 +322,11 @@ func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
 	var but := _poste + Vector3.UP.cross(sens) * float(fiche["ecart_lateral_m"]) \
 			* sin(TAU * _temps_duel / float(fiche["periode_ecart_s"]))
 	but.y = joueur.y + 1.0 - (duel.vol.plus_bas() if duel != null else 0.0)
-	var sol: Vector3 = _attaques._sol(but)
-	if sol.y < joueur.y + 5.0:
+	# Rien à moins de 80 m dessous : aucun sol à garder sous lui. Le prendre pour son propre
+	# point le faisait monter de « hauteur_min_m » au-dessus du joueur, hors de portée d'épée,
+	# et plus le joueur montait vers lui, plus il montait. Hors du duel, rien ne change.
+	var sol: Variant = _attaques.sol_sous(but) if duel != null else _attaques._sol(but)
+	if sol != null and sol.y < joueur.y + 5.0:
 		but.y = maxf(but.y, sol.y + (duel.vol.reglage("hauteur_min_m") if duel != null else float(fiche["garde_sol_m"])))
 	return but
 

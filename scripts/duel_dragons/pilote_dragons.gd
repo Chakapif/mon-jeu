@@ -86,6 +86,8 @@ func voler(delta: float) -> void:
 	var ici := _heros.global_position
 	var cible: Vector3 = volant.cible.global_position
 	var sol: Vector3 = _duel.attaques._sol(ici)
+	if _duel.attaques.sol_sous(ici) == null:  # très haut : le sol ne le presse plus de monter
+		sol = ici + Vector3.DOWN * 80.0
 	var attaque: Node = _duel.vol
 	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
 		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)

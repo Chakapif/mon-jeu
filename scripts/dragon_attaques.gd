@@ -1064,11 +1064,18 @@ func _hauteur_du_sol(x: float, z: float) -> float:
 
 ## Le sol sous "point" (ou "point" lui-même s'il n'y a rien).
 func _sol(point: Vector3) -> Vector3:
+	var sol: Variant = sol_sous(point)
+	return sol if sol != null else point
+
+
+## Le sol sous [param point], à 80 m au plus ; null s'il n'y a rien : bien plus bas, ou le vide.
+## Qui vole doit le savoir : « point » lui-même n'est pas un sol à garder sous soi.
+func sol_sous(point: Vector3) -> Variant:
 	var exclus: Array[RID] = [_joueur.get_rid()]
 	var touche := _dragon.get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(point + Vector3.UP,
 					point + Vector3.DOWN * 80.0, 1, exclus))
-	return touche.position if not touche.is_empty() else point
+	return touche.position if not touche.is_empty() else null
 
 
 # Les îles (ou leurs ponts, ou leur escalier) si "point" est posé dessus.

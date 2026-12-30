@@ -8,6 +8,7 @@ extends SceneTree
 ##   … -- seulement=archer tours_a_l_arc=3  les trois tours à l'arc
 ##   … -- seulement=un_moment moment=4      un seul de ses moments, au pilote : court
 ##   … -- seulement=combats sans=dragonnets un système allumé, éteint pour comparer
+##   … -- seulement=en_vol arme=arc vol_max_s=120 bavard   le duel en vol, à l'arc, ses deux premières minutes
 ##
 ## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
 ## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
@@ -83,6 +84,8 @@ func _lancer() -> void:
 			_moment = int(argument.trim_prefix("moment="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
+		elif argument.begins_with("arme="):  # « arme=arc » : le duel en vol avec cette arme
+			_arme = argument.trim_prefix("arme=")
 		elif argument.begins_with("vol_max_s="):
 			_vol_max_s = float(argument.trim_prefix("vol_max_s="))
 		elif argument.begins_with("avec="):
