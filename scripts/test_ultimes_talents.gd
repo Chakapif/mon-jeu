@@ -444,11 +444,24 @@ func _mort_en_plein_ultime() -> void:
 		_verifier(is_equal_approx(_joueur.get_node("Knight").scale.x, 1.0), "il a sa taille")
 
 
+# Le nombre de nœuds, une fois la carte garnie : son décor arrive encore un moment après
+# l'ouverture, et compter trop tôt le prendrait pour un effet qui reste.
+func _une_fois_garnie() -> int:
+	var nombre := -1
+	for essai in 15:
+		if get_node_count() == nombre:
+			break
+		nombre = get_node_count()
+		var fin := Time.get_ticks_msec() + 2000  # du vrai temps : le décor se prépare dans un fil
+		while Time.get_ticks_msec() < fin:
+			await physics_frame
+	return nombre
+
+
 func _plus_rien() -> void:
 	print("-- Rien ne traîne --")
 	await _armer("arc")
-	await _secondes(3.0)
-	var avant := get_node_count()
+	var avant := await _une_fois_garnie()
 	_combat.lancer("pluie_fleches_elfe")
 	await _secondes(9.0)
 	_donnees.inventaire.ajouter("baton")
