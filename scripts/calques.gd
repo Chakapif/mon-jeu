@@ -11,6 +11,9 @@ const ARBRES := 4         # la caméra les traverse
 const FEU := 16            # feu qui barre le passage : n'arrête que le joueur
 const DOME := 32          # la limite du dôme magique : n'arrête que le joueur
 const CLIC_PNJ := 128     # zones de clic des PNJ amicaux
+## Les créneaux des remparts : ils arrêtent les corps (héros, ennemis, habitants), ni la
+## vue, ni les tirs, ni les sorts, ni la caméra. Forteresse du Nord (chateau_nord.tscn).
+const CRENEAUX := 256
 ## Le terrain seul, en plus de DECOR. Posé par longue_vue.gd (carte d'essai) : le vol
 ## de MJ traverse tout le reste.
 const SOL := 1 << 19

@@ -106,6 +106,11 @@ SOCLES = {
 }
 
 
+# Ces collisions vont dans un corps à part, « Creneaux », sur la couche du même nom (calques.gd) :
+# elles arrêtent les corps, et laissent passer la vue, les tirs et les sorts.
+CRENEAUX, COUCHE_CRENEAUX = ("CollisionCreneau", "CollisionAppui"), 256
+
+
 def nombre(a):
 	return f"{round(a, 4) + 0.0:g}"
 
@@ -136,7 +141,13 @@ def ecrire_la_scene(chocs):
 				m, c, s = choc["milieu"], math.cos(choc["angle"]), math.sin(choc["angle"])
 				place_ = "transform = Transform3D(%s)\n" % ", ".join(nombre(a) for a in
 					(c, 0, s, 0, 1, 0, -s, 0, c, m.x * sens, m.y, m.z * sens))
-			noeuds.append(f'[node name="{ici}" type="CollisionShape3D" parent="{nom}"]\n{place_}shape = SubResource("{shape}")\n')
+			parent = nom
+			if choc["nom"] in CRENEAUX:
+				parent = f"{nom}/Creneaux"
+				if not any(n.startswith(f'[node name="Creneaux" type="StaticBody3D" parent="{nom}"]') for n in noeuds):
+					noeuds.append(f'[node name="Creneaux" type="StaticBody3D" parent="{nom}"]\n'
+						f"transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)\ncollision_layer = {COUCHE_CRENEAUX}\ncollision_mask = 0\n")
+			noeuds.append(f'[node name="{ici}" type="CollisionShape3D" parent="{parent}"]\n{place_}shape = SubResource("{shape}")\n')
 		for ici, contour in SOCLES.get(nom, {}).items():
 			points = ", ".join(nombre(a) for x_, z_ in contour for a in (x_, 0, z_))
 			noeuds.append(f'[node name="{ici}" type="NavigationObstacle3D" parent="{nom}"]\nheight = 2.0\n'

@@ -403,23 +403,28 @@ shape = SubResource("ConvexPolygonShape3D_2")
 [node name="CollisionGalerie" type="CollisionShape3D" parent="Corner_NW"]
 shape = SubResource("ConvexPolygonShape3D_3")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Corner_NW"]
+[node name="Creneaux" type="StaticBody3D" parent="Corner_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.6979, 7.0284, 0.68)
 shape = SubResource("BoxShape3D_4")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.5117, 6.9718, 0.68)
 shape = SubResource("BoxShape3D_5")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3333, 6.9422, 0.68)
 shape = SubResource("BoxShape3D_6")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9.1959, 6.9956, 0.68)
 shape = SubResource("BoxShape3D_7")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.45, 6.65, 0.68)
 shape = SubResource("BoxShape3D_8")
 
@@ -445,23 +450,23 @@ shape = SubResource("ConvexPolygonShape3D_13")
 [node name="CollisionRampe" type="CollisionShape3D" parent="Corner_NW"]
 shape = SubResource("ConvexPolygonShape3D_14")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9682, -9.2182)
 shape = SubResource("BoxShape3D_15")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.6122, -7.3664)
 shape = SubResource("BoxShape3D_16")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.6002, -5.5305)
 shape = SubResource("BoxShape3D_17")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9679, -3.6997)
 shape = SubResource("BoxShape3D_18")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_NW"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_NW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.65, -6.45)
 shape = SubResource("BoxShape3D_8")
 
@@ -491,23 +496,28 @@ shape = SubResource("ConvexPolygonShape3D_2")
 [node name="CollisionGalerie" type="CollisionShape3D" parent="Corner_NE"]
 shape = SubResource("ConvexPolygonShape3D_3")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Corner_NE"]
+[node name="Creneaux" type="StaticBody3D" parent="Corner_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.6979, 7.0284, 0.68)
 shape = SubResource("BoxShape3D_4")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.5117, 6.9718, 0.68)
 shape = SubResource("BoxShape3D_5")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3333, 6.9422, 0.68)
 shape = SubResource("BoxShape3D_6")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9.1959, 6.9956, 0.68)
 shape = SubResource("BoxShape3D_7")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.45, 6.65, 0.68)
 shape = SubResource("BoxShape3D_8")
 
@@ -523,23 +533,23 @@ shape = SubResource("BoxShape3D_10")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.36, 6.7, -2.82)
 shape = SubResource("BoxShape3D_19")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9204, -9.1773)
 shape = SubResource("BoxShape3D_20")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 7.0559, -7.3614)
 shape = SubResource("BoxShape3D_21")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9221, -5.522)
 shape = SubResource("BoxShape3D_22")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 7.0176, -3.7163)
 shape = SubResource("BoxShape3D_23")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_NE"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_NE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.65, -6.45)
 shape = SubResource("BoxShape3D_8")
 
@@ -569,23 +579,28 @@ shape = SubResource("ConvexPolygonShape3D_2")
 [node name="CollisionGalerie" type="CollisionShape3D" parent="Corner_SW"]
 shape = SubResource("ConvexPolygonShape3D_3")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Corner_SW"]
+[node name="Creneaux" type="StaticBody3D" parent="Corner_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.6979, 7.0284, 0.68)
 shape = SubResource("BoxShape3D_4")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.5117, 6.9718, 0.68)
 shape = SubResource("BoxShape3D_5")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3333, 6.9422, 0.68)
 shape = SubResource("BoxShape3D_6")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9.1959, 6.9956, 0.68)
 shape = SubResource("BoxShape3D_7")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.45, 6.65, 0.68)
 shape = SubResource("BoxShape3D_8")
 
@@ -601,23 +616,23 @@ shape = SubResource("BoxShape3D_10")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3, 6.7, -2.82)
 shape = SubResource("BoxShape3D_11")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9805, -9.1392)
 shape = SubResource("BoxShape3D_24")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 7.0222, -7.3408)
 shape = SubResource("BoxShape3D_25")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 7.0527, -5.5697)
 shape = SubResource("BoxShape3D_26")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.971, -3.7006)
 shape = SubResource("BoxShape3D_27")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_SW"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_SW/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.65, -6.45)
 shape = SubResource("BoxShape3D_8")
 
@@ -657,23 +672,28 @@ shape = SubResource("ConvexPolygonShape3D_2")
 [node name="CollisionGalerie" type="CollisionShape3D" parent="Corner_SE"]
 shape = SubResource("ConvexPolygonShape3D_3")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Corner_SE"]
+[node name="Creneaux" type="StaticBody3D" parent="Corner_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.6979, 7.0284, 0.68)
 shape = SubResource("BoxShape3D_4")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.5117, 6.9718, 0.68)
 shape = SubResource("BoxShape3D_5")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3333, 6.9422, 0.68)
 shape = SubResource("BoxShape3D_6")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9.1959, 6.9956, 0.68)
 shape = SubResource("BoxShape3D_7")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.45, 6.65, 0.68)
 shape = SubResource("BoxShape3D_8")
 
@@ -699,23 +719,23 @@ shape = SubResource("ConvexPolygonShape3D_13")
 [node name="CollisionRampe" type="CollisionShape3D" parent="Corner_SE"]
 shape = SubResource("ConvexPolygonShape3D_14")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9682, -9.2182)
 shape = SubResource("BoxShape3D_15")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.6122, -7.3664)
 shape = SubResource("BoxShape3D_16")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.6002, -5.5305)
 shape = SubResource("BoxShape3D_17")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.9679, -3.6997)
 shape = SubResource("BoxShape3D_18")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_SE"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Corner_SE/Creneaux"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.68, 6.65, -6.45)
 shape = SubResource("BoxShape3D_8")
 
@@ -742,43 +762,48 @@ metadata/image_m = 3.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Nord_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.0784, 7.0475, -0.68)
 shape = SubResource("BoxShape3D_31")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9786, 6.9617, -0.68)
 shape = SubResource("BoxShape3D_32")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9287, 6.9191, -0.68)
 shape = SubResource("BoxShape3D_33")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9125, 6.9966, -0.68)
 shape = SubResource("BoxShape3D_34")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, -0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9565, 7.0433, -0.68)
 shape = SubResource("BoxShape3D_36")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.969, 7.056, -0.68)
 shape = SubResource("BoxShape3D_37")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0192, 6.9765, -0.68)
 shape = SubResource("BoxShape3D_38")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.029, 7.0021, -0.68)
 shape = SubResource("BoxShape3D_39")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Nord_1"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Nord_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, -0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -805,43 +830,48 @@ metadata/porte = {"arche_faite": true, "arche_m": -6.3, "ouverture_m": [2.4, 3.4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Nord_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.0875, 6.9151, -0.68)
 shape = SubResource("BoxShape3D_43")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0528, 6.9888, -0.68)
 shape = SubResource("BoxShape3D_44")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9995, 6.9548, -0.68)
 shape = SubResource("BoxShape3D_45")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9083, 6.9395, -0.68)
 shape = SubResource("BoxShape3D_46")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, -0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9439, 6.5809, -0.68)
 shape = SubResource("BoxShape3D_47")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0236, 7.0175, -0.68)
 shape = SubResource("BoxShape3D_48")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0212, 6.9606, -0.68)
 shape = SubResource("BoxShape3D_49")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.1177, 6.957, -0.68)
 shape = SubResource("BoxShape3D_50")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Nord_2"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Nord_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, -0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -868,43 +898,48 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Sud_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0784, 7.0475, 0.68)
 shape = SubResource("BoxShape3D_31")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9786, 6.9617, 0.68)
 shape = SubResource("BoxShape3D_32")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9287, 6.9191, 0.68)
 shape = SubResource("BoxShape3D_33")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9125, 6.9966, 0.68)
 shape = SubResource("BoxShape3D_34")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9565, 7.0433, 0.68)
 shape = SubResource("BoxShape3D_36")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.969, 7.056, 0.68)
 shape = SubResource("BoxShape3D_37")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0192, 6.9765, 0.68)
 shape = SubResource("BoxShape3D_38")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.029, 7.0021, 0.68)
 shape = SubResource("BoxShape3D_39")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Sud_1"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Sud_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -932,43 +967,48 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Sud_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0401, 7.0127, 0.68)
 shape = SubResource("BoxShape3D_52")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0031, 6.97, 0.68)
 shape = SubResource("BoxShape3D_53")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9749, 6.9181, 0.68)
 shape = SubResource("BoxShape3D_54")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.923, 7.0491, 0.68)
 shape = SubResource("BoxShape3D_55")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9372, 6.9353, 0.68)
 shape = SubResource("BoxShape3D_56")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9503, 6.9464, 0.68)
 shape = SubResource("BoxShape3D_57")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0362, 6.9705, 0.68)
 shape = SubResource("BoxShape3D_58")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.1149, 6.9548, 0.68)
 shape = SubResource("BoxShape3D_45")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Sud_2"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Sud_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -995,43 +1035,48 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Est_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0784, 7.0475, 0.68)
 shape = SubResource("BoxShape3D_31")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9786, 6.9617, 0.68)
 shape = SubResource("BoxShape3D_32")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9287, 6.9191, 0.68)
 shape = SubResource("BoxShape3D_33")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9125, 6.9966, 0.68)
 shape = SubResource("BoxShape3D_34")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9565, 7.0433, 0.68)
 shape = SubResource("BoxShape3D_36")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.969, 7.056, 0.68)
 shape = SubResource("BoxShape3D_37")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0192, 6.9765, 0.68)
 shape = SubResource("BoxShape3D_38")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.029, 7.0021, 0.68)
 shape = SubResource("BoxShape3D_39")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Est_1"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Est_1/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -1058,43 +1103,48 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Est_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0784, 7.0475, 0.68)
 shape = SubResource("BoxShape3D_31")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9786, 6.9617, 0.68)
 shape = SubResource("BoxShape3D_32")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9287, 6.9191, 0.68)
 shape = SubResource("BoxShape3D_33")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9125, 6.9966, 0.68)
 shape = SubResource("BoxShape3D_34")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9565, 7.0433, 0.68)
 shape = SubResource("BoxShape3D_36")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.969, 7.056, 0.68)
 shape = SubResource("BoxShape3D_37")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0192, 6.9765, 0.68)
 shape = SubResource("BoxShape3D_38")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.029, 7.0021, 0.68)
 shape = SubResource("BoxShape3D_39")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Est_2"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Est_2/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, 0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -1120,43 +1170,48 @@ metadata/image_m = 3.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_30")
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="Creneaux" type="StaticBody3D" parent="Mur_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.0784, 7.0475, -0.68)
 shape = SubResource("BoxShape3D_31")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9786, 6.9617, -0.68)
 shape = SubResource("BoxShape3D_32")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9287, 6.9191, -0.68)
 shape = SubResource("BoxShape3D_33")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9125, 6.9966, -0.68)
 shape = SubResource("BoxShape3D_34")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 6.65, -0.68)
 shape = SubResource("BoxShape3D_35")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9565, 7.0433, -0.68)
 shape = SubResource("BoxShape3D_36")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.969, 7.056, -0.68)
 shape = SubResource("BoxShape3D_37")
 
-[node name="CollisionMerlon7" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau7" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0192, 6.9765, -0.68)
 shape = SubResource("BoxShape3D_38")
 
-[node name="CollisionMerlon8" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionCreneau8" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.029, 7.0021, -0.68)
 shape = SubResource("BoxShape3D_39")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Ouest"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Mur_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.65, -0.68)
 shape = SubResource("BoxShape3D_35")
 
@@ -1177,19 +1232,24 @@ metadata/porte = {"ouverture_m": [3.0, 4.7], "gond_m": 1.6, "battant_m": 4.9, "r
 
 [node name="Mesh" parent="Porte_Ouest" instance=ExtResource("porte_ouest")]
 
-[node name="CollisionMerlon" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="Creneaux" type="StaticBody3D" parent="Porte_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionCreneau" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.178, 6.973, -0.68)
 shape = SubResource("BoxShape3D_59")
 
-[node name="CollisionMerlon2" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionCreneau2" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4332, 6.935, -0.68)
 shape = SubResource("BoxShape3D_60")
 
-[node name="CollisionMerlon3" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionCreneau3" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7196, 7.0378, -0.68)
 shape = SubResource("BoxShape3D_61")
 
-[node name="CollisionAppui" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionAppui" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.45, 6.65, -0.68)
 shape = SubResource("BoxShape3D_62")
 
@@ -1201,19 +1261,19 @@ shape = SubResource("BoxShape3D_63")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 3.1, 0)
 shape = SubResource("BoxShape3D_64")
 
-[node name="CollisionMerlon4" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionCreneau4" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7106, 7.0078, -0.68)
 shape = SubResource("BoxShape3D_65")
 
-[node name="CollisionMerlon5" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionCreneau5" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4075, 7.0566, -0.68)
 shape = SubResource("BoxShape3D_66")
 
-[node name="CollisionMerlon6" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionCreneau6" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2455, 7.0149, -0.68)
 shape = SubResource("BoxShape3D_67")
 
-[node name="CollisionAppui2" type="CollisionShape3D" parent="Porte_Ouest"]
+[node name="CollisionAppui2" type="CollisionShape3D" parent="Porte_Ouest/Creneaux"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.45, 6.65, -0.68)
 shape = SubResource("BoxShape3D_62")
 

@@ -167,6 +167,7 @@ choisir_carte={
 3d_physics/layer_2="personnages"
 3d_physics/layer_3="arbres"
 3d_physics/layer_8="clic_pnj"
+3d_physics/layer_9="creneaux"
 
 [physics]
 
