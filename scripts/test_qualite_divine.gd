@@ -8,6 +8,7 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Calques := preload("res://scripts/calques.gd")
 const VUE := "longue_vue"
 const DIVIN := "divin"
 const ECHELLE := ["commun", "peu_commun", "rare", "epique", "legendaire"]
@@ -125,7 +126,7 @@ func _tester_la_porte() -> void:
 		"objet_changer et objets_plafonner les laissent tels quels : %s" % _voir(_joueur.inventaire))
 
 
-## Lâchée hors du sac : une question d'abord. Au sol : le halo, en relief.
+## Lâchée hors du sac : une question d'abord. Au sol : le halo, gravé dans le sol.
 func _tester_au_sol_divin() -> void:
 	print("\n-- Au sol --")
 	var sol: Node = _scene.get_node("Essais/ObjetsAuSol")
@@ -145,10 +146,16 @@ func _tester_au_sol_divin() -> void:
 	_verifier(objets.size() == 1 and objets[0]._halo != null and objets[0]._halo.visible, "son halo est là")
 	if objets.size() != 1 or objets[0]._halo == null:
 		return
-	var haut := 0.0
-	for vue: MeshInstance3D in objets[0]._halo.find_children("*", "MeshInstance3D", true, false):
-		haut = maxf(haut, vue.position.y + vue.mesh.get_aabb().end.y)
-	_verifier(haut > 0.1, "en relief : %.2f m au-dessus du sol" % haut)
+	var halo: Node3D = objets[0]._halo
+	var gravure: MeshInstance3D = halo.get_node("Gravure")
+	var ecart := 0.0
+	for point: Vector3 in gravure.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var ici := gravure.global_transform * point
+		var touche := gravure.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			ici + Vector3.UP * 0.3, ici + Vector3.DOWN * 0.3, Calques.DECOR))
+		ecart = maxf(ecart, 1.0 if touche.is_empty() else absf(ici.y - touche["position"].y))
+	_verifier(gravure.mesh.get_aabb().size.x > 1.5 and ecart < 0.03, "ses signes suivent le sol, à %.0f mm au plus" % (ecart * 1000.0))
+	_verifier(halo.has_node("Lueur") and halo.get_node("Poussieres").emitting, "une lueur monte de l'objet, avec des poussières d'or")
 	await _rouvrir()
 	_verifier(_joueur.inventaire.compter(VUE) == 0 and _auto.au_sol.size() == 1 and _auto.au_sol[0]["cle"] == VUE, "rouverte : une seule, au sol")
 	for i in 30:
