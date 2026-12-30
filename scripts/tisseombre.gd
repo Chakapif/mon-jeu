@@ -541,6 +541,7 @@ func _payer(pv: int, cause: String) -> void:
 	var bulle := p.protege
 	p.protege = false
 	_combat.derniere_attaque = cause
+	get_node("/root/Debug").annoncer_attaque("tisseombre", cause)
 	_combat.stats.blesser(pv, true)
 	if p.est_vivant():
 		p.protege = bulle

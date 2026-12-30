@@ -306,6 +306,7 @@ func _frapper(joueur: CharacterBody3D) -> void:
 		touche = duel.coups.frapper("cethiel" if _porteur.is_in_group("boss") else "vorndrak", "runes", dans_la_zone)
 	elif dans_la_zone(joueur.global_position):
 		touche = true
+		get_node("/root/Debug").annoncer_attaque(_porteur, "runes")
 		joueur.get_node("CombatJoueur").recevoir_part_de_vie(float(_reglages["degats_part"]),
 				"runes de %s" % _porteur.personnage.obtenir_nom())
 	get_node("/root/Debug").noter("combat", "salve de runes de %s : joueur %s" % [_porteur.personnage.obtenir_nom(),
