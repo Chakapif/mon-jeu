@@ -371,7 +371,9 @@ func _mise_a_mort_a_terre() -> void:
 	var clip: String = e.lecteur.current_animation
 	_verifier(terre.etape == terre.Etape.AU_SOL and _banc.appuyer("coup_puissant") and _banc.combat.met_a_mort(), "à terre : la touche 1 est la mise à mort")
 	await _banc.images(10)
-	_verifier(e.est_vivant() and controles.a_terre() and e.lecteur.current_animation == clip, "il reste couché pendant le geste")
+	_verifier(e.est_vivant() and controles.a_terre() and e.lecteur.current_animation == clip,
+		"il reste couché pendant le geste (vivant %s, à terre %s, étape %d, geste « %s » après « %s »)" % [e.est_vivant(),
+		controles.a_terre(), terre.etape, e.lecteur.current_animation, clip])
 	await _banc.secondes(0.6)
 	_verifier(not e.est_vivant(), "et meurt au bout")
 
