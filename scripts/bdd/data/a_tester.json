@@ -502,7 +502,8 @@
 				{
 					"id": "planeur",
 					"fiche": "vol_combat_vif",
-					"texte": "Le tremplin : pique, puis remonte"
+					"texte": "Le tremplin : saute, et plane jusqu'où tu veux",
+					"trace": "\\[vol\\] vol plané de"
 				},
 				{
 					"id": "longue_vue",
