@@ -1,0 +1,13 @@
+Benkei, le boss du pont des mille sabres (carte d’essai)
+
+Le corps : « Benkei » par MouraMatthew
+https://sketchfab.com/3d-models/benkei-d6803c2679b94a2d9d7d2779d5146c5f
+Licence Creative Commons Attribution 4.0 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/),
+relue le 29 décembre 2026 par l’API publique de Sketchfab. Crédit obligatoire, aussi dans le jeu distribué.
+Copie prise dans Objaverse 1.0 (Allen Institute for AI).
+Modifications : allégé de 543 182 à 59 646 triangles, images réduites, bronze assombri, squelette ajouté, poings fermés.
+De petits éclats se voient de tout près autour du nez : c’est un choix, ne pas les réparer.
+
+Les armes, le squelette, la corde et les gestes ecrase, ramasse et lance : faits pour le jeu.
+Les autres gestes : Mesh2Motion (CC0), recopiés sur son squelette.
+Fabrication : outils/benkei/. Version au visage réparé, non retenue : banque/boss/benkei/.

@@ -1,0 +1,6 @@
+[
+	{ "id": "arrivee", "nom": "L'îlot de l'ouest", "genre": "depart", "x": -52, "z": 14, "cap_deg": -76, "rayon_m": 2.5 },
+	{ "id": "retour", "nom": "Le portail de retour", "genre": "portail", "x": -58.5, "z": 15.6, "cap_deg": -76 },
+	{ "id": "pont", "nom": "Le pont des mille sabres", "genre": "lieu", "x": 0, "z": 0, "rayon_m": 17 },
+	{ "id": "boss", "nom": "La place du boss, au milieu du pont", "genre": "repere", "x": 3, "z": 0, "cap_deg": 90, "rayon_m": 2, "dans": "pont" }
+]
