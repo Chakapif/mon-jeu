@@ -34,6 +34,8 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Vue := preload("res://scripts/plongeon_vue.gd")
 const GESTE := "2H_Melee_Attack_Chop"
+## Le geste du choc ; tant qu'il joue, animation_chevalier.gd laisse la place.
+const BIBLIOTHEQUE := "plongeon"
 ## Au-delà, en une image, il a été emmené ailleurs (mort, retour au départ).
 const SAUT_DE_POSITION := 3.0
 
@@ -77,6 +79,7 @@ func _trouver_le_heros() -> void:
 	_joueur = get_tree().get_first_node_in_group("joueur")
 	_vol = _joueur.get_node("VolPlane")
 	_combat = _joueur.get_node("CombatJoueur")
+	AnimationsKayKit.charger(_joueur.animation_player, _joueur.knight, BIBLIOTHEQUE, [reglages["choc_geste"]], [])
 	_vol.vol_change.connect(func(en_vol: bool) -> void:
 		if not en_vol and etat == Etat.REPOS:
 			rebonds = 0)
@@ -197,6 +200,7 @@ func _s_ecraser(point: Vector3, normale: Vector3) -> void:
 	_temps = 0.0
 	_joueur.velocity = Vector3.ZERO
 	_se_redresser()
+	_mettre_un_genou_a_terre()
 	get_tree().call_group("degats_de_chute", "se_rattraper", _joueur)  # comptée ici, pas deux fois
 	_chute = tombe
 	var touches := _blesser_autour(_joueur.global_position)
@@ -315,6 +319,18 @@ func _se_tourner(poids: float) -> void:
 	chevalier.rotation.y = lerp_angle(chevalier.rotation.y, _joueur.cap, poids)
 	chevalier.rotation.x = lerpf(chevalier.rotation.x, asin(clampf(-direction.y, 0.0, 1.0)) * 0.7, poids * 0.5)
 	chevalier.rotation.z = 0.0
+
+
+# Le clip est pris à un moment précis, et n'avance presque plus : il tient la pose.
+func _mettre_un_genou_a_terre() -> void:
+	var lecteur: AnimationPlayer = _joueur.animation_player
+	var clip := BIBLIOTHEQUE + "/" + String(reglages["choc_geste"])
+	if not lecteur.has_animation(clip):
+		_noter("genou à terre impossible : pas de clip %s" % clip)
+		return
+	_noter("un genou à terre (%s, à %.0f %% du clip)" % [clip, float(reglages["choc_moment"]) * 100.0])
+	lecteur.play(clip, 0.0, 0.04)
+	lecteur.seek(lecteur.get_animation(clip).length * float(reglages["choc_moment"]), true)
 
 
 func _se_redresser() -> void:
