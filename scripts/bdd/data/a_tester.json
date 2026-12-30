@@ -10,7 +10,7 @@
 			"lignes": [
 				{"id": "histoire_01", "texte": "Commence l'histoire : Trois tas d'os (partie copiée)", "commande": "/histoire 1", "trace": "\\[histoire\\] quête 1 finie"},
 				{"id": "histoire_02", "texte": "Quête 2 : La porte, la forteresse", "commande": "/histoire 2", "trace": "\\[histoire\\] quête 2 finie"},
-				{"id": "histoire_03", "texte": "Quête 3 : Le village vide, au sud", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie"},
+				{"id": "histoire_03", "texte": "Quête 3 : Le village vide, le village abandonné", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie"},
 				{"id": "histoire_04", "texte": "Quête 4 : Le phare, la côte", "commande": "/histoire 4", "trace": "\\[histoire\\] quête 4 finie"},
 				{"id": "histoire_07", "texte": "Quête 7 : Le cercle des orages, le nuage immobile", "commande": "/histoire 7", "trace": "\\[histoire\\] quête 7 finie"},
 				{"id": "histoire_08", "texte": "Quête 8 : Le chien de la porte, les ruines sous la neige", "commande": "/histoire 8", "trace": "\\[histoire\\] quête 8 finie"},

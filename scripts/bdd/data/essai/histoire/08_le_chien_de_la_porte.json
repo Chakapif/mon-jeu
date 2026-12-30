@@ -181,7 +181,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, au nord-est, près de la forge d'Isaure.",
+			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, près de la forge d'Isaure.",
 			"voix": ""
 		}
 	],
@@ -190,7 +190,7 @@
 			"id": "melusine",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Mélusine a lu quelque chose sur les cinq. Va au marché, au nord-est.",
+			"journal": "Mélusine a lu quelque chose sur les cinq. Va au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "melusine",
@@ -199,7 +199,7 @@
 				},
 				{
 					"qui": "melusine",
-					"texte": "Il y a une porte à l'ouest, derrière le camp des morts, sous la neige. Les morts la cherchent.",
+					"texte": "Il y a une porte derrière le camp des morts, sous la neige. Les morts la cherchent.",
 					"voix": ""
 				},
 				{
@@ -213,7 +213,7 @@
 				0,
 				-12
 			],
-			"ou": "au marché de la forteresse, près de la forge d'Isaure, au nord-est des orages"
+			"ou": "au marché de la forteresse, près de la forge d'Isaure"
 		},
 		{
 			"id": "ruines",
@@ -244,7 +244,7 @@
 					]
 				}
 			],
-			"journal": "Des ruines sous la neige, à l'ouest, derrière le camp.",
+			"journal": "Des ruines sous la neige, derrière le camp des morts.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -262,7 +262,7 @@
 				0,
 				-6
 			],
-			"ou": "des ruines sous la neige, à l'ouest, derrière le camp des morts"
+			"ou": "aux ruines sous la neige, derrière le camp des morts"
 		},
 		{
 			"id": "garm",
@@ -424,7 +424,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure doit savoir. Sa forge est au marché de la forteresse, à l'est.",
+					"texte": "Isaure doit savoir. Sa forge est au marché de la forteresse.",
 					"voix": ""
 				}
 			]
@@ -433,7 +433,7 @@
 			"id": "isaure",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Isaure est à sa forge, au marché de la forteresse, à l'est.",
+			"journal": "Isaure est à sa forge, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "isaure",
@@ -456,7 +456,7 @@
 				0,
 				-13
 			],
-			"ou": "à sa forge, au marché de la forteresse, à l'est des ruines"
+			"ou": "à sa forge, au marché de la forteresse"
 		}
 	],
 	"memoire": {
@@ -471,7 +471,7 @@
 		"melusine": [
 			{
 				"si": {},
-				"texte": "À l'ouest. Là où la neige ne fond pas.",
+				"texte": "Derrière le camp des morts. Là où la neige ne fond pas.",
 				"voix": ""
 			}
 		],

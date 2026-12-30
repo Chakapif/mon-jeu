@@ -10,13 +10,13 @@
 			"type": "tenir",
 			"trace": "\\[boss final\\] étape DUEL",
 			"exemple": "[boss final] étape DUEL, posés : ",
-			"journal": "Le portail noir, en haut des îles. L'escalier part du lac, au nord-est.",
+			"journal": "Le portail noir, en haut des îles. L'escalier part de la rive du lac.",
 			"lieu": [
 				72,
 				0,
 				-104
 			],
-			"ou": "en haut des îles volantes ; leur escalier part de la rive du lac, au nord-est"
+			"ou": "en haut des îles volantes ; leur escalier part de la rive du lac"
 		},
 		{
 			"id": "nuit_air",
@@ -134,7 +134,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Le portail noir est en haut des îles volantes. Leur escalier part de la rive du lac, au nord-est.",
+			"texte": "Le portail noir est en haut des îles volantes. Leur escalier part de la rive du lac.",
 			"voix": ""
 		}
 	]
