@@ -78,6 +78,8 @@ func _nouveau_journal(dossier := DOSSIER, par_fichier := 10485760) -> Node:
 
 
 func _vider(dossier: String) -> void:
+	if not DirAccess.dir_exists_absolute(dossier):
+		return
 	for nom in DirAccess.get_files_at(dossier):
 		DirAccess.remove_absolute(dossier + "/" + nom)
 	DirAccess.remove_absolute(dossier)
