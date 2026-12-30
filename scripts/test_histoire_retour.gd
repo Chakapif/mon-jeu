@@ -140,7 +140,8 @@ func _etat() -> Dictionary:
 	var noeuds: Array[String] = []
 	for enfant: Node in _carte.get_children():
 		if not enfant.is_in_group("ennemis") and not enfant.is_queued_for_deletion():
-			noeuds.append(str(enfant.name).rstrip("0123456789@"))
+			# Un nœud reposé pendant que l'ancien part prend un nom « @Node3D@… » : son groupe le dit.
+			noeuds.append("ButHistoire" if enfant.is_in_group("but_histoire") else str(enfant.name).rstrip("0123456789@"))
 	noeuds.sort()
 	var gens: Array[String] = []
 	var personnages := Recit.personnages()
