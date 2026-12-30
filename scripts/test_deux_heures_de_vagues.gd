@@ -1,0 +1,128 @@
+extends SceneTree
+## =============================================================================
+## test_deux_heures_de_vagues.gd — Deux heures de monde : le château tient-il ?
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_deux_heures_de_vagues.gd
+## Le vrai château, la vraie horloge, les vrais coups ; seul le héros est un calcul :
+##   absent  il n'est jamais là ;
+##   moyen   deux vagues sur trois il est là, et la bat après COUPS_SUBIS coups ; la
+##           troisième, il est ailleurs. Puis il répare, avec ce qu'il ramasse.
+## Une porte abîmée se redresse seule en jeu, pas ici : le calcul est un peu plus sévère.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Horloge := preload("res://scripts/horloge_du_monde.gd")
+const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
+const DUREE_S := 7200.0
+const COUPS_SUBIS := 2
+const LOIN := Vector3(-90.0, 1.0, -20.0)
+# Un rocher ou un arbre : cinq coups, la chute, et le chemin jusqu'au suivant.
+const RAMASSER_S := 16.0
+const PIERRES := 4.0
+const BUCHES := 3.0
+const ALLER_S := 30.0  # du château aux rochers, et retour
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	for graine in [1, 2, 3]:
+		var absent := await _jouer(graine, false)
+		var moyen := await _jouer(graine, true)
+		_verifier(absent["vagues"] >= 6, "tirage %d : %d vagues en deux heures, la dixième vers %s" % [graine, absent["vagues"], absent["dixieme"]])
+		_verifier(_part(absent["fin"]) >= 0.5, "absent : château perdu, %s" % _dire(absent["fin"]))
+		_verifier(_part(absent["une_heure"]) < 1.0, "absent une heure : il reste des murs, %s" % _dire(absent["une_heure"]))
+		_verifier(_part(moyen["fin"]) <= 0.15, "moyen : château debout, %s" % _dire(moyen["fin"]))
+		_verifier(moyen["pire_reparation"] < moyen["plus_court"], "réparer prend %.0f s au pire, la suivante vient %.0f s après au plus tôt" % [
+			moyen["pire_reparation"], moyen["plus_court"]])
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+# Un château « perdu » : la moitié de ses portes et de ses murs, ou plus, sont ouverts.
+func _part(bilan: Array) -> float:
+	return float(bilan[0] + bilan[2]) / maxf(bilan[1] + bilan[3], 1.0)
+
+
+func _dire(bilan: Array) -> String:
+	return "%d portes sur %d et %d moitiés de mur sur %d par terre (%d %%)" % (bilan + [roundi(_part(bilan) * 100.0)])
+
+
+func _ouvrir() -> void:
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	root.get_node("Sauvegarde").fermer_carte()
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	var scene: String = Cartes.CARTES["essai"]["scene"]
+	change_scene_to_file(scene)
+	await process_frame
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == scene:
+			break
+	for i in 10:
+		await physics_frame
+
+
+func _jouer(graine: int, present: bool) -> Dictionary:
+	Horloge.imposee = -1
+	await _ouvrir()
+	var horloge := get_first_node_in_group("horloge_du_monde")
+	var seule := current_scene.get_node("Vagues/VagueSeule")
+	var chateau := get_first_node_in_group("chateau_cassable")
+	current_scene.get_node("Player").global_position = LOIN
+	horloge.tirage.seed = graine
+	horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.reglages["evenements"]["vagues"]["premier_s"]
+	var releve := {"vagues": 0, "dixieme": "plus tard", "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
+	horloge.arrive.connect(func(id: String, rang: int) -> void:
+		if id != "vagues":
+			return
+		releve["vagues"] += 1
+		if rang == 10:
+			releve["dixieme"] = "%d min" % roundi(horloge.memoire["temps_s"] / 60.0)
+		if releve["fini_a"] > 0.0:
+			releve["plus_court"] = minf(releve["plus_court"], horloge.memoire["temps_s"] - releve["fini_a"]))
+	horloge.fini.connect(func(_id: String, rang: int) -> void:
+		releve["fini_a"] = horloge.memoire["temps_s"]
+		if present:
+			releve["pire_reparation"] = maxf(releve["pire_reparation"], _reparer(chateau)))
+	var pas := 0
+	while float(horloge.memoire["temps_s"]) < DUREE_S:
+		horloge.avancer(0.5)
+		pas += 1
+		if pas % 20 == 0:
+			await process_frame
+		var la: bool = present and horloge.etat("vagues") == Horloge.LA
+		if la and horloge.rang("vagues") % 3 != 0 and int(seule._garde["coups"]) >= COUPS_SUBIS:
+			seule._garde["fiches"] = []
+			horloge.finir("vagues")
+		if releve["une_heure"].is_empty() and float(horloge.memoire["temps_s"]) >= 3600.0:
+			releve["une_heure"] = ChateauFrappe.bilan(self)
+	releve["fin"] = ChateauFrappe.bilan(self)
+	return releve
+
+
+# Tout remettre debout ; rend le temps qu'il y faut.
+func _reparer(chateau: Node) -> float:
+	var pierres := 0
+	var buches := 0
+	for mur: Node in chateau.murs.values():
+		pierres += (mur.etat()[0] + mur.etat()[1]) * int(chateau.reglages["mur"]["par_coup"])
+		mur.reparer()
+	for porte: Node in chateau.portes.values():
+		if porte.est_perce():
+			buches += int(porte.reglages["reparer"])
+		porte.reparer()
+		porte.ouverte = false  # relevée, il la referme
+		porte._montrer(false)
+	if pierres + buches == 0:
+		return 0.0
+	return ALLER_S + (ceilf(pierres / PIERRES) + ceilf(buches / BUCHES)) * RAMASSER_S
