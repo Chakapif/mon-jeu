@@ -8,6 +8,8 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
 const QUETE := "quete_squelettes"
+## Ce que demande la carte de jeu (décision du game designer, #62).
+const VOULUS := 3
 
 var _nb_tests := 0
 var _nb_echecs := 0
@@ -53,7 +55,7 @@ func _tuer(quetes: GestionnaireQuetes, nombre: int, famille := "squelette") -> v
 func _tester_donnees() -> void:
 	var definition := Catalogue.obtenir_quete(QUETE)
 	_verifier(definition["objectif"]["type"] == "tuer" and definition["objectif"]["cible"] == "squelette"
-		and definition["objectif"]["quantite"] == 10, "objectif lu dans les données : tuer 10 squelettes")
+		and definition["objectif"]["quantite"] == VOULUS, "objectif lu dans les données : tuer %d squelettes" % VOULUS)
 	_verifier(definition["recompense"] == {"niveaux": 1, "experience": 0}, "récompense : 1 niveau")
 	for quete in Catalogue.lister_quetes():
 		var textes: Dictionary = quete["textes"]
@@ -169,17 +171,17 @@ func _tester_repetable() -> void:
 	joueur.quetes.quete_rendue.connect(noter)
 	for cycle in [1, 2, 3]:
 		_verifier(joueur.quetes.situation(QUETE) == "a_donner" and joueur.quetes.accepter(QUETE)
-			and joueur.quetes.progres(QUETE) == 0, "cycle %d : proposée, repart à 0 / 10" % cycle)
-		_tuer(joueur.quetes, 4)
+			and joueur.quetes.progres(QUETE) == 0, "cycle %d : proposée, repart à 0 / 3" % cycle)
+		_tuer(joueur.quetes, 1)
 		if cycle == 2:
 			sauvegarde.sauvegarder(Vector3.ZERO, joueur)
 			joueur.free()
 			joueur = Joueur.new()
 			joueur.quetes.quete_rendue.connect(noter)
-			_verifier(sauvegarde.charger(joueur)["reussite"] and joueur.quetes.progres(QUETE) == 4
+			_verifier(sauvegarde.charger(joueur)["reussite"] and joueur.quetes.progres(QUETE) == 1
 				and joueur.quetes.nombre_rendues(QUETE) == 1 and joueur.quetes.situation(QUETE) == "en_cours",
-				"sauvegarde au milieu du cycle 2 : 4 / 10, rendue 1 fois")
-		_tuer(joueur.quetes, 6)
+				"sauvegarde au milieu du cycle 2 : 1 / 3, rendue 1 fois")
+		_tuer(joueur.quetes, VOULUS - 1)
 		var niveau: int = joueur.personnage.obtenir_niveau()
 		var rendue: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
 		var encore: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
@@ -227,16 +229,16 @@ func _tester_deroule() -> void:
 	_verifier(not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1, "rien à rendre : pas de récompense")
 	_tuer(quetes, 3)
 	_verifier(quetes.accepter(QUETE) and quetes.situation(QUETE) == "en_cours"
-		and quetes.progres(QUETE) == 0, "tués avant d'accepter : ne comptent pas (0 / 10)")
+		and quetes.progres(QUETE) == 0, "tués avant d'accepter : ne comptent pas (0 / 3)")
 	_verifier(not quetes.accepter(QUETE), "pas acceptée deux fois")
 	_tuer(quetes, 2, "troll")
 	_verifier(quetes.progres(QUETE) == 0, "une autre famille ne compte pas")
-	_tuer(quetes, 9)
-	_verifier(quetes.progres(QUETE) == 9 and not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1,
-		"9 / 10 : pas de récompense")
-	p.ajouter_experience(500)  # ce que donnent les 10 squelettes
+	_tuer(quetes, VOULUS - 1)
+	_verifier(quetes.progres(QUETE) == VOULUS - 1 and not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1,
+		"2 / 3 : pas de récompense")
+	p.ajouter_experience(500)  # ce que donnent des squelettes
 	_tuer(quetes, 3)
-	_verifier(quetes.situation(QUETE) == "a_rendre" and quetes.progres(QUETE) == 10, "objectif atteint : 10 / 10")
+	_verifier(quetes.situation(QUETE) == "a_rendre" and quetes.progres(QUETE) == VOULUS, "objectif atteint : 3 / 3")
 	var avant := _etat(p)
 	var niveau := p.obtenir_niveau()
 	var experience := p.obtenir_experience()

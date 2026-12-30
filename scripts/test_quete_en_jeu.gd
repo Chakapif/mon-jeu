@@ -9,6 +9,8 @@ extends SceneTree
 ## tournée directement vers la destination avant d'avancer ou de viser.
 
 const QUETE := "quete_squelettes"
+## Ce que demande la carte de jeu (décision du game designer, #62).
+const VOULUS := 3
 const AUTRE_SQUELETTE := "user://squelette_de_test.json"
 const ACCELERATION := 4  # le jeu tourne 4 fois plus vite, avec le même pas
 
@@ -198,7 +200,7 @@ func _tester_refus_puis_acceptation() -> void:
 	await _appuyer(KEY_ESCAPE)
 	var journal := await _lire_journal("quête acceptée")
 	_verifier("Trop de squelettes" in journal and "Donnée par : Maëlle" in journal
-		and "Squelettes tués : 0 / 10" in journal and "Récompense : 1 niveau" in journal,
+		and "Squelettes tués : 0 / 3" in journal and "Récompense : 1 niveau" in journal,
 		"journal : quête acceptée")
 
 
@@ -217,14 +219,14 @@ func _tester_chasse() -> void:
 	var identifiants := {}
 	var mort_faite := false
 	var premier_poste := Vector3.INF  # poste du premier squelette du monde abattu
-	while _quetes.progres(QUETE) < 10:
-		if _quetes.progres(QUETE) == 3 and not mort_faite:
+	while _quetes.progres(QUETE) < VOULUS:
+		if _quetes.progres(QUETE) == 1 and not mort_faite:
 			mort_faite = true
 			_scene.get_node("Player/CombatJoueur").recevoir_degats(100000)
 			await _attendre(0.5)
-			_verifier(_quetes.progres(QUETE) == 3 and _quetes.situation(QUETE) == "en_cours",
-				"mort du joueur : le décompte reste à 3 / 10")
-		if _quetes.progres(QUETE) == 9 and _hud.panneau_ouvert == null:
+			_verifier(_quetes.progres(QUETE) == 1 and _quetes.situation(QUETE) == "en_cours",
+				"mort du joueur : le décompte reste à 1 / 3")
+		if _quetes.progres(QUETE) == VOULUS - 1 and _hud.panneau_ouvert == null:
 			await _appuyer(KEY_J)
 		var cible: Node3D
 		var second_tour: bool = _quetes.progres(QUETE) == 2 and premier_poste != Vector3.INF
@@ -234,7 +236,7 @@ func _tester_chasse() -> void:
 		else:
 			cible = await _prochain_squelette()
 		if cible == null:
-			print("     aucune cible à %d / 10, joueur en %s" % [_quetes.progres(QUETE), _joueur.global_position])
+			print("     aucune cible à %d / 3, joueur en %s" % [_quetes.progres(QUETE), _joueur.global_position])
 			break
 		var avant := _quetes.progres(QUETE)
 		var poste := cible.global_position
@@ -249,17 +251,17 @@ func _tester_chasse() -> void:
 		if premier_poste == Vector3.INF and id_cible != "test_squelette_mage":
 			premier_poste = poste
 		identifiants[id_cible] = true
-		print("     %s (%s) tué : %d / 10, niveau %d" % [nom_cible, id_cible,
+		print("     %s (%s) tué : %d / 3, niveau %d" % [nom_cible, id_cible,
 			_quetes.progres(QUETE), _personnage.obtenir_niveau()])
 		if _quetes.progres(QUETE) == avant:
 			break
-	_verifier(_quetes.progres(QUETE) == 10, "10 squelettes tués au combat")
+	_verifier(_quetes.progres(QUETE) == VOULUS, "%d squelettes tués au combat" % VOULUS)
 	_verifier(reapparu_tue, "dont au moins un réapparu, tué une seconde fois")
 	_verifier(identifiants.size() >= 2, "identifiants différents comptés : %s" % [identifiants.keys()])
-	_verifier(_personnage.obtenir_niveau() == 11, "niveau après les 10 squelettes : %d" % _personnage.obtenir_niveau())
+	_verifier(_personnage.obtenir_niveau() == VOULUS + 1, "niveau après les squelettes : %d" % _personnage.obtenir_niveau())
 	var ouvert := _textes_journal()
 	print("     journal, objectif atteint : " + " | ".join(ouvert))
-	_verifier("Squelettes tués : 10 / 10" in ouvert and "Retourne voir Maëlle." in ouvert,
+	_verifier("Squelettes tués : 3 / 3" in ouvert and "Retourne voir Maëlle." in ouvert,
 		"journal resté ouvert, à jour tout seul")
 	await _appuyer(KEY_J)
 	_verifier(_pnj.etat_quete() == "a_rendre" and _pnj.get_node("Marque").text == "?", "« ? » au-dessus du PNJ")
@@ -287,11 +289,11 @@ func _tester_retour() -> void:
 		and _dialogue.bouton_accepter.visible and _personnage.obtenir_niveau() == niveau + 1,
 		"reparler : « %s », pas de seconde récompense" % _dialogue.texte.text)
 	await _cliquer(_dialogue.bouton_accepter)
-	_verifier(_quetes.situation(QUETE) == "en_cours" and _quetes.progres(QUETE) == 0, "nouveau cycle : 0 / 10")
+	_verifier(_quetes.situation(QUETE) == "en_cours" and _quetes.progres(QUETE) == 0, "nouveau cycle : 0 / 3")
 	await _cliquer(_dialogue.bouton_fermer)
 	_verifier(not _dialogue.est_ouvert(), "Fermer")
 	journal = await _lire_journal("deuxième cycle")
-	_verifier("Squelettes tués : 0 / 10" in journal and "Trop de squelettes × 1" in journal,
+	_verifier("Squelettes tués : 0 / 3" in journal and "Trop de squelettes × 1" in journal,
 		"journal : quête en cours et une ligne « × 1 »")
 	DirAccess.remove_absolute(AUTRE_SQUELETTE)
 
