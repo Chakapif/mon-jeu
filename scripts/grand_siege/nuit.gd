@@ -452,9 +452,10 @@ func vivants() -> Array[CharacterBody3D]:
 	return _vivants
 
 
-## Une place est gardée pour la brute qui monte avec le bélier, et pour le seigneur des morts.
+## Une place est gardée pour la brute qui monte avec le bélier, pour celle qui vient soulever la
+## herse, et pour le seigneur des morts.
 func place_libre() -> bool:
-	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() else 0
+	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() or suite.herse.attend_sa_brute() else 0
 	return vivants().size() + gardee < int(reglages["debout_max"])
 
 
