@@ -225,6 +225,8 @@ func _tester_armee() -> void:
 	_verifier(dehors, "son repère est dehors, là où ça commence : %s" % [repere])
 	_verifier(not str(etape.get("ou", "")).contains("là où tu es"), "son endroit ne dit pas « là où tu es » : « %s »" % etape.get("ou", ""))
 	var debut := _lignes.size()
+	# Un héros tué par les gardes revient au départ, loin de la butte : l'étape finirait par la fuite.
+	_joueur.get_node("CombatJoueur").intouchable = true
 	# Dehors : ils se lèvent.
 	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
 	_verifier(await _attendre(func() -> bool: return _a_vu("l'armée du tumulus se réveille"), 10.0), "dehors, l'armée se réveille")
