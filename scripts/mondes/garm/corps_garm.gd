@@ -30,6 +30,8 @@ const MORD_A := 0.5           # part de « bite » où la gueule se referme
 const HURLE_A := 2.6          # s dans « howl » : la tête est déjà levée
 ## Debout, d'après son allure : [au-delà de, geste, allure du geste], en m/s pour le modèle.
 const ALLURES := [[1.7, "gallop", 5.26], [0.75, "trot", 1.89], [0.12, "walk", 0.82]]
+## Son pelage est gris sur l'image : sous la lune, il virait au bleu.
+const PELAGE := Color(0.36, 0.33, 0.31)
 const TELEPORTE_M_S := 45.0
 const TOMBE_S := 0.7
 
@@ -55,6 +57,14 @@ func grandir(garrot_m: float) -> void:
 	_lecteur = _corps.find_children("*", "AnimationPlayer", true, false)[0]
 	_os = _corps.find_children("*", "Skeleton3D", true, false)[0]
 	_cou = _os.find_bone("neck_02")
+	for maille: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
+		for i in maille.mesh.get_surface_count():
+			var matiere := maille.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
+			if matiere.resource_name == "Garm":
+				matiere.albedo_color = PELAGE
+				matiere.metallic = 0.0
+				matiere.metallic_specular = 0.25
+				maille.set_surface_override_material(i, matiere)
 	for fiche: Array in GESTES.values():
 		_lecteur.get_animation(fiche[0]).loop_mode = Animation.LOOP_LINEAR if fiche[2] else Animation.LOOP_NONE
 	for fiche: Array in ALLURES:

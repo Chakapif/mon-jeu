@@ -14,7 +14,7 @@ const BRAISE := Color("d8561c")
 const TOUR_M := 0.24        # m : chaque tour se pose plus haut que le précédent
 const MODELE := "res://assets/lieux/gnipa/maillon.glb"
 const LONG_DU_MODELE := 3.23   # m, dans le sens de la chaîne
-const MONTE_M := 5.0         # les derniers mètres montent au collier
+const MONTE_M := 1.5         # elle passe sous son ventre et ne monte au collier qu'au bout
 const SERRE := 0.61         # d'un maillon à l'autre, en part de sa longueur
 
 var maillon_m := 0.55       # sa longueur
@@ -119,11 +119,10 @@ func _soulever_la_poussiere() -> CPUParticles3D:
 	grains.scale_amount_max = 1.2
 	var carre := QuadMesh.new()
 	carre.size = Vector2(0.6, 0.6)
-	var fumee := StandardMaterial3D.new()
-	fumee.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	fumee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fumee.albedo_texture = preload("res://assets/effets/particules/circle_05.png")
-	fumee.albedo_color = Color(0.5, 0.48, 0.52, 0.35)
+	var fumee := ShaderMaterial.new()
+	fumee.shader = preload("res://scripts/particule_douce.gdshader")
+	fumee.set_shader_parameter("image", preload("res://assets/effets/particules/smoke_04.png"))
+	grains.color = Color(0.36, 0.33, 0.32, 0.3)
 	carre.material = fumee
 	grains.mesh = carre
 	add_child(grains)

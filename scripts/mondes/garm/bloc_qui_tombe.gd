@@ -6,6 +6,7 @@ extends Node3D
 
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const Calques := preload("res://scripts/calques.gd")
+const DOUCE := preload("res://scripts/particule_douce.gdshader")
 const GRAIN := preload("res://assets/effets/particules/circle_05.png")
 const MODELE := "res://assets/lieux/gnipa/bloc.glb"
 const GROUPE := &"blocs_de_garm"
@@ -132,16 +133,6 @@ func _eclater() -> void:
 	get_tree().create_timer(1.4, false).timeout.connect(queue_free)
 
 
-static func _matiere(couleur: Color) -> StandardMaterial3D:
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.albedo_texture = GRAIN
-	matiere.albedo_color = couleur
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	return matiere
-
-
 func _neige(nombre: int, vie: float, taille: float) -> CPUParticles3D:
 	var grains := CPUParticles3D.new()
 	grains.emitting = false
@@ -150,7 +141,11 @@ func _neige(nombre: int, vie: float, taille: float) -> CPUParticles3D:
 	grains.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	var carre := QuadMesh.new()
 	carre.size = Vector2.ONE * taille
-	carre.material = _matiere(Color(0.82, 0.88, 0.96, 0.55))
+	var douce := ShaderMaterial.new()
+	douce.shader = DOUCE
+	douce.set_shader_parameter("image", GRAIN)
+	carre.material = douce
+	grains.color = Color(0.62, 0.68, 0.78, 0.5)
 	grains.mesh = carre
 	grains.scale_amount_min = 0.4
 	grains.scale_amount_max = 1.0
