@@ -7,9 +7,10 @@ extends RefCounted
 ## pousse sans fin. Vu à la porte ouest du château, environ une poursuite sur quinze.
 ## Le remède : un pas en arrière, un peu de travers, et il l'aborde autrement.
 ##
-##     if AreteCachee.retient(corps): direction = AreteCachee.degagement(corps.velocity)
+##     if AreteCachee.retient(corps): direction = AreteCachee.degager(corps)  # pendant RECUL_S
 
 const RECUL_S := 0.2
+const ECART_M := 0.05  # le reculer d'abord d'autant : sur l'arête, même un pas en arrière reste parfois collé
 const TRAVERS := 0.6  # radians au plus, d'un côté ou de l'autre
 
 
@@ -27,5 +28,8 @@ static func retient(corps: CharacterBody3D) -> bool:
 	return true
 
 
-static func degagement(elan: Vector3) -> Vector3:
-	return Vector3(-elan.x, 0.0, -elan.z).normalized().rotated(Vector3.UP, randf_range(-TRAVERS, TRAVERS))
+## L'écarte de l'arête et rend la direction à suivre pendant RECUL_S.
+static func degager(corps: CharacterBody3D) -> Vector3:
+	var arriere := Vector3(-corps.velocity.x, 0.0, -corps.velocity.z).normalized()
+	corps.global_position += arriere * ECART_M
+	return arriere.rotated(Vector3.UP, randf_range(-TRAVERS, TRAVERS))

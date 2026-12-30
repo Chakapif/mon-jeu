@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	_pnj.velocity += voulue * float(_reglages["vitesse"])
 	_pnj.move_and_slide()
 	if _recul_restant <= 0.0 and AreteCachee.retient(_pnj):
-		_recul = AreteCachee.degagement(_pnj.velocity)
+		_recul = AreteCachee.degager(_pnj)
 		_recul_restant = AreteCachee.RECUL_S
 	var reelle := _pnj.get_real_velocity()
 	var avance := Vector2(reelle.x, reelle.z).length() > float(_reglages["vitesse"]) * 0.3
