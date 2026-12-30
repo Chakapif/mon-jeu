@@ -28,6 +28,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
+const Sacs := preload("res://scripts/sacs.gd")
 const MemoireDuMonde := preload("res://scripts/histoire/memoire_du_monde.gd")
 
 var personnage: Personnage
@@ -116,6 +117,7 @@ func _init() -> void:
 	talents = Talents.new(personnage)
 	talents.points_remis.connect(_noter_talents_remis)
 	inventaire = Inventaire.new()
+	Sacs.ranger_plus_tard(self)  # la taille du sac, avec le compte
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
 	# Différé : en changeant d'arme, un objet n'est un instant nulle part.

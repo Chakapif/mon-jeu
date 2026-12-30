@@ -16,6 +16,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
+const Sacs := preload("res://scripts/sacs.gd")
 const COLONNES := ["gauche", "droite", "bas"]
 const ECART := 12
 const TAILLE_ICONE := 22
@@ -62,7 +63,11 @@ func montrer(cles: Array) -> bool:
 		ancienne.queue_free()
 	boutons.clear()
 	var par_sorte := {}
+	var sacs: Array = []  # les sacs à vendre (sacs.gd) : leur rubrique à eux
 	for cle: String in cles:
+		if Sacs.est_un_sac(cle):
+			sacs.append(cle)
+			continue
 		# La longue-vue a sa place à part : elle va avec les autres objets, sinon on ne la verrait pas.
 		var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
 		par_sorte.get_or_add("" if Equipement.emplacements_pour(sorte).is_empty() else sorte, []).append(cle)
@@ -80,6 +85,8 @@ func montrer(cles: Array) -> bool:
 	_equilibrer(hauteur_colonne if hauteur_colonne > 0.0 else hauteur_max)
 	if par_sorte.has(""):
 		_rubrique(_la_moins_remplie(), titre_autres, "", par_sorte[""])
+	if not sacs.is_empty():
+		_rubrique(_la_moins_remplie(), "Sacs", "", sacs)
 	for colonne in _colonnes.get_children():
 		if colonne.get_child_count() == 0:
 			colonne.free()
