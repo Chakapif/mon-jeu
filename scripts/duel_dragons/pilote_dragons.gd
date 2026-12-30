@@ -127,7 +127,8 @@ func voler(delta: float) -> void:
 
 ## Il plane : trop bas, ou Vorndrak trop haut, il file vers la tornade la plus proche qu'il
 ## peut atteindre ; dedans, il monte jusqu'au-dessus de Vorndrak, puis sort vers lui ; au sol,
-## il en rejoint une à pied. Sinon il se bat comme en vol (voler()), en planant.
+## il rejoint à pied le souffle chaud le plus proche, en s'écartant des tornades (elles
+## blessent à pied). Sinon il se bat comme en vol (voler()), en planant.
 var bas_m := 14.0          ## sous cette hauteur, il va remonter
 var au_dessus_m := 8.0     ## dans une tornade, il sort à tant au-dessus de Vorndrak
 var _remonte := false      # il est parti vers une tornade
@@ -152,9 +153,15 @@ func _voler_aux_tornades(vol: Node, volant: Node) -> void:
 			_marcher_vers(cible)
 		return
 	var proche: Node3D = _tornade_proche(tornades, ici)
-	if not vol.actif():  # au sol : à pied jusqu'à la plus proche
-		if proche != null:
-			_marcher_vers(proche.pied())
+	if not vol.actif():  # au sol : à pied jusqu'au souffle chaud le plus proche, loin des tornades
+		if tornades.jete(_heros):
+			return
+		var souffle: Node3D = tornades.souffle_proche(ici)
+		var danger := proche != null and Bulle.distance_a_plat(ici, proche.pied()) < float(tornades.reglages["rayon_m"]) + 6.0
+		if danger:
+			_marcher_vers(ici + (ici - proche.pied()) * Vector3(1, 0, 1))
+		elif souffle != null:
+			_marcher_vers(souffle.pied())
 		return
 	_remonte = _remonte or hauteur < bas_m or cible.y > ici.y + 10.0
 	if _remonte and proche != null:

@@ -746,15 +746,25 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var aux_tornades := false
 	b["sol"] = 0.0
 	b["tornades"] = 0
+	b["jetes"] = 0
+	b["souffles"] = 0
 	var portee_par := false
+	var jete_avant := false
+	var volait := true
 	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0 and b["s"] < _vol_max_s \
 			and b["s"] < LIMITE_EN_VOL_S:
 		aux_tornades = aux_tornades or _duel.vol_aux_tornades()
 		if aux_tornades:
-			# Aux tornades, retombé, il en rejoint une à pied : pas de nouveau tremplin.
+			# Aux tornades, retombé, il redécolle sur un souffle chaud : pas de nouveau tremplin.
 			var porte: bool = _duel.tornades.qui_porte(_heros) != null
 			b["tornades"] += int(porte and not portee_par)
 			portee_par = porte
+			var jete: bool = _duel.tornades.jete(_heros)
+			b["jetes"] += int(jete and not jete_avant)
+			jete_avant = jete
+			# Reparti en vol sans tornade : un souffle chaud.
+			b["souffles"] += int(vol.actif() and not volait and not porte)
+			volait = vol.actif() or porte
 			if not vol.actif() and not porte and _heros.is_on_floor():
 				b["sol"] += PAS
 		elif not vol.actif():
@@ -811,7 +821,8 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	combat.get_node("CoupAutomatique").frappe.disconnect(sur_auto)
 	combat.capacite_lancee.disconnect(sur_sort)
 	if aux_tornades:
-		print("     aux tornades : %d fois dans une tornade, %.0f s au sol" % [b["tornades"], b["sol"]])
+		print("     aux tornades : %d fois dans une tornade, %d fois jeté à pied, %d envols sur un souffle chaud, %.0f s au sol" % [
+			b["tornades"], b["jetes"], b["souffles"], b["sol"]])
 	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d par s ; %d coups automatiques (%d), sorts %s" % [
 		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
 		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), roundi((au_depart - vie.obtenir_pv()) / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])

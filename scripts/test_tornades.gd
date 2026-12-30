@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tornades.gd
 ##   … -- duree=600        le temps simulé pour la portée (300 s sinon)
 ##
-## Sans la carte : un sol plat, un héros réduit à ce que la tornade lit de lui. Le combat
+## Sans la carte : un sol plat, un héros réduit à ce que la tornade et le souffle chaud lisent
+## de lui (planant ou non, blessé, relancé). Le combat
 ## entier, au pilote, se joue dans test_duel_dragons.gd.
 
 const Tornades := preload("res://scripts/duel_dragons/tornades.gd")
@@ -29,6 +30,8 @@ func _lancer() -> void:
 			_duree = float(argument.trim_prefix("duree="))
 	await _toujours_a_portee()
 	await _aspire_et_relache()
+	await _a_pied_jete()
+	await _souffles_chauds()
 	_reglages_de_la_carte()
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 or _nb == 0 else 0)
@@ -46,11 +49,11 @@ func _images(nombre: int) -> void:
 		await physics_frame
 
 
-func _poser(qui: Array) -> Node3D:
+func _poser(qui: Array, sec := Callable()) -> Node3D:
 	var tornades := Tornades.new()
 	tornades.hasard.seed = 7
 	root.add_child(tornades)
-	tornades.preparer(func(_p: Vector3) -> float: return 0.0, qui, func(m: String) -> void: _journal.append(m))
+	tornades.preparer(func(_p: Vector3) -> float: return 0.0, qui, func(m: String) -> void: _journal.append(m), sec)
 	tornades.commencer()
 	return tornades
 
@@ -69,6 +72,11 @@ func _toujours_a_portee() -> void:
 			var p := Vector3(x * rayon / 8.0, 0.0, z * rayon / 8.0)
 			if p.length() <= rayon:
 				points.append(centre + p + Vector3.UP * float(r["garantie_m"]))
+	# Relancé par un souffle chaud, en haut de son bond : une tornade à portée aussi.
+	var bond := float(r["souffles"]["elan"]["hauteur_saut"])
+	for souffle: Node3D in tornades.souffles:
+		points.append(souffle.pied() + Vector3.UP * bond * 0.9)
+	_verifier(tornades.souffles.size() == int(r["souffles"]["nombre"]), "%d souffles chauds autour du lac" % tornades.souffles.size())
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 3
 	var pire := INF
@@ -93,7 +101,7 @@ func _toujours_a_portee() -> void:
 	var annoncees := _journal.filter(func(m: String) -> bool: return "le vent se lève" in m).size()
 	print("     %.0f s : %d nées, %d éteintes dont %d par Vorndrak, %d annonces, jamais moins de %d vives" % [
 		_duree, nees, eteintes, eteintes_par_lui, annoncees, moins])
-	_verifier(trous == 0, "toujours une tornade à portée de vol plané, de %d points, à %.0f m du sol (%d manques)" % [
+	_verifier(trous == 0, "toujours une tornade à portée de vol plané, de %d points, à %.0f m du sol, et du haut des souffles chauds (%d manques)" % [
 		points.size(), float(r["garantie_m"]), trous])
 	_verifier(moins >= int(r["nombre"]) - 1 and moins >= 3, "jamais deux éteintes à la fois : au moins %d vives" % moins)
 	_verifier(eteintes_par_lui > 0 and eteintes > eteintes_par_lui, "Vorndrak en éteint (%d), le temps aussi (%d)" % [
@@ -107,8 +115,8 @@ func _toujours_a_portee() -> void:
 	await _images(2)
 
 
-# Un héros posé dans sa colonne monte en tournant, vite ; une touche de course tenue l'en
-# fait sortir. Au journal : entrée, sortie, hauteur gagnée.
+# Un héros qui plane dans sa colonne monte en tournant, vite ; une touche de course tenue
+# l'en fait sortir, et il repart en planant. Au journal : entrée, sortie, hauteur gagnée.
 func _aspire_et_relache() -> void:
 	_journal.clear()
 	var heros := _heros()
@@ -116,9 +124,11 @@ func _aspire_et_relache() -> void:
 	var tornades := _poser([heros])
 	var tornade: Node3D = tornades.vives()[0]
 	var r: Dictionary = tornades.reglages
+	_vol(heros).vole = true
 	heros.global_position = tornade.pied() + Vector3(1.0, 0.5, 0.0)
 	await _images(3)
-	_verifier(tornade.porte(heros) and not heros.is_physics_processing(), "pris au pied, à pied")
+	_verifier(tornade.porte(heros) and not heros.is_physics_processing() and not _vol(heros).vole,
+		"pris en planant, au ras du sol : son vol s'arrête, elle le porte")
 	var depart := heros.global_position
 	var tours := 0.0
 	var avant := atan2(heros.global_position.x - tornade.pied().x, heros.global_position.z - tornade.pied().z)
@@ -137,7 +147,8 @@ func _aspire_et_relache() -> void:
 		if not tornade.porte(heros):
 			sorti = i * PAS
 			break
-	_verifier(sorti > 0.0 and sorti < 1.5 and heros.is_physics_processing(), "une touche tenue, il sort en %.1f s, rendu à lui-même" % sorti)
+	_verifier(sorti > 0.0 and sorti < 1.5 and heros.is_physics_processing() and _vol(heros).vole
+		and _vol(heros).origine == "tornade", "une touche tenue, il sort en %.1f s et repart en planant" % sorti)
 	_verifier(_journal.any(func(m: String) -> bool: return m.begins_with("entrée dans la tornade"))
 		and _journal.any(func(m: String) -> bool: return m.begins_with("sortie de la tornade") and "m gagnés" in m),
 		"au journal : entrée et sortie, hauteur gagnée")
@@ -146,7 +157,7 @@ func _aspire_et_relache() -> void:
 	heros.set_physics_process(true)
 	heros.global_position = tornade.pied() + Vector3(0.5, 3.0, 0.0)
 	await _images(3)
-	_verifier(not tornade.porte(heros), "elle ne le reprend pas tout de suite")
+	_verifier(not tornade.porte(heros) and not tornade.jete_en_cours(heros), "elle ne le reprend pas tout de suite")
 	await _images(int(float(r["reprend_apres_s"]) / PAS) + 5)
 	_verifier(tornade.porte(heros), "un peu plus tard, si")
 	# Vorndrak ne l'éteint pas tant qu'elle porte quelqu'un.
@@ -155,6 +166,7 @@ func _aspire_et_relache() -> void:
 	await _images(120)
 	# Éteinte, elle rend ceux qu'elle portait.
 	heros.set_meta("direction", Vector3.ZERO)
+	_vol(heros).vole = true
 	heros.global_position = tornade.pied() + Vector3(0.5, 3.0, 0.0)
 	await _images(int(float(r["reprend_apres_s"]) / PAS) + 5)
 	var portait: bool = tornade.porte(heros)
@@ -166,7 +178,73 @@ func _aspire_et_relache() -> void:
 	await _images(2)
 
 
-# Ce que la tornade lit d'un héros : sa position, sa physique, la direction qu'il tient.
+# Venu à pied, il n'est pas aspiré : il perd une part de sa vie et il est projeté loin de l'axe.
+func _a_pied_jete() -> void:
+	_journal.clear()
+	var heros := _heros()
+	root.add_child(heros)
+	var tornades := _poser([heros])
+	var tornade: Node3D = tornades.vives()[0]
+	var r: Dictionary = tornades.reglages
+	var depart := tornade.pied() + Vector3(1.5, 0.0, 0.0)
+	heros.global_position = depart
+	await _images(3)
+	var combat: Node = heros.get_node("CombatJoueur")
+	_verifier(not tornade.porte(heros) and tornade.jete_en_cours(heros) and not heros.is_physics_processing()
+		and is_equal_approx(combat.recu, float(r["blesse_part"])),
+		"à pied : pas emporté, blessé de %.0f %% de sa vie et jeté" % (combat.recu * 100.0))
+	var plus_haut := 0.0
+	for i in int(float(r["jet_s"]) / PAS) + 10:
+		await physics_frame
+		plus_haut = maxf(plus_haut, heros.global_position.y)
+	var loin := Vector2(heros.global_position.x - depart.x, heros.global_position.z - depart.z).length()
+	_verifier(loin > float(r["jet_m"]) - 1.5 and plus_haut > float(r["jet_haut_m"]) * 0.8 and heros.is_physics_processing()
+		and not tornade.jete_en_cours(heros) and not _vol(heros).vole,
+		"jeté à %.0f m, %.0f m de haut au plus, puis rendu à lui-même, au sol" % [loin, plus_haut])
+	_verifier(_journal.any(func(m: String) -> bool: return "blessé" in m and "jeté" in m), "au journal : blessé et jeté")
+	tornades.arreter()
+	tornades.queue_free()
+	heros.queue_free()
+	await _images(2)
+
+
+# Tombé au sol, on redécolle sur un souffle chaud, sur la terre ferme ; il ne blesse pas.
+func _souffles_chauds() -> void:
+	_journal.clear()
+	var heros := _heros()
+	root.add_child(heros)
+	var centre_x: float = JSON.parse_string(FileAccess.get_file_as_string(Tornades.CHEMIN))["centre"][0]
+	var tornades := _poser([heros], func(p: Vector3) -> bool: return p.x > centre_x)
+	var r: Dictionary = tornades.reglages
+	for tornade: Node3D in tornades.tornades:  # ici, seul le souffle compte
+		tornade.joueurs = []
+	var secs := tornades.souffles.all(func(s: Node3D) -> bool: return s.pied().x > centre_x)
+	_verifier(not tornades.souffles.is_empty() and secs, "%d souffles chauds, tous sur la terre ferme" % tornades.souffles.size())
+	var souffle: Node3D = tornades.souffles[0]
+	heros.global_position = souffle.pied() + Vector3(0.5, 0.0, 0.0)
+	await _images(3)
+	var vol: Node = _vol(heros)
+	_verifier(vol.vole and vol.origine == "souffle chaud" and is_equal_approx(float(vol.propres["hauteur_saut"]),
+		float(r["souffles"]["elan"]["hauteur_saut"])) and heros.get_node("CombatJoueur").recu == 0.0,
+		"à pied sur un souffle chaud : il redécolle (bond de %.0f m), sans blessure" % float(vol.propres.get("hauteur_saut", 0.0)))
+	_verifier(_journal.any(func(m: String) -> bool: return m.begins_with("souffle chaud") and "redécolle" in m),
+		"au journal : souffle chaud, il redécolle")
+	# En planant, il ne le relance pas.
+	vol.origine = ""
+	await _images(int(float(r["souffles"]["reprend_apres_s"]) / PAS) + 5)
+	_verifier(vol.origine == "", "qui plane déjà n'est pas relancé")
+	tornades.arreter()
+	tornades.queue_free()
+	heros.queue_free()
+	await _images(2)
+
+
+func _vol(heros: Node) -> Node:
+	return heros.get_node("VolPlane")
+
+
+# Ce que la tornade lit d'un héros : sa position, sa physique, la direction qu'il tient, son
+# vol (plane-t-il ?) et sa vie (la part reçue).
 func _heros() -> CharacterBody3D:
 	var script := GDScript.new()
 	script.source_code = """extends CharacterBody3D
@@ -180,7 +258,40 @@ func direction_demandee() -> Vector3:
 	var heros := CharacterBody3D.new()
 	heros.set_script(script)
 	heros.name = "Heros"
+	var vol := Node.new()
+	vol.name = "VolPlane"
+	vol.set_script(_script("""extends Node
+var vole := false
+var origine := ""
+var propres := {}
+func actif() -> bool:
+	return vole
+func arreter(_pourquoi := "") -> void:
+	vole = false
+func decoller(p := {}, _combat := false, o := "?") -> void:
+	vole = true
+	propres = p
+	origine = o
+"""))
+	heros.add_child(vol)
+	var combat := Node.new()
+	combat.name = "CombatJoueur"
+	combat.set_script(_script("""extends Node
+var recu := 0.0
+func est_vivant() -> bool:
+	return true
+func recevoir_part_de_vie(part: float, _attaque := "") -> void:
+	recu += part
+"""))
+	heros.add_child(combat)
 	return heros
+
+
+func _script(source: String) -> GDScript:
+	var script := GDScript.new()
+	script.source_code = source
+	script.reload()
+	return script
 
 
 # Seule la carte d'essai les a.

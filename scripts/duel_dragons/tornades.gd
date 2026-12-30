@@ -11,17 +11,22 @@ extends Node3D
 ## renaissent ailleurs dans leur secteur, le vent levé au sol d'abord. Vorndrak éteint celle
 ## qu'il traverse, sauf s'il en manque déjà une : d'où qu'on soit, à « garantie_m » au-dessus
 ## du sol et plus haut, une tornade reste à portée de vol plané (a_portee()).
-## Au sol, ce n'est pas la mort : on en rejoint une à pied, exposé.
+## Un héros à pied n'est pas aspiré : il est blessé et projeté. Tombé au sol, on redécolle sur
+## un souffle chaud (souffle_chaud.gd) : « souffles », sur la terre ferme autour du lac,
+## immobiles, inoffensifs, repérables de tout le combat.
 ## Au journal (« [duel] ») : tornade annoncée, née, éteinte, entrée, sortie, hauteur gagnée,
-## temps passé au sol. Réglages : bdd/data/tornades.json.
+## jeté à pied, souffle chaud, temps passé au sol. Réglages : bdd/data/tornades.json.
 
 const Tornade := preload("res://scripts/duel_dragons/tornade.gd")
+const Souffle := preload("res://scripts/duel_dragons/souffle_chaud.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const CHEMIN := "res://scripts/bdd/data/tornades.json"
 const SYSTEME := "tornades_vorndrak"
 
 var reglages: Dictionary
 var duel: Node                 # duel_dragons.gd, ou null (tests)
 var tornades: Array[Node3D] = []
+var souffles: Array[Node3D] = []
 var hasard := RandomNumberGenerator.new()
 ## (Vector3) -> float : la hauteur du sol sous un point.
 var sol: Callable
@@ -32,6 +37,7 @@ var engage := false
 var _repos := {}        # tornade -> secondes avant d'annoncer la suivante, dans son secteur
 var _au_sol := {}       # joueur -> secondes au sol depuis son dernier vol
 var _noter_ici: Callable
+var _sec: Callable      # (Vector3) -> bool : la terre ferme, pour un souffle chaud
 
 
 static func actif() -> bool:
@@ -47,11 +53,13 @@ func _ready() -> void:
 	top_level = true
 
 
-## Sans duel : [param sol_sous] (Vector3) -> float, [param qui] : ceux qu'elles prennent.
-func preparer(sol_sous: Callable, qui: Array, noter := Callable()) -> void:
+## Sans duel : [param sol_sous] (Vector3) -> float, [param qui] : ceux qu'elles prennent ;
+## [param sec] (Vector3) -> bool : un souffle chaud peut-il être là (au sol) ? Partout sinon.
+func preparer(sol_sous: Callable, qui: Array, noter := Callable(), sec := Callable()) -> void:
 	sol = sol_sous
 	joueurs = qui
 	_noter_ici = noter
+	_sec = sec
 
 
 ## Le duel en vol commence : elles naissent toutes, chacune dans son secteur.
@@ -59,6 +67,7 @@ func commencer() -> void:
 	if engage:
 		return
 	engage = true
+	_poser_les_souffles()
 	for i in int(reglages["nombre"]):
 		var tornade := Tornade.new()
 		tornade.name = "Tornade%d" % i
@@ -74,9 +83,13 @@ func commencer() -> void:
 		tornade.entree.connect(func(joueur: Node3D) -> void: _entrer(i, joueur))
 		tornade.sortie.connect(func(_joueur: Node3D, montee: float) -> void:
 			_noter("sortie de la tornade %d : %.0f m gagnés" % [i, montee]))
+		tornade.jete.connect(func(joueur: Node3D, part: float, loin: float) -> void:
+			_noter("tornade %d : à pied en %s, blessé (%.0f %% de sa vie) et jeté à %.0f m" % [
+				i, _lieu(joueur.global_position), part * 100.0, loin]))
 		tornades.append(tornade)
 		_naitre(tornade, true)
-	_noter("%d tornades autour du lac : le vol de combat n'a plus de fin, on plane et on remonte avec elles" % tornades.size())
+	_noter("%d tornades autour du lac, %d souffles chauds sur ses rives : on plane, on remonte dans une tornade, à pied on redécolle sur un souffle" % [
+		tornades.size(), souffles.size()])
 
 
 ## Vorndrak mort, ou l'essai fini : tout s'éteint, et qui était dedans repart en planant.
@@ -88,6 +101,9 @@ func arreter() -> void:
 		tornade.tout_lacher()
 		tornade.queue_free()
 	tornades.clear()
+	for souffle in souffles:
+		souffle.queue_free()
+	souffles.clear()
 	_repos.clear()
 	_noter("les tornades se défont")
 
@@ -176,6 +192,8 @@ func _place(secteur: int) -> Vector3:
 		for autre in tornades:
 			if autre.etat != Tornade.Etat.ETEINTE and autre.get_meta("secteur") != secteur:
 				proche = minf(proche, Vector2(autre.pied().x - point.x, autre.pied().z - point.z).length())
+		for souffle in souffles:  # et loin des souffles chauds, où l'on marche
+			proche = minf(proche, Vector2(souffle.pied().x - point.x, souffle.pied().z - point.z).length())
 		if proche >= float(reglages["ecart_min_m"]):
 			meilleur = point
 			break
@@ -220,11 +238,53 @@ func vorndrak_passe(point: Vector3) -> bool:
 
 
 func _entrer(i: int, joueur: Node3D) -> void:
+	_noter("entrée dans la tornade %d en %s, à %.0f m du sol" % [i, _lieu(joueur.global_position),
+		joueur.global_position.y - _sol(joueur.global_position)])
+	_au_sol[joueur] = 0.0
+
+
+# Un par part du tour du lac, sur la terre ferme : le plus près des « loin_m » qui tient.
+func _poser_les_souffles() -> void:
+	var r: Dictionary = reglages["souffles"]
+	var nombre := int(r["nombre"])
+	for k in nombre:
+		var angle := (k + 0.5) * TAU / float(nombre) + float(r["decalage_deg"]) * PI / 180.0
+		for loin: float in r["loin_m"]:
+			var plat := _centre() + Vector3(sin(angle), 0.0, cos(angle)) * loin
+			var ou := Vector3(plat.x, _sol(plat), plat.z)
+			if _sec.is_valid() and not _sec.call(ou):
+				continue
+			var souffle := Souffle.new()
+			souffle.name = "Souffle%d" % souffles.size()
+			souffle.reglages = reglages
+			souffle.joueurs = joueurs
+			add_child(souffle)
+			souffle.global_position = ou
+			var n := souffles.size()
+			souffle.envol.connect(func(joueur: Node3D) -> void: _souffler(n, joueur))
+			souffles.append(souffle)
+			break
+
+
+func _souffler(n: int, joueur: Node3D) -> void:
 	var au_sol: float = _au_sol.get(joueur, 0.0)
-	_noter("entrée dans la tornade %d en %s, à %.0f m du sol%s" % [i, _lieu(joueur.global_position),
-		joueur.global_position.y - _sol(joueur.global_position),
+	_noter("souffle chaud %d en %s : il redécolle%s" % [n, _lieu(joueur.global_position),
 		", après %.0f s au sol" % au_sol if au_sol > 0.5 else ""])
 	_au_sol[joueur] = 0.0
+
+
+## Le souffle chaud le plus proche de [param point], à plat ; null s'il n'y en a aucun.
+func souffle_proche(point: Vector3) -> Node3D:
+	var meilleur: Node3D = null
+	for souffle in souffles:
+		if meilleur == null or Bulle.distance_a_plat(point, souffle.pied()) < Bulle.distance_a_plat(point, meilleur.pied()):
+			meilleur = souffle
+	return meilleur
+
+
+## Vrai si une tornade le jette en ce moment.
+func jete(joueur: Node3D) -> bool:
+	return tornades.any(func(t: Node3D) -> bool: return t.jete_en_cours(joueur))
 
 
 # Au sol, ni en vol ni emporté : le temps compte.
@@ -235,7 +295,7 @@ func _compter_le_sol(delta: float) -> void:
 		var vol := joueur.get_node_or_null("VolPlane")
 		if (vol == null or not vol.actif()) and qui_porte(joueur) == null and joueur.is_on_floor():
 			if _au_sol.get(joueur, 0.0) == 0.0:
-				_noter("au sol : il faut rejoindre une tornade à pied")
+				_noter("au sol en %s : il faut rejoindre un souffle chaud à pied" % _lieu(joueur.global_position))
 			_au_sol[joueur] = _au_sol.get(joueur, 0.0) + delta
 
 
@@ -251,8 +311,10 @@ func _suivre_le_duel() -> void:
 		var vol: Node = duel.joueur.get_node_or_null("VolPlane")
 		if vif and duel._cethiel_vaincue() and vol != null and vol.en_vol_de_combat():
 			var attaques: Node = duel.attaques
-			# Le sol sous les îles, jamais leur dessus (dragon_attaques.gd).
-			preparer(func(p: Vector3) -> float: return attaques._hauteur_du_sol(p.x, p.z), [duel.joueur], duel.noter)
+			var eau := float(attaques.reglages["mur"]["niveau_eau_m"]) + float(reglages["souffles"]["sec_m"])
+			# Le sol sous les îles, jamais leur dessus (dragon_attaques.gd) ; un souffle hors de l'eau.
+			preparer(func(p: Vector3) -> float: return attaques._hauteur_du_sol(p.x, p.z), [duel.joueur], duel.noter,
+				func(p: Vector3) -> bool: return p.y >= eau)
 			commencer()
 	elif not vif or not duel._cethiel_vaincue():
 		arreter()

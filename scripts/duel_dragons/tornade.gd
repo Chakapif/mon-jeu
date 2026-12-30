@@ -3,9 +3,10 @@ extends Node3D
 ## tornade.gd — Une tornade du duel contre Vorndrak : du sol jusqu'au-dessus de lui
 ## =============================================================================
 ## Posée et menée par tornades.gd. Elle naît du sol (le vent se lève d'abord, « annonce »),
-## vit, dérive lentement, puis s'éteint. Qui entre dans sa colonne, à pied comme en l'air,
-## est aspiré en tournant autour de son axe, vite, jusqu'en haut ; une touche de course
-## tenue l'en écarte, et passé le bord il repart en planant, avec un petit bond.
+## vit, dérive lentement, puis s'éteint. Qui entre dans sa colonne en planant est aspiré en
+## tournant autour de son axe, vite, jusqu'en haut ; une touche de course tenue l'en écarte,
+## et passé le bord il repart en planant, avec un petit bond. Un héros à pied n'est pas
+## aspiré : blessé, il est projeté loin de l'axe (pour redécoller : souffle_chaud.gd).
 ## Même famille que les courants d'air du Griffon (boss_final/air/courant_air.gd) : le
 ## joueur emporté n'a plus sa physique (player.gd arrêté), le reste du héros marche
 ## (sorts, tir, bouclier). Ici pas de trajet fixé : c'est lui qui choisit quand sortir.
@@ -16,6 +17,8 @@ signal eteinte(pourquoi: String)
 signal entree(joueur: Node3D)
 ## [param montee] : mètres gagnés dedans.
 signal sortie(joueur: Node3D, montee: float)
+## Venu à pied : blessé de [param part] de sa vie, jeté à [param loin] mètres.
+signal jete(joueur: Node3D, part: float, loin: float)
 
 enum Etat { ANNONCE, VIVE, ETEINTE }
 
@@ -37,6 +40,7 @@ var vie_s := 60.0
 
 var _portes := {}     # joueur -> [angle, écart à l'axe, hauteur d'entrée]
 var _lache := {}      # joueur -> secondes avant de pouvoir le reprendre
+var _jetes := {}      # joueur -> [départ, arrivée, part du vol faite]
 var _colonne: Node3D
 var _poussiere: CPUParticles3D
 var _debris: CPUParticles3D
@@ -133,10 +137,15 @@ func _physics_process(delta: float) -> void:
 	if etat == Etat.VIVE:
 		for joueur: Node3D in joueurs:
 			if is_instance_valid(joueur) and not porte(joueur) and not _lache.has(joueur) \
-					and dedans(joueur.global_position) and _libre(joueur):
-				_emporter(joueur)
+					and not _jetes.has(joueur) and dedans(joueur.global_position) and _libre(joueur):
+				if planant(joueur):
+					_emporter(joueur)
+				else:
+					_jeter(joueur)
 	for joueur: Node3D in _portes.keys():
 		_porter(joueur, delta)
+	for joueur: Node3D in _jetes.keys():
+		_voler_jete(joueur, delta)
 
 
 func _process(delta: float) -> void:
@@ -161,13 +170,61 @@ func _libre(joueur: Node3D) -> bool:
 	return joueur.is_physics_processing() and (combat == null or combat.est_vivant())
 
 
+## Vrai s'il plane (ou vole) : elle le prend. À pied, elle le jette.
+static func planant(joueur: Node3D) -> bool:
+	var vol := joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.actif()
+
+
+# À pied : une part de sa vie, et il est jeté loin de l'axe, en arc, sans rien pouvoir y faire.
+func _jeter(joueur: Node3D) -> void:
+	var ecart := (joueur.global_position - global_position) * Vector3(1, 0, 1)
+	if ecart.length() < 0.2:
+		ecart = Vector3(sin(_hasard.randf() * TAU), 0.0, cos(_hasard.randf() * TAU))
+	var loin := float(reglages["jet_m"])
+	var plat := joueur.global_position + ecart.normalized() * loin
+	var arrivee := Vector3(plat.x, sol.call(plat) if sol.is_valid() else joueur.global_position.y, plat.z)
+	_jetes[joueur] = [joueur.global_position, arrivee, 0.0]
+	joueur.set_physics_process(false)
+	joueur.velocity = Vector3.ZERO
+	var lecteur := joueur.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if lecteur != null and lecteur.has_animation(CLIP):
+		lecteur.play(CLIP, 0.1)
+	var part := float(reglages["blesse_part"])
+	var combat := joueur.get_node_or_null("CombatJoueur")
+	if combat != null:
+		combat.recevoir_part_de_vie(part, "tornade")
+	jete.emit(joueur, part, loin)
+
+
+# Une image de son vol forcé : un arc jusqu'au sol, loin d'elle.
+func _voler_jete(joueur: Node3D, delta: float) -> void:
+	if not is_instance_valid(joueur):
+		_jetes.erase(joueur)
+		return
+	var jet: Array = _jetes[joueur]
+	jet[2] = minf(jet[2] + delta / maxf(float(reglages["jet_s"]), 0.1), 1.0)
+	var t: float = jet[2]
+	joueur.global_position = (jet[0] as Vector3).lerp(jet[1], t) + Vector3.UP * 4.0 * float(reglages["jet_haut_m"]) * t * (1.0 - t)
+	var combat := joueur.get_node_or_null("CombatJoueur")
+	if t >= 1.0 or combat != null and not combat.est_vivant():
+		_jetes.erase(joueur)
+		_lache[joueur] = float(reglages["reprend_apres_s"])
+		joueur.velocity = Vector3.ZERO
+		joueur.set_physics_process(true)
+		if joueur.has_method("reprendre_animation"):
+			joueur.reprendre_animation()
+
+
+func jete_en_cours(joueur: Node3D) -> bool:
+	return _jetes.has(joueur)
+
+
 func _emporter(joueur: Node3D) -> void:
 	var ecart := joueur.global_position - global_position
 	_portes[joueur] = [atan2(ecart.x, ecart.z), minf(Vector2(ecart.x, ecart.z).length(), float(reglages["rayon_porte_m"])),
 		joueur.global_position.y, 0.0]
-	var vol := joueur.get_node_or_null("VolPlane")
-	if vol != null and vol.actif():
-		vol.arreter("pris par une tornade")
+	joueur.get_node("VolPlane").arreter("pris par une tornade")
 	joueur.set_physics_process(false)
 	joueur.velocity = Vector3.ZERO
 	var lecteur := joueur.get_node_or_null("AnimationPlayer") as AnimationPlayer
@@ -229,6 +286,10 @@ func tout_lacher() -> void:
 		if is_instance_valid(joueur):
 			lacher(joueur, true)
 	_portes.clear()
+	for joueur in _jetes.keys():
+		if is_instance_valid(joueur):
+			joueur.set_physics_process(true)
+	_jetes.clear()
 
 
 func _exit_tree() -> void:
