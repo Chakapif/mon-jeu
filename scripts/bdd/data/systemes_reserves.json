@@ -19,6 +19,7 @@
 	"_permis": "« x? » : la carte x a le droit de l'allumer dans son propre dossier ; sans cela il y reste éteint, même si elle reprend les réglages d'une carte où il est allumé.",
 	"vagues_solides": ["essai"],
 	"geants_vague": ["essai", "jeanzantest?"],
+	"horloge_du_monde": ["essai"],
 	"controles": ["essai"],
 	"particules_hors_de_vue": ["essai", "jeanzantest?"],
 	"heros_rodeur": ["essai"],

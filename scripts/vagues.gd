@@ -1,11 +1,13 @@
 extends Node3D
-## Vagues de squelettes, lancées à la main (/vague au terminal de test). Règles et
+## Vagues de squelettes. Sur la carte d'essai, elles viennent seules (vague_seule.gd,
+## horloge_du_monde.gd) ; /vague au terminal de test en lance une série. Règles et
 ## nombres repris du brouillon « combat auto » de Chakapif ; les réglages sont
 ## dans data/vagues.json. Ce sont les ennemis ordinaires (ennemi.gd, pnjs.json) :
 ## expérience, butin et quêtes marchent comme ailleurs.
 ##
-## Aucune vague ne part toute seule : seule une série lancée puis quittée reprend,
-## au début de la même vague (Joueur.vague, dans la sauvegarde de la carte).
+## Une vague venue seule (« seule ») ne s'enchaîne pas, ne dit rien à l'écran et vise le
+## château : venir(), fiches() et replier() la font entrer, la décrivent et la retirent.
+## Une série de /vague quittée reprend au début de sa vague (Joueur.vague, dans la partie).
 ##
 ## Chaque vague est plus forte que la précédente : renfort(), appliqué à la vie et
 ## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()). Ils frappent à
@@ -27,6 +29,7 @@ signal vague_preparee(numero: int, composition: Array)
 signal vague_commencee(numero: int)
 signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
+signal ennemi_venu(ennemi: Node3D)  # d'une vague venue seule
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -39,6 +42,7 @@ const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vie
 const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
 
 var numero := 0  # 0 : aucune série en cours
+var seule := false  # la vague en cours est venue d'elle-même
 
 var _joueur: CharacterBody3D
 var _a_creer: Array[String] = []
@@ -46,6 +50,9 @@ var _rapides: Array[bool] = []  # même ordre que _a_creer
 var _vivants: Array = []
 var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
+var _gardees: Array = []        # ce qui doit encore entrer d'une vague venue seule : voir fiches()
+var _en_chute := {}             # clé de retenue -> fiche de celui qui sortira du cratère
+var _sans_suite := false        # une série d'avant l'horloge : elle finit sa vague, sans plus
 var _chutes: Array = []         # météorites de la série : un ennemi sort de chacune
 var _arrivees := {}  # id de PNJ -> comment il vient à cette vague, voir faire_arriver()
 var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe dès qu'il peut
@@ -75,6 +82,7 @@ func _ready() -> void:
 func _reprendre() -> void:
 	if get_node("/root/Joueur").vague > 0:
 		lancer(get_node("/root/Joueur").vague)
+		_sans_suite = Catalogue.systeme_actif("horloge_du_monde")
 
 
 ## Par combien la vague [param n] multiplie la vie ("vie_par_vague") ou les
@@ -105,7 +113,7 @@ func en_cours() -> bool:
 
 ## Nombre de squelettes de vague encore debout ou à venir.
 func restants() -> int:
-	return _vivants.size() + _a_creer.size()
+	return _vivants.size() + _a_creer.size() + _gardees.size() + _en_chute.size()
 
 
 func ennemis_vivants() -> Array:
@@ -114,8 +122,11 @@ func ennemis_vivants() -> Array:
 
 ## Lance la série à la vague [param depart] ; remplace une série en cours.
 func lancer(depart := 1) -> void:
+	if seule:
+		arreter()
 	_noter_l_abandon()
 	_retirer_les_ennemis()
+	_sans_suite = false
 	numero = maxi(depart, 1)
 	_noter(numero)
 	_suite_dans = float(Catalogue.reglages_vagues()["delai_premiere"])
@@ -132,6 +143,7 @@ func arreter() -> void:
 	_suite_dans = -1.0
 	_noter(0)
 	serie_arretee.emit(dernier)
+	seule = false
 
 
 # Carte quittée, ou partie fermée, au milieu d'une vague.
@@ -168,6 +180,97 @@ func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
 	_vivants.append(ennemi)
+	if seule:
+		ennemi_venu.emit(ennemi)
+
+
+# --- Une vague venue seule (vague_seule.gd) ----------------------------------------------
+
+## Qui viendrait à la vague [param n], sans rien lancer : une fiche par ennemi, {"id",
+## "vie" (part), "rapide", "arrivee"}. « lieu », [x, y, z], s'y ajoute avant venir().
+func composer(n: int) -> Array:
+	seule = true
+	_composer(n)
+	var prevus: Array = []
+	for i in _a_creer.size():
+		prevus.append({"id": _a_creer[i], "vie": 1.0, "rapide": _rapides[i],
+			"arrivee": _arrivees.get(_a_creer[i], Renforts.arrivee(n, _a_creer[i])).duplicate(true)})
+	_a_creer.clear()
+	_rapides.clear()
+	_arrivees.clear()
+	seule = false
+	return prevus
+
+
+## Fait entrer [param qui], un par image. [param nouvelle] : faux si elle avait déjà
+## commencé, quittée ou laissée derrière soi.
+func venir(n: int, qui: Array, nouvelle: bool) -> void:
+	numero = n
+	seule = true
+	_suite_dans = -1.0
+	_tours = Renforts.tours(n)
+	_gardees = qui.duplicate()
+	for fiche: Dictionary in _gardees:
+		_precharger(fiche["id"])
+	_duree = 0.0
+	_nombre = _gardees.size()
+	get_node("/root/Debug").noter("vagues", "vague %d %s : %d ennemis" % [n, "venue seule" if nouvelle else "reprise", _nombre])
+	if nouvelle:
+		vague_commencee.emit(n)
+
+
+## Un seul, avant les autres : un éclaireur de la vague [param n].
+func poser(fiche: Dictionary, n: int) -> Node3D:
+	var avant := numero
+	numero = n
+	var ennemi := _placer_une_fiche(fiche)
+	numero = avant
+	return ennemi
+
+
+## Ceux qui restent, là où ils sont.
+func fiches() -> Array:
+	var restent: Array = _gardees + _en_chute.values()
+	for ennemi: Node3D in _vivants:
+		if is_instance_valid(ennemi) and ennemi.est_vivant():
+			var ou := ennemi.global_position.snappedf(0.01)
+			restent.append({"id": ennemi.id_pnj, "rapide": ennemi.get_meta("rapide", false), "arrivee": {},
+				"vie": snappedf(float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max, 0.001), "lieu": [ou.x, ou.y, ou.z]})
+	return restent
+
+
+## Plus personne en scène, mais rien n'est fini. Les corps tombés restent à fouiller.
+func replier() -> void:
+	for ennemi in _vivants:
+		if is_instance_valid(ennemi):
+			_retirer(ennemi)
+	_oublier_ceux_qui_viennent()
+	numero = 0
+	seule = false
+
+
+## Celui-ci est reparti.
+func laisser_partir(ennemi: Node3D) -> void:
+	_vivants.erase(ennemi)
+	_retirer(ennemi)
+
+
+# Chacun a sa place : ni cherchée autour du héros, ni cachée à la caméra.
+func _faire_entrer_une_fiche() -> void:
+	var fiche: Dictionary = _gardees[0]
+	var arrivee: Dictionary = fiche["arrivee"]
+	if arrivee.get("arrivee", "") == "meteorite" and _faire_tomber(fiche["id"], arrivee.get("ou", []), fiche):
+		_gardees.pop_front()
+		return
+	_gardees.pop_front()
+	ennemi_venu.emit(_placer_une_fiche(fiche))
+
+
+func _placer_une_fiche(fiche: Dictionary) -> Node3D:
+	var lieu: Array = fiche["lieu"]
+	var ennemi := _placer(fiche["id"], Vector3(lieu[0], lieu[1], lieu[2]), fiche["rapide"], float(fiche["arrivee"].get("loin_m", 0.0)))
+	ennemi.personnage.definir_pv(maxi(roundi(ennemi.pv_max * float(fiche["vie"])), 1))
+	return ennemi
 
 
 ## Réponse à /vague.
@@ -202,22 +305,28 @@ func _noter(valeur: int) -> void:
 
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	if pv <= 0:
-		RetourAuSpawn.quand_sombre(self, arreter)
+		RetourAuSpawn.quand_sombre(self, _arreter_la_serie)
 
 
-func _demarrer_la_vague() -> void:
+# Une vague venue seule n'attend pas le héros, ni ne s'en va parce qu'il est tombé.
+func _arreter_la_serie() -> void:
+	if not seule:
+		arreter()
+
+
+# Remplit _a_creer et _rapides pour la vague [param n].
+func _composer(n: int) -> void:
 	var reglages := Catalogue.reglages_vagues()
-	var renforts := Renforts.de_la_vague(numero)
+	var renforts := Renforts.de_la_vague(n)
 	var nombre := Renforts.petits(
-		int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"]), renforts)
+		int(reglages["premiere_vague"]) + (n - 1) * int(reglages["par_vague"]), renforts)
 	var lents: Array = Renforts.reglages().get("petits", reglages["ennemis"])
-	_tours = Renforts.tours(numero)
 	var composition: Array = []
 	var rapides := 0
-	if numero >= int(reglages["vague_des_rapides"]):
+	if n >= int(reglages["vague_des_rapides"]):
 		rapides = roundi(nombre * float(reglages["part_rapides"]))
 	var tireurs := 0
-	if numero >= int(reglages["vague_des_tireurs"]):
+	if n >= int(reglages["vague_des_tireurs"]):
 		tireurs = roundi(nombre * float(reglages["part_tireurs"]))
 	var marques: Array[bool] = []
 	for i in nombre:
@@ -234,7 +343,7 @@ func _demarrer_la_vague() -> void:
 	marques.resize(composition.size())  # un renfort garde la vitesse de sa fiche
 	var prevue := composition.duplicate()
 	_arrivees.clear()
-	vague_preparee.emit(numero, composition)
+	vague_preparee.emit(n, composition)
 	_rapides.clear()
 	_a_creer.clear()
 	for i in composition.size():
@@ -242,6 +351,11 @@ func _demarrer_la_vague() -> void:
 		# Un remplaçant garde la vitesse de sa fiche.
 		_rapides.append(i < prevue.size() and composition[i] == prevue[i] and marques[i])
 		_precharger(_a_creer[i])
+
+
+func _demarrer_la_vague() -> void:
+	_tours = Renforts.tours(numero)
+	_composer(numero)
 	_duree = 0.0
 	_nombre = _a_creer.size()
 	get_node("/root/Debug").noter("vagues", "vague %d lancée : %d ennemis" % [numero, _nombre])
@@ -290,6 +404,10 @@ func _physics_process(delta: float) -> void:
 func _faire_entrer(delta: float) -> void:
 	var reglages := Catalogue.reglages_vagues()
 	# Un par image : pas d'à-coup. Au-delà du maximum, les suivants attendent.
+	if seule:
+		if not _gardees.is_empty() and _vivants.size() < int(reglages["maximum_vivants"]):
+			_faire_entrer_une_fiche()
+		return
 	if not _a_creer.is_empty() and _vivants.size() < int(reglages["maximum_vivants"]):
 		_creer_le_suivant()
 	_placement -= delta
@@ -307,6 +425,13 @@ func _finir_la_vague() -> void:
 	get_node("/root/Debug").noter("vagues", "vague %d finie en %d s : %d ennemis" % [finie, roundi(_duree), _nombre])
 	vague_finie.emit(finie)
 	if numero != finie:  # un abonné a arrêté ou relancé
+		return
+	if seule or _sans_suite:
+		numero = 0
+		if _sans_suite:
+			_noter(0)
+		seule = false
+		_sans_suite = false
 		return
 	numero += 1
 	_noter(numero)
@@ -348,7 +473,7 @@ func _renoncer_au_gros(remplacants: Array) -> void:
 
 ## Il sortira du cratère d'une météorite ; d'ici là, la vague ne peut pas finir. Faux :
 ## pas de météorites sur cette carte, ou aucune place, il viendra à pied.
-func _faire_tomber(id_pnj: String, ou: Array) -> bool:
+func _faire_tomber(id_pnj: String, ou: Array, fiche := {}) -> bool:
 	var ciel := get_tree().get_first_node_in_group("meteorites")
 	if ciel == null:
 		return false
@@ -357,9 +482,14 @@ func _faire_tomber(id_pnj: String, ou: Array) -> bool:
 		return false
 	var cle := StringName("meteorite_%d" % _chutes.size())
 	retenir_fin(cle)
+	if not fiche.is_empty():
+		_en_chute[cle] = fiche
 	_chutes.append(ciel.faire_venir(point, func(cratere: Vector3) -> Node3D:
 		liberer_fin(cle)
-		return _placer(id_pnj, cratere, false)))
+		var ennemi := _placer(id_pnj, cratere, false)
+		if _en_chute.erase(cle):
+			ennemi_venu.emit(ennemi)
+		return ennemi))
 	return true
 
 
@@ -380,6 +510,7 @@ func _placer(id_pnj: String, lieu: Vector3, rapide: bool, loin := 0.0) -> Node3D
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0
+	ennemi.set_meta("rapide", rapide)
 	if rapide:
 		ennemi.vitesse *= float(Catalogue.reglages_vagues()["facteur_rapide"])
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
@@ -523,13 +654,19 @@ func _retirer_les_ennemis() -> void:
 	for ennemi in _vivants + _cadavres.keys():
 		if is_instance_valid(ennemi):
 			_retirer(ennemi)
+	_cadavres.clear()
+	_oublier_ceux_qui_viennent()
+
+
+func _oublier_ceux_qui_viennent() -> void:
 	for chute in _chutes:
 		if is_instance_valid(chute):
 			chute.queue_free()
 	_chutes.clear()
 	_vivants.clear()
-	_cadavres.clear()
 	_a_creer.clear()
+	_gardees.clear()
+	_en_chute.clear()
 	_rapides.clear()
 	_retenues.clear()
 	_echecs = 0
