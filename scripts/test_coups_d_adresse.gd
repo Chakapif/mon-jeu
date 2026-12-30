@@ -354,6 +354,11 @@ func _seuils() -> void:
 		gros.free()
 
 
+func _hauteur_de_la_tete(e: Node3D) -> float:
+	var os: Skeleton3D = e.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	return (os.global_transform * os.get_bone_global_pose(os.find_bone("head"))).origin.y - e.global_position.y
+
+
 # Couché par une bombe de choc (mise_a_terre.gd) : achevé là où il est, sans se redresser.
 func _mise_a_mort_a_terre() -> void:
 	var e := await _face(0.15, 2.0)
@@ -368,12 +373,12 @@ func _mise_a_mort_a_terre() -> void:
 			break
 		await _banc.images(1)
 	await _banc.images(12)
-	var clip: String = e.lecteur.current_animation
-	_verifier(terre.etape == terre.Etape.AU_SOL and _banc.appuyer("coup_puissant") and _banc.combat.met_a_mort(), "à terre : la touche 1 est la mise à mort")
+	var couche := _hauteur_de_la_tete(e)
+	_verifier(terre.etape == terre.Etape.AU_SOL and _banc.appuyer("coup_puissant") and _banc.combat.met_a_mort() and couche < 0.8,
+		"à terre, tête à %.2f m : la touche 1 est la mise à mort" % couche)
 	await _banc.images(10)
-	_verifier(e.est_vivant() and controles.a_terre() and e.lecteur.current_animation == clip,
-		"il reste couché pendant le geste (vivant %s, à terre %s, étape %d, geste « %s » après « %s »)" % [e.est_vivant(),
-		controles.a_terre(), terre.etape, e.lecteur.current_animation, clip])
+	_verifier(e.est_vivant() and controles.a_terre() and _hauteur_de_la_tete(e) < couche + 0.1,
+		"il reste couché pendant le geste (tête à %.2f m, puis %.2f m)" % [couche, _hauteur_de_la_tete(e)])
 	await _banc.secondes(0.6)
 	_verifier(not e.est_vivant(), "et meurt au bout")
 
