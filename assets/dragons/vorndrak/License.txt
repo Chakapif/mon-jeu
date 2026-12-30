@@ -10,3 +10,6 @@ un seul morceau, squelette, poids et animations « vol », « plane », « pique
 « souffle » et « mort » ajoutes (outils/dragons/animer_vorndrak.py).
 « dragon_ferme.glb », celui du jeu : la même peau, allégée d'un seul tenant pour qu'aucun trou ne s'ouvre
 (outils/dragons/alleger_vorndrak.py). « dragon.glb » : la version d'avant, gardée.
+
+« yeux.glb » : deux yeux faits pour le jeu (outils/dragons/yeux_vorndrak.py). « vorndrak.tscn » : le corps et ses yeux.
+« dragon_couleur_2.webp » : la même image ; une tache presque blanche à la base du cou, tirée vers la braise.

@@ -1,7 +1,7 @@
 """foule_image.py : les soldats du fond de l'armée, en images plates (assets/grand_siege/foule_plate.png).
 
-Au-delà des premiers rangs, un soldat fait vingt points de haut : 165 triangles chacun ne se voient
-pas, et coûtent cher par milliers. Ici, chacun des trois modèles foule_loin_*.glb est vu de face et
+Au-delà des premiers rangs, un soldat fait vingt points de haut : un corps chacun ne se verrait
+pas, et coûterait cher par milliers. Ici, chacun des trois modèles foule_pres_*.glb est vu de face et
 rangé dans une case. L'image ne porte pas des couleurs mais ce qu'il faut pour l'éclairer
 (plate.gdshader) : rouge, sa clarté ; vert, ce qu'il reçoit de la lune ; bleu, son contour ; alpha, où il est.
 
@@ -97,7 +97,7 @@ def etaler(case):
 
 
 if __name__ == "__main__":
-	cases = [etaler(dessiner("foule_loin_" + k)) for k in "abc"]
+	cases = [etaler(dessiner("foule_pres_" + k)) for k in "abc"]
 	image = np.concatenate(cases, 1)
 	print("couverte à %d %%, clarté moyenne %.2f" % (100 * (image[..., 3] > .5).mean(), image[..., 0][image[..., 3] > .5].mean()))
 	Image.fromarray((np.clip(image, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(os.path.join(ASSETS, "foule_plate.png"))

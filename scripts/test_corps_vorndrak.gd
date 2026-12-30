@@ -86,6 +86,7 @@ func _modele() -> void:
 	for nom: String in ["SkullControl", "Jaw.002", "Tail.007", "Finger1.L.003", "Finger1.R.003", _dragon.get_node("Combat").reglages["vol"]["os_tete"]]:
 		_verifier(os.find_bone(nom) >= 0, "os « %s »" % nom)
 	_peau_fermee()
+	await _yeux(os)
 	# Les deux ailes font le même geste, et l'envergure annoncée est la vraie.
 	var large := 0.0
 	var ecart := 0.0
@@ -99,6 +100,22 @@ func _modele() -> void:
 	_verifier(ecart < 0.05, "ailes en miroir (écart %.3f)" % ecart)
 	_verifier(absf(large - float(fiche["envergure"])) < 0.15, "envergure : %.2f, annoncée %.2f" % [large, fiche["envergure"]])
 	_dragon.battre()
+
+
+# Deux yeux rouges sous ses arcades, qui suivent sa tête.
+func _yeux(os: Skeleton3D) -> void:
+	var yeux: MeshInstance3D = os.get_node("Crane/Repos/yeux/Yeux")
+	_verifier(yeux.material_override is ShaderMaterial, "ses yeux ont leur matière")
+	var ecarts := []
+	for geste: String in ["sol", "souffle"]:
+		_lecteur.play(geste)
+		_lecteur.seek(1.0, true)
+		await process_frame
+		await process_frame
+		var crane := os.global_transform * os.get_bone_global_pose(os.find_bone("SkullControl"))
+		var oeil: Node3D = os.get_node("Crane/Repos/HaloGauche")
+		ecarts.append((crane.affine_inverse() * oeil.global_position).length())
+	_verifier(absf(ecarts[0] - ecarts[1]) < 0.005 and ecarts[0] < 0.1, "ses yeux suivent sa tête (%.3f, %.3f)" % ecarts)
 
 
 # Aucun bord ouvert, et deux points au même endroit suivent les mêmes os : rien ne s'écarte, quel que soit le geste.
