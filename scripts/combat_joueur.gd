@@ -183,7 +183,7 @@ var sorts_talents: Node
 ## La façon de jouer en cours (facons_de_jouer.gd), ou null. Elle répond à ce qu'elle veut
 ## parmi : toucher(index) -> bool, interdit(capacite) -> bool, presser(capacite) -> Dictionary,
 ## refus(capacite) -> String, appliquer(capacite, cible) -> bool, facteur(id) -> float,
-## part_recue() -> float, limiter(perte) -> int, tout_arreter().
+## part_recue() -> float, limiter(perte) -> int, insaisissable() -> bool, tout_arreter().
 var facon: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
@@ -459,9 +459,15 @@ func bouclier_leve() -> bool:
 	return _bouclier > 0.0
 
 
-## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe.
+## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe, Dispersion.
 func protege() -> bool:
-	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege()
+	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege() \
+		or insaisissable()
+
+
+## Vrai quand sa façon de jouer le met hors de prise : ni étourdi, ni repoussé (Dispersion).
+func insaisissable() -> bool:
+	return bool(_demander(&"insaisissable", [], false))
 
 
 ## Vrai pendant le dash.
@@ -1387,7 +1393,7 @@ func _attaquable(ennemi: Node3D) -> bool:
 	if ennemi.has_method("est_neutre") and ennemi.est_neutre() \
 			or ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
 		return false
-	return ennemi.est_vivant() and not Coulisses.y_est(ennemi)
+	return ennemi.est_vivant() and not Coulisses.y_est(ennemi) and not (ennemi.has_method("refuser") and ennemi.epargne != "")
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:

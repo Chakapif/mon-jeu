@@ -13,6 +13,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
 const SalveDoree := preload("res://scripts/duel_dragons/salve_doree.gd")
+const Bousculade := preload("res://scripts/bousculade.gd")
 const Etat := Tisseombre.Etat
 
 var _echecs := 0
@@ -22,6 +23,7 @@ var _p: Personnage
 var _donnees: Node
 var _t: Node          # tisseombre.gd
 var _facons: Node
+var _traces: Array = []  # les lignes du journal de la partie
 
 
 ## Une cible qu'aucun coup n'atteint.
@@ -46,6 +48,7 @@ func _lancer() -> void:
 	print("=== Tisseombre ===")
 	root.add_child(_banc)
 	_donnees = root.get_node("Joueur")
+	root.get_node("Debug").ligne_notee.connect(_traces.append)
 	var demandees := OS.get_cmdline_user_args()
 	var veut := func(nom: String) -> bool: return demandees.is_empty() or nom in demandees
 	if veut.call("ailleurs"):
@@ -59,7 +62,7 @@ func _lancer() -> void:
 	_facons = _banc.scene.get_node("FaconsDeJouer")
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
@@ -151,6 +154,18 @@ func _perte(coup: Callable) -> int:
 
 
 ## Un coup ordinaire et une salve dorée qui touche (runes_boss.gd), le héros en vie.
+## Chaque sorte de coup, l'un après l'autre : la vie qu'il enlève.
+func _chaque_coup() -> Dictionary:
+	var vie := _p.obtenir_pv_max()
+	return {
+		"un coup": _perte(func() -> void: _combat.recevoir_degats(roundi(vie * 0.4), false, "un coup")),
+		"un coup imparable (braise)": _perte(func() -> void: _combat.recevoir_degats(roundi(vie * 0.4), true, "braise")),
+		"une salve dorée, une zone": _perte(func() -> void: _combat.recevoir_part_de_vie(0.3, "salve dorée")),
+		"une brûlure, un poison": _perte(func() -> void: _combat.stats.blesser(roundi(vie * 0.2))),
+		"une mort en un coup": _perte(func() -> void: _combat.tuer(false, "mort en un coup")),
+	}
+
+
 func _pertes() -> Array:
 	return [_perte(func() -> void: _combat.recevoir_degats(roundi(_p.obtenir_pv_max() * 0.4), false, "un coup")),
 		_perte(func() -> void: _combat.recevoir_part_de_vie(0.3, "salve dorée"))]
@@ -263,6 +278,34 @@ func _sorts() -> void:
 	_verifier(maudit_avant and not _t.est_maudit(ennemi) and not _t.est_maudit(voisin), "la cible retirée vivante de la carte : la malédiction s'arrête, sans erreur")
 	ennemi.free()
 	_banc.ennemis.erase(ennemi)
+
+
+func _sous_la_cible() -> void:
+	print("\n-- Sa malédiction, sous la barre de la cible --")
+	var ennemi := await _nouveau()
+	var autre: Node3D = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	var effets: HBoxContainer = _banc.joueur.get_node("Ciblage/CadreCible").effets
+	var case := func() -> Control: return effets.get_node_or_null("Malediction")
+	_verifier(case.call() == null, "rien tant qu'elle n'est pas maudite")
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(1.0)
+	var voile: Node = case.call().get_node("Voile") if case.call() != null else null
+	var reste: float = _t.reste_de_malediction(ennemi)
+	_verifier(voile != null and voile.visible and reste > 10.5 and voile.etiquette.text == "%ds" % ceili(reste),
+		"une case sous sa barre, le temps qui reste : « %s » pour %.1f s" % [voile.etiquette.text if voile != null else "rien", reste])
+	_banc.choisir(autre)
+	await _images(2)
+	_verifier(case.call() == null, "une autre cible, pas maudite : plus rien")
+	_banc.choisir(ennemi)
+	await _images(2)
+	_verifier(case.call() != null, "de retour sur la maudite : la case revient")
+	await _secondes(11.5)
+	_verifier(case.call() == null, "la malédiction finie, la case part")
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(0.5)
+	_facons.rendre()
+	await _images(2)
+	_verifier(effets.get_child_count() == 0, "le style rendu, la rangée est vide")
 
 
 func _dernier_mot() -> void:
@@ -458,11 +501,18 @@ func _dispersion() -> void:
 	await _images(2)
 	var reste: float = _t.reste
 	var force: float = _t.puissance()
-	var avec := _pertes()
-	var passe := 1.0 - float(regle["reduction"])
-	for i in 2:
-		_verifier(sans[i] > 10 and absi(avec[i] - roundi(sans[i] * passe)) <= 2,
-			"%s : %d au lieu de %d" % [["un coup", "une salve dorée"][i], avec[i], sans[i]])
+	_verifier(float(regle["reduction"]) == 1.0 and sans[0] > 10 and sans[1] > 10, "sans elle, les coups portent (%d, %d)" % sans)
+	var lignes := _traces.size()
+	var coups := _chaque_coup()
+	for coup: String in coups:
+		_verifier(coups[coup] == 0 and _p.est_vivant(), "%s : %d de vie perdue" % [coup, coups[coup]])
+	var absorbes := _traces.slice(lignes).filter(func(l: String) -> bool: return l.begins_with("[tisseombre] dispersion : coup absorbé"))
+	_verifier(absorbes.size() >= coups.size(), "le journal dit chaque coup absorbé, et par quoi : %s" % [absorbes.slice(0, 2)])
+	Etourdissement.appliquer(_banc.joueur, 2.0)
+	_verifier(not Etourdissement.est_etourdi(_banc.joueur), "rien ne l'étourdit")
+	_verifier(not Bousculade.bousculer(_banc.joueur, Vector3.FORWARD, 5.0), "rien ne le repousse")
+	var signes: Node = _t.get_node("Signes")
+	_verifier(signes._brume.all(func(b: CPUParticles3D) -> bool: return b.emitting), "une brume noire et violette l'entoure")
 	_clavier(true)
 	await _secondes(1.2)
 	_clavier(false)
@@ -486,16 +536,23 @@ func _dispersion() -> void:
 		"finie au bout de %.0f s : la barre reprend où elle était (%.3f puis %.3f)" % [duree, reste, _t.reste])
 	await _secondes(1.0)
 	_verifier(_t.reste < reste - 0.02 and _t.puissance() > force, "puis elle se vide, et la puissance remonte")
-	_verifier(_pertes() == sans, "les coups reprennent leur prix")
+	_verifier(_pertes() == sans and not signes._brume.any(func(b: CPUParticles3D) -> bool: return b.emitting),
+		"les coups reprennent leur prix, la brume se lève")
+	Etourdissement.appliquer(_banc.joueur, 0.5)
+	_verifier(Etourdissement.est_etourdi(_banc.joueur), "et l'on peut de nouveau l'étourdir")
+	await _secondes(0.6)
 	_verifier(_combat.lancer(Tisseombre.TRAIT), "les sorts reviennent")
 	var attente: float = _combat.recharge_restante(Tisseombre.DISPERSION)
-	_verifier(not _combat.lancer(Tisseombre.DISPERSION) and absf(attente - (recharge - duree - 1.1)) < 0.5,
+	_verifier(not _combat.lancer(Tisseombre.DISPERSION) and absf(attente - (recharge - duree - 1.7)) < 0.5,
 		"%d s de recharge : encore %.0f s" % [roundi(recharge), attente])
 	# Hors de la forme aussi, et la mort l'arrête.
 	await _nouveau()
 	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse() and _t.etat == Etat.HORS, "hors de la forme aussi")
-	_t.tout_arreter()
-	_verifier(not _t.disperse(), "la mort l'arrête")
+	await _images(2)
+	_combat.tuer(true, "le vide")
+	await _images(3)
+	_verifier(not _p.est_vivant() and not _t.disperse(), "seul le vide le tue encore, et la mort l'arrête")
+	await _revivre()
 
 
 func _bouclier() -> void:

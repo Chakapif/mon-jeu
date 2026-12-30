@@ -3625,7 +3625,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. 6 : Dispersion, à la place du bouclier : 6 s sans rien faire d'autre que marcher, avec 60 % de dégâts en moins, la barre arrêtée. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
+- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. 6 : Dispersion, à la place du bouclier : 6 s sans rien faire d'autre que marcher, sans que rien ne t'atteigne, la barre arrêtée. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : le Tisseombre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3637,7 +3637,7 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 | Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
-| Dégâts en moins pendant Dispersion (part) | 0.6 | 0.6 | `scripts/bdd/data/facons/tisseombre.json` |
+| Dégâts en moins pendant Dispersion (part, 1 : aucun) | 1 | 1 | `scripts/bdd/data/facons/tisseombre.json` |
 
 ## Ton fantôme
 
