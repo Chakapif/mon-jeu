@@ -114,7 +114,7 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 	if not lue["partis"].all(func(p) -> bool: return nombre.call(p) and p >= 0 and p < groupes.size()):
 		return {}
 	if not lue["vivants"].all(func(v) -> bool: return v is Array and v.size() == 5 and v[0] is String \
-			and v.slice(1).all(nombre) and v[1] >= 0 and v[1] < groupes.size() and groupes[int(v[1])]["ennemis"].has(v[0])):
+			and v.slice(1).all(nombre) and v[1] >= 0 and v[1] < groupes.size() and v[0] in _sortes_de(groupes[int(v[1])])):
 		return {}
 	return lue
 
@@ -244,7 +244,7 @@ func _demarrer_la_vague() -> void:
 				a_creer.append(id)
 		a_creer.shuffle()
 		_paquets.append({"points": _points_de(groupe["route"]), "apres_s": float(groupe["apres_s"]), "recul_m": float(groupe.get("recul_m", 0.0)),
-			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": [], "sortes": groupe["ennemis"].keys()})
+			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": [], "sortes": _sortes_de(groupe)})
 	_total = restants()
 	_nombre = _total
 	_duree = 0.0
@@ -258,6 +258,17 @@ func _demarrer_la_vague() -> void:
 	vague_commencee.emit(numero)
 	_montrer_le_chateau()
 	change.emit()
+
+
+# Ceux qu'on peut trouver dans ce groupe : les siens, et l'équipage de ses éléphants, une
+# fois à terre.
+func _sortes_de(groupe: Dictionary) -> Array:
+	var sortes: Array = groupe["ennemis"].keys()
+	for id: String in groupe["ennemis"]:
+		var equipage: Dictionary = Catalogue.obtenir_pnj(_fiche_de(id)).get("elephant", {}).get("equipage", {})
+		if not equipage.is_empty() and equipage["pnj"] not in sortes:
+			sortes.append(equipage["pnj"])
+	return sortes
 
 
 func _remettre_la_foule() -> void:

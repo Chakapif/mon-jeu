@@ -88,6 +88,9 @@ func _ses_archers_continuent(elephant: CharacterBody3D) -> void:
 		"le suivi les compte : %d sur %d" % [_vagues._abattus, _vagues._total])
 	_verifier(_joueur.assaut.foule["vivants"].filter(func(v: Array) -> bool: return v[0] == archers[0].id_pnj).size() == archers.size(),
 		"la partie gardée aussi")
+	# Sa mort les a retournés contre le héros : ils le cherchent d'abord, puis le lâchent, il est loin.
+	await _secondes(float(Assaut.reglages()["marche"]["rancune_s"]))
+	_verifier(archers.all(func(a: Node) -> bool: return not a.marche.en_poursuite()), "le héros loin, ils le lâchent")
 	var loin: Array = archers.map(func(a: Node) -> float: return a.marche.restant())
 	var secondes := 0.0
 	while secondes < 12.0 and not range(archers.size()).all(func(i: int) -> bool: return archers[i].marche.restant() < loin[i] - 3.0):
