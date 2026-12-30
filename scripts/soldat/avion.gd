@@ -29,6 +29,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const Pilotage := preload("res://scripts/soldat/pilotage_avion.gd")
 const AvionVue := preload("res://scripts/soldat/avion_vue.gd")
 ## La terre soulevée et la fumée d'une météorite, faites pour un rayon de 4 m.
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const CHOC := preload("res://scenes/effets/meteorite_choc.tscn")
 const FUMEE := preload("res://scenes/effets/meteorite_fumee.tscn")
 const RAYON_DES_SCENES := 4.0
@@ -264,6 +265,8 @@ func _soulever_la_terre(point: Vector3, rayon: float) -> void:
 	var choc: Node3D = CHOC.instantiate()
 	choc.get_node("Pierres").free()  # la météorite taille les siennes elle-même
 	var fumee: CPUParticles3D = FUMEE.instantiate()
+	Poussiere.au_lieu_des_taches([choc.get_node("Anneau"), choc.get_node("Colonne"), choc.get_node("Terre")])
+	Poussiere.au_lieu_des_taches([fumee], Color(0.45, 0.42, 0.4))
 	for effet: Node3D in [choc, fumee]:
 		effet.scale = Vector3.ONE * rayon / RAYON_DES_SCENES
 		trou.add_child(effet)

@@ -5,6 +5,7 @@ extends Node3D
 ## L'air qui file, la vue qui s'ouvre, l'épée qui brille quand il faut sauter, puis la
 ## terre qui vole, le trou et l'écran qui tremble. Affichage seulement.
 
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const CHOC := preload("res://scenes/effets/choc_de_terre.tscn")
 const PIERRE := preload("res://assets/matieres/roche.webp")
 const ECLAT := preload("res://assets/effets/particules/star_08.png")
@@ -68,6 +69,7 @@ func _sur_choc(point: Vector3, normale: Vector3, force: float, _touches: Array) 
 	choc.top_level = true
 	choc.position = point
 	choc.scale = Vector3.ONE * lerpf(0.8, 1.7, force)
+	Poussiere.au_lieu_des_taches([choc.get_node("Nuage")])
 	var eclats: CPUParticles3D = choc.get_node("Eclats")
 	var caillou := SphereMesh.new()
 	caillou.radial_segments = 5
@@ -87,6 +89,7 @@ func _sur_choc(point: Vector3, normale: Vector3, force: float, _touches: Array) 
 		Trou.poser(get_parent(), point, rayon, float(_plongeon.reglages["trou_s"]))
 		_coucher_l_herbe(point, rayon)
 		var souffle: CPUParticles3D = SOUFFLE.instantiate()
+		Poussiere.au_lieu_des_taches([souffle])
 		souffle.top_level = true
 		souffle.position = point + Vector3.UP * 0.3
 		souffle.initial_velocity_min *= lerpf(0.7, 1.3, force)

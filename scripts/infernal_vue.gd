@@ -13,6 +13,7 @@ extends Node3D
 const Effets := preload("res://scripts/effets_danger.gd")
 const BRAISES := preload("res://scenes/effets/infernal_braises.tscn")
 const BRULURE := preload("res://scenes/effets/infernal_brulure.tscn")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const CHOC := preload("res://scenes/effets/meteorite_choc.tscn")
 const NOM_BRULURE := "BrulureInfernal"
 const RAYON_DU_CHOC := 4.0  # celui pour lequel cette scène est faite
@@ -108,6 +109,7 @@ func _soulever_la_terre(ou: Node3D) -> void:
 	var choc: Node3D = CHOC.instantiate()
 	choc.scale = Vector3.ONE * float(_infernal.infernal["rayon_m"]) / RAYON_DU_CHOC
 	choc.get_node("Eclair").free()
+	Poussiere.au_lieu_des_taches([choc.get_node("Anneau"), choc.get_node("Terre")])
 	ou.add_child(choc)
 	for gerbe: String in ["Anneau", "Terre"]:
 		choc.get_node(gerbe).emitting = true
