@@ -259,6 +259,35 @@ static func rideaux(pieces: Array, boucles: Array, fentes: bool) -> Array:
 	return tableaux
 
 
+## Une bande à plat juste au-dehors des contours, large de [param large]. UV2 : mètres jusqu'au
+## bord, négatifs, et place le long, la même que celle de la nappe.
+static func couronne(boucles: Array, large: float, hauteur: float) -> Array:
+	var sommets := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	for tour: PackedVector2Array in boucles:
+		var sens := -1.0 if Geometry2D.is_polygon_clockwise(tour) else 1.0
+		var vers := PackedVector2Array()  # le dehors, à chaque coin
+		for i in tour.size():
+			var avant := (tour[i] - tour[i - 1]).normalized().orthogonal() * sens
+			var apres := (tour[(i + 1) % tour.size()] - tour[i]).normalized().orthogonal() * sens
+			var milieu := (avant + apres).normalized()
+			vers.append(milieu * large / maxf(milieu.dot(apres), 0.5))
+		var long := 0.0
+		for i in tour.size():
+			var j := (i + 1) % tour.size()
+			var suite := long + tour[i].distance_to(tour[j])
+			var coins := [[tour[i], 0.0, long], [tour[j], 0.0, suite], [tour[i] + vers[i], -large, long], [tour[j] + vers[j], -large, suite]]
+			for k: int in [0, 1, 2, 2, 1, 3]:
+				sommets.append(Vector3(coins[k][0].x, hauteur, coins[k][0].y))
+				uv.append(Vector2.ZERO)
+				uv2.append(Vector2(coins[k][1], coins[k][2]))
+			long = suite
+	var tableaux := _tableaux(sommets, uv)
+	tableaux[Mesh.ARRAY_TEX_UV2] = uv2
+	return tableaux
+
+
 ## Le contour d'une zone, coin après coin.
 static func contour(zone: Array) -> PackedVector2Array:
 	var grand := 500.0

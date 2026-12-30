@@ -31,6 +31,7 @@ const Roche := preload("res://scripts/effets_zone/roche.gd")
 const Terrain := preload("res://scripts/effets_zone/terrain.gd")
 const Pics := preload("res://scripts/effets_zone/pics.gd")
 const SOL := preload("res://scripts/effets_zone/annonces/sol.gdshader")
+const BORD_DEHORS := preload("res://scripts/effets_zone/annonces/bord_dehors.gdshader")
 const PLAQUES := preload("res://scripts/effets_zone/annonces/plaques.gdshader")
 const PLAQUES_SIMPLES := preload("res://scripts/effets_zone/annonces/plaques_simple.gdshader")
 const GRAVATS := preload("res://scripts/effets_zone/annonces/gravats.gdshader")
@@ -570,6 +571,12 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 # Ce qui monte du bord : à parer, des flammes ou des rayons, leurs étincelles et leur lampe.
 func _finir_le_bord() -> void:
 	var g: Dictionary = _lire("gestes")[geste]
+	var dehors := float(g.get("dehors_m", 0.0))
+	if dehors > 0.0 and _nappe.visible and _entiers.is_empty():  # des morceaux entiers ont déjà un bord cassé
+		var eclate := image(SolBrise.maillage(SolBrise.couronne(_contours, dehors, AU_SOL)), _peinture(BORD_DEHORS))
+		for noeud: MeshInstance3D in [_nappe, eclate]:
+			noeud.material_override.set_shader_parameter("dehors_m", dehors)
+		_annonce.append(eclate)
 	for sorte: Array in [["flammes_m", FLAMMES], ["rais_m", RAIS]]:
 		if float(g.get(sorte[0], 0.0)) > 0.0:
 			var montent := image(SolBrise.maillage(SolBrise.rideaux([], _contours, false)), _peinture(sorte[1]))
