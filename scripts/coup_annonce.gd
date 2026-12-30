@@ -7,6 +7,10 @@ extends Node
 ## Jaune, le bouclier l'arrête ; rouge, il faut s'écarter. Un contrôle
 ## (controles_ennemi.gd) l'arrête avant, un coup simple non.
 ##
+## Un chef enchaîne : « suite » est la liste de ses coups, joués l'un après l'autre ;
+## chacun ne dit que ce qu'il change à la fiche. « puis_s » : secondes avant le suivant.
+## « geste » : son animation, sinon celle de ses coups simples. « nom » : son nom au journal.
+##
 ## Ici, ce qui décide ; le cercle, le geste et les sons sont dans
 ## signes_coup_annonce.gd. Système « controles ».
 
@@ -24,13 +28,15 @@ const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 
-var fiche: Dictionary       ## « geste_annonce » de pnjs.json
+var fiche: Dictionary       ## « geste_annonce » de pnjs.json, ou le coup de la suite
 var annonce := 0.0          ## secondes avant que le coup s'abatte
 var centre := Vector3.ZERO  ## le milieu du cercle
 
 var _ennemi: CharacterBody3D
 var _repos := 0.0    # il reprend son souffle : c'est le moment de frapper
 var _attente := 0.0  # secondes avant le prochain gros coup
+var _suite: Array = []
+var _rang := 0       # dans la suite, du coup à venir
 
 
 ## Appelé par ennemi.gd. Sans gros coup dans sa fiche : rien.
@@ -45,6 +51,7 @@ static func poser(ennemi: Node) -> void:
 func _ready() -> void:
 	_ennemi = get_parent()
 	fiche = _ennemi.donnees["geste_annonce"]
+	_suite = fiche.get("suite", [])
 	_ennemi.gestes.append(self)
 	_ennemi.mort.connect(annuler)
 	add_child(Signes.new())
@@ -73,6 +80,15 @@ func tenir(delta: float) -> bool:
 	if annonce <= 0.0:
 		_abattre()
 	return true
+
+
+## Les animations que demande un « geste_annonce », suite comprise, pour que l'ennemi les charge.
+static func clips(geste_annonce: Dictionary) -> Array:
+	var clips := []
+	for coup: Dictionary in [geste_annonce] + geste_annonce.get("suite", []):
+		if coup.has("geste") and not coup["geste"] in clips:
+			clips.append(coup["geste"])
+	return clips
 
 
 func tient() -> bool:
@@ -135,6 +151,9 @@ func _peut_commencer() -> bool:
 
 
 func _annoncer() -> void:
+	if not _suite.is_empty():
+		fiche = _ennemi.donnees["geste_annonce"].merged(_suite[_rang], true)
+		_rang = (_rang + 1) % _suite.size()
 	var vers: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
 	vers.y = 0.0
 	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
@@ -143,6 +162,8 @@ func _annoncer() -> void:
 	_ennemi._changer_etat(_ennemi.Etat.ATTAQUE)
 	_ennemi._regarder(vers)
 	_noter("annoncé")
+	if fiche.has("nom"):
+		get_node("/root/Debug").noter_attaque(_ennemi, _nom(), annonce)
 	commence.emit()
 
 
@@ -150,7 +171,7 @@ func _abattre() -> void:
 	remove_from_group(GROUPE)
 	_attente = fiche["recharge_s"]
 	_repos = float(fiche.get("repos_s", 0.0))
-	_ennemi._recharge = _ennemi.cadence_attaque
+	_ennemi._recharge = fiche.get("puis_s", _ennemi.cadence_attaque)
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete: String = _ennemi.rarete_de_reference()
@@ -170,7 +191,7 @@ func _abattre() -> void:
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
 		arrete = arrete or pare
-		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
+		get_node("/root/Debug").annoncer_attaque(_ennemi, _nom())
 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	# « repos_selon » : touché, il enchaîne ; esquivé, il s'ouvre un peu ; paré, longtemps, et
@@ -183,7 +204,7 @@ func _abattre() -> void:
 			_ennemi.fragilite = fiche["ouvert_x"]
 		ouvert.emit(_repos)
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
-	CoupEvite.juger(get_tree(), touche, _ennemi, "gros coup")
+	CoupEvite.juger(get_tree(), touche, _ennemi, _nom())
 	fini.emit(true)
 
 
@@ -191,7 +212,11 @@ func _abattre() -> void:
 # controles_ennemi.gd qui l'écrit.
 func _noter(suite: String) -> void:
 	var debug := get_node("/root/Debug")
-	debug.noter("combat", "gros coup de %s : %s" % [debug.id_de(_ennemi), suite])
+	debug.noter("combat", "%s de %s : %s" % [_nom(), debug.id_de(_ennemi), suite])
+
+
+func _nom() -> String:
+	return fiche.get("nom", "gros coup")
 
 
 func _rester_sur_place(delta: float) -> void:

@@ -91,6 +91,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
+| Une foule plus légère à calculer | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | L'arène du montreur de bêtes | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
@@ -144,6 +145,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Jeter un objet | jouable |
 | Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Ombres du soleil allégées au loin | jouable |
 | Ombres du soleil plus légères | jouable |
 | L'électricité du monde de la foudre | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
@@ -1555,6 +1557,21 @@ Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un l
 - **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
 - **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
 
+## Une foule plus légère à calculer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Contre 8 squelettes ou plus, chacun réfléchit un peu moins souvent, à tour de rôle, et continue sur sa lancée entre deux. Leurs coups partent et touchent au même moment qu'avant. Les boss, les gardiens et les gros décident toujours à chaque instant.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : une vague ou une foule de mages.
+- **Comment l'essayer** : « Y aller » appelle dix mages ; recommencer deux fois ou plus. Rien ne doit se voir, sauf un jeu plus fluide. F1 l'éteint pour les ennemis qui apparaissent ensuite.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "foule_legere" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis éveillés à partir desquels ils décident une fois sur deux | 8 | 8 | `scripts/bdd/data/reglages.json` |
+| … une fois sur trois | 20 | 20 | `scripts/bdd/data/reglages.json` |
+
 ## Sorts de l'arbre : frapper au bon moment
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -2351,7 +2368,7 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 **État** : jouable (suivi : [#719](https://github.com/Chakapif/mon-jeu/issues/719))
 
-Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse.
+Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse. Les ennemis à pied font le tour du lac quand c'est plus rapide que de le traverser.
 
 - **Où** : Le lac des îles, et toute eau profonde de la carte d'essai.
 - **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir. Recommencer avec des squelettes à ses trousses : ils ralentissent aussi.
@@ -2466,6 +2483,21 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Ombres du soleil allégées au loin
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Au départ, rien ne change. « Allégées au loin » soulage la carte graphique : l'image où le soleil dessine ses ombres est deux fois plus petite, et sa moitié la plus fine ne couvre plus que les 10 premiers mètres au lieu de 21. L'ombre du héros garde sa finesse ; plus loin, les bords sont plus flous.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1, « Ombres du soleil » : passer de « D'avant » à « Allégées au loin » sans bouger, et regarder l'ombre du héros, puis celles des arbres entre 10 et 30 m.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ombres_au_loin" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Choix du départ | avant | avant | `scripts/bdd/data/ambiance.json` |
+| Les choix proposés dans F1 | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | `scripts/bdd/data/ambiance.json` |
 
 ## Ombres du soleil plus légères
 
