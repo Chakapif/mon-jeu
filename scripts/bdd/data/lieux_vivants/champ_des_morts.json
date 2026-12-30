@@ -1,0 +1,638 @@
+{
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"nom": "Le champ des morts",
+	"systeme": "lieu_champs_des_morts",
+	"_place": "L'ancien camp de l'ouest (postes 7 et 8), décalé vers l'ouest : le sentier de l'ouest passe à x local +15 à +20, libre. Les ruines de la quête 8 sont derrière, à l'ouest.",
+	"x": -114.0,
+	"z": -20.0,
+	"cap_deg": 0.0,
+	"rayon_m": 28.0,
+	"arrivee_m": [
+		45.0,
+		0.0,
+		0.0
+	],
+	"autres": [
+		"champ_de_l_oree"
+	],
+	"depart": "dort",
+	"etapes": {
+		"dort": {}
+	},
+	"cherche_toutes_les_s": 0.1,
+	"avance_m": 6.0,
+	"sous_terre_m": 2.0,
+	"sortie_s": 1.6,
+	"son": "porte_ouvre",
+	"clairiere_m": 1.5,
+	"usees": [
+		"epee",
+		"epee_deux_mains",
+		"hache",
+		"lance",
+		"bouclier_rond",
+		"ecu"
+	],
+	"modeles": {
+		"epee": {
+			"fichier": "res://assets/armes_heros/epee.glb"
+		},
+		"epee_deux_mains": {
+			"fichier": "res://assets/armes_heros/epee_deux_mains.glb"
+		},
+		"hache": {
+			"fichier": "res://assets/armes_heros/hache.glb"
+		},
+		"lance": {
+			"fichier": "res://assets/armes_heros/lance.glb"
+		},
+		"bouclier_rond": {
+			"fichier": "res://assets/armes_heros/bouclier_rond.glb"
+		},
+		"ecu": {
+			"fichier": "res://assets/armes_heros/ecu.glb"
+		},
+		"tas_d_os": {
+			"fichier": "res://assets/metiers/tas_d_os.glb"
+		},
+		"crane": {
+			"fichier": "res://assets/chateau_nord/objets/crane.glb"
+		},
+		"charrette_brisee": {
+			"fichier": "res://assets/bris/charrette_brisee.glb",
+			"bloque": "boite"
+		}
+	},
+	"pieces": [
+		{
+			"modele": "charrette_brisee",
+			"x": -9.0,
+			"z": 7.0,
+			"tour_deg": 25,
+			"penche_deg": [
+				6,
+				172
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 3.1,
+			"z": 21.4,
+			"tour_deg": 45,
+			"penche_deg": [
+				186,
+				-12
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 0.4,
+			"z": 22.0,
+			"tour_deg": 75,
+			"penche_deg": [
+				184,
+				-1
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -15.0,
+			"z": 4.5,
+			"tour_deg": 69,
+			"penche_deg": [
+				189,
+				-11
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 0.4,
+			"z": 4.4,
+			"tour_deg": 96,
+			"penche_deg": [
+				177,
+				11
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -5.8,
+			"z": 5.5,
+			"tour_deg": 93,
+			"penche_deg": [
+				194,
+				-12
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -10.0,
+			"z": -9.4,
+			"tour_deg": 238,
+			"penche_deg": [
+				175,
+				5
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -17.8,
+			"z": 0.3,
+			"tour_deg": 324,
+			"penche_deg": [
+				182,
+				-10
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -10.1,
+			"z": 0.7,
+			"tour_deg": 341,
+			"penche_deg": [
+				182,
+				6
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 8.8,
+			"z": -8.2,
+			"tour_deg": 128,
+			"penche_deg": [
+				191,
+				-10
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 0.7,
+			"z": -7.5,
+			"tour_deg": 248,
+			"penche_deg": [
+				186,
+				13
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee_deux_mains",
+			"x": 8.7,
+			"z": -13.1,
+			"tour_deg": 71,
+			"penche_deg": [
+				170,
+				1
+			],
+			"enfonce": -1.9
+		},
+		{
+			"modele": "epee_deux_mains",
+			"x": -6.6,
+			"z": -0.4,
+			"tour_deg": 325,
+			"penche_deg": [
+				180,
+				6
+			],
+			"enfonce": -1.9
+		},
+		{
+			"modele": "hache",
+			"x": 2.1,
+			"z": 11.0,
+			"tour_deg": 4,
+			"penche_deg": [
+				62,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "hache",
+			"x": -1.5,
+			"z": 14.4,
+			"tour_deg": 136,
+			"penche_deg": [
+				72,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "hache",
+			"x": 7.5,
+			"z": -6.1,
+			"tour_deg": 143,
+			"penche_deg": [
+				58,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "hache",
+			"x": -11.3,
+			"z": -18.6,
+			"tour_deg": 73,
+			"penche_deg": [
+				70,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "hache",
+			"x": -1.2,
+			"z": 3.8,
+			"tour_deg": 275,
+			"penche_deg": [
+				62,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "lance",
+			"x": 7.1,
+			"z": 12.9,
+			"tour_deg": 83,
+			"penche_deg": [
+				28,
+				-1
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": 5.7,
+			"z": 3.2,
+			"tour_deg": 258,
+			"penche_deg": [
+				-19,
+				-6
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -13.3,
+			"z": -1.8,
+			"tour_deg": 291,
+			"penche_deg": [
+				30,
+				8
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": 3.9,
+			"z": 1.6,
+			"tour_deg": 51,
+			"penche_deg": [
+				29,
+				-6
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -3.9,
+			"z": 12.2,
+			"tour_deg": 132,
+			"penche_deg": [
+				22,
+				6
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": 1.3,
+			"z": -21.9,
+			"tour_deg": 209,
+			"penche_deg": [
+				-24,
+				-1
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": 7.4,
+			"z": 7.1,
+			"tour_deg": 81,
+			"penche_deg": [
+				-74,
+				6
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -3.2,
+			"z": -17.5,
+			"tour_deg": 259,
+			"penche_deg": [
+				-89,
+				-8
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": 6.1,
+			"z": -13.7,
+			"tour_deg": 18,
+			"penche_deg": [
+				-113,
+				-8
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -16.9,
+			"z": -12.4,
+			"tour_deg": 236,
+			"penche_deg": [
+				-74,
+				1
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -14.3,
+			"z": -6.6,
+			"tour_deg": 117,
+			"penche_deg": [
+				-96,
+				0
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": 4.0,
+			"z": 11.4,
+			"tour_deg": 107,
+			"penche_deg": [
+				-111,
+				-4
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "ecu",
+			"x": -4.6,
+			"z": -5.1,
+			"tour_deg": 151,
+			"penche_deg": [
+				-83,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "ecu",
+			"x": 6.6,
+			"z": -17.8,
+			"tour_deg": 115,
+			"penche_deg": [
+				-96,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "ecu",
+			"x": 6.5,
+			"z": -11.7,
+			"tour_deg": 322,
+			"penche_deg": [
+				-85,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "ecu",
+			"x": -12.2,
+			"z": 11.7,
+			"tour_deg": 331,
+			"penche_deg": [
+				-99,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -11.0,
+			"z": 8.3,
+			"tour_deg": 331,
+			"enfonce": 0.1,
+			"echelle": 1.05
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -11.2,
+			"z": 14.3,
+			"tour_deg": 211,
+			"enfonce": 0.11,
+			"echelle": 0.8
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 8.1,
+			"z": 4.6,
+			"tour_deg": 179,
+			"enfonce": 0.13,
+			"echelle": 1.19
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 3.3,
+			"z": -17.2,
+			"tour_deg": 297,
+			"enfonce": 0.14,
+			"echelle": 0.84
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 5.3,
+			"z": -10.4,
+			"tour_deg": 358,
+			"enfonce": 0.11,
+			"echelle": 0.82
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 0.3,
+			"z": 11.3,
+			"tour_deg": 182,
+			"enfonce": 0.09,
+			"echelle": 0.82
+		},
+		{
+			"modele": "crane",
+			"x": 5.3,
+			"z": 14.7,
+			"tour_deg": 38,
+			"penche_deg": [
+				-16,
+				-17
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 8.0,
+			"z": 14.7,
+			"tour_deg": 154,
+			"penche_deg": [
+				-18,
+				16
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": -0.7,
+			"z": 7.4,
+			"tour_deg": 166,
+			"penche_deg": [
+				7,
+				-9
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": -7.6,
+			"z": -3.4,
+			"tour_deg": 129,
+			"penche_deg": [
+				19,
+				-17
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 5.1,
+			"z": -19.5,
+			"tour_deg": 30,
+			"penche_deg": [
+				-15,
+				12
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 6.7,
+			"z": -0.2,
+			"tour_deg": 83,
+			"penche_deg": [
+				-19,
+				12
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 4.6,
+			"z": 17.9,
+			"tour_deg": 330,
+			"enfonce": 0.1,
+			"echelle": 0.92
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -4.9,
+			"z": 7.1,
+			"tour_deg": 64,
+			"enfonce": 0.07,
+			"echelle": 1.02
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 2.5,
+			"z": 8.1,
+			"tour_deg": 240,
+			"enfonce": 0.08,
+			"echelle": 1.11
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -18.4,
+			"z": 6.5,
+			"tour_deg": 256,
+			"enfonce": 0.13,
+			"echelle": 1.07
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -2.5,
+			"z": 22.9,
+			"tour_deg": 229,
+			"enfonce": 0.1,
+			"echelle": 1.09
+		}
+	],
+	"tombes": [
+		[
+			3.3,
+			18.8,
+			1.39,
+			0.31
+		],
+		[
+			-5.3,
+			8.7,
+			1.38,
+			0.31
+		],
+		[
+			4.0,
+			7.6,
+			1.18,
+			0.4
+		],
+		[
+			-16.9,
+			7.1,
+			1.29,
+			0.36
+		],
+		[
+			-2.2,
+			21.3,
+			1.33,
+			0.43
+		]
+	]
+}

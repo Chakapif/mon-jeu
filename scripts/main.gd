@@ -165,6 +165,8 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/tombe_du_geant.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_village_abandonne"):
 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_champs_des_morts"):  # les squelettes dorment sous terre, carte d'essai
+		add_child(load("res://scenes/lieux/champ_des_morts.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):

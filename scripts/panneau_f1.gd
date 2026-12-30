@@ -40,7 +40,7 @@ const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_tombe_du_geant": "Tombe du géant", "lieu_village_abandonne": "Village abandonné",
+	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_tombe_du_geant": "Tombe du géant", "lieu_village_abandonne": "Village abandonné", "lieu_champs_des_morts": "Champs des morts",
 	"lieu_eglise_noire": "Église noire",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",

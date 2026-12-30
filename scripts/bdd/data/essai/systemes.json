@@ -161,6 +161,7 @@
 	"lieu_tumulus": true,
 	"lieu_tombe_du_geant": true,
 	"lieu_village_abandonne": true,
+	"lieu_champs_des_morts": true,
 	"camera_dos_au_mur": true,
 	"choix_allumes": true,
 	"commandes_groupees": true,

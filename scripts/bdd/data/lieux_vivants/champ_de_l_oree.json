@@ -1,0 +1,241 @@
+{
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"nom": "Le champ de l'orée",
+	"systeme": "lieu_champs_des_morts",
+	"_place": "Quête 1 : les quatre squelettes de main.tscn (Ennemis/Squelette…), posés à l'orée du bois par deplacements_ennemis.json.",
+	"x": -35.0,
+	"z": -28.0,
+	"cap_deg": 0.0,
+	"rayon_m": 10.0,
+	"arrivee_m": [
+		0.0,
+		0.0,
+		25.0
+	],
+	"depart": "dort",
+	"etapes": {
+		"dort": {}
+	},
+	"cherche_toutes_les_s": 0.1,
+	"avance_m": 6.0,
+	"sous_terre_m": 2.0,
+	"sortie_s": 1.6,
+	"son": "porte_ouvre",
+	"clairiere_m": 1.5,
+	"usees": [
+		"epee",
+		"epee_deux_mains",
+		"hache",
+		"lance",
+		"bouclier_rond",
+		"ecu"
+	],
+	"modeles": {
+		"epee": {
+			"fichier": "res://assets/armes_heros/epee.glb"
+		},
+		"lance": {
+			"fichier": "res://assets/armes_heros/lance.glb"
+		},
+		"bouclier_rond": {
+			"fichier": "res://assets/armes_heros/bouclier_rond.glb"
+		},
+		"tas_d_os": {
+			"fichier": "res://assets/metiers/tas_d_os.glb"
+		},
+		"crane": {
+			"fichier": "res://assets/chateau_nord/objets/crane.glb"
+		}
+	},
+	"pieces": [
+		{
+			"modele": "epee",
+			"x": 6.1,
+			"z": 6.9,
+			"tour_deg": 275,
+			"penche_deg": [
+				173,
+				0
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -7.7,
+			"z": 2.5,
+			"tour_deg": 284,
+			"penche_deg": [
+				169,
+				-13
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 3.4,
+			"z": -5.7,
+			"tour_deg": 274,
+			"penche_deg": [
+				166,
+				-2
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "lance",
+			"x": -0.9,
+			"z": -4.9,
+			"tour_deg": 340,
+			"penche_deg": [
+				19,
+				-8
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -9.4,
+			"z": -2.5,
+			"tour_deg": 137,
+			"penche_deg": [
+				-34,
+				4
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": 7.0,
+			"z": -2.8,
+			"tour_deg": 124,
+			"penche_deg": [
+				-81,
+				5
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": 9.2,
+			"z": -2.8,
+			"tour_deg": 150,
+			"penche_deg": [
+				-69,
+				8
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 6.5,
+			"z": 4.7,
+			"tour_deg": 261,
+			"enfonce": 0.08,
+			"echelle": 1.07
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 7.8,
+			"z": -6.0,
+			"tour_deg": 180,
+			"enfonce": 0.14,
+			"echelle": 0.95
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 3.8,
+			"z": -2.4,
+			"tour_deg": 102,
+			"enfonce": 0.14,
+			"echelle": 0.95
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -0.3,
+			"z": -6.4,
+			"tour_deg": 239,
+			"enfonce": 0.08,
+			"echelle": 1.14
+		},
+		{
+			"modele": "crane",
+			"x": 1.4,
+			"z": -8.5,
+			"tour_deg": 31,
+			"penche_deg": [
+				7,
+				-16
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 4.7,
+			"z": 7.9,
+			"tour_deg": 133,
+			"penche_deg": [
+				9,
+				-1
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": -3.3,
+			"z": 8.6,
+			"tour_deg": 221,
+			"penche_deg": [
+				3,
+				6
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 3.8,
+			"z": 3.5,
+			"tour_deg": 197,
+			"enfonce": 0.09,
+			"echelle": 0.87
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -5.1,
+			"z": -5.8,
+			"tour_deg": 338,
+			"enfonce": 0.1,
+			"echelle": 0.76
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -4.4,
+			"z": 4.1,
+			"tour_deg": 149,
+			"enfonce": 0.05,
+			"echelle": 0.97
+		}
+	],
+	"tombes": [
+		[
+			2.4,
+			4.3,
+			1.0,
+			0.33
+		],
+		[
+			-6.6,
+			-5.4,
+			1.15,
+			0.43
+		],
+		[
+			-5.0,
+			5.6,
+			1.38,
+			0.36
+		]
+	]
+}
