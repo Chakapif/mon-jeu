@@ -28,6 +28,9 @@ const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
 const ULTIME_S := 12.0
+# Un moment plus court est escamoté. Les deux petits de la couvée tiennent 11 et 8 s : abattus
+# sans perdre un coup, elle dure un peu plus de 20 s.
+const MOMENT_MIN_S := 20.0
 const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 
@@ -1773,8 +1776,8 @@ func _un_moment() -> void:
 	_moment = voulu if voulu > 0 else 4
 	for graine in range(_premiere, _premiere + _graines):
 		var ligne: Dictionary = (await _partie("appliqué", graine, 0.35, 0.0))[0]
-		_verifier(_heros.get_node("StatsVitales").pv_courants > 0 and ligne["s"] >= 25.0 and ligne["s"] <= 120.0,
-			"moment %d, « %s » : %.0f s (de 25 à 120)" % [_moment, _duel.moments.tous()[_moment - 1]["nom"], ligne["s"]])
+		_verifier(_heros.get_node("StatsVitales").pv_courants > 0 and ligne["s"] >= MOMENT_MIN_S and ligne["s"] <= 120.0,
+			"moment %d, « %s » : %.0f s (de %.0f à 120)" % [_moment, _duel.moments.tous()[_moment - 1]["nom"], ligne["s"], MOMENT_MIN_S])
 		_verifier(ligne["injustes"] == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % ligne["injustes"])
 	_moment = voulu
 
@@ -1801,8 +1804,8 @@ func _combats() -> void:
 	_verifier(durees.size() == _graines and absf(moyenne - but) <= but * 0.15,
 		"gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [durees.size(), _graines,
 			moyenne, but, durees.map(func(d: float) -> int: return roundi(d)), ouvertures])
-	_verifier(not moments.is_empty() and moments.all(func(m: Array) -> bool: return m.size() == _duel.moments.tous().size() and m.min() >= 25 and m.max() <= 120),
-		"les moments durent chacun de 25 à 120 s : %s" % [moments])
+	_verifier(not moments.is_empty() and moments.all(func(m: Array) -> bool: return m.size() == _duel.moments.tous().size() and m.min() >= MOMENT_MIN_S and m.max() <= 120),
+		"les moments durent chacun de %.0f à 120 s : %s" % [MOMENT_MIN_S, moments])
 	var part: float = traque.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / traque.size()
 	# Quitter Cethiel plus de 4 s mérite d'être visé, même à l'épée. Sur trente tours mesurés
 	# (la première limite, 5 % par tour, venait de trois) : 0,7 % du temps, 10 % dans le pire.
