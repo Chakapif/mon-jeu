@@ -56,6 +56,9 @@ static func _arreter(arbre: SceneTree) -> String:
 		if duel != null:
 			duel._tout_lacher()  # leurs murs de feu brûleraient encore
 		vagues.arreter()  # l'évènement de la vague 10 se range de lui-même
+	for evenement: Node in arbre.get_nodes_in_group("evenement_manche"):
+		if evenement.arreter_la_venue():
+			tournait.append("les dragons")
 	var appeles := arbre.get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get_meta("origine", "") in APPELES and not e.is_queued_for_deletion())
 	for ennemi: Node in appeles:
