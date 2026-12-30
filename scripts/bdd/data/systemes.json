@@ -158,6 +158,7 @@
 	"elephants_guerre": false,
 	"gobelin_voleur": false,
 	"lieu_feux": false,
+	"lieu_tombe_du_geant": false,
 	"camera_dos_au_mur": false,
 	"choix_allumes": false,
 	"commandes_groupees": false,
