@@ -119,6 +119,7 @@ func _lancer() -> void:
 	await _qui_cede()
 	await _jamais_pendant_un_boss()
 	await _dragons_sans_le_heros()
+	await _releves_apres_un_aller_retour()
 	await _partie_d_avant()
 	_verifier(_nb >= ATTENDUS, "tout a été vérifié : %d sur %d au moins" % [_nb, ATTENDUS])
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -408,6 +409,72 @@ func _dragons_sans_le_heros() -> void:
 	var apres := ChateauFrappe.bilan(self)
 	_verifier(apres[2] == avant[2] + 1, "personne n'est venu : un mur de plus est ouvert (%s puis %s)" % [avant, apres])
 	_verifier(not evenement.est_la_manche() and evenement._acteur("iles").is_visible_in_tree(), "ils repartent, les îles restent")
+
+
+# Un squelette relevé par un nécromancien ne rapporte rien, ni en scène, ni quand le héros
+# s'est éloigné puis est revenu, ni la partie rouverte.
+func _releves_apres_un_aller_retour() -> void:
+	print("\n-- Les relevés du nécromancien, après un aller-retour --")
+	for intention: String in _seule.reglages["intentions"]:
+		_seule.reglages["intentions"][intention]["part"] = 1 if intention == "porte" else 0
+	_seule._garde["numero"] = 5
+	_seule._garde["intention"] = ""
+	_placer(LOIN)
+	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.LA, 4000.0)
+	_verifier(_seule.numero() == 6 and _seule._garde["fiches"].any(func(f: Dictionary) -> bool: return f["id"] == "necromancien"),
+		"la vague %d amène un nécromancien" % _seule.numero())
+	_placer(DEVANT)
+	_horloge.avancer(0.5)
+	await _secondes(1.0)
+	var lui: Node3D = _vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj == "necromancien")[0]
+	for i in 60:  # tout tombe sauf lui : il relève
+		await _secondes(0.5)
+		if not _les_releves().is_empty():
+			break
+		if _corps.global_position.distance_to(lui.global_position) > 12.0:  # il ne relève qu'en combat
+			_placer(lui.global_position + _seule._vers_le_chateau(lui.global_position) * -8.0 + Vector3.UP * 0.5)
+		for ennemi in _vagues.ennemis_vivants():
+			if is_instance_valid(ennemi) and ennemi.id_pnj != "necromancien":
+				ennemi.subir_degats(10000000)
+	await _secondes(1.5)
+	var combien := _les_releves().size()
+	_verifier(combien > 0, "il en a relevé %d" % combien)
+	if combien == 0:
+		return
+	var decrire := func() -> Array:
+		var vies := _les_releves().map(func(e: Node) -> Array: return [e.id_pnj, e.pv_max])
+		vies.sort()
+		return vies
+	var vies: Array = decrire.call()
+	_placer(LOIN)
+	await _secondes(1.5)
+	_verifier(not _vagues.en_cours() and _seule.restants() == combien + 1, "le héros loin, %d dans la liste" % _seule.restants())
+	_placer(DEVANT)
+	_horloge.avancer(0.5)
+	await _secondes(1.5)
+	_verifier(_les_releves().size() == combien, "de retour, %d sont encore des relevés" % _les_releves().size())
+	var apres: Array = decrire.call()
+	_verifier(range(combien).all(func(i: int) -> bool:  # à un point près : l'arrondi
+		return i < apres.size() and apres[i][0] == vies[i][0] and absi(apres[i][1] - vies[i][1]) <= 1),
+		"avec la même vie au plus : %s puis %s" % [vies, apres])
+	await _quitter()
+	await _rouvrir()
+	await _secondes(1.5)
+	_verifier(_les_releves().size() == combien, "la partie rouverte aussi : %d" % _les_releves().size())
+	var gains := func() -> Array: return [_joueur.personnage.obtenir_niveau(), _joueur.personnage.obtenir_experience(), _joueur.quetes.vers_dictionnaire()]
+	var avant: Array = gains.call()
+	var tombes: Array = _vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj != "necromancien")
+	for ennemi: Node in tombes:
+		ennemi.subir_degats(10000000)
+	await _secondes(0.3)
+	_verifier(tombes.size() == combien and gains.call() == avant, "%d tombés : ni niveau, ni expérience, ni quête" % tombes.size())
+	_verifier(tombes.all(func(e: Variant) -> bool: return not is_instance_valid(e) or e.butin.is_empty()), "ni butin")
+	await _tuer_la_vague()
+
+
+func _les_releves() -> Array:
+	return _vagues.ennemis_vivants().filter(func(e: Variant) -> bool:
+		return is_instance_valid(e) and e.est_vivant() and e.get_meta("origine", "") == "relevé")
 
 
 func _partie_d_avant() -> void:

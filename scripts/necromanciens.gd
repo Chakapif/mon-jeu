@@ -8,7 +8,8 @@ extends Node3D
 ##
 ## Un relevé est un squelette neuf, posé là où l'autre est tombé, et attendu par la
 ## vague comme les siens. Sa mort est « en sursis » (ennemi.gd) et le reste : ni niveau,
-## ni butin, ni quête. Ce que le premier corps portait reste par terre.
+## ni butin, ni quête. Ce que le premier corps portait reste par terre. Une vague quittée
+## puis retrouvée le remet debout tel quel : vagues.gd l'écrit « releve », voir reprendre().
 ##
 ## Pour l'essayer : /necromancien au terminal, ou F1. Il vient alors avec trois
 ## squelettes.
@@ -23,12 +24,14 @@ const Commandes := "res://scripts/commandes_terminal.gd"
 const ID := "necromancien"
 const FAMILLE := "squelette"
 const DEJA := &"deja_releve"   # sur un corps qui a servi
+const RELEVE := "relevé"       # son origine (fichier de partie)
 const ESCORTE := ["squelette_guerrier", "squelette_hache", "squelette_bretteur"]
 const ALERTE := Color(0.72, 0.85, 0.62)
 
 var _reglages: Dictionary
 var _vagues: Node
 var _debout := {}  # nécromancien -> ses relevés
+var _sans_maitre: Array = []  # revenus avant lui : au prochain nécromancien
 
 
 func _ready() -> void:
@@ -42,7 +45,8 @@ func _ready() -> void:
 
 ## Appelé par tout nécromancien qui apparaît, d'où qu'il vienne.
 func suivre(lui: CharacterBody3D) -> void:
-	_debout[lui] = []
+	_debout[lui] = _sans_maitre
+	_sans_maitre = []
 	Signes.poser(lui)
 	lui.mort.connect(_sur_sa_mort.bind(lui))
 	lui.tree_exited.connect(func() -> void: _debout.erase(lui))
@@ -96,11 +100,22 @@ func _relever_un(mort: Node3D, lui: CharacterBody3D) -> void:
 	_debout[lui].append(releve)
 	if _vagues != null:
 		_vagues.adopter(releve, lui)
-	releve.set_meta("origine", "relevé")
+	releve.set_meta("origine", RELEVE)
 	# Le temps de se mettre debout : il ne frappe pas encore.
 	releve._changer_etat(releve.Etat.TOUCHE)
 	releve._reaction = _reglages["relever"]["debout_s"]
 	Signes.lever(releve, _reglages["relever"]["debout_s"])
+
+
+## Un relevé que vagues.gd vient de remettre en scène, neuf : il redevient ce qu'il était,
+## avec sa part de vie et son maître.
+func reprendre(releve: CharacterBody3D) -> void:
+	var part := float(_reglages["relever"]["part_de_vie"])
+	releve.renfort_vie *= part
+	releve.pv_max = roundi(releve.pv_max * part)
+	releve.personnage.definir_pv_max(releve.pv_max)
+	var maitres := _debout.keys().filter(func(lui: Node) -> bool: return lui.est_vivant())
+	(_sans_maitre if maitres.is_empty() else _debout[maitres[0]]).append(releve)
 
 
 # --- Sa mort -------------------------------------------------------------------------

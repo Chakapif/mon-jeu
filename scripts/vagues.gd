@@ -36,6 +36,7 @@ const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
+const RELEVE := "relevé"  # l'origine de ceux d'un nécromancien (necromanciens.gd)
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const HAUT := Vector3.UP
@@ -188,7 +189,8 @@ func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 # --- Une vague venue seule (vague_seule.gd) ----------------------------------------------
 
 ## Qui viendrait à la vague [param n], sans rien lancer : une fiche par ennemi, {"id",
-## "vie" (part), "rapide", "arrivee"}. « lieu », [x, y, z], s'y ajoute avant venir().
+## "vie" (part), "rapide", "arrivee"}. « lieu », [x, y, z], s'y ajoute avant venir() ;
+## « releve » : remis debout par un nécromancien, il ne rapporte rien.
 func composer(n: int) -> Array:
 	seule = true
 	_composer(n)
@@ -235,8 +237,11 @@ func fiches() -> Array:
 	for ennemi: Node3D in _vivants:
 		if is_instance_valid(ennemi) and ennemi.est_vivant():
 			var ou := ennemi.global_position.snappedf(0.01)
-			restent.append({"id": ennemi.id_pnj, "rapide": ennemi.get_meta("rapide", false), "arrivee": {},
-				"vie": snappedf(float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max, 0.001), "lieu": [ou.x, ou.y, ou.z]})
+			var fiche := {"id": ennemi.id_pnj, "rapide": ennemi.get_meta("rapide", false), "arrivee": {},
+				"vie": snappedf(float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max, 0.001), "lieu": [ou.x, ou.y, ou.z]}
+			if ennemi.get_meta("origine", "") == RELEVE:
+				fiche["releve"] = true
+			restent.append(fiche)
 	return restent
 
 
@@ -270,6 +275,10 @@ func _faire_entrer_une_fiche() -> void:
 func _placer_une_fiche(fiche: Dictionary) -> Node3D:
 	var lieu: Array = fiche["lieu"]
 	var ennemi := _placer(fiche["id"], Vector3(lieu[0], lieu[1], lieu[2]), fiche["rapide"], float(fiche["arrivee"].get("loin_m", 0.0)))
+	if fiche.get("releve", false):  # par un nécromancien : il ne rapporte toujours rien
+		ennemi.retenir_mort = true
+		ennemi.set_meta("origine", RELEVE)
+		get_tree().call_group("necromanciens", "reprendre", ennemi)
 	ennemi.personnage.definir_pv(maxi(roundi(ennemi.pv_max * float(fiche["vie"])), 1))
 	return ennemi
 
