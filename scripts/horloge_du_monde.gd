@@ -15,7 +15,10 @@ extends Node
 ##   pas(secondes)  deux fois par seconde quand le temps passe ;
 ##   depuis(id)     secondes depuis le début de l'étape en cours, pour prendre en retard ;
 ##   garde(id)      un dictionnaire à lui, écrit avec la partie (donc du JSON) ;
-##   finir(id)      il est fini : la suite se compte à partir de là.
+##   finir(id)      il est fini : la suite se compte à partir de là ;
+##   fini(id, rang) à écouter aussi : /stop finit un événement à la place de son nœud, qui
+##                  doit alors retirer ce qu'il avait posé. finir() deux fois ne fait rien.
+## appeler(id) le fait venir tout de suite, pour un essai.
 ##
 ## Le temps est celui du jeu. Il s'arrête avec la pause (chat, menu, longue-vue), et tant
 ## que pourquoi_arretee() dit quelque chose. Il s'écrit avec la partie, à la place des lieux
@@ -108,6 +111,32 @@ func en_cours() -> String:
 	return ""
 
 
+## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
+## heure. Renvoie pourquoi c'est impossible, "" si c'est fait.
+func appeler(id: String) -> String:
+	if id not in _ordre:
+		return "« %s » n'est pas sur cette carte en ce moment." % id
+	var raison := pourquoi_arretee()
+	if raison != "":
+		return "Pas maintenant : %s." % raison
+	if en_cours() != "":
+		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % en_cours()
+	var fiche: Dictionary = memoire["evenements"][id]
+	fiche["prevu_s"] = fiche["quand_s"]
+	_commencer_les_signes(id)
+	return ""
+
+
+## Pour /stop : finit celui qui est là, ou celui qu'un essai vient d'appeler. Un événement qui
+## s'annonce de lui-même continue. Renvoie son nom, "" s'il n'y a rien à arrêter.
+func arreter() -> String:
+	var id := en_cours()
+	if id == "" or etat(id) == SIGNES and not memoire["evenements"][id].has("prevu_s"):
+		return ""
+	finir(id)
+	return id
+
+
 func finir(id: String) -> void:
 	var fiche: Dictionary = memoire["evenements"][id]
 	if fiche["etat"] == ATTENTE:
@@ -116,7 +145,9 @@ func finir(id: String) -> void:
 	# D'une venue à la suivante, pas d'une fin à la suivante : traîner ne repousse rien.
 	var venue := float(fiche["depuis_s"]) if fiche["etat"] == LA else float(fiche["quand_s"])
 	memoire["repit_s"] = temps + float(reglages["repit_s"])
-	fiche["quand_s"] = maxf(venue + _au_sort(id), memoire["repit_s"])
+	var prochaine := float(fiche["prevu_s"]) if _nombre(fiche.get("prevu_s")) else venue + _au_sort(id)
+	fiche.erase("prevu_s")  # c'était un essai : la vraie venue garde son heure
+	fiche["quand_s"] = maxf(prochaine, memoire["repit_s"])
 	fiche["etat"] = ATTENTE
 	fiche["depuis_s"] = temps
 	_noter("%s n° %d : fini, le suivant dans %d s" % [id, fiche["rang"], roundi(dans(id))])

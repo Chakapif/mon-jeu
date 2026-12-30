@@ -941,11 +941,8 @@ func _mettre_a_la_porte() -> String:
 
 
 func commande(arguments: PackedStringArray) -> String:
-	if not arguments.is_empty() and arguments[0].to_lower() == "stop":  # cette carte garde son propre arrêt
-		if not en_cours():
-			return "Aucune vague en cours."
-		arreter()
-		return "Vagues arrêtées."
+	if not arguments.is_empty() and arguments[0].to_lower() == "stop":
+		return super(arguments)
 	if not arguments.is_empty() and arguments[0].to_lower() == "porte":
 		return _mettre_a_la_porte()
 	var voulue := int(arguments[0]) if not arguments.is_empty() and arguments[0].is_valid_int() else _assaut.prochaine if arguments.is_empty() else 0

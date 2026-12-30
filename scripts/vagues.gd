@@ -280,7 +280,12 @@ func commande(arguments: PackedStringArray) -> String:
 		lancer(1)
 		return "Vagues lancées (/vague stop pour arrêter)."
 	if arguments[0].to_lower() == "stop":
-		return load("res://scripts/arret_general.gd").tout(get_tree())  # le même code que /stop
+		if not Catalogue.systeme_actif("assauts"):
+			return load("res://scripts/arret_general.gd").tout(get_tree())  # le même code que /stop
+		if not en_cours():  # les vagues du château (vagues_chateau.gd) gardent leur propre arrêt
+			return "Aucune vague en cours."
+		arreter()
+		return "Vagues arrêtées."
 	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
 		lancer(int(arguments[0]))
 		return "Vagues lancées à la vague %d." % numero
