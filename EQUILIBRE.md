@@ -48,10 +48,17 @@ mesurant. Un chiffre mesuré remplace un chiffre proposé, avec sa date.
 - **Décidé** : on y entre à n'importe quel niveau, rien ne prévient.
 - *Proposé* : à moitié violet, environ 1 fois sur 10. En vert, personne.
 - *Proposé* : une marque visible pour celui qui le bat tout en bleu, jamais annoncée avant.
-- **À confirmer** : après la première victoire, une salle où le défier autant qu'on veut, sans rien perdre ni gagner. Sans elle,
-  personne ne peut essayer 300 fois, puisqu'une mort fait tout perdre sauf le coffre.
+- **Décidé** : pas de salle d'entraînement. On prépare ses essais en stockant dans le coffre, qui survit à la mort.
 
-## 4. Qui va jusqu'où (proposé)
+## 4. Recommencer après une mort
+
+- **Décidé** : le coffre a 100 cases. On peut y garder de l'équipement pour les héros suivants.
+- **Décidé** : on gagne des pierres d'expérience, qu'on peut aussi garder au coffre, pour remonter vite un nouveau héros.
+- *Proposé* : chaque boss, lieu et coffre donne un nombre fixe de pierres. Elles s'empilent. Au niveau 60, l'expérience en trop
+  devient des pierres.
+- *Proposé* : un nouveau héros peut regagner les mêmes pièces aux mêmes endroits, une fois par héros.
+
+## 5. Qui va jusqu'où (proposé)
 
 | Joueur | S'arrête |
 |---|---|
@@ -60,7 +67,7 @@ mesurant. Un chiffre mesuré remplace un chiffre proposé, avec sa date.
 | Bon | bat le Sorcier vers 40 h, en violet |
 | D'exception | peut le battre en bleu, trouve peut-être un légendaire caché |
 
-## 5. Ce qui ne change jamais
+## 6. Ce qui ne change jamais
 
 - Le jeu est dur, mourir en fait partie : on n'adoucit pas un combat pour laisser passer quelqu'un.
 - Le joueur comprend toujours pourquoi il a perdu.
