@@ -1,0 +1,171 @@
+extends SceneTree
+## =============================================================================
+## test_flot_du_siege.gd — Ils entrent en flot ; les plus proches du héros sont de vrais ennemis
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_flot_du_siege.gd
+## Le débit de la brèche, de la porte et des échelles ; personne ne reste coincé ; qui est vrai et
+## qui est simple ; les archers ; et ce que coûte la foule. « -- cout » : la mesure seule.
+
+const Banc := preload("res://scripts/grand_siege/banc.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Archer := preload("res://scripts/grand_siege/archer.gd")
+
+var _echecs := 0
+var _nuit: Node3D
+var _heros: CharacterBody3D
+var _lignes: Array[String] = []
+
+
+func _initialize() -> void:
+	_tout.call_deferred()
+
+
+func _verifier(vrai: bool, quoi: String) -> void:
+	print("[%s] %s" % ["OK" if vrai else "ECHEC", quoi])
+	if not vrai:
+		_echecs += 1
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+		root.get_node("Joueur").personnage.restaurer_tout()
+
+
+func _compter(morceau: String) -> int:
+	return _lignes.filter(func(l: String) -> bool: return "[siege]" in l and morceau in l).size()
+
+
+func _tout() -> void:
+	root.get_node("Sauvegarde").actif = false
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
+	Catalogue.choisir_reglages("essai+mondes/grand_siege")
+	var banc := Banc.new()
+	banc.avec_image = false
+	banc.nuit_prete.connect(func(n: Node3D) -> void: n.reglages["graine"] = 5)
+	root.add_child(banc)
+	_nuit = banc.nuit
+	_heros = banc.heros
+	_heros.set_physics_process(false)
+	for i in 60 * 120:
+		await physics_frame
+		if Navigation.pour(_nuit).est_prete():
+			break
+	if not "cout" in OS.get_cmdline_user_args():
+		await _la_breche()
+		await _la_porte()
+		await _les_echelles()
+		await _les_archers()
+	await _le_cout()
+	print("FLOT DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tenir_les_portes() -> void:
+	_nuit.suite.cible_salle.pv = _nuit.suite.cible_salle.pv_max
+
+
+func _la_breche() -> void:
+	print("-- La brèche --")
+	_nuit.aller_au_moment(PackedStringArray(["breche"]))
+	_heros.global_position = Vector3(26, 7.1, 72)
+	while not _nuit.suite.mur_tombe:
+		await _images(10)
+	var debut: float = _nuit.heure
+	var premier := -1.0
+	var devant := 0
+	for i in 6 * 60:
+		await _images(10)
+		if premier < 0.0 and _nuit.flot.entres > 0:
+			premier = _nuit.heure - debut
+			debut = _nuit.heure
+		if premier >= 0.0 and _nuit.heure - debut < 30.0:
+			devant = _nuit.flot.entres
+	_verifier(devant >= 18, "%d entrés en trente secondes, là où il en venait 5 ; le premier %.0f s après la chute" % [devant, premier])
+	_verifier(_nuit.flot.au_plus >= 25, "%d dans la place à la fois" % _nuit.flot.au_plus)
+	_verifier(_nuit.vivants().size() <= int(_nuit.reglages["debout_max"]), "dont %d vrais" % _nuit.vivants().size())
+	var au_fond: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.z > 40.0).size() + _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 40.0).size()
+	_verifier(au_fond >= 12, "ils avancent : %d sont au second mur ou au-delà, une minute après" % au_fond)
+	var immobiles: int = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.perdu).size()
+	_verifier(immobiles == 0, "aucun sans chemin (%d)" % immobiles)
+	# Les vrais sont les plus proches.
+	var loin_des_vrais := 0.0
+	for e: Node3D in _nuit.vivants():
+		if _nuit.est_un_soldat(e):
+			loin_des_vrais = maxf(loin_des_vrais, e.global_position.distance_to(_heros.global_position))
+	var plus_pres: Variant = _nuit.flot.le_plus_pres(_heros.global_position, INF)
+	_verifier(plus_pres == null or plus_pres.ou.distance_to(_heros.global_position) > loin_des_vrais - 14.0, "les vrais sont autour du héros (le plus loin à %.0f m)" % loin_des_vrais)
+	for i in 6 * 120:
+		await _images(10)
+		if not _nuit.en_cours():
+			break
+	_verifier(not _nuit.en_cours(), "personne ne se bat : la grande salle tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+
+
+func _la_porte() -> void:
+	print("-- La grande porte --")
+	_nuit.aller_au_moment(PackedStringArray(["belier"]))
+	_heros.global_position = Vector3(26, 7.1, 72)
+	while not _nuit.porte.est_tombee():
+		_nuit.porte.encaisser()
+	await _images(60 * 25)
+	_verifier(_nuit.flot.entres >= 12, "tombée, il en passe %d en vingt-cinq secondes" % _nuit.flot.entres)
+
+
+func _les_echelles() -> void:
+	print("-- Une échelle --")
+	_nuit.aller_au_moment(PackedStringArray(["echelles"]))
+	_heros.global_position = Vector3(26, 7.1, 72)
+	_lignes.clear()
+	var debut := -1.0
+	for i in 6 * 60:
+		await _images(10)
+		if debut < 0.0 and _compter("échelle posée") > 0:
+			debut = _nuit.heure
+		if debut >= 0.0 and _nuit.heure > debut + 20.0:
+			break
+	_verifier(_compter("prend pied") >= 7, "%d montés en vingt secondes, là où il en venait 3" % _compter("prend pied"))
+
+
+func _les_archers() -> void:
+	print("-- Nos archers --")
+	_nuit.aller_au_moment(PackedStringArray(["echelles"]))
+	_heros.global_position = Vector3(26, 7.1, 72)
+	var archers: Array = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h is Archer)
+	_verifier(archers.size() == 9 and _nuit.defenseurs.size() == 24, "%d archers, %d des nôtres en tout" % [archers.size(), _nuit.defenseurs.size()])
+	var volees := 0
+	for i in 60 * 40:
+		await _images(1)
+		volees = maxi(volees, _nuit.fleches._vols.size())
+	_verifier(volees >= 3, "ils tirent : %d flèches en l'air à la fois" % volees)
+	_nuit.aller_au_moment(PackedStringArray(["breche"]))
+	_heros.global_position = Vector3(26, 7.1, 72)
+	await _images(60 * 32)
+	archers = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h is Archer)
+	var en_haut: int = archers.filter(func(h: Node3D) -> bool: return h.global_position.z > 44.0 and h.etat == h.Etat.DEBOUT).size()
+	_verifier(en_haut >= 5, "le mur tombé, %d ont repris place au second rempart" % en_haut)
+
+
+# Le temps de calcul d'un pas, selon ce qu'il y a dans la place. Sur le serveur : à comparer entre eux.
+func _le_cout() -> void:
+	print("-- Ce que coûte la foule --")
+	var temps := {}
+	for cas: Array in [["personne", 0, 0], ["5 vrais (avant)", 5, 5], ["12 vrais et 24 simples (maintenant)", 36, 12], ["36 vrais", 36, 36]]:
+		_nuit.reglages["debout_max"] = cas[2]
+		_nuit.reglages["flot"]["gardees"] = 0
+		_nuit.reglages["flot"]["dedans_max"] = 0
+		_nuit.aller_au_moment(PackedStringArray(["breche"]))
+		_heros.global_position = Vector3(26, 7.1, 72)
+		await _images(60 * 12)
+		for i in cas[1]:
+			_nuit.flot.ajouter(PackedVector3Array([Vector3(-20 + (i % 12) * 3.0, 0.1, 12.0 + (i / 12) * 3.0)]))
+		await _images(60 * 7)
+		var somme := 0.0
+		for i in 600:
+			await _images(1)
+			somme += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			_tenir_les_portes()
+		temps[cas[0]] = somme / 600.0
+		print("   %s : %.2f ms par pas (%d vrais, %d simples)" % [cas[0], temps[cas[0]], _nuit.vivants().size(), _nuit.flot.debout().size()])
+	var vide: float = temps["personne"]
+	_verifier(temps["12 vrais et 24 simples (maintenant)"] - vide < (temps["36 vrais"] - vide) * 0.6, "la foule simple coûte bien moins que de vrais ennemis")
