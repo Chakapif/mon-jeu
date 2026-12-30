@@ -1,0 +1,36 @@
+{
+	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). Choix provisoires.",
+	"maelle": {"pnj": "pnj_villageoise", "nom": "Maëlle", "repliques": [
+		{"si": {"mort:roland": true}, "texte": "Roland gravait les noms. Maintenant, c'est toi.", "voix": ""},
+		{"si": {"compte:precedent": true, "non:fait:reveil": true}, "texte": "Je me souviens de lui. Je me souviens de tous.", "voix": ""},
+		{"si": {}, "texte": "Il pleut toujours, ici.", "voix": ""}
+	]},
+	"gaspard": {"pnj": "pnj_marchand", "nom": "Gaspard", "repliques": [
+		{"si": {"vu:registre": true}, "texte": "Tu me regardes comme les autres. Achète, ou va-t'en.", "voix": ""},
+		{"si": {}, "texte": "Des potions. Pour ceux qui veulent durer.", "voix": ""}
+	]},
+	"isaure": {"pnj": "pnj_marchande_armes", "nom": "Isaure", "repliques": [
+		{"si": {"mort:soeur_isaure": true}, "texte": "Je forge. Ne me parle pas d'elle.", "voix": ""},
+		{"si": {}, "texte": "Ma sœur est au village. Elle va venir.", "voix": ""}
+	]},
+	"thibault": {"pnj": "pnj_marchand_armures", "nom": "Thibault", "repliques": [
+		{"si": {"fait:armee_reveillee": true}, "texte": "J'avais tort. Ça ne change rien. On se bat.", "voix": ""},
+		{"si": {}, "texte": "Un jour, on se battra pour de bon.", "voix": ""}
+	]},
+	"roland": {"pnj": "pnj_maitre_d_armes", "nom": "Roland", "repliques": [
+		{"si": {"fait:nom_grave": true}, "texte": "Il ne reste plus beaucoup de place sur le mur.", "voix": ""},
+		{"si": {}, "texte": "Lève ta garde. Ceux d'avant la baissaient.", "voix": ""}
+	]},
+	"melusine": {"pnj": "pnj_enchanteresse", "nom": "Mélusine", "repliques": [
+		{"si": {}, "texte": "Les runes ne mentent pas. Ceux qui les lisent, si.", "voix": ""}
+	]},
+	"aldric": {"pnj": "pnj_montreur", "nom": "Aldric", "repliques": [
+		{"si": {"mort:cethiel": true}, "texte": "Je l'avais dit. Personne n'écoute.", "voix": ""},
+		{"si": {}, "texte": "Les bêtes savent avant nous.", "voix": ""}
+	]},
+	"enfant": {"nom": "L'enfant"},
+	"soeur_isaure": {"nom": "La sœur d'Isaure"},
+	"roi": {"nom": "Le roi sans couronne"},
+	"morvan": {"nom": "Morvan"},
+	"draugr": {"nom": "Le seigneur draugr"}
+}

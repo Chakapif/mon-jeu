@@ -1,0 +1,36 @@
+{
+	"_etat": "branché en partie : Garm existe",
+	"titre": "Le chien de la porte",
+	"acte": 2,
+	"lieu": "des ruines antiques sous la neige",
+	"niveau": 18,
+	"etapes": [
+		{
+			"id": "garm",
+			"type": "battre",
+			"cible": "garm",
+			"journal": "Garm garde la porte des morts. Étrangle-le avec sa chaîne."
+		},
+		{
+			"id": "ombres",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : ombres",
+			"journal": "La porte s'entrouvre, une seule nuit.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Des centaines d'ombres passent sans te regarder. Une seule s'arrête, et montre ta main gauche.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"vu:soeur_isaure_ombre": true
+			},
+			"exemple": "[histoire] passage : ombres"
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Garm est mort. La sœur d'Isaure a montré ta main gauche. La porte s'est refermée.",
+	"a_tester": {}
+}

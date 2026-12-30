@@ -1,0 +1,50 @@
+{
+	"_etat": "branché en partie : le nécromancien existe",
+	"titre": "L'église noire",
+	"acte": 1,
+	"lieu": "l'église",
+	"niveau": 11,
+	"etapes": [
+		{
+			"id": "messe",
+			"type": "battre",
+			"cible": "necromancien",
+			"journal": "Le prêtre relève ses fidèles. Mets fin à la messe.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "« Pour qu'ils ne me quittent pas. »",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "registre",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : registre lu",
+			"journal": "Le prêtre tenait un registre.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Des noms, leur maison, l'heure où ils sont seuls. L'écriture des étiquettes de Gaspard.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "À la première page, vieux de cent ans, un seul nom : Maëlle.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"vu:registre": true
+			},
+			"exemple": "[histoire] passage : registre lu"
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Le nécromancien était le prêtre. Son registre a l'écriture de Gaspard. Le premier nom : Maëlle.",
+	"a_tester": {
+		"commande": "/necromancien"
+	}
+}

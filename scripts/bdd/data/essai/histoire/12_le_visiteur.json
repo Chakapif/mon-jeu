@@ -1,0 +1,36 @@
+{
+	"_etat": "passage : à faire",
+	"titre": "Le visiteur",
+	"acte": 3,
+	"lieu": "la cour vide, puis les portails",
+	"niveau": 36,
+	"etapes": [
+		{
+			"id": "vieil_homme",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : visiteur",
+			"journal": "Un vieil homme attend dans la cour.",
+			"phrases": [
+				{
+					"qui": "morvan",
+					"texte": "Rentre chez toi. Laisse-la-moi. C'est tout ce que je demande.",
+					"voix": ""
+				}
+			],
+			"exemple": "[histoire] passage : visiteur"
+		},
+		{
+			"id": "portails",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : portails",
+			"journal": "Il ouvre des portails sur ceux qu'il a vaincus.",
+			"exemple": "[histoire] passage : portails"
+		}
+	],
+	"memoire": {
+		"choix:refus_morvan": true
+	},
+	"donne": {},
+	"passe": "Le Sorcier est venu. Un vieil homme. On a refusé.",
+	"a_tester": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_etat": "passage : le village est en chantier (étape à brancher)",
+	"titre": "Le village vide",
+	"acte": 1,
+	"lieu": "le village abandonné",
+	"niveau": 5,
+	"etapes": [
+		{
+			"id": "isaure",
+			"type": "parler",
+			"qui": "isaure",
+			"journal": "Isaure n'a plus de nouvelles de sa sœur.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "Ma sœur ne répond plus. Le village est à une heure. Va voir.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "village",
+			"type": "aller",
+			"trace": "\\[histoire\\] passage : village",
+			"journal": "Va au village.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Les tables sont mises. Les portes ont été griffées de l'intérieur.",
+					"voix": ""
+				}
+			],
+			"exemple": "[histoire] passage : village"
+		},
+		{
+			"id": "plancher",
+			"type": "choisir",
+			"choix": "enfant",
+			"journal": "Quelque chose respire sous le plancher.",
+			"options": [
+				{
+					"id": "emmene",
+					"trace": "\\[histoire\\] passage : enfant emmené",
+					"memoire": {
+						"sauve:enfant": true
+					},
+					"exemple": "[histoire] passage : enfant emmené"
+				},
+				{
+					"id": "laisse",
+					"trace": "\\[histoire\\] passage : enfant laissé",
+					"memoire": {
+						"perdu:enfant": true
+					},
+					"exemple": "[histoire] passage : enfant laissé"
+				}
+			]
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Le village était vide. Sous un plancher, un enfant, vivant.",
+	"a_tester": {}
+}

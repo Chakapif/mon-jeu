@@ -1,0 +1,48 @@
+{
+	"_etat": "branché : Vorndrak",
+	"titre": "Vorndrak",
+	"acte": 3,
+	"lieu": "au-dessus des îles",
+	"niveau": 45,
+	"etapes": [
+		{
+			"id": "vorndrak",
+			"type": "battre",
+			"cible": [
+				"dragon_volant",
+				"vorndrak"
+			],
+			"journal": "Il vient la chercher."
+		},
+		{
+			"id": "ciel",
+			"type": "parler",
+			"qui": "melusine",
+			"journal": "Le ciel ne se ferme pas. Il s'ouvre.",
+			"phrases": [
+				{
+					"qui": "melusine",
+					"texte": "Je l'ai lue dans le mauvais sens.",
+					"voix": ""
+				},
+				{
+					"qui": "melusine",
+					"texte": "Je vais le retenir. Venez vite.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"perdu:melusine": true
+			}
+		}
+	],
+	"memoire": {
+		"mort:vorndrak": true,
+		"mort:melusine": true
+	},
+	"donne": {},
+	"passe": "Vorndrak est tombé. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",
+	"a_tester": {
+		"commande": "/lieu lac"
+	}
+}

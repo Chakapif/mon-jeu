@@ -1,0 +1,50 @@
+{
+	"_etat": "branché : Cethiel",
+	"titre": "La dame du lac",
+	"acte": 3,
+	"lieu": "le lac de Cethiel",
+	"niveau": 40,
+	"etapes": [
+		{
+			"id": "pierre",
+			"type": "parler",
+			"qui": "melusine",
+			"journal": "Mélusine a déchiffré la pierre.",
+			"phrases": [
+				{
+					"qui": "melusine",
+					"texte": "Que meurent les deux gardiens, et le ciel se fermera.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "aldric",
+			"type": "parler",
+			"qui": "aldric",
+			"journal": "Aldric se met en travers du chemin.",
+			"phrases": [
+				{
+					"qui": "aldric",
+					"texte": "Cethiel n'a jamais attaqué personne.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "cethiel",
+			"type": "battre",
+			"cible": "dragon_boss",
+			"journal": "Va au lac."
+		}
+	],
+	"memoire": {
+		"mort:cethiel": true,
+		"fait:lac_noir": true
+	},
+	"donne": {},
+	"passe": "Cethiel est morte la tête tournée vers le ciel. L'eau du lac est devenue noire.",
+	"a_tester": {
+		"commande": "/lieu lac"
+	}
+}

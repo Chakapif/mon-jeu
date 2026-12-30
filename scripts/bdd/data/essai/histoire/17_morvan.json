@@ -1,0 +1,32 @@
+{
+	"_etat": "branché : le combat final (Morvan)",
+	"titre": "Morvan",
+	"acte": 4,
+	"lieu": "le Néant",
+	"niveau": 60,
+	"etapes": [
+		{
+			"id": "pere",
+			"type": "battre",
+			"trace": "\\[boss final\\] étape FIN",
+			"journal": "Il se met encore devant toi.",
+			"phrases_fin": [
+				{
+					"qui": "morvan",
+					"texte": "Tu ne sais pas ce que c'est, une maison où plus personne ne répond.",
+					"voix": ""
+				}
+			],
+			"exemple": "[boss final] étape FIN, posés : rien"
+		}
+	],
+	"memoire": {
+		"mort:morvan": true
+	},
+	"donne": {},
+	"passe": "Morvan est mort. Rien ne s'est arrêté.",
+	"a_tester": {
+		"commande": "/phase 1",
+		"retour": "/phase 0"
+	}
+}
