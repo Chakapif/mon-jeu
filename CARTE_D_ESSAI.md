@@ -465,7 +465,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; une erreur coûte 25 % de la vie, une petite 15 % (voir « Cethiel et Vorndrak ensemble »). À la manche 10, le sorcier s'en mêle.
 
-- **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
+- **Où** : Autour du lac, au nord du château (crâne sur les cartes).
 - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
@@ -1211,7 +1211,7 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 | Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Le dragon volant s'appelle Vorndrak
@@ -1377,7 +1377,7 @@ Contre les arrêts de l'image en plein combat : les portails et les acteurs de l
 
 L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand tu as bougé, et jamais tous à la même image. Il marche, tourne, charge et ouvre les murs comme avant ; quand aucun chemin ne va plus près de toi, il ne s'arrête pas : il vient tout droit et charge ce qui l'en empêche. Seuls l'eau et le vide le retiennent.
 
-- **Où** : L'éléphant posé derrière le château, au sud-est, et ceux des vagues.
+- **Où** : L'éléphant posé derrière le château, et ceux des vagues.
 - **Comment l'essayer** : L'attirer, puis garder un mur du château ou un gros rocher entre lui et toi : il en fait le tour.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « chemins_ennemis », ajouter "jeu" à la ligne « elephant_chemin_commun » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1387,7 +1387,7 @@ L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand
 
 L'éléphant de guerre ne traverse plus les arbres comme un fantôme : il les couche de chaque côté de lui, en marchant comme en chargeant, avec de la terre au pied. Le tronc disparaît ensuite et l'arbre repousse au bout de trois minutes, comme un arbre coupé à la hache. Il ne donne pas de bois. Les autres ennemis passent par le chemin ouvert.
 
-- **Où** : L'éléphant posé derrière le château, au sud-est, et ceux des vagues. Les arbres les plus proches sont autour du château.
+- **Où** : L'éléphant posé derrière le château, et ceux des vagues. Les arbres les plus proches sont autour du château.
 - **Comment l'essayer** : L'attirer jusqu'à un bois et passer derrière les arbres.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « bois », ajouter "jeu" à la ligne « elephant_demolit » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1420,7 +1420,7 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 
 Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.
 
-- **Où** : Un seul, derrière le château, au sud-est.
+- **Où** : Un seul, derrière le château.
 - **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
 
@@ -1718,7 +1718,7 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 
 Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.
 
-- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied, par l'ouest.
+- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied.
 - **Comment l'essayer** : Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.
 - **Pour le mettre dans le jeu** : Elle n'y passe pas : c'est un outil pour choisir les modèles pendant le développement.
 
@@ -2075,7 +2075,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 
 Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
-- **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
+- **Où** : Au bord du lac : l'escalier entre les deux grands fanions rouges.
 - **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin de la grande tour, canon) tue.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
 
@@ -2311,7 +2311,7 @@ Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, to
 
 Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.
 
-- **Où** : En forêt, à une cinquantaine de mètres du départ, au sud du chemin du château.
+- **Où** : En forêt, à une cinquantaine de mètres du départ, près du chemin du château.
 - **Comment l'essayer** : Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « loup_compagnon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir l'endroit du sauvetage pour cette carte.
 
@@ -2382,7 +2382,7 @@ La maison que l'on construit change d'allure : murs de rondins sur un pied de pi
 
 L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, à chaque niveau regagné. On garde trois arbres, avec chacun sa barre de sorts. Mettre un nouveau point est libre partout ; reprendre un point, tout reprendre ou passer à un autre arbre se fait chez Roland, gratuitement.
 
-- **Où** : Dans la cour du château, au sud du passage, entre ses deux mannequins de bois.
+- **Où** : Dans la cour du château, entre ses deux mannequins de bois.
 - **Comment l'essayer** : Mettre quelques points (N), mourir, puis regagner des niveaux : l'arbre revient. Clic droit sur Roland : la fenêtre s'ouvre à son nom, on peut y reprendre des points et choisir l'arbre 1, 2 ou 3.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : comme l'arbre de talents, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Le nombre d'arbres est dans scripts/bdd/data/talents.json (arbres_enregistres).
 
@@ -2983,7 +2983,7 @@ En vol plané, le héros est à plat ventre dans le vent, les deux mains sur la 
 En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi. Plus il tombe de haut, plus le choc frappe fort et large. L'épée brille juste avant : sauter à cet instant le fait rebondir dans les airs, et il peut replonger.
 
 - **Où** : Partout où l'on plane : tremplins, canon, îles volantes.
-- **Comment l'essayer** : Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de 0,8 fois sa chute s'il a touché quelqu'un, de 0,4 fois sinon. Raté, il reste planté dans le sol et la chute le blesse en entier ; un ennemi dessous l'amortit, un rebond l'annule.
+- **Comment l'essayer** : Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus d'un groupe d'ennemis, dans la plaine. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de 0,8 fois sa chute s'il a touché quelqu'un, de 0,4 fois sinon. Raté, il reste planté dans le sol et la chute le blesse en entier ; un ennemi dessous l'amortit, un rebond l'annule.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "plongeon" dans scripts/bdd/data/systemes_reserves.json, mettre "plongeon": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/plongeon.tscn dans la carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3498,7 +3498,7 @@ Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mage
 
 Une vraie armure de musée, homme et cheval, posée sur un socle de pierre. C'est un décor : elle ne bouge pas et arrête les tirs.
 
-- **Où** : Dans la cour du château, au sud-est, contre le mur.
+- **Où** : Dans la cour du château, contre le mur.
 - **Comment l'essayer** : Entrer dans la cour et marcher vers le fond à droite. On ne peut pas la traverser.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "statue_cavalier" dans scripts/bdd/data/systemes_reserves.json, mettre "statue_cavalier": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis poser scenes/statue_cavalier.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Elle se déplace dans la scène, avec Godot.
 
