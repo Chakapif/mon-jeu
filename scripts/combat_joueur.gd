@@ -42,6 +42,7 @@ extends Node
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
+##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
@@ -161,6 +162,7 @@ var _sort_suspendu := {}   # le sort qu'un geste suspend, tant que ce geste dure
 var _barre_incantation: CanvasLayer
 var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
+var parade_payee := false  # combat final : une garde levée ne coûte qu'une fois (punitions.gd)
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 var _touches: Node         # touches_retenues.gd (système « combats_dynamiques »)
 var _esquive_parfaite: Node  # esquive_parfaite.gd, null si le système est éteint
@@ -234,7 +236,7 @@ func _preparer_animation() -> void:
 		var clip: String = capacite.get("animation", "")
 		if clip != "" and not clip in clips:
 			clips.append(clip)
-	for clip in Catalogue.clips_de_tir():
+	for clip in Catalogue.clips_des_armes():
 		if not clip in clips:
 			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
@@ -398,6 +400,7 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	_sort_suspendu = suspendu
 	_effet_dans = coup_paye
 	_blocage = capacite
+	parade_payee = false
 	_bouclier = capacite["duree_blocage"]
 	_montrer_bouclier(capacite)
 	_jouer(capacite.get("animation", ""))
@@ -459,6 +462,18 @@ func bloque_le_coup() -> bool:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
 	return true
+
+
+## Ce qui passe d'un coup que bloque_le_coup() vient d'arrêter : rien derrière un
+## bouclier, une part (0,5) quand on pare avec une arme à deux mains.
+func part_subie() -> float:
+	return _blocage.get("part_subie", 0.0) if bouclier_leve() else 0.0
+
+
+## Le plus qu'une parade avec l'arme puisse coûter, en points de vie : sinon les gros
+## coups des boss, bien annoncés, tueraient en deux minutes un joueur sans faute.
+func _plafond_de_parade() -> int:
+	return maxi(ceili(stats.pv_max * float(_blocage.get("plafond_subi", 100.0)) / 100.0), 1)
 
 
 func _tenir_le_bouclier(delta: float) -> void:
@@ -802,7 +817,12 @@ func facteur_vitesse() -> float:
 ## le bouclier et la cuirasse du chevalier (encaisse.gd) n'y peuvent rien.
 func tuer(imparable := false, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(stats.pv_courants)
-	if _en_mort() or not imparable and (pouvoirs != null and pouvoirs.en_charge() or bloque_le_coup()):
+	if _en_mort() or not imparable and pouvoirs != null and pouvoirs.en_charge():
+		return
+	if not imparable and bloque_le_coup():
+		if part_subie() > 0.0:  # paré avec l'arme
+			derniere_attaque = attaque
+			stats.blesser(mini(ceili(stats.pv_courants * part_subie()), _plafond_de_parade()))
 		return
 	derniere_attaque = attaque
 	if imparable and sorts_talents != null:
@@ -943,11 +963,56 @@ func _frapper(cible: Node3D) -> void:
 		degats = maxi(degats, cible.personnage.obtenir_pv())
 	var donnes := CoupDonne.porter(cible, degats)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
-	var touches: Array = [[cible, donnes, ecart]] \
-		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	# L'outil de test (touche 1 en zone) remplace le balayage : jamais les deux.
+	var autour := Projectile.autour(_joueur.get_parent(), cible, _en_cours[RegleDegats.TOUCHE_1], degats) \
+		if _en_cours.has(RegleDegats.TOUCHE_1) else balayer(cible, _en_cours, degats)
+	var touches: Array = [[cible, donnes, ecart]] + autour
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
+
+
+## L'arme touche aussi les autres ennemis de sa zone (_dans_la_zone()), sans mur entre
+## eux et le héros : la part « balayage » du coup donné à [param cible]. Des dégâts
+## seulement, et le petit recul du marteau. Renvoie les touchés, pour le journal.
+func balayer(cible: Node3D, coup: Dictionary, degats: int) -> Array:
+	var part := roundi(degats * float(coup.get("balayage", 0.0)))
+	if part <= 0:
+		return []
+	if coup.get("zone", "devant") == "onde" and EffetsHeros.actifs():  # la terre saute sous la cible
+		EffetsHeros.jouer(_joueur.get_parent(), "choc_sol", cible.global_position, Vector3.UP, cible.global_position.y)
+	var touches: Array = []
+	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi != cible and _attaquable(ennemi) and _en_vue(ennemi) and _dans_la_zone(ennemi, cible, coup):
+			touches.append([ennemi, part, _joueur.global_position.distance_to(ennemi.global_position)])
+	for touche in touches:
+		touche[1] = CoupDonne.porter(touche[0], part)
+		if coup.get("recul_voisins", false):
+			Controles.appliquer(touche[0], {"recul": minf(coup.get("recul", 0.0), _petit_recul_max())},
+				touche[0].global_position - cible.global_position)
+	return touches
+
+
+# Une onde se mesure autour de la cible, une ligne derrière elle, le reste devant soi.
+func _dans_la_zone(ennemi: Node3D, cible: Node3D, coup: Dictionary) -> bool:
+	var hauteur: float = coup.get("hauteur_max", HAUTEUR_MELEE)
+	if coup.get("zone", "devant") == "onde":
+		var ecart := ennemi.global_position - cible.global_position
+		return absf(ecart.y) < hauteur and Vector2(ecart.x, ecart.z).length() - _epaisseur(ennemi) <= coup["zone_m"]
+	if not _a_portee(ennemi, coup["portee"], hauteur):
+		return false
+	var vers := ennemi.global_position - _joueur.global_position
+	var a_plat := Vector2(vers.x, vers.z)
+	if coup.get("zone", "devant") != "ligne":
+		return a_plat.dot(Vector2(_devant().x, _devant().z)) >= 0.0
+	var visee := cible.global_position - _joueur.global_position
+	var sens := Vector2(visee.x, visee.z).normalized()
+	return a_plat.dot(sens) > 0.0 and absf(a_plat.cross(sens)) - _epaisseur(ennemi) <= coup["zone_m"]
+
+
+# Au-delà, ce serait un contrôle, compté et arrêtant les coups.
+func _petit_recul_max() -> float:
+	return float(Catalogue.reglages_controles()["repousser"]["petit_recul_m"])
 
 
 # [param ecart] : de combien ce tir s'écarte de la visée (radians), pour un éventail.
@@ -1088,8 +1153,14 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 ## ligne de fin d'un combat contre Cethiel.
 func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(montant)
-	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
+	if _en_mort():
 		return
+	var plafond := -1
+	if montant > 0 and not imparable and bloque_le_coup():
+		plafond = _plafond_de_parade()
+		if part_subie() <= 0.0:
+			return
+		montant = maxi(roundi(montant * part_subie()), 1)
 	if montant > 0:
 		derniere_attaque = attaque
 		var joueur := get_node("/root/Joueur")
@@ -1100,6 +1171,8 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 		if sorts_talents != null:
 			passe *= sorts_talents.part_du_moment()
 		montant = maxi(roundi(joueur.talents.valeur("degats_recus", montant * passe)), 1)
+		if plafond > 0:
+			montant = mini(montant, plafond)
 	stats.blesser(montant)
 
 
@@ -1220,15 +1293,18 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + 0.01) and _en_vue(ennemi)
 
 
+# Une créature neutre ne s'attaque pas toute seule : il faut la désigner.
+func _attaquable(ennemi: Node3D) -> bool:
+	if ennemi.has_method("est_neutre") and ennemi.est_neutre() \
+			or ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
+		return false
+	return ennemi.est_vivant() and not Coulisses.y_est(ennemi)
+
+
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
-		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
-			continue
-		if ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
-			continue
-		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite, true):
+		if _attaquable(ennemi) and _peut_viser(ennemi, capacite, true):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
