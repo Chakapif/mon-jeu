@@ -281,11 +281,13 @@ func pas(delta: float) -> void:
 
 # Personne n'a vu les feux : le soleil se lève quand même, sur une crête vide.
 func _lever_sur_une_crete_vide(delta: float) -> void:
-	if nuit.ciel == null or not nuit.suite.est_l_aube():
+	if not nuit.suite.est_l_aube():
 		return
 	if _temps == 0.0:
 		nuit.noter("le soleil se lève sur une crête vide : personne ne vient")
 	_temps += delta
+	if nuit.ciel == null:
+		return
 	nuit.ciel.tarir(clampf(_temps / TARIR, 0.0, 1.0))
 	nuit.ciel.percer(smoothstep(0.0, 14.0, _temps))
 
