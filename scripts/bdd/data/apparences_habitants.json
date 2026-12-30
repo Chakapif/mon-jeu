@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Système « habitants_realistes » : à quoi ressemblent les habitants de pnjs.json. Seuls le modèle, le geste d'attente et celui de la parole (\"parler\", facultatif) changent ; noms, rôles, quêtes, boutiques et places restent ceux de pnjs.json. Les anciens modèles restent dans assets/. \"lueur\" (facultatif) : une petite lampe sans ombre ; \"place\" en mètres (x : son côté gauche, y : la hauteur, z : devant lui), \"portee_m\" son rayon.",
+	"_lisez_moi": "Système « habitants_realistes » : à quoi ressemblent les habitants de pnjs.json. Seuls le modèle, le geste d'attente et celui de la parole (\"parler\", facultatif) changent ; noms, rôles, quêtes, boutiques et places restent ceux de pnjs.json. Les anciens modèles restent dans assets/. \"lueur\" (facultatif) : une petite lampe sans ombre ; \"place\" en mètres (x : son côté gauche, y : la hauteur, z : devant lui), \"portee_m\" son rayon. \"teintes\" (facultatif) : nom d'une matière du modèle -> couleur qui l'assombrit ; \"sans\" : les pièces du modèle qu'il ne porte pas. Le même corps sert ainsi à deux personnes.",
 	"pnj_villageoise": {
 		"modele": "res://assets/habitants/maelle.glb",
 		"animations": {"repos": "Idle"},
@@ -16,6 +16,12 @@
 	"pnj_marchand_armures": {
 		"modele": "res://assets/habitants/thibault.glb",
 		"animations": {"repos": "Idle"}
+	},
+	"pnj_chauffeur": {
+		"modele": "res://assets/habitants/thibault.glb",
+		"animations": {"repos": "Idle"},
+		"teintes": {"thibault_opaque": "#4c5058"},
+		"sans": ["Fourrure_poil"]
 	},
 	"pnj_maitre_d_armes": {
 		"modele": "res://assets/habitants/roland.glb",

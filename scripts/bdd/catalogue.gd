@@ -1417,6 +1417,8 @@ static func _habiller_les_habitants() -> void:
 		_pnjs[id]["modele"] = apparences[id]["modele"]
 		_pnjs[id]["animations"].merge(apparences[id]["animations"], true)
 		_pnjs[id]["lueur"] = apparences[id].get("lueur", {})
+		_pnjs[id]["teintes"] = apparences[id].get("teintes", {})
+		_pnjs[id]["sans"] = apparences[id].get("sans", [])
 
 
 ## Système « squelettes_realistes » : les mêmes ennemis sous d'autres modèles. Vie,

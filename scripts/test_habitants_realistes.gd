@@ -9,7 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const DOSSIER := "res://assets/habitants/"
 ## Ce que la table des apparences a le droit de changer.
-const APPARENCE := ["modele", "animations", "lueur"]
+const APPARENCE := ["modele", "animations", "lueur", "teintes", "sans"]
 const TRIANGLES_MAX := 33000
 ## Gaspard, voulu comme sur l'image choisie, en fait 39 758 : on ne le simplifie pas de près. Il a sa version simple au loin.
 const TRIANGLES_MAX_DE := {"pnj_marchand": 40000}
