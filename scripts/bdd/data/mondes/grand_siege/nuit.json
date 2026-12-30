@@ -24,8 +24,8 @@
 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
 	"_armee_nombre": "pres : ceux qui ont un corps, les premiers rangs ; loin : des images plates, vingt fois moins chères.",
 	"armee": {"pres": 336, "loin": 3084, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
-	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 9, "un_grimpeur_s": 1.5, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
-	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte.",
+	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 6, "un_grimpeur_s": 2.5, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
+	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte. Choix provisoire : six grimpeurs, un toutes les 2,5 s (quatre toutes les 6 s avant le flot) ; à neuf toutes les 1,5 s, douze ennemis étaient sur les murs dès la troisième minute et enfonçaient la grande porte par-dedans.",
 	"postes": [
 		{"nom": "le poste de l'ouest", "x": -36},
 		{"nom": "le poste du milieu", "x": 0},
