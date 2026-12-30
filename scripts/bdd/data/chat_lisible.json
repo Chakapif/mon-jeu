@@ -14,7 +14,7 @@
 		{"id": "deplacer", "nom": "se déplacer, aller à un lieu ou dans un autre monde"},
 		{"id": "combats", "nom": "vagues, ennemis, gestes, dégâts"},
 		{"id": "lieux", "nom": "murs, portes, rochers, météorites"},
-		{"id": "decor", "nom": "poser une maison, la retirer"},
+		{"id": "decor", "nom": "poser une maison ou un décor, le déplacer, le retirer"},
 		{"id": "personnage", "nom": "vie, niveau, objets"},
 		{"id": "reglages", "nom": "systèmes, captures, liste à tester"}
 	],
@@ -52,6 +52,9 @@
 
 		"poser": {"famille": "decor", "exemple": "/poser maison", "systeme": "actions_essai"},
 		"retirer": {"famille": "decor", "exemple": "/retirer", "systeme": "actions_essai"},
+		"deplacer": {"famille": "decor", "exemple": "/deplacer", "systeme": "actions_essai"},
+		"tourner": {"famille": "decor", "exemple": "/tourner 45", "systeme": "actions_essai"},
+		"agrandir": {"famille": "decor", "exemple": "/agrandir 1.5", "systeme": "actions_essai"},
 
 		"mur": {"famille": "lieux", "exemple": "/mur reparer", "systeme": "murs_cassables"},
 		"porte": {"famille": "lieux", "exemple": "/porte reparer", "systeme": "chateau_cassable", "phrase": "frappe la porte du château la plus proche (reparer : les relève toutes)"},
