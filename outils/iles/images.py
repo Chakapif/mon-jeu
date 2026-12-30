@@ -67,11 +67,15 @@ def banniere(dossier):
     trame = (np.sin(X * np.pi / 2.5) * np.sin(Y * np.pi / 2.5 + (X // 2 % 2) * np.pi)) * 0.5 + 0.5
     sale, plis = nuage(h, w, 40, 26, hasard), nuage(h, w, 60, 7, hasard)
     couleur = np.array([0.30, 0.055, 0.045]) * np.ones((h, w, 1))
-    # L'emblème, presque effacé : trois sommets et l'anneau du vent.
-    d = np.hypot((x - 0.5) * w / h, y - 0.36)
-    trait = np.abs(d - 0.13) < 0.013
-    for sommet, haut in ((0.5, 0.29), (0.37, 0.335), (0.63, 0.335)):
-        trait |= (np.abs((y - haut) - np.abs(x - sommet) * 0.52) < 0.012) & (y < 0.425) & (np.abs(x - sommet) < 0.2)
+    # Le motif, presque effacé : une chaîne de montagnes dont le pied se perd, trois étoiles rondes.
+    lieux = [0.05, 0.15, 0.21, 0.34, 0.41, 0.47, 0.59, 0.67, 0.73, 0.81, 0.95]
+    hauts = [0.470, 0.405, 0.420, 0.322, 0.366, 0.350, 0.278, 0.352, 0.340, 0.392, 0.470]
+    crete = np.interp(x, lieux, hauts, left=1.0, right=1.0)
+    pied = np.clip((0.485 - y - 0.02 * np.sin(x * 23)) / 0.085, 0, 1)
+    trait = (y > crete) * pied * np.where(np.diff(crete, axis=1, append=1.0) < 0, 0.92, 0.45)
+    trait = np.where((y > crete) & (y < 0.335 + 0.011 * np.sin(x * 85.0)), 1.15, trait)  # la neige
+    for ici, haut, rond in ((0.22, 0.240, 0.0120), (0.56, 0.190, 0.0155), (0.82, 0.225, 0.0105)):
+        trait = np.maximum(trait, (np.hypot((x - ici) * w / h, y - haut) < rond) * 1.15)
     use = np.clip(trait * 1.0 - (nuage(h, w, 3, 3, hasard) > 0.62) * 0.8, 0, 1)[..., None]
     couleur = couleur * (1 - use * 0.75) + np.array([0.40, 0.33, 0.20]) * use * 0.75
     ourlet = ((x < 0.035) | (x > 0.955) | (y < 0.02))[..., None]
