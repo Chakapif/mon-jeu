@@ -2,7 +2,7 @@
 """Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines.
 
   outils/depot/verifier_prive.py                   les lignes ajoutées et prêtes à être enregistrées (git add)
-  outils/depot/verifier_prive.py --depuis main     les lignes ajoutées depuis cette branche
+  outils/depot/verifier_prive.py --depuis main     les lignes ajoutées depuis cette branche (--branche X : par X)
   outils/depot/verifier_prive.py <fichier>...      ces fichiers en entier
 
 Les mots propres à chacun (son nom, sa machine, le nom réel d'un autre) sont dans un fichier qui reste chez lui,
@@ -61,6 +61,7 @@ def lignes_des_fichiers(fichiers):
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("--depuis", help="la branche de comparaison")
+    options.add_argument("--branche", default="HEAD", help="avec --depuis : la branche à regarder")
     options.add_argument("fichiers", nargs="*")
     options = options.parse_args()
     regles = {quoi: re.compile(motif) for quoi, motif in INTERDITS.items()}
@@ -70,7 +71,7 @@ def main():
     if options.fichiers:
         noms, lignes = options.fichiers, lignes_des_fichiers(options.fichiers)
     else:
-        depuis = [options.depuis + "...HEAD"] if options.depuis else ["--cached"]
+        depuis = [f"{options.depuis}...{options.branche}"] if options.depuis else ["--cached"]
         noms, lignes = git("diff", "--name-only", "--diff-filter=AMR", *depuis).splitlines(), lignes_ajoutees(*depuis)
     trouves = [f"{nom} : ce fichier ne doit pas être ici" for nom in noms if NOMS.search(nom)]
     for fichier, numero, ligne in lignes:

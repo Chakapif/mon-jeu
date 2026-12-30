@@ -24,6 +24,9 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier.
 | `poste/noter` | une ligne par essai, décision ou travail, dans un historique qui reste sur le poste |
 | `poste/degager-liaison` | répare WSL quand les programmes de Windows ne répondent plus |
 | `depot/verifier_prive.py` | cherche clés, adresses et noms privés avant un enregistrement : ce dépôt est public |
+| `depot/controler_branche.py` | ce qu'une branche change, et ce qu'il faut regarder avant de la fusionner |
+| `depot/perdu_entre.py` | ce qu'une version a perdu ou gagné par rapport à une autre : systèmes, commandes, valeurs |
+| `depot/reunir` | réunit plusieurs branches en une nouvelle, sans toucher à la copie de travail |
 
 Chaque poste a ses propres dossiers et ses propres noms : copier [`reglages.exemple`](./reglages.exemple) dans
 `~/.config/mon-jeu/outils.conf` et le changer là. Sans ce fichier, les outils prennent les valeurs de l'exemple.
