@@ -22,6 +22,7 @@ const Suivi := preload("res://scripts/suivi_quetes.gd")
 const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")  # celle des signes
 
 const NOM := "EcranHistoire"
+const REGLAGES := "res://scripts/bdd/data/essai/histoire/ecran.json"
 const GROUPE_BUT := "but_histoire"
 const TITRE_S := 3.5            # le titre reste au milieu
 const VERS_SA_PLACE_S := 0.8    # puis il file sous la minimap
@@ -57,6 +58,8 @@ var _pages_en_attente: Array = []  # [fiche, apres]
 var _but: Node3D
 var _but_cle := ""
 var _attente_but := 0.0
+var _en_attente := ""  # la phrase importante qui attend la fin du combat, notée une fois
+var _reglages := {}
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 
@@ -387,6 +390,63 @@ func _poser_le_but() -> void:
 		_but_cle = cle
 		_noter("repère montré : %s, %s, x %.0f z %.0f (minimap et grande carte)" % [cle,
 			"« %s » sur %s" % [signe, _qui_du_but] if signe != "" else "un lieu", ou.x, ou.z])
+
+
+# --- Les phrases importantes attendent la fin du combat -----------------------
+
+## Vrai si [param phrase] ([qui, texte, voix], la file de histoire.gd) doit attendre : elle
+## est importante (ecran.json) et le héros se bat. Au journal : quand elle attend, quand elle part.
+func phrase_attend(phrase: Array) -> bool:
+	var attend := est_importante(str(phrase[0]), str(phrase[1])) and heros_en_combat()
+	var cle := "%s : %s" % [phrase[0], phrase[1]]
+	if attend and _en_attente != cle:
+		_en_attente = cle
+		_noter("phrase importante en attente de la fin du combat : %s" % cle)
+	elif not attend and _en_attente == cle:
+		_en_attente = ""
+		_noter("combat fini : la phrase importante est dite (%s)" % cle)
+	return attend
+
+
+func est_importante(qui: String, texte: String) -> bool:
+	if _reglages.is_empty():
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES)) if FileAccess.file_exists(REGLAGES) else null
+		_reglages = lu if lu is Dictionary else {"importantes": {}}
+	var importantes: Dictionary = _reglages.get("importantes", {})
+	if qui in importantes.get("qui", []):
+		return true
+	var bas := texte.to_lower()
+	return importantes.get("mots", []).any(func(mot: Variant) -> bool: return str(mot).to_lower() in bas)
+
+
+func heros_en_combat() -> bool:
+	var heros := get_tree().get_first_node_in_group("joueur") if is_inside_tree() else null
+	var regeneration := heros.get_node_or_null("Regeneration") if heros != null else null
+	return regeneration != null and regeneration.has_method("en_combat") and regeneration.en_combat()
+
+
+# --- Le journal des quêtes (J) ------------------------------------------------
+
+## Pour le journal (fournisseur_donnees_personnage_joueur.gd) : l'histoire d'abord, la quête en
+## cours avec ses étapes faites, l'étape d'à présent et l'endroit ; puis les quêtes finies.
+func lignes_du_journal() -> Array[Dictionary]:
+	var deroulement = _histoire.get("deroulement")
+	var lignes: Array[Dictionary] = []
+	if deroulement == null:
+		return lignes
+	for ligne: Dictionary in deroulement.lignes_du_journal():
+		if ligne.get("etat", "") != "en cours":
+			lignes.append(ligne)
+			continue
+		var fiche: Dictionary = deroulement.quete_en_cours()
+		var faites: Array[String] = []
+		for i in clampi(deroulement.numero_etape(), 0, fiche.get("etapes", []).size()):
+			faites.append("✓ " + str(fiche["etapes"][i].get("journal", "")))
+		var ou := endroit()
+		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",
+			"description": "\n".join(faites), "objectif": "→ " + str(ligne.get("consigne", "")),
+			"consigne": "Où : " + ou if ou != "" else ""})
+	return lignes
 
 
 # --- Les signes de quête au-dessus des têtes ----------------------------------
