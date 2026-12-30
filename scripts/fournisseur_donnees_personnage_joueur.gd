@@ -350,7 +350,7 @@ func _effets(objet: Dictionary) -> Array:
 	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
 	if _joueur.est_une_longue_vue(objet.get("id", "")) and Equipement.a_part(_joueur.PLACE_LONGUE_VUE):
-		lignes.append("%s : regarder%s" % [LongueVue.touche(), ", voler" if LongueVue.sorte(objet["id"])["vol"] else ""])
+		lignes.append("%s : la prendre ou la ranger. Elle sert à regarder%s" % [LongueVue.touche(), " et à voler" if LongueVue.sorte(objet["id"])["vol"] else ""])
 	if Styles.precision(objet) != "":
 		lignes.append(Styles.precision(objet))
 	if int(objet.get("pv_max", 0)) > 0:
