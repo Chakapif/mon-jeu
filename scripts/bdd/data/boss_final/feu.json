@@ -59,7 +59,7 @@
 		"verrou_s": 0.8,
 		"dash_marge_s": 0.15,
 		"couleur_rase": "fff0c0",
-		"traversee": {"_": "La bande suit le joueur jusqu'à « verrou_s » avant le coup : le reste de l'annonce est le temps qu'il a pour emmener la ligne de feu au bord.", "annonce_s": 4.0, "verrou_s": 0.8, "largeur_m": 11.8, "vitesse": 110},
+		"traversee": {"_": "La bande suit le joueur jusqu'à « verrou_s » avant le coup : le reste de l'annonce est le temps qu'il a pour emmener la ligne de feu au bord. « au_bord_m » : à si peu du bord du lac, elle y est (choix provisoire).", "au_bord_m": 6, "annonce_s": 4.0, "verrou_s": 0.8, "largeur_m": 11.8, "vitesse": 110},
 		"faux": {"annonce_s": 2.0, "largeur_m": 11.8, "vitesse": 110},
 		"mur": {"_": "Sa durée est dans chaque vie (mur_s). S'il en brûle déjà, le suivant les croise à « croise_deg » : il reste toujours de la place pour une boucle.", "croise_deg": 60, "epaisseur_m": 1.2, "hauteur_m": 2.5},
 		"aile": {"_": "Avant de frapper, il tourne autour du joueur : « ronde_m_s », entre ces deux distances. Il repartira de là où il s'arrête.", "projette": 17, "ronde_m_s": 12, "ronde_m": [9, 15]},
@@ -70,8 +70,9 @@
 			"signe": {"_": "Des ronds de braise au ras du sol, à l'allure de la vague : un tous les « pas_m ».", "couleur": "d8561c", "vif": "ff8a3c", "pas_m": 5, "au_dessus_m": 0.12}},
 		"aile_rase": {"annonce_s": 1.1, "tour_s": 1.0, "longueur_m": 8, "hauteur_m": 0.8, "epaisseur_m": 1.0}
 	},
-	"phrases": {"_": "En grand à l'écran, au plus une fois toutes les « phrase_entre_s ». « trop_haut » : une boucle fermée sous lui avant d'avoir paré son coup d'aile.",
-		"phrase_entre_s": 12, "trop_haut": "Il vole trop haut : pare son coup d'aile, puis encercle-le."},
+	"phrases": {"_": "En grand à l'écran, chacune au plus une fois toutes les « phrase_entre_s ». « trop_haut » : une boucle fermée sous lui avant d'avoir paré son coup d'aile. « ligne » : une ligne de feu s'annonce, et la dernière n'est pas tombée au bord. « encercle » : paré, il vole bas.",
+		"phrase_entre_s": 12, "trop_haut": "Il vole trop haut : pare son coup d'aile, puis encercle-le.",
+		"ligne": "Emmène la ligne au bord, puis sors-en d'un dash.", "encercle": "Encercle-le !"},
 	"feu": {"part_par_s": 0.05, "duree_s": 5, "recrache": 20},
 	"fantome": {"approche_s": 0.6, "hauteur_m": 9, "projette": 9}
 }

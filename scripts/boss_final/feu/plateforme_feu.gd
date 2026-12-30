@@ -82,7 +82,9 @@ var _aile := 0.0          # cloué au sol : avant sa prochaine aile en feu
 var _dans_les_flammes := {}  # joueurs en train de les traverser au dash
 var _envol := 0.0         # quand il a repris son vol : les îles d'avant ne comptent pas
 var _rates := {}          # erreurs sans prix : combien de fois
-var _dit_a := -INF        # quand une phrase s'est écrite à l'écran
+var _dit_a := {}          # phrase -> quand elle s'est écrite à l'écran
+var _ligne_au_bord := false  # la dernière ligne de feu est tombée au bord du lac
+var _a_cote := 0          # boucles fermées sans lui dedans, depuis qu'il vole bas
 
 
 func _ready() -> void:
@@ -104,8 +106,7 @@ func _ready() -> void:
 	attaques.evite.connect(func(_joueur: Node3D, quoi: String) -> void:
 		if EVITEES.has(quoi):
 			_noter(EVITEES[quoi]))
-	attaques.ligne_de_feu.connect(func(du_milieu_m: float) -> void:
-		_noter("ligne de feu à %.0f m du milieu, sur %.0f" % [du_milieu_m, rayon()]))
+	attaques.ligne_de_feu.connect(_sur_ligne_de_feu)
 	examen = ExamenDegats.new()
 	add_child(examen)
 	examen.fini.connect(_sur_examen_fini)
@@ -146,6 +147,8 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
 	attaques.pare.connect(_sur_parade)
 	attaques.commencee.connect(func(sorte: String) -> void:
+		if sorte == "traversee" and not _ligne_au_bord:
+			_ecrire("ligne")
 		get_node("/root/Debug").noter_attaque(cible, AU_JOURNAL.get(sorte, "feu/" + sorte), attaques.en_cours[-1].annonce + PASSAGE_S))
 	for joueur in joueurs:
 		_accueillir(joueur)
@@ -285,9 +288,18 @@ func _dire_sans_prix(erreur: String, trace: String) -> void:
 
 func _ecrire(quoi: String) -> void:
 	var phrases: Dictionary = fiche["phrases"]
-	if lac.temps - _dit_a >= float(phrases["phrase_entre_s"]):
-		_dit_a = lac.temps
+	if lac.temps - float(_dit_a.get(quoi, -INF)) >= float(phrases["phrase_entre_s"]):
+		_dit_a[quoi] = lac.temps
+		_noter("à l'écran : %s" % quoi)
 		a_dire.emit(phrases[quoi])
+
+
+# Une ligne de feu vient de tomber : au bord, elle laisse le lac d'un seul tenant.
+func _sur_ligne_de_feu(du_milieu_m: float) -> void:
+	var du_bord := rayon() - du_milieu_m
+	_ligne_au_bord = du_bord <= float(fiche["attaques"]["traversee"]["au_bord_m"])
+	_noter("ligne de feu à %.1f m du bord (%.1f du milieu, sur %.0f) : %s" % [du_bord, du_milieu_m, rayon(),
+		"au bord" if _ligne_au_bord else "elle coupe le lac"])
 
 
 # --- Le déroulement -----------------------------------------------------------
@@ -390,7 +402,8 @@ func _voler(delta: float) -> void:
 	if _bas > 0.0:
 		_bas -= delta
 		if _bas <= 0.0:
-			_dire_sans_prix("sans_boucle", "il reprend son vol, personne ne l'a enfermé")
+			_dire_sans_prix("sans_boucle", "il reprend son vol, personne ne l'a enfermé (%d boucle%s à côté de lui)" % [
+				_a_cote, "" if _a_cote < 2 else "s"])
 			_pare = false
 			oiseaux[0].corps.pose = Phenix.Pose.PLANE
 		return
@@ -405,7 +418,9 @@ func _voler(delta: float) -> void:
 		_ouverture = false
 		if _pare:
 			_bas = float(fiche["phenix"]["desequilibre_s"])
+			_a_cote = 0
 			_noter("il vole bas : une boucle l'enferme")
+			_ecrire("encercle")
 			return
 		# Pas enfermé au tour d'avant : il refait d'abord le début de son ouverture.
 		if not ouvrait:
@@ -531,6 +546,15 @@ func _sur_boucle(joueur: Node3D, polygone: PackedVector2Array) -> void:
 		return
 	if etat != Etat.VOL:
 		return
+	var vrai_dedans := oiseaux.any(func(o: Oiseau) -> bool:
+		return o.vrai and Geometry2D.is_point_in_polygon(_a_plat(o.corps), polygone))
+	if not vrai_dedans and not oiseaux.is_empty():
+		_a_cote += 1
+		var lui := _a_plat(oiseaux[0].corps)
+		var pres := INF
+		for point in polygone:
+			pres = minf(pres, point.distance_to(lui))
+		_noter("boucle fermée sans lui dedans : il est à %.1f m de la trace%s" % [pres, "" if _bas > 0.0 else ", et il vole encore haut"])
 	for o in oiseaux.duplicate():
 		if not Geometry2D.is_point_in_polygon(_a_plat(o.corps), polygone):
 			continue
