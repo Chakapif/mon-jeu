@@ -7,6 +7,6 @@ for n in "$@"; do
   HOME="$ici/maison-$n" XDG_DATA_HOME="$ici/maison-$n" timeout 700 godot --headless --fixed-fps 60 --path . -s res://scripts/test_decouverte.gd "${a[@]}" > essai-$n.txt 2>&1; c=$?
   [ $c = 0 ] || pire=1
   echo "######## $n, code $c, $(( $(date +%s) - d )) s"
-  grep -E 'ECHEC|SCRIPT ERROR|Parse Error|échec\(s\)|mémoire|esquive|mise_a_mort|vague' essai-$n.txt | tail -40
-  [ $n = complet ] || grep -E '^\[OK\]|ERROR' essai-$n.txt | tail -25
+  grep -E 'ECHEC|SCRIPT ERROR|Parse Error|échec\(s\)|mémoire|esquive|mise_a_mort|vague' essai-$n.txt | uniq -c | tail -40
+  [ $n = complet ] || grep -E '^\[OK\]|^  +[a-z]' essai-$n.txt | uniq | tail -25
 done; exit $pire

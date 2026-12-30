@@ -16,6 +16,7 @@ const Immortel := preload("res://scripts/immortel.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
 const CoffrePersonnel := preload("res://scripts/coffre_personnel.gd")
+const Dragons := preload("res://scripts/duel_dragons/pilote_dragons.gd")
 const DOSSIER := "user://test_decouverte"
 const NORMALE := "user://test_decouverte_normale.json"
 
@@ -24,6 +25,8 @@ var _finies := 0
 var _photos := ""
 var _seul := ""
 var _durees := {}
+var _pilote: RefCounted  # contre les dragons
+var _maison := Vector3(-35.0, 0.0, 144.0)  # là où le chapitre la pose
 
 
 func _initialize() -> void:
@@ -121,6 +124,39 @@ func _photo(nom: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
+# Ce que l'écran montre pour de bon : l'image change-t-elle, là où est la fenêtre, quand on la
+# cache ? Sans cela, une fenêtre « visible » mais jamais dessinée passait pour bonne.
+func _verifier_a_l_ecran(quand: String) -> void:
+	var petites := get_first_node_in_group("petites_fenetres")
+	var images: Array[Image] = []
+	paused = true
+	for montree: bool in [true, false]:
+		petites.montrer_les_invitees(montree)
+		await _images(3)
+		RenderingServer.render_loop_enabled = true
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		images.append(root.get_texture().get_image())
+		RenderingServer.render_loop_enabled = false
+	petites.montrer_les_invitees(true)
+	paused = false
+	await _images(3)
+	var echelle := Vector2(images[0].get_size()) / root.get_visible_rect().size
+	for fenetre: Control in [_d().fenetres._objectif, _d().fenetres._touches]:
+		var ou := Rect2i(fenetre.get_global_rect().position * echelle, fenetre.size * echelle).intersection(Rect2i(Vector2i.ZERO, images[0].get_size()))
+		var changes := 0
+		var vus := 0
+		for x in range(ou.position.x, ou.end.x, 4):
+			for y in range(ou.position.y, ou.end.y, 4):
+				vus += 1
+				var avant := images[0].get_pixel(x, y)
+				var apres := images[1].get_pixel(x, y)
+				if absf(avant.r - apres.r) + absf(avant.g - apres.g) + absf(avant.b - apres.b) > 0.06:
+					changes += 1
+		_verifier(vus > 200 and changes > vus * 0.4, "%s, %d de haut : « %s » se voit, %d %% de sa place change, en %s" % [
+			quand, images[0].get_height(), fenetre.name, 100 * changes / maxi(vus, 1), ou])
+
+
 func _les_photos() -> void:
 	RenderingServer.render_loop_enabled = false
 	DirAccess.make_dir_recursive_absolute(_photos)
@@ -145,6 +181,7 @@ func _les_photos() -> void:
 		_d().aller_au_chapitre(0)
 		await _images(20)
 		await _photo("change")
+		await _verifier_a_l_ecran("chapitre 1")
 		await _cliquer(root, "Toutes")
 		await _photo("toutes-les-touches")
 		await _cliquer(root, "Toutes")
@@ -157,6 +194,7 @@ func _les_photos() -> void:
 			await physics_frame
 		Input.action_release("avancer")
 		await _photo("vague")
+		await _verifier_a_l_ecran("en combat")
 		_d().fenetres.ouvrir_la_liste()
 		await _images(3)
 		await _photo("a-tester")
@@ -170,9 +208,9 @@ func _les_photos() -> void:
 		await _images(3)
 		await _photo("fichier")
 		_d().fenetres.fermer()
-	print("photos prises")
+	print("photos prises, %d échec(s)" % _echecs)
 	_nettoyer()
-	quit()
+	quit(1 if _echecs > 0 else 0)
 
 
 func _lancer() -> void:
@@ -193,13 +231,14 @@ func _lancer() -> void:
 	else:
 		await _change()
 		await _combat()
+		await _autres_chapitres()
 		await _la_mort()
 		await _libre()
 		await _la_liste()
 		await _reprendre()
 		await _ailleurs()
 	_nettoyer()
-	_verifier(_finies == (3 if _seul != "" else 9), "toutes les parties sont allées au bout (%d)" % _finies)
+	_verifier(_finies == (3 if _seul != "" else 10), "toutes les parties sont allées au bout (%d)" % _finies)
 	print("Durées du pilote, en secondes de jeu : %s" % _durees)
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -325,7 +364,7 @@ func _se_battre(frapper := true) -> void:
 				return
 	var vers: Vector3 = (cible.global_position - ici) * Vector3(1, 0, 1)
 	_heros().cap = atan2(vers.x, vers.z)
-	var loin := vers.length() - combat._epaisseur(cible)  # un gros corps se touche depuis son bord
+	var loin: float = vers.length() - combat._epaisseur(cible)  # un gros corps se touche depuis son bord
 	if loin > 1.8:
 		Input.action_press("avancer")
 	else:
@@ -338,6 +377,11 @@ func _se_battre(frapper := true) -> void:
 	if loin > 3.0 or not frapper:
 		return
 	var barre: Array = joueur.personnage.sorts.obtenir_barre()
+	if _etape() == "mise_a_mort" and cible.personnage.obtenir_pv() < 0.2 * cible.personnage.obtenir_pv_max():
+		if auto != null:
+			auto.engagee = false  # la première case, et rien d'autre
+		combat.lancer_case(0)
+		return
 	for case in barre.size():
 		if barre[case] in ["", "dash", "blocage"] or float(joueur.capacite(barre[case]).get("incantation_s", 0.0)) > 0.0:
 			continue
@@ -362,6 +406,35 @@ func _combat() -> void:
 			_d().passer()
 	await _bilan("combat", "moyen")
 	_finies += 1
+
+
+# Ceux qui suivent, tels qu'un joueur les trouve : chaque étape avec son bouton.
+func _autres_chapitres() -> void:
+	while _d().chapitre_en_cours()["id"] != "libre":
+		var id: String = _d().chapitre_en_cours()["id"]
+		print("\n-- Chapitre « %s » --" % id)
+		await _images(20)
+		_debut(id)
+		await _jouer_les_etapes()
+		await _bilan(id, "super")
+	_finies += 1
+
+
+func _jouer_les_etapes() -> void:
+	var id: String = _d().chapitre_en_cours()["id"]
+	for etape: Dictionary in _d().chapitre_en_cours()["etapes"]:
+		var depart := Engine.get_physics_frames()
+		if etape.has("commande") or etape.has("lieu"):
+			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
+		_pilote = null
+		var reussie: bool = await _attendre_la_fin(etape["id"], 400.0, _faire.bind(etape["id"]))
+		Dragons.tout_relacher()
+		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get(id, 0))])
+		if not reussie:
+			var cible: Node3D = _heros().get_node("Ciblage").cible_actuelle()
+			print("        héros en %s, cible %s" % [_heros().global_position.snappedf(0.1), "aucune" if cible == null else "%s à %.1f m, vie %d sur %d" % [
+				cible.name, cible.global_position.distance_to(_heros().global_position), cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max()]])
+			_d().passer()
 
 
 # Dans le chapitre « libre » : trois morts, le coup de main, et rien de perdu.
@@ -509,38 +582,76 @@ func _faire(id: String) -> void:
 		"visite":
 			await _cliquer(root, "Fait")
 		"porte":
-			await _aupres(root.find_children("*", "StaticBody3D", true, false).filter(func(n: Node) -> bool:
-				return n.has_method("basculer") and n.has_method("forcer")), 1.5)
+			await _appuyer_pres_de(_portes())
 		"lit":
-			await _aupres(get_nodes_in_group("lit_de_maison"), 0.0)
+			await _entrer()
+			await create_timer(11.0).timeout  # le calme qu'il faut avant de dormir
+			await _appuyer_pres_de(get_nodes_in_group("lit_de_maison"))
+			await create_timer(8.0).timeout
 		"coffre":
-			await _aupres(root.find_children("*", "", true, false).filter(func(n: Node) -> bool:
-				return n.get_script() == CoffrePersonnel), 1.2)
+			await _entrer()
+			await _appuyer_pres_de(root.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+				return n.get_script() == CoffrePersonnel))
+		"lac":
+			var duel := get_first_node_in_group("duel_dragons")
+			if duel != null and is_instance_valid(duel.cethiel) and root.get_node("Joueur").personnage.est_vivant():
+				if _pilote == null or _pilote._duel != duel:
+					_pilote = Dragons.new(_heros(), duel)
+				_pilote.jouer(1.0 / Engine.physics_ticks_per_second)
 		_:
 			_se_battre()
 
 
-# Marche vers la chose la plus proche, puis appuie sur F. Dit s'il n'arrive pas jusqu'à elle.
-func _aupres(choses: Array, a: float) -> void:
-	if choses.is_empty():
-		return
+func _portes() -> Array:
+	return root.find_children("*", "StaticBody3D", true, false).filter(func(n: Node) -> bool:
+		return n.has_method("basculer") and n.has_method("forcer"))
+
+
+func _le_plus_proche(choses: Array) -> Node3D:
 	var ici := _heros().global_position
 	choses.sort_custom(func(x: Node3D, y: Node3D) -> bool:
 		return x.global_position.distance_squared_to(ici) < y.global_position.distance_squared_to(ici))
-	var chose: Node3D = choses[0]
-	for essai in 120:
-		var vers: Vector3 = (chose.global_position - _heros().global_position) * Vector3(1, 0, 1)
-		if vers.length() < maxf(a, 1.2):
+	return choses[0] if not choses.is_empty() else null
+
+
+# À pied, en ligne droite. Renvoie ce qui reste à faire, en mètres.
+func _marcher_vers(point: Vector3, jusqu_a: float) -> float:
+	var vers := Vector3.ZERO
+	for image in 240:
+		vers = (point - _heros().global_position) * Vector3(1, 0, 1)
+		if vers.length() < jusqu_a:
 			break
 		_heros().cap = atan2(vers.x, vers.z)
 		Input.action_press("avancer")
 		await physics_frame
 	Input.action_release("avancer")
-	var reste: float = _heros().global_position.distance_to(chose.global_position)
+	return vers.length()
+
+
+# Par la porte, jusqu'au milieu de la maison.
+func _entrer() -> void:
+	var porte := _le_plus_proche(_portes())
+	if porte == null:
+		return
+	var vers_dedans: Vector3 = ((_maison - porte.global_position) * Vector3(1, 0, 1)).normalized()
+	if ((_heros().global_position - _maison) * Vector3(1, 0, 1)).length() > 3.5:
+		await _marcher_vers(porte.global_position - vers_dedans * 2.0, 0.4)
+		if not porte.ouverte:
+			await _touche(KEY_F)
+			await create_timer(1.5).timeout
+		await _marcher_vers(porte.global_position + vers_dedans * 2.0, 0.5)
+	await _marcher_vers(_maison, 0.8)
+
+
+func _appuyer_pres_de(choses: Array) -> void:
+	var chose := _le_plus_proche(choses)
+	if chose == null:
+		return
+	var reste := await _marcher_vers(chose.global_position, 1.3)
 	if reste > 2.5:
 		print("        pas atteint à pied, à %.1f m : %s, héros en %s" % [reste, chose.name, _heros().global_position.snappedf(0.1)])
 	await _touche(KEY_F)
-	await create_timer(2.0).timeout
+	await create_timer(1.0).timeout
 
 
 # Pour essayer un chapitre avant de le mettre à « pret » : chaque étape, son bouton, et le temps.
@@ -551,12 +662,6 @@ func _un_chapitre(id: String) -> void:
 	_d().aller_au_chapitre(0)
 	await _images(30)
 	_debut(id)
-	for etape: Dictionary in _d().chapitres[0]["etapes"]:
-		var depart := Engine.get_physics_frames()
-		if etape.has("commande") or etape.has("lieu"):
-			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
-		var reussie: bool = await _attendre_la_fin(etape["id"], 400.0, _faire.bind(etape["id"]))
-		Input.action_release("avancer")
-		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get(id, 0))])
+	await _jouer_les_etapes()
 	await _bilan(id, "super")
 	_finies += 1

@@ -64,7 +64,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	chapitres = reglages["chapitres"].filter(func(c: Dictionary) -> bool: return c["pret"])
+	# Un chapitre dont le système n'est pas dans cette version ne se montre pas.
+	chapitres = reglages["chapitres"].filter(func(c: Dictionary) -> bool:
+		return c["pret"] and (not c.has("systeme") or c["systeme"] in Catalogue.lister_systemes() and Catalogue.systeme_actif(c["systeme"])))
 	_heros = get_node("../Player")
 	avis = Avis.new(self)
 	_lire()
@@ -308,7 +310,7 @@ func _regarder(fait: Dictionary, ecoule: float) -> void:
 			_finir_l_etape(FAIT)
 	elif fait.has("tues"):
 		for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
-			var le_bon: bool = ennemi.id_pnj == fait["sorte"] if fait.has("sorte") \
+			var le_bon: bool = ennemi.get("id_pnj") == fait["sorte"] if fait.has("sorte") \
 				else ennemi.get_meta("origine", "") == ActionsEssai.ORIGINE
 			if le_bon and not _suivis.has(ennemi.get_instance_id()):
 				_suivis[ennemi.get_instance_id()] = true
