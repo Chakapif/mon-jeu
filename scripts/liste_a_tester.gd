@@ -13,7 +13,8 @@ extends Node
 ## "trace" : l'évènement qui coche la ligne, cherché dans ce que le journal de partie
 ## note (Debug.ligne_notee). "coche": true ou false, coché d'office ou à refaire.
 ## Sans --terminal, les lignes sont les fiches jouables (fiches_essais.gd) dont le
-## système est allumé sur la carte ouverte. Éteint avec F1 pour comparer, il garde sa
+## système est allumé sur la carte ouverte. Une carte à part a sa propre liste, la même avec ou
+## sans --terminal : data/mondes/<carte>/a_tester.jsonl (les lieux des autres n'y existent pas). Éteint avec F1 pour comparer, il garde sa
 ## fiche ; allumé avec F1, il la fait venir.
 ##
 ## Ce qui est coché est écrit dans a_tester_etat.json, par le jeu seulement. La porte
@@ -24,6 +25,7 @@ extends Node
 signal change
 
 const Fiches := preload("res://scripts/fiches_essais.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const Aide := preload("res://scripts/aide_commandes.gd")
 const DOSSIER := "user://messages"
 const FICHIER := DOSSIER + "/a_tester.jsonl"
@@ -114,6 +116,9 @@ func _est_dans_la_liste(id: String) -> bool:
 
 
 func _lire_la_source() -> String:
+	var a_elle := "%s%s/a_tester.jsonl" % [Fiches.DONNEES + Monde.PREFIXE, Monde.ouvert]
+	if Monde.ouvert != "" and FileAccess.file_exists(a_elle):
+		return FileAccess.get_file_as_string(a_elle)
 	if par_le_fichier:
 		var fichier := FileAccess.open(FICHIER, FileAccess.READ)
 		if fichier != null:
