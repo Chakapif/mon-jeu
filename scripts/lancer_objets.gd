@@ -24,6 +24,7 @@ const CHEMIN := "res://scripts/bdd/data/objets_a_lancer.json"
 const EFFETS_LANCES := "res://scripts/effets_lances/effets_lances.gd"
 const VUE := 200.0        # mètres que voit la souris
 const TROP_PRES := 1.5    # une cible qui fonce sur le héros : jamais dans son dos
+const DIT := "viser_explique"  # dans le « compte » de la sauvegarde : combien de fois on l'a dit
 
 signal lance(cle: String)
 ## L'objet est arrivé. [param touches] : [nœud, dégâts, distance].
@@ -47,6 +48,23 @@ static func reglages() -> Dictionary:
 	if _reglages.is_empty():
 		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 	return _reglages
+
+
+## La touche réglée pour cette case de la barre d'objets (0 : la première) : « Alt + 1 ».
+static func touche(case_barre: int) -> String:
+	for evenement in InputMap.action_get_events("objet_%d" % (case_barre + 1)):
+		if evenement is InputEventKey:
+			var morceaux: PackedStringArray = []
+			for avec: Array in [[evenement.ctrl_pressed, "Ctrl"], [evenement.alt_pressed, "Alt"], [evenement.shift_pressed, "Maj"]]:
+				if avec[0]:
+					morceaux.append(avec[1])
+			morceaux.append(OS.get_keycode_string(evenement.physical_keycode if evenement.physical_keycode != KEY_NONE else evenement.keycode))
+			return " + ".join(morceaux)
+	return "sa touche"
+
+
+static func comment_viser(case_barre: int) -> String:
+	return "Maintiens %s pour viser" % touche(case_barre)
 
 
 ## Le champ « lancer » de l'objet, {} s'il ne se lance pas sur cette carte.
@@ -88,7 +106,7 @@ func _input(evenement: InputEvent) -> void:
 			_touche = i
 		elif i == _touche and evenement.is_action_released(action):
 			_touche = -1
-			_lacher()
+			_lacher(i)
 
 
 ## Appelé par la barre et le sac. Ce qui ne se lance pas est ignoré.
@@ -103,6 +121,7 @@ func utiliser(cle: String) -> void:
 			_depuis = 0.0
 		else:
 			_vers_la_cible(cle)
+			_expliquer(_donnees.barre_objets.find(cle))
 
 
 func _process(delta: float) -> void:
@@ -116,16 +135,30 @@ func _process(delta: float) -> void:
 		_apercu.montrer(_chemin(_but_de_la_souris()), fiche(_vise)["rayon"])
 
 
-func _lacher() -> void:
+func _lacher(case_barre: int) -> void:
 	var cle := _vise
 	var visait := _depuis >= float(reglages()["appui_long_s"])
 	annuler()
 	if cle == "" or not _combat.mains_libres():
 		return
 	if visait:
+		get_node("/root/Sauvegarde").compte[DIT] = int(reglages()["viser_dit_fois"])  # il sait
 		_lancer(cle, _chemin(_but_de_la_souris()))
 	else:
 		_vers_la_cible(cle)
+		_expliquer(case_barre)
+
+
+# Rien à l'écran ne dit qu'on peut viser : on le dit les premières fois qu'un objet de la barre part
+# sans être visé. Ensuite, l'info-bulle de sa case suffit. Qui a déjà visé n'en a pas besoin.
+func _expliquer(case_barre: int) -> void:
+	var compte: Dictionary = get_node("/root/Sauvegarde").compte
+	var fois := int(compte.get(DIT, 0))
+	if case_barre < 0 or fois >= int(reglages()["viser_dit_fois"]):
+		return
+	compte[DIT] = fois + 1
+	_dire.call(comment_viser(case_barre))
+	get_node("/root/Debug").noter("objets", "expliqué comment viser, fois n° %d" % (fois + 1))
 
 
 ## Rien ne part, rien n'est dépensé.

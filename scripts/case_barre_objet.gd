@@ -4,6 +4,7 @@ extends Button
 ## petit ; le glisser-déposer est celui de Godot.
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
 ## Côté d'une case de sorts : 56. Le tiers de sa surface : 32.
 const TAILLE := Vector2(32, 32)
 const GRIS := Color(0.4, 0.4, 0.4)
@@ -56,7 +57,9 @@ func definir(donnees: Dictionary) -> void:
 	# Grisée et non retirée : elle se rallume quand on en retrouve.
 	_image.modulate = GRIS if quantite == 0 else Color.WHITE
 	tooltip_text = GrilleSac.infobulle(String(objet.get("nom", "?")), objet) \
-		+ "\nTouche : Alt + %d" % (index + 1)
+		+ "\nTouche : %s" % LancerObjets.touche(index)
+	if not LancerObjets.fiche(String(objet.get("cle", ""))).is_empty():
+		tooltip_text += "\n" + LancerObjets.comment_viser(index)
 
 
 func _etiquette(horizontal: HorizontalAlignment, vertical: VerticalAlignment, couleur: Color) -> Label:
