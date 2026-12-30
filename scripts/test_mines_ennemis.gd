@@ -56,7 +56,8 @@ func _init() -> void:
 		ennemi.free()
 	OS.add_logger(_oreille)
 	var choix := OS.get_cmdline_user_args()
-	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _le_troll_cherche, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
+	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _le_troll_cherche, _l_annonce, _l_archer, _le_grand_troll,
+			_sa_charge, _la_danse]:
 		if choix.is_empty() or partie.get_method() in choix:
 			await partie.call()
 	OS.remove_logger(_oreille)
@@ -334,6 +335,37 @@ func _le_grand_troll() -> void:
 	await _tenir(90)
 	_verifier(_vagues.restants() == avant + 1 and _vagues.ennemis_vivants().all(func(e: Node3D) -> bool: return e.id_pnj == "gobelin_archer"),
 		"lui mort, ses deux archers se battent à pied, comptés dans la manche")
+
+
+# Armure ou pas, sa charge prend la même part de la vie.
+func _sa_charge() -> void:
+	print("\n-- Sa charge, sur le héros --")
+	var salle := Lieu.place("salle")
+	var parts := []
+	var coups := []
+	var stats := _corps.get_node("StatsVitales")
+	var noter := func(perdu: int) -> void: coups.append(float(perdu) / _heros.obtenir_pv_max())
+	for habit: String in ["rien", "guerrier"]:
+		current_scene.get_node("CommandesStyles").style(PackedStringArray([habit, "legendaire"]))
+		var troll: Node3D = (await _poser({"grand_troll": 1}, salle, 14.0))[0]
+		troll.equipage.map(func(a: Node3D) -> void: a.peut_frapper = func(_a: Node3D) -> bool: return false)
+		troll.marche.frappe()
+		var fins := []
+		troll.charge_finie.connect(func(resultat: String, _contre: Node) -> void: fins.append(resultat))
+		coups.clear()
+		stats.blesse.connect(noter)
+		var vite := 0.0
+		for i in 1800:
+			await _tenir(1)
+			if troll.charge == troll.Charge.COURSE:
+				vite = maxf(vite, Vector2(troll.velocity.x, troll.velocity.z).length())
+			if not fins.is_empty():
+				break
+		stats.blesse.disconnect(noter)
+		parts.append(snappedf(coups.max() if not coups.is_empty() else 0.0, 0.01))
+		if habit == "rien":
+			_verifier(absf(vite - 15.3) < 0.5, "il charge à %.1f m/s" % vite)
+	_verifier(parts == [0.6, 0.6], "elle prend 60 %% de la vie, sans armure puis en armure : %s" % [parts])
 
 
 func _la_danse() -> void:

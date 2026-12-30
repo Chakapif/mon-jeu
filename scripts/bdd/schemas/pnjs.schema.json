@@ -693,6 +693,9 @@
        "degats_part": {
         "type": "number"
        },
+       "malgre_l_armure": {
+        "type": "boolean"
+       },
        "recul_m": {
         "type": "number"
        },
