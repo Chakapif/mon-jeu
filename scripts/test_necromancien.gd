@@ -106,11 +106,28 @@ func _attendre(condition: Callable, secondes: float) -> float:
 	return -1.0
 
 
+# La place libre la plus proche de [param point], dans un rayon de 3 m.
+func _hors_des_arbres(point: Vector3) -> Vector3:
+	var place := PhysicsShapeQueryParameters3D.new()
+	place.shape = CylinderShape3D.new()
+	place.shape.radius = 0.7
+	place.shape.height = 1.4
+	place.collision_mask = Calques.OBSTACLES
+	place.exclude = [_heros.get_rid()]
+	for loin: float in [0.0, 0.8, 1.5, 2.2, 3.0]:
+		for i in 8:
+			var ici := point + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8.0) * loin
+			place.transform.origin = ici + Vector3.UP * 1.2
+			if current_scene.get_world_3d().direct_space_state.intersect_shape(place, 1).is_empty():
+				return ici
+	return point
+
+
 func _poser(id: String, ecart: Vector3) -> CharacterBody3D:
 	var ennemi := Apparition.creer(id)
 	ennemi.set_meta("poste_bulle", true)
-	# Sur le sol de l'endroit : tué dans la pente, son relevé en serait repoussé d'un mètre.
-	var ici := _heros.global_position + ecart
+	# Jamais dans un arbre : tué là sans avoir marché, son relevé en serait repoussé d'un mètre.
+	var ici := _hors_des_arbres(_heros.global_position + ecart)
 	var sol: Variant = PlaceDeCombat.terrain(current_scene, ici + Vector3.UP * 4.0)
 	ennemi.position = Vector3(ici.x, sol if sol != null else ici.y, ici.z) + Vector3.UP * 0.1
 	_gere.add_child(ennemi)

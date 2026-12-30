@@ -8,11 +8,11 @@ extends Node3D
 
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Annonce := preload("res://scenes/effets_zone/annonce.tscn")
+const TombeOuverte := preload("res://scripts/tombe_ouverte.gd")
 ## Peu de bouffées, et petites : de grands carrés transparents coûtent cher à dessiner.
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const SQUELETTE := preload("res://assets/creatures/squelettes/squelette-archer.glb")
 const VERT := Color(0.42, 0.62, 0.33)
-const RAYON_TOMBE := 0.9       # m
 const HAUTEUR_CRANE := 0.9     # m
 const HAUTEUR_MAIN := 2.0      # m : d'où part le crâne
 const SOMMET := 3.5            # m : le haut de sa course
@@ -72,15 +72,21 @@ func _process(_delta: float) -> void:
 func _sur_debut(sort: int, duree: float, lieux: Array[Vector3]) -> void:
 	_duree = duree
 	var releve: bool = sort == _lui.Magie.RELEVER
+	var relief := EffetZone.relief_du_monde(_lui)
 	for lieu in lieux:
+		if releve:  # rien à esquiver : la terre s'ouvre, c'est tout
+			var tombe := TombeOuverte.new()
+			_lui.add_child(tombe)
+			tombe.ouvrir(lieu, relief, VERT)
+			_zones.append(tombe)
+			continue
 		var zone := Annonce.instantiate()
-		zone.boss = "tombe" if releve else "necromancien"  # des mottes de terre, ou des os
-		zone.style = "tombe" if releve else "annonce"
-		zone.geste = "aucun" if releve else "esquiver"
-		zone.relief = EffetZone.relief_du_monde(_lui)
+		zone.boss = "necromancien"
+		zone.geste = "esquiver"
+		zone.relief = relief
 		_lui.add_child(zone)
-		var sol := EffetZone.rond(RAYON_TOMBE if releve else float(_lui._reglages["crane"]["rayon_m"]))
-		zone.annoncer(Transform3D(Basis.IDENTITY, lieu), sol[0], sol[1], lieu if releve else _lui.global_position)
+		var sol := EffetZone.rond(float(_lui._reglages["crane"]["rayon_m"]))
+		zone.annoncer(Transform3D(Basis.IDENTITY, lieu), sol[0], sol[1], _lui.global_position)
 		_zones.append(zone)
 	if releve:
 		_eclairer_les_tombes(lieux)

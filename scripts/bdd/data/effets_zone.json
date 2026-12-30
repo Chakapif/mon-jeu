@@ -27,7 +27,6 @@
 		"feu": {"comme": "phenix", "nom": "braise, pour un monstre de feu", "sol": {"leve_m": 0.2, "noircit": 0.85, "lueur_m": 0.6, "fend_m": 0.14, "gravats_par_m2": 0.7}, "terrain": "4a4038"},
 		"givre": {"comme": "kraken", "nom": "givre, pour un monstre des neiges", "fil": ["fentes", "8fd6f0", 0.7]},
 		"vide": {"comme": "sorcier", "nom": "le vide, pour ce qui vient de Sauron", "terrain": "3b3842"},
-		"tombe": {"comme": "terre", "nom": "la terre s'ouvre sur un mort qui se relève", "fil": ["fentes", "7fae55", 0.9], "lueur": "7fae55", "autour": "1d2618", "rayonne": 0.35, "sol": {"fend_m": 0.14, "leve_m": 0.0, "lueur_m": 0.0, "tremble": 1.0, "affaisse": 0.4, "noircit": 0.35, "saute_m": 0.15, "gravats_par_m2": 14, "taille_m": 0.1, "poussiere_par_m2": 1.5}, "blocs": {"par_m2": 7, "max": 18, "bloc_m": 0.28, "monte_m": 0.15, "roche": "4f3f2c", "dessous": "000000"}},
 		"terre": {"nom": "terre qui tremble sous une bête lourde", "fond": "0d0805", "depot": ["poussiere", "4a3a28", 0.45], "fil": ["rien", "000000", 0.0], "poudre": "8d7a5e", "lueur": "000000", "sol": {"fend_m": 0.2, "leve_m": 0.3, "penche": 0.4, "tremble": 1.0, "noircit": 0.3, "saute_m": 0.45, "gravats_par_m2": 1.6, "taille_m": 0.16, "poussiere_par_m2": 0.6, "opacite": 0.4, "pierres_au_bord": 60}, "grains": {"nombre": 60, "teinte": "8d7a5e", "brille": 0.0, "monte_m": 1.2, "file_m": 0.5, "taille_m": 0.05, "etire": 1.3}, "terrain": "4f3f2c", "cassure": "3d3022"},
 		"meteorite": {"nom": "la terre sèche et fume sous ce qui tombe", "fond": "070403", "depot": ["poussiere", "1c1713", 0.75], "fil": ["rien", "000000", 0.0], "poudre": "7d6c58", "lueur": "c2501c", "autour": "5a2410", "rayonne": 0.45, "sol": {"fend_m": 0.13, "leve_m": 0.16, "tremble": 0.5, "noircit": 0.75, "saute_m": 0.22, "gravats_par_m2": 1.6, "poussiere_par_m2": 0.45, "lueur_m": 0.35}, "colonnes": {"par_m2": 0.22, "max": 12, "hauteur_m": 2.0, "large_m": 1.0, "teinte": "6f6050", "opacite": 0.5, "tourbillon": 0.25}, "grains": {"nombre": 60, "teinte": "ff8a3c", "brille": 1.0, "monte_m": -3.2, "file_m": 0.7, "taille_m": 0.04, "etire": 2.4}, "terrain": "3f362c", "cassure": "241d18"},
 		"pierre": {"nom": "pierre neutre, pour les ennemis ordinaires", "fond": "0a0a0c", "depot": ["poussiere", "4c4a48", 0.3], "fil": ["rien", "000000", 0.0], "poudre": "9c9384", "lueur": "000000", "sol": {"leve_m": 0.12}, "blocs": {"par_m2": 0.5, "max": 24, "bloc_m": 0.4, "monte_m": 0.5, "roche": "5a554e", "dessous": "000000"}, "grains": {"nombre": 0, "teinte": "7a756c", "brille": 0.0, "monte_m": 1.0, "file_m": 0.2, "taille_m": 0.03, "etire": 1.2}, "terrain": "57534c", "cassure": "544d44"}
@@ -63,11 +62,6 @@
 		"_": "L'annonce seule, pour une attaque qui a déjà son effet de coup. « braise_min_m » : à esquiver, la largeur du bord de braise là où il est le plus mince.",
 		"allure": 0, "geste": "esquiver", "couleur": "8f3cf0", "magie": "5b4f96", "casse": false, "vers_le_centre": false,
 		"morceau_m": 1.5, "onde_s": 0.0, "chute_s": 0.4, "reste_s": 0.5, "braise_min_m": 0.035
-	},
-	"tombe": {
-		"_": "Comme « annonce », en petits morceaux : une tombe de 0,9 m qui s'ouvre (signes_necromancien.gd). Sa matière : « tombe », dans « matieres ».",
-		"allure": 0, "geste": "aucun", "couleur": "000000", "magie": "000000", "casse": false, "vers_le_centre": false,
-		"morceau_m": 0.35, "onde_s": 0.0, "chute_s": 0.4, "reste_s": 0.9, "braise_min_m": 0.035
 	},
 	"choc": {
 		"_": "L'annonce, puis un coup qui a du poids (choc.gd). « trace_s » : combien de temps le sol reste fendu. « formes » : d'où vient la force. Pour chacune, une dalle tous les « pas_m », large de « dalle_m », sortie de « leve_m » et penchée de « penche » radians, de la moins à la plus frappée. « onde_s » : le temps que le choc met du milieu au bord ; « tient_s » puis « defait_s » : elles restent, puis s'enfoncent. « rocher_m » : le bloc qui tombe de « tombe_m ». La couleur de la tranche est « cassure », dans « matieres ».",
