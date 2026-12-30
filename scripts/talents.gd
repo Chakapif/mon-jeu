@@ -1,18 +1,22 @@
 extends RefCounted
 ## =============================================================================
-## talents.gd — L'arbre de talents d'un joueur : points, branches, effets
+## talents.gd — L'arbre de talents d'un joueur : points, choix, effets
 ## =============================================================================
 ## Porté par joueur.gd, sauvegardé avec la partie. Tout ce qui se règle est dans
 ## data/talents.json ; l'écran est panneau_talents.gd.
 ##
-## Un point par niveau. Avec « toutes_les_branches » (talents.json), tous les talents
-## appris agissent ensemble : le joueur mélange les branches comme il veut. Sans ce
-## réglage, celles qui ont une tenue dorment, points gardés, tant qu'elle n'est pas portée
-## au torse. Une rangée s'ouvre selon les points mis dans les rangées du dessus de sa branche.
+## Un point tous les trois niveaux, et chacun change la façon de jouer : un sort, une
+## transformation d'un sort (« demande »), ou une règle. Des talents de même « choix »
+## s'excluent : en prendre un autre remplace le premier. Les branches se mélangent, tous les
+## talents appris agissent ensemble. Une rangée s'ouvre selon les points mis dans les
+## rangées du dessus de sa branche.
 ##
 ## Les effets se lisent à trois endroits : capacite() rend une capacité améliorée,
 ## valeur() un nombre du héros ("vie_max", "vitesse"...), et permet() dit s'il sait
-## une nouvelle façon de se servir d'un sort.
+## une nouvelle façon de se servir d'un sort. « acquis » : les bonus que tout héros gagne
+## avec ses niveaux, sans point.
+##
+## Changer d'avis est gratuit, partout hors combat (empeche_de_changer).
 ##
 ## Système "arbre_talents" éteint : aucun effet et rien n'est touché, les points
 ## déjà mis restent dans la partie.
@@ -20,19 +24,16 @@ extends RefCounted
 ## Système "maitre_d_armes" : le joueur a plusieurs arbres, un seul à la fois. Celui
 ## qu'il utilise s'enregistre à chaque point mis. Tous survivent à la mort
 ## (sauvegarde.gd, "compte") ; les points de l'arbre utilisé se remettent alors
-## d'eux-mêmes, dans le même ordre, dès qu'un niveau ou une tenue le permet. Mettre
-## un point reste libre partout ; en reprendre un, ou changer d'arbre, se fait chez
-## le maître d'armes.
+## d'eux-mêmes, dans le même ordre, dès qu'un niveau le permet.
 
-## Points, branche éveillée ou niveau changés : tout ce qui en dépend est à relire.
+## Points ou niveau changés : tout ce qui en dépend est à relire.
 signal change
 ## L'arbre enregistré vient de remettre tout seul ce nombre de points.
 signal points_remis(nombre: int)
 
 const SYSTEME := "arbre_talents"
 const SYSTEME_MAITRE := "maitre_d_armes"
-const CHEZ_LE_MAITRE := "Pour changer ses talents, il faut parler au maître d'armes, dans la cour du château"
-const EMPLACEMENT_TENUE := "torse"
+const EN_COMBAT := "Pas en plein combat : on change ses talents au calme"
 
 ## Les arbres enregistrés : un identifiant de talent par point, dans l'ordre où ils
 ## ont été mis. Tous les points placés sont dans l'arbre utilisé ; ses autres points
@@ -40,30 +41,33 @@ const EMPLACEMENT_TENUE := "torse"
 var arbres: Array = []
 ## Le numéro de l'arbre utilisé, de 0 à combien_d_arbres() - 1.
 var utilise := 0
-## Vrai tant que le joueur parle au maître d'armes (panneau_talents.gd).
-var chez_le_maitre := false
+## Vrai en plein combat (posé par sorts_talents.gd) : les points mis y restent.
+var en_combat := Callable()
 
 ## Les sorts que ce héros savait et qui s'apprennent maintenant ici : sa partie date
-## d'avant l'arbre, ou ses points lui ont été rendus. Un sort en sort une fois
+## d'avant cet arbre, ou ses points lui ont été rendus. Un sort en sort une fois
 ## repris, et tous quand il n'y a plus de point. Montrés par annonce_talents.gd.
 var perdus: Array = []
 
+## Ce qu'un effet du moment ajoute à une valeur (talents_arc.gd) : nom -> nombre.
+var du_moment := {}
+
 var _personnage: Personnage
-var _rangs := {}      # id du talent -> points mis
-var _barres := {}     # arbre et branche à tenue (_cle_de_barre) -> barre de sorts
-var _eveillee := ""   # branche à tenue éveillée
+var _rangs := {}      # id du talent -> 1
+var _barres := {}     # arbre (_cle_de_barre) -> barre de sorts
+var _places := {}     # sort rendu -> la case où il était, pour l'y remettre
+var _anciens := {}    # les arbres d'une autre version, gardés tels quels
 var _effets := {}     # nom -> Vector2(multiplie, ajoute)
-var _permis: Array = []  # les « permet » des talents éveillés
+var _permis: Array = []  # les « permet » des talents pris
+var _remplace := {}   # « capacité.champ » -> la valeur que donne un talent pris
 var _charge := false  # chargement en cours : tout s'accorde à la fin
 
 
 func _init(personnage: Personnage) -> void:
 	_personnage = personnage
 	relire_les_arbres({})
-	_eveillee = _branche_de_la_tenue()
 	_accorder()
 	personnage.niveau_change.connect(_sur_niveau_change)
-	personnage.equipement.change.connect(_sur_equipement_change)
 
 
 static func actif() -> bool:
@@ -94,9 +98,14 @@ func talent(id: String) -> Dictionary:
 	return _chercher(Catalogue.arbre_talents().get("talents", []), id)
 
 
+## Un nombre de « reglages » du talent [param id].
+func reglage(id: String, cle: String) -> float:
+	return float(talent(id)["reglages"][cle])
+
+
 ## Points à avoir mis au-dessus pour ouvrir la rangée [param palier] (1 : la première).
-func points_du_palier(palier: int) -> int:
-	var paliers: Array = Catalogue.arbre_talents().get("paliers", [])
+func points_du_palier(palier: int, id_branche := "") -> int:
+	var paliers: Array = branche(id_branche).get("paliers", Catalogue.arbre_talents().get("paliers", []))
 	return int(paliers[palier - 1]) if palier >= 1 and palier <= paliers.size() else 0
 
 
@@ -105,22 +114,18 @@ static func est_pret(donnees: Dictionary) -> bool:
 	return donnees.get("pret", true)
 
 
-static func rang_max(donnees: Dictionary) -> int:
-	return int(donnees.get("rangs", 1))
-
-
+## 1 : le talent est pris.
 func rang(id: String) -> int:
 	return _rangs.get(id, 0)
 
 
-## Vrai si tous les talents appris agissent, quelle que soit la tenue.
-static func toutes_les_branches() -> bool:
-	return Catalogue.arbre_talents().get("toutes_les_branches", false)
-
-
-## Vrai si les talents de la branche agissent : pas de tenue à porter, ou portée.
-func est_eveillee(id_branche: String) -> bool:
-	return toutes_les_branches() or id_branche == _eveillee or not branche(id_branche).has("tenue")
+## Celui qui est pris parmi les talents qui excluent [param id] ; "" : aucun.
+func pris_a_la_place(id: String) -> String:
+	var choix: String = talent(id).get("choix", "")
+	for autre: String in _rangs:
+		if choix != "" and autre != id and talent(autre).get("choix", "") == choix:
+			return autre
+	return ""
 
 
 ## Les talents qui rendraient les sorts de [member perdus].
@@ -129,26 +134,13 @@ func talents_perdus() -> Array:
 		if actif() else []
 
 
-## L'effet du talent au rang donné, en français.
-static func texte_effet(donnees: Dictionary, au_rang: int) -> String:
-	var total := 0.0
-	if donnees.has("multiplie"):
-		total = (float(donnees["multiplie"]) - 1.0) * 100.0 * au_rang
-	else:
-		total = float(donnees.get("ajoute", 0.0)) * au_rang
-	var nombre := String.num(snappedf(total, 0.01)).trim_suffix(".0").replace(".", ",").replace("-", "−")
-	return String(donnees["effet"]).replace("{n}", nombre)
-
-
 # --- Points -------------------------------------------------------------------
 
 func points_gagnes() -> int:
-	var regles := Catalogue.arbre_talents()
-	return int(regles.get("points_au_niveau_1", 0)) \
-		+ int(regles.get("points_par_niveau", 0)) * (_personnage.obtenir_niveau() - 1)
+	return floori(_personnage.obtenir_niveau() / float(Catalogue.arbre_talents().get("niveaux_par_point", 1)))
 
 
-## Points mis dans une branche, ou dans tout l'arbre, branches endormies comprises.
+## Points mis dans une branche, ou dans tout l'arbre.
 func points_mis(id_branche := "") -> int:
 	return _points_avant(_rangs, id_branche, 0)
 
@@ -157,48 +149,65 @@ func points_restants() -> int:
 	return maxi(points_gagnes() - points_mis(), 0) if actif() else 0
 
 
-## Pourquoi [param id] ne peut pas recevoir un point ; "" s'il peut.
+## Pourquoi [param id] ne peut pas être pris ; "" s'il peut. Une autre option du même choix
+## est prise : il la remplace, sans demander de point.
 func refus(id: String) -> String:
 	var donnees := talent(id)
 	if donnees.is_empty() or not actif():
 		return "Talent inconnu"
 	if not est_pret(donnees):
 		return "Bientôt : ce talent n'est pas encore dans le jeu"
-	if not est_eveillee(donnees["branche"]):
-		return "Il faut porter : %s" % nom_de_la_tenue(donnees["branche"])
-	if rang(id) >= rang_max(donnees):
-		return "Déjà au maximum"
-	var manque := points_du_palier(int(donnees["palier"])) \
+	if rang(id) > 0:
+		return "Tu l'as déjà"
+	var demande: String = donnees.get("demande", "")
+	if demande != "" and rang(demande) == 0:
+		return "Il faut d'abord : %s" % talent(demande)["nom"]
+	if pris_a_la_place(id) != "":
+		return refus_de_changer()
+	var manque := points_du_palier(int(donnees["palier"]), donnees["branche"]) \
 		- _points_avant(_rangs, donnees["branche"], int(donnees["palier"]))
 	if manque > 0:
-		return "Encore %d point%s dans les rangées du dessus (%s)" % [
+		return "Encore %d point%s dans cette branche (%s)" % [
 			manque, "s" if manque > 1 else "", branche(donnees["branche"])["nom"]]
+	var plafond := int(Catalogue.arbre_talents().get("au_plus_par_branche", 0))
+	if plafond > 0 and points_mis(donnees["branche"]) >= plafond:
+		return "%d points au plus dans une branche" % plafond
 	if points_restants() <= 0:
-		return "Plus de point : il en vient à chaque niveau"
+		return "Plus de point : il en vient un tous les %d niveaux" % int(Catalogue.arbre_talents()["niveaux_par_point"])
 	return ""
 
 
-## Met un point dans [param id]. Renvoie false si c'est refusé.
+## Prend [param id], à la place de l'autre option du même choix s'il y en a une. Renvoie
+## false si c'est refusé.
 func mettre(id: String) -> bool:
 	if refus(id) != "":
 		return false
-	if rang(id) == 0 and talent(id).has("debloque"):
+	var autre := pris_a_la_place(id)
+	if autre != "":
+		_rangs.erase(autre)
+		if s_enregistre():
+			arbres[utilise].erase(autre)
+	if talent(id).has("debloque"):
 		_personnage.sorts.admettre_dans_la_barre(talent(id)["debloque"])
-	_rangs[id] = rang(id) + 1
+	_rangs[id] = 1
 	_completer_l_arbre()
 	_accorder()
+	_remettre_a_sa_place(talent(id).get("debloque", ""))
 	return true
 
 
-## Pourquoi un point de [param id] ne peut pas être repris ; "" s'il peut.
+## Pourquoi [param id] ne peut pas être repris ; "" s'il peut.
 func refus_de_reprise(id: String) -> String:
 	if rang(id) == 0:
 		return "Aucun point à reprendre ici"
-	var ferme := refus_de_vider()
+	var ferme := refus_de_changer()
 	if ferme != "":
 		return ferme
+	for autre: String in _rangs:
+		if talent(autre).get("demande", "") == id:
+			return "Reprends d'abord : %s" % talent(autre)["nom"]
 	var apres := _rangs.duplicate()
-	apres[id] -= 1
+	apres.erase(id)
 	if not _tient(apres):
 		return "Une rangée du dessous a besoin de ce point"
 	return ""
@@ -207,29 +216,25 @@ func refus_de_reprise(id: String) -> String:
 func reprendre(id: String) -> bool:
 	if refus_de_reprise(id) != "":
 		return false
-	_rangs[id] -= 1
+	_noter_les_places([talent(id).get("debloque", "")])
+	_rangs.erase(id)
 	if s_enregistre():
-		var arbre: Array = arbres[utilise]
-		while arbre.count(id) > _rangs[id]:
-			arbre.remove_at(arbre.rfind(id))
-	if _rangs[id] == 0:
-		_rangs.erase(id)
+		arbres[utilise].erase(id)
 	_accorder()
 	return true
 
 
-## Pourquoi on ne peut rien reprendre ici ; "" si on peut.
-func refus_de_vider() -> String:
-	if not Catalogue.arbre_talents().get("reprise", false):
-		return "Les points ne se reprennent pas"
-	return CHEZ_LE_MAITRE if s_enregistre() and not chez_le_maitre else ""
+## Pourquoi on ne peut rien changer en ce moment ; "" si on peut.
+func refus_de_changer() -> String:
+	return EN_COMBAT if en_combat.is_valid() and en_combat.call() else ""
 
 
-## Vide l'arbre utilisé : tous les points sont rendus, branches endormies et points
-## en attente compris. Renvoie false si c'est refusé.
+## Vide l'arbre utilisé : tous les points sont rendus, points en attente compris.
+## Renvoie false si c'est refusé.
 func vider() -> bool:
-	if refus_de_vider() != "":
+	if refus_de_changer() != "":
 		return false
+	_noter_les_places(_rangs.keys().map(func(id: String) -> String: return talent(id).get("debloque", "")))
 	_rangs.clear()
 	if s_enregistre():
 		arbres[utilise].clear()
@@ -254,7 +259,7 @@ func points_enregistres(numero: int) -> int:
 	return arbres[numero].size()
 
 
-## Points de l'arbre utilisé qui attendent un niveau, ou leur tenue.
+## Points de l'arbre utilisé qui attendent un niveau.
 func points_en_attente() -> int:
 	return maxi(points_enregistres(utilise) - points_mis(), 0) if s_enregistre() else 0
 
@@ -265,7 +270,7 @@ func refus_d_arbre(numero: int) -> String:
 		return "Arbre inconnu"
 	if numero == utilise:
 		return "C'est déjà l'arbre utilisé"
-	return "" if chez_le_maitre else CHEZ_LE_MAITRE
+	return refus_de_changer()
 
 
 ## Passe à l'arbre [param numero] : ses points remplacent ceux de l'arbre utilisé,
@@ -273,24 +278,34 @@ func refus_d_arbre(numero: int) -> String:
 func utiliser(numero: int) -> bool:
 	if refus_d_arbre(numero) != "":
 		return false
-	_barres[_cle_de_barre(_eveillee)] = _personnage.sorts.barre_a_lui()
+	_barres[_cle_de_barre()] = _personnage.sorts.barre_a_lui()
+	_completer_l_arbre()  # rien de ce qui est placé ne se perd en changeant d'arbre
 	_rangs.clear()
 	utilise = numero
-	_accorder_et_remettre(_barre_rangee())
+	_accorder_et_remettre(_barres.get(_cle_de_barre(), []))
 	return true
 
 
 ## Ce que sauvegarde.gd garde dans "compte" ; {} si aucun arbre n'a de point.
 func arbres_a_ecrire() -> Dictionary:
-	if arbres.all(func(arbre: Array) -> bool: return arbre.is_empty()):
+	if _anciens.is_empty() and arbres.all(func(arbre: Array) -> bool: return arbre.is_empty()):
 		return {}
-	return {"utilise": utilise, "arbres": arbres.duplicate(true)}
+	var tout := {"version": _version(), "utilise": utilise, "arbres": arbres.duplicate(true)}
+	if not _anciens.is_empty():
+		tout["anciens"] = _anciens.duplicate(true)
+	return tout
 
 
-## Relit ce que arbres_a_ecrire() a donné ; {} : que des arbres vides. Un talent
+## Relit ce que arbres_a_ecrire() a donné ; {} : que des arbres vides. Les arbres d'une
+## autre version sont mis de côté sans être effacés : ses points sont à replacer. Un talent
 ## disparu ou un arbre en trop est oublié. Les points se remettent ensuite, avec
 ## remettre_l_arbre().
 func relire_les_arbres(lu: Dictionary) -> void:
+	var de_cote = lu.get("anciens", {})
+	_anciens = de_cote.duplicate(true) if de_cote is Dictionary else {}
+	if not lu.is_empty() and int(lu.get("version", 1)) != _version():
+		_anciens = {"version": int(lu.get("version", 1)), "arbres": lu.get("arbres", [])}
+		lu = {}
 	var lus = lu.get("arbres")
 	arbres = []
 	for i in combien_d_arbres():
@@ -298,14 +313,14 @@ func relire_les_arbres(lu: Dictionary) -> void:
 		if lus is Array and i < lus.size() and lus[i] is Array:
 			for id in lus[i]:
 				var connu := talent(str(id))
-				if not connu.is_empty() and est_pret(connu) and arbre.count(str(id)) < rang_max(connu):
+				if not connu.is_empty() and est_pret(connu) and not str(id) in arbre:
 					arbre.append(str(id))
 		arbres.append(arbre)
 	var numero = lu.get("utilise")
 	utilise = clampi(int(numero), 0, arbres.size() - 1) if numero is float or numero is int else 0
 
 
-## Remet de l'arbre utilisé tout ce que les points et la tenue permettent.
+## Remet de l'arbre utilisé tout ce que les points permettent.
 func remettre_l_arbre() -> void:
 	if _peut_remettre():
 		_accorder_et_remettre()
@@ -323,95 +338,114 @@ func _accorder_et_remettre(barre: Array = []) -> void:
 		points_remis.emit(remis)
 
 
-# Dans l'ordre enregistré. Un point que sa rangée ou sa tenue bloque est laissé de
-# côté, sans retenir la suite. Renvoie combien ont été remis.
+# Dans l'ordre enregistré. Un point que sa rangée bloque est laissé de côté, sans retenir
+# la suite. Renvoie combien ont été remis.
 func _replacer() -> int:
 	var remis := 0
 	var encore := _peut_remettre()
 	while encore:
 		encore = false
-		var vus := {}
 		for id: String in arbres[utilise]:
-			vus[id] = vus.get(id, 0) + 1
-			if vus[id] > rang(id) and refus(id) == "":
-				_rangs[id] = rang(id) + 1
+			if rang(id) == 0 and pris_a_la_place(id) == "" and refus(id) == "":
+				_rangs[id] = 1
 				remis += 1
 				encore = true  # il a pu ouvrir une rangée à un point déjà passé
 	return remis
 
 
-# Une barre de sorts par arbre et par tenue. Le premier arbre garde les noms des
-# parties d'avant le maître d'armes.
-func _cle_de_barre(id_branche: String) -> String:
-	return id_branche if utilise == 0 else "%d %s" % [utilise + 1, id_branche]
+# Une barre de sorts par arbre.
+func _cle_de_barre() -> String:
+	return "arbre %d" % (utilise + 1)
 
 
-# La barre rangée pour l'arbre utilisé. Une partie d'avant « toutes_les_branches » en a une
-# par tenue : celle de la branche qui a le plus de points revient.
-func _barre_rangee() -> Array:
-	var cle := _cle_de_barre(_eveillee)
-	if toutes_les_branches() and not _barres.has(cle):
-		var points := {}
-		for id: String in arbres[utilise]:
-			var de: String = _cle_de_barre(talent(id)["branche"])
-			if _barres.has(de):
-				points[de] = points.get(de, 0) + 1
-				if points[de] > points.get(cle, 0):
-					cle = de
-	return _barres.get(cle, [])
-
-
-# Tout point placé est enregistré, même mis sans ce système. Rangées du haut
+# Tout point placé est enregistré, même mis sans ce système. Rangées du haut et sorts
 # d'abord : dans cet ordre, ils se remettent tous.
 func _completer_l_arbre() -> void:
 	if not s_enregistre():
 		return
 	var ids: Array = _rangs.keys()
-	ids.sort_custom(func(a: String, b: String) -> bool: return talent(a)["palier"] < talent(b)["palier"])
+	var ordre := func(id: String) -> int: return int(talent(id)["palier"]) * 2 + int(talent(id).has("demande"))
+	ids.sort_custom(func(a: String, b: String) -> bool: return ordre.call(a) < ordre.call(b))
 	for id: String in ids:
-		for i in _rangs[id] - arbres[utilise].count(id):
+		if not id in arbres[utilise]:
 			arbres[utilise].append(id)
 
 
-func nom_de_la_tenue(id_branche: String) -> String:
-	return Catalogue.obtenir_objet(branche(id_branche).get("tenue", "")).get("nom", "?")
+# --- La place de chaque sort --------------------------------------------------
+
+# Avant de rendre des sorts : où ils étaient dans la barre.
+func _noter_les_places(ids: Array) -> void:
+	var barre := _personnage.sorts.barre_a_lui()
+	for i in barre.size():
+		if barre[i] != "" and barre[i] in ids:
+			_places[barre[i]] = i
+
+
+# Un sort repris revient dans sa case si elle est libre ; un sort jamais appris n'y prend pas
+# la case d'un autre qui peut encore revenir, s'il en reste une.
+func _remettre_a_sa_place(id_sort: String) -> void:
+	if not _personnage.sorts.a_appris(id_sort):
+		return
+	if not _places.has(id_sort):
+		var cases := _personnage.sorts.barre_a_lui()
+		var attendues := _places.values()
+		var ici := cases.find(id_sort)
+		for i in cases.size():
+			if ici in attendues and cases[i] == "" and not i in attendues:
+				_personnage.sorts.deplacer_dans_barre(i, id_sort)
+				return
+		return
+	var case := int(_places[id_sort])
+	_places.erase(id_sort)
+	var barre := _personnage.sorts.barre_a_lui()
+	if case >= 0 and case < barre.size() and barre[case] == "":
+		_personnage.sorts.deplacer_dans_barre(case, id_sort)
 
 
 # --- Effets -------------------------------------------------------------------
 
-## [param base] modifiée par les talents éveillés qui agissent sur [param nom].
+## [param base] modifiée par les talents pris qui agissent sur [param nom].
 func valeur(nom: String, base: float) -> float:
 	var effet: Vector2 = _effets.get(nom, Vector2(1.0, 0.0))
-	return base * effet.x + effet.y
+	return base * effet.x + effet.y + float(du_moment.get(nom, 0.0))
 
 
-## Vrai si un talent éveillé le permet (« permet » dans talents.json).
+## Vrai si un talent pris le permet (« permet » dans talents.json).
 func permet(quoi: String) -> bool:
 	return quoi in _permis
 
 
 ## La capacité [param fiche] améliorée ; la fiche du catalogue reste intacte.
-## [param nom] : celui sous lequel les talents la désignent.
+## [param nom] : celui sous lequel les talents la désignent. Le tir automatique n'est pas
+## un sort : ce qui vaut pour tous les sorts ne le touche pas.
 func capacite(fiche: Dictionary, nom := "") -> Dictionary:
-	if _effets.is_empty() or fiche.is_empty():
+	if fiche.is_empty() or _effets.is_empty() and du_moment.is_empty() and _remplace.is_empty():
 		return fiche
-	if nom == "":
+	var est_un_sort := nom == ""
+	if est_un_sort:
 		nom = fiche["id"]
 	var amelioree := fiche.duplicate()
 	for champ: String in fiche:
 		if typeof(fiche[champ]) not in [TYPE_INT, TYPE_FLOAT]:
 			continue
-		var resultat := valeur("*." + champ, valeur("%s.%s" % [nom, champ], fiche[champ]))
+		var resultat := valeur("%s.%s" % [nom, champ], fiche[champ])
+		if est_un_sort:
+			resultat = valeur("*." + champ, resultat)
 		amelioree[champ] = roundi(resultat) if typeof(fiche[champ]) == TYPE_INT else resultat
+	for cle: String in _remplace:
+		if cle.get_slice(".", 0) == nom:
+			amelioree[cle.get_slice(".", 1)] = _remplace[cle]
 	return amelioree
 
 
 # --- Sauvegarde ---------------------------------------------------------------
 
 func vers_dictionnaire() -> Dictionary:
-	var donnees := {"rangs": _rangs.duplicate(), "barres": _barres.duplicate(true)}
+	var donnees := {"version": _version(), "rangs": _rangs.duplicate(), "barres": _barres.duplicate(true)}
 	if not perdus.is_empty():
 		donnees["perdus"] = perdus.duplicate()
+	if not _places.is_empty():
+		donnees["places"] = _places.duplicate()
 	return donnees
 
 
@@ -421,36 +455,49 @@ func commencer_le_chargement() -> void:
 	_charge = true
 
 
-## Un talent disparu ou une rangée qui ne tient plus (données changées) : les
-## points sont rendus. [param sus] : les sorts que la partie dit connus ; ceux que
-## l'arbre ne rend pas sont perdus (voir [member perdus]).
+## Une autre version de l'arbre, un talent disparu ou une rangée qui ne tient plus : les
+## points sont rendus, et la barre se souvient de la case de chaque sort. [param sus] : les
+## sorts que la partie dit connus ; ceux que l'arbre ne rend pas sont perdus (voir
+## [member perdus]).
 func charger_dictionnaire(donnees: Dictionary, sus: Array = []) -> void:
 	_charge = false
 	_rangs = {}
-	var lus = donnees.get("rangs")
-	for id in lus if typeof(lus) == TYPE_DICTIONARY else {}:
-		var connu := talent(String(id))
-		var points := mini(int(lus[id]), rang_max(connu))
-		if not connu.is_empty() and est_pret(connu) and points > 0:
-			_rangs[String(id)] = points
 	_barres = {}
-	var barres = donnees.get("barres")
-	for id in barres if typeof(barres) == TYPE_DICTIONARY else {}:
-		if typeof(barres[id]) == TYPE_ARRAY:
-			_barres[String(id)] = barres[id].map(func(sort) -> String: return str(sort))
+	_places = {}
+	if int(donnees.get("version", 1)) == _version():
+		var lus = donnees.get("rangs")
+		for id in lus if lus is Dictionary else {}:
+			var connu := talent(String(id))
+			if not connu.is_empty() and est_pret(connu) and int(lus[id]) > 0 and pris_a_la_place(String(id)) == "":
+				_rangs[String(id)] = 1
+		var barres = donnees.get("barres")
+		for id in barres if barres is Dictionary else {}:
+			if barres[id] is Array:
+				_barres[String(id)] = barres[id].map(func(sort) -> String: return str(sort))
+		var places = donnees.get("places")
+		for id in places if places is Dictionary else {}:
+			_places[String(id)] = int(places[id])
 	if not _tient(_rangs):
 		_rangs = {}
-	_eveillee = _branche_de_la_tenue()
 	var deja = donnees.get("perdus")
 	perdus = []
 	for id in (deja if deja is Array else []) + sus:
 		if not str(id) in perdus:
 			perdus.append(str(id))
+	if actif():
+		_noter_les_places(sus)
 	_completer_l_arbre()
 	_accorder_et_remettre()  # ne laisse dans la liste que les perdus
+	for id: String in _places.keys():
+		if _personnage.sorts.a_appris(id) and _personnage.sorts.barre_a_lui().has(id):
+			_places.erase(id)
 
 
 # --- Interne ------------------------------------------------------------------
+
+static func _version() -> int:
+	return int(Catalogue.arbre_talents().get("version", 1))
+
 
 static func _chercher(liste: Array, id: String) -> Dictionary:
 	for entree: Dictionary in liste:
@@ -462,33 +509,19 @@ static func _chercher(liste: Array, id: String) -> Dictionary:
 # Points mis dans une branche ("" : toutes), rangées avant [param palier]
 # seulement (0 : toutes).
 func _points_avant(rangs: Dictionary, id_branche: String, palier: int) -> int:
-	var total := 0
-	for id in rangs:
+	return rangs.keys().filter(func(id: String) -> bool:
 		var donnees := talent(id)
-		if id_branche != "" and donnees.get("branche", "") != id_branche:
-			continue
-		if palier == 0 or int(donnees.get("palier", 0)) < palier:
-			total += rangs[id]
-	return total
+		return (id_branche == "" or donnees.get("branche", "") == id_branche) \
+			and (palier == 0 or int(donnees.get("palier", 0)) < palier)).size()
 
 
-# Vrai si chaque talent pris a encore assez de points au-dessus de lui.
+# Vrai si chaque talent pris a encore ce qu'il demande, et assez de points au-dessus de lui.
 func _tient(rangs: Dictionary) -> bool:
 	return rangs.keys().all(func(id: String) -> bool:
 		var donnees := talent(id)
 		var palier := int(donnees["palier"])
-		return rangs[id] == 0 \
-			or _points_avant(rangs, donnees["branche"], palier) >= points_du_palier(palier))
-
-
-func _branche_de_la_tenue() -> String:
-	var tenue := _personnage.equipement.obtenir(EMPLACEMENT_TENUE).get_slice(":", 0)
-	if tenue == "" or not actif() or toutes_les_branches():
-		return ""
-	for b: Dictionary in branches():
-		if b.get("tenue", "") == tenue:
-			return b["id"]
-	return ""
+		return (not donnees.has("demande") or rangs.has(donnees["demande"])) \
+			and _points_avant(rangs, donnees["branche"], palier) >= points_du_palier(palier, donnees["branche"]))
 
 
 func _sur_niveau_change(_niveau: int) -> void:
@@ -499,40 +532,38 @@ func _sur_niveau_change(_niveau: int) -> void:
 	_accorder_et_remettre()
 
 
-func _sur_equipement_change() -> void:
-	if _charge or not actif():
-		return
-	var avant := _eveillee
-	_eveillee = _branche_de_la_tenue()
-	if avant != _eveillee:
-		_barres[_cle_de_barre(avant)] = _personnage.sorts.barre_a_lui()
-		_accorder_et_remettre(_barres.get(_cle_de_barre(_eveillee), []))
+func _compter(effet: Dictionary, part := 1.0) -> void:
+	var fois := 1.0 + (float(effet.get("multiplie", 1.0)) - 1.0) * part
+	for nom: String in effet["agit_sur"]:
+		var deja: Vector2 = _effets.get(nom, Vector2(1.0, 0.0))
+		_effets[nom] = Vector2(deja.x * fois, deja.y + float(effet.get("ajoute", 0.0)) * part)
 
 
 # Remet d'accord les effets, les sorts connus et la barre avec les points.
-# [param barre] : celle que le joueur avait rangée pour cette branche.
+# [param barre] : celle que le joueur avait rangée pour cet arbre.
 func _accorder(barre: Array = []) -> void:
 	_effets = {}
 	_permis = []
+	_remplace = {}
 	if not actif():
 		_personnage.definir_parts_max(1.0, 1.0)
 		perdus = []
 		change.emit()
 		return
-	var sorts_voulus: Array = Catalogue.arbre_talents().get("depart", []).duplicate()
+	var arbre := Catalogue.arbre_talents()
+	for effet: Dictionary in arbre.get("acquis", []):
+		var entier := float(effet.get("au_niveau", arbre.get("acquis_au_niveau", 1)))
+		_compter(effet, clampf(_personnage.obtenir_niveau() / entier, 0.0, 1.0))
+	var sorts_voulus: Array = arbre.get("depart", []).duplicate()
 	for id: String in _rangs:
 		var donnees := talent(id)
-		if not est_eveillee(donnees["branche"]):
-			continue
 		if donnees.has("debloque"):
 			sorts_voulus.append(donnees["debloque"])
 		if donnees.has("permet"):
 			_permis.append(donnees["permet"])
-		var effet := Vector2(1.0 + (float(donnees.get("multiplie", 1.0)) - 1.0) * _rangs[id],
-			float(donnees.get("ajoute", 0.0)) * _rangs[id])
-		for nom: String in donnees.get("agit_sur", []):
-			var deja: Vector2 = _effets.get(nom, Vector2(1.0, 0.0))
-			_effets[nom] = Vector2(deja.x * effet.x, deja.y + effet.y)
+		for effet: Dictionary in donnees.get("effets", []):
+			_compter(effet)
+		_remplace.merge(donnees.get("remplace", {}), true)
 	_personnage.definir_parts_max(valeur("vie_max", 1.0), valeur("mana_max", 1.0))
 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
 	if points_restants() == 0:

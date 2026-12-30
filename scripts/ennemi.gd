@@ -1024,6 +1024,11 @@ func degats_encaisses(montant: int, en_zone: bool) -> int:
 	return roundi(montant * fragilite * (1.0 - donnees["resiste_zone"] if en_zone else 1.0))
 
 
+## Vrai s'il est tranquille : il n'a ni vu ni senti le héros (« Guetteur », talents_arc.gd).
+func n_a_rien_vu() -> bool:
+	return etat in [Etat.REPOS, Etat.MARCHE] and _perdu_de_vue <= 0.0
+
+
 ## Vrai le temps d'un coup qui blesse sans l'ébranler : une balle dans une rafale. Sans cela,
 ## dix balles par seconde le figeraient.
 var encaisse_debout := false

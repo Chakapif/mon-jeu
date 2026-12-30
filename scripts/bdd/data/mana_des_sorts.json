@@ -4,7 +4,8 @@
 		"tir_puissant": 1.0, "coup_puissant": 1.0,
 		"tir_en_eventail": 7.0, "fleche_explosive": 8.0, "lancer_poignards": 4.0,
 		"boule_de_feu": 10.0, "foudre": 16.0,
-		"charge_chevalier": 3.0, "coup_brutal_chevalier": 14.0, "tourbillon_lames": 10.0
+		"charge_chevalier": 3.0, "coup_brutal_chevalier": 14.0, "tourbillon_lames": 10.0,
+		"piqure": 1.0, "rouvrir_plaies": 4.0
 	},
 	"_par_arme": "Ce qui change selon l'arme en main, comme dans force_des_sorts.json. « prix » : multiplie toutes les parts du dessus. « retour » : multiplie la mana qui remonte pendant un combat. Chaque arme n'a ni les mêmes sorts ni le même rythme.",
 	"par_arme": {
@@ -17,5 +18,7 @@
 	"_reserve": "Points de mana que les autres sorts ne prennent jamais : de quoi dasher (15) et lever le bouclier (10), même barre vide.",
 	"reserve": 30,
 	"_rendue": "Part de la barre entière que rend un beau geste. La mise à mort a déjà la sienne (coups_d_adresse.json, « rend_mana ») : elle n'est pas ici. Une même garde levée ne rend qu'une fois. « sans » : les parades qui ont leur propre règle.",
-	"rendue": {"parade": 0.02, "parade_deux_mains": 0.02, "esquive_parfaite": 0.02, "sans": ["detourner"]}
+	"rendue": {"parade": 0.02, "parade_deux_mains": 0.02, "esquive_parfaite": 0.02, "sans": ["detourner"]},
+	"_talents": "Ce que rendent les talents, en part de la barre entière. Tout sort d'une même réserve : « par_s », ce qui y revient chaque seconde ; « au_plus », ce qu'elle garde. Quoi qu'il choisisse, un héros qui enchaîne ses sorts vide donc sa barre. « garde_vive » s'ajoute à la parade ; « cinquieme » : part du prix de ce sort ; « solitude » : par seconde ; « piqure_de_dos » et « coup_detourne » : la branche du Sicaire. Ce qui baisse ou monte les prix (Économe, Prodigue) est dans talents.json, sur « cout_mana ».",
+	"talents": {"par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04}
 }

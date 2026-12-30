@@ -8,7 +8,9 @@ extends Node
 ##     personnage.gd (presser()), au lancement comme à l'affichage.
 ##   - assez() : les sorts laissent toujours de quoi dasher et lever le bouclier.
 ##   - ce nœud, posé par combat_joueur.gd : une parade ou une esquive parfaite rend de la
-##     mana. La mise à mort a déjà la sienne (mise_a_mort.gd).
+##     mana. La mise à mort a déjà la sienne (mise_a_mort.gd) ;
+##   - rendre_d_un_talent() : tout ce que les talents rendent, dans la limite d'une réserve
+##     qui se remplit lentement (« talents »).
 ## Une façon de jouer à part (« facon », le Tisseombre) garde sa propre règle.
 
 ## Un beau geste vient de rendre [param mana] points.
@@ -22,6 +24,8 @@ static var _nombres := {}
 
 var _combat: Node
 var _garde_payee := false  # une même garde levée ne rend qu'une fois, même contre un coup en morceaux
+var _reserve := 0.0  # part de la barre que les talents peuvent encore rendre
+var _miettes := 0.0  # moins d'un point, gardé pour la fois suivante
 
 
 static func actif() -> bool:
@@ -74,6 +78,11 @@ func _ready() -> void:
 		evite.evite.connect(func(_par: Node, _attaque: String, _sort: String) -> void: rendre("esquive_parfaite"))
 
 
+func _physics_process(delta: float) -> void:
+	var regle: Dictionary = reglages()["talents"]
+	_reserve = minf(_reserve + float(regle["par_s"]) * delta, float(regle["au_plus"]))
+
+
 func _sur_parade(id: String) -> void:
 	if _garde_payee or id in reglages()["rendue"]["sans"]:
 		return
@@ -94,3 +103,23 @@ func rendre(geste: String) -> void:
 	if gagnee > 0:
 		get_node("/root/Debug").noter("combat", "mana rendue : %d (%s)" % [gagnee, geste.replace("_", " ")])
 		rendue.emit(geste, gagnee)
+
+
+## Le talent [param quoi] (« talents » de mana_des_sorts.json) rend sa part, [param fois] fois,
+## dans la limite de la réserve. [param raison], au journal ; "" : rien n'y est écrit. Renvoie
+## les points gagnés.
+func rendre_d_un_talent(quoi: String, raison: String, fois := 1.0) -> int:
+	if _combat.get("facon") != null:
+		return 0
+	var stats: Node = _combat.stats
+	var part := minf(float(reglages()["talents"][quoi]) * fois, _reserve)
+	_reserve -= part
+	var voulue: float = part * stats.mana_max + _miettes
+	_miettes = voulue - floorf(voulue)
+	var avant: int = stats.mana_courante
+	if voulue >= 1.0:
+		stats.restaurer_mana(floori(voulue))
+	var gagnee: int = stats.mana_courante - avant
+	if raison != "":
+		get_node("/root/Debug").noter("talents", "%s : %d de mana" % [raison, gagnee])
+	return gagnee

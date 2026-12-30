@@ -1,0 +1,12 @@
+{
+	"_lisez_moi": "Les règles de la branche « Sicaire » de l'arbre de talents (sicaire.gd). Ses quatre sorts et leurs nombres sont dans capacites.json, ses talents dans talents.json. PROVISOIRE : tout est à régler en jouant. « plaies_max » plaies au plus par ennemi, (« plaies_max_mille » pendant Mille coupures), refermées « plaies_s » secondes après la dernière. « demi_angle_dos » : degrés de chaque côté du dos. Après une volte ou un coup détourné, la Piqûre et « Rouvrir les plaies » comptent comme dans le dos pendant « ouverture_volte_s » ou « ouverture_parade_s », même contre un boss sans dos. « surprise_s » : temps que met un ennemi ordinaire à se retourner après une volte. La mana que rendent un coup détourné et une piqûre dans le dos est dans mana_des_sorts.json. « se_retourne » : pendant la volte, le héros et la caméra tournent avec lui et finissent face à l'ennemi. « saignent » : familles ou identifiants (pnjs.json) d'où sort du sang ; des autres, des éclats.",
+	"plaies_max": 5,
+	"plaies_max_mille": 10,
+	"plaies_s": 8.0,
+	"demi_angle_dos": 75,
+	"ouverture_volte_s": 1.5,
+	"ouverture_parade_s": 2.0,
+	"surprise_s": 0.8,
+	"se_retourne": true,
+	"saignent": ["dragon", "elephant", "gobelin", "griffon", "gardien_ogre", "gardien_yeti", "gardien_geant"]
+}
