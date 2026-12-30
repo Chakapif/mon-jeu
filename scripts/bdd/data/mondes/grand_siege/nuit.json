@@ -9,7 +9,7 @@
 	"heros": {
 		"niveau": 60, "rarete": "peu_commun",
 		"pieces": ["epee", "ecu", "casque", "cuirasse", "collier", "epaulieres", "cape", "brassards", "gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"],
-		"objets": {"potion_vie": 5}
+		"objets": {"potion_vie": 8}
 	},
 	"_heros": "Ce que reçoit une partie neuve de cette carte : l'équipement pour lequel les ennemis sont réglés (regle_degats.json). objets : la réserve, refaite à chaque nouvelle nuit.",
 	"depart": [0, 0.2, 24],
