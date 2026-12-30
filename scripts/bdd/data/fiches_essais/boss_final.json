@@ -13,6 +13,16 @@
 			"cle": "portail.niveau_min"
 		},
 		{
+			"nom": "Niveau du vrai combat, quel que soit celui du héros (0 : le sien)",
+			"fichier": "scripts/bdd/data/boss_final/commun.json",
+			"cle": "reference.niveau"
+		},
+		{
+			"nom": "Niveau de l'arme gagnée (0 : celui du héros)",
+			"fichier": "scripts/bdd/data/boss_final/ossature.json",
+			"cle": "recompense.niveau"
+		},
+		{
 			"nom": "Nom du Sorcier à l'écran",
 			"fichier": "scripts/bdd/data/boss_final/ossature.json",
 			"cle": "sorcier.nom"

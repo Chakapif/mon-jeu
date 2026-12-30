@@ -10,8 +10,8 @@ extends Node
 ##     examen.ouvrir(sorcier, 10.0, ReglagesBossFinal.SORCIER)
 ##
 ## Le seuil vient des vraies attaques du jeu, enchaînées sans faute avec l'arme de
-## référence (rare contre un miniboss, épique contre le Sorcier) au niveau du héros :
-## il suit donc tout changement de leurs dégâts. Le chrono part tout de suite : le
+## référence (rare contre un miniboss, épique contre le Sorcier) au niveau du combat,
+## niveau_du_combat() : il suit donc tout changement de leurs dégâts. Le chrono part tout de suite : le
 ## trajet et les esquives comptent.
 ##
 ## vie_pour() donne la vie d'un combattant avec la même référence.
@@ -86,7 +86,7 @@ func annuler() -> void:
 static func seuil_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
 		resistances := {}) -> float:
 	return _joueurs(noeud) * float(_reglages()["part"]) \
-		* degats_parfaits(noeud.get_node("/root/Joueur").personnage, duree_s, adversaire, resistances)
+		* degats_parfaits(_heros_attendu(noeud), duree_s, adversaire, resistances)
 
 
 ## La vie d'un combattant qui doit tenir [param duree_s] secondes face à des joueurs
@@ -94,7 +94,7 @@ static func seuil_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFi
 ## VieSelonNiveau.vie_pour(joueur, duree, rareté) quand elle prendra une rareté.
 static func vie_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
 		resistances := {}) -> int:
-	return maxi(roundi(_joueurs(noeud) * _degats(noeud.get_node("/root/Joueur").personnage, duree_s, adversaire,
+	return maxi(roundi(_joueurs(noeud) * _degats(_heros_attendu(noeud), duree_s, adversaire,
 		VieSelonNiveau.reglage("part_reelle"), VieSelonNiveau.reglage("part_contact"), resistances)), 1)
 
 
@@ -103,6 +103,23 @@ static func vie_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFina
 static func degats_parfaits(personnage: Object, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
 		resistances := {}) -> float:
 	return _degats(personnage, duree_s, adversaire, 1.0, 1.0, resistances)
+
+
+## Le niveau que le combat attend. Dans le vrai : « reference.niveau » (commun.json), quel que soit
+## celui du héros. Dans un essai, ou sans combat autour : celui du héros.
+static func niveau_du_combat(noeud: Node) -> int:
+	var attendu := int(ReglagesBossFinal.lire("commun")["reference"]["niveau"])
+	var combat := noeud.get_tree().get_first_node_in_group("boss_final")
+	if attendu > 0 and combat != null and combat.get("essai") != null and not combat.essai.en_essai:
+		return attendu
+	return noeud.get_node("/root/Joueur").personnage.obtenir_niveau()
+
+
+# De la classe du héros, au niveau du combat : ici, rien d'autre ne compte.
+static func _heros_attendu(noeud: Node) -> Personnage:
+	var heros: Personnage = noeud.get_node("/root/Joueur").personnage
+	var niveau := niveau_du_combat(noeud)
+	return heros if niveau == heros.obtenir_niveau() else Personnage.depuis_classe("Attendu", heros.obtenir_classe(), niveau)
 
 
 static func _joueurs(noeud: Node) -> int:

@@ -91,14 +91,11 @@ func _ready() -> void:
 	tirage.randomize()
 
 
-## Sa vie est fixée ici : elle dépend du niveau et du nombre de joueurs.
-func reveiller(joueurs: Array) -> void:
+## Sa vie est fixée ici : elle dépend du niveau du combat et du nombre de joueurs.
+func reveiller(_joueurs: Array) -> void:
 	var fiche: Dictionary = reglages["griffon"]
 	var vie := ExamenDegats.vie_pour(self, float(fiche["vie_s"]))
-	var niveau := 1
-	for joueur: Node3D in joueurs:
-		niveau = maxi(niveau, joueur.get_node("/root/Joueur").personnage.obtenir_niveau())
-	cible = Cible.new({"nom": fiche["nom"], "niveau": niveau, "points_de_vie": vie,
+	cible = Cible.new({"nom": fiche["nom"], "niveau": ExamenDegats.niveau_du_combat(self), "points_de_vie": vie,
 		"rayon_corps": fiche["rayon_corps_m"], "famille": "griffon"})
 	cible.touchable = true
 	cible.apparence = corps
