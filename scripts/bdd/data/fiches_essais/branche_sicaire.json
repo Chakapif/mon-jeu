@@ -4,7 +4,7 @@
 	"description": "Une branche de plus dans l'arbre de talents, à mélanger avec les autres. Piqûre ouvre des plaies sur l'ennemi, cinq au plus, qui se comptent sur son corps. Rouvrir les plaies les dépense toutes d'un coup, plus fort dans le dos. Volte fait passer derrière l'ennemi, le héros et la caméra tournés vers lui ; en courant ailleurs, c'est une esquive. Détourner pare tout pendant un court instant ; un coup paré rend la volte et un peu de mana. Volte et Détourner sont gratuits, comme toute esquive et toute parade. Mille coupures, son coup ultime : un moment, chaque coup ouvre une plaie de plus. Chaque sort a deux façons de servir, au choix.",
 	"ou": "Partout sur la carte d'essai ; onglet « Sicaire » de la fenêtre des talents (N).",
 	"lieu": null,
-	"sans_bouton": "On l'ouvre avec la touche N, onglet « Sicaire ».",
+	"commande": "/talents ouvrir sicaire",
 	"comment": "Mettre des points dans l'onglet Sicaire : Piqûre et Rouvrir les plaies d'abord. Arme de corps à corps en main, clic droit sur un squelette, Volte pour passer derrière, Piqûre plusieurs fois, puis Rouvrir les plaies quand son corps porte cinq entailles.",
 	"trace": "\\[sicaire\\]",
 	"reglages": [

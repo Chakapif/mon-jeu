@@ -18,7 +18,7 @@ const Mots := preload("res://scripts/mots_proches.gd")
 const CHEMIN := "res://scripts/bdd/data/meilleurs_sorts.json"
 const RETOURS_GARDES := 10
 const USAGE := "Usage : /barre meilleurs, /barre 6 boule de feu, ou /barre annuler"
-const USAGE_TALENTS := "Usage : /talents meilleurs (met tes points libres et range ta barre), ou /talents annuler"
+const USAGE_TALENTS := "Usage : /talents meilleurs (met tes points libres et range ta barre), /talents annuler, ou /talents ouvrir arc"
 
 
 static func reglages() -> Dictionary:
@@ -46,8 +46,23 @@ static func commande_talents(joueur: Node, mots: PackedStringArray) -> Dictionar
 		return annuler(joueur)
 	if maxf(Mots.ressemblance("meilleurs", voulu), Mots.ressemblance("meilleur", voulu)) >= Mots.PRESQUE_PAREIL:
 		return meilleurs_talents(joueur)
+	if Mots.ressemblance("ouvrir", voulu) >= Mots.PRESQUE_PAREIL:
+		return _ouvrir_la_fenetre(joueur, " ".join(mots.slice(1)))
 	var libres: int = joueur.talents.points_restants()
 	return _dire(voulu == "", "Tu as %d point%s libre%s.\n%s" % [libres, _s(libres), _s(libres), USAGE_TALENTS])
+
+
+# La fenêtre, à l'onglet de la branche [param nom] s'il est donné.
+static func _ouvrir_la_fenetre(joueur: Node, nom: String) -> Dictionary:
+	var scene := joueur.get_tree().current_scene
+	var hud := scene.get_node_or_null("Hud") if scene != null else null
+	if hud == null or not hud.has_method("ouvrir_talents"):
+		return _dire(false, "Pas de fenêtre des talents ici.")
+	var id := ""
+	for branche: Dictionary in joueur.talents.branches():
+		if nom != "" and Mots.ressemblance(Mots.simple(branche["nom"]), Mots.simple(nom)) >= Mots.PRESQUE_PAREIL:
+			id = branche["id"]
+	return _dire(true, "Voilà tes talents.") if hud.ouvrir_talents(id) else _dire(false, "Pas d'arbre de talents sur cette carte.")
 
 
 ## Met tous les points libres du héros, dans l'ordre de meilleurs_sorts.json pour l'arme en main,

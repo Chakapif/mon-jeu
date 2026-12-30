@@ -183,6 +183,10 @@ func _tester_un_point() -> void:
 	rendu = await Commandes.appeler("talent_mettre", {"talent": "tornade"})
 	_verifier(not rendu["ok"] and _joueur.talents.refus("tornade") != "" and _joueur.talents.refus("tornade") in rendu["texte"],
 		"refus du jeu, avec ses mots : %s" % rendu["texte"])
+	var hud: CanvasLayer = current_scene.get_node("Hud")
+	Commandes.executer("/talents ouvrir sicaire")
+	_verifier(hud.panneau_talents.visible and hud.panneau_talents.onglet() == "sicaire", "/talents ouvrir sicaire : la fenêtre, au bon onglet")
+	hud._fermer_tous_les_panneaux()
 	var dit := Commandes.executer("/barre annuler")
 	_verifier(_joueur.talents.rang("fleche_explosive") == 0 and _joueur.talents.points_restants() == restants and _barre() == avant, "annulé, le point est rendu : %s" % dit)
 	var autre: Array = _joueur.talents.talents("elfe").filter(func(t: Dictionary) -> bool: return _joueur.talents.pris_a_la_place(t["id"]) != "")
