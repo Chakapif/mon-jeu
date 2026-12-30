@@ -1,0 +1,18 @@
+{
+ "uid": "4cf175ddd8d94c7f8705d0d3b9586e6e",
+ "nom": "Rabbit",
+ "auteur": "AIUM2",
+ "compte": "Yapoco",
+ "licence": "CC-BY 4.0",
+ "triangles": 31070,
+ "gestes": 0,
+ "likes": 41,
+ "vues_sketchfab": 2610,
+ "adresse": "https://sketchfab.com/3d-models/4cf175ddd8d94c7f8705d0d3b9586e6e",
+ "tags": [
+  "rabbit"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 045)",
+ "sujet": "lapin",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

@@ -1,0 +1,19 @@
+{
+ "uid": "3e1b80c3653f43349252aab3b4fb1d86",
+ "nom": "Koi Fish",
+ "auteur": "SDPM Esare",
+ "compte": "sdpm",
+ "licence": "CC-BY 4.0",
+ "triangles": 17993,
+ "gestes": 0,
+ "likes": 52,
+ "vues_sketchfab": 3200,
+ "adresse": "https://sketchfab.com/3d-models/3e1b80c3653f43349252aab3b4fb1d86",
+ "tags": [
+  "fish",
+  "koifish"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 025)",
+ "sujet": "poissons",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

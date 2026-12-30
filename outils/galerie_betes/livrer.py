@@ -1,11 +1,11 @@
-"""Copie un paquet de la galerie (quatre vues + fiche_objaverse.json par modèle) dans sortie/<sujet>/<modèle>/.
+"""Copie un ou plusieurs paquets de la galerie (quatre vues + fiche_objaverse.json par modèle) dans sortie/<sujet>/<modèle>/.
 Images et fiches seulement : aucun modèle n'est pris avant le choix dans la galerie."""
 import json, os, shutil, sys, time
 
-src, dst = sys.argv[1], sys.argv[2]
+*srcs, dst = sys.argv[1:]
 n = 0
 journal = []
-for sujet in sorted(os.listdir(src)):
+for src, sujet in sorted((s, x) for s in srcs for x in os.listdir(s)):
     ds = os.path.join(src, sujet)
     if not os.path.isdir(ds):
         continue

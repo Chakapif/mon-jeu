@@ -1,0 +1,21 @@
+{
+ "uid": "f85fe853de6b4ff4a0bb3cfed2bc14a4",
+ "nom": "Humpback whale",
+ "auteur": "CARI'MAM",
+ "compte": "CARIMAM",
+ "licence": "CC-BY-NC-SA 4.0",
+ "triangles": 40728,
+ "gestes": 0,
+ "likes": 151,
+ "vues_sketchfab": 3919,
+ "adresse": "https://sketchfab.com/3d-models/f85fe853de6b4ff4a0bb3cfed2bc14a4",
+ "tags": [
+  "marine",
+  "mammal",
+  "cetacean",
+  "carimam"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 015)",
+ "sujet": "baleine",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

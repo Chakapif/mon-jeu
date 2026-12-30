@@ -1,0 +1,20 @@
+{
+ "uid": "c5782e43dcf442718a25b49bed00f582",
+ "nom": "Cow frame test",
+ "auteur": "Nyilonelycompany",
+ "compte": "Nyilonelycompany",
+ "licence": "CC-BY 4.0",
+ "triangles": 29345,
+ "gestes": 1,
+ "likes": 126,
+ "vues_sketchfab": 6133,
+ "adresse": "https://sketchfab.com/3d-models/c5782e43dcf442718a25b49bed00f582",
+ "tags": [
+  "cow",
+  "test",
+  "nyi"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 016)",
+ "sujet": "vache",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

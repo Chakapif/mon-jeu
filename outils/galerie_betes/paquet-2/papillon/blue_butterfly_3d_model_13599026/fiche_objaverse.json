@@ -1,0 +1,19 @@
+{
+ "uid": "135990262ca441569bc76dbe13dbe6ea",
+ "nom": "Blue butterfly 3d model",
+ "auteur": "AriaFoxMagic",
+ "compte": "AriaFoxMagic",
+ "licence": "CC-BY 4.0",
+ "triangles": 34433,
+ "gestes": 0,
+ "likes": 32,
+ "vues_sketchfab": 1177,
+ "adresse": "https://sketchfab.com/3d-models/135990262ca441569bc76dbe13dbe6ea",
+ "tags": [
+  "nature-plants",
+  "bluebutterfly"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 047)",
+ "sujet": "papillon",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

@@ -1,0 +1,18 @@
+{
+ "uid": "2e27ecf2fbfc430198794dfde48e3dfb",
+ "nom": "Rabbit",
+ "auteur": "Chaitanya Krishnan",
+ "compte": "chaitanyak",
+ "licence": "CC-BY 4.0",
+ "triangles": 12248,
+ "gestes": 0,
+ "likes": 45,
+ "vues_sketchfab": 2500,
+ "adresse": "https://sketchfab.com/3d-models/2e27ecf2fbfc430198794dfde48e3dfb",
+ "tags": [
+  "smoothie-3d"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 025)",
+ "sujet": "lapin",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

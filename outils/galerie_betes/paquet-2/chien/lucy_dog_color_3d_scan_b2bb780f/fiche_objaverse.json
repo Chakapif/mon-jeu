@@ -1,0 +1,25 @@
+{
+ "uid": "b2bb780f853e457f964c785a44780d10",
+ "nom": "Lucy Dog Color 3D Scan",
+ "auteur": "Laser Design",
+ "compte": "Laserdesign",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 89988,
+ "gestes": 0,
+ "likes": 104,
+ "vues_sketchfab": 4213,
+ "adresse": "https://sketchfab.com/3d-models/b2bb780f853e457f964c785a44780d10",
+ "tags": [
+  "dog",
+  "pet",
+  "leo",
+  "puppy",
+  "artec",
+  "3d",
+  "scan",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 034)",
+ "sujet": "chien",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

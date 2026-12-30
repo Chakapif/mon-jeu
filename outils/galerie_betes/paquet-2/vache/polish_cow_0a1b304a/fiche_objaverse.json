@@ -1,0 +1,19 @@
+{
+ "uid": "0a1b304aadda4b259e210a657e6cef7b",
+ "nom": "Polish cow",
+ "auteur": "AIUM2",
+ "compte": "Yapoco",
+ "licence": "CC-BY 4.0",
+ "triangles": 29345,
+ "gestes": 1,
+ "likes": 1,
+ "vues_sketchfab": 187,
+ "adresse": "https://sketchfab.com/3d-models/0a1b304aadda4b259e210a657e6cef7b",
+ "tags": [
+  "cow",
+  "polish"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 022)",
+ "sujet": "vache",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

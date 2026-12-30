@@ -1,0 +1,22 @@
+{
+ "uid": "896bcaf691ea48f3b8c52d77d13e73e6",
+ "nom": "Butterfly",
+ "auteur": "Akshat",
+ "compte": "shooter24994",
+ "licence": "CC-BY 4.0",
+ "triangles": 8884,
+ "gestes": 0,
+ "likes": 42,
+ "vues_sketchfab": 3803,
+ "adresse": "https://sketchfab.com/3d-models/896bcaf691ea48f3b8c52d77d13e73e6",
+ "tags": [
+  "insect",
+  "butterfly",
+  "insects",
+  "butterflies",
+  "naturenvironment"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 018)",
+ "sujet": "papillon",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

@@ -1,0 +1,21 @@
+{
+ "uid": "98f39ec637474e5fae8c4fc38869ea44",
+ "nom": "Blue whale",
+ "auteur": "misaooo",
+ "compte": "misaooo",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 10967,
+ "gestes": 1,
+ "likes": 244,
+ "vues_sketchfab": 24093,
+ "adresse": "https://sketchfab.com/3d-models/98f39ec637474e5fae8c4fc38869ea44",
+ "tags": [
+  "underwater",
+  "whale",
+  "bluewhale",
+  "ocean-creatures"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 021)",
+ "sujet": "baleine",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

@@ -1,0 +1,18 @@
+{
+ "uid": "7aabffe566ef462db6d1cd6a6dd46345",
+ "nom": "Miniature cat",
+ "auteur": "Lassi Kaukonen",
+ "compte": "thesidekick",
+ "licence": "CC-BY 4.0",
+ "triangles": 80668,
+ "gestes": 0,
+ "likes": 79,
+ "vues_sketchfab": 4070,
+ "adresse": "https://sketchfab.com/3d-models/7aabffe566ef462db6d1cd6a6dd46345",
+ "tags": [
+  "photogrammetry"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 005)",
+ "sujet": "chat",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

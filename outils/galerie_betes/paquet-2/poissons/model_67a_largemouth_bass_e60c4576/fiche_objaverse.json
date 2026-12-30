@@ -1,0 +1,24 @@
+{
+ "uid": "e60c457636b640629747c19feac4906c",
+ "nom": "Model 67A - Largemouth Bass",
+ "auteur": "DigitalLife3D",
+ "compte": "DigitalLife3D",
+ "licence": "CC-BY 4.0",
+ "triangles": 16128,
+ "gestes": 1,
+ "likes": 95,
+ "vues_sketchfab": 5768,
+ "adresse": "https://sketchfab.com/3d-models/e60c457636b640629747c19feac4906c",
+ "tags": [
+  "fish",
+  "life",
+  "photography",
+  "biodiversity",
+  "photogrammetry",
+  "3d",
+  "blender"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 033)",
+ "sujet": "poissons",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

@@ -1,0 +1,21 @@
+{
+ "uid": "ec9c0ac738fd4495af334ea2092e8d89",
+ "nom": "Common raven",
+ "auteur": "Virtual Museums of Małopolska",
+ "compte": "WirtualneMuzeaMalopolski",
+ "licence": "CC0",
+ "triangles": 384290,
+ "gestes": 0,
+ "likes": 297,
+ "vues_sketchfab": 7800,
+ "adresse": "https://sketchfab.com/3d-models/ec9c0ac738fd4495af334ea2092e8d89",
+ "tags": [
+  "bird",
+  "nature",
+  "wildlife",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 015)",
+ "sujet": "corbeau",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

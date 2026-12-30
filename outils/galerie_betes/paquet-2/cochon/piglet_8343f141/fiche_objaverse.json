@@ -1,0 +1,21 @@
+{
+ "uid": "8343f141936f4c799ed980a3c7c3ae27",
+ "nom": "Piglet",
+ "auteur": "grs",
+ "compte": "sgrosjean",
+ "licence": "CC-BY 4.0",
+ "triangles": 17552,
+ "gestes": 1,
+ "likes": 49,
+ "vues_sketchfab": 2076,
+ "adresse": "https://sketchfab.com/3d-models/8343f141936f4c799ed980a3c7c3ae27",
+ "tags": [
+  "pig",
+  "piglet",
+  "animated",
+  "rigged"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 041)",
+ "sujet": "cochon",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}

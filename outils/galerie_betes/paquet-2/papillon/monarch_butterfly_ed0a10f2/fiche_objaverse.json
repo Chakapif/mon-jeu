@@ -1,0 +1,21 @@
+{
+ "uid": "ed0a10f2aa4b41bb9b7a1bcb82cb369b",
+ "nom": "Monarch Butterfly",
+ "auteur": "dudecon",
+ "compte": "dudecon",
+ "licence": "CC-BY 4.0",
+ "triangles": 58826,
+ "gestes": 0,
+ "likes": 67,
+ "vues_sketchfab": 3873,
+ "adresse": "https://sketchfab.com/3d-models/ed0a10f2aa4b41bb9b7a1bcb82cb369b",
+ "tags": [
+  "insect",
+  "vr",
+  "commission",
+  "colorful"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 001)",
+ "sujet": "papillon",
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+}
