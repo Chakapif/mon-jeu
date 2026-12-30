@@ -144,7 +144,9 @@ func _tendance(cle: String) -> String:
 
 func _tester_depart(carte: String) -> void:
 	var vues := _nouvelles()
-	var la: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return not Coulisses.y_est(e))
+	# Sans les gardiens du loup : ils arrivent quand ils veulent, _nouvelles() les écarte aussi.
+	var la: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return not Coulisses.y_est(e) and e.get_meta("origine", "") != "gardien du loup")
 	_verifier(not la.is_empty() and la.all(func(e: Node) -> bool: return vues.filter(
 		func(l: String) -> bool: return l.begins_with("[ennemi] apparu : %s, " % _debug.id_de(e))).size() == 1),
 		"chaque ennemi de la carte est annoncé une fois (%d)" % la.size())
