@@ -858,6 +858,11 @@ func _voler_sur_l_arc(delta: float) -> void:
 	var avance: float = _horloge - float(_vol["debut"])
 	if avance < -4.0:
 		return
+	# Le mur s'est allumé pendant qu'il était posé : ce survol est passé, il remonte
+	# sans hâte. Le reprendre en route le ferait sauter d'un coup, 45 m plus loin.
+	if avance >= 0.0 and not _vol.has("depuis"):
+		_vol = {}
+		return
 	# Noté avant de finir la remontée, qui le renverrait d'un bond sur son tour.
 	if avance < 0.0 and not _vol.has("depuis"):
 		_vol["depuis"] = _dragon.corps().global_transform
