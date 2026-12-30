@@ -1025,7 +1025,13 @@ allumé le sort. Les dégâts doublés et l'étourdissement réduit viennent en 
 l'info-bulle, avec les mêmes `{champ}` que `explication`. `compte` : ce que vaut un coup de
 la touche 1 qui touche, 1 s'il manque.
 
+Une fiche allumée porte `lancer`, le compte de cet appui : la vie déjà rendue, et à qui. Un
+sort qui blesse le donne à `Debug.annoncer_coup(sort, lancer)` juste avant de frapper, sinon
+les cartes « Soin » et « Soif de sang » ne reconnaissent pas ses coups. Ce qui vole le garde
+avec lui : deux haches peuvent être en l'air à la fois.
+
 `systeme` (`ameliorations.json`) : la carte n'est proposée que si ce système est allumé.
+`si_systeme` marche aussi pour une carte. `{max}` dans son `effet` : `soin_max_par_lancer`.
 
 ## Un numéro par objet (système `numeros_d_objets`)
 
@@ -1382,6 +1388,8 @@ Une ligne par carte. `agit_sur` dit ce qu'elle change (les noms sont en tête de
 - `rarete_fixe` : toujours cette couleur, avec l'effet de base. `poids` : 1 par défaut.
 - `chance` : sa propre chance de sortir, un nombre ou `"orange"`.
 - `style` et `sorts` : sa classe, et les sorts sans lesquels elle dort.
+- `seulement_eveillee` : jamais tirée tant qu'elle dort. Déjà dans un choix en attente,
+  elle y reste, comme les autres.
 
 Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes`).
 

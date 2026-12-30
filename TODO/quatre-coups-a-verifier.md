@@ -19,10 +19,23 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] Le Tourbillon allumé n'a pas de dégâts à doubler : il part tout de suite, c'est tout, en attendant le Rocher de feu.
 - [ ] Un gros coup enlève tout ce qu'il vaut dès la vague 4, et Luthien n'annonce plus d'os ensorcelés.
 
+## Étape 2, le chevalier : à regarder en jeu, sur Jeanzantest
+
+- [ ] Coup brutal éteint : on comprend qu'il ne touche que devant.
+- [ ] Coup brutal allumé : il tourne sur lui-même, le dessin au sol fait un cercle entier, et ceux de derrière sont repoussés vers l'arrière.
+- [ ] Le même geste avec la dague, l'épée et la hache : l'arme ne traverse pas le corps.
+- [ ] Lancer de hache allumé : on suit la hache des yeux pendant ses dix rebonds, 4 s environ, et on la voit revenir.
+- [ ] Dans une foule serrée, on voit qu'elle blesse aussi ceux qu'elle traverse.
+- [ ] Contre un seul ennemi, elle fait l'aller et le retour : pas de déception ?
+- [ ] La carte violette « Soin » : le texte se comprend, et la vie remonte à vue d'œil dans la foule.
+- [ ] « Soif de sang » : la nouvelle phrase sur les 15 % tient dans la carte.
+- [ ] La force : la hache allumée blesse beaucoup dans une foule serrée (128 coups sur 60 ennemis, 42 éteinte). À régler avec les trois classes, à l'étape 4.
+
 ## À lancer au coucher
 
 - [ ] La liste complète des tests.
-- [ ] Dedans, `test_premiere_amelioration`, `test_cartes_personnage` : une carte de plus dans le tirage.
+- [ ] Dedans, `test_premiere_amelioration`, `test_cartes_personnage` : deux cartes de plus dans le tirage.
+- [ ] Dedans, `test_sorts`, `test_elfe`, `test_magicien` et les autres tests de sorts : tout coup donné passe maintenant par le compte du soin (`Debug.annoncer_coup`).
 - [ ] Dedans, `test_couleur_des_armes`, `test_vagues_solides`, `test_elephant_de_vague`, `test_sortie_de_terre` : plus de limite de 65 % par coup.
 - [ ] `test_pouvoirs` : « les météores touchent le dragon à 12 m du sol » est rouge depuis que le dragon de l'île se pose, avant les quatre coups.
 - [ ] `test_magicien` : le Baiser de dragon qui touche le dragon vert à 25 m en vol est rouge aussi avant les quatre coups.
@@ -31,5 +44,6 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 
 ## Réglages
 
-`quatre_coups` dans `scripts/bdd/data/styles.json` : `coups`, `duree_s`, `degats_en_plus`, `part_d_etourdissement`, `reste_allumee`, `part_d_armure`.
-L'attente du Coup brutal éteint : `scripts/bdd/data/jeanzantest/capacites.json`.
+`quatre_coups` dans `scripts/bdd/data/styles.json` : `coups`, `duree_s`, `degats_en_plus`, `part_d_etourdissement`, `reste_allumee`, `part_d_armure`, `soin_max_par_lancer`.
+L'attente du Coup brutal éteint, et ce que les deux touches font de plus allumées (`allumee` : `rebonds`, `portee_rebond_m`, `passages`) : `scripts/bdd/data/jeanzantest/capacites.json`.
+La carte « Soin » : `soin_allume` dans `scripts/bdd/data/ameliorations.json`.
