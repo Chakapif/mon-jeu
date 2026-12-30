@@ -16,6 +16,7 @@ extends Node3D
 const MODELE := preload("res://assets/portes/porte_de_guerre.glb")
 const BOIS := preload("res://assets/portes/bois.tres")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Brasero := preload("res://scenes/chateau_nord/brasero.tscn")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := &"portes_de_guerre"
 const LOIN := "_loin"
@@ -27,6 +28,12 @@ const CADRE := [
 	[Vector3(-7.0, 3.9, 2.4), Vector3(1.9, 9.0, 1.8)], [Vector3(7.0, 3.9, 2.4), Vector3(1.9, 9.0, 1.8)],
 	[Vector3(0.0, 12.1, -0.15), Vector3(7.8, 5.2, 4.1)],
 ]
+## Deux feux devant elle, au pied des tours : place, et taille par rapport à ceux de la cour.
+const FEUX := [Vector3(-6.4, 0.05, 5.4), Vector3(6.4, 0.05, 5.4)]
+const TAILLE_DES_FEUX := 1.7
+## Une doublure derrière les planches : le jour ne passe pas entre elles. Milieu, vu du gond, et taille (m).
+const DOUBLURE := [Vector3(1.94, 3.95, 0.0), Vector3(3.8, 7.75, 0.05)]
+const NOIR := Color(0.035, 0.028, 0.022)
 const HERSE := [Vector3(0.0, 2.2, 0.0), Vector3(7.8, 4.4, 0.4)]
 
 ## Sa ligne dans « ouvertures » : nom, mene_a, phrase.
@@ -59,12 +66,15 @@ func _ready() -> void:
 		var battant := _corps(modele.find_child(nom, true, false), AnimatableBody3D.new())
 		var sens := -signf(battant.position.x)  # du gond vers le milieu
 		_bloquer(battant, Vector3(sens * 2.0, 4.8, 0.0), Vector3(4.0, 9.5, 0.4))  # ils se recouvrent : un tir ne passe pas entre eux
+		battant.add_child(_doublure(sens))
 		_battants.append(battant)
 	_herse = _corps(modele.find_child("herse", true, false), AnimatableBody3D.new())
 	_bloquer(_herse, HERSE[0], HERSE[1])
 	_barre = modele.find_child("barre", true, false)
 	for morceau: Node3D in [_herse, _barre]:
 		_repos[morceau] = morceau.position
+	for place: Vector3 in FEUX:
+		_allumer(place)
 
 
 # --- Le modèle --------------------------------------------------------------------
@@ -85,6 +95,49 @@ func _habiller(modele: Node) -> void:
 		ombre.visibility_range_end = limite
 		vue.add_sibling(ombre)
 		vue.visibility_range_begin = limite - ENSEMBLE
+
+
+func _doublure(sens: float) -> MeshInstance3D:
+	var planche := BoxMesh.new()
+	planche.size = DOUBLURE[1]
+	var noir := StandardMaterial3D.new()
+	noir.albedo_color = NOIR
+	noir.roughness = 1.0
+	planche.material = noir
+	var vue := MeshInstance3D.new()
+	vue.name = "Doublure"
+	vue.mesh = planche
+	vue.position = Vector3(DOUBLURE[0].x * sens, DOUBLURE[0].y, DOUBLURE[0].z)
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return vue
+
+
+# Un brasero de la cour, plus grand, et sa lueur sur la pierre. Le corps garde sa taille : Godot
+# n'aime pas qu'on étire ce qui bloque.
+func _allumer(place: Vector3) -> void:
+	var feu := Brasero.instantiate()
+	feu.position = place
+	for enfant: Node3D in feu.get_children():
+		if enfant is CollisionShape3D:
+			var forme := (enfant.shape as CylinderShape3D).duplicate() as CylinderShape3D
+			forme.height *= TAILLE_DES_FEUX
+			forme.radius *= TAILLE_DES_FEUX
+			enfant.shape = forme
+			enfant.position *= TAILLE_DES_FEUX
+		else:
+			enfant.transform = Transform3D(Basis.from_scale(Vector3.ONE * TAILLE_DES_FEUX), Vector3.ZERO) * enfant.transform
+	add_child(feu)
+	var lueur := OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.position = place + Vector3(0.0, 3.4, 0.4)
+	lueur.light_color = Color(1.0, 0.6, 0.28)
+	lueur.light_energy = float(reglages["feu"]["force"])
+	lueur.omni_range = float(reglages["feu"]["portee_m"])
+	lueur.shadow_enabled = false
+	lueur.distance_fade_enabled = true
+	lueur.distance_fade_begin = float(reglages["feu"]["vu_m"])
+	lueur.distance_fade_length = 20.0
+	add_child(lueur)
 
 
 # Le morceau du modèle, porté par un corps qui bloque, à la même place.

@@ -39,6 +39,7 @@ func _lancer() -> void:
 	await _physique(3)
 	_tester_modele(porte)
 	await _tester_blocage(porte)
+	_tester_les_feux(porte)
 	await _tester_ouverture(porte)
 	porte.free()
 	await _tester_sans_pays()
@@ -109,6 +110,13 @@ func _tester_blocage(porte: Node3D) -> void:
 			if root.world_3d.direct_space_state.intersect_ray(rayon).is_empty():
 				trous.append(["entre les battants", haut, sens])
 	_verifier(trous.is_empty(), "rien ne passe, ni au milieu, ni de côté, ni au-dessus %s" % [trous.slice(0, 5)])
+
+
+func _tester_les_feux(porte: Node3D) -> void:
+	print("\n-- Ses feux --")
+	var lueurs := porte.find_children("*", "OmniLight3D", true, false)
+	_verifier(lueurs.size() == 2 and lueurs.all(func(l: OmniLight3D) -> bool: return not l.shadow_enabled), "deux braseros, sans ombre")
+	_verifier(not _passe(A_PIED, 6.4, 9.0, 4.4), "on ne traverse pas un brasero")
 
 
 func _tester_ouverture(porte: Node3D) -> void:
