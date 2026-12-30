@@ -167,6 +167,9 @@ var mort_en_quittant := false
 ## Vrai dès que le joueur ferme la carte ou le jeu lui-même. Sans cela, un arrêt brutal (panne,
 ## coupure, plantage) pendant le combat final ne coûte rien : ce n'est pas lui qui a fui.
 var _part_expres := false
+## Les objets dont la relecture a refait la clé : l'ancienne -> la nouvelle. Leur fiche
+## les suit (exemplaires.gd).
+var cles_refaites := {}
 
 var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
@@ -766,6 +769,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	}
 
 	_original_a_copier = false
+	cles_refaites.clear()
 	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
@@ -784,11 +788,15 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
 
-	# Aucun objet ne dépasse le niveau maximum.
-	var donnees: Dictionary = _refaire_les_cles(contenu, Butin.cle_permise)
-	if Caracteristiques.actif():
-		var tendance := _tendance_de_l_arme(donnees)
-		donnees = _refaire_les_cles(donnees, func(cle: String) -> String: return Butin.avec_tendance(cle, tendance))
+	# Aucun objet ne dépasse le niveau maximum, et chacun a sa tendance.
+	var tendance := _tendance_de_l_arme(contenu) if Caracteristiques.actif() else ""
+	var donnees: Dictionary = _refaire_les_cles(contenu, func(cle: String) -> String:
+		var refaite := Butin.cle_permise(cle)
+		if tendance != "":
+			refaite = Butin.avec_tendance(refaite, tendance)
+		if refaite != cle:
+			cles_refaites[cle] = refaite
+		return refaite)
 
 	var version_brute = donnees.get("version")
 	var version := int(version_brute) if typeof(version_brute) == TYPE_FLOAT else -1

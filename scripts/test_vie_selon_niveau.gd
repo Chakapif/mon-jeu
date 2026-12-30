@@ -96,7 +96,7 @@ func _tester_auto_comptee() -> void:
 	var perso: Personnage = root.get_node("Joueur").personnage
 	for niveau in NIVEAUX:
 		perso.gagner_niveaux(niveau - perso.obtenir_niveau())
-		perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
+		perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau, "force"))
 		var pv := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 		var duree := _combattre(joueur, pv)
 		_verifier(duree >= 110.0 and duree <= 130.0,
@@ -158,7 +158,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 	var bonus: int = joueur.get_node("CombatJoueur").bonus_degats
 	var part := VieSelonNiveau.reglage("part_reelle")
 	var contact := VieSelonNiveau.reglage("part_contact")
-	var coup := perso.degats_de(int(Catalogue.reglage("auto_attaque_degats")), bonus)
+	var coup := perso.degats_de(int(Catalogue.reglage("auto_attaque_degats")), bonus, perso.caracteristique_de({}))
 	var intervalle := Catalogue.reglage("auto_attaque_intervalle_s")
 	var reste := float(pv)
 	var temps := 0.0
@@ -177,7 +177,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 					continue
 				var long := maxf(float(fiche.get("duree_action", 0.0))
 						+ float(fiche.get("incantation_s", 0.0)), 0.1)
-				var gain := perso.degats_de(int(fiche["degats"]), bonus) / long
+				var gain := perso.degats_de(int(fiche["degats"]), bonus, perso.caracteristique_de(fiche)) / long
 				if gain > meilleur:
 					meilleur = gain
 					choix = fiche
@@ -186,7 +186,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 				incante = temps + cast
 				geste = temps + maxf(float(choix.get("duree_action", 0.0)) + cast, 0.1)
 				pret[choix["id"]] = incante + float(choix.get("delai_recharge", 0.0))
-				reste -= part * perso.degats_de(int(choix["degats"]), bonus)
+				reste -= part * perso.degats_de(int(choix["degats"]), bonus, perso.caracteristique_de(choix))
 		if temps >= incante - 0.001 and fmod(temps, 10.0) < 10.0 * contact:
 			au_contact += PAS
 			if au_contact >= intervalle - 0.001:
