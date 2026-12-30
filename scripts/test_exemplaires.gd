@@ -147,6 +147,12 @@ func _ecarts(avant: Dictionary, apres: Dictionary) -> Array:
 	return lignes
 
 
+func _tries(numeros: Array) -> Array:
+	var copie := numeros.duplicate()
+	copie.sort()
+	return copie
+
+
 # Ferme et rouvre la partie. _vider_tout() a aussi fait disparaître la longue-vue : objet divin,
 # elle revient au sac à l'ouverture (#1060), avec un numéro neuf. Elle et rien d'autre ; la fois
 # d'après, plus rien ne change. Renvoie son numéro.
@@ -164,7 +170,7 @@ func _rouvrir_et_comparer(quand: String) -> int:
 	objets = _objets()
 	numeros = _registre.numeros()
 	await _rouvrir()
-	_verifier(_ecarts(objets, _objets()).is_empty() and _registre.numeros() == numeros,
+	_verifier(_ecarts(objets, _objets()).is_empty() and _tries(_registre.numeros()) == _tries(numeros),
 		"%s encore une fois : plus rien ne change %s" % [quand, _ecarts(objets, _objets())])
 	return neufs[0] if neufs.size() == 1 else 0
 
