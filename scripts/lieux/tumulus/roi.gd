@@ -647,12 +647,12 @@ func _abattre() -> void:
 			garde.subir_degats(roundi(garde.pv_max * float(_lieu.fiche["gardes"]["coup_du_roi_part"])))
 			_noter("%s : son garde est dessous" % coup)
 	var casse: bool = coup == "abattre" and _lieu.frappe_ici(centre, r["rayon_m"])
-	# Affaibli, il redouble une fois avant de souffler.
-	if coup == "abattre" and not casse and not _double and _vie() < float(regles["double_sous"]) and _couronne.porteur != null:
-		_double = true
-		var voleur: Node3D = _couronne.porteur.get_parent()
-		if _a_plat(voleur.global_position) <= float(regles["portee_m"]) + 2.0:
-			_annoncer("abattre", voleur.global_position, voleur.global_position, true)
+	# Affaibli, il redouble une fois avant de souffler : s'écarter du premier coup ne suffit plus.
+	if not se_pare() and coup != "fendre" and not casse and not _double and _vie() < float(regles["double_sous"]):
+		var proie: Node3D = _lieu.heros if coiffe else _couronne.porteur.get_parent() if _couronne.porteur != null else null
+		if proie != null and _a_plat(proie.global_position) <= float(regles["double_portee_m"]):
+			_double = true
+			_annoncer("abattre", proie.global_position, proie.global_position, true)
 			return
 	_double = false
 	var fige := coup == "abattre" or coup == "fendre"
