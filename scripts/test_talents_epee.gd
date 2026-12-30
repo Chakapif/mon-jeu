@@ -7,6 +7,8 @@ extends "res://scripts/test_talents_arc.gd"
 
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
+const Projectile := preload("res://scripts/projectile.gd")
 const PRES := Vector3(0.0, 0.0, 2.0)
 
 
