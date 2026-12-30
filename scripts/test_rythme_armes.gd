@@ -224,17 +224,19 @@ func _dix_secondes() -> void:
 
 # Il est poussé, il revient : la dague ne doit pas y perdre plus que les autres.
 func _contre_un_ennemi_qui_revient() -> void:
-	print("\n-- Un guerrier qui marche, repoussé par les coups, vingt secondes --")
+	print("\n-- Un guerrier qui marche, repoussé par les coups, trois fois vingt secondes --")
 	var totaux := []
 	for arme: String in ARMES:
+		totaux.append(0)
 		_equiper(arme, "commun")
-		var cible := _groupe(1, 1000000)
-		cible[0]._joueur = _joueur
-		cible[0].set_physics_process(true)
-		var bilan: Array = await _tuer(cible, 20.0)
-		totaux.append(_perdu(cible[0]))
-		print("       %s : %d dégâts en %d coups" % [arme, totaux[-1], bilan[0]])
-		_liberer(cible)
+		for essai in 3:  # le hasard des critiques pèse trop sur un seul combat
+			var cible := _groupe(1, 1000000)
+			cible[0]._joueur = _joueur
+			cible[0].set_physics_process(true)
+			var bilan: Array = await _tuer(cible, 20.0)
+			totaux[-1] += _perdu(cible[0])
+			print("       %s : %d dégâts en %d coups" % [arme, _perdu(cible[0]), bilan[0]])
+			_liberer(cible)
 	_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.25,
 		"les trois armes se valent encore (%d, %d, %d)" % totaux)
 
