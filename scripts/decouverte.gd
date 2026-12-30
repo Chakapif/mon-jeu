@@ -253,12 +253,14 @@ func _preparer() -> void:
 func _equiper(joueur: Node, id: String, rarete: String, niveau: int) -> void:
 	var cle := Butin.cle(id, rarete, niveau)
 	cle = Butin.cle(id, rarete, niveau, Butin.tendance_utile(joueur, cle))
-	var ou: String = Catalogue.obtenir_objet(cle).get("emplacement", "")
-	if not Equipement.emplacements().has(ou):
+	var sorte: String = Catalogue.obtenir_objet(cle).get("emplacement", "")
+	var portes := {}  # un anneau a deux places
+	for place: String in ([sorte] if Equipement.emplacements().has(sorte) else Equipement.emplacements_pour(sorte)):
+		portes[place] = joueur.personnage.equipement.obtenir(place)
+	if portes.is_empty() or cle in portes.values():
 		return
-	var porte: String = joueur.personnage.equipement.obtenir(ou)
-	if porte == cle:
-		return
+	var ou: String = portes.find_key("") if "" in portes.values() else portes.keys()[0]
+	var porte: String = portes[ou]
 	if not joueur.inventaire.possede(cle, 1):
 		if not joueur.inventaire.ramasser(cle, 1):
 			return  # sac plein : il garde ce qu'il a
