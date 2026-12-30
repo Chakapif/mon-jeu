@@ -1,0 +1,32 @@
+{
+ "titre": "Le grand chemin, avec la campagne remplie",
+ "question": "La campagne autour du chemin, avant et après.",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La campagne autour du chemin",
+   "explication": "Des bosquets, des collines, des rochers, des arbres morts. Et un vieux champ de bataille : des lances plantées, des palissades brisées.",
+   "auteur": "Fait pour le jeu, avec Poly Haven (la reine : Benny Weimer) ; héros : Galaxy Abundant ; crânes : Dmitry Schnein ; brasero : Sky_Hunter ; vieux mur : Simurghson ; ciel : NASA",
+   "licence": "CC0 ; héros, crânes, brasero et vieux mur en CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "le carrefour, avant puis après"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "l'ancien champ de bataille, avant puis après"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "la route vers le carrefour, avant puis après"
+    },
+    {
+     "fichier": "1-4.webp",
+     "vue": "le champ de bataille, en grand"
+    }
+   ]
+  }
+ ]
+}

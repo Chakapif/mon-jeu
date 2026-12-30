@@ -1,0 +1,32 @@
+{
+ "titre": "Les feux d'alarme, jusqu'à l'horizon",
+ "question": "Un feu allumé, et les autres répondent de sommet en sommet pour appeler les cavaliers.",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La chaîne qui part au loin",
+   "explication": "Le bûcher brûle, le suivant prend sur la crête, puis les autres au loin, un par un, chacun avec sa fumée.",
+   "auteur": "Fait pour le jeu",
+   "licence": "Fait pour le jeu, matières CC0",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "les feux ont pris jusqu'à l'horizon"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "le début : ils s'allument un par un"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "vu de plus haut"
+    },
+    {
+     "fichier": "1-4.webp",
+     "vue": "vu de plus haut, au début"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "titre": "Le navire fantôme",
+ "question": "Certaines nuits de brume, il passe devant la côte, en silence.",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le navire fantôme",
+   "explication": "Un grand navire mort, aux voiles déchirées, éclairé par des lanternes vertes. Image calculée, pas encore dans le jeu.",
+   "auteur": "James Ray Cock, Rico Cilliers, Nicolò Zubbini et Yann Kervran (Poly Haven) ; scène et voiles déchirées faites pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "depuis la grève, de nuit"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "il vient droit sur la côte"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de tout son long"
+    }
+   ]
+  }
+ ]
+}

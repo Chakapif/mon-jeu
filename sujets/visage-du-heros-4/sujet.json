@@ -1,0 +1,36 @@
+{
+ "titre": "Un vrai visage pour le héros",
+ "question": "Une nouvelle tête, avec de vrais yeux et une vraie barbe.",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Mûr et sombre",
+   "explication": "La quarantaine, la peau tannée, une barbe noire. Un homme qui a survécu.",
+   "auteur": "Microsoft Rocketbox (le visage), Galaxy Abundant (le corps)",
+   "licence": "MIT et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "de trois quarts"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-4.webp",
+     "vue": "avec sa tenue"
+    },
+    {
+     "fichier": "1-5.webp",
+     "vue": "la tête d'avant, pour comparer"
+    }
+   ]
+  }
+ ]
+}

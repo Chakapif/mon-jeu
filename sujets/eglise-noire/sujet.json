@@ -1,0 +1,20 @@
+{
+ "titre": "L'église noire",
+ "question": "Au bord du grand chemin, sur sa butte enneigée.",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L'église noire",
+   "explication": "Une très vieille église de bois sombre, gardée par des pierres levées et des feux. Image calculée, pas encore dans le jeu.",
+   "auteur": "Église : Kulturarv i Telemark fylkeskommune, retouchée pour le jeu ; braseros : Sky_Hunter",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "l'allée de braseros, au crépuscule"
+    }
+   ]
+  }
+ ]
+}

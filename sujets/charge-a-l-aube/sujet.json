@@ -1,0 +1,32 @@
+{
+ "titre": "La charge des cavaliers à l'aube",
+ "question": "La fin du grand siège, au lever du soleil.",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Ils arrivent",
+   "explication": "La pluie s'arrête. Un cavalier seul sur la crête. Puis toute la ligne, et ils dévalent sur l'armée des morts.",
+   "auteur": "Cavalier : DM-913 ; cheval et gestes : Mesh2Motion ; os des morts : BodyParts3D ; scène faite pour le jeu",
+   "licence": "CC-BY 4.0 (cavalier, os) ; CC0 (cheval)",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "le premier cavalier, au soleil levant"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "la crête se remplit, vue depuis le rempart"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "le choc : ils entrent dans l'armée des morts"
+    },
+    {
+     "fichier": "1-4.webp",
+     "vue": "la nuit d'avant : le bélier contre la porte"
+    }
+   ]
+  }
+ ]
+}

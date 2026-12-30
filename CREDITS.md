@@ -96,6 +96,15 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
 - **2. Réparé**
   - « Benkei », MouraMatthew, CC-BY 4.0, https://sketchfab.com/3d-models/d6803c2679b94a2d9d7d2779d5146c5f, modifié
 
+## cape-du-sorcier : La cape du Sorcier
+
+- **1. La première cape**
+  - « Deathknight », nagato9603, CC-BY 4.0, https://sketchfab.com/3d-models/50faa745d65741a08761f18b9df320b5, modifié ; cape faite pour le jeu
+  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+- **2. La nouvelle cape**
+  - « Deathknight », nagato9603, CC-BY 4.0, https://sketchfab.com/3d-models/50faa745d65741a08761f18b9df320b5, modifié ; cape faite pour le jeu
+  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+
 ## cape-du-tisseombre : La cape du Tisseombre
 
 - **1. Lanières**
@@ -106,15 +115,6 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
   - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
 - **3. Linceul**
   - « GA Free_251_The Shrewd Scoundrel », Galaxy Abundant, CC-BY 4.0, https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e, cape déchirée pour le jeu
-  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
-
-## cape-du-sorcier : La cape du Sorcier
-
-- **1. La première cape**
-  - « Deathknight », nagato9603, CC-BY 4.0, https://sketchfab.com/3d-models/50faa745d65741a08761f18b9df320b5, modifié ; cape faite pour le jeu
-  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
-- **2. La nouvelle cape**
-  - « Deathknight », nagato9603, CC-BY 4.0, https://sketchfab.com/3d-models/50faa745d65741a08761f18b9df320b5, modifié ; cape faite pour le jeu
   - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
 
 ## carte-trois-plans-2 : Une nouvelle carte d'essai : trois plans
@@ -145,6 +145,20 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
   - modèle de départ : Drummyfish, d'après Cethiel, CC0 ; resculpté pour le jeu
   - « Charcoal Black Dark Dragon », Pigcraft, CC-BY 4.0, https://sketchfab.com/3d-models/25c51b198dd54e538f62569d52f61d8e
   - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+
+## charge-a-l-aube : La charge des cavaliers à l'aube
+
+- **1. Ils arrivent**
+  - « Armored Guard Knight Rig », DM-913, CC-BY 4.0, https://sketchfab.com/3d-models/b7bba7eddb13470b88eb8b24531cb6b3
+  - cheval et gestes : Mesh2Motion, CC0, https://github.com/Mesh2Motion/mesh2motion-app
+  - os : BodyParts3D, © The Database Center for Life Science, CC-BY 4.0
+  - équipement des morts : modèles cités dans `assets/creatures/squelettes/License.txt` sur `main`
+  - « GA Free_251_The Shrewd Scoundrel », Galaxy Abundant, CC-BY 4.0, https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e
+  - « Medieval Brazier », Sky_Hunter, CC-BY 4.0, https://sketchfab.com/3d-models/cff29e533e3a4298a5d112cf7bb2558c
+  - « Medieval Wall Torch », Kigha, CC-BY 4.0, https://sketchfab.com/3d-models/77db436da2844cbfb4dde0bb9b396835
+  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+  - matières et modèles de Poly Haven, CC0, https://polyhaven.com
+  - matières d'ambientCG (Lennart Demes), CC0, https://ambientcg.com
 
 ## chevalier-massif : Le chevalier massif, deux versions
 
@@ -196,6 +210,20 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
 - **3. Le nocturne**
   - « Nocturne Wyrm Dragon 3d Model », iRahulRajput, CC-BY 4.0, https://sketchfab.com/3d-models/e8779d34c90a4bfebd802b0d8ed484bd
   - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+
+## eglise-noire : L'église noire
+
+- **1. L'église noire**
+  - « Heddal stavkirke », Kulturarv i Telemark fylkeskommune, CC-BY 4.0, https://sketchfab.com/3d-models/70ca2fbacde140339ab18effe7010084, retouchée
+  - « Medieval Brazier », Sky_Hunter, CC-BY 4.0, https://sketchfab.com/3d-models/cff29e533e3a4298a5d112cf7bb2558c
+  - matières et modèles de Poly Haven, CC0, https://polyhaven.com
+  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+
+## feux-a-l-horizon : Les feux d'alarme, jusqu'à l'horizon
+
+- **1. La chaîne qui part au loin**
+  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+  - matières et modèles de Poly Haven, CC0, https://polyhaven.com
 
 ## feux-d-alarme : Les sept feux d'alarme
 
@@ -249,6 +277,18 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
   - gestes : Mesh2Motion, CC0, https://github.com/Mesh2Motion/mesh2motion-app
   - course en reculant : ACCAD, The Ohio State University, CC-BY 3.0, https://accad.osu.edu/research/motion-lab/mocap-system-and-data
   - personnage : Quaternius, CC0
+
+## grand-chemin-rempli : Le grand chemin, avec la campagne remplie
+
+- **1. La campagne autour du chemin**
+  - la reine : Benny Weimer (Poly Haven), CC0, https://polyhaven.com
+  - « GA Free_251_The Shrewd Scoundrel », Galaxy Abundant, CC-BY 4.0, https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e
+  - « Deer Skull - Photoscan », Dmitry Schnein, CC-BY 4.0, https://sketchfab.com/3d-models/ebd6e5b589cf41929f4748cdd27c5129
+  - « Medieval Brazier », Sky_Hunter, CC-BY 4.0, https://sketchfab.com/3d-models/cff29e533e3a4298a5d112cf7bb2558c
+  - « Cyclopean masonry », Simurghson, CC-BY 4.0, https://sketchfab.com/3d-models/60646e866cfb448c96cfb5a516a89c34
+  - ciel : NASA/Goddard Space Flight Center Scientific Visualization Studio, Ernie Wright ; JPL/Space Science Institute
+  - matières et modèles de Poly Haven, CC0, https://polyhaven.com
+  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
 
 ## grand-siege-ambiance : Le grand siège, une nuit à tenir
 
@@ -532,6 +572,12 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
   - matières et modèles de Poly Haven, CC0, https://polyhaven.com
   - matières d'ambientCG (Lennart Demes), CC0, https://ambientcg.com
 
+## navire-fantome : Le navire fantôme
+
+- **1. Le navire fantôme**
+  - « Ship Pinnace », James Ray Cock, Rico Cilliers, Nicolò Zubbini et Yann Kervran (Poly Haven), CC0, https://polyhaven.com/a/ship_pinnace ; voiles déchirées pour le jeu
+  - matières et modèles de Poly Haven, CC0, https://polyhaven.com
+
 ## oeuf-de-dragon : L’œuf de dragon
 
 - **1. L’œuf à écailles**
@@ -719,6 +765,12 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
 - **2. Après retouche**
   - « GA Free_251_The Shrewd Scoundrel », Galaxy Abundant, CC-BY 4.0, https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e
   - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
+
+## visage-du-heros-4 : Un vrai visage pour le héros
+
+- **1. Mûr et sombre**
+  - « GA Free_251_The Shrewd Scoundrel », Galaxy Abundant, CC-BY 4.0, https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e
+  - tête : Microsoft Rocketbox, © 2020 Microsoft, MIT, https://github.com/microsoft/Microsoft-Rocketbox
 
 ## vraies-portes-du-nord-2 : La porte du Nord, deux portes
 
