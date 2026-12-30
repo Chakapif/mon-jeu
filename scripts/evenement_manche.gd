@@ -39,6 +39,7 @@ const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd"
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
+const PART_ENTRE_DEUX := 0.05  # de la vie du dragon posé, entre deux écritures de la partie
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 
 signal etape_finie(numero: int)
@@ -84,6 +85,7 @@ var _incante := false
 var _victoire := false # gagné au moins une fois dans cette partie
 var _joueur_mort := false  # jusqu'à la remise à neuf qui suit
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
+var _part_ecrite := 1.0    # posé au sommet, la part de sa vie qui est dans le fichier
 var _vol_refuse := false   # le dernier vol est parti sans que le boss soit vaincu
 var _prechauffage: PrechauffageEvenement
 var _horloge: Node          # null : la manche vient des vagues
@@ -102,6 +104,8 @@ func _ready() -> void:
 		reprise_imposee = true
 	add_to_group("evenement_manche")
 	PasserLaScene.proposer(self)
+	if Catalogue.systeme_actif("dragon_sur_l_ile"):
+		get_node("/root/Sauvegarde").bientot_fermee.connect(_ecrire_sa_part)
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -1400,14 +1404,24 @@ func _suivre_le_dragon() -> void:
 
 
 # Posé, c'est la part de sa vie qui se garde, sous un autre nom que « vie_dragon » : les
-# points d'une partie d'avant, comptés pour trois vols, en feraient un mourant.
+# points d'une partie d'avant, comptés pour trois vols, en feraient un mourant. Écrite de
+# loin en loin, et en quittant : une arme rapide le touche plusieurs fois par seconde.
 func _garder_sa_part(combat: Node) -> void:
 	if not _vie_reprise:
 		_vie_reprise = true
-		combat.reprendre_part(float(memoire.etat.get("dragon_part", 1.0)))
-	elif not is_equal_approx(combat.part_de_vie(), float(memoire.etat.get("dragon_part", 1.0))):
-		memoire.etat["dragon_part"] = combat.part_de_vie()
-		memoire.enregistrer()
+		_part_ecrite = float(memoire.etat.get("dragon_part", 1.0))
+		combat.reprendre_part(_part_ecrite)
+		return
+	memoire.etat["dragon_part"] = combat.part_de_vie()
+	if absf(_part_ecrite - combat.part_de_vie()) >= PART_ENTRE_DEUX:
+		_ecrire_sa_part()
+
+
+func _ecrire_sa_part() -> void:
+	if memoire == null or not memoire.etat.has("dragon_part") or is_equal_approx(memoire.etat["dragon_part"], _part_ecrite):
+		return
+	_part_ecrite = memoire.etat["dragon_part"]
+	memoire.enregistrer()
 
 
 ## Le sorcier n'appelle de monstres sur les îles que tant qu'il faut y monter :

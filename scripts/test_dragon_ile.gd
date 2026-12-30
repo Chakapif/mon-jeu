@@ -13,6 +13,7 @@ const CHEMIN := "user://test_dragon_ile.json"
 const NIVEAU := 14
 const VIE := 138000  # 60 000 au niveau 1
 
+
 var _echecs := 0
 var _joueur: Node
 var _corps: CharacterBody3D
@@ -93,6 +94,7 @@ func _lancer() -> void:
 	for menace in ["piqué annoncé", "piqué en plein plongeon", "mur de feu allumé", "flammes du piqué"]:
 		await _du_ciel_au_sol(menace)
 	await _tomber_de_l_ile()
+	await _ecrire_de_temps_en_temps()
 	await _quitter_en_plein_combat()
 	await _il_meurt()
 	await _une_ancienne_partie()
@@ -310,8 +312,31 @@ func _tomber_de_l_ile() -> void:
 	_verifier(cible.touchable and _pv() == avant, "de retour au sommet : on le frappe à nouveau, avec ses blessures")
 
 
+# La part écrite dans le fichier de la partie, -1 si elle n'y est pas.
+func _part_ecrite() -> float:
+	return JSON.parse_string(FileAccess.get_file_as_string(_ev.memoire.chemin))["etat"].get("dragon_part", -1.0)
+
+
+# Une arme rapide frappe plusieurs fois par seconde : le fichier ne suit pas chaque coup.
+func _ecrire_de_temps_en_temps() -> void:
+	print("\n-- Ses blessures dans le fichier --")
+	var vues := {}
+	for coup in 12:
+		_combat.cible.subir_degats(roundi(VIE * 0.01))
+		await _images(3)
+		vues[_part_ecrite()] = true
+	_verifier(vues.size() >= 2 and vues.size() <= 4, "12 coups de 1 %% : %d écritures" % (vues.size() - 1))
+	_verifier(absf(_part_ecrite() - _combat.part_de_vie()) < 0.05, "jamais plus de 5 %% de retard (%.2f écrit, %.2f en vrai)" % [_part_ecrite(), _combat.part_de_vie()])
+	_combat.cible.personnage.definir_pv(roundi(VIE * 0.47))
+	await _images(3)
+	_combat.cible.subir_degats(roundi(VIE * 0.02))
+	await _images(3)
+
+
 func _quitter_en_plein_combat() -> void:
 	print("\n-- Quitter en plein combat --")
+	var avant: float = _combat.part_de_vie()
+	_verifier(not is_equal_approx(_part_ecrite(), avant), "ses dernières blessures ne sont pas encore écrites")
 	await _images(30)
 	await _quitter_et_revenir()
 	_verifier(await _attendre(func() -> bool: return _ev.memoire.etat.get("phase", "") == "montee" and _vagues.numero == 10), "la vague 10 reprend, Cethiel reste mort")
@@ -319,7 +344,7 @@ func _quitter_en_plein_combat() -> void:
 	await _attendre(func() -> bool: return _iles.presentes)
 	await _poser(_sommet() + Vector3(12.0, 0.0, 0.0))
 	_verifier(await _attendre(func() -> bool: return _combat.cible.touchable, 400), "il se pose à nouveau")
-	_verifier(absi(_pv() - roundi(_combat.cible.personnage.obtenir_pv_max() * 0.6)) <= 2, "avec les blessures d'avant (%d %%)" % roundi(100.0 * _pv() / _combat.cible.personnage.obtenir_pv_max()))
+	_verifier(absf(_combat.part_de_vie() - avant) < 0.001 and avant < 0.46, "avec toutes ses blessures d'avant (%.1f %%)" % (100.0 * _combat.part_de_vie()))
 
 
 func _quitter_et_revenir() -> void:
