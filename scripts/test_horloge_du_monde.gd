@@ -56,6 +56,7 @@ func _ouvrir(carte := "essai") -> void:
 	_vagues = current_scene.get_node_or_null("Vagues")
 	_horloge = get_first_node_in_group("horloge_du_monde")
 	_seule = _vagues.get_node_or_null("VagueSeule") if _vagues != null else null
+	_joueur.personnage.immortel = true  # le feu des dragons tue d'un coup
 	for i in 20:
 		await physics_frame
 	# Les ennemis de la carte tueraient le héros pendant les mesures.
@@ -142,6 +143,12 @@ func _eteinte_en_essai() -> void:
 	print("\n-- Éteinte en essai --")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_verifier(_horloge != null and _seule != null, "l'horloge et la vague sont posées")
+	for id: String in _horloge.reglages["evenements"]:
+		var ligne: Dictionary = _horloge.reglages["evenements"][id]
+		_verifier(ligne.has_all(["systeme", "priorite", "premier_s", "entre_s", "signes_s", "reste_s"]) and ligne["entre_s"].size() == 2
+			and ligne["entre_s"][0] <= ligne["entre_s"][1] and ligne["signes_s"] >= 5.0, "ligne « %s » complète, avec ses signes" % id)
+	for nom: String in _seule.reglages["intentions"]:
+		_verifier(_seule.reglages["intentions"][nom].has_all(["part", "des_la", "troupe", "coups"]), "intention « %s » complète" % nom)
 	_verifier(_horloge.pourquoi_arretee() == "essai lancé par un outil", "arrêtée d'office dans un test")
 	var avant: float = _horloge.memoire["temps_s"]
 	await _secondes(2.0)
@@ -203,7 +210,7 @@ func _quitter_au_milieu() -> void:
 	avant.sort()
 	apres.sort()
 	_verifier(avant.size() == 2 and avant == apres, "les mêmes, avec leur vie : %s puis %s" % [avant, apres])
-	var pres := _vagues.ennemis_vivants().all(func(e: Node3D) -> bool:
+	var pres: bool = _vagues.ennemis_vivants().all(func(e: Node3D) -> bool:
 		return ou.any(func(p: Vector3) -> bool: return p.distance_to(e.global_position) < 8.0))
 	_verifier(pres, "là où ils étaient")
 	_verifier(absf(_horloge.memoire["temps_s"] - temps) < 1.0 and _horloge.etat("vagues") == Horloge.LA, "l'horloge reprend au même point")
