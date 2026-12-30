@@ -328,7 +328,7 @@ func _les_torches() -> void:
 	_aller(Vector3(68, 0, -2))
 	await _secondes(2.0)
 	await _secondes(4.0)
-	var lumieres := _acte.torches.find_children("*", "OmniLight3D", true, false)
+	var lumieres: Array = _acte.torches.find_children("*", "OmniLight3D", true, false)
 	var attendues: int = _acte.reglages["torches"]["cour"].size() + 4 * get_first_node_in_group("chateau_cassable").portes.size()
 	_verifier(_acte.torches.allumees and lumieres.size() == attendues and lumieres.all(func(l: OmniLight3D) -> bool: return l.light_energy > 1.0),
 		"la nuit : %d torches allumées, dans la cour et à chaque porte" % lumieres.size())
