@@ -36,6 +36,7 @@ var _avant_chemin := 0.0
 var _plan: RefCounted      # la zone qu'elle a vue s'annoncer
 var _voit_dans := 0.0      # et le temps qu'elle met à y réagir
 var _abri := Vector3.INF
+var _etait_figee := false  # pour n'écrire au journal que le début et la fin
 
 
 ## Celle de [param joueur], à poser dans l'arbre. [param rang] : son numéro, au journal.
@@ -67,6 +68,8 @@ func _ready() -> void:
 	_navigation = SansChemins.new()
 	add_child(_navigation)
 	_souffle = float(_regles["naissance_s"])
+	_noter("née : niveau %d, %d PV, arme %s, sorts %s" % [fantome["niveau"], pv_max,
+		str(arme.get("id", "aucune")), ", ".join(sorts.map(func(sort: Dictionary) -> String: return str(sort["id"])))])
 
 
 class SansChemins:
@@ -125,7 +128,10 @@ func _physics_process(delta: float) -> void:
 		return  # le demi-tour l'emporte, comme nous
 	if _tombee():
 		return
-	if _figee():
+	if _figee() != _etait_figee:
+		_etait_figee = not _etait_figee
+		_noter("figée" if _etait_figee else "reprend le combat")
+	if _etait_figee:
 		_tout_lacher("figée")
 		velocity = Vector3(0.0, velocity.y - gravite * delta, 0.0)
 		_jouer(anim_repos)
@@ -165,8 +171,9 @@ func _tombee() -> bool:
 	if ici.y > _terrain().hauteur_du_sol(ici) - TOMBEE_M:
 		return false
 	_tout_lacher("tombée")
-	personnage.modifier_pv(-ceili(pv_max * float(_regles["part_d_une_chute"])))
-	_noter("tombe")
+	var perdus := ceili(pv_max * float(_regles["part_d_une_chute"]))
+	personnage.modifier_pv(-perdus)
+	_noter("tombe dans le vide : -%d PV, il lui en reste %d" % [perdus, personnage.obtenir_pv()])
 	if not personnage.est_vivant():
 		_mourir()
 		return true
@@ -403,8 +410,9 @@ func _toucher_le_sorcier(sort: Dictionary) -> void:
 	if not sorcier.touchable or _figee():
 		return
 	coups_sur_lui += 1
-	sorcier.noter("ton ombre le frappe (%d)" % coups_sur_lui)
-	sorcier.subir_degats(_degats_sur_lui(sort))
+	var degats := _degats_sur_lui(sort)
+	sorcier.noter("ton ombre n° %d le frappe (%d) : %s, %d dégâts" % [fantome["id"], coups_sur_lui, str(sort.get("id", "?")), degats])
+	sorcier.subir_degats(degats)
 	if coups_sur_lui >= int(_regles["coups_pour_tomber"]):
 		coups_sur_lui = 0
 		sorcier.se_coucher()
@@ -422,4 +430,12 @@ func _degats_sur_lui(sort: Dictionary) -> int:
 func _mourir() -> void:
 	super()
 	_noter("tuée")
+	var restent: int = _magie.ombres.filter(func(autre: Node3D) -> bool: return autre != self).size()
+	_magie.sorcier.noter("ton ombre n° %d tuée, %d encore là" % [fantome["id"], restent])
+
+
+# Au journal de partie, « [boss final] », avec l'endroit : on la distingue du fantôme du héros.
+func _noter(message: String) -> void:
+	var ici := global_position - _terrain().global_position if is_inside_tree() else Vector3.ZERO
+	get_node("/root/Debug").noter("boss final", "ton ombre n° %d : %s (à %.1f, %.1f, %.1f)" % [fantome["id"], message, ici.x, ici.y, ici.z])
 	get_tree().create_timer(float(_regles["allure"]["disparition_s"])).timeout.connect(queue_free)
