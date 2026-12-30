@@ -348,7 +348,7 @@ func _attaques() -> void:
 		var place: Vector2 = a.direction.orthogonal() * a.passage
 		for i in 60 * 7:
 			_joueur.global_position = LIEU + Vector3(place.x, 0.05, place.y)
-			await physics_frame
+			await _image_suivante()
 	_p.lac.changer_dalles([[0, 0, 30]])
 	_verifier((await _subir("vague", 0.1, passe)).is_empty(), "dans le passage, rien")
 
@@ -558,7 +558,7 @@ func _a_terre() -> void:
 			Input.action_press("sauter")
 		else:
 			Input.action_release("sauter")
-		await physics_frame
+		await _image_suivante()
 	Input.action_release("sauter")
 	_verifier(_punitions.is_empty() and tours[0] == 3 and _note("aile en feu sautée"),
 		"trois tours en 8 s, tous sautés : rien %s" % [_punitions])
@@ -685,7 +685,7 @@ func _oeuf_defendu() -> void:
 	await pondre.call()
 	for i in 60 * 4:
 		a_cote.call(PI / 2.0)
-		await physics_frame
+		await _image_suivante()
 	_verifier(_punitions.is_empty(), "entre les deux, rien ne brûle")
 
 
@@ -697,7 +697,7 @@ func _lave() -> void:
 	_verifier(_punitions == [["feu", "lave", true]], "rester sur une pierre qui fond : grosse erreur (%.1f s)" % t)
 	var haut := 0.0
 	for i in 60:
-		await physics_frame
+		await _image_suivante()
 		haut = maxf(haut, _joueur.global_position.y - LIEU.y)
 	_verifier(haut > 4.0, "recraché très haut (%.1f m)" % haut)
 	await _jusqu_a(func() -> bool: return _joueur.is_on_floor(), 6.0)
@@ -757,7 +757,7 @@ func _rythme() -> void:
 		var vide := 0.0
 		var vide_max := 0.0
 		for i in 60 * 40:
-			await physics_frame
+			await _image_suivante()
 			ensemble = maxi(ensemble, _p.attaques.en_cours.size())
 			vide = vide + 1.0 / 60.0 if _p.attaques.en_cours.is_empty() else 0.0
 			vide_max = maxf(vide_max, vide)
