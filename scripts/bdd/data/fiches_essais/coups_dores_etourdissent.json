@@ -1,0 +1,22 @@
+{
+	"id": "coups_dores_etourdissent",
+	"nom": "Coup doré non paré : étourdi",
+	"description": "Tout coup doré (à parer) qui touche le héros sans être paré l'étourdit {effets_zone.json:gestes.parer.etourdi_s} s, en plus de ses dégâts : il chancelle, la vue se trouble, une jauge montre le temps qui reste, un bruit sourd. Ni déplacement, ni attaque, ni parade, et l'incantation est coupée. Déjà étourdi, un coup ne rallonge ni ne relance rien. Rien s'il pare, sous une protection totale ou pendant la Dispersion ; l'immortel est étourdi comme les autres. Toutes les zones dorées au sol, et les coups dorés sans zone : serres du Griffon, étreinte et obstacles jaunes du Kraken, aile du Phénix, Ver, boule et obstacles de l'Élémentaire de foudre, Sorcier, Garm, gardiens d'orage, roi du tumulus, salve dorée des runes, gros coup jaune des ennemis ordinaires.",
+	"ou": "Partout sur la carte d'essai, son grand siège et son combat final compris. Pas ailleurs : la carte de jeu ne change pas.",
+	"lieu": null,
+	"commande": "/ennemis_appeler squelette_hache",
+	"comment": "Laisser le squelette à la hache abattre son gros coup doré sans lever le bouclier : étourdi 1,5 s. Puis le parer (2) : rien.",
+	"trace": "coup doré : .*(étourdi|paré)",
+	"reglages": [
+		{
+			"nom": "Étourdi (s)",
+			"fichier": "scripts/bdd/data/effets_zone.json",
+			"cle": "gestes.parer.etourdi_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 291,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « coups_dores_etourdissent » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "coups_dores_etourdissent"
+}

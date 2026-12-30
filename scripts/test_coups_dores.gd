@@ -11,6 +11,7 @@ extends SceneTree
 ## 2. Le héros : étourdi 1,5 s, ni rallongé ni relancé, rien s'il pare ni en Dispersion,
 ##    l'immortel aussi.
 ## 3. Une zone dorée qui frappe étourdit qui est dedans, pas qui est dehors.
+## 4. Les autres cartes, celle de jeu d'abord : rien ne change, ni coup, ni zone, ni journal.
 
 const CoupDore := preload("res://scripts/coup_dore.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -57,6 +58,7 @@ func _lancer() -> void:
 		await physics_frame
 	await _le_heros()
 	await _la_zone(monde)
+	await _les_autres_cartes(monde)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -186,3 +188,30 @@ func _la_zone(monde: Node3D) -> void:
 		effet.queue_free()
 		for i in 100:
 			await physics_frame
+
+
+func _les_autres_cartes(monde: Node3D) -> void:
+	print("\n-- Les autres cartes --")
+	_verifier(Catalogue.systeme_actif(CoupDore.SYSTEME), "carte d'essai (grand siège et combat final compris) : allumé")
+	for carte: String in ["", "jeanzantest"]:
+		var nom := "la carte de jeu" if carte == "" else carte
+		Catalogue.choisir_reglages(carte)
+		_verifier(not Catalogue.systeme_actif(CoupDore.SYSTEME), "%s : éteint" % nom)
+		var lignes := _journal.size()
+		_joueur.global_position = Vector3(0.0, 0.1, 0.0)
+		for i in 5:
+			await physics_frame
+		_verifier(not CoupDore.toucher(_joueur, "essai ailleurs", "un ennemi", false) and not Etourdissement.est_etourdi(_joueur),
+			"%s : un coup doré non paré n'étourdit pas" % nom)
+		var effet: Node3D = load("res://scenes/effets_zone/annonce.tscn").instantiate()
+		effet.geste = "parer"
+		monde.add_child(effet)
+		var rond: Array = effet.rond(3.0)
+		effet.annoncer(Transform3D.IDENTITY, rond[0], rond[1], Vector3.ZERO)
+		effet.frapper()
+		_verifier(not Etourdissement.est_etourdi(_joueur), "%s : une zone dorée qui frappe n'étourdit pas" % nom)
+		_verifier(_journal.size() == lignes, "%s : rien de plus au journal" % nom)
+		effet.queue_free()
+		for i in 10:
+			await physics_frame
+	Catalogue.choisir_reglages("essai")

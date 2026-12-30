@@ -15,13 +15,21 @@ extends RefCounted
 ## relance : jamais de blocage sans fin. Rien sous une protection totale (combat.protege()),
 ## ni pendant la Dispersion du Tisseombre.
 ## L'immortel ne meurt pas, mais il est étourdi comme les autres.
+## Système « coups_dores_etourdissent », réservé à la carte d'essai (systemes_reserves.json).
 ## Au journal (catégorie « coup doré ») : quel coup, quel ennemi, paré ou non, la durée,
 ## puis les dégâts reçus pendant.
 ##   CoupDore.toucher(joueur, "morsure", self, combat.bouclier_leve())
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const SYSTEME := "coups_dores_etourdissent"  # systemes.json, réservé à « essai »
 const SON := "choc"   # un bruit sourd de pierre, choix provisoire (data/sons.json)
+
+
+## Allumé sur la carte d'essai seulement (son grand siège et son combat final compris) :
+## ailleurs, la carte de jeu comprise, rien ne change, pas même le journal.
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
 
 
 ## Secondes d'étourdissement d'un coup doré non paré.
@@ -37,7 +45,7 @@ static func couleur(laquelle := "lisere") -> Color:
 ## Le coup doré [param attaque] de [param qui] vient d'atteindre [param joueur] ;
 ## [param pare] : arrêté par sa garde. Vrai s'il vient d'être étourdi.
 static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) -> bool:
-	if not is_instance_valid(joueur) or not joueur.is_inside_tree():
+	if not actif() or not is_instance_valid(joueur) or not joueur.is_inside_tree():
 		return false
 	var debug := joueur.get_node_or_null("/root/Debug")
 	var combat := joueur.get_node_or_null("CombatJoueur")
@@ -77,6 +85,8 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) -> 
 ## Une zone au geste « parer » qui frappe (effet_zone.gd) : chaque héros dedans, debout
 ## sur elle ou presque, est touché par elle.
 static func zone_frappe(zone: Node3D, attaque: String) -> void:
+	if not actif():
+		return
 	for joueur: Node in zone.get_tree().get_nodes_in_group("joueur"):
 		if not joueur is Node3D or not joueur.has_node("CombatJoueur"):
 			continue
