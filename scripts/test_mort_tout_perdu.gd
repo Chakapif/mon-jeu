@@ -5,6 +5,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
+const MurDesNoms := preload("res://scripts/histoire/histoire_du_compte.gd")
 ## Un contenu quelconque pour le compte : textes, nombres, listes.
 const COMPTE := {"objets": {"epee:rare:1:force": 1.0, "potion_vie": 12.0}, "succes": ["premier_boss"]}
 
@@ -74,19 +75,42 @@ func _pareil(a, b) -> bool:
 	return JSON.parse_string(JSON.stringify(a)) == JSON.parse_string(JSON.stringify(b))
 
 
-# Le compte, sans les fantômes que laisse chaque mort (test_ton_fantome.gd).
+# Le compte, sans les fantômes que laisse chaque mort (test_ton_fantome.gd), ni le mur des noms où
+# l'histoire grave chaque héros tombé (« histoire », histoire_du_compte.gd) : voulu, ils survivent à la mort.
 func _compte(lu) -> Variant:
 	if lu is Dictionary:
 		lu = lu.duplicate()
 		lu.erase("fantomes")
+		lu.erase("histoire")
 	return lu
+
+
+func _joueur_sans_l_histoire(donnees: Variant) -> Variant:
+	if not donnees is Dictionary:
+		return donnees
+	var copie: Dictionary = donnees.duplicate()
+	if copie.has("quetes"):
+		copie["quetes"] = _sans_l_histoire("quetes", copie["quetes"])
+	return copie
+
+
+# Les quêtes de l'histoire : sur un héros neuf, elle commence d'elle-même la quête 1, tôt ou tard
+# après l'ouverture. Le neuf se juge sans elles.
+func _sans_l_histoire(cle: String, valeur: Variant) -> Variant:
+	if cle != "quetes" or not valeur is Dictionary:
+		return valeur
+	var reste := {}
+	for id: String in valeur:
+		if not id.begins_with("histoire_"):
+			reste[id] = valeur[id]
+	return reste
 
 
 func _neuf() -> bool:
 	var ecarts := []
 	var donnees: Dictionary = _joueur.vers_dictionnaire()
 	for cle in _neuves:
-		if not _pareil(donnees[cle], _neuves[cle]):
+		if not _pareil(_sans_l_histoire(cle, donnees[cle]), _sans_l_histoire(cle, _neuves[cle])):
 			ecarts.append("%s : %s au lieu de %s" % [cle, donnees[cle], _neuves[cle]])
 	if not ecarts.is_empty():
 		print("        pas neuf : ", ecarts)
@@ -114,7 +138,8 @@ func _fichier_neuf(chemin: String) -> bool:
 		var joueur = lu.get("partie", {}).get("joueur")
 		# Carte déjà rechargée : elle a pu écrire à son tour, outils compris.
 		if not _pareil(_compte(lu.get("compte")), COMPTE) \
-				or not (_pareil(joueur, _donnees_neuves()) or _pareil(joueur, _neuves)):
+				or not (_pareil(_joueur_sans_l_histoire(joueur), _joueur_sans_l_histoire(_donnees_neuves()))
+					or _pareil(_joueur_sans_l_histoire(joueur), _joueur_sans_l_histoire(_neuves))):
 			print("        %s : %s" % [fichier, str(lu).left(300)])
 			return false
 		var p: Dictionary = lu["partie"]["position"]
@@ -204,6 +229,9 @@ func _lancer() -> void:
 	_verifier(current_scene.get_node("Player").global_position.distance_to(Vector3(0, 0, 0)) < 1.5, "au point de départ")
 	_verifier(_ecran() == null and not paused and _auto.manche() == 2, "aucun bouton à presser, manche 2")
 	_verifier(_pareil(_compte(_auto.compte), COMPTE) and _fichier_neuf(essai), "le compte n'a pas bougé, ni en jeu ni dans le fichier")
+	var tombes: int = MurDesNoms.heros_tombes(_auto.compte)
+	_verifier(not Catalogue.systeme_actif("histoire") or tombes == 1,
+		"seul ajout au compte, voulu : le héros tombé est gravé sur le mur des noms (%d)" % tombes)
 	_verifier(not Catalogue.systeme_actif("ciblage_tab")
 		and current_scene.get_node("Player/CombatJoueur").sans_recharge, "les réglages de F1 tiennent")
 
