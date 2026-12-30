@@ -124,7 +124,20 @@ func _avancer(delta: float) -> void:
 		return
 	_assaut.epreuve["temps_s"] = avant + delta
 	if avant < limite and avant + delta >= limite:
-		alerte.emit(int(_assaut.epreuve["rang"]))
+		sonner()
+
+
+## L'alerte, tout de suite. Une seule fois par coin.
+func sonner() -> void:
+	avancer_a_l_alerte()
+	alerte.emit(int(_assaut.epreuve["rang"]))
+
+
+## Une vague part, d'où que vienne l'ordre : le coin ouvert n'en fera pas partir une autre. Le
+## temps ne recule jamais, un gardien peut attendre bien plus longtemps que l'alerte.
+func avancer_a_l_alerte() -> void:
+	if ouverte():
+		_assaut.epreuve["temps_s"] = maxf(_assaut.epreuve["temps_s"], float(reglages()["alerte_s"]))
 
 
 # --- Ce qu'on voit ----------------------------------------------------------------------

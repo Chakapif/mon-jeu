@@ -5,9 +5,9 @@ extends "res://scripts/vagues.gd"
 ## Système « assauts » (Jeanzantest), à la place de vagues.gd : même nœud, mêmes
 ## signaux, donc /vague et le combat du lac (evenement_manche.gd) marchent pareil.
 ##
-## Une vague part quand on l'accepte auprès de Luthien (quête « quete_vagues »), jamais
-## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château
-## et foncent vers elle. Où en est la partie : Joueur.assaut (assaut.gd). La force des
+## Une vague part quand on l'accepte auprès de Luthien (quête « quete_vagues »). Un coin
+## ouvert (epreuves.gd) fait partir la suivante sans elle, une fois son temps écoulé. Ses
+## paquets marchent vers la porte ; dans la cour, ils abîment le château et foncent vers elle. Où en est la partie : Joueur.assaut (assaut.gd). La force des
 ## coups : danger_des_vagues.gd. Chiffres : assauts.json.
 
 ## Ce qu'il y a à faire a changé (suivi_quetes.gd).
@@ -91,6 +91,7 @@ func _ready() -> void:
 		_epreuves = Epreuves.new(self, _assaut)
 		add_child(_epreuves)
 		_epreuves.change.connect(change.emit)
+		_epreuves.alerte.connect(func(_rang: int) -> void: partir_seule())
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
 	_assaut.change.connect(_montrer_le_chateau)
@@ -132,9 +133,28 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 func lancer(depart := 1) -> void:
 	_retirer_les_ennemis()
 	numero = maxi(depart, 1)
+	if _epreuves != null:
+		_epreuves.avancer_a_l_alerte()
 	# Au deuxième pas de calcul : le dialogue est refermé, et le lac a fini d'apprendre
 	# l'arrêt de la vague d'avant. Plus tôt, Cethiel serait battu sans combat.
 	_suite_dans = 1.5 * get_physics_process_delta_time()
+
+
+## La vague suivante part sans Luthien : le temps d'un coin est écoulé. Son cadeau pour la
+## vague d'avant, pas encore donné, attend le retour du héros. Faux si rien n'est parti.
+func partir_seule() -> bool:
+	if en_cours() or _assaut.gagnee or not _bilan.is_empty():
+		return false
+	if _quetes.situation(Assaut.QUETE) == "a_rendre":
+		if _assaut.atteinte:
+			_assaut.atteinte = false  # elle s'était cachée : rien pour cette vague
+		else:
+			_assaut.cadeaux_dus = mini(_assaut.cadeaux_dus + 1, Assaut.CADEAUX_MAX)
+		_quetes.abandonner(Assaut.QUETE)  # accepter() refuse une quête à rendre
+	var dialogue := get_node("../Dialogue")
+	if dialogue.est_ouvert() and dialogue._interlocuteur == _luthien:
+		dialogue.fermer()  # elle proposait encore cette vague, ou de rendre la précédente
+	return _quetes.accepter(Assaut.QUETE)  # _sur_quetes() la lance
 
 
 func arreter() -> void:
@@ -1034,7 +1054,7 @@ func recommencer() -> bool:
 
 # La phrase est tirée une fois par situation, pas à chaque ouverture du dialogue.
 func _faire_parler(situation: String) -> void:
-	var pour := "%s %d %s %s" % [situation, _assaut.prochaine, _assaut.atteinte, _assaut.gagnee]
+	var pour := "%s %d %s %s %d" % [situation, _assaut.prochaine, _assaut.atteinte, _assaut.gagnee, _assaut.cadeaux_dus]
 	if pour == _dit_pour:
 		return
 	_dit_pour = pour
@@ -1053,6 +1073,8 @@ func phrase_pour(situation: String) -> String:
 		"a_rendre":
 			if _assaut.atteinte:
 				return Assaut.phrase("trop_tard")
+			if _assaut.cadeaux_dus > 0:
+				return Assaut.phrase("cadeaux_gardes")
 			var finie := n if _assaut.gagnee else n - 1
 			if finie == 9:
 				return Assaut.phrase("repoussee_9")

@@ -23,6 +23,7 @@ const AU_COIN := "au_coin"
 const EN_ROUTE := "en_route"
 const VAINCU := "vaincu"
 const CHEMIN_EPREUVES := "res://scripts/epreuves.gd"
+const CADEAUX_MAX := 4  # un par coin
 const CHEMIN := "res://scripts/bdd/data/assauts.json"
 const CHEMIN_TEXTES := "res://scripts/bdd/data/luthien.json"
 const VAGUE_MAX := 100000  # au-delà, une sauvegarde est abîmée
@@ -56,6 +57,9 @@ var reveil := ""
 ## Le coin ouvert, {} si aucun : {"rang", "temps_s" depuis l'ouverture, "etat", "x" et "z" du
 ## gardien, "vie" de 0 à 1}. Jamais dans « foule », qui refuse tout intrus (epreuves.gd).
 var epreuve := {}
+## Les vagues repoussées dont Luthien garde encore le cadeau : la suivante est partie avant
+## qu'on aille la voir (recompense_quete.gd les donne).
+var cadeaux_dus := 0
 
 var _graine := 0
 
@@ -424,7 +428,7 @@ static func en_lettres(nombre: int) -> String:
 func vers_dictionnaire() -> Dictionary:
 	return {"prochaine": prochaine, "vie": vie, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
 		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
-		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate()}
+		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate(), "cadeaux_dus": cadeaux_dus}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -445,6 +449,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
 	reveil = donnees["reveil"] if donnees.get("reveil") in [A_FAIRE, FAIT] else ""
 	epreuve = _epreuve_lisible(donnees.get("epreuve"))
+	cadeaux_dus = mini(_entier(donnees, "cadeaux_dus"), CADEAUX_MAX)
 
 
 ## L'épreuve écrite dans une partie, {} si quoi que ce soit cloche.
