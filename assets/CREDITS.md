@@ -53,8 +53,10 @@
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `habitants/` — Maëlle, Gaspard, Isaure, Thibault et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, Red_Ilya, James.Moore, iedalton, rakutin, Elisey, Josué Borghi ; têtes de Maëlle, d'Isaure et de Thibault : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `grand_siege/garde` — « Armored Guard Knight Rig » (https://sketchfab.com/3d-models/b7bba7eddb13470b88eb8b24531cb6b3), lance retirée, allégé à 6 400 triangles, terni dans le jeu | DM-913 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.

@@ -12,6 +12,7 @@ extends SubViewport
 ## Réglages : data/carte_parchemin.json. Petits dessins : outils/textures_carte.py.
 
 const Arbres := preload("res://scripts/arbres.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const CHEMIN := "res://scripts/bdd/data/carte_parchemin.json"
 const ENCRE := preload("res://assets/carte/parchemin/encre.png")
@@ -40,9 +41,10 @@ static func couleur(nom: String) -> Color:
 	return Color(reglages()["couleurs"][nom])
 
 
-## Vrai quand le style de l'interface en place demande cette carte.
+## Vrai quand le style de l'interface en place demande cette carte. Un monde (monde.gd) garde
+## l'image de son relief : ce dessin ne sait lire que le terrain de la carte d'essai.
 static func voulue() -> bool:
-	return ThemeInterface.carte_voulue() == "parchemin"
+	return Monde.ouvert == "" and ThemeInterface.carte_voulue() == "parchemin"
 
 
 func _init(monde: Node3D) -> void:

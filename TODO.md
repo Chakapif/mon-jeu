@@ -8,6 +8,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
+- [ ] Grand siège (menu, « Le grand siège ») : la nuit se lit-elle sans texte, le repli se comprend-il, trop dur ou pas assez ? (#521)
 - [ ] Arc et arbalète (`1` et tir automatique, 40 m), carte d'essai : tenue des armes, visée, portée (issue #157)
 - [ ] Carte d'essai : « Tout vendre » et le cadenas : le menu du clic droit ralentit-il la vente d'un seul objet ? (#12)
 - [ ] Boutique à deux onglets (carte d'essai) : lisibilité, bord vert et prix en rouge assez visibles ? (#10)

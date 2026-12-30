@@ -1,0 +1,50 @@
+// Où se tient chaque soldat de l'armée. Partagé par les corps (foule.gdshader) et leurs feux
+// (feux.gdshader) : un feu suit toujours celui qui le porte.
+//
+// INSTANCE_CUSTOM : x = place dans la largeur de la gorge (0 à 1), y = mètres derrière le premier
+// rang / 256, z = colonne qu'il peut rejoindre (0 : aucune ; 1, 2, 3 : une échelle), w = hasard.
+
+uniform sampler2D relief : filter_linear, repeat_disable;  // hauteurs, en mètres
+uniform float cote = 320.0;       // m, le côté du terrain
+uniform float front = 160.0;      // m, du mur au premier rang
+uniform float marche = 0.0;       // 0 : immobile, 1 : au pas
+uniform float allee = 0.0;        // 0 : fermée, 1 : la foule s'écarte devant la porte
+uniform float porte_x = 12.0;
+uniform float horloge = 0.0;      // s, celle du siège : elle s'arrête avec le jeu
+uniform float coup = 0.0;         // 0 à 1 : les armes levées avant de frapper le sol
+uniform vec3 colonnes = vec3(0.0);    // 0 : dans la foule, 1 : en file jusqu'à l'échelle
+uniform vec3 colonnes_x = vec3(-36.0, 0.0, 36.0);
+uniform float recul = 0.0;        // m, l'armée se retire
+
+// Le milieu et la demi-largeur de la gorge : les mêmes courbes que outils/grand_siege/relief.py.
+float axe(float z) {
+	return -46.0 * smoothstep(88.0, 165.0, -z) + 3.0 * sin(z / 27.0) * smoothstep(20.0, 50.0, -z);
+}
+
+float demi_largeur(float z) {
+	return 43.0 + 7.0 * smoothstep(8.0, 45.0, -z) - 17.0 * smoothstep(95.0, 160.0, -z);
+}
+
+float hauteur(vec2 p) {
+	return textureLod(relief, (p / cote) + 0.5, 0.0).r;
+}
+
+// Rend sa place dans le monde ; [vers] : la direction où il regarde.
+vec3 place(vec4 soi, out vec2 vers) {
+	float z = -(front + recul + soi.y * 256.0);
+	float x = axe(z) + (soi.x * 2.0 - 1.0) * (demi_largeur(z) - 2.5);
+	float ecart = x - porte_x;
+	float pousse = allee * (1.0 - smoothstep(3.5, 14.0, abs(ecart)));
+	x += (ecart < 0.0 ? -1.0 : 1.0) * pousse * 6.0;
+	vec2 p = vec2(x, z);
+	vers = normalize(vec2(axe(z + 6.0) - axe(z), 6.0));
+	if (soi.z > 0.5) {
+		int k = int(soi.z + 0.5) - 1;
+		float a = smoothstep(0.0, 1.0, clamp(colonnes[k] * 1.5 - fract(soi.w * 7.3) * 0.5, 0.0, 1.0));
+		float rang = fract(soi.w * 31.7);
+		vec2 file = vec2(colonnes_x[k] + (fract(soi.w * 113.0) - 0.5) * 2.4, mix(-8.5, -front, rang));
+		vers = normalize(mix(vers, normalize(file - p + vec2(0.0, 0.01)), a * (1.0 - a) * 4.0));
+		p = mix(p, file, a);
+	}
+	return vec3(p.x, hauteur(p), p.y);
+}
