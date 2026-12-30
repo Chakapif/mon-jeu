@@ -10,6 +10,8 @@ const ENNEMI := preload("res://scenes/ennemi.tscn")
 const PLAINE := Vector3(-110.0, 0.2, 60.0)
 ## Ce qui sonne sans que le héros fasse rien : l'ambiance et la musique, rien d'autre.
 const PERMIS := ["pas", "pas_ennemi", "ennemi_pas"]
+## Les boucles accrochées au décor, qui ne s'arrêtent jamais.
+const DECOR := ["cascade_boucle"]
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -128,5 +130,7 @@ func _pluie_sur_une_cible_qui_meurt() -> void:
 	var de_trop := joues.filter(func(l: String) -> bool:
 		return noms.search_all(l).any(func(m: RegExMatch) -> bool: return m.get_string(1) not in PERMIS))
 	_verifier(de_trop.is_empty(), "deux secondes après : rien ne sonne de lui-même %s" % [de_trop])
-	var attaches: Array = get_nodes_in_group(_sons.ATTACHES).filter(func(n: Node) -> bool: return n.playing)
+	# Les cascades du décor chantent toujours : seules les boucles d'une attaque ou d'un tir comptent.
+	var attaches: Array = get_nodes_in_group(_sons.ATTACHES).filter(func(n: Node) -> bool:
+		return n.playing and str(n.get_meta("evenement")) not in DECOR)
 	_verifier(attaches.is_empty(), "aucune boucle accrochée ne tourne encore %s" % [attaches.map(func(n: Node) -> String: return str(n.get_meta("evenement")))])
