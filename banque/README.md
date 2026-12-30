@@ -35,7 +35,7 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `boss/ver_dessine` | le premier Ver géant du combat final : tête, anneau et peau dessinée |
 | `boss/benkei` | Benkei, boss du pont des mille sabres, prêt pour son combat : squelette, douze gestes, huit armes (corps en CC-BY) |
 | `mesh2motion/gestes` | mouvements humains : courses, coups d'épée, gardes, tirs, chutes |
-| `mesh2motion/humains` | la suite, pas encore dans le jeu : esquives, roulade, fusil, grenade, flottement, mort (CC0) |
+| `mesh2motion/humains` | la suite, pas encore dans le jeu : combat, esquives, fusil, magie, escalade, nage, métiers, morts-vivants (CC0) |
 | `accad/gestes` | captures de mouvement d'acteurs (CC BY 3.0) |
-| `100style/demarches` | démarches de vrais acteurs en boucle : de côté, à reculons, blessé, vieillard, mort-vivant (CC-BY 4.0) |
-| `rocketbox/habitants` | vie courante, de vrais acteurs : parler, boire, s'asseoir, frapper à une porte (MIT) |
+| `100style/demarches` | démarches de vrais acteurs en boucle : de côté, à reculons, accroupi, blessé, ivre, vieillard, mort-vivant (CC-BY 4.0) |
+| `rocketbox/habitants` | vie courante, de vrais acteurs : parler, boire, s'asseoir, travailler, départs, arrêts et demi-tours (MIT) |
