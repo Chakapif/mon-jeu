@@ -140,6 +140,15 @@ func _sol(p: Vector2) -> float:
 	return INF
 
 
+# Sous une butte de terre (lieux/tumulus/butte.gd) : sa collision n'est qu'une peau, un départ
+# dans sa masse ne se voit pas comme un départ dans un obstacle.
+func _enfoui(point: Vector3) -> bool:
+	for construction: Node in get_nodes_in_group("constructions"):
+		if construction.has_method("enfoui") and construction.enfoui(point):
+			return true
+	return false
+
+
 func _dans_l_arene(corps: Node) -> bool:
 	var arene := _scene.get_node_or_null("Galerie")
 	return arene != null and arene.is_ancestor_of(corps)
@@ -149,7 +158,7 @@ func _balayer(nom: String, points: Array[Vector2]) -> void:
 	var courses: Array = []
 	for p in points:
 		var y := _sol(p)
-		if y == INF:
+		if y == INF or _enfoui(Vector3(p.x, y, p.y)):
 			continue
 		for k in 8:
 			courses.append([Vector3(p.x, y + 0.05, p.y), Vector3(cos(k * TAU / 8), 0, sin(k * TAU / 8))])

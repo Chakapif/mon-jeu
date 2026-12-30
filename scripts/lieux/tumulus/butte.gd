@@ -212,6 +212,19 @@ func rayon_au_pied() -> float:
 	return float(fiche["rayon_m"]) + float(fiche["evase_m"])
 
 
+## Vrai si [param point] (dans le monde) est pris dans la masse de terre : ni dans la salle, ni
+## dans le couloir, mais sous l'herbe. Sa collision n'est qu'une peau : rien ne le sait autrement
+## (scripts/test_obstacles.gd ne fait partir personne de là).
+func enfoui(point: Vector3) -> bool:
+	var ici := to_local(point)
+	var r := Vector2(ici.x, ici.z).length()
+	if r >= rayon_au_pied() or r < float(fiche["salle_m"]):
+		return false
+	if ici.z > 0.0 and absf(ici.x) < float(fiche["couloir_m"][0]) / 2.0:
+		return false
+	return hauteur(r) > ici.y + 0.3
+
+
 # Fermé par-dessous : Godot ne taille que des volumes pleins.
 func _dome() -> ArrayMesh:
 	var bruit := FastNoiseLite.new()
