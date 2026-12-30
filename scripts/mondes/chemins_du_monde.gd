@@ -37,3 +37,8 @@ func _poser() -> void:
 
 func _ecarter_le_bas_de_l_escalier() -> void:
 	pass
+
+
+# L'eau à contourner est celle de la forêt.
+func _eau_profonde() -> Dictionary:
+	return {}
