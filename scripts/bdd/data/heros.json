@@ -8,7 +8,7 @@
 		"marteau": {"gauche": [0.0, 0.4, 0.0]},
 		"epee": {"repos": {"vers": [0.05, -0.6, 0.8]}},
 		"dague": {"repos": {"vers": [0.05, -0.45, 0.9]}},
-		"ecu": {"debout": true, "garde": {"main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2}, "dos": [0.0, -0.26, 0.0]},
+		"ecu": {"debout": true, "garde": {"main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2}, "dos": [0.0, -0.26, 0.0], "dos_avec": {"arbalete": [0.0, -0.26, -0.03]}},
 		"bouclier_rond": {"debout": true, "garde": {"main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0]}},
 		"hache": {"repos": {"main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2}},
 		"arbalete": {

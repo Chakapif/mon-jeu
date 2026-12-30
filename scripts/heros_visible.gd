@@ -121,7 +121,13 @@ static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D, modele := "
 		return du_chevalier
 	var fiche: Dictionary = heros._fiche["bouclier_au_dos"]
 	var place: Array = fiche["place"]
-	var ecart: Array = heros._prises.get(modele.get_file().get_basename(), {}).get("dos", [0.0, 0.0, 0.0])
+	var prise: Dictionary = heros._prises.get(modele.get_file().get_basename(), {})
+	var ecart: Array = prise.get("dos", [0.0, 0.0, 0.0])
+	# Une arme le fait se cambrer en visant : le bas d'un grand bouclier le toucherait.
+	var arme := heros.get_parent().get_node_or_null("Equipement_arme") as BoneAttachment3D
+	if arme != null and arme.get_child_count() > 0 and prise.has("dos_avec"):
+		var nom := arme.get_child(0).scene_file_path.get_file().get_basename().trim_suffix("_neant")
+		ecart = prise["dos_avec"].get(nom, ecart)
 	var degres: Array = fiche["degres"]
 	return Transform3D(Basis.from_euler(Vector3(degres[0], degres[1], degres[2]) * PI / 180.0),
 		(_vecteur(place) + _vecteur(ecart)) / float(heros._fiche["echelle_objets"]))
