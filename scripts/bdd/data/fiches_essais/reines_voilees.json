@@ -5,7 +5,7 @@
 	"ou": "Les terres du Nord, derrière la porte du nord de la muraille : au bout du défilé.",
 	"lieu": [-75, 0.3, -150],
 	"comment": "« Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.",
-	"trace": "\\[paysage\\] reine voilée posée",
+	"trace": "\\[paysage\\] grande reine posée",
 	"reglages": [
 		{ "nom": "Places, caps et hauteur dans l'eau", "fichier": "scripts/bdd/data/mondes/nord/lieux.json" },
 		{ "nom": "Le bras de mer et son gué", "fichier": "scripts/bdd/data/mondes/nord/relief.json" },
@@ -15,5 +15,6 @@
 	"issue": 539,
 	"passer_au_jeu": "Comme les terres du Nord (fiche « pays_du_nord ») : elles n'existent que derrière la muraille de la carte d'essai.",
 	"noeud": "",
-	"systeme": "pays_du_nord"
+	"systeme": "pays_du_nord",
+	"f1": "decor/nature"
 }
