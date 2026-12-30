@@ -130,7 +130,8 @@ func _tester_les_cartes() -> void:
 	for carte: String in Cartes.CARTES:
 		var reglages: String = Cartes.CARTES[carte]["reglages"]
 		Catalogue.choisir_reglages(reglages)
-		var allume := reglages == "essai" or reglages.begins_with("essai+mondes/")
+		# Le grand siège est un combat : pas de repas (mondes/grand_siege/systemes.json).
+		var allume := reglages.begins_with("essai") and not reglages.ends_with("grand_siege")
 		_verifier(Catalogue.systeme_actif(Repas.SYSTEME) == allume, "%s : %s" % [carte, "allumé" if allume else "éteint"])
 
 

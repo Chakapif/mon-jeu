@@ -72,9 +72,14 @@ func _ready() -> void:
 	_pv_max_vus = _personnage.obtenir_pv_max()
 	_personnage.pv_change.connect(_sur_pv)
 	_creer_la_barre()
-	var provisions := Provisions.new()
-	add_child(provisions)
-	provisions.configurer(reglages.get("posees", []), _noter)
+	# Les places des portions sont celles de la carte d'essai, pas d'un autre monde.
+	var carte: String = get_node("/root/Sauvegarde").carte
+	if carte == "essai":
+		var provisions := Provisions.new()
+		add_child(provisions)
+		provisions.configurer(reglages.get("posees", []), _noter)
+	else:
+		_noter("aucune portion posée sur la carte « %s » : leurs places sont celles de la carte d'essai" % carte)
 
 
 static func actif() -> bool:
