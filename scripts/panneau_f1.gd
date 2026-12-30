@@ -8,6 +8,7 @@ extends CanvasLayer
 ## chaque système et de chaque réglage qui diffère de la carte de jeu.
 ## Les lieux sont dans bdd/data/lieux.json.
 
+const Metiers := preload("res://scripts/metiers.gd")
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
@@ -121,6 +122,12 @@ func _ready() -> void:
 		var maison := _rangee("Construire (H)")
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
+	if Catalogue.systeme_actif(Metiers.SYSTEME):
+		var metiers := _rangee("Métiers : dépecer et forger")
+		_bouton(metiers, "MatieresDeMetier", "+%d de chaque matière" % MATERIAUX, matieres_de_metier)
+		_bouton(metiers, "MaitreDesMetiers", "Maître des deux métiers", maitre_des_metiers)
+		_bouton(metiers, "OublierLesMetiers", "Redevenir apprenti", oublier_les_metiers)
+		_bouton(metiers, "AllerALEnclume", "Aller à l'enclume", aller_a_l_enclume)
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
@@ -333,6 +340,32 @@ func materiaux() -> void:
 	for id: String in ["buche", "pierre"]:
 		_joueur.inventaire.ajouter(id, MATERIAUX)
 		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+## De quoi forger, sans dépecer, couper ni miner.
+func matieres_de_metier() -> void:
+	for recette: Dictionary in Metiers.reglages("forgeron")["recettes"]:
+		for id: String in recette["matieres"]:
+			if _joueur.inventaire.compter(id) < MATERIAUX:
+				_joueur.inventaire.ajouter(id, MATERIAUX)
+				get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+func maitre_des_metiers() -> void:
+	for metier: String in Metiers.NOMS:
+		Metiers.gagner(self, metier, int(Metiers.reglages(metier)["rangs"][-1]["points"]))
+
+
+func oublier_les_metiers() -> void:
+	get_node("/root/Sauvegarde").compte.erase(Metiers.COMPTE)
+	get_node("/root/Debug").noter("metier", "points des métiers effacés, panneau F1")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func aller_a_l_enclume() -> void:
+	var enclume := get_tree().current_scene.get_node_or_null("EnclumeDuForgeron") as Node3D
+	if enclume != null:
+		aller(Vector2(enclume.global_position.x, enclume.global_position.z - 2.0))
 
 
 func reprendre_la_maison() -> void:

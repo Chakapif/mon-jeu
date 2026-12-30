@@ -104,6 +104,8 @@ func forme_pour(point: Vector2) -> String:
 				return "ennemi"
 			_butin.Vise.CORPS:
 				return "fouille" if _butin.a_portee(_butin.corps_sous(point)) else "normal"
+			_butin.Vise.DEPOUILLE:
+				return "fouille"
 			_butin.Vise.OBJET:
 				return "fouille" if ToucheFouiller.sous(_butin, point).a_portee() else "normal"
 		return "normal"
