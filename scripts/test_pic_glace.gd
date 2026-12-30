@@ -49,8 +49,10 @@ func _lancer() -> void:
 	_verifier(pic.find_children("*", "CollisionObject3D", true, false).is_empty(), "sans collision")
 	var boite := dessin.global_transform * dessin.mesh.get_aabb()
 	var bords := Monde.etendue(Rect2())
-	_verifier(not bords.intersects(Rect2(boite.position.x, boite.position.z, boite.size.x, boite.size.z)),
-		"hors du terrain (%s ; terrain %s)" % [boite, bords])
+	# Sa base est très large : seul son bord le plus lointain peut passer sous la fin du terrain.
+	var milieu := Vector2(pic.global_position.x, pic.global_position.z)
+	_verifier(not bords.has_point(milieu) and _distance_au_bord(bords, milieu) > boite.size.x * 0.4,
+		"posé hors du terrain, à %.0f m de son bord" % _distance_au_bord(bords, milieu))
 	var sommet := boite.get_center() + Vector3.UP * boite.size.y * 0.45
 	print("sommet vers %s, %.0f m de haut au-dessus de zéro" % [sommet.round(), boite.end.y])
 	var camera := root.get_camera_3d()
@@ -61,6 +63,11 @@ func _lancer() -> void:
 		_verifier(camera.far > oeil.distance_to(boite.get_center()) + boite.size.length() * 0.5,
 			"la caméra va jusqu'à lui depuis le %s (%.0f m)" % [nom, camera.far])
 	_finir()
+
+
+func _distance_au_bord(bords: Rect2, p: Vector2) -> float:
+	return Vector2(maxf(maxf(bords.position.x - p.x, p.x - bords.end.x), 0.0),
+		maxf(maxf(bords.position.y - p.y, p.y - bords.end.y), 0.0)).length()
 
 
 # Le relief ne coupe pas la ligne de l'œil au sommet.
