@@ -54,6 +54,8 @@ func _sujet(i: int, s: Dictionary) -> int:
 	for n in int(s.get("images", 60)):
 		await process_frame
 	print("planche : %s ouverte en %.1f s" % [scene, (Time.get_ticks_msec() - t) / 1000.0])
+	if s.get("lumiere", true):
+		_eclairer(current_scene)
 	var nom := String(s.get("nom", "sujet%d" % i)).validate_filename()
 	var vues: Array = s.get("vues", [])
 	if vues.is_empty():
@@ -82,6 +84,26 @@ func _sujet(i: int, s: Dictionary) -> int:
 			await process_frame
 		pire = maxi(pire, _photo("%s/%s-%s.jpg" % [_dossier, nom, p[0].validate_filename()]))
 	return pire
+
+
+## Une scène seule (un coffre, un décor) n'a souvent ni soleil ni ciel : la photo n'en montrerait que l'ombre.
+## Un soleil et une lumière ambiante neutres, seulement s'il n'y en a aucun (« lumiere »: false pour s'en passer).
+func _eclairer(scene: Node) -> void:
+	if not scene is Node3D or not scene.find_children("*", "DirectionalLight3D", true, false).is_empty():
+		return
+	var soleil := DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-50, 35, 0)
+	soleil.shadow_enabled = true
+	scene.add_child(soleil)
+	if scene.find_children("*", "WorldEnvironment", true, false).is_empty():
+		var monde := WorldEnvironment.new()
+		monde.environment = Environment.new()
+		monde.environment.background_mode = Environment.BG_COLOR
+		monde.environment.background_color = Color(0.32, 0.36, 0.42)
+		monde.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		monde.environment.ambient_light_color = Color(0.75, 0.78, 0.85)
+		monde.environment.ambient_light_energy = 0.6
+		scene.add_child(monde)
 
 
 func _vecteur(t: String) -> Vector3:
