@@ -10,7 +10,7 @@ extends SceneTree
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun ;
 ## « -- graine=20 » : d'autres tirages. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
-## tours=0.8 entrent=5 grimpe=5 feux=0 » : pour doser, sans toucher aux données (voir _doser).
+## tours=0.8 entrent=5 grimpe=5 feux=0 potions=8 » : pour doser, sans toucher aux données (voir _doser).
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
@@ -50,7 +50,7 @@ func _tout() -> void:
 			premiere = d.trim_prefix("graine=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
-		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "feux"]:
+		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "feux", "potions"]:
 			if d.begins_with(quoi + "="):
 				_dose[quoi] = d.trim_prefix(quoi + "=").to_float()
 	var bilans := {}
@@ -137,6 +137,8 @@ func _doser(r: Dictionary) -> void:
 				r["coups"]["tours_s"] = r["coups"]["tours_s"].map(func(s: float) -> float: return s * valeur)
 			"entrent":
 				r["suite"]["entrent_s"] = valeur
+			"potions":
+				r["heros"]["objets"]["potion_vie"] = int(valeur)
 			"grimpe":
 				r["echelles"]["un_grimpeur_s"] = valeur
 			"vie":
