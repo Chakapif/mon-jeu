@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_partie_de_main.gd
 ## Quatre parties enregistrées par main 779f12996, avant les caractéristiques, avec ce que
 ## ce jeu-là en relisait (outils/ecrire_parties_de_main.gd). Tout doit être pareil, à la
-## tendance des objets près. Puis l'aller-retour : enregistrée, relue, enregistrée, rien ne
+## tendance des objets et à la place de la longue-vue près. Puis l'aller-retour : enregistrée, relue, enregistrée, rien ne
 ## bouge. Le jeu ne lit que des copies.
 
 const Butin := preload("res://scripts/butin.gd")
@@ -67,6 +67,15 @@ func _tester(nom: String) -> void:
 	var de_main: Dictionary = JSON.parse_string(texte)
 	var temoin: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PartieDeMain.fichier(nom).replace(".json", ".etat.json")))
 	_verifier(int(de_main["version"]) == 5 and de_main == PartieDeMain.sans_tendance(de_main), "enregistrée par un jeu sans tendances")
+	var voulu: Dictionary = temoin["etat"]
+	var longue_vue := PartieDeMain.reprendre_l_arme(voulu, voulu["quantites"], voulu["sac"])
+	if longue_vue != "":
+		voulu["equipement"]["longue_vue"] = longue_vue
+		var a_lui: Dictionary = de_main["partie"]["joueur"]
+		PartieDeMain.reprendre_l_arme(a_lui["personnage"], a_lui["inventaire"], de_main["partie"]["places_sac"])
+		a_lui["inventaire"][longue_vue] = a_lui["inventaire"].get(longue_vue, 0.0) + 1.0
+		a_lui["longue_vue_a_sa_place"] = longue_vue
+		print("  la longue-vue va à sa place, %s revient en main" % voulu["equipement"]["arme"])
 	var copie := FileAccess.open(COPIE, FileAccess.WRITE)
 	copie.store_string(texte)
 	copie.close()
@@ -75,7 +84,7 @@ func _tester(nom: String) -> void:
 	var ici: Dictionary = de_main["partie"]["position"]
 	_verifier(lu["reussite"] and lu["position"] == Vector3(ici["x"], ici["y"], ici["z"]), "relue, à la même place")
 	var etat := PartieDeMain.etat(_joueur, _auto)
-	var ecarts := PartieDeMain.ecarts(temoin["etat"], PartieDeMain.sans_tendance(etat))
+	var ecarts := PartieDeMain.ecarts(voulu, PartieDeMain.sans_tendance(etat))
 	_verifier(ecarts.is_empty(), "niveau %d, %d objets portés, %d cases au sac, %d au coffre, %d points mis et %d restants, %d pièces : rien n'a changé %s" % [
 		etat["niveau"], etat["equipement"].size(), etat["sac"].size(), etat["coffre"].size(), etat["points_mis"],
 		etat["points_restants"], etat["argent"], ecarts])
@@ -103,7 +112,7 @@ func _tester(nom: String) -> void:
 	# Un jeu où le système est éteint, comme main, relit cette partie sans perdre un objet.
 	Catalogue.forcer_systeme("caracteristiques", false)
 	lu = _relire()
-	ecarts = PartieDeMain.ecarts(temoin["etat"], PartieDeMain.sans_tendance(PartieDeMain.etat(_joueur, _auto)))
+	ecarts = PartieDeMain.ecarts(voulu, PartieDeMain.sans_tendance(PartieDeMain.etat(_joueur, _auto)))
 	_verifier(lu["reussite"] and ecarts.is_empty(), "relue caractéristiques éteintes : tout y est %s" % [ecarts])
 	Catalogue.forcer_systeme("caracteristiques", true)
 
