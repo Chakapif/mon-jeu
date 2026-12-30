@@ -351,8 +351,7 @@
 				{
 					"id": "benkei",
 					"fiche": "benkei",
-					"texte": "Le duel du pont : bats le moine aux sept armes",
-					"retour": "/monde"
+					"texte": "Le duel du pont : bats le moine aux sept armes"
 				},
 				{
 					"id": "orages",
@@ -539,8 +538,8 @@
 				{
 					"id": "image",
 					"fiche": "reglages_image",
-					"texte": "Échap, Options : change la qualité de l'image",
-					"sans_bouton": true
+					"texte": "En forêt, Échap, Options : change la qualité de l'image",
+					"commande": "/lieu foret"
 				},
 				{
 					"id": "loup",

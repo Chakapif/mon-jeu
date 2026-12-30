@@ -116,8 +116,8 @@ func _lancer() -> void:
 	var chat: Node = get_first_node_in_group("terminal")
 	var depart := heros.global_position
 	for ligne: Dictionary in _panneau.liste.lignes.duplicate():
-		if ligne["commande"] in ["/lieu siege", "/garm"]:
-			continue  # une autre carte, un autre monde : essayés à la fin
+		if ligne["commande"] in ["/lieu siege", "/garm", "/benkei"]:
+			continue  # une autre carte, un autre monde : le siège s'essaie à la fin, les deux duels ont leur test
 		var bouton := _panneau._contenu.get_node(ligne["id"]).get_node_or_null("Aller") as Button
 		if bouton == null:
 			_verifier(essai.any(func(l: Dictionary) -> bool: return l["id"] == ligne["id"] and (l.get("sans_bouton", false) or fiches.get(l.get("fiche", ""), {}).has("sans_bouton"))), "%s : pas de bouton, et c'est voulu" % ligne["id"])
