@@ -150,6 +150,7 @@
 	"elephants_guerre": true,
 	"gobelin_voleur": true,
 	"lieu_feux": true,
+	"lieu_tumulus": true,
 	"camera_dos_au_mur": true,
 	"choix_allumes": true,
 	"commandes_groupees": true,
