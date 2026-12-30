@@ -240,13 +240,14 @@ func _tester_la_partie_rouverte_sans_hasard() -> void:
 			break
 		_butin.fouiller(vide)
 		await _images(2)
-	_verifier(vide.butin.is_empty() and GainsFixes.deja(_donnees, vide.source()), "sans hasard : vidé par ce héros")
+	var source: String = vide.source()  # le coffre disparaît avec la carte
+	_verifier(vide.butin.is_empty() and GainsFixes.deja(_donnees, source), "sans hasard : vidé par ce héros")
 	_sauvegarde.chemin = FICHIER
 	_verifier(_sauvegarde.sauvegarder(Vector3.ZERO, _donnees), "partie écrite")
 	change_scene_to_file(Cartes.ACCUEIL)
 	await _images(10)
 	_donnees.reinitialiser()
-	_verifier(_sauvegarde.charger(_donnees)["reussite"] and GainsFixes.deja(_donnees, vide.source()), "relue : le héros sait l'avoir ouvert")
+	_verifier(_sauvegarde.charger(_donnees)["reussite"] and GainsFixes.deja(_donnees, source), "relue : le héros sait l'avoir ouvert")
 	await _ouvrir_la_carte("essai")
 	vide = root.get_node(chemin)
 	var pleins := get_nodes_in_group("coffres").filter(func(c: Node) -> bool: return c != vide)
