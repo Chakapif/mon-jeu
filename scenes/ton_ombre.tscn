@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fantome_heros.tscn" id="1_fantome"]
+[ext_resource type="Script" path="res://scripts/boss_final/sorcier/ton_ombre.gd" id="2_ombre"]
+
+[node name="TonOmbre" instance=ExtResource("1_fantome")]
+script = ExtResource("2_ombre")
+id_pnj = "ton_ombre"
