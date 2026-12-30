@@ -5,6 +5,14 @@
 		{"apres": 11, "pnj": ["pnj_marchand", "pnj_maitre_d_armes"], "qui": "Gaspard et Roland"},
 		{"apres": 14, "pnj": ["pnj_enchanteresse"], "qui": "Mélusine"}
 	],
+	"_pas_su": "Ce que le pilote ne sait pas jouer : l'étape est « pas essayé », pas « bloquée ».",
+	"pas_su": {
+		"gardien_orages": "le gardien des orages : seule la foudre le fend (lances à planter), le pilote ne sait pas",
+		"garm": "Garm : l'étrangler avec sa chaîne, le pilote ne sait pas",
+		"roi_du_tumulus": "le roi du tumulus : le pilote ne sait pas entrer ni le combat",
+		"aux_ruines.gd": "l'entrée chez Garm (aux_ruines.gd) : le pilote ne sait pas",
+		"aller_au_lieu.gd": "l'entrée d'un lieu (aller_au_lieu.gd, le tumulus) : le pilote ne sait pas"
+	},
 	"etapes": [
 		{"numero": 0, "titre": "Le réveil", "type": "reveil"},
 		{"numero": 1, "titre": "Trois tas d'os", "ids": ["quete_trois_tas_d_os", "quete_premiers_os", "quete_squelettes"]},
