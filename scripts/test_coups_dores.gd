@@ -15,7 +15,7 @@ const CoupDore := preload("res://scripts/coup_dore.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const JOUEUR := "res://scenes/player.tscn"
 ## Ce qui dit qu'un coup est doré.
-const DORE := ["\"parer\"", "Coups.jaune(", "_jaune", "jaune: bool", "sorte == \"jaune\"", "\"jaune\""]
+const DORE := ["\"parer\"", "Coups.jaune(", "_jaune", "jaune: bool", "sorte == \"jaune\"", "\"jaune\"", "d'or", "doré", "dorée"]
 ## Ce qui dit qu'il blesse le héros.
 const BLESSE := ["bloque_le_coup(", "recevoir_degats(", "recevoir_part_de_vie(", "punitions.appliquer(",
 	"punir(", "_blesser(", "stats.blesser("]
@@ -104,7 +104,7 @@ func _la_liste() -> void:
 		print("    %s : %s" % [chemin.trim_prefix("res://scripts/"), resultat])
 	for chemin: String in _fichiers("res://scripts/bdd/data", ".json"):
 		var texte := FileAccess.get_file_as_string(chemin)
-		if "\"geste\": \"parer\"" in texte or "\"geste_du_heros\": \"parer\"" in texte:
+		if "\"geste\": \"parer\"" in texte or "\"geste_du_heros\": \"parer\"" in texte or "D'or" in texte or "d'or" in texte:
 			print("    %s : coups dorés en données, joués par leur code (zones ou appels ci-dessus)" % chemin.trim_prefix("res://scripts/"))
 	print("    ÉTOURDI LISTE : %d étourdissent, %d n'étourdissent pas, %d ne font que dessiner l'or" % [etourdissent, rouges.size(), dessins])
 	_verifier(rouges.is_empty(), "toutes les attaques dorées qui blessent étourdissent (%d à faire : %s)" % [rouges.size(), rouges])
