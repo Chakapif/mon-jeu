@@ -212,12 +212,11 @@ func _peut_marcher(pnj: CharacterBody3D) -> bool:
 				bibliotheque.add_animation(nom, geste)
 	if not bibliotheque.get_animation_list().is_empty():
 		pnj.lecteur.add_animation_library(BIBLIOTHEQUE, bibliotheque)
-	elif pnj.lecteur.root_node == pnj.lecteur.get_path_to(modele):  # un corps de KayKit
-		AnimationsKayKit.charger(pnj.lecteur, modele, BIBLIOTHEQUE, [MARCHES[0]], [MARCHES[0]],
-			AnimationsKayKit.FICHIERS_ANIMATIONS, false)
-	else:
+	# Sinon la marche de KayKit : un habitant a les mêmes noms d'os (gestes_realistes.gd).
+	elif not AnimationsKayKit.charger(pnj.lecteur, modele, BIBLIOTHEQUE, [MARCHES[0]], [MARCHES[0]],
+			AnimationsKayKit.FICHIERS_ANIMATIONS, false):
 		pnj.lecteur.add_animation_library(BIBLIOTHEQUE, bibliotheque)  # vide : il ne viendra pas
-	var lue := pnj.lecteur.get_animation_library(BIBLIOTHEQUE)
+	var lue := pnj.lecteur.get_animation_library(BIBLIOTHEQUE) if pnj.lecteur.has_animation_library(BIBLIOTHEQUE) else null
 	return lue != null and not lue.get_animation_list().is_empty()
 
 
