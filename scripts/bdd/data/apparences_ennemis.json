@@ -42,7 +42,9 @@
 		"fumee": 0.6
 	},
 	"squelette_chevalier": {
-		"modele": "res://assets/creatures/squelettes/squelette-bouclier.glb",
+		"nom": "Chevalier maudit",
+		"description": "Grand, en armure presque noire, un marteau de guerre dans le dos. Il le prend pour frapper. Il résiste aux sorts de zone et prévient son gros coup.",
+		"modele": "res://assets/creatures/chevaliers/chevalier-maudit.glb",
 		"armes_dans_le_modele": true
 	},
 	"squelette_golem": {

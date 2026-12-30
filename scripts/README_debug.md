@@ -245,7 +245,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[sorts]` | rangé dans la barre, de quelle case à quelle case |
 | `[barre]` | objet posé dans la barre d'objets, ou utilisé depuis elle |
 | `[cible]` | choisie avec Tab ou au clic gauche, à quelle distance |
-| `[vol]` | décollage, fin du vol |
+| `[vol]` | décollage, fin du vol, dash en vol, bilan du vol de combat |
 | `[porte]` | ouverte, refermée |
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
@@ -511,6 +511,26 @@ Une fois par seconde, une deuxième ligne `[PERF]` sépare les temps (`temps_ima
 - `carte` au-dessus de 16 : trop de choses à dessiner. Les trois autres ensemble au-dessus de 16 : trop de calculs.
 - `t_process`, sur la première ligne, contient l'attente de l'écran : il ne dit pas qui est lent.
 
+Quand une image dépasse 50 ms, une ligne `[lenteur]`, une par seconde au plus (`lenteur.gd`), dit
+ce qu'il y avait à ce moment-là :
+
+```
+[lenteur] image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas ; 6 image(s) lente(s) en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds, 55 paires ; calcul témoin 0.21 à 0.50 ms, d'habitude 0.06 ; mémoire libre du PC 900 Mo
+```
+
+- `calcul témoin` : toujours le même petit calcul, le plus court et le plus long de cinq essais. Aussi
+  rapide que d'habitude, c'est le jeu qui a trop à faire. Plus lent dans la même proportion que le
+  reste, c'est le PC qui a ralenti. Rapide au mieux et lent au pire, un autre programme prend le
+  processeur par moments.
+- `en 8 pas` : la physique rattrape son retard, et rallonge encore l'image.
+
+Un fichier lu pour la première fois en plein jeu a sa ligne (`lectures_disque.gd`), si l'image a
+attendu plus de 50 ms ; la durée de chacun est un maximum :
+
+```
+[disque] 8 fichier(s) lu(s) en 2960 ms au plus, tout le jeu a attendu : os_0.ogg 820, chop.ogg 640, …
+```
+
 ## Ce qui change
 
 `debug_evenements.gd` regarde quatre fois par seconde et n'écrit que les changements :
@@ -614,12 +634,28 @@ combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une co
 déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
 
+`/souris` prend, déplace et tourne (molette) ce qui est posé, avec un aperçu vert ou rouge (`scripts/souris_maquette.gd`,
+test : `scripts/test_souris_maquette.gd`).
+
 Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
-`/poser maison` au point visé, `/poser maison 26 159 90` à un endroit précis, `/retirer`
-(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`. Par la porte :
-`poser` et `poser_retirer`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
+`/poser maison` au point visé, `/poser maison 24 16 2` (façade, profondeur, étages, en mètres, 24 m et deux
+étages au plus), `/poser maison max`, `/poser maison x=26 z=159 angle=90` à un endroit précis, `/retirer`
+(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`, `/deplacer`, `/tourner 45`,
+`/agrandir 1.5` (dans les bornes de chaque modèle ; une maison garde sa taille). Par la porte :
+`poser`, `poser_retirer`, `poser_deplacer`, `poser_tourner`, `poser_agrandir`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
 partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
 ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
+
+### Changer une valeur en jouant
+
+Système `valeurs_en_direct`, carte d'essai (`scripts/valeurs_en_direct.gd`, bornes dans `data/valeurs_en_direct.json`).
+`/ennemi vie 2` double la vie de l'ennemi choisi, `/ennemi vitesse 0.5 squelettes` ralentit une sorte, y compris ceux qui
+viendront (`tous` : tous les ennemis). On change `vie`, `vitesse` et `degats`, toujours en nombre de fois la valeur
+d'origine. `/ennemi` dit ce qui est changé, `/ennemi normal` remet tout. `/lumiere 0.5` assombrit la carte, `/lumiere 1` la
+remet. Par la porte : `ennemi` et `lumiere`. Le journal garde l'ancienne et la nouvelle valeur (catégorie `valeurs`) ; rien
+d'autre n'est écrit, et tout redevient normal au chargement de la carte.
+Ni la vitesse ni les dégâts ne se changent pour tous : Cethiel et le fantôme gardent la force de leurs coups, le gobelin
+voleur son allure ; le chat le dit.
 
 Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
 les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,

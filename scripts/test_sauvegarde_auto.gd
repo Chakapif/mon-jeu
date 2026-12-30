@@ -377,9 +377,16 @@ func _tester_quittee_en_combat() -> void:
 	auto.sauvegarder(ICI, parti)
 	_verifier(_lire().get("quitter_tue") == true, "la marque est écrite")
 	auto.demarrer()
+	_verifier(not auto.mort_en_quittant and joueur.personnage.obtenir_niveau() == 8 and auto._position_relue == null,
+		"le jeu s'est arrêté net : rien n'est perdu, retour au départ")
+	auto.quitter_tue = true
+	auto._part_expres = true
+	auto.sauvegarder(ICI, parti)
+	auto._part_expres = false
+	auto.demarrer()
 	var neuf := Joueur.new()
 	_verifier(joueur.personnage.obtenir_niveau() == 1
-		and joueur.inventaire.vers_dictionnaire() == neuf.inventaire.vers_dictionnaire(), "relue, elle fait tout perdre")
+		and joueur.inventaire.vers_dictionnaire() == neuf.inventaire.vers_dictionnaire(), "quittée exprès puis relue, elle fait tout perdre")
 	neuf.free()
 	_verifier(auto.mort_en_quittant and auto._position_relue == null
 		and joueur.personnage.obtenir_pv() == joueur.personnage.obtenir_pv_max(), "retour au départ, tous les PV")
@@ -387,6 +394,7 @@ func _tester_quittee_en_combat() -> void:
 	_verifier(not _lire().has("quitter_tue"), "payée une fois, elle a disparu")
 	var abimee := _relire_tout()
 	abimee["partie"]["quitter_tue"] = "oui"
+	abimee["partie"]["quitte_expres"] = true
 	_ecrire(abimee)
 	auto.demarrer()
 	_verifier(not auto.mort_en_quittant and joueur.personnage.obtenir_niveau() == 8, "une marque abîmée ne coûte rien")

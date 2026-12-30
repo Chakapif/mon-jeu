@@ -149,11 +149,20 @@ func _physics_process(delta: float) -> void:
 	if direction.y < 0.0 and _se_poser(delta):
 		return
 	_joueur.move_and_slide()
+	_rester_dans_les_limites()
 	var chevalier: Node3D = _joueur.knight
 	chevalier.rotation.y = lerp_angle(chevalier.rotation.y, _joueur.cap,
 		clampf(_joueur.vitesse_rotation * delta, 0.0, 1.0))
 	if direction.y < 0.0 and _joueur.get_slide_collision_count() > 0:
 		eteindre()  # posé : seul le terrain l'arrête
+
+
+# Une carte à part peut borner le vol (longue_vue.json, « vol_min », « vol_max »).
+func _rester_dans_les_limites() -> void:
+	var bas: Array = reglages["vol_min"]
+	var haut: Array = reglages["vol_max"]
+	if bas.size() == 3 and haut.size() == 3:
+		_joueur.global_position = _joueur.global_position.clamp(Vector3(bas[0], bas[1], bas[2]), Vector3(haut[0], haut[1], haut[2]))
 
 
 # Un appui bref est un saut ordinaire (player.gd). Tenu, il décolle. Pendant un vol de
@@ -213,9 +222,9 @@ func changer_la_vitesse(crans: float) -> void:
 
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
-	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nClic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % [
+	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nMaintenir clic gauche : tourner la vue%s   ·   Maintenir clic droit : viser\nClic droit : fouiller, ouvrir, parler   ·   Molette : zoom   ·   %s : la ranger" % [
 		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
-		roundi(vitesse), _touche_pour_ranger()]
+		roundi(vitesse), " et le vol" if etat == Etat.VOL else "", _touche_pour_ranger()]
 
 
 # La case de la barre d'objets où elle se trouve, sinon une arme du sac.

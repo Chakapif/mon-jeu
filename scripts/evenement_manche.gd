@@ -28,6 +28,7 @@ const HATE := 0.05  # /kill pendant une scène : elle va vingt fois plus vite, j
 const Vagues := preload("res://scripts/vagues.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 
@@ -55,6 +56,7 @@ var _portail: Portail
 var _sorcier: Sorcier
 var _tour := 0  # change à chaque manche : une suite d'actions périmée s'arrête
 var _en_cours := false
+var _scene_jouee := ""  # le nom de la scène, tant que _en_cours
 var _barriere: Barriere
 var _attaques_suspendues := false
 var _sans_compter := false
@@ -85,6 +87,7 @@ func _ready() -> void:
 	if Assaut.actif():  # vagues de Luthien : quitter en plein combat ne sauve de rien
 		reprise_imposee = true
 	add_to_group("evenement_manche")
+	PasserLaScene.proposer(self)
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -170,7 +173,9 @@ func numero_de_manche() -> int:
 	var source := get_tree().get_first_node_in_group("vagues")
 	if source != null and int(source.get("numero")) > 0:
 		return source.numero
-	return memoire.manche
+	# Vagues de Luthien : la partie sait si une vague est en cours. Sans elle, le combat
+	# en mémoire est celui d'une partie perdue.
+	return 0 if Assaut.actif() else memoire.manche
 
 
 ## Vrai depuis la victoire sur le dragon volant, jusqu'à la prochaine mort.
@@ -289,8 +294,14 @@ func _reprise() -> bool:
 	return reprise_imposee or bool(_fiche.get("reprise", false))
 
 
+## Un essai est arrêté (/dragons) : plus de dragons, plus d'îles, sauf celles qui étaient déjà
+## là. [param acquis] : ce que la mémoire gardait avant lui.
+func finir_l_essai(acquis: Dictionary) -> void:
+	_tout_oublier(acquis)
+
+
 ## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
-func _tout_oublier() -> void:
+func _tout_oublier(acquis := {}) -> void:
 	# La carte a pu être quittée pendant la scène de la mort.
 	if not is_inside_tree():
 		memoire.acquis = {}
@@ -300,7 +311,7 @@ func _tout_oublier() -> void:
 	if numero == 0:
 		numero = int(source.get("numero")) if source != null else memoire.manche
 	_victoire = false
-	memoire.acquis = {}
+	memoire.acquis = acquis
 	memoire.oublier_la_manche(numero)
 	_commencer()
 
@@ -430,6 +441,7 @@ func _jouer_etape(numero: int) -> void:
 	_noter("étape %d, manche %d" % [numero, memoire.manche])
 	var etape: Dictionary = _fiche["etapes"][numero]
 	_en_cours = true
+	_scene_jouee = "l'arrivée de Cethiel" if etape.get("protege", false) else ""
 	if etape.get("protege", false):
 		_proteger(true)
 		# Filet : même si la scène s'interrompt sur une erreur, on redevient mortel.
@@ -445,6 +457,7 @@ func _jouer_etape(numero: int) -> void:
 	if numero + 1 >= _fiche["etapes"].size():
 		_retenir(false)
 	memoire.enregistrer()
+	PasserLaScene.fin(self)
 	etape_finie.emit(numero)
 
 
@@ -777,6 +790,22 @@ func scene_en_cours() -> bool:
 	return _en_cours
 
 
+## Pour passer_la_scene.gd : la scène que le joueur peut passer.
+func scene_a_passer() -> String:
+	return _scene_jouee if _en_cours else ""
+
+
+## Il la passe : le sorcier se tait.
+func scene_passee() -> void:
+	_taire_la_voix()
+
+
+## Le dragon volant tourne au loin : il attend la fin.
+func a_figer() -> Array:
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	return [dragon] if dragon != null else []
+
+
 func _fin_de_protection(tour: int) -> void:
 	if tour == _tour:
 		_proteger(false)
@@ -996,7 +1025,7 @@ func _avancer_le_cycle() -> void:
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
 	var arrive := _corps_du_boss()
-	if arrive != null and not _est_mort(boss) and not arrive.has_meta("vie_reglee"):
+	if arrive != null and not _est_mort(boss) and arrive.get_meta("vie_reglee", 0.0) != _part_du_duel():
 		_regler_la_vie(arrive)
 	# À chaque image : la barrière peut avoir été posée par la scène, et le
 	# tremplin n'apparaître qu'après les îles.
@@ -1004,7 +1033,8 @@ func _avancer_le_cycle() -> void:
 	if _barriere == null and memoire.etat.get("phase", "combat") == "combat":
 		_fermer_le_chemin()
 	# Dragon volant mort, le sorcier ne relèvera plus le boss (_sur_atterrissage).
-	if _est_mort(_cycle().get("dragon", "dragon_volant")) \
+	# À deux, elle ne se relève jamais : un seul long combat (duel_dragons.gd).
+	if _duel() != null or _est_mort(_cycle().get("dragon", "dragon_volant")) \
 			and Catalogue.systeme_actif("vie_selon_niveau"):
 		_achever_le_boss()
 	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
@@ -1152,6 +1182,7 @@ func _suivre_les_gardiens() -> void:
 	if gardiens != null:
 		gardiens.renfort_vie = _renfort("vie_par_vague")
 		gardiens.force = _renfort("degats_par_vague")
+		gardiens.garder_les_gagnees = _duel() != null
 		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
 
 
@@ -1163,6 +1194,8 @@ func _preparer_le_tremplin(combat: bool) -> void:
 		for noeud in iles.get_children():
 			if "vol_de_combat" in noeud:
 				noeud.vol_de_combat = combat
+				if _duel() != null:
+					noeud.reglages_propres["duree_combat"] = _duel().vol.reglage("duree_s")
 				noeud.eteint = combat and not _boss_vaincu()
 				if not noeud.refuse.is_connected(_dire_pourquoi):
 					noeud.refuse.connect(_dire_pourquoi)
@@ -1254,6 +1287,15 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 		return
 	if _vol_refuse or not _boss_vaincu():
 		return
+	if _duel() != null:
+		if _est_mort(_cycle().get("dragon", "dragon_volant")):
+			memoire.etat["phase"] = "combat"  # le cycle conclut sur la victoire
+			memoire.enregistrer()
+		else:
+			var bord := get_tree().get_first_node_in_group(String(_fiche["repere"]["groupe"])) as Node3D
+			if bord != null:
+				_duel().vol.apres_un_vol(bord.global_position)
+		return
 	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle
 	# conclut sur la victoire.
 	if Catalogue.systeme_actif("vie_selon_niveau") \
@@ -1263,6 +1305,7 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 		return
 	var tour := _tour
 	_en_cours = true
+	_scene_jouee = "le retour de Cethiel"
 	_preparer_le_tremplin(true)  # éteint dès maintenant : le boss va revenir
 	_proteger(true)
 	get_tree().create_timer(PROTECTION_MAX_S * allure, false).timeout.connect(_fin_de_protection.bind(tour))
@@ -1301,6 +1344,7 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 	if not _est_mort(_cycle().get("dragon", "dragon_volant")):
 		_faire(["viser", "pied_escalier_iles", 15.0], false)
 		_faire(["attaques", "reprendre"], false)
+	PasserLaScene.fin(self)
 
 
 func _relever_le_boss(lieu: Vector3) -> void:
@@ -1349,10 +1393,11 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
+	pv = roundi(pv * _part_du_duel())
 	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
 	if du_final > 0:
 		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois
-	corps.set_meta("vie_reglee", true)
+	corps.set_meta("vie_reglee", _part_du_duel())
 	corps.pv_max = pv
 	corps.personnage.definir_pv_max(pv)
 	corps.personnage.definir_pv(pv)
@@ -1362,6 +1407,16 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var rarete: String = corps.rarete_de_reference()
 	_noter("vie de %s : %d%s" % [get_node("/root/Debug").id_de(corps), pv,
 		"" if rarete == "" else ", réglée pour un équipement " + rarete])
+
+
+# À deux, sa roche arrête une partie des coups (duel_dragons.gd). 1 sans ce combat.
+func _part_du_duel() -> float:
+	return 1.0 if _duel() == null else float(_duel().part_de_vie())
+
+
+# Le combat à deux de Cethiel et Vorndrak, ou null.
+func _duel() -> Node:
+	return get_tree().get_first_node_in_group("duel_dragons")
 
 
 # Avec les styles : ce que dure le combat contre le boss, et la part de ce temps où

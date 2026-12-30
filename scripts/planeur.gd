@@ -26,12 +26,15 @@ const PIED_ARMATURE := Vector3(0.0, 0.45, -0.3)
 signal prise_change(mains_prises: bool)
 
 var reglages: Dictionary = lire_reglages()
+## De 0 à 1, avec la vitesse : la toile se tend, se resserre et vibre.
+var tension := 0.0
 
 var _joueur: CharacterBody3D
 var _chevalier: Node3D
 var _pilote: Skeleton3D
 var _barre: Node3D
 var _armature: Node3D
+var _aile: Node3D
 var _tenue := false  # les deux mains sont sur la barre
 var _prise := 0.0    # 0 : fixée au dos ; 1 : tenue
 
@@ -52,6 +55,7 @@ func installer(joueur: CharacterBody3D) -> void:
 	add_child(modele)
 	_barre = modele.find_child("Barre", true, false)
 	_armature = modele.find_child("Armature", true, false)
+	_aile = modele.find_child("Aile", true, false)
 	_chevalier.add_child(self)
 
 
@@ -158,12 +162,16 @@ func suivre(delta: float) -> void:
 	var nez := maxf(penche - deg_to_rad(reglages["vol"]["inclinaison_degres"]), -deg_to_rad(reglages["nez_releve_max"]))
 	var en_main := Transform3D(Basis(Vector3.RIGHT, nez - penche),
 		vers * ((HerosVisible.pose(_pilote, "handslot.l").origin + HerosVisible.pose(_pilote, "handslot.r").origin) * 0.5))
-	# Au dos, elle reste presque à plat.
+	# Au dos, elle reste presque à plat dans la pose de combat ; en piqué, elle plonge avec
+	# le corps.
 	var attache: Array = reglages["attache_dos"]
-	var tour := Basis(Vector3.RIGHT, -0.7 * penche)
+	var tour := Basis(Vector3.RIGHT, -0.7 * minf(penche, deg_to_rad(reglages["inclinaison_mains_libres"])))
 	var dos := vers * HerosVisible.pose(_pilote, "chest").origin + Vector3(0.0, attache[0], -attache[1])
 	var au_dos := Transform3D(tour, dos - tour * PIED_ARMATURE)
 	transform = au_dos.interpolate_with(en_main, _prise)
+	var tendue: Dictionary = reglages["tension"]
+	var vibre := sin(Time.get_ticks_msec() * 0.06) * float(tendue["vibre"])
+	_aile.scale = Vector3(1.0 - (float(tendue["resserre"]) + vibre) * tension, 1.0, 1.0 + float(tendue["allonge"]) * tension)
 
 
 ## Les traits de vent de vol_plane.gd, plus fins : deux rubans croisés, pour se voir de

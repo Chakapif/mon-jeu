@@ -137,9 +137,9 @@ func _recommencer(suivi: Suivi, ici: Vector3) -> void:
 	suivi.en_vol = false
 
 
-# Fermée par le joueur (la touche de saut), la voile ne protège plus.
+# Fermée par le joueur, la voile ne protège plus.
 func _sur_vol(en_vol: bool, joueur: CharacterBody3D) -> void:
-	if not en_vol and Input.is_action_just_pressed("sauter"):
+	if not en_vol and joueur.get_node("VolPlane").fermee_par_le_joueur:
 		_recommencer(_suivis[joueur], joueur.global_position)
 
 

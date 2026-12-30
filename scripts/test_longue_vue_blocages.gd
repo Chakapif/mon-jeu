@@ -2,7 +2,7 @@ extends "res://scripts/test_longue_vue.gd"
 ## =============================================================================
 ## test_longue_vue_blocages.gd — Longue-vue en main, on marche et on fouille
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_longue_vue_blocages.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_longue_vue_blocages.gd
 ## Rejoue ce qui bloquait un joueur, longue-vue en main : sauter sur une île le faisait
 ## voler sans pouvoir s'y reposer, et le clic droit ne fouillait plus les corps. Reprend
 ## les aides de test_longue_vue.gd.

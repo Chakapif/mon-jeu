@@ -30,9 +30,19 @@ var _mottes: Array[CPUParticles3D] = []
 var _gravats: Array[MultiMeshInstance3D] = []  # la terre soulevée au pied de chaque croc
 var _sols: Array[float] = []                   # la hauteur du sol à ce pied
 var _bouche: ShaderMaterial
+## 1 : il brille ; vers 0, il s'éteint. Ses fentes, son passage et sa lumière baissent ensemble.
+var vigueur := 1.0:
+	set(valeur):
+		valeur = clampf(valeur, 0.0, 1.0)
+		if absf(valeur - vigueur) < 0.01 and valeur != 1.0:
+			return
+		vigueur = valeur
+		if _bouche != null:
+			_eclairer()
 var _souffle: Array[CPUParticles3D] = []
 var _animation: Tween
 var _avance := 0.0
+var _ouvert_depuis := 0.0
 
 
 ## [param quoi] : la matière, dans portails_crocs.json. Sans le système, l'ovale d'avant.
@@ -74,6 +84,7 @@ func _ready() -> void:
 
 func ouvrir() -> void:
 	visible = true
+	_ouvert_depuis = 0.0
 	_mesurer_le_sol()
 	set_process(true)
 	_jouer(sons_ouverture)
@@ -125,8 +136,19 @@ func _montrer(avance: float) -> void:
 	_bouche.set_shader_parameter("ouverture", ouverture)
 	for grains in _souffle:
 		grains.emitting = ouverture > 0.5
-	_lumiere.light_energy = float(reglages()["matieres"][genre]["lumiere"]) * avance
 	_avance = avance
+	_lumiere.light_energy = float(reglages()["matieres"][genre]["lumiere"]) * avance * vigueur
+
+
+func _eclairer() -> void:
+	var matiere: Dictionary = reglages()["matieres"][genre]
+	for nom: String in ["fente", "coeur", "autour"]:
+		var teinte := Color(str(matiere[nom])) * vigueur
+		_bouche.set_shader_parameter(nom, teinte)
+		if nom != "autour":
+			for pierre in _pierres:
+				pierre.set_shader_parameter(nom, teinte)
+	_lumiere.light_energy = float(matiere["lumiere"]) * _avance * vigueur
 
 
 ## De 0, sous terre, à 1 : où en est ce croc.
@@ -134,7 +156,12 @@ func _sortie(rang: int) -> float:
 	return _pierres[rang].get_shader_parameter("sortie") if _avance > 0.0 else 0.0
 
 
+# Il ne crépite qu'en s'ouvrant : un portail reste ouvert des minutes, et le même son de sort,
+# sans fin, passait pour une attaque.
 func _process(delta: float) -> void:
+	_ouvert_depuis += delta
+	if _ouvert_depuis > float(reglages()["crepite_s"]):
+		return
 	_crepitement -= delta
 	if _crepitement <= 0.0 and not endormi:
 		_crepitement = 0.9

@@ -38,6 +38,8 @@
 	"petits": ["caillou_a", "caillou_b", "souche", "tronc_fin", "buisson_nu"],
 	"_restes": "Ce qui reste au sol après la coupe d'un arbre ou la casse d'un rocher.",
 	"restes": { "arbre": ["souche"], "rocher": ["caillou_a", "caillou_c"] },
+	"_routes": "Aucun arbre ni rocher sur une route (scripts/hors_des_routes.gd). « masque » : l'image du sol, rouge = chemin, posée sur « zone » (x, z, largeur, longueur en m) ; « seuil » : à partir de quand c'est une route. Ce qui déborde, avec « marge » mètres de plus que son tronc, glisse à la place libre la plus proche, à « au_plus » mètres. « pied » : jusqu'à quelle hauteur du modèle on mesure le tronc et ses racines. « au_sec » : jamais plus bas, c'est l'eau. « semis » : la place d'une petite chose semée au pied des arbres.",
+	"routes": { "masque": "masque.png", "zone": [-250.0, -250.0, 500.0, 500.0], "seuil": 0.35, "marge": 0.4, "au_plus": 14.0, "pied": 0.2, "au_sec": -0.2, "semis": 1.1 },
 	"_au_pied": "Ce qui traîne au pied des arbres, sans rien bloquer : essais par arbre, distance au tronc (m), et chance de chaque chose à chaque essai.",
 	"au_pied": {
 		"graine": 12,

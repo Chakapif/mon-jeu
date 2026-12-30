@@ -127,9 +127,9 @@ sort qui blesse n'a pas sa ligne.
 
 ### Les six caractéristiques (système `caracteristiques`)
 
-**Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
-une carte qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande
-aussi `regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
+**Allumé sur la carte d'essai**, et réservé à elle (`systemes_reserves.json`) : une carte
+qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande aussi
+`regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
 `caracteristiques.gd`. Il dit ce que valent le héros et ses objets ; la force des ennemis
 reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 
@@ -146,10 +146,16 @@ reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 - **Dégâts** = base × (caractéristique + arme) ÷ 1000, une arme commune valant 333 au
   niveau 1. L'arme en main décide de la caractéristique (`armes`), les sorts magiques
   prennent l'Intelligence, `attaques` donne les exceptions (les poignards).
+- **Rien de perdu** (`compensation_des_degats`, `Caracteristiques.compensation()`) : ces dégâts sont
+  multipliés pour qu'un héros dont les objets ont la tendance de son arme frappe en moyenne comme
+  avant, critiques et hâte compris, avec trois pièces ou seize, à l'arme comme aux sorts. Un objet
+  d'une autre tendance baisse les coups de l'arme et monte autre chose. À 0, seuls les points comptent.
+  Le héros de référence en profite aussi : les ennemis gardent leur vie d'avant.
 - **Objets** : la qualité donne 0, 1, 2, 3 ou 4 statistiques (`points`), multipliées par le
   poids de l'emplacement (`poids`) et le niveau. Lesquelles : la tendance de l'objet
   (`tendances`), quatrième partie de sa clé, `epee:rare:25:force`. La qualité ne multiplie
-  alors plus que l'armure : les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
+  alors plus que l'armure, et une part de la vie et de la mana des bijoux (`qualite_des_bijoux`) :
+  les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
 - **Le mélange** (`Butin.tirer_tendance()`) : trois fois sur quatre, un objet trouvé ou en
   vente a la tendance de l'arme en main (`tendance_selon_l_arme`), sinon une des six au
   hasard. Une arme a la sienne, sinon critique ou hâte. Ce qui est donné (`Butin.au_niveau()` :
@@ -157,7 +163,7 @@ reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
   (`Butin.cote()`) : un emplacement est « au maximum » avec un légendaire de niveau 60 et
   de la bonne tendance. La mauvaise ne demande jamais une rareté de plus.
 - **Héros de référence** (`RegleDegats.bilan_de_reference()`) : ses seize pièces comptent, de la
-  tendance de son arme, critique et hâte en moyenne. La vie des ennemis bouge de moins de 3 %.
+  tendance de son arme, critique et hâte en moyenne. La vie des ennemis reste celle d'avant.
   L'examen du dernier combat compte de la même façon.
 - **Journal** : `[butin] ramassé : …, tendance : force (arme en main)` ou `(au hasard)`, et
   `[stats] force 9108, …` à chaque objet équipé.
@@ -1112,9 +1118,11 @@ s'il peut être meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour 
 retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
 légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
 visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
-main : arc ou arbalète, sinon épée, hache, dague ou bâton. Quand plus rien
-ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_maximum`
-(`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Un équipement qui ne servirait
+à rien n'est pas donné : à la place, une ligne de `tout_au_maximum` (`butin.json`, même
+format que `pieces`), de l'argent ou une potion sur la carte d'essai. C'est le cas quand
+tout est au maximum, et neuf fois sur dix quand seul un légendaire serait meilleur
+(`chance_de_monter_en_legendaire`). Un progrès, même petit, reste un objet.
 Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans `categories` (`butin.json`) et `contenu` (`coffres.json`), une sorte peut avoir aussi un
@@ -1240,6 +1248,14 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
 `heros_realiste` est allumé (carte d'essai seulement).
 
+## Passer une scène (`passer_la_scene.gd`, `passer_les_scenes.json`, système `passer_les_scenes`)
+
+Maintenir Espace une seconde pendant une scène joue sa fin très vite, derrière un voile
+noir : tout finit où la scène l'aurait laissé. Le héros et les ennemis sont arrêtés pendant
+ce temps. Une nouvelle scène : appeler `proposer(self)` dans `_ready()`, `fin(self)` à la
+fin, et écrire `scene_a_passer()`, qui rend son nom tant qu'elle se joue. Ce qui se pare ou
+s'esquive n'est pas une scène : ne pas le rendre passable.
+
 ## Le planeur (`planeur.gd`, `planeur.json`, système `planeur`)
 
 Seulement ce que l'on voit du vol plané ; vitesses, chute et piqué restent dans
@@ -1276,6 +1292,27 @@ Une ligne par carte. `agit_sur` dit ce qu'elle change (les noms sont en tête de
 - `style` et `sorts` : sa classe, et les sorts sans lesquels elle dort.
 
 Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes`).
+
+## Piloter au regard, dash en vol (`vol_combat_vif.gd`, bloc `vif` de `vol.json`, système `vol_combat_vif`)
+
+Carte d'essai seulement, planeur et vol de combat. Le dash en vol est celui de
+`capacites.json` : même distance, même attente, même coût. Angles en degrés depuis
+l'horizon. Le planeur garde ses vitesses, au début de `vol.json`.
+
+| Clé de `vif` | Effet |
+|---|---|
+| `zone_planeur`, `zone_combat` | `pique` (vers le bas) et `montee` (vers le haut) : où ils commencent, avec entre les deux la zone neutre ; `…_plein` : où ils donnent toute leur vitesse |
+| `facteur_avance`, `facteur_freine`, `chute_avance` | ce que « avancer » et « reculer » font à la vitesse, et ce qu'aller plus vite coûte au planeur (m/s) |
+| `part_descendre` | la touche « descendre » vaut cette part d'un plein piqué |
+| `chute_pique`, `montee_max`, `vitesse_max` | en combat, les plus grandes vitesses vers le bas, vers le haut et à plat (m/s) |
+| `part_regagnee` | en combat, part de la hauteur piquée que l'on remonte en dépensant cette vitesse |
+| `reactivite`, `frein`, `ralentissement` | prise du piqué, puis perte de vitesse en freinant et sans piquer (m/s par seconde) |
+| `vue_pique_degres` | de combien la vue s'ouvre à pleine vitesse |
+| `penche_pique_degres`, `penche_montee_degres` | en combat, le corps suit la trajectoire |
+| `penche_dash_degres`, `roulis_dash_degres`, `onde_dash_m` | le corps se couche du côté du dash ; de combien les filets d'air ondulent (m) |
+| `rappel_s` | en combat, durée du rappel des touches |
+| `sans_elan`, `plus_de_montee`, `explications_par_vol` | ce qu'on dit quand « sauter » ne peut pas faire monter, et combien de fois par vol |
+| `double_appui` | fermer la voile du planeur : durée d'un appui bref, délai du second, calme demandé avant |
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
@@ -1367,10 +1404,11 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
   « sauter » tenu `appui_envol` secondes décolle. Tout se traverse sauf le terrain
   (calque `SOL`), mais en descendant on se pose sur le premier sol : île, pont, toit.
   Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au retour au sol.
-- `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
-  héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
+- `camera_rig.gd` : longue-vue en main, la souris fait comme avec une arme, curseur
+  visible. En vol, le clic gauche maintenu tourne aussi le héros
+  (`gauche_tourne_le_heros`). Le curseur ne se cache que pendant la visée (`vue_libre`).
 - `longue_vue.gd` : un clic droit plus court que `attente_visee` est rendu au jeu, au
-  centre de l'écran (sans rien à cet endroit : le corps à portée le plus proche est
+  point du curseur (sans rien à cet endroit : le corps à portée le plus proche est
   fouillé). Tenu : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le jeu
   entier est en pause, comme pendant la saisie du terminal, et reprend au relâchement
   (ou à la fin de la remarque, si elle dure plus longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,

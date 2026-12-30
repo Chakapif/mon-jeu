@@ -571,6 +571,9 @@ static func texte_style(definition: Dictionary) -> String:
 # La sauvegarde n'accepte que des listes de textes : un choix en attente s'écrit
 # "vague|relances|graine|vie:rare,armure:commun".
 func vers_dictionnaire() -> Dictionary:
+	# Sans ce système et sans carte prise, sur les autres cartes : la partie s'écrit comme avant.
+	if _prises.is_empty() and _usees.is_empty() and not Catalogue.systeme_actif("ameliorations"):
+		return {"acquises": {}, "paliers_choisis": 0, "offerts": 0, "tirage": []}
 	return {"prises": _prises.duplicate(), "usees": _usees.duplicate(), "en_attente": _en_attente.map(func(choix: Dictionary) -> String:
 		return "%d|%d|%d|%s" % [choix["vague"], choix["relances"], choix["graine"], ",".join(PackedStringArray(choix["tirage"]))])}
 

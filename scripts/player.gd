@@ -78,6 +78,10 @@ var cap := 0.0
 ## Vrai quand une touche, la souris ou une capacité le déplace.
 var en_deplacement := false
 
+## Plus de 0 : une façon de jouer choisit son allure (part de « vitesse ») ; Maj ne fait
+## alors plus marcher.
+var part_d_allure := 0.0
+
 ## Vitesse de chute à ne pas dépasser (m/s), 0 : aucune limite.
 var chute_max := 0.0
 
@@ -139,7 +143,7 @@ func direction_demandee() -> Vector3:
 	var lateral := Input.get_axis("pas_gauche", "pas_droite")
 	if camera_rig.clic_gauche and camera_rig.clic_droit:
 		avance += 1.0
-	if camera_rig.tourne_le_heros():
+	if not camera_rig.clavier_tourne():
 		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
 	# Normalisée pour ne pas aller plus vite en diagonale.
 	return (devant() * clampf(avance, -1.0, 1.0)
@@ -196,7 +200,8 @@ func _physics_process(delta: float) -> void:
 	_recule = direction.dot(devant()) < -0.01
 
 	# --- 3) Vitesse horizontale constante, réduite en reculant ------------
-	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
+	var allure := vitesse * part_d_allure if part_d_allure > 0.0 \
+		else vitesse_marche if Input.is_action_pressed("marcher") else vitesse
 	if _recule:
 		allure *= part_recul
 	allure *= get_node("/root/Joueur").personnage.effets.facteur("vitesse")

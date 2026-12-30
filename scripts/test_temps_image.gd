@@ -22,6 +22,8 @@ func _verifier(condition: bool, texte: String) -> void:
 func _lancer() -> void:
 	print("=== Les temps d'une image ===")
 	_le_resume()
+	_une_image_qui_traine()
+	_un_fichier_lu_en_jeu()
 	await _dans_le_journal()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -38,6 +40,69 @@ func _le_resume() -> void:
 	_verifier(ligne.begins_with("carte=15.0/20.0ms dessin=5.0/6.0ms scripts=3.0/4.0ms physique=0.5/1.0ms retards=1/2 vue=") and "memoire=" in ligne,
 		"moyenne, pire, et l'image qui a manqué son tour : %s" % ligne)
 	_verifier(temps.ligne() == "", "puis il repart de zéro")
+	temps.free()
+
+
+# Une image qui traîne laisse une ligne, une par seconde au plus ; les autres, rien.
+func _une_image_qui_traine() -> void:
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void:
+		if ligne.contains("[lenteur] "):
+			lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	var temps := Temps.new()
+	root.add_child(temps)
+	var lenteur: Node = temps._lenteur
+	for i in 3:
+		lenteur.regarder([19.0, 5.0, 3.0, 4.0], 0.033, 2)
+	_verifier(lignes.is_empty(), "33 ms : rien au journal")
+	var tir := Node.new()
+	tir.add_to_group("projectiles_joueur")
+	root.add_child(tir)
+	for i in 4:
+		lenteur.regarder([20.0, 28.0, 38.0, 96.0], 0.162, 8)
+	_verifier(lignes.size() == 1, "quatre images de 162 ms de suite : une seule ligne")
+	if not lignes.is_empty():
+		print("    ", lignes[0])
+		_verifier(lignes[0].contains("image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas")
+			and lignes[0].contains(" 1 tirs,") and lignes[0].contains("calcul témoin ") and not lignes[0].contains("inconnu"),
+			"elle dit les temps, ce qui vivait et le calcul témoin")
+	OS.delay_msec(1100)  # en temps réel : avec --fixed-fps, un minuteur du jeu va plus vite
+	lignes.clear()
+	lenteur.regarder([20.0, 28.0, 38.0, 96.0], 0.162, 8)
+	_verifier(lignes.size() == 1 and lignes[0].contains("4 image(s) lente(s)"), "une seconde après, la suivante compte celles d'avant")
+	var debut := Time.get_ticks_usec()
+	lenteur._temoin()
+	var duree := (Time.get_ticks_usec() - debut) / 1000.0
+	_verifier(duree < 5.0, "le calcul témoin coûte %.2f ms, une fois toutes les %d s" % [duree, lenteur.TEMOIN_S])
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+	tir.free()
+	temps.free()
+
+
+# Un fichier lu pour la première fois se nomme ; déjà en mémoire, non.
+func _un_fichier_lu_en_jeu() -> void:
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void:
+		if ligne.contains("[disque] "):
+			lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	var temps := Temps.new()
+	root.add_child(temps)
+	var son := "res://assets/sons/os/os_0.ogg"
+	var garde := load(son)
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.016, 1)
+	_verifier(garde != null and lignes.is_empty(), "un fichier lu vite : rien au journal %s" % [lignes])
+	var autre := load("res://assets/sons/os/os_1.ogg")
+	OS.delay_msec(80)  # un disque lent
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.1, 1)
+	_verifier(autre != null and lignes.size() == 1 and lignes[0].contains("os_1.ogg "), "un fichier lu lentement est nommé : %s" % [lignes])
+	lignes.clear()
+	garde = load(son)
+	OS.delay_msec(80)
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.1, 1)
+	_verifier(lignes.is_empty(), "déjà en mémoire, il ne se lit plus %s" % [lignes])
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 	temps.free()
 
 

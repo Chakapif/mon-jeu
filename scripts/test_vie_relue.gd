@@ -9,6 +9,8 @@ extends SceneTree
 ## rechargée (F1), autre carte entre-temps. La partie est dans un fichier à part.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const PARTIE := "user://test_vie_relue.json"
 const HEROS := {
 	"guerrier": ["epee:rare:30", "cuirasse:rare:30"],
@@ -55,7 +57,10 @@ func _un_heros(branche: String, part: float) -> void:
 	await _aller(Cartes.CARTES["essai"]["scene"])
 	var p: Personnage = _joueur.personnage
 	p.gagner_niveaux(29)
-	for cle: String in HEROS[branche] + ["anneau_vie:rare:30", "anneau_esprit:epique:30", "collier:legendaire:30"]:
+	# Avec leur tendance, comme en jeu et comme après une relecture.
+	var sienne := Caracteristiques.de_l_arme(HEROS[branche][0])
+	for nue: String in HEROS[branche] + ["anneau_vie:rare:30", "anneau_esprit:epique:30", "collier:legendaire:30"]:
+		var cle := Butin.avec_tendance(nue, sienne)
 		_joueur.inventaire.ajouter(cle)
 		_joueur.equiper(Catalogue.obtenir_objet(cle)["emplacement"], cle)
 	# Sa branche d'abord, puis ce qui reste pour tous : Vigueur comprise.
