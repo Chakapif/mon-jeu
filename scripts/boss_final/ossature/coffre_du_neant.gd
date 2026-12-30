@@ -74,6 +74,8 @@ func _ouvrir_le_couvercle() -> void:
 func _prendre(joueur: Node3D, arme: ChoixArme) -> void:
 	var donnees := get_node("/root/Joueur")
 	var cle := Butin.au_niveau(donnees, arme.objet, _recompense["rarete"])
+	if int(_recompense["niveau"]) > 0 and Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU):
+		cle = Butin.cle(arme.objet, _recompense["rarete"], int(_recompense["niveau"]), Butin.tendance_utile(donnees, arme.objet))
 	if factice:
 		joueur.get_node("Ciblage").message("Essai : l'arme n'est pas gardée")
 		Punitions.noter("arme choisie, pas gardée (essai) : " + cle)

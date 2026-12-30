@@ -127,7 +127,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		punitions.regler("feu", erreur, {"part_vie": 0.0, "etourdi_s": 0.0})
 	var pv := roundi(ExamenDegats.seuil_pour(self, float(fiche["piege"]["duree_s"])))
 	cible = Cible.new({"nom": fiche["phenix"]["nom"], "points_de_vie": pv,
-		"niveau": get_node("/root/Joueur").personnage.obtenir_niveau(),
+		"niveau": ExamenDegats.niveau_du_combat(self),
 		"rayon_corps": float(fiche["phenix"]["rayon_m"])})
 	cible.plancher = 1  # à 1, il devient un œuf : c'est la plateforme qui le tue
 	cible.fin_gagnee = gagner

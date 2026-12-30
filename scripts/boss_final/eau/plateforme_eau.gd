@@ -138,7 +138,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	var vie: Dictionary = fiche["vie"]
 	var seuil := ExamenDegats.seuil_pour(self, float(fiche["silence"]["a_frapper_s"]))
 	var points_de_vie := roundi(3.0 * seuil / float(vie["part_du_joueur"]))
-	kraken.reveiller(points_de_vie, get_node("/root/Joueur").personnage.obtenir_niveau())
+	kraken.reveiller(points_de_vie, ExamenDegats.niveau_du_combat(self))
 	kraken.cible.mort.connect(_sur_mort)
 	kraken.cible.fin_gagnee = gagner
 	_barre = BarreBoss.new()
