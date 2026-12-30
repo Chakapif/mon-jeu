@@ -74,6 +74,7 @@ static func poser(parent: Node3D, piece: String, ou: Vector3, angle := 0.0) -> N
 	objet.position = ou
 	objet.rotation_degrees.y = angle
 	objet.add_child(vue(piece))
+	var creneaux: StaticBody3D = null  # on tire par-dessus et entre, on ne passe pas au travers
 	for choc: Dictionary in _formes(piece):
 		var forme := CollisionShape3D.new()
 		forme.name = choc["nom"]
@@ -90,7 +91,16 @@ static func poser(parent: Node3D, piece: String, ou: Vector3, angle := 0.0) -> N
 			forme.shape = boite
 			forme.position = Vector3(choc["milieu"][0], choc["milieu"][1], choc["milieu"][2])
 			forme.rotation.y = choc["angle"]
-		objet.add_child(forme)
+		if String(choc["nom"]).begins_with("CollisionMerlon") or String(choc["nom"]).begins_with("CollisionParapet"):
+			if creneaux == null:
+				creneaux = StaticBody3D.new()
+				creneaux.name = "Creneaux"
+				creneaux.collision_layer = Calques.CRENEAUX
+				creneaux.collision_mask = 0
+				objet.add_child(creneaux)
+			creneaux.add_child(forme)
+		else:
+			objet.add_child(forme)
 	parent.add_child(objet)
 	return objet
 
