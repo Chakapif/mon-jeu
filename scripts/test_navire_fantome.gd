@@ -174,6 +174,7 @@ func _l_equipage() -> void:
 		if not _navire.pont.porte(_corps):
 			await _a_bord(PONT)
 		plus = maxi(plus, _navire.equipage.debout())
+		_ou_ils_sont(i + 1)
 	var tous: Array = _navire.equipage.tous()
 	_verifier(tous.size() == 2, "un harponneur et un gabier (%d)" % tous.size())
 	_verifier(plus <= 3, "jamais plus de trois debout (%d)" % plus)
@@ -184,6 +185,13 @@ func _l_equipage() -> void:
 	_verifier(_navire.equipage.debout() == 0, "ils tombent")
 	_verifier(_navire.equipage.tous().all(_navire.pont.porte), "leurs corps restent à bord")
 	_verifier(int(_horloge.garde("navire").get("montees", 0)) == 1, "la prochaine troupe sera une autre")
+
+
+# Celui qui n'est plus à bord : à quelle seconde, et où.
+func _ou_ils_sont(seconde: int) -> void:
+	for mort: Node3D in _navire.equipage.tous():
+		if not _navire.pont.porte(mort):
+			print("    à %d s, %s hors du pont en %s, état %d" % [seconde, mort.id_pnj, _navire.pont.to_local(mort.global_position), mort.etat])
 
 
 func _la_trappe() -> void:
