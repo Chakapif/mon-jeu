@@ -14,6 +14,7 @@ extends SubViewport
 const Arbres := preload("res://scripts/arbres.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const CHEMIN := "res://scripts/bdd/data/carte_parchemin.json"
 const ENCRE := preload("res://assets/carte/parchemin/encre.png")
 const PAPIER := preload("res://assets/carte/parchemin/papier.png")
@@ -112,6 +113,7 @@ func relever() -> Dictionary:
 	_relever_le_decor(releve)
 	_relever_le_chateau(releve)
 	_relever_la_muraille(releve)
+	releve["chemins"].append_array(MarcheVersLeNord.routes())
 	releve["poses"].sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
 	return releve
 

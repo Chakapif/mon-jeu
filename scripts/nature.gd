@@ -18,6 +18,7 @@ const SYSTEME := "nature_lande"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/nature.json"
 const Arbres := preload("res://scripts/arbres.gd")
 const HorsDesRoutes := preload("res://scripts/hors_des_routes.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const PlanMaison := preload("res://scripts/plan_maison.gd")
 ## Le relief de la carte : une grille de points, un tous les PAS_RELIEF mètres.
 const PAS_RELIEF := 2.5
@@ -189,7 +190,7 @@ func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null, haut :
 # Il garde son nom, son rang et son bois : seule sa place change, et toujours de la même façon.
 func _degager_les_routes(racine: Node) -> void:
 	var r: Dictionary = reglages["routes"]
-	var image: Texture2D = load(reglages["dossier"] + r["masque"])
+	var image: Texture2D = load(reglages["dossier"] + MarcheVersLeNord.image(r["masque"]))
 	if _terrain != null or image == null or image.get_image() == null:
 		return  # une carte décrite par des données a ses propres routes
 	var z: Array = r["zone"]
