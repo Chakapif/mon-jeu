@@ -5,11 +5,18 @@ extends Node3D
 ## Une étape « script » d'une fiche (scripts/bdd/data/essai/histoire/1N_*.json) crée l'un
 ## de ces nœuds sous /root/Histoire ; histoire.gd appelle commencer(deroulement, etape).
 ## Ici : les réglages (data/essai/histoire/acte3/scenes.json), les phrases dites l'une après
-## l'autre (les sous-titres ne s'écrasent pas), le héros, le sol, et tout au journal.
+## l'autre (les sous-titres ne s'écrasent pas), le héros, le sol où l'on marche (jamais un toit
+## ni le haut d'un mur : sous les pieds du héros, et atteint à pied), et tout au journal.
 ## Le système « histoire » n'est pas changé : on se sert de ses signaux.
 
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const SCENES := "res://scripts/bdd/data/essai/histoire/acte3/scenes.json"
 const HAUT_M := 40.0
+const PIED_M := 3.0          # le sol se cherche sous ce plafond, au-dessus des pieds du héros
+const MONTEE_M := 4.0        # plus haut ou plus bas que le héros : un toit, un rempart, une fosse
+const PROFONDEUR_M := 1.2    # l'épaisseur du passage d'un portail, pour voir s'il est libre
+const RAYONS_M := [2.0, 4.0, 6.0, 9.0, 12.0]  # autour de la place voulue, si elle ne va pas
 
 ## Le nom de la scène dans scenes.json (« visiteur », « lac »...).
 var nom_scene := ""
@@ -93,17 +100,90 @@ func carte() -> String:
 	return str(sauvegarde.carte) if sauvegarde != null else ""
 
 
-## La hauteur du sol sous [param point] (le point tel quel s'il n'y en a pas).
-func au_sol(point: Vector3) -> Vector3:
+## Le sol sous [param point], cherché sous un plafond à PIED_M au-dessus de [param depuis_y]
+## (par défaut : les pieds du héros). Un rayon lancé de très haut garderait un toit ou le haut
+## d'un mur. null : aucun sol.
+func sol_sous(point: Vector3, depuis_y: Variant = null) -> Variant:
 	var espace := get_world_3d().direct_space_state if is_inside_tree() else null
 	if espace == null:
-		return point
-	var rayon := PhysicsRayQueryParameters3D.create(point + Vector3.UP * HAUT_M, point + Vector3.DOWN * HAUT_M)
+		return null
 	var corps := heros()
+	var y := float(depuis_y) if depuis_y != null else (corps.global_position.y if corps != null else point.y)
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(point.x, y + PIED_M, point.z), Vector3(point.x, y - HAUT_M, point.z))
 	if corps is CollisionObject3D:
 		rayon.exclude = [(corps as CollisionObject3D).get_rid()]
 	var touche := espace.intersect_ray(rayon)
-	return touche["position"] if not touche.is_empty() else point
+	return touche["position"] if not touche.is_empty() else null
+
+
+## Le sol sous [param point] (le point tel quel s'il n'y en a pas).
+func au_sol(point: Vector3, depuis_y: Variant = null) -> Vector3:
+	var sol: Variant = sol_sous(point, depuis_y)
+	return sol if sol != null else point
+
+
+## La carte des chemins de la carte ouverte (navigation_ennemis.gd), null si elle n'est pas prête.
+func chemins() -> Node:
+	var corps := heros()
+	if corps == null:
+		return null
+	var carte_des_chemins: Node = Navigation.pour(corps)
+	return carte_des_chemins if is_instance_valid(carte_des_chemins) and carte_des_chemins.est_prete() else null
+
+
+## Vrai si le héros va à pied de [param depuis] à [param point] : par la carte des chemins si elle
+## est prête, sinon tout droit, sans marche ni mur (place_de_combat.gd).
+func a_pied(depuis: Vector3, point: Vector3) -> bool:
+	var carte_des_chemins := chemins()
+	if carte_des_chemins != null:
+		return carte_des_chemins.mene_a(depuis, point)
+	return PlaceDeCombat.accessible(self, depuis, point)
+
+
+## Rien dans le volume [param largeur] × [param hauteur] posé sur [param sol], tourné de
+## [param cap] (radians), et le sol à plat dessous à un mètre près.
+func degage(sol: Vector3, largeur: float, hauteur: float, cap: float) -> bool:
+	if not is_inside_tree():
+		return false
+	var travers := Vector3.RIGHT.rotated(Vector3.UP, cap)
+	for cote: float in [-0.5, 0.5]:
+		var bord: Variant = sol_sous(sol + travers * largeur * cote, sol.y)
+		if bord == null or absf(bord.y - sol.y) > 1.0:
+			return false
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(largeur, maxf(hauteur - 0.4, 0.5), PROFONDEUR_M)
+	var demande := PhysicsShapeQueryParameters3D.new()
+	demande.shape = boite
+	demande.transform = Transform3D(Basis(Vector3.UP, cap), sol + Vector3.UP * (0.4 + boite.size.y / 2.0))
+	return get_world_3d().direct_space_state.intersect_shape(demande, 16).all(
+		func(t: Dictionary) -> bool: return t["collider"] is CharacterBody3D)
+
+
+## La place la plus proche de [param voulu] où l'on va à pied depuis [param depuis], avec la
+## place d'une chose de [param largeur] × [param hauteur] qui regarde [param depuis], à
+## [param ecart_m] au moins de chacune des [param prises]. null s'il n'y en a pas.
+func place_a_pied(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: float, prises: Array = [], ecart_m := 0.0) -> Variant:
+	var candidats: Array[Vector3] = [voulu]
+	for rayon: float in RAYONS_M:
+		for i in 12:
+			candidats.append(voulu + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0) * rayon)
+	for part: float in [0.25, 0.5, 0.75]:
+		candidats.append(voulu.lerp(depuis, part))
+	candidats.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return Vector2(a.x - voulu.x, a.z - voulu.z).length_squared() < Vector2(b.x - voulu.x, b.z - voulu.z).length_squared())
+	for candidat: Vector3 in candidats:
+		var plat := Vector2(candidat.x - depuis.x, candidat.z - depuis.z)
+		if plat.length() < largeur * 0.5 + 1.5:
+			continue  # pas sur le héros
+		if prises.any(func(p: Vector3) -> bool: return Vector2(p.x - candidat.x, p.z - candidat.z).length() < ecart_m):
+			continue
+		var sol: Variant = sol_sous(candidat, depuis.y)
+		if sol == null or absf(sol.y - depuis.y) > MONTEE_M:
+			continue
+		var cap := atan2(depuis.x - sol.x, depuis.z - sol.z)
+		if degage(sol, largeur, hauteur, cap) and a_pied(depuis, sol):
+			return sol
+	return null
 
 
 ## Devant la vue du héros, à plat, à [param distance] mètres.

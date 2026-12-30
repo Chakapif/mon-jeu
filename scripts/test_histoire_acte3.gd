@@ -269,12 +269,12 @@ func _tester_l_acte() -> void:
 	var aldric_pnj := _figurant("pnj_montreur", Vector3(158.0, 0.0, 130.0))
 	_heros.global_position = Vector3(300.0, 0.0, 300.0)
 	var lac: Node = _poser_scene(AppelDuLac, d, {"reessai_s": 0.05})
-	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(74.0, -30.0)) < 0.5,
+	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(55.0, -40.0)) < 1.0,
 		"Aldric se tient sur le chemin du lac")
 	for i in 10:
 		await process_frame
 	_verifier(not _au_journal("passage : lac"), "loin du lac, rien n'est appelé")
-	_heros.global_position = Vector3(75.0, 0.0, -28.0)
+	_heros.global_position = Vector3(56.0, 0.0, -38.5)
 	await _attendre(lac, func() -> bool: return _dites.any(func(t: String) -> bool: return "ne te retient pas" in t))
 	_verifier(_au_journal("passe devant Aldric") and _dites.any(func(t: String) -> bool: return "ne te retient pas" in t), "on passe devant lui, il ne retient personne")
 	_heros.global_position = Vector3(90.0, 0.0, -90.0)

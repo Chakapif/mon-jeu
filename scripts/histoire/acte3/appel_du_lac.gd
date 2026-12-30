@@ -39,7 +39,10 @@ func _debuter() -> void:
 		aldric = null
 		return
 	_place_d_aldric = aldric.global_transform
-	aldric.global_position = au_sol(Vector3(float(chemin[0]), 0.0, float(chemin[1])))
+	# Sous ses pieds à lui, puis au plus près d'un sol où l'on marche (carte des chemins).
+	var sol := au_sol(Vector3(float(chemin[0]), aldric.global_position.y, float(chemin[1])), aldric.global_position.y)
+	var carte_des_chemins := chemins()
+	aldric.global_position = carte_des_chemins.point_praticable(sol) if carte_des_chemins != null else sol
 	var corps := heros()
 	if corps != null and aldric.has_method("tourner_vers"):
 		aldric.tourner_vers(corps.global_position)

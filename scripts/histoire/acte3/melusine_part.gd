@@ -103,7 +103,7 @@ func _poser_le_livre() -> void:
 	add_child(livre)
 	var devant := melusine.global_transform.basis.z if _la() else Vector3.FORWARD
 	devant.y = 0.0
-	livre.global_position = au_sol(place + devant.normalized() * 0.6) + Vector3.UP * 0.035
+	livre.global_position = au_sol(place + devant.normalized() * 0.6, place.y) + Vector3.UP * 0.035
 	livre.rotation.y = 0.4
 	noter("Mélusine pose son livre par terre, %s" % livre.global_position.snappedf(0.1))
 	dire(reglages.get("pose", []))
@@ -117,7 +117,7 @@ func _partir() -> void:
 	var direction := Vector3(float(vers[0]), _depart.y, float(vers[1])) - _depart
 	direction.y = 0.0
 	direction = direction.normalized() if direction.length() > 0.1 else Vector3.FORWARD
-	_but = au_sol(_depart + direction * float(reglages.get("marche_m", 28.0)))
+	_but = au_sol(_depart + direction * float(reglages.get("marche_m", 28.0)), _depart.y)
 	if melusine.has_method("tourner_vers"):
 		melusine.tourner_vers(_but)
 	if melusine.has_method("courir"):
