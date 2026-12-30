@@ -51,7 +51,7 @@ func _vivre(delta: float) -> void:
 	if _cherche_dans <= 0.0:
 		_cherche_dans = float(fiche["cherche_toutes_les_s"])
 		_coucher_les_nouveaux()
-	for mort: Node in couches.keys():
+	for mort in couches.keys():  # sans type : un mort libéré par la bulle y reste un instant
 		if not is_instance_valid(mort):
 			couches.erase(mort)
 			continue
@@ -60,7 +60,7 @@ func _vivre(delta: float) -> void:
 			continue
 		var pourquoi := _pourquoi_se_lever(mort, c)
 		if pourquoi != "":
-			_relever(mort as CharacterBody3D, pourquoi)
+			_relever(mort, pourquoi)
 
 
 # --- Sous terre ------------------------------------------------------------------------
