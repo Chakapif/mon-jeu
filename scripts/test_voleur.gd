@@ -317,10 +317,10 @@ func _tester_sa_vitesse() -> void:
 	var courbe: Array[float] = []
 	for i in 21:
 		courbe.append(voleur.allure(i / 20.0))
-	var a_coups := range(20).filter(func(i: int) -> bool: return courbe[i + 1] < courbe[i] or courbe[i + 1] - courbe[i] > 0.08)
+	var a_coups: Array = range(20).filter(func(i: int) -> bool: return courbe[i + 1] < courbe[i] or courbe[i + 1] - courbe[i] > 0.08)
 	_verifier(is_equal_approx(courbe[0], float(fuite["vitesse_depart"])) and is_equal_approx(courbe[20], float(fuite["vitesse_fin"]))
 		and a_coups.is_empty(), "sa vitesse monte sans à-coup, de %.2f à %.2f fois le héros %s" % [courbe[0], courbe[20], a_coups])
-	var lent := voleur.intervalle_des_pas()
+	var lent: float = voleur.intervalle_des_pas()
 	voleur.fuite_s = duree * 0.95
 	_verifier(voleur.intervalle_des_pas() < lent, "ses pas s'accélèrent : %.2f s entre deux au départ, %.2f à la fin" % [lent, voleur.intervalle_des_pas()])
 	voleur.fuite_s = 1.5
