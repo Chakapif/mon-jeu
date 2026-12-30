@@ -91,14 +91,16 @@ void fragment() {
 	vec4 moyen = texture(bruit, ici * 0.31 + 0.2);
 	vec4 maille = texture(bruit, ici * 0.052 + 0.045 * vec2(gros.r, moyen.r));
 	// Les rides se croisent par-dessus les bouillons.
-	vec2 rides = texture(bruit, ici * 0.42 + derive * 1.6).rb + texture(bruit, ici.yx * 0.67 - derive * 2.1).gr - 0.9;
+	// (Le vert de « bruit » est fait de cailloux : il n'a rien à faire dans l'eau.)
+	vec2 rides = vec2(texture(bruit, ici * 0.42 + derive * 1.6).r, texture(bruit, ici.yx * 0.42 - derive * 1.6).r)
+			+ vec2(texture(bruit, ici.yx * 0.93 - derive * 2.4).r, texture(bruit, ici * 0.93 + derive * 2.4).r) - 0.96;
 	vec3 n = normalize(vec3(pente.x, 1.0, pente.z) + vec3(rides.x, 0.0, rides.y) * (0.12 * part + 0.35 * bout));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);  // vue de dessus, quel que soit le sens de la tuile
 	// L'écume : des traînées que le courant étire, chassées des bouillons vers les creux.
-	float large = texture(bruit, ici * 0.17 + derive * 0.6 + 0.06 * (moyen.rg - 0.45)).r;
-	float fine = texture(bruit, ici * 0.83 - derive * 1.4 + 0.1 * gros.rg).g;
+	float large = texture(bruit, ici * 0.17 + derive * 0.6 + 0.06 * (moyen.rb - 0.5)).r;
+	float fine = texture(bruit, ici * 0.34 - derive * 0.9 + 0.12 * gros.rb).b * 0.6 + texture(bruit, ici * 0.81 + derive * 1.3).b * 0.4;
 	float creux = 1.0 - smoothstep(0.15, 0.75, bosse);
-	float trainees = smoothstep(0.36, 0.6, large * 0.55 + fine * 0.45 + 0.1 * creux) * bout;
+	float trainees = smoothstep(0.55, 0.82, fine + 0.35 * (large - 0.48) + 0.1 * creux) * bout;
 	// Deux tailles, clairsemées, plus serrées là où l'écume passe : pas de quadrillage.
 	float serrees = (0.12 + 0.5 * smoothstep(0.35, 0.6, large)) * max(0.7 * part * force, bout);
 	vec2 petites = bulles(ici + 0.35 * rides, 3.1, serrees * 0.7) + bulles(ici.yx * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + 0.2 * rides, 6.7, serrees);
