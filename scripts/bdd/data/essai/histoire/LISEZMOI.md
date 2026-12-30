@@ -114,12 +114,16 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
 
 ## Essayer
 
-- Liste « À tester » : une ligne par quête, qui mène à son début (`/histoire N`) : ce qui précède est
-  fait par le chemin ordinaire (la première option de chaque choix), la mémoire avec, et le héros est
-  mis au niveau de la fiche.
+- Liste « À tester » : une ligne par quête, qui mène à son début (`/histoire N`) avec un **héros
+  d'essai**, à part : neuf, du niveau de la fiche, équipé (`a_tester.rarete`, sinon selon l'acte), avec
+  la mémoire d'avant (la première option de chaque choix). **Un essai ne change jamais la vraie
+  partie** : elle est gardée, rien ne s'écrit pendant l'essai, mourir ne coûte rien, et `/histoire_fin`
+  (ou la mort) rend le vrai héros, à sa place, octet par octet (`essai_de_quete.gd`).
+  `a_tester.retour` : la commande qui défait `a_tester.commande` en sortant (« /phase 0 »).
 - `/histoire_passer` : l'étape en cours est faite. `/histoire_choix emmene` : choisir une option.
 - Le journal de partie note `[histoire] quête N commencée`, `étape …`, `dit : …`, `choix …`, `quête N finie`.
-- Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir).
+- Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir),
+  `test_essai_de_quete` (la vraie partie ne change pas).
 
 ## Le code
 

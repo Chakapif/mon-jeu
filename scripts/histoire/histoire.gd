@@ -13,6 +13,7 @@ extends Node
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const EssaiDeQuete := preload("res://scripts/histoire/essai_de_quete.gd")
 
 const SYSTEME := "histoire"
 const NOM := "Histoire"
@@ -24,6 +25,10 @@ const PHRASE_PAR_LETTRE_S := 0.06
 const PHRASE_MIN_S := 3.0
 const PHRASE_MAX_S := 8.0
 const ECART_PHRASES_S := 0.6
+const APRES_LA_MORT_S := 2.5  # mort en essai : le vrai héros revient après ce temps
+
+var essai: EssaiDeQuete
+var _retour_d_essai := ""
 
 ## À chaque ouverture de carte, après la relance des étapes (pour le code ; les données ont
 ## a_l_ouverture.json).
@@ -76,6 +81,9 @@ func _ready() -> void:
 	get_node("/root/Debug").ligne_notee.connect(deroulement.sur_trace)
 	joueur.quetes.quete_rendue.connect(func(id: String, _n: int) -> void: deroulement.sur_quete_rendue(id))
 	joueur.histoire.change.connect(func(_cle: String, _v: Variant) -> void: _cacher_les_morts())
+	essai = EssaiDeQuete.new(get_node("/root/Sauvegarde"), joueur)
+	essai.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
+	joueur.personnage.pv_change.connect(_sur_pv)
 	_calque = CanvasLayer.new()
 	_calque.layer = 5
 	add_child(_calque)
@@ -98,11 +106,14 @@ func _exit_tree() -> void:
 	Commandes.oublier("histoire")
 	Commandes.oublier("histoire_choix")
 	Commandes.oublier("histoire_passer")
+	Commandes.oublier("histoire_fin")
 
 
 ## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue
 ## est peut-être un autre héros.
 func carte_ouverte() -> void:
+	if essai.en_essai():  # la carte s'est relue sur la vraie partie
+		finir_l_essai("carte rouverte")
 	_ajouter_les_commandes()
 	deroulement.avancer()
 	deroulement.relancer()
@@ -121,6 +132,8 @@ func _ajouter_les_commandes() -> void:
 		_commande_choix, {"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
 	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
 		_commande_passer, {"parametres": {}})
+	Commandes.ajouter("histoire_fin", "finit l'essai d'une quête : ton héros revient, comme avant",
+		_commande_fin, {"parametres": {}})
 
 
 func _process(delta: float) -> void:
@@ -147,26 +160,57 @@ func replique(id_pnj: String, libre := true) -> String:
 
 func _commande(recus: Dictionary) -> Dictionary:
 	var numero := int(recus["numero"])
-	if Recit.par_numero(numero, deroulement.dossier).is_empty():
-		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
-	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
-	var copie: String = get_node("/root/Sauvegarde").garder_une_copie("histoire")
-	var avant := _etat_de_la_partie()
-	var fiche := deroulement.preparer(numero)
-	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), copie)
-	_montrer_phrase("", "Ta partie est copiée." if copie != "" else "Ta partie n'a pas pu être copiée.", "")
-	var essai: Dictionary = fiche.get("a_tester", {})
-	var lieu: Variant = essai.get("lieu")
+	var copie := ""
+	if not essai.en_essai():  # une copie de plus, à côté, avant le premier essai
+		copie = get_node("/root/Sauvegarde").garder_une_copie("histoire")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	var place := heros.global_position if heros != null else Vector3.INF
+	var avant := _etat_de_la_partie()
+	var fiche := essai.entrer(numero, deroulement)
+	if fiche.is_empty():
+		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
+	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), copie)
+	_montrer_phrase("", "Ta partie est gardée. Ce héros n'est qu'un essai.", "")
+	essai.retenir_la_place(place)
+	add_to_group(&"mort_gratuite")  # sauvegarde.gd : mourir en essai ne coûte rien
+	var a_tester: Dictionary = fiche.get("a_tester", {})
+	_retour_d_essai = str(a_tester.get("retour", ""))
+	var lieu: Variant = a_tester.get("lieu")
 	if lieu is Array and lieu.size() == 3 and heros != null:
-		heros.global_position = Vector3(lieu[0], lieu[1], lieu[2])
-		if heros is CharacterBody3D:
-			heros.velocity = Vector3.ZERO
-	var suite := str(essai.get("commande", ""))
+		_deplacer(heros, Vector3(lieu[0], lieu[1], lieu[2]))
+	var suite := str(a_tester.get("commande", ""))
 	if suite != "":
 		Commandes.executer(suite)
-	get_node("/root/Sauvegarde").demander_sauvegarde()
-	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
+	return Commandes.reponse(true, "histoire : quête %d, %s, avec un héros d'essai (/histoire_fin pour retrouver le tien)" % [
+		numero, fiche["titre"]])
+
+
+func _commande_fin(_recus: Dictionary) -> Dictionary:
+	if not essai.en_essai():
+		return Commandes.reponse(true, "aucun essai en cours : ton héros est le tien")
+	finir_l_essai("demandé")
+	return Commandes.reponse(true, "ton héros est revenu, comme avant l'essai")
+
+
+## Le vrai héros revient, à sa place. Sans rien écrire de l'essai.
+func finir_l_essai(pourquoi: String) -> void:
+	var place := essai.place_d_avant()
+	if not essai.sortir(pourquoi):
+		return
+	remove_from_group(&"mort_gratuite")
+	if _retour_d_essai != "":
+		Commandes.executer(_retour_d_essai)
+		_retour_d_essai = ""
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if heros != null and place.is_finite():
+		_deplacer(heros, place)
+	_rafraichir()
+
+
+func _deplacer(heros: Node3D, place: Vector3) -> void:
+	heros.global_position = place
+	if heros is CharacterBody3D:
+		(heros as CharacterBody3D).velocity = Vector3.ZERO
 
 
 func _etat_de_la_partie() -> Dictionary:
@@ -203,6 +247,14 @@ func _commande_passer(_recus: Dictionary) -> Dictionary:
 		return Commandes.reponse(false, "aucune étape en cours")
 	deroulement.finir_etape(str(etape.get("id", "")))
 	return Commandes.reponse(true, "étape passée : %s" % etape["journal"])
+
+
+# Mort en essai : rien n'est perdu (mort_gratuite), et le vrai héros revient.
+func _sur_pv(pv: int, _pv_max: int) -> void:
+	if pv > 0 or not essai.en_essai():
+		return
+	get_node("/root/Debug").noter("histoire", "essai : le héros d'essai est mort, quête %d" % essai.en_cours)
+	get_tree().create_timer(APRES_LA_MORT_S).timeout.connect(func() -> void: finir_l_essai("mort"))
 
 
 # Les phrases dites d'un coup attendent leur tour : une à la fois, un écart entre deux.
