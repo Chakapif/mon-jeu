@@ -51,7 +51,7 @@ func _lancer() -> void:
 	var ici := func(p: Vector3) -> Vector3: return batiment.to_local(p)
 	var siege := trone.get_node("Siege") as Node3D
 	var place: Vector3 = ici.call(siege.global_position)
-	_verifier(absf(place.x) < 0.1 and place.z < -5.0, "au fond, face à la porte (%s)" % place.snappedf(0.01))
+	_verifier(place.z < -5.0 and absf(place.x) < 3.0, "au fond de la salle (%s)" % place.snappedf(0.01))
 	var porte: Vector3 = donjon.entree_dedans
 	var devant: Vector3 = (batiment.global_basis.inverse() * siege.global_basis.z).normalized()
 	_verifier(devant.dot((porte - place).normalized()) > 0.95, "il regarde la porte")
@@ -65,12 +65,12 @@ func _lancer() -> void:
 	_verifier(triangles > 0 and triangles <= TRIANGLES_MAX, "%d triangles, au plus %d" % [triangles, TRIANGLES_MAX])
 	_verifier(dessins.all(func(d: MeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "dessiné de près seulement, comme le reste de la salle")
 	_verifier(trone.collision_layer & Calques.DECOR != 0, "il arrête le héros (calque %d)" % trone.collision_layer)
-	_verifier(_ne_touche_rien(donjon, trone), "il ne touche ni l'escalier, ni les piliers, ni les autres murs")
+	_verifier(_ne_touche_rien(donjon, trone), "il ne touche ni l'escalier, ni les piliers, ni les autres murs, ni la place du coffre")
 	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var vers := func(a: Vector3, b: Vector3) -> Dictionary:
 		var de: Vector3 = batiment.to_global(a)
 		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, batiment.to_global(b), Calques.DECOR))
-	var choc: Dictionary = vers.call(Vector3(0, SOL + 1.2, -3.0), Vector3(0, SOL + 1.2, -6.5))
+	var choc: Dictionary = vers.call(Vector3(place.x, SOL + 1.2, -3.0), Vector3(place.x, SOL + 1.2, -6.5))
 	_verifier(choc.get("collider") == trone, "en marchant vers lui, on bute sur le trône (%s)" % choc.get("collider"))
 	var passage: Dictionary = vers.call(Vector3(0, SOL + 0.5, 5.0), Vector3(0, SOL + 0.5, -3.7))
 	_verifier(passage.is_empty(), "de la porte au pied de l'estrade, rien ne barre la salle (%s)" % passage.get("collider"))
@@ -81,11 +81,17 @@ func _lancer() -> void:
 func _ne_touche_rien(donjon: Node3D, trone: StaticBody3D) -> bool:
 	var batiment := donjon.get_parent() as Node3D
 	var touche := []
-	for forme: CollisionShape3D in trone.get_children().filter(func(n: Node) -> bool: return n is CollisionShape3D):
+	var formes := func(n: Node) -> Array: return n.get_children().filter(func(e: Node) -> bool: return e is CollisionShape3D)
+	# La place du coffre personnel, comme test_donjon_ouvert.gd la veut libre : au-dessus de 1,06 m.
+	var coffre := donjon.get_node("PlaceCoffrePersonnel") as Node3D
+	var place_du_coffre := AABB(batiment.to_local(coffre.global_position) + Vector3(-1.2, 0.1, -0.8), Vector3(2.4, 2.0, 1.6))
+	for forme: CollisionShape3D in formes.call(trone):
 		var boite := _boite(batiment, forme).grow(-0.02)
-		for autre: CollisionShape3D in donjon.get_node("Corps").get_children():
+		for autre: CollisionShape3D in formes.call(donjon.get_node("Corps")):
 			if not autre.name in VOISINS and boite.intersects(_boite(batiment, autre)):
 				touche.append("%s/%s" % [forme.name, autre.name])
+		if boite.intersects(place_du_coffre):
+			touche.append("%s/coffre personnel" % forme.name)
 	if not touche.is_empty():
 		print("  touche : ", touche)
 	return touche.is_empty()
