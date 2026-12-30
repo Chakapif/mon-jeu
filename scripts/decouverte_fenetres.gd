@@ -127,9 +127,6 @@ func _remplir_l_objectif() -> void:
 	if e["fait"].has("bouton"):
 		_bouton(rangee, "Fait", e["fait"]["bouton"], _d.c_est_fait)
 	_bouton(rangee, "Passer", "Passer", _d.passer)
-	if _d.aide_proposee:
-		contenu.add_child(_texte("C'est dur ? Tu peux passer, ou réessayer avec un coup de main.", TAILLE_TEXTE, Suivi.COULEUR_ATTEINT))
-		_bouton(contenu, "CoupDeMain", "Réessayer avec un coup de main", _d.coup_de_main)
 	contenu.add_child(_texte("F1 : cacher  ·  F2 : tous les chapitres", 12, Color(0.75, 0.78, 0.82)))
 
 

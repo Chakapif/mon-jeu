@@ -25,6 +25,9 @@ const NORMALE := ["normal", "normale", "rien", "heros"]
 signal change(id: String)
 
 var en_cours := ""
+## Pourquoi la dernière façon a été rendue (« demandé », « mort », « partie chargée »...) : la
+## façon le lit pendant qu'on la rend.
+var pourquoi_rendue := ""
 var _facons := {}  # id -> {"noms", "prendre", "rendre"}
 
 @onready var _personnage: Personnage = get_node("/root/Joueur").personnage
@@ -72,6 +75,7 @@ func rendre(pourquoi := "demandé") -> void:
 		return
 	var finie := en_cours
 	en_cours = ""
+	pourquoi_rendue = pourquoi
 	_facons[finie]["rendre"].call()
 	_noter("finie : %s (%s)" % [finie, pourquoi])
 	change.emit("")

@@ -113,9 +113,6 @@ func _attendre_la_fin(id: String, secondes: float, faire := Callable()) -> bool:
 	while fin > 0.0:
 		if _d().etat_de(chapitre, id) != "":
 			return true
-		if _d().aide_proposee and _seul != "":  # trois morts : il prend l'aide qu'on lui propose
-			await _cliquer(root, "CoupDeMain")
-			print("        coup de main pris")
 		# Mort pendant l'étape : on y revient, et c'est à lui de relancer.
 		if _d().etape_en_cours().has("commande") and not _d()._lancee and not _d().fini and root.get_node("Joueur").personnage.est_vivant():
 			_d().y_aller()
@@ -216,7 +213,6 @@ func _les_photos() -> void:
 		await _photo("toutes-les-touches")
 		await _cliquer(root, "Toutes")
 		_d().aller_au_chapitre(combat, 2)
-		_d().aide_proposee = true
 		_d().y_aller()
 		var fin := Engine.get_physics_frames() + 480
 		while Engine.get_physics_frames() < fin:
@@ -575,7 +571,7 @@ func _jouer_les_etapes() -> void:
 			_d().passer()
 
 
-# Au début d'un chapitre sans combat : trois morts, le coup de main, et rien de perdu.
+# Au début d'un chapitre sans combat : trois morts, aucune aide, et rien de perdu.
 func _la_mort() -> void:
 	print("\n-- Mourir --")
 	await _images(20)
@@ -594,19 +590,8 @@ func _la_mort() -> void:
 	var loin: float = _heros().global_position.distance_to(Vector3(26.6, _heros().global_position.y, 151.0))
 	_verifier(loin < 10.0, "il est revenu au début du chapitre, à %.0f m" % loin)
 	_verifier(joueur.personnage.obtenir_niveau() == niveau and joueur.inventaire.vers_dictionnaire() == sac, "ni niveau ni objet perdu")
-	_verifier(_d().chapitre_en_cours()["id"] == "maison" and _d().aide_proposee, "on reprend au même endroit, l'aide est proposée")
-	_verifier(await _cliquer(root, "CoupDeMain"), "« Réessayer avec un coup de main »")
-	var moitie: float = _d().reglages["coup_de_main"]["part_des_coups"]
-	_verifier(Partie.part_des_coups == moitie and joueur.inventaire.compter("grande_potion_vie") > 0, "moins de dégâts, et des potions")
-	var combat := _heros().get_node("CombatJoueur")
-	var pris: Array = []
-	for part: float in [1.0, moitie]:
-		Partie.part_des_coups = part
-		joueur.personnage.repit = false
-		joueur.personnage.restaurer_tout()
-		combat.recevoir_degats(200, true)
-		pris.append(joueur.personnage.obtenir_pv_max() - joueur.personnage.obtenir_pv())
-	_verifier(pris[0] > 0 and absf(pris[1] - pris[0] * moitie) <= 2.0, "un coup fait %d, puis %d" % pris)
+	_verifier(_d().chapitre_en_cours()["id"] == "maison", "on reprend au même endroit")
+	_verifier(_d().fenetres.find_child("CoupDeMain", true, false) == null, "aucune aide proposée : rien ne s'adoucit")
 	joueur.personnage.restaurer_tout()
 	_finies += 1
 
@@ -740,7 +725,7 @@ func _ailleurs() -> void:
 		current_scene.choisir(carte)
 		await _aller(Cartes.CARTES[carte]["scene"])
 		var attendu: String = root.get_node("Sauvegarde").chemin_de(carte)
-		_verifier(_d() == null and Partie.part_des_coups == 1.0 and root.get_node("Sauvegarde").chemin == attendu
+		_verifier(_d() == null and root.get_node("Sauvegarde").chemin == attendu
 			and attendu.begins_with(NORMALE.get_basename()), "%s : pas de découverte, sa partie dans %s" % [carte, attendu])
 		_verifier(Catalogue.systeme_actif(Partie.SYSTEME) == (carte == "essai"), "%s : système %s" % [carte, "allumé" if carte == "essai" else "éteint"])
 		_verifier(root.get_node("Sauvegarde").tout_perdu() == (carte == "essai"), "%s : la mort coûte comme avant" % carte)

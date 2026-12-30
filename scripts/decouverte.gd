@@ -13,8 +13,8 @@ extends Node
 ## comme le bouton « Y aller » de la liste à tester ; rien d'autre n'est exécuté.
 ##
 ## Mourir ne fait rien perdre ici (groupe « mort_gratuite ») : le héros revient au début du
-## chapitre, soigné, à l'étape où il en était. Après « morts_avant_aide » morts, on peut
-## passer ou demander un coup de main (il reçoit moins). Le jeu libre ne change pas.
+## chapitre, soigné, à l'étape où il en était. Rien ne s'adoucit : il peut passer l'étape,
+## comme toujours. Le jeu libre ne change pas.
 ##
 ## Les vagues et les dragons qui viennent d'eux-mêmes (horloge_du_monde.gd) attendent la fin de
 ## l'étape : le temps du monde ne passe pas pendant ce temps, voir en_cours().
@@ -48,7 +48,6 @@ var chapitres: Array = []     ## ceux qui sont prêts, dans l'ordre
 var chapitre := 0
 var etape := 0
 var compte := 0.0             ## où en est l'étape : ennemis battus, secondes
-var aide_proposee := false
 var fini := true              ## le chapitre est fini, ou pas encore commencé
 var fenetres: Fenetres
 var avis: Avis
@@ -148,8 +147,6 @@ func but() -> float:
 func aller_au_chapitre(numero: int, rang := 0) -> void:
 	fini = true  # rien ne compte pendant la mise en place
 	chapitre = clampi(numero, 0, chapitres.size() - 1)
-	Partie.part_des_coups = 1.0
-	aide_proposee = false
 	_ranger_les_combats()
 	if _la_carte() != get_node("/root/Sauvegarde").carte:
 		_changer_de_carte(rang)
@@ -202,17 +199,6 @@ func passer() -> void:
 func c_est_fait() -> void:
 	if _e()["fait"].has("bouton"):
 		_finir_l_etape(FAIT)
-
-
-## Après plusieurs morts : moins de dégâts reçus jusqu'à la fin du chapitre, et des potions.
-func coup_de_main() -> void:
-	var aide: Dictionary = reglages["coup_de_main"]
-	Partie.part_des_coups = float(aide["part_des_coups"])
-	aide_proposee = false
-	_donner(aide["objets"])
-	get_node("/root/Joueur").personnage.restaurer_tout()
-	noter("coup de main : %d %% de chaque coup, chapitre %s" % [roundi(Partie.part_des_coups * 100.0), _c()["id"]])
-	change.emit()
 
 
 func _ouvrir_l_etape(rang: int) -> void:
@@ -339,7 +325,6 @@ func _sur_mort() -> void:
 	_preparer()
 	if etait_fini:
 		return
-	aide_proposee = Partie.part_des_coups >= 1.0 and int(avancee["morts"][id]) >= int(reglages["morts_avant_aide"])
 	_ouvrir_l_etape(etape)
 
 

@@ -665,17 +665,22 @@ func _tester_la_partie() -> void:
 	var vraie := sorts.barre_a_lui()
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	_verifier("soldat" not in JSON.stringify(partie), "rien de lui dans la partie")
+	_verifier("fusil_du_futur" in JSON.stringify(partie), "le fusil, un objet, y est : à la place de l'arme")
 	_donnees.charger_dictionnaire(partie)
 	await _images()
-	_verifier(_facons.en_cours == "" and not _soldat.en_main and _souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "relue : le héros normal, souris rendue")
-	_verifier(sorts.obtenir_barre() == vraie, "avec sa barre")
-	_facons.prendre("soldat")
 	await _images()
+	_verifier(_facons.en_cours == "soldat" and _soldat.en_main, "relue, le fusil équipé : le Soldat revient")
+	_verifier(sorts.barre_a_lui() == vraie, "et la vraie barre est gardée")
 	var souris := _souris
 	await _ouvrir("essai")
-	_verifier(not _soldat.en_main and _donnees.personnage.sorts.obtenir_barre() == vraie and not _donnees.personnage.sorts.est_pretee(),
-		"carte rechargée fusil en main : sa barre est là")
-	_verifier(souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "et la souris est rendue")
+	await _images()
+	_verifier(_soldat.en_main and _donnees.personnage.sorts.barre_a_lui() == vraie,
+		"carte rechargée fusil équipé : le Soldat revient, la vraie barre est gardée")
+	_verifier(souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "la souris de l'ancienne carte est rendue")
+	_facons.rendre()
+	await _images()
+	_verifier(_donnees.personnage.equipement.a_lui("arme") != "fusil_du_futur" and _donnees.inventaire.possede("fusil_du_futur", 1),
+		"rendu : le fusil au sac")
 
 
 func _tester_la_mort() -> void:

@@ -1,0 +1,12 @@
+{
+	"_": "Le signe commun « frappe maintenant » : un ennemi qu'on peut blesser pour un moment (scripts/signe_vulnerable.gd). Le même pour tous les boss : on ne change rien ici pour un seul. Choix provisoire : un blanc pur, sans bleu ni or ; braise = esquiver et or pâle = parer (effets_zone.json, « gestes »), violet et noir = le vide. « couleur » : celle des fentes allumées. « eclat » : leur force ; au-dessus de 1 elles se voient de nuit et à trente mètres. « bas » : de 0 à 1, ce qui reste au creux d'un battement. « battement_s » : un battement, lent ; sur les « derniere_s » dernières secondes, il accélère jusqu'à « vite_s ». « terne » : de 0 à 1, combien le corps s'assombrit et perd sa couleur. « lampe » : une vraie lumière, de la même couleur, qui bat avec (énergie, portée et hauteur en mètres). « sons » : au début et à la fin, des événements de sons.json.",
+	"couleur": "ffffff",
+	"eclat": 5.0,
+	"bas": 0.2,
+	"battement_s": 1.2,
+	"vite_s": 0.22,
+	"derniere_s": 1.0,
+	"terne": 0.6,
+	"lampe": {"energie": 2.4, "portee_m": 8.0, "haut_m": 2.2},
+	"sons": {"debut": "vulnerable_debut", "fin": "vulnerable_fin"}
+}
