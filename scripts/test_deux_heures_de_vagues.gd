@@ -49,13 +49,20 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-# Un château « perdu » : la moitié de ses portes et de ses murs, ou plus, sont ouverts.
+# Portes et murs ouverts, étals brûlés, chacun avec son total : une troupe partage ses coups
+# entre les trois, on les compte ensemble.
+func _bilan() -> Array:
+	var etals: Dictionary = get_first_node_in_group("etals_pilles").etals
+	return ChateauFrappe.bilan(self) + [etals.values().filter(func(e: Node) -> bool: return e.est_pille()).size(), etals.size()]
+
+
+# Un château « perdu » : la moitié de tout cela, ou plus.
 func _part(bilan: Array) -> float:
-	return float(bilan[0] + bilan[2]) / maxf(bilan[1] + bilan[3], 1.0)
+	return float(bilan[0] + bilan[2] + bilan[4]) / maxf(bilan[1] + bilan[3] + bilan[5], 1.0)
 
 
 func _dire(bilan: Array) -> String:
-	return "%d portes sur %d et %d moitiés de mur sur %d par terre (%d %%)" % (bilan + [roundi(_part(bilan) * 100.0)])
+	return "%d portes sur %d, %d moitiés de mur sur %d par terre, %d étals sur %d brûlés (%d %%)" % (bilan + [roundi(_part(bilan) * 100.0)])
 
 
 func _ouvrir() -> void:
@@ -82,7 +89,7 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 	current_scene.get_node("Player").global_position = LOIN
 	horloge.tirage.seed = graine
 	horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.reglages["evenements"]["vagues"]["premier_s"]
-	var releve := {"vagues": 0, "pire": [0, 3, 0, 12], "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
+	var releve := {"vagues": 0, "pire": [0, 3, 0, 12, 0, 3], "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
 	# Aux signes, et non à l'arrivée : une troupe qui passe au loin finit à l'instant même.
 	horloge.signes_commencent.connect(func(id: String, _rang: int) -> void:
 		releve["vagues"] += int(id == "vagues")
@@ -91,8 +98,8 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 	horloge.fini.connect(func(_id: String, _rang: int) -> void:
 		releve["fini_a"] = horloge.memoire["temps_s"]
 		if present:
-			if _part(ChateauFrappe.bilan(self)) > _part(releve["pire"]):
-				releve["pire"] = ChateauFrappe.bilan(self)
+			if _part(_bilan()) > _part(releve["pire"]):
+				releve["pire"] = _bilan()
 			releve["pire_reparation"] = maxf(releve["pire_reparation"], _reparer(chateau)))
 	var pas := 0
 	while float(horloge.memoire["temps_s"]) < DUREE_S:
@@ -105,8 +112,8 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 			seule._garde["fiches"] = []
 			horloge.finir("vagues")
 		if releve["une_heure"].is_empty() and float(horloge.memoire["temps_s"]) >= 3600.0:
-			releve["une_heure"] = ChateauFrappe.bilan(self)
-	releve["fin"] = ChateauFrappe.bilan(self)
+			releve["une_heure"] = _bilan()
+	releve["fin"] = _bilan()
 	return releve
 
 
@@ -121,6 +128,10 @@ func _reparer(chateau: Node) -> float:
 		if porte.est_perce():
 			buches += int(porte.reglages["reparer"])
 		porte.reparer()
+	for etal: Node in get_first_node_in_group("etals_pilles").etals.values():
+		if etal.est_pille():
+			buches += int(etal.reglages["rebatir"])
+			etal.rebatir()
 	if pierres + buches == 0:
 		return 0.0
 	return ALLER_S + (ceilf(pierres / PIERRES) + ceilf(buches / BUCHES)) * RAMASSER_S
