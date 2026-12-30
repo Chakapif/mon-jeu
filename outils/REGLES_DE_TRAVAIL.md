@@ -32,7 +32,7 @@ L'équilibre du jeu (durée, équipement, difficulté) a son document : [`EQUILI
 
 ## Le poste et le serveur
 
-- Tout ce qui calcule va sur le serveur ([mode d'emploi](./serveur/NEBULA.md)). Le poste sert à écrire, à jouer et aux images qui demandent sa carte graphique.
+- Tout ce qui calcule va sur le serveur ([mode d'emploi](./serveur/CALCUL.md)). Le poste sert à écrire, à jouer et aux images qui demandent sa carte graphique.
 - Pendant une partie : rien de lourd, tout passe par `poste/au-calme`, aucune fenêtre, aucun son.
 - On arrête un programme par son numéro, jamais par son nom, et seulement un programme qu'on a lancé.
 - La copie principale du dépôt, celle avec laquelle on joue, ne sert à aucun essai. On ne touche jamais à une sauvegarde sans en faire une copie.

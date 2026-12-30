@@ -1,0 +1,71 @@
+#!/usr/bin/python3 -I
+"""essai : demande un calcul à la file commune, sur le dernier commit de la copie. Les résultats reviennent dans $AGENT/resultats/<numéro>/.
+  essai tests test_a test_b                              dix tests au plus
+  essai image scenes/x.tscn vue.jpg [images à passer]    une vue du jeu
+  essai commande [--memoire 4G] [--fils 4] [--duree 1800] [--rapporte chemin]… [--sans-import] -- <commande…>
+  essai attendre <numéro…> [--duree 1500]                attend la fin et montre le texte ; rend la main si une consigne arrive
+  essai etat | essai arreter <numéro…>"""
+import os,sys,json,time,re,secrets,subprocess
+A=os.environ['AGENT']; G=A+'/echanges/guichet'
+def non(m): print('essai :',m,file=sys.stderr); sys.exit(2)
+def git(*a,**k):
+    r=subprocess.run(['git',*a],capture_output=True,**k)
+    if r.returncode: non('git : '+r.stderr.decode()[-300:])
+    return r.stdout
+def demander(q,paquet=b''):
+    k=secrets.token_hex(6)
+    if paquet: open(f'{G}/{k}.pack','wb').write(paquet)
+    open(f'{G}/{k}.tmp','w').write(json.dumps(q)); os.rename(f'{G}/{k}.tmp',f'{G}/{k}.json'); t=time.time()
+    while not os.path.exists(p:=f'{A}/reponses/{k}.json'):
+        if time.time()-t>900: non('le guichet ne répond pas depuis quinze minutes')
+        time.sleep(.5)
+    r=json.load(open(p))
+    if r.get('erreur'): non(r['erreur'])
+    return r
+def deposer(**q):
+    if git('status','--porcelain').strip(): print('essai : attention, ce qui n\'est pas enregistré (git commit) n\'est PAS essayé',file=sys.stderr)
+    c=git('rev-parse','HEAD').decode().strip(); b=git('merge-base','HEAD','origin/main').decode().strip()
+    p=git('pack-objects','--revs','--thin','--stdout','--delta-base-offset','-q',input=f'{c}\n^{b}\n'.encode()) if c!=b else b''
+    r=demander(dict(action='deposer',commit=c,base=b,**q),p)
+    if r.get('mot'): print(r['mot'],file=sys.stderr)
+    print('déposé :',' '.join(r['essais'])); print('suite : essai attendre',' '.join(i.split('-')[0] for i in r['essais']))
+def attendre(L,duree):
+    neuves=lambda: sum(l.endswith('\n') for l in open(A+'/consignes.jsonl'))-int(open(A+'/echanges/lu').read() if os.path.exists(A+'/echanges/lu') else 0)
+    fin=time.time()+duree; reste=[x.split('-')[0].zfill(6) for x in L]; pire=0
+    while reste:
+        for n in list(reste):
+            d=f'{A}/resultats/{n}'; E=json.load(open(A+'/essais.json')) if os.path.exists(A+'/essais.json') else {}
+            i=next((i for i in E if i.startswith(n+'-')),None)
+            if not i: non(f'{n} n\'est pas un de tes essais')
+            if E[i].get('code') is None: continue
+            t=open(d+'/sortie.txt',errors='replace').read() if os.path.exists(d+'/sortie.txt') else ''; c=E[i]['code']; reste.remove(n); pire=pire or int(c)
+            print(f'=== {i} : code {c}'+(' MAIS le texte contient ECHEC ou SCRIPT ERROR' if c=='0' and re.search('ECHEC|ÉCHEC|SCRIPT ERROR',t) else '')); print(t[-3000:]); print('fichiers :',d)
+        if reste and time.time()>fin: print('toujours en file ou en cours :',' '.join(reste),'(refais la même commande)'); return 3
+        if reste and neuves()>0: print('une nouvelle consigne est arrivée : lance « consignes », puis « essai attendre '+' '.join(reste)+' »'); return 3
+        if reste: time.sleep(2)
+    return 1 if pire else 0
+def main(a):
+    if not a or a[0] in ('-h','--help'): print(__doc__); return 0
+    v,a=a[0],a[1:]
+    if v=='tests' and a: return deposer(tests=a)
+    if v=='image' and len(a)>1: return deposer(commande=['jeu-image',*a],rapporte=[a[1]],fils=8)
+    if v=='etat':
+        for i,e in (json.load(open(A+'/essais.json')) if os.path.exists(A+'/essais.json') else {}).items(): print(i,'en file ou en cours' if e['code'] is None else 'code '+e['code'])
+        return 0
+    if v=='arreter' and a: print('arrêt demandé :',*demander(dict(action='arreter',essais=[x.split('-')[0] for x in a]))['arretes']); return 0
+    if v=='attendre' and a:
+        d=1500
+        if '--duree' in a: k=a.index('--duree'); d=int(a[k+1]); a=a[:k]+a[k+2:]
+        return attendre(a,d)
+    if v=='commande' and '--' in a:
+        k=a.index('--'); o,c=a[:k],a[k+1:]; q=dict(commande=c,rapporte=[])
+        while o:
+            x=o.pop(0)
+            if x=='--sans-import': q['sans_import']=True
+            elif x=='--rapporte' and o: q['rapporte'].append(o.pop(0))
+            elif x=='--memoire' and o: m=re.fullmatch(r'(\d+)([GM]?)',o.pop(0)) or non('mémoire illisible'); q['memoire']=int(m[1])*(1024 if m[2]=='G' else 1)
+            elif x in ('--fils','--duree') and o: q[x[2:]]=int(o.pop(0))
+            else: non('option inconnue : '+x)
+        return deposer(**q)
+    print(__doc__); return 2
+sys.exit(main(sys.argv[1:]) or 0)

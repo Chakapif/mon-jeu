@@ -1,0 +1,4 @@
+#!/bin/bash
+# blender 4.5.18, le même que sur le PC, sans fenêtre, avec le nombre de fils réservé
+: >"$HOME/.blender" 2>/dev/null || :   # la file garde sa mémoire promise entière
+exec "$JEU/outils/blender-4.5.18-linux-x64/blender" -b -t "$FILS" "$@"
