@@ -67,6 +67,7 @@ func _emprunter(nom: String) -> Array:
 
 func _poser_la_couronne() -> void:
 	if not ResourceLoader.exists(COURONNE):
+		push_warning("apparence_heros.gd : couronne absente, %s" % COURONNE)
 		return
 	_couronne = BoneAttachment3D.new()
 	_couronne.name = "Couronne"
