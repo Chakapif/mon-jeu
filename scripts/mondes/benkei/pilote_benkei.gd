@@ -43,15 +43,22 @@ func _sur_attaque(_nom: String) -> void:
 	_se_trompe = hasard.randf() < rate
 
 
-static func tout_relacher() -> void:
+static func tout_relacher(sauf_le_saut := false) -> void:
 	for touche: String in TOUCHES:
-		if InputMap.has_action(touche):
+		if InputMap.has_action(touche) and not (sauf_le_saut and touche == "sauter"):
 			Input.action_release(touche)
+
+
+## Comme un joueur : la touche de saut s'appuie une fois et reste tenue jusqu'au décollage.
+## Relâchée et rappuyée à chaque image, le saut ne partirait qu'une fois la touche lâchée.
+static func sauter(heros: CharacterBody3D) -> void:
+	if heros.is_on_floor() and not Input.is_action_pressed("sauter"):
+		Input.action_press("sauter")
 
 
 func jouer(delta: float) -> void:
 	_temps += delta
-	tout_relacher()
+	tout_relacher(_heros.is_on_floor() and _vague_pres())
 	if not _benkei.est_vivant() or _benkei.etat == _benkei.Etat.STATUE:
 		return
 	if _benkei._forme != _zone:  # chaque coup d'une série se lit à part
@@ -65,13 +72,17 @@ func jouer(delta: float) -> void:
 # --- Répondre -----------------------------------------------------------------------
 
 func _sauter_la_vague() -> bool:
+	var pres := _vague_pres()
+	if pres:
+		sauter(_heros)
+	return pres
+
+
+func _vague_pres() -> bool:
 	if not is_instance_valid(_benkei._vague) or _benkei._vague.is_queued_for_deletion() or not _benkei._vague.en_route():
 		return false
 	var ici := _ici()
-	var pres: bool = _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici.x) < 2.0 and absf(x - ici.x) > 0.2)
-	if pres and _heros.is_on_floor():
-		Input.action_press("sauter")
-	return pres
+	return _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici.x) < 2.0 and absf(x - ici.x) > 0.2)
 
 
 func _repondre() -> bool:

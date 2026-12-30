@@ -233,11 +233,12 @@ func _la_vague() -> void:
 				break
 			var ici: float = _pont.to_local(_heros.global_position).x
 			if saute and _benkei._vague.en_route() and _heros.is_on_floor() and _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici) < 1.6):
-				Input.action_press("sauter")
+				Pilote.sauter(_heros)
 			await physics_frame
 			if "trace" in OS.get_cmdline_user_args():
 				print("    vague %s héros x %.2f haut %.2f, au sol %s, vitesse %.1f, vie %d %%" % [_benkei._vague.fronts() if is_instance_valid(_benkei._vague) else [], ici, _pont.to_local(_heros.global_position).y - _pont.tablier(ici), _heros.is_on_floor(), _heros.velocity.y, roundi(_part_de_vie() * 100.0)])
-			Pilote.tout_relacher()
+			Pilote.tout_relacher(_heros.is_on_floor())
+		Pilote.tout_relacher()
 		var perdu := 1.0 - _part_de_vie()
 		_verifier(perdu < 0.02 if saute else perdu > 0.04 and perdu <= 0.16, "la vague de planches, %s : %.0f %%" % ["sautée" if saute else "prise", perdu * 100.0])
 
