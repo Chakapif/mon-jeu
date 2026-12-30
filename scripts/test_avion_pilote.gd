@@ -151,7 +151,7 @@ func _tester_l_appel() -> void:
 	_verifier(_avion.en_vol and vue.current, "touche 3 : à bord")
 	if not _avion.en_vol:
 		return
-	var recul := vue.global_position - pilote.place
+	var recul: Vector3 = vue.global_position - pilote.place
 	_verifier(recul.dot(_avion.nez()) < -5.0 and recul.length() < 30.0, "la vue est derrière l'avion : %.0f m" % recul.length())
 	_verifier(_avion._vue._appareil.visible and _avion._vue._appareil.global_position.distance_to(pilote.place) < 0.1, "l'avion se voit, là où il vole")
 	_verifier(_joueur.global_position.distance_to(place) < 0.5 and not _joueur.knight.visible and _combat.intouchable, "le corps reste à sa place, caché et intouchable")
