@@ -1474,26 +1474,27 @@ func _tester_la_vue() -> void:
 
 ## Coupé pendant qu'une zone et sa jaune s'annoncent ensemble : il ne reste rien des deux.
 func _tester_la_suite() -> void:
-	print("\n-- Une jaune à la suite d'une zone --")
+	print("\n-- Au cinquième duel, une jaune juste après chaque bascule --")
 	seed(5)
 	await _dresser(4, true)
+	var fiche: Dictionary = _sorcier.reglages["rythme"]["apres_bascule"]
+	var tournait := false
+	var vues := []  # après chaque bascule, la première attaque : [nom, sorte, son annonce]
+	var guettee := false
 	for i in 40 * 60:
 		await _images(1)
 		_personnage.restaurer_tout()
 		if _joueur.global_position.y < HAUT.y - 1.0:
 			_poser(_sorcier.terrain.place_sure(HAUT) - HAUT)
-		if _sorcier._suite.get("annoncee", false):
-			break
-	var jaune: Array = _sorcier.jaune_annoncee()
-	_verifier(_sorcier._sorte == "rouge" and jaune.size() == 2 and _sorcier._magie_de[jaune[0]] != _sorcier._magie_en_cours,
-		"%s s'annonce pendant %s, d'une autre magie" % [jaune, _sorcier._attaque])
-	_sorcier.incanter()
-	await _images(3)
-	_verifier(_sorcier.jaune_annoncee().is_empty() and _sorcier.magies.values().all(func(magie: Node3D) -> bool: return magie._dessins.is_empty()),
-		"la barrière coupe les deux")
-	_oublier()
-	await _secondes(3.0)
-	_verifier(_erreurs.is_empty(), "et plus rien ne tombe %s" % [_erreurs])
+		if tournait and not _sorcier.terrain.en_retournement:
+			guettee = true
+		tournait = _sorcier.terrain.en_retournement
+		if guettee and _sorcier._sorte != "":
+			guettee = false
+			vues.append([_sorcier._attaque, _sorcier._sorte, snappedf(_sorcier._temps_de(_sorcier._attaque)[0], 0.01)])
+	_verifier(vues.size() >= 3 and vues.all(func(v: Array) -> bool: return v[1] == "jaune" and v[2] >= float(fiche["annonce_s"]) - 0.01),
+		"après chaque bascule, d'abord une à parer, annoncée %.1f s : %s" % [float(fiche["annonce_s"]), vues])
+	_verifier(_erreurs.is_empty(), "et rien de faux %s" % [_erreurs])
 
 
 ## Il joue seul deux minutes à chaque duel, comme en vrai, et une au dernier assaut. On note
@@ -1582,6 +1583,8 @@ func _tester_le_rythme(graine := 7) -> void:
 		var nom_avant := ""
 		var suivait := false
 		var suites := []      # une jaune annoncée pendant une zone : [depuis quand on voit la zone, l'écart entre les deux coups]
+		var apres := []       # la sorte de la première attaque après chaque bascule
+		var guette := false
 		var secondes: int = [182, 122, 122, 122, 122, 62][phase]  # au premier duel, peu de bascules : plus long, pour une vraie moyenne
 		for i in secondes * 60:
 			await _images(1)
@@ -1630,6 +1633,10 @@ func _tester_le_rythme(graine := 7) -> void:
 			plus_long_vide = maxi(plus_long_vide, vide)
 			if tournait and not _sorcier.terrain.en_retournement:
 				bascules.append(i / 60.0)
+				guette = true
+			if guette and sorte != "":
+				guette = false
+				apres.append(sorte)
 			tournait = _sorcier.terrain.en_retournement
 			avant = sorte
 			nom_avant = _sorcier._attaque
@@ -1666,7 +1673,12 @@ func _tester_le_rythme(graine := 7) -> void:
 		_verifier(suites.is_empty() != suite_ici and suites.all(func(s: Array) -> bool: return s[0] >= 0.49 and s[1] >= 0.49),
 			"une jaune à la suite d'une zone : %d fois ; la zone se voit depuis 0,5 s, et les deux coups ont 0,5 s d'écart %s" % [suites.size(),
 				suites.map(func(s: Array) -> Array: return [snappedf(s[0], 0.01), snappedf(s[1], 0.01)])])
-		if suite_ici:
+		if _sorcier.reglages["rythme"]["apres_bascule"]["duels"][phase]:
+			_verifier(apres.size() >= 3 and apres.all(func(sorte: String) -> bool: return sorte == "jaune"), "après chaque bascule, d'abord une à parer %s" % [apres])
+		var toutes: Array = _sorcier._magie_de.keys().filter(func(nom: String) -> bool: return _sorcier._magie_de[nom] in fiche["magies"])
+		_verifier(toutes.all(func(nom: String) -> bool: return vues.has(nom)), "phase %d : toutes ses attaques sortent, il manque %s" % [phase + 1,
+			toutes.filter(func(nom: String) -> bool: return not vues.has(nom))])
+		if suite_ici or _sorcier.reglages["rythme"]["apres_bascule"]["duels"][phase]:
 			_verifier(jaunes.size() >= secondes / 25 and _sorcier._attaques("jaune").all(func(nom: String) -> bool: return vues.has(nom)),
 				"à parer : %d fois en %d s, les quatre %s" % [jaunes.size(), secondes, vues])
 		_verifier(range(1, noms_zones.size()).all(func(k: int) -> bool: return noms_zones[k] != noms_zones[k - 1]), "jamais deux rayons de suite, même avec une autre attaque entre les deux %s" % [noms_zones])
