@@ -4,6 +4,7 @@
 	"description": "A tourne le héros et la caméra vers la gauche, D vers la droite, même quand la souris les tourne déjà (clic droit maintenu, vol à la longue-vue) : les deux s'ajoutent. Q et E restent les pas de côté. À pied, en planeur, en vol de combat et en vol à la longue-vue.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"sans_bouton": "Ça se joue partout, avec A et D.",
 	"comment": "Clic droit maintenu, tenir A puis D : on tourne. Tenir Q puis E : on se décale. F1 : quatre vitesses de rotation à comparer.",
 	"reglages": [
 		{"nom": "Rotation avec A et D (radians par seconde ; 3,14 : un demi-tour)", "fichier": "scripts/bdd/data/reglages.json", "cle": "fins_rotation_clavier"}
