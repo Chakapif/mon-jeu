@@ -290,7 +290,7 @@ func _modules_de_debug() -> Array[String]:
 func _ecrites_par_le_jeu() -> Dictionary:
 	var trouvees := {}
 	var de_debug := _modules_de_debug()
-	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"")
+	var lecteur := RegEx.create_from_string("noter\\(\\s*\"([^\"]+)\"\\s*(?:,\\s*(\"([^\"]*)\"|[^\\s\"])?)?")
 	var textes := RegEx.create_from_string("\"([^\"\n]+)\"")
 	var dossiers: Array[String] = ["res://scripts"]
 	while not dossiers.is_empty():
@@ -301,6 +301,11 @@ func _ecrites_par_le_jeu() -> Dictionary:
 			if fichier.ends_with(".gd") and not fichier.begins_with("test_") and not dossier.path_join(fichier) in de_debug:
 				for trouve in lecteur.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 					trouvees[trouve.get_string(1)] = true
+					# Et son premier mot : « vagues|vague » ; « lieu|* » quand le message est composé ailleurs.
+					var message := trouve.get_string(3)
+					var mot := "*" if trouve.get_string(2).begins_with("\"") == false or message.begins_with("%") \
+						else message.get_slice(" ", 0).get_slice(":", 0)
+					trouvees[trouve.get_string(1) + "|" + mot] = true
 				if "/histoire_" in dossier:  # ce que les lieux d'un acte notent en « [histoire] passage : … »
 					for trouve in textes.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 						trouvees["passage : " + trouve.get_string(1)] = true
@@ -424,9 +429,13 @@ func _tester_sans_debug() -> void:
 				var la := "%d/%s" % [fiche["numero"], etape["id"]]
 				encore.append(la)
 				var ecrite := false
-				for une in str(quoi["trace"]).trim_prefix("^").split("|"):
-					var categorie := une.trim_prefix("^").trim_prefix("\\[").get_slice("\\]", 0)
-					ecrite = ecrite or ecrites.has(categorie) or ecrites.has(une.trim_prefix("\\[histoire\\] "))
+				for une in str(quoi["trace"]).split("|"):
+					une = une.trim_prefix("^")
+					var categorie := une.trim_prefix("\\[").get_slice("\\]", 0)
+					var mot := une.get_slice("\\] ", 1).get_slice(" ", 0).get_slice(":", 0)
+					var par_mot := mot == "" or not RegEx.create_from_string("^[\\wàâçéèêëîïôûùüÿœ']+$").search(mot) \
+						or ecrites.has(categorie + "|*") or ecrites.has(categorie + "|" + mot)
+					ecrite = ecrite or ecrites.has(categorie) and par_mot or ecrites.has(une.trim_prefix("\\[histoire\\] "))
 				if not ecrite:
 					de_debug.append("%s (%s)" % [la, quoi["trace"]])
 	_verifier(de_debug.is_empty(), "chaque ligne encore attendue est écrite sans --debug ; sinon : %s" % [de_debug])
