@@ -212,6 +212,9 @@
 		]
 	},
 	"a_tester": {
-		"commande": "/lieu montreur"
+		"commande": "/lieu montreur",
+		"remettre": [
+			"orages"
+		]
 	}
 }

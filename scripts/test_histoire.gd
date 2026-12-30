@@ -234,6 +234,10 @@ func _tester_les_boutons() -> void:
 		var essai: Dictionary = fiche.get("a_tester", {})
 		var commande := str(essai.get("commande", ""))
 		var mot := commande.trim_prefix("/").get_slice(" ", 0)
+		for id: String in essai.get("remettre", []):
+			var reglages: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/lieux_vivants/%s.json" % id))
+			if not reglages is Dictionary or not reglages.get("etapes", {}).has(str(reglages.get("depart", ""))):
+				nulle_part.append("%d (remettre %s : ce lieu vivant n'a pas de première étape)" % [fiche["numero"], id])
 		if fiche.get("a_venir", false):
 			pages.append(str(fiche["numero"]))
 		elif essai.get("lieu") is Array:

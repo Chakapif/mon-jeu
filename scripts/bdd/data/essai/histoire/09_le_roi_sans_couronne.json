@@ -334,7 +334,10 @@
 		]
 	},
 	"a_tester": {
-		"commande": "/lieu marche"
+		"commande": "/lieu marche",
+		"remettre": [
+			"tumulus"
+		]
 	},
 	"phrases": [
 		{
