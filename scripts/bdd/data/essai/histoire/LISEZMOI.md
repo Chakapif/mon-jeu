@@ -29,7 +29,8 @@ Les quêtes se suivent dans l'ordre des numéros : une seule est en cours à la 
   ce qui reste dans le monde après la quête (les portails, le mur, la porte des morts). Voir « Décor qui dure ».
 - `conditions` (facultatif) : `apres` vaut par défaut la quête du numéro d'avant.
 - `niveau` : celui du héros que donne le bouton « À tester ».
-- `donne` : `{"emplacement", "rarete"}` attend le butin sans hasard (chantier-butin) ; noté au journal de partie.
+- `donne` : `{"emplacement", "rarete"}` : la pièce de cet emplacement, fabriquée au niveau du héros à la fin
+  de la quête, une fois (scripts/pieces_des_quetes.gd ; sac plein, elle attend la prochaine ouverture de la carte).
   Une liste en donne plusieurs, et chacune peut avoir son `si` (mémoire du monde, lue à la fin de la
   quête) : `[{"objet": "epee_longue", "rarete": "rare", "si": {"fait:anneau_rapporte": true}}]`. Sans
   lui, elle n'est pas donnée (`pièce non donnée` au journal).
