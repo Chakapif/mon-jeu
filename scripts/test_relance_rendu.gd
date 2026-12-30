@@ -85,10 +85,57 @@ func _lancer() -> void:
 	_verifier(Relance.dossier_du_projet() != "" and DirAccess.dir_exists_absolute(Relance.dossier_du_projet()),
 		"le vrai dossier du projet : %s" % Relance.dossier_du_projet())
 
-	# L'accueil sans fenêtre : pas de relance, une ligne au journal.
 	var lignes: Array[String] = []
 	var debug := root.get_node("Debug")
 	debug.ligne_notee.connect(func(l: String) -> void: lignes.append(l))
+
+	# Le choix retenu : rien au départ (on demande), puis gardé.
+	Relance.chemin_choix = "user://test_relance_rendu.cfg"
+	DirAccess.remove_absolute(Relance.chemin_choix)
+	_verifier(Relance.choix_retenu() == "", "au départ : on demandera")
+	Relance.retenir("continuer", debug, "test")
+	_verifier(Relance.choix_retenu() == "continuer", "« Continuer comme ça » retenu")
+	_verifier(lignes.any(func(l: String) -> bool: return "choix retenu (test) : Continuer comme ça" in l), "journal : le choix retenu")
+
+	# La question : « Relancer avec le bon rendu » pressé.
+	var reponses: Array[String] = []
+	var demander := func() -> void: reponses.append(await Relance.demander(root))
+	demander.call()
+	await process_frame
+	var boite := root.get_node_or_null("QuestionRendu") as ConfirmationDialog
+	_verifier(boite != null and boite.visible and boite.dialog_text.count(".") == 2, "la question s'affiche, en deux phrases")
+	if boite != null:
+		_verifier(boite.get_ok_button().text == "Relancer avec le bon rendu" and boite.get_cancel_button().text == "Continuer comme ça",
+			"ses deux boutons : %s / %s" % [boite.get_ok_button().text, boite.get_cancel_button().text])
+		boite.get_ok_button().pressed.emit()
+	await process_frame
+	await process_frame
+	_verifier(reponses == ["relancer"], "le bouton « Relancer » répond relancer : %s" % [reponses])
+	demander.call()
+	await process_frame
+	await process_frame
+	boite = root.get_node_or_null("QuestionRendu") as ConfirmationDialog
+	if boite != null:
+		boite.get_cancel_button().pressed.emit()
+	await process_frame
+	await process_frame
+	_verifier(reponses == ["relancer", "continuer"], "le bouton « Continuer » répond continuer : %s" % [reponses])
+
+	# Échap > Options : trois boutons, le choix retenu enfoncé, un clic le change.
+	var reglage := Relance.creer_le_reglage(debug)
+	root.add_child(reglage)
+	var b_continuer := reglage.find_child("Rendu_continuer", true, false) as Button
+	var b_relancer := reglage.find_child("Rendu_relancer", true, false) as Button
+	_verifier(b_continuer != null and b_continuer.button_pressed and reglage.find_child("Rendu_demander", true, false) != null,
+		"Options : trois boutons, « Continuer » enfoncé")
+	if b_relancer != null:
+		b_relancer.pressed.emit()
+	_verifier(Relance.choix_retenu() == "relancer", "Options : un clic retient « Relancer »")
+	_verifier(lignes.any(func(l: String) -> bool: return "choix retenu (Échap > Options) : Relancer" in l), "journal : le choix des options")
+	reglage.queue_free()
+	DirAccess.remove_absolute(Relance.chemin_choix)
+
+	# L'accueil sans fenêtre : pas de relance, ni question, une ligne au journal.
 	var relance: bool = await Relance.avant_d_ouvrir(self, "essai", false, null)
 	_verifier(not relance, "sans fenêtre : le jeu ne se relance pas")
 	var vue := lignes.filter(func(l: String) -> bool: return "pas de relance" in l and "sans fenêtre" in l)

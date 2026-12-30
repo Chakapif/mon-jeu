@@ -10,6 +10,10 @@ extends RefCounted
 ## en y arrivant. En revenant à une carte du game designer, il se relance dans le rendu d'origine :
 ## l'image de ses cartes ne change pas. Valeurs : scripts/bdd/data/rendu.json.
 ##
+## Rien ne se relance sans l'accord du joueur : la première fois, une question à deux boutons
+## (« Relancer avec le bon rendu », « Continuer comme ça ») ; la réponse est retenue
+## (user://rendu.cfg) et se change dans Échap > Options, sous la qualité de l'image.
+##
 ## Jamais de boucle : le jeu relancé porte « --rendu-relance=<origine>,<voulu> » ; s'il n'a
 ## toujours pas le rendu voulu, il joue quand même et l'écrit au journal.
 ## Rien sans fenêtre (--headless), ni si le lancement nomme un rendu (--rendering-method ou
@@ -31,6 +35,10 @@ const ECHEC := "Le redémarrage n'a pas marché : on joue avec l'image de ce lan
 const TENIR_S := 2.0
 ## Le dernier échec de relance, montré par l'accueil sur l'écran de chargement ; "" sinon.
 static var echec := ""
+## Le choix retenu du joueur : "" (demander), "relancer" ou "continuer". Un test le déplace.
+static var chemin_choix := "user://rendu.cfg"
+const CHOIX := {"": "Me demander", "relancer": "Relancer avec le bon rendu", "continuer": "Continuer comme ça"}
+const QUESTION := "Cette carte a été réglée pour un autre rendu de l'image : ici, elle sera moins belle.\nLe jeu peut redémarrer tout seul avec le bon rendu et revenir sur cette carte."
 const MESSAGE := "Le jeu redémarre une fois pour avoir la même image que chez l'équipe.\n\nIl revient tout seul sur la carte choisie. Laisse faire, cela prend quelques secondes."
 
 
@@ -176,6 +184,72 @@ static func noter_le_depart(debug: Node) -> void:
 		debug.noter("rendu", "toujours %s au lieu de %s après la relance : on joue quand même" % [actuel, d[1]])
 
 
+static func choix_retenu() -> String:
+	var f := ConfigFile.new()
+	f.load(chemin_choix)  # absent : on demandera
+	var c := String(f.get_value("rendu", "choix", ""))
+	return c if CHOIX.has(c) else ""
+
+
+static func retenir(choix: String, debug: Node, d_ou: String) -> void:
+	var f := ConfigFile.new()
+	f.load(chemin_choix)
+	f.set_value("rendu", "choix", choix)
+	var e := f.save(chemin_choix)
+	debug.noter("rendu", "choix retenu (%s) : %s%s" % [d_ou, CHOIX[choix], "" if e == OK else ", NON ENREGISTRÉ (erreur %d)" % e])
+
+
+## La question, sur [param parent]. Rend "relancer" ou "continuer" (fermer la fenêtre : continuer).
+static func demander(parent: Node) -> String:
+	var boite := ConfirmationDialog.new()
+	boite.name = "QuestionRendu"
+	boite.title = "L'image du jeu"
+	boite.dialog_text = QUESTION
+	boite.dialog_autowrap = true
+	boite.ok_button_text = CHOIX["relancer"]
+	boite.cancel_button_text = CHOIX["continuer"]
+	boite.exclusive = true
+	var reponse := [""]
+	boite.confirmed.connect(func() -> void: reponse[0] = "relancer")
+	boite.canceled.connect(func() -> void:
+		if reponse[0] == "":
+			reponse[0] = "continuer")
+	parent.add_child(boite)
+	boite.popup_centered(Vector2i(620, 0))
+	boite.get_ok_button().grab_focus()
+	while reponse[0] == "":
+		await parent.get_tree().process_frame
+	boite.queue_free()
+	return reponse[0]
+
+
+## La rangée d'Échap > Options : trois boutons, celui du choix retenu enfoncé.
+static func creer_le_reglage(debug: Node) -> VBoxContainer:
+	var colonne := VBoxContainer.new()
+	colonne.name = "RenduDesCartes"
+	var titre := Label.new()
+	titre.theme_type_variation = &"Titre"
+	titre.add_theme_font_size_override("font_size", 20)
+	titre.text = "Rendu de nos cartes"
+	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	colonne.add_child(titre)
+	var rangee := HBoxContainer.new()
+	rangee.add_theme_constant_override("separation", 8)
+	colonne.add_child(rangee)
+	var groupe := ButtonGroup.new()
+	for c: String in CHOIX:
+		var bouton := Button.new()
+		bouton.name = "Rendu_" + (c if c != "" else "demander")
+		bouton.text = CHOIX[c]
+		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bouton.toggle_mode = true
+		bouton.button_group = groupe
+		bouton.set_pressed_no_signal(c == choix_retenu())
+		bouton.pressed.connect(retenir.bind(c, debug, "Échap > Options"))
+		rangee.add_child(bouton)
+	return colonne
+
+
 ## Appelé par l'accueil avant d'ouvrir [param carte]. Vrai : le jeu va se relancer, ne rien ouvrir.
 static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ecrit: Label) -> bool:
 	var debug := arbre.root.get_node("Debug")
@@ -192,6 +266,14 @@ static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ec
 			OS.get_environment("MON_JEU_RELANCE"), r)
 	if not choix["relancer"]:
 		debug.noter("rendu", "carte %s, rendu %s, pas de relance : %s" % [carte, actuel, choix["pourquoi"]])
+		return false
+	var retenu := choix_retenu()
+	debug.noter("rendu", "carte %s : rendu trouvé %s, voulu %s, choix retenu : %s" % [carte, actuel, choix["rendu"], CHOIX[retenu]])
+	if retenu == "":
+		retenu = await demander(arbre.root)
+		retenir(retenu, debug, "question à l'accueil")
+	if retenu == "continuer":
+		debug.noter("rendu", "carte %s ouverte en %s : le joueur continue comme ça" % [carte, actuel])
 		return false
 	var args := arguments(carte, actuel, choix["rendu"], moteur, utilisateur, decouverte, r, dossier_du_projet())
 	var editeur := depuis_l_editeur(moteur)
