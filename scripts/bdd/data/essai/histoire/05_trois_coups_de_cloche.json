@@ -1,5 +1,6 @@
 {
-	"_etat": "jouable (histoire-acte1b) : sur le navire fantôme (chantier-navire-fantome-2) ; sans lui, une épave échouée le remplace (scripts/histoire_acte1b/cale.gd). Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
+	"a_venir": true,
+	"_etat": "à venir tant que le navire fantôme (navire-eglise) n'est pas dans main ; prête par ailleurs : essayée sur chantier-navire-fantome-2 (le feu l'appelle, la trappe, la sœur, l'anneau), et sans lui une épave échouée. Ôter « a_venir » quand le navire entre. Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
 	"titre": "Trois coups de cloche",
 	"acte": 1,
 	"lieu": "le navire fantôme",
