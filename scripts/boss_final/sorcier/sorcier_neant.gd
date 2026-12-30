@@ -39,6 +39,7 @@ const MAGIES := {
 const LE_TEMPS_DE_TOMBER_S := 1.5  # après une attaque qui efface le sol, avant que la chute compte
 const JAMAIS := 1000.0
 const REESSAI_S := 0.1       # rien n'était possible : pas la peine de recalculer à chaque image
+const MARGE_S := 0.1         # la jaune d'après la bascule s'annonce une image plus tard : de quoi tenir encore
 const UN_PAS_M := 1.0        # d'un coup, au-delà, c'est une téléportation
 const CHEMIN_S := 0.25       # il revoit alors son chemin
 const SAUT_S := 0.5          # nulle part où sauter : il cherche de nouveau après ce temps
@@ -451,7 +452,7 @@ func _prevoir_la_suite() -> void:
 	# Dorée : son annonce, aussi longue que le temps le permet (deux griffes en ont un second coup
 	# à loger) ; jamais moins que celle d'une autre jaune, et son coup après celui de la zone.
 	var sienne := func(nom: String) -> float:
-		return minf(lente, reste - duree_de(nom) + float(_temps_de(nom)[0])) if doree else float(_temps_de(nom)[0])
+		return minf(lente, reste - duree_de(nom) + float(_temps_de(nom)[0]) - MARGE_S) if doree else float(_temps_de(nom)[0])
 	var loge := func(nom: String) -> bool:
 		if not doree:
 			return duree_de(nom) <= reste
