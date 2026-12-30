@@ -15,6 +15,8 @@ extends SceneTree
 ##   depart : la première minute d'une partie neuve : où il est, ce qui est écrit et montré,
 ##     Maëlle rejointe à pied par les chemins (secondes, vie perdue, ennemis croisés) ; avec
 ##     photos=res://photos (sans --headless), l'écran du départ et celui de l'arrivée
+##   milieu=2 : dans la quête 2, au début de sa deuxième étape, sauvée, fermée et rouverte ; la
+##     même étape doit attendre, puis il la joue jusqu'au bout
 ##   depuis=N : exploration seulement, commence à la quête N par /histoire N (pas une preuve)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
@@ -100,6 +102,8 @@ var _images := true               # planche : faux, les textes seulement (sans r
 var _dague := false
 var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le pilote ne sait pas jouer
 var _depart := false              # la première minute : voit-il où aller, combien de secondes à pied jusqu'à Maëlle
+var _milieu := 0                  # dans cette quête, à sa deuxième étape : sauvée, fermée, rouverte
+var _milieu_fait := false
 var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire_passer jusqu'au bout
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
@@ -155,6 +159,8 @@ func _lancer() -> void:
 			_dossier_images = mot.substr(7)
 		elif mot == "depart":
 			_depart = true
+		elif mot.begins_with("milieu="):
+			_milieu = int(mot.substr(7))
 		elif mot.begins_with("passer="):
 			_passer = int(mot.substr(7))
 		elif mot.begins_with("jusqu_a="):
@@ -530,6 +536,21 @@ func _jouer_l_histoire() -> void:
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
 			await _attendre(0.6)  # que l'écran et la minimap suivent
+			if _milieu == numero and etapes == 2 and not _milieu_fait:
+				# Enregistrer, fermer, rouvrir au milieu de la quête : la même étape doit attendre.
+				_milieu_fait = true
+				var compte_avant: int = der.compte_de_l_etape()
+				_noter("au milieu de la quête %d, étape %s (compte %d) : sauvée, fermée, rouverte" % [numero, cle, compte_avant])
+				await _quitter_et_revenir(ligne)
+				_histoire = root.get_node("Histoire")
+				der = _histoire.deroulement
+				var apres: String = der.cle_de_l_etape()
+				var dit_milieu := "rechargée au milieu (étape %s, compte %d) : après, étape %s, compte %d" % [cle, compte_avant, apres, der.compte_de_l_etape()]
+				ligne["notes"].append(dit_milieu)
+				_noter(dit_milieu)
+				if apres != cle or der.compte_de_l_etape() != compte_avant:
+					rouges.append("rechargée au milieu : l'étape a changé (%s → %s)" % [cle, apres])
+				cle = apres
 			var photo := _planche != "" or (_dossier_images != "" and numero in _planche_quetes)
 			if photo:
 				await _photographier(fiche, etape)
