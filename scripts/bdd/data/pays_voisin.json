@@ -1,0 +1,20 @@
+{
+	"_": "Le pays collé au nord de la carte d'essai (scripts/monde/pays_voisin.gd, système « pays_du_nord »). Mètres. Demande la muraille et sa porte du nord (muraille.json, « mene_a »).",
+	"monde": "nord",
+	"_decalage": "Ce qu'on ajoute aux places du pays pour les avoir sur la carte : son bord sud touche la muraille.",
+	"decalage": [165.0, 0.0, -715.0],
+	"_porte": "x, z sur la carte ; largeur du passage.",
+	"porte": [-75.0, -203.0],
+	"largeur_m": 7.8,
+	"_prepare_m": "À cette distance de la porte, le pays se prépare en tâche de fond, puis se pose par petits morceaux. Revenu plus loin que « retire_m », côté carte d'essai, il s'en va.",
+	"prepare_m": 150.0,
+	"retire_m": 260.0,
+	"_decor_visible_m": "Pour la vitesse. Côté carte d'essai, plus loin de la porte que cela, seul l'horizon du pays se dessine. Côté pays, au-delà, c'est la carte d'essai qui ne se dessine plus : le défilé et ses crêtes la cachent.",
+	"decor_visible_m": { "avant_la_porte": 45.0, "apres_la_porte": 140.0 },
+	"_carte_cachee": "Ce qui ne se dessine plus depuis le pays. Rien ne s'arrête et rien ne cesse de bloquer.",
+	"carte_cachee": ["Terrain", "Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Chateau", "CourChateauNord", "Essais/Nature", "Essais/Rochers", "Essais/Muraille", "Essais/IlesVolantes", "Essais/Marche", "Essais/Ambiance/Dome"],
+	"_horizon": "La roche de l'horizon : image, relief, et combien de mètres couvre une image.",
+	"horizon": { "image": "res://assets/matieres/roche_sombre.webp", "relief": "res://assets/matieres/roche_sombre_relief.webp", "taille_m": 34.0 },
+	"_par_image_ms": "Temps pris à chaque image pour poser ou retirer. Un morceau commencé se finit : une image peut donc dépasser.",
+	"par_image_ms": 4.0
+}
