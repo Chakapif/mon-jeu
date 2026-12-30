@@ -21,6 +21,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Outils := preload("res://scripts/outils.gd")
 const Tenues := preload("res://scripts/tenues.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const SYSTEME_TROIS := "trois_marchands"
 ## Mots de "rayons", en plus des noms d'emplacement (arme, bouclier, torse...).
 const TOUT_L_EQUIPEMENT := "equipement"
@@ -68,6 +69,11 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 		return
 	cycle = quetes.total_rendues()
 	edition = edition_en_vente
+	tenue_proposee = GainsFixes.actif()
+	if GainsFixes.actif():
+		stock = GainsFixes.stock_du_marchand(self, quetes, arme)
+		_sans_les_pilles()
+		return
 	stock = Outils.pour_le_marchand(quetes.reputation(), rng)
 	var parts := parts_de_rarete(quetes.reputation())
 	for ligne: Dictionary in reglages.get("stock", []):

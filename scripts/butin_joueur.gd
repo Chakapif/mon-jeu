@@ -13,6 +13,7 @@ extends Node
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PierresExperience := preload("res://scripts/pierres_experience.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
@@ -517,7 +518,7 @@ func _changer_en_or(cle: String, quantite: int, provenance: String, source: Stri
 # De temps en temps, une pioche ou une hache tombe à côté : en plus du butin,
 # jamais à sa place.
 func _outil_en_plus(corps: Node3D) -> void:
-	var cle := Outils.trouver(_donnees.inventaire, _tirage, corps.is_in_group("coffres"))
+	var cle := "" if GainsFixes.actif() else Outils.trouver(_donnees.inventaire, _tirage, corps.is_in_group("coffres"))
 	if cle == "":
 		return
 	for sol in get_tree().get_nodes_in_group("objets_au_sol"):

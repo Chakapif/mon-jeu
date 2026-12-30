@@ -191,3 +191,69 @@ static func _noter(joueur: Node, texte: String) -> void:
 	var debug := joueur.get_node_or_null("/root/Debug")
 	if debug != null:
 		debug.noter("butin", "sans hasard, " + texte)
+
+
+# --- Le marchand, sans hasard ---
+
+## Le stock du [param marchand] (marchand.gd), refait sans tirage :
+## chaque ligne « toujours » de marchand.json, en la quantité du milieu ;
+## l'équipement, de la couleur du dernier palier atteint (« marchand »/« paliers » :
+## [{"quetes": n, "rarete": r}], n quêtes rendues), avec la qualité juste en dessous
+## pour ce qui se vend en deux qualités ; sa tendance : celle utile à l'arme tenue ;
+## les outils, de la qualité la plus probable de leur palier ; ni légendaire tiré.
+static func stock_du_marchand(marchand: RefCounted, quetes: GestionnaireQuetes, arme: String) -> Dictionary:
+	const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+	var stock := _outils_du_marchand(quetes.reputation())
+	var rarete := couleur_du_marchand(quetes.total_rendues())
+	for ligne: Dictionary in Catalogue.reglages_marchand().get("stock", []):
+		if not ligne.get("toujours", false):
+			continue
+		for article: Dictionary in Butin.lignes(ligne["liste"]) if ligne.has("liste") else [ligne]:
+			if not Butin._existe(article):
+				continue
+			var id := str(article["objet"])
+			var s_equipe := str(Catalogue.obtenir_objet(id).get("emplacement", "")) != ""
+			var tire := {"id": id, "rarete": rarete if s_equipe else Butin.RARETE_COMMUNE,
+				"quantite": milieu(article.get("quantite", [1, 1]))}
+			for vendu: Dictionary in marchand._qualites(tire, {tire["rarete"]: 1}):
+				var cle := Butin.cle(vendu["id"], vendu["rarete"])
+				if Caracteristiques.actif() and Butin.a_un_niveau(cle):
+					var utile := Caracteristiques.de_l_arme(cle if Catalogue.obtenir_objet(cle)["emplacement"] == "arme" else arme)
+					cle = Butin.cle(vendu["id"], vendu["rarete"], 1, utile)
+				stock[cle] = int(stock.get(cle, 0)) + int(vendu["quantite"])
+	var arbre := Engine.get_main_loop() as SceneTree
+	var debug: Node = arbre.root.get_node_or_null("Debug") if arbre != null else null
+	if debug != null:
+		debug.noter("butin", "sans hasard, marchand : stock refait, %d quête(s) rendue(s), équipement %s, %d article(s) : %s"
+			% [quetes.total_rendues(), rarete, stock.size(), ", ".join(stock.keys().map(
+				func(cle: String) -> String: return "%s ×%d" % [cle, stock[cle]]))])
+	return stock
+
+
+## La couleur de l'équipement en vente après [param rendues] quêtes rendues.
+static func couleur_du_marchand(rendues: int) -> String:
+	var rarete := Butin.RARETE_COMMUNE
+	for palier: Dictionary in reglages().get("marchand", {}).get("paliers", []):
+		if rendues >= int(palier["quetes"]):
+			rarete = str(palier["rarete"])
+	return rarete
+
+
+# Chaque outil de la carte, une fois, de la qualité la plus probable du palier de
+# réputation (la première en cas d'égalité) ; la première qualité ne se vend pas.
+static func _outils_du_marchand(reputation: int) -> Dictionary:
+	const Outils := preload("res://scripts/outils.gd")
+	var articles := {}
+	var paliers: Array = Catalogue.reglages_outils().get("marchand_par_reputation", [])
+	if paliers.is_empty():
+		return articles
+	var parts: Dictionary = paliers[clampi(reputation, 0, paliers.size() - 1)]
+	var qualite := ""
+	for q: String in parts:
+		if qualite == "" or float(parts[q]) > float(parts[qualite]):
+			qualite = q
+	for id: String in Outils._sur_cette_carte():
+		var cle := Outils.cle(id, qualite)
+		if Outils.rang(cle) > 0:
+			articles[cle] = 1
+	return articles
