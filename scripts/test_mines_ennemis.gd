@@ -103,8 +103,28 @@ func _maille(ennemi: Node3D) -> MeshInstance3D:
 	return ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false)[0]
 
 
+# Sculptée avec lui, son arme est la part de son corps qui suit l'os « Arme ». Sa longueur, en mètres : 0 sans arme.
+func _longueur_de_l_arme(ennemi: Node3D) -> float:
+	var maille := _maille(ennemi)
+	var tableaux := maille.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+	var liens: PackedInt32Array = tableaux[Mesh.ARRAY_BONES]
+	var poids: PackedFloat32Array = tableaux[Mesh.ARRAY_WEIGHTS]
+	var par := liens.size() / points.size()
+	var arme: Array[Vector3] = []
+	for i in liens.size():
+		if poids[i] > 0.5 and maille.skin.get_bind_name(liens[i]) == "Arme":
+			arme.append(points[i / par])
+	if arme.is_empty():
+		return 0.0
+	var boite := AABB(arme[0], Vector3.ZERO)
+	for point in arme:
+		boite = boite.expand(point)
+	return boite.size.length() * maille.global_basis.get_scale().y
+
+
 func _arme_dans_le_corps(ennemi: Node3D) -> bool:
-	return _maille(ennemi).mesh.get_surface_count() > 1 and ennemi.find_children("*", "BoneAttachment3D", true, false).is_empty()
+	return _longueur_de_l_arme(ennemi) > 0.4 and ennemi.find_children("*", "BoneAttachment3D", true, false).is_empty()
 
 
 func _saute(ennemi: Variant) -> bool:
@@ -119,7 +139,9 @@ func _l_allure() -> void:
 	var foule := await _poser(demande, Lieu.place(A_L_ABRI), 6.0)
 	_verifier(foule.size() == 12, "douze gobelins de quatre sortes")
 	_verifier(foule.all(func(e: Node3D) -> bool: return e.get_script() == Ennemi), "des ennemis ordinaires : la herse les arrête")
-	_verifier(foule.all(_arme_dans_le_corps), "chacun est armé, sans morceau accroché en plus")
+	_verifier(foule.all(func(e: Node) -> bool: return e._debout_leger), "immobiles, ils demandent moins de calculs")
+	_verifier(foule.all(_arme_dans_le_corps), "chacun est armé, sans morceau accroché en plus (%s m)" % [
+		FOULE.map(func(id: String) -> float: return snappedf(_longueur_de_l_arme(_le_premier(foule, id)), 0.01))])
 	var corps := {}
 	for ennemi: Node3D in foule:
 		corps[_maille(ennemi).mesh] = true
@@ -180,7 +202,7 @@ func _l_annonce() -> void:
 			break
 	var fiche: Dictionary = Assaut.reglages()["speciaux"]["troll"]["coup"]
 	var rideau: MeshInstance3D = troll.get_node_or_null("RideauDuTroll")
-	_verifier(rideau != null and troll.has_node("SigneDuTroll"), "un rideau et un signe, pendant qu'il lève son tronc")
+	_verifier(rideau != null and troll.has_node("SigneDuTroll"), "un rideau et un signe, pendant qu'il lève sa masse")
 	if rideau == null:
 		return
 	var loin := 0.0
@@ -225,6 +247,8 @@ func _le_grand_troll() -> void:
 	troll.marche.frappe()
 	var fins := []
 	troll.charge_finie.connect(func(resultat: String, _contre: Node) -> void: fins.append(resultat))
+	_verifier(["charge", "sonne"].all(func(geste: String) -> bool: return troll.lecteur.has_animation(troll.bibliotheque_animations + "/" + geste)),
+		"il a sa course et son vertige à lui")
 	var annonce := false
 	for i in 3000:
 		await _tenir(1)
