@@ -175,9 +175,13 @@ func _tester_la_sauvegarde() -> void:
 	_verifier(sauvegarde.charger(relu)["reussite"], "et se relit")
 	_verifier(relu.gains_fixes == ["ennemi:roi_du_tumulus"] and relu.victoires_ordinaires == 7,
 		"ce qui est gagné et les victoires reviennent : %s, %d" % [relu.gains_fixes, relu.victoires_ordinaires])
-	_verifier(relu.personnage.obtenir_niveau() == 42 and relu.personnage.arme_de_combat() == "epee:legendaire:40"
-		and relu.inventaire.vers_dictionnaire().has("hache:legendaire:30") and relu.inventaire.vers_dictionnaire().has("arc:epique:41"),
-		"le niveau, l'arme et le sac légendaires reviennent du fichier")
+	# Relu d'un fichier, chaque pièce reçoit sa tendance (sauvegarde.gd) : on compare le début de la clé.
+	var sac: Array = relu.inventaire.vers_dictionnaire().keys()
+	_verifier(relu.personnage.obtenir_niveau() == 42 and relu.personnage.arme_de_combat().begins_with("epee:legendaire:40")
+		and sac.any(func(cle: String) -> bool: return cle.begins_with("hache:legendaire:30"))
+		and sac.any(func(cle: String) -> bool: return cle.begins_with("arc:epique:41")),
+		"le niveau, l'arme et le sac légendaires reviennent du fichier : niveau %d, %s, %s" % [relu.personnage.obtenir_niveau(),
+			relu.personnage.arme_de_combat(), sac])
 	relu.free()
 	# Une partie écrite avant ce système : aucun champ « gains_fixes ».
 	var texte := FileAccess.get_file_as_string(CHEMIN)
@@ -189,7 +193,7 @@ func _tester_la_sauvegarde() -> void:
 	var ancienne: Node = (_joueur.get_script() as GDScript).new()
 	var resultat: Dictionary = sauvegarde.charger(ancienne)
 	_verifier(resultat["reussite"] and ancienne.gains_fixes.is_empty() and ancienne.personnage.obtenir_niveau() == 42
-		and ancienne.personnage.arme_de_combat() == "epee:legendaire:40",
+		and ancienne.personnage.arme_de_combat().begins_with("epee:legendaire:40"),
 		"un fichier d'avant se relit : rien de gagné, niveau et légendaires gardés (%s)" % resultat.get("raison", ""))
 	ancienne.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CHEMIN))
