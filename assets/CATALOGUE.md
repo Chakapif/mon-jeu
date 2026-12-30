@@ -8,11 +8,11 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ### `assets/armes_heros`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 16 modèles, dont 16 utilisés.
+Licence : à vérifier (pas de fichier de licence dans le pack). 18 modèles, dont 18 utilisés.
 
-#### Objets (16)
+#### Objets (18)
 
-- Utilisé dans le jeu (glb) : `arbalete`, `arbalete_neant`, `arc`, `arc_neant`, `bouclier_rond`, `dague`, `dague_neant`, `ecu`, `epee`, `epee_deux_mains`, `epee_neant`, `fleche`, `hache`, `hache_neant`, `lance`, `marteau`
+- Utilisé dans le jeu (glb) : `arbalete`, `arbalete_neant`, `arc`, `arc_neant`, `baton`, `baton_neant`, `bouclier_rond`, `dague`, `dague_neant`, `ecu`, `epee`, `epee_deux_mains`, `epee_neant`, `fleche`, `hache`, `hache_neant`, `lance`, `marteau`
 
 ### `assets/boss_final/foudre`
 
@@ -1080,6 +1080,14 @@ Licence : par fichier, voir `banque/rocketbox/tetes-non-retenues/SOURCES.md`. 6 
 #### Objets (6)
 
 - En réserve (glb) : `gaspard_nouvelle_tete`, `heros_jeune`, `heros_ordinaire`, `thibault_balafre`, `thibault_massif_barbu`, `thibault_nouvelle_tete`
+
+### `banque/sketchfab/batons`
+
+Licence : par fichier, voir `banque/sketchfab/batons/SOURCES.md`. 1 modèle, dont 0 utilisé.
+
+#### Objets (1)
+
+- En réserve (glb) : `baton_sorcier`
 
 ### `banque/sketchfab/chevaliers-sombres`
 
