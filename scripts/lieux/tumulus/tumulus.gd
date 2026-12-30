@@ -117,14 +117,15 @@ func _faucher_l_herbe() -> void:
 
 
 func _meubler() -> void:
-	var assise: Array = fiche["trone"]["assise_m"]
-	var siege: MeshInstance3D = butte.pierre(Vector3(assise[0], assise[1], assise[2]))
-	siege.position = Vector3(0.0, float(assise[1]) / 2.0, float(fiche["trone"]["z"]) - float(fiche["trone"]["recul_m"]))
-	_dedans.add_child(siege)
-	var dossier: MeshInstance3D = butte.rocher({"modele": "menhir_b", "x": 0.0, "y": -0.2, "z": float(fiche["trone"]["z"]) - 1.45,
-		"tour_deg": 90, "echelle": 0.78, "etire": [0.55, 1.0, 1.0]})
-	dossier.material_override = butte.matiere_de_roche(true)
-	_dedans.add_child(dossier)
+	if not _poser_le_trone():
+		var assise: Array = fiche["trone"]["assise_m"]
+		var siege: MeshInstance3D = butte.pierre(Vector3(assise[0], assise[1], assise[2]))
+		siege.position = Vector3(0.0, float(assise[1]) / 2.0, float(fiche["trone"]["z"]) - float(fiche["trone"]["recul_m"]))
+		_dedans.add_child(siege)
+		var dossier: MeshInstance3D = butte.rocher({"modele": "menhir_b", "x": 0.0, "y": -0.2, "z": float(fiche["trone"]["z"]) - 1.45,
+			"tour_deg": 90, "echelle": 0.78, "etire": [0.55, 1.0, 1.0]})
+		dossier.material_override = butte.matiere_de_roche(true)
+		_dedans.add_child(dossier)
 	for t: Dictionary in fiche["tombeaux"]:
 		var tombeau := Tombeau.new()
 		tombeau.position = Vector3(t["x"], 0.0, t["z"])
@@ -136,6 +137,33 @@ func _meubler() -> void:
 		_feux_dehors.append(_foyer(self, place, 1.0, false))
 	for place: Array in fiche["feux"]["dedans"]:
 		_feux_dedans.append(_foyer(_dedans, place, 1.15, true))
+
+
+# Le trône de bois : son assise là où était le dessus du bloc, son devant au même endroit. Faux
+# sans le modèle (copie sans modèles) : le bloc d'avant le remplace.
+func _poser_le_trone() -> bool:
+	var t: Dictionary = fiche["trone"]
+	if not ResourceLoader.exists(str(t.get("modele", ""))):
+		noter("trône : modèle absent, bloc de pierre")
+		return false
+	var trone := (load(t["modele"]) as PackedScene).instantiate() as Node3D
+	trone.name = "Trone"
+	var e: Array = t["echelle"]
+	var devant := float(t["z"]) - float(t["recul_m"]) + float(t["assise_m"][2]) / 2.0
+	# Son devant regarde +x : un quart de tour, et il regarde l'entrée.
+	trone.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0) * Basis.from_scale(Vector3(e[0], e[1], e[2])),
+		Vector3(0.0, 0.0, devant - float(t["devant_m"]) * float(e[0])))
+	_dedans.add_child(trone)
+	# Comme la roche de la salle : éclairé par les feux seuls, jamais par le jour du dehors.
+	for piece: MeshInstance3D in trone.find_children("*", "MeshInstance3D", true, false):
+		for i in piece.mesh.get_surface_count():
+			var matiere := piece.get_active_material(i) as BaseMaterial3D
+			if matiere != null:
+				matiere = matiere.duplicate()
+				matiere.disable_ambient_light = true
+				piece.set_surface_override_material(i, matiere)
+	noter("trône posé : %s" % t["modele"])
+	return true
 
 
 # Un feu au creux d'un bloc : pas de torche réaliste parmi les modèles.

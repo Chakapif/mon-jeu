@@ -102,6 +102,9 @@ func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Trans
 	voute.blesser = _blesser_les_heros.bind(false, "voûte")
 	lieu.add_child(voute)
 	roi.tree_exiting.connect(voute.queue_free)
+	# Le tumulus rendormi le remplace par un neuf : son coup annoncé ne doit pas rester au sol, les
+	# dalles levées, les éclats en l'air et le bord doré autour du héros (vu sur la photo du 30/12).
+	roi.tree_exiting.connect(_oublier_son_coup)
 	_s_asseoir()
 
 
@@ -865,6 +868,12 @@ func _sur_mort() -> void:
 	if coiffe:
 		coiffe = false
 		_lieu.faire_rouler_la_couronne(_roi.global_position + _roi.modele_racine.global_basis.z * 1.5)
+
+
+func _oublier_son_coup() -> void:
+	if coup != "" or is_instance_valid(_effet) or is_instance_valid(_lueur):
+		_noter("retiré en plein coup « %s » : son annonce s'efface" % coup)
+	_annuler()
 
 
 func _noter(quoi: String) -> void:
