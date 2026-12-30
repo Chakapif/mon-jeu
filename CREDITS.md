@@ -489,9 +489,6 @@ Licences : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC-BY 4.0
 
 ## maison : La maison à construire
 
-- **1. La chaumière**
-  - fabriquée pour le jeu, matières et modèles de Poly Haven, CC0, https://polyhaven.com
-  - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`
 - **2. La ferme de rondins**
   - fabriquée pour le jeu, matières et modèles de Poly Haven, CC0, https://polyhaven.com
   - fait pour le jeu ; décors et personnages du jeu : voir `assets/CREDITS.md` sur `main`

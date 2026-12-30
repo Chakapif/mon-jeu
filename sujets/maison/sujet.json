@@ -4,19 +4,6 @@
  "multiple": false,
  "candidats": [
   {
-   "numero": 1,
-   "nom": "La chaumière",
-   "explication": "Torchis et poutres usées, pied de pierres sèches, toit de chaume épais.",
-   "auteur": "Fabriquée par l'équipe du jeu, photos de Poly Haven (Rob Tuytel et autres)",
-   "licence": "CC0",
-   "images": [
-    {
-     "fichier": "1-vue5.webp",
-     "vue": "dedans, à la lanterne"
-    }
-   ]
-  },
-  {
    "numero": 2,
    "nom": "La ferme de rondins",
    "explication": "Troncs empilés sur un pied de pierre, toit de bardeaux moussus. Plus nordique.",
@@ -24,8 +11,28 @@
    "licence": "CC0",
    "images": [
     {
+     "fichier": "2.webp",
+     "vue": "dans le jeu"
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "2-vue3.webp",
+     "vue": "la porte"
+    },
+    {
+     "fichier": "2-vue4.webp",
+     "vue": "la porte ouverte"
+    },
+    {
      "fichier": "2-vue5.webp",
      "vue": "dedans, à la lanterne"
+    },
+    {
+     "fichier": "2-vue6.webp",
+     "vue": "le toit"
     }
    ]
   }
