@@ -19,7 +19,7 @@
 		"vie_reprise": { "duree_s": 0.28, "largeur_m": 0.07, "couleur": "a3352b", "force": 0.9, "voile": 0.4, "finesse": 3.5 },
 		"mana_repris": { "duree_s": 0.28, "largeur_m": 0.07, "couleur": "4d8fbd", "force": 0.9, "voile": 0.4, "finesse": 3.5 },
 		"corde": { "duree_s": 0.07, "largeur_m": 0.07, "couleur": "b9b3a6", "force": 0.3, "voile": 0.6, "finesse": 3.0 },
-		"trait_d_ombre": { "duree_s": 0.26, "largeur_m": 0.18, "couleur": "8d5674", "force": 0.75, "voile": 0.8, "finesse": 5.0 },
+		"trait_d_ombre": { "duree_s": 0.34, "largeur_m": 0.2, "couleur": "4b2045", "force": 0.55, "voile": 0.95, "finesse": 5.0 },
 		"dash": { "duree_s": 0.38, "largeur_m": 0.34, "couleur": "b0aea5", "force": 0.4, "voile": 0.8, "finesse": 9.0 }
 	},
 	"_dash_filets": "Où l'air se fend autour du corps : [côté, hauteur].",
@@ -110,6 +110,21 @@
 			"etincelles": { "nombre": 34, "vitesse_m_s": [4.0, 15.0], "ouverture_degres": 180.0, "vie_s": [0.2, 0.55], "taille_m": [0.014, 0.034], "couleur": "ff9a44", "couleur_fin": "7a2208", "pose_s": 0.036, "frein": 4.5, "gravite": 9.0 },
 			"debris": { "nombre": 24, "vitesse_m_s": [3.0, 8.0], "ouverture_degres": 180.0, "vie_s": [0.5, 1.0], "taille_m": [0.025, 0.09], "couleur": "6b5a45", "vers_haut": 0.4 },
 			"poussiere": { "nombre": 14, "vitesse_m_s": [1.2, 5.0], "ouverture_degres": 180.0, "vie_s": [0.4, 0.95], "taille_m": [0.7, 1.5], "couleur": "7d746a", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "frein": 4.0, "montee": 0.4 }
+		},
+		"_vide": "Les sorts du Tisseombre (signes_tisseombre.gd) : une fumée presque noire qui se déchire, quelques braises violettes sourdes. Ses couleurs, jamais le violet bleu du Vide ennemi.",
+		"vide_trait": {
+			"eclat": { "duree_s": 0.08, "taille_m": 0.4, "allonge": 1.6, "couleur": "6e2f58", "force": 0.3 },
+			"etincelles": { "nombre": 7, "vitesse_m_s": [2.0, 6.0], "ouverture_degres": 80.0, "vie_s": [0.2, 0.45], "taille_m": [0.012, 0.022], "couleur": "8d5674", "couleur_fin": "1c0a18", "pose_s": 0.03, "frein": 5.0, "gravite": 1.0 },
+			"poussiere": { "nombre": 9, "vitesse_m_s": [0.6, 2.4], "ouverture_degres": 120.0, "vie_s": [0.45, 0.9], "taille_m": [0.45, 0.95], "couleur": "1c0a18", "opacite": 0.62, "image": "res://assets/effets/particules/smoke_07.png", "frein": 4.0, "montee": 0.35 }
+		},
+		"vide_malediction": {
+			"poussiere": { "nombre": 12, "vitesse_m_s": [0.3, 1.2], "ouverture_degres": 60.0, "vie_s": [0.7, 1.3], "taille_m": [0.5, 1.1], "couleur": "2a1226", "opacite": 0.55, "image": "res://assets/effets/particules/smoke_07.png", "autour_m": 0.35, "frein": 1.5, "montee": 0.9 },
+			"etincelles": { "nombre": 5, "vitesse_m_s": [0.4, 1.4], "ouverture_degres": 50.0, "vie_s": [0.5, 0.9], "taille_m": [0.01, 0.018], "couleur": "7f548f", "couleur_fin": "1c0a18", "pose_s": 0.04, "frein": 1.5, "gravite": -0.6 }
+		},
+		"vide_dernier_mot": {
+			"eclat": { "duree_s": 0.12, "taille_m": 0.9, "allonge": 1.8, "couleur": "7a2f5c", "force": 0.45 },
+			"etincelles": { "nombre": 18, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 160.0, "vie_s": [0.3, 0.7], "taille_m": [0.014, 0.028], "couleur": "8d5674", "couleur_fin": "1c0a18", "pose_s": 0.034, "frein": 4.0, "gravite": 2.0 },
+			"poussiere": { "nombre": 22, "vitesse_m_s": [1.0, 4.5], "ouverture_degres": 180.0, "vie_s": [0.6, 1.3], "taille_m": [0.8, 1.8], "couleur": "160814", "opacite": 0.7, "image": "res://assets/effets/particules/smoke_07.png", "frein": 3.5, "montee": 0.5 }
 		}
 	}
 }

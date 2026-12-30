@@ -59,7 +59,7 @@ func _lancer() -> void:
 	_facons = _banc.scene.get_node("FaconsDeJouer")
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot], ["effets", _effets],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
@@ -263,6 +263,34 @@ func _sorts() -> void:
 	_verifier(maudit_avant and not _t.est_maudit(ennemi) and not _t.est_maudit(voisin), "la cible retirée vivante de la carte : la malédiction s'arrête, sans erreur")
 	ennemi.free()
 	_banc.ennemis.erase(ennemi)
+
+
+# Chaque sort qui touche laisse sa fumée sombre (effets_heros.json) ; système éteint, rien.
+func _effets() -> void:
+	print("\n-- Les fumées des sorts --")
+	Catalogue.forcer_systeme("effets_heros", true)
+	for sort: Array in [[Tisseombre.TRAIT, "vide_trait"], [Tisseombre.MALEDICTION, "vide_malediction"],
+			[Tisseombre.DERNIER_MOT, "vide_dernier_mot"]]:
+		await _nouveau()
+		_p.definir_pv(_p.obtenir_pv_max())
+		_combat._recharges.clear()
+		_combat.lancer(sort[0])
+		_verifier(await _fumee_vue(sort[1], 1.0), "%s : sa fumée « %s » se voit" % [sort[0], sort[1]])
+	Catalogue.forcer_systeme("effets_heros", false)
+	await _nouveau()
+	_combat._recharges.clear()
+	_combat.lancer(Tisseombre.TRAIT)
+	_verifier(not await _fumee_vue("vide_trait", 1.0), "système éteint : pas de fumée")
+	Catalogue.forcer_systeme("effets_heros", true)
+
+
+func _fumee_vue(nom: String, s: float) -> bool:
+	for i in roundi(s * 60.0):
+		for e in get_nodes_in_group("effets_heros"):
+			if e.name.begins_with("Effet_" + nom):
+				return true
+		await physics_frame
+	return false
 
 
 func _dernier_mot() -> void:

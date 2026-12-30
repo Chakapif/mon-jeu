@@ -5,12 +5,15 @@ extends Node
 ## Posé par tisseombre.gd, dont il suit les signaux ; rien ici ne touche au jeu.
 ## Une seule règle le distingue d'une attaque ennemie : rien au sol, jamais une zone,
 ## jamais de lumière. Tout est sur lui, sur sa cible, ou un fil entre les deux.
+## Ses sorts ont chacun leur fumée d'impact (effets_heros.json, « vide_… ») : presque noire,
+## quelques braises violettes sourdes, rien de vif.
 ## Coût tenu : FILS rubans au plus (un dessin chacun), FUMEES petites bouffées collées au
 ## corps, et un passage de plus sur son corps pendant la forme.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
 const FilOmbre := preload("res://scripts/fil_ombre.gd")
 const Robe := preload("res://scripts/robe_tisseombre.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const CORPS := preload("res://scripts/corps_ombre.gdshader")
 const DOUCE := preload("res://scripts/particule_douce.gdshader")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
@@ -55,10 +58,15 @@ func _ready() -> void:
 		_fumees.append(_fumee(_joueur, FUMEES))
 	_regles.etat_change.connect(_sur_etat)
 	_regles.maudit.connect(_sur_maudit)
-	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.55))
+	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void:
+		_tendre(cible, 0.6, 0.55)
+		_impact("vide_dernier_mot", cible))
+	Joueur.coup_donne.connect(_sur_coup_donne)
 
 
 func _exit_tree() -> void:
+	if Joueur.coup_donne.is_connected(_sur_coup_donne):
+		Joueur.coup_donne.disconnect(_sur_coup_donne)
 	_deshabiller()
 	if _robe != null:
 		_robe.retirer()
@@ -140,7 +148,24 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 	return fumee
 
 
+# Le trait qui touche : une fumée qui se déchire sur la cible.
+func _sur_coup_donne(cible: Node3D, sort: String, _voulu: int, pris: int, evite: String, _critique: bool) -> void:
+	if _regles._combat.facon != _regles:
+		return
+	if sort == Tisseombre.TRAIT and (pris > 0 or evite == Tisseombre.CoupDonne.MANNEQUIN):
+		_impact("vide_trait", cible)
+
+
+func _impact(nom: String, cible: Node3D) -> void:
+	if not EffetsHeros.actifs() or not is_instance_valid(cible) or not cible.is_inside_tree():
+		return
+	var point := cible.global_position + Vector3.UP * 1.1
+	EffetsHeros.jouer(_joueur.get_parent(), nom, point, point - _joueur.global_position - Vector3.UP * 1.1,
+		cible.global_position.y)
+
+
 func _sur_maudit(cible: Node3D) -> void:
+	_impact("vide_malediction", cible)
 	_tendre(cible, 0.5, 0.32)
 	var fumee := _fumee(cible, FUMEES_MAUDIT)
 	fumee.emitting = true

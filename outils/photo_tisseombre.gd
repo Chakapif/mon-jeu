@@ -6,6 +6,8 @@ extends SceneTree
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
 ##   ... -- dossier tenue : le héros avec son arc et son armure, puis la tenue prêtée.
+##   ... -- dossier sorts : la fumée d'impact de chaque sort, trois vues chacun (au coup,
+##                          un instant après, quand elle retombe).
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -68,6 +70,10 @@ func _lancer() -> void:
 		await _la_cape()
 		quit()
 		return
+	if "sorts" in mots:
+		await _les_sorts(combat)
+		quit()
+		return
 
 	combat.lancer(Tisseombre.FORME)
 	await _attendre(0.5)
@@ -116,6 +122,43 @@ func _lancer() -> void:
 	await _attendre(0.4)
 	await _prendre("4-de-pres")
 	quit()
+
+
+# Chaque sort lancé pour de bon sur le mannequin ; les vues suivent l'apparition de sa fumée.
+func _les_sorts(combat: Node) -> void:
+	_cacher_l_interface()
+	var cible := _ennemis[0]
+	var camera := Camera3D.new()
+	camera.fov = 40.0
+	_scene.add_child(camera)
+	var milieu := (_joueur.global_position + cible.global_position) / 2.0
+	var cote := _joueur.devant().cross(Vector3.UP).normalized()
+	camera.look_at_from_position(cible.global_position - _joueur.devant() * 1.5 + cote * 3.2 + Vector3.UP * 1.6,
+		cible.global_position.lerp(milieu, 0.2) + Vector3.UP * 1.0)
+	camera.current = true
+	combat.lancer(Tisseombre.FORME)
+	await _attendre(1.0)
+	for vue: Array in [[Tisseombre.TRAIT, "vide_trait", "trait"],
+			[Tisseombre.MALEDICTION, "vide_malediction", "malediction"],
+			[Tisseombre.DERNIER_MOT, "vide_dernier_mot", "dernier-mot"]]:
+		_t._temps = 14.0
+		combat._recharges.clear()
+		_joueur.get_node("Ciblage").choisir(cible)
+		combat.lancer(vue[0])
+		var attendu := 0
+		while _scene.find_child("Effet_" + vue[1], true, false) == null and attendu < 240:
+			await physics_frame
+			attendu += 1
+		if attendu >= 240:
+			print("sorts : %s sans fumée vue, poussée à la main" % vue[0])
+			_t.get_node("Signes")._impact(vue[1], cible)
+		await _attendre(0.03)
+		await _prendre("sort-%s-1-coup" % vue[2])
+		await _attendre(0.2)
+		await _prendre("sort-%s-2-apres" % vue[2])
+		await _attendre(0.5)
+		await _prendre("sort-%s-3-retombe" % vue[2])
+		await _attendre(1.5)
 
 
 # La cape rongée, au repos sous trois angles, en courant, puis dans la forme du Vide.
