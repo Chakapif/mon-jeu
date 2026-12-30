@@ -139,6 +139,7 @@
 	"vol_naturel": true,
 	"dragon_nomme": true,
 	"lieu_orages": true,
+	"lieu_duelliste": true,
 	"lieu_sorcier": true,
 	"essai_garm": true,
 	"geants_vague": true,
