@@ -106,12 +106,12 @@ func _donnees_des_talents() -> void:
 	var voulue: bool = Catalogue.arbre_talents()["toutes_les_branches"]
 	for melange: bool in [false, true]:
 		Catalogue.arbre_talents()["toutes_les_branches"] = melange
-		_l_arbre_les_donne(melange)
+		_l_arbre_les_donne_selon(melange)
 	Catalogue.arbre_talents()["toutes_les_branches"] = voulue
 	Catalogue.forcer_systeme("maitre_d_armes", true)
 
 
-func _l_arbre_les_donne(melange: bool) -> void:
+func _l_arbre_les_donne_selon(melange: bool) -> void:
 	print("-- L'arbre les donne, %s --" % ("toutes les branches" if melange else "selon la tenue"))
 	var talents: RefCounted = _donnees.talents
 	_donnees.reinitialiser()
