@@ -107,6 +107,18 @@ func au_sol(place: Vector3) -> Vector3:
 	return to_local(touche["position"]) if touche.get("collider") == self else Vector3(place.x, reglages["pont"]["de_y"], place.z)
 
 
+## Le point du pont le plus proche de [param ici] où l'on tient debout et d'où l'on peut
+## marcher : ni contre le bastingage, ni dans la chaloupe.
+func place_libre(ici: Vector3) -> Vector3:
+	var libre: Dictionary = reglages["libre"]
+	var place := Vector3(clampf(ici.x, -float(libre["demi_x"]), float(libre["demi_x"])), ici.y,
+		clampf(ici.z, float(libre["de_z"]), float(libre["a_z"])))
+	var chaloupe: Dictionary = libre["chaloupe"]
+	if place.z > float(chaloupe["de_z"]) and place.z < float(chaloupe["a_z"]) and absf(place.x) < float(chaloupe["demi_x"]):
+		place.x = float(chaloupe["demi_x"]) * (1.0 if place.x >= 0.0 else -1.0)
+	return place
+
+
 ## Vers le bord le plus proche, dans le monde.
 func vers_le_bord(corps: Node3D) -> Vector3:
 	return global_basis.x * (1.0 if to_local(corps.global_position).x >= 0.0 else -1.0)

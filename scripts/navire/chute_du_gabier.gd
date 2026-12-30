@@ -32,7 +32,7 @@ func _init(equipage: Node3D, fiche: Dictionary) -> void:
 func _ready() -> void:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	var ici: Vector3 = _equipage.pont.to_local(heros.global_position)
-	position = _equipage.pont.au_sol(Vector3(ici.x, 0.0, ici.z))
+	position = _equipage.pont.au_sol(_equipage.pont.place_libre(ici))
 	_tendre_la_corde()
 	_annonce = ANNONCE.instantiate()
 	_annonce.boss = "pierre"
