@@ -12,12 +12,12 @@ for src, sujet in sorted((s, x) for s in srcs for x in os.listdir(s)):
     for modele in sorted(os.listdir(ds)):
         dm = os.path.join(ds, modele)
         fiche = json.load(open(os.path.join(dm, "fiche_objaverse.json")))
-        vues = sorted(f for f in os.listdir(dm) if f.startswith("vue_"))
+        vues = sorted(f for f in os.listdir(dm) if f.startswith("vue_") and f.endswith(".jpg"))
         if len(vues) != 4:
             journal.append("%s ECART %s/%s : %d vues" % (time.strftime("%H:%M:%S"), sujet, modele, len(vues)))
             continue
         cible = os.path.join(dst, sujet, modele)
-        shutil.copytree(dm, cible, dirs_exist_ok=True)
+        shutil.copytree(dm, cible, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.import"))
         n += 1
         journal.append("%s COPIE %s/%s — %s — %s — %s — %d tri — %d gestes" % (
             time.strftime("%H:%M:%S"), sujet, modele, fiche["nom"], fiche["auteur"], fiche["licence"],
