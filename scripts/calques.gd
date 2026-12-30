@@ -14,6 +14,10 @@ const CLIC_PNJ := 128     # zones de clic des PNJ amicaux
 ## Créneaux et parapets des remparts : ils arrêtent les corps (héros, ennemis, PNJ), ni la vue,
 ## ni les flèches, ni les sorts. Un mur plein reste DECOR.
 const CRENEAUX := 256
+## Un bloc invisible au pied d'un mannequin ou d'un habitant : les chemins des ennemis le
+## contournent (navigation_ennemis.gd) et leurs corps s'y arrêtent, rien d'autre ne le lit ;
+## ni la vue, ni les flèches, ni les sorts, ni le héros.
+const CHEMINS := 512
 ## Le terrain seul, en plus de DECOR. Posé par longue_vue.gd (carte d'essai) : le vol
 ## de MJ traverse tout le reste.
 const SOL := 1 << 19
