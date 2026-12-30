@@ -7,7 +7,7 @@ extends SceneTree
 ## gardent l'ancien corps.
 
 const Dragon := preload("res://scripts/dragon.gd")
-const CORPS := "res://assets/dragons/vorndrak/dragon.glb"
+const CORPS := "res://assets/dragons/vorndrak/dragon_ferme.glb"
 const TROP_LONG_MS := 180000
 
 var _echecs := 0
@@ -85,6 +85,7 @@ func _modele() -> void:
 	var os: Skeleton3D = _dragon.find_children("*", "Skeleton3D", true, false)[0]
 	for nom: String in ["SkullControl", "Jaw.002", "Tail.007", "Finger1.L.003", "Finger1.R.003", _dragon.get_node("Combat").reglages["vol"]["os_tete"]]:
 		_verifier(os.find_bone(nom) >= 0, "os « %s »" % nom)
+	_peau_fermee()
 	# Les deux ailes font le même geste, et l'envergure annoncée est la vraie.
 	var large := 0.0
 	var ecart := 0.0
@@ -98,6 +99,49 @@ func _modele() -> void:
 	_verifier(ecart < 0.05, "ailes en miroir (écart %.3f)" % ecart)
 	_verifier(absf(large - float(fiche["envergure"])) < 0.15, "envergure : %.2f, annoncée %.2f" % [large, fiche["envergure"]])
 	_dragon.battre()
+
+
+# Aucun bord ouvert, et deux points au même endroit suivent les mêmes os : rien ne s'écarte, quel que soit le geste.
+func _peau_fermee() -> void:
+	var corps: Skeleton3D = _dragon.find_children("*", "Skeleton3D", true, false)[0]
+	var maille: MeshInstance3D = corps.find_children("*", "MeshInstance3D", true, false).filter(
+		func(m: MeshInstance3D) -> bool: return m.skin != null)[0]
+	var peau := maille.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = peau[Mesh.ARRAY_VERTEX]
+	var os: PackedInt32Array = peau[Mesh.ARRAY_BONES]
+	var poids: PackedFloat32Array = peau[Mesh.ARRAY_WEIGHTS]
+	var triangles: PackedInt32Array = peau[Mesh.ARRAY_INDEX]
+	var par_point := os.size() / points.size()
+	var endroits := {}
+	var ou := PackedInt32Array()
+	var suivis: Array[Dictionary] = []
+	var ecart := 0.0
+	for i in points.size():
+		var cle := points[i].snappedf(0.00005)
+		var suit := {}
+		for k in range(i * par_point, (i + 1) * par_point):
+			if poids[k] > 0.0:
+				suit[os[k]] = float(suit.get(os[k], 0.0)) + poids[k]
+		if not endroits.has(cle):
+			endroits[cle] = suivis.size()
+			suivis.append(suit)
+		ou.append(endroits[cle])
+		var premier := suivis[ou[i]]
+		for o: int in suit:
+			ecart = maxf(ecart, absf(float(suit[o]) - float(premier.get(o, 0.0))))
+	var aretes := {}
+	for t in range(0, triangles.size(), 3):
+		var coins := [ou[triangles[t]], ou[triangles[t + 1]], ou[triangles[t + 2]]]
+		if coins[0] == coins[1] or coins[1] == coins[2] or coins[0] == coins[2]:
+			continue
+		for k in 3:
+			var a: int = coins[k]
+			var b: int = coins[(k + 1) % 3]
+			var arete := Vector2i(mini(a, b), maxi(a, b))
+			aretes[arete] = int(aretes.get(arete, 0)) + 1
+	var ouvertes := aretes.values().count(1)
+	_verifier(ouvertes == 0, "peau d'un seul tenant : %d bord(s) ouvert(s) sur %d" % [ouvertes, aretes.size()])
+	_verifier(ecart < 0.01, "les bords qui se touchent suivent les mêmes os (écart %.4f)" % ecart)
 
 
 # Le bout du premier doigt, au repos, dans le repère de son os.
