@@ -2,7 +2,8 @@ extends CanvasLayer
 ## =========================================================================
 ## cadre_cible.gd — Nom et PV de la cible en haut de l'écran, et messages
 ## =========================================================================
-## Rempli par ciblage.gd. Ne prend jamais la souris.
+## Rempli par ciblage.gd. Ne prend jamais la souris. Sous la barre de vie, « effets » : ce
+## qui agit sur la cible, une case par effet, posée par qui le connaît (ecran_tisseombre.gd).
 
 @onready var cadre: PanelContainer = $Haut/Cadre
 @onready var nom: Label = $Haut/Cadre/Contenu/Nom
@@ -11,6 +12,15 @@ extends CanvasLayer
 @onready var etiquette_message: Label = $Haut/Message
 
 var _restant := 0.0
+var effets := HBoxContainer.new()
+
+
+func _ready() -> void:
+	effets.name = "Effets"
+	effets.alignment = BoxContainer.ALIGNMENT_CENTER
+	effets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effets.add_theme_constant_override("separation", 4)
+	$Haut/Cadre/Contenu.add_child(effets)
 
 
 func montrer(nom_cible: String, pv: int, pv_max: int) -> void:
