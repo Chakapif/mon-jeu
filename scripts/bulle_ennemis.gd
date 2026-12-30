@@ -12,6 +12,7 @@ extends Node3D
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
@@ -69,16 +70,19 @@ func _charger_postes() -> void:
 			var poste := _nouveau_poste(noeud.id_pnj, noeud.name, noeud.transform, poses)
 			poste.noeud = noeud
 			_suivre(poste)
-	var liste = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_POSTES))
+	var fichier := Monde.fichier(CHEMIN_POSTES)
+	var liste = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 	if liste == null:
-		push_error("bulle_ennemis.gd : impossible de lire " + CHEMIN_POSTES)
+		push_error("bulle_ennemis.gd : impossible de lire " + fichier)
 		return
 	for i in liste.size():
 		var p: Dictionary = liste[i]
-		var nom := "Poste%03d" % i
+		# Les déplacements de la carte d'essai visent ses postes, pas ceux d'un monde.
+		var nom := ("Poste%03d" if fichier == CHEMIN_POSTES else "Garde%03d") % i
 		var ici := _position_voulue(ailleurs, nom)
 		if ici == Vector3.INF:
-			ici = Vector3(p["x"], p["y"] + 0.05, p["z"])
+			var y: float = p["y"] if p.has("y") else Monde.hauteur(Monde.ouvert, p["x"], p["z"])
+			ici = Vector3(p["x"], y + 0.05, p["z"])
 		ici.y += Paysage.bosse(ici.x, ici.z)
 		_nouveau_poste(p["pnj"], nom, Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
 	var renforts := Catalogue.renforts_ennemis()
@@ -89,10 +93,27 @@ func _charger_postes() -> void:
 	_precharger()
 
 
+## Les ennemis d'un pays collé à la carte (pays_voisin.gd), une fois son sol posé. Leurs places
+## sont celles du pays ; [param decalage] les met sur la carte.
+func ajouter_un_pays(pays: String, liste: Array, decalage: Vector3) -> void:
+	for i in liste.size():
+		var p: Dictionary = liste[i]
+		var ici := Vector3(p["x"], Monde.hauteur(pays, p["x"], p["z"]) + 0.05, p["z"]) + decalage
+		_nouveau_poste(p["pnj"], "%s%03d" % [pays.capitalize(), i], Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
+	_marge = 0.0  # à compter au prochain pas
+
+
 # La position de remplacement du poste, ou Vector3.INF s'il n'en a pas.
 func _position_voulue(ailleurs: Dictionary, nom: StringName) -> Vector3:
 	var p: Array = ailleurs.get(String(nom), [])
 	return Vector3(p[0], p[1] + 0.05, p[2]) if p.size() == 3 else Vector3.INF
+
+
+## Change la place d'un poste avant que son ennemi existe (muraille.gd).
+func deplacer(nom: StringName, ou: Vector3) -> void:
+	for poste in _postes:
+		if poste.nom == nom and poste.noeud == null:
+			poste.transforme.origin = ou
 
 
 func _nouveau_poste(id_pnj: String, nom: StringName, transforme: Transform3D,

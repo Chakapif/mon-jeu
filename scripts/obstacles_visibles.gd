@@ -20,6 +20,8 @@ static func ajuster(carte: Node) -> void:
 	carte.get_node("Player").floor_block_on_wall = false
 	var troncs := {}  # maillage -> forme
 	for nom: String in DECORS:
+		if not carte.has_node(nom):  # un monde a ses propres arbres (decor_monde.gd)
+			continue
 		for corps in carte.get_node(nom).get_children():
 			var collision := corps.get_node_or_null("Collision") as CollisionShape3D
 			var modele := corps.get_node_or_null("Mesh") as Node3D
@@ -33,7 +35,9 @@ static func ajuster(carte: Node) -> void:
 						collision.shape = _forme(troncs, maille.mesh, collision.shape)
 						break
 	# La forêt lointaine : le k-ième corps va avec la k-ième instance dessinée.
-	var lointaine := carte.get_node("ForestFar")
+	var lointaine := carte.get_node_or_null("ForestFar")
+	if lointaine == null:
+		return
 	var dessins := lointaine.find_children("*", "MultiMeshInstance3D", false, false)
 	var corps := lointaine.find_children("TreeFar_*", "StaticBody3D", false, false)
 	if dessins.is_empty():
