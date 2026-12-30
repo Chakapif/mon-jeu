@@ -532,11 +532,13 @@ func _la_liste() -> void:
 				var visible := root.get_visible_rect()
 				var ok := objectif.visible and touches.visible and visible.encloses(objectif.get_global_rect()) \
 					and visible.encloses(touches.get_global_rect()) and not objectif.get_global_rect().intersects(touches.get_global_rect())
-				var milieu: Rect2 = petites._milieu(visible.size)
-				ok = ok and not milieu.intersects(objectif.get_global_rect()) and not milieu.intersects(touches.get_global_rect())
-				for nom: String in petites._occupes(visible.size):
-					var pris: Rect2 = petites._occupes(visible.size)[nom]
-					ok = ok and not pris.intersects(objectif.get_global_rect()) and not pris.intersects(touches.get_global_rect())
+				var genes: Dictionary = petites._occupes(visible.size)
+				genes["milieu"] = petites._milieu(visible.size)
+				for nom: String in genes:
+					for fenetre: Control in [objectif, touches]:
+						if genes[nom].intersects(fenetre.get_global_rect()):
+							ok = false
+							print("        %s couvre « %s », en %s" % [fenetre.name, nom, genes[nom]])
 				if not ok:
 					_verifier(false, "%s, %s/%d : %s et %s" % [ecran, _d().chapitres[numero]["id"], rang, objectif.get_global_rect(), touches.get_global_rect()])
 		_verifier(true, "%s : regardé, rien ne se couvre sauf échec ci-dessus" % ecran)
