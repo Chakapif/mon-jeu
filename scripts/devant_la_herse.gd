@@ -36,11 +36,18 @@ func _ready() -> void:
 	_ennemi.coup_donne.connect(func() -> void:
 		if _vise:
 			_herse.casser())
+	_barrer()  # un archer qui saute de son éléphant n'appelle tenir() qu'une fois au sol
+
+
+# Vrai si elle l'arrête.
+func _barrer() -> bool:
+	var barre: bool = _herse.baissee() and _herse.dehors(_ennemi.global_position)
+	_ennemi.collision_mask = _ennemi.collision_mask | Calques.HERSE if barre else _ennemi.collision_mask & ~Calques.HERSE
+	return barre
 
 
 func tenir(delta: float) -> bool:
-	var barre: bool = _herse.baissee() and _herse.dehors(_ennemi.global_position)
-	_ennemi.collision_mask = _ennemi.collision_mask | Calques.HERSE if barre else _ennemi.collision_mask & ~Calques.HERSE
+	var barre := _barrer()
 	if _ennemi.coup_leve != null and _ennemi.coup_leve.leve():
 		return false  # la hache est en l'air : elle retombe d'elle-même
 	_vise = false

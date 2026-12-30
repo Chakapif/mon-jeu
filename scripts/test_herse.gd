@@ -299,6 +299,35 @@ func _l_elephant() -> void:
 		attend = _herse.distance(elephant.global_position)
 		_verifier(_herse.dehors(elephant.global_position) and attend > 7.0 and attend < 25.0, "le héros rentre : il repart attendre, à %.0f m" % attend)
 	_verifier(_herse.baissee() and _herse.reste == 1.0 and _vagues._assaut.vie == vie, "ni la herse ni le château n'ont rien perdu (herse %.3f, château %.3f puis %.3f)" % [_herse.reste, vie, _vagues._assaut.vie])
+	await _ses_archers(elephant)
+
+
+# Ils sautent à terre quand il meurt. Le premier tombe droit vers elle, encore en l'air.
+func _ses_archers(elephant: CharacterBody3D) -> void:
+	print("\n-- Ses deux archers, descendus --")
+	var archers: Array = elephant._a_bord()
+	_poser(DEHORS)
+	elephant.global_position = _vagues._au_sol(Vector3(48.0, 0.0, -10.0)) + Vector3.UP * 0.05
+	await _secondes(1.0)
+	_verifier(archers.size() == 2 and archers.all(func(a: Node3D) -> bool: return not a.has_node("DevantLaHerse")),
+		"dans la nacelle, ils ne s'occupent pas d'elle")
+	var vie: float = _vagues._assaut.vie
+	var coups := [0]
+	_herse.frappee.connect(func() -> void: coups[0] += 1)
+	for i in 10:  # un gros coup ne suffit pas toujours (assauts.json, « os_ensorceles »)
+		_tuer(elephant)
+		await _secondes(0.02)
+	_verifier(not elephant.est_vivant() and _vagues.restants() == 2, "lui mort, la vague les compte")
+	archers[0].global_position = Vector3(57.0, 1.5, -10.0)
+	archers[0]._elan = Vector3(archers[0].SAUT.x, archers[0].SAUT.y, 0.0)
+	archers[0]._en_l_air = true
+	var entres := 0
+	for i in 400:  # ils courent d'abord vers le héros, le temps de leur rancune
+		await _secondes(0.1)
+		entres = maxi(entres, _passes())
+	_verifier(entres == 0 and _herse.baissee(), "elle les arrête, même en plein saut (%d passé, reste %.2f)" % [entres, _herse.reste])
+	_verifier(coups[0] > 0 and _herse.reste < 1.0, "ils la frappent (%d coups)" % coups[0])
+	_verifier(_vagues._assaut.vie == vie, "le château n'a rien perdu")
 
 
 func _entre_deux_vagues() -> void:

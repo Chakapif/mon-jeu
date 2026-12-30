@@ -14,6 +14,7 @@ signal cassee
 enum Etat { LEVEE, BAISSEE, CASSEE }
 
 const Ennemi := preload("res://scripts/ennemi.gd")
+const ArcherPorte := preload("res://scripts/archer_porte.gd")
 const DevantLaHerse := preload("res://scripts/devant_la_herse.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -170,9 +171,15 @@ func _prevenir_les_ennemis(delta: float) -> void:
 		return
 	_avant_de_chercher = 0.25
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.get_script() == Ennemi and not ennemi.has_node(DevantLaHerse.NOM) \
+		if _s_y_heurte(ennemi) and not ennemi.has_node(DevantLaHerse.NOM) \
 				and distance(ennemi.global_position) < SURVEILLE_M:
 			ennemi.add_child(DevantLaHerse.new(ennemi, self))
+
+
+# Les autres sortes d'ennemis ont leurs propres règles. Un archer d'éléphant, seulement
+# une fois descendu : dans la nacelle, il suit sa monture.
+func _s_y_heurte(ennemi: Node) -> bool:
+	return ennemi.get_script() == Ennemi or ennemi.get_script() == ArcherPorte and ennemi.monture == null
 
 
 # --- Ce qu'on voit ----------------------------------------------------------------
