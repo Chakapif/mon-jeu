@@ -201,12 +201,15 @@ func _elle_se_secoue() -> void:
 	_joueur.global_position = _bete.point_du_corps(Vector3(0.0, 5.0, 0.0))
 	_joueur.velocity = Vector3.ZERO
 	_perso.restaurer_tout()
-	_joueur.get_node("CombatJoueur").pouvoirs._bulle = 1.0
+	# La bulle des styles (pouvoirs.gd) ou celle de l'arbre de talents (sorts_talents.gd) : celle qui est allumée.
+	var combat: Node = _joueur.get_node("CombatJoueur")
+	var sorts: Node = combat.pouvoirs if combat.pouvoirs != null else combat.sorts_talents
+	sorts._bulle = 1.0
 	_perso.protege = true
 	_bete.jeter(_joueur)
 	_verifier(not vol.actif() and _perso.obtenir_pv() == _perso.obtenir_pv_max(), "sous la bulle, il n'est ni jeté, ni blessé")
 	_verifier("secousse parée : le héros est protégé" in _journal(), "la secousse parée par la bulle s'écrit au journal")
-	_joueur.get_node("CombatJoueur").pouvoirs._baisser_la_bulle()
+	sorts._bulle = 0.0
 	# Cette fois il tient bon.
 	Commandes.executer("/bete")
 	await _images(20)
