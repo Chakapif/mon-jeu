@@ -330,8 +330,9 @@ def pieces(p):
     P, n, t, i = sur(corps, .985, 90, False)
     p.corne([P - n * .1 - t * .15, P + t * .55 + n * .15, P + t * 1.35 + n * .45], [.20, .14, .012], "cristal", "queue3", (12, 9), aplati=1.3, stries=.09, graine=99, miroir=False)
     poser_griffes(p, griffes, 1.25, 110)
-    dents(p, crane, np.linspace(hy(-6.46), hy(-4.55), 12), True, "tete", .10, ((hy(-6.22), .10, .17), (hy(-5.4), .07, .23)), r, .048, .72, .60, g0=120)
-    dents(p, machoire, np.linspace(hy(-6.20), hy(-4.65), 10), False, "machoire", .09, ((hy(-6.12), .12, .13), (hy(-5.55), .05, .2)), r, .044, .70, .60, g0=150)
+    # ses dents d'aujourd'hui, toutes (nombre, longueur, crocs) : la gueule doit rester aussi menaçante ; la lèvre ne couvre que leur racine
+    dents(p, crane, np.linspace(hy(-6.46), hy(-4.55), 16), True, "tete", .16, ((hy(-6.22), .15, .17), (hy(-5.4), .13, .23)), r, .050, g0=120)
+    dents(p, machoire, np.linspace(hy(-6.20), hy(-4.65), 13), False, "machoire", .14, ((hy(-6.12), .19, .13), (hy(-5.55), .09, .2)), r, .046, .80, g0=150)
 
 
 couleurs = dict(dos=(.200, .168, .178), ventre=(.285, .240, .232), tache=(.120, .102, .114), usee=(.315, .265, .265), os=(.255, .218, .226), os_ventre=(.42, .345, .245),

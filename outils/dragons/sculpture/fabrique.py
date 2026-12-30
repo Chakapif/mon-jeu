@@ -285,7 +285,32 @@ if mode == "nue":
         photo("_%d.jpg" % i, *v); L.append("_%d.jpg" % i); dire("vue", i)
     planche(L, nom + "-nue.jpg")
     sys.exit(0)
+# cuisson par morceaux, un Blender à la fois (chaque étape est un processus, son résultat est enregistré dans CACHE) :
+#   fabrique.py <bete> preparer <finesse>      peau fine, maillage léger et dépliage
+#   fabrique.py <bete> cuire <finesse> <morceau>   pour chaque morceau de finir.MORCEAUX
+#   fabrique.py <bete> achever <finesse>       textures réunies, squelette, gestes, GLB
+CACHE = os.path.abspath(os.environ.get("CACHE", "sortie/morceaux"))
+os.makedirs(CACHE, exist_ok=True)
+ETAPE = mode if mode in ("preparer", "cuire", "achever") else "tout"
+MORCEAU = sys.argv[4] if mode == "cuire" else ""
+if ETAPE in ("cuire", "achever"):
+    W = F = K = rug = None
+    if ETAPE == "cuire":
+        q = np.load(CACHE + "/fine.npz")
+        W, F, K, rug = q["W"], q["F"], q["K"], q["rug"]
+        del q
+    pc = Pieces()
+    B.pieces(pc)
+    hv, hf, hm, ho, hh = pc.maille(True)
+    hk, hr = piece_couleurs(hv, hf, hm, hh)
+    ov, of, ok_ = oeil(None)
+    import finir
+    finir.tout(globals())
+    sys.exit(0)
 V0, W, F, K, rug, part = peau()
+if ETAPE == "preparer":
+    np.savez(CACHE + "/fine.npz", W=W.astype("f4"), F=F.astype("i4"), K=K.astype("f4"), rug=rug.astype("f4"))
+    del V0, part
 pc = Pieces()
 B.pieces(pc)
 hv, hf, hm, ho, hh = pc.maille(True)
@@ -322,7 +347,7 @@ if mode.startswith("ebauche"):
     for x in bpy.data.objects:
         x.select_set(x.name in ("peau", "pieces", "yeux"))
     bpy.ops.export_scene.gltf(filepath=SORTIE + "/" + nom + "-ebauche.glb", use_selection=True, export_apply=True, export_vertex_color="ACTIVE")
-if mode.endswith("tout"):
+if mode.endswith("tout") or ETAPE == "preparer":
     for x in list(bpy.data.objects):
         bpy.data.objects.remove(x)
     import finir

@@ -12,117 +12,182 @@ def aire2(t):
     return round(float(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2), 2)
 
 
+MORCEAUX = ("tete", "cou", "corps", "pattes", "queue")
+
+
+def morceaux(B, VV, FF, src, tete):
+    """Le morceau de chaque face légère : la tête (et tout ce qui va dans sa texture), puis le long du corps."""
+    c = VV[FF].mean(1)
+    X, Y, Z = c.astype("f4").T
+    out = np.full(len(FF), "corps", "<U6")
+    i, v, a = B.corps.repere(Y, Z)
+    u = i / len(B.corps.A)
+    loin = B.corps(X, Y, Z) > .25
+    out[u < .28] = "cou"
+    out[u >= .60] = "queue"
+    out[loin & (Z < 3.3) & (np.abs(X) > .9) & (u >= .2) & (u < .62)] = "pattes"
+    out[tete] = "tete"
+    return out
+
+
 def tout(g):
     B, nom, SORTIE, objet, lin = g["B"], g["nom"], g["SORTIE"], g["objet"], g["lin"]
-    W, F = g["W"], g["F"]
+    W, F = g.get("W"), g.get("F")
+    etape, CACHE = g.get("ETAPE", "tout"), g.get("CACHE", "")      # cuisson par morceaux : voir fabrique.py
     sc = bpy.context.scene
     T_CORPS, T_TETE = getattr(B, "textures", (4096, 2048)) if "TEX" not in os.environ else (int(os.environ["TEX"]),) * 2
     NB = getattr(B, "triangles", 42000)
-    # ---- 1. peau légère
-    o = objet("leger", W, F)
-    md = o.modifiers.new("d", "DECIMATE"); md.ratio = NB / len(F); md.use_collapse_triangulate = True
-    me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-    V1 = np.empty(len(me.vertices) * 3, "f4"); me.vertices.foreach_get("co", V1); V1 = V1.reshape(-1, 3)
-    me.calc_loop_triangles()
-    F1 = np.empty(len(me.loop_triangles) * 3, "i4"); me.loop_triangles.foreach_get("vertices", F1); F1 = F1.reshape(-1, 3)
-    o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
-    bpy.data.objects.remove(o)
-    V2, F2, M2, O2, _ = g["pc"].maille(False)
-    # yeux légers
-    V3, F3 = [], []
-    c, r = np.array(B.oeil[0], float), B.oeil[1]
-    d = np.array(B.oeil[2], float); d /= np.linalg.norm(d)
-    for s in (1, -1):
-        z = d * [s, 1, 1]; x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); y = np.cross(z, x)
-        nu, nv = 16, 9
-        a = np.linspace(0, 1.9, nv); b = np.arange(nu) / nu * 2 * math.pi
-        P = np.stack([np.sin(a)[:, None] * np.cos(b), np.sin(a)[:, None] * np.sin(b), np.repeat(np.cos(a)[:, None], nu, 1)], -1).reshape(-1, 3)
-        P = P[:, :1] * x + P[:, 1:2] * y + P[:, 2:] * z
-        i, j = np.meshgrid(np.arange(nv - 1), np.arange(nu), indexing="ij")
-        q = np.stack([i * nu + j, (i + 1) * nu + j, (i + 1) * nu + (j + 1) % nu, i * nu + (j + 1) % nu], -1).reshape(-1, 4)
-        f = np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
-        f = f[(np.linalg.norm(np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]), axis=1) > 1e-7)]
-        F3.append(f + len(V3) * len(P)); V3.append(c * [s, 1, 1] + r * P)
-    V3, F3 = np.concatenate(V3), np.concatenate(F3)
-    aire = np.linalg.norm(np.cross(V1[F1[:, 1]] - V1[F1[:, 0]], V1[F1[:, 2]] - V1[F1[:, 0]]), axis=1)
-    F1 = F1[aire > 1e-8]
-    VV = np.r_[V1, V2, V3]
-    FF = np.r_[F1, F2 + len(V1), F3 + len(V1) + len(V2)]
-    src = np.r_[np.zeros(len(F1), int), np.ones(len(F2), int), np.full(len(F3), 2)]
-    dire("léger :", len(FF), "triangles, dont peau", len(F1))
-    # ---- 2. dépliage : une texture pour le corps, une pour la tête et les cornes
-    tete = (VV[FF][:, :, 1].mean(1) < B.y_tete)
-    tete |= (src > 0) & (VV[FF][:, :, 1].mean(1) < B.y_tete + 3)
-    bas = objet("bas", VV, FF)
-    for n in ("corps", "tete"):
-        bas.data.materials.append(bpy.data.materials.new(n))
-    bas.data.polygons.foreach_set("material_index", tete.astype("i4"))
-    bas.data.uv_layers.new(name="UV")
-    bpy.context.view_layer.objects.active = bas; bas.select_set(True)
-    assert len(bas.data.polygons) == len(FF), "des faces ont disparu"
-    for k in (0, 1):
+    if etape in ("cuire", "achever"):
+        d = np.load(CACHE + "/leger.npz", allow_pickle=False)
+        VV, FF, src, tete, uv, nor = (d[x] for x in ("VV", "FF", "src", "tete", "uv", "nor"))
+        n1, n2 = int(d["n1"]), int(d["n2"])
+        V1, V2, O2 = VV[:n1], VV[n1:n1 + n2], [str(x) for x in d["O2"]]
+        if etape == "achever":
+            bas = objet("bas", VV, FF)
+            for n in ("corps", "tete"):
+                bas.data.materials.append(bpy.data.materials.new(n))
+            bas.data.polygons.foreach_set("material_index", tete.astype("i4"))
+            bas.data.uv_layers.new(name="UV"); bas.data.uv_layers[0].data.foreach_set("uv", uv.ravel())
+    else:
+        # ---- 1. peau légère
+        o = objet("leger", W, F)
+        md = o.modifiers.new("d", "DECIMATE"); md.ratio = NB / len(F); md.use_collapse_triangulate = True
+        me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        V1 = np.empty(len(me.vertices) * 3, "f4"); me.vertices.foreach_get("co", V1); V1 = V1.reshape(-1, 3)
+        me.calc_loop_triangles()
+        F1 = np.empty(len(me.loop_triangles) * 3, "i4"); me.loop_triangles.foreach_get("vertices", F1); F1 = F1.reshape(-1, 3)
+        o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
+        bpy.data.objects.remove(o)
+        V2, F2, M2, O2, _ = g["pc"].maille(False)
+        # yeux légers
+        V3, F3 = [], []
+        c, r = np.array(B.oeil[0], float), B.oeil[1]
+        d = np.array(B.oeil[2], float); d /= np.linalg.norm(d)
+        for s in (1, -1):
+            z = d * [s, 1, 1]; x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); y = np.cross(z, x)
+            nu, nv = 16, 9
+            a = np.linspace(0, 1.9, nv); b = np.arange(nu) / nu * 2 * math.pi
+            P = np.stack([np.sin(a)[:, None] * np.cos(b), np.sin(a)[:, None] * np.sin(b), np.repeat(np.cos(a)[:, None], nu, 1)], -1).reshape(-1, 3)
+            P = P[:, :1] * x + P[:, 1:2] * y + P[:, 2:] * z
+            i, j = np.meshgrid(np.arange(nv - 1), np.arange(nu), indexing="ij")
+            q = np.stack([i * nu + j, (i + 1) * nu + j, (i + 1) * nu + (j + 1) % nu, i * nu + (j + 1) % nu], -1).reshape(-1, 4)
+            f = np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
+            f = f[(np.linalg.norm(np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]), axis=1) > 1e-7)]
+            F3.append(f + len(V3) * len(P)); V3.append(c * [s, 1, 1] + r * P)
+        V3, F3 = np.concatenate(V3), np.concatenate(F3)
+        aire = np.linalg.norm(np.cross(V1[F1[:, 1]] - V1[F1[:, 0]], V1[F1[:, 2]] - V1[F1[:, 0]]), axis=1)
+        F1 = F1[aire > 1e-8]
+        VV = np.r_[V1, V2, V3]
+        FF = np.r_[F1, F2 + len(V1), F3 + len(V1) + len(V2)]
+        src = np.r_[np.zeros(len(F1), int), np.ones(len(F2), int), np.full(len(F3), 2)]
+        dire("léger :", len(FF), "triangles, dont peau", len(F1))
+        # ---- 2. dépliage : une texture pour le corps, une pour la tête et les cornes
+        tete = (VV[FF][:, :, 1].mean(1) < B.y_tete)
+        tete |= (src > 0) & (VV[FF][:, :, 1].mean(1) < B.y_tete + 3)
+        bas = objet("bas", VV, FF)
+        for n in ("corps", "tete"):
+            bas.data.materials.append(bpy.data.materials.new(n))
+        bas.data.polygons.foreach_set("material_index", tete.astype("i4"))
+        bas.data.uv_layers.new(name="UV")
+        bpy.context.view_layer.objects.active = bas; bas.select_set(True)
+        assert len(bas.data.polygons) == len(FF), "des faces ont disparu"
+        for k in (0, 1):
+            bpy.ops.object.mode_set(mode="OBJECT")
+            bas.data.polygons.foreach_set("select", tete == bool(k))
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+            bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=.4, scale_to_bounds=False)
+            bpy.ops.uv.select_all(action="SELECT")
+            bpy.ops.uv.average_islands_scale()
+            bpy.ops.uv.pack_islands(margin_method="FRACTION", margin=.0016 if k == 0 else .0025, rotate=True)
         bpy.ops.object.mode_set(mode="OBJECT")
-        bas.data.polygons.foreach_set("select", tete == bool(k))
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.context.tool_settings.mesh_select_mode = (False, False, True)
-        bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=.4, scale_to_bounds=False)
-        bpy.ops.uv.select_all(action="SELECT")
-        bpy.ops.uv.average_islands_scale()
-        bpy.ops.uv.pack_islands(margin_method="FRACTION", margin=.0016 if k == 0 else .0025, rotate=True)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    uv = np.empty(len(FF) * 6, "f4"); bas.data.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2)
-    nor = np.empty(len(bas.data.vertices) * 3, "f4"); bas.data.vertex_normals.foreach_get("vector", nor); nor = nor.reshape(-1, 3)
-    dire("déplié ; place occupée", [aire2(uv[m]) for m in (~tete, tete)])
-    # ---- 3. cuisson, pièce par pièce pour que les dents ne marquent pas la gencive
-    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
-    hauts = [objet("h0", W, F, g["K"], g["rug"]), objet("h1", g["hv"], g["hf"], g["hk"], g["hr"]), objet("h2", g["ov"], g["of"], g["ok_"], np.full(len(g["ov"]), getattr(B, "oeil_brillant", .10)))]
-    fine = g["matiere_fine"]()
+        uv = np.empty(len(FF) * 6, "f4"); bas.data.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2)
+        nor = np.empty(len(bas.data.vertices) * 3, "f4"); bas.data.vertex_normals.foreach_get("vector", nor); nor = nor.reshape(-1, 3)
+        dire("déplié ; place occupée", [aire2(uv[m]) for m in (~tete, tete)])
+        if etape == "preparer":
+            np.savez(CACHE + "/leger.npz", VV=VV, FF=FF, src=src, tete=tete, uv=uv, nor=nor, n1=len(V1), n2=len(V2), O2=np.array(O2))
+            dire("léger enregistré")
+            return
+    if etape == "achever":
+        IM = {}
+        for k, T in ((0, T_CORPS), (1, T_TETE)):
+            for quoi in ("coul", "norm", "rug", "ao"):
+                A = np.zeros((T, T, 4), "f4")
+                for f in sorted(os.listdir(CACHE)):
+                    if f.startswith("cuit-") and f.endswith("-%d-%s.npz" % (k, quoi)):
+                        q = np.load(CACHE + "/" + f)
+                        A.reshape(-1, 4)[q["i"]] = np.c_[q["v"].astype("f4"), np.ones(len(q["i"]), "f4")]
+                IM[k, quoi] = A
+        dire("morceaux réunis")
+    else:
+        # ---- 3. cuisson, pièce par pièce pour que les dents ne marquent pas la gencive
+        sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
+        choix = np.ones(len(FF), bool)
+        K0, R0 = g["K"], g["rug"]
+        if etape == "cuire":            # un seul morceau, et la peau fine autour de lui (assez pour l'ombre portée)
+            choix = morceaux(g["B"], VV, FF, src, tete) == g["MORCEAU"]
+            c = VV[FF[choix]].reshape(-1, 3)
+            bas_, haut_ = c.min(0) - 1.0, c.max(0) + 1.0
+            dedans = np.all((W >= bas_) & (W <= haut_), 1)
+            gf = dedans[F].any(1)
+            u, inv = np.unique(F[gf], return_inverse=True)
+            W, F, K0, R0 = W[u], inv.reshape(-1, 3), K0[u], R0[u]
+            dire("morceau", g["MORCEAU"], ":", int(choix.sum()), "faces légères,", len(F), "faces fines")
+        hauts = [objet("h0", W, F, K0, R0), objet("h1", g["hv"], g["hf"], g["hk"], g["hr"]), objet("h2", g["ov"], g["of"], g["ok_"], np.full(len(g["ov"]), getattr(B, "oeil_brillant", .10)))]
+        fine = g["matiere_fine"]()
 
-    def emission(attr):
-        m = bpy.data.materials.new("e" + attr); m.use_nodes = True
-        n, l = m.node_tree.nodes, m.node_tree.links
-        n.clear()
-        a = n.new("ShaderNodeAttribute"); a.attribute_name = attr
-        e = n.new("ShaderNodeEmission"); s = n.new("ShaderNodeOutputMaterial")
-        l.new(a.outputs["Color"], e.inputs[0]); l.new(e.outputs[0], s.inputs[0])
-        return m
-    mats = {"coul": emission("Coul"), "rug": emission("Rug"), "norm": fine, "ao": fine}
-    w = bpy.data.worlds.new("w"); sc.world = w
-    IM = {}
-    for k, T in ((0, T_CORPS), (1, T_TETE)):
-        for quoi in ("coul", "norm", "rug", "ao"):
-            som = None
-            for p in (0, 1, 2):
-                m = (src == p) & (tete == bool(k))
-                if not m.any():
-                    continue
-                f = FF[m]
-                u, inv = np.unique(f, return_inverse=True)
-                # normales : celles de l'objet entier, sinon la coupe corps / tête se verrait
-                b = objet("b", VV[u], inv.reshape(-1, 3))
-                b.data.uv_layers.new(name="UV"); b.data.uv_layers[0].data.foreach_set("uv", uv[m].ravel())
-                im = bpy.data.images.new("im", T, T, alpha=True, float_buffer=True)
-                im.colorspace_settings.name = "Non-Color"
-                im.generated_color = (0, 0, 0, 0)
-                mt = bpy.data.materials.new("b"); mt.use_nodes = True
-                n = mt.node_tree.nodes.new("ShaderNodeTexImage"); n.image = im; mt.node_tree.nodes.active = n
-                b.data.materials.append(mt)
-                h = hauts[p]
-                h.data.materials.clear(); h.data.materials.append(mats[quoi])
-                b.data.normals_split_custom_set_from_vertices(nor[u].tolist())
-                for x in bpy.data.objects:
-                    x.select_set(False)
-                    x.hide_render = x not in (h, b)
-                h.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active = b
-                sc.cycles.samples = 24 if quoi == "ao" else 1
-                w.light_settings.distance = .9
-                ext = (.07, .02, .02)[p]
-                bpy.ops.object.bake(type={"coul": "EMIT", "rug": "EMIT", "norm": "NORMAL", "ao": "AO"}[quoi], use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.2, margin=0, use_clear=False)
-                A = np.empty(T * T * 4, "f4"); im.pixels.foreach_get(A); A = A.reshape(T, T, 4)
-                som = A if som is None else np.where(A[:, :, 3:] > .5, A, som)
-                bpy.data.objects.remove(b); bpy.data.images.remove(im); bpy.data.materials.remove(mt)
-            IM[k, quoi] = som
-            dire("cuit", k, quoi)
+        def emission(attr):
+            m = bpy.data.materials.new("e" + attr); m.use_nodes = True
+            n, l = m.node_tree.nodes, m.node_tree.links
+            n.clear()
+            a = n.new("ShaderNodeAttribute"); a.attribute_name = attr
+            e = n.new("ShaderNodeEmission"); s = n.new("ShaderNodeOutputMaterial")
+            l.new(a.outputs["Color"], e.inputs[0]); l.new(e.outputs[0], s.inputs[0])
+            return m
+        mats = {"coul": emission("Coul"), "rug": emission("Rug"), "norm": fine, "ao": fine}
+        w = bpy.data.worlds.new("w"); sc.world = w
+        IM = {}
+        for k, T in ((0, T_CORPS), (1, T_TETE)):
+            for quoi in ("coul", "norm", "rug", "ao"):
+                som = None
+                for p in (0, 1, 2):
+                    m = (src == p) & (tete == bool(k)) & choix
+                    if not m.any():
+                        continue
+                    f = FF[m]
+                    u, inv = np.unique(f, return_inverse=True)
+                    # normales : celles de l'objet entier, sinon la coupe corps / tête se verrait
+                    b = objet("b", VV[u], inv.reshape(-1, 3))
+                    b.data.uv_layers.new(name="UV"); b.data.uv_layers[0].data.foreach_set("uv", uv[m].ravel())
+                    im = bpy.data.images.new("im", T, T, alpha=True, float_buffer=True)
+                    im.colorspace_settings.name = "Non-Color"
+                    im.generated_color = (0, 0, 0, 0)
+                    mt = bpy.data.materials.new("b"); mt.use_nodes = True
+                    n = mt.node_tree.nodes.new("ShaderNodeTexImage"); n.image = im; mt.node_tree.nodes.active = n
+                    b.data.materials.append(mt)
+                    h = hauts[p]
+                    h.data.materials.clear(); h.data.materials.append(mats[quoi])
+                    b.data.normals_split_custom_set_from_vertices(nor[u].tolist())
+                    for x in bpy.data.objects:
+                        x.select_set(False)
+                        x.hide_render = x not in (h, b)
+                    h.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active = b
+                    sc.cycles.samples = 24 if quoi == "ao" else 1
+                    w.light_settings.distance = .9
+                    ext = (.07, .02, .02)[p]
+                    bpy.ops.object.bake(type={"coul": "EMIT", "rug": "EMIT", "norm": "NORMAL", "ao": "AO"}[quoi], use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.2, margin=0, use_clear=False)
+                    A = np.empty(T * T * 4, "f4"); im.pixels.foreach_get(A); A = A.reshape(T, T, 4)
+                    som = A if som is None else np.where(A[:, :, 3:] > .5, A, som)
+                    bpy.data.objects.remove(b); bpy.data.images.remove(im); bpy.data.materials.remove(mt)
+                IM[k, quoi] = som
+                dire("cuit", k, quoi)
+        if etape == "cuire":
+            for (k, quoi), A in IM.items():
+                if A is not None:
+                    i = np.flatnonzero(A[:, :, 3].ravel() > .5)
+                    np.savez_compressed("%s/cuit-%s-%d-%s.npz" % (CACHE, g["MORCEAU"], k, quoi), i=i.astype("i4"), v=A.reshape(-1, 4)[i, :3].astype("f2"))
+            dire("morceau cuit :", g["MORCEAU"])
+            return
     from PIL import Image
     from scipy.ndimage import distance_transform_edt
     fich = {}
