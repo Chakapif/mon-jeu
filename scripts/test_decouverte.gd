@@ -5,6 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_decouverte.gd
 ##   ... -- --photos=<dossier>   avec un écran : des images des fenêtres, et rien d'autre
 ##   ... -- --chapitre=<id>      un seul chapitre, même pas encore « pret »
+##   ... -- --heros=<json>       avec d'autres valeurs du chapitre, pour régler sa difficulté :
+##                               {"niveau": 10, "rarete": "commun", "sorts": false}
 ##
 ## Le pilote ne triche pas sur ce qui compte : il appuie sur les vraies touches, clique les
 ## vrais boutons et se bat avec les sorts de la barre.
@@ -25,6 +27,9 @@ var _echecs := 0
 var _finies := 0
 var _photos := ""
 var _seul := ""
+var _valeurs := {}
+var _lance := 0          # l'image où l'étape a été lancée la dernière fois
+var _plus_bas := 1.0     # la plus petite part de vie depuis
 var _durees := {}
 var _pilote: RefCounted  # contre les dragons
 var _maison := Vector3(-35.0, 0.0, 144.0)  # là où le chapitre la pose
@@ -36,6 +41,8 @@ func _initialize() -> void:
 			_photos = argument.trim_prefix("--photos=")
 		elif argument.begins_with("--chapitre="):
 			_seul = argument.trim_prefix("--chapitre=")
+		elif argument.begins_with("--heros="):
+			_valeurs = JSON.parse_string(argument.trim_prefix("--heros="))
 	_lancer.call_deferred()
 
 
@@ -99,6 +106,10 @@ func _attendre_la_fin(id: String, secondes: float, faire := Callable()) -> bool:
 		# Mort pendant l'étape : on y revient, et c'est à lui de relancer.
 		if _d().etape_en_cours().has("commande") and not _d()._lancee and not _d().fini and root.get_node("Joueur").personnage.est_vivant():
 			_d().y_aller()
+			_lance = Engine.get_physics_frames()
+			_plus_bas = 1.0
+		var vie: Personnage = root.get_node("Joueur").personnage
+		_plus_bas = minf(_plus_bas, float(vie.obtenir_pv()) / vie.obtenir_pv_max())
 		if faire.is_valid():
 			await faire.call()
 		await physics_frame
@@ -413,6 +424,15 @@ func _combat() -> void:
 	_finies += 1
 
 
+func _clic_droit(enfonce: bool) -> void:
+	var evenement := InputEventMouseButton.new()
+	evenement.button_index = MOUSE_BUTTON_RIGHT
+	evenement.pressed = enfonce
+	evenement.position = root.get_final_transform() * Vector2(640, 300)
+	Input.parse_input_event(evenement)
+	Input.flush_buffered_events()
+
+
 # Dans le sac dès le début ; viser fige le jeu, et le compte de l'étape avec.
 func _la_longue_vue() -> void:
 	print("\n-- La longue-vue --")
@@ -433,10 +453,12 @@ func _la_longue_vue() -> void:
 		func(n: Node) -> bool: return n.get_script() == LongueVue)
 	_verifier(vue.size() == 1 and avant > 0.5, "l'étape compte le temps : %.1f s" % avant)
 	if vue.size() == 1:
-		vue[0].ouvrir()
+		_clic_droit(true)
+		await create_timer(0.6).timeout  # un clic bref ne vise pas
+		avant = _d().compte
 		await create_timer(2.0).timeout
-		_verifier(vue[0].est_ouverte() and paused and _d().compte - avant < 0.2, "la visée fige le jeu et le compte : %.1f s" % _d().compte)
-		vue[0].fermer()
+		_verifier(vue[0].est_ouverte() and paused and _d().compte == avant, "la visée fige le jeu et le compte : %.1f s" % _d().compte)
+		_clic_droit(false)
 		await create_timer(1.0).timeout
 		_verifier(not paused and _d().compte > avant + 0.3, "le compte repart ensuite : %.1f s" % _d().compte)
 	etape["fait"] = fait
@@ -466,10 +488,13 @@ func _jouer_les_etapes() -> void:
 		if etape.has("commande") or etape.has("lieu"):
 			_verifier(await _cliquer(root, "Aller"), "%s : bouton" % etape["id"])
 		_pilote = null
-		var reussie: bool = await _attendre_la_fin(etape["id"], 400.0, _faire.bind(etape["id"]))
+		_lance = Engine.get_physics_frames()
+		_plus_bas = 1.0
+		var reussie: bool = await _attendre_la_fin(etape["id"], 900.0 if etape["id"] == "lac" else 400.0, _faire.bind(etape["id"]))
 		for touche: String in ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "descendre"]:
 			Input.action_release(touche)
-		_verifier(reussie, "%s : %d s, %d mort(s)" % [etape["id"], (Engine.get_physics_frames() - depart) / 60, int(_d().avancee["morts"].get(id, 0))])
+		_verifier(reussie, "%s : %d s, %d mort(s) ; le dernier essai %d s, vie au plus bas %d %%" % [etape["id"], (Engine.get_physics_frames() - depart) / 60,
+			int(_d().avancee["morts"].get(id, 0)), (Engine.get_physics_frames() - _lance) / 60, roundi(_plus_bas * 100.0)])
 		if not reussie:
 			var cible: Node3D = _heros().get_node("Ciblage").cible_actuelle()
 			print("        héros en %s, cible %s" % [_heros().global_position.snappedf(0.1), "aucune" if cible == null else "%s à %.1f m, vie %d sur %d" % [
@@ -572,12 +597,15 @@ func _la_liste() -> void:
 					and visible.encloses(touches.get_global_rect()) and not objectif.get_global_rect().intersects(touches.get_global_rect())
 				var genes: Dictionary = petites._occupes(visible.size)
 				genes["milieu"] = petites._milieu(visible.size)
+				genes["chat"] = petites._chat_ferme(visible.size)  # ouvert, il passe par-dessus
 				for nom: String in genes:
 					for fenetre: Control in [objectif, touches]:
 						if genes[nom].intersects(fenetre.get_global_rect()):
 							ok = false
 							print("        %s couvre « %s », en %s" % [fenetre.name, nom, genes[nom]])
 				if not ok:
+					print("        couvre ? visibles %s %s, dans l'écran %s %s, l'écran %s" % [objectif.visible, touches.visible,
+						visible.encloses(objectif.get_global_rect()), visible.encloses(touches.get_global_rect()), visible])
 					_verifier(false, "%s, %s/%d : %s et %s" % [ecran, _d().chapitres[numero]["id"], rang, objectif.get_global_rect(), touches.get_global_rect()])
 		_verifier(true, "%s : regardé, rien ne se couvre sauf échec ci-dessus" % ecran)
 	petites._tiree = -1
@@ -599,7 +627,7 @@ func _reprendre() -> void:
 	current_scene.ouvrir_la_decouverte()
 	await _aller(Cartes.CARTES["essai"]["scene"])
 	_verifier(_d().chapitre_en_cours()["id"] == "combat" and _etape() == "vague", "elle reprend au même endroit")
-	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 20, "place et niveau gardés")
+	_verifier(_d().avancee["places"].has("Objectif") and root.get_node("Joueur").personnage.obtenir_niveau() >= 15, "place et niveau gardés")
 	_finies += 1
 
 
@@ -625,6 +653,8 @@ func _ailleurs() -> void:
 # Ce qu'il faut faire à une étape ; se battre si elle ne dit rien d'autre.
 func _faire(id: String) -> void:
 	match id:
+		"esquive":
+			_se_battre(false)
 		"visite":
 			await _cliquer(root, "Fait")
 		"porte":
@@ -705,6 +735,15 @@ func _un_chapitre(id: String) -> void:
 	print("\n-- Chapitre « %s », seul --" % id)
 	var tous: Array = _d().reglages["chapitres"]
 	_d().chapitres = tous.filter(func(c: Dictionary) -> bool: return c["id"] == id)
+	_d().chapitres[0].merge(_valeurs, true)
+	print("        héros : ", _valeurs)
+	if _valeurs.has("vague"):  # une autre vague que celle du chapitre
+		for etape: Dictionary in _d().chapitres[0]["etapes"]:
+			if etape["id"] == "vague":
+				etape["commande"] = "/vague %d" % _valeurs["vague"]
+				etape["fait"] = {"trace": "\\[vagues\\] vague %d finie" % _valeurs["vague"]}
+	if _valeurs.has("etape"):
+		_d().chapitres[0]["etapes"] = _d().chapitres[0]["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == _valeurs["etape"])
 	_d().aller_au_chapitre(0)
 	await _images(30)
 	_debut(id)

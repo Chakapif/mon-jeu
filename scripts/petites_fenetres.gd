@@ -526,9 +526,7 @@ func _placer() -> Dictionary:
 			continue
 		var taille := panneau.get_combined_minimum_size()
 		var voulu := _voulu(fenetre, taille, ecran, occupes)
-		# Celles d'un autre système restent là pendant un combat : jamais au milieu, sauf tirées là.
-		var gene := pris + [_milieu(ecran)] if fenetre["id"] < 0 and fenetre["place"] != SOURIS else pris
-		var point: Variant = _au_plus_pres(voulu, taille, ecran, gene)
+		var point: Variant = _au_plus_pres(voulu, taille, ecran, pris if fenetre["id"] > 0 else _sans_gener(pris, occupes, ecran, fenetre["place"] == SOURIS))
 		if point == null and fenetre["id"] < 0:  # elle dit quoi faire : elle reste, quitte à couvrir
 			point = voulu.clamp(Vector2.ZERO, (ecran - taille).max(Vector2.ZERO))
 		if (point != null) != panneau.visible:
@@ -545,7 +543,21 @@ func _placer() -> Dictionary:
 	return places
 
 
-## Là où l'on se bat : autour du héros et de sa cible.
+# Pour celle d'un autre système : seulement ce que le chat fermé écrit, et jamais au milieu,
+# là où l'on se bat, sauf si le joueur l'y a tirée.
+func _sans_gener(pris: Array, occupes: Dictionary, ecran: Vector2, tiree: bool) -> Array:
+	var gene := pris.filter(func(r: Rect2) -> bool: return r != occupes["chat"])
+	gene.append(_chat_ferme(ecran))
+	if not tiree:
+		gene.append(_milieu(ecran))
+	return gene
+
+
+func _chat_ferme(ecran: Vector2) -> Rect2:
+	var tailles := AideCommandes.donnees()
+	return Rect2(20.0, ecran.y - 130.0 - tailles["hauteur_ferme"], tailles["largeur"], tailles["hauteur_ferme"])
+
+
 func _milieu(ecran: Vector2) -> Rect2:
 	var part: Array = reglages["milieu"]
 	return Rect2(ecran * Vector2(part[0], part[1]), ecran * Vector2(part[2], part[3]))
