@@ -152,6 +152,7 @@ func _un_point_de_lui(de := Vector3.INF) -> Vector3:
 
 func _poser_eteint() -> void:
 	fait_quoi = Gardien.ETEINT
+	epargner("pierre éteinte, l'orage n'est pas levé")  # ennemi.gd : ni ciblé, ni blessé, sans barre
 	_jouer("Surgit", true)
 	lecteur.seek(0.35 * lecteur.current_animation_length, true)
 	lecteur.pause()
@@ -161,6 +162,7 @@ func commencer(contre: Node3D) -> void:
 	_joueur = contre
 	_soigner()
 	_changer_etat(Etat.ATTAQUE)
+	epargner("")
 	_changer(Gardien.EVEIL, float(regles["eveil_s"]))
 	lecteur.play()
 	_prochaine_lance = 0.0

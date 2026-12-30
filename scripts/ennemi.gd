@@ -1081,6 +1081,8 @@ func refuser(quoi: String) -> bool:
 
 
 func _noter_epargne(quoi: String) -> void:
+	if not is_inside_tree():
+		return
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null:
 		debug.noter("combat", "%s : %s" % [debug.id_et_lieu(self), quoi])
