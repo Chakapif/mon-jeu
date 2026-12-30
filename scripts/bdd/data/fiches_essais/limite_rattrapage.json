@@ -1,0 +1,22 @@
+{
+	"id": "limite_rattrapage",
+	"nom": "Au ralenti plutôt que saccadé",
+	"description": "Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu de tomber à quelques images par seconde. Quand tout va bien, rien ne change.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"commande": "/ennemis_appeler squelette_mage_feu 10",
+	"comment": "« Y aller » appelle dix mages ; recommencer trois ou quatre fois. Si l'ordinateur ne suit plus, le jeu passe au ralenti. S'il suit, rien ne change.",
+	"trace": "\\[fluidite\\] physique limitée",
+	"reglages": [
+		{
+			"nom": "Pas de physique rattrapés par image, au plus (8 ailleurs)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "physique_pas_par_image"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"limite_rattrapage\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "limite_rattrapage"
+}
