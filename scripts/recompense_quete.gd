@@ -53,7 +53,7 @@ func _son_nom() -> String:
 func donner_une_arme() -> String:
 	var maelle: Dictionary = Styles.reglages()["maelle"]
 	var armes: Array = maelle["armes"]
-	var rarete := Butin.tirer_rarete(hasard, maelle["raretes"].duplicate())
+	var rarete := Butin.tirer_rarete(hasard, Butin.avec_de_la_chance(maelle["raretes"]).duplicate())
 	var arme := Butin.cle(armes[hasard.randi_range(0, armes.size() - 1)], rarete)
 	_donner(arme, _son_nom() + " te tend")
 	var tenue := Tenues.ailleurs(_joueur, hasard, "maelle")
@@ -78,7 +78,7 @@ func proposer(arme := "") -> void:
 			{"nom": "Une bourse d'or", "effet": Butin.texte_monnaie(or_donne), "icone": "res://assets/icones/objets/piece.svg",
 				"phrase": "De quoi rendre Gaspard aimable. Il ne demande pas d'où vient l'argent."},
 			{"nom": "Une amélioration", "effet": "Trois cartes, tout de suite", "icone": "res://assets/icones/ameliorations/charge_ulti.svg",
-				"phrase": "Sans attendre le prochain palier. C'est de la triche, mais elle ne dira rien."},
+				"phrase": "Sans attendre le prochain niveau. C'est de la triche, mais elle ne dira rien."},
 			{"nom": "Un bisou", "effet": "+%d %% de vie, jusqu'à ta mort" % part, "icone": "res://assets/icones/ameliorations/coeur.svg",
 				"phrase": "Sur la joue. Ne te fais pas d'idées."},
 		],

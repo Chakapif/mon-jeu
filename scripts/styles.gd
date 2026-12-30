@@ -21,6 +21,7 @@ const CHEMIN := "res://scripts/bdd/data/styles.json"
 const CASES := 6
 
 static var _lus := {}
+static var _vue := 1.0   # voir vue_des_ennemis()
 
 
 static func actif() -> bool:
@@ -100,7 +101,7 @@ static func armure(equipement: Equipement) -> float:
 ## cartes réunis n'arrêtent jamais plus que « totale_max ».
 static func part_des_cartes_d_armure(joueur: Node) -> float:
 	var passe: float = 1.0 - joueur.personnage.reduction_armure()
-	var plancher := (1.0 - float(reglages()["armure"]["totale_max"])) / passe
+	var plancher := _passe_au_moins() / passe
 	return clampf(plancher, valeur(joueur, "armure", 1.0), 1.0)
 
 
@@ -297,6 +298,34 @@ static func valeur(joueur: Node, nom: String, base: float) -> float:
 		if bonus.has(nom):
 			resultat = resultat * float(bonus[nom][0]) + float(bonus[nom][1])
 	return joueur.ameliorations.valeur(nom, resultat)
+
+
+## La part des coups que l'équipement et les cartes arrêtent ensemble. [param en_plus] :
+## avec une carte de plus (-0.18 pour -18 %).
+static func coups_arretes(joueur: Node, en_plus := 0.0) -> float:
+	var passe: float = 1.0 - joueur.personnage.reduction_armure()
+	var plus_bas := 1.0 + Ameliorations.limite_de(Catalogue.obtenir_amelioration("armure"))
+	var cartes := maxf(valeur(joueur, "armure", 1.0) + en_plus, plus_bas) if en_plus != 0.0 else valeur(joueur, "armure", 1.0)
+	return 1.0 - passe * maxf(cartes, minf(_passe_au_moins() / passe, 1.0))
+
+
+## Vrai quand une carte d'armure de plus ne changerait rien.
+static func armure_au_plus_haut(joueur: Node) -> bool:
+	return actif() and (1.0 - joueur.personnage.reduction_armure()) * valeur(joueur, "armure", 1.0) <= _passe_au_moins() + 0.0001
+
+
+static func _passe_au_moins() -> float:
+	return 1.0 - float(reglages()["armure"]["totale_max"])
+
+
+## Par combien les squelettes voient le héros de plus loin (carte « Grande gueule »).
+## Gardé d'une image à l'autre : chacun d'eux le demande sans arrêt.
+static func vue_des_ennemis() -> float:
+	return _vue if actif() else 1.0
+
+
+static func retenir_la_vue(joueur: Node) -> void:
+	_vue = valeur(joueur, "gueule", 1.0)
 
 
 ## Vrai si le héros est assez haut pour qu'une zone dessinée au sol ne le touche pas.
