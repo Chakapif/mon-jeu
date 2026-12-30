@@ -618,6 +618,10 @@ ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la lig
   dans un paquet d'`assauts.json` (`"ennemis": {"squelette_guerrier": 5, "infernal": 1}`),
   ou `Apparition.creer("infernal")` dans un script. Il arrive alors à pied. Pareil pour
   `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
+- **Sorti de terre** : un ennemi nommé dans `sorties` (`assauts.json`, l'infernal aujourd'hui)
+  ne marche pas avec son paquet. Le sol rougit `annonce_s` secondes sur la route, à
+  `avant_porte_m` de la porte, puis il apparaît là (`sortie_de_terre.gd`). S'il a une
+  fonction `sortir()`, elle est appelée.
 - L'infernal de la carte d'essai a un autre corps (`outils/infernal_lave/`), et la clé `feu`
   de `essai/pnjs.json` choisit la couleur de ses fentes et de ses flammes : `"couleur": "vert"` ou `"orange"` ;
   `selon_l_origine` en donne une autre selon d'où il vient (`"vague": "orange"`).
