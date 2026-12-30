@@ -4,6 +4,7 @@
 	"description": "Tant que la foudre ferme les îles volantes, des nuages d'orage pèsent sur chacune et des éclairs y tombent. Si tu voles vers elles, l'orage redouble sur la plus proche : s'y poser tue, d'un gros éclair tombé du ciel. Une fois les îles ouvertes, il se dissipe.",
 	"ou": "Au-dessus des îles volantes, autour du lac.",
 	"lieu": null,
+	"sans_bouton": "Il se voit au-dessus des îles dès que leur foudre les ferme ; il faut s'envoler vers elles.",
 	"comment": "Quand l'escalier des îles est fermé par la foudre, s'envoler du toit du donjon vers elles. /immortel pour s'y poser sans mourir.",
 	"trace": "\\[iles\\] l'orage se lève",
 	"reglages": [

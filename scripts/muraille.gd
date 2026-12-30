@@ -18,6 +18,7 @@ const COLLISION := "res://scenes/essais/terrain_lande_collision.res"
 const PIERRE := preload("res://scripts/muraille.gdshader")
 const Arbres := preload("res://scripts/arbres.gd")
 const PorteDeGuerre := preload("res://scripts/porte_de_guerre.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 const DECORS := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
 const PAS_RELIEF := 2.5
 ## Longueur d'un morceau de mur dessiné d'un coup (m).
@@ -59,8 +60,14 @@ func _changer_le_sol(racine: Node) -> void:
 	var dessin: MeshInstance3D = racine.get_node("Terrain/Sol/Mesh")
 	_avant = _hauteurs(dessin.mesh)
 	dessin.mesh = load(SOL)
+	Paysage.relever_le_sol(racine)  # les buttes de la campagne, sur le nouveau sol
 	_apres = _hauteurs(dessin.mesh)
-	(racine.get_node("Terrain/Sol/Collision") as CollisionShape3D).shape = load(COLLISION)
+	var plein: ConcavePolygonShape3D = load(COLLISION).duplicate()  # rien de solide derrière le mur
+	var faces := plein.get_faces()
+	for i in faces.size():
+		faces[i].y += Paysage.bosse(faces[i].x, faces[i].z)
+	plein.set_faces(faces)
+	(racine.get_node("Terrain/Sol/Collision") as CollisionShape3D).shape = plein
 
 
 func _hauteurs(sol: Mesh) -> PackedFloat32Array:
@@ -246,4 +253,4 @@ func _ramener_les_ennemis() -> void:
 		return
 	for nom: String in reglages["postes"]:
 		var ou: Array = reglages["postes"][nom]
-		bulle.deplacer(nom, Vector3(ou[0], ou[1] + 0.05, ou[2]))
+		bulle.deplacer(nom, Vector3(ou[0], ou[1] + 0.05 + Paysage.bosse(ou[0], ou[2]), ou[2]))

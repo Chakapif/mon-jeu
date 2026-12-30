@@ -7,6 +7,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Muraille := preload("res://scripts/muraille.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 var _echecs := 0
@@ -74,7 +75,7 @@ func _lancer() -> void:
 	_verifier(restes == 0, "derrière le mur, rien où tenir debout (%d endroits)" % restes)
 
 	print("\n-- Le sol --")
-	_verifier(_hauteur(carte, 0.0, -198.0) < 1.5 and _hauteur(carte, -198.0, 60.0) < 1.5, "la montagne du bord est rabotée")
+	_verifier(_hauteur(carte, 0.0, -198.0) - Paysage.bosse(0.0, -198.0) < 1.5 and _hauteur(carte, -198.0, 60.0) < 1.5, "la montagne du bord est rabotée")
 	for chemin: Dictionary in r["relief"]["chemins"]:
 		var pire := 0.0
 		var points: Array = chemin["points"]
@@ -95,10 +96,10 @@ func _lancer() -> void:
 	_verifier(postes.size() >= 80 and dehors.is_empty(), "%d postes d'ennemis, tous dans la muraille" % postes.size())
 	var mal_poses: Array = r["postes"].keys().filter(func(nom: String) -> bool:
 		var ou: Array = r["postes"][nom]
-		return not absf(_hauteur(carte, ou[0], ou[2]) - ou[1]) < 0.5)
+		return not absf((_hauteur(carte, ou[0], ou[2]) - Paysage.bosse(ou[0], ou[2])) - ou[1]) < 0.5)
 	var sols := mal_poses.map(func(nom: String) -> String:
 		var ou: Array = r["postes"][nom]
-		return "%s : sol à %.2f m, écrit %.2f" % [nom, _hauteur(carte, ou[0], ou[2]), ou[1]])
+		return "%s : sol à %.2f m, écrit %.2f" % [nom, (_hauteur(carte, ou[0], ou[2]) - Paysage.bosse(ou[0], ou[2])), ou[1]])
 	_verifier(mal_poses.is_empty(), "les %d ramenés sont posés sur le sol %s" % [r["postes"].size(), sols])
 
 	print("\n-- Les ennemis passent --")
