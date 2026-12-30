@@ -12,6 +12,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Village := preload("res://scripts/histoire/acte1a/village_vide.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -48,6 +49,9 @@ func _lancer() -> void:
 	_heros.get_node("CombatJoueur").intouchable = true
 	root.get_node("Joueur").personnage.immortel = true
 	_verifier(_etape() == "01_trois_tas_d_os/reveil" and _acte.pluie.tombe, "quête 1, au réveil : il pleut (%s)" % _etape())
+	for numero in [1, 2, 3]:
+		var essai: Dictionary = Recit.par_numero(numero).get("a_tester", {})
+		_verifier(str(essai.get("commande", "")) != "" or essai.get("lieu") is Array, "quête %d : « Y aller » mène sur place (%s)" % [numero, essai])
 	await _le_mur()
 	await _la_porte()
 	await _le_village(true)
