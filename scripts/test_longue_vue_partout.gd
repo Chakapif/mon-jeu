@@ -10,8 +10,6 @@ const VUE := "longue_vue"
 ## La seule carte qui a le droit de ne pas l'avoir : le game designer n'a pas encore décidé pour
 ## elle (#243). La même liste est dans catalogue.gd ; une carte ajoutée là-bas fait échouer ce test.
 const EN_ATTENTE := {"jeanzantest": ["longue_vue"]}
-## La carte de jeu l'aura, dans une PR à part.
-const PAS_ENCORE := ["jeu"]
 
 
 func _lancer() -> void:
@@ -27,9 +25,9 @@ func _lancer() -> void:
 		var reglages: String = Cartes.CARTES[carte]["reglages"]
 		_verifier(carte in EN_ATTENTE or not reglages.get_slice("+", reglages.get_slice_count("+") - 1) in EN_ATTENTE,
 			"%s : ne passe pas par les réglages d'une carte en attente" % carte)
-		if carte in EN_ATTENTE or carte in PAS_ENCORE:
+		if carte in EN_ATTENTE:
 			Catalogue.choisir_reglages(reglages)
-			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte pour l'instant" % carte)
+			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte, en attente de décision" % carte)
 		else:
 			await _sur_la_carte(carte)
 	_nettoyer()
