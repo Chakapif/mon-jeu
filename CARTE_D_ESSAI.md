@@ -54,6 +54,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le coup qui tue écrit toute sa force | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
+| Découverte guidée | jouable |
 | Dégâts de chute | jouable |
 | Dégâts reçus, sur la barre de vie | pris dans le jeu |
 | Déplacements fins | jouable |
@@ -941,6 +942,21 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
+
+## Découverte guidée
+
+**État** : jouable (suivi : [#1029](https://github.com/Chakapif/mon-jeu/issues/1029))
+
+Un parcours de ce qu'il y a de nouveau, pour quelqu'un qui connaît déjà le jeu : des chapitres, une seule chose à faire à la fois. Deux petites fenêtres : « Ton objectif », avec « Y aller » et « Passer », et « Tes touches », seulement les nouvelles, les autres à un clic. F2 montre tous les chapitres et ce qui est fait. À la fin d'un chapitre, on dit ce qu'on en a pensé, si on le veut sur Jeanzantest, et ce qu'on pense des choix provisoires ; tout va dans un fichier sur l'ordinateur, rien n'est envoyé. Mourir n'y fait rien perdre, et la partie normale n'est jamais touchée.
+
+- **Où** : À l'accueil, le bouton « Découverte guidée ».
+- **Comment l'essayer** : Échap, « Changer de carte », puis « Découverte guidée ». Suivre l'objectif. F1 cache les fenêtres, F2 ouvre la liste des chapitres.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "decouverte_guidee" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et changer CARTE dans scripts/partie_decouverte.gd. Ses commandes sont celles de la carte d'essai.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Morts dans un chapitre avant de proposer un coup de main | 3 | 3 | `scripts/bdd/data/decouverte.json` |
+| Coup de main : part de chaque coup qui passe encore | 0.5 | 0.5 | `scripts/bdd/data/decouverte.json` |
 
 ## Dégâts de chute
 
