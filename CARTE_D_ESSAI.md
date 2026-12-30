@@ -161,6 +161,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les textes parlent du clic droit, plus de F | jouable |
 | Le style de l'interface : fer et parchemin | jouable |
 | Tireurs à distance | jouable |
+| Tisseombre : la forme du Vide | jouable |
 | Ton fantôme | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
@@ -2775,6 +2776,25 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 | Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Tisseombre : la forme du Vide
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Ta barre de sorts habituelle revient quand tu veux, avec tes points et tes cases.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le Tisseombre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Mana pour entrer dans la forme (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
+| Ce que la barre perd par seconde (part) | 0.04 | 0.04 | `scripts/bdd/data/facons/tisseombre.json` |
+| Et de plus, pour chaque seconde passée dedans | 0.0035 | 0.0035 | `scripts/bdd/data/facons/tisseombre.json` |
+| Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
+| Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
+| Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 
 ## Ton fantôme
 
