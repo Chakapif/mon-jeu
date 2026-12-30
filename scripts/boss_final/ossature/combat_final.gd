@@ -64,6 +64,8 @@ var chrono := 0.0
 var mannequins := false
 ## Commande /chrono : le temps ne passe plus.
 var chrono_arrete := false
+## Le temps est fini, et l'esprit nous renvoie : on le regarde faire.
+var _renvoi := false
 
 var portail: Passage          # le portail noir de l'île
 var dalle: Dalle
@@ -369,7 +371,7 @@ func _aller_a_la_plateforme() -> void:
 
 
 func _sur_autel(_element: String) -> void:
-	if etape == Etape.PLATEFORME:
+	if etape == Etape.PLATEFORME and not _renvoi:
 		_revenir_avec_l_element.call_deferred()
 
 
@@ -431,9 +433,18 @@ func _a_terre() -> void:
 
 ## Le Sorcier a fini son sort.
 func _chrono_fini() -> void:
-	ecran.dire(_reglages["ecran"]["phrases"]["chrono"])
+	var phrases: Dictionary = _reglages["ecran"]["phrases"]
+	ecran.dire(phrases["chrono"] if plateforme == null else phrases.get("chrono_" + plateforme.element, phrases["chrono"]))
 	if plateforme != null:
-		plateforme.renvoyer()
+		chrono = 0.0  # l'écran reste à 0:00 tant que l'esprit nous renvoie
+		_renvoi = true
+		var secondes := plateforme.renvoyer()
+		if secondes > 0.0:
+			var tour := _tour
+			await _attendre(secondes)
+			if tour != _tour:
+				return
+		_renvoi = false
 		_retirer_la_plateforme()
 		_poser_sur_la_dalle()
 	_fermer_le_passage()
@@ -809,7 +820,7 @@ func _physics_process(delta: float) -> void:
 		Etape.DERNIER_DUEL:
 			_tenir_l_assaut(delta)
 		Etape.BARRIERE, Etape.PLATEFORME:
-			if not chrono_arrete:
+			if not chrono_arrete and not _renvoi:
 				chrono -= delta
 				_rappeler(delta)
 				if chrono <= 0.0:
@@ -852,6 +863,7 @@ func _rappeler(delta: float) -> void:
 
 func _passer_a(nouvelle: Etape) -> void:
 	_tour += 1
+	_renvoi = false
 	etape = nouvelle
 	Punitions.noter("étape %s, posés : %s%s" % [Etape.keys()[etape], ", ".join(regles.poses),
 		" (essai)" if essai.en_essai else ""])

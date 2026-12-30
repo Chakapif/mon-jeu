@@ -2,7 +2,7 @@ extends CanvasLayer
 ## =============================================================================
 ## ecran_combat.gd — Le peu qui s'écrit pendant le combat final : le temps, et une phrase
 ## =============================================================================
-##   montrer_le_temps("Temps restant", 47.0)   à chaque pas ; INF ou moins de 0 : rien
+##   montrer_le_temps("Temps restant", 47.0)   à chaque pas ; INF : rien
 ##   dire("Trop lent : ...")                   en grand, puis elle s'efface
 ## Dans les dernières secondes le temps rougeoie et bat, une fois par seconde.
 ## Textes et nombres : « ecran » dans data/boss_final/ossature.json.
@@ -46,7 +46,7 @@ func _texte(taille: int) -> Label:
 
 ## [param quoi] : ce que ce temps compte.
 func montrer_le_temps(quoi: String, reste: float) -> void:
-	_temps.visible = reste > 0.0 and is_finite(reste)
+	_temps.visible = reste >= 0.0 and is_finite(reste)
 	if not _temps.visible:
 		return
 	var secondes := ceili(reste)
