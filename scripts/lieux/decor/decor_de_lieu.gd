@@ -7,19 +7,22 @@ extends Node3D
 ##     decor.poser(fiche)
 ## Dans la fiche du lieu, tout en mètres et dans son repère :
 ##   "modeles"      { "maison": {"fichier": "res://…", "bloque": "forme" | "boite", "neige": 0.6} }
-##                  « par » : seul le morceau de ce nom bloque
+##                  « par » : seul le morceau de ce nom bloque ; « matiere » : un modèle sans
+##                  image prend cette pierre (matieres_pierre.gd)
 ##   "pieces"       [ {"modele", "x", "z", "enfonce", "tour_deg", "penche_deg": [x, z], "haut_m" ou "echelle"} ]
 ##   "clairiere_m"  les arbres et rochers de la carte s'effacent autour de chaque pièce
 ##   "neige"        {"rayon_m", "quantite"} : un tapis de vieille neige, par plaques
 
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
+const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const NEIGE := preload("res://scripts/lieux/decor/neige_du_lieu.gdshader")
 const DECORS := ["DecorsForest", "ForestFar", "DecorsCollines"]
 const PAS_DU_TAPIS := 2.0   # m
 const AU_DESSUS := 0.05     # m : le sol dessiné et celui qui porte ne sont pas tout à fait le même
 
 static var _bruit: NoiseTexture2D
+static var _pierres := {}
 
 var pieces: Array[Node3D] = []
 
@@ -65,6 +68,8 @@ func _poser_une(piece: Dictionary, genre: Dictionary, sol: float) -> void:
 	corps.add_child(modele)
 	add_child(corps)
 	for maille: MeshInstance3D in mailles:
+		if genre.has("matiere"):
+			maille.material_override = _pierre(genre["matiere"])
 		if genre.has("bloque") and String(genre.get("par", "")) in String(maille.name):
 			_bloquer(corps, maille, genre["bloque"])
 		if float(genre.get("neige", 0.0)) > 0.0:
@@ -157,6 +162,12 @@ func _etendre_la_neige(rayon: float, quantite: float) -> void:
 	tapis.material_override = _neige(quantite, rayon)
 	tapis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tapis)
+
+
+static func _pierre(nom: String) -> StandardMaterial3D:
+	if not _pierres.has(nom):
+		_pierres[nom] = Matieres.pierre(nom)
+	return _pierres[nom]
 
 
 ## Un bruit doux, sans couture, le même pour tous les lieux.

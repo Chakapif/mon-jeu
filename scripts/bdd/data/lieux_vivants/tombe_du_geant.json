@@ -31,11 +31,11 @@
 	"neige": {"rayon_m": 46.0, "quantite": 0.7},
 	"modeles": {
 		"geant": {"fichier": "res://assets/lieux/tombe_du_geant/geant_assis.glb", "bloque": "forme", "par": "geant_loin"},
-		"menhir_a": {"fichier": "res://assets/nature/menhir_a.glb", "bloque": "forme", "neige": 0.55},
-		"menhir_b": {"fichier": "res://assets/nature/menhir_b.glb", "bloque": "forme", "neige": 0.55},
-		"menhir_c": {"fichier": "res://assets/nature/menhir_c.glb", "bloque": "forme", "neige": 0.55},
-		"bloc_a": {"fichier": "res://assets/nature/bloc_a.glb", "bloque": "forme", "neige": 0.55},
-		"bloc_b": {"fichier": "res://assets/nature/bloc_b.glb", "bloque": "forme", "neige": 0.55},
+		"menhir_a": {"fichier": "res://assets/nature/menhir_a.glb", "bloque": "forme", "matiere": "pierre", "neige": 0.55},
+		"menhir_b": {"fichier": "res://assets/nature/menhir_b.glb", "bloque": "forme", "matiere": "pierre", "neige": 0.55},
+		"menhir_c": {"fichier": "res://assets/nature/menhir_c.glb", "bloque": "forme", "matiere": "pierre", "neige": 0.55},
+		"bloc_a": {"fichier": "res://assets/nature/bloc_a.glb", "bloque": "forme", "matiere": "pierre", "neige": 0.55},
+		"bloc_b": {"fichier": "res://assets/nature/bloc_b.glb", "bloque": "forme", "matiere": "pierre", "neige": 0.55},
 		"brasero": {"fichier": "res://assets/chateau_nord/objets/brasero.glb", "bloque": "boite"}
 	},
 	"pieces": [
