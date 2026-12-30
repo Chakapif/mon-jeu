@@ -83,6 +83,11 @@ func _prendre(chemin: String) -> void:
 		_lus.append(lu)
 
 
+## Ce lieu ne servira plus tout de suite : ses fichiers quittent la mémoire.
+static func oublier(nom: String) -> void:
+	_gardes.erase(nom)
+
+
 func finie() -> bool:
 	return _gardes.has(_nom)
 
