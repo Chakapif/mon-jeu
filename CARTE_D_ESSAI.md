@@ -6,6 +6,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 
 | Essai | État |
 |---|---|
+| A et D tournent toujours | jouable |
 | Changer la partie sans fermer le jeu | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
@@ -176,6 +177,20 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tremplin et vol plané | jouable |
 | Vraie poussière | jouable |
 | Attaques des gardiens : le sol se fend | jouable |
+
+## A et D tournent toujours
+
+**État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
+
+A tourne le héros et la caméra vers la gauche, D vers la droite, même quand la souris les tourne déjà (clic droit maintenu, vol à la longue-vue) : les deux s'ajoutent. Q et E restent les pas de côté. À pied, en planeur, en vol de combat et en vol à la longue-vue.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clic droit maintenu, tenir A puis D : on tourne. Tenir Q puis E : on se décale. F1 : quatre vitesses de rotation à comparer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "a_d_tournent" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json. La règle actuelle de la carte de jeu vient de #95.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rotation avec A et D (radians par seconde ; 3,14 : un demi-tour) | 3.14 | 3.14 | `scripts/bdd/data/reglages.json` |
 
 ## Changer la partie sans fermer le jeu
 
@@ -1654,7 +1669,7 @@ Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa ma
 Un outil de MJ, donné au début de chaque partie, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. Clic droit bref : fouiller le corps le plus proche, ouvrir un coffre, parler, au centre de l'écran. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
+- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
 - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1989,7 +2004,7 @@ Chaque arme, armure ou outil a son numéro et sa fiche : d'où il vient, où il 
 
 **État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
 
-Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : un fil clair et un trait au sol montrent où l'objet va tomber et jusqu'où il agit, il part au relâchement. On peut lancer en courant. Cinq secondes entre deux objets. Chaque effet montre la zone exacte : flammes et sol noirci, terre soulevée, banc de fumée qui s'ouvre autour du héros, pierres aspirées par l'aimant. La fiole de givre garde encore son ancien effet.
+Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : un fil clair et un trait au sol montrent où l'objet va tomber et jusqu'où il agit, il part au relâchement. Les trois premières fois, un message dit quelle touche garder ; ensuite, c'est dans l'info-bulle de la case. On peut lancer en courant. Cinq secondes entre deux objets. Chaque effet montre la zone exacte : flammes et sol noirci, terre soulevée, banc de fumée qui s'ouvre autour du héros, pierres aspirées par l'aimant. La fiole de givre garde encore son ancien effet.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas. F1, « beaux_sorts » : remet les anciens effets.
@@ -2001,6 +2016,7 @@ Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui br
 | Portée (m) | 20 | 20 | `scripts/bdd/data/objets_a_lancer.json` |
 | Vitesse du vol (m/s) | 24 | 24 | `scripts/bdd/data/objets_a_lancer.json` |
 | Durée d'appui avant de viser (s) | 0.2 | 0.2 | `scripts/bdd/data/objets_a_lancer.json` |
+| Combien de fois on explique comment viser | 3 | 3 | `scripts/bdd/data/objets_a_lancer.json` |
 | Bombe de feu | { "effet": "degats", "rayon": 5.0, "degats": 80.0, "couleur": "#ff7a1a", "effet_visuel": "res://scenes/effets/feu.tscn" } | { "effet": "degats", "rayon": 5.0, "degats": 80.0, "couleur": "#ff7a1a", "effet_visuel": "res://scenes/effets/feu.tscn" } | `scripts/bdd/data/objets.json` |
 | Bombe de choc | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | `scripts/bdd/data/objets.json` |
 | Fiole de givre | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | `scripts/bdd/data/objets.json` |
