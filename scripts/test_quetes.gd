@@ -102,8 +102,10 @@ func _tester_objet_au_choix() -> void:
 	_verifier(refuses.call("") and refuses.call("epee") and refuses.call("potion_vie:legendaire"),
 		"sans choix, ou hors de la liste : rien n'est donné ni perdu")
 	_verifier(not quetes.rendre(QUETE, personnage) and quetes.situation(QUETE) == "a_rendre", "sans sac : refusé")
-	sac.ajouter("dague", 24)
-	_verifier(refuses.call("ecu:legendaire") and not sac.possede("ecu:legendaire"), "sac plein : la quête attend")
+	var cases := sac.nombre_de_cases()  # 24 ou 32, selon la carte (cases_sac)
+	sac.ajouter("dague", cases)
+	_verifier(refuses.call("ecu:legendaire") and not sac.possede("ecu:legendaire") and sac.compter("dague") == cases,
+		"sac plein (%d cases) : la quête attend, rien ne se perd" % cases)
 	sac.retirer("dague")
 	personnage.modifier_pv(-100000)
 	_verifier(refuses.call("ecu:legendaire"), "mort : la quête attend")
@@ -112,7 +114,7 @@ func _tester_objet_au_choix() -> void:
 		and sac.compter("ecu:legendaire") == 1, "rendue : 1 niveau et l'objet choisi")
 	_verifier(not quetes.rendre(QUETE, personnage, sac, "ecu:legendaire")
 		and sac.compter("ecu:legendaire") == 1, "rendre deux fois : un seul objet")
-	sac.retirer("dague", 23)  # de la place pour les récompenses suivantes
+	sac.retirer("dague", cases - 1)  # de la place pour les récompenses suivantes
 	for tour in [2, 3, 4]:
 		quetes.accepter(QUETE)
 		_tuer(quetes, 2)

@@ -1,12 +1,15 @@
 {
 	"id": "ranger_sac",
 	"nom": "Ranger son sac",
-	"description": "Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu.",
+	"sans_bouton": "C'est le sac : la touche B l'ouvre.",
+	"description": "Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu. Le sac a {butin.json:cases_sac} cases ; si une partie revient à un sac plus petit, ce qui dépasse va au coffre du château.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Ouvrir le sac (B), puis glisser un objet sur une autre case.",
 	"trace": "\\[butin\\] déplacé",
-	"reglages": [],
+	"reglages": [
+		{"nom": "Cases du sac", "fichier": "scripts/bdd/data/butin.json", "cle": "cases_sac"}
+	],
 	"etat": "jouable",
 	"issue": 12,
 	"passer_au_jeu": "Mettre \"ranger_sac\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",

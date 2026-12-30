@@ -19,6 +19,7 @@ extends CanvasLayer
 
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const DragonCible := preload("res://scripts/dragon_cible.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const COUP_AUTOMATIQUE := "auto_attaque"
 const CONTOUR := 0.22        # épaisseur du bord noir, en part de la taille
@@ -73,6 +74,7 @@ class Chiffre:
 	var salve: Salve     # le coup qui l'a écrit, null sans « groupe_des »
 	var fort := false
 	var critique := false
+	var en_vol := false  # un coup qui vaut plus, donné en volant (dragon_cible.gd, « fois »)
 	var total := 0
 	var texte := ""
 	var sorte := ""      # sa ligne dans « styles »
@@ -186,6 +188,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 	chiffre.total += nombre
 	chiffre.fort = chiffre.fort or tue or mot == "" and evite == "" and _est_gros(cible, chiffre.total)
 	chiffre.critique = chiffre.critique or critique and mot == ""
+	chiffre.en_vol = mot == "" and cible is DragonCible and cible.fois > 1.0
 	_habiller(chiffre, mot)
 	_compter(chiffre, sort)
 
@@ -248,6 +251,7 @@ func _nouveau(cible: Node3D, genre: String, salve: Salve, ancre: Vector3) -> Chi
 	chiffre.salve = salve
 	chiffre.fort = false
 	chiffre.critique = false
+	chiffre.en_vol = false
 	chiffre.total = 0
 	chiffre.age = 0.0
 	chiffre.place = Vector2.INF
@@ -278,7 +282,10 @@ func _prendre() -> Chiffre:
 
 
 func _habiller(chiffre: Chiffre, mot: String) -> void:
-	chiffre.sorte = "critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)
+	if chiffre.en_vol:
+		chiffre.sorte = "en_vol_critique" if chiffre.critique else "en_vol"
+	else:
+		chiffre.sorte = "critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)
 	var style: Dictionary = reglages["styles"][chiffre.sorte]
 	# En métal, un coup critique se reconnaît à l'entaille derrière lui.
 	chiffre.texte = mot if mot != "" else _en_clair(chiffre.total) + ("!" if chiffre.critique and _habit == null else "")

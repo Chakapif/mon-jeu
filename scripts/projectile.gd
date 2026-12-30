@@ -37,6 +37,7 @@ var cause := ""
 var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet (controles_ennemi.gd)
 var chemin_modele := ""
+var dessinee_ailleurs := false  # ni modèle ni traînée ici : un autre dessin la montre
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var camp := ""  # un corps de ce groupe l'arrête sans être blessé
@@ -96,7 +97,8 @@ func _ready() -> void:
 		var nom := EffetsHeros.nom_du_tir(fiche)
 		_trainee = nom != ""
 		if _trainee:
-			EffetsHeros.suivre(get_parent(), self, nom)
+			if not dessinee_ailleurs:
+				EffetsHeros.suivre(get_parent(), self, nom)
 
 
 func _physics_process(delta: float) -> void:
@@ -216,6 +218,8 @@ func _toucher(touche: Node, point: Vector3) -> void:
 		EffetsHeros.impact(get_parent(), touche, point, direction, EffetsHeros.tir_fort(fiche))
 	if touche.has_method("subir_degats"):
 		touche_ennemi.emit()
+	if is_in_group("projectiles_joueur"):
+		get_tree().call_group("runes_boss", "sur_tir", touche, sort)
 	if acharnement > 0.0 and touche.has_method("provoquer"):
 		touche.provoquer(acharnement)
 	if sort != "":

@@ -95,6 +95,7 @@ var _mana_d_equipement := 0
 # Gardés jusqu'au prochain changement, {} : à recompter.
 var _valeurs := {}  # les six caractéristiques
 var _bilan := {}
+var _compensations := {}  # caractéristique -> compensation()
 # Par combien les talents multiplient le tout (1 : rien) ; à part, comme l'équipement.
 var _part_pv := 1.0
 var _part_mana := 1.0
@@ -160,9 +161,9 @@ func apprendre_capacites_de_classe() -> void:
 			if disposition[i] != "" and _apprendre(disposition[i]):
 				sorts.placer_dans_barre(i, disposition[i])
 	for id_capacite in classe.get("capacites", []):
-		if sorts.connait(id_capacite) or not _apprendre(id_capacite):
+		if sorts.a_appris(id_capacite) or not _apprendre(id_capacite):
 			continue
-		var case_vide := sorts.obtenir_barre().find("")
+		var case_vide := sorts.barre_a_lui().find("")
 		if case_vide >= 0:
 			sorts.placer_dans_barre(case_vide, id_capacite)
 
@@ -188,12 +189,12 @@ func _apprendre(id_capacite: String) -> bool:
 func _remplacer_capacites(remplacements: Dictionary) -> void:
 	for ancienne in remplacements:
 		var nouvelle: String = remplacements[ancienne]
-		if not sorts.connait(ancienne) or not _apprendre(nouvelle):
+		if not sorts.a_appris(ancienne) or not _apprendre(nouvelle):
 			continue
-		var place := sorts.obtenir_barre().find(ancienne)
+		var place := sorts.barre_a_lui().find(ancienne)
 		sorts.oublier_sort(ancienne)
 		# La remplaçante prend la première des deux cases ; sinon elle reste.
-		var deja := sorts.obtenir_barre().find(nouvelle)
+		var deja := sorts.barre_a_lui().find(nouvelle)
 		if place < 0 or (deja >= 0 and deja < place):
 			continue
 		sorts.retirer_de_la_barre(deja)
@@ -510,7 +511,7 @@ func degats_au_niveau(base: int) -> int:
 ## "" : le niveau seul, sans les objets (héros de référence, objets lancés).
 func degats_de(base: int, bonus: int, id_caracteristique := "") -> int:
 	if RegleDegats.active():
-		return roundi(base * RegleDegats.facteur(facteur_de_degats(id_caracteristique), bonus))
+		return roundi(base * RegleDegats.facteur(facteur_de_degats(id_caracteristique), bonus) * compensation(id_caracteristique))
 	return degats_au_niveau(base) + bonus
 
 
@@ -549,6 +550,26 @@ func caracteristique(id: String) -> float:
 	if _valeurs.is_empty():
 		_valeurs = caracteristiques.valeurs(self, objets_de_combat())
 	return _valeurs[id]
+
+
+## Ce qui multiplie en plus les coups qui suivent [param id] : voir
+## Caracteristiques.compensation(). 1 sans caractéristique.
+func compensation(id: String) -> float:
+	if id == "":
+		return 1.0
+	if not _compensations.has(id):
+		_compensations[id] = Caracteristiques.compensation(self, objets_de_combat(), id)
+	return _compensations[id]
+
+
+## Dégâts d'un objet lancé, de base [param base] : le niveau et l'arme, sa qualité comprise,
+## sans ce que les objets donnent. Il peut être critique : la moyenne reste celle d'avant.
+func degats_d_un_lancer(base: int) -> int:
+	if not Caracteristiques.actif():
+		return degats_de(base, bonus_de_degats())
+	var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(arme_de_combat()).get("rarete", ""))
+	var arme := roundi(bonus_de_degats() * float(rarete.get("multiplicateur", 1.0)))
+	return roundi(degats_de(base, arme) / (1.0 + chance_de_critique() * (float(Caracteristiques.reglage("critique_multiplie")) - 1.0)))
 
 
 ## La Hâte, en part de coups en plus (0.096 : 9,6 %) ; 0 sans les caractéristiques.
@@ -598,6 +619,7 @@ func bilan() -> Dictionary:
 func _oublier_les_valeurs() -> void:
 	_valeurs = {}
 	_bilan = {}
+	_compensations = {}
 
 
 ## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet), ou la

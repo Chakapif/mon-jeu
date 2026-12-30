@@ -80,3 +80,8 @@ func _montrer(montant: int) -> void:
 	var glisse := chiffre.create_tween()
 	glisse.tween_property(chiffre, "position:y", 3.2, DUREE_CHIFFRE)
 	glisse.tween_callback(chiffre.queue_free)
+
+
+## Il ne marche pas, ne frappe pas et ne perd pas de vie.
+func valeurs_d_essai() -> Array:
+	return []

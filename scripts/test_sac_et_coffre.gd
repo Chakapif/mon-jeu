@@ -72,6 +72,11 @@ func _nettoyer() -> void:
 			DirAccess.remove_absolute("user://" + fichier)
 
 
+# Les cases du sac, sur la carte ouverte.
+func _places() -> int:
+	return int(Catalogue.reglages_butin()["cases_sac"])
+
+
 func _nouveau_coffre() -> Inventaire:
 	return Inventaire.new("coffre_personnel_cases")
 
@@ -180,7 +185,7 @@ func _tester_ranger() -> void:
 	sac.deplacer(sac.cases().find({"cle": POTION, "quantite": 5}), sac, 5)
 	_verifier(sac.compter(POTION) == 5 and sac.places_prises() == 3, "20 potions bues : une case libérée (%s)" % _voir(sac))
 	var avant := _voir(sac)
-	for coup in [[0, 0], [0, 24], [0, -1], [3, 4], [99, 0], [-1, 0]]:
+	for coup in [[0, 0], [0, _places()], [0, -1], [3, 4], [99, 0], [-1, 0]]:
 		sac.deplacer(coup[0], sac, coup[1])
 	_verifier(_voir(sac) == avant, "hors du sac, sur elle-même ou depuis une case vide : rien ne change")
 	sac.charger_dictionnaire(sac.vers_dictionnaire())
@@ -191,22 +196,22 @@ func _tester_sac_plein() -> void:
 	print("\n-- Sac plein --")
 	var joueur := Joueur.new()
 	var sac := joueur.inventaire
-	for i in 23:
+	for i in _places() - 1:
 		sac.ajouter("dague")
 	sac.ajouter("epee:rare")
-	_verifier(sac.places_prises() == 24 and not sac.peut_recevoir("casque") and not sac.ramasser(POTION),
-		"24 cases prises : plus rien n'entre")
-	sac.deplacer(23, sac, 4)
-	_verifier(sac.cases()[4]["cle"] == "epee:rare" and sac.places_prises() == 24, "on peut encore échanger")
+	_verifier(sac.places_prises() == _places() and not sac.peut_recevoir("casque") and not sac.ramasser(POTION),
+		"%d cases prises : plus rien n'entre" % _places())
+	sac.deplacer(_places() - 1, sac, 4)
+	_verifier(sac.cases()[4]["cle"] == "epee:rare" and sac.places_prises() == _places(), "on peut encore échanger")
 	joueur.personnage.equipement.equiper_objet("arme", "hache")
-	_verifier(joueur.equiper("arme", "epee:rare") and sac.places_prises() == 24
+	_verifier(joueur.equiper("arme", "epee:rare") and sac.places_prises() == _places()
 		and sac.cases()[4] == {"cle": "hache", "quantite": 1}, "sac plein, changer d'arme : l'ancienne prend la place")
 	sac.ajouter("casque")
-	_verifier(sac.cases().size() == 25, "un objet rendu de force dépasse du sac sans se perdre")
+	_verifier(sac.cases().size() == _places() + 1, "un objet rendu de force dépasse du sac sans se perdre")
 	sac.retirer("dague")
-	_verifier(sac.cases().size() == 24 and sac.compter("casque") == 1, "et rentre dès qu'une case se libère")
+	_verifier(sac.cases().size() == _places() and sac.compter("casque") == 1, "et rentre dès qu'une case se libère")
 	sac.vider()
-	for i in 23:
+	for i in _places() - 1:
 		sac.ajouter("dague")
 	sac.ajouter(POTION, 15)
 	_verifier(sac.peut_recevoir(POTION, 5) and not sac.peut_recevoir(POTION, 6), "une pile incomplète se remplit encore")
@@ -245,7 +250,7 @@ func _tester_coffre() -> void:
 	_verifier(sac.envoyer(0, coffre) != "" and sac.compter(POTION) == 17 and coffre.compter(POTION) == 20,
 		"presque plein : ce qui rentre part, le reste reste")
 	sac.vider()
-	for i in 24:
+	for i in _places():
 		sac.ajouter("hache")
 	var haches := coffre.cases().find({"cle": "dague", "quantite": 1})
 	_verifier(coffre.envoyer(haches, sac) == "Ton sac est plein." and coffre.compter("dague") == 98,
@@ -326,7 +331,7 @@ func _tester_sauvegarde() -> void:
 	var auto := Sauvegarde.new()
 	auto.chemin = CHEMIN
 	var joueur := Joueur.new()
-	joueur.inventaire.ajouter("epee:rare")
+	joueur.inventaire.ajouter("epee:rare:1:force")
 	joueur.inventaire.ajouter(POTION, 25)
 	joueur.inventaire.deplacer(0, joueur.inventaire, 23)
 	joueur.inventaire.deplacer(2, auto.coffre, 99)
@@ -346,7 +351,20 @@ func _tester_sauvegarde() -> void:
 	autre.sauvegarder(Vector3.ZERO, relu)
 	autre.charger(relu)
 	_verifier(_voir(relu.inventaire) == sac and _voir(autre.coffre) == coffre, "et encore une fois")
-	for objet in [auto, autre, joueur, relu]:
+	# Un objet rangé avant les caractéristiques : il reçoit sa tendance sans bouger.
+	var ancien := Joueur.new()
+	ancien.inventaire.ajouter("epee:rare")
+	ancien.inventaire.deplacer(0, ancien.inventaire, 23)
+	ancien.inventaire.ajouter("casque")
+	auto.coffre.vider()
+	auto.coffre.ajouter("epee:rare")
+	auto.coffre.deplacer(0, auto.coffre, 99)
+	sac = _voir(ancien.inventaire).replace("epee:rare", "epee:rare:1:force")
+	coffre = _voir(auto.coffre).replace("epee:rare", "epee:rare:1:force")
+	auto.sauvegarder(Vector3.ZERO, ancien)
+	_verifier(autre.charger(relu)["reussite"] and _voir(relu.inventaire) == sac and _voir(autre.coffre) == coffre,
+		"rangé avant les tendances, relu à la même place avec la sienne : %s" % _voir(relu.inventaire))
+	for objet in [auto, autre, joueur, relu, ancien]:
 		objet.free()
 
 
@@ -449,7 +467,7 @@ func _tester_quantites_absurdes() -> void:
 	var borne := Inventaire.QUANTITE_MAX
 	_auto.chemin = CHEMIN
 	_joueur.reinitialiser()
-	_joueur.inventaire.ajouter("epee:rare")
+	_joueur.inventaire.ajouter("epee:rare:1:force")
 	_auto.coffre.vider()
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	var saine := _lire()
@@ -468,7 +486,7 @@ func _tester_quantites_absurdes() -> void:
 		var titre := "%s ×%s" % [cas[0], String.num_scientific(cas[1])]
 		_verifier(_auto.charger(_joueur)["reussite"] and _joueur.inventaire.compter(cas[0]) == borne
 			and _auto.coffre.compter(cas[0]) == borne and _auto.au_sol[0]["quantite"] == borne
-			and _joueur.inventaire.compter("epee:rare") == 1 and _auto.coffre.compter("casque") == 1,
+			and _joueur.inventaire.compter("epee:rare:1:force") == 1 and _auto.coffre.compter("casque") == 1,
 			"%s : ramené à %d dans le sac, au coffre et au sol, le reste intact" % [titre, borne])
 		_verifier(lignes.filter(func(l: String) -> bool: return l.begins_with("[sauvegarde] quantité absurde : %s" % cas[0])).size() == 3,
 			"une ligne chacun : %s" % [lignes.map(func(l: String) -> String: return l.left(90))])
@@ -583,9 +601,9 @@ func _tester_en_jeu() -> void:
 	var grille: Control = _hud.grille_objets
 	await _glisser(grille.get_child(0), grille.get_child(9))
 	_verifier(sac.cases()[0].is_empty() and grille.get_child(9).cle == "epee:rare" and grille.get_child(0).cle == ""
-		and grille.get_child_count() == 24, "glisser vers une case vide : %s" % _voir(sac))
+		and grille.get_child_count() == _places(), "glisser vers une case vide : %s" % _voir(sac))
 	var titre: String = _hud.get_node("Racine/PanneauSac/Marge/Contenu/Titre").text
-	_verifier(titre == "Sac — 3 / 24", "les trous ne comptent pas : « %s »" % titre)
+	_verifier(titre == "Sac — 3 / %d" % _places(), "les trous ne comptent pas : « %s »" % titre)
 	await _glisser(grille.get_child(9), grille.get_child(1))
 	_verifier(grille.get_child(1).cle == "epee:rare" and grille.get_child(9).cle == POTION, "sur un autre objet : échange")
 	await _glisser(grille.get_child(9), grille.get_child(2))
@@ -640,7 +658,7 @@ func _tester_en_jeu() -> void:
 	var coffre: Inventaire = _auto.coffre
 	var gauche: Control = _fenetre.grille_coffre
 	var droite: Control = _fenetre.grille_sac
-	_verifier(gauche.get_child_count() == 100 and droite.get_child_count() == 24, "100 cases et les 24 du sac")
+	_verifier(gauche.get_child_count() == 100 and droite.get_child_count() == _places(), "100 cases et les %d du sac" % _places())
 	_tester_place()
 	await _image()
 
@@ -659,7 +677,7 @@ func _tester_en_jeu() -> void:
 	_verifier(_lire()["compte"]["coffre"][0]["quantite"] == 19.0
 		and not _lire()["partie"]["joueur"]["inventaire"].has(POTION), "enregistré des deux côtés")
 	await _clic(gauche.get_child(0), MOUSE_BUTTON_RIGHT)
-	_verifier(sac.compter(POTION) == 19 and coffre.places_prises() == 0 and _fenetre.titre_sac.text == "Sac — 1 / 24",
+	_verifier(sac.compter(POTION) == 19 and coffre.places_prises() == 0 and _fenetre.titre_sac.text == "Sac — 1 / %d" % _places(),
 		"clic droit : repris (« %s »)" % _fenetre.titre_sac.text)
 
 	for i in 100:
@@ -730,11 +748,11 @@ func _tester_mort_en_jeu() -> void:
 	_auto._automatique = true  # la carte relit et écrit sa partie seule, comme en jeu
 	_auto._autre_chemin = CHEMIN
 	_auto.coffre.vider()
-	_auto.coffre.ajouter("epee:rare")
+	_auto.coffre.ajouter("epee:rare:1:force")
 	_auto.coffre.ajouter(POTION, 7)
 	_auto.coffre.deplacer(0, _auto.coffre, 64)
 	var attendu := _voir(_auto.coffre)
-	_joueur.inventaire.ajouter("casque:rare")
+	_joueur.inventaire.ajouter("casque:rare:1:force")
 	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	await _touche(KEY_F)
 	_verifier(_fenetre.est_ouverte(), "le coffre est ouvert")
@@ -743,14 +761,14 @@ func _tester_mort_en_jeu() -> void:
 	await _images()
 	_verifier(not _fenetre.est_ouverte(), "mort : il se ferme")
 	await _revenir_de_la_mort()
-	_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(_auto.coffre) == attendu,
+	_verifier(not _joueur.inventaire.possede("casque:rare:1:force") and _voir(_auto.coffre) == attendu,
 		"carte rechargée : le sac est reparti de zéro, le coffre est intact")
 	_verifier(_rien_au_sol(), "l'objet jeté a disparu avec la partie")
 
 	for moment in ["la chute", "le noir", "le noir, carte rechargée"]:
-		_joueur.inventaire.ajouter("casque:rare")
+		_joueur.inventaire.ajouter("casque:rare:1:force")
 		await _jeter_une_dague()
-		_verifier(_lire()["partie"]["joueur"]["inventaire"].has("casque:rare"), "la partie en cours est écrite")
+		_verifier(_lire()["partie"]["joueur"]["inventaire"].has("casque:rare:1:force"), "la partie en cours est écrite")
 		_joueur.personnage.definir_pv(0)
 		await _images()
 		var retour: Node = _scene.get_node("Player/RetourAuSpawn")
@@ -762,7 +780,7 @@ func _tester_mort_en_jeu() -> void:
 			await process_frame
 		_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		var lu := _lire()
-		_verifier(not lu["partie"]["joueur"]["inventaire"].has("casque:rare") and lu["compte"]["coffre"].size() == 65
+		_verifier(not lu["partie"]["joueur"]["inventaire"].has("casque:rare:1:force") and lu["compte"]["coffre"].size() == 65
 			and not lu["partie"].has("au_sol"), "jeu fermé pendant %s : le coffre est dans le fichier, pas l'objet jeté" % moment)
 		await _images()
 		change_scene_to_file(Cartes.ACCUEIL)
@@ -771,7 +789,7 @@ func _tester_mort_en_jeu() -> void:
 		_verifier(_auto.coffre.cases().is_empty(), "sur l'accueil, le coffre n'est plus en mémoire")
 		change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 		await _attendre_la_carte(false)
-		_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(_auto.coffre) == attendu,
+		_verifier(not _joueur.inventaire.possede("casque:rare:1:force") and _voir(_auto.coffre) == attendu,
 			"rouvert : sac neuf, coffre intact")
 		_verifier(_rien_au_sol(), "rouvert : rien au sol")
 	_auto._automatique = false

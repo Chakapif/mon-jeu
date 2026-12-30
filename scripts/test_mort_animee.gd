@@ -299,8 +299,10 @@ func _causes_et_situations() -> void:
 		var boss: Node = get_first_node_in_group("boss")
 		boss._joueur = _joueur
 		boss._tuer_le_joueur())
+	# À deux (duel_dragons), un feu enlève une part de la vie : c'est le dernier point qu'il prend.
 	await _verifier_la_scene("tué par le dragon volant", _au_calme, func() -> void:
-		get_first_node_in_group("dragon_attaques")._tuer(true))
+		_personnage.definir_pv(1)
+		get_first_node_in_group("dragon_attaques")._tuer(true, "mur de feu"))
 	await _verifier_la_scene("tué par un squelette", Callable(), _par_un_squelette)
 	await _verifier_la_scene("brûlé par une explosion", _au_calme, func() -> void:
 		Explosion.blesser(_joueur, 999999))

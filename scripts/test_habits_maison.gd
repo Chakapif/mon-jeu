@@ -87,8 +87,9 @@ func _corps(racine: Node3D) -> Array:
 func _tester_les_autres_cartes() -> void:
 	print("\n-- Les autres cartes ne changent pas --")
 	for carte: String in Cartes.CARTES:
-		if carte == "essai":
-			continue
+		var reglages: String = Cartes.CARTES[carte]["reglages"]
+		if reglages == "essai" or reglages.begins_with("essai+mondes/"):
+			continue  # la carte d'essai, et le grand siège qui en prend les réglages
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 		_verifier(not SYSTEMES.any(func(s: String) -> bool: return Catalogue.systeme_actif(s)) and Habits.choisir() == null,
 			"%s : les deux systèmes sont éteints" % carte)

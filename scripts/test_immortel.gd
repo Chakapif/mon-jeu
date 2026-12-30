@@ -67,6 +67,10 @@ func _lancer() -> void:
 	_perso.pv_change.connect(func(pv: int, _maximum: int) -> void:
 		if pv <= 0:
 			_morts += 1)
+	# Les coups de chaque dragon, seul ; à deux : test_duel_dragons.gd.
+	Catalogue.choisir_reglages("essai")
+	_joueur.relire_donnees()
+	Catalogue.forcer_systeme("duel_dragons", false)
 	await _ouvrir()
 	# Les coups qui tuent, comme sur les autres cartes ; plafonnés : test_dragons_un_coup.gd.
 	Catalogue.forcer_systeme("coups_plafonnes", false)

@@ -120,7 +120,7 @@ func _lancer() -> void:
 	print("\n-- Un mot de plus, écrit par un autre essai --")
 	var fiches: Dictionary = Aide.donnees()["commandes"]
 	var rien := func(_mots: PackedStringArray) -> String: return "fait"
-	for ajout: Array in [["zz_vue", "heros", "longue vue"], ["zz_commune", "heros", "longue vue commune"], ["zz_ennemi", "reglage", "ennemi"], ["zz_outil", "technique", ""]]:
+	for ajout: Array in [["zz_vue", "heros", "longue vue"], ["zz_commune", "heros", "longue vue commune"], ["zz_ennemi", "reglage", "zz mot"], ["zz_outil", "technique", ""]]:
 		Commandes.ajouter(ajout[0], "une nouveauté", rien)
 		fiches[ajout[0]] = {"famille": "personnage", "exemple": "/" + ajout[0], "groupe": ajout[1]}
 		if ajout[2] != "":
@@ -128,8 +128,12 @@ func _lancer() -> void:
 	_verifier(Groupees.traduire(self, "/heros longue vue 3").get("lignes") == ["/zz_vue 3"]
 		and Groupees.traduire(self, "/heros longue vue").get("lignes") == ["/zz_vue 7"], "rangé par une ligne de données, avec sa valeur par défaut")
 	_verifier(Groupees.traduire(self, "/heros longue vue commune").get("lignes") == ["/zz_commune 7"], "le mot le plus long d'abord")
-	_verifier(Groupees.traduire(self, "/reglage ennemi vie 2").get("lignes") == ["/zz_ennemi vie 2"]
+	_verifier(Groupees.traduire(self, "/reglage zz mot vie 2").get("lignes") == ["/zz_ennemi vie 2"]
 		and Groupees.traduire(self, "/reglage kill_rayon_m non").is_empty(), "sous une commande technique aussi, sans gêner ce qu'elle fait")
+	for vraie: Array in [["/reglage ennemi vie 2 squelettes", "/ennemi vie 2 squelettes"], ["/reglage lumiere 0.5", "/lumiere 0.5"], ["/poser souris", "/souris"],
+			["/poser tourner", "/tourner 45"], ["/poser agrandir 0.7", "/agrandir 0.7"], ["/poser deplacer", "/deplacer"], ["/poser retirer tout", "/retirer tout"],
+			["/poser maison 24 16 2", "/poser maison 24 16 2"], ["/poser arbre mort", "/poser arbre mort"]]:
+		_verifier(Groupees.traduire(self, vraie[0]).get("lignes") == [vraie[1]], "%s -> %s" % [vraie[0], Groupees.traduire(self, vraie[0])])
 	_verifier("/zz_outil" in _dit("/aide technique") and "longue vue commune" in _dit("/heros"), "l'aide les montre")
 	for nom: String in ["zz_vue", "zz_commune", "zz_ennemi", "zz_outil"]:
 		Commandes.oublier(nom)
@@ -181,7 +185,7 @@ func _lancer() -> void:
 	await _images()
 	var titres: Array = panneau.find_child("Lancer", true, false)._sections.map(func(s: Dictionary) -> String: return s["nom"].get_slice(" : ", 0).to_lower())
 	_verifier(titres.filter(func(t: String) -> bool: return t in DOUZE) == DOUZE.filter(func(id: String) -> bool: return id in titres)
-		and titres.all(func(t: String) -> bool: return t in DOUZE or t in ["outils", "mes favoris"]), "« Lancer » suit les douze, puis les outils %s" % [titres])
+		and titres.all(func(t: String) -> bool: return t in DOUZE or t in ["outils", "mes favoris", "essais"]), "« Lancer » suit les douze, puis les outils %s" % [titres])
 	panneau.basculer()
 
 	print("\n-- Jeanzantest --")

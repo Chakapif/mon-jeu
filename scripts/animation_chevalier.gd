@@ -16,6 +16,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const Rafale := preload("res://scripts/geste_de_rafale.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/animations.json"
 const BIBLIOTHEQUE := "vie"
 const MARGE_DU_GESTE := 0.05   # secondes en plus de son fondu de sortie
@@ -231,11 +232,16 @@ func _charger_les_clips() -> void:
 		if capacite.get("effet", "") == "blocage" or capacite.get("geste_en_boucle", false):
 			boucles.append(capacite["animation"])
 	noms.append_array(Catalogue.clips_de_tir())
+	noms.append(Rafale.SOURCE)
 	var uniques := []
 	for nom in noms:
 		if nom != "" and not nom in uniques:
 			uniques.append(nom)
 	AnimationsKayKit.charger(_lecteur, _chevalier, BIBLIOTHEQUE, uniques, boucles)
+	var clips := _lecteur.get_animation_library(BIBLIOTHEQUE)
+	if clips != null and clips.has_animation(Rafale.SOURCE):
+		clips.add_animation(Rafale.CLIP, Rafale.fabriquer(clips.get_animation(Rafale.SOURCE),
+			_chevalier.find_children("*", "Skeleton3D", true, false)[0]))
 
 
 # Avant, arrière et pas de côté, pour la marche ou pour la course.
@@ -646,6 +652,12 @@ func _montrer_le_geste_seul() -> void:
 	if not _lecteur.has_animation(nom):
 		return
 	_cadences = []
+	if _lecteur.get_animation(nom).loop_mode != Animation.LOOP_NONE:  # il tourne à son rythme, et s'arrête à l'heure
+		_fin_geste = duree
+		_esquive = false
+		_jambes_prises = Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
+		_montrer_le_geste(nom, 1.0)
+		return
 	if not _suite.is_empty():
 		# Il dure de quoi s'effacer en plus : tant que les coups se suivent, le prochain
 		# arrive avant.

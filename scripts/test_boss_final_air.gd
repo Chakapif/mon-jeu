@@ -10,6 +10,7 @@ extends SceneTree
 
 const Pilote := preload("res://scripts/boss_final/air/pilote_griffon.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
@@ -54,7 +55,7 @@ func _lancer() -> void:
 	_monde.add_child(_heros)
 	_combat = _heros.get_node("CombatJoueur")
 	await _attendre(0.2)
-	var choix := PARTIES
+	var choix := _parties()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seulement="):
 			choix = Array(argument.trim_prefix("seulement=").split(","))
@@ -65,6 +66,10 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
+
+
+func _parties() -> Array:
+	return PARTIES
 
 
 # --- Outils ---------------------------------------------------------------------
@@ -1217,27 +1222,40 @@ func _niveau_60() -> void:
 	joueur.reinitialiser()
 	_personnage().gagner_niveaux(59)  # comme en jouant : avec la vie de chaque niveau
 	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
-	var refus := []
-	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
-			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
-		var objet: String = Butin.cle(id, rarete, 60)
-		joueur.inventaire.ajouter(objet, 1)
-		if not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
-			refus.append(id)
+	var refus := _tout_en("arc", rarete, Caracteristiques.de_l_arme("arc"))
 	_verifier(_personnage().obtenir_niveau() == 60 and refus.is_empty(),
 		"niveau 60, %d de vie, équipé de la tête aux pieds %s" % [_personnage().obtenir_pv_max(), refus])
 	await _maladroit()
 	for style: String in ["arc", "epee"]:
 		if style == "epee":
-			var lame: String = Butin.cle("epee", rarete, 60)
-			joueur.inventaire.ajouter(lame, 1)
-			_verifier(joueur.equiper(Catalogue.obtenir_objet("epee").get("emplacement", ""), lame), "l'épée en main")
-		var durees := [await _un_combat(style, 0), await _un_combat(style, 1)]
+			_verifier(_tout_en("epee", rarete, Caracteristiques.de_l_arme("epee")).is_empty(), "l'épée en main")
+		var durees := await _quatre_combats(style)
 		_verifier(_moyenne(durees) >= 110.0 and _moyenne(durees) <= 130.0,
 			"niveau 60 en violet, %s : %.0f s en moyenne, autel compris (viser 2 minutes)" % [style, _moyenne(durees)])
+	_tout_en("epee", rarete, Caracteristiques.INTELLIGENCE)  # celui qui ne lance que des sorts la cherche
 	var aux_sorts := await _un_combat("sorts", 0)
 	_verifier(aux_sorts <= 180.0, "niveau 60 en violet, rien que des sorts : %.0f s, dans les 3 minutes" % aux_sorts)
 	joueur.reinitialiser()
+
+
+# Les deux mêmes combats, deux fois : avec les critiques, un même combat finit parfois une
+# ouverture plus tard, soit dix secondes. Deux ne suffisent plus à faire une moyenne.
+func _quatre_combats(style: String) -> Array:
+	var durees := []
+	for graine: int in [0, 1, 0, 1]:
+		durees.append(await _un_combat(style, graine))
+	return durees
+
+
+# Comme en jeu, un objet épique a toujours une tendance : la même pour les seize pièces.
+# Rend ce qui n'a pas pu être porté.
+func _tout_en(arme: String, rarete: String, tendance: String) -> Array:
+	var joueur := root.get_node("Joueur")
+	return [arme, "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets", "ceinturon",
+			"jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme", "grimoire", "bouclier_rond"].filter(func(id: String) -> bool:
+		var objet := Butin.cle(id, rarete, 60, tendance)
+		joueur.inventaire.ajouter(objet, 1)
+		return not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet))
 
 
 ## Le repère de difficulté : il réagit en 0,4 s et rate une attaque sur cinq. Il perd s'il

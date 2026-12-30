@@ -60,11 +60,13 @@ func _les_cartes() -> void:
 	for carte: String in Cartes.CARTES:
 		suite.append_array(["essai", carte])
 	for carte: String in suite:
-		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		var reglages: String = Cartes.CARTES[carte]["reglages"]
+		var voulu := reglages == "essai" or reglages.begins_with("essai+mondes/")  # le grand siège prend ceux de la carte d'essai
+		Catalogue.choisir_reglages(reglages)
 		var sorcier := _poser()
 		await _attendre(0.1)
 		var roi := sorcier is Roi
-		_verifier(roi == (carte == "essai"), "%s : %s" % [carte, "le roi déchu" if roi else "l'ancien sorcier"])
+		_verifier(roi == voulu, "%s : %s" % [carte, "le roi déchu" if roi else "l'ancien sorcier"])
 		if not roi:
 			var modeles := sorcier.get_children().filter(func(n: Node) -> bool: return n.scene_file_path == ANCIEN)
 			_verifier(modeles.size() == 1 and is_equal_approx(sorcier.taille, 3.4), "%s : son modèle et sa taille d'avant" % carte)

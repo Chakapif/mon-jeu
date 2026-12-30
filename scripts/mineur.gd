@@ -26,6 +26,7 @@ var _moities: Array[Node3D] = []
 
 func _init() -> void:
 	name = "Mineur"
+	add_to_group("mineur")
 	systeme = "pierre"
 	outil = "pioche"
 	ressource = "pierre"
@@ -113,6 +114,40 @@ func _abattre(vers: Vector3) -> void:
 	super(vers)
 
 
+## Un choc le brise (Cethiel, duel_dragons.gd), sans pioche et sans donner de pierre.
+func renverser(rocher: StaticBody3D, vers: Vector3, repousse := true, chemin := true) -> bool:
+	var largeur := _largeur
+	_largeur = Arbres.rayon_tronc(rocher)
+	var fait := super(rocher, vers, repousse, chemin)
+	_largeur = largeur
+	return fait
+
+
+func _ouvrir_chemin(rocher: StaticBody3D, rayon: float) -> void:
+	if not rocher.has_meta(&"sorti_de_terre"):
+		super(rocher, rayon)
+
+
+## Un rocher brisé revient, dès que personne n'est dessus.
+func remettre(rocher: StaticBody3D) -> void:
+	if _coupes.has(rocher):
+		_coupes[rocher]["reste"] = 0.0
+
+
+## Ce rocher va disparaître pour de bon : ni gravats, ni retour.
+func oublier(rocher: StaticBody3D) -> void:
+	if rocher == _arbre:
+		interrompre()
+	if not _coupes.has(rocher):
+		return
+	var coupe: Dictionary = _coupes[rocher]
+	_coupes.erase(rocher)
+	for reste: Variant in [coupe["pivot"], coupe["souche"]]:
+		if is_instance_valid(reste):
+			reste.queue_free()
+	Navigation.pour(self).refermer(rocher)
+
+
 # Deux fois le même dessin, coupé de part et d'autre de la cassure. Chaque moitié
 # pivote sur son bord extérieur.
 func _fendre(vers: Vector3) -> void:
@@ -149,6 +184,13 @@ func _cote(i: int) -> float:
 
 # Les deux moitiés s'ouvrent, puis s'enfoncent dans la poussière.
 func _tomber(rocher: StaticBody3D, pivot: Node3D, vers: Vector3, taille: float, pierres: int) -> void:
+	if _moities.is_empty():  # renverser() : aucun coup de pioche ne l'a fendu
+		var en_cours := [_arbre, _pivot]
+		_arbre = rocher
+		_pivot = pivot
+		_fendre(vers)
+		_arbre = en_cours[0]
+		_pivot = en_cours[1]
 	var duree := float(reglages["duree_chute"])
 	var travers := vers.cross(Vector3.UP)
 	for i in 2:

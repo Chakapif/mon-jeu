@@ -6,6 +6,8 @@
 	"_sursis_s": "Secondes après la fin d'un essai pendant lesquelles une mort ne fait rien perdre.",
 	"ennemis_m": 25.0,
 	"_ennemis_m": "Un lieu est sûr si aucun ennemi n'est plus près.",
+	"arrivee_choisie_m": 8.0,
+	"_arrivee_choisie_m": "Une arrivée demandée par le joueur (devant un portail) ne se refuse pas : si un ennemi présent est plus près que ça, le héros est décalé de quelques mètres.",
 	"refuges": {"gaspard": "dans la cour des marchands", "depart": "au départ"},
 	"_refuges": "Lieux de lieux.json où aller quand la place voulue n'est pas sûre : le plus proche d'abord."
 }
