@@ -26,6 +26,11 @@
 		"nom": "Vous n'avez rien à faire là !", "phrase": "Le monde lui-même vous traite comme une anomalie !",
 		"degats": "Dégâts subis : + %d %%", "icone": "res://assets/icones/capacites/fusil_soldat.svg", "annonce_s": 2.5
 	},
+	"_monde_hostile": "Tant que le malus agit. paliers_s : secondes au même endroit pour chaque palier (1, 3, 5 minutes). zone_m : s'en éloigner de tant fait redescendre d'un palier. palier_1 : toutes les entre_s, les ennemis à moins de rayon_m qui attendent (même endormis) se tournent vers lui, acharnement_s sans abandonner. Choix provisoires.",
+	"monde_hostile": {
+		"paliers_s": [60.0, 180.0, 300.0], "zone_m": 40.0,
+		"palier_1": { "entre_s": 4.0, "rayon_m": 60.0, "acharnement_s": 8.0 }
+	},
 	"_fragile": "part_recue : multiplie les dégâts des attaques. Un coup reçu à pleine vie en laisse toujours reste_au_pire, ce qui arrive dans les repit_s qui suivent compris (deux coups ensemble, une explosion à plusieurs éclats). Une mort voulue, comme le vide, tue quand même. Reposer le fusil ne protège pas du coup qui arrive : la fragilité dure encore apres_l_avoir_repose_s.",
 	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3, "apres_l_avoir_repose_s": 1.5 },
 	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
