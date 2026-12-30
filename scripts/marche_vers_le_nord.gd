@@ -19,13 +19,17 @@ static func reglages() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 
 
-## Le départ et ce qui l'entoure vont à leur nouvelle place, sans tourner ni changer.
+## Le départ et ce qui l'entoure vont à leur nouvelle place, sans tourner ni changer ; « retires » s'en va.
 static func deplacer(carte: Node3D) -> void:
 	var places: Dictionary = reglages()["places"]
 	for chemin: String in places:
 		var noeud := carte.get_node_or_null(chemin) as Node3D
 		if noeud != null:
 			noeud.position = Vector3(places[chemin][0], places[chemin][1], places[chemin][2])
+	for chemin: String in reglages().get("retires", []):
+		var noeud := carte.get_node_or_null(chemin)
+		if noeud != null:
+			noeud.free()  # avant la carte des chemins et le dessin des rochers
 
 
 ## Les ennemis qui gardaient un endroit devenu une route ou un lieu : {nom du poste: [x, y, z]}.
