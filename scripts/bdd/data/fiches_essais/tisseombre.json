@@ -16,7 +16,8 @@
 		{"nom": "Vie perdue par Dernier mot si l'ennemi survit (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "dernier_mot.part_de_vie"},
 		{"nom": "Vie gardée quand la cible marquée meurt (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "abandon.gagner_vie"},
 		{"nom": "Durée de Dispersion (s)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "dispersion.duree_s"},
-		{"nom": "Dégâts en moins pendant Dispersion (part, 1 : aucun)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "dispersion.reduction"}
+		{"nom": "Dégâts en moins pendant Dispersion (part, 1 : aucun)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "dispersion.reduction"},
+		{"nom": "Ce que Maëlle fait en le voyant : sa phrase, à quelle distance, de combien elle recule", "fichier": "scripts/bdd/data/essai/pnjs.json", "cle": "pnj_villageoise.reactions"}
 	],
 	"etat": "jouable",
 	"issue": 530,
