@@ -65,7 +65,10 @@ func _tester_les_objets() -> void:
 	print("        %d objets, %d dessins, %d triangles si tout se voyait" % [Paysage.donnees()["objets"].size(), dessins.size(), triangles])
 	_verifier(dessins.all(func(d: MultiMeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "tous disparaissent au loin")
 	var routes: RefCounted = _scene.get_node("Essais/Nature").routes
-	var dessus: Array = Paysage.donnees()["objets"].filter(func(o: Array) -> bool: return routes.deborde(Vector2(o[1], o[2]), 0.3))
+	var modeles: Dictionary = Paysage.donnees()["modeles"]
+	var dessus: Array = Paysage.donnees()["objets"].filter(func(o: Array) -> bool:
+		var bout := Vector2.from_angle(-deg_to_rad(o[3])) * float(modeles[o[0]].get("bloc", [0.6])[0]) * float(o[4]) / 2.0
+		return [-1.0, -0.5, 0.0, 0.5, 1.0].any(func(k: float) -> bool: return routes.deborde(Vector2(o[1], o[2]) + bout * k, 0.1)))
 	_verifier(dessus.is_empty(), "rien sur une route %s" % [dessus.slice(0, 3)])
 	var nav := Navigation.pour(_scene)
 	for i in 900:

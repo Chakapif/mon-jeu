@@ -154,6 +154,8 @@ func _dessiner(modele: Dictionary, milieu: Vector3, objets: Array, nature: Node)
 	paquet.visibility_range_end = float(modele["vu_m"]) + CARRE * 0.7  # le demi-carré, en plus
 	if modele.has("roche"):
 		paquet.material_override = _roche_sombre(nature)
+		if modele.has("sans_ombre"):
+			paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif not modele.has("bloc"):
 		paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in objets.size():
