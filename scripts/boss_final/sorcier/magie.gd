@@ -186,14 +186,6 @@ func frapper_la_zone(fiche: Dictionary, cause := "sol_efface") -> void:
 		elif fiche.has("erreur"):
 			sorcier.conseiller(fiche["erreur"])
 	sorcier.effondrer(plan, cause)
-	if sorcier.get("entrainement"):  # le sol tient : on lui dit seulement qu'il serait tombé
-		for joueur in touches:
-			if tombe:
-				sorcier.noter("entraînement : le joueur serait tombé")
-				joueur.get_node("Ciblage").message("Pris dedans : tu serais tombé.")
-			else:
-				sorcier.terrain.jeter_a_l_abri(joueur)
-		return
 	# Pris dedans les pieds au sol, on tombe : sans cette poussée, en courant, on remontait sur
 	# le bord du trou. Celui qui saute par-dessus à cet instant garde son élan.
 	for joueur in touches:
