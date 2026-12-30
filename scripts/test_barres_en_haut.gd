@@ -113,18 +113,50 @@ func _un_vrai_boss() -> void:
 	if cadre.barre.is_visible_in_tree() and cadre.barre.get_global_rect().intersects(milieu):
 		au_milieu.append("cadre de la cible")
 	_verifier(au_milieu.is_empty(), "pendant le combat, aucune barre dans les deux tiers du milieu de l'écran %s" % [au_milieu])
-	_verifier(not boss.get_node("BarreVie").visible, "plus de barre au-dessus de son corps")
 	boss.subir_degats(10)
 	await _images(2)
-	_verifier(not boss.get_node("BarreVie").visible, "frappé encore : elle ne revient pas")
 	_verifier(not cadre.barre.visible and not cadre.nom.visible, "visé : pas de seconde barre dans le cadre de la cible")
-	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre de boss montrée en haut : "))
-		and _notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre au-dessus de BossDragon cachée")), "au journal : montrée, pour quel boss")
+	var montree := _notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre de boss montrée en haut : "))
+	_verifier(montree, "au journal : montrée, pour quel boss")
 	barre.visible = false
 	await _images(3)
 	_verifier(cadre.barre.visible and _notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre de boss retirée du haut")),
 		"combat fini : retirée, au journal ; le cadre de la cible a de nouveau sa barre")
 	ciblage.perdre()
+	await _au_dessus_des_corps()
+
+
+# Un corps qui porte une barre au-dessus de lui (Garm, le gardien des orages…) : sa vie en
+# haut, elle se cache et ne revient pas quand il est frappé. Un ennemi ordinaire garde la sienne.
+func _au_dessus_des_corps() -> void:
+	var corps: Array = []
+	for id: String in ["squelette_guerrier", "squelette_hache"]:
+		var e: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+		e.id_pnj = id
+		_scene.add_child(e)
+		e.global_position = Vector3(300, 0, 300) + Vector3(corps.size() * 4.0, 0, 0)
+		e.set_physics_process(false)
+		corps.append(e)
+	await _images(3)
+	var boss: Node3D = corps[0]
+	var barre := BarreBoss.new()
+	_scene.add_child(barre)
+	barre.definir(boss.personnage.obtenir_nom(), boss.personnage.obtenir_pv_max())
+	_notes.clear()
+	barre.visible = true
+	await _images(3)
+	for e: Node3D in corps:
+		e.subir_degats(1)
+	await _images(3)
+	_verifier(not boss.get_node("BarreVie").visible and _notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre au-dessus de %s cachée" % boss.name)),
+		"sa vie en haut : plus de barre au-dessus de lui, même frappé ; au journal")
+	_verifier(corps[1].get_node("BarreVie").visible, "un ennemi ordinaire garde la sienne")
+	barre.visible = false
+	await _images(2)
+	_verifier(boss.get_node("BarreVie").visible, "son combat fini : elle revient au-dessus de lui")
+	barre.free()
+	for e: Node3D in corps:
+		e.free()
 
 
 func _images(nombre: int) -> void:
