@@ -9,6 +9,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
 const CHEMIN := "user://test_horloge_du_monde.json"
+const CHEMIN_SIEGE := "user://test_horloge_du_monde_siege.json"
 const LOIN := Vector3(-90.0, 1.0, -20.0)    # à 180 m du château
 const DEVANT := Vector3(52.0, 1.0, 0.0)     # devant la grande porte
 const ATTENDUS := 60  # vérifications : moins, c'est que le test s'est arrêté en route
@@ -228,6 +229,7 @@ func _quitter_au_milieu() -> void:
 	var ou: Array = _vagues.ennemis_vivants().map(func(e: Node3D) -> Vector3: return e.global_position)
 	var temps: float = _horloge.memoire["temps_s"]
 	await _quitter()
+	await _passer_au_siege()
 	await _rouvrir()
 	var apres: Array = _vagues.ennemis_vivants().map(decrire)
 	avant.sort()
@@ -242,6 +244,24 @@ func _quitter_au_milieu() -> void:
 	_verifier(_horloge.dans("vagues") > 90.0, "dans %.0f s" % _horloge.dans("vagues"))
 	await _secondes(4.0)
 	_verifier(not _vagues.en_cours(), "aucune autre ne s'enchaîne")
+
+
+# Le grand siège reprend les réglages de la carte d'essai, dans sa propre partie.
+func _passer_au_siege() -> void:
+	var empreinte := FileAccess.get_md5(CHEMIN)
+	Horloge.imposee = 1  # elle y tournerait, si elle y était
+	Catalogue.choisir_reglages(Cartes.CARTES["grand_siege"]["reglages"])
+	root.get_node("Sauvegarde").chemin = CHEMIN_SIEGE
+	root.get_node("Sauvegarde").demarrer()
+	await _ouvrir("grand_siege")
+	await _secondes(3.0)
+	_verifier(current_scene.nuit != null, "on est bien au grand siège")
+	_verifier(_horloge == null and current_scene.find_child("HorlogeDuMonde", true, false) == null, "aucune horloge du monde au grand siège")
+	_verifier(not root.get_node("Sauvegarde").lieux.has("horloge_du_monde"), "ni dans sa partie")
+	await _quitter()
+	Horloge.imposee = 0
+	DirAccess.remove_absolute(CHEMIN_SIEGE)
+	_verifier(FileAccess.get_md5(CHEMIN) == empreinte, "la partie de la carte d'essai n'a pas bougé, vague comprise")
 
 
 func _au_loin() -> void:
