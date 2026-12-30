@@ -2,8 +2,8 @@ extends SceneTree
 ## =============================================================================
 ## test_histoire_quete1.gd — Quête 1 : le repère est là où sont les squelettes
 ## =============================================================================
-##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_quete1.gd -- --debug
-## Avec --debug, comme le jeu lancé : sans lui, la mort d'un ennemi ne s'écrit pas au journal.
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_quete1.gd
+## Sans aucune option, comme un joueur neuf.
 ## Sur la vraie carte d'essai, déplacements d'essai compris : après Maëlle, le repère de
 ## « os » a trois squelettes au moins à moins de 30 m ; on les couche, la quête se finit.
 ## Code 1 si échec.
