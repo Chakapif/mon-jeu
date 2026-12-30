@@ -15,6 +15,7 @@
 				{"id": "lit", "fiche": "lit_de_repos", "texte": "Dors dans le lit : clic droit", "trace": "\\[lit\\] s'allonge"},
 				{"id": "combat_final", "texte": "Combats Sauron dans le Néant", "commande": "/phase 1", "trace": "\\[boss final\\] étape", "retour": "/phase 0"},
 				{"id": "sauron", "fiche": "retour_du_sorcier", "texte": "Traverse le portail de Sauron, pour de vrai", "commande": "/lieu sorcier ouvert", "trace": "\\[lieu\\] sorcier : parti au combat"},
+				{"id": "sauron_allure", "texte": "Regarde Sauron : son néant et sa façon d'attendre", "commande": "/montrer sorcier", "retour": "/montrer rien", "au_clic": true},
 				{"id": "siege", "fiche": "grand_siege", "texte": "Tiens le mur une nuit, sur la carte du siège", "trace": "\\[carte\\] /lieu siege"},
 				{"id": "necromancien", "fiche": "necromancien", "texte": "Abats le nécromancien avant ses squelettes"},
 				{"id": "orages", "fiche": "cercle_des_orages", "texte": "Plante une lance près du gardien des orages"},

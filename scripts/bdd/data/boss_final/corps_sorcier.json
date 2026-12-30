@@ -120,9 +120,9 @@
   "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true},
   "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true}
  },
- "_attentes": "Quand il ne fait rien. « choix » : la famille en service. « garde » : debout, l'épée basse ; de temps en temps il balaie du regard, ou relève sa lame. « plantee » : les deux mains sur l'épée plantée au sol. « base » : celle qui tourne ; « autres » : celles qui s'y glissent, au hasard, toutes les « toutes_les_s » secondes.",
+ "_attentes": "Quand il ne fait rien. « choix » : la famille en service ; « plantee », choisie. « garde » : debout, l'épée basse ; de temps en temps il balaie du regard, ou relève sa lame. « plantee » : les deux mains sur l'épée plantée au sol. « base » : celle qui tourne ; « autres » : celles qui s'y glissent, au hasard, toutes les « toutes_les_s » secondes.",
  "attentes": {
-  "choix": "garde",
+  "choix": "plantee",
   "garde": {"base": "attente", "autres": ["attente_regard", "attente_epee"], "toutes_les_s": [6, 13]},
   "plantee": {"base": "attente_plantee", "autres": ["attente_plantee_regard"], "toutes_les_s": [8, 16]}
  },
