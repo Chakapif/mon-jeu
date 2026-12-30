@@ -87,7 +87,7 @@ def matrice(n):
 
 def finir(entree, sortie, mesures, fiche):
     """Les prises des mains, comme chez KayKit (le jeu y accroche une arme), et le squelette nommé « Rig »."""
-    j, B = lire(entree); N = j['nodes']; pere = {c: i for i, n in enumerate(N) for c in n.get('children', [])}
+    F = json.load(open(fiche)); j, B = lire(entree); N = j['nodes']; pere = {c: i for i, n in enumerate(N) for c in n.get('children', [])}
     def monde(i): return monde(pere[i]) @ matrice(N[i]) if i in pere else matrice(N[i])
     nom = {n.get('name'): i for i, n in enumerate(N)}; sk = j['skins'][0]; M = json.load(open(mesures)); H = M['hauteur']
     for n in N:
@@ -102,10 +102,29 @@ def finir(entree, sortie, mesures, fiche):
     while len(B) % 4: B.append(0)
     j['bufferViews'].append({'buffer': 0, 'byteOffset': len(B), 'byteLength': a.nbytes}); B += a.tobytes()
     j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5126, 'count': len(a), 'type': 'MAT4'}); sk['inverseBindMatrices'] = len(j['accessors']) - 1
+    fixer(j, B, F.get('fixes', []), H)
     tete(j, B)
-    F = json.load(open(fiche)); j['asset']['generator'] = 'outils/chevaliers/chaine.py'
+    j['asset']['generator'] = 'outils/chevaliers/chaine.py'
     j['asset']['copyright'] = '%s, %s (%s)' % (F.get('auteur', '?'), F.get('licence', '?'), F.get('lien', '?'))
     ecrire(sortie, j, B); dire('FINI', sortie, os.path.getsize(sortie) // 1024, 'Ko,', triangles(sortie), 'triangles,', len(j.get('animations', [])), 'gestes')
+
+
+def fixer(j, B, fixes, H):
+    """« fixes » de la fiche : [{"os": "hand.r", "boite": [x0, x1, y0, y1, z0, z1]}, …], en parts de la hauteur (x vers sa gauche, y en haut,
+    z devant). Ce qui est dans la boîte suit cet os seul : une épée soudée à la main reste droite, un bouclier suit l'avant-bras."""
+    if not fixes: return
+    n = next(x for x in j['nodes'] if 'mesh' in x and 'skin' in x); p = j['meshes'][n['mesh']]['primitives'][0]; sk = j['skins'][n['skin']]
+    noms = [j['nodes'][x].get('name') for x in sk['joints']]; P = acc(j, B, p['attributes']['POSITION']) / H
+    for nom in ('JOINTS_0', 'WEIGHTS_0'):   # écrits à leur place dans le fichier, au même format
+        a = j['accessors'][p['attributes'][nom]]; assert 'byteStride' not in j['bufferViews'][a['bufferView']] and a['componentType'] in (5121, 5123, 5126), nom
+    J, W = acc(j, B, p['attributes']['JOINTS_0']), acc(j, B, p['attributes']['WEIGHTS_0'])
+    for f in fixes:
+        x0, x1, y0, y1, z0, z1 = f['boite']; m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
+        J[m] = 0; J[m, 0] = noms.index(f['os']); W[m] = 0; W[m, 0] = 1; dire('fixé à', f['os'], ':', int(m.sum()), 'points')
+    for nom, x in (('JOINTS_0', J), ('WEIGHTS_0', W)):
+        a = j['accessors'][p['attributes'][nom]]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        b = x.astype({5121: 'u1', 5123: '<u2', 5126: '<f4'}[a['componentType']]).tobytes() if not a.get('normalized') else (x * {5121: 255, 5123: 65535}[a['componentType']]).round().astype({5121: 'u1', 5123: '<u2'}[a['componentType']]).tobytes()
+        B[o:o + len(b)] = b
 
 
 def tete(j, B):
