@@ -117,6 +117,15 @@ func _un_vrai_boss() -> void:
 	await _images(2)
 	_verifier(not cadre.barre.visible and not cadre.nom.visible, "visé : pas de seconde barre dans le cadre de la cible (visé : %s, marqué : %s, cadre : %s)" % [
 		ciblage.cible_actuelle() == boss, boss.has_meta(BarreBoss.META_EN_HAUT), cadre.cadre.visible])
+	# Sa malédiction (#1444, une case dans « effets » du cadre de la cible) se lit sous la ligne.
+	var case := ColorRect.new()
+	case.custom_minimum_size = Vector2(28, 28)
+	cadre.effets.add_child(case)
+	await _images(3)
+	var ligne: Rect2 = barre.cadre.get_global_rect()
+	_verifier(case.is_visible_in_tree() and case.get_global_rect().position.y >= ligne.end.y and not case.get_global_rect().intersects(milieu),
+		"visé et maudit : la case de la malédiction se lit, sous la barre fine (%s sous %s)" % [case.get_global_rect(), ligne])
+	case.free()
 	var montree := _notes.any(func(t: String) -> bool: return t.begins_with("[barre] barre de boss montrée en haut : "))
 	_verifier(montree, "au journal : montrée, pour quel boss")
 	barre.visible = false
