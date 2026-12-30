@@ -152,10 +152,10 @@ func _comparer(nom: String) -> void:
 		parer.accompagner(pied, minf(i / 50.0, 0.8))
 		await physics_frame
 	await _fendre()
-	var bas := _gardien.centre + Vector3(RANG_M, 0.0, 0.0)
+	var bas: Vector3 = _gardien.centre + Vector3(RANG_M, 0.0, 0.0)
 	FoudreDuCiel.tomber(_scene, bas + Vector3(2.0, 32.0, -3.0), bas, _gardien.BLEU)
 	await physics_frame
-	var milieu := _gardien.centre + Vector3(RANG_M * 0.5, 2.0, 0.0)
+	var milieu: Vector3 = _gardien.centre + Vector3(RANG_M * 0.5, 2.0, 0.0)
 	_camera.global_position = milieu + Vector3(0.0, 4.2, 30.0)
 	_camera.look_at(milieu)
 	await _photographier(nom, _comparees)
