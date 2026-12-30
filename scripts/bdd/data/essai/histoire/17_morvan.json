@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : le combat final (Morvan)",
+	"_etat": "branché : le combat final (le dernier assaut, combat-final). Après sa scène, Morvan revient à taille d'homme et se met devant le héros (scripts/histoire/acte4/morvan_devant.gd) : frappé « coups » fois, ou laissé « patience_s », il tombe (choix:morvan). Le Néant reste ouvert. Choix provisoires : nombres de « reglages ». Secours : « place vide : » (une carte rouverte) finit l'étape sans la scène.",
 	"titre": "Morvan",
 	"acte": 4,
 	"lieu": "le Néant",
@@ -7,17 +7,40 @@
 	"etapes": [
 		{
 			"id": "pere",
-			"type": "battre",
+			"type": "tenir",
 			"trace": "\\[boss final\\] étape FIN",
-			"journal": "Il se met encore devant toi.",
+			"exemple": "[boss final] étape FIN, posés : air, eau, feu, terre, foudre",
+			"journal": "Il se bat comme un père.",
 			"phrases_fin": [
 				{
 					"qui": "morvan",
 					"texte": "Tu ne sais pas ce que c'est, une maison où plus personne ne répond.",
 					"voix": ""
 				}
-			],
-			"exemple": "[boss final] étape FIN, posés : rien"
+			]
+		},
+		{
+			"id": "devant",
+			"type": "script",
+			"script": "res://scripts/histoire/acte4/morvan_devant.gd",
+			"trace": "\\[histoire\\] (passage : rien ne s'arrête|place vide : )",
+			"exemple": "[histoire] passage : rien ne s'arrête, le Néant est toujours là",
+			"journal": "Il se met encore devant toi.",
+			"reglages": {
+				"apres_s": 2.0,
+				"ecart_m": 2.4,
+				"vitesse_m_s": 1.3,
+				"taille_m": 1.9,
+				"coups": 3,
+				"a_genoux_s": 2.5,
+				"patience_s": 90.0,
+				"rien_s": 10.0,
+				"neant_haut_m": 120.0,
+				"neant_loin_m": 160.0
+			},
+			"memoire": {
+				"mort:morvan": true
+			}
 		}
 	],
 	"memoire": {
@@ -26,7 +49,6 @@
 	"donne": {},
 	"passe": "Morvan est mort. Rien ne s'est arrêté.",
 	"a_tester": {
-		"commande": "/phase 1",
-		"retour": "/phase 0"
+		"commande": "/phase 6"
 	}
 }
