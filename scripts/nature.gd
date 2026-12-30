@@ -18,6 +18,7 @@ const SYSTEME := "nature_lande"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/nature.json"
 const Arbres := preload("res://scripts/arbres.gd")
 const HorsDesRoutes := preload("res://scripts/hors_des_routes.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const PlanMaison := preload("res://scripts/plan_maison.gd")
 ## Le relief de la carte : une grille de points, un tous les PAS_RELIEF mètres.
@@ -74,6 +75,8 @@ func _ready() -> void:
 		var decor := racine.get_node_or_null(nom)
 		if decor != null:
 			_reprendre(decor)
+	if _terrain == null:
+		_planter(racine)
 	_degager_les_routes(racine)
 	_semer_au_pied()
 	for modele: String in groupes:
@@ -284,6 +287,41 @@ func _cases_de_la_maison() -> Array[Vector2i]:
 		if ou.z == PlanMaison.SOL:
 			cases.append(Vector2i(ou.x, ou.y))
 	return cases
+
+
+# Les arbres et les rochers de paysage.gd, avec un tronc ou un bloc qui arrête, comme les nôtres :
+# on les coupe, on les mine, et ils s'écartent des routes.
+func _planter(racine: Node) -> void:
+	var rang := 0
+	for p: Array in Paysage.a_planter():
+		var modele: String = p[0]
+		var arbre := _est_un_arbre(modele)
+		var taille := float(p[4])
+		var boite := maillage(modele).get_aabb()
+		var corps := StaticBody3D.new()
+		corps.name = "%s_%03d" % ["TreePaysage" if arbre else "RocherPaysage", rang]
+		corps.collision_layer = 4 if arbre else 1
+		corps.position = Vector3(p[1], hauteur_du_sol(p[1], p[2]), p[2])
+		corps.rotation.y = deg_to_rad(p[3])
+		var forme := CollisionShape3D.new()
+		forme.name = "Collision"
+		if arbre:
+			var tronc := CylinderShape3D.new()
+			tronc.radius = 0.17 * taille
+			tronc.height = 3.5
+			forme.shape = tronc
+			forme.position.y = 1.75
+		else:
+			var bloc := ConvexPolygonShape3D.new()
+			var points := (maillage(modele).create_convex_shape(true, true) as ConvexPolygonShape3D).points
+			for i in points.size():
+				points[i] *= taille
+			bloc.points = points
+			forme.shape = bloc
+		corps.add_child(forme)
+		racine.get_node("ForestFar" if arbre else "DecorsCollines").add_child(corps)
+		_ajouter(modele, corps.global_transform.scaled_local(Vector3.ONE * taille), corps, boite.end.y * taille)
+		rang += 1
 
 
 # Une place dans un paquet : douze nombres, les trois lignes du repère.

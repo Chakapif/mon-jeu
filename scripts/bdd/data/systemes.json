@@ -4,6 +4,7 @@
 	"pierre": false,
 	"outils_qualite": false,
 	"marche_vers_le_nord": false,
+	"paysage": false,
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,

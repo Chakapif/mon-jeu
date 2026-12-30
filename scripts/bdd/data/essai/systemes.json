@@ -3,6 +3,7 @@
 	"pierre": true,
 	"outils_qualite": true,
 	"marche_vers_le_nord": true,
+	"paysage": true,
 	"armes_a_distance": true,
 	"auto_attaque_joueur": true,
 	"coffres": true,
