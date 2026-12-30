@@ -15,6 +15,7 @@ const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
+const PierreDuBaton := preload("res://scripts/pierre_du_baton.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
@@ -799,6 +800,8 @@ func _montrer_equipement() -> void:
 			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS, chemin)
 		attache.add_child(modele)
 		_attaches[emplacement] = attache
+		if emplacement == "arme":
+			PierreDuBaton.poser(modele, _joueur)
 	if _donnees.longue_vue_en_main and not squelettes.is_empty():
 		var sienne := Catalogue.obtenir_objet(_donnees.longue_vue_portee())
 		if str(sienne.get("modele", "")) != "":
