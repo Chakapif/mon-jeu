@@ -12,6 +12,7 @@ const MAELLE := Vector2(1.8, -6.0)
 ## Le couloir qui reste libre dans l'axe de chaque porte, en mètres depuis le milieu du mur, dans
 ## la rue comme dans la cour. Une statue à 9 m de la porte sud l'a déjà bouchée.
 const DEGAGE := 12.0
+const REPOUSSES_M := 40.0
 const HAUTEUR := Vector2(0.6, 2.2)  # au-dessus des marches et des bordures, jusqu'à la tête
 
 var _echecs := 0
@@ -50,9 +51,19 @@ func _lancer() -> void:
 	var jeu := _postes()
 	var porte_jeu: Vector3 = current_scene.get_node("Ennemis/SqueletteGauche1").poste
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
+	# L'arène du montreur (galerie/arene.gd) repousse ceux qui attendaient contre son mur : à part.
+	var repousses: Array = current_scene.find_children("*", "", true, false).filter(
+		func(n: Node) -> bool: return "eloignes" in n).map(func(n: Node) -> Array:
+			return n.eloignes.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z))).reduce(
+		func(tous: Array, ceux: Array) -> Array: return tous + ceux, [])
 	var essai := _postes()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_verifier(essai.size() == jeu.size(), "même nombre de squelettes : %d / %d" % [essai.size(), jeu.size()])
+	_verifier(repousses.all(func(p: Vector2) -> bool:
+		return p.distance_to(PORTE) >= r["porte_libre"] and p.distance_to(p.clamp(MURS.position, MURS.end)) >= REPOUSSES_M),
+		"ceux que l'arène repousse restent à %.0f m des murs au moins %s" % [REPOUSSES_M, repousses])
+	essai = essai.filter(func(p: Vector2) -> bool:
+		return repousses.all(func(q: Vector2) -> bool: return p.distance_to(q) > 0.5))
 	var fautifs := essai.filter(func(p):
 		return p.distance_to(PORTE) < r["porte_libre"] or p.distance_to(p.clamp(MURS.position, MURS.end)) < r["murs_libres"])
 	_verifier(fautifs.is_empty(), "personne devant la porte ni près des murs %s" % [fautifs])
