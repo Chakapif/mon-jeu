@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : le combat final (les cinq plateformes, combat-final). Chaque esprit vaincu (« voix prévue : <esprit>/vaincu ») montre sans un mot un morceau de la nuit d'il y a cent ans (scripts/histoire/acte4/nuit_des_esprits.gd). Ordre des esprits : celui du combat (air, eau, feu, terre, foudre). Choix provisoires : durées, scènes en formes simples.",
+	"_etat": "branché : le combat final (les cinq plateformes, combat-final). Chaque esprit vaincu (« voix prévue : <esprit>/vaincu ») montre sans un mot un morceau de la nuit d'il y a cent ans, jeu en pause (scripts/histoire/acte4/nuit_des_esprits.gd) ; l'étape finit quand la scène est vue. Ordre des esprits : celui du combat. Choix provisoires : durées, scènes en formes simples.",
 	"titre": "Les cinq prisonniers",
 	"acte": 4,
 	"lieu": "cinq plateformes",
@@ -10,8 +10,6 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "air",
-			"trace": "\\[boss final\\] voix prévue : air/vaincu",
-			"exemple": "[boss final] voix prévue : air/vaincu_1",
 			"journal": "Cinq prisonniers veulent que ça finisse.",
 			"reglages": {
 				"duree_s": 6.5,
@@ -26,8 +24,6 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "eau",
-			"trace": "\\[boss final\\] voix prévue : eau/vaincu",
-			"exemple": "[boss final] voix prévue : eau/vaincu_1",
 			"journal": "Il en reste quatre.",
 			"reglages": {
 				"duree_s": 6.5,
@@ -42,8 +38,6 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "feu",
-			"trace": "\\[boss final\\] voix prévue : feu/vaincu",
-			"exemple": "[boss final] voix prévue : feu/vaincu_1",
 			"journal": "Il en reste trois.",
 			"reglages": {
 				"duree_s": 6.5,
@@ -58,8 +52,6 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "terre",
-			"trace": "\\[boss final\\] voix prévue : terre/vaincu",
-			"exemple": "[boss final] voix prévue : terre/vaincu_1",
 			"journal": "Il en reste deux.",
 			"reglages": {
 				"duree_s": 6.5,
@@ -74,8 +66,6 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "foudre",
-			"trace": "\\[boss final\\] voix prévue : foudre/vaincu",
-			"exemple": "[boss final] voix prévue : foudre/vaincu_1",
 			"journal": "Il en reste un.",
 			"reglages": {
 				"duree_s": 8.0,

@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : le combat final (le dernier assaut, combat-final). Après sa scène, Morvan revient à taille d'homme et se met devant le héros (scripts/histoire/acte4/morvan_devant.gd) : frappé « coups » fois, ou laissé « patience_s », il tombe (choix:morvan). Le Néant reste ouvert. Choix provisoires : nombres de « reglages ». Secours : « place vide : » (une carte rouverte) finit l'étape sans la scène.",
+	"_etat": "branché : le combat final (le dernier assaut, combat-final). Après sa scène, Morvan revient à taille d'homme et se met devant le héros (scripts/histoire/acte4/morvan_devant.gd) : frappé « coups » fois, ou laissé « patience_s », il tombe (choix:morvan). Le Néant reste ouvert. L'étape finit quand « rien ne s'arrête ». Choix provisoires : nombres de « reglages ».",
 	"titre": "Morvan",
 	"acte": 4,
 	"lieu": "le Néant",
@@ -23,8 +23,6 @@
 			"id": "devant",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/morvan_devant.gd",
-			"trace": "\\[histoire\\] (passage : rien ne s'arrête|place vide : )",
-			"exemple": "[histoire] passage : rien ne s'arrête, le Néant est toujours là",
 			"journal": "Il se met encore devant toi.",
 			"reglages": {
 				"apres_s": 2.0,
@@ -49,6 +47,7 @@
 	"donne": {},
 	"passe": "Morvan est mort. Rien ne s'est arrêté.",
 	"a_tester": {
-		"commande": "/phase 6"
+		"commande": "/phase 6",
+		"retour": "/phase 0"
 	}
 }

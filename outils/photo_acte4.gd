@@ -145,7 +145,7 @@ func _le_lac() -> void:
 	await _attendre(2.0)
 	print("Maëlle : %s" % histoire.replique("pnj_villageoise"))
 	await _attendre(1.0)
-	for fin in histoire.get_children():
+	for fin in _scene.get_children():
 		if fin.get("_vide_depuis") != null and float(fin.get("_vide_depuis")) >= 0.0:
 			fin.set("_vide_depuis", 0.55 * 300.0)
 	await _attendre(0.5)

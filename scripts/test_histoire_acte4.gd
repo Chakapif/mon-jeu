@@ -15,6 +15,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Nuit := preload("res://scripts/histoire/acte4/nuit_des_esprits.gd")
 const Morvan := preload("res://scripts/histoire/acte4/morvan_devant.gd")
 const Fin := preload("res://scripts/histoire/acte4/le_nord_s_endort.gd")
+const Apres := preload("res://scripts/histoire/acte4/apres_la_fin.gd")
 const MES_QUETES := ["16_les_cinq_prisonniers", "17_morvan", "18_le_nord_s_endort"]
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "mourir", "mourras", "bravo", "!"]
 
@@ -48,6 +49,7 @@ func _lancer() -> void:
 	await _tester_la_nuit()
 	await _tester_morvan("frappe")
 	await _tester_morvan("laisse")
+	await _tester_morvan_relance()
 	await _tester_la_fin(true)
 	await _tester_la_fin(false)
 	await _tester_le_vide()
@@ -119,29 +121,35 @@ func _tester_le_parcours() -> void:
 	d.script_demande.connect(func(_e: Dictionary) -> void: pass)  # les scènes sont jouées plus bas
 	d.preparer(16)
 	_verifier(d.quete_en_cours().get("numero", 0) == 16 and joueur.personnage.obtenir_niveau() == 60, "le bouton de la 16 : niveau 60")
+	var demandes: Array = []
+	d.script_demande.connect(func(e: Dictionary) -> void: demandes.append(e["id"]))
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		_verifier(d.etape_en_cours().get("esprit", "") == element, "quête 16 : on attend l'esprit %s" % element)
-		root.get_node("/root/Debug").noter("boss final", "voix prévue : %s/vaincu_1" % element)
+		d.finir_etape("nuit_" + element)  # la scène vue (jouée plus bas)
+	_verifier(demandes == ["nuit_eau", "nuit_feu", "nuit_terre", "nuit_foudre"],
+		"chaque esprit demande sa scène %s" % [demandes])
 	_verifier(joueur.histoire.sait("vu:nuit_foudre") and d.quete_en_cours().get("numero", 0) == 17, "les cinq vaincus : quête 17")
 	root.get_node("/root/Debug").noter("boss final", "étape FIN, posés : air, eau, feu, terre, foudre")
 	_verifier(d.etape_en_cours().get("id", "") == "devant", "la fin du combat : il se met devant")
 	_verifier(_note("[histoire] dit : morvan : Tu ne sais pas"), "Morvan dit sa phrase, au journal")
-	root.get_node("/root/Debug").noter("histoire", "passage : rien ne s'arrête, le Néant est toujours là")
+	demandes.clear()
+	d.relancer()
+	_verifier(demandes == ["devant"], "une carte rouverte : Morvan est relancé %s" % [demandes])
+	d.finir_etape("devant")
 	_verifier(joueur.histoire.est_mort("morvan") and d.quete_en_cours().get("numero", 0) == 18, "Morvan mort, rien ne s'arrête : quête 18")
-	root.get_node("/root/Debug").noter("histoire", "passage : le lac, Maëlle attend")
+	d.sur_position(Vector3(62, 0, -104), "essai")
 	var dite := d.replique("pnj_villageoise")
 	_verifier("tant que c'est encore moi" in dite, "Maëlle : « %s »" % dite)
 	root.get_node("/root/Debug").noter("histoire", "passage : dernier geste")
-	_verifier(_note("[histoire] dit : maelle : Merci. Les autres n'ont jamais pu."), "ses derniers mots, au journal")
+	_verifier(joueur.histoire.est_mort("maelle"), "le dernier geste : elle est morte")
 	root.get_node("/root/Debug").noter("histoire", "passage : nom de Maëlle")
 	_verifier(joueur.histoire.valeur("choix:dernier_nom") == "maelle" and joueur.histoire.est_mort("maelle")
 		and joueur.histoire.sait("fait:fin") and d.quete_en_cours().is_empty(), "le dernier nom : Maëlle, et c'est fini")
-	_verifier(_note("[histoire] quête 18 finie"), "la fin est au journal")
-	# Rouverte au milieu : une étape « script » n'est pas relancée, sa trace de secours la finit.
-	d.preparer(17)
-	root.get_node("/root/Debug").noter("boss final", "étape FIN, posés : rien")
-	root.get_node("/root/Debug").noter("histoire", "place vide : roland")
-	_verifier(d.quete_en_cours().get("numero", 0) == 18, "une carte rouverte au milieu de Morvan ne bloque pas")
+	_verifier(_note("[histoire] quête 18 finie") and _note("[histoire] compte : fin_vue"), "la fin est au journal, et dans le compte")
+	var decors: Array = Recit.quete("18_le_nord_s_endort")["decor"]
+	_verifier(d.verifie(decors[0]["si"]) and not d.verifie(decors[1]["si"]), "la fin reste posée jusqu'au retour de l'image")
+	joueur.histoire.noter("fait:fin_eteinte")
+	_verifier(not d.verifie(decors[0]["si"]) and d.verifie(decors[1]["si"]), "puis le Nord endormi, pour toujours")
 	_oublier(d)
 	joueur.free()
 
@@ -166,6 +174,15 @@ func _tester_la_nuit() -> void:
 			"%s : %s, au journal" % [element, Nuit.TITRES[element]])
 		_verifier(not is_instance_valid(nuit), "%s : la scène s'en va" % element)
 	_verifier(d.quete_en_cours().get("numero", 0) == 17, "les cinq vues : la quête 16 est finie")
+	# Une carte rouverte après la mort de l'esprit : la scène est perdue, l'étape finit.
+	d.preparer(16)
+	joueur.histoire.noter("fait:esprit_air_vaincu")
+	var relance := _lancer_script(d.etape_en_cours(), d)
+	await _attendre(0.2)
+	_verifier(d.etape_en_cours().get("esprit", "") == "eau" and _note("[histoire] nuit : air, esprit déjà vaincu"),
+		"relancée après sa mort, l'étape de l'air finit")
+	if is_instance_valid(relance):
+		relance.queue_free()
 	_oublier(d)
 	joueur.free()
 
@@ -205,6 +222,28 @@ func _tester_morvan(comment: String) -> void:
 		neant.free()
 
 
+func _tester_morvan_relance() -> void:
+	print("\n-- Morvan : une carte rouverte après sa chute --")
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(17)
+	root.get_node("/root/Debug").noter("boss final", "étape FIN, posés : rien")
+	joueur.histoire.noter("choix:morvan", "frappe")
+	_lignes.clear()
+	var morvan = _lancer_script(d.etape_en_cours(), d, {"rien_s": 0.2})
+	await _attendre(0.5)
+	_verifier(_note("[histoire] Morvan : déjà tombé") and _scene.get_node_or_null("MorvanDevant") == null,
+		"il ne revient pas, seul le Néant reste")
+	_verifier(d.quete_en_cours().get("numero", 0) == 18, "et rien ne s'arrête : quête 18")
+	if is_instance_valid(morvan):
+		morvan.queue_free()
+	_oublier(d)
+	joueur.free()
+	var neant := _scene.get_node_or_null("NeantOuvert")
+	if neant != null:
+		neant.free()
+
+
 func _faire_maelle() -> Node3D:
 	var ancienne := _scene.get_node_or_null("Maelle")
 	if ancienne != null:
@@ -220,6 +259,23 @@ func _faire_maelle() -> Node3D:
 	return maelle
 
 
+# Comme histoire.gd : le décor de la fin, posé sur la carte.
+func _poser_la_fin(d: Deroulement, reglages: Dictionary):
+	var fin = Fin.new()
+	_scene.add_child(fin)
+	fin.poser(d, Recit.quete("18_le_nord_s_endort")["decor"][0])
+	fin._fiche = fin._fiche.duplicate(true)
+	fin._fiche["reglages"].merge(reglages, true)
+	return fin
+
+
+func _nettoyer() -> void:
+	for nom_noeud in ["EauDuLac", "MurDesNoms", "LueurDeMaelle", "CielQuiDescend", "VideQuiAvance", "NeantOuvert"]:
+		var reste := _scene.get_node_or_null(nom_noeud)
+		if reste != null:
+			reste.free()
+
+
 func _tester_la_fin(avec_la_lueur: bool) -> void:
 	print("\n-- Le Nord s'endort (%s) --" % ("son nom à elle" if avec_la_lueur else "le sien"))
 	_compte = {}
@@ -227,28 +283,21 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	joueur.personnage.definir_nom("Le Dernier")
 	var maelle := _faire_maelle()
 	var d := _nouveau(joueur)
-	var reglages := {"geste_s": 0.1, "retour_s": 0.5, "silence_s": 0.1, "efface_s": 0.1, "referme_s": 0.1, "eteint_s": 0.05, "noir_s": 0.1}
-	var fin: Array = []
-	d.script_demande.connect(func(e: Dictionary) -> void: fin.append(_lancer_script(e, d, reglages)))
 	_lignes.clear()
 	d.preparer(18)
-	var noeud = fin.front() if not fin.is_empty() else null
-	_verifier(noeud != null, "la quête 18 lance sa scène")
-	if noeud == null:
-		_oublier(d)
-		joueur.free()
-		return
-	noeud._fiche = noeud._fiche.duplicate(true)
-	noeud._fiche["reglages"].merge(reglages, true)
+	var noeud = _poser_la_fin(d, {"geste_s": 0.1, "retour_s": 0.5, "silence_s": 0.1, "efface_s": 0.3,
+		"referme_s": 0.1, "eteint_s": 0.05, "noir_s": 0.1})
 	await _attendre(0.4)
 	var place := Vector3(67, 0, -104)
 	_verifier(Vector2(maelle.global_position.x, maelle.global_position.z).distance_to(Vector2(place.x, place.z)) < 0.5,
 		"Maëlle est au bord du lac")
-	_verifier(_scene.get_node_or_null("EauDuLac") != null, "l'eau du lac est noire")
+	_verifier(_scene.get_node_or_null("EauDuLac") != null and _scene.get_node_or_null("NeantOuvert") != null,
+		"l'eau du lac est noire, le Néant ouvert")
 	_heros.global_position = place + Vector3(-5, 0, 0)
-	await _attendre(0.4)
-	_verifier(_note("[histoire] passage : le lac") and d.etape_en_cours().get("id", "") == "eau_noire", "le héros arrive : on peut lui parler")
-	d.replique("pnj_villageoise")
+	d.sur_position(_heros.global_position, "essai")
+	_verifier(d.etape_en_cours().get("id", "") == "eau_noire", "le héros arrive au lac : on peut lui parler")
+	var dite := d.replique("pnj_villageoise")
+	_verifier("tant que c'est encore moi" in dite, "Maëlle : « %s »" % dite)
 	await _attendre(0.4)
 	_verifier(_scene.get_node_or_null("VideQuiAvance") != null and _scene.get_node_or_null("CielQuiDescend") != null,
 		"le ciel descend, le vide avance")
@@ -257,9 +306,10 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	_verifier(cible != null and cible.touchable, "elle peut être frappée")
 	if cible != null:
 		cible.subir_degats(25)
-	await _attendre(0.5)
+	await _attendre(0.8)
 	_verifier(_note("[histoire] fin : Maëlle frappée") and _note("[histoire] passage : dernier geste"), "un geste, le silence, au journal")
-	_verifier(_note("[histoire] dit : maelle : Merci."), "ses derniers mots")
+	_verifier(_note("[histoire] dit : maelle : Merci. Les autres n'ont jamais pu."), "ses derniers mots, avant sa mort")
+	_verifier(joueur.histoire.est_mort("maelle"), "elle est morte")
 	await _attendre(0.4)
 	_verifier(not maelle.visible, "sa place est vide")
 	_verifier(_note("[histoire] fin : le Néant se referme"), "le Néant se referme, au journal")
@@ -281,14 +331,19 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 		"le dernier nom : %s" % nom)
 	_verifier(Compte.mur(_compte).any(func(l: Dictionary) -> bool: return l["nom"] == nom and l["quoi"] == "dernier_nom"),
 		"gravé dans le compte")
-	_verifier(_note("[histoire] fin : l'image s'éteint avant qu'on lise") and d.quete_en_cours().is_empty()
-		and joueur.histoire.est_mort("maelle"), "l'image s'éteint, l'histoire est finie")
-	await _attendre(1.5)
-	_verifier(_note("[histoire] fin : le jour") and not is_instance_valid(noeud), "le jour revient, la scène s'en va")
-	for nom_noeud in ["EauDuLac", "MurDesNoms", "LueurDeMaelle"]:
-		var reste := _scene.get_node_or_null(nom_noeud)
-		if reste != null:
-			reste.free()
+	_verifier(_note("[histoire] fin : l'image s'éteint avant qu'on lise") and d.quete_en_cours().is_empty(), "l'image s'éteint, l'histoire est finie")
+	await _attendre(1.0)
+	_verifier(_note("[histoire] fin : le jour") and joueur.histoire.sait("fait:fin_eteinte"), "le jour revient, la fin s'en va")
+	if is_instance_valid(noeud):
+		noeud.queue_free()
+	_nettoyer()
+	var apres = Apres.new()
+	_scene.add_child(apres)
+	apres.poser(d, {})
+	_verifier(_note("[histoire] après la fin : l'eau est claire") and _scene.get_node_or_null("MurDesNoms") != null,
+		"après : l'eau claire et le mur, à chaque carte")
+	apres.queue_free()
+	_nettoyer()
 	_oublier(d)
 	joueur.free()
 
@@ -299,25 +354,17 @@ func _tester_le_vide() -> void:
 	var joueur = Joueur.new()
 	_faire_maelle()
 	var d := _nouveau(joueur)
-	var fin: Array = []
-	d.script_demande.connect(func(e: Dictionary) -> void: fin.append(_lancer_script(e, d)))
 	_lignes.clear()
 	d.preparer(18)
-	var noeud = fin.front() if not fin.is_empty() else null
-	_verifier(noeud != null, "la quête 18 lance sa scène")
-	if noeud == null:
-		_oublier(d)
-		joueur.free()
-		return
-	noeud._fiche = noeud._fiche.duplicate(true)
-	noeud._fiche["reglages"]["vide_s"] = 0.6
+	var noeud = _poser_la_fin(d, {"vide_s": 0.6})
 	await _attendre(0.4)
 	_heros.global_position = Vector3(62, 0, -104)
-	await _attendre(0.4)
+	d.sur_position(_heros.global_position, "essai")
 	d.replique("pnj_villageoise")
 	await _attendre(1.2)
 	_verifier(_note("[histoire] fin : le vide a tout pris"), "le vide prend tout, au journal")
 	_verifier(d.etape_en_cours().get("id", "") == "geste", "elle n'est pas morte : l'histoire n'avance pas")
 	noeud.queue_free()
+	_nettoyer()
 	_oublier(d)
 	joueur.free()

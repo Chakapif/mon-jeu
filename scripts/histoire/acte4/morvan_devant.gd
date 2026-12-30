@@ -11,7 +11,8 @@ extends Node
 ##   - Laissé là « patience_s », il tombe de lui-même : choix:morvan = laisse.
 ## Puis le Néant ne s'arrête pas : le ciel reste violet, la fente reste ouverte
 ## (« rien_s »), et le journal note « passage : rien ne s'arrête ».
-## Réglages : « reglages » de l'étape (17_morvan.json).
+## Réglages : « reglages » de l'étape (17_morvan.json). Relancé à l'ouverture d'une carte :
+## déjà tombé (choix:morvan su), il ne revient pas, seul le Néant reste ; sinon il revient.
 
 const Outils := preload("res://scripts/histoire/acte4/outils_acte4.gd")
 const Cible := preload("res://scripts/boss_final/ossature/cible.gd")
@@ -35,6 +36,12 @@ func commencer(deroulement, etape: Dictionary) -> void:
 	_etape = etape
 	set_process(false)
 	if not is_inside_tree():
+		return
+	if _deroulement != null and _deroulement.memoire().sait("choix:morvan"):
+		tombe = true
+		Outils.noter(self, "Morvan : déjà tombé, le Néant reste")
+		_ouvrir_le_neant(get_tree().current_scene, _place_du_neant())
+		_rien_ne_s_arrete.call_deferred()
 		return
 	var combat := get_tree().get_first_node_in_group("boss_final")
 	if combat != null and combat.has_method("en_cours") and combat.en_cours():
@@ -72,6 +79,7 @@ func apparaitre() -> void:
 	_cible.position = Vector3.ZERO
 	_cible.blesse.connect(_sur_coup)
 	_neant = _ouvrir_le_neant(scene, depart)
+	_deroulement_noter_place(depart)
 	Outils.noter(self, "Morvan : devant le héros, sans pouvoir, sans voix, en (%.0f, %.0f, %.0f)" % [depart.x, depart.y, depart.z])
 	set_process(true)
 
@@ -160,6 +168,10 @@ func _tomber(comment: String) -> void:
 	Outils.noter(self, "choix morvan : %s" % comment)
 	Outils.noter(self, "passage : Morvan est tombé, %s, %d coups" % ["frappé" if comment == "frappe" else "de lui-même", coups_recus])
 	_effacer_le_corps()
+	_rien_ne_s_arrete()
+
+
+func _rien_ne_s_arrete() -> void:
 	await get_tree().create_timer(float(_r("rien_s", 10.0))).timeout
 	Outils.noter(self, "passage : rien ne s'arrête, le Néant est toujours là")
 	if _deroulement != null:
@@ -176,16 +188,35 @@ func _effacer_le_corps() -> void:
 	tween.tween_callback(_morvan.queue_free)
 
 
+# Où il est apparu, pour retrouver le Néant à la carte suivante.
+func _deroulement_noter_place(ou: Vector3) -> void:
+	if _deroulement != null:
+		_deroulement.memoire().noter("vu:morvan_x", roundi(ou.x))
+		_deroulement.memoire().noter("vu:morvan_z", roundi(ou.z))
+
+
+func _place_du_neant() -> Vector3:
+	if _deroulement == null or not _deroulement.memoire().sait("vu:morvan_x"):
+		var heros := Outils.heros(self)
+		return heros.global_position if heros != null else Vector3.ZERO
+	return Vector3(float(_deroulement.memoire().valeur("vu:morvan_x")), 0.0, float(_deroulement.memoire().valeur("vu:morvan_z")))
+
+
 # Ce qui reste ouvert au-dessus de lui : une fente violette, haut dans le ciel.
 # Elle reste dans la carte jusqu'à la fin (le_nord_s_endort.gd la referme).
 func _ouvrir_le_neant(scene: Node, pres_de: Vector3) -> Node3D:
+	return ouvrir_le_neant(scene, pres_de + Vector3(0, float(_r("neant_haut_m", 120.0)), -float(_r("neant_loin_m", 160.0))))
+
+
+## La fente du Néant, à [param ou] ; celle qui est déjà là, s'il y en a une. Aussi pour la quête 18.
+static func ouvrir_le_neant(scene: Node, ou: Vector3) -> Node3D:
 	var deja := scene.get_node_or_null("NeantOuvert") as Node3D
 	if deja != null:
 		return deja
 	var neant := Node3D.new()
 	neant.name = "NeantOuvert"
 	scene.add_child(neant)
-	neant.global_position = pres_de + Vector3(0, float(_r("neant_haut_m", 120.0)), -float(_r("neant_loin_m", 160.0)))
+	neant.global_position = ou
 	var fente := Outils.boule(neant, 1.0, Vector3.ZERO, Color(0.02, 0.0, 0.04))
 	fente.scale = Vector3(18, 40, 2)
 	var bord := Outils.boule(neant, 1.0, Vector3(0, 0, -0.5), VIOLET, 3.0)

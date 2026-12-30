@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : scripts/histoire/acte4/le_nord_s_endort.gd, de la première étape à la fin. Choix provisoires : places (« reglages »), durées, le vide qui tue en « vide_s », la lueur de Maëlle qui décide du dernier nom, la forteresse vidée sauf « restent », l'image qui revient après « noir_s ». À faire (besoin d'un crochet de l'histoire) : à la partie suivante, l'enfant au bord de la route ; le mur en garde la trace (« dernier_nom »). « mort:maelle » est noté à la fin de la quête (pas à l'étape : sa place vide, notée au journal, finirait l'étape suivante) ; le script la cache dès ses derniers mots.",
+	"_etat": "branché : deux « decor » (scripts/histoire/acte4/) : le_nord_s_endort.gd de la fin de Morvan jusqu'au retour de l'image (fait:fin_eteinte), puis apres_la_fin.gd pour toujours (l'eau claire, les squelettes assis, la forteresse presque vide, le mur). Choix provisoires : places et durées (« reglages »), le vide qui tue en « vide_s », la lueur de Maëlle qui décide du dernier nom, « restent », l'image qui revient après « noir_s ».",
 	"titre": "Le Nord s'endort",
 	"acte": 4,
 	"lieu": "le lac, à l'aube",
@@ -40,17 +40,25 @@
 		"mur_m": 3.0,
 		"eteint_s": 0.6,
 		"noir_s": 10.0,
-		"efface_s": 4.0,
+		"efface_s": 5.0,
 		"geste_s": 1.6,
-		"retour_s": 3.0
+		"retour_s": 3.0,
+		"neant": [
+			40.0,
+			120.0,
+			-160.0
+		]
 	},
 	"etapes": [
 		{
 			"id": "aube",
-			"type": "script",
-			"script": "res://scripts/histoire/acte4/le_nord_s_endort.gd",
-			"trace": "\\[histoire\\] (passage : le lac|place vide : )",
-			"exemple": "[histoire] passage : le lac, Maëlle attend",
+			"type": "aller",
+			"lieu": [
+				67.0,
+				0.0,
+				-104.0
+			],
+			"rayon_m": 12.0,
 			"journal": "Le lac, à l'aube."
 		},
 		{
@@ -85,16 +93,19 @@
 		{
 			"id": "geste",
 			"type": "attendre",
-			"trace": "\\[histoire\\] (passage : dernier geste|place vide : )",
+			"trace": "\\[histoire\\] passage : dernier geste",
 			"exemple": "[histoire] passage : dernier geste",
 			"journal": "Le ciel descend.",
-			"phrases_fin": [
+			"derniers_mots": [
 				{
 					"qui": "maelle",
 					"texte": "Merci. Les autres n'ont jamais pu.",
 					"voix": ""
 				}
-			]
+			],
+			"memoire": {
+				"mort:maelle": true
+			}
 		},
 		{
 			"id": "dernier_nom",
@@ -104,7 +115,7 @@
 			"options": [
 				{
 					"id": "le_sien",
-					"trace": "\\[histoire\\] (passage : nom du héros|place vide : )",
+					"trace": "\\[histoire\\] passage : nom du héros",
 					"exemple": "[histoire] passage : nom du héros"
 				},
 				{
@@ -116,8 +127,8 @@
 		}
 	],
 	"memoire": {
-		"mort:maelle": true,
-		"fait:fin": true
+		"fait:fin": true,
+		"compte:fin_vue": true
 	},
 	"donne": {},
 	"passe": "Le Néant s'est refermé. Les morts se reposent, et Maëlle aussi.",
@@ -132,5 +143,20 @@
 				"voix": ""
 			}
 		]
-	}
+	},
+	"decor": [
+		{
+			"script": "res://scripts/histoire/acte4/le_nord_s_endort.gd",
+			"si": {
+				"fait:17_morvan": true,
+				"non:fait:fin_eteinte": true
+			}
+		},
+		{
+			"script": "res://scripts/histoire/acte4/apres_la_fin.gd",
+			"si": {
+				"fait:fin_eteinte": true
+			}
+		}
+	]
 }

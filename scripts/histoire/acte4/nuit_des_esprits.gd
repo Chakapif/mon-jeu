@@ -12,7 +12,9 @@ extends Node
 ##   feu     le bûcher qu'un père n'allume pas
 ##   terre   la tombe vide
 ##   foudre  l'instant où quelque chose répond
-## L'étape finit par sa « trace » (la même ligne) : sans ce nœud, rien ne bloque.
+## L'étape finit quand la scène est vue (finir_etape). Relancé à l'ouverture d'une carte
+## (règle des scripts d'étape) : l'esprit déjà vaincu (« fait:esprit_<esprit>_vaincu »),
+## l'étape finit tout de suite, la scène est perdue avec la carte.
 ## Pendant la scène, le jeu est en pause : le chrono du combat ne perd rien.
 
 const Outils := preload("res://scripts/histoire/acte4/outils_acte4.gd")
@@ -56,14 +58,29 @@ func commencer(deroulement, etape: Dictionary) -> void:
 	_duree = float(Outils.reglage(etape, "duree_s", 6.0))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
+	if deroulement != null and deroulement.memoire().sait(_vaincu()):
+		Outils.noter(self, "nuit : %s, esprit déjà vaincu, la scène est perdue avec la carte" % esprit)
+		_finir.call_deferred()
+		return
 	if is_inside_tree():
 		get_node("/root/Debug").ligne_notee.connect(_sur_ligne)
 	Outils.noter(self, "nuit : %s attend la mort de son esprit" % esprit)
 
 
+func _vaincu() -> String:
+	return "fait:esprit_%s_vaincu" % esprit
+
+
+func _finir() -> void:
+	if _deroulement != null:
+		_deroulement.finir_etape(str(_etape.get("id", "")))
+
+
 func _sur_ligne(texte: String) -> void:
 	if texte.begins_with("[boss final] voix prévue : %s/vaincu" % esprit):
 		get_node("/root/Debug").ligne_notee.disconnect(_sur_ligne)
+		if _deroulement != null:
+			_deroulement.memoire().noter(_vaincu())
 		montrer.call_deferred()
 
 
@@ -95,8 +112,7 @@ func montrer() -> void:
 	tween.tween_property(_noir, "color:a", 0.0, fondu)
 	await tween.finished
 	Outils.noter(self, "nuit : %s vue" % esprit)
-	if _deroulement != null:
-		_deroulement.finir_etape(str(_etape.get("id", "")))  # déjà faite par sa trace, d'ordinaire
+	_finir()
 	queue_free()
 
 
