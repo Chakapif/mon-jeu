@@ -1497,7 +1497,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).
+Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste alors ouvert 2,5 s, chaque coup compte une fois et demie. Esquivé, il s'arrête 1 s. S'il touche, il enchaîne. Braise : il faut s'écarter.
 
 - **Où** : Tous les squelettes à la hache de la carte d'essai, et les vagues.
 - **Comment l'essayer** : Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».
@@ -2933,7 +2933,7 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 
 **État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
 
-Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.
+Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Le gros coup doré du chevalier : paré, il reste ouvert 2,5 s et prend moitié plus de dégâts ; esquivé, il s'arrête 1 s ; s'il touche, il enchaîne. Celui du golem ne se pare pas : esquivé, il reste ouvert. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague 9. F1 l'éteint (« Vagues : moins d'ennemis, plus solides »), pour comparer.
