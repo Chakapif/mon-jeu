@@ -106,15 +106,18 @@ func _lancer() -> void:
 	_verifier(route.size() > 1 and route[-1].distance_to(Vector3(73.0, 0.2, -76.0)) < 3.0, "de la grande porte au lac, par le chemin")
 
 	print("\n-- Une porte ouverte --")
-	var place := -75.0  # n'importe où dans le mur du nord : la carte n'a pas encore de porte ouverte
-	_verifier(r["ouvertures"].all(func(t: Dictionary) -> bool: return not t.get("ouverte", false)), "la muraille est fermée de tous les côtés")
-	r["ouvertures"].append({"cote": "nord", "place": place, "large": 20.0, "passage": 8.5, "haut": 8.5, "ouverte": true})
-	mur._bloquer(carte.get_node("Terrain/MursInvisibles"))
-	await physics_frame
-	await physics_frame
+	var place := -75.0
+	var porte: Node3D = mur.get_node("PorteDuNord")
+	_verifier(absf(porte.global_position.x - place) < 0.1 and absf(porte.global_position.z + 203.0) < 0.1, "la porte de guerre est dans le mur du nord")
+	_verifier(get_nodes_in_group("portes_de_guerre").all(func(p: Node) -> bool: return not p.ouverte and not p.peut_s_ouvrir()),
+		"sans pays derrière, elle est fermée et le reste")
 	var passe := func(x: float, haut: float) -> bool:
 		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, haut, -190.0), Vector3(x, haut, -215.0), 1 | 2 | 4)).is_empty()
-	_verifier(passe.call(place, 3.0) and passe.call(place - 3.5, 3.0) and passe.call(place + 3.5, 3.0), "on y passe sur 7 m de large")
+	_verifier(not passe.call(place, 3.0) and not passe.call(place - 3.5, 3.0) and not passe.call(place + 3.5, 3.0), "fermée, on n'y passe pas")
+	porte.mettre(true)
+	await physics_frame
+	await physics_frame
+	_verifier(passe.call(place, 3.0) and passe.call(place - 2.2, 3.0) and passe.call(place + 2.2, 3.0), "ouverte, on y passe")
 	_verifier(not passe.call(place - 6.0, 3.0) and not passe.call(place + 6.0, 3.0) and not passe.call(place, 12.0)
 		and not passe.call(place, 60.0) and not passe.call(163.5, 3.0), "mais ni à côté, ni au-dessus, ni par l'arche de la rivière")
 

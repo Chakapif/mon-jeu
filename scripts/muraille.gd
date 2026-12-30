@@ -6,8 +6,8 @@ extends Node3D
 ## avant Nature et SolLande qui lisent le relief), éteint par le système
 ## « muraille ». Il pose un sol où la montagne est rabotée et où un chemin plat va
 ## du château au lac (outils/generer_terrain_lande.gd), fait descendre le décor
-## avec, puis dresse le mur : pans, tours, coins, arche de la rivière et porte de
-## la gare. Les squelettes postés au-delà du mur reviennent à l'intérieur. La carte
+## avec, puis dresse le mur : pans, tours, coins, arche de la rivière, porte de
+## la gare et grande porte du nord (porte_de_guerre.gd). Les squelettes postés au-delà du mur reviennent à l'intérieur. La carte
 ## des chemins des ennemis se calcule après, sur ce sol-là.
 ## Tous les réglages sont dans bdd/data/muraille.json.
 
@@ -17,6 +17,7 @@ const SOL := "res://scenes/essais/terrain_lande_sol.res"
 const COLLISION := "res://scenes/essais/terrain_lande_collision.res"
 const PIERRE := preload("res://scripts/muraille.gdshader")
 const Arbres := preload("res://scripts/arbres.gd")
+const PorteDeGuerre := preload("res://scripts/porte_de_guerre.gd")
 const DECORS := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
 const PAS_RELIEF := 2.5
 ## Longueur d'un morceau de mur dessiné d'un coup (m).
@@ -127,7 +128,10 @@ func _ranger_les_pieces() -> void:
 			var ici := le_long(cote, trou["place"])
 			var demi := float(trou["large"]) / 2.0
 			bords.append_array([ici - demi, ici + demi])
-			_poser(trou["piece"], Transform3D(base, milieu + base.x * ici))
+			if trou.has("grande_porte"):
+				_dresser_la_porte(trou, Transform3D(base, milieu + base.x * ici))
+			else:
+				_poser(trou["piece"], Transform3D(base, milieu + base.x * ici))
 			if trou.has("porte") and not trou.get("ouverte", false):
 				_poser(trou["porte"], Transform3D(base, milieu + base.x * ici))
 			for sens: float in [-1.0, 1.0]:
@@ -149,6 +153,17 @@ func _ranger_les_pieces() -> void:
 
 func _poser(piece: String, ou: Transform3D) -> void:
 	pieces.get_or_add(piece, []).append(ou)
+
+
+# Une porte qui s'ouvre est un nœud à part, avec ses battants et ce qui bloque.
+func _dresser_la_porte(trou: Dictionary, ou: Transform3D) -> void:
+	var porte := PorteDeGuerre.new()
+	porte.name = String(trou["grande_porte"]["nom"]).to_pascal_case()
+	porte.fiche = trou["grande_porte"]
+	porte.reglages = reglages["portes"]
+	porte.pierre = _matiere("pierre")
+	porte.transform = ou
+	add_child(porte)
 
 
 func _dresser(piece: String) -> void:
@@ -196,7 +211,8 @@ func _matiere(nom: String) -> ShaderMaterial:
 # Un mur plein de chaque côté, jusqu'en haut ; il remplace les quatre murs
 # invisibles d'avant, 40 m plus loin. Derrière lui le sol se voit, mais il n'est plus
 # solide : qui passerait par-dessus tombe, et hors_carte.gd le ramène. Une porte
-# « ouverte » laisse un trou, bouché au-dessus de son arche.
+# « ouverte » laisse un trou, bouché au-dessus de son arche : à elle d'arrêter les gens
+# quand ses battants sont fermés (porte_de_guerre.gd).
 func _bloquer(anciens: StaticBody3D) -> void:
 	var ligne := float(reglages["ligne"])
 	for cote: String in COTES:
